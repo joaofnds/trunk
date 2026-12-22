@@ -222,22 +222,6 @@ it("shows the file before the change that wrote a line, under the path it had", 
 	});
 });
 
-it("goes back from the file before a change to the version it was asked from", async () => {
-	const app = await setup({ repo: MOVED_AND_EDITED });
-	await app.repo.open();
-	await app.repo.selectCommit("scale the last value");
-	await app.repo.openCommitFile("src/math-util.ts");
-	await app.fileHistory.showBeforeChangeOf(LAST, "src/math-util.ts");
-	await app.fileHistory.showBeforeChangeOf(EDITED, "src/util.ts");
-
-	await app.fileHistory.back("src/math-util.ts");
-
-	expect(await app.fileHistory.version()).toEqual({
-		path: "src/math-util.ts",
-		lines: MOVED,
-	});
-});
-
 it("opens the commit a chosen version comes from beside it", async () => {
 	const app = await setup({ repo: RESCALED_LATER });
 	await app.repo.open();

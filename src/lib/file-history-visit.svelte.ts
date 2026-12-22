@@ -93,15 +93,10 @@ interface Listed {
 	readonly pressed: Press | null;
 }
 
-/** One version the reader read and the history listed beside it. */
-interface Visited extends Listed {
-	readonly version: FileVersion;
-}
-
 /**
  * A reader's visit to a file's history: the changes listed for one file, or for
- * a run of its lines, the version of the file they are reading, and the versions
- * they read before it.
+ * a run of its lines, the version of the file they are reading, and the
+ * history listed when they left the diff.
  */
 export class FileHistoryVisit {
 	readonly #histories: FileHistories;
@@ -117,8 +112,6 @@ export class FileHistoryVisit {
 		readonly read: Promise<void>;
 	} | null = null;
 	#version = $state.raw<FileVersion | null>(null);
-	#back = $state.raw<readonly Visited[]>([]);
-	#forward = $state.raw<readonly Visited[]>([]);
 	/** The history listed when the reader left the diff, which Back to diff lists again. */
 	#listedBefore: Listed | null = null;
 	/** Counts the asks for the version before a change, so the answer to one
@@ -396,14 +389,6 @@ export class FileHistoryVisit {
 		return this.#changes[this.chosen]?.path === version.path;
 	}
 
-	get canGoBack(): boolean {
-		return this.#back.length > 0;
-	}
-
-	get canGoForward(): boolean {
-		return this.#forward.length > 0;
-	}
-
 	/** Every file the revision the history starts from holds, or null until
 	 *  they are asked for. */
 	get filesAtStart(): FilesRead<RevisionFile> | null {
@@ -428,19 +413,13 @@ export class FileHistoryVisit {
 	}
 
 	/** Lists the history of the file at `path` from the revision the listed
-	 *  one starts from, and shows its newest version, as a visit Back returns
-	 *  from while the reader reads a version. */
+	 *  one starts from, and shows its newest version. */
 	async chooseFile(path: string): Promise<void> {
 		const file = this.#file;
 		if (file?.commit === undefined || path === file.path) return;
 
-		const current = this.#visited();
-		if (current === null) {
+		if (this.#version === null)
 			this.#listedBefore = { file, pressed: this.#pressed };
-		} else {
-			this.#back = [...this.#back, current];
-			this.#forward = [];
-		}
 
 		const chosen = { commit: file.commit, path };
 		await this.#list(chosen);
@@ -619,12 +598,11 @@ export class FileHistoryVisit {
 	 *  the version kept in place, where that file is not the one the history
 	 *  lists. */
 	follow(): Promise<void> {
-		const current = this.#visited();
-		if (current === null || this.showsListedFile) return Promise.resolve();
+		const version = this.#version;
+		if (version === null || this.#file === null || this.showsListedFile)
+			return Promise.resolve();
 
-		this.#back = [...this.#back, current];
-		this.#forward = [];
-		const { commit, path } = current.version;
+		const { commit, path } = version;
 		return this.#list({ commit, path });
 	}
 
@@ -718,28 +696,6 @@ export class FileHistoryVisit {
 		return files.findIndex((file) => fileKey(file) === version.path);
 	}
 
-	/** Returns to the version read before this one. */
-	back(): Promise<void> {
-		const previous = this.#back.at(-1);
-		const current = this.#visited();
-		if (previous === undefined || current === null) return Promise.resolve();
-
-		this.#back = this.#back.slice(0, -1);
-		this.#forward = [...this.#forward, current];
-		return this.#return(previous);
-	}
-
-	/** Goes again to the version the reader came back from. */
-	forward(): Promise<void> {
-		const next = this.#forward.at(-1);
-		const current = this.#visited();
-		if (next === undefined || current === null) return Promise.resolve();
-
-		this.#forward = this.#forward.slice(0, -1);
-		this.#back = [...this.#back, current];
-		return this.#return(next);
-	}
-
 	/** Ends the visit on the diff the reader came from, with the history they had listed then. */
 	backToDiff(): Promise<void> {
 		const listed = this.#listedBefore;
@@ -768,14 +724,16 @@ export class FileHistoryVisit {
 	}
 
 	#visit(version: FileVersion): Promise<void> {
-		const current = this.#visited();
-		if (current !== null && sameVersion(current.version, version))
+		const current = this.#version;
+		if (
+			current !== null &&
+			this.#file !== null &&
+			sameVersion(current, version)
+		)
 			return this.#changedFiles.list(version.commit);
 
-		if (this.#version === null && this.#file !== null)
+		if (current === null && this.#file !== null)
 			this.#listedBefore = { file: this.#file, pressed: this.#pressed };
-		if (current !== null) this.#back = [...this.#back, current];
-		this.#forward = [];
 		return this.#setVersion(version);
 	}
 
@@ -789,30 +747,8 @@ export class FileHistoryVisit {
 		return Promise.resolve();
 	}
 
-	#visited(): Visited | null {
-		const file = this.#file;
-		const version = this.#version;
-		if (file === null || version === null) return null;
-
-		const pressed = this.#pressed;
-		return { file, pressed, version };
-	}
-
-	/** Shows `visited` again, with the press that reached its history as the
-	 *  reader saw it then. */
-	async #return(visited: Visited): Promise<void> {
-		const files = this.#setVersion(visited.version);
-		this.#dropPress();
-		this.#pressed = visited.pressed;
-		if (sameFile(visited.file, this.#file)) return files;
-
-		await Promise.all([files, this.#list(visited.file)]);
-	}
-
 	#endVisit(): void {
 		void this.#setVersion(null);
-		this.#back = [];
-		this.#forward = [];
 		this.#listedBefore = null;
 	}
 }

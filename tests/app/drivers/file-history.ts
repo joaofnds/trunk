@@ -24,7 +24,6 @@ const FIND_VERSION = `${PANEL} button[aria-label="Find a version"]`;
 const VERSION_SEARCH = '[aria-label="Search subjects, authors or SHA"]';
 const BEFORE_CHANGE = 'button[aria-label="Show the file before this change"]';
 const CREDIT = ".row-credit";
-const BACK = `${PANEL} button[aria-label="Back"]`;
 const FIND_TRACKED_FILE =
 	'[aria-label="Find a tracked file to see its history"]';
 const COMMIT_PANE = '[data-testid="commit-detail"]';
@@ -315,20 +314,6 @@ export class FileHistoryDriver {
 			}));
 			return runs.length > 0 ? runs : null;
 		});
-	}
-
-	/** Presses Back in the history's bar, and waits until the version shows
-	 *  the file at `path`. */
-	async back(path: string): Promise<void> {
-		const back = await waitFor(
-			"the history's Back button",
-			() => shown<HTMLButtonElement>(BACK)[0] ?? null,
-		);
-
-		back.click();
-		await waitFor(`the version of ${path}`, () =>
-			this.shownPath() === path ? true : null,
-		);
 	}
 
 	/** Leaves the version, and waits until it no longer covers the diff. */

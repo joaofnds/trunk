@@ -133,23 +133,15 @@ describe("FileHistoryPanel", () => {
 		expect(await screen.findByText("Version 2 of 3")).toBeInTheDocument();
 	});
 
-	it("offers no way back before the reader has read a second version", async () => {
-		const visit = await opened();
-
-		visit.show(NEWEST);
-
-		expect(
-			screen.queryByRole("button", { name: "Back" }),
-		).not.toBeInTheDocument();
-	});
-
-	it("offers a way back once the reader has read a second version", async () => {
+	it("offers no Back or Forward between the versions read", async () => {
 		const visit = await opened();
 		visit.show(NEWEST);
 
 		visit.show(RENAME);
 
-		expect(await screen.findByRole("button", { name: "Back" })).toBeEnabled();
+		expect(await screen.findByText("Version 2 of 3")).toBeInTheDocument();
+		for (const name of ["Back", "Forward"])
+			expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
 	});
 
 	it("announces the version the reader steps to", async () => {

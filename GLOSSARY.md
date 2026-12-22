@@ -414,8 +414,8 @@ returns to it.
 **Before this change**: from a line's credit, the file as it stood just before the
 credited commit, under the path it had then, at the line that stood where the credited
 line is. Pressing the credit itself opens the blame column, and pressing it with the
-column open shows the version the credited commit left. Back and Forward retrace the
-versions read, and Back to diff returns to the diff the reader started from.
+column open shows the version the credited commit left. Back to diff returns to the
+diff the reader started from.
 
 **Blame column**: the blame of every line a diff shows, a commit's or the staged or
 unstaged changes, in a column before the line numbers. Adjacent lines one commit last

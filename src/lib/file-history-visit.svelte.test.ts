@@ -685,17 +685,6 @@ describe("FileHistoryVisit", () => {
 			expect(visit.version?.path).toBe("src/retry.ts");
 		});
 
-		it("is a visit Back returns from", async () => {
-			const visit = new FileHistoryVisit({ histories });
-			await visit.open(RETRY);
-			await visit.show(NEWEST);
-			await visit.showFile("src/retry.test.ts");
-
-			await visit.back();
-
-			expect(visit.version?.path).toBe("src/retry.ts");
-		});
-
 		it("shows nothing while the reader reads the diff they came from", async () => {
 			const visit = new FileHistoryVisit({ histories });
 			await visit.open(RETRY);
@@ -807,16 +796,6 @@ describe("FileHistoryVisit", () => {
 			expect(visit.version?.commit).toBe(TEST_ADDED.commit);
 		});
 
-		it("is a visit Back returns from", async () => {
-			const visit = await readingTheTest();
-			await visit.follow();
-
-			await visit.back();
-
-			expect(visit.file).toEqual(RETRY);
-			expect(visit.version?.path).toBe("src/retry.test.ts");
-		});
-
 		it("leaves the history alone while it shows the file it lists", async () => {
 			const visit = new FileHistoryVisit({ histories });
 			await visit.open(RETRY);
@@ -825,7 +804,6 @@ describe("FileHistoryVisit", () => {
 			await visit.follow();
 
 			expect(visit.file).toEqual(RETRY);
-			expect(visit.canGoBack).toBe(false);
 		});
 
 		it("leaves the history alone while the reader reads the diff they came from", async () => {
@@ -1038,22 +1016,6 @@ describe("FileHistoryVisit", () => {
 			await visit.chooseFile("src/retry.ts");
 
 			expect(visit.version?.commit).toBe(MIDDLE.commit);
-			expect(visit.canGoBack).toBe(false);
-		});
-
-		describe("when the reader reads a version", () => {
-			it("is a visit Back returns from", async () => {
-				const visit = new FileHistoryVisit({ histories });
-				await visit.open(RETRY);
-				await visit.show(MIDDLE);
-				await visit.chooseFile("README.md");
-
-				await visit.back();
-
-				expect(visit.file).toEqual(RETRY);
-				expect(visit.version?.commit).toBe(MIDDLE.commit);
-				expect(visit.canGoForward).toBe(true);
-			});
 		});
 
 		describe("when the reader reads the diff they came from", () => {
@@ -1212,21 +1174,6 @@ describe("FileHistoryVisit", () => {
 			expect(visit.chosen).toBe(1);
 		});
 
-		it("is a visit Back returns from", async () => {
-			const visit = new FileHistoryVisit({ histories });
-			await visit.open(RETRY);
-			visit.show(NEWEST);
-			await visit.showBeforeChange(creditTo(NEWEST, 9, PARENT_OF_TIP));
-
-			await visit.back();
-
-			expect(visit.version).toEqual({
-				commit: NEWEST.commit,
-				path: "src/retry.ts",
-				line: null,
-			});
-		});
-
 		it("stays where it is for a change with no version before it", async () => {
 			const visit = new FileHistoryVisit({ histories });
 			await visit.open(RETRY);
@@ -1235,7 +1182,6 @@ describe("FileHistoryVisit", () => {
 			await visit.showBeforeChange(creditTo(OLDEST, 9));
 
 			expect(visit.version?.commit).toBe(OLDEST.commit);
-			expect(visit.canGoBack).toBe(false);
 		});
 
 		it("drops the answer once the reader moves on", async () => {
@@ -1271,7 +1217,6 @@ describe("FileHistoryVisit", () => {
 			await Promise.all([first, second]);
 
 			expect(visit.version?.commit).toBe(OLDEST.commit);
-			expect(visit.canGoBack).toBe(false);
 		});
 
 		it("says nothing of a failed read the reader moved on from", async () => {
@@ -1305,69 +1250,8 @@ describe("FileHistoryVisit", () => {
 		});
 	});
 
-	describe("back", () => {
-		it("returns to the version shown before", async () => {
-			const visit = new FileHistoryVisit({ histories });
-			await visit.open(RETRY);
-			visit.show(NEWEST);
-			visit.show(OLDEST);
-
-			await visit.back();
-
-			expect(visit.version?.commit).toBe(NEWEST.commit);
-		});
-
-		it("lists again the history the reader was in", async () => {
-			histories.seed(EARLIER, [MIDDLE, OLDEST]);
-			const visit = new FileHistoryVisit({ histories });
-			await visit.open(BACKOFF);
-			visit.show(RENAME);
-			await visit.showLastChange(creditTo(MIDDLE, 12));
-
-			await visit.back();
-
-			expect(visit.file).toEqual(BACKOFF);
-			expect(visit.changes).toEqual([RENAME]);
-		});
-
-		it("has nowhere to go from the first version", async () => {
-			const visit = new FileHistoryVisit({ histories });
-			await visit.open(RETRY);
-
-			visit.show(NEWEST);
-
-			expect(visit.canGoBack).toBe(false);
-		});
-	});
-
-	describe("forward", () => {
-		it("goes again to the version the reader came back from", async () => {
-			const visit = new FileHistoryVisit({ histories });
-			await visit.open(RETRY);
-			visit.show(NEWEST);
-			visit.show(OLDEST);
-			await visit.back();
-
-			await visit.forward();
-
-			expect(visit.version?.commit).toBe(OLDEST.commit);
-		});
-
-		it("forgets where it could go once the reader chooses another version", async () => {
-			const visit = new FileHistoryVisit({ histories });
-			await visit.open(RETRY);
-			visit.show(NEWEST);
-			visit.show(OLDEST);
-			await visit.back();
-
-			visit.show(MIDDLE);
-
-			expect(visit.canGoForward).toBe(false);
-		});
-	});
-
 	describe("backToDiff", () => {
-		it("shows the diff again and forgets the versions read", async () => {
+		it("shows the diff again", async () => {
 			const visit = new FileHistoryVisit({ histories });
 			await visit.open(RETRY);
 			visit.show(NEWEST);
@@ -1376,7 +1260,6 @@ describe("FileHistoryVisit", () => {
 			await visit.backToDiff();
 
 			expect(visit.version).toBeNull();
-			expect(visit.canGoBack).toBe(false);
 		});
 
 		it("closes a history the visit opened", async () => {
@@ -1746,48 +1629,6 @@ describe("FileHistoryVisit", () => {
 			await visit.chooseFile("src/retry.test.ts");
 
 			expect(visit.steps).toEqual([]);
-		});
-
-		describe("on the way back and forward", () => {
-			const FILE: PressTarget = { kind: "file", shown: SHOWN };
-
-			async function readUnderTwoPresses(): Promise<FileHistoryVisit> {
-				histories.seedPress(SHOWN, pressedTo([AT_TIP, AT_MERGED]));
-				histories.seed(AT_MERGED, [LINES_WRITTEN, LINES_CUT]);
-				histories.seedStarts(SHOWN, [RETRY]);
-				const visit = new FileHistoryVisit({ histories });
-				await visit.press(LINES);
-				await visit.chooseStart(1);
-				await visit.show(LINES_WRITTEN);
-				await visit.show(LINES_CUT);
-				await visit.press(FILE);
-				await visit.show(NEWEST);
-				await visit.back();
-				return visit;
-			}
-
-			it("shows the press a version was read under, as the reader saw it", async () => {
-				const visit = await readUnderTwoPresses();
-
-				await visit.back();
-
-				expect(histories.askedPresses).toHaveLength(1);
-				expect(visit.pressed?.target).toBe(LINES);
-				expect(visit.file).toEqual(AT_MERGED);
-				expect(visit.steps).toEqual([UNSTAGED]);
-			});
-
-			it("shows again the press the reader came back from", async () => {
-				const visit = await readUnderTwoPresses();
-				await visit.back();
-
-				await visit.forward();
-
-				expect(histories.askedStarts).toHaveLength(1);
-				expect(visit.pressed?.target).toBe(FILE);
-				expect(visit.file).toEqual(RETRY);
-				expect(visit.steps).toEqual([]);
-			});
 		});
 
 		it("lists the pressed history again on the way back to the diff", async () => {

@@ -1,6 +1,4 @@
 <script lang="ts">
-import ArrowLeft from "@lucide/svelte/icons/arrow-left";
-import ArrowRight from "@lucide/svelte/icons/arrow-right";
 import Check from "@lucide/svelte/icons/check";
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import ChevronUp from "@lucide/svelte/icons/chevron-up";
@@ -714,31 +712,6 @@ function keyed(event: KeyboardEvent) {
 			{/if}
 		</span>
 		<span class={TOOLS}>
-			<!-- Left of the count, so appearing never moves the arrows from under
-				the pointer that just pressed one. -->
-			{#if visit.canGoBack || visit.canGoForward}
-				<Button
-					icon
-					size="sm"
-					variant="ghost"
-					aria-label="Back"
-					tooltip="Back"
-					disabled={!visit.canGoBack}
-					onclick={() => void visit.back()}
-					><ArrowLeft size={14} aria-hidden="true" /></Button
-				>
-				<Button
-					icon
-					size="sm"
-					variant="ghost"
-					aria-label="Forward"
-					tooltip="Forward"
-					disabled={!visit.canGoForward}
-					onclick={() => void visit.forward()}
-					><ArrowRight size={14} aria-hidden="true" /></Button
-				>
-				<span class={RULE} aria-hidden="true"></span>
-			{/if}
 			{#if chosen != null}
 				<span class={COUNT}
 					><span aria-hidden="true">{visit.chosen + 1} / {total}</span
