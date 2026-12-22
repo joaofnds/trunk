@@ -45,7 +45,7 @@ type ContentWidths = Pick<ColumnWidths, "ref" | "author" | "date" | "sha">;
 
 const NOTHING_MEASURED: ContentWidths = { ref: 0, author: 0, date: 0, sha: 0 };
 
-function contentWidths(commits: GraphCommit[]): ContentWidths {
+function contentWidths(commits: readonly GraphCommit[]): ContentWidths {
 	if (commits.length === 0) return NOTHING_MEASURED;
 
 	return {
@@ -116,7 +116,7 @@ export class GraphColumns {
 	}
 
 	/** Makes room for a page added to the rows already measured. */
-	measure(page: GraphCommit[]) {
+	measure(page: readonly GraphCommit[]) {
 		const widths = contentWidths(page);
 		this.#content = {
 			ref: Math.max(this.#content.ref, widths.ref),
@@ -127,7 +127,7 @@ export class GraphColumns {
 	}
 
 	/** Measures `commits` in place of every row measured before. */
-	remeasure(commits: GraphCommit[]) {
+	remeasure(commits: readonly GraphCommit[]) {
 		this.#content = contentWidths(commits);
 	}
 

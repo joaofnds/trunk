@@ -163,7 +163,7 @@ export function showsHeaderLabel(width: number, labelMin: number): boolean {
  * holds nothing to measure. Callers keep the running maximum across pages.
  */
 export function authorContentWidth(
-	commits: GraphCommit[],
+	commits: readonly GraphCommit[],
 	measure: MeasureText,
 ): number {
 	let widest = 0;
@@ -209,7 +209,7 @@ export function graphTargetWidth(
  * truncates nothing. Callers keep the running maximum across pages, as the author column does.
  */
 export function refContentWidth(
-	commits: GraphCommit[],
+	commits: readonly GraphCommit[],
 	measure: MeasureText,
 	settings: GraphDisplaySettings = DEFAULT_GRAPH_SETTINGS,
 ): number {
