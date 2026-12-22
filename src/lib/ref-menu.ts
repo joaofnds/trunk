@@ -5,11 +5,10 @@ import {
 	type MenuRef,
 	type OpenMessageEditor,
 } from "./branch-menu.js";
-import { checkedOutMessage, reportCheckoutFailure } from "./checkout.js";
+import { checkOutLocalBranch, checkOutRemoteBranch } from "./checkout.js";
 import type { RefLabel, RefType } from "./command-replies.js";
 import { reportErrorToast } from "./error-report.js";
 import type { FormRequest } from "./form-request.js";
-import { safeInvoke } from "./invoke.js";
 import { type MenuGroup, popupMenu } from "./native-menu.js";
 import {
 	branchRemoteMenuGroup,
@@ -73,29 +72,9 @@ export function checksOut(refType: RefType): boolean {
 export async function checkOutRef(path: string, ref: GraphRef): Promise<void> {
 	if (ref.isHead) return;
 
-	try {
-		const branch =
-			ref.refType === "RemoteBranch"
-				? await checkOutRemote(path, ref.refName)
-				: await checkOutLocal(path, ref.shown);
-		showToast(checkedOutMessage(branch), "success");
-	} catch (e) {
-		reportCheckoutFailure(e);
-	}
-}
-
-/** Answers the local branch that now follows the remote one. */
-function checkOutRemote(path: string, remoteRef: string): Promise<string> {
-	return safeInvoke("checkout_remote_branch", { path, remoteRef });
-}
-
-async function checkOutLocal(
-	path: string,
-	branchName: string,
-): Promise<string> {
-	await safeInvoke("checkout_branch", { path, branchName });
-
-	return branchName;
+	if (ref.refType === "RemoteBranch")
+		await checkOutRemoteBranch(path, ref.refName);
+	else await checkOutLocalBranch(path, ref.shown);
 }
 
 export async function showRefMenu(

@@ -9,10 +9,9 @@ import {
 	type MenuRef,
 } from "../lib/branch-menu.js";
 import {
-	CHECKOUT_CONFLICT_MESSAGE,
-	checkedOutMessage,
-	isCheckoutConflict,
-	reportCheckoutFailure,
+	checkOutLocalBranch,
+	checkOutRemoteBranch,
+	createBranch,
 } from "../lib/checkout.js";
 import { createCoalescedTask } from "../lib/coalesced-task.js";
 import type {
@@ -144,7 +143,7 @@ let checkingOutBranch = $state<{
 	kind: "local" | "remote";
 	name: string;
 } | null>(null);
-let checkoutError = $state<{ branch: string; message: string } | null>(null);
+let refusedCheckout = $state<string | null>(null);
 let localExpanded = $state(true);
 let remoteExpanded = $state(false);
 let tagsExpanded = $state(false);
@@ -443,12 +442,12 @@ $effect(() => {
 // not on every refresh — an unrelated action (e.g. creating a tag) also
 // bumps refreshSignal without touching the working tree.
 $effect(() => {
-	if (workingTreeDirty === false) checkoutError = null;
+	if (workingTreeDirty === false) refusedCheckout = null;
 });
 
 // Dismiss error when search changes
 $effect(() => {
-	if (search) checkoutError = null;
+	if (search) refusedCheckout = null;
 });
 
 let refsPath = "";
@@ -485,64 +484,31 @@ async function loadRefs(path: string) {
 }
 
 async function handleCheckout(branchName: string) {
-	// Dismiss any existing error first
-	checkoutError = null;
+	refusedCheckout = null;
 	checkingOutBranch = { kind: "local", name: branchName };
-	try {
-		await safeInvoke("checkout_branch", { path: repoPath, branchName });
-		await loadRefs(repoPath);
-		onrefreshed?.();
-		showToast(checkedOutMessage(branchName), "success");
-	} catch (e) {
-		if (isCheckoutConflict(e)) {
-			checkoutError = {
-				branch: branchName,
-				message: CHECKOUT_CONFLICT_MESSAGE,
-			};
-		}
-		reportCheckoutFailure(e);
-	} finally {
-		checkingOutBranch = null;
-	}
+	const outcome = await checkOutLocalBranch(repoPath, branchName);
+	if (outcome === "conflict") refusedCheckout = branchName;
+	if (outcome === "checked-out") await refreshAfterAction();
+	checkingOutBranch = null;
 }
 
 async function handleCheckoutRemoteBranch(name: string) {
-	checkoutError = null;
+	refusedCheckout = null;
 	checkingOutBranch = { kind: "remote", name };
-	try {
-		const branch = await safeInvoke("checkout_remote_branch", {
-			path: repoPath,
-			remoteRef: remoteRefName(name),
-		});
-		await loadRefs(repoPath);
-		onrefreshed?.();
-		showToast(checkedOutMessage(branch), "success");
-	} catch (e) {
-		reportCheckoutFailure(e);
-	} finally {
-		checkingOutBranch = null;
-	}
+	const outcome = await checkOutRemoteBranch(repoPath, remoteRefName(name));
+	if (outcome === "checked-out") await refreshAfterAction();
+	checkingOutBranch = null;
 }
 
+/** A refused name stays in the input, since nothing was written. */
 async function handleCreateBranch() {
-	const trimmed = newBranchName.trim();
-	if (!trimmed) return;
+	const name = newBranchName.trim();
+	if (!name) return;
+	if ((await createBranch(repoPath, { name })) !== "checked-out") return;
 
-	try {
-		await safeInvoke("create_branch", { path: repoPath, name: trimmed });
-		showCreateInput = false;
-		newBranchName = "";
-		await loadRefs(repoPath);
-		onrefreshed?.();
-		showToast(checkedOutMessage(trimmed), "success");
-	} catch (e) {
-		if (isCheckoutConflict(e)) {
-			// Nothing was written, so the name stays in the input for a retry.
-			showToast(CHECKOUT_CONFLICT_MESSAGE, "error");
-		} else {
-			reportErrorToast(e, "Failed to create branch");
-		}
-	}
+	showCreateInput = false;
+	newBranchName = "";
+	await refreshAfterAction();
 }
 
 function autoFocus(node: HTMLElement) {
@@ -784,8 +750,7 @@ registerUpdateBlocker(() =>
 						isHead={branch.is_head}
 						isLoading={checkingOutBranch?.kind === "local" &&
 							checkingOutBranch.name === branch.name}
-						isError={checkoutError?.branch === branch.name}
-						errorText={checkoutError?.message}
+						refused={refusedCheckout === branch.name}
 						ahead={branch.ahead}
 						behind={branch.behind}
 						onclick={() => onrefnavigate?.(localRefName(branch.name))}

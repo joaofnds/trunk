@@ -10,11 +10,7 @@ import Undo2 from "@lucide/svelte/icons/undo-2";
 import { emit } from "@tauri-apps/api/event";
 import { SvelteSet } from "svelte/reactivity";
 import { deletedReport } from "../lib/branch-delete.js";
-import {
-	CHECKOUT_CONFLICT_MESSAGE,
-	checkedOutMessage,
-	isCheckoutConflict,
-} from "../lib/checkout.js";
+import { createBranch } from "../lib/checkout.js";
 import { createCoalescedTask } from "../lib/coalesced-task.js";
 import type { DeletedBranch } from "../lib/command-replies.js";
 import { forDisplay, MAX_PATH_CHARS } from "../lib/display-text.js";
@@ -357,16 +353,8 @@ async function handleBranchCreate(values: Record<string, string>) {
 	branchDialogOpen = false;
 	const name = values.name?.trim();
 	if (!name) return;
-	try {
-		await safeInvoke("create_branch", { path: repoPath, name });
-		showToast(checkedOutMessage(name), "success");
-	} catch (e) {
-		if (isCheckoutConflict(e)) {
-			showToast(CHECKOUT_CONFLICT_MESSAGE, "error");
-		} else {
-			reportErrorToast(e, "Failed to create branch");
-		}
-	}
+
+	await createBranch(repoPath, { name });
 }
 </script>
 

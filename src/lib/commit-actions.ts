@@ -1,10 +1,5 @@
 import type { OpenMessageEditor } from "./branch-menu.js";
-import {
-	CHECKOUT_CONFLICT_MESSAGE,
-	checkedOutMessage,
-	isCheckoutConflict,
-	reportCheckoutFailure,
-} from "./checkout.js";
+import { checkOutDetached, createBranch } from "./checkout.js";
 import { copyText } from "./clipboard.js";
 import type { GraphCommit } from "./command-replies.js";
 import { ask } from "./dialog.js";
@@ -20,7 +15,7 @@ export type ResetMode = "soft" | "mixed" | "hard";
 
 export async function checkOutCommit(
 	path: string,
-	{ oid, short_oid }: Commit,
+	commit: Commit,
 ): Promise<void> {
 	const confirmed = await ask(
 		"Checkout this commit in detached HEAD mode? You won't be on any branch. Create a branch afterward to save your work.",
@@ -28,12 +23,7 @@ export async function checkOutCommit(
 	);
 	if (!confirmed) return;
 
-	try {
-		await safeInvoke("checkout_commit", { path, oid });
-		showToast(checkedOutMessage(short_oid), "success");
-	} catch (e) {
-		reportCheckoutFailure(e);
-	}
+	await checkOutDetached(path, commit);
 }
 
 /** Asks for the name of a branch to start at the commit and check out. */
@@ -43,14 +33,7 @@ export function newBranchForm(path: string, { oid }: Commit): FormRequest {
 		confirmLabel: "Create branch",
 		fields: [{ key: "name", label: "Branch name", required: true }],
 		onsubmit: async ({ name }) => {
-			try {
-				await safeInvoke("create_branch", { path, name, fromOid: oid });
-				showToast(checkedOutMessage(name), "success");
-			} catch (e) {
-				if (isCheckoutConflict(e))
-					showToast(CHECKOUT_CONFLICT_MESSAGE, "error");
-				else reportErrorToast(e, "Failed to create branch");
-			}
+			await createBranch(path, { name, fromOid: oid });
 		},
 	};
 }

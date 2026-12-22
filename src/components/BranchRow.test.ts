@@ -28,19 +28,8 @@ describe("BranchRow", () => {
 		expect(clicks).toBe(1);
 	});
 
-	it("shows error message when isError=true", () => {
-		render(BranchRow, {
-			props: {
-				name: "main",
-				isError: true,
-				errorText: "Checkout failed",
-			},
-		});
-		expect(screen.getByText("Checkout failed")).toBeInTheDocument();
-	});
-
-	it("shows default error when isError=true but no errorText", () => {
-		render(BranchRow, { props: { name: "main", isError: true } });
+	it("says why a refused checkout did not happen", () => {
+		render(BranchRow, { props: { name: "main", refused: true } });
 		expect(screen.getByText(CHECKOUT_CONFLICT_MESSAGE)).toBeInTheDocument();
 	});
 

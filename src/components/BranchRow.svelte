@@ -13,8 +13,8 @@ interface Props {
 	kind?: "local" | "remote" | "tag";
 	isHead?: boolean;
 	isLoading?: boolean;
-	isError?: boolean;
-	errorText?: string;
+	/** Whether checking it out was refused to keep uncommitted changes. */
+	refused?: boolean;
 	ahead?: number;
 	behind?: number;
 	onclick?: () => void;
@@ -31,8 +31,7 @@ let {
 	kind = "local",
 	isHead = false,
 	isLoading = false,
-	isError = false,
-	errorText,
+	refused = false,
 	ahead = 0,
 	behind = 0,
 	onclick,
@@ -127,11 +126,11 @@ function openMenu(e: MouseEvent) {
 		{/if}
 	</Row>
 
-	{#if isError}
+	{#if refused}
 		<div
 			class="error-banner text-small leading-normal py-2 px-3 mt-0 mx-2 mb-1 rounded"
 		>
-			{errorText ?? CHECKOUT_CONFLICT_MESSAGE}
+			{CHECKOUT_CONFLICT_MESSAGE}
 		</div>
 	{/if}
 </div>

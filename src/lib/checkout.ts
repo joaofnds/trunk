@@ -1,21 +1,76 @@
 import { reportErrorToast } from "./error-report.js";
-import { isTrunkError } from "./invoke.js";
+import { isTrunkError, safeInvoke } from "./invoke.js";
 import { showToast } from "./toast.svelte.js";
 
 export const CHECKOUT_CONFLICT_MESSAGE =
 	"Checking this out would overwrite your uncommitted changes. Commit them, or stage and stash them, first.";
 
-export function checkedOutMessage(branch: string): string {
-	return `Checked out ${branch}`;
+/** How a checkout ended. A conflict is a refusal to overwrite uncommitted
+ *  changes, which leaves the repository as it was. */
+export type CheckoutOutcome = "checked-out" | "conflict" | "failed";
+
+// Each tells the user how it ended, so a caller only decides what to show next.
+
+export function checkOutLocalBranch(
+	path: string,
+	branchName: string,
+): Promise<CheckoutOutcome> {
+	return reported("Checkout failed", async () => {
+		await safeInvoke("checkout_branch", { path, branchName });
+
+		return branchName;
+	});
 }
 
-/** A branch checkout or creation refused because it would overwrite uncommitted changes. */
-export function isCheckoutConflict(e: unknown): boolean {
-	return isTrunkError(e) && e.code === "dirty_workdir";
+/** Checks out the local branch that follows the remote one, creating it when
+ *  there is none. */
+export function checkOutRemoteBranch(
+	path: string,
+	remoteRef: string,
+): Promise<CheckoutOutcome> {
+	return reported("Checkout failed", () =>
+		safeInvoke("checkout_remote_branch", { path, remoteRef }),
+	);
 }
 
-/** Tells the user why a checkout failed, in the words a dirty working tree gets everywhere. */
-export function reportCheckoutFailure(e: unknown): void {
-	if (isCheckoutConflict(e)) showToast(CHECKOUT_CONFLICT_MESSAGE, "error");
-	else reportErrorToast(e, "Checkout failed");
+export function checkOutDetached(
+	path: string,
+	{ oid, short_oid }: { oid: string; short_oid: string },
+): Promise<CheckoutOutcome> {
+	return reported("Checkout failed", async () => {
+		await safeInvoke("checkout_commit", { path, oid });
+
+		return short_oid;
+	});
+}
+
+/** Starts a branch at a commit, or at HEAD when none is named, and checks it out. */
+export function createBranch(
+	path: string,
+	{ name, fromOid }: { name: string; fromOid?: string },
+): Promise<CheckoutOutcome> {
+	return reported("Failed to create branch", async () => {
+		await safeInvoke("create_branch", { path, name, fromOid });
+
+		return name;
+	});
+}
+
+/** Runs `checkOut`, which answers what is checked out once it is done. */
+async function reported(
+	failure: string,
+	checkOut: () => Promise<string>,
+): Promise<CheckoutOutcome> {
+	try {
+		showToast(`Checked out ${await checkOut()}`, "success");
+		return "checked-out";
+	} catch (e) {
+		if (isTrunkError(e) && e.code === "dirty_workdir") {
+			showToast(CHECKOUT_CONFLICT_MESSAGE, "error");
+			return "conflict";
+		}
+
+		reportErrorToast(e, failure);
+		return "failed";
+	}
 }
