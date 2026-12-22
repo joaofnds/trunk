@@ -1,0 +1,45 @@
+<script lang="ts">
+import type { RebaseMessage } from "../../lib/rebase-message.svelte.js";
+import Button from "../../lib/ui/Button.svelte";
+import Dialog from "../../lib/ui/Dialog.svelte";
+import TextArea from "../../lib/ui/TextArea.svelte";
+import TextField from "../../lib/ui/TextField.svelte";
+
+interface Props {
+	id: string;
+	title: string;
+	message: RebaseMessage;
+}
+
+const { id, title, message }: Props = $props();
+
+function selectAll(field: HTMLInputElement) {
+	const frame = requestAnimationFrame(() => {
+		field.focus();
+		field.select();
+	});
+	return () => cancelAnimationFrame(frame);
+}
+</script>
+
+<Dialog variant="anchored" {id} tabindex={-1} {title}>
+	<TextField
+		prose
+		tabindex={0}
+		placeholder="Summary (required)"
+		bind:value={message.summary}
+		{@attach selectAll}
+	/>
+	<TextArea
+		placeholder="Body (optional)"
+		tabindex={0}
+		rows={4}
+		bind:value={message.body}
+	/>
+	<div class="flex justify-end gap-2">
+		<Button size="sm" variant="success" onclick={() => message.update()}
+			>Update Message</Button
+		>
+		<Button size="sm" onclick={() => message.cancel()}>Cancel</Button>
+	</div>
+</Dialog>

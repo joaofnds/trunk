@@ -381,7 +381,7 @@ export interface RebaseColumnWidths {
 
 const REBASE_COLUMN_WIDTHS_KEY = "rebase_column_widths";
 
-const DEFAULT_REBASE_WIDTHS: RebaseColumnWidths = {
+export const DEFAULT_REBASE_WIDTHS: RebaseColumnWidths = {
 	sha: 80,
 	author: 120,
 	date: 100,
@@ -410,7 +410,7 @@ export interface RebaseColumnVisibility {
 
 const REBASE_COLUMN_VISIBILITY_KEY = "rebase_column_visibility";
 
-const DEFAULT_REBASE_VISIBILITY: RebaseColumnVisibility = {
+export const DEFAULT_REBASE_VISIBILITY: RebaseColumnVisibility = {
 	sha: true,
 	author: true,
 	date: true,

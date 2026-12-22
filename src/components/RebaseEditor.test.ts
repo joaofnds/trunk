@@ -134,6 +134,7 @@ describe("RebaseEditor", () => {
 				base: { kind: "branch", name: "main" },
 				onclose,
 				onstart,
+				onfocuschange: () => {},
 			},
 		});
 	}
@@ -628,6 +629,7 @@ describe("RebaseEditor", () => {
 				base: { kind: "branch", name: "main" },
 				onclose: vi.fn(),
 				onstart: vi.fn(),
+				onfocuschange: () => {},
 			},
 		});
 		expect(container).toBeTruthy();
@@ -642,6 +644,7 @@ describe("RebaseEditor", () => {
 				base: { kind: "branch", name: "main" },
 				onclose: vi.fn(),
 				onstart: vi.fn(),
+				onfocuschange: () => {},
 			},
 		});
 		expect(screen.getByText("Interactive Rebase")).toBeInTheDocument();
@@ -659,6 +662,7 @@ describe("RebaseEditor", () => {
 					base,
 					onclose: vi.fn(),
 					onstart: vi.fn(),
+					onfocuschange: () => {},
 				},
 			});
 		}
@@ -758,6 +762,7 @@ describe("RebaseEditor", () => {
 				base: { kind: "branch", name: "main" },
 				onclose: vi.fn(),
 				onstart: vi.fn(),
+				onfocuschange: () => {},
 			},
 		});
 		// Items are reversed for display (newest-first)
@@ -775,6 +780,7 @@ describe("RebaseEditor", () => {
 				base: { kind: "branch", name: "main" },
 				onclose: vi.fn(),
 				onstart: vi.fn(),
+				onfocuschange: () => {},
 			},
 		});
 		expect(screen.getByText("aaa111a")).toBeInTheDocument();
@@ -797,6 +803,7 @@ describe("RebaseEditor", () => {
 					base: { kind: "branch", name: "main" },
 					onclose: vi.fn(),
 					onstart: vi.fn(),
+					onfocuschange: () => {},
 				},
 			});
 
@@ -818,6 +825,7 @@ describe("RebaseEditor", () => {
 					base: { kind: "branch", name: "main" },
 					onclose: vi.fn(),
 					onstart: vi.fn(),
+					onfocuschange: () => {},
 				},
 			});
 
@@ -837,6 +845,7 @@ describe("RebaseEditor", () => {
 				base: { kind: "branch", name: "main" },
 				onclose: vi.fn(),
 				onstart: vi.fn(),
+				onfocuschange: () => {},
 			},
 		});
 		expect(
@@ -854,6 +863,7 @@ describe("RebaseEditor", () => {
 				base: { kind: "branch", name: "main" },
 				onclose: vi.fn(),
 				onstart: vi.fn(),
+				onfocuschange: () => {},
 			},
 		});
 
@@ -875,6 +885,7 @@ describe("RebaseEditor", () => {
 				base: { kind: "branch", name: "main" },
 				onclose,
 				onstart: vi.fn(),
+				onfocuschange: () => {},
 			},
 		});
 		await fireEvent.click(
@@ -892,6 +903,7 @@ describe("RebaseEditor", () => {
 				base: { kind: "branch", name: "main" },
 				onclose: vi.fn(),
 				onstart: vi.fn(),
+				onfocuschange: () => {},
 			},
 		});
 		const pickOptions = screen.getAllByText("Pick");
@@ -907,6 +919,7 @@ describe("RebaseEditor", () => {
 				base: { kind: "branch", name: "main" },
 				onclose: vi.fn(),
 				onstart: vi.fn(),
+				onfocuschange: () => {},
 			},
 		});
 		expect(screen.getByText("Action")).toBeInTheDocument();
@@ -937,6 +950,7 @@ describe("RebaseEditor", () => {
 					base: { kind: "branch", name: "main" },
 					onclose: vi.fn(),
 					onstart: vi.fn(),
+					onfocuschange: () => {},
 				},
 			});
 		}
@@ -1067,6 +1081,33 @@ describe("RebaseEditor", () => {
 
 			expect(planRow(container, 2)).toHaveTextContent("docs: readme");
 			expect(planRow(container, 2)).toHaveFocus();
+		});
+
+		it("leave a letter pressed with a command key to the app's shortcuts", async () => {
+			const { container } = renderEditor();
+
+			await fireEvent.keyDown(planRow(container, 0), {
+				key: "p",
+				metaKey: true,
+			});
+			await fireEvent.keyDown(planRow(container, 0), {
+				key: "s",
+				ctrlKey: true,
+			});
+
+			expect(actions(container)).toEqual(["pick", "pick", "pick"]);
+			expect(planRow(container, 0)).toHaveAttribute("aria-selected", "true");
+		});
+
+		it("take an action key typed as a capital", async () => {
+			const { container } = renderEditor();
+
+			await fireEvent.keyDown(planRow(container, 0), {
+				key: "S",
+				shiftKey: true,
+			});
+
+			expect(actions(container)).toEqual(["squash", "pick", "pick"]);
 		});
 
 		it("ignore an action key pressed on a row's SHA", async () => {
