@@ -10,7 +10,6 @@ use serde::{Deserialize, Serialize};
 use trunk_git::error::TrunkError;
 use trunk_git::line_origin::{OriginOptions, Refusal, UncommittedChange};
 use trunk_git::press::{Press, PressStart, press};
-use trunk_git::refs::branch_at;
 use trunk_git::repository::display_git_path;
 use trunk_git::shown_file::{ShownFile, commits_below, version_of};
 use trunk_git::staging::git_path;
@@ -37,27 +36,11 @@ pub struct PressQuery {
 pub enum HistoryPress {
     Pressed {
         steps: Vec<ShownStep>,
-        starts: Vec<Named<PressStart>>,
+        starts: Vec<PressStart>,
     },
     Refused {
         reason: Refusal,
     },
-}
-
-/// A history start with the branch whose tip it is, which tells the sides of a merge
-/// apart by the names the user gave them. A start no one branch ends at has none.
-#[derive(Debug, Serialize, PartialEq, Eq)]
-pub struct Named<T> {
-    #[serde(flatten)]
-    pub start: T,
-    pub branch: Option<String>,
-}
-
-fn named<T>(repo: &git2::Repository, commit: Oid, start: T) -> Named<T> {
-    Named {
-        start,
-        branch: branch_at(repo, commit),
-    }
 }
 
 /// A change a press passed through. The view names it and lists none of its hunks,
@@ -89,15 +72,14 @@ pub fn press_of(dir: &Path, query: &PressQuery) -> Result<HistoryPress, TrunkErr
     match shown.version(dir)? {
         Ok(version) => {
             let press = press(&version, query.lines.clone(), query.origin)?;
-            pressed(dir, press)
+            Ok(pressed(press))
         }
         Err(reason) => Ok(HistoryPress::Refused { reason }),
     }
 }
 
-fn pressed(dir: &Path, press: Press) -> Result<HistoryPress, TrunkError> {
-    let repo = git2::Repository::open(dir)?;
-    Ok(HistoryPress::Pressed {
+fn pressed(press: Press) -> HistoryPress {
+    HistoryPress::Pressed {
         steps: press
             .steps
             .into_iter()
@@ -105,12 +87,8 @@ fn pressed(dir: &Path, press: Press) -> Result<HistoryPress, TrunkError> {
                 change: step.change,
             })
             .collect(),
-        starts: press
-            .starts
-            .into_iter()
-            .map(|start| named(&repo, start.commit, start))
-            .collect(),
-    })
+        starts: press.starts,
+    }
 }
 
 /// A commit's file File history reads from.
@@ -171,17 +149,13 @@ pub fn below(dir: &Path, shown: ShownFile, path: &[u8]) -> Result<Below, TrunkEr
 /// # Errors
 ///
 /// Returns what [`git_path`], [`Boundary::reading`] and [`run_log`] return.
-pub async fn file_starts(dir: &Path, below: Below) -> Result<Vec<Named<FileStart>>, TrunkError> {
+pub async fn file_starts(dir: &Path, below: Below) -> Result<Vec<FileStart>, TrunkError> {
     let kept = match below {
         Below::Starts(starts) => starts,
         Below::Candidates(candidates) => touched(dir, candidates).await?,
     };
-    let repo = git2::Repository::open(dir)?;
 
-    Ok(kept
-        .into_iter()
-        .map(|(commit, path)| named(&repo, commit, file_start((commit, path))))
-        .collect())
+    Ok(kept.into_iter().map(file_start).collect())
 }
 
 /// Each candidate where the user's git names a commit that touched the path.
@@ -244,23 +218,10 @@ mod engine_tests {
     }
 
     fn pressed(dir: &Path, query: &PressQuery) -> (Vec<ShownStep>, Vec<PressStart>) {
-        let (steps, starts) = pressed_named(dir, query);
-        (steps, starts.into_iter().map(|named| named.start).collect())
-    }
-
-    fn pressed_named(dir: &Path, query: &PressQuery) -> (Vec<ShownStep>, Vec<Named<PressStart>>) {
         match press_of(dir, query).unwrap() {
             HistoryPress::Pressed { steps, starts, .. } => (steps, starts),
             HistoryPress::Refused { reason } => panic!("refused: {reason:?}"),
         }
-    }
-
-    fn branches<T>(starts: &[Named<T>]) -> Vec<Option<&str>> {
-        starts.iter().map(|named| named.branch.as_deref()).collect()
-    }
-
-    fn checked_out(repo: &Repository) -> String {
-        repo.head().unwrap().shorthand().unwrap().to_owned()
     }
 
     fn changes(steps: &[ShownStep]) -> Vec<UncommittedChange> {
@@ -284,18 +245,6 @@ mod engine_tests {
     }
 
     async fn history_starts(dir: &Path, shown: ShownFile, path: &[u8]) -> Vec<FileStart> {
-        named_history_starts(dir, shown, path)
-            .await
-            .into_iter()
-            .map(|named| named.start)
-            .collect()
-    }
-
-    async fn named_history_starts(
-        dir: &Path,
-        shown: ShownFile,
-        path: &[u8],
-    ) -> Vec<Named<FileStart>> {
         let below = below(dir, shown, path).unwrap();
         file_starts(dir, below).await.unwrap()
     }
@@ -496,31 +445,6 @@ mod engine_tests {
     }
 
     #[test]
-    fn names_the_branch_each_side_of_a_merge_is_known_by() {
-        let (dir, repo) = fixture();
-        let (_ours, theirs) = merging_into_a_rename(&repo);
-        repo.branch("quiet", &repo.find_commit(theirs).unwrap(), false)
-            .unwrap();
-
-        let (_steps, starts) = pressed_named(dir.path(), &query(ShownFile::Index, "g", 4..=5));
-
-        assert_eq!(
-            branches(&starts),
-            [Some(checked_out(&repo).as_str()), Some("quiet")]
-        );
-    }
-
-    #[test]
-    fn names_no_branch_for_a_side_no_branch_ends_at() {
-        let (dir, repo) = fixture();
-        merging_into_a_rename(&repo);
-
-        let (_steps, starts) = pressed_named(dir.path(), &query(ShownFile::Index, "g", 4..=5));
-
-        assert_eq!(branches(&starts), [Some(checked_out(&repo).as_str()), None]);
-    }
-
-    #[test]
     fn says_why_a_binary_file_has_no_lines_to_follow() {
         let (dir, repo) = fixture();
         committed(&repo, "a\0b\n");
@@ -573,7 +497,6 @@ mod engine_tests {
                     "commit": head.to_string(),
                     "path": "a.txt",
                     "lines": null,
-                    "branch": checked_out(&repo),
                 }],
             })
         );
@@ -595,7 +518,6 @@ mod engine_tests {
                     "commit": head.to_string(),
                     "path": "a.txt",
                     "lines": { "first": 2, "last": 3 },
-                    "branch": checked_out(&repo),
                 }],
             })
         );
@@ -715,21 +637,6 @@ mod engine_tests {
             assert_eq!(
                 history_starts(dir.path(), ShownFile::Index, b"g").await,
                 [file_start(ours, "g"), file_start(theirs, "f")]
-            );
-        }
-
-        #[tokio::test]
-        async fn names_the_branch_each_side_of_a_merge_is_known_by() {
-            let (dir, repo) = fixture();
-            let (_ours, theirs) = merging_into_a_rename(&repo);
-            repo.branch("quiet", &repo.find_commit(theirs).unwrap(), false)
-                .unwrap();
-
-            let starts = named_history_starts(dir.path(), ShownFile::Index, b"g").await;
-
-            assert_eq!(
-                branches(&starts),
-                [Some(checked_out(&repo).as_str()), Some("quiet")]
             );
         }
 

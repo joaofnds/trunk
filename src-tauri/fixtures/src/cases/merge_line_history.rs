@@ -1,6 +1,7 @@
 //! Case 14: a merge under way that deleted a line between lines the current branch
-//! keeps, so a line history pressed across the file reaches both sides of the merge,
-//! and follows the current branch's lines as one block, the deleted line included.
+//! keeps, so a line history pressed across the file reaches both sides of the merge
+//! and lists neither, while one pressed on the current branch's lines alone lists
+//! that branch's history.
 
 use std::path::Path;
 
@@ -24,7 +25,7 @@ const DAY_SECS: i64 = 86_400;
 
 pub const CASE: Case = Case {
     name: "14-merge-line-history",
-    summary: "A merge under way whose lines reach both sides, each followed as one block.",
+    summary: "A merge under way whose lines reach both sides, which no one history lists.",
     repos: &["merge-line-history"],
     build,
 };
@@ -42,7 +43,7 @@ const SCENARIO: &str = "\
 # Line history during a merge
 
 `main` is merging `quiet`, and nothing conflicts. The merge is left uncommitted on
-purpose, so the history pane has two commits to start from: `main`'s and `quiet`'s.
+purpose, so the file's lines come from two commits: `main`'s tip and `quiet`'s.
 
 `quiet` deleted `VERBOSE` from `retry.ts`. `main` changed `ATTEMPTS`, `TIMEOUT_SECONDS`
 and `DELAY_MS` since the file was added, each by a different author.
@@ -52,13 +53,13 @@ and `DELAY_MS` since the file was added, each by a different author.
    deleted.
 3. Drag down the line-number gutter from the first line to the last, then press
    Line history.
-4. Beside From, the pane names two commits, `main`'s tip and `quiet`'s tip. Choose
-   each to read its list.
+4. The pane lists no versions and says Multiple parents contributed. Open one side
+   to trace it. The deletion reached `quiet`'s tip, and the kept lines `main`'s.
+5. Press Line history on the first line alone. The pane lists `main`'s changes to
+   `ATTEMPTS`, newest first.
 
-`main`'s list follows its own `retry.ts` from line 1 to line 6, the block from the
-first line the merge keeps to the last, so the deleted line's history rides along.
-`quiet`'s list follows the whole file, since only the place between two lines
-reached `quiet`'s tip.
+A defect is a list in step 4, which would show one side's history as the whole
+answer, or no list in step 5.
 
 Rebuild at any time with `just fixtures merge-line`, which also undoes a committed
 or aborted merge.

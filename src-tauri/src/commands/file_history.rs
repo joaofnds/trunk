@@ -8,7 +8,7 @@ use super::blame::{in_turn, shown_id_of, shown_of};
 use super::review::blocking_store;
 use crate::file_history::{FileHistory, FileHistoryQuery};
 use crate::history_press::{
-    FileStart, HistoryPress, LineSpan, Named, PressQuery, below, file_starts, press_of,
+    FileStart, HistoryPress, LineSpan, PressQuery, below, file_starts, press_of,
 };
 use crate::line_credit::side_of;
 use crate::line_history::{LineHistory, LineHistoryQuery};
@@ -173,7 +173,7 @@ pub async fn file_history_starts<R: Runtime>(
     state: State<'_, RepoState>,
     store: State<'_, ReviewStoreState>,
     app: AppHandle<R>,
-) -> Result<Vec<Named<FileStart>>, String> {
+) -> Result<Vec<FileStart>, String> {
     let side = side_of(&side).map_err(|e| e.to_json())?;
     let dir = state
         .snapshot()

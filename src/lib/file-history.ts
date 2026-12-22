@@ -22,9 +22,6 @@ export interface LineSpan {
  *  it names them. */
 export interface HistoryScope extends FileAtCommit {
 	readonly lines?: LineSpan;
-	/** The branch whose tip the commit is, where the history is one a press
-	 *  reached and one branch ends there, which names a side of a merge. */
-	readonly branch?: string;
 }
 
 /** One line a line history follows, as a change left it. */
@@ -114,9 +111,6 @@ export interface PressStep {
  *  or null where only the place between two lines reached it. */
 export interface PressStart extends FileAtCommit {
 	readonly lines: LineSpan | null;
-	/** The branch whose tip the commit is, or null where no one branch ends
-	 *  there. */
-	readonly branch: string | null;
 }
 
 /** Where pressed lines came from: the uncommitted changes that wrote or
@@ -244,18 +238,11 @@ export class GitFileHistories implements FileHistories {
 			filePath: gitPathArgument(shown.path),
 		});
 
-		return starts.map((start) =>
-			named(
-				{ commit: start.commit, path: pathKey(start.path, start.path_bytes) },
-				start.branch,
-			),
-		);
+		return starts.map((start) => ({
+			commit: start.commit,
+			path: pathKey(start.path, start.path_bytes),
+		}));
 	}
-}
-
-/** `file` with the branch whose tip it is, where one is. */
-export function named(file: FileAtCommit, branch: string | null): HistoryScope {
-	return branch === null ? file : { ...file, branch };
 }
 
 function fileChange(wire: WireChange): FileChange {
@@ -314,7 +301,6 @@ interface WireFileStart {
 	commit: string;
 	path: string;
 	path_bytes?: number[];
-	branch: string | null;
 }
 
 /** What `file_history` returns. */

@@ -783,8 +783,7 @@ describe("FileHistoryPanel", () => {
 			lines: { first: 4, last: 6 },
 		};
 
-		/** A press that reached `starts`, each named by its branch where it
-		 *  names one. */
+		/** A press that reached `starts`. */
 		function pressedTo(
 			starts: readonly HistoryScope[],
 			steps: readonly PressStep[] = [UNSTAGED],
@@ -793,11 +792,10 @@ describe("FileHistoryPanel", () => {
 				status: "pressed",
 				steps,
 				starts: starts.map(
-					({ commit, path, lines, branch = null }): PressStart => ({
+					({ commit, path, lines }): PressStart => ({
 						commit,
 						path,
 						lines: lines ?? null,
-						branch,
 					}),
 				),
 			};
@@ -808,10 +806,6 @@ describe("FileHistoryPanel", () => {
 			render(FileHistoryPanel, { visit, onshowcommit });
 			await visit.press(target);
 			return visit;
-		}
-
-		function starts(): HTMLElement {
-			return screen.getByRole("tablist", { name: "Where the history starts" });
 		}
 
 		it("titles the versions as committed changes where the lines passed an uncommitted one", async () => {
@@ -841,58 +835,28 @@ describe("FileHistoryPanel", () => {
 			).not.toHaveTextContent("Committed changes");
 		});
 
-		it("offers each commit the lines came from during a merge", async () => {
+		it("lists no history where a merge brought the lines from several commits", async () => {
 			histories.seedPress(SHOWN, pressedTo([AT_TIP, AT_MERGED], []));
-			histories.seed(AT_MERGED, [OLDEST]);
+			histories.seed(AT_TIP, [NEWEST]);
+
 			await pressed(LINES);
 
-			await fireEvent.click(
-				within(starts()).getByRole("tab", { name: "5eed000 backoff.ts" }),
+			expect(screen.getByRole("status")).toHaveTextContent(
+				"Multiple parents contributed. Open one side to trace it.",
 			);
-
-			expect(
-				within(starts()).getByRole("tab", { name: "5eed000 backoff.ts" }),
-			).toHaveAttribute("aria-selected", "true");
-			expect(
-				within(starts()).getByRole("tab", { name: "c0ffee0" }),
-			).toHaveAttribute("aria-selected", "false");
-			expect(
-				await screen.findByText("Back off before retrying"),
-			).toBeInTheDocument();
+			expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
 		});
 
-		const BY_BRANCH = pressedTo(
-			[
-				{ ...AT_TIP, branch: "main" },
-				{ commit: AT_MERGED.commit, path: RETRY.path, branch: "quiet" },
-			],
-			[],
-		);
+		it("lists no history where a merge brought the file from several commits", async () => {
+			histories.seedStarts(SHOWN, [RETRY, { ...RETRY, commit: MERGED }]);
+			histories.seed(RETRY, [NEWEST]);
 
-		it("names each side of the merge by its branch", async () => {
-			histories.seedPress(SHOWN, BY_BRANCH);
+			await pressed({ kind: "file", shown: SHOWN });
 
-			await pressed(LINES);
-
-			expect(
-				within(starts())
-					.getAllByRole("tab")
-					.map((tab) => tab.textContent?.trim()),
-			).toEqual(["main", "quiet"]);
-		});
-
-		it("says what the chosen side's history follows", async () => {
-			histories.seedPress(SHOWN, BY_BRANCH);
-			histories.seed({ commit: AT_MERGED.commit, path: RETRY.path }, [OLDEST]);
-			await pressed(LINES);
-
-			await fireEvent.click(
-				within(starts()).getByRole("tab", { name: "quiet" }),
+			expect(screen.getByRole("status")).toHaveTextContent(
+				"Multiple parents contributed. Open one side to trace it.",
 			);
-
-			const pane = screen.getByRole("region", { name: "Line history" });
-			expect(pane).toHaveTextContent("Whole file");
-			expect(pane).not.toHaveTextContent("Lines 12–13");
+			expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
 		});
 
 		it("names the lines its history follows at the commit the press reached", async () => {
@@ -903,23 +867,6 @@ describe("FileHistoryPanel", () => {
 			const pane = screen.getByRole("region", { name: "Line history" });
 			expect(pane).toHaveTextContent("Lines 12–13");
 			expect(pane).not.toHaveTextContent("Lines 12–14");
-		});
-
-		it("offers no choice where the lines came from one commit", async () => {
-			histories.seedPress(SHOWN, pressedTo([AT_TIP]));
-
-			await pressed(LINES);
-
-			expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
-		});
-
-		it("offers no choice once it lists a file the press did not reach", async () => {
-			histories.seedPress(SHOWN, pressedTo([AT_TIP, AT_MERGED]));
-			const visit = await pressed(LINES);
-
-			await visit.chooseFile("src/other.ts");
-
-			expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
 		});
 
 		it("names the file, unchosen, where the press reached no commit", async () => {

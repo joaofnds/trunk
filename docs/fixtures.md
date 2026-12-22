@@ -75,7 +75,7 @@ table says what each case is for. `tests/catalogue.rs` fails when a case is miss
 | `11-rendered-markdown` | 1 | The rendered markdown diff, one commit pair per defect or design case: an unchanged image beside changed words, a markup-only edit, the fold inside a list and inside a blockquote and a table, a quote that stops being a container, a task list, the row-level fold's distance-to-changed-line rule, the heading-stays-as-context exception, two gaps surviving between far-apart changes, and a block that is only an image. |
 | `12-deep-history` | 1 | History several pages deep, for the jumps that must page commits in before they can land: a branch tip and a search hit that both sit below the first 200-row page (TRUNK-137). |
 | `13-snapshot-impostor` | 1 | A branch tip authored as `Trunk <review@trunk.local>` at the Unix epoch, the author review snapshots carry, on a commit Trunk never minted: a comment on it must never go stale or pin it, while the scenario's control comment on uncommitted work does go stale (TRUNK-193). |
-| `14-merge-line-history` | 1 | Line history during a merge under way. The merged branch deleted a line between lines the current branch keeps, so a press across the file reaches both sides, and follows the current branch's lines as one block that takes in the deleted line. |
+| `14-merge-line-history` | 1 | Line history during a merge under way. The merged branch deleted a line between lines the current branch keeps, so a press across the file reaches both sides and lists neither, while a press on the current branch's lines alone lists its history. |
 
 Cases 04, 05 and 06 are also the corpus Trunk's committed graph inputs are captured
 from, via `just graph-capture`, which builds them into a throwaway directory and must

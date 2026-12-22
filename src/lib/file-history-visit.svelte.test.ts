@@ -1094,28 +1094,16 @@ describe("FileHistoryVisit", () => {
 		const AT_TIP: HistoryScope = {
 			...RETRY,
 			lines: { first: 12, last: 13 },
-			branch: "main",
 		};
 		const AT_MERGED: HistoryScope = {
 			commit: MIDDLE.commit,
 			path: "src/retry.ts",
 			lines: { first: 4, last: 6 },
-			branch: "quiet",
 		};
 
 		/** The start a press reached that lists the history `scope`. */
-		function startOf({
-			commit,
-			path,
-			lines,
-			branch,
-		}: HistoryScope): PressStart {
-			return {
-				commit,
-				path,
-				lines: lines ?? null,
-				branch: branch ?? null,
-			};
+		function startOf({ commit, path, lines }: HistoryScope): PressStart {
+			return { commit, path, lines: lines ?? null };
 		}
 
 		/** A press that reached the histories `starts` list. */
@@ -1148,28 +1136,15 @@ describe("FileHistoryVisit", () => {
 			expect(visit.changes).toEqual([NEWEST, MIDDLE, OLDEST]);
 		});
 
-		it("offers each start during a merge, listing the first", async () => {
+		it("lists no history where a merge brought the lines from several commits", async () => {
 			histories.seedPress(SHOWN, pressedTo([AT_TIP, AT_MERGED]));
 			const visit = new FileHistoryVisit({ histories });
 
 			await visit.press(LINES);
 
-			expect(visit.starts).toEqual([AT_TIP, AT_MERGED]);
-			expect(visit.chosenStart).toBe(0);
-			expect(visit.file).toEqual(AT_TIP);
-		});
-
-		it("lists another start chosen, keeping the changes the lines passed", async () => {
-			histories.seedPress(SHOWN, pressedTo([AT_TIP, AT_MERGED]));
-			histories.seed(AT_MERGED, [LINES_CUT]);
-			const visit = new FileHistoryVisit({ histories });
-			await visit.press(LINES);
-
-			await visit.chooseStart(1);
-
-			expect(visit.chosenStart).toBe(1);
-			expect(visit.changes).toEqual([LINES_CUT]);
-			expect(visit.steps).toEqual([UNSTAGED]);
+			expect(visit.shown).toBe(true);
+			expect(visit.file).toBeNull();
+			expect(histories.asked).toEqual([]);
 		});
 
 		it("lists only the changes the lines passed where no commit holds them", async () => {
@@ -1471,6 +1446,19 @@ describe("FileHistoryVisit", () => {
 				expect(visit.file).toEqual(RETRY);
 				expect(visit.changes).toEqual([NEWEST, MIDDLE, OLDEST]);
 				expect(visit.steps).toEqual([]);
+			});
+
+			it("lists no history where a merge brought the file from several commits", async () => {
+				histories.seedStarts(FILE.shown, [
+					RETRY,
+					{ ...RETRY, commit: MIDDLE.commit },
+				]);
+				const visit = new FileHistoryVisit({ histories });
+
+				await visit.press(FILE);
+
+				expect(visit.file).toBeNull();
+				expect(histories.asked).toEqual([]);
 			});
 
 			it("lists nothing where nothing below the side was ever committed", async () => {

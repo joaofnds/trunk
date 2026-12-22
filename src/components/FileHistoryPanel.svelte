@@ -3,7 +3,6 @@ import Check from "@lucide/svelte/icons/check";
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import ChevronUp from "@lucide/svelte/icons/chevron-up";
 import ChevronsUpDown from "@lucide/svelte/icons/chevrons-up-down";
-import GitBranch from "@lucide/svelte/icons/git-branch";
 import Search from "@lucide/svelte/icons/search";
 import X from "@lucide/svelte/icons/x";
 import { copySha } from "../lib/clipboard.js";
@@ -31,8 +30,6 @@ import Button from "../lib/ui/Button.svelte";
 import LinkButton from "../lib/ui/LinkButton.svelte";
 import Row from "../lib/ui/Row.svelte";
 import StatusLine from "../lib/ui/StatusLine.svelte";
-import Tab from "../lib/ui/Tab.svelte";
-import TabStrip from "../lib/ui/TabStrip.svelte";
 import Avatar from "./Avatar.svelte";
 import FilePathLabel from "./FilePathLabel.svelte";
 import FindPalette from "./FindPalette.svelte";
@@ -89,17 +86,14 @@ const path = $derived(followed ? displayPath(followed.path) : "");
  *  lists what the press reached, which is the whole file at a start only the
  *  place between two lines reached, and otherwise what it follows. */
 const asked = $derived(
-	visit.pressed !== null && (visit.file === null || visit.chosenStart >= 0)
+	visit.pressed !== null && (visit.file === null || visit.reached !== undefined)
 		? pressedNamed(visit.pressed.target)
 		: followed,
 );
 /** What the listed history follows at the commit a press reached, or what the
  *  reader asked about otherwise, or undefined for a whole file's history. */
 const scope = $derived.by(() => {
-	const at =
-		visit.pressed?.target.kind === "lines" && visit.chosenStart >= 0
-			? visit.starts[visit.chosenStart]
-			: undefined;
+	const at = visit.pressed?.target.kind === "lines" ? visit.reached : undefined;
 	if (at !== undefined) return startScopeNamed(at);
 	const lines = asked?.lines;
 	return lines === undefined ? undefined : linesNamed(lines, "Line");
@@ -140,16 +134,19 @@ const failure = $derived(
 const refusal = $derived(
 	press?.status === "refused" ? refusalDetail(press.reason) : null,
 );
-/** Says the file has no history only once its history is read, and that no
- *  commit holds what was pressed where the press reached none. */
+/** Says the file has no history only once its history is read, that no
+ *  commit holds what was pressed where the press reached none, and that the
+ *  history lists none of several commits a merge's lines came from. */
 const empty = $derived(
 	press?.status === "pressed" && press.starts.length === 0
 		? uncommitted
-		: visit.file !== null &&
-				visit.status.status === "ready" &&
-				visit.changes.length === 0
-			? nothing
-			: undefined,
+		: press?.status === "pressed" && press.starts.length > 1
+			? mixed
+			: visit.file !== null &&
+					visit.status.status === "ready" &&
+					visit.changes.length === 0
+				? nothing
+				: undefined,
 );
 /** The one sentence the status says, if any. */
 const told = $derived(
@@ -169,10 +166,6 @@ const whole = $derived(
 const total = $derived(`${visit.changes.length}${visit.more ? "+" : ""}`);
 const chosen = $derived(
 	visit.version === null ? null : visit.changes[visit.chosen],
-);
-/** Whether the reader chooses among the commits a merge's lines came from. */
-const choosingStart = $derived(
-	visit.starts.length > 1 && visit.chosenStart >= 0,
 );
 /** Whether the press passed changes no commit holds yet, which the list
  *  leaves out, so its title says it lists committed changes. */
@@ -216,12 +209,6 @@ const FROM_START = "history-from flex shrink-0 items-center gap-2";
 const TOOLS = "flex shrink-0 items-center gap-1";
 const COUNT = "shrink-0 px-1 text-small tabular-nums text-text-muted";
 const RULE = "my-1 w-px self-stretch bg-border";
-/** A line under the bar: the commits a merge's lines came from. */
-const BAND = "flex shrink-0 items-center gap-2 px-3 py-1 shadow-hairline";
-const STARTS = "history-starts flex min-w-0";
-const START = "flex min-w-0 items-center gap-1 px-2";
-const START_NAME = "min-w-0 truncate";
-const START_SHA = "shrink-0 font-mono text-small";
 const SCROLL = "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 py-2";
 const SECTION = "flex flex-col gap-1";
 const LIST = "keyed-list flex flex-col focus-visible:outline-hidden";
@@ -277,28 +264,11 @@ function pressedNamed(target: PressTarget | undefined): Named | null {
 	return { path, lines: target.shown.lines };
 }
 
-/** The file's name at a commit the press reached, where a rename gave it a
- *  path other than the one pressed, or null. */
-function renamedAt(start: HistoryScope): string | null {
-	const pressed = visit.pressed?.target.shown.path;
-	if (pressed === undefined || start.path === pressed) return null;
-
-	return splitFilePath(displayPath(start.path)).name;
-}
-
-/** What a start's history follows there, as its tab names it. */
+/** What a start's history follows there. */
 function startScopeNamed(start: HistoryScope): string {
 	return start.lines === undefined
 		? "Whole file"
 		: linesNamed(start.lines, "Line");
-}
-
-/** A start in full: the file there, what its history follows, and the commit,
- *  by its branch where one ends there. */
-function startTitle(start: HistoryScope): string {
-	const at = start.commit.slice(0, 7);
-	const branch = start.branch !== undefined ? `${start.branch} at ` : "";
-	return `${displayPath(start.path)}\n${startScopeNamed(start)} from ${branch}${at}`;
 }
 
 function counted(count: number, word: string): string {
@@ -425,8 +395,7 @@ function keyed(event: KeyboardEvent) {
 
 <!--
 	A file's history, newest first, through its renames. One bar names what the
-	history is of and where it starts; a merge whose lines came from both sides
-	adds a strip to choose the side. Each version reads across one row: who
+	history is of and where it starts. Each version reads across one row: who
 	wrote it and when, what it changed, and its SHA, which copies itself, so
 	copying it leaves the version alone. A press on a row shows the file as that
 	change left it, the arrows step to the next version either way, and Back and
@@ -463,7 +432,7 @@ function keyed(event: KeyboardEvent) {
 			{#if scope !== undefined}
 				<span class={SCOPE}>{scope}</span>
 			{/if}
-			{#if start !== "" && !choosingStart}
+			{#if start !== ""}
 				<span class={FROM_START}
 					><span class={FROM}>From</span>
 					{@render startSha()}</span
@@ -527,37 +496,6 @@ function keyed(event: KeyboardEvent) {
 			>
 		</span>
 	</div>
-	{#if choosingStart}
-		<div class={BAND}>
-			<span class={FROM}>From</span>
-			<span class={STARTS}>
-				<TabStrip aria-label="Where the history starts">
-					{#each visit.starts as from, at (at)}
-						{@const renamed = renamedAt(from)}
-						{@const short = from.commit.slice(0, 7)}
-						{@const branch = from.branch}
-						<Tab
-							selected={at === visit.chosenStart}
-							title={startTitle(from)}
-							onclick={() => void visit.chooseStart(at)}
-							><span class={START}
-								>{#if branch !== undefined}
-									<GitBranch size={12} class="shrink-0" aria-hidden="true" />
-									<span class={START_NAME}>{branch}</span>
-								{:else}
-									<span class={START_SHA}>{short}</span>
-								{/if}
-								{#if renamed !== null}
-									<span class={START_NAME}>{renamed}</span>
-								{/if}</span
-							></Tab
-						>
-					{/each}
-				</TabStrip></span
-			>
-			{@render startSha()}
-		</div>
-	{/if}
 	<div class={SCROLL}>
 		{#if visit.file !== null}
 			<div class={SECTION}>
@@ -781,6 +719,10 @@ function keyed(event: KeyboardEvent) {
 	{words.uncommitted}
 {/snippet}
 
+{#snippet mixed()}
+	Multiple parents contributed. Open one side to trace it.
+{/snippet}
+
 {#snippet refused()}
 	{refusal}
 {/snippet}
@@ -805,13 +747,6 @@ function keyed(event: KeyboardEvent) {
    of their own at its end, so they line up down the list as the graph's do. */
 .history-entry {
 	grid-template-columns: minmax(0, 1fr) minmax(0, 16ch) 11ch;
-}
-
-/* The tabs of a merge's starts end in an ellipsis before the strip runs
-   past the band. */
-.history-starts > :global([role="tablist"]) {
-	min-width: 0;
-	flex-shrink: 1;
 }
 
 /* A narrow dock has no room for three columns, so what a version changed

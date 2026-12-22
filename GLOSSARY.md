@@ -390,8 +390,8 @@ diff.
 **History start** (of a shown file): a commit the file's history reads back from,
 with the path the file has in that commit, shown as From and its SHA. A shown file
 sits on one, or on several while a merge is in progress, HEAD and each commit being
-merged, and a press on its lines reads each one the lines came from. A shown file
-that no commit holds yet has none. The reader can choose any file the history start
+merged. A press whose lines came from more than one of them lists no history and says
+so, since no one history holds them. A shown file that no commit holds yet has none. The reader can choose any file the history start
 holds, changed there or not, and read that file's history from the same commit, so
 its newest version can be older than the history start.
 

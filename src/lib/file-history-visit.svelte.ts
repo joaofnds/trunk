@@ -9,7 +9,6 @@ import type {
 	PressStart,
 	PressStep,
 } from "./file-history.js";
-import { named } from "./file-history.js";
 import { fileKey } from "./file-status.js";
 import type { LineAuthor, Refusal } from "./line-author.js";
 import { lineBeforeChange } from "./line-before-change.js";
@@ -155,16 +154,13 @@ export class FileHistoryVisit {
 		this.#localWorkChanges++;
 	}
 
-	/** The histories the press reached: the files at each commit it reached
-	 *  with the lines pressed there, offered as a merge offers its parents. */
-	get starts(): readonly HistoryScope[] {
+	/** The history the press reached that the history lists, or undefined
+	 *  where it lists none the press reached. */
+	get reached(): HistoryScope | undefined {
 		const state = this.#pressed?.state;
-		return state?.status === "pressed" ? state.starts : [];
-	}
+		if (state?.status !== "pressed") return undefined;
 
-	/** Where the listed history stands among the starts, or -1 where it is not one of them. */
-	get chosenStart(): number {
-		return this.starts.findIndex((start) => sameFile(start, this.#file));
+		return state.starts.find((start) => sameFile(start, this.#file));
 	}
 
 	/** The uncommitted changes the press passed, newest first, while the history
@@ -172,27 +168,20 @@ export class FileHistoryVisit {
 	get steps(): readonly PressStep[] {
 		const state = this.#pressed?.state;
 		if (state?.status !== "pressed") return [];
-		if (state.starts.length > 0 && this.chosenStart < 0) return [];
+		if (state.starts.length > 0 && this.reached === undefined) return [];
 
 		return state.steps;
 	}
 
 	/** Follows `target` through the uncommitted changes to the commits below
-	 *  them, and lists the history of the first commit it reaches. */
+	 *  them, and lists the history of the commit it reaches, where it reaches
+	 *  one. Lines a merge brought from several commits list none, since no one
+	 *  history holds them. */
 	press(target: PressTarget): Promise<void> {
 		return this.#press(target);
 	}
 
-	/** Lists another history the press reached. */
-	chooseStart(at: number): Promise<void> {
-		const start = this.starts[at];
-		if (start === undefined || at === this.chosenStart)
-			return Promise.resolve();
-
-		return this.#list(start);
-	}
-
-	/** Presses `target`, then lists the first history it reaches. */
+	/** Presses `target`, then lists the history it reaches where it reaches one. */
 	async #press(target: PressTarget) {
 		const pressing = this.#begin(target);
 		const localWorkChanges = this.#localWorkChanges;
@@ -211,8 +200,9 @@ export class FileHistoryVisit {
 		if (pressing !== this.#pressing) return;
 
 		this.#pressed = { target, state, localWorkChanges };
-		const first = state.status === "pressed" ? state.starts[0] : undefined;
-		if (first !== undefined) await this.#list(first);
+		const starts = state.status === "pressed" ? state.starts : [];
+		const [only] = starts;
+		if (starts.length === 1 && only !== undefined) await this.#list(only);
 	}
 
 	/** Shows `target` pressed in place of any history listed, and returns the
@@ -651,7 +641,7 @@ function sameFile(a: HistoryScope, b: HistoryScope | null): boolean {
 /** The history a press lists from `start`: the block of lines the start holds,
  *  or the whole file there. */
 function startScope(start: PressStart): HistoryScope {
-	const file = named({ commit: start.commit, path: start.path }, start.branch);
+	const file = { commit: start.commit, path: start.path };
 	if (start.lines === null) return file;
 
 	return { ...file, lines: start.lines };
