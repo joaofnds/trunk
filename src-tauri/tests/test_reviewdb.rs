@@ -2322,6 +2322,18 @@ fn a_review_counts_its_unresolved_threads() {
 }
 
 #[test]
+fn a_held_thread_is_not_unresolved_until_it_is_sent() {
+    let ctx = TestContext::new_empty();
+    let canonical = ctx.repo_path().canonicalize().unwrap();
+    let store = reviewdb::open(ctx.data_dir()).unwrap();
+    submit_thread_inner(&store, &canonical, held("not sent yet"), 1_000).unwrap();
+
+    let review = only_review(&store, &canonical);
+
+    assert_eq!((review.unresolved_count, review.thread_count), (0, 1));
+}
+
+#[test]
 fn publishing_keeps_threads_and_refs() {
     let ctx = TestContext::builder()
         .with_file("a.txt", "one")

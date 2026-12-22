@@ -37,7 +37,7 @@ pub struct Review {
     /// `thread_count`, which includes the user's held threads.
     #[serde(skip)]
     pub sent_thread_count: i64,
-    /// Threads still waiting on someone: open or addressed.
+    /// Threads still waiting on someone: sent, and open or addressed.
     pub unresolved_count: i64,
     /// Held threads and replies, which the agent receives when the user sends
     /// the batch.
@@ -54,7 +54,8 @@ const SELECT: &str = "
            r.created_at,
            (SELECT COUNT(*) FROM threads t WHERE t.review_id = r.id),
            (SELECT COUNT(*) FROM threads t
-            WHERE t.review_id = r.id AND t.state IN ('open', 'addressed')),
+            WHERE t.review_id = r.id AND t.pending = 0
+              AND t.state IN ('open', 'addressed')),
            r.archived,
            (SELECT COUNT(*) FROM threads t WHERE t.review_id = r.id AND t.pending = 1)
              + (SELECT COUNT(*) FROM replies p JOIN threads t ON t.id = p.thread_id
