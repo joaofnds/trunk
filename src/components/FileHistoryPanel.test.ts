@@ -657,20 +657,10 @@ describe("FileHistoryPanel", () => {
 			return visit;
 		}
 
-		it("leads back to the file it was followed from", async () => {
+		it("offers no way back to the file it was followed from", async () => {
 			const visit = await followed();
 
-			await fireEvent.click(
-				screen.getByRole("button", { name: "Back to retry.ts c0ffee0" }),
-			);
-
-			expect(visit.file).toEqual(RETRY);
-			expect(visit.version).toEqual({ ...RETRY, line: null });
-		});
-
-		it("offers no way back from a history opened on its own", async () => {
-			await opened();
-
+			expect(visit.file).toEqual(RETRY_TEST);
 			expect(
 				screen.queryByRole("button", { name: /^Back to/ }),
 			).not.toBeInTheDocument();

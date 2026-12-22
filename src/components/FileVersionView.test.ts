@@ -151,6 +151,5 @@ describe("FileVersionView", () => {
 		);
 
 		expect(visit.file).toEqual(RETRY_TEST);
-		expect(visit.followedFrom).toEqual({ ...RETRY, line: null });
 	});
 });

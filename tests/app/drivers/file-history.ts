@@ -451,24 +451,6 @@ export class FileHistoryDriver {
 		);
 	}
 
-	/** Presses the way back above a followed history, named for the file the
-	 *  history was followed from, and waits until the version shows that file
-	 *  at `path`. */
-	async backToFollowedFrom(name: string, path: string): Promise<void> {
-		const back = await waitFor(
-			`the Back to ${name} button`,
-			() =>
-				shown<HTMLButtonElement>(`${PANEL} button`).find((button) =>
-					textOf(button)?.startsWith(`Back to ${name}`),
-				) ?? null,
-		);
-
-		back.click();
-		await waitFor(`the version of ${path}`, () =>
-			this.shownPath() === path ? true : null,
-		);
-	}
-
 	/** Presses the File history button in the diff's toolbar, and waits until
 	 *  the button shows whether the history is now open. */
 	async pressFromDiff(): Promise<void> {

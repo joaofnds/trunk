@@ -5,7 +5,6 @@ import Check from "@lucide/svelte/icons/check";
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import ChevronUp from "@lucide/svelte/icons/chevron-up";
 import ChevronsUpDown from "@lucide/svelte/icons/chevrons-up-down";
-import CornerUpLeft from "@lucide/svelte/icons/corner-up-left";
 import GitBranch from "@lucide/svelte/icons/git-branch";
 import Search from "@lucide/svelte/icons/search";
 import X from "@lucide/svelte/icons/x";
@@ -295,10 +294,8 @@ const FROM_START = "history-from flex shrink-0 items-center gap-2";
 const TOOLS = "flex shrink-0 items-center gap-1";
 const COUNT = "shrink-0 px-1 text-small tabular-nums text-text-muted";
 const RULE = "my-1 w-px self-stretch bg-border";
-/** A line under the bar: where the history was followed from, or the
- *  commits a merge's lines came from. */
+/** A line under the bar: the commits a merge's lines came from. */
 const BAND = "flex shrink-0 items-center gap-2 px-3 py-1 shadow-hairline";
-const RETURN_SHA = "font-mono text-small text-text-muted";
 const STARTS = "history-starts flex min-w-0";
 const START = "flex min-w-0 items-center gap-1 px-2";
 const START_NAME = "min-w-0 truncate";
@@ -798,22 +795,6 @@ function keyed(event: KeyboardEvent) {
 			>
 		</span>
 	</div>
-	{#if visit.followedFrom}
-		{@const from = displayPath(visit.followedFrom.path)}
-		{@const sha = visit.followedFrom.commit.slice(0, 7)}
-		<div class={BAND}>
-			<Button
-				size="sm"
-				variant="ghost"
-				tooltip="Return to {from} at {sha}"
-				onclick={() => void visit.backToFollowedFrom()}
-			>
-				<CornerUpLeft size={14} aria-hidden="true" />
-				Back to {splitFilePath(from).name}
-				<span class={RETURN_SHA}>{sha}</span>
-			</Button>
-		</div>
-	{/if}
 	{#if choosingStart}
 		<div class={BAND}>
 			<span class={FROM}>From</span>
