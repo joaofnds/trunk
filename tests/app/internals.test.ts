@@ -1,7 +1,7 @@
 import { listen } from "@tauri-apps/api/event";
 import { afterEach, describe, expect, it } from "vitest";
 import { FakeHostChannel } from "./fakes/host-channel.js";
-import { TauriInternals } from "./harness/internals.js";
+import { type SentCommand, TauriInternals } from "./harness/internals.js";
 import { waitFor } from "./harness/wait.js";
 
 describe("TauriInternals", () => {
@@ -47,7 +47,7 @@ describe("TauriInternals", () => {
 		internals = new TauriInternals(host);
 		internals.install();
 		const invoke = window.__TAURI_INTERNALS__?.invoke as (
-			cmd: string,
+			cmd: SentCommand,
 			args: Record<string, unknown>,
 		) => Promise<unknown>;
 
@@ -70,7 +70,7 @@ describe("TauriInternals", () => {
 		internals = new TauriInternals(host);
 		internals.install();
 		const invoke = window.__TAURI_INTERNALS__?.invoke as (
-			cmd: string,
+			cmd: SentCommand,
 			args: Record<string, unknown>,
 		) => Promise<unknown>;
 		const discard = invoke("discard_all", { path: "/repo" });
@@ -91,7 +91,7 @@ describe("TauriInternals", () => {
 		internals = new TauriInternals(host);
 		internals.install();
 		const invoke = window.__TAURI_INTERNALS__?.invoke as (
-			cmd: string,
+			cmd: SentCommand,
 			args: Record<string, unknown>,
 		) => Promise<unknown>;
 		const status = invoke("get_status", { path: "/repo" });
@@ -108,7 +108,7 @@ describe("TauriInternals", () => {
 		internals = counted;
 		internals.install();
 		const invoke = window.__TAURI_INTERNALS__?.invoke as (
-			cmd: string,
+			cmd: SentCommand,
 			args: Record<string, unknown>,
 		) => Promise<unknown>;
 		const status = invoke("get_status", { path: "/repo" });
@@ -128,7 +128,7 @@ describe("TauriInternals", () => {
 		internals = new TauriInternals(host);
 		internals.install();
 		const invoke = window.__TAURI_INTERNALS__?.invoke as (
-			cmd: string,
+			cmd: SentCommand,
 			args: Record<string, unknown>,
 		) => Promise<unknown>;
 		internals.holdCommand("get_status");
@@ -143,7 +143,7 @@ describe("TauriInternals", () => {
 		internals = new TauriInternals(host);
 		internals.install();
 		const invoke = window.__TAURI_INTERNALS__?.invoke as (
-			cmd: string,
+			cmd: SentCommand,
 			args: Record<string, unknown>,
 		) => Promise<unknown>;
 		const release = internals.holdCommand("get_status");
@@ -159,7 +159,7 @@ describe("TauriInternals", () => {
 		internals = new TauriInternals(host);
 		internals.install();
 		const invoke = window.__TAURI_INTERNALS__?.invoke as (
-			cmd: string,
+			cmd: SentCommand,
 			args: Record<string, unknown>,
 		) => Promise<unknown>;
 		const status = invoke("get_status", { path: "/repo" });

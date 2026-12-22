@@ -1,11 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
+import type { BackendCall } from "../__tests__/helpers/backend-call.js";
+import type { CommandName } from "./command-name.js";
 import { isMarkdownPath, renderMarkdownDiff } from "./markdown.js";
 import { afterRev, beforeRev } from "./rev-spec.js";
 
-const safeInvoke = vi.fn();
+const safeInvoke = vi.fn<BackendCall>();
 vi.mock("./invoke.js", async (importActual) => ({
 	...(await importActual<typeof import("./invoke.js")>()),
-	safeInvoke: (cmd: string, args: Record<string, unknown>) =>
+	safeInvoke: (cmd: CommandName, args: Record<string, unknown>) =>
 		safeInvoke(cmd, args),
 }));
 

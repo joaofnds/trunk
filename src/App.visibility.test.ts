@@ -96,6 +96,7 @@ describe("App ref visibility", () => {
 		app.host.seedResponse("updates_status", ready);
 		app.host.seedResponse("updates_ready", ready);
 		app.host.seedResponse("updates_prepare", "restart-permit");
+		app.host.seedResponse("updates_install", null);
 		app.host.seedResponse("list_refs", topicRefs);
 		app.start();
 		await screen.findByText("restored history");

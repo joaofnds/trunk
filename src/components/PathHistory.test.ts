@@ -1,12 +1,13 @@
 import { invoke } from "@tauri-apps/api/core";
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { expect, it, vi } from "vitest";
+import type { BackendCall } from "../__tests__/helpers/backend-call.js";
 import PathHistory from "./PathHistory.svelte";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
 it("restarts at the first page when history changes between reads", async () => {
-	const read = vi.mocked(invoke);
+	const read = vi.mocked<BackendCall>(invoke);
 	read
 		.mockResolvedValueOnce({
 			commits: [{ oid: "aaaaaaa", summary: "old result" }],

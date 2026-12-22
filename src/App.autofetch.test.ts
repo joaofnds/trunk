@@ -206,7 +206,7 @@ describe("App automatic fetch coordination", () => {
 			outcome: "failed",
 			job_error: "Obsolete repository fetch failure.",
 		});
-		await waitFor(() => expect(clock.pending).toBe(1));
+		await settleIpcReplies();
 		clock.advanceBy(0);
 		expect(await nextCheck.entered).toEqual({
 			path: "/other",

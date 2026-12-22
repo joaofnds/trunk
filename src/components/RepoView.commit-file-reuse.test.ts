@@ -91,6 +91,11 @@ beforeEach(() => {
 	});
 	host.seedResponse("list_commit_files", [file("f.ts"), file("g.ts")]);
 	host.seedResponse("get_commit_detail", detail("commit-1"));
+	host.seedResponse("commit_stat", {
+		files_changed: 2,
+		insertions: 2,
+		deletions: 0,
+	});
 });
 
 afterEach(() => {

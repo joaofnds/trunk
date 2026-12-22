@@ -15,6 +15,7 @@ import {
 import { makeCommit } from "./__tests__/helpers/factories.js";
 import { RepositoryReadHost } from "./__tests__/helpers/repository-read-host.js";
 import App from "./App.svelte";
+import type { CommandName } from "./lib/command-name.js";
 import { SCHEDULER } from "./lib/scheduler.js";
 import { _resetToasts, toasts } from "./lib/toast.svelte.js";
 
@@ -51,7 +52,7 @@ async function openApp(): Promise<void> {
 	await screen.findAllByText("head commit");
 }
 
-async function startThenCloseTab(command: string, button: string) {
+async function startThenCloseTab(command: CommandName, button: string) {
 	const operation = host.holdNextReply(command);
 	await fireEvent.click(screen.getByRole("button", { name: button }));
 	await operation.entered;

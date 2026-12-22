@@ -13,7 +13,11 @@ import type {
 	HostClient,
 	RepoSpec,
 } from "../harness/host-client.js";
-import type { InvokeRecord, TauriInternals } from "../harness/internals.js";
+import type {
+	InvokeRecord,
+	SentCommand,
+	TauriInternals,
+} from "../harness/internals.js";
 import { waitFor } from "../harness/wait.js";
 import { AgentDriver } from "./agent.js";
 import { BranchesDriver } from "./branches.js";
@@ -616,13 +620,13 @@ export class AppDriver {
 
 	/** Freezes a frontend command before it reaches the application host. */
 	holdCommand(
-		command: string | ((record: InvokeRecord) => boolean),
+		command: SentCommand | ((record: InvokeRecord) => boolean),
 	): () => void {
 		return this.internals.holdCommand(command);
 	}
 
 	/** Pauses delivery of the next successful reply after the real host returns. */
-	holdNextCommandReply(command: string): {
+	holdNextCommandReply(command: SentCommand): {
 		entered: Promise<void>;
 		release: () => void;
 	} {

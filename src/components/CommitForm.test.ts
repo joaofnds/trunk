@@ -145,7 +145,7 @@ describe("CommitForm", () => {
 	it("clears the committed draft from a form reopened while the commit ran", async () => {
 		let finishCommit: () => void = () => {};
 		vi.mocked(safeInvoke).mockReset();
-		vi.mocked(safeInvoke).mockImplementation((cmd: string) =>
+		vi.mocked(safeInvoke).mockImplementation((cmd) =>
 			cmd === "create_commit"
 				? new Promise<void>((resolve) => {
 						finishCommit = resolve;
@@ -223,7 +223,7 @@ describe("CommitForm", () => {
 		beforeEach(() => {
 			_resetToasts();
 			vi.mocked(safeInvoke).mockReset();
-			vi.mocked(safeInvoke).mockImplementation((cmd: string) => {
+			vi.mocked(safeInvoke).mockImplementation((cmd) => {
 				if (cmd === "get_head_commit_message") {
 					return Promise.resolve({
 						oid: "head-1",
@@ -423,7 +423,7 @@ describe("CommitForm", () => {
 
 		it("keeps text typed during an in-flight HEAD fetch over the stale prefill", async () => {
 			let resolveHead: (msg: HeadCommitMessage) => void = () => {};
-			vi.mocked(safeInvoke).mockImplementation((cmd: string) => {
+			vi.mocked(safeInvoke).mockImplementation((cmd) => {
 				if (cmd === "get_head_commit_message") {
 					return new Promise((resolve) => {
 						resolveHead = resolve;
@@ -553,7 +553,7 @@ describe("CommitForm", () => {
 
 		it("holds the stash while the repository is being stashed from elsewhere", async () => {
 			let finishStash: () => void = () => {};
-			vi.mocked(safeInvoke).mockImplementation((cmd: string) =>
+			vi.mocked(safeInvoke).mockImplementation((cmd) =>
 				cmd === "stash_save"
 					? new Promise<void>((resolve) => {
 							finishStash = resolve;
@@ -576,7 +576,7 @@ describe("CommitForm", () => {
 
 		it("keeps body text typed during an in-flight HEAD fetch over the stale prefill", async () => {
 			let resolveHead: (msg: HeadCommitMessage) => void = () => {};
-			vi.mocked(safeInvoke).mockImplementation((cmd: string) => {
+			vi.mocked(safeInvoke).mockImplementation((cmd) => {
 				if (cmd === "get_head_commit_message") {
 					return new Promise((resolve) => {
 						resolveHead = resolve;
@@ -602,7 +602,7 @@ describe("CommitForm", () => {
 
 		it("keeps the message typed while the commit ran", async () => {
 			let finishCommit: () => void = () => {};
-			vi.mocked(safeInvoke).mockImplementation((cmd: string) => {
+			vi.mocked(safeInvoke).mockImplementation((cmd) => {
 				if (cmd === "create_commit") {
 					return new Promise<void>((resolve) => {
 						finishCommit = resolve;
@@ -629,7 +629,7 @@ describe("CommitForm", () => {
 
 		it("clears the failure once a retried commit succeeds", async () => {
 			let attempts = 0;
-			vi.mocked(safeInvoke).mockImplementation((cmd: string) => {
+			vi.mocked(safeInvoke).mockImplementation((cmd) => {
 				if (cmd !== "create_commit") return Promise.resolve(undefined);
 				attempts += 1;
 				return attempts === 1
@@ -649,7 +649,7 @@ describe("CommitForm", () => {
 
 		it("preserves the draft when a commit submit fails", async () => {
 			const session = new CommitFormSession();
-			vi.mocked(safeInvoke).mockImplementation((cmd: string) => {
+			vi.mocked(safeInvoke).mockImplementation((cmd) => {
 				if (cmd === "create_commit") {
 					return Promise.reject(new Error("commit failed"));
 				}
@@ -687,7 +687,7 @@ describe("CommitForm", () => {
 				finishAmend = resolve;
 			});
 			vi.mocked(safeInvoke).mockReset();
-			vi.mocked(safeInvoke).mockImplementation((cmd: string) => {
+			vi.mocked(safeInvoke).mockImplementation((cmd) => {
 				if (cmd === "get_head_commit_message") {
 					return Promise.resolve({
 						oid: "head-1",
@@ -830,7 +830,7 @@ describe("CommitForm", () => {
 			head = { oid: "head-1", subject: "Prev subject" };
 			refuseNextAmend = false;
 			amends = [];
-			vi.mocked(safeInvoke).mockImplementation((cmd: string, args) => {
+			vi.mocked(safeInvoke).mockImplementation((cmd, args) => {
 				if (cmd === "get_head_commit_message") {
 					return Promise.resolve({ ...head, body: null });
 				}
@@ -981,7 +981,7 @@ describe("CommitForm", () => {
 
 			it("shows the amend still running", async () => {
 				let finishAmend: () => void = () => {};
-				vi.mocked(safeInvoke).mockImplementation((cmd: string) => {
+				vi.mocked(safeInvoke).mockImplementation((cmd) => {
 					if (cmd === "get_head_commit_message")
 						return Promise.resolve({ ...head, body: null });
 					if (cmd === "amend_commit")
@@ -1162,7 +1162,7 @@ describe("CommitForm", () => {
 		beforeEach(() => {
 			_resetToasts();
 			vi.mocked(safeInvoke).mockReset();
-			vi.mocked(safeInvoke).mockImplementation((cmd: string) => {
+			vi.mocked(safeInvoke).mockImplementation((cmd) => {
 				if (cmd === "get_head_commit_message") {
 					return Promise.resolve({
 						oid: "head-1",
@@ -1212,7 +1212,7 @@ describe("CommitForm", () => {
 		beforeEach(() => {
 			_resetToasts();
 			vi.mocked(safeInvoke).mockReset();
-			vi.mocked(safeInvoke).mockImplementation((cmd: string) => {
+			vi.mocked(safeInvoke).mockImplementation((cmd) => {
 				if (cmd === "get_head_commit_message") {
 					return Promise.resolve({
 						oid: "head-1",
@@ -1273,7 +1273,7 @@ describe("CommitForm", () => {
 		});
 
 		it("toasts an amend whose commit could not be read first, since it sent nothing", async () => {
-			vi.mocked(safeInvoke).mockImplementation((cmd: string) =>
+			vi.mocked(safeInvoke).mockImplementation((cmd) =>
 				cmd === "get_head_commit_message"
 					? Promise.reject({
 							code: "connection_ended",
@@ -1381,7 +1381,7 @@ describe("CommitForm", () => {
 
 		beforeEach(() => {
 			vi.mocked(safeInvoke).mockReset();
-			vi.mocked(safeInvoke).mockImplementation((cmd: string) =>
+			vi.mocked(safeInvoke).mockImplementation((cmd) =>
 				cmd === "create_commit"
 					? new Promise(() => {})
 					: Promise.resolve(undefined),

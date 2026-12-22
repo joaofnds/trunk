@@ -3,6 +3,7 @@ import type { ComponentProps } from "svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
+import type { CommandName } from "../lib/command-name.js";
 import { safeInvoke } from "../lib/invoke.js";
 import { createReviewEditorStore } from "../lib/review-editors.svelte.js";
 import { ALL_THREADS } from "../lib/review-filter.js";
@@ -27,11 +28,11 @@ vi.mock("../lib/invoke.js", async () => {
 
 const commitOid = "abc123def456";
 
-function callCount(cmd: string): number {
+function callCount(cmd: CommandName): number {
 	return vi.mocked(safeInvoke).mock.calls.filter((c) => c[0] === cmd).length;
 }
 
-function callArgs(cmd: string): Record<string, unknown> | undefined {
+function callArgs(cmd: CommandName): Record<string, unknown> | undefined {
 	const call = vi.mocked(safeInvoke).mock.calls.find((c) => c[0] === cmd);
 	return call?.[1] as Record<string, unknown> | undefined;
 }
@@ -139,7 +140,7 @@ describe("CommitNotes", () => {
 	});
 
 	it("holds Start a batch busy, not Add note, while a held note saves", async () => {
-		vi.mocked(safeInvoke).mockImplementation((cmd: string) =>
+		vi.mocked(safeInvoke).mockImplementation((cmd) =>
 			cmd === "add_commit_thread"
 				? new Promise<void>(() => {})
 				: Promise.resolve(undefined),

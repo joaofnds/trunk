@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { type ComponentProps, createRawSnippet, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { BackendCall } from "../../__tests__/helpers/backend-call.js";
 import {
 	aLineAuthor,
 	FakeLineAuthors,
@@ -17,6 +18,7 @@ import {
 	forgetTextBoxes,
 } from "../../__tests__/helpers/text-layout.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
+import type { CommandName } from "../../lib/command-name.js";
 import {
 	type ComposerPlacement,
 	FIXED_ROW_HEIGHTS,
@@ -30,10 +32,10 @@ import DiffViewer from "./DiffViewer.svelte";
 
 // The rendered view fetches its rows through the shared IPC helper; keep the
 // real error guard and answer with an empty diff.
-const safeInvoke = vi.fn();
+const safeInvoke = vi.fn<BackendCall>();
 vi.mock("../../lib/invoke.js", async (importActual) => ({
 	...(await importActual<typeof import("../../lib/invoke.js")>()),
-	safeInvoke: (cmd: string, args: Record<string, unknown>) =>
+	safeInvoke: (cmd: CommandName, args: Record<string, unknown>) =>
 		safeInvoke(cmd, args),
 }));
 

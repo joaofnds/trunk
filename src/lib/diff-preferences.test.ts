@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PLAIN_DETECTION } from "./blame-options.js";
+import type { CommandName } from "./command-name.js";
 import type { Detection } from "./line-author.js";
 
 const saved = vi.hoisted(() => new Map<string, unknown>());
 
 vi.mock("@tauri-apps/api/core", () => ({
-	invoke: (command: string, args: { key: string; value?: unknown }) => {
+	invoke: (command: CommandName, args: { key: string; value?: unknown }) => {
 		if (command === "prefs_set") saved.set(args.key, args.value);
 		return Promise.resolve(saved.get(args.key) ?? null);
 	},

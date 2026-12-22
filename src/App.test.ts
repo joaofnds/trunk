@@ -1,8 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
 import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import type { BackendCall } from "./__tests__/helpers/backend-call.js";
 import { makeCommit } from "./__tests__/helpers/factories";
 import App from "./App.svelte";
+import type { CommandName } from "./lib/command-name.js";
 
 if (typeof Element.prototype.scrollTo === "undefined") {
 	Element.prototype.scrollTo = () => {};
@@ -74,7 +76,7 @@ vi.mock("sortablejs", () => {
 	return { default: MockSortable };
 });
 
-const mockInvoke = vi.mocked(invoke);
+const mockInvoke = vi.mocked<BackendCall>(invoke);
 
 const REPO_A = "/repo/A";
 const REPO_B = "/repo/B";
@@ -117,7 +119,7 @@ describe("App", () => {
 	/** Every command the app issues on load, answered the same way for both
 	 *  repositories. A test that cares about one command overrides that one and
 	 *  delegates the rest here. */
-	function baseInvoke(cmd: string, args?: unknown) {
+	function baseInvoke(cmd: CommandName, args?: unknown) {
 		switch (cmd) {
 			case "prefs_get":
 				return Promise.resolve(prefs[(args as { key: string }).key] ?? null);
@@ -242,7 +244,7 @@ describe("App", () => {
 		}
 
 		beforeEach(() => {
-			mockInvoke.mockImplementation((cmd: string, args?: unknown) => {
+			mockInvoke.mockImplementation((cmd, args?: unknown) => {
 				switch (cmd) {
 					case "get_commit_graph":
 						return Promise.resolve({
@@ -447,7 +449,7 @@ describe("App", () => {
 	// to the outgoing repository. Carried across, it disables the incoming
 	// repository's Pull and Push with nothing left to turn them back on.
 	it("leaves the incoming repository's remote controls usable after swapping mid-pull", async () => {
-		mockInvoke.mockImplementation((cmd: string, args?: unknown) => {
+		mockInvoke.mockImplementation((cmd, args?: unknown) => {
 			if (cmd === "git_pull") return new Promise<never>(() => {});
 			return baseInvoke(cmd, args);
 		});

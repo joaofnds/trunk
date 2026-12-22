@@ -186,7 +186,7 @@ function headerCount(): string | null {
 beforeEach(() => {
 	vi.clearAllMocks();
 	reviewComments.reset();
-	vi.mocked(safeInvoke).mockImplementation((command: string) =>
+	vi.mocked(safeInvoke).mockImplementation((command) =>
 		Promise.resolve(command === "resolve_threads" ? [] : undefined),
 	);
 });
@@ -426,7 +426,7 @@ describe("ReviewPanel", () => {
 		describe("when the store refuses the mark", () => {
 			beforeEach(() => {
 				let refused = false;
-				vi.mocked(safeInvoke).mockImplementation((command: string) => {
+				vi.mocked(safeInvoke).mockImplementation((command) => {
 					if (command !== "mark_replies_seen" || refused)
 						return Promise.resolve(
 							command === "resolve_threads" ? [] : undefined,
@@ -460,7 +460,7 @@ describe("ReviewPanel", () => {
 
 		describe("when the store keeps refusing the mark", () => {
 			beforeEach(() => {
-				vi.mocked(safeInvoke).mockImplementation((command: string) =>
+				vi.mocked(safeInvoke).mockImplementation((command) =>
 					command === "mark_replies_seen"
 						? Promise.reject(new Error("store is read-only"))
 						: Promise.resolve(command === "resolve_threads" ? [] : undefined),
@@ -480,7 +480,7 @@ describe("ReviewPanel", () => {
 
 			it("tells the user again when it refuses after a mark went through", async () => {
 				const answers = [false, true, false];
-				vi.mocked(safeInvoke).mockImplementation((command: string) => {
+				vi.mocked(safeInvoke).mockImplementation((command) => {
 					if (command !== "mark_replies_seen")
 						return Promise.resolve(
 							command === "resolve_threads" ? [] : undefined,

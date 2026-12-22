@@ -27,6 +27,7 @@ import {
 import { createFakeReviewComments } from "../__tests__/helpers/fake-review-comments.svelte.js";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub";
 import { noReviewCounts } from "../__tests__/helpers/review-props.js";
+import type { CommandName } from "../lib/command-name.js";
 import { safeInvoke } from "../lib/invoke.js";
 import {
 	DISCARD,
@@ -135,7 +136,7 @@ function folderAction(folder: RegExp): HTMLElement | null {
 }
 
 async function callsOnceRefreshed(commandPrefix: string) {
-	const matching = (command: string) => command.startsWith(commandPrefix);
+	const matching = (command: CommandName) => command.startsWith(commandPrefix);
 	await waitFor(() => {
 		const commands = mockInvoke.mock.calls.map(([command]) => command);
 		const first = commands.findIndex(matching);
@@ -168,7 +169,7 @@ describe("StagingPanel", () => {
 	beforeEach(() => {
 		eventHandlers.clear();
 		mockInvoke.mockReset();
-		mockInvoke.mockImplementation((cmd: string) => {
+		mockInvoke.mockImplementation((cmd) => {
 			if (cmd === "get_status")
 				return Promise.resolve({
 					unstaged: [
@@ -345,7 +346,7 @@ describe("StagingPanel", () => {
 
 	it("says a bare repository has no working tree, in place of the commit form", async () => {
 		_resetToasts();
-		mockInvoke.mockImplementation((cmd: string) =>
+		mockInvoke.mockImplementation((cmd) =>
 			cmd === "get_status"
 				? Promise.reject({
 						code: "git_bare_repo",
@@ -406,7 +407,7 @@ describe("StagingPanel", () => {
 	});
 
 	it("counts each section's files in a muted badge set apart from the label's tracking", async () => {
-		mockInvoke.mockImplementation((cmd: string) => {
+		mockInvoke.mockImplementation((cmd) => {
 			if (cmd === "get_status")
 				return Promise.resolve({
 					unstaged: [
@@ -719,7 +720,7 @@ describe("StagingPanel", () => {
 		const held = deferred<typeof beforeAction>();
 		const caughtUp = deferred<typeof afterAction>();
 		let statusReads = 0;
-		mockInvoke.mockImplementation((cmd: string) => {
+		mockInvoke.mockImplementation((cmd) => {
 			if (cmd === "get_status") {
 				statusReads += 1;
 				if (statusReads === 1) return Promise.resolve(beforeAction);
@@ -775,7 +776,7 @@ describe("StagingPanel", () => {
 		const held = deferred<typeof beforeAction>();
 		const caughtUp = deferred<typeof beforeAction>();
 		let statusReads = 0;
-		mockInvoke.mockImplementation((cmd: string) => {
+		mockInvoke.mockImplementation((cmd) => {
 			if (cmd === "get_status") {
 				statusReads += 1;
 				if (statusReads === 1) return Promise.resolve(beforeAction);
@@ -815,14 +816,13 @@ describe("StagingPanel", () => {
 		_resetToasts();
 		const answer = mockInvoke.getMockImplementation();
 		if (answer === undefined) throw new Error("status is not mocked");
-		mockInvoke.mockImplementation(
-			(command: string, args?: Record<string, unknown>) =>
-				command === "stage_file"
-					? Promise.reject({
-							code: "git_locked",
-							message: "the index is locked",
-						})
-					: answer(command, args),
+		mockInvoke.mockImplementation((command, args?: Record<string, unknown>) =>
+			command === "stage_file"
+				? Promise.reject({
+						code: "git_locked",
+						message: "the index is locked",
+					})
+				: answer(command, args),
 		);
 		render(StagingPanel, {
 			props: { ...noReviewCounts(), repoPath: "/repo" },
@@ -859,7 +859,7 @@ describe("StagingPanel merge-continue", () => {
 		withMarkers: string[] = [],
 	) {
 		mockInvoke.mockReset();
-		mockInvoke.mockImplementation((cmd: string, args = {}) => {
+		mockInvoke.mockImplementation((cmd, args = {}) => {
 			if (cmd === "prepare_mark_resolved")
 				return Promise.resolve({
 					files: resolutions(...(args.filePaths as string[])),
@@ -973,7 +973,7 @@ describe("StagingPanel merge-continue", () => {
 
 		beforeEach(() => {
 			const answer = mockInvoke.getMockImplementation();
-			mockInvoke.mockImplementation((command: string, args) =>
+			mockInvoke.mockImplementation((command, args) =>
 				command === cmd
 					? new Promise((resolve) => {
 							release = () => resolve(undefined);
@@ -1058,12 +1058,10 @@ describe("StagingPanel merge-continue", () => {
 		if (answer === undefined) throw new Error("merge state is not mocked");
 		const held = deferred<unknown>();
 		let refreshes = 0;
-		mockInvoke.mockImplementation(
-			(command: string, args?: Record<string, unknown>) => {
-				if (command === "get_status" && refreshes++ > 0) return held.promise;
-				return answer(command, args);
-			},
-		);
+		mockInvoke.mockImplementation((command, args?: Record<string, unknown>) => {
+			if (command === "get_status" && refreshes++ > 0) return held.promise;
+			return answer(command, args);
+		});
 		const onstatuschange = vi.fn();
 		render(StagingPanel, {
 			props: { ...noReviewCounts(), repoPath: "/repo", onstatuschange },
@@ -1423,7 +1421,7 @@ describe("StagingPanel merge-continue", () => {
 				const answer = mockInvoke.getMockImplementation();
 				if (answer === undefined) throw new Error("merge state is not mocked");
 				mockInvoke.mockImplementation(
-					(command: string, args?: Record<string, unknown>) =>
+					(command, args?: Record<string, unknown>) =>
 						command === "get_merge_sides" && args?.purpose === "resolution"
 							? Promise.resolve(sides)
 							: answer(command, args),
@@ -1789,7 +1787,7 @@ describe("StagingPanel merge-continue", () => {
 				const answer = mockInvoke.getMockImplementation();
 				if (answer === undefined) throw new Error("merge state is not mocked");
 				mockInvoke.mockImplementation(
-					(command: string, args?: Record<string, unknown>) =>
+					(command, args?: Record<string, unknown>) =>
 						command === failing
 							? Promise.reject(lockedIndex)
 							: answer(command, args),
@@ -1873,7 +1871,7 @@ describe("StagingPanel merge-continue", () => {
 
 function withOneUntrackedFileInSrc() {
 	mockInvoke.mockReset();
-	mockInvoke.mockImplementation((cmd: string) => {
+	mockInvoke.mockImplementation((cmd) => {
 		if (cmd === "get_status")
 			return Promise.resolve({
 				unstaged: [
@@ -2034,11 +2032,10 @@ describe("StagingPanel discarding a folder", () => {
 		_resetToasts();
 		const answer = mockInvoke.getMockImplementation();
 		if (answer === undefined) throw new Error("status is not mocked");
-		mockInvoke.mockImplementation(
-			(command: string, args?: Record<string, unknown>) =>
-				command === "discard_files"
-					? Promise.reject({ code: "io_error", message: "permission denied" })
-					: answer(command, args),
+		mockInvoke.mockImplementation((command, args?: Record<string, unknown>) =>
+			command === "discard_files"
+				? Promise.reject({ code: "io_error", message: "permission denied" })
+				: answer(command, args),
 		);
 		render(StagingPanel, {
 			props: {
@@ -2060,7 +2057,7 @@ describe("StagingPanel discarding a folder", () => {
 describe("StagingPanel discarding a file", () => {
 	beforeEach(() => {
 		mockInvoke.mockReset();
-		mockInvoke.mockImplementation((cmd: string) => {
+		mockInvoke.mockImplementation((cmd) => {
 			if (cmd === "get_status")
 				return Promise.resolve({
 					unstaged: [
@@ -2130,11 +2127,10 @@ describe("StagingPanel discarding a file", () => {
 		_resetToasts();
 		const answer = mockInvoke.getMockImplementation();
 		if (answer === undefined) throw new Error("status is not mocked");
-		mockInvoke.mockImplementation(
-			(command: string, args?: Record<string, unknown>) =>
-				command === "discard_file"
-					? Promise.reject({ code: "io_error", message: "permission denied" })
-					: answer(command, args),
+		mockInvoke.mockImplementation((command, args?: Record<string, unknown>) =>
+			command === "discard_file"
+				? Promise.reject({ code: "io_error", message: "permission denied" })
+				: answer(command, args),
 		);
 		render(StagingPanel, {
 			props: { ...noReviewCounts(), repoPath: "/repo" },
@@ -2153,7 +2149,7 @@ describe("StagingPanel rebase form", () => {
 	beforeEach(() => {
 		vi.mocked(writeText).mockClear();
 		mockInvoke.mockReset();
-		mockInvoke.mockImplementation((cmd: string) => {
+		mockInvoke.mockImplementation((cmd) => {
 			if (cmd === "get_status")
 				return Promise.resolve({ unstaged: [], staged: [], conflicted: [] });
 			if (cmd === "get_operation_state")
@@ -2218,7 +2214,7 @@ describe("StagingPanel rebase form", () => {
 		const refusal =
 			"error: Your local changes to the following files would be overwritten by merge:\n\tsrc/conflict.rs";
 		const answer = mockInvoke.getMockImplementation();
-		mockInvoke.mockImplementation((command: string, args) =>
+		mockInvoke.mockImplementation((command, args) =>
 			command === "rebase_continue"
 				? Promise.reject({ code: "rebase_error", message: refusal })
 				: (answer?.(command, args) ?? Promise.resolve(undefined)),
@@ -2245,7 +2241,7 @@ describe("StagingPanel rebase form", () => {
 
 		beforeEach(() => {
 			const answer = mockInvoke.getMockImplementation();
-			mockInvoke.mockImplementation((command: string, args) =>
+			mockInvoke.mockImplementation((command, args) =>
 				command === cmd
 					? new Promise((resolve) => {
 							release = () => resolve(undefined);
@@ -2283,7 +2279,7 @@ describe("StagingPanel rebase form", () => {
 		const ONTO = "7d6008b2c4e1f0a9b8c7d6e5f4a3b2c1d0e9f8a7";
 
 		beforeEach(() => {
-			mockInvoke.mockImplementation((cmd: string) => {
+			mockInvoke.mockImplementation((cmd) => {
 				if (cmd === "get_status")
 					return Promise.resolve({ unstaged: [], staged: [], conflicted: [] });
 				if (cmd === "get_operation_state")
@@ -2367,7 +2363,7 @@ describe("StagingPanel rebase form", () => {
 describe("StagingPanel with no rebase form", () => {
 	function mockOperation(opType: string | null, conflicted: unknown[] = []) {
 		mockInvoke.mockReset();
-		mockInvoke.mockImplementation((cmd: string) => {
+		mockInvoke.mockImplementation((cmd) => {
 			if (cmd === "get_status")
 				return Promise.resolve({ unstaged: [], staged: [], conflicted });
 			if (cmd === "get_operation_state" && opType)
@@ -2431,7 +2427,7 @@ describe("StagingPanel when the connection that carried a change ended", () => {
 	beforeEach(() => {
 		_resetToasts();
 		mockInvoke.mockReset();
-		mockInvoke.mockImplementation((cmd: string) => {
+		mockInvoke.mockImplementation((cmd) => {
 			if (cmd === "get_status")
 				return Promise.resolve({
 					unstaged: [
@@ -2531,7 +2527,7 @@ describe("StagingPanel when the connection that carried a change ended", () => {
 	);
 
 	it("toasts a resolution whose files could not be read first, since it sent nothing", async () => {
-		mockInvoke.mockImplementation((cmd: string) => {
+		mockInvoke.mockImplementation((cmd) => {
 			if (cmd === "get_status")
 				return Promise.resolve({
 					unstaged: [],

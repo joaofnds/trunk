@@ -337,6 +337,7 @@ describe("App update controls", () => {
 			adopted: true,
 		};
 		app.host.seedResponse("updates_status", ready);
+		app.host.seedResponse("updates_ready", ready);
 		app.host.seedResponse("updates_abort", ready);
 		app.host.seedResponse("updates_prepare", "first-permit");
 		app.start();

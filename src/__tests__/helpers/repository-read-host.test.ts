@@ -37,3 +37,30 @@ describe("RepositoryReadHost graph paging", () => {
 		).resolves.toMatchObject({ code: "graph_changed" });
 	});
 });
+
+describe("RepositoryReadHost answers", () => {
+	it("refuses a command with no seeded answer, naming it", async () => {
+		const host = new RepositoryReadHost();
+
+		const answer = host.invoke("rename_branch", {});
+
+		await expect(answer).rejects.toContain("rename_branch");
+	});
+
+	it("fails the test on disposal when the application swallowed that refusal", async () => {
+		const host = new RepositoryReadHost();
+		await host.invoke("rename_branch", {}).catch(() => {});
+
+		expect(() => host.dispose()).toThrow(
+			"No answer is seeded for rename_branch",
+		);
+	});
+
+	it("answers a command seeded with null", async () => {
+		const host = new RepositoryReadHost();
+		host.seedResponse("rename_branch", null);
+
+		await expect(host.invoke("rename_branch", {})).resolves.toBeNull();
+		expect(() => host.dispose()).not.toThrow();
+	});
+});

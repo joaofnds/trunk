@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { BackendCall } from "../__tests__/helpers/backend-call.js";
 import {
 	aVersionContent,
 	FakeFileVersions,
@@ -26,12 +27,12 @@ const FULL: DiffRequestOptions = {
 
 describe("GitFileVersions", () => {
 	beforeEach(() => {
-		vi.mocked(invoke).mockReset();
+		vi.mocked<BackendCall>(invoke).mockReset();
 	});
 
 	it("reads the commit and what it did to the file", async () => {
 		const { detail, files } = aVersionContent(RETRY);
-		vi.mocked(invoke).mockImplementation(async (command) =>
+		vi.mocked<BackendCall>(invoke).mockImplementation(async (command) =>
 			command === "get_commit_detail" ? detail : files,
 		);
 
@@ -51,7 +52,7 @@ describe("GitFileVersions", () => {
 	});
 
 	it("asks for a file git holds as bytes by those bytes", async () => {
-		vi.mocked(invoke).mockResolvedValue([]);
+		vi.mocked<BackendCall>(invoke).mockResolvedValue([]);
 		const latin1 = [99, 97, 102, 233];
 
 		await new GitFileVersions("/repo").contentOf(

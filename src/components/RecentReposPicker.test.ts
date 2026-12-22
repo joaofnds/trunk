@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { BackendCall } from "../__tests__/helpers/backend-call.js";
 import { getRecentRepos } from "../lib/store.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
 import RecentReposPicker from "./RecentReposPicker.svelte";
@@ -68,7 +69,7 @@ const twoRepos = [
 /** Has `invoke` answer each command from `answers`, a Mac's recent
  *  repositories by the Mac's name, and any other command with `otherwise`. */
 function answering(answers: Record<string, unknown>, otherwise?: unknown) {
-	vi.mocked(invoke).mockImplementation(async (command, args) => {
+	vi.mocked<BackendCall>(invoke).mockImplementation(async (command, args) => {
 		if (command === "machine_recent_repositories")
 			return answers[(args as { machine: string }).machine];
 		return command in answers ? answers[command] : otherwise;
@@ -338,7 +339,7 @@ describe("RecentReposPicker", () => {
 		it("reconnects to a Mac it lost once the Mac is chosen, and lists it again", async () => {
 			vi.mocked(getRecentRepos).mockResolvedValue(twoRepos);
 			let reconnected = false;
-			vi.mocked(invoke).mockImplementation(async (command) => {
+			vi.mocked<BackendCall>(invoke).mockImplementation(async (command) => {
 				if (command === "list_macs") return twoMacs.list_macs;
 				if (command === "reconnect_machine") reconnected = true;
 				if (command === "machine_recent_repositories")
@@ -436,16 +437,18 @@ describe("RecentReposPicker", () => {
 		 *  records the folders it is asked for. */
 		function sharingFolders(answer = (key: string) => folders[key]) {
 			asked = [];
-			vi.mocked(invoke).mockImplementation(async (command, args) => {
-				if (command === "list_macs") return macs;
-				if (command === "machine_recent_repositories")
-					return { kind: "sharing", repositories: [], dropped: 0 };
-				if (command === "machine_folder") {
-					const named = (args as { folder: string }).folder;
-					asked.push(named);
-					return answer(named);
-				}
-			});
+			vi.mocked<BackendCall>(invoke).mockImplementation(
+				async (command, args) => {
+					if (command === "list_macs") return macs;
+					if (command === "machine_recent_repositories")
+						return { kind: "sharing", repositories: [], dropped: 0 };
+					if (command === "machine_folder") {
+						const named = (args as { folder: string }).folder;
+						asked.push(named);
+						return answer(named);
+					}
+				},
+			);
 		}
 
 		async function browseHome() {

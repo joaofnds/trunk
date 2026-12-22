@@ -3,6 +3,7 @@ import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { BackendCall } from "../__tests__/helpers/backend-call.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
 import type { Conclusion, OperationInfo } from "../lib/types";
 import OperationBanner from "./OperationBanner.svelte";
@@ -197,12 +198,12 @@ describe("OperationBanner", () => {
 });
 
 describe("OperationBanner revert recovery", () => {
-	const mockInvoke = vi.mocked(invoke);
+	const mockInvoke = vi.mocked<BackendCall>(invoke);
 	const mockAsk = vi.mocked(ask);
 
 	beforeEach(() => {
 		mockInvoke.mockReset();
-		mockInvoke.mockImplementation((cmd: string, args?: unknown) => {
+		mockInvoke.mockImplementation((cmd, args?: unknown) => {
 			if (cmd === "get_merge_message")
 				return Promise.resolve('Revert "x"\n\nThis reverts commit abc.');
 			if (cmd === "revert_continue") return Promise.resolve(concluded(args));
@@ -328,12 +329,12 @@ describe("OperationBanner revert recovery", () => {
 // cherry-pick had no exit inside the app. This is the same trap the revert
 // recovery above was written to close.
 describe("OperationBanner cherry-pick recovery", () => {
-	const mockInvoke = vi.mocked(invoke);
+	const mockInvoke = vi.mocked<BackendCall>(invoke);
 	const mockAsk = vi.mocked(ask);
 
 	beforeEach(() => {
 		mockInvoke.mockReset();
-		mockInvoke.mockImplementation((cmd: string, args?: unknown) => {
+		mockInvoke.mockImplementation((cmd, args?: unknown) => {
 			if (cmd === "get_merge_message") return Promise.resolve("Side change\n");
 			if (cmd === "cherry_pick_continue")
 				return Promise.resolve(concluded(args));
@@ -443,7 +444,7 @@ describe("OperationBanner cherry-pick recovery", () => {
 
 	it("reports no failure when the sequence stops on its next commit's conflicts", async () => {
 		_resetToasts();
-		mockInvoke.mockImplementation((cmd: string, args?: unknown) => {
+		mockInvoke.mockImplementation((cmd, args?: unknown) => {
 			if (cmd === "get_merge_message") return Promise.resolve("Side change\n");
 			if (cmd !== "cherry_pick_continue") return Promise.resolve(undefined);
 			return concluded(args) === "needs_message"
@@ -472,7 +473,7 @@ describe("OperationBanner cherry-pick recovery", () => {
 
 	it("ends a cherry-pick resolved back to HEAD without asking for a message", async () => {
 		_resetToasts();
-		mockInvoke.mockImplementation((cmd: string) =>
+		mockInvoke.mockImplementation((cmd) =>
 			Promise.resolve(cmd === "cherry_pick_continue" ? "skipped" : undefined),
 		);
 		const onopenmessageeditor = vi.fn();
@@ -497,7 +498,7 @@ describe("OperationBanner cherry-pick recovery", () => {
 });
 
 describe("OperationBanner while an action runs", () => {
-	const mockInvoke = vi.mocked(invoke);
+	const mockInvoke = vi.mocked<BackendCall>(invoke);
 	let release = () => {};
 
 	beforeEach(() => {
@@ -520,7 +521,7 @@ describe("OperationBanner while an action runs", () => {
 		])(
 			"shows $running as busy under its own label and holds $held",
 			async ({ running, held, cmd }) => {
-				mockInvoke.mockImplementation((name: string) =>
+				mockInvoke.mockImplementation((name) =>
 					name === cmd
 						? new Promise((resolve) => {
 								release = () => resolve("committed");

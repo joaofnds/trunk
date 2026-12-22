@@ -4,6 +4,7 @@ import { tick } from "svelte";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import { CHECKOUT_CONFLICT_MESSAGE } from "../lib/checkout.js";
+import type { CommandName } from "../lib/command-name.js";
 import { safeInvoke } from "../lib/invoke.js";
 import {
 	createRemoteState,
@@ -237,7 +238,7 @@ describe("Toolbar", () => {
 			}
 			return () => {};
 		});
-		vi.mocked(safeInvoke).mockImplementation((cmd: string) => {
+		vi.mocked(safeInvoke).mockImplementation((cmd) => {
 			if (cmd === "check_undo_available") {
 				undoReads += 1;
 				return undoReads === 1 ? first.promise : Promise.resolve(false);
@@ -284,7 +285,7 @@ describe("Toolbar", () => {
 	});
 
 	it("offers Redo while HEAD is still where the undo left it", async () => {
-		vi.mocked(safeInvoke).mockImplementation(async (cmd: string) =>
+		vi.mocked(safeInvoke).mockImplementation(async (cmd) =>
 			cmd === "head_oid" ? "abc123" : false,
 		);
 		pushRedo({
@@ -309,7 +310,7 @@ describe("Toolbar", () => {
 	});
 
 	it("withholds Redo once HEAD has moved off the position the entry names", async () => {
-		vi.mocked(safeInvoke).mockImplementation(async (cmd: string) =>
+		vi.mocked(safeInvoke).mockImplementation(async (cmd) =>
 			cmd === "head_oid" ? "moved-elsewhere" : false,
 		);
 		pushRedo({
@@ -337,7 +338,7 @@ describe("Toolbar", () => {
 	// clones share every oid. Position alone would call that a match and move the
 	// incoming repository's branch onto the outgoing one's undone commit.
 	it("withholds Redo in a different repository sitting at the same commit", async () => {
-		vi.mocked(safeInvoke).mockImplementation(async (cmd: string) =>
+		vi.mocked(safeInvoke).mockImplementation(async (cmd) =>
 			cmd === "head_oid" ? "abc123" : false,
 		);
 		pushRedo({
@@ -368,7 +369,7 @@ describe("Toolbar", () => {
 	});
 
 	it("sends the entry's position and repository on redo, so the backend can refuse a stale one", async () => {
-		vi.mocked(safeInvoke).mockImplementation(async (cmd: string) =>
+		vi.mocked(safeInvoke).mockImplementation(async (cmd) =>
 			cmd === "head_oid" ? "abc123" : false,
 		);
 		pushRedo({
@@ -408,7 +409,7 @@ describe("Toolbar", () => {
 	 *  `error`, click Redo, and wait for the failure's toast. */
 	async function redoFailingWith(error: { code: string; message: string }) {
 		_resetToasts();
-		vi.mocked(safeInvoke).mockImplementation(async (cmd: string) => {
+		vi.mocked(safeInvoke).mockImplementation(async (cmd) => {
 			if (cmd === "redo_commit") throw error;
 			return cmd === "head_oid" ? "abc123" : false;
 		});
@@ -461,7 +462,7 @@ describe("Toolbar", () => {
 			code: "redo_error",
 			message: "index.lock exists",
 		});
-		vi.mocked(safeInvoke).mockImplementation(async (cmd: string) =>
+		vi.mocked(safeInvoke).mockImplementation(async (cmd) =>
 			cmd === "head_oid" ? "abc123" : false,
 		);
 
@@ -740,7 +741,7 @@ describe("Toolbar remote failure feedback", () => {
 	const mockInvoke = vi.mocked(safeInvoke);
 
 	it("records a failed push on remoteState.error without an auto-dismissing toast", async () => {
-		mockInvoke.mockImplementation((cmd: string) =>
+		mockInvoke.mockImplementation((cmd) =>
 			cmd === "git_push"
 				? Promise.reject({ code: "non_fast_forward", message: "rejected" })
 				: Promise.resolve(false),
@@ -796,7 +797,7 @@ describe("Toolbar stash", () => {
 	// TRUNK-231: with nothing staged the backend names staging as the next step. A bare
 	// "Failed to create stash" tells the user nothing they can act on.
 	it("shows the backend's stage-first message when nothing is staged", async () => {
-		mockInvoke.mockImplementation((cmd: string) =>
+		mockInvoke.mockImplementation((cmd) =>
 			cmd === "stash_save"
 				? Promise.reject({
 						code: "nothing_to_stash",
@@ -827,7 +828,7 @@ describe("Toolbar stash", () => {
 		let saves = 0;
 		const reply = deferred<null>();
 		onTestFinished(() => reply.resolve(null));
-		mockInvoke.mockImplementation((cmd: string) => {
+		mockInvoke.mockImplementation((cmd) => {
 			if (cmd === "stash_save") {
 				saves += 1;
 				return reply.promise;
@@ -853,7 +854,7 @@ describe("Toolbar stash", () => {
 
 	it("holds Stash while the repository is being stashed from elsewhere", async () => {
 		const reply = deferred<null>();
-		mockInvoke.mockImplementation((cmd: string) =>
+		mockInvoke.mockImplementation((cmd) =>
 			cmd === "stash_save" ? reply.promise : Promise.resolve(false),
 		);
 		render(Toolbar, {
@@ -879,7 +880,7 @@ describe("Toolbar stash", () => {
 
 	it("stashes again once the first stash settles", async () => {
 		let saves = 0;
-		mockInvoke.mockImplementation((cmd: string) => {
+		mockInvoke.mockImplementation((cmd) => {
 			if (cmd === "stash_save") {
 				saves += 1;
 				return Promise.resolve(null);
@@ -910,7 +911,7 @@ describe("Toolbar stash", () => {
 
 	it("stashes again once a stash git refused has settled", async () => {
 		let saves = 0;
-		mockInvoke.mockImplementation((cmd: string) => {
+		mockInvoke.mockImplementation((cmd) => {
 			if (cmd !== "stash_save") return Promise.resolve(false);
 			saves += 1;
 			return saves === 1
@@ -941,7 +942,7 @@ describe("Toolbar stash", () => {
 
 	it("pops one stash when Pop is pressed twice", async () => {
 		let pops = 0;
-		mockInvoke.mockImplementation((cmd: string) => {
+		mockInvoke.mockImplementation((cmd) => {
 			if (cmd === "list_stashes") return Promise.resolve([{ oid: "stash-0" }]);
 			if (cmd === "stash_pop") {
 				pops += 1;
@@ -968,7 +969,7 @@ describe("Toolbar stash", () => {
 
 	it("pops again once the first pop settles", async () => {
 		let pops = 0;
-		mockInvoke.mockImplementation((cmd: string) => {
+		mockInvoke.mockImplementation((cmd) => {
 			if (cmd === "list_stashes") return Promise.resolve([{ oid: "stash-0" }]);
 			if (cmd === "stash_pop") {
 				pops += 1;
@@ -999,7 +1000,7 @@ describe("Toolbar stash", () => {
 	});
 
 	it("shows why the stash would not apply", async () => {
-		mockInvoke.mockImplementation((cmd: string) => {
+		mockInvoke.mockImplementation((cmd) => {
 			if (cmd === "list_stashes") return Promise.resolve([{ oid: "stash-0" }]);
 			if (cmd === "stash_pop")
 				return Promise.reject({
@@ -1034,7 +1035,7 @@ describe("Toolbar undo", () => {
 	let view: ReturnType<typeof render<typeof Toolbar>>;
 
 	function renderUndoable(undoCommit: () => Promise<unknown>) {
-		mockInvoke.mockImplementation((cmd: string) => {
+		mockInvoke.mockImplementation((cmd) => {
 			if (cmd === "check_undo_available") return Promise.resolve(true);
 			if (cmd === "head_oid") return Promise.resolve("head-commit");
 			if (cmd === "undo_commit") return undoCommit();
@@ -1282,7 +1283,7 @@ describe("Toolbar undo and redo shortcuts", () => {
 			}
 			return () => {};
 		});
-		mockInvoke.mockImplementation((cmd: string, args?: unknown) => {
+		mockInvoke.mockImplementation((cmd, args?: unknown) => {
 			switch (cmd) {
 				case "check_undo_available":
 					return Promise.resolve(history.head > 0);
@@ -1555,7 +1556,7 @@ describe("Toolbar branch creation", () => {
 	const mockInvoke = vi.mocked(safeInvoke);
 
 	async function createBranch(name: string, answer: Promise<unknown>) {
-		mockInvoke.mockImplementation((cmd: string) =>
+		mockInvoke.mockImplementation((cmd) =>
 			cmd === "create_branch" ? answer : Promise.resolve(false),
 		);
 		render(Toolbar, {
@@ -1631,7 +1632,7 @@ describe("Toolbar undo of a branch delete", () => {
 		restore = (): Promise<unknown> => Promise.resolve(null),
 		redoDelete = (): Promise<unknown> => Promise.resolve(DELETED_AGAIN),
 	} = {}) {
-		mockInvoke.mockImplementation((cmd: string) => {
+		mockInvoke.mockImplementation((cmd) => {
 			if (cmd === "check_undo_available")
 				return Promise.resolve(commitUndoable);
 			if (cmd === "head_oid") return Promise.resolve(head);
@@ -1670,7 +1671,7 @@ describe("Toolbar undo of a branch delete", () => {
 		return { undo, redo };
 	}
 
-	function calls(command: string) {
+	function calls(command: CommandName) {
 		return mockInvoke.mock.calls.filter(([cmd]) => cmd === command);
 	}
 

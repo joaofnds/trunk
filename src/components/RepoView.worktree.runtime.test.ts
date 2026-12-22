@@ -420,6 +420,7 @@ describe("RepoView staging selection", () => {
 			host.seedResponse("diff_unstaged", [file]);
 			await host.openRepository();
 			await fireEvent.click(await screen.findByText(file.path));
+			host.seedResponse("stage_hunk", { file_still_changed: true });
 			const status = host.holdNextReply("get_status");
 
 			await clickStageHunk();

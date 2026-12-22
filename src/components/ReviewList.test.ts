@@ -6,6 +6,7 @@ import {
 	aReview,
 	FIXTURE_REVIEW_ID,
 } from "../__tests__/helpers/review-fixture.js";
+import type { CommandName } from "../lib/command-name.js";
 import { safeInvoke } from "../lib/invoke.js";
 import type { Review } from "../lib/types.js";
 import ReviewList from "./ReviewList.svelte";
@@ -70,7 +71,7 @@ function calledCommands(): string[] {
 	return vi.mocked(safeInvoke).mock.calls.map((c) => c[0] as string);
 }
 
-function callArgs(cmd: string): Record<string, unknown> | undefined {
+function callArgs(cmd: CommandName): Record<string, unknown> | undefined {
 	const call = vi.mocked(safeInvoke).mock.calls.find((c) => c[0] === cmd);
 	return call?.[1] as Record<string, unknown> | undefined;
 }
@@ -157,7 +158,7 @@ describe("ReviewList", () => {
 	it("starts a new review from the list's header and shows it", async () => {
 		seedReviews([aReview()]);
 		await renderList();
-		vi.mocked(safeInvoke).mockImplementation((cmd: string) =>
+		vi.mocked(safeInvoke).mockImplementation((cmd) =>
 			Promise.resolve(cmd === "create_review" ? OPEN.id : undefined),
 		);
 		reviewComments.seed({ reviews: [aReview(), OPEN] });

@@ -85,7 +85,7 @@ function respondWith(overrides: Record<string, InvokeResponder> = {}) {
 		Object.entries({ ...DEFAULT_RESPONSES, ...overrides }),
 	);
 	mockInvoke.mockImplementation(
-		(cmd: string) => responders.get(cmd)?.() ?? Promise.resolve(undefined),
+		(cmd) => responders.get(cmd)?.() ?? Promise.resolve(undefined),
 	);
 }
 

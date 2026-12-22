@@ -8,12 +8,41 @@ import { FakeWindow } from "../../../tests/app/fakes/window.js";
 import type { EventHandler } from "../../../tests/app/harness/host-client.js";
 import {
 	type HostChannel,
+	type SentCommand,
 	TauriInternals,
 } from "../../../tests/app/harness/internals.js";
+import type { Macs } from "../../lib/machines-picker.js";
 import type { RepoChanged } from "../../lib/repo-change-subscription.js";
-import type { GraphResponse } from "../../lib/types.js";
+import type { SharingState } from "../../lib/sharing.js";
+import type { GraphResponse, PushTarget } from "../../lib/types.js";
+import type { UpdateStatus } from "../../lib/updates.js";
 
 const GRAPH_PAGE = 200;
+
+/** What a build that does not update itself reports. */
+const NO_UPDATES: UpdateStatus = {
+	phase: "manual",
+	current_version: "1.0.0",
+	version: null,
+	notes: null,
+	message: null,
+	downloaded: 0,
+	total: null,
+	eligible: false,
+	adopted: false,
+};
+
+const SHARING_OFF: SharingState = {
+	kind: "off",
+	reasons: [],
+	mapping: null,
+	squatter: null,
+	stopped: null,
+	canTurnOn: true,
+	canTurnOff: false,
+	machine: null,
+	cutAfterSeconds: 60,
+};
 
 interface HeldReply {
 	entered: Promise<Record<string, unknown>>;
@@ -28,10 +57,14 @@ interface ReplyBarrier {
 
 export class RepositoryReadHost implements HostChannel {
 	readonly preferences = new Map<string, unknown>();
-	readonly requests: Array<{ cmd: string; args: Record<string, unknown> }> = [];
-	private readonly responses = new Map<string, unknown>();
+	readonly requests: Array<{
+		cmd: SentCommand;
+		args: Record<string, unknown>;
+	}> = [];
+	private readonly responses = new Map<SentCommand, unknown>();
+	private readonly unanswered = new Set<SentCommand>();
 	private graph: GraphResponse | undefined;
-	private readonly barriers = new Map<string, ReplyBarrier[]>();
+	private readonly barriers = new Map<SentCommand, ReplyBarrier[]>();
 	private readonly eventHandlers: EventHandler[] = [];
 	private readonly registrations = new Map<string, number[]>();
 	private nextListener = 1;
@@ -54,8 +87,14 @@ export class RepositoryReadHost implements HostChannel {
 		this.transport.install();
 	}
 
+	/** Fails the test that sent a command this host has no answer for, since the
+	 *  application may have caught the refusal. */
 	dispose(): void {
 		this.transport.uninstall();
+		const unanswered = [...this.unanswered];
+		this.unanswered.clear();
+		if (unanswered.length > 0)
+			throw new Error(`No answer is seeded for ${unanswered.join(", ")}`);
 	}
 
 	reset(): void {
@@ -69,7 +108,7 @@ export class RepositoryReadHost implements HostChannel {
 		this.opener.reset();
 	}
 
-	holdCommand(command: string): () => void {
+	holdCommand(command: SentCommand): () => void {
 		return this.transport.holdCommand(command);
 	}
 
@@ -77,12 +116,12 @@ export class RepositoryReadHost implements HostChannel {
 		this.graph = response;
 	}
 
-	seedResponse(command: string, response: unknown): void {
+	seedResponse(command: SentCommand, response: unknown): void {
 		this.responses.set(command, response);
 	}
 
 	holdNextReply(
-		command: string,
+		command: SentCommand,
 		matches: ReplyBarrier["matches"] = () => true,
 	): HeldReply {
 		let entered!: (args: Record<string, unknown>) => void;
@@ -121,7 +160,7 @@ export class RepositoryReadHost implements HostChannel {
 		for (const handler of this.eventHandlers) handler(event, payload);
 	}
 
-	count(command: string): number {
+	count(command: SentCommand): number {
 		return this.requests.filter(({ cmd }) => cmd === command).length;
 	}
 
@@ -134,7 +173,7 @@ export class RepositoryReadHost implements HostChannel {
 	}
 
 	async invoke<T>(
-		cmd: string,
+		cmd: SentCommand,
 		args: unknown = {},
 		onReply?: (value: T) => void,
 	): Promise<T> {
@@ -153,7 +192,7 @@ export class RepositoryReadHost implements HostChannel {
 	}
 
 	private async answer(
-		cmd: string,
+		cmd: SentCommand,
 		args: Record<string, unknown>,
 	): Promise<unknown> {
 		const queued = this.barriers.get(cmd);
@@ -164,7 +203,11 @@ export class RepositoryReadHost implements HostChannel {
 				return barrier.wait(args);
 			}
 		}
-		if (cmd === "get_commit_graph" && this.graph) {
+		if (
+			(cmd === "get_commit_graph" || cmd === "refresh_commit_graph") &&
+			this.graph &&
+			!this.responses.has(cmd)
+		) {
 			const { loaded, revision, through } = args;
 			if (typeof revision === "number" && revision !== this.graph.revision) {
 				throw JSON.stringify({
@@ -228,6 +271,31 @@ export class RepositoryReadHost implements HostChannel {
 				return null;
 			case "canonical_repo_path":
 				return args.path;
+			case "open_repo":
+			case "close_repo":
+			case "set_traffic_light_zoom":
+			case "updates_drained":
+			case "updates_resume":
+			case "get_user_name":
+			case "head_oid":
+			case "highlight_merge_output":
+				return null;
+			case "check_undo_available":
+				return false;
+			case "get_push_target":
+				return { remote: null, branch: null } satisfies PushTarget;
+			case "sharing_state":
+				return SHARING_OFF;
+			case "list_macs":
+				return { kind: "no_tailscale" } satisfies Macs;
+			case "updates_status":
+			case "updates_ready":
+			case "updates_check":
+			case "updates_abort":
+				return NO_UPDATES;
+			case "refresh_thread_staleness":
+			case "refresh_thread_ref_staleness":
+				return 0;
 			case "get_commit_graph":
 				return { commits: [], max_columns: 0, revision: 1, checked: true };
 			case "get_commit_stats":
@@ -240,6 +308,8 @@ export class RepositoryReadHost implements HostChannel {
 			case "list_reviews":
 			case "list_threads":
 			case "list_session_commits":
+			case "resolve_threads":
+			case "diff_unstaged":
 				return [];
 			case "get_active_review":
 				return null;
@@ -260,7 +330,11 @@ export class RepositoryReadHost implements HostChannel {
 					commit: null,
 				};
 			default:
-				return null;
+				this.unanswered.add(cmd);
+				throw JSON.stringify({
+					code: "unanswered_command",
+					message: `No answer is seeded for ${cmd}`,
+				});
 		}
 	}
 }

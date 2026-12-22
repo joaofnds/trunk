@@ -1386,7 +1386,7 @@ describe("RepoView commit selection", () => {
 	});
 
 	describe("when a read fails", () => {
-		it.each(["get_commit_detail", "list_commit_files"])(
+		it.each(["get_commit_detail", "list_commit_files"] as const)(
 			"reports a current $0 failure",
 			async (command) => {
 				await host.openRepository();

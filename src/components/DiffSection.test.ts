@@ -1,10 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { CommandName } from "../lib/command-name.js";
 
 const saved = vi.hoisted(() => new Map<string, unknown>());
 
 vi.mock("@tauri-apps/api/core", () => ({
-	invoke: (command: string, args: { key: string; value?: unknown }) => {
+	invoke: (command: CommandName, args: { key: string; value?: unknown }) => {
 		if (command === "prefs_set") saved.set(args.key, args.value);
 		return Promise.resolve(saved.get(args.key) ?? null);
 	},

@@ -2,6 +2,7 @@ import { tick } from "svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import { REPO_CHANGE_DELAY_MS } from "../../src/lib/coalesced-task.js";
 import { setup, teardown } from "./harness/index.js";
+import type { SentCommand } from "./harness/internals.js";
 import { driveWaitsWith, waitFor } from "./harness/wait.js";
 
 const REPO = {
@@ -17,7 +18,7 @@ describe("repository changes during a sustained event stream", () => {
 
 	function calls(
 		app: Awaited<ReturnType<typeof setup>>,
-		command: string,
+		command: SentCommand,
 	): number {
 		return app.invokes().filter(({ cmd }) => cmd === command).length;
 	}

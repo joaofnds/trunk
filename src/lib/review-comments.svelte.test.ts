@@ -1,7 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { BackendCall } from "../__tests__/helpers/backend-call.js";
 import { aSessionCommit } from "../__tests__/helpers/session-commit-fixture.js";
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
+import type { CommandName } from "./command-name.js";
 import {
 	createReviewComments,
 	type ReviewCommentsManager,
@@ -63,16 +65,16 @@ async function flush() {
 	await new Promise((r) => setTimeout(r, 0));
 }
 
-const mockInvoke = vi.mocked(invoke);
+const mockInvoke = vi.mocked<BackendCall>(invoke);
 
 function overrideReads(
-	route: (cmd: string, reviewId: unknown) => Promise<unknown> | undefined,
+	route: (cmd: CommandName, reviewId: unknown) => Promise<unknown> | undefined,
 ) {
 	const answering = mockInvoke.getMockImplementation();
 	mockInvoke.mockImplementation(
-		(cmd, args, options) =>
-			route(cmd, args && "reviewId" in args ? args.reviewId : undefined) ??
-			answering?.(cmd, args, options) ??
+		(cmd, args) =>
+			route(cmd, args?.reviewId) ??
+			answering?.(cmd, args) ??
 			Promise.resolve(undefined),
 	);
 }
@@ -109,7 +111,7 @@ const commits: SessionCommit[] = [
 
 /** A repo with one review holding one thread. */
 function aPopulatedStore(overrides: Record<string, unknown> = {}) {
-	mockInvoke.mockImplementation((cmd: string) => {
+	mockInvoke.mockImplementation((cmd) => {
 		if (cmd in overrides) return Promise.resolve(overrides[cmd]);
 		switch (cmd) {
 			case "list_reviews":
@@ -238,7 +240,7 @@ describe("createReviewComments — refresh", () => {
 	// reads canonical_repo_path, which would consume a one-shot override before
 	// any refresh read saw it.
 	function failing(
-		cmd: string,
+		cmd: CommandName,
 		rejection = { code: "store", message: "database is locked" },
 	) {
 		aPopulatedStore();
@@ -332,7 +334,7 @@ describe("createReviewComments — refresh", () => {
 			["failed", "list_threads"],
 			["failed", "list_session_commits"],
 			["ready", "get_review_snapshots"],
-		])("is %s when %s rejects", async (expected, cmd) => {
+		] as const)("is %s when %s rejects", async (expected, cmd) => {
 			failing(cmd);
 
 			const manager = createReviewComments("/repo", scheduler);
@@ -499,7 +501,7 @@ describe("createReviewComments — reviews-changed listener", () => {
 		// The canonical path never resolves, so the filter must fail closed
 		// rather than treat an unknown path as a match.
 		aPopulatedStore({ canonical_repo_path: undefined });
-		mockInvoke.mockImplementation((cmd: string) => {
+		mockInvoke.mockImplementation((cmd) => {
 			if (cmd === "canonical_repo_path") return new Promise(() => {});
 			return Promise.resolve(cmd === "list_reviews" ? [review] : []);
 		});
@@ -551,7 +553,7 @@ describe("createReviewComments — repo-changed listener", () => {
 describe("createReviewComments - refresh backpressure", () => {
 	it("coalesces review events caused by repeated staleness refreshes", async () => {
 		const gates: ((value: Thread[]) => void)[] = [];
-		mockInvoke.mockImplementation((cmd: string) => {
+		mockInvoke.mockImplementation((cmd) => {
 			switch (cmd) {
 				case "list_reviews":
 					return Promise.resolve([review]);
@@ -592,7 +594,7 @@ describe("createReviewComments - refresh backpressure", () => {
 
 	it("admits one later batch while a review read is active", async () => {
 		const gates: ((value: Thread[]) => void)[] = [];
-		mockInvoke.mockImplementation((cmd: string) => {
+		mockInvoke.mockImplementation((cmd) => {
 			switch (cmd) {
 				case "list_reviews":
 					return Promise.resolve([review]);
@@ -1224,7 +1226,7 @@ describe("createReviewComments — the shown review", () => {
 		const lockedStore = '{"code":"store","message":"database is locked"}';
 
 		/** Fails the active review's read of cmd; a picked review's reads answer. */
-		function failActiveRead(cmd: string) {
+		function failActiveRead(cmd: CommandName) {
 			overrideReads((c, reviewId) =>
 				reviewId === undefined && c === cmd
 					? Promise.reject(lockedStore)
@@ -1241,7 +1243,7 @@ describe("createReviewComments — the shown review", () => {
 			manager.destroy();
 		});
 
-		it.each(["list_session_commits", "list_reviews"])(
+		it.each(["list_session_commits", "list_reviews"] as const)(
 			"keep the active review's threads when its %s read fails",
 			async (cmd) => {
 				twoReviews();
@@ -1281,7 +1283,7 @@ describe("createReviewComments — the shown review", () => {
 			manager.destroy();
 		});
 
-		it.each(["list_session_commits", "list_reviews"])(
+		it.each(["list_session_commits", "list_reviews"] as const)(
 			"keep the active review's threads when its %s read fails after a deleted pick",
 			async (cmd) => {
 				twoReviews();

@@ -7,9 +7,11 @@ import {
 	restoreDomPolyfills,
 } from "../../../tests/app/harness/dom.js";
 import App from "../../App.svelte";
+import type { CommandName } from "../../lib/command-name.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
 import type { PersistedTab } from "../../lib/tab-types.js";
 import { makeCommit } from "./factories.js";
+import { detailFor } from "./repo-view-host.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
 
 /** Real root component and Tauri transport, with controllable repository replies. */
@@ -73,7 +75,7 @@ export class StartupHarness {
 		);
 	}
 
-	paths(command: string): string[] {
+	paths(command: CommandName): string[] {
 		return this.host.requests
 			.filter(({ cmd }) => cmd === command)
 			.map(({ args }) => String(args.path));
@@ -89,6 +91,14 @@ export class StartupHarness {
 		const summary = await screen.findByText("restored history");
 		const row = summary.closest<HTMLElement>('[data-testid="commit-row"]');
 		if (!row) throw new Error("history has no row");
+
+		this.host.seedResponse("get_commit_detail", detailFor("history"));
+		this.host.seedResponse("list_commit_files", []);
+		this.host.seedResponse("commit_stat", {
+			files_changed: 0,
+			insertions: 0,
+			deletions: 0,
+		});
 		await fireEvent.click(row);
 		return row;
 	}

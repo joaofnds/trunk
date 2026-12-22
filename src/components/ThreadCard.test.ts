@@ -9,6 +9,7 @@ import {
 	aThread,
 } from "../__tests__/helpers/thread-fixture.js";
 import { copiedCode } from "../lib/code-copy.js";
+import type { CommandName } from "../lib/command-name.js";
 import { safeInvoke } from "../lib/invoke.js";
 import {
 	createReviewEditorStore,
@@ -41,7 +42,7 @@ function calledCommands(): string[] {
 	return vi.mocked(safeInvoke).mock.calls.map((c) => c[0] as string);
 }
 
-function callArgs(cmd: string): Record<string, unknown> | undefined {
+function callArgs(cmd: CommandName): Record<string, unknown> | undefined {
 	const call = vi.mocked(safeInvoke).mock.calls.find((c) => c[0] === cmd);
 	return call?.[1] as Record<string, unknown> | undefined;
 }
@@ -1503,7 +1504,7 @@ describe("ThreadCard", () => {
 	});
 
 	it("holds Start a batch busy, not Reply, while a held reply saves", async () => {
-		vi.mocked(safeInvoke).mockImplementation((cmd: string) =>
+		vi.mocked(safeInvoke).mockImplementation((cmd) =>
 			cmd === "add_reply"
 				? new Promise<void>(() => {})
 				: Promise.resolve(undefined),

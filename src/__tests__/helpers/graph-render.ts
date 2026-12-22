@@ -99,7 +99,7 @@ export interface MountedGraph {
 
 async function renderGraph(fixture: LayoutExport, wipCount: number) {
 	vi.mocked(safeInvoke).mockReset();
-	vi.mocked(safeInvoke).mockImplementation((cmd: string) => {
+	vi.mocked(safeInvoke).mockImplementation((cmd) => {
 		switch (cmd) {
 			case "get_commit_graph":
 			case "refresh_commit_graph":

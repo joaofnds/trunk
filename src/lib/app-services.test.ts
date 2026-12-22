@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { BackendCall } from "../__tests__/helpers/backend-call.js";
 import { startAppServices } from "./app-services.js";
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -9,7 +10,7 @@ vi.mock("@tauri-apps/api/core", () => ({
 afterEach(() => {
 	vi.unstubAllEnvs();
 	vi.restoreAllMocks();
-	vi.mocked(invoke).mockClear();
+	vi.mocked<BackendCall>(invoke).mockClear();
 });
 
 describe("startAppServices", () => {
@@ -22,7 +23,9 @@ describe("startAppServices", () => {
 
 	it("logs where perf samples land when VITE_PERF is enabled", async () => {
 		vi.stubEnv("VITE_PERF", "1");
-		vi.mocked(invoke).mockResolvedValue("/tmp/trunk-perf/samples.jsonl");
+		vi.mocked<BackendCall>(invoke).mockResolvedValue(
+			"/tmp/trunk-perf/samples.jsonl",
+		);
 		const info = vi.spyOn(console, "info").mockImplementation(() => {});
 
 		const stop = startAppServices();

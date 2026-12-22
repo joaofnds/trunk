@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeClipboard } from "../../../tests/app/fakes/clipboard.js";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
+import type { CommandName } from "../../lib/command-name.js";
 import { safeInvoke } from "../../lib/invoke.js";
 import { createReviewComposerSession } from "../../lib/review-editors.svelte.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
@@ -143,7 +144,7 @@ describe("CommentComposer", () => {
 			anchor: Anchor | null = draftAnchor,
 			wholeFile = false,
 		) {
-			mockedInvoke.mockImplementation((cmd: string) =>
+			mockedInvoke.mockImplementation((cmd) =>
 				cmd === "get_draft"
 					? Promise.resolve({ text, anchor, whole_file: wholeFile })
 					: Promise.resolve(undefined),
@@ -634,7 +635,7 @@ describe("CommentComposer", () => {
 
 	it("keeps a pending submit busy when the composer remounts", async () => {
 		let releaseSubmit!: () => void;
-		mockedInvoke.mockImplementation((command: string) =>
+		mockedInvoke.mockImplementation((command) =>
 			command === "add_thread"
 				? new Promise<void>((resolve) => {
 						releaseSubmit = resolve;
@@ -679,7 +680,7 @@ describe("CommentComposer", () => {
 	});
 
 	it("keeps a pending batch busy on Start a batch when the composer remounts", async () => {
-		mockedInvoke.mockImplementation((command: string) =>
+		mockedInvoke.mockImplementation((command) =>
 			command === "add_thread"
 				? new Promise<void>(() => {})
 				: Promise.resolve(undefined),
@@ -713,7 +714,7 @@ describe("CommentComposer", () => {
 	});
 
 	it("holds Cancel busy, not submit, while the draft is discarded", async () => {
-		mockedInvoke.mockImplementation((command: string) =>
+		mockedInvoke.mockImplementation((command) =>
 			command === "delete_draft"
 				? new Promise<void>(() => {})
 				: Promise.resolve(undefined),
@@ -815,7 +816,7 @@ describe("CommentComposer", () => {
 	describe("with an autosave in flight", () => {
 		function holdSaveDraft() {
 			let release = () => {};
-			mockedInvoke.mockImplementation((cmd: string) =>
+			mockedInvoke.mockImplementation((cmd) =>
 				cmd === "save_draft"
 					? new Promise<undefined>((resolve) => {
 							release = () => resolve(undefined);
@@ -875,7 +876,7 @@ describe("CommentComposer", () => {
 	});
 
 	it("keeps the draft and reports the failure when add_thread rejects", async () => {
-		mockedInvoke.mockImplementation((cmd: string) =>
+		mockedInvoke.mockImplementation((cmd) =>
 			cmd === "add_thread"
 				? Promise.reject({ code: "git_error", message: "backend refused" })
 				: Promise.resolve(undefined),
@@ -1010,7 +1011,7 @@ describe("CommentComposer", () => {
 			await tick();
 		}
 
-		function argsOf(command: string) {
+		function argsOf(command: CommandName) {
 			return mockedInvoke.mock.calls.find((c) => c[0] === command)?.[1];
 		}
 

@@ -1246,7 +1246,7 @@ describe("CommitGraph", () => {
 		expect(screen.queryByText("revision 2")).toBeNull();
 	});
 
-	it.each(["get_wip_diff_stats", "list_stashes"])(
+	it.each(["get_wip_diff_stats", "list_stashes"] as const)(
 		"runs a completed command's busy %s catch-up without a refresh timer",
 		async (command) => {
 			host.preferences.set("column_visibility", { diff: true });
@@ -1932,6 +1932,11 @@ describe("RepoView", () => {
 			committer_name: "Test",
 			committer_email: "test@example.invalid",
 			committer_timestamp: 0,
+		});
+		host.seedResponse("commit_stat", {
+			files_changed: 1,
+			insertions: 0,
+			deletions: 0,
 		});
 		host.seedResponse("list_commit_files", [
 			{

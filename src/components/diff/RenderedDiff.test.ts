@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/svelte";
 import { createRawSnippet, flushSync, mount, tick, unmount } from "svelte";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
+import type { BackendCall } from "../../__tests__/helpers/backend-call.js";
 import {
 	restoreLayout,
 	setLayout,
@@ -9,6 +10,7 @@ import {
 } from "../../__tests__/helpers/layout-stub.js";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { reactiveProps } from "../../__tests__/helpers/reactive-props.svelte.js";
+import type { CommandName } from "../../lib/command-name.js";
 import type { DiffComposer } from "../../lib/diff-rows.js";
 import type { DiffRow, MarkdownDiff } from "../../lib/markdown.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
@@ -40,10 +42,10 @@ function markdownParagraph(text: string): MarkdownDiff {
 
 // Mock the shared IPC helper (not `invoke`) per the project's test convention.
 // Keep the real `isTrunkError` guard — RenderedDiff's catch depends on it.
-const safeInvoke = vi.fn();
+const safeInvoke = vi.fn<BackendCall>();
 vi.mock("../../lib/invoke.js", async (importActual) => ({
 	...(await importActual<typeof import("../../lib/invoke.js")>()),
-	safeInvoke: (cmd: string, args: Record<string, unknown>) =>
+	safeInvoke: (cmd: CommandName, args: Record<string, unknown>) =>
 		safeInvoke(cmd, args),
 }));
 
@@ -2180,8 +2182,8 @@ describe("RenderedDiff", () => {
 		const scheduler = new FakeScheduler();
 		const first = deferred<MarkdownDiff>();
 		const second = deferred<MarkdownDiff>();
-		safeInvoke.mockImplementation((_cmd: string, args: { filePath: string }) =>
-			args.filePath === "A.md" ? first.promise : second.promise,
+		safeInvoke.mockImplementation((_cmd, args) =>
+			args?.filePath === "A.md" ? first.promise : second.promise,
 		);
 
 		const { rerender } = render(RenderedDiff, {

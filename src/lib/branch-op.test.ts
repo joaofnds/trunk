@@ -46,7 +46,7 @@ describe("mergeBranch", () => {
 	});
 
 	it("routes the edited message to merge_continue when the merge is ready", async () => {
-		mockInvoke.mockImplementation((cmd: string) =>
+		mockInvoke.mockImplementation((cmd) =>
 			cmd === "merge_branch_begin"
 				? Promise.resolve({ kind: "ready", message: "Merge topic" })
 				: Promise.resolve(undefined),
@@ -65,7 +65,7 @@ describe("mergeBranch", () => {
 	});
 
 	it("leaves the merge in progress when the editor is cancelled", async () => {
-		mockInvoke.mockImplementation((cmd: string) =>
+		mockInvoke.mockImplementation((cmd) =>
 			cmd === "merge_branch_begin"
 				? Promise.resolve({ kind: "ready", message: "Merge topic" })
 				: Promise.resolve(undefined),

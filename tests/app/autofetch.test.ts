@@ -9,6 +9,7 @@ import {
 } from "../../src/lib/perf.js";
 import type { RepoChanged } from "../../src/lib/repo-change-subscription.js";
 import { setup, teardown } from "./harness/index.js";
+import type { SentCommand } from "./harness/internals.js";
 import { waitFor } from "./harness/wait.js";
 
 afterEach(teardown);
@@ -38,7 +39,7 @@ it("checks an unchanged remote through the shared schedule without refreshing re
 	app.window.blur();
 	await app.events.windowFocusChanged(false);
 	await app.settled();
-	const count = (command: string) =>
+	const count = (command: SentCommand) =>
 		app.invokes().filter(({ cmd }) => cmd === command).length;
 	const commands = [
 		"refresh_commit_graph",
@@ -46,7 +47,7 @@ it("checks an unchanged remote through the shared schedule without refreshing re
 		"get_dirty_counts",
 		"get_wip_diff_stats",
 		"list_stashes",
-	];
+	] as const;
 	const beforeMetadata = commands.map(count);
 	const changes: RepoChanged[] = [];
 	const unlisten = await listen<RepoChanged>("repo-changed", (event) => {
@@ -116,7 +117,7 @@ it("holds automatic checks during a manual fetch and resets their deadline after
 		},
 	});
 	await app.repo.open();
-	const count = (command: string) =>
+	const count = (command: SentCommand) =>
 		app.invokes().filter(({ cmd }) => cmd === command).length;
 	const release = app.holdCommand("git_fetch");
 	const pullOptions = await waitFor("the enabled pull options", () => {

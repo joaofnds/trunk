@@ -5,6 +5,7 @@ import { reportWidthOf } from "../__tests__/helpers/fake-resize-observer.js";
 import { createFakeReviewComments } from "../__tests__/helpers/fake-review-comments.svelte.js";
 import { aMarkup } from "../__tests__/helpers/markup.js";
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
+import type { CommandName } from "../lib/command-name.js";
 import { BODY_CLAMP_LINES } from "../lib/commit-body-clamp.js";
 import { safeInvoke } from "../lib/invoke.js";
 import type {
@@ -882,7 +883,7 @@ describe("CommitDetail", () => {
 			return vi.mocked(safeInvoke).mock.calls.map((c) => c[0] as string);
 		}
 
-		function callArgs(cmd: string): Record<string, unknown> | undefined {
+		function callArgs(cmd: CommandName): Record<string, unknown> | undefined {
 			const call = vi.mocked(safeInvoke).mock.calls.find((c) => c[0] === cmd);
 			return call?.[1] as Record<string, unknown> | undefined;
 		}

@@ -32,6 +32,7 @@ import {
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
 import { CHECKOUT_CONFLICT_MESSAGE } from "../lib/checkout.js";
 import { MESSAGE_FLOOR } from "../lib/column-widths.js";
+import type { CommandName } from "../lib/command-name.js";
 import {
 	COLUMN_PADDING_X,
 	LANE_WIDTH,
@@ -161,7 +162,7 @@ const TEST_COMMITS = [
 // Install the dispatcher. Reads route by command name; tests override individual
 // commands via `extra` (called BEFORE this installer to layer rejections).
 type DispatchOverride = (
-	cmd: string,
+	cmd: CommandName,
 	args?: Record<string, unknown>,
 ) => unknown | undefined;
 function installReads(
@@ -169,7 +170,7 @@ function installReads(
 ) {
 	const commits = opts.commits ?? TEST_COMMITS;
 	vi.mocked(safeInvoke).mockReset();
-	vi.mocked(safeInvoke).mockImplementation((cmd: string, args) => {
+	vi.mocked(safeInvoke).mockImplementation((cmd, args) => {
 		const overridden = opts.override?.(cmd, args);
 		if (overridden !== undefined) return overridden as Promise<unknown>;
 		switch (cmd) {
@@ -4624,7 +4625,10 @@ describe("CommitGraph", () => {
 		});
 		const CONFLICT = { code: "dirty_workdir", message: "would overwrite" };
 
-		async function mountAnswering(cmd: string, answer: () => Promise<unknown>) {
+		async function mountAnswering(
+			cmd: CommandName,
+			answer: () => Promise<unknown>,
+		) {
 			installReads({
 				commits: [HEAD_COMMIT, LOCAL_COMMIT, REMOTE_COMMIT],
 				override: (called) => (called === cmd ? answer() : undefined),
@@ -4761,7 +4765,7 @@ describe("CommitGraph ref and stash actions", () => {
 	const STASH_OID = "ccc333ccc333ccc3ccc333ccc333ccc3ccc333cc";
 
 	async function mountFailing(
-		cmd: string,
+		cmd: CommandName,
 		commit: ReturnType<typeof makeCommit>,
 	) {
 		vi.mocked(ask).mockResolvedValue(true);

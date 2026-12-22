@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { assert, describe, expect, it, onTestFinished, vi } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
+import type { BackendCall } from "../__tests__/helpers/backend-call.js";
 import { FakeIntersectionObserver } from "../__tests__/helpers/fake-intersection-observer.js";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub.js";
 import { drawPageIn, isChosen } from "../__tests__/helpers/page-fonts.js";
@@ -16,7 +17,7 @@ it("keeps the typed result visible when an earlier syntax reply arrives", async 
 	const first = Promise.withResolvers<unknown>();
 	const clock = new FakeScheduler();
 	const currentText = "<tag> & 🧭";
-	vi.mocked(invoke)
+	vi.mocked<BackendCall>(invoke)
 		.mockReturnValueOnce(first.promise)
 		.mockResolvedValueOnce({
 			1: [
@@ -70,7 +71,7 @@ it("keeps the typed result visible when an earlier syntax reply arrives", async 
 
 it("keeps surrounding lines painted during an edit and mirrors native newlines", async () => {
 	const clock = new FakeScheduler();
-	vi.mocked(invoke).mockResolvedValue({
+	vi.mocked<BackendCall>(invoke).mockResolvedValue({
 		1: [{ start: 0, end: 3, syntax_class: "syn-keyword", emphasized: false }],
 		3: [{ start: 0, end: 3, syntax_class: "syn-number", emphasized: false }],
 	});
@@ -105,7 +106,7 @@ it("keeps surrounding lines painted during an edit and mirrors native newlines",
 it.each(["line\n".repeat(1000), "x".repeat(128 * 1024 + 1)])(
 	"keeps oversized results editable without requesting syntax",
 	async (text) => {
-		vi.mocked(invoke).mockClear();
+		vi.mocked<BackendCall>(invoke).mockClear();
 		const oninput = vi.fn();
 		render(MergeOutput, {
 			filePath: "theme.ts",
@@ -127,7 +128,7 @@ it.each(["line\n".repeat(1000), "x".repeat(128 * 1024 + 1)])(
 
 it("learns that the output grammar is unavailable once for the file", async () => {
 	const clock = new FakeScheduler();
-	vi.mocked(invoke).mockReset().mockResolvedValue(null);
+	vi.mocked<BackendCall>(invoke).mockReset().mockResolvedValue(null);
 	const view = render(MergeOutput, {
 		props: {
 			filePath: "notes.md",
@@ -180,7 +181,7 @@ it("rewraps its lines once the monospace font widens", async () => {
 				? { width: 1800 }
 				: undefined,
 	});
-	vi.mocked(invoke).mockResolvedValue(null);
+	vi.mocked<BackendCall>(invoke).mockResolvedValue(null);
 	const view = render(MergeOutput, {
 		filePath: "notes.txt",
 		text: "x".repeat(90),
@@ -200,7 +201,7 @@ it("rewraps its lines once the monospace font widens", async () => {
 });
 
 it("lays its painted text at the area's inset, so the caret sits on the glyphs", () => {
-	vi.mocked(invoke).mockResolvedValue(null);
+	vi.mocked<BackendCall>(invoke).mockResolvedValue(null);
 	const view = render(MergeOutput, {
 		filePath: "notes.txt",
 		text: "a",
@@ -219,7 +220,7 @@ it("lays its painted text at the area's inset, so the caret sits on the glyphs",
 });
 
 it("marks whitespace in plain text while retaining its tabs and trailing spaces", async () => {
-	vi.mocked(invoke).mockResolvedValue(null);
+	vi.mocked<BackendCall>(invoke).mockResolvedValue(null);
 	const text = "a \tb \t\r\n";
 	const view = render(MergeOutput, {
 		filePath: "notes.txt",
@@ -272,7 +273,7 @@ async function revealFirstChunk(parent: Element): Promise<Element> {
 
 it("decorates the visible part of an oversized line and releases marks that scroll away", async () => {
 	const text = "a ".repeat(66_000);
-	vi.mocked(invoke).mockClear();
+	vi.mocked<BackendCall>(invoke).mockClear();
 	const view = render(MergeOutput, {
 		filePath: "notes.txt",
 		text,
@@ -322,7 +323,7 @@ it("bounds marker nodes for a long source token with whitespace before more sour
 it("keeps the visible syntax and whitespace in an ordinary multiline output", async () => {
 	const line = "a \t".repeat(50);
 	const text = Array<string>(600).fill(line).join("\n");
-	vi.mocked(invoke).mockResolvedValue({
+	vi.mocked<BackendCall>(invoke).mockResolvedValue({
 		1: [
 			{ start: 0, end: 3, syntax_class: "syn-comment", emphasized: false },
 			{
@@ -362,7 +363,7 @@ describe("marking where the output came from", () => {
 		sources?: ("ours" | "theirs" | null)[];
 		seams?: { region: number; line: number }[];
 	}) {
-		vi.mocked(invoke).mockResolvedValue(null);
+		vi.mocked<BackendCall>(invoke).mockResolvedValue(null);
 		return render(MergeOutput, {
 			filePath: "notes.txt",
 			readonly: false,

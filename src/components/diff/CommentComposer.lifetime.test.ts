@@ -18,6 +18,7 @@ import {
 	stubLayout,
 } from "../../__tests__/helpers/layout-stub.js";
 import { commentingDiff } from "../../__tests__/helpers/review-props.js";
+import type { CommandName } from "../../lib/command-name.js";
 import { createReviewComposerSession } from "../../lib/review-editors.svelte.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
 import type { Anchor, CommitDetail, Draft, FileDiff } from "../../lib/types.js";
@@ -43,7 +44,7 @@ class DraftHost implements HostChannel {
 	private held = new Map<string, Promise<void>>();
 	readonly entered = new Set<string>();
 
-	hold(command: string): () => void {
+	hold(command: CommandName): () => void {
 		let release = () => {};
 		this.held.set(
 			command,
@@ -60,7 +61,7 @@ class DraftHost implements HostChannel {
 	onEvent(): void {}
 
 	async invoke<T>(
-		command: string,
+		command: CommandName,
 		args: Record<string, unknown> = {},
 	): Promise<T> {
 		this.entered.add(command);

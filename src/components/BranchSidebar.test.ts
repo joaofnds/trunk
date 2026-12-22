@@ -3,7 +3,9 @@ import { ask } from "@tauri-apps/plugin-dialog";
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
+import type { BackendCall } from "../__tests__/helpers/backend-call.js";
 import { CHECKOUT_CONFLICT_MESSAGE } from "../lib/checkout.js";
+import type { CommandName } from "../lib/command-name.js";
 import { createRemoteState } from "../lib/remote-state.svelte.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
@@ -74,7 +76,7 @@ vi.mock("@tauri-apps/api/menu", () => ({
 	Submenu: { new: vi.fn().mockResolvedValue({}) },
 }));
 
-const mockInvoke = vi.mocked(invoke);
+const mockInvoke = vi.mocked<BackendCall>(invoke);
 
 function mockListRefs(overrides?: {
 	local?: Array<{
@@ -134,7 +136,7 @@ describe("BranchSidebar", () => {
 	beforeEach(() => {
 		mockInvoke.mockReset();
 		menuActions.clear();
-		mockInvoke.mockImplementation((cmd: string) => {
+		mockInvoke.mockImplementation((cmd) => {
 			if (cmd === "list_refs") return Promise.resolve(mockListRefs());
 			return Promise.resolve(undefined);
 		});
@@ -145,7 +147,7 @@ describe("BranchSidebar", () => {
 	// something false, and only typing in the search box took it away.
 	it("takes the checkout refusal down once the working tree is clean again", async () => {
 		let dirty = true;
-		mockInvoke.mockImplementation((cmd: string) => {
+		mockInvoke.mockImplementation((cmd) => {
 			if (cmd === "list_refs")
 				return Promise.resolve(
 					mockListRefs({
@@ -231,7 +233,7 @@ describe("BranchSidebar", () => {
 	it("admits one refs read and one catch-up while refresh signals continue", async () => {
 		const scheduler = new FakeScheduler();
 		const pending: ((refs: unknown) => void)[] = [];
-		mockInvoke.mockImplementation((cmd: string) =>
+		mockInvoke.mockImplementation((cmd) =>
 			cmd === "list_refs"
 				? new Promise((resolve) => pending.push(resolve))
 				: Promise.resolve(undefined),
@@ -278,7 +280,7 @@ describe("BranchSidebar", () => {
 	});
 
 	it("renders multiple local branches", async () => {
-		mockInvoke.mockImplementation((cmd: string) => {
+		mockInvoke.mockImplementation((cmd) => {
 			if (cmd === "list_refs")
 				return Promise.resolve(
 					mockListRefs({
@@ -353,7 +355,7 @@ describe("BranchSidebar", () => {
 		};
 
 		it("checks out the remote branch by its full ref on a double-click", async () => {
-			mockInvoke.mockImplementation((cmd: string) => {
+			mockInvoke.mockImplementation((cmd) => {
 				if (cmd === "list_refs") return Promise.resolve(refsWithRemote);
 				return Promise.resolve(undefined);
 			});
@@ -389,7 +391,7 @@ describe("BranchSidebar", () => {
 		});
 
 		it("shows error toast when the remote checkout fails", async () => {
-			mockInvoke.mockImplementation((cmd: string) => {
+			mockInvoke.mockImplementation((cmd) => {
 				if (cmd === "list_refs") return Promise.resolve(refsWithRemote);
 				if (cmd === "checkout_remote_branch")
 					return Promise.reject(
@@ -483,7 +485,7 @@ describe("BranchSidebar", () => {
 
 		it("merge ready: begin -> editor -> merge_continue with edited message", async () => {
 			const onopenmessageeditor = vi.fn().mockResolvedValue("edited merge");
-			mockInvoke.mockImplementation((cmd: string) => {
+			mockInvoke.mockImplementation((cmd) => {
 				if (cmd === "list_refs") return Promise.resolve(twoLocals);
 				if (cmd === "list_remotes") return Promise.resolve([]);
 				if (cmd === "merge_branch_begin")
@@ -511,7 +513,7 @@ describe("BranchSidebar", () => {
 
 		it("merge cancel (null): no merge_continue", async () => {
 			const onopenmessageeditor = vi.fn().mockResolvedValue(null);
-			mockInvoke.mockImplementation((cmd: string) => {
+			mockInvoke.mockImplementation((cmd) => {
 				if (cmd === "list_refs") return Promise.resolve(twoLocals);
 				if (cmd === "list_remotes") return Promise.resolve([]);
 				if (cmd === "merge_branch_begin")
@@ -532,7 +534,7 @@ describe("BranchSidebar", () => {
 
 		it("merge fast_forwarded: no editor, no merge_continue", async () => {
 			const onopenmessageeditor = vi.fn();
-			mockInvoke.mockImplementation((cmd: string) => {
+			mockInvoke.mockImplementation((cmd) => {
 				if (cmd === "list_refs") return Promise.resolve(twoLocals);
 				if (cmd === "list_remotes") return Promise.resolve([]);
 				if (cmd === "merge_branch_begin")
@@ -558,7 +560,7 @@ describe("BranchSidebar ref visibility", () => {
 		mockInvoke.mockReset();
 		menuActions.clear();
 		prefsStore.clear();
-		mockInvoke.mockImplementation((cmd: string, args?: unknown) => {
+		mockInvoke.mockImplementation((cmd, args?: unknown) => {
 			if (cmd === "list_refs") {
 				return Promise.resolve(
 					mockListRefs({
@@ -793,7 +795,7 @@ describe("BranchSidebar ref visibility", () => {
 	// Acceptance #5: a stash row carries a toggle like every other row. A stash has no
 	// stable name, so it is keyed by its commit OID.
 	it("offers a toggle on a stash row, keyed by its oid", async () => {
-		mockInvoke.mockImplementation((cmd: string, args?: unknown) => {
+		mockInvoke.mockImplementation((cmd, args?: unknown) => {
 			if (cmd === "list_refs") {
 				return Promise.resolve(
 					mockListRefs({
@@ -843,7 +845,7 @@ describe("BranchSidebar ref visibility", () => {
 
 	it("opens the stash's menu from a right-click on its toggle", async () => {
 		menuActions.clear();
-		mockInvoke.mockImplementation((cmd: string) => {
+		mockInvoke.mockImplementation((cmd) => {
 			if (cmd !== "list_refs") return Promise.resolve(null);
 			return Promise.resolve(
 				mockListRefs({
@@ -875,7 +877,7 @@ describe("BranchSidebar ref visibility", () => {
 	// button's hit area grows to meet it. jsdom lays nothing out, so this pins the
 	// declared minimum rather than a measured box.
 	it("declares a 24x24 minimum on the stash row toggle", async () => {
-		mockInvoke.mockImplementation((cmd: string, args?: unknown) => {
+		mockInvoke.mockImplementation((cmd, args?: unknown) => {
 			if (cmd === "list_refs") {
 				return Promise.resolve(
 					mockListRefs({
@@ -920,7 +922,7 @@ describe("BranchSidebar ref visibility", () => {
 
 	// The eye anchors to the right edge with var(--space-2) padding. No slot is needed.
 	it("renders the visibility toggle with target minimum and no slot", async () => {
-		mockInvoke.mockImplementation((cmd: string, args?: unknown) => {
+		mockInvoke.mockImplementation((cmd, args?: unknown) => {
 			if (cmd === "list_refs") {
 				return Promise.resolve(
 					mockListRefs({
@@ -965,7 +967,7 @@ describe("BranchSidebar ref visibility", () => {
 	// Idle stash row drops the eye out of the flow rather than reserving a gutter,
 	// so the stash message gets the full width.
 	it("drops the stash visibility toggle when the row is idle", async () => {
-		mockInvoke.mockImplementation((cmd: string, args?: unknown) => {
+		mockInvoke.mockImplementation((cmd, args?: unknown) => {
 			if (cmd === "list_refs") {
 				return Promise.resolve(
 					mockListRefs({
@@ -1010,7 +1012,7 @@ describe("BranchSidebar ref visibility", () => {
 	// leaves room for a 24px target. It is read off the class list because jsdom lays
 	// nothing out.
 	it("pins the stash row to the row height", async () => {
-		mockInvoke.mockImplementation((cmd: string, args?: unknown) => {
+		mockInvoke.mockImplementation((cmd, args?: unknown) => {
 			if (cmd === "list_refs") {
 				return Promise.resolve(
 					mockListRefs({
@@ -1055,7 +1057,7 @@ describe("BranchSidebar ref visibility", () => {
 	// section headers'. It holds that column by the --space-2 padding of the column
 	// the row draws its actions in.
 	it("keeps the stash eye flush with the row's --space-2 edge", async () => {
-		mockInvoke.mockImplementation((cmd: string, args?: unknown) => {
+		mockInvoke.mockImplementation((cmd, args?: unknown) => {
 			if (cmd === "list_refs") {
 				return Promise.resolve(
 					mockListRefs({
@@ -1298,7 +1300,7 @@ describe("BranchSidebar stash creation", () => {
 // TRUNK-277: every route that checks a branch out says the same thing when uncommitted
 // changes block it, and names the branch it landed on when it did not.
 describe("BranchSidebar checking out or creating a branch", () => {
-	const mockInvoke = vi.mocked(invoke);
+	const mockInvoke = vi.mocked<BackendCall>(invoke);
 	const conflict = JSON.stringify({
 		code: "dirty_workdir",
 		message: "Your local changes would be overwritten",
@@ -1312,7 +1314,7 @@ describe("BranchSidebar checking out or creating a branch", () => {
 		last_commit_timestamp: 1700000000,
 	});
 
-	function answering(cmd: string, answer: () => Promise<unknown>) {
+	function answering(cmd: CommandName, answer: () => Promise<unknown>) {
 		mockInvoke.mockReset();
 		mockInvoke.mockImplementation((called: string) => {
 			if (called === "list_refs")
@@ -1523,7 +1525,7 @@ describe("BranchSidebar checking out or creating a branch", () => {
 describe("BranchSidebar stash and tag actions", () => {
 	let stashes: ReturnType<typeof mockListRefs>["stashes"];
 	let tags: ReturnType<typeof mockListRefs>["tags"];
-	let failing: { cmd: string; message: string } | null;
+	let failing: { cmd: CommandName; message: string } | null;
 
 	function shown() {
 		return toasts.items.map(({ message, kind }) => ({ message, kind }));
@@ -1559,7 +1561,7 @@ describe("BranchSidebar stash and tag actions", () => {
 		];
 		failing = null;
 		mockInvoke.mockReset();
-		mockInvoke.mockImplementation((cmd: string, args?: unknown) => {
+		mockInvoke.mockImplementation((cmd, args?: unknown) => {
 			if (failing?.cmd === cmd)
 				return Promise.reject(
 					JSON.stringify({ code: "git_error", message: failing.message }),
@@ -1676,7 +1678,7 @@ describe("BranchSidebar branch remote actions", () => {
 		_resetToasts();
 		refused = null;
 		mockInvoke.mockReset();
-		mockInvoke.mockImplementation((cmd: string) => {
+		mockInvoke.mockImplementation((cmd) => {
 			if (cmd === refused)
 				return Promise.reject(
 					JSON.stringify({ code: "non_fast_forward", message: "rejected" }),

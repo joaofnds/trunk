@@ -23,6 +23,7 @@ import {
 	FIXTURE_REVIEW_ID,
 } from "../__tests__/helpers/review-fixture.js";
 import { aReply, aThread } from "../__tests__/helpers/thread-fixture.js";
+import type { CommandName } from "../lib/command-name.js";
 import { FILE_LABEL_STYLE } from "../lib/file-label-style.svelte.js";
 import { safeInvoke } from "../lib/invoke.js";
 import type { ReviewReadState } from "../lib/review-comments.svelte.js";
@@ -186,7 +187,7 @@ function installReads(opts: {
 	reviewComments.refresh();
 
 	vi.mocked(safeInvoke).mockReset();
-	vi.mocked(safeInvoke).mockImplementation((cmd: string) => {
+	vi.mocked(safeInvoke).mockImplementation((cmd) => {
 		switch (cmd) {
 			case "resolve_threads":
 				return Promise.resolve(opts.resolutions ?? []);
@@ -218,7 +219,7 @@ function calledCommands(): string[] {
 	return vi.mocked(safeInvoke).mock.calls.map((c) => c[0] as string);
 }
 
-function callArgs(cmd: string): Record<string, unknown> | undefined {
+function callArgs(cmd: CommandName): Record<string, unknown> | undefined {
 	const call = vi.mocked(safeInvoke).mock.calls.find((c) => c[0] === cmd);
 	return call?.[1] as Record<string, unknown> | undefined;
 }
@@ -495,7 +496,7 @@ describe("ReviewPanel", () => {
 		it("allows only one add-note write while one is pending", async () => {
 			installReads({ commits, comments: [], resolutions: [] });
 			let settleSave!: () => void;
-			vi.mocked(safeInvoke).mockImplementation((cmd: string) =>
+			vi.mocked(safeInvoke).mockImplementation((cmd) =>
 				cmd === "add_commit_thread"
 					? new Promise<void>((resolve) => {
 							settleSave = resolve;
@@ -525,7 +526,7 @@ describe("ReviewPanel", () => {
 
 		it("holds Start a batch busy, not submit, while a held note saves", async () => {
 			installReads({ commits, comments: [], resolutions: [] });
-			vi.mocked(safeInvoke).mockImplementation((cmd: string) =>
+			vi.mocked(safeInvoke).mockImplementation((cmd) =>
 				cmd === "add_commit_thread"
 					? new Promise<void>(() => {})
 					: Promise.resolve(undefined),
@@ -920,7 +921,7 @@ describe("ReviewPanel", () => {
 				commits,
 				comments: [lineAnchoredComment("c1", COMMIT_A, "stale note")],
 			});
-			vi.mocked(safeInvoke).mockImplementation((cmd: string) =>
+			vi.mocked(safeInvoke).mockImplementation((cmd) =>
 				cmd === "resolve_threads"
 					? (staged.shift() ?? Promise.resolve([]))
 					: Promise.resolve(undefined),

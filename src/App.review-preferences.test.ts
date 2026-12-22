@@ -18,6 +18,7 @@ import { FakeWindow } from "../tests/app/fakes/window.js";
 import type { EventHandler } from "../tests/app/harness/host-client.js";
 import type {
 	HostChannel,
+	SentCommand,
 	TauriInternals,
 } from "../tests/app/harness/internals.js";
 import { TauriInternals as AppInternals } from "../tests/app/harness/internals.js";
@@ -158,7 +159,7 @@ class StatefulAppHost implements HostChannel {
 	}
 
 	async invoke<T>(
-		cmd: string,
+		cmd: SentCommand,
 		args: unknown = {},
 		onReply?: (value: T) => void,
 	): Promise<T> {
@@ -174,7 +175,7 @@ class StatefulAppHost implements HostChannel {
 	}
 
 	private async answer(
-		cmd: string,
+		cmd: SentCommand,
 		args: Record<string, unknown>,
 	): Promise<unknown> {
 		if (cmd === "plugin:event|listen") return this.nextListenerId++;

@@ -1,3 +1,4 @@
+import type { CommandName } from "../../../src/lib/command-name.js";
 import type { GraphResponse } from "../../../src/lib/types.js";
 import type { TauriFake } from "../fakes/index.js";
 import type { EventHandler } from "./host-client.js";
@@ -7,6 +8,9 @@ declare global {
 		__TAURI_INTERNALS__?: Record<string, unknown>;
 	}
 }
+
+/** What the frontend sends through Tauri: one of Trunk's commands, or a plugin's. */
+export type SentCommand = CommandName | `plugin:${string}`;
 
 /** All `TauriInternals` needs of a host: a command channel and an event feed.
  *  `HostClient` (stdio) and the measurement bridge's HTTP host both satisfy it,
@@ -18,7 +22,7 @@ export interface HostChannel {
 	 * reply in the same chunk has already been handled by then.
 	 */
 	invoke<T>(
-		cmd: string,
+		cmd: SentCommand,
 		args?: unknown,
 		onReply?: (value: T) => void,
 	): Promise<T>;
@@ -26,7 +30,7 @@ export interface HostChannel {
 }
 
 export interface InvokeRecord {
-	cmd: string;
+	cmd: SentCommand;
 	args: Record<string, unknown>;
 }
 
@@ -66,7 +70,7 @@ interface HeldRead {
 }
 
 interface HeldCommandReply {
-	command: string;
+	command: SentCommand;
 	entered: () => void;
 	resumed: Promise<void>;
 }
@@ -112,7 +116,7 @@ export class TauriInternals {
 	 * The returned release lets a scenario observe state while the real host
 	 * response is still pending. */
 	holdCommand(
-		command: string | ((record: InvokeRecord) => boolean),
+		command: SentCommand | ((record: InvokeRecord) => boolean),
 	): () => void {
 		this.holdsCommand =
 			typeof command === "string" ? ({ cmd }) => cmd === command : command;
@@ -124,7 +128,7 @@ export class TauriInternals {
 	}
 
 	/** Leaves the real host's successful reply pending in the frontend. */
-	holdNextCommandReply(command: string): {
+	holdNextCommandReply(command: SentCommand): {
 		entered: Promise<void>;
 		release: () => void;
 	} {
@@ -185,7 +189,7 @@ export class TauriInternals {
 		this.host.onEvent((event, payload) => this.deliver(event, payload));
 
 		window.__TAURI_INTERNALS__ = {
-			invoke: (cmd: string, args: Record<string, unknown> = {}) =>
+			invoke: (cmd: SentCommand, args: Record<string, unknown> = {}) =>
 				this.counted(cmd, args, this.invoke(cmd, args)),
 			transformCallback: (handler: (payload: unknown) => void, once = false) =>
 				this.transformCallback(handler, once),
@@ -219,7 +223,7 @@ export class TauriInternals {
 	}
 
 	private async invoke(
-		cmd: string,
+		cmd: SentCommand,
 		args: Record<string, unknown>,
 	): Promise<unknown> {
 		if (this.closed) return null;
@@ -278,7 +282,7 @@ export class TauriInternals {
 	 * milestone 1 with nothing noticing: a silent `undefined` from a clipboard
 	 * write reads as a copy that copied nothing.
 	 */
-	private fake(cmd: string): TauriFake {
+	private fake(cmd: SentCommand): TauriFake {
 		const fake = this.fakes.get(pluginOf(cmd));
 		if (!fake) throw new Error(`no route for ${cmd}`);
 		return fake;
@@ -319,7 +323,7 @@ export class TauriInternals {
 	// Hands the application the answer itself rather than a promise chained on
 	// it, so counting a command adds no turn before the application sees it.
 	private counted(
-		cmd: string,
+		cmd: SentCommand,
 		args: Record<string, unknown>,
 		answer: Promise<unknown>,
 	): Promise<unknown> {
@@ -410,10 +414,10 @@ function refusal(error: unknown): string {
 	return JSON.stringify(error instanceof Error ? error.message : error) ?? "";
 }
 
-function pluginOf(cmd: string): string {
+function pluginOf(cmd: SentCommand): string {
 	return cmd.slice("plugin:".length).split("|")[0];
 }
 
-function commandOf(cmd: string): string {
+function commandOf(cmd: SentCommand): string {
 	return cmd.slice(cmd.indexOf("|") + 1);
 }

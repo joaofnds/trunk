@@ -9,6 +9,7 @@ import {
 } from "../../tests/app/harness/dom.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import RepoView from "../__tests__/helpers/update-repo-view-harness.svelte";
+import type { CommandName } from "../lib/command-name.js";
 import { createRemoteState } from "../lib/remote-state.svelte.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import type { Anchor, Draft, FileDiff } from "../lib/types.js";
@@ -39,7 +40,7 @@ class UpdateRepositoryHost extends RepositoryReadHost {
 		return { entered, release };
 	}
 	override async invoke<T>(
-		command: string,
+		command: CommandName,
 		args: unknown = {},
 		onReply?: (value: T) => void,
 	): Promise<T> {

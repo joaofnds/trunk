@@ -1,10 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
+import type { CommandName } from "./command-name.js";
 import { span } from "./perf.js";
 import type { Scheduler } from "./scheduler.js";
 import { isUpdateFrozen } from "./updates-lifecycle.js";
 
 const pendingWork = new Set<Promise<unknown>>();
-const UPDATE_FLUSH_COMMANDS = new Set([
+const UPDATE_FLUSH_COMMANDS = new Set<CommandName>([
 	"prefs_get",
 	"prefs_set",
 	"prefs_set_tabs",
@@ -34,7 +35,7 @@ export async function trackPending<T>(work: Promise<T>): Promise<T> {
 	}
 }
 
-function isUpdateCommand(cmd: string): boolean {
+function isUpdateCommand(cmd: CommandName): boolean {
 	return cmd.startsWith("updates_");
 }
 
@@ -68,7 +69,7 @@ export function isTrunkError(e: unknown): e is TrunkError {
 // Every frontend->backend operation goes through here, so timing this one
 // function covers all of them without touching a call site.
 export async function safeInvoke<T>(
-	cmd: string,
+	cmd: CommandName,
 	args?: Record<string, unknown>,
 ): Promise<T> {
 	if (

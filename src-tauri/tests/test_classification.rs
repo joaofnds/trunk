@@ -10,7 +10,7 @@ mod calls;
 #[path = "common/sources.rs"]
 mod sources;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use proc_macro2::{Delimiter, TokenStream, TokenTree};
@@ -630,6 +630,41 @@ fn no_two_commands_share_a_name() {
         shared,
         Vec::<&String>::new(),
         "a set names a command by the last segment of its path, so one name must be one command"
+    );
+}
+
+/// The names the frontend's `CommandName` lists.
+fn commands_the_frontend_names() -> BTreeSet<String> {
+    let declaration = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/lib/command-name.ts"),
+    )
+    .unwrap();
+
+    declaration
+        .lines()
+        .filter_map(|line| {
+            let name = line.trim().strip_prefix("| \"")?;
+            Some(name.trim_end_matches(';').trim_end_matches('"').to_owned())
+        })
+        .collect()
+}
+
+#[test]
+fn the_frontend_names_every_command_a_window_can_send_and_no_other() {
+    let named = commands_the_frontend_names();
+    let registered: BTreeSet<String> = [registry::repository::NAMES, registry::app::NAMES]
+        .concat()
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
+
+    let unnamed: Vec<&String> = registered.difference(&named).collect();
+    let unregistered: Vec<&String> = named.difference(&registered).collect();
+
+    assert_eq!(
+        (unnamed, unregistered),
+        (vec![], vec![]),
+        "src/lib/command-name.ts leaves out the first and names the second, which no command answers"
     );
 }
 

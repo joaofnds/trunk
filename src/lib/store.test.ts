@@ -1,6 +1,7 @@
 import { setImmediate } from "node:timers/promises";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { columnFloors } from "./column-widths.js";
+import type { CommandName } from "./command-name.js";
 import { type MachineMemory, NO_MACHINES } from "./machine-groups.js";
 import {
 	EVERYTHING_VISIBLE,
@@ -16,7 +17,7 @@ import { createTabId } from "./tab-types.js";
 const backingStore = new Map<string, unknown>();
 
 vi.mock("./invoke.js", () => ({
-	safeInvoke: vi.fn((cmd: string, args?: Record<string, unknown>) => {
+	safeInvoke: vi.fn((cmd: CommandName, args?: Record<string, unknown>) => {
 		if (cmd === "prefs_get") {
 			return Promise.resolve(backingStore.get(args?.key as string) ?? null);
 		}

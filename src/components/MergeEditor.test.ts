@@ -17,6 +17,7 @@ import {
 	vi,
 } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
+import type { BackendCall } from "../__tests__/helpers/backend-call.js";
 import {
 	conflictRegion as conflict,
 	gitMergedRegion,
@@ -42,7 +43,7 @@ vi.mock("@tauri-apps/api/core", () => ({
 const { copyPath } = vi.hoisted(() => ({ copyPath: vi.fn() }));
 vi.mock("../lib/clipboard.js", () => ({ copyText: copyPath }));
 
-const mockInvoke = vi.mocked(invoke);
+const mockInvoke = vi.mocked<BackendCall>(invoke);
 
 type Dialog = typeof import("@tauri-apps/plugin-dialog");
 
@@ -61,9 +62,8 @@ const MERGE_SIDES = makeMergeSides();
 describe("MergeEditor", () => {
 	beforeEach(() => {
 		mockInvoke.mockReset();
-		mockInvoke.mockImplementation((cmd: string) => {
+		mockInvoke.mockImplementation((cmd) => {
 			if (cmd === "get_merge_sides") return Promise.resolve(MERGE_SIDES);
-			if (cmd === "write_merge_result") return Promise.resolve(undefined);
 			return Promise.resolve(undefined);
 		});
 	});
@@ -807,7 +807,7 @@ describe("MergeEditor", () => {
 	});
 
 	it("names each side's revision in a lane chip", async () => {
-		mockInvoke.mockImplementation((cmd: string) =>
+		mockInvoke.mockImplementation((cmd) =>
 			Promise.resolve(
 				cmd === "get_merge_sides"
 					? { ...MERGE_SIDES, current_label: "main", incoming_label: "feature" }
@@ -868,7 +868,7 @@ describe("MergeEditor", () => {
 
 	describe("when git merged a line only the incoming side changed", () => {
 		beforeEach(() => {
-			mockInvoke.mockImplementation((cmd: string) => {
+			mockInvoke.mockImplementation((cmd) => {
 				if (cmd !== "get_merge_sides") return Promise.resolve(undefined);
 				return Promise.resolve(
 					sidesOf(
@@ -939,7 +939,7 @@ describe("MergeEditor", () => {
 		};
 
 		beforeEach(() => {
-			mockInvoke.mockImplementation((cmd: string) => {
+			mockInvoke.mockImplementation((cmd) => {
 				if (cmd !== "get_merge_sides") return Promise.resolve(undefined);
 				return Promise.resolve(
 					sidesOf(
@@ -1208,7 +1208,7 @@ describe("MergeEditor", () => {
 			await waitFor(async () =>
 				expect((await output()).value).not.toContain("theirs two"),
 			);
-			mockInvoke.mockImplementation((cmd: string) =>
+			mockInvoke.mockImplementation((cmd) =>
 				Promise.resolve(
 					cmd === "get_merge_sides"
 						? {
@@ -1775,7 +1775,7 @@ describe("MergeEditor", () => {
 
 	describe("when the file ends its lines with CRLF", () => {
 		beforeEach(() => {
-			mockInvoke.mockImplementation((cmd: string) => {
+			mockInvoke.mockImplementation((cmd) => {
 				if (cmd !== "get_merge_sides") return Promise.resolve(undefined);
 				return Promise.resolve(
 					sidesOf(
@@ -1832,7 +1832,7 @@ describe("MergeEditor", () => {
 		}
 
 		beforeEach(() => {
-			mockInvoke.mockImplementation((cmd: string) =>
+			mockInvoke.mockImplementation((cmd) =>
 				Promise.resolve(cmd === "get_merge_sides" ? sides() : undefined),
 			);
 		});
@@ -1933,7 +1933,7 @@ describe("MergeEditor", () => {
 		}
 
 		function failLoad(code: string, message: string) {
-			mockInvoke.mockImplementation((cmd: string) =>
+			mockInvoke.mockImplementation((cmd) =>
 				cmd === "get_merge_sides"
 					? Promise.reject({ code, message })
 					: Promise.resolve(undefined),
@@ -2032,7 +2032,7 @@ describe("MergeEditor", () => {
 				props: { ...props(), filePath: "src/main.ts" },
 			});
 			const retry = await screen.findByRole("button", { name: "Retry" });
-			mockInvoke.mockImplementation((cmd: string) =>
+			mockInvoke.mockImplementation((cmd) =>
 				cmd === "get_merge_sides"
 					? Promise.resolve(MERGE_SIDES)
 					: Promise.resolve(undefined),
@@ -2056,7 +2056,7 @@ describe("MergeEditor", () => {
 		};
 
 		beforeEach(() => {
-			mockInvoke.mockImplementation((cmd: string) => {
+			mockInvoke.mockImplementation((cmd) => {
 				if (cmd !== "get_merge_sides") return Promise.resolve(undefined);
 				return Promise.resolve(sidesOf(merged("a"), conflict([], ["B"])));
 			});
@@ -2209,7 +2209,7 @@ describe("MergeEditor", () => {
 
 		it("ignores the earlier file's refusal", async () => {
 			const refusals = new Map<string, (error: unknown) => void>();
-			mockInvoke.mockImplementation((cmd: string, args) => {
+			mockInvoke.mockImplementation((cmd, args) => {
 				if (cmd !== "get_merge_sides") return Promise.resolve(undefined);
 				const { filePath } = args as { filePath: string };
 				return new Promise((_, reject) => refusals.set(filePath, reject));
@@ -2234,7 +2234,7 @@ describe("MergeEditor", () => {
 
 		it("shows the newer file's sides", async () => {
 			const replies = new Map<string, (sides: MergeSides) => void>();
-			mockInvoke.mockImplementation((cmd: string, args) => {
+			mockInvoke.mockImplementation((cmd, args) => {
 				if (cmd !== "get_merge_sides") return Promise.resolve(undefined);
 				const { filePath } = args as { filePath: string };
 				return new Promise((resolve) => replies.set(filePath, resolve));

@@ -18,6 +18,7 @@ import {
 	onTestFinished,
 	vi,
 } from "vitest";
+import type { BackendCall } from "../__tests__/helpers/backend-call.js";
 import { drawPageIn } from "../__tests__/helpers/page-fonts.js";
 import { INSTALLED_FAMILY } from "../__tests__/helpers/text-canvas.js";
 import { exactLabel } from "../lib/relative-time.js";
@@ -84,7 +85,7 @@ vi.mock("sortablejs", () => {
 	return { default: MockSortable };
 });
 
-const mockInvoke = vi.mocked(invoke);
+const mockInvoke = vi.mocked<BackendCall>(invoke);
 
 const TEST_ITEMS: RebaseTodoItem[] = [
 	{

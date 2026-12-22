@@ -9,6 +9,7 @@ import {
 import { type ComponentProps, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
+import type { BackendCall } from "../__tests__/helpers/backend-call.js";
 import RepoView from "../__tests__/helpers/controlled-repo-view.svelte";
 import { makeCommit } from "../__tests__/helpers/factories.js";
 import { reportWidthOf } from "../__tests__/helpers/fake-resize-observer.js";
@@ -20,6 +21,7 @@ import { aReview } from "../__tests__/helpers/review-fixture.js";
 import { aSessionCommit } from "../__tests__/helpers/session-commit-fixture.js";
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
 import { REPO_CHANGE_DELAY_MS } from "../lib/coalesced-task.js";
+import type { CommandName } from "../lib/command-name.js";
 import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import {
 	disablePerf,
@@ -170,7 +172,7 @@ vi.mock("sortablejs", () => {
 	return { default: MockSortable };
 });
 
-const mockInvoke = vi.mocked(invoke);
+const mockInvoke = vi.mocked<BackendCall>(invoke);
 
 function createMockRemoteState(): RemoteState {
 	return createRemoteState();
@@ -186,7 +188,7 @@ describe("RepoView", () => {
 		eventHandlers.clear();
 		menuActions.clear();
 		mockInvoke.mockReset();
-		mockInvoke.mockImplementation((cmd: string) => {
+		mockInvoke.mockImplementation((cmd) => {
 			switch (cmd) {
 				case "get_commit_graph":
 					return Promise.resolve({
@@ -237,9 +239,7 @@ describe("RepoView", () => {
 						working_tree_snapshot: null,
 						index_snapshot: null,
 					});
-				case "list_session_comments":
 				case "list_session_commits":
-				case "resolve_session_comments":
 					return Promise.resolve([]);
 				default:
 					return Promise.resolve(undefined);
@@ -1342,7 +1342,10 @@ describe("RepoView", () => {
 			}
 
 			// Resolves once the refresh has failed, which the toast it raises shows.
-			async function refreshFailing(cmd: string, scheduler: FakeScheduler) {
+			async function refreshFailing(
+				cmd: CommandName,
+				scheduler: FakeScheduler,
+			) {
 				const answering = mockInvoke.getMockImplementation();
 				if (!answering) throw new Error("two-review invoke missing");
 				mockInvoke.mockImplementation((c, args) =>
@@ -1360,7 +1363,7 @@ describe("RepoView", () => {
 				);
 			}
 
-			it.each(["list_session_commits", "list_reviews"])(
+			it.each(["list_session_commits", "list_reviews"] as const)(
 				"keeps the active review's threads in the diff when %s fails",
 				async (cmd) => {
 					twoReviewsOnOneLine({ secondArchived: false });
@@ -1607,7 +1610,7 @@ describe("RepoView", () => {
 			scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
 			await tick();
 
-			const calls = (command: string) =>
+			const calls = (command: CommandName) =>
 				mockInvoke.mock.calls.filter(([cmd]) => cmd === command).length;
 			expect({
 				graph: calls(graphCommand),
