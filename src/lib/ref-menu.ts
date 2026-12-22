@@ -44,6 +44,11 @@ interface RefMenuView {
 	readonly openMessageEditor?: OpenMessageEditor;
 	readonly openRebaseEditor?: (target: RebasePreviewTarget) => void;
 	readonly ask: (form: FormRequest) => void;
+	readonly checkOut: (ref: GraphRef) => void;
+	/** Whether the view the menu opened from is still on screen. */
+	readonly onScreen: () => boolean;
+	/** Runs once an entry has changed a ref here. */
+	readonly onchanged?: () => Promise<void>;
 }
 
 export function refOfPill(pill: OverlayRefPill): GraphRef {
@@ -102,79 +107,87 @@ async function localBranchGroups(
 		[
 			{
 				text: "Rename…",
-				action: () => view.ask(renameForm(repoPath, shown)),
+				action: () => view.ask(renameForm(repoPath, shown, view.onchanged)),
 			},
 		],
 		[
 			{
 				text: "Delete",
 				enabled: !isHead,
-				action: () => removeBranch(repoPath, shown),
+				action: () => removeBranch(shown, view),
 			},
 		],
 	];
 }
 
 function remoteBranchGroups(ref: GraphRef, view: RefMenuView): MenuGroup[] {
-	const { repoPath, remoteState } = view;
-
 	return [
 		checkoutGroup(ref, view),
 		together(ref, view),
 		[
 			{
 				text: "Delete",
-				enabled: !remoteState.isRunning,
-				action: () => deleteRemoteBranch(repoPath, ref.shown, remoteState),
+				enabled: !view.remoteState.isRunning,
+				action: () => removeRemoteBranch(ref.shown, view),
 			},
 		],
 	];
 }
 
-function checkoutGroup(ref: GraphRef, { repoPath }: RefMenuView): MenuGroup {
-	return [
-		{
-			text: `Checkout ${ref.shown}`,
-			action: () => checkOutRef(repoPath, ref),
-		},
-	];
+function checkoutGroup(ref: GraphRef, view: RefMenuView): MenuGroup {
+	return [{ text: `Checkout ${ref.shown}`, action: () => view.checkOut(ref) }];
 }
 
+/** What brings the ref and the checked-out branch together, or nothing while
+ *  HEAD is detached. */
 function together(ref: GraphRef, view: RefMenuView): MenuGroup {
 	if (view.head === undefined) return [];
 
 	return [
-		...integrationEntries(ref, view),
+		...integrationEntries(ref, { ...view, onDone: view.onchanged }),
 		interactiveRebaseEntry(ref, view.openRebaseEditor),
 	];
 }
 
 async function showTagMenu(
 	tag: string,
-	{ repoPath, remoteState }: RefMenuView,
+	{ repoPath, remoteState, onchanged }: RefMenuView,
 ): Promise<void> {
 	const remotes = await listRemotes(repoPath);
 	await popupTagMenu(
 		tagMenuEntriesOf(tag, remotes, remoteState.isRunning),
 		async (action) => {
-			await runTagAction(repoPath, tag, action, remoteState);
+			if (await runTagAction(repoPath, tag, action, remoteState))
+				await onchanged?.();
 		},
 	);
 }
 
-async function removeBranch(repoPath: string, branch: string): Promise<void> {
+async function removeRemoteBranch(
+	branch: string,
+	{ repoPath, remoteState, onchanged }: RefMenuView,
+): Promise<void> {
+	if (await deleteRemoteBranch(repoPath, branch, remoteState))
+		await onchanged?.();
+}
+
+async function removeBranch(
+	branch: string,
+	{ repoPath, onScreen, onchanged }: RefMenuView,
+): Promise<void> {
 	try {
 		const outcome = await deleteBranch(repoPath, branch);
 		if (outcome.kind === "declined") return;
 
-		showToast(outcome.report, "success");
+		if (onScreen()) await onchanged?.();
+		if (onScreen()) showToast(outcome.report, "success");
 	} catch (e) {
-		reportErrorToast(e, "Failed to delete branch");
+		if (onScreen()) reportErrorToast(e, "Failed to delete branch");
 	}
 }
 
 /** Asks for a branch's new name. `onrenamed` runs once it has one. */
-export function renameForm(
+function renameForm(
 	repoPath: string,
 	branch: string,
 	onrenamed?: () => Promise<void>,

@@ -436,6 +436,75 @@ describe("BranchSidebar actions on colliding remote labels", () => {
 	});
 });
 
+describe("BranchSidebar ref menus", () => {
+	beforeEach(() => {
+		host.seedResponse("list_refs", {
+			...refs("main"),
+			local: [...refs("main").local, branch("topic")],
+			remote: [branch("origin/topic", "origin")],
+		});
+		host.seedResponse("list_remotes", ["origin"]);
+		host.seedResponse("checkout_remote_branch", "topic");
+		render(BranchSidebar, {
+			props: { repoPath: "/repo", remoteState: createRemoteState() },
+		});
+	});
+
+	async function openMenu(row: HTMLElement) {
+		await fireEvent.contextMenu(row);
+		await waitFor(() =>
+			expect(host.contextMenu.items().length).toBeGreaterThan(0),
+		);
+	}
+
+	async function remoteTopic() {
+		await fireEvent.click(await screen.findByText("Remote (1)"));
+		return within(screen.getByTestId("branch-section-remote")).getByRole(
+			"button",
+			{ name: "topic" },
+		);
+	}
+
+	it("offers a branch what its pill in the graph offers", async () => {
+		await openMenu(await screen.findByRole("button", { name: "topic" }));
+
+		expect(host.contextMenu.items().map(({ label }) => label)).toEqual([
+			"Checkout topic",
+			"Merge topic into main",
+			"Rebase main onto topic",
+			"Interactive Rebase topic...",
+			"Push topic",
+			"Rename…",
+			"Delete",
+		]);
+	});
+
+	it("offers a remote branch what its pill in the graph offers", async () => {
+		await openMenu(await remoteTopic());
+
+		expect(host.contextMenu.items().map(({ label }) => label)).toEqual([
+			"Checkout origin/topic",
+			"Merge origin/topic into main",
+			"Rebase main onto origin/topic",
+			"Interactive Rebase origin/topic...",
+			"Delete",
+		]);
+	});
+
+	it("checks a remote branch out from its menu", async () => {
+		await openMenu(await remoteTopic());
+
+		host.contextMenu.choose("Checkout origin/topic");
+
+		await waitFor(() =>
+			expect(host.requests).toContainEqual({
+				cmd: "checkout_remote_branch",
+				args: { path: "/repo", remoteRef: "refs/remotes/origin/topic" },
+			}),
+		);
+	});
+});
+
 describe("BranchSidebar ref visibility", () => {
 	const hiddenTopic = {
 		hiddenRefs: ["refs/heads/topic"],

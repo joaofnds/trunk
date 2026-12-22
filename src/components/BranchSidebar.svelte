@@ -2,12 +2,6 @@
 import Archive from "@lucide/svelte/icons/archive";
 import Search from "@lucide/svelte/icons/search";
 import { onDestroy, untrack } from "svelte";
-import { deleteBranch } from "../lib/branch-delete.js";
-import {
-	integrationEntries,
-	interactiveRebaseEntry,
-	type MenuRef,
-} from "../lib/branch-menu.js";
 import {
 	checkOutLocalBranch,
 	checkOutRemoteBranch,
@@ -25,14 +19,8 @@ import { reportErrorToast } from "../lib/error-report.js";
 import { filterShortcut } from "../lib/filter-shortcut.js";
 import type { FormRequest } from "../lib/form-request.js";
 import { safeInvoke, trackPending } from "../lib/invoke.js";
-import { type MenuGroup, popupMenu } from "../lib/native-menu.js";
-import {
-	branchRemoteMenuGroup,
-	deleteRemoteBranch,
-	listRemotes,
-	runTagAction,
-} from "../lib/ref-actions.js";
-import { renameForm } from "../lib/ref-menu.js";
+import { popupMenu } from "../lib/native-menu.js";
+import { type GraphRef, refOfLabel, showRefMenu } from "../lib/ref-menu.js";
 import {
 	EVERYTHING_VISIBLE,
 	groupState,
@@ -59,11 +47,6 @@ import {
 	saveStash,
 } from "../lib/stash-actions.js";
 import { getRefVisibility, setRefVisibility } from "../lib/store.js";
-import {
-	popupTagMenu,
-	type TagAction,
-	tagMenuEntriesOf,
-} from "../lib/tag-menu.js";
 import { showToast } from "../lib/toast.svelte.js";
 import type { RebasePreviewTarget } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
@@ -164,16 +147,19 @@ function remoteRefName(fullName: string): string {
 	return `refs/remotes/${fullName}`;
 }
 
-function tagRefName(shortName: string): string {
-	return `refs/tags/${shortName}`;
-}
+const NAMESPACES = {
+	LocalBranch: "refs/heads",
+	RemoteBranch: "refs/remotes",
+	Tag: "refs/tags",
+};
 
 function refLabel(
-	name: string,
-	ref_type: RefLabel["ref_type"],
+	short_name: string,
+	ref_type: keyof typeof NAMESPACES,
 	is_head = false,
 ): RefLabel {
-	return { name, short_name: name, ref_type, is_head, color_index: 0 };
+	const name = `${NAMESPACES[ref_type]}/${short_name}`;
+	return { name, short_name, ref_type, is_head, color_index: 0 };
 }
 
 function visibilityBarrier() {
@@ -380,7 +366,7 @@ let remoteGroups = $derived.by(() => {
 			name: branch.name,
 			shortName: branch.name.slice(slash + 1),
 		});
-		group.members.push(refLabel(remoteRefName(branch.name), "RemoteBranch"));
+		group.members.push(refLabel(branch.name, "RemoteBranch"));
 	}
 	// Array-index group names sort first. The empty key keeps a real "unknown" remote separate.
 	return Object.entries(groups);
@@ -390,9 +376,7 @@ let remoteGroups = $derived.by(() => {
 // Built from the filtered rows rather than the full list, so a group toggle acts on exactly
 // the rows the user can see it next to.
 let localMembers = $derived(
-	filteredLocal.map((b) =>
-		refLabel(localRefName(b.name), "LocalBranch", b.is_head),
-	),
+	filteredLocal.map((b) => refLabel(b.name, "LocalBranch", b.is_head)),
 );
 
 let allRemoteMembers = $derived(
@@ -400,7 +384,7 @@ let allRemoteMembers = $derived(
 );
 
 let tagMembers = $derived(
-	filteredTags.map((tg) => refLabel(tagRefName(tg.short_name), "Tag")),
+	filteredTags.map((tg) => refLabel(tg.short_name, "Tag")),
 );
 
 // Load refs on mount and when repoPath changes
@@ -557,113 +541,30 @@ function submitForm({ onsubmit }: FormRequest, values: Record<string, string>) {
 	void onsubmit(values);
 }
 
-async function handleDeleteBranch(branchName: string) {
-	const path = repoPath;
-	try {
-		const outcome = await deleteBranch(path, branchName);
-		if (outcome.kind === "declined") return;
-		if (!sidebarActive || repoPath !== path) return;
-		await loadRefs(path);
-		if (!sidebarActive || repoPath !== path) return;
-		onrefreshed?.();
-		showToast(outcome.report, "success");
-	} catch (e) {
-		if (sidebarActive && repoPath === path) {
-			reportErrorToast(e, "Failed to delete branch");
-		}
-	}
-}
-
 async function refreshAfterAction() {
 	await loadRefs(repoPath);
 	onrefreshed?.();
 }
 
-async function handleTagAction(tagName: string, action: TagAction) {
-	if (await runTagAction(repoPath, tagName, action, remoteState)) {
-		await refreshAfterAction();
-	}
+async function openRefMenu(ref: GraphRef) {
+	await showRefMenu(ref, {
+		repoPath,
+		head: refs?.local.find((branch) => branch.is_head)?.name,
+		remoteState,
+		openMessageEditor: onopenmessageeditor,
+		openRebaseEditor: onopenrebaseeditor,
+		ask: (request) => {
+			form = request;
+		},
+		checkOut: ({ refType, shown }) =>
+			refType === "RemoteBranch"
+				? handleCheckoutRemoteBranch(shown)
+				: handleCheckout(shown),
+		onScreen: () => sidebarActive,
+		onchanged: refreshAfterAction,
+	});
 }
 
-async function handleDeleteRemoteBranch(fullRefName: string) {
-	if (await deleteRemoteBranch(repoPath, fullRefName, remoteState)) {
-		await refreshAfterAction();
-	}
-}
-
-/** What brings `ref` and the checked-out branch together, or nothing while HEAD
- *  is detached. */
-function together(ref: MenuRef): MenuGroup {
-	const head = refs?.local.find((branch) => branch.is_head)?.name;
-	if (!head) return [];
-
-	return [
-		...integrationEntries(ref, {
-			repoPath,
-			head,
-			openMessageEditor: onopenmessageeditor,
-			onDone: refreshAfterAction,
-		}),
-		interactiveRebaseEntry(ref, onopenrebaseeditor),
-	];
-}
-
-async function showBranchContextMenu(
-	_e: MouseEvent,
-	branchName: string,
-	isHead: boolean,
-) {
-	await popupMenu([
-		[
-			{
-				text: "Checkout",
-				enabled: !isHead,
-				action: () => handleCheckout(branchName),
-			},
-			...(isHead
-				? []
-				: together({
-						shown: branchName,
-						refName: localRefName(branchName),
-					})),
-		],
-		await branchRemoteMenuGroup(repoPath, branchName, isHead, remoteState),
-		[
-			{
-				text: "Rename…",
-				action: () => {
-					form = renameForm(repoPath, branchName, refreshAfterAction);
-				},
-			},
-			{
-				text: "Delete",
-				enabled: !isHead,
-				action: () => handleDeleteBranch(branchName),
-			},
-		],
-	]);
-}
-
-async function showTagContextMenu(_e: MouseEvent, tagShortName: string) {
-	const remotes = await listRemotes(repoPath);
-	await popupTagMenu(
-		tagMenuEntriesOf(tagShortName, remotes, remoteState.isRunning),
-		(action) => handleTagAction(tagShortName, action),
-	);
-}
-
-async function showRemoteContextMenu(name: string) {
-	await popupMenu([
-		together({ shown: name, refName: remoteRefName(name) }),
-		[
-			{
-				text: "Delete",
-				enabled: !remoteState.isRunning,
-				action: () => handleDeleteRemoteBranch(name),
-			},
-		],
-	]);
-}
 registerUpdateBlocker(() =>
 	showStashForm || showCreateInput || form !== null
 		? "Finish or cancel the branch or stash form before restarting."
@@ -755,22 +656,19 @@ registerUpdateBlocker(() =>
 						behind={branch.behind}
 						onclick={() => onrefnavigate?.(localRefName(branch.name))}
 						ondblclick={() => handleCheckout(branch.name)}
-						oncontextmenu={(e) =>
-							showBranchContextMenu(e, branch.name, branch.is_head)}
+						oncontextmenu={() =>
+							openRefMenu(
+								refOfLabel(
+									refLabel(branch.name, "LocalBranch", branch.is_head),
+								),
+							)}
 						hidden={isRefHidden(
 							visibility,
-							refLabel(
-								localRefName(branch.name),
-								"LocalBranch",
-								branch.is_head,
-							),
+							refLabel(branch.name, "LocalBranch", branch.is_head),
 						)}
 						ontogglevisibility={branch.is_head
 							? undefined
-							: () =>
-									toggleRefVisibility(
-										refLabel(localRefName(branch.name), "LocalBranch"),
-									)}
+							: () => toggleRefVisibility(refLabel(branch.name, "LocalBranch"))}
 					/>
 				{/each}
 			</BranchSection>
@@ -798,22 +696,18 @@ registerUpdateBlocker(() =>
 							: null}
 						oncheckout={(name) => onrefnavigate?.(remoteRefName(name))}
 						ondblclick={handleCheckoutRemoteBranch}
-						oncontextmenu={(_e, name) => showRemoteContextMenu(name)}
+						oncontextmenu={(_e, name) =>
+							openRefMenu(refOfLabel(refLabel(name, "RemoteBranch")))}
 						groupState={groupState(visibility, members)}
 						hiddenBranches={Object.fromEntries(
 							branches.map(({ name }) => [
 								name,
-								isRefHidden(
-									visibility,
-									refLabel(remoteRefName(name), "RemoteBranch"),
-								),
+								isRefHidden(visibility, refLabel(name, "RemoteBranch")),
 							]),
 						)}
 						ontogglevisibility={() => toggleGroupVisibility(members)}
 						ontogglebranchvisibility={(name) =>
-							toggleRefVisibility(
-								refLabel(remoteRefName(name), "RemoteBranch"),
-							)}
+							toggleRefVisibility(refLabel(name, "RemoteBranch"))}
 					/>
 				{/each}
 			</BranchSection>
@@ -836,13 +730,11 @@ registerUpdateBlocker(() =>
 						name={tag.short_name}
 						kind="tag"
 						onclick={() => onrefnavigate?.(tag.name)}
-						oncontextmenu={(e) => showTagContextMenu(e, tag.short_name)}
-						hidden={isRefHidden(
-							visibility,
-							refLabel(tagRefName(tag.short_name), "Tag"),
-						)}
+						oncontextmenu={() =>
+							openRefMenu(refOfLabel(refLabel(tag.short_name, "Tag")))}
+						hidden={isRefHidden(visibility, refLabel(tag.short_name, "Tag"))}
 						ontogglevisibility={() =>
-							toggleRefVisibility(refLabel(tagRefName(tag.short_name), "Tag"))}
+							toggleRefVisibility(refLabel(tag.short_name, "Tag"))}
 					/>
 				{/each}
 			</BranchSection>

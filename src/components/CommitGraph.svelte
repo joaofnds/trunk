@@ -386,6 +386,8 @@ function handleRefContextMenu(e: MouseEvent, ref: GraphRef) {
 		openMessageEditor: onopenmessageeditor,
 		openRebaseEditor: onopenrebaseeditor,
 		ask: openForm,
+		checkOut: (ref) => checkOutRef(repoPath, ref),
+		onScreen: () => mounted,
 	});
 }
 
