@@ -3,6 +3,7 @@ import ArrowDown from "@lucide/svelte/icons/arrow-down";
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import Search from "@lucide/svelte/icons/search";
 import Sortable from "sortablejs";
+import { tick } from "svelte";
 import { copySha } from "../lib/clipboard.js";
 import { MESSAGE_FLOOR } from "../lib/column-widths.js";
 import type { RebaseTodoItem } from "../lib/command-replies.js";
@@ -173,9 +174,25 @@ function leaveFind(match: PlanMatch | undefined) {
 		return;
 	}
 	if (match) focusedIndex = match.row;
+	focusRow();
+}
+
+function focusRow() {
 	listEl
 		?.querySelector<HTMLElement>(`[data-rebase-row="${focusedIndex}"]`)
 		?.focus();
+}
+
+/** Moves a commit and the cursor with it. The list is drawn anew in the new
+ *  order, so the keys it held go back to it. */
+function moveCommit(from: number, to: number) {
+	const heldKeys = listEl?.contains(document.activeElement);
+	const updated = [...items];
+	const [moved] = updated.splice(from, 1);
+	updated.splice(to, 0, moved);
+	items = updated;
+	focusedIndex = to;
+	if (heldKeys) void tick().then(focusRow);
 }
 
 // Inline message editor state
@@ -402,12 +419,7 @@ $effect(() => {
 		onEnd: (e) => {
 			if (e.oldIndex == null || e.newIndex == null || e.oldIndex === e.newIndex)
 				return;
-			// Update state — {#key items} forces full DOM recreation so no conflict
-			const updated = [...items];
-			const [moved] = updated.splice(e.oldIndex, 1);
-			updated.splice(e.newIndex, 0, moved);
-			items = updated;
-			focusedIndex = e.newIndex;
+			moveCommit(e.oldIndex, e.newIndex);
 		},
 	});
 	return () => sortable.destroy();
@@ -469,13 +481,7 @@ function handleEditorKeydown(e: KeyboardEvent) {
 		case "ArrowUp":
 			e.preventDefault();
 			if (e.shiftKey && focusedIndex > 0) {
-				const updated = [...items];
-				[updated[focusedIndex - 1], updated[focusedIndex]] = [
-					updated[focusedIndex],
-					updated[focusedIndex - 1],
-				];
-				items = updated;
-				focusedIndex -= 1;
+				moveCommit(focusedIndex, focusedIndex - 1);
 			} else if (!e.shiftKey) {
 				focusedIndex = Math.max(0, focusedIndex - 1);
 			}
@@ -484,13 +490,7 @@ function handleEditorKeydown(e: KeyboardEvent) {
 		case "ArrowDown":
 			e.preventDefault();
 			if (e.shiftKey && focusedIndex < items.length - 1) {
-				const updated = [...items];
-				[updated[focusedIndex], updated[focusedIndex + 1]] = [
-					updated[focusedIndex + 1],
-					updated[focusedIndex],
-				];
-				items = updated;
-				focusedIndex += 1;
+				moveCommit(focusedIndex, focusedIndex + 1);
 			} else if (!e.shiftKey) {
 				focusedIndex = Math.min(items.length - 1, focusedIndex + 1);
 			}
@@ -584,13 +584,19 @@ function handleMessageUpdate() {
 
 	item.newMessage = message;
 	item.summary = editingSummary.trim();
-	editingIdx = null;
+	closeMessageEditor();
 }
 
 function handleMessageCancel() {
 	if (editingIdx !== null && editingTurnedPick)
 		items[editingIdx].action = "pick";
+	closeMessageEditor();
+}
+
+/** The editor's controls take the keys with them when they go. */
+function closeMessageEditor() {
 	editingIdx = null;
+	focusRow();
 }
 
 // --- Toolbar handlers ---

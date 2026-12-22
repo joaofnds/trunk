@@ -1054,6 +1054,21 @@ describe("RebaseEditor", () => {
 			expect(actions(container)).toEqual(["pick", "pick", "pick"]);
 		});
 
+		it("keep the keys after a move, so the next press moves the same commit again", async () => {
+			const { container } = renderEditor();
+			(planRow(container, 0) as HTMLElement).focus();
+
+			for (let step = 0; step < 2; step++) {
+				await fireEvent.keyDown(document.activeElement as Element, {
+					key: "ArrowDown",
+					shiftKey: true,
+				});
+			}
+
+			expect(planRow(container, 2)).toHaveTextContent("docs: readme");
+			expect(planRow(container, 2)).toHaveFocus();
+		});
+
 		it("ignore an action key pressed on a row's SHA", async () => {
 			const { container } = renderEditor();
 
@@ -1450,6 +1465,22 @@ describe("RebaseEditor", () => {
 			});
 		});
 	});
+
+	it.each(["Cancel", "Update Message"])(
+		"gives the keys back to the plan once %s closes the message editor",
+		async (name) => {
+			const { container } = renderEditor();
+			(planRow(container, 0) as HTMLElement).focus();
+			await fireEvent.keyDown(planRow(container, 0), { key: "Enter" });
+			const button = await screen.findByRole("button", { name });
+			button.focus();
+
+			await fireEvent.click(button);
+			await fireEvent.keyDown(document.activeElement as Element, { key: "d" });
+
+			expect(actions(container)).toEqual(["drop", "pick", "pick"]);
+		},
+	);
 
 	describe("while git runs the plan", () => {
 		function startHeld() {
