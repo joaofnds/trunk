@@ -1,8 +1,4 @@
-import {
-	type MenuItem,
-	nativeMenu,
-	type PredefinedMenuItem,
-} from "./native-menu.js";
+import { popupMenu } from "./native-menu.js";
 
 /** Shows the actions on the source lines a block of a rendered document shows:
  *  the lines themselves, in the source view. Text the reader selected keeps its
@@ -15,24 +11,8 @@ export async function showBlockSourceMenu({
 	/** The reader has selected text to copy. */
 	copies: boolean;
 }): Promise<void> {
-	const api = await nativeMenu();
-	const items: (MenuItem | PredefinedMenuItem)[] = [];
-	try {
-		if (copies) {
-			items.push(await api.PredefinedMenuItem.new({ item: "Copy" }));
-			items.push(await api.PredefinedMenuItem.new({ item: "Separator" }));
-		}
-		items.push(
-			await api.MenuItem.new({ text: "Show in source", action: show }),
-		);
-
-		const menu = await api.Menu.new({ items });
-		try {
-			await menu.popup();
-		} finally {
-			await menu.close();
-		}
-	} finally {
-		await Promise.all(items.map((item) => item.close()));
-	}
+	await popupMenu([
+		copies ? [{ system: "Copy" }] : [],
+		[{ text: "Show in source", action: show }],
+	]);
 }

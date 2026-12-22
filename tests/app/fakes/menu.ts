@@ -1,7 +1,6 @@
 import { type TauriFake, UnknownFakeCommand } from "./index.js";
 
 const CHANNEL_PREFIX = "__CHANNEL__:";
-const SEPARATOR_KIND = "Predefined";
 
 /**
  * The callback half of the transport seam. A menu item's action is not a
@@ -20,15 +19,26 @@ export interface MenuEntry {
 	readonly enabled: boolean;
 }
 
-interface MenuResource {
-	kind: string;
-	id: string;
-	text: string;
-	enabled: boolean;
-	checked: boolean | undefined;
-	items: number[];
-	channel: number | null;
+interface OpenMenu {
+	readonly items: readonly MenuItem[];
+}
+
+interface MenuItem {
+	readonly id: string;
+	readonly text: string;
+	readonly enabled: boolean;
+	readonly checked: boolean | undefined;
+	readonly channel: number | null;
 	fired: number;
+}
+
+/** An entry of a menu as it crosses to the plugin. */
+interface WireEntry {
+	readonly text?: string;
+	readonly item?: string;
+	readonly enabled?: boolean;
+	readonly checked?: boolean;
+	readonly handler?: unknown;
 }
 
 /**
@@ -39,9 +49,9 @@ interface MenuResource {
  */
 export class FakeMenu implements TauriFake {
 	readonly plugin = "menu";
-	private readonly resources = new Map<number, MenuResource>();
+	private readonly resources = new Map<number, OpenMenu>();
 	private nextRid = 1;
-	private showing: MenuResource[] = [];
+	private showing: readonly MenuItem[] = [];
 	readonly resourceHandles: TauriFake = {
 		plugin: "resources",
 		answer: (command, args) => {
@@ -105,7 +115,7 @@ export class FakeMenu implements TauriFake {
 	answer(command: string, args: Record<string, unknown>): unknown {
 		if (command === "new") return this.create(onTheWire(args));
 		if (command === "popup") {
-			this.showing = this.menuItems(Number(args.rid));
+			this.showing = this.resources.get(Number(args.rid))?.items ?? [];
 			return null;
 		}
 
@@ -113,36 +123,21 @@ export class FakeMenu implements TauriFake {
 	}
 
 	private create(wire: Record<string, unknown>): [number, string] {
-		const options = (wire.options ?? {}) as Record<string, unknown>;
-		const items = (options.items ?? []) as [number, string][];
+		const options = (wire.options ?? {}) as { items?: WireEntry[] };
 		const rid = this.nextRid++;
-		const id = `menu-item-${rid}`;
+		const items = (options.items ?? [])
+			.filter((entry) => entry.item === undefined)
+			.map((entry, index) => ({
+				id: `menu-${rid}-item-${index}`,
+				text: entry.text ?? "",
+				enabled: entry.enabled !== false,
+				checked: entry.checked,
+				channel: channelId(entry.handler),
+				fired: 0,
+			}));
+		this.resources.set(rid, { items });
 
-		this.resources.set(rid, {
-			kind: wire.kind as string,
-			id,
-			text: (options.text as string) ?? "",
-			enabled: options.enabled !== false,
-			checked:
-				wire.kind === "Check" && typeof options.checked === "boolean"
-					? options.checked
-					: undefined,
-			items: items.map(([itemRid]) => itemRid),
-			channel: channelId(wire.handler),
-			fired: 0,
-		});
-
-		return [rid, id];
-	}
-
-	private menuItems(id: number): MenuResource[] {
-		const menu = this.resources.get(id);
-		if (!menu) return [];
-
-		return menu.items
-			.map((rid) => this.resources.get(rid))
-			.filter((item): item is MenuResource => item !== undefined)
-			.filter((item) => item.kind !== SEPARATOR_KIND);
+		return [rid, `menu-${rid}`];
 	}
 
 	private labels(): string {

@@ -1,4 +1,4 @@
-import { nativeMenu } from "./native-menu.js";
+import { popupMenu } from "./native-menu.js";
 
 /** What a tag's context menu entry does to the tag. */
 export type TagAction =
@@ -55,18 +55,13 @@ export async function popupTagMenu(
 	groups: TagMenuEntry[][],
 	pick: (action: TagAction) => void | Promise<void>,
 ): Promise<void> {
-	const { Menu, MenuItem, PredefinedMenuItem } = await nativeMenu();
-	const items = await Promise.all(
-		groups.flatMap((group, index) => [
-			...(index > 0 ? [PredefinedMenuItem.new({ item: "Separator" })] : []),
-			...group.map((entry) =>
-				MenuItem.new({
-					text: entry.text,
-					enabled: entry.enabled,
-					action: () => pick(entry.action),
-				}),
-			),
-		]),
+	await popupMenu(
+		groups.map((group) =>
+			group.map(({ text, enabled, action }) => ({
+				text,
+				enabled,
+				action: () => pick(action),
+			})),
+		),
 	);
-	await (await Menu.new({ items })).popup();
 }

@@ -2,11 +2,7 @@ import { ask } from "./dialog.js";
 import { forDisplay } from "./display-text.js";
 import { errorMessage, reportErrorToast } from "./error-report.js";
 import { isTrunkError, safeInvoke } from "./invoke.js";
-import {
-	type MenuItem,
-	nativeMenu,
-	type PredefinedMenuItem,
-} from "./native-menu.js";
+import type { MenuGroup } from "./native-menu.js";
 import { remoteErrorMessage } from "./remote-error.js";
 import {
 	pullCheckedOut,
@@ -116,8 +112,8 @@ export async function runTagAction(
 }
 
 /**
- * The group of a local branch's context menu that talks to a remote, closed by a
- * separator, or nothing in a repository without remotes. The checked-out branch
+ * The group of a local branch's context menu that talks to a remote, empty in a
+ * repository without remotes. The checked-out branch
  * pulls and pushes as the toolbar does, recovery prompt included. Any other branch
  * pushes on its own. While a remote operation runs, they are off.
  */
@@ -126,49 +122,31 @@ export async function branchRemoteMenuGroup(
 	branch: string,
 	isHead: boolean,
 	remoteState: RemoteState,
-): Promise<(MenuItem | PredefinedMenuItem)[]> {
+): Promise<MenuGroup> {
 	if ((await listRemotes(repoPath)).length === 0) return [];
-	const { PredefinedMenuItem } = await nativeMenu();
-	return [
-		...(await branchRemoteMenuItems(repoPath, branch, isHead, remoteState)),
-		await PredefinedMenuItem.new({ item: "Separator" }),
-	];
-}
 
-async function branchRemoteMenuItems(
-	repoPath: string,
-	branch: string,
-	isHead: boolean,
-	remoteState: RemoteState,
-): Promise<MenuItem[]> {
-	const { MenuItem } = await nativeMenu();
 	const enabled = !remoteState.isRunning;
 	if (!isHead)
 		return [
-			await MenuItem.new({
+			{
 				text: `Push ${branch}`,
 				enabled,
-				action: () => {
-					void pushBranch(repoPath, branch, remoteState);
-				},
-			}),
+				action: () => pushBranch(repoPath, branch, remoteState),
+			},
 		];
-	return Promise.all([
-		MenuItem.new({
+
+	return [
+		{
 			text: "Pull",
 			enabled,
-			action: () => {
-				void pullCheckedOut(remoteState, repoPath);
-			},
-		}),
-		MenuItem.new({
+			action: () => pullCheckedOut(remoteState, repoPath),
+		},
+		{
 			text: "Push",
 			enabled,
-			action: () => {
-				void pushCheckedOut(remoteState, repoPath);
-			},
-		}),
-	]);
+			action: () => pushCheckedOut(remoteState, repoPath),
+		},
+	];
 }
 
 /**

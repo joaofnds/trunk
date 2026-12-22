@@ -1,29 +1,20 @@
 <script lang="ts">
+import { untrack } from "svelte";
+import type { FormField } from "../lib/form-request.js";
+import Button from "../lib/ui/Button.svelte";
+import Dialog from "../lib/ui/Dialog.svelte";
+import TextArea from "../lib/ui/TextArea.svelte";
+import TextField from "../lib/ui/TextField.svelte";
 import { registerUpdateBlocker } from "../lib/updates-context.js";
-
-interface Field {
-	key: string;
-	label: string;
-	placeholder?: string;
-	multiline?: boolean;
-	required?: boolean;
-	defaultValue?: string;
-}
 
 interface Props {
 	title: string;
-	fields: Field[];
+	fields: readonly FormField[];
 	onsubmit: (values: Record<string, string>) => void;
 	oncancel: () => void;
 	confirmLabel?: string;
 	cancelLabel?: string;
 }
-
-import { untrack } from "svelte";
-import Button from "../lib/ui/Button.svelte";
-import Dialog from "../lib/ui/Dialog.svelte";
-import TextArea from "../lib/ui/TextArea.svelte";
-import TextField from "../lib/ui/TextField.svelte";
 
 let {
 	title,

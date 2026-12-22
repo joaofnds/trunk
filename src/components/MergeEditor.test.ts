@@ -25,6 +25,7 @@ import {
 	mergedRegion as merged,
 } from "../__tests__/helpers/factories.js";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub.js";
+import { nativeMenus } from "../__tests__/helpers/native-menu-fake.js";
 import { drawPageIn, isChosen } from "../__tests__/helpers/page-fonts.js";
 import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import { createMergePicks } from "../lib/merge-picks.js";
@@ -275,31 +276,25 @@ describe("MergeEditor", () => {
 		const path = await screen.findByRole("button", {
 			name: "Path actions for src/theme.ts",
 		});
-		const { Menu, MenuItem } = await import("@tauri-apps/api/menu");
-		vi.mocked(MenuItem.new).mockClear();
-		vi.mocked(Menu.new).mockClear();
 		await fireEvent.contextMenu(path);
-		await waitFor(() => expect(Menu.new).toHaveBeenCalledOnce());
-		const entries = vi.mocked(MenuItem.new).mock.calls.map(([item]) => item);
-		expect(entries.map((item) => item?.text)).toEqual([
+		await waitFor(() => expect(nativeMenus.openedCount).toBe(1));
+		expect(nativeMenus.labels()).toEqual([
 			"Copy Relative Path",
 			"Copy Absolute Path",
 		]);
-		for (const [index, expected] of [
-			"src/theme.ts",
-			"/repo/src/theme.ts",
-		].entries()) {
-			entries[index]?.action?.("copy");
-			expect(copyPath).toHaveBeenCalledWith(expected);
+		for (const [text, copied] of [
+			["Copy Relative Path", "src/theme.ts"],
+			["Copy Absolute Path", "/repo/src/theme.ts"],
+		]) {
+			nativeMenus.press(text);
+			expect(copyPath).toHaveBeenCalledWith(copied);
 		}
-		const menu = await vi.mocked(Menu.new).mock.results[0].value;
-		await waitFor(() => expect(menu.close).toHaveBeenCalledOnce());
 		vi.spyOn(path, "getBoundingClientRect").mockReturnValue(
 			new DOMRect(120, 60, 80, 20),
 		);
 		await fireEvent.click(path, { detail: 0 });
 		await waitFor(() =>
-			expect(menu.popup).toHaveBeenCalledWith(
+			expect(nativeMenus.openedAt).toEqual(
 				expect.objectContaining({ x: 120, y: 80 }),
 			),
 		);

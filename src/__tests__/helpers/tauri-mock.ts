@@ -36,32 +36,4 @@ vi.mock("@tauri-apps/api/window", () => ({
 	}),
 }));
 
-// Mock @tauri-apps/api/menu — Menu, MenuItem, CheckMenuItem, Submenu
-vi.mock("@tauri-apps/api/menu", () => ({
-	Menu: {
-		new: vi.fn().mockResolvedValue({
-			popup: vi.fn().mockResolvedValue(undefined),
-			close: vi.fn().mockResolvedValue(undefined),
-		}),
-	},
-	MenuItem: {
-		new: vi
-			.fn()
-			.mockResolvedValue({ close: vi.fn().mockResolvedValue(undefined) }),
-	},
-	CheckMenuItem: {
-		new: vi
-			.fn()
-			.mockResolvedValue({ close: vi.fn().mockResolvedValue(undefined) }),
-	},
-	PredefinedMenuItem: {
-		new: vi
-			.fn()
-			.mockResolvedValue({ close: vi.fn().mockResolvedValue(undefined) }),
-	},
-	Submenu: {
-		new: vi
-			.fn()
-			.mockResolvedValue({ close: vi.fn().mockResolvedValue(undefined) }),
-	},
-}));
+vi.mock("@tauri-apps/api/menu", () => import("./native-menu-fake.js"));

@@ -6,6 +6,11 @@ import { makeCommit } from "./__tests__/helpers/factories";
 import App from "./App.svelte";
 import type { CommandName } from "./lib/command-name.js";
 
+vi.mock(
+	"@tauri-apps/api/menu",
+	() => import("./__tests__/helpers/native-menu-fake.js"),
+);
+
 if (typeof Element.prototype.scrollTo === "undefined") {
 	Element.prototype.scrollTo = () => {};
 }
@@ -51,18 +56,6 @@ vi.mock("@tauri-apps/api/window", () => ({
 		isFullscreen: vi.fn().mockResolvedValue(false),
 		isFocused: vi.fn().mockResolvedValue(true),
 	}),
-}));
-
-vi.mock("@tauri-apps/api/menu", () => ({
-	Menu: {
-		new: vi.fn().mockResolvedValue({
-			popup: vi.fn().mockResolvedValue(undefined),
-		}),
-	},
-	MenuItem: { new: vi.fn().mockResolvedValue({}) },
-	CheckMenuItem: { new: vi.fn().mockResolvedValue({}) },
-	PredefinedMenuItem: { new: vi.fn().mockResolvedValue({}) },
-	Submenu: { new: vi.fn().mockResolvedValue({}) },
 }));
 
 vi.mock("sortablejs", () => {

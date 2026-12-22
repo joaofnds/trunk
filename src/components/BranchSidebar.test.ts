@@ -4,12 +4,18 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import type { BackendCall } from "../__tests__/helpers/backend-call.js";
+import { nativeMenus } from "../__tests__/helpers/native-menu-fake.js";
 import { CHECKOUT_CONFLICT_MESSAGE } from "../lib/checkout.js";
 import type { CommandName } from "../lib/command-name.js";
 import { createRemoteState } from "../lib/remote-state.svelte.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
 import BranchSidebar from "./BranchSidebar.svelte";
+
+vi.mock(
+	"@tauri-apps/api/menu",
+	() => import("../__tests__/helpers/native-menu-fake.js"),
+);
 
 // All Tauri module mocks declared locally so vi.mock hoisting keeps a single
 // mock instance per module (matching CommitGraph.test.ts). A shared helper
@@ -42,36 +48,6 @@ vi.mock("@tauri-apps/api/window", () => ({
 		isMaximized: vi.fn().mockResolvedValue(false),
 		isFullscreen: vi.fn().mockResolvedValue(false),
 	}),
-}));
-
-// Capture context-menu { text -> action } callbacks so this suite can invoke the
-// exact callback a user triggers picking a menu entry — the only way the merge
-// handler (wired through a branch context menu) is reachable in jsdom.
-const menuActions = new Map<string, () => unknown>();
-function getMenuAction(text: string): () => unknown {
-	const action = menuActions.get(text);
-	if (!action) {
-		throw new Error(
-			`no menu action captured for "${text}"; captured: ${[...menuActions.keys()].join(", ")}`,
-		);
-	}
-	return action;
-}
-vi.mock("@tauri-apps/api/menu", () => ({
-	Menu: {
-		new: vi.fn().mockResolvedValue({
-			popup: vi.fn().mockResolvedValue(undefined),
-		}),
-	},
-	MenuItem: {
-		new: vi.fn((opts: { text: string; action?: () => unknown }) => {
-			if (opts.action) menuActions.set(opts.text, opts.action);
-			return Promise.resolve({});
-		}),
-	},
-	CheckMenuItem: { new: vi.fn().mockResolvedValue({}) },
-	PredefinedMenuItem: { new: vi.fn().mockResolvedValue({}) },
-	Submenu: { new: vi.fn().mockResolvedValue({}) },
 }));
 
 const mockInvoke = vi.mocked<BackendCall>(invoke);
@@ -133,7 +109,7 @@ const prefsStore = new Map<string, unknown>();
 describe("BranchSidebar", () => {
 	beforeEach(() => {
 		mockInvoke.mockReset();
-		menuActions.clear();
+		nativeMenus.reset();
 		mockInvoke.mockImplementation((cmd) => {
 			if (cmd === "list_refs") return Promise.resolve(mockListRefs());
 			return Promise.resolve(undefined);
@@ -477,7 +453,7 @@ describe("BranchSidebar", () => {
 			});
 			await fireEvent.contextMenu(featureRow as Element);
 			await waitFor(() => {
-				expect(menuActions.has("Merge feature into main")).toBe(true);
+				expect(nativeMenus.labels()).toContain("Merge feature into main");
 			});
 		}
 
@@ -492,7 +468,7 @@ describe("BranchSidebar", () => {
 			});
 
 			await openFeatureMenu(onopenmessageeditor);
-			await getMenuAction("Merge feature into main")();
+			await nativeMenus.choose("Merge feature into main");
 			await new Promise((r) => setTimeout(r, 0));
 
 			expect(mockInvoke).toHaveBeenCalledWith("merge_branch_begin", {
@@ -520,7 +496,7 @@ describe("BranchSidebar", () => {
 			});
 
 			await openFeatureMenu(onopenmessageeditor);
-			await getMenuAction("Merge feature into main")();
+			await nativeMenus.choose("Merge feature into main");
 			await new Promise((r) => setTimeout(r, 0));
 
 			expect(onopenmessageeditor).toHaveBeenCalled();
@@ -541,7 +517,7 @@ describe("BranchSidebar", () => {
 			});
 
 			await openFeatureMenu(onopenmessageeditor);
-			await getMenuAction("Merge feature into main")();
+			await nativeMenus.choose("Merge feature into main");
 			await new Promise((r) => setTimeout(r, 0));
 
 			expect(onopenmessageeditor).not.toHaveBeenCalled();
@@ -556,7 +532,7 @@ describe("BranchSidebar", () => {
 describe("BranchSidebar ref visibility", () => {
 	beforeEach(() => {
 		mockInvoke.mockReset();
-		menuActions.clear();
+		nativeMenus.reset();
 		prefsStore.clear();
 		mockInvoke.mockImplementation((cmd, args?: unknown) => {
 			if (cmd === "list_refs") {
@@ -842,7 +818,7 @@ describe("BranchSidebar ref visibility", () => {
 	});
 
 	it("opens the stash's menu from a right-click on its toggle", async () => {
-		menuActions.clear();
+		nativeMenus.reset();
 		mockInvoke.mockImplementation((cmd) => {
 			if (cmd !== "list_refs") return Promise.resolve(null);
 			return Promise.resolve(
@@ -867,7 +843,7 @@ describe("BranchSidebar ref visibility", () => {
 		await fireEvent.contextMenu(await screen.findByLabelText("Hide stash@{0}"));
 
 		await waitFor(() => {
-			expect([...menuActions.keys()]).toEqual(["Pop", "Apply", "Drop"]);
+			expect(nativeMenus.labels()).toEqual(["Pop", "Apply", "Drop"]);
 		});
 	});
 
@@ -1529,10 +1505,10 @@ describe("BranchSidebar stash and tag actions", () => {
 	}
 
 	async function choose(item: string, onRow: string) {
-		menuActions.clear();
+		nativeMenus.reset();
 		await fireEvent.contextMenu(await screen.findByLabelText(onRow));
-		await waitFor(() => expect(menuActions.has(item)).toBe(true));
-		await getMenuAction(item)();
+		await waitFor(() => expect(nativeMenus.labels()).toContain(item));
+		await nativeMenus.choose(item);
 	}
 
 	beforeEach(() => {
@@ -1665,10 +1641,10 @@ describe("BranchSidebar branch remote actions", () => {
 	}
 
 	async function choose(item: string, onBranch: string) {
-		menuActions.clear();
+		nativeMenus.reset();
 		await fireEvent.contextMenu(await screen.findByText(onBranch));
-		await waitFor(() => expect(menuActions.has(item)).toBe(true));
-		await getMenuAction(item)();
+		await waitFor(() => expect(nativeMenus.labels()).toContain(item));
+		await nativeMenus.choose(item);
 	}
 
 	beforeEach(() => {

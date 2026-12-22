@@ -16,6 +16,7 @@ import { reportWidthOf } from "../__tests__/helpers/fake-resize-observer.js";
 import { holdLazyModule } from "../__tests__/helpers/hold-lazy-module.js";
 import { insideInert } from "../__tests__/helpers/inert.js";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub";
+import { nativeMenus } from "../__tests__/helpers/native-menu-fake.js";
 import { drainReplies } from "../__tests__/helpers/repo-view-host.js";
 import { aReview } from "../__tests__/helpers/review-fixture.js";
 import { aSessionCommit } from "../__tests__/helpers/session-commit-fixture.js";
@@ -41,6 +42,11 @@ import type {
 	FileDiff,
 	ThreadState,
 } from "../lib/types.js";
+
+vi.mock(
+	"@tauri-apps/api/menu",
+	() => import("../__tests__/helpers/native-menu-fake.js"),
+);
 
 // Stub Element.scrollTo for jsdom — VirtualList uses viewport.scrollTo()
 if (typeof Element.prototype.scrollTo === "undefined") {
@@ -129,37 +135,6 @@ vi.mock("@tauri-apps/api/window", () => ({
 	}),
 }));
 
-// Capture every menu item's { text -> action }: firing the captured callback IS
-// the user picking that entry, and it is the only way a Tauri context menu is
-// reachable in jsdom.
-const menuActions = new Map<string, () => unknown>();
-function getMenuAction(text: string): () => unknown {
-	const action = menuActions.get(text);
-	if (!action) {
-		throw new Error(
-			`no menu action captured for "${text}"; captured: ${[...menuActions.keys()].join(", ")}`,
-		);
-	}
-	return action;
-}
-
-vi.mock("@tauri-apps/api/menu", () => ({
-	Menu: {
-		new: vi.fn().mockResolvedValue({
-			popup: vi.fn().mockResolvedValue(undefined),
-		}),
-	},
-	MenuItem: {
-		new: vi.fn((opts: { text: string; action?: () => unknown }) => {
-			if (opts.action) menuActions.set(opts.text, opts.action);
-			return Promise.resolve({});
-		}),
-	},
-	CheckMenuItem: { new: vi.fn().mockResolvedValue({}) },
-	PredefinedMenuItem: { new: vi.fn().mockResolvedValue({}) },
-	Submenu: { new: vi.fn().mockResolvedValue({}) },
-}));
-
 // Mock sortablejs (used by RebaseEditor, which is a child of RepoView)
 vi.mock("sortablejs", () => {
 	const mockInstance = { destroy: vi.fn(), option: vi.fn() };
@@ -184,7 +159,7 @@ describe("RepoView", () => {
 		// all against jsdom's zero-height viewport.
 		stubLayout({ width: 900, height: 400 });
 		eventHandlers.clear();
-		menuActions.clear();
+		nativeMenus.reset();
 		mockInvoke.mockReset();
 		mockInvoke.mockImplementation((cmd) => {
 			switch (cmd) {
@@ -2742,9 +2717,9 @@ describe("RepoView", () => {
 			const rows = await screen.findAllByTestId("commit-row");
 			await fireEvent.contextMenu(rows[1]);
 			await waitFor(() => {
-				expect(menuActions.has("Interactive Rebase...")).toBe(true);
+				expect(nativeMenus.labels()).toContain("Interactive Rebase...");
 			});
-			await getMenuAction("Interactive Rebase...")();
+			await nativeMenus.choose("Interactive Rebase...");
 			if (waitForEditor)
 				await screen.findByRole("listbox", { name: "Commits to rebase" });
 			return view;
@@ -2783,9 +2758,9 @@ describe("RepoView", () => {
 			await drainReplies();
 			await fireEvent.contextMenu(rows[1]);
 			await waitFor(() => {
-				expect(menuActions.has("Interactive Rebase...")).toBe(true);
+				expect(nativeMenus.labels()).toContain("Interactive Rebase...");
 			});
-			await getMenuAction("Interactive Rebase...")();
+			await nativeMenus.choose("Interactive Rebase...");
 			await screen.findByRole("listbox", { name: "Commits to rebase" });
 			const graphReads = () =>
 				mockInvoke.mock.calls.filter(([cmd]) => cmd === "get_commit_graph")
@@ -2819,9 +2794,9 @@ describe("RepoView", () => {
 			await drainReplies();
 			await fireEvent.contextMenu(rows[1]);
 			await waitFor(() => {
-				expect(menuActions.has("Interactive Rebase...")).toBe(true);
+				expect(nativeMenus.labels()).toContain("Interactive Rebase...");
 			});
-			await getMenuAction("Interactive Rebase...")();
+			await nativeMenus.choose("Interactive Rebase...");
 			await screen.findByRole("listbox", { name: "Commits to rebase" });
 
 			await fireEvent.keyDown(window, { key: "j" });
@@ -2907,13 +2882,11 @@ describe("RepoView", () => {
 			const rows = await screen.findAllByTestId("commit-row");
 			await fireEvent.contextMenu(rows[1]);
 			await waitFor(() =>
-				expect(menuActions.has("Interactive Rebase...")).toBe(true),
+				expect(nativeMenus.labels()).toContain("Interactive Rebase..."),
 			);
-			const open = getMenuAction("Interactive Rebase...");
-
-			void open();
+			nativeMenus.press("Interactive Rebase...");
 			await waitFor(() => expect(firstPreview).toBe(false));
-			void open();
+			nativeMenus.press("Interactive Rebase...");
 			await screen.findByRole("listbox", { name: "Commits to rebase" });
 			older.reject(
 				JSON.stringify({
@@ -3283,9 +3256,9 @@ describe("RepoView", () => {
 			const rows = await screen.findAllByTestId("commit-row");
 			await fireEvent.contextMenu(rows[1]);
 			await waitFor(() => {
-				expect(menuActions.has("Interactive Rebase...")).toBe(true);
+				expect(nativeMenus.labels()).toContain("Interactive Rebase...");
 			});
-			await getMenuAction("Interactive Rebase...")();
+			await nativeMenus.choose("Interactive Rebase...");
 			await screen.findByRole("listbox", { name: "Commits to rebase" });
 			await fireEvent.click(rebaseRow(1));
 			await fireEvent.click(await screen.findByTitle("src/rebase.ts"));

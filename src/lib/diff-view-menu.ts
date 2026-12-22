@@ -1,12 +1,7 @@
-import { type DetectionEntry, detectionEntries } from "./blame-options.js";
+import { detectionEntries } from "./blame-options.js";
 import { fileMenuPosition } from "./file-menu.js";
 import type { Detection } from "./line-author.js";
-import {
-	type CheckMenuItem,
-	nativeMenu,
-	type PredefinedMenuItem,
-	type Submenu,
-} from "./native-menu.js";
+import { type MenuGroup, popupMenu } from "./native-menu.js";
 
 /** A way of showing the diff that the More menu turns on and off. */
 export interface ViewToggle {
@@ -62,8 +57,6 @@ export interface BlameChoices {
 
 const BLAME_OPTIONS = "Blame options";
 
-type Item = CheckMenuItem | PredefinedMenuItem | Submenu;
-
 /** Shows the More menu below `anchor`: the view's toggles, then the blame
  *  options in a submenu of their own where `blame` offers them. */
 export async function showDiffViewMenu({
@@ -75,55 +68,27 @@ export async function showDiffViewMenu({
 	toggles: readonly ViewToggle[];
 	blame: BlameChoices | null;
 }): Promise<void> {
-	const api = await nativeMenu();
-	const made: Item[] = [];
-	const make = async <T extends Item>(item: Promise<T>): Promise<T> => {
-		const ready = await item;
-		made.push(ready);
-		return ready;
-	};
-	const check = (entry: DetectionEntry, onchange: BlameChoices["onchange"]) =>
-		make(
-			api.CheckMenuItem.new({
-				text: entry.text,
-				checked: entry.checked,
-				enabled: entry.enabled,
-				action: () => onchange(entry.chosen),
-			}),
-		);
+	const view: MenuGroup = toggles.map((toggle) => ({
+		text: toggle.text,
+		checked: toggle.checked,
+		enabled: toggle.enabled,
+		action: () => toggle.change(!toggle.checked),
+	}));
+	const options: MenuGroup =
+		blame === null
+			? []
+			: [{ text: BLAME_OPTIONS, groups: [detectionGroup(blame)] }];
 
-	try {
-		const items: Item[] = [];
-		for (const toggle of toggles)
-			items.push(
-				await make(
-					api.CheckMenuItem.new({
-						text: toggle.text,
-						checked: toggle.checked,
-						enabled: toggle.enabled,
-						action: () => toggle.change(!toggle.checked),
-					}),
-				),
-			);
+	await popupMenu([view, options], fileMenuPosition(anchor));
+}
 
-		if (blame !== null) {
-			const options: Item[] = [];
-			for (const entry of detectionEntries(blame.detection))
-				options.push(await check(entry, blame.onchange));
-
-			items.push(
-				await make(api.PredefinedMenuItem.new({ item: "Separator" })),
-				await make(api.Submenu.new({ text: BLAME_OPTIONS, items: options })),
-			);
-		}
-
-		const menu = await api.Menu.new({ items });
-		try {
-			await menu.popup(fileMenuPosition(anchor));
-		} finally {
-			await menu.close();
-		}
-	} finally {
-		await Promise.all(made.map((item) => item.close()));
-	}
+function detectionGroup({ detection, onchange }: BlameChoices): MenuGroup {
+	return detectionEntries(detection).map(
+		({ text, checked, enabled, chosen }) => ({
+			text,
+			checked,
+			enabled,
+			action: () => onchange(chosen),
+		}),
+	);
 }

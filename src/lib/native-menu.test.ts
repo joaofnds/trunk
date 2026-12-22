@@ -1,135 +1,124 @@
-import { CheckMenuItem, MenuItem, Submenu } from "@tauri-apps/api/menu";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { nativeMenu } from "./native-menu.js";
-import { _resetToasts, toasts } from "./toast.svelte.js";
+import { describe, expect, it, vi } from "vitest";
+import { nativeMenus } from "../__tests__/helpers/native-menu-fake.js";
+import { popupMenu } from "./native-menu.js";
+import { toasts } from "./toast.svelte.js";
 
-vi.mock("@tauri-apps/api/menu", () => ({
-	Menu: { new: vi.fn().mockResolvedValue({}) },
-	MenuItem: { new: vi.fn().mockResolvedValue({}) },
-	CheckMenuItem: { new: vi.fn().mockResolvedValue({}) },
-	Submenu: { new: vi.fn().mockResolvedValue({}) },
-	PredefinedMenuItem: { new: vi.fn().mockResolvedValue({}) },
-}));
+vi.mock(
+	"@tauri-apps/api/menu",
+	() => import("../__tests__/helpers/native-menu-fake.js"),
+);
 
-const HOSTILE = "Push ‮niam‬ to origin Delete main";
-const SHOWN = "Push �niam� to origin�Delete main";
-
-function textGiven(made: { mock: { calls: unknown[][] } }): unknown {
-	return (made.mock.calls[0]?.[0] as { text?: unknown } | undefined)?.text;
-}
-
-/** Runs the action of the item last given to `made`, as choosing it does. */
-async function choose(
-	made: { mock: { calls: unknown[][] } },
-	id = "item",
-): Promise<void> {
-	const options = made.mock.calls.at(-1)?.[0] as {
-		action: (id: string) => unknown;
-	};
-	await options.action(id);
-}
+const HOSTILE = "Push \u202eniam\u202c to origin\u2028Delete main";
+const SHOWN = "Push \ufffdniam\ufffd to origin\ufffdDelete main";
+const NOTHING = () => {};
 
 function shown(): string[] {
 	return toasts.items.map((toast) => toast.message);
 }
 
-beforeEach(() => {
-	_resetToasts();
-	vi.mocked(MenuItem.new).mockClear();
-	vi.mocked(CheckMenuItem.new).mockClear();
-	vi.mocked(Submenu.new).mockClear();
-});
+describe("popupMenu", () => {
+	it("divides the groups that hold an entry", async () => {
+		await popupMenu([
+			[],
+			[{ text: "Stage", action: NOTHING }],
+			[],
+			[
+				{ text: "Copy path", action: NOTHING },
+				{ text: "Discard", action: NOTHING },
+			],
+			[],
+		]);
 
-describe("nativeMenu", () => {
-	it("shows an item's label with the characters that would change its layout replaced", async () => {
-		const menu = await nativeMenu();
-
-		await menu.MenuItem.new({ text: HOSTILE });
-
-		expect(textGiven(vi.mocked(MenuItem.new))).toBe(SHOWN);
+		expect(nativeMenus.groups()).toEqual([["Stage"], ["Copy path", "Discard"]]);
 	});
 
-	it("shows a submenu's label with the characters that would change its layout replaced", async () => {
-		const menu = await nativeMenu();
+	it("frees the menu once it closes", async () => {
+		await popupMenu([[{ text: "Stage", action: NOTHING }]]);
 
-		await menu.Submenu.new({ text: HOSTILE, items: [] });
-
-		expect(textGiven(vi.mocked(Submenu.new))).toBe(SHOWN);
+		expect(nativeMenus.allFreed).toBe(true);
 	});
 
-	it("shows a check item's label with the characters that would change its layout replaced", async () => {
-		const menu = await nativeMenu();
+	it("shows labels with the characters that would change their layout replaced", async () => {
+		await popupMenu([
+			[
+				{ text: HOSTILE, action: NOTHING },
+				{ text: HOSTILE, checked: true, action: NOTHING },
+				{ text: HOSTILE, groups: [[{ text: HOSTILE, action: NOTHING }]] },
+			],
+		]);
 
-		await menu.CheckMenuItem.new({ text: HOSTILE, checked: true });
-
-		expect(textGiven(vi.mocked(CheckMenuItem.new))).toBe(SHOWN);
+		expect(nativeMenus.entries()).toEqual([
+			{ text: SHOWN, enabled: true },
+			{ text: SHOWN, enabled: true, checked: true },
+			{
+				text: SHOWN,
+				enabled: true,
+				entries: [{ text: SHOWN, enabled: true }],
+			},
+		]);
 	});
 
 	it("keeps a long label whole, since cutting it could drop the remote it names", async () => {
-		const menu = await nativeMenu();
 		const label = `Delete ${"t".repeat(80)} from upstream`;
 
-		await menu.MenuItem.new({ text: label });
+		await popupMenu([[{ text: label, action: NOTHING }]]);
 
-		expect(textGiven(vi.mocked(MenuItem.new))).toBe(label);
+		expect(nativeMenus.labels()).toEqual([label]);
 	});
 
-	it("keeps the item's state and runs its action", async () => {
-		const menu = await nativeMenu();
+	it("shows an entry that is off as off", async () => {
+		await popupMenu([[{ text: "Pull", enabled: false, action: NOTHING }]]);
+
+		expect(nativeMenus.entry("Pull").enabled).toBe(false);
+	});
+
+	it("runs the action of the entry chosen in a fold", async () => {
 		const ran: string[] = [];
+		await popupMenu([
+			[
+				{
+					text: "Reset...",
+					groups: [
+						[
+							{ text: "Soft", action: () => ran.push("soft") },
+							{ text: "Hard", action: () => ran.push("hard") },
+						],
+					],
+				},
+			],
+		]);
 
-		await menu.MenuItem.new({
-			text: "Pull",
-			enabled: false,
-			action: (id) => {
-				ran.push(id);
-			},
-		});
-		await choose(vi.mocked(MenuItem.new), "pull");
+		await nativeMenus.choose("Hard");
 
-		expect(vi.mocked(MenuItem.new).mock.calls[0][0]).toMatchObject({
-			enabled: false,
-		});
-		expect(ran).toEqual(["pull"]);
+		expect(ran).toEqual(["hard"]);
 	});
 
-	describe("when an item's action fails", () => {
+	describe("when an entry's action fails", () => {
+		async function chosen(text: string, action: () => unknown) {
+			await popupMenu([[{ text, action }]]);
+			await nativeMenus.choose(text);
+		}
+
 		it("shows the error of an action that rejects", async () => {
-			const menu = await nativeMenu();
+			await chosen("Checkout Commit...", () =>
+				Promise.reject(new Error("No dialog could open")),
+			);
 
-			await menu.MenuItem.new({
-				text: "Checkout Commit...",
-				action: () => Promise.reject(new Error("No dialog could open")),
-			});
-			await choose(vi.mocked(MenuItem.new));
-
-			expect(shown()).toEqual(["No dialog could open"]);
+			expect(shown().at(-1)).toBe("No dialog could open");
 		});
 
-		it("shows the error of a check item's action that throws", async () => {
-			const menu = await nativeMenu();
-
-			await menu.CheckMenuItem.new({
-				text: "Author",
-				action: () => {
-					throw new Error("Nothing to show");
-				},
+		it("shows the error of an action that throws", async () => {
+			await chosen("Author", () => {
+				throw new Error("Nothing to show");
 			});
-			await choose(vi.mocked(CheckMenuItem.new));
 
-			expect(shown()).toEqual(["Nothing to show"]);
+			expect(shown().at(-1)).toBe("Nothing to show");
 		});
 
-		it("names the item when the failure says nothing", async () => {
-			const menu = await nativeMenu();
+		it("names the entry when the failure says nothing", async () => {
+			await chosen("Checkout Commit...", () => Promise.reject(undefined));
 
-			await menu.MenuItem.new({
-				text: "Checkout Commit...",
-				action: () => Promise.reject(undefined),
-			});
-			await choose(vi.mocked(MenuItem.new));
-
-			expect(shown()).toEqual(["Checkout Commit failed"]);
+			expect(shown().at(-1)).toBe("Checkout Commit failed");
 		});
 	});
 });

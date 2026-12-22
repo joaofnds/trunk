@@ -7,7 +7,7 @@ import {
 } from "./drive-menu.js";
 
 function item(label: string, props: Partial<RecordedItem> = {}): RecordedItem {
-	return { id: `id-${label}`, label, enabled: true, submenu: null, ...props };
+	return { label, enabled: true, submenu: null, action: null, ...props };
 }
 
 const branchMenu: RecordedItem[] = [
@@ -81,7 +81,7 @@ describe("ShowingMenu", () => {
 		const showing = new ShowingMenu();
 		const next = showing.next(1_000);
 
-		await showing.record(async () => branchMenu);
+		showing.record(branchMenu);
 
 		await expect(next).resolves.toBe(branchMenu);
 	});
@@ -89,7 +89,7 @@ describe("ShowingMenu", () => {
 	it("holds a menu with no items the app chose to offer as showing", async () => {
 		const showing = new ShowingMenu();
 
-		await showing.record(async () => []);
+		showing.record([]);
 
 		await expect(showing.next(1_000)).resolves.toEqual([]);
 	});
@@ -98,29 +98,9 @@ describe("ShowingMenu", () => {
 		it("drops the menu, as a real menu closes", async () => {
 			vi.useFakeTimers();
 			const showing = new ShowingMenu();
-			await showing.record(async () => branchMenu);
+			showing.record(branchMenu);
 
 			showing.close();
-			const next = showing.next(1_000);
-			vi.advanceTimersByTime(1_000);
-
-			await expect(next).rejects.toThrow("no context menu showed in 1000ms");
-		});
-
-		it("drops a menu that was still being read when the press came", async () => {
-			vi.useFakeTimers();
-			const showing = new ShowingMenu();
-			let finishReading = (_items: RecordedItem[]) => {};
-			const recording = showing.record(
-				() =>
-					new Promise((read) => {
-						finishReading = read;
-					}),
-			);
-
-			showing.close();
-			finishReading(branchMenu);
-			await recording;
 			const next = showing.next(1_000);
 			vi.advanceTimersByTime(1_000);
 

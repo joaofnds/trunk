@@ -12,7 +12,7 @@ import { safeInvoke } from "../lib/invoke.js";
 import { onMac } from "../lib/keyboard.js";
 import type { MatchRange } from "../lib/literal-pattern.js";
 import { loadedPreference } from "../lib/loaded-preference.svelte.js";
-import { nativeMenu } from "../lib/native-menu.js";
+import { popupMenu } from "../lib/native-menu.js";
 import { currentMinute } from "../lib/now.svelte.js";
 import type { RebaseStep } from "../lib/rebase-preview.svelte.js";
 import { validateRebasePlan } from "../lib/rebase-validation.js";
@@ -328,6 +328,14 @@ function openMenuIfOnHeader(e: MouseEvent) {
 	void showHeaderContextMenu(e);
 }
 
+function toggleColumn(key: keyof RebaseColumnVisibility) {
+	columnVisibility.change((visibility) => ({
+		...visibility,
+		[key]: !visibility[key],
+	}));
+	void columnVisibility.save(setRebaseColumnVisibility, reportColumnsUnsaved);
+}
+
 async function showHeaderContextMenu(e: MouseEvent) {
 	e.preventDefault();
 	const cols: { key: keyof RebaseColumnVisibility; label: string }[] = [
@@ -335,27 +343,13 @@ async function showHeaderContextMenu(e: MouseEvent) {
 		{ key: "author", label: "Author" },
 		{ key: "date", label: "Date" },
 	];
-	const { CheckMenuItem, Menu } = await nativeMenu();
-	const menuItems = await Promise.all(
-		cols.map((col) =>
-			CheckMenuItem.new({
-				text: col.label,
-				checked: columnVisibility.value[col.key],
-				action: () => {
-					columnVisibility.change((visibility) => ({
-						...visibility,
-						[col.key]: !visibility[col.key],
-					}));
-					void columnVisibility.save(
-						setRebaseColumnVisibility,
-						reportColumnsUnsaved,
-					);
-				},
-			}),
-		),
-	);
-	const menu = await Menu.new({ items: menuItems });
-	await menu.popup();
+	await popupMenu([
+		cols.map(({ key, label }) => ({
+			text: label,
+			checked: columnVisibility.value[key],
+			action: () => toggleColumn(key),
+		})),
+	]);
 }
 
 // --- A row's action ---
@@ -378,18 +372,13 @@ function chooseAction(idx: number, action: RebaseAction) {
 }
 
 async function showActionMenu(idx: number) {
-	const { CheckMenuItem, Menu } = await nativeMenu();
-	const menuItems = await Promise.all(
-		ACTIONS.map(({ action, label }) =>
-			CheckMenuItem.new({
-				text: label,
-				checked: items[idx].action === action,
-				action: () => chooseAction(idx, action),
-			}),
-		),
-	);
-	const menu = await Menu.new({ items: menuItems });
-	await menu.popup();
+	await popupMenu([
+		ACTIONS.map(({ action, label }) => ({
+			text: label,
+			checked: items[idx].action === action,
+			action: () => chooseAction(idx, action),
+		})),
+	]);
 }
 
 // --- Drag-and-drop (SortableJS) ---

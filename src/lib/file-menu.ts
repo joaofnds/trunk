@@ -1,6 +1,6 @@
 import { LogicalPosition } from "@tauri-apps/api/dpi";
 import { copyText } from "./clipboard.js";
-import { type MenuItem, nativeMenu } from "./native-menu.js";
+import { type MenuAction, popupMenu } from "./native-menu.js";
 
 /** One "copy this path" entry in a file row's context menu. */
 export interface PathMenuEntry {
@@ -35,6 +35,11 @@ export function pathMenuEntriesOf(
 	];
 }
 
+/** The entry that puts one of a row's paths on the clipboard. */
+export function copyEntry({ text, value }: PathMenuEntry): MenuAction {
+	return { text, action: () => copyText(value) };
+}
+
 /** A keyboard menu opens at its row. A pointer menu uses the native cursor position. */
 export function fileMenuPosition(anchor?: DOMRect) {
 	return anchor ? new LogicalPosition(anchor.left, anchor.bottom) : undefined;
@@ -54,29 +59,10 @@ export async function showFilePathMenu({
 	/** Lists the file's changes through its renames. */
 	onfilehistory?: () => void;
 }) {
-	const api = await nativeMenu();
-	const items: MenuItem[] = [];
-	try {
-		if (onfilehistory) {
-			items.push(
-				await api.MenuItem.new({
-					text: "Show file history",
-					action: onfilehistory,
-				}),
-			);
-		}
-		for (const { text, value } of pathMenuEntriesOf(repoPath, path, oldPath)) {
-			items.push(
-				await api.MenuItem.new({ text, action: () => void copyText(value) }),
-			);
-		}
-		const menu = await api.Menu.new({ items });
-		try {
-			await menu.popup(fileMenuPosition(anchor));
-		} finally {
-			await menu.close();
-		}
-	} finally {
-		await Promise.all(items.map((item) => item.close()));
-	}
+	const history: MenuAction[] = onfilehistory
+		? [{ text: "Show file history", action: onfilehistory }]
+		: [];
+	const copies = pathMenuEntriesOf(repoPath, path, oldPath).map(copyEntry);
+
+	await popupMenu([[...history, ...copies]], fileMenuPosition(anchor));
 }

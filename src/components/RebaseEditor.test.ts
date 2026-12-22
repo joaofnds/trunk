@@ -1,5 +1,4 @@
 import { invoke } from "@tauri-apps/api/core";
-import { CheckMenuItem } from "@tauri-apps/api/menu";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import {
 	fireEvent,
@@ -19,6 +18,7 @@ import {
 	vi,
 } from "vitest";
 import type { BackendCall } from "../__tests__/helpers/backend-call.js";
+import { nativeMenus } from "../__tests__/helpers/native-menu-fake.js";
 import { drawPageIn } from "../__tests__/helpers/page-fonts.js";
 import { INSTALLED_FAMILY } from "../__tests__/helpers/text-canvas.js";
 import type { RebaseStep } from "../lib/rebase-preview.svelte.js";
@@ -27,6 +27,11 @@ import { _resetToasts, toasts } from "../lib/toast.svelte.js";
 import { SHOW_DELAY_MS } from "../lib/tooltip.js";
 import type { RebaseBase, RebaseTodoItem } from "../lib/types.js";
 import RebaseEditor from "./RebaseEditor.svelte";
+
+vi.mock(
+	"@tauri-apps/api/menu",
+	() => import("../__tests__/helpers/native-menu-fake.js"),
+);
 
 // All Tauri module mocks — declared locally for proper hoisting
 vi.mock("@tauri-apps/api/core", () => ({
@@ -57,20 +62,6 @@ vi.mock("@tauri-apps/api/window", () => ({
 		isMaximized: vi.fn().mockResolvedValue(false),
 		isFullscreen: vi.fn().mockResolvedValue(false),
 	}),
-}));
-
-const menusShown = vi.hoisted((): true[] => []);
-vi.mock("@tauri-apps/api/menu", () => ({
-	Menu: {
-		new: vi.fn().mockResolvedValue({
-			popup: async () => {
-				menusShown.push(true);
-			},
-		}),
-	},
-	MenuItem: { new: vi.fn().mockResolvedValue({}) },
-	CheckMenuItem: { new: vi.fn().mockResolvedValue({}) },
-	Submenu: { new: vi.fn().mockResolvedValue({}) },
 }));
 
 // Mock sortablejs — SortableJS manipulates DOM directly, not testable in jsdom
@@ -119,7 +110,6 @@ describe("RebaseEditor", () => {
 		mockInvoke.mockResolvedValue(undefined);
 		_resetToasts();
 		scrolled.length = 0;
-		menusShown.length = 0;
 		Element.prototype.scrollIntoView = function scrollIntoView() {
 			scrolled.push(this);
 		};
@@ -365,13 +355,9 @@ describe("RebaseEditor", () => {
 
 	/** Opens the column header's menu and picks one of its columns. */
 	async function pickInHeaderMenu(label: string) {
-		vi.mocked(CheckMenuItem.new).mockClear();
 		await fireEvent.contextMenu(screen.getByText("Author"));
-		await waitFor(() => expect(menusShown).toEqual([true]));
-		const item = vi
-			.mocked(CheckMenuItem.new)
-			.mock.calls.find(([options]) => options.text === label);
-		item?.[0].action?.(label);
+		await waitFor(() => expect(nativeMenus.openedCount).toBe(1));
+		nativeMenus.press(label);
 	}
 
 	function visibilityStored() {
@@ -619,21 +605,16 @@ describe("RebaseEditor", () => {
 		index: number,
 		label: string,
 	) {
-		vi.mocked(CheckMenuItem.new).mockClear();
-		const shown = menusShown.length;
+		const shown = nativeMenus.openedCount;
 		const button = within(planRow(container, index) as HTMLElement).getByRole(
 			"button",
 			{ name: /^Action for / },
 		);
 
 		await fireEvent.click(button);
-		await waitFor(() => expect(menusShown.length).toBe(shown + 1));
+		await waitFor(() => expect(nativeMenus.openedCount).toBe(shown + 1));
 
-		const item = vi
-			.mocked(CheckMenuItem.new)
-			.mock.calls.find(([options]) => options.text === label);
-		if (!item) throw new Error(`the action menu offers no ${label}`);
-		item[0].action?.(label);
+		nativeMenus.press(label);
 		await tick();
 	}
 
@@ -1095,7 +1076,7 @@ describe("RebaseEditor", () => {
 
 			await fireEvent.contextMenu(screen.getByText("Author"));
 
-			await waitFor(() => expect(menusShown).toEqual([true]));
+			await waitFor(() => expect(nativeMenus.openedCount).toBe(1));
 		});
 
 		it.each(["Interactive Rebase", "fix: null check"])(
@@ -1115,7 +1096,7 @@ describe("RebaseEditor", () => {
 
 			await fireEvent.contextMenu(within(second.container).getByText("Author"));
 
-			await waitFor(() => expect(menusShown).toEqual([true]));
+			await waitFor(() => expect(nativeMenus.openedCount).toBe(1));
 		});
 	});
 
@@ -1127,11 +1108,10 @@ describe("RebaseEditor", () => {
 			);
 		}
 
-		function offered(): { text: string; checked: boolean | undefined }[] {
-			return vi.mocked(CheckMenuItem.new).mock.calls.map(([options]) => ({
-				text: options.text,
-				checked: options.checked,
-			}));
+		function offered() {
+			return nativeMenus
+				.entries()
+				.map(({ text, checked }) => ({ text, checked }));
 		}
 
 		it("shows the action the row takes", () => {
@@ -1142,11 +1122,10 @@ describe("RebaseEditor", () => {
 
 		it("offers every action in the native menu with the row's own checked", async () => {
 			const { container } = renderEditor();
-			vi.mocked(CheckMenuItem.new).mockClear();
 
 			await fireEvent.click(actionButton(container, 0));
 
-			await waitFor(() => expect(menusShown).toEqual([true]));
+			await waitFor(() => expect(nativeMenus.openedCount).toBe(1));
 			expect(offered()).toEqual([
 				{ text: "Pick", checked: true },
 				{ text: "Reword", checked: false },

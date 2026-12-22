@@ -1,6 +1,6 @@
 import "../__tests__/helpers/tauri-mock";
-import { CheckMenuItem, Menu, Submenu } from "@tauri-apps/api/menu";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { nativeMenus } from "../__tests__/helpers/native-menu-fake.js";
 import { PLAIN_DETECTION } from "./blame-options.js";
 import {
 	type DiffView,
@@ -79,21 +79,6 @@ describe("viewToggles", () => {
 });
 
 describe("showDiffViewMenu", () => {
-	beforeEach(() => {
-		vi.mocked(CheckMenuItem.new).mockClear();
-		vi.mocked(Submenu.new).mockClear();
-		vi.mocked(Menu.new).mockClear();
-	});
-
-	function checkItem(text: string) {
-		const found = vi
-			.mocked(CheckMenuItem.new)
-			.mock.calls.map(([options]) => options)
-			.find((options) => options.text === text);
-		if (found === undefined) throw new Error(`no check item "${text}"`);
-		return found;
-	}
-
 	it("turns a toggle to the state opposite the one it shows", async () => {
 		const wrap = vi.fn();
 
@@ -102,7 +87,7 @@ describe("showDiffViewMenu", () => {
 			toggles: viewToggles(view({ wordWrap: true, onwordwrapchange: wrap })),
 			blame: null,
 		});
-		checkItem("Wrap lines").action?.("Wrap lines");
+		nativeMenus.press("Wrap lines");
 
 		expect(wrap).toHaveBeenCalledWith(false);
 	});
@@ -114,7 +99,7 @@ describe("showDiffViewMenu", () => {
 			blame: null,
 		});
 
-		expect(Submenu.new).not.toHaveBeenCalled();
+		expect(nativeMenus.labels()).not.toContain("Blame options");
 	});
 
 	it("gathers the blame options in a submenu of their own", async () => {
@@ -128,11 +113,15 @@ describe("showDiffViewMenu", () => {
 				onchange,
 			},
 		});
-		checkItem("Ignore whitespace").action?.("Ignore whitespace");
+		nativeMenus.press("Ignore whitespace");
 
-		expect(Submenu.new).toHaveBeenCalledWith(
-			expect.objectContaining({ text: "Blame options" }),
-		);
+		expect(
+			nativeMenus.entry("Blame options").entries?.map(({ text }) => text),
+		).toEqual([
+			"Ignore whitespace",
+			"Detect lines moved within the file",
+			"Detect lines moved or copied from other files",
+		]);
 		expect(onchange).toHaveBeenCalledWith({
 			...PLAIN_DETECTION,
 			ignoreWhitespace: true,

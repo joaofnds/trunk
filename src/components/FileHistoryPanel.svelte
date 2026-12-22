@@ -14,7 +14,7 @@ import type {
 import { splitFilePath } from "../lib/file-path.js";
 import { displayPath } from "../lib/file-status.js";
 import { refusalDetail } from "../lib/line-author.js";
-import { nativeMenu } from "../lib/native-menu.js";
+import { popupMenu } from "../lib/native-menu.js";
 import { currentMinute } from "../lib/now.svelte.js";
 import { exactLabel, relativeLabel } from "../lib/relative-time.js";
 import Button from "../lib/ui/Button.svelte";
@@ -274,27 +274,12 @@ function hoverOf(change: FileChange): string {
  *  row, so the reader need not choose a version to reach its commit. */
 async function showMenu(event: MouseEvent, change: FileChange) {
 	event.preventDefault();
-	const { Menu, MenuItem } = await nativeMenu();
-	const items = await Promise.all([
-		MenuItem.new({
-			text: "Show in graph",
-			action: () => onshowcommit(change.commit),
-		}),
-		MenuItem.new({
-			text: "Copy SHA",
-			action: () => void copySha(change.commit),
-		}),
+	await popupMenu([
+		[
+			{ text: "Show in graph", action: () => onshowcommit(change.commit) },
+			{ text: "Copy SHA", action: () => copySha(change.commit) },
+		],
 	]);
-	try {
-		const menu = await Menu.new({ items });
-		try {
-			await menu.popup();
-		} finally {
-			await menu.close();
-		}
-	} finally {
-		await Promise.all(items.map((item) => item.close()));
-	}
 }
 
 /** Steps through the versions with the up and down arrows and through the

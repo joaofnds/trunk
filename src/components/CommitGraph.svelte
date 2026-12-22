@@ -12,15 +12,6 @@ import Tag from "@lucide/svelte/icons/tag";
 import User from "@lucide/svelte/icons/user";
 import { type Component, onDestroy, tick, untrack } from "svelte";
 import { buildGraphData } from "../lib/active-lanes.js";
-import { deleteBranch } from "../lib/branch-delete.js";
-import { mergeBranch, rebaseBranch } from "../lib/branch-op.js";
-import {
-	CHECKOUT_CONFLICT_MESSAGE,
-	checkedOutMessage,
-	isCheckoutConflict,
-	reportCheckoutFailure,
-} from "../lib/checkout.js";
-import { copySha, copyText } from "../lib/clipboard.js";
 import {
 	type CoalescedTask,
 	createCoalescedTask,
@@ -44,11 +35,10 @@ import {
 	showsHeaderLabel,
 	tableMinWidth,
 } from "../lib/column-widths.js";
+import { showCommitMenu, showStashMenu } from "../lib/commit-menu.js";
 import type { SelectModifiers } from "../lib/compare-select.js";
-import { ask } from "../lib/dialog.js";
-import { forDisplay } from "../lib/display-text.js";
 import { errorMessage, reportErrorToast } from "../lib/error-report.js";
-import { canFastForward } from "../lib/fast-forward.js";
+import type { FormRequest } from "../lib/form-request.js";
 import {
 	BADGE_FONT_SIZE,
 	BADGE_HEIGHT,
@@ -70,7 +60,7 @@ import { isTrunkError, safeInvoke } from "../lib/invoke.js";
 import { focusInEditable, keyChord } from "../lib/keyboard.js";
 import { laneRefForRow } from "../lib/lane-ref.js";
 import { failedForNoConnection } from "../lib/machine-connections.svelte.js";
-import { nativeMenu } from "../lib/native-menu.js";
+import { popupMenu } from "../lib/native-menu.js";
 import {
 	buildOverlayPaths,
 	makePathContext,
@@ -80,19 +70,19 @@ import { getVisibleOverlayElements } from "../lib/overlay-visible.js";
 import { createOwnedTimer } from "../lib/owned-timer.js";
 import { pageFonts } from "../lib/page-fonts.svelte.js";
 import {
-	branchRemoteMenuGroup,
-	deleteRemoteBranch,
-	listRemotes,
-	renameBranch,
-	runTagAction,
-} from "../lib/ref-actions.js";
+	checkOutRef,
+	checksOut,
+	type GraphRef,
+	refOfLabel,
+	refOfPill,
+	showRefMenu,
+} from "../lib/ref-menu.js";
 import { buildRefPillData, overflowBadgeWidth } from "../lib/ref-pill-data.js";
 import type { RemoteState } from "../lib/remote-state.svelte.js";
 import type { ReviewCommentsManager } from "../lib/review-comments.svelte.js";
 import { getScheduler } from "../lib/scheduler.js";
 import { createHorizontalScrollSync } from "../lib/scroll-sync.js";
 import { announcePan, type Pan } from "../lib/scrollbar-activity.js";
-import { applyStash, dropStash, popStash } from "../lib/stash-actions.js";
 import {
 	type ColumnWidths,
 	changeColumnVisibility,
@@ -100,20 +90,15 @@ import {
 	loadUserWidths,
 	saveUserWidths,
 } from "../lib/store.js";
-import { popupTagMenu, tagMenuEntriesOf } from "../lib/tag-menu.js";
 import { measureTextWidth } from "../lib/text-measure.js";
 import { textOverrun } from "../lib/text-overrun.js";
 import { showToast } from "../lib/toast.svelte.js";
 import type {
-	CommitDetail,
-	Conclusion,
 	DiffStat,
 	GraphCommit,
 	GraphResponse,
 	OverlayRefPill,
 	RebasePreviewTarget,
-	RefLabel,
-	RefType,
 	ReviewTally,
 	SearchResult,
 	StashEntry,
@@ -942,153 +927,7 @@ const columnLabels: ColumnHeader[] = [
 	{ key: "sha", label: "SHA", icon: Hash, sized: true, edge: "leading" },
 ];
 
-// InputDialog state
-interface DialogConfig {
-	title: string;
-	confirmLabel: string;
-	fields: {
-		key: string;
-		label: string;
-		placeholder?: string;
-		multiline?: boolean;
-		required?: boolean;
-		defaultValue?: string;
-	}[];
-	onsubmit: (values: Record<string, string>) => void;
-}
-let dialogConfig = $state<DialogConfig | null>(null);
-
-function closeDialog() {
-	dialogConfig = null;
-}
-
-// Commit context menu actions
-
-async function handleCheckoutCommit(commit: GraphCommit) {
-	const confirmed = await ask(
-		"Checkout this commit in detached HEAD mode? You won't be on any branch. Create a branch afterward to save your work.",
-		{ title: "Checkout Commit", kind: "warning", okLabel: "Checkout" },
-	);
-	if (!confirmed) return;
-	try {
-		await safeInvoke("checkout_commit", { path: repoPath, oid: commit.oid });
-		showToast(checkedOutMessage(commit.short_oid), "success");
-	} catch (e) {
-		reportCheckoutFailure(e);
-	}
-}
-
-function handleCreateBranch(commit: GraphCommit) {
-	dialogConfig = {
-		title: "Create Branch",
-		confirmLabel: "Create branch",
-		fields: [{ key: "name", label: "Branch name", required: true }],
-		onsubmit: async (values) => {
-			closeDialog();
-			try {
-				await safeInvoke("create_branch", {
-					path: repoPath,
-					name: values.name,
-					fromOid: commit.oid,
-				});
-				showToast(checkedOutMessage(values.name), "success");
-			} catch (e) {
-				if (isCheckoutConflict(e)) {
-					showToast(CHECKOUT_CONFLICT_MESSAGE, "error");
-				} else {
-					reportErrorToast(e, "Failed to create branch");
-				}
-			}
-		},
-	};
-}
-
-function handleCreateTag(commit: GraphCommit) {
-	dialogConfig = {
-		title: "Create Tag",
-		confirmLabel: "Create tag",
-		fields: [
-			{ key: "name", label: "Tag name", required: true },
-			{ key: "message", label: "Message (optional)", multiline: true },
-		],
-		onsubmit: async (values) => {
-			closeDialog();
-			try {
-				await safeInvoke("create_tag", {
-					path: repoPath,
-					oid: commit.oid,
-					tagName: values.name,
-					message: values.message || "",
-				});
-			} catch (e) {
-				reportErrorToast(e, "Failed to create tag");
-			}
-		},
-	};
-}
-
-async function handleCherryPick(commit: GraphCommit) {
-	try {
-		await safeInvoke("cherry_pick", { path: repoPath, oid: commit.oid });
-	} catch (e) {
-		// A conflict stops the pick in progress, as a conflicted merge stops: the
-		// banner and the conflicted files carry it from there, so it is no error.
-		if (isTrunkError(e) && e.code === "conflict_state") return;
-		if (isTrunkError(e) && e.code === "cherry_pick_empty") {
-			showToast(
-				`HEAD already has the changes in ${commit.short_oid} "${commit.summary}", so there was nothing to cherry-pick.`,
-				"success",
-			);
-			return;
-		}
-		reportErrorToast(e, "Cherry-pick failed.");
-	}
-}
-
-async function handleRevert(commit: GraphCommit) {
-	try {
-		// Two-step: begin stages the revert and emits repo-changed, then the user
-		// edits the message in the host MessageEditor. A null return (cancel/empty)
-		// leaves the repo in its recoverable in-progress state with no continue.
-		const result = await safeInvoke<{ message: string | null }>(
-			"revert_commit_begin",
-			{ path: repoPath, oid: commit.oid },
-		);
-		const msg = await onopenmessageeditor?.(
-			result.message ?? "",
-			"Revert commit message",
-		);
-		if (msg == null) return;
-		const conclusion = await safeInvoke<Conclusion>("revert_continue", {
-			path: repoPath,
-			message: msg,
-		});
-		if (conclusion === "skipped")
-			showToast(
-				"Nothing was left to commit, so the revert ended without a commit.",
-				"success",
-			);
-	} catch (e) {
-		// A conflicted revert stops in progress, as a conflicted pick does.
-		if (isTrunkError(e) && e.code === "conflict_state") return;
-		if (isTrunkError(e) && e.code === "revert_empty") {
-			showToast(
-				`HEAD already undoes the changes in ${commit.short_oid} "${commit.summary}", so there was nothing to revert.`,
-				"success",
-			);
-			return;
-		}
-		reportErrorToast(e, "Revert failed.");
-	}
-}
-
-async function copyMessage(commit: GraphCommit) {
-	const detail = await safeInvoke<CommitDetail>("get_commit_detail", {
-		path: repoPath,
-		oid: commit.oid,
-	});
-	await copyText(detail.message.trimEnd(), commit.summary);
-}
+let form = $state.raw<FormRequest | null>(null);
 
 const loadedHead = $derived(commits.find((c) => c.is_head));
 const checkedOutBranch = $derived(
@@ -1098,536 +937,61 @@ const checkedOutBranch = $derived(
 				?.short_name,
 );
 
-async function handleReset(
-	commit: GraphCommit,
-	mode: "soft" | "mixed" | "hard",
-) {
-	const moving =
-		checkedOutBranch === undefined ? "HEAD" : forDisplay(checkedOutBranch);
-	const labels: Record<typeof mode, string> = {
-		soft: `Soft reset keeps your files as they are. The difference from ${commit.short_oid} shows as staged, and unstaged changes stay unstaged.`,
-		mixed: "Mixed reset keeps every change, unstaged.",
-		hard: `Hard reset discards your uncommitted changes to tracked files and deletes new files you staged but never committed. Neither can be recovered. Untracked files stay. It leaves ${moving} with only the history of ${commit.short_oid}.`,
-	};
-	const confirmed = await ask(
-		[
-			`Reset ${moving} to ${commit.short_oid} "${forDisplay(commit.summary)}"?`,
-			"",
-			labels[mode],
-		],
-		{
-			title: `Reset (${mode})`,
-			kind: mode === "hard" ? "warning" : "info",
-			okLabel: "Reset",
-		},
-	);
-	if (!confirmed) return;
-	try {
-		await safeInvoke("reset_to_commit", {
-			path: repoPath,
-			oid: commit.oid,
-			mode,
-		});
-	} catch (e) {
-		reportErrorToast(e, "Reset failed.");
-	}
-}
-
-function handleMergeBranch(branch: string) {
-	return mergeBranch({
-		repoPath,
-		branch,
-		openMessageEditor: onopenmessageeditor,
-	});
-}
-
-function handleRebaseBranch(ontoBranch: string) {
-	return rebaseBranch({ repoPath, ontoBranch });
-}
-
-async function showCommitContextMenu(e: MouseEvent, commit: GraphCommit) {
-	e.preventDefault();
-	const { Menu, MenuItem, PredefinedMenuItem, Submenu } = await nativeMenu();
-
-	// Determine if merge/rebase options should be shown
-	const clickedBranch = commit.refs.find(
-		(r) => r.ref_type === "LocalBranch" && !r.is_head,
-	);
-	const headCommit = commits.find((c) => c.is_head);
-	const mergeRebaseItems: (
-		| Awaited<ReturnType<typeof MenuItem.new>>
-		| Awaited<ReturnType<typeof PredefinedMenuItem.new>>
-	)[] = [];
-	if (clickedBranch && checkedOutBranch) {
-		mergeRebaseItems.push(
-			await MenuItem.new({
-				text: `Merge ${clickedBranch.short_name} into ${checkedOutBranch}`,
-				action: () => handleMergeBranch(clickedBranch.name),
-			}),
-			await MenuItem.new({
-				text: `Rebase ${checkedOutBranch} onto ${clickedBranch.short_name}`,
-				action: () => handleRebaseBranch(clickedBranch.name),
-			}),
-			await PredefinedMenuItem.new({ item: "Separator" }),
-		);
-	}
-
-	// Fast-forward (only when HEAD is on a branch and commit is not HEAD and not a
-	// stash), enabled only where git can move the branch forward to the commit.
-	const fastForwardItems: (
-		| Awaited<ReturnType<typeof MenuItem.new>>
-		| Awaited<ReturnType<typeof PredefinedMenuItem.new>>
-	)[] = [];
-	if (headCommit && checkedOutBranch && !commit.is_stash && !commit.is_head) {
-		fastForwardItems.push(
-			await MenuItem.new({
-				text: `Fast-forward ${checkedOutBranch} to here`,
-				enabled: canFastForward(commits, {
-					head: headCommit.oid,
-					target: commit.oid,
-				}),
-				action: async () => {
-					try {
-						await safeInvoke("fast_forward_to", {
-							path: repoPath,
-							targetOid: commit.oid,
-						});
-					} catch (e) {
-						reportErrorToast(e, "Fast-forward failed");
-					}
-				},
-			}),
-		);
-	}
-
-	// Interactive Rebase (only when HEAD is on a branch and commit is not HEAD and not a stash)
-	const interactiveRebaseItems: (
-		| Awaited<ReturnType<typeof MenuItem.new>>
-		| Awaited<ReturnType<typeof PredefinedMenuItem.new>>
-	)[] = [];
-	if (checkedOutBranch && !commit.is_stash && !commit.is_head) {
-		interactiveRebaseItems.push(
-			await MenuItem.new({
-				text: "Interactive Rebase...",
-				// Off HEAD's first-parent line, the listing spans a divergent
-				// branch, and git would silently move the checked-out branch onto
-				// it. From a merge, the range holds that merge, which the backend
-				// refuses.
-				enabled: commit.in_head_chain && !commit.is_merge,
-				action: () => {
-					onopenrebaseeditor?.({ kind: "commit", oid: commit.oid });
-				},
-			}),
-			await PredefinedMenuItem.new({ item: "Separator" }),
-		);
-	}
-
-	// Compare (TRUNK-1): the context-menu fallback for the cmd-click gesture.
-	const compareItems: (
-		| Awaited<ReturnType<typeof MenuItem.new>>
-		| Awaited<ReturnType<typeof PredefinedMenuItem.new>>
-	)[] = [];
-	if (selectedCommitOid && selectedCommitOid !== commit.oid) {
-		const baseOid = selectedCommitOid;
-		compareItems.push(
-			await MenuItem.new({
-				text: "Compare with selected commit",
-				action: () => {
-					scrollSequence += 1;
-					oncomparecommits?.(baseOid, commit.oid);
-				},
-			}),
-			await PredefinedMenuItem.new({ item: "Separator" }),
-		);
-	}
-
-	// Review selection items: the range gesture and the Add/Remove toggle.
-	// Always injected: "Add to review" creates the active review when the repo
-	// has none, the same way a comment submit does, so there is nothing to gate
-	// on. NO `enabled: !commit.is_merge` gate — merges ARE selectable,
-	// unlike the Cherry-pick/Revert items below.
-	const reviewItems: (
-		| Awaited<ReturnType<typeof MenuItem.new>>
-		| Awaited<ReturnType<typeof PredefinedMenuItem.new>>
-	)[] = [];
-	{
-		const inSession = reviewOids.has(commit.oid);
-		reviewItems.push(
-			await MenuItem.new({
-				text: inSession ? "Remove from review" : "Add to review",
-				action: async () => {
-					try {
-						await safeInvoke(
-							inSession ? "remove_review_commit" : "add_review_commit",
-							{ path: repoPath, oid: commit.oid },
-						);
-					} catch (e) {
-						reportErrorToast(e, "Failed to update review");
-					}
-				},
-			}),
-		);
-		if (pendingBase === null) {
-			reviewItems.push(
-				await MenuItem.new({
-					text: "Set as review base",
-					action: () => {
-						pendingBase = commit.oid;
-					},
-				}),
-			);
-		} else {
-			reviewItems.push(
-				await MenuItem.new({
-					text: "Add range to review",
-					action: async () => {
-						try {
-							await safeInvoke("seed_review_range", {
-								path: repoPath,
-								baseOid: pendingBase,
-								tipOid: commit.oid,
-							});
-						} catch (e) {
-							reportErrorToast(e, "Failed to seed range");
-						} finally {
-							// The gesture is done either way — success or an invalid
-							// range (bad_range / unrelated_history) both clear the base.
-							pendingBase = null;
-						}
-					},
-				}),
-				await MenuItem.new({
-					text: "Clear review base",
-					action: () => {
-						pendingBase = null;
-					},
-				}),
-			);
-		}
-		reviewItems.push(await PredefinedMenuItem.new({ item: "Separator" }));
-	}
-
-	const menu = await Menu.new({
-		items: [
-			...mergeRebaseItems,
-			...fastForwardItems,
-			...interactiveRebaseItems,
-			...compareItems,
-			...reviewItems,
-			await MenuItem.new({
-				text: "Copy SHA",
-				action: () => {
-					copySha(commit.oid);
-				},
-			}),
-			await MenuItem.new({
-				text: "Copy Message",
-				action: () => {
-					copyMessage(commit).catch((e: unknown) =>
-						reportErrorToast(e, "Could not copy the message."),
-					);
-				},
-			}),
-			await PredefinedMenuItem.new({ item: "Separator" }),
-			await MenuItem.new({
-				text: "Checkout Commit...",
-				action: () => handleCheckoutCommit(commit),
-			}),
-			await MenuItem.new({
-				text: "Create Branch...",
-				action: () => {
-					handleCreateBranch(commit);
-				},
-			}),
-			await MenuItem.new({
-				text: "Create Tag...",
-				action: () => {
-					handleCreateTag(commit);
-				},
-			}),
-			await PredefinedMenuItem.new({ item: "Separator" }),
-			await MenuItem.new({
-				text: "Cherry-pick",
-				enabled: !commit.is_merge,
-				action: () => handleCherryPick(commit),
-			}),
-			await MenuItem.new({
-				text: "Revert",
-				enabled: !commit.is_merge,
-				action: () => handleRevert(commit),
-			}),
-			await PredefinedMenuItem.new({ item: "Separator" }),
-			await Submenu.new({
-				text: "Reset...",
-				items: [
-					await MenuItem.new({
-						text: "Soft",
-						action: () => handleReset(commit, "soft"),
-					}),
-					await MenuItem.new({
-						text: "Mixed",
-						action: () => handleReset(commit, "mixed"),
-					}),
-					await MenuItem.new({
-						text: "Hard",
-						action: () => handleReset(commit, "hard"),
-					}),
-				],
-			}),
-		],
-	});
-	await menu.popup();
-}
-
-async function showStashContextMenu(e: MouseEvent, commit: GraphCommit) {
-	e.preventDefault();
-	const { Menu, MenuItem } = await nativeMenu();
-	if (!stashOids.has(commit.oid)) return;
-	const menu = await Menu.new({
-		items: [
-			await MenuItem.new({
-				text: "Pop",
-				action: () => {
-					void popStash(repoPath, commit.oid);
-				},
-			}),
-			await MenuItem.new({
-				text: "Apply",
-				action: () => {
-					void applyStash(repoPath, commit.oid);
-				},
-			}),
-			await MenuItem.new({
-				text: "Drop",
-				action: () => {
-					void dropStash(repoPath, {
-						oid: commit.oid,
-						message: commit.summary,
-					});
-				},
-			}),
-		],
-	});
-	await menu.popup();
-}
-
 function handleRowContextMenu(e: MouseEvent, commit: GraphCommit) {
+	e.preventDefault();
 	if (commit.is_stash) {
-		showStashContextMenu(e, commit);
-	} else {
-		showCommitContextMenu(e, commit);
+		if (stashOids.has(commit.oid)) void showStashMenu(repoPath, commit);
+		return;
 	}
-}
 
-// Pill context menu actions (branch delete/rename, tag delete, remote branch delete)
-
-async function handleDeleteBranch(branchName: string) {
-	try {
-		const outcome = await deleteBranch(repoPath, branchName);
-		if (outcome.kind === "declined") return;
-		showToast(outcome.report, "success");
-	} catch (e) {
-		reportErrorToast(e, "Failed to delete branch");
-	}
-}
-
-function handleRenameBranch(branchName: string) {
-	dialogConfig = {
-		title: "Rename Branch",
-		confirmLabel: "Rename branch",
-		fields: [
-			{
-				key: "name",
-				label: "New name",
-				required: true,
-				defaultValue: branchName,
+	void showCommitMenu(commit, {
+		repoPath,
+		commits,
+		head: checkedOutBranch,
+		selected: selectedCommitOid ?? null,
+		inReview: (oid) => reviewOids.has(oid),
+		rangeBase: {
+			oid: pendingBase,
+			set: (oid) => {
+				pendingBase = oid;
 			},
-		],
-		onsubmit: async (values) => {
-			closeDialog();
-			await renameBranch(repoPath, { from: branchName, to: values.name });
 		},
-	};
-}
-
-// --- Unified ref handlers (used by both pill and overflow ref) ---
-
-// `name` is the fully-qualified ref and is what every DWIM-resolving sink gets:
-// a bare shorthand is resolved against refs/tags first, so a tag named
-// `origin/feature` captures every action aimed at that branch pill. `shortName`
-// is for display and for the commands that re-qualify it themselves.
-interface RefInfo {
-	name: string;
-	shortName: string;
-	refType: RefType;
-	isHead: boolean;
-}
-
-function refFromPill(pill: OverlayRefPill): RefInfo {
-	return {
-		name: pill.name,
-		shortName: pill.label,
-		refType: pill.refType,
-		isHead: pill.isHead,
-	};
-}
-
-function refFromLabel(ref: RefLabel): RefInfo {
-	return {
-		name: ref.name,
-		shortName: ref.short_name,
-		refType: ref.ref_type,
-		isHead: ref.is_head,
-	};
-}
-
-async function checkoutLocalBranch(name: string): Promise<string> {
-	await safeInvoke<void>("checkout_branch", {
-		path: repoPath,
-		branchName: name,
-	});
-	return name;
-}
-
-function checkoutRemoteBranch(ref: RefInfo): Promise<string> {
-	return safeInvoke<string>("checkout_remote_branch", {
-		path: repoPath,
-		remoteRef: ref.name,
+		compare: (base, target) => {
+			scrollSequence += 1;
+			oncomparecommits?.(base, target);
+		},
+		openMessageEditor: onopenmessageeditor,
+		openRebaseEditor: onopenrebaseeditor,
+		ask: openForm,
 	});
 }
 
-function checksOutOnDoubleClick(refType: RefType): boolean {
-	return refType === "LocalBranch" || refType === "RemoteBranch";
-}
-
-async function handleRefCheckout(e: MouseEvent, ref: RefInfo) {
+function handleRefContextMenu(e: MouseEvent, ref: GraphRef) {
 	e.preventDefault();
 	e.stopPropagation();
-	if (ref.isHead) return;
-	try {
-		const branch =
-			ref.refType === "RemoteBranch"
-				? await checkoutRemoteBranch(ref)
-				: await checkoutLocalBranch(ref.shortName);
-		showToast(checkedOutMessage(branch), "success");
-	} catch (e) {
-		reportCheckoutFailure(e);
-	}
+	void showRefMenu(ref, {
+		repoPath,
+		head: checkedOutBranch,
+		remoteState,
+		openMessageEditor: onopenmessageeditor,
+		openRebaseEditor: onopenrebaseeditor,
+		ask: openForm,
+	});
 }
 
-async function showRefContextMenu(e: MouseEvent, ref: RefInfo) {
+function handleRefDoubleClick(e: MouseEvent, ref: GraphRef) {
 	e.preventDefault();
 	e.stopPropagation();
-	const { Menu, MenuItem, PredefinedMenuItem } = await nativeMenu();
+	void checkOutRef(repoPath, ref);
+}
 
-	if (ref.refType === "LocalBranch") {
-		const menu = await Menu.new({
-			items: [
-				...(!ref.isHead
-					? [
-							await MenuItem.new({
-								text: `Checkout ${ref.shortName}`,
-								action: () => {
-									handleRefCheckout(e, ref);
-								},
-							}),
-							await PredefinedMenuItem.new({ item: "Separator" }),
-						]
-					: []),
-				...(!ref.isHead && checkedOutBranch
-					? [
-							await MenuItem.new({
-								text: `Merge ${ref.shortName} into ${checkedOutBranch}`,
-								action: () => handleMergeBranch(ref.name),
-							}),
-							await MenuItem.new({
-								text: `Rebase ${checkedOutBranch} onto ${ref.shortName}`,
-								action: () => handleRebaseBranch(ref.name),
-							}),
-							await MenuItem.new({
-								text: `Interactive Rebase ${ref.shortName}...`,
-								action: () => {
-									onopenrebaseeditor?.({
-										kind: "branch",
-										refName: ref.name,
-									});
-								},
-							}),
-							await PredefinedMenuItem.new({ item: "Separator" }),
-						]
-					: []),
-				...(await branchRemoteMenuGroup(
-					repoPath,
-					ref.shortName,
-					ref.isHead,
-					remoteState,
-				)),
-				await MenuItem.new({
-					text: "Rename…",
-					action: () => {
-						handleRenameBranch(ref.shortName);
-					},
-				}),
-				await PredefinedMenuItem.new({ item: "Separator" }),
-				await MenuItem.new({
-					text: "Delete",
-					enabled: !ref.isHead,
-					action: () => handleDeleteBranch(ref.shortName),
-				}),
-			],
-		});
-		await menu.popup();
-	} else if (ref.refType === "RemoteBranch") {
-		const menu = await Menu.new({
-			items: [
-				await MenuItem.new({
-					text: `Checkout ${ref.shortName}`,
-					action: () => {
-						handleRefCheckout(e, ref);
-					},
-				}),
-				...(checkedOutBranch
-					? [
-							await PredefinedMenuItem.new({ item: "Separator" }),
-							await MenuItem.new({
-								text: `Merge ${ref.shortName} into ${checkedOutBranch}`,
-								action: () => handleMergeBranch(ref.name),
-							}),
-							await MenuItem.new({
-								text: `Rebase ${checkedOutBranch} onto ${ref.shortName}`,
-								action: () => handleRebaseBranch(ref.name),
-							}),
-							await MenuItem.new({
-								text: `Interactive Rebase ${ref.shortName}...`,
-								action: () => {
-									onopenrebaseeditor?.({
-										kind: "branch",
-										refName: ref.name,
-									});
-								},
-							}),
-						]
-					: []),
-				await PredefinedMenuItem.new({ item: "Separator" }),
-				await MenuItem.new({
-					text: "Delete",
-					enabled: !remoteState.isRunning,
-					action: () => {
-						void deleteRemoteBranch(repoPath, ref.shortName, remoteState);
-					},
-				}),
-			],
-		});
-		await menu.popup();
-	} else if (ref.refType === "Tag") {
-		const remotes = await listRemotes(repoPath);
-		await popupTagMenu(
-			tagMenuEntriesOf(ref.shortName, remotes, remoteState.isRunning),
-			(action) => {
-				void runTagAction(repoPath, ref.shortName, action, remoteState);
-			},
-		);
-	}
+function openForm(request: FormRequest) {
+	form = request;
+}
+
+function submitForm({ onsubmit }: FormRequest, values: Record<string, string>) {
+	form = null;
+	void onsubmit(values);
 }
 
 function openMenuIfOnHeader(e: MouseEvent) {
@@ -1636,27 +1000,28 @@ function openMenuIfOnHeader(e: MouseEvent) {
 	void showHeaderContextMenu(e);
 }
 
+async function showColumn(key: ColumnHeader["key"], shown: boolean) {
+	if (!graphActive || key === "message") return;
+
+	try {
+		await changeColumnVisibility(key, shown);
+	} catch {
+		showToast("Could not save column visibility", "error");
+	}
+}
+
 async function showHeaderContextMenu(e: MouseEvent) {
 	e.preventDefault();
-	const { Menu, CheckMenuItem } = await nativeMenu();
-	const items = await Promise.all(
-		columnLabels.map((col) => {
-			const checked = columnVisibility[col.key];
-			return CheckMenuItem.new({
-				text: col.label,
-				checked,
-				enabled: col.key !== "message",
-				action: () => {
-					if (!graphActive || col.key === "message") return;
-					void changeColumnVisibility(col.key, !checked).catch(() => {
-						showToast("Could not save column visibility", "error");
-					});
-				},
-			});
-		}),
-	);
-	const menu = await Menu.new({ items });
-	await menu.popup();
+	const visible = columnVisibility;
+	await popupMenu([
+		columnLabels.map(({ key, label }) => ({
+			text: label,
+			checked: visible[key],
+			enabled: key !== "message",
+			// What the menu shows can change while it is open.
+			action: () => showColumn(key, !visible[key]),
+		})),
+	]);
 }
 
 const displayItems = $derived(withWipRow(commits, wipCount, wipMessage));
@@ -2932,7 +2297,7 @@ $effect(() => {
 									pill.x +
 									pill.width +
 									(pill.overflowCount > 0 ? PILL_GAP + badgeWidth : 0)}
-								{@const pillIsBranch = checksOutOnDoubleClick(pill.refType)}
+								{@const pillIsBranch = checksOut(pill.refType)}
 								<!-- Connector from the pill group's right edge (past the +N badge) to the commit dot, plus a short stub linking the named pill to the badge. The badge sits between the two segments with no line behind it, so it reads as solid yet stays connected to the pill (uses sticky X position, scroll-adjusted) -->
 								{#if columnVisibility.graph}
 									{@const stickyDotCx = stickyDotX(
@@ -3077,10 +2442,10 @@ $effect(() => {
 												onmouseenter={() => pillMouseEnter(pill)}
 												onmouseleave={pillMouseLeave}
 												oncontextmenu={(e) =>
-													showRefContextMenu(e, refFromPill(pill))}
+													handleRefContextMenu(e, refOfPill(pill))}
 												ondblclick={pillIsBranch
 													? (e: MouseEvent) =>
-															handleRefCheckout(e, refFromPill(pill))
+															handleRefDoubleClick(e, refOfPill(pill))
 													: undefined}
 											/>
 										</foreignObject>
@@ -3124,8 +2489,8 @@ $effect(() => {
 							>
 								<div class="px-2">
 									{#each hoveredPill.allRefs as ref}
-										{@const ri = refFromLabel(ref)}
-										{@const refIsBranch = checksOutOnDoubleClick(ri.refType)}
+										{@const ri = refOfLabel(ref)}
+										{@const refIsBranch = checksOut(ri.refType)}
 										<div
 											class="rounded text-small font-medium whitespace-nowrap hover:bg-hover -mx-1 h-target"
 											style:color="var(--lane-{ref.color_index % 8})"
@@ -3135,9 +2500,9 @@ $effect(() => {
 												aria-label={ref.short_name}
 												shape="row"
 												cursor={refIsBranch ? "pointer" : "context-menu"}
-												oncontextmenu={(e) => showRefContextMenu(e, ri)}
+												oncontextmenu={(e) => handleRefContextMenu(e, ri)}
 												ondblclick={refIsBranch
-													? (e: MouseEvent) => handleRefCheckout(e, ri)
+													? (e: MouseEvent) => handleRefDoubleClick(e, ri)
 													: undefined}
 											>
 												<span class="flex items-center gap-1 px-1">
@@ -3158,7 +2523,7 @@ $effect(() => {
 						</div>
 					{:else}
 						{@const pill = hoveredPill}
-						{@const pillIsBranch = checksOutOnDoubleClick(pill.refType)}
+						{@const pillIsBranch = checksOut(pill.refType)}
 						<!-- Truncated single-ref: width-only expansion showing full label -->
 						<div
 							role="menu"
@@ -3181,9 +2546,9 @@ $effect(() => {
 								aria-label={pill.label}
 								shape="pill"
 								cursor={pillIsBranch ? "pointer" : "context-menu"}
-								oncontextmenu={(e) => showRefContextMenu(e, refFromPill(pill))}
+								oncontextmenu={(e) => handleRefContextMenu(e, refOfPill(pill))}
 								ondblclick={pillIsBranch
-									? (e: MouseEvent) => handleRefCheckout(e, refFromPill(pill))
+									? (e: MouseEvent) => handleRefDoubleClick(e, refOfPill(pill))
 									: undefined}
 							>
 								<span
@@ -3299,13 +2664,14 @@ $effect(() => {
 	</div>
 </div>
 
-{#if dialogConfig}
+{#if form}
+	{@const request = form}
 	<InputDialog
-		title={dialogConfig.title}
-		confirmLabel={dialogConfig.confirmLabel}
-		fields={dialogConfig.fields}
-		onsubmit={dialogConfig.onsubmit}
-		oncancel={closeDialog}
+		title={request.title}
+		confirmLabel={request.confirmLabel}
+		fields={request.fields}
+		onsubmit={(values) => submitForm(request, values)}
+		oncancel={() => (form = null)}
 	/>
 {/if}
 

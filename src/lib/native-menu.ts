@@ -1,72 +1,97 @@
-/**
- * The native menu API, loaded on the first menu rather than with the window.
- * Labels name refs, remotes and paths the repository supplies, and AppKit lays
- * out the bidi overrides and line separators git allows in them, so a label could
- * read as a different ref than the one its action touches. Every label passes
- * through `flattened` here, whole, because cutting it could drop the remote it
- * names.
- *
- * AppKit drops whatever an item's action answers, so an action that fails is
- * reported here, and one that returns its promise needs no catch of its own.
- */
-
+import type { LogicalPosition } from "@tauri-apps/api/dpi";
 import type {
 	CheckMenuItemOptions,
 	MenuItemOptions,
+	PredefinedMenuItemOptions,
 	SubmenuOptions,
 } from "@tauri-apps/api/menu";
 import { flattened } from "./display-text.js";
 import { reportErrorToast } from "./error-report.js";
 
-export type {
-	CheckMenuItem,
-	MenuItem,
-	PredefinedMenuItem,
-	Submenu,
-} from "@tauri-apps/api/menu";
-
-type Acting<Options> = Omit<Options, "action"> & {
-	action?: (id: string) => void | Promise<void>;
-};
-
-function safely<Options extends { text: string }>(options: Acting<Options>) {
-	const { action, text } = options;
-	const label = { ...options, text: flattened(text) };
-	if (action === undefined) return label;
-
-	return {
-		...label,
-		action: async (id: string) => {
-			try {
-				await action(id);
-			} catch (e) {
-				reportErrorToast(e, `${text.replace(/\.+$/, "")} failed`);
-			}
-		},
-	};
+/** One entry that does something. With `checked` it draws the mark's column. */
+export interface MenuAction {
+	readonly text: string;
+	readonly enabled?: boolean;
+	readonly checked?: boolean;
+	readonly action: () => unknown;
 }
 
-export async function nativeMenu() {
-	const api = await import("@tauri-apps/api/menu");
+export interface MenuFold {
+	readonly text: string;
+	readonly groups: readonly MenuGroup[];
+}
 
-	return {
-		get Menu() {
-			return api.Menu;
-		},
-		get PredefinedMenuItem() {
-			return api.PredefinedMenuItem;
-		},
-		MenuItem: {
-			new: (options: Acting<MenuItemOptions>) =>
-				api.MenuItem.new(safely(options)),
-		},
-		CheckMenuItem: {
-			new: (options: Acting<CheckMenuItemOptions>) =>
-				api.CheckMenuItem.new(safely(options)),
-		},
-		Submenu: {
-			new: (options: SubmenuOptions) =>
-				api.Submenu.new({ ...options, text: flattened(options.text) }),
-		},
-	};
+/** An entry the system names and acts on itself. */
+export interface SystemEntry {
+	readonly system: "Copy";
+}
+
+export type MenuEntry = MenuAction | MenuFold | SystemEntry;
+
+/** Entries that belong together. A line divides one group from the next. */
+export type MenuGroup = readonly MenuEntry[];
+
+type NativeEntry =
+	| CheckMenuItemOptions
+	| MenuItemOptions
+	| PredefinedMenuItemOptions
+	| SubmenuOptions;
+
+/**
+ * Opens `groups` as a native context menu, at the pointer or at `at`, and
+ * settles once it has closed. A group with no entry draws nothing.
+ *
+ * The menu crosses to the native side whole, in one call, and is freed whole
+ * once it closes. The menu API loads on the first menu rather than with the
+ * window.
+ */
+export async function popupMenu(
+	groups: readonly MenuGroup[],
+	at?: LogicalPosition,
+): Promise<void> {
+	const { Menu } = await import("@tauri-apps/api/menu");
+	const menu = await Menu.new({ items: nativeEntries(groups) });
+	try {
+		await menu.popup(at);
+	} finally {
+		await menu.close();
+	}
+}
+
+function nativeEntries(groups: readonly MenuGroup[]): NativeEntry[] {
+	return groups
+		.filter((group) => group.length > 0)
+		.flatMap((group, index) => [
+			...(index > 0 ? [{ item: "Separator" } as const] : []),
+			...group.map(nativeEntry),
+		]);
+}
+
+/**
+ * A label names refs, remotes and paths the repository supplies, and AppKit lays
+ * out the bidi overrides and line separators git allows in them, so it could read
+ * as a different ref than the one its action touches. It is flattened whole,
+ * because cutting it could drop the remote it names.
+ */
+function nativeEntry(entry: MenuEntry): NativeEntry {
+	if ("system" in entry) return { item: entry.system };
+
+	const text = flattened(entry.text);
+	if ("groups" in entry) return { text, items: nativeEntries(entry.groups) };
+
+	const { enabled = true, checked } = entry;
+	const action = () => run(entry);
+
+	return checked === undefined
+		? { text, enabled, action }
+		: { text, enabled, checked, action };
+}
+
+/** AppKit drops whatever an action answers, so one that fails is reported here. */
+async function run({ text, action }: MenuAction): Promise<void> {
+	try {
+		await action();
+	} catch (e) {
+		reportErrorToast(e, `${text.replace(/\.+$/, "")} failed`);
+	}
 }

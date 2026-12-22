@@ -3,14 +3,17 @@ import AlertTriangle from "@lucide/svelte/icons/alert-triangle";
 import Trash2 from "@lucide/svelte/icons/trash-2";
 import { onDestroy } from "svelte";
 import { buildTree, type TreeNode } from "../lib/build-tree.js";
-import { copyText } from "../lib/clipboard.js";
 import { createCoalescedTask } from "../lib/coalesced-task.js";
 import { fileCountsForOid, fileTalliesForOid } from "../lib/comment-counts.js";
 import { resolveViewOid } from "../lib/comment-matching.js";
 import type { CommitFormSession } from "../lib/commit-form-session.svelte.js";
 import { ask } from "../lib/dialog.js";
 import { reportErrorToast } from "../lib/error-report.js";
-import { fileMenuPosition, pathMenuEntriesOf } from "../lib/file-menu.js";
+import {
+	copyEntry,
+	fileMenuPosition,
+	pathMenuEntriesOf,
+} from "../lib/file-menu.js";
 import { displayPath, fileKey, gitPathArgument } from "../lib/file-status.js";
 import {
 	type DirectoryExpansion,
@@ -35,7 +38,7 @@ import {
 	takeAllIncoming,
 } from "../lib/merge-parser.js";
 import { createMergePicks, type MergePicksStore } from "../lib/merge-picks.js";
-import { nativeMenu } from "../lib/native-menu.js";
+import { type MenuGroup, popupMenu } from "../lib/native-menu.js";
 import { createPathFilter } from "../lib/path-filter.js";
 import { subscribeToRepoChanges } from "../lib/repo-change-subscription.js";
 import type { ReviewCommentsManager } from "../lib/review-comments.svelte.js";
@@ -661,26 +664,35 @@ const STAGED_SIDES: DiffSides = {
 
 /** Offers the file's history beside its diff. A name the diff cannot show
  *  still lists its history. */
-async function fileHistoryEntries(
+function fileHistoryEntries(
 	sides: DiffSides,
 	file: FileStatus,
 	list: "unstaged" | "staged",
-) {
-	const shown = shownFileOf(sides, file, { ofCommit: false });
-	if (!onfilehistory || shown === null) return [];
-
-	const { MenuItem } = await nativeMenu();
+): MenuGroup {
 	const history = onfilehistory;
+	const shown = shownFileOf(sides, file, { ofCommit: false });
+	if (!history || shown === null) return [];
+
 	return [
-		await MenuItem.new({
+		{
 			text: "Show file history",
 			action: () => {
 				const previews = !file.path_bytes && !file.old_path_bytes;
 				if (previews) onfileselect?.(fileKey(file), list);
 				history(shown);
 			},
-		}),
+		},
 	];
+}
+
+function copyEntries(path: string, oldPath: string | null = null): MenuGroup {
+	return pathMenuEntriesOf(repoPath, displayPath(path), oldPath).map(copyEntry);
+}
+
+/** Names what an entry does to every file the list shows, or to every one the
+ *  filter leaves in it. */
+function allLabel(verb: string, count: number): string {
+	return query ? matchLabel(verb, count) : `${verb} All (${count})`;
 }
 
 async function showUnstagedContextMenu(
@@ -688,86 +700,48 @@ async function showUnstagedContextMenu(
 	filePath: string,
 	file: FileStatus,
 ) {
-	const fileStatus = file.status;
-	const { Menu, MenuItem, PredefinedMenuItem } = await nativeMenu();
-	const isUntracked = fileStatus === "New";
-	const absPath = `${repoPath}/${displayPath(filePath)}`;
-	const menu = await Menu.new({
-		items: [
-			...(await fileHistoryEntries(UNSTAGED_SIDES, file, "unstaged")),
-			await MenuItem.new({
-				text: "Copy Relative Path",
-				action: () => {
-					copyText(displayPath(filePath));
+	const { status: fileStatus } = file;
+	await popupMenu(
+		[
+			[
+				...fileHistoryEntries(UNSTAGED_SIDES, file, "unstaged"),
+				...copyEntries(filePath),
+			],
+			[
+				{ text: "Stage File", action: () => stageFile(filePath, "unstaged") },
+				{
+					text: fileStatus === "New" ? "Delete File" : "Discard Changes",
+					action: () => handleDiscardFile(filePath, fileStatus),
 				},
-			}),
-			await MenuItem.new({
-				text: "Copy Absolute Path",
-				action: () => {
-					copyText(absPath);
-				},
-			}),
-			await PredefinedMenuItem.new({ item: "Separator" }),
-			await MenuItem.new({
-				text: "Stage File",
-				action: () => {
-					stageFile(filePath, "unstaged");
-				},
-			}),
-			await MenuItem.new({
-				text: isUntracked ? "Delete File" : "Discard Changes",
-				action: () => handleDiscardFile(filePath, fileStatus),
-			}),
+			],
 		],
-	});
-	await menu.popup(fileMenuPosition(anchor));
+		fileMenuPosition(anchor),
+	);
 }
 
 async function showUnstagedDirContextMenu(
 	anchor: DOMRect | undefined,
 	dirPath: string,
 ) {
-	const { Menu, MenuItem, PredefinedMenuItem } = await nativeMenu();
-	const absPath = `${repoPath}/${displayPath(dirPath)}`;
 	const files = filesUnder(unstagedMatches, dirPath);
 	if (files.length === 0) return;
 
-	const menu = await Menu.new({
-		items: [
-			await MenuItem.new({
-				text: "Copy Relative Path",
-				action: () => {
-					copyText(displayPath(dirPath));
+	await popupMenu(
+		[
+			copyEntries(dirPath),
+			[
+				{
+					text: allLabel("Stage", files.length),
+					action: () => stageFiles(files),
 				},
-			}),
-			await MenuItem.new({
-				text: "Copy Absolute Path",
-				action: () => {
-					copyText(absPath);
+				{
+					text: allLabel("Discard", files.length),
+					action: () => handleDiscardDirectory(dirPath, files),
 				},
-			}),
-			await PredefinedMenuItem.new({ item: "Separator" }),
-			await MenuItem.new({
-				text: query
-					? matchLabel("Stage", files.length)
-					: `Stage All (${files.length})`,
-				action: () => {
-					stageFiles(files);
-				},
-			}),
-			await MenuItem.new({
-				text: query
-					? matchLabel("Discard", files.length)
-					: `Discard All (${files.length})`,
-				action: () => {
-					void handleDiscardDirectory(dirPath, files).catch((error) =>
-						reportErrorToast(error, "Discard failed"),
-					);
-				},
-			}),
+			],
 		],
-	});
-	await menu.popup(fileMenuPosition(anchor));
+		fileMenuPosition(anchor),
+	);
 }
 
 async function showStagedContextMenu(
@@ -775,69 +749,37 @@ async function showStagedContextMenu(
 	filePath: string,
 	file: FileStatus,
 ) {
-	const oldPath = file.old_path ?? null;
-	const { Menu, MenuItem, PredefinedMenuItem } = await nativeMenu();
-	const menu = await Menu.new({
-		items: [
-			...(await fileHistoryEntries(STAGED_SIDES, file, "staged")),
-			...(await Promise.all(
-				pathMenuEntriesOf(repoPath, displayPath(filePath), oldPath).map(
-					(entry) =>
-						MenuItem.new({
-							text: entry.text,
-							action: () => {
-								copyText(entry.value);
-							},
-						}),
-				),
-			)),
-			await PredefinedMenuItem.new({ item: "Separator" }),
-			await MenuItem.new({
-				text: "Unstage File",
-				action: () => {
-					unstageFile(filePath);
-				},
-			}),
+	await popupMenu(
+		[
+			[
+				...fileHistoryEntries(STAGED_SIDES, file, "staged"),
+				...copyEntries(filePath, file.old_path ?? null),
+			],
+			[{ text: "Unstage File", action: () => unstageFile(filePath) }],
 		],
-	});
-	await menu.popup(fileMenuPosition(anchor));
+		fileMenuPosition(anchor),
+	);
 }
 
 async function showStagedDirContextMenu(
 	anchor: DOMRect | undefined,
 	dirPath: string,
 ) {
-	const { Menu, MenuItem, PredefinedMenuItem } = await nativeMenu();
-	const absPath = `${repoPath}/${displayPath(dirPath)}`;
 	const files = filesUnder(stagedMatches, dirPath);
 	if (files.length === 0) return;
 
-	const menu = await Menu.new({
-		items: [
-			await MenuItem.new({
-				text: "Copy Relative Path",
-				action: () => {
-					copyText(displayPath(dirPath));
+	await popupMenu(
+		[
+			copyEntries(dirPath),
+			[
+				{
+					text: allLabel("Unstage", files.length),
+					action: () => unstageFiles(files),
 				},
-			}),
-			await MenuItem.new({
-				text: "Copy Absolute Path",
-				action: () => {
-					copyText(absPath);
-				},
-			}),
-			await PredefinedMenuItem.new({ item: "Separator" }),
-			await MenuItem.new({
-				text: query
-					? matchLabel("Unstage", files.length)
-					: `Unstage All (${files.length})`,
-				action: () => {
-					unstageFiles(files);
-				},
-			}),
+			],
 		],
-	});
-	await menu.popup(fileMenuPosition(anchor));
+		fileMenuPosition(anchor),
+	);
 }
 
 async function resolveConflictedFile(
@@ -922,39 +864,27 @@ async function showConflictedContextMenu(
 	anchor: DOMRect | undefined,
 	filePath: string,
 ) {
-	const { Menu, MenuItem, PredefinedMenuItem } = await nativeMenu();
-	const textResolution =
-		status?.conflicted.find((file) => fileKey(file) === filePath)
-			?.can_take_sides === true;
-	const absPath = `${repoPath}/${displayPath(filePath)}`;
-	const menu = await Menu.new({
-		items: [
-			await MenuItem.new({
-				text: "Take All Current",
-				enabled: textResolution,
-				action: () => resolveConflictedFile(filePath, "ours"),
-			}),
-			await MenuItem.new({
-				text: "Take All Incoming",
-				enabled: textResolution,
-				action: () => resolveConflictedFile(filePath, "theirs"),
-			}),
-			await PredefinedMenuItem.new({ item: "Separator" }),
-			await MenuItem.new({
-				text: "Copy Relative Path",
-				action: () => {
-					copyText(displayPath(filePath));
+	const file = status?.conflicted.find((file) => fileKey(file) === filePath);
+	const enabled = file?.can_take_sides === true;
+
+	await popupMenu(
+		[
+			[
+				{
+					text: "Take All Current",
+					enabled,
+					action: () => resolveConflictedFile(filePath, "ours"),
 				},
-			}),
-			await MenuItem.new({
-				text: "Copy Absolute Path",
-				action: () => {
-					copyText(absPath);
+				{
+					text: "Take All Incoming",
+					enabled,
+					action: () => resolveConflictedFile(filePath, "theirs"),
 				},
-			}),
+			],
+			copyEntries(filePath),
 		],
-	});
-	await menu.popup(fileMenuPosition(anchor));
+		fileMenuPosition(anchor),
+	);
 }
 
 async function resolveDirectory(dirPath: string) {
@@ -969,36 +899,22 @@ async function showConflictedDirContextMenu(
 	dirPath: string,
 ) {
 	const repo = repoPath;
-	const absPath = `${repo}/${displayPath(dirPath)}`;
 	const filePaths = filesUnder(conflictedMatches, dirPath).map(fileKey);
 	if (filePaths.length === 0) return;
-	const { Menu, MenuItem, PredefinedMenuItem } = await nativeMenu();
-	const menu = await Menu.new({
-		items: [
-			await MenuItem.new({
-				text: "Copy Relative Path",
-				action: () => {
-					copyText(displayPath(dirPath));
+
+	await popupMenu(
+		[
+			copyEntries(dirPath),
+			[
+				{
+					text: allLabel("Resolve", filePaths.length),
+					action: () =>
+						repo === repoPath ? resolveFiles(filePaths) : undefined,
 				},
-			}),
-			await MenuItem.new({
-				text: "Copy Absolute Path",
-				action: () => {
-					copyText(absPath);
-				},
-			}),
-			await PredefinedMenuItem.new({ item: "Separator" }),
-			await MenuItem.new({
-				text: query
-					? matchLabel("Resolve", filePaths.length)
-					: `Resolve All (${filePaths.length})`,
-				action: () => {
-					if (repo === repoPath) void resolveFiles(filePaths);
-				},
-			}),
+			],
 		],
-	});
-	await menu.popup(fileMenuPosition(anchor));
+		fileMenuPosition(anchor),
+	);
 }
 
 async function handleDiscardAll() {

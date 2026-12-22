@@ -1,4 +1,3 @@
-import { Menu, MenuItem } from "@tauri-apps/api/menu";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { ask } from "@tauri-apps/plugin-dialog";
 import {
@@ -26,6 +25,7 @@ import {
 } from "../__tests__/helpers/factories.js";
 import { createFakeReviewComments } from "../__tests__/helpers/fake-review-comments.svelte.js";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub";
+import { nativeMenus } from "../__tests__/helpers/native-menu-fake.js";
 import { noReviewCounts } from "../__tests__/helpers/review-props.js";
 import type { CommandName } from "../lib/command-name.js";
 import { safeInvoke } from "../lib/invoke.js";
@@ -41,6 +41,11 @@ import { SCHEDULER } from "../lib/scheduler.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
 import type { MergeSides, ReviewTally } from "../lib/types.js";
 import StagingPanel from "./StagingPanel.svelte";
+
+vi.mock(
+	"@tauri-apps/api/menu",
+	() => import("../__tests__/helpers/native-menu-fake.js"),
+);
 
 // All Tauri module mocks — declared locally for proper vi.mock hoisting.
 // Patched at the wrapper the components call, not at @tauri-apps/api/core
@@ -89,18 +94,6 @@ vi.mock("@tauri-apps/api/window", () => ({
 	}),
 }));
 
-vi.mock("@tauri-apps/api/menu", () => ({
-	Menu: {
-		new: vi.fn().mockResolvedValue({
-			popup: vi.fn().mockResolvedValue(undefined),
-		}),
-	},
-	MenuItem: { new: vi.fn().mockResolvedValue({}) },
-	CheckMenuItem: { new: vi.fn().mockResolvedValue({}) },
-	PredefinedMenuItem: { new: vi.fn().mockResolvedValue({}) },
-	Submenu: { new: vi.fn().mockResolvedValue({}) },
-}));
-
 const mockInvoke = vi.mocked(safeInvoke);
 
 function deferred<T>() {
@@ -144,19 +137,22 @@ async function callsOnceRefreshed(commandPrefix: string) {
 	return mockInvoke.mock.calls.filter(([command]) => matching(command));
 }
 
+/** Opens the menu of `row` and reads the entry it offers for `text`. */
+async function openedOn(row: Element, text: RegExp): Promise<string> {
+	const earlier = nativeMenus.openedCount;
+	await fireEvent.contextMenu(row);
+	await waitFor(() => expect(nativeMenus.openedCount).toBe(earlier + 1));
+	const label = nativeMenus.labels().find((label) => text.test(label));
+	if (label === undefined)
+		throw new Error(`the menu offers ${nativeMenus.labels().join(", ")}`);
+
+	return label;
+}
+
 async function chooseFolderMenuItem(folder: RegExp, text: RegExp) {
 	const row = await screen.findByRole("treeitem", { name: folder });
-	vi.mocked(MenuItem.new).mockClear();
-	await fireEvent.contextMenu(row);
-	const item = await waitFor(() => {
-		const found = vi
-			.mocked(MenuItem.new)
-			.mock.calls.map(([options]) => options)
-			.find((options) => text.test(options.text));
-		expect(found?.action).toBeDefined();
-		return found;
-	});
-	item?.action?.(item.text);
+	const label = await openedOn(row, text);
+	nativeMenus.press(label);
 }
 
 // The file lists build only the rows in view, and jsdom lays nothing out, so
@@ -1330,17 +1326,11 @@ describe("StagingPanel merge-continue", () => {
 				props: { ...noReviewCounts(), repoPath: "/repo" },
 			});
 			const row = stagingRowFor(await screen.findByTitle("asset"));
-			vi.mocked(MenuItem.new).mockClear();
 
-			await fireEvent.contextMenu(row);
+			await openedOn(row, /^Take All/);
 
-			for (const text of ["Take All Current", "Take All Incoming"]) {
-				await waitFor(() =>
-					expect(MenuItem.new).toHaveBeenCalledWith(
-						expect.objectContaining({ text, enabled: false }),
-					),
-				);
-			}
+			for (const text of ["Take All Current", "Take All Incoming"])
+				expect(nativeMenus.entry(text).enabled).toBe(false);
 		});
 
 		it("keeps edited Output when sidebar replacement is declined", async () => {
@@ -1365,19 +1355,12 @@ describe("StagingPanel merge-continue", () => {
 			render(StagingPanel, {
 				props: { ...noReviewCounts(), repoPath: "/repo", mergePicks },
 			});
-			vi.mocked(MenuItem.new).mockClear();
 			vi.mocked(ask).mockResolvedValueOnce(false);
-			await fireEvent.contextMenu(
+			await openedOn(
 				stagingRowFor(await screen.findByTitle("draft.ts")),
+				/^Take All/,
 			);
-			const action = await waitFor(() => {
-				const item = vi
-					.mocked(MenuItem.new)
-					.mock.calls.find(([info]) => info.text === "Take All Incoming")?.[0];
-				expect(item?.action).toBeDefined();
-				return item?.action;
-			});
-			action?.("Take All Incoming");
+			nativeMenus.press("Take All Incoming");
 			await waitFor(() =>
 				expect(ask).toHaveBeenCalledWith(
 					expect.stringContaining("draft.ts"),
@@ -1416,18 +1399,9 @@ describe("StagingPanel merge-continue", () => {
 					props: { ...noReviewCounts(), repoPath: "/repo" },
 				});
 				const row = stagingRowFor(await screen.findByTitle("src/a.ts"));
-				vi.mocked(MenuItem.new).mockClear();
 
-				await fireEvent.contextMenu(row);
-				const item = await waitFor(() => {
-					const found = vi
-						.mocked(MenuItem.new)
-						.mock.calls.map(([options]) => options)
-						.find((options) => options.text === text);
-					expect(found?.action).toBeDefined();
-					return found;
-				});
-				item?.action?.(text);
+				await openedOn(row, /^Take All/);
+				nativeMenus.press(text);
 
 				await waitFor(() =>
 					expect(mockInvoke).toHaveBeenCalledWith("save_merge_result", {
@@ -1460,18 +1434,11 @@ describe("StagingPanel merge-continue", () => {
 			render(StagingPanel, {
 				props: { ...noReviewCounts(), repoPath: "/repo", mergePicks },
 			});
-			vi.mocked(MenuItem.new).mockClear();
-			await fireEvent.contextMenu(
+			await openedOn(
 				stagingRowFor(await screen.findByTitle(path)),
+				/^Take All/,
 			);
-			const action = await waitFor(() => {
-				const item = vi
-					.mocked(MenuItem.new)
-					.mock.calls.find(([item]) => item.text === "Take All Incoming")?.[0];
-				expect(item?.action).toBeDefined();
-				return item?.action;
-			});
-			action?.("Take All Incoming");
+			nativeMenus.press("Take All Incoming");
 			await waitFor(() => expect(toasts.items.at(-1)?.kind).toBe("error"));
 			return mergePicks;
 		}
@@ -1665,24 +1632,14 @@ describe("StagingPanel merge-continue", () => {
 				context: new Map([[SCHEDULER, scheduler]]),
 			});
 			const row = await screen.findByRole("treeitem", { name: /^src \(2\)/ });
-			vi.mocked(MenuItem.new).mockClear();
-			await fireEvent.contextMenu(row);
-			const selected = await waitFor(() => {
-				const item = vi
-					.mocked(MenuItem.new)
-					.mock.calls.find(
-						([options]) => options.text === "Resolve All (2)",
-					)?.[0];
-				expect(item?.action).toBeDefined();
-				return item;
-			});
+			await openedOn(row, /^Resolve All/);
 			mockMergeState([...conflicted, { ...conflicted[0], path: "src/new.ts" }]);
 			eventHandlers.get("repo-changed")?.({
 				payload: { repo: "/repo", paths: [] },
 			});
 			scheduler.advanceBy(200);
 			await screen.findByRole("treeitem", { name: /^src \(3\)/ });
-			selected?.action?.(selected.text);
+			nativeMenus.press("Resolve All (2)");
 			expect(await callsOnceRefreshed("mark_conflicts_resolved")).toEqual([
 				[
 					"mark_conflicts_resolved",
@@ -1724,15 +1681,10 @@ describe("StagingPanel merge-continue", () => {
 			});
 			await screen.findByRole("button", { name: "Mark All Resolved" });
 			const row = screen.getByRole("treeitem", { name: /^src \(2\)/ });
-			vi.mocked(MenuItem.new).mockClear();
-			vi.mocked(Menu.new).mockClear();
-			await fireEvent.contextMenu(row);
-			await waitFor(() => expect(Menu.new).toHaveBeenCalled());
+			await openedOn(row, /^Resolve All/);
 			mockInvoke.mockClear();
 
-			for (const [options] of vi.mocked(MenuItem.new).mock.calls) {
-				options.action?.(options.text);
-			}
+			for (const label of nativeMenus.labels()) nativeMenus.press(label);
 
 			await callsOnceRefreshed("mark_conflicts_resolved");
 			const touchingStaged = mockInvoke.mock.calls.filter(([, args]) =>
@@ -2069,17 +2021,7 @@ describe("StagingPanel discarding a file", () => {
 
 	async function chooseDiscardChanges() {
 		const row = stagingRowFor(await screen.findByText("README.md"));
-		vi.mocked(MenuItem.new).mockClear();
-		await fireEvent.contextMenu(row);
-		const item = await waitFor(() => {
-			const found = vi
-				.mocked(MenuItem.new)
-				.mock.calls.map(([options]) => options)
-				.find((options) => options.text === "Discard Changes");
-			expect(found?.action).toBeDefined();
-			return found;
-		});
-		item?.action?.(item.text);
+		nativeMenus.press(await openedOn(row, /^Discard Changes$/));
 	}
 
 	it("holds the file busy until the discard finishes", async () => {

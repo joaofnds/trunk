@@ -51,7 +51,7 @@ import {
 	type MergePicksStore,
 	mergeDraftBlocker,
 } from "./lib/merge-picks.js";
-import { nativeMenu } from "./lib/native-menu.js";
+import { popupMenu } from "./lib/native-menu.js";
 import { createOwnedTimer } from "./lib/owned-timer.js";
 import { installParagraphSelection } from "./lib/paragraph-selection.js";
 import { machineOf, repositoryName } from "./lib/path.js";
@@ -885,20 +885,12 @@ function forgetClosedGroup(groupId: string) {
 }
 
 async function showClosedGroupMenu(groupId: string, _event: MouseEvent) {
-	const { Menu, MenuItem } = await nativeMenu();
-	const menu = await Menu.new({
-		items: [
-			await MenuItem.new({
-				text: "Reopen Group",
-				action: () => reopenClosedGroup(groupId),
-			}),
-			await MenuItem.new({
-				text: "Forget Group",
-				action: () => forgetClosedGroup(groupId),
-			}),
+	await popupMenu([
+		[
+			{ text: "Reopen Group", action: () => reopenClosedGroup(groupId) },
+			{ text: "Forget Group", action: () => forgetClosedGroup(groupId) },
 		],
-	});
-	await menu.popup();
+	]);
 }
 
 /** The tabs in their order and the groups over them, the groups kept true to
@@ -990,74 +982,54 @@ function closeAllTabs() {
 	finishClose(closeAsGroups(tabs), null, releaseTab);
 }
 
-async function showTabContextMenu(tabId: string, _event: MouseEvent) {
-	const { Menu, MenuItem, PredefinedMenuItem } = await nativeMenu();
-	const tab = tabs.find((t) => t.id === tabId);
+function startGroup(tabId: string) {
+	const groupId = createTabId();
+	const colors = rememberedColors(machineMemory);
+	arrangeTabs(addToNewGroup(strip, tabId, groupId, colors));
+	editingGroup = groupId;
+}
 
+async function showTabContextMenu(tabId: string, _event: MouseEvent) {
+	const path = tabs.find((t) => t.id === tabId)?.repoPath;
 	const own = groupOf(strip.groups, tabId);
 	const otherGroups = strip.groups.filter((group) => group !== own);
 
-	const menu = await Menu.new({
-		items: [
-			await MenuItem.new({
-				text: "Add to New Group",
-				action: () => {
-					const groupId = createTabId();
-					arrangeTabs(
-						addToNewGroup(
-							strip,
-							tabId,
-							groupId,
-							rememberedColors(machineMemory),
-						),
-					);
-					editingGroup = groupId;
-				},
-			}),
-			...(await Promise.all(
-				otherGroups.map((group) =>
-					MenuItem.new({
-						text: `Add to Group ${groupTitle(group)}`,
-						action: () => arrangeTabs(addToGroup(strip, tabId, group.id)),
-					}),
-				),
-			)),
-			await PredefinedMenuItem.new({ item: "Separator" }),
-			await MenuItem.new({
+	await popupMenu([
+		[
+			{ text: "Add to New Group", action: () => startGroup(tabId) },
+			...otherGroups.map((group) => ({
+				text: `Add to Group ${groupTitle(group)}`,
+				action: () => arrangeTabs(addToGroup(strip, tabId, group.id)),
+			})),
+		],
+		[
+			{
 				text: "Close Others",
 				enabled: tabs.length > 1,
-				action: () => {
-					closeOtherTabs(tabId);
-				},
-			}),
-			await MenuItem.new({
-				text: "Close All",
-				action: () => {
-					closeAllTabs();
-				},
-			}),
-			await PredefinedMenuItem.new({ item: "Separator" }),
-			await MenuItem.new({
+				action: () => closeOtherTabs(tabId),
+			},
+			{ text: "Close All", action: closeAllTabs },
+		],
+		[
+			{
 				text: "Copy Path",
-				enabled: !!tab?.repoPath,
-				action: () => {
-					if (tab?.repoPath) copyText(tab.repoPath);
-				},
-			}),
-			await PredefinedMenuItem.new({ item: "Separator" }),
-			await MenuItem.new({
+				enabled: Boolean(path),
+				action: () => (path ? copyText(path) : undefined),
+			},
+		],
+		[
+			{
 				text: "Move Left",
 				enabled: canMoveTab(strip, tabId, -1),
 				action: () => arrangeTabs(moveTab(strip, tabId, -1)),
-			}),
-			await MenuItem.new({
+			},
+			{
 				text: "Move Right",
 				enabled: canMoveTab(strip, tabId, 1),
 				action: () => arrangeTabs(moveTab(strip, tabId, 1)),
-			}),
+			},
 		],
-	});
-	await menu.popup();
+	]);
 }
 
 function repositoryTab(path: string): TabInfo | undefined {

@@ -1,5 +1,5 @@
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
-import { nativeMenu } from "./native-menu.js";
+import { popupMenu } from "./native-menu.js";
 import { showToast } from "./toast.svelte.js";
 
 /** Copy a commit SHA to the clipboard and confirm via toast.
@@ -10,21 +10,7 @@ export async function copySha(oid: string): Promise<void> {
 
 export async function showCopyShaMenu(event: MouseEvent, oid: string) {
 	event.preventDefault();
-	const { Menu, MenuItem } = await nativeMenu();
-	const item = await MenuItem.new({
-		text: "Copy SHA",
-		action: () => void copySha(oid),
-	});
-	try {
-		const menu = await Menu.new({ items: [item] });
-		try {
-			await menu.popup();
-		} finally {
-			await menu.close();
-		}
-	} finally {
-		await item.close();
-	}
+	await popupMenu([[{ text: "Copy SHA", action: () => copySha(oid) }]]);
 }
 
 /** Copy `text`, naming it in the toast by `shown`, which defaults to the text itself. */

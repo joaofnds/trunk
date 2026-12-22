@@ -17,7 +17,7 @@
  */
 
 import { emit } from "@tauri-apps/api/event";
-import { CheckMenuItem, Menu, MenuItem, Submenu } from "@tauri-apps/api/menu";
+import { Menu, type MenuOptions } from "@tauri-apps/api/menu";
 import type { OpenDialogOptions } from "@tauri-apps/plugin-dialog";
 import { openPanel } from "./drive-dialog.js";
 import {
@@ -39,8 +39,6 @@ import {
 
 const READY = "trunk-drive:ready";
 const REPLY = "trunk-drive:reply";
-
-type MenuAction = (id: string) => void;
 
 interface DriveHooks {
 	run(id: number, expression: string): Promise<void>;
@@ -127,59 +125,42 @@ async function typeIntoControl(
 	typeInto(field, text);
 }
 
-const actions = new Map<string, MenuAction>();
+const offered = new WeakMap<Menu, readonly RecordedItem[]>();
 const showing = new ShowingMenu();
 
-const newMenuItem = MenuItem.new.bind(MenuItem);
-MenuItem.new = async (options) => {
-	const action = options.action;
-	const item = await newMenuItem(options);
-	if (action) actions.set(item.id, action);
-	return item;
-};
-
-const newCheckMenuItem = CheckMenuItem.new.bind(CheckMenuItem);
-CheckMenuItem.new = async (options) => {
-	const action = options.action;
-	const item = await newCheckMenuItem(options);
-	if (action) actions.set(item.id, action);
-	return item;
+const newMenu = Menu.new.bind(Menu);
+Menu.new = async (options) => {
+	// The menu API takes the action off each item it is given.
+	const items = recorded(options?.items ?? []);
+	const menu = await newMenu(options);
+	offered.set(menu, items);
+	return menu;
 };
 
 Menu.prototype.popup = async function record(this: Menu) {
-	await showing.record(async () => recorded(await this.items()));
+	showing.record(offered.get(this) ?? []);
 };
 
 for (const press of ["pointerdown", "keydown", "input"]) {
 	document.addEventListener(press, () => showing.close(), { capture: true });
 }
 
-/** The menu's items as they read now, separators and the system's own items
- *  dropped, since neither is anything the app chose to offer. */
-async function recorded(items: readonly unknown[]): Promise<RecordedItem[]> {
-	const entries: RecordedItem[] = [];
-	for (const item of items) {
-		if (
-			item instanceof Submenu ||
-			item instanceof MenuItem ||
-			item instanceof CheckMenuItem
-		) {
-			entries.push(await recordedItem(item));
-		}
-	}
-	return entries;
+type AskedItem = NonNullable<MenuOptions["items"]>[number];
+type NamedItem = Extract<AskedItem, { text: string }>;
+
+/** The items the app asked for, separators and the system's own items dropped,
+ *  since neither is anything the app chose to offer. */
+function recorded(items: readonly AskedItem[]): RecordedItem[] {
+	return items.filter(isNamed).map((item) => ({
+		label: item.text,
+		enabled: item.enabled ?? true,
+		submenu: "items" in item ? recorded(item.items ?? []) : null,
+		action: ("action" in item && item.action) || null,
+	}));
 }
 
-async function recordedItem(
-	item: Submenu | MenuItem | CheckMenuItem,
-): Promise<RecordedItem> {
-	return {
-		id: item.id,
-		label: await item.text(),
-		enabled: await item.isEnabled(),
-		submenu:
-			item instanceof Submenu ? await recorded(await item.items()) : null,
-	};
+function isNamed(item: AskedItem): item is NamedItem {
+	return "text" in item && typeof item.text === "string";
 }
 
 /** Every item of the menu the app popped up, once one is showing. */
@@ -191,12 +172,11 @@ async function menu(): Promise<readonly ShownItem[]> {
  *  each submenu that leads to it. */
 async function choose(...path: string[]): Promise<void> {
 	const item = itemAt(await showing.next(WAIT_DEADLINE_MS), path);
-	const action = actions.get(item.id);
-	if (!action)
+	if (!item.action)
 		throw new Error(`the menu item labelled "${item.label}" has no action`);
 
 	showing.close();
-	action(item.id);
+	item.action(item.label);
 }
 
 window.__trunkDrive = {

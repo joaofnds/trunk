@@ -1,26 +1,14 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { aLineAuthor } from "../__tests__/helpers/fake-line-authors.js";
+import { nativeMenus } from "../__tests__/helpers/native-menu-fake.js";
 import { showBlameRunMenu } from "./blame-run-menu.js";
 
-vi.mock("@tauri-apps/api/menu", () => {
-	const item = () => ({ close: vi.fn() });
-	return {
-		Menu: { new: vi.fn(async () => ({ popup: vi.fn(), close: vi.fn() })) },
-		MenuItem: { new: vi.fn(async () => item()) },
-		PredefinedMenuItem: { new: vi.fn(async () => item()) },
-		CheckMenuItem: { new: vi.fn(async () => item()) },
-		Submenu: { new: vi.fn(async () => item()) },
-	};
-});
-
-async function offered() {
-	const { MenuItem } = await import("@tauri-apps/api/menu");
-	return vi.mocked(MenuItem.new).mock.calls.map(([options]) => options);
-}
+vi.mock(
+	"@tauri-apps/api/menu",
+	() => import("../__tests__/helpers/native-menu-fake.js"),
+);
 
 describe("showBlameRunMenu", () => {
-	beforeEach(() => vi.clearAllMocks());
-
 	it("offers the change and the file before it", async () => {
 		const change = aLineAuthor("Ana Lima", {
 			commit: "fade",
@@ -33,9 +21,9 @@ describe("showBlameRunMenu", () => {
 			onopen: (author) => opened.push(["open", author]),
 			onbefore: (author) => opened.push(["before", author]),
 		});
-		for (const options of await offered()) options.action?.(options.text);
+		for (const label of nativeMenus.labels()) nativeMenus.press(label);
 
-		expect((await offered()).map((options) => options.text)).toEqual([
+		expect(nativeMenus.labels()).toEqual([
 			"Show This Change",
 			"Show File Before This Change",
 		]);
@@ -52,8 +40,6 @@ describe("showBlameRunMenu", () => {
 			onbefore: () => {},
 		});
 
-		expect((await offered()).map((options) => options.text)).toEqual([
-			"Show This Change",
-		]);
+		expect(nativeMenus.labels()).toEqual(["Show This Change"]);
 	});
 });

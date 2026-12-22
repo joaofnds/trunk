@@ -7,11 +7,11 @@ import { Signal } from "./drive-signal.js";
 
 /** One item of a recorded menu, as it read when the app popped the menu up. */
 export interface RecordedItem {
-	readonly id: string;
 	readonly label: string;
 	readonly enabled: boolean;
 	/** The items it opens, or null for an item that runs an action. */
 	readonly submenu: readonly RecordedItem[] | null;
+	readonly action: ((id: string) => void) | null;
 }
 
 /** What the agent is shown of one item. */
@@ -70,22 +70,14 @@ export function itemAt(
  */
 export class ShowingMenu {
 	#items: readonly RecordedItem[] | null = null;
-	#closes = 0;
 	#recorded = new Signal();
 
-	/** Holds the menu `read` gives, unless a press closed it while it was
-	 *  being read. */
-	async record(read: () => Promise<readonly RecordedItem[]>): Promise<void> {
-		const closes = this.#closes;
-		const items = await read();
-		if (this.#closes !== closes) return;
-
+	record(items: readonly RecordedItem[]): void {
 		this.#items = items;
 		this.#recorded.release();
 	}
 
 	close(): void {
-		this.#closes += 1;
 		this.#items = null;
 	}
 

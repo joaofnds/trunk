@@ -1,4 +1,3 @@
-import { CheckMenuItem, MenuItem } from "@tauri-apps/api/menu";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { ask } from "@tauri-apps/plugin-dialog";
 import {
@@ -23,6 +22,7 @@ import { makeCommit, makeRef } from "../__tests__/helpers/factories";
 import { reportWidthOf } from "../__tests__/helpers/fake-resize-observer.js";
 import { createFakeReviewComments } from "../__tests__/helpers/fake-review-comments.svelte.js";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub.js";
+import { nativeMenus } from "../__tests__/helpers/native-menu-fake.js";
 import { drawPageIn } from "../__tests__/helpers/page-fonts.js";
 import { noReviewCounts } from "../__tests__/helpers/review-props.js";
 import {
@@ -49,6 +49,11 @@ import type {
 	ReviewTally,
 } from "../lib/types.js";
 import CommitGraph from "./CommitGraph.svelte";
+
+vi.mock(
+	"@tauri-apps/api/menu",
+	() => import("../__tests__/helpers/native-menu-fake.js"),
+);
 
 // jsdom lays out no text, so a range's width is the stubbed font's measure of
 // what it holds. The Message pan measures each summary this way.
@@ -103,45 +108,6 @@ vi.mock("@tauri-apps/api/window", () => ({
 		isMaximized: vi.fn().mockResolvedValue(false),
 		isFullscreen: vi.fn().mockResolvedValue(false),
 	}),
-}));
-
-// Capture every menu item's { text -> action } so tests can invoke the exact
-// callback the user triggers when picking a context-menu entry. This is the only
-// way the merge/revert handlers (wired through Tauri context menus) are reachable
-// in jsdom; firing the captured action IS the observable user behavior.
-const menuActions = new Map<string, () => unknown>();
-function getMenuAction(text: string): () => unknown {
-	const action = menuActions.get(text);
-	if (!action) {
-		throw new Error(
-			`no menu action captured for "${text}"; captured: ${[...menuActions.keys()].join(", ")}`,
-		);
-	}
-	return action;
-}
-const menusShown = vi.hoisted((): true[] => []);
-vi.mock("@tauri-apps/api/menu", () => ({
-	Menu: {
-		new: vi.fn().mockResolvedValue({
-			popup: async () => {
-				menusShown.push(true);
-			},
-		}),
-	},
-	MenuItem: {
-		new: vi.fn((opts: { text: string; action?: () => unknown }) => {
-			if (opts.action) menuActions.set(opts.text, opts.action);
-			return Promise.resolve({});
-		}),
-	},
-	CheckMenuItem: { new: vi.fn().mockResolvedValue({}) },
-	PredefinedMenuItem: { new: vi.fn().mockResolvedValue({}) },
-	Submenu: {
-		new: vi.fn((opts: { text: string }) => {
-			void opts;
-			return Promise.resolve({});
-		}),
-	},
 }));
 
 const TEST_COMMITS = [
@@ -241,8 +207,7 @@ beforeEach(() => {
 	vi.clearAllMocks();
 	vi.mocked(ask).mockResolvedValue(false);
 	_resetToasts();
-	menuActions.clear();
-	menusShown.length = 0;
+	nativeMenus.reset();
 	installReads();
 });
 
@@ -552,14 +517,6 @@ describe("CommitGraph", () => {
 			await flush();
 		}
 
-		function menuItemOptions(text: string): { enabled?: boolean } {
-			const call = vi
-				.mocked(MenuItem.new)
-				.mock.calls.find((c) => (c[0] as { text: string }).text === text);
-			if (!call) throw new Error(`no menu item created for "${text}"`);
-			return call[0] as { enabled?: boolean };
-		}
-
 		async function openTheMenuOnACommit(inHeadChain: boolean) {
 			installReads({
 				commits: [
@@ -585,13 +542,13 @@ describe("CommitGraph", () => {
 		it("offers an interactive rebase on a commit in HEAD's history", async () => {
 			await openTheMenuOnACommit(true);
 
-			expect(menuItemOptions("Interactive Rebase...").enabled).toBe(true);
+			expect(nativeMenus.entry("Interactive Rebase...").enabled).toBe(true);
 		});
 
 		it("refuses an interactive rebase on a commit outside HEAD's history", async () => {
 			await openTheMenuOnACommit(false);
 
-			expect(menuItemOptions("Interactive Rebase...").enabled).toBe(false);
+			expect(nativeMenus.entry("Interactive Rebase...").enabled).toBe(false);
 		});
 
 		async function openTheMenuOnRow(commits: GraphCommit[], row: number) {
@@ -614,13 +571,15 @@ describe("CommitGraph", () => {
 			});
 			await openTheMenuOnRow([child, HEAD_COMMIT], 0);
 
-			expect(menuItemOptions("Fast-forward main to here").enabled).toBe(true);
+			expect(nativeMenus.entry("Fast-forward main to here").enabled).toBe(true);
 		});
 
 		it("refuses a fast-forward to a commit HEAD cannot reach forward", async () => {
 			await openTheMenuOnRow(MERGE_FIXTURE, 1);
 
-			expect(menuItemOptions("Fast-forward main to here").enabled).toBe(false);
+			expect(nativeMenus.entry("Fast-forward main to here").enabled).toBe(
+				false,
+			);
 		});
 
 		it("reports no error for a cherry-pick stopped on conflicts", async () => {
@@ -644,7 +603,7 @@ describe("CommitGraph", () => {
 			});
 			await openContextMenu(1);
 
-			await getMenuAction("Cherry-pick")();
+			await nativeMenus.choose("Cherry-pick");
 			await flush();
 
 			expect(errorsShown()).toEqual([]);
@@ -671,7 +630,7 @@ describe("CommitGraph", () => {
 			});
 			await openContextMenu(1);
 
-			await getMenuAction("Cherry-pick")();
+			await nativeMenus.choose("Cherry-pick");
 			await flush();
 
 			expect(errorsShown()).toEqual(["bad object"]);
@@ -698,7 +657,7 @@ describe("CommitGraph", () => {
 			});
 			await openContextMenu(1);
 
-			await getMenuAction("Cherry-pick")();
+			await nativeMenus.choose("Cherry-pick");
 			await flush();
 
 			const picked = MERGE_FIXTURE[1];
@@ -729,7 +688,7 @@ describe("CommitGraph", () => {
 				},
 			});
 			await openContextMenu(0);
-			await getMenuAction("Revert")();
+			await nativeMenus.choose("Revert");
 			await flush();
 
 			expect(vi.mocked(safeInvoke)).toHaveBeenCalledWith(
@@ -771,7 +730,7 @@ describe("CommitGraph", () => {
 			});
 			await openContextMenu(1);
 
-			await getMenuAction("Revert")();
+			await nativeMenus.choose("Revert");
 			await flush();
 
 			const reverted = MERGE_FIXTURE[1];
@@ -804,7 +763,7 @@ describe("CommitGraph", () => {
 			});
 			await openContextMenu(0);
 
-			await getMenuAction("Revert")();
+			await nativeMenus.choose("Revert");
 			await flush();
 
 			expect(toasted()).toEqual([
@@ -837,7 +796,7 @@ describe("CommitGraph", () => {
 			});
 			await openContextMenu(0);
 
-			await getMenuAction("Revert")();
+			await nativeMenus.choose("Revert");
 			await flush();
 
 			expect(errorsShown()).toEqual([]);
@@ -862,7 +821,7 @@ describe("CommitGraph", () => {
 				},
 			});
 			await openContextMenu(0);
-			await getMenuAction("Revert")();
+			await nativeMenus.choose("Revert");
 			await flush();
 
 			expect(onopenmessageeditor).toHaveBeenCalled();
@@ -891,7 +850,7 @@ describe("CommitGraph", () => {
 				},
 			});
 			await openContextMenu(1);
-			await getMenuAction("Merge feature into main")();
+			await nativeMenus.choose("Merge feature into main");
 			await flush();
 
 			expect(vi.mocked(safeInvoke)).toHaveBeenCalledWith("merge_branch_begin", {
@@ -927,7 +886,7 @@ describe("CommitGraph", () => {
 				},
 			});
 			await openContextMenu(1);
-			await getMenuAction("Merge feature into main")();
+			await nativeMenus.choose("Merge feature into main");
 			await flush();
 
 			expect(onopenmessageeditor).not.toHaveBeenCalled();
@@ -956,7 +915,7 @@ describe("CommitGraph", () => {
 				},
 			});
 			await openContextMenu(1);
-			await getMenuAction("Merge feature into main")();
+			await nativeMenus.choose("Merge feature into main");
 			await flush();
 
 			expect(onopenmessageeditor).not.toHaveBeenCalled();
@@ -2984,7 +2943,7 @@ describe("CommitGraph", () => {
 		it("merges the fully-qualified ref, not the shorthand", async () => {
 			await openRowMenu();
 
-			await getMenuAction("Merge feature into main")();
+			await nativeMenus.choose("Merge feature into main");
 			await flush();
 
 			expect(vi.mocked(safeInvoke)).toHaveBeenCalledWith("merge_branch_begin", {
@@ -2996,7 +2955,7 @@ describe("CommitGraph", () => {
 		it("rebases onto the fully-qualified ref, not the shorthand", async () => {
 			await openRowMenu();
 
-			await getMenuAction("Rebase main onto feature")();
+			await nativeMenus.choose("Rebase main onto feature");
 			await flush();
 
 			expect(vi.mocked(safeInvoke)).toHaveBeenCalledWith("rebase_branch", {
@@ -3023,7 +2982,7 @@ describe("CommitGraph", () => {
 
 			await fireEvent.contextMenu(await findPill("feature"));
 			await flush();
-			await getMenuAction("Interactive Rebase feature...")();
+			await nativeMenus.choose("Interactive Rebase feature...");
 			await flush();
 
 			expect(previews).toEqual([
@@ -3995,7 +3954,7 @@ describe("CommitGraph", () => {
 			await fireEvent.contextMenu(rows[1]);
 			await flush();
 
-			await getMenuAction("Hard")();
+			await nativeMenus.choose("Hard");
 			await flush();
 
 			expect(vi.mocked(ask)).toHaveBeenCalledWith(
@@ -4020,7 +3979,7 @@ describe("CommitGraph", () => {
 			await fireEvent.contextMenu(rows[1]);
 			await flush();
 
-			await getMenuAction("Hard")();
+			await nativeMenus.choose("Hard");
 			await flush();
 
 			expect(vi.mocked(ask)).toHaveBeenCalledWith(
@@ -4045,7 +4004,7 @@ describe("CommitGraph", () => {
 			await fireEvent.contextMenu(rows[1]);
 			await flush();
 
-			await getMenuAction("Hard")();
+			await nativeMenus.choose("Hard");
 			await flush();
 
 			expect(vi.mocked(ask)).toHaveBeenCalledWith(
@@ -4076,7 +4035,7 @@ describe("CommitGraph", () => {
 			await fireEvent.contextMenu(rows[1]);
 			await flush();
 
-			await getMenuAction("Mixed")();
+			await nativeMenus.choose("Mixed");
 			await flush();
 
 			expect(vi.mocked(ask)).toHaveBeenCalledWith(
@@ -4104,7 +4063,7 @@ describe("CommitGraph", () => {
 			await fireEvent.contextMenu(rows[1]);
 			await flush();
 
-			await getMenuAction("Soft")();
+			await nativeMenus.choose("Soft");
 			await flush();
 
 			expect(vi.mocked(ask)).toHaveBeenCalledWith(
@@ -4131,7 +4090,7 @@ describe("CommitGraph", () => {
 			await fireEvent.contextMenu(rows[1]);
 			await flush();
 
-			await getMenuAction("Mixed")();
+			await nativeMenus.choose("Mixed");
 			await flush();
 
 			return vi.mocked(ask).mock.calls[0][0];
@@ -4190,7 +4149,7 @@ describe("CommitGraph", () => {
 			await fireEvent.contextMenu(rows[1]);
 			await flush();
 
-			await getMenuAction("Soft")();
+			await nativeMenus.choose("Soft");
 			await flush();
 
 			expect(vi.mocked(ask)).toHaveBeenCalledWith(
@@ -4231,7 +4190,7 @@ describe("CommitGraph", () => {
 			await fireEvent.contextMenu(rows[0]);
 			await flush();
 
-			await getMenuAction("Copy Message")();
+			await nativeMenus.choose("Copy Message");
 
 			await waitFor(() =>
 				expect(vi.mocked(writeText)).toHaveBeenCalledWith(
@@ -4243,9 +4202,10 @@ describe("CommitGraph", () => {
 
 	describe("a right click", () => {
 		function columnsOffered(): string[] {
-			return vi
-				.mocked(CheckMenuItem.new)
-				.mock.calls.map(([options]) => options.text);
+			return nativeMenus
+				.entries()
+				.filter(({ checked }) => checked !== undefined)
+				.map(({ text }) => text);
 		}
 
 		async function mountGraph() {
@@ -4292,7 +4252,7 @@ describe("CommitGraph", () => {
 			await fireEvent.contextMenu(screen.getByText("Author"));
 			await flush();
 
-			expect(menusShown).toEqual([true]);
+			expect(nativeMenus.openedCount).toBe(1);
 		});
 
 		it("on the header bar's own padding offers the columns", async () => {
@@ -4411,7 +4371,7 @@ describe("CommitGraph", () => {
 			);
 			await flush();
 
-			expect([...menuActions.keys()]).toContain("Checkout origin/topic");
+			expect(nativeMenus.labels()).toContain("Checkout origin/topic");
 		});
 
 		it("checks nothing out on a double click of a tag", async () => {
@@ -4469,7 +4429,7 @@ describe("CommitGraph", () => {
 			);
 			await flush();
 
-			expect([...menuActions.keys()]).toContain(`Checkout ${LONG.short_name}`);
+			expect(nativeMenus.labels()).toContain(`Checkout ${LONG.short_name}`);
 		});
 	});
 
@@ -4655,7 +4615,7 @@ describe("CommitGraph", () => {
 			const rows = await screen.findAllByTestId("commit-row");
 			await fireEvent.contextMenu(rows[1]);
 			await flush();
-			await getMenuAction("Create Branch...")();
+			await nativeMenus.choose("Create Branch...");
 			await flush();
 			await fireEvent.input(screen.getByLabelText(/Branch name/), {
 				target: { value: name },
@@ -4705,7 +4665,7 @@ describe("CommitGraph", () => {
 
 			await fireEvent.contextMenu(rows[1]);
 			await flush();
-			await getMenuAction("Checkout Commit...")();
+			await nativeMenus.choose("Checkout Commit...");
 			await flush();
 
 			expect(toasted()).toEqual([
@@ -4739,7 +4699,7 @@ describe("CommitGraph", () => {
 
 				await fireEvent.contextMenu(rows[1]);
 				await flush();
-				await getMenuAction("Checkout Commit...")();
+				await nativeMenus.choose("Checkout Commit...");
 				await flush();
 
 				expect(errorsShown()).toEqual([CHECKOUT_CONFLICT_MESSAGE]);
@@ -4795,7 +4755,7 @@ describe("CommitGraph ref and stash actions", () => {
 			await screen.findByRole("button", { name: label }),
 		);
 		await flush();
-		await getMenuAction(item)();
+		await nativeMenus.choose(item);
 		await flush();
 	}
 
@@ -4877,7 +4837,7 @@ describe("CommitGraph ref and stash actions", () => {
 
 		await fireEvent.contextMenu(row);
 		await flush();
-		await getMenuAction("Pop")();
+		await nativeMenus.choose("Pop");
 		await flush();
 
 		expect(errorsShown()).toEqual(["it failed"]);

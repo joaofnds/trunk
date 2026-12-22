@@ -20,6 +20,7 @@ import DiffPanel from "../__tests__/helpers/controlled-diff-panel.svelte";
 import { creditsReply } from "../__tests__/helpers/credits-reply.js";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub";
 import { aMarkup } from "../__tests__/helpers/markup.js";
+import { nativeMenus } from "../__tests__/helpers/native-menu-fake.js";
 import { reactiveProps } from "../__tests__/helpers/reactive-props.svelte.js";
 import {
 	drawTextAt,
@@ -78,42 +79,24 @@ async function flushPrefs() {
 	await tick();
 }
 
-/** The native menu module as the menus built here see it, the mocked one. */
-function menuApi() {
-	return import("@tauri-apps/api/menu");
-}
-
 /** Opens the More menu of the diff inside `scope`. */
 async function openMore(scope: HTMLElement = document.body) {
-	const { CheckMenuItem, MenuItem, Submenu } = await menuApi();
-	vi.mocked(CheckMenuItem.new).mockClear();
-	vi.mocked(MenuItem.new).mockClear();
-	vi.mocked(Submenu.new).mockClear();
+	nativeMenus.reset();
 	await fireEvent.click(
 		within(scope).getByRole("button", { name: "More view options" }),
 	);
 }
 
-/** The check item the More menu opened last offers as `text`. */
+/** The entry the More menu opened last offers as `text`. */
 async function moreItem(text: string) {
-	const { CheckMenuItem } = await menuApi();
-	return waitFor(() => {
-		const found = vi
-			.mocked(CheckMenuItem.new)
-			.mock.calls.map(([options]) => options)
-			.filter((options) => options.text === text)
-			.at(-1);
-		if (found?.action === undefined)
-			throw new Error(`More offers no "${text}"`);
-		return found;
-	});
+	return waitFor(() => nativeMenus.entry(text));
 }
 
 /** Chooses `text` from the More menu of the diff inside `scope`. */
 async function chooseFromMore(text: string, scope?: HTMLElement) {
 	await openMore(scope);
-	const item = await moreItem(text);
-	item.action?.(text);
+	await moreItem(text);
+	nativeMenus.press(text);
 	await flushPrefs();
 }
 
@@ -4697,25 +4680,17 @@ describe("DiffPanel source menu of a rendered block", () => {
 	}
 
 	async function openMenuOn(text: string) {
-		const { Menu, MenuItem, PredefinedMenuItem } = await import(
-			"@tauri-apps/api/menu"
-		);
-		vi.mocked(Menu.new).mockClear();
-		vi.mocked(MenuItem.new).mockClear();
-		vi.mocked(PredefinedMenuItem.new).mockClear();
+		nativeMenus.reset();
 		await fireEvent.contextMenu(await screen.findByText(text));
 	}
 
-	/** The options of each item the last menu offered, once it is shown. */
-	async function menuItems() {
-		const { Menu, MenuItem } = await import("@tauri-apps/api/menu");
-		await waitFor(() => expect(vi.mocked(Menu.new)).toHaveBeenCalled());
-		return vi.mocked(MenuItem.new).mock.calls.map(([options]) => options);
+	async function menuShown() {
+		await waitFor(() => expect(nativeMenus.openedCount).toBe(1));
 	}
 
 	async function choose(text: string) {
-		const item = (await menuItems()).find((options) => options.text === text);
-		item?.action?.(text);
+		await menuShown();
+		nativeMenus.press(text);
 		await tick();
 	}
 
@@ -4742,9 +4717,8 @@ describe("DiffPanel source menu of a rendered block", () => {
 		await renderDocument();
 		await openMenuOn("new prose");
 
-		expect((await menuItems()).map((options) => options.text)).toEqual([
-			"Show in source",
-		]);
+		await menuShown();
+		expect(nativeMenus.groups()).toEqual([["Show in source"]]);
 		await choose("Show in source");
 
 		expect(await screen.findByText("const y = 3;")).toBeInTheDocument();
@@ -4756,29 +4730,22 @@ describe("DiffPanel source menu of a rendered block", () => {
 		await renderDocument();
 		const prose = await screen.findByText("new prose");
 		window.getSelection()?.selectAllChildren(prose);
-		const { PredefinedMenuItem } = await import("@tauri-apps/api/menu");
 
 		await openMenuOn("new prose");
 
-		await menuItems();
-		expect(vi.mocked(PredefinedMenuItem.new).mock.calls).toEqual([
-			[{ item: "Copy" }],
-			[{ item: "Separator" }],
-		]);
+		await menuShown();
+		expect(nativeMenus.groups()).toEqual([["Copy"], ["Show in source"]]);
 	});
 
 	it("offers no Copy where the reader selected no text", async () => {
 		renderedRows(added);
 		await renderDocument();
 		window.getSelection()?.removeAllRanges();
-		const { PredefinedMenuItem } = await import("@tauri-apps/api/menu");
 
 		await openMenuOn("new prose");
 
-		await menuItems();
-		expect(vi.mocked(PredefinedMenuItem.new)).not.toHaveBeenCalledWith({
-			item: "Copy",
-		});
+		await menuShown();
+		expect(nativeMenus.labels()).not.toContain("Copy");
 	});
 });
 
@@ -6583,17 +6550,9 @@ describe("DiffPanel hunk navigation", () => {
 				onlinehistory: () => {},
 			},
 		});
-		const { Menu, MenuItem } = await import("@tauri-apps/api/menu");
-		vi.mocked(Menu.new).mockClear();
-		vi.mocked(MenuItem.new).mockClear();
 		await fireEvent.contextMenu(await screen.findByText("long paragraph"));
-		await waitFor(() => expect(vi.mocked(Menu.new)).toHaveBeenCalled());
-		const show = vi
-			.mocked(MenuItem.new)
-			.mock.calls.map(([options]) => options)
-			.find((options) => options.text === "Show in source");
-
-		show?.action?.("Show in source");
+		await waitFor(() => expect(nativeMenus.openedCount).toBe(1));
+		nativeMenus.press("Show in source");
 		await tick();
 
 		expect(viewportOf(container).scrollTop).toBe(
@@ -6641,17 +6600,9 @@ describe("DiffPanel hunk navigation", () => {
 				onlinehistory: () => {},
 			},
 		});
-		const { Menu, MenuItem } = await import("@tauri-apps/api/menu");
-		vi.mocked(Menu.new).mockClear();
-		vi.mocked(MenuItem.new).mockClear();
 		await fireEvent.contextMenu(await screen.findByText("gone paragraph"));
-		await waitFor(() => expect(vi.mocked(Menu.new)).toHaveBeenCalled());
-		const show = vi
-			.mocked(MenuItem.new)
-			.mock.calls.map(([options]) => options)
-			.find((options) => options.text === "Show in source");
-
-		show?.action?.("Show in source");
+		await waitFor(() => expect(nativeMenus.openedCount).toBe(1));
+		nativeMenus.press("Show in source");
 		await tick();
 
 		expect(viewportOf(container).scrollTop).toBe(
@@ -7500,7 +7451,8 @@ describe("line credit", () => {
 		}
 
 		async function chooseOption(text: string) {
-			(await moreItem(text)).action?.(text);
+			await moreItem(text);
+			nativeMenus.press(text);
 		}
 
 		it("are offered in More with the blame column closed", async () => {
@@ -7508,11 +7460,8 @@ describe("line credit", () => {
 
 			await openMore();
 
-			const { Submenu } = await menuApi();
 			await waitFor(() =>
-				expect(vi.mocked(Submenu.new)).toHaveBeenCalledWith(
-					expect.objectContaining({ text: "Blame options" }),
-				),
+				expect(nativeMenus.labels()).toContain("Blame options"),
 			);
 			expect(screen.getByRole("button", { name: BLAME })).toHaveAttribute(
 				"aria-pressed",
@@ -7665,17 +7614,12 @@ describe("line credit", () => {
 		const shown: (FileAtCommit | null)[] = [];
 		renderCommit({ onopenbefore: (author) => shown.push(author.before) });
 		await fireEvent.click(screen.getByRole("button", { name: BLAME }));
-		const { Menu, MenuItem } = await menuApi();
 
 		await fireEvent.contextMenu(
 			(await screen.findAllByRole("button", { name: RUN }))[0],
 		);
-		await waitFor(() => expect(vi.mocked(Menu.new)).toHaveBeenCalled());
-		const before = vi
-			.mocked(MenuItem.new)
-			.mock.calls.map(([options]) => options)
-			.find((options) => options.text === "Show File Before This Change");
-		before?.action?.("Show File Before This Change");
+		await waitFor(() => expect(nativeMenus.openedCount).toBe(1));
+		nativeMenus.press("Show File Before This Change");
 
 		expect(shown).toEqual([{ commit: "fade", path: "src/main.ts" }]);
 	});

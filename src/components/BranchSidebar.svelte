@@ -3,7 +3,11 @@ import Archive from "@lucide/svelte/icons/archive";
 import Search from "@lucide/svelte/icons/search";
 import { onDestroy, untrack } from "svelte";
 import { deleteBranch } from "../lib/branch-delete.js";
-import { mergeBranch, rebaseBranch } from "../lib/branch-op.js";
+import {
+	integrationEntries,
+	interactiveRebaseEntry,
+	type MenuRef,
+} from "../lib/branch-menu.js";
 import {
 	CHECKOUT_CONFLICT_MESSAGE,
 	checkedOutMessage,
@@ -13,15 +17,16 @@ import {
 import { createCoalescedTask } from "../lib/coalesced-task.js";
 import { reportErrorToast } from "../lib/error-report.js";
 import { filterShortcut } from "../lib/filter-shortcut.js";
+import type { FormRequest } from "../lib/form-request.js";
 import { safeInvoke, trackPending } from "../lib/invoke.js";
-import { nativeMenu } from "../lib/native-menu.js";
+import { type MenuGroup, popupMenu } from "../lib/native-menu.js";
 import {
 	branchRemoteMenuGroup,
 	deleteRemoteBranch,
 	listRemotes,
-	renameBranch,
 	runTagAction,
 } from "../lib/ref-actions.js";
+import { renameForm } from "../lib/ref-menu.js";
 import {
 	EVERYTHING_VISIBLE,
 	groupState,
@@ -554,24 +559,13 @@ async function handleStashSave() {
 
 async function showStashEntryMenu(e: MouseEvent, stash: StashEntry) {
 	e.preventDefault();
-	const { Menu, MenuItem } = await nativeMenu();
-	const menu = await Menu.new({
-		items: [
-			await MenuItem.new({
-				text: "Pop",
-				action: () => handleStashPop(stash.oid),
-			}),
-			await MenuItem.new({
-				text: "Apply",
-				action: () => handleStashApply(stash.oid),
-			}),
-			await MenuItem.new({
-				text: "Drop",
-				action: () => handleStashDrop(stash),
-			}),
+	await popupMenu([
+		[
+			{ text: "Pop", action: () => handleStashPop(stash.oid) },
+			{ text: "Apply", action: () => handleStashApply(stash.oid) },
+			{ text: "Drop", action: () => handleStashDrop(stash) },
 		],
-	});
-	await menu.popup();
+	]);
 }
 
 async function handleStashPop(oid: string) {
@@ -590,22 +584,11 @@ async function handleStashDrop(stash: StashEntry) {
 	if (dropped) await loadRefs(repoPath);
 }
 
-// --- Branch/Tag context menu support ---
+let form = $state.raw<FormRequest | null>(null);
 
-interface DialogConfig {
-	title: string;
-	fields: {
-		key: string;
-		label: string;
-		placeholder?: string;
-		required?: boolean;
-		defaultValue?: string;
-	}[];
-	onsubmit: (values: Record<string, string>) => void;
-}
-let dialogConfig = $state<DialogConfig | null>(null);
-function closeDialog() {
-	dialogConfig = null;
+function submitForm({ onsubmit }: FormRequest, values: Record<string, string>) {
+	form = null;
+	void onsubmit(values);
 }
 
 async function handleDeleteBranch(branchName: string) {
@@ -625,26 +608,6 @@ async function handleDeleteBranch(branchName: string) {
 	}
 }
 
-function handleRenameBranch(branchName: string) {
-	dialogConfig = {
-		title: "Rename Branch",
-		fields: [
-			{
-				key: "name",
-				label: "New name",
-				required: true,
-				defaultValue: branchName,
-			},
-		],
-		onsubmit: async (values) => {
-			closeDialog();
-			if (await renameBranch(repoPath, { from: branchName, to: values.name })) {
-				await refreshAfterAction();
-			}
-		},
-	};
-}
-
 async function refreshAfterAction() {
 	await loadRefs(repoPath);
 	onrefreshed?.();
@@ -662,17 +625,24 @@ async function handleDeleteRemoteBranch(fullRefName: string) {
 	}
 }
 
-function handleMergeBranch(branch: string) {
-	return mergeBranch({
-		repoPath,
-		branch,
-		openMessageEditor: onopenmessageeditor,
-		onDone: refreshAfterAction,
-	});
-}
+/** What brings `ref` and the checked-out branch together, or nothing while HEAD
+ *  is detached. */
+function together(ref: MenuRef, target = ref.refName): MenuGroup {
+	const head = refs?.local.find((branch) => branch.is_head)?.name;
+	if (!head) return [];
 
-function handleRebaseBranch(ontoBranch: string) {
-	return rebaseBranch({ repoPath, ontoBranch, onDone: refreshAfterAction });
+	return [
+		...integrationEntries(
+			{ ...ref, refName: target },
+			{
+				repoPath,
+				head,
+				openMessageEditor: onopenmessageeditor,
+				onDone: refreshAfterAction,
+			},
+		),
+		interactiveRebaseEntry(ref, onopenrebaseeditor),
+	];
 }
 
 async function showBranchContextMenu(
@@ -680,59 +650,35 @@ async function showBranchContextMenu(
 	branchName: string,
 	isHead: boolean,
 ) {
-	const { Menu, MenuItem, PredefinedMenuItem } = await nativeMenu();
-	const headBranchName = refs?.local.find((b) => b.is_head)?.name;
-	const menu = await Menu.new({
-		items: [
-			await MenuItem.new({
+	await popupMenu([
+		[
+			{
 				text: "Checkout",
 				enabled: !isHead,
-				action: () => {
-					handleCheckout(branchName);
-				},
-			}),
-			...(!isHead && headBranchName
-				? [
-						await MenuItem.new({
-							text: `Merge ${branchName} into ${headBranchName}`,
-							action: () => handleMergeBranch(branchName),
-						}),
-						await MenuItem.new({
-							text: `Rebase ${headBranchName} onto ${branchName}`,
-							action: () => handleRebaseBranch(branchName),
-						}),
-						await MenuItem.new({
-							text: `Interactive Rebase ${branchName}...`,
-							action: () => {
-								onopenrebaseeditor?.({
-									kind: "branch",
-									refName: localRefName(branchName),
-								});
-							},
-						}),
-					]
-				: []),
-			await PredefinedMenuItem.new({ item: "Separator" }),
-			...(await branchRemoteMenuGroup(
-				repoPath,
-				branchName,
-				isHead,
-				remoteState,
-			)),
-			await MenuItem.new({
+				action: () => handleCheckout(branchName),
+			},
+			...(isHead
+				? []
+				: together(
+						{ shown: branchName, refName: localRefName(branchName) },
+						branchName,
+					)),
+		],
+		await branchRemoteMenuGroup(repoPath, branchName, isHead, remoteState),
+		[
+			{
 				text: "Rename…",
 				action: () => {
-					handleRenameBranch(branchName);
+					form = renameForm(repoPath, branchName, refreshAfterAction);
 				},
-			}),
-			await MenuItem.new({
+			},
+			{
 				text: "Delete",
 				enabled: !isHead,
 				action: () => handleDeleteBranch(branchName),
-			}),
+			},
 		],
-	});
-	await menu.popup();
+	]);
 }
 
 async function showTagContextMenu(_e: MouseEvent, tagShortName: string) {
@@ -744,41 +690,19 @@ async function showTagContextMenu(_e: MouseEvent, tagShortName: string) {
 }
 
 async function showRemoteContextMenu(name: string) {
-	const refName = remoteRefName(name);
-	const { Menu, MenuItem, PredefinedMenuItem } = await nativeMenu();
-	const headBranchName = refs?.local.find((b) => b.is_head)?.name;
-	const menu = await Menu.new({
-		items: [
-			...(headBranchName
-				? [
-						await MenuItem.new({
-							text: `Merge ${name} into ${headBranchName}`,
-							action: () => handleMergeBranch(refName),
-						}),
-						await MenuItem.new({
-							text: `Rebase ${headBranchName} onto ${name}`,
-							action: () => handleRebaseBranch(refName),
-						}),
-						await MenuItem.new({
-							text: `Interactive Rebase ${name}...`,
-							action: () => {
-								onopenrebaseeditor?.({ kind: "branch", refName });
-							},
-						}),
-						await PredefinedMenuItem.new({ item: "Separator" }),
-					]
-				: []),
-			await MenuItem.new({
+	await popupMenu([
+		together({ shown: name, refName: remoteRefName(name) }),
+		[
+			{
 				text: "Delete",
 				enabled: !remoteState.isRunning,
 				action: () => handleDeleteRemoteBranch(name),
-			}),
+			},
 		],
-	});
-	await menu.popup();
+	]);
 }
 registerUpdateBlocker(() =>
-	showStashForm || showCreateInput || dialogConfig !== null
+	showStashForm || showCreateInput || form !== null
 		? "Finish or cancel the branch or stash form before restarting."
 		: null,
 );
@@ -1043,13 +967,14 @@ registerUpdateBlocker(() =>
 		{/if}
 	</div>
 
-	{#if dialogConfig}
+	{#if form}
+		{@const request = form}
 		<InputDialog
-			title={dialogConfig.title}
-			confirmLabel="Rename branch"
-			fields={dialogConfig.fields}
-			onsubmit={dialogConfig.onsubmit}
-			oncancel={closeDialog}
+			title={request.title}
+			confirmLabel={request.confirmLabel}
+			fields={request.fields}
+			onsubmit={(values) => submitForm(request, values)}
+			oncancel={() => (form = null)}
 		/>
 	{/if}
 </aside>
