@@ -45,7 +45,7 @@ LASTING_STATE = {
 # The one place Trunk itself leaves lasting state, because the user turned it on and it is
 # meant to outlive the app: what a call may be in, and why. A tool or test still may not.
 DIRECTED = {
-    ('launchctl', 'src-tauri/src/sharing/mac.rs'):
+    ('launchctl', 'src-tauri/src/sharing/mac/launchd.rs'):
         'the Sharing setting loads its launch agent when the user turns sharing on and boots it out when they turn '
         'it off (docs/decisions/2026-12-03-machines-reach-each-other-through-tailscale-serve.md)',
 }

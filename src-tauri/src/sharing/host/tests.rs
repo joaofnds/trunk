@@ -1,0 +1,53 @@
+use super::*;
+
+#[test]
+fn the_listeners_files_are_kept_in_the_data_folder_given() {
+    let home = tempfile::tempdir().unwrap();
+    let data = tempfile::tempdir().unwrap();
+    let folders = Folders::new(home.path().to_owned(), data.path().to_owned()).unwrap();
+
+    let shared = places(
+        crate::app_identity::RELEASED,
+        home.path().join("trunk"),
+        &folders,
+    );
+
+    assert_eq!(
+        (
+            shared.data,
+            shared.last_exit,
+            shared.refusals,
+            shared.secret
+        ),
+        (
+            data.path().to_owned(),
+            crate::serve::last_exit::within(data.path()),
+            crate::serve::refusals::within(data.path()),
+            crate::serve::secret::within(data.path()),
+        )
+    );
+}
+
+#[test]
+fn another_system_shares_nothing_and_needs_no_home_or_program_to_say_so() {
+    let host = host(
+        crate::app_identity::RELEASED,
+        false,
+        || Err("no folders".to_owned()),
+        || Err(std::io::Error::other("no program")),
+    );
+
+    assert!(matches!(host, Ok(Host::OtherSystem)), "{host:?}");
+}
+
+#[test]
+fn a_mac_whose_folders_cannot_be_told_says_why() {
+    let host = host(
+        crate::app_identity::RELEASED,
+        true,
+        || Err("no home".to_owned()),
+        || Ok("/Applications/Trunk.app/Contents/MacOS/trunk".into()),
+    );
+
+    assert_eq!(host.unwrap_err(), "no home");
+}

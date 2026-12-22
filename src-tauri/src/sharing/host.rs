@@ -1,0 +1,74 @@
+use std::path::PathBuf;
+
+use super::agent;
+use super::folders::Folders;
+
+/// The system Trunk runs on, as far as sharing goes.
+#[derive(Debug, Clone)]
+pub enum Host {
+    /// A Mac, with sharing's files at these places.
+    Mac(Places),
+    /// A system other than macOS, where sharing is not built.
+    OtherSystem,
+}
+
+/// Where sharing keeps its files, and the Trunk that would share.
+#[derive(Debug, Clone)]
+pub struct Places {
+    pub plist: PathBuf,
+    /// The folder the listener keeps its files and store in.
+    pub data: PathBuf,
+    pub last_exit: PathBuf,
+    /// The log of why the listener refused each connection.
+    pub refusals: PathBuf,
+    /// The secret the listener admits requests by.
+    pub secret: PathBuf,
+    /// This Trunk's program, which the plist names when it turns sharing on.
+    pub program: PathBuf,
+    /// Why this Trunk cannot share, if it cannot: it is another build than the
+    /// released one, or it is not installed in Applications.
+    pub cannot_share: Option<String>,
+}
+
+/// What the Trunk built under `identifier` shares from.
+///
+/// A Mac (`macos`) keeps sharing's files in its `folders`, beside this Trunk's
+/// `program`. Another system, where sharing is not built, asks for neither.
+///
+/// # Errors
+///
+/// Returns why, in words a user is shown, when a Mac's folders or this Trunk's
+/// program cannot be told.
+pub fn host(
+    identifier: &str,
+    macos: bool,
+    folders: impl FnOnce() -> Result<Folders, String>,
+    program: impl FnOnce() -> std::io::Result<PathBuf>,
+) -> Result<Host, String> {
+    if !macos {
+        return Ok(Host::OtherSystem);
+    }
+    let program =
+        program().map_err(|error| format!("Trunk cannot tell where it runs from: {error}"))?;
+    let folders = folders()?;
+
+    Ok(Host::Mac(places(identifier, program, &folders)))
+}
+
+/// Where the Trunk built under `identifier`, running as `program`, keeps sharing's
+/// files in `folders`, and whether it may share.
+#[must_use]
+pub fn places(identifier: &str, program: PathBuf, folders: &Folders) -> Places {
+    Places {
+        plist: agent::plist_path(&folders.home),
+        data: folders.data.clone(),
+        last_exit: crate::serve::last_exit::within(&folders.data),
+        refusals: crate::serve::refusals::within(&folders.data),
+        secret: crate::serve::secret::within(&folders.data),
+        cannot_share: agent::installed(&program, &folders.home, identifier).err(),
+        program,
+    }
+}
+
+#[cfg(test)]
+mod tests;

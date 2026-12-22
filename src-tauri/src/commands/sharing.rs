@@ -9,8 +9,9 @@ use trunk_git::environment::Environment;
 
 use crate::serve::secret::Secret;
 use crate::sharing::agent::TIME_TO_STOP;
-use crate::sharing::mac::Mac;
-use crate::sharing::state::{self, Host, State, TurnedOff, Wait, Waits};
+use crate::sharing::{
+    self, Host, Mac, State, TurnedOff, Wait, Waits, one_at_a_time, read, turn_off, turn_on,
+};
 
 /// How long a listener launchd started is given to answer. It binds its port in
 /// milliseconds, once dscl has listed the accounts.
@@ -20,10 +21,10 @@ const TIME_TO_LISTEN: Duration = Duration::from_secs(10);
 const LOOK_AGAIN: Duration = Duration::from_millis(100);
 
 fn host<R: Runtime>(app: &AppHandle<R>) -> Result<Host, String> {
-    crate::sharing::host(
+    sharing::host(
         &app.config().identifier,
         cfg!(target_os = "macos"),
-        || crate::sharing::folders(&app.state::<Environment>()),
+        || sharing::folders(&app.state::<Environment>()),
         std::env::current_exe,
     )
 }
@@ -59,7 +60,7 @@ pub async fn sharing_state<R: Runtime>(
     app: AppHandle<R>,
 ) -> Result<State, String> {
     let host = host(&app)?;
-    Ok(state::read(&mac(&app), &host).await)
+    Ok(read(&mac(&app), &host).await)
 }
 
 /// Turn sharing on, and say how it stands then.
@@ -75,7 +76,7 @@ pub async fn sharing_turn_on<R: Runtime>(
     let host = host(&app)?;
     let secret = Secret::fresh()
         .map_err(|error| format!("A secret for the listener could not be made: {error}"))?;
-    state::one_at_a_time(async { state::turn_on(&mac(&app), &host, &secret, &waits()).await }).await
+    one_at_a_time(async { turn_on(&mac(&app), &host, &secret, &waits()).await }).await
 }
 
 /// Turn sharing off, and say how it stands then and what was left.
@@ -89,7 +90,7 @@ pub async fn sharing_turn_off<R: Runtime>(
     app: AppHandle<R>,
 ) -> Result<TurnedOff, String> {
     let host = host(&app)?;
-    Ok(state::one_at_a_time(async { state::turn_off(&mac(&app), &host, &waits()).await }).await)
+    Ok(one_at_a_time(async { turn_off(&mac(&app), &host, &waits()).await }).await)
 }
 
 /// Open System Settings at Login Items, where the user turned the listener off.

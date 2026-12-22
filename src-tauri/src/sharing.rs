@@ -1,0 +1,34 @@
+//! Sharing, the setting that lets the user's other machines open this Mac's
+//! repositories.
+//!
+//! Turned on, a listener answers them over the tailnet with no Trunk window open
+//! here (`docs/decisions/2026-12-03-machines-reach-each-other-through-tailscale-serve.md`).
+
+pub mod agent;
+mod folders;
+mod host;
+mod look;
+mod mac;
+mod one_at_a_time;
+mod remove_if_there;
+mod repair;
+mod state;
+mod system;
+mod turn_off;
+mod turn_on;
+mod waits;
+
+#[cfg(test)]
+mod fixture;
+
+pub use folders::folders;
+pub use host::{Host, host, places};
+pub use mac::Mac;
+pub(crate) use one_at_a_time::one_at_a_time;
+pub use repair::repair;
+pub use state::State;
+pub(crate) use state::read;
+pub use turn_off::TurnedOff;
+pub(crate) use turn_off::turn_off;
+pub(crate) use turn_on::turn_on;
+pub(crate) use waits::{Wait, Waits};
