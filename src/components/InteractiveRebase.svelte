@@ -5,9 +5,9 @@ import type { RebasePreview } from "../lib/rebase-preview.svelte.js";
 import type { DrawnPane } from "../lib/side-panes.svelte.js";
 import type { DiffRequestOptions } from "../lib/types.js";
 import Splitter from "../lib/ui/Splitter.svelte";
-import type CommitDetail from "./CommitDetail.svelte";
 import type DiffPanel from "./DiffPanel.svelte";
 import LazyView from "./LazyView.svelte";
+import type { CommitDetailContext } from "./pane-context.js";
 import type { repoPanels } from "./repo-panels.js";
 
 type Searchable = { openFind(): void };
@@ -36,11 +36,7 @@ interface Props {
 		| "takesComments"
 		| "viewComments"
 	>;
-	/** What these details take from the window, as each commit's in it do. */
-	detailContext: Omit<
-		ComponentProps<typeof CommitDetail>,
-		"commitDetail" | "fileDiffs" | "onclose" | "onfileselect" | "selectedFile"
-	>;
+	detailContext: CommitDetailContext;
 	onready?: () => void;
 }
 

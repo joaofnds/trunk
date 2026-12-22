@@ -13,6 +13,7 @@ import { Comparison } from "../lib/comparison.svelte.js";
 import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import type { ReadingLine } from "../lib/diff-rows.js";
 import { DirtyCounts } from "../lib/dirty-counts.svelte.js";
+import { keepDraftsThroughUpdate } from "../lib/drafts-for-update.js";
 import type { FinderPurpose } from "../lib/file-finder.js";
 import { FileFinderRequest } from "../lib/file-finder-request.svelte.js";
 import { GitFileHistories } from "../lib/file-history.js";
@@ -20,7 +21,7 @@ import {
 	FileHistoryVisit,
 	type PressTarget,
 } from "../lib/file-history-visit.svelte.js";
-import { fileKey } from "../lib/file-status.js";
+import { FileOpening } from "../lib/file-opening.js";
 import { GitFileVersions, VersionRead } from "../lib/file-version.svelte.js";
 import { FindRequest } from "../lib/find-request.svelte.js";
 import { openFocusedFind } from "../lib/find-scope.js";
@@ -40,11 +41,10 @@ import {
 	type MergePicksStore,
 	mergeDraftBlocker,
 } from "../lib/merge-picks.js";
-import { OpenDiffs, type ShownDiff } from "../lib/open-diffs.svelte.js";
+import { OpenDiffs } from "../lib/open-diffs.svelte.js";
 import { RebasePreview } from "../lib/rebase-preview.svelte.js";
 import { RefreshSignals } from "../lib/refresh-signals.svelte.js";
 import type { RemoteState } from "../lib/remote-state.svelte.js";
-import { afterRev, beforeRev } from "../lib/rev-spec.js";
 import { createReviewComments } from "../lib/review-comments.svelte.js";
 import {
 	batchCommitHashLookups,
@@ -58,21 +58,13 @@ import {
 	type ReviewEditorStore,
 } from "../lib/review-editors.svelte.js";
 import { ALL_THREADS, badgeFor } from "../lib/review-filter.js";
-import {
-	createReviewSession,
-	type ReviewJump,
-	reviewJumpFor,
-} from "../lib/review-session.svelte.js";
-import { initials, provideReviewer } from "../lib/reviewer.svelte.js";
+import { ReviewJumps } from "../lib/review-jump.svelte.js";
+import { createReviewSession } from "../lib/review-session.svelte.js";
+import { provideSigningReviewer } from "../lib/reviewer.svelte.js";
 import { sameData } from "../lib/same-data.js";
 import { createSavedCommitDraft } from "../lib/saved-commit-draft.svelte.js";
 import { getScheduler } from "../lib/scheduler.js";
-import {
-	type ChangedFile,
-	type DiffSides,
-	type ShownFile,
-	shownFileOf,
-} from "../lib/shown-file.js";
+import type { ShownFile } from "../lib/shown-file.js";
 import {
 	createSidePanes,
 	reportPaneLayoutUnsaved,
@@ -80,9 +72,6 @@ import {
 import { StagingSelection } from "../lib/staging-selection.svelte.js";
 import {
 	changeTreeViewEnabled,
-	clearReviewUpdateSnapshot,
-	flushCommitDraftForUpdate,
-	flushReviewComposerForUpdate,
 	setLeftPaneWidth,
 	setRightPaneWidth,
 	treeViewPreference,
@@ -92,7 +81,6 @@ import { clearErrorsSaying, showToast } from "../lib/toast.svelte.js";
 import type {
 	ContentMode,
 	DiffRequestOptions,
-	FileDiff,
 	GraphResponse,
 	ReviewFilter,
 	ReviewTone,
@@ -100,10 +88,7 @@ import type {
 	Thread,
 	ThreadFilter,
 } from "../lib/types.js";
-import Button from "../lib/ui/Button.svelte";
 import Splitter from "../lib/ui/Splitter.svelte";
-import StatusLine from "../lib/ui/StatusLine.svelte";
-import { registerUpdateParticipant } from "../lib/updates-context.js";
 import { isUpdateFrozen } from "../lib/updates-lifecycle.js";
 import type { UncommittedCounts } from "../lib/wip-row.js";
 import {
@@ -114,17 +99,19 @@ import {
 	type StagingFile,
 } from "../lib/working-tree-file.js";
 import BranchSidebar from "./BranchSidebar.svelte";
-import CommitDetailLoading from "./CommitDetailLoading.svelte";
 import CommitGraph from "./CommitGraph.svelte";
+import CommitPane from "./CommitPane.svelte";
 import FileFinder from "./FileFinder.svelte";
 import FileHistoryPanel from "./FileHistoryPanel.svelte";
 import InteractiveRebase from "./InteractiveRebase.svelte";
 import LazyView from "./LazyView.svelte";
 import MachineBand from "./MachineBand.svelte";
+import MergeDraftRecovery from "./MergeDraftRecovery.svelte";
 import MessageEditor from "./MessageEditor.svelte";
 import PushRecoveryPrompt from "./PushRecoveryPrompt.svelte";
 import { repoPanels } from "./repo-panels.js";
 import StagingPanel from "./StagingPanel.svelte";
+import VersionCommit from "./VersionCommit.svelte";
 
 interface Props {
 	panels?: typeof repoPanels;
@@ -158,16 +145,12 @@ interface Props {
 	contentMode: ContentMode;
 	oncontentmodechange: (mode: ContentMode) => void;
 	diffPreferences: DiffPreferences;
-	// Reports whether the active review tab's center pane is showing the review PANEL
-	// (vs. a diff) up to App, so the Toolbar Review button shares one source of truth
-	// with what's rendered: it's lit only when the panel shows, and a click while a
-	// diff is up returns to the panel rather than ending the session.
+	// Tells App whether the center shows the review panel or a diff over it, so
+	// the toolbar's Review button lights only for the panel and otherwise
+	// returns to it.
 	onreviewpanelshowingchange: (showing: boolean) => void;
-	// Reports both Toolbar badge counts up to App: `view` is the current view's
-	// comment count (show-comments toggle badge), `total` is the whole session's
-	// (Review button badge). The predicate (which view's count to report) lives
-	// here because RepoView owns the view state. Optional so the gate stays green
-	// until App provides it.
+	// Tells App what the toolbar's badges count: the comments on the view in
+	// front, and every comment of the active review.
 	oncommentcountschange?: (counts: {
 		view: number;
 		total: number;
@@ -235,11 +218,7 @@ const displayedDiffNotification = createCoalescedTask(scheduler, async () => {
 
 const reviewSession = createReviewSession();
 
-// The single reactive comments source for this tab. Lifted here so
-// ReviewPanel, DiffPanel/diff views, and CommitDetail all read one store with
-// one reviews-changed subscription. repoPath is stable for this tab's RepoView
-// instance (App keys it by tab.id), so the one-time capture is intentional;
-// the rune owns its own listener teardown via destroy().
+// Every view of the tab reads its comments here, so one change reaches them all.
 const reviewComments = createReviewComments(
 	untrack(() => repoPath),
 	scheduler,
@@ -247,24 +226,7 @@ const reviewComments = createReviewComments(
 $effect(() => reviewComments.setActive(tabActive));
 const reviewEditors: ReviewEditorStore = createReviewEditorStore();
 
-// The review draws the reviewer by their initials, read once from the name the
-// repository signs commits with. A repo with no name set, or a read that fails,
-// leaves the person glyph, which is all the initials would replace.
-let reviewerName = $state<string | null>(null);
-void safeInvoke<string | null>("get_user_name", {
-	path: untrack(() => repoPath),
-})
-	.then((name) => {
-		reviewerName = name ?? null;
-	})
-	.catch(() => {
-		reviewerName = null;
-	});
-provideReviewer({
-	get initials() {
-		return reviewerName === null ? null : initials(reviewerName);
-	},
-});
+provideSigningReviewer(untrack(() => repoPath));
 onDestroy(() => reviewComments.destroy());
 
 const editorSessionFor = (host: ReviewEditorHost) => (thread: Thread) =>
@@ -322,7 +284,6 @@ $effect(() => {
 	return () => unlisten?.();
 });
 
-// DiffPanel ref for jump-to-range scroll+highlight.
 let diffPanelRef = $state<{
 	openFind(): void;
 	readingLine(): ReadingLine | null;
@@ -334,85 +295,6 @@ let diffPanelRef = $state<{
 	) => void;
 } | null>(null);
 
-let pendingReviewJump = $state.raw<{
-	thread: Thread;
-	target: ReviewJump;
-	isCurrent: () => boolean;
-} | null>(null);
-
-$effect(() => {
-	const jump = pendingReviewJump;
-	const panel = diffPanelRef;
-	if (!jump) return;
-
-	const { path, startLine, endLine, side } = jump.target;
-	if (!diffs.open || !jump.isCurrent() || path !== diffs.path) {
-		pendingReviewJump = null;
-		return;
-	}
-
-	if (!panel) return;
-
-	pendingReviewJump = null;
-	requestAnimationFrame(() => {
-		if (panel !== diffPanelRef || !jump.isCurrent()) return;
-
-		panel.jumpToThread(jump.thread, startLine, endLine, side);
-	});
-});
-
-function handleReviewJump(thread: Thread) {
-	const target = reviewJumpFor(thread);
-	if (!target) return;
-
-	if (target.commitOid === null) {
-		void openReviewFile(thread, target);
-	} else {
-		void navigation.select(target.commitOid, {
-			open: () => openReviewFile(thread, target),
-			wanted: () => reviewJumpActive(thread),
-			ondropped: () => reviewSession.showPanel(),
-		});
-	}
-}
-
-async function openReviewFile(thread: Thread, target: ReviewJump) {
-	const read =
-		target.commitOid === null
-			? openCurrentFile(target.path)
-			: commitSelection.openFile(target.path);
-	const stillSelected = navigation.intent();
-	const isCurrent = () => stillSelected() && reviewJumpActive(thread);
-
-	await read;
-	if (!isCurrent()) return;
-
-	pendingReviewJump = { thread, target, isCurrent };
-}
-
-function reviewJumpActive(thread: Thread) {
-	return (
-		reviewActive &&
-		reviewMode &&
-		reviewSession.state.rightPaneMode === "diff" &&
-		reviewComments.shownReviewId === thread.review_id
-	);
-}
-
-// The graph is not on screen in review mode, so a commit-header click leaves
-// review mode before selecting the commit.
-async function handleReviewJumpToCommit(oid: string) {
-	navigation.cancelPress();
-	const isCurrent = navigation.intent();
-	commitSelection.expect(oid);
-	onleavereview();
-	await tick();
-	if (!isCurrent()) return;
-
-	await navigation.goTo(oid);
-}
-
-// Per-repo state
 const signals = new RefreshSignals({
 	scheduler,
 	repository: () => repoPath,
@@ -446,7 +328,7 @@ provideReviewCommitLinks({
 	navigate(oid) {
 		if (!tabActive) return;
 		if (showRebaseEditor) void rebase.focus(oid);
-		else if (reviewMode) void handleReviewJumpToCommit(oid);
+		else if (reviewMode) void reviewJumps.toCommit(oid);
 		else void navigation.goTo(oid);
 	},
 });
@@ -506,22 +388,9 @@ const selectedCurrentFile = $derived(currentFileDiff.selected?.path ?? null);
 function openFoundFile(path: string, purpose: FinderPurpose) {
 	if (purpose === "history")
 		pressFileHistory({ side: { type: "workingTree" }, path });
-	void openCurrentFile(path);
+	void files.current(path);
 }
 
-async function openCurrentFile(path: string) {
-	navigation.cancelPress();
-	finder.close();
-	const read = currentFileDiff.open({ path });
-	stagingDiff.close();
-	commitSelection.closeFile();
-	compareDiff.close();
-	if (reviewSession.state.reviewActive) reviewSession.showDiff();
-
-	await read;
-}
-
-// Commit selection (from CommitGraph)
 // A file's history through its renames, and the version of the file the reader
 // stepped to in it, which takes the center over the diff they came from.
 const fileHistory = $derived(
@@ -534,11 +403,6 @@ const fileVersions = $derived(new GitFileVersions(repoPath));
 const versionShown = $derived(fileHistory.version !== null);
 // The version on show and its commit, which the commit pane shows beside it.
 const versionRead = $derived(new VersionRead({ versions: fileVersions }));
-const versionFiles = $derived.by((): FileDiff[] => {
-	const files = fileHistory.changedFiles;
-	return files?.status === "ready" ? [...files.files] : [];
-});
-
 // A version opens its commit in the detail pane, as choosing a commit does.
 $effect(() => {
 	if (!versionShown) return;
@@ -560,22 +424,6 @@ function pressFileHistory(shown: ShownFile) {
 	pressHistory({ kind: "file", shown });
 }
 
-/** Opens the diff of a file a commit's or a comparison's list shows, then
- *  presses for its history beside it, on the side that diff names. */
-function pressListedFileHistory(
-	sides: DiffSides,
-	file: ChangedFile,
-	{ ofCommit }: { ofCommit: boolean },
-) {
-	const path = fileKey(file);
-	void (ofCommit
-		? navigation.openFile(path)
-		: navigation.openComparedFile(path));
-
-	const shown = shownFileOf(sides, file, { ofCommit });
-	if (shown !== null) pressFileHistory(shown);
-}
-
 // The toolbar's history of the file a diff shows, closed by a second press.
 function toggleShownFileHistory(shown: ShownFile) {
 	if (fileHistory.presses({ kind: "file", shown })) fileHistory.close();
@@ -592,30 +440,11 @@ const leftHistory = new LeftHistory({
 function showVersionInGraph(commit: string) {
 	const diff = diffs.shown;
 	leftHistory.leave(() =>
-		diff === null ? Promise.resolve() : reopenDiff(diff),
+		diff === null ? Promise.resolve() : files.again(diff),
 	);
 	handleDiffClose();
-	if (reviewMode) void handleReviewJumpToCommit(commit);
+	if (reviewMode) void reviewJumps.toCommit(commit);
 	else void navigation.goTo(commit);
-}
-
-async function reopenDiff(diff: ShownDiff): Promise<void> {
-	switch (diff.kind) {
-		case "comparison":
-			await navigation.show(diff.selection);
-			await navigation.openComparedFile(diff.path);
-			return;
-		case "commit":
-			await navigation.select(diff.commit, {
-				open: () => navigation.openFileAt(diff.path),
-			});
-			return;
-		case "working tree":
-			await staging.open(diff.selection.path, diff.selection.kind);
-			return;
-		case "current file":
-			await openCurrentFile(diff.path);
-	}
 }
 
 const commitSelection = new CommitSelection({
@@ -634,10 +463,8 @@ const commitSelection = new CommitSelection({
 });
 const selectedCommitOid = $derived(commitSelection.oid);
 const requestedCommitOid = $derived(commitSelection.requestedOid);
-const loadingCommitOid = $derived(commitSelection.loadingOid);
 const historyDetails = commitSelection.details;
 const commitDetail = $derived(historyDetails.detail);
-const commitFileDiffs = $derived(historyDetails.files);
 const commitDiff = commitSelection.diff;
 const selectedCommitFile = $derived(commitDiff.path);
 
@@ -653,9 +480,6 @@ $effect(() => {
 
 const comparison = new Comparison(activeRepository, buildDiffOptions);
 const requestedCompare = $derived(comparison.requested);
-const compare = $derived(comparison.details.pair);
-const compareDiff = comparison.diff;
-const selectedCompareFile = $derived(compareDiff.path);
 const navigation = new CommitNavigation({
 	commit: commitSelection,
 	comparison,
@@ -694,11 +518,21 @@ const staging = new StagingSelection({
 	},
 });
 
+const files = new FileOpening({
+	navigation,
+	commit: commitSelection,
+	comparison,
+	staging,
+	stagingDiff,
+	current: currentFileDiff,
+	session: reviewSession,
+	onopencurrent: () => finder.close(),
+});
+
 function openDetailPane() {
 	if (rightPaneCollapsed) onrightpanecollapsedchange(false);
 }
 
-// CommitGraph component ref -- used to call scrollToOid for ref navigation
 let commitGraphRef = $state<{
 	openFind(): void;
 	scrollToOid: (oid: string, isStillRequested?: () => boolean) => Promise<void>;
@@ -707,10 +541,8 @@ let commitGraphRef = $state<{
 	forgetRevision: () => void;
 } | null>(null);
 
-// Gates CommitGraph's first page load on BranchSidebar's stored-visibility read, so
-// the graph never paints open_repo's unfiltered default first. Starts
-// false on every mount -- RepoView is remounted per repoPath via {#key} in App.svelte,
-// so this does not need its own reset effect.
+// The graph loads its first page once the stored visibility of refs is read, so
+// it never paints a hidden ref first.
 let refVisibilityResolved = $state(false);
 const rebase = new RebasePreview({
 	repository: activeRepository,
@@ -732,6 +564,20 @@ const diffs = new OpenDiffs({
 	current: currentFileDiff,
 	contentMode: () => contentMode,
 	options: buildDiffOptions,
+});
+
+const reviewJumps = new ReviewJumps({
+	navigation,
+	commit: commitSelection,
+	session: reviewSession,
+	openCurrentFile: files.current,
+	openPath: () => (diffs.open ? diffs.path : null),
+	diff: () => diffPanelRef,
+	reviewShown: (thread) =>
+		reviewActive &&
+		reviewMode &&
+		reviewComments.shownReviewId === thread.review_id,
+	leaveReview: () => onleavereview(),
 });
 
 // Review mode holds the window: the reviews in the left pane, the shown review
@@ -836,9 +682,8 @@ const rebaseViewComments = $derived(
 const composerFor = (target: ReviewComposerTarget) =>
 	reviewEditors.composer(target, reviewComments.activeReviewId);
 
-// One presentation projection feeds every count surface. The manager remains
-// raw so lifecycle actions, copy/end, and review inventory never lose settled
-// threads when a filter changes.
+// Every badge counts the filtered threads. The review panel holds them all, so
+// a filter never hides one from what ends, copies or lists the review.
 let presentation = $derived(
 	buildCommentCounts(
 		reviewComments.threads,
@@ -898,12 +743,8 @@ const viewBadge = $derived(badgeFor(currentViewComments, reviewFilter));
 // panel it opens.
 const reviewBadge = $derived(badgeFor(reviewComments.threads, threadFilter));
 
-// Report both counts up through untrack: App's setCommentCounts copies the
-// counts map (`new Map(commentCounts)`) before writing it, so calling the
-// callback inside a tracked effect would make this effect depend on the very
-// state it writes → effect_update_depth_exceeded. Reading both derived values
-// before the untrack callback keeps the report one-way yet re-fires when either
-// count changes.
+// App copies the map it writes these counts to, so an effect that tracked the
+// callback would run on the state it changes, without end.
 $effect(() => {
 	const counts = {
 		view: viewBadge.count,
@@ -983,7 +824,7 @@ const reviewDraft = createReviewDraftRecovery({
 	repository: activeRepository,
 	comments: reviewComments,
 	editors: reviewEditors,
-	open: openCommentedFile,
+	open: files.commented,
 	shows: (target, reviewId) =>
 		composerFor(diffs.composerTarget) ===
 			reviewEditors.composer(target, reviewId) &&
@@ -991,55 +832,17 @@ const reviewDraft = createReviewDraftRecovery({
 		!diffs.error,
 });
 
-async function openCommentedFile(target: ReviewComposerTarget) {
-	if (target.context !== "normal" || !target.filePath)
-		throw new Error("The saved comment view cannot be restored.");
-
-	if (target.kind === "commit" && target.commitOid) {
-		await navigation.select(target.commitOid);
-		await commitSelection.openFile(target.filePath);
-	} else if (target.kind === "staged" || target.kind === "unstaged") {
-		await staging.open(target.filePath, target.kind);
-	} else {
-		await openCurrentFile(target.filePath);
-	}
-}
-
 void Promise.all([savedDraft.restored, reviewDraft.finished]).then(() => {
 	if (repoViewActive) onrecoveryready?.(savedDraft.error ?? reviewDraft.error);
 });
 
-registerUpdateParticipant({
-	capture: () => {
-		const draft = {
-			subject: commitFormSession.draftSubject,
-			body: commitFormSession.draftBody,
-		};
-		const review = reviewEditors.captureUpdate();
-		const path = repoPath;
-		return {
-			generation: JSON.stringify([
-				path,
-				draft,
-				review.generation,
-				savedDraft.loaded,
-				reviewDraft.loaded,
-			]),
-			blocker:
-				savedDraft.error ??
-				(!savedDraft.loaded || !reviewDraft.loaded
-					? "Wait for saved drafts to finish loading before restarting."
-					: (reviewDraft.error ??
-						review.blocker ??
-						mergeDraftBlocker(mergePicks, path, "restarting"))),
-			flush: async (permit) => {
-				savedDraft.forgetUnsaved();
-				await flushCommitDraftForUpdate(path, draft, permit);
-				await flushReviewComposerForUpdate(path, review.composer, permit);
-			},
-			discard: () => clearReviewUpdateSnapshot(path),
-		};
-	},
+keepDraftsThroughUpdate({
+	repository: () => repoPath,
+	form: commitFormSession,
+	editors: reviewEditors,
+	mergePicks: () => mergePicks,
+	savedCommit: savedDraft,
+	savedComment: reviewDraft,
 });
 
 /** What an Escape closes, the topmost thing over the graph first. */
@@ -1097,9 +900,6 @@ function handleMouseup(e: MouseEvent) {
 	leftHistory.goBack();
 }
 
-// Single MessageEditor instance hosted here. The title is a $props on
-// MessageEditor set BEFORE open(), so we flip a reactive $state var per
-// operation: "Merge commit message" for merge, "Revert commit message" for revert.
 let messageEditorRef = $state<MessageEditor | null>(null);
 let editorTitle = $state("Merge commit message");
 async function handleOpenMessageEditor(
@@ -1225,17 +1025,8 @@ $effect(() => {
 						{@attach inertWhile(versionShown)}
 					>
 						{#if reviewMode}
-							<!-- Review panel claims the center pane. When the user selects a
-		             commit/file/ref (or jumps from a comment), rightPaneMode flips to 'diff' and
-		             the SAME full DiffPanel below renders — with the correct per-source diffKind
-		             and the complete handler set — rather than a separate stripped mount. The old
-		             diffKind="commit" clone here rendered every review diff (including dirty files
-		             reached via the panel→diff swap) as a commit diff, which dropped the staging
-		             buttons and mis-resolved comment anchors. The panel stays
-		             mounted, hidden, while that diff shows, so closing the diff returns to the
-		             thread the jump left from rather than to the top of a fresh panel. Wrapper uses
-		             height:100% (not flex:1) so the ReviewPanel scroll body has a constrained
-		             height — its parent .flex-1 is a flex *child*. -->
+							<!-- The panel stays mounted, hidden, while a diff opened from it shows, so
+							     closing that diff returns to the thread the reader left. -->
 							<div
 								class="flex flex-col h-full min-h-0 overflow-hidden"
 								hidden={!reviewPanelShown}
@@ -1255,10 +1046,10 @@ $effect(() => {
 											{onthreadfilterchange}
 											editorSessionForThread={editorSessionForPanelThread}
 											{editorNoteSessionFor}
-											onJump={handleReviewJump}
-											onJumpToCommit={handleReviewJumpToCommit}
+											onJump={(thread) => reviewJumps.toThread(thread)}
+											onJumpToCommit={(oid) => reviewJumps.toCommit(oid)}
 											oncommentonfile={() => void finder.open("comment")}
-											onopenfile={openCurrentFile}
+											onopenfile={files.current}
 											headBranch={headBranch ?? null}
 											{tabActive}
 											shown={reviewPanelShown}
@@ -1273,7 +1064,7 @@ $effect(() => {
 						{#if showMergeEditor && selectedFile}
 							{@const conflictedFile = selectedFile}
 							<!-- Kept mounted under the review panel like the diff below, so the
-		             sides taken and the text typed survive the review. -->
+							     sides taken and the text typed survive the review. -->
 							<div
 								class="absolute inset-0"
 								class:invisible={reviewPanelShown}
@@ -1305,12 +1096,8 @@ $effect(() => {
 								</LazyView>
 							</div>
 						{:else if diffs.open}
-							<!-- Single DiffPanel mount, shared by normal and review mode. In review mode
-		             rightPaneMode==='diff' routes here; bind:this exposes the
-		             jump-to-comment scroll seam, and onclose returns to the review panel.
-		             While the review panel holds the pane the diff stays mounted under it,
-		             hidden and inert, the way the graph does, so ending the review returns
-		             to the line the user left rather than to the top of a fresh mount. -->
+							<!-- The diff stays mounted under the review panel, hidden and inert, so
+							     ending the review returns to the line the reader left. -->
 							<div
 								class="absolute inset-0"
 								class:invisible={reviewPanelShown}
@@ -1447,129 +1234,60 @@ $effect(() => {
 					class:invisible={versionShown && !showRebaseEditor}
 					{@attach inertWhile(versionShown && !showRebaseEditor)}
 				>
-					{#if compare && comparison.details.detail}
-						{@const comparisonTarget = comparison.details.detail}
-						<LazyView
-							load={panels.ComparePanel}
-							label="comparison"
-							oncancel={() => navigation.closeComparison()}
-						>
-							{#snippet children(ComparePanel)}
-								<ComparePanel
-									base={comparison.details.base}
-									{repoPath}
-									onfilehistory={(file) =>
-										pressListedFileHistory(
-											{
-												before: beforeRev(
-													"commit",
-													null,
-													comparison.details.pair?.baseOid ?? null,
-												),
-												after: afterRev("commit", comparisonTarget.oid),
-											},
-											file,
-											{ ofCommit: false },
-										)}
-									target={comparisonTarget}
-									fileDiffs={comparison.details.files}
-									stat={comparison.details.stat}
-									selectedFile={selectedCompareFile}
-									onfileselect={(path) => navigation.openComparedFile(path)}
-									onswap={() => navigation.swapComparison()}
-									onclose={() => navigation.closeComparison()}
-									{treeViewEnabled}
-									ontreeviewtoggle={handleTreeViewToggle}
-								/>
-							{/snippet}
-						</LazyView>
-					{:else if loadingCommitOid}
-						<CommitDetailLoading
-							oid={loadingCommitOid}
-							awaiting={commitSelection.awaitedMachine}
-							onclose={() => navigation.clear()}
-							nav={navigation.requestedPager}
-							onnavigate={(oid) => navigation.goTo(oid)}
-							pagerKeys={tabActive && !reviewMode && !showRebaseEditor}
-						/>
-					{:else if selectedCommitOid &&
-						commitDetail &&
-						commitSelection.DetailPanel}
-						{@const CommitDetailView = commitSelection.DetailPanel}
-						<CommitDetailView
-							{...detailContext}
-							{commitDetail}
-							onfilehistory={(file) =>
-								pressListedFileHistory(
-									{
-										before: beforeRev(
-											"commit",
-											commitDetail.parent_oids[0] ?? null,
-										),
-										after: afterRev("commit", commitDetail.oid),
-									},
-									file,
-									{ ofCommit: true },
-								)}
-							oncompareparent={(parentOid) =>
-								navigation.compareParent(commitDetail.oid, parentOid)}
-							stat={historyDetails.stat}
-							fileDiffs={commitFileDiffs}
-							selectedFile={selectedCommitFile}
-							onfileselect={(path) => navigation.openFile(path)}
-							onclose={() => navigation.clear()}
-							nav={navigation.pager}
-							navigationNav={navigation.requestedPager}
-							pagerKeys={tabActive && !reviewMode && !showRebaseEditor}
-							onnavigate={(oid) => navigation.goTo(oid)}
-						/>
-					{:else if savedDraft.loaded}
-						{#if staging.unlistedDrafts.length}
-							<section
-								aria-label="Recover merge drafts"
-								class="flex max-h-dropdown-max shrink-0 flex-col items-start gap-1 overflow-auto p-2"
-							>
-								{#each staging.unlistedDrafts as path (path)}
-									<Button
-										size="sm"
-										onclick={() => staging.open(path, "conflicted")}
-										>Recover draft for {path}</Button
-									>
-								{/each}
-							</section>
+					<CommitPane
+						commit={commitSelection}
+						{comparison}
+						{navigation}
+						{panels}
+						{detailContext}
+						pagerKeys={tabActive && !reviewMode && !showRebaseEditor}
+						onfilehistory={pressFileHistory}
+					>
+						{#if savedDraft.loaded}
+							<MergeDraftRecovery
+								paths={staging.unlistedDrafts}
+								onrecover={(path) => staging.open(path, "conflicted")}
+							/>
+							<StagingPanel
+								{mergePicks}
+								bind:this={stagingPanelRef}
+								{repoPath}
+								currentBranch={headBranch}
+								{commitFormSession}
+								onfileselect={(path, kind) => staging.open(path, kind)}
+								ondraftsummaryfocuschange={(focused) =>
+									(draftSummaryFocused = focused)}
+								onfileadvance={(path, kind) => {
+									if (
+										selectedFile?.path === path &&
+										selectedFile?.kind === kind
+									) {
+										staging.advanceFrom(path, kind);
+									}
+								}}
+								selectedPath={selectedFile?.path ?? null}
+								selectedKind={selectedFile?.kind ?? null}
+								onstatuschange={(status) => staging.follow(status)}
+								{treeViewEnabled}
+								ontreeviewtoggle={handleTreeViewToggle}
+								onopenmessageeditor={handleOpenMessageEditor}
+								{reviewComments}
+								commentCounts={presentation.byFile}
+								commentTallies={presentation.tallyByFile}
+								onfilehistory={pressFileHistory}
+							/>
 						{/if}
-						<StagingPanel
-							{mergePicks}
-							bind:this={stagingPanelRef}
-							{repoPath}
-							currentBranch={headBranch}
-							{commitFormSession}
-							onfileselect={(path, kind) => staging.open(path, kind)}
-							ondraftsummaryfocuschange={(focused) =>
-								(draftSummaryFocused = focused)}
-							onfileadvance={(path, kind) => {
-								if (
-									selectedFile?.path === path &&
-									selectedFile?.kind === kind
-								) {
-									staging.advanceFrom(path, kind);
-								}
-							}}
-							selectedPath={selectedFile?.path ?? null}
-							selectedKind={selectedFile?.kind ?? null}
-							onstatuschange={(status) => staging.follow(status)}
-							{treeViewEnabled}
-							ontreeviewtoggle={handleTreeViewToggle}
-							onopenmessageeditor={handleOpenMessageEditor}
-							{reviewComments}
-							commentCounts={presentation.byFile}
-							commentTallies={presentation.tallyByFile}
-							onfilehistory={pressFileHistory}
-						/>
-					{/if}
+					</CommitPane>
 				</div>
 				{#if versionShown && !showRebaseEditor}
-					{@render versionCommit()}
+					<div class="absolute inset-0 flex flex-col">
+						<VersionCommit
+							commitDetail={versionRead.content?.detail ?? null}
+							history={fileHistory}
+							{panels}
+							{detailContext}
+						/>
+					</div>
 				{/if}
 			</div>
 		</div>
@@ -1624,45 +1342,6 @@ $effect(() => {
 	</div>
 {/snippet}
 
-<!-- The commit the version on show comes from, over the pane the reader came
-     from, which stays mounted under it. -->
-{#snippet versionCommit()}
-	{@const detail = versionRead.content?.detail}
-	{@const listed = fileHistory.changedFiles}
-	<div class="absolute inset-0 flex flex-col">
-		{#if listed?.status === "failed"}
-			<div class="shrink-0 px-3 py-2 shadow-hairline">
-				<StatusLine tone="fault">
-					Could not list the commit's files: {listed.message}
-					{#snippet action()}
-						<Button
-							size="sm"
-							onclick={() => void fileHistory.retryChangedFiles()}
-							>Retry</Button
-						>
-					{/snippet}
-				</StatusLine>
-			</div>
-		{/if}
-		{#if detail}
-			<LazyView load={panels.CommitDetail} label="version's commit">
-				{#snippet children(VersionCommitDetail)}
-					<VersionCommitDetail
-						{...detailContext}
-						commitDetail={detail}
-						fileDiffs={versionFiles}
-						selectedFile={fileHistory.version?.path ?? null}
-						onfileselect={(path) => void fileHistory.showFile(path)}
-						onclose={() => void fileHistory.backToDiff()}
-						onfilehistory={(file) => void fileHistory.followFile(fileKey(file))}
-						pagerKeys={false}
-					/>
-				{/snippet}
-			</LazyView>
-		{/if}
-	</div>
-{/snippet}
-
 {#if finder.shown}
 	{@const { purpose, files } = finder.shown}
 	<FileFinder
@@ -1675,6 +1354,4 @@ $effect(() => {
 	/>
 {/if}
 
-<!-- Single MessageEditor host. Renders nothing until open() is called;
-     the threaded onopenmessageeditor callback drives merge/revert message edits. -->
 <MessageEditor bind:this={messageEditorRef} title={editorTitle} />

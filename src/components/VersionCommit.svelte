@@ -1,0 +1,52 @@
+<script lang="ts">
+import type { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
+import { fileKey } from "../lib/file-status.js";
+import type { CommitDetail } from "../lib/types.js";
+import Button from "../lib/ui/Button.svelte";
+import StatusLine from "../lib/ui/StatusLine.svelte";
+import LazyView from "./LazyView.svelte";
+import type { CommitDetailContext } from "./pane-context.js";
+import type { repoPanels } from "./repo-panels.js";
+
+interface Props {
+	/** The commit a file's version on show comes from, once it is read. */
+	commitDetail: CommitDetail | null;
+	history: FileHistoryVisit;
+	panels: typeof repoPanels;
+	detailContext: CommitDetailContext;
+}
+
+const { commitDetail, history, panels, detailContext }: Props = $props();
+
+const listed = $derived(history.changedFiles);
+const files = $derived(listed?.status === "ready" ? [...listed.files] : []);
+</script>
+
+{#if listed?.status === "failed"}
+	<div class="shrink-0 px-3 py-2 shadow-hairline">
+		<StatusLine tone="fault">
+			Could not list the commit's files: {listed.message}
+			{#snippet action()}
+				<Button size="sm" onclick={() => void history.retryChangedFiles()}
+					>Retry</Button
+				>
+			{/snippet}
+		</StatusLine>
+	</div>
+{/if}
+{#if commitDetail}
+	<LazyView load={panels.CommitDetail} label="version's commit">
+		{#snippet children(CommitDetail)}
+			<CommitDetail
+				{...detailContext}
+				{commitDetail}
+				fileDiffs={files}
+				selectedFile={history.version?.path ?? null}
+				onfileselect={(path) => void history.showFile(path)}
+				onclose={() => void history.backToDiff()}
+				onfilehistory={(file) => void history.followFile(fileKey(file))}
+				pagerKeys={false}
+			/>
+		{/snippet}
+	</LazyView>
+{/if}

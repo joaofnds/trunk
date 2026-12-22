@@ -3,6 +3,7 @@
 // reply anywhere under it shows the same face without being handed it.
 
 import { getContext, setContext } from "svelte";
+import { safeInvoke } from "./invoke.js";
 
 export interface Reviewer {
 	/** The first letters of the first and last words of the name, or null
@@ -15,6 +16,29 @@ export const REVIEWER = Symbol("reviewer");
 
 export function provideReviewer(reviewer: Reviewer): void {
 	setContext(REVIEWER, reviewer);
+}
+
+/**
+ * Provides the reviewer by the name `repository` signs its commits with. A
+ * repository with no name set, or whose name could not be read, leaves the
+ * person glyph, which is all the initials would replace.
+ *
+ * Call during component initialisation.
+ */
+export function provideSigningReviewer(repository: string): void {
+	let name = $state<string | null>(null);
+	void safeInvoke<string | null>("get_user_name", { path: repository })
+		.then((signing) => {
+			name = signing ?? null;
+		})
+		.catch(() => {
+			name = null;
+		});
+	provideReviewer({
+		get initials() {
+			return name === null ? null : initials(name);
+		},
+	});
 }
 
 export function reviewer(): Reviewer | undefined {
