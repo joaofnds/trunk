@@ -180,8 +180,8 @@ front: biome svelte-check vitest
 # Everything that touches Rust (~12s, more after an edit)
 rust: fmt clippy clippy-shipped cargo-test
 
-# Run all checks (run before committing)
-check: fmt biome svelte-check clippy clippy-shipped cargo-test vitest graph-sweep-check app-test toolchain-parity mise-parity dev-conf-parity contrast visual machine-hygiene ratchet crate-parity
+# Run all checks, the ones that take milliseconds first (run before committing)
+check: fmt toolchain-parity mise-parity dev-conf-parity crate-parity contrast machine-hygiene graph-sweep-check ratchet biome svelte-check clippy clippy-shipped cargo-test vitest app-test visual
 
 # No tool in the repo leaves state on the machine that outlives it, such as a virtual display WindowServer keeps until it restarts, and the build cache sweep keeps only what a build still reads (milliseconds)
 machine-hygiene:
