@@ -17,7 +17,7 @@ export type DeletePrompt =
 	| { readonly kind: "ask"; readonly message: string }
 	| {
 			readonly kind: "remove";
-			readonly message: string;
+			readonly message: readonly string[];
 			readonly okLabel: string;
 			readonly removal: WorktreeRemoval;
 	  }
@@ -125,21 +125,27 @@ export function deletePrompt(
 		case "offer":
 			return {
 				kind: "remove",
-				message: `'${branch}' is checked out in the worktree at ${pathText(hold.path)}.\n\nRemove that worktree and delete the branch${withLost}? This cannot be undone.${unchecked}`,
+				message: [
+					`'${branch}' is checked out in the worktree at ${pathText(hold.path)}.`,
+					"",
+					`Remove that worktree and delete the branch${withLost}? This cannot be undone.${unchecked}`,
+				],
 				okLabel: "Remove Worktree and Delete",
 				removal: { name: hold.name, path: hold.path, go_ahead: false },
 			};
-		case "warn": {
-			const reasons = hold.reasons
-				.map((reason) => `- ${riskText(reason)}`)
-				.join("\n");
+		case "warn":
 			return {
 				kind: "remove",
-				message: `'${branch}' is checked out in the worktree at ${pathText(hold.path)}, and removing it may lose work:\n\n${reasons}\n\nRemove it anyway and delete the branch${withLost}? This cannot be undone.${unchecked}`,
+				message: [
+					`'${branch}' is checked out in the worktree at ${pathText(hold.path)}, and removing it may lose work:`,
+					"",
+					...hold.reasons.map((reason) => `- ${riskText(reason)}`),
+					"",
+					`Remove it anyway and delete the branch${withLost}? This cannot be undone.${unchecked}`,
+				],
 				okLabel: "Remove Anyway and Delete",
 				removal: { name: hold.name, path: hold.path, go_ahead: true },
 			};
-		}
 		case "refuse":
 			return { kind: "refuse", message: refusalText(branch, hold) };
 	}

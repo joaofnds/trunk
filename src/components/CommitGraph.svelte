@@ -1110,7 +1110,11 @@ async function handleReset(
 		hard: `Hard reset discards your uncommitted changes to tracked files and deletes new files you staged but never committed. Neither can be recovered. Untracked files stay. It leaves ${moving} with only the history of ${commit.short_oid}.`,
 	};
 	const confirmed = await ask(
-		`Reset ${moving} to ${commit.short_oid} "${forDisplay(commit.summary)}"?\n\n${labels[mode]}`,
+		[
+			`Reset ${moving} to ${commit.short_oid} "${forDisplay(commit.summary)}"?`,
+			"",
+			labels[mode],
+		],
 		{
 			title: `Reset (${mode})`,
 			kind: mode === "hard" ? "warning" : "info",

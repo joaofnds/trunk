@@ -421,12 +421,17 @@ const MARKER_NAMES_SHOWN = 5;
 async function confirmResolved(marked: string[]): Promise<boolean> {
 	if (marked.length === 0) return true;
 
-	const shown = marked.slice(0, MARKER_NAMES_SHOWN).join("\n");
 	const rest = marked.length - MARKER_NAMES_SHOWN;
-	const names = rest > 0 ? `${shown}\nand ${rest} more` : shown;
 	const one = marked.length === 1;
 	return ask(
-		`${one ? "This file still holds" : "These files still hold"} conflict markers:\n\n${names}\n\nMark ${one ? "it" : "them"} resolved anyway? The markers will be committed as content.`,
+		[
+			`${one ? "This file still holds" : "These files still hold"} conflict markers:`,
+			"",
+			...marked.slice(0, MARKER_NAMES_SHOWN),
+			...(rest > 0 ? [`and ${rest} more`] : []),
+			"",
+			`Mark ${one ? "it" : "them"} resolved anyway? The markers will be committed as content.`,
+		],
 		{
 			title: "Conflict Markers Remain",
 			kind: "warning",

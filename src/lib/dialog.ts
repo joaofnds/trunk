@@ -4,6 +4,7 @@
  * on the first dialog rather than with the window.
  */
 
+import { flattened } from "./display-text.js";
 import { trackPending } from "./invoke.js";
 
 type Dialog = typeof import("@tauri-apps/plugin-dialog");
@@ -18,10 +19,18 @@ type Question = {
 	readonly okLabel: string;
 };
 
-export const ask = (message: string, question: Question): Promise<boolean> =>
+/** Asks the question, breaking it only between the lines given, so a file or ref
+ *  name in it cannot add a line of its own. */
+export const ask = (
+	message: string | readonly string[],
+	question: Question,
+): Promise<boolean> =>
 	trackPending(
 		plugin().then((dialog) =>
-			dialog.ask(message, { ...question, cancelLabel: "Cancel" }),
+			dialog.ask([message].flat().map(flattened).join("\n"), {
+				...question,
+				cancelLabel: "Cancel",
+			}),
 		),
 	);
 

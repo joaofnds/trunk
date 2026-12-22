@@ -56,9 +56,11 @@ describe("deletePrompt", () => {
 		expect(
 			deletePrompt("topic", { kind: "offer", name: "wt", path: PATH }, 2)
 				.message,
-		).toBe(
-			"'topic' is checked out in the worktree at /work/wt.\n\nRemove that worktree and delete the branch with the 2 commits no other branch or tag contains? This cannot be undone.",
-		);
+		).toEqual([
+			"'topic' is checked out in the worktree at /work/wt.",
+			"",
+			"Remove that worktree and delete the branch with the 2 commits no other branch or tag contains? This cannot be undone.",
+		]);
 	});
 
 	it("offers to remove the worktree that holds it", () => {
@@ -66,8 +68,11 @@ describe("deletePrompt", () => {
 			deletePrompt("topic", { kind: "offer", name: "wt", path: PATH }, 0),
 		).toEqual({
 			kind: "remove",
-			message:
-				"'topic' is checked out in the worktree at /work/wt.\n\nRemove that worktree and delete the branch? This cannot be undone.",
+			message: [
+				"'topic' is checked out in the worktree at /work/wt.",
+				"",
+				"Remove that worktree and delete the branch? This cannot be undone.",
+			],
 			okLabel: "Remove Worktree and Delete",
 			removal: { name: "wt", path: PATH, go_ahead: false },
 		});
@@ -93,14 +98,17 @@ describe("deletePrompt", () => {
 
 		expect(prompt).toEqual({
 			kind: "remove",
-			message:
-				"'topic' is checked out in the worktree at /work/wt, and removing it may lose work:\n\n" +
-				"- It has uncommitted or untracked changes.\n" +
-				"- Its changes could not be checked.\n" +
-				"- It is locked: on a usb stick\n" +
-				"- It is locked.\n" +
-				"- It contains submodules, whose commits may exist only there.\n\n" +
+			message: [
+				"'topic' is checked out in the worktree at /work/wt, and removing it may lose work:",
+				"",
+				"- It has uncommitted or untracked changes.",
+				"- Its changes could not be checked.",
+				"- It is locked: on a usb stick",
+				"- It is locked.",
+				"- It contains submodules, whose commits may exist only there.",
+				"",
 				"Remove it anyway and delete the branch? This cannot be undone.",
+			],
 			okLabel: "Remove Anyway and Delete",
 			removal: { name: "wt", path: PATH, go_ahead: true },
 		});
@@ -118,8 +126,8 @@ describe("deletePrompt", () => {
 			0,
 		);
 
-		expect(prompt.message).toContain("'a�b'");
-		expect(prompt.message).toContain("It is locked: x�y");
+		expect(prompt.message[0]).toContain("'a�b'");
+		expect(prompt.message).toContain("- It is locked: x�y");
 	});
 
 	it("shows a long worktree path whole and flattens its line breaks", () => {
@@ -128,11 +136,11 @@ describe("deletePrompt", () => {
 
 		expect(
 			deletePrompt("topic", { kind: "offer", name: "wt", path: long }, 0)
-				.message,
+				.message[0],
 		).toContain(` ${long}.`);
 		expect(
 			deletePrompt("topic", { kind: "offer", name: "wt", path: broken }, 0)
-				.message,
+				.message[0],
 		).toContain(" /work/a�b.");
 	});
 

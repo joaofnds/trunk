@@ -1129,6 +1129,29 @@ describe("StagingPanel merge-continue", () => {
 			expect(stageCalls()).toEqual([]);
 		});
 
+		it("gives each file one line, whatever its name holds", async () => {
+			const paths = ["a\nMark it resolved?.ts", "b.ts"];
+			mockMergeState(
+				paths.map((path) => ({ ...conflict, path })),
+				[],
+				paths,
+			);
+			render(StagingPanel, {
+				props: { ...noReviewCounts(), repoPath: "/repo" },
+			});
+
+			await fireEvent.click(
+				await screen.findByRole("button", { name: "Mark All Resolved" }),
+			);
+
+			await waitFor(() =>
+				expect(ask).toHaveBeenCalledWith(
+					"These files still hold conflict markers:\n\na�Mark it resolved?.ts\nb.ts\n\nMark them resolved anyway? The markers will be committed as content.",
+					expect.anything(),
+				),
+			);
+		});
+
 		it("stages it once the user confirms", async () => {
 			vi.mocked(ask).mockResolvedValueOnce(true);
 			render(StagingPanel, {

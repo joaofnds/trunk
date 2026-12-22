@@ -170,7 +170,12 @@ function handlePull() {
 
 async function handleForcePush(target: Target) {
 	const confirmed = await ask(
-		`Force push? This overwrites the remote branch.\n\nBranch: ${forDisplay(target.branch)}\nRemote: ${forDisplay(target.remote)}`,
+		[
+			"Force push? This overwrites the remote branch.",
+			"",
+			`Branch: ${forDisplay(target.branch)}`,
+			`Remote: ${forDisplay(target.remote)}`,
+		],
 		{ title: "Force Push", kind: "warning", okLabel: "Force Push" },
 	);
 	if (!confirmed) return;
