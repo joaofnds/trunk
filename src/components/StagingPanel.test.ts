@@ -26,7 +26,7 @@ import {
 import { createFakeReviewComments } from "../__tests__/helpers/fake-review-comments.svelte.js";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub";
 import { nativeMenus } from "../__tests__/helpers/native-menu-fake.js";
-import { noReviewCounts } from "../__tests__/helpers/review-props.js";
+import { stagingPanelProps } from "../__tests__/helpers/staging-props.js";
 import type { MergeSides } from "../lib/command-replies.js";
 import type { CommandName } from "../lib/invoke.js";
 import { safeInvoke } from "../lib/invoke.js";
@@ -189,12 +189,7 @@ describe("StagingPanel", () => {
 
 	it("keeps directory expansion and list view available in a narrow tree header", async () => {
 		stubLayout({ width: 200, height: 700, replace: true });
-		const props = {
-			repoPath: "/repo",
-			treeViewEnabled: true,
-			ontreeviewtoggle: vi.fn(),
-			...noReviewCounts(),
-		};
+		const props = stagingPanelProps({ treeViewEnabled: true });
 		const { rerender } = render(StagingPanel, { props });
 
 		await screen.findByRole("treeitem", { name: /^src/ });
@@ -245,7 +240,7 @@ describe("StagingPanel", () => {
 
 	it("opens matching folders when filtering a collapsed staging tree", async () => {
 		render(StagingPanel, {
-			props: { ...noReviewCounts(), repoPath: "/repo", treeViewEnabled: true },
+			props: stagingPanelProps({ treeViewEnabled: true }),
 		});
 		await screen.findByTitle("src/main.ts");
 		await fireEvent.click(
@@ -282,7 +277,7 @@ describe("StagingPanel", () => {
 				};
 		});
 		render(StagingPanel, {
-			props: { ...noReviewCounts(), repoPath: "/repo", treeViewEnabled: true },
+			props: stagingPanelProps({ treeViewEnabled: true }),
 		});
 
 		await screen.findByTitle("src/deep/one.ts");
@@ -313,17 +308,14 @@ describe("StagingPanel", () => {
 
 	it("renders without crashing", () => {
 		const { container } = render(StagingPanel, {
-			props: {
-				...noReviewCounts(),
-				repoPath: "/test/repo",
-			},
+			props: stagingPanelProps({ repoPath: "/test/repo" }),
 		});
 		expect(container).toBeTruthy();
 	});
 
 	it("paints the bulk actions in the tone each carries", async () => {
 		render(StagingPanel, {
-			props: { ...noReviewCounts(), repoPath: "/test/repo" },
+			props: stagingPanelProps({ repoPath: "/test/repo" }),
 		});
 
 		await waitFor(() => {
@@ -351,7 +343,7 @@ describe("StagingPanel", () => {
 				: Promise.resolve(undefined),
 		);
 		render(StagingPanel, {
-			props: { ...noReviewCounts(), repoPath: "/test/repo" },
+			props: stagingPanelProps({ repoPath: "/test/repo" }),
 		});
 
 		expect(
@@ -365,7 +357,7 @@ describe("StagingPanel", () => {
 
 	it("draws the view switch as a small icon control", async () => {
 		render(StagingPanel, {
-			props: { ...noReviewCounts(), repoPath: "/test/repo" },
+			props: stagingPanelProps({ repoPath: "/test/repo" }),
 		});
 
 		await waitFor(() => {
@@ -375,10 +367,7 @@ describe("StagingPanel", () => {
 
 	it("renders file count header", async () => {
 		render(StagingPanel, {
-			props: {
-				...noReviewCounts(),
-				repoPath: "/test/repo",
-			},
+			props: stagingPanelProps({ repoPath: "/test/repo" }),
 		});
 		// Header shows "{totalCount} file(s) changed" — 1 unstaged + 1 staged = 2
 		await waitFor(() => {
@@ -388,10 +377,7 @@ describe("StagingPanel", () => {
 
 	it("sizes the panel header from the shared panel-header height", async () => {
 		render(StagingPanel, {
-			props: {
-				...noReviewCounts(),
-				repoPath: "/test/repo",
-			},
+			props: stagingPanelProps({ repoPath: "/test/repo" }),
 		});
 
 		const header = (await screen.findByText("2 files changed")).closest(
@@ -417,7 +403,7 @@ describe("StagingPanel", () => {
 			return Promise.resolve(undefined);
 		});
 		render(StagingPanel, {
-			props: { ...noReviewCounts(), repoPath: "/test/repo" },
+			props: stagingPanelProps({ repoPath: "/test/repo" }),
 		});
 
 		const unstaged = await screen.findByTestId("staging-unstaged-section");
@@ -438,7 +424,7 @@ describe("StagingPanel", () => {
 				return { unstaged: [text, raw], staged: [], conflicted: [] };
 			if (cmd === "get_operation_state") return { op_type: "None" };
 		});
-		render(StagingPanel, { props: { ...noReviewCounts(), repoPath: "/repo" } });
+		render(StagingPanel, { props: stagingPanelProps() });
 		const row = stagingRowFor(await screen.findByText("Byte escapes"));
 		await fireEvent.mouseEnter(row);
 		await fireEvent.click(
@@ -474,7 +460,7 @@ describe("StagingPanel", () => {
 			if (cmd === "get_operation_state") return { op_type: "None" };
 		});
 		render(StagingPanel, {
-			props: { ...noReviewCounts(), repoPath: "/repo", treeViewEnabled: true },
+			props: stagingPanelProps({ treeViewEnabled: true }),
 		});
 		const folder = await screen.findByRole("treeitem", {
 			name: /Byte escapes/,
@@ -510,7 +496,7 @@ describe("StagingPanel", () => {
 			if (cmd === "get_operation_state") return { op_type: "None" };
 			if (cmd === "stage_files") staged = true;
 		});
-		render(StagingPanel, { props: { ...noReviewCounts(), repoPath: "/repo" } });
+		render(StagingPanel, { props: stagingPanelProps() });
 		await fireEvent.click(
 			await screen.findByRole("button", { name: "Filter files" }),
 		);
@@ -534,7 +520,7 @@ describe("StagingPanel", () => {
 
 	it("folds a section's files away when its header is clicked", async () => {
 		render(StagingPanel, {
-			props: { ...noReviewCounts(), repoPath: "/test/repo" },
+			props: stagingPanelProps({ repoPath: "/test/repo" }),
 		});
 		const header = await screen.findByRole("button", {
 			name: /Unstaged files/,
@@ -551,7 +537,7 @@ describe("StagingPanel", () => {
 		"keeps both sections open when %s is clicked",
 		async (action) => {
 			render(StagingPanel, {
-				props: { ...noReviewCounts(), repoPath: "/test/repo" },
+				props: stagingPanelProps({ repoPath: "/test/repo" }),
 			});
 
 			await fireEvent.click(
@@ -580,7 +566,7 @@ describe("StagingPanel", () => {
 				vi.mocked(ask).mockResolvedValue(false);
 			});
 			render(StagingPanel, {
-				props: { ...noReviewCounts(), repoPath: "/test/repo" },
+				props: stagingPanelProps({ repoPath: "/test/repo" }),
 			});
 
 			await fireEvent.click(
@@ -601,7 +587,7 @@ describe("StagingPanel", () => {
 		_resetToasts();
 		vi.mocked(ask).mockResolvedValueOnce(true);
 		render(StagingPanel, {
-			props: { ...noReviewCounts(), repoPath: "/test/repo" },
+			props: stagingPanelProps({ repoPath: "/test/repo" }),
 		});
 
 		await fireEvent.click(
@@ -617,11 +603,10 @@ describe("StagingPanel", () => {
 
 	it("renders current branch name when provided", async () => {
 		render(StagingPanel, {
-			props: {
-				...noReviewCounts(),
+			props: stagingPanelProps({
 				repoPath: "/test/repo",
 				currentBranch: "feature/test",
-			},
+			}),
 		});
 		await waitFor(() => {
 			expect(screen.getByText("feature/test")).toBeInTheDocument();
@@ -631,11 +616,10 @@ describe("StagingPanel", () => {
 	it("copies the current branch when its chip is pressed", async () => {
 		vi.mocked(writeText).mockClear();
 		render(StagingPanel, {
-			props: {
-				...noReviewCounts(),
+			props: stagingPanelProps({
 				repoPath: "/test/repo",
 				currentBranch: "feature/test",
-			},
+			}),
 		});
 
 		await fireEvent.click(
@@ -659,7 +643,7 @@ describe("StagingPanel", () => {
 		await reviewComments.refresh();
 
 		render(StagingPanel, {
-			props: {
+			props: stagingPanelProps({
 				repoPath: "/test/repo",
 				reviewComments,
 				commentCounts: new Map([
@@ -670,7 +654,7 @@ describe("StagingPanel", () => {
 					[`${workingTree}\0README.md`, { addressed: 2 }],
 					[`${index}\0src/main.ts`, { done: 1 }],
 				]),
-			},
+			}),
 		});
 
 		await screen.findByText("README.md");
@@ -688,10 +672,7 @@ describe("StagingPanel", () => {
 
 	it("calls get_status on mount with repo path", async () => {
 		render(StagingPanel, {
-			props: {
-				...noReviewCounts(),
-				repoPath: "/my/repo",
-			},
+			props: stagingPanelProps({ repoPath: "/my/repo" }),
 		});
 		await waitFor(() => {
 			expect(mockInvoke).toHaveBeenCalledWith("get_status", {
@@ -729,7 +710,7 @@ describe("StagingPanel", () => {
 		});
 
 		render(StagingPanel, {
-			props: { ...noReviewCounts(), repoPath: "/test/repo" },
+			props: stagingPanelProps({ repoPath: "/test/repo" }),
 			context: new Map([[SCHEDULER, scheduler]]),
 		});
 		const row = await screen.findByText("README.md");
@@ -784,7 +765,7 @@ describe("StagingPanel", () => {
 			return Promise.resolve(undefined);
 		});
 		render(StagingPanel, {
-			props: { ...noReviewCounts(), repoPath: "/test/repo" },
+			props: stagingPanelProps({ repoPath: "/test/repo" }),
 			context: new Map([[SCHEDULER, scheduler]]),
 		});
 		const row = await screen.findByText("README.md");
@@ -820,7 +801,7 @@ describe("StagingPanel", () => {
 				: answer(command, args),
 		);
 		render(StagingPanel, {
-			props: { ...noReviewCounts(), repoPath: "/repo" },
+			props: stagingPanelProps(),
 		});
 		await fireEvent.mouseEnter(
 			stagingRowFor(await screen.findByText("README.md")),
@@ -889,11 +870,7 @@ describe("StagingPanel merge-continue", () => {
 	it("routes merge-commit through get_merge_message then the editor then merge_continue", async () => {
 		const onopenmessageeditor = vi.fn().mockResolvedValue("edited message");
 		render(StagingPanel, {
-			props: {
-				...noReviewCounts(),
-				repoPath: "/repo",
-				onopenmessageeditor,
-			},
+			props: stagingPanelProps({ onopenmessageeditor }),
 		});
 
 		const button = await screen.findByText("Commit merge");
@@ -919,11 +896,7 @@ describe("StagingPanel merge-continue", () => {
 	it("makes no merge_continue commit when the editor is cancelled", async () => {
 		const onopenmessageeditor = vi.fn().mockResolvedValue(null);
 		render(StagingPanel, {
-			props: {
-				...noReviewCounts(),
-				repoPath: "/repo",
-				onopenmessageeditor,
-			},
+			props: stagingPanelProps({ onopenmessageeditor }),
 		});
 
 		const button = await screen.findByText("Commit merge");
@@ -940,10 +913,7 @@ describe("StagingPanel merge-continue", () => {
 
 	it("still renders the Abort Merge recovery button in merge state", async () => {
 		render(StagingPanel, {
-			props: {
-				...noReviewCounts(),
-				repoPath: "/repo",
-			},
+			props: stagingPanelProps(),
 		});
 		expect(await screen.findByText("Abort Merge")).toBeInTheDocument();
 	});
@@ -973,11 +943,9 @@ describe("StagingPanel merge-continue", () => {
 
 		it(`shows ${running} as busy under its own label and holds ${held}`, async () => {
 			render(StagingPanel, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/repo",
+				props: stagingPanelProps({
 					onopenmessageeditor: async () => "edited message",
-				},
+				}),
 			});
 
 			await fireEvent.click(
@@ -1004,7 +972,7 @@ describe("StagingPanel merge-continue", () => {
 				can_take_sides: true,
 			},
 		]);
-		render(StagingPanel, { props: { ...noReviewCounts(), repoPath: "/repo" } });
+		render(StagingPanel, { props: stagingPanelProps() });
 
 		expect(
 			await screen.findByRole("button", { name: "Mark All Resolved" }),
@@ -1022,7 +990,7 @@ describe("StagingPanel merge-continue", () => {
 			},
 		]);
 
-		render(StagingPanel, { props: { ...noReviewCounts(), repoPath: "/repo" } });
+		render(StagingPanel, { props: stagingPanelProps() });
 
 		await screen.findByRole("button", { name: "Mark All Resolved" });
 		expect(screen.queryByTestId("staging-unstaged-section")).toBeNull();
@@ -1047,7 +1015,7 @@ describe("StagingPanel merge-continue", () => {
 		});
 		const onstatuschange = vi.fn();
 		render(StagingPanel, {
-			props: { ...noReviewCounts(), repoPath: "/repo", onstatuschange },
+			props: stagingPanelProps({ onstatuschange }),
 		});
 		const row = stagingRowFor(await screen.findByTitle("src/a.ts"));
 		const rowWithActions = row.parentElement;
@@ -1091,7 +1059,7 @@ describe("StagingPanel merge-continue", () => {
 
 		it("asks before Mark All Resolved stages it, naming the file", async () => {
 			render(StagingPanel, {
-				props: { ...noReviewCounts(), repoPath: "/repo" },
+				props: stagingPanelProps(),
 			});
 
 			await fireEvent.click(
@@ -1118,7 +1086,7 @@ describe("StagingPanel merge-continue", () => {
 				paths,
 			);
 			render(StagingPanel, {
-				props: { ...noReviewCounts(), repoPath: "/repo" },
+				props: stagingPanelProps(),
 			});
 
 			await fireEvent.click(
@@ -1136,7 +1104,7 @@ describe("StagingPanel merge-continue", () => {
 		it("stages it once the user confirms", async () => {
 			vi.mocked(ask).mockResolvedValueOnce(true);
 			render(StagingPanel, {
-				props: { ...noReviewCounts(), repoPath: "/repo" },
+				props: stagingPanelProps(),
 			});
 
 			await fireEvent.click(
@@ -1172,7 +1140,7 @@ describe("StagingPanel merge-continue", () => {
 					: read(command, args),
 			);
 			render(StagingPanel, {
-				props: { ...noReviewCounts(), repoPath: "/repo", mergePicks },
+				props: stagingPanelProps({ mergePicks }),
 			});
 			await fireEvent.click(
 				await screen.findByRole("button", { name: "Mark All Resolved" }),
@@ -1198,7 +1166,7 @@ describe("StagingPanel merge-continue", () => {
 
 		it("asks before the file's own action marks it resolved", async () => {
 			render(StagingPanel, {
-				props: { ...noReviewCounts(), repoPath: "/repo" },
+				props: stagingPanelProps(),
 			});
 			const row = stagingRowFor(await screen.findByTitle("src/a.ts"));
 			const rowWithActions = row.parentElement;
@@ -1215,11 +1183,7 @@ describe("StagingPanel merge-continue", () => {
 		it("asks before a folder's Resolve All stages it", async () => {
 			mockMergeState([{ ...conflict, path: "lib/a.ts" }], [], ["lib/a.ts"]);
 			render(StagingPanel, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/repo",
-					treeViewEnabled: true,
-				},
+				props: stagingPanelProps({ treeViewEnabled: true }),
 			});
 
 			await chooseFolderMenuItem(/^lib \(1\)/, /^Resolve All/);
@@ -1231,7 +1195,7 @@ describe("StagingPanel merge-continue", () => {
 		it("marks a file without markers resolved without asking", async () => {
 			mockMergeState([conflict]);
 			render(StagingPanel, {
-				props: { ...noReviewCounts(), repoPath: "/repo" },
+				props: stagingPanelProps(),
 			});
 
 			await fireEvent.click(
@@ -1257,7 +1221,7 @@ describe("StagingPanel merge-continue", () => {
 
 		it("lists the conflicts and the unstaged edits", async () => {
 			render(StagingPanel, {
-				props: { ...noReviewCounts(), repoPath: "/repo" },
+				props: stagingPanelProps(),
 			});
 
 			await screen.findByRole("button", { name: "Mark All Resolved" });
@@ -1273,13 +1237,10 @@ describe("StagingPanel merge-continue", () => {
 		it("moves on from the open conflict once it is marked resolved", async () => {
 			const onfileadvance = vi.fn();
 			render(StagingPanel, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/repo",
+				props: stagingPanelProps({
 					onfileadvance,
-					selectedPath: "src/a.ts",
-					selectedKind: "conflicted",
-				},
+					selected: { path: "src/a.ts", kind: "conflicted" },
+				}),
 			});
 
 			await screen.findByRole("button", { name: "Mark All Resolved" });
@@ -1324,7 +1285,7 @@ describe("StagingPanel merge-continue", () => {
 				},
 			]);
 			render(StagingPanel, {
-				props: { ...noReviewCounts(), repoPath: "/repo" },
+				props: stagingPanelProps(),
 			});
 			const row = stagingRowFor(await screen.findByTitle("asset"));
 
@@ -1354,7 +1315,7 @@ describe("StagingPanel merge-continue", () => {
 				cmd === "get_merge_sides" ? Promise.resolve(sides) : read(cmd, args),
 			);
 			render(StagingPanel, {
-				props: { ...noReviewCounts(), repoPath: "/repo", mergePicks },
+				props: stagingPanelProps({ mergePicks }),
 			});
 			vi.mocked(ask).mockResolvedValueOnce(false);
 			await openedOn(
@@ -1397,7 +1358,7 @@ describe("StagingPanel merge-continue", () => {
 							: answer(command, args),
 				);
 				render(StagingPanel, {
-					props: { ...noReviewCounts(), repoPath: "/repo" },
+					props: stagingPanelProps(),
 				});
 				const row = stagingRowFor(await screen.findByTitle("src/a.ts"));
 
@@ -1433,7 +1394,7 @@ describe("StagingPanel merge-continue", () => {
 				return read(command, args);
 			});
 			render(StagingPanel, {
-				props: { ...noReviewCounts(), repoPath: "/repo", mergePicks },
+				props: stagingPanelProps({ mergePicks }),
 			});
 			await openedOn(
 				stagingRowFor(await screen.findByTitle(path)),
@@ -1508,7 +1469,7 @@ describe("StagingPanel merge-continue", () => {
 
 		it("resolves only matching conflicts and keeps filtered-out conflicts in the operation total", async () => {
 			render(StagingPanel, {
-				props: { ...noReviewCounts(), repoPath: "/repo" },
+				props: stagingPanelProps(),
 			});
 			await screen.findByRole("button", { name: "Mark All Resolved" });
 			await fireEvent.click(
@@ -1538,7 +1499,7 @@ describe("StagingPanel merge-continue", () => {
 				typed: "unsaved",
 			});
 			render(StagingPanel, {
-				props: { ...noReviewCounts(), repoPath: "/repo", mergePicks },
+				props: stagingPanelProps({ mergePicks }),
 			});
 			vi.mocked(ask).mockResolvedValueOnce(false);
 			await fireEvent.click(
@@ -1557,7 +1518,7 @@ describe("StagingPanel merge-continue", () => {
 		});
 		it("marks every conflicted file resolved in one index update", async () => {
 			render(StagingPanel, {
-				props: { ...noReviewCounts(), repoPath: "/repo" },
+				props: stagingPanelProps(),
 			});
 
 			await fireEvent.click(
@@ -1599,11 +1560,7 @@ describe("StagingPanel merge-continue", () => {
 						: answer(cmd, args),
 				);
 				render(StagingPanel, {
-					props: {
-						...noReviewCounts(),
-						repoPath: "/repo",
-						treeViewEnabled: true,
-					},
+					props: stagingPanelProps({ treeViewEnabled: true }),
 				});
 				await screen.findByRole("button", { name: "Mark All Resolved" });
 
@@ -1625,11 +1582,7 @@ describe("StagingPanel merge-continue", () => {
 		it("resolves only the files named by the open folder menu when another conflict arrives", async () => {
 			const scheduler = new FakeScheduler();
 			render(StagingPanel, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/repo",
-					treeViewEnabled: true,
-				},
+				props: stagingPanelProps({ treeViewEnabled: true }),
 				context: new Map([[SCHEDULER, scheduler]]),
 			});
 			const row = await screen.findByRole("treeitem", { name: /^src \(2\)/ });
@@ -1651,11 +1604,7 @@ describe("StagingPanel merge-continue", () => {
 
 		it("resolves a conflicted directory in one index update", async () => {
 			render(StagingPanel, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/repo",
-					treeViewEnabled: true,
-				},
+				props: stagingPanelProps({ treeViewEnabled: true }),
 			});
 
 			await chooseConflictedFolderMenuItem(/^src \(2\)/, /^Resolve All/);
@@ -1674,11 +1623,7 @@ describe("StagingPanel merge-continue", () => {
 		// src/main.ts beside the folder's two conflicts.
 		it("offers a conflicted folder nothing that touches its staged files", async () => {
 			render(StagingPanel, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/repo",
-					treeViewEnabled: true,
-				},
+				props: stagingPanelProps({ treeViewEnabled: true }),
 			});
 			await screen.findByRole("button", { name: "Mark All Resolved" });
 			const row = screen.getByRole("treeitem", { name: /^src \(2\)/ });
@@ -1696,11 +1641,7 @@ describe("StagingPanel merge-continue", () => {
 
 		it("resolves a conflicted directory from its stage action in one index update", async () => {
 			render(StagingPanel, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/repo",
-					treeViewEnabled: true,
-				},
+				props: stagingPanelProps({ treeViewEnabled: true }),
 			});
 			await screen.findByRole("button", { name: "Mark All Resolved" });
 			const row = screen.getByRole("treeitem", { name: /^src \(2\)/ });
@@ -1740,7 +1681,7 @@ describe("StagingPanel merge-continue", () => {
 			it("reports a failed mark-all to the user", async () => {
 				failCommand("mark_conflicts_resolved");
 				render(StagingPanel, {
-					props: { ...noReviewCounts(), repoPath: "/repo" },
+					props: stagingPanelProps(),
 				});
 
 				await fireEvent.click(
@@ -1762,11 +1703,7 @@ describe("StagingPanel merge-continue", () => {
 			it("reports a failed folder resolve to the user", async () => {
 				failCommand("mark_conflicts_resolved");
 				render(StagingPanel, {
-					props: {
-						...noReviewCounts(),
-						repoPath: "/repo",
-						treeViewEnabled: true,
-					},
+					props: stagingPanelProps({ treeViewEnabled: true }),
 				});
 
 				await chooseConflictedFolderMenuItem(/^src \(2\)/, /^Resolve All/);
@@ -1785,7 +1722,7 @@ describe("StagingPanel merge-continue", () => {
 
 			it("reports a failed refresh after the resolve", async () => {
 				render(StagingPanel, {
-					props: { ...noReviewCounts(), repoPath: "/repo" },
+					props: stagingPanelProps(),
 				});
 				const markAll = await screen.findByRole("button", {
 					name: "Mark All Resolved",
@@ -1841,7 +1778,7 @@ describe("StagingPanel discarding every change", () => {
 
 	it("discards only the files the user confirmed", async () => {
 		render(StagingPanel, {
-			props: { ...noReviewCounts(), repoPath: "/repo" },
+			props: stagingPanelProps(),
 		});
 
 		await fireEvent.click(
@@ -1858,7 +1795,7 @@ describe("StagingPanel discarding every change", () => {
 
 	it("discards the matching edit and leaves a hidden untracked file alone", async () => {
 		render(StagingPanel, {
-			props: { ...noReviewCounts(), repoPath: "/repo" },
+			props: stagingPanelProps(),
 		});
 		await fireEvent.click(
 			await screen.findByRole("button", { name: "Filter files" }),
@@ -1884,7 +1821,7 @@ describe("StagingPanel discarding every change", () => {
 
 	it("warns that the untracked file will be deleted", async () => {
 		render(StagingPanel, {
-			props: { ...noReviewCounts(), repoPath: "/repo" },
+			props: stagingPanelProps(),
 		});
 
 		await fireEvent.click(
@@ -1905,11 +1842,7 @@ describe("StagingPanel discarding a folder", () => {
 
 	it("warns that the folder's untracked file will be deleted", async () => {
 		render(StagingPanel, {
-			props: {
-				...noReviewCounts(),
-				repoPath: "/repo",
-				treeViewEnabled: true,
-			},
+			props: stagingPanelProps({ treeViewEnabled: true }),
 		});
 
 		await chooseFolderMenuItem(/^src \(2\)/, /^Discard All/);
@@ -1924,11 +1857,7 @@ describe("StagingPanel discarding a folder", () => {
 
 	it("discards the folder's changes in one index update", async () => {
 		render(StagingPanel, {
-			props: {
-				...noReviewCounts(),
-				repoPath: "/repo",
-				treeViewEnabled: true,
-			},
+			props: stagingPanelProps({ treeViewEnabled: true }),
 		});
 
 		await chooseFolderMenuItem(/^src \(2\)/, /^Discard All/);
@@ -1946,11 +1875,7 @@ describe("StagingPanel discarding a folder", () => {
 			cmd === "discard_files" ? finished.promise : answer(cmd, args),
 		);
 		render(StagingPanel, {
-			props: {
-				...noReviewCounts(),
-				repoPath: "/repo",
-				treeViewEnabled: true,
-			},
+			props: stagingPanelProps({ treeViewEnabled: true }),
 		});
 
 		await chooseFolderMenuItem(/^src \(2\)/, /^Discard All/);
@@ -1977,11 +1902,7 @@ describe("StagingPanel discarding a folder", () => {
 				: answer(command, args),
 		);
 		render(StagingPanel, {
-			props: {
-				...noReviewCounts(),
-				repoPath: "/repo",
-				treeViewEnabled: true,
-			},
+			props: stagingPanelProps({ treeViewEnabled: true }),
 		});
 
 		await chooseFolderMenuItem(/^src \(2\)/, /^Discard All/);
@@ -2033,7 +1954,7 @@ describe("StagingPanel discarding a file", () => {
 			cmd === "discard_file" ? finished.promise : answer(cmd, args),
 		);
 		render(StagingPanel, {
-			props: { ...noReviewCounts(), repoPath: "/repo" },
+			props: stagingPanelProps(),
 		});
 
 		await chooseDiscardChanges();
@@ -2062,7 +1983,7 @@ describe("StagingPanel discarding a file", () => {
 				: answer(command, args),
 		);
 		render(StagingPanel, {
-			props: { ...noReviewCounts(), repoPath: "/repo" },
+			props: stagingPanelProps(),
 		});
 
 		await chooseDiscardChanges();
@@ -2096,7 +2017,7 @@ describe("StagingPanel rebase form", () => {
 	});
 
 	async function renderRebaseForm() {
-		render(StagingPanel, { props: { ...noReviewCounts(), repoPath: "/repo" } });
+		render(StagingPanel, { props: stagingPanelProps() });
 		const progress = await screen.findByText("Rebasing commit 2 out of 5");
 		const form = progress.parentElement;
 		if (!form) throw new Error("expected the progress line inside the form");
@@ -2130,6 +2051,32 @@ describe("StagingPanel rebase form", () => {
 		expect(screen.getByPlaceholderText("Commit message summary")).toHaveClass(
 			"font-prose",
 		);
+	});
+
+	it("keeps what the user typed when a change leaves the rebase at the same commit", async () => {
+		const scheduler = new FakeScheduler();
+		render(StagingPanel, {
+			props: stagingPanelProps(),
+			context: new Map([[SCHEDULER, scheduler]]),
+		});
+		const summary = await screen.findByPlaceholderText(
+			"Commit message summary",
+		);
+		await fireEvent.input(summary, { target: { value: "reword the lexer" } });
+		mockInvoke.mockClear();
+
+		eventHandlers.get("repo-changed")?.({
+			payload: { repo: "/repo", paths: [] },
+		});
+		scheduler.advanceBy(200);
+		await waitFor(() =>
+			expect(mockInvoke).toHaveBeenCalledWith("get_operation_state", {
+				path: "/repo",
+			}),
+		);
+		await tick();
+
+		expect(summary).toHaveValue("reword the lexer");
 	});
 
 	it("labels its abort button Abort", async () => {
@@ -2322,7 +2269,7 @@ describe("StagingPanel with no rebase form", () => {
 			]);
 
 			render(StagingPanel, {
-				props: { ...noReviewCounts(), repoPath: "/repo" },
+				props: stagingPanelProps(),
 			});
 
 			expect(
@@ -2340,7 +2287,7 @@ describe("StagingPanel with no rebase form", () => {
 			mockOperation(opType);
 
 			const { container } = render(StagingPanel, {
-				props: { ...noReviewCounts(), repoPath: "/repo" },
+				props: stagingPanelProps(),
 			});
 			await screen.findByText(shown);
 
@@ -2390,7 +2337,7 @@ describe("StagingPanel when the connection that carried a change ended", () => {
 			() => new Promise(() => {}),
 		);
 		render(StagingPanel, {
-			props: { ...noReviewCounts(), repoPath: ON_DELTA },
+			props: stagingPanelProps({ repoPath: ON_DELTA }),
 			context: new Map<symbol, unknown>([[MACHINE_CONNECTIONS, connections]]),
 		});
 		return connections;

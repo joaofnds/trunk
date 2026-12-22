@@ -3,9 +3,11 @@ import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { BackendCall } from "../__tests__/helpers/backend-call.js";
-import type { Conclusion, OperationInfo } from "../lib/command-replies";
-import { _resetToasts, toasts } from "../lib/toast.svelte.js";
+import type { BackendCall } from "../../__tests__/helpers/backend-call.js";
+import type { OpenMessageEditor } from "../../lib/branch-menu.js";
+import type { Conclusion, OperationInfo } from "../../lib/command-replies";
+import { StoppedOperation } from "../../lib/stopped-operation.svelte.js";
+import { _resetToasts, toasts } from "../../lib/toast.svelte.js";
 import OperationBanner from "./OperationBanner.svelte";
 
 // Tauri mocks declared locally (not the shared side-effect helper) so vi.mock
@@ -46,29 +48,39 @@ function makeInfo(overrides: Partial<OperationInfo> = {}): OperationInfo {
 	};
 }
 
+function renderBanner({
+	operation,
+	resolved = true,
+	onaction = vi.fn(),
+	onopenmessageeditor = vi.fn().mockResolvedValue(null),
+}: {
+	operation: OperationInfo;
+	resolved?: boolean;
+	onaction?: () => void;
+	onopenmessageeditor?: OpenMessageEditor;
+}) {
+	const stopped = new StoppedOperation("/repo", {
+		openMessageEditor: onopenmessageeditor,
+		onsettled: onaction,
+	});
+	render(OperationBanner, { props: { operation, stopped, resolved } });
+}
+
 describe("OperationBanner", () => {
 	it("shows 'Merging' for merge operations", () => {
-		render(OperationBanner, {
-			props: {
-				info: makeInfo({ op_type: "Merge" }),
-				repoPath: "/repo",
-				resolved: true,
-			},
+		renderBanner({
+			operation: makeInfo({ op_type: "Merge" }),
 		});
 		expect(screen.getByText("Merging")).toBeInTheDocument();
 	});
 
 	it("shows source and target branch names", () => {
-		render(OperationBanner, {
-			props: {
-				info: makeInfo({
-					op_type: "Merge",
-					source_branch: "feature",
-					target_branch: "main",
-				}),
-				repoPath: "/repo",
-				resolved: true,
-			},
+		renderBanner({
+			operation: makeInfo({
+				op_type: "Merge",
+				source_branch: "feature",
+				target_branch: "main",
+			}),
 		});
 		expect(screen.getByText("feature")).toBeInTheDocument();
 		expect(screen.getByText("main")).toBeInTheDocument();
@@ -78,12 +90,8 @@ describe("OperationBanner", () => {
 		"copies %s when its branch chip is pressed",
 		async (name) => {
 			vi.mocked(writeText).mockClear();
-			render(OperationBanner, {
-				props: {
-					info: makeInfo({ op_type: "Merge" }),
-					repoPath: "/repo",
-					resolved: true,
-				},
+			renderBanner({
+				operation: makeInfo({ op_type: "Merge" }),
 			});
 
 			await fireEvent.click(screen.getByRole("button", { name }));
@@ -101,12 +109,8 @@ describe("OperationBanner", () => {
 		}
 
 		it("names only the branch merged into", () => {
-			render(OperationBanner, {
-				props: {
-					info: makeInfo({ op_type: "Merge", source_branch: null }),
-					repoPath: "/repo",
-					resolved: true,
-				},
+			renderBanner({
+				operation: makeInfo({ op_type: "Merge", source_branch: null }),
 			});
 
 			expect(bannerText()).toBe("Merging into main");
@@ -114,12 +118,8 @@ describe("OperationBanner", () => {
 		});
 
 		it("names only the branch being merged", () => {
-			render(OperationBanner, {
-				props: {
-					info: makeInfo({ op_type: "Merge", target_branch: null }),
-					repoPath: "/repo",
-					resolved: true,
-				},
+			renderBanner({
+				operation: makeInfo({ op_type: "Merge", target_branch: null }),
 			});
 
 			expect(bannerText()).toBe("Merging feature");
@@ -127,24 +127,16 @@ describe("OperationBanner", () => {
 	});
 
 	it("shows 'into' for merge instead of 'onto'", () => {
-		render(OperationBanner, {
-			props: {
-				info: makeInfo({ op_type: "Merge" }),
-				repoPath: "/repo",
-				resolved: true,
-			},
+		renderBanner({
+			operation: makeInfo({ op_type: "Merge" }),
 		});
 		expect(screen.getByText("into")).toBeInTheDocument();
 		expect(screen.queryByText("onto")).toBeNull();
 	});
 
 	it("does not show Continue/Skip/Abort for merge", () => {
-		render(OperationBanner, {
-			props: {
-				info: makeInfo({ op_type: "Merge" }),
-				repoPath: "/repo",
-				resolved: true,
-			},
+		renderBanner({
+			operation: makeInfo({ op_type: "Merge" }),
 		});
 		expect(screen.queryByText("Continue")).toBeNull();
 		expect(screen.queryByText("Skip")).toBeNull();
@@ -152,12 +144,8 @@ describe("OperationBanner", () => {
 	});
 
 	it("shows cherry-pick label", () => {
-		render(OperationBanner, {
-			props: {
-				info: makeInfo({ op_type: "CherryPick" }),
-				repoPath: "/repo",
-				resolved: true,
-			},
+		renderBanner({
+			operation: makeInfo({ op_type: "CherryPick" }),
 		});
 		expect(screen.getByText("Cherry-picking")).toBeInTheDocument();
 	});
@@ -166,18 +154,14 @@ describe("OperationBanner", () => {
 		["CherryPick", "Cherry-picking"],
 		["Revert", "Reverting"],
 	] as const)("names the commit a %s applies", (op_type, label) => {
-		render(OperationBanner, {
-			props: {
-				info: makeInfo({
-					op_type,
-					commit: {
-						oid: "abc1234def5678abc1234def5678abc1234def56",
-						summary: "Fix the parser",
-					},
-				}),
-				repoPath: "/repo",
-				resolved: true,
-			},
+		renderBanner({
+			operation: makeInfo({
+				op_type,
+				commit: {
+					oid: "abc1234def5678abc1234def5678abc1234def56",
+					summary: "Fix the parser",
+				},
+			}),
 		});
 
 		const banner = screen.getByText(label).parentElement;
@@ -185,12 +169,8 @@ describe("OperationBanner", () => {
 	});
 
 	it("shows revert label", () => {
-		render(OperationBanner, {
-			props: {
-				info: makeInfo({ op_type: "Revert" }),
-				repoPath: "/repo",
-				resolved: true,
-			},
+		renderBanner({
+			operation: makeInfo({ op_type: "Revert" }),
 		});
 
 		expect(screen.getByText("Reverting")).toBeInTheDocument();
@@ -214,12 +194,8 @@ describe("OperationBanner revert recovery", () => {
 	});
 
 	it("renders Continue and Abort buttons for a revert state", () => {
-		render(OperationBanner, {
-			props: {
-				info: makeInfo({ op_type: "Revert" }),
-				repoPath: "/repo",
-				resolved: true,
-			},
+		renderBanner({
+			operation: makeInfo({ op_type: "Revert" }),
 		});
 		expect(screen.getByText("Continue")).toBeInTheDocument();
 		expect(screen.getByText("Abort")).toBeInTheDocument();
@@ -228,12 +204,10 @@ describe("OperationBanner revert recovery", () => {
 	it.each(["CherryPick", "Revert"] as const)(
 		"holds %s's Continue while a conflicted file remains",
 		(op_type) => {
-			render(OperationBanner, {
-				props: {
-					info: makeInfo({ op_type }),
-					repoPath: "/repo",
-					resolved: false,
-				},
+			renderBanner({
+				operation: makeInfo({ op_type }),
+
+				resolved: false,
 			});
 
 			expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
@@ -243,13 +217,10 @@ describe("OperationBanner revert recovery", () => {
 
 	it("calls revert_abort and onaction when Abort is confirmed", async () => {
 		const onaction = vi.fn();
-		render(OperationBanner, {
-			props: {
-				info: makeInfo({ op_type: "Revert" }),
-				repoPath: "/repo",
-				resolved: true,
-				onaction,
-			},
+		renderBanner({
+			operation: makeInfo({ op_type: "Revert" }),
+
+			onaction,
 		});
 		await fireEvent.click(screen.getByText("Abort"));
 		await waitFor(() => {
@@ -264,13 +235,10 @@ describe("OperationBanner revert recovery", () => {
 
 	it("routes Continue through get_merge_message, the editor, then revert_continue", async () => {
 		const onopenmessageeditor = vi.fn().mockResolvedValue("edited revert");
-		render(OperationBanner, {
-			props: {
-				info: makeInfo({ op_type: "Revert" }),
-				repoPath: "/repo",
-				resolved: true,
-				onopenmessageeditor,
-			},
+		renderBanner({
+			operation: makeInfo({ op_type: "Revert" }),
+
+			onopenmessageeditor,
 		});
 		await fireEvent.click(screen.getByText("Continue"));
 		await waitFor(() => {
@@ -292,13 +260,10 @@ describe("OperationBanner revert recovery", () => {
 
 	it("makes no revert_continue commit when the editor is cancelled", async () => {
 		const onopenmessageeditor = vi.fn().mockResolvedValue(null);
-		render(OperationBanner, {
-			props: {
-				info: makeInfo({ op_type: "Revert" }),
-				repoPath: "/repo",
-				resolved: true,
-				onopenmessageeditor,
-			},
+		renderBanner({
+			operation: makeInfo({ op_type: "Revert" }),
+
+			onopenmessageeditor,
 		});
 		await fireEvent.click(screen.getByText("Continue"));
 		await waitFor(() => {
@@ -312,13 +277,10 @@ describe("OperationBanner revert recovery", () => {
 
 	it("does not wire a merge-continue editor button for a merge state", () => {
 		const onopenmessageeditor = vi.fn();
-		render(OperationBanner, {
-			props: {
-				info: makeInfo({ op_type: "Merge" }),
-				repoPath: "/repo",
-				resolved: true,
-				onopenmessageeditor,
-			},
+		renderBanner({
+			operation: makeInfo({ op_type: "Merge" }),
+
+			onopenmessageeditor,
 		});
 		expect(screen.queryByText("Continue")).toBeNull();
 		expect(screen.queryByText("Abort")).toBeNull();
@@ -345,12 +307,8 @@ describe("OperationBanner cherry-pick recovery", () => {
 	});
 
 	it("renders Continue and Abort buttons for a cherry-pick state", () => {
-		render(OperationBanner, {
-			props: {
-				info: makeInfo({ op_type: "CherryPick" }),
-				repoPath: "/repo",
-				resolved: true,
-			},
+		renderBanner({
+			operation: makeInfo({ op_type: "CherryPick" }),
 		});
 		expect(screen.getByText("Continue")).toBeInTheDocument();
 		expect(screen.getByText("Abort")).toBeInTheDocument();
@@ -358,13 +316,10 @@ describe("OperationBanner cherry-pick recovery", () => {
 
 	it("calls cherry_pick_abort and onaction when Abort is confirmed", async () => {
 		const onaction = vi.fn();
-		render(OperationBanner, {
-			props: {
-				info: makeInfo({ op_type: "CherryPick" }),
-				repoPath: "/repo",
-				resolved: true,
-				onaction,
-			},
+		renderBanner({
+			operation: makeInfo({ op_type: "CherryPick" }),
+
+			onaction,
 		});
 		await fireEvent.click(screen.getByText("Abort"));
 		await waitFor(() => {
@@ -379,13 +334,10 @@ describe("OperationBanner cherry-pick recovery", () => {
 
 	it("routes Continue through get_merge_message, the editor, then cherry_pick_continue", async () => {
 		const onopenmessageeditor = vi.fn().mockResolvedValue("edited pick");
-		render(OperationBanner, {
-			props: {
-				info: makeInfo({ op_type: "CherryPick" }),
-				repoPath: "/repo",
-				resolved: true,
-				onopenmessageeditor,
-			},
+		renderBanner({
+			operation: makeInfo({ op_type: "CherryPick" }),
+
+			onopenmessageeditor,
 		});
 		await fireEvent.click(screen.getByText("Continue"));
 		await waitFor(() => {
@@ -404,13 +356,10 @@ describe("OperationBanner cherry-pick recovery", () => {
 
 	it("makes no commit when the editor is cancelled", async () => {
 		const onopenmessageeditor = vi.fn().mockResolvedValue(null);
-		render(OperationBanner, {
-			props: {
-				info: makeInfo({ op_type: "CherryPick" }),
-				repoPath: "/repo",
-				resolved: true,
-				onopenmessageeditor,
-			},
+		renderBanner({
+			operation: makeInfo({ op_type: "CherryPick" }),
+
+			onopenmessageeditor,
 		});
 		await fireEvent.click(screen.getByText("Continue"));
 		await waitFor(() => {
@@ -424,13 +373,10 @@ describe("OperationBanner cherry-pick recovery", () => {
 
 	it("says the cherry-pick completed once its message is committed", async () => {
 		_resetToasts();
-		render(OperationBanner, {
-			props: {
-				info: makeInfo({ op_type: "CherryPick" }),
-				repoPath: "/repo",
-				resolved: true,
-				onopenmessageeditor: vi.fn().mockResolvedValue("edited pick"),
-			},
+		renderBanner({
+			operation: makeInfo({ op_type: "CherryPick" }),
+
+			onopenmessageeditor: vi.fn().mockResolvedValue("edited pick"),
 		});
 
 		await fireEvent.click(screen.getByText("Continue"));
@@ -455,14 +401,11 @@ describe("OperationBanner cherry-pick recovery", () => {
 					});
 		});
 		const onaction = vi.fn();
-		render(OperationBanner, {
-			props: {
-				info: makeInfo({ op_type: "CherryPick" }),
-				repoPath: "/repo",
-				resolved: true,
-				onopenmessageeditor: vi.fn().mockResolvedValue("edited pick"),
-				onaction,
-			},
+		renderBanner({
+			operation: makeInfo({ op_type: "CherryPick" }),
+
+			onopenmessageeditor: vi.fn().mockResolvedValue("edited pick"),
+			onaction,
 		});
 
 		await fireEvent.click(screen.getByText("Continue"));
@@ -477,13 +420,10 @@ describe("OperationBanner cherry-pick recovery", () => {
 			Promise.resolve(cmd === "cherry_pick_continue" ? "skipped" : undefined),
 		);
 		const onopenmessageeditor = vi.fn();
-		render(OperationBanner, {
-			props: {
-				info: makeInfo({ op_type: "CherryPick" }),
-				repoPath: "/repo",
-				resolved: true,
-				onopenmessageeditor,
-			},
+		renderBanner({
+			operation: makeInfo({ op_type: "CherryPick" }),
+
+			onopenmessageeditor,
 		});
 
 		await fireEvent.click(screen.getByText("Continue"));
@@ -528,12 +468,8 @@ describe("OperationBanner while an action runs", () => {
 							})
 						: Promise.resolve(undefined),
 				);
-				render(OperationBanner, {
-					props: {
-						info: makeInfo({ op_type }),
-						repoPath: "/repo",
-						resolved: true,
-					},
+				renderBanner({
+					operation: makeInfo({ op_type }),
 				});
 
 				await fireEvent.click(screen.getByRole("button", { name: running }));

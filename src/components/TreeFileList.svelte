@@ -31,7 +31,7 @@ interface Props {
 	sharedExpansion?: FileTreeExpansion;
 	filterQuery?: string;
 	actionLabel: string;
-	loadingFiles?: Set<string>;
+	loadingFiles?: ReadonlySet<string>;
 	onfileaction: (path: string) => void;
 	onfileclick?: (path: string) => void;
 	onfilecontextmenu?: (

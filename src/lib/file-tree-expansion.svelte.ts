@@ -20,6 +20,15 @@ export function describeExpansion(
 	return openPaths.size === paths.size ? "expanded" : "expandable";
 }
 
+/** How the folders of several lists stand together, as one control over all of
+ *  them offers to open or close them. */
+export function combinedExpansion(
+	expansions: readonly DirectoryExpansion[],
+): DirectoryExpansion {
+	if (expansions.includes("expandable")) return "expandable";
+	return expansions.includes("expanded") ? "expanded" : "empty";
+}
+
 export class FileTreeExpansion {
 	// Mode and query changes reset their expansion. File transfers leave it intact.
 	#unfiltered: Expansion = $derived.by(() => {

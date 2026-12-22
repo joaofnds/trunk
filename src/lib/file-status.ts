@@ -56,6 +56,25 @@ export function gitPathArgument(key: string): string | number[] {
 	return delimiter < 0 ? key : JSON.parse(key.slice(delimiter + 1));
 }
 
+/** The files in a folder, named by its key. */
+export function filesUnder<File extends FileStatus>(
+	files: readonly File[],
+	directory: string,
+): File[] {
+	const folder = gitPathArgument(directory);
+	const encoder = new TextEncoder();
+	const bytes = typeof folder === "string" ? encoder.encode(folder) : folder;
+	return files.filter((file) => {
+		if (typeof folder === "string" && !file.path_bytes)
+			return file.path.startsWith(`${folder}/`);
+
+		const path = file.path_bytes ?? encoder.encode(file.path);
+		return (
+			path[bytes.length] === 47 && bytes.every((byte, i) => path[i] === byte)
+		);
+	});
+}
+
 export function toFileStatusList(fileDiffs: readonly FileDiff[]): FileStatus[] {
 	return fileDiffs.map((fd) => ({
 		path: fd.path,

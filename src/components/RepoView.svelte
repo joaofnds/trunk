@@ -1253,8 +1253,7 @@ $effect(() => {
 										staging.advanceFrom(path, kind);
 									}
 								}}
-								selectedPath={selectedFile?.path ?? null}
-								selectedKind={selectedFile?.kind ?? null}
+								selected={selectedFile}
 								onstatuschange={(status) => staging.follow(status)}
 								{treeViewEnabled}
 								ontreeviewtoggle={handleTreeViewToggle}
