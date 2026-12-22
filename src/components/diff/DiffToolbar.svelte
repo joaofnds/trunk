@@ -86,6 +86,8 @@ interface Props {
 	 *  renames, or closes it while it is open. Without it the toolbar offers no
 	 *  history. */
 	onfilehistory?: () => void;
+	/** Whether the file the history lists is still being read. */
+	fileHistoryPending?: boolean;
 	/** Whether the history open is this file's. */
 	fileHistoryOpen?: boolean;
 	/** Names the view the diff covers, where closing it returns to. */
@@ -128,6 +130,7 @@ let {
 	oncommentfile,
 	onclose,
 	onfilehistory,
+	fileHistoryPending = false,
 	fileHistoryOpen = false,
 	backLabel = null,
 	showsLines = true,
@@ -388,6 +391,7 @@ const unit = $derived(contentMode === "hunk" ? "hunk" : "change");
 						aria-label="File history"
 						aria-pressed={fileHistoryOpen}
 						tooltip="File history"
+						disabled={fileHistoryPending}
 						onclick={onfilehistory}
 					>
 						<History size={14} aria-hidden="true" />

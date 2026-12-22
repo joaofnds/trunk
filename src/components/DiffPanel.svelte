@@ -593,6 +593,10 @@ function openBefore(author: LineAuthor) {
 	if (shownFile !== null) onopenbefore?.(author, shownFile);
 }
 
+function pressFileHistory() {
+	if (shownFile !== null) onfilehistory?.(shownFile);
+}
+
 function retryBlame() {
 	if (blame?.status.kind === "failed" && blame.status.listRefused)
 		leaveListsOut();
@@ -1761,9 +1765,8 @@ function extendDrag(e: MouseEvent) {
 		ondiscardfile={() => changeSelectedFile("discard")}
 		oncommentfile={handleCommentFile}
 		{onclose}
-		onfilehistory={shownFile !== null && onfilehistory
-			? () => onfilehistory(shownFile)
-			: undefined}
+		onfilehistory={onfilehistory && pressFileHistory}
+		fileHistoryPending={shownFile === null}
 		fileHistoryOpen={shownFile !== null && fileHistoryOpen(shownFile)}
 		{backLabel}
 		showsLines={!selectedFile?.is_binary}

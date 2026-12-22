@@ -367,12 +367,14 @@ export class FileHistoryDriver {
 		);
 	}
 
-	/** Presses the File history button in the diff's toolbar, and waits until
-	 *  the button shows whether the history is now open. */
+	/** Presses the File history button in the diff's toolbar once the diff has
+	 *  loaded, and waits until the button shows whether the history is now open. */
 	async pressFromDiff(): Promise<void> {
 		const button = await waitFor(
 			"the diff's File history button",
-			() => shown<HTMLButtonElement>(FROM_DIFF)[0] ?? null,
+			() =>
+				shown<HTMLButtonElement>(FROM_DIFF).find(({ disabled }) => !disabled) ??
+				null,
 		);
 		const before = button.getAttribute("aria-pressed");
 

@@ -4628,10 +4628,13 @@ describe("DiffPanel file history from the toolbar", () => {
 		expect(fileHistory()).toHaveAttribute("aria-pressed", "true");
 	});
 
-	it("offers none while the commit the diff shows is unknown", async () => {
-		await renderCommit({ commitDetail: null, onfilehistory: vi.fn() });
+	it.each([
+		["the diff loads", { fileDiffs: [], loading: true }],
+		["the commit the diff shows is unknown", { commitDetail: null }],
+	])("keeps its place, greyed, while %s", async (_, unknown) => {
+		await renderCommit({ ...unknown, onfilehistory: () => {} });
 
-		expect(screen.queryByRole("button", { name: "File history" })).toBeNull();
+		expect(fileHistory()).toBeDisabled();
 	});
 
 	it("shows it closed while another history is open", async () => {

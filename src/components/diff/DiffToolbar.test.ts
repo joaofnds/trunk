@@ -236,6 +236,19 @@ describe("DiffToolbar file history", () => {
 		},
 	);
 
+	it("greys the history until the file it lists is known", () => {
+		render(DiffToolbar, {
+			props: {
+				...baseProps,
+				selectedPath: "src/main.rs",
+				onfilehistory: () => {},
+				fileHistoryPending: true,
+			},
+		});
+
+		expect(screen.getByRole("button", { name: "File history" })).toBeDisabled();
+	});
+
 	it("offers no history where the diff has none to list", () => {
 		render(DiffToolbar, {
 			props: { ...baseProps, selectedPath: "src/main.rs" },
