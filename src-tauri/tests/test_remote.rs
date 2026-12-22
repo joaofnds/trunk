@@ -6,7 +6,7 @@ use trunk_git::error::Code;
 use trunk_git::pull_safety::PullSafetyCopy;
 use trunk_git::repository::has_unmerged_paths;
 use trunk_lib::commands::remote::{
-    FORCE_PUSH_ARGS, classify_git_error, get_push_target_inner, list_remotes_inner,
+    FORCE_PUSH_ARGS, PullStrategy, classify_git_error, get_push_target_inner, list_remotes_inner,
     resolve_push_target,
 };
 
@@ -266,7 +266,7 @@ fn pull_returns_while_a_process_its_hook_started_still_runs() {
     upstream_changes_file_txt(&ctx);
     let left_running = ctx.install_hook_leaving_a_process_running("post-merge");
 
-    let result = ctx.remote().pull(Some("ff-only"));
+    let result = ctx.remote().pull(Some(PullStrategy::FfOnly));
 
     left_running.release();
     result.unwrap();
@@ -826,7 +826,7 @@ fn pull_reports_autostash_conflict() {
     );
     std::fs::write(ctx.repo_path().join("file.txt"), "local content").unwrap();
 
-    let err = remote.pull(Some("rebase")).unwrap_err();
+    let err = remote.pull(Some(PullStrategy::Rebase)).unwrap_err();
 
     assert_eq!(err.code, Code::AutostashConflict);
     let summaries: Vec<String> = remote
@@ -1528,7 +1528,7 @@ fn pull_stopped_on_a_rebase_conflict_keeps_a_pull_safety_copy_of_the_uncommitted
     let ctx = diverged_on_file_txt("true");
     write(&ctx, "notes.txt", "uncommitted notes");
 
-    let err = ctx.remote().pull(Some("rebase")).unwrap_err();
+    let err = ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap_err();
 
     assert_eq!(err.code, Code::RebaseConflict);
     assert_eq!(err.pull_safety_copy.as_deref(), COPY);
@@ -1583,7 +1583,7 @@ fn pull_that_finishes_clean_leaves_the_stash_list_as_it_was() {
     upstream_changes_file_txt(&ctx);
     write(&ctx, "notes.txt", "uncommitted notes");
 
-    ctx.remote().pull(Some("rebase")).unwrap();
+    ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap();
 
     assert_eq!(stash_names(&ctx), Vec::<String>::new());
     assert_eq!(read(&ctx, "notes.txt"), "uncommitted notes");
@@ -1601,7 +1601,7 @@ fn pull_that_finishes_without_its_safety_copy_says_why_none_was_saved() {
     write(&ctx, "notes.txt", "uncommitted notes");
     lock_the_stash_list(&ctx);
 
-    let err = ctx.remote().pull(Some("rebase")).unwrap_err();
+    let err = ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap_err();
 
     assert_eq!(err.code, Code::PullWithoutCopy);
     let why = err.pull_safety_copy_refused.unwrap();
@@ -1616,7 +1616,7 @@ fn pull_that_stops_on_a_conflict_without_its_safety_copy_says_so_beside_the_conf
     write(&ctx, "notes.txt", "uncommitted notes");
     lock_the_stash_list(&ctx);
 
-    let err = ctx.remote().pull(Some("rebase")).unwrap_err();
+    let err = ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap_err();
 
     assert_eq!(err.code, Code::RebaseConflict);
     assert!(err.pull_safety_copy_refused.is_some());
@@ -1628,7 +1628,7 @@ fn pull_with_nothing_uncommitted_needs_no_safety_copy() {
     upstream_changes_file_txt(&ctx);
     lock_the_stash_list(&ctx);
 
-    assert_eq!(ctx.remote().pull(Some("rebase")), Ok(()));
+    assert_eq!(ctx.remote().pull(Some(PullStrategy::Rebase)), Ok(()));
 }
 
 #[test]
@@ -1636,7 +1636,7 @@ fn pull_that_git_refuses_on_a_dirty_tree_leaves_the_stash_list_and_the_tree_as_t
     let ctx = diverged_on_file_txt("false");
     write(&ctx, "notes.txt", "uncommitted notes");
 
-    let err = ctx.remote().pull(Some("rebase")).unwrap_err();
+    let err = ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap_err();
 
     assert_eq!(err.code, Code::RemoteError);
     assert_eq!(err.pull_safety_copy, None);
@@ -1648,7 +1648,7 @@ fn pull_that_git_refuses_on_a_dirty_tree_leaves_the_stash_list_and_the_tree_as_t
 fn pull_on_a_clean_tree_makes_no_stash_entry() {
     let ctx = diverged_on_file_txt("true");
 
-    let err = ctx.remote().pull(Some("rebase")).unwrap_err();
+    let err = ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap_err();
 
     assert_eq!(err.code, Code::RebaseConflict);
     assert_eq!(stash_names(&ctx), Vec::<String>::new());
@@ -1670,7 +1670,7 @@ fn pull_whose_autostash_reapply_conflicts_keeps_the_copy_beside_gits_own_entry()
     upstream_changes_file_txt(&ctx);
     write(&ctx, "file.txt", "local content");
 
-    let err = ctx.remote().pull(Some("rebase")).unwrap_err();
+    let err = ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap_err();
 
     assert_eq!(err.code, Code::AutostashConflict);
     assert_eq!(err.pull_safety_copy.as_deref(), COPY);
@@ -1722,7 +1722,7 @@ fn pull_over_a_resolved_merge_that_git_refuses_leaves_the_stash_list_as_it_was()
     let dropped = ctx.top_stash_oid();
     ctx.stash_drop(&dropped).unwrap();
 
-    let err = ctx.remote().pull(Some("rebase")).unwrap_err();
+    let err = ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap_err();
 
     assert_eq!(err.code, Code::RemoteError);
     assert_eq!(err.pull_safety_copy, None);
@@ -1810,7 +1810,7 @@ fn pull_carries_an_uncommitted_change_across_a_merge() {
 fn pull_carries_an_uncommitted_change_across_a_rebase() {
     let ctx = dirty_where_upstream_changed_another_line();
 
-    ctx.remote().pull(Some("rebase")).unwrap();
+    ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap();
 
     assert_eq!(read(&ctx, "file.txt"), "ONE\ntwo\nTHREE\n");
     assert_eq!(stash_names(&ctx), Vec::<String>::new());
@@ -1820,7 +1820,10 @@ const CARRIED: &str = "ONE\ntwo\nTHREE\n";
 
 /// Pulls over an uncommitted change with `config` set, and returns the file the pull
 /// left, or why it refused.
-fn file_after_pull(config: &[(&str, &str)], strategy: Option<&str>) -> Result<String, String> {
+fn file_after_pull(
+    config: &[(&str, &str)],
+    strategy: Option<PullStrategy>,
+) -> Result<String, String> {
     let ctx = dirty_where_upstream_changed_another_line();
     set_config(&ctx, config);
 
@@ -1834,7 +1837,7 @@ fn file_after_pull(config: &[(&str, &str)], strategy: Option<&str>) -> Result<St
 #[test]
 fn rebase_pull_carries_an_uncommitted_change_when_only_merges_autostash() {
     assert_eq!(
-        file_after_pull(&[("merge.autostash", "true")], Some("rebase")),
+        file_after_pull(&[("merge.autostash", "true")], Some(PullStrategy::Rebase)),
         Ok(CARRIED.to_owned())
     );
 }
@@ -1852,7 +1855,7 @@ fn pull_the_repository_rebases_carries_an_uncommitted_change_when_only_merges_au
     assert_eq!(
         file_after_pull(
             &[("pull.rebase", "true"), ("merge.autostash", "true")],
-            Some("ff")
+            Some(PullStrategy::Ff)
         ),
         Ok(CARRIED.to_owned())
     );
@@ -1866,7 +1869,7 @@ fn pull_the_branch_rebases_carries_an_uncommitted_change_when_only_merges_autost
                 ("branch.main.rebase", "merges"),
                 ("merge.autostash", "true")
             ],
-            Some("ff-only")
+            Some(PullStrategy::FfOnly)
         ),
         Ok(CARRIED.to_owned())
     );
@@ -1889,7 +1892,7 @@ fn pull_the_branch_merges_carries_an_uncommitted_change_when_only_rebases_autost
 
 /// Pulls over an uncommitted change where `config` forbids stashing it, and returns
 /// the refusal's code with the file the refusal left.
-fn refused_pull(config: &[(&str, &str)], strategy: Option<&str>) -> (Code, String) {
+fn refused_pull(config: &[(&str, &str)], strategy: Option<PullStrategy>) -> (Code, String) {
     let ctx = dirty_where_upstream_changed_another_line();
     set_config(&ctx, config);
 
@@ -1909,7 +1912,7 @@ fn merge_pull_leaves_an_uncommitted_change_where_merges_must_not_autostash() {
 #[test]
 fn rebase_pull_leaves_an_uncommitted_change_where_rebases_must_not_autostash() {
     assert_eq!(
-        refused_pull(&[("rebase.autostash", "false")], Some("rebase")),
+        refused_pull(&[("rebase.autostash", "false")], Some(PullStrategy::Rebase)),
         (Code::RemoteError, "one\ntwo\nTHREE\n".to_owned())
     );
 }
@@ -2032,7 +2035,7 @@ fn pull_cancelled_during_its_fetch_leaves_the_stash_list_and_the_tree_as_they_we
 
     let err = ctx
         .remote()
-        .pull_cancelled_once(Some("rebase"), barrier.wait_started())
+        .pull_cancelled_once(Some(PullStrategy::Rebase), barrier.wait_started())
         .unwrap_err();
 
     assert_eq!(err.code, Code::Cancelled);
@@ -2051,7 +2054,7 @@ fn pull_cancelled_after_git_took_its_autostash_keeps_the_copy() {
 
     let err = ctx
         .remote()
-        .pull_cancelled_once(Some("rebase"), barrier.wait_started())
+        .pull_cancelled_once(Some(PullStrategy::Rebase), barrier.wait_started())
         .unwrap_err();
 
     assert_eq!(err.code, Code::Cancelled);
@@ -2098,7 +2101,7 @@ fn pull_that_finishes_clean_drops_its_own_copy_and_not_the_entry_stashed_above_i
         )],
     );
 
-    ctx.remote().pull(Some("rebase")).unwrap();
+    ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap();
 
     assert_eq!(stash_names(&ctx), ["stashed elsewhere"]);
     assert_eq!(read(&ctx, "notes.txt"), "uncommitted notes");
@@ -2232,7 +2235,7 @@ fn a_rebasing_pull_that_conflicts_is_named_when_git_gives_no_conflict_advice() {
     let ctx = diverged_on_file_txt("false");
     set_config(&ctx, &[("advice.mergeConflict", "false")]);
 
-    let err = ctx.remote().pull(Some("rebase")).unwrap_err();
+    let err = ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap_err();
 
     assert_eq!(err.code, Code::RebaseConflict);
 }

@@ -5,7 +5,7 @@ use tauri::test::MockRuntime;
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::GraphSnapshot;
 use trunk_lib::activity::Activity;
-use trunk_lib::commands::remote;
+use trunk_lib::commands::remote::{self, PullStrategy};
 use trunk_lib::state::{
     CommitCache, GraphCache, RefVisibilityState, RemoteOps, RepoState, RunningOp,
 };
@@ -37,7 +37,7 @@ impl TestContext {
 }
 
 impl RemoteDriver<'_> {
-    pub fn pull(&self, strategy: Option<&str>) -> Result<(), TrunkError> {
+    pub fn pull(&self, strategy: Option<PullStrategy>) -> Result<(), TrunkError> {
         tauri::async_runtime::block_on(remote::git_pull_inner(
             &activity(),
             self.app.handle(),
@@ -52,7 +52,7 @@ impl RemoteDriver<'_> {
     /// so the test fails on it rather than waiting on a cancel that never comes.
     pub fn pull_cancelled_once(
         &self,
-        strategy: Option<&str>,
+        strategy: Option<PullStrategy>,
         reached: impl FnOnce() + Send + 'static,
     ) -> Result<(), TrunkError> {
         let running = &self.app.state::<RunningOp>().0;

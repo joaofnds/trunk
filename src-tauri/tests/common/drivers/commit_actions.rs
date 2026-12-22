@@ -1,6 +1,6 @@
 use crate::common::context::TestContext;
 use trunk_git::error::TrunkError;
-use trunk_lib::commands::commit_actions::{self, Conclusion, RevertBeginResult};
+use trunk_lib::commands::commit_actions::{self, Conclusion, ResetMode, RevertBeginResult};
 use trunk_lib::types::UndoResult;
 
 impl TestContext {
@@ -61,8 +61,8 @@ impl TestContext {
         commit_actions::revert_abort_inner(self.path(), self.state_map())
     }
 
-    /// Reset HEAD to a commit by OID with the given mode (soft/mixed/hard)
-    pub fn reset_to_commit(&self, oid: &str, mode: &str) -> Result<(), TrunkError> {
+    /// Reset HEAD to a commit by OID
+    pub fn reset_to_commit(&self, oid: &str, mode: ResetMode) -> Result<(), TrunkError> {
         commit_actions::reset_to_commit_inner(self.path(), oid, mode, self.state_map())
     }
 

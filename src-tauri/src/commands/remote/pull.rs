@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use serde::Deserialize;
 use tauri::{AppHandle, Manager, Runtime};
 use trunk_git::conflict_stop::{ConflictStop, StoppedOperation};
 use trunk_git::error::{Code, TrunkError};
@@ -15,6 +16,26 @@ use crate::state::CommitCache;
 use crate::user_git::UserConfig;
 use crate::watcher::WatcherState;
 
+/// How the user asked this pull to combine the two sides, in place of what their
+/// configuration says.
+#[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "kebab-case")]
+pub enum PullStrategy {
+    Ff,
+    FfOnly,
+    Rebase,
+}
+
+impl PullStrategy {
+    const fn flag(self) -> &'static str {
+        match self {
+            Self::Ff => "--ff",
+            Self::FfOnly => "--ff-only",
+            Self::Rebase => "--rebase",
+        }
+    }
+}
+
 /// # Errors
 ///
 /// Returns the failure, whose code the frontend branches on.
@@ -22,10 +43,10 @@ use crate::watcher::WatcherState;
 pub async fn git_pull<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    strategy: Option<String>,
+    strategy: Option<PullStrategy>,
     app: AppHandle<R>,
 ) -> Result<Option<FetchReport>, TrunkError> {
-    git_pull_inner(&activity, &app, &path, strategy.as_deref()).await?;
+    git_pull_inner(&activity, &app, &path, strategy).await?;
 
     Ok(fetch_report(&app, &path))
 }
@@ -46,7 +67,7 @@ pub async fn git_pull_inner<R: Runtime>(
     activity: &Activity,
     app: &AppHandle<R>,
     path: &str,
-    strategy: Option<&str>,
+    strategy: Option<PullStrategy>,
 ) -> Result<(), TrunkError> {
     let command = RemoteCommand::on(activity, app, path)?;
     let location = command.location().to_path_buf();
@@ -198,7 +219,7 @@ impl PullConfig {
 /// the stash setting of the way it chose, so each stash setting the user left unset is
 /// given for this pull alone. `--ff` outranks only `pull.ff`, so a configured
 /// `pull.rebase` still rebases.
-fn pull_args(strategy: Option<&str>, config: &PullConfig) -> Vec<&'static str> {
+fn pull_args(strategy: Option<PullStrategy>, config: &PullConfig) -> Vec<&'static str> {
     let mut args = Vec::new();
     if !config.merge_autostash {
         args.extend(["-c", "merge.autostash=true"]);
@@ -209,11 +230,9 @@ fn pull_args(strategy: Option<&str>, config: &PullConfig) -> Vec<&'static str> {
 
     args.push("pull");
     match strategy {
-        Some("ff") => args.push("--ff"),
-        Some("ff-only") => args.push("--ff-only"),
-        Some("rebase") => args.push("--rebase"),
-        _ if config.ff => {}
-        _ => args.push("--ff"),
+        Some(chosen) => args.push(chosen.flag()),
+        None if config.ff => {}
+        None => args.push(PullStrategy::Ff.flag()),
     }
     args
 }

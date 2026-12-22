@@ -2,7 +2,8 @@ mod common;
 
 use common::context::TestContext;
 use trunk_git::error::Code;
-use trunk_lib::commands::commit_actions::Conclusion;
+use trunk_lib::commands::commit_actions::{Conclusion, ResetMode};
+use trunk_lib::commands::remote::PullStrategy;
 
 /// Build a context with two commits for checkout/cherry-pick/revert/reset tests.
 /// Returns (ctx, `first_oid`, `second_oid`).
@@ -463,7 +464,7 @@ fn undo_is_not_offered_once_a_pull_moved_head() {
         .with_remote_commit("origin", "main", "upstream.txt", "theirs", "Remote commit")
         .build();
 
-    ctx.remote().pull(Some("ff-only")).unwrap();
+    ctx.remote().pull(Some(PullStrategy::FfOnly)).unwrap();
 
     assert!(!ctx.check_undo_available().unwrap());
 }
@@ -1133,7 +1134,7 @@ mod when_another_writer_runs_meanwhile {
     #[test]
     fn cherry_pick_refuses_once_the_other_writer_staged_a_file() {
         let (mut ctx, first_oid, second_oid) = build_two_commit_ctx();
-        ctx.reset_to_commit(&first_oid, "hard").unwrap();
+        ctx.reset_to_commit(&first_oid, ResetMode::Hard).unwrap();
 
         let err = ctx
             .act_while_another_writer_stages("a.txt", |ctx| ctx.cherry_pick(&second_oid).map(drop))
@@ -1216,7 +1217,7 @@ mod when_another_writer_runs_meanwhile {
         let (mut ctx, first_oid, _second_oid) = build_two_commit_ctx();
 
         ctx.act_while_another_writer_stages("a.txt", |ctx| {
-            ctx.reset_to_commit(&first_oid, "mixed").map(drop)
+            ctx.reset_to_commit(&first_oid, ResetMode::Mixed).map(drop)
         })
         .expect("reset_to_commit failed");
 

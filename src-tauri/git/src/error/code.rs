@@ -93,7 +93,6 @@ pub enum Code {
     IndexConflict,
     InvalidArgs,
     InvalidBranchName,
-    InvalidMode,
     InvalidOid,
     InvalidPath,
     InvalidRange,

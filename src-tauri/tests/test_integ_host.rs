@@ -677,6 +677,25 @@ fn a_pull_that_lands_after_its_repository_closed_answers_that_it_landed() {
 
 #[cfg(unix)]
 #[test]
+fn a_pull_with_an_unknown_strategy_is_refused_before_it_runs() {
+    let ctx = behind_origin();
+    let before = ctx.repo().head().unwrap().target();
+    let host = boot(WatcherState::disabled());
+    let caller = host.caller();
+    invoke(caller, "open_repo", json!({ "path": ctx.path() })).expect("open the repository");
+
+    let pulled = invoke(
+        caller,
+        "git_pull",
+        json!({ "path": ctx.path(), "strategy": "octopus" }),
+    );
+
+    assert!(pulled.is_err(), "the pull ran and answered {pulled:?}");
+    assert_eq!(ctx.repo().head().unwrap().target(), before);
+}
+
+#[cfg(unix)]
+#[test]
 fn a_fetch_that_lands_after_its_repository_closed_answers_that_it_landed() {
     let ctx = behind_origin();
 

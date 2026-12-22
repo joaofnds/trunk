@@ -15,7 +15,7 @@ use trunk_lib::commands::branches::{
     redo_branch_delete_inner, rename_branch_inner, restore_branch_inner,
 };
 use trunk_lib::commands::commit_actions::{
-    checkout_commit_inner, cherry_pick_inner, create_tag_inner, delete_tag_inner,
+    ResetMode, checkout_commit_inner, cherry_pick_inner, create_tag_inner, delete_tag_inner,
     reset_to_commit_inner, revert_abort_inner, revert_commit_begin_inner, revert_continue_inner,
     undo_commit_inner,
 };
@@ -77,7 +77,7 @@ not_open_contract! {
     revert_abort_reports_not_open_for_an_unregistered_repo =>
         revert_abort_inner;
     reset_to_commit_reports_not_open_for_an_unregistered_repo =>
-        |path, state| reset_to_commit_inner(path, "HEAD", "hard", state);
+        |path, state| reset_to_commit_inner(path, "HEAD", ResetMode::Hard, state);
     fast_forward_to_reports_not_open_for_an_unregistered_repo =>
         |path, state| fast_forward_to_inner(path, "HEAD", state);
     get_rebase_todo_reports_not_open_for_an_unregistered_repo =>
