@@ -1,13 +1,5 @@
+import type { RevSpec } from "./command-arguments.js";
 import type { PanelDiffKind } from "./comment-matching.js";
-
-// Mirrors the Rust `RevSpec` enum (serde tag "type", camelCase variants). Which
-// version of a file to read.
-export type RevSpec =
-	| { type: "workingTree" }
-	| { type: "index" }
-	| { type: "head" }
-	| { type: "empty" }
-	| { type: "commit"; oid: string };
 
 // The "after" side rev for an inline diff of the given kind.
 export function afterRev(diffKind: PanelDiffKind, commitOid: string): RevSpec {

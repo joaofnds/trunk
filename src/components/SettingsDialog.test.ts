@@ -1,6 +1,7 @@
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
+import { mockedBackend } from "../__tests__/helpers/backend-call.js";
 import { aSharingState } from "../__tests__/helpers/sharing-fixture.js";
 import type { SharingState, SharingTurnedOff } from "../lib/command-replies.js";
 import { safeInvoke } from "../lib/invoke.js";
@@ -36,7 +37,7 @@ function backend(answers: {
 	turnOff?: () => SharingTurnedOff | Promise<SharingTurnedOff>;
 	openLoginItems?: () => void;
 }) {
-	vi.mocked(safeInvoke).mockImplementation(async (command) => {
+	mockedBackend(safeInvoke).mockImplementation(async (command) => {
 		if (command === "sharing_state") return answers.state();
 		if (command === "sharing_turn_on" && answers.turnOn)
 			return answers.turnOn();

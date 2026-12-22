@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakePreferences } from "../__tests__/helpers/fake-preferences.js";
 import { PLAIN_DETECTION } from "./blame-options.js";
+import type { Detection } from "./command-arguments.js";
 import { DiffPreferences } from "./diff-preferences.svelte.js";
-import type { Detection } from "./line-author.js";
 
 const WITH_MOVES: Detection = { ...PLAIN_DETECTION, moves: true };
 

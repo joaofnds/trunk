@@ -1,9 +1,9 @@
 <script lang="ts">
 import type { ComponentProps } from "svelte";
+import type { DiffRequestOptions } from "../lib/command-arguments.js";
 import { inertWhile } from "../lib/inert-while.js";
 import type { RebasePreview } from "../lib/rebase-preview.svelte.js";
 import type { DrawnPane } from "../lib/side-panes.svelte.js";
-import type { DiffRequestOptions } from "../lib/types.js";
 import Splitter from "../lib/ui/Splitter.svelte";
 import type DiffPanel from "./DiffPanel.svelte";
 import LazyView from "./LazyView.svelte";

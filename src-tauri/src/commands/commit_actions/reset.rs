@@ -1,6 +1,7 @@
 use serde::Deserialize;
 use tauri::{AppHandle, Runtime};
 use trunk_git::error::{Code, TrunkError};
+use ts_rs::TS;
 
 use super::on_repository;
 use crate::state::OpenRepos;
@@ -8,7 +9,7 @@ use crate::user_git::UserGit;
 
 /// How much of the working copy a reset moves with HEAD: nothing, the index, or the index
 /// and the files.
-#[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum ResetMode {
     Soft,

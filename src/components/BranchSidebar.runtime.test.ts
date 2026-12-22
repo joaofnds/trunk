@@ -14,6 +14,7 @@ import {
 } from "../../tests/app/harness/dom.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import SidebarRefreshHarness from "../__tests__/helpers/sidebar-refresh-harness.svelte";
+import type { RebasePreviewTarget } from "../lib/command-arguments.js";
 import type {
 	BranchInfo,
 	GraphResponse,
@@ -24,7 +25,6 @@ import { visibilityJobsSettled } from "../lib/ref-visibility-jobs.js";
 import { createRemoteState } from "../lib/remote-state.svelte.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import { isStashing } from "../lib/stash-actions.js";
-import type { RebasePreviewTarget } from "../lib/types.js";
 import BranchSidebar from "./BranchSidebar.svelte";
 
 let host: RepositoryReadHost;

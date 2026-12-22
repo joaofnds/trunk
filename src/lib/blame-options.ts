@@ -1,4 +1,4 @@
-import type { Detection } from "./line-author.js";
+import type { Detection } from "./command-arguments.js";
 
 /** What blame looks past in a repository the reader has set nothing in, as in
  *  a plain `git blame`: nothing. */

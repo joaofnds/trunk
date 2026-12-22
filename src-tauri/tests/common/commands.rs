@@ -13,6 +13,7 @@ pub mod sources;
 use std::path::Path;
 
 use proc_macro2::{Delimiter, TokenStream, TokenTree};
+use quote::ToTokens;
 use syn::punctuated::Punctuated;
 
 /// The application's own sources, each as its path under `src` and its text.
@@ -41,10 +42,17 @@ pub fn tokens_of(source: &str) -> TokenStream {
 pub struct Declared {
     pub name: String,
     pub is_async: bool,
-    /// What it names each parameter, the ones Tauri fills in included.
-    pub parameters: Vec<String>,
+    /// Each parameter, the ones Tauri fills in included.
+    pub parameters: Vec<Parameter>,
     /// The type it answers with when it succeeds, as written without spaces.
     pub reply: String,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct Parameter {
+    pub name: String,
+    /// Its type as written, without spaces.
+    pub written: String,
 }
 
 /// Every `#[tauri::command]` in a source. One the sets cannot name carries what is
@@ -123,8 +131,8 @@ fn function_after(tokens: &[TokenTree]) -> Option<Declared> {
     })
 }
 
-/// What the first parameter list in `tokens` names each parameter.
-fn parameters_after(tokens: &[TokenTree]) -> Vec<String> {
+/// What the first parameter list in `tokens` declares.
+fn parameters_after(tokens: &[TokenTree]) -> Vec<Parameter> {
     let listed = tokens.iter().find_map(|token| match token {
         TokenTree::Group(group) if group.delimiter() == Delimiter::Parenthesis => {
             Some(group.stream())
@@ -144,12 +152,26 @@ fn parameters_after(tokens: &[TokenTree]) -> Vec<String> {
         .flatten()
         .filter_map(|parameter| match parameter {
             syn::FnArg::Typed(typed) => match typed.pat.as_ref() {
-                syn::Pat::Ident(named) => Some(named.ident.to_string()),
+                syn::Pat::Ident(named) => Some(Parameter {
+                    name: named.ident.to_string(),
+                    written: typed.ty.to_token_stream().to_string().replace(' ', ""),
+                }),
                 _ => None,
             },
             syn::FnArg::Receiver(_) => None,
         })
         .collect()
+}
+
+/// The name the window gives the argument a command declares as `parameter`.
+pub fn as_the_window_writes(parameter: &str) -> String {
+    let mut words = parameter.split('_');
+    let first = words.next().unwrap_or_default().to_string();
+
+    words.fold(first, |written, word| {
+        let (initial, rest) = word.split_at(word.len().min(1));
+        written + &initial.to_uppercase() + rest
+    })
 }
 
 /// One `#[tauri::command]` in the application's sources.

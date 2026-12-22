@@ -1,3 +1,4 @@
+import type { CommandArguments } from "./command-arguments.js";
 import { ask } from "./dialog.js";
 import { forDisplay } from "./display-text.js";
 import { errorMessage, reportErrorToast } from "./error-report.js";
@@ -185,32 +186,18 @@ async function agreesToPublish(untracked: string): Promise<boolean> {
 	}
 }
 
-type TagOnRemote = {
-	readonly path: string;
-	readonly remote: string;
-	readonly tagName: string;
-};
-
-/** The arguments of each change a menu makes on a remote. */
-type RemoteChanges = {
-	push_tag: TagOnRemote;
-	delete_remote_tag: TagOnRemote;
-	push_branch: {
-		readonly path: string;
-		readonly branch: string;
-		readonly publish: boolean;
-	};
-};
+/** Each change a menu makes on a remote. */
+type RemoteChange = "push_tag" | "delete_remote_tag" | "push_branch";
 
 type Outcome =
 	| { readonly ok: true }
 	| { readonly ok: false; readonly error: unknown };
 
 /** Runs `command` as the tab's push, leaving the recovery prompt as it stands. */
-async function onRemote<C extends keyof RemoteChanges>(
+async function onRemote<Change extends RemoteChange>(
 	remoteState: RemoteState,
-	command: C,
-	args: RemoteChanges[C],
+	command: Change,
+	args: CommandArguments[Change],
 ): Promise<Outcome> {
 	try {
 		await whileRemoteRuns(remoteState, "push", () => safeInvoke(command, args));

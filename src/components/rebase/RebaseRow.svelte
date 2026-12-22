@@ -1,15 +1,13 @@
 <script lang="ts">
 import ArrowDown from "@lucide/svelte/icons/arrow-down";
 import { copySha } from "../../lib/clipboard.js";
+import type { RebaseAction } from "../../lib/command-arguments.js";
 import { exactDate } from "../../lib/exact-date.js";
 import { COLUMN_PADDING_X } from "../../lib/graph-constants.js";
 import { currentMinute } from "../../lib/now.svelte.js";
 import type { RebaseColumns } from "../../lib/rebase-columns.svelte.js";
 import type { PlanMatch } from "../../lib/rebase-find.js";
-import type {
-	PlannedCommit,
-	RebaseAction,
-} from "../../lib/rebase-plan.svelte.js";
+import type { PlannedCommit } from "../../lib/rebase-plan.svelte.js";
 import { relativeLabel } from "../../lib/relative-time.js";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
 import FoundText from "./FoundText.svelte";

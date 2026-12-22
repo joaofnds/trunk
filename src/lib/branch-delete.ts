@@ -1,3 +1,4 @@
+import type { WorktreeRemoval } from "./command-arguments.js";
 import type {
 	BranchHold,
 	DeletedBranch,
@@ -10,7 +11,6 @@ import {
 	MAX_PATH_CHARS,
 } from "./display-text.js";
 import { isTrunkError, safeInvoke, type TrunkError } from "./invoke.js";
-import type { WorktreeRemoval } from "./types.js";
 import { recordDeletion } from "./undo-redo.svelte.js";
 
 export type DeletePrompt =

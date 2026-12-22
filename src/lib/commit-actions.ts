@@ -1,6 +1,7 @@
 import type { OpenMessageEditor } from "./branch-menu.js";
 import { checkOutDetached, createBranch } from "./checkout.js";
 import { copyText } from "./clipboard.js";
+import type { ResetMode } from "./command-arguments.js";
 import type { GraphCommit } from "./command-replies.js";
 import { ask } from "./dialog.js";
 import { forDisplay } from "./display-text.js";
@@ -10,8 +11,6 @@ import { isTrunkError, safeInvoke } from "./invoke.js";
 import { showToast } from "./toast.svelte.js";
 
 type Commit = Pick<GraphCommit, "oid" | "short_oid" | "summary">;
-
-export type ResetMode = "soft" | "mixed" | "hard";
 
 export async function checkOutCommit(
 	path: string,

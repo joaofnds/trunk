@@ -2,6 +2,7 @@ use tauri::State;
 use trunk_git::blob_reader::WorkingTreeFile;
 use trunk_git::conflicted_file::{self, MergeRegion, ReadError, Sides};
 use trunk_git::error::{Code, TrunkError};
+use ts_rs::TS;
 
 use super::on_repository;
 use crate::state::{OpenRepos, RepoState};
@@ -36,7 +37,7 @@ pub async fn get_merge_sides(
     .await
 }
 
-#[derive(Default, Clone, Copy, serde::Deserialize, PartialEq, Eq)]
+#[derive(Default, Clone, Copy, serde::Deserialize, PartialEq, Eq, TS)]
 #[serde(rename_all = "snake_case")]
 pub enum MergeReadPurpose {
     #[default]

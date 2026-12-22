@@ -1,4 +1,5 @@
 import { onDestroy } from "svelte";
+import type { RefVisibility } from "./command-arguments.js";
 import type { GraphResponse, StashEntry } from "./command-replies.js";
 import { reportErrorToast } from "./error-report.js";
 import { safeInvoke, trackPending } from "./invoke.js";
@@ -8,7 +9,6 @@ import {
 	type GroupState,
 	groupState,
 	hideableNames,
-	type RefVisibility,
 	sameVisibility,
 	withHidden,
 } from "./ref-visibility.js";

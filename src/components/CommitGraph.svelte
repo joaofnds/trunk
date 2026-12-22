@@ -7,6 +7,7 @@ import {
 } from "../lib/coalesced-task.js";
 import { ColumnPans } from "../lib/column-pans.svelte.js";
 import { authorShowsName } from "../lib/column-widths.js";
+import type { RebasePreviewTarget } from "../lib/command-arguments.js";
 import type { GraphCommit, GraphResponse } from "../lib/command-replies.js";
 import { showCommitMenu, showStashMenu } from "../lib/commit-menu.js";
 import type { SelectModifiers } from "../lib/compare-select.js";
@@ -31,11 +32,7 @@ import type { ReviewCommentsManager } from "../lib/review-comments.svelte.js";
 import { getScheduler } from "../lib/scheduler.js";
 import { createHorizontalScrollSync } from "../lib/scroll-sync.js";
 import { measureTextWidth } from "../lib/text-measure.js";
-import type {
-	RebasePreviewTarget,
-	ReviewTally,
-	WipStats,
-} from "../lib/types.js";
+import type { ReviewTally, WipStats } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
 import { withWipRow } from "../lib/wip-row.js";
 import CommitRow from "./CommitRow.svelte";

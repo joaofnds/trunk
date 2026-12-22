@@ -1,8 +1,8 @@
+import type { Delivery } from "./command-arguments.js";
 import type { Anchor, Draft, ThreadState } from "./command-replies.js";
 import { ask } from "./dialog.js";
 import { reportErrorToast } from "./error-report.js";
 import { safeInvoke } from "./invoke.js";
-import type { Delivery } from "./types.js";
 
 // The backend answers each of these writes with `reviews-changed`, so no caller
 // refetches the threads. Adding one creates the active review when the

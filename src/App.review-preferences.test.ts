@@ -28,6 +28,7 @@ import { aMarkup } from "./__tests__/helpers/markup.js";
 import { aSessionCommit } from "./__tests__/helpers/session-commit-fixture.js";
 import { aReply, aThread } from "./__tests__/helpers/thread-fixture.js";
 import App from "./App.svelte";
+import type { DiffRequestOptions } from "./lib/command-arguments.js";
 import type {
 	CommitDetail,
 	FileDiff,
@@ -41,7 +42,6 @@ import {
 	DEFAULT_RIGHT_PANE_WIDTH,
 } from "./lib/pane-preferences.js";
 import { _resetToasts } from "./lib/toast.svelte.js";
-import type { DiffRequestOptions } from "./lib/types.js";
 
 if (typeof Element.prototype.scrollTo === "undefined") {
 	Element.prototype.scrollTo = () => {};

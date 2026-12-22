@@ -1,6 +1,7 @@
 import { setImmediate } from "node:timers/promises";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakePreferences } from "../__tests__/helpers/fake-preferences.js";
+import type { RefVisibility } from "./command-arguments.js";
 import { EVERYTHING_VISIBLE } from "./ref-visibility.js";
 import { getRefVisibility, setRefVisibility } from "./saved-ref-visibility.js";
 
@@ -50,7 +51,7 @@ describe("ref visibility", () => {
 		const hidden = { ...EVERYTHING_VISIBLE, hiddenStashes: ["abc123"] };
 		const write = preferences.holdNextWrite();
 		const saving = setRefVisibility("/one", hidden);
-		let restored: typeof hidden | undefined;
+		let restored: RefVisibility | undefined;
 		const reading = getRefVisibility("/one").then((value) => {
 			restored = value;
 		});

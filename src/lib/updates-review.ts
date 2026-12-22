@@ -1,4 +1,4 @@
-import { safeInvoke } from "./invoke.js";
+import { invokeForUpdate, safeInvoke } from "./invoke.js";
 import { readPreference, savePreferenceForUpdate } from "./preferences.js";
 import type {
 	ReviewComposerTarget,
@@ -27,12 +27,11 @@ export async function flushReviewComposerForUpdate(
 	permit: string,
 ): Promise<void> {
 	if (composer) {
-		await safeInvoke("save_draft", {
+		await invokeForUpdate(permit, "save_draft", {
 			path: repoPath,
 			text: composer.text,
 			anchor: composer.captured.anchor,
 			wholeFile: composer.captured.wholeFile === true,
-			__updatePermit: permit,
 		});
 	}
 	await savePreferenceForUpdate(snapshotKey(repoPath), composer, permit);

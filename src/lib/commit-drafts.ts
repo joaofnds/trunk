@@ -1,5 +1,6 @@
 import {
 	readPreference,
+	readPreferenceForUpdate,
 	savedRecord,
 	savePreferenceForUpdate,
 	writePreference,
@@ -56,7 +57,7 @@ export function flushCommitDraftForUpdate(
 ): Promise<void> {
 	return drafts.run(async () => {
 		const { [repoPath]: before, ...others } = savedRecord(
-			await readPreference(DRAFTS_KEY, permit),
+			await readPreferenceForUpdate(DRAFTS_KEY, permit),
 		);
 		const written = draft.subject !== "" || draft.body !== "";
 		if (!written && before === undefined) return;

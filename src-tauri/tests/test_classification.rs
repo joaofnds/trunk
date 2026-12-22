@@ -12,7 +12,10 @@ mod commands;
 
 use std::collections::BTreeMap;
 
-use commands::{Declared, command_sites, declared_commands, mentions, sources, tokens_of};
+use commands::{
+    Declared, Parameter, as_the_window_writes, command_sites, declared_commands, mentions, sources,
+    tokens_of,
+};
 use proc_macro2::{Delimiter, TokenStream, TokenTree};
 use serde_json::{Value, json};
 use syn::punctuated::Punctuated;
@@ -54,31 +57,23 @@ const AS_THE_WINDOW_NAMES_IT: [&str; 1] = ["asset_repo"];
 /// The words a parameter that names a place on a machine is written with.
 const PLACE_WORDS: [&str; 2] = ["path", "repo"];
 
-/// The name the window gives the argument a command declares as `parameter`.
-fn as_the_window_writes(parameter: &str) -> String {
-    let mut words = parameter.split('_');
-    let first = words.next().unwrap_or_default().to_string();
-
-    words.fold(first, |written, word| {
-        let (initial, rest) = word.split_at(word.len().min(1));
-        written + &initial.to_uppercase() + rest
-    })
-}
-
 /// What keeps the routing from sending `command` to another machine whole: no
 /// parameter it is routed by, or a parameter that names a place the routing would
 /// leave as the window wrote it.
 fn left_unrouted(command: &Declared) -> Vec<String> {
-    let routed = command
-        .parameters
-        .iter()
-        .any(|parameter| parameter == ROUTED_BY);
-    let unread = command.parameters.iter().filter(|parameter| {
+    let names = || {
+        command
+            .parameters
+            .iter()
+            .map(|parameter| parameter.name.as_str())
+    };
+    let routed = names().any(|parameter| parameter == ROUTED_BY);
+    let unread = names().filter(|parameter| {
         let names_a_place = PLACE_WORDS.iter().any(|word| parameter.contains(word));
         let read = machines::REPOSITORY_ARGUMENTS
             .contains(&as_the_window_writes(parameter).as_str())
-            || INSIDE_THE_REPOSITORY.contains(&parameter.as_str())
-            || AS_THE_WINDOW_NAMES_IT.contains(&parameter.as_str());
+            || INSIDE_THE_REPOSITORY.contains(parameter)
+            || AS_THE_WINDOW_NAMES_IT.contains(parameter);
         names_a_place && !read
     });
 
@@ -509,12 +504,22 @@ fn every_repository_command_names_its_repository_where_the_routing_reads_it() {
     );
 }
 
+fn named_strings(names: &[&str]) -> Vec<Parameter> {
+    names
+        .iter()
+        .map(|name| Parameter {
+            name: (*name).to_owned(),
+            written: "String".to_owned(),
+        })
+        .collect()
+}
+
 #[test]
 fn a_repository_command_without_a_path_is_left_unrouted() {
     let command = Declared {
         name: "render".into(),
         is_async: true,
-        parameters: vec!["file_path".into(), "state".into()],
+        parameters: named_strings(&["file_path", "state"]),
         reply: "()".into(),
     };
 
@@ -526,13 +531,13 @@ fn a_repository_command_that_names_a_place_the_routing_does_not_read_is_left_unr
     let command = Declared {
         name: "render".into(),
         is_async: true,
-        parameters: vec![
-            "path".into(),
-            "expected_repo_path".into(),
-            "old_path".into(),
-            "asset_repo".into(),
-            "other_repo".into(),
-        ],
+        parameters: named_strings(&[
+            "path",
+            "expected_repo_path",
+            "old_path",
+            "asset_repo",
+            "other_repo",
+        ]),
         reply: "()".into(),
     };
 
@@ -637,7 +642,7 @@ fn the_command_scan_reads_a_command_past_its_other_attributes_and_its_visibility
         Ok(Declared {
             name: name.into(),
             is_async,
-            parameters: parameters.iter().map(ToString::to_string).collect(),
+            parameters: named_strings(parameters),
             reply: "()".into(),
         })
     };
@@ -652,7 +657,7 @@ fn the_command_scan_reads_a_command_past_its_other_attributes_and_its_visibility
 }
 
 #[test]
-fn the_command_scan_reads_what_a_command_names_its_parameters() {
+fn the_command_scan_reads_the_name_and_the_type_of_each_parameter() {
     let source = r"
         #[tauri::command]
         pub async fn generic<R: Runtime>(
@@ -669,9 +674,20 @@ fn the_command_scan_reads_what_a_command_names_its_parameters() {
     let [Ok(command)] = found.as_slice() else {
         panic!("{found:?}");
     };
+    let read: Vec<(&str, &str)> = command
+        .parameters
+        .iter()
+        .map(|parameter| (parameter.name.as_str(), parameter.written.as_str()))
+        .collect();
     assert_eq!(
-        command.parameters,
-        ["activity", "path", "file_paths", "state", "app"]
+        read,
+        [
+            ("activity", "crate::activity::Activity"),
+            ("path", "String"),
+            ("file_paths", "Vec<String>"),
+            ("state", "State<'_,RepoState>"),
+            ("app", "AppHandle<R>"),
+        ]
     );
 }
 

@@ -31,7 +31,7 @@ pub struct BlameQuery<'a> {
 
 /// The changes blame looks past to the commit that wrote a line's text, each off as
 /// in a plain `git blame`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Detection {
     /// Changes that only changed whitespace (`-w`).
@@ -47,7 +47,7 @@ pub struct Detection {
 /// A line such a commit changed is credited to the commit before it. The lists are the
 /// ones the user's git configuration names in `blame.ignoreRevsFile`, and the root
 /// `.git-blame-ignore-revs`, which GitHub applies and git reads only where configured to.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum IgnoreLists {
     Applied,

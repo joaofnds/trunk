@@ -276,12 +276,14 @@ pub async fn prefs_open_tabs<R: Runtime>(
         .await
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-struct TabSave {
+pub(crate) struct TabSave {
     writer: u64,
     revision: u64,
+    #[ts(type = "unknown")]
     tabs: Value,
+    #[ts(type = "unknown")]
     tab_groups: Value,
     active_tab_id: String,
 }

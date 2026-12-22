@@ -1,4 +1,4 @@
-// Written by `just command-replies` from the Rust types the commands answer with. Change
+// Written by `just command-types` from the Rust types the commands answer with. Change
 // the Rust type and run it again.
 
 import type { Markup } from "./markup.js";

@@ -17,6 +17,7 @@ import {
 	vi,
 } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
+import { mockedBackend } from "../__tests__/helpers/backend-call.js";
 import DiffPanel from "../__tests__/helpers/controlled-diff-panel.svelte";
 import { creditsReply } from "../__tests__/helpers/credits-reply.js";
 // Shared Tauri mock
@@ -141,7 +142,7 @@ const LINE_ACTIONS = new Set([
 const preferences = new FakePreferences();
 beforeEach(() => {
 	preferences.saved.clear();
-	vi.mocked(safeInvoke).mockImplementation(backendReply);
+	mockedBackend(safeInvoke).mockImplementation(backendReply);
 });
 
 function backendReply(
@@ -1227,16 +1228,16 @@ describe("DiffPanel", () => {
 		expect(submit).toBeDisabled();
 		await fireEvent.click(submit);
 		expect(
-			vi.mocked(safeInvoke).mock.calls.map((call) => call[0]),
+			mockedBackend(safeInvoke).mock.calls.map((call) => call[0]),
 		).not.toContain("add_thread");
 
 		await view.rerender({ ...baseProps, activeReviewId: "review-a" });
 		expect(screen.getByRole("button", { name: "Add comment" })).toBeEnabled();
 		await fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
 		await flushPrefs();
-		expect(vi.mocked(safeInvoke).mock.calls.map((call) => call[0])).toContain(
-			"add_thread",
-		);
+		expect(
+			mockedBackend(safeInvoke).mock.calls.map((call) => call[0]),
+		).toContain("add_thread");
 	});
 
 	it("blocks a retained full-file composer when comments are unavailable", async () => {
@@ -1287,12 +1288,12 @@ describe("DiffPanel", () => {
 			target: { value: "comment on a compare" },
 		});
 		const submit = screen.getByRole("button", { name: "Add comment" });
-		vi.mocked(safeInvoke).mockClear();
+		mockedBackend(safeInvoke).mockClear();
 		await fireEvent.click(submit);
 
 		expect(submit).toBeDisabled();
 		expect(
-			vi.mocked(safeInvoke).mock.calls.map((call) => call[0]),
+			mockedBackend(safeInvoke).mock.calls.map((call) => call[0]),
 		).not.toContain("add_thread");
 	});
 
@@ -1340,7 +1341,7 @@ describe("DiffPanel", () => {
 		const sessionA = editorStore.composer(targetA);
 		const sessionB = editorStore.composer(targetB);
 		let releaseSubmit!: () => void;
-		vi.mocked(safeInvoke).mockImplementation((command) =>
+		mockedBackend(safeInvoke).mockImplementation((command) =>
 			command === "add_thread"
 				? new Promise<void>((resolve) => {
 						releaseSubmit = resolve;
@@ -1897,9 +1898,9 @@ describe("TRUNK-73: staging carries the view's diff options", () => {
 		await fireEvent.click(screen.getByRole("button", { name: "Stage Hunk" }));
 		await flushPrefs();
 
-		const call = vi
-			.mocked(safeInvoke)
-			.mock.calls.find(([cmd]) => cmd === "stage_hunk");
+		const call = mockedBackend(safeInvoke).mock.calls.find(
+			([cmd]) => cmd === "stage_hunk",
+		);
 		expect(call?.[1]).toMatchObject({
 			options: expect.objectContaining({ ignoreWhitespace: true }),
 		});
@@ -3659,9 +3660,9 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		}
 
 		function sentLines(command: CommandName): number[] | undefined {
-			const call = vi
-				.mocked(safeInvoke)
-				.mock.calls.find((c) => c[0] === command);
+			const call = mockedBackend(safeInvoke).mock.calls.find(
+				(c) => c[0] === command,
+			);
 			return (call?.[1] as { lineIndices?: number[] } | undefined)?.lineIndices;
 		}
 
@@ -3691,7 +3692,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		it("stages only the changed lines", async () => {
 			await renderWorkingDiff("unstaged");
 			await selectLines("const x = 2;", "export { x };");
-			vi.mocked(safeInvoke).mockClear();
+			mockedBackend(safeInvoke).mockClear();
 
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Stage Lines (2)" }),
@@ -3709,7 +3710,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 			});
 			await renderWorkingDiff("unstaged");
 			await selectLines("const x = 2;", "export { x };");
-			vi.mocked(safeInvoke).mockClear();
+			mockedBackend(safeInvoke).mockClear();
 
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Discard Lines (2)" }),
@@ -3760,7 +3761,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		it("unstages only the changed lines", async () => {
 			await renderWorkingDiff("staged");
 			await selectLines("const x = 2;", "export { x };");
-			vi.mocked(safeInvoke).mockClear();
+			mockedBackend(safeInvoke).mockClear();
 
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Unstage Lines (2)" }),
@@ -3777,14 +3778,14 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 			async ({ diffKind, action, command }) => {
 				await renderWorkingDiff(diffKind);
 				await selectLines("export { x };", "export { x };");
-				vi.mocked(safeInvoke).mockClear();
+				mockedBackend(safeInvoke).mockClear();
 
 				await fireEvent.click(screen.getByRole("button", { name: action }));
 
 				await waitFor(() =>
-					expect(vi.mocked(safeInvoke).mock.calls.map((c) => c[0])).toContain(
-						command,
-					),
+					expect(
+						mockedBackend(safeInvoke).mock.calls.map((c) => c[0]),
+					).toContain(command),
 				);
 			},
 		);
@@ -3812,7 +3813,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 					new FakeScheduler(),
 					() => new Promise(() => {}),
 				);
-				vi.mocked(safeInvoke).mockImplementation((sent) =>
+				mockedBackend(safeInvoke).mockImplementation((sent) =>
 					sent === command
 						? Promise.reject({
 								code: "connection_ended",
@@ -3821,7 +3822,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 						: backendReply(sent),
 				);
 				onTestFinished(() => {
-					vi.mocked(safeInvoke).mockImplementation(backendReply);
+					mockedBackend(safeInvoke).mockImplementation(backendReply);
 				});
 				render(DiffPanel, {
 					props: {
@@ -3858,7 +3859,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 				new FakeScheduler(),
 				() => new Promise(() => {}),
 			);
-			vi.mocked(safeInvoke).mockImplementation((sent) =>
+			mockedBackend(safeInvoke).mockImplementation((sent) =>
 				sent === "discard_hunk"
 					? Promise.reject({
 							code: "connection_ended",
@@ -3867,7 +3868,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 					: backendReply(sent),
 			);
 			onTestFinished(() => {
-				vi.mocked(safeInvoke).mockImplementation(backendReply);
+				mockedBackend(safeInvoke).mockImplementation(backendReply);
 			});
 			render(DiffPanel, {
 				props: {
@@ -3949,8 +3950,10 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 	// foreign key, so autosave always has a home, and the review is created at
 	// SUBMIT — which is what makes a cancelled composer strand nothing.
 	function mockStoreCommands() {
-		vi.mocked(safeInvoke).mockClear();
-		vi.mocked(safeInvoke).mockImplementation(() => Promise.resolve(undefined));
+		mockedBackend(safeInvoke).mockClear();
+		mockedBackend(safeInvoke).mockImplementation(() =>
+			Promise.resolve(undefined),
+		);
 	}
 
 	async function openComposerOnAddLine() {
@@ -3972,7 +3975,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 	}
 
 	function calledCommands(): string[] {
-		return vi.mocked(safeInvoke).mock.calls.map((c) => c[0] as string);
+		return mockedBackend(safeInvoke).mock.calls.map((c) => c[0] as string);
 	}
 
 	function renderPanel(
@@ -4451,13 +4454,13 @@ describe("DiffPanel source menu of a rendered block", () => {
 
 	afterEach(() => {
 		window.getSelection()?.removeAllRanges();
-		vi.mocked(safeInvoke).mockReset();
-		vi.mocked(safeInvoke).mockImplementation(backendReply);
+		mockedBackend(safeInvoke).mockReset();
+		mockedBackend(safeInvoke).mockImplementation(backendReply);
 	});
 
 	/** Answers the rendered read of the document with `rows`. */
 	function renderedRows(...rows: MarkdownRow[]) {
-		vi.mocked(safeInvoke).mockImplementation((command) =>
+		mockedBackend(safeInvoke).mockImplementation((command) =>
 			command === "render_markdown_diff"
 				? Promise.resolve({ rows, whitespaceOnly: false, changedLines: [] })
 				: backendReply(command),
@@ -4565,8 +4568,8 @@ describe("Discard File button", () => {
 	// Without this reset, a discard flow that outlives its test steals the next
 	// test's safeInvoke override and flakes it under load.
 	afterEach(() => {
-		vi.mocked(safeInvoke).mockReset();
-		vi.mocked(safeInvoke).mockImplementation(backendReply);
+		mockedBackend(safeInvoke).mockReset();
+		mockedBackend(safeInvoke).mockImplementation(backendReply);
 	});
 
 	it("shows the Discard File button for unstaged diffs", async () => {
@@ -4625,7 +4628,7 @@ describe("Discard File button", () => {
 	it("discards the file after the user confirms", async () => {
 		const { ask } = await import("@tauri-apps/plugin-dialog");
 		vi.mocked(ask).mockResolvedValueOnce(true);
-		vi.mocked(safeInvoke).mockClear();
+		mockedBackend(safeInvoke).mockClear();
 		const completed = vi.fn(async () => {});
 
 		render(DiffPanel, {
@@ -4644,13 +4647,13 @@ describe("Discard File button", () => {
 
 		await fireEvent.click(screen.getByRole("button", { name: "Discard File" }));
 		await waitFor(() =>
-			expect(vi.mocked(safeInvoke)).toHaveBeenCalledWith("discard_file", {
+			expect(mockedBackend(safeInvoke)).toHaveBeenCalledWith("discard_file", {
 				path: "/test/repo",
 				filePath: "src/main.ts",
 			}),
 		);
 
-		expect(vi.mocked(safeInvoke)).toHaveBeenCalledWith("discard_file", {
+		expect(mockedBackend(safeInvoke)).toHaveBeenCalledWith("discard_file", {
 			path: "/test/repo",
 			filePath: "src/main.ts",
 		});
@@ -4661,7 +4664,7 @@ describe("Discard File button", () => {
 		const { ask } = await import("@tauri-apps/plugin-dialog");
 		vi.mocked(ask).mockClear();
 		vi.mocked(ask).mockResolvedValueOnce(false);
-		vi.mocked(safeInvoke).mockClear();
+		mockedBackend(safeInvoke).mockClear();
 		const completed = vi.fn(async () => {});
 
 		render(DiffPanel, {
@@ -4681,7 +4684,7 @@ describe("Discard File button", () => {
 		await fireEvent.click(screen.getByRole("button", { name: "Discard File" }));
 		await waitFor(() => expect(vi.mocked(ask)).toHaveBeenCalledTimes(1));
 
-		expect(vi.mocked(safeInvoke)).not.toHaveBeenCalledWith(
+		expect(mockedBackend(safeInvoke)).not.toHaveBeenCalledWith(
 			"discard_file",
 			expect.anything(),
 		);
@@ -4778,7 +4781,7 @@ describe("Discard File button", () => {
 		vi.mocked(ask).mockResolvedValueOnce(true);
 		vi.mocked(showToast).mockClear();
 		// Command-scoped, not mockImplementationOnce: a leaked flow must not consume it.
-		vi.mocked(safeInvoke).mockImplementation((cmd) =>
+		mockedBackend(safeInvoke).mockImplementation((cmd) =>
 			cmd === "discard_file"
 				? Promise.reject({ code: "git_error", message: "discard exploded" })
 				: Promise.resolve(undefined),
@@ -4869,9 +4872,9 @@ describe("Discard File button", () => {
 		};
 
 		function stageHunkCalls() {
-			return vi
-				.mocked(safeInvoke)
-				.mock.calls.filter(([cmd]) => cmd === "stage_hunk").length;
+			return mockedBackend(safeInvoke).mock.calls.filter(
+				([cmd]) => cmd === "stage_hunk",
+			).length;
 		}
 
 		it("stays closed until the refetch completes", async () => {
@@ -4953,7 +4956,7 @@ describe("Discard File button", () => {
 				});
 				await flushPrefs();
 				const calls = () =>
-					vi.mocked(safeInvoke).mock.calls.filter(([c]) => c === cmd);
+					mockedBackend(safeInvoke).mock.calls.filter(([c]) => c === cmd);
 
 				await fireEvent.click(
 					screen.getAllByRole("button", { name: label })[1],
@@ -4991,8 +4994,8 @@ describe("Discard File button", () => {
 
 describe("DiffPanel hunk actions on a changed file", () => {
 	afterEach(() => {
-		vi.mocked(safeInvoke).mockReset();
-		vi.mocked(safeInvoke).mockImplementation(backendReply);
+		mockedBackend(safeInvoke).mockReset();
+		mockedBackend(safeInvoke).mockImplementation(backendReply);
 	});
 
 	const rewrite = {
@@ -5068,9 +5071,9 @@ describe("DiffPanel hunk actions on a changed file", () => {
 	};
 
 	function sent(command: CommandName) {
-		return vi
-			.mocked(safeInvoke)
-			.mock.calls.find(([cmd]) => cmd === command)?.[1];
+		return mockedBackend(safeInvoke).mock.calls.find(
+			([cmd]) => cmd === command,
+		)?.[1];
 	}
 
 	async function renderShown({
@@ -5142,7 +5145,9 @@ describe("DiffPanel hunk actions on a changed file", () => {
 			diffKind: "staged",
 			fileDiffs: [reloadedDiff],
 		});
-		vi.mocked(safeInvoke).mockResolvedValueOnce({ file_still_changed: false });
+		mockedBackend(safeInvoke).mockResolvedValueOnce({
+			file_still_changed: false,
+		});
 		pending.confirm(true);
 
 		await waitFor(() => expect(discarded).toHaveBeenCalledWith("discard"));
@@ -5168,7 +5173,7 @@ describe("DiffPanel hunk actions on a changed file", () => {
 		});
 
 		function reply(command: CommandName, fileStillChanged: boolean) {
-			vi.mocked(safeInvoke).mockImplementation((cmd) =>
+			mockedBackend(safeInvoke).mockImplementation((cmd) =>
 				cmd === command
 					? Promise.resolve({ file_still_changed: fileStillChanged })
 					: Promise.resolve(undefined),
@@ -5278,7 +5283,7 @@ describe("DiffPanel hunk actions on a changed file", () => {
 		});
 
 		function refuseAsStale(command: CommandName) {
-			vi.mocked(safeInvoke).mockImplementation((cmd) =>
+			mockedBackend(safeInvoke).mockImplementation((cmd) =>
 				cmd === command
 					? Promise.reject({ code: "stale_hunk", message: "stale" })
 					: Promise.resolve(undefined),
@@ -5426,7 +5431,7 @@ describe("DiffPanel hunk actions on a changed file", () => {
 			"keeps the lines selected for another try after $action",
 			async ({ action, command, diffKind }) => {
 				const { showToast } = await import("../lib/toast.svelte.js");
-				vi.mocked(safeInvoke).mockImplementation((cmd) =>
+				mockedBackend(safeInvoke).mockImplementation((cmd) =>
 					cmd === command
 						? Promise.reject(new Error("index.lock exists"))
 						: Promise.resolve(undefined),
@@ -6090,7 +6095,7 @@ describe("DiffPanel hunk navigation", () => {
 		block: string,
 		geometry = { contentHeight: renderedContentHeight, viewportHeight: 100 },
 	) {
-		vi.mocked(safeInvoke).mockResolvedValue({
+		mockedBackend(safeInvoke).mockResolvedValue({
 			rows,
 			whitespaceOnly: false,
 			changedLines: changeLines,
@@ -6247,7 +6252,7 @@ describe("DiffPanel hunk navigation", () => {
 	);
 
 	it("scrolls to a later review anchor when rendered markdown was open", async () => {
-		vi.mocked(safeInvoke).mockResolvedValue({
+		mockedBackend(safeInvoke).mockResolvedValue({
 			rows: inlineChanges,
 			whitespaceOnly: false,
 			changedLines: changeLines,
@@ -6305,7 +6310,7 @@ describe("DiffPanel hunk navigation", () => {
 	});
 
 	it("shows a rendered block in the source at the first of its lines the hunks show", async () => {
-		vi.mocked(safeInvoke).mockImplementation((command) =>
+		mockedBackend(safeInvoke).mockImplementation((command) =>
 			command === "render_markdown_diff"
 				? Promise.resolve({
 						rows: [
@@ -6355,7 +6360,7 @@ describe("DiffPanel hunk navigation", () => {
 	});
 
 	it("shows a removed block in the source on the side before the change", async () => {
-		vi.mocked(safeInvoke).mockImplementation((command) =>
+		mockedBackend(safeInvoke).mockImplementation((command) =>
 			command === "render_markdown_diff"
 				? Promise.resolve({
 						rows: [
@@ -6406,7 +6411,7 @@ describe("DiffPanel hunk navigation", () => {
 
 	it("reprojects rendered markdown immediately while Source is loading", async () => {
 		preferences.saved.set("render_mode", "rendered");
-		vi.mocked(safeInvoke).mockImplementation((cmd, args) =>
+		mockedBackend(safeInvoke).mockImplementation((cmd, args) =>
 			cmd === "render_markdown_diff"
 				? Promise.resolve({
 						rows: [
@@ -6453,7 +6458,7 @@ describe("DiffPanel hunk navigation", () => {
 
 	it("keeps rendered markdown visible while the source reload has failed", async () => {
 		preferences.saved.set("render_mode", "rendered");
-		vi.mocked(safeInvoke).mockImplementation((cmd, args) =>
+		mockedBackend(safeInvoke).mockImplementation((cmd, args) =>
 			cmd === "render_markdown_diff"
 				? Promise.resolve({
 						rows: [
@@ -6502,7 +6507,7 @@ describe("DiffPanel hunk navigation", () => {
 	// path that's already gone there (TRUNK-163).
 	it("reads the rendered before side at the compare base oid, not the commit's parent", async () => {
 		preferences.saved.set("render_mode", "rendered");
-		vi.mocked(safeInvoke).mockImplementation((cmd, args) =>
+		mockedBackend(safeInvoke).mockImplementation((cmd, args) =>
 			cmd === "render_markdown_diff"
 				? Promise.resolve({
 						rows: [
@@ -6715,7 +6720,7 @@ describe("DiffPanel diff settings", () => {
 	});
 
 	it("shows the markdown view chosen in one open diff in every other diff open at once", async () => {
-		vi.mocked(safeInvoke).mockImplementation((cmd, args) =>
+		mockedBackend(safeInvoke).mockImplementation((cmd, args) =>
 			cmd === "render_markdown_diff"
 				? Promise.resolve({ rows: [], whitespaceOnly: false, changedLines: [] })
 				: backendReply(cmd, args),
@@ -6745,7 +6750,7 @@ describe("line credit", () => {
 	/** Has git answer every read of lines with one run over all of them, by a
 	 *  commit `author` wrote, or by no commit where `author` is null. */
 	function answerBlame(author: string | null) {
-		vi.mocked(safeInvoke).mockImplementation(
+		mockedBackend(safeInvoke).mockImplementation(
 			(command, args?: Record<string, unknown>) =>
 				command === "line_credits"
 					? Promise.resolve(creditsReply(args, author))
@@ -6758,7 +6763,7 @@ describe("line credit", () => {
 		drawTextAt([]);
 	});
 	afterEach(() => {
-		vi.mocked(safeInvoke).mockImplementation(backendReply);
+		mockedBackend(safeInvoke).mockImplementation(backendReply);
 		forgetTextBoxes();
 	});
 
@@ -6825,21 +6830,21 @@ describe("line credit", () => {
 	}
 
 	function blameReads(): number {
-		return vi
-			.mocked(safeInvoke)
-			.mock.calls.filter(([command]) => command === "line_credits").length;
+		return mockedBackend(safeInvoke).mock.calls.filter(
+			([command]) => command === "line_credits",
+		).length;
 	}
 
 	function unstagedReads(): number {
-		return vi
-			.mocked(safeInvoke)
-			.mock.calls.filter(([command]) => command === "diff_unstaged").length;
+		return mockedBackend(safeInvoke).mock.calls.filter(
+			([command]) => command === "diff_unstaged",
+		).length;
 	}
 
 	/** Has the backend credit every line it reads to the uncommitted
 	 *  `change`. */
 	function answerUncommitted(change: UncommittedChangeKind) {
-		vi.mocked(safeInvoke).mockImplementation(
+		mockedBackend(safeInvoke).mockImplementation(
 			(command, args?: Record<string, unknown>) =>
 				command === "line_credits"
 					? Promise.resolve(creditsReply(args, null, change))
@@ -6849,8 +6854,7 @@ describe("line credit", () => {
 
 	/** The `side` of each credit read asked so far, in order. */
 	function sidesRead(): unknown[] {
-		return vi
-			.mocked(safeInvoke)
+		return mockedBackend(safeInvoke)
 			.mock.calls.filter(([command]) => command === "line_credits")
 			.map(([, args]) => args?.side);
 	}
@@ -6916,7 +6920,7 @@ describe("line credit", () => {
 
 	describe("where no line of the file can be credited", () => {
 		beforeEach(() => {
-			vi.mocked(safeInvoke).mockImplementation((command) =>
+			mockedBackend(safeInvoke).mockImplementation((command) =>
 				command === "line_credits"
 					? Promise.resolve({ status: "refused", reason: "filterDriver" })
 					: backendReply(command),
@@ -6952,8 +6956,7 @@ describe("line credit", () => {
 		await screen.findByRole("button", { name: CREDIT });
 
 		expect(
-			vi
-				.mocked(safeInvoke)
+			mockedBackend(safeInvoke)
 				.mock.calls.filter(([command]) => command === "line_credits")
 				.map(([, args]) => args?.ignoreWhitespace),
 		).toEqual([true, true]);
@@ -7075,7 +7078,7 @@ describe("line credit", () => {
 	});
 
 	it("offers to try again when it cannot read who changed the lines", async () => {
-		vi.mocked(safeInvoke).mockImplementation((command) =>
+		mockedBackend(safeInvoke).mockImplementation((command) =>
 			command === "line_credits"
 				? Promise.reject(new Error("git is missing"))
 				: backendReply(command),
@@ -7095,7 +7098,7 @@ describe("line credit", () => {
 		const REFUSAL = "fatal: could not open object name list: missing-revs";
 
 		beforeEach(() => {
-			vi.mocked(safeInvoke).mockImplementation(
+			mockedBackend(safeInvoke).mockImplementation(
 				(command, args?: Record<string, unknown>) =>
 					command === "line_credits"
 						? refusingAList(args)
@@ -7168,7 +7171,7 @@ describe("line credit", () => {
 
 	describe("blame options", () => {
 		beforeEach(() => {
-			vi.mocked(safeInvoke).mockImplementation(
+			mockedBackend(safeInvoke).mockImplementation(
 				(command, args?: Record<string, unknown>) =>
 					command === "line_credits"
 						? Promise.resolve(creditsReply(args, "Ana Lima"))
@@ -7178,8 +7181,7 @@ describe("line credit", () => {
 
 		/** What each blame read asked so far looks past, in order. */
 		function detectionsRead(): unknown[] {
-			return vi
-				.mocked(safeInvoke)
+			return mockedBackend(safeInvoke)
 				.mock.calls.filter(([command]) => command === "line_credits")
 				.map(([, args]) => args?.detection);
 		}
@@ -7213,7 +7215,7 @@ describe("line credit", () => {
 		it("look past whitespace once the reader turns that on", async () => {
 			renderCommit();
 			await openOptions();
-			vi.mocked(safeInvoke).mockClear();
+			mockedBackend(safeInvoke).mockClear();
 
 			await chooseOption("Ignore whitespace");
 
@@ -7263,8 +7265,7 @@ describe("line credit", () => {
 		renderCommit({ diffPreferences: preferences });
 		await screen.findAllByRole("button", { name: RUN });
 
-		const reads = vi
-			.mocked(safeInvoke)
+		const reads = mockedBackend(safeInvoke)
 			.mock.calls.filter(([command]) => command === "line_credits")
 			.map(([, args]) => JSON.stringify(args));
 		expect(reads).toEqual([...new Set(reads)]);
@@ -7276,7 +7277,7 @@ describe("line credit", () => {
 		/** Opens the column over lines Bo Chen wrote before the change and Ana
 		 *  Lima after it. */
 		async function openBetweenHalves() {
-			vi.mocked(safeInvoke).mockImplementation(
+			mockedBackend(safeInvoke).mockImplementation(
 				(command, args?: Record<string, unknown>) =>
 					command === "line_credits"
 						? Promise.resolve(creditsReply(args, authorAt(args?.side)))
@@ -7442,7 +7443,7 @@ describe("line credit", () => {
 	});
 
 	it("tells a screen reader when it cannot read who changed the line", async () => {
-		vi.mocked(safeInvoke).mockImplementation((command) =>
+		mockedBackend(safeInvoke).mockImplementation((command) =>
 			command === "line_credits"
 				? Promise.reject(new Error("git is missing"))
 				: backendReply(command),
@@ -7543,7 +7544,7 @@ describe("line credit", () => {
 		 *  tree adds it, which the unstaged change wrote. */
 		function answerWhole(unstaged: FileDiff | null) {
 			const changes = unstaged === null ? [] : [unstaged];
-			vi.mocked(safeInvoke).mockImplementation(
+			mockedBackend(safeInvoke).mockImplementation(
 				(command, args?: Record<string, unknown>) => {
 					if (command === "diff_unstaged") return Promise.resolve(changes);
 					if (command === "line_credits")
@@ -7700,7 +7701,7 @@ describe("line credit", () => {
 				}),
 				Promise.resolve([]),
 			];
-			vi.mocked(safeInvoke).mockImplementation(
+			mockedBackend(safeInvoke).mockImplementation(
 				(command, args?: Record<string, unknown>) => {
 					if (command === "diff_unstaged")
 						return reads.shift() ?? Promise.resolve([]);
@@ -7726,7 +7727,7 @@ describe("line credit", () => {
 		it("says why when what the working tree changes cannot be read", async () => {
 			const { showToast } = await import("../lib/toast.svelte.js");
 			vi.mocked(showToast).mockClear();
-			vi.mocked(safeInvoke).mockImplementation((command) =>
+			mockedBackend(safeInvoke).mockImplementation((command) =>
 				command === "diff_unstaged"
 					? Promise.reject({ code: "git_error", message: "index locked" })
 					: backendReply(command),
@@ -7752,7 +7753,7 @@ describe("line credit", () => {
 				}),
 				Promise.resolve([]),
 			];
-			vi.mocked(safeInvoke).mockImplementation((command) =>
+			mockedBackend(safeInvoke).mockImplementation((command) =>
 				command === "diff_unstaged"
 					? (reads.shift() ?? Promise.resolve([]))
 					: backendReply(command),

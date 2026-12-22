@@ -152,18 +152,17 @@ function dismiss() {
 function handlePublish(target: Target) {
 	return runRemoteOp(
 		remoteState,
-		repoPath,
 		"git_push_publish",
+		{ path: repoPath, remote: target.remote, branch: target.branch },
 		`Pushed ${target.branch} to ${target.remote}/${target.branch}`,
-		{ remote: target.remote, branch: target.branch },
 	);
 }
 
 function handlePull() {
 	return runRemoteOp(
 		remoteState,
-		repoPath,
 		"git_pull",
+		{ path: repoPath },
 		"Pulled. Push again to send your commits.",
 	);
 }
@@ -181,10 +180,9 @@ async function handleForcePush(target: Target) {
 	if (!confirmed) return;
 	await runRemoteOp(
 		remoteState,
-		repoPath,
 		"git_push_force",
+		{ path: repoPath, remote: target.remote, branch: target.branch },
 		"Force pushed successfully",
-		{ remote: target.remote, branch: target.branch },
 	);
 }
 </script>

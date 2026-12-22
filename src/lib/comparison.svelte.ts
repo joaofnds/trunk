@@ -1,3 +1,4 @@
+import type { DiffRequestOptions } from "./command-arguments.js";
 import type { FileDiff } from "./command-replies.js";
 import { type ComparePair, swapCompare } from "./compare-select.js";
 import { errorMessage, reportErrorToast } from "./error-report.js";
@@ -12,7 +13,6 @@ import {
 	RevisionDiff,
 	type RevisionFileRequest,
 } from "./revision-diff.svelte.js";
-import type { DiffRequestOptions } from "./types.js";
 
 function readFile({
 	repository,

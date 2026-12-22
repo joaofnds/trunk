@@ -304,4 +304,4 @@ pub fn handle<R: Runtime>(invoke: Invoke<R>) -> bool {
 }
 
 #[cfg(test)]
-mod replies;
+mod typescript;

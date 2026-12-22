@@ -1,6 +1,6 @@
+import type { RevSpec } from "./command-arguments.js";
 import type { MarkdownDiff } from "./command-replies.js";
 import { safeInvoke } from "./invoke.js";
-import type { RevSpec } from "./rev-spec.js";
 import type { LineSide } from "./shown-file.js";
 
 // Extension-only markdown detection (grill §5). Case-insensitive; `.mdx` is

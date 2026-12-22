@@ -1,3 +1,4 @@
+import type { Detection, IgnoreLists } from "./command-arguments.js";
 import type {
 	BlameCommit,
 	FileAtCommit as CommitFile,
@@ -90,21 +91,6 @@ export function creditDetail(
 		lines.push("History ends at this commit, so the line may be older.");
 
 	return lines.join("\n");
-}
-
-/** Whether blame passes over the commits the repository's ignore lists name,
- *  crediting each line they changed to the commit before them. */
-export type IgnoreLists = "applied" | "leftOut";
-
-/** The changes blame looks past to the commit that wrote a line's text, each
- *  off as in a plain `git blame`. */
-export interface Detection {
-	/** Changes that only changed whitespace. */
-	readonly ignoreWhitespace: boolean;
-	/** Lines moved or copied within the file. */
-	readonly moves: boolean;
-	/** Lines moved or copied from other files the same commit changed. */
-	readonly copies: boolean;
 }
 
 /** How blame reads the lines of one repository: whether its ignore lists apply,

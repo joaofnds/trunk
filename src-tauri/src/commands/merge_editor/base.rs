@@ -29,7 +29,7 @@ pub async fn get_merge_base(
     .await
 }
 
-#[derive(serde::Deserialize)]
+#[derive(serde::Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct MergeBaseSelection {
     pub ordinal: usize,

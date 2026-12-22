@@ -139,7 +139,7 @@ impl std::str::FromStr for Channel {
 /// A held comment waits in the review's batch. A comment submitted to send
 /// still joins a batch the review already holds, as GitHub's pending review
 /// does, so a batch always lands together.
-#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum Delivery {
     Send,

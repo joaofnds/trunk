@@ -1,3 +1,4 @@
+import type { DiffRequestOptions } from "./command-arguments.js";
 import type { GraphCommit } from "./command-replies.js";
 import type {
 	CommitOpening,
@@ -15,7 +16,7 @@ import {
 import type { Comparison } from "./comparison.svelte.js";
 import { atEitherPath, fileKey } from "./file-status.js";
 import { safeInvoke } from "./invoke.js";
-import type { CommitNav, DiffRequestOptions } from "./types.js";
+import type { CommitNav } from "./types.js";
 
 interface CommitGraphView {
 	scrollToOid(oid: string, isStillRequested?: () => boolean): Promise<void>;

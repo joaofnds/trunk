@@ -1,6 +1,10 @@
 import { PLAIN_DETECTION, storedDetections } from "./blame-options.js";
+import type {
+	Detection,
+	DiffRequestOptions,
+	IgnoreLists,
+} from "./command-arguments.js";
 import { layoutModePreference } from "./diff-mode-preferences.js";
-import type { Detection, IgnoreLists } from "./line-author.js";
 import {
 	type Preference,
 	preference,
@@ -10,12 +14,7 @@ import {
 	savePreference,
 } from "./preferences.js";
 import { showToast } from "./toast.svelte.js";
-import type {
-	ContentMode,
-	DiffRequestOptions,
-	LayoutMode,
-	RenderMode,
-} from "./types.js";
+import type { ContentMode, LayoutMode, RenderMode } from "./types.js";
 
 export interface DiffSettings {
 	readonly layoutMode: LayoutMode;

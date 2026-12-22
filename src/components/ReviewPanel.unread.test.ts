@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { mockedBackend } from "../__tests__/helpers/backend-call.js";
 import { FakeIntersectionObserver } from "../__tests__/helpers/fake-intersection-observer.js";
 import { createFakeReviewComments } from "../__tests__/helpers/fake-review-comments.svelte.js";
 import { reviewPanelProps } from "../__tests__/helpers/review-props.js";
@@ -170,8 +171,7 @@ async function reportOutOfView(...elements: HTMLElement[]) {
 }
 
 function markedIds(): string[] {
-	return vi
-		.mocked(safeInvoke)
+	return mockedBackend(safeInvoke)
 		.mock.calls.filter(([command]) => command === "mark_replies_seen")
 		.flatMap(([, args]) => (args as { ids: string[] }).ids);
 }
@@ -187,7 +187,7 @@ function headerCount(): string | null {
 beforeEach(() => {
 	vi.clearAllMocks();
 	reviewComments.reset();
-	vi.mocked(safeInvoke).mockImplementation((command) =>
+	mockedBackend(safeInvoke).mockImplementation((command) =>
 		Promise.resolve(command === "resolve_threads" ? [] : undefined),
 	);
 });
@@ -261,10 +261,13 @@ describe("ReviewPanel", () => {
 
 			await reportInView(cardOf("c1"), replyOf("c1"));
 
-			expect(vi.mocked(safeInvoke)).toHaveBeenCalledWith("mark_replies_seen", {
-				path: "/repo",
-				ids: ["c1-answer"],
-			});
+			expect(mockedBackend(safeInvoke)).toHaveBeenCalledWith(
+				"mark_replies_seen",
+				{
+					path: "/repo",
+					ids: ["c1-answer"],
+				},
+			);
 		});
 
 		it("marks nothing while only the card's header is in view", async () => {
@@ -427,7 +430,7 @@ describe("ReviewPanel", () => {
 		describe("when the store refuses the mark", () => {
 			beforeEach(() => {
 				let refused = false;
-				vi.mocked(safeInvoke).mockImplementation((command) => {
+				mockedBackend(safeInvoke).mockImplementation((command) => {
 					if (command !== "mark_replies_seen" || refused)
 						return Promise.resolve(
 							command === "resolve_threads" ? [] : undefined,
@@ -461,7 +464,7 @@ describe("ReviewPanel", () => {
 
 		describe("when the store keeps refusing the mark", () => {
 			beforeEach(() => {
-				vi.mocked(safeInvoke).mockImplementation((command) =>
+				mockedBackend(safeInvoke).mockImplementation((command) =>
 					command === "mark_replies_seen"
 						? Promise.reject(new Error("store is read-only"))
 						: Promise.resolve(command === "resolve_threads" ? [] : undefined),
@@ -481,7 +484,7 @@ describe("ReviewPanel", () => {
 
 			it("tells the user again when it refuses after a mark went through", async () => {
 				const answers = [false, true, false];
-				vi.mocked(safeInvoke).mockImplementation((command) => {
+				mockedBackend(safeInvoke).mockImplementation((command) => {
 					if (command !== "mark_replies_seen")
 						return Promise.resolve(
 							command === "resolve_threads" ? [] : undefined,

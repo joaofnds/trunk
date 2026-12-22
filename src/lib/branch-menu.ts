@@ -1,6 +1,6 @@
 import { mergeBranch, rebaseBranch } from "./branch-op.js";
+import type { RebasePreviewTarget } from "./command-arguments.js";
 import type { MenuAction } from "./native-menu.js";
-import type { RebasePreviewTarget } from "./types.js";
 
 export type OpenMessageEditor = (
 	defaultValue: string,

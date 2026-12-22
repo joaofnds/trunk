@@ -1,7 +1,8 @@
 import { onMount } from "svelte";
+import type { RebaseAction } from "./command-arguments.js";
 import { keyChord } from "./keyboard.js";
 import type { RebaseMessage } from "./rebase-message.svelte.js";
-import type { RebaseAction, RebasePlan } from "./rebase-plan.svelte.js";
+import type { RebasePlan } from "./rebase-plan.svelte.js";
 
 interface RebaseKeysView {
 	readonly plan: RebasePlan;

@@ -1,22 +1,4 @@
-/**
- * Which refs the user has hidden from the graph.
- *
- * Mirrors the Rust `RefVisibility` field for field, because the whole value crosses the
- * `set_ref_visibility` boundary. Hiding a ref takes its pill and every commit only it
- * reaches out of the graph.
- *
- * Every hidden thing is named here individually. The sidebar's section and remote toggles
- * are bulk actions over the rows they cover, not rules of their own: a row is hidden if and
- * only if it appears in one of these lists. That is what keeps the sidebar honest — the eye
- * on a row always shows that row's own state, and a group icon can never contradict the
- * rows beneath it (João, 2026-09-02).
- */
-export interface RefVisibility {
-	/** Full ref names, as `RefLabel.name` carries them. */
-	readonly hiddenRefs: string[];
-	/** Stash commit OIDs. A stash has no stable name, so it is keyed by its commit. */
-	readonly hiddenStashes: string[];
-}
+import type { RefVisibility } from "./command-arguments.js";
 
 export const EVERYTHING_VISIBLE: RefVisibility = {
 	hiddenRefs: [],

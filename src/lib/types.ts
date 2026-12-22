@@ -11,29 +11,6 @@ export interface CommitNav {
 	childOids: string[]; // loaded commits whose parent_oids include this commit
 }
 
-/** The linked worktree the user agreed to remove so its branch can be deleted. */
-export interface WorktreeRemoval {
-	name: string;
-	path: string;
-	go_ahead: boolean;
-}
-
-/**
- * A hunk as the view showed it, which a hunk or line action names. The backend
- * looks for it in the file's diff as it is now and refuses with `stale_hunk`
- * when the file no longer has it.
- */
-export interface ShownHunk {
-	readonly old_start: number;
-	readonly fingerprint: string;
-}
-
-export interface DiffRequestOptions {
-	contextLines: number;
-	ignoreWhitespace: boolean;
-	showFullFile: boolean;
-}
-
 export type ContentMode = "hunk" | "full";
 export type LayoutMode = "inline" | "split";
 export type RenderMode = "source" | "rendered";
@@ -121,19 +98,12 @@ export interface OverlayRefPill {
 	isHollow: boolean; // true for merge/stash/WIP dots, drawn as an outline
 }
 
-export type RebasePreviewTarget =
-	| { kind: "commit"; oid: string }
-	| { kind: "branch"; refName: string };
-
 // What an interactive rebase replays its commits onto: the branch that points
 // at the base commit, the commit itself when no branch does, or the root.
 export type RebaseBase =
 	| { kind: "branch"; name: string }
 	| { kind: "commit"; oid: string }
 	| { kind: "root" };
-
-/** Whether a comment reaches the agent on submit or waits in the review's batch. */
-export type Delivery = "send" | "hold";
 
 /** Which review threads show: those in one of `states`, and a stale one only
  * while `stale` is on. */

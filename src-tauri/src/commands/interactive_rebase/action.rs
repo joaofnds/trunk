@@ -1,6 +1,7 @@
 use serde::Deserialize;
+use ts_rs::TS;
 
-#[derive(Debug, Deserialize, Clone)]
+#[derive(Debug, Deserialize, Clone, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct RebaseTodoAction {
     pub oid: String,
@@ -10,7 +11,7 @@ pub struct RebaseTodoAction {
 
 /// The todo commands the editor offers. Anything else, `exec` above all, is refused when
 /// the request is parsed, because git runs whatever command the todo names.
-#[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum RebaseAction {
     Pick,

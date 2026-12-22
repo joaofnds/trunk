@@ -18,6 +18,7 @@ import {
 	vi,
 } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
+import { mockedBackend } from "../__tests__/helpers/backend-call.js";
 import { makeCommit, makeRef } from "../__tests__/helpers/factories";
 import { reportWidthOf } from "../__tests__/helpers/fake-resize-observer.js";
 import { createFakeReviewComments } from "../__tests__/helpers/fake-review-comments.svelte.js";
@@ -32,6 +33,7 @@ import {
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
 import { CHECKOUT_CONFLICT_MESSAGE } from "../lib/checkout.js";
 import { MESSAGE_FLOOR } from "../lib/column-widths.js";
+import type { RebasePreviewTarget } from "../lib/command-arguments.js";
 import type { GraphCommit } from "../lib/command-replies.js";
 import {
 	COLUMN_PADDING_X,
@@ -44,7 +46,7 @@ import { createRemoteState } from "../lib/remote-state.svelte.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import { THUMB_CLASS, trackScrollActivity } from "../lib/scrollbar-activity.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
-import type { RebasePreviewTarget, ReviewTally } from "../lib/types.js";
+import type { ReviewTally } from "../lib/types.js";
 import CommitGraph from "./CommitGraph.svelte";
 
 vi.mock(
@@ -130,8 +132,8 @@ function installReads(
 	opts: { commits?: typeof TEST_COMMITS; override?: DispatchOverride } = {},
 ) {
 	const commits = opts.commits ?? TEST_COMMITS;
-	vi.mocked(safeInvoke).mockReset();
-	vi.mocked(safeInvoke).mockImplementation((cmd, args) => {
+	mockedBackend(safeInvoke).mockReset();
+	mockedBackend(safeInvoke).mockImplementation((cmd, args) => {
 		const overridden = opts.override?.(cmd, args);
 		if (overridden !== undefined) return overridden as Promise<unknown>;
 		switch (cmd) {
@@ -483,7 +485,7 @@ describe("CommitGraph", () => {
 			},
 		});
 		await waitFor(() => {
-			expect(vi.mocked(safeInvoke)).toHaveBeenCalledWith("list_stashes", {
+			expect(mockedBackend(safeInvoke)).toHaveBeenCalledWith("list_stashes", {
 				path: "/test/repo",
 			});
 		});
@@ -687,7 +689,7 @@ describe("CommitGraph", () => {
 			await nativeMenus.choose("Revert");
 			await flush();
 
-			expect(vi.mocked(safeInvoke)).toHaveBeenCalledWith(
+			expect(mockedBackend(safeInvoke)).toHaveBeenCalledWith(
 				"revert_commit_begin",
 				{
 					path: "/test/repo",
@@ -698,10 +700,13 @@ describe("CommitGraph", () => {
 				"Revert default",
 				"Revert commit message",
 			);
-			expect(vi.mocked(safeInvoke)).toHaveBeenCalledWith("revert_continue", {
-				path: "/test/repo",
-				message: "edited revert",
-			});
+			expect(mockedBackend(safeInvoke)).toHaveBeenCalledWith(
+				"revert_continue",
+				{
+					path: "/test/repo",
+					message: "edited revert",
+				},
+			);
 		});
 
 		it("says why nothing was reverted when HEAD already undoes the commit", async () => {
@@ -821,7 +826,7 @@ describe("CommitGraph", () => {
 			await flush();
 
 			expect(onopenmessageeditor).toHaveBeenCalled();
-			expect(vi.mocked(safeInvoke)).not.toHaveBeenCalledWith(
+			expect(mockedBackend(safeInvoke)).not.toHaveBeenCalledWith(
 				"revert_continue",
 				expect.anything(),
 			);
@@ -849,15 +854,18 @@ describe("CommitGraph", () => {
 			await nativeMenus.choose("Merge feature into main");
 			await flush();
 
-			expect(vi.mocked(safeInvoke)).toHaveBeenCalledWith("merge_branch_begin", {
-				path: "/test/repo",
-				branch: "refs/heads/feature",
-			});
+			expect(mockedBackend(safeInvoke)).toHaveBeenCalledWith(
+				"merge_branch_begin",
+				{
+					path: "/test/repo",
+					branch: "refs/heads/feature",
+				},
+			);
 			expect(onopenmessageeditor).toHaveBeenCalledWith(
 				"Merge default",
 				"Merge commit message",
 			);
-			expect(vi.mocked(safeInvoke)).toHaveBeenCalledWith("merge_continue", {
+			expect(mockedBackend(safeInvoke)).toHaveBeenCalledWith("merge_continue", {
 				path: "/test/repo",
 				message: "edited merge",
 			});
@@ -886,7 +894,7 @@ describe("CommitGraph", () => {
 			await flush();
 
 			expect(onopenmessageeditor).not.toHaveBeenCalled();
-			expect(vi.mocked(safeInvoke)).not.toHaveBeenCalledWith(
+			expect(mockedBackend(safeInvoke)).not.toHaveBeenCalledWith(
 				"merge_continue",
 				expect.anything(),
 			);
@@ -915,7 +923,7 @@ describe("CommitGraph", () => {
 			await flush();
 
 			expect(onopenmessageeditor).not.toHaveBeenCalled();
-			expect(vi.mocked(safeInvoke)).not.toHaveBeenCalledWith(
+			expect(mockedBackend(safeInvoke)).not.toHaveBeenCalledWith(
 				"merge_continue",
 				expect.anything(),
 			);
@@ -2811,9 +2819,9 @@ describe("CommitGraph", () => {
 			});
 			await flush();
 
-			const graphCalls = vi
-				.mocked(safeInvoke)
-				.mock.calls.filter(([cmd]) => cmd === "get_commit_graph");
+			const graphCalls = mockedBackend(safeInvoke).mock.calls.filter(
+				([cmd]) => cmd === "get_commit_graph",
+			);
 			expect(graphCalls).toHaveLength(1);
 		});
 	});
@@ -2942,10 +2950,13 @@ describe("CommitGraph", () => {
 			await nativeMenus.choose("Merge feature into main");
 			await flush();
 
-			expect(vi.mocked(safeInvoke)).toHaveBeenCalledWith("merge_branch_begin", {
-				path: "/test/repo",
-				branch: "refs/heads/feature",
-			});
+			expect(mockedBackend(safeInvoke)).toHaveBeenCalledWith(
+				"merge_branch_begin",
+				{
+					path: "/test/repo",
+					branch: "refs/heads/feature",
+				},
+			);
 		});
 
 		it("rebases onto the fully-qualified ref, not the shorthand", async () => {
@@ -2954,7 +2965,7 @@ describe("CommitGraph", () => {
 			await nativeMenus.choose("Rebase main onto feature");
 			await flush();
 
-			expect(vi.mocked(safeInvoke)).toHaveBeenCalledWith("rebase_branch", {
+			expect(mockedBackend(safeInvoke)).toHaveBeenCalledWith("rebase_branch", {
 				path: "/test/repo",
 				ontoBranch: "refs/heads/feature",
 			});
@@ -2966,7 +2977,7 @@ describe("CommitGraph", () => {
 			await fireEvent.dblClick(await findPill("origin/feature"));
 			await flush();
 
-			expect(vi.mocked(safeInvoke)).toHaveBeenCalledWith(
+			expect(mockedBackend(safeInvoke)).toHaveBeenCalledWith(
 				"checkout_remote_branch",
 				{ path: "/test/repo", remoteRef: "refs/remotes/origin/feature" },
 			);
@@ -3641,12 +3652,12 @@ describe("CommitGraph", () => {
 			rendered: Awaited<ReturnType<typeof mountTwoPages>>,
 			oid: string,
 		) {
-			vi.mocked(safeInvoke).mockClear();
+			mockedBackend(safeInvoke).mockClear();
 			void rendered.component.scrollToOid(oid);
 			await flush();
-			const paged = vi
-				.mocked(safeInvoke)
-				.mock.calls.find(([cmd]) => cmd === "get_commit_graph");
+			const paged = mockedBackend(safeInvoke).mock.calls.find(
+				([cmd]) => cmd === "get_commit_graph",
+			);
 			return (paged?.[1] as { offset: number } | undefined)?.offset;
 		}
 
@@ -3723,12 +3734,10 @@ describe("CommitGraph", () => {
 			const selectedRow = () =>
 				screen.getByText("commit 0").closest('[data-testid="commit-row"]');
 			const cachedReads = () =>
-				vi
-					.mocked(safeInvoke)
-					.mock.calls.filter(
-						([cmd, args]) =>
-							cmd === "get_commit_graph" && args?.loaded !== undefined,
-					);
+				mockedBackend(safeInvoke).mock.calls.filter(
+					([cmd, args]) =>
+						cmd === "get_commit_graph" && args?.loaded !== undefined,
+				);
 			const showsRef = (shortName: string) =>
 				oncommitschange.mock.calls.some(([items]) =>
 					items.some(
@@ -3738,7 +3747,7 @@ describe("CommitGraph", () => {
 					),
 				);
 			expect(selectedRow()).toHaveAttribute("aria-selected", "true");
-			vi.mocked(safeInvoke).mockClear();
+			mockedBackend(safeInvoke).mockClear();
 			oncommitschange.mockClear();
 
 			// An inactive tab defers the refs-only revision until it is shown.
@@ -3772,9 +3781,9 @@ describe("CommitGraph", () => {
 			expect(selectedRow()).toHaveAttribute("aria-selected", "true");
 			expect(oncommitselect).not.toHaveBeenCalled();
 			expect(
-				vi
-					.mocked(safeInvoke)
-					.mock.calls.filter(([cmd]) => cmd === "refresh_commit_graph"),
+				mockedBackend(safeInvoke).mock.calls.filter(
+					([cmd]) => cmd === "refresh_commit_graph",
+				),
 			).toHaveLength(0);
 		});
 
@@ -4353,7 +4362,7 @@ describe("CommitGraph", () => {
 			);
 			await flush();
 
-			expect(vi.mocked(safeInvoke)).toHaveBeenCalledWith(
+			expect(mockedBackend(safeInvoke)).toHaveBeenCalledWith(
 				"checkout_remote_branch",
 				{ path: "/test/repo", remoteRef: "refs/remotes/origin/topic" },
 			);
@@ -4373,14 +4382,14 @@ describe("CommitGraph", () => {
 
 		it("checks nothing out on a double click of a tag", async () => {
 			await mountWith([TAG]);
-			vi.mocked(safeInvoke).mockClear();
+			mockedBackend(safeInvoke).mockClear();
 
 			await fireEvent.dblClick(
 				await screen.findByRole("button", { name: "v1.0.0" }),
 			);
 			await flush();
 
-			expect(vi.mocked(safeInvoke)).not.toHaveBeenCalled();
+			expect(mockedBackend(safeInvoke)).not.toHaveBeenCalled();
 		});
 
 		it("shows the whole name of a ref the column cut short", async () => {
@@ -4402,10 +4411,13 @@ describe("CommitGraph", () => {
 			);
 			await flush();
 
-			expect(vi.mocked(safeInvoke)).toHaveBeenCalledWith("checkout_branch", {
-				path: "/test/repo",
-				branchName: LONG.short_name,
-			});
+			expect(mockedBackend(safeInvoke)).toHaveBeenCalledWith(
+				"checkout_branch",
+				{
+					path: "/test/repo",
+					branchName: LONG.short_name,
+				},
+			);
 		});
 
 		it("leaves keyboard focus on the list when the whole name is pressed", async () => {
@@ -4818,7 +4830,7 @@ describe("CommitGraph ref and stash actions", () => {
 		await chooseOnPill("Push feature", "feature");
 
 		expect(errorsShown()).toEqual(["it failed"]);
-		expect(vi.mocked(safeInvoke)).toHaveBeenCalledWith("push_branch", {
+		expect(mockedBackend(safeInvoke)).toHaveBeenCalledWith("push_branch", {
 			path: "/test/repo",
 			branch: "feature",
 			publish: false,

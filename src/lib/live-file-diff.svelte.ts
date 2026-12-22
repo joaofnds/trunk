@@ -1,4 +1,5 @@
 import { type CoalescedTask, createCoalescedTask } from "./coalesced-task.js";
+import type { DiffRequestOptions } from "./command-arguments.js";
 import type { FileDiff } from "./command-replies.js";
 import { errorMessage, reportErrorToast } from "./error-report.js";
 import { modeFor } from "./loaded-diffs.js";
@@ -6,7 +7,7 @@ import { failedForNoConnection } from "./machine-connections.svelte.js";
 import { fileFromCurrentRead } from "./revision-diff.svelte.js";
 import { sameData } from "./same-data.js";
 import type { Scheduler } from "./scheduler.js";
-import type { ContentMode, DiffRequestOptions } from "./types.js";
+import type { ContentMode } from "./types.js";
 
 /** Why the file is read: the user opened it, something the user did reads it
  *  again, or the repository changed under it, which nobody asked for. */

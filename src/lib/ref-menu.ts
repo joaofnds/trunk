@@ -6,6 +6,7 @@ import {
 	type OpenMessageEditor,
 } from "./branch-menu.js";
 import { checkOutLocalBranch, checkOutRemoteBranch } from "./checkout.js";
+import type { RebasePreviewTarget } from "./command-arguments.js";
 import type { RefLabel, RefType } from "./command-replies.js";
 import { reportErrorToast } from "./error-report.js";
 import type { FormRequest } from "./form-request.js";
@@ -20,7 +21,7 @@ import {
 import type { RemoteState } from "./remote-state.svelte.js";
 import { popupTagMenu, tagMenuEntriesOf } from "./tag-menu.js";
 import { showToast } from "./toast.svelte.js";
-import type { OverlayRefPill, RebasePreviewTarget } from "./types.js";
+import type { OverlayRefPill } from "./types.js";
 
 /** A ref drawn on a commit, as the actions on it need it. */
 export interface GraphRef extends MenuRef {

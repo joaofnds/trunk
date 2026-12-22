@@ -365,7 +365,7 @@ export class WindowTabs {
 					: "Wait for your tabs to finish opening before restarting.",
 			flush: async (permit) => {
 				await flushPreferencesForUpdate(permit);
-				await session?.save(snapshot, permit);
+				await session?.saveForUpdate(snapshot, permit);
 			},
 		};
 	}

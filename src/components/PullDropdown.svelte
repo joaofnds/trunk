@@ -39,31 +39,41 @@ const options: PullOption[] = [
 	{
 		label: "Fetch",
 		action: () =>
-			runRemoteOp(remoteState, repoPath, "git_fetch", "Fetched successfully"),
+			runRemoteOp(
+				remoteState,
+				"git_fetch",
+				{ path: repoPath },
+				"Fetched successfully",
+			),
 	},
 	{
 		label: "Fast-forward if possible",
 		action: () =>
-			runRemoteOp(remoteState, repoPath, "git_pull", "Pulled successfully", {
-				strategy: "ff",
-			}),
+			runRemoteOp(
+				remoteState,
+				"git_pull",
+				{ path: repoPath, strategy: "ff" },
+				"Pulled successfully",
+			),
 	},
 	{
 		label: "Fast-forward only",
 		action: () =>
-			runRemoteOp(remoteState, repoPath, "git_pull", "Pulled successfully", {
-				strategy: "ff-only",
-			}),
+			runRemoteOp(
+				remoteState,
+				"git_pull",
+				{ path: repoPath, strategy: "ff-only" },
+				"Pulled successfully",
+			),
 	},
 	{
 		label: "Pull (rebase)",
 		action: () =>
 			runRemoteOp(
 				remoteState,
-				repoPath,
 				"git_pull",
+				{ path: repoPath, strategy: "rebase" },
 				"Pulled successfully (rebase)",
-				{ strategy: "rebase" },
 			),
 	},
 ];

@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import type { CommandArguments } from "./command-arguments.js";
 import type {
 	CommandError,
 	CommandReplies,
@@ -11,15 +12,17 @@ import { isUpdateFrozen } from "./updates-lifecycle.js";
 /** Every command a window can send. */
 export type CommandName = keyof CommandReplies;
 
+type CommandWithArguments = keyof CommandArguments;
+
+/** A save an update waits for, which goes through while the update holds every other
+ *  command back. */
+type SaveForUpdate =
+	| "prefs_get"
+	| "prefs_set"
+	| "prefs_set_tabs"
+	| "save_draft";
+
 const pendingWork = new Set<Promise<unknown>>();
-const UPDATE_FLUSH_COMMANDS = new Set<CommandName>([
-	"prefs_get",
-	"prefs_set",
-	"prefs_set_tabs",
-	"save_draft",
-	"get_draft",
-	"delete_draft",
-]);
 
 /** Resolve once no call is pending and the callers of the last ones have
  *  moved on, so a call their continuation makes is waited for too. */
@@ -69,17 +72,19 @@ export function isTrunkError(e: unknown): e is TrunkError {
 
 // Every frontend->backend operation goes through here, so timing this one
 // function covers all of them without touching a call site.
-export async function safeInvoke<Command extends CommandName>(
+export async function safeInvoke<
+	Command extends Exclude<CommandName, CommandWithArguments>,
+>(cmd: Command): Promise<CommandReplies[Command]>;
+export async function safeInvoke<Command extends CommandWithArguments>(
 	cmd: Command,
-	args?: Record<string, unknown>,
-): Promise<CommandReplies[Command]> {
-	if (
-		isUpdateFrozen() &&
-		!isUpdateCommand(cmd) &&
-		!(
-			UPDATE_FLUSH_COMMANDS.has(cmd) && typeof args?.__updatePermit === "string"
-		)
-	) {
+	args: CommandArguments[Command],
+): Promise<CommandReplies[Command]>;
+export async function safeInvoke(
+	cmd: CommandName,
+	args?: CommandArguments[CommandWithArguments],
+): Promise<unknown> {
+	if (isUpdateCommand(cmd)) return send(cmd, args);
+	if (isUpdateFrozen()) {
 		throw {
 			code: "update_preparing",
 			message:
@@ -87,16 +92,29 @@ export async function safeInvoke<Command extends CommandName>(
 		} satisfies TrunkError;
 	}
 
-	const pending = span(`invoke:${cmd}`, async () => {
+	return trackPending(send(cmd, args));
+}
+
+/** Sends a save an update waits for, under the `permit` the update hands out. */
+export async function invokeForUpdate<Command extends SaveForUpdate>(
+	permit: string,
+	cmd: Command,
+	args: CommandArguments[Command],
+): Promise<CommandReplies[Command]> {
+	return trackPending(send(cmd, { ...args, __updatePermit: permit }));
+}
+
+function send<Command extends CommandName>(
+	cmd: Command,
+	args?: Record<string, unknown>,
+): Promise<CommandReplies[Command]> {
+	return span(`invoke:${cmd}`, async () => {
 		try {
 			return await invoke<CommandReplies[Command]>(cmd, args);
 		} catch (e: unknown) {
 			throw asTrunkError(e);
 		}
 	});
-	if (isUpdateCommand(cmd)) return pending;
-
-	return trackPending(pending);
 }
 
 function asTrunkError(e: unknown): TrunkError {

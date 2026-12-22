@@ -1,16 +1,15 @@
 import { invoke } from "@tauri-apps/api/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BackendCall } from "../__tests__/helpers/backend-call.js";
+import type { Detection, IgnoreLists } from "./command-arguments.js";
 import { pathKey } from "./file-status.js";
 import {
 	type BlameOptions,
 	type Credits,
 	creditDetail,
 	creditLabel,
-	type Detection,
 	GitLineAuthors,
 	IgnoreListRefused,
-	type IgnoreLists,
 	type LastChange,
 	type LineAuthor,
 	refusalDetail,

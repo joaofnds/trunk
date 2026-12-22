@@ -192,7 +192,7 @@ pub struct DiffHunk {
 
 /// The hunk at the time of the click. An editor can write during discard
 /// confirmation, and distinct byte sequences can have identical display text.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, TS)]
 pub struct ShownHunk {
     pub old_start: u32,
     pub fingerprint: String,
@@ -246,7 +246,7 @@ pub enum DiffStatus {
 }
 
 /// An exact Git path at the JSON boundary. UTF-8 names travel as ordinary strings.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, TS)]
 #[serde(untagged)]
 pub enum GitPath {
     Text(String),

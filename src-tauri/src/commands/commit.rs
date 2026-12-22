@@ -7,6 +7,7 @@ use std::path::Path;
 use tauri::{AppHandle, Runtime, State};
 use trunk_git::commit::{body, summary};
 use trunk_git::error::{Code, TrunkError};
+use ts_rs::TS;
 
 fn build_message(subject: &str, body: Option<&str>) -> String {
     match body {
@@ -54,7 +55,7 @@ pub struct AmendRequest<'a> {
 }
 
 /// A replacement message as the amend form sends it.
-#[derive(serde::Deserialize)]
+#[derive(serde::Deserialize, TS)]
 pub struct NewMessage {
     pub subject: String,
     pub body: Option<String>,

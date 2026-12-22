@@ -142,6 +142,7 @@ objc2-web-kit = { version = "0.3", default-features = false, features = [
 
 [dev-dependencies]
 proc-macro2 = "1"
+quote = "1"
 syn = { version = "2", features = ["full", "visit"] }
 # Enable app test affordances for test, example and bench targets, never shipped builds.
 trunk = { path = ".", features = ["test-util"] }

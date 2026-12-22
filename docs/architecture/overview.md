@@ -132,7 +132,7 @@
 **Frontend Library Layer:**
 - Purpose: Pure utilities, IPC wrapper, Svelte reactive stores
 - Location: `src/lib/`
-- Contains: `invoke.ts`, `command-replies.ts` (the type of every command's reply, written from Rust by `just command-replies`), `preferences.ts`, `toast.svelte.ts`, `remote-state.svelte.ts`, `undo-redo.svelte.ts`, `types.ts`, graph pipeline utilities
+- Contains: `invoke.ts`, `command-arguments.ts` and `command-replies.ts` (what every command takes and answers with, written from Rust by `just command-types`), `preferences.ts`, `toast.svelte.ts`, `remote-state.svelte.ts`, `undo-redo.svelte.ts`, `types.ts`, graph pipeline utilities
 - Depends on: `@tauri-apps/api/*` plugins
 - Used by: `src/components/`
 
@@ -369,13 +369,13 @@ store revision.
 **`TrunkError` (Rust, with a TypeScript type written from it):**
 - Purpose: Typed error transport across IPC boundary
 - Rust: `src-tauri/git/src/error.rs` holds a `code`, one of the `Code` variants in `error/code.rs`, and a `message` in words a user is shown. Tauri serializes it as the rejection
-- TypeScript: `safeInvoke` in `src/lib/invoke.ts` rethrows every rejection as a `TrunkError`, whose codes `just command-replies` writes from `Code`, so a code the backend never sends does not compile
+- TypeScript: `safeInvoke` in `src/lib/invoke.ts` rethrows every rejection as a `TrunkError`, whose codes `just command-types` writes from `Code`, so a code the backend never sends does not compile
 - Pattern: Commands return `Result<T, TrunkError>`. `trunk serve` writes the error to another machine as JSON in a string, the only form v0.85 and older read a message from
 
 **`GraphCommit` DTO:**
 - Purpose: Complete per-commit graph data crossing the IPC boundary
 - Rust: `src-tauri/git/src/types.rs`, `GraphCommit` — owned types only, no git2 lifetimes
-- TypeScript: `GraphCommit` in `src/lib/command-replies.ts`, which `just command-replies` writes
+- TypeScript: `GraphCommit` in `src/lib/command-replies.ts`, which `just command-types` writes
 - Contains: OID, summary, author, column assignment, color index, edges, ref labels, flags (is_head, is_merge, is_stash)
 
 **`CommitCache`:**
@@ -414,12 +414,13 @@ store revision.
 
 **Tauri command surface:** `src-tauri/src/commands/registry.rs` lists every command Trunk
 answers, each in the repository set or the app set.
-A command's reply is typed once, in Rust. Its type derives `ts_rs::TS` and is listed in
-`src-tauri/src/commands/registry/replies.rs`, and `just command-replies` writes what the
-frontend reads into `src/lib/command-replies.ts`. The Rust tests fail while the two disagree,
-and `safeInvoke` takes its reply type from that file, so a call names only the command.
-What the frontend sends to a command, and the events Trunk emits, are still typed by hand on
-each side.
+What a command takes and what it answers with are typed once, in Rust. Each type derives
+`ts_rs::TS` and is listed in `arguments.rs` or `replies.rs` under
+`src-tauri/src/commands/registry/typescript/`, and `just command-types` writes
+`src/lib/command-arguments.ts` and `src/lib/command-replies.ts`, reading each parameter's name
+and type out of the command's signature. The Rust tests fail while either file disagrees with
+Rust, and `safeInvoke` takes both types from them, so a call that misnames or leaves out an
+argument does not compile. The events Trunk emits are still typed by hand on each side.
 
 ## Architectural Constraints
 

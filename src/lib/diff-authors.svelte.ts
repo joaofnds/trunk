@@ -1,9 +1,10 @@
 import { untrack } from "svelte";
 import { BlameColumn } from "./blame-column.svelte.js";
+import type { Detection } from "./command-arguments.js";
 import type { FileDiff } from "./command-replies.js";
 import type { PanelDiffKind } from "./comment-matching.js";
 import type { DiffPreferences } from "./diff-preferences.svelte.js";
-import { type Detection, GitLineAuthors } from "./line-author.js";
+import { GitLineAuthors } from "./line-author.js";
 import { LineCredit } from "./line-credit.svelte.js";
 import { RememberedLineAuthors } from "./remembered-line-authors.js";
 import type { DiffSides } from "./shown-file.js";

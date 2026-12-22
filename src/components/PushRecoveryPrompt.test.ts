@@ -501,7 +501,7 @@ describe("PushRecoveryPrompt while the menu talks to the remote", () => {
 		respondWith({ git_pull: () => Promise.reject(err("no_upstream")) });
 		const rs = createRemoteState();
 		render(PushRecoveryPrompt, { props: propsFor(rs) });
-		await runRemoteOp(rs, "/repo", "git_pull", "Pulled");
+		await runRemoteOp(rs, "git_pull", { path: "/repo" }, "Pulled");
 		await screen.findByText("This branch has no upstream on the remote");
 
 		await whileRemoteRuns(rs, "push", () => Promise.resolve());

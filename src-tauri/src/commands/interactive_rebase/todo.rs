@@ -84,7 +84,7 @@ pub fn get_rebase_todo_inner(
     })
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, TS)]
 #[serde(
     tag = "kind",
     rename_all = "camelCase",

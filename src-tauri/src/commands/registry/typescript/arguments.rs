@@ -1,0 +1,151 @@
+//! `src/lib/command-arguments.ts`: what each command takes from the window.
+
+use std::collections::BTreeMap;
+use std::fmt::Write as _;
+
+use super::commands::{Parameter, as_the_window_writes};
+use super::replies::replies;
+use super::{Add, Types, assert_holds, by_signature, declared, names_a_window_sends};
+use crate::blame::{Detection, IgnoreLists};
+use crate::commands::commit::NewMessage;
+use crate::commands::commit_actions::ResetMode;
+use crate::commands::interactive_rebase::{RebasePreviewTarget, RebaseSource, RebaseTodoAction};
+use crate::commands::merge_editor::mark::ConfirmedFile;
+use crate::commands::merge_editor::{MergeBaseSelection, MergeReadPurpose};
+use crate::commands::prefs::TabSave;
+use crate::commands::remote::PullStrategy;
+use crate::history_press::LineSpan;
+use crate::types::{GitPath, ShownHunk};
+use trunk_git::blob_reader::RevSpec;
+use trunk_git::diff::DiffRequestOptions;
+use trunk_git::worktree::WorktreeRemoval;
+use ts_rs::TS;
+
+const HEADER: &str = "\
+// Written by `just command-types` from the parameters the Rust commands declare. Change
+// the Rust command and run it again.
+";
+
+/// The types of the parameters Tauri fills in, which the window never sends.
+const FILLED_IN: [&str; 4] = ["Activity", "AppHandle", "State", "WebviewWindow"];
+
+/// Every type a command a window can send takes from it.
+const ARGUMENTS: &[(&str, Add)] = by_signature![
+    Detection,
+    DiffRequestOptions,
+    GitPath,
+    IgnoreLists,
+    LineSpan,
+    Option<DiffRequestOptions>,
+    Option<MergeBaseSelection>,
+    Option<MergeReadPurpose>,
+    Option<NewMessage>,
+    Option<PullStrategy>,
+    Option<String>,
+    Option<WorktreeRemoval>,
+    Option<trunk_review::types::Anchor>,
+    Option<u64>,
+    Option<usize>,
+    RebasePreviewTarget,
+    RebaseSource,
+    ResetMode,
+    RevSpec,
+    ShownHunk,
+    String,
+    Vec<ConfirmedFile>,
+    Vec<GitPath>,
+    Vec<RebaseTodoAction>,
+    Vec<String>,
+    Vec<u32>,
+    bool,
+    f64,
+    trunk_git::graph_input::RefVisibility,
+    trunk_review::types::Anchor,
+    trunk_review::types::Delivery,
+    trunk_review::types::ThreadState,
+    u32,
+    u64,
+    usize,
+];
+
+fn arguments() -> Types {
+    let mut arguments =
+        Types::naming(&[("Value", "unknown"), ("&str", "string")]).importing_from(replies());
+    for (written, add) in ARGUMENTS {
+        add(&mut arguments, written);
+    }
+    arguments
+}
+
+fn filled_in(written: &str) -> bool {
+    let path = written.split('<').next().unwrap_or(written);
+    let name = path.rsplit("::").next().unwrap_or(path);
+
+    FILLED_IN.contains(&name)
+}
+
+/// The object a window sends `command` with, or `None` where the command takes nothing.
+fn sent(command: &str, parameters: &[Parameter], types: &Types) -> Option<String> {
+    let fields: Vec<String> = parameters
+        .iter()
+        .filter(|parameter| !filled_in(&parameter.written))
+        .map(|parameter| {
+            let optional = if parameter.written.starts_with("Option<") {
+                "?"
+            } else {
+                ""
+            };
+            format!(
+                "{}{optional}: {}",
+                as_the_window_writes(&parameter.name),
+                types.name_of(&parameter.written, command)
+            )
+        })
+        .collect();
+
+    (!fields.is_empty()).then(|| format!("{{ {} }}", fields.join("; ")))
+}
+
+fn sent_by_a_window(types: &Types) -> BTreeMap<&'static str, String> {
+    let declared = declared();
+    let mut sent: BTreeMap<&str, String> = names_a_window_sends()
+        .into_iter()
+        .filter_map(|name| {
+            let command = declared.get(name)?;
+            Some((name, sent(name, &command.parameters, types)?))
+        })
+        .collect();
+    // Dispatched by hand, so it has no signature to read.
+    sent.insert("prefs_set_tabs", TabSave::inline(&types.config));
+
+    sent
+}
+
+fn written_from_the_rust_commands() -> String {
+    let arguments = arguments();
+    let mut written = HEADER.to_owned();
+    let imported: Vec<&str> = arguments.imported.iter().map(String::as_str).collect();
+    write!(
+        written,
+        "\nimport type {{ {} }} from \"./command-replies.js\";\n",
+        imported.join(", ")
+    )
+    .unwrap();
+    for declaration in arguments.declarations.values() {
+        write!(written, "\nexport {declaration}\n").unwrap();
+    }
+
+    written.push_str("\nexport interface CommandArguments {\n");
+    for (command, sent) in sent_by_a_window(&arguments) {
+        writeln!(written, "\t{command}: {sent};").unwrap();
+    }
+    written.push_str("}\n");
+
+    // The window sends lists it goes on holding, so it may send one it cannot change.
+    written.replace("Array<", "ReadonlyArray<")
+}
+
+#[test]
+fn the_frontend_sends_every_command_the_arguments_it_takes() {
+    assert_holds("command-arguments.ts", &written_from_the_rust_commands());
+}

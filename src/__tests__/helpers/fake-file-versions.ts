@@ -1,10 +1,10 @@
+import type { DiffRequestOptions } from "../../lib/command-arguments.js";
 import type { FileDiff } from "../../lib/command-replies.js";
 import type { FileAtCommit } from "../../lib/file-history.js";
 import type {
 	FileVersions,
 	VersionContent,
 } from "../../lib/file-version.svelte.js";
-import type { DiffRequestOptions } from "../../lib/types.js";
 
 interface Asked {
 	readonly file: FileAtCommit;

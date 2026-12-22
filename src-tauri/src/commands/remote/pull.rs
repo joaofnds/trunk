@@ -1,4 +1,5 @@
 use std::path::Path;
+use ts_rs::TS;
 
 use serde::Deserialize;
 use tauri::{AppHandle, Manager, Runtime};
@@ -18,7 +19,7 @@ use crate::watcher::WatcherState;
 
 /// How the user asked this pull to combine the two sides, in place of what their
 /// configuration says.
-#[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq, TS)]
 #[serde(rename_all = "kebab-case")]
 pub enum PullStrategy {
     Ff,

@@ -1,5 +1,10 @@
 import { untrack } from "svelte";
 import type {
+	DiffRequestOptions,
+	RebaseAction,
+	RebasePreviewTarget,
+} from "./command-arguments.js";
+import type {
 	CommitDetail,
 	RebaseTodo,
 	ReviewSnapshots,
@@ -16,11 +21,7 @@ import {
 } from "./revision-details.svelte.js";
 import { RevisionDiff } from "./revision-diff.svelte.js";
 import { showToast } from "./toast.svelte.js";
-import type {
-	DiffRequestOptions,
-	RebaseBase,
-	RebasePreviewTarget,
-} from "./types.js";
+import type { RebaseBase } from "./types.js";
 
 interface PreviewedRebase {
 	readonly todo: RebaseTodo;
@@ -30,7 +31,7 @@ interface PreviewedRebase {
 
 export interface RebaseStep {
 	readonly oid: string;
-	readonly action: string;
+	readonly action: RebaseAction;
 	readonly summary: string;
 	readonly newMessage: string | null;
 }

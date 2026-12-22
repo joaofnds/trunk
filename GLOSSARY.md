@@ -852,9 +852,9 @@ rather than transport: `driver.contextMenu.choose("Interactive Rebase...")`, not
 `src-tauri/tests/common/drivers/`.
 
 **Join** — the pairing of a frontend call site with the Rust command it names: command
-name, argument names, response shape, and error code. Each half is declared separately
-(e.g. `RebaseTodo` in `src-tauri/src/commands/interactive_rebase.rs` and in
-`src/lib/types.ts`) and nothing today fails when the two disagree.
+name, argument names, response shape, and error code. Rust declares all four, and the
+frontend compiles against the types written from them, so a call site that disagrees with
+its command does not build.
 
 **Workflow** — a user-visible sequence that crosses the IPC boundary. The unit of admission
 to the harness layer: one end-to-end test per workflow. Edge cases, permutations, error

@@ -6,11 +6,11 @@ import {
 	checkOutRemoteBranch,
 	createBranch,
 } from "./checkout.js";
+import type { RebasePreviewTarget } from "./command-arguments.js";
 import type { FormRequest } from "./form-request.js";
 import type { ListedRef } from "./ref-list.js";
 import { showRefMenu } from "./ref-menu.js";
 import type { RemoteState } from "./remote-state.svelte.js";
-import type { RebasePreviewTarget } from "./types.js";
 
 interface SidebarRefActionsView {
 	readonly remoteState: RemoteState;

@@ -1,7 +1,6 @@
+import type { RebaseAction } from "./command-arguments.js";
 import type { RebaseTodoItem } from "./command-replies.js";
 import type { RebaseStep } from "./rebase-preview.svelte.js";
-
-export type RebaseAction = "pick" | "reword" | "squash" | "drop";
 
 /** A commit the rebase replays, and what the plan makes of it. */
 export interface PlannedCommit {

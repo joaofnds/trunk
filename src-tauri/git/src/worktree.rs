@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use ts_rs::TS;
 
 /// The linked worktree the user agreed to remove so its branch can be deleted.
-#[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Deserialize, PartialEq, Eq, TS)]
 pub struct WorktreeRemoval {
     pub name: String,
     pub path: String,

@@ -1,6 +1,6 @@
 import { detectionEntries } from "./blame-options.js";
+import type { Detection } from "./command-arguments.js";
 import { fileMenuPosition } from "./file-menu.js";
-import type { Detection } from "./line-author.js";
 import { type MenuGroup, popupMenu } from "./native-menu.js";
 
 /** A way of showing the diff that the More menu turns on and off. */

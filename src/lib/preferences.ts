@@ -1,4 +1,4 @@
-import { safeInvoke } from "./invoke.js";
+import { invokeForUpdate, safeInvoke } from "./invoke.js";
 
 /** Something of the user's kept from one launch to the next. */
 export interface Preference<T> {
@@ -39,10 +39,17 @@ export function savedRecord(saved: unknown): Record<string, unknown> {
 	return typeof saved === "object" && saved !== null ? { ...saved } : {};
 }
 
-/** What is saved under `key`. An update that froze the window's writes hands
- *  out the `permit` that its own calls carry. */
-export function readPreference(key: string, permit?: string): Promise<unknown> {
-	return safeInvoke("prefs_get", { key, __updatePermit: permit });
+/** What is saved under `key`. */
+export function readPreference(key: string): Promise<unknown> {
+	return safeInvoke("prefs_get", { key });
+}
+
+/** What is saved under `key`, read while an update holds every other call back. */
+export function readPreferenceForUpdate(
+	key: string,
+	permit: string,
+): Promise<unknown> {
+	return invokeForUpdate(permit, "prefs_get", { key });
 }
 
 const writing = new Set<Promise<void>>();
@@ -79,7 +86,7 @@ export async function savePreferenceForUpdate(
 	value: unknown,
 	permit: string,
 ): Promise<void> {
-	await safeInvoke("prefs_set", { key, value, __updatePermit: permit });
+	await invokeForUpdate(permit, "prefs_set", { key, value });
 }
 
 /** Counts the saves asked for, so an update can tell that one came after it

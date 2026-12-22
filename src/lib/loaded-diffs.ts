@@ -1,6 +1,7 @@
+import type { DiffRequestOptions } from "./command-arguments.js";
 import type { FileDiff } from "./command-replies.js";
 import { fileKey } from "./file-status.js";
-import type { ContentMode, DiffRequestOptions } from "./types.js";
+import type { ContentMode } from "./types.js";
 
 /** A completed request, even when the file has no changes at this source. */
 export interface LoadedDiff {

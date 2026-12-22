@@ -1,6 +1,6 @@
+import type { DiffRequestOptions } from "./command-arguments.js";
 import type { FileDiff } from "./command-replies.js";
 import { safeInvoke } from "./invoke.js";
-import type { DiffRequestOptions } from "./types.js";
 
 export type StagingSection = "unstaged" | "staged" | "conflicted";
 

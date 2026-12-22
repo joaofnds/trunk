@@ -1,3 +1,4 @@
+import type { CommandArguments } from "./command-arguments.js";
 import { isTrunkError, safeInvoke, type TrunkError } from "./invoke.js";
 import { remoteErrorMessage } from "./remote-error.js";
 import type { RemoteOpKind, RemoteState } from "./remote-state.svelte.js";
@@ -50,24 +51,20 @@ export function refusedWhileRunning(remoteState: RemoteState): boolean {
 	return true;
 }
 
-export async function runRemoteOp(
+export async function runRemoteOp<Command extends RemoteCommand>(
 	remoteState: RemoteState,
-	repoPath: string,
-	cmd: RemoteCommand,
+	cmd: Command,
+	args: CommandArguments[Command],
 	successMsg: string,
-	extra: Record<string, unknown> = {},
 ): Promise<void> {
 	if (refusedWhileRunning(remoteState)) return;
-	const args = { path: repoPath, ...extra };
 	const kind = OP_KINDS[cmd];
 	try {
 		await whileRemoteRuns(remoteState, kind, async () => {
 			remoteState.error = null;
-			if (cmd === "git_fetch" || cmd === "git_pull") {
-				const report = await safeInvoke(cmd, args);
-				if (report !== null) remoteState.autofetch = report;
-				if (cmd === "git_fetch") remoteState.fetchCompleted();
-			} else await safeInvoke(cmd, args);
+			const report = await safeInvoke(cmd, args);
+			if (report) remoteState.autofetch = report;
+			if (cmd === "git_fetch") remoteState.fetchCompleted();
 		});
 		if (remoteState.closedTabName === null) showToast(successMsg, "success");
 		else
@@ -94,7 +91,12 @@ export function pullCheckedOut(
 	remoteState: RemoteState,
 	repoPath: string,
 ): Promise<void> {
-	return runRemoteOp(remoteState, repoPath, "git_pull", "Pulled successfully");
+	return runRemoteOp(
+		remoteState,
+		"git_pull",
+		{ path: repoPath },
+		"Pulled successfully",
+	);
 }
 
 /** The toolbar's Push: the checked-out branch, to where the user's git would push it. */
@@ -102,5 +104,10 @@ export function pushCheckedOut(
 	remoteState: RemoteState,
 	repoPath: string,
 ): Promise<void> {
-	return runRemoteOp(remoteState, repoPath, "git_push", "Pushed successfully");
+	return runRemoteOp(
+		remoteState,
+		"git_push",
+		{ path: repoPath },
+		"Pushed successfully",
+	);
 }

@@ -4,12 +4,13 @@
 
 use serde::Deserialize;
 use std::sync::Arc;
+use ts_rs::TS;
 
 use crate::error::{Code, TrunkError};
 use crate::renames::{Sides, paired_diff};
 use crate::working_tree_diff::index_to_working_tree;
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct DiffRequestOptions {
     #[serde(default = "default_context_lines")]

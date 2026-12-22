@@ -22,6 +22,7 @@ import { aReview } from "../__tests__/helpers/review-fixture.js";
 import { aSessionCommit } from "../__tests__/helpers/session-commit-fixture.js";
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
 import { REPO_CHANGE_DELAY_MS } from "../lib/coalesced-task.js";
+import type { DiffRequestOptions } from "../lib/command-arguments.js";
 import type {
 	CommitDetail as CommitDetailType,
 	FileDiff,
@@ -41,7 +42,6 @@ import {
 } from "../lib/remote-state.svelte.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
-import type { DiffRequestOptions } from "../lib/types.js";
 
 vi.mock(
 	"@tauri-apps/api/menu",

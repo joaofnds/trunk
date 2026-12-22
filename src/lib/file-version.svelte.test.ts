@@ -5,9 +5,9 @@ import {
 	aVersionContent,
 	FakeFileVersions,
 } from "../__tests__/helpers/fake-file-versions.js";
+import type { DiffRequestOptions } from "./command-arguments.js";
 import { pathKey } from "./file-status.js";
 import { GitFileVersions, VersionRead } from "./file-version.svelte.js";
-import type { DiffRequestOptions } from "./types.js";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 

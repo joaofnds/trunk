@@ -2,6 +2,7 @@
 import Search from "@lucide/svelte/icons/search";
 import { untrack } from "svelte";
 import type { OpenMessageEditor } from "../lib/branch-menu.js";
+import type { RebasePreviewTarget } from "../lib/command-arguments.js";
 import type { GraphResponse, RefsResponse } from "../lib/command-replies.js";
 import { filterShortcut } from "../lib/filter-shortcut.js";
 import type { FormRequest } from "../lib/form-request.js";
@@ -11,7 +12,6 @@ import type { RemoteState } from "../lib/remote-state.svelte.js";
 import { getScheduler } from "../lib/scheduler.js";
 import { SidebarRefActions } from "../lib/sidebar-ref-actions.svelte.js";
 import { SidebarRefs } from "../lib/sidebar-refs.svelte.js";
-import type { RebasePreviewTarget } from "../lib/types.js";
 import TextField from "../lib/ui/TextField.svelte";
 import InputDialog from "./InputDialog.svelte";
 import LocalBranches from "./sidebar/LocalBranches.svelte";

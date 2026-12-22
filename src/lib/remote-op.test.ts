@@ -18,6 +18,8 @@ beforeEach(() => {
 	vi.mocked(showToast).mockReset();
 });
 
+const toOrigin = { path: "/repo", remote: "origin", branch: "main" };
+
 describe("runRemoteOp", () => {
 	it.each([
 		["git_push", "push"],
@@ -27,7 +29,7 @@ describe("runRemoteOp", () => {
 	] as const)("records %s as a %s", async (cmd, expected) => {
 		const remoteState = createRemoteState();
 
-		await runRemoteOp(remoteState, "/repo", cmd, "done");
+		await runRemoteOp(remoteState, cmd, toOrigin, "done");
 
 		expect(remoteState.lastOp).toBe(expected);
 	});
@@ -36,7 +38,7 @@ describe("runRemoteOp", () => {
 		const remoteState = createRemoteState();
 		remoteState.error = { code: "non_fast_forward", message: "rejected" };
 
-		await runRemoteOp(remoteState, "/repo", "git_pull", "done");
+		await runRemoteOp(remoteState, "git_pull", { path: "/repo" }, "done");
 
 		expect(remoteState.error).toBeNull();
 	});
@@ -45,7 +47,7 @@ describe("runRemoteOp", () => {
 		mockInvoke.mockRejectedValue("a bare string, not a TrunkError");
 		const remoteState = createRemoteState();
 
-		await runRemoteOp(remoteState, "/repo", "git_pull", "done");
+		await runRemoteOp(remoteState, "git_pull", { path: "/repo" }, "done");
 
 		expect(remoteState.error?.message).toContain("a bare string");
 	});
@@ -54,7 +56,7 @@ describe("runRemoteOp", () => {
 		mockInvoke.mockRejectedValue({ code: "non_fast_forward", message: "no" });
 		const remoteState = createRemoteState();
 
-		await runRemoteOp(remoteState, "/repo", "git_fetch", "done");
+		await runRemoteOp(remoteState, "git_fetch", { path: "/repo" }, "done");
 
 		expect(remoteState.lastOp).toBe("fetch");
 	});
@@ -69,7 +71,7 @@ describe("runRemoteOp", () => {
 			error: standing,
 		});
 
-		await runRemoteOp(remoteState, "/repo", "git_push", "done");
+		await runRemoteOp(remoteState, "git_push", { path: "/repo" }, "done");
 
 		expect(mockInvoke).not.toHaveBeenCalled();
 		expect(remoteState).toMatchObject({
@@ -84,7 +86,7 @@ describe("runRemoteOp", () => {
 		const remoteState = createRemoteState();
 		remoteState.isRunning = true;
 
-		await runRemoteOp(remoteState, "/repo", "git_push", "done");
+		await runRemoteOp(remoteState, "git_push", { path: "/repo" }, "done");
 
 		expect(vi.mocked(showToast).mock.calls).toEqual([
 			["A remote operation is already running", "error"],
@@ -101,7 +103,7 @@ describe("runRemoteOp", () => {
 			mockInvoke.mockRejectedValue({ code: "non_fast_forward", message: "no" });
 			const remoteState = createRemoteState();
 
-			await runRemoteOp(remoteState, "/repo", cmd, "done");
+			await runRemoteOp(remoteState, cmd, toOrigin, "done");
 
 			expect(remoteState.failedOp).toBe(expected);
 		},

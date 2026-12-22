@@ -3,7 +3,7 @@ import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { afterEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import { ask } from "./dialog.js";
-import { invokesSettled, safeInvoke } from "./invoke.js";
+import { invokeForUpdate, invokesSettled, safeInvoke } from "./invoke.js";
 import { realScheduler } from "./scheduler.js";
 import { setUpdateFrozen, UpdatePreparation } from "./updates-lifecycle.js";
 
@@ -34,7 +34,7 @@ describe("a restart to update", () => {
 		mockIPC((command) =>
 			command === "git_push" ? operation.promise : undefined,
 		);
-		const pending = safeInvoke("git_push");
+		const pending = safeInvoke("git_push", { path: "/repo" });
 		let installed = false;
 		const preparation = new UpdatePreparation({
 			prepare: async () => "permit",
@@ -49,7 +49,7 @@ describe("a restart to update", () => {
 		});
 
 		const restart = preparation.install("2.0.0");
-		await safeInvoke("cancel_remote_op");
+		await safeInvoke("cancel_remote_op", { path: "/repo" });
 
 		expect(installed).toBe(false);
 		operation.release();
@@ -84,7 +84,8 @@ describe("a restart to update", () => {
 			kind: "warning",
 			okLabel: "Discard All",
 		}).then(async (yes) => {
-			if (yes) await safeInvoke("discard_all");
+			if (yes)
+				await safeInvoke("discard_all", { path: "/repo", filePaths: [] });
 		});
 
 		const restart = preparation.install("2.0.0");
@@ -96,14 +97,26 @@ describe("a restart to update", () => {
 
 		expect(calls).toEqual(["plugin:dialog|message", "discard_all", "install"]);
 	});
-	it("does not lend the permit to unrelated background commands", async () => {
+
+	it("holds back a command that is no save it waits for", async () => {
 		setUpdateFrozen(true);
 
 		await expect(
-			safeInvoke("git_fetch_background", { __updatePermit: "permit" }),
-		).rejects.toMatchObject({ code: "update_preparing" });
-		await expect(
 			safeInvoke("prefs_set", { key: "ordinary", value: 1 }),
 		).rejects.toMatchObject({ code: "update_preparing" });
+	});
+
+	it("lets a save through under its permit", async () => {
+		const sent: unknown[] = [];
+		mockIPC((command, args) => {
+			sent.push([command, args]);
+		});
+		setUpdateFrozen(true);
+
+		await invokeForUpdate("permit", "prefs_set", { key: "zoom", value: 1 });
+
+		expect(sent).toEqual([
+			["prefs_set", { key: "zoom", value: 1, __updatePermit: "permit" }],
+		]);
 	});
 });

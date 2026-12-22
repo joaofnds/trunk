@@ -1,18 +1,10 @@
-//! `src/lib/command-replies.ts` holds the type of every command's reply, and of the error
-//! one fails with, as the frontend reads it, written from the Rust types the commands
-//! answer with.
+//! `src/lib/command-replies.ts`: what each command answers with, and the error one fails
+//! with.
 
-#[path = "../../../tests/common/commands.rs"]
-mod commands;
-mod left_out;
-
-use std::any::TypeId;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
-use std::path::{Path, PathBuf};
 
-use self::commands::command_sites;
-use super::{app, repository};
+use super::{Add, Types, assert_holds, by_signature, declared, names_a_window_sends};
 use crate::background_fetch::FetchReport;
 use crate::commands::commit_actions::{Conclusion, RevertBeginResult};
 use crate::commands::fonts::FontFamily;
@@ -48,13 +40,9 @@ use trunk_review::reviewdb::drafts::Draft;
 use trunk_review::reviewdb::reviews::Review;
 use trunk_review::reviewdb::snapshots::RepoSnapshots;
 use trunk_review::types::SessionCommit;
-use ts_rs::{Config, TS, TypeVisitor};
-
-/// Set by `just command-replies`, never by an ordinary test recipe.
-const WRITE_VAR: &str = "TRUNK_WRITE_COMMAND_REPLIES";
 
 const HEADER: &str = "\
-// Written by `just command-replies` from the Rust types the commands answer with. Change
+// Written by `just command-types` from the Rust types the commands answer with. Change
 // the Rust type and run it again.
 
 import type { Markup } from \"./markup.js\";
@@ -62,58 +50,6 @@ import type { Markup } from \"./markup.js\";
 
 /// What a command dispatched by hand answers with, since it has no signature to read.
 const DISPATCHED_BY_HAND: [(&str, &str); 1] = [("prefs_set_tabs", NOTHING)];
-
-/// Each reply type as the frontend reads it, with the declarations it needs there.
-struct Replies {
-    config: Config,
-    visited: HashSet<TypeId>,
-    /// The TypeScript declaration of each named type, by its name.
-    declarations: BTreeMap<String, String>,
-    /// What TypeScript calls each reply, by what a command's signature writes.
-    names: BTreeMap<String, String>,
-}
-
-impl Replies {
-    fn new() -> Self {
-        Self {
-            config: Config::new().with_large_int("number"),
-            visited: HashSet::new(),
-            declarations: BTreeMap::new(),
-            names: BTreeMap::from([
-                (NOTHING.to_owned(), "void".to_owned()),
-                (STORED_JSON.to_owned(), "unknown".to_owned()),
-            ]),
-        }
-    }
-
-    fn add<T: TS + 'static>(&mut self, written: &str) {
-        self.visit::<T>();
-        self.names
-            .insert(written.replace(' ', ""), T::name(&self.config));
-    }
-}
-
-impl TypeVisitor for Replies {
-    fn visit<T: TS + 'static + ?Sized>(&mut self) {
-        if !self.visited.insert(TypeId::of::<T>()) {
-            return;
-        }
-
-        if T::output_path().is_some() {
-            let name = T::ident(&self.config);
-            let taken = self
-                .declarations
-                .insert(name.clone(), T::decl(&self.config));
-            assert!(
-                taken.is_none(),
-                "two Rust types take the name {name} in TypeScript: give one another with #[ts(rename)]"
-            );
-        }
-
-        T::visit_dependencies(self);
-        T::visit_generics(self);
-    }
-}
 
 /// The one reply type the frontend declares itself, because it brands it so that no
 /// object it builds passes for rendered markup.
@@ -125,15 +61,6 @@ const NOTHING: &str = "()";
 /// The reply of a command that answers with whatever JSON was stored, which its caller
 /// has to look into.
 const STORED_JSON: &str = "Option<Value>";
-
-/// Adds the reply type a signature writes as its second argument.
-type Add = fn(&mut Replies, &str);
-
-macro_rules! by_signature {
-    ($($reply:ty),+ $(,)?) => {
-        &[$((stringify!($reply), Replies::add::<$reply> as Add)),+]
-    };
-}
 
 /// Every type a command a window can send answers with.
 const REPLIES: &[(&str, Add)] = by_signature![
@@ -198,26 +125,24 @@ const REPLIES: &[(&str, Add)] = by_signature![
         usize,
 ];
 
-fn replies() -> Replies {
-    let mut replies = Replies::new();
+pub(super) fn replies() -> Types {
+    let mut replies = Types::naming(&[(NOTHING, "void"), (STORED_JSON, "unknown")]);
     for (written, add) in REPLIES {
         add(&mut replies, written);
     }
-    replies.visit::<TrunkError>();
+    replies.add::<TrunkError>("TrunkError");
     replies
 }
 
 /// The reply type each command a window can send is written with, by the command.
 fn replies_a_window_reads() -> BTreeMap<&'static str, String> {
-    let written: HashMap<String, String> = command_sites()
+    let written: HashMap<String, String> = declared()
         .into_iter()
-        .filter_map(|site| site.declared.ok())
-        .map(|command| (command.name, command.reply))
+        .map(|(name, command)| (name, command.reply))
         .chain(DISPATCHED_BY_HAND.map(|(name, reply)| (name.to_owned(), reply.to_owned())))
         .collect();
 
-    [repository::NAMES, app::NAMES]
-        .concat()
+    names_a_window_sends()
         .into_iter()
         .map(|name| {
             let reply = written
@@ -241,9 +166,7 @@ fn written_from_the_rust_types() -> String {
 
     written.push_str("\nexport interface CommandReplies {\n");
     for (command, reply) in replies_a_window_reads() {
-        let name = replies.names.get(&reply).unwrap_or_else(|| {
-            panic!("{command} answers with `{reply}`, which `replies` in this file leaves out")
-        });
+        let name = replies.name_of(&reply, command);
         writeln!(written, "\t{command}: {name};").unwrap();
     }
     written.push_str("}\n");
@@ -251,29 +174,7 @@ fn written_from_the_rust_types() -> String {
     written
 }
 
-fn file() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/lib/command-replies.ts")
-}
-
-#[expect(
-    clippy::disallowed_methods,
-    reason = "`just command-replies` asks for the file through it"
-)]
-fn write_requested() -> bool {
-    std::env::var_os(WRITE_VAR).is_some()
-}
-
 #[test]
 fn the_frontend_reads_every_reply_as_its_command_answers_it() {
-    let written = written_from_the_rust_types();
-    if write_requested() {
-        std::fs::write(file(), &written).unwrap();
-    }
-
-    let held = std::fs::read_to_string(file()).unwrap();
-
-    assert!(
-        held == written,
-        "src/lib/command-replies.ts no longer matches the Rust types: run `just command-replies` and fix what stops compiling"
-    );
+    assert_holds("command-replies.ts", &written_from_the_rust_types());
 }

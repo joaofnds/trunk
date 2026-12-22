@@ -28,6 +28,7 @@ use cap_std::fs::{Dir, OpenOptions};
 use serde::{Deserialize, Serialize};
 use std::ffi::OsStr;
 use std::io::{self, Read};
+use ts_rs::TS;
 mod publication;
 use std::path::Path;
 
@@ -36,7 +37,7 @@ use std::path::Path;
 /// Shared by the block-diff renderer and the `trunk-asset://` protocol handler so
 /// both agree on what "the file at this rev" means. The frontend derives it
 /// from `diffKind` + side.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum RevSpec {
     WorkingTree,

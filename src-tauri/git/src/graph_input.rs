@@ -7,6 +7,7 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::{Arc, OnceLock};
+use ts_rs::TS;
 
 use git2::Oid;
 use serde::{Deserialize, Serialize};
@@ -146,7 +147,7 @@ impl CapturedGraph {
 ///
 /// HEAD's own branch is never hidden: column 0, the WIP row and the head-lane extension all
 /// assume `head_tip` is in the walk.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(default, rename_all = "camelCase")]
 pub struct RefVisibility {
     /// Full ref names, as `RefLabel::name` carries them.

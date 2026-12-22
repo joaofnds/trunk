@@ -18,6 +18,7 @@ import {
 	vi,
 } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
+import { mockedBackend } from "../__tests__/helpers/backend-call.js";
 import {
 	conflictRegion,
 	gitMergedRegion,
@@ -95,7 +96,7 @@ vi.mock("@tauri-apps/api/window", () => ({
 	}),
 }));
 
-const mockInvoke = vi.mocked(safeInvoke);
+const mockInvoke = mockedBackend(safeInvoke);
 
 function deferred<T>() {
 	let resolve!: (value: T) => void;

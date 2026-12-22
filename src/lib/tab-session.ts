@@ -1,4 +1,4 @@
-import { safeInvoke } from "./invoke.js";
+import { invokeForUpdate, safeInvoke } from "./invoke.js";
 import {
 	type MachineGroup,
 	type MachineMemory,
@@ -23,7 +23,9 @@ export interface TabSession {
 	 *  were saved by a version without machine groups. */
 	readonly machines: MachineMemory | undefined;
 	readonly activeTabId: string | null;
-	save(snapshot: TabSnapshot, permit?: string): Promise<void>;
+	save(snapshot: TabSnapshot): Promise<void>;
+	/** Saves while an update holds every other save back. */
+	saveForUpdate(snapshot: TabSnapshot, permit: string): Promise<void>;
 }
 
 const pendingTabSaves = new Set<Promise<void>>();
@@ -195,27 +197,38 @@ export async function openTabSession(): Promise<TabSession> {
 	const besideGroups = readBesideGroups(tabGroups);
 	const groups = readSavedGroups(tabGroups);
 	let revision = 0;
+	const nextSave = (snapshot: TabSnapshot) => ({
+		writer,
+		revision: ++revision,
+		tabs: snapshot.tabs,
+		tabGroups: {
+			...besideGroups,
+			groups: snapshot.groups,
+			closed: snapshot.closed,
+			machines: snapshot.machines,
+		},
+		activeTabId: snapshot.activeTabId,
+	});
+
 	return {
 		tabs: readSavedTabs(tabs),
 		groups,
 		closed: readSavedClosedGroups(tabGroups, groups),
 		machines: readSavedMachines(tabGroups),
 		activeTabId: typeof activeTabId === "string" ? activeTabId : null,
-		async save({ tabs, groups, closed, machines, activeTabId }, permit) {
-			const write = safeInvoke("prefs_set_tabs", {
-				writer,
-				revision: ++revision,
-				tabs,
-				tabGroups: { ...besideGroups, groups, closed, machines },
-				activeTabId,
-				__updatePermit: permit,
-			});
-			pendingTabSaves.add(write);
-			try {
-				await write;
-			} finally {
-				pendingTabSaves.delete(write);
-			}
-		},
+		save: (snapshot) =>
+			crossing(safeInvoke("prefs_set_tabs", nextSave(snapshot))),
+		saveForUpdate: (snapshot, permit) =>
+			crossing(invokeForUpdate(permit, "prefs_set_tabs", nextSave(snapshot))),
 	};
+}
+
+/** Holds a save as pending until it lands, for the next session to wait for. */
+async function crossing(save: Promise<void>): Promise<void> {
+	pendingTabSaves.add(save);
+	try {
+		await save;
+	} finally {
+		pendingTabSaves.delete(save);
+	}
 }

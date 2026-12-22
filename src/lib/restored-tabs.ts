@@ -18,7 +18,7 @@ export interface RestoredTabs {
 /** The tabs a saved session opens with. Tabs saved before machines had groups
  *  are gathered into them where `grouping` is on. */
 export function restoredTabs(
-	saved: Omit<TabSession, "save">,
+	saved: Omit<TabSession, "save" | "saveForUpdate">,
 	grouping: boolean,
 ): RestoredTabs {
 	const strip = repair({

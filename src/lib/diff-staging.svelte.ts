@@ -1,3 +1,8 @@
+import type {
+	CommandArguments,
+	DiffRequestOptions,
+	ShownHunk,
+} from "./command-arguments.js";
 import type { FileDiff } from "./command-replies.js";
 import type { PanelDiffKind } from "./comment-matching.js";
 import { ask } from "./dialog.js";
@@ -12,7 +17,6 @@ import {
 	UNSTAGING,
 } from "./machine-connections.svelte.js";
 import { showToast } from "./toast.svelte.js";
-import type { DiffRequestOptions, ShownHunk } from "./types.js";
 import type {
 	StagingAction,
 	StagingActionCompletion,
@@ -90,7 +94,7 @@ export class DiffStaging {
 
 		try {
 			const args = this.#argsFor(target);
-			const count = args.lineIndices?.length ?? 0;
+			const count = "lineIndices" in args ? args.lineIndices.length : 0;
 			if (action === "discard" && !(await this.#confirmDiscard(target, count)))
 				return;
 
@@ -130,7 +134,7 @@ export class DiffStaging {
 	 *  can reload before it runs. */
 	#argsFor(
 		target: StagingTarget,
-	): Record<string, unknown> & { lineIndices?: readonly number[] } {
+	): CommandArguments[`${StagingAction}_${StagingTarget["unit"]}`] {
 		const { selection } = this.view;
 		const file = { path: this.view.repoPath(), filePath: target.path };
 		if (target.unit === "file") return file;
@@ -139,13 +143,16 @@ export class DiffStaging {
 		const above =
 			context?.file.path === target.path ? context.offset(target.hunkIndex) : 0;
 
-		return {
+		const hunk = {
 			...file,
 			hunk: this.#shownHunk(target.path, target.hunkIndex),
 			options: this.view.options(),
-			...(target.unit === "lines" && {
-				lineIndices: selection.changes.map((i) => i - above),
-			}),
+		};
+		if (target.unit === "hunk") return hunk;
+
+		return {
+			...hunk,
+			lineIndices: selection.changes.map((i) => i - above),
 		};
 	}
 

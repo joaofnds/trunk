@@ -1,13 +1,14 @@
 <script lang="ts">
 import Sortable from "sortablejs";
 import { tick, untrack } from "svelte";
+import type { RebaseAction } from "../lib/command-arguments.js";
 import type { RebaseTodoItem } from "../lib/command-replies.js";
 import { findScope } from "../lib/find-scope.js";
 import { RebaseColumns } from "../lib/rebase-columns.svelte.js";
 import { findInPlan, type PlanMatch } from "../lib/rebase-find.js";
 import { onRebaseKeys } from "../lib/rebase-keys.js";
 import { RebaseMessage } from "../lib/rebase-message.svelte.js";
-import { type RebaseAction, RebasePlan } from "../lib/rebase-plan.svelte.js";
+import { RebasePlan } from "../lib/rebase-plan.svelte.js";
 import type { RebaseStep } from "../lib/rebase-preview.svelte.js";
 import type { RebaseBase } from "../lib/types.js";
 import { registerUpdateBlocker } from "../lib/updates-context.js";

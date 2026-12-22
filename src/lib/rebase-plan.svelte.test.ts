@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { type RebaseAction, RebasePlan } from "./rebase-plan.svelte.js";
+import type { RebaseAction } from "./command-arguments.js";
+import { RebasePlan } from "./rebase-plan.svelte.js";
 
 /** Oldest first, as git replays them. */
 const COMMITS = ["oldest", "middle", "newest"].map((oid) => ({

@@ -13,6 +13,7 @@ import type { repoPanels } from "../components/repo-panels.js";
 import type StagingPanel from "../components/StagingPanel.svelte";
 import { CenterView, type FindRoute } from "./center-view.svelte.js";
 import { type CoalescedTask, createCoalescedTask } from "./coalesced-task.js";
+import type { DiffRequestOptions } from "./command-arguments.js";
 import type { GraphResponse, Side, Thread } from "./command-replies.js";
 import { CommitFormSession } from "./commit-form-session.svelte.js";
 import { CommitNavigation } from "./commit-navigation.svelte.js";
@@ -55,12 +56,7 @@ import type { ShownFile } from "./shown-file.js";
 import { StagingSelection } from "./staging-selection.svelte.js";
 import { diffTakesComments } from "./takes-comments.js";
 import { showToast } from "./toast.svelte.js";
-import type {
-	ContentMode,
-	DiffRequestOptions,
-	ReviewFilter,
-	ThreadFilter,
-} from "./types.js";
+import type { ContentMode, ReviewFilter, ThreadFilter } from "./types.js";
 import type { UncommittedCounts } from "./wip-row.js";
 import {
 	altersOpenFiles,
