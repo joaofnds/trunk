@@ -69,6 +69,22 @@ file history leaves that flag off. In a partial clone a run passes
 behind the user's back. A git too old for that flag answers `needs_newer_git`.
 `src-tauri/src/boundary.rs` holds these rules for all three runs.
 
+## What is remembered
+
+A commit never changes, so neither does the blame of a file in it. Trunk keeps each
+blame in memory under the commit that last changed the file, which means going back to
+a file, or opening it at a later commit that left it alone, runs no `git blame`. It asks
+git only for the lines no earlier blame covered.
+
+What can change the answer is part of the key: the options, the git configuration blame
+reads, the ignore lists, the mailmaps, and where a shallow or grafted history ends.
+Reading those takes one `git config` run, and that run is what a remembered blame still
+costs. `src-tauri/src/blame/settings.rs` names each one, and an option added to the blame
+command that reads something new has to be added there.
+
+Git's changed-path index (`git commit-graph write --changed-paths`) also makes blame
+faster. Trunk does not write it, because it would add files to the user's repository.
+
 ## What the established clients do
 
 Checked 2026-12-18 for the feature set this engine serves:

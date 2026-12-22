@@ -580,6 +580,7 @@ fn backend<R: tauri::Runtime>(
         .manage(file_labels::FileLabels::default())
         .manage(commands::markdown::MarkdownDiffCache(Mutex::default()))
         .manage(commands::diff::CurrentSourceCache::default())
+        .manage(blame::RememberedBlames::default())
         .manage(activity::ActivityState::default())
         .manage(updates::UpdateState::default())
         .manage(releases)

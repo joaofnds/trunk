@@ -13,6 +13,11 @@ use trunk_git::error::TrunkError;
 use crate::boundary::Boundary;
 use crate::user_git::{UserGit, refusal, unquote};
 
+mod remembered;
+mod settings;
+
+pub use remembered::RememberedBlames;
+
 /// Lines of a file as one commit holds it, numbered from 1, each range with both
 /// ends included.
 pub struct BlameQuery<'a> {
@@ -155,7 +160,7 @@ const DEADLINE: Duration = Duration::from_secs(10);
 const ROOT_LIST: &str = ".git-blame-ignore-revs";
 
 /// The commit that last changed each line of a range, and what Trunk shows of it.
-#[derive(Debug, Default, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, Serialize, PartialEq, Eq)]
 pub struct Blame {
     pub runs: Vec<BlameRun>,
     /// Each commit a run credits, by its full oid.
@@ -163,7 +168,7 @@ pub struct Blame {
 }
 
 /// Consecutive lines one commit last changed, which also stood together in that commit.
-#[derive(Debug, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct BlameRun {
     /// The run's first line in the blamed file, numbered from 1.
     pub line: u32,
@@ -181,6 +186,21 @@ pub struct BlameRun {
     /// where that commit added the file or has no parent.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub before: Option<FileAtCommit>,
+}
+
+impl BlameRun {
+    /// The part of the run inside `lines`, or `None` where they do not meet.
+    fn within(&self, lines: &RangeInclusive<u32>) -> Option<Self> {
+        let first = self.line.max(*lines.start());
+        let last = (self.line + self.count - 1).min(*lines.end());
+
+        (first <= last).then(|| Self {
+            line: first,
+            count: last - first + 1,
+            source_line: self.source_line + (first - self.line),
+            ..self.clone()
+        })
+    }
 }
 
 /// A file as one commit holds it.
@@ -205,7 +225,7 @@ pub enum Credit {
     Unblamable,
 }
 
-#[derive(Debug, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct BlameCommit {
     pub summary: String,
     pub author_name: String,

@@ -6,7 +6,7 @@ use trunk_git::line_origin::{OriginOptions, Refusal};
 use trunk_git::shown_file::ShownFile;
 
 use super::review::blocking_store;
-use crate::blame::{Detection, IgnoreLists};
+use crate::blame::{Detection, IgnoreLists, RememberedBlames};
 use crate::line_credit::{
     CreditQuery, LineCredits, PRESS_DEADLINE, Side, credit, origins_of, press_turn, shown_commit,
     side_of,
@@ -44,6 +44,7 @@ pub async fn line_credits<R: Runtime>(
     detection: Detection,
     state: State<'_, RepoState>,
     store: State<'_, ReviewStoreState>,
+    remembered: State<'_, RememberedBlames>,
     app: AppHandle<R>,
 ) -> Result<LineCredits, String> {
     // Trunk's line origin walks paths as text. A path git holds as bytes is
@@ -78,7 +79,9 @@ pub async fn line_credits<R: Runtime>(
             blocking_store(&activity, move || origins_of(&dir, &query)).await?
         };
         match origins {
-            Ok(origins) => credit(&dir, &query, origins).await.map_err(|e| e.to_json()),
+            Ok(origins) => credit(&remembered, &dir, &query, origins)
+                .await
+                .map_err(|e| e.to_json()),
             Err(reason) => Ok(LineCredits::Refused { reason }),
         }
     };

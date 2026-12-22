@@ -115,6 +115,7 @@ impl UserGit {
 
 /// The configuration the user's git reads, which libgit2 can read differently: it
 /// skips `GIT_CONFIG_GLOBAL` and the `includeIf` conditions it does not know.
+#[derive(PartialEq, Eq)]
 pub struct UserConfig(Vec<(String, Option<String>)>);
 
 impl UserConfig {

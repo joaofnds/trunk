@@ -23,7 +23,8 @@ use trunk_git::shown_file::{ShownFile, version_of};
 use trunk_review::reviewdb::minted::Provenance;
 
 use crate::blame::{
-    Blame, BlameCommit, BlameQuery, Credit, Detection, FileAtCommit, IgnoreLists, blame,
+    BlameCommit, BlameQuery, BlameRun, Credit, Detection, FileAtCommit, IgnoreLists,
+    RememberedBlames,
 };
 
 /// Lines of the file one side of a view shows, numbered from 1, both ends included.
@@ -274,77 +275,85 @@ pub(crate) fn version_changed(path: &str) -> TrunkError {
     )
 }
 
-/// Credits `origins`, the origins of `query`'s lines, blaming each history start
-/// that holds some of them once.
+/// Credits `origins`, the origins of `query`'s lines, asking `remembered` once for
+/// each history start that holds some of them.
 ///
 /// # Errors
 ///
-/// Returns what [`blame`] returns, and `blame_output` when git blames no line the
-/// start holds.
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
+/// Returns what [`RememberedBlames::blame`] returns, and `blame_output` when git
+/// blames no line the start holds.
 pub async fn credit(
+    remembered: &RememberedBlames,
     dir: &Path,
     query: &CreditQuery,
     origins: Vec<LineOrigin>,
 ) -> Result<LineCredits, TrunkError> {
-    let mut held: BTreeMap<(Oid, String), BTreeSet<u32>> = BTreeMap::new();
-    for origin in &origins {
+    let mut commits = BTreeMap::new();
+    let mut answers = BTreeMap::new();
+    for (start, lines) in held_lines(&origins) {
+        let (commit, path) = &start;
+        let blamed = remembered
+            .blame(
+                dir,
+                &BlameQuery {
+                    commit: *commit,
+                    path: path.as_bytes(),
+                    lines: ranges(&lines),
+                    ignore_lists: query.ignore_lists,
+                    detection: query.detection,
+                },
+            )
+            .await?;
+        commits.extend(blamed.commits);
+        answers.insert(start, blamed.runs);
+    }
+
+    let mut runs: Vec<CreditRun> = Vec::new();
+    for (line, origin) in (*query.lines.start()..).zip(origins) {
+        push(&mut runs, line, source_of(origin, &answers)?);
+    }
+
+    Ok(LineCredits::Credited { runs, commits })
+}
+
+/// A commit and the path in it that lines are blamed from.
+type HistoryStart = (Oid, String);
+
+/// The lines each history start holds.
+fn held_lines(origins: &[LineOrigin]) -> BTreeMap<HistoryStart, BTreeSet<u32>> {
+    let mut held: BTreeMap<HistoryStart, BTreeSet<u32>> = BTreeMap::new();
+    for origin in origins {
         if let LineOrigin::Held { commit, path, line } = origin {
             held.entry((*commit, path.clone()))
                 .or_default()
                 .insert(*line);
         }
     }
+    held
+}
 
-    let mut answers = BTreeMap::new();
-    let mut commits = BTreeMap::new();
-    for ((commit, path), lines) in held {
-        let blamed = blame(
-            dir,
-            &BlameQuery {
-                commit,
-                path: path.as_bytes(),
-                lines: ranges(&lines),
-                ignore_lists: query.ignore_lists,
-                detection: query.detection,
-            },
+/// Who wrote the line of `origin`, from the runs git answered for its start.
+fn source_of(
+    origin: LineOrigin,
+    answers: &BTreeMap<HistoryStart, Vec<BlameRun>>,
+) -> Result<RunSource, TrunkError> {
+    let (commit, path, line) = match origin {
+        LineOrigin::Written(change) => return Ok(RunSource::Uncommitted { change }),
+        LineOrigin::Held { commit, path, line } => (commit, path, line),
+    };
+
+    let blamed = answers.get(&(commit, path)).map_or(&[][..], Vec::as_slice);
+    answer_for(blamed, line).ok_or_else(|| {
+        TrunkError::new(
+            "blame_output",
+            format!("git blamed no line {line} at {}", &commit.to_string()[..7]),
         )
-        .await?;
-        let Blame {
-            runs,
-            commits: credited,
-        } = blamed;
-        commits.extend(credited);
-        answers.insert((commit, path), runs);
-    }
-
-    let mut runs: Vec<CreditRun> = Vec::new();
-    for (line, origin) in (*query.lines.start()..).zip(origins) {
-        let source = match origin {
-            LineOrigin::Written(change) => RunSource::Uncommitted { change },
-            LineOrigin::Held {
-                commit,
-                path,
-                line: held,
-            } => {
-                let blamed = answers.get(&(commit, path)).map_or(&[][..], Vec::as_slice);
-                answer_for(blamed, held).ok_or_else(|| {
-                    TrunkError::new(
-                        "blame_output",
-                        format!("git blamed no line {held} at {}", &commit.to_string()[..7]),
-                    )
-                })??
-            }
-        };
-        push(&mut runs, line, source);
-    }
-
-    Ok(LineCredits::Credited { runs, commits })
+    })?
 }
 
 /// The commit git credits with line `held` of the start it blamed, or `None` when
 /// no run covers it.
-fn answer_for(runs: &[crate::blame::BlameRun], held: u32) -> Option<Result<RunSource, TrunkError>> {
+fn answer_for(runs: &[BlameRun], held: u32) -> Option<Result<RunSource, TrunkError>> {
     let run = runs
         .iter()
         .find(|run| run.line <= held && held < run.line + run.count)?;
@@ -455,7 +464,7 @@ mod tests {
 
     async fn credits(dir: &Path, query: &CreditQuery) -> Result<LineCredits, TrunkError> {
         match origins_of(dir, query)? {
-            Ok(origins) => credit(dir, query, origins).await,
+            Ok(origins) => credit(&RememberedBlames::default(), dir, query, origins).await,
             Err(reason) => Ok(LineCredits::Refused { reason }),
         }
     }
