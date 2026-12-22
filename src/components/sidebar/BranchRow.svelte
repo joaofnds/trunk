@@ -2,15 +2,15 @@
 import ArrowDown from "@lucide/svelte/icons/arrow-down";
 import ArrowUp from "@lucide/svelte/icons/arrow-up";
 import Tag from "@lucide/svelte/icons/tag";
-import { CHECKOUT_CONFLICT_MESSAGE } from "../lib/checkout.js";
-import { visibilityVerb } from "../lib/ref-visibility.js";
-import Row, { type RowTone } from "../lib/ui/Row.svelte";
-import RowAction from "../lib/ui/RowAction.svelte";
+import { CHECKOUT_CONFLICT_MESSAGE } from "../../lib/checkout.js";
+import { visibilityVerb } from "../../lib/ref-visibility.js";
+import Row, { type RowTone } from "../../lib/ui/Row.svelte";
+import RowAction from "../../lib/ui/RowAction.svelte";
 import VisibilityIcon from "./VisibilityIcon.svelte";
 
 interface Props {
 	name: string;
-	kind?: "local" | "remote" | "tag";
+	kind?: "branch" | "tag";
 	isHead?: boolean;
 	isLoading?: boolean;
 	/** Whether checking it out was refused to keep uncommitted changes. */
@@ -28,7 +28,7 @@ interface Props {
 
 let {
 	name,
-	kind = "local",
+	kind = "branch",
 	isHead = false,
 	isLoading = false,
 	refused = false,

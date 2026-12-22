@@ -208,7 +208,6 @@ describe("ref visibility", () => {
 				repositoryCommands().includes("set_ref_visibility") ? true : null,
 			);
 			await app.branches.toggleVisibility("topic");
-			await app.branches.toggleVisibility("topic");
 			await app.repo.close();
 			await app.repo.pick();
 			whileHeld = repositoryCommands();
@@ -217,17 +216,18 @@ describe("ref visibility", () => {
 		}
 
 		expect(whileHeld).toEqual(["set_ref_visibility"]);
-		await app.elapseUntil("the reopened graph to include topic", () =>
-			app.repo.refPills().includes("topic") ? true : null,
+		await app.elapseUntil("the reopened graph to be drawn", () =>
+			app.repo.refPills().includes("main") ? true : null,
 		);
 		await app.settled();
-		expect(app.branches.isHidden("topic")).toBe(false);
+		expect(app.branches.isHidden("topic")).toBe(true);
+		expect(app.repo.refPills()).not.toContain("topic");
 		expect(repositoryCommands()).toEqual([
-			"set_ref_visibility",
 			"set_ref_visibility",
 			"set_ref_visibility",
 			"close_repo",
 			"open_repo",
+			"set_ref_visibility",
 		]);
 	});
 

@@ -1,5 +1,3 @@
-import type { RefLabel } from "./command-replies.js";
-
 /**
  * Which refs the user has hidden from the graph.
  *
@@ -12,15 +10,12 @@ import type { RefLabel } from "./command-replies.js";
  * only if it appears in one of these lists. That is what keeps the sidebar honest — the eye
  * on a row always shows that row's own state, and a group icon can never contradict the
  * rows beneath it (João, 2026-09-02).
- *
- * HEAD's own branch is never hidden: column 0, the WIP row and the head-lane extension all
- * assume the checked-out branch is in the walk.
  */
 export interface RefVisibility {
 	/** Full ref names, as `RefLabel.name` carries them. */
-	hiddenRefs: string[];
+	readonly hiddenRefs: string[];
 	/** Stash commit OIDs. A stash has no stable name, so it is keyed by its commit. */
-	hiddenStashes: string[];
+	readonly hiddenStashes: string[];
 }
 
 export const EVERYTHING_VISIBLE: RefVisibility = {
@@ -28,16 +23,30 @@ export const EVERYTHING_VISIBLE: RefVisibility = {
 	hiddenStashes: [],
 };
 
-/**
- * Whether this value hides nothing, matching the Rust side's `RefVisibility::is_empty`.
- *
- * Compares fields rather than identity: a value read back from prefs is a different object
- * with the same contents.
- */
-export function hidesNothing(visibility: RefVisibility): boolean {
+export function sameVisibility(a: RefVisibility, b: RefVisibility): boolean {
 	return (
-		visibility.hiddenRefs.length === 0 && visibility.hiddenStashes.length === 0
+		sameMembers(a.hiddenRefs, b.hiddenRefs) &&
+		sameMembers(a.hiddenStashes, b.hiddenStashes)
 	);
+}
+
+function sameMembers(a: readonly string[], b: readonly string[]): boolean {
+	return a.length === b.length && a.every((member, i) => member === b[i]);
+}
+
+/** The hidden list once every member is on it, or once none is. */
+export function withHidden(
+	list: readonly string[],
+	members: readonly string[],
+	hidden: boolean,
+): string[] {
+	const next = new Set(list);
+	for (const member of members) {
+		if (hidden) next.add(member);
+		else next.delete(member);
+	}
+
+	return [...next];
 }
 
 /**
@@ -50,64 +59,6 @@ export function visibilityVerb(hidden: boolean): "Show" | "Hide" {
 	return hidden ? "Show" : "Hide";
 }
 
-/** A ref the user is not allowed to hide, so no toggle is offered for it. */
-export function isHideable(ref: RefLabel): boolean {
-	return !ref.is_head;
-}
-
-export function isRefHidden(visibility: RefVisibility, ref: RefLabel): boolean {
-	if (!isHideable(ref)) return false;
-	return visibility.hiddenRefs.includes(ref.name);
-}
-
-export function isStashHidden(visibility: RefVisibility, oid: string): boolean {
-	return visibility.hiddenStashes.includes(oid);
-}
-
-function withHidden(list: string[], value: string, hidden: boolean): string[] {
-	if (hidden) {
-		return list.includes(value) ? list : [...list, value];
-	}
-	return list.filter((v) => v !== value);
-}
-
-export function setRefHidden(
-	visibility: RefVisibility,
-	ref: RefLabel,
-	hidden: boolean,
-): RefVisibility {
-	if (!isHideable(ref)) return visibility;
-	return {
-		...visibility,
-		hiddenRefs: withHidden(visibility.hiddenRefs, ref.name, hidden),
-	};
-}
-
-export function toggleRef(
-	visibility: RefVisibility,
-	ref: RefLabel,
-): RefVisibility {
-	return setRefHidden(visibility, ref, !isRefHidden(visibility, ref));
-}
-
-export function setStashHidden(
-	visibility: RefVisibility,
-	oid: string,
-	hidden: boolean,
-): RefVisibility {
-	return {
-		...visibility,
-		hiddenStashes: withHidden(visibility.hiddenStashes, oid, hidden),
-	};
-}
-
-export function toggleStash(
-	visibility: RefVisibility,
-	oid: string,
-): RefVisibility {
-	return setStashHidden(visibility, oid, !isStashHidden(visibility, oid));
-}
-
 /**
  * How much of a sidebar group is hidden, which is all its toggle needs to render.
  *
@@ -117,51 +68,26 @@ export function toggleStash(
 export type GroupState = "none" | "some" | "all";
 
 export function groupState(
-	visibility: RefVisibility,
-	members: RefLabel[],
+	hidden: ReadonlySet<string>,
+	members: readonly string[],
 ): GroupState {
-	// HEAD's branch can never be hidden, so counting it would leave its section stuck at
-	// "some" however many times the user clicked.
-	const hideable = members.filter(isHideable);
-	if (hideable.length === 0) return "none";
+	const count = members.filter((member) => hidden.has(member)).length;
+	if (count === 0) return "none";
 
-	const hidden = hideable.filter((ref) => isRefHidden(visibility, ref)).length;
-	if (hidden === 0) return "none";
-	return hidden === hideable.length ? "all" : "some";
+	return count === members.length ? "all" : "some";
 }
 
-/** Write `hidden` onto every member of a group, which is what a group toggle does. */
-export function setGroupHidden(
-	visibility: RefVisibility,
-	members: RefLabel[],
-	hidden: boolean,
-): RefVisibility {
-	return members.reduce(
-		(acc, ref) => setRefHidden(acc, ref, hidden),
-		visibility,
-	);
+interface HideableRef {
+	readonly refName: string;
+	readonly isHead: boolean;
 }
 
-export type StashGroupMember = { oid: string };
-
-export function stashGroupState(
-	visibility: RefVisibility,
-	stashes: StashGroupMember[],
-): GroupState {
-	if (stashes.length === 0) return "none";
-
-	const hidden = stashes.filter((s) => isStashHidden(visibility, s.oid)).length;
-	if (hidden === 0) return "none";
-	return hidden === stashes.length ? "all" : "some";
-}
-
-export function setStashGroupHidden(
-	visibility: RefVisibility,
-	stashes: StashGroupMember[],
-	hidden: boolean,
-): RefVisibility {
-	return stashes.reduce(
-		(acc, s) => setStashHidden(acc, s.oid, hidden),
-		visibility,
-	);
+/**
+ * The names of the refs a user may hide, which is every one but HEAD's own branch.
+ *
+ * Column 0, the WIP row and the head-lane extension all assume the checked-out branch is
+ * in the walk. Leaving it out also lets its section read as "all" hidden.
+ */
+export function hideableNames(refs: readonly HideableRef[]): string[] {
+	return refs.filter(({ isHead }) => !isHead).map(({ refName }) => refName);
 }

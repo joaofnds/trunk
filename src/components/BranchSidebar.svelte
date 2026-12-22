@@ -1,66 +1,26 @@
 <script lang="ts">
-import Archive from "@lucide/svelte/icons/archive";
 import Search from "@lucide/svelte/icons/search";
-import { onDestroy, untrack } from "svelte";
-import {
-	checkOutLocalBranch,
-	checkOutRemoteBranch,
-	createBranch,
-} from "../lib/checkout.js";
-import { createCoalescedTask } from "../lib/coalesced-task.js";
-import type {
-	BranchInfo,
-	GraphResponse,
-	RefLabel,
-	RefsResponse,
-	StashEntry,
-} from "../lib/command-replies.js";
-import { reportErrorToast } from "../lib/error-report.js";
+import { untrack } from "svelte";
+import type { OpenMessageEditor } from "../lib/branch-menu.js";
+import type { GraphResponse, RefsResponse } from "../lib/command-replies.js";
 import { filterShortcut } from "../lib/filter-shortcut.js";
 import type { FormRequest } from "../lib/form-request.js";
-import { safeInvoke, trackPending } from "../lib/invoke.js";
-import { popupMenu } from "../lib/native-menu.js";
-import { type GraphRef, refOfLabel, showRefMenu } from "../lib/ref-menu.js";
-import {
-	EVERYTHING_VISIBLE,
-	groupState,
-	hidesNothing,
-	isHideable,
-	isRefHidden,
-	isStashHidden,
-	type RefVisibility,
-	setGroupHidden,
-	setRefHidden,
-	setStashGroupHidden,
-	setStashHidden,
-	stashGroupState,
-	visibilityVerb,
-} from "../lib/ref-visibility.js";
-import { enqueueVisibility } from "../lib/ref-visibility-jobs.js";
+import { HiddenRefs } from "../lib/hidden-refs.svelte.js";
+import { isEmpty, matching } from "../lib/ref-list.js";
 import type { RemoteState } from "../lib/remote-state.svelte.js";
 import { getScheduler } from "../lib/scheduler.js";
-import {
-	applyStash,
-	dropStash,
-	isStashing,
-	popStash,
-	saveStash,
-} from "../lib/stash-actions.js";
-import { getRefVisibility, setRefVisibility } from "../lib/store.js";
-import { showToast } from "../lib/toast.svelte.js";
+import { SidebarRefActions } from "../lib/sidebar-ref-actions.svelte.js";
+import { SidebarRefs } from "../lib/sidebar-refs.svelte.js";
 import type { RebasePreviewTarget } from "../lib/types.js";
-import Button from "../lib/ui/Button.svelte";
-import Row from "../lib/ui/Row.svelte";
-import RowAction from "../lib/ui/RowAction.svelte";
 import TextField from "../lib/ui/TextField.svelte";
-import { registerUpdateBlocker } from "../lib/updates-context.js";
-import BranchRow from "./BranchRow.svelte";
-import BranchSection from "./BranchSection.svelte";
 import InputDialog from "./InputDialog.svelte";
-import RemoteGroup, { type RemoteGroupBranch } from "./RemoteGroup.svelte";
-import VisibilityIcon from "./VisibilityIcon.svelte";
+import LocalBranches from "./sidebar/LocalBranches.svelte";
+import RemoteBranches from "./sidebar/RemoteBranches.svelte";
+import Stashes from "./sidebar/Stashes.svelte";
+import Tags from "./sidebar/Tags.svelte";
 
 interface Props {
+	/** Fixed for as long as the sidebar is mounted. */
 	repoPath: string;
 	/** The tab's remote operation, which a remote delete from a menu runs as. */
 	remoteState: RemoteState;
@@ -84,13 +44,10 @@ interface Props {
 	refreshImmediately?: boolean;
 	workingTreeDirty?: boolean;
 	onopenrebaseeditor?: (target: RebasePreviewTarget) => void;
-	onopenmessageeditor?: (
-		defaultValue: string,
-		title: string,
-	) => Promise<string | null>;
+	onopenmessageeditor?: OpenMessageEditor;
 }
 
-let {
+const {
 	repoPath,
 	remoteState,
 	onrefreshed,
@@ -100,501 +57,99 @@ let {
 	onrefnavigate,
 	onvisibilityresolved,
 	repoListenerSettled = true,
-	refreshSignal,
+	refreshSignal = 0,
 	refreshImmediately = false,
 	workingTreeDirty,
 	onopenrebaseeditor,
 	onopenmessageeditor,
 }: Props = $props();
-const scheduler = getScheduler();
-let sidebarActive = true;
-// The push answers with the view's first graph, which must be read after the
-// listener that hears the next change (TRUNK-494).
-const listenerSettled = new Promise<void>((resolve) => {
-	$effect(() => {
-		if (repoListenerSettled) resolve();
-	});
-});
 
-let refs = $state<RefsResponse | null>(null);
-let loading = $state(false);
-let loadSeq = 0;
 let search = $state("");
-let searchInput = $state<HTMLInputElement | null>(null);
-const query = $derived(search.toLowerCase());
-let checkingOutBranch = $state<{
-	kind: "local" | "remote";
-	name: string;
-} | null>(null);
-let refusedCheckout = $state<string | null>(null);
-let localExpanded = $state(true);
-let remoteExpanded = $state(false);
-let tagsExpanded = $state(false);
-let stashesExpanded = $state(false);
-let showStashForm = $state(false);
-let stashName = $state("");
-let showCreateInput = $state(false);
-let newBranchName = $state("");
-let createInput = $state<HTMLInputElement | null>(null);
-let visibility = $state.raw<RefVisibility>(EVERYTHING_VISIBLE);
+let searchField = $state<HTMLInputElement | null>(null);
 
-/** The full ref name for a local branch the sidebar lists by short name. */
-function localRefName(branch: string): string {
-	return `refs/heads/${branch}`;
-}
-
-function remoteRefName(fullName: string): string {
-	return `refs/remotes/${fullName}`;
-}
-
-const NAMESPACES = {
-	LocalBranch: "refs/heads",
-	RemoteBranch: "refs/remotes",
-	Tag: "refs/tags",
-};
-
-function refLabel(
-	short_name: string,
-	ref_type: keyof typeof NAMESPACES,
-	is_head = false,
-): RefLabel {
-	const name = `${NAMESPACES[ref_type]}/${short_name}`;
-	return { name, short_name, ref_type, is_head, color_index: 0 };
-}
-
-function visibilityBarrier() {
-	let resolve = () => {};
-	const promise = new Promise<void>((done) => {
-		resolve = done;
-	});
-	return { promise, resolve };
-}
-
-interface VisibilityView {
-	path: string;
-	read: ReturnType<typeof visibilityBarrier> | null;
-	left: ReturnType<typeof visibilityBarrier>;
-	desired: RefVisibility;
-	applied: RefVisibility;
-	intent: number;
-}
-
-let visibilityView: VisibilityView | null = null;
-
-function isCurrentVisibilityView(view: VisibilityView) {
-	return sidebarActive && visibilityView === view && view.path === repoPath;
-}
-
-function sameHiddenMembers(before: string[], after: string[]): boolean {
-	return (
-		before === after ||
-		(before.length === after.length &&
-			before.every((member, i) => member === after[i]))
-	);
-}
-
-function sameVisibility(before: RefVisibility, after: RefVisibility): boolean {
-	return (
-		sameHiddenMembers(before.hiddenRefs, after.hiddenRefs) &&
-		sameHiddenMembers(before.hiddenStashes, after.hiddenStashes)
-	);
-}
-
-function applyVisibility(update: (current: RefVisibility) => RefVisibility) {
-	const view = visibilityView;
-	if (!view || !isCurrentVisibilityView(view)) return;
-	const intent = ++view.intent;
-
-	const choose = () => {
-		const previous = view.desired;
-		const next = update(previous);
-		view.desired = next;
-		if (isCurrentVisibilityView(view)) visibility = next;
-		return { next, changed: !sameVisibility(previous, next) };
-	};
-	const choice = view.read ? view.read.promise.then(choose) : choose();
-
-	// Register the click now, even if it needs the startup read to choose a set.
-	// Closing the tab joins these jobs before replacing the backend session.
-	const job = enqueueVisibility(view.path, async () => {
-		const { next, changed } = await choice;
-		if (sameVisibility(view.applied, next)) {
-			if (changed) void trackPending(saveVisibility(view.path, next));
-			return;
-		}
-		const loaded = isCurrentVisibilityView(view) ? (loadedRows?.() ?? 0) : 0;
-		let graph: GraphResponse;
-		try {
-			graph = await pushVisibility(view.path, next, loaded);
-		} catch (e) {
-			if (intent === view.intent) {
-				view.desired = view.applied;
-				if (isCurrentVisibilityView(view)) {
-					visibility = view.applied;
-					reportErrorToast(e, "Could not change which refs are hidden");
-				}
-			}
-			return;
-		}
-		view.applied = next;
-		void trackPending(saveVisibility(view.path, next));
-		if (isCurrentVisibilityView(view)) onvisibilitychanged?.(graph);
-	});
-	void trackPending(job);
-}
-
-function toggleRefVisibility(ref: RefLabel) {
-	const hidden = !isRefHidden(visibility, ref);
-	applyVisibility((current) => setRefHidden(current, ref, hidden));
-}
-
-function toggleGroupVisibility(members: RefLabel[]) {
-	const hidden = groupState(visibility, members) !== "all";
-	applyVisibility((current) => setGroupHidden(current, members, hidden));
-}
-
-function toggleStashVisibility(oid: string) {
-	const hidden = !isStashHidden(visibility, oid);
-	applyVisibility((current) => setStashHidden(current, oid, hidden));
-}
-
-function toggleStashGroupVisibility(stashes: StashEntry[]) {
-	const hidden = stashGroupState(visibility, stashes) !== "all";
-	applyVisibility((current) => setStashGroupHidden(current, stashes, hidden));
-}
-
-function pushVisibility(path: string, next: RefVisibility, loaded: number) {
-	return safeInvoke("set_ref_visibility", {
-		path,
-		visibility: next,
-		loaded,
-	});
-}
-
-async function saveVisibility(path: string, next: RefVisibility) {
-	try {
-		await setRefVisibility(path, next);
-	} catch {
-		showToast("Could not save which refs are hidden", "error");
-	}
-}
-
-function finishVisibilityRead(view: VisibilityView) {
-	view.read?.resolve();
-	view.read = null;
-}
-
-async function loadVisibility(view: VisibilityView) {
-	try {
-		if (!isCurrentVisibilityView(view) && view.intent === 0) return;
-		const stored = await getRefVisibility(view.path);
-		view.desired = stored;
-		if (isCurrentVisibilityView(view)) visibility = stored;
-		finishVisibilityRead(view);
-		// Opening a repository walks with everything visible, so a repo with a stored set
-		// needs it pushed before its first graph is drawn.
-		if (!isCurrentVisibilityView(view) || hidesNothing(stored)) return;
-		await Promise.race([listenerSettled, view.left.promise]);
-		if (!isCurrentVisibilityView(view)) return;
-		const graph = await pushVisibility(view.path, stored, loadedRows?.() ?? 0);
-		view.applied = stored;
-		if (isCurrentVisibilityView(view)) onvisibilitychanged?.(graph);
-	} catch {
-		if (isCurrentVisibilityView(view)) {
-			if (view.intent === 0) {
-				view.desired = view.applied;
-				visibility = view.applied;
-			}
-			showToast("Could not load which refs are hidden", "error");
-		}
-	} finally {
-		finishVisibilityRead(view);
-		// Fires on failure too: CommitGraph's first load is gated on this signal, and
-		// a stuck gate would leave the graph with no first page at all.
-		if (isCurrentVisibilityView(view)) onvisibilityresolved?.();
-	}
-}
-
-let filteredLocal = $derived(
-	search
-		? (refs?.local ?? []).filter((b) => b.name.toLowerCase().includes(query))
-		: (refs?.local ?? []),
-);
-
-let filteredRemote = $derived(
-	search
-		? (refs?.remote ?? []).filter((b) => b.name.toLowerCase().includes(query))
-		: (refs?.remote ?? []),
-);
-
-let filteredTags = $derived(
-	search
-		? (refs?.tags ?? []).filter((t) =>
-				t.short_name.toLowerCase().includes(query),
-			)
-		: (refs?.tags ?? []),
-);
-
-let filteredStashes = $derived<StashEntry[]>(
-	search
-		? (refs?.stashes ?? []).filter(
-				(s) =>
-					s.name.toLowerCase().includes(query) ||
-					s.short_name.toLowerCase().includes(query),
-			)
-		: (refs?.stashes ?? []),
-);
-
-// Use the backend's remote when it prefixes the branch name, even if it contains
-// a "/". Otherwise split at the first "/", as for an aliased fetch namespace.
-function remoteGroupEnd(b: BranchInfo): number {
-	if (b.remote && b.name.startsWith(`${b.remote}/`)) return b.remote.length;
-	return b.name.indexOf("/");
-}
-
-let remoteGroups = $derived.by(() => {
-	const groups: Record<
-		string,
-		{ branches: RemoteGroupBranch[]; members: RefLabel[] }
-	> = Object.create(null);
-	for (const branch of filteredRemote) {
-		const slash = remoteGroupEnd(branch);
-		const prefix = slash >= 0 ? branch.name.slice(0, slash) : "";
-		groups[prefix] ??= { branches: [], members: [] };
-		const group = groups[prefix];
-		group.branches.push({
-			name: branch.name,
-			shortName: branch.name.slice(slash + 1),
-		});
-		group.members.push(refLabel(branch.name, "RemoteBranch"));
-	}
-	// Array-index group names sort first. The empty key keeps a real "unknown" remote separate.
-	return Object.entries(groups);
+const path = untrack(() => repoPath);
+const refs = new SidebarRefs(path, getScheduler(), {
+	get refreshSignal() {
+		return refreshSignal;
+	},
+	get refreshImmediately() {
+		return refreshImmediately;
+	},
+	onread: (read) => onrefschange?.(read),
+});
+const hidden = new HiddenRefs(path, {
+	get listening() {
+		return repoListenerSettled;
+	},
+	loadedRows: () => loadedRows?.() ?? 0,
+	onlaidout: (graph) => onvisibilitychanged?.(graph),
+	onresolved: () => onvisibilityresolved?.(),
+});
+const actions = new SidebarRefActions(path, {
+	get remoteState() {
+		return remoteState;
+	},
+	get head() {
+		return refs.list.local.find(({ isHead }) => isHead)?.shown;
+	},
+	get search() {
+		return search;
+	},
+	get dirty() {
+		return workingTreeDirty;
+	},
+	get openMessageEditor() {
+		return onopenmessageeditor;
+	},
+	get openRebaseEditor() {
+		return onopenrebaseeditor;
+	},
+	goTo,
+	onchanged: async () => {
+		await refs.reload();
+		onrefreshed?.();
+	},
 });
 
-// The refs each group toggle covers, as `RefLabel`s the visibility functions understand.
-// Built from the filtered rows rather than the full list, so a group toggle acts on exactly
-// the rows the user can see it next to.
-let localMembers = $derived(
-	filteredLocal.map((b) => refLabel(b.name, "LocalBranch", b.is_head)),
-);
+const all = $derived(refs.list);
+const shown = $derived(search ? matching(all, search) : all);
 
-let allRemoteMembers = $derived(
-	remoteGroups.flatMap(([, group]) => group.members),
-);
-
-let tagMembers = $derived(
-	filteredTags.map((tg) => refLabel(tg.short_name, "Tag")),
-);
-
-// Load refs on mount and when repoPath changes
-$effect(() => {
-	void loadRefs(repoPath);
-});
-
-$effect(() => {
-	const view: VisibilityView = {
-		path: repoPath,
-		read: visibilityBarrier(),
-		left: visibilityBarrier(),
-		desired: EVERYTHING_VISIBLE,
-		applied: EVERYTHING_VISIBLE,
-		intent: 0,
-	};
-	visibilityView = view;
-	visibility = EVERYTHING_VISIBLE;
-	enqueueVisibility(view.path, () => loadVisibility(view));
-	return () => {
-		visibilityView = null;
-		view.left.resolve();
-	};
-});
-
-// Reload refs when parent signals a refresh (e.g. context menu actions)
-$effect(() => {
-	if (refreshSignal !== undefined && refreshSignal > 0) {
-		refsPath = repoPath;
-		untrack(() => {
-			if (refreshImmediately) void refsRefresh.run();
-			else refsRefresh.request();
-		});
-	}
-});
-
-// The refusal names a condition, not an event: the working tree has
-// uncommitted changes. Clear it only when that condition itself has gone,
-// not on every refresh — an unrelated action (e.g. creating a tag) also
-// bumps refreshSignal without touching the working tree.
-$effect(() => {
-	if (workingTreeDirty === false) refusedCheckout = null;
-});
-
-// Dismiss error when search changes
-$effect(() => {
-	if (search) refusedCheckout = null;
-});
-
-let refsPath = "";
-
-async function refreshRefs() {
-	const path = refsPath;
-	const seq = ++loadSeq;
-	loading = true;
-	try {
-		const result = await safeInvoke("list_refs", { path });
-		if (sidebarActive && seq === loadSeq && path === refsPath) {
-			refs = result;
-			onrefschange?.(result);
-		}
-	} catch {
-		// The refs read last stay: a read that fails says nothing about them.
-	} finally {
-		if (sidebarActive && seq === loadSeq && path === refsPath) {
-			loading = false;
-		}
-	}
+function goTo(refNameOrOid: string) {
+	onrefnavigate?.(refNameOrOid);
 }
 
-const refsRefresh = createCoalescedTask(scheduler, refreshRefs);
-onDestroy(() => {
-	sidebarActive = false;
-	loadSeq += 1;
-	refsRefresh.dispose();
-});
-
-async function loadRefs(path: string) {
-	refsPath = path;
-	await refsRefresh.run();
+function focusSearch() {
+	searchField?.focus();
+	searchField?.select();
 }
 
-async function handleCheckout(branchName: string) {
-	refusedCheckout = null;
-	checkingOutBranch = { kind: "local", name: branchName };
-	const outcome = await checkOutLocalBranch(repoPath, branchName);
-	if (outcome === "conflict") refusedCheckout = branchName;
-	if (outcome === "checked-out") await refreshAfterAction();
-	checkingOutBranch = null;
+function onSearchKeydown(event: KeyboardEvent) {
+	if (event.key !== "Escape" || !search || event.isComposing) return;
+
+	event.preventDefault();
+	event.stopPropagation();
+	search = "";
 }
-
-async function handleCheckoutRemoteBranch(name: string) {
-	refusedCheckout = null;
-	checkingOutBranch = { kind: "remote", name };
-	const outcome = await checkOutRemoteBranch(repoPath, remoteRefName(name));
-	if (outcome === "checked-out") await refreshAfterAction();
-	checkingOutBranch = null;
-}
-
-/** A refused name stays in the input, since nothing was written. */
-async function handleCreateBranch() {
-	const name = newBranchName.trim();
-	if (!name) return;
-	if ((await createBranch(repoPath, { name })) !== "checked-out") return;
-
-	showCreateInput = false;
-	newBranchName = "";
-	await refreshAfterAction();
-}
-
-function autoFocus(node: HTMLElement) {
-	node.focus();
-}
-
-async function handleStashSave() {
-	if (!(await saveStash(repoPath, stashName.trim()))) return;
-
-	showStashForm = false;
-	stashName = "";
-	await loadRefs(repoPath);
-}
-
-async function showStashEntryMenu(e: MouseEvent, stash: StashEntry) {
-	e.preventDefault();
-	await popupMenu([
-		[
-			{ text: "Pop", action: () => handleStashPop(stash.oid) },
-			{ text: "Apply", action: () => handleStashApply(stash.oid) },
-			{ text: "Drop", action: () => handleStashDrop(stash) },
-		],
-	]);
-}
-
-async function handleStashPop(oid: string) {
-	if (await popStash(repoPath, oid)) await loadRefs(repoPath);
-}
-
-async function handleStashApply(oid: string) {
-	if (await applyStash(repoPath, oid)) await loadRefs(repoPath);
-}
-
-async function handleStashDrop(stash: StashEntry) {
-	const dropped = await dropStash(repoPath, {
-		oid: stash.oid,
-		message: stash.name,
-	});
-	if (dropped) await loadRefs(repoPath);
-}
-
-let form = $state.raw<FormRequest | null>(null);
 
 function submitForm({ onsubmit }: FormRequest, values: Record<string, string>) {
-	form = null;
+	actions.form = null;
 	void onsubmit(values);
 }
-
-async function refreshAfterAction() {
-	await loadRefs(repoPath);
-	onrefreshed?.();
-}
-
-async function openRefMenu(ref: GraphRef) {
-	await showRefMenu(ref, {
-		repoPath,
-		head: refs?.local.find((branch) => branch.is_head)?.name,
-		remoteState,
-		openMessageEditor: onopenmessageeditor,
-		openRebaseEditor: onopenrebaseeditor,
-		ask: (request) => {
-			form = request;
-		},
-		checkOut: ({ refType, shown }) =>
-			refType === "RemoteBranch"
-				? handleCheckoutRemoteBranch(shown)
-				: handleCheckout(shown),
-		onScreen: () => sidebarActive,
-		onchanged: refreshAfterAction,
-	});
-}
-
-registerUpdateBlocker(() =>
-	showStashForm || showCreateInput || form !== null
-		? "Finish or cancel the branch or stash form before restarting."
-		: null,
-);
 </script>
 
 <aside
 	data-testid="branch-sidebar"
-	use:filterShortcut={() => {
-		searchInput?.focus();
-		searchInput?.select();
-	}}
+	use:filterShortcut={focusSearch}
 	class="w-full min-w-0 bg-surface flex flex-col overflow-hidden"
 >
-	<!-- Search input (sticky at top) -->
 	<div class="p-2 shadow-hairline">
 		<TextField
 			size="lg"
 			placeholder="Filter"
 			aria-label="Filter branches, tags, stashes"
 			aria-keyshortcuts="/"
-			bind:ref={searchInput}
-			onkeydown={(event) => {
-				if (event.key === "Escape" && search && !event.isComposing) {
-					event.preventDefault();
-					event.stopPropagation();
-					search = "";
-				}
-			}}
+			bind:ref={searchField}
+			onkeydown={onSearchKeydown}
 			bind:value={search}
 		>
 			{#snippet leading()}
@@ -603,253 +158,53 @@ registerUpdateBlocker(() =>
 		</TextField>
 	</div>
 
-	<!-- Sections (scrollable) -->
 	<div class="flex-1 overflow-y-auto">
-		<!-- Local branches (expanded by default, show + button) -->
-		{#if loading || filteredLocal.length > 0 || (refs?.local.length ?? 0) > 0}
-			<BranchSection
-				label="Local"
-				count={filteredLocal.length}
-				filterQuery={query}
-				filteredFrom={search ? (refs?.local.length ?? 0) : undefined}
-				expanded={localExpanded}
-				ontoggle={() => (localExpanded = !localExpanded)}
-				showCreateButton={true}
-				oncreate={() => {
-					localExpanded = true;
-					showCreateInput = true;
-					createInput?.focus();
-				}}
-				groupState={groupState(visibility, localMembers)}
-				ontogglevisibility={localMembers.some(isHideable)
-					? () => toggleGroupVisibility(localMembers)
-					: undefined}
-			>
-				{#if showCreateInput}
-					<div class="py-1 px-2">
-						<TextField
-							data-testid="branch-create-input"
-							size="lg"
-							placeholder="New branch name"
-							bind:value={newBranchName}
-							bind:ref={createInput}
-							{@attach autoFocus}
-							onkeydown={(e) => {
-								if (e.key === "Enter") handleCreateBranch();
-								if (e.key === "Escape") {
-									showCreateInput = false;
-									newBranchName = "";
-								}
-							}}
-						/>
-					</div>
-				{/if}
-				{#each filteredLocal as branch (branch.name)}
-					<BranchRow
-						name={branch.name}
-						kind="local"
-						isHead={branch.is_head}
-						isLoading={checkingOutBranch?.kind === "local" &&
-							checkingOutBranch.name === branch.name}
-						refused={refusedCheckout === branch.name}
-						ahead={branch.ahead}
-						behind={branch.behind}
-						onclick={() => onrefnavigate?.(localRefName(branch.name))}
-						ondblclick={() => handleCheckout(branch.name)}
-						oncontextmenu={() =>
-							openRefMenu(
-								refOfLabel(
-									refLabel(branch.name, "LocalBranch", branch.is_head),
-								),
-							)}
-						hidden={isRefHidden(
-							visibility,
-							refLabel(branch.name, "LocalBranch", branch.is_head),
-						)}
-						ontogglevisibility={branch.is_head
-							? undefined
-							: () => toggleRefVisibility(refLabel(branch.name, "LocalBranch"))}
-					/>
-				{/each}
-			</BranchSection>
-		{/if}
-
-		<!-- Remote branches (collapsed by default, grouped by remote) -->
-		{#if (refs?.remote.length ?? 0) > 0}
-			<BranchSection
-				label="Remote"
-				count={filteredRemote.length}
-				filterQuery={query}
-				filteredFrom={search ? (refs?.remote.length ?? 0) : undefined}
-				expanded={remoteExpanded}
-				ontoggle={() => (remoteExpanded = !remoteExpanded)}
-				groupState={groupState(visibility, allRemoteMembers)}
-				ontogglevisibility={() => toggleGroupVisibility(allRemoteMembers)}
-			>
-				{#each remoteGroups as [prefix, { branches, members }] (prefix)}
-					<RemoteGroup
-						remoteName={prefix || "unknown"}
-						filtered={Boolean(search)}
-						{branches}
-						checkingOut={checkingOutBranch?.kind === "remote"
-							? checkingOutBranch.name
-							: null}
-						oncheckout={(name) => onrefnavigate?.(remoteRefName(name))}
-						ondblclick={handleCheckoutRemoteBranch}
-						oncontextmenu={(_e, name) =>
-							openRefMenu(refOfLabel(refLabel(name, "RemoteBranch")))}
-						groupState={groupState(visibility, members)}
-						hiddenBranches={Object.fromEntries(
-							branches.map(({ name }) => [
-								name,
-								isRefHidden(visibility, refLabel(name, "RemoteBranch")),
-							]),
-						)}
-						ontogglevisibility={() => toggleGroupVisibility(members)}
-						ontogglebranchvisibility={(name) =>
-							toggleRefVisibility(refLabel(name, "RemoteBranch"))}
-					/>
-				{/each}
-			</BranchSection>
-		{/if}
-
-		<!-- Tags (collapsed by default; hidden if empty) -->
-		{#if (refs?.tags.length ?? 0) > 0}
-			<BranchSection
-				label="Tags"
-				count={filteredTags.length}
-				filterQuery={query}
-				filteredFrom={search ? (refs?.tags.length ?? 0) : undefined}
-				expanded={tagsExpanded}
-				ontoggle={() => (tagsExpanded = !tagsExpanded)}
-				groupState={groupState(visibility, tagMembers)}
-				ontogglevisibility={() => toggleGroupVisibility(tagMembers)}
-			>
-				{#each filteredTags as tag (tag.name)}
-					<BranchRow
-						name={tag.short_name}
-						kind="tag"
-						onclick={() => onrefnavigate?.(tag.name)}
-						oncontextmenu={() =>
-							openRefMenu(refOfLabel(refLabel(tag.short_name, "Tag")))}
-						hidden={isRefHidden(visibility, refLabel(tag.short_name, "Tag"))}
-						ontogglevisibility={() =>
-							toggleRefVisibility(refLabel(tag.short_name, "Tag"))}
-					/>
-				{/each}
-			</BranchSection>
-		{/if}
-
-		<!-- Stashes — always visible so '+' button is accessible -->
-		<BranchSection
-			label="Stashes"
-			count={filteredStashes.length}
-			filterQuery={query}
-			filteredFrom={search ? (refs?.stashes.length ?? 0) : undefined}
-			expanded={stashesExpanded}
-			ontoggle={() => (stashesExpanded = !stashesExpanded)}
-			groupState={stashGroupState(visibility, filteredStashes)}
-			ontogglevisibility={() => toggleStashGroupVisibility(filteredStashes)}
-			showCreateButton={true}
-			createLabel="Create new stash"
-			oncreate={() => {
-				showStashForm = !showStashForm;
-				stashName = "";
-				stashesExpanded = true;
-			}}
-		>
-			<!-- Inline create form -->
-			{#if showStashForm}
-				<div class="stash-form">
-					<TextField
-						size="sm"
-						placeholder="Stash name (optional)"
-						bind:value={stashName}
-						onkeydown={(e) => e.key === "Enter" && handleStashSave()}
-						readonly={isStashing(repoPath)}
-					/>
-					<Button
-						size="sm"
-						variant="primary"
-						onclick={handleStashSave}
-						busy={isStashing(repoPath)}
-					>
-						Stash
-					</Button>
-				</div>
-			{/if}
-
-			<!-- Stash list entries -->
-			{#each filteredStashes as stash (stash.index)}
-				{@const stashHidden = isStashHidden(visibility, stash.oid)}
-				<Row
-					variant="flush"
-					reveal={stashHidden ? "always" : "hover"}
-					onclick={() => onrefnavigate?.(stash.oid)}
-					oncontextmenu={(e) => showStashEntryMenu(e, stash)}
-				>
-					{#snippet actions()}
-						<RowAction
-							onclick={() => toggleStashVisibility(stash.oid)}
-							oncontextmenu={(e) => showStashEntryMenu(e, stash)}
-							aria-label="{visibilityVerb(stashHidden)} {stash.short_name}"
-						>
-							<VisibilityIcon hidden={stashHidden} />
-						</RowAction>
-					{/snippet}
-					<Archive
-						size={12}
-						color="var(--color-text-subtle)"
-						class="shrink-0"
-					/>
-					<span class="stash-index">{stash.short_name}</span>
-					<span class="stash-message" title={stash.name}>{stash.name}</span>
-				</Row>
-			{/each}
-		</BranchSection>
-		{#if search &&
-			refs &&
-			!loading &&
-			filteredLocal.length +
-				filteredRemote.length +
-				filteredTags.length +
-				filteredStashes.length ===
-				0}
-			<p class="px-3 py-2 text-callout text-text-muted" role="status"
-				>No matching refs or stashes</p
-			>
+		<LocalBranches
+			branches={shown.local}
+			total={all.local.length}
+			{search}
+			loading={refs.loading}
+			{hidden}
+			{actions}
+		/>
+		<RemoteBranches
+			branches={shown.remote}
+			total={all.remote.length}
+			{search}
+			{hidden}
+			{actions}
+		/>
+		<Tags
+			tags={shown.tags}
+			total={all.tags.length}
+			{search}
+			{hidden}
+			{actions}
+		/>
+		<Stashes
+			repoPath={path}
+			stashes={shown.stashes}
+			total={all.stashes.length}
+			{search}
+			{hidden}
+			ongoto={goTo}
+			onchanged={() => refs.reload()}
+		/>
+		{#if search && refs.known && !refs.loading && isEmpty(shown)}
+			<p class="px-3 py-2 text-callout text-text-muted" role="status">
+				No matching refs or stashes
+			</p>
 		{/if}
 	</div>
 
-	{#if form}
-		{@const request = form}
+	{#if actions.form}
+		{@const request = actions.form}
 		<InputDialog
 			title={request.title}
 			confirmLabel={request.confirmLabel}
 			fields={request.fields}
 			onsubmit={(values) => submitForm(request, values)}
-			oncancel={() => (form = null)}
+			oncancel={() => (actions.form = null)}
 		/>
 	{/if}
 </aside>
-
-<style>
-.stash-form {
-	display: flex;
-	gap: var(--space-1);
-	padding: var(--space-1) var(--space-2);
-}
-
-.stash-index {
-	color: var(--color-text-muted);
-	font-family: var(--font-mono);
-	flex-shrink: 0;
-}
-
-.stash-message {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-	color: var(--color-text-muted);
-}
-</style>

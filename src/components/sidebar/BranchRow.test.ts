@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
-import { CHECKOUT_CONFLICT_MESSAGE } from "../lib/checkout.js";
+import { CHECKOUT_CONFLICT_MESSAGE } from "../../lib/checkout.js";
 import BranchRow from "./BranchRow.svelte";
-import "../__tests__/helpers/tauri-mock";
+import "../../__tests__/helpers/tauri-mock";
 
 const toggle = () => {};
 

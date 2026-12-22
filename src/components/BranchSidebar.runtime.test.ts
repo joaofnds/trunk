@@ -20,6 +20,7 @@ import type {
 	RefsResponse,
 } from "../lib/command-replies.js";
 import { EVERYTHING_VISIBLE } from "../lib/ref-visibility.js";
+import { visibilityJobsSettled } from "../lib/ref-visibility-jobs.js";
 import { createRemoteState } from "../lib/remote-state.svelte.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import { isStashing } from "../lib/stash-actions.js";
@@ -422,6 +423,18 @@ describe("BranchSidebar actions on colliding remote labels", () => {
 		});
 	});
 
+	it("marks only the ref it is checking out", async () => {
+		const checkout = host.holdNextReply("checkout_remote_branch");
+		const rows = screen.getAllByRole("button", { name: "standalone" });
+
+		await fireEvent.dblClick(rows[1]);
+		await checkout.entered;
+
+		expect(rows[0]).toHaveTextContent(/^standalone$/);
+		expect(rows[1]).toHaveTextContent("standalone …");
+		checkout.release("standalone");
+	});
+
 	it("hides both refs from the Remote section eye", async () => {
 		const hide = host.holdNextReply("set_ref_visibility");
 
@@ -549,12 +562,29 @@ describe("BranchSidebar ref visibility", () => {
 		expect(requestsWhileHiding).toBe(1);
 	});
 
-	it("saves an in-flight change to the repository where it was made", async () => {
+	it("lays the graph out once for clicks that end where the first one did", async () => {
+		const hide = host.holdNextReply("set_ref_visibility");
+		render(BranchSidebar, {
+			props: { repoPath: "/repo", remoteState: createRemoteState() },
+		});
+
+		await fireEvent.click(await screen.findByLabelText("Hide topic"));
+		await hide.entered;
+		await fireEvent.click(screen.getByLabelText("Show topic"));
+		await fireEvent.click(screen.getByLabelText("Hide topic"));
+		hide.release(graphAtRevision(1));
+		await visibilityJobsSettled("/repo");
+
+		expect(screen.getByLabelText("Show topic")).toBeInTheDocument();
+		expect(host.count("set_ref_visibility")).toBe(1);
+	});
+
+	it("saves a change still in flight when its sidebar closes, and shows it nowhere", async () => {
 		const hide = host.holdNextReply("set_ref_visibility");
 		const displayed: number[] = [];
 		const view = render(BranchSidebar, {
 			props: {
-				repoPath: "/first",
+				repoPath: "/repo",
 				remoteState: createRemoteState(),
 				onvisibilitychanged: (graph) => displayed.push(graph.revision),
 			},
@@ -562,16 +592,15 @@ describe("BranchSidebar ref visibility", () => {
 		await fireEvent.click(await screen.findByLabelText("Hide topic"));
 		await hide.entered;
 
-		await view.rerender({ repoPath: "/second" });
+		view.unmount();
 		hide.release(graphAtRevision(1));
 
 		await waitFor(() => {
 			expect(host.preferences.get("ref_visibility")).toEqual({
-				"/first": hiddenTopic,
+				"/repo": hiddenTopic,
 			});
 		});
 		expect(displayed).toEqual([]);
-		expect(screen.getByLabelText("Hide topic")).toBeInTheDocument();
 	});
 
 	it("applies a click made while saved visibility is loading", async () => {

@@ -3,11 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { columnFloors } from "./column-widths.js";
 import type { CommandName } from "./invoke.js";
 import { type MachineMemory, NO_MACHINES } from "./machine-groups.js";
-import {
-	EVERYTHING_VISIBLE,
-	toggleRef,
-	toggleStash,
-} from "./ref-visibility.js";
+import { EVERYTHING_VISIBLE } from "./ref-visibility.js";
 import type { ClosedGroup, TabGroup } from "./tab-groups.js";
 import type { PersistedTab, TabInfo } from "./tab-types.js";
 import { createTabId } from "./tab-types.js";
@@ -851,13 +847,10 @@ describe("ref visibility", () => {
 
 	// Acceptance #7: closing and reopening the repository restores the same hidden set.
 	it("returns what was stored for that repository", async () => {
-		const hidden = toggleRef(EVERYTHING_VISIBLE, {
-			name: "refs/remotes/origin/topic",
-			short_name: "origin/topic",
-			ref_type: "RemoteBranch",
-			is_head: false,
-			color_index: 0,
-		});
+		const hidden = {
+			...EVERYTHING_VISIBLE,
+			hiddenRefs: ["refs/remotes/origin/topic"],
+		};
 
 		await setRefVisibility("/repo", hidden);
 
@@ -865,7 +858,7 @@ describe("ref visibility", () => {
 	});
 
 	it("keys the hidden set per repository", async () => {
-		const hidden = toggleStash(EVERYTHING_VISIBLE, "abc123");
+		const hidden = { ...EVERYTHING_VISIBLE, hiddenStashes: ["abc123"] };
 		await setRefVisibility("/one", hidden);
 
 		expect(await getRefVisibility("/two")).toEqual(EVERYTHING_VISIBLE);
@@ -873,8 +866,8 @@ describe("ref visibility", () => {
 	});
 
 	it("keeps both repositories' hidden sets when saves overlap", async () => {
-		const first = toggleStash(EVERYTHING_VISIBLE, "abc123");
-		const second = toggleStash(EVERYTHING_VISIBLE, "def456");
+		const first = { ...EVERYTHING_VISIBLE, hiddenStashes: ["abc123"] };
+		const second = { ...EVERYTHING_VISIBLE, hiddenStashes: ["def456"] };
 
 		await Promise.all([
 			setRefVisibility("/one", first),
@@ -886,7 +879,7 @@ describe("ref visibility", () => {
 	});
 
 	it("waits for the same repository's pending save before returning its visibility", async () => {
-		const hidden = toggleStash(EVERYTHING_VISIBLE, "abc123");
+		const hidden = { ...EVERYTHING_VISIBLE, hiddenStashes: ["abc123"] };
 		const release = holdNextPrefWrite();
 		const saving = setRefVisibility("/one", hidden);
 		let restored: typeof hidden | undefined;
@@ -910,7 +903,10 @@ describe("ref visibility", () => {
 		const legacy = { hiddenRefs: ["refs/heads/legacy"] };
 		backingStore.set("ref_visibility", { "/legacy": legacy });
 
-		await setRefVisibility("/new", toggleStash(EVERYTHING_VISIBLE, "abc123"));
+		await setRefVisibility("/new", {
+			...EVERYTHING_VISIBLE,
+			hiddenStashes: ["abc123"],
+		});
 
 		expect(await getRefVisibility("/legacy")).toEqual({
 			...legacy,
@@ -919,7 +915,7 @@ describe("ref visibility", () => {
 	});
 
 	it("allows a later visibility save after a write fails", async () => {
-		const hidden = toggleStash(EVERYTHING_VISIBLE, "abc123");
+		const hidden = { ...EVERYTHING_VISIBLE, hiddenStashes: ["abc123"] };
 		failNextPrefWriteTo("ref_visibility");
 
 		await expect(setRefVisibility("/one", hidden)).rejects.toThrow("disk full");

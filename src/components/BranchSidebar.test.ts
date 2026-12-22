@@ -6,6 +6,7 @@ import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import type { BackendCall } from "../__tests__/helpers/backend-call.js";
 import { nativeMenus } from "../__tests__/helpers/native-menu-fake.js";
 import { CHECKOUT_CONFLICT_MESSAGE } from "../lib/checkout.js";
+import { REPO_CHANGE_DELAY_MS } from "../lib/coalesced-task.js";
 import type { CommandName } from "../lib/invoke.js";
 import { createRemoteState } from "../lib/remote-state.svelte.js";
 import { SCHEDULER } from "../lib/scheduler.js";
@@ -230,6 +231,8 @@ describe("BranchSidebar", () => {
 		expect(pending).toHaveLength(1);
 
 		pending[0](mockListRefs());
+		await waitFor(() => expect(scheduler.pending).toBe(1));
+		scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
 		await waitFor(() => expect(pending).toHaveLength(2));
 		pending[1](mockListRefs());
 	});
@@ -1527,7 +1530,7 @@ describe("BranchSidebar stash and tag actions", () => {
 			{
 				name: "refs/tags/v1.0",
 				short_name: "v1.0",
-				ref_type: "tag",
+				ref_type: "Tag",
 				is_head: false,
 				color_index: 0,
 			},
