@@ -8,6 +8,7 @@ import {
 } from "../../__tests__/helpers/fake-line-authors.js";
 import { FakeSelectedLines } from "../../__tests__/helpers/fake-selected-lines.js";
 import { restoreLayout, stubLayout } from "../../__tests__/helpers/layout-stub";
+import { plainLayout } from "../../__tests__/helpers/plain-layout.js";
 import { commentingLeaf } from "../../__tests__/helpers/review-props.js";
 import {
 	drawTextAt,
@@ -105,12 +106,12 @@ const changesOnly = (line: DiffLine) => line.origin !== "Context";
 function defaultProps(overrides: Record<string, unknown> = {}) {
 	return {
 		...commentingLeaf,
+		...plainLayout,
 		folds: new ThreadFolds(),
 		fileDiffs: [oneHunk],
 		selectedPath: "src/main.ts",
 		diffKind: "unstaged" as const,
 		hunkCommands: new FakeHunkCommands(),
-		ignoreWhitespace: false,
 		showInvisibles: false,
 		wordWrap: false,
 		selection: new FakeSelectedLines(),
@@ -118,11 +119,8 @@ function defaultProps(overrides: Record<string, unknown> = {}) {
 		collapsedFiles: new Set<string>(),
 		onfilecollapsetoggle: vi.fn(),
 		selectionActions: null,
-		credit: null,
-		onopencredit: () => {},
 		repoPath: "/repo",
 		takesComments: true,
-		viewComments: [],
 		...overrides,
 	};
 }
@@ -286,7 +284,7 @@ describe("HunkView", () => {
 		describeThreadedCommentActions(
 			HunkView,
 			defaultProps,
-			".inline-comment-row",
+			".comment-row",
 			safeInvoke,
 		);
 	});
@@ -362,9 +360,7 @@ describe("HunkView thread marker", () => {
 			props: defaultProps({ viewComments: [onAddedLine("t1")] }),
 		});
 
-		const row = container.querySelector(
-			".exact-virtual-rows .inline-comment-row",
-		);
+		const row = container.querySelector(".exact-virtual-rows .comment-row");
 
 		expect(row).toHaveStyle("position: sticky; left: 0");
 	});
@@ -448,9 +444,7 @@ describe("HunkView composer", () => {
 			}),
 		});
 
-		const row = screen
-			.getByText("the composer card")
-			.closest(".inline-composer-row");
+		const row = screen.getByText("the composer card").closest(".composer-row");
 
 		expect(row).toHaveStyle("position: sticky; left: 0");
 	});
@@ -470,12 +464,8 @@ describe("HunkView composer", () => {
 			}),
 		});
 
-		const row = screen
-			.getByText("the composer card")
-			.closest(".inline-composer-row");
-		const lines = [
-			...document.querySelectorAll(".diff-line, .inline-composer-row"),
-		]
+		const row = screen.getByText("the composer card").closest(".composer-row");
+		const lines = [...document.querySelectorAll(".diff-line, .composer-row")]
 			.filter((el) => !el.classList.contains("metrics-probe"))
 			.map((el) => el.textContent?.trim());
 

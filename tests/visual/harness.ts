@@ -1487,7 +1487,7 @@ class InlineReviewDriver {
 				const afterColumn = segments
 					.at(-1)
 					?.closest(".range-edge-row")
-					?.querySelector(".split-cell-right")
+					?.querySelector('.split-cell[data-side="new"]')
 					?.getBoundingClientRect();
 				const onAfterSide =
 					!afterColumn ||

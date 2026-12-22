@@ -1002,9 +1002,7 @@ describe("DiffPanel", () => {
 	// Which comes first in the diff: the composer or a line.
 	function composerThenLines(): string[] {
 		return [
-			...document.querySelectorAll(
-				".composer-row, .inline-composer-row, .diff-line",
-			),
+			...document.querySelectorAll(".composer-row, .composer-row, .diff-line"),
 		]
 			.filter((el) => !el.classList.contains("metrics-probe"))
 			.map((el) => (el.classList.contains("diff-line") ? "line" : "composer"));
@@ -2252,7 +2250,7 @@ describe("VIEW-02: Split view layout", () => {
 				(candidate) => candidate.textContent?.includes(text),
 			) as Element;
 			return Array.from(
-				row.querySelectorAll(".split-gutter"),
+				row.querySelectorAll(".gutter-num"),
 				(gutter) => gutter.textContent,
 			);
 		};
@@ -5695,8 +5693,7 @@ describe("DiffPanel hunk navigation", () => {
 			"2 / 2",
 		);
 		expect(
-			screen.getByText("@@ -10,3 +10,2 @@").closest(".split-hunk-header")
-				?.className,
+			screen.getByText("@@ -10,3 +10,2 @@").closest(".hunk-toolbar")?.className,
 		).toContain("hunk-highlight");
 	});
 

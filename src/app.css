@@ -431,7 +431,7 @@ a.review-commit-link:focus-visible {
    like the wash is: spanning the block, it ran the full height of a column
    whose other items never changed, which is not what the source view does —
    there a changed line takes the colored rail and its neighbours keep the
-   neutral one (SplitView's .diff-line-add / .diff-line-delete). Colour is
+   neutral one (CodeLine's .diff-line-add / .diff-line-delete). Colour is
    still not the sole carrier: the tinted leaf carries its own 3px rail below,
    at the same pane edge, so the carrier moved to the leaf rather than going
    away. Two classes beat the single-class rule above on specificity. */
@@ -442,7 +442,7 @@ a.review-commit-link:focus-visible {
 }
 /* A tinted list item carries no rail on the BOX. It carries one on the far
    edge of its ::before instead, which is the pane's own edge — the same place,
-   and the same 3px, the source view gives a changed line (HunkView's
+   and the same 3px, the source view gives a changed line (CodeLine's
    .diff-line border-left). The two views show one edit as one shape.
 
    A rail on the box would sit at the item's text, inboard of the highlight's
@@ -515,7 +515,7 @@ li.md-removed::before {
 	width: calc(var(--md-list-gutter) + var(--md-prose-inset));
 }
 /* The item's own rail, on the far edge of its ::before — the pane edge, which
-   is where the source view rails a changed line (HunkView and SplitView's
+   is where the source view rails a changed line (CodeLine's
    .diff-line border-left), so one edit reads as one shape across the two views
    and both layouts. This is the carrier the no-wash rule above hands down: a
    Changed pair's columns rail their changed leaf, not their whole block.
@@ -649,6 +649,32 @@ li.md-removed::before {
    it, which the action straddles, a hunk header included. */
 .holds-action {
 	z-index: 2;
+}
+
+/* ── The run of changed lines a jump landed on ──
+   Over each half of a split row, whose own background covers the row's. Global because
+   the unified, split and full-file views all paint it. */
+.diff-line.run-flash,
+.run-flash > .split-cell {
+	animation: run-flash var(--diff-flash-duration) ease-out;
+}
+/* Under reduced motion the flash holds its colour and clears at once, so the
+   place a jump landed is still marked. */
+@media (prefers-reduced-motion: reduce) {
+	.diff-line.run-flash,
+	.run-flash > .split-cell {
+		animation-timing-function: step-end;
+	}
+}
+/* An inset spread fills a box whose shorter side is under twice it, and a line
+   is one row high. */
+@keyframes run-flash {
+	0% {
+		box-shadow: inset 0 0 0 64px var(--color-hunk-flash);
+	}
+	100% {
+		box-shadow: inset 0 0 0 64px transparent;
+	}
 }
 
 /* ── The line the keys are on ──

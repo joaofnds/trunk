@@ -1,4 +1,4 @@
-import type { DiffLine, DiffOrigin, Side } from "./command-replies.js";
+import type { DiffLine, Side } from "./command-replies.js";
 import type { PanelDiffKind } from "./comment-matching.js";
 
 /**
@@ -154,13 +154,6 @@ export function takesNewComment(
  *  unchanged line draws on both sides and takes them on the new one. */
 export function splitSide(line: DiffLine): Side {
 	return line.origin === "Delete" ? "Old" : "New";
-}
-
-/** A diff line's background, by what the line does. */
-export function lineBackground(origin: DiffOrigin): string {
-	if (origin === "Add") return "var(--color-diff-add-bg)";
-	if (origin === "Delete") return "var(--color-diff-delete-bg)";
-	return "transparent";
 }
 
 /** A run of a line's text, split so that with invisibles shown each space or

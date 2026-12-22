@@ -31,9 +31,7 @@ export class MarkdownCommentDriver {
 			.getByRole("group", { name: `${scope} actions`, exact: true })
 			.evaluate(
 				(group) => {
-					const row = group.closest(
-						".toolbar, .hunk-toolbar, .split-hunk-header",
-					);
+					const row = group.closest(".toolbar, .hunk-toolbar");
 					if (!row) throw new Error("Action group has no header row");
 
 					const rowBox = row.getBoundingClientRect();

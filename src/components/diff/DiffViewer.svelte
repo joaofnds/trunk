@@ -17,6 +17,7 @@ import {
 } from "../../lib/diff-rows.js";
 import type { HunkCommands } from "../../lib/hunk-commands.js";
 import type { HunkContext } from "../../lib/hunk-context.svelte.js";
+import type { SelectionActionsPlace } from "../../lib/hunk-layout.js";
 import type { LineAuthor } from "../../lib/line-author.js";
 import type { LineCredit } from "../../lib/line-credit.svelte.js";
 import type { SelectedLines } from "../../lib/line-selection.svelte.js";
@@ -40,10 +41,7 @@ import HunkView from "./HunkView.svelte";
 import ImageDiff from "./ImageDiff.svelte";
 import InlineThread from "./InlineThread.svelte";
 import RenderedDiff from "./RenderedDiff.svelte";
-import type {
-	LinesHistory,
-	SelectionActionsPlace,
-} from "./SelectionActions.svelte";
+import type { LinesHistory } from "./SelectionActions.svelte";
 import SplitView from "./SplitView.svelte";
 
 interface Props {
@@ -116,9 +114,7 @@ interface Props {
 	/** Who last changed each line of one file, beside its line numbers, or
 	 *  null where the diff offers no column. */
 	blame?: BlameColumn | null;
-	fullFileView?: import("./FullFileView.svelte").default | null;
-	/** Set by the mounted virtualized view, null when none is. */
-	diffNav?: DiffNav | null;
+	fullFileView?: FullFileView | null;
 	renderedView?: RenderedDiff | null;
 	refreshToken?: number;
 }
@@ -171,10 +167,17 @@ let {
 	onopenbefore,
 	blame = null,
 	fullFileView = $bindable(null),
-	diffNav = $bindable(null),
 	renderedView = $bindable(null),
 	refreshToken = 0,
 }: Props = $props();
+
+let hunkView = $state<HunkView | null>(null);
+let splitView = $state<SplitView | null>(null);
+
+/** Moves around the mounted layout of the source, or null when none is. */
+export function nav(): DiffNav | null {
+	return (hunkView ?? fullFileView ?? splitView)?.nav ?? null;
+}
 
 // The rendered view reads a renamed file's before side by its old name, which
 // only this list knows. Until it holds the selected path the pairing is unknown
@@ -259,7 +262,7 @@ $effect.pre(() => {
 		if (subject !== shownSubject && (shownSubject !== null || openAt)) {
 			readingAnchor = { line: openAt };
 		} else if (view !== shownView && shownView !== null) {
-			const outgoing = diffNav ?? fullFileView;
+			const outgoing = nav();
 			const line = outgoing?.readingLine() ?? null;
 			const thread = outgoing?.readingThread();
 			readingAnchor = { line, thread };
@@ -432,7 +435,7 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				{context}
 				{activeMatch}
 				{folds}
-				bind:this={diffNav}
+				bind:this={hunkView}
 				{startAt}
 				{fileDiffs}
 				{selectedPath}
@@ -486,7 +489,7 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				{context}
 				{activeMatch}
 				{folds}
-				bind:this={diffNav}
+				bind:this={splitView}
 				{startAt}
 				{contentMode}
 				{fileDiffs}

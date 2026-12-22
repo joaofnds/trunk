@@ -10,6 +10,7 @@ import {
 	setLayout,
 	stubLayout,
 } from "../../__tests__/helpers/layout-stub";
+import { plainLayout } from "../../__tests__/helpers/plain-layout.js";
 import { commentingDiff } from "../../__tests__/helpers/review-props.js";
 import {
 	drawTextAt,
@@ -133,6 +134,7 @@ const emptyFile: FileDiff = {
 function defaultProps(overrides: Record<string, unknown> = {}) {
 	return {
 		...commentingDiff,
+		...plainLayout,
 		folds: new ThreadFolds(),
 		fileDiffs: [modifiedFile],
 		showInvisibles: false,
@@ -141,8 +143,6 @@ function defaultProps(overrides: Record<string, unknown> = {}) {
 		diffKind: "commit" as const,
 		keysActive: true,
 		oncommentfullfile: vi.fn(),
-		credit: null,
-		onopencredit: () => {},
 		...overrides,
 	};
 }
@@ -420,7 +420,7 @@ describe("FullFileView", () => {
 		const { container, component } = render(FullFileView, { props });
 
 		expect(container.querySelector("[data-measured-row]")).toBeInTheDocument();
-		expect(component.isReady()).toBe(false);
+		expect(component.nav.isReady()).toBe(false);
 	});
 
 	it("sizes the content from the column arithmetic plus the row chrome", () => {
@@ -458,7 +458,7 @@ describe("FullFileView", () => {
 			props: defaultProps({ wordWrap: true }),
 		});
 
-		const row = container.querySelector(".diff-line:not(.metrics-probe)");
+		const row = container.querySelector(".diff-line-content");
 		expect(row).toHaveClass("whitespace-pre");
 		expect(row).not.toHaveClass("whitespace-pre-wrap");
 	});
@@ -468,7 +468,7 @@ describe("FullFileView", () => {
 			props: defaultProps({ wordWrap: true }),
 		});
 
-		const row = container.querySelector(".diff-line:not(.metrics-probe)");
+		const row = container.querySelector(".diff-line-content");
 
 		expect(row).toHaveClass("whitespace-pre-wrap", "break-all");
 	});
@@ -476,7 +476,7 @@ describe("FullFileView", () => {
 	it("leaves word breaking alone when rows do not wrap", () => {
 		const { container } = render(FullFileView, { props: defaultProps() });
 
-		const row = container.querySelector(".diff-line:not(.metrics-probe)");
+		const row = container.querySelector(".diff-line-content");
 
 		expect(row).toHaveClass("break-normal");
 	});

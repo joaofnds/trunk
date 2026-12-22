@@ -20,6 +20,7 @@ import {
 	setLayout,
 	stubLayout,
 } from "../../__tests__/helpers/layout-stub";
+import { plainLayout } from "../../__tests__/helpers/plain-layout.js";
 import { commentingLeaf } from "../../__tests__/helpers/review-props.js";
 import {
 	drawTextAt,
@@ -127,13 +128,13 @@ const lopsided = fileOf("src/main.ts", [
 function defaultProps(overrides: Record<string, unknown> = {}) {
 	return {
 		...commentingLeaf,
+		...plainLayout,
 		folds: new ThreadFolds(),
 		contentMode: "hunk" as const,
 		fileDiffs: [lopsided],
 		selectedPath: "src/main.ts",
 		diffKind: "unstaged" as const,
 		hunkCommands: new FakeHunkCommands(),
-		ignoreWhitespace: false,
 		showInvisibles: false,
 		wordWrap: false,
 		selection: new FakeSelectedLines(),
@@ -141,11 +142,8 @@ function defaultProps(overrides: Record<string, unknown> = {}) {
 		collapsedFiles: new Set<string>(),
 		onfilecollapsetoggle: vi.fn(),
 		selectionActions: null,
-		credit: null,
-		onopencredit: () => {},
 		repoPath: "/repo",
 		takesComments: true,
-		viewComments: [],
 		...overrides,
 	};
 }
@@ -178,7 +176,7 @@ describe("SplitView", () => {
 		setLayout(mark, { left: -200, width: 24, height: 18 });
 		viewport.scrollLeft = 2000;
 
-		view.component.revealSearchRow(0);
+		view.component.nav.revealSearchRow(0);
 		await tick();
 
 		expect(viewport.scrollLeft).toBe(40);
@@ -413,7 +411,7 @@ describe("SplitView panning", () => {
 	it("leaves the line-number gutters out of the translated window", () => {
 		const { container } = render(SplitView, { props: defaultProps() });
 
-		const gutters = Array.from(container.querySelectorAll(".split-gutter"));
+		const gutters = Array.from(container.querySelectorAll(".gutter-num"));
 
 		expect(gutters.length).toBeGreaterThan(0);
 		for (const gutter of gutters) {
@@ -469,13 +467,13 @@ describe("SplitView row shapes", () => {
 	it("takes the hunk-header row's height from the declared token", () => {
 		const { container } = render(SplitView, { props: defaultProps() });
 
-		const header = container.querySelector(".split-hunk-header") as Element;
+		const header = container.querySelector(".hunk-toolbar") as Element;
 
 		expect(getComputedStyle(header).height).toBe(
 			`${FIXED_ROW_HEIGHTS.hunkHeader}px`,
 		);
 		expect(
-			container.querySelector(".split-view")?.getAttribute("style"),
+			container.querySelector(".list-area")?.getAttribute("style"),
 		).toContain("--diff-hunk-header-height:");
 	});
 
@@ -502,11 +500,11 @@ describe("SplitView row shapes", () => {
 
 		const rows = Array.from(
 			container.querySelectorAll(
-				".exact-virtual-rows :is(.split-row, .split-comment-row)",
+				".exact-virtual-rows :is(.split-row, .comment-row)",
 			),
 		);
 		const commentIndex = rows.findIndex((row) =>
-			row.classList.contains("split-comment-row"),
+			row.classList.contains("comment-row"),
 		);
 
 		expect(commentIndex).toBeGreaterThan(0);
@@ -541,7 +539,7 @@ describe("threaded comment actions", () => {
 	describeThreadedCommentActions(
 		SplitView,
 		defaultProps,
-		".split-comment-row",
+		".comment-row",
 		safeInvoke,
 	);
 });

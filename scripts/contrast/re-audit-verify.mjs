@@ -238,18 +238,12 @@ check("Abort (banner info tint + danger-bg)", "var(--color-danger)", PANEL, { la
 check("plain danger label on bg-1", "var(--color-danger)", PANEL, { layers: ["var(--color-danger-bg)"] });
 
 section("Diff action glyphs at rest and under the pointer");
-const inlineDiff = readFileSync(new URL("../../src/components/diff/HunkView.svelte", import.meta.url), "utf8");
-const splitDiff = readFileSync(new URL("../../src/components/diff/SplitView.svelte", import.meta.url), "utf8");
+const hunkHeader = readFileSync(new URL("../../src/components/diff/DiffHeaderRow.svelte", import.meta.url), "utf8");
 const diffActionGroup = readFileSync(new URL("../../src/components/diff/DiffActionGroup.svelte", import.meta.url), "utf8");
 const button = readFileSync(new URL("../../src/lib/ui/Button.svelte", import.meta.url), "utf8");
-const hunkRows = [
-	["inline Hunk", paintOf(inlineDiff, ".hunk-toolbar", "background")],
-	["split Hunk", paintOf(splitDiff, ".split-hunk-header", "background")],
-];
-for (const [name, surface] of hunkRows) {
-	check(`${name} location`, "var(--color-text)", surface);
-	check(`${name} scope`, "var(--color-text-muted)", surface, { target: 4.5 });
-}
+const hunkRow = paintOf(hunkHeader, ".hunk-toolbar", "background");
+check("Hunk location", "var(--color-text)", hunkRow);
+check("Hunk scope", "var(--color-text-muted)", hunkRow, { target: 4.5 });
 check("File location", "var(--color-text-muted)", PANEL, { target: 4.5 });
 check("File name", "var(--color-text)", PANEL);
 for (const side of ["add", "delete"]) {
@@ -264,7 +258,7 @@ check("selected lines scope label", "var(--color-text-muted)", "var(--color-surf
 for (const [action, tone] of [["Comment", "accent"], ["Discard", "danger"], ["Stage", "success"], ["Unstage", "warning"]]) {
 	const glyph = `var(--color-${tone})`;
 	check(`${action} on its group`, glyph, actionGroup, { target: 3 });
-	for (const [scope, surface] of [["group", actionGroup], ["File", PANEL], ...hunkRows]) {
+	for (const [scope, surface] of [["group", actionGroup], ["File", PANEL], ["Hunk", hunkRow]]) {
 		check(`${action} ${scope} hover`, glyph, surface, { layers: [actionHover], target: 3 });
 		check(`${action} ${scope} pressed`, glyph, surface, { layers: ["var(--color-selected-segment)"], target: 3 });
 	}

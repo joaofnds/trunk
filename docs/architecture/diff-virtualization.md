@@ -11,6 +11,9 @@ record for navigation.
 | `src/lib/diff-rows.ts` | The row model. Pure, no DOM: `buildInlineRows` and `buildSplitRows` project a diff into a flat row list, and `rowHeights` gives each row a computed height or an intrinsic row key. |
 | `src/lib/row-metrics.ts` | Character width and line height, measured from a probe element carrying the row's own font, and again when the page's fonts change. |
 | `src/lib/virtualized-diff.svelte.ts` | The plumbing all three views share, behind one factory: the font-metrics probe, the pane ResizeObserver, the readiness gate, and the width arithmetic for both layouts (inline's px content width, split's per-side pan ceilings). Views read every output through the factory's getters. |
+| `src/lib/diff-layout.svelte.ts` | `InlineDiff` and `SplitDiff`: the rows each layout makes of a diff, the line under a row, and what the blame column shows beside it. The hunk and full-file views share `InlineDiff`. |
+| `src/components/diff/DiffSurface.svelte` | What the three views draw alike: the list, the comments and composer between its rows, and the clicks, hovers and keys on the code. Each view hands it a snippet for its code and header rows. |
+| `src/components/diff/CodeLine.svelte` | One line: its marker, numbers and code, or one half of a split row. Its font, colors and column widths come from CSS and from properties `DiffSurface` sets once, since an inline style on every line slows each screen of rows scrolled in. |
 | `src/components/diff/ExactVirtualList.svelte` | The list. Measures live comment rows, windows code rows, and publishes `--pan-x` from its scroll handler. |
 | `src/lib/diff-nav.ts` | `DiffNav`, the handle a virtualized view publishes so the host can jump to a hunk or a line by row index. |
 

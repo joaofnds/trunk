@@ -3,7 +3,7 @@ import type { DiffLine, FileDiff } from "./command-replies.js";
 import { keyChord } from "./keyboard.js";
 import type { LineAuthor } from "./line-author.js";
 import type { LineCredit } from "./line-credit.svelte.js";
-import { inlineSide, type LineSide } from "./shown-file.js";
+import type { LineSide } from "./shown-file.js";
 
 export interface LineKeys {
 	/** Moves the reader's line to the next line below (1) or above (-1). */
@@ -83,38 +83,29 @@ export function lineRowFrom(
 	return null;
 }
 
-/** A line a row of the code shows, and the file it belongs to. */
-export interface RowLine {
+/** A line a row of the code shows on one side, and the file it belongs to. */
+export interface SideLine {
 	readonly file: FileDiff;
 	readonly line: DiffLine;
+	readonly side: LineSide;
 }
 
 interface CreditKeyProps {
 	credit: LineCredit;
 	rowCount: () => number;
+	/** The line a row shows on one half, or its one line whichever half is
+	 *  asked for where a view shows each line once. */
+	lineAt: (row: number, half: LineSide) => SideLine | undefined;
 	/** The row at the top of the code in view. */
 	topRow: () => number;
 	reveal: (row: number) => void;
 	onopen: (author: LineAuthor) => void;
 }
 
-/** A line a row of the code shows on one side, and the file it belongs to. */
-export interface SideLine extends RowLine {
-	readonly side: LineSide;
-}
-
 /** The keys that move `credit` through a view showing each line once, as the
- *  unified and full-file views do, where a line's origin decides its side. */
-export function inlineCreditKeys(
-	props: CreditKeyProps & { lineAt: (row: number) => RowLine | undefined },
-): LineKeys {
-	const { step, open } = splitCreditKeys({
-		...props,
-		lineAt(row) {
-			const at = props.lineAt(row);
-			return at && { ...at, side: inlineSide(at.line) };
-		},
-	});
+ *  unified and full-file views do. */
+export function inlineCreditKeys(props: CreditKeyProps): LineKeys {
+	const { step, open } = splitCreditKeys(props);
 	return { step, open };
 }
 
@@ -122,11 +113,7 @@ export function inlineCreditKeys(
  *  half the reader's line is in, passing rows that hold nothing there, and
  *  Left and Right cross to the other half of its row. With no line yet, a key
  *  starts on the first line in view, in the new half unless it names a half. */
-export function splitCreditKeys(
-	props: CreditKeyProps & {
-		lineAt: (row: number, side: LineSide) => SideLine | undefined;
-	},
-): Required<LineKeys> {
+export function splitCreditKeys(props: CreditKeyProps): Required<LineKeys> {
 	const { credit, lineAt } = props;
 
 	function current(): { row: number; side: LineSide } | null {

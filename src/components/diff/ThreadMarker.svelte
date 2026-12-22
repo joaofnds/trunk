@@ -7,14 +7,13 @@ import { threadToneColor } from "../../lib/review-filter.js";
 
 interface Props {
 	marker: LineMarker | null;
-	width: string;
 	origin: DiffOrigin;
 }
 
-let { marker, width, origin }: Props = $props();
+let { marker, origin }: Props = $props();
 </script>
 
-<span class="thread-marker-cell" style:width={width}
+<span class="thread-marker-cell"
 	>{#if marker}
 		<span
 			class="thread-marker"
@@ -39,6 +38,7 @@ let { marker, width, origin }: Props = $props();
 .thread-marker-cell {
 	display: inline-flex;
 	flex: none;
+	width: var(--diff-marker-width);
 	align-self: stretch;
 	align-items: center;
 	user-select: none;

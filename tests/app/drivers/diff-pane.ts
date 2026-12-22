@@ -14,9 +14,7 @@ const CONTEXT_LINE = ".diff-line-context .diff-line-content";
 const DIFF_PATH = '[data-testid="diff-path"]';
 const LOAD_ERROR = '[data-testid="diff-retry"]';
 const RENDERED_VIEW = ".rendered-diff";
-const COMMENT_ROW = ".inline-comment-row";
-const SPLIT_COMMENT_ROW = ".split-comment-row";
-const FULL_FILE_COMMENT_ROW = ".comment-row";
+const COMMENT_ROW = ".comment-row";
 const HUNK_HEADER = ".hunk-toolbar";
 const DIFF_LINE = ".diff-line";
 const METRICS_PROBE = ".metrics-probe";
@@ -41,9 +39,7 @@ export class DiffPaneDriver {
 
 	wrapsLine(text: string): boolean {
 		return [
-			...document.querySelectorAll(
-				".diff-line.whitespace-pre-wrap .diff-line-content",
-			),
+			...document.querySelectorAll(".diff-line-content.whitespace-pre-wrap"),
 		].some((line) => shownText(line) === text);
 	}
 
@@ -159,7 +155,7 @@ export class DiffPaneDriver {
 	 *  not shown. */
 	commentRows(): string[] {
 		const rows = document.querySelectorAll<HTMLElement>(
-			`.hunk-view ${COMMENT_ROW}, .split-view ${SPLIT_COMMENT_ROW}, .full-file ${FULL_FILE_COMMENT_ROW}`,
+			`:is(.hunk-view, .split-view, .full-file) ${COMMENT_ROW}`,
 		);
 
 		return [...rows]

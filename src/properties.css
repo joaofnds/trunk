@@ -71,6 +71,28 @@
 	initial-value: 0px;
 }
 
+/* ── Diff rows: the code's size and leading, and the columns before it ── */
+@property --diff-code-size {
+	syntax: "*";
+	inherits: true;
+	initial-value: 0px;
+}
+@property --diff-code-leading {
+	syntax: "*";
+	inherits: true;
+	initial-value: 0px;
+}
+@property --diff-number-width {
+	syntax: "*";
+	inherits: true;
+	initial-value: 0px;
+}
+@property --diff-marker-width {
+	syntax: "*";
+	inherits: true;
+	initial-value: 0px;
+}
+
 /* ── Split view: horizontal pan and each half's widest line ── */
 @property --pan-x {
 	syntax: "*";

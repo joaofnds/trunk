@@ -100,7 +100,7 @@
 			getComputedStyle(code).whiteSpace === (wrap ? "pre-wrap" : "pre"),
 			"word wrap does not reach the rendered code",
 		);
-		const header = viewport().querySelector(".hunk-toolbar,.split-hunk-header");
+		const header = viewport().querySelector(".hunk-toolbar");
 		check(Boolean(header) === (content === "hunk"), "unexpected hunk header");
 		const rowHeight = first.getBoundingClientRect().height;
 		check(

@@ -264,11 +264,7 @@ export class ReviewDriver {
 	}
 
 	composerInSourceRow(): boolean {
-		return (
-			document.querySelector(
-				".inline-composer-row .comment-composer, .composer-row .comment-composer, .split-composer-row .comment-composer",
-			) !== null
-		);
+		return document.querySelector(".composer-row .comment-composer") !== null;
 	}
 
 	/** Where the visible composer says its comment will land. */

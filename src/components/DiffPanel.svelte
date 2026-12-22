@@ -179,11 +179,10 @@ let {
 }: Props = $props();
 let panel: HTMLDivElement;
 let find = $state<DiffFind | null>(null);
-let diffNav = $state<DiffNav | null>(null);
+let viewer = $state<DiffViewer | null>(null);
 let renderedView = $state<RenderedDiff | null>(null);
 let fullFileView = $state<FullFileView | null>(null);
-// Navigation's handle, from whichever virtualized view is mounted.
-const nav = $derived<DiffNav | null>(diffNav ?? fullFileView);
+const nav = $derived<DiffNav | null>(viewer?.nav() ?? null);
 
 // One fold state for as long as the diff stays open, so a thread the reader
 // folded, or a jump opened, stays that way across layouts, content modes and
@@ -652,6 +651,7 @@ function changeFile(action: StagingAction) {
 	{/if}
 	{@render lead?.()}
 	<DiffViewer
+		bind:this={viewer}
 		activeMatch={find?.currentMatch()}
 		{folds}
 		{keysActive}
@@ -681,7 +681,6 @@ function changeFile(action: StagingAction) {
 		{selection}
 		{isMerge}
 		{collapsedFiles}
-		bind:diffNav
 		bind:renderedView
 		onfilecollapsetoggle={toggleFileCollapsed}
 		{selectionActions}
