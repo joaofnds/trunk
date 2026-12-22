@@ -396,6 +396,7 @@ fn ref_label_no_refs_no_panic() {
 }
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn stash_inline_on_head_tip() {
     let commits = rule_inputs::commits("stash-on-head-tip");
 
@@ -833,6 +834,7 @@ fn stash_stays_inline_when_worktree_clean() {
 /// Stays repository-built rather than moving to a capture: the "Two kinds of
 /// test" rule lists this test under set (b), and migrating it reaches
 /// `just graph-capture`.
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn build_detached_rebase_repo() -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
     let repo = git2::Repository::init(dir.path()).unwrap();
@@ -1319,6 +1321,7 @@ fn head_tip_emits_no_fork_into_its_upstream() {
 }
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn local_descendant_shares_the_lane_in_its_own_color() {
     let dir = tempfile::tempdir().unwrap();
     {
@@ -1435,6 +1438,7 @@ fn upstream_outranks_a_topic_branch_for_the_head_lane() {
 }
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn diverged_branch_keeps_the_head_lane_and_still_forks() {
     let dir = tempfile::tempdir().unwrap();
     {

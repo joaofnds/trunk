@@ -281,6 +281,7 @@ pub(crate) fn version_changed(path: &str) -> TrunkError {
 ///
 /// Returns what [`blame`] returns, and `blame_output` when git blames no line the
 /// start holds.
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 pub async fn credit(
     dir: &Path,
     query: &CreditQuery,

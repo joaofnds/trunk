@@ -841,6 +841,7 @@ pub async fn push_branch<R: Runtime>(
 /// Returns `invalid_ref` when the repository has no such branch, `no_push_target` when no
 /// remote is configured for it, `no_upstream` when it tracks nothing and `publish` is not
 /// set, and the classified git error when the push fails.
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 pub async fn push_branch_inner<R: Runtime>(
     activity: &crate::activity::Activity,
     path: &str,

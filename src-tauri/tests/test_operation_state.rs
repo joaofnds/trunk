@@ -364,6 +364,7 @@ fn rebase_continue_after_resolving_conflict_completes() {
 }
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn rebase_skip_with_a_later_reword_completes() {
     // `git rebase --skip` resumes the todo list, so a reword/squash step after the
     // skipped commit opens the commit-message editor exactly as --continue does.

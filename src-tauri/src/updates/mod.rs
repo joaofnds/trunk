@@ -492,6 +492,7 @@ where
     failure.map_or(Ok(snapshot), Err)
 }
 
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 pub async fn download<R: Runtime>(
     app: AppHandle<R>,
     version: &str,

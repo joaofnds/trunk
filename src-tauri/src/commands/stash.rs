@@ -119,6 +119,7 @@ pub fn stash_save_inner(
 
 /// Write a stash of what the index stages over HEAD, then take those changes out of the
 /// working tree and the index, leaving every unstaged edit in place.
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn stash_staged_changes(repo: &git2::Repository, message: &str) -> Result<(), TrunkError> {
     let workdir = repo
         .workdir()

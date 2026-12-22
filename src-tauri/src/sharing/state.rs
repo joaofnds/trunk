@@ -246,6 +246,7 @@ impl Seen {
 
 /// Look at each piece of sharing on the Mac `system` reads, with its files at
 /// `places`, and at what keeps this Mac from sharing.
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 async fn look(system: &impl System, places: &Places) -> Seen {
     let mut reasons = Vec::new();
     let tailscale = system.tailscale().await;
@@ -361,6 +362,7 @@ pub(crate) struct Waits<LookAgain, Deadline> {
 ///
 /// Returns why in words a user is shown, with sharing left as far as it got, which
 /// Turn Off cleans up.
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 pub(crate) async fn turn_on<Paused, Expired>(
     system: &impl System,
     host: &Host,
@@ -447,6 +449,7 @@ pub struct TurnedOff {
 /// job, which it does once the job's process has ended, so the last exit that
 /// process writes as it ends is removed with them. Each piece is removed when it is
 /// there, whatever happened to the others.
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 pub(crate) async fn turn_off<Paused, Expired>(
     system: &impl System,
     host: &Host,

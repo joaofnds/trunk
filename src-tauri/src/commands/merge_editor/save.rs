@@ -89,6 +89,7 @@ pub(super) fn clean_blob(
     Ok(repo.find_blob(oid)?.id())
 }
 
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 pub(super) fn resolve(
     repo: &git2::Repository,
     path: &str,

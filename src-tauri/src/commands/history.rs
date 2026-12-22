@@ -770,6 +770,7 @@ mod tests {
     }
 
     #[test]
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn a_worktree_refresh_reuses_history_without_reading_its_objects() {
         let directory = tempfile::tempdir().unwrap();
         let mut repo = git2::Repository::init(directory.path()).unwrap();

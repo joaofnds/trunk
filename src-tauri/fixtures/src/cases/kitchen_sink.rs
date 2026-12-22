@@ -69,6 +69,7 @@ impl Sink {
     }
 }
 
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn build(out: &Path) {
     let mut repo = Repo::init(&out.join("kitchen-sink"), "main", FIXTURE);
     repo.config("commit.gpgsign", "false");

@@ -348,6 +348,7 @@ impl SettingsEdit {
     /// libgit2 matches a value pattern against a setting with no value by reading a
     /// null pointer, so a variable that appears once goes by its exact name, and a
     /// repeated one that has an entry with no value is refused before anything changes.
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn clear(&mut self, name: &str) -> Result<Settings, TrunkError> {
         let prefix = format!("branch.{name}.");
         let mut variables: Vec<(String, usize, bool)> = Vec::new();

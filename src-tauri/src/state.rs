@@ -1567,6 +1567,7 @@ mod tests {
         );
     }
 
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn history_expands_after_boundary_removal(metadata: &str) {
         let (directory, repo) = capture_repository();
         let parent = repo.head().unwrap().peel_to_commit().unwrap();

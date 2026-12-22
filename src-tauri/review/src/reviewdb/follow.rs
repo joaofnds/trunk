@@ -518,6 +518,7 @@ fn clamp(line: u32, low: u32, high: u32) -> u32 {
     line.max(low).min(high.max(low))
 }
 
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn anchored_threads(
     conn: &Connection,
     repo_path: &Path,

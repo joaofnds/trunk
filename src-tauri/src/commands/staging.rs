@@ -170,6 +170,7 @@ pub fn discard_file_inner(
 /// when a path has no working-tree change, `bare_repo` for a repository with
 /// no working tree, `io_error` when an untracked file will not delete, and the
 /// git error when the checkout fails.
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 pub fn discard_files_inner(
     path: &str,
     file_paths: &[impl AsRef<[u8]>],

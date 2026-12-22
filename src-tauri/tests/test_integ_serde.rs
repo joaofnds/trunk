@@ -8,6 +8,7 @@ use trunk_lib::types::{MergePresentation, MergeSides, MergedSpan};
 // ── GraphResult (via stash_save which returns GraphResult) ──────────────────
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn graph_result_serializes_with_expected_fields() {
     let ctx = TestContext::builder()
         .with_file("README.md", "hello")
@@ -96,6 +97,7 @@ fn graph_result_serializes_with_expected_fields() {
 // ── GraphEdge shape (via merge to produce edges) ────────────────────────────
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn graph_edge_serializes_with_expected_fields() {
     let mut ctx = TestContext::builder()
         .with_file("base.txt", "base content")
@@ -300,6 +302,7 @@ fn dirty_counts_serializes_correctly() {
 // ── Vec<FileDiff> ───────────────────────────────────────────────────────────
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn file_diff_serializes_correctly() {
     let ctx = TestContext::builder()
         .with_file("README.md", "line1\nline2\nline3\n")
@@ -415,6 +418,7 @@ fn file_diff_serializes_correctly() {
 // ── CommitDetail ────────────────────────────────────────────────────────────
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn commit_detail_serializes_correctly() {
     let ctx = TestContext::builder()
         .with_file("README.md", "hello")
@@ -886,6 +890,7 @@ fn diff_line_serializes_spans_as_array() {
 // ── Merge region wire shape ─────────────────────────────────────────────────
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn merge_regions_serialize_tagged_by_type_in_camel_case() {
     let lines = |text: &[&str]| text.iter().map(ToString::to_string).collect::<Vec<_>>();
     let regions = vec![

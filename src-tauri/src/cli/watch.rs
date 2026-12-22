@@ -249,6 +249,7 @@ use watch_feed::{ReplySnap, ReviewSnap, Snapshot, ThreadSnap, WatchChange};
 /// in this repo. Unsent reviews are excluded, which is the no-leak rule again,
 /// and an archived one leaves only a marker.
 #[cfg(unix)]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn agent_snapshot(
     store: &reviewdb::Store,
     canonical: &std::path::Path,
@@ -322,6 +323,7 @@ fn agent_snapshot(
 /// newly visible review unrolls into its full content, so the watcher gets
 /// everything without a fetch.
 #[cfg(unix)]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn diff_snapshots(old: &Snapshot, new: &Snapshot) -> Vec<WatchChange> {
     let mut changes = Vec::new();
 
@@ -414,6 +416,7 @@ fn push_thread_added(
 }
 
 #[cfg(unix)]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn diff_thread(
     changes: &mut Vec<WatchChange>,
     review: &str,

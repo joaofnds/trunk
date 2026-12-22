@@ -481,6 +481,7 @@ fn dirty_blocks(blocks: &[Block], dirty: &HashSet<u32>, text: &str) -> (Vec<bool
 /// URLs, so identical markdown renders differently per side. Under
 /// `ignore_whitespace` identity is whitespace-stripped to match the line keys:
 /// a pair the stripped diff called clean must anchor, not demote to `Changed`.
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn emit_rows(
     before: &[Block],
     before_dirty: &[bool],
@@ -581,6 +582,7 @@ fn emit_rows(
 /// the run's last after-side line, or — when the run has none — at
 /// `deletion_anchor`: the after-side line the deletion sits at (the upcoming
 /// anchor's start, or one past the last consumed after line at EOF).
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn flush_runs(
     rows: &mut Vec<DiffRow>,
     before_run: &mut Vec<&Block>,
@@ -1376,6 +1378,7 @@ struct ChangedFragments {
     renders_identically: bool,
 }
 
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn changed_fragments(
     before: &Block,
     after: &Block,
@@ -1530,6 +1533,7 @@ struct LeafMarks<'a> {
 ///
 /// `word_marked` records that at least one pair was spliced in place, which the
 /// fragments themselves cannot report: a word-level mark is not a leaf tint.
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn mark_leaves<'a>(before: &'a Block, after: &'a Block, ops: &[similar::DiffOp]) -> LeafMarks<'a> {
     let mut marks = LeafMarks {
         before_tints: Vec::new(),
@@ -1759,6 +1763,7 @@ fn holds_visual_content(html: &str) -> bool {
 /// Test-gated: this is the suite's oracle, not a runtime check. The pipeline
 /// must satisfy it, never consult it.
 #[cfg(test)]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn illegible_rows(rows: &[DiffRow]) -> Vec<(usize, String)> {
     let mut out = Vec::new();
     for (i, row) in rows.iter().enumerate() {
@@ -1984,6 +1989,7 @@ fn markup_only_change(before: &Leaf, after: &Leaf) -> bool {
 /// alone still carries its `data-sourcepos`. Callers sanitize what they ship;
 /// the hunk fold needs those attributes to find and drop unchanged leaves, and
 /// sanitization strips them.
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn merged_container_raw(before: &Block, after: &Block, ops: &[similar::DiffOp]) -> Option<String> {
     let mut frag = after.sourcepos_html.clone();
     let mut tints: Vec<(&str, &str, &str)> = Vec::new();
@@ -2623,6 +2629,7 @@ fn leaf_parent<'a>(node: &'a comrak::nodes::AstNode<'a>) -> Option<&'a comrak::n
 /// leaves raw front matter, which comrak parses and this filter suppresses.
 /// Images are rewritten once over the whole tree first, so each fragment
 /// resolves them like the whole-doc render would.
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn extract_blocks(markdown: &str, asset_repo: &str, file_path: &str, rev: &RevSpec) -> Vec<Block> {
     let arena = comrak::Arena::new();
     let options = build_options();
@@ -3882,6 +3889,7 @@ mod tests {
     /// Table-driven because the invariant is a disjunction: any one suffices,
     /// and a regression that drops one arm must fail here.
     #[test]
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn illegible_rows_accepts_every_legible_shape() {
         let base = |merged: Option<&str>, before: &str, after: &str, tints: bool, ident: bool| {
             vec![DiffRow::Changed {
@@ -4181,6 +4189,7 @@ mod tests {
     /// Skips when the corpus is absent — a fresh clone has not built it — and
     /// says so, because a silent skip is a gate that quietly stops gating.
     #[test]
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn every_fixture_scenario_renders_legibly() {
         let Some(repo) = fixture_repo() else {
             eprintln!(
@@ -4567,6 +4576,7 @@ mod tests {
     }
 
     #[test]
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn absent_side_renders_all_added_or_all_removed() {
         let dir = TempDir::new().unwrap();
         let repo = git2::Repository::init(dir.path()).unwrap();
@@ -4665,6 +4675,7 @@ mod tests {
     /// must reach the split columns as an `<img>` pointing at the asset URL the
     /// protocol handler serves, on both sides of the diff.
     #[test]
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn an_image_only_block_reaches_both_split_columns_as_an_image() {
         let dir = TempDir::new().unwrap();
         let repo = git2::Repository::init(dir.path()).unwrap();
@@ -6566,6 +6577,7 @@ mod tests {
     }
 
     #[test]
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn every_row_kind_carries_its_after_axis_span() {
         // before:  1 "# Title" · 3 "old body" · 5 "kept para" · 7 "- old item"
         // after:   1 "# Title" · 3 "new body" · 5 "kept para" · 7 "tail para"

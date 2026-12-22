@@ -258,6 +258,7 @@ impl TestContextBuilder {
         self
     }
 
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     pub fn build(&self) -> TestContext {
         let holds_conflict = self
             .steps

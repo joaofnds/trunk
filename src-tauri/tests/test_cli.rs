@@ -1374,6 +1374,7 @@ fn cli_threads_names_each_thread_shapes_location() {
 /// a path that splits its own line forges a thread that does not exist, in
 /// whatever state the forger picks.
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn a_newline_in_a_file_path_cannot_forge_an_index_line() {
     let ctx = TestContext::builder()
         .with_file("a.txt", "one")
@@ -1846,6 +1847,7 @@ fn cli_thread_json_names_whose_action_came_last() {
 /// promise one reader parses both streams, which only holds if these verbs
 /// omit them too.
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn json_omits_absent_anchor_and_commit_keys_like_watch_does() {
     let ctx = TestContext::builder()
         .with_file("a.txt", "one")
@@ -2264,6 +2266,7 @@ fn watch_emits_the_review_id_when_a_published_review_changes() {
 }
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn watch_stays_silent_for_unsent_changes_and_drafts() {
     let ctx = TestContext::builder()
         .with_file("a.txt", "one")
@@ -2488,6 +2491,7 @@ fn watch_json_reports_a_thread_going_stale() {
 }
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn watch_json_reports_a_review_going_stale_with_its_last_open_thread() {
     use trunk_lib::commands::review::{ensure_review_snapshot_inner, recompute_staleness};
     use trunk_review::snapshot::SnapshotKind;
@@ -2583,6 +2587,7 @@ fn watch_json_reports_a_retitle_before_the_thread_change_written_with_it() {
 }
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn watch_json_reports_a_thread_following_its_rewritten_commit() {
     use trunk_review::types::{Anchor, Side, Source};
 
@@ -2659,6 +2664,7 @@ fn watch_json_reports_a_thread_following_its_rewritten_commit() {
 }
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn watch_json_reports_a_follow_that_changed_the_threads_lines_before_its_stale_marker() {
     use trunk_review::types::{Anchor, Side, Source};
 
@@ -2753,6 +2759,7 @@ fn watch_json_reports_a_collected_anchor_stale_and_keeps_it_stale() {
 /// `--json` exists so a harness never refetches and rediffs: each line is one
 /// self-contained event carrying the change's full data.
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn watch_json_streams_the_events_full_data() {
     let ctx = TestContext::builder()
         .with_file("a.txt", "one")
@@ -2987,6 +2994,7 @@ fn watch_json_marks_a_whole_file_thread_and_leaves_out_the_file() {
 }
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn watch_json_omits_the_content_pin_on_commit_level_and_target_less_threads() {
     let ctx = TestContext::builder()
         .with_file("a.txt", "one")
@@ -3312,6 +3320,7 @@ fn excerpt_text_cannot_forge_the_thread_verbs_trailer() {
 /// no-target thread losing its comment body would print a heading and a
 /// trailer with nothing between them, and no test would notice.
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn cli_thread_prints_the_comment_for_every_thread_shape() {
     let ctx = TestContext::builder()
         .with_file("a.txt", "one")

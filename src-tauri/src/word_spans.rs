@@ -165,6 +165,7 @@ fn emphasize_run(
     refine_run(&old, &new, (del.start, add.start), deadline, result);
 }
 
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn refine_run(
     old: &[&str],
     new: &[&str],

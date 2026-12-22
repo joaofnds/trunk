@@ -117,6 +117,7 @@ fn operation_commit(repo: &git2::Repository, head_file: &str) -> Option<Operatio
 ///
 /// Returns `not_open` when `path` names no open repository, and the git error when the
 /// repository state or its refs will not read.
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 pub fn get_operation_state_inner(
     path: &str,
     state_map: &OpenRepos,

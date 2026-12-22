@@ -643,6 +643,7 @@ mod tests {
     /// Kitty's `decorations.c` builds U+F5DA to U+F5ED from a line and rounded corners, in
     /// this order. Its corners are named for where they sit in a box: `TOP_LEFT` is ╭.
     #[test]
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn each_combined_glyph_joins_the_edges_kitty_draws_it_with() {
         let kitty = [
             ("vline BOTTOM_LEFT", UP_DOWN | UP_RIGHT),

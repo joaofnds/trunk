@@ -111,6 +111,7 @@ pub fn execute_with_receipt(request: &FetchRequest) -> FetchOutcome {
     }
 }
 
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn execute_repository(
     repo: &Repository,
     request: &FetchRequest,
@@ -296,6 +297,7 @@ fn effective_refspecs(configured: &git2::Remote<'_>) -> Result<(Vec<String>, boo
     Ok((specs, adjusted))
 }
 
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn validate_configuration(repo: &Repository, remote: &str) -> Result<Config, TrunkError> {
     if repo.state() != git2::RepositoryState::Clean {
         return Err(TrunkError::new(
@@ -658,6 +660,7 @@ struct SshAddress {
 }
 
 impl SshAddress {
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn parse(url: &str) -> Result<Option<Self>, TrunkError> {
         let (authority, path, scp) = if let Some(address) = url.strip_prefix("ssh://") {
             let (authority, path) = address
@@ -759,6 +762,7 @@ fn resolve_ssh(config: &Config, address: &SshAddress) -> Result<SshSettings, Tru
     ssh_settings(address, &effective, &defaults, home.as_deref())
 }
 
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn ssh_settings(
     address: &SshAddress,
     effective: &BTreeMap<String, Vec<String>>,
@@ -1029,6 +1033,7 @@ fn refspec_has_destination(spec: &git2::Refspec<'_>) -> bool {
         .is_some_and(|destination| !destination.is_empty())
 }
 
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn ref_updates(
     repo: &Repository,
     remote: &git2::Remote<'_>,
@@ -1146,6 +1151,7 @@ fn prune_guarded(
     Ok(())
 }
 
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn normalize_fetch_head_merge(
     repo: &Repository,
     config: &Config,
@@ -1420,6 +1426,7 @@ mod tests {
             remote
         }
 
+        #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
         fn with_redirect(repo: &Repository, commit: Oid, redirect_username: Option<&str>) -> Self {
             let listener = TcpListener::bind("127.0.0.1:0").unwrap();
             let address = listener.local_addr().unwrap();
@@ -3109,6 +3116,7 @@ mod tests {
     }
 
     #[test]
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn advances_other_refs_when_a_local_branch_rewind_is_refused() {
         let fixture = FetchFixture::new();
         execute(&fixture.request()).unwrap();

@@ -1952,6 +1952,7 @@ pub fn ensure_review_snapshot_inner(
 /// Returns the git error when the repository will not open, an anchor object
 /// is present and will not read, or its trees will not build, and whatever the
 /// store returns when the write fails.
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 pub fn recompute_staleness(
     store: &Store,
     canonical: &Path,

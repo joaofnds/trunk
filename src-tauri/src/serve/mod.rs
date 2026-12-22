@@ -477,6 +477,7 @@ impl Mode {
 /// end, and return the process exit code.
 #[cfg(unix)]
 #[must_use]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 pub fn run(arguments: &[String], environment: Environment) -> i32 {
     let Some(mode) = Mode::of(arguments) else {
         eprintln!("usage: trunk serve [--port <port>]");

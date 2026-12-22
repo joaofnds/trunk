@@ -206,6 +206,7 @@ impl Patch {
     ///
     /// Git's patch for the lines leaves out removed lines that lie past the range,
     /// so only what the commit left is read from it.
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn parse(text: &[u8]) -> Result<Option<Self>, TrunkError> {
         let mut old_path = None;
         let mut new_path = None;

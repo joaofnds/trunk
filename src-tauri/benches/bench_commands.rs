@@ -14,6 +14,7 @@ struct BenchRepo {
 
 /// Create a repo with an initial commit on main, then `branch_count` additional branches
 /// each with 2 extra commits. Produces a repo with many refs for `list_refs_inner` to enumerate.
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn make_repo_with_branches(branch_count: usize) -> BenchRepo {
     let (dir, repo) = support::init_repo_on_main();
     let sig = git2::Signature::now("Bench", "bench@test.com").unwrap();

@@ -246,6 +246,7 @@ pub enum MergeReadPurpose {
 /// `unclosed_conflict` when a conflict in the file never closes, `read_error` when
 /// the file will not read, and the git error when a blob or the attributes will not
 /// read.
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 pub fn get_merge_sides_inner(
     path: &str,
     file_path: &str,

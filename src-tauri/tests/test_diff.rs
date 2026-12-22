@@ -582,6 +582,7 @@ fn reflowed_paragraph_lines_carry_their_partner() {
 }
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn word_span_basic_pair() {
     let ctx = TestContext::builder()
         .with_file("greet.txt", "hello world\n")
@@ -1034,6 +1035,7 @@ fn diff_commit_respects_context_lines() {
 // misreads that line as top-level code and flips into "inside a string" for
 // everything after; seeded from the real file content it resolves correctly.
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn commit_diff_highlights_a_hunk_starting_mid_string_from_real_file_content() {
     let before = concat!(
         "fn build_sql() -> String {\n", // 1

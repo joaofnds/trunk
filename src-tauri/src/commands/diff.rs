@@ -1258,6 +1258,7 @@ fn binary_current_file_diff(file_path: &str, size: u64) -> FileDiff {
 }
 
 /// Both sides carry `id`, since the view shows the one version on both.
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn build_current_file_diff(file_path: &str, bytes: Vec<u8>, id: Option<String>) -> FileDiff {
     let text = String::from_utf8_lossy(&bytes);
     let lines: Vec<DiffLine> = text
@@ -1931,6 +1932,7 @@ mod enrich_tests {
     // the syntax class empty (grammar never built) while keeping the word-diff
     // emphasis that makes the change legible.
     #[test]
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn enrich_drops_markdown_syntax_but_keeps_word_emphasis() {
         let old_content = "the value is plain here\n";
         let new_content = "the value is **bold** `code` here\n";
@@ -2112,6 +2114,7 @@ mod enrich_tests {
     // parser is inside the string where it should be, and resumes as code once
     // the string actually closes.
     #[test]
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn enrich_highlights_a_hunk_that_starts_mid_string_from_real_side_content() {
         let new_content = concat!(
             "fn build_sql() -> String {\n",
@@ -2263,6 +2266,7 @@ mod enrich_tests {
     // file opens and closes a multi-line string; the second hunk starts after
     // the gap closes it, so its line must highlight as code, not string.
     #[test]
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn enrich_does_not_bleed_state_across_the_gap_between_two_hunks() {
         let content = concat!(
             "fn main() {\n",                     // 1
@@ -2349,6 +2353,7 @@ mod enrich_tests {
     // precedent the markdown test already asserts for grammar refusal, pinned
     // here for the "no content" reason instead.
     #[test]
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn enrich_produces_no_syntax_spans_when_side_content_is_unavailable() {
         let mut file_diffs = vec![FileDiff {
             path: "missing.rs".to_string(),
@@ -2411,6 +2416,7 @@ mod enrich_tests {
     // filter or TOCTOU drift) loses syntax spans on that line alone — a
     // correctly aligned neighbor is unaffected, and nothing panics.
     #[test]
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn enrich_drops_syntax_only_on_the_line_that_disagrees_with_side_content() {
         let new_content = "fn main() {\n    let x = 1;\n    let y = 2;\n}\n";
         let mut file_diffs = vec![FileDiff {

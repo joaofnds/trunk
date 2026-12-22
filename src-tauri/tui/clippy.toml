@@ -1,3 +1,5 @@
+too-many-lines-threshold = 50
+
 disallowed-methods = [
     { path = "std::time::Instant::now", reason = "take the time as an argument, so a test can drive it" },
     { path = "std::time::Instant::elapsed", reason = "take the time as an argument, so a test can drive it" },

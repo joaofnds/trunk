@@ -463,6 +463,7 @@ fn reply_line(id: u64, reply: Reply) -> Value {
     }
 }
 
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn seed(spec: RepoSpec) -> TestContext {
     let mut builder = TestContext::builder();
     builder.packed();

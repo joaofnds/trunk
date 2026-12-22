@@ -32,6 +32,7 @@ type Shape = (&'static str, fn() -> TestContext);
 /// Every repository shape a migrated placement test reads. Each builder is the one the
 /// original repository-building test used, moved rather than rewritten — a rewritten shape is
 /// a re-derivation of the repository, which is exactly what capturing exists to avoid.
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn shapes() -> Vec<Shape> {
     vec![
         ("linear-topology", linear_topology_repo),

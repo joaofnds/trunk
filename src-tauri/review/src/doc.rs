@@ -725,6 +725,7 @@ fn heading_scope(thread: &DocThread, start: u32, end: u32) -> (String, &'static 
 /// verb emit. Heading depth is the section's, not a parameter: an anchored
 /// thread sits under its `### file (sha)` group heading, the other two shapes
 /// under their `##` section.
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn emit_thread_section(out: &mut String, session: &RenderInput, target: &ThreadTarget) {
     use std::fmt::Write;
 
@@ -917,6 +918,7 @@ fn as_doc_threads(
 /// Returns a single `String` containing the full markdown document; never panics. The
 /// caller is responsible for the ≥1 thread gate — render does NOT defend
 /// against zero threads (it just produces a doc with empty sections).
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 pub fn render(session: &RenderInput) -> String {
     use std::fmt::Write;
 
@@ -1402,6 +1404,7 @@ mod tests {
     }
 
     #[test]
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn render_emits_all_sections_in_order() {
         // Section order: H1 + framing + refs (top) → anchored per-(file,
         // commit) → commit-level → no-target. All four buckets present.
@@ -1651,6 +1654,7 @@ mod tests {
     }
 
     #[test]
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn anchors_grouped_by_file_commit() {
         // Two comments on foo.rs@A + one on foo.rs@B + one on bar.rs@A →
         // THREE distinct (file, commit) groups → three heading occurrences.
@@ -1734,6 +1738,7 @@ mod tests {
     }
 
     #[test]
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn anchors_sorted_by_start_line() {
         // Three comments at start_lines 30, 10, 20 on the same (file, commit)
         // appear in 10, 20, 30 order in the output.

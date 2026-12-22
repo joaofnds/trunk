@@ -363,6 +363,7 @@ impl Identity {
     }
 }
 
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 async fn listen(
     port: u16,
     admission: Admission,

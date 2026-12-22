@@ -253,6 +253,7 @@ fn trailer_rule_for(section: &str) -> String {
 /// the moves the agent channel may make from it. The section comes from the
 /// document's own per-thread renderer (`trunk_review::doc::render_thread_section`),
 /// so a thread read alone and the same thread read in `show` are one format.
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 pub(crate) fn render_thread(
     store: &reviewdb::Store,
     canonical: &std::path::Path,

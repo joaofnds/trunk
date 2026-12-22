@@ -139,6 +139,7 @@ enum Routed {
     Published(Option<tauri::async_runtime::JoinHandle<()>>),
 }
 
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn route_changes<R: Runtime>(
     watched: &Path,
     roots: &[PathBuf],

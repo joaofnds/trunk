@@ -71,6 +71,7 @@ fn build_case(out: &Path, name: &str, body: &str, stage_all: bool) {
     }
 }
 
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn build(out: &Path) {
     build_case(
         out,

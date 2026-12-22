@@ -296,6 +296,7 @@ pub fn start_interactive_rebase_blocking(
 }
 
 /// Run `git rebase -i` over `todo_items`, answering whether it stopped at a commit.
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn run_interactive_rebase(
     repo: &git2::Repository,
     expected_source: &RebaseSource,

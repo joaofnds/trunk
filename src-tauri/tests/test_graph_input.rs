@@ -494,6 +494,7 @@ fn a_lane_claim_carrying_several_refs_names_the_local_branch_over_the_tag() {
 /// A ref the user hid takes its pill and its private history out of the graph, and leaves
 /// every other row exactly where the all-visible layout put it.
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn a_hidden_ref_drops_its_pill_and_the_commits_only_it_reaches() {
     let (topic, tip, root) = (oid(1), oid(2), oid(3));
     let source = GraphSource {

@@ -304,6 +304,7 @@ pub fn ensure_not_held(
 /// `worktree_at_risk` when the worktree may hold work and the user has not gone ahead,
 /// `worktree_not_removed` when the worktree will not prune, and `worktree_partly_removed`
 /// when it was unregistered but some of its files could not be deleted.
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 pub fn remove(
     repo: &Repository,
     branch: &str,

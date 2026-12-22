@@ -371,6 +371,7 @@ impl Build for GitCli {
 /// left on disk; a stash taken with HEAD detached; then a gitlink, an orphan branch, a
 /// branch renamed and deleted, rm and mv, a fast-forward merge, a hard reset and a final
 /// detach.
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn scenario(b: &mut dyn Build) {
     b.write("README.md", "# Parity\n");
     b.add_all();

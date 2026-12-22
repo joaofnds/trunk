@@ -83,6 +83,7 @@ impl CleanConversions {
         Ok(snapshot)
     }
 
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn read_git(repo: &git2::Repository, index: &Path, paths: &[&str]) -> Result<Self, TrunkError> {
         let deadline = Instant::now() + Duration::from_secs(30);
         let mut names = tempfile::tempfile().map_err(stage_error)?;

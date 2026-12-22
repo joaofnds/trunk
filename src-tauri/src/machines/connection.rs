@@ -124,6 +124,7 @@ impl Connection {
     /// server's first message, `UnexpectedEof` when the stream ended before it,
     /// `InvalidData` when that message omits its version, request size limit or beat
     /// interval, and a failure that needs a change when that version is not this one.
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     pub fn start(
         settings: &Settings,
         machine: &str,

@@ -526,6 +526,7 @@ fn the_resolved_attributes_file_selects_its_own_clean_filter() {
 
 #[cfg(unix)]
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn staging_keeps_a_private_index_private() {
     use std::os::unix::fs::{MetadataExt, PermissionsExt};
 
@@ -615,6 +616,7 @@ fn a_marker_attribute_change_invalidates_picks_built_for_the_old_regions() {
 }
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn a_linked_worktree_publishes_only_its_own_resolution() {
     use trunk_lib::commands::merge_editor::save_merge_result_inner;
     use trunk_lib::state::OpenRepos;

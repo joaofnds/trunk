@@ -108,6 +108,7 @@ const fn is_no_newline_marker(origin: char) -> bool {
 ///
 /// Each line becomes an addition, a deletion, context, or nothing, per the origin
 /// and selection table on `partial_patch_text`.
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn rewrite_hunk_lines(
     patch: &git2::Patch<'_>,
     hunk_idx: usize,

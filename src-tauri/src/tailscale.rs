@@ -167,6 +167,7 @@ impl Status {
     ///
     /// Returns why when it is not the client's status, or says Tailscale is not
     /// connected.
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     pub fn read(json: &[u8]) -> io::Result<Self> {
         let printed: Printed = serde_json::from_slice(json).map_err(|_| {
             unasked("Tailscale on this machine said something Trunk does not understand")

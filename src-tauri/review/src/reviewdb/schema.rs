@@ -468,6 +468,7 @@ fn migrate_in_transaction(conn: &Connection) -> Result<(), TrunkError> {
     Ok(())
 }
 
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn apply_pending(conn: &Connection) -> Result<(), TrunkError> {
     version_guard(conn)?;
 

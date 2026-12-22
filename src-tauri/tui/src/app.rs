@@ -635,6 +635,7 @@ impl App {
 
     /// Applies `action`, where a page is `page` rows of the focused pane, and returns the
     /// job it asks of the loop, if it asks one.
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     pub fn apply(&mut self, action: Action, page: usize) -> Option<Job> {
         self.notices.key_pressed();
 
@@ -1016,6 +1017,7 @@ const fn kept_offset(offset: usize, before: usize, after: usize) -> usize {
 }
 
 /// The sidebar's lines: each section that has refs, under a heading that counts them.
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn entries(refs: &Refs) -> Vec<Entry> {
     let local = refs
         .local

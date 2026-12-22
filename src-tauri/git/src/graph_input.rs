@@ -188,6 +188,7 @@ impl RefVisibility {
 /// The surviving OIDs keep the capture's order. A subsequence of a topological order is
 /// still topological over an ancestor-closed subset, so placement sees the walk it expects.
 #[must_use]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 pub fn apply_visibility(source: &GraphSource, visibility: &RefVisibility) -> GraphSource {
     if visibility.is_empty() {
         return source.clone();
@@ -345,6 +346,7 @@ fn page_oids(source: &GraphSource, offset: usize, limit: usize) -> &[Oid] {
     &oids[offset.min(oids.len())..offset.saturating_add(limit).min(oids.len())]
 }
 
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn hydrate(source: &GraphSource, assigned: &placement::Layout, page_oids: &[Oid]) -> GraphResult {
     let mut commits = Vec::with_capacity(page_oids.len());
     for &oid in page_oids {

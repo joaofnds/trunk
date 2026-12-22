@@ -12,6 +12,7 @@ use std::path::Path;
 /// printed it or the `AppImage` file holding it, so the agent reaches that
 /// binary's store and never a different `trunk` on its `PATH`.
 #[must_use]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 pub fn render(cli_binary: &Path) -> String {
     let exe = shell_word(cli_binary);
     let mut out = String::new();

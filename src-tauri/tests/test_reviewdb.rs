@@ -591,6 +591,7 @@ PRAGMA user_version = 1;
 ";
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn migrates_v1_to_v2_additively() {
     let dir = tempfile::tempdir().unwrap();
     {
@@ -696,6 +697,7 @@ fn deleting_a_held_thread_cascades_to_replies() {
 }
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn each_thread_gets_only_its_own_replies() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
@@ -2712,6 +2714,7 @@ fn a_v2_session_file_is_left_byte_identical_and_ignored() {
 use trunk_lib::commands::review::generate_review_doc_inner;
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn renders_a_stored_review() {
     let ctx = TestContext::builder()
         .with_file("a.txt", "alpha\nbeta\ngamma\n")
@@ -5021,6 +5024,7 @@ fn reconciliation_never_reclaims_a_current_pin() {
 /// problem — must not strand the rest of the batch. Those would keep their refs
 /// with no record, needing another reconciliation pass to be seen again.
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn one_undeletable_ref_does_not_strand_the_rest_of_the_batch() {
     let ctx = TestContext::builder()
         .with_file("a.txt", "one")

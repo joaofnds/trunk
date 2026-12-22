@@ -218,6 +218,7 @@ struct WalkNode {
 /// pushed first, then each parent as its last child goes out. libgit2 also files every
 /// commit into a list sorted by date first, which changes nothing here: only the tips' order
 /// in that list reaches the heap, and the list never reorders them.
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn walk_order(
     tips: &[git2::Oid],
     mut read: impl FnMut(git2::Oid) -> Result<(Vec<git2::Oid>, i64), TrunkError>,
@@ -389,6 +390,7 @@ pub fn capture_remembering(
     capture_with_worktree_reader(repo, memo, status::worktree_dirty)
 }
 
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn capture_with_worktree_reader(
     repo: &mut git2::Repository,
     memo: &CommitMemo,
@@ -573,6 +575,7 @@ mod tests {
 
     /// A history of merges, forks and commits sharing a second or going back in time, with
     /// branches, remote branches, lightweight and annotated tags on random commits.
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn populate_history(repo: &git2::Repository, seed: u64) {
         let tree_oid = repo.treebuilder(None).unwrap().write().unwrap();
         let tree = repo.find_tree(tree_oid).unwrap();

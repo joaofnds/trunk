@@ -315,6 +315,7 @@ impl BackgroundFetch {
         }
     }
 
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     async fn execute(
         &self,
         request: &WorkerRequest,
@@ -537,6 +538,7 @@ pub struct FetchContext<'a, R: Runtime> {
 ///
 /// # Panics
 /// Panics when a shared state lock is poisoned.
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 pub async fn fetch<R: Runtime>(
     path: &str,
     interval_ms: u64,
@@ -860,6 +862,7 @@ mod tests {
     }
 
     #[test]
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn deferred_checks_observe_capability_configuration_backoff_and_success_reset() {
         let mut freshness = Freshness::default();
         let config_a = vec!["config-a".to_owned()];
@@ -922,6 +925,7 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn a_deadline_kills_and_joins_the_worker_before_its_reservation_can_be_reused() {
         use std::io::BufRead;
         use std::os::unix::fs::PermissionsExt;
@@ -1030,6 +1034,7 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn a_deadline_covers_stdout_held_open_after_the_worker_exits() {
         use std::io::{BufRead, Read};
         use std::os::unix::fs::PermissionsExt;

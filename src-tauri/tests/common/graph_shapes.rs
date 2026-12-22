@@ -62,6 +62,7 @@ pub fn context_at(dir: tempfile::TempDir) -> TestContext {
 /// `BranchA` is merged back, freeing its column, and `BranchB` forks later off `Main-2`.
 /// `Main-3` keeps `BranchB` off HEAD's tip: a branch sitting directly on the tip is a linear
 /// continuation of it and takes the HEAD lane, which would leave nothing to place.
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 pub fn freed_column_reuse_repo() -> TestContext {
     let dir = tempfile::tempdir().unwrap();
     {
@@ -208,6 +209,7 @@ pub fn merge_two_parents_repo() -> TestContext {
 /// Two branches off one root, merged back: Root -> A1 on `main`, Root -> B1 on `branch-b`,
 /// Merge-AB on `main`. The shape pinned every commit to the *same* second, which is the
 /// arbitrary tie-break `.boris/CONTEXT.md` §Fixture repository rules out.
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 pub fn criss_cross_merge_repo() -> TestContext {
     let dir = tempfile::tempdir().unwrap();
     {
@@ -268,6 +270,7 @@ pub fn criss_cross_merge_repo() -> TestContext {
 
 /// A root, a commit on `main`, and `count` sibling branches off the root, all merged at once.
 /// `octopus_merge_compact` and `octopus_no_column_zero_theft` differ only in that count.
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn octopus_repo(branches: usize) -> TestContext {
     let dir = tempfile::tempdir().unwrap();
     {
@@ -719,6 +722,7 @@ pub fn two_stashes_one_parent_repo() -> TestContext {
 
 /// A stash whose parent is mid-chain: HEAD is detached at C1 while C2 occupies column 0
 /// between the stash and C1.
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 pub fn stash_on_mid_chain_repo() -> TestContext {
     let dir = tempfile::tempdir().unwrap();
     {
@@ -840,6 +844,7 @@ pub fn track_origin_main(repo: &git2::Repository) {
 }
 
 /// `main` at `base2`, `origin/main` three commits ahead on the same line.
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 pub fn behind_upstream_repo() -> TestContext {
     let dir = tempfile::tempdir().unwrap();
     {

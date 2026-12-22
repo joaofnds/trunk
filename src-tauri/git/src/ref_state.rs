@@ -18,6 +18,7 @@ impl RefState {
     /// # Errors
     ///
     /// Returns repository reference, configuration or reflog errors.
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     pub fn read(repo: &git2::Repository) -> Result<Self, TrunkError> {
         let mut refs = repo
             .references()?
@@ -123,6 +124,7 @@ fn identity(reference: &git2::Reference<'_>) -> (Vec<u8>, Vec<u8>) {
 mod tests {
     use super::RefState;
 
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn repository_with_two_upstream_destinations() -> (tempfile::TempDir, git2::Repository) {
         let directory = tempfile::tempdir().unwrap();
         let repo = git2::Repository::init_bare(directory.path()).unwrap();

@@ -252,6 +252,7 @@ impl Walk {
     /// below. A position goes on to each version below, from what a hunk replaced
     /// where it touches one the change owns. A hunk a merged-in commit made is that
     /// commit's to follow, so the position passes it by.
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn step(&mut self, version: &UncommittedVersion, carried: Carried) -> Result<(), TrunkError> {
         let diffs = version
             .below

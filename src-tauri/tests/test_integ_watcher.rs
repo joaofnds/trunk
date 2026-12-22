@@ -226,6 +226,7 @@ fn ignored_untracked_writes_emit_no_repository_change() {
 }
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn unreadable_index_preserves_ignored_notifications_and_invalidates_the_capture() {
     let context = common::context::TestContext::builder()
         .with_file("tracked.txt", "tracked")

@@ -1243,6 +1243,7 @@ mod creating_a_branch_over_uncommitted_changes {
 }
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn list_refs_ahead_behind_tracking() {
     // Create a repo with a local branch ahead of its tracking remote branch
     let remote_dir = tempfile::tempdir().unwrap();

@@ -21,6 +21,7 @@ use trunk_tui::clock;
 use trunk_tui::rails::Glyphs;
 use trunk_tui::{loader, terminal, ui};
 
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let [repo, width, height, rest @ ..] = args.as_slice() else {
@@ -166,6 +167,7 @@ struct Sprite {
     dashed: bool,
 }
 
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn sprite_of(glyph: char) -> Option<Sprite> {
     /// Lines a combined glyph draws, from U+F5DA, in kitty's order.
     const COMBINED: [&[&str]; 20] = [
@@ -227,6 +229,7 @@ fn sprite_of(glyph: char) -> Option<Sprite> {
     Some(Sprite { lines, dot, dashed })
 }
 
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn draw(sprite: &Sprite, colour: &str, background: &str) -> String {
     // One cell, 60 by 135: the ratio of a 13px monospace cell at a line height of 1.35.
     let (width, height) = (60.0_f32, 135.0_f32);

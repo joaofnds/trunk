@@ -266,6 +266,10 @@ fn open_lane(
 /// own size, so a chain longer than that cannot be history and is a bug in
 /// whatever built the input rather than a shape to render.
 #[must_use]
+#[expect(
+    clippy::too_many_lines,
+    reason = "the graph mutation ledger anchors on these lines, and moving them voids its measured verdicts"
+)]
 pub fn assign_lanes(input: &PlacementInput) -> Layout {
     // active_lanes[col] = Some((oid, dashed)) → col is tracking that oid's chain
     // The dashed flag is set by the commit that creates/takes over the lane.

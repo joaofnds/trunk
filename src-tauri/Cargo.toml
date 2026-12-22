@@ -216,19 +216,6 @@ comparison_chain = "allow"
 # an enum changes the JSON both sides agree on, for no gain to either.
 struct_excessive_bools = "allow"
 
-# One site is argued for here. TRUNK-157 split the other eight this lint found, and
-# with the lint off for the whole workspace, other functions have grown past the
-# limit since. None of those is argued for.
-#
-# `assign_lanes` in `git/src/placement.rs` is 231 lines, and 30 of the commit-graph
-# mutation ledger's 65 anchors are exact source lines inside it, each carrying a
-# measured killed/survives verdict. Extracting those lines invalidates the anchors
-# and the evidence behind them. Splitting it is its own task, with the re-anchor
-# and re-measure the graph rules require; it is not a lint fix.
-#
-# A function over the limit is split, not added here.
-too_many_lines = "allow"
-
 # On macOS rustc keeps a debug build's object files for their debug info, under new names at
 # every build, and deletes none, so a build with debug info grows the target without bound. A
 # panic still names its file and line. scripts/test_machine_hygiene.py holds every profile to it.

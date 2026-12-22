@@ -696,6 +696,7 @@ impl Repo {
     /// helper commit do end with one. The reflog entry is rewritten under the pinned
     /// signature, because the ref update logs under the config identity and the wall
     /// clock. Panics when there is nothing to stash, where git would make no stash.
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     pub fn stash(&mut self, sig: Signature, msg: &str, include_untracked: bool) -> Oid {
         let head = self.repo.head().expect("a stash needs a HEAD");
         let head_commit = head.peel_to_commit().expect("HEAD points at a commit");

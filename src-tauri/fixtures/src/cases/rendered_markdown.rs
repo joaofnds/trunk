@@ -97,6 +97,7 @@ fn table_rows(changed_at: usize, text: &str) -> String {
         .to_owned()
 }
 
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn build(out: &Path) {
     let mut repo = Repo::init(&out.join("rendered-markdown"), "main", FIXTURE);
     repo.config("commit.gpgsign", "false");

@@ -211,6 +211,7 @@ fn completed_fetch_and_drained_watcher_delivery_publish_each_ref_change_once() {
 }
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn terminal_ref_changes_publish_while_a_foreground_owner_is_held() {
     let fixture = RemoteFixture::new();
     let mut harness = Harness::setup();
@@ -546,6 +547,7 @@ fn has_ref(graph: &Value, name: &str) -> bool {
 }
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn a_shared_ref_update_preserves_each_worktrees_head_dirtiness_and_visibility() {
     let fixture = RemoteFixture::new();
     let linked = LinkedWorktree::new(&fixture);
@@ -733,6 +735,7 @@ fn uncached_visibility_capture_is_stamped_for_the_next_unchanged_fetch() {
 }
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn each_linked_worktree_fetches_its_private_destination_and_fetch_head() {
     let fixture = RemoteFixture::new();
     let linked = LinkedWorktree::new(&fixture);
@@ -804,6 +807,7 @@ fn remote_outcome<'a>(report: &'a Value, remote: &str) -> &'a Value {
 }
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn a_failed_remote_backs_off_while_healthy_updates_are_published() {
     let fixture = RemoteFixture::new();
     fixture
@@ -911,6 +915,7 @@ fn a_failed_remote_backs_off_while_healthy_updates_are_published() {
 }
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn failed_and_unsupported_remotes_before_origin_do_not_preserve_stale_fetch_head() {
     let fixture = RemoteFixture::new();
     let repo = fixture.clone();
@@ -981,6 +986,7 @@ fn failed_and_unsupported_remotes_before_origin_do_not_preserve_stale_fetch_head
 }
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn a_successful_manual_fetch_clears_failure_and_suppresses_an_immediate_background_check() {
     let fixture = RemoteFixture::new();
     let repo = fixture.clone();
@@ -1056,6 +1062,7 @@ fn a_successful_manual_fetch_clears_failure_and_suppresses_an_immediate_backgrou
 }
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn a_successful_manual_pull_resets_only_its_healthy_upstream_remote() {
     let fixture = RemoteFixture::new();
     fixture
@@ -1207,6 +1214,7 @@ mod cancellation {
     }
 
     impl BlockedWorker {
+        #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
         fn setup(events: Sender<FetchEvent>) -> Self {
             let dir = tempfile::tempdir().unwrap();
             let ready = dir.path().join("ready");
@@ -1422,6 +1430,7 @@ mod cancellation {
     }
 
     #[test]
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn closing_a_blocked_fetch_cannot_publish_or_freshen_the_reopened_session() {
         let fixture = RemoteFixture::new();
         let repo = fixture.clone();
@@ -1483,6 +1492,7 @@ mod cancellation {
     }
 
     #[test]
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn cancellation_survives_a_fetch_metadata_repair_failure() {
         let fixture = RemoteFixture::new();
         let repo = fixture.clone();
@@ -1545,6 +1555,7 @@ mod cancellation {
     }
 
     #[test]
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn cancellation_joins_a_blocked_worker_and_its_descendant_before_the_next_job() {
         let fixture = RemoteFixture::new();
         let other = RemoteFixture::new();
@@ -1707,6 +1718,7 @@ mod cancellation {
     }
 
     #[test]
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn a_local_edit_remains_observable_while_a_background_fetch_is_blocked() {
         let fixture = RemoteFixture::new();
         let repo = fixture.clone();
@@ -1817,6 +1829,7 @@ mod cancellation {
     }
 
     #[test]
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn head_config_and_stash_changes_remain_observable_while_a_fetch_is_blocked() {
         let fixture = RemoteFixture::new();
         let mut repo = fixture.clone();

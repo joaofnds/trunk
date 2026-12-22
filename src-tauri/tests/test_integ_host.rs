@@ -77,6 +77,7 @@ fn the_real_handler_list_registers_on_a_mock_runtime() {
 }
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn an_unchanged_background_fetch_preserves_the_cached_capture() {
     let source = TestContext::builder()
         .with_file("README.md", "hello")
@@ -392,6 +393,7 @@ fn search_rejects_the_revision_from_before_a_branch_was_hidden() {
 /// the commands, the file listing crosses divergent branches with no ancestry,
 /// and the single-file diff carries hunks in Base → Target direction.
 #[test]
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn compare_commands_answer_over_ipc() {
     let ctx = TestContext::builder()
         .with_file("a.txt", "one\n")

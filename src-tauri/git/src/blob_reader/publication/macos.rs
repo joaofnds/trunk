@@ -31,6 +31,7 @@ impl WorkingTreeEdit<'_> {
         self.publish_with_exchange(repo, bytes, exchange_original)
     }
 
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn publish_with_exchange(
         self,
         repo: &git2::Repository,
@@ -165,6 +166,7 @@ impl WorkingTreeEdit<'_> {
     // Exchange back without ever vacating the working pathname. If an intervening
     // rename wins the race with rollback, put its file back when the path is still
     // ours to restore. Both entries stay reachable even if the process exits.
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn undo_exchange(
         &self,
         entry: Dir,

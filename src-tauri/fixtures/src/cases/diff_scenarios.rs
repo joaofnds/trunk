@@ -161,6 +161,7 @@ fn build(out: &Path) {
     );
 }
 
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn base_files(s: &mut Scenarios) {
     s.write(
         "SCENARIO.md",
@@ -396,6 +397,7 @@ Uma lista dentro de um bloco de código:
     );
 }
 
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn code_scenarios(s: &mut Scenarios) {
     s.sub("code/metrics.rs", "scale: 64 }", "scale: 63 }");
     s.commit(
@@ -537,6 +539,7 @@ fn code_scenarios(s: &mut Scenarios) {
     );
 }
 
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn markdown_scenarios(s: &mut Scenarios) {
     s.sub(
         "docs/guide.md",
@@ -727,6 +730,7 @@ minutes without a single shared counter between them.",
     );
 }
 
+#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn structural_scenarios(s: &mut Scenarios) {
     s.write(
         "code/pipeline.go",

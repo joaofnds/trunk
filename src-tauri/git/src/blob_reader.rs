@@ -322,6 +322,7 @@ impl ResolutionFile {
     /// # Errors
     ///
     /// Refuses linked parents and working entries Git cannot stage as a file.
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     pub fn read(repo: &git2::Repository, input: &str) -> Result<Self, TrunkError> {
         use cap_fs_ext::MetadataExt;
         let path = ValidatedRelativePath::parse(input)?;
