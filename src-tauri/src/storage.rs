@@ -1,6 +1,5 @@
 //! Shared durable-file primitives: atomic JSON writes and corrupt-file
-//! quarantine. Both the review-session store and the prefs store persist
-//! JSON files; this module keeps the durability behavior in one place.
+//! quarantine, for the preferences and the record of a pending update.
 
 use std::fs::{self, File};
 use std::io::Write;

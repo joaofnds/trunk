@@ -13,9 +13,8 @@ use trunk_git::blob_reader::WorkingTreeFile;
 
 /// Why a comment no longer resolves against the repo.
 ///
-/// `PascalCase` strings, NO `rename_all`, mirroring `Source`/`Side`
-/// (`types.rs:295-305`); the TS `OrphanReason` union (`types.ts:311`) mirrors these
-/// variant names string-for-string.
+/// `PascalCase` strings, NO `rename_all`, as `Source` and `Side` have; the TS
+/// `OrphanReason` union mirrors these variant names string-for-string.
 #[derive(Debug, Serialize, Clone, PartialEq, Eq)]
 pub enum OrphanReason {
     /// The anchor/comment's commit is unknown to the repo (or its oid is unparseable).
@@ -33,7 +32,7 @@ pub enum OrphanReason {
 /// Per-comment resolvability.
 ///
 /// Serialize, `snake_case` fields; `reason` is `None` (JSON `null`) when resolvable.
-/// Mirrors the TS `CommentResolution` interface (`types.ts:315-319`) — do NOT
+/// Mirrors the TS `CommentResolution` interface — do NOT
 /// `skip_serializing_if` `reason`, the TS side expects the field present-and-null.
 #[derive(Debug, Serialize, Clone, PartialEq, Eq)]
 pub struct CommentResolution {

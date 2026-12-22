@@ -817,9 +817,6 @@ fn emit_thread_section(out: &mut String, session: &RenderInput, target: &ThreadT
 /// `workdir` and `repo_dir` are the caller's two path facts: the app takes them from
 /// its open repo, the CLI from discovery — neither reads repository content for the doc.
 ///
-/// The excerpt source still replays diffs live; flipping it to the stored
-/// excerpt rows is milestone 2's, paired with the ref pruning that needs it.
-///
 /// The zero-thread gate lives here, not in `render`: that pure renderer
 /// assumes >= 1 and has no defensive branch.
 ///
@@ -3301,13 +3298,6 @@ mod tests {
     #[test]
     fn sanitize_heading_text_replaces_newlines_with_spaces() {
         assert_eq!(sanitize_heading_text("foo\nbar\r\nbaz"), "foo bar  baz");
-    }
-
-    // Suppress unused-helper warning while task 3 is still pending.
-    #[test]
-    fn _empty_commit_helper_is_used() {
-        let (_dir, repo) = make_repo();
-        let _ = empty_commit(&repo, "R", &[]);
     }
 
     /// The CLI's `thread` verb prints one thread on its own, and an agent must
