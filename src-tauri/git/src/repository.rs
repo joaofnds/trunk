@@ -64,12 +64,12 @@ pub fn is_repo_dirty(repo: &git2::Repository) -> Result<bool, git2::Error> {
 ///
 /// # Errors
 ///
-/// Returns the git error when the status walk fails.
+/// Returns the git error when the index will not read.
 pub fn has_unmerged_paths(repo: &git2::Repository) -> Result<bool, TrunkError> {
-    let statuses = repo.statuses(None).map_err(TrunkError::from)?;
-    Ok(statuses
-        .iter()
-        .any(|s| s.status().contains(git2::Status::CONFLICTED)))
+    let mut index = repo.index()?;
+    index.read(false)?;
+
+    Ok(index.has_conflicts())
 }
 
 /// Where the stash entry `oid` sits in the stash list now, or `None` when it is gone.
