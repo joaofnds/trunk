@@ -48,17 +48,28 @@ function stopsShortOfMarker(node: OverlayNode | undefined): boolean {
 	return node.isStash || node.isWip || (node.isBranchTip && node.isMerge);
 }
 
+/** The node a connection ends on, or undefined where it runs off the loaded page
+ *  through a row whose own node sits in another column. Each row holds one node. */
+function nodeAt(
+	nodeByRow: ReadonlyMap<number, OverlayNode>,
+	column: number,
+	row: number,
+): OverlayNode | undefined {
+	const node = nodeByRow.get(row);
+	return node?.x === column ? node : undefined;
+}
+
 // ─── Path builder ─────────────────────────────────────────────────────────────
 
 function buildPath(
 	conn: OverlayConnection,
-	nodeByPos: Map<string, OverlayNode>,
+	nodeByRow: ReadonlyMap<number, OverlayNode>,
 	ctx: PathContext,
 ): OverlayPath {
 	const { cx, cy, R, dotRadius } = ctx;
 
-	const childNode = nodeByPos.get(`${conn.childX},${conn.childY}`);
-	const parentNode = nodeByPos.get(`${conn.parentX},${conn.parentY}`);
+	const childNode = nodeAt(nodeByRow, conn.childX, conn.childY);
+	const parentNode = nodeAt(nodeByRow, conn.parentX, conn.parentY);
 
 	/** Direction of travel from the child row to the parent row */
 	const rowSign = Math.sign(conn.parentY - conn.childY);
@@ -157,19 +168,9 @@ export function buildOverlayPaths(
 	settings: GraphDisplaySettings = DEFAULT_GRAPH_SETTINGS,
 ): OverlayPath[] {
 	const ctx = makePathContext(settings);
-	const { connections, nodes } = data;
+	const nodeByRow = new Map(data.nodes.map((node) => [node.y, node]));
 
-	// Build position→node map for O(1) lookups
-	const nodeByPos = new Map<string, OverlayNode>();
-	for (const node of nodes) {
-		nodeByPos.set(`${node.x},${node.y}`, node);
-	}
-
-	const result: OverlayPath[] = [];
-	for (const conn of connections) {
-		result.push(buildPath(conn, nodeByPos, ctx));
-	}
-	return result;
+	return data.connections.map((conn) => buildPath(conn, nodeByRow, ctx));
 }
 
 // ─── WIP marker ───────────────────────────────────────────────────────────────
