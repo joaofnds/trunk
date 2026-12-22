@@ -3,6 +3,7 @@ import type {
 	FileChange,
 	FileHistories,
 	FileHistoryPage,
+	FileStart,
 	HistoryScope,
 	Pressed,
 } from "../../lib/file-history.js";
@@ -38,7 +39,7 @@ export class FakeFileHistories implements FileHistories {
 	readonly askedPresses: ShownLines[] = [];
 	readonly askedStarts: ShownFile[] = [];
 	readonly #presses = new Map<string, Pressed | Error>();
-	readonly #starts = new Map<string, readonly FileAtCommit[] | Error>();
+	readonly #starts = new Map<string, readonly FileStart[] | Error>();
 
 	seedPress(shown: ShownLines, pressed: Pressed): void {
 		this.#presses.set(pressKeyOf(shown), pressed);
@@ -48,7 +49,7 @@ export class FakeFileHistories implements FileHistories {
 		this.#presses.set(pressKeyOf(shown), new Error(message));
 	}
 
-	seedStarts(shown: ShownFile, starts: readonly FileAtCommit[]): void {
+	seedStarts(shown: ShownFile, starts: readonly FileStart[]): void {
 		this.#starts.set(startsKeyOf(shown), starts);
 	}
 
@@ -142,7 +143,7 @@ export class FakeFileHistories implements FileHistories {
 		return pressed ?? { status: "pressed", steps: [], starts: [] };
 	}
 
-	async fileStarts(shown: ShownFile): Promise<readonly FileAtCommit[]> {
+	async fileStarts(shown: ShownFile): Promise<readonly FileStart[]> {
 		this.askedStarts.push(shown);
 		await this.#wait();
 

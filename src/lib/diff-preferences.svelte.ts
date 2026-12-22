@@ -62,6 +62,7 @@ export class DiffPreferences {
 	#wordWrap = $state(DEFAULT_SETTINGS.wordWrap);
 	#lineCredit = $state(DEFAULT_SETTINGS.lineCredit);
 	#blameOptions = $state.raw(DEFAULT_SETTINGS.blameOptions);
+	#blameColumn = $state(false);
 
 	constructor(settings: DiffSettings) {
 		this.#layoutMode = settings.layoutMode;
@@ -146,6 +147,12 @@ export class DiffPreferences {
 		return this.#lineCredit;
 	}
 
+	/** Whether diffs show who last changed each line. It starts off at every
+	 *  launch, since each file shown with it costs a read of its blame. */
+	get blameColumn(): boolean {
+		return this.#blameColumn;
+	}
+
 	/** How blame reads the lines of the repository at `repoPath`. */
 	blameOptions(repoPath: string): BlameOptions {
 		return this.#blameOptions[repoPath] ?? GIT_BLAME_OPTIONS;
@@ -188,6 +195,10 @@ export class DiffPreferences {
 	changeLineCredit(shown: boolean): void {
 		this.#lineCredit = shown;
 		save(setDiffLineCredit(shown));
+	}
+
+	changeBlameColumn(shown: boolean): void {
+		this.#blameColumn = shown;
 	}
 
 	changeBlameOptions(repoPath: string, options: BlameOptions): void {

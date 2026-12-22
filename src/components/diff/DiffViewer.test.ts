@@ -901,7 +901,11 @@ describe("DiffViewer when the reader switches view", () => {
 			props: { ...inCommit, commitOid: "aaaa" },
 		});
 
-		await rerender({ ...inCommit, commitOid: "bbbb", openAtLine: 3003 });
+		await rerender({
+			...inCommit,
+			commitOid: "bbbb",
+			openAt: { path: inCommit.selectedPath, oldLine: null, newLine: 3003 },
+		});
 
 		expect(await screen.findAllByText("line 3003")).not.toHaveLength(0);
 		expect(viewportOf(container).scrollTop).toBe(line3003InHunks);

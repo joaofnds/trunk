@@ -32,11 +32,13 @@ import {
 import { Comparison } from "../lib/comparison.svelte.js";
 import { resolveDiffTarget } from "../lib/diff-in-view.js";
 import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
+import type { ReadingLine } from "../lib/diff-rows.js";
 import { errorMessage, reportErrorToast } from "../lib/error-report.js";
 import type { FinderPurpose } from "../lib/file-finder.js";
 import { GitFileHistories } from "../lib/file-history.js";
 import {
 	FileHistoryVisit,
+	type FileVersion,
 	type PressTarget,
 } from "../lib/file-history-visit.svelte.js";
 import {
@@ -50,7 +52,12 @@ import { GitFileVersions, VersionRead } from "../lib/file-version.svelte.js";
 import { openFocusedFind } from "../lib/find-scope.js";
 import { inertWhile } from "../lib/inert-while.js";
 import { isTrunkError, safeInvoke } from "../lib/invoke.js";
-import { focusInEditable, keyInDialog } from "../lib/keyboard.js";
+import {
+	focusInEditable,
+	keyChord,
+	keyInDialog,
+	onMac,
+} from "../lib/keyboard.js";
 import { type LoadedDiff, modeFor } from "../lib/loaded-diffs.js";
 import {
 	failedForNoConnection,
@@ -379,6 +386,7 @@ $effect(() => {
 // DiffPanel ref for jump-to-range scroll+highlight.
 let diffPanelRef = $state<{
 	openFind(): void;
+	readingLine(): ReadingLine | null;
 	jumpToThread: (
 		thread: Thread,
 		startLine: number,
@@ -749,7 +757,10 @@ async function openHistoryCommit(oid: string, path: string) {
 // A file's history through its renames, and the version of the file the reader
 // stepped to in it, which takes the center over the diff they came from.
 const fileHistory = $derived(
-	new FileHistoryVisit({ histories: new GitFileHistories(repoPath) }),
+	new FileHistoryVisit({
+		histories: new GitFileHistories(repoPath),
+		diff: () => diffName,
+	}),
 );
 const fileVersions = $derived(new GitFileVersions(repoPath));
 const versionShown = $derived(fileHistory.version !== null);
@@ -768,7 +779,10 @@ $effect(() => {
 		if (rightPaneCollapsed && !reviewMode) onrightpanecollapsedchange(false);
 	});
 });
-let fileVersionView = $state<{ openFind(): void } | null>(null);
+let fileVersionView = $state<{
+	openFind(): void;
+	readingLine(): ReadingLine | null;
+} | null>(null);
 
 function pressHistory(target: PressTarget) {
 	historyPath = null;
@@ -779,10 +793,19 @@ function pressFileHistory(shown: ShownFile) {
 	pressHistory({ kind: "file", shown });
 }
 
-/** Presses for the history of a file a commit's or a comparison's list shows,
- *  on the side its diff would name, so the two agree on what is open. */
-function pressListedFileHistory(sides: DiffSides, file: ChangedFile) {
-	const shown = shownFileOf(sides, file);
+/** Opens the diff of a file a commit's or a comparison's list shows, then
+ *  presses for its history beside it, on the side that diff names. */
+function pressListedFileHistory(
+	sides: DiffSides,
+	file: ChangedFile,
+	{ ofCommit }: { ofCommit: boolean },
+) {
+	const path = fileKey(file);
+	void (ofCommit
+		? handleCommitFileSelect(path)
+		: handleCompareFileSelect(path));
+
+	const shown = shownFileOf(sides, file, { ofCommit });
 	if (shown !== null) pressFileHistory(shown);
 }
 
@@ -792,11 +815,127 @@ function toggleShownFileHistory(shown: ShownFile) {
 	else pressFileHistory(shown);
 }
 
+/** Where the reader stood when they went from a history to the graph: the
+ *  version and the diff on show, each with the line at its top. */
+interface LeftPlace {
+	readonly version: FileVersion | null;
+	readonly versionLine: ReadingLine | null;
+	readonly diff: string | null;
+	readonly diffLine: ReadingLine | null;
+}
+let leftPlace = $state.raw<LeftPlace | null>(null);
+let returning = $state(false);
+
+// The diff opens at the line it was left at only on the way back to it.
+$effect(() => {
+	if (leftPlace === null || returning || fileHistory.canReturn) return;
+	if (diffName !== leftPlace.diff) leftPlace = null;
+});
+
 function showVersionInGraph(commit: string) {
-	fileHistory.close();
+	leftPlace = {
+		version: fileHistory.version,
+		versionLine: fileVersionView?.readingLine() ?? null,
+		diff: diffName,
+		diffLine: diffPanelRef?.readingLine() ?? null,
+	};
+	const diff = shownDiff;
+	fileHistory.leave(() =>
+		diff === null ? Promise.resolve() : reopenDiff(diff),
+	);
 	handleDiffClose();
 	if (reviewMode) void handleReviewJumpToCommit(commit);
 	else void navigateToCommit(commit);
+}
+
+/** Goes back to where the reader came from: the history they left for the
+ *  graph, or the diff under the version they read. Reports whether there was
+ *  anywhere to go. */
+function goBack(): boolean {
+	if (fileHistory.canReturn) {
+		void returnToHistory();
+		return true;
+	}
+	if (!versionShown) return false;
+
+	void fileHistory.backToDiff();
+	return true;
+}
+
+async function returnToHistory() {
+	returning = true;
+	try {
+		await fileHistory.returnToHistory();
+	} finally {
+		returning = false;
+	}
+}
+
+/** A diff the center shows, by what opens it again. */
+type ShownDiff =
+	| {
+			readonly kind: "comparison";
+			readonly selection: SelectionState;
+			readonly path: string;
+	  }
+	| { readonly kind: "commit"; readonly commit: string; readonly path: string }
+	| { readonly kind: "working tree"; readonly selection: StagingFileSelection }
+	| { readonly kind: "current file"; readonly path: string };
+
+const shownDiff = $derived.by((): ShownDiff | null => {
+	if (selectedCompareFile !== null && requestedCompare !== null) {
+		const selection = {
+			selectedOid: requestedCommitOid,
+			compare: requestedCompare,
+		};
+		return { kind: "comparison", selection, path: selectedCompareFile };
+	}
+	if (selectedCommitFile !== null && selectedCommitOid !== null)
+		return {
+			kind: "commit",
+			commit: selectedCommitOid,
+			path: selectedCommitFile,
+		};
+	if (selectedFile !== null)
+		return {
+			kind: "working tree",
+			selection: { path: selectedFile.path, kind: selectedFile.kind },
+		};
+	if (selectedCurrentFile !== null)
+		return { kind: "current file", path: selectedCurrentFile };
+
+	return null;
+});
+const diffName = $derived(
+	shownDiff === null ? null : JSON.stringify(shownDiff),
+);
+/** What the diff on show holds that no commit does, as its history names it. */
+const uncommittedLabel = $derived.by((): string | null => {
+	if (shownDiff?.kind === "working tree") return "Uncommitted changes";
+	if (shownDiff?.kind === "current file") return "Current file";
+	if (shownDiff?.kind === "commit" && commitDetail?.is_stash)
+		return "Stashed changes";
+	return null;
+});
+
+async function reopenDiff(diff: ShownDiff): Promise<void> {
+	switch (diff.kind) {
+		case "comparison":
+			await applySelection(diff.selection);
+			await handleCompareFileSelect(diff.path);
+			return;
+		case "commit":
+			await selectCommitIdempotent(diff.commit, {
+				kind: "history",
+				path: diff.path,
+			});
+			return;
+		case "working tree":
+			await handleFileSelect(diff.selection.path, diff.selection.kind);
+			return;
+		case "current file":
+			await openCurrentFile(diff.path);
+	}
 }
 
 async function openRequestedCommitFile(request: CommitFileRequest) {
@@ -2481,6 +2620,42 @@ $effect(() => {
 	return () => window.removeEventListener("keydown", handleKeydown);
 });
 
+// The keys and the mouse button that move between a file's versions and back to
+// where the reader was, wherever the focus is, so a click into the code leaves
+// them working.
+const MOUSE_BACK = 3;
+$effect(() => {
+	const active = () => tabActive && !isUpdateFrozen() && !showRebaseEditor;
+
+	function handleHistoryKeys(e: KeyboardEvent) {
+		if (!active() || e.defaultPrevented || keyInDialog(e)) return;
+		if (focusInEditable(document.activeElement)) return;
+
+		const chord = keyChord(e);
+		if (chord === (onMac() ? "Meta+[" : "Alt+ArrowLeft")) {
+			if (goBack()) e.preventDefault();
+		} else if (historyListed && chord === "Ctrl+n") {
+			e.preventDefault();
+			void fileHistory.older();
+		} else if (historyListed && chord === "Ctrl+p") {
+			e.preventDefault();
+			void fileHistory.newer();
+		}
+	}
+
+	function handleBackButton(e: MouseEvent) {
+		if (e.button !== MOUSE_BACK || !active() || keyInDialog()) return;
+		if (goBack()) e.preventDefault();
+	}
+
+	window.addEventListener("keydown", handleHistoryKeys);
+	window.addEventListener("mouseup", handleBackButton);
+	return () => {
+		window.removeEventListener("keydown", handleHistoryKeys);
+		window.removeEventListener("mouseup", handleBackButton);
+	};
+});
+
 // Single MessageEditor instance hosted here. The title is a $props on
 // MessageEditor set BEFORE open(), so we flip a reactive $state var per
 // operation: "Merge commit message" for merge, "Revert commit message" for revert.
@@ -2748,6 +2923,7 @@ async function handleRebaseStart(
 				>
 					<FileHistoryPanel
 						visit={fileHistory}
+						{uncommittedLabel}
 						onshowcommit={showVersionInGraph}
 					/>
 				</div>
@@ -2921,10 +3097,13 @@ async function handleRebaseStart(
 													}
 												: closeDiff}
 											backLabel={reviewMode ? "Review" : null}
-											onopencredit={(author) =>
-												void fileHistory.showLastChange(author)}
-											onopenbefore={(author) =>
-												void fileHistory.showBeforeChange(author)}
+											openAt={leftPlace !== null && leftPlace.diff === diffName
+												? leftPlace.diffLine
+												: null}
+											onopencredit={(author, shown) =>
+												void fileHistory.showLastChange(author, shown)}
+											onopenbefore={(author, shown) =>
+												void fileHistory.showBeforeChange(author, shown)}
 											onfilehistory={toggleShownFileHistory}
 											fileHistoryOpen={(shown) =>
 												fileHistory.presses({ kind: "file", shown })}
@@ -3035,6 +3214,7 @@ async function handleRebaseStart(
 												after: afterRev("commit", comparisonTarget.oid),
 											},
 											file,
+											{ ofCommit: false },
 										)}
 									target={comparisonTarget}
 									fileDiffs={comparison.details.files}
@@ -3071,6 +3251,7 @@ async function handleRebaseStart(
 										after: afterRev("commit", commitDetail.oid),
 									},
 									file,
+									{ ofCommit: true },
 								)}
 							oncompareparent={(parentOid) =>
 								handleCompareParent(commitDetail.oid, parentOid)}
@@ -3301,6 +3482,12 @@ async function handleRebaseStart(
 					read={versionRead}
 					{repoPath}
 					{diffPreferences}
+					{contentMode}
+					{oncontentmodechange}
+					resumeAt={leftPlace !== null &&
+					leftPlace.version === fileHistory.version
+						? leftPlace.versionLine
+						: null}
 					{reviewFilter}
 					keysActive={tabActive}
 				/>

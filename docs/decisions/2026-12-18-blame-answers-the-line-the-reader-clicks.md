@@ -46,8 +46,10 @@ absent file have no earlier version, so nothing is credited there.
 Clicking the credit adds a blame column beside the line numbers, which groups
 adjacent lines changed by the same commit and repeats the credit at the top after a
 scroll. It leaves the change rail, word highlights, syntax colors and comment markers
-as they are, and it colors nothing by age. Closing it removes every mark, and the
-next file opens without it.
+as they are, and it colors nothing by age. Closing it removes every mark. The
+column is one choice for every diff, so it stays open from file to file and in the
+versions a history opens until the reader closes it (João, 2026-12-22). Until then the
+next file opened without it.
 
 A line's history, and later a range's or a selected piece of text's, opens in the
 right pane where commit details show. It opens below the code instead when the right

@@ -42,6 +42,7 @@ pub async fn file_history(
     let query = FileHistoryQuery {
         commit,
         path: file_path.as_ref(),
+        since: None,
         skip,
         limit: PAGE,
     };
@@ -153,7 +154,7 @@ pub async fn history_press<R: Runtime>(
 }
 
 /// The commits and paths File history of `file_path`, as the view's `side` shows
-/// it, reads from. An empty list means nothing below the side was ever committed.
+/// it, reads from, each with the change a commit's side shows. An empty list means nothing below the side was ever committed.
 ///
 /// # Errors
 ///

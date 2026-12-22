@@ -97,6 +97,13 @@ export interface PressStart extends FileAtCommit {
 	readonly lines: LineSpan | null;
 }
 
+/** A file a history is read from, with the change of that history the shown
+ *  commit made, or the newest one below a commit that left the file alone. Null
+ *  where the side shown is no commit's. */
+export interface FileStart extends FileAtCommit {
+	readonly change: string | null;
+}
+
 /** Where pressed lines came from: the uncommitted changes that wrote or
  *  replaced them, newest first, and the commits below those, or why no line of
  *  the file can be followed. */
@@ -126,8 +133,9 @@ export interface FileHistories {
 	/** Where `shown` came from, through the uncommitted changes to the commits. */
 	press(shown: ShownLines): Promise<Pressed>;
 	/** The commits and paths the history of the file `shown` names starts from,
-	 *  none where nothing below it was ever committed. */
-	fileStarts(shown: ShownFile): Promise<readonly HistoryScope[]>;
+	 *  none where nothing below it was ever committed. A commit's file starts from
+	 *  HEAD where HEAD's history holds it. */
+	fileStarts(shown: ShownFile): Promise<readonly FileStart[]>;
 }
 
 /** File histories as the user's own git follows them in the repository at `repoPath`. */
@@ -206,7 +214,7 @@ export class GitFileHistories implements FileHistories {
 		};
 	}
 
-	async fileStarts(shown: ShownFile): Promise<readonly HistoryScope[]> {
+	async fileStarts(shown: ShownFile): Promise<readonly FileStart[]> {
 		const starts = await safeInvoke<WireFileStart[]>("file_history_starts", {
 			path: this.#repoPath,
 			side: shown.side,
@@ -216,6 +224,7 @@ export class GitFileHistories implements FileHistories {
 		return starts.map((start) => ({
 			commit: start.commit,
 			path: pathKey(start.path, start.path_bytes),
+			change: start.change,
 		}));
 	}
 }
@@ -276,6 +285,7 @@ interface WireFileStart {
 	commit: string;
 	path: string;
 	path_bytes?: number[];
+	change: string | null;
 }
 
 /** What `file_history` returns. */

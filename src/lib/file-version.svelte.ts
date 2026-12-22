@@ -2,7 +2,12 @@ import { errorMessage } from "./error-report.js";
 import type { FileAtCommit } from "./file-history.js";
 import { gitPathArgument } from "./file-status.js";
 import { safeInvoke } from "./invoke.js";
-import type { CommitDetail, DiffRequestOptions, FileDiff } from "./types.js";
+import type {
+	CommitDetail,
+	ContentMode,
+	DiffRequestOptions,
+	FileDiff,
+} from "./types.js";
 
 /** A commit, and what it did to one file against its first parent, with every
  *  line of the file where a full-file read finds no line changed. */
@@ -57,6 +62,7 @@ export class VersionRead {
 	readonly #versions: FileVersions;
 	#content = $state.raw<VersionContent | null>(null);
 	#shown = $state.raw<FileAtCommit | null>(null);
+	#mode = $state<ContentMode | null>(null);
 	#loading = $state(false);
 	#error = $state<string | null>(null);
 	#asked: Asked | null = null;
@@ -73,6 +79,11 @@ export class VersionRead {
 	/** The file the content is of. */
 	get shown(): FileAtCommit | null {
 		return this.#shown;
+	}
+
+	/** Whether the content was read as hunks or as the file whole. */
+	get mode(): ContentMode | null {
+		return this.#mode;
 	}
 
 	get loading(): boolean {
@@ -95,6 +106,7 @@ export class VersionRead {
 
 			this.#content = content;
 			this.#shown = file;
+			this.#mode = options.showFullFile ? "full" : "hunk";
 		} catch (e) {
 			if (generation !== this.#generation) return;
 

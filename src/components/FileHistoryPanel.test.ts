@@ -27,7 +27,7 @@ import {
 	FileHistoryVisit,
 	type PressTarget,
 } from "../lib/file-history-visit.svelte.js";
-import type { ShownLines } from "../lib/shown-file.js";
+import type { ShownFile, ShownLines } from "../lib/shown-file.js";
 import FileHistoryPanel from "./FileHistoryPanel.svelte";
 
 vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({
@@ -67,7 +67,7 @@ describe("FileHistoryPanel", () => {
 	const onshowcommit = vi.fn();
 
 	async function opened(): Promise<FileHistoryVisit> {
-		const visit = new FileHistoryVisit({ histories });
+		const visit = new FileHistoryVisit({ histories, diff: () => "diff" });
 		await visit.open(RETRY);
 		render(FileHistoryPanel, { visit, onshowcommit });
 		return visit;
@@ -317,11 +317,69 @@ describe("FileHistoryPanel", () => {
 		).not.toBeInTheDocument();
 	});
 
+	describe("a history opened from a diff", () => {
+		const LOCAL = {
+			side: { type: "workingTree" },
+			path: RETRY.path,
+		} as const;
+		const COMMITTED = {
+			side: { type: "commit", oid: RENAME.commit },
+			path: RETRY.path,
+		} as const;
+
+		beforeEach(() => {
+			histories.seedStarts(LOCAL, [{ ...RETRY, change: null }]);
+			histories.seedStarts(COMMITTED, [{ ...RETRY, change: RENAME.commit }]);
+		});
+
+		async function openedFrom(shown: ShownFile, uncommittedLabel?: string) {
+			const visit = new FileHistoryVisit({ histories, diff: () => "diff" });
+			await visit.press({ kind: "file", shown });
+			render(FileHistoryPanel, { visit, uncommittedLabel, onshowcommit });
+			return visit;
+		}
+
+		function marked(): (string | null)[] {
+			return within(changes())
+				.getAllByRole("option", { selected: true })
+				.map((row) => row.textContent?.trim() ?? null);
+		}
+
+		it("marks the commit the diff shows", async () => {
+			await openedFrom(COMMITTED);
+
+			expect(marked()).toEqual([expect.stringContaining(RENAME.summary)]);
+		});
+
+		it("marks the uncommitted changes the diff shows, above the commits", async () => {
+			await openedFrom(LOCAL, "Uncommitted changes");
+
+			expect(marked()).toEqual(["Uncommitted changes"]);
+			expect(within(changes()).getAllByRole("option")).toHaveLength(4);
+		});
+
+		it("leads from a version back to the uncommitted changes, with the history kept", async () => {
+			const visit = await openedFrom(LOCAL, "Uncommitted changes");
+			await visit.show(NEWEST);
+
+			await fireEvent.click(
+				screen.getByRole("option", { name: "Uncommitted changes" }),
+			);
+
+			expect(visit.version).toBeNull();
+			expect(marked()).toEqual(["Uncommitted changes"]);
+		});
+	});
+
 	describe("a history followed from another file", () => {
 		const RETRY_TEST = { commit: TIP, path: "src/retry.test.ts" };
 
 		beforeEach(() => {
 			histories.seed(RETRY_TEST, [aFileChange(TIP, { path: RETRY_TEST.path })]);
+			histories.seedStarts(
+				{ side: { type: "commit", oid: TIP }, path: RETRY_TEST.path },
+				[{ ...RETRY_TEST, change: TIP }],
+			);
 			histories.seedFiles(TIP, [
 				aChangedFile(RETRY.path),
 				aChangedFile(RETRY_TEST.path),
@@ -329,7 +387,7 @@ describe("FileHistoryPanel", () => {
 		});
 
 		async function followed(): Promise<FileHistoryVisit> {
-			const visit = new FileHistoryVisit({ histories });
+			const visit = new FileHistoryVisit({ histories, diff: () => "diff" });
 			await visit.open(RETRY);
 			await visit.show(NEWEST);
 			await visit.showFile(RETRY_TEST.path);
@@ -370,7 +428,7 @@ describe("FileHistoryPanel", () => {
 		): Promise<void> {
 			const scope = { ...RETRY, lines };
 			histories.seed(scope, changes);
-			const visit = new FileHistoryVisit({ histories });
+			const visit = new FileHistoryVisit({ histories, diff: () => "diff" });
 			await visit.open(scope);
 			render(FileHistoryPanel, { visit, onshowcommit });
 		}
@@ -447,7 +505,7 @@ describe("FileHistoryPanel", () => {
 
 		it("says it is reading the lines' history", async () => {
 			histories.hold();
-			const visit = new FileHistoryVisit({ histories });
+			const visit = new FileHistoryVisit({ histories, diff: () => "diff" });
 			const reading = visit.open(RETRY_LINES);
 			render(FileHistoryPanel, { visit, onshowcommit });
 
@@ -518,7 +576,7 @@ describe("FileHistoryPanel", () => {
 		}
 
 		async function pressed(target: PressTarget): Promise<FileHistoryVisit> {
-			const visit = new FileHistoryVisit({ histories });
+			const visit = new FileHistoryVisit({ histories, diff: () => "diff" });
 			render(FileHistoryPanel, { visit, onshowcommit });
 			await visit.press(target);
 			return visit;
@@ -564,7 +622,10 @@ describe("FileHistoryPanel", () => {
 		});
 
 		it("lists no history where a merge brought the file from several commits", async () => {
-			histories.seedStarts(SHOWN, [RETRY, { ...RETRY, commit: MERGED }]);
+			histories.seedStarts(SHOWN, [
+				{ ...RETRY, change: null },
+				{ ...RETRY, commit: MERGED, change: null },
+			]);
 			histories.seed(RETRY, [NEWEST]);
 
 			await pressed({ kind: "file", shown: SHOWN });
@@ -607,7 +668,7 @@ describe("FileHistoryPanel", () => {
 		});
 
 		it("names no part of the file on a pressed file's history", async () => {
-			histories.seedStarts(SHOWN, [RETRY]);
+			histories.seedStarts(SHOWN, [{ ...RETRY, change: null }]);
 
 			await pressed({ kind: "file", shown: SHOWN });
 
@@ -664,7 +725,7 @@ describe("FileHistoryPanel", () => {
 
 		it("says it is reading while the press is under way", async () => {
 			histories.hold();
-			const visit = new FileHistoryVisit({ histories });
+			const visit = new FileHistoryVisit({ histories, diff: () => "diff" });
 			render(FileHistoryPanel, { visit, onshowcommit });
 
 			const pressing = visit.press(LINES);
@@ -688,7 +749,7 @@ describe("FileHistoryPanel", () => {
 	describe("when the history cannot be read", () => {
 		it("says why, and reads it again on request", async () => {
 			histories.failOn(RETRY, "git exited with status 128");
-			const visit = new FileHistoryVisit({ histories });
+			const visit = new FileHistoryVisit({ histories, diff: () => "diff" });
 			await visit.open(RETRY);
 			render(FileHistoryPanel, { visit, onshowcommit });
 			histories.reset();

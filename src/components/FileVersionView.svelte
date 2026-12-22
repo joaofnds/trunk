@@ -1,6 +1,8 @@
 <script lang="ts">
 import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
+import type { ReadingLine } from "../lib/diff-rows.js";
 import type { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
+import { displayPath } from "../lib/file-status.js";
 import type { VersionRead } from "../lib/file-version.svelte.js";
 import type { ContentMode, ReviewFilter } from "../lib/types.js";
 import DiffPanel from "./DiffPanel.svelte";
@@ -11,6 +13,11 @@ interface Props {
 	read: VersionRead;
 	repoPath: string;
 	diffPreferences: DiffPreferences;
+	contentMode: ContentMode;
+	oncontentmodechange: (mode: ContentMode) => void;
+	/** Where the reader was in the version when they left it, for it to open
+	 *  there again rather than at the line the version was opened for. */
+	resumeAt: ReadingLine | null;
 	reviewFilter: ReviewFilter;
 	keysActive: boolean;
 }
@@ -20,14 +27,23 @@ let {
 	read,
 	repoPath,
 	diffPreferences,
+	contentMode,
+	oncontentmodechange,
+	resumeAt,
 	reviewFilter,
 	keysActive,
 }: Props = $props();
 
-// A version opens on the whole file, which is what the reader came to read.
-let contentMode = $state<ContentMode>("full");
 let panel = $state<DiffPanel | null>(null);
 const files = $derived(read.content ? [...read.content.files] : []);
+const openAt = $derived.by((): ReadingLine | null => {
+	const version = visit.version;
+	if (resumeAt !== null || version === null) return resumeAt;
+	if (version.line === null) return null;
+
+	const path = displayPath(version.path);
+	return { path, oldLine: null, newLine: version.line };
+});
 
 $effect(() => {
 	const version = visit.version;
@@ -40,6 +56,10 @@ $effect(() => {
 export function openFind() {
 	panel?.openFind();
 }
+
+export function readingLine(): ReadingLine | null {
+	return panel?.readingLine() ?? null;
+}
 </script>
 
 <!-- The file as one commit in its history left it, with that commit's change
@@ -51,20 +71,23 @@ export function openFind() {
 	fileDiffs={files}
 	commitDetail={read.content?.detail ?? null}
 	selectedPath={read.shown?.path ?? null}
-	openAtLine={visit.version?.line ?? null}
+	{openAt}
 	diffKind="commit"
 	{repoPath}
 	takesComments={false}
 	{reviewFilter}
 	{contentMode}
-	oncontentmodechange={(mode) => (contentMode = mode)}
+	{oncontentmodechange}
 	loading={read.loading}
+	payloadStale={read.content !== null &&
+		read.error === null &&
+		read.mode !== contentMode}
 	loadError={read.error}
 	onretry={() => void read.retry()}
 	backLabel="Back to diff"
 	onclose={() => void visit.backToDiff()}
-	onopencredit={(author) => void visit.showLastChange(author)}
-	onopenbefore={(author) => void visit.showBeforeChange(author)}
+	onopencredit={(author, shown) => void visit.showLastChange(author, shown)}
+	onopenbefore={(author, shown) => void visit.showBeforeChange(author, shown)}
 	onfilehistory={() =>
 		visit.showsListedFile ? visit.close() : void visit.follow()}
 	fileHistoryOpen={() => visit.showsListedFile}

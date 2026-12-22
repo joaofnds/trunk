@@ -152,10 +152,13 @@ function measureLines(history: Element) {
 	);
 	if (!name) throw new Error("Missing the file's name in its history");
 	const close = find(history, 'button[aria-label="Close file history"]');
+	const versions = [...history.querySelectorAll('[role="option"]')].filter(
+		(option) => option.querySelector("time") !== null,
+	);
 
 	return {
 		header: linesBelow(close, name),
-		versions: [...history.querySelectorAll('[role="option"]')].map((option) => {
+		versions: versions.map((option) => {
 			const subject = find(option, '[data-testid="file-change-summary"]');
 			return {
 				author: linesBelow(

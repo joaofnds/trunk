@@ -25,11 +25,14 @@ import Avatar from "./Avatar.svelte";
 
 interface Props {
 	visit: FileHistoryVisit;
+	/** What the diff the history was opened from shows that no commit holds, as
+	 *  the list names it above the commits, or null where it shows a commit's. */
+	uncommittedLabel?: string | null;
 	/** Shows a version's commit in the graph. */
 	onshowcommit: (commit: string) => void;
 }
 
-let { visit, onshowcommit }: Props = $props();
+let { visit, uncommittedLabel = null, onshowcommit }: Props = $props();
 
 /** What a history follows: a whole file or a run of its lines. */
 type Followed = "file" | "lines";
@@ -138,19 +141,24 @@ const whole = $derived(
 );
 /** How many versions are listed, marked as a floor while older pages remain. */
 const total = $derived(`${visit.changes.length}${visit.more ? "+" : ""}`);
-const chosen = $derived(
-	visit.version === null ? null : visit.changes[visit.chosen],
+const chosen = $derived(visit.chosen < 0 ? null : visit.changes[visit.chosen]);
+/** The row that leads back to the diff of uncommitted work, above the newest
+ *  commit, or null where the history was opened from none. */
+const uncommittedRow = $derived(
+	visit.fromUncommitted && visit.changes.length > 0 ? uncommittedLabel : null,
 );
 /** Whether the press passed changes no commit holds yet, which the list
  *  leaves out, so its title says it lists committed changes. */
-const passedLocal = $derived(visit.steps.length > 0);
+const passedLocal = $derived(visit.steps.length > 0 && uncommittedRow === null);
 /** Whether the status speaks with nothing listed around it. */
 const alone = $derived(visit.changes.length === 0);
 /** Names the version the reader moved to, for a screen reader, which hears
  *  nothing else when the arrows step the list. */
 const news = $derived(
 	chosen == null
-		? ""
+		? visit.onUncommitted && uncommittedRow !== null
+			? `${uncommittedRow}.`
+			: ""
 		: `${chosen.summary}. ${displayPath(chosen.path)}. Version ${visit.chosen + 1} of ${total}.`,
 );
 
@@ -161,7 +169,7 @@ $effect(() => {
 });
 
 $effect(() => {
-	if (visit.chosen < 0) return;
+	if (visit.chosen < 0 && !visit.onUncommitted) return;
 
 	list
 		?.querySelector('[aria-selected="true"]')
@@ -296,9 +304,7 @@ async function showMenu(event: MouseEvent, change: FileChange) {
 function keyed(event: KeyboardEvent) {
 	if (event.key === "ArrowDown") {
 		event.preventDefault();
-		const newest = visit.changes[0];
-		if (visit.chosen < 0 && newest !== undefined) void visit.show(newest);
-		else void visit.older();
+		void visit.older();
 	} else if (event.key === "ArrowUp") {
 		event.preventDefault();
 		void visit.newer();
@@ -371,6 +377,17 @@ function keyed(event: KeyboardEvent) {
 					class={LIST}
 					onkeydown={keyed}
 				>
+					{#if uncommittedRow !== null}
+						<Row
+							variant="entry"
+							role="option"
+							tabindex={-1}
+							selected={visit.onUncommitted}
+							onfocus={() => list?.focus()}
+							onclick={() => visit.showUncommitted()}
+							><span class={SUBJECT}>{uncommittedRow}</span></Row
+						>
+					{/if}
 					{#each visit.changes as change, at (change.commit)}
 						{@const short = change.commit.slice(0, 7)}
 						<Row

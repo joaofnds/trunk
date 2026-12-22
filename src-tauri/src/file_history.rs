@@ -16,6 +16,8 @@ use crate::user_git::UserGit;
 pub struct FileHistoryQuery<'a> {
     pub commit: git2::Oid,
     pub path: &'a [u8],
+    /// The oldest commit to read back to, or none to read to the file's first.
+    pub since: Option<git2::Oid>,
     /// How many of the newest changes an earlier page already showed.
     pub skip: u32,
     pub limit: u32,
@@ -56,6 +58,7 @@ pub async fn file_history(
             u64::from(query.skip) + u64::from(query.limit) + 1
         ))
         .arg(query.commit.to_string())
+        .args(query.since.map(|oldest| format!("^{oldest}^@")))
         .arg("--")
         .arg(path);
 
@@ -402,6 +405,7 @@ mod engine_tests {
         let query = FileHistoryQuery {
             commit: head_commit(&Repository::open(dir).unwrap()),
             path: path.as_bytes(),
+            since: None,
             skip: 0,
             limit: 50,
         };
@@ -414,6 +418,7 @@ mod engine_tests {
         let query = FileHistoryQuery {
             commit: head_commit(&Repository::open(dir).unwrap()),
             path: path.as_bytes(),
+            since: None,
             skip: 0,
             limit: 50,
         };
@@ -659,6 +664,7 @@ mod engine_tests {
         let query = FileHistoryQuery {
             commit: shown,
             path: b"retry.ts",
+            since: None,
             skip: 0,
             limit: 50,
         };
@@ -682,6 +688,7 @@ mod engine_tests {
         let page = |skip| FileHistoryQuery {
             commit: head_commit(&repo),
             path: b"retry.ts",
+            since: None,
             skip,
             limit: 2,
         };
@@ -717,6 +724,7 @@ mod engine_tests {
         let second_page = FileHistoryQuery {
             commit: head_commit(&repo),
             path: b"retry.ts",
+            since: None,
             skip: 2,
             limit: 2,
         };
@@ -776,6 +784,7 @@ mod engine_tests {
         let query = FileHistoryQuery {
             commit: signed,
             path: b"retry.ts",
+            since: None,
             skip: 0,
             limit: 50,
         };

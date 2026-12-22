@@ -106,6 +106,41 @@ pub fn commits_below(
     }
 }
 
+/// HEAD, with the path the file `commit` holds at `path` has there, or `None` where
+/// HEAD is `commit` or names none.
+///
+/// A path HEAD no longer holds is followed to where the file was renamed, and kept
+/// where it was deleted, since its history from HEAD still lists the deletion.
+///
+/// # Errors
+///
+/// When libgit2 cannot read HEAD, either tree, or the diff between them.
+pub fn file_at_head(
+    repo: &Repository,
+    commit: Oid,
+    path: &[u8],
+) -> Result<Option<(Oid, Vec<u8>)>, TrunkError> {
+    let Some(head) = head_commit(repo)?.filter(|head| *head != commit) else {
+        return Ok(None);
+    };
+    let tree = repo.find_commit(head)?.tree()?;
+    if tree.get_path(crate::staging::git_path(path)?).is_ok() {
+        return Ok(Some((head, path.to_vec())));
+    }
+
+    let then = repo.find_commit(commit)?.tree()?;
+    let mut diff =
+        repo.diff_tree_to_tree(Some(&then), Some(&tree), Some(&mut new_diff_options()))?;
+    detect_renames(&mut diff)?;
+    let renamed = diff
+        .deltas()
+        .filter(|delta| delta.status() == Delta::Renamed)
+        .find(|delta| delta.old_file().path_bytes() == Some(path))
+        .and_then(|delta| delta.new_file().path_bytes());
+
+    Ok(Some((head, renamed.unwrap_or(path).to_vec())))
+}
+
 /// The largest version the line origin reads, in bytes and in lines.
 #[derive(Debug, Clone, Copy)]
 struct Limits {

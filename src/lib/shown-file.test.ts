@@ -263,15 +263,28 @@ describe("shownFileOf", () => {
 	it("names the file the version after the change holds", () => {
 		const renamed = file({ status: "Renamed", old_path: "src/retry.ts" });
 
-		expect(shownFileOf(UNSTAGED, renamed)).toEqual({
+		expect(shownFileOf(UNSTAGED, renamed, { ofCommit: false })).toEqual({
 			side: { type: "workingTree" },
 			path: "src/backoff.ts",
 		});
 	});
 
 	it("names a deleted file on the version before the change, the one that holds it", () => {
-		expect(shownFileOf(COMMIT_DIFF, file({ status: "Deleted" }))).toEqual({
+		expect(
+			shownFileOf(COMMIT_DIFF, file({ status: "Deleted" }), {
+				ofCommit: false,
+			}),
+		).toEqual({
 			side: COMMIT_DIFF.before,
+			path: "src/backoff.ts",
+		});
+	});
+
+	it("names a file a commit deleted on the commit itself, which its history lists", () => {
+		const deleted = file({ status: "Deleted" });
+
+		expect(shownFileOf(COMMIT_DIFF, deleted, { ofCommit: true })).toEqual({
+			side: COMMIT_DIFF.after,
 			path: "src/backoff.ts",
 		});
 	});
@@ -283,7 +296,7 @@ describe("shownFileOf", () => {
 			status: "Deleted",
 		} as const;
 
-		expect(shownFileOf(STAGED, listed)).toEqual({
+		expect(shownFileOf(STAGED, listed, { ofCommit: false })).toEqual({
 			side: STAGED.before,
 			path: "src/backoff.ts",
 		});
@@ -296,7 +309,11 @@ describe("shownFileOf", () => {
 			before: { type: "empty" },
 		} as const;
 
-		expect(shownFileOf(unknownAfter, file())).toBeNull();
-		expect(shownFileOf(unknownBefore, file({ status: "Deleted" }))).toBeNull();
+		expect(shownFileOf(unknownAfter, file(), { ofCommit: false })).toBeNull();
+		expect(
+			shownFileOf(unknownBefore, file({ status: "Deleted" }), {
+				ofCommit: false,
+			}),
+		).toBeNull();
 	});
 });

@@ -117,7 +117,7 @@ const DROPPED_NOTE: RepoSpec = {
 	],
 };
 
-it("lists a deleted file's history from the parent that held it, from its menu", async () => {
+it("lists a deleted file's history with its deletion, from its menu", async () => {
 	const app = await setup({ repo: DROPPED_NOTE });
 	await app.repo.open();
 	await app.repo.selectCommit("drop the notes");
@@ -127,10 +127,10 @@ it("lists a deleted file's history from the parent that held it, from its menu",
 
 	expect(
 		(await app.fileHistory.changes()).map((change) => change.summary),
-	).toEqual(["write the notes"]);
+	).toEqual(["drop the notes", "write the notes"]);
 });
 
-it("lists a deleted file's history from the parent that held it, from its diff", async () => {
+it("lists a deleted file's history with its deletion, from its diff", async () => {
 	const app = await setup({ repo: DROPPED_NOTE });
 	await app.repo.open();
 	await app.repo.selectCommit("drop the notes");
@@ -140,7 +140,7 @@ it("lists a deleted file's history from the parent that held it, from its diff",
 
 	expect(
 		(await app.fileHistory.changes()).map((change) => change.summary),
-	).toEqual(["write the notes"]);
+	).toEqual(["drop the notes", "write the notes"]);
 });
 
 /** A note added after the first commit, so comparing back to that commit
@@ -199,6 +199,7 @@ it("shows the whole file as an older change left it", async () => {
 	await app.repo.selectCommit("scale the last value");
 	await app.repo.commitFileContextMenu("src/math-util.ts");
 	app.contextMenu.choose("Show file history");
+	await app.diffPane.showFullFile();
 
 	await app.fileHistory.choose("rename a file and edit one line");
 
@@ -213,6 +214,7 @@ it("shows the file before the change that wrote a line, under the path it had", 
 	await app.repo.open();
 	await app.repo.selectCommit("rename a file and edit one line");
 	await app.repo.openCommitFile("src/math-util.ts");
+	await app.diffPane.showFullFile();
 
 	await app.fileHistory.showBeforeChangeOf(EDITED, "src/util.ts");
 
@@ -257,6 +259,7 @@ it("opens the commit a line's credit names, at the line, on the first press", as
 	await app.repo.open();
 	await app.repo.selectCommit("scale one more value");
 	await app.repo.openCommitFile("src/math-util.ts");
+	await app.diffPane.showFullFile();
 
 	await app.fileHistory.showLastChangeOf(LAST, "src/math-util.ts");
 
@@ -274,6 +277,7 @@ it("returns with one Back to the diff an investigation of several steps started 
 	await app.repo.open();
 	await app.repo.selectCommit("scale one more value");
 	await app.repo.openCommitFile("src/math-util.ts");
+	await app.diffPane.showFullFile();
 	await app.fileHistory.showLastChangeOf(LAST, "src/math-util.ts");
 	await app.fileHistory.changedFileMenu("src/math-util.test.ts");
 	app.contextMenu.choose("Show file history");
@@ -319,6 +323,7 @@ it("shows another file the version's commit changed", async () => {
 	await app.repo.selectCommit("scale the last value");
 	await app.repo.commitFileContextMenu("src/math-util.ts");
 	app.contextMenu.choose("Show file history");
+	await app.diffPane.showFullFile();
 	await app.fileHistory.choose("scale the last value");
 	await app.fileHistory.version();
 
@@ -364,21 +369,166 @@ it("returns from a version to the diff the reader left", async () => {
 	expect(app.staging.addedLines()).toEqual([LAST]);
 });
 
-it("shows the commit a version comes from in the graph, with the history closed", async () => {
+it("comes back from the graph to the version the reader left, with the mouse's back button", async () => {
 	const app = await setup({ repo: MOVED_AND_EDITED });
 	await app.repo.open();
 	await app.repo.selectCommit("scale the last value");
 	await app.repo.openCommitFile("src/math-util.ts");
-	await app.repo.commitFileContextMenu("src/math-util.ts");
-	app.contextMenu.choose("Show file history");
+	await app.fileHistory.pressFromDiff();
+	await app.fileHistory.choose("add util");
+	await app.fileHistory.version();
+	await app.fileHistory.showCommitInGraph("add util");
+	await expect.poll(() => app.repo.selectedInShownGraph()).toBe("add util");
+	const listedOverGraph = app.fileHistory.listed();
+
+	app.fileHistory.pressMouseBack();
+
+	expect(listedOverGraph).toBe(false);
+	await expect.poll(() => app.fileHistory.marked()).toEqual(["add util"]);
+	expect((await app.fileHistory.version()).path).toBe("src/util.ts");
+});
+
+it("comes back from the graph with a key, to the diff under the version as well", async () => {
+	const app = await setup({ repo: DRAFTED });
+	await app.repo.open();
+	await app.staging.open();
+	await app.staging.openFile("src/math-util.ts");
+	await app.fileHistory.pressFromDiff();
+	await app.fileHistory.choose("add util");
+	await app.fileHistory.version();
+	await app.fileHistory.showCommitInGraph("add util");
+	await expect.poll(() => app.repo.selectedInShownGraph()).toBe("add util");
+
+	app.fileHistory.pressBackKey();
+	await app.fileHistory.version();
+	await app.fileHistory.backToDiff();
+
+	expect(app.fileHistory.shownPath()).toBe("src/math-util.ts");
+	expect(app.staging.addedLines()).toEqual([DRAFT]);
+	expect(app.fileHistory.marked()).toEqual(["Uncommitted changes"]);
+});
+
+it("comes back from the graph to the comparison's diff the reader left", async () => {
+	const app = await setup({ repo: MOVED_AND_EDITED });
+	await app.repo.open();
+	await app.repo.selectCompare(
+		"rename a file and edit one line",
+		"scale the last value",
+	);
+	await app.repo.openCompareFile("src/math-util.ts");
+	await app.fileHistory.pressFromDiff();
+	await app.fileHistory.choose("add util");
+	await app.fileHistory.version();
+	await app.fileHistory.showCommitInGraph("add util");
+
+	app.fileHistory.pressBackKey();
+	await app.fileHistory.version();
+	await app.fileHistory.backToDiff();
+
+	expect(app.fileHistory.shownPath()).toBe("src/math-util.ts");
+	expect(app.staging.addedLines()).toEqual([LAST]);
+});
+
+it("goes from a version to the diff under it with the mouse's back button", async () => {
+	const app = await setup({ repo: MOVED_AND_EDITED });
+	await app.repo.open();
+	await app.repo.selectCommit("scale the last value");
+	await app.repo.openCommitFile("src/math-util.ts");
+	await app.fileHistory.pressFromDiff();
 	await app.fileHistory.choose("add util");
 	await app.fileHistory.version();
 
-	await app.fileHistory.showCommitInGraph("add util");
+	app.fileHistory.pressMouseBack();
 
-	await expect.poll(() => app.repo.selectedInShownGraph()).toBe("add util");
-	expect(app.fileHistory.listed()).toBe(false);
-	expect(app.fileHistory.offersBackToHistory()).toBe(false);
+	await expect
+		.poll(() => app.fileHistory.marked())
+		.toEqual(["scale the last value"]);
+	expect(app.staging.addedLines()).toEqual([LAST]);
+});
+
+it("lists the same history from an author's name, the file before a change and an older commit", async () => {
+	const app = await setup({ repo: RESCALED_LATER });
+	const listed = async () =>
+		(await app.fileHistory.changes()).map(({ summary }) => summary);
+	const WHOLE = [
+		"scale one more value",
+		"scale the last value",
+		"rename a file and edit one line",
+		"add util",
+	];
+	await app.repo.open();
+	await app.repo.selectCommit("scale the last value");
+	await app.repo.openCommitFile("src/math-util.ts");
+
+	await app.fileHistory.pressFromDiff();
+	const fromOlderCommit = await listed();
+	const markedAtFirst = app.fileHistory.marked();
+	await app.fileHistory.escape();
+	await app.fileHistory.showLastChangeOf(LAST, "src/math-util.ts");
+	const fromAuthor = await listed();
+	const markedFromAuthor = app.fileHistory.marked();
+	await app.fileHistory.backToDiff();
+	await app.fileHistory.showBeforeChangeOf(LAST, "src/math-util.ts");
+	const fromBefore = await listed();
+
+	expect([fromOlderCommit, fromAuthor, fromBefore]).toEqual([
+		WHOLE,
+		WHOLE,
+		WHOLE,
+	]);
+	expect(markedAtFirst).toEqual(["scale the last value"]);
+	expect(markedFromAuthor).toEqual(["scale the last value"]);
+	expect(app.fileHistory.marked()).toEqual(["rename a file and edit one line"]);
+});
+
+it("steps through the versions with Ctrl+N and Ctrl+P while the code has the focus", async () => {
+	const app = await setup({ repo: DRAFTED });
+	await app.repo.open();
+	await app.staging.open();
+	await app.staging.openFile("src/math-util.ts");
+	await app.fileHistory.pressFromDiff();
+	await app.fileHistory.changes();
+	const seen = [app.fileHistory.marked()];
+	const step = async (key: string, to: string) => {
+		app.fileHistory.pressOnCode(key, { ctrlKey: true });
+		await expect.poll(() => app.fileHistory.marked()).toEqual([to]);
+		seen.push(app.fileHistory.marked());
+	};
+
+	await step("n", "scale the last value");
+	await app.fileHistory.version();
+	await step("n", "rename a file and edit one line");
+	await app.fileHistory.version();
+	await step("p", "scale the last value");
+	await app.fileHistory.version();
+	await step("p", "Uncommitted changes");
+
+	expect(seen.flat()).toEqual([
+		"Uncommitted changes",
+		"scale the last value",
+		"rename a file and edit one line",
+		"scale the last value",
+		"Uncommitted changes",
+	]);
+	expect(app.staging.addedLines()).toEqual([DRAFT]);
+});
+
+it("shows a version in the diff's own content mode, and the diff in the version's", async () => {
+	const app = await setup({ repo: MOVED_AND_EDITED });
+	await app.repo.open();
+	await app.repo.selectCommit("scale the last value");
+	await app.repo.openCommitFile("src/math-util.ts");
+	await app.fileHistory.pressFromDiff();
+	await app.fileHistory.choose("rename a file and edit one line");
+	const hunks = await app.fileHistory.version();
+
+	await app.diffPane.showFullFile();
+	const whole = await app.fileHistory.version();
+	await app.fileHistory.backToDiff();
+
+	expect(hunks.lines).toEqual(MOVED.slice(3, 10));
+	expect(whole.lines).toEqual(MOVED);
+	expect(app.diffPane.isInHunkMode()).toBe(false);
 });
 
 it("presses the diff's history button while the history lists its file", async () => {
@@ -439,7 +589,6 @@ it("offers no staging on a version chosen from a draft's history", async () => {
 
 	await app.fileHistory.choose("scale the last value");
 	await app.fileHistory.version();
-	await app.fileHistory.showVersionHunks();
 
 	expect(app.staging.stagingActions()).toEqual([]);
 });
@@ -476,7 +625,7 @@ it("reads a working-tree file's history again once the repository changed under 
 	expect(app.fileHistory.fromDiffPressed()).toBe(true);
 });
 
-it("lists the shown file's history in place of another file's", async () => {
+it("lists the history again for another commit's diff of the file, marking that commit", async () => {
 	const app = await setup({ repo: MOVED_AND_EDITED });
 	await app.repo.open();
 	await app.repo.selectCommit("scale the last value");
@@ -487,14 +636,14 @@ it("lists the shown file's history in place of another file's", async () => {
 
 	await app.fileHistory.pressFromDiff();
 
-	expect(await app.fileHistory.changes()).toEqual([
-		{
-			summary: "rename a file and edit one line",
-			event: "Renamed from src/util.ts, and edited",
-			path: "src/math-util.ts",
-		},
-		{ summary: "add util", event: "Added", path: "src/util.ts" },
+	expect(
+		(await app.fileHistory.changes()).map(({ summary }) => summary),
+	).toEqual([
+		"scale the last value",
+		"rename a file and edit one line",
+		"add util",
 	]);
+	expect(app.fileHistory.marked()).toEqual(["rename a file and edit one line"]);
 });
 
 /** A file committed under one name and moved to another in the working tree,

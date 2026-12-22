@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/svelte";
+import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
 	aChangedFile,
@@ -32,6 +32,10 @@ async function readingTheImplementation() {
 	const histories = new FakeFileHistories();
 	histories.seed(RETRY, [aFileChange(TIP)]);
 	histories.seed(RETRY_TEST, [aFileChange(TIP, { path: RETRY_TEST.path })]);
+	histories.seedStarts(
+		{ side: { type: "commit", oid: TIP }, path: RETRY_TEST.path },
+		[{ ...RETRY_TEST, change: TIP }],
+	);
 	histories.seedFiles(TIP, [
 		aChangedFile(RETRY.path),
 		aChangedFile(RETRY_TEST.path),
@@ -39,7 +43,7 @@ async function readingTheImplementation() {
 	const versions = new FakeFileVersions();
 	versions.seed(RETRY);
 	versions.seed(RETRY_TEST);
-	const visit = new FileHistoryVisit({ histories });
+	const visit = new FileHistoryVisit({ histories, diff: () => "diff" });
 	await visit.open(RETRY);
 	await visit.show(aFileChange(TIP));
 	return { visit, versions };
@@ -52,6 +56,9 @@ function viewOf(visit: FileHistoryVisit, versions: FakeFileVersions) {
 			read: new VersionRead({ versions }),
 			repoPath: "/repo",
 			diffPreferences: DiffPreferences.defaults(),
+			contentMode: "full",
+			oncontentmodechange: () => {},
+			resumeAt: null,
 			reviewFilter: "none",
 			keysActive: true,
 		},
@@ -97,13 +104,19 @@ describe("FileVersionView", () => {
 	it("opens the version a credit leads to at the credited line", async () => {
 		const versions = new FakeFileVersions();
 		versions.seed(TABLE, aTableOf(4000));
-		const visit = new FileHistoryVisit({ histories: new FakeFileHistories() });
-		void visit.showLastChange({
-			...aLineAuthor("Bo Chen"),
-			commit: COMMIT,
-			sourcePath: TABLE.path,
-			sourceLine: 3003,
+		const visit = new FileHistoryVisit({
+			histories: new FakeFileHistories(),
+			diff: () => "diff",
 		});
+		void visit.showLastChange(
+			{
+				...aLineAuthor("Bo Chen"),
+				commit: COMMIT,
+				sourcePath: TABLE.path,
+				sourceLine: 3003,
+			},
+			{ side: { type: "commit", oid: COMMIT }, path: TABLE.path },
+		);
 
 		render(FileVersionView, {
 			props: {
@@ -111,6 +124,9 @@ describe("FileVersionView", () => {
 				read: new VersionRead({ versions }),
 				repoPath: "/repo",
 				diffPreferences: DiffPreferences.defaults(),
+				contentMode: "full",
+				oncontentmodechange: () => {},
+				resumeAt: null,
 				reviewFilter: "none",
 				keysActive: true,
 			},
@@ -150,6 +166,34 @@ describe("FileVersionView", () => {
 			await screen.findByRole("button", { name: "File history" }),
 		);
 
-		expect(visit.file).toEqual(RETRY_TEST);
+		await waitFor(() => expect(visit.file).toEqual(RETRY_TEST));
+	});
+
+	it("opens again at the line the reader left it at", async () => {
+		const { visit, versions } = await readingTheImplementation();
+		const table = aTableOf(4000);
+		versions.seed(RETRY, {
+			...table,
+			files: [{ ...table.files[0], path: RETRY.path }],
+		});
+		const read = new VersionRead({ versions });
+		await read.read(RETRY, DiffPreferences.defaults().requestOptions("full"));
+
+		render(FileVersionView, {
+			props: {
+				visit,
+				read,
+				repoPath: "/repo",
+				diffPreferences: DiffPreferences.defaults(),
+				contentMode: "full",
+				oncontentmodechange: () => {},
+				resumeAt: { path: RETRY.path, oldLine: null, newLine: 2500 },
+				reviewFilter: "none",
+				keysActive: true,
+			},
+		});
+
+		expect(await screen.findAllByText("row 2500")).not.toHaveLength(0);
+		expect(screen.queryAllByText("row 1")).toHaveLength(0);
 	});
 });

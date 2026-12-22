@@ -388,8 +388,10 @@ read the shown file, so one path can credit different authors on the two sides o
 diff.
 
 **History start** (of a shown file): a commit the file's history reads back from,
-with the path the file has in that commit, shown as From and its SHA. A shown file
-sits on one, or on several while a merge is in progress, HEAD and each commit being
+with the path the file has in that commit, shown as From and its SHA. A commit's file
+starts from HEAD, under the name the file has there now, wherever that history lists the
+commit's change, so the file's history reads the same from every commit in it. A commit
+HEAD does not reach starts from itself. A shown file sits on one start, or on several while a merge is in progress, HEAD and each commit being
 merged. A press whose lines came from more than one of them lists no history and says
 so, since no one history holds them. A shown file that no commit holds yet has none.
 
@@ -410,11 +412,15 @@ history follows among them. The reader steps to another to read it as that commi
 it, and the file history stays on its own file, so stepping back up or down the history
 returns to it.
 
+**Marked change** (of a file history): the listed change that is on screen, the version
+read or else the one the diff the history was opened from shows. A diff of uncommitted
+work is no commit's, so the history lists that work above the newest commit and marks it.
+
 **Before this change**: from a line's credit, the file as it stood just before the
 credited commit, under the path it had then, at the line that stood where the credited
-line is. Pressing the credit itself opens the blame column, and pressing it with the
-column open shows the version the credited commit left. Back to diff returns to the
-diff the reader started from.
+line is. Pressing the credit itself shows the version the credited commit left. Both list
+the history of the file the reader was on, and differ only in the change they mark. Back
+to diff returns to the diff the reader started from.
 
 **Blame column**: the blame of every line a diff shows, a commit's or the staged or
 unstaged changes, in a column before the line numbers. Adjacent lines one commit last
@@ -423,8 +429,9 @@ again at the top of the view when the run starts above it. Pressing a run shows 
 version its commit left. Lines no commit holds yet form runs of their own, named
 Uncommitted, or Stashed in a comparison with a stash, with the staged or unstaged layer
 they sit in, and open nothing. A stash shown on its own has no column. The column
-credits one file, one half of it in the split layout, reads it again when the diff
-reloads, and closes when the diff moves to another file.
+credits one file, one half of it in the split layout, and reads it again when the diff
+reloads. It is one choice for every diff, so it stays open from file to file and in the
+versions of a history until the reader closes it.
 
 **Line history**: every commit that changed a chosen range of lines, newest first,
 following the lines as they move inside the file and through its renames, each showing

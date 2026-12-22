@@ -22,7 +22,11 @@ import {
 } from "../lib/diff-anchor.js";
 import type { DiffNav } from "../lib/diff-nav.js";
 import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
-import type { ComposerPlacement, DiffComposer } from "../lib/diff-rows.js";
+import type {
+	ComposerPlacement,
+	DiffComposer,
+	ReadingLine,
+} from "../lib/diff-rows.js";
 import { isChange, splitSide, takesNewComment } from "../lib/diff-utils.js";
 import { showDiffViewMenu, type ViewToggle } from "../lib/diff-view-menu.js";
 import { reportErrorToast } from "../lib/error-report.js";
@@ -105,9 +109,8 @@ interface Props {
 	// rename pairing was computed against (TRUNK-163).
 	compareBaseOid?: string | null;
 	selectedPath?: string | null;
-	/** The line of the file's new side another file or commit opens at, in
-	 *  place of its top. */
-	openAtLine?: number | null;
+	/** The line another file or commit opens at, in place of its top. */
+	openAt?: ReadingLine | null;
 	onclose: () => void;
 	/** Names the view the diff covers, where closing it returns to. */
 	backLabel?: string | null;
@@ -148,12 +151,13 @@ interface Props {
 	/** Whether this panel's tab is on screen. Visited tabs stay mounted, so a
 	 *  hidden panel's window keys would act on a diff the user cannot see. */
 	keysActive?: boolean;
-	/** Shows the change that last touched a credited line, at that line, in its
-	 *  file's history. Without it the diff credits no line. */
-	onopencredit?: (author: LineAuthor) => void;
+	/** Shows the change that last touched a credited line, at that line, in the
+	 *  history of `shown`, the file the diff shows. Without it the diff credits
+	 *  no line. */
+	onopencredit?: (author: LineAuthor, shown: ShownFile) => void;
 	/** Shows the file as it stood just before the change that last touched a
 	 *  credited line. Without it the credit offers no way there. */
-	onopenbefore?: (author: LineAuthor) => void;
+	onopenbefore?: (author: LineAuthor, shown: ShownFile) => void;
 	/** Presses for the history of the file a side of the diff shows, or closes
 	 *  it while it is open. Without it the toolbar offers no history. */
 	onfilehistory?: (shown: ShownFile) => void;
@@ -172,7 +176,7 @@ let {
 	commitDetail,
 	compareBaseOid,
 	selectedPath: selectedKey = null,
-	openAtLine = null,
+	openAt = null,
 	onclose,
 	backLabel = null,
 	lead,
@@ -259,6 +263,12 @@ function focusDiff() {
 
 export function openFind() {
 	find?.openFind();
+}
+
+/** The line at the top of the source view, where a panel that shows the same
+ *  diff again opens. */
+export function readingLine(): ReadingLine | null {
+	return nav?.readingLine() ?? null;
 }
 
 let diffNav = $state<DiffNav | null>(null);
@@ -348,7 +358,11 @@ const selectedFile = $derived(
 		: sourceFiles.find((file) => fileKey(file) === selectedKey),
 );
 const shownFile = $derived(
-	selectedFile ? shownFileOf(diffSides(), selectedFile) : null,
+	selectedFile
+		? shownFileOf(diffSides(), selectedFile, {
+				ofCommit: diffKind === "commit" && compareBaseOid == null,
+			})
+		: null,
 );
 // Review anchors and auxiliary previews store paths as UTF-8 text.
 const byteEscapedPath = $derived(
@@ -487,8 +501,8 @@ $effect(() => {
 $effect(() => {
 	const files = sourceFiles;
 	untrack(() => {
+		void files;
 		credit?.forget();
-		reopenBlame(files);
 	});
 });
 
@@ -551,37 +565,43 @@ $effect(() => {
 	void unstagedChanges;
 	untrack(() => {
 		credit?.reread();
-		reopenBlame(sourceFiles);
 	});
 });
 
-/** Reads the column's file again as `files` hold it, or closes the column where
- *  they no longer hold that file. */
-function reopenBlame(files: readonly FileDiff[]) {
-	const shown = blame?.file;
-	if (!blame || !shown) return;
+// The blame column is one choice for every diff, so it opens and closes here
+// with the toolbar of any other, and reads again with everything the credit
+// does.
+$effect(() => {
+	const column = blame;
+	const file = diffPreferences.blameColumn ? blamedFile : undefined;
+	void blameOptions;
+	void diffPreferences.ignoreWhitespace;
+	void localHead;
+	void unstagedChanges;
+	untrack(() => {
+		if (file) void column?.open(file);
+		else column?.close();
+	});
+});
 
-	const fresh = files.find((file) => fileKey(file) === fileKey(shown));
-	if (fresh) void blame.open(fresh);
-	else blame.close();
-}
+/** The file the blame column credits: the one selected, or, where the diff
+ *  shows several, the one holding the line the reader chose. */
+const blamedFile = $derived(selectedFile ?? credit?.chosenLine?.file);
 
 function openCredit(author: LineAuthor) {
-	onopencredit?.(author);
+	if (shownFile !== null) onopencredit?.(author, shownFile);
+}
+
+function openBefore(author: LineAuthor) {
+	if (shownFile !== null) onopenbefore?.(author, shownFile);
 }
 
 function changeBlame(open: boolean) {
-	if (!blame) return;
-	if (!open) {
-		blame.close();
-		return;
-	}
-
 	const line = credit?.chosenLine;
-	const file = line?.file ?? selectedFile;
-	if (!file) return;
-	blameHalf = line?.side ?? (file.status === "Deleted" ? "old" : "new");
-	void blame.open(file);
+	if (open)
+		blameHalf =
+			line?.side ?? (blamedFile?.status === "Deleted" ? "old" : "new");
+	diffPreferences.changeBlameColumn(open);
 }
 
 function retryBlame() {
@@ -1232,7 +1252,7 @@ $effect(() => {
 			credit.clear();
 		} else if (blame?.file) {
 			e.preventDefault();
-			blame.close();
+			changeBlame(false);
 		}
 	}
 
@@ -1793,7 +1813,7 @@ function extendDrag(e: MouseEvent) {
 		{commitDetail}
 		{compareBaseOid}
 		{selectedPath}
-		{openAtLine}
+		{openAt}
 		{diffKind}
 		{emptyCommit}
 		{loading}
@@ -1847,7 +1867,7 @@ function extendDrag(e: MouseEvent) {
 		{blame}
 		bind:blameHalf
 		onopenchange={openCredit}
-		{onopenbefore}
+		onopenbefore={onopenbefore && openBefore}
 		{commitOid}
 		{repoPath}
 		{takesComments}

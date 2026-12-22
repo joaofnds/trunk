@@ -654,7 +654,14 @@ const STAGED_SIDES: DiffSides = {
 	after: { type: "index" },
 };
 
-async function fileHistoryEntries(shown: ShownFile | null) {
+/** Offers the file's history beside its diff. A name the diff cannot show
+ *  still lists its history. */
+async function fileHistoryEntries(
+	sides: DiffSides,
+	file: FileStatus,
+	list: "unstaged" | "staged",
+) {
+	const shown = shownFileOf(sides, file, { ofCommit: false });
 	if (!onfilehistory || shown === null) return [];
 
 	const { MenuItem } = await nativeMenu();
@@ -662,7 +669,11 @@ async function fileHistoryEntries(shown: ShownFile | null) {
 	return [
 		await MenuItem.new({
 			text: "Show file history",
-			action: () => history(shown),
+			action: () => {
+				const previews = !file.path_bytes && !file.old_path_bytes;
+				if (previews) onfileselect?.(fileKey(file), list);
+				history(shown);
+			},
 		}),
 	];
 }
@@ -678,7 +689,7 @@ async function showUnstagedContextMenu(
 	const absPath = `${repoPath}/${displayPath(filePath)}`;
 	const menu = await Menu.new({
 		items: [
-			...(await fileHistoryEntries(shownFileOf(UNSTAGED_SIDES, file))),
+			...(await fileHistoryEntries(UNSTAGED_SIDES, file, "unstaged")),
 			await MenuItem.new({
 				text: "Copy Relative Path",
 				action: () => {
@@ -765,7 +776,7 @@ async function showStagedContextMenu(
 	const { Menu, MenuItem, PredefinedMenuItem } = await nativeMenu();
 	const menu = await Menu.new({
 		items: [
-			...(await fileHistoryEntries(shownFileOf(STAGED_SIDES, file))),
+			...(await fileHistoryEntries(STAGED_SIDES, file, "staged")),
 			...(await Promise.all(
 				pathMenuEntriesOf(repoPath, displayPath(filePath), oldPath).map(
 					(entry) =>

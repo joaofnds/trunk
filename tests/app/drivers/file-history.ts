@@ -9,12 +9,11 @@ const STATUS = `${PANEL} [role="status"]`;
 const SUMMARY = '[data-testid="file-change-summary"]';
 const EVENT = '[data-testid="file-change-event"]';
 const BACK_TO_DIFF = 'button[aria-label="Back to diff"]';
-const SHOW_HUNKS = 'button[title="Show hunks"]';
-const HUNK_TOOLBAR = ".hunk-toolbar";
 const FROM_DIFF = 'button[aria-label="File history"]';
 const DIFF_PATH = '[data-testid="diff-path"]';
 const NEW_SIDE_LINE = ".diff-line:not(.diff-line-delete) .diff-line-content";
 const LINE = ".diff-line";
+const CODE = ".exact-virtual-viewport";
 const LINE_CODE = ".diff-line-content";
 const GRIP = "[data-gutter-grip]";
 const BEFORE_CHANGE = 'button[aria-label="Show the file before this change"]';
@@ -58,10 +57,13 @@ export interface ShownCommit {
 export class FileHistoryDriver {
 	constructor(private readonly menu: FakeMenu) {}
 
-	/** The changes the history lists, newest first, once it has read them. */
+	/** The commits' changes the history lists, newest first, once it has read
+	 *  them. */
 	async changes(): Promise<ListedChange[]> {
 		const rows = await waitFor("the file's history", () => {
-			const listed = shown<HTMLElement>(CHANGE);
+			const listed = shown<HTMLElement>(CHANGE).filter(
+				(row) => row.querySelector(SUMMARY) !== null,
+			);
 			return listed.length > 0 ? listed : null;
 		});
 
@@ -129,20 +131,6 @@ export class FileHistoryDriver {
 
 			return open && path !== null && lines.length > 0 ? { path, lines } : null;
 		});
-	}
-
-	/** Switches the version on screen from the whole file to its hunks, where a
-	 *  diff of the work in progress offers its staging actions. */
-	async showVersionHunks(): Promise<void> {
-		const button = await waitFor(
-			"the control that shows the version's hunks",
-			() => shown<HTMLButtonElement>(SHOW_HUNKS)[0] ?? null,
-		);
-
-		button.click();
-		await waitFor("the version's hunks", () =>
-			shown(HUNK_TOOLBAR).length > 0 ? true : null,
-		);
 	}
 
 	/** Presses the line that reads `text` in the diff or version on screen,
@@ -318,10 +306,47 @@ export class FileHistoryDriver {
 		);
 	}
 
-	/** Whether a button offers the way back to a history the reader left. */
-	offersBackToHistory(): boolean {
-		return shown<HTMLButtonElement>("button").some(
-			(button) => textOf(button) === "Back to history",
+	/** The rows the history marks as what is on screen, by subject, or by their
+	 *  whole text for work no commit holds. */
+	marked(): string[] {
+		return shown(`${CHANGE}[aria-selected="true"]`).map(
+			(row) => textOf(row.querySelector(SUMMARY)) ?? textOf(row) ?? "",
+		);
+	}
+
+	/** Presses `key` with the modifiers it names, with the focus on the code of
+	 *  the diff or version on screen. */
+	pressOnCode(key: string, modifiers: { ctrlKey: boolean }): void {
+		const code = shown<HTMLElement>(CODE)[0];
+		code.focus();
+		code.dispatchEvent(
+			new KeyboardEvent("keydown", {
+				key,
+				...modifiers,
+				bubbles: true,
+				cancelable: true,
+			}),
+		);
+	}
+
+	/** Presses the key that goes back, with the focus on nothing. */
+	pressBackKey(): void {
+		const mac = navigator.platform.startsWith("Mac");
+		document.body.dispatchEvent(
+			new KeyboardEvent("keydown", {
+				key: mac ? "[" : "ArrowLeft",
+				metaKey: mac,
+				altKey: !mac,
+				bubbles: true,
+				cancelable: true,
+			}),
+		);
+	}
+
+	/** Presses the mouse's back button over the window. */
+	pressMouseBack(): void {
+		document.body.dispatchEvent(
+			new MouseEvent("mouseup", { button: 3, bubbles: true, cancelable: true }),
 		);
 	}
 

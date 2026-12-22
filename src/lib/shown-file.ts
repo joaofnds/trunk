@@ -115,15 +115,17 @@ export type ChangedFile = Pick<
 	"path" | "path_bytes" | "old_path" | "old_path_bytes"
 > & { readonly status: DiffStatus | FileStatusType };
 
-/** The file a diff shows, on the version that holds it, or null where that
- *  version is not known. A deleted file is named before the change, because the
- *  version after it may never have held the file, as a comparison's target
+/** The file whose history a diff of `sides` leads to, or null where its version
+ *  is not known. A commit names a file it deleted itself, so the history lists
+ *  the deletion. Any other diff names a deleted file before the change, because
+ *  the version after it may never have held the file, as a comparison's target
  *  never does when only the base's line added it. */
 export function shownFileOf(
 	sides: DiffSides,
 	file: ChangedFile,
+	{ ofCommit }: { ofCommit: boolean },
 ): ShownFile | null {
-	const side = file.status === "Deleted" ? "old" : "new";
+	const side = file.status === "Deleted" && !ofCommit ? "old" : "new";
 	const rev = side === "old" ? sides.before : sides.after;
 	if (rev.type === "empty") return null;
 

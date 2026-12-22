@@ -333,17 +333,26 @@ describe("GitFileHistories", () => {
 			});
 		});
 
-		it("keys each start's path, as bytes where git holds it as bytes", async () => {
+		it("keys each start's path, as bytes where git holds it as bytes, with the change shown there", async () => {
 			vi.mocked(invoke).mockResolvedValueOnce([
-				{ commit: TIP, path: "src/retry.ts" },
-				{ commit: CHANGED, path: "caf\\xe9.ts", path_bytes: LATIN1_NAME },
+				{ commit: TIP, path: "src/retry.ts", change: CHANGED },
+				{
+					commit: CHANGED,
+					path: "caf\\xe9.ts",
+					path_bytes: LATIN1_NAME,
+					change: null,
+				},
 			]);
 
 			const starts = await new GitFileHistories("/repo").fileStarts(SHOWN);
 
 			expect(starts).toEqual([
-				{ commit: TIP, path: "src/retry.ts" },
-				{ commit: CHANGED, path: pathKey("caf\\xe9.ts", LATIN1_NAME) },
+				{ commit: TIP, path: "src/retry.ts", change: CHANGED },
+				{
+					commit: CHANGED,
+					path: pathKey("caf\\xe9.ts", LATIN1_NAME),
+					change: null,
+				},
 			]);
 		});
 	});

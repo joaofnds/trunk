@@ -11,11 +11,11 @@ use trunk_git::error::TrunkError;
 use trunk_git::line_origin::{OriginOptions, Refusal, UncommittedChange};
 use trunk_git::press::{Press, PressStart, press};
 use trunk_git::repository::display_git_path;
-use trunk_git::shown_file::{ShownFile, commits_below, version_of};
+use trunk_git::shown_file::{ShownFile, commits_below, file_at_head, version_of};
 use trunk_git::staging::git_path;
 
 use crate::boundary::Boundary;
-use crate::file_history::run_log;
+use crate::file_history::{FileHistoryQuery, file_history, run_log};
 use crate::line_credit::{ShownLines, refuse_git_dir};
 
 /// A press on lines of the file one side of a view shows.
@@ -99,15 +99,24 @@ pub struct FileStart {
     /// The path as git holds it, where it is not UTF-8.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub path_bytes: Option<Vec<u8>>,
+    /// The change of that history the shown commit made, or the newest one below a
+    /// commit that left the file alone. None where the side shows no commit's file.
+    pub change: Option<String>,
 }
 
-/// Where File history of a shown file reads from.
-///
-/// That is the starts of its lines in the line origin's chain, or, where none holds
-/// a line, the commits it sits on, each at the path the file pairs with there, for
-/// the user's git to check.
+/// What a shown file sits on, for the user's git to check.
 #[derive(Debug, PartialEq, Eq)]
-pub enum Below {
+pub struct Below {
+    commits: Commits,
+    /// The file on HEAD, where the side shows an older commit's.
+    at_head: Option<(Oid, Vec<u8>)>,
+    of_commit: bool,
+}
+
+/// The starts of a shown file's lines in the line origin's chain, or, where none
+/// holds a line, the commits it sits on, each at the path the file pairs with there.
+#[derive(Debug, PartialEq, Eq)]
+enum Commits {
     Starts(Vec<(Oid, Vec<u8>)>),
     Candidates(Vec<(Oid, Vec<u8>)>),
 }
@@ -128,35 +137,99 @@ pub fn below(dir: &Path, shown: ShownFile, path: &[u8]) -> Result<Below, TrunkEr
         Ok(Err(error)) if error.code != "not_found" => return Err(error),
         _ => Vec::new(),
     };
-    if starts.is_empty() {
-        Ok(Below::Candidates(commits_below(&repo, shown, path)?))
+    let commits = if starts.is_empty() {
+        Commits::Candidates(commits_below(&repo, shown, path)?)
     } else {
-        Ok(Below::Starts(
+        Commits::Starts(
             starts
                 .into_iter()
                 .map(|(commit, path)| (commit, path.into_bytes()))
                 .collect(),
-        ))
-    }
+        )
+    };
+    let at_head = match shown {
+        ShownFile::Commit(commit) => file_at_head(&repo, commit, path)?,
+        _ => None,
+    };
+
+    Ok(Below {
+        commits,
+        at_head,
+        of_commit: matches!(shown, ShownFile::Commit(_)),
+    })
 }
 
 /// The starts File history reads from.
 ///
 /// They are the line origin's, or each candidate where the user's git names a
 /// commit that touched the path, so a removed, recreated or unreadable file still
-/// reaches its history. An empty list means nothing below was ever committed.
+/// reaches its history. A commit's file is read from HEAD where that history holds
+/// the commit's change, so the history is the same from every commit in it. An
+/// empty list means nothing below was ever committed.
 ///
 /// # Errors
 ///
-/// Returns what [`git_path`], [`Boundary::reading`] and [`run_log`] return.
+/// Returns what [`git_path`], [`Boundary::reading`], [`run_log`] and
+/// [`file_history`] return.
 pub async fn file_starts(dir: &Path, below: Below) -> Result<Vec<FileStart>, TrunkError> {
-    let kept = match below {
-        Below::Starts(starts) => starts,
-        Below::Candidates(candidates) => touched(dir, candidates).await?,
+    let kept = match below.commits {
+        Commits::Starts(starts) => starts,
+        Commits::Candidates(candidates) => touched(dir, candidates).await?,
     };
+    if !below.of_commit {
+        return Ok(kept.into_iter().map(|at| file_start(at, None)).collect());
+    }
 
-    Ok(kept.into_iter().map(file_start).collect())
+    let mut starts = Vec::new();
+    for (commit, path) in kept {
+        let change = newest_change(dir, commit, &path).await?;
+        let at = match (&change, below.at_head.clone()) {
+            (Some(change), Some(head)) if lists(dir, &head, *change).await => head,
+            _ => (commit, path),
+        };
+        starts.push(file_start(at, change));
+    }
+    Ok(starts)
 }
+
+/// The newest change File history of `path` lists from `commit` back.
+async fn newest_change(dir: &Path, commit: Oid, path: &[u8]) -> Result<Option<Oid>, TrunkError> {
+    let query = FileHistoryQuery {
+        commit,
+        path,
+        since: None,
+        skip: 0,
+        limit: 1,
+    };
+    let history = file_history(dir, &query).await?;
+
+    history
+        .changes
+        .first()
+        .map(|change| Oid::from_str(&change.commit).map_err(TrunkError::from))
+        .transpose()
+}
+
+/// Whether File history from `head` lists `change`. A history git will not read that
+/// far back lists nothing, so the caller reads from the shown commit instead.
+async fn lists(dir: &Path, (head, path): &(Oid, Vec<u8>), change: Oid) -> bool {
+    let query = FileHistoryQuery {
+        commit: *head,
+        path,
+        since: Some(change),
+        skip: 0,
+        limit: MOST_LISTED,
+    };
+    let change = change.to_string();
+
+    file_history(dir, &query)
+        .await
+        .is_ok_and(|history| history.changes.iter().any(|listed| listed.commit == change))
+}
+
+/// How many changes newer than the shown commit's the history reads to reach it. Past
+/// that the reader would scroll through more rows than the list is of use for.
+const MOST_LISTED: u32 = 1000;
 
 /// Each candidate where the user's git names a commit that touched the path.
 async fn touched(
@@ -179,12 +252,13 @@ async fn touched(
     Ok(kept)
 }
 
-fn file_start((commit, path): (Oid, Vec<u8>)) -> FileStart {
+fn file_start((commit, path): (Oid, Vec<u8>), change: Option<Oid>) -> FileStart {
     let (path, path_bytes) = display_git_path(&path);
     FileStart {
         commit: commit.to_string(),
         path,
         path_bytes,
+        change: change.map(|change| change.to_string()),
     }
 }
 
@@ -241,6 +315,15 @@ mod engine_tests {
             commit: commit.to_string(),
             path: path.to_owned(),
             path_bytes: None,
+            change: None,
+        }
+    }
+
+    /// The start at `commit` that lists `change`, for a file a commit shows.
+    fn start_listing(commit: Oid, path: &str, change: Oid) -> FileStart {
+        FileStart {
+            change: Some(change.to_string()),
+            ..file_start(commit, path)
         }
     }
 
@@ -614,6 +697,7 @@ mod engine_tests {
                     commit: commit.to_string(),
                     path: "caf\\xe9.txt".to_owned(),
                     path_bytes: Some(b"caf\xe9.txt".to_vec()),
+                    change: None,
                 }]
             );
         }
@@ -649,6 +733,85 @@ mod engine_tests {
             assert_eq!(
                 history_starts(dir.path(), ShownFile::WorkingTree, b"new.txt").await,
                 []
+            );
+        }
+
+        /// Commits `files` one second after HEAD and returns the commit.
+        fn next(repo: &Repository, files: &[(&str, Option<&str>)]) -> Oid {
+            let after = repo.head().ok().map_or(100, |head| {
+                head.peel_to_commit().unwrap().time().seconds() + 1
+            });
+            commit_files_as(repo, files, &by("Mia", after), "Next");
+            head_commit(repo)
+        }
+
+        #[tokio::test]
+        async fn reads_an_older_commits_file_from_head() {
+            let (dir, repo) = fixture();
+            let shown = next(&repo, &[("a.txt", Some("a\n"))]);
+            next(&repo, &[("a.txt", Some("b\n"))]);
+            let head = next(&repo, &[("other.txt", Some("x\n"))]);
+
+            assert_eq!(
+                history_starts(dir.path(), ShownFile::Commit(shown), b"a.txt").await,
+                [start_listing(head, "a.txt", shown)]
+            );
+        }
+
+        #[tokio::test]
+        async fn names_the_newest_change_below_a_commit_that_left_the_file_alone() {
+            let (dir, repo) = fixture();
+            let change = next(&repo, &[("a.txt", Some("a\n"))]);
+            let shown = next(&repo, &[("other.txt", Some("x\n"))]);
+
+            assert_eq!(
+                history_starts(dir.path(), ShownFile::Commit(shown), b"a.txt").await,
+                [start_listing(shown, "a.txt", change)]
+            );
+        }
+
+        #[tokio::test]
+        async fn reads_a_file_renamed_since_from_the_path_head_holds() {
+            let (dir, repo) = fixture();
+            let text = "1\n2\n3\n4\n5\n";
+            let shown = next(&repo, &[("old.txt", Some(text))]);
+            let head = next(&repo, &[("old.txt", None), ("new.txt", Some(text))]);
+
+            assert_eq!(
+                history_starts(dir.path(), ShownFile::Commit(shown), b"old.txt").await,
+                [start_listing(head, "new.txt", shown)]
+            );
+        }
+
+        #[tokio::test]
+        async fn reads_a_deleted_file_from_head_with_the_commit_that_deleted_it() {
+            let (dir, repo) = fixture();
+            next(&repo, &[("a.txt", Some("a\n"))]);
+            let deletion = next(&repo, &[("a.txt", None)]);
+            let head = next(&repo, &[("other.txt", Some("x\n"))]);
+
+            assert_eq!(
+                history_starts(dir.path(), ShownFile::Commit(deletion), b"a.txt").await,
+                [start_listing(head, "a.txt", deletion)]
+            );
+        }
+
+        #[tokio::test]
+        async fn reads_a_commit_head_does_not_reach_from_that_commit() {
+            let (dir, repo) = fixture();
+            let base = next(&repo, &[("a.txt", Some("a\n"))]);
+            let aside = next(&repo, &[("a.txt", Some("aside\n"))]);
+            repo.reset(
+                repo.find_commit(base).unwrap().as_object(),
+                git2::ResetType::Hard,
+                None,
+            )
+            .unwrap();
+            next(&repo, &[("a.txt", Some("b\n"))]);
+
+            assert_eq!(
+                history_starts(dir.path(), ShownFile::Commit(aside), b"a.txt").await,
+                [start_listing(aside, "a.txt", aside)]
             );
         }
 

@@ -58,9 +58,8 @@ interface Props {
 	// (TRUNK-163).
 	compareBaseOid?: string | null;
 	selectedPath: string | null;
-	/** The line of the file's new side another file or commit opens at, in
-	 *  place of its top. */
-	openAtLine?: number | null;
+	/** The line another file or commit opens at, in place of its top. */
+	openAt?: ReadingLine | null;
 	diffKind: PanelDiffKind;
 	emptyCommit?: boolean;
 	loading: boolean;
@@ -164,7 +163,7 @@ let {
 	commitDetail,
 	compareBaseOid,
 	selectedPath,
-	openAtLine = null,
+	openAt = null,
 	diffKind,
 	emptyCommit = false,
 	loading,
@@ -302,8 +301,8 @@ $effect.pre(() => {
 			? `${pane}:${contentMode}`
 			: null;
 	untrack(() => {
-		if (shownSubject !== null && subject !== shownSubject) {
-			readingAnchor = { line: openingLine() };
+		if (subject !== shownSubject && (shownSubject !== null || openAt)) {
+			readingAnchor = { line: openAt };
 		} else if (view !== shownView && shownView !== null) {
 			const outgoing = diffNav ?? fullFileView;
 			const line = outgoing?.readingLine() ?? null;
@@ -314,12 +313,6 @@ $effect.pre(() => {
 		shownView = view;
 	});
 });
-
-function openingLine(): ReadingLine | null {
-	if (openAtLine === null || selectedPath === null) return null;
-
-	return { path: selectedPath, oldLine: null, newLine: openAtLine };
-}
 
 const imageBefore = $derived(
 	diffKind === "current_file"

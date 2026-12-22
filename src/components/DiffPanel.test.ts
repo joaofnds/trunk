@@ -4597,7 +4597,7 @@ describe("DiffPanel file history from the toolbar", () => {
 		expect(pressed).toEqual([{ side: COMMIT, path: "src/main.ts" }]);
 	});
 
-	it("presses a deleted file on the parent that held it", async () => {
+	it("presses a file the commit deleted on the commit itself", async () => {
 		const pressed: ShownFile[] = [];
 		await renderCommit({
 			fileDiffs: [{ ...testDiff, status: "Deleted" }],
@@ -4608,7 +4608,7 @@ describe("DiffPanel file history from the toolbar", () => {
 
 		expect(pressed).toEqual([
 			{
-				side: { type: "commit", oid: nonMergeCommit.parent_oids[0] },
+				side: { type: "commit", oid: nonMergeCommit.oid },
 				path: "src/main.ts",
 			},
 		]);
@@ -7584,7 +7584,7 @@ describe("line credit", () => {
 		});
 	});
 
-	it("closes the blame column once the diff shows another file", async () => {
+	it("keeps the blame column once the diff shows another file", async () => {
 		const other: FileDiff = { ...testDiff, path: "src/other.ts" };
 		const { rerender } = renderCommit({ fileDiffs: [testDiff, other] });
 		await fireEvent.click(screen.getByRole("button", { name: BLAME }));
@@ -7594,8 +7594,37 @@ describe("line credit", () => {
 
 		expect(screen.getByRole("button", { name: BLAME })).toHaveAttribute(
 			"aria-pressed",
-			"false",
+			"true",
 		);
+		expect(await screen.findAllByRole("button", { name: RUN })).not.toEqual([]);
+	});
+
+	it("opens and closes the blame column with another diff's", async () => {
+		const preferences = DiffPreferences.defaults();
+		renderCommit({ diffPreferences: preferences });
+
+		preferences.changeBlameColumn(true);
+		const opened = await screen.findAllByRole("button", { name: RUN });
+		preferences.changeBlameColumn(false);
+
+		expect(opened).not.toEqual([]);
+		await waitFor(() =>
+			expect(screen.queryAllByRole("button", { name: RUN })).toEqual([]),
+		);
+	});
+
+	it("reads the blame of a file once as it opens under a column left on", async () => {
+		const preferences = DiffPreferences.defaults();
+		preferences.changeBlameColumn(true);
+
+		renderCommit({ diffPreferences: preferences });
+		await screen.findAllByRole("button", { name: RUN });
+
+		const reads = vi
+			.mocked(safeInvoke)
+			.mock.calls.filter(([command]) => command === "line_credits")
+			.map(([, args]) => JSON.stringify(args));
+		expect(reads).toEqual([...new Set(reads)]);
 	});
 
 	it("leaves the half of the split layout to the lines, with no Before or After control", async () => {
