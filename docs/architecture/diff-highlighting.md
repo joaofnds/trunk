@@ -27,6 +27,12 @@ That corpus has no minified JavaScript, no very long string literals or block co
 other pathological shapes. A user's repository can differ more often. The window size is the
 only mitigation, and 250 was chosen over 100 for exactly that margin.
 
+A file that begins as markup and holds another language inside a tag is where a bare window
+fails, because the parser never sees the `<script>` and reads the code as text. Its windows
+therefore read the tag that opened their language first. Over 1,139 lines sampled below line
+251 of Svelte, Vue and HTML files, that took wrong lines from 34% to 1% in Svelte and from
+43% to 2% in HTML. The rest are constructs that stay open for more than 250 lines.
+
 ## The cost model, in line-parses
 
 A side's needed lines fall into clusters: a needed line more than 251 lines below the previous

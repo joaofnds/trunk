@@ -111,10 +111,10 @@ impl Sources<'_> {
 
         let mut windows = Vec::new();
         if let Some(text) = &self.old {
-            windows.extend(windows_of(text, &old_lines, SourceLine::Old));
+            windows.extend(windows_of(text, ext, &old_lines, SourceLine::Old));
         }
         if let Some(text) = &self.new {
-            windows.extend(windows_of(text, &new_lines, SourceLine::New));
+            windows.extend(windows_of(text, ext, &new_lines, SourceLine::New));
         }
 
         parallel::map(&windows, |window| window.parse(ext))
@@ -124,8 +124,10 @@ impl Sources<'_> {
     }
 }
 
-/// A run of one side's lines, parsed by a highlighter of its own.
+/// A run of one side's lines, parsed by a highlighter of its own that has read `opening`
+/// first.
 struct Window<'text, 'needed> {
+    opening: Vec<&'text str>,
     first: u32,
     lines: Vec<&'text str>,
     needed: &'needed BTreeSet<u32>,
@@ -136,6 +138,7 @@ struct Window<'text, 'needed> {
 /// much.
 fn windows_of<'text, 'needed>(
     text: &'text str,
+    ext: &str,
     needed: &'needed BTreeSet<u32>,
     side: fn(u32) -> SourceLine,
 ) -> Vec<Window<'text, 'needed>> {
@@ -148,21 +151,58 @@ fn windows_of<'text, 'needed>(
         return Vec::new();
     }
 
-    let mut numbered = (1u32..).zip(text.split('\n')).peekable();
+    let lines: Vec<_> = text.split('\n').collect();
+    let line_at = |number: u32| (number as usize).min(lines.len());
     ranges
         .into_iter()
-        .map(|(start, end)| {
-            while numbered.next_if(|&(number, _)| number < start).is_some() {}
-            let lines = std::iter::from_fn(|| numbered.next_if(|&(number, _)| number <= end));
+        .map(|(first, last)| {
+            let (above, rest) = lines.split_at(line_at(first - 1));
 
             Window {
-                first: start,
-                lines: lines.map(|(_, line)| line).collect(),
+                opening: opening_tag(above, ext),
+                first,
+                lines: rest[..line_at(last) - above.len()].to_vec(),
                 needed,
                 side,
             }
         })
         .collect()
+}
+
+/// Files that begin as markup and hold another language only after the tag that opens it.
+const MARKUP_FIRST: [&str; 7] = ["astro", "htm", "html", "php", "svelte", "vue", "xhtml"];
+
+/// The tag that opened the language the lines after `above` are in, or nothing when they are
+/// markup or `ext` never embeds another language. Without it, a window far below the tag
+/// would read a script as markup.
+fn opening_tag<'text>(above: &[&'text str], ext: &str) -> Vec<&'text str> {
+    if !MARKUP_FIRST.contains(&ext) {
+        return Vec::new();
+    }
+
+    let starts_with_any = |line: &str, tags: &[&str]| {
+        let line = line.trim_start();
+        tags.iter().any(|tag| line.starts_with(tag))
+    };
+    let last_tag = above.iter().rposition(|line| {
+        starts_with_any(
+            line,
+            &["<script", "<style", "<?php", "</script", "</style", "?>"],
+        )
+    });
+    let Some(start) = last_tag else {
+        return Vec::new();
+    };
+    if starts_with_any(above[start], &["</", "?>"]) {
+        return Vec::new();
+    }
+
+    let closes_tag = |line: &&str| line.contains('>') || line.starts_with("<?php");
+    let length = above[start..]
+        .iter()
+        .position(closes_tag)
+        .map_or(1, |at| at + 1);
+    above[start..start + length].to_vec()
 }
 
 impl<'text> Window<'text, '_> {
@@ -172,6 +212,9 @@ impl<'text> Window<'text, '_> {
         let Some(mut highlighter) = syntax::create_highlighter(ext) else {
             return Vec::new();
         };
+        for line in &self.opening {
+            syntax::highlight_line_with(&mut highlighter, line);
+        }
 
         let mut parsed = Vec::new();
         for (number, &content) in (self.first..).zip(&self.lines) {
