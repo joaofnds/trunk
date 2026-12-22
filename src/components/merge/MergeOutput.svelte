@@ -18,19 +18,19 @@ export function chooserOffset(pane: {
 import ChevronLeft from "@lucide/svelte/icons/chevron-left";
 import ChevronRight from "@lucide/svelte/icons/chevron-right";
 import { onDestroy, type Snippet, untrack } from "svelte";
-import { createCoalescedTask } from "../lib/coalesced-task.js";
-import type { MergedSpan } from "../lib/command-replies.js";
-import { trailingWhitespaceStart } from "../lib/diff-utils.js";
-import { safeInvoke } from "../lib/invoke.js";
+import { createCoalescedTask } from "../../lib/coalesced-task.js";
+import type { MergedSpan } from "../../lib/command-replies.js";
+import { trailingWhitespaceStart } from "../../lib/diff-utils.js";
+import { safeInvoke } from "../../lib/invoke.js";
 import {
 	type OutputSeam,
 	type OutputSource,
 	outputLineStarts,
-} from "../lib/merge-parser.js";
-import { mergeLineHeight } from "../lib/merge-side-rows.js";
-import { availableCharsFor, measureRowMetrics } from "../lib/row-metrics.js";
-import { getScheduler } from "../lib/scheduler.js";
-import TextArea, { CODE_INSET } from "../lib/ui/TextArea.svelte";
+} from "../../lib/merge-parser.js";
+import { mergeLineHeight } from "../../lib/merge-side-rows.js";
+import { availableCharsFor, measureRowMetrics } from "../../lib/row-metrics.js";
+import { getScheduler } from "../../lib/scheduler.js";
+import TextArea, { CODE_INSET } from "../../lib/ui/TextArea.svelte";
 import MergeText from "./MergeText.svelte";
 import MergeWhitespaceWindow, {
 	MARKER_CHUNK,

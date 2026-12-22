@@ -14,8 +14,7 @@ import {
 	outputLineStarts,
 	outputRegions,
 	sideProgress,
-	takeAllCurrent,
-	takeAllIncoming,
+	takeAll,
 	takeBoth,
 	toggleHunk,
 	toggleLine,
@@ -48,7 +47,7 @@ describe("computeOutput", () => {
 			conflict(["E-ours"], ["E-theirs"]),
 		];
 
-		const output = computeOutput(regions, takeAllCurrent(regions));
+		const output = computeOutput(regions, takeAll("ours", regions));
 
 		expect(output).toBe("a\nB-theirs\nE-ours");
 	});
@@ -72,8 +71,8 @@ describe("outputRegions", () => {
 	});
 });
 
-describe("takeAllCurrent", () => {
-	it("returns a Set containing all ours line keys from all conflict regions", () => {
+describe("takeAll", () => {
+	it("holds every current line of every conflict", () => {
 		const regions = [
 			merged("A"),
 			conflict(["X1", "X2"], ["Y1"]),
@@ -81,14 +80,12 @@ describe("takeAllCurrent", () => {
 			conflict(["Z1"], ["W1"]),
 		];
 
-		const result = takeAllCurrent(regions);
+		const result = takeAll("ours", regions);
 
 		expect(result).toEqual(new Set(["ours-1-0", "ours-1-1", "ours-3-0"]));
 	});
-});
 
-describe("takeAllIncoming", () => {
-	it("returns a Set containing all theirs line keys from all conflict regions", () => {
+	it("holds every incoming line of every conflict", () => {
 		const regions = [
 			merged("A"),
 			conflict(["X1"], ["Y1", "Y2"]),
@@ -96,7 +93,7 @@ describe("takeAllIncoming", () => {
 			conflict(["Z1"], ["W1"]),
 		];
 
-		const result = takeAllIncoming(regions);
+		const result = takeAll("theirs", regions);
 
 		expect(result).toEqual(new Set(["theirs-1-0", "theirs-1-1", "theirs-3-0"]));
 	});
@@ -203,6 +200,29 @@ describe("toggleLine", () => {
 
 		expect(afterAdd.has("ours-1-2")).toBe(true);
 		expect(afterRemove.has("ours-1-2")).toBe(false);
+	});
+
+	it("takes the lines between it and the one it runs from", () => {
+		const taken = toggleLine("ours-1-1", new Set(["ours-1-3"]), "ours-1-3");
+
+		expect(taken).toEqual(new Set(["ours-1-1", "ours-1-2", "ours-1-3"]));
+	});
+
+	it("puts the run back when it was taken", () => {
+		const all = new Set(["ours-1-1", "ours-1-2", "ours-1-3"]);
+
+		expect(toggleLine("ours-1-3", all, "ours-1-2")).toEqual(
+			new Set(["ours-1-1"]),
+		);
+	});
+
+	it.each([
+		{ place: "the other side", from: "theirs-1-3" },
+		{ place: "another conflict", from: "ours-3-3" },
+	])("takes one line when the run would start on $place", ({ from }) => {
+		expect(toggleLine("ours-1-1", new Set(), from)).toEqual(
+			new Set(["ours-1-1"]),
+		);
 	});
 });
 

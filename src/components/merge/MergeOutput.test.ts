@@ -2,12 +2,15 @@ import { invoke } from "@tauri-apps/api/core";
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { assert, describe, expect, it, onTestFinished, vi } from "vitest";
-import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
-import type { BackendCall } from "../__tests__/helpers/backend-call.js";
-import { FakeIntersectionObserver } from "../__tests__/helpers/fake-intersection-observer.js";
-import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub.js";
-import { drawPageIn, isChosen } from "../__tests__/helpers/page-fonts.js";
-import { SCHEDULER } from "../lib/scheduler.js";
+import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
+import type { BackendCall } from "../../__tests__/helpers/backend-call.js";
+import { FakeIntersectionObserver } from "../../__tests__/helpers/fake-intersection-observer.js";
+import {
+	restoreLayout,
+	stubLayout,
+} from "../../__tests__/helpers/layout-stub.js";
+import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
+import { SCHEDULER } from "../../lib/scheduler.js";
 import MergeOutput, { chooserOffset } from "./MergeOutput.svelte";
 import MergeText from "./MergeText.svelte";
 

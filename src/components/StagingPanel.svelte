@@ -38,11 +38,7 @@ import {
 	UNSTAGING,
 	type Write,
 } from "../lib/machine-connections.svelte.js";
-import {
-	computeOutput,
-	takeAllCurrent,
-	takeAllIncoming,
-} from "../lib/merge-parser.js";
+import { computeOutput, takeAll } from "../lib/merge-parser.js";
 import { createMergePicks, type MergePicksStore } from "../lib/merge-picks.js";
 import { type MenuGroup, popupMenu } from "../lib/native-menu.js";
 import { createPathFilter } from "../lib/path-filter.js";
@@ -813,11 +809,7 @@ async function resolveConflictedFile(
 		// The same result the editor's Take All buttons give: the conflicting
 		// lines come from the chosen side and the rest is the text git merged,
 		// since the menu item and the button carry the same name.
-		const taken =
-			side === "ours"
-				? takeAllCurrent(sides.regions)
-				: takeAllIncoming(sides.regions);
-		const content = computeOutput(sides.regions, taken);
+		const content = computeOutput(sides.regions, takeAll(side, sides.regions));
 		submitted = { revision: sides.revision, content };
 		await safeInvoke("save_merge_result", {
 			expectedRevision: sides.revision,

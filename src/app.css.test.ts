@@ -328,7 +328,7 @@ describe("merge editor conflict header", () => {
 		   The virtualized row model and the CSS must agree on that, or the two
 		   panes drift out of alignment with each other. */
 		const source = readFileSync(
-			resolve(process.cwd(), "src/components/MergeEditor.svelte"),
+			resolve(process.cwd(), "src/components/merge/MergeConflictHeader.svelte"),
 			"utf8",
 		);
 

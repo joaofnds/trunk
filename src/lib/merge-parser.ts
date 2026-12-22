@@ -28,7 +28,7 @@ export function* pickedConflictLines(
  */
 export function outputRegions(
 	regions: readonly MergeRegion[],
-	takenLines: Set<string>,
+	takenLines: ReadonlySet<string>,
 ): (readonly string[])[] {
 	return regions.map((region, i) => {
 		if (region.type === "merged") return region.mergedLines;
@@ -165,7 +165,7 @@ export function createMergeEditHistory() {
 /** The merged output text from regions and selection state. */
 export function computeOutput(
 	regions: readonly MergeRegion[],
-	takenLines: Set<string>,
+	takenLines: ReadonlySet<string>,
 ): string {
 	return outputRegions(regions, takenLines).flat().join("\n");
 }
@@ -186,31 +186,20 @@ export function sideKeys(
 	return lines.map((_, j) => pickKey(side, regionIdx, j));
 }
 
-function takeAll(
+/** The keys of every line one side holds in the conflicts. */
+export function takeAll(
 	side: "ours" | "theirs",
 	regions: readonly MergeRegion[],
 ): Set<string> {
-	const keys = new Set<string>();
-	for (const i of getConflictIndices(regions)) {
-		for (const key of sideKeys(side, i, regions)) keys.add(key);
-	}
-	return keys;
-}
-
-/** Take the ours side of every conflict region. */
-export function takeAllCurrent(regions: readonly MergeRegion[]): Set<string> {
-	return takeAll("ours", regions);
-}
-
-/** Take the theirs side of every conflict region. */
-export function takeAllIncoming(regions: readonly MergeRegion[]): Set<string> {
-	return takeAll("theirs", regions);
+	return new Set(
+		getConflictIndices(regions).flatMap((i) => sideKeys(side, i, regions)),
+	);
 }
 
 /** How many conflicts have nothing taken from either side. */
 export function countUnresolved(
 	regions: readonly MergeRegion[],
-	takenLines: Set<string>,
+	takenLines: ReadonlySet<string>,
 ): number {
 	return getConflictIndices(regions).filter((i) =>
 		isUnresolved(i, regions, takenLines),
@@ -239,7 +228,7 @@ export function toggleHunk(
 	side: "ours" | "theirs",
 	regionIdx: number,
 	regions: readonly MergeRegion[],
-	takenLines: Set<string>,
+	takenLines: ReadonlySet<string>,
 ): Set<string> {
 	const keys = sideKeys(side, regionIdx, regions);
 
@@ -343,18 +332,36 @@ export function outputLineStarts(text: string): number[] | null {
 }
 
 /**
- * Toggle a single line in the selection state.
- * If the key is present, remove it. Otherwise add it.
- * Returns a new Set (immutable update).
+ * Takes a line that is not taken, or puts it back when it is, with every line
+ * between it and `from` when that is on the same side of the same conflict.
  */
-export function toggleLine(key: string, takenLines: Set<string>): Set<string> {
+export function toggleLine(
+	key: string,
+	takenLines: ReadonlySet<string>,
+	from = key,
+): Set<string> {
 	const result = new Set(takenLines);
-	if (result.has(key)) {
-		result.delete(key);
-	} else {
-		result.add(key);
+	const taking = !takenLines.has(key);
+	for (const line of keysBetween(from, key)) {
+		if (taking) result.add(line);
+		else result.delete(line);
 	}
 	return result;
+}
+
+/** The keys of the lines from one to another, in either order, or only the
+ *  last when the two are not on one side of one conflict. */
+function keysBetween(from: string, to: string): string[] {
+	const [side, region, line] = to.split("-");
+	const [fromSide, fromRegion, fromLine] = from.split("-");
+	if (from === to || side !== fromSide || region !== fromRegion) return [to];
+
+	const first = Math.min(Number(fromLine), Number(line));
+	const last = Math.max(Number(fromLine), Number(line));
+
+	return Array.from({ length: last - first + 1 }, (_, i) =>
+		pickKey(side, Number(region), first + i),
+	);
 }
 
 /**

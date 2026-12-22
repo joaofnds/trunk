@@ -28,6 +28,12 @@ export function mergeLineHeight(text: string, wrapColumns: number) {
 
 export type MergeSide = "ours" | "theirs";
 
+/** What each side of a conflict is called: beside its lines, and in full. */
+export const MERGE_SIDE_NAME = {
+	ours: { short: "Current", long: "Current (Ours)" },
+	theirs: { short: "Incoming", long: "Incoming (Theirs)" },
+} as const;
+
 export interface SideLine {
 	text: string;
 	lineNum: number;

@@ -1,5 +1,8 @@
 <script lang="ts">
-import { splitInvisibles, trailingWhitespaceStart } from "../lib/diff-utils.js";
+import {
+	splitInvisibles,
+	trailingWhitespaceStart,
+} from "../../lib/diff-utils.js";
 
 import MergeWhitespaceWindow, {
 	MARKER_CHUNK,
