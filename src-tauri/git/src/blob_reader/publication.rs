@@ -56,6 +56,7 @@ impl WorkingTreeEdit<'_> {
     }
 
     #[cfg(all(unix, not(target_os = "macos")))]
+    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn install_displaced(
         self,
         private: &Dir,
