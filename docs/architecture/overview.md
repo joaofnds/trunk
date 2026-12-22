@@ -60,7 +60,7 @@
 | `RepositoryTabs` | Active-first restoration, preparation queue and visited-view lifetime | `src/lib/repository-tabs.svelte.ts` |
 | `LazyView.svelte` | Optional module loading, readiness, retry and cancellation | `src/components/LazyView.svelte` |
 | `RepoView.svelte` | Per-repo orchestration: commit selection, staging selection, diff state, `refreshSignal`, repo-changed listener | `src/components/RepoView.svelte` |
-| `CommitGraph.svelte` | Fetches & paginates commit history, renders 4-layer graph pipeline, context menus, search | `src/components/CommitGraph.svelte` |
+| `CommitGraph.svelte` | Renders the 4-layer graph pipeline and its context menus. Paging, change counts, search and scrolling are in `src/lib/graph-pages.svelte.ts`, `graph-diff-stats.svelte.ts`, `graph-search.svelte.ts` and `graph-scroller.svelte.ts` | `src/components/CommitGraph.svelte` |
 | `BranchSidebar.svelte` | Lists local/remote branches, tags, stashes; checkout/create/delete | `src/components/BranchSidebar.svelte` |
 | `StagingPanel.svelte` | Shows working tree status, stage/unstage/discard per file and hunk | `src/components/StagingPanel.svelte` |
 | `DiffPanel.svelte` | Orchestrates diff view mode (inline/split, hunk/full) | `src/components/DiffPanel.svelte` |

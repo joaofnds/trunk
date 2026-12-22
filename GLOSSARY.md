@@ -169,7 +169,7 @@ the window widens. Only once both stand at their floors does the center go under
 
 **Page** — one fixed-size slice of the laid-out graph the frontend fetches at a time,
 200 rows. Both sides hold that size independently, the backend in `history.rs` and `BATCH`
-in `CommitGraph.svelte`, which reads a short response as the end of history. A page is a slice
+in `graph-pages.svelte.ts`, which reads a short response as the end of history. A page is a slice
 of the layout as it stands when the request is answered, so it is only meaningful against
 the layout that produced it.
 

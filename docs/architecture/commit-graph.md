@@ -725,7 +725,7 @@ Key test cases to maintain (in `src-tauri/tests/test_graph.rs` unless a bullet n
 | `src/lib/ref-visibility.ts` | The frontend's `RefVisibility`, mirroring the Rust value object field for field; which refs the user hid, and the predicates the sidebar reads |
 | `src/lib/graph-constants.ts` | `DEFAULT_GRAPH_SETTINGS` (rowHeight, laneWidth, dotRadius, etc.) |
 | `src/lib/graph-band.ts` | Where dots are held and rails fade once lanes run past an edge of the Graph column |
-| `src/components/CommitGraph.svelte` | Reads the graph's pages, lays out the rows and places the overlay over them |
+| `src/components/CommitGraph.svelte` | Lays out the rows of the pages `src/lib/graph-pages.svelte.ts` reads, and places the overlay over them |
 | `src/components/GraphOverlay.svelte` | Runs layers 2 and 3 over the rows and draws what is on screen, the hovered row's lane label included |
 | `src/components/GraphLanes.svelte`, `src/components/GraphDot.svelte` | The rails and the dot shapes |
 | `src/components/RefPill.svelte` | A ref pill, its badge and its connector to the dot |
