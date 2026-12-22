@@ -1,6 +1,6 @@
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::state::{CommitCache, OpenRepos, RepoState};
 use crate::types::StashEntry;
@@ -8,6 +8,8 @@ use crate::watcher::RepoChanged;
 use tauri::{AppHandle, Emitter, Runtime, State};
 use trunk_git::commit::summary;
 use trunk_git::error::TrunkError;
+use trunk_git::repository::display_git_path;
+use trunk_git::staging::git_path;
 
 /// Kept apart: only pop can leave an entry behind, so only pop's message may say so.
 const POP_CONFLICT_MESSAGE: &str = "Stash applied with conflicts. Resolve conflicts before continuing. Note: stash was NOT removed.";
@@ -32,12 +34,12 @@ fn incomplete_message(cause: &std::io::Error) -> String {
 /// A planned worktree modification during stash creation.
 enum PlanAction {
     WriteFile {
-        path: String,
+        path: PathBuf,
         content: Vec<u8>,
         mode: u32,
     },
     DeleteFile {
-        path: String,
+        path: PathBuf,
     },
 }
 
@@ -164,9 +166,7 @@ fn stash_staged_changes(repo: &git2::Repository, message: &str) -> Result<(), Tr
         if !status.intersects(trunk_git::status::STAGED_BITS) {
             continue;
         }
-        let Ok(rel_path) = entry.path() else {
-            continue;
-        };
+        let rel_path = git_path(entry.path_bytes())?;
 
         let wt_diverges = status.intersects(trunk_git::status::UNSTAGED_BITS);
 
@@ -175,7 +175,7 @@ fn stash_staged_changes(repo: &git2::Repository, message: &str) -> Result<(), Tr
             // ancestor = index blob
             // ours = worktree bytes
             // theirs = HEAD blob
-            let index_blob_opt = match index.get_path(Path::new(rel_path), 0) {
+            let index_blob_opt = match index.get_path(rel_path, 0) {
                 Some(idx_entry) => repo.find_blob(idx_entry.id).ok(),
                 None => None,
             };
@@ -186,7 +186,7 @@ fn stash_staged_changes(repo: &git2::Repository, message: &str) -> Result<(), Tr
                 std::fs::read(workdir.join(rel_path)).ok()
             };
 
-            let (head_blob_opt, head_mode) = head_tree.get_path(Path::new(rel_path)).map_or_else(
+            let (head_blob_opt, head_mode) = head_tree.get_path(rel_path).map_or_else(
                 |_| (None, 0o100_644),
                 |head_entry| {
                     let mode = head_entry.filemode().cast_unsigned();
@@ -200,48 +200,47 @@ fn stash_staged_changes(repo: &git2::Repository, message: &str) -> Result<(), Tr
 
             match (index_blob_opt, wt_bytes_opt, head_blob_opt) {
                 (Some(idx_blob), Some(wt_bytes), Some(head_blob)) => {
-                    let p = Path::new(rel_path);
                     let mut a_in = git2::MergeFileInput::new();
-                    a_in.content(idx_blob.content()).path(p);
+                    a_in.content(idx_blob.content()).path(rel_path);
                     let mut o_in = git2::MergeFileInput::new();
-                    o_in.content(&wt_bytes).path(p);
+                    o_in.content(&wt_bytes).path(rel_path);
                     let mut t_in = git2::MergeFileInput::new();
-                    t_in.content(head_blob.content()).path(p);
+                    t_in.content(head_blob.content()).path(rel_path);
 
                     match git2::merge_file(&a_in, &o_in, &t_in, None) {
                         Ok(res) if res.is_automergeable() => {
                             plan.push(PlanAction::WriteFile {
-                                path: rel_path.to_string(),
+                                path: rel_path.to_path_buf(),
                                 content: res.content().to_vec(),
                                 mode: head_mode,
                             });
                         }
                         _ => {
-                            unseparated_conflicts.push(rel_path.to_string());
+                            unseparated_conflicts.push(display_git_path(entry.path_bytes()).0);
                         }
                     }
                 }
                 _ => {
-                    unseparated_conflicts.push(rel_path.to_string());
+                    unseparated_conflicts.push(display_git_path(entry.path_bytes()).0);
                 }
             }
         } else {
             // Worktree matches index: write HEAD blob back, or delete file if not in HEAD.
-            match head_tree.get_path(Path::new(rel_path)) {
+            match head_tree.get_path(rel_path) {
                 Ok(head_entry) => {
                     let head_obj = head_entry.to_object(repo).map_err(TrunkError::from)?;
                     let head_blob = head_obj.as_blob().ok_or_else(|| {
                         TrunkError::new("git_error", "HEAD tree entry is not a blob")
                     })?;
                     plan.push(PlanAction::WriteFile {
-                        path: rel_path.to_string(),
+                        path: rel_path.to_path_buf(),
                         content: head_blob.content().to_vec(),
                         mode: head_entry.filemode().cast_unsigned(),
                     });
                 }
                 Err(e) if e.code() == git2::ErrorCode::NotFound => {
                     plan.push(PlanAction::DeleteFile {
-                        path: rel_path.to_string(),
+                        path: rel_path.to_path_buf(),
                     });
                 }
                 Err(e) => return Err(TrunkError::from(e)),
@@ -383,7 +382,7 @@ fn stash_staged_changes(repo: &git2::Repository, message: &str) -> Result<(), Tr
 /// One path the index stages over HEAD, with the entry to stage it again; `None` stages
 /// a deletion.
 struct StagedChange {
-    path: std::path::PathBuf,
+    path: PathBuf,
     entry: Option<git2::IndexEntry>,
 }
 
@@ -407,7 +406,7 @@ fn staged_changes(
 fn stash_paths(
     repo: &git2::Repository,
     stash: &git2::Commit,
-) -> Result<std::collections::HashSet<std::path::PathBuf>, git2::Error> {
+) -> Result<std::collections::HashSet<PathBuf>, git2::Error> {
     let base = stash.parent(0)?.tree()?;
     let mut diffs = vec![repo.diff_tree_to_tree(Some(&base), Some(&stash.tree()?), None)?];
     if let Ok(untracked) = stash.parent(2) {

@@ -6,9 +6,7 @@ use git2::{Status, StatusOptions};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use tauri::State;
-use trunk_git::diff::{
-    DiffRequestOptions, head_tree, is_head_unborn, new_diff_options, unstaged_view_diff,
-};
+use trunk_git::diff::{DiffRequestOptions, head_tree, new_diff_options, unstaged_view_diff};
 use trunk_git::error::TrunkError;
 use trunk_git::staging::{
     DiscardBatch, EmptyParent, LineSelection, ensure_no_conflicts, git_path, selected_paths,
@@ -426,36 +424,14 @@ pub fn discard_hunk_inner(
     )
 }
 
-/// Restore the whole index to HEAD.
+/// Unstages every staged file, leaving a conflicted one for the user to resolve.
 ///
 /// # Errors
 ///
-/// Returns `not_open` when `path` names no open repository, and the git error when HEAD will
-/// not read or the index will not reset.
+/// Returns `not_open` when `path` names no open repository, and the git error when HEAD or
+/// the index will not read or update.
 pub fn unstage_all_inner(path: &str, state_map: &OpenRepos) -> Result<(), TrunkError> {
-    state_map.hold_for_writing(path, |repo| {
-        if is_head_unborn(repo) {
-            let mut index = repo.index()?;
-            index.clear()?;
-            index.write()?;
-        } else {
-            let head_commit = repo.head()?.peel_to_commit()?;
-            // A staged rename is one entry carrying both of its paths.
-            let staged_paths: Vec<String> = get_status_inner(path, state_map)?
-                .staged
-                .into_iter()
-                .flat_map(|f| std::iter::once(f.path).chain(f.old_path))
-                .collect();
-            if !staged_paths.is_empty() {
-                repo.reset_default(
-                    Some(head_commit.as_object()),
-                    staged_paths.iter().map(String::as_str),
-                )?;
-            }
-        }
-
-        Ok(())
-    })
+    state_map.hold_for_writing(path, trunk_git::staging::unstage_all)
 }
 
 #[derive(Debug, Clone, serde::Serialize)]

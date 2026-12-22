@@ -257,6 +257,21 @@ fn stash_save_staged_deletion_with_the_file_recreated_unstaged_refuses() {
     ctx.assert_file_content("file.txt", "recreated, never staged\n");
 }
 
+#[cfg(unix)]
+#[test]
+fn stash_save_names_a_staged_file_it_cannot_separate_when_its_name_is_not_utf8() {
+    let ctx = TestContext::builder()
+        .with_file("anchor", "base")
+        .with_commit("base")
+        .build();
+    ctx.stage_only_in_the_index(b"name-\xff", b"raw");
+
+    let err = ctx.stash_save("named").unwrap_err();
+
+    assert_eq!(err.code, "cannot_separate_changes");
+    assert!(err.message.contains(r"name-\xff"), "{}", err.message);
+}
+
 #[test]
 fn stash_save_staged_deletion_reverts_file_in_worktree() {
     let ctx = TestContext::builder()

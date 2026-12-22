@@ -7,7 +7,7 @@ use std::collections::HashSet;
 use std::hash::BuildHasher;
 use std::path::Path;
 
-use git2::{ApplyLocation, Diff, Index, Patch, Repository};
+use git2::{ApplyLocation, Delta, Diff, Index, Patch, Repository};
 
 use crate::diff::{
     DiffRequestOptions, Hunk, Origin, detect_renames, file_index, head_tree, hunks_of,
@@ -79,6 +79,28 @@ pub fn unstage_paths(repo: &Repository, file_paths: &[impl AsRef<[u8]>]) -> Resu
         };
         let mut staged = repo.diff_tree_to_index(Some(head), Some(index), None)?;
         detect_renames(&mut staged)?;
+        restore_staged_paths(index, &staged, &paths)
+    })
+}
+
+/// Puts back in the index what HEAD holds for every staged path, or leaves each out on a
+/// branch with no commit yet, in one index write. A conflicted path stays conflicted.
+///
+/// # Errors
+///
+/// Returns `index_conflict` when restoring would drop a conflicted path from the index,
+/// and the git error when HEAD or the index will not read or update.
+pub fn unstage_all(repo: &Repository) -> Result<(), TrunkError> {
+    let head = head_tree(repo)?;
+
+    change_index(repo, |index| {
+        let staged = repo.diff_tree_to_index(head.as_ref(), Some(index), None)?;
+        let paths = staged
+            .deltas()
+            .filter(|delta| delta.status() != Delta::Conflicted)
+            .filter_map(|delta| delta.new_file().path())
+            .collect();
+
         restore_staged_paths(index, &staged, &paths)
     })
 }
@@ -325,7 +347,7 @@ pub fn discard_lines(
 
     if change
         .deltas()
-        .any(|delta| delta.status() == git2::Delta::Deleted)
+        .any(|delta| delta.status() == Delta::Deleted)
     {
         // libgit2 removes a deleted path without comparing the file it unlinks.
         return original?.discard(repo, patch);
@@ -407,7 +429,7 @@ fn apply_to_index(repo: &Repository, selection: Option<&Diff<'_>>) -> Result<(),
     };
 
     for delta in patch.deltas() {
-        if matches!(delta.status(), git2::Delta::Added | git2::Delta::Renamed) {
+        if matches!(delta.status(), Delta::Added | Delta::Renamed) {
             check_index_destination(&repo.index()?, &delta)?;
         }
     }

@@ -1597,18 +1597,7 @@ fn a_byte_named_index_entry_and_its_utf8_lookalike_keep_separate_status_and_acti
     std::fs::write(ctx.repo_path().join(label), "keep staged").unwrap();
     ctx.stage_file(label).unwrap();
 
-    // The Git index accepts every Git filename even on a filesystem that
-    // cannot create the working file (APFS rejects this byte sequence).
-    let insert_raw = || {
-        let repo = ctx.repo();
-        let mut index = repo.index().unwrap();
-        let id = repo.blob(b"raw").unwrap();
-        index
-            .add(&trunk_git::repository::index_entry(raw, id, 0o100_644))
-            .unwrap();
-        index.write().unwrap();
-    };
-    insert_raw();
+    ctx.stage_only_in_the_index(raw, b"raw");
     let status = ctx.get_status().unwrap();
     assert_eq!(status.staged.len(), 2);
     assert!(
@@ -1645,7 +1634,7 @@ fn a_byte_named_index_entry_and_its_utf8_lookalike_keep_separate_status_and_acti
     assert_eq!(ctx.staged_content(label), "keep staged");
     assert_eq!(ctx.get_status().unwrap().staged.len(), 1);
 
-    insert_raw();
+    ctx.stage_only_in_the_index(raw, b"raw");
     stage_file_inner(ctx.path(), raw, ctx.state_map()).unwrap();
     assert_eq!(ctx.staged_content(label), "keep staged");
     assert_eq!(ctx.get_status().unwrap().staged.len(), 1);
@@ -2251,6 +2240,70 @@ fn unstaging_a_staged_rename_among_several_files_unstages_both_of_its_paths() {
 #[test]
 fn unstaging_everything_unstages_both_paths_of_a_staged_rename() {
     let ctx = staged_rename_with_one_edit();
+
+    ctx.unstage_all().unwrap();
+
+    assert_eq!(staged_rows(&ctx), Vec::<String>::new());
+}
+
+#[test]
+fn unstaging_everything_unstages_a_file_named_like_a_comment() {
+    let ctx = TestContext::builder()
+        .with_file("anchor", "base")
+        .with_commit("base")
+        .build();
+    std::fs::write(ctx.repo_path().join("#notes.md"), "notes").unwrap();
+    std::fs::write(ctx.repo_path().join("plain.md"), "plain").unwrap();
+    ctx.stage_all().unwrap();
+
+    ctx.unstage_all().unwrap();
+
+    assert_eq!(staged_rows(&ctx), Vec::<String>::new());
+}
+
+#[cfg(unix)]
+#[test]
+fn unstaging_everything_unstages_a_file_whose_name_is_not_utf8() {
+    let ctx = TestContext::builder()
+        .with_file("anchor", "base")
+        .with_commit("base")
+        .build();
+    ctx.stage_only_in_the_index(b"name-\xff", b"raw");
+
+    ctx.unstage_all().unwrap();
+
+    assert_eq!(staged_rows(&ctx), Vec::<String>::new());
+}
+
+#[test]
+fn unstaging_everything_keeps_a_conflict_for_the_user_to_resolve() {
+    let ctx = TestContext::builder()
+        .with_file("file.txt", "hello")
+        .with_commit("Initial commit")
+        .with_branch("feature")
+        .checkout("feature")
+        .with_file("file.txt", "feature content")
+        .with_commit("Feature commit")
+        .checkout("main")
+        .with_file("file.txt", "main content")
+        .with_commit("Main commit")
+        .with_conflict("feature")
+        .build();
+    std::fs::write(ctx.repo_path().join("plain.md"), "plain").unwrap();
+    ctx.stage_file("plain.md").unwrap();
+
+    ctx.unstage_all().unwrap();
+
+    let status = ctx.get_status().unwrap();
+    assert_eq!(staged_rows(&ctx), Vec::<String>::new());
+    assert_eq!(status.conflicted.len(), 1);
+}
+
+#[test]
+fn unstaging_everything_before_the_first_commit_leaves_nothing_staged() {
+    let ctx = TestContext::builder().build();
+    std::fs::write(ctx.repo_path().join("plain.md"), "plain").unwrap();
+    ctx.stage_all().unwrap();
 
     ctx.unstage_all().unwrap();
 

@@ -177,6 +177,20 @@ impl TestContext {
         )
     }
 
+    /// Stages `content` under `name` without writing the file. The index accepts every
+    /// name git does, and a filesystem can refuse one, as APFS refuses bytes that are not
+    /// UTF-8.
+    pub fn stage_only_in_the_index(&self, name: &[u8], content: &[u8]) {
+        let repo = self.repo();
+        let mut index = repo.index().unwrap();
+        let id = repo.blob(content).unwrap();
+
+        index
+            .add(&trunk_git::repository::index_entry(name, id, 0o100_644))
+            .unwrap();
+        index.write().unwrap();
+    }
+
     pub fn unstage_all(&self) -> Result<(), TrunkError> {
         staging::unstage_all_inner(self.path(), self.state_map())
     }
