@@ -12,7 +12,8 @@
 import { randomBytes } from "node:crypto";
 import { rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { join } from "node:path";
+import { basename, join } from "node:path";
+import type { PersistedTab } from "../../src/lib/tab-types.js";
 import {
 	HostClient,
 	type RepoSpec,
@@ -51,11 +52,15 @@ const repo: RepoSpec = {
 
 const host = await HostClient.spawn();
 const repoPath = await host.seedRepo(repo);
+const repoName = basename(repoPath);
 await host.invoke("prefs_set", {
 	key: "recent_repos",
-	value: [{ name: repoPath.split("/").at(-1), path: repoPath }],
+	value: [{ name: repoName, path: repoPath }],
 });
-await host.invoke("prefs_set", { key: "open_tabs", value: [repoPath] });
+await host.invoke("prefs_set", {
+	key: "open_tabs",
+	value: [{ id: "measured", repoPath, repoName }] satisfies PersistedTab[],
+});
 
 const events: BridgeEvent[] = [];
 host.onEvent((event, payload) => events.push({ event, payload }));
@@ -70,10 +75,11 @@ writeFileSync(TOKEN_FILE, token, { mode: 0o600 });
 
 /* The token grants the full command set, including the destructive ones. It has
    no use once this process is gone, so it does not outlive it. */
-for (const signal of ["exit", "SIGINT", "SIGTERM"] as const) {
-	process.on(signal, () => {
-		rmSync(TOKEN_FILE, { force: true });
-		if (signal !== "exit") process.exit(0);
+process.on("exit", () => rmSync(TOKEN_FILE, { force: true }));
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+	process.once(signal, async () => {
+		await host.shutdown();
+		process.exit(0);
 	});
 }
 
