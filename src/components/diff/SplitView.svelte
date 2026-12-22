@@ -8,6 +8,7 @@ import { type CodeText, codeText } from "../../lib/code-copy.js";
 import { codeHovers } from "../../lib/code-hover.js";
 import {
 	codeKeys,
+	type LineKeys,
 	type SideLine,
 	splitCreditKeys,
 } from "../../lib/code-keys.js";
@@ -101,7 +102,8 @@ interface Props {
 	/** Who last changed each line of one file, beside its line numbers, or
 	 *  null where the diff offers no column. */
 	blame?: BlameColumn | null;
-	/** The half the blame column credits, before the change or after it. */
+	/** The half the blame column credits, before the change or after it. A
+	 *  click on a line, or Left and Right, moves it to that line's half. */
 	blameHalf?: LineSide;
 	/** Shows the change that last touched a run of the column's lines. */
 	onopenchange?: (author: LineAuthor) => void;
@@ -179,7 +181,7 @@ let {
 	onopencredit,
 	onopenbefore,
 	blame = null,
-	blameHalf = "new",
+	blameHalf = $bindable("new"),
 	onopenchange = () => {},
 }: Props = $props();
 
@@ -287,7 +289,22 @@ const scheduler = getScheduler();
 
 function creditCell(row: number, cellSide: string) {
 	const at = lineAt(row, cellSide === "old" ? "old" : "new");
-	if (at) void credit?.choose(at.file, at.line, at.side);
+	if (!at) return;
+
+	blameHalf = at.side;
+	void credit?.choose(at.file, at.line, at.side);
+}
+
+/** Moves the blame column to the half Left or Right crosses to, as a click on
+ *  a line in that half does. */
+function blameFollows(keys: Required<LineKeys>): LineKeys {
+	return {
+		...keys,
+		toSide(side) {
+			blameHalf = side;
+			keys.toSide(side);
+		},
+	};
 }
 
 function pointAtCell(row: number, cellSide: string) {
@@ -649,14 +666,16 @@ function originClass(origin: string): string {
 	{@attach credit?.enabled && codeHovers(pointAtCell, scheduler)}
 	{@attach credit?.enabled &&
 		codeKeys(
-			splitCreditKeys({
-				credit,
-				rowCount: () => model.rows.length,
-				lineAt,
-				topRow: () => list?.topIndex() ?? 0,
-				reveal: (row) => list?.revealIndex(row),
-				onopen: onopencredit,
-			}),
+			blameFollows(
+				splitCreditKeys({
+					credit,
+					rowCount: () => model.rows.length,
+					lineAt,
+					topRow: () => list?.topIndex() ?? 0,
+					reveal: (row) => list?.revealIndex(row),
+					onopen: onopencredit,
+				}),
+			),
 		)}
 	bind:this={vd.pane}
 >

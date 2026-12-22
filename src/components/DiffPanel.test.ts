@@ -7614,6 +7614,33 @@ describe("line credit", () => {
 		);
 	});
 
+	it("credits the half of the split layout the reader clicks a line in, with line credit off", async () => {
+		const preferences = DiffPreferences.defaults();
+		preferences.changeLayoutMode("split");
+		preferences.changeLineCredit(false);
+		renderCommit({ diffPreferences: preferences });
+		await fireEvent.click(screen.getByRole("button", { name: BLAME }));
+		await screen.findAllByRole("button", { name: RUN });
+
+		await fireEvent.click(screen.getByText("const x = 1;"));
+
+		expect(screen.getAllByRole("button", { name: RUN })).toHaveLength(3);
+	});
+
+	it("credits the half of the split layout Left crosses to", async () => {
+		const preferences = DiffPreferences.defaults();
+		preferences.changeLayoutMode("split");
+		renderCommit({ diffPreferences: preferences });
+		await fireEvent.click(screen.getByRole("button", { name: BLAME }));
+		await screen.findAllByRole("button", { name: RUN });
+
+		await fireEvent.keyDown(screen.getByRole("textbox", { name: "Code" }), {
+			key: "ArrowLeft",
+		});
+
+		expect(screen.getAllByRole("button", { name: RUN })).toHaveLength(3);
+	});
+
 	it("shows the file before the change its credit names", async () => {
 		const shown: (FileAtCommit | null)[] = [];
 		renderCommit({ onopenbefore: (author) => shown.push(author.before) });

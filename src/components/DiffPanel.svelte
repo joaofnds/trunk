@@ -1872,7 +1872,7 @@ function extendDrag(e: MouseEvent) {
 		{credit}
 		onopencredit={openCredit}
 		{blame}
-		{blameHalf}
+		bind:blameHalf
 		onopenchange={openCredit}
 		{onopenbefore}
 		{commitOid}

@@ -214,7 +214,7 @@ let {
 	onopencredit,
 	onopenbefore,
 	blame = null,
-	blameHalf = "new",
+	blameHalf = $bindable("new"),
 	onopenchange,
 	fullFileView = $bindable(null),
 	diffNav = $bindable(null),
@@ -589,7 +589,7 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				{onopencredit}
 				{onopenbefore}
 				{blame}
-				{blameHalf}
+				bind:blameHalf
 				{onopenchange}
 				{repoPath}
 				{takesComments}
