@@ -240,6 +240,123 @@ export class DiffTextDriver {
 		return this.viewport.locator(".credited-line [data-code-line]");
 	}
 
+	/** The author's name the diff shows beside the line it credits. */
+	private authorName(): Locator {
+		return this.viewport
+			.locator(".row-credit")
+			.filter({ visible: true, hasText: /\S/ });
+	}
+
+	/** Takes the pointer out of the code to the left, across no other line. */
+	async leaveSideways(line: string): Promise<void> {
+		const pane = await this.viewport.boundingBox({ signal: this.signal });
+		const grip = await this.grip(line);
+		if (!pane) throw new Error("The diff is not on screen.");
+
+		await this.page.mouse.move(pane.x - 8, grip.y);
+	}
+
+	/** Points at the start of `line`, on `side` when one is named, and waits for
+	 *  the diff to name its author. */
+	async pointAt(line: string, side?: string): Promise<void> {
+		const cell = this.line(line, side);
+		const start = await cell.evaluate(
+			(cell) => {
+				const { left, top, height } = cell.getBoundingClientRect();
+				return { x: left + 8, y: top + height / 2 };
+			},
+			undefined,
+			{ signal: this.signal },
+		);
+
+		await this.page.mouse.move(start.x, start.y);
+
+		await this.creditedLine()
+			.filter({ hasText: line })
+			.waitFor({ signal: this.signal });
+		await this.authorName().waitFor({ signal: this.signal });
+	}
+
+	/** The line whose own box holds the whole author's name, with the side it is
+	 *  on, or null where the name lies across lines or outside them. */
+	lineHoldingAuthor(): Promise<{ line: string; side: string } | null> {
+		return this.authorName().evaluate(
+			(name) => {
+				const box = name.getBoundingClientRect();
+				const holder = [
+					...document.querySelectorAll<HTMLElement>("[data-code-line]"),
+				].find((cell) => {
+					const row = cell.closest(".diff-line")?.getBoundingClientRect();
+					return (
+						row &&
+						row.left <= box.left &&
+						box.right <= row.right &&
+						Math.abs(row.top - box.top) < 1 &&
+						Math.abs(row.bottom - box.bottom) < 1
+					);
+				});
+				if (!holder) return null;
+
+				return {
+					line: holder.textContent?.trimEnd() ?? "",
+					side: holder.dataset.codeLine ?? "",
+				};
+			},
+			undefined,
+			{ signal: this.signal },
+		);
+	}
+
+	/** Whether the element that names `from`'s author also names `to`'s, and
+	 *  has a layer of its own while it does. WebKit leaves dark lines on a
+	 *  selection under a name it draws or erases on the code's own layer, which
+	 *  no capture of a page shows. */
+	async namesFromOneLayer(from: string, to: string): Promise<boolean> {
+		await this.pointAt(from);
+		const first = await this.authorName().elementHandle({
+			signal: this.signal,
+		});
+		await this.pointAt(to);
+
+		return this.authorName().evaluate(
+			(name, first) =>
+				name === first && getComputedStyle(name).willChange === "transform",
+			first,
+			{ signal: this.signal },
+		);
+	}
+
+	/** Scrolls the code down by `distance` with the wheel, the pointer staying
+	 *  where it is. */
+	async wheel(distance: number): Promise<void> {
+		const before = await this.viewport.evaluate((pane) => pane.scrollTop);
+		await this.page.mouse.wheel(0, distance);
+		await this.page.waitForFunction(
+			({ pane, top }) => (pane?.scrollTop ?? 0) >= top,
+			{ pane: await this.viewport.elementHandle(), top: before + distance },
+			{ signal: this.signal },
+		);
+	}
+
+	/** Drags from the start of `line`'s text onto the author's name beside it,
+	 *  and reads what that selected. */
+	async dragOntoAuthor(line: string, side?: string): Promise<string> {
+		await this.pointAt(line, side);
+		const start = await this.line(line, side).boundingBox({
+			signal: this.signal,
+		});
+		const name = await this.authorName().boundingBox({ signal: this.signal });
+		if (!start || !name) throw new Error("The line shows no author's name.");
+
+		const y = name.y + name.height / 2;
+		await this.page.mouse.move(start.x + 1, y);
+		await this.page.mouse.down();
+		await this.page.mouse.move(name.x + name.width - 8, y, { steps: 8 });
+		await this.release();
+
+		return this.page.evaluate(() => document.getSelection()?.toString() ?? "");
+	}
+
 	/** Points at `from`, then flicks the pointer out of the code in one move, to
 	 *  the empty space under the last line or above the code and out of the pane,
 	 *  and reads the line that keeps its author's name. */
@@ -277,11 +394,9 @@ export class DiffTextDriver {
 		});
 	}
 
-	/** Presses the line number of `line`, as a reader starting a range, moves
-	 *  the held pointer onto the lower half of the selection's Comment action,
-	 *  which hangs over the next line, and releases there. */
-	async dragOntoCommentAction(line: string): Promise<void> {
-		const grip = await this.line(line).evaluate(
+	/** The middle of the line number of `line`. */
+	private grip(line: string): Promise<{ x: number; y: number }> {
+		return this.line(line).evaluate(
 			(cell) => {
 				const rect = cell
 					.closest(".diff-line")
@@ -293,6 +408,35 @@ export class DiffTextDriver {
 			undefined,
 			{ signal: this.signal },
 		);
+	}
+
+	/** Selects lines from the line number of `from` down to `to`, then brings
+	 *  the held pointer back up onto the author's name beside `from`. */
+	async dragLinesBackOntoAuthor(from: string, to: string): Promise<void> {
+		await this.pointAt(from);
+		const [start, end] = [await this.grip(from), await this.grip(to)];
+		await this.page.mouse.move(start.x, start.y);
+		await this.page.mouse.down();
+		try {
+			await this.page.mouse.move(end.x, end.y, { steps: 4 });
+			const name = await this.authorName().boundingBox({
+				signal: this.signal,
+			});
+			if (!name) throw new Error("The line shows no author's name.");
+
+			const x = name.x + name.width - 8;
+			await this.page.mouse.move(x, end.y);
+			await this.page.mouse.move(x, name.y + name.height / 2);
+		} finally {
+			await this.page.mouse.up();
+		}
+	}
+
+	/** Presses the line number of `line`, as a reader starting a range, moves
+	 *  the held pointer onto the lower half of the selection's Comment action,
+	 *  which hangs over the next line, and releases there. */
+	async dragOntoCommentAction(line: string): Promise<void> {
+		const grip = await this.grip(line);
 		await this.page.mouse.move(grip.x, grip.y);
 		await this.page.mouse.down();
 		try {

@@ -733,17 +733,13 @@ describe("HunkView line credit", () => {
 	});
 	afterEach(forgetTextBoxes);
 
-	function rowOf(text: string): HTMLElement {
-		return screen.getByText(text).closest(".diff-line") as HTMLElement;
-	}
-
-	it("credits the line the reader clicks on that line's row", async () => {
+	it("credits the line the reader clicks", async () => {
 		render(HunkView, { props: defaultProps({ credit }) });
 
 		await fireEvent.click(screen.getByText("added one"));
 
 		expect(
-			await within(rowOf("added one")).findByRole("button", { name: CREDIT }),
+			await screen.findByRole("button", { name: CREDIT }),
 		).toBeInTheDocument();
 	});
 
@@ -755,7 +751,7 @@ describe("HunkView line credit", () => {
 		await fireEvent.mouseMove(screen.getByText("added one"), { clientX: 1 });
 
 		expect(
-			await within(rowOf("added one")).findByRole("button", { name: CREDIT }),
+			await screen.findByRole("button", { name: CREDIT }),
 		).toBeInTheDocument();
 	});
 
@@ -813,7 +809,7 @@ describe("HunkView line credit", () => {
 
 		await fireEvent.click(screen.getByText("added one"));
 
-		const label = await within(rowOf("added one")).findByText("Staged");
+		const label = await screen.findByText("Staged");
 		expect(label.closest("button")).toBeNull();
 	});
 
@@ -823,7 +819,7 @@ describe("HunkView line credit", () => {
 
 		await fireEvent.click(screen.getByText("added one"));
 
-		const label = await within(rowOf("added one")).findByText("File too large");
+		const label = await screen.findByText("File too large");
 		expect(label.closest("button")).toBeNull();
 	});
 
@@ -883,7 +879,7 @@ describe("HunkView line credit", () => {
 			await fireEvent.keyDown(code(), { key: "ArrowDown" });
 
 			expect(
-				await within(rowOf("context before")).findByRole("button", {
+				await screen.findByRole("button", {
 					name: CONTEXT_CREDIT,
 				}),
 			).toBeInTheDocument();
@@ -896,7 +892,7 @@ describe("HunkView line credit", () => {
 			await fireEvent.keyDown(code(), { key: "ArrowDown" });
 
 			expect(
-				await within(rowOf("added one")).findByRole("button", { name: CREDIT }),
+				await screen.findByRole("button", { name: CREDIT }),
 			).toBeInTheDocument();
 		});
 
@@ -907,7 +903,7 @@ describe("HunkView line credit", () => {
 			await fireEvent.keyDown(code(), { key: "ArrowUp" });
 
 			expect(
-				await within(rowOf("context before")).findByRole("button", {
+				await screen.findByRole("button", {
 					name: CONTEXT_CREDIT,
 				}),
 			).toBeInTheDocument();

@@ -29,6 +29,9 @@ interface Props {
 	/** Space after the last row, for what hangs below it. */
 	trailingSpace: number;
 	renderItem: Snippet<[TItem, number, string | null]>;
+	/** What is drawn over the rows and scrolls with them, given the place of
+	 *  every row's top, which moves whenever a row does. */
+	over?: Snippet<[ArrayLike<number>]>;
 }
 
 let {
@@ -38,6 +41,7 @@ let {
 	contentWidth,
 	trailingSpace,
 	renderItem,
+	over,
 }: Props = $props();
 
 let viewport = $state<HTMLElement | null>(null);
@@ -700,6 +704,14 @@ async function revealFocused(target: HTMLElement) {
 					{/each}
 				{/if}
 			</div>
+			{#if over}
+				<div
+					class="absolute inset-x-0 flex h-0"
+					style:top="{-renderedScrollTop}px"
+				>
+					{@render over(offsets)}
+				</div>
+			{/if}
 		</div>
 	</div>
 </section>

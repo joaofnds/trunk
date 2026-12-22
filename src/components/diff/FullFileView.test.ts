@@ -1327,17 +1327,13 @@ describe("FullFileView line credit", () => {
 	});
 	afterEach(forgetTextBoxes);
 
-	function rowOf(text: string): HTMLElement {
-		return screen.getByText(text).closest(".diff-line") as HTMLElement;
-	}
-
-	it("credits the line the reader clicks on that line's row", async () => {
+	it("credits the line the reader clicks", async () => {
 		render(FullFileView, { props: defaultProps({ credit }) });
 
 		await fireEvent.click(screen.getByText("added one"));
 
 		expect(
-			await within(rowOf("added one")).findByRole("button", { name: ANA }),
+			await screen.findByRole("button", { name: ANA }),
 		).toBeInTheDocument();
 	});
 
@@ -1357,7 +1353,7 @@ describe("FullFileView line credit", () => {
 		await fireEvent.click(screen.getByText("added one"));
 
 		await fireEvent.click(
-			await within(rowOf("added one")).findByRole("button", {
+			await screen.findByRole("button", {
 				name: "Show the file before this change",
 			}),
 		);
@@ -1374,10 +1370,8 @@ describe("FullFileView line credit", () => {
 
 		await fireEvent.click(screen.getByText("added one"));
 
-		await within(rowOf("added one")).findByRole("button", { name: ANA });
-		expect(
-			rowOf("added one").querySelector(".lucide-eye-off"),
-		).toBeInTheDocument();
+		await screen.findByRole("button", { name: ANA });
+		expect(document.querySelector(".lucide-eye-off")).toBeInTheDocument();
 	});
 
 	it("credits the line the pointer moves onto", async () => {
@@ -1388,7 +1382,7 @@ describe("FullFileView line credit", () => {
 		await fireEvent.mouseMove(screen.getByText("added one"), { clientX: 1 });
 
 		expect(
-			await within(rowOf("added one")).findByRole("button", { name: ANA }),
+			await screen.findByRole("button", { name: ANA }),
 		).toBeInTheDocument();
 	});
 
@@ -1400,9 +1394,7 @@ describe("FullFileView line credit", () => {
 			key: "ArrowDown",
 		});
 
-		expect(
-			await within(rowOf("added two")).findByRole("button", { name: BO }),
-		).toBeInTheDocument();
+		expect(await screen.findByRole("button", { name: BO })).toBeInTheDocument();
 	});
 
 	it("opens the commit that last changed the line on Enter", async () => {

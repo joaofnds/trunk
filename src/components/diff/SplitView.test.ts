@@ -849,15 +849,9 @@ describe("SplitView line credit", () => {
 		);
 
 		expect(
-			await within(halfOf("context before", "right")).findByRole("button", {
-				name: CREDIT,
-			}),
+			await screen.findByRole("button", { name: CREDIT }),
 		).toBeInTheDocument();
-		expect(
-			within(halfOf("context before", "left")).queryByRole("button", {
-				name: CREDIT,
-			}),
-		).toBeNull();
+		expect(credit.chosenLine).toMatchObject({ side: "new", number: 10 });
 	});
 
 	it("credits the line in the half the pointer moves onto", async () => {
@@ -871,10 +865,9 @@ describe("SplitView line credit", () => {
 		);
 
 		expect(
-			await within(halfOf("context before", "left")).findByRole("button", {
-				name: CREDIT,
-			}),
+			await screen.findByRole("button", { name: CREDIT }),
 		).toBeInTheDocument();
+		expect(credit.chosenLine).toMatchObject({ side: "old", number: 10 });
 	});
 
 	it.each(["left", "right"] as const)(
@@ -896,7 +889,7 @@ describe("SplitView line credit", () => {
 			await fireEvent.click(within(half).getByText("context before"));
 
 			await fireEvent.click(
-				await within(half).findByRole("button", {
+				await screen.findByRole("button", {
 					name: "Show the file before this change",
 				}),
 			);
@@ -993,9 +986,7 @@ describe("SplitView line credit", () => {
 				}),
 			});
 			await clickHalf("context before", "right");
-			await within(halfOf("context before", "right")).findByRole("button", {
-				name: CREDIT,
-			});
+			await screen.findByRole("button", { name: CREDIT });
 
 			await fireEvent.keyDown(code(), { key: "Enter" });
 

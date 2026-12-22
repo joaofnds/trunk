@@ -8,6 +8,7 @@ import {
 import type { SideLine } from "./code-keys.js";
 import type { FileDiff, Thread } from "./command-replies.js";
 import type { PanelDiffKind } from "./comment-matching.js";
+import { CreditedRow } from "./credited-row.svelte.js";
 import type { DiffMatch } from "./diff-find.js";
 import {
 	attachRanges,
@@ -75,6 +76,8 @@ export interface DiffLayout {
 	readonly split: boolean;
 	readonly model: DiffRowModel;
 	readonly view: InlineVirtualizedDiff;
+	/** The mounted row the reader's credit is drawn over. */
+	readonly creditedRow: CreditedRow;
 	/** The mounted list, which the surface binds. */
 	list: DiffListHandle | null;
 	/** The first row the reader sees whole, which names its run's author even
@@ -165,6 +168,7 @@ export class InlineDiff implements DiffLayout {
 		modelOf(this.given, this.shown(), buildInlineRows),
 	);
 	readonly topRow: number = $derived(topRowOf(this));
+	readonly creditedRow = new CreditedRow();
 	list = $state.raw<DiffListHandle | null>(null);
 
 	readonly #blamed = $derived.by((): BlameCell[] => {
@@ -213,6 +217,7 @@ export class SplitDiff implements DiffLayout {
 		modelOf(this.given, this.shown(), buildSplitRows),
 	);
 	readonly topRow: number = $derived(topRowOf(this));
+	readonly creditedRow = new CreditedRow();
 	list = $state.raw<DiffListHandle | null>(null);
 
 	readonly #blamed = $derived.by(() => {

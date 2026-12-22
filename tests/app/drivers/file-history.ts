@@ -137,17 +137,8 @@ export class FileHistoryDriver {
 	 *  then the way its credit offers to the file before the change that wrote
 	 *  it, and waits until a version of the file at `path` shows. */
 	async showBeforeChangeOf(text: string, path: string): Promise<void> {
-		const line = await waitFor(
-			`the line ${text}`,
-			() =>
-				shown<HTMLElement>(NEW_SIDE_LINE).find(
-					(candidate) => textOf(candidate) === text,
-				) ?? null,
-		);
-		line.click();
-		const before = await waitFor(
-			"the way to the file before the change",
-			() => shown<HTMLButtonElement>(BEFORE_CHANGE)[0] ?? null,
+		const before = await this.pressForCredit(text, (credit) =>
+			credit.querySelector<HTMLButtonElement>(BEFORE_CHANGE),
 		);
 
 		before.click();
@@ -171,21 +162,11 @@ export class FileHistoryDriver {
 	 *  name its credit gives, and waits until a version of the file at `path`
 	 *  shows. */
 	async showLastChangeOf(text: string, path: string): Promise<void> {
-		const line = await waitFor(
-			`the line ${text}`,
-			() =>
-				shown<HTMLElement>(NEW_SIDE_LINE).find(
-					(candidate) => textOf(candidate) === text,
-				) ?? null,
-		);
-		line.click();
-		const row = line.closest(LINE);
-		const credit = await waitFor(
-			`the credit of ${text}`,
-			() => row?.querySelector<HTMLButtonElement>(LAST_CHANGE) ?? null,
+		const change = await this.pressForCredit(text, (credit) =>
+			credit.querySelector<HTMLButtonElement>(LAST_CHANGE),
 		);
 
-		credit.click();
+		change.click();
 		await waitFor(`a version of ${path}`, () =>
 			shown(BACK_TO_DIFF).length > 0 && this.shownPath() === path ? true : null,
 		);
@@ -223,6 +204,17 @@ export class FileHistoryDriver {
 	 *  the credit it shows once read: who last changed the line and when, or
 	 *  what holds a change no commit does. */
 	async creditOf(text: string): Promise<string> {
+		return this.pressForCredit(text, (credit) => textOf(credit) || null);
+	}
+
+	/** Presses the line that reads `text`, and returns what `read` finds in its
+	 *  credit once it finds something. One credit serves every line, so it is
+	 *  read only while this line is the credited one, never while it still
+	 *  names the line pressed before. */
+	private async pressForCredit<T>(
+		text: string,
+		read: (credit: HTMLElement) => T | null,
+	): Promise<T> {
 		const line = await waitFor(
 			`the line ${text}`,
 			() =>
@@ -230,15 +222,15 @@ export class FileHistoryDriver {
 					(candidate) => textOf(candidate) === text,
 				) ?? null,
 		);
+		const row = line.closest(LINE);
 
 		line.click();
 
-		// The credit sits in the row it names, so a credit still on the row
-		// selected before is never read as this one's.
-		const row = line.closest(LINE);
-		return await waitFor(`the credit of ${text}`, () => {
-			const credit = textOf(row?.querySelector<HTMLElement>(CREDIT) ?? null);
-			return credit ? credit : null;
+		return waitFor(`the credit of ${text}`, () => {
+			if (!row?.classList.contains("credited-line")) return null;
+
+			const [credit] = shown<HTMLElement>(CREDIT);
+			return credit ? read(credit) : null;
 		});
 	}
 

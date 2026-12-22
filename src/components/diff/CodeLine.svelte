@@ -29,7 +29,6 @@ import type { HunkPlace } from "../../lib/line-selection.svelte.js";
 import type { LineSide } from "../../lib/shown-file.js";
 import GutterGrip from "../../lib/ui/GutterGrip.svelte";
 import { diffLineText } from "./DiffLineText.svelte";
-import RowCredit from "./RowCredit.svelte";
 import ThreadMarker from "./ThreadMarker.svelte";
 
 interface Props {
@@ -49,7 +48,8 @@ interface Props {
 	mark: LineMark;
 	/** The selection's actions, on the line that holds them. */
 	actions?: Snippet;
-	/** Whether the reader's credit draws at the end of the line. */
+	/** Whether the line has room at its end for the reader's credit, which the
+	 *  surface draws over it. */
 	showsCredit?: boolean;
 	/** Whether the line is lit as part of the run a jump landed on. */
 	lit?: boolean;
@@ -114,6 +114,7 @@ const match = $derived(
 		credited && "credited-line",
 		lit && "run-flash",
 	]}
+	{@attach credited && showsCredit && layout.creditedRow.mark}
 	data-side={half}
 	data-line-path={place.path}
 	data-hunk-index={place.hunkIndex}
@@ -147,12 +148,6 @@ const match = $derived(
 	{/if}
 	{#if actions}
 		{@render actions()}
-	{:else if credited && showsCredit && layout.given.credit}
-		<RowCredit
-			credit={layout.given.credit}
-			onopen={layout.given.onopencredit}
-			onbefore={layout.given.onopenbefore}
-		/>
 	{/if}
 </div>
 

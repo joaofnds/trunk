@@ -18,6 +18,7 @@ import { FLASH_DURATION } from "../../lib/row-flash.svelte.js";
 import { DIFF_ROW_FONT } from "../../lib/row-metrics.js";
 import DiffThreadRow from "./DiffThreadRow.svelte";
 import ExactVirtualList from "./ExactVirtualList.svelte";
+import RowCredit from "./RowCredit.svelte";
 import { SELECTION_ACTIONS_CLEARANCE } from "./SelectionActions.svelte";
 
 interface Props {
@@ -31,6 +32,13 @@ let { layout, row }: Props = $props();
 const { given, view } = $derived(layout);
 const credit = $derived(given.credit?.enabled ? given.credit : null);
 const blameInset = $derived(layout.split ? undefined : view.blameW);
+
+/** Where the credit ends, against the edge of the half its line is on. */
+const creditEnd = $derived(
+	layout.split && given.credit?.chosenLine?.side === "old"
+		? "calc(100cqi - var(--split-half) + var(--space-2))"
+		: "var(--space-2)",
+);
 
 const codeOf: CodeText = (index, half) => {
 	const at = lineAt(index, half);
@@ -85,6 +93,19 @@ function pointAtRow(index: number, half: string) {
 	{/if}
 {/snippet}
 
+{#snippet over(rowTops: ArrayLike<number>)}
+	{#if given.credit}
+		<RowCredit
+			credit={given.credit}
+			row={layout.creditedRow.element}
+			{rowTops}
+			end={creditEnd}
+			onopen={given.onopencredit}
+			onbefore={given.onopenbefore}
+		/>
+	{/if}
+{/snippet}
+
 <div
 	class="list-area"
 	style:--diff-flash-duration={FLASH_DURATION}
@@ -133,6 +154,7 @@ function pointAtRow(index: number, half: string) {
 			contentWidth={view.contentWidth}
 			trailingSpace={SELECTION_ACTIONS_CLEARANCE}
 			renderItem={listRow}
+			{over}
 		/>
 	{/if}
 

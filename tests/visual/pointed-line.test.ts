@@ -18,6 +18,164 @@ const EDITED: RepoSpec = {
 	],
 };
 
+const LONG: RepoSpec = {
+	steps: [
+		{
+			step: "file",
+			path: FILE,
+			content: Array.from(
+				{ length: 300 },
+				(_, i) => `const line${i} = ${i};\n`,
+			).join(""),
+		},
+		{ step: "commit", message: "base" },
+		{ step: "file", path: FILE, content: "const only = 1;\n" },
+	],
+};
+
+const WIDE: RepoSpec = {
+	steps: [
+		{ step: "file", path: FILE, content: "under();\n" },
+		{ step: "commit", message: "base" },
+		{
+			step: "file",
+			path: FILE,
+			content: `wide(${"0123456789".repeat(40)});\nunder();\n`,
+		},
+	],
+};
+const ADDED: RepoSpec = {
+	steps: [
+		{ step: "file", path: FILE, content: "one();\n" },
+		{ step: "commit", message: "base" },
+		{
+			step: "file",
+			path: FILE,
+			content: "one();\ntwo();\nthree();\nfour();\n",
+		},
+	],
+};
+
+describe("the author's name of the line pointed at", () => {
+	const suite = new SuiteHarness();
+	let harness: VisualHarness;
+
+	beforeAll(async () => {
+		harness = await suite.start({ cases: [], pages: 1 });
+	});
+	afterAll(() => suite.teardown());
+
+	test.for([
+		{ view: "inline", side: "" },
+		{ view: "file", side: "" },
+		{ view: "split", side: "old" },
+		{ view: "split", side: "new" },
+	] as const)(
+		"sits inside that line in a $view diff $side",
+		async ({ view, side }, context) => {
+			const holding = await harness.readDiffText(
+				EDITED,
+				FILE,
+				view,
+				context,
+				async (diff) => {
+					await diff.pointAt(FIRST, side);
+					await diff.pointAt(LAST, side);
+					return diff.lineHoldingAuthor();
+				},
+			);
+
+			expect(holding).toEqual({ line: LAST, side });
+		},
+	);
+
+	test("stays inside its line while the code scrolls", async (context) => {
+		const holding = await harness.readDiffText(
+			LONG,
+			FILE,
+			"inline",
+			context,
+			async (diff) => {
+				await diff.pointAt("const line9 = 9;");
+				await diff.wheel(90);
+				return diff.lineHoldingAuthor();
+			},
+		);
+
+		expect(holding).toEqual({ line: "const line9 = 9;", side: "" });
+	});
+
+	test("stays inside its line when the code above it wraps", async (context) => {
+		const holding = await harness.readDiffText(
+			WIDE,
+			FILE,
+			"inline",
+			context,
+			async (diff) => {
+				await diff.pointAt("under();");
+				await diff.leaveSideways("under();");
+				await diff.wrap();
+				return diff.lineHoldingAuthor();
+			},
+		);
+
+		expect(holding).toEqual({ line: "under();", side: "" });
+	});
+
+	test.for(["inline", "split", "file"] as const)(
+		"moves from line to line of a %s diff on one layer",
+		async (view, context) => {
+			const oneLayer = await harness.readDiffText(
+				EDITED,
+				FILE,
+				view,
+				context,
+				(diff) => diff.namesFromOneLayer(FIRST, LAST),
+			);
+
+			expect(oneLayer).toBe(true);
+		},
+	);
+
+	test.for([
+		{ view: "inline", side: "" },
+		{ view: "file", side: "" },
+		{ view: "split", side: "old" },
+		{ view: "split", side: "new" },
+	] as const)(
+		"lets a drag over it select that line's text alone in a $view diff $side",
+		async ({ view, side }, context) => {
+			const selected = await harness.readDiffText(
+				EDITED,
+				FILE,
+				view,
+				context,
+				(diff) => diff.dragOntoAuthor(FIRST, side),
+			);
+
+			expect(selected.trimEnd()).toBe(FIRST);
+		},
+	);
+
+	test.for(["inline", "file"] as const)(
+		"lets lines dragged in a %s diff be taken back past it",
+		async (view, context) => {
+			const action = await harness.readDiffText(
+				ADDED,
+				FILE,
+				view,
+				context,
+				async (diff) => {
+					await diff.dragLinesBackOntoAuthor("two();", "four();");
+					return diff.commentActions();
+				},
+			);
+
+			expect(action.map((name) => name.trim())).toEqual(["Comment on 1 line"]);
+		},
+	);
+});
+
 describe("the line the pointer leaves the code from", () => {
 	const suite = new SuiteHarness();
 	let harness: VisualHarness;

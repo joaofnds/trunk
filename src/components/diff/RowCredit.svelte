@@ -1,49 +1,66 @@
 <script lang="ts">
 import type { LineAuthor } from "../../lib/line-author.js";
 import type { LineCredit } from "../../lib/line-credit.svelte.js";
+import { DIFF_ROW_FONT } from "../../lib/row-metrics.js";
 import CreditLink from "./CreditLink.svelte";
 
 interface Props {
 	credit: LineCredit;
+	/** The row of the reader's line, or null while no row has room for its name. */
+	row: HTMLElement | null;
+	/** The place of every row's top, which moves whenever a row does. */
+	rowTops: ArrayLike<number>;
+	/** How far the name ends from the right edge of the pane. */
+	end: string;
 	onopen: (author: LineAuthor) => void;
 	onbefore?: (author: LineAuthor) => void;
 }
 
-let { credit, onopen, onbefore }: Props = $props();
+let { credit, row, rowTops, end, onopen, onbefore }: Props = $props();
 
 let track = $state<HTMLElement | null>(null);
 let box = $state<HTMLElement | null>(null);
+let top = $state(0);
 let roomy = $state(false);
 
-/** Whether any of the code beside the credit is drawn where the credit is. */
-function codeUnder(mark: HTMLElement, code: Element): boolean {
+/** Whether `mark` moved onto `row` stays inside it, clear of its code. */
+function fits(mark: HTMLElement, row: HTMLElement): boolean {
+	const code = row.querySelector("[data-code-line]");
+	if (!code) return false;
+
 	const area = mark.getBoundingClientRect();
+	const line = row.getBoundingClientRect();
 	const range = code.ownerDocument.createRange();
 	range.selectNodeContents(code);
 	// The line's break mark runs past every window's edge, so it is always under the credit.
 	const breakMark = code.querySelector(".line-end");
 	if (breakMark) range.setEndBefore(breakMark);
 
-	return Array.from(range.getClientRects()).some(
-		(text) =>
-			text.right > area.left &&
-			text.left < area.right &&
-			text.bottom > area.top &&
-			text.top < area.bottom,
+	return (
+		area.left >= line.left &&
+		!Array.from(range.getClientRects()).some(
+			(text) =>
+				text.right > area.left &&
+				text.left < area.right &&
+				text.bottom > line.top &&
+				text.top < line.top + area.height,
+		)
 	);
 }
 
 $effect(() => {
-	const shown = box;
-	const code = track?.parentElement?.querySelector("[data-code-line]");
 	const surface = track?.closest("[data-code-selection]");
-	if (!shown || !code || !surface) return;
+	if (!track || !box || !surface) return;
 
 	void credit.answer;
+	void rowTops;
+	void end;
+	const [origin, mark, line] = [track, box, row];
 	function place() {
-		if (!shown || !code) return;
-
-		roomy = !codeUnder(shown, code);
+		roomy = line !== null && fits(mark, line);
+		if (line !== null)
+			top =
+				line.getBoundingClientRect().top - origin.getBoundingClientRect().top;
 	}
 
 	// The split view pans its code after the scroll event, so measuring during
@@ -56,7 +73,7 @@ $effect(() => {
 
 	place();
 	const resized = new ResizeObserver(place);
-	resized.observe(shown);
+	resized.observe(mark);
 	resized.observe(surface);
 	window.addEventListener("scroll", placeOnNextFrame, {
 		capture: true,
@@ -70,8 +87,18 @@ $effect(() => {
 });
 </script>
 
-<div class="row-credit-track" bind:this={track}>
-	<div class="row-credit" class:roomy bind:this={box}>
+<div
+	class="row-credit-track"
+	style:right={end}
+	style:line-height={DIFF_ROW_FONT.lineHeight}
+	bind:this={track}
+>
+	<div
+		class="row-credit"
+		class:roomy
+		style:transform="translateY({top}px)"
+		bind:this={box}
+	>
 		<CreditLink
 			answer={credit.answer}
 			{onopen}
@@ -82,18 +109,21 @@ $effect(() => {
 </div>
 
 <style>
-/* Any width or height here changes the row's scroll width or height. */
+/* Any width here changes the code's scroll width. */
 .row-credit-track {
 	position: sticky;
-	right: var(--space-2);
 	align-self: flex-start;
 	width: 0;
 	height: 0;
 	margin-left: auto;
 }
 
-/* Hidden by visibility, never display, since it measures its own box. */
+/* Hidden by visibility, never display, since it measures its own box. It keeps
+   a layer of its own because WebKit, erasing a name drawn on the code's layer,
+   leaves dark lines across a selection where a zoomed row ends between two
+   pixels. */
 .row-credit {
+	will-change: transform;
 	position: absolute;
 	top: 0;
 	right: 0;
@@ -110,5 +140,9 @@ $effect(() => {
 }
 .row-credit.roomy {
 	visibility: visible;
+}
+/* A drag over the code reaches the line under the name. */
+:global([data-code-selection]:active) .row-credit:not(:active) {
+	pointer-events: none;
 }
 </style>
