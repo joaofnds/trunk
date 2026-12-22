@@ -21,7 +21,7 @@ use std::sync::Mutex;
 
 use tauri::State;
 use trunk_git::blob_reader::RevSpec;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 pub use block_diff::{DiffRow, MarkdownDiff, diff_markdown_blocks};
 pub use comments::*;
@@ -61,7 +61,7 @@ fn read_side(
 ) -> Result<Option<String>, TrunkError> {
     match read_file_at_from_state(repo_path, file_path, rev, state_map) {
         Ok(bytes) => Ok(Some(String::from_utf8_lossy(&bytes).into_owned())),
-        Err(e) if e.code == "not_found" => Ok(None),
+        Err(e) if e.code == Code::NotFound => Ok(None),
         Err(e) => Err(e),
     }
 }

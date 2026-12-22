@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use tauri::{AppHandle, Runtime};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_review::reviewdb::snapshots::RepoSnapshots;
 use trunk_review::reviewdb::{Store, minted, now_secs, pins, snapshots, threads};
 
@@ -197,7 +197,7 @@ pub async fn ensure_review_snapshot<R: Runtime>(
         "index" => SnapshotKind::Index,
         other => {
             return Err(TrunkError::new(
-                "bad_request",
+                Code::BadRequest,
                 format!("unknown snapshot kind: {other}"),
             ));
         }

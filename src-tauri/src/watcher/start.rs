@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use notify::RecommendedWatcher;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, Runtime};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_watch::git_dirs::GitDirs;
 use trunk_watch::registration;
 use trunk_watch::roots::watched_paths;
@@ -126,7 +126,12 @@ where
             }
         }
     })
-    .map_err(|_| TrunkError::new("watcher_unavailable", "Repository watcher could not start"))?;
+    .map_err(|_| {
+        TrunkError::new(
+            Code::WatcherUnavailable,
+            "Repository watcher could not start",
+        )
+    })?;
 
     register(&mut repo_watcher.watcher, &paths).map_err(unwatchable)?;
     Ok(repo_watcher)
@@ -134,7 +139,7 @@ where
 
 fn unwatchable(error: impl std::fmt::Display) -> TrunkError {
     TrunkError::new(
-        "watcher_unavailable",
+        Code::WatcherUnavailable,
         format!("Repository could not be watched: {error}"),
     )
 }

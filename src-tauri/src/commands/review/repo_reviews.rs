@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_review::reviewdb::{Store, minted};
 
 use crate::activity::Activity;
@@ -85,7 +85,7 @@ impl<R: Runtime> RepoReviews<R> {
 
 fn canonical_of(path: &str, open_repos: &OpenRepos) -> Result<PathBuf, TrunkError> {
     let path = open_repos.path_for(path)?;
-    std::fs::canonicalize(path).map_err(|e| TrunkError::new("io", e.to_string()))
+    std::fs::canonicalize(path).map_err(|e| TrunkError::new(Code::Io, e.to_string()))
 }
 
 fn open_cached(

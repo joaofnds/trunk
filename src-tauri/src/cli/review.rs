@@ -12,7 +12,7 @@ use clap::Subcommand;
 use std::io::Write;
 use std::path::PathBuf;
 use trunk_git::environment::Environment;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_review::reviewdb::{self, reviews};
 use trunk_review::types::{Channel, Delivery, ThreadState};
 
@@ -122,7 +122,7 @@ impl ReplyText {
             (Some(text), false) => Ok(Self::Inline(text)),
             (None, true) => Ok(Self::Stdin),
             (text, stdin) => Err(TrunkError::new(
-                "bad_request",
+                Code::BadRequest,
                 format!(
                     "reply needs exactly one of text or --stdin, got text={text:?} stdin={stdin}"
                 ),
@@ -188,10 +188,10 @@ pub fn run(
 /// The agent guide, naming the binary that answers its commands.
 fn guide(environment: &Environment, out: &mut dyn Write) -> Result<(), TrunkError> {
     let exe = trunk_review::doc::answering_binary(environment)
-        .map_err(|e| TrunkError::new("io", e.to_string()))?;
+        .map_err(|e| TrunkError::new(Code::Io, e.to_string()))?;
 
     write!(out, "{}", trunk_review::guide::render(&exe))
-        .map_err(|e| TrunkError::new("io", e.to_string()))
+        .map_err(|e| TrunkError::new(Code::Io, e.to_string()))
 }
 
 /// Every review visible to the agent in the repository, one per line.
@@ -203,7 +203,7 @@ fn list(
     let listed = store.read(|conn| reviews::list(conn, &canonical))?;
 
     write!(out, "{}", crate::cli::render::render_list(&listed))
-        .map_err(|e| TrunkError::new("io", e.to_string()))
+        .map_err(|e| TrunkError::new(Code::Io, e.to_string()))
 }
 
 /// One review visible to the agent, rendered as its full markdown document.
@@ -227,7 +227,7 @@ fn show(
         &paths.repo_dir,
         environment,
     )?;
-    write!(out, "{doc}").map_err(|e| TrunkError::new("io", e.to_string()))
+    write!(out, "{doc}").map_err(|e| TrunkError::new(Code::Io, e.to_string()))
 }
 
 /// Append an agent reply to a thread visible to the agent.
@@ -245,7 +245,7 @@ fn reply(
         ReplyText::Stdin => read_stdin()?,
     };
     if body.trim().is_empty() {
-        return Err(TrunkError::new("bad_request", "reply text is empty"));
+        return Err(TrunkError::new(Code::BadRequest, "reply text is empty"));
     }
 
     let now = reviewdb::now_secs();
@@ -262,7 +262,7 @@ fn reply(
     })?;
 
     writeln!(out, "replied to {} as agent ({reply_id})", thread.id)
-        .map_err(|e| TrunkError::new("io", e.to_string()))
+        .map_err(|e| TrunkError::new(Code::Io, e.to_string()))
 }
 
 fn read_stdin() -> Result<String, TrunkError> {
@@ -271,7 +271,7 @@ fn read_stdin() -> Result<String, TrunkError> {
     let mut buf = String::new();
     std::io::stdin()
         .read_to_string(&mut buf)
-        .map_err(|e| TrunkError::new("io", e.to_string()))?;
+        .map_err(|e| TrunkError::new(Code::Io, e.to_string()))?;
 
     Ok(buf)
 }
@@ -306,14 +306,15 @@ fn address(
     })?;
 
     writeln!(out, "{} claimed as addressed", thread.id)
-        .map_err(|e| TrunkError::new("io", e.to_string()))
+        .map_err(|e| TrunkError::new(Code::Io, e.to_string()))
 }
 
 /// The full oid of the commit `rev` names in the repo, so the history keeps a
 /// name that a later branch move cannot change.
 fn resolve_commit(repo: &std::path::Path, rev: &str) -> Result<String, TrunkError> {
-    let not_found = || TrunkError::new("bad_request", format!("no commit named {rev}"));
-    let repo = git2::Repository::open(repo).map_err(|e| TrunkError::new("io", e.to_string()))?;
+    let not_found = || TrunkError::new(Code::BadRequest, format!("no commit named {rev}"));
+    let repo =
+        git2::Repository::open(repo).map_err(|e| TrunkError::new(Code::Io, e.to_string()))?;
     let object = repo.revparse_single(rev).map_err(|_| not_found())?;
     let commit = object.peel_to_commit().map_err(|_| not_found())?;
     Ok(commit.id().to_string())
@@ -342,7 +343,7 @@ fn threads(
     } else {
         crate::cli::render::render_threads(&matching)
     };
-    write!(out, "{rendered}").map_err(|e| TrunkError::new("io", e.to_string()))
+    write!(out, "{rendered}").map_err(|e| TrunkError::new(Code::Io, e.to_string()))
 }
 
 /// One visible thread with its replies.
@@ -374,7 +375,7 @@ fn thread(
     } else {
         crate::cli::render::render_thread(store, &canonical, &thread, replies)?
     };
-    write!(out, "{rendered}").map_err(|e| TrunkError::new("io", e.to_string()))
+    write!(out, "{rendered}").map_err(|e| TrunkError::new(Code::Io, e.to_string()))
 }
 
 #[cfg(test)]

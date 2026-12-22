@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use trunk_git::environment::Environment;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 /// The folders `environment` names.
 ///
@@ -46,14 +46,14 @@ impl Folders {
 
 fn no_home() -> TrunkError {
     TrunkError::new(
-        "no_home",
+        Code::NoHome,
         "Trunk cannot tell this account's home folder, as HOME names no absolute folder",
     )
 }
 
 fn no_data() -> TrunkError {
     TrunkError::new(
-        "no_data_dir",
+        Code::NoDataDir,
         "Trunk cannot tell its data folder, as TRUNK_DATA_DIR names no absolute folder",
     )
 }

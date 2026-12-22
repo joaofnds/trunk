@@ -2,7 +2,7 @@ use std::path::Path;
 
 use tauri::{AppHandle, Runtime, State};
 use trunk_git::commit::summary;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_review::range::{compute_range_oids, review_commits, validate_range};
 use trunk_review::reviewdb::{Store, commits, minted, now_secs, reviews, snapshots};
 use trunk_review::types::SessionCommit;
@@ -143,7 +143,7 @@ pub async fn list_session_commits<R: Runtime>(
     let repo_reviews = RepoReviews::open(&activity, &app, &path).await?;
     let graph = cache
         .snapshot(&path)
-        .ok_or_else(|| TrunkError::new("not_open", "Repository not open"))?;
+        .ok_or_else(|| TrunkError::new(Code::NotOpen, "Repository not open"))?;
 
     repo_reviews
         .run(move |store, repo| {

@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use git2::{Direction, Refspec, Remote, Repository};
 
 use super::{fetch_error, unsupported};
-use crate::error::TrunkError;
+use crate::error::{Code, TrunkError};
 
 pub(super) fn effective_refspecs(
     configured: &Remote<'_>,
@@ -214,7 +214,7 @@ fn check_ref_update(
 ) -> Result<(), TrunkError> {
     if destination.starts_with("refs/heads/") && repo.find_commit(next).is_err() {
         return Err(TrunkError::new(
-            "fetch_invalid_destination",
+            Code::FetchInvalidDestination,
             "a local branch fetch destination must point to a commit",
         ));
     }
@@ -228,7 +228,7 @@ fn check_ref_update(
     }
     if destination.starts_with("refs/tags/") {
         return Err(TrunkError::new(
-            "fetch_tag_conflict",
+            Code::FetchTagConflict,
             "a remote tag changed; its configured refspec does not allow replacing the local tag",
         ));
     }
@@ -238,7 +238,7 @@ fn check_ref_update(
             .map_err(fetch_error)?
     {
         return Err(TrunkError::new(
-            "git_not_fast_forward",
+            Code::GitNotFastForward,
             "the configured refspec does not allow rewinding its local branch destination",
         ));
     }

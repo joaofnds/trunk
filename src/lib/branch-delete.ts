@@ -31,7 +31,10 @@ const TITLE = "Delete Branch";
 
 /** Codes after which the user's answer no longer fits the worktree: another one holds
  *  the branch, or it now holds work the question did not warn about. */
-const ASK_AGAIN = new Set(["worktree_at_risk", "worktree_changed"]);
+const ASK_AGAIN = new Set<TrunkError["code"]>([
+	"worktree_at_risk",
+	"worktree_changed",
+]);
 
 /**
  * Asks before deleting `branchName` and deletes it once the user agrees,

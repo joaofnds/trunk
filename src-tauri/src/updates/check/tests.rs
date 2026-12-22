@@ -5,7 +5,7 @@ use crate::updates::{abort, download, enable, initialize, prepare, status};
 use serde_json::json;
 
 fn offline() -> TrunkError {
-    TrunkError::new("update_undelivered", "offline")
+    TrunkError::new(Code::UpdateUndelivered, "offline")
 }
 
 #[test]

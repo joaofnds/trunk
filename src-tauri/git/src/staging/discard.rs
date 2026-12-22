@@ -1,5 +1,5 @@
 use super::{git_path, stale_hunk};
-use crate::error::TrunkError;
+use crate::error::{Code, TrunkError};
 #[cfg(windows)]
 use cap_fs_ext::MetadataExt;
 #[cfg(unix)]
@@ -419,7 +419,7 @@ impl<'a> Entry<'a> {
             && move_without_replacing(&private, original, &self.parent, self.name).is_err()
         {
             return Err(TrunkError::new(
-                "line_apply_failed",
+                Code::LineApplyFailed,
                 format!(
                     "{} The displaced file is preserved at {}.",
                     error.message,
@@ -510,5 +510,5 @@ fn move_without_replacing(
 }
 
 fn failed(error: io::Error) -> TrunkError {
-    TrunkError::new("line_apply_failed", error.to_string())
+    TrunkError::new(Code::LineApplyFailed, error.to_string())
 }

@@ -1,6 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
+import type { TrunkError } from "./lib/invoke.js";
 import { _resetToasts, toasts } from "./lib/toast.svelte.js";
 
 const activeTab = { id: "active", repoPath: "/active", repoName: "active" };
@@ -9,7 +10,10 @@ const slow = { path: "/slow", name: "slow" };
 const fast = { path: "/fast", name: "fast" };
 const remote = { path: "tailnet://delta/home/me/far", name: "far on delta" };
 const other = { path: otherTab.repoPath, name: otherTab.repoName };
-const openError = { code: "not_a_git_repo", message: "missing repository" };
+const openError: TrunkError = {
+	code: "not_a_git_repo",
+	message: "missing repository",
+};
 
 let app: StartupHarness;
 

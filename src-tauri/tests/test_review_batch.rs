@@ -6,6 +6,7 @@ mod common;
 
 use common::context::TestContext;
 use std::path::{Path, PathBuf};
+use trunk_git::error::Code;
 use trunk_lib::commands::review::list_threads_inner;
 use trunk_review::reviewdb::{self, Store, replies, reviews, threads};
 use trunk_review::types::{Channel, Delivery};
@@ -256,7 +257,7 @@ fn sending_a_review_from_another_repo_answers_not_found() {
         .write(|tx| reviews::send_batch(tx, Path::new("/elsewhere"), &id, 2_000))
         .unwrap_err();
 
-    assert_eq!(refused.code, "not_found");
+    assert_eq!(refused.code, Code::NotFound);
     assert_eq!(review(&store, &id).pending_count, 1, "the batch stays held");
 }
 

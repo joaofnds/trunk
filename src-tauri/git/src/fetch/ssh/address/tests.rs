@@ -1,4 +1,5 @@
 use super::SshAddress;
+use crate::error::Code;
 
 fn address(
     username: Option<&str>,
@@ -40,7 +41,7 @@ macro_rules! needs_a_manual_fetch {
         fn $name() {
             let error = SshAddress::parse($url).unwrap_err();
 
-            assert_eq!(error.code, "unsupported_transport");
+            assert_eq!(error.code, Code::UnsupportedTransport);
             assert_eq!(error.message, $message);
         }
     )+};

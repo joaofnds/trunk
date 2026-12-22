@@ -1,4 +1,5 @@
 use super::{DiscardBatch, EmptyParent};
+use crate::error::Code;
 use crate::test_repo::{commit_files, fixture};
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -38,7 +39,7 @@ fn a_replacement_during_hunk_publication_reports_a_stale_diff() {
     let result = super::checkout::apply_selection(&repo, &root, target, expected, &change);
 
     assert_eq!(fs::read(notes).unwrap(), draft);
-    assert_eq!(result.unwrap_err().code, "stale_hunk");
+    assert_eq!(result.unwrap_err().code, Code::StaleHunk);
 }
 
 #[test]
@@ -57,7 +58,7 @@ fn a_deleted_path_recreated_after_selection_keeps_the_new_file() {
     let result = batch.restore_from_index(&["notes"]);
 
     assert_eq!(fs::read(notes).unwrap(), b"new save");
-    assert_eq!(result.unwrap_err().code, "io_error");
+    assert_eq!(result.unwrap_err().code, Code::IoError);
 }
 
 #[test]
@@ -96,7 +97,7 @@ fn restoring_a_batch_preserves_a_save_to_a_file_already_checked() {
     let result = batch.restore_from_index(&paths);
 
     assert_eq!(fs::read(first).unwrap(), b"later");
-    assert_eq!(result.unwrap_err().code, "io_error");
+    assert_eq!(result.unwrap_err().code, Code::IoError);
 }
 
 #[cfg(target_os = "macos")]
@@ -119,7 +120,7 @@ fn a_writer_opened_after_preflight_can_still_save_to_the_original_file() {
     writer.write_all(b" saved").unwrap();
 
     assert_eq!(fs::read(first).unwrap(), b"draft saved");
-    assert_eq!(result.unwrap_err().code, "io_error");
+    assert_eq!(result.unwrap_err().code, Code::IoError);
 }
 
 #[test]
@@ -161,7 +162,7 @@ fn a_missing_file_stays_out_of_a_replacement_working_tree() {
     let result = batch.restore_from_index(&paths);
 
     assert_eq!(fs::read_dir(other).unwrap().count(), 0);
-    assert_eq!(result.unwrap_err().code, "io_error");
+    assert_eq!(result.unwrap_err().code, Code::IoError);
 }
 
 #[test]

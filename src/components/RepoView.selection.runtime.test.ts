@@ -21,6 +21,7 @@ import {
 import { aSessionCommit } from "../__tests__/helpers/session-commit-fixture.js";
 import { getCommitDraft } from "../lib/commit-drafts.js";
 import { COMMIT_READ_MOMENT_MS } from "../lib/commit-selection.svelte.js";
+import type { TrunkError } from "../lib/invoke.js";
 import { toasts } from "../lib/toast.svelte.js";
 
 let host: RepoViewHost;
@@ -325,7 +326,7 @@ describe("RepoView commit selection", () => {
 	});
 
 	describe("when the pressed commit's metadata is refused", () => {
-		const refusal = {
+		const refusal: TrunkError = {
 			code: "git_error",
 			message: "The object could not be read.",
 		};
@@ -380,7 +381,7 @@ describe("RepoView commit selection", () => {
 		});
 
 		describe("because the connection to its machine ended before it answered", () => {
-			const ended = {
+			const ended: TrunkError = {
 				code: "connection_ended",
 				message: "The connection to delta ended before it answered.",
 			};
@@ -653,7 +654,7 @@ describe("RepoView commit selection", () => {
 		});
 
 		describe("when the read is refused", () => {
-			const refusal = {
+			const refusal: TrunkError = {
 				code: "git_error",
 				message: "The object could not be read.",
 			};

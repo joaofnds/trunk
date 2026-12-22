@@ -24,7 +24,7 @@ use std::time::Duration;
 use serde_json::{Value, json};
 use tauri::ipc::InvokeBody;
 use tempfile::TempDir;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_lib::machines::{
     Answer, AssetRequest, Machines, Notice, Refused, Request, Settings, Unreached,
 };
@@ -681,28 +681,28 @@ while read -r line; do :; done
 
 fn connection_ended() -> Answer {
     Err(json!(TrunkError::new(
-        "connection_ended",
+        Code::ConnectionEnded,
         "The connection to delta ended before it answered.",
     )))
 }
 
 fn machine_not_connected() -> Answer {
     Err(json!(TrunkError::new(
-        "machine_not_connected",
+        Code::MachineNotConnected,
         "Not connected to delta."
     )))
 }
 
 fn machine_unreachable(why: &str) -> Answer {
     Err(json!(TrunkError::new(
-        "machine_unreachable",
+        Code::MachineUnreachable,
         format!("Could not connect to delta: {why}"),
     )))
 }
 
 fn not_open(name: &str) -> Value {
     json!(TrunkError::new(
-        "not_open",
+        Code::NotOpen,
         format!("Repository not open: {name}")
     ))
 }

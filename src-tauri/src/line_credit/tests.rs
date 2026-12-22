@@ -201,7 +201,7 @@ async fn a_file_other_than_the_one_the_view_drew_is_refused() {
 
     let error = credits(dir.path(), &asked).await.unwrap_err();
 
-    assert_eq!(error.code, "version_changed");
+    assert_eq!(error.code, Code::VersionChanged);
 }
 
 #[tokio::test]
@@ -225,7 +225,7 @@ async fn lines_past_the_end_of_the_file_are_refused_as_a_changed_version() {
         .await
         .unwrap_err();
 
-    assert_eq!(error.code, "version_changed");
+    assert_eq!(error.code, Code::VersionChanged);
 }
 
 #[tokio::test]
@@ -305,7 +305,7 @@ fn each_side_names_the_file_it_shows() {
 
 #[test]
 fn a_side_that_shows_no_file_is_refused() {
-    assert_eq!(side_of(&RevSpec::Empty).unwrap_err().code, "blame_rev");
+    assert_eq!(side_of(&RevSpec::Empty).unwrap_err().code, Code::BlameRev);
 }
 
 #[test]
@@ -314,7 +314,7 @@ fn a_commit_that_is_no_object_id_is_refused() {
         oid: "HEAD~1".to_owned(),
     };
 
-    assert_eq!(side_of(&side).unwrap_err().code, "invalid_oid");
+    assert_eq!(side_of(&side).unwrap_err().code, Code::InvalidOid);
 }
 
 #[test]
@@ -337,7 +337,7 @@ async fn a_path_inside_gits_own_directory_is_refused() {
     .await
     .unwrap_err();
 
-    assert_eq!(error.code, "invalid_path");
+    assert_eq!(error.code, Code::InvalidPath);
 }
 
 #[tokio::test]
@@ -350,7 +350,7 @@ async fn lines_that_are_no_range_are_refused() {
             .await
             .unwrap_err();
 
-        assert_eq!(error.code, "invalid_range");
+        assert_eq!(error.code, Code::InvalidRange);
     }
 }
 

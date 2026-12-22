@@ -3,6 +3,7 @@ mod sources;
 
 use sources::rust_sources;
 use syn::visit::{self, Visit};
+use trunk_git::error::Code;
 use trunk_lib::activity::ActivityState;
 
 #[test]
@@ -10,7 +11,7 @@ fn active_work_defers_preparation() {
     let state = ActivityState::default();
     let work = state.acquire().unwrap();
 
-    assert_eq!(state.begin_prepare().unwrap_err().code, "update_busy");
+    assert_eq!(state.begin_prepare().unwrap_err().code, Code::UpdateBusy);
     drop(work);
     assert!(state.begin_prepare().is_ok());
 }

@@ -3,7 +3,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use trunk_git::commit::summary;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_git::repository::display_git_path;
 use trunk_git::staging::git_path;
 
@@ -25,7 +25,7 @@ pub(super) fn stash_staged_changes(
 ) -> Result<(), TrunkError> {
     let workdir = repo
         .workdir()
-        .ok_or_else(|| TrunkError::new("bare_repo", "Cannot stash in a bare repository"))?;
+        .ok_or_else(|| TrunkError::new(Code::BareRepo, "Cannot stash in a bare repository"))?;
     let head = born_head(repo)?;
     let head_tree = head.peel_to_tree()?;
     let mut index = repo.index()?;
@@ -41,7 +41,7 @@ pub(super) fn stash_staged_changes(
     write_entry(repo, &head, &staged_tree, message)?;
     for step in steps {
         step.carry_out(workdir)
-            .map_err(|cause| TrunkError::new("stash_incomplete", incomplete_message(&cause)))?;
+            .map_err(|cause| TrunkError::new(Code::StashIncomplete, incomplete_message(&cause)))?;
     }
 
     index.read_tree(&head_tree)?;
@@ -52,7 +52,7 @@ fn born_head(repo: &git2::Repository) -> Result<git2::Reference<'_>, TrunkError>
     repo.head().map_err(|error| {
         if error.code() == git2::ErrorCode::UnbornBranch {
             return TrunkError::new(
-                "unborn_branch",
+                Code::UnbornBranch,
                 "Cannot create a stash before the initial commit.",
             );
         }
@@ -68,7 +68,7 @@ fn staged_tree<'repo>(
 ) -> Result<git2::Tree<'repo>, TrunkError> {
     if index.has_conflicts() {
         return Err(TrunkError::new(
-            "conflicted_index",
+            Code::ConflictedIndex,
             "Cannot stash while there are unresolved merge conflicts. Resolve conflicts first.",
         ));
     }
@@ -76,7 +76,7 @@ fn staged_tree<'repo>(
     let staged = index.write_tree()?;
     if staged == head_tree.id() {
         return Err(TrunkError::new(
-            "nothing_to_stash",
+            Code::NothingToStash,
             "Nothing to stash. Stage changes first.",
         ));
     }
@@ -176,7 +176,7 @@ impl Cleaning<'_> {
 
         let files = Vec::from_iter(inseparable).join(", ");
         Err(TrunkError::new(
-            "cannot_separate_changes",
+            Code::CannotSeparateChanges,
             format!(
                 "Cannot separate staged and unstaged changes in {files}. Commit or discard the unstaged changes to these files, then stash."
             ),
@@ -197,7 +197,7 @@ impl Cleaning<'_> {
         let blob = entry
             .to_object(self.repo)?
             .into_blob()
-            .map_err(|_| TrunkError::new("git_error", "HEAD tree entry is not a blob"))?;
+            .map_err(|_| TrunkError::new(Code::GitError, "HEAD tree entry is not a blob"))?;
         Ok(Step::Write {
             path: path.to_path_buf(),
             content: blob.content().to_vec(),

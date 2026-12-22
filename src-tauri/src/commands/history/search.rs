@@ -1,5 +1,5 @@
 use tauri::State;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_git::graph_input::GraphSnapshot;
 use trunk_git::search::{self, Query, SearchResult};
 
@@ -40,8 +40,8 @@ pub fn search_commits_inner(
     let Some(query) = Query::new(query) else {
         return Ok(vec![]);
     };
-    let graph =
-        graph.ok_or_else(|| TrunkError::new("not_open", format!("Repository not open: {path}")))?;
+    let graph = graph
+        .ok_or_else(|| TrunkError::new(Code::NotOpen, format!("Repository not open: {path}")))?;
 
     Ok(search::search(graph, &query))
 }

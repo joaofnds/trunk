@@ -10,7 +10,7 @@ use std::path::Path;
 use std::sync::LazyLock;
 
 use trunk_git::blob_reader::RevSpec;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 /// How every asset URL begins, up to where the repository's name starts.
 pub const URL_START: &str = "trunk-asset://asset/?repo=";
@@ -33,7 +33,8 @@ impl Asset {
     /// Returns `bad_uri` when the URL does not parse or omits a parameter, and
     /// `invalid_rev` when its `rev` is not a revision token.
     pub fn parse(uri: &str) -> Result<Self, TrunkError> {
-        let url = tauri::Url::parse(uri).map_err(|e| TrunkError::new("bad_uri", e.to_string()))?;
+        let url =
+            tauri::Url::parse(uri).map_err(|e| TrunkError::new(Code::BadUri, e.to_string()))?;
         let (mut repo, mut rev_tok, mut path) = (None, None, None);
         for (k, v) in url.query_pairs() {
             match k.as_ref() {
@@ -43,11 +44,11 @@ impl Asset {
                 _ => {}
             }
         }
-        let repo = repo.ok_or_else(|| TrunkError::new("bad_uri", "missing repo"))?;
+        let repo = repo.ok_or_else(|| TrunkError::new(Code::BadUri, "missing repo"))?;
         let rev = RevSpec::from_url_token(
-            &rev_tok.ok_or_else(|| TrunkError::new("bad_uri", "missing rev"))?,
+            &rev_tok.ok_or_else(|| TrunkError::new(Code::BadUri, "missing rev"))?,
         )?;
-        let path = path.ok_or_else(|| TrunkError::new("bad_uri", "missing path"))?;
+        let path = path.ok_or_else(|| TrunkError::new(Code::BadUri, "missing path"))?;
 
         Ok(Self { repo, rev, path })
     }

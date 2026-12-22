@@ -52,7 +52,7 @@ fn a_failed_byte_rollback_keeps_the_verified_backup_when_the_name_can_be_restore
         &edit.directory,
         OsStr::new("doc.md"),
         std::path::Path::new("parked/original"),
-        TrunkError::new("merge_recovery", "Rollback failed"),
+        TrunkError::new(Code::MergeRecovery, "Rollback failed"),
     )
     .unwrap_err();
 

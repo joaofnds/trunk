@@ -1,5 +1,5 @@
 use tauri::State;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use ts_rs::TS;
 
 use super::on_repository;
@@ -69,7 +69,7 @@ pub(super) fn push_config(repo: &git2::Repository) -> Result<UserConfig, TrunkEr
     UserConfig::read(
         repo.workdir().unwrap_or_else(|| repo.path()),
         r"^(branch\..*\.(pushremote|remote|merge)|remote\.pushdefault|push\.default|remote\.origin\.url)$",
-        "git_error",
+        Code::GitError,
     )
 }
 

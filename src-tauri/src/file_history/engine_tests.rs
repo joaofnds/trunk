@@ -111,7 +111,7 @@ async fn a_partial_clone_says_it_lacks_what_a_rename_needs_and_fetches_nothing()
 
     let error = history_result(clone.path(), "wait.ts").await.unwrap_err();
 
-    assert_eq!(error.code, "not_downloaded");
+    assert_eq!(error.code, Code::NotDownloaded);
     assert!(!repo.odb().unwrap().exists(older));
 }
 

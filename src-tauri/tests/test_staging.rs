@@ -1,10 +1,11 @@
 mod common;
 
-#[cfg(unix)]
 use common::builder::make_executable;
 use common::context::TestContext;
 use std::fmt::Write as _;
 use trunk_git::diff::DiffRequestOptions;
+#[cfg(unix)]
+use trunk_git::error::Code;
 use trunk_lib::state::OpenRepos;
 use trunk_lib::types::{DiffOrigin, FileStatusType};
 
@@ -36,7 +37,7 @@ fn get_status_names_a_bare_repository_as_having_no_working_tree() {
 
     let error = trunk_lib::commands::staging::get_status_inner(&path, &state_map).unwrap_err();
 
-    assert_eq!(error.code, "git_bare_repo");
+    assert_eq!(error.code, Code::GitBareRepo);
 }
 
 #[test]
@@ -282,7 +283,7 @@ fn restoring_a_tracked_file_keeps_the_open_editors_next_save() {
     save_again(editor);
 
     assert_eq!(std::fs::read(&path).unwrap(), b"shown\nlater\n");
-    assert_eq!(result.unwrap_err().code, "io_error");
+    assert_eq!(result.unwrap_err().code, Code::IoError);
 }
 
 #[cfg(target_os = "macos")]
@@ -296,7 +297,7 @@ fn discarding_one_line_keeps_the_open_editors_next_save() {
     save_again(editor);
 
     assert_eq!(std::fs::read(&path).unwrap(), b"shown\nother\nlater\n");
-    assert_eq!(result.unwrap_err().code, "line_apply_failed");
+    assert_eq!(result.unwrap_err().code, Code::LineApplyFailed);
 }
 
 #[test]
@@ -311,7 +312,8 @@ fn discard_file_on_a_path_with_no_changes_reports_it_missing() {
         .expect_err("a path with nothing to discard is refused");
 
     assert_eq!(
-        err.code, "file_not_found",
+        err.code,
+        Code::FileNotFound,
         "expected file_not_found error code"
     );
 }
@@ -367,7 +369,7 @@ fn restoring_a_tracked_file_never_writes_through_its_replacement_symlink() {
     let result = ctx.discard_file("item");
 
     assert_eq!(std::fs::read(target).unwrap(), b"keep\n");
-    assert_eq!(result.unwrap_err().code, "io_error");
+    assert_eq!(result.unwrap_err().code, Code::IoError);
     assert!(item.is_symlink());
 }
 
@@ -381,7 +383,7 @@ fn restoring_a_hard_link_leaves_both_names_untouched() {
 
     let result = ctx.discard_file("item");
 
-    assert_eq!(result.unwrap_err().code, "io_error");
+    assert_eq!(result.unwrap_err().code, Code::IoError);
     assert_eq!(std::fs::read(item).unwrap(), b"changed\n");
     assert_eq!(std::fs::read(alias).unwrap(), b"changed\n");
 }
@@ -452,7 +454,7 @@ fn discard_file_leaves_an_open_file_until_the_user_retries() {
     let reader = std::fs::File::open(&path).unwrap();
 
     let error = ctx.discard_file("draft.txt").unwrap_err();
-    assert_eq!(error.code, "io_error");
+    assert_eq!(error.code, Code::IoError);
     assert_eq!(std::fs::read(&path).unwrap(), b"shown\n");
 
     drop(reader);
@@ -525,7 +527,7 @@ fn discard_files_touches_nothing_when_a_named_path_has_no_change() {
         .discard_files(&["edited.txt", "new.txt", "clean.txt"])
         .expect_err("a path with nothing to discard refuses the call");
 
-    assert_eq!(err.code, "file_not_found");
+    assert_eq!(err.code, Code::FileNotFound);
     let edited = std::fs::read_to_string(ctx.repo_path().join("edited.txt")).unwrap();
     assert_eq!(edited, "edited\n");
     assert!(ctx.repo_path().join("new.txt").exists());
@@ -581,7 +583,7 @@ fn discard_all_reports_the_untracked_files_it_cannot_delete_and_deletes_the_rest
     drop(unlock);
 
     let err = result.expect_err("discard_all reported files it left behind as discarded");
-    assert_eq!(err.code, "io_error");
+    assert_eq!(err.code, Code::IoError);
     assert!(
         err.message
             .starts_with("Failed to delete locked/kept-a.txt and 1 more:"),
@@ -606,7 +608,7 @@ fn discard_all_keeps_an_open_editors_next_save_and_deletes_the_other_files() {
     save_again(editor);
 
     let error = result.unwrap_err();
-    assert_eq!(error.code, "io_error");
+    assert_eq!(error.code, Code::IoError);
     assert!(error.message.contains("draft.txt"));
     assert_eq!(std::fs::read(draft).unwrap(), b"shown\nlater\n");
     assert!(!other.exists());
@@ -882,7 +884,7 @@ fn stage_hunk_refuses_a_shown_hunk_the_file_no_longer_has() {
 
     let err = ctx.stage_shown_hunk("two.txt", &shown).unwrap_err();
 
-    assert_eq!(err.code, "stale_hunk");
+    assert_eq!(err.code, Code::StaleHunk);
     assert!(ctx.get_status().unwrap().staged.is_empty());
 }
 
@@ -898,7 +900,7 @@ fn stage_hunk_refuses_a_file_left_clean_since_its_diff_was_shown() {
 
     let err = ctx.stage_shown_hunk("README.md", &shown).unwrap_err();
 
-    assert_eq!(err.code, "stale_hunk");
+    assert_eq!(err.code, Code::StaleHunk);
 }
 
 #[test]
@@ -913,7 +915,7 @@ fn stage_hunk_refuses_a_file_turned_binary_since_its_diff_was_shown() {
 
     let err = ctx.stage_shown_hunk("README.md", &shown).unwrap_err();
 
-    assert_eq!(err.code, "stale_hunk");
+    assert_eq!(err.code, Code::StaleHunk);
 }
 
 #[test]
@@ -951,7 +953,7 @@ fn unstage_hunk_refuses_a_file_left_unstaged_since_its_diff_was_shown() {
 
     let err = ctx.unstage_shown_hunk("README.md", &shown).unwrap_err();
 
-    assert_eq!(err.code, "stale_hunk");
+    assert_eq!(err.code, Code::StaleHunk);
 }
 
 #[test]
@@ -1026,7 +1028,7 @@ fn discard_hunk_refuses_a_file_left_clean_since_its_diff_was_shown() {
 
     let err = ctx.discard_shown_hunk("README.md", &shown).unwrap_err();
 
-    assert_eq!(err.code, "stale_hunk");
+    assert_eq!(err.code, Code::StaleHunk);
 }
 
 // -- Line-level staging fixture helper --
@@ -1234,7 +1236,7 @@ fn stage_lines_refuses_a_shown_hunk_the_file_no_longer_has() {
         .stage_shown_lines("two.txt", &shown, &lines)
         .unwrap_err();
 
-    assert_eq!(err.code, "stale_hunk");
+    assert_eq!(err.code, Code::StaleHunk);
     assert!(ctx.get_status().unwrap().staged.is_empty());
 }
 
@@ -1453,7 +1455,7 @@ fn ordinary_file_actions_leave_new_conflicts_and_other_selected_files_untouched(
         ctx.discard_files(&["ordinary", "edited.txt"]),
         ctx.discard_all_of(&["ordinary", "edited.txt"]),
     ] {
-        assert_eq!(result.unwrap_err().code, "file_conflicted");
+        assert_eq!(result.unwrap_err().code, Code::FileConflicted);
     }
     let after = ctx.get_status().unwrap();
     assert_eq!(after.conflicted.len(), 2);
@@ -1555,7 +1557,7 @@ fn staging_a_file_directory_swap_requires_its_colliding_entries() {
 
     let error = ctx.stage_files(&["item/nested"]).unwrap_err();
 
-    assert_eq!(error.code, "index_conflict");
+    assert_eq!(error.code, Code::IndexConflict);
     assert_eq!(staged_rows(&ctx), Vec::<String>::new());
     ctx.stage_files(&["item", "item/nested"]).unwrap();
     assert_eq!(staged_rows(&ctx), ["item", "item/nested"]);
@@ -1577,7 +1579,7 @@ fn unstaging_a_file_directory_swap_requires_its_colliding_entries() {
 
     let error = ctx.unstage_file("item").unwrap_err();
 
-    assert_eq!(error.code, "index_conflict");
+    assert_eq!(error.code, Code::IndexConflict);
     assert_eq!(staged_rows(&ctx), ["item", "item/nested"]);
     ctx.unstage_files(&["item", "item/nested"]).unwrap();
     assert_eq!(staged_rows(&ctx), Vec::<String>::new());
@@ -1890,7 +1892,7 @@ fn staging_a_file_in_a_directory_that_will_not_open_stages_nothing() {
     drop(unlock);
 
     let err = staged.expect_err("staging a file it could not look at succeeded");
-    assert_eq!(err.code, "io_error");
+    assert_eq!(err.code, Code::IoError);
     assert_eq!(staged_rows(&ctx), Vec::<String>::new());
 }
 
@@ -2188,7 +2190,7 @@ fn an_edit_shown_before_a_rename_cannot_unstage_the_move() {
 
     let result = ctx.unstage_shown_hunk("two.txt", &shown);
 
-    assert_eq!(result.unwrap_err().code, "stale_hunk");
+    assert_eq!(result.unwrap_err().code, Code::StaleHunk);
     assert_eq!(ctx.staged_content("new.txt"), joined(&edited));
 }
 
@@ -2988,7 +2990,7 @@ fn discard_hunk_refuses_a_shown_hunk_whose_lines_changed() {
 
     let err = ctx.discard_shown_hunk("two.txt", &shown).unwrap_err();
 
-    assert_eq!(err.code, "stale_hunk");
+    assert_eq!(err.code, Code::StaleHunk);
     assert_eq!(
         std::fs::read_to_string(ctx.repo_path().join("two.txt")).unwrap(),
         joined(&edited)
@@ -3107,7 +3109,7 @@ fn refuses_to_discard_a_byte_change_that_looks_identical_in_the_diff() {
 
     let result = ctx.discard_shown_hunk("notes.txt", &shown);
 
-    assert_eq!(result.unwrap_err().code, "stale_hunk");
+    assert_eq!(result.unwrap_err().code, Code::StaleHunk);
     assert_eq!(std::fs::read(path).unwrap(), edited);
 }
 
@@ -3124,7 +3126,7 @@ fn refuses_to_unstage_a_byte_change_that_looks_identical_in_the_diff() {
 
     let result = ctx.unstage_shown_hunk("notes.txt", &shown);
 
-    assert_eq!(result.unwrap_err().code, "stale_hunk");
+    assert_eq!(result.unwrap_err().code, Code::StaleHunk);
     assert_eq!(ctx.staged_bytes("notes.txt"), edited);
 }
 
@@ -3278,7 +3280,7 @@ fn discarding_an_untracked_hunk_preserves_an_open_editors_next_save() {
     let result = ctx.discard_hunk("draft.txt", 0);
     save_again(editor);
 
-    assert_eq!(result.unwrap_err().code, "line_apply_failed");
+    assert_eq!(result.unwrap_err().code, Code::LineApplyFailed);
     assert_eq!(std::fs::read(&path).unwrap(), b"shown\nlater\n");
 
     ctx.discard_hunk("draft.txt", 0).unwrap();
@@ -3427,7 +3429,7 @@ mod when_another_writer_stages_meanwhile {
             .act_while_another_writer_stages("b.txt", |ctx| ctx.discard_file("b.txt"))
             .expect_err("discard_file threw away the change the other writer staged");
 
-        assert_eq!(err.code, "file_not_found");
+        assert_eq!(err.code, Code::FileNotFound);
 
         ctx.assert_file_content("b.txt", "b.txt");
         assert_eq!(ctx.staged_content("b.txt"), "b.txt");
@@ -3441,7 +3443,7 @@ mod when_another_writer_stages_meanwhile {
             .act_while_another_writer_stages("b.txt", |ctx| ctx.discard_files(&["b.txt"]))
             .expect_err("discard_files threw away the change the other writer staged");
 
-        assert_eq!(err.code, "file_not_found");
+        assert_eq!(err.code, Code::FileNotFound);
 
         ctx.assert_file_content("b.txt", "b.txt");
         assert_eq!(ctx.staged_content("b.txt"), "b.txt");

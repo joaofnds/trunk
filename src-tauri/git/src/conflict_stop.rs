@@ -4,7 +4,7 @@
 //! the user's language and `advice.*` settings, and a refusal can say "conflict" too,
 //! as part of a file's name.
 
-use crate::error::TrunkError;
+use crate::error::{Code, TrunkError};
 use crate::repository::has_unmerged_paths;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,7 +57,7 @@ fn stopped_rebase_commit(repo: &git2::Repository) -> Result<Option<git2::Oid>, T
     match std::fs::read_to_string(stopped) {
         Ok(commit) => return Ok(Some(repo.revparse_single(commit.trim())?.id())),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-        Err(error) => return Err(TrunkError::new("io_error", error.to_string())),
+        Err(error) => return Err(TrunkError::new(Code::IoError, error.to_string())),
     }
 
     let applying = repo.path().join("rebase-apply").exists();

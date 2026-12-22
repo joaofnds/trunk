@@ -6,7 +6,7 @@ use std::sync::Mutex;
 #[cfg(feature = "test-util")]
 use tauri::{AppHandle, Runtime};
 #[cfg(feature = "test-util")]
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 #[cfg(feature = "test-util")]
 use trunk_watch::changes::Changes;
 
@@ -118,7 +118,7 @@ impl WatcherState {
 
         if let Routed::Published(Some(task)) = routed {
             task.await
-                .map_err(|error| TrunkError::new("spawn_error", error.to_string()))?;
+                .map_err(|error| TrunkError::new(Code::SpawnError, error.to_string()))?;
         }
 
         Ok(())

@@ -6,7 +6,7 @@ use serde::Serialize;
 use std::collections::HashMap;
 use std::path::Path;
 use std::str::FromStr;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 #[derive(Debug, Serialize, Clone)]
 pub struct Reply {
@@ -54,7 +54,7 @@ pub fn add(
 
     let Some(review_id) = review_id else {
         return Err(TrunkError::new(
-            "not_found",
+            Code::NotFound,
             format!("no thread with id {thread_id}"),
         ));
     };
@@ -107,7 +107,7 @@ pub fn edit(
         .map_err(sqlite_error)?;
 
     super::require_human(channel, || {
-        TrunkError::new("not_found", format!("no reply with id {id}"))
+        TrunkError::new(Code::NotFound, format!("no reply with id {id}"))
     })?;
 
     conn.execute(

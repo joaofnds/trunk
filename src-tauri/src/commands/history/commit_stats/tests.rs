@@ -93,7 +93,7 @@ fn stats_completed_across_a_revision_change_are_reused() {
     ))
     .unwrap();
 
-    assert_eq!(stale.code, "graph_changed");
+    assert_eq!(stale.code, Code::GraphChanged);
     assert_eq!(
         computations.load(Ordering::Relaxed),
         1,
@@ -133,7 +133,7 @@ fn stats_from_a_closed_opening_session_are_discarded() {
     ))
     .unwrap_err();
 
-    assert_eq!(stale.code, "not_open");
+    assert_eq!(stale.code, Code::NotOpen);
     assert!(
         stored
             .0
@@ -164,6 +164,6 @@ fn detail_stats_from_a_closed_opening_session_are_discarded() {
         },
     ));
 
-    assert_eq!(stale.unwrap_err().code, "not_open");
+    assert_eq!(stale.unwrap_err().code, Code::NotOpen);
     assert!(stored.0.lock().unwrap().get("/repo", oid).is_none());
 }

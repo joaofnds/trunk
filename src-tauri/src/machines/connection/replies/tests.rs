@@ -1,4 +1,5 @@
 use std::sync::{Arc, mpsc};
+use trunk_git::error::Code;
 
 use serde_json::{Map, json};
 
@@ -209,7 +210,7 @@ fn rejected_with(refusal: &wire::Refusal<'_>) -> Value {
 }
 
 macro_rules! refusals {
-    ($($name:ident: $refusal:expr => $code:literal, $message:literal;)*) => {
+    ($($name:ident: $refusal:expr => $code:expr, $message:literal;)*) => {
         $(
             #[test]
             fn $name() {
@@ -221,19 +222,19 @@ macro_rules! refusals {
 
 refusals! {
     a_command_the_server_does_not_know_says_so: wire::Refusal::UnknownCommand("prefs_get")
-        => "machine_refused", "The other machine does not know this command, so it did not run.";
+        => Code::MachineRefused, "The other machine does not know this command, so it did not run.";
     a_busy_server_asks_for_another_try: wire::Refusal::Busy { bound: 64 }
-        => "machine_refused", "The other machine is busy with other commands, so this one did not run. Try again in a moment.";
+        => Code::MachineRefused, "The other machine is busy with other commands, so this one did not run. Try again in a moment.";
     a_server_that_is_ending_says_so: wire::Refusal::Ending
-        => "machine_refused", "Trunk is shutting down on the other machine, so the command did not run.";
+        => Code::MachineRefused, "Trunk is shutting down on the other machine, so the command did not run.";
     a_command_the_server_could_not_read_says_so: wire::Refusal::Malformed("no id".into())
-        => "machine_refused", "The other machine could not read the command, so it did not run.";
+        => Code::MachineRefused, "The other machine could not read the command, so it did not run.";
     a_command_over_the_servers_limit_says_so: wire::Refusal::Oversized { limit: 8 }
-        => "machine_refused", "The command is larger than the other machine accepts, so it did not run.";
+        => Code::MachineRefused, "The command is larger than the other machine accepts, so it did not run.";
     a_server_that_could_not_start_says_so: wire::Refusal::Unavailable
-        => "machine_refused", "Trunk could not start on the other machine, so the command did not run.";
+        => Code::MachineRefused, "Trunk could not start on the other machine, so the command did not run.";
     a_command_that_panicked_may_have_run: wire::Refusal::Panicked
-        => "machine_stopped_partway", "The command stopped partway on the other machine and may have changed something. Check before you run it again.";
+        => Code::MachineStoppedPartway, "The command stopped partway on the other machine and may have changed something. Check before you run it again.";
 }
 
 #[test]

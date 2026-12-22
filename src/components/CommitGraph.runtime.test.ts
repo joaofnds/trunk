@@ -19,6 +19,7 @@ import { repoViewProps } from "../__tests__/helpers/repo-view-props.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { noReviewCounts } from "../__tests__/helpers/review-props.js";
 import { ROW_HEIGHT } from "../lib/chrome-heights.js";
+import type { TrunkError } from "../lib/invoke.js";
 import { createRemoteState } from "../lib/remote-state.svelte.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
@@ -1912,7 +1913,7 @@ describe("CommitGraph", () => {
 			expect(screen.getByText("index is locked")).toBeVisible();
 		});
 
-		it.each(["machine_not_connected", "connection_ended"])(
+		it.each(["machine_not_connected", "connection_ended"] as const)(
 			"says nothing of a catch-up with the cached graph rejected as %s",
 			async (code) => {
 				await catchUpRejectedAs({ code, message: "Not connected to delta." });
@@ -1922,7 +1923,7 @@ describe("CommitGraph", () => {
 			},
 		);
 
-		it.each(["machine_not_connected", "connection_ended"])(
+		it.each(["machine_not_connected", "connection_ended"] as const)(
 			"says nothing of a refresh rejected as %s",
 			async (code) => {
 				host.seedGraph(graph(1));
@@ -1941,10 +1942,7 @@ describe("CommitGraph", () => {
 			},
 		);
 
-		async function catchUpRejectedAs(rejection: {
-			code: string;
-			message: string;
-		}) {
+		async function catchUpRejectedAs(rejection: TrunkError) {
 			host.seedGraph(graph(1));
 			const view = render(CommitGraph, {
 				props: {

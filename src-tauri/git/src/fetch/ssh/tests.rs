@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
 use super::{SshAddress, resolve_ssh, ssh_settings};
+use crate::error::Code;
 
 #[test]
 fn resolved_ssh_settings_preserve_relative_paths_and_configured_identities() {
@@ -45,7 +46,7 @@ macro_rules! refuses_a_configured_ssh_program {
 
             let error = resolve_ssh(&config.snapshot().unwrap(), &address).unwrap_err();
 
-            assert_eq!(error.code, "unsupported_transport");
+            assert_eq!(error.code, Code::UnsupportedTransport);
         }
     )+};
 }
@@ -75,7 +76,7 @@ fn resolved_ssh_policy_accepts_algorithm_reordering_and_refuses_proxyjump() {
         ssh_settings(&address, &effective, &defaults, Some(directory.path()))
             .unwrap_err()
             .code,
-        "unsupported_transport"
+        Code::UnsupportedTransport
     );
 }
 
@@ -84,7 +85,7 @@ mod with_this_ssh_configuration {
     use std::path::{Path, PathBuf};
 
     use super::super::{SshAddress, SshSettings, ssh_settings};
-    use crate::error::TrunkError;
+    use crate::error::{Code, TrunkError};
 
     const HOME: &str = "/nonexistent/home";
 
@@ -113,7 +114,7 @@ mod with_this_ssh_configuration {
             fn $name() {
                 let error = resolved("ssh://host/repo.git", &[($key, $value)]).unwrap_err();
 
-                assert_eq!(error.code, "unsupported_transport");
+                assert_eq!(error.code, Code::UnsupportedTransport);
                 assert_eq!(error.message, $message);
             }
         )+};

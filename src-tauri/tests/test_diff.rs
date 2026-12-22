@@ -3,6 +3,7 @@ mod common;
 use common::context::TestContext;
 use std::fmt::Write as _;
 use trunk_git::diff::DiffRequestOptions;
+use trunk_git::error::Code;
 use trunk_lib::types::LinePairing;
 use trunk_lib::types::{DiffOrigin, DiffStatus};
 
@@ -37,7 +38,7 @@ fn an_unstaged_path_with_a_nul_is_refused() {
 
     let result = ctx.diff_unstaged("prefix\0suffix");
 
-    assert_eq!(result.unwrap_err().code, "invalid_path");
+    assert_eq!(result.unwrap_err().code, Code::InvalidPath);
 }
 
 #[test]
@@ -1286,8 +1287,8 @@ fn a_file_of_a_commit_that_does_not_exist_is_refused() {
     let refused = ctx.diff_commit_file(&"0".repeat(40), "missing.rs");
 
     assert_eq!(
-        refused.map_err(|error| error.code).err().as_deref(),
-        Some("git_not_found")
+        refused.map_err(|error| error.code).err(),
+        Some(Code::GitNotFound)
     );
 }
 

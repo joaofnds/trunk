@@ -1,4 +1,5 @@
 use serde::Serialize;
+use trunk_git::error::Code;
 use ts_rs::TS;
 
 #[derive(Clone, Copy, Debug, Default, Serialize, PartialEq, Eq, TS)]
@@ -26,9 +27,9 @@ pub struct RemoteOutcome {
     pub last_attempt_ms: Option<u64>,
     pub last_success_ms: Option<u64>,
     pub retry_at_ms: Option<u64>,
-    pub error_code: Option<String>,
+    pub error_code: Option<Code>,
     pub error_message: Option<String>,
-    pub metadata_error_code: Option<String>,
+    pub metadata_error_code: Option<Code>,
     pub metadata_error_message: Option<String>,
 }
 
@@ -36,7 +37,7 @@ pub struct RemoteOutcome {
 pub struct FetchReport {
     pub outcome: Outcome,
     pub remotes: Vec<RemoteOutcome>,
-    pub graph_error: Option<String>,
+    pub graph_error: Option<Code>,
     pub graph_rebuilds: u32,
 }
 

@@ -2,7 +2,7 @@ use super::on_repository;
 use crate::state::{CommitCache, CommitStatsCache, RepoState, RunningOp};
 use crate::watcher::{self, WatcherState};
 use tauri::{AppHandle, Emitter, Runtime, State};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_git::repository;
 
 /// The repository a chosen folder lies inside, when the folder is not its root, so
@@ -65,7 +65,10 @@ pub async fn open_repo<R: Runtime>(
 
     let mut repositories = state.0.lock().unwrap();
     if cache.session_id(&path) != opening_session {
-        return Err(TrunkError::new("not_open", "Repository session was closed"));
+        return Err(TrunkError::new(
+            Code::NotOpen,
+            "Repository session was closed",
+        ));
     }
     repositories.register(path.clone(), entry);
     let watching = watcher::watch_in_background(path_buf, app.clone());

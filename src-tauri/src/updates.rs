@@ -15,7 +15,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, Runtime};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use ts_rs::TS;
 
 pub use check::check;
@@ -179,7 +179,7 @@ impl Coordinator {
         }
 
         Err(TrunkError::new(
-            "update_active",
+            Code::UpdateActive,
             "Another update action is active, or this installation requires a manual update",
         ))
     }
@@ -188,7 +188,7 @@ impl Coordinator {
         self.available()?;
         if !self.installs_updates() {
             return Err(TrunkError::new(
-                "update_not_enabled",
+                Code::UpdateNotEnabled,
                 "Enable updates for this installation first",
             ));
         }

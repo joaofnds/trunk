@@ -105,7 +105,7 @@ fn revert_commit_begin_conflict_returns_conflict_state_err() {
     let map = state_map_for(&dir);
     let err = revert_commit_begin_inner(&path_str(&dir), &oid_str, &map)
         .expect_err("conflicted revert must return Err, never open the editor");
-    assert_eq!(err.code, "conflict_state");
+    assert_eq!(err.code, Code::ConflictState);
 }
 
 #[test]

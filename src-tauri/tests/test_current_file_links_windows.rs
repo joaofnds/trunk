@@ -22,7 +22,7 @@ fn repo_with_tracked_file(path: &str) -> (TempDir, git2::Repository) {
 fn assert_current_file_is_refused(repo: &git2::Repository, path: &str) {
     let error = current_file_diff(repo, path).unwrap_err();
 
-    assert_eq!(error.code, "not_found");
+    assert_eq!(error.code, Code::NotFound);
     assert!(!error.message.contains("DUMMY_SECRET"));
 }
 

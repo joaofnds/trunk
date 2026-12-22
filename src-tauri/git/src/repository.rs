@@ -1,4 +1,4 @@
-use crate::error::TrunkError;
+use crate::error::{Code, TrunkError};
 use crate::types::{RefLabel, RefType};
 use std::collections::HashMap;
 
@@ -112,7 +112,7 @@ pub fn is_mid_operation(repo: &git2::Repository) -> Result<bool, TrunkError> {
 /// Returns `not_a_git_repo` carrying git's own message when it is not.
 pub fn validate_and_open(path: &std::path::Path) -> Result<(), TrunkError> {
     git2::Repository::open(path)
-        .map_err(|e| TrunkError::new("not_a_git_repo", e.message().to_owned()))?;
+        .map_err(|e| TrunkError::new(Code::NotAGitRepo, e.message().to_owned()))?;
     Ok(())
 }
 

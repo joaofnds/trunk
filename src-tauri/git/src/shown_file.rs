@@ -10,7 +10,7 @@ use git2::{AttrCheckFlags, AttrValue, Delta, ErrorCode, FileMode, ObjectType, Oi
 
 use crate::blob_reader::{BoundedRead, is_binary, read_working_tree_bytes_without_links};
 use crate::diff::{DiffRequestOptions, commit_diff};
-use crate::error::TrunkError;
+use crate::error::{Code, TrunkError};
 use crate::line_origin::{
     HistoryStart, MAX_LINES, MAX_TEXT_BYTES, Refusal, UncommittedChange, UncommittedVersion,
     Version, line_count,
@@ -452,7 +452,7 @@ fn merge_heads(repo: &Repository) -> Result<Vec<Oid>, TrunkError> {
     let listed = match std::fs::read_to_string(repo.path().join("MERGE_HEAD")) {
         Ok(listed) => listed,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(error) => return Err(TrunkError::new("io_error", error.to_string())),
+        Err(error) => return Err(TrunkError::new(Code::IoError, error.to_string())),
     };
     listed
         .lines()
@@ -464,7 +464,7 @@ fn merge_heads(repo: &Repository) -> Result<Vec<Oid>, TrunkError> {
 
 fn absent(path: &str) -> Stop {
     Stop::Failed(TrunkError::new(
-        "not_found",
+        Code::NotFound,
         format!("no file at {path} on this side"),
     ))
 }

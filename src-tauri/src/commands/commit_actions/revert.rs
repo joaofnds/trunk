@@ -1,5 +1,5 @@
 use tauri::{AppHandle, Runtime};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use ts_rs::TS;
 
 use super::on_repository;
@@ -60,15 +60,15 @@ pub fn revert_commit_begin_inner(
         let output = UserGit::in_dir(path_buf)
             .args(["revert", "--no-commit", "--", oid])
             .output()
-            .map_err(|e| TrunkError::new("revert_error", e.to_string()))?;
+            .map_err(|e| TrunkError::new(Code::RevertError, e.to_string()))?;
 
         if !output.status.success() {
-            return Err(stopped_error(path_buf, &output, "revert_error"));
+            return Err(stopped_error(path_buf, &output, Code::RevertError));
         }
         if nothing_to_commit(path_buf, Sequencer::Revert)? {
             skip(path_buf, Sequencer::Revert)?;
             return Err(TrunkError::new(
-                "revert_empty",
+                Code::RevertEmpty,
                 "HEAD already undoes this commit's changes, so there was nothing to revert.",
             ));
         }
@@ -92,7 +92,7 @@ fn refuse_staged_changes(repo: &git2::Repository) -> Result<(), TrunkError> {
     }
 
     Err(TrunkError::new(
-        "staged_changes",
+        Code::StagedChanges,
         "Your staged changes would go into the revert commit. Commit or stash them, then revert.",
     ))
 }
@@ -157,7 +157,7 @@ pub fn revert_abort_inner(path: &str, state_map: &OpenRepos) -> Result<(), Trunk
         // tree. Without it a cancelled revert traps the user.
         UserGit::in_dir(path_buf)
             .args(["revert", "--abort"])
-            .run("revert_error")
+            .run(Code::RevertError)
     })
 }
 

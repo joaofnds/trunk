@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use tauri::{AppHandle, Runtime};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_update_release::MAX_ARTIFACT_BYTES;
 
 use super::{
@@ -53,12 +53,15 @@ fn begin<R: Runtime>(
         .as_ref()
         .filter(|candidate| candidate.update.version == version)
         .ok_or_else(|| {
-            TrunkError::new("update_stale", "Check for updates again before downloading")
+            TrunkError::new(
+                Code::UpdateStale,
+                "Check for updates again before downloading",
+            )
         })?
         .clone();
     if coordinator.bytes.is_some() {
         return Err(TrunkError::new(
-            "update_active",
+            Code::UpdateActive,
             "An update is already downloaded",
         ));
     }

@@ -2,19 +2,13 @@
 
 use serde::{Deserialize, Serialize};
 use std::io::{Read, Write};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 pub use trunk_git::fetch::{FetchOutcome, FetchRequest as WorkerRequest, execute_with_receipt};
 
 #[derive(Debug, Deserialize, Serialize)]
 pub struct WorkerResult {
-    pub error: Option<WorkerError>,
+    pub error: Option<TrunkError>,
     pub metadata_written: bool,
-}
-
-#[derive(Debug, Deserialize, Serialize)]
-pub struct WorkerError {
-    pub code: String,
-    pub message: String,
 }
 
 /// The variable the app passes its resolved PATH to a worker in, so the worker
@@ -35,10 +29,7 @@ pub fn run_if_worker() -> bool {
         },
     };
     let response = WorkerResult {
-        error: outcome.result.err().map(|error| WorkerError {
-            code: error.code,
-            message: error.message,
-        }),
+        error: outcome.result.err(),
         metadata_written: outcome.metadata_written,
     };
     let mut stdout = std::io::stdout().lock();
@@ -70,7 +61,10 @@ fn configure_worker() -> Result<(), TrunkError> {
 }
 
 fn worker_setup_error(_: git2::Error) -> TrunkError {
-    TrunkError::new("worker_setup", "could not configure native fetch timeouts")
+    TrunkError::new(
+        Code::WorkerSetup,
+        "could not configure native fetch timeouts",
+    )
 }
 
 fn read_request() -> Result<WorkerRequest, TrunkError> {
@@ -78,7 +72,7 @@ fn read_request() -> Result<WorkerRequest, TrunkError> {
     std::io::stdin()
         .take(1024 * 1024)
         .read_to_string(&mut input)
-        .map_err(|_| TrunkError::new("worker_request", "could not read fetch request"))?;
+        .map_err(|_| TrunkError::new(Code::WorkerRequest, "could not read fetch request"))?;
     serde_json::from_str(&input)
-        .map_err(|_| TrunkError::new("worker_request", "invalid fetch request"))
+        .map_err(|_| TrunkError::new(Code::WorkerRequest, "invalid fetch request"))
 }

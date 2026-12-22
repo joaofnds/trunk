@@ -27,7 +27,7 @@ describe("App update readiness", () => {
 		await status.entered;
 
 		status.reject({
-			code: "update_error",
+			code: "update_record",
 			message: "Could not read update state",
 		});
 		await app.settle();
@@ -57,7 +57,7 @@ describe("App update readiness", () => {
 		await readiness.entered;
 
 		readiness.reject({
-			code: "update_error",
+			code: "update_record",
 			message: "Could not save readiness",
 		});
 		await app.settle();
@@ -87,7 +87,7 @@ describe("App update readiness", () => {
 		app.start();
 		await initial.entered;
 		initial.reject({
-			code: "update_error",
+			code: "update_record",
 			message: "Stored data needs recovery",
 		});
 		await app.settle();
@@ -98,7 +98,7 @@ describe("App update readiness", () => {
 		);
 		await retry.entered;
 		retry.reject({
-			code: "update_error",
+			code: "update_record",
 			message: "Stored data still needs recovery",
 		});
 		await app.settle();

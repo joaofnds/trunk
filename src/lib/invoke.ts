@@ -1,5 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { CommandReplies } from "./command-replies.js";
+import type {
+	CommandError,
+	CommandReplies,
+	ErrorCode,
+} from "./command-replies.js";
 import { span } from "./perf.js";
 import type { Scheduler } from "./scheduler.js";
 import { isUpdateFrozen } from "./updates-lifecycle.js";
@@ -42,15 +46,11 @@ function isUpdateCommand(cmd: CommandName): boolean {
 	return cmd.startsWith("updates_");
 }
 
-export interface TrunkError {
-	code: string;
-	message: string;
-	/** The stash entry a failed pull kept of the changes it started with. */
-	pull_safety_copy?: string;
-	/** Why a pull ran without saving the changes it started with. */
-	pull_safety_copy_refused?: string;
-	/** The working copy written by a merge save whose index publication failed. */
-	working_revision?: string;
+/** The failures the window raises itself, which no command answers with. */
+type WindowErrorCode = "delete_refused" | "unknown_error" | "update_preparing";
+
+export interface TrunkError extends Omit<CommandError, "code"> {
+	code: ErrorCode | WindowErrorCode;
 }
 
 // Type guard for the TrunkError shape thrown by safeInvoke (a plain object with

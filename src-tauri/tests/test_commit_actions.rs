@@ -1,6 +1,7 @@
 mod common;
 
 use common::context::TestContext;
+use trunk_git::error::Code;
 use trunk_lib::commands::commit_actions::Conclusion;
 
 /// Build a context with two commits for checkout/cherry-pick/revert/reset tests.
@@ -70,7 +71,7 @@ fn checkout_commit_refuses_a_change_it_would_overwrite() {
 
     let err = ctx.checkout_commit(&first_oid).unwrap_err();
 
-    assert_eq!(err.code, "dirty_workdir");
+    assert_eq!(err.code, Code::DirtyWorkdir);
     assert_eq!(
         ctx.repo().head().unwrap().target().unwrap().to_string(),
         second_oid
@@ -150,7 +151,7 @@ fn create_tag_duplicate_fails() {
     ctx.create_tag(&second_oid, "v1.0.0", "first").unwrap();
     let result = ctx.create_tag(&second_oid, "v1.0.0", "second");
     assert!(result.is_err(), "duplicate tag should fail");
-    assert_eq!(result.unwrap_err().code, "git_exists");
+    assert_eq!(result.unwrap_err().code, Code::GitExists);
 }
 
 // --- delete_tag tests ---
@@ -241,7 +242,7 @@ fn cherry_pick_of_a_change_head_already_has_ends_the_pick_and_says_so() {
 
     let err = ctx.cherry_pick(&side_oid).unwrap_err();
 
-    assert_eq!(err.code, "cherry_pick_empty");
+    assert_eq!(err.code, Code::CherryPickEmpty);
     assert_eq!(ctx.repo().state(), git2::RepositoryState::Clean);
     assert_eq!(ctx.resolve_ref("HEAD").unwrap(), head_before);
 }
@@ -266,7 +267,7 @@ fn cherry_pick_refused_by_a_conflicted_merge_says_why_and_leaves_the_merge() {
 
     let err = ctx.cherry_pick(&add_g).unwrap_err();
 
-    assert_eq!(err.code, "conflict_in_progress");
+    assert_eq!(err.code, Code::ConflictInProgress);
     assert_eq!(ctx.repo().state(), git2::RepositoryState::Merge);
 }
 
@@ -290,7 +291,7 @@ fn revert_refused_by_a_conflicted_merge_says_why_and_leaves_the_merge() {
 
     let err = ctx.revert_commit_begin(&add_g).unwrap_err();
 
-    assert_eq!(err.code, "conflict_in_progress");
+    assert_eq!(err.code, Code::ConflictInProgress);
     assert_eq!(ctx.repo().state(), git2::RepositoryState::Merge);
 }
 
@@ -302,7 +303,7 @@ fn undo_commit_refuses_when_head_is_not_the_commit_it_was_pressed_on() {
 
     let err = ctx.undo_commit_on(&first).unwrap_err();
 
-    assert_eq!(err.code, "undo_stale");
+    assert_eq!(err.code, Code::UndoStale);
     assert_eq!(ctx.resolve_ref("HEAD").unwrap(), second);
 }
 
@@ -314,7 +315,7 @@ fn undo_commit_reports_a_head_that_will_not_read_rather_than_a_moved_one() {
         .undo_commit_on("0000000000000000000000000000000000000000")
         .unwrap_err();
 
-    assert_eq!(err.code, "git_unborn_branch");
+    assert_eq!(err.code, Code::GitUnbornBranch);
 }
 
 #[test]
@@ -353,7 +354,7 @@ fn undo_initial_commit_fails() {
 
     let result = ctx.undo_commit();
     assert!(result.is_err(), "undo on initial commit should fail");
-    assert_eq!(result.unwrap_err().code, "nothing_to_undo");
+    assert_eq!(result.unwrap_err().code, Code::NothingToUndo);
 }
 
 #[test]
@@ -373,7 +374,7 @@ fn undo_merge_commit_fails() {
 
     let result = ctx.undo_commit();
     assert!(result.is_err(), "undo on merge commit should fail");
-    assert_eq!(result.unwrap_err().code, "merge_commit");
+    assert_eq!(result.unwrap_err().code, Code::MergeCommit);
 }
 
 // --- what Undo takes back ---
@@ -409,7 +410,7 @@ fn undo_after_a_checkout_takes_nothing_back() {
 
     let err = ctx.undo_commit().unwrap_err();
 
-    assert_eq!(err.code, "nothing_to_undo");
+    assert_eq!(err.code, Code::NothingToUndo);
     assert_eq!(ctx.resolve_ref("HEAD").unwrap(), feature_tip);
 }
 
@@ -595,7 +596,7 @@ fn undo_reports_a_head_log_it_cannot_read_rather_than_nothing_to_undo() {
 
     let err = ctx.undo_commit().unwrap_err();
 
-    assert!(err.code.starts_with("git_"), "got {err:?}");
+    assert_eq!(err.code, Code::GitError);
     assert_eq!(ctx.resolve_ref("HEAD").unwrap(), second_oid);
 }
 
@@ -686,7 +687,7 @@ fn revert_commit_begin_refuses_while_changes_are_staged() {
         .revert_commit_begin(&second_oid)
         .expect_err("a revert would take the staged edit into its commit");
 
-    assert_eq!(refusal.code, "staged_changes");
+    assert_eq!(refusal.code, Code::StagedChanges);
     assert!(
         !ctx.repo_path().join(".git").join("REVERT_HEAD").exists(),
         "no revert was started"
@@ -732,7 +733,7 @@ fn revert_commit_begin_ends_a_revert_head_already_undoes() {
         .revert_commit_begin(&change)
         .expect_err("a revert HEAD already undoes has nothing to commit");
 
-    assert_eq!(err.code, "revert_empty");
+    assert_eq!(err.code, Code::RevertEmpty);
     assert!(!ctx.repo_path().join(".git").join("REVERT_HEAD").exists());
     assert_eq!(ctx.resolve_ref("HEAD").unwrap(), head_before);
 }
@@ -868,7 +869,7 @@ mod cherry_pick_lifecycle {
     fn committing_through_the_normal_form_concludes_the_cherry_pick() {
         let (ctx, side_oid) = conflicting_cherry_pick_ctx();
         let err = ctx.cherry_pick(&side_oid).unwrap_err();
-        assert_eq!(err.code, "conflict_state");
+        assert_eq!(err.code, Code::ConflictState);
         assert!(cherry_pick_head_exists(&ctx), "precondition");
         resolve_conflict(&ctx);
 
@@ -1030,7 +1031,7 @@ mod cherry_pick_lifecycle {
             .cherry_pick_continue("Pick the side change")
             .unwrap_err();
 
-        assert_eq!(err.code, "conflict_state");
+        assert_eq!(err.code, Code::ConflictState);
         assert_eq!(summaries_from_head(&ctx, 1), ["Pick the side change"]);
         let stopped_on = ctx.get_operation_state().unwrap().commit.unwrap();
         assert_eq!(stopped_on.summary, "Side change again");
@@ -1138,7 +1139,7 @@ mod when_another_writer_runs_meanwhile {
             .act_while_another_writer_stages("a.txt", |ctx| ctx.cherry_pick(&second_oid).map(drop))
             .expect_err("cherry_pick ran over a staged file");
 
-        assert_eq!(err.code, "cherry_pick_error");
+        assert_eq!(err.code, Code::CherryPickError);
         assert_eq!(head(&ctx), first_oid);
         assert_eq!(ctx.paths_staged_over_head(), ["a.txt"]);
     }
@@ -1166,7 +1167,7 @@ mod when_another_writer_runs_meanwhile {
             )
             .expect_err("a pick HEAD already has reported success");
 
-        assert_eq!(err.code, "cherry_pick_empty");
+        assert_eq!(err.code, Code::CherryPickEmpty);
         assert_eq!(ctx.paths_staged_over_head(), ["a.txt"]);
     }
 
@@ -1180,7 +1181,7 @@ mod when_another_writer_runs_meanwhile {
             })
             .expect_err("revert_commit_begin ran over a staged file");
 
-        assert_eq!(err.code, "staged_changes");
+        assert_eq!(err.code, Code::StagedChanges);
         assert!(!ctx.repo_path().join(".git").join("REVERT_HEAD").exists());
         assert_eq!(ctx.paths_staged_over_head(), ["a.txt"]);
     }
@@ -1234,7 +1235,7 @@ mod when_another_writer_runs_meanwhile {
             )
             .expect_err("undo_commit took back the commit made while it waited");
 
-        assert_eq!(err.code, "undo_stale");
+        assert_eq!(err.code, Code::UndoStale);
         assert_eq!(
             ctx.get_head_commit_message().unwrap().subject,
             "Committed meanwhile"
@@ -1255,7 +1256,7 @@ mod when_another_writer_runs_meanwhile {
             )
             .expect_err("redo_commit moved the branch off the commit made meanwhile");
 
-        assert_eq!(err.code, "redo_stale");
+        assert_eq!(err.code, Code::RedoStale);
     }
 }
 

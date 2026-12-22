@@ -4,7 +4,7 @@
 //! id against the rows the CLI may serve, those visible to the agent (§5.1).
 
 use std::path::PathBuf;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 /// The renderer's two path facts, derived from the canonical workdir the
 /// store keys by. Deriving them at each render site let the CLI's answer for
@@ -37,15 +37,15 @@ impl RepoPaths {
 pub(crate) fn discover_repo(repo: Option<PathBuf>) -> Result<PathBuf, TrunkError> {
     let start = match repo {
         Some(path) => path,
-        None => std::env::current_dir().map_err(|e| TrunkError::new("io", e.to_string()))?,
+        None => std::env::current_dir().map_err(|e| TrunkError::new(Code::Io, e.to_string()))?,
     };
 
     let discovered = git2::Repository::discover(&start)?;
     let workdir = discovered
         .workdir()
-        .ok_or_else(|| TrunkError::new("bare_repo", "bare repositories hold no reviews"))?;
+        .ok_or_else(|| TrunkError::new(Code::BareRepo, "bare repositories hold no reviews"))?;
 
-    std::fs::canonicalize(workdir).map_err(|e| TrunkError::new("io", e.to_string()))
+    std::fs::canonicalize(workdir).map_err(|e| TrunkError::new(Code::Io, e.to_string()))
 }
 
 /// Resolve `raw` against the *threads* visible to the agent in this repo, with
@@ -118,11 +118,11 @@ pub(crate) fn resolve_unique<T>(
     match matches.len() {
         1 => Ok(matches.pop().expect("len checked")),
         0 => Err(TrunkError::new(
-            "not_found",
+            Code::NotFound,
             format!("no {noun} with id {raw}"),
         )),
         _ => Err(TrunkError::new(
-            "ambiguous_id",
+            Code::AmbiguousId,
             format!(
                 "id `{raw}` matches {}",
                 matches

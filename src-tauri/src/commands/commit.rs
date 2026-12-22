@@ -6,7 +6,7 @@ use crate::user_git::UserGit;
 use std::path::Path;
 use tauri::{AppHandle, Runtime, State};
 use trunk_git::commit::{body, summary};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 fn build_message(subject: &str, body: Option<&str>) -> String {
     match body {
@@ -85,7 +85,7 @@ pub fn amend_commit_inner(
         // replace the commit that landed meanwhile, under this message.
         if head_if_still(repo, request.expected_head_oid)?.is_none() {
             return Err(TrunkError::new(
-                "amend_stale",
+                Code::AmendStale,
                 "HEAD is no longer the commit this amend was opened on, so nothing was amended",
             ));
         }
@@ -104,7 +104,7 @@ pub fn amend_commit_inner(
 /// # Errors
 ///
 /// Returns `code` with the reason git would not start, or with its refusal.
-pub fn conclude_with_message(repo_dir: &Path, message: &str, code: &str) -> Result<(), TrunkError> {
+pub fn conclude_with_message(repo_dir: &Path, message: &str, code: Code) -> Result<(), TrunkError> {
     UserGit::in_dir(repo_dir)
         .args(["commit", "-m", message, "--cleanup=strip"])
         .run(code)
@@ -114,7 +114,7 @@ fn run_git_commit(repo_dir: &Path, flags: &[&str]) -> Result<(), TrunkError> {
     UserGit::in_dir(repo_dir)
         .arg("commit")
         .args(flags)
-        .run("commit_error")
+        .run(Code::CommitError)
 }
 
 /// HEAD's commit message, split into subject and body.

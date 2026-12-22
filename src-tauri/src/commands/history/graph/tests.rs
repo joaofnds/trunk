@@ -100,7 +100,7 @@ fn a_page_through_a_malformed_oid_is_refused() {
 
     let error = page_through(&fixture, 0, "not an oid").unwrap_err();
 
-    assert_eq!(error.code, "invalid_oid");
+    assert_eq!(error.code, Code::InvalidOid);
 }
 
 /// Two empty commits, answering the older one's id.

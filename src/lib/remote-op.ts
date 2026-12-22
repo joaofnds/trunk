@@ -76,7 +76,7 @@ export async function runRemoteOp(
 				"success",
 			);
 	} catch (e: unknown) {
-		const error = isTrunkError(e)
+		const error: TrunkError = isTrunkError(e)
 			? e
 			: { code: "unknown_error", message: String(e) };
 		remoteState.failedOp = kind;

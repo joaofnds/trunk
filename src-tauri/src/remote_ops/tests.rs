@@ -43,7 +43,7 @@ fn cancelling_does_not_admit_a_new_operation_before_the_old_one_exits() {
     running.cancel(REPO.path);
     let next = running.reserve_foreground(REPO);
 
-    assert_eq!(next.unwrap_err().code, "op_in_progress");
+    assert_eq!(next.unwrap_err().code, Code::OpInProgress);
 }
 
 #[tokio::test]
@@ -60,7 +60,7 @@ async fn no_background_fetch_starts_while_a_user_operation_waits() {
 
     let next = running.lock().unwrap().reserve_background(REPO);
 
-    assert_eq!(next.unwrap_err().code, "op_in_progress");
+    assert_eq!(next.unwrap_err().code, Code::OpInProgress);
     assert!(user.await.is_ok());
 }
 
@@ -73,7 +73,7 @@ async fn a_user_operation_is_refused_while_another_user_operation_runs() {
 
     let second = RemoteReservation::acquire_foreground_when_free(&running, REPO, || true).await;
 
-    assert_eq!(second.err().unwrap().code, "op_in_progress");
+    assert_eq!(second.err().unwrap().code, Code::OpInProgress);
     drop(first);
 }
 
@@ -92,7 +92,7 @@ async fn cancelling_a_waiting_user_operation_leaves_the_background_fetch_running
     let reservation = user.await;
 
     assert!(stopped.is_none());
-    assert_eq!(reservation.err().unwrap().code, "cancelled");
+    assert_eq!(reservation.err().unwrap().code, Code::Cancelled);
     assert!(!running.lock().unwrap().operations[&background].cancelled);
 }
 
@@ -124,7 +124,7 @@ async fn ref_reconciliation_excludes_a_new_background_owner() {
 
     let attempted = running.lock().unwrap().reserve_background(target);
 
-    assert_eq!(attempted.unwrap_err().code, "op_in_progress");
+    assert_eq!(attempted.unwrap_err().code, Code::OpInProgress);
     drop(observation);
     assert!(running.lock().unwrap().reserve_background(target).is_ok());
 }

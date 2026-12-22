@@ -2,7 +2,7 @@ use std::future::Future;
 use std::path::Path;
 use std::task::{Context, Waker};
 
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::*;
 use crate::sharing::agent::TARGET;
@@ -186,7 +186,7 @@ async fn a_mac_whose_tailscale_cannot_say_how_it_stands_cannot_share_for_that_on
     let home = home();
     let fake = Fake::of(Mac {
         tailscale: Err(TrunkError::new(
-            "sharing_unanswered",
+            Code::SharingUnanswered,
             "Tailscale is not connected on this machine",
         )),
         failing: &["mapping"],
@@ -221,7 +221,7 @@ async fn a_mac_whose_tailscale_cannot_say_how_it_stands_is_named_by_its_host_nam
     let home = home();
     let fake = Fake::of(Mac {
         tailscale: Err(TrunkError::new(
-            "sharing_unanswered",
+            Code::SharingUnanswered,
             "Tailscale is not connected on this machine",
         )),
         ..sharable()
@@ -280,7 +280,7 @@ async fn a_mac_with_no_name_on_a_tailnet_or_its_network_names_no_machine() {
     let home = home();
     let fake = Fake::of(Mac {
         tailscale: Err(TrunkError::new(
-            "sharing_unanswered",
+            Code::SharingUnanswered,
             "Tailscale is not connected on this machine",
         )),
         host_name: None,

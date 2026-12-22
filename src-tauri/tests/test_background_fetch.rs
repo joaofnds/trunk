@@ -4,6 +4,7 @@ mod common;
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+use trunk_git::error::Code;
 
 use common::application::{ApplicationHarness, invoke};
 use common::context::TestContext;
@@ -1399,7 +1400,7 @@ mod cancellation {
         });
         BlockedWorker::wait_for_request(&observations);
         let activity = harness.app().state::<trunk_lib::activity::ActivityState>();
-        assert_eq!(activity.begin_prepare().unwrap_err().code, "update_busy");
+        assert_eq!(activity.begin_prepare().unwrap_err().code, Code::UpdateBusy);
 
         harness
             .invoke("cancel_remote_op", json!({"path": path}))

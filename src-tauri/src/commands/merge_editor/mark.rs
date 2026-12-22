@@ -4,7 +4,7 @@ use ts_rs::TS;
 use tauri::{AppHandle, Runtime, State};
 use trunk_git::blob_reader::{self, ResolutionFile};
 use trunk_git::conflicted_file;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::clean::{CleanConversions, clean_blob};
 use super::conflict::{conflict_entry, conflict_marker_size, merge_revision};
@@ -97,7 +97,7 @@ pub fn mark_conflicts_resolved_inner(
     let index_path = repo
         .index()?
         .path()
-        .ok_or_else(|| TrunkError::new("stage_failed", "Missing index path"))?
+        .ok_or_else(|| TrunkError::new(Code::StageFailed, "Missing index path"))?
         .to_owned();
     let conversions =
         CleanConversions::read(&repo, &index_path, files.iter().map(|f| f.path.as_str()))?;
@@ -183,7 +183,7 @@ impl Snapshot {
         let snapshot = Self::read(repo, &file.path)?;
         if snapshot.revision != file.revision {
             return Err(TrunkError::new(
-                "conflict_changed",
+                Code::ConflictChanged,
                 format!(
                     "{} changed. Review the file before marking it resolved.",
                     file.path

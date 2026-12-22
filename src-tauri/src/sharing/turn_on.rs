@@ -1,6 +1,6 @@
 use std::future::Future;
 
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::agent::{self, TARGET};
 use super::host::{Host, Places};
@@ -45,7 +45,7 @@ fn allowed<'host>(host: &'host Host, state: &State) -> Result<&'host Places, Tru
     match host {
         Host::Mac(places) if state.can_turn_on => Ok(places),
         _ => Err(TrunkError::new(
-            "sharing_refused",
+            Code::SharingRefused,
             format!("Sharing cannot be turned on: {}", refusal(state)),
         )),
     }
@@ -84,7 +84,7 @@ where
     system.bootout().await?;
     if !waits.released(system).await? {
         return Err(TrunkError::new(
-            "listener_not_stopped",
+            Code::ListenerNotStopped,
             "The listener that was running did not stop in time",
         ));
     }
@@ -120,7 +120,7 @@ fn write_files(places: &Places, secret: &Secret) -> Result<(), TrunkError> {
 }
 
 fn unwritten(why: String) -> TrunkError {
-    TrunkError::new("io_error", why)
+    TrunkError::new(Code::IoError, why)
 }
 
 async fn start_listener<Paused, Expired>(
@@ -143,7 +143,7 @@ where
     let why =
         last_exit::read(&places.last_exit).unwrap_or_else(|| "it did not start in time".to_owned());
     Err(TrunkError::new(
-        "listener_not_answering",
+        Code::ListenerNotAnswering,
         format!("The listener is not answering: {why}"),
     ))
 }
@@ -153,7 +153,7 @@ async fn map_port(system: &impl System, target: String) -> Result<(), TrunkError
 
     if system.mapping().await? != Some(target) {
         return Err(TrunkError::new(
-            "sharing_not_mapped",
+            Code::SharingNotMapped,
             "Tailscale did not map the port, so check that HTTPS is on for this tailnet in its admin console",
         ));
     }

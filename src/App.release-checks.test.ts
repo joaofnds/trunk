@@ -96,7 +96,10 @@ describe("App GitHub release checks", () => {
 
 		app.clock.advanceBy(15_000);
 		await check.entered;
-		check.reject({ code: "update_error", message: "GitHub is unavailable" });
+		check.reject({
+			code: "update_undelivered",
+			message: "GitHub is unavailable",
+		});
 		await app.settle();
 
 		expect(app.host.count("updates_check")).toBe(1);
@@ -112,7 +115,10 @@ describe("App GitHub release checks", () => {
 
 		await app.host.emit("updates-open", null);
 		await check.entered;
-		check.reject({ code: "update_error", message: "GitHub is unavailable" });
+		check.reject({
+			code: "update_undelivered",
+			message: "GitHub is unavailable",
+		});
 		await app.settle();
 
 		const panel = screen.getByRole("region", { name: "Trunk updates" });

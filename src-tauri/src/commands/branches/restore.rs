@@ -1,6 +1,6 @@
 use git2::BranchType;
 use tauri::{AppHandle, Manager, Runtime};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::deletions::Deletions;
 use super::on_repository;
@@ -56,7 +56,7 @@ pub fn restore_branch_inner(
     let repo = state_map.open(path)?;
     let Some(deleted) = deletions.find(path, deletion) else {
         return Err(TrunkError::new(
-            "restore_missing",
+            Code::RestoreMissing,
             "There is no deleted branch to put back",
         ));
     };
@@ -66,7 +66,7 @@ pub fn restore_branch_inner(
     // landed since is the latest thing and this is no longer what Undo meant.
     if head_target(&repo)? != seen_head {
         return Err(TrunkError::new(
-            "undo_stale",
+            Code::UndoStale,
             "HEAD has moved since Undo was pressed, so nothing was undone",
         ));
     }
@@ -77,7 +77,7 @@ pub fn restore_branch_inner(
         Ok(tip) => tip,
         Err(error) if error.code() == git2::ErrorCode::NotFound => {
             return Err(TrunkError::new(
-                "restore_missing",
+                Code::RestoreMissing,
                 "The commit the deleted branch pointed at is no longer in the repository",
             ));
         }
@@ -115,7 +115,7 @@ pub(super) fn head_target(repo: &git2::Repository) -> Result<Option<git2::Oid>, 
 
 fn name_taken(name: &str) -> TrunkError {
     TrunkError::new(
-        "branch_exists",
+        Code::BranchExists,
         format!(
             "A branch made since the delete has taken the name '{name}', so the deleted one was not restored"
         ),

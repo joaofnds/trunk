@@ -61,7 +61,7 @@ fn a_missing_working_tree_file_reads_as_not_found() {
 
     let err = read_file_at_inner(&repo, "gone.md", &RevSpec::WorkingTree).unwrap_err();
 
-    assert_eq!(err.code, "not_found", "{err:?}");
+    assert_eq!(err.code, Code::NotFound, "{err:?}");
 }
 
 #[cfg(unix)]
@@ -73,7 +73,7 @@ fn a_working_tree_file_the_os_cannot_resolve_is_an_io_error() {
 
     let err = read_file_at_inner(&repo, "loop_a.md", &RevSpec::WorkingTree).unwrap_err();
 
-    assert_eq!(err.code, "io_error", "{err:?}");
+    assert_eq!(err.code, Code::IoError, "{err:?}");
 }
 
 #[test]
@@ -91,7 +91,8 @@ fn empty_rev_reads_as_not_found() {
     let (_dir, repo, _oid) = with_three_revs();
     let err = read_file_at_inner(&repo, "doc.md", &RevSpec::Empty).unwrap_err();
     assert_eq!(
-        err.code, "not_found",
+        err.code,
+        Code::NotFound,
         "the Empty rev has no file at any path: {err:?}"
     );
 }
@@ -104,8 +105,8 @@ fn rejects_working_tree_path_escape() {
     // A path resolving outside the repo is either rejected as an escape or
     // never found — both keep the file's bytes from leaving the sandbox.
     assert!(
-        err.code == "path_escape" || err.code == "not_found",
-        "expected escape/not_found, got {}",
+        err.code == Code::PathEscape || err.code == Code::NotFound,
+        "expected escape/not_found, got {:?}",
         err.code
     );
 }

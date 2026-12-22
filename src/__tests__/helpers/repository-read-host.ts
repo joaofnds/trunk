@@ -327,7 +327,7 @@ export class RepositoryReadHost implements HostChannel {
 			default:
 				this.unanswered.add(cmd);
 				throw {
-					code: "unanswered_command",
+					code: "unknown_error",
 					message: `No answer is seeded for ${cmd}`,
 				} satisfies TrunkError;
 		}

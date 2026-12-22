@@ -76,12 +76,12 @@ fn a_line_number_that_fits_reads_back_unchanged() {
 fn a_line_number_too_large_for_a_line_number_is_a_corrupt_row() {
     let err = read_back(i64::from(u32::MAX) + 4).expect_err("out of range is refused");
 
-    assert_eq!(err.code, "store");
+    assert_eq!(err.code, Code::Store);
 }
 
 #[test]
 fn a_negative_line_number_is_a_corrupt_row() {
     let err = read_back(-1).expect_err("a negative line number is refused");
 
-    assert_eq!(err.code, "store");
+    assert_eq!(err.code, Code::Store);
 }

@@ -2,6 +2,7 @@ mod common;
 
 use common::context::TestContext;
 use std::path::Path;
+use trunk_git::error::Code;
 use trunk_git::pull_safety::PullSafetyCopy;
 use trunk_git::repository::has_unmerged_paths;
 use trunk_lib::commands::remote::{
@@ -70,13 +71,13 @@ fn commit_on_remote(bare: &Path, branch: &str, file: &str, content: &str, messag
 fn classify_auth_failure_password() {
     let err =
         classify_git_error("fatal: Authentication failed for 'https://github.com/user/repo.git'");
-    assert_eq!(err.code, "auth_failure");
+    assert_eq!(err.code, Code::AuthFailure);
 }
 
 #[test]
 fn classify_auth_failure_ssh() {
     let err = classify_git_error("permission denied (publickey).");
-    assert_eq!(err.code, "auth_failure");
+    assert_eq!(err.code, Code::AuthFailure);
 }
 
 #[test]
@@ -87,7 +88,7 @@ fn classify_a_remote_that_is_not_a_repository_as_a_remote_error() {
          Please make sure you have the correct access rights\n\
          and the repository exists.",
     );
-    assert_eq!(err.code, "remote_error");
+    assert_eq!(err.code, Code::RemoteError);
 }
 
 #[test]
@@ -96,19 +97,19 @@ fn classify_an_ssh_key_the_server_refuses_as_auth_failure() {
         "git@github.com: Permission denied (publickey).\n\
          fatal: Could not read from remote repository.",
     );
-    assert_eq!(err.code, "auth_failure");
+    assert_eq!(err.code, Code::AuthFailure);
 }
 
 #[test]
 fn classify_auth_failure_host_key() {
     let err = classify_git_error("Host key verification failed.");
-    assert_eq!(err.code, "auth_failure");
+    assert_eq!(err.code, Code::AuthFailure);
 }
 
 #[test]
 fn classify_a_refused_connection_as_a_remote_error() {
     let err = classify_git_error("ssh: connect to host github.com port 22: Connection refused");
-    assert_eq!(err.code, "remote_error");
+    assert_eq!(err.code, Code::RemoteError);
 }
 
 #[test]
@@ -116,13 +117,13 @@ fn classify_a_push_a_hook_declined_in_words_about_permission_as_declined() {
     let err = classify_git_error(
         "remote: Permission denied to update branch main\nTo ../remote.git\n ! [remote rejected] main -> main (pre-receive hook declined)\nerror: failed to push some refs to '../remote.git'",
     );
-    assert_eq!(err.code, "push_declined");
+    assert_eq!(err.code, Code::PushDeclined);
 }
 
 #[test]
 fn classify_non_fast_forward() {
     let err = classify_git_error("! [rejected] main -> main (non-fast-forward)");
-    assert_eq!(err.code, "non_fast_forward");
+    assert_eq!(err.code, Code::NonFastForward);
 }
 
 #[test]
@@ -130,13 +131,13 @@ fn classify_non_fast_forward_fetch_first() {
     let err = classify_git_error(
         "hint: Updates were rejected because the remote contains work that you do not have locally. Fetch first.",
     );
-    assert_eq!(err.code, "non_fast_forward");
+    assert_eq!(err.code, Code::NonFastForward);
 }
 
 #[test]
 fn classify_a_failed_push_that_names_no_cause_is_not_non_fast_forward() {
     let err = classify_git_error("error: failed to push some refs to 'origin'");
-    assert_eq!(err.code, "remote_error");
+    assert_eq!(err.code, Code::RemoteError);
 }
 
 #[test]
@@ -144,7 +145,7 @@ fn classify_remote_ref_updated_is_a_lease_refusal() {
     let err = classify_git_error(
         "! [rejected] main -> main (remote ref updated since checkout)\nerror: failed to push some refs",
     );
-    assert_eq!(err.code, "push_lease_refused");
+    assert_eq!(err.code, Code::PushLeaseRefused);
 }
 
 #[test]
@@ -152,13 +153,13 @@ fn classify_stale_info_is_a_lease_refusal() {
     let err = classify_git_error(
         "! [rejected] main -> main (stale info)\nerror: failed to push some refs",
     );
-    assert_eq!(err.code, "push_lease_refused");
+    assert_eq!(err.code, Code::PushLeaseRefused);
 }
 
 #[test]
 fn classify_plain_divergence_is_not_a_lease_refusal() {
     let err = classify_git_error("! [rejected] main -> main (fetch first)");
-    assert_eq!(err.code, "non_fast_forward");
+    assert_eq!(err.code, Code::NonFastForward);
 }
 
 #[test]
@@ -168,7 +169,7 @@ fn classify_hook_forged_lease_markers_are_not_a_lease_refusal() {
     let err = classify_git_error(
         "remote: error: your push contains stale info, please retry\nremote: error: remote ref updated since checkout\n ! [rejected]        main -> main (fetch first)\nerror: failed to push some refs to 'origin'",
     );
-    assert_eq!(err.code, "non_fast_forward");
+    assert_eq!(err.code, Code::NonFastForward);
 }
 
 #[test]
@@ -176,7 +177,7 @@ fn classify_hook_forged_tag_exists_is_not_tag_exists() {
     let err = classify_git_error(
         "remote: note: v1.0 (already exists) on the mirror\nfatal: the remote end hung up unexpectedly\nerror: failed to push some refs to 'origin'",
     );
-    assert_eq!(err.code, "remote_error");
+    assert_eq!(err.code, Code::RemoteError);
 }
 
 #[test]
@@ -186,32 +187,32 @@ fn classify_hook_decline_is_not_non_fast_forward() {
     let err = classify_git_error(
         "remote: error: pushing to a protected branch is not allowed\n! [remote rejected] HEAD -> master (pre-receive hook declined)\nerror: failed to push some refs to '/tmp/hookprobe/remote.git'",
     );
-    assert_eq!(err.code, "push_declined");
+    assert_eq!(err.code, Code::PushDeclined);
 }
 
 #[test]
 fn classify_no_upstream() {
     let err = classify_git_error("fatal: The current branch feature has no upstream branch.");
-    assert_eq!(err.code, "no_upstream");
+    assert_eq!(err.code, Code::NoUpstream);
 }
 
 #[test]
 fn classify_generic_error() {
     let err = classify_git_error("some random error that doesn't match any pattern");
-    assert_eq!(err.code, "remote_error");
+    assert_eq!(err.code, Code::RemoteError);
 }
 
 #[test]
 fn classify_mixed_case_auth() {
     let err = classify_git_error("FATAL: AUTHENTICATION FAILED");
-    assert_eq!(err.code, "auth_failure");
+    assert_eq!(err.code, Code::AuthFailure);
 }
 
 #[test]
 fn classify_combined_stderr_with_progress_and_error() {
     let stderr = "Counting objects: 100% (3/3), done.\nfatal: Authentication failed for 'https://github.com/user/repo.git'";
     let err = classify_git_error(stderr);
-    assert_eq!(err.code, "auth_failure");
+    assert_eq!(err.code, Code::AuthFailure);
 }
 
 // --- FORCE_PUSH_ARGS tests ---
@@ -281,7 +282,7 @@ fn push_its_pre_push_hook_refuses_reports_the_hooks_reason_as_a_remote_error() {
 
     let err = ctx.remote().push().unwrap_err();
 
-    assert_eq!(err.code, "remote_error");
+    assert_eq!(err.code, Code::RemoteError);
     assert!(
         err.message.contains("run the tests first"),
         "{}",
@@ -427,7 +428,7 @@ fn delete_remote_branch_refuses_a_branch_of_no_configured_remote() {
         .delete_remote_branch("elsewhere/feature")
         .unwrap_err();
 
-    assert_eq!(err.code, "invalid_ref");
+    assert_eq!(err.code, Code::InvalidRef);
     assert!(has_branch(&bare, "feature"));
 }
 
@@ -524,7 +525,7 @@ fn push_branch_refuses_a_branch_the_repository_does_not_have() {
 
     let err = ctx.remote().push_branch("nope").unwrap_err();
 
-    assert_eq!(err.code, "invalid_ref", "{}", err.message);
+    assert_eq!(err.code, Code::InvalidRef, "{}", err.message);
 }
 
 #[test]
@@ -537,7 +538,7 @@ fn push_branch_reports_a_remote_that_moved_on() {
 
     let err = remote.push_branch("release").unwrap_err();
 
-    assert_eq!(err.code, "non_fast_forward", "{}", err.message);
+    assert_eq!(err.code, Code::NonFastForward, "{}", err.message);
 }
 
 #[test]
@@ -546,7 +547,7 @@ fn push_branch_asks_before_publishing_a_branch_that_tracks_nothing() {
 
     let err = ctx.remote().push_branch("release").unwrap_err();
 
-    assert_eq!(err.code, "no_upstream", "{}", err.message);
+    assert_eq!(err.code, Code::NoUpstream, "{}", err.message);
     assert_eq!(
         err.message,
         "release does not track a branch on origin yet."
@@ -634,7 +635,7 @@ fn push_tag_refuses_to_move_a_tag_the_remote_has_at_another_object() {
 
     let err = ctx.remote().push_tag("origin", "v1").unwrap_err();
 
-    assert_eq!(err.code, "tag_exists", "{}", err.message);
+    assert_eq!(err.code, Code::TagExists, "{}", err.message);
     assert_eq!(tag_on(&bare, "v1"), Some(elsewhere));
 }
 
@@ -661,7 +662,7 @@ fn a_tag_change_refuses_a_remote_the_repository_does_not_configure() {
         .push_tag("--upload-pack=touch", "v1")
         .unwrap_err();
 
-    assert_eq!(err.code, "invalid_ref", "{}", err.message);
+    assert_eq!(err.code, Code::InvalidRef, "{}", err.message);
 }
 
 #[test]
@@ -675,7 +676,7 @@ fn delete_remote_tag_refuses_a_name_that_is_not_a_tag_git_accepts() {
         .delete_remote_tag("origin", "v1:refs/heads/main")
         .unwrap_err();
 
-    assert_eq!(err.code, "invalid_ref", "{}", err.message);
+    assert_eq!(err.code, Code::InvalidRef, "{}", err.message);
     assert!(has_branch(&bare, "main"));
 }
 
@@ -686,7 +687,7 @@ fn push_tag_refuses_a_tag_the_repository_does_not_have() {
 
     let err = ctx.remote().push_tag("origin", "v1").unwrap_err();
 
-    assert_eq!(err.code, "invalid_ref", "{}", err.message);
+    assert_eq!(err.code, Code::InvalidRef, "{}", err.message);
     assert_eq!(tag_on(&bare, "v1"), None);
 }
 
@@ -778,7 +779,7 @@ fn push_is_refused_while_the_same_repo_has_an_op_running() {
 
     let err = remote.push().unwrap_err();
 
-    assert_eq!(err.code, "op_in_progress");
+    assert_eq!(err.code, Code::OpInProgress);
 }
 
 #[test]
@@ -827,7 +828,7 @@ fn pull_reports_autostash_conflict() {
 
     let err = remote.pull(Some("rebase")).unwrap_err();
 
-    assert_eq!(err.code, "autostash_conflict");
+    assert_eq!(err.code, Code::AutostashConflict);
     let summaries: Vec<String> = remote
         .cached_graph()
         .expect("the graph is refreshed before the conflict is reported")
@@ -867,11 +868,13 @@ fn pull_over_a_preexisting_stash_pop_conflict_is_not_blamed_as_an_autostash_conf
     let err = remote.pull(None).unwrap_err();
 
     assert_eq!(
-        err.code, "remote_error",
+        err.code,
+        Code::RemoteError,
         "git refuses to pull at all over an unmerged index"
     );
     assert_ne!(
-        err.code, "autostash_conflict",
+        err.code,
+        Code::AutostashConflict,
         "a conflict the pull did not cause must never be reported as one it did"
     );
 }
@@ -970,7 +973,7 @@ fn publishing_refuses_when_the_repo_left_the_confirmed_branch() {
 
     let result = ctx.remote().push_publish("origin", "topic");
 
-    assert_eq!(result.unwrap_err().code, "push_target_changed");
+    assert_eq!(result.unwrap_err().code, Code::PushTargetChanged);
     assert!(
         git2::Repository::open(bare_remote(&ctx, "origin"))
             .unwrap()
@@ -1038,7 +1041,7 @@ fn force_push_to_a_differently_named_upstream_is_refused_as_from_the_terminal() 
 
     // `--force-if-includes` reads the reflog of the local branch named after the remote
     // one, so git itself refuses this push from the user's terminal too.
-    assert_eq!(err.code, "push_lease_refused");
+    assert_eq!(err.code, Code::PushLeaseRefused);
     assert_eq!(remote_tip(&bare, "trunk"), trunk_before);
     assert!(
         git2::Repository::open(&bare)
@@ -1132,7 +1135,7 @@ fn force_push_refuses_when_the_repo_left_the_confirmed_branch() {
         main_before,
         "a force push confirmed for main must not put another branch's commits on it"
     );
-    assert_eq!(result.unwrap_err().code, "push_target_changed");
+    assert_eq!(result.unwrap_err().code, Code::PushTargetChanged);
 }
 
 #[test]
@@ -1159,7 +1162,7 @@ fn force_push_refuses_mid_merge() {
 
     let err = remote.push_force("origin", "main").unwrap_err();
 
-    assert_eq!(err.code, "op_in_progress_local");
+    assert_eq!(err.code, Code::OpInProgressLocal);
     assert_eq!(
         remote_tip(&bare, "main"),
         before,
@@ -1192,7 +1195,7 @@ fn force_push_lease_refuses_a_remote_tip_we_never_fetched() {
 
     let err = remote.push_force("origin", "main").unwrap_err();
 
-    assert_eq!(err.code, "push_lease_refused");
+    assert_eq!(err.code, Code::PushLeaseRefused);
     assert_eq!(
         remote_tip(&bare, "main"),
         before,
@@ -1231,7 +1234,7 @@ fn force_push_refuses_a_worktree_with_unresolved_conflicts() {
 
     let err = remote.push_force("origin", "main").unwrap_err();
 
-    assert_eq!(err.code, "op_in_progress_local");
+    assert_eq!(err.code, Code::OpInProgressLocal);
     assert_eq!(
         remote_tip(&bare, "main"),
         before,
@@ -1315,7 +1318,7 @@ fn push_target_reports_a_config_git_cannot_read_rather_than_no_remote() {
 
     let err = resolve_push_target(&repo).unwrap_err();
 
-    assert_eq!(err.code, "git_error");
+    assert_eq!(err.code, Code::GitError);
     assert!(err.message.contains("config"), "{}", err.message);
 }
 
@@ -1436,7 +1439,7 @@ fn get_push_target_reports_not_open_for_an_unregistered_repo() {
 
     let err = get_push_target_inner("/not/a/registered/repo", ctx.state_map()).unwrap_err();
 
-    assert_eq!(err.code, "not_open");
+    assert_eq!(err.code, Code::NotOpen);
 }
 
 const COPY: Option<&str> = Some("Trunk: changes before pull");
@@ -1527,7 +1530,7 @@ fn pull_stopped_on_a_rebase_conflict_keeps_a_pull_safety_copy_of_the_uncommitted
 
     let err = ctx.remote().pull(Some("rebase")).unwrap_err();
 
-    assert_eq!(err.code, "rebase_conflict");
+    assert_eq!(err.code, Code::RebaseConflict);
     assert_eq!(err.pull_safety_copy.as_deref(), COPY);
     let copy = pull_safety_copy_tree(&ctx).expect("the pull leaves a pull safety copy");
     assert_eq!(blob_at(&ctx, copy, "notes.txt"), "uncommitted notes");
@@ -1600,7 +1603,7 @@ fn pull_that_finishes_without_its_safety_copy_says_why_none_was_saved() {
 
     let err = ctx.remote().pull(Some("rebase")).unwrap_err();
 
-    assert_eq!(err.code, "pull_without_copy");
+    assert_eq!(err.code, Code::PullWithoutCopy);
     let why = err.pull_safety_copy_refused.unwrap();
     assert!(why.contains("stash"), "{why}");
     assert_eq!(read(&ctx, "file.txt"), "remote content");
@@ -1615,7 +1618,7 @@ fn pull_that_stops_on_a_conflict_without_its_safety_copy_says_so_beside_the_conf
 
     let err = ctx.remote().pull(Some("rebase")).unwrap_err();
 
-    assert_eq!(err.code, "rebase_conflict");
+    assert_eq!(err.code, Code::RebaseConflict);
     assert!(err.pull_safety_copy_refused.is_some());
 }
 
@@ -1635,7 +1638,7 @@ fn pull_that_git_refuses_on_a_dirty_tree_leaves_the_stash_list_and_the_tree_as_t
 
     let err = ctx.remote().pull(Some("rebase")).unwrap_err();
 
-    assert_eq!(err.code, "remote_error");
+    assert_eq!(err.code, Code::RemoteError);
     assert_eq!(err.pull_safety_copy, None);
     assert_eq!(stash_names(&ctx), Vec::<String>::new());
     assert_eq!(read(&ctx, "notes.txt"), "uncommitted notes");
@@ -1647,7 +1650,7 @@ fn pull_on_a_clean_tree_makes_no_stash_entry() {
 
     let err = ctx.remote().pull(Some("rebase")).unwrap_err();
 
-    assert_eq!(err.code, "rebase_conflict");
+    assert_eq!(err.code, Code::RebaseConflict);
     assert_eq!(stash_names(&ctx), Vec::<String>::new());
 }
 
@@ -1669,7 +1672,7 @@ fn pull_whose_autostash_reapply_conflicts_keeps_the_copy_beside_gits_own_entry()
 
     let err = ctx.remote().pull(Some("rebase")).unwrap_err();
 
-    assert_eq!(err.code, "autostash_conflict");
+    assert_eq!(err.code, Code::AutostashConflict);
     assert_eq!(err.pull_safety_copy.as_deref(), COPY);
     assert_eq!(stash_names(&ctx).len(), 2, "git's entry and the copy");
     let copy = pull_safety_copy_tree(&ctx).unwrap();
@@ -1697,7 +1700,7 @@ fn pull_that_git_finishes_with_a_merge_left_in_progress_names_the_copy() {
     let err = ctx.remote().pull(None).unwrap_err();
 
     assert!(ctx.repo_path().join(".git/MERGE_HEAD").exists());
-    assert_eq!(err.code, "pull_kept_copy");
+    assert_eq!(err.code, Code::PullKeptCopy);
     assert_eq!(err.pull_safety_copy.as_deref(), COPY);
 }
 
@@ -1721,7 +1724,7 @@ fn pull_over_a_resolved_merge_that_git_refuses_leaves_the_stash_list_as_it_was()
 
     let err = ctx.remote().pull(Some("rebase")).unwrap_err();
 
-    assert_eq!(err.code, "remote_error");
+    assert_eq!(err.code, Code::RemoteError);
     assert_eq!(err.pull_safety_copy, None);
     assert_eq!(stash_names(&ctx), Vec::<String>::new());
 }
@@ -1737,7 +1740,7 @@ fn merge_pull_that_conflicts_with_merge_autostash_keeps_the_copy() {
 
     let err = ctx.remote().pull(None).unwrap_err();
 
-    assert_eq!(err.code, "merge_conflict");
+    assert_eq!(err.code, Code::MergeConflict);
     assert!(ctx.repo_path().join(".git/MERGE_AUTOSTASH").exists());
     assert_eq!(err.pull_safety_copy.as_deref(), COPY);
     let copy = pull_safety_copy_tree(&ctx).unwrap();
@@ -1751,7 +1754,7 @@ fn merge_pull_that_conflicts_names_the_conflict() {
 
     let err = ctx.remote().pull(None).unwrap_err();
 
-    assert_eq!(err.code, "merge_conflict");
+    assert_eq!(err.code, Code::MergeConflict);
     assert!(
         err.message
             .contains("CONFLICT (content): Merge conflict in file.txt"),
@@ -1886,7 +1889,7 @@ fn pull_the_branch_merges_carries_an_uncommitted_change_when_only_rebases_autost
 
 /// Pulls over an uncommitted change where `config` forbids stashing it, and returns
 /// the refusal's code with the file the refusal left.
-fn refused_pull(config: &[(&str, &str)], strategy: Option<&str>) -> (String, String) {
+fn refused_pull(config: &[(&str, &str)], strategy: Option<&str>) -> (Code, String) {
     let ctx = dirty_where_upstream_changed_another_line();
     set_config(&ctx, config);
 
@@ -1899,7 +1902,7 @@ fn refused_pull(config: &[(&str, &str)], strategy: Option<&str>) -> (String, Str
 fn merge_pull_leaves_an_uncommitted_change_where_merges_must_not_autostash() {
     assert_eq!(
         refused_pull(&[("merge.autostash", "false")], None),
-        ("remote_error".to_owned(), "one\ntwo\nTHREE\n".to_owned())
+        (Code::RemoteError, "one\ntwo\nTHREE\n".to_owned())
     );
 }
 
@@ -1907,7 +1910,7 @@ fn merge_pull_leaves_an_uncommitted_change_where_merges_must_not_autostash() {
 fn rebase_pull_leaves_an_uncommitted_change_where_rebases_must_not_autostash() {
     assert_eq!(
         refused_pull(&[("rebase.autostash", "false")], Some("rebase")),
-        ("remote_error".to_owned(), "one\ntwo\nTHREE\n".to_owned())
+        (Code::RemoteError, "one\ntwo\nTHREE\n".to_owned())
     );
 }
 
@@ -2032,7 +2035,7 @@ fn pull_cancelled_during_its_fetch_leaves_the_stash_list_and_the_tree_as_they_we
         .pull_cancelled_once(Some("rebase"), barrier.wait_started())
         .unwrap_err();
 
-    assert_eq!(err.code, "cancelled");
+    assert_eq!(err.code, Code::Cancelled);
     assert_eq!(err.pull_safety_copy, None);
     assert_eq!(stash_names(&ctx), Vec::<String>::new());
     assert_eq!(read(&ctx, "notes.txt"), "uncommitted notes");
@@ -2051,7 +2054,7 @@ fn pull_cancelled_after_git_took_its_autostash_keeps_the_copy() {
         .pull_cancelled_once(Some("rebase"), barrier.wait_started())
         .unwrap_err();
 
-    assert_eq!(err.code, "cancelled");
+    assert_eq!(err.code, Code::Cancelled);
     assert_eq!(err.pull_safety_copy.as_deref(), COPY);
     let rebase_dir: Vec<_> = std::fs::read_dir(ctx.repo_path().join(".git/rebase-merge"))
         .unwrap()
@@ -2193,7 +2196,7 @@ mod when_another_writer_runs_meanwhile {
             pulled
         });
 
-        assert_eq!(pulled.unwrap_err().code, "cancelled");
+        assert_eq!(pulled.unwrap_err().code, Code::Cancelled);
         assert_eq!(read(&ctx, "file.txt"), "base");
         assert_eq!(stash_names(&ctx), Vec::<String>::new());
         assert_eq!(read(&ctx, "notes.txt"), "uncommitted notes");
@@ -2231,7 +2234,7 @@ fn a_rebasing_pull_that_conflicts_is_named_when_git_gives_no_conflict_advice() {
 
     let err = ctx.remote().pull(Some("rebase")).unwrap_err();
 
-    assert_eq!(err.code, "rebase_conflict");
+    assert_eq!(err.code, Code::RebaseConflict);
 }
 
 #[test]
@@ -2242,5 +2245,5 @@ fn a_pull_refused_while_a_merge_is_stopped_on_a_conflict_is_no_new_conflict() {
 
     let err = ctx.remote().pull(None).unwrap_err();
 
-    assert_eq!(err.code, "remote_error");
+    assert_eq!(err.code, Code::RemoteError);
 }

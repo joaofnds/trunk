@@ -98,10 +98,7 @@ impl Freshness {
             last_attempt_ms: self.attempt,
             last_success_ms: self.success,
             retry_at_ms: (self.retry > 0).then_some(self.retry),
-            error_code: self
-                .failure
-                .as_ref()
-                .map(|failure| failure.primary.code.clone()),
+            error_code: self.failure.as_ref().map(|failure| failure.primary.code),
             error_message: self
                 .failure
                 .as_ref()
@@ -110,7 +107,7 @@ impl Freshness {
                 .failure
                 .as_ref()
                 .and_then(|failure| failure.metadata.as_ref())
-                .map(|error| error.code.clone()),
+                .map(|error| error.code),
             metadata_error_message: self
                 .failure
                 .as_ref()

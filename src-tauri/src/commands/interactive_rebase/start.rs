@@ -4,7 +4,7 @@ use ts_rs::TS;
 
 use serde::Serialize;
 use tauri::{AppHandle, Runtime};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::action::RebaseTodoAction;
 use super::messages::{EditedMessages, io_error};
@@ -88,7 +88,7 @@ fn run_interactive_rebase(
 ) -> Result<RebaseStartResult, TrunkError> {
     let work_tree = repo.workdir().ok_or_else(|| {
         TrunkError::new(
-            "rebase_error",
+            Code::RebaseError,
             "A bare repository has no work tree to rebase",
         )
     })?;
@@ -114,7 +114,7 @@ fn run_interactive_rebase(
     }
     let output = rebase
         .output()
-        .map_err(|e| TrunkError::new("rebase_error", e.to_string()))?;
+        .map_err(|e| TrunkError::new(Code::RebaseError, e.to_string()))?;
 
     conclude(repo, work_tree, &messages, &output)
 }
@@ -171,16 +171,16 @@ fn conclude(
         undo_unstarted_rebase(work_tree, &refused)?;
         messages.clear();
     }
-    Err(TrunkError::new("rebase_error", refused))
+    Err(TrunkError::new(Code::RebaseError, refused))
 }
 
 fn undo_unstarted_rebase(work_tree: &Path, refused: &str) -> Result<(), TrunkError> {
     UserGit::in_dir(work_tree)
         .args(["rebase", "--abort"])
-        .run("rebase_error")
+        .run(Code::RebaseError)
         .map_err(|abort| {
             TrunkError::new(
-                "rebase_error",
+                Code::RebaseError,
                 format!(
                     "{refused}\n\nThe rebase could not be undone, so it is still in progress: {}",
                     abort.message

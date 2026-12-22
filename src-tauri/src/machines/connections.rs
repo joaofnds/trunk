@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 use std::sync::atomic::AtomicU64;
 use std::sync::{Arc, Condvar, Mutex};
+use trunk_git::error::Code;
 
 use serde_json::Value;
 
@@ -69,7 +70,7 @@ impl Connections {
             let (machine, path) = (&asset.machine, &asset.repo);
             let name = Name { machine, path };
             return Err(rejection(
-                "not_open",
+                Code::NotOpen,
                 &format!("Repository not open: {name}"),
             ));
         }

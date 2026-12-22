@@ -2,7 +2,7 @@ use std::process::Output;
 use ts_rs::TS;
 
 use tauri::{AppHandle, Manager, Runtime};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::on_repository;
 use crate::commands::commit::conclude_with_message;
@@ -143,11 +143,15 @@ fn sequence_step(
 /// `conflict_state` when the index holds conflicted paths, and `other` with
 /// git's own message otherwise. git's text is no guide, since the message for
 /// a pick HEAD already has says "possibly due to conflict resolution".
-pub(super) fn stopped_error(path: &std::path::Path, output: &Output, other: &str) -> TrunkError {
+pub(super) fn stopped_error(path: &std::path::Path, output: &Output, other: Code) -> TrunkError {
     let conflicted = git2::Repository::open(path)
         .and_then(|repo| repo.index())
         .is_ok_and(|index| index.has_conflicts());
-    let code = if conflicted { "conflict_state" } else { other };
+    let code = if conflicted {
+        Code::ConflictState
+    } else {
+        other
+    };
     TrunkError::new(code, refusal(output))
 }
 
@@ -159,7 +163,7 @@ pub(super) fn refuse_conflicts(repo: &git2::Repository, action: &str) -> Result<
     }
 
     Err(TrunkError::new(
-        "conflict_in_progress",
+        Code::ConflictInProgress,
         format!("Resolve the conflicted files before you {action}."),
     ))
 }
@@ -199,10 +203,10 @@ impl Sequencer {
         }
     }
 
-    const fn error_code(self) -> &'static str {
+    const fn error_code(self) -> Code {
         match self {
-            Self::CherryPick => "cherry_pick_error",
-            Self::Revert => "revert_error",
+            Self::CherryPick => Code::CherryPickError,
+            Self::Revert => Code::RevertError,
         }
     }
 }

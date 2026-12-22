@@ -5,7 +5,7 @@ use std::fmt;
 
 use git2::Repository;
 use trunk_git::diff::Hunk;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_git::staging::{LineSelection, stage_lines, stage_paths, unstage_lines, unstage_paths};
 
 use crate::detail::RepoPath;
@@ -90,10 +90,10 @@ impl fmt::Display for Refusal {
 
 impl From<TrunkError> for Refusal {
     fn from(error: TrunkError) -> Self {
-        match error.code.as_str() {
-            "file_conflicted" => Self::Conflicted,
-            "index_conflict" => Self::Collides,
-            "stale_hunk" => Self::Stale,
+        match error.code {
+            Code::FileConflicted => Self::Conflicted,
+            Code::IndexConflict => Self::Collides,
+            Code::StaleHunk => Self::Stale,
             _ => Self::Git(error.message),
         }
     }

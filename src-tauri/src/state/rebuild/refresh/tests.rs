@@ -99,7 +99,7 @@ fn an_old_remote_job_cannot_begin_ref_reconciliation_for_a_reopened_session() {
         ),
     );
 
-    assert_eq!(result.err().unwrap().code, "not_open");
+    assert_eq!(result.err().unwrap().code, Code::NotOpen);
     assert!(cache.snapshot("/repo").unwrap().same_capture_as(&previous));
 }
 
@@ -131,7 +131,7 @@ fn a_worktree_refresh_rejects_a_write_after_its_observation() {
     let refused = refresh.join().unwrap().unwrap_err();
 
     let version = cache.read_versioned(&path, None, |_, version| version);
-    assert_eq!(refused.code, "graph_changed");
+    assert_eq!(refused.code, Code::GraphChanged);
     assert_eq!(version.unwrap().revision, revision);
     assert_eq!(cache.checked_revision(&path), None);
 }
@@ -152,6 +152,6 @@ fn an_unstable_refresh_is_retryable_and_keeps_the_previous_capture() {
     )
     .unwrap_err();
 
-    assert_eq!(error.code, "graph_changed");
+    assert_eq!(error.code, Code::GraphChanged);
     assert!(cache.snapshot("/repo").unwrap().same_capture_as(&previous));
 }

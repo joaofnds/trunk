@@ -78,7 +78,7 @@ fn check_replacement_during_rollback(replace_inside_exchange: bool) {
         )
         .unwrap_err();
 
-    assert_eq!(error.code, "conflict_changed");
+    assert_eq!(error.code, Code::ConflictChanged);
     assert!(error.message.contains(backup.to_str().unwrap()));
     assert_eq!(fs::read(path).unwrap(), b"a competing replacement");
     assert_eq!(fs::read(backup).unwrap(), original);
@@ -100,7 +100,7 @@ fn a_directory_moved_during_exchange_keeps_its_original_and_the_new_path_is_unto
         })
         .unwrap_err();
 
-    assert_eq!(error.code, "conflict_changed");
+    assert_eq!(error.code, Code::ConflictChanged);
     assert_eq!(fs::read(dir.join("code")).unwrap(), b"different file");
     assert_eq!(
         fs::read(root.path().join("archive/code")).unwrap(),
@@ -136,7 +136,7 @@ fn a_metadata_change_during_publication_restores_the_original_file_and_its_new_t
         })
         .unwrap_err();
 
-    assert_eq!(error.code, "conflict_changed");
+    assert_eq!(error.code, Code::ConflictChanged);
     assert_eq!(fs::read(&path).unwrap(), original);
     assert_eq!(
         fs::File::open(path)
@@ -306,7 +306,7 @@ fn the_resolution_stays_private_while_a_new_restriction_is_being_validated() {
         })
         .unwrap_err();
     assert_eq!(visible_access, Some((0o000, String::new())));
-    assert_eq!(error.code, "conflict_changed");
+    assert_eq!(error.code, Code::ConflictChanged);
     assert_eq!(fs::read(&path).unwrap(), original);
     assert!(acl_entries().unwrap().contains("deny read"));
 }

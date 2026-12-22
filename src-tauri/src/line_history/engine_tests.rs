@@ -1,6 +1,7 @@
 use super::*;
 use crate::file_history::Change;
 use git2::{Repository, Signature, Time};
+use trunk_git::error::Code;
 #[cfg(unix)]
 use trunk_git::test_repo::signed_head_shown_in_log;
 use trunk_git::test_repo::{commit_files_as, fixture, head_commit};
@@ -312,7 +313,7 @@ async fn lines_past_the_end_of_the_file_are_refused_with_gits_reason() {
 
     let error = line_history(dir.path(), &query).await.unwrap_err();
 
-    assert_eq!(error.code, "file_history_error");
+    assert_eq!(error.code, Code::FileHistoryError);
 }
 
 #[tokio::test]
@@ -413,7 +414,7 @@ async fn a_partial_clone_reads_no_history_it_would_have_to_fetch() {
         .await
         .unwrap_err();
 
-    assert_eq!(error.code, "not_downloaded", "{}", error.message);
+    assert_eq!(error.code, Code::NotDownloaded, "{}", error.message);
     let repo = Repository::open(clone.path()).unwrap();
     assert!(!repo.odb().unwrap().exists(blob));
 }

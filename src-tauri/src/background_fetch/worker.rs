@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::process::{Child, Command};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use crate::fetch_worker::{FetchOutcome, RESOLVED_PATH_VARIABLE, WorkerRequest, WorkerResult};
 use crate::remote_ops::{RemoteProcess, RemoteReservation};
@@ -32,11 +32,14 @@ impl FetchWorker {
     ) -> Result<FetchOutcome, TrunkError> {
         refuse_cancelled(reservation)?;
         let request = serde_json::to_vec(request).map_err(|_| {
-            TrunkError::new("worker_protocol", "Fetch request could not be encoded")
+            TrunkError::new(Code::WorkerProtocol, "Fetch request could not be encoded")
         })?;
         let mut child = self.spawn()?;
         let process = RemoteProcess::background(child.id().ok_or_else(|| {
-            TrunkError::new("worker_unavailable", "Fetch worker has no process identity")
+            TrunkError::new(
+                Code::WorkerUnavailable,
+                "Fetch worker has no process identity",
+            )
         })?);
         reservation.attach(process);
 
@@ -48,16 +51,16 @@ impl FetchWorker {
         reservation.exited();
         refuse_cancelled(reservation)?;
 
-        let (status, answer) = answered
-            .map_err(|_| TrunkError::new("timed_out", "Automatic fetch exceeded its deadline"))??;
+        let (status, answer) = answered.map_err(|_| {
+            TrunkError::new(Code::TimedOut, "Automatic fetch exceeded its deadline")
+        })??;
         read_answer(status, &answer)
     }
 
     fn spawn(&self) -> Result<Child, TrunkError> {
-        let executable = self
-            .executable
-            .as_ref()
-            .ok_or_else(|| TrunkError::new("worker_unavailable", "Fetch worker is unavailable"))?;
+        let executable = self.executable.as_ref().ok_or_else(|| {
+            TrunkError::new(Code::WorkerUnavailable, "Fetch worker is unavailable")
+        })?;
         let mut command = Command::from(trunk_git::child::command(executable));
         command
             .arg("--background-fetch-worker")
@@ -74,13 +77,16 @@ impl FetchWorker {
 
         command
             .spawn()
-            .map_err(|_| TrunkError::new("worker_unavailable", "Fetch worker could not start"))
+            .map_err(|_| TrunkError::new(Code::WorkerUnavailable, "Fetch worker could not start"))
     }
 }
 
 fn refuse_cancelled(reservation: &RemoteReservation<'_>) -> Result<(), TrunkError> {
     if reservation.cancelled() {
-        return Err(TrunkError::new("cancelled", "Automatic fetch cancelled"));
+        return Err(TrunkError::new(
+            Code::Cancelled,
+            "Automatic fetch cancelled",
+        ));
     }
 
     Ok(())
@@ -92,16 +98,15 @@ async fn converse(child: &mut Child, request: &[u8]) -> Result<(ExitStatus, Vec<
     let mut input = child
         .stdin
         .take()
-        .ok_or_else(|| TrunkError::new("worker_protocol", "Fetch worker input unavailable"))?;
+        .ok_or_else(|| TrunkError::new(Code::WorkerProtocol, "Fetch worker input unavailable"))?;
     let output = child
         .stdout
         .take()
-        .ok_or_else(|| TrunkError::new("worker_protocol", "Fetch worker output unavailable"))?;
+        .ok_or_else(|| TrunkError::new(Code::WorkerProtocol, "Fetch worker output unavailable"))?;
 
-    input
-        .write_all(request)
-        .await
-        .map_err(|_| TrunkError::new("worker_input", "Fetch worker input could not be written"))?;
+    input.write_all(request).await.map_err(|_| {
+        TrunkError::new(Code::WorkerInput, "Fetch worker input could not be written")
+    })?;
     drop(input);
 
     let mut answer = Vec::new();
@@ -109,12 +114,12 @@ async fn converse(child: &mut Child, request: &[u8]) -> Result<(ExitStatus, Vec<
     let (status, _) = tokio::try_join!(
         async {
             child.wait().await.map_err(|_| {
-                TrunkError::new("worker_wait", "Fetch worker exit could not be observed")
+                TrunkError::new(Code::WorkerWait, "Fetch worker exit could not be observed")
             })
         },
         async {
             limited.read_to_end(&mut answer).await.map_err(|_| {
-                TrunkError::new("worker_output", "Fetch worker output could not be read")
+                TrunkError::new(Code::WorkerOutput, "Fetch worker output could not be read")
             })
         }
     )?;
@@ -125,19 +130,20 @@ async fn converse(child: &mut Child, request: &[u8]) -> Result<(ExitStatus, Vec<
 fn read_answer(status: ExitStatus, answer: &[u8]) -> Result<FetchOutcome, TrunkError> {
     if !status.success() {
         return Err(TrunkError::new(
-            "worker_failed",
+            Code::WorkerFailed,
             "Fetch worker did not exit normally",
         ));
     }
 
     let answer: WorkerResult = serde_json::from_slice(answer).map_err(|_| {
-        TrunkError::new("worker_protocol", "Fetch worker returned an invalid result")
+        TrunkError::new(
+            Code::WorkerProtocol,
+            "Fetch worker returned an invalid result",
+        )
     })?;
 
     Ok(FetchOutcome {
-        result: answer.error.map_or(Ok(()), |error| {
-            Err(TrunkError::new(error.code, error.message))
-        }),
+        result: answer.error.map_or(Ok(()), Err),
         metadata_written: answer.metadata_written,
     })
 }

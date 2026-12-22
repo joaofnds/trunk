@@ -366,10 +366,10 @@ store revision.
 
 ## Key Abstractions
 
-**`TrunkError` (Rust + TypeScript mirror):**
+**`TrunkError` (Rust, with a TypeScript type written from it):**
 - Purpose: Typed error transport across IPC boundary
-- Rust: `src-tauri/git/src/error.rs` — `{ code: String, message: String }`, which Tauri serializes as the rejection
-- TypeScript: `safeInvoke` in `src/lib/invoke.ts` rethrows every rejection as a `TrunkError`
+- Rust: `src-tauri/git/src/error.rs` holds a `code`, one of the `Code` variants in `error/code.rs`, and a `message` in words a user is shown. Tauri serializes it as the rejection
+- TypeScript: `safeInvoke` in `src/lib/invoke.ts` rethrows every rejection as a `TrunkError`, whose codes `just command-replies` writes from `Code`, so a code the backend never sends does not compile
 - Pattern: Commands return `Result<T, TrunkError>`. `trunk serve` writes the error to another machine as JSON in a string, the only form v0.85 and older read a message from
 
 **`GraphCommit` DTO:**
@@ -456,7 +456,7 @@ each side.
 
 **Patterns:**
 - Rust commands return `Result<T, TrunkError>`
-- `TrunkError` has a string `code` (e.g., `"not_open"`, `"auth_failure"`, `"dirty_workdir"`) and a human-readable `message`
+- `TrunkError` has a `code` from one list both sides share (e.g., `"not_open"`, `"auth_failure"`, `"dirty_workdir"`) and a human-readable `message`
 - `safeInvoke` on the frontend rethrows every rejection as a `TrunkError` object
 - Components `catch` the typed error and either show a toast (`showToast(e.message, "error")`) or display inline error state
 - Remote op errors are classified by `classify_git_error()` in `src-tauri/src/commands/remote/git_error.rs`, which maps stderr substrings to error codes

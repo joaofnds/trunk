@@ -6,25 +6,25 @@ use tauri::{
     ipc::{CommandArg, CommandItem, InvokeBody, InvokeError, InvokeMessage},
 };
 use tokio::sync::Notify;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ActivityError {
-    pub code: &'static str,
+    pub code: Code,
     pub message: &'static str,
 }
 
 impl ActivityError {
     const fn busy() -> Self {
         Self {
-            code: "update_busy",
+            code: Code::UpdateBusy,
             message: "Trunk is busy or preparing an update",
         }
     }
 
     const fn invalid() -> Self {
         Self {
-            code: "update_permit_invalid",
+            code: Code::UpdatePermitInvalid,
             message: "Update preparation is no longer current",
         }
     }
@@ -438,7 +438,7 @@ impl Activity {
     ) -> Result<T, TrunkError> {
         self.spawn_blocking(work)
             .await
-            .map_err(|error| TrunkError::new("spawn_error", error.to_string()))?
+            .map_err(|error| TrunkError::new(Code::SpawnError, error.to_string()))?
     }
 }
 

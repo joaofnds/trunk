@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_git::graph_input::GraphSnapshot;
 
 use crate::ref_state::RefState;
@@ -106,7 +106,7 @@ impl GraphCache {
         if self.session(path) == Some(session) {
             Ok(())
         } else {
-            Err(TrunkError::new("not_open", "Repository session closed"))
+            Err(TrunkError::new(Code::NotOpen, "Repository session closed"))
         }
     }
 
@@ -184,7 +184,7 @@ impl GraphCache {
         let changed_since = self.repositories[path].input_epoch != ticket.input_epoch;
         if ticket.require_fresh && changed_since {
             return Err(TrunkError::new(
-                "graph_changed",
+                Code::GraphChanged,
                 "Repository changed while refreshing its graph",
             ));
         }
@@ -224,14 +224,14 @@ impl GraphCache {
         }
         if ticket.require_fresh {
             return Err(TrunkError::new(
-                "graph_changed",
+                Code::GraphChanged,
                 "Repository visibility changed while refreshing its graph",
             ));
         }
 
         self.get(path).cloned().ok_or_else(|| {
             TrunkError::new(
-                "graph_changed",
+                Code::GraphChanged,
                 "Repository changed while reading its first graph",
             )
         })
@@ -252,7 +252,7 @@ impl GraphCache {
 
     fn refuse_closed(&self, path: &str) -> Result<(), TrunkError> {
         if self.closed.contains(path) {
-            Err(TrunkError::new("not_open", "Repository closed"))
+            Err(TrunkError::new(Code::NotOpen, "Repository closed"))
         } else {
             Ok(())
         }
@@ -274,7 +274,10 @@ impl GraphCache {
 }
 
 fn superseded() -> TrunkError {
-    TrunkError::new("graph_changed", "A newer graph read superseded this result")
+    TrunkError::new(
+        Code::GraphChanged,
+        "A newer graph read superseded this result",
+    )
 }
 
 #[cfg(test)]

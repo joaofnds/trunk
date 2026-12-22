@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use tauri::{AppHandle, Manager, Runtime};
 use trunk_git::environment::Environment;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 /// Resolve `app_data_dir`.
 ///
@@ -15,7 +15,7 @@ pub(crate) fn resolve_data_dir<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf
 
     app.path()
         .app_data_dir()
-        .map_err(|e| TrunkError::new("app_data_dir", e.to_string()))
+        .map_err(|e| TrunkError::new(Code::AppDataDir, e.to_string()))
 }
 
 /// The review store's directory. `TRUNK_DATA_DIR` is authoritative on both
@@ -32,7 +32,7 @@ pub(crate) fn store_data_dir<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, 
     let resolved = resolve_data_dir(app)?;
     if derived != resolved {
         return Err(TrunkError::new(
-            "data_dir_disagreement",
+            Code::DataDirDisagreement,
             format!(
                 "identifier derives {}, the app resolves {}",
                 derived.display(),

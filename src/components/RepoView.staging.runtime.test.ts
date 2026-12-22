@@ -266,7 +266,7 @@ describe("RepoView staging diff", () => {
 
 		await fireEvent.click(await screen.findByText(file.path));
 		await diff.entered;
-		diff.reject({ code: "diff_failed", message: "first load failed" });
+		diff.reject({ code: "git_error", message: "first load failed" });
 
 		expect(await screen.findByText("Could not load diff")).toBeVisible();
 		expect(screen.getByText("first load failed")).toBeVisible();

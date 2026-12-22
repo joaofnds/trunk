@@ -288,7 +288,7 @@ describe("App automatic fetch coordination", () => {
 		expect(host.count("git_fetch_background")).toBe(0);
 
 		manual.reject({
-			code: "authentication_failed",
+			code: "auth_failure",
 			message: "Authentication failed.",
 		});
 		await waitFor(() =>

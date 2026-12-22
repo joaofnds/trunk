@@ -9,7 +9,7 @@ use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 #[must_use]
 pub fn samples_path() -> PathBuf {
@@ -58,7 +58,8 @@ pub fn perf_append(
         return Ok(());
     }
 
-    append_samples(&samples_path(), &lines).map_err(|e| TrunkError::new("samples", e.to_string()))
+    append_samples(&samples_path(), &lines)
+        .map_err(|e| TrunkError::new(Code::Samples, e.to_string()))
 }
 
 /// Starts a fresh measurement session and answers where to read it.
@@ -73,7 +74,7 @@ pub fn perf_reset(_activity: crate::activity::Activity) -> Result<String, TrunkE
     }
 
     let path = samples_path();
-    truncate_samples(&path).map_err(|e| TrunkError::new("samples", e.to_string()))?;
+    truncate_samples(&path).map_err(|e| TrunkError::new(Code::Samples, e.to_string()))?;
 
     Ok(path.to_string_lossy().into_owned())
 }

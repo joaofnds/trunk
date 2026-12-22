@@ -4,7 +4,7 @@ use std::path::Path;
 use git2::{Direction, Repository};
 
 use super::{fetch_error, unsupported};
-use crate::error::TrunkError;
+use crate::error::{Code, TrunkError};
 use crate::worktree::{BranchUse, branches_used};
 
 pub(super) fn reject_checked_out_destinations(
@@ -13,7 +13,7 @@ pub(super) fn reject_checked_out_destinations(
 ) -> Result<(), TrunkError> {
     if repo.state() != git2::RepositoryState::Clean {
         return Err(TrunkError::new(
-            "fetch_mid_operation",
+            Code::FetchMidOperation,
             "the repository has an unfinished Git operation",
         ));
     }
@@ -35,7 +35,7 @@ pub(super) fn reject_checked_out_destinations(
         .any(|spec| branches.iter().any(|branch| spec.dst_matches(branch)))
     {
         return Err(TrunkError::new(
-            "fetch_destination_checked_out",
+            Code::FetchDestinationCheckedOut,
             "a fetch destination is checked out in this repository or a linked worktree",
         ));
     }

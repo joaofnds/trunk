@@ -28,7 +28,7 @@ fn a_prefix_matching_two_candidates_is_ambiguous_not_a_silent_pick() {
     // row the store happened to return first.
     let err = resolve(&["3F7K2QAB", "3F7K9ZZZ"], "3F7").unwrap_err();
 
-    assert_eq!(err.code, "ambiguous_id");
+    assert_eq!(err.code, Code::AmbiguousId);
     assert!(
         err.message.contains("3F7K2QAB") && err.message.contains("3F7K9ZZZ"),
         "the error must name both candidates, got {:?}",
@@ -38,12 +38,15 @@ fn a_prefix_matching_two_candidates_is_ambiguous_not_a_silent_pick() {
 
 #[test]
 fn a_prefix_matching_nothing_is_not_found() {
-    assert_eq!(resolve(&["3F7K2QAB"], "ZZZ").unwrap_err().code, "not_found",);
+    assert_eq!(
+        resolve(&["3F7K2QAB"], "ZZZ").unwrap_err().code,
+        Code::NotFound,
+    );
 }
 
 #[test]
 fn an_empty_id_matches_nothing_rather_than_everything() {
     // Every id starts with "", so without the emptiness guard a bare
     // prefix would resolve to the only review a repo has.
-    assert_eq!(resolve(&["3F7K2QAB"], "").unwrap_err().code, "not_found");
+    assert_eq!(resolve(&["3F7K2QAB"], "").unwrap_err().code, Code::NotFound);
 }

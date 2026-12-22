@@ -1,7 +1,7 @@
 use super::on_repository;
 use tauri::State;
 use trunk_git::diff::DiffRequestOptions;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_git::renames::{Sides, paired_diff};
 
 use super::file_diff::{DiffSource, diff_one_file, file_metadata_list};
@@ -16,7 +16,7 @@ fn compare_tree<'r>(
 ) -> Result<Option<git2::Tree<'r>>, TrunkError> {
     let Some(oid) = oid else { return Ok(None) };
     let oid =
-        git2::Oid::from_str(oid).map_err(|e| TrunkError::new("invalid_oid", e.to_string()))?;
+        git2::Oid::from_str(oid).map_err(|e| TrunkError::new(Code::InvalidOid, e.to_string()))?;
     Ok(Some(repo.find_commit(oid)?.tree()?))
 }
 

@@ -5,7 +5,7 @@ use std::io::{self, Seek, Write};
 use std::path::Path;
 use std::time::Duration;
 
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::index::stage_error;
 use crate::user_git::{UserGit, refusal};
@@ -44,7 +44,7 @@ pub(super) fn clean_blob(
 fn path_git(repo: &git2::Repository, index: &Path) -> Result<UserGit, TrunkError> {
     let workdir = repo
         .workdir()
-        .ok_or_else(|| TrunkError::new("no_workdir", "Bare repository"))?;
+        .ok_or_else(|| TrunkError::new(Code::NoWorkdir, "Bare repository"))?;
     let mut git = UserGit::in_dir(workdir);
     git.env("GIT_DIR", repo.path())
         .env("GIT_WORK_TREE", workdir)

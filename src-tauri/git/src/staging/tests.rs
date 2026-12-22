@@ -4,13 +4,13 @@ use std::os::unix::fs::symlink;
 use git2::Repository;
 
 use super::{DiscardBatch, EmptyParent, stage_paths, unstage_paths};
-use crate::error::TrunkError;
+use crate::error::{Code, TrunkError};
 use crate::status::{Change, WorkingTree, working_tree};
 use crate::test_repo::{
     HeldMode, commit_files, conflict, file, fixture, replace_with_a_directory, stage, stage_move,
 };
 
-fn code(result: Result<(), TrunkError>) -> Result<(), String> {
+fn code(result: Result<(), TrunkError>) -> Result<(), Code> {
     result.map_err(|error| error.code)
 }
 
@@ -162,7 +162,7 @@ fn staging_a_file_git_cannot_read_refuses_and_stages_nothing() {
     drop(held);
     assert_eq!(
         (staged, working_tree(&repo).unwrap().staged),
-        (Err("git_error".to_owned()), vec![])
+        (Err(Code::GitError), vec![])
     );
 }
 
@@ -180,7 +180,7 @@ fn staging_a_file_in_a_directory_that_will_not_open_refuses_and_stages_nothing()
     drop(held);
     assert_eq!(
         (staged, working_tree(&repo).unwrap().staged),
-        (Err("io_error".to_owned()), vec![])
+        (Err(Code::IoError), vec![])
     );
 }
 
@@ -191,7 +191,7 @@ fn staging_in_a_repository_with_no_working_tree_refuses_for_that_reason() {
 
     let staged = code(stage_paths(&repo, &["a"]));
 
-    assert_eq!(staged, Err("bare_repo".to_owned()));
+    assert_eq!(staged, Err(Code::BareRepo));
 }
 
 #[test]
@@ -200,7 +200,7 @@ fn staging_refuses_a_path_that_names_no_repository_file() {
 
     let staged = code(stage_paths(&repo, &["../outside"]));
 
-    assert_eq!(staged, Err("invalid_path".to_owned()));
+    assert_eq!(staged, Err(Code::InvalidPath));
 }
 
 #[test]
@@ -213,7 +213,7 @@ fn staging_refuses_a_file_with_a_conflict_and_leaves_the_conflict() {
     assert_eq!(
         (staged, working_tree(&repo).unwrap().conflicted),
         (
-            Err("file_conflicted".to_owned()),
+            Err(Code::FileConflicted),
             vec![file("a", Change::Conflicted)]
         )
     );
@@ -229,7 +229,7 @@ fn staging_refuses_a_file_that_would_drop_another_path_from_the_index() {
 
     assert_eq!(
         (staged, working_tree(&repo).unwrap().staged),
-        (Err("index_conflict".to_owned()), vec![])
+        (Err(Code::IndexConflict), vec![])
     );
 }
 
@@ -361,7 +361,7 @@ fn unstaging_refuses_a_file_that_would_drop_another_path_from_the_index() {
     assert_eq!(
         (unstaged, working_tree(&repo).unwrap().staged),
         (
-            Err("index_conflict".to_owned()),
+            Err(Code::IndexConflict),
             vec![
                 file("item", Change::Deleted),
                 file("item/nested", Change::New)
@@ -380,7 +380,7 @@ fn unstaging_refuses_a_file_with_a_conflict_and_leaves_the_conflict() {
     assert_eq!(
         (unstaged, working_tree(&repo).unwrap().conflicted),
         (
-            Err("file_conflicted".to_owned()),
+            Err(Code::FileConflicted),
             vec![file("a", Change::Conflicted)]
         )
     );
@@ -397,6 +397,7 @@ mod lines {
     use crate::diff::{
         DiffRequestOptions, Hunk, Origin, file_index, hunks_of, staged_diff, unstaged_view_diff,
     };
+    use crate::error::Code;
     use crate::repository::index_entry;
     use crate::staging::{
         LineSelection, discard_lines, stage_lines, stage_paths, unstage_lines, unstage_paths,
@@ -459,7 +460,7 @@ mod lines {
         .unwrap();
     }
 
-    fn stage_hunk(repo: &Repository, path: &str, shown: &Hunk) -> Result<(), String> {
+    fn stage_hunk(repo: &Repository, path: &str, shown: &Hunk) -> Result<(), Code> {
         code(stage_lines(
             repo,
             path.as_bytes(),
@@ -469,7 +470,7 @@ mod lines {
         ))
     }
 
-    fn unstage_hunk(repo: &Repository, path: &str, shown: &Hunk) -> Result<(), String> {
+    fn unstage_hunk(repo: &Repository, path: &str, shown: &Hunk) -> Result<(), Code> {
         code(unstage_lines(
             repo,
             path.as_bytes(),
@@ -479,7 +480,7 @@ mod lines {
         ))
     }
 
-    fn discard_hunk(repo: &Repository, path: &str, shown: &Hunk) -> Result<(), String> {
+    fn discard_hunk(repo: &Repository, path: &str, shown: &Hunk) -> Result<(), Code> {
         code(discard_lines(
             repo,
             path.as_bytes(),
@@ -626,7 +627,7 @@ mod lines {
 
                     assert_eq!(
                         (refused, staged_text(&repo, "a")),
-                        (Err("stale_hunk".to_owned()), "hello\n".to_owned())
+                        (Err(Code::StaleHunk), "hello\n".to_owned())
                     );
                 }
             )*};
@@ -863,10 +864,7 @@ mod lines {
 
         assert_eq!(
             (staged, working_tree(&repo).unwrap().conflicted),
-            (
-                Err("stale_hunk".to_owned()),
-                vec![file("a", Change::Conflicted)]
-            )
+            (Err(Code::StaleHunk), vec![file("a", Change::Conflicted)])
         );
     }
 
@@ -936,7 +934,7 @@ mod lines {
 
         assert_eq!(
             (refused, staged_text(&repo, "a")),
-            (Err("stale_hunk".to_owned()), "hello\n".to_owned())
+            (Err(Code::StaleHunk), "hello\n".to_owned())
         );
     }
 
@@ -970,7 +968,7 @@ mod lines {
 
         let refused = stage_hunk(&repo, "item", &shown);
 
-        assert_eq!(refused, Err("stale_hunk".to_owned()));
+        assert_eq!(refused, Err(Code::StaleHunk));
         assert_eq!(index_paths(&repo), Vec::<String>::new());
     }
 
@@ -984,7 +982,7 @@ mod lines {
 
         let refused = unstage_hunk(&repo, "util", &shown);
 
-        assert_eq!(refused, Err("stale_hunk".to_owned()));
+        assert_eq!(refused, Err(Code::StaleHunk));
         assert_eq!(index_paths(&repo), ["math-util"]);
         assert_eq!(staged_text(&repo, "math-util"), numbered(&[7]));
     }
@@ -998,7 +996,7 @@ mod lines {
 
         let refused = discard_hunk(&repo, "item", &shown);
 
-        assert_eq!(refused, Err("stale_hunk".to_owned()));
+        assert_eq!(refused, Err(Code::StaleHunk));
         assert_eq!(fs::read(dir.path().join("item/nested")).unwrap(), b"new\n");
     }
 
@@ -1014,7 +1012,7 @@ mod lines {
 
         let refused = unstage_hunk(&repo, "moved", &shown);
 
-        assert_eq!(refused, Err("index_conflict".to_owned()));
+        assert_eq!(refused, Err(Code::IndexConflict));
         assert_eq!(index_paths(&repo), ["item/nested", "moved"]);
     }
 
@@ -1204,7 +1202,7 @@ mod lines {
         );
 
         assert_eq!(fs::read_to_string(path).unwrap(), draft);
-        assert_eq!(code(result), Err("stale_hunk".to_owned()));
+        assert_eq!(code(result), Err(Code::StaleHunk));
     }
 
     #[test]
@@ -1329,10 +1327,7 @@ mod lines {
 
         assert_eq!(
             (code(result), fs::read_to_string(path).ok()),
-            (
-                Err("stale_hunk".to_owned()),
-                Some("editor save\n".to_owned())
-            )
+            (Err(Code::StaleHunk), Some("editor save\n".to_owned()))
         );
     }
 
@@ -1356,7 +1351,7 @@ mod lines {
             &DiffRequestOptions::default(),
         );
 
-        assert_eq!(code(result), Err("stale_hunk".to_owned()));
+        assert_eq!(code(result), Err(Code::StaleHunk));
         assert_eq!(fs::read(path).unwrap(), b"shown\n");
     }
 
@@ -1381,7 +1376,7 @@ mod lines {
         )
         .unwrap_err();
 
-        assert_eq!(error.code, "line_apply_failed");
+        assert_eq!(error.code, Code::LineApplyFailed);
         assert!(error.message.contains(&saved));
         assert_eq!(fs::read(path).unwrap(), b"new\n");
         assert_eq!(fs::read(dir.path().join(saved)).unwrap(), b"previous\n");
@@ -1408,7 +1403,7 @@ mod lines {
             &DiffRequestOptions::default(),
         );
 
-        assert_eq!(code(result), Err("stale_hunk".to_owned()));
+        assert_eq!(code(result), Err(Code::StaleHunk));
         assert_eq!(fs::read(moved.join("notes")).unwrap(), b"shown\n");
     }
 
@@ -1424,7 +1419,7 @@ mod lines {
 
         assert_eq!(
             (refused, fs::read_to_string(dir.path().join("a")).unwrap()),
-            (Err("stale_hunk".to_owned()), "changed again\n".to_owned())
+            (Err(Code::StaleHunk), "changed again\n".to_owned())
         );
     }
 }

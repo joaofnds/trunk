@@ -119,7 +119,7 @@ fn seed_range_rejects_non_ancestor() {
     let t = make_repo();
     // side is NOT an ancestor of D (it forks off B onto its own line).
     let err = validate_range(&t.repo, t.side, t.d).unwrap_err();
-    assert_eq!(err.code, "bad_range");
+    assert_eq!(err.code, Code::BadRange);
 }
 
 #[test]
@@ -128,7 +128,7 @@ fn seed_range_rejects_unrelated() {
     let (_other_dir, _other_repo, other_root) = make_unrelated_repo();
     // other_root lives in a different repo, so it shares no history with D.
     let err = validate_range(&t.repo, other_root, t.d).unwrap_err();
-    assert_eq!(err.code, "unrelated_history");
+    assert_eq!(err.code, Code::UnrelatedHistory);
 }
 
 #[test]

@@ -1,5 +1,5 @@
 use tauri::{AppHandle, Runtime};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::on_repository;
 use super::sequencer::{
@@ -42,14 +42,14 @@ pub fn cherry_pick_inner(path: &str, oid: &str, state_map: &OpenRepos) -> Result
         let output = UserGit::in_dir(path_buf)
             .args(["cherry-pick", "--", oid])
             .output()
-            .map_err(|e| TrunkError::new("cherry_pick_error", e.to_string()))?;
+            .map_err(|e| TrunkError::new(Code::CherryPickError, e.to_string()))?;
 
         if !output.status.success() {
             if nothing_to_commit(path_buf, Sequencer::CherryPick)? {
                 skip(path_buf, Sequencer::CherryPick)?;
-                return Err(TrunkError::new("cherry_pick_empty", refusal(&output)));
+                return Err(TrunkError::new(Code::CherryPickEmpty, refusal(&output)));
             }
-            return Err(stopped_error(path_buf, &output, "cherry_pick_error"));
+            return Err(stopped_error(path_buf, &output, Code::CherryPickError));
         }
 
         Ok(())
@@ -116,6 +116,6 @@ pub fn cherry_pick_abort_inner(path: &str, state_map: &OpenRepos) -> Result<(), 
         // which a cherry-pick never sets.
         UserGit::in_dir(path_buf)
             .args(["cherry-pick", "--abort"])
-            .run("cherry_pick_error")
+            .run(Code::CherryPickError)
     })
 }

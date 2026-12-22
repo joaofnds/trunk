@@ -3,7 +3,7 @@ use std::path::Path;
 
 use git2::{Config, Direction, Repository};
 
-use crate::error::TrunkError;
+use crate::error::{Code, TrunkError};
 
 pub(super) fn fetch_head_prefix(gitdir: &Path, append: bool) -> Result<Vec<u8>, TrunkError> {
     if !append {
@@ -55,7 +55,7 @@ fn write_fetch_head(gitdir: &Path, contents: &[u8]) -> Result<(), TrunkError> {
 }
 
 pub(super) fn metadata_error() -> TrunkError {
-    TrunkError::new("fetch_metadata", "could not preserve fetch metadata")
+    TrunkError::new(Code::FetchMetadata, "could not preserve fetch metadata")
 }
 
 pub(super) fn normalize_fetch_head_merge(

@@ -1,6 +1,6 @@
 use tauri::{AppHandle, Manager, Runtime};
 use trunk_git::environment::Environment;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::{
     Phase, UpdateState, UpdateStatus, installation,
@@ -86,7 +86,7 @@ pub(super) fn saved_data_advice(error: &TrunkError) -> String {
 }
 
 fn unreadable(message: &str) -> TrunkError {
-    TrunkError::new("update_saved_data", message)
+    TrunkError::new(Code::UpdateSavedData, message)
 }
 
 #[cfg(test)]

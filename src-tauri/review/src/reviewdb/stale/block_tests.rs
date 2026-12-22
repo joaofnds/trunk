@@ -82,7 +82,7 @@ fn a_lone_cr_file_matches_its_own_pinned_block() {
 fn pinning_a_blank_line_is_refused() {
     let err = pin_range("one\n\nthree\n", "a.txt", 2, 2).expect_err("a blank pin");
 
-    assert_eq!(err.code, "invalid_range");
+    assert_eq!(err.code, Code::InvalidRange);
 }
 
 /// `["", ""].join("\n")` is `"\n"`, whose `.lines()` is one empty line, not
@@ -91,7 +91,7 @@ fn pinning_a_blank_line_is_refused() {
 fn pinning_two_blank_lines_is_refused() {
     let err = pin_range("one\n\n\nfour\n", "a.txt", 2, 3).expect_err("a blank pin");
 
-    assert_eq!(err.code, "invalid_range");
+    assert_eq!(err.code, Code::InvalidRange);
 }
 
 #[test]

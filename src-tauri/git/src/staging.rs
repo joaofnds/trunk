@@ -13,7 +13,7 @@ use crate::diff::{
     DiffRequestOptions, Hunk, Origin, file_index, head_tree, hunks_of, staged_diff,
     unstaged_view_diff,
 };
-use crate::error::TrunkError;
+use crate::error::{Code, TrunkError};
 use crate::patch::{Direction, partial_patch_text};
 use crate::renames::{Sides, paired_diff};
 use crate::repository::{display_git_path, index_entry};
@@ -31,7 +31,7 @@ use crate::repository::{display_git_path, index_entry};
 pub fn stage_paths(repo: &Repository, file_paths: &[impl AsRef<[u8]>]) -> Result<(), TrunkError> {
     let workdir = repo
         .workdir()
-        .ok_or_else(|| TrunkError::new("bare_repo", "Cannot stage in a bare repository"))?;
+        .ok_or_else(|| TrunkError::new(Code::BareRepo, "Cannot stage in a bare repository"))?;
     let paths = selected_paths(file_paths)?;
 
     change_index(repo, |index| {
@@ -141,10 +141,10 @@ pub fn git_path(bytes: &[u8]) -> Result<&Path, TrunkError> {
         Path::new(std::ffi::OsStr::from_bytes(bytes))
     };
     #[cfg(not(unix))]
-    let path = Path::new(
-        std::str::from_utf8(bytes)
-            .map_err(|_| TrunkError::new("invalid_path", "Invalid filename on this platform"))?,
-    );
+    let path =
+        Path::new(std::str::from_utf8(bytes).map_err(|_| {
+            TrunkError::new(Code::InvalidPath, "Invalid filename on this platform")
+        })?);
     if bytes.is_empty()
         || bytes.contains(&0)
         || !path
@@ -152,7 +152,7 @@ pub fn git_path(bytes: &[u8]) -> Result<&Path, TrunkError> {
             .all(|c| matches!(c, std::path::Component::Normal(_)))
     {
         return Err(TrunkError::new(
-            "invalid_path",
+            Code::InvalidPath,
             "Expected a relative file path",
         ));
     }
@@ -181,7 +181,7 @@ pub fn ensure_no_conflicts<S: BuildHasher>(
     for path in paths {
         if (1..=3).any(|stage| index.get_path(path, stage).is_some()) {
             return Err(TrunkError::new(
-                "file_conflicted",
+                Code::FileConflicted,
                 format!(
                     "{} now has a conflict. Resolve it from Conflicted files.",
                     display_git_path(path.as_os_str().as_encoded_bytes()).0
@@ -209,7 +209,7 @@ fn entries_outside_selection(index: &git2::Index, paths: &HashSet<&Path>) -> usi
 
 fn index_path_conflict() -> TrunkError {
     TrunkError::new(
-        "index_conflict",
+        Code::IndexConflict,
         "Include both the file and its conflicting paths in the selection.",
     )
 }
@@ -230,7 +230,7 @@ fn present_in_workdir(abs_path: &Path) -> Result<bool, TrunkError> {
             Ok(false)
         }
         Err(error) => Err(TrunkError::new(
-            "io_error",
+            Code::IoError,
             format!("Cannot read {}: {error}", abs_path.display()),
         )),
     }
@@ -341,7 +341,7 @@ pub fn discard_lines(
     // A tracked deletion has no file here. The patch tells us whether
     // the original must exist or its path must still be vacant.
     let root = discard::working_tree(repo)
-        .map_err(|error| TrunkError::new("line_apply_failed", error.to_string()))?;
+        .map_err(|error| TrunkError::new(Code::LineApplyFailed, error.to_string()))?;
     let original = discard::Entry::before_diff(repo, file_path);
     let patch = unstaged_patch(repo, file_path, options)?;
     let Some(change) = selected_patch(file_path, &patch, is_shown, selection, Direction::Revert)?
@@ -413,13 +413,13 @@ fn selected_patch(
     let text = partial_patch_text(file_path, patch, hunk_index, lines, direction)?;
     Diff::from_buffer(&text)
         .map(Some)
-        .map_err(|error| TrunkError::new("patch_parse_failed", error.message().to_owned()))
+        .map_err(|error| TrunkError::new(Code::PatchParseFailed, error.message().to_owned()))
 }
 
 /// The refusal of an action on a hunk the file no longer holds.
 fn stale_hunk(file_path: &[u8]) -> TrunkError {
     TrunkError::new(
-        "stale_hunk",
+        Code::StaleHunk,
         format!(
             "{} changed since its diff was shown",
             display_git_path(file_path).0
@@ -443,7 +443,7 @@ fn apply_to_index(repo: &Repository, selection: Option<&Diff<'_>>) -> Result<(),
 
 fn apply(repo: &Repository, patch: &Diff<'_>, location: ApplyLocation) -> Result<(), TrunkError> {
     repo.apply(patch, location, None)
-        .map_err(|e| TrunkError::new("line_apply_failed", e.message().to_owned()))
+        .map_err(|e| TrunkError::new(Code::LineApplyFailed, e.message().to_owned()))
 }
 
 /// libgit2 replaces a conflicting parent or subtree when it adds an index

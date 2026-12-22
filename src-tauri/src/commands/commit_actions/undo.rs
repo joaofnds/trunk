@@ -1,5 +1,5 @@
 use tauri::{AppHandle, Runtime, State};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::head::head_if_still;
 use super::on_repository;
@@ -44,26 +44,26 @@ pub fn undo_commit_inner(
         // commit that landed meanwhile, not the one the user pressed Undo on.
         let Some(head) = head_if_still(repo, expected_head_oid)? else {
             return Err(TrunkError::new(
-                "undo_stale",
+                Code::UndoStale,
                 "HEAD is no longer the commit Undo was pressed on, so nothing was undone",
             ));
         };
 
         if head.parent_count() == 0 {
             return Err(TrunkError::new(
-                "nothing_to_undo",
+                Code::NothingToUndo,
                 "Cannot undo the initial commit",
             ));
         }
         if head.parent_count() > 1 {
             return Err(TrunkError::new(
-                "merge_commit",
+                Code::MergeCommit,
                 "Cannot undo a merge commit",
             ));
         }
         if !made_by_a_commit(repo, &head)? {
             return Err(TrunkError::new(
-                "nothing_to_undo",
+                Code::NothingToUndo,
                 "HEAD last moved by something other than a commit, so there is nothing to undo",
             ));
         }
@@ -73,7 +73,12 @@ pub fn undo_commit_inner(
         // a redo of this commit belongs on.
         let head_oid = head.parent_id(0)?.to_string();
 
-        run_reflogged_reset(path_buf, UNDO_ACTION, &["--soft", "HEAD~1"], "undo_error")?;
+        run_reflogged_reset(
+            path_buf,
+            UNDO_ACTION,
+            &["--soft", "HEAD~1"],
+            Code::UndoError,
+        )?;
 
         Ok(UndoResult {
             head_oid,

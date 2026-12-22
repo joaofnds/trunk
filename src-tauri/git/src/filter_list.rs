@@ -7,7 +7,7 @@ use std::ptr;
 use git2::{Binding, Repository};
 use libgit2_sys::{git_blob, git_buf, git_buf_dispose, git_repository};
 
-use crate::error::TrunkError;
+use crate::error::{Code, TrunkError};
 
 /// libgit2's opaque `git_filter_list`.
 #[repr(C)]
@@ -51,7 +51,7 @@ impl FilterList {
     /// `git_filter_flag_t`.
     pub fn load(repo: &Repository, path: &str, options: u32) -> Result<Self, TrunkError> {
         let path = CString::new(path)
-            .map_err(|_| TrunkError::new("invalid_path", "a path cannot hold a NUL byte"))?;
+            .map_err(|_| TrunkError::new(Code::InvalidPath, "a path cannot hold a NUL byte"))?;
         let mut list = ptr::null_mut();
         // SAFETY: `repo.raw()` is a live repository for the borrow, `path` outlives the
         // call, a null blob is allowed, and libgit2 writes `list` only on success.

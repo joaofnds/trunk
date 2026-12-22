@@ -18,7 +18,7 @@ describe("createRemoteState", () => {
 	it("returns independent instances for error", () => {
 		const a = createRemoteState();
 		const b = createRemoteState();
-		a.error = { code: "test", message: "err" };
+		a.error = { code: "remote_error", message: "err" };
 		expect(b.error).toBe(null);
 	});
 });

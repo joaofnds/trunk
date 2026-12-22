@@ -167,7 +167,7 @@ fn a_standing_error_aborts_recomputation() {
         if calls.get() == 1 {
             Ok(SnapshotStanding::Superseded)
         } else {
-            Err(TrunkError::new("git_error", "cannot compare"))
+            Err(TrunkError::new(Code::GitError, "cannot compare"))
         }
     };
     let revision_before = store
@@ -176,7 +176,7 @@ fn a_standing_error_aborts_recomputation() {
 
     let error = recompute(&store, &repo_path(), &failing_standing, &no_file).unwrap_err();
 
-    assert_eq!(error.code, "git_error");
+    assert_eq!(error.code, Code::GitError);
     assert!(!staleness_of(&store, &first));
     assert!(!staleness_of(&store, &second));
     assert_eq!(
@@ -197,7 +197,7 @@ fn repository_observation_does_not_block_an_unrelated_store_write() {
         &|_, _| {
             let connection = store.conn.try_lock().map_err(|_| {
                 TrunkError::new(
-                    "store_locked",
+                    Code::StoreLocked,
                     "repository observation held the store mutex",
                 )
             })?;

@@ -1,5 +1,6 @@
-//! `src/lib/command-replies.ts` holds the type of every command's reply as the frontend
-//! reads it, written from the Rust types the commands answer with.
+//! `src/lib/command-replies.ts` holds the type of every command's reply, and of the error
+//! one fails with, as the frontend reads it, written from the Rust types the commands
+//! answer with.
 
 #[path = "../../../tests/common/commands.rs"]
 mod commands;
@@ -38,6 +39,7 @@ use crate::types::{
     OperationInfo, RefsResponse, StashEntry, UndoResult, WorkingTreeStatus,
 };
 use crate::updates::UpdateStatus;
+use trunk_git::error::TrunkError;
 use trunk_git::search::SearchResult;
 use trunk_git::tracked_files::TrackedFile;
 use trunk_git::worktree::BranchHold;
@@ -201,6 +203,7 @@ fn replies() -> Replies {
     for (written, add) in REPLIES {
         add(&mut replies, written);
     }
+    replies.visit::<TrunkError>();
     replies
 }
 

@@ -33,7 +33,7 @@ fn another_system_shares_nothing_and_needs_no_home_or_program_to_say_so() {
     let host = host(
         crate::app_identity::RELEASED,
         false,
-        || Err(TrunkError::new("no_home", "no folders")),
+        || Err(TrunkError::new(Code::NoHome, "no folders")),
         || Err(std::io::Error::other("no program")),
     );
 
@@ -45,7 +45,7 @@ fn a_mac_whose_folders_cannot_be_told_says_why() {
     let host = host(
         crate::app_identity::RELEASED,
         true,
-        || Err(TrunkError::new("no_home", "no home")),
+        || Err(TrunkError::new(Code::NoHome, "no home")),
         || Ok("/Applications/Trunk.app/Contents/MacOS/trunk".into()),
     );
 

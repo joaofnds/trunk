@@ -6,7 +6,7 @@
 
 use crate::cli::lookup::RepoPaths;
 use std::fmt::Write as _;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_review::reviewdb::{self, reviews};
 use trunk_review::types::{Channel, ThreadState};
 
@@ -216,7 +216,7 @@ pub(crate) fn render_threads_json(
     let mut out = String::new();
     for thread in threads {
         let line = serde_json::to_string(&ThreadLine::of(review_id, thread))
-            .map_err(|e| TrunkError::new("json", e.to_string()))?;
+            .map_err(|e| TrunkError::new(Code::Json, e.to_string()))?;
         out.push_str(&line);
         out.push('\n');
     }
@@ -382,7 +382,8 @@ pub(crate) fn render_thread_json(
         last_action,
     };
 
-    let line = serde_json::to_string(&chain).map_err(|e| TrunkError::new("json", e.to_string()))?;
+    let line =
+        serde_json::to_string(&chain).map_err(|e| TrunkError::new(Code::Json, e.to_string()))?;
 
     Ok(format!("{line}\n"))
 }

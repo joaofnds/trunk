@@ -5,7 +5,7 @@
 //! wraps them.
 
 use crate::types::SessionCommit;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 /// Validate that `[base..tip]` is a meaningful inclusive range.
 ///
@@ -27,13 +27,13 @@ pub fn validate_range(
         return Ok(());
     }
     repo.merge_base(base, tip)
-        .map_err(|_| TrunkError::new("unrelated_history", "These commits share no history"))?;
+        .map_err(|_| TrunkError::new(Code::UnrelatedHistory, "These commits share no history"))?;
     if !repo
         .graph_descendant_of(tip, base)
         .map_err(TrunkError::from)?
     {
         return Err(TrunkError::new(
-            "bad_range",
+            Code::BadRange,
             "Base is not an ancestor of tip",
         ));
     }

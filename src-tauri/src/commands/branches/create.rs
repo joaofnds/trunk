@@ -1,6 +1,6 @@
 use git2::BranchType;
 use tauri::{AppHandle, Runtime};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::checkout::checkout_safely;
 use super::on_repository;
@@ -45,10 +45,9 @@ pub fn create_branch_inner(
 
     let target_oid = match from_oid {
         Some(oid_str) => repo.revparse_single(oid_str)?.id(),
-        None => repo
-            .head()?
-            .target()
-            .ok_or_else(|| TrunkError::new("git_error", "HEAD has no target (unborn branch?)"))?,
+        None => repo.head()?.target().ok_or_else(|| {
+            TrunkError::new(Code::GitError, "HEAD has no target (unborn branch?)")
+        })?,
     };
     let target_commit = repo.find_commit(target_oid)?;
 
@@ -66,13 +65,13 @@ pub(super) fn create_and_check_out(
 ) -> Result<(), TrunkError> {
     if !git2::Branch::name_is_valid(name)? {
         return Err(TrunkError::new(
-            "invalid_branch_name",
+            Code::InvalidBranchName,
             format!("'{name}' is not a valid branch name"),
         ));
     }
     if let Some(existing) = branch_in_the_path_of(repo, name)? {
         return Err(TrunkError::new(
-            "branch_exists",
+            Code::BranchExists,
             format!("A branch named '{existing}' already exists, so '{name}' cannot be created"),
         ));
     }
@@ -82,7 +81,7 @@ pub(super) fn create_and_check_out(
     transaction.lock_ref(&refname)?;
     if repo.find_reference(&refname).is_ok() {
         return Err(TrunkError::new(
-            "branch_exists",
+            Code::BranchExists,
             format!("A branch named '{name}' already exists"),
         ));
     }

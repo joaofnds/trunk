@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use ts_rs::TS;
 
 /// The source ref and tip captured when reading the plan. The ref is the full
@@ -38,7 +38,7 @@ pub(super) fn ensure_rebase_source(
 
 pub(super) fn stale_todo() -> TrunkError {
     TrunkError::new(
-        "rebase_todo_stale",
+        Code::RebaseTodoStale,
         "The branch changed after the rebase editor opened. Open it again to see the current commits.",
     )
 }

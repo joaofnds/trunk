@@ -3,7 +3,7 @@ use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom};
 use std::path::Path;
 use std::process::{Command, ExitStatus, Output, Stdio};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 /// The git the user's terminal runs.
 ///
@@ -47,7 +47,7 @@ impl UserGit {
     ///
     /// Returns `code` with the reason git would not start, or with [`refusal`]
     /// when git ran and failed.
-    pub fn run(&mut self, code: &str) -> Result<(), TrunkError> {
+    pub fn run(&mut self, code: Code) -> Result<(), TrunkError> {
         let output = self
             .output()
             .map_err(|e| TrunkError::new(code, e.to_string()))?;
@@ -125,7 +125,7 @@ impl UserConfig {
     ///
     /// Returns `code` with the reason git would not start, or with [`refusal`] when
     /// git cannot read the configuration.
-    pub fn read(dir: impl AsRef<Path>, pattern: &str, code: &str) -> Result<Self, TrunkError> {
+    pub fn read(dir: impl AsRef<Path>, pattern: &str, code: Code) -> Result<Self, TrunkError> {
         let output = UserGit::in_dir(dir)
             .args(["config", "--null", "--get-regexp", pattern])
             .output()

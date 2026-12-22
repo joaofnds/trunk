@@ -2,7 +2,7 @@ use std::fs::File;
 use std::io;
 use std::path::Path;
 
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 #[cfg(target_os = "macos")]
 mod workspace;
@@ -117,7 +117,7 @@ pub(super) fn stage_entry(
 
 pub(super) fn stage_error(error: impl std::fmt::Display) -> TrunkError {
     TrunkError::new(
-        "stage_failed",
+        Code::StageFailed,
         format!("Could not stage the resolution. {error}"),
     )
 }

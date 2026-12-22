@@ -1,5 +1,5 @@
 use tauri::{AppHandle, Runtime};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_git::remote_tracking::Remotes;
 
 use super::command::RemoteCommand;
@@ -42,7 +42,7 @@ pub async fn delete_remote_branch_inner<R: Runtime>(
         .read(move |repo| {
             Remotes::read(repo).source_of(&tracking).ok_or_else(|| {
                 TrunkError::new(
-                    "invalid_ref",
+                    Code::InvalidRef,
                     format!("{tracking} is not a branch of a configured remote"),
                 )
             })

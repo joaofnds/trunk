@@ -8,7 +8,7 @@ use ts_rs::TS;
 
 use git2::Oid;
 use serde::{Deserialize, Serialize};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_git::line_origin::{OriginOptions, Refusal, UncommittedChange};
 use trunk_git::press::{Press, PressStart, press};
 use trunk_git::repository::display_git_path;
@@ -158,7 +158,7 @@ pub fn below(dir: &Path, shown: ShownFile, path: &[u8]) -> Result<Below, TrunkEr
 
     let starts = match std::str::from_utf8(path).map(|path| version_of(&repo, shown, path)) {
         Ok(Ok(Ok(version))) => trunk_git::press::file_history_starts(&version)?,
-        Ok(Err(error)) if error.code != "not_found" => return Err(error),
+        Ok(Err(error)) if error.code != Code::NotFound => return Err(error),
         _ => Vec::new(),
     };
     let commits = if starts.is_empty() {

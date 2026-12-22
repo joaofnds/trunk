@@ -20,7 +20,7 @@
 //! `trunk-asset://` URLs, and the `#[tauri::command]` wrapper — lives in
 //! `commands/markdown.rs`.
 
-use crate::error::TrunkError;
+use crate::error::{Code, TrunkError};
 #[cfg(unix)]
 use cap_fs_ext::OpenOptionsSyncExt;
 use cap_fs_ext::{DirExt, FollowSymlinks, OpenOptionsFollowExt};
@@ -86,7 +86,7 @@ impl RevSpec {
                     oid: oid.to_string(),
                 })
                 .ok_or_else(|| {
-                    TrunkError::new("invalid_rev", format!("unknown rev token: {other}"))
+                    TrunkError::new(Code::InvalidRev, format!("unknown rev token: {other}"))
                 }),
         }
     }
@@ -115,13 +115,13 @@ pub fn read_file_at_inner(
         RevSpec::WorkingTree => read_working_tree_file(repo, file_path),
         RevSpec::Index => read_index_blob(repo, file_path),
         RevSpec::Empty => Err(TrunkError::new(
-            "not_found",
+            Code::NotFound,
             format!("no file at the empty rev: {file_path}"),
         )),
         RevSpec::Head => {
             let head = repo.head().map_err(|e| match e.code() {
                 git2::ErrorCode::UnbornBranch => TrunkError::new(
-                    "not_found",
+                    Code::NotFound,
                     format!("no commit yet, so nothing at HEAD: {file_path}"),
                 ),
                 _ => e.into(),
@@ -131,7 +131,7 @@ pub fn read_file_at_inner(
         }
         RevSpec::Commit { oid } => {
             let oid = git2::Oid::from_str(oid)
-                .map_err(|e| TrunkError::new("invalid_oid", e.to_string()))?;
+                .map_err(|e| TrunkError::new(Code::InvalidOid, e.to_string()))?;
             let tree = repo.find_commit(oid)?.tree()?;
             read_tree_blob(repo, &tree, file_path)
         }
@@ -139,27 +139,27 @@ pub fn read_file_at_inner(
 }
 
 fn read_working_tree_file(repo: &git2::Repository, file_path: &str) -> Result<Vec<u8>, TrunkError> {
-    let workdir = repo
-        .workdir()
-        .ok_or_else(|| TrunkError::new("bare_repo", "cannot read working tree of a bare repo"))?;
+    let workdir = repo.workdir().ok_or_else(|| {
+        TrunkError::new(Code::BareRepo, "cannot read working tree of a bare repo")
+    })?;
     let root = workdir
         .canonicalize()
-        .map_err(|e| TrunkError::new("io_error", e.to_string()))?;
+        .map_err(|e| TrunkError::new(Code::IoError, e.to_string()))?;
     let target = root.join(file_path).canonicalize().map_err(|e| {
         let code = if e.kind() == std::io::ErrorKind::NotFound {
-            "not_found"
+            Code::NotFound
         } else {
-            "io_error"
+            Code::IoError
         };
         TrunkError::new(code, format!("{file_path}: {e}"))
     })?;
     if !target.starts_with(&root) {
         return Err(TrunkError::new(
-            "path_escape",
+            Code::PathEscape,
             format!("path escapes repository root: {file_path}"),
         ));
     }
-    std::fs::read(&target).map_err(|e| TrunkError::new("io_error", e.to_string()))
+    std::fs::read(&target).map_err(|e| TrunkError::new(Code::IoError, e.to_string()))
 }
 
 /// Read a regular working-tree file without following links below the workdir.
@@ -259,9 +259,9 @@ fn open_parent(
     repo: &git2::Repository,
     path: &ValidatedRelativePath<'_>,
 ) -> Result<Dir, TrunkError> {
-    let workdir = repo
-        .workdir()
-        .ok_or_else(|| TrunkError::new("bare_repo", "cannot read working tree of a bare repo"))?;
+    let workdir = repo.workdir().ok_or_else(|| {
+        TrunkError::new(Code::BareRepo, "cannot read working tree of a bare repo")
+    })?;
     let mut directory = Dir::open_ambient_dir(workdir, cap_std::ambient_authority())
         .map_err(|error| io_error(path.input, error))?;
 
@@ -290,7 +290,7 @@ fn open_regular_file(
 
     if !metadata.is_file() {
         return Err(TrunkError::new(
-            "io_error",
+            Code::IoError,
             format!("not a regular file: {}", path.input),
         ));
     }
@@ -328,7 +328,7 @@ impl ResolutionFile {
         let path = ValidatedRelativePath::parse(input)?;
         let root = repo
             .workdir()
-            .ok_or_else(|| TrunkError::new("no_workdir", "Bare repository"))?;
+            .ok_or_else(|| TrunkError::new(Code::NoWorkdir, "Bare repository"))?;
         let mut parent = Dir::open_ambient_dir(root, cap_std::ambient_authority())
             .map_err(|e| io_error(input, e))?;
         for name in &path.parents {
@@ -489,7 +489,7 @@ impl<'a> WorkingTreeEdit<'a> {
     #[must_use]
     pub fn changed() -> TrunkError {
         TrunkError::new(
-            "conflict_changed",
+            Code::ConflictChanged,
             "This conflict changed after the editor opened. Copy your draft and reopen the file to review it before staging.",
         )
     }
@@ -625,18 +625,18 @@ fn is_refused_link(error: &io::Error) -> bool {
 }
 
 fn not_found(file_path: &str) -> TrunkError {
-    TrunkError::new("not_found", format!("file is unavailable: {file_path}"))
+    TrunkError::new(Code::NotFound, format!("file is unavailable: {file_path}"))
 }
 
 fn io_error(file_path: &str, error: io::Error) -> TrunkError {
-    TrunkError::new("io_error", format!("{file_path}: {error}"))
+    TrunkError::new(Code::IoError, format!("{file_path}: {error}"))
 }
 
 fn read_index_blob(repo: &git2::Repository, file_path: &str) -> Result<Vec<u8>, TrunkError> {
     let index = repo.index()?;
     let entry = index
         .get_path(Path::new(file_path), 0)
-        .ok_or_else(|| TrunkError::new("not_found", format!("not in index: {file_path}")))?;
+        .ok_or_else(|| TrunkError::new(Code::NotFound, format!("not in index: {file_path}")))?;
     let blob = repo.find_blob(entry.id)?;
     Ok(blob.content().to_vec())
 }
@@ -648,11 +648,11 @@ fn read_tree_blob(
 ) -> Result<Vec<u8>, TrunkError> {
     let entry = tree
         .get_path(Path::new(file_path))
-        .map_err(|_| TrunkError::new("not_found", format!("not in tree: {file_path}")))?;
+        .map_err(|_| TrunkError::new(Code::NotFound, format!("not in tree: {file_path}")))?;
     let obj = entry.to_object(repo)?;
     let blob = obj
         .as_blob()
-        .ok_or_else(|| TrunkError::new("not_a_blob", format!("not a file: {file_path}")))?;
+        .ok_or_else(|| TrunkError::new(Code::NotABlob, format!("not a file: {file_path}")))?;
     Ok(blob.content().to_vec())
 }
 

@@ -102,7 +102,7 @@ fn redo_refuses_when_head_has_moved_off_the_position_it_names() {
     let err = redo(&dir, &undone.to_string(), &elsewhere.to_string(), &map)
         .expect_err("HEAD is not where the undo left it");
 
-    assert_eq!(err.code, "redo_stale");
+    assert_eq!(err.code, Code::RedoStale);
     assert_eq!(repo.head().unwrap().target(), Some(base));
 }
 
@@ -117,7 +117,7 @@ fn redo_refuses_a_commit_whose_parent_is_not_head() {
     let err = redo(&dir, &grandchild.to_string(), &base.to_string(), &map)
         .expect_err("the grandchild's parent is not HEAD");
 
-    assert_eq!(err.code, "redo_stale");
+    assert_eq!(err.code, Code::RedoStale);
     assert_eq!(repo.head().unwrap().target(), Some(base));
 }
 
@@ -130,7 +130,7 @@ fn redo_refuses_a_merge_whose_first_parent_is_head() {
     let err = redo(&dir, &merge.to_string(), &base.to_string(), &map)
         .expect_err("undo never takes back a merge");
 
-    assert_eq!(err.code, "redo_stale");
+    assert_eq!(err.code, Code::RedoStale);
     assert_eq!(repo.head().unwrap().target(), Some(base));
 }
 
@@ -142,7 +142,7 @@ fn redo_reports_a_commit_the_repository_no_longer_has() {
     let gone = "0123456789abcdef0123456789abcdef01234567";
     let err = redo(&dir, gone, &base.to_string(), &map).expect_err("no such commit");
 
-    assert_eq!(err.code, "redo_missing");
+    assert_eq!(err.code, Code::RedoMissing);
     assert_eq!(repo.head().unwrap().target(), Some(base));
 }
 
@@ -155,7 +155,7 @@ fn redo_reports_an_oid_that_names_no_commit() {
     let err =
         redo(&dir, &blob.to_string(), &base.to_string(), &map).expect_err("a blob is not a commit");
 
-    assert_eq!(err.code, "redo_missing");
+    assert_eq!(err.code, Code::RedoMissing);
     assert_eq!(repo.head().unwrap().target(), Some(base));
 }
 
@@ -183,6 +183,6 @@ fn redo_refuses_a_genuine_redo_in_a_different_repository() {
     )
     .expect_err("the redo belongs to dir_a, not dir_b");
 
-    assert_eq!(err.code, "redo_stale");
+    assert_eq!(err.code, Code::RedoStale);
     assert_eq!(repo_b.head().unwrap().target(), Some(base_b));
 }

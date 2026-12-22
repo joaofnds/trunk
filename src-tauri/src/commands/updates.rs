@@ -1,6 +1,6 @@
 //! The frontend can request transitions, never choose a key, URL or installer.
 use tauri::{AppHandle, Runtime};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use crate::updates::{self, UpdateStatus};
 
@@ -98,5 +98,5 @@ pub async fn updates_ready<R: Runtime>(app: AppHandle<R>) -> Result<UpdateStatus
 }
 
 fn stopped(message: &str) -> TrunkError {
-    TrunkError::new("spawn_error", message)
+    TrunkError::new(Code::SpawnError, message)
 }

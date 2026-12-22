@@ -2,7 +2,7 @@ use super::{
     Destination, Entry, descend, failed, move_without_replacing, open_regular, stable_during_diff,
     stale_hunk, working_tree,
 };
-use crate::error::TrunkError;
+use crate::error::{Code, TrunkError};
 use cap_fs_ext::DirExt;
 use cap_std::fs::{Dir, MetadataExt};
 use git2::{Index, Repository, build::CheckoutBuilder};
@@ -21,7 +21,7 @@ pub(super) fn apply_selection(
     // database. Keep Git's clean filters, but write through a private handle.
     let active = repo
         .workdir()
-        .ok_or_else(|| TrunkError::new("bare_repo", "Cannot discard in a bare repository"))?;
+        .ok_or_else(|| TrunkError::new(Code::BareRepo, "Cannot discard in a bare repository"))?;
     let work = Repository::open(repo.path())?;
     work.set_workdir(active, false)?;
     let odb = work.odb()?;
@@ -41,7 +41,7 @@ pub(super) fn apply_selection(
     let tree = work.find_tree(snapshot.write_tree_to(&work)?)?;
     let mut edited = work
         .apply_to_tree(&tree, change, None)
-        .map_err(|error| TrunkError::new("line_apply_failed", error.message()))?;
+        .map_err(|error| TrunkError::new(Code::LineApplyFailed, error.message()))?;
 
     publish(&work, root, &mut edited, &[destination], false)
 }

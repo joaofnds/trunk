@@ -6,7 +6,7 @@ use std::time::Duration;
 use tauri::{AppHandle, Manager, Runtime};
 use tokio::time::Sleep;
 use trunk_git::environment::Environment;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use crate::serve::secret::Secret;
 use crate::sharing::agent::TIME_TO_STOP;
@@ -77,7 +77,7 @@ pub async fn sharing_turn_on<R: Runtime>(
     let host = host(&app)?;
     let secret = Secret::fresh().map_err(|error| {
         TrunkError::new(
-            "io_error",
+            Code::IoError,
             format!("A secret for the listener could not be made: {error}"),
         )
     })?;
@@ -117,7 +117,7 @@ pub async fn sharing_open_login_items(
 ) -> Result<(), TrunkError> {
     let unopened = |why: String| {
         TrunkError::new(
-            "settings_not_opened",
+            Code::SettingsNotOpened,
             format!("System Settings could not be opened: {why}"),
         )
     };

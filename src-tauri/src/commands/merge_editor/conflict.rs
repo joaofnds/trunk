@@ -2,7 +2,7 @@ use std::path::Path;
 
 use trunk_git::blob_reader::{self, WorkingTreeFile};
 use trunk_git::conflicted_file;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 /// The file's conflict entry, or `not_conflicted` when the index holds none for
 /// it. Both the read and the write path ask this first: the editor outlives the
@@ -14,7 +14,7 @@ pub(super) fn conflict_entry(
 ) -> Result<git2::IndexConflict, TrunkError> {
     let not_conflicted = || {
         TrunkError::new(
-            "not_conflicted",
+            Code::NotConflicted,
             format!("File not in conflict: {file_path}"),
         )
     };
@@ -56,7 +56,7 @@ pub(super) fn sides_with_text<'a>(
                 "{file_path} was deleted on one side. Stage it to keep it, or delete it to accept the deletion."
             )
         };
-        return Err(TrunkError::new("delete_conflict", message));
+        return Err(TrunkError::new(Code::DeleteConflict, message));
     };
     for side in [our, their] {
         let kind = match side.mode & 0o170_000 {
@@ -66,7 +66,7 @@ pub(super) fn sides_with_text<'a>(
             _ => "not a file",
         };
         return Err(TrunkError::new(
-            "link_conflict",
+            Code::LinkConflict,
             format!("{file_path} is {kind} on one side, so resolve it outside the merge editor."),
         ));
     }
@@ -93,7 +93,7 @@ pub(in crate::commands) fn check_text_sides(
 
 pub(super) fn binary_conflict(file_path: &str) -> TrunkError {
     TrunkError::new(
-        "binary_conflict",
+        Code::BinaryConflict,
         format!("{file_path} is binary, so resolve it outside the merge editor."),
     )
 }
@@ -105,15 +105,15 @@ pub(super) fn read_working_file(
     file_path: &str,
 ) -> Result<WorkingTreeFile, TrunkError> {
     blob_reader::read_working_tree_file_without_links(repo, file_path).map_err(|error| {
-        if error.code == "not_found" {
+        if error.code == Code::NotFound {
             TrunkError::new(
-                "missing_file",
+                Code::MissingFile,
                 format!(
                     "{file_path} is not a file in the working tree. Restore it to resolve it here."
                 ),
             )
         } else {
-            TrunkError::new("read_error", error.message)
+            TrunkError::new(Code::ReadError, error.message)
         }
     })
 }

@@ -1,7 +1,7 @@
 use tauri::State;
 use trunk_git::blob_reader::WorkingTreeFile;
 use trunk_git::conflicted_file;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use ts_rs::TS;
 
 use super::on_repository;
@@ -66,14 +66,14 @@ pub fn get_merge_base_inner(
         .filter(|entry| entry.mode & 0o170_000 == 0o100_000 && entry.id.to_string() == base_oid)
         .ok_or_else(|| {
             TrunkError::new(
-                "base_unavailable",
+                Code::BaseUnavailable,
                 "The merge base for this file is no longer available.",
             )
         })?;
     let blob = repo.find_blob(entry.id)?;
     let unsupported = || {
         TrunkError::new(
-            "binary_conflict",
+            Code::BinaryConflict,
             "The merge base cannot be displayed as text.",
         )
     };

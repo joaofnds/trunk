@@ -50,7 +50,7 @@ fn readiness_refuses_an_unversioned_partial_schema() {
 
     let error = verify_readable(dir.path()).unwrap_err();
 
-    assert_eq!(error.code, "store_incomplete");
+    assert_eq!(error.code, Code::StoreIncomplete);
     assert_eq!(std::fs::read(&path).unwrap(), before);
 }
 
@@ -90,7 +90,7 @@ fn readiness_refuses_corruption_without_quarantining_it() {
 
     let error = verify_readable(dir.path()).unwrap_err();
 
-    assert_eq!(error.code, CORRUPT);
+    assert_eq!(error.code, Code::StoreCorrupt);
     assert_eq!(std::fs::read(&path).unwrap(), bytes);
     assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
 }
@@ -107,7 +107,7 @@ fn readiness_refuses_a_newer_store_without_mutating_it() {
 
     let error = verify_readable(dir.path()).unwrap_err();
 
-    assert_eq!(error.code, "store_newer");
+    assert_eq!(error.code, Code::StoreNewer);
     assert_eq!(std::fs::read(&path).unwrap(), before);
 }
 
@@ -255,7 +255,7 @@ fn a_newer_user_version_is_refused_untouched() {
 
     let err = open(dir.path()).expect_err("a newer store must be refused");
 
-    assert_eq!(err.code, "store_newer");
+    assert_eq!(err.code, Code::StoreNewer);
     assert_eq!(
         before,
         std::fs::read(&path).unwrap(),

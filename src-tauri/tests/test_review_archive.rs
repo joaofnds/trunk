@@ -5,6 +5,7 @@ mod common;
 
 use common::context::TestContext;
 use std::path::{Path, PathBuf};
+use trunk_git::error::Code;
 use trunk_lib::commands::review::set_active_review_inner;
 use trunk_review::reviewdb::{self, Store, reviews, threads};
 use trunk_review::types::Delivery;
@@ -135,7 +136,7 @@ fn archiving_a_review_of_another_repo_is_refused() {
         .write(|tx| reviews::archive(tx, &canonical, &id, 2_000))
         .unwrap_err();
 
-    assert_eq!(err.code, "not_found");
+    assert_eq!(err.code, Code::NotFound);
     assert!(!archived(&store, &id));
 }
 
@@ -169,7 +170,7 @@ fn an_archived_review_cannot_be_made_active() {
 
     let err = set_active_review_inner(&store, &canonical, &id).unwrap_err();
 
-    assert_eq!(err.code, "archived");
+    assert_eq!(err.code, Code::Archived);
     assert_eq!(
         store.read(|c| reviews::active(c, &canonical)).unwrap(),
         None

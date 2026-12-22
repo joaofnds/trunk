@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use tauri::State;
 use trunk_git::diff::{self, DiffRequestOptions};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::graph::PAGE;
 use crate::parallel;
@@ -229,7 +229,7 @@ pub fn commit_stat_inner(
 ) -> Result<DiffStat, TrunkError> {
     let repo = state_map.open(path)?;
     let oid =
-        git2::Oid::from_str(oid).map_err(|e| TrunkError::new("invalid_oid", e.to_string()))?;
+        git2::Oid::from_str(oid).map_err(|e| TrunkError::new(Code::InvalidOid, e.to_string()))?;
     commit_stat_from_repo(&repo, oid)
 }
 

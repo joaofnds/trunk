@@ -9,5 +9,5 @@ fn a_checked_refresh_cannot_acknowledge_a_retained_capture() {
 
     let retained = cache.retain_current("/repo", ticket);
 
-    assert_eq!(retained.unwrap_err().code, "graph_changed");
+    assert_eq!(retained.unwrap_err().code, Code::GraphChanged);
 }

@@ -2,7 +2,7 @@ use super::on_repository;
 use tauri::State;
 use trunk_git::commit::Commit;
 use trunk_git::diff::{DiffRequestOptions, commit_diff};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::current_file::build_current_file_diff;
 use super::file_diff::{DiffSource, diff_one_file, file_metadata_list};
@@ -25,7 +25,7 @@ pub fn list_commit_files_inner(
 ) -> Result<Vec<FileDiff>, TrunkError> {
     let repo = state_map.open(path)?;
     let oid =
-        git2::Oid::from_str(oid).map_err(|e| TrunkError::new("invalid_oid", e.to_string()))?;
+        git2::Oid::from_str(oid).map_err(|e| TrunkError::new(Code::InvalidOid, e.to_string()))?;
     let commit = repo.find_commit(oid)?;
     let diff = commit_diff(&repo, &commit, &DiffRequestOptions::default())?;
     Ok(file_metadata_list(&diff))
@@ -48,7 +48,7 @@ pub fn diff_commit_file_inner(
 ) -> Result<Vec<FileDiff>, TrunkError> {
     let repo = state_map.open(path)?;
     let oid =
-        git2::Oid::from_str(oid).map_err(|e| TrunkError::new("invalid_oid", e.to_string()))?;
+        git2::Oid::from_str(oid).map_err(|e| TrunkError::new(Code::InvalidOid, e.to_string()))?;
     let commit = repo.find_commit(oid)?;
     let diff = commit_diff(&repo, &commit, options)?;
     diff_one_file(&diff, &repo, file_path.as_ref(), DiffSource::Commit)
@@ -84,7 +84,8 @@ pub fn file_version_inner(
     };
 
     let repo = state_map.open(path)?;
-    let id = git2::Oid::from_str(id).map_err(|e| TrunkError::new("invalid_oid", e.to_string()))?;
+    let id =
+        git2::Oid::from_str(id).map_err(|e| TrunkError::new(Code::InvalidOid, e.to_string()))?;
     let blob = repo.find_blob(id)?;
     // Only the lines are taken, and `file` keeps the ids its diff read.
     file.hunks = build_current_file_diff(&file.path, blob.content().to_vec(), None).hunks;
@@ -105,7 +106,7 @@ pub fn get_commit_detail_inner(
 ) -> Result<CommitDetail, TrunkError> {
     let mut repo = state_map.open(path)?;
     let oid =
-        git2::Oid::from_str(oid).map_err(|e| TrunkError::new("invalid_oid", e.to_string()))?;
+        git2::Oid::from_str(oid).map_err(|e| TrunkError::new(Code::InvalidOid, e.to_string()))?;
     let commit = Commit::of(&repo.find_commit(oid)?);
     let is_stash = trunk_git::repository::stash_position(&mut repo, oid)?.is_some();
     let oid = commit.oid.to_string();

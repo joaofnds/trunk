@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use crate::user_git::{UserGit, refusal};
 
@@ -64,17 +64,17 @@ impl Boundary {
     /// file is missing and says the path is not in the commit, so that file is
     /// looked up too.
     #[must_use]
-    pub fn refusal_of(&self, output: &std::process::Output, code: &str) -> TrunkError {
+    pub fn refusal_of(&self, output: &std::process::Output, code: Code) -> TrunkError {
         let reason = refusal(output);
         if self.partial_clone && reason.contains("no-lazy-fetch") {
             return TrunkError::new(
-                "needs_newer_git",
+                Code::NeedsNewerGit,
                 "History in this partial clone needs a newer git, one that runs without fetching.",
             );
         }
         if self.partial_clone && (self.names_a_missing_object(&reason) || self.lacks_start()) {
             return TrunkError::new(
-                "not_downloaded",
+                Code::NotDownloaded,
                 "This clone has not downloaded what this history needs, and Trunk does not fetch it.",
             );
         }

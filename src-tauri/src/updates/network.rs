@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use reqwest::{Client, Response, Url};
 use tokio::sync::Notify;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::feed::untrusted;
 
@@ -291,11 +291,11 @@ async fn read_body(
 }
 
 fn cancelled() -> TrunkError {
-    TrunkError::new("update_cancelled", "Update download cancelled")
+    TrunkError::new(Code::UpdateCancelled, "Update download cancelled")
 }
 
 fn undelivered(message: &str) -> TrunkError {
-    TrunkError::new("update_undelivered", message)
+    TrunkError::new(Code::UpdateUndelivered, message)
 }
 
 #[cfg(test)]

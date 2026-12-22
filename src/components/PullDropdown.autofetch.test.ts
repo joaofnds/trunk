@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { AutofetchReport } from "../lib/autofetch-status.js";
 import type { FetchReport } from "../lib/command-replies.js";
 import { createRemoteState } from "../lib/remote-state.svelte.js";
 import { SHOW_DELAY_MS } from "../lib/tooltip.js";
@@ -31,7 +32,7 @@ function report(
 				last_attempt_ms: checkedAt,
 				last_success_ms: checkedAt,
 				retry_at_ms: error ? retryAt : null,
-				error_code: error ? "authentication_failed" : null,
+				error_code: error ? "auth_failure" : null,
 				error_message: error,
 				metadata_error_code: null,
 				metadata_error_message: null,
@@ -41,7 +42,7 @@ function report(
 }
 
 describe("Pull automatic fetch status", () => {
-	it.each([
+	it.each<{ report: AutofetchReport; expected: string }>([
 		{
 			report: report("unchanged"),
 			expected: `origin: last checked ${checkedTime}`,

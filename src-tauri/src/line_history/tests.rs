@@ -1,4 +1,5 @@
 use super::*;
+use trunk_git::error::Code;
 
 const LEO: &str = "1111111111111111111111111111111111111111";
 const MIA: &str = "2222222222222222222222222222222222222222";
@@ -35,7 +36,7 @@ fn a_hunk_line_git_does_not_print_is_refused() {
 
     let error = parse_line_log(output.as_bytes(), b"retry.ts").unwrap_err();
 
-    assert_eq!(error.code, "file_history_output");
+    assert_eq!(error.code, Code::FileHistoryOutput);
 }
 
 #[test]
@@ -62,7 +63,7 @@ fn a_hunk_shorter_than_its_header_counts_is_refused() {
 
     let error = parse_line_log(output.as_bytes(), b"retry.ts").unwrap_err();
 
-    assert_eq!(error.code, "file_history_output");
+    assert_eq!(error.code, Code::FileHistoryOutput);
 }
 
 #[test]
@@ -71,5 +72,5 @@ fn a_patch_naming_only_one_side_is_refused() {
 
     let error = parse_line_log(output.as_bytes(), b"retry.ts").unwrap_err();
 
-    assert_eq!(error.code, "file_history_output");
+    assert_eq!(error.code, Code::FileHistoryOutput);
 }

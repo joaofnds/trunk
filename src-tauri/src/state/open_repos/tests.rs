@@ -6,7 +6,7 @@ fn an_unregistered_path_is_not_open() {
 
     let err = open.path_for("/not/a/registered/repo").unwrap_err();
 
-    assert_eq!(err.code, "not_open");
+    assert_eq!(err.code, Code::NotOpen);
 }
 
 #[test]

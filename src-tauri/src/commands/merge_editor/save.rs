@@ -2,7 +2,7 @@ use std::path::Path;
 
 use tauri::{AppHandle, Runtime};
 use trunk_git::blob_reader::WorkingTreeEdit;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::clean::{CleanConversions, clean_blob};
 use super::conflict::{
@@ -49,7 +49,7 @@ pub fn save_merge_result_inner(
     let repo = state_map.open(path)?;
     let workdir = repo
         .workdir()
-        .ok_or_else(|| TrunkError::new("no_workdir", "Bare repository"))?;
+        .ok_or_else(|| TrunkError::new(Code::NoWorkdir, "Bare repository"))?;
     let index_path = conflicted_index(&repo, file_path)?;
     let approved = content.as_bytes();
 
@@ -88,7 +88,7 @@ fn conflicted_index(repo: &git2::Repository, path: &str) -> Result<std::path::Pa
         Ok(index)
     } else {
         Err(TrunkError::new(
-            "not_conflicted",
+            Code::NotConflicted,
             format!("File not in conflict: {path}"),
         ))
     }
@@ -129,7 +129,7 @@ impl WrittenFile<'_> {
     /// Tells a retry apart from a file that moved on: `error` carries the revision on
     /// disk while the file is still the one written here.
     fn explain(&self, workdir: &Path, mut error: TrunkError) -> TrunkError {
-        if error.code == "conflict_changed" || error.code == "not_conflicted" {
+        if error.code == Code::ConflictChanged || error.code == Code::NotConflicted {
             return error;
         }
 

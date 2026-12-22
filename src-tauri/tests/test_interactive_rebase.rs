@@ -1,6 +1,7 @@
 mod common;
 
 use common::context::TestContext;
+use trunk_git::error::Code;
 use trunk_lib::commands::interactive_rebase::{RebaseAction, RebaseStartResult, RebaseTodoAction};
 
 /// Helper to create a repo with 3 linear commits and return the OIDs.
@@ -377,7 +378,7 @@ fn get_fork_point_of_a_branch_with_unrelated_history_says_so() {
 
     let err = ctx.rebase_todo_from_branch("orphan").unwrap_err();
 
-    assert_eq!(err.code, "fork_point_error");
+    assert_eq!(err.code, Code::ForkPointError);
     assert_eq!(
         err.message,
         "orphan shares no history with the current branch"
@@ -390,7 +391,7 @@ fn get_fork_point_of_a_branch_that_does_not_resolve_is_a_fork_point_error() {
 
     let err = ctx.rebase_todo_from_branch("no-such-branch").unwrap_err();
 
-    assert_eq!(err.code, "fork_point_error");
+    assert_eq!(err.code, Code::ForkPointError);
 }
 
 #[test]
@@ -630,7 +631,7 @@ fn an_unknown_base_is_refused_before_anything_moves() {
         )
         .expect_err("an unknown base must not read as a completed rebase");
 
-    assert_eq!(err.code, "git_not_found");
+    assert_eq!(err.code, Code::GitNotFound);
     assert_nothing_moved(&ctx, head_before);
 }
 
@@ -677,7 +678,7 @@ fn a_todo_over_a_range_holding_a_merge_is_refused_naming_the_merge() {
         .get_rebase_todo(&oid_of(&ctx, "A").to_string(), false)
         .expect_err("a range holding a merge must not list");
 
-    assert_eq!(err.code, "rebase_has_merge");
+    assert_eq!(err.code, Code::RebaseHasMerge);
     assert_eq!(
         err.message,
         format!(
@@ -772,7 +773,7 @@ fn an_inclusive_todo_from_the_merge_itself_is_refused() {
         .get_rebase_todo(&merge.to_string(), true)
         .expect_err("the clicked merge is in its own range");
 
-    assert_eq!(err.code, "rebase_has_merge");
+    assert_eq!(err.code, Code::RebaseHasMerge);
     assert!(
         err.message.contains(&short(merge)),
         "the refusal names the merge, got {:?}",
@@ -832,7 +833,7 @@ fn a_start_over_a_range_holding_a_merge_is_refused_before_git_runs() {
         )
         .expect_err("a todo that leaves the merge out must not flatten the branch");
 
-    assert_eq!(err.code, "rebase_has_merge");
+    assert_eq!(err.code, Code::RebaseHasMerge);
     assert_nothing_moved(&ctx, head_before);
 }
 
@@ -857,7 +858,7 @@ fn a_start_after_a_commit_landed_since_the_listing_is_refused() {
         )
         .expect_err("a todo that no longer lists the branch must not drop D");
 
-    assert_eq!(err.code, "rebase_todo_stale");
+    assert_eq!(err.code, Code::RebaseTodoStale);
     assert_eq!(
         err.message,
         "The branch changed after the rebase editor opened. Open it again to see the current commits."
@@ -882,7 +883,7 @@ fn a_start_listing_a_commit_twice_is_refused() {
         )
         .expect_err("a commit listed twice is not the range");
 
-    assert_eq!(err.code, "rebase_todo_stale");
+    assert_eq!(err.code, Code::RebaseTodoStale);
     assert_nothing_moved(&ctx, head_before);
 }
 
@@ -899,7 +900,7 @@ fn a_start_listing_a_commit_outside_the_range_is_refused() {
         )
         .expect_err("the base itself is not in the range, though the count matches");
 
-    assert_eq!(err.code, "rebase_todo_stale");
+    assert_eq!(err.code, Code::RebaseTodoStale);
     assert_nothing_moved(&ctx, head_before);
 }
 
@@ -925,7 +926,7 @@ fn a_start_git_refuses_is_an_error_that_leaves_no_rebase() {
         )
         .expect_err("git refuses to rebase a dirty tree without autostash");
 
-    assert_eq!(err.code, "rebase_error");
+    assert_eq!(err.code, Code::RebaseError);
     assert_nothing_moved(&ctx, head_before);
 }
 
@@ -945,7 +946,7 @@ fn a_todo_git_refuses_to_run_leaves_the_branch_checked_out_and_no_rebase() {
         )
         .expect_err("git cannot squash the first commit of a todo into nothing");
 
-    assert_eq!(err.code, "rebase_error");
+    assert_eq!(err.code, Code::RebaseError);
     assert_nothing_moved(&ctx, head_before);
 }
 
@@ -1062,6 +1063,6 @@ mod when_another_writer_runs_meanwhile {
             )
             .expect_err("a todo that no longer lists the branch dropped the commit made meanwhile");
 
-        assert_eq!(err.code, "rebase_todo_stale");
+        assert_eq!(err.code, Code::RebaseTodoStale);
     }
 }

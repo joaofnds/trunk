@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_git::pull_safety::{MESSAGE, PullSafetyCopy};
 
 use crate::activity::Activity;
@@ -61,15 +61,17 @@ impl Left {
     pub(super) fn named_on(self, pulled: Result<(), TrunkError>) -> Result<(), TrunkError> {
         match self {
             Self::Nothing => pulled,
-            Self::Copy => Err(stopped_or(pulled, "pull_kept_copy").with_pull_safety_copy(MESSAGE)),
-            Self::NoCopy(refused) => Err(stopped_or(pulled, "pull_without_copy")
+            Self::Copy => {
+                Err(stopped_or(pulled, Code::PullKeptCopy).with_pull_safety_copy(MESSAGE))
+            }
+            Self::NoCopy(refused) => Err(stopped_or(pulled, Code::PullWithoutCopy)
                 .with_pull_safety_copy_refused(refused.message)),
         }
     }
 }
 
 /// The error that stopped the pull, or one with `finished_code` when nothing did.
-fn stopped_or(pulled: Result<(), TrunkError>, finished_code: &str) -> TrunkError {
+fn stopped_or(pulled: Result<(), TrunkError>, finished_code: Code) -> TrunkError {
     pulled
         .err()
         .unwrap_or_else(|| TrunkError::new(finished_code, "The pull finished."))

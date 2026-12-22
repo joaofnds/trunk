@@ -7,7 +7,7 @@ use std::time::Duration;
 use ts_rs::TS;
 
 use serde::Serialize;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_git::repository::display_git_path;
 
 use crate::boundary::Boundary;
@@ -85,21 +85,21 @@ pub async fn file_history(
 pub async fn run_log(git: UserGit, boundary: &Boundary) -> Result<Vec<u8>, TrunkError> {
     let output = git
         .spawn()
-        .map_err(|e| TrunkError::new("file_history_error", e.to_string()))?
+        .map_err(|e| TrunkError::new(Code::FileHistoryError, e.to_string()))?
         .wait_bounded(DEADLINE)
         .await
         .map_err(|e| match e.kind() {
             std::io::ErrorKind::TimedOut => TrunkError::new(
-                "file_history_timeout",
+                Code::FileHistoryTimeout,
                 format!(
                     "git log ran past {} seconds and was stopped.",
                     DEADLINE.as_secs()
                 ),
             ),
-            _ => TrunkError::new("file_history_error", e.to_string()),
+            _ => TrunkError::new(Code::FileHistoryError, e.to_string()),
         })?;
     if !output.status.success() {
-        return Err(boundary.refusal_of(&output, "file_history_error"));
+        return Err(boundary.refusal_of(&output, Code::FileHistoryError));
     }
 
     Ok(output.stdout)
@@ -379,7 +379,7 @@ fn timestamp(field: &[u8]) -> Result<i64, TrunkError> {
 #[must_use]
 pub fn malformed(what: &str) -> TrunkError {
     TrunkError::new(
-        "file_history_output",
+        Code::FileHistoryOutput,
         format!("git log printed output Trunk cannot read: {what}."),
     )
 }

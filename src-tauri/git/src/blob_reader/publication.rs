@@ -3,7 +3,7 @@ mod macos;
 use super::WorkingTreeEdit;
 #[cfg(all(unix, not(target_os = "macos")))]
 use super::{ValidatedRelativePath, open_regular_file};
-use crate::error::TrunkError;
+use crate::error::{Code, TrunkError};
 #[cfg(all(unix, not(target_os = "macos")))]
 use cap_std::fs::Dir;
 use cap_std::fs::File;
@@ -14,7 +14,7 @@ use std::io::{self, Write};
 use std::io::{Read, Seek};
 
 fn write_error(error: impl std::fmt::Display) -> TrunkError {
-    TrunkError::new("write_error", error.to_string())
+    TrunkError::new(Code::WriteError, error.to_string())
 }
 
 impl WorkingTreeEdit<'_> {
@@ -105,7 +105,7 @@ impl WorkingTreeEdit<'_> {
             match overwrite(file, &self.bytes) {
                 Ok(()) => write_error(error),
                 Err(restore) => TrunkError::new(
-                    "merge_recovery",
+                    Code::MergeRecovery,
                     format!(
                         "Save failed ({error}) and the original could not be restored ({restore})."
                     ),
@@ -120,7 +120,7 @@ impl WorkingTreeEdit<'_> {
             exclusive
                 .rewind()
                 .and_then(|()| exclusive.read_to_end(&mut displaced))
-                .map_err(|e| TrunkError::new("merge_recovery", e.to_string()))?;
+                .map_err(|e| TrunkError::new(Code::MergeRecovery, e.to_string()))?;
             if displaced == bytes {
                 return Err(rollback(&mut exclusive, error));
             }
@@ -181,10 +181,10 @@ fn restore_after_failure(
     error: TrunkError,
 ) -> Result<(), TrunkError> {
     let restore = install_new(&private, OsStr::new("original"), parent, file);
-    if error.code == "merge_recovery" {
+    if error.code == Code::MergeRecovery {
         let before = recovery.with_file_name("before");
         return Err(TrunkError::new(
-            "merge_recovery",
+            Code::MergeRecovery,
             format!(
                 "{} The original bytes are preserved at {}.",
                 error.message,
@@ -194,7 +194,7 @@ fn restore_after_failure(
     }
     if restore.is_err() {
         return Err(TrunkError::new(
-            "conflict_changed",
+            Code::ConflictChanged,
             format!(
                 "{}. The displaced file is preserved at {}.",
                 error.message,

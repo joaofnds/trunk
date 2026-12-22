@@ -1,5 +1,5 @@
 use tauri::{AppHandle, Runtime};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::command::RemoteCommand;
 use super::push_target::{push_config, push_target_of};
@@ -71,7 +71,7 @@ pub async fn push_branch_inner<R: Runtime>(
         .read(move |repo| {
             if repo.find_branch(&name, git2::BranchType::Local).is_err() {
                 return Err(TrunkError::new(
-                    "invalid_ref",
+                    Code::InvalidRef,
                     format!("There is no branch named {name} to push."),
                 ));
             }
@@ -83,13 +83,13 @@ pub async fn push_branch_inner<R: Runtime>(
         .await?;
     let Some(remote) = target.remote else {
         return Err(TrunkError::new(
-            "no_push_target",
+            Code::NoPushTarget,
             format!("{branch} has no remote to push to, so nothing was pushed."),
         ));
     };
     if !tracked && !publish {
         return Err(TrunkError::new(
-            "no_upstream",
+            Code::NoUpstream,
             format!("{branch} does not track a branch on {remote} yet."),
         ));
     }

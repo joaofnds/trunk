@@ -1,6 +1,6 @@
 import { ask } from "@tauri-apps/plugin-dialog";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { safeInvoke } from "./invoke.js";
+import { safeInvoke, type TrunkError } from "./invoke.js";
 import {
 	deleteRemoteBranch,
 	deleteTag,
@@ -257,7 +257,10 @@ describe("pushBranch", () => {
 
 	it("keeps a standing push banner while it pushes another branch", async () => {
 		const remoteState = createRemoteState();
-		const rejected = { code: "non_fast_forward", message: "rejected" };
+		const rejected: TrunkError = {
+			code: "non_fast_forward",
+			message: "rejected",
+		};
 		remoteState.error = rejected;
 
 		await pushBranch("/repo", "feature", remoteState);

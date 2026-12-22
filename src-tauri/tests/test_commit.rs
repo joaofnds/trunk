@@ -1,6 +1,7 @@
 mod common;
 
 use common::context::TestContext;
+use trunk_git::error::Code;
 
 fn stage_new_file(ctx: &TestContext, name: &str) {
     std::fs::write(ctx.repo_path().join(name), name).unwrap();
@@ -326,7 +327,7 @@ fn amend_commit_refuses_when_head_is_not_the_commit_chosen() {
         .amend_commit_on(&first, "Amended subject", None)
         .unwrap_err();
 
-    assert_eq!(err.code, "amend_stale");
+    assert_eq!(err.code, Code::AmendStale);
     assert_eq!(head_oid(&ctx), second);
     assert_eq!(head_message(&ctx).trim_end(), "Second commit");
 }
@@ -339,7 +340,7 @@ fn amend_commit_reports_a_head_that_will_not_read_rather_than_a_moved_one() {
         .amend_commit_on("0000000000000000000000000000000000000000", "Subject", None)
         .unwrap_err();
 
-    assert_eq!(err.code, "git_unborn_branch");
+    assert_eq!(err.code, Code::GitUnbornBranch);
 }
 
 #[test]
@@ -497,7 +498,7 @@ mod when_another_writer_runs_meanwhile {
     use common::drivers::commit::commit_what_is_staged;
     use common::drivers::staging::stage_path;
     use common::hooks::PausedHook;
-    use trunk_git::error::TrunkError;
+    use trunk_git::error::{Code, TrunkError};
 
     /// Runs `create_commit` and, once its pre-commit hook has started, another writer
     /// that stages `file_path`. The hook is let go once that writer waits or ends.
@@ -574,7 +575,7 @@ mod when_another_writer_runs_meanwhile {
             )
             .expect_err("amend_commit replaced the commit made while it waited");
 
-        assert_eq!(err.code, "amend_stale");
+        assert_eq!(err.code, Code::AmendStale);
         assert_eq!(head_message(&ctx).trim_end(), "Committed meanwhile");
         assert_eq!(
             ctx.repo()

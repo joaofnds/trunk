@@ -1,6 +1,7 @@
 use super::*;
 use std::fs;
 use tempfile::TempDir;
+use trunk_git::error::Code;
 
 /// A repo tracking one file, since a current-file view refuses anything the
 /// index does not hold.
@@ -192,7 +193,7 @@ fn a_deleted_cached_file_is_refused() {
 
     let error = cache.current_file_diff(&repo, "notes.txt").unwrap_err();
 
-    assert_eq!(error.code, "not_found");
+    assert_eq!(error.code, Code::NotFound);
 }
 
 #[test]
@@ -208,7 +209,7 @@ fn a_deindexed_cached_file_is_refused() {
 
     let error = cache.current_file_diff(&repo, "notes.txt").unwrap_err();
 
-    assert_eq!(error.code, "not_found");
+    assert_eq!(error.code, Code::NotFound);
 }
 
 #[cfg(unix)]
@@ -223,7 +224,7 @@ fn a_symlink_replacing_a_cached_file_is_refused() {
 
     let error = cache.current_file_diff(&repo, "notes.txt").unwrap_err();
 
-    assert_eq!(error.code, "not_found");
+    assert_eq!(error.code, Code::NotFound);
     assert!(!error.message.contains("DUMMY_SECRET"));
 }
 
@@ -384,7 +385,7 @@ fn assert_refused(file_path: &str) {
 
     let err = current_file_diff(&repo, file_path).unwrap_err();
 
-    assert_eq!(err.code, "not_found", "{file_path} should be refused");
+    assert_eq!(err.code, Code::NotFound, "{file_path} should be refused");
 }
 
 macro_rules! refuses_path {
@@ -422,7 +423,8 @@ fn a_path_escaping_the_repository_is_refused() {
     let err = current_file_diff(&repo, &escape).unwrap_err();
 
     assert_eq!(
-        err.code, "not_found",
+        err.code,
+        Code::NotFound,
         "a path resolving outside the repository is refused"
     );
 }
@@ -442,7 +444,8 @@ fn a_tracked_symlink_into_the_repository_cannot_read_an_ignored_file() {
     let err = current_file_diff(&repo, "leak.txt").unwrap_err();
 
     assert_eq!(
-        err.code, "not_found",
+        err.code,
+        Code::NotFound,
         "a symlink git tracks must not hand back the ignored file it points at"
     );
 }
@@ -456,7 +459,7 @@ fn a_regular_index_entry_replaced_by_a_worktree_symlink_is_refused() {
 
     let err = current_file_diff(&repo, "leak.txt").unwrap_err();
 
-    assert_eq!(err.code, "not_found");
+    assert_eq!(err.code, Code::NotFound);
     assert!(!err.message.contains("DUMMY_SECRET"));
 }
 
@@ -470,7 +473,7 @@ fn a_regular_index_entry_below_a_symlinked_parent_is_refused() {
 
     let err = current_file_diff(&repo, "alias/private").unwrap_err();
 
-    assert_eq!(err.code, "not_found");
+    assert_eq!(err.code, Code::NotFound);
     assert!(!err.message.contains("DUMMY_SECRET"));
 }
 
@@ -485,7 +488,7 @@ fn an_untracked_file_inside_the_repository_is_refused() {
 
     let err = current_file_diff(&repo, "untracked.txt").unwrap_err();
 
-    assert_eq!(err.code, "not_found");
+    assert_eq!(err.code, Code::NotFound);
 }
 
 #[test]
@@ -494,7 +497,7 @@ fn a_missing_file_is_not_found() {
 
     let err = current_file_diff(&repo, "absent.txt").unwrap_err();
 
-    assert_eq!(err.code, "not_found");
+    assert_eq!(err.code, Code::NotFound);
 }
 
 #[test]
@@ -504,7 +507,7 @@ fn a_tracked_file_missing_from_the_worktree_is_not_found() {
 
     let err = current_file_diff(&repo, "present.txt").unwrap_err();
 
-    assert_eq!(err.code, "not_found");
+    assert_eq!(err.code, Code::NotFound);
 }
 
 #[test]
@@ -515,7 +518,7 @@ fn a_tracked_file_replaced_by_a_directory_is_an_io_error() {
 
     let err = current_file_diff(&repo, "present.txt").unwrap_err();
 
-    assert_eq!(err.code, "io_error");
+    assert_eq!(err.code, Code::IoError);
 }
 
 #[test]
@@ -527,5 +530,5 @@ fn an_unreadable_index_is_reported_as_not_found() {
 
     let err = current_file_diff(&repo, "present.txt").unwrap_err();
 
-    assert_eq!(err.code, "not_found");
+    assert_eq!(err.code, Code::NotFound);
 }

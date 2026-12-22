@@ -6,7 +6,7 @@ use std::path::{Component, Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use tauri::State;
 use trunk_git::environment::Environment;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 /// The repositories this machine's Trunk lists in its recent picker, as paths here,
 /// less the ones it opened on another machine.
@@ -75,7 +75,7 @@ pub async fn folder_entries(
 ) -> Result<Folder, TrunkError> {
     let home = environment
         .path("HOME")
-        .ok_or_else(|| TrunkError::new("no_home", "This Mac has no home folder"))?;
+        .ok_or_else(|| TrunkError::new(Code::NoHome, "This Mac has no home folder"))?;
 
     activity
         .run_blocking(move || folder_in(folder.as_deref(), &home))
@@ -127,7 +127,7 @@ fn folder_in(asked: Option<&str>, home: &Path) -> Result<Folder, TrunkError> {
             None if asked.starts_with('/') => Path::new(asked).to_path_buf(),
             None => {
                 return Err(TrunkError::new(
-                    "relative_folder",
+                    Code::RelativeFolder,
                     format!("{asked} is not a folder's full path"),
                 ));
             }
@@ -239,7 +239,7 @@ fn unreadable(shown: &str, failed: &std::io::Error) -> TrunkError {
         _ => format!("{shown} can't be read: {failed}"),
     };
 
-    TrunkError::new("unreadable_folder", why)
+    TrunkError::new(Code::UnreadableFolder, why)
 }
 
 #[cfg(test)]

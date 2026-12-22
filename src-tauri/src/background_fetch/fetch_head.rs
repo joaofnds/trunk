@@ -1,7 +1,7 @@
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use crate::activity::Activity;
 
@@ -10,7 +10,7 @@ pub(super) async fn read(activity: &Activity, path: PathBuf) -> Result<Vec<u8>, 
     activity
         .spawn_blocking(move || contents(&path, "Fetch metadata could not be read"))
         .await
-        .map_err(|_| TrunkError::new("spawn_error", "Fetch metadata could not be read"))?
+        .map_err(|_| TrunkError::new(Code::SpawnError, "Fetch metadata could not be read"))?
 }
 
 /// Put `earlier` back at the start of `FETCH_HEAD`, since a killed worker cannot run its
@@ -34,7 +34,7 @@ pub(super) async fn restore(
             replace(&path, &[&earlier, &current])
         })
         .await
-        .map_err(|_| TrunkError::new("spawn_error", NOT_RESTORED))?
+        .map_err(|_| TrunkError::new(Code::SpawnError, NOT_RESTORED))?
 }
 
 const NOT_RESTORED: &str = "Fetch metadata could not be restored";
@@ -43,14 +43,14 @@ fn contents(path: &Path, unreadable: &str) -> Result<Vec<u8>, TrunkError> {
     match std::fs::read(path) {
         Ok(bytes) => Ok(bytes),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
-        Err(_) => Err(TrunkError::new("fetch_head_error", unreadable)),
+        Err(_) => Err(TrunkError::new(Code::FetchHeadError, unreadable)),
     }
 }
 
 fn replace(path: &Path, parts: &[&[u8]]) -> Result<(), TrunkError> {
     let parent = path
         .parent()
-        .ok_or_else(|| TrunkError::new("fetch_head_error", "Fetch metadata has no directory"))?;
+        .ok_or_else(|| TrunkError::new(Code::FetchHeadError, "Fetch metadata has no directory"))?;
     let written = || -> std::io::Result<()> {
         let mut file = tempfile::NamedTempFile::new_in(parent)?;
         for part in parts {
@@ -60,5 +60,5 @@ fn replace(path: &Path, parts: &[&[u8]]) -> Result<(), TrunkError> {
         Ok(())
     };
 
-    written().map_err(|_| TrunkError::new("fetch_head_error", NOT_RESTORED))
+    written().map_err(|_| TrunkError::new(Code::FetchHeadError, NOT_RESTORED))
 }

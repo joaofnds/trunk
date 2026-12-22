@@ -30,7 +30,7 @@ use rusqlite::{Connection, Transaction, TransactionBehavior};
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use std::sync::Mutex;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 pub use data_dir::data_dir_for;
 
@@ -59,7 +59,7 @@ pub struct Store {
 /// `io` when `data_dir` cannot be created, and the `SQLite` error when the
 /// store will not open or migrate.
 pub fn open(data_dir: &Path) -> Result<Store, TrunkError> {
-    std::fs::create_dir_all(data_dir).map_err(|e| TrunkError::new("io", e.to_string()))?;
+    std::fs::create_dir_all(data_dir).map_err(|e| TrunkError::new(Code::Io, e.to_string()))?;
     let path = data_dir.join(DB_FILE);
 
     // Quarantine ONLY on corruption. Every other failure — a full disk, a
@@ -68,7 +68,7 @@ pub fn open(data_dir: &Path) -> Result<Store, TrunkError> {
     // destruction from the user's point of view.
     match open_at(&path, data_dir) {
         Ok(store) => Ok(store),
-        Err(e) if e.code == CORRUPT => {
+        Err(e) if e.code == Code::StoreCorrupt => {
             quarantine_db(&path)?;
             open_at(&path, data_dir)
         }
@@ -103,7 +103,7 @@ pub fn verify_readable(data_dir: &Path) -> Result<(), TrunkError> {
             .map_err(sqlite_error)?;
         if !empty {
             return Err(TrunkError::new(
-                "store_incomplete",
+                Code::StoreIncomplete,
                 "Review store has an incomplete schema",
             ));
         }
@@ -159,7 +159,7 @@ fn quarantine_db(path: &Path) -> Result<(), TrunkError> {
             continue;
         }
         let to = sidecar_path(&path.with_extension(format!("db.{suffix}")), sidecar);
-        std::fs::rename(&from, &to).map_err(|e| TrunkError::new("io", e.to_string()))?;
+        std::fs::rename(&from, &to).map_err(|e| TrunkError::new(Code::Io, e.to_string()))?;
     }
 
     Ok(())
@@ -312,10 +312,6 @@ pub fn revision(conn: &Connection) -> Result<i64, TrunkError> {
         .map_err(sqlite_error)
 }
 
-/// The error code a corrupt store reports. Distinguishing it from every other
-/// SQLite failure is what keeps `open` from quarantining a healthy database.
-pub const CORRUPT: &str = "store_corrupt";
-
 /// Translate a driver failure into a stable port error, keeping the one
 /// distinction the caller acts on — `storage.rs`'s posture is "never destroy",
 /// and only genuine corruption earns the quarantine.
@@ -329,7 +325,14 @@ pub fn sqlite_error(e: rusqlite::Error) -> TrunkError {
             if matches!(f.code, ErrorCode::NotADatabase | ErrorCode::DatabaseCorrupt)
     );
 
-    TrunkError::new(if corrupt { CORRUPT } else { "store" }, e.to_string())
+    TrunkError::new(
+        if corrupt {
+            Code::StoreCorrupt
+        } else {
+            Code::Store
+        },
+        e.to_string(),
+    )
 }
 
 /// The primary-key form of a canonical repo path. Every table keyed by repo path
@@ -358,7 +361,7 @@ pub fn require_human(
     };
     if Channel::from_str(&channel)? != Channel::Human {
         return Err(TrunkError::new(
-            "not_editable",
+            Code::NotEditable,
             "agent-attributed text is not editable from the UI",
         ));
     }

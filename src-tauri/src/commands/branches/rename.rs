@@ -1,6 +1,6 @@
 use git2::BranchType;
 use tauri::{AppHandle, Runtime};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::on_repository;
 use super::settings_edit::SettingsEdit;
@@ -52,7 +52,7 @@ fn rename_local(
     let new_ref = format!("refs/heads/{new_name}");
     if repo.find_reference(&new_ref).is_ok() {
         return Err(TrunkError::new(
-            "branch_exists",
+            Code::BranchExists,
             format!("A branch named '{new_name}' already exists"),
         ));
     }
@@ -92,7 +92,7 @@ fn put_back(
     ) {
         Ok(_) => error,
         Err(e) => TrunkError::new(
-            error.code.clone(),
+            error.code,
             format!(
                 "{}, and {old_ref} could not be put back at {tip}: {}",
                 error.message,

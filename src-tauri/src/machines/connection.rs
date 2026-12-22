@@ -16,6 +16,7 @@ use std::io::BufRead;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
+use trunk_git::error::Code;
 
 use serde_json::{Map, Value, json};
 
@@ -103,7 +104,7 @@ impl Connection {
             .expect("the opening is read or given up")?;
 
         let ended = rejection(
-            "connection_ended",
+            Code::ConnectionEnded,
             &format!("The connection to {machine} ended before it answered."),
         );
         let connection = Self::over(Link::over(input), ended, opening.max_request_bytes);

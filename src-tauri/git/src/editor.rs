@@ -23,7 +23,7 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::error::TrunkError;
+use crate::error::{Code, TrunkError};
 
 /// Owns the two temp files (`script` + `msg`) backing one `GIT_EDITOR` invocation.
 ///
@@ -189,12 +189,12 @@ fn write_temp_file(prefix: &str, suffix: &str, contents: &[u8]) -> Result<PathBu
         .prefix(prefix)
         .suffix(suffix)
         .tempfile()
-        .map_err(|e| TrunkError::new("io_error", e.to_string()))?;
+        .map_err(|e| TrunkError::new(Code::IoError, e.to_string()))?;
     tf.write_all(contents)
-        .map_err(|e| TrunkError::new("io_error", e.to_string()))?;
+        .map_err(|e| TrunkError::new(Code::IoError, e.to_string()))?;
     let (_file, path) = tf
         .keep()
-        .map_err(|e| TrunkError::new("io_error", e.to_string()))?;
+        .map_err(|e| TrunkError::new(Code::IoError, e.to_string()))?;
     Ok(path)
 }
 
@@ -210,21 +210,21 @@ fn write_executable_temp_file(
         .prefix(prefix)
         .suffix(suffix)
         .tempfile()
-        .map_err(|e| TrunkError::new("io_error", e.to_string()))?;
+        .map_err(|e| TrunkError::new(Code::IoError, e.to_string()))?;
     tf.write_all(contents)
-        .map_err(|e| TrunkError::new("io_error", e.to_string()))?;
+        .map_err(|e| TrunkError::new(Code::IoError, e.to_string()))?;
 
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         tf.as_file()
             .set_permissions(std::fs::Permissions::from_mode(0o755))
-            .map_err(|e| TrunkError::new("io_error", e.to_string()))?;
+            .map_err(|e| TrunkError::new(Code::IoError, e.to_string()))?;
     }
 
     let (_file, path) = tf
         .keep()
-        .map_err(|e| TrunkError::new("io_error", e.to_string()))?;
+        .map_err(|e| TrunkError::new(Code::IoError, e.to_string()))?;
     Ok(path)
 }
 

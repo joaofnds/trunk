@@ -42,7 +42,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 use trunk_git::environment::Environment;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 /// What the renderer needs from one review.
 ///
@@ -198,7 +198,7 @@ pub fn render_review_doc(
 ) -> Result<String, TrunkError> {
     let input = store.read(|conn| {
         let review = reviews::get(conn, review_id)?.ok_or_else(|| {
-            TrunkError::new("not_found", format!("no review with id {review_id}"))
+            TrunkError::new(Code::NotFound, format!("no review with id {review_id}"))
         })?;
         let mut threads_with_replies = threads::list_with_replies(conn, review_id, reader)?;
         threads_with_replies.retain(|(thread, _)| shown.holds(&thread.id));
@@ -232,7 +232,7 @@ pub fn render_review_doc(
 
     if input.threads.is_empty() {
         return Err(TrunkError::new(
-            "no_threads",
+            Code::NoThreads,
             "Generate requires at least one thread in the review",
         ));
     }

@@ -13,7 +13,7 @@ use crate::line_credit::{
 };
 use crate::state::RepoState;
 use crate::types::GitPath;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 /// Who wrote lines `first` to `last` of `file_path` as the view's `side` shows it.
 ///
@@ -101,7 +101,7 @@ pub(super) async fn in_turn<T>(
         .await
         .unwrap_or_else(|_| {
             Err(TrunkError::new(
-                "blame_timeout",
+                Code::BlameTimeout,
                 format!(
                     "{doing} ran past {} seconds and was stopped.",
                     PRESS_DEADLINE.as_secs()
@@ -119,7 +119,7 @@ pub(super) fn shown_id_of(shown_id: Option<&str>) -> Result<Option<git2::Oid>, T
     shown_id
         .map(|id| {
             git2::Oid::from_str(id)
-                .map_err(|_| TrunkError::new("invalid_oid", format!("Not an object id: {id}")))
+                .map_err(|_| TrunkError::new(Code::InvalidOid, format!("Not an object id: {id}")))
         })
         .transpose()
 }

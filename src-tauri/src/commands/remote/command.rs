@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use tauri::{AppHandle, Emitter, Manager, Runtime};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::git_error::classify_git_error;
 use crate::activity::Activity;
@@ -91,7 +91,7 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
                 repo.commondir()
                     .canonicalize()
                     .map(|path| path.to_string_lossy().to_string())
-                    .map_err(|error| TrunkError::new("remote_error", error.to_string()))
+                    .map_err(|error| TrunkError::new(Code::RemoteError, error.to_string()))
             })
             .await?;
 
@@ -122,14 +122,14 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
         git.args(args);
         let git = git
             .spawn()
-            .map_err(|e| TrunkError::new("remote_error", e.to_string()))?;
+            .map_err(|e| TrunkError::new(Code::RemoteError, e.to_string()))?;
         if let Some(pid) = git.id() {
             reservation.attach(RemoteProcess::foreground(pid));
         }
 
         let output = git.wait().await;
         reservation.exited();
-        let output = output.map_err(|e| TrunkError::new("remote_error", e.to_string()))?;
+        let output = output.map_err(|e| TrunkError::new(Code::RemoteError, e.to_string()))?;
         if reservation.cancelled() {
             return Err(remote_ops::operation_cancelled());
         }
@@ -155,7 +155,7 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
             })
             .await;
         match rebuilt {
-            Err(error) if error.code == "not_open" => return Ok(()),
+            Err(error) if error.code == Code::NotOpen => return Ok(()),
             outcome => outcome?,
         };
 

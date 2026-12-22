@@ -1,5 +1,5 @@
 use tauri::{AppHandle, Runtime};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::head::head_if_still;
 use super::on_repository;
@@ -50,7 +50,7 @@ pub fn redo_commit_inner(
     // write to; a caller asking to redo on a different one is refused here too.
     if path != request.expected_path {
         return Err(TrunkError::new(
-            "redo_stale",
+            Code::RedoStale,
             "This redo belongs to a different repository",
         ));
     }
@@ -58,13 +58,13 @@ pub fn redo_commit_inner(
     state_map.hold_for_git(path, |repo| {
         let Some(current) = head_if_still(repo, request.expected_head_oid)?.map(|c| c.id()) else {
             return Err(TrunkError::new(
-                "redo_stale",
+                Code::RedoStale,
                 "HEAD has moved since the undo; refusing to redo onto unrelated history",
             ));
         };
         let missing = || {
             TrunkError::new(
-                "redo_missing",
+                Code::RedoMissing,
                 "The commit this redo restores is no longer in the repository",
             )
         };
@@ -80,7 +80,7 @@ pub fn redo_commit_inner(
         // any other commit would move the branch to history the user never made on it.
         if !undone.parent_ids().eq([current]) {
             return Err(TrunkError::new(
-                "redo_stale",
+                Code::RedoStale,
                 "This redo names no commit made on top of HEAD",
             ));
         }
@@ -94,7 +94,7 @@ pub fn redo_commit_inner(
             repo_dir,
             REDO_ACTION,
             &["--soft", &undone_hex, "--"],
-            "redo_error",
+            Code::RedoError,
         )
     })
 }

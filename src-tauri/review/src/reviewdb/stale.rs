@@ -33,7 +33,7 @@ use rusqlite::Connection;
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex, OnceLock, Weak};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 type RecomputeGenerations = Mutex<HashMap<GenerationKey, Weak<Mutex<ObservationGeneration>>>>;
 
@@ -428,7 +428,7 @@ pub fn pin_range(
     let (first, last) = (start_line as usize, end_line as usize);
     if first == 0 || first > last || last > lines.len() {
         return Err(TrunkError::new(
-            "invalid_range",
+            Code::InvalidRange,
             format!("{file_path} has no lines {start_line}..{end_line}"),
         ));
     }
@@ -441,7 +441,7 @@ pub fn pin_range(
     // from a block the file has lost.
     if block.trim().is_empty() {
         return Err(TrunkError::new(
-            "invalid_range",
+            Code::InvalidRange,
             format!("{file_path} lines {start_line}..{end_line} hold nothing to pin"),
         ));
     }

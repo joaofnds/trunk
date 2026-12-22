@@ -3,6 +3,7 @@
 mod scripted_worker;
 
 use scripted_worker::{ScriptedWorker, assert_reaped};
+use trunk_git::error::Code;
 
 #[tokio::test]
 async fn a_deadline_ends_and_reaps_a_worker_that_never_answers() {
@@ -12,7 +13,7 @@ async fn a_deadline_ends_and_reaps_a_worker_that_never_answers() {
 
     let (error, pid) = worker.outlasts_its_deadline(started.pid).await;
 
-    assert_eq!(error.code, "timed_out");
+    assert_eq!(error.code, Code::TimedOut);
     assert_reaped(pid);
 }
 
@@ -29,7 +30,7 @@ async fn a_deadline_covers_output_a_worker_leaves_open_after_it_exits() {
     let both = async { (exiting.pid.await, descendant.pid.await).0 };
     let (error, pid) = worker.outlasts_its_deadline(both).await;
 
-    assert_eq!(error.code, "timed_out");
+    assert_eq!(error.code, Code::TimedOut);
     assert_reaped(pid);
     assert_eq!(descendant.rest.await, Ok(String::new()));
 }

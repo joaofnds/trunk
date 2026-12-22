@@ -121,7 +121,7 @@ fn a_status_trunk_does_not_know_is_refused() {
 
     let error = parse_log(&output).unwrap_err();
 
-    assert_eq!(error.code, "file_history_output");
+    assert_eq!(error.code, Code::FileHistoryOutput);
 }
 
 #[test]
@@ -132,5 +132,5 @@ fn a_commit_without_its_change_is_refused() {
 
     let error = parse_log(output.as_bytes()).unwrap_err();
 
-    assert_eq!(error.code, "file_history_output");
+    assert_eq!(error.code, Code::FileHistoryOutput);
 }

@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use tauri::{Emitter, Runtime};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::FetchContext;
 use super::report::FetchReport;
@@ -46,7 +46,7 @@ impl OpenWorktrees {
             .spawn_blocking(move || sharing(&repositories, &common))
             .await;
         let Ok(sharing) = sharing else {
-            report.graph_error = Some("spawn_error".to_owned());
+            report.graph_error = Some(Code::SpawnError);
             for (path, id) in &sessions {
                 announce_unreconciled(context, path, *id);
             }
@@ -78,7 +78,7 @@ impl OpenWorktrees {
                     let _ = context.app.emit("repo-changed", change);
                 }
                 Ok(None) => {}
-                Err(error) if error.code == "not_open" => {}
+                Err(error) if error.code == Code::NotOpen => {}
                 Err(error) => {
                     report.graph_error = Some(error.code);
                     announce_unreconciled(context, &path, id);
@@ -115,7 +115,7 @@ fn shares(repository: &OpenRepo, common: &str) -> Result<bool, TrunkError> {
     let directory = git2::Repository::open(repository.location())?
         .commondir()
         .canonicalize()
-        .map_err(|_| TrunkError::new("git_error", "Shared Git directory is unavailable"))?;
+        .map_err(|_| TrunkError::new(Code::GitError, "Shared Git directory is unavailable"))?;
 
     Ok(directory.to_string_lossy() == common)
 }

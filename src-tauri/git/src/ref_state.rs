@@ -1,4 +1,4 @@
-use crate::error::TrunkError;
+use crate::error::{Code, TrunkError};
 
 /// Ref identities, stash order and upstream configuration, without a history or status walk.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -103,7 +103,7 @@ fn metadata_identity(path: &std::path::Path) -> Result<Option<Vec<u8>>, TrunkErr
     match std::fs::read(path) {
         Ok(contents) => Ok(Some(contents)),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(error) => Err(TrunkError::new("graph_metadata", error.to_string())),
+        Err(error) => Err(TrunkError::new(Code::GraphMetadata, error.to_string())),
     }
 }
 

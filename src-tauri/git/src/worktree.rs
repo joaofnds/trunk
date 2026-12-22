@@ -1,6 +1,6 @@
 //! Which worktree holds a branch, and what removing a linked one would lose.
 
-use crate::error::TrunkError;
+use crate::error::{Code, TrunkError};
 use git2::{Repository, StatusOptions, WorktreePruneOptions};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -290,7 +290,7 @@ pub fn ensure_not_held(
     match assess(repo, branch, open_tabs)? {
         BranchHold::NotHeld => Ok(()),
         _ => Err(TrunkError::new(
-            "worktree_changed",
+            Code::WorktreeChanged,
             format!("a worktree now uses {branch}, so nothing was deleted"),
         )),
     }
@@ -318,14 +318,14 @@ pub fn remove(
         BranchHold::Warn { name, path, .. } if name == removal.name && path == removal.path => {
             if !removal.go_ahead {
                 return Err(TrunkError::new(
-                    "worktree_at_risk",
+                    Code::WorktreeAtRisk,
                     format!("the worktree at {path} may hold work that removing it would lose"),
                 ));
             }
         }
         BranchHold::Refuse { paths, reason } => {
             return Err(TrunkError::new(
-                "worktree_refused",
+                Code::WorktreeRefused,
                 format!(
                     "{}, so nothing was removed",
                     reason.explain(&paths.join(" and "))
@@ -334,7 +334,7 @@ pub fn remove(
         }
         _ => {
             return Err(TrunkError::new(
-                "worktree_changed",
+                Code::WorktreeChanged,
                 format!("the worktree holding {branch} changed, so nothing was removed"),
             ));
         }
@@ -354,7 +354,7 @@ pub fn remove(
         && admin.exists()
     {
         return Err(TrunkError::new(
-            "worktree_not_removed",
+            Code::WorktreeNotRemoved,
             format!(
                 "the worktree at {path} was not removed: {}",
                 error.message()
@@ -371,7 +371,7 @@ pub fn remove(
         return Ok(());
     }
     Err(TrunkError::new(
-        "worktree_partly_removed",
+        Code::WorktreePartlyRemoved,
         format!(
             "the worktree at {path} was unregistered but some files could not be deleted: {}",
             left_behind(root).join(", ")

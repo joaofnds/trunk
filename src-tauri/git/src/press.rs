@@ -6,7 +6,7 @@ use std::ops::RangeInclusive;
 
 use git2::Oid;
 
-use crate::error::TrunkError;
+use crate::error::{Code, TrunkError};
 use crate::line_origin::{
     HistoryStart, Hunk, LineOrigin, OriginOptions, UncommittedChange, UncommittedVersion, Version,
     hunks, line_origins,
@@ -55,7 +55,7 @@ pub fn press(
     let (first, last) = (*lines.start(), *lines.end());
     if first == 0 || first > last || last > version.line_count() {
         return Err(TrunkError::new(
-            "invalid_range",
+            Code::InvalidRange,
             format!(
                 "Lines {first} to {last} are no range of a file of {} lines.",
                 version.line_count()

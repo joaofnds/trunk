@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use trunk_git::error::Code;
 
 use trunk_git::graph_input::{GraphSource, RefVisibility};
 
@@ -83,12 +84,12 @@ fn a_failed_rebuild_leaves_the_cache_untouched() {
 
     let err = tauri::async_runtime::block_on(
         rebuild.rebuild("/repo/a".to_owned(), || -> Result<GraphSource, _> {
-            Err(TrunkError::new("boom", "no"))
+            Err(TrunkError::new(Code::IoError, "no"))
         }),
     )
     .unwrap_err();
 
-    assert_eq!(err.code, "boom");
+    assert_eq!(err.code, Code::IoError);
     let cached = cache.graphs.lock().unwrap();
     assert!(!cached.holds("/repo/a"));
     assert_eq!(

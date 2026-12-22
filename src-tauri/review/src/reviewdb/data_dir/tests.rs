@@ -1,4 +1,5 @@
 use std::path::PathBuf;
+use trunk_git::error::Code;
 
 use trunk_git::environment::Environment;
 
@@ -32,5 +33,5 @@ fn it_is_under_the_home_the_environment_names() {
 fn an_environment_that_names_no_home_is_refused() {
     let refused = data_dir_for("com.example.trunk", &Environment::default()).unwrap_err();
 
-    assert_eq!(refused.code, "no_data_dir");
+    assert_eq!(refused.code, Code::NoDataDir);
 }

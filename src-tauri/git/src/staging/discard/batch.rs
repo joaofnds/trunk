@@ -1,7 +1,7 @@
 use super::{Destination, EmptyParent, descend, git_path, stable_during_diff, working_tree};
 #[cfg(unix)]
 use super::{Entry, checkout};
-use crate::error::TrunkError;
+use crate::error::{Code, TrunkError};
 use cap_std::fs::Dir;
 use git2::{Index, Repository};
 use std::collections::HashMap;
@@ -31,13 +31,13 @@ impl<'a> DiscardBatch<'a> {
     ) -> Result<Self, TrunkError> {
         if repo.workdir().is_none() {
             return Err(TrunkError::new(
-                "bare_repo",
+                Code::BareRepo,
                 "Cannot discard in a bare repository",
             ));
         }
 
-        let root =
-            working_tree(repo).map_err(|error| TrunkError::new("io_error", error.to_string()))?;
+        let root = working_tree(repo)
+            .map_err(|error| TrunkError::new(Code::IoError, error.to_string()))?;
         let index = repo.index()?;
         let mut selected = HashMap::new();
         for path in paths {
@@ -74,13 +74,13 @@ impl<'a> DiscardBatch<'a> {
             let path = path.as_ref();
             if self.index.get_path(path, 0).is_none() {
                 return Err(TrunkError::new(
-                    "io_error",
+                    Code::IoError,
                     format!("{} is no longer tracked", path.display()),
                 ));
             }
             let destination = self.take(path).map_err(|error| {
                 TrunkError::new(
-                    "io_error",
+                    Code::IoError,
                     format!("Cannot restore {}: {error}", path.display()),
                 )
             })?;
@@ -101,7 +101,7 @@ impl<'a> DiscardBatch<'a> {
                 destinations,
                 track_mode,
             )
-            .map_err(|error| TrunkError::new("io_error", error.message))
+            .map_err(|error| TrunkError::new(Code::IoError, error.message))
         }
         #[cfg(windows)]
         {
@@ -110,7 +110,7 @@ impl<'a> DiscardBatch<'a> {
             for destination in destinations {
                 destination
                     .check_current(&self.root)
-                    .map_err(|error| TrunkError::new("io_error", error.to_string()))?;
+                    .map_err(|error| TrunkError::new(Code::IoError, error.to_string()))?;
                 checkout.path(destination.path);
             }
             self.repo

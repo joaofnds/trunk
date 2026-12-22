@@ -1,5 +1,6 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use trunk_git::error::Code;
 
 use trunk_git::graph_input::GraphSource;
 
@@ -43,7 +44,7 @@ fn a_closed_session_cannot_be_repopulated_by_a_blocked_capture() {
 
     let error = running.finish().unwrap_err();
 
-    assert_eq!(error.code, "not_open");
+    assert_eq!(error.code, Code::NotOpen);
     assert!(!cache.holds("/repo"));
 }
 
@@ -58,7 +59,7 @@ fn a_reopened_session_keeps_its_capture_when_the_old_one_finishes() {
 
     let error = running.finish().unwrap_err();
 
-    assert_eq!(error.code, "not_open");
+    assert_eq!(error.code, Code::NotOpen);
     assert!(cache.snapshot("/repo").unwrap().same_capture_as(&current));
 }
 
@@ -78,7 +79,7 @@ fn a_refresh_raced_by_a_local_write_keeps_the_previous_graph() {
             None,
         ));
 
-    assert_eq!(result.unwrap_err().code, "graph_changed");
+    assert_eq!(result.unwrap_err().code, Code::GraphChanged);
     assert!(cache.snapshot("/repo").unwrap().same_capture_as(&original));
 }
 

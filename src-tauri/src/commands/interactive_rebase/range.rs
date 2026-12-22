@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
 use trunk_git::commit::summary;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::action::RebaseTodoAction;
 use super::source::stale_todo;
@@ -49,7 +49,7 @@ fn merge_refusal(merge: &git2::Commit<'_>, others: usize) -> TrunkError {
     };
 
     TrunkError::new(
-        "rebase_has_merge",
+        Code::RebaseHasMerge,
         format!(
             "Interactive rebase can't replay merge commits. {} {summary} is a merge in this range{more}.",
             &oid[..7]
@@ -70,7 +70,7 @@ pub(super) fn ensure_todo_lists_the_range(
     let base = base_oid
         .map(git2::Oid::from_str)
         .transpose()
-        .map_err(|e| TrunkError::new("invalid_oid", e.to_string()))?;
+        .map_err(|e| TrunkError::new(Code::InvalidOid, e.to_string()))?;
     let range: HashSet<String> = replayable_range(repo, source, base)?
         .iter()
         .map(|commit| commit.id().to_string())

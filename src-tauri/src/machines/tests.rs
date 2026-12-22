@@ -1,4 +1,5 @@
 use std::sync::Mutex;
+use trunk_git::error::Code;
 
 use serde_json::json;
 use tauri::ipc::InvokeBody;
@@ -189,7 +190,7 @@ fn a_trunk_on_a_machine_without_tailscale_reaches_no_machine() {
     assert_eq!(
         answers.recv().unwrap(),
         Err(rejection(
-            "machines_unavailable",
+            Code::MachinesUnavailable,
             "Tailscale is not installed on this machine, so Trunk reaches no other machine."
         ))
     );

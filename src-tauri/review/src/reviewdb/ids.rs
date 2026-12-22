@@ -3,7 +3,7 @@
 
 use super::{Store, sqlite_error};
 use rusqlite::Connection;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 /// Crockford base32: the digits plus the letters, minus `I`, `L`, `O` and `U`.
 /// `I`/`L` read as `1` and `O` as `0`, which is what `normalize` folds; `U` is
@@ -40,9 +40,9 @@ pub enum ResolveError {
 impl From<ResolveError> for TrunkError {
     fn from(e: ResolveError) -> Self {
         match e {
-            ResolveError::NotFound => Self::new("not_found", "No such id"),
+            ResolveError::NotFound => Self::new(Code::NotFound, "No such id"),
             ResolveError::Ambiguous(matches) => Self::new(
-                "ambiguous_id",
+                Code::AmbiguousId,
                 format!(
                     "Prefix matches {} ids: {}",
                     matches.len(),

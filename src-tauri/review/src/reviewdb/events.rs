@@ -20,7 +20,7 @@ use rusqlite::Connection;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 /// Socket directory under the store's data dir. Short on purpose: unix
 /// socket paths cap near 104 bytes on macOS.
@@ -188,10 +188,10 @@ static SUBSCRIBER_SEQ: AtomicU64 = AtomicU64::new(0);
 /// created, and `watch` when the socket will not bind.
 pub fn subscribe(data_dir: &Path) -> Result<StoreEvents, TrunkError> {
     let conn = Connection::open(data_dir.join(super::DB_FILE))
-        .map_err(|e| TrunkError::new("io", e.to_string()))?;
+        .map_err(|e| TrunkError::new(Code::Io, e.to_string()))?;
 
     let ring_dir = data_dir.join(RING_DIR);
-    std::fs::create_dir_all(&ring_dir).map_err(|e| TrunkError::new("io", e.to_string()))?;
+    std::fs::create_dir_all(&ring_dir).map_err(|e| TrunkError::new(Code::Io, e.to_string()))?;
     let socket_path = ring_dir.join(format!(
         "{}-{}.sock",
         std::process::id(),
@@ -201,7 +201,7 @@ pub fn subscribe(data_dir: &Path) -> Result<StoreEvents, TrunkError> {
     // connect to `socket_path` or treat a connection's success or failure as
     // meaningful. See the doc comment above for why that keeps the window harmless.
     let listener = std::os::unix::net::UnixListener::bind(&socket_path)
-        .map_err(|e| TrunkError::new("watch", e.to_string()))?;
+        .map_err(|e| TrunkError::new(Code::Watch, e.to_string()))?;
 
     let last_revision = Arc::new(Mutex::new(super::revision(&conn).ok()));
     #[cfg(feature = "test-util")]
@@ -359,7 +359,7 @@ fn announce_if_moved(
     sender: &mpsc::Sender<StoreEvent>,
 ) -> bool {
     match schema::version_guard(conn) {
-        Err(e) if e.code == "store_newer" => {
+        Err(e) if e.code == Code::StoreNewer => {
             let _ = sender.send(StoreEvent::Refused);
             return false;
         }

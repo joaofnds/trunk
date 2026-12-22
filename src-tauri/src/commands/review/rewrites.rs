@@ -2,7 +2,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use tauri::{AppHandle, Manager, Runtime};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_review::reviewdb::Store;
 
 use super::repo_reviews::RepoReviews;
@@ -86,7 +86,7 @@ async fn follow_published<R: Runtime>(
 ) -> Result<(), TrunkError> {
     let on_disk = path.clone();
     let repo = blocking(activity, move || {
-        std::fs::canonicalize(&on_disk).map_err(|e| TrunkError::new("io", e.to_string()))
+        std::fs::canonicalize(&on_disk).map_err(|e| TrunkError::new(Code::Io, e.to_string()))
     })
     .await?;
     let repo_reviews = RepoReviews::of_repo(activity, app, repo).await?;

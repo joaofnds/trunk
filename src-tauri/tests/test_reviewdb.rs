@@ -6,6 +6,7 @@ mod common;
 use common::context::TestContext;
 use common::repository_manifest::repository_manifest;
 use trunk_git::environment::Environment;
+use trunk_git::error::Code;
 use trunk_lib::commands::review::{
     SubmitThreadRequest, list_threads_inner, set_active_review_inner, set_thread_state_inner,
     submit_thread_inner,
@@ -71,7 +72,7 @@ fn a_migrated_store_accepts_the_current_file_anchor_kind() {
                 [],
                 |row| row.get(0),
             )
-            .map_err(|e| trunk_git::error::TrunkError::new("store", e.to_string()))
+            .map_err(|e| trunk_git::error::TrunkError::new(Code::Store, e.to_string()))
         })
         .unwrap();
 
@@ -1013,7 +1014,7 @@ fn a_reply_aimed_at_another_repos_thread_is_refused() {
     )
     .unwrap_err();
 
-    assert_eq!(err.code, "not_found");
+    assert_eq!(err.code, Code::NotFound);
 }
 
 // ── Task 4: per-repo snapshot rows ───────────────────────────────────────────
@@ -1894,15 +1895,15 @@ fn a_newer_store_refuses_open_write_and_poll() {
         .unwrap();
 
     let reopen = reviewdb::open(ctx.data_dir());
-    assert_eq!(reopen.unwrap_err().code, "store_newer");
+    assert_eq!(reopen.unwrap_err().code, Code::StoreNewer);
 
     let read = held.read(reviewdb::revision);
-    assert_eq!(read.unwrap_err().code, "store_newer");
+    assert_eq!(read.unwrap_err().code, Code::StoreNewer);
 
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let write = submit_thread_inner(&held, &canonical, submission("refused"), 1_000);
     let err = write.unwrap_err();
-    assert_eq!(err.code, "store_newer");
+    assert_eq!(err.code, Code::StoreNewer);
     assert!(
         err.message.contains("estart"),
         "the refusal must tell the user the way out is restarting, got {:?}",
@@ -2286,7 +2287,7 @@ fn a_review_of_another_repo_is_not_found() {
 
     let refused = list_threads_inner(&store, &elsewhere, Some(&theirs)).unwrap_err();
 
-    assert_eq!(refused.code, "not_found");
+    assert_eq!(refused.code, Code::NotFound);
 }
 
 #[test]
@@ -2857,7 +2858,7 @@ fn a_review_with_no_threads_refuses_to_render() {
     )
     .unwrap_err();
 
-    assert_eq!(err.code, "no_threads");
+    assert_eq!(err.code, Code::NoThreads);
 }
 
 #[test]
@@ -2901,7 +2902,7 @@ fn a_doc_with_none_of_its_threads_shown_refuses_to_render() {
     )
     .unwrap_err();
 
-    assert_eq!(err.code, "no_threads");
+    assert_eq!(err.code, Code::NoThreads);
 }
 
 fn every_thread(store: &Store, review_id: &str) -> Vec<String> {
@@ -3057,7 +3058,7 @@ fn set_thread_state_inner_refuses_a_ui_driven_addressed_claim() {
     )
     .unwrap_err();
 
-    assert_eq!(err.code, "illegal_transition");
+    assert_eq!(err.code, Code::IllegalTransition);
 }
 
 fn schema_rejects(column: &str, value: &str) {
@@ -3076,7 +3077,7 @@ fn schema_rejects(column: &str, value: &str) {
         })
         .unwrap_err();
 
-    assert_eq!(err.code, "store");
+    assert_eq!(err.code, Code::Store);
 }
 
 #[test]
@@ -3460,7 +3461,7 @@ fn editing_an_agent_reply_is_refused() {
         .write(|tx| reviewdb::replies::edit(tx, &canonical, &reply_id, "hacked", 1_002))
         .unwrap_err();
 
-    assert_eq!(err.code, "not_editable");
+    assert_eq!(err.code, Code::NotEditable);
 }
 
 #[test]
@@ -3488,7 +3489,7 @@ fn editing_an_agent_thread_is_refused() {
         .write(|tx| reviewdb::threads::edit(tx, &canonical, &thread_id, "hacked", 1_002))
         .unwrap_err();
 
-    assert_eq!(err.code, "not_editable");
+    assert_eq!(err.code, Code::NotEditable);
 }
 
 // ── Deleting a comment the agent may already have read ──────────────────────
@@ -3658,7 +3659,7 @@ fn editing_an_unknown_thread_is_not_found() {
         .write(|tx| reviewdb::threads::edit(tx, &canonical, "no-such-id", "ignored", 2_000))
         .unwrap_err();
 
-    assert_eq!(err.code, "not_found");
+    assert_eq!(err.code, Code::NotFound);
     let id = only_review(&store, &canonical).id;
     assert_eq!(
         store
@@ -3850,8 +3851,8 @@ fn a_store_migrated_underneath_a_running_process_refuses_reads_and_writes() {
         .write(|tx| reviewdb::reviews::create(tx, &canonical, None, 1_000))
         .unwrap_err();
 
-    assert_eq!(read.code, "store_newer");
-    assert_eq!(write.code, "store_newer");
+    assert_eq!(read.code, Code::StoreNewer);
+    assert_eq!(write.code, Code::StoreNewer);
 }
 
 // ── Quarantine fires on corruption, and nothing else ─────────────────────────
@@ -3867,7 +3868,7 @@ fn a_store_that_cannot_be_opened_reports_the_failure_instead_of_quarantining() {
 
     assert_ne!(
         err.code,
-        reviewdb::CORRUPT,
+        Code::StoreCorrupt,
         "a non-corruption failure must not be classified as corruption",
     );
     assert!(
@@ -3929,7 +3930,8 @@ fn a_review_id_from_another_repo_is_not_found() {
     let err = set_active_review_inner(&store, &their_path, &mine_id).unwrap_err();
 
     assert_eq!(
-        err.code, "not_found",
+        err.code,
+        Code::NotFound,
         "the repo a review belongs to is part of its address, not just a filter",
     );
 }
@@ -5399,7 +5401,8 @@ fn a_store_newer_than_the_current_version_is_still_refused() {
 
     let err = reviewdb::open(ctx.data_dir()).unwrap_err();
     assert_eq!(
-        err.code, "store_newer",
+        err.code,
+        Code::StoreNewer,
         "a truly newer store must be refused"
     );
 
@@ -5453,7 +5456,7 @@ fn a_store_stamped_eight_without_the_pin_columns_is_migrated() {
                 [],
                 |row| row.get(0),
             )
-            .map_err(|e| trunk_git::error::TrunkError::new("store", e.to_string()))
+            .map_err(|e| trunk_git::error::TrunkError::new(Code::Store, e.to_string()))
         })
         .unwrap();
     assert!(
@@ -6297,7 +6300,7 @@ fn a_thread_whose_anchor_object_will_not_read_is_not_marked_stale() {
 
     assert_eq!(
         outcome.map_err(|failure| failure.code),
-        Err("git_error".to_owned()),
+        Err(Code::GitError),
         "the pass reports the read it could not make",
     );
     assert!(
@@ -6989,7 +6992,8 @@ fn pinning_refuses_a_path_the_index_does_not_hold() {
         .unwrap_err();
 
         assert_eq!(
-            err.code, "not_found",
+            err.code,
+            Code::NotFound,
             "{path} is not a tracked file and its bytes must not reach the store",
         );
     }
@@ -7028,7 +7032,8 @@ fn pinning_refuses_a_tracked_symlink() {
     .unwrap_err();
 
     assert_eq!(
-        err.code, "not_found",
+        err.code,
+        Code::NotFound,
         "a tracked symlink reads whatever it points at, so trackedness alone is not enough",
     );
 }
@@ -7059,7 +7064,7 @@ fn pinning_refuses_a_regular_index_entry_replaced_by_a_symlink_before_writing() 
     )
     .unwrap_err();
 
-    assert_eq!(error.code, "not_found");
+    assert_eq!(error.code, Code::NotFound);
     assert!(!error.message.contains("DUMMY_SECRET"));
     assert_eq!(thread_count(&store, &canonical), 0);
 }
@@ -7091,7 +7096,7 @@ fn pinning_refuses_a_regular_index_entry_below_a_symlinked_parent_before_writing
     )
     .unwrap_err();
 
-    assert_eq!(error.code, "not_found");
+    assert_eq!(error.code, Code::NotFound);
     assert!(!error.message.contains("DUMMY_SECRET"));
     assert_eq!(thread_count(&store, &canonical), 0);
 }
@@ -7120,7 +7125,7 @@ fn pinning_reports_an_unreadable_index_as_not_found_before_writing() {
     )
     .unwrap_err();
 
-    assert_eq!(error.code, "not_found");
+    assert_eq!(error.code, Code::NotFound);
     assert_eq!(thread_count(&store, &canonical), 0);
 }
 
@@ -7152,7 +7157,7 @@ fn pinning_refuses_a_file_the_current_file_view_calls_binary() {
     )
     .unwrap_err();
 
-    assert_eq!(error.code, "not_found");
+    assert_eq!(error.code, Code::NotFound);
     assert_eq!(thread_count(&store, &canonical), 0);
 }
 

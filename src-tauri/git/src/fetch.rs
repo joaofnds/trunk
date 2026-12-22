@@ -13,7 +13,7 @@ mod transport;
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
 
-use crate::error::TrunkError;
+use crate::error::{Code, TrunkError};
 use configuration::validate_configuration;
 use destinations::reject_checked_out_destinations;
 use fetch_head::{
@@ -72,7 +72,7 @@ pub fn preflight(path: &Path) -> Result<FetchPreflight, TrunkError> {
     let common = repo
         .commondir()
         .canonicalize()
-        .map_err(|_| TrunkError::new("git_error", "Shared Git directory is unavailable"))?
+        .map_err(|_| TrunkError::new(Code::GitError, "Shared Git directory is unavailable"))?
         .to_string_lossy()
         .into_owned();
     let config = repo.config()?.snapshot()?;
@@ -258,19 +258,19 @@ impl<'repo> Attempt<'repo> {
 }
 
 fn unsupported(message: &str) -> TrunkError {
-    TrunkError::new("unsupported_transport", message)
+    TrunkError::new(Code::UnsupportedTransport, message)
 }
 
 // libgit2 and helper failures can contain credential-bearing URLs. The wire
 // contract keeps the stable classification and a safe explanation instead.
 fn fetch_error(error: git2::Error) -> TrunkError {
     let mut error = TrunkError::from(error);
-    error.message = match error.code.as_str() {
-        "git_auth" => "the remote did not accept the available noninteractive credentials",
-        "git_certificate" => "the remote certificate or SSH host key is not trusted",
-        "git_timeout" => "the remote connection timed out",
-        "git_not_found" => "the remote or requested reference could not be found",
-        "git_locked" => "another process has locked repository data",
+    error.message = match error.code {
+        Code::GitAuth => "the remote did not accept the available noninteractive credentials",
+        Code::GitCertificate => "the remote certificate or SSH host key is not trusted",
+        Code::GitTimeout => "the remote connection timed out",
+        Code::GitNotFound => "the remote or requested reference could not be found",
+        Code::GitLocked => "another process has locked repository data",
         _ => "the remote fetch could not be completed",
     }
     .into();

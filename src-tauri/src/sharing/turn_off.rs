@@ -2,7 +2,7 @@ use std::future::Future;
 use ts_rs::TS;
 
 use serde::Serialize;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::agent;
 use super::host::{Host, Places};
@@ -97,7 +97,7 @@ where
     system.bootout().await.map_err(failed)?;
     if !waits.released(system).await.map_err(failed)? {
         return Err(TrunkError::new(
-            "listener_not_stopped",
+            Code::ListenerNotStopped,
             "the listener, which did not stop in time",
         ));
     }

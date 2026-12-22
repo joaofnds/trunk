@@ -38,7 +38,7 @@ fn the_transition_matrix_is_exact() {
                 );
                 match result {
                     Ok(state) => assert_eq!(state, to, "Ok must carry the state moved to"),
-                    Err(err) => assert_eq!(err.code, "illegal_transition"),
+                    Err(err) => assert_eq!(err.code, Code::IllegalTransition),
                 }
                 checked += 1;
             }
@@ -53,7 +53,7 @@ fn a_second_addressed_claim_names_the_current_state() {
         .transition(ThreadState::Addressed, Channel::Agent)
         .unwrap_err();
 
-    assert_eq!(err.code, "illegal_transition");
+    assert_eq!(err.code, Code::IllegalTransition);
     assert!(
         err.message.contains("addressed"),
         "the error must name the CURRENT state, got {:?}",
@@ -65,7 +65,7 @@ fn a_second_addressed_claim_names_the_current_state() {
 fn a_stored_state_it_does_not_know_is_a_store_error() {
     let err = "bogus".parse::<ThreadState>().unwrap_err();
 
-    assert_eq!(err.code, "store");
+    assert_eq!(err.code, Code::Store);
 }
 
 /// `allowed_transitions` is `transition`'s legal set and nothing else, for

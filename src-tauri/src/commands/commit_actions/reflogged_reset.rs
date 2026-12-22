@@ -1,4 +1,4 @@
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use crate::user_git::UserGit;
 
@@ -11,7 +11,7 @@ pub(super) fn run_reflogged_reset(
     dir: &std::path::Path,
     action: &str,
     args: &[&str],
-    code: &str,
+    code: Code,
 ) -> Result<(), TrunkError> {
     UserGit::in_dir(dir)
         .env("GIT_REFLOG_ACTION", action)

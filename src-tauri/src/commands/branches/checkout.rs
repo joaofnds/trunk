@@ -1,5 +1,5 @@
 use tauri::{AppHandle, Runtime};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::on_repository;
 use crate::state::OpenRepos;
@@ -44,7 +44,7 @@ pub(super) fn check_out_local(
     // worktree holds, which would leave this one showing the difference as edits.
     if let Some(holder) = trunk_git::worktree::held_elsewhere(repo, branch_name)? {
         return Err(TrunkError::new(
-            "branch_in_worktree",
+            Code::BranchInWorktree,
             format!(
                 "{branch_name} is checked out in the worktree at {}, so this one was left as it was",
                 holder.display()
@@ -79,7 +79,7 @@ pub(crate) fn checkout_safely(
 fn classify_checkout_error(e: git2::Error) -> TrunkError {
     if e.code() == git2::ErrorCode::Conflict {
         return TrunkError::new(
-            "dirty_workdir",
+            Code::DirtyWorkdir,
             "Working tree has uncommitted changes that this checkout would overwrite",
         );
     }

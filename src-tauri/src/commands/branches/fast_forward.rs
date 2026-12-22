@@ -1,5 +1,5 @@
 use tauri::{AppHandle, Runtime};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::on_repository;
 use crate::state::OpenRepos;
@@ -40,9 +40,9 @@ pub fn fast_forward_to_inner(
         let output = UserGit::in_dir(path_buf)
             .args(["merge", "--ff-only", "--", target_oid])
             .output()
-            .map_err(|e| TrunkError::new("merge_error", e.to_string()))?;
+            .map_err(|e| TrunkError::new(Code::MergeError, e.to_string()))?;
         if !output.status.success() {
-            return Err(TrunkError::new("not_fast_forward", refusal(&output)));
+            return Err(TrunkError::new(Code::NotFastForward, refusal(&output)));
         }
 
         Ok(())

@@ -15,7 +15,7 @@ import { createCoalescedTask } from "../lib/coalesced-task.js";
 import type { DeletedBranch } from "../lib/command-replies.js";
 import { forDisplay, MAX_PATH_CHARS } from "../lib/display-text.js";
 import { reportErrorToast } from "../lib/error-report.js";
-import { isTrunkError, safeInvoke } from "../lib/invoke.js";
+import { isTrunkError, safeInvoke, type TrunkError } from "../lib/invoke.js";
 import { focusInEditable, keyChord, onMac } from "../lib/keyboard.js";
 import { pullCheckedOut, pushCheckedOut } from "../lib/remote-op.js";
 import type { RemoteState } from "../lib/remote-state.svelte.js";
@@ -216,8 +216,11 @@ async function undoCommit(path: string, expectedHeadOid: string) {
 // longer has, refuses every later try too, so the entry goes rather than staying
 // on offer to fail the same way. A redo delete meets the same once a worktree
 // checks the branch out, rebases it or bisects from it, which is a new action on it.
-const UNDO_NEVER_LANDS = new Set(["branch_exists", "restore_missing"]);
-const REDO_NEVER_LANDS: Record<RedoEntry["kind"], Set<string>> = {
+const UNDO_NEVER_LANDS = new Set<TrunkError["code"]>([
+	"branch_exists",
+	"restore_missing",
+]);
+const REDO_NEVER_LANDS: Record<RedoEntry["kind"], Set<TrunkError["code"]>> = {
 	commit: new Set(["redo_missing"]),
 	delete: new Set([
 		"redo_missing",

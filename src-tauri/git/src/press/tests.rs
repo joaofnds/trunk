@@ -1,3 +1,4 @@
+use crate::error::Code;
 use std::collections::BTreeSet;
 use std::ops::RangeInclusive;
 
@@ -341,7 +342,7 @@ fn refuses_lines_that_are_no_range_of_the_version() {
 
     for lines in [0..=1, RangeInclusive::new(2, 1), 1..=3] {
         let error = press(&shown, lines, EXACT).unwrap_err();
-        assert_eq!(error.code, "invalid_range");
+        assert_eq!(error.code, Code::InvalidRange);
     }
 }
 

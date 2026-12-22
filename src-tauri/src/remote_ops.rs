@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use tokio::sync::Notify;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 #[derive(Clone, Copy, Debug)]
 pub struct RemoteProcess {
@@ -568,15 +568,15 @@ pub async fn wait_background_idle<'a>(
 }
 
 fn operation_in_progress() -> TrunkError {
-    TrunkError::new("op_in_progress", "A remote operation is already running")
+    TrunkError::new(Code::OpInProgress, "A remote operation is already running")
 }
 
 pub(crate) fn session_closed() -> TrunkError {
-    TrunkError::new("not_open", "Repository session was closed")
+    TrunkError::new(Code::NotOpen, "Repository session was closed")
 }
 
 pub(crate) fn operation_cancelled() -> TrunkError {
-    TrunkError::new("cancelled", "Remote operation cancelled")
+    TrunkError::new(Code::Cancelled, "Remote operation cancelled")
 }
 
 #[cfg(test)]

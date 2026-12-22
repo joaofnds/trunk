@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::freshness::{Check, FetchFailure};
 use super::report::{Outcome, RemoteOutcome};
@@ -18,7 +18,7 @@ const WORKER_DEADLINE: Duration = Duration::from_secs(60);
 pub(super) enum Halt {
     SessionClosed,
     Cancelled,
-    RefsUnreadable { code: String },
+    RefsUnreadable { code: Code },
 }
 
 /// Checks a repository's remotes one after another, each adding to the `FETCH_HEAD` the
@@ -53,7 +53,7 @@ impl RemoteChecks<'_> {
         let before = match self.refs().await {
             Ok(before) => before,
             Err(error) => {
-                let code = error.code.clone();
+                let code = error.code;
                 self.record(remote, Outcome::Failed, Some(error.into()), config)?;
                 return Err(Halt::RefsUnreadable { code });
             }
@@ -79,7 +79,7 @@ impl RemoteChecks<'_> {
         self.activity
             .spawn_blocking(move || RefState::read(&git2::Repository::open(location)?))
             .await
-            .map_err(|_| TrunkError::new("spawn_error", "Ref state could not be read"))?
+            .map_err(|_| TrunkError::new(Code::SpawnError, "Ref state could not be read"))?
     }
 
     async fn download(&mut self, remote: &str) -> Result<(), Box<FetchFailure>> {
@@ -135,11 +135,11 @@ impl RemoteChecks<'_> {
     }
 }
 
-fn failure_outcome(error: &TrunkError) -> Outcome {
-    match error.code.as_str() {
-        "cancelled" => Outcome::Cancelled,
-        "timed_out" => Outcome::TimedOut,
-        "unsupported_transport" => Outcome::Unsupported,
+const fn failure_outcome(error: &TrunkError) -> Outcome {
+    match error.code {
+        Code::Cancelled => Outcome::Cancelled,
+        Code::TimedOut => Outcome::TimedOut,
+        Code::UnsupportedTransport => Outcome::Unsupported,
         _ => Outcome::Failed,
     }
 }

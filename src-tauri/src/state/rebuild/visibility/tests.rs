@@ -30,7 +30,7 @@ fn a_toggle_does_not_overwrite_a_rebuild_that_landed_while_it_relaid_out() {
         .publish_relayout("/repo", relaid_out, None, ticket)
         .unwrap_err();
 
-    assert_eq!(error.code, "graph_changed");
+    assert_eq!(error.code, Code::GraphChanged);
     assert_eq!(visibility.get("/repo"), *fresher.visibility());
     assert_eq!(
         cache.snapshot("/repo").unwrap().visibility(),
@@ -94,7 +94,7 @@ fn a_toggle_from_a_closed_session_cannot_hide_refs_after_reopening() {
         (error, graph)
     });
 
-    assert_eq!(error.code, "not_open");
+    assert_eq!(error.code, Code::NotOpen);
     assert_eq!(graph.visibility(), &RefVisibility::default());
     assert_eq!(graph.layout().commits.len(), 2);
 }
@@ -119,7 +119,7 @@ fn a_rejected_toggle_without_a_capture_keeps_the_previous_visibility() {
     ))
     .unwrap_err();
 
-    assert_eq!(error.code, "not_open");
+    assert_eq!(error.code, Code::NotOpen);
     assert_eq!(visibility.get(path), RefVisibility::default());
 }
 

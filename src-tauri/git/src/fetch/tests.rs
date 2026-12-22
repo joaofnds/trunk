@@ -1,3 +1,4 @@
+use crate::error::Code;
 use git2::{Oid, Repository, Signature, WorktreeAddOptions};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
@@ -421,7 +422,7 @@ fn refuses_a_forced_destination_that_is_checked_out_before_any_ref_changes() {
 
     let error = execute(&fixture.request()).unwrap_err();
 
-    assert_eq!(error.code, "fetch_destination_checked_out");
+    assert_eq!(error.code, Code::FetchDestinationCheckedOut);
     assert_eq!(
         fixture.local.refname_to_id("refs/heads/main").unwrap(),
         fixture.first
@@ -444,7 +445,7 @@ fn refuses_a_tag_rewrite_without_a_forced_tag_refspec() {
 
     let error = execute(&fixture.request()).unwrap_err();
 
-    assert_eq!(error.code, "fetch_tag_conflict");
+    assert_eq!(error.code, Code::FetchTagConflict);
     assert_eq!(
         fixture.local.refname_to_id("refs/tags/v1").unwrap(),
         fixture.first
@@ -483,7 +484,7 @@ fn reports_a_negative_refspec_as_an_unsupported_capability() {
 
     let error = execute(&fixture.request()).unwrap_err();
 
-    assert_eq!(error.code, "unsupported_transport");
+    assert_eq!(error.code, Code::UnsupportedTransport);
     assert!(
         fixture
             .local
@@ -590,7 +591,7 @@ fn refuses_a_destination_checked_out_in_another_linked_worktree() {
 
     let error = execute(&fixture.request()).unwrap_err();
 
-    assert_eq!(error.code, "fetch_destination_checked_out");
+    assert_eq!(error.code, Code::FetchDestinationCheckedOut);
     assert_eq!(linked.head().unwrap().target(), Some(fixture.first));
 }
 
@@ -629,7 +630,7 @@ fn refuses_a_destination_checked_out_in_a_linked_worktree_whose_directory_is_mis
 
     let error = execute(&fixture.request()).unwrap_err();
 
-    assert_eq!(error.code, "fetch_destination_checked_out");
+    assert_eq!(error.code, Code::FetchDestinationCheckedOut);
     assert_eq!(
         fixture.local.refname_to_id("refs/heads/gone").unwrap(),
         fixture.first
@@ -653,7 +654,7 @@ fn refuses_a_destination_whose_linked_worktree_head_omits_the_space_after_ref() 
 
     let error = execute(&fixture.request()).unwrap_err();
 
-    assert_eq!(error.code, "fetch_destination_checked_out");
+    assert_eq!(error.code, Code::FetchDestinationCheckedOut);
     assert_eq!(
         fixture.local.refname_to_id("refs/heads/held").unwrap(),
         fixture.first
@@ -679,7 +680,7 @@ fn refuses_a_destination_a_linked_worktree_is_rebasing() {
 
     let error = execute(&fixture.request()).unwrap_err();
 
-    assert_eq!(error.code, "fetch_destination_checked_out");
+    assert_eq!(error.code, Code::FetchDestinationCheckedOut);
     assert_eq!(
         fixture.local.refname_to_id("refs/heads/held").unwrap(),
         fixture.first
@@ -705,7 +706,7 @@ fn refuses_a_destination_a_linked_worktree_is_rebasing_with_the_apply_backend() 
 
     let error = execute(&fixture.request()).unwrap_err();
 
-    assert_eq!(error.code, "fetch_destination_checked_out");
+    assert_eq!(error.code, Code::FetchDestinationCheckedOut);
     assert_eq!(
         fixture.local.refname_to_id("refs/heads/held").unwrap(),
         fixture.first
@@ -730,7 +731,7 @@ fn refuses_a_destination_a_linked_worktree_is_bisecting() {
 
     let error = execute(&fixture.request()).unwrap_err();
 
-    assert_eq!(error.code, "fetch_destination_checked_out");
+    assert_eq!(error.code, Code::FetchDestinationCheckedOut);
     assert_eq!(
         fixture.local.refname_to_id("refs/heads/held").unwrap(),
         fixture.first
@@ -769,7 +770,7 @@ fn refuses_from_a_linked_worktree_a_destination_the_main_worktree_is_rebasing() 
 
     let error = execute(&request).unwrap_err();
 
-    assert_eq!(error.code, "fetch_destination_checked_out");
+    assert_eq!(error.code, Code::FetchDestinationCheckedOut);
     assert_eq!(
         fixture.local.refname_to_id("refs/heads/rebased").unwrap(),
         fixture.first
@@ -859,7 +860,7 @@ fn reports_written_metadata_when_preserving_the_batch_prefix_fails() {
     })
     .unwrap();
 
-    assert_eq!(outcome.result.unwrap_err().code, "fetch_metadata");
+    assert_eq!(outcome.result.unwrap_err().code, Code::FetchMetadata);
     assert!(outcome.metadata_written);
     assert_eq!(
         fixture
@@ -908,7 +909,7 @@ fn restores_earlier_fetch_metadata_when_a_ref_update_fails() {
 
     let error = execute(&request).unwrap_err();
 
-    assert_eq!(error.code, "git_error");
+    assert_eq!(error.code, Code::GitError);
     assert!(
         std::fs::read(fixture.local.path().join("FETCH_HEAD"))
             .unwrap()
@@ -962,7 +963,7 @@ fn refuses_a_tag_destination_rewrite_from_a_nonforced_branch_refspec() {
 
     let error = execute(&fixture.request()).unwrap_err();
 
-    assert_eq!(error.code, "fetch_tag_conflict");
+    assert_eq!(error.code, Code::FetchTagConflict);
     assert_eq!(
         fixture.local.refname_to_id("refs/tags/mirror").unwrap(),
         fixture.first
@@ -991,7 +992,7 @@ fn reports_a_non_fast_forward_local_branch_destination() {
 
     let error = execute(&fixture.request()).unwrap_err();
 
-    assert_eq!(error.code, "git_not_fast_forward");
+    assert_eq!(error.code, Code::GitNotFastForward);
     assert_eq!(
         fixture.local.refname_to_id("refs/heads/tracking").unwrap(),
         second
@@ -1013,7 +1014,7 @@ fn authenticated_http_challenge_refuses_without_calling_a_helper() {
 
     let outcome = execute_with_receipt(&fixture.request());
 
-    assert_eq!(outcome.result.unwrap_err().code, "unsupported_transport");
+    assert_eq!(outcome.result.unwrap_err().code, Code::UnsupportedTransport);
     assert!(!outcome.metadata_written);
     assert!(!captured.exists());
     assert!(!http.requests.lock().unwrap().is_empty());
@@ -1051,7 +1052,7 @@ fn an_http_url_with_embedded_credentials_is_refused_before_network_access() {
 
     let outcome = execute_with_receipt(&fixture.request());
 
-    assert_eq!(outcome.result.unwrap_err().code, "unsupported_transport");
+    assert_eq!(outcome.result.unwrap_err().code, Code::UnsupportedTransport);
     assert!(!outcome.metadata_written);
     assert!(!captured.exists());
     assert!(http.requests.lock().unwrap().is_empty());
@@ -1079,7 +1080,7 @@ fn a_scoped_empty_helper_reset_never_runs_a_global_helper() {
 
     let error = execute(&fixture.request()).unwrap_err();
 
-    assert_eq!(error.code, "unsupported_transport");
+    assert_eq!(error.code, Code::UnsupportedTransport);
     assert!(!captured.exists());
     assert!(!http.requests.lock().unwrap().is_empty());
     assert!(
@@ -1147,7 +1148,7 @@ fn assert_http_auth_refusal_prevents_redirected_credential(destination_host: &st
 
     let outcome = execute_with_receipt(&fixture.request());
 
-    assert_eq!(outcome.result.unwrap_err().code, "unsupported_transport");
+    assert_eq!(outcome.result.unwrap_err().code, Code::UnsupportedTransport);
     assert!(!outcome.metadata_written);
     assert!(!captured.exists());
     assert!(!origin.requests.lock().unwrap().is_empty());
@@ -1218,7 +1219,7 @@ fn an_ip_challenge_never_reads_or_sends_helper_credentials() {
             .all(|auth| auth.value.is_none())
     );
     assert!(!captured.exists());
-    assert_eq!(error.code, "unsupported_transport");
+    assert_eq!(error.code, Code::UnsupportedTransport);
     assert!(
         fixture
             .local
@@ -1256,7 +1257,7 @@ fn a_redirect_to_an_ip_challenge_never_reads_or_sends_helper_credentials() {
                 .is_none_or(|value| value == "Basic ZmV0Y2hlcjo="))
     );
     assert!(!captured.exists());
-    assert_eq!(error.code, "unsupported_transport");
+    assert_eq!(error.code, Code::UnsupportedTransport);
     assert!(http.requests.lock().unwrap().len() >= 2);
     assert!(
         fixture
@@ -1289,7 +1290,7 @@ fn a_global_authorization_header_never_reaches_a_redirected_host() {
     assert!(http.observed_auth.lock().unwrap().iter().all(|auth| {
         !auth.host.starts_with("127.0.0.1:") || auth.value.as_deref() != Some("Bearer dummy-header")
     }));
-    assert_eq!(error.code, "unsupported_transport");
+    assert_eq!(error.code, Code::UnsupportedTransport);
     assert!(http.requests.lock().unwrap().is_empty());
     assert!(
         fixture
@@ -1418,7 +1419,7 @@ fn initialized_submodules_require_an_explicit_nonrecursive_policy() {
 
     let error = execute(&fixture.request()).unwrap_err();
 
-    assert_eq!(error.code, "unsupported_transport");
+    assert_eq!(error.code, Code::UnsupportedTransport);
     assert!(
         fixture
             .local
@@ -1448,7 +1449,7 @@ fn refuses_a_nonforced_tag_rewrite_from_an_object_id_source() {
 
     let error = execute(&fixture.request()).unwrap_err();
 
-    assert_eq!(error.code, "fetch_tag_conflict");
+    assert_eq!(error.code, Code::FetchTagConflict);
     assert_eq!(
         fixture.local.refname_to_id("refs/tags/private").unwrap(),
         second
@@ -1471,7 +1472,7 @@ fn reports_scoped_http_tls_policy_as_an_unsupported_capability() {
     )
     .unwrap_err();
 
-    assert_eq!(error.code, "unsupported_transport");
+    assert_eq!(error.code, Code::UnsupportedTransport);
 }
 
 #[test]
@@ -1490,7 +1491,7 @@ fn reports_scoped_http_headers_when_the_remote_has_a_username() {
     )
     .unwrap_err();
 
-    assert_eq!(error.code, "unsupported_transport");
+    assert_eq!(error.code, Code::UnsupportedTransport);
 }
 
 #[test]
@@ -1515,7 +1516,7 @@ fn reports_the_native_plain_http_proxy_limitation_before_connecting() {
 
     let error = execute(&fixture.request()).unwrap_err();
 
-    assert_eq!(error.code, "unsupported_transport");
+    assert_eq!(error.code, Code::UnsupportedTransport);
     assert!(proxy.requests.lock().unwrap().is_empty());
     assert!(
         fixture
@@ -1542,7 +1543,7 @@ fn routes_an_https_fetch_attempt_to_the_configured_connect_proxy() {
 
     let error = execute(&fixture.request()).unwrap_err();
 
-    assert_ne!(error.code, "unsupported_transport");
+    assert_ne!(error.code, Code::UnsupportedTransport);
     assert_eq!(*proxy.requests.lock().unwrap(), vec!["CONNECT"]);
     assert!(
         fixture
@@ -1564,7 +1565,7 @@ fn local_shallow_fetch_reports_its_capability_without_mutating_refs() {
 
     let error = execute(&fixture.request()).unwrap_err();
 
-    assert_eq!(error.code, "unsupported_transport");
+    assert_eq!(error.code, Code::UnsupportedTransport);
     assert!(
         fixture
             .local
@@ -1590,7 +1591,7 @@ fn shallow_network_fetch_reports_its_capability_before_connecting() {
 
     let error = execute(&fixture.request()).unwrap_err();
 
-    assert_eq!(error.code, "unsupported_transport");
+    assert_eq!(error.code, Code::UnsupportedTransport);
     assert!(remote.requests.lock().unwrap().is_empty());
     assert!(
         fixture
@@ -1633,7 +1634,7 @@ fn refuses_an_encoded_http_url_username_before_connecting() {
 
     let error = execute(&fixture.request()).unwrap_err();
 
-    assert_eq!(error.code, "unsupported_transport");
+    assert_eq!(error.code, Code::UnsupportedTransport);
     assert!(
         !captured.exists(),
         "malicious fields reached the credential helper"
@@ -1654,7 +1655,7 @@ fn refuses_redirected_http_auth_without_calling_a_helper() {
 
     let error = execute(&fixture.request()).unwrap_err();
 
-    assert_eq!(error.code, "unsupported_transport");
+    assert_eq!(error.code, Code::UnsupportedTransport);
     assert!(
         !captured.exists(),
         "redirected malicious fields reached the credential helper"
@@ -1690,7 +1691,7 @@ fn advances_other_refs_when_a_remote_tag_is_refused() {
     assert!(outcome.metadata_written);
     let error = outcome.result.unwrap_err();
 
-    assert_eq!(error.code, "fetch_tag_conflict");
+    assert_eq!(error.code, Code::FetchTagConflict);
     assert_eq!(
         fixture.local.refname_to_id("refs/tags/v1").unwrap(),
         fixture.first
@@ -1739,7 +1740,7 @@ fn marks_the_checked_out_branch_upstream_for_merge_when_a_refused_tag_narrows_th
 
     let error = execute(&fixture.request()).unwrap_err();
 
-    assert_eq!(error.code, "fetch_tag_conflict");
+    assert_eq!(error.code, Code::FetchTagConflict);
     let metadata = std::fs::read_to_string(fixture.local.path().join("FETCH_HEAD")).unwrap();
     assert!(metadata.contains(&format!("{second}\t\tbranch 'main' of ")));
     assert!(metadata.contains(&format!(
@@ -1792,7 +1793,7 @@ fn advances_other_refs_when_a_local_branch_rewind_is_refused() {
 
     let error = execute(&fixture.request()).unwrap_err();
 
-    assert_eq!(error.code, "git_not_fast_forward");
+    assert_eq!(error.code, Code::GitNotFastForward);
     assert_eq!(
         fixture.local.refname_to_id("refs/heads/tracking").unwrap(),
         second
@@ -1826,7 +1827,7 @@ fn configured_http_username_never_reaches_a_helper_or_remote() {
         .unwrap();
     assert_eq!(
         execute(&fixture.request()).unwrap_err().code,
-        "unsupported_transport"
+        Code::UnsupportedTransport
     );
     assert!(!captured.exists());
     assert!(
@@ -1848,7 +1849,7 @@ fn reports_no_new_metadata_when_preflight_refuses_a_remote() {
         .remote_add_fetch("origin", "^refs/heads/private")
         .unwrap();
     let outcome = execute_with_receipt(&fixture.request());
-    assert_eq!(outcome.result.unwrap_err().code, "unsupported_transport");
+    assert_eq!(outcome.result.unwrap_err().code, Code::UnsupportedTransport);
     assert!(!outcome.metadata_written);
     assert_eq!(
         std::fs::read(fixture.local.path().join("FETCH_HEAD")).unwrap(),
@@ -1877,7 +1878,7 @@ fn partial_public_http_updates_preserve_ref_and_metadata_behavior() {
         )
         .unwrap();
     let outcome = execute_with_receipt(&fixture.request());
-    assert_eq!(outcome.result.unwrap_err().code, "fetch_tag_conflict");
+    assert_eq!(outcome.result.unwrap_err().code, Code::FetchTagConflict);
     assert!(outcome.metadata_written);
     assert_eq!(
         fixture
@@ -1911,7 +1912,7 @@ fn partial_updates_preserve_source_only_head_fetch_metadata() {
 
     let outcome = execute_with_receipt(&fixture.request());
 
-    assert_eq!(outcome.result.unwrap_err().code, "fetch_tag_conflict");
+    assert_eq!(outcome.result.unwrap_err().code, Code::FetchTagConflict);
     assert!(outcome.metadata_written);
     let metadata = std::fs::read_to_string(fixture.local.path().join("FETCH_HEAD")).unwrap();
     assert!(

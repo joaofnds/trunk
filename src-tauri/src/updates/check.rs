@@ -1,7 +1,7 @@
 use std::future::Future;
 
 use tauri::{AppHandle, Manager, Runtime};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::{
     Coordinator, Phase, ReleaseSource, UpdateState, UpdateStatus,
@@ -68,7 +68,7 @@ fn begin_release_check<R: Runtime>(
     coordinator.available()?;
     if coordinator.installs_updates() {
         return Err(TrunkError::new(
-            "update_stale",
+            Code::UpdateStale,
             "Update settings changed. Check for updates again.",
         ));
     }

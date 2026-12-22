@@ -76,7 +76,7 @@ fn no_link_read_preserves_the_bare_repo_error() {
 
     let error = read_working_tree_file_without_links(&repo, "file.txt").unwrap_err();
 
-    assert_eq!(error.code, "bare_repo");
+    assert_eq!(error.code, Code::BareRepo);
 }
 
 #[test]
@@ -86,7 +86,7 @@ fn no_link_read_refuses_a_final_symlink() {
 
     let error = read_working_tree_file_without_links(&repo, "link.txt").unwrap_err();
 
-    assert_eq!(error.code, "not_found");
+    assert_eq!(error.code, Code::NotFound);
     assert!(!error.message.contains("DUMMY_SECRET"));
 }
 
@@ -97,7 +97,7 @@ fn no_link_read_refuses_a_symlinked_parent() {
 
     let error = read_working_tree_file_without_links(&repo, "alias/secret.txt").unwrap_err();
 
-    assert_eq!(error.code, "not_found");
+    assert_eq!(error.code, Code::NotFound);
     assert!(!error.message.contains("DUMMY_SECRET"));
 }
 
@@ -108,7 +108,7 @@ fn no_link_read_reports_a_directory_as_io_error() {
 
     let error = read_working_tree_file_without_links(&repo, "directory").unwrap_err();
 
-    assert_eq!(error.code, "io_error");
+    assert_eq!(error.code, Code::IoError);
 }
 
 #[test]
@@ -121,7 +121,7 @@ fn no_link_read_reports_permission_denied_as_io_error() {
     let result = read_working_tree_file_without_links(&repo, "private.txt");
 
     fs::set_permissions(&path, original).unwrap();
-    assert_eq!(result.unwrap_err().code, "io_error");
+    assert_eq!(result.unwrap_err().code, Code::IoError);
 }
 
 #[test]
@@ -141,7 +141,7 @@ fn no_link_read_reports_a_fifo_as_an_io_error() {
 
     let result = read_tracked_working_tree_file(&repo, "pipe");
 
-    assert_eq!(result.unwrap_err().code, "io_error");
+    assert_eq!(result.unwrap_err().code, Code::IoError);
 }
 
 #[test]
@@ -180,7 +180,7 @@ macro_rules! rejects_invalid_path {
                     let error =
                         read_working_tree_file_without_links(&repo, $path).unwrap_err();
 
-                    assert_eq!(error.code, "not_found");
+                    assert_eq!(error.code, Code::NotFound);
                 }
             )*
         };

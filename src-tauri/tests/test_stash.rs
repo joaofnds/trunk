@@ -1,6 +1,7 @@
 mod common;
 
 use common::context::TestContext;
+use trunk_git::error::Code;
 
 // -- stash_save tests --
 
@@ -60,7 +61,7 @@ fn stash_save_on_clean_workdir_returns_error() {
         .build();
 
     let err = ctx.stash_save("test").unwrap_err();
-    assert_eq!(err.code, "nothing_to_stash");
+    assert_eq!(err.code, Code::NothingToStash);
     assert_eq!(err.message, "Nothing to stash. Stage changes first.");
 }
 
@@ -75,7 +76,7 @@ fn stash_save_with_unstaged_changes_only_returns_nothing_to_stash_and_preserves_
     std::fs::write(ctx.repo_path().join("untracked.txt"), "untracked").unwrap();
 
     let err = ctx.stash_save("test").unwrap_err();
-    assert_eq!(err.code, "nothing_to_stash");
+    assert_eq!(err.code, Code::NothingToStash);
     assert_eq!(err.message, "Nothing to stash. Stage changes first.");
     assert_eq!(ctx.list_stashes().unwrap().len(), 0);
 
@@ -185,7 +186,7 @@ fn stash_save_partially_staged_file_overlapping_refuses_with_cannot_separate_cha
     std::fs::write(ctx.repo_path().join("file.txt"), "unstaged edit\n").unwrap();
 
     let err = ctx.stash_save("test").unwrap_err();
-    assert_eq!(err.code, "cannot_separate_changes");
+    assert_eq!(err.code, Code::CannotSeparateChanges);
     assert!(
         err.message
             .contains("Cannot separate staged and unstaged changes in file.txt")
@@ -213,7 +214,7 @@ fn stash_save_staged_add_further_edited_in_worktree_refuses() {
     std::fs::write(ctx.repo_path().join("new.txt"), "diverged new content\n").unwrap();
 
     let err = ctx.stash_save("test").unwrap_err();
-    assert_eq!(err.code, "cannot_separate_changes");
+    assert_eq!(err.code, Code::CannotSeparateChanges);
     assert!(
         err.message
             .contains("Cannot separate staged and unstaged changes in new.txt")
@@ -247,7 +248,7 @@ fn stash_save_staged_deletion_with_the_file_recreated_unstaged_refuses() {
     .unwrap();
 
     let err = ctx.stash_save("test").unwrap_err();
-    assert_eq!(err.code, "cannot_separate_changes");
+    assert_eq!(err.code, Code::CannotSeparateChanges);
     assert!(
         err.message
             .contains("Cannot separate staged and unstaged changes in file.txt")
@@ -268,7 +269,7 @@ fn stash_save_names_a_staged_file_it_cannot_separate_when_its_name_is_not_utf8()
 
     let err = ctx.stash_save("named").unwrap_err();
 
-    assert_eq!(err.code, "cannot_separate_changes");
+    assert_eq!(err.code, Code::CannotSeparateChanges);
     assert!(err.message.contains(r"name-\xff"), "{}", err.message);
 }
 
@@ -327,7 +328,7 @@ fn stash_save_reports_the_entry_it_kept_when_the_worktree_cannot_be_cleaned() {
     let err = ctx.stash_save("test").unwrap_err();
     std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
 
-    assert_eq!(err.code, "stash_incomplete");
+    assert_eq!(err.code, Code::StashIncomplete);
     assert!(
         err.message.contains("still staged"),
         "the message must say the changes are still staged, got '{}'",
@@ -364,7 +365,7 @@ fn stash_save_never_writes_through_a_symlink_it_could_not_remove() {
     let err = ctx.stash_save("test").unwrap_err();
     std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
 
-    assert_eq!(err.code, "stash_incomplete");
+    assert_eq!(err.code, Code::StashIncomplete);
     ctx.assert_file_content("victim.txt", "never staged, never planned\n");
 }
 
@@ -447,7 +448,7 @@ fn stash_save_conflicted_index_returns_error() {
         .build();
 
     let err = ctx.stash_save("test").unwrap_err();
-    assert_eq!(err.code, "conflicted_index");
+    assert_eq!(err.code, Code::ConflictedIndex);
     assert_eq!(ctx.list_stashes().unwrap().len(), 0);
 }
 
@@ -456,7 +457,7 @@ fn stash_save_unborn_branch_returns_error() {
     let ctx = TestContext::new_empty();
 
     let err = ctx.stash_save("test").unwrap_err();
-    assert_eq!(err.code, "unborn_branch");
+    assert_eq!(err.code, Code::UnbornBranch);
 }
 
 // -- list_stashes tests --
@@ -582,7 +583,7 @@ fn stash_pop_with_conflicts_reports_conflict_state() {
 
     let err = ctx.stash_pop(&ctx.top_stash_oid()).unwrap_err();
 
-    assert_eq!(err.code, "conflict_state");
+    assert_eq!(err.code, Code::ConflictState);
     assert_eq!(ctx.list_stashes().unwrap().len(), 1);
 }
 
@@ -592,7 +593,7 @@ fn stash_apply_with_conflicts_reports_conflict_state() {
 
     let err = ctx.stash_apply(&ctx.top_stash_oid()).unwrap_err();
 
-    assert_eq!(err.code, "conflict_state");
+    assert_eq!(err.code, Code::ConflictState);
     assert_eq!(ctx.list_stashes().unwrap().len(), 1);
 }
 
@@ -667,7 +668,7 @@ mod stash_identity {
 
         let err = ctx.stash_drop(&oid).unwrap_err();
 
-        assert_eq!(err.code, "stash_not_found");
+        assert_eq!(err.code, Code::StashNotFound);
     }
 }
 
@@ -800,7 +801,7 @@ mod when_the_stash_changes_a_staged_file {
 
         let err = ctx.stash_apply(&ctx.top_stash_oid()).unwrap_err();
 
-        assert_eq!(err.code, "stash_overlaps_staged");
+        assert_eq!(err.code, Code::StashOverlapsStaged);
         assert!(err.message.contains("file.txt"), "{}", err.message);
     }
 
@@ -831,7 +832,7 @@ mod when_the_stash_changes_a_staged_file {
 
         let err = ctx.stash_apply(&ctx.top_stash_oid()).unwrap_err();
 
-        assert_eq!(err.code, "stash_overlaps_staged");
+        assert_eq!(err.code, Code::StashOverlapsStaged);
     }
 
     #[test]
@@ -885,7 +886,7 @@ mod when_a_conflict_is_in_progress {
 
         let err = ctx.stash_apply(&ctx.top_stash_oid()).unwrap_err();
 
-        assert_eq!(err.code, "unresolved_conflicts");
+        assert_eq!(err.code, Code::UnresolvedConflicts);
     }
 
     #[test]
@@ -920,7 +921,7 @@ mod when_an_unstaged_edit_is_in_the_way {
 
         let err = ctx.stash_apply(&ctx.top_stash_oid()).unwrap_err();
 
-        assert_eq!(err.code, "stash_overwrites_changes");
+        assert_eq!(err.code, Code::StashOverwritesChanges);
         assert!(err.message.contains("file.txt"), "{}", err.message);
     }
 
@@ -942,7 +943,7 @@ mod when_an_unstaged_edit_is_in_the_way {
 
         let err = ctx.stash_pop(&ctx.top_stash_oid()).unwrap_err();
 
-        assert_eq!(err.code, "stash_overwrites_changes");
+        assert_eq!(err.code, Code::StashOverwritesChanges);
         assert_eq!(ctx.list_stashes().unwrap().len(), 1);
     }
 }

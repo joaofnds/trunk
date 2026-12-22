@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use git2::{Commit, Oid, Repository};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::settings::BlameSettings;
 use super::{Blame, BlameQuery, Detection, IgnoreLists, blame};
@@ -102,7 +102,7 @@ impl Version {
             })
         })
         .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()))?
+        .map_err(|e| TrunkError::new(Code::SpawnError, e.to_string()))?
     }
 }
 

@@ -2,7 +2,7 @@ import { getContext, onDestroy, setContext } from "svelte";
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import { onAppEvent } from "./app-event.js";
 import { reportErrorToast } from "./error-report.js";
-import { isTrunkError, safeInvoke } from "./invoke.js";
+import { isTrunkError, safeInvoke, type TrunkError } from "./invoke.js";
 import { getScheduler, type Scheduler } from "./scheduler.js";
 import { clearErrorsSaying } from "./toast.svelte.js";
 
@@ -147,7 +147,10 @@ export function reportWriteFailure(
 	reportErrorToast(rejection, fallback);
 }
 
-const NO_CONNECTION = new Set(["machine_not_connected", "connection_ended"]);
+const NO_CONNECTION = new Set<TrunkError["code"]>([
+	"machine_not_connected",
+	"connection_ended",
+]);
 
 /** Whether a command was rejected because no connection reaches its machine, or
  *  the one it was sent on ended first. The tab of its repository says so by

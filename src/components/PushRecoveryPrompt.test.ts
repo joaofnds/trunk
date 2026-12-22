@@ -40,7 +40,7 @@ const MERGE_OP = { ...NONE_OP, op_type: "Merge" };
 
 const PUSH_TARGET = { remote: "origin", branch: "feature" };
 
-function err(code: string, message = "boom"): TrunkError {
+function err(code: TrunkError["code"], message = "boom"): TrunkError {
 	return { code, message };
 }
 
@@ -150,7 +150,7 @@ describe("PushRecoveryPrompt", () => {
 		);
 	});
 
-	it.each(["non_fast_forward", "push_lease_refused"])(
+	it.each(["non_fast_forward", "push_lease_refused"] as const)(
 		"pulls once from the banner of a push refused with %s, and pushes nothing",
 		async (code) => {
 			render(PushRecoveryPrompt, {
@@ -345,7 +345,7 @@ describe("PushRecoveryPrompt publishing a branch the remote lacks", () => {
 });
 
 describe("PushRecoveryPrompt actionless failures", () => {
-	it.each(["auth_failure", "remote_error"])(
+	it.each(["auth_failure", "remote_error"] as const)(
 		"shows a persistent message with only a dismiss control for %s",
 		async (code) => {
 			const rs = stateWith(err(code, "raw failure text"));
@@ -478,19 +478,22 @@ describe("PushRecoveryPrompt push target", () => {
 
 describe("PushRecoveryPrompt when the failed operation was not a push", () => {
 	it.each([
-		["a rejected fetch", "non_fast_forward", "fetch" as const],
+		["a rejected fetch", "non_fast_forward", "fetch"],
 		["a rejected unrecorded operation", "non_fast_forward", null],
-		["a pull with no upstream", "no_upstream", "pull" as const],
-	])("offers no recovery actions after %s", async (_name, code, failedOp) => {
-		const rs = stateWith(err(code), failedOp);
+		["a pull with no upstream", "no_upstream", "pull"],
+	] as const)(
+		"offers no recovery actions after %s",
+		async (_name, code, failedOp) => {
+			const rs = stateWith(err(code), failedOp);
 
-		render(PushRecoveryPrompt, { props: propsFor(rs) });
+			render(PushRecoveryPrompt, { props: propsFor(rs) });
 
-		await screen.findByRole("alert");
-		expect(screen.getByText("Dismiss")).toBeInTheDocument();
-		expect(screen.queryByText("Force Push")).toBeNull();
-		expect(screen.getAllByRole("button")).toHaveLength(1);
-	});
+			await screen.findByRole("alert");
+			expect(screen.getByText("Dismiss")).toBeInTheDocument();
+			expect(screen.queryByText("Force Push")).toBeNull();
+			expect(screen.getAllByRole("button")).toHaveLength(1);
+		},
+	);
 });
 
 describe("PushRecoveryPrompt while the menu talks to the remote", () => {
@@ -537,7 +540,7 @@ describe("PushRecoveryPrompt scoping and clearing", () => {
 	it.each([
 		["rebase_conflict", REBASE_OP],
 		["merge_conflict", MERGE_OP],
-	])(
+	] as const)(
 		"keeps a pull stopped on %s up only while that operation is in progress",
 		async (code, stopped) => {
 			let op: unknown = stopped;

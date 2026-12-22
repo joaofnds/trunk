@@ -2,7 +2,7 @@
 //! (`doc`) and the command layer (`commands::review`).
 
 use serde::{Deserialize, Serialize};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use ts_rs::TS;
 
 /// The thread state matrix's closed set (spec §2).
@@ -52,7 +52,7 @@ impl ThreadState {
             Ok(next)
         } else {
             Err(TrunkError::new(
-                "illegal_transition",
+                Code::IllegalTransition,
                 format!("thread is {}", self.as_str()),
             ))
         }
@@ -93,7 +93,7 @@ impl std::str::FromStr for ThreadState {
             "done" => Ok(Self::Done),
             "dismissed" => Ok(Self::Dismissed),
             other => Err(TrunkError::new(
-                "store",
+                Code::Store,
                 format!("corrupt thread row: unknown state {other:?}"),
             )),
         }
@@ -127,7 +127,7 @@ impl std::str::FromStr for Channel {
             "human" => Ok(Self::Human),
             "agent" => Ok(Self::Agent),
             other => Err(TrunkError::new(
-                "store",
+                Code::Store,
                 format!("corrupt row: unknown channel {other:?}"),
             )),
         }

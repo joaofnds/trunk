@@ -3,7 +3,7 @@ use std::io::Read;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 const FILE_NAME: &str = "trunk-updater.json";
 const MAX_RECORD_BYTES: u64 = 8 * 1024;
@@ -68,7 +68,7 @@ pub(super) fn save(dir: &Path, record: &Record) -> Result<(), TrunkError> {
 }
 
 fn unusable(message: &str) -> TrunkError {
-    TrunkError::new("update_record", message)
+    TrunkError::new(Code::UpdateRecord, message)
 }
 
 #[cfg(test)]

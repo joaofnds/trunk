@@ -1,7 +1,7 @@
 use git2::{Config, Repository};
 
 use super::{fetch_error, unsupported};
-use crate::error::TrunkError;
+use crate::error::{Code, TrunkError};
 
 pub(super) fn validate_configuration(
     repo: &Repository,
@@ -9,7 +9,7 @@ pub(super) fn validate_configuration(
 ) -> Result<Config, TrunkError> {
     if repo.state() != git2::RepositoryState::Clean {
         return Err(TrunkError::new(
-            "fetch_mid_operation",
+            Code::FetchMidOperation,
             "the repository has an unfinished Git operation",
         ));
     }

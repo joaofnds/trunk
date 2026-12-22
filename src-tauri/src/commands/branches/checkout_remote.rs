@@ -1,5 +1,5 @@
 use tauri::{AppHandle, Runtime};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_git::remote_tracking::spelled_by;
 
 use super::checkout::check_out_local;
@@ -48,7 +48,7 @@ pub fn checkout_remote_branch_inner(
 
     if !remote_ref.starts_with("refs/remotes/") {
         return Err(TrunkError::new(
-            "not_a_remote_branch",
+            Code::NotARemoteBranch,
             format!("'{remote_ref}' is not a remote branch"),
         ));
     }
@@ -88,7 +88,7 @@ impl Tracking {
             .find_map(|spec| spelled_by(&spec, remote_ref).map(|spelled| (spec, spelled)))
             .ok_or_else(|| {
                 TrunkError::new(
-                    "no_fetch_refspec",
+                    Code::NoFetchRefspec,
                     format!("No fetch refspec of '{remote}' writes '{remote_ref}'"),
                 )
             })?;
@@ -100,7 +100,7 @@ impl Tracking {
             .filter(|name| !name.is_empty())
             .ok_or_else(|| {
                 TrunkError::new(
-                    "not_a_remote_branch",
+                    Code::NotARemoteBranch,
                     format!("'{remote_ref}' names no branch of '{remote}'"),
                 )
             })?

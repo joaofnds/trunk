@@ -6,7 +6,7 @@
 
 use super::sqlite_error;
 use rusqlite::Connection;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 pub const CURRENT_VERSION: i64 = 16;
 
@@ -412,7 +412,7 @@ pub fn user_version(conn: &Connection) -> Result<i64, TrunkError> {
 pub fn version_guard(conn: &Connection) -> Result<(), TrunkError> {
     if user_version(conn)? > CURRENT_VERSION {
         return Err(TrunkError::new(
-            "store_newer",
+            Code::StoreNewer,
             "This review store was written by a newer version of Trunk. Restart Trunk to pick it up",
         ));
     }

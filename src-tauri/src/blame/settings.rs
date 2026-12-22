@@ -2,7 +2,7 @@ use std::io::ErrorKind;
 use std::path::Path;
 
 use git2::{ObjectType, Oid, Repository};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::ROOT_LIST;
 use crate::user_git::{UserConfig, UserGit, refusal};
@@ -33,7 +33,7 @@ impl BlameSettings {
     /// When the repository at `dir` will not open or git cannot read its configuration.
     pub(super) fn read(dir: &Path) -> Result<Self, TrunkError> {
         let repo = Repository::open(dir)?;
-        let config = UserConfig::read(dir, READ_BY_BLAME, "blame_error")?;
+        let config = UserConfig::read(dir, READ_BY_BLAME, Code::BlameError)?;
         let root = repo.workdir().unwrap_or_else(|| repo.path());
 
         let mut files = vec![
@@ -71,9 +71,9 @@ fn paths(dir: &Path, name: &str) -> Result<Vec<String>, TrunkError> {
     let output = UserGit::in_dir(dir)
         .args(["config", "--null", "--type=path", "--get-all", name])
         .output()
-        .map_err(|e| TrunkError::new("blame_error", e.to_string()))?;
+        .map_err(|e| TrunkError::new(Code::BlameError, e.to_string()))?;
     if !output.status.success() {
-        return Err(TrunkError::new("blame_error", refusal(&output)));
+        return Err(TrunkError::new(Code::BlameError, refusal(&output)));
     }
 
     Ok(String::from_utf8_lossy(&output.stdout)

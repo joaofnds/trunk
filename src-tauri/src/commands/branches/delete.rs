@@ -1,6 +1,6 @@
 use git2::BranchType;
 use tauri::{AppHandle, Manager, Runtime};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_git::worktree::WorktreeRemoval;
 
 use super::deletions::{Deletion, Deletions};
@@ -118,7 +118,7 @@ pub fn redo_branch_delete_inner(
 ) -> Result<DeletedBranch, TrunkError> {
     let stale = || {
         TrunkError::new(
-            "redo_stale",
+            Code::RedoStale,
             format!("The branch '{branch_name}' has moved since the undo, so it was not deleted"),
         )
     };
@@ -127,7 +127,7 @@ pub fn redo_branch_delete_inner(
         Ok(branch) => branch,
         Err(error) if error.code() == git2::ErrorCode::NotFound => {
             return Err(TrunkError::new(
-                "redo_missing",
+                Code::RedoMissing,
                 format!("The branch '{branch_name}' is already gone"),
             ));
         }
@@ -146,7 +146,7 @@ pub fn redo_branch_delete_inner(
         path,
     )
     .map_err(|error| {
-        if error.code == "git_modified" {
+        if error.code == Code::GitModified {
             stale()
         } else {
             error
@@ -169,7 +169,7 @@ fn delete_found(
         .and_then(|h| h.shorthand().ok().map(str::to_owned));
     if head_name.as_deref() == Some(branch_name) {
         return Err(TrunkError::new(
-            "cannot_delete_head",
+            Code::CannotDeleteHead,
             "Cannot delete the currently checked-out branch",
         ));
     }
@@ -180,7 +180,7 @@ fn delete_found(
         trunk_git::worktree::remove(repo, branch_name, worktree, &open_tabs(state_map))?;
         delete_unused(repo, branch, branch_name, state_map).map_err(|error| {
             TrunkError::new(
-                "branch_not_deleted",
+                Code::BranchNotDeleted,
                 format!(
                     "the worktree at {} was removed but the branch could not be deleted: {}",
                     worktree.path, error.message

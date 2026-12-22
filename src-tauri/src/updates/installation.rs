@@ -2,7 +2,7 @@ use std::path::{Component, Path};
 
 use tauri::utils::config::BundleType;
 use trunk_git::environment::Environment;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct Installation {
@@ -12,7 +12,7 @@ pub(super) struct Installation {
 
 pub(super) fn unsupported() -> TrunkError {
     TrunkError::new(
-        "update_unsupported",
+        Code::UpdateUnsupported,
         "Use the installer or package manager that installed Trunk. In-app updates are not enabled for this installation.",
     )
 }

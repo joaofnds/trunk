@@ -12,7 +12,7 @@ import { aSessionCommit } from "../__tests__/helpers/session-commit-fixture.js";
 import { aPinnedThread, aThread } from "../__tests__/helpers/thread-fixture.js";
 import { REPO_CHANGE_DELAY_MS } from "../lib/coalesced-task.js";
 import type { CommentResolution, Review } from "../lib/command-replies.js";
-import { invokesSettled } from "../lib/invoke.js";
+import { invokesSettled, type TrunkError } from "../lib/invoke.js";
 import {
 	createReviewComments,
 	type ReviewCommentsManager,
@@ -271,7 +271,7 @@ describe("refs-only review refresh", () => {
 });
 
 describe("an anchor lookup the review panel makes by itself", () => {
-	const CONNECTION_ENDED = {
+	const CONNECTION_ENDED: TrunkError = {
 		code: "connection_ended",
 		message: "The connection to delta ended before it answered.",
 	};

@@ -4,7 +4,7 @@ use ts_rs::TS;
 use serde::{Deserialize, Serialize};
 use tauri::State;
 use trunk_git::commit::{Signature, summary};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_git::remote_tracking::{Remotes, is_remote_head_alias};
 
 use super::on_repository;
@@ -48,7 +48,7 @@ pub fn get_rebase_todo_inner(
     let resolved_base = match target {
         RebasePreviewTarget::Commit { oid } => {
             let clicked = git2::Oid::from_str(oid)
-                .map_err(|e| TrunkError::new("invalid_oid", e.to_string()))?;
+                .map_err(|e| TrunkError::new(Code::InvalidOid, e.to_string()))?;
             let commit = repo.find_commit(clicked)?;
             if commit.parent_count() == 0 {
                 None
@@ -113,7 +113,7 @@ fn fork_point(
     branch: &str,
     source: git2::Oid,
 ) -> Result<git2::Oid, TrunkError> {
-    let failed = |e: git2::Error| TrunkError::new("fork_point_error", e.message().to_owned());
+    let failed = |e: git2::Error| TrunkError::new(Code::ForkPointError, e.message().to_owned());
 
     let theirs = repo
         .revparse_single(branch)
@@ -121,7 +121,7 @@ fn fork_point(
         .map_err(failed)?;
     match repo.merge_base(theirs.id(), source) {
         Err(e) if e.code() == git2::ErrorCode::NotFound => Err(TrunkError::new(
-            "fork_point_error",
+            Code::ForkPointError,
             format!("{branch} shares no history with the current branch"),
         )),
         result => result.map_err(failed),

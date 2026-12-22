@@ -1,5 +1,5 @@
 use tauri::{AppHandle, Runtime, State};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use ts_rs::TS;
 
 use super::on_repository;
@@ -56,7 +56,7 @@ pub fn merge_branch_begin_inner(
 fn start_merge(repo: &git2::Repository, branch: &str) -> Result<MergeBeginResult, TrunkError> {
     let work_tree = repo.workdir().ok_or_else(|| {
         TrunkError::new(
-            "merge_error",
+            Code::MergeError,
             "A bare repository has no work tree to merge into",
         )
     })?;
@@ -67,7 +67,7 @@ fn start_merge(repo: &git2::Repository, branch: &str) -> Result<MergeBeginResult
     let probe = UserGit::in_dir(work_tree)
         .args(["merge", "--ff-only", "--", branch])
         .output()
-        .map_err(|e| TrunkError::new("merge_error", e.to_string()))?;
+        .map_err(|e| TrunkError::new(Code::MergeError, e.to_string()))?;
     if probe.status.success() {
         return Ok(MergeBeginResult::FastForwarded);
     }
@@ -79,7 +79,7 @@ fn start_merge(repo: &git2::Repository, branch: &str) -> Result<MergeBeginResult
     let output = UserGit::in_dir(work_tree)
         .args(["merge", "--no-commit", "--", branch])
         .output()
-        .map_err(|e| TrunkError::new("merge_error", e.to_string()))?;
+        .map_err(|e| TrunkError::new(Code::MergeError, e.to_string()))?;
 
     if !output.status.success() {
         // A merge under --no-commit that started and still failed met a conflict. Its
@@ -88,12 +88,12 @@ fn start_merge(repo: &git2::Repository, branch: &str) -> Result<MergeBeginResult
         if started {
             return Ok(MergeBeginResult::Conflicts);
         }
-        return Err(TrunkError::new("merge_error", refusal(&output)));
+        return Err(TrunkError::new(Code::MergeError, refusal(&output)));
     }
 
     // Clean non-ff merge staged: read the default message git wrote verbatim.
     let message = std::fs::read_to_string(repo.path().join("MERGE_MSG"))
-        .map_err(|e| TrunkError::new("merge_error", e.to_string()))?;
+        .map_err(|e| TrunkError::new(Code::MergeError, e.to_string()))?;
     Ok(MergeBeginResult::Ready { message })
 }
 
@@ -192,9 +192,9 @@ pub fn merge_continue_inner(
         // never invokes). --cleanup=strip drops git's `# Conflicts:` comment block
         // so conflicted-merge bodies stay clean.
         let msg = message.ok_or_else(|| {
-            TrunkError::new("merge_error", "merge_continue requires a commit message")
+            TrunkError::new(Code::MergeError, "merge_continue requires a commit message")
         })?;
-        conclude_with_message(path_buf, msg, "merge_error")
+        conclude_with_message(path_buf, msg, Code::MergeError)
     })
 }
 
@@ -224,7 +224,7 @@ pub fn merge_abort_inner(path: &str, state_map: &OpenRepos) -> Result<(), TrunkE
     state_map.hold_for_git(path, |_| {
         UserGit::in_dir(path_buf)
             .args(["merge", "--abort"])
-            .run("merge_error")
+            .run(Code::MergeError)
     })
 }
 

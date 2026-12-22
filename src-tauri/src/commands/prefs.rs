@@ -34,7 +34,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use tauri::ipc::{Invoke, InvokeBody, InvokeError};
 use tauri::{AppHandle, Manager, Runtime};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use ts_rs::TS;
 
 pub(crate) const PREFS_FILE: &str = "trunk-prefs.json";
@@ -75,7 +75,7 @@ fn load_from_disk(data_dir: &Path) -> Result<HashMap<String, Value>, TrunkError>
     let raw = match fs::read_to_string(&path) {
         Ok(s) => s,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(HashMap::new()),
-        Err(e) => return Err(TrunkError::new("io", e.to_string())),
+        Err(e) => return Err(TrunkError::new(Code::Io, e.to_string())),
     };
     if let Ok(map) = serde_json::from_str(&raw) {
         Ok(map)
@@ -179,7 +179,7 @@ fn prefs_set_tabs_inner(
     // save makes an older writer stale.
     if writer == 0 || writer > cache.issued_tab_writer || writer < cache.last_tab_save.0 {
         return Err(TrunkError::new(
-            "tab_session_replaced",
+            Code::TabSessionReplaced,
             "The tab session has changed",
         ));
     }
@@ -213,7 +213,7 @@ fn write_preferences<const N: usize>(
         (key, previous)
     });
     let written = serde_json::to_string_pretty(&*map)
-        .map_err(|e| TrunkError::new("serialize", e.to_string()))
+        .map_err(|e| TrunkError::new(Code::Serialize, e.to_string()))
         .and_then(|json| atomic_write_json(&prefs_path(data_dir), &json));
     if written.is_err() {
         for (key, value) in previous {
@@ -291,10 +291,10 @@ struct TabSave {
 pub(crate) fn prefs_set_tabs<R: Runtime>(invoke: Invoke<R>) -> bool {
     let request = Activity::for_invoke(&invoke.message, "prefs_set_tabs").and_then(|activity| {
         let InvokeBody::Json(payload) = invoke.message.payload() else {
-            return Err(TrunkError::new("invalid_args", "Expected a JSON tab snapshot").into());
+            return Err(TrunkError::new(Code::InvalidArgs, "Expected a JSON tab snapshot").into());
         };
         let request = TabSave::deserialize(payload)
-            .map_err(|error| TrunkError::new("invalid_args", error.to_string()))?;
+            .map_err(|error| TrunkError::new(Code::InvalidArgs, error.to_string()))?;
         Ok((activity, request))
     });
     match request {
@@ -308,7 +308,7 @@ pub(crate) fn prefs_set_tabs<R: Runtime>(invoke: Invoke<R>) -> bool {
             invoke.resolver.respond_async(async move {
                 worker
                     .await
-                    .map_err(|error| TrunkError::new("spawn_error", error.to_string()))?
+                    .map_err(|error| TrunkError::new(Code::SpawnError, error.to_string()))?
                     .map_err(InvokeError::from)
             });
         }

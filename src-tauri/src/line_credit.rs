@@ -14,7 +14,7 @@ use ts_rs::TS;
 use git2::Oid;
 use serde::Serialize;
 use trunk_git::blob_reader::RevSpec;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_git::line_origin::{
     LineOrigin, OriginOptions, Refusal, UncommittedChange, Version, line_origins,
 };
@@ -112,12 +112,12 @@ pub fn side_of(side: &RevSpec) -> Result<Side, TrunkError> {
         RevSpec::Index => Ok(Side::Shown(ShownFile::Index)),
         RevSpec::WorkingTree => Ok(Side::Shown(ShownFile::WorkingTree)),
         RevSpec::Empty => Err(TrunkError::new(
-            "blame_rev",
+            Code::BlameRev,
             "This side of the view shows no file.",
         )),
         RevSpec::Commit { oid } => Oid::from_str(oid)
             .map(Side::Commit)
-            .map_err(|_| TrunkError::new("invalid_oid", format!("Not an object id: {oid}"))),
+            .map_err(|_| TrunkError::new(Code::InvalidOid, format!("Not an object id: {oid}"))),
     }
 }
 
@@ -225,7 +225,7 @@ impl ShownLines<'_> {
         let (first, last) = (*self.lines.start(), *self.lines.end());
         if first == 0 || first > last {
             return Err(TrunkError::new(
-                "invalid_range",
+                Code::InvalidRange,
                 format!("Lines {first} to {last} are no range of lines."),
             ));
         }
@@ -260,7 +260,7 @@ pub fn refuse_git_dir(path: &[u8]) -> Result<(), TrunkError> {
         .any(|part| part.eq_ignore_ascii_case(b".git"))
     {
         return Err(TrunkError::new(
-            "invalid_path",
+            Code::InvalidPath,
             format!(
                 "{} is inside Git's own directory.",
                 trunk_git::repository::display_git_path(path).0
@@ -273,7 +273,7 @@ pub fn refuse_git_dir(path: &[u8]) -> Result<(), TrunkError> {
 /// The error for a press or credit on text of `path` the view did not draw.
 pub(crate) fn version_changed(path: &str) -> TrunkError {
     TrunkError::new(
-        "version_changed",
+        Code::VersionChanged,
         format!("{path} changed since the view drew it."),
     )
 }
@@ -348,7 +348,7 @@ fn source_of(
     let blamed = answers.get(&(commit, path)).map_or(&[][..], Vec::as_slice);
     answer_for(blamed, line).ok_or_else(|| {
         TrunkError::new(
-            "blame_output",
+            Code::BlameOutput,
             format!("git blamed no line {line} at {}", &commit.to_string()[..7]),
         )
     })?
@@ -363,7 +363,7 @@ fn answer_for(runs: &[BlameRun], held: u32) -> Option<Result<RunSource, TrunkErr
     let offset = held - run.line;
     let Some(commit) = run.commit.clone() else {
         return Some(Err(TrunkError::new(
-            "blame_output",
+            Code::BlameOutput,
             "git credited a committed line to no commit",
         )));
     };

@@ -7,6 +7,7 @@ import {
 	RepoViewHost,
 	selectChangedLine,
 } from "../__tests__/helpers/repo-view-host.js";
+import type { TrunkError } from "../lib/invoke.js";
 import { toasts } from "../lib/toast.svelte.js";
 
 let host: RepoViewHost;
@@ -313,7 +314,7 @@ describe("RepoView staging selection", () => {
 			expect(screen.queryByText("first file content")).toBeNull();
 		});
 
-		it.each(["machine_not_connected", "connection_ended"])(
+		it.each(["machine_not_connected", "connection_ended"] as const)(
 			"keeps the diff it shows when the reload is rejected as %s",
 			async (code) => {
 				await openDiffThenReloadItRejectedAs({
@@ -356,10 +357,7 @@ describe("RepoView staging selection", () => {
 			expect(screen.getByText("index is locked")).toBeVisible();
 		});
 
-		async function openDiffThenReloadItRejectedAs(rejection: {
-			code: string;
-			message: string;
-		}) {
+		async function openDiffThenReloadItRejectedAs(rejection: TrunkError) {
 			const file = loadedFile("one", "first file content");
 			host.seedResponse("get_status", {
 				unstaged: [file],
@@ -395,7 +393,7 @@ describe("RepoView staging selection", () => {
 			]);
 		});
 
-		it.each(["machine_not_connected", "connection_ended"])(
+		it.each(["machine_not_connected", "connection_ended"] as const)(
 			"says nothing of one rejected as %s",
 			async (code) => {
 				await stageHunkWithStatusRejectedAs({
@@ -407,10 +405,7 @@ describe("RepoView staging selection", () => {
 			},
 		);
 
-		async function stageHunkWithStatusRejectedAs(rejection: {
-			code: string;
-			message: string;
-		}) {
+		async function stageHunkWithStatusRejectedAs(rejection: TrunkError) {
 			const file = loadedFile("one", "first file content");
 			host.seedResponse("get_status", {
 				unstaged: [file],
@@ -475,7 +470,7 @@ describe("RepoView current file", () => {
 			expect(screen.queryByText("current file content")).toBeNull();
 		});
 
-		it.each(["machine_not_connected", "connection_ended"])(
+		it.each(["machine_not_connected", "connection_ended"] as const)(
 			"keeps the file it shows when the reload is rejected as %s",
 			async (code) => {
 				await openCurrentFile();
@@ -511,10 +506,7 @@ describe("RepoView current file", () => {
 			await screen.findByText("current file content");
 		}
 
-		async function reloadCurrentFileRejectedAs(rejection: {
-			code: string;
-			message: string;
-		}) {
+		async function reloadCurrentFileRejectedAs(rejection: TrunkError) {
 			const reload = host.holdNextReply("open_current_file");
 			await host.emitRepoChanged({
 				repo: "/repo",

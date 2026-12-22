@@ -7,7 +7,7 @@ use std::sync::Mutex;
 use tauri::Manager;
 use tauri::async_runtime::block_on;
 use tauri::test::MockRuntime;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_lib::activity::Activity;
 use trunk_lib::commands::branches::{
     Deletions, branch_hold_inner, checkout_branch_inner, checkout_remote_branch_inner,
@@ -39,7 +39,7 @@ fn assert_reports_not_open<T: std::fmt::Debug>(
 ) {
     let err = seam(UNREGISTERED, &OpenRepos::default()).unwrap_err();
 
-    assert_eq!(err.code, "not_open");
+    assert_eq!(err.code, Code::NotOpen);
 }
 
 macro_rules! not_open_contract {
@@ -143,7 +143,7 @@ fn git_pull_reports_not_open_for_an_unregistered_repo() {
     ))
     .unwrap_err();
 
-    assert_eq!(err.code, "not_open");
+    assert_eq!(err.code, Code::NotOpen);
 }
 
 #[test]
@@ -152,7 +152,7 @@ fn git_push_reports_not_open_for_an_unregistered_repo() {
 
     let err = block_on(git_push_inner(&activity(), app.handle(), UNREGISTERED)).unwrap_err();
 
-    assert_eq!(err.code, "not_open");
+    assert_eq!(err.code, Code::NotOpen);
 }
 
 #[test]
@@ -170,7 +170,7 @@ fn git_push_force_reports_not_open_for_an_unregistered_repo() {
     ))
     .unwrap_err();
 
-    assert_eq!(err.code, "not_open");
+    assert_eq!(err.code, Code::NotOpen);
 }
 
 /// The `#[tauri::command]` wrappers hand the frontend a JSON string, not a
@@ -192,5 +192,5 @@ fn a_command_wrapper_carries_not_open_through_its_json() {
     ))
     .unwrap_err();
 
-    assert_eq!(error.code, "not_open");
+    assert_eq!(error.code, Code::NotOpen);
 }

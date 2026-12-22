@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use tauri::{AppHandle, Manager, Runtime};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::{
     Phase, UpdateState, UpdateStatus,
@@ -72,7 +72,7 @@ pub fn install<R: Runtime>(
     if candidate.update.install(bytes.as_slice()).is_err() {
         ask_for_manual_recovery(app, &candidate.update.version);
         return Err(TrunkError::new(
-            "update_recovery",
+            Code::UpdateRecovery,
             "Installation could not be confirmed; manual recovery is required",
         ));
     }
@@ -122,7 +122,7 @@ fn preflight<R: Runtime>(
 fn save_window_state<R: Runtime>(app: &AppHandle<R>) -> Result<(), TrunkError> {
     use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 
-    let unsaved = |message: &str| TrunkError::new("update_window_state", message);
+    let unsaved = |message: &str| TrunkError::new(Code::UpdateWindowState, message);
     let (saved, result) = std::sync::mpsc::sync_channel(1);
     let handle = app.clone();
     app.run_on_main_thread(move || {
@@ -179,7 +179,7 @@ fn ask_for_manual_recovery<R: Runtime>(app: &AppHandle<R>, version: &str) {
 }
 
 fn stale(message: &str) -> TrunkError {
-    TrunkError::new("update_stale", message)
+    TrunkError::new(Code::UpdateStale, message)
 }
 
 #[cfg(test)]

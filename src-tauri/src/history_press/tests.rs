@@ -283,7 +283,7 @@ fn refuses_a_press_on_a_version_the_view_did_not_draw() {
 
     assert_eq!(
         press_of(dir.path(), &query).unwrap_err().code,
-        "version_changed"
+        Code::VersionChanged
     );
 }
 
@@ -294,7 +294,7 @@ fn refuses_lines_past_the_end_of_the_file() {
 
     let error = press_of(dir.path(), &query(ShownFile::Head, "a.txt", 1..=2)).unwrap_err();
 
-    assert_eq!(error.code, "version_changed");
+    assert_eq!(error.code, Code::VersionChanged);
 }
 
 #[test]
@@ -558,7 +558,7 @@ mod file_history_starts {
             below(dir.path(), ShownFile::Head, b".git/config")
                 .unwrap_err()
                 .code,
-            "invalid_path"
+            Code::InvalidPath
         );
     }
 }

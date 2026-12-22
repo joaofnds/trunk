@@ -4,6 +4,7 @@
 mod common;
 
 use common::context::TestContext;
+use trunk_git::error::Code;
 use trunk_lib::commands::review::{SubmitThreadRequest, list_threads_inner, submit_thread_inner};
 use trunk_review::reviewdb::{self, Store, history::StateChange};
 use trunk_review::types::{Anchor, Channel, Delivery, Side, Source, ThreadState};
@@ -135,7 +136,7 @@ fn deleting_a_thread_deletes_its_history() {
     let left: i64 = store
         .read(|c| {
             c.query_row("SELECT count(*) FROM thread_history", [], |r| r.get(0))
-                .map_err(|e| trunk_git::error::TrunkError::new("sqlite", e.to_string()))
+                .map_err(|e| trunk_git::error::TrunkError::new(Code::Store, e.to_string()))
         })
         .unwrap();
 
@@ -185,7 +186,7 @@ fn a_history_row_in_a_state_it_does_not_know_fails_the_thread_read() {
 
     let err = list_threads_inner(&store, &canonical, None).unwrap_err();
 
-    assert_eq!(err.code, "store");
+    assert_eq!(err.code, Code::Store);
 }
 
 #[test]

@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_git::graph_input::GraphSnapshot;
 
 use super::commit_stats::CommitStatsCache;
@@ -214,14 +214,14 @@ impl CommitCache {
         let (session, published) = cache
             .session(path)
             .zip(cache.published(path))
-            .ok_or_else(|| TrunkError::new("not_open", "Repository not open"))?;
+            .ok_or_else(|| TrunkError::new(Code::NotOpen, "Repository not open"))?;
         let version = GraphVersion {
             revision: published.revision,
             checked: published.checked,
         };
         if expected.is_some_and(|expected| expected != version.revision) {
             return Err(TrunkError::new(
-                "graph_changed",
+                Code::GraphChanged,
                 "The graph revision changed",
             ));
         }

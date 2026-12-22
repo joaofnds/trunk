@@ -3,6 +3,7 @@ use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::task::{Context, Poll, Waker};
+use trunk_git::error::Code;
 
 use trunk_git::graph_input::GraphSource;
 
@@ -98,7 +99,7 @@ fn assert_reopening_drops_the_queued_rebuild(queue: Queue) {
     drop(gate);
     let error = tauri::async_runtime::block_on(queued).unwrap_err();
 
-    assert_eq!(error.code, "not_open");
+    assert_eq!(error.code, Code::NotOpen);
     assert!(
         !ran.load(Ordering::Acquire),
         "the closed session's queued closure ran in the reopened session"

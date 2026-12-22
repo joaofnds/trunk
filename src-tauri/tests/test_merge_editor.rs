@@ -2,6 +2,7 @@ mod common;
 
 use common::context::TestContext;
 use trunk_git::conflicted_file::MergeRegion;
+use trunk_git::error::Code;
 use trunk_lib::commands::merge_editor::{MergeBaseSelection, MergeBaseView, get_merge_base_inner};
 
 fn lines(text: &str) -> Vec<String> {
@@ -153,7 +154,7 @@ fn an_index_lock_keeps_the_working_copy_and_allows_an_edited_retry() {
     let err = ctx
         .save_merge_draft("file.txt", "approved draft", &revision)
         .unwrap_err();
-    assert_eq!(err.code, "stage_failed");
+    assert_eq!(err.code, Code::StageFailed);
     assert!(ctx.repo().index().unwrap().has_conflicts());
     assert_eq!(
         std::fs::read(ctx.repo_path().join("file.txt")).unwrap(),
@@ -187,13 +188,13 @@ fn a_binary_index_side_refuses_read_and_save_even_with_a_text_working_file() {
 
     assert_eq!(
         ctx.get_merge_sides("file.txt").unwrap_err().code,
-        "binary_conflict"
+        Code::BinaryConflict
     );
     assert_eq!(
         ctx.save_merge_draft("file.txt", "chosen", "")
             .unwrap_err()
             .code,
-        "binary_conflict"
+        Code::BinaryConflict
     );
     assert_eq!(std::fs::read(ctx.repo_path().join(path)).unwrap(), working);
     assert_eq!(repo.index().unwrap().get_path(path, 3).unwrap().id, binary);
@@ -346,7 +347,7 @@ fn a_working_edit_during_cleaning_is_preserved_without_a_stale_retry_revision() 
 
     let error = ctx.save_merge_result("file.txt", "chosen").unwrap_err();
 
-    assert_eq!(error.code, "conflict_changed");
+    assert_eq!(error.code, Code::ConflictChanged);
     assert!(error.working_revision.is_none());
     assert_eq!(
         std::fs::read(ctx.repo_path().join("file.txt")).unwrap(),
@@ -376,7 +377,7 @@ fn a_changed_clean_conversion_keeps_the_conflict_and_allows_a_fresh_save() {
 
     let error = ctx.save_merge_result("file.txt", draft).unwrap_err();
 
-    assert_eq!(error.code, "stage_failed");
+    assert_eq!(error.code, Code::StageFailed);
     assert!(ctx.repo().index().unwrap().has_conflicts());
     assert_eq!(
         std::fs::read(ctx.repo_path().join("file.txt")).unwrap(),
@@ -409,7 +410,7 @@ fn mark_keeps_the_conflict_when_its_clean_filter_changes_configuration() {
 
     let error = mark(&ctx, &confirmation).unwrap_err();
 
-    assert_eq!(error.code, "stage_failed");
+    assert_eq!(error.code, Code::StageFailed);
     assert!(ctx.repo().index().unwrap().has_conflicts());
     mark(&ctx, &prepare_mark(&ctx, &["file.txt"])).unwrap();
     assert_eq!(ctx.staged_bytes("file.txt"), b"CHOSEN\n");
@@ -484,7 +485,7 @@ fn a_literal_and_a_boolean_attribute_survive_git_displaying_the_same_name() {
 
         let error = ctx.save_merge_result("file.txt", content).unwrap_err();
 
-        assert_eq!(error.code, "stage_failed");
+        assert_eq!(error.code, Code::StageFailed);
         assert!(ctx.repo().index().unwrap().has_conflicts());
         assert_eq!(
             std::fs::read(ctx.repo_path().join(".git/calls")).unwrap(),
@@ -610,7 +611,7 @@ fn a_marker_attribute_change_invalidates_picks_built_for_the_old_regions() {
         ctx.save_merge_draft("file.txt", "draft", &revision)
             .unwrap_err()
             .code,
-        "conflict_changed"
+        Code::ConflictChanged
     );
     assert!(ctx.repo().index().unwrap().has_conflicts());
 }
@@ -701,7 +702,7 @@ fn manual_draft_preserves_the_index_and_new_working_bytes_if_the_file_changed() 
     let err = ctx
         .save_merge_draft("file.txt", "my draft", &revision)
         .unwrap_err();
-    assert_eq!(err.code, "conflict_changed");
+    assert_eq!(err.code, Code::ConflictChanged);
     assert_eq!(std::fs::read_to_string(file).unwrap(), "external edit");
     assert!(ctx.repo().index().unwrap().has_conflicts());
 }
@@ -727,7 +728,7 @@ fn manual_draft_is_refused_if_a_stage_changed_with_the_same_working_bytes() {
         ctx.save_merge_draft("file.txt", "draft", &revision)
             .unwrap_err()
             .code,
-        "conflict_changed"
+        Code::ConflictChanged
     );
     assert_eq!(std::fs::read(ctx.repo_path().join(path)).unwrap(), original);
     assert_eq!(repo.index().unwrap().get_path(path, 3).unwrap().id, oid);
@@ -888,7 +889,7 @@ fn get_merge_sides_reads_a_file_the_user_resolved_to_the_current_side_as_merged(
         trunk_lib::commands::merge_editor::MergeReadPurpose::Resolution,
         ctx.state_map(),
     );
-    assert_eq!(sidebar.unwrap_err().code, "no_conflict_regions");
+    assert_eq!(sidebar.unwrap_err().code, Code::NoConflictRegions);
     assert!(ctx.repo().index().unwrap().has_conflicts());
 
     assert_eq!(
@@ -969,7 +970,7 @@ fn get_merge_sides_refuses_a_file_missing_from_the_working_tree() {
 
     let err = ctx.get_merge_sides("file.txt").unwrap_err();
 
-    assert_eq!(err.code, "missing_file");
+    assert_eq!(err.code, Code::MissingFile);
 }
 
 /// Rewrites the conflict's two sides in the index as `mode`, standing in for a
@@ -1007,7 +1008,7 @@ fn get_merge_sides_refuses_a_conflict_between_two_links() {
         ctx.get_status().unwrap().conflicted[0].can_take_sides,
         Some(false)
     );
-    assert_eq!(err.code, "link_conflict");
+    assert_eq!(err.code, Code::LinkConflict);
 }
 
 #[test]
@@ -1018,7 +1019,7 @@ fn save_merge_result_refuses_a_conflict_between_two_links() {
 
     let err = ctx.save_merge_result("file.txt", "resolved").unwrap_err();
 
-    assert_eq!(err.code, "link_conflict");
+    assert_eq!(err.code, Code::LinkConflict);
     assert_eq!(
         std::fs::read(ctx.repo_path().join("file.txt")).unwrap(),
         before,
@@ -1045,7 +1046,7 @@ fn get_merge_sides_does_not_follow_a_link_in_the_working_tree() {
 
     let err = ctx.get_merge_sides("file.txt").unwrap_err();
 
-    assert_eq!(err.code, "missing_file");
+    assert_eq!(err.code, Code::MissingFile);
 }
 
 /// Read lossily, the replacement characters would be saved over the file.
@@ -1060,7 +1061,7 @@ fn get_merge_sides_refuses_a_working_file_that_is_not_utf8() {
 
     let err = ctx.get_merge_sides("file.txt").unwrap_err();
 
-    assert_eq!(err.code, "binary_conflict");
+    assert_eq!(err.code, Code::BinaryConflict);
 }
 
 /// Read as text, a conflict that never closes would be saved and staged with its
@@ -1076,7 +1077,7 @@ fn get_merge_sides_refuses_a_conflict_whose_markers_do_not_close() {
 
     let err = ctx.get_merge_sides("file.txt").unwrap_err();
 
-    assert_eq!(err.code, "unclosed_conflict");
+    assert_eq!(err.code, Code::UnclosedConflict);
 }
 
 /// Git writes markers of its default size when the attribute holds no usable size.
@@ -1205,7 +1206,7 @@ fn save_merge_result_preserves_a_link_that_replaced_the_working_copy() {
     let err = ctx
         .save_merge_draft("file.txt", "resolved content", &revision)
         .unwrap_err();
-    assert_eq!(err.code, "conflict_changed");
+    assert_eq!(err.code, Code::ConflictChanged);
     assert_eq!(std::fs::read_to_string(&secret).unwrap(), "secret");
     assert!(file.is_symlink());
     assert!(ctx.repo().index().unwrap().has_conflicts());
@@ -1237,7 +1238,7 @@ fn save_merge_result_refuses_a_file_inside_a_linked_directory() {
         .save_merge_draft("dir/file.txt", "resolved content", &revision)
         .unwrap_err();
 
-    assert_eq!(err.code, "conflict_changed");
+    assert_eq!(err.code, Code::ConflictChanged);
     assert_eq!(
         std::fs::read_to_string(outside.path().join("file.txt")).unwrap(),
         "secret"
@@ -1266,7 +1267,7 @@ fn get_merge_sides_refuses_a_binary_conflict() {
 
     let err = ctx.get_merge_sides("image.png").unwrap_err();
 
-    assert_eq!(err.code, "binary_conflict");
+    assert_eq!(err.code, Code::BinaryConflict);
 }
 
 /// A side that deleted the file has no blob. Read as empty text, taking that side
@@ -1292,7 +1293,7 @@ fn get_merge_sides_refuses_a_conflict_where_one_side_deleted_the_file() {
         ctx.get_status().unwrap().conflicted[0].can_take_sides,
         Some(false)
     );
-    assert_eq!(err.code, "delete_conflict");
+    assert_eq!(err.code, Code::DeleteConflict);
 }
 
 #[test]
@@ -1312,7 +1313,7 @@ fn get_merge_sides_refuses_a_conflict_where_the_current_side_deleted_the_file() 
 
     let err = ctx.get_merge_sides("file.txt").unwrap_err();
 
-    assert_eq!(err.code, "delete_conflict");
+    assert_eq!(err.code, Code::DeleteConflict);
 }
 
 /// The save path is reachable without the read path, from an editor opened on
@@ -1335,7 +1336,7 @@ fn save_merge_result_refuses_a_conflict_where_one_side_deleted_the_file() {
 
     let err = ctx.save_merge_result("file.txt", "").unwrap_err();
 
-    assert_eq!(err.code, "delete_conflict");
+    assert_eq!(err.code, Code::DeleteConflict);
     let kept = std::fs::read_to_string(ctx.repo_path().join("file.txt")).unwrap();
     assert_eq!(
         kept, "main content",
@@ -1343,7 +1344,7 @@ fn save_merge_result_refuses_a_conflict_where_one_side_deleted_the_file() {
     );
     assert_eq!(
         ctx.get_merge_sides("file.txt").unwrap_err().code,
-        "delete_conflict",
+        Code::DeleteConflict,
         "a refused save must leave the conflict in the index"
     );
 }
@@ -1373,7 +1374,7 @@ fn save_merge_result_refuses_once_the_conflict_is_gone() {
         .save_merge_result("file.txt", "resolved content")
         .unwrap_err();
 
-    assert_eq!(err.code, "not_conflicted");
+    assert_eq!(err.code, Code::NotConflicted);
     let restored = std::fs::read_to_string(ctx.repo_path().join("file.txt")).unwrap();
     assert_eq!(
         restored, "main content",
@@ -1430,7 +1431,7 @@ fn approving_a_marker_warning_cannot_stage_an_unrelated_edit_after_external_reso
 
     assert_eq!(
         mark(&ctx, &confirmation).unwrap_err().code,
-        "not_conflicted"
+        Code::NotConflicted
     );
     assert_eq!(ctx.staged_bytes("file.txt"), b"main content");
     assert_eq!(
@@ -1462,7 +1463,7 @@ fn changing_one_file_rejects_the_whole_confirmed_conflict_batch() {
 
     assert_eq!(
         mark(&ctx, &confirmation).unwrap_err().code,
-        "conflict_changed"
+        Code::ConflictChanged
     );
     let repo = ctx.repo();
     assert_eq!(repo.index().unwrap().conflicts().unwrap().count(), 2);
@@ -1555,7 +1556,7 @@ fn replacing_a_confirmed_file_with_an_identical_copy_requires_new_confirmation()
 
     assert_eq!(
         mark(&ctx, &confirmation).unwrap_err().code,
-        "conflict_changed"
+        Code::ConflictChanged
     );
     assert!(ctx.repo().index().unwrap().has_conflicts());
 }

@@ -2,7 +2,7 @@
 //! streams changes to the reviews visible to the agent through the caller's sink.
 
 use std::io::Write;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_review::reviewdb;
 
 /// Block on the store's doorbell and stream changes to the reviews visible to the agent.
@@ -38,7 +38,7 @@ pub fn watch(
         match event {
             reviewdb::events::StoreEvent::Refused => {
                 return Err(TrunkError::new(
-                    "store_newer",
+                    Code::StoreNewer,
                     "the store was migrated by a newer Trunk, so restart this watch with that binary",
                 ));
             }
@@ -52,7 +52,7 @@ pub fn watch(
                             out,
                             "{}",
                             serde_json::to_string(change)
-                                .map_err(|e| TrunkError::new("json", e.to_string()))?
+                                .map_err(|e| TrunkError::new(Code::Json, e.to_string()))?
                         )
                         .ok();
                     }
@@ -84,7 +84,7 @@ pub fn watch(
     _out: &mut dyn Write,
 ) -> Result<(), TrunkError> {
     Err(TrunkError::new(
-        "unsupported",
+        Code::Unsupported,
         "watch is not supported on this platform yet",
     ))
 }

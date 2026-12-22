@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_git::graph::CommitMemo;
 
 use super::graph_read::{GraphRead, read_graph};
@@ -78,7 +78,7 @@ impl OpenRepos {
                 .file_name()
                 .map_or(path, |n| n.to_str().unwrap_or(path));
 
-            TrunkError::new("not_open", format!("Repository not open: {name}"))
+            TrunkError::new(Code::NotOpen, format!("Repository not open: {name}"))
         })
     }
 

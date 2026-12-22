@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 use serde_json::Value;
 use trunk_git::environment::Environment;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_lib::headless::{self, Caller, Headless};
 use trunk_lib::state::TrafficLights;
 use trunk_lib::watcher::WatcherState;
@@ -35,7 +35,7 @@ impl ApplicationHarness {
             watcher: WatcherState::disabled(),
             releases: trunk_lib::ReleaseSource::new(|| async {
                 Err(TrunkError::new(
-                    "update_undelivered",
+                    Code::UpdateUndelivered,
                     "the test offers no releases",
                 ))
             }),

@@ -2,7 +2,7 @@ use std::future::Future;
 use std::path::Path;
 use std::process::{Output, Stdio};
 
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 /// What `program` printed when run with `arguments`, its input closed, as `ran`
 /// tells it.
@@ -58,5 +58,5 @@ pub(super) fn said(printed: &Output) -> String {
 
 /// A program this Mac was asked through that did not answer, and why.
 pub(super) fn unanswered(why: impl Into<String>) -> TrunkError {
-    TrunkError::new("sharing_unanswered", why)
+    TrunkError::new(Code::SharingUnanswered, why)
 }

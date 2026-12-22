@@ -3,7 +3,7 @@
 //! approved bytes on a separate inode. A late writer then updates the original.
 use super::super::{WorkingTreeEdit, no_link_open_options, open_parent};
 use super::write_error;
-use crate::error::TrunkError;
+use crate::error::{Code, TrunkError};
 use crate::macos_metadata::{
     FileAccess, FileAttributes, privatize_new_directory, verify_private_directory, withhold_access,
 };
@@ -57,7 +57,7 @@ impl WorkingTreeEdit<'_> {
             != self.directory.dir_metadata().map_err(write_error)?.dev()
         {
             return Err(TrunkError::new(
-                "merge_recovery_volume",
+                Code::MergeRecoveryVolume,
                 "The working file and Git directory are on different volumes. Copy your draft, save it in your editor, then stage this file in Trunk.",
             ));
         }
@@ -179,7 +179,7 @@ impl WorkingTreeEdit<'_> {
         let name = self.path.file_name;
         let retained = |error: io::Error| {
             TrunkError::new(
-                "conflict_changed",
+                Code::ConflictChanged,
                 format!(
                     "{} The working file changed during recovery ({error}). Compare the working file with {}.",
                     reason.message,

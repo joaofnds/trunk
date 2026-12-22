@@ -1,11 +1,12 @@
 use super::followed;
 use crate::history_press::LineSpan;
+use trunk_git::error::Code;
 
 const fn span(first: u32, last: u32) -> LineSpan {
     LineSpan { first, last }
 }
 
-fn refusal(span: LineSpan) -> String {
+fn refusal(span: LineSpan) -> Code {
     followed(span).unwrap_err().code
 }
 
@@ -21,10 +22,10 @@ fn follows_one_line() {
 
 #[test]
 fn refuses_a_span_from_line_zero() {
-    assert_eq!(refusal(span(0, 2)), "invalid_range");
+    assert_eq!(refusal(span(0, 2)), Code::InvalidRange);
 }
 
 #[test]
 fn refuses_a_span_that_ends_before_it_starts() {
-    assert_eq!(refusal(span(3, 2)), "invalid_range");
+    assert_eq!(refusal(span(3, 2)), Code::InvalidRange);
 }

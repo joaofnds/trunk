@@ -2,7 +2,7 @@ use std::path::Path;
 
 use tauri::{AppHandle, Runtime};
 use trunk_git::blob_reader::WorkingTreeFile;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_review::reviewdb::{Store, drafts, minted, now_secs, pins, reviews, threads};
 
 use super::repo_reviews::RepoReviews;
@@ -235,7 +235,7 @@ pub fn submit_current_file_thread_inner(
     now: i64,
 ) -> Result<String, TrunkError> {
     let repo = git2::Repository::open(repo_path).map_err(TrunkError::from)?;
-    let not_text = || TrunkError::new("not_found", format!("{file_path} is not text"));
+    let not_text = || TrunkError::new(Code::NotFound, format!("{file_path} is not text"));
     let text_of_file =
         match trunk_git::blob_reader::read_tracked_working_tree_file(&repo, file_path)? {
             WorkingTreeFile::Binary { .. } => return Err(not_text()),

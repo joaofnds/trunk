@@ -9,7 +9,7 @@ use super::{repo_key, sqlite_error};
 use rusqlite::Connection;
 use serde::Serialize;
 use std::path::Path;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use ts_rs::TS;
 
 #[derive(Debug, Serialize, Clone, Copy, PartialEq, Eq, TS)]
@@ -270,7 +270,7 @@ pub fn rename(
 /// The repo a review belongs to is part of its address, not just a filter: a
 /// command authorized for one repo must not reach a review in another.
 fn not_found(id: &str) -> TrunkError {
-    TrunkError::new("not_found", format!("no review with id {id}"))
+    TrunkError::new(Code::NotFound, format!("no review with id {id}"))
 }
 
 fn belongs_to(conn: &Connection, repo_path: &Path, id: &str) -> Result<(), TrunkError> {
@@ -429,7 +429,7 @@ pub fn set_active_checked(
     belongs_to(conn, repo_path, review_id)?;
     if get(conn, review_id)?.is_some_and(|review| review.archived) {
         return Err(TrunkError::new(
-            "archived",
+            Code::Archived,
             "Unarchive this review before making it active",
         ));
     }

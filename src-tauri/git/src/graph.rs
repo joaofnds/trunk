@@ -531,6 +531,7 @@ pub fn snapshot(
 mod tests {
     use super::capture_with_worktree_reader;
     use super::{CommitMemo, WalkedCommit, walk_order, walk_tips};
+    use crate::error::Code;
     use crate::graph_input::{CapturedGraph, GraphSource};
     use std::sync::Arc;
 
@@ -760,7 +761,7 @@ mod tests {
             .push_glob("refs/heads")
             .map_err(|error| error.code());
         assert_eq!(libgit2, Err(git2::ErrorCode::NotFound));
-        assert_eq!(ported, Err("git_not_found".to_owned()));
+        assert_eq!(ported, Err(Code::GitNotFound));
     }
 
     #[test]

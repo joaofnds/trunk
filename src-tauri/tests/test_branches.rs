@@ -1,6 +1,7 @@
 mod common;
 
 use common::context::TestContext;
+use trunk_git::error::Code;
 use trunk_lib::state::OpenRepos;
 
 #[test]
@@ -107,7 +108,7 @@ fn checkout_of_a_branch_a_linked_worktree_holds_leaves_this_worktree_untouched()
 
     let error = ctx.checkout_branch("feat").unwrap_err();
 
-    assert_eq!(error.code, "branch_in_worktree");
+    assert_eq!(error.code, Code::BranchInWorktree);
     assert!(
         error.message.contains(&holder.display().to_string()),
         "the refusal names where the branch is checked out: {}",
@@ -129,7 +130,7 @@ fn checkout_of_a_branch_a_linked_worktree_is_bisecting_leaves_this_worktree_unto
 
     let error = ctx.checkout_branch("feat").unwrap_err();
 
-    assert_eq!(error.code, "branch_in_worktree");
+    assert_eq!(error.code, Code::BranchInWorktree);
     ctx.assert_head_at("main");
     ctx.assert_file_content("a", "base");
 }
@@ -141,7 +142,7 @@ fn checkout_in_a_linked_worktree_of_the_main_worktrees_branch_leaves_it_untouche
 
     let error = ctx.checkout_branch_in(&linked, "main").unwrap_err();
 
-    assert_eq!(error.code, "branch_in_worktree");
+    assert_eq!(error.code, Code::BranchInWorktree);
     let wt = git2::Repository::open(&linked).unwrap();
     assert_eq!(wt.head().unwrap().shorthand().ok(), Some("feat"));
     assert_eq!(std::fs::read_to_string(linked.join("a")).unwrap(), "feat");
@@ -205,7 +206,7 @@ fn create_branch_duplicate_fails() {
     );
     assert_eq!(
         result.unwrap_err().code,
-        "branch_exists",
+        Code::BranchExists,
         "expected branch_exists code for duplicate branch"
     );
 }
@@ -226,7 +227,7 @@ fn checkout_branch_blocked_by_local_edits_reports_dirty_workdir() {
 
     let err = ctx.checkout_branch("feat").unwrap_err();
 
-    assert_eq!(err.code, "dirty_workdir");
+    assert_eq!(err.code, Code::DirtyWorkdir);
 }
 
 #[test]
@@ -311,7 +312,7 @@ fn delete_head_branch_fails() {
     // Try to delete main (which is HEAD)
     let result = ctx.delete_branch("main");
     assert!(result.is_err(), "deleting HEAD branch should fail");
-    assert_eq!(result.unwrap_err().code, "cannot_delete_head");
+    assert_eq!(result.unwrap_err().code, Code::CannotDeleteHead);
 }
 
 #[test]
@@ -445,7 +446,7 @@ fn restore_leaves_a_branch_made_since_under_the_same_name_alone() {
 
     let error = ctx.restore_branch(&deleted).unwrap_err();
 
-    assert_eq!(error.code, "branch_exists");
+    assert_eq!(error.code, Code::BranchExists);
     assert_eq!(ctx.resolve_ref("feature").unwrap(), remade);
     assert_eq!(
         branch_config(&ctx, "feature"),
@@ -462,7 +463,7 @@ fn restore_reports_a_name_a_branch_made_since_has_taken_a_folder_of() {
 
     let error = ctx.restore_branch(&deleted).unwrap_err();
 
-    assert_eq!(error.code, "branch_exists");
+    assert_eq!(error.code, Code::BranchExists);
     ctx.assert_branch_not_exists("feature");
 }
 
@@ -475,7 +476,7 @@ fn restore_reports_a_commit_the_repository_no_longer_has() {
 
     let error = ctx.restore_branch(&deleted).unwrap_err();
 
-    assert_eq!(error.code, "restore_missing");
+    assert_eq!(error.code, Code::RestoreMissing);
     ctx.assert_branch_not_exists("feature");
     assert_eq!(branch_config(&ctx, "feature"), []);
 }
@@ -489,7 +490,7 @@ fn a_delete_already_undone_is_not_put_back_twice() {
 
     let error = ctx.restore_branch(&deleted).unwrap_err();
 
-    assert_eq!(error.code, "restore_missing");
+    assert_eq!(error.code, Code::RestoreMissing);
     ctx.assert_branch_not_exists("feature");
 }
 
@@ -503,7 +504,7 @@ fn a_delete_made_in_one_tab_is_not_put_back_through_another() {
 
     let error = ctx.restore_branch(&deleted).unwrap_err();
 
-    assert_eq!(error.code, "restore_missing");
+    assert_eq!(error.code, Code::RestoreMissing);
     ctx.assert_branch_not_exists("feature");
 }
 
@@ -539,7 +540,7 @@ fn restore_refuses_once_head_has_moved_since_undo_was_pressed() {
         .restore_branch_seen_at(&deleted, Some(&seen))
         .unwrap_err();
 
-    assert_eq!(error.code, "undo_stale");
+    assert_eq!(error.code, Code::UndoStale);
     ctx.assert_branch_not_exists("feature");
 }
 
@@ -609,7 +610,7 @@ fn a_delete_refuses_a_repeated_setting_written_once_with_no_value_and_changes_no
 
     let error = ctx.delete_branch("feature").unwrap_err();
 
-    assert_eq!(error.code, "settings_unsupported");
+    assert_eq!(error.code, Code::SettingsUnsupported);
     ctx.assert_branch_exists("feature");
     assert_eq!(
         branch_config(&ctx, "feature"),
@@ -625,7 +626,7 @@ fn a_delete_the_config_refuses_leaves_the_branch_and_its_settings() {
 
     let error = ctx.delete_branch("feature").unwrap_err();
 
-    assert_eq!(error.code, "git_locked");
+    assert_eq!(error.code, Code::GitLocked);
     ctx.assert_branch_exists("feature");
     assert_eq!(
         branch_config(&ctx, "feature"),
@@ -650,7 +651,7 @@ fn a_restore_the_config_refuses_leaves_no_branch_and_can_be_tried_again() {
     drop(lock);
     ctx.restore_branch(&deleted).unwrap();
 
-    assert_eq!(error.code, "git_locked");
+    assert_eq!(error.code, Code::GitLocked);
     assert!(!left_behind, "the refused restore left the branch behind");
     assert_eq!(
         branch_config(&ctx, "feature"),
@@ -674,7 +675,7 @@ fn a_delete_git_refuses_puts_back_every_setting_it_had_removed() {
 
     let error = ctx.delete_branch("feature").unwrap_err();
 
-    assert_eq!(error.code, "git_locked");
+    assert_eq!(error.code, Code::GitLocked);
     ctx.assert_branch_exists("feature");
     assert_eq!(
         branch_config(&ctx, "feature"),
@@ -721,7 +722,7 @@ fn a_restore_git_refuses_leaves_none_of_the_settings_it_wrote() {
 
     let error = ctx.restore_branch(&deleted).unwrap_err();
 
-    assert_eq!(error.code, "git_locked");
+    assert_eq!(error.code, Code::GitLocked);
     assert_eq!(branch_config(&ctx, "feature"), []);
 }
 
@@ -741,7 +742,7 @@ fn a_rename_git_refuses_keeps_every_setting_under_the_old_name() {
 
     let error = ctx.rename_branch("feature", "renamed").unwrap_err();
 
-    assert_eq!(error.code, "git_locked");
+    assert_eq!(error.code, Code::GitLocked);
     ctx.assert_branch_exists("feature");
     assert_eq!(
         branch_config(&ctx, "feature"),
@@ -763,7 +764,7 @@ fn a_rename_the_config_refuses_leaves_the_branch_under_its_old_name() {
 
     let error = ctx.rename_branch("feature", "renamed").unwrap_err();
 
-    assert_eq!(error.code, "git_locked");
+    assert_eq!(error.code, Code::GitLocked);
     ctx.assert_branch_exists("feature");
     ctx.assert_branch_not_exists("renamed");
     assert_eq!(
@@ -794,7 +795,7 @@ fn redo_keeps_a_branch_that_moved_since_the_undo() {
 
     let error = ctx.redo_branch_delete("feature", &deleted.tip).unwrap_err();
 
-    assert_eq!(error.code, "redo_stale");
+    assert_eq!(error.code, Code::RedoStale);
     assert_eq!(ctx.resolve_ref("feature").unwrap(), main);
 }
 
@@ -807,7 +808,7 @@ fn redo_keeps_a_restored_branch_the_user_has_since_checked_out() {
 
     let error = ctx.redo_branch_delete("feature", &deleted.tip).unwrap_err();
 
-    assert_eq!(error.code, "cannot_delete_head");
+    assert_eq!(error.code, Code::CannotDeleteHead);
     assert_eq!(ctx.resolve_ref("feature").unwrap(), deleted.tip);
 }
 
@@ -818,7 +819,7 @@ fn redo_reports_a_branch_that_is_already_gone() {
 
     let error = ctx.redo_branch_delete("feature", &deleted.tip).unwrap_err();
 
-    assert_eq!(error.code, "redo_missing");
+    assert_eq!(error.code, Code::RedoMissing);
 }
 
 fn set_branch_config(ctx: &TestContext, branch: &str, entries: &[(&str, &str)]) {
@@ -989,7 +990,7 @@ fn commits_only_on_refuses_a_branch_the_repository_does_not_have() {
 
     let error = ctx.commits_only_on("missing").unwrap_err();
 
-    assert_eq!(error.code, "git_not_found");
+    assert_eq!(error.code, Code::GitNotFound);
 }
 
 #[test]
@@ -1132,7 +1133,7 @@ mod creating_a_branch_over_uncommitted_changes {
 
         let err = ctx.create_branch("topic", Some(&feat)).unwrap_err();
 
-        assert_eq!(err.code, "dirty_workdir");
+        assert_eq!(err.code, Code::DirtyWorkdir);
         ctx.assert_branch_not_exists("topic");
         ctx.assert_head_at("main");
         ctx.assert_file_content("a", "edit");
@@ -1155,7 +1156,7 @@ mod creating_a_branch_over_uncommitted_changes {
 
         let err = ctx.create_branch("topic", Some(&feat)).unwrap_err();
 
-        assert_eq!(err.code, "dirty_workdir");
+        assert_eq!(err.code, Code::DirtyWorkdir);
         ctx.assert_branch_not_exists("topic");
         ctx.assert_head_at("main");
         ctx.assert_file_content("d", "untracked");
@@ -1163,7 +1164,7 @@ mod creating_a_branch_over_uncommitted_changes {
 
     mod refuses_a_name_before_the_tree_moves {
         use super::*;
-        use trunk_git::error::TrunkError;
+        use trunk_git::error::{Code, TrunkError};
 
         fn refused(
             name: &str,
@@ -1194,7 +1195,7 @@ mod creating_a_branch_over_uncommitted_changes {
             let (ctx, err) = refused("feat/x", None, false);
             ctx.assert_branch_not_exists("feat/x");
             ctx.assert_file_content("a", "base");
-            assert_eq!(err.code, "branch_exists");
+            assert_eq!(err.code, Code::BranchExists);
             assert!(err.message.contains("'feat'"), "{}", err.message);
         }
 
@@ -1212,7 +1213,7 @@ mod creating_a_branch_over_uncommitted_changes {
 
             let err = ctx.create_branch("Feat/x", Some(&feat)).unwrap_err();
 
-            assert_eq!(err.code, "branch_exists");
+            assert_eq!(err.code, Code::BranchExists);
             assert!(err.message.contains("'feat'"), "{}", err.message);
             ctx.assert_file_content("a", "base");
         }
@@ -1222,21 +1223,21 @@ mod creating_a_branch_over_uncommitted_changes {
             let (ctx, err) = refused("x", Some("x/y"), false);
             ctx.assert_branch_not_exists("x");
             ctx.assert_file_content("a", "base");
-            assert_eq!(err.code, "branch_exists");
+            assert_eq!(err.code, Code::BranchExists);
             assert!(err.message.contains("'x/y'"), "{}", err.message);
         }
 
         #[test]
         fn when_the_name_is_invalid() {
             let (ctx, err) = refused("bad..name", None, false);
-            assert_eq!(err.code, "invalid_branch_name");
+            assert_eq!(err.code, Code::InvalidBranchName);
             ctx.assert_file_content("a", "base");
         }
 
         #[test]
         fn when_the_name_is_taken_on_a_conflicting_tree() {
             let (ctx, err) = refused("feat", None, true);
-            assert_eq!(err.code, "branch_exists");
+            assert_eq!(err.code, Code::BranchExists);
             ctx.assert_file_content("a", "edit");
         }
     }
@@ -1354,6 +1355,7 @@ fn resolve_ref_fails_for_nonexistent_ref() {
 
 mod deleting_a_branch_a_linked_worktree_holds {
     use super::common::context::TestContext;
+    use trunk_git::error::Code;
     use trunk_git::worktree::{BranchHold, Refusal, RemovalRisk, WorktreeRemoval};
 
     fn repo_with_branch(branch: &str) -> TestContext {
@@ -1465,7 +1467,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
                     let result =
                         ctx.delete_branch_removing("wt-branch", &removal("wt", &path, false));
 
-                    assert_eq!(result.unwrap_err().code, "worktree_at_risk");
+                    assert_eq!(result.unwrap_err().code, Code::WorktreeAtRisk);
                     ctx.assert_branch_exists("wt-branch");
                     assert_eq!(snapshot(&ctx, &path), before);
                 }
@@ -1714,7 +1716,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
                 .delete_branch_removing("wt-branch", &removal("wt", &path, true))
                 .unwrap_err();
 
-            assert_eq!(error.code, "worktree_partly_removed");
+            assert_eq!(error.code, Code::WorktreePartlyRemoved);
             assert!(
                 error
                     .message
@@ -1737,7 +1739,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
                 .delete_branch_removing("wt-branch", &removal("wt", &path, false))
                 .unwrap_err();
 
-            assert_eq!(error.code, "worktree_partly_removed");
+            assert_eq!(error.code, Code::WorktreePartlyRemoved);
             ctx.assert_branch_exists("wt-branch");
         }
     }
@@ -1762,8 +1764,8 @@ mod deleting_a_branch_a_linked_worktree_holds {
         let removing = ctx.delete_branch_removing("wt-branch", &removal("wt", path, true));
 
         assert_eq!(hold, expected);
-        assert_eq!(plain.unwrap_err().code, "worktree_changed");
-        assert_eq!(removing.unwrap_err().code, "worktree_refused");
+        assert_eq!(plain.unwrap_err().code, Code::WorktreeChanged);
+        assert_eq!(removing.unwrap_err().code, Code::WorktreeRefused);
         ctx.assert_branch_exists("wt-branch");
         assert_eq!(snapshot(ctx, path), before);
     }
@@ -1957,7 +1959,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
                     },
                     "{side}"
                 );
-                assert_eq!(result.unwrap_err().code, "worktree_changed");
+                assert_eq!(result.unwrap_err().code, Code::WorktreeChanged);
                 ctx.assert_branch_exists(side);
             }
         }
@@ -2151,7 +2153,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
                 reason: Refusal::SeveralHolders,
             }
         );
-        assert_eq!(result.unwrap_err().code, "cannot_delete_head");
+        assert_eq!(result.unwrap_err().code, Code::CannotDeleteHead);
         assert_eq!(worktree_names(&ctx), ["wt"]);
     }
 
@@ -2170,7 +2172,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
                 reason: Refusal::CheckedOut,
             }
         );
-        assert_eq!(result.unwrap_err().code, "worktree_changed");
+        assert_eq!(result.unwrap_err().code, Code::WorktreeChanged);
         ctx.assert_branch_exists("main");
     }
 
@@ -2190,7 +2192,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
                 reason: Refusal::Rebasing,
             }
         );
-        assert_eq!(result.unwrap_err().code, "worktree_changed");
+        assert_eq!(result.unwrap_err().code, Code::WorktreeChanged);
         ctx.assert_branch_exists("main");
     }
 
@@ -2207,7 +2209,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
         let result =
             trunk_git::worktree::remove(&from_third, "main", &removal("wt", &path, true), &[]);
 
-        assert_eq!(result.unwrap_err().code, "worktree_refused");
+        assert_eq!(result.unwrap_err().code, Code::WorktreeRefused);
         assert!(path.join("README.md").exists());
     }
 
@@ -2227,7 +2229,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
                 reason: Refusal::Bisecting,
             }
         );
-        assert_eq!(result.unwrap_err().code, "worktree_changed");
+        assert_eq!(result.unwrap_err().code, Code::WorktreeChanged);
         ctx.assert_branch_exists("wt-branch");
     }
 
@@ -2251,7 +2253,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
                     reason: Refusal::Rebasing,
                 }
             );
-            assert_eq!(result.unwrap_err().code, "worktree_changed");
+            assert_eq!(result.unwrap_err().code, Code::WorktreeChanged);
             assert!(finished.status.success(), "{finished:?}");
             ctx.assert_branch_exists("wt-branch");
         }
@@ -2272,7 +2274,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
                     reason: Refusal::Bisecting,
                 }
             );
-            assert_eq!(result.unwrap_err().code, "worktree_changed");
+            assert_eq!(result.unwrap_err().code, Code::WorktreeChanged);
             ctx.assert_branch_exists("wt-branch");
         }
     }
@@ -2324,7 +2326,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
 
         let result = ctx.delete_branch_removing("wt-branch", &offered);
 
-        assert_eq!(result.unwrap_err().code, "worktree_changed");
+        assert_eq!(result.unwrap_err().code, Code::WorktreeChanged);
         assert_eq!(worktree_names(&ctx), ["wt", "wt2"]);
         assert!(path.join("README.md").exists());
     }
@@ -2341,7 +2343,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
 
         let result = ctx.delete_branch_removing("wt-branch", &removal("wt", &path, true));
 
-        assert_eq!(result.unwrap_err().code, "git_not_found");
+        assert_eq!(result.unwrap_err().code, Code::GitNotFound);
         assert_eq!(worktree_names(&ctx), ["wt"]);
     }
 
@@ -2355,7 +2357,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
             .delete_branch_removing("wt-branch", &removal("wt", &path, false))
             .unwrap_err();
 
-        assert_eq!(error.code, "branch_not_deleted");
+        assert_eq!(error.code, Code::BranchNotDeleted);
         assert!(!path.exists());
         ctx.assert_branch_exists("wt-branch");
     }
@@ -2371,7 +2373,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
 
         let result = ctx.delete_branch("wt-branch");
 
-        assert_eq!(result.unwrap_err().code, "worktree_changed");
+        assert_eq!(result.unwrap_err().code, Code::WorktreeChanged);
         ctx.assert_branch_exists("wt-branch");
     }
 
@@ -2632,7 +2634,7 @@ mod checking_out_a_remote_branch {
             .checkout_remote_branch("refs/remotes/origin/topic")
             .unwrap_err();
 
-        assert_eq!(err.code, "dirty_workdir");
+        assert_eq!(err.code, Code::DirtyWorkdir);
         ctx.assert_branch_not_exists("topic");
         ctx.assert_head_at("main");
         ctx.assert_file_content("a", "edit");
@@ -2653,7 +2655,7 @@ mod checking_out_a_remote_branch {
 
         let err = ctx.checkout_remote_branch("origin/topic").unwrap_err();
 
-        assert_eq!(err.code, "not_a_remote_branch");
+        assert_eq!(err.code, Code::NotARemoteBranch);
         ctx.assert_branch_not_exists("topic");
         ctx.assert_head_at("main");
     }
@@ -2698,7 +2700,7 @@ mod checking_out_a_remote_branch {
                 .checkout_remote_branch("refs/remotes/origin/topic")
                 .unwrap_err();
 
-            assert_eq!(err.code, "branch_in_worktree");
+            assert_eq!(err.code, Code::BranchInWorktree);
             ctx.assert_head_at("main");
             ctx.assert_file_content("a", "base");
         }
@@ -2712,7 +2714,7 @@ mod checking_out_a_remote_branch {
                 .checkout_remote_branch("refs/remotes/origin/topic")
                 .unwrap_err();
 
-            assert_eq!(err.code, "dirty_workdir");
+            assert_eq!(err.code, Code::DirtyWorkdir);
             ctx.assert_head_at("main");
             ctx.assert_file_content("a", "edit");
         }

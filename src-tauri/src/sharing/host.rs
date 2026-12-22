@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::agent;
 use super::folders::Folders;
@@ -52,7 +52,7 @@ pub fn host(
     }
     let program = program().map_err(|error| {
         TrunkError::new(
-            "no_program",
+            Code::NoProgram,
             format!("Trunk cannot tell where it runs from: {error}"),
         )
     })?;

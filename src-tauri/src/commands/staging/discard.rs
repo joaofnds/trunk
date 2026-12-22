@@ -3,7 +3,7 @@ use std::path::Path;
 
 use git2::{Status, StatusOptions};
 use tauri::State;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_git::staging::{
     DiscardBatch, EmptyParent, ensure_no_conflicts, git_path, selected_paths,
 };
@@ -95,7 +95,7 @@ pub fn discard_files_inner(
                 .remove_untracked(file_path, EmptyParent::Keep)
                 .map_err(|e| {
                     TrunkError::new(
-                        "io_error",
+                        Code::IoError,
                         format!("Failed to delete {}: {e}", file_path.display()),
                     )
                 })?;
@@ -145,7 +145,7 @@ fn changed_paths<'a>(
             changed.tracked.push(*path);
         } else {
             return Err(TrunkError::new(
-                "file_not_found",
+                Code::FileNotFound,
                 format!("File not in working tree changes: {}", path.display()),
             ));
         }
@@ -243,7 +243,7 @@ pub fn discard_all_inner(
                     n => format!(" and {n} more"),
                 };
                 Err(TrunkError::new(
-                    "io_error",
+                    Code::IoError,
                     format!("Failed to delete {}{more}: {e}", file_path.display()),
                 ))
             }

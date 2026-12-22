@@ -1,5 +1,5 @@
 use tauri::{AppHandle, Runtime};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::command::RemoteCommand;
 use crate::activity::Activity;
@@ -101,19 +101,19 @@ fn check_tag_change(
         .any(|name| name == Some(remote));
     if !configured {
         return Err(TrunkError::new(
-            "invalid_ref",
+            Code::InvalidRef,
             format!("{remote} is not a remote of this repository"),
         ));
     }
     if !git2::Reference::is_valid_name(refname) {
         return Err(TrunkError::new(
-            "invalid_ref",
+            Code::InvalidRef,
             format!("{refname} is not a tag name git accepts"),
         ));
     }
     if matches!(change, TagChange::Push) && repo.find_reference(refname).is_err() {
         return Err(TrunkError::new(
-            "invalid_ref",
+            Code::InvalidRef,
             format!("This repository has no tag {refname}"),
         ));
     }

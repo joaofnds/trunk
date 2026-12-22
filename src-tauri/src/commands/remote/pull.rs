@@ -2,7 +2,7 @@ use std::path::Path;
 
 use tauri::{AppHandle, Manager, Runtime};
 use trunk_git::conflict_stop::{ConflictStop, StoppedOperation};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_git::write_gate::{self, Turn};
 
 use super::command::{RemoteCommand, Slot};
@@ -97,10 +97,9 @@ async fn run_pull<R: Runtime>(
     let after = command.read(ConflictStop::read).await?;
     if let Some(stop) = after.filter(|stop| Some(stop) != before.as_ref()) {
         refused.code = match stop.operation {
-            StoppedOperation::Merge => "merge_conflict",
-            StoppedOperation::Rebase => "rebase_conflict",
-        }
-        .into();
+            StoppedOperation::Merge => Code::MergeConflict,
+            StoppedOperation::Rebase => Code::RebaseConflict,
+        };
     }
     Err(refused)
 }
@@ -137,7 +136,7 @@ async fn finish_pull<R: Runtime>(
 
     if conflicted {
         return Err(TrunkError::new(
-            "autostash_conflict",
+            Code::AutostashConflict,
             "Pull finished, but restoring your local changes conflicted. Resolve the conflicts before continuing. Your changes are also saved in the stash.",
         ));
     }
@@ -182,7 +181,7 @@ impl PullConfig {
         let config = UserConfig::read(
             dir,
             r"^(pull\.ff|rebase\.autostash|merge\.autostash)$",
-            "remote_error",
+            Code::RemoteError,
         )?;
 
         Ok(Self {

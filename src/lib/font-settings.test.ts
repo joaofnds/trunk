@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { chooseFont, loadFonts } from "./font-settings.js";
+import type { TrunkError } from "./invoke.js";
 import { pageFonts, setPageFonts } from "./page-fonts.svelte.js";
 import { _resetToasts, toasts } from "./toast.svelte.js";
 
-const UNAVAILABLE = { code: "io", message: "the disk is full" };
+const UNAVAILABLE: TrunkError = { code: "io", message: "the disk is full" };
 
 let host: RepositoryReadHost;
 

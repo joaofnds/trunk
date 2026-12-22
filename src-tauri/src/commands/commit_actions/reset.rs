@@ -1,5 +1,5 @@
 use tauri::{AppHandle, Runtime};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::on_repository;
 use crate::state::OpenRepos;
@@ -40,7 +40,7 @@ pub fn reset_to_commit_inner(
     let valid_modes = ["soft", "mixed", "hard"];
     if !valid_modes.contains(&mode) {
         return Err(TrunkError::new(
-            "invalid_mode",
+            Code::InvalidMode,
             format!("Invalid reset mode: {mode}"),
         ));
     }
@@ -48,6 +48,6 @@ pub fn reset_to_commit_inner(
     state_map.hold_for_git(path, |_| {
         UserGit::in_dir(location)
             .args(["reset", &format!("--{mode}"), oid])
-            .run("reset_error")
+            .run(Code::ResetError)
     })
 }

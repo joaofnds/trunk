@@ -1,4 +1,4 @@
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_git::graph_input::{GraphSnapshot, RefVisibility};
 
 use super::GraphRebuild;
@@ -33,7 +33,7 @@ impl GraphRebuild<'_> {
 
         let read = self.cache.read_versioned_with_session(path, None, render)?;
         if read.session != session {
-            return Err(TrunkError::new("not_open", "Repository session closed"));
+            return Err(TrunkError::new(Code::NotOpen, "Repository session closed"));
         }
 
         Ok(read.value)

@@ -1,4 +1,4 @@
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_git::graph::CommitMemo;
 use trunk_git::graph_input::{GraphSnapshot, GraphSource, RefVisibility};
 
@@ -50,7 +50,7 @@ impl GraphRead {
     ) -> Result<(GraphSnapshot, Option<RefState>), TrunkError> {
         if self.changed {
             return Err(TrunkError::new(
-                "graph_changed",
+                Code::GraphChanged,
                 "Repository changed while refreshing its graph",
             ));
         }

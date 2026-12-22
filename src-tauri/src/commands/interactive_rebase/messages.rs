@@ -2,7 +2,7 @@ use std::io;
 use std::path::PathBuf;
 
 use trunk_git::editor::MESSAGE_DIR;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::action::{RebaseAction, RebaseTodoAction};
 
@@ -41,7 +41,7 @@ impl EditedMessages {
 }
 
 pub(super) fn io_error(error: io::Error) -> TrunkError {
-    TrunkError::new("io_error", error.to_string())
+    TrunkError::new(Code::IoError, error.to_string())
 }
 
 /// Which commit gets which pre-edited message.

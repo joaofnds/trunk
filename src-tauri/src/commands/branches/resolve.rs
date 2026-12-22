@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use tauri::State;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::on_repository;
 use crate::state::{OpenRepos, RepoState};
@@ -72,7 +72,7 @@ pub fn resolve_commit_hashes_inner(
     let repo = state_map.open(path)?;
     if hashes.len() > MAX_HASHES {
         return Err(TrunkError::new(
-            "too_many_hashes",
+            Code::TooManyHashes,
             format!("Resolve at most {MAX_HASHES} commit hashes per request"),
         ));
     }

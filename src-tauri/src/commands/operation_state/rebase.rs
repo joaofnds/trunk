@@ -1,6 +1,6 @@
 use tauri::{AppHandle, Runtime};
 use trunk_git::conflict_stop::ConflictStop;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_git::repository::has_unmerged_paths;
 
 use super::on_repository;
@@ -76,7 +76,7 @@ pub fn rebase_continue_inner(
     state_map.hold_for_git(path, |repo| {
         if has_unmerged_paths(repo)? {
             return Err(TrunkError::new(
-                "unresolved_conflicts",
+                Code::UnresolvedConflicts,
                 "Resolve all conflicts before continuing",
             ));
         }
@@ -85,7 +85,7 @@ pub fn rebase_continue_inner(
             let msg_file = rebase_dir(repo).join("message");
             if msg_file.exists() {
                 std::fs::write(&msg_file, msg)
-                    .map_err(|e| TrunkError::new("io_error", e.to_string()))?;
+                    .map_err(|e| TrunkError::new(Code::IoError, e.to_string()))?;
             }
         }
 
@@ -153,7 +153,7 @@ pub async fn rebase_abort<R: Runtime>(
 pub fn rebase_abort_inner(path: &str, state_map: &OpenRepos) -> Result<(), TrunkError> {
     let path_buf = state_map.path_for(path)?;
     state_map.hold_for_git(path, |_| {
-        rebase_command(path_buf, "--abort").run("rebase_error")
+        rebase_command(path_buf, "--abort").run(Code::RebaseError)
     })
 }
 
@@ -177,7 +177,7 @@ fn run_rebase(repo: &git2::Repository, rebase: &mut UserGit) -> Result<(), Trunk
 
     let output = rebase
         .output()
-        .map_err(|e| TrunkError::new("rebase_error", e.to_string()))?;
+        .map_err(|e| TrunkError::new(Code::RebaseError, e.to_string()))?;
     if output.status.success() {
         return Ok(());
     }
@@ -187,5 +187,5 @@ fn run_rebase(repo: &git2::Repository, rebase: &mut UserGit) -> Result<(), Trunk
         return Ok(());
     }
 
-    Err(TrunkError::new("rebase_error", refusal(&output)))
+    Err(TrunkError::new(Code::RebaseError, refusal(&output)))
 }

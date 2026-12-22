@@ -14,7 +14,7 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use tauri::{AppHandle, Runtime};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_git::fetch::FetchPreflight;
 
 use clock::Clock;
@@ -233,7 +233,7 @@ pub async fn fetch<R: Runtime>(
     let id = context
         .cache
         .session_id(path)
-        .ok_or_else(|| TrunkError::new("not_open", "Repository is closed"))?;
+        .ok_or_else(|| TrunkError::new(Code::NotOpen, "Repository is closed"))?;
     let session = context.session(path, id);
     let worktrees = OpenWorktrees::now(context.state.snapshot(), context.cache);
     let location = worktrees.repositories.path_for(path)?.to_path_buf();
@@ -253,7 +253,7 @@ pub async fn fetch<R: Runtime>(
     );
     let reservation = match reserved {
         Ok(reservation) => reservation,
-        Err(error) if error.code == "op_in_progress" => {
+        Err(error) if error.code == Code::OpInProgress => {
             return Ok(FetchReport::skipped(Outcome::SkippedBusy));
         }
         Err(error) => return Err(error),
@@ -292,5 +292,5 @@ async fn preflight(
     activity
         .spawn_blocking(move || trunk_git::fetch::preflight(&location))
         .await
-        .map_err(|_| TrunkError::new("spawn_error", "Fetch configuration could not be read"))?
+        .map_err(|_| TrunkError::new(Code::SpawnError, "Fetch configuration could not be read"))?
 }

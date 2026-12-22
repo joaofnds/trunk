@@ -9,7 +9,7 @@ use std::time::Duration;
 use ts_rs::TS;
 
 use serde::{Deserialize, Serialize};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use crate::boundary::Boundary;
 use crate::user_git::{UserGit, refusal, unquote};
@@ -93,10 +93,10 @@ pub async fn blame(dir: &Path, query: &BlameQuery<'_>) -> Result<Blame, TrunkErr
             .await
             .is_ok_and(|output| output.status.success());
     if lists_refused {
-        return Err(TrunkError::new("blame_ignore_list", reason));
+        return Err(TrunkError::new(Code::BlameIgnoreList, reason));
     }
 
-    Err(boundary.refusal_of(&output, "blame_error"))
+    Err(boundary.refusal_of(&output, Code::BlameError))
 }
 
 /// The commits a shallow clone holds without their parents, which git does not mark
@@ -108,7 +108,7 @@ fn shallow_edges(dir: &Path) -> Result<Vec<String>, TrunkError> {
     }
 
     let edges = std::fs::read_to_string(repo.commondir().join("shallow"))
-        .map_err(|error| TrunkError::new("blame_error", error.to_string()))?;
+        .map_err(|error| TrunkError::new(Code::BlameError, error.to_string()))?;
     Ok(edges.lines().map(str::to_owned).collect())
 }
 
@@ -156,18 +156,18 @@ async fn run(
 /// Runs `git` to its end or its deadline.
 async fn bounded(git: UserGit) -> Result<std::process::Output, TrunkError> {
     git.spawn()
-        .map_err(|e| TrunkError::new("blame_error", e.to_string()))?
+        .map_err(|e| TrunkError::new(Code::BlameError, e.to_string()))?
         .wait_bounded(DEADLINE)
         .await
         .map_err(|e| match e.kind() {
             std::io::ErrorKind::TimedOut => TrunkError::new(
-                "blame_timeout",
+                Code::BlameTimeout,
                 format!(
                     "git blame ran past {} seconds and was stopped.",
                     DEADLINE.as_secs()
                 ),
             ),
-            _ => TrunkError::new("blame_error", e.to_string()),
+            _ => TrunkError::new(Code::BlameError, e.to_string()),
         })
 }
 
@@ -509,7 +509,7 @@ fn timestamp(field: &str) -> Result<i64, TrunkError> {
 
 fn malformed(what: &str) -> TrunkError {
     TrunkError::new(
-        "blame_output",
+        Code::BlameOutput,
         format!("git blame printed output Trunk cannot read: {what}."),
     )
 }
@@ -699,7 +699,7 @@ mod tests {
 
         let error = parse_porcelain(output.as_bytes()).unwrap_err();
 
-        assert_eq!(error.code, "blame_output");
+        assert_eq!(error.code, Code::BlameOutput);
     }
 
     #[test]
@@ -1174,7 +1174,7 @@ mod engine_tests {
             .await
             .unwrap_err();
 
-        assert_eq!(error.code, "blame_ignore_list");
+        assert_eq!(error.code, Code::BlameIgnoreList);
         assert!(error.message.contains("missing-revs"), "{}", error.message);
     }
 
@@ -1188,7 +1188,7 @@ mod engine_tests {
             .await
             .unwrap_err();
 
-        assert_eq!(error.code, "blame_ignore_list");
+        assert_eq!(error.code, Code::BlameIgnoreList);
     }
 
     #[tokio::test]
@@ -1251,7 +1251,7 @@ mod engine_tests {
 
         let error = blame(dir.path(), &query).await.unwrap_err();
 
-        assert_eq!(error.code, "blame_error");
+        assert_eq!(error.code, Code::BlameError);
         assert!(error.message.contains("gone.ts"), "{}", error.message);
     }
 
@@ -1324,7 +1324,7 @@ mod engine_tests {
 
         let error = blame(clone.path(), &query).await.unwrap_err();
 
-        assert_eq!(error.code, "not_downloaded", "{}", error.message);
+        assert_eq!(error.code, Code::NotDownloaded, "{}", error.message);
         let repo = Repository::open(clone.path()).unwrap();
         assert!(!repo.odb().unwrap().exists(blob));
     }
@@ -1365,7 +1365,7 @@ mod engine_tests {
         // Git says the path is not in the commit, naming no missing object.
         let error = blame(clone.path(), &query).await.unwrap_err();
 
-        assert_eq!(error.code, "not_downloaded", "{}", error.message);
+        assert_eq!(error.code, Code::NotDownloaded, "{}", error.message);
         assert!(!repo.odb().unwrap().exists(blob));
     }
 

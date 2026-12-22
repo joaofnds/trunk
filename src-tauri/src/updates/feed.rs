@@ -1,7 +1,7 @@
 use serde_json::Value;
 use tauri::{AppHandle, Runtime};
 use tauri_plugin_updater::{Update, Updater, UpdaterBuilder, UpdaterExt};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_update_release::{MAX_ARTIFACT_BYTES, MAX_MANIFEST_BYTES, TargetRegistry};
 
 use super::{
@@ -95,7 +95,7 @@ pub(super) fn configured_updater<R: Runtime>(
 }
 
 pub(super) fn untrusted(message: &str) -> TrunkError {
-    TrunkError::new("update_untrusted", message)
+    TrunkError::new(Code::UpdateUntrusted, message)
 }
 
 #[cfg(test)]

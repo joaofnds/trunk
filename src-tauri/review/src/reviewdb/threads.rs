@@ -14,7 +14,7 @@ use serde::Serialize;
 use std::collections::HashSet;
 use std::path::Path;
 use std::str::FromStr;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 #[derive(Debug, Serialize, Clone)]
 pub struct Thread {
@@ -284,7 +284,7 @@ fn read_pin(row: &rusqlite::Row) -> Result<Option<ContentPin>, TrunkError> {
             .get::<_, Option<String>>(ANCHOR_FIRST_COLUMN + 2)
             .map_err(sqlite_error)?
             .ok_or_else(|| {
-                TrunkError::new("store", "corrupt anchor row: a pin with no file path")
+                TrunkError::new(Code::Store, "corrupt anchor row: a pin with no file path")
             })?,
         block,
         ordinal: optional_line(row, PIN_FIRST_COLUMN + 1)?.unwrap_or(0),
@@ -302,7 +302,7 @@ fn optional_line(row: &rusqlite::Row, column: usize) -> Result<Option<u32>, Trun
 
     u32::try_from(stored).map(Some).map_err(|_| {
         TrunkError::new(
-            "store",
+            Code::Store,
             format!("corrupt anchor row: line out of range: {stored}"),
         )
     })
@@ -383,7 +383,7 @@ pub fn set_state_at_commit(
 
     let Some(current) = current else {
         return Err(TrunkError::new(
-            "not_found",
+            Code::NotFound,
             format!("no thread with id {id}"),
         ));
     };
@@ -436,7 +436,7 @@ pub fn last_action(conn: &Connection, id: &str) -> Result<Channel, TrunkError> {
 
     let Some(channel) = channel else {
         return Err(TrunkError::new(
-            "not_found",
+            Code::NotFound,
             format!("no thread with id {id}"),
         ));
     };
@@ -473,7 +473,7 @@ pub fn edit(
         .map_err(sqlite_error)?;
 
     super::require_human(channel, || {
-        TrunkError::new("not_found", format!("no thread with id {id}"))
+        TrunkError::new(Code::NotFound, format!("no thread with id {id}"))
     })?;
 
     conn.execute(

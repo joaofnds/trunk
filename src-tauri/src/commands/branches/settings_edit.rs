@@ -1,4 +1,4 @@
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 /// A branch's own settings, `branch.<name>.<variable>` in the repository's config, as
 /// (variable, value), a repeated variable's values in file order. Its upstream lives here.
@@ -43,7 +43,7 @@ impl SettingsEdit {
         let variables = self.variables_under(&prefix)?;
         if let Some(variable) = variables.iter().find(|v| v.entries > 1 && v.valueless) {
             return Err(TrunkError::new(
-                "settings_unsupported",
+                Code::SettingsUnsupported,
                 format!(
                     "{prefix}{} is set more than once and once with no value, which Trunk cannot change, so nothing was changed",
                     variable.name
@@ -147,7 +147,7 @@ impl SettingsEdit {
         match stuck {
             None => error,
             Some(e) => TrunkError::new(
-                error.code.clone(),
+                error.code,
                 format!(
                     "{}, and the branch settings it had changed could not all be put back: {}",
                     error.message,

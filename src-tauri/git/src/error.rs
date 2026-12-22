@@ -1,25 +1,34 @@
+mod code;
+
 use std::fmt;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub use code::Code;
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, TS)]
+#[ts(rename = "CommandError")]
 pub struct TrunkError {
-    pub code: String,
+    pub code: Code,
     pub message: String,
     /// The message of the pull safety copy the failed pull kept in the stash list.
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub pull_safety_copy: Option<String>,
     /// Why the pull ran without a pull safety copy of changes it had to guard.
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub pull_safety_copy_refused: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub working_revision: Option<String>,
 }
 
 impl TrunkError {
-    pub fn new(code: impl Into<String>, message: impl Into<String>) -> Self {
+    pub fn new(code: Code, message: impl Into<String>) -> Self {
         Self {
-            code: code.into(),
+            code,
             message: message.into(),
             pull_safety_copy: None,
             pull_safety_copy_refused: None,
@@ -54,50 +63,7 @@ impl std::error::Error for TrunkError {}
 
 impl From<git2::Error> for TrunkError {
     fn from(e: git2::Error) -> Self {
-        Self::new(git_error_code(e.code()), e.message())
-    }
-}
-
-/// The `code` a libgit2 failure carries to the frontend. The `git_` prefix keeps
-/// these out of the namespace of the domain codes commands raise by hand, so a
-/// `.code` branch can tell "libgit2 said not-found" from "we decided not-found".
-const fn git_error_code(code: git2::ErrorCode) -> &'static str {
-    use git2::ErrorCode::{
-        Ambiguous, Applied, ApplyFail, Auth, BareRepo, BufSize, Certificate, Conflict, Directory,
-        Eof, Exists, GenericError, HashsumMismatch, IndexDirty, Invalid, InvalidSpec, Locked,
-        MergeConflict, Modified, NotFastForward, NotFound, Owner, Peel, Timeout, UnbornBranch,
-        Uncommitted, Unmerged, User,
-    };
-
-    match code {
-        GenericError => "git_error",
-        NotFound => "git_not_found",
-        Exists => "git_exists",
-        Ambiguous => "git_ambiguous",
-        BufSize => "git_buf_size",
-        User => "git_user",
-        BareRepo => "git_bare_repo",
-        UnbornBranch => "git_unborn_branch",
-        Unmerged => "git_unmerged",
-        NotFastForward => "git_not_fast_forward",
-        InvalidSpec => "git_invalid_spec",
-        Conflict => "git_conflict",
-        Locked => "git_locked",
-        Modified => "git_modified",
-        Auth => "git_auth",
-        Certificate => "git_certificate",
-        Applied => "git_applied",
-        Peel => "git_peel",
-        Eof => "git_eof",
-        Invalid => "git_invalid",
-        Uncommitted => "git_uncommitted",
-        Directory => "git_directory",
-        MergeConflict => "git_merge_conflict",
-        HashsumMismatch => "git_hashsum_mismatch",
-        IndexDirty => "git_index_dirty",
-        ApplyFail => "git_apply_fail",
-        Owner => "git_owner",
-        Timeout => "git_timeout",
+        Self::new(e.code().into(), e.message())
     }
 }
 

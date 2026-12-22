@@ -6,25 +6,28 @@ fn converted(code: git2::ErrorCode) -> TrunkError {
 
 #[test]
 fn keeps_the_libgit2_classification_in_the_code() {
-    assert_eq!(converted(git2::ErrorCode::NotFound).code, "git_not_found");
+    assert_eq!(converted(git2::ErrorCode::NotFound).code, Code::GitNotFound);
 }
 
 #[test]
 fn spells_an_unborn_branch_apart_from_a_missing_object() {
     assert_eq!(
         converted(git2::ErrorCode::UnbornBranch).code,
-        "git_unborn_branch"
+        Code::GitUnbornBranch
     );
 }
 
 #[test]
 fn leaves_an_unclassified_failure_as_git_error() {
-    assert_eq!(converted(git2::ErrorCode::GenericError).code, "git_error");
+    assert_eq!(
+        converted(git2::ErrorCode::GenericError).code,
+        Code::GitError
+    );
 }
 
 #[test]
 fn leaves_the_pull_safety_copy_out_of_the_json_when_there_is_none() {
-    let json = serde_json::to_value(TrunkError::new("remote_error", "boom")).unwrap();
+    let json = serde_json::to_value(TrunkError::new(Code::RemoteError, "boom")).unwrap();
 
     assert_eq!(
         json,
@@ -34,7 +37,7 @@ fn leaves_the_pull_safety_copy_out_of_the_json_when_there_is_none() {
 
 #[test]
 fn names_the_pull_safety_copy_in_the_json_the_frontend_reads() {
-    let error = TrunkError::new("rebase_conflict", "stopped")
+    let error = TrunkError::new(Code::RebaseConflict, "stopped")
         .with_pull_safety_copy("Trunk: changes before pull");
 
     let json = serde_json::to_value(&error).unwrap();

@@ -1,6 +1,7 @@
 mod common;
 
 use common::context::TestContext;
+use trunk_git::error::Code;
 
 #[test]
 fn open_invalid_path_returns_error() {
@@ -8,7 +9,7 @@ fn open_invalid_path_returns_error() {
     // dir is a real directory but NOT a git repo
     let result = trunk_git::repository::validate_and_open(dir.path());
     assert!(result.is_err());
-    assert_eq!(result.unwrap_err().code, "not_a_git_repo");
+    assert_eq!(result.unwrap_err().code, Code::NotAGitRepo);
 }
 
 #[test]

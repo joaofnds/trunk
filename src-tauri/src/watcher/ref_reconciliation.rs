@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use tauri::{AppHandle, Emitter, Manager, Runtime};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::repo_changed::RepoChanged;
 use crate::activity::Activity;
@@ -87,7 +87,7 @@ impl<R: Runtime> RefReconciliation<R> {
             .app
             .state::<RepoState>()
             .repository(&self.repo)
-            .ok_or_else(|| TrunkError::new("not_open", "Repository closed"))?;
+            .ok_or_else(|| TrunkError::new(Code::NotOpen, "Repository closed"))?;
 
         GraphRebuild::new(
             self.activity.clone(),
@@ -102,7 +102,7 @@ impl<R: Runtime> RefReconciliation<R> {
         let change = match reconciled {
             Ok(Some(graph)) => RepoChanged::reconciled(&self.repo, &graph),
             Ok(None) => return,
-            Err(error) if error.code == "not_open" => return,
+            Err(error) if error.code == Code::NotOpen => return,
             Err(_) => RepoChanged::whole_repo(&self.repo),
         };
 

@@ -8,7 +8,7 @@
 
 use crate::types::{Anchor, ContentPin, Side, Source};
 use rusqlite::Row;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 pub const DIFF: &str = "diff";
 pub const COMMIT: &str = "commit";
@@ -170,7 +170,7 @@ fn line_number(row: &Row, column: usize) -> Result<u32, TrunkError> {
 /// an unrecognised `side` silently read as `New` renders a real comment against
 /// the wrong side of the diff, with nothing anomalous on screen.
 fn bad_row(what: &str) -> TrunkError {
-    TrunkError::new("store", format!("corrupt anchor row: {what}"))
+    TrunkError::new(Code::Store, format!("corrupt anchor row: {what}"))
 }
 
 #[cfg(test)]

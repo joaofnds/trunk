@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use trunk_git::environment::Environment;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 /// The folder the Trunk built under `identifier` keeps its store in.
 ///
@@ -41,7 +41,7 @@ fn system_root(environment: &Environment) -> Result<PathBuf, TrunkError> {
 fn required(environment: &Environment, name: &str) -> Result<PathBuf, TrunkError> {
     environment.path(name).ok_or_else(|| {
         TrunkError::new(
-            "no_data_dir",
+            Code::NoDataDir,
             format!("{name} is not set, so Trunk cannot tell its data folder"),
         )
     })

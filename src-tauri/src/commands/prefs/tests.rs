@@ -98,7 +98,7 @@ fn an_unreadable_file_reports_an_error_instead_of_serving_an_empty_map() {
 
     let err = prefs_get_inner(dir.path(), &PrefsState::default(), "zoom_level").unwrap_err();
 
-    assert_eq!(err.code, "io");
+    assert_eq!(err.code, Code::Io);
     assert!(!dir.path().join("trunk-prefs.json.corrupt").exists());
 }
 
@@ -228,7 +228,7 @@ fn a_remount_can_save_its_first_choice_and_rejects_the_previous_writer() {
 
     assert_eq!(after.tabs, Some(tabs));
     assert_eq!(after.active_tab_id, Some(json!("first")));
-    assert_eq!(old.unwrap_err().code, "tab_session_replaced");
+    assert_eq!(old.unwrap_err().code, Code::TabSessionReplaced);
     assert_eq!(
         load_from_disk(dir.path()).unwrap().get(ACTIVE_TAB_ID),
         Some(&json!("second"))

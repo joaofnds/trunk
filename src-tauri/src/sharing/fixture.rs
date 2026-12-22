@@ -7,7 +7,7 @@ use std::pin::Pin;
 use std::sync::Mutex;
 
 use tokio::sync::Barrier;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::agent::{self, TARGET};
 use super::host::{Host, Places};
@@ -155,7 +155,7 @@ impl Fake {
     fn answered(&self, call: &'static str) -> Result<(), TrunkError> {
         if self.mac().failing.contains(&call) {
             return Err(TrunkError::new(
-                "sharing_unanswered",
+                Code::SharingUnanswered,
                 format!("{call} failed"),
             ));
         }
@@ -260,7 +260,7 @@ impl System for Fake {
         let mut called = self.called("bootstrap");
         if called.is_ok() && self.mac().loaded {
             called = Err(TrunkError::new(
-                "sharing_unanswered",
+                Code::SharingUnanswered,
                 "the job is still loaded",
             ));
         }

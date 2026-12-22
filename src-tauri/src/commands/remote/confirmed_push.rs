@@ -1,5 +1,5 @@
 use tauri::{AppHandle, Runtime};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::command::RemoteCommand;
 use super::push_target::{PushTarget, resolve_push_target};
@@ -54,7 +54,7 @@ pub async fn git_push_force_inner<R: Runtime>(
             // skipped, and this rewrites remote history.
             if trunk_git::repository::is_mid_operation(repo)? {
                 return Err(TrunkError::new(
-                    "op_in_progress_local",
+                    Code::OpInProgressLocal,
                     "Finish or abort the merge, rebase or cherry-pick in progress, and resolve any conflicted files, before force pushing.",
                 ));
             }
@@ -67,7 +67,7 @@ pub async fn git_push_force_inner<R: Runtime>(
     } = target
     else {
         return Err(TrunkError::new(
-            "no_push_target",
+            Code::NoPushTarget,
             "Trunk cannot tell which branch and remote this push would rewrite, so it will not force push.",
         ));
     };
@@ -129,7 +129,7 @@ pub async fn git_push_publish_inner<R: Runtime>(
     } = command.read(resolve_push_target).await?
     else {
         return Err(TrunkError::new(
-            "no_push_target",
+            Code::NoPushTarget,
             "Trunk cannot tell which branch and remote to push to, so nothing was pushed.",
         ));
     };
@@ -156,7 +156,7 @@ fn ensure_still_confirmed(
 
     let (confirmed_remote, confirmed_branch) = (confirmed.remote, confirmed.branch);
     Err(TrunkError::new(
-        "push_target_changed",
+        Code::PushTargetChanged,
         format!(
             "You confirmed {push} of {confirmed_branch} to {confirmed_remote}, but it would now push {branch} to {remote}. Nothing was pushed."
         ),

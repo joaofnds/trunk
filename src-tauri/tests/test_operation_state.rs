@@ -3,6 +3,7 @@ mod common;
 mod sources;
 
 use std::path::Path;
+use trunk_git::error::Code;
 
 use common::context::TestContext;
 use trunk_lib::commands::operation_state::{
@@ -611,7 +612,7 @@ mod a_failed_merge_or_rebase {
 
         let err = ctx.merge_branch_begin("main").unwrap_err();
 
-        assert_eq!(err.code, "merge_error");
+        assert_eq!(err.code, Code::MergeError);
         assert!(err.message.contains(BLOCKED), "{}", err.message);
     }
 
@@ -622,7 +623,7 @@ mod a_failed_merge_or_rebase {
 
         let err = ctx.merge_branch_begin("main").unwrap_err();
 
-        assert_eq!(err.code, "merge_error");
+        assert_eq!(err.code, Code::MergeError);
     }
 
     #[test]
@@ -650,7 +651,7 @@ mod a_failed_merge_or_rebase {
 
         let err = ctx.rebase_branch("main").unwrap_err();
 
-        assert_eq!(err.code, "rebase_error");
+        assert_eq!(err.code, Code::RebaseError);
         assert!(err.message.contains(BLOCKED), "{}", err.message);
     }
 
@@ -692,7 +693,7 @@ mod a_failed_merge_or_rebase {
 
         let err = ctx.rebase_skip().unwrap_err();
 
-        assert_eq!(err.code, "rebase_error");
+        assert_eq!(err.code, Code::RebaseError);
     }
 
     #[test]
@@ -714,7 +715,7 @@ mod a_failed_merge_or_rebase {
 
         let err = ctx.rebase_continue(None).unwrap_err();
 
-        assert_eq!(err.code, "unresolved_conflicts");
+        assert_eq!(err.code, Code::UnresolvedConflicts);
     }
 
     #[test]
@@ -740,7 +741,7 @@ mod a_failed_merge_or_rebase {
 
         let err = ctx.rebase_continue(None).unwrap_err();
 
-        assert_eq!(err.code, "rebase_error");
+        assert_eq!(err.code, Code::RebaseError);
         assert!(err.message.contains(BLOCKED), "{}", err.message);
     }
 }
@@ -878,7 +879,7 @@ mod when_another_writer_runs_meanwhile {
             .act_while_another_writer_stages("a.txt", |ctx| ctx.rebase_branch("main").map(drop))
             .expect_err("rebase_branch ran over a staged file");
 
-        assert_eq!(err.code, "rebase_error");
+        assert_eq!(err.code, Code::RebaseError);
         assert_eq!(ctx.resolve_ref("feature").unwrap(), feature_before);
         assert_eq!(ctx.paths_staged_over_head(), ["a.txt"]);
     }
@@ -903,7 +904,7 @@ mod when_another_writer_runs_meanwhile {
             })
             .expect_err("merge_branch_begin merged over a staged file");
 
-        assert_eq!(err.code, "merge_error");
+        assert_eq!(err.code, Code::MergeError);
         assert!(!ctx.repo().path().join("MERGE_HEAD").exists());
         assert_eq!(ctx.paths_staged_over_head(), ["a.txt"]);
     }

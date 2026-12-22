@@ -1,6 +1,6 @@
 use tauri::{AppHandle, Runtime, State};
 use trunk_git::blob_reader::RevSpec;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_git::line_origin::{OriginOptions, Refusal};
 
 use super::blame::{in_turn, shown_id_of, shown_of};
@@ -32,8 +32,8 @@ pub async fn file_history(
     skip: u32,
     state: State<'_, RepoState>,
 ) -> Result<FileHistory, TrunkError> {
-    let commit =
-        git2::Oid::from_str(&commit).map_err(|e| TrunkError::new("invalid_oid", e.to_string()))?;
+    let commit = git2::Oid::from_str(&commit)
+        .map_err(|e| TrunkError::new(Code::InvalidOid, e.to_string()))?;
     let dir = state.snapshot().path_for(&path)?.to_path_buf();
     let query = FileHistoryQuery {
         commit,
@@ -66,8 +66,8 @@ pub async fn line_history(
     skip: u32,
     state: State<'_, RepoState>,
 ) -> Result<LineHistory, TrunkError> {
-    let commit =
-        git2::Oid::from_str(&commit).map_err(|e| TrunkError::new("invalid_oid", e.to_string()))?;
+    let commit = git2::Oid::from_str(&commit)
+        .map_err(|e| TrunkError::new(Code::InvalidOid, e.to_string()))?;
     let lines = followed(lines)?;
     let dir = state.snapshot().path_for(&path)?.to_path_buf();
     let query = LineHistoryQuery {
@@ -173,7 +173,7 @@ pub async fn file_history_starts<R: Runtime>(
 fn followed(span: LineSpan) -> Result<std::ops::RangeInclusive<u32>, TrunkError> {
     if span.first == 0 || span.last < span.first {
         return Err(TrunkError::new(
-            "invalid_range",
+            Code::InvalidRange,
             "A line history follows lines numbered from 1, the last at or after the first.",
         ));
     }

@@ -1,5 +1,5 @@
 use tauri::State;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_git::status::{Change, ChangedFile, working_tree};
 
 use super::on_repository;
@@ -43,7 +43,7 @@ pub fn get_status_inner(
             if let Ok(path) = std::str::from_utf8(&file.path) {
                 let sides = check_text_sides(&repo, path);
                 row.can_take_sides = Some(sides.is_ok());
-                row.is_binary = sides.is_err_and(|e| e.code == "binary_conflict");
+                row.is_binary = sides.is_err_and(|e| e.code == Code::BinaryConflict);
             }
             row
         })

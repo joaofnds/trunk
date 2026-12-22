@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { TrunkError } from "./invoke.js";
 import { remoteErrorMessage } from "./remote-error.js";
 
-function err(code: string, message = "raw git stderr"): TrunkError {
+function err(code: TrunkError["code"], message = "raw git stderr"): TrunkError {
 	return { code, message };
 }
 
@@ -25,7 +25,7 @@ describe("remoteErrorMessage", () => {
 			"push_lease_refused",
 			"Push rejected because the remote has commits you don’t have locally",
 		],
-	])("describes %s", (code, expected) => {
+	] as const)("describes %s", (code, expected) => {
 		expect(remoteErrorMessage(err(code), "push")).toBe(expected);
 	});
 
@@ -93,11 +93,11 @@ describe("remoteErrorMessage", () => {
 	});
 
 	it.each([
-		["non_fast_forward", "fetch" as const],
-		["non_fast_forward", "pull" as const],
+		["non_fast_forward", "fetch"],
+		["non_fast_forward", "pull"],
 		["non_fast_forward", null],
-		["push_lease_refused", "fetch" as const],
-	])("does not blame a push for %s reported by %s", (code, lastOp) => {
+		["push_lease_refused", "fetch"],
+	] as const)("does not blame a push for %s reported by %s", (code, lastOp) => {
 		expect(remoteErrorMessage(err(code), lastOp)).not.toContain("Push");
 	});
 

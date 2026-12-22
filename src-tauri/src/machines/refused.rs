@@ -1,4 +1,5 @@
 use serde_json::Value;
+use trunk_git::error::Code;
 
 use super::Unreached;
 use super::connection::rejection;
@@ -21,12 +22,12 @@ impl Refused {
     pub(super) fn rejection(self, machine: &str) -> Value {
         match self {
             Self::Unavailable => rejection(
-                "machines_unavailable",
+                Code::MachinesUnavailable,
                 "Tailscale is not installed on this machine, so Trunk reaches no other machine.",
             ),
             Self::Lost => not_connected(machine),
             Self::Unreached { why, .. } => rejection(
-                "machine_unreachable",
+                Code::MachineUnreachable,
                 &format!("Could not connect to {machine}: {why}"),
             ),
         }
@@ -37,7 +38,7 @@ impl Refused {
 /// rejected where it is made, so it waits for no connection.
 pub(super) fn not_connected(machine: &str) -> Value {
     rejection(
-        "machine_not_connected",
+        Code::MachineNotConnected,
         &format!("Not connected to {machine}."),
     )
 }

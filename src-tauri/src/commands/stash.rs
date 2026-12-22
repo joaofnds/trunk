@@ -6,7 +6,7 @@ use super::on_repository;
 use crate::state::{OpenRepos, RepoState};
 use crate::types::StashEntry;
 use tauri::{AppHandle, Runtime, State};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 /// Kept apart: only pop can leave an entry behind, so only pop's message may say so.
 const POP_CONFLICT_MESSAGE: &str = "Stash applied with conflicts. Resolve conflicts before continuing. Note: stash was NOT removed.";
@@ -19,11 +19,11 @@ const APPLY_CONFLICT_MESSAGE: &str =
 /// user picked; a stale position silently names a different one.
 fn stash_index_of(repo: &mut git2::Repository, oid: &str) -> Result<usize, TrunkError> {
     let wanted = git2::Oid::from_str(oid)
-        .map_err(|_| TrunkError::new("stash_not_found", format!("Not a stash id: {oid}")))?;
+        .map_err(|_| TrunkError::new(Code::StashNotFound, format!("Not a stash id: {oid}")))?;
 
     trunk_git::repository::stash_position(repo, wanted)?.ok_or_else(|| {
         TrunkError::new(
-            "stash_not_found",
+            Code::StashNotFound,
             "That stash is no longer in this repository. It was applied or dropped elsewhere.",
         )
     })
@@ -131,7 +131,7 @@ fn stash_paths(
 fn stash_apply_error(e: git2::Error, blocked: &[String]) -> TrunkError {
     if e.code() == git2::ErrorCode::Conflict {
         TrunkError::new(
-            "stash_overwrites_changes",
+            Code::StashOverwritesChanges,
             format!(
                 "Applying this stash would overwrite your changes to {}. Commit, stash or discard them, then try again.",
                 blocked.join(", ")
@@ -195,7 +195,7 @@ fn unstage_in_memory(
         .map_err(TrunkError::from)?;
     if repo_index.has_conflicts() {
         return Err(TrunkError::new(
-            "unresolved_conflicts",
+            Code::UnresolvedConflicts,
             "Resolve the conflicts in progress before applying a stash.",
         ));
     }
@@ -215,7 +215,7 @@ fn unstage_in_memory(
         .collect();
     if !overlap.is_empty() {
         return Err(TrunkError::new(
-            "stash_overlaps_staged",
+            Code::StashOverlapsStaged,
             format!(
                 "This stash changes files you have staged: {}. Commit or unstage them, then try again.",
                 overlap.join(", ")
@@ -246,7 +246,7 @@ pub fn stash_pop_inner(path: &str, oid: &str, state_map: &OpenRepos) -> Result<(
         // does this.
         apply_keeping_staged(repo, oid, index)?;
         if trunk_git::repository::has_unmerged_paths(repo)? {
-            return Err(TrunkError::new("conflict_state", POP_CONFLICT_MESSAGE));
+            return Err(TrunkError::new(Code::ConflictState, POP_CONFLICT_MESSAGE));
         }
         repo.stash_drop(index).map_err(TrunkError::from)
     })
@@ -265,7 +265,7 @@ pub fn stash_apply_inner(path: &str, oid: &str, state_map: &OpenRepos) -> Result
         let index = stash_index_of(repo, oid)?;
         apply_keeping_staged(repo, oid, index)?;
         if trunk_git::repository::has_unmerged_paths(repo)? {
-            return Err(TrunkError::new("conflict_state", APPLY_CONFLICT_MESSAGE));
+            return Err(TrunkError::new(Code::ConflictState, APPLY_CONFLICT_MESSAGE));
         }
         Ok(())
     })

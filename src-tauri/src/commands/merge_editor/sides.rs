@@ -1,7 +1,7 @@
 use tauri::State;
 use trunk_git::blob_reader::WorkingTreeFile;
 use trunk_git::conflicted_file::{self, MergeRegion, ReadError, Sides};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use super::on_repository;
 use crate::state::{OpenRepos, RepoState};
@@ -65,7 +65,7 @@ pub fn get_merge_sides_inner(
 ) -> Result<MergeSides, TrunkError> {
     let repo = state_map.open(path)?;
     if repo.workdir().is_none() {
-        return Err(TrunkError::new("no_workdir", "Bare repository"));
+        return Err(TrunkError::new(Code::NoWorkdir, "Bare repository"));
     }
     let conflict = conflict_entry(&repo, file_path)?;
     let (our, their) = sides_with_text(&conflict, file_path)?;
@@ -123,7 +123,7 @@ fn read_working_text(repo: &git2::Repository, file_path: &str) -> Result<String,
 fn unreadable(file_path: &str, error: ReadError) -> TrunkError {
     match error {
         ReadError::UnclosedConflict => TrunkError::new(
-            "unclosed_conflict",
+            Code::UnclosedConflict,
             format!(
                 "{file_path} has a conflict whose markers do not close. Fix the markers in your editor, then open it here again."
             ),
@@ -140,7 +140,7 @@ fn require_a_conflict_block(regions: &[MergeRegion]) -> Result<(), TrunkError> {
         Ok(())
     } else {
         Err(TrunkError::new(
-            "no_conflict_regions",
+            Code::NoConflictRegions,
             "No conflict blocks remain. Use Mark Resolved to stage the working file.",
         ))
     }

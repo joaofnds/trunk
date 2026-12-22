@@ -5,7 +5,7 @@
 use serde::Deserialize;
 use std::sync::Arc;
 
-use crate::error::TrunkError;
+use crate::error::{Code, TrunkError};
 use crate::renames::{Sides, paired_diff};
 use crate::working_tree_diff::index_to_working_tree;
 
@@ -186,7 +186,7 @@ pub fn unstaged_view_diff<'r>(
 ) -> Result<git2::Diff<'r>, TrunkError> {
     if file_path.as_ref().contains(&0) {
         return Err(TrunkError::new(
-            "invalid_path",
+            Code::InvalidPath,
             "Git paths cannot contain NUL",
         ));
     }
