@@ -474,7 +474,7 @@ export interface RebaseTodoItem {
 	author_timestamp: number;
 }
 
-// Mirrors src-tauri/src/commands/interactive_rebase.rs RebaseTodo. A null
+// Mirrors src-tauri/src/commands/interactive_rebase/todo.rs RebaseTodo. A null
 // base_oid means the listing starts at the repository root, which rebases
 // from --root.
 export interface RebaseTodo {
