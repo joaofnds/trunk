@@ -1,0 +1,82 @@
+use tauri::State;
+use trunk_git::error::TrunkError;
+use trunk_git::status::{Change, ChangedFile, working_tree};
+
+use super::on_repository;
+use crate::commands::merge_editor::check_text_sides;
+use crate::state::{OpenRepos, RepoState};
+use crate::types::{FileStatus, FileStatusType, WorkingTreeStatus, display_git_path};
+
+/// # Errors
+///
+/// Answers a failure as the JSON the frontend parses.
+#[tauri::command]
+pub async fn get_status(
+    activity: crate::activity::Activity,
+    path: String,
+    state: State<'_, RepoState>,
+) -> Result<WorkingTreeStatus, String> {
+    on_repository::read(&activity, &state, move |repos| {
+        get_status_inner(&path, repos)
+    })
+    .await
+}
+
+/// The working tree's staged, unstaged and untracked entries.
+///
+/// # Errors
+///
+/// Returns `not_open` when `path` names no open repository, and the git error when the status
+/// walk fails.
+pub fn get_status_inner(
+    path: &str,
+    state_map: &OpenRepos,
+) -> Result<WorkingTreeStatus, TrunkError> {
+    let repo = state_map.open(path)?;
+    let tree = working_tree(&repo)?;
+
+    let conflicted = tree
+        .conflicted
+        .iter()
+        .map(|file| {
+            let mut row = status_file(file);
+            if let Ok(path) = std::str::from_utf8(&file.path) {
+                let sides = check_text_sides(&repo, path);
+                row.can_take_sides = Some(sides.is_ok());
+                row.is_binary = sides.is_err_and(|e| e.code == "binary_conflict");
+            }
+            row
+        })
+        .collect();
+
+    Ok(WorkingTreeStatus {
+        unstaged: tree.unstaged.iter().map(status_file).collect(),
+        staged: tree.staged.iter().map(status_file).collect(),
+        conflicted,
+    })
+}
+
+/// The staging list's row for `file`, its path shown as text where it is UTF-8.
+fn status_file(file: &ChangedFile) -> FileStatus {
+    let (path, path_bytes) = display_git_path(&file.path);
+    let (old_path, old_path_bytes) = file.old_path.as_deref().map_or((None, None), |old| {
+        let (label, raw) = display_git_path(old);
+        (Some(label), raw)
+    });
+    FileStatus {
+        path,
+        path_bytes,
+        old_path,
+        old_path_bytes,
+        status: match file.change {
+            Change::New => FileStatusType::New,
+            Change::Modified => FileStatusType::Modified,
+            Change::Deleted => FileStatusType::Deleted,
+            Change::Renamed => FileStatusType::Renamed,
+            Change::Typechange => FileStatusType::Typechange,
+            Change::Conflicted => FileStatusType::Conflicted,
+        },
+        can_take_sides: None,
+        is_binary: false,
+    }
+}
