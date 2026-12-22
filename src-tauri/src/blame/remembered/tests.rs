@@ -529,18 +529,18 @@ mod when_what_decides_a_blame_changes {
     async fn another_way_to_compare_texts_credits_the_lines_it_pairs() {
         let (dir, repo) = fixture();
         let (mia, leo) = (by("Mia", 100), by("Leo", 200));
-        let (before, after) = ("b\na\nc\na\nx\nx\n", "x\nx\nb\na\nx\na\n");
+        let (before, after) = ("# say\none\n", "# say\ntwo\n\n# say\none\n");
         commit_files_as(&repo, &[("retry.ts", Some(before))], &mia, "Retry");
         commit_files_as(&repo, &[("retry.ts", Some(after))], &leo, "Wait");
-        configure(&repo, "diff.algorithm", "myers");
+        configure(&repo, "diff.indentHeuristic", "false");
         let blames = RememberedBlames::new(ROOM);
-        let last_two = query(head_commit(&repo), "retry.ts", 5..=6);
-        blames.blame(dir.path(), &last_two).await.unwrap();
+        let whole_file = query(head_commit(&repo), "retry.ts", 1..=5);
+        blames.blame(dir.path(), &whole_file).await.unwrap();
 
-        configure(&repo, "diff.algorithm", "patience");
-        let answer = authors_of(&blames, dir.path(), &last_two).await.unwrap();
+        configure(&repo, "diff.indentHeuristic", "true");
+        let answer = authors_of(&blames, dir.path(), &whole_file).await.unwrap();
 
-        assert_eq!(answer, credited(&[(5, 1, "Leo"), (6, 1, "Mia")]));
+        assert_eq!(answer, credited(&[(1, 3, "Leo"), (4, 2, "Mia")]));
     }
 
     #[tokio::test]
