@@ -394,19 +394,10 @@ export class FileHistoryDriver {
 		);
 	}
 
-	/** Presses Back to history, and waits until the history lists again. */
-	async backToHistory(): Promise<void> {
-		const back = await waitFor(
-			"the Back to history button",
-			() =>
-				shown<HTMLButtonElement>("button").find(
-					(button) => textOf(button) === "Back to history",
-				) ?? null,
-		);
-
-		back.click();
-		await waitFor("the history to list again", () =>
-			this.listed() ? true : null,
+	/** Whether a button offers the way back to a history the reader left. */
+	offersBackToHistory(): boolean {
+		return shown<HTMLButtonElement>("button").some(
+			(button) => textOf(button) === "Back to history",
 		);
 	}
 

@@ -56,8 +56,6 @@ function creditTo(
 	};
 }
 
-const NOTHING_TO_REOPEN = () => Promise.resolve();
-
 const BACKOFF = { commit: TIP, path: "src/backoff.ts" };
 const RENAME = aFileChange(TIP, {
 	path: "src/backoff.ts",
@@ -1403,130 +1401,6 @@ describe("FileHistoryVisit", () => {
 		});
 	});
 
-	describe("leave", () => {
-		it("closes the history while the reader looks at a commit elsewhere", async () => {
-			const visit = new FileHistoryVisit({ histories });
-			await visit.open(RETRY);
-			visit.show(MIDDLE);
-
-			visit.leave(NOTHING_TO_REOPEN);
-
-			expect(visit.file).toBeNull();
-			expect(visit.version).toBeNull();
-			expect(visit.left).toBe(RETRY.path);
-		});
-
-		it("has nothing to return to from a closed history", () => {
-			const visit = new FileHistoryVisit({ histories });
-
-			visit.leave(NOTHING_TO_REOPEN);
-
-			expect(visit.left).toBeNull();
-		});
-
-		it("forgets the history left once the reader opens another", async () => {
-			const visit = new FileHistoryVisit({ histories });
-			await visit.open(RETRY);
-			visit.leave(NOTHING_TO_REOPEN);
-
-			await visit.open(BACKOFF);
-
-			expect(visit.left).toBeNull();
-		});
-	});
-
-	describe("returnToHistory", () => {
-		it("brings back the history, the version and the versions read before it", async () => {
-			const visit = new FileHistoryVisit({ histories });
-			await visit.open(RETRY);
-			visit.show(NEWEST);
-			visit.show(MIDDLE);
-			visit.leave(NOTHING_TO_REOPEN);
-
-			await visit.returnToHistory();
-
-			expect(visit.file).toEqual(RETRY);
-			expect(visit.changes).toEqual([NEWEST, MIDDLE, OLDEST]);
-			expect(visit.version?.commit).toBe(MIDDLE.commit);
-			expect(visit.canGoBack).toBe(true);
-			expect(visit.left).toBeNull();
-		});
-
-		it("brings back the trace of the characters the history lists", async () => {
-			const visit = new FileHistoryVisit({ histories });
-			await visit.open(RETRY_CHARACTERS);
-			visit.leave(NOTHING_TO_REOPEN);
-			histories.reset();
-
-			await visit.returnToHistory();
-
-			expect(visit.trace).toEqual(TRACE);
-		});
-
-		it("takes the way back away as soon as the reader takes it", async () => {
-			const visit = new FileHistoryVisit({ histories });
-			await visit.open(RETRY);
-			const reopening = Promise.withResolvers<void>();
-			visit.leave(() => reopening.promise);
-
-			void visit.returnToHistory();
-
-			expect(visit.left).toBeNull();
-		});
-
-		it("brings the history back over what it lay over, once that is open again", async () => {
-			const visit = new FileHistoryVisit({ histories });
-			await visit.open(RETRY);
-			const reopening = Promise.withResolvers<void>();
-			visit.leave(() => reopening.promise);
-			const returning = visit.returnToHistory();
-			const beforeReopened = visit.file;
-
-			reopening.resolve();
-			await returning;
-
-			expect(beforeReopened).toBeNull();
-			expect(visit.file).toEqual(RETRY);
-		});
-
-		it("keeps the older pages the reader had read", async () => {
-			histories.pageSize = 2;
-			const visit = new FileHistoryVisit({ histories });
-			await visit.open(RETRY);
-			await visit.loadOlder();
-			visit.leave(NOTHING_TO_REOPEN);
-			histories.reset();
-
-			await visit.returnToHistory();
-
-			expect(visit.changes).toEqual([NEWEST, MIDDLE, OLDEST]);
-			expect(visit.more).toBe(false);
-		});
-
-		it("reads again a history the reader left before it was read", async () => {
-			const visit = new FileHistoryVisit({ histories });
-			void visit.open(RETRY);
-			visit.leave(NOTHING_TO_REOPEN);
-
-			await visit.returnToHistory();
-
-			expect(visit.status.status).toBe("ready");
-			expect(visit.changes).toEqual([NEWEST, MIDDLE, OLDEST]);
-		});
-
-		it("does nothing once the reader dropped the way back", async () => {
-			const visit = new FileHistoryVisit({ histories });
-			await visit.open(RETRY);
-			visit.leave(NOTHING_TO_REOPEN);
-			visit.dropReturn();
-
-			await visit.returnToHistory();
-
-			expect(visit.file).toBeNull();
-			expect(visit.left).toBeNull();
-		});
-	});
-
 	it("closes the history and the version the reader was reading", async () => {
 		const visit = new FileHistoryVisit({ histories });
 		await visit.open(RETRY);
@@ -1842,16 +1716,6 @@ describe("FileHistoryVisit", () => {
 			expect(visit.pressed).toBeNull();
 		});
 
-		it("forgets the history the reader left", async () => {
-			const visit = new FileHistoryVisit({ histories });
-			await visit.open(RETRY);
-			visit.leave(NOTHING_TO_REOPEN);
-
-			await visit.press(LINES);
-
-			expect(visit.left).toBeNull();
-		});
-
 		it("drops a press the reader moved on from", async () => {
 			const other: PressTarget = {
 				kind: "lines",
@@ -1969,57 +1833,6 @@ describe("FileHistoryVisit", () => {
 
 			expect(visit.shown).toBe(false);
 			expect(visit.file).toBeNull();
-		});
-
-		it("shows the changes the lines passed again on the way back to the history", async () => {
-			histories.seedPress(SHOWN, pressedTo([AT_TIP]));
-			histories.seed(AT_TIP, [LINES_WRITTEN]);
-			const visit = new FileHistoryVisit({ histories });
-			await visit.press(LINES);
-			await visit.show(LINES_WRITTEN);
-			visit.leave(NOTHING_TO_REOPEN);
-
-			await visit.returnToHistory();
-
-			expect(visit.steps).toEqual([UNSTAGED]);
-		});
-
-		it("keeps a press that reached no commit for the way back to it", async () => {
-			histories.seedPress(SHOWN, pressedTo([]));
-			const visit = new FileHistoryVisit({ histories });
-			await visit.press(LINES);
-
-			visit.leave(NOTHING_TO_REOPEN);
-
-			expect(visit.shown).toBe(false);
-			expect(visit.pressed).toBeNull();
-			expect(visit.left).toBe("src/retry.ts");
-		});
-
-		it("shows a press that reached no commit again on the way back to it", async () => {
-			histories.seedPress(SHOWN, pressedTo([]));
-			const visit = new FileHistoryVisit({ histories });
-			await visit.press(LINES);
-			visit.leave(NOTHING_TO_REOPEN);
-
-			await visit.returnToHistory();
-
-			expect(visit.steps).toEqual([UNSTAGED]);
-		});
-
-		it("presses again on the way back to a press the reader left under way", async () => {
-			histories.hold();
-			const visit = new FileHistoryVisit({ histories });
-			const pressing = visit.press(LINES);
-			visit.leave(NOTHING_TO_REOPEN);
-			histories.release();
-			await pressing;
-			histories.seedPress(SHOWN, pressedTo([AT_TIP]));
-
-			await visit.returnToHistory();
-
-			expect(visit.file).toEqual(AT_TIP);
-			expect(visit.steps).toEqual([UNSTAGED]);
 		});
 
 		it("forgets the press once closed", async () => {

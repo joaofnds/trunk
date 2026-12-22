@@ -98,23 +98,6 @@ interface Visited extends Listed {
 	readonly version: FileVersion;
 }
 
-/** What the history showed when the reader left it to look at a commit
- *  elsewhere, for the reader to come back to as they left it. */
-interface LeftHistory {
-	/** The history listed, or null where the press listed none. */
-	readonly file: HistoryScope | null;
-	readonly changes: readonly FileChange[];
-	readonly more: boolean;
-	readonly trace: CharacterHistory | undefined;
-	readonly read: boolean;
-	readonly version: FileVersion | null;
-	readonly back: readonly Visited[];
-	readonly forward: readonly Visited[];
-	readonly listedBefore: Listed | null;
-	readonly pressed: Press | null;
-	readonly reopen: () => Promise<void>;
-}
-
 /**
  * A reader's visit to a file's history: the changes listed for one file, or for
  * a run of its lines, the version of the file they are reading, and the versions
@@ -138,7 +121,6 @@ export class FileHistoryVisit {
 	#forward = $state.raw<readonly Visited[]>([]);
 	/** The history listed when the reader left the diff, which Back to diff lists again. */
 	#listedBefore: Listed | null = null;
-	#left = $state.raw<LeftHistory | null>(null);
 	/** Counts the asks for the version before a change, so the answer to one
 	 *  the reader asked again over is dropped. */
 	#askedBefore = 0;
@@ -304,7 +286,6 @@ export class FileHistoryVisit {
 			localWorkChanges: this.#localWorkChanges,
 		};
 		this.#listing++;
-		this.#left = null;
 		this.#file = null;
 		this.#changes = [];
 		this.#more = false;
@@ -423,15 +404,6 @@ export class FileHistoryVisit {
 		return this.#forward.length > 0;
 	}
 
-	/** The path of the file whose history the reader left to look at a commit
-	 *  elsewhere, which `returnToHistory` shows again, or null. */
-	get left(): string | null {
-		const left = this.#left;
-		if (left === null) return null;
-
-		return left.file?.path ?? left.pressed?.target.shown.path ?? null;
-	}
-
 	/** Every file the revision the history starts from holds, or null until
 	 *  they are asked for. */
 	get filesAtStart(): FilesRead<RevisionFile> | null {
@@ -492,7 +464,6 @@ export class FileHistoryVisit {
 	/** Lists `file`'s history from a first page already read. */
 	#listRead(file: HistoryScope, page: FileHistoryPage): void {
 		this.#listing++;
-		this.#left = null;
 		this.#file = file;
 		this.#changes = page.changes;
 		this.#more = page.more;
@@ -501,7 +472,6 @@ export class FileHistoryVisit {
 	}
 
 	#list(file: HistoryScope): Promise<void> {
-		this.#left = null;
 		this.#file = file;
 		this.#changes = [];
 		this.#more = false;
@@ -795,68 +765,6 @@ export class FileHistoryVisit {
 		this.#changes = [];
 		this.#more = false;
 		this.#trace = undefined;
-	}
-
-	/** Closes the history and keeps what it showed, for `returnToHistory` to
-	 *  bring back over what `reopen` opens again: the diff it lay over, which the
-	 *  reader closes on the way out. */
-	leave(reopen: () => Promise<void>): void {
-		const file = this.#file;
-		if (file === null && this.#pressed === null) return;
-
-		const left = {
-			file,
-			changes: this.#changes,
-			more: this.#more,
-			trace: this.#trace,
-			read: this.#status.status === "ready",
-			version: this.#version,
-			back: this.#back,
-			forward: this.#forward,
-			listedBefore: this.#listedBefore,
-			pressed: this.#pressed,
-			reopen,
-		};
-		this.close();
-		this.#left = left;
-	}
-
-	/** Opens again what the history lay over, then shows what the history
-	 *  showed when the reader left it, with the pages they had read, reading the
-	 *  history again only where it had not been read, and pressing again where
-	 *  the reader left a press under way. */
-	async returnToHistory(): Promise<void> {
-		const left = this.#left;
-		if (left === null) return;
-
-		this.#left = null;
-		await left.reopen();
-
-		const files = this.#setVersion(left.version);
-		this.#back = left.back;
-		this.#forward = left.forward;
-		this.#listedBefore = left.listedBefore;
-		const { file, pressed } = left;
-		if (pressed?.state.status === "pressing") {
-			await this.#press(pressed.target);
-			return;
-		}
-
-		this.#pressed = pressed;
-		if (file === null) return;
-
-		if (!left.read) {
-			await Promise.all([files, this.#list(file)]);
-			return;
-		}
-
-		this.#listRead(file, left);
-		await files;
-	}
-
-	/** Forgets the history the reader left, so nothing offers the way back to it. */
-	dropReturn(): void {
-		this.#left = null;
 	}
 
 	#visit(version: FileVersion): Promise<void> {
