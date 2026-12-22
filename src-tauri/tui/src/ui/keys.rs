@@ -7,7 +7,7 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Clear, Paragraph};
 
-use super::cells;
+use super::fit::cells;
 use crate::theme;
 
 /// Each key and what it does, in the order a newcomer needs them.

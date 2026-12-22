@@ -8,7 +8,8 @@ use ratatui::layout::{Position, Rect};
 use ratatui::style::Style;
 use trunk_git::diff::Origin;
 
-use super::{draw, hints, keys, page};
+use super::footer::hints;
+use super::{draw, keys, page};
 use crate::app::{Action, App, Motion, Notice};
 use crate::detail::{
     ChangedFile, Changes, Changeset, Detail, RepoPath, Selection, Status, Uncommitted,

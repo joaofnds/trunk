@@ -7,7 +7,10 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 use trunk_git::diff::{Hunk, Line as DiffLine, Origin};
 
-use super::{GAP, Regions, file_line, fit, scrolled, selection, text_lines};
+use super::changed_file::file_line;
+use super::fit::{fit, text_lines};
+use super::regions::Regions;
+use super::{GAP, scrolled, selection};
 use crate::app::{App, Focus};
 use crate::diff::{FileDiff, text};
 use crate::theme;
