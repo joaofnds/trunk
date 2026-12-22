@@ -235,6 +235,41 @@ export class DiffTextDriver {
 		await this.page.mouse.down();
 	}
 
+	/** The line the diff names the author of. */
+	private creditedLine(): Locator {
+		return this.viewport.locator(".credited-line [data-code-line]");
+	}
+
+	/** Points at `from`, then flicks the pointer out of the code in one move, to
+	 *  the empty space under the last line or above the code and out of the pane,
+	 *  and reads the line that keeps its author's name. */
+	async flickOut(from: string, to: "below" | "above"): Promise<string> {
+		const options = { signal: this.signal };
+		const { x, y, exit } = await this.line(from).evaluate(
+			(cell, to) => {
+				const pane = cell.closest("[data-code-selection]");
+				if (!pane) throw new Error("The line is outside the code.");
+
+				const { left, top, height } = cell.getBoundingClientRect();
+				const code = pane.getBoundingClientRect();
+				return {
+					x: left + 8,
+					y: top + height / 2,
+					exit: to === "below" ? code.bottom - 4 : code.top - 4,
+				};
+			},
+			to,
+			options,
+		);
+		await this.page.mouse.move(x, y);
+		await this.creditedLine().filter({ hasText: from }).waitFor(options);
+
+		await this.page.mouse.move(x, exit);
+
+		const line = await this.creditedLine().textContent(options);
+		return line?.trimEnd() ?? "";
+	}
+
 	/** The selection's Comment action. */
 	private commentAction(): Locator {
 		return this.viewport.getByRole("button", {

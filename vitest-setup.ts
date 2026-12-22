@@ -28,6 +28,11 @@ if (typeof globalThis.IntersectionObserver === "undefined") {
 	globalThis.IntersectionObserver = FakeIntersectionObserver;
 }
 
+// jsdom lays nothing out and does not implement elementFromPoint, so no point has an element.
+if (typeof document.elementFromPoint === "undefined") {
+	document.elementFromPoint = () => null;
+}
+
 installDialog();
 installTextCanvas();
 
