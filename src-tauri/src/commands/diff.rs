@@ -11,10 +11,11 @@ use tauri::State;
 use trunk_git::blob_reader;
 use trunk_git::commit::Commit;
 use trunk_git::diff::{
-    DiffRequestOptions, Hunk, Line, Origin, apply_request_options, commit_diff, detect_renames,
-    file_index, new_diff_options, staged_view_diff, unstaged_view_diff,
+    DiffRequestOptions, Hunk, Line, Origin, commit_diff, file_index, staged_diff,
+    unstaged_view_diff,
 };
 use trunk_git::error::TrunkError;
+use trunk_git::renames::{Sides, paired_diff};
 use trunk_git::tracked_files::{TrackedFile, tracked_files};
 
 /// The delta → hunkless `FileDiff` mapping every diff walk starts from. It is
@@ -24,7 +25,7 @@ use trunk_git::tracked_files::{TrackedFile, tracked_files};
 ///
 /// `path` is the new-side path, falling back to the old side for a deletion.
 /// `old_path` is set only when the two sides name different paths, which is
-/// exactly the renamed and copied deltas `find_similar` pairs.
+/// exactly the renamed and copied deltas `paired_diff` pairs.
 fn file_diff_of(delta: &git2::DiffDelta<'_>) -> FileDiff {
     let old = delta.old_file().path_bytes();
     let new = delta.new_file().path_bytes();
@@ -178,7 +179,7 @@ fn blob_content(repo: &git2::Repository, oid: git2::Oid) -> Option<Vec<u8>> {
 /// One file's `FileDiff`, read straight from its own delta.
 ///
 /// Rename detection needs both sides of a rename in the same diff to pair them,
-/// and libgit2's `pathspec` drops the old path before `find_similar` ever sees
+/// and libgit2's `pathspec` drops the old path before `paired_diff` ever sees
 /// it (probed, git2 0.21: a pathspec on the new path leaves the delta `Added`
 /// no matter what find options follow). So a single-file request diffs the whole
 /// tree and selects the delta afterwards, by either of its paths — the caller
@@ -556,7 +557,7 @@ pub fn diff_staged_inner(
     options: &DiffRequestOptions,
 ) -> Result<Vec<FileDiff>, TrunkError> {
     let repo = state_map.open(path)?;
-    let diff = staged_view_diff(&repo, options)?;
+    let diff = staged_diff(&repo, options)?;
     diff_one_file(&diff, &repo, file_path.as_bytes(), DiffSource::Staged)
 }
 
@@ -578,8 +579,7 @@ pub fn list_commit_files_inner(
     let oid =
         git2::Oid::from_str(oid).map_err(|e| TrunkError::new("invalid_oid", e.to_string()))?;
     let commit = repo.find_commit(oid)?;
-    let mut opts = new_diff_options();
-    let diff = commit_diff(&repo, &commit, &mut opts)?;
+    let diff = commit_diff(&repo, &commit, &DiffRequestOptions::default())?;
     Ok(file_metadata_list(&diff))
 }
 
@@ -602,9 +602,7 @@ pub fn diff_commit_file_inner(
     let oid =
         git2::Oid::from_str(oid).map_err(|e| TrunkError::new("invalid_oid", e.to_string()))?;
     let commit = repo.find_commit(oid)?;
-    let mut opts = new_diff_options();
-    apply_request_options(&mut opts, options);
-    let diff = commit_diff(&repo, &commit, &mut opts)?;
+    let diff = commit_diff(&repo, &commit, options)?;
     diff_one_file(&diff, &repo, file_path.as_ref(), DiffSource::Commit)
 }
 
@@ -657,6 +655,25 @@ fn compare_tree<'r>(
     Ok(Some(repo.find_commit(oid)?.tree()?))
 }
 
+fn compare_diff<'r>(
+    repo: &'r git2::Repository,
+    base_oid: Option<&str>,
+    target_oid: &str,
+    options: &DiffRequestOptions,
+) -> Result<git2::Diff<'r>, TrunkError> {
+    let base_tree = compare_tree(repo, base_oid)?;
+    let target_tree = compare_tree(repo, Some(target_oid))?;
+
+    paired_diff(
+        repo,
+        Sides::Trees {
+            old: base_tree.as_ref(),
+            new: target_tree.as_ref(),
+        },
+        options,
+    )
+}
+
 /// Lightweight Base → Target file listing (TRUNK-1 compare).
 ///
 /// Two-tree diff with no ancestry requirement — unlike a review range, any pair of
@@ -673,14 +690,7 @@ pub fn list_compare_files_inner(
     state_map: &OpenRepos,
 ) -> Result<Vec<FileDiff>, TrunkError> {
     let repo = state_map.open(path)?;
-    let base_tree = compare_tree(&repo, base_oid)?;
-    let target_tree = compare_tree(&repo, Some(target_oid))?;
-    let mut diff = repo.diff_tree_to_tree(
-        base_tree.as_ref(),
-        target_tree.as_ref(),
-        Some(&mut new_diff_options()),
-    )?;
-    detect_renames(&mut diff)?;
+    let diff = compare_diff(&repo, base_oid, target_oid, &DiffRequestOptions::default())?;
     Ok(file_metadata_list(&diff))
 }
 
@@ -701,13 +711,7 @@ pub fn diff_compare_file_inner(
     options: &DiffRequestOptions,
 ) -> Result<Vec<FileDiff>, TrunkError> {
     let repo = state_map.open(path)?;
-    let base_tree = compare_tree(&repo, base_oid)?;
-    let target_tree = compare_tree(&repo, Some(target_oid))?;
-    let mut opts = new_diff_options();
-    apply_request_options(&mut opts, options);
-    let mut diff =
-        repo.diff_tree_to_tree(base_tree.as_ref(), target_tree.as_ref(), Some(&mut opts))?;
-    detect_renames(&mut diff)?;
+    let diff = compare_diff(&repo, base_oid, target_oid, options)?;
     diff_one_file(&diff, &repo, file_path.as_ref(), DiffSource::Commit)
 }
 
@@ -727,14 +731,7 @@ pub fn compare_stat_inner(
     state_map: &OpenRepos,
 ) -> Result<crate::types::DiffStat, TrunkError> {
     let repo = state_map.open(path)?;
-    let base_tree = compare_tree(&repo, base_oid)?;
-    let target_tree = compare_tree(&repo, Some(target_oid))?;
-    let mut diff = repo.diff_tree_to_tree(
-        base_tree.as_ref(),
-        target_tree.as_ref(),
-        Some(&mut new_diff_options()),
-    )?;
-    detect_renames(&mut diff)?;
+    let diff = compare_diff(&repo, base_oid, target_oid, &DiffRequestOptions::default())?;
     let stats = diff.stats()?;
     Ok(crate::types::DiffStat {
         insertions: stats.insertions(),
@@ -746,7 +743,9 @@ pub fn compare_stat_inner(
 /// The delta → metadata-only `FileDiff` mapping shared by the commit and
 /// compare file listings.
 fn file_metadata_list(diff: &git2::Diff) -> Vec<FileDiff> {
-    diff.deltas().map(|delta| file_diff_of(&delta)).collect()
+    let mut files: Vec<_> = diff.deltas().map(|delta| file_diff_of(&delta)).collect();
+    files.sort_by(|a, b| a.path.cmp(&b.path));
+    files
 }
 
 /// One commit's metadata: its oids, its message, its author and committer, and

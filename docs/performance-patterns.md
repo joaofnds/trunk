@@ -177,11 +177,30 @@ which is the measurement that identified the cause.
 
 This became live when rename detection removed the `DiffOptions::pathspec` that
 used to narrow single-file diffs — a pathspec strips a rename's other side
-before `find_similar` can pair it, so the narrowing had to go. `diff_one_file`
+before it can be paired, so the narrowing had to go. `diff_one_file`
 in `commands/diff.rs` selects the delta before `diff_at_index` reads it with
 `Patch::from_diff`. End to end, one
 file out of a 1000-file commit went from 118 ms to 4.5 ms, and stopped scaling
 with the commit's width.
+
+## `find_similar` compares every deleted file with every added one (2026-12-22)
+
+libgit2 compares contents for each pair even where the file only moved, so pairing grew
+with the square of the files moved. `paired_diff` splits such a change instead. Best of
+five in a release build on an M5 Pro, on files of forty lines, before and after:
+
+| Change | One `find_similar` | In parts |
+|---|---|---|
+| Commit moving 1,000 files | 314 ms | 4.7 ms |
+| Commit moving 1,000 files, each edited | 325 ms | 91 ms |
+| Commit moving 3,000 files | 892 ms, 2,000 of them unpaired | 15 ms |
+| Commit moving 10,000 files | 2.6 s | 66 ms |
+| Status with 1,000 moves staged | 316 ms | 7.1 ms |
+| Status with 3,000 moves staged | 828 ms, 2,000 of them unpaired | 22 ms |
+| Commit replacing 1,000 files with 1,000 unlike ones | 317 ms | 329 ms |
+
+The last row is the comparison git makes too, up to `diff.renameLimit` files a side. The
+edited row is spent reading the 2,000 versions.
 
 ## A custom property changed on the commit list's root costs 11 to 12ms (TRUNK-254.6, 2026-09-24)
 

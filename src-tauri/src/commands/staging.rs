@@ -12,9 +12,7 @@ use trunk_git::staging::{
     DiscardBatch, EmptyParent, LineSelection, ensure_no_conflicts, git_path, selected_paths,
     stage_paths, unstage_paths,
 };
-use trunk_git::status::{
-    Change, ChangedFile, STAGED_BITS, UNSTAGED_BITS, working_tree, working_tree_status_options,
-};
+use trunk_git::status::{Change, ChangedFile, WorkingTree, working_tree};
 
 /// The staging list's row for `file`, its path shown as text where it is UTF-8.
 fn status_file(file: &ChangedFile) -> FileStatus {
@@ -448,6 +446,61 @@ pub struct DirtyCounts {
     pub typechange: usize,
 }
 
+impl DirtyCounts {
+    fn of(tree: &WorkingTree) -> Self {
+        let mut counts = Self {
+            staged: tree.staged.len(),
+            unstaged: tree.unstaged.len(),
+            conflicted: 0,
+            modified: 0,
+            new: 0,
+            deleted: 0,
+            renamed: 0,
+            typechange: 0,
+        };
+
+        let mut changes: HashMap<&[u8], Change> = HashMap::new();
+        for file in [&tree.staged, &tree.unstaged, &tree.conflicted]
+            .into_iter()
+            .flatten()
+        {
+            changes
+                .entry(&file.path)
+                .and_modify(|change| *change = shown_change(*change, file.change))
+                .or_insert(file.change);
+        }
+        for change in changes.into_values() {
+            *counts.bucket(change) += 1;
+        }
+        counts
+    }
+
+    const fn bucket(&mut self, change: Change) -> &mut usize {
+        match change {
+            Change::Conflicted => &mut self.conflicted,
+            Change::New => &mut self.new,
+            Change::Deleted => &mut self.deleted,
+            Change::Renamed => &mut self.renamed,
+            Change::Typechange => &mut self.typechange,
+            Change::Modified => &mut self.modified,
+        }
+    }
+}
+
+/// Which of a file's staged and unstaged changes it is counted under.
+fn shown_change(staged: Change, unstaged: Change) -> Change {
+    [
+        Change::Conflicted,
+        Change::New,
+        Change::Deleted,
+        Change::Renamed,
+        Change::Typechange,
+    ]
+    .into_iter()
+    .find(|change| [staged, unstaged].contains(change))
+    .unwrap_or(Change::Modified)
+}
+
 /// How many entries are staged, unstaged and untracked.
 ///
 /// # Errors
@@ -459,51 +512,8 @@ pub fn get_dirty_counts_inner(
     state_map: &OpenRepos,
 ) -> Result<DirtyCounts, TrunkError> {
     let repo = state_map.open(path)?;
-    let mut opts = working_tree_status_options();
-    let statuses = repo.statuses(Some(&mut opts)).map_err(TrunkError::from)?;
-    let mut staged = 0usize;
-    let mut unstaged = 0usize;
-    let mut conflicted = 0usize;
-    let mut modified = 0usize;
-    let mut new = 0usize;
-    let mut deleted = 0usize;
-    let mut renamed = 0usize;
-    let mut typechange = 0usize;
-    for entry in statuses.iter() {
-        let s = entry.status();
-        if s.intersects(STAGED_BITS) {
-            staged += 1;
-        }
-        if s.intersects(UNSTAGED_BITS) {
-            unstaged += 1;
-        }
-        // Classify each changed path into a single bucket by priority so the
-        // per-status counts sum to the number of distinct dirty files.
-        if s.intersects(Status::CONFLICTED) {
-            conflicted += 1;
-        } else if s.intersects(Status::INDEX_NEW | Status::WT_NEW) {
-            new += 1;
-        } else if s.intersects(Status::INDEX_DELETED | Status::WT_DELETED) {
-            deleted += 1;
-        } else if s.intersects(Status::INDEX_RENAMED | Status::WT_RENAMED) {
-            renamed += 1;
-        } else if s.intersects(Status::INDEX_TYPECHANGE | Status::WT_TYPECHANGE) {
-            typechange += 1;
-        } else if s.intersects(Status::INDEX_MODIFIED | Status::WT_MODIFIED) {
-            modified += 1;
-        }
-    }
 
-    Ok(DirtyCounts {
-        staged,
-        unstaged,
-        conflicted,
-        modified,
-        new,
-        deleted,
-        renamed,
-        typechange,
-    })
+    Ok(DirtyCounts::of(&working_tree(&repo)?))
 }
 
 /// # Errors

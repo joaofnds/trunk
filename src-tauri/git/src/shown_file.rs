@@ -9,12 +9,13 @@ use std::path::Path;
 use git2::{AttrCheckFlags, AttrValue, Delta, ErrorCode, FileMode, ObjectType, Oid, Repository};
 
 use crate::blob_reader::{BoundedRead, is_binary, read_working_tree_bytes_without_links};
-use crate::diff::{commit_diff, detect_renames, new_diff_options};
+use crate::diff::{DiffRequestOptions, commit_diff};
 use crate::error::TrunkError;
 use crate::line_origin::{
     HistoryStart, MAX_LINES, MAX_TEXT_BYTES, Refusal, UncommittedChange, UncommittedVersion,
     Version, line_count,
 };
+use crate::renames::{Sides, paired_diff};
 use crate::working_text::cleaned;
 
 /// What one side of a view displays.
@@ -85,12 +86,11 @@ pub fn commits_below(
             let mut below = Vec::new();
             for commit in commits_under_index(repo)? {
                 let tree = repo.find_commit(commit)?.tree()?;
-                let mut diff = repo.diff_tree_to_index(
-                    Some(&tree),
-                    Some(&index),
-                    Some(&mut new_diff_options()),
-                )?;
-                detect_renames(&mut diff)?;
+                let sides = Sides::Index {
+                    head: Some(&tree),
+                    index: &index,
+                };
+                let diff = paired_diff(repo, sides, &DiffRequestOptions::default())?;
                 below.push(at(&diff, commit));
             }
             Ok(below)
@@ -100,7 +100,7 @@ pub fn commits_below(
             if commit.parent_count() == 0 {
                 return Ok(Vec::new());
             }
-            let diff = commit_diff(repo, &commit, &mut new_diff_options())?;
+            let diff = commit_diff(repo, &commit, &DiffRequestOptions::default())?;
             Ok(vec![at(&diff, commit.parent_id(0)?)])
         }
     }
@@ -129,9 +129,11 @@ pub fn file_at_head(
     }
 
     let then = repo.find_commit(commit)?.tree()?;
-    let mut diff =
-        repo.diff_tree_to_tree(Some(&then), Some(&tree), Some(&mut new_diff_options()))?;
-    detect_renames(&mut diff)?;
+    let sides = Sides::Trees {
+        old: Some(&then),
+        new: Some(&tree),
+    };
+    let diff = paired_diff(repo, sides, &DiffRequestOptions::default())?;
     let renamed = diff
         .deltas()
         .filter(|delta| delta.status() == Delta::Renamed)
@@ -289,12 +291,11 @@ impl Chains<'_> {
         let mut below = Vec::new();
         for commit in commits_under_index(self.repo)? {
             let tree = self.repo.find_commit(commit)?.tree()?;
-            let mut diff = self.repo.diff_tree_to_index(
-                Some(&tree),
-                Some(&index),
-                Some(&mut new_diff_options()),
-            )?;
-            detect_renames(&mut diff)?;
+            let sides = Sides::Index {
+                head: Some(&tree),
+                index: &index,
+            };
+            let diff = paired_diff(self.repo, sides, &DiffRequestOptions::default())?;
             below.extend(self.start_below(&diff, commit, path)?);
         }
         Ok(Version::Uncommitted(UncommittedVersion {
@@ -357,7 +358,7 @@ impl Chains<'_> {
             .ok_or_else(|| absent(path))?;
         let mut below = Vec::new();
         if commit.parent_count() > 0 {
-            let diff = commit_diff(self.repo, &commit, &mut new_diff_options())?;
+            let diff = commit_diff(self.repo, &commit, &DiffRequestOptions::default())?;
             below.extend(self.start_below(&diff, commit.parent_id(0)?, path)?);
         }
         Ok(Version::Uncommitted(UncommittedVersion {
@@ -524,7 +525,7 @@ mod tests {
     use git2::{Oid, Repository, Signature, Time};
 
     use super::{ShownFile, commits_below, version_of};
-    use crate::diff::{DiffRequestOptions, staged_view_diff, unstaged_view_diff};
+    use crate::diff::{DiffRequestOptions, staged_diff, unstaged_view_diff};
     use crate::line_origin::{
         LineOrigin, LineOrigins, OriginOptions, Refusal, UncommittedChange, line_origins,
     };
@@ -1543,7 +1544,7 @@ mod tests {
 
                     let shown = version_of(&repo, ShownFile::Index, "f").unwrap().unwrap();
                     let found = line_origins(&shown, options).unwrap();
-                    let drawn = added_lines(&staged_view_diff(&repo, &view).unwrap(), "f");
+                    let drawn = added_lines(&staged_diff(&repo, &view).unwrap(), "f");
                     assert_eq!(
                         written_lines(&found, UncommittedChange::Staged),
                         drawn,

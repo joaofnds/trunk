@@ -247,7 +247,7 @@ fn commit_stat_detects_rename_as_zero_lines() {
         .with_commit("add old")
         .build();
 
-    // A pure rename: same content, new path. find_similar must collapse it to 0/0.
+    // A pure rename: same content, new path. Pairing must collapse it to 0/0.
     let rename_oid = {
         let repo = ctx.repo();
         let sig = repo.signature().unwrap();

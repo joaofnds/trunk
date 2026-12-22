@@ -10,11 +10,12 @@ use std::path::Path;
 use git2::{ApplyLocation, Delta, Diff, Index, Patch, Repository};
 
 use crate::diff::{
-    DiffRequestOptions, Hunk, Origin, detect_renames, file_index, head_tree, hunks_of,
-    staged_view_diff, unstaged_view_diff,
+    DiffRequestOptions, Hunk, Origin, file_index, head_tree, hunks_of, staged_diff,
+    unstaged_view_diff,
 };
 use crate::error::TrunkError;
 use crate::patch::{Direction, partial_patch_text};
+use crate::renames::{Sides, paired_diff};
 use crate::repository::{display_git_path, index_entry};
 
 /// Stages each path in `file_paths` as the working tree holds it, or its deletion when
@@ -77,8 +78,11 @@ pub fn unstage_paths(repo: &Repository, file_paths: &[impl AsRef<[u8]>]) -> Resu
             }
             return Ok(());
         };
-        let mut staged = repo.diff_tree_to_index(Some(head), Some(index), None)?;
-        detect_renames(&mut staged)?;
+        let sides = Sides::Index {
+            head: Some(head),
+            index,
+        };
+        let staged = paired_diff(repo, sides, &DiffRequestOptions::default())?;
         restore_staged_paths(index, &staged, &paths)
     })
 }
@@ -376,7 +380,7 @@ fn staged_patch<'r>(
     file_path: &[u8],
     options: &DiffRequestOptions,
 ) -> Result<Patch<'r>, TrunkError> {
-    let diff = staged_view_diff(repo, options)?;
+    let diff = staged_diff(repo, options)?;
     let index = file_index(&diff, file_path).ok_or_else(|| stale_hunk(file_path))?;
 
     Patch::from_diff(&diff, index)?.ok_or_else(|| stale_hunk(file_path))
@@ -879,8 +883,7 @@ mod tests {
 
         use super::code;
         use crate::diff::{
-            DiffRequestOptions, Hunk, Origin, file_index, hunks_of, staged_view_diff,
-            unstaged_view_diff,
+            DiffRequestOptions, Hunk, Origin, file_index, hunks_of, staged_diff, unstaged_view_diff,
         };
         use crate::repository::index_entry;
         use crate::staging::{
@@ -915,7 +918,7 @@ mod tests {
 
         /// The hunk at `position` of the file's staged diff, as a view shows it.
         fn staged_hunk(repo: &Repository, path: &str, position: usize) -> Hunk {
-            let diff = staged_view_diff(repo, &DiffRequestOptions::default()).unwrap();
+            let diff = staged_diff(repo, &DiffRequestOptions::default()).unwrap();
             let index = file_index(&diff, path.as_bytes()).unwrap();
             let file_patch = Patch::from_diff(&diff, index).unwrap().unwrap();
 

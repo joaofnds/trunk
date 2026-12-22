@@ -93,7 +93,8 @@
 | `git/fetch.rs` | Native noninteractive fetch policy, applicable remotes, preflight, credential/ref safety and metadata receipts | `src-tauri/git/src/fetch.rs` |
 | `git/ref_state.rs` | Lightweight ref/HEAD/upstream/stash identity used to decide whether graph capture is needed | `src-tauri/git/src/ref_state.rs` |
 | `git/commit.rs` | A commit's own record read as text: its summary, body and message, its author and committer, and its parents | `src-tauri/git/src/commit.rs` |
-| `git/diff.rs` | How every diff is built: the base options, the view's `DiffRequestOptions` layered on them, `detect_renames`, the commit, staged and one-file unstaged diffs built from them, a patch's hunks and lines read as the bytes git holds, and `Hunk::is_shown_as`, which finds the hunk a view showed in the diff as it is now | `src-tauri/git/src/diff.rs` |
+| `git/diff.rs` | How every diff is built: the base options, the view's `DiffRequestOptions` layered on them, the commit, staged and one-file unstaged diffs built from them, a patch's hunks and lines read as the bytes git holds, and `Hunk::is_shown_as`, which finds the hunk a view showed in the diff as it is now | `src-tauri/git/src/diff.rs` |
+| `git/renames.rs` | `paired_diff`: the diff between two trees or a tree and the index with each rename paired into one delta, split into parts where many files moved | `src-tauri/git/src/renames.rs` |
 | `git/status.rs` | The one definition of a dirty working tree, and `working_tree()`: each changed file on the side it changed on, staged, unstaged or conflicted, a staged rename paired into one | `src-tauri/git/src/status.rs` |
 | `git/staging.rs` | `stage_paths()` and `unstage_paths()`: a file's changes moved between the working tree and the index in one index write, refusing a conflicted file or one whose staging would drop another path from the index. `stage_lines()`, `unstage_lines()` and `discard_lines()`: chosen lines of the hunk a view showed applied alone, refusing a hunk the file no longer holds | `src-tauri/git/src/staging.rs` |
 | `git/patch.rs` | The patch text that takes chosen lines of one hunk in either direction, the rest of the hunk kept as context or dropped | `src-tauri/git/src/patch.rs` |
@@ -154,7 +155,7 @@
 **Git Abstraction Layer:**
 - Purpose: All git2-based logic — pure functions operating on `git2::Repository`
 - Location: `src-tauri/git/src/`, the `trunk-git` crate
-- Contains: `graph.rs` (the repository read), `placement.rs` (the pure lane algorithm), `graph_input.rs` (page hydration), `repository.rs` (shared helpers), `commit.rs` (a commit read as text), `diff.rs` (how diffs are built), `status.rs` (the working tree's changed files), `staging.rs` (stage and unstage a file or lines of a hunk), `patch.rs` (the patch for chosen lines), `refs.rs` (the ref listing), `remote_tracking.rs` (remote-tracking refs), `search.rs` (history search), `types.rs` (the commit graph's DTOs), `error.rs` (`TrunkError`)
+- Contains: `graph.rs` (the repository read), `placement.rs` (the pure lane algorithm), `graph_input.rs` (page hydration), `repository.rs` (shared helpers), `commit.rs` (a commit read as text), `diff.rs` (how diffs are built), `renames.rs` (deleted and added files paired into renames), `status.rs` (the working tree's changed files), `staging.rs` (stage and unstage a file or lines of a hunk), `patch.rs` (the patch for chosen lines), `refs.rs` (the ref listing), `remote_tracking.rs` (remote-tracking refs), `search.rs` (history search), `types.rs` (the commit graph's DTOs), `error.rs` (`TrunkError`)
 - Depends on: `git2` crate. Not on Tauri or the review domain, which its manifest does not list
 - Used by: `src-tauri/src/commands/`, `src-tauri/review/src/`
 

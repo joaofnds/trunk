@@ -61,16 +61,37 @@ both.
 
 ## One definition, not one per caller
 
-`detect_renames` is the only caller of `find_similar`, so every surface that
-shows, counts or lists a diff pairs renames the same way. It replaced three bare
-`find_similar(None)` calls that had already drifted from the display paths, which
-had none.
+`paired_diff` in `git/src/renames.rs` builds a diff and pairs it, and nothing else
+calls `find_similar`, so every surface that shows, counts or lists a diff pairs
+renames the same way. The staged side of the file list reads it too. It used to take
+the pairs libgit2's own status makes, which stop at `diff.renameLimit` sources and
+listed 3,000 staged moves as 4,999 files.
 
 Two companions came out of the same duplication: `commit_diff` and `staged_diff`
 hold the "against the first parent, or the empty tree" and "against HEAD, or the
 empty tree on an unborn branch" shapes that were previously written out at six
 call sites across two modules. Detection lives inside them, so a new caller gets
 paired deltas by construction rather than by remembering.
+
+## A change that moves many files is paired in parts
+
+`find_similar` compares every deleted file with every added one, by contents, even
+where a file only moved. Above 10,000 comparisons `paired_diff` splits the change as
+git does: files with the same contents first, then files that alone on each side carry
+a name and are at least 75% alike, then the rest, which it leaves unpaired past
+`diff.renameLimit` squared. Each part is a diff of its own, narrowed to its files, and
+the parts are merged into one.
+
+Narrowing by path is safe here because the parts are chosen after the whole diff was
+read, so both sides of a pair are in the same part.
+
+Running `find_similar` twice on one diff, first for identical files and then for the
+rest, looks simpler and breaks. The second run still takes a renamed file as a target,
+and where a deleted file is like it, libgit2 1.9.7 fails with "unrecoverable internal
+error: 'delta_is_split(tgt)'". `leaves_a_deleted_file_like_a_moved_one_deleted` holds
+that case.
+
+The merged diff is not in path order, so a caller that lists it sorts it.
 
 Copy detection stays off, matching git's default: the fixture's copy commit reads
 as a plain add in git, delta, difftastic and GitHub alike.

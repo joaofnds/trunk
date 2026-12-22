@@ -4,8 +4,8 @@ use std::borrow::Cow;
 
 use git2::{Diff, Patch, Repository};
 use trunk_git::diff::{
-    DiffRequestOptions, Hunk, commit_diff, file_index, head_tree, hunks_of, new_diff_options,
-    staged_view_diff, unstaged_view_diff, workdir_diff_opts,
+    DiffRequestOptions, Hunk, commit_diff, file_index, head_tree, hunks_of, staged_diff,
+    unstaged_view_diff, workdir_diff_opts,
 };
 use trunk_git::error::TrunkError;
 
@@ -124,15 +124,17 @@ fn diff_of<'r>(
     file_path: &RepoPath,
 ) -> Result<Diff<'r>, TrunkError> {
     match changeset {
-        Changeset::Commit(oid) => {
-            commit_diff(repo, &repo.find_commit(*oid)?, &mut new_diff_options())
-        }
+        Changeset::Commit(oid) => commit_diff(
+            repo,
+            &repo.find_commit(*oid)?,
+            &DiffRequestOptions::default(),
+        ),
         Changeset::Conflicted => Ok(repo.diff_tree_to_workdir(
             head_tree(repo)?.as_ref(),
             Some(&mut workdir_diff_opts(file_path.as_bytes())),
         )?),
         Changeset::Unstaged => unstaged_view_diff(repo, file_path.as_bytes(), &view_options()),
-        Changeset::Staged => staged_view_diff(repo, &view_options()),
+        Changeset::Staged => staged_diff(repo, &view_options()),
     }
 }
 

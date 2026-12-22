@@ -1,5 +1,6 @@
-use git2::{DiffDelta, Repository, Status, StatusEntry, StatusOptions};
+use git2::{Delta, DiffDelta, Repository, Status, StatusOptions, StatusShow};
 
+use crate::diff::{DiffRequestOptions, staged_diff};
 use crate::error::TrunkError;
 
 /// The one definition of "dirty" in Trunk, shared by the graph walk and the dirty
@@ -67,106 +68,53 @@ pub struct WorkingTree {
     pub conflicted: Vec<ChangedFile>,
 }
 
-/// Dirty entries with each staged rename paired into one, as git status pairs them.
-#[must_use]
-pub fn working_tree_status_options() -> StatusOptions {
-    let mut opts = dirty_status_options();
-    opts.renames_head_to_index(true);
-    opts
-}
-
 /// The working tree's changed files, each staged rename paired into one.
 ///
 /// # Errors
 ///
 /// Returns the git error when HEAD, the index or the working tree will not read.
 pub fn working_tree(repo: &Repository) -> Result<WorkingTree, TrunkError> {
-    let statuses = repo.statuses(Some(&mut working_tree_status_options()))?;
+    let staged_diff = staged_diff(repo, &DiffRequestOptions::default())?;
+    let mut staged: Vec<_> = staged_diff
+        .deltas()
+        .filter_map(|delta| changed_file(&delta))
+        .filter(|file| file.change != Change::Conflicted)
+        .collect();
+    staged.sort_by(|a, b| a.path.cmp(&b.path));
 
-    let mut tree = WorkingTree::default();
-    for entry in statuses.iter() {
-        let status = entry.status();
-        if status.contains(Status::CONFLICTED) {
-            tree.conflicted.push(ChangedFile {
-                path: entry.path_bytes().to_vec(),
-                old_path: None,
-                change: Change::Conflicted,
-            });
-            continue;
-        }
-        if let Some(change) = staged_change(status) {
-            tree.staged
-                .push(changed_file(&entry, entry.head_to_index(), change));
-        }
-        if let Some(change) = unstaged_change(status) {
-            tree.unstaged
-                .push(changed_file(&entry, entry.index_to_workdir(), change));
-        }
-    }
+    let statuses = repo.statuses(Some(dirty_status_options().show(StatusShow::Workdir)))?;
+    let (conflicted, unstaged) = statuses
+        .iter()
+        .filter_map(|entry| changed_file(&entry.index_to_workdir()?))
+        .partition(|file| file.change == Change::Conflicted);
 
-    Ok(tree)
+    Ok(WorkingTree {
+        staged,
+        unstaged,
+        conflicted,
+    })
 }
 
-/// libgit2 marks a rename that also changed the file both renamed and modified, and git
-/// names it by its rename.
-const fn staged_change(status: Status) -> Option<Change> {
-    if status.contains(Status::INDEX_NEW) {
-        return Some(Change::New);
-    }
-    if status.contains(Status::INDEX_RENAMED) {
-        return Some(Change::Renamed);
-    }
-    if status.contains(Status::INDEX_MODIFIED) {
-        return Some(Change::Modified);
-    }
-    if status.contains(Status::INDEX_DELETED) {
-        return Some(Change::Deleted);
-    }
-    if status.contains(Status::INDEX_TYPECHANGE) {
-        return Some(Change::Typechange);
-    }
-    None
-}
+/// The file `delta` names, which for a rename is the path it moved to, or `None` where the
+/// file is as it was or cannot be read.
+fn changed_file(delta: &DiffDelta<'_>) -> Option<ChangedFile> {
+    let change = match delta.status() {
+        Delta::Added | Delta::Untracked | Delta::Copied => Change::New,
+        Delta::Modified => Change::Modified,
+        Delta::Deleted => Change::Deleted,
+        Delta::Renamed => Change::Renamed,
+        Delta::Typechange => Change::Typechange,
+        Delta::Conflicted => Change::Conflicted,
+        Delta::Unmodified | Delta::Ignored | Delta::Unreadable => return None,
+    };
+    let old = delta.old_file().path_bytes();
+    let path = delta.new_file().path_bytes().or(old)?;
 
-const fn unstaged_change(status: Status) -> Option<Change> {
-    if status.contains(Status::WT_NEW) {
-        return Some(Change::New);
-    }
-    if status.contains(Status::WT_MODIFIED) {
-        return Some(Change::Modified);
-    }
-    if status.contains(Status::WT_DELETED) {
-        return Some(Change::Deleted);
-    }
-    if status.contains(Status::WT_RENAMED) {
-        return Some(Change::Renamed);
-    }
-    if status.contains(Status::WT_TYPECHANGE) {
-        return Some(Change::Typechange);
-    }
-    None
-}
-
-/// The file `delta` names on its side, which for a rename is the path it moved to.
-fn changed_file(
-    entry: &StatusEntry<'_>,
-    delta: Option<DiffDelta<'_>>,
-    change: Change,
-) -> ChangedFile {
-    let path = delta
-        .as_ref()
-        .and_then(|delta| delta.new_file().path_bytes())
-        .unwrap_or_else(|| entry.path_bytes());
-    let old_path = delta
-        .as_ref()
-        .and_then(|delta| delta.old_file().path_bytes())
-        .filter(|old| *old != path);
-
-    ChangedFile {
+    Some(ChangedFile {
         path: path.to_vec(),
-        old_path: old_path.map(<[u8]>::to_vec),
+        old_path: old.filter(|old| *old != path).map(<[u8]>::to_vec),
         change,
-    }
+    })
 }
 
 #[cfg(test)]
@@ -253,6 +201,30 @@ mod tests {
         let tree = working_tree(&repo).unwrap();
 
         assert_eq!(tree.staged, [renamed("old", "new")]);
+    }
+
+    #[test]
+    fn every_staged_rename_is_paired_past_gits_limit_on_comparisons() {
+        let (_dir, repo) = fixture();
+        repo.config()
+            .unwrap()
+            .set_i32("diff.renameLimit", 1)
+            .unwrap();
+        let names = ["a", "b", "c", "d"];
+        let contents = names.map(|name| format!("the lines of {name}\n").repeat(20));
+        for (name, contents) in names.iter().zip(&contents) {
+            commit_files(&repo, &[(name, Some(contents))]);
+        }
+        for name in names {
+            stage_move(&repo, name, &format!("moved-{name}"));
+        }
+
+        let tree = working_tree(&repo).unwrap();
+
+        assert_eq!(
+            tree.staged,
+            names.map(|name| renamed(name, &format!("moved-{name}")))
+        );
     }
 
     #[test]

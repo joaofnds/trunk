@@ -1492,7 +1492,7 @@ fn compare_stat_totals_the_two_tree_diff() {
 
 /// The fixture shape from doc-44's "ts: rename a file and edit one line":
 /// a file moved to a new path with one line changed. Git reports it as one
-/// renamed delta at ~80% similarity; without `find_similar` libgit2 reports
+/// renamed delta at ~80% similarity; without pairing libgit2 reports
 /// two unrelated deltas and the file list misstates what happened.
 fn renamed_with_one_edit() -> TestContext {
     let original = (1..=20).fold(String::new(), |mut out, n| {
@@ -1552,6 +1552,40 @@ fn renamed_file_lists_as_one_entry_naming_both_paths() {
     assert_eq!(files[0].status, DiffStatus::Renamed);
     assert_eq!(files[0].path, "math-util.ts");
     assert_eq!(files[0].old_path.as_deref(), Some("util.ts"));
+}
+
+/// Many moves are paired in parts, which leaves the diff's own order behind.
+#[test]
+fn a_commit_moving_many_files_lists_them_in_path_order() {
+    let moves: Vec<[String; 3]> = (0..120)
+        .map(|n| {
+            [
+                format!("old/{n:03}.txt"),
+                format!("new/{n:03}.txt"),
+                format!("{n}\n").repeat(20),
+            ]
+        })
+        .collect();
+    let mut repo = TestContext::builder();
+    repo.with_file("new/edited.txt", "1\n");
+    for [old, _, contents] in &moves {
+        repo.with_file(old, contents);
+    }
+    repo.with_commit("before")
+        .with_file("new/edited.txt", "2\n")
+        .with_file("aside.txt", "1\n");
+    for [old, new, contents] in &moves {
+        repo.with_removed_file(old).with_file(new, contents);
+    }
+    let ctx = repo.with_commit("move them").build();
+
+    let files = ctx.list_commit_files(&head_oid(&ctx)).unwrap();
+
+    let listed: Vec<_> = files.iter().map(|file| file.path.as_str()).collect();
+    let mut expected = vec!["aside.txt"];
+    expected.extend(moves.iter().map(|[_, new, _]| new.as_str()));
+    expected.push("new/edited.txt");
+    assert_eq!(listed, expected);
 }
 
 #[test]
@@ -1735,7 +1769,7 @@ fn rewriting_a_removed_path_in_one_commit_keeps_the_file() {
 }
 
 /// Detection must reach every surface that shows or counts a diff, not only the
-/// commit listing. Dropping `detect_renames` from any one call site leaves the
+/// commit listing. Reading an unpaired diff at any one call site leaves the
 /// rest green, which is how a staging defect shipped under a full suite: these
 /// pin the compare and staged paths against that.
 #[test]

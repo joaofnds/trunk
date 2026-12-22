@@ -6,6 +6,7 @@ use serde::Deserialize;
 use std::sync::Arc;
 
 use crate::error::TrunkError;
+use crate::renames::{Sides, paired_diff};
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -82,25 +83,6 @@ pub fn workdir_diff_opts(file_path: impl AsRef<[u8]>) -> git2::DiffOptions {
     opts
 }
 
-/// Pair a diff's add/delete deltas into renames, in place.
-///
-/// Every diff Trunk shows, counts, or stages against runs through here with the
-/// same options, so one file cannot read as a rename in the view and as an
-/// add-plus-delete in staging. libgit2's
-/// defaults match git CLI's (50% similarity, renames only), which is what the
-/// reference renderings in doc-44 show; copy detection stays off, as in git.
-///
-/// # Errors
-///
-/// Returns the git error when libgit2 cannot compare the deltas' contents.
-pub fn detect_renames(diff: &mut git2::Diff) -> Result<(), TrunkError> {
-    let mut find_opts = git2::DiffFindOptions::new();
-    find_opts.renames(true);
-
-    diff.find_similar(Some(&mut find_opts))?;
-    Ok(())
-}
-
 /// A commit's diff against its first parent, or against the empty tree when it
 /// is a root. Renames are already paired, so callers see the same deltas
 /// whether they walk the lines or only read `stats()`.
@@ -112,23 +94,35 @@ pub fn detect_renames(diff: &mut git2::Diff) -> Result<(), TrunkError> {
 pub fn commit_diff<'r>(
     repo: &'r git2::Repository,
     commit: &git2::Commit<'r>,
-    opts: &mut git2::DiffOptions,
+    view: &DiffRequestOptions,
 ) -> Result<git2::Diff<'r>, TrunkError> {
-    let commit_tree = commit.tree()?;
-
-    let mut diff = if commit.parent_count() == 0 {
-        repo.diff_tree_to_tree(None, Some(&commit_tree), Some(opts))?
+    let new = commit.tree()?;
+    let old = if commit.parent_count() == 0 {
+        None
     } else {
-        let parent_tree = commit.parent(0)?.tree()?;
-        repo.diff_tree_to_tree(Some(&parent_tree), Some(&commit_tree), Some(opts))?
+        Some(commit.parent(0)?.tree()?)
     };
-    detect_renames(&mut diff)?;
 
-    Ok(diff)
+    paired_diff(
+        repo,
+        Sides::Trees {
+            old: old.as_ref(),
+            new: Some(&new),
+        },
+        view,
+    )
 }
 
 /// The index's diff against HEAD, or against the empty tree on an unborn
-/// branch. Renames are already paired, as in `commit_diff`.
+/// branch, with renames already paired, as in `commit_diff`.
+///
+/// It is the diff the view shows and the one a staging gesture looks for the
+/// shown hunk in, both under the view's options.
+///
+/// It is deliberately not narrowed by a pathspec: that would strip a rename's
+/// old side before it could be paired, leaving a caller acting on a whole-file
+/// add where the user saw a one-line edit. Callers pick their delta out of the
+/// whole diff instead.
 ///
 /// # Errors
 ///
@@ -136,12 +130,27 @@ pub fn commit_diff<'r>(
 /// will not build.
 pub fn staged_diff<'r>(
     repo: &'r git2::Repository,
-    opts: &mut git2::DiffOptions,
+    view: &DiffRequestOptions,
 ) -> Result<git2::Diff<'r>, TrunkError> {
-    let mut diff = repo.diff_tree_to_index(head_tree(repo)?.as_ref(), None, Some(opts))?;
-    detect_renames(&mut diff)?;
+    let head = head_tree(repo)?;
+    let mut index = repo.index()?;
+    index.read(false)?;
 
-    Ok(diff)
+    paired_diff(
+        repo,
+        Sides::Index {
+            head: head.as_ref(),
+            index: &index,
+        },
+        view,
+    )
+}
+
+/// The options for a diff shown under `view`.
+pub(crate) fn view_options(view: &DiffRequestOptions) -> git2::DiffOptions {
+    let mut opts = new_diff_options();
+    apply_request_options(&mut opts, view);
+    opts
 }
 
 /// Layer a request's view options onto a diff's base options.
@@ -153,7 +162,7 @@ pub fn staged_diff<'r>(
 /// diff built with the same options, which is why every staging path takes the
 /// view's options and comes through here rather than diffing with the defaults
 /// (TRUNK-73).
-pub fn apply_request_options(opts: &mut git2::DiffOptions, req: &DiffRequestOptions) {
+fn apply_request_options(opts: &mut git2::DiffOptions, req: &DiffRequestOptions) {
     let context = if req.show_full_file {
         100_000 // practical cap for full-file view
     } else {
@@ -184,26 +193,6 @@ pub fn unstaged_view_diff<'r>(
     let mut opts = workdir_diff_opts(file_path);
     apply_request_options(&mut opts, options);
     Ok(repo.diff_index_to_workdir(None, Some(&mut opts))?)
-}
-
-/// The staged diff, HEAD → index, under the view's options: the diff the view
-/// shows and the one a staging gesture looks for the shown hunk in.
-///
-/// It is deliberately not narrowed by a pathspec: that would strip a rename's
-/// old side before `find_similar` could pair it, leaving a caller acting on a
-/// whole-file add where the user saw a one-line edit. Callers pick their delta
-/// out of the whole diff instead.
-///
-/// # Errors
-///
-/// Returns whatever `staged_diff` returns.
-pub fn staged_view_diff<'r>(
-    repo: &'r git2::Repository,
-    options: &DiffRequestOptions,
-) -> Result<git2::Diff<'r>, TrunkError> {
-    let mut opts = new_diff_options();
-    apply_request_options(&mut opts, options);
-    staged_diff(repo, &mut opts)
 }
 
 /// Which side of a hunk a line is on.
@@ -377,7 +366,7 @@ mod tests {
     use git2::{Oid, Repository, Signature};
     use tempfile::TempDir;
 
-    use super::{Hunk, Line, Origin, file_index, hunks_of, new_diff_options};
+    use super::{DiffRequestOptions, Hunk, Line, Origin, file_index, hunks_of};
 
     fn fixture() -> (TempDir, Repository) {
         let dir = TempDir::new().unwrap();
@@ -414,7 +403,7 @@ mod tests {
     /// The hunks of the one file the commit at HEAD changed.
     fn hunks_of_head(repo: &Repository) -> Vec<Hunk> {
         let commit = repo.head().unwrap().peel_to_commit().unwrap();
-        let diff = super::commit_diff(repo, &commit, &mut new_diff_options()).unwrap();
+        let diff = super::commit_diff(repo, &commit, &DiffRequestOptions::default()).unwrap();
         let patch = git2::Patch::from_diff(&diff, 0).unwrap().unwrap();
 
         hunks_of(&patch).unwrap()
@@ -423,7 +412,7 @@ mod tests {
     fn head_diff(repo: &Repository) -> git2::Diff<'_> {
         let commit = repo.head().unwrap().peel_to_commit().unwrap();
 
-        super::commit_diff(repo, &commit, &mut new_diff_options()).unwrap()
+        super::commit_diff(repo, &commit, &DiffRequestOptions::default()).unwrap()
     }
 
     #[test]

@@ -23,6 +23,7 @@ pub mod pull_safety;
 pub mod ref_state;
 pub mod refs;
 pub mod remote_tracking;
+pub mod renames;
 pub mod repository;
 pub mod search;
 pub mod shown_file;
