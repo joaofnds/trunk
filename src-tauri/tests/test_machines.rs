@@ -17,6 +17,7 @@ use std::os::fd::AsRawFd;
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, mpsc};
 use std::time::Duration;
 
@@ -65,7 +66,7 @@ struct Delta {
     heard: PathBuf,
     /// The reading end of a pipe that a script which opens it holds for as long as
     /// it runs.
-    running: File,
+    running: Hold,
     told: Arc<Told>,
     signs: Signs,
     deadlines: Deadlines,
@@ -95,14 +96,14 @@ struct Signs {
     keeping: Hold,
 }
 
-/// A pipe a script waits at by writing more to it than it takes. Its reading end is
-/// held for as long as the test runs, so a script never waits to open it, where it
-/// could wait for ever, and every script waiting to write is ended when the test
-/// is, however that comes about. Of two scripts waiting to read a pipe, one may
-/// never see the writing end go.
+/// A pipe a script holds open, or waits at by writing more to it than it takes. Its
+/// reading end is held for as long as the test runs, so a script never waits to open
+/// it, where it could wait for ever, and every script waiting to write is ended when
+/// the test is, however that comes about. Of two scripts waiting to read a pipe, one
+/// may never see the writing end go.
 struct Hold {
     pipe: PathBuf,
-    _reading: File,
+    reading: File,
 }
 
 impl Hold {
@@ -114,10 +115,7 @@ impl Hold {
             .open(&pipe)
             .unwrap();
 
-        Self {
-            pipe,
-            _reading: reading,
-        }
+        Self { pipe, reading }
     }
 
     /// A reading end of the pipe, once a script has it open to write. Opening a
@@ -130,6 +128,14 @@ impl Hold {
         open.recv_timeout(DEADLINE)
             .expect("a script writes to the pipe")
             .unwrap()
+    }
+
+    /// What a script keeps back at the pipe, once it has come that far.
+    fn kept_back(&self) -> KeptBack {
+        KeptBack {
+            pipe: self.pipe.clone(),
+            reading: self.read_once_a_script_writes(),
+        }
     }
 }
 
@@ -171,15 +177,10 @@ impl Delta {
             late: directory.path().join("late"),
             keeping: Hold::at(directory.path().join("keeping")),
         };
-        let pipe = pipe_at(directory.path().join("running"));
-        let running = File::options()
-            .read(true)
-            .custom_flags(libc::O_NONBLOCK)
-            .open(&pipe)
-            .unwrap();
+        let running = Hold::at(directory.path().join("running"));
         let settings = Some(Settings::program(program_at(
             directory.path().join("server"),
-            &script(&heard, &pipe, &signs),
+            &script(&heard, &running.pipe, &signs),
         )));
 
         let deadlines = Deadlines::default();
@@ -403,7 +404,7 @@ impl Delta {
     /// Returns once a script keeps back its first message, with what the kept
     /// message is let go through.
     fn wait_for_its_first_message_to_be_kept_back(&self) -> KeptBack {
-        KeptBack(self.signs.keeping.read_once_a_script_writes())
+        self.signs.keeping.kept_back()
     }
 
     /// Sends `command` for the repository at `path` on the machine, whose script
@@ -418,7 +419,7 @@ impl Delta {
 
         let connecting = one_connection_at_a_time();
         let answers = self.sent(command, json!({ "path": format!("tailnet://delta{path}") }));
-        let kept = KeptBack(self.signs.keeping.read_once_a_script_writes());
+        let kept = self.signs.keeping.kept_back();
         drop(connecting);
 
         (answers, kept)
@@ -430,7 +431,7 @@ impl Delta {
     fn reconnects_up_to_the_opening_kept_back(&self) -> KeptBack {
         let connecting = one_connection_at_a_time();
         let _over = self.tried_again();
-        let kept = KeptBack(self.signs.keeping.read_once_a_script_writes());
+        let kept = self.signs.keeping.kept_back();
         drop(connecting);
 
         kept
@@ -461,17 +462,15 @@ impl Delta {
     /// Returns once every script that held the pipe open has ended, which is when
     /// reading the pipe finds its end.
     fn wait_for_its_server_to_end(&self) {
-        let mut running = self.running.try_clone().unwrap();
+        let running = self.running.reading.try_clone().unwrap();
         assert_eq!(
             unsafe { libc::fcntl(running.as_raw_fd(), libc::F_SETFL, 0) },
             0
         );
-        let (ended, end) = mpsc::channel();
-        std::thread::spawn(move || ended.send(running.read(&mut [0])));
 
-        let read = end.recv_timeout(DEADLINE).expect("the server is ended");
+        let read = read_to_its_end(&self.running.pipe, running);
 
-        assert_eq!(read.unwrap(), 0);
+        assert_eq!(read, 0);
     }
 
     /// What the window was told about the machine's repositories, as it reads it.
@@ -511,13 +510,43 @@ impl Delta {
 
 /// What a script keeps back, its first message or its answer to an opening, for as
 /// long as this is held.
-struct KeptBack(File);
+struct KeptBack {
+    pipe: PathBuf,
+    reading: File,
+}
 
 impl KeptBack {
     /// The script says what it kept back, having written all it had to write here.
-    fn let_go(mut self) {
-        self.0.read_to_end(&mut Vec::new()).unwrap();
+    fn let_go(self) {
+        read_to_its_end(&self.pipe, self.reading);
     }
+}
+
+/// How many bytes `reading` took from `pipe` until nothing held it open to write.
+///
+/// # Panics
+///
+/// Panics with every process that has `pipe` open when its end does not come.
+fn read_to_its_end(pipe: &Path, mut reading: File) -> usize {
+    let (ended, end) = mpsc::channel();
+    std::thread::spawn(move || ended.send(reading.read_to_end(&mut Vec::new())));
+
+    end.recv_timeout(DEADLINE)
+        .unwrap_or_else(|_| panic!("the pipe is still open in:\n{}", holders_of(pipe)))
+        .unwrap()
+}
+
+/// Every process that has `pipe` open, as `lsof` lists them. All open files are
+/// listed and searched because `lsof` finds none when it is asked for a pipe by path.
+fn holders_of(pipe: &Path) -> String {
+    let pipe = pipe.canonicalize().unwrap();
+    let listed = Command::new("lsof").arg("-nPw").output().unwrap();
+
+    String::from_utf8_lossy(&listed.stdout)
+        .lines()
+        .filter(|open| open.contains(pipe.to_str().unwrap()))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// A new program at `path` that runs `script`.
