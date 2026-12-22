@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex};
 use tauri::test::MockRuntime;
 use tauri::{Listener, Manager};
 use trunk_git::environment::Environment;
+use trunk_git::error::TrunkError;
 use trunk_lib::commands::review::{
     RenderedThread, add_reply, add_thread, follow_on_publication, follow_rewritten_commits,
     list_threads, mark_replies_seen, refresh_thread_ref_staleness, refresh_thread_staleness,
@@ -61,7 +62,7 @@ impl ReviewDriver<'_> {
         text: &str,
         anchor: Anchor,
         cached_excerpt: &str,
-    ) -> Result<(), String> {
+    ) -> Result<(), TrunkError> {
         tauri::async_runtime::block_on(add_thread(
             self.app
                 .state::<trunk_lib::activity::ActivityState>()
@@ -77,7 +78,7 @@ impl ReviewDriver<'_> {
         ))
     }
 
-    pub fn add_reply(&self, thread_id: &str, text: &str) -> Result<(), String> {
+    pub fn add_reply(&self, thread_id: &str, text: &str) -> Result<(), TrunkError> {
         tauri::async_runtime::block_on(add_reply(
             self.app
                 .state::<trunk_lib::activity::ActivityState>()
@@ -112,7 +113,7 @@ impl ReviewDriver<'_> {
             .unwrap()
     }
 
-    pub fn mark_replies_seen(&self, ids: &[String]) -> Result<usize, String> {
+    pub fn mark_replies_seen(&self, ids: &[String]) -> Result<usize, TrunkError> {
         tauri::async_runtime::block_on(mark_replies_seen(
             self.app
                 .state::<trunk_lib::activity::ActivityState>()
@@ -124,7 +125,7 @@ impl ReviewDriver<'_> {
         ))
     }
 
-    pub fn list_threads(&self) -> Result<Vec<RenderedThread>, String> {
+    pub fn list_threads(&self) -> Result<Vec<RenderedThread>, TrunkError> {
         tauri::async_runtime::block_on(list_threads(
             self.app
                 .state::<trunk_lib::activity::ActivityState>()
@@ -160,7 +161,7 @@ impl ReviewDriver<'_> {
     }
 
     /// The full staleness pass a working-tree change starts.
-    pub fn refresh_staleness(&self) -> Result<usize, String> {
+    pub fn refresh_staleness(&self) -> Result<usize, TrunkError> {
         tauri::async_runtime::block_on(refresh_thread_staleness(
             self.app
                 .state::<trunk_lib::activity::ActivityState>()
@@ -172,7 +173,7 @@ impl ReviewDriver<'_> {
     }
 
     /// The narrower pass a refs-only change starts while the tab is on screen.
-    pub fn refresh_ref_staleness(&self) -> Result<usize, String> {
+    pub fn refresh_ref_staleness(&self) -> Result<usize, TrunkError> {
         tauri::async_runtime::block_on(refresh_thread_ref_staleness(
             self.app
                 .state::<trunk_lib::activity::ActivityState>()

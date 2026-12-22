@@ -32,9 +32,7 @@ describe("RepositoryReadHost graph paging", () => {
 			revision: 1,
 		});
 
-		await expect(
-			page.catch((error: string) => JSON.parse(error)),
-		).resolves.toMatchObject({ code: "graph_changed" });
+		await expect(page).rejects.toMatchObject({ code: "graph_changed" });
 	});
 });
 
@@ -44,7 +42,9 @@ describe("RepositoryReadHost answers", () => {
 
 		const answer = host.invoke("rename_branch", {});
 
-		await expect(answer).rejects.toContain("rename_branch");
+		await expect(answer).rejects.toMatchObject({
+			message: "No answer is seeded for rename_branch",
+		});
 	});
 
 	it("fails the test on disposal when the application swallowed that refusal", async () => {

@@ -17,6 +17,7 @@ import type {
 	PushTarget,
 	SharingState,
 } from "../../lib/command-replies.js";
+import type { TrunkError } from "../../lib/invoke.js";
 import type { RepoChanged } from "../../lib/repo-change-subscription.js";
 import { creditsReply } from "./credits-reply.js";
 import { NO_UPDATES } from "./no-updates.js";
@@ -38,7 +39,7 @@ const SHARING_OFF: SharingState = {
 interface HeldReply {
 	entered: Promise<Record<string, unknown>>;
 	release(value: unknown): void;
-	reject(error: { code: string; message: string }): void;
+	reject(error: TrunkError): void;
 }
 
 interface ReplyBarrier {
@@ -117,7 +118,7 @@ export class RepositoryReadHost implements HostChannel {
 	): HeldReply {
 		let entered!: (args: Record<string, unknown>) => void;
 		let release!: (value: unknown) => void;
-		let reject!: (error: string) => void;
+		let reject!: HeldReply["reject"];
 		const observed = new Promise<Record<string, unknown>>((resolve) => {
 			entered = resolve;
 		});
@@ -138,7 +139,7 @@ export class RepositoryReadHost implements HostChannel {
 		return {
 			entered: observed,
 			release,
-			reject: (error) => reject(JSON.stringify(error)),
+			reject,
 		};
 	}
 
@@ -202,10 +203,10 @@ export class RepositoryReadHost implements HostChannel {
 			const { loaded, revision, shownRevision, through } = args;
 			if (shownRevision === this.graph.revision) return null;
 			if (typeof revision === "number" && revision !== this.graph.revision) {
-				throw JSON.stringify({
+				throw {
 					code: "graph_changed",
 					message: "The graph revision changed",
-				});
+				} satisfies TrunkError;
 			}
 
 			let offset = Number(args.offset ?? 0);
@@ -325,10 +326,10 @@ export class RepositoryReadHost implements HostChannel {
 				};
 			default:
 				this.unanswered.add(cmd);
-				throw JSON.stringify({
+				throw {
 					code: "unanswered_command",
 					message: `No answer is seeded for ${cmd}`,
-				});
+				} satisfies TrunkError;
 		}
 	}
 }

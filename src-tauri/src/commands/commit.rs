@@ -159,13 +159,13 @@ pub fn get_user_name_inner(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn get_user_name(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,
-) -> Result<Option<String>, String> {
+) -> Result<Option<String>, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         get_user_name_inner(&path, repos)
     })
@@ -174,7 +174,7 @@ pub async fn get_user_name(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn create_commit<R: Runtime>(
     activity: crate::activity::Activity,
@@ -182,7 +182,7 @@ pub async fn create_commit<R: Runtime>(
     subject: String,
     body: Option<String>,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
         create_commit_inner(path, &subject, body.as_deref(), repos)
     })
@@ -191,7 +191,7 @@ pub async fn create_commit<R: Runtime>(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn amend_commit<R: Runtime>(
     activity: crate::activity::Activity,
@@ -199,7 +199,7 @@ pub async fn amend_commit<R: Runtime>(
     message: Option<NewMessage>,
     expected_head_oid: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
         amend_commit_inner(
             path,
@@ -220,13 +220,13 @@ pub async fn amend_commit<R: Runtime>(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn get_head_commit_message(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,
-) -> Result<HeadCommitMessage, String> {
+) -> Result<HeadCommitMessage, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         get_head_commit_message_inner(&path, repos)
     })

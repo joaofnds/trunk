@@ -14,7 +14,7 @@ use crate::state::OpenRepos;
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn save_merge_result<R: Runtime>(
     activity: crate::activity::Activity,
@@ -23,7 +23,7 @@ pub async fn save_merge_result<R: Runtime>(
     content: String,
     expected_revision: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     on_repository::change_files(&activity, &app, path, move |repos, path| {
         save_merge_result_inner(path, &file_path, &content, &expected_revision, repos)
     })

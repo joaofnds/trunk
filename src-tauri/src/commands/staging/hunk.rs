@@ -12,7 +12,7 @@ use crate::types::ShownHunk;
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn stage_hunk(
     activity: crate::activity::Activity,
@@ -21,7 +21,7 @@ pub async fn stage_hunk(
     hunk: ShownHunk,
     options: Option<DiffRequestOptions>,
     state: State<'_, RepoState>,
-) -> Result<LineActionOutcome, String> {
+) -> Result<LineActionOutcome, TrunkError> {
     let options = options.unwrap_or_default();
 
     on_repository::read(&activity, &state, move |repos| {
@@ -54,7 +54,7 @@ pub fn stage_hunk_inner(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn unstage_hunk(
     activity: crate::activity::Activity,
@@ -63,7 +63,7 @@ pub async fn unstage_hunk(
     hunk: ShownHunk,
     options: Option<DiffRequestOptions>,
     state: State<'_, RepoState>,
-) -> Result<LineActionOutcome, String> {
+) -> Result<LineActionOutcome, TrunkError> {
     let options = options.unwrap_or_default();
 
     on_repository::read(&activity, &state, move |repos| {
@@ -96,7 +96,7 @@ pub fn unstage_hunk_inner(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn discard_hunk(
     activity: crate::activity::Activity,
@@ -105,7 +105,7 @@ pub async fn discard_hunk(
     hunk: ShownHunk,
     options: Option<DiffRequestOptions>,
     state: State<'_, RepoState>,
-) -> Result<LineActionOutcome, String> {
+) -> Result<LineActionOutcome, TrunkError> {
     let options = options.unwrap_or_default();
 
     on_repository::read(&activity, &state, move |repos| {

@@ -1,3 +1,5 @@
+use std::fmt;
+
 use serde::Serialize;
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
@@ -40,17 +42,15 @@ impl TrunkError {
             ..self
         }
     }
+}
 
-    /// Serialize to the JSON string a Tauri command returns as its `Err` payload.
-    /// Serializing strings cannot realistically fail; the fallback avoids a panic on
-    /// the impossible case instead of `.unwrap()`.
-    #[must_use]
-    pub fn to_json(&self) -> String {
-        serde_json::to_string(self).unwrap_or_else(|_| {
-            String::from(r#"{"code":"serialize_error","message":"failed to serialize error"}"#)
-        })
+impl fmt::Display for TrunkError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(&self.message)
     }
 }
+
+impl std::error::Error for TrunkError {}
 
 impl From<git2::Error> for TrunkError {
     fn from(e: git2::Error) -> Self {

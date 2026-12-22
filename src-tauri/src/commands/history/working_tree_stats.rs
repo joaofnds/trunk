@@ -12,13 +12,13 @@ use crate::types::DiffStat;
 ///
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn get_wip_diff_stats(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,
-) -> Result<DiffStat, String> {
+) -> Result<DiffStat, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         wip_diff_stats_inner(&path, repos)
     })

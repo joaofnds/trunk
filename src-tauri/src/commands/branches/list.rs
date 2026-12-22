@@ -9,13 +9,13 @@ use crate::types::{BranchInfo, RefsResponse, StashEntry};
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn list_refs(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,
-) -> Result<RefsResponse, String> {
+) -> Result<RefsResponse, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         list_refs_inner(&path, repos)
     })

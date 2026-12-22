@@ -31,14 +31,10 @@ pub async fn file_history(
     file_path: GitPath,
     skip: u32,
     state: State<'_, RepoState>,
-) -> Result<FileHistory, String> {
-    let commit = git2::Oid::from_str(&commit)
-        .map_err(|e| TrunkError::new("invalid_oid", e.to_string()).to_json())?;
-    let dir = state
-        .snapshot()
-        .path_for(&path)
-        .map_err(|e| e.to_json())?
-        .to_path_buf();
+) -> Result<FileHistory, TrunkError> {
+    let commit =
+        git2::Oid::from_str(&commit).map_err(|e| TrunkError::new("invalid_oid", e.to_string()))?;
+    let dir = state.snapshot().path_for(&path)?.to_path_buf();
     let query = FileHistoryQuery {
         commit,
         path: file_path.as_ref(),
@@ -47,9 +43,7 @@ pub async fn file_history(
         limit: PAGE,
     };
 
-    crate::file_history::file_history(&dir, &query)
-        .await
-        .map_err(|e| e.to_json())
+    crate::file_history::file_history(&dir, &query).await
 }
 
 /// One page of the changes to the block of `file_path`'s `lines`, numbered from 1 in
@@ -71,15 +65,11 @@ pub async fn line_history(
     lines: LineSpan,
     skip: u32,
     state: State<'_, RepoState>,
-) -> Result<LineHistory, String> {
-    let commit = git2::Oid::from_str(&commit)
-        .map_err(|e| TrunkError::new("invalid_oid", e.to_string()).to_json())?;
-    let lines = followed(lines).map_err(|e| e.to_json())?;
-    let dir = state
-        .snapshot()
-        .path_for(&path)
-        .map_err(|e| e.to_json())?
-        .to_path_buf();
+) -> Result<LineHistory, TrunkError> {
+    let commit =
+        git2::Oid::from_str(&commit).map_err(|e| TrunkError::new("invalid_oid", e.to_string()))?;
+    let lines = followed(lines)?;
+    let dir = state.snapshot().path_for(&path)?.to_path_buf();
     let query = LineHistoryQuery {
         commit,
         path: file_path.as_ref(),
@@ -88,9 +78,7 @@ pub async fn line_history(
         limit: PAGE,
     };
 
-    crate::line_history::line_history(&dir, &query)
-        .await
-        .map_err(|e| e.to_json())
+    crate::line_history::line_history(&dir, &query).await
 }
 
 /// What a press on lines `first` to `last` of `file_path` follows, as the view's
@@ -121,7 +109,7 @@ pub async fn history_press<R: Runtime>(
     shown_id: Option<String>,
     state: State<'_, RepoState>,
     app: AppHandle<R>,
-) -> Result<HistoryPress, String> {
+) -> Result<HistoryPress, TrunkError> {
     // The line origin walks paths as text, so no version of a path git holds as
     // bytes can be walked.
     let GitPath::Text(file_path) = file_path else {
@@ -129,13 +117,9 @@ pub async fn history_press<R: Runtime>(
             reason: Refusal::PathNotUtf8,
         });
     };
-    let side = side_of(&side).map_err(|e| e.to_json())?;
+    let side = side_of(&side)?;
     let shown_id = shown_id_of(shown_id.as_deref())?;
-    let dir = state
-        .snapshot()
-        .path_for(&path)
-        .map_err(|e| e.to_json())?
-        .to_path_buf();
+    let dir = state.snapshot().path_for(&path)?.to_path_buf();
 
     let press = async {
         let shown = shown_of(&activity, &path, &dir, side, &app).await?;
@@ -171,13 +155,9 @@ pub async fn file_history_starts<R: Runtime>(
     file_path: GitPath,
     state: State<'_, RepoState>,
     app: AppHandle<R>,
-) -> Result<Vec<FileStart>, String> {
-    let side = side_of(&side).map_err(|e| e.to_json())?;
-    let dir = state
-        .snapshot()
-        .path_for(&path)
-        .map_err(|e| e.to_json())?
-        .to_path_buf();
+) -> Result<Vec<FileStart>, TrunkError> {
+    let side = side_of(&side)?;
+    let dir = state.snapshot().path_for(&path)?.to_path_buf();
 
     let starts = async {
         let shown = shown_of(&activity, &path, &dir, side, &app).await?;
@@ -185,7 +165,7 @@ pub async fn file_history_starts<R: Runtime>(
             let dir = dir.clone();
             blocking(&activity, move || below(&dir, shown, file_path.as_ref())).await?
         };
-        file_starts(&dir, below).await.map_err(|e| e.to_json())
+        file_starts(&dir, below).await
     };
     in_turn(&dir, "Finding where this file's history starts", starts).await
 }

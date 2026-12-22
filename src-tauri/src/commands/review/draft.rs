@@ -38,7 +38,7 @@ pub fn get_draft_inner(store: &Store, canonical: &Path) -> Result<Option<Draft>,
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn save_draft<R: Runtime>(
     activity: crate::activity::Activity,
@@ -47,7 +47,7 @@ pub async fn save_draft<R: Runtime>(
     anchor: Option<trunk_review::types::Anchor>,
     whole_file: bool,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
         .run(move |store, repo| {
@@ -58,13 +58,13 @@ pub async fn save_draft<R: Runtime>(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn delete_draft<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
         .run(move |store, repo| store.write(|tx| drafts::delete(tx, repo)))
@@ -73,13 +73,13 @@ pub async fn delete_draft<R: Runtime>(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn get_draft<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     app: AppHandle<R>,
-) -> Result<Option<Draft>, String> {
+) -> Result<Option<Draft>, TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
         .run(get_draft_inner)

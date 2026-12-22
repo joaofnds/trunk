@@ -10,13 +10,13 @@ use super::snapshot_pins::{report_sweep, sweep_unanchored_pins};
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn list_reviews<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     app: AppHandle<R>,
-) -> Result<Vec<Review>, String> {
+) -> Result<Vec<Review>, TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
         .run(move |store, repo| store.read(|conn| reviews::list(conn, repo)))
@@ -25,14 +25,14 @@ pub async fn list_reviews<R: Runtime>(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn create_review<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     title: Option<String>,
     app: AppHandle<R>,
-) -> Result<String, String> {
+) -> Result<String, TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
         .change(move |store, repo| {
@@ -47,13 +47,13 @@ pub async fn create_review<R: Runtime>(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn get_active_review<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     app: AppHandle<R>,
-) -> Result<Option<String>, String> {
+) -> Result<Option<String>, TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
         .run(move |store, repo| store.read(|conn| reviews::active(conn, repo)))
@@ -62,14 +62,14 @@ pub async fn get_active_review<R: Runtime>(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn set_active_review<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     review_id: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
         .change(move |store, repo| set_active_review_inner(store, repo, &review_id))
@@ -94,7 +94,7 @@ pub fn set_active_review_inner(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn rename_review<R: Runtime>(
     activity: crate::activity::Activity,
@@ -102,7 +102,7 @@ pub async fn rename_review<R: Runtime>(
     review_id: String,
     title: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
         .change(move |store, repo| {
@@ -121,14 +121,14 @@ pub async fn rename_review<R: Runtime>(
 ///
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn archive_review<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     review_id: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
         .change(move |store, repo| {
@@ -139,14 +139,14 @@ pub async fn archive_review<R: Runtime>(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn unarchive_review<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     review_id: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
         .change(move |store, repo| {
@@ -157,14 +157,14 @@ pub async fn unarchive_review<R: Runtime>(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn send_review<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     review_id: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
         .change(move |store, repo| {
@@ -175,14 +175,14 @@ pub async fn send_review<R: Runtime>(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn delete_review<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     review_id: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     let repo_reviews = RepoReviews::open(&activity, &app, &path).await?;
 
     repo_reviews

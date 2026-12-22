@@ -7,17 +7,15 @@ use crate::activity::Activity;
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn delete_remote_branch<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     branch_name: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
-    delete_remote_branch_inner(&activity, &app, &path, &branch_name)
-        .await
-        .map_err(|e| e.to_json())
+) -> Result<(), TrunkError> {
+    delete_remote_branch_inner(&activity, &app, &path, &branch_name).await
 }
 
 /// Delete `branch_name`, a remote-tracking name such as `origin/feature`, from its

@@ -205,7 +205,7 @@ pub fn list_threads_inner(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn list_threads<R: Runtime>(
     activity: crate::activity::Activity,
@@ -213,7 +213,7 @@ pub async fn list_threads<R: Runtime>(
     review_id: Option<String>,
     swept: State<'_, crate::state::SweptRepos>,
     app: AppHandle<R>,
-) -> Result<Vec<RenderedThread>, String> {
+) -> Result<Vec<RenderedThread>, TrunkError> {
     let swept_repos = swept.inner().clone_handle();
 
     RepoReviews::open(&activity, &app, &path)

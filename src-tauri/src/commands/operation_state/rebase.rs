@@ -10,14 +10,14 @@ use crate::user_git::{UserGit, refusal};
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn rebase_branch<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     onto_branch: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
         rebase_branch_inner(path, &onto_branch, repos)
     })
@@ -46,14 +46,14 @@ pub fn rebase_branch_inner(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn rebase_continue<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     message: Option<String>,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
         rebase_continue_inner(path, message.as_deref(), repos)
     })
@@ -99,13 +99,13 @@ pub fn rebase_continue_inner(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn rebase_skip<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
         rebase_skip_inner(path, repos)
     })
@@ -131,13 +131,13 @@ pub fn rebase_skip_inner(path: &str, state_map: &OpenRepos) -> Result<(), TrunkE
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn rebase_abort<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
         rebase_abort_inner(path, repos)
     })

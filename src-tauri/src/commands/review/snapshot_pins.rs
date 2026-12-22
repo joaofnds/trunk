@@ -183,22 +183,23 @@ pub fn read_snapshots_inner(store: &Store, canonical: &Path) -> Result<RepoSnaps
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn ensure_review_snapshot<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     kind: String,
     app: AppHandle<R>,
-) -> Result<String, String> {
+) -> Result<String, TrunkError> {
     use trunk_review::snapshot::SnapshotKind;
     let snapshot_kind = match kind.as_str() {
         "workdir" => SnapshotKind::Workdir,
         "index" => SnapshotKind::Index,
         other => {
-            return Err(
-                TrunkError::new("bad_request", format!("unknown snapshot kind: {other}")).to_json(),
-            );
+            return Err(TrunkError::new(
+                "bad_request",
+                format!("unknown snapshot kind: {other}"),
+            ));
         }
     };
 
@@ -212,13 +213,13 @@ pub async fn ensure_review_snapshot<R: Runtime>(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn get_review_snapshots<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     app: AppHandle<R>,
-) -> Result<RepoSnapshots, String> {
+) -> Result<RepoSnapshots, TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
         .run(read_snapshots_inner)

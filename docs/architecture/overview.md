@@ -368,9 +368,9 @@ store revision.
 
 **`TrunkError` (Rust + TypeScript mirror):**
 - Purpose: Typed error transport across IPC boundary
-- Rust: `src-tauri/git/src/error.rs` — `{ code: String, message: String }`, serialized as JSON string (not Tauri's native error type)
-- TypeScript: `safeInvoke` in `src/lib/invoke.ts` parses the JSON string back into `TrunkError`
-- Pattern: All commands return `Result<T, String>` where `Err` is `serde_json::to_string(&TrunkError{...})`
+- Rust: `src-tauri/git/src/error.rs` — `{ code: String, message: String }`, which Tauri serializes as the rejection
+- TypeScript: `safeInvoke` in `src/lib/invoke.ts` rethrows every rejection as a `TrunkError`
+- Pattern: Commands return `Result<T, TrunkError>`. `trunk serve` writes the error to another machine as JSON in a string, the only form v0.85 and older read a message from
 
 **`GraphCommit` DTO:**
 - Purpose: Complete per-commit graph data crossing the IPC boundary
@@ -436,8 +436,8 @@ each side.
 ### Bypassing `safeInvoke`
 
 **What happens:** Calling `invoke()` from `@tauri-apps/api/core` directly in a component.
-**Why it's wrong:** IPC errors arrive as JSON strings, not `Error` objects. Direct `invoke()` calls will have `undefined` in `catch(e) { e.message }`.
-**Do this instead:** Always use `safeInvoke()` from `src/lib/invoke.ts`. It parses the JSON error string into a typed `TrunkError`.
+**Why it's wrong:** A rejection may be a `TrunkError`, one written as JSON in a string by another machine, or bare words. Direct `invoke()` calls have to tell them apart.
+**Do this instead:** Always use `safeInvoke()` from `src/lib/invoke.ts`. It throws a typed `TrunkError` for all three.
 
 ### Storing git2 Types in State
 
@@ -452,12 +452,12 @@ each side.
 
 ## Error Handling
 
-**Strategy:** Typed error transport via JSON serialization across IPC boundary.
+**Strategy:** One typed error crosses the IPC boundary.
 
 **Patterns:**
-- Rust commands return `Result<T, String>` where `Err` is always `serde_json::to_string(&TrunkError{...}).unwrap()`
+- Rust commands return `Result<T, TrunkError>`
 - `TrunkError` has a string `code` (e.g., `"not_open"`, `"auth_failure"`, `"dirty_workdir"`) and a human-readable `message`
-- `safeInvoke` on the frontend parses the JSON string back into a typed `TrunkError` object and rethrows
+- `safeInvoke` on the frontend rethrows every rejection as a `TrunkError` object
 - Components `catch` the typed error and either show a toast (`showToast(e.message, "error")`) or display inline error state
 - Remote op errors are classified by `classify_git_error()` in `src-tauri/src/commands/remote/git_error.rs`, which maps stderr substrings to error codes
 

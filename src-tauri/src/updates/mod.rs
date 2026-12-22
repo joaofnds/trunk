@@ -200,7 +200,7 @@ pub fn initialize<R: Runtime>(app: &AppHandle<R>) {
     let result = (|| {
         let registry = TargetRegistry::parse(include_str!("../../updater-targets.json"))
             .map_err(|_| "The installed update policy is invalid".to_string())?;
-        let data_dir = crate::commands::resolve_data_dir(app)?;
+        let data_dir = crate::commands::resolve_data_dir(app).map_err(|error| error.message)?;
         coordinator.record = persistence::load(&data_dir)?;
         coordinator.installation = persistence::installation(&app.state::<Environment>())
             .filter(|(target, _)| registry.targets.contains_key(target));
@@ -262,7 +262,7 @@ pub fn enable<R: Runtime>(app: &AppHandle<R>, enabled: bool) -> Result<UpdateSta
     let previous = coordinator.record.adopted_for.clone();
     coordinator.record.adopted_for = enabled.then(|| path.clone());
     if let Err(error) = persistence::save(
-        &crate::commands::resolve_data_dir(app)?,
+        &crate::commands::resolve_data_dir(app).map_err(|error| error.message)?,
         &coordinator.record,
     ) {
         coordinator.record.adopted_for = previous;

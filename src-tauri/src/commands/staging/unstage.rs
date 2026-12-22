@@ -8,14 +8,14 @@ use crate::types::GitPath;
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn unstage_file(
     activity: crate::activity::Activity,
     path: String,
     file_path: GitPath,
     state: State<'_, RepoState>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         unstage_file_inner(&path, &file_path, repos)
     })
@@ -38,14 +38,14 @@ pub fn unstage_file_inner(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn unstage_files(
     activity: crate::activity::Activity,
     path: String,
     file_paths: Vec<GitPath>,
     state: State<'_, RepoState>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         unstage_files_inner(&path, &file_paths, repos)
     })
@@ -71,13 +71,13 @@ pub fn unstage_files_inner(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn unstage_all(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         unstage_all_inner(&path, repos)
     })

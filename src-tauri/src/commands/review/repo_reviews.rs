@@ -24,7 +24,7 @@ impl<R: Runtime> RepoReviews<R> {
         activity: &Activity,
         app: &AppHandle<R>,
         path: &str,
-    ) -> Result<Self, String> {
+    ) -> Result<Self, TrunkError> {
         let open_repos = app.state::<RepoState>().snapshot();
         let path = path.to_owned();
         let repo = blocking(activity, move || canonical_of(&path, &open_repos)).await?;
@@ -37,7 +37,7 @@ impl<R: Runtime> RepoReviews<R> {
         activity: &Activity,
         app: &AppHandle<R>,
         repo: PathBuf,
-    ) -> Result<Self, String> {
+    ) -> Result<Self, TrunkError> {
         let slot = app.state::<ReviewStoreState>().0.clone_handle();
         let data_dir = store_data_dir(app)?;
         let store = blocking(activity, move || open_cached(&slot, &data_dir)).await?;
@@ -54,7 +54,7 @@ impl<R: Runtime> RepoReviews<R> {
     pub(super) async fn run<T: Send + 'static>(
         &self,
         work: impl FnOnce(&Store, &Path) -> Result<T, TrunkError> + Send + 'static,
-    ) -> Result<T, String> {
+    ) -> Result<T, TrunkError> {
         let store = Arc::clone(&self.store);
         let repo = self.repo.clone();
         blocking(&self.activity, move || work(&store, &repo)).await
@@ -65,7 +65,7 @@ impl<R: Runtime> RepoReviews<R> {
     pub(super) async fn change<T: Send + 'static>(
         &self,
         work: impl FnOnce(&Store, &Path) -> Result<T, TrunkError> + Send + 'static,
-    ) -> Result<T, String> {
+    ) -> Result<T, TrunkError> {
         let answer = self.run(work).await?;
         self.announce();
 
@@ -112,7 +112,7 @@ pub(crate) async fn provenance<R: Runtime>(
     app: &AppHandle<R>,
     path: &str,
     oid: git2::Oid,
-) -> Result<minted::Provenance, String> {
+) -> Result<minted::Provenance, TrunkError> {
     RepoReviews::open(activity, app, path)
         .await?
         .run(move |store, repo| {
@@ -128,14 +128,14 @@ pub(crate) async fn provenance<R: Runtime>(
 ///
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn canonical_repo_path(
     _activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,
-) -> Result<String, String> {
-    let canonical = canonical_of(&path, &state.snapshot()).map_err(|e| e.to_json())?;
+) -> Result<String, TrunkError> {
+    let canonical = canonical_of(&path, &state.snapshot())?;
 
     Ok(canonical.to_string_lossy().into_owned())
 }

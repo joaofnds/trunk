@@ -8,7 +8,7 @@ use super::repo_reviews::RepoReviews;
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn edit_thread<R: Runtime>(
     activity: crate::activity::Activity,
@@ -16,7 +16,7 @@ pub async fn edit_thread<R: Runtime>(
     id: String,
     text: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
         .change(move |store, repo| {
@@ -27,14 +27,14 @@ pub async fn edit_thread<R: Runtime>(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn delete_thread<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     id: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
         .change(move |store, repo| store.write(|tx| threads::delete(tx, repo, &id)))
@@ -70,7 +70,7 @@ pub fn set_thread_state_inner(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn set_thread_state<R: Runtime>(
     activity: crate::activity::Activity,
@@ -78,7 +78,7 @@ pub async fn set_thread_state<R: Runtime>(
     id: String,
     next: trunk_review::types::ThreadState,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
         .change(move |store, repo| set_thread_state_inner(store, repo, &id, next, now_secs()))

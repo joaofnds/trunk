@@ -13,7 +13,7 @@ use crate::types::DeletedBranch;
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn delete_branch<R: Runtime>(
     activity: crate::activity::Activity,
@@ -21,7 +21,7 @@ pub async fn delete_branch<R: Runtime>(
     branch_name: String,
     worktree: Option<WorktreeRemoval>,
     app: AppHandle<R>,
-) -> Result<DeletedBranch, String> {
+) -> Result<DeletedBranch, TrunkError> {
     let handle = app.clone();
 
     on_repository::change(&activity, &app, path, move |repos, path| {
@@ -74,7 +74,7 @@ pub fn delete_branch_inner(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn redo_branch_delete<R: Runtime>(
     activity: crate::activity::Activity,
@@ -82,9 +82,8 @@ pub async fn redo_branch_delete<R: Runtime>(
     branch_name: String,
     expected_tip: String,
     app: AppHandle<R>,
-) -> Result<DeletedBranch, String> {
-    let expected_tip =
-        git2::Oid::from_str(&expected_tip).map_err(|e| TrunkError::from(e).to_json())?;
+) -> Result<DeletedBranch, TrunkError> {
+    let expected_tip = git2::Oid::from_str(&expected_tip)?;
     let handle = app.clone();
 
     on_repository::change(&activity, &app, path, move |repos, path| {

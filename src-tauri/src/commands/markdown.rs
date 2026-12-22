@@ -138,7 +138,7 @@ fn diff_cache_key(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 ///
 /// # Panics
 ///
@@ -156,7 +156,7 @@ pub async fn render_markdown_diff(
     context_lines: u32,
     state: State<'_, RepoState>,
     cache: State<'_, MarkdownDiffCache>,
-) -> Result<MarkdownDiff, String> {
+) -> Result<MarkdownDiff, TrunkError> {
     let cache_key = diff_cache_key(
         &path,
         &asset_repo,

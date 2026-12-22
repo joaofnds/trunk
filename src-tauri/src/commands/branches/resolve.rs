@@ -8,14 +8,14 @@ use crate::state::{OpenRepos, RepoState};
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn resolve_ref(
     activity: crate::activity::Activity,
     path: String,
     ref_name: String,
     state: State<'_, RepoState>,
-) -> Result<String, String> {
+) -> Result<String, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         resolve_ref_inner(&path, &ref_name, repos)
     })
@@ -43,14 +43,14 @@ pub fn resolve_ref_inner(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn resolve_commit_hashes(
     activity: crate::activity::Activity,
     path: String,
     hashes: Vec<String>,
     state: State<'_, RepoState>,
-) -> Result<HashMap<String, String>, String> {
+) -> Result<HashMap<String, String>, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         resolve_commit_hashes_inner(&path, &hashes, repos)
     })

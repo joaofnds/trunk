@@ -13,3 +13,10 @@ fn a_rejection_with_no_words_says_it_failed_without_saying_why() {
 fn an_error_with_no_message_says_it_failed_without_saying_why() {
     assert_eq!(said(&json!(r#"{"code":"command_failed"}"#)), UNSAID);
 }
+
+#[test]
+fn a_rejection_by_this_trunk_says_its_message() {
+    let rejected = json!({ "code": "machine_unreachable", "message": "Could not connect" });
+
+    assert_eq!(said(&rejected), "Could not connect");
+}

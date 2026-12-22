@@ -10,13 +10,13 @@ use crate::state::{OpenRepos, RepoState};
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn get_dirty_counts(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,
-) -> Result<DirtyCounts, String> {
+) -> Result<DirtyCounts, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         get_dirty_counts_inner(&path, repos)
     })

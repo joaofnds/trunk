@@ -1280,23 +1280,14 @@ fn excludes_a_symlink_target_from_unstaged_highlighting() {
 }
 
 #[test]
-fn diff_commit_file_error_carries_a_json_code_and_message() {
+fn a_file_of_a_commit_that_does_not_exist_is_refused() {
     let ctx = TestContext::new_empty();
-    let bogus_oid = "0".repeat(40);
 
-    let err = ctx
-        .diff_commit_file(&bogus_oid, "missing.rs")
-        .expect_err("expected an error for a nonexistent oid");
+    let refused = ctx.diff_commit_file(&"0".repeat(40), "missing.rs");
 
-    let json = err.to_json();
-    let parsed: serde_json::Value = serde_json::from_str(&json).expect("error must parse as JSON");
-    assert!(
-        parsed.get("code").and_then(|v| v.as_str()).is_some(),
-        "error JSON must carry a string code, got {json}"
-    );
-    assert!(
-        parsed.get("message").and_then(|v| v.as_str()).is_some(),
-        "error JSON must carry a string message, got {json}"
+    assert_eq!(
+        refused.map_err(|error| error.code).err().as_deref(),
+        Some("git_not_found")
     );
 }
 

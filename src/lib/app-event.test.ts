@@ -60,6 +60,8 @@ describe(subscribeToAppEvent, () => {
 
 		registration.reject({ code: "denied", message: "listener denied" });
 
-		await expect(subscription.registered).rejects.toContain("listener denied");
+		await expect(subscription.registered).rejects.toMatchObject({
+			message: "listener denied",
+		});
 	});
 });

@@ -181,7 +181,7 @@ fn a_command_wrapper_carries_not_open_through_its_json() {
     app.manage(CommitCache::new(GraphCache::default()));
     app.manage(RefVisibilityState::default());
 
-    let json = block_on(refresh_commit_graph(
+    let error = block_on(refresh_commit_graph(
         activity(),
         UNREGISTERED.to_owned(),
         0,
@@ -192,6 +192,5 @@ fn a_command_wrapper_carries_not_open_through_its_json() {
     ))
     .unwrap_err();
 
-    let payload: serde_json::Value = serde_json::from_str(&json).unwrap();
-    assert_eq!(payload["code"], "not_open");
+    assert_eq!(error.code, "not_open");
 }

@@ -16,7 +16,7 @@ use super::label::{current_label, incoming_label, is_whole_side};
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, and `spawn_error` when the blocking task
+/// Returns the inner error, and `spawn_error` when the blocking task
 /// cannot be joined.
 ///
 /// # Panics
@@ -29,7 +29,7 @@ pub async fn get_merge_sides(
     file_path: String,
     purpose: Option<MergeReadPurpose>,
     state: State<'_, RepoState>,
-) -> Result<MergeSides, String> {
+) -> Result<MergeSides, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         get_merge_sides_inner(&path, &file_path, purpose.unwrap_or_default(), repos)
     })

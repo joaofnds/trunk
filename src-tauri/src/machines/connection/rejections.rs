@@ -1,5 +1,5 @@
 use crate::serve::wire::RefusalCode;
-use serde_json::Value;
+use serde_json::{Value, json};
 use trunk_git::error::TrunkError;
 
 /// What a request is rejected with when its server answers a command with bytes,
@@ -45,5 +45,5 @@ pub(super) fn refused(reason: RefusalCode) -> Value {
 
 /// A failure of this Trunk's own, in the shape a command rejects with.
 pub fn rejection(code: &str, message: &str) -> Value {
-    Value::String(TrunkError::new(code, message).to_json())
+    json!(TrunkError::new(code, message))
 }

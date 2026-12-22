@@ -168,7 +168,7 @@ fn submit_thread_write(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn add_thread<R: Runtime>(
     activity: crate::activity::Activity,
@@ -179,7 +179,7 @@ pub async fn add_thread<R: Runtime>(
     delivery: trunk_review::types::Delivery,
     whole_file: bool,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     let req = SubmitThreadRequest {
         text,
         anchor: Some(anchor),
@@ -264,7 +264,7 @@ pub fn submit_current_file_thread_inner(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn add_current_file_thread<R: Runtime>(
     activity: crate::activity::Activity,
@@ -276,7 +276,7 @@ pub async fn add_current_file_thread<R: Runtime>(
     delivery: trunk_review::types::Delivery,
     whole_file: bool,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
         .change(move |store, repo| {
@@ -299,7 +299,7 @@ pub async fn add_current_file_thread<R: Runtime>(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn add_commit_thread<R: Runtime>(
     activity: crate::activity::Activity,
@@ -308,7 +308,7 @@ pub async fn add_commit_thread<R: Runtime>(
     text: String,
     delivery: trunk_review::types::Delivery,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     let req = SubmitThreadRequest {
         text,
         anchor: None,

@@ -7,16 +7,14 @@ use crate::activity::Activity;
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn git_push<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
-    git_push_inner(&activity, &app, &path)
-        .await
-        .map_err(|e| e.to_json())
+) -> Result<(), TrunkError> {
+    git_push_inner(&activity, &app, &path).await
 }
 
 /// Push HEAD to its target, then rebuild the graph.
@@ -37,7 +35,7 @@ pub async fn git_push_inner<R: Runtime>(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn push_branch<R: Runtime>(
     activity: crate::activity::Activity,
@@ -45,10 +43,8 @@ pub async fn push_branch<R: Runtime>(
     branch: String,
     publish: bool,
     app: AppHandle<R>,
-) -> Result<(), String> {
-    push_branch_inner(&activity, &app, &path, &branch, publish)
-        .await
-        .map_err(|e| e.to_json())
+) -> Result<(), TrunkError> {
+    push_branch_inner(&activity, &app, &path, &branch, publish).await
 }
 
 /// Push a local branch, checked out or not. One that tracks nothing is pushed under its

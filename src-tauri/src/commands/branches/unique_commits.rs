@@ -7,14 +7,14 @@ use crate::state::{OpenRepos, RepoState};
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn commits_only_on_branch(
     activity: crate::activity::Activity,
     path: String,
     branch_name: String,
     state: State<'_, RepoState>,
-) -> Result<usize, String> {
+) -> Result<usize, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         commits_only_on_branch_inner(&path, &branch_name, repos)
     })

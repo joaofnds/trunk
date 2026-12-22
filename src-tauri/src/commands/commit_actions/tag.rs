@@ -6,7 +6,7 @@ use crate::state::OpenRepos;
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn create_tag<R: Runtime>(
     activity: crate::activity::Activity,
@@ -15,7 +15,7 @@ pub async fn create_tag<R: Runtime>(
     tag_name: String,
     message: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
         create_tag_inner(path, &oid, &tag_name, &message, repos)
     })
@@ -50,14 +50,14 @@ pub fn create_tag_inner(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn delete_tag<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     tag_name: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
         delete_tag_inner(path, &tag_name, repos)
     })

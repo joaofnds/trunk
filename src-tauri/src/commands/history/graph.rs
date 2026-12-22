@@ -14,7 +14,7 @@ use crate::state::{CommitCache, GraphVersion, OpenRepos, RepoState};
 ///
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses.
+/// Returns the inner error, which is what the frontend parses.
 ///
 /// # Panics
 ///
@@ -28,25 +28,23 @@ pub async fn get_commit_graph(
     through: Option<String>,
     revision: Option<u64>,
     cache: State<'_, CommitCache>,
-) -> Result<Option<GraphResponse>, String> {
+) -> Result<Option<GraphResponse>, TrunkError> {
     let through = through
         .as_deref()
         .map(git2::Oid::from_str)
         .transpose()
-        .map_err(|e| TrunkError::new("invalid_oid", e.to_string()).to_json())?;
-    cache
-        .read_versioned(&path, revision, |graph, version| {
-            if let Some(depth) = loaded {
-                return Some(GraphResponse::cached(graph, 0, depth.max(PAGE), version));
-            }
+        .map_err(|e| TrunkError::new("invalid_oid", e.to_string()))?;
+    cache.read_versioned(&path, revision, |graph, version| {
+        if let Some(depth) = loaded {
+            return Some(GraphResponse::cached(graph, 0, depth.max(PAGE), version));
+        }
 
-            let count = match through {
-                Some(oid) => (graph.row_of(oid)? + PAGE).saturating_sub(offset).max(PAGE),
-                None => PAGE,
-            };
-            Some(GraphResponse::cached(graph, offset, count, version))
-        })
-        .map_err(|e| e.to_json())
+        let count = match through {
+            Some(oid) => (graph.row_of(oid)? + PAGE).saturating_sub(offset).max(PAGE),
+            None => PAGE,
+        };
+        Some(GraphResponse::cached(graph, offset, count, version))
+    })
 }
 
 /// Brings the graph up to date and answers its rows, as deep as the `loaded` ones
@@ -57,7 +55,7 @@ pub async fn get_commit_graph(
 ///
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn refresh_commit_graph(
     activity: crate::activity::Activity,
@@ -67,8 +65,8 @@ pub async fn refresh_commit_graph(
     state: State<'_, RepoState>,
     cache: State<'_, CommitCache>,
     ref_visibility: State<'_, crate::state::RefVisibilityState>,
-) -> Result<Option<GraphResponse>, String> {
-    let session = cache.capture_session(&path).map_err(|e| e.to_json())?;
+) -> Result<Option<GraphResponse>, TrunkError> {
+    let session = cache.capture_session(&path)?;
     let state_map = state.snapshot();
     refresh_graph_in_session(
         &activity,
@@ -83,7 +81,6 @@ pub async fn refresh_commit_graph(
         session,
     )
     .await
-    .map_err(|e| e.to_json())
 }
 
 /// The graph a caller has on screen.
@@ -120,7 +117,7 @@ async fn refresh_graph_in_session(
 ///
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn set_ref_visibility(
     activity: crate::activity::Activity,
@@ -130,14 +127,13 @@ pub async fn set_ref_visibility(
     state: State<'_, RepoState>,
     cache: State<'_, CommitCache>,
     ref_visibility: State<'_, crate::state::RefVisibilityState>,
-) -> Result<GraphResponse, String> {
-    let session = cache.capture_session(&path).map_err(|e| e.to_json())?;
+) -> Result<GraphResponse, TrunkError> {
+    let session = cache.capture_session(&path)?;
     crate::state::GraphRebuild::new(activity, &cache, &ref_visibility)
         .set_visibility_in_session(&path, session, visibility, &state, |graph, version| {
             GraphResponse::cached(graph, 0, loaded.max(PAGE), version)
         })
         .await
-        .map_err(|e| e.to_json())
 }
 
 #[derive(Debug, Serialize, Clone, TS)]

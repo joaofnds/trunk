@@ -85,7 +85,7 @@ fn preflight<R: Runtime>(
     };
     coordinator.record.intent = Some(intent);
     if let Err(error) = persistence::save(
-        &crate::commands::resolve_data_dir(app)?,
+        &crate::commands::resolve_data_dir(app).map_err(|error| error.message)?,
         &coordinator.record,
     ) {
         coordinator.record.intent = None;
@@ -182,7 +182,7 @@ pub fn ready<R: Runtime>(app: &AppHandle<R>) -> Result<UpdateStatus, String> {
         ));
         return Ok(coordinator.emit(app));
     }
-    let data_dir = crate::commands::resolve_data_dir(app)?;
+    let data_dir = crate::commands::resolve_data_dir(app).map_err(|error| error.message)?;
     let previous = coordinator.record.intent.take();
     if let Err(error) = persistence::save(&data_dir, &coordinator.record) {
         coordinator.record.intent = previous;
@@ -209,14 +209,14 @@ pub(super) fn readiness_matches(
 }
 
 pub(super) fn check_saved_data<R: Runtime>(app: &AppHandle<R>) -> Result<(), String> {
-    let data_dir = crate::commands::resolve_data_dir(app)?;
+    let data_dir = crate::commands::resolve_data_dir(app).map_err(|error| error.message)?;
     let prefs = data_dir.join("trunk-prefs.json");
     if prefs.exists() {
         let bytes = std::fs::read(&prefs).map_err(|_| "Saved preferences could not be read")?;
         serde_json::from_slice::<serde_json::Map<String, serde_json::Value>>(&bytes)
             .map_err(|_| "Saved preferences could not be verified")?;
     }
-    let review_dir = crate::commands::store_data_dir(app)?;
+    let review_dir = crate::commands::store_data_dir(app).map_err(|error| error.message)?;
     trunk_review::reviewdb::verify_readable(&review_dir)
         .map_err(|_| "The saved review database could not be verified".into())
 }

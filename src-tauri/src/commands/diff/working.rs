@@ -66,7 +66,7 @@ pub fn diff_staged_inner(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn diff_unstaged(
     activity: crate::activity::Activity,
@@ -74,7 +74,7 @@ pub async fn diff_unstaged(
     file_path: String,
     options: DiffRequestOptions,
     state: State<'_, RepoState>,
-) -> Result<Vec<FileDiff>, String> {
+) -> Result<Vec<FileDiff>, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         diff_unstaged_inner(&path, &file_path, repos, &options)
     })
@@ -83,7 +83,7 @@ pub async fn diff_unstaged(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn diff_staged(
     activity: crate::activity::Activity,
@@ -91,7 +91,7 @@ pub async fn diff_staged(
     file_path: String,
     options: DiffRequestOptions,
     state: State<'_, RepoState>,
-) -> Result<Vec<FileDiff>, String> {
+) -> Result<Vec<FileDiff>, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         diff_staged_inner(&path, &file_path, repos, &options)
     })

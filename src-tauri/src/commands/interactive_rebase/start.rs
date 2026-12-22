@@ -16,7 +16,7 @@ use crate::user_git::{UserGit, refusal};
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn start_interactive_rebase<R: Runtime>(
     activity: crate::activity::Activity,
@@ -25,8 +25,8 @@ pub async fn start_interactive_rebase<R: Runtime>(
     base_oid: Option<String>,
     todo_items: Vec<RebaseTodoAction>,
     app: AppHandle<R>,
-) -> Result<RebaseStartResult, String> {
-    let session = new_session_dir().map_err(|e| e.to_json())?;
+) -> Result<RebaseStartResult, TrunkError> {
+    let session = new_session_dir()?;
     let session_dir = session.path().to_path_buf();
 
     on_repository::change(&activity, &app, path, move |repos, path| {

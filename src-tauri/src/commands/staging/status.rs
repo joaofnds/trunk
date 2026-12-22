@@ -9,13 +9,13 @@ use crate::types::{FileStatus, FileStatusType, WorkingTreeStatus, display_git_pa
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn get_status(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,
-) -> Result<WorkingTreeStatus, String> {
+) -> Result<WorkingTreeStatus, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         get_status_inner(&path, repos)
     })

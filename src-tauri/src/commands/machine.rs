@@ -6,6 +6,7 @@ use std::path::{Component, Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use tauri::State;
 use trunk_git::environment::Environment;
+use trunk_git::error::TrunkError;
 
 /// The repositories this machine's Trunk lists in its recent picker, as paths here,
 /// less the ones it opened on another machine.
@@ -19,14 +20,12 @@ use trunk_git::environment::Environment;
 pub async fn recent_repositories(
     activity: crate::activity::Activity,
     environment: State<'_, Environment>,
-) -> Result<Vec<String>, String> {
-    let data = trunk_review::reviewdb::data_dir_for(crate::app_identity::RELEASED, &environment)
-        .map_err(|error| error.message)?;
+) -> Result<Vec<String>, TrunkError> {
+    let data = trunk_review::reviewdb::data_dir_for(crate::app_identity::RELEASED, &environment)?;
 
     activity
-        .spawn_blocking(move || recent_repositories_in(&data))
+        .run_blocking(move || Ok(recent_repositories_in(&data)))
         .await
-        .map_err(|_| "Reading the recent repositories stopped unexpectedly".into())
 }
 
 /// What this side reads of the preferences file.
@@ -73,15 +72,14 @@ pub async fn folder_entries(
     activity: crate::activity::Activity,
     folder: Option<String>,
     environment: State<'_, Environment>,
-) -> Result<Folder, String> {
+) -> Result<Folder, TrunkError> {
     let home = environment
         .path("HOME")
-        .ok_or("This Mac has no home folder")?;
+        .ok_or_else(|| TrunkError::new("no_home", "This Mac has no home folder"))?;
 
     activity
-        .spawn_blocking(move || folder_in(folder.as_deref(), &home))
+        .run_blocking(move || folder_in(folder.as_deref(), &home))
         .await
-        .map_err(|_| "Listing the folder stopped unexpectedly".to_string())?
 }
 
 /// A folder on this machine, as a window on another machine browses it.
@@ -121,13 +119,18 @@ const ASKED_ABOUT: [&str; 4] = [
 /// full path, or one that starts with `~`, read from `home`. The folder is answered
 /// by the one path the file system gives it, however it was spelled, so the folders
 /// macOS asks about are known by that path too.
-fn folder_in(asked: Option<&str>, home: &Path) -> Result<Folder, String> {
+fn folder_in(asked: Option<&str>, home: &Path) -> Result<Folder, TrunkError> {
     let spelled = match asked {
         None | Some("~") => home.to_path_buf(),
         Some(asked) => match asked.strip_prefix("~/") {
             Some(in_home) => home.join(in_home),
             None if asked.starts_with('/') => Path::new(asked).to_path_buf(),
-            None => return Err(format!("{asked} is not a folder's full path")),
+            None => {
+                return Err(TrunkError::new(
+                    "relative_folder",
+                    format!("{asked} is not a folder's full path"),
+                ));
+            }
         },
     };
     let unread = |failed: std::io::Error| unreadable(&spelled.to_string_lossy(), &failed);
@@ -226,15 +229,17 @@ const fn flagged_hidden(_metadata: &std::fs::Metadata) -> bool {
 }
 
 /// What a window is told when the folder `shown` could not be read.
-fn unreadable(shown: &str, failed: &std::io::Error) -> String {
-    match failed.kind() {
+fn unreadable(shown: &str, failed: &std::io::Error) -> TrunkError {
+    let why = match failed.kind() {
         std::io::ErrorKind::NotFound => format!("{shown} does not exist"),
         std::io::ErrorKind::NotADirectory => format!("{shown} is not a folder"),
         std::io::ErrorKind::PermissionDenied => {
             format!("{shown} can't be read by Trunk there. macOS may ask on that Mac first")
         }
         _ => format!("{shown} can't be read: {failed}"),
-    }
+    };
+
+    TrunkError::new("unreadable_folder", why)
 }
 
 #[cfg(test)]

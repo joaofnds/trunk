@@ -1,4 +1,5 @@
 use tauri::State;
+use trunk_git::error::TrunkError;
 
 use crate::state::RunningOp;
 
@@ -14,7 +15,7 @@ pub async fn cancel_remote_op(
     _activity: crate::activity::Activity,
     path: String,
     running: State<'_, RunningOp>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     let process = running.0.lock().unwrap().cancel(&path);
     if let Some(process) = process {
         process.stop();

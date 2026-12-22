@@ -6,7 +6,7 @@ use crate::activity::Activity;
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn push_tag<R: Runtime>(
     activity: crate::activity::Activity,
@@ -14,20 +14,18 @@ pub async fn push_tag<R: Runtime>(
     remote: String,
     tag_name: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     let target = TagOnRemote {
         remote: &remote,
         tag: &tag_name,
     };
 
-    change_remote_tag_inner(&activity, &app, &path, TagChange::Push, &target)
-        .await
-        .map_err(|e| e.to_json())
+    change_remote_tag_inner(&activity, &app, &path, TagChange::Push, &target).await
 }
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn delete_remote_tag<R: Runtime>(
     activity: crate::activity::Activity,
@@ -35,15 +33,13 @@ pub async fn delete_remote_tag<R: Runtime>(
     remote: String,
     tag_name: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     let target = TagOnRemote {
         remote: &remote,
         tag: &tag_name,
     };
 
-    change_remote_tag_inner(&activity, &app, &path, TagChange::Delete, &target)
-        .await
-        .map_err(|e| e.to_json())
+    change_remote_tag_inner(&activity, &app, &path, TagChange::Delete, &target).await
 }
 
 /// What a tag change does to the tag on the remote.

@@ -14,14 +14,14 @@ use crate::state::{OpenRepos, RepoState};
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn prepare_mark_resolved(
     activity: crate::activity::Activity,
     path: String,
     file_paths: Vec<String>,
     state: State<'_, RepoState>,
-) -> Result<MarkConfirmation, String> {
+) -> Result<MarkConfirmation, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         prepare_mark_resolved_inner(&path, &file_paths, repos)
     })
@@ -68,14 +68,14 @@ pub fn prepare_mark_resolved_inner(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn mark_conflicts_resolved<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     files: Vec<ConfirmedFile>,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     on_repository::change_files(&activity, &app, path, move |repos, path| {
         mark_conflicts_resolved_inner(path, &files, repos)
     })

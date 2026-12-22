@@ -129,14 +129,14 @@ pub fn get_commit_detail_inner(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn list_commit_files(
     activity: crate::activity::Activity,
     path: String,
     oid: String,
     state: State<'_, RepoState>,
-) -> Result<Vec<FileDiff>, String> {
+) -> Result<Vec<FileDiff>, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         list_commit_files_inner(&path, &oid, repos)
     })
@@ -145,7 +145,7 @@ pub async fn list_commit_files(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn diff_commit_file(
     activity: crate::activity::Activity,
@@ -154,7 +154,7 @@ pub async fn diff_commit_file(
     file_path: GitPath,
     options: DiffRequestOptions,
     state: State<'_, RepoState>,
-) -> Result<Vec<FileDiff>, String> {
+) -> Result<Vec<FileDiff>, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         diff_commit_file_inner(&path, &oid, &file_path, repos, &options)
     })
@@ -163,7 +163,7 @@ pub async fn diff_commit_file(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn file_version(
     activity: crate::activity::Activity,
@@ -172,7 +172,7 @@ pub async fn file_version(
     file_path: GitPath,
     options: DiffRequestOptions,
     state: State<'_, RepoState>,
-) -> Result<Vec<FileDiff>, String> {
+) -> Result<Vec<FileDiff>, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         file_version_inner(&path, &oid, &file_path, repos, &options)
     })
@@ -181,14 +181,14 @@ pub async fn file_version(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn get_commit_detail(
     activity: crate::activity::Activity,
     path: String,
     oid: String,
     state: State<'_, RepoState>,
-) -> Result<CommitDetail, String> {
+) -> Result<CommitDetail, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         get_commit_detail_inner(&path, &oid, repos)
     })

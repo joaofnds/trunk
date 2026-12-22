@@ -8,7 +8,7 @@ use crate::state::OpenRepos;
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn rename_branch<R: Runtime>(
     activity: crate::activity::Activity,
@@ -16,7 +16,7 @@ pub async fn rename_branch<R: Runtime>(
     old_name: String,
     new_name: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
         rename_branch_inner(path, &old_name, &new_name, repos)
     })

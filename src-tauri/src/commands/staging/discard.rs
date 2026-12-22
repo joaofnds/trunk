@@ -14,14 +14,14 @@ use crate::types::GitPath;
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn discard_file(
     activity: crate::activity::Activity,
     path: String,
     file_path: GitPath,
     state: State<'_, RepoState>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         discard_file_inner(&path, &file_path, repos)
     })
@@ -47,14 +47,14 @@ pub fn discard_file_inner(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn discard_files(
     activity: crate::activity::Activity,
     path: String,
     file_paths: Vec<GitPath>,
     state: State<'_, RepoState>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         discard_files_inner(&path, &file_paths, repos)
     })
@@ -155,14 +155,14 @@ fn changed_paths<'a>(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn discard_all(
     activity: crate::activity::Activity,
     path: String,
     file_paths: Vec<GitPath>,
     state: State<'_, RepoState>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         discard_all_inner(&path, &file_paths, repos)
     })

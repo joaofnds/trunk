@@ -680,33 +680,31 @@ while read -r line; do :; done
 }
 
 fn connection_ended() -> Answer {
-    Err(Value::String(
-        TrunkError::new(
-            "connection_ended",
-            "The connection to delta ended before it answered.",
-        )
-        .to_json(),
-    ))
+    Err(json!(TrunkError::new(
+        "connection_ended",
+        "The connection to delta ended before it answered.",
+    )))
 }
 
 fn machine_not_connected() -> Answer {
-    Err(Value::String(
-        TrunkError::new("machine_not_connected", "Not connected to delta.").to_json(),
-    ))
+    Err(json!(TrunkError::new(
+        "machine_not_connected",
+        "Not connected to delta."
+    )))
 }
 
 fn machine_unreachable(why: &str) -> Answer {
-    Err(Value::String(
-        TrunkError::new(
-            "machine_unreachable",
-            format!("Could not connect to delta: {why}"),
-        )
-        .to_json(),
-    ))
+    Err(json!(TrunkError::new(
+        "machine_unreachable",
+        format!("Could not connect to delta: {why}"),
+    )))
 }
 
 fn not_open(name: &str) -> Value {
-    Value::String(TrunkError::new("not_open", format!("Repository not open: {name}")).to_json())
+    json!(TrunkError::new(
+        "not_open",
+        format!("Repository not open: {name}")
+    ))
 }
 
 #[test]
@@ -812,8 +810,7 @@ fn a_write_over_the_servers_byte_limit_is_refused_without_sending_it() {
     let refusal = delta.answer_to("create_commit", arguments).unwrap_err();
     let next = delta.answer("get_status", "/repository");
 
-    let error: Value = serde_json::from_str(refusal.as_str().unwrap()).unwrap();
-    assert_eq!(error["code"], "machine_refused");
+    assert_eq!(refusal["code"], "machine_refused");
     assert_eq!(next, Ok(Value::Null));
     assert_eq!(delta.heard(), ["connected", "get_status /repository"]);
 }

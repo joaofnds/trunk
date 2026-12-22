@@ -6,13 +6,13 @@ use crate::state::{OpenRepos, RepoState};
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn list_remotes(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,
-) -> Result<Vec<String>, String> {
+) -> Result<Vec<String>, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         list_remotes_inner(&path, repos)
     })

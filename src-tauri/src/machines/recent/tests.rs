@@ -84,13 +84,8 @@ fn an_answer_that_is_no_list_is_not_understood() {
 
 #[test]
 fn a_rejected_question_says_what_the_machine_said() {
-    let rejected = Value::String(
-        trunk_git::error::TrunkError::new(
-            "unknown_command",
-            "Unknown command: recent_repositories",
-        )
-        .to_json(),
-    );
+    let rejected =
+        json!(r#"{"code":"unknown_command","message":"Unknown command: recent_repositories"}"#);
 
     assert_eq!(
         Recent::answered("m5p", Err(rejected)),

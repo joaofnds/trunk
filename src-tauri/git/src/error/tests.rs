@@ -24,8 +24,7 @@ fn leaves_an_unclassified_failure_as_git_error() {
 
 #[test]
 fn leaves_the_pull_safety_copy_out_of_the_json_when_there_is_none() {
-    let json: serde_json::Value =
-        serde_json::from_str(&TrunkError::new("remote_error", "boom").to_json()).unwrap();
+    let json = serde_json::to_value(TrunkError::new("remote_error", "boom")).unwrap();
 
     assert_eq!(
         json,
@@ -38,7 +37,7 @@ fn names_the_pull_safety_copy_in_the_json_the_frontend_reads() {
     let error = TrunkError::new("rebase_conflict", "stopped")
         .with_pull_safety_copy("Trunk: changes before pull");
 
-    let json: serde_json::Value = serde_json::from_str(&error.to_json()).unwrap();
+    let json = serde_json::to_value(&error).unwrap();
 
     assert_eq!(json["pull_safety_copy"], "Trunk: changes before pull");
 }

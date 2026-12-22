@@ -83,7 +83,7 @@ async fn follow_published<R: Runtime>(
     app: &AppHandle<R>,
     path: String,
     published: trunk_git::graph_input::GraphSnapshot,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     let on_disk = path.clone();
     let repo = blocking(activity, move || {
         std::fs::canonicalize(&on_disk).map_err(|e| TrunkError::new("io", e.to_string()))

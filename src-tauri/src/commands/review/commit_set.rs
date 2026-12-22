@@ -12,7 +12,7 @@ use crate::state::CommitCache;
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn seed_review_range<R: Runtime>(
     activity: crate::activity::Activity,
@@ -20,7 +20,7 @@ pub async fn seed_review_range<R: Runtime>(
     base_oid: String,
     tip_oid: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
         .change(move |store, canonical| {
@@ -53,14 +53,14 @@ pub async fn seed_review_range<R: Runtime>(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn add_review_commit<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     oid: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
         .change(move |store, canonical| {
@@ -102,14 +102,14 @@ fn commit_summary(repo: &git2::Repository, oid: &str) -> String {
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn remove_review_commit<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     oid: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
         .change(move |store, repo| {
@@ -131,7 +131,7 @@ pub async fn remove_review_commit<R: Runtime>(
 ///
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn list_session_commits<R: Runtime>(
     activity: crate::activity::Activity,
@@ -139,11 +139,11 @@ pub async fn list_session_commits<R: Runtime>(
     review_id: Option<String>,
     cache: State<'_, CommitCache>,
     app: AppHandle<R>,
-) -> Result<Vec<SessionCommit>, String> {
+) -> Result<Vec<SessionCommit>, TrunkError> {
     let repo_reviews = RepoReviews::open(&activity, &app, &path).await?;
     let graph = cache
         .snapshot(&path)
-        .ok_or_else(|| TrunkError::new("not_open", "Repository not open").to_json())?;
+        .ok_or_else(|| TrunkError::new("not_open", "Repository not open"))?;
 
     repo_reviews
         .run(move |store, repo| {

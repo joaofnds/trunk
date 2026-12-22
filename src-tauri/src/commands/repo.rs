@@ -10,12 +10,12 @@ use trunk_git::repository;
 ///
 /// # Errors
 ///
-/// Returns `spawn_error` as JSON when the blocking task cannot be joined.
+/// Returns `spawn_error` when the blocking task cannot be joined.
 #[tauri::command]
 pub async fn enclosing_repository(
     activity: crate::activity::Activity,
     path: String,
-) -> Result<Option<String>, String> {
+) -> Result<Option<String>, TrunkError> {
     on_repository::blocking(&activity, move || {
         let root = repository::enclosing_repository(std::path::Path::new(&path));
         Ok(root.map(|root| root.display().to_string()))
@@ -28,8 +28,8 @@ pub async fn enclosing_repository(
 ///
 /// # Errors
 ///
-/// Returns `spawn_error` as JSON when the blocking task cannot be joined, and
-/// the git error as JSON when the path is not a repository this app can open.
+/// Returns `spawn_error` when the blocking task cannot be joined, and
+/// the git error when the path is not a repository this app can open.
 ///
 /// # Panics
 ///
@@ -42,7 +42,7 @@ pub async fn open_repo<R: Runtime>(
     cache: State<'_, CommitCache>,
     ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     // Nothing has pushed a visibility for a repo being opened, so this first graph shows
     // every ref. The frontend loads the stored set from prefs, pushes it, and refreshes.
     cache.open_session(&path);
@@ -61,12 +61,11 @@ pub async fn open_repo<R: Runtime>(
                 opening.read_graph()
             },
         )
-        .await
-        .map_err(|e| e.to_json())?;
+        .await?;
 
     let mut repositories = state.0.lock().unwrap();
     if cache.session_id(&path) != opening_session {
-        return Err(TrunkError::new("not_open", "Repository session was closed").to_json());
+        return Err(TrunkError::new("not_open", "Repository session was closed"));
     }
     repositories.register(path.clone(), entry);
     let watching = watcher::watch_in_background(path_buf, app.clone());
@@ -104,7 +103,7 @@ pub async fn close_repo(
     running: State<'_, RunningOp>,
     background: State<'_, crate::background_fetch::BackgroundFetch>,
     ref_visibility: State<'_, crate::state::RefVisibilityState>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     let mut repositories = state.0.lock().unwrap();
     cache.forget_with_visibility(&path, &ref_visibility);
     repositories.forget(&path);
@@ -139,7 +138,7 @@ pub async fn force_close_repo(
     running: State<'_, RunningOp>,
     background: State<'_, crate::background_fetch::BackgroundFetch>,
     ref_visibility: State<'_, crate::state::RefVisibilityState>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     let process = running.0.lock().unwrap().cancel(&path);
     if let Some(process) = process {
         process.stop();

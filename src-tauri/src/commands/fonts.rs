@@ -1,6 +1,7 @@
 //! The fonts installed on the machine the window runs on, for the user to choose from.
 
 use serde::Serialize;
+use trunk_git::error::TrunkError;
 use ts_rs::TS;
 
 /// A font family the user can choose, by the name the page asks for it by.
@@ -18,11 +19,10 @@ pub struct FontFamily {
 ///
 /// Returns why when the read could not be run to its end.
 #[tauri::command]
-pub async fn list_fonts(activity: crate::activity::Activity) -> Result<Vec<FontFamily>, String> {
-    activity
-        .spawn_blocking(installed)
-        .await
-        .map_err(|_| "Listing the installed fonts stopped unexpectedly".into())
+pub async fn list_fonts(
+    activity: crate::activity::Activity,
+) -> Result<Vec<FontFamily>, TrunkError> {
+    activity.run_blocking(|| Ok(installed())).await
 }
 
 #[cfg(not(target_os = "macos"))]

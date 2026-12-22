@@ -198,7 +198,9 @@ fn reply_after(tokens: &[TokenTree]) -> String {
         .collect();
     let answered = written
         .strip_prefix("Result<")
-        .and_then(|rest| rest.strip_suffix(",String>"));
+        .and_then(|rest| rest.strip_suffix('>'))
+        .and_then(|rest| rest.rsplit_once(','))
+        .map(|(reply, _)| reply);
 
     match answered.unwrap_or(&written) {
         "" => "()".to_owned(),

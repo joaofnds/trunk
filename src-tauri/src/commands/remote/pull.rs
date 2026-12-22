@@ -17,17 +17,15 @@ use crate::watcher::WatcherState;
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn git_pull<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     strategy: Option<String>,
     app: AppHandle<R>,
-) -> Result<Option<FetchReport>, String> {
-    git_pull_inner(&activity, &app, &path, strategy.as_deref())
-        .await
-        .map_err(|e| e.to_json())?;
+) -> Result<Option<FetchReport>, TrunkError> {
+    git_pull_inner(&activity, &app, &path, strategy.as_deref()).await?;
 
     Ok(fetch_report(&app, &path))
 }

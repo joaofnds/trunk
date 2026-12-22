@@ -1,4 +1,5 @@
 use tauri::{AppHandle, Manager, Runtime};
+use trunk_git::error::TrunkError;
 
 use super::Machines;
 use super::window::telling;
@@ -16,11 +17,11 @@ pub async fn reconnect_machine<R: Runtime>(
     activity: crate::activity::Activity,
     app: AppHandle<R>,
     machine: String,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     activity
-        .spawn_blocking(move || {
+        .run_blocking(move || {
             app.state::<Machines>().reconnect(&machine, telling(&app));
+            Ok(())
         })
         .await
-        .map_err(|_| "Connecting to the machine stopped unexpectedly".into())
 }

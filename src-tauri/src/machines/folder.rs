@@ -4,6 +4,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use tauri::{AppHandle, Runtime};
+use trunk_git::error::TrunkError;
 use ts_rs::TS;
 
 use super::answer::{NOT_UNDERSTOOD, said};
@@ -159,23 +160,23 @@ pub async fn machine_folder<R: Runtime>(
     app: AppHandle<R>,
     machine: String,
     folder: Option<String>,
-) -> Result<Folder, String> {
+) -> Result<Folder, TrunkError> {
     activity
-        .spawn_blocking(move || {
+        .run_blocking(move || {
             let mut arguments = Map::new();
             if let Some(folder) = folder {
                 arguments.insert("folder".into(), Value::String(folder));
             }
-            match asked_and_answered(&app, &machine, "folder_entries", arguments) {
+            let answered = asked_and_answered(&app, &machine, "folder_entries", arguments);
+            Ok(match answered {
                 Err(refused) => Folder::refused(refused),
                 Ok(None) => Folder::Failed {
                     why: ENDED_UNANSWERED.into(),
                 },
                 Ok(Some(answer)) => Folder::answered(&machine, answer),
-            }
+            })
         })
         .await
-        .map_err(|_| "Asking the machine stopped unexpectedly".into())
 }
 
 #[cfg(test)]

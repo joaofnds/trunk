@@ -9,14 +9,14 @@ use crate::user_git::{UserGit, refusal};
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn merge_branch_begin<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     branch: String,
     app: AppHandle<R>,
-) -> Result<MergeBeginResult, String> {
+) -> Result<MergeBeginResult, TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
         merge_branch_begin_inner(path, &branch, repos)
     })
@@ -130,13 +130,13 @@ fn git_reads_as_another_name(short: &str) -> bool {
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn get_merge_message(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,
-) -> Result<Option<String>, String> {
+) -> Result<Option<String>, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         get_merge_message_inner(&path, repos)
     })
@@ -161,14 +161,14 @@ pub fn get_merge_message_inner(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn merge_continue<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     message: Option<String>,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
         merge_continue_inner(path, message.as_deref(), repos)
     })
@@ -200,13 +200,13 @@ pub fn merge_continue_inner(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn merge_abort<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
         merge_abort_inner(path, repos)
     })

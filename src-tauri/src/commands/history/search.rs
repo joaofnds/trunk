@@ -19,14 +19,10 @@ pub async fn search_commits(
     query: String,
     revision: u64,
     cache: State<'_, CommitCache>,
-) -> Result<Vec<SearchResult>, String> {
-    let graph = cache
-        .read_versioned(&path, Some(revision), |graph, _| graph.clone())
-        .map_err(|e| e.to_json())?;
-    let results = search_commits_inner(&path, &query, Some(&graph)).map_err(|e| e.to_json())?;
-    cache
-        .require_revision(&path, revision)
-        .map_err(|e| e.to_json())?;
+) -> Result<Vec<SearchResult>, TrunkError> {
+    let graph = cache.read_versioned(&path, Some(revision), |graph, _| graph.clone())?;
+    let results = search_commits_inner(&path, &query, Some(&graph))?;
+    cache.require_revision(&path, revision)?;
     Ok(results)
 }
 

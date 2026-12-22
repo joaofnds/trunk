@@ -16,7 +16,7 @@ pub struct ConfirmedPush<'a> {
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn git_push_force<R: Runtime>(
     activity: crate::activity::Activity,
@@ -24,15 +24,13 @@ pub async fn git_push_force<R: Runtime>(
     remote: String,
     branch: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     let confirmed = ConfirmedPush {
         remote: &remote,
         branch: &branch,
     };
 
-    git_push_force_inner(&activity, &app, &path, confirmed)
-        .await
-        .map_err(|e| e.to_json())
+    git_push_force_inner(&activity, &app, &path, confirmed).await
 }
 
 /// Force-push HEAD with a lease, refusing if the remote moved unexpectedly.
@@ -93,7 +91,7 @@ pub const FORCE_PUSH_ARGS: [&str; 3] = ["push", "--force-with-lease", "--force-i
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn git_push_publish<R: Runtime>(
     activity: crate::activity::Activity,
@@ -101,15 +99,13 @@ pub async fn git_push_publish<R: Runtime>(
     remote: String,
     branch: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     let confirmed = ConfirmedPush {
         remote: &remote,
         branch: &branch,
     };
 
-    git_push_publish_inner(&activity, &app, &path, confirmed)
-        .await
-        .map_err(|e| e.to_json())
+    git_push_publish_inner(&activity, &app, &path, confirmed).await
 }
 
 /// Push HEAD's branch to the confirmed remote under its own name and track it there.

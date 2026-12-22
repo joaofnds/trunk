@@ -117,7 +117,7 @@ mod a_folder {
             std::fs::write(self.path().join(relative), "").unwrap();
         }
 
-        fn list(&self, asked: Option<&str>) -> Result<Folder, String> {
+        fn list(&self, asked: Option<&str>) -> Result<Folder, trunk_git::error::TrunkError> {
             folder_in(asked, self.path())
         }
     }
@@ -381,7 +381,7 @@ mod a_folder {
         let listed = home.list(Some("code"));
 
         assert_eq!(
-            listed.err(),
+            listed.err().map(|error| error.message),
             Some("code is not a folder's full path".to_string())
         );
     }
@@ -393,7 +393,10 @@ mod a_folder {
 
         let listed = home.list(Some(&gone));
 
-        assert_eq!(listed.err(), Some(format!("{gone} does not exist")));
+        assert_eq!(
+            listed.err().map(|error| error.message),
+            Some(format!("{gone} does not exist"))
+        );
     }
 
     #[test]
@@ -404,7 +407,10 @@ mod a_folder {
 
         let listed = home.list(Some(&notes));
 
-        assert_eq!(listed.err(), Some(format!("{notes} is not a folder")));
+        assert_eq!(
+            listed.err().map(|error| error.message),
+            Some(format!("{notes} is not a folder"))
+        );
     }
 
     #[test]
@@ -412,7 +418,7 @@ mod a_folder {
         let denied = std::io::Error::from(std::io::ErrorKind::PermissionDenied);
 
         assert_eq!(
-            super::super::unreadable("/Users/ada/Documents", &denied),
+            super::super::unreadable("/Users/ada/Documents", &denied).message,
             "/Users/ada/Documents can't be read by Trunk there. macOS may ask on that Mac first"
         );
     }

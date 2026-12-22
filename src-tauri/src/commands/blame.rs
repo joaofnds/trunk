@@ -45,7 +45,7 @@ pub async fn line_credits<R: Runtime>(
     state: State<'_, RepoState>,
     remembered: State<'_, RememberedBlames>,
     app: AppHandle<R>,
-) -> Result<LineCredits, String> {
+) -> Result<LineCredits, TrunkError> {
     // Trunk's line origin walks paths as text. A path git holds as bytes is
     // refused on every side, as no version of it can be walked.
     let GitPath::Text(file_path) = file_path else {
@@ -53,13 +53,9 @@ pub async fn line_credits<R: Runtime>(
             reason: Refusal::PathNotUtf8,
         });
     };
-    let side = side_of(&side).map_err(|e| e.to_json())?;
+    let side = side_of(&side)?;
     let shown_id = shown_id_of(shown_id.as_deref())?;
-    let dir = state
-        .snapshot()
-        .path_for(&path)
-        .map_err(|e| e.to_json())?
-        .to_path_buf();
+    let dir = state.snapshot().path_for(&path)?.to_path_buf();
 
     let press = async {
         let shown = shown_of(&activity, &path, &dir, side, &app).await?;
@@ -78,9 +74,7 @@ pub async fn line_credits<R: Runtime>(
             blocking(&activity, move || origins_of(&dir, &query)).await?
         };
         match origins {
-            Ok(origins) => credit(&remembered, &dir, &query, origins)
-                .await
-                .map_err(|e| e.to_json()),
+            Ok(origins) => credit(&remembered, &dir, &query, origins).await,
             Err(reason) => Ok(LineCredits::Refused { reason }),
         }
     };
@@ -99,8 +93,8 @@ pub async fn line_credits<R: Runtime>(
 pub(super) async fn in_turn<T>(
     dir: &Path,
     doing: &str,
-    press: impl Future<Output = Result<T, String>>,
-) -> Result<T, String> {
+    press: impl Future<Output = Result<T, TrunkError>>,
+) -> Result<T, TrunkError> {
     let turn = press_turn(dir);
     let _turn = turn.lock().await;
     tokio::time::timeout(PRESS_DEADLINE, press)
@@ -112,8 +106,7 @@ pub(super) async fn in_turn<T>(
                     "{doing} ran past {} seconds and was stopped.",
                     PRESS_DEADLINE.as_secs()
                 ),
-            )
-            .to_json())
+            ))
         })
 }
 
@@ -122,12 +115,11 @@ pub(super) async fn in_turn<T>(
 /// # Errors
 ///
 /// Returns `invalid_oid` when `shown_id` is not an object id.
-pub(super) fn shown_id_of(shown_id: Option<&str>) -> Result<Option<git2::Oid>, String> {
+pub(super) fn shown_id_of(shown_id: Option<&str>) -> Result<Option<git2::Oid>, TrunkError> {
     shown_id
         .map(|id| {
-            git2::Oid::from_str(id).map_err(|_| {
-                TrunkError::new("invalid_oid", format!("Not an object id: {id}")).to_json()
-            })
+            git2::Oid::from_str(id)
+                .map_err(|_| TrunkError::new("invalid_oid", format!("Not an object id: {id}")))
         })
         .transpose()
 }
@@ -144,7 +136,7 @@ pub(super) async fn shown_of<R: Runtime>(
     dir: &Path,
     side: Side,
     app: &AppHandle<R>,
-) -> Result<ShownFile, String> {
+) -> Result<ShownFile, TrunkError> {
     match side {
         Side::Shown(shown) => Ok(shown),
         Side::Commit(oid) => {

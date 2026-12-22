@@ -10,16 +10,14 @@ use crate::state::{CommitCache, RefVisibilityState, RepoState, RunningOp};
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn git_fetch<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     app: AppHandle<R>,
-) -> Result<Option<FetchReport>, String> {
-    git_fetch_inner(&activity, &app, &path)
-        .await
-        .map_err(|e| e.to_json())
+) -> Result<Option<FetchReport>, TrunkError> {
+    git_fetch_inner(&activity, &app, &path).await
 }
 
 /// Fetch every remote, then rebuild the graph and report what each remote's fetch did,
@@ -83,7 +81,7 @@ pub async fn git_fetch_background<R: Runtime>(
     ref_visibility: State<'_, RefVisibilityState>,
     background: State<'_, BackgroundFetch>,
     app: AppHandle<R>,
-) -> Result<FetchReport, String> {
+) -> Result<FetchReport, TrunkError> {
     background_fetch::fetch(
         &path,
         interval_ms.unwrap_or(DEFAULT_FETCH_INTERVAL_MS),
@@ -98,5 +96,4 @@ pub async fn git_fetch_background<R: Runtime>(
         },
     )
     .await
-    .map_err(|error| error.to_json())
 }

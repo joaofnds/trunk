@@ -105,7 +105,7 @@ fn a_reply_splices_the_commands_json_unchanged() {
 }
 
 #[test]
-fn a_command_error_carries_what_the_command_rejected_with() {
+fn a_command_error_is_written_as_json_in_a_string() {
     let reply = err(
         7,
         &json!({ "code": "not_found", "message": "no such\nbranch" }),
@@ -113,7 +113,17 @@ fn a_command_error_carries_what_the_command_rejected_with() {
 
     assert_eq!(
         parsed(&reply),
-        json!({ "id": 7, "err": { "code": "not_found", "message": "no such\nbranch" } })
+        json!({ "id": 7, "err": r#"{"code":"not_found","message":"no such\nbranch"}"# })
+    );
+}
+
+#[test]
+fn a_rejection_in_plain_words_carries_those_words() {
+    let reply = err(7, &json!("Could not list the folder"));
+
+    assert_eq!(
+        parsed(&reply),
+        json!({ "id": 7, "err": "Could not list the folder" })
     );
 }
 

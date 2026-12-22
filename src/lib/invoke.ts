@@ -42,8 +42,6 @@ function isUpdateCommand(cmd: CommandName): boolean {
 	return cmd.startsWith("updates_");
 }
 
-// Tauri IPC errors arrive as raw strings, not Error objects.
-// catch(e) { e.message } returns undefined — this wrapper fixes that.
 export interface TrunkError {
 	code: string;
 	message: string;
@@ -110,6 +108,7 @@ function asTrunkError(e: unknown): TrunkError {
 	return parseTrunkError(e) ?? { code: "unknown_error", message: e };
 }
 
+/** An error from another machine, whose Trunk sends it as JSON in a string. */
 function parseTrunkError(payload: string): TrunkError | null {
 	try {
 		const parsed: unknown = JSON.parse(payload);

@@ -15,7 +15,7 @@ use crate::types::{DiffHunk, DiffLine, DiffOrigin, DiffStatus, FileDiff, LinePai
 ///
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn open_current_file(
     activity: crate::activity::Activity,
@@ -23,7 +23,7 @@ pub async fn open_current_file(
     file_path: String,
     state: State<'_, RepoState>,
     cache: State<'_, CurrentSourceCache>,
-) -> Result<Vec<FileDiff>, String> {
+) -> Result<Vec<FileDiff>, TrunkError> {
     let state_map = state.snapshot();
     let cache = cache.inner().clone();
 

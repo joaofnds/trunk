@@ -6,14 +6,14 @@ use crate::state::OpenRepos;
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn checkout_branch<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     branch_name: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
         checkout_branch_inner(path, &branch_name, repos)
     })

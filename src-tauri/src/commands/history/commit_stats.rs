@@ -19,7 +19,7 @@ use crate::types::DiffStat;
 ///
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn get_commit_stats(
     activity: crate::activity::Activity,
@@ -30,7 +30,7 @@ pub async fn get_commit_stats(
     state: State<'_, RepoState>,
     cache: State<'_, CommitCache>,
     commit_stats: State<'_, CommitStatsCache>,
-) -> Result<HashMap<String, DiffStat>, String> {
+) -> Result<HashMap<String, DiffStat>, TrunkError> {
     let compute_path = path.clone();
     let computation_activity = activity.clone();
     cached_commit_stats(
@@ -54,7 +54,6 @@ pub async fn get_commit_stats(
         },
     )
     .await
-    .map_err(|error| error.to_json())
 }
 
 pub(super) async fn cached_commit_stats<F, C>(
@@ -167,7 +166,7 @@ const COMMITS_PER_HANDLE: usize = 10;
 ///
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn commit_stat(
     activity: crate::activity::Activity,
@@ -176,7 +175,7 @@ pub async fn commit_stat(
     state: State<'_, RepoState>,
     cache: State<'_, CommitCache>,
     commit_stats: State<'_, CommitStatsCache>,
-) -> Result<DiffStat, String> {
+) -> Result<DiffStat, TrunkError> {
     let path_clone = path.clone();
     let oid_clone = oid.clone();
     let computation_activity = activity.clone();
@@ -187,7 +186,6 @@ pub async fn commit_stat(
             .await
     })
     .await
-    .map_err(|e| e.to_json())
 }
 
 pub(super) async fn cached_commit_stat<F, C>(

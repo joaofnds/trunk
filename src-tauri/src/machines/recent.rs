@@ -4,6 +4,7 @@
 use serde::Serialize;
 use serde_json::{Map, Value};
 use tauri::{AppHandle, Runtime};
+use trunk_git::error::TrunkError;
 use ts_rs::TS;
 
 use super::answer::{NOT_UNDERSTOOD, said};
@@ -107,19 +108,19 @@ pub async fn machine_recent_repositories<R: Runtime>(
     activity: crate::activity::Activity,
     app: AppHandle<R>,
     machine: String,
-) -> Result<Recent, String> {
+) -> Result<Recent, TrunkError> {
     activity
-        .spawn_blocking(move || {
-            match asked_and_answered(&app, &machine, "recent_repositories", Map::new()) {
+        .run_blocking(move || {
+            let answered = asked_and_answered(&app, &machine, "recent_repositories", Map::new());
+            Ok(match answered {
                 Err(refused) => Recent::refused(refused),
                 Ok(None) => Recent::Failed {
                     why: ENDED_UNANSWERED.into(),
                 },
                 Ok(Some(answer)) => Recent::answered(&machine, answer),
-            }
+            })
         })
         .await
-        .map_err(|_| "Asking the machine stopped unexpectedly".into())
 }
 
 #[cfg(test)]

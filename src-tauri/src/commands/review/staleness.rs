@@ -29,13 +29,13 @@ use crate::state::CommitCache;
 ///
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn refresh_thread_staleness<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     app: AppHandle<R>,
-) -> Result<usize, String> {
+) -> Result<usize, TrunkError> {
     follow_then_recompute(&activity, &app, path, recompute_staleness, true).await
 }
 
@@ -52,7 +52,7 @@ async fn follow_then_recompute<R: Runtime>(
     path: String,
     recompute: fn(&Store, &Path, &str) -> Result<usize, TrunkError>,
     announce_changes: bool,
-) -> Result<usize, String> {
+) -> Result<usize, TrunkError> {
     let repo_reviews = RepoReviews::open(activity, app, &path).await?;
 
     let handle = app.clone();
@@ -73,7 +73,7 @@ async fn follow_then_recompute<R: Runtime>(
         repo_reviews.announce();
     }
 
-    changed.map_err(|error| error.to_json())
+    changed
 }
 
 /// Refresh real commit availability after a refs-only event. The requesting view
@@ -83,13 +83,13 @@ async fn follow_then_recompute<R: Runtime>(
 /// a follow is announced, since it moves threads the view has not asked about.
 ///
 /// # Errors
-/// Returns a store, repository or blocking-task error as JSON.
+/// Returns a store, repository or blocking-task error.
 #[tauri::command]
 pub async fn refresh_thread_ref_staleness<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     app: AppHandle<R>,
-) -> Result<usize, String> {
+) -> Result<usize, TrunkError> {
     follow_then_recompute(&activity, &app, path, recompute_ref_staleness, false).await
 }
 

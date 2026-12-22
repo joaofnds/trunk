@@ -9,6 +9,8 @@ use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+use trunk_git::error::TrunkError;
+
 #[must_use]
 pub fn samples_path() -> PathBuf {
     PathBuf::from("/tmp/trunk-perf/samples.jsonl")
@@ -48,12 +50,15 @@ fn truncate_samples(path: &Path) -> std::io::Result<()> {
 ///
 /// Returns the filesystem error's text when the samples file will not append.
 #[tauri::command]
-pub fn perf_append(_activity: crate::activity::Activity, lines: Vec<String>) -> Result<(), String> {
+pub fn perf_append(
+    _activity: crate::activity::Activity,
+    lines: Vec<String>,
+) -> Result<(), TrunkError> {
     if !cfg!(debug_assertions) {
         return Ok(());
     }
 
-    append_samples(&samples_path(), &lines).map_err(|e| e.to_string())
+    append_samples(&samples_path(), &lines).map_err(|e| TrunkError::new("samples", e.to_string()))
 }
 
 /// Starts a fresh measurement session and answers where to read it.
@@ -62,13 +67,13 @@ pub fn perf_append(_activity: crate::activity::Activity, lines: Vec<String>) -> 
 ///
 /// Returns the filesystem error's text when the samples file will not truncate.
 #[tauri::command]
-pub fn perf_reset(_activity: crate::activity::Activity) -> Result<String, String> {
+pub fn perf_reset(_activity: crate::activity::Activity) -> Result<String, TrunkError> {
     if !cfg!(debug_assertions) {
         return Ok(String::new());
     }
 
     let path = samples_path();
-    truncate_samples(&path).map_err(|e| e.to_string())?;
+    truncate_samples(&path).map_err(|e| TrunkError::new("samples", e.to_string()))?;
 
     Ok(path.to_string_lossy().into_owned())
 }

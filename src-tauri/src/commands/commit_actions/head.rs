@@ -6,13 +6,13 @@ use crate::state::{OpenRepos, RepoState};
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn head_oid(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,
-) -> Result<Option<String>, String> {
+) -> Result<Option<String>, TrunkError> {
     on_repository::read(&activity, &state, move |repos| head_oid_inner(&path, repos)).await
 }
 

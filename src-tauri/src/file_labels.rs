@@ -157,7 +157,7 @@ impl<R: Runtime> Choices<R> {
 
 fn saved_style<R: Runtime>(app: &AppHandle<R>) -> Style {
     resolve_data_dir(app)
-        .and_then(|dir| Style::load(&dir, &app.state::<PrefsState>()).map_err(|e| e.to_json()))
+        .and_then(|dir| Style::load(&dir, &app.state::<PrefsState>()))
         .unwrap_or_else(|error| {
             eprintln!("could not load file label style: {error}");
             Style::default()
@@ -215,11 +215,8 @@ pub fn submenu<R: Runtime>(app: &App<R>) -> tauri::Result<Submenu<R>> {
 fn write_choices<R: Runtime>(app: &AppHandle<R>, choices: &Arc<Choices<R>>, mut save: Save) {
     let labels = app.state::<FileLabels>();
     loop {
-        let result = resolve_data_dir(app).and_then(|dir| {
-            save.style
-                .save(&dir, &app.state::<PrefsState>())
-                .map_err(|e| e.to_json())
-        });
+        let result =
+            resolve_data_dir(app).and_then(|dir| save.style.save(&dir, &app.state::<PrefsState>()));
         let revision = save.revision;
         let rollback = result.err().map(|error| {
             eprintln!("could not save file label style: {error}");

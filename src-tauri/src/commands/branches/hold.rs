@@ -7,14 +7,14 @@ use crate::state::{OpenRepos, RepoState};
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn branch_hold(
     activity: crate::activity::Activity,
     path: String,
     branch_name: String,
     state: State<'_, RepoState>,
-) -> Result<BranchHold, String> {
+) -> Result<BranchHold, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         branch_hold_inner(&path, &branch_name, repos)
     })

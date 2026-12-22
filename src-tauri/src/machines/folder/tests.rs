@@ -170,10 +170,7 @@ fn an_answer_that_is_no_folder_is_not_understood() {
 
 #[test]
 fn a_rejected_question_says_what_the_machine_said() {
-    let rejected = Value::String(
-        trunk_git::error::TrunkError::new("command_failed", "/Users/ada/gone does not exist")
-            .to_json(),
-    );
+    let rejected = json!(r#"{"code":"command_failed","message":"/Users/ada/gone does not exist"}"#);
 
     assert_eq!(
         Folder::answered("m5p", Err(rejected)),

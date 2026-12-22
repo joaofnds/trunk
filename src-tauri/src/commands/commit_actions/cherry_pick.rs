@@ -11,14 +11,14 @@ use crate::user_git::{UserGit, refusal};
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn cherry_pick<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     oid: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
         cherry_pick_inner(path, &oid, repos)
     })
@@ -58,14 +58,14 @@ pub fn cherry_pick_inner(path: &str, oid: &str, state_map: &OpenRepos) -> Result
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn cherry_pick_continue<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     message: Option<String>,
     app: AppHandle<R>,
-) -> Result<Conclusion, String> {
+) -> Result<Conclusion, TrunkError> {
     continue_sequence(Sequencer::CherryPick, &activity, &app, path, message).await
 }
 
@@ -90,13 +90,13 @@ pub fn cherry_pick_continue_inner(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn cherry_pick_abort<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
         cherry_pick_abort_inner(path, repos)
     })

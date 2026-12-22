@@ -226,32 +226,25 @@ fn write_preferences<const N: usize>(
     written
 }
 
-fn join_error(e: tauri::Error) -> String {
-    TrunkError::new("join", e.to_string()).to_json()
-}
-
 /// # Errors
 ///
-/// Returns the inner error as JSON, and `join` when the blocking task cannot be
+/// Returns the inner error, and `spawn_error` when the blocking task cannot be
 /// joined.
 #[tauri::command]
 pub async fn prefs_get<R: Runtime>(
     activity: crate::activity::Activity,
     key: String,
     app: AppHandle<R>,
-) -> Result<Option<Value>, String> {
+) -> Result<Option<Value>, TrunkError> {
     let data_dir = resolve_data_dir(&app)?;
     activity
-        .spawn_blocking(move || {
-            prefs_get_inner(&data_dir, &app.state::<PrefsState>(), &key).map_err(|e| e.to_json())
-        })
+        .run_blocking(move || prefs_get_inner(&data_dir, &app.state::<PrefsState>(), &key))
         .await
-        .map_err(join_error)?
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, and `join` when the blocking task cannot be
+/// Returns the inner error, and `spawn_error` when the blocking task cannot be
 /// joined.
 #[tauri::command]
 pub async fn prefs_set<R: Runtime>(
@@ -259,35 +252,28 @@ pub async fn prefs_set<R: Runtime>(
     key: String,
     value: Value,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     let data_dir = resolve_data_dir(&app)?;
     activity
-        .spawn_blocking(move || {
-            prefs_set_inner(&data_dir, &app.state::<PrefsState>(), key, value)
-                .map_err(|e| e.to_json())
-        })
+        .run_blocking(move || prefs_set_inner(&data_dir, &app.state::<PrefsState>(), key, value))
         .await
-        .map_err(join_error)?
 }
 
 /// Restore the saved tabs, their groups and the active tab, and give the
 /// mounting frontend a new writer ID.
 ///
 /// # Errors
-/// Returns the preferences read error as JSON, or `join` on task failure.
+/// Returns the preferences read error, or `spawn_error` on task failure.
 #[tauri::command]
 pub async fn prefs_open_tabs<R: Runtime>(
     activity: crate::activity::Activity,
     app: AppHandle<R>,
-) -> Result<TabSession, String> {
+) -> Result<TabSession, TrunkError> {
     let data_dir = resolve_data_dir(&app)?;
     app.state::<ActivityState>().wait_for_tab_saves().await;
     activity
-        .spawn_blocking(move || {
-            prefs_open_tabs_inner(&data_dir, &app.state::<PrefsState>()).map_err(|e| e.to_json())
-        })
+        .run_blocking(move || prefs_open_tabs_inner(&data_dir, &app.state::<PrefsState>()))
         .await
-        .map_err(join_error)?
 }
 
 #[derive(Deserialize)]
@@ -305,14 +291,10 @@ struct TabSave {
 pub(crate) fn prefs_set_tabs<R: Runtime>(invoke: Invoke<R>) -> bool {
     let request = Activity::for_invoke(&invoke.message, "prefs_set_tabs").and_then(|activity| {
         let InvokeBody::Json(payload) = invoke.message.payload() else {
-            return Err(
-                TrunkError::new("invalid_args", "Expected a JSON tab snapshot")
-                    .to_json()
-                    .into(),
-            );
+            return Err(TrunkError::new("invalid_args", "Expected a JSON tab snapshot").into());
         };
         let request = TabSave::deserialize(payload)
-            .map_err(|error| TrunkError::new("invalid_args", error.to_string()).to_json())?;
+            .map_err(|error| TrunkError::new("invalid_args", error.to_string()))?;
         Ok((activity, request))
     });
     match request {
@@ -322,10 +304,12 @@ pub(crate) fn prefs_set_tabs<R: Runtime>(invoke: Invoke<R>) -> bool {
             let worker = activity.spawn_blocking(move || {
                 let data_dir = resolve_data_dir(&app)?;
                 prefs_set_tabs_inner(&data_dir, &app.state::<PrefsState>(), request)
-                    .map_err(|error| error.to_json())
             });
             invoke.resolver.respond_async(async move {
-                worker.await.map_err(join_error)?.map_err(InvokeError::from)
+                worker
+                    .await
+                    .map_err(|error| TrunkError::new("spawn_error", error.to_string()))?
+                    .map_err(InvokeError::from)
             });
         }
     }

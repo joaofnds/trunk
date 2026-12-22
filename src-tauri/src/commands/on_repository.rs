@@ -7,12 +7,12 @@ use crate::activity::Activity;
 use crate::state::{CommitCache, GraphRebuild, OpenRepos, RefVisibilityState, RepoState};
 use crate::watcher::RepoChanged;
 
-/// Runs `work` off the async runtime, answering a failure as the JSON the frontend parses.
+/// Runs `work` off the async runtime.
 pub(crate) async fn blocking<T: Send + 'static>(
     activity: &Activity,
     work: impl FnOnce() -> Result<T, TrunkError> + Send + 'static,
-) -> Result<T, String> {
-    activity.run_blocking(work).await.map_err(|e| e.to_json())
+) -> Result<T, TrunkError> {
+    activity.run_blocking(work).await
 }
 
 /// Runs `work` against the repositories open now.
@@ -20,7 +20,7 @@ pub(crate) async fn read<T: Send + 'static>(
     activity: &Activity,
     state: &RepoState,
     work: impl FnOnce(&OpenRepos) -> Result<T, TrunkError> + Send + 'static,
-) -> Result<T, String> {
+) -> Result<T, TrunkError> {
     let open_repos = state.snapshot();
     blocking(activity, move || work(&open_repos)).await
 }
@@ -32,7 +32,7 @@ pub(crate) async fn change<R: Runtime, T: Send + 'static>(
     app: &AppHandle<R>,
     path: String,
     work: impl FnOnce(&OpenRepos, &str) -> Result<T, TrunkError> + Send + 'static,
-) -> Result<T, String> {
+) -> Result<T, TrunkError> {
     let cache = app.state::<CommitCache>();
     let visibility = app.state::<RefVisibilityState>();
     let handle = app.clone();
@@ -46,8 +46,7 @@ pub(crate) async fn change<R: Runtime, T: Send + 'static>(
 
             Ok((open_repos.read_graph(&repo_path)?, value))
         })
-        .await
-        .map_err(|e| e.to_json())?;
+        .await?;
 
     announce(app, path);
     Ok(value)
@@ -61,7 +60,7 @@ pub(crate) async fn change_files<R: Runtime, T: Send + 'static>(
     app: &AppHandle<R>,
     path: String,
     work: impl FnOnce(&OpenRepos, &str) -> Result<T, TrunkError> + Send + 'static,
-) -> Result<T, String> {
+) -> Result<T, TrunkError> {
     let repo_path = path.clone();
     let value = read(activity, &app.state::<RepoState>(), move |repos| {
         work(repos, &repo_path)

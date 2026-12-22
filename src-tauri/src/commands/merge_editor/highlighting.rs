@@ -7,6 +7,7 @@ use crate::word_spans;
 use std::time::Instant;
 use syntect::easy::HighlightLines;
 use trunk_git::conflicted_file::MergeRegion;
+use trunk_git::error::TrunkError;
 
 /// Color the current editable result using the same bounded parser as its sources.
 /// The supplied path selects a grammar. This command does not read the file.
@@ -19,7 +20,7 @@ pub async fn highlight_merge_output(
     activity: crate::activity::Activity,
     file_path: String,
     text: String,
-) -> Result<Option<MergeLineSpans>, String> {
+) -> Result<Option<MergeLineSpans>, TrunkError> {
     on_repository::blocking(&activity, move || Ok(syntax_for_text(&file_path, &text))).await
 }
 

@@ -3,11 +3,11 @@ use tauri::{AppHandle, Manager, Runtime};
 use trunk_git::environment::Environment;
 use trunk_git::error::TrunkError;
 
-/// Resolve `app_data_dir`, JSON-stringifying the error like the other commands.
+/// Resolve `app_data_dir`.
 ///
 /// A drive instance keeps its prefs under the `TRUNK_DATA_DIR` its launcher
 /// gives it, beside its review store, so parallel instances share nothing.
-pub(crate) fn resolve_data_dir<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, String> {
+pub(crate) fn resolve_data_dir<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, TrunkError> {
     #[cfg(feature = "drive")]
     if let Some(dir) = app.state::<Environment>().path("TRUNK_DATA_DIR") {
         return Ok(dir);
@@ -15,17 +15,16 @@ pub(crate) fn resolve_data_dir<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf
 
     app.path()
         .app_data_dir()
-        .map_err(|e| TrunkError::new("app_data_dir", e.to_string()).to_json())
+        .map_err(|e| TrunkError::new("app_data_dir", e.to_string()))
 }
 
 /// The review store's directory. `TRUNK_DATA_DIR` is authoritative on both
 /// sides (see `reviewdb::data_dir_for`); otherwise the identifier derivation
 /// must agree with Tauri's resolver — a disagreement means the app and the
 /// CLI would silently run two stores, so it is refused, never papered over.
-pub(crate) fn store_data_dir<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, String> {
+pub(crate) fn store_data_dir<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, TrunkError> {
     let environment = app.state::<Environment>();
-    let derived = trunk_review::reviewdb::data_dir_for(&app.config().identifier, &environment)
-        .map_err(|error| error.to_json())?;
+    let derived = trunk_review::reviewdb::data_dir_for(&app.config().identifier, &environment)?;
     if environment.value("TRUNK_DATA_DIR").is_some() {
         return Ok(derived);
     }
@@ -39,8 +38,7 @@ pub(crate) fn store_data_dir<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, 
                 derived.display(),
                 resolved.display()
             ),
-        )
-        .to_json());
+        ));
     }
 
     Ok(resolved)

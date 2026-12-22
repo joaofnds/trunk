@@ -15,14 +15,14 @@ use crate::types::RebaseTodoItem;
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn get_rebase_todo(
     activity: crate::activity::Activity,
     path: String,
     target: RebasePreviewTarget,
     state: State<'_, RepoState>,
-) -> Result<RebaseTodo, String> {
+) -> Result<RebaseTodo, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         get_rebase_todo_inner(&path, &target, repos)
     })

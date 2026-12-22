@@ -9,14 +9,14 @@ use crate::types::UndoResult;
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn undo_commit<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     expected_head_oid: String,
     app: AppHandle<R>,
-) -> Result<UndoResult, String> {
+) -> Result<UndoResult, TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
         undo_commit_inner(path, &expected_head_oid, repos)
     })
@@ -84,13 +84,13 @@ pub fn undo_commit_inner(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn check_undo_available(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,
-) -> Result<bool, String> {
+) -> Result<bool, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         check_undo_available_inner(&path, repos)
     })

@@ -9,7 +9,7 @@ use crate::state::OpenRepos;
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn restore_branch<R: Runtime>(
     activity: crate::activity::Activity,
@@ -17,11 +17,10 @@ pub async fn restore_branch<R: Runtime>(
     deletion: u64,
     seen_head_oid: Option<String>,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     let seen_head = seen_head_oid
         .map(|oid| git2::Oid::from_str(&oid))
-        .transpose()
-        .map_err(|e| TrunkError::from(e).to_json())?;
+        .transpose()?;
     let handle = app.clone();
 
     on_repository::change(&activity, &app, path, move |repos, path| {

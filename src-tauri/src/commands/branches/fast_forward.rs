@@ -7,14 +7,14 @@ use crate::user_git::{UserGit, refusal};
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn fast_forward_to<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     target_oid: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
         fast_forward_to_inner(path, &target_oid, repos)
     })

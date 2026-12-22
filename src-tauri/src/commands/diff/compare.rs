@@ -107,7 +107,7 @@ pub fn compare_stat_inner(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn list_compare_files(
     activity: crate::activity::Activity,
@@ -115,7 +115,7 @@ pub async fn list_compare_files(
     base_oid: Option<String>,
     target_oid: String,
     state: State<'_, RepoState>,
-) -> Result<Vec<FileDiff>, String> {
+) -> Result<Vec<FileDiff>, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         list_compare_files_inner(&path, base_oid.as_deref(), &target_oid, repos)
     })
@@ -124,7 +124,7 @@ pub async fn list_compare_files(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn diff_compare_file(
     activity: crate::activity::Activity,
@@ -134,7 +134,7 @@ pub async fn diff_compare_file(
     file_path: GitPath,
     options: DiffRequestOptions,
     state: State<'_, RepoState>,
-) -> Result<Vec<FileDiff>, String> {
+) -> Result<Vec<FileDiff>, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         diff_compare_file_inner(
             &path,
@@ -150,7 +150,7 @@ pub async fn diff_compare_file(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn compare_stat(
     activity: crate::activity::Activity,
@@ -158,7 +158,7 @@ pub async fn compare_stat(
     base_oid: Option<String>,
     target_oid: String,
     state: State<'_, RepoState>,
-) -> Result<DiffStat, String> {
+) -> Result<DiffStat, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         compare_stat_inner(&path, base_oid.as_deref(), &target_oid, repos)
     })

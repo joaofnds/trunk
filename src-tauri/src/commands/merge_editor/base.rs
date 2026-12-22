@@ -13,7 +13,7 @@ use super::conflict::{conflict_entry, conflict_marker_size, read_working_file};
 ///
 /// # Errors
 ///
-/// Returns the read error as JSON, or `spawn_error` when the worker cannot join.
+/// Returns the read error, or `spawn_error` when the worker cannot join.
 #[tauri::command]
 pub async fn get_merge_base(
     activity: crate::activity::Activity,
@@ -22,7 +22,7 @@ pub async fn get_merge_base(
     base_oid: String,
     selection: Option<MergeBaseSelection>,
     state: State<'_, RepoState>,
-) -> Result<MergeBaseView, String> {
+) -> Result<MergeBaseView, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         get_merge_base_inner(&path, &file_path, &base_oid, selection.as_ref(), repos)
     })

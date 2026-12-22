@@ -1141,13 +1141,6 @@ fn a_successful_manual_pull_resets_only_its_healthy_upstream_remote() {
     assert_eq!(harness.changes(), changes);
 }
 
-fn error_code(error: Value) -> String {
-    serde_json::from_str::<Value>(error.as_str().unwrap()).unwrap()["code"]
-        .as_str()
-        .unwrap()
-        .to_owned()
-}
-
 #[test]
 fn graph_indexed_reads_reject_a_replaced_revision_before_any_notification() {
     let fixture = RemoteFixture::new();
@@ -1181,8 +1174,8 @@ fn graph_indexed_reads_reject_a_replaced_revision_before_any_notification() {
         "revision fencing must work before an event is emitted"
     );
     assert!(published.revision > old_revision);
-    assert_eq!(error_code(page.unwrap_err()), "graph_changed");
-    assert_eq!(error_code(stats.unwrap_err()), "graph_changed");
+    assert_eq!(page.unwrap_err()["code"], "graph_changed");
+    assert_eq!(stats.unwrap_err()["code"], "graph_changed");
     assert_eq!(current["revision"], published.revision);
     assert_eq!(current["commits"].as_array().unwrap().len(), 2);
 }
@@ -1701,7 +1694,7 @@ mod cancellation {
             .unwrap();
         let user = started.user.join().unwrap();
 
-        assert_eq!(error_code(user.unwrap_err()), "cancelled");
+        assert_eq!(user.unwrap_err()["code"], "cancelled");
         assert!(
             started
                 .harness

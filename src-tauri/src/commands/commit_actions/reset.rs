@@ -7,7 +7,7 @@ use crate::user_git::UserGit;
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn reset_to_commit<R: Runtime>(
     activity: crate::activity::Activity,
@@ -15,7 +15,7 @@ pub async fn reset_to_commit<R: Runtime>(
     oid: String,
     mode: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
         reset_to_commit_inner(path, &oid, &mode, repos)
     })

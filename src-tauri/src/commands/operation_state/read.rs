@@ -10,13 +10,13 @@ use crate::types::{OperationCommit, OperationInfo, OperationType};
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn get_operation_state(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,
-) -> Result<OperationInfo, String> {
+) -> Result<OperationInfo, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         get_operation_state_inner(&path, repos)
     })

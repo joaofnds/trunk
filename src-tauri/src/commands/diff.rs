@@ -8,6 +8,7 @@ mod working;
 
 use super::on_repository;
 use tauri::State;
+use trunk_git::error::TrunkError;
 use trunk_git::tracked_files::{TrackedFile, tracked_files};
 
 pub use commit::*;
@@ -23,13 +24,13 @@ use crate::state::RepoState;
 ///
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn list_tracked_files(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,
-) -> Result<Vec<TrackedFile>, String> {
+) -> Result<Vec<TrackedFile>, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         tracked_files(&repos.open(&path)?)
     })

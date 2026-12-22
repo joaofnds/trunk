@@ -38,10 +38,7 @@ type Answers<T> = mpsc::Receiver<Result<T, Value>>;
 
 /// The code of the failure a request was rejected with.
 fn code_of<T: std::fmt::Debug>(answer: Result<T, Value>) -> String {
-    let rejection = answer.unwrap_err();
-    let failure: Value = serde_json::from_str(rejection.as_str().unwrap()).unwrap();
-
-    failure["code"].as_str().unwrap().to_owned()
+    answer.unwrap_err()["code"].as_str().unwrap().to_owned()
 }
 
 #[test]

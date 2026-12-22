@@ -383,9 +383,7 @@ fn search_rejects_the_revision_from_before_a_branch_was_hidden() {
     let obsolete = search(&shown["revision"]);
 
     assert_ne!(shown["revision"], replacement["revision"]);
-    let error = obsolete.unwrap_err();
-    let error: Value = serde_json::from_str(error.as_str().unwrap()).unwrap();
-    assert_eq!(error["code"], "graph_changed");
+    assert_eq!(obsolete.unwrap_err()["code"], "graph_changed");
     assert_eq!(search(&replacement["revision"]), Ok(json!([])));
 }
 
@@ -502,9 +500,7 @@ fn update_preparation_admits_only_the_matching_flush_permit_through_ipc() {
     );
 
     assert_eq!(blocked.unwrap_err()["code"], "update_busy");
-    let command_error: Value =
-        serde_json::from_str(admitted.unwrap_err().as_str().unwrap()).unwrap();
-    assert_eq!(command_error["code"], "not_open");
+    assert_eq!(admitted.unwrap_err()["code"], "not_open");
     assert!(state.cancel_prepare(&token).is_ok());
 }
 
@@ -698,8 +694,7 @@ fn force_closing_a_repository_stops_the_push_it_started() {
     let pushed = push_closed_by(&ctx, "force_close_repo");
 
     assert_eq!(origin_main(&ctx), before, "the command answered {pushed:?}");
-    let error: Value = serde_json::from_str(pushed.unwrap_err().as_str().unwrap()).unwrap();
-    assert_eq!(error["code"], "cancelled");
+    assert_eq!(pushed.unwrap_err()["code"], "cancelled");
 }
 
 fn graph_revision(app: &App<headless::Runtime>, ctx: &TestContext) -> Option<u64> {

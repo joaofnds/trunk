@@ -5,6 +5,7 @@ use ts_rs::TS;
 
 use serde::Serialize;
 use tauri::{AppHandle, Manager, Runtime};
+use trunk_git::error::TrunkError;
 
 use super::Machines;
 use crate::tailscale::{Mac, Status};
@@ -56,7 +57,7 @@ impl Macs {
 pub async fn list_macs<R: Runtime>(
     _activity: crate::activity::Activity,
     app: AppHandle<R>,
-) -> Result<Macs, String> {
+) -> Result<Macs, TrunkError> {
     let tailscale = app.state::<Machines>().tailscale();
     let status = match tailscale {
         Some(tailscale) => Some(tailscale.status().await),

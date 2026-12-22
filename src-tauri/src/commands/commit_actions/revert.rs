@@ -19,14 +19,14 @@ pub struct RevertBeginResult {
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn revert_commit_begin<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     oid: String,
     app: AppHandle<R>,
-) -> Result<RevertBeginResult, String> {
+) -> Result<RevertBeginResult, TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
         revert_commit_begin_inner(path, &oid, repos)
     })
@@ -99,14 +99,14 @@ fn refuse_staged_changes(repo: &git2::Repository) -> Result<(), TrunkError> {
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn revert_continue<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     message: Option<String>,
     app: AppHandle<R>,
-) -> Result<Conclusion, String> {
+) -> Result<Conclusion, TrunkError> {
     continue_sequence(Sequencer::Revert, &activity, &app, path, message).await
 }
 
@@ -131,13 +131,13 @@ pub fn revert_continue_inner(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn revert_abort<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
         revert_abort_inner(path, repos)
     })

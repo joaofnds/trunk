@@ -29,7 +29,7 @@ pub(super) async fn continue_sequence<R: Runtime>(
     app: &AppHandle<R>,
     path: String,
     message: Option<String>,
-) -> Result<Conclusion, String> {
+) -> Result<Conclusion, TrunkError> {
     if message.is_none() {
         let asked = path.clone();
         let asks = on_repository::read(activity, &app.state::<RepoState>(), move |repos| {

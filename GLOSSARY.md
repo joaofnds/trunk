@@ -870,7 +870,7 @@ WKWebView-specific rendering, native OS chrome, and real pointer gestures. Namin
 residue is what makes "no manual QA for correctness" an honest claim rather than a slogan.
 
 **The `_inner` seam is not the command.** Between an `_inner` function and the frontend sit
-the commit-cache write, `app.emit("repo-changed", …)`, the `.to_json()` error flattening and
+the commit-cache write, `app.emit("repo-changed", …)`, how an error is serialized and
 argument deserialization (see the `start_interactive_rebase` command in
 `src-tauri/src/commands/interactive_rebase.rs`). Neither
 existing suite exercises that layer.

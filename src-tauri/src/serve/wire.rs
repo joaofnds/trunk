@@ -190,9 +190,15 @@ pub fn ok(id: u64, json: &str) -> String {
     format!(r#"{{"id":{id},"ok":{json}}}"#)
 }
 
-/// A command's own failure, exactly as a local invoke rejects with it.
+/// A command's own failure. An error is written as JSON inside a string, because that is
+/// the only form in which a Trunk of v0.85 or older reads its message.
 pub fn err(id: u64, error: &Value) -> String {
-    encoded(&json!({ "id": id, "err": error }))
+    let written = match error {
+        Value::Object(_) => Value::String(error.to_string()),
+        words => words.clone(),
+    };
+
+    encoded(&json!({ "id": id, "err": written }))
 }
 
 /// The line in front of `length` raw bytes.

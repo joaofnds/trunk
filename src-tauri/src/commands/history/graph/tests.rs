@@ -45,7 +45,7 @@ fn page_through(
     fixture: &HistoryFixture,
     offset: usize,
     through: &str,
-) -> Result<Option<GraphResponse>, String> {
+) -> Result<Option<GraphResponse>, TrunkError> {
     tauri::async_runtime::block_on(get_commit_graph(
         activity(),
         "/repo".into(),
@@ -100,7 +100,7 @@ fn a_page_through_a_malformed_oid_is_refused() {
 
     let error = page_through(&fixture, 0, "not an oid").unwrap_err();
 
-    assert!(error.contains("invalid_oid"), "{error}");
+    assert_eq!(error.code, "invalid_oid");
 }
 
 /// Two empty commits, answering the older one's id.

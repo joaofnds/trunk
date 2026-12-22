@@ -287,13 +287,13 @@ pub fn stash_drop_inner(path: &str, oid: &str, state_map: &OpenRepos) -> Result<
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn list_stashes(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,
-) -> Result<Vec<StashEntry>, String> {
+) -> Result<Vec<StashEntry>, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
         list_stashes_inner(&path, repos)
     })
@@ -302,14 +302,14 @@ pub async fn list_stashes(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn stash_save<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     message: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
         stash_save_inner(path, &message, repos)
     })
@@ -318,14 +318,14 @@ pub async fn stash_save<R: Runtime>(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn stash_pop<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     oid: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
         stash_pop_inner(path, &oid, repos)
     })
@@ -334,14 +334,14 @@ pub async fn stash_pop<R: Runtime>(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn stash_apply<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     oid: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
         stash_apply_inner(path, &oid, repos)
     })
@@ -350,14 +350,14 @@ pub async fn stash_apply<R: Runtime>(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn stash_drop<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     oid: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
         stash_drop_inner(path, &oid, repos)
     })

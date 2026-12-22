@@ -9,14 +9,14 @@ use super::repo_reviews::RepoReviews;
 
 /// Resolve only commit anchors after a refs-only event; retain file-pin results.
 /// # Errors
-/// Returns a store, repository or blocking-task error as JSON.
+/// Returns a store, repository or blocking-task error.
 #[tauri::command]
 pub async fn resolve_thread_refs<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     review_id: Option<String>,
     app: AppHandle<R>,
-) -> Result<Vec<CommentResolution>, String> {
+) -> Result<Vec<CommentResolution>, TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
         .run(move |store, repo| resolve_thread_refs_inner(store, repo, &path, review_id.as_deref()))
@@ -69,14 +69,14 @@ fn as_comments(threads: Vec<threads::Thread>) -> Vec<trunk_review::types::Commen
 ///
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn resolve_threads<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     review_id: Option<String>,
     app: AppHandle<R>,
-) -> Result<Vec<CommentResolution>, String> {
+) -> Result<Vec<CommentResolution>, TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
         .run(move |store, repo| {

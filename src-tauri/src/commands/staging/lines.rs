@@ -10,7 +10,7 @@ use crate::types::ShownHunk;
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn stage_lines(
     activity: crate::activity::Activity,
@@ -20,7 +20,7 @@ pub async fn stage_lines(
     line_indices: Vec<u32>,
     options: Option<DiffRequestOptions>,
     state: State<'_, RepoState>,
-) -> Result<LineActionOutcome, String> {
+) -> Result<LineActionOutcome, TrunkError> {
     let options = options.unwrap_or_default();
 
     on_repository::read(&activity, &state, move |repos| {
@@ -66,7 +66,7 @@ pub fn stage_lines_inner(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn unstage_lines(
     activity: crate::activity::Activity,
@@ -76,7 +76,7 @@ pub async fn unstage_lines(
     line_indices: Vec<u32>,
     options: Option<DiffRequestOptions>,
     state: State<'_, RepoState>,
-) -> Result<LineActionOutcome, String> {
+) -> Result<LineActionOutcome, TrunkError> {
     let options = options.unwrap_or_default();
 
     on_repository::read(&activity, &state, move |repos| {
@@ -122,7 +122,7 @@ pub fn unstage_lines_inner(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn discard_lines(
     activity: crate::activity::Activity,
@@ -132,7 +132,7 @@ pub async fn discard_lines(
     line_indices: Vec<u32>,
     options: Option<DiffRequestOptions>,
     state: State<'_, RepoState>,
-) -> Result<LineActionOutcome, String> {
+) -> Result<LineActionOutcome, TrunkError> {
     let options = options.unwrap_or_default();
 
     on_repository::read(&activity, &state, move |repos| {

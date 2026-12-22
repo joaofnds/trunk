@@ -37,7 +37,7 @@ pub fn add_reply_inner(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn add_reply<R: Runtime>(
     activity: crate::activity::Activity,
@@ -46,7 +46,7 @@ pub async fn add_reply<R: Runtime>(
     text: String,
     delivery: trunk_review::types::Delivery,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
         .change(move |store, repo| {
@@ -65,7 +65,7 @@ pub async fn add_reply<R: Runtime>(
 ///
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn edit_reply<R: Runtime>(
     activity: crate::activity::Activity,
@@ -73,7 +73,7 @@ pub async fn edit_reply<R: Runtime>(
     id: String,
     text: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
         .change(move |store, repo| {
@@ -87,14 +87,14 @@ pub async fn edit_reply<R: Runtime>(
 ///
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn delete_reply<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     id: String,
     app: AppHandle<R>,
-) -> Result<(), String> {
+) -> Result<(), TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
         .change(move |store, repo| store.write(|tx| replies::delete(tx, repo, &id)))
@@ -109,14 +109,14 @@ pub async fn delete_reply<R: Runtime>(
 ///
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn mark_replies_seen<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     ids: Vec<String>,
     app: AppHandle<R>,
-) -> Result<usize, String> {
+) -> Result<usize, TrunkError> {
     let repo_reviews = RepoReviews::open(&activity, &app, &path).await?;
     let changed = repo_reviews
         .run(move |store, repo| {

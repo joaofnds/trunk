@@ -43,7 +43,7 @@ pub fn generate_review_doc_inner(
 
 /// # Errors
 ///
-/// Answers a failure as the JSON the frontend parses.
+/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
 pub async fn generate_review_doc<R: Runtime>(
     activity: crate::activity::Activity,
@@ -51,7 +51,7 @@ pub async fn generate_review_doc<R: Runtime>(
     review_id: String,
     thread_ids: Vec<String>,
     app: AppHandle<R>,
-) -> Result<String, String> {
+) -> Result<String, TrunkError> {
     let environment = app.state::<Environment>().inner().clone();
 
     RepoReviews::open(&activity, &app, &path)
