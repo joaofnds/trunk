@@ -410,10 +410,11 @@ check("machine glyph's spinner, a try asked for on the open tab", "var(--color-a
 
 section("Repository tab groups (on the top bar's --color-surface)");
 const tabBar = readFileSync(new URL("../../src/components/TabBar.svelte", import.meta.url), "utf8");
+const repositoryTab = readFileSync(new URL("../../src/components/tabs/RepositoryTab.svelte", import.meta.url), "utf8");
 const chip = readFileSync(new URL("../../src/lib/ui/Chip.svelte", import.meta.url), "utf8");
 const railPaint = paintOf(tabBar, ".group-rail", "--color-group-rail");
 const groupDrag = paintOf(tabBar, ".strip-slot.drag-source.grouped", "background-color");
-const tabHover = paintOf(tabBar, ".tab-item:hover", "background");
+const tabHover = paintOf(repositoryTab, ".tab-item:hover", "background");
 const openChipHover = paintOf(chip, ".chip-lane-hover:hover", "background");
 const foldedChipHover = paintOf(chip, '.chip-lane-hover[aria-expanded="false"]:hover', "background");
 const closedChipHover = paintOf(chip, ".chip-hollow-hover:hover", "background");

@@ -1,0 +1,97 @@
+<script lang="ts">
+import { tick } from "svelte";
+import type { StripElements } from "../../lib/strip-elements.js";
+import type { LaneColor, TabGroup } from "../../lib/tab-groups.js";
+import TabGroupEditor from "../TabGroupEditor.svelte";
+
+interface Props {
+	group: TabGroup;
+	elements: StripElements;
+	/** Changes whenever the group's chip may stand elsewhere than it did. */
+	layout: string;
+	onrename: (name: string) => void;
+	onrecolor: (color: LaneColor) => void;
+	onungroup: () => void;
+	onclosegroup: () => void;
+	onclose: () => void;
+}
+
+let {
+	group,
+	elements,
+	layout,
+	onrename,
+	onrecolor,
+	onungroup,
+	onclosegroup,
+	onclose,
+}: Props = $props();
+
+let popover: HTMLElement;
+
+function holdsFocus(): boolean {
+	return popover.contains(document.activeElement);
+}
+
+/** Hangs the editor under its group's chip, inside the window. */
+function underChip(node: HTMLElement) {
+	void layout;
+	const position = () => {
+		const chip = elements.chip(group.id)?.getBoundingClientRect();
+		if (chip === undefined) return;
+
+		const widest = window.innerWidth - node.offsetWidth;
+		node.style.left = `${Math.max(0, Math.min(chip.left, widest))}px`;
+		node.style.top = `${chip.bottom}px`;
+	};
+
+	position();
+	const watching = new AbortController();
+	const { signal } = watching;
+	elements.bar.addEventListener("scroll", position, { signal });
+	window.addEventListener("resize", position, { signal });
+	return () => watching.abort();
+}
+
+function close() {
+	const returning = holdsFocus();
+	const chip = elements.chip(group.id);
+	onclose();
+	if (!returning) return;
+
+	if (chip && elements.isInView(chip)) chip.focus({ preventScroll: true });
+	else elements.focusSelectedTab({ preventScroll: true });
+}
+
+/** Takes away the chip the focus would go back to, so it goes to the selected
+ *  tab, the strip's own keyboard stop. */
+function ungroup() {
+	const returning = holdsFocus();
+	onungroup();
+	onclose();
+
+	if (returning) elements.focusSelectedTab();
+}
+
+/** Takes away the group's tabs, the selected one among them, so the focus goes
+ *  to the tab selected once they are gone. */
+async function closeGroup() {
+	const returning = holdsFocus();
+	onclosegroup();
+	onclose();
+
+	await tick();
+	if (returning) elements.focusSelectedTab();
+}
+</script>
+
+<div class="fixed z-1000 pt-1" bind:this={popover} {@attach underChip}>
+	<TabGroupEditor
+		{group}
+		{onrename}
+		{onrecolor}
+		onungroup={ungroup}
+		onclosegroup={closeGroup}
+		onclose={close}
+	/>
+</div>

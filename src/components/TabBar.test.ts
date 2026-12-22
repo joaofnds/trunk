@@ -1067,7 +1067,7 @@ describe("TabBar", () => {
 			render(TabBar, { props: { ...defaultProps, tabs: [remote] } });
 
 			const machine = within(screen.getByRole("tab")).getByText("delta");
-			const glyph = machine.firstChild?.firstChild;
+			const glyph = machine.querySelector("svg");
 			expect(glyph).toHaveClass("lucide-monitor");
 			expect(glyph).toHaveAttribute("aria-hidden", "true");
 		});
