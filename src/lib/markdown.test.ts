@@ -42,14 +42,15 @@ describe("renderMarkdownDiff", () => {
 		safeInvoke.mockResolvedValue({ rows: [], whitespaceOnly: false });
 		const before = beforeRev("unstaged", null);
 		const after = afterRev("unstaged", "");
-		renderMarkdownDiff(
-			"/repo",
-			{ path: "README.md", oldPath: null },
+		renderMarkdownDiff({
+			repoPath: "/repo",
+			path: "README.md",
+			oldPath: null,
 			before,
 			after,
-			true,
-			3,
-		);
+			ignoreWhitespace: true,
+			contextLines: 3,
+		});
 		expect(safeInvoke).toHaveBeenCalledWith("render_markdown_diff", {
 			path: "/repo",
 			assetRepo: "/repo",
@@ -66,14 +67,15 @@ describe("renderMarkdownDiff", () => {
 		safeInvoke.mockResolvedValue({ rows: [], whitespaceOnly: false });
 		const before = beforeRev("commit", "p");
 		const after = afterRev("commit", "c");
-		renderMarkdownDiff(
-			"/repo",
-			{ path: "docs/new.md", oldPath: "docs/old.md" },
+		renderMarkdownDiff({
+			repoPath: "/repo",
+			path: "docs/new.md",
+			oldPath: "docs/old.md",
 			before,
 			after,
-			false,
-			3,
-		);
+			ignoreWhitespace: false,
+			contextLines: 3,
+		});
 		expect(safeInvoke).toHaveBeenCalledWith(
 			"render_markdown_diff",
 			expect.objectContaining({

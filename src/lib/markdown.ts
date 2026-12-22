@@ -22,33 +22,37 @@ export interface BlockSource {
 	readonly last: number;
 }
 
-// The file a rendered diff is of: its current path and, for a rename, the old
-// path its before side is read by. Named so the two paths cannot be swapped at
-// a call site.
-export interface MarkdownDiffFile {
-	path: string;
-	oldPath: string | null;
+/** Which two versions of a markdown file to compare, and how. */
+export interface MarkdownDiffRequest {
+	readonly repoPath: string;
+	readonly path: string;
+	/** What a renamed file was called, which its before side is read by. */
+	readonly oldPath: string | null;
+	readonly before: RevSpec;
+	readonly after: RevSpec;
+	readonly ignoreWhitespace: boolean;
+	readonly contextLines: number;
 }
 
-// Diff a markdown file between two revs. The frontend projects every layout
-// (inline/split × full/hunk) from the returned diff's rows without re-invoking
-// Rust. `assetRepo` is the repository as this window names it: each image in
-// the rows carries it, because the window asks for the image by that name.
-export function renderMarkdownDiff(
-	repoPath: string,
-	file: MarkdownDiffFile,
-	beforeRev: RevSpec,
-	afterRev: RevSpec,
-	ignoreWhitespace: boolean,
-	contextLines: number,
-): Promise<MarkdownDiff> {
+/** Diffs a markdown file as rendered blocks, which every layout is drawn from.
+ *  Each image in them carries the repository as this window names it, because
+ *  the window asks for the image by that name. */
+export function renderMarkdownDiff({
+	repoPath,
+	path,
+	oldPath,
+	before,
+	after,
+	ignoreWhitespace,
+	contextLines,
+}: MarkdownDiffRequest): Promise<MarkdownDiff> {
 	return safeInvoke("render_markdown_diff", {
 		path: repoPath,
 		assetRepo: repoPath,
-		filePath: file.path,
-		oldPath: file.oldPath,
-		beforeRev,
-		afterRev,
+		filePath: path,
+		oldPath,
+		beforeRev: before,
+		afterRev: after,
 		ignoreWhitespace,
 		contextLines,
 	});

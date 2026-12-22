@@ -35,7 +35,7 @@ impl DirtyLines<'_> {
 }
 
 /// Edge-to-edge source-line distance from a span to the nearest line in a
-/// dirty set — mirrors `lineDistance` in `RenderedDiff.svelte`: a line inside
+/// dirty set — mirrors `rowsInContext` in `rendered-rows.ts`: a line inside
 /// the span is distance 0, an adjacent one is 1, so "within N lines" is
 /// exactly Source's N context lines. `u32::MAX` when the set is empty — every
 /// leaf on this axis then fails the line test, and only the unconditional

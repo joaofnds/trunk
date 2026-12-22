@@ -57,6 +57,20 @@ const EDITED_FRONT_MATTER_GUIDE: RepoSpec = {
 	],
 };
 
+const checklist = (items: string) =>
+	`# Checklist\n\n${items}\n\nSee the runbook.\n`;
+const GROWN_LIST: RepoSpec = {
+	steps: [
+		{ step: "file", path: FILE, content: checklist("- Build") },
+		{ step: "commit", message: "base" },
+		{
+			step: "file",
+			path: FILE,
+			content: checklist("- Build\n- Sign\n- Notarize\n- Publish"),
+		},
+	],
+};
+
 describe("comments on rendered Markdown", () => {
 	const suite = new SuiteHarness();
 	let harness: VisualHarness;
@@ -105,6 +119,18 @@ describe("comments on rendered Markdown", () => {
 				);
 			},
 		);
+	});
+
+	test("keeps each block level with its counterpart side by side", async (context) => {
+		await harness.readMarkdownDiff(GROWN_LIST, FILE, context, async (diff) => {
+			await diff.showRendered("See the runbook.");
+			await diff.showSplit();
+
+			const { left, right } = await diff.splitRows();
+
+			expect(left).toHaveLength(3);
+			expect(left).toEqual(right);
+		});
 	});
 
 	test("keeps the actions clear of the right edge in a narrow split diff", async (context) => {

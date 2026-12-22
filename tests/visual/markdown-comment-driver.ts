@@ -159,6 +159,20 @@ export class MarkdownCommentDriver {
 		);
 	}
 
+	/** Where each split column puts its blocks, down the page. */
+	splitRows() {
+		return this.markdown.evaluate((viewport) => {
+			const rowsOf = (side: "left" | "right") =>
+				[...viewport.querySelectorAll(`.split-cell[data-side="${side}"]`)].map(
+					(cell) => {
+						const { top, height } = cell.getBoundingClientRect();
+						return { top, height };
+					},
+				);
+			return { left: rowsOf("left"), right: rowsOf("right") };
+		});
+	}
+
 	async commentOnFile(): Promise<void> {
 		await this.button("Comment File").click({ signal: this.signal });
 		await this.editor.waitFor({ state: "attached", signal: this.signal });
