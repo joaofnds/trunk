@@ -1,3 +1,5 @@
+import { followDrag } from "./pointer-drag.js";
+
 export interface PaneSizingOptions {
 	/** Which of the pane's edges its splitter sits on, so which way widens it. */
 	splitterEdge: "left" | "right";
@@ -101,7 +103,6 @@ export function createPaneSizing(options: PaneSizingOptions): PaneSizing {
 	// A press that moves nothing leaves every width as the user gave it, so the
 	// drawn widths are adopted only once the pointer moves the splitter.
 	function startResize(e: MouseEvent) {
-		e.preventDefault();
 		const startX = e.clientX;
 		const startWidth = size();
 		let widthBefore = options.width();
@@ -125,12 +126,9 @@ export function createPaneSizing(options: PaneSizingOptions): PaneSizing {
 		function onMouseUp() {
 			if (collapsed) options.onwidthchange(reopenWidth);
 			storeIfChangedFrom(widthBefore);
-			window.removeEventListener("mousemove", onMouseMove);
-			window.removeEventListener("mouseup", onMouseUp);
 		}
 
-		window.addEventListener("mousemove", onMouseMove);
-		window.addEventListener("mouseup", onMouseUp);
+		followDrag(e, onMouseMove, onMouseUp);
 	}
 
 	function step(delta: number) {

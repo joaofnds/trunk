@@ -13,8 +13,14 @@ import { safeInvoke } from "../lib/invoke.js";
 import { onMac } from "../lib/keyboard.js";
 import type { MatchRange } from "../lib/literal-pattern.js";
 import { loadedPreference } from "../lib/loaded-preference.svelte.js";
+import {
+	joinMessage,
+	type MessageParts,
+	splitMessage,
+} from "../lib/message-parts.js";
 import { popupMenu } from "../lib/native-menu.js";
 import { currentMinute } from "../lib/now.svelte.js";
+import { followDrag } from "../lib/pointer-drag.js";
 import type { RebaseStep } from "../lib/rebase-preview.svelte.js";
 import { validateRebasePlan } from "../lib/rebase-validation.js";
 import { relativeLabel } from "../lib/relative-time.js";
@@ -295,23 +301,17 @@ function reportColumnsUnread() {
 	showToast("Could not load the rebase editor's columns", "error");
 }
 
-function startColumnResize(column: keyof RebaseColumnWidths, e: MouseEvent) {
-	e.preventDefault();
-	const startX = e.clientX;
+function startColumnResize(
+	column: keyof RebaseColumnWidths,
+	press: MouseEvent,
+) {
 	const startWidth = columnWidths.value[column];
-
-	function onMouseMove(ev: MouseEvent) {
-		resizeColumn(column, startWidth - (ev.clientX - startX));
-	}
-
-	function onMouseUp() {
-		saveColumnWidths();
-		window.removeEventListener("mousemove", onMouseMove);
-		window.removeEventListener("mouseup", onMouseUp);
-	}
-
-	window.addEventListener("mousemove", onMouseMove);
-	window.addEventListener("mouseup", onMouseUp);
+	followDrag(
+		press,
+		({ clientX }) =>
+			resizeColumn(column, startWidth - (clientX - press.clientX)),
+		saveColumnWidths,
+	);
 }
 
 function stepColumn(column: keyof RebaseColumnWidths, delta: number) {
@@ -518,30 +518,18 @@ function selectAll(node: HTMLInputElement) {
 
 // --- Inline message editor ---
 
-function splitMessage(message: string): { summary: string; body: string } {
-	const lines = message.split("\n");
-	return {
-		summary: lines[0] ?? "",
-		body: lines.slice(1).join("\n").replace(/^\n/, ""),
-	};
-}
-
-function joinMessage(summary: string, body: string): string {
-	return body.trim() ? `${summary.trim()}\n\n${body.trim()}` : summary.trim();
-}
-
 async function fullMessage(oid: string): Promise<string> {
 	const detail = await safeInvoke("get_commit_detail", { path: repoPath, oid });
-	return joinMessage(detail.summary, detail.body ?? "");
+	return joinMessage({
+		summary: detail.summary,
+		body: detail.body ?? "",
+	});
 }
 
 /** The message the editor opens with: the one written here before, or the
  *  commit's own, with a squash's predecessor's message above it as git would
  *  combine them. */
-async function messageToEdit(idx: number): Promise<{
-	summary: string;
-	body: string;
-}> {
+async function messageToEdit(idx: number): Promise<MessageParts> {
 	const item = items[idx];
 	if (item.newMessage != null) return splitMessage(item.newMessage);
 
@@ -585,8 +573,11 @@ async function openMessageEditor(idx: number) {
 function handleMessageUpdate() {
 	if (editingIdx === null) return;
 	const item = items[editingIdx];
-	const message = joinMessage(editingSummary, editingBody);
-	if (message === joinMessage(editingSeed.summary, editingSeed.body)) {
+	const message = joinMessage({
+		summary: editingSummary,
+		body: editingBody,
+	});
+	if (message === joinMessage(editingSeed)) {
 		handleMessageCancel();
 		return;
 	}

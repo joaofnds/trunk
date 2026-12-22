@@ -19,6 +19,7 @@ import {
 import type { GraphCommit } from "./command-replies.js";
 import { LANE_WIDTH } from "./graph-constants.js";
 import { pageFonts } from "./page-fonts.svelte.js";
+import { followDrag } from "./pointer-drag.js";
 import {
 	columnVisibilityPreference,
 	loadUserWidths,
@@ -153,23 +154,19 @@ export class GraphColumns {
 
 	/** Follows the pointer from a press on the column's edge to its release. */
 	drag(column: SizedColumn, edge: ColumnEdge, press: MouseEvent) {
-		press.preventDefault();
 		const startWidth = this.#widths[column];
 		const ceiling = this.ceiling(column, edge);
 		let moved = false;
-
-		const onMouseMove = ({ clientX }: MouseEvent) => {
-			const growth = COLUMN_EDGES[edge].growth * (clientX - press.clientX);
-			if (this.#resize(column, startWidth + growth, ceiling)) moved = true;
-		};
-		const onMouseUp = () => {
-			window.removeEventListener("mousemove", onMouseMove);
-			window.removeEventListener("mouseup", onMouseUp);
-			if (moved) this.#store();
-		};
-
-		window.addEventListener("mousemove", onMouseMove);
-		window.addEventListener("mouseup", onMouseUp);
+		followDrag(
+			press,
+			({ clientX }) => {
+				const growth = COLUMN_EDGES[edge].growth * (clientX - press.clientX);
+				if (this.#resize(column, startWidth + growth, ceiling)) moved = true;
+			},
+			() => {
+				if (moved) this.#store();
+			},
+		);
 	}
 
 	/** Hands a column back to its fit, the one way out of a user width. */
