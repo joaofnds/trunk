@@ -186,16 +186,10 @@ vi.mock("../lib/store.js", () => {
 	let currentWordWrap = false;
 	let currentLineCredit = true;
 	let currentRenderMode = "source";
-	let currentRenderedStyle = "copies";
 	return {
 		getRenderMode: vi.fn(() => Promise.resolve(currentRenderMode)),
 		setRenderMode: vi.fn((mode: string) => {
 			currentRenderMode = mode;
-			return Promise.resolve(undefined);
-		}),
-		getRenderedDiffStyle: vi.fn(() => Promise.resolve(currentRenderedStyle)),
-		setRenderedDiffStyle: vi.fn((style: string) => {
-			currentRenderedStyle = style;
 			return Promise.resolve(undefined);
 		}),
 		getDiffContextLines: vi.fn(() => Promise.resolve(3)),
@@ -236,8 +230,6 @@ vi.mock("../lib/store.js", () => {
 		addRecentRepo: vi.fn().mockResolvedValue(undefined),
 		getRecentRepos: vi.fn().mockResolvedValue([]),
 		removeRecentRepo: vi.fn().mockResolvedValue(undefined),
-		getPersistedTabs: vi.fn().mockResolvedValue([]),
-		setPersistedTabs: vi.fn().mockResolvedValue(undefined),
 	};
 });
 

@@ -72,8 +72,6 @@ vi.mock("@tauri-apps/api/menu", () => ({
 	Submenu: { new: vi.fn().mockResolvedValue({}) },
 }));
 
-vi.mock("@tauri-apps/plugin-window-state", () => ({}));
-
 // Mock sortablejs — SortableJS manipulates DOM directly, not testable in jsdom
 vi.mock("sortablejs", () => {
 	const mockInstance = { destroy: vi.fn(), option: vi.fn() };

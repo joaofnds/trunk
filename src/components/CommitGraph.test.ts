@@ -144,8 +144,6 @@ vi.mock("@tauri-apps/api/menu", () => ({
 	},
 }));
 
-vi.mock("@tauri-apps/plugin-window-state", () => ({}));
-
 const TEST_COMMITS = [
 	makeCommit({
 		oid: "aaa111aaa111aaa1aaa111aaa111aaa1aaa111aa",

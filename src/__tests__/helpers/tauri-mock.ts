@@ -65,6 +65,3 @@ vi.mock("@tauri-apps/api/menu", () => ({
 			.mockResolvedValue({ close: vi.fn().mockResolvedValue(undefined) }),
 	},
 }));
-
-// Mock @tauri-apps/plugin-window-state — empty module
-vi.mock("@tauri-apps/plugin-window-state", () => ({}));

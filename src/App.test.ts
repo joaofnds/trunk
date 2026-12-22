@@ -65,8 +65,6 @@ vi.mock("@tauri-apps/api/menu", () => ({
 	Submenu: { new: vi.fn().mockResolvedValue({}) },
 }));
 
-vi.mock("@tauri-apps/plugin-window-state", () => ({}));
-
 vi.mock("sortablejs", () => {
 	const mockInstance = { destroy: vi.fn(), option: vi.fn() };
 	const MockSortable = vi.fn().mockImplementation(() => mockInstance);

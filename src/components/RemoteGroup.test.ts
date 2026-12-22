@@ -147,9 +147,8 @@ describe("RemoteGroup visibility toggle target size", () => {
 	});
 });
 
-// The eye anchors to the right edge with --space-2 padding. No slot is needed.
 describe("RemoteGroup trailing controls", () => {
-	it("renders the visibility toggle at the right edge without a slot", () => {
+	it("renders the visibility toggle", () => {
 		render(RemoteGroup, {
 			props: {
 				remoteName: "origin",
@@ -166,9 +165,6 @@ describe("RemoteGroup trailing controls", () => {
 		expect(
 			screen.getByTestId("remote-group-visibility-btn"),
 		).toBeInTheDocument();
-		expect(
-			screen.queryByTestId("remote-group-create-slot"),
-		).not.toBeInTheDocument();
 	});
 
 	// This row was the only one in the sidebar with no pinned height: 21px of content

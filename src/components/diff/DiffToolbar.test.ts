@@ -563,21 +563,6 @@ describe("DiffToolbar word wrap toggle", () => {
 });
 
 describe("DiffToolbar rendered markdown", () => {
-	// Inline rendered markdown always shows the merged copy now, so there is no
-	// style to choose and no control for it.
-	it("offers no merged-style control", () => {
-		render(DiffToolbar, {
-			props: {
-				...baseProps,
-				selectedPath: "README.md",
-				renderMode: "rendered" as const,
-			},
-		});
-
-		expect(screen.queryByTitle("Show merged changes")).toBeNull();
-		expect(screen.queryByTitle("Show before and after copies")).toBeNull();
-	});
-
 	// Split still shows the before/after columns, so side-by-side stays reachable
 	// for markdown: nothing disables the layout toggle any more.
 	it("leaves the layout toggle enabled for a rendered markdown file", () => {

@@ -230,26 +230,24 @@ describe("BranchRow tone", () => {
 });
 
 describe("BranchRow trailing controls", () => {
+	function buttonNames(): (string | null)[] {
+		return screen
+			.getAllByRole("button")
+			.map((button) => button.getAttribute("aria-label"));
+	}
+
 	it("renders the visibility toggle as its one trailing control", () => {
 		render(BranchRow, {
 			props: { name: "topic", hidden: true, ontogglevisibility: toggle },
 		});
 
-		expect(screen.getByTestId("branch-row-visibility-btn")).toBeInTheDocument();
-		expect(
-			screen.queryByTestId("branch-row-create-slot"),
-		).not.toBeInTheDocument();
+		expect(buttonNames()).toEqual(["topic", "Show topic"]);
 	});
 
 	// HEAD's row is passed no ontogglevisibility, so it renders no eye.
 	it("renders no trailing control on a row that has no eye", () => {
 		render(BranchRow, { props: { name: "main", isHead: true } });
 
-		expect(
-			screen.queryByTestId("branch-row-visibility-btn"),
-		).not.toBeInTheDocument();
-		expect(
-			screen.queryByTestId("branch-row-create-slot"),
-		).not.toBeInTheDocument();
+		expect(buttonNames()).toEqual(["main"]);
 	});
 });

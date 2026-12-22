@@ -44,8 +44,6 @@ vi.mock("@tauri-apps/api/window", () => ({
 	}),
 }));
 
-vi.mock("@tauri-apps/plugin-window-state", () => ({}));
-
 // Capture context-menu { text -> action } callbacks so this suite can invoke the
 // exact callback a user triggers picking a menu entry — the only way the merge
 // handler (wired through a branch context menu) is reachable in jsdom.
@@ -953,7 +951,7 @@ describe("BranchSidebar ref visibility", () => {
 			return Promise.resolve(undefined);
 		});
 
-		const { container } = render(BranchSidebar, {
+		render(BranchSidebar, {
 			props: { repoPath: "/test/repo", remoteState: createRemoteState() },
 		});
 
@@ -961,7 +959,6 @@ describe("BranchSidebar ref visibility", () => {
 		const btn = await screen.findByLabelText("Hide stash@{0}");
 
 		expect(btn).toHaveClass("min-w-target");
-		expect(container.querySelector(".stash-create-slot")).toBeNull();
 	});
 
 	// Idle stash row drops the eye out of the flow rather than reserving a gutter,

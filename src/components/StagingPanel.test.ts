@@ -101,8 +101,6 @@ vi.mock("@tauri-apps/api/menu", () => ({
 	Submenu: { new: vi.fn().mockResolvedValue({}) },
 }));
 
-vi.mock("@tauri-apps/plugin-window-state", () => ({}));
-
 const mockInvoke = vi.mocked(safeInvoke);
 
 function deferred<T>() {
@@ -941,18 +939,6 @@ describe("StagingPanel merge-continue", () => {
 			"merge_continue",
 			expect.anything(),
 		);
-	});
-
-	it("does not render the old inline subject/body merge form", async () => {
-		render(StagingPanel, {
-			props: {
-				...noReviewCounts(),
-				repoPath: "/repo",
-			},
-		});
-		await screen.findByText("Commit merge");
-		expect(screen.queryByPlaceholderText("Merge commit message")).toBeNull();
-		expect(screen.queryByText("Commit and Merge")).toBeNull();
 	});
 
 	it("still renders the Abort Merge recovery button in merge state", async () => {

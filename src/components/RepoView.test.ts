@@ -160,8 +160,6 @@ vi.mock("@tauri-apps/api/menu", () => ({
 	Submenu: { new: vi.fn().mockResolvedValue({}) },
 }));
 
-vi.mock("@tauri-apps/plugin-window-state", () => ({}));
-
 // Mock sortablejs (used by RebaseEditor, which is a child of RepoView)
 vi.mock("sortablejs", () => {
 	const mockInstance = { destroy: vi.fn(), option: vi.fn() };
