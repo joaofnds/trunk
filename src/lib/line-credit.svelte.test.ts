@@ -275,6 +275,161 @@ describe("LineCredit", () => {
 		});
 	});
 
+	describe("in a file read ahead of the reader", () => {
+		const removed: DiffLine = {
+			...added(12),
+			origin: "Delete",
+			old_lineno: 7,
+			new_lineno: null,
+		};
+		const CHANGED: FileDiff = {
+			...FILE,
+			hunks: [
+				{
+					header: "@@ -7 +12,2 @@",
+					old_start: 7,
+					old_lines: 1,
+					new_start: 12,
+					new_lines: 2,
+					lines: [removed, added(12), added(13)],
+				},
+			],
+		};
+
+		function changedAt(path: string): FileDiff {
+			return { ...CHANGED, path };
+		}
+
+		it("answers the first line the pointer moves to at once", async () => {
+			authors.seed(13, aLineAuthor("Ana Lima"));
+			const credit = lineCredit();
+			await credit.readAhead(CHANGED);
+
+			void credit.point(CHANGED, added(13), "new");
+
+			expect(credit.answer).toEqual({
+				status: "ready",
+				change: aLineAuthor("Ana Lima"),
+			});
+		});
+
+		it("answers a removed line at once too", async () => {
+			authors.seedAt(COMMIT_DIFF.before, 7, aLineAuthor("Bo Chen"));
+			const credit = lineCredit();
+			await credit.readAhead(CHANGED);
+
+			void credit.point(CHANGED, removed, "old");
+
+			expect(credit.answer).toEqual({
+				status: "ready",
+				change: aLineAuthor("Bo Chen"),
+			});
+		});
+
+		it("marks no line", async () => {
+			const credit = lineCredit();
+
+			await credit.readAhead(CHANGED);
+
+			expect([credit.answer, credit.chosenLine]).toEqual([
+				{ status: "none" },
+				null,
+			]);
+		});
+
+		it("reads each version once, however often it is read ahead", async () => {
+			const credit = lineCredit();
+
+			await credit.readAhead(CHANGED);
+			await credit.readAhead(CHANGED);
+
+			expect(authors.asked.map((span) => [span.side, span.lines])).toEqual([
+				[COMMIT_DIFF.after, { first: 12, last: 13 }],
+				[COMMIT_DIFF.before, { first: 7, last: 7 }],
+			]);
+		});
+
+		it("reads the line the reader moves to before the rest", async () => {
+			const credit = lineCredit();
+			authors.hold();
+			const ahead = credit.readAhead(changedAt("a.ts"));
+
+			void credit.point(changedAt("b.ts"), added(12), "new");
+			authors.release();
+			await ahead;
+
+			expect(authors.asked.map((span) => [span.path, span.side])).toEqual([
+				["a.ts", COMMIT_DIFF.after],
+				["b.ts", COMMIT_DIFF.after],
+				["a.ts", COMMIT_DIFF.before],
+			]);
+		});
+
+		it("leaves the rest of a file once another is read ahead", async () => {
+			const credit = lineCredit();
+			authors.hold();
+			const first = credit.readAhead(changedAt("a.ts"));
+
+			const second = credit.readAhead(changedAt("b.ts"));
+			authors.release();
+			await Promise.all([first, second]);
+
+			expect(authors.asked.map((span) => [span.path, span.side])).toEqual([
+				["a.ts", COMMIT_DIFF.after],
+				["b.ts", COMMIT_DIFF.after],
+				["b.ts", COMMIT_DIFF.before],
+			]);
+		});
+
+		it("reads nothing with the credit turned off", async () => {
+			enabled = false;
+			const credit = lineCredit();
+
+			await credit.readAhead(CHANGED);
+
+			expect(authors.asked).toEqual([]);
+		});
+
+		it("reads the reader's line after a file with nothing left to read", async () => {
+			authors.seed(12, aLineAuthor("Ana Lima"));
+			const credit = lineCredit();
+			await credit.readAhead(FILE);
+
+			await credit.point(CHANGED, added(12), "new");
+
+			expect(credit.answer).toEqual({
+				status: "ready",
+				change: aLineAuthor("Ana Lima"),
+			});
+		});
+
+		it("leaves the rest of the file once the credit is turned off", async () => {
+			const credit = lineCredit();
+			authors.hold();
+			const ahead = credit.readAhead(CHANGED);
+
+			enabled = false;
+			authors.release();
+			await ahead;
+
+			expect(authors.asked.map((span) => span.side)).toEqual([
+				COMMIT_DIFF.after,
+			]);
+		});
+
+		it("tries again where the read ahead failed and the reader moves there", async () => {
+			authors.failOn(12, "git is busy");
+			const credit = lineCredit();
+			await credit.readAhead(CHANGED);
+
+			await credit.point(CHANGED, added(13), "new");
+
+			expect(
+				authors.asked.filter((span) => span.side === COMMIT_DIFF.after),
+			).toHaveLength(2);
+		});
+	});
+
 	it("asks for a line once, however often the reader returns to it", async () => {
 		authors.seed(12, aLineAuthor("Ana Lima"));
 		authors.seed(13, aLineAuthor("Bo Chen"));

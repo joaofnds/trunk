@@ -26,18 +26,30 @@ export function clampedLeft(
 type TooltipHandle = { update(next: string): void; destroy(): void };
 
 export function tooltip(node: HTMLElement, text: string): TooltipHandle {
-	return attachTooltip(node, text, () => true);
+	return attachTooltip(node, text, { delayMs: SHOW_DELAY_MS });
+}
+
+/** A tooltip that shows as the pointer enters, for a mark that names nothing
+ *  until it is pointed at. */
+export function promptTooltip(node: HTMLElement, text: string): TooltipHandle {
+	return attachTooltip(node, text, { delayMs: 0 });
 }
 
 /** A tooltip carrying a cell's full text, shown only while the cell cuts it. */
 export function cutTooltip(node: HTMLElement, text: string): TooltipHandle {
-	return attachTooltip(node, text, () => textOverrun(node) > 0);
+	return attachTooltip(node, text, {
+		delayMs: SHOW_DELAY_MS,
+		isWanted: () => textOverrun(node) > 0,
+	});
 }
 
 function attachTooltip(
 	node: HTMLElement,
 	text: string,
-	isWanted: () => boolean,
+	{
+		delayMs,
+		isWanted = () => true,
+	}: { delayMs: number; isWanted?: () => boolean },
 ): TooltipHandle {
 	let label = text;
 	let el: HTMLDivElement | null = null;
@@ -94,14 +106,17 @@ function attachTooltip(
 		place();
 	}
 
+	function show() {
+		ready = true;
+		window.addEventListener("resize", refresh);
+		window.addEventListener("scroll", followScroll, true);
+		refresh();
+	}
+
 	function scheduleShow() {
 		clearTimeout(showTimer);
-		showTimer = setTimeout(() => {
-			ready = true;
-			window.addEventListener("resize", refresh);
-			window.addEventListener("scroll", followScroll, true);
-			refresh();
-		}, SHOW_DELAY_MS);
+		if (delayMs === 0) show();
+		else showTimer = setTimeout(show, delayMs);
 	}
 
 	function hide() {

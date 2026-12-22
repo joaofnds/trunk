@@ -51,6 +51,7 @@ import {
 	UNSTAGING,
 } from "../lib/machine-connections.svelte.js";
 import { type BlockSource, isMarkdownPath } from "../lib/markdown.js";
+import { RememberedLineAuthors } from "../lib/remembered-line-authors.js";
 import { afterRev, beforeRev } from "../lib/rev-spec.js";
 import {
 	askToDiscardComment,
@@ -457,17 +458,23 @@ const showsChanges = $derived(onopencredit !== undefined && !standaloneStash);
 const authorsRepo = $derived(repoPath);
 const detection = $derived(diffPreferences.blameDetection(authorsRepo));
 const ignoreLists = $derived(diffPreferences.ignoreLists(authorsRepo));
-function lineAuthors() {
-	return new GitLineAuthors(authorsRepo, () => ({ ignoreLists, detection }));
-}
+/** How many versions of files keep who wrote their lines, for a reader
+ *  returning to one. */
+const VERSIONS_KEPT = 20;
+const authors = $derived(
+	new RememberedLineAuthors(
+		new GitLineAuthors(authorsRepo, () => ({ ignoreLists, detection })),
+		VERSIONS_KEPT,
+	),
+);
 const credit = $derived(
 	showsChanges
 		? new LineCredit({
-				authors: lineAuthors(),
+				authors,
 				enabled: () => diffPreferences.lineCredit,
 				sides: diffSides,
 				ignoreWhitespace: () => diffPreferences.ignoreWhitespace,
-				capacity: 20,
+				capacity: VERSIONS_KEPT,
 				leaveListsOut,
 			})
 		: null,
@@ -475,7 +482,7 @@ const credit = $derived(
 const blame = $derived(
 	showsChanges
 		? new BlameColumn({
-				authors: lineAuthors(),
+				authors,
 				sides: diffSides,
 				ignoreWhitespace: () => diffPreferences.ignoreWhitespace,
 			})
@@ -497,6 +504,7 @@ $effect(() => {
 	const files = sourceFiles;
 	untrack(() => {
 		void files;
+		authors.forget();
 		credit?.forget();
 	});
 });
@@ -560,6 +568,7 @@ $effect(() => {
 	void localHead;
 	void unstagedChanges;
 	untrack(() => {
+		authors.forget();
 		credit?.reread();
 	});
 });
@@ -578,6 +587,27 @@ $effect(() => {
 	untrack(() => {
 		if (file) void column?.open(file);
 		else column?.close();
+	});
+});
+
+// The credit answers the first line the reader points at as soon as they do, so
+// the open file is read before they get there, and again whenever nothing read
+// of it holds anymore. A file shown whole waits for its unstaged change, which
+// it is read again for once known.
+const readsAhead = $derived(
+	selectedFile !== undefined &&
+		(diffKind !== "current_file" || unstagedChanges.has(selectedFile.path)),
+);
+$effect(() => {
+	const file = readsAhead ? selectedFile : undefined;
+	const reader = credit?.enabled ? credit : null;
+	void detection;
+	void ignoreLists;
+	void diffPreferences.ignoreWhitespace;
+	void localHead;
+	void unstagedChanges;
+	untrack(() => {
+		if (file) void reader?.readAhead(file);
 	});
 });
 

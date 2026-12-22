@@ -10,16 +10,23 @@ a click.
 
 ## Reading a line
 
-The pointer resting on a line of code for 300 ms, a completed primary click on code
-with nothing selected, or moving to a line with the keyboard makes it the current
-line. The rest is the hover delay VS Code and Zed ship, so a pointer crossing the code
-on its way elsewhere starts no blame. Moving along one line keeps counting, and
-leaving the code, pressing a button or dragging cancels the count, so selecting text
-never starts a blame. The code scrolling under a pointer that stays put, the context
-menu, the line-number grip and a Find result do not change the current line either.
-The credit stays on its line after the pointer leaves the code, and a screen reader
-hears the credit of a line clicked or reached with the keys, never of one the pointer
-only rested on.
+The pointer moving onto a line of code, a completed primary click on code with
+nothing selected, or moving to a line with the keyboard makes it the current line.
+The credit follows the pointer from line to line with no wait. Until 2026-12-22 the
+pointer had to rest on a line first, for 300 ms and later 100 ms, which João found a
+huge delay. Zed likewise waits 0 ms by default for the blame it shows inline.
+
+The file open in the diff is blamed as its diff opens, both versions of it, so the
+first line pointed at answers from memory too. Where the diff shows several files,
+each is blamed at the first line pointed at in it. A file the reader leaves before its
+blame starts is never blamed, one blame runs at a time, and the line the reader is on
+goes first. The blame column and the credit share what they read.
+
+A move with a button held changes nothing, so selecting text never starts a blame. The
+code scrolling under a pointer that stays put, the context menu, the line-number grip
+and a Find result do not change the current line either. The credit stays on its line
+after the pointer leaves the code, and a screen reader hears the credit of a line
+clicked or reached with the keys, never of one the pointer only moved onto.
 
 The current line gets one credit, the author's name and the relative author date, in
 space the line already has at the right edge. Its exact local time with offset, the
@@ -53,7 +60,8 @@ versions a history opens until the reader closes it (João, 2026-12-22). Until t
 next file opened without it.
 
 Each author's initials sit in a disc of their own color, and resting the pointer on one
-lights every line that person wrote in the file. João chose this on 2026-12-22 over
+lights every line that person wrote in the file and shows their name at once, since the
+split layout has room for the disc alone. João chose this on 2026-12-22 over
 tinting each author's lines and over coloring the names, because discs tell people apart
 and leave the code around them quiet. The initials say who it is where the colors look
 alike.

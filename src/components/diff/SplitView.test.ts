@@ -9,7 +9,6 @@ import {
 	it,
 	vi,
 } from "vitest";
-import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import {
 	aLineAuthor,
 	FakeLineAuthors,
@@ -27,12 +26,10 @@ import {
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
 import { describeThreadedCommentActions } from "../../__tests__/helpers/threaded-comment-actions.js";
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
-import { POINTER_REST_MS } from "../../lib/code-hover.js";
 import { FIXED_ROW_HEIGHTS } from "../../lib/diff-rows.js";
 import { safeInvoke } from "../../lib/invoke.js";
 import type { LineAuthor } from "../../lib/line-author.js";
 import { LineCredit } from "../../lib/line-credit.svelte.js";
-import { SCHEDULER } from "../../lib/scheduler.js";
 import type { DiffSides } from "../../lib/shown-file.js";
 import { ThreadFolds } from "../../lib/thread-folds.svelte.js";
 import type { DiffLine, FileDiff } from "../../lib/types.js";
@@ -878,18 +875,15 @@ describe("SplitView line credit", () => {
 		).toBeNull();
 	});
 
-	it("credits the line in the half the pointer rests on", async () => {
-		const scheduler = new FakeScheduler();
+	it("credits the line in the half the pointer moves onto", async () => {
 		render(SplitView, {
 			props: defaultProps({ credit }),
-			context: new Map([[SCHEDULER, scheduler]]),
 		});
 
 		await fireEvent.mouseMove(
 			within(halfOf("context before", "left")).getByText("context before"),
 			{ clientX: 1 },
 		);
-		scheduler.advanceBy(POINTER_REST_MS);
 
 		expect(
 			await within(halfOf("context before", "left")).findByRole("button", {

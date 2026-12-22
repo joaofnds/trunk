@@ -17,7 +17,7 @@ import {
 import { currentMinute } from "../../lib/now.svelte.js";
 import { compactLabel } from "../../lib/relative-time.js";
 import { DIFF_ROW_FONT } from "../../lib/row-metrics.js";
-import { tooltip } from "../../lib/tooltip.js";
+import { promptTooltip } from "../../lib/tooltip.js";
 import HitArea from "../../lib/ui/HitArea.svelte";
 import Avatar from "../Avatar.svelte";
 
@@ -89,7 +89,7 @@ const named = $derived(
 	<span
 		class="blame-label"
 		class:alone={names === "disc"}
-		{@attach fromAction(tooltip, () => detail)}
+		{@attach fromAction(promptTooltip, () => detail)}
 	>
 		{#if mark === "ring"}
 			<span class="blame-ring"></span>
@@ -142,7 +142,7 @@ const named = $derived(
 				oncontextmenu={(event) => showMenu(event, change)}
 				onpointerenter={() => column.point(change.name)}
 				onpointerleave={() => column.point(null)}
-				{@attach fromAction(tooltip, () => detail)}
+				{@attach fromAction(promptTooltip, () => detail)}
 			>
 				{@render run(change)}
 			</HitArea>

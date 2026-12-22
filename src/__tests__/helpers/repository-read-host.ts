@@ -16,6 +16,7 @@ import type { RepoChanged } from "../../lib/repo-change-subscription.js";
 import type { SharingState } from "../../lib/sharing.js";
 import type { GraphResponse, PushTarget } from "../../lib/types.js";
 import type { UpdateStatus } from "../../lib/updates.js";
+import { creditsReply } from "./credits-reply.js";
 
 const GRAPH_PAGE = 200;
 
@@ -315,6 +316,8 @@ export class RepositoryReadHost implements HostChannel {
 				return null;
 			case "get_review_snapshots":
 				return { working_tree_snapshot: null, index_snapshot: null };
+			case "line_credits":
+				return creditsReply(args, null);
 			case "get_status":
 				return { unstaged: [], staged: [], conflicted: [] };
 			case "get_dirty_counts":

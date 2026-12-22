@@ -3,7 +3,13 @@ import {
 	layOutText,
 	restoreTextLayout,
 } from "../__tests__/helpers/text-layout.js";
-import { clampedLeft, cutTooltip, SHOW_DELAY_MS, tooltip } from "./tooltip.js";
+import {
+	clampedLeft,
+	cutTooltip,
+	promptTooltip,
+	SHOW_DELAY_MS,
+	tooltip,
+} from "./tooltip.js";
 
 describe("clampedLeft", () => {
 	it("centers the tooltip under the trigger when there is room", () => {
@@ -180,6 +186,19 @@ describe("tooltip", () => {
 		vi.advanceTimersByTime(SHOW_DELAY_MS - 1);
 
 		expect(popup()).toBeNull();
+	});
+
+	it("shows a prompt tooltip as the pointer enters", () => {
+		const mark = document.body.appendChild(document.createElement("span"));
+		const prompt = promptTooltip(mark, "Ana Lima");
+		try {
+			mark.dispatchEvent(new MouseEvent("mouseenter"));
+
+			expect(popup()?.textContent).toBe("Ana Lima");
+		} finally {
+			prompt.destroy();
+			mark.remove();
+		}
 	});
 
 	it("pages a focused button's long report and dismisses it without moving focus", () => {

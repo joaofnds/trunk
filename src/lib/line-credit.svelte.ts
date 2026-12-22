@@ -73,7 +73,7 @@ interface Chosen {
 	 *  it is read under. */
 	readonly version: string;
 	/** Whether a screen reader hears its credit, which a line the pointer only
-	 *  rests on keeps quiet. */
+	 *  moves onto keeps quiet. */
 	readonly heard: boolean;
 }
 
@@ -81,9 +81,10 @@ interface Chosen {
  * The line the reader is on in a diff, and who last changed it. The first line
  * chosen in a version of a file reads every line the diff shows of that version
  * in one blame, so moving to another line answers at once, as an editor that
- * blames the whole file does. One read runs at a time, and a line chosen while
- * it runs waits for it, so moving quickly into a version nobody read yet reads
- * it once. With the credit turned off nothing is read and no line is marked.
+ * blames the whole file does. A file read ahead answers its first line at once
+ * too. One read runs at a time, and a line chosen while it runs waits for it, so
+ * moving quickly into a version nobody read yet reads it once. With the credit
+ * turned off nothing is read and no line is marked.
  */
 export class LineCredit {
 	readonly #authors: LineAuthors;
@@ -96,6 +97,9 @@ export class LineCredit {
 	/** What each version's read found, the least recent first. */
 	readonly #reads = new SvelteMap<string, VersionRead>();
 	#wanted: Chosen | null = null;
+	/** The versions to read before the reader is on a line of them, the first to
+	 *  read first. */
+	#ahead: readonly ShownLines[] = [];
 	#reading: Promise<void> | null = null;
 	/** How often it forgot what it read, so a read begun before it forgot keeps
 	 *  nothing it found. */
@@ -157,11 +161,26 @@ export class LineCredit {
 		return this.#choose(file, line, side, true);
 	}
 
-	/** Makes the line the pointer rests on the reader's line, as `choose` does,
+	/** Makes the line the pointer is on the reader's line, as `choose` does,
 	 *  without telling a screen reader, since that line follows the pointer
 	 *  rather than a choice. */
 	point(file: FileDiff, line: DiffLine, side: LineSide): Promise<void> {
 		return this.#choose(file, line, side, false);
+	}
+
+	/** Reads who last changed every line the diff shows of `file` before the
+	 *  reader is on one, the version after the change first, in place of any other
+	 *  file still to read ahead. A line the reader chooses meanwhile is read before
+	 *  the rest. */
+	readAhead(file: FileDiff): Promise<void> {
+		if (!this.#enabled()) return Promise.resolve();
+
+		this.#ahead = shownSpans(
+			this.#sides(),
+			file,
+			this.#ignoreWhitespace(),
+		).reverse();
+		return this.#keepReading();
 	}
 
 	#choose(
@@ -185,12 +204,12 @@ export class LineCredit {
 			credited,
 			number: credited.line,
 			key: this.#keyOf(credited, side),
-			version: JSON.stringify([
-				credited.rev,
-				credited.path,
-				credited.shownId,
-				this.#ignoreWhitespace(),
-			]),
+			version: readKey({
+				side: credited.rev,
+				path: credited.path,
+				shownId: credited.shownId,
+				ignoreWhitespace: this.#ignoreWhitespace(),
+			}),
 			heard,
 		};
 		this.#chosen = chosen;
@@ -239,6 +258,7 @@ export class LineCredit {
 	 *  changes. */
 	reread(): Promise<void> {
 		this.#wanted = null;
+		this.#ahead = [];
 		this.#reads.clear();
 		this.#forgotten += 1;
 
@@ -273,6 +293,7 @@ export class LineCredit {
 	forget(): void {
 		this.#chosen = null;
 		this.#wanted = null;
+		this.#ahead = [];
 		this.#reads.clear();
 		this.#forgotten += 1;
 	}
@@ -299,54 +320,95 @@ export class LineCredit {
 		if (this.#reads.get(chosen.version)?.status === "failed")
 			this.#reads.delete(chosen.version);
 		this.#wanted = chosen;
-		this.#reading ??= this.#readWanted();
+		return this.#keepReading();
+	}
+
+	/** Settles once nothing wanted is left unread, starting to read where no read
+	 *  is under way. */
+	#keepReading(): Promise<void> {
+		if (this.#reading !== null) return this.#reading;
+
+		const first = this.#next();
+		if (first === null) return Promise.resolve();
+
+		this.#reading = this.#readFrom(first);
 		return this.#reading;
 	}
 
-	async #readWanted(): Promise<void> {
+	async #readFrom(first: ShownLines): Promise<void> {
 		try {
-			while (this.#wanted !== null) {
-				const wanted = this.#wanted;
-				this.#wanted = null;
-				const read = this.#reads.get(wanted.version);
-				if (read !== undefined && covers(read, wanted.number)) continue;
-
+			let span: ShownLines | null = first;
+			while (span !== null) {
 				const forgotten = this.#forgotten;
-				const found = await this.#find(this.#spanOf(wanted, read));
-				if (forgotten === this.#forgotten)
-					this.#remember(wanted.version, found);
+				const found = await this.#find(span);
+				if (forgotten === this.#forgotten) this.#remember(readKey(span), found);
+
+				span = this.#next();
 			}
 		} finally {
 			this.#reading = null;
 		}
 	}
 
+	/** The lines to read next, the reader's line before a version read ahead, or
+	 *  null once nothing wanted is left unread. */
+	#next(): ShownLines | null {
+		if (!this.#enabled()) {
+			this.#wanted = null;
+			this.#ahead = [];
+			return null;
+		}
+
+		const wanted = this.#wanted;
+		this.#wanted = null;
+		if (wanted !== null) {
+			const read = this.#reads.get(wanted.version);
+			if (read === undefined || !covers(read, wanted.number))
+				return this.#withReadBefore(this.#spanOf(wanted));
+		}
+
+		const at = this.#ahead.findIndex((span) => !this.#holds(span));
+		const next = this.#ahead[at];
+		this.#ahead = next === undefined ? [] : this.#ahead.slice(at + 1);
+		return next === undefined ? null : this.#withReadBefore(next);
+	}
+
+	/** Whether every line of `span` was read, or none of its version can be. */
+	#holds(span: ShownLines): boolean {
+		const read = this.#reads.get(readKey(span));
+		if (read === undefined) return false;
+
+		return covers(read, span.lines.first) && covers(read, span.lines.last);
+	}
+
 	/** The lines of the chosen line's version to read: every line the diff
-	 *  shows of it, the chosen line, and the lines read of it before, as one
-	 *  run, since one blame of the run costs little more than a blame of the
-	 *  line. */
-	#spanOf(chosen: Chosen, read: VersionRead | undefined): ShownLines {
-		const { file, credited } = chosen;
-		const version = versionKey(credited.rev, credited.path);
-		const shown = shownSpans(
-			this.#sides(),
-			file,
-			this.#ignoreWhitespace(),
-		).find((span) => versionKey(span.side, span.path) === version);
-		const before = read?.status === "refused" ? undefined : read;
-		const firsts = [credited.line, shown?.lines.first, before?.first];
-		const lasts = [credited.line, shown?.lines.last, before?.last];
+	 *  shows of it and the chosen line, as one run, since one blame of the run
+	 *  costs little more than a blame of the line. */
+	#spanOf({ file, credited }: Chosen): ShownLines {
+		const { rev: side, path, shownId } = credited;
+		const line = { first: credited.line, last: credited.line };
+		const ignoreWhitespace = this.#ignoreWhitespace();
+		const version = versionKey(side, path);
+		const shown = shownSpans(this.#sides(), file, ignoreWhitespace).find(
+			(span) => versionKey(span.side, span.path) === version,
+		);
 
 		return {
-			side: credited.rev,
-			path: credited.path,
-			lines: {
-				first: Math.min(...firsts.filter((n) => n !== undefined)),
-				last: Math.max(...lasts.filter((n) => n !== undefined)),
-			},
-			shownId: credited.shownId,
-			ignoreWhitespace: this.#ignoreWhitespace(),
+			side,
+			path,
+			lines: shown === undefined ? line : joined(line, shown.lines),
+			shownId,
+			ignoreWhitespace,
 		};
+	}
+
+	/** `span` with the lines read of its version before, since a read replaces
+	 *  the one before it. */
+	#withReadBefore(span: ShownLines): ShownLines {
+		const before = this.#reads.get(readKey(span));
+		if (before === undefined || before.status === "refused") return span;
+
+		return { ...span, lines: joined(span.lines, before) };
 	}
 
 	async #find(span: ShownLines): Promise<VersionRead> {
@@ -371,6 +433,28 @@ export class LineCredit {
 		if (this.#reads.size > this.#capacity && oldest !== undefined)
 			this.#reads.delete(oldest);
 	}
+}
+
+/** Which version of a file, read under which whitespace setting, a read holds
+ *  lines of. */
+function readKey({
+	side,
+	path,
+	shownId,
+	ignoreWhitespace,
+}: Omit<ShownLines, "lines">): string {
+	return JSON.stringify([side, path, shownId, ignoreWhitespace]);
+}
+
+/** The smallest run of lines holding both `a` and `b`. */
+function joined(
+	a: ShownLines["lines"],
+	b: ShownLines["lines"],
+): ShownLines["lines"] {
+	return {
+		first: Math.min(a.first, b.first),
+		last: Math.max(a.last, b.last),
+	};
 }
 
 /** Whether `read` holds the line numbered `line` of its version. */

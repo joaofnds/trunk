@@ -37,7 +37,6 @@ import { measure } from "../../lib/perf.js";
 import type { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
 import { FLASH_DURATION } from "../../lib/row-flash.svelte.js";
 import { DIFF_ROW_FONT } from "../../lib/row-metrics.js";
-import { getScheduler } from "../../lib/scheduler.js";
 import type { LineSide } from "../../lib/shown-file.js";
 import type { ThreadFolds } from "../../lib/thread-folds.svelte.js";
 import type {
@@ -282,8 +281,6 @@ function lineAt(row: number, side: LineSide): SideLine | undefined {
 	if (half === null || file === undefined) return undefined;
 	return { file, line: half.line, side };
 }
-
-const scheduler = getScheduler();
 
 function creditCell(row: number, cellSide: string) {
 	const at = lineAt(row, cellSide === "old" ? "old" : "new");
@@ -645,7 +642,7 @@ function originClass(origin: string): string {
 	data-code-selection
 	{@attach codeText(codeOf)}
 	{@attach codeClicks(creditCell)}
-	{@attach credit?.enabled && codeHovers(pointAtCell, scheduler)}
+	{@attach credit?.enabled && codeHovers(pointAtCell)}
 	{@attach credit?.enabled &&
 		codeKeys(
 			splitCreditKeys({

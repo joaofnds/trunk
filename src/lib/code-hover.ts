@@ -1,36 +1,17 @@
 import type { Attachment } from "svelte/attachments";
 import { CELL, rowOf } from "./code-copy.js";
 import { forgetKeys } from "./code-keys.js";
-import type { Scheduler } from "./scheduler.js";
 
-/** How long the pointer rests on a line before it counts as pointing at it. A
- *  pointer crossing the code on its way elsewhere stays on no line that long,
- *  and a tenth of a second still reads as an answer to the move. */
-export const POINTER_REST_MS = 100;
-
-/** Hands `onpoint` the row and side of the code the pointer rests on. Moving
- *  along one line keeps the count, and leaving the code, moving beside it or
- *  pressing a button ends it, so selecting text never points at a line. */
+/** Hands `onpoint` the row and side of each line of code the pointer moves onto,
+ *  once until it leaves that line. A move with a button held hands over nothing,
+ *  so selecting text never points at a line. */
 export function codeHovers(
 	onpoint: (row: number, side: string) => void,
-	scheduler: Scheduler,
 ): Attachment<HTMLElement> {
 	return (surface) => {
 		let under: string | null = null;
-		let pending: number | null = null;
 		let lastX = Number.NaN;
 		let lastY = Number.NaN;
-
-		function cancel() {
-			if (pending !== null) scheduler.clearTimeout(pending);
-			pending = null;
-		}
-
-		function point(row: number, side: string) {
-			pending = null;
-			forgetKeys(surface);
-			onpoint(row, side);
-		}
 
 		function handle(e: MouseEvent) {
 			// The code scrolling under a pointer that stays put sends a move with
@@ -47,24 +28,21 @@ export function codeHovers(
 			if (key === under) return;
 
 			under = key;
-			cancel();
-			if (row !== null)
-				pending = scheduler.setTimeout(() => point(row, side), POINTER_REST_MS);
+			if (row === null) return;
+
+			forgetKeys(surface);
+			onpoint(row, side);
 		}
 
 		function leave() {
 			under = null;
-			cancel();
 		}
 
 		surface.addEventListener("mousemove", handle);
 		surface.addEventListener("mouseleave", leave);
-		surface.addEventListener("mousedown", cancel);
 		return () => {
 			surface.removeEventListener("mousemove", handle);
 			surface.removeEventListener("mouseleave", leave);
-			surface.removeEventListener("mousedown", cancel);
-			cancel();
 		};
 	};
 }

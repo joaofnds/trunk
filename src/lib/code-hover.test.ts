@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
-import { codeHovers, POINTER_REST_MS } from "./code-hover.js";
+import { codeHovers } from "./code-hover.js";
 
 afterEach(() => {
 	document.body.replaceChildren();
@@ -19,13 +18,11 @@ function surface(markup: string) {
 	const element = document.querySelector<HTMLElement>("[data-code-selection]");
 	if (!element) throw new Error("Missing surface fixture");
 
-	const scheduler = new FakeScheduler();
 	const pointed: Pointed[] = [];
-	const detach = codeHovers(
-		(row, side) => pointed.push({ row, side }),
-		scheduler,
-	)(element);
-	return { element, scheduler, pointed, detach };
+	const detach = codeHovers((row, side) => pointed.push({ row, side }))(
+		element,
+	);
+	return { element, pointed, detach };
 }
 
 function element(selector: string): Element {
@@ -41,125 +38,97 @@ function move(selector: string, init: MouseEventInit = {}): void {
 }
 
 describe(codeHovers, () => {
-	it("hands over the line the pointer rests on", () => {
-		const { scheduler, pointed } = surface(TWO_LINES);
+	it("hands over the line the pointer moves onto at once", () => {
+		const { pointed } = surface(TWO_LINES);
 
 		move("#second");
-		scheduler.advanceBy(POINTER_REST_MS);
 
 		expect(pointed).toEqual([{ row: 1, side: "" }]);
 	});
 
-	it("hands over nothing while the pointer has not yet rested", () => {
-		const { scheduler, pointed } = surface(TWO_LINES);
-
-		move("#second");
-		scheduler.advanceBy(POINTER_REST_MS - 1);
-
-		expect(pointed).toEqual([]);
-	});
-
-	it("hands over the side of a split row the pointer rests on", () => {
-		const { scheduler, pointed } = surface(SPLIT_ROW);
+	it("hands over the side of a split row the pointer moves onto", () => {
+		const { pointed } = surface(SPLIT_ROW);
 
 		move("#before");
-		scheduler.advanceBy(POINTER_REST_MS);
 
 		expect(pointed).toEqual([{ row: 2, side: "old" }]);
 	});
 
-	it("keeps counting while the pointer moves along the same line", () => {
-		const { scheduler, pointed } = surface(TWO_LINES);
+	it("hands over a line once while the pointer moves along it", () => {
+		const { pointed } = surface(TWO_LINES);
 
 		move("#first", { clientX: 1 });
-		scheduler.advanceBy(POINTER_REST_MS - 1);
 		move("#first", { clientX: 40 });
-		scheduler.advanceBy(1);
 
 		expect(pointed).toEqual([{ row: 0, side: "" }]);
 	});
 
-	it("hands over only the line the pointer stops on", () => {
-		const { scheduler, pointed } = surface(TWO_LINES);
+	it("hands over each line the pointer moves onto in turn", () => {
+		const { pointed } = surface(TWO_LINES);
 
 		move("#first", { clientY: 1 });
-		scheduler.advanceBy(POINTER_REST_MS - 1);
 		move("#second", { clientY: 20 });
-		scheduler.advanceBy(POINTER_REST_MS);
 
-		expect(pointed).toEqual([{ row: 1, side: "" }]);
+		expect(pointed).toEqual([
+			{ row: 0, side: "" },
+			{ row: 1, side: "" },
+		]);
 	});
 
-	it("hands over nothing once the pointer leaves the code", () => {
-		const { scheduler, pointed } = surface(TWO_LINES);
+	it("hands over a line again once the pointer left the code and came back", () => {
+		const { pointed } = surface(TWO_LINES);
+		move("#first", { clientX: 1 });
 
-		move("#first");
 		element("[data-code-selection]").dispatchEvent(
 			new MouseEvent("mouseleave"),
 		);
-		scheduler.advanceBy(POINTER_REST_MS);
+		move("#first", { clientX: 2 });
 
-		expect(pointed).toEqual([]);
+		expect(pointed).toEqual([
+			{ row: 0, side: "" },
+			{ row: 0, side: "" },
+		]);
 	});
 
-	it("hands over nothing once the pointer moves beside the code", () => {
-		const { scheduler, pointed } = surface(TWO_LINES);
+	it("hands over nothing while the pointer is beside the code", () => {
+		const { pointed } = surface(TWO_LINES);
 
-		move("#first", { clientX: 1 });
 		move("#grip", { clientX: 900 });
-		scheduler.advanceBy(POINTER_REST_MS);
 
 		expect(pointed).toEqual([]);
 	});
 
 	it("hands over nothing while a button is held, as when selecting text", () => {
-		const { scheduler, pointed } = surface(TWO_LINES);
+		const { pointed } = surface(TWO_LINES);
 
 		move("#first", { buttons: 1 });
-		scheduler.advanceBy(POINTER_REST_MS);
-
-		expect(pointed).toEqual([]);
-	});
-
-	it("hands over nothing once a button is pressed on the line", () => {
-		const { scheduler, pointed } = surface(TWO_LINES);
-
-		move("#first");
-		element("#first").dispatchEvent(
-			new MouseEvent("mousedown", { bubbles: true }),
-		);
-		scheduler.advanceBy(POINTER_REST_MS);
 
 		expect(pointed).toEqual([]);
 	});
 
 	it("hands over nothing when the code scrolls under a pointer that stays put", () => {
-		const { scheduler, pointed } = surface(TWO_LINES);
+		const { pointed } = surface(TWO_LINES);
 		move("#first", { clientX: 5, clientY: 5 });
-		scheduler.advanceBy(POINTER_REST_MS);
 
 		move("#second", { clientX: 5, clientY: 5 });
-		scheduler.advanceBy(POINTER_REST_MS);
 
 		expect(pointed).toEqual([{ row: 0, side: "" }]);
 	});
 
 	it("takes the keyboard's mark off the code once it hands over a line", () => {
-		const { element: code, scheduler } = surface(TWO_LINES);
+		const { element: code } = surface(TWO_LINES);
 		code.toggleAttribute("data-keyed", true);
 
 		move("#first");
-		scheduler.advanceBy(POINTER_REST_MS);
 
 		expect(code).not.toHaveAttribute("data-keyed");
 	});
 
 	it("hands over nothing once taken off the code", () => {
-		const { scheduler, pointed, detach } = surface(TWO_LINES);
+		const { pointed, detach } = surface(TWO_LINES);
 
-		move("#first");
 		detach?.();
-		scheduler.advanceBy(POINTER_REST_MS);
+		move("#first");
 
 		expect(pointed).toEqual([]);
 	});

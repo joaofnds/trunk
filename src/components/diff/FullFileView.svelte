@@ -30,7 +30,6 @@ import { measure } from "../../lib/perf.js";
 import type { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
 import { FLASH_DURATION } from "../../lib/row-flash.svelte.js";
 import { DIFF_ROW_FONT } from "../../lib/row-metrics.js";
-import { getScheduler } from "../../lib/scheduler.js";
 import { inlineSide } from "../../lib/shown-file.js";
 import type { ThreadFolds } from "../../lib/thread-folds.svelte.js";
 import type {
@@ -192,8 +191,6 @@ function lineAt(row: number): RowLine | undefined {
 	const file = fileAt(item.path);
 	return file && { file, line: item.line };
 }
-
-const scheduler = getScheduler();
 
 type LineRow = Extract<DiffRow, { kind: "line" }>;
 
@@ -541,7 +538,7 @@ export function clearSelection() {
 		data-code-selection
 		{@attach codeText(codeOf)}
 		{@attach codeClicks(creditRow)}
-		{@attach credit?.enabled && codeHovers(pointAtRow, scheduler)}
+		{@attach credit?.enabled && codeHovers(pointAtRow)}
 		{@attach credit?.enabled &&
 			codeKeys(
 				inlineCreditKeys({

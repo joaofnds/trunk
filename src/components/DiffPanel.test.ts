@@ -7173,7 +7173,10 @@ describe("line credit", () => {
 			await fireEvent.click(screen.getByText("const x = 2;"));
 			await screen.findByRole("button", { name: CREDIT });
 
-			expect(sidesRead()).toEqual([{ type: "commit", oid: SNAPSHOT }]);
+			expect(sidesRead()).toEqual([
+				{ type: "commit", oid: SNAPSHOT },
+				{ type: "commit", oid: nonMergeCommit.parent_oids[0] },
+			]);
 		});
 
 		it("names the runs a review kept in the blame column", async () => {
@@ -7261,7 +7264,7 @@ describe("line credit", () => {
 				.mocked(safeInvoke)
 				.mock.calls.filter(([command]) => command === "line_credits")
 				.map(([, args]) => args?.ignoreWhitespace),
-		).toEqual([true]);
+		).toEqual([true, true]);
 	});
 
 	it("asks nothing of the working tree to credit a commit's lines", async () => {
@@ -7687,6 +7690,36 @@ describe("line credit", () => {
 		await tick();
 
 		expect(blameReads()).toBe(before);
+	});
+
+	it("credits the first line the pointer moves onto from what it read as the diff opened", async () => {
+		renderCommit();
+		await waitFor(() => expect(blameReads()).toBe(2));
+		await tick();
+
+		await fireEvent.mouseMove(screen.getByText("const x = 2;"), { clientX: 1 });
+
+		expect(screen.getByRole("button", { name: CREDIT })).toBeInTheDocument();
+		expect(blameReads()).toBe(2);
+	});
+
+	it("reads who wrote the file's lines again as its diff reloads", async () => {
+		const { rerender } = render(DiffPanel, { props: workingProps("unstaged") });
+		await waitFor(() => expect(blameReads()).toBe(2));
+
+		await rerender({ fileDiffs: [{ ...testDiff }] });
+
+		await waitFor(() => expect(blameReads()).toBe(4));
+	});
+
+	it("opens the blame column on what it read as the diff opened", async () => {
+		renderCommit();
+		await waitFor(() => expect(blameReads()).toBe(2));
+
+		await fireEvent.click(screen.getByRole("button", { name: BLAME }));
+		await screen.findAllByRole("button", { name: RUN });
+
+		expect(blameReads()).toBe(2);
 	});
 
 	it("reads no line once the line credit is turned off", async () => {
@@ -8124,7 +8157,7 @@ describe("line credit", () => {
 			await fireEvent.click(screen.getByText("const x = 2;"));
 			await screen.findByRole("button", { name: CREDIT });
 
-			expect(sidesRead()).toEqual([{ type: "workingTree" }]);
+			expect(sidesRead()).toEqual([{ type: "workingTree" }, { type: "index" }]);
 		});
 
 		it("reads the reader's line afresh once a commit moves HEAD", async () => {
