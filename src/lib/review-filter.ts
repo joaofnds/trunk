@@ -111,17 +111,6 @@ export function filterThreads(
 	return threads.filter((thread) => threadMatchesFilter(thread, filter));
 }
 
-export function countBadgeThreads(
-	threads: Thread[],
-	filter: ReviewFilter,
-): number {
-	let count = 0;
-	for (const thread of threads) {
-		if (badgeToneForThread(thread, filter) !== null) count++;
-	}
-	return count;
-}
-
 /** The threads that receive a count pill for a filter, counted by tone. */
 export function tallyBadgeThreads(
 	threads: Thread[],
@@ -187,6 +176,20 @@ export function tallyEntries(
 		const count = tally?.[tone] ?? 0;
 		return count > 0 ? [{ tone, count }] : [];
 	});
+}
+
+/** What one badge says of `threads`: how many it counts, in the most urgent
+ *  tone among them. */
+export function badgeFor(
+	threads: Thread[],
+	filter: ReviewFilter,
+): { readonly count: number; readonly tone: ReviewTone | null } {
+	const entries = tallyEntries(tallyBadgeThreads(threads, filter));
+
+	return {
+		count: entries.reduce((total, { count }) => total + count, 0),
+		tone: entries[0]?.tone ?? null,
+	};
 }
 
 /** The spoken breakdown of a badge that displays more than one state. */

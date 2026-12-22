@@ -33,8 +33,9 @@ import { Comparison } from "../lib/comparison.svelte.js";
 import { resolveDiffTarget } from "../lib/diff-in-view.js";
 import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import type { ReadingLine } from "../lib/diff-rows.js";
-import { errorMessage, reportErrorToast } from "../lib/error-report.js";
+import { reportErrorToast } from "../lib/error-report.js";
 import type { FinderPurpose } from "../lib/file-finder.js";
+import { FileFinderRequest } from "../lib/file-finder-request.svelte.js";
 import { GitFileHistories } from "../lib/file-history.js";
 import {
 	FileHistoryVisit,
@@ -69,7 +70,6 @@ import {
 	type MergePicksStore,
 	mergeDraftBlocker,
 } from "../lib/merge-picks.js";
-import { createOwnedTimer } from "../lib/owned-timer.js";
 import { machineOf } from "../lib/path.js";
 import { span } from "../lib/perf.js";
 import type { RemoteState } from "../lib/remote-state.svelte.js";
@@ -78,24 +78,19 @@ import {
 	subscribeToRepoChanges,
 } from "../lib/repo-change-subscription.js";
 import { afterRev, beforeRev } from "../lib/rev-spec.js";
-import { getDraft } from "../lib/review-comment-actions.js";
 import { createReviewComments } from "../lib/review-comments.svelte.js";
 import {
 	batchCommitHashLookups,
 	provideReviewCommitLinks,
 } from "../lib/review-commit-links.svelte.js";
+import { createReviewDraftRecovery } from "../lib/review-draft-recovery.svelte.js";
 import {
 	createReviewEditorStore,
 	type ReviewComposerTarget,
 	type ReviewEditorHost,
 	type ReviewEditorStore,
 } from "../lib/review-editors.svelte.js";
-import {
-	ALL_THREADS,
-	badgeToneForThread,
-	combineReviewTone,
-	countBadgeThreads,
-} from "../lib/review-filter.js";
+import { ALL_THREADS, badgeFor } from "../lib/review-filter.js";
 import {
 	createReviewSession,
 	type ReviewJump,
@@ -111,6 +106,7 @@ import {
 	type RevisionFileRequest,
 } from "../lib/revision-diff.svelte.js";
 import { sameData } from "../lib/same-data.js";
+import { createSavedCommitDraft } from "../lib/saved-commit-draft.svelte.js";
 import { getScheduler } from "../lib/scheduler.js";
 import {
 	type ChangedFile,
@@ -123,15 +119,10 @@ import {
 	reportPaneLayoutUnsaved,
 } from "../lib/side-panes.svelte.js";
 import {
-	type CommitDraft,
 	changeTreeViewEnabled,
-	clearCommitDraft,
 	clearReviewUpdateSnapshot,
 	flushCommitDraftForUpdate,
 	flushReviewComposerForUpdate,
-	getCommitDraft,
-	getReviewUpdateSnapshot,
-	setCommitDraft,
 	setLeftPaneWidth,
 	setRightPaneWidth,
 	treeViewPreference,
@@ -152,7 +143,6 @@ import type {
 	Side,
 	Thread,
 	ThreadFilter,
-	TrackedFile,
 	WipStats,
 	WorkingTreeStatus,
 } from "../lib/types.js";
@@ -161,7 +151,6 @@ import Splitter from "../lib/ui/Splitter.svelte";
 import StatusLine from "../lib/ui/StatusLine.svelte";
 import { registerUpdateParticipant } from "../lib/updates-context.js";
 import { isUpdateFrozen } from "../lib/updates-lifecycle.js";
-import { restoreReviewUpdateComposer } from "../lib/updates-review.js";
 import { type UncommittedCounts, uncommittedCount } from "../lib/wip-row.js";
 import {
 	type CurrentFile,
@@ -298,14 +287,14 @@ const repoNotification = createCoalescedTask(scheduler, async () => {
 
 // The rendered-markdown view refetches off this token rather than through the
 // selected-diff task, so it needs its own coalesced task to stay behind the
-// same path gate as the rest of the open file's work (TRUNK-232).
+// same path gate as the rest of the open file's work.
 const displayedDiffNotification = createCoalescedTask(scheduler, async () => {
 	diffRefreshToken += 1;
 });
 
 const reviewSession = createReviewSession();
 
-// The single reactive comments source for this tab (plan §3). Lifted here so
+// The single reactive comments source for this tab. Lifted here so
 // ReviewPanel, DiffPanel/diff views, and CommitDetail all read one store with
 // one reviews-changed subscription. repoPath is stable for this tab's RepoView
 // instance (App keys it by tab.id), so the one-time capture is intentional;
@@ -529,7 +518,10 @@ let dirtyCountsSeq = 0;
 let headBranch = $state<string | undefined>(undefined);
 const commitFormSession = new CommitFormSession();
 let draftSummaryFocused = $state(false);
-let draftLoaded = $state(false);
+const savedDraft = createSavedCommitDraft({
+	repository: () => repoPath,
+	form: commitFormSession,
+});
 const treeViewEnabled = $derived($treeViewPreference.value);
 
 // The file open from the staging panel. The merge editor reads a conflicted one.
@@ -550,25 +542,21 @@ let diffRefreshToken = $state(0);
 let cachedStatus = $state<WorkingTreeStatus | null>(null);
 let stagingPanelRef = $state<StagingPanel | null>(null);
 
-// File finder (TRUNK-154.2): reaching a tracked file no pending change touches.
-// The picked file opens in the full-file view under its own diff kind, which
-// carries no view oid, so no comment renders against it and the Comment
-// affordance stays gated until the content pin lands (TRUNK-154.3).
-interface FileFinderRequest {
-	repo: string;
-	files: TrackedFile[] | null;
-	purpose: FinderPurpose;
-}
+const finder = new FileFinderRequest({
+	repository: activeRepository,
+	available: (purpose) =>
+		purpose === "history" ? historyFinderAvailable : finderAvailable,
+	review: () =>
+		reviewComments.revision === 0
+			? null
+			: {
+					activeReviewId: reviewComments.activeReviewId,
+					shownReviewId: reviewComments.shownReviewId,
+				},
+});
 
-interface FileFinderReview {
-	activeReviewId: string | null;
-	shownReviewId: string | null;
-}
-
-let finder = $state.raw<FileFinderRequest | null>(null);
-let finderReview = $state.raw<FileFinderReview | null>(null);
-
-// The file the finder opened. One that has gone, or has stopped being readable,
+// The file the finder opened. It carries no view oid, so no comment renders
+// against it. One that has gone, or has stopped being readable,
 // drops its lines, which stops the user selecting lines no longer in the file.
 const currentFileDiff = new LiveFileDiff<CurrentFile>({
 	scheduler,
@@ -581,60 +569,6 @@ const currentFileDiff = new LiveFileDiff<CurrentFile>({
 });
 const selectedCurrentFile = $derived(currentFileDiff.selected?.path ?? null);
 
-function restoredFinderReview(): FileFinderReview | null {
-	if (reviewComments.revision === 0) return null;
-
-	return {
-		activeReviewId: reviewComments.activeReviewId,
-		shownReviewId: reviewComments.shownReviewId,
-	};
-}
-
-function finderScopeMatches(request: FileFinderRequest): boolean {
-	if (!repoViewActive || request.repo !== repoPath) return false;
-	if (request.purpose === "history") return historyFinderAvailable;
-
-	return (
-		finderAvailable &&
-		(finderReview === null ||
-			(finderReview.activeReviewId === reviewComments.activeReviewId &&
-				finderReview.shownReviewId === reviewComments.shownReviewId))
-	);
-}
-
-function closeFileFinder() {
-	finder = null;
-	finderReview = null;
-}
-
-async function openFileFinder(purpose: FinderPurpose) {
-	const available =
-		purpose === "history" ? historyFinderAvailable : finderAvailable;
-	if (!available || finder !== null) return;
-
-	const request: FileFinderRequest = {
-		repo: repoPath,
-		files: null,
-		purpose,
-	};
-	finderReview = restoredFinderReview();
-	finder = request;
-
-	try {
-		const files = await safeInvoke<TrackedFile[]>("list_tracked_files", {
-			path: request.repo,
-		});
-		if (finder === request && finderScopeMatches(request)) {
-			finder = { ...request, files };
-		}
-	} catch (e) {
-		if (finder !== request || !finderScopeMatches(request)) return;
-
-		closeFileFinder();
-		reportErrorToast(e, "Could not list this repository's files");
-	}
-}
-
 function openFoundFile(path: string, purpose: FinderPurpose) {
 	if (purpose === "history")
 		pressFileHistory({ side: { type: "workingTree" }, path });
@@ -643,7 +577,7 @@ function openFoundFile(path: string, purpose: FinderPurpose) {
 
 async function openCurrentFile(path: string) {
 	cancelPendingCommitSelection();
-	closeFileFinder();
+	finder.close();
 	const read = currentFileDiff.open({ path });
 	stagingDiff.close();
 	clearCommitFileDiff();
@@ -975,7 +909,7 @@ $effect(() => {
 	untrack(readPressedCommitAgain);
 });
 
-// Diff-in-view navigation (spec 2026-08-18): non-null = mode active. Remembers
+// Diff-in-view navigation: non-null = mode active. Remembers
 // the path last opened (click or auto-open) so a commit switch can reopen it.
 let diffInViewPath = $state<string | null>(null);
 // True only right after a reconciliation lands on a commit with zero files.
@@ -983,7 +917,7 @@ let diffInViewPath = $state<string | null>(null);
 // commitFileDiffs is momentarily stale/empty.
 let commitEmpty = $state(false);
 
-// CommitGraph component ref -- used to call scrollToOid for ref navigation (GRAPH-03)
+// CommitGraph component ref -- used to call scrollToOid for ref navigation
 let commitGraphRef = $state<{
 	openFind(): void;
 	scrollToOid: (oid: string, isStillRequested?: () => boolean) => Promise<void>;
@@ -993,12 +927,12 @@ let commitGraphRef = $state<{
 } | null>(null);
 
 // Gates CommitGraph's first page load on BranchSidebar's stored-visibility read, so
-// the graph never paints open_repo's unfiltered default first (TRUNK-128). Starts
+// the graph never paints open_repo's unfiltered default first. Starts
 // false on every mount -- RepoView is remounted per repoPath via {#key} in App.svelte,
 // so this does not need its own reset effect.
 let refVisibilityResolved = $state(false);
 // Gates the view's first graph, CommitGraph's first page and BranchSidebar's push
-// of the stored set, on this view's repo-changed listener (TRUNK-494).
+// of the stored set, on this view's repo-changed listener.
 let repoListenerSettled = $state(false);
 
 // Rebase editor state
@@ -1096,17 +1030,6 @@ const finderAvailable = $derived(
 	tabActive && reviewActive && reviewPanelShown && !showRebaseEditor,
 );
 const historyFinderAvailable = $derived(tabActive && !showRebaseEditor);
-const finderShown = $derived(finder !== null && finderScopeMatches(finder));
-
-$effect(() => {
-	if (!finder) return;
-
-	if (!finderShown) {
-		closeFileFinder();
-	} else if (finderReview === null) {
-		finderReview = restoredFinderReview();
-	}
-});
 
 let showMergeEditor = $derived(selectedFile?.kind === "conflicted");
 // The graph stays mounted under whatever covers the center pane, as a background
@@ -1169,7 +1092,7 @@ onMount(() => {
 	const registration = listen("file-history-find", () => {
 		if (!mounted || isUpdateFrozen() || keyInDialog()) return;
 
-		void openFileFinder("history");
+		void finder.open("history");
 	}).catch((error: unknown) => {
 		reportErrorToast(error, "Could not register the File History command");
 	});
@@ -1228,7 +1151,7 @@ const diffKind = $derived.by<PanelDiffKind>(() => {
 
 // The new-side path of the file shown in DiffPanel. FileDiff carries only a
 // single (current) path — no old/new pair — so Old-side rename comments match
-// by this new path and otherwise fall to panel-only (plan §6, acceptable v1).
+// by this new path and otherwise fall to panel-only.
 let selectedDiffPath = $derived(
 	selectedCommitFile ?? selectedFile?.path ?? selectedCurrentFile ?? null,
 );
@@ -1261,7 +1184,7 @@ const currentSourceLoading = $derived(
 
 // The payload on screen answers a different content mode than the one asked
 // for, so it is the wrong shape rather than merely old: the viewer hides it
-// instead of keeping it up through the fetch (TRUNK-232).
+// instead of keeping it up through the fetch.
 //
 // Adding the current-file selection here would read a view that is forced to
 // full-file content as one still waiting for the global mode's payload.
@@ -1366,17 +1289,11 @@ let presentation = $derived(
 	),
 );
 
-function toneForThreads(
-	threads: Thread[],
-	filter: ReviewFilter,
-): ReviewTone | null {
-	let tone: ReviewTone | null = null;
-	for (const thread of threads) {
-		const next = badgeToneForThread(thread, filter);
-		if (next !== null) tone = combineReviewTone(tone, next);
-	}
-	return tone;
-}
+// The comments on the whole commit, which its details show.
+const notesOn = (oid: string) =>
+	reviewComments.threads.filter(
+		(thread) => thread.anchor === null && thread.commit_oid === oid,
+	);
 
 // Only the comments governed by the current pane receive the small toolbar
 // badge. The same thread set feeds both its count and its tone.
@@ -1384,40 +1301,19 @@ let currentViewComments = $derived.by<Thread[]>(() => {
 	if (requestedCompare) return [];
 	if (showRebaseEditor) {
 		if (rebaseDiffFile) return rebaseViewComments;
-		if (visibleRebaseDetail) {
-			return reviewComments.threads.filter(
-				(t) => t.anchor === null && t.commit_oid === visibleRebaseDetail?.oid,
-			);
-		}
-		return [];
+		return visibleRebaseDetail ? notesOn(visibleRebaseDetail.oid) : [];
 	}
 	if (showDiff && selectedDiffPath) return viewComments;
-	const selectedCommit = commitDetail;
-	if (selectedCommitOid && selectedCommit) {
-		return reviewComments.threads.filter(
-			(t) => t.anchor === null && t.commit_oid === selectedCommit.oid,
-		);
-	}
+	if (selectedCommitOid && commitDetail) return notesOn(commitDetail.oid);
 	return [];
 });
 
-let inlineCommentCount = $derived(
-	countBadgeThreads(currentViewComments, reviewFilter),
-);
+const viewBadge = $derived(badgeFor(currentViewComments, reviewFilter));
 
-let inlineCommentTone = $derived(
-	toneForThreads(currentViewComments, reviewFilter),
-);
-
-// Total threads in the active review, for the Review button badge — independent
+// Every thread in the active review, for the Review button badge: independent
 // of which pane the user is looking at and of hiding review threads, like the
-// panel it opens. 0 with no threads, so the badge hides.
-let reviewCommentTotal = $derived(
-	countBadgeThreads(reviewComments.threads, threadFilter),
-);
-let reviewCommentTone = $derived(
-	toneForThreads(reviewComments.threads, threadFilter),
-);
+// panel it opens.
+const reviewBadge = $derived(badgeFor(reviewComments.threads, threadFilter));
 
 // Report both counts up through untrack: App's setCommentCounts copies the
 // counts map (`new Map(commentCounts)`) before writing it, so calling the
@@ -1426,11 +1322,13 @@ let reviewCommentTone = $derived(
 // before the untrack callback keeps the report one-way yet re-fires when either
 // count changes.
 $effect(() => {
-	const view = inlineCommentCount;
-	const total = reviewCommentTotal;
-	const viewTone = inlineCommentTone;
-	const totalTone = reviewCommentTone;
-	untrack(() => oncommentcountschange?.({ view, total, viewTone, totalTone }));
+	const counts = {
+		view: viewBadge.count,
+		total: reviewBadge.count,
+		viewTone: viewBadge.tone,
+		totalTone: reviewBadge.tone,
+	};
+	untrack(() => oncommentcountschange?.(counts));
 });
 
 // The topmost row of HEAD's chain is HEAD itself, detached or not, as the WIP
@@ -1619,7 +1517,7 @@ async function loadFullFileForComment(
 function handleWipClick() {
 	if (requestedCompare !== null) comparison.close();
 	clearCommit();
-	// Auto-open right pane if collapsed (LAYOUT-01)
+	// Auto-open right pane if collapsed
 	if (rightPaneCollapsed) {
 		onrightpanecollapsedchange(false);
 	}
@@ -1750,7 +1648,7 @@ async function selectCommitIdempotent(oid: string, file?: CommitFileRequest) {
 	// reset happens in the same turn as the gesture that requested it.
 	if (requestedCompare !== null) comparison.close();
 
-	// Auto-open right pane if collapsed (LAYOUT-01). Review mode has none to open.
+	// Auto-open right pane if collapsed. Review mode has none to open.
 	if (rightPaneCollapsed && !reviewMode) {
 		onrightpanecollapsedchange(false);
 	}
@@ -2018,7 +1916,7 @@ async function navigateToCommit(oid: string) {
 	await commitGraphRef?.scrollToOid(oid, isCurrent);
 }
 
-/** Resolve a ref name or OID to a commit OID, select it, and scroll the graph to it (GRAPH-03). */
+/** Resolve a ref name or OID to a commit OID, select it, and scroll the graph to it. */
 async function handleRefNavigate(refNameOrOid: string) {
 	if (!repoPath) return;
 
@@ -2094,128 +1992,33 @@ $effect(() => {
 	void dirtyCountsRefresh.run();
 });
 
-// Rehydrate the persisted WIP commit draft once, before the first StagingPanel
-// mount. The StagingPanel render is gated on `draftLoaded` (below), since text
-// typed into a form mounted before this resolves would be replaced by the load.
-let commitRecoveryError = $state<string | null>(null);
-const commitRecovery = getCommitDraft(untrack(() => repoPath))
-	.then((d) => {
-		if (d) {
-			commitFormSession.draftSubject = d.subject;
-			commitFormSession.draftBody = d.body;
-		}
-		draftLoaded = true;
-	})
-	.catch((error) => {
-		commitRecoveryError = errorMessage(
-			error,
-			"Could not restore the saved commit draft",
-		);
-		reportErrorToast(error, "Could not restore the saved commit draft");
-	});
-
-const commitDraftTimer = createOwnedTimer();
-let unsavedDraft: CommitDraft | null = null;
-let initialDraftEffect = true;
-$effect(() => {
-	const subject = commitFormSession.draftSubject;
-	const body = commitFormSession.draftBody;
-	if (!draftLoaded) return;
-	if (initialDraftEffect) {
-		initialDraftEffect = false;
-		return;
-	}
-
-	commitDraftTimer.cancel();
-	unsavedDraft = null;
-	if (subject === "" && body === "") {
-		void clearCommitDraft(repoPath).catch((error) =>
-			reportErrorToast(error, "Could not save commit draft"),
-		);
-		return;
-	}
-	unsavedDraft = { subject, body };
-	commitDraftTimer.arm(saveUnsavedDraft, 400);
+const reviewDraft = createReviewDraftRecovery({
+	repository: activeRepository,
+	comments: reviewComments,
+	editors: reviewEditors,
+	open: openCommentedFile,
+	shows: (target, reviewId) =>
+		diffComposerSession === reviewEditors.composer(target, reviewId) &&
+		showDiff &&
+		!currentSourceError,
 });
 
-function saveUnsavedDraft() {
-	const draft = unsavedDraft;
-	unsavedDraft = null;
-	if (draft === null) return;
+async function openCommentedFile(target: ReviewComposerTarget) {
+	if (target.context !== "normal" || !target.filePath)
+		throw new Error("The saved comment view cannot be restored.");
 
-	void setCommitDraft(repoPath, draft).catch((error) =>
-		reportErrorToast(error, "Could not save commit draft"),
-	);
+	if (target.kind === "commit" && target.commitOid) {
+		await selectCommitIdempotent(target.commitOid);
+		await selectCommitFileIdempotent(target.filePath);
+	} else if (target.kind === "staged" || target.kind === "unstaged") {
+		await handleFileSelect(target.filePath, target.kind);
+	} else {
+		await openCurrentFile(target.filePath);
+	}
 }
 
-onDestroy(saveUnsavedDraft);
-
-let reviewRecoveryLoaded = $state(false);
-let reviewRecoveryError = $state<string | null>(null);
-const reviewRecovery = getReviewUpdateSnapshot(untrack(() => repoPath))
-	.then(async (saved) => {
-		if (!saved || !repoViewActive) return;
-		const persisted = await getDraft(repoPath);
-		const expected = saved.captured.anchor;
-		const actual = persisted?.anchor;
-		if (
-			!persisted ||
-			persisted.text !== saved.text ||
-			persisted.whole_file !== (saved.captured.wholeFile === true) ||
-			!actual ||
-			actual.commit_oid !== expected.commit_oid ||
-			actual.file_path !== expected.file_path ||
-			actual.source !== expected.source ||
-			actual.side !== expected.side ||
-			actual.start_line !== expected.start_line ||
-			actual.end_line !== expected.end_line
-		)
-			throw new Error(
-				"The saved update draft differs from the current draft. Both have been retained for recovery.",
-			);
-		await reviewComments.refresh();
-		if (reviewComments.activeReviewId !== saved.reviewId)
-			throw new Error(
-				"Switch back to the draft's original review and reopen this tab to recover it. The draft has been retained.",
-			);
-		const target = saved.target;
-		if (target.context !== "normal" || !target.filePath)
-			throw new Error("The saved comment view cannot be restored.");
-		if (target.kind === "commit" && target.commitOid) {
-			await selectCommitIdempotent(target.commitOid);
-			await selectCommitFileIdempotent(target.filePath);
-		} else if (target.kind === "staged" || target.kind === "unstaged") {
-			await handleFileSelect(target.filePath, target.kind);
-		} else {
-			await openCurrentFile(target.filePath);
-		}
-		if (!repoViewActive) return;
-		await restoreReviewUpdateComposer(reviewEditors, saved);
-		await tick();
-		if (
-			diffComposerSession !== reviewEditors.composer(target, saved.reviewId) ||
-			!showDiff ||
-			currentSourceError
-		)
-			throw new Error(
-				"The saved comment view could not open. The draft has been retained for recovery.",
-			);
-		await clearReviewUpdateSnapshot(repoPath);
-	})
-	.catch((error) => {
-		reviewRecoveryError = errorMessage(
-			error,
-			"Could not restore the saved comment draft",
-		);
-		reportErrorToast(error, "Could not restore the saved comment draft");
-	})
-	.finally(() => {
-		reviewRecoveryLoaded = true;
-	});
-
-void Promise.all([commitRecovery, reviewRecovery]).then(() => {
-	if (repoViewActive)
-		onrecoveryready?.(commitRecoveryError ?? reviewRecoveryError);
+void Promise.all([savedDraft.restored, reviewDraft.finished]).then(() => {
+	if (repoViewActive) onrecoveryready?.(savedDraft.error ?? reviewDraft.error);
 });
 
 registerUpdateParticipant({
@@ -2231,19 +2034,18 @@ registerUpdateParticipant({
 				path,
 				draft,
 				review.generation,
-				draftLoaded,
-				reviewRecoveryLoaded,
+				savedDraft.loaded,
+				reviewDraft.loaded,
 			]),
 			blocker:
-				commitRecoveryError ??
-				(!draftLoaded || !reviewRecoveryLoaded
+				savedDraft.error ??
+				(!savedDraft.loaded || !reviewDraft.loaded
 					? "Wait for saved drafts to finish loading before restarting."
-					: (reviewRecoveryError ??
+					: (reviewDraft.error ??
 						review.blocker ??
 						mergeDraftBlocker(mergePicks, path, "restarting"))),
 			flush: async (permit) => {
-				commitDraftTimer.cancel();
-				unsavedDraft = null;
+				savedDraft.forgetUnsaved();
 				await flushCommitDraftForUpdate(path, draft, permit);
 				await flushReviewComposerForUpdate(path, review.composer, permit);
 			},
@@ -2260,7 +2062,7 @@ function newestGraphRevision(
 }
 
 // Ref publications wait for activation; local changes refresh worktree readers
-// immediately. File-specific diffs exclude writes to unrelated paths (TRUNK-232).
+// immediately. File-specific diffs exclude writes to unrelated paths.
 $effect(() => {
 	const path = repoPath;
 	return subscribeToRepoChanges(path, {
@@ -2702,7 +2504,7 @@ async function handleRebaseStart(
 											{editorNoteSessionFor}
 											onJump={handleReviewJump}
 											onJumpToCommit={handleReviewJumpToCommit}
-											oncommentonfile={() => void openFileFinder("comment")}
+											oncommentonfile={() => void finder.open("comment")}
 											onopenfile={openCurrentFile}
 											headBranch={headBranch ?? null}
 											{tabActive}
@@ -2993,7 +2795,7 @@ async function handleRebaseStart(
 							pagerKeys={tabActive && !reviewMode && !showRebaseEditor}
 							onnavigate={navigateToCommit}
 						/>
-					{:else if draftLoaded}
+					{:else if savedDraft.loaded}
 						{#if unlistedDrafts.length}
 							<section
 								aria-label="Recover merge drafts"
@@ -3262,15 +3064,15 @@ async function handleRebaseStart(
 	</div>
 {/snippet}
 
-{#if finder && finderShown}
-	{@const purpose = finder.purpose}
+{#if finder.shown}
+	{@const { purpose, files } = finder.shown}
 	<FileFinder
-		files={finder.files}
+		{files}
 		commentCounts={presentation.byCurrentFile}
 		commentTallies={presentation.tallyByCurrentFile}
 		{purpose}
 		onselect={(path) => openFoundFile(path, purpose)}
-		onclose={closeFileFinder}
+		onclose={() => finder.close()}
 	/>
 {/if}
 

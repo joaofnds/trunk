@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
 import {
 	ALL_THREADS,
+	badgeFor,
 	badgeToneForThread,
 	combineReviewTone,
-	countBadgeThreads,
 	filterThreads,
 	isSettled,
 	presetOf,
@@ -70,7 +70,7 @@ describe("review filter projection", () => {
 	});
 
 	it("pills only open and addressed threads while every thread shows", () => {
-		expect(countBadgeThreads(threads, ALL_THREADS)).toBe(2);
+		expect(badgeFor(threads, ALL_THREADS)).toEqual({ count: 2, tone: "open" });
 		expect(badgeToneForThread(done, ALL_THREADS)).toBeNull();
 	});
 
