@@ -1,8 +1,42 @@
+import { safeInvoke } from "./invoke.js";
+import { readPreference, savePreferenceForUpdate } from "./preferences.js";
 import type {
 	ReviewComposerTarget,
 	ReviewUpdateComposer,
 } from "./review-composer.svelte.js";
 import type { ReviewEditorStore } from "./review-editors.svelte.js";
+
+const snapshotKey = (repoPath: string) => `update_review_composer:${repoPath}`;
+
+/** The comment that was being written when an update restarted the app. */
+export async function getReviewUpdateSnapshot(
+	repoPath: string,
+): Promise<ReviewUpdateComposer | null> {
+	return readReviewUpdateSnapshot(await readPreference(snapshotKey(repoPath)));
+}
+
+export async function clearReviewUpdateSnapshot(
+	repoPath: string,
+): Promise<void> {
+	await safeInvoke("prefs_set", { key: snapshotKey(repoPath), value: null });
+}
+
+export async function flushReviewComposerForUpdate(
+	repoPath: string,
+	composer: ReviewUpdateComposer | null,
+	permit: string,
+): Promise<void> {
+	if (composer) {
+		await safeInvoke("save_draft", {
+			path: repoPath,
+			text: composer.text,
+			anchor: composer.captured.anchor,
+			wholeFile: composer.captured.wholeFile === true,
+			__updatePermit: permit,
+		});
+	}
+	await savePreferenceForUpdate(snapshotKey(repoPath), composer, permit);
+}
 
 function record(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);

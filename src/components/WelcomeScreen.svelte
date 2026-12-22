@@ -1,12 +1,12 @@
 <script lang="ts">
 import X from "@lucide/svelte/icons/x";
 import { displayPath, repositoryName, repositoryParent } from "../lib/path.js";
-import type { Opening } from "../lib/repository-opens.svelte.js";
 import {
 	getRecentRepos,
 	type RecentRepo,
 	removeRecentRepo,
-} from "../lib/store.js";
+} from "../lib/recent-repos.js";
+import type { Opening } from "../lib/repository-opens.svelte.js";
 import Button from "../lib/ui/Button.svelte";
 import Row from "../lib/ui/Row.svelte";
 import StatusLine from "../lib/ui/StatusLine.svelte";

@@ -68,7 +68,7 @@
 | `RebaseEditor.svelte` | Interactive rebase todo list UI | `src/components/RebaseEditor.svelte` |
 | `MergeEditor.svelte` | Three-way merge conflict editor | `src/components/MergeEditor.svelte` |
 | `invoke.ts` | Wraps `@tauri-apps/api/core invoke`, parses JSON error strings into `TrunkError` | `src/lib/invoke.ts` |
-| `store.ts` | All persistent preferences via `@tauri-apps/plugin-store` (`trunk-prefs.json`) | `src/lib/store.ts` |
+| `preferences.ts` | Reads and saves one preference by its key, and saves the latest of each again before an update restarts the app. Each setting is declared beside the code that uses it, with the check its saved value passes when read | `src/lib/preferences.ts` |
 | `toast.svelte.ts` | Global toast notification state using module-level `$state` | `src/lib/toast.svelte.ts` |
 | `remote-state.svelte.ts` | Per-tab remote operation state (`isRunning`, `error`) | `src/lib/remote-state.svelte.ts` |
 | `undo-redo.svelte.ts` | Undo and redo history for each repository, shared by every tab on it: the branches deleted in Trunk, newest first, and the steps Redo can take again, each naming where HEAD was left. Decides whether Undo puts back a delete or takes back a commit. The backend keeps each delete's settings under the number the history holds | `src/lib/undo-redo.svelte.ts` |
@@ -132,7 +132,7 @@
 **Frontend Library Layer:**
 - Purpose: Pure utilities, IPC wrapper, Svelte reactive stores
 - Location: `src/lib/`
-- Contains: `invoke.ts`, `command-replies.ts` (the type of every command's reply, written from Rust by `just command-replies`), `store.ts`, `toast.svelte.ts`, `remote-state.svelte.ts`, `undo-redo.svelte.ts`, `types.ts`, graph pipeline utilities
+- Contains: `invoke.ts`, `command-replies.ts` (the type of every command's reply, written from Rust by `just command-replies`), `preferences.ts`, `toast.svelte.ts`, `remote-state.svelte.ts`, `undo-redo.svelte.ts`, `types.ts`, graph pipeline utilities
 - Depends on: `@tauri-apps/api/*` plugins
 - Used by: `src/components/`
 
@@ -362,7 +362,7 @@ store revision.
 - `RepoView.svelte` owns: per-repo selection state (selected commit OID, selected file, dirty counts, head branch) — all `$state`
 - `App.svelte` creates a per-tab `RemoteState` through a factory function and passes it as a prop to `RepoView` and `Toolbar`
 - `toast.svelte.ts` keeps module-level `$state` as a lightweight global store, and `undo-redo.svelte.ts` keeps module-level `SvelteMap`s holding one history for each repository path
-- Persistence via `@tauri-apps/plugin-store` (`trunk-prefs.json`) through `src/lib/store.ts`
+- Preferences are saved in `trunk-prefs.json` through `src/lib/preferences.ts`
 
 ## Key Abstractions
 
@@ -466,7 +466,7 @@ each side.
 **Logging:** No structured logging framework — Rust uses `eprintln!` sparingly; frontend uses `console.error` for non-fatal catch blocks.
 **Validation:** Input validation in Rust commands (repo path must be in `RepoState`, OIDs parsed via `git2::Oid::from_str()`). No frontend validation layer.
 **Authentication:** No app-level auth. Foreground Git subprocesses use the user's existing authentication configuration. The background libgit2 worker supports the documented SSH policies and unauthenticated HTTP(S); HTTP(S) authentication challenges return a capability result for manual Fetch.
-**Persistence:** `@tauri-apps/plugin-store` → `trunk-prefs.json` via `src/lib/store.ts`. Covers: recent repos, open tabs, zoom level, pane sizes, column visibility/widths, diff preferences, fetch interval.
+**Persistence:** `trunk-prefs.json` via `src/lib/preferences.ts` and the `prefs_get` and `prefs_set` commands. Covers: recent repos, open tabs, zoom level, pane sizes, column visibility/widths, diff preferences, fetch interval.
 
 ---
 

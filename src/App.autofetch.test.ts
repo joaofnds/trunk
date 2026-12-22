@@ -19,7 +19,6 @@ import { RepositoryReadHost } from "./__tests__/helpers/repository-read-host.js"
 import App from "./App.svelte";
 import type { FetchReport } from "./lib/command-replies.js";
 import { SCHEDULER } from "./lib/scheduler.js";
-import { setFetchIntervalMs } from "./lib/store.js";
 import { _resetToasts } from "./lib/toast.svelte.js";
 
 const fetched: FetchReport = {
@@ -40,7 +39,7 @@ beforeEach(() => {
 		{ id: "tab-1", repoPath: "/repo", repoName: "repo" },
 	]);
 	host.preferences.set("active_tab_id", "tab-1");
-	host.preferences.set("fetch_interval_ms", 0);
+	host.preferences.set("fetch_interval_ms", 60_000);
 	host.seedGraph({
 		commits: [makeCommit({ oid: "restored-oid", summary: "restored commit" })],
 		max_columns: 1,
@@ -98,7 +97,6 @@ describe("App automatic fetch coordination", () => {
 	it("keeps a newer blur event when the initial focus answer arrives late", async () => {
 		const releaseFocus = host.holdCommand("plugin:window|is_focused");
 		await restoreApp();
-		await setFetchIntervalMs(60_000);
 		await host.emit("tauri://blur", null);
 
 		releaseFocus();
@@ -173,7 +171,6 @@ describe("App automatic fetch coordination", () => {
 	it("closes a replaced repository once and fences its pending automatic outcome", async () => {
 		host.preferences.set("recent_repos", [{ path: "/other", name: "other" }]);
 		await restoreApp();
-		await setFetchIntervalMs(60_000);
 		const oldCheck = host.holdNextReply("git_fetch_background");
 		const nextCheck = host.holdNextReply("git_fetch_background");
 		await tick();
@@ -224,7 +221,6 @@ describe("App automatic fetch coordination", () => {
 
 	it("closes the last repository while automatic work is pending", async () => {
 		await restoreApp();
-		await setFetchIntervalMs(60_000);
 		const automatic = host.holdNextReply("git_fetch_background");
 		await tick();
 		clock.advanceBy(60_000);
@@ -243,13 +239,17 @@ describe("App automatic fetch coordination", () => {
 		automatic.release(fetched);
 	});
 
-	it("enables a restored tab from a live preference and sends the queue interval", async () => {
+	it("fetches nothing in the background when the interval is 0", async () => {
+		host.preferences.set("fetch_interval_ms", 0);
 		await restoreApp();
-		clock.advanceBy(180_000);
-		expect(host.count("git_fetch_background")).toBe(0);
 
-		await setFetchIntervalMs(60_000);
-		await tick();
+		clock.advanceBy(180_000);
+
+		expect(host.count("git_fetch_background")).toBe(0);
+	});
+
+	it("fetches a restored tab once the interval passes and sends the queue interval", async () => {
+		await restoreApp();
 		clock.advanceBy(59_999);
 		expect(host.count("git_fetch_background")).toBe(0);
 		clock.advanceBy(1);
@@ -262,7 +262,6 @@ describe("App automatic fetch coordination", () => {
 
 	it("blocks automatic work during manual fetch and resets its deadline after success", async () => {
 		await restoreApp();
-		await setFetchIntervalMs(60_000);
 		const manual = host.holdNextReply("git_fetch");
 		await fetchManually();
 		await manual.entered;
@@ -281,7 +280,6 @@ describe("App automatic fetch coordination", () => {
 
 	it("does not reset an overdue automatic deadline after manual authentication fails", async () => {
 		await restoreApp();
-		await setFetchIntervalMs(60_000);
 		const manual = host.holdNextReply("git_fetch");
 		await fetchManually();
 		await manual.entered;

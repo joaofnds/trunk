@@ -13,7 +13,7 @@ import {
 	withHidden,
 } from "./ref-visibility.js";
 import { enqueueVisibility } from "./ref-visibility-jobs.js";
-import { getRefVisibility, setRefVisibility } from "./store.js";
+import { getRefVisibility, setRefVisibility } from "./saved-ref-visibility.js";
 import { showToast } from "./toast.svelte.js";
 
 interface HiddenRefsView {

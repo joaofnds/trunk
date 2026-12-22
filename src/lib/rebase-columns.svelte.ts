@@ -5,18 +5,40 @@ import { loadedPreference } from "./loaded-preference.svelte.js";
 import { popupMenu } from "./native-menu.js";
 import { followDrag } from "./pointer-drag.js";
 import {
-	DEFAULT_REBASE_VISIBILITY,
-	DEFAULT_REBASE_WIDTHS,
-	getRebaseColumnVisibility,
-	getRebaseColumnWidths,
-	type RebaseColumnWidths,
-	setRebaseColumnVisibility,
-	setRebaseColumnWidths,
-} from "./store.js";
+	preference,
+	savedBoolean,
+	savedNumber,
+	savedRecord,
+} from "./preferences.js";
 import { measureTextWidth, type TextFont } from "./text-measure.js";
 import { showToast } from "./toast.svelte.js";
 
-type Column = keyof RebaseColumnWidths;
+type Column = "sha" | "author" | "date";
+type Widths = Readonly<Record<Column, number>>;
+type Visibility = Readonly<Record<Column, boolean>>;
+
+const DEFAULT_WIDTHS: Widths = { sha: 80, author: 120, date: 100 };
+const EVERY_COLUMN: Visibility = { sha: true, author: true, date: true };
+
+const widthsPreference = preference("rebase_column_widths", (saved): Widths => {
+	const widths = savedRecord(saved);
+	return {
+		sha: savedNumber(widths.sha, DEFAULT_WIDTHS.sha),
+		author: savedNumber(widths.author, DEFAULT_WIDTHS.author),
+		date: savedNumber(widths.date, DEFAULT_WIDTHS.date),
+	};
+});
+const visibilityPreference = preference(
+	"rebase_column_visibility",
+	(saved): Visibility => {
+		const visibility = savedRecord(saved);
+		return {
+			sha: savedBoolean(visibility.sha, true),
+			author: savedBoolean(visibility.author, true),
+			date: savedBoolean(visibility.date, true),
+		};
+	},
+);
 
 /** The columns the user sizes and hides, in the order they are drawn. */
 const COLUMNS: readonly { readonly column: Column; readonly label: string }[] =
@@ -25,15 +47,15 @@ const COLUMNS: readonly { readonly column: Column; readonly label: string }[] =
 		{ column: "author", label: "Author" },
 		{ column: "date", label: "Date" },
 	];
-const WIDEST: RebaseColumnWidths = { sha: 120, author: 400, date: 400 };
+const WIDEST: Widths = { sha: 120, author: 400, date: 400 };
 const HEADER_FONT: TextFont = { family: "sans", weight: 400, sizePx: 11 };
 
 /** The rebase plan's columns, as the user left them. Construct during
  *  component initialisation. */
 export class RebaseColumns {
-	readonly #widths = loadedPreference(DEFAULT_REBASE_WIDTHS);
-	readonly #visibility = loadedPreference(DEFAULT_REBASE_VISIBILITY);
-	readonly #floors: RebaseColumnWidths = $derived.by(() => ({
+	readonly #widths = loadedPreference(DEFAULT_WIDTHS);
+	readonly #visibility = loadedPreference(EVERY_COLUMN);
+	readonly #floors: Widths = $derived.by(() => ({
 		sha: headerWidth("SHA"),
 		author: headerWidth("Author"),
 		date: headerWidth("Date"),
@@ -62,8 +84,8 @@ export class RebaseColumns {
 
 	constructor() {
 		onMount(() => {
-			this.#widths.load(getRebaseColumnWidths, reportUnread);
-			this.#visibility.load(getRebaseColumnVisibility, reportUnread);
+			this.#widths.load(widthsPreference.read, reportUnread);
+			this.#visibility.load(visibilityPreference.read, reportUnread);
 		});
 	}
 
@@ -117,7 +139,7 @@ export class RebaseColumns {
 			...visibility,
 			[column]: !visibility[column],
 		}));
-		void this.#visibility.save(setRebaseColumnVisibility, reportUnsaved);
+		void this.#visibility.save(visibilityPreference.save, reportUnsaved);
 	}
 
 	#resize(column: Column, to: number): void {
@@ -126,7 +148,7 @@ export class RebaseColumns {
 	}
 
 	#saveWidths(): void {
-		void this.#widths.save(setRebaseColumnWidths, reportUnsaved);
+		void this.#widths.save(widthsPreference.save, reportUnsaved);
 	}
 }
 

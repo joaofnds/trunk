@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BackendCall } from "../__tests__/helpers/backend-call.js";
-import { getRecentRepos } from "../lib/store.js";
+import { FakePreferences } from "../__tests__/helpers/fake-preferences.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
 import RecentReposPicker from "./RecentReposPicker.svelte";
 import "../__tests__/helpers/tauri-mock";
@@ -11,53 +11,9 @@ vi.mock("@tauri-apps/api/core", () => ({
 	invoke: vi.fn().mockResolvedValue(undefined),
 }));
 
-/** A Fake of the saved choice to show hidden folders, which shows a change
- *  at once and then saves it, as the store's shared preferences do. */
-const hiddenFolders = vi.hoisted(() => {
-	type Snapshot = { value: boolean; resolved: boolean };
-	const watchers = new Set<(snapshot: Snapshot) => void>();
-	let shown = false;
-	let saving: "works" | "fails" = "works";
-
-	function show(next: boolean) {
-		shown = next;
-		for (const watch of watchers) watch({ value: shown, resolved: true });
-	}
-
-	return {
-		preference: {
-			subscribe(watch: (snapshot: Snapshot) => void) {
-				watch({ value: shown, resolved: true });
-				watchers.add(watch);
-				return () => watchers.delete(watch);
-			},
-		},
-		async change(next: boolean) {
-			show(next);
-			if (saving === "fails") throw new Error("the disk is full");
-		},
-		get shown() {
-			return shown;
-		},
-		failSaving() {
-			saving = "fails";
-		},
-		reset() {
-			shown = false;
-			saving = "works";
-		},
-	};
-});
-
-vi.mock("../lib/store.js", () => ({
-	getRecentRepos: vi.fn().mockResolvedValue([]),
-	removeRecentRepo: vi.fn().mockResolvedValue(undefined),
-	hiddenFoldersPreference: hiddenFolders.preference,
-	changeHiddenFoldersShown: hiddenFolders.change,
-}));
-
+let preferences: FakePreferences;
 beforeEach(() => {
-	hiddenFolders.reset();
+	preferences = new FakePreferences();
 	_resetToasts();
 });
 
@@ -66,10 +22,20 @@ const twoRepos = [
 	{ name: "dotfiles", path: "/Users/test/code/dotfiles" },
 ];
 
+/** Has the backend answer the preferences from the fake, and any other command
+ *  from `backend`. */
+function answerWith(backend: BackendCall) {
+	vi.mocked<BackendCall>(invoke).mockImplementation((command, args = {}) =>
+		command.startsWith("prefs_")
+			? preferences.answer(command, args)
+			: backend(command, args),
+	);
+}
+
 /** Has `invoke` answer each command from `answers`, a Mac's recent
  *  repositories by the Mac's name, and any other command with `otherwise`. */
 function answering(answers: Record<string, unknown>, otherwise?: unknown) {
-	vi.mocked<BackendCall>(invoke).mockImplementation(async (command, args) => {
+	answerWith(async (command, args) => {
 		if (command === "machine_recent_repositories")
 			return answers[(args as { machine: string }).machine];
 		return command in answers ? answers[command] : otherwise;
@@ -90,7 +56,6 @@ function mount(
 
 describe("RecentReposPicker", () => {
 	it("offers Open Repository as the primary action when nothing is recent", async () => {
-		vi.mocked(getRecentRepos).mockResolvedValue([]);
 		mount();
 
 		expect(await screen.findByText("Open Repository")).toHaveClass("bg-accent");
@@ -105,7 +70,7 @@ describe("RecentReposPicker", () => {
 	});
 
 	it("takes the focus in its search field once the recents load", async () => {
-		vi.mocked(getRecentRepos).mockResolvedValue(twoRepos);
+		preferences.saved.set("recent_repos", twoRepos);
 		mount();
 
 		await screen.findAllByRole("option");
@@ -116,7 +81,7 @@ describe("RecentReposPicker", () => {
 	});
 
 	it("lists each recent repository as an option", async () => {
-		vi.mocked(getRecentRepos).mockResolvedValue(twoRepos);
+		preferences.saved.set("recent_repos", twoRepos);
 		mount();
 
 		const options = await screen.findAllByRole("option");
@@ -128,7 +93,7 @@ describe("RecentReposPicker", () => {
 	});
 
 	it("lists a recent repository it could not open, as an unplugged drive leaves it", async () => {
-		vi.mocked(getRecentRepos).mockResolvedValue(twoRepos);
+		preferences.saved.set("recent_repos", twoRepos);
 		answering(noTailscale, false);
 		mount();
 
@@ -141,7 +106,7 @@ describe("RecentReposPicker", () => {
 	});
 
 	it("picks the option that is clicked", async () => {
-		vi.mocked(getRecentRepos).mockResolvedValue(twoRepos);
+		preferences.saved.set("recent_repos", twoRepos);
 		const onpick = vi.fn();
 		mount({ onpick });
 
@@ -154,7 +119,7 @@ describe("RecentReposPicker", () => {
 
 	it("finds a recent repository by the letters of its folders and name, as fzf does", async () => {
 		const lms = { name: "api", path: "/Users/test/code/livefire/lms/api" };
-		vi.mocked(getRecentRepos).mockResolvedValue([...twoRepos, lms]);
+		preferences.saved.set("recent_repos", [...twoRepos, lms]);
 		mount();
 		const field = await screen.findByRole("textbox", {
 			name: "Search recent repositories",
@@ -169,7 +134,7 @@ describe("RecentReposPicker", () => {
 	});
 
 	it("marks the letters the search matches in a recent repository's name and path", async () => {
-		vi.mocked(getRecentRepos).mockResolvedValue(twoRepos);
+		preferences.saved.set("recent_repos", twoRepos);
 		mount();
 		const field = await screen.findByRole("textbox", {
 			name: "Search recent repositories",
@@ -185,7 +150,6 @@ describe("RecentReposPicker", () => {
 	});
 
 	it("requests a folder choice when its Open Repository button is clicked", async () => {
-		vi.mocked(getRecentRepos).mockResolvedValue([]);
 		const onpick = vi.fn();
 		mount({ onpick });
 
@@ -204,7 +168,7 @@ describe("RecentReposPicker", () => {
 	});
 
 	it("leaves Enter to an input method that is composing", async () => {
-		vi.mocked(getRecentRepos).mockResolvedValue(twoRepos);
+		preferences.saved.set("recent_repos", twoRepos);
 		const onpick = vi.fn();
 		mount({ onpick });
 		const field = screen.getByRole("textbox", {
@@ -243,7 +207,7 @@ describe("RecentReposPicker", () => {
 		};
 
 		it("lists each Mac below the recent repositories with how it stands", async () => {
-			vi.mocked(getRecentRepos).mockResolvedValue(twoRepos);
+			preferences.saved.set("recent_repos", twoRepos);
 			answering(twoMacs);
 			mount();
 
@@ -265,7 +229,7 @@ describe("RecentReposPicker", () => {
 		});
 
 		it("opens a repository on a sharing Mac in a tab once the Mac is chosen", async () => {
-			vi.mocked(getRecentRepos).mockResolvedValue(twoRepos);
+			preferences.saved.set("recent_repos", twoRepos);
 			answering(twoMacs);
 			const onpick = vi.fn();
 			mount({ onpick });
@@ -284,7 +248,7 @@ describe("RecentReposPicker", () => {
 		});
 
 		it("marks the letters the search matches in a sharing Mac's repository", async () => {
-			vi.mocked(getRecentRepos).mockResolvedValue(twoRepos);
+			preferences.saved.set("recent_repos", twoRepos);
 			answering(twoMacs);
 			mount();
 			await fireEvent.click(
@@ -301,7 +265,7 @@ describe("RecentReposPicker", () => {
 		});
 
 		it("goes back to every Mac on Backspace in an empty search, and stays open", async () => {
-			vi.mocked(getRecentRepos).mockResolvedValue(twoRepos);
+			preferences.saved.set("recent_repos", twoRepos);
 			answering(twoMacs);
 			const onclose = vi.fn();
 			mount({ onclose });
@@ -323,7 +287,7 @@ describe("RecentReposPicker", () => {
 		});
 
 		it("does not go into a Mac that is not sharing", async () => {
-			vi.mocked(getRecentRepos).mockResolvedValue(twoRepos);
+			preferences.saved.set("recent_repos", twoRepos);
 			answering(twoMacs);
 			mount();
 
@@ -337,9 +301,9 @@ describe("RecentReposPicker", () => {
 		});
 
 		it("reconnects to a Mac it lost once the Mac is chosen, and lists it again", async () => {
-			vi.mocked(getRecentRepos).mockResolvedValue(twoRepos);
+			preferences.saved.set("recent_repos", twoRepos);
 			let reconnected = false;
-			vi.mocked<BackendCall>(invoke).mockImplementation(async (command) => {
+			answerWith(async (command) => {
 				if (command === "list_macs") return twoMacs.list_macs;
 				if (command === "reconnect_machine") reconnected = true;
 				if (command === "machine_recent_repositories")
@@ -357,7 +321,7 @@ describe("RecentReposPicker", () => {
 		});
 
 		it("says why it lists no Mac where Tailscale cannot list them", async () => {
-			vi.mocked(getRecentRepos).mockResolvedValue(twoRepos);
+			preferences.saved.set("recent_repos", twoRepos);
 			answering({ list_macs: { kind: "no_magic_dns" } });
 			mount();
 
@@ -367,7 +331,6 @@ describe("RecentReposPicker", () => {
 		});
 
 		it("lists the Macs where this Mac has no recent repository", async () => {
-			vi.mocked(getRecentRepos).mockResolvedValue([]);
 			answering(twoMacs);
 			mount();
 
@@ -437,22 +400,20 @@ describe("RecentReposPicker", () => {
 		 *  records the folders it is asked for. */
 		function sharingFolders(answer = (key: string) => folders[key]) {
 			asked = [];
-			vi.mocked<BackendCall>(invoke).mockImplementation(
-				async (command, args) => {
-					if (command === "list_macs") return macs;
-					if (command === "machine_recent_repositories")
-						return { kind: "sharing", repositories: [], dropped: 0 };
-					if (command === "machine_folder") {
-						const named = (args as { folder: string }).folder;
-						asked.push(named);
-						return answer(named);
-					}
-				},
-			);
+			answerWith(async (command, args) => {
+				if (command === "list_macs") return macs;
+				if (command === "machine_recent_repositories")
+					return { kind: "sharing", repositories: [], dropped: 0 };
+				if (command === "machine_folder") {
+					const named = (args as { folder: string }).folder;
+					asked.push(named);
+					return answer(named);
+				}
+			});
 		}
 
 		async function browseHome() {
-			vi.mocked(getRecentRepos).mockResolvedValue(twoRepos);
+			preferences.saved.set("recent_repos", twoRepos);
 			const onpick = vi.fn();
 			mount({ onpick });
 			await browseFromTheMac();
@@ -647,11 +608,11 @@ describe("RecentReposPicker", () => {
 
 			expect(toggle).toHaveAttribute("aria-pressed", "true");
 			expect(screen.getByRole("option", { name: /\.t3/ })).toBeInTheDocument();
-			expect(hiddenFolders.shown).toBe(true);
+			expect(preferences.saved.get("picker_hidden_folders")).toBe(true);
 		});
 
 		it("shows the hidden folders from the start where the user last showed them", async () => {
-			await hiddenFolders.change(true);
+			preferences.saved.set("picker_hidden_folders", true);
 			sharingFolders();
 			await browseHome();
 
@@ -660,7 +621,7 @@ describe("RecentReposPicker", () => {
 
 		it("keeps showing the hidden folders when it opens again", async () => {
 			sharingFolders();
-			vi.mocked(getRecentRepos).mockResolvedValue(twoRepos);
+			preferences.saved.set("recent_repos", twoRepos);
 			const { rerender } = mount();
 			await browseFromTheMac();
 			await fireEvent.click(
@@ -675,7 +636,7 @@ describe("RecentReposPicker", () => {
 		});
 
 		it("says so when it cannot save the choice to show hidden folders", async () => {
-			hiddenFolders.failSaving();
+			preferences.failNextWriteTo("picker_hidden_folders");
 			sharingFolders();
 			await browseHome();
 
@@ -779,7 +740,7 @@ describe("RecentReposPicker", () => {
 					return new Promise((resolve) => (answerHome = resolve));
 				return key === "/Users/ada" ? home : folders[key];
 			});
-			vi.mocked(getRecentRepos).mockResolvedValue(twoRepos);
+			preferences.saved.set("recent_repos", twoRepos);
 			mount();
 			await fireEvent.click(
 				await screen.findByRole("option", { name: /m5p.*Sharing/ }),

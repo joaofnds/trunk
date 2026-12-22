@@ -1,5 +1,6 @@
 import { untrack } from "svelte";
 import { fromStore } from "svelte/store";
+import { columnVisibilityPreference } from "./column-visibility.js";
 import {
 	authorContentWidth,
 	type ColumnWidths,
@@ -20,11 +21,7 @@ import type { GraphCommit } from "./command-replies.js";
 import { LANE_WIDTH } from "./graph-constants.js";
 import { pageFonts } from "./page-fonts.svelte.js";
 import { followDrag } from "./pointer-drag.js";
-import {
-	columnVisibilityPreference,
-	loadUserWidths,
-	saveUserWidths,
-} from "./store.js";
+import { loadUserWidths, saveUserWidths } from "./saved-column-widths.js";
 import { measureTextWidth } from "./text-measure.js";
 import { showToast } from "./toast.svelte.js";
 

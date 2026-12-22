@@ -1,10 +1,10 @@
 import { onDestroy, onMount, untrack } from "svelte";
 import { AutofetchScheduler } from "./autofetch.js";
 import type { AutofetchReport } from "./autofetch-status.js";
+import { fetchIntervalPreference } from "./fetch-interval.js";
 import { safeInvoke } from "./invoke.js";
 import { perfEnabled, record } from "./perf.js";
 import type { Scheduler } from "./scheduler.js";
-import { getFetchIntervalMs, subscribeFetchInterval } from "./store.js";
 import type { WindowTabs } from "./window-tabs.svelte.js";
 
 interface TabAutofetchView {
@@ -28,16 +28,9 @@ export class TabAutofetch {
 		);
 
 		onMount(() => {
-			let chosen = false;
-			const unsubscribe = subscribeFetchInterval((ms) => {
-				chosen = true;
-				this.#schedule.setInterval(ms);
-			});
-			void getFetchIntervalMs().then((ms) => {
-				if (!chosen) this.#schedule.setInterval(ms);
-			});
-
-			return unsubscribe;
+			void fetchIntervalPreference
+				.read()
+				.then((ms) => this.#schedule.setInterval(ms));
 		});
 		$effect(() => {
 			const { tabs } = view;

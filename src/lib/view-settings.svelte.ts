@@ -1,7 +1,7 @@
 import { onMount } from "svelte";
+import { contentModePreference } from "./diff-mode-preferences.js";
 import { DiffPreferences } from "./diff-preferences.svelte.js";
 import { loadFonts } from "./font-settings.js";
-import { getDiffContentMode, setDiffContentMode } from "./store.js";
 import { showToast } from "./toast.svelte.js";
 import type { ContentMode } from "./types.js";
 
@@ -50,7 +50,7 @@ export class ViewSettings {
 		this.#contentModeChosen = true;
 		this.#contentMode = mode;
 		try {
-			await setDiffContentMode(mode);
+			await contentModePreference.save(mode);
 		} catch {
 			showToast("Could not save diff content mode", "error");
 		}
@@ -58,7 +58,7 @@ export class ViewSettings {
 
 	async #loadContentMode(): Promise<void> {
 		try {
-			const saved = await getDiffContentMode();
+			const saved = await contentModePreference.read();
 			if (!this.#contentModeChosen) this.#contentMode = saved;
 		} catch {
 			showToast("Could not load diff content mode", "error");

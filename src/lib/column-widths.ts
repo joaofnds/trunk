@@ -1,3 +1,4 @@
+import type { ColumnVisibility } from "./column-visibility.js";
 import type { GraphCommit } from "./command-replies.js";
 import {
 	COLUMN_PADDING_X,
@@ -7,7 +8,6 @@ import {
 } from "./graph-constants.js";
 import { refRowChrome, rowPill } from "./ref-pill-data.js";
 import { WIDEST_LABELS } from "./relative-time.js";
-import type { ColumnVisibility } from "./store.js";
 import type { MeasureText, TextFont } from "./text-measure.js";
 import type { GraphDisplaySettings } from "./types.js";
 

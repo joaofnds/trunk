@@ -9,8 +9,8 @@ import {
 	layOutText,
 	restoreTextLayout,
 } from "../__tests__/helpers/text-layout.js";
+import type { ColumnVisibility } from "../lib/column-visibility.js";
 import { exactLabel } from "../lib/relative-time.js";
-import type { ColumnVisibility } from "../lib/store";
 import { SHOW_DELAY_MS } from "../lib/tooltip.js";
 import type { WipStats } from "../lib/types";
 

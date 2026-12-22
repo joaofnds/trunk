@@ -37,13 +37,9 @@ import {
 	nextHighlightedIdx,
 	pickerKeyAction,
 } from "../lib/recent-picker-keys.js";
+import { getRecentRepos, type RecentRepo } from "../lib/recent-repos.js";
 import { relativeLabel } from "../lib/relative-time.js";
-import {
-	changeHiddenFoldersShown,
-	getRecentRepos,
-	hiddenFoldersPreference,
-	type RecentRepo,
-} from "../lib/store.js";
+import { hiddenFoldersPreference } from "../lib/shared-settings.js";
 import { showToast } from "../lib/toast.svelte.js";
 import Button from "../lib/ui/Button.svelte";
 import Dialog from "../lib/ui/Dialog.svelte";
@@ -223,9 +219,12 @@ function enter(path: string) {
 }
 
 function toggleHidden() {
-	void changeHiddenFoldersShown(!showHidden).catch(() => {
-		showToast("Could not save the hidden folders setting", "error");
-	});
+	const shown = !showHidden;
+	void hiddenFoldersPreference
+		.update(() => shown)
+		.catch(() => {
+			showToast("Could not save the hidden folders setting", "error");
+		});
 }
 
 function choose(item: Item) {

@@ -50,9 +50,9 @@ import { ReviewJumps } from "./review-jump.svelte.js";
 import { sameData } from "./same-data.js";
 import { createSavedCommitDraft } from "./saved-commit-draft.svelte.js";
 import { getScheduler } from "./scheduler.js";
+import { treeViewPreference } from "./shared-settings.js";
 import type { ShownFile } from "./shown-file.js";
 import { StagingSelection } from "./staging-selection.svelte.js";
-import { changeTreeViewEnabled, treeViewPreference } from "./store.js";
 import { diffTakesComments } from "./takes-comments.js";
 import { showToast } from "./toast.svelte.js";
 import type {
@@ -303,9 +303,12 @@ export class RepoWorkspace {
 	}
 
 	readonly toggleTreeView = (): void => {
-		void changeTreeViewEnabled(!this.treeView).catch(() => {
-			showToast("Could not save the file view setting", "error");
-		});
+		const tree = !this.treeView;
+		void treeViewPreference
+			.update(() => tree)
+			.catch(() => {
+				showToast("Could not save the file view setting", "error");
+			});
 	};
 
 	/** What every read of a diff asks for. */

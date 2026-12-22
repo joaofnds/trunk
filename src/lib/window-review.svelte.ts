@@ -1,9 +1,22 @@
 import { onMount } from "svelte";
 import { loadedPreference } from "./loaded-preference.svelte.js";
+import {
+	type Preference,
+	readPreference,
+	savePreference,
+} from "./preferences.js";
 import { ALL_THREADS } from "./review-filter.js";
-import { getReviewThreadsHidden, setReviewThreadsHidden } from "./store.js";
 import { showToast } from "./toast.svelte.js";
 import type { ThreadFilter } from "./types.js";
+
+const HIDDEN_KEY = "review_filter";
+
+/** Whether review threads are hidden. The key once held which threads show,
+ *  and every answer but "none" showed some. */
+const threadsHiddenPreference: Preference<boolean> = {
+	read: async () => (await readPreference(HIDDEN_KEY)) === "none",
+	save: (hidden) => savePreference(HIDDEN_KEY, hidden ? "none" : "all"),
+};
 
 /** Whether the window is reviewing, and which review threads every tab shows.
  *  Construct during component initialisation. */
@@ -19,7 +32,7 @@ export class WindowReview {
 
 	constructor() {
 		onMount(() =>
-			this.#threadsHidden.load(getReviewThreadsHidden, () =>
+			this.#threadsHidden.load(threadsHiddenPreference.read, () =>
 				showToast("Could not load hidden review threads", "error"),
 			),
 		);
@@ -33,7 +46,7 @@ export class WindowReview {
 	async hideThreads(hidden: boolean): Promise<void> {
 		this.#threadsHidden.choose(hidden);
 		try {
-			await setReviewThreadsHidden(hidden);
+			await threadsHiddenPreference.save(hidden);
 		} catch {
 			showToast("Could not save hidden review threads", "error");
 		}

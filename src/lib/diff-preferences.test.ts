@@ -1,25 +1,56 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { FakePreferences } from "../__tests__/helpers/fake-preferences.js";
 import { PLAIN_DETECTION } from "./blame-options.js";
-import type { CommandName } from "./invoke.js";
+import { DiffPreferences } from "./diff-preferences.svelte.js";
 import type { Detection } from "./line-author.js";
-
-const saved = vi.hoisted(() => new Map<string, unknown>());
-
-vi.mock("@tauri-apps/api/core", () => ({
-	invoke: (command: CommandName, args: { key: string; value?: unknown }) => {
-		if (command === "prefs_set") saved.set(args.key, args.value);
-		return Promise.resolve(saved.get(args.key) ?? null);
-	},
-}));
-
-const { DiffPreferences } = await import("./diff-preferences.svelte.js");
 
 const WITH_MOVES: Detection = { ...PLAIN_DETECTION, moves: true };
 
+let preferences: FakePreferences;
+beforeEach(() => {
+	preferences = FakePreferences.install();
+});
+
 describe("DiffPreferences", () => {
-	beforeEach(() => {
-		saved.clear();
+	it("starts from its defaults", async () => {
+		expect(await DiffPreferences.load()).toMatchObject({
+			layoutMode: "inline",
+			renderMode: "source",
+			contextLines: 3,
+			ignoreWhitespace: false,
+			showInvisibles: false,
+			wordWrap: false,
+			lineCredit: true,
+		});
 	});
+
+	it("comes back as the user left it", async () => {
+		const before = await DiffPreferences.load();
+		before.changeLayoutMode("split");
+		before.changeRenderMode("rendered");
+		before.changeIgnoreWhitespace(true);
+		before.changeShowInvisibles(true);
+		before.changeWordWrap(true);
+		before.changeLineCredit(false);
+
+		expect(await DiffPreferences.load()).toMatchObject({
+			layoutMode: "split",
+			renderMode: "rendered",
+			ignoreWhitespace: true,
+			showInvisibles: true,
+			wordWrap: true,
+			lineCredit: false,
+		});
+	});
+
+	it.each([0.5, -1, "5", 2 ** 32])(
+		"shows three lines of context for a saved %s",
+		async (saved) => {
+			preferences.saved.set("diff_context_lines", saved);
+
+			expect((await DiffPreferences.load()).contextLines).toBe(3);
+		},
+	);
 
 	describe("what blame looks past", () => {
 		it("is nothing in a repository the reader set none in", () => {
@@ -29,13 +60,13 @@ describe("DiffPreferences", () => {
 		});
 
 		it("changes in the one repository it is set in", () => {
-			const preferences = DiffPreferences.defaults();
+			const settings = DiffPreferences.defaults();
 
-			preferences.changeBlameDetection("/a", WITH_MOVES);
+			settings.changeBlameDetection("/a", WITH_MOVES);
 
 			expect([
-				preferences.blameDetection("/a"),
-				preferences.blameDetection("/b"),
+				settings.blameDetection("/a"),
+				settings.blameDetection("/b"),
 			]).toEqual([WITH_MOVES, PLAIN_DETECTION]);
 		});
 
@@ -54,14 +85,14 @@ describe("DiffPreferences", () => {
 		});
 
 		it("are left out of the one repository the reader leaves them out of", () => {
-			const preferences = DiffPreferences.defaults();
+			const settings = DiffPreferences.defaults();
 
-			preferences.leaveIgnoreListsOut("/a");
+			settings.leaveIgnoreListsOut("/a");
 
-			expect([
-				preferences.ignoreLists("/a"),
-				preferences.ignoreLists("/b"),
-			]).toEqual(["leftOut", "applied"]);
+			expect([settings.ignoreLists("/a"), settings.ignoreLists("/b")]).toEqual([
+				"leftOut",
+				"applied",
+			]);
 		});
 
 		it("apply again at the next launch", async () => {

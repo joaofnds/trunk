@@ -1,3 +1,4 @@
+import { setImmediate as settled } from "node:timers/promises";
 import {
 	fireEvent,
 	render,
@@ -18,6 +19,8 @@ import {
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import DiffPanel from "../__tests__/helpers/controlled-diff-panel.svelte";
 import { creditsReply } from "../__tests__/helpers/credits-reply.js";
+// Shared Tauri mock
+import { FakePreferences } from "../__tests__/helpers/fake-preferences.js";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub";
 import { aMarkup } from "../__tests__/helpers/markup.js";
 import { nativeMenus } from "../__tests__/helpers/native-menu-fake.js";
@@ -59,8 +62,6 @@ import { createRemoteState } from "../lib/remote-state.svelte.js";
 import { ReviewEditorStore } from "../lib/review-editors.svelte.js";
 import type { ShownFile } from "../lib/shown-file.js";
 import type { ReviewFilter } from "../lib/types.js";
-
-// Shared Tauri mock
 import "../__tests__/helpers/tauri-mock";
 import { commentingDiff } from "../__tests__/helpers/review-props.js";
 import type { StagingAction } from "../lib/working-tree-file.js";
@@ -72,11 +73,10 @@ import PullDropdown from "./PullDropdown.svelte";
 beforeEach(() => stubLayout({ width: 900, height: 400 }));
 afterEach(restoreLayout);
 
-// The test host mounts the panel only once the store mock's settings promises
-// resolve, the way App waits for the saved settings.
+// The test host mounts the panel only once the saved settings are read, the way
+// App waits for them.
 async function flushPrefs() {
-	await Promise.resolve();
-	await Promise.resolve();
+	await settled();
 	await tick();
 }
 
@@ -130,22 +130,30 @@ function fullFileGutterOf(text: string): HTMLElement {
 
 // Mock invoke and toast for hunk staging operations. Every command resolves to
 // undefined; tests that need a return value override safeInvoke per case.
-const { backendReply } = vi.hoisted(() => {
-	const lineActions = new Set([
-		"stage_hunk",
-		"unstage_hunk",
-		"discard_hunk",
-		"stage_lines",
-		"unstage_lines",
-		"discard_lines",
-	]);
-	return {
-		backendReply: (command: CommandName) =>
-			Promise.resolve(
-				lineActions.has(command) ? { file_still_changed: true } : undefined,
-			),
-	};
+const LINE_ACTIONS = new Set([
+	"stage_hunk",
+	"unstage_hunk",
+	"discard_hunk",
+	"stage_lines",
+	"unstage_lines",
+	"discard_lines",
+]);
+const preferences = new FakePreferences();
+beforeEach(() => {
+	preferences.saved.clear();
+	vi.mocked(safeInvoke).mockImplementation(backendReply);
 });
+
+function backendReply(
+	command: CommandName,
+	args: Record<string, unknown> = {},
+): Promise<unknown> {
+	if (command.startsWith("prefs_")) return preferences.answer(command, args);
+
+	return Promise.resolve(
+		LINE_ACTIONS.has(command) ? { file_still_changed: true } : undefined,
+	);
+}
 
 vi.mock("../lib/invoke.js", async () => {
 	const actual =
@@ -154,68 +162,15 @@ vi.mock("../lib/invoke.js", async () => {
 		);
 	return {
 		...actual,
-		safeInvoke: vi.fn(backendReply),
+		safeInvoke: vi.fn((command: CommandName, args?: Record<string, unknown>) =>
+			backendReply(command, args),
+		),
 	};
 });
 
 vi.mock("../lib/toast.svelte.js", () => ({
 	showToast: vi.fn(),
 }));
-
-vi.mock("../lib/store.js", () => {
-	let currentContentMode = "hunk";
-	let currentLayoutMode = "inline";
-	let currentIgnoreWhitespace = false;
-	let currentShowInvisibles = false;
-	let currentWordWrap = false;
-	let currentLineCredit = true;
-	let currentRenderMode = "source";
-	return {
-		getRenderMode: vi.fn(() => Promise.resolve(currentRenderMode)),
-		setRenderMode: vi.fn((mode: string) => {
-			currentRenderMode = mode;
-			return Promise.resolve(undefined);
-		}),
-		getDiffContextLines: vi.fn(() => Promise.resolve(3)),
-		getDiffContentMode: vi.fn(() => Promise.resolve(currentContentMode)),
-		setDiffContentMode: vi.fn((mode: string) => {
-			currentContentMode = mode;
-			return Promise.resolve(undefined);
-		}),
-		getDiffLayoutMode: vi.fn(() => Promise.resolve(currentLayoutMode)),
-		setDiffLayoutMode: vi.fn((mode: string) => {
-			currentLayoutMode = mode;
-			return Promise.resolve(undefined);
-		}),
-		getDiffIgnoreWhitespace: vi.fn(() =>
-			Promise.resolve(currentIgnoreWhitespace),
-		),
-		setDiffIgnoreWhitespace: vi.fn((v: boolean) => {
-			currentIgnoreWhitespace = v;
-			return Promise.resolve(undefined);
-		}),
-		getDiffShowInvisibles: vi.fn(() => Promise.resolve(currentShowInvisibles)),
-		setDiffShowInvisibles: vi.fn((v: boolean) => {
-			currentShowInvisibles = v;
-			return Promise.resolve(undefined);
-		}),
-		getDiffWordWrap: vi.fn(() => Promise.resolve(currentWordWrap)),
-		setDiffWordWrap: vi.fn((v: boolean) => {
-			currentWordWrap = v;
-			return Promise.resolve(undefined);
-		}),
-		getBlameDetections: vi.fn(() => Promise.resolve({})),
-		setBlameDetections: vi.fn(() => Promise.resolve(undefined)),
-		getDiffLineCredit: vi.fn(() => Promise.resolve(currentLineCredit)),
-		setDiffLineCredit: vi.fn((shown: boolean) => {
-			currentLineCredit = shown;
-			return Promise.resolve(undefined);
-		}),
-		addRecentRepo: vi.fn().mockResolvedValue(undefined),
-		getRecentRepos: vi.fn().mockResolvedValue([]),
-		removeRecentRepo: vi.fn().mockResolvedValue(undefined),
-	};
-});
 
 const testDiff: FileDiff = {
 	path: "src/main.ts",
@@ -1666,13 +1621,6 @@ describe("DiffPanel", () => {
 	// ---- DISP-01: Line number gutter tests ----
 
 	it("renders line numbers in gutter for context lines", async () => {
-		const storeMock = await import("../lib/store.js");
-		vi.mocked(storeMock.getDiffContentMode).mockImplementation(() =>
-			Promise.resolve("hunk"),
-		);
-		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-			Promise.resolve("inline"),
-		);
 		const { container } = render(DiffPanel, {
 			props: {
 				...commentingDiff,
@@ -1698,13 +1646,6 @@ describe("DiffPanel", () => {
 	});
 
 	it("shows only new line number for Add lines", async () => {
-		const storeMock = await import("../lib/store.js");
-		vi.mocked(storeMock.getDiffContentMode).mockImplementation(() =>
-			Promise.resolve("hunk"),
-		);
-		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-			Promise.resolve("inline"),
-		);
 		const { container } = render(DiffPanel, {
 			props: {
 				...commentingDiff,
@@ -1725,13 +1666,6 @@ describe("DiffPanel", () => {
 	});
 
 	it("shows only old line number for Delete lines", async () => {
-		const storeMock = await import("../lib/store.js");
-		vi.mocked(storeMock.getDiffContentMode).mockImplementation(() =>
-			Promise.resolve("hunk"),
-		);
-		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-			Promise.resolve("inline"),
-		);
 		const { container } = render(DiffPanel, {
 			props: {
 				...commentingDiff,
@@ -1826,13 +1760,6 @@ describe("diff-utils", () => {
 
 describe("VIEW-04: Full file view", () => {
 	it("renders all lines as continuous document without hunk headers", async () => {
-		const storeMock = await import("../lib/store.js");
-		vi.mocked(storeMock.getDiffContentMode).mockImplementation(() =>
-			Promise.resolve("hunk"),
-		);
-		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-			Promise.resolve("inline"),
-		);
 		const { container } = render(DiffPanel, {
 			props: {
 				...commentingDiff,
@@ -1851,13 +1778,6 @@ describe("VIEW-04: Full file view", () => {
 	});
 
 	it("shows line numbers in gutter for full file view", async () => {
-		const storeMock = await import("../lib/store.js");
-		vi.mocked(storeMock.getDiffContentMode).mockImplementation(() =>
-			Promise.resolve("hunk"),
-		);
-		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-			Promise.resolve("inline"),
-		);
 		const { container } = render(DiffPanel, {
 			props: {
 				...commentingDiff,
@@ -1880,13 +1800,6 @@ describe("VIEW-04: Full file view", () => {
 	});
 
 	it("does not show staging buttons in full file view", async () => {
-		const storeMock = await import("../lib/store.js");
-		vi.mocked(storeMock.getDiffContentMode).mockImplementation(() =>
-			Promise.resolve("hunk"),
-		);
-		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-			Promise.resolve("inline"),
-		);
 		render(DiffPanel, {
 			props: {
 				...commentingDiff,
@@ -1955,17 +1868,7 @@ describe("VIEW-04: a large full-file payload", () => {
 
 describe("TRUNK-73: staging carries the view's diff options", () => {
 	async function renderWithIgnoreWhitespace() {
-		const storeMock = await import("../lib/store.js");
-		// Reset modes to inline+hunk (previous tests may have changed them)
-		vi.mocked(storeMock.getDiffContentMode).mockImplementation(() =>
-			Promise.resolve("hunk"),
-		);
-		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-			Promise.resolve("inline"),
-		);
-		vi.mocked(storeMock.getDiffIgnoreWhitespace).mockImplementation(() =>
-			Promise.resolve(true),
-		);
+		preferences.saved.set("diff_ignore_whitespace", true);
 
 		render(DiffPanel, {
 			props: {
@@ -1978,28 +1881,20 @@ describe("TRUNK-73: staging carries the view's diff options", () => {
 			},
 		});
 		await flushPrefs();
-		await flushPrefs();
-
-		return () =>
-			vi
-				.mocked(storeMock.getDiffIgnoreWhitespace)
-				.mockImplementation(() => Promise.resolve(false));
 	}
 
 	// Staging used to be blocked here, because the backend rebuilt the diff
 	// without the view's options and could stage lines the view never showed.
 	// It now receives those options, so the gesture is safe and available.
 	it("keeps Stage Hunk usable while whitespace changes are ignored", async () => {
-		const reset = await renderWithIgnoreWhitespace();
+		await renderWithIgnoreWhitespace();
 
 		const stageBtn = screen.getByRole("button", { name: "Stage Hunk" });
 		expect(stageBtn).not.toBeDisabled();
-
-		reset();
 	});
 
 	it("sends the view's ignore-whitespace setting with the staging request", async () => {
-		const reset = await renderWithIgnoreWhitespace();
+		await renderWithIgnoreWhitespace();
 
 		await fireEvent.click(screen.getByRole("button", { name: "Stage Hunk" }));
 		await flushPrefs();
@@ -2010,8 +1905,6 @@ describe("TRUNK-73: staging carries the view's diff options", () => {
 		expect(call?.[1]).toMatchObject({
 			options: expect.objectContaining({ ignoreWhitespace: true }),
 		});
-
-		reset();
 	});
 });
 
@@ -2019,16 +1912,6 @@ describe("TRUNK-73: staging carries the view's diff options", () => {
 
 describe("DISP-02: Word wrap toggle", () => {
 	async function renderUnwrapped() {
-		const storeMock = await import("../lib/store.js");
-		vi.mocked(storeMock.getDiffContentMode).mockImplementation(() =>
-			Promise.resolve("hunk"),
-		);
-		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-			Promise.resolve("inline"),
-		);
-		vi.mocked(storeMock.getDiffWordWrap).mockImplementation(() =>
-			Promise.resolve(false),
-		);
 		render(DiffPanel, {
 			props: {
 				...commentingDiff,
@@ -2038,15 +1921,14 @@ describe("DISP-02: Word wrap toggle", () => {
 			},
 		});
 		await flushPrefs();
-		return storeMock;
 	}
 
 	it("saves word wrap once the reader turns it on", async () => {
-		const storeMock = await renderUnwrapped();
+		await renderUnwrapped();
 
 		await chooseFromMore("Wrap lines");
 
-		expect(vi.mocked(storeMock.setDiffWordWrap)).toHaveBeenCalledWith(true);
+		expect(preferences.saved.get("diff_word_wrap")).toBe(true);
 	});
 
 	it("shows word wrap checked once the reader turns it on", async () => {
@@ -2309,10 +2191,7 @@ describe("pairLines", () => {
 
 describe("VIEW-02: Split view layout", () => {
 	it("folds a file's rows away when its header is clicked", async () => {
-		const storeMock = await import("../lib/store.js");
-		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-			Promise.resolve("split"),
-		);
+		preferences.saved.set("diff_layout_mode", "split");
 		const { container } = render(DiffPanel, {
 			props: {
 				...commentingDiff,
@@ -2330,19 +2209,10 @@ describe("VIEW-02: Split view layout", () => {
 		);
 
 		expect(container.querySelectorAll(".split-row")).toHaveLength(0);
-		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-			Promise.resolve("inline"),
-		);
 	});
 
 	it("renders split view with paired rows when layout mode is split", async () => {
-		const storeMock = await import("../lib/store.js");
-		vi.mocked(storeMock.getDiffContentMode).mockImplementation(() =>
-			Promise.resolve("hunk"),
-		);
-		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-			Promise.resolve("split"),
-		);
+		preferences.saved.set("diff_layout_mode", "split");
 
 		const { container } = render(DiffPanel, {
 			props: {
@@ -2360,21 +2230,10 @@ describe("VIEW-02: Split view layout", () => {
 		// Each row should have two cells
 		const firstRow = rows[0];
 		expect(firstRow.querySelectorAll(".split-cell").length).toBe(2);
-
-		// Reset
-		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-			Promise.resolve("inline"),
-		);
 	});
 
 	it("shows old line numbers only in left cell, new only in right", async () => {
-		const storeMock = await import("../lib/store.js");
-		vi.mocked(storeMock.getDiffContentMode).mockImplementation(() =>
-			Promise.resolve("hunk"),
-		);
-		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-			Promise.resolve("split"),
-		);
+		preferences.saved.set("diff_layout_mode", "split");
 
 		const { container } = render(DiffPanel, {
 			props: {
@@ -2405,21 +2264,10 @@ describe("VIEW-02: Split view layout", () => {
 		// An add with nothing opposite it: the left half is a phantom with no
 		// gutter at all, so the only number is the new-side one.
 		expect(guttersOf("const y = 3;")).toEqual(["3"]);
-
-		// Reset
-		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-			Promise.resolve("inline"),
-		);
 	});
 
 	it("does not show origin symbols in split view", async () => {
-		const storeMock = await import("../lib/store.js");
-		vi.mocked(storeMock.getDiffContentMode).mockImplementation(() =>
-			Promise.resolve("hunk"),
-		);
-		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-			Promise.resolve("split"),
-		);
+		preferences.saved.set("diff_layout_mode", "split");
 
 		const { container } = render(DiffPanel, {
 			props: {
@@ -2438,11 +2286,6 @@ describe("VIEW-02: Split view layout", () => {
 		// Verify paired rows rendered
 		const rows = container.querySelectorAll(".split-row");
 		expect(rows.length).toBeGreaterThan(0);
-
-		// Reset
-		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-			Promise.resolve("inline"),
-		);
 	});
 });
 
@@ -2450,13 +2293,7 @@ describe("VIEW-02: Split view layout", () => {
 
 describe("VIEW-05: Staging in split view", () => {
 	it("shows Stage Hunk button in split view for unstaged diffs", async () => {
-		const storeMock = await import("../lib/store.js");
-		vi.mocked(storeMock.getDiffContentMode).mockImplementation(() =>
-			Promise.resolve("hunk"),
-		);
-		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-			Promise.resolve("split"),
-		);
+		preferences.saved.set("diff_layout_mode", "split");
 
 		render(DiffPanel, {
 			props: {
@@ -2476,21 +2313,10 @@ describe("VIEW-05: Staging in split view", () => {
 		expect(
 			screen.getByRole("button", { name: "Discard Hunk" }),
 		).toBeInTheDocument();
-
-		// Reset
-		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-			Promise.resolve("inline"),
-		);
 	});
 
 	it("shows Unstage Hunk button in split view for staged diffs", async () => {
-		const storeMock = await import("../lib/store.js");
-		vi.mocked(storeMock.getDiffContentMode).mockImplementation(() =>
-			Promise.resolve("hunk"),
-		);
-		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-			Promise.resolve("split"),
-		);
+		preferences.saved.set("diff_layout_mode", "split");
 
 		render(DiffPanel, {
 			props: {
@@ -2507,21 +2333,10 @@ describe("VIEW-05: Staging in split view", () => {
 		expect(
 			screen.getByRole("button", { name: "Unstage Hunk" }),
 		).toBeInTheDocument();
-
-		// Reset
-		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-			Promise.resolve("inline"),
-		);
 	});
 
 	it("does not show staging buttons in split view for commit diffs", async () => {
-		const storeMock = await import("../lib/store.js");
-		vi.mocked(storeMock.getDiffContentMode).mockImplementation(() =>
-			Promise.resolve("hunk"),
-		);
-		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-			Promise.resolve("split"),
-		);
+		preferences.saved.set("diff_layout_mode", "split");
 
 		render(DiffPanel, {
 			props: {
@@ -2537,24 +2352,11 @@ describe("VIEW-05: Staging in split view", () => {
 		expect(screen.queryByRole("button", { name: "Stage Hunk" })).toBeNull();
 		expect(screen.queryByRole("button", { name: "Discard Hunk" })).toBeNull();
 		expect(screen.queryByRole("button", { name: "Unstage Hunk" })).toBeNull();
-
-		// Reset
-		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-			Promise.resolve("inline"),
-		);
 	});
 
 	it("keeps staging buttons usable when whitespace ignore is active in split view", async () => {
-		const storeMock = await import("../lib/store.js");
-		vi.mocked(storeMock.getDiffContentMode).mockImplementation(() =>
-			Promise.resolve("hunk"),
-		);
-		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-			Promise.resolve("split"),
-		);
-		vi.mocked(storeMock.getDiffIgnoreWhitespace).mockImplementation(() =>
-			Promise.resolve(true),
-		);
+		preferences.saved.set("diff_layout_mode", "split");
+		preferences.saved.set("diff_ignore_whitespace", true);
 
 		render(DiffPanel, {
 			props: {
@@ -2573,24 +2375,11 @@ describe("VIEW-05: Staging in split view", () => {
 		// whitespace no longer has to block the gesture (TRUNK-73).
 		const stageBtn = screen.getByRole("button", { name: "Stage Hunk" });
 		expect(stageBtn).not.toBeDisabled();
-
-		// Reset
-		vi.mocked(storeMock.getDiffIgnoreWhitespace).mockImplementation(() =>
-			Promise.resolve(false),
-		);
-		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-			Promise.resolve("inline"),
-		);
 	});
 
 	it("does not show staging buttons in split+full mode", async () => {
-		const storeMock = await import("../lib/store.js");
-		vi.mocked(storeMock.getDiffContentMode).mockImplementation(() =>
-			Promise.resolve("full"),
-		);
-		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-			Promise.resolve("split"),
-		);
+		preferences.saved.set("diff_content_mode", "full");
+		preferences.saved.set("diff_layout_mode", "split");
 
 		render(DiffPanel, {
 			props: {
@@ -2607,14 +2396,6 @@ describe("VIEW-05: Staging in split view", () => {
 
 		// Split+full mode has no hunk headers, so no staging buttons
 		expect(screen.queryByRole("button", { name: "Stage Hunk" })).toBeNull();
-
-		// Reset
-		vi.mocked(storeMock.getDiffContentMode).mockImplementation(() =>
-			Promise.resolve("hunk"),
-		);
-		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-			Promise.resolve("inline"),
-		);
 	});
 
 	// ---- Diff scroll layout regression tests ----
@@ -2847,18 +2628,8 @@ const hunksOfDifferentLengths: FileDiff = {
 };
 
 describe("DiffPanel drag-to-select", () => {
-	afterEach(async () => {
-		const store = await import("../lib/store.js");
-		vi.mocked(store.getDiffLayoutMode).mockImplementation(() =>
-			Promise.resolve("inline"),
-		);
-	});
-
 	async function renderCommitInSplitLayout() {
-		const store = await import("../lib/store.js");
-		vi.mocked(store.getDiffLayoutMode).mockImplementation(() =>
-			Promise.resolve("split"),
-		);
+		preferences.saved.set("diff_layout_mode", "split");
 		await renderCommit();
 	}
 
@@ -3752,18 +3523,8 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 	});
 
 	describe("in the split layout", () => {
-		beforeEach(async () => {
-			const store = await import("../lib/store.js");
-			vi.mocked(store.getDiffLayoutMode).mockImplementation(() =>
-				Promise.resolve("split"),
-			);
-		});
-
-		afterEach(async () => {
-			const store = await import("../lib/store.js");
-			vi.mocked(store.getDiffLayoutMode).mockImplementation(() =>
-				Promise.resolve("inline"),
-			);
+		beforeEach(() => {
+			preferences.saved.set("diff_layout_mode", "split");
 		});
 
 		function cellsOf(text: string): HTMLElement[] {
@@ -4565,18 +4326,8 @@ describe("DiffPanel line history of selected lines", () => {
 	});
 
 	describe("in the split layout", () => {
-		beforeEach(async () => {
-			const store = await import("../lib/store.js");
-			vi.mocked(store.getDiffLayoutMode).mockImplementation(() =>
-				Promise.resolve("split"),
-			);
-		});
-
-		afterEach(async () => {
-			const store = await import("../lib/store.js");
-			vi.mocked(store.getDiffLayoutMode).mockImplementation(() =>
-				Promise.resolve("inline"),
-			);
+		beforeEach(() => {
+			preferences.saved.set("diff_layout_mode", "split");
 		});
 
 		it("presses the lines removed on the old side as the parent holds them", async () => {
@@ -5932,30 +5683,21 @@ describe("DiffPanel hunk navigation", () => {
 	// 0's lines are Context, so they pair one-to-one and the second hunk's header
 	// lands at the same offset as in the inline view.
 	it("scrolls the split list to the next hunk's row on ]", async () => {
-		const storeMock = await import("../lib/store.js");
-		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-			Promise.resolve("split"),
+		preferences.saved.set("diff_layout_mode", "split");
+		const { container, ready } = renderNav();
+		await ready;
+
+		await fireEvent.keyDown(window, { key: "]" });
+		await tick();
+
+		expect(viewportOf(container).scrollTop).toBe(secondHunkTop);
+		expect(screen.getByRole("status", { name: "Hunk" })).toHaveTextContent(
+			"2 / 2",
 		);
-		try {
-			const { container, ready } = renderNav();
-			await ready;
-
-			await fireEvent.keyDown(window, { key: "]" });
-			await tick();
-
-			expect(viewportOf(container).scrollTop).toBe(secondHunkTop);
-			expect(screen.getByRole("status", { name: "Hunk" })).toHaveTextContent(
-				"2 / 2",
-			);
-			expect(
-				screen.getByText("@@ -10,3 +10,2 @@").closest(".split-hunk-header")
-					?.className,
-			).toContain("hunk-highlight");
-		} finally {
-			vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-				Promise.resolve("inline"),
-			);
-		}
+		expect(
+			screen.getByText("@@ -10,3 +10,2 @@").closest(".split-hunk-header")
+				?.className,
+		).toContain("hunk-highlight");
 	});
 
 	it.each([
@@ -6117,10 +5859,7 @@ describe("DiffPanel hunk navigation", () => {
 	// changed lines: here delta and epsilon, the fourth and fifth rows.
 	describe("with the whole file shown", () => {
 		async function renderWhole(layout: "inline" | "split") {
-			const storeMock = await import("../lib/store.js");
-			vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-				Promise.resolve(layout),
-			);
+			preferences.saved.set("diff_layout_mode", layout);
 			const result = render(DiffPanel, {
 				props: {
 					...commentingDiff,
@@ -6137,13 +5876,6 @@ describe("DiffPanel hunk navigation", () => {
 			await flushPrefs();
 			return result;
 		}
-
-		afterEach(async () => {
-			const storeMock = await import("../lib/store.js");
-			vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-				Promise.resolve("inline"),
-			);
-		});
 
 		it.each(["inline", "split"] as const)(
 			"reaches a lone change in the %s view from the toolbar",
@@ -6265,35 +5997,26 @@ describe("DiffPanel hunk navigation", () => {
 	});
 
 	it("scrolls the split list to a thread drawn between the hunks", async () => {
-		const storeMock = await import("../lib/store.js");
-		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-			Promise.resolve("split"),
-		);
-		try {
-			const between = aThread({
-				id: "t-between",
-				anchor: {
-					commit_oid: "abc123",
-					file_path: "src/main.ts",
-					source: "Diff",
-					side: "Old",
-					start_line: 5,
-					end_line: 5,
-				},
-			});
-			const { container, component, ready } = renderNav([between]);
-			await ready;
+		preferences.saved.set("diff_layout_mode", "split");
+		const between = aThread({
+			id: "t-between",
+			anchor: {
+				commit_oid: "abc123",
+				file_path: "src/main.ts",
+				source: "Diff",
+				side: "Old",
+				start_line: 5,
+				end_line: 5,
+			},
+		});
+		const { container, component, ready } = renderNav([between]);
+		await ready;
 
-			component.scrollToLine(5, "Old");
-			await tick();
-			await tick();
+		component.scrollToLine(5, "Old");
+		await tick();
+		await tick();
 
-			expect(viewportOf(container).scrollTop).toBe(secondHunkTop);
-		} finally {
-			vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-				Promise.resolve("inline"),
-			);
-		}
+		expect(viewportOf(container).scrollTop).toBe(secondHunkTop);
 	});
 
 	it("falls back to the first hunk when no hunk covers the line", async () => {
@@ -6685,11 +6408,8 @@ describe("DiffPanel hunk navigation", () => {
 	});
 
 	it("reprojects rendered markdown immediately while Source is loading", async () => {
-		const storeMock = await import("../lib/store.js");
-		vi.mocked(storeMock.getRenderMode).mockImplementation(() =>
-			Promise.resolve("rendered"),
-		);
-		vi.mocked(safeInvoke).mockImplementation((cmd) =>
+		preferences.saved.set("render_mode", "rendered");
+		vi.mocked(safeInvoke).mockImplementation((cmd, args) =>
 			cmd === "render_markdown_diff"
 				? Promise.resolve({
 						rows: [
@@ -6707,7 +6427,7 @@ describe("DiffPanel hunk navigation", () => {
 						whitespaceOnly: false,
 						changedLines: [1],
 					})
-				: Promise.resolve(undefined),
+				: backendReply(cmd, args),
 		);
 		const props = {
 			...commentingDiff,
@@ -6720,32 +6440,23 @@ describe("DiffPanel hunk navigation", () => {
 			contentMode: "hunk" as const,
 			loading: false,
 		};
-		try {
-			const view = render(DiffPanel, { props });
-			await flushPrefs();
-			expect(await screen.findByText("prior hunk projection")).toBeTruthy();
+		const view = render(DiffPanel, { props });
+		await flushPrefs();
+		expect(await screen.findByText("prior hunk projection")).toBeTruthy();
 
-			await view.rerender({
-				...props,
-				contentMode: "full",
-				loading: true,
-			});
+		await view.rerender({
+			...props,
+			contentMode: "full",
+			loading: true,
+		});
 
-			expect(await screen.findByText("full projection")).toBeTruthy();
-			expect(screen.queryByText("prior hunk projection")).toBeFalsy();
-		} finally {
-			vi.mocked(storeMock.getRenderMode).mockImplementation(() =>
-				Promise.resolve("source"),
-			);
-		}
+		expect(await screen.findByText("full projection")).toBeTruthy();
+		expect(screen.queryByText("prior hunk projection")).toBeFalsy();
 	});
 
 	it("keeps rendered markdown visible while the source reload has failed", async () => {
-		const storeMock = await import("../lib/store.js");
-		vi.mocked(storeMock.getRenderMode).mockImplementation(() =>
-			Promise.resolve("rendered"),
-		);
-		vi.mocked(safeInvoke).mockImplementation((cmd) =>
+		preferences.saved.set("render_mode", "rendered");
+		vi.mocked(safeInvoke).mockImplementation((cmd, args) =>
 			cmd === "render_markdown_diff"
 				? Promise.resolve({
 						rows: [
@@ -6763,35 +6474,29 @@ describe("DiffPanel hunk navigation", () => {
 						whitespaceOnly: false,
 						changedLines: [1],
 					})
-				: Promise.resolve(undefined),
+				: backendReply(cmd, args),
 		);
-		try {
-			render(DiffPanel, {
-				props: {
-					...commentingDiff,
-					fileDiffs: [{ ...navDiff, path: "README.md" }],
-					commitDetail: null,
-					onclose: vi.fn(),
-					diffKind: "unstaged",
-					repoPath: "/repo",
-					selectedPath: "README.md",
-					contentMode: "full",
-					loadError: "source failed",
-					onretry: vi.fn(),
-				},
-			});
-			await flushPrefs();
+		render(DiffPanel, {
+			props: {
+				...commentingDiff,
+				fileDiffs: [{ ...navDiff, path: "README.md" }],
+				commitDetail: null,
+				onclose: vi.fn(),
+				diffKind: "unstaged",
+				repoPath: "/repo",
+				selectedPath: "README.md",
+				contentMode: "full",
+				loadError: "source failed",
+				onretry: vi.fn(),
+			},
+		});
+		await flushPrefs();
 
-			expect(await screen.findByText("rendered full stays")).toBeTruthy();
-			expect(screen.queryByText("stale hunk projection")).toBeFalsy();
-			await fireEvent.click(screen.getByTitle("Show source"));
-			expect(await screen.findByText("Could not load diff")).toBeTruthy();
-			expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
-		} finally {
-			vi.mocked(storeMock.getRenderMode).mockImplementation(() =>
-				Promise.resolve("source"),
-			);
-		}
+		expect(await screen.findByText("rendered full stays")).toBeTruthy();
+		expect(screen.queryByText("stale hunk projection")).toBeFalsy();
+		await fireEvent.click(screen.getByTitle("Show source"));
+		expect(await screen.findByText("Could not load diff")).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
 	});
 
 	// A compare selection pairs renames across the whole base-to-target range,
@@ -6799,11 +6504,8 @@ describe("DiffPanel hunk navigation", () => {
 	// target's first parent — otherwise a rename earlier in the range reads a
 	// path that's already gone there (TRUNK-163).
 	it("reads the rendered before side at the compare base oid, not the commit's parent", async () => {
-		const storeMock = await import("../lib/store.js");
-		vi.mocked(storeMock.getRenderMode).mockImplementation(() =>
-			Promise.resolve("rendered"),
-		);
-		vi.mocked(safeInvoke).mockImplementation((cmd) =>
+		preferences.saved.set("render_mode", "rendered");
+		vi.mocked(safeInvoke).mockImplementation((cmd, args) =>
 			cmd === "render_markdown_diff"
 				? Promise.resolve({
 						rows: [
@@ -6818,39 +6520,33 @@ describe("DiffPanel hunk navigation", () => {
 						whitespaceOnly: false,
 						changedLines: [],
 					})
-				: Promise.resolve(undefined),
+				: backendReply(cmd, args),
 		);
 
-		try {
-			render(DiffPanel, {
-				props: {
-					...commentingDiff,
-					fileDiffs: [{ ...navDiff, path: "README.md" }],
-					commitDetail: {
-						oid: "target",
-						parent_oids: ["targetParent"],
-					} as CommitDetail,
-					compareBaseOid: "compareBase",
-					onclose: vi.fn(),
-					diffKind: "commit",
-					repoPath: "/repo",
-					selectedPath: "README.md",
-				},
-			});
-			await flushPrefs();
-			await screen.findByText("alpha");
+		render(DiffPanel, {
+			props: {
+				...commentingDiff,
+				fileDiffs: [{ ...navDiff, path: "README.md" }],
+				commitDetail: {
+					oid: "target",
+					parent_oids: ["targetParent"],
+				} as CommitDetail,
+				compareBaseOid: "compareBase",
+				onclose: vi.fn(),
+				diffKind: "commit",
+				repoPath: "/repo",
+				selectedPath: "README.md",
+			},
+		});
+		await flushPrefs();
+		await screen.findByText("alpha");
 
-			expect(safeInvoke).toHaveBeenCalledWith(
-				"render_markdown_diff",
-				expect.objectContaining({
-					beforeRev: { type: "commit", oid: "compareBase" },
-				}),
-			);
-		} finally {
-			vi.mocked(storeMock.getRenderMode).mockImplementation(() =>
-				Promise.resolve("source"),
-			);
-		}
+		expect(safeInvoke).toHaveBeenCalledWith(
+			"render_markdown_diff",
+			expect.objectContaining({
+				beforeRev: { type: "commit", oid: "compareBase" },
+			}),
+		);
 	});
 
 	it("flashes the target hunk's header row and clears it when the flash ends", async () => {
@@ -6898,10 +6594,7 @@ describe("DiffPanel hunk navigation", () => {
 			contentMode: "hunk" | "full";
 			fileDiff: FileDiff;
 		}) {
-			const storeMock = await import("../lib/store.js");
-			vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-				Promise.resolve(props.layout),
-			);
+			preferences.saved.set("diff_layout_mode", props.layout);
 			const result = render(DiffPanel, {
 				props: {
 					...commentingDiff,
@@ -6918,13 +6611,6 @@ describe("DiffPanel hunk navigation", () => {
 			await flushPrefs();
 			return result;
 		}
-
-		afterEach(async () => {
-			const storeMock = await import("../lib/store.js");
-			vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-				Promise.resolve("inline"),
-			);
-		});
 
 		it.each([
 			{ layout: "inline", contentMode: "hunk" },
@@ -6985,17 +6671,6 @@ describe("DiffPanel hunk navigation", () => {
 });
 
 describe("DiffPanel diff settings", () => {
-	afterEach(async () => {
-		const store = await import("../lib/store.js");
-		await Promise.all([
-			store.setDiffLayoutMode("inline"),
-			store.setDiffIgnoreWhitespace(false),
-			store.setDiffShowInvisibles(false),
-			store.setDiffWordWrap(false),
-			store.setRenderMode("source"),
-		]);
-	});
-
 	function renderSharing(
 		diffPreferences: DiffPreferences,
 		path = testDiff.path,
@@ -7043,16 +6718,11 @@ describe("DiffPanel diff settings", () => {
 	});
 
 	it("shows the markdown view chosen in one open diff in every other diff open at once", async () => {
-		vi.mocked(safeInvoke).mockImplementation((cmd) =>
+		vi.mocked(safeInvoke).mockImplementation((cmd, args) =>
 			cmd === "render_markdown_diff"
 				? Promise.resolve({ rows: [], whitespaceOnly: false, changedLines: [] })
-				: Promise.resolve(undefined),
+				: backendReply(cmd, args),
 		);
-		onTestFinished(() => {
-			vi.mocked(safeInvoke).mockImplementation(() =>
-				Promise.resolve(undefined),
-			);
-		});
 		const diffPreferences = DiffPreferences.defaults();
 		const changed = renderSharing(diffPreferences, "README.md");
 		const other = renderSharing(diffPreferences, "README.md");

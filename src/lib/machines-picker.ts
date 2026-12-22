@@ -15,8 +15,8 @@ import { isTrunkError } from "./invoke.js";
 import { folderName } from "./path.js";
 import { displayPositions } from "./path-filter.js";
 import { matchRecents } from "./recent-filter.js";
+import type { RecentRepo } from "./recent-repos.js";
 import { relativeLabel } from "./relative-time.js";
-import type { RecentRepo } from "./store.js";
 import type { StatusDotTone } from "./ui/StatusDot.svelte";
 
 /** How a Mac stands, as its row shows it. */

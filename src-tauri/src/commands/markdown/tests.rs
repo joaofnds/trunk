@@ -50,7 +50,7 @@ fn a_comment_opening_with_a_rule_keeps_the_text_under_it() {
     assert!(html.contains("not front matter"), "{html}");
 }
 
-/// The app's own default (`src/lib/store.ts` `getDiffContextLines`), used
+/// The app's own default (`src/lib/diff-preferences.svelte.ts` `DEFAULT_SETTINGS`), used
 /// by every test that isn't itself about the context-lines value.
 const DEFAULT_CONTEXT_LINES: u32 = 3;
 

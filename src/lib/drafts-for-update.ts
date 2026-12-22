@@ -1,14 +1,14 @@
+import { flushCommitDraftForUpdate } from "./commit-drafts.js";
 import type { CommitFormSession } from "./commit-form-session.svelte.js";
 import { type MergePicksStore, mergeDraftBlocker } from "./merge-picks.js";
 import type { createReviewDraftRecovery } from "./review-draft-recovery.svelte.js";
 import type { ReviewEditorStore } from "./review-editors.svelte.js";
 import type { createSavedCommitDraft } from "./saved-commit-draft.svelte.js";
+import { registerUpdateParticipant } from "./updates-context.js";
 import {
 	clearReviewUpdateSnapshot,
-	flushCommitDraftForUpdate,
 	flushReviewComposerForUpdate,
-} from "./store.js";
-import { registerUpdateParticipant } from "./updates-context.js";
+} from "./updates-review.js";
 
 interface UnfinishedWork {
 	readonly repository: () => string;

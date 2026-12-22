@@ -1,7 +1,7 @@
 import { tick } from "svelte";
 import { safeInvoke, trackPending } from "./invoke.js";
 import { visibilityJobsSettled } from "./ref-visibility-jobs.js";
-import { refVisibilityWritesSettled } from "./store.js";
+import { savedRefVisibilitySettled } from "./saved-ref-visibility.js";
 
 /** Opens and closes repositories in the backend, so that one still closing has
  *  closed before it opens again. */
@@ -36,7 +36,7 @@ async function closeOnceSettled(
 	// Let the old sidebar unmount, then join its graph work and any saves it started.
 	await tick();
 	await visibilityJobsSettled(path);
-	await refVisibilityWritesSettled(path);
+	await savedRefVisibilitySettled(path);
 
 	await safeInvoke(command, { path }).catch((error: unknown) =>
 		console.error("Closing the repository failed", error),

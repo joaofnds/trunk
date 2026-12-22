@@ -8,6 +8,7 @@ import Network from "@lucide/svelte/icons/network";
 import User from "@lucide/svelte/icons/user";
 import type { Component } from "svelte";
 import type { Action } from "svelte/action";
+import { columnVisibilityPreference } from "../lib/column-visibility.js";
 import {
 	HEADER_ICON_WIDTH,
 	MESSAGE_FLOOR,
@@ -21,7 +22,6 @@ import {
 } from "../lib/graph-columns.svelte.js";
 import { COLUMN_PADDING_X, TABLE_INSET_X } from "../lib/graph-constants.js";
 import { popupMenu } from "../lib/native-menu.js";
-import { changeColumnVisibility } from "../lib/store.js";
 import { showToast } from "../lib/toast.svelte.js";
 import Splitter from "../lib/ui/Splitter.svelte";
 
@@ -101,7 +101,10 @@ async function showColumn(key: ColumnHeader["key"], shown: boolean) {
 	if (key === "message") return;
 
 	try {
-		await changeColumnVisibility(key, shown);
+		await columnVisibilityPreference.update((columns) => ({
+			...columns,
+			[key]: shown,
+		}));
 	} catch {
 		showToast("Could not save column visibility", "error");
 	}

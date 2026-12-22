@@ -1,22 +1,14 @@
-import { PLAIN_DETECTION } from "./blame-options.js";
+import { PLAIN_DETECTION, storedDetections } from "./blame-options.js";
+import { layoutModePreference } from "./diff-mode-preferences.js";
 import type { Detection, IgnoreLists } from "./line-author.js";
 import {
-	getBlameDetections,
-	getDiffContextLines,
-	getDiffIgnoreWhitespace,
-	getDiffLayoutMode,
-	getDiffLineCredit,
-	getDiffShowInvisibles,
-	getDiffWordWrap,
-	getRenderMode,
-	setBlameDetections,
-	setDiffIgnoreWhitespace,
-	setDiffLayoutMode,
-	setDiffLineCredit,
-	setDiffShowInvisibles,
-	setDiffWordWrap,
-	setRenderMode,
-} from "./store.js";
+	type Preference,
+	preference,
+	readPreference,
+	savedBoolean,
+	savedOption,
+	savePreference,
+} from "./preferences.js";
 import { showToast } from "./toast.svelte.js";
 import type {
 	ContentMode,
@@ -47,6 +39,55 @@ const DEFAULT_SETTINGS: DiffSettings = {
 	wordWrap: false,
 	lineCredit: true,
 	blameDetections: {},
+};
+
+const LINES_IN_A_FILE = 0xffff_ffff;
+const BLAME_OPTIONS_KEY = "blame_options";
+
+// The rendered view starts off, since a reader opens a diff to see its lines.
+const renderModePreference = preference(
+	"render_mode",
+	(saved) =>
+		savedOption<RenderMode>(saved, ["source", "rendered"]) ??
+		DEFAULT_SETTINGS.renderMode,
+);
+const contextLinesPreference = preference("diff_context_lines", (saved) =>
+	typeof saved === "number" &&
+	Number.isInteger(saved) &&
+	saved >= 0 &&
+	saved <= LINES_IN_A_FILE
+		? saved
+		: DEFAULT_SETTINGS.contextLines,
+);
+const ignoreWhitespacePreference = preference(
+	"diff_ignore_whitespace",
+	(saved) => savedBoolean(saved, DEFAULT_SETTINGS.ignoreWhitespace),
+);
+const showInvisiblesPreference = preference("diff_show_invisibles", (saved) =>
+	savedBoolean(saved, DEFAULT_SETTINGS.showInvisibles),
+);
+const wordWrapPreference = preference("diff_word_wrap", (saved) =>
+	savedBoolean(saved, DEFAULT_SETTINGS.wordWrap),
+);
+const lineCreditPreference = preference("diff_line_credit", (saved) =>
+	savedBoolean(saved, DEFAULT_SETTINGS.lineCredit),
+);
+/** What blame looks past in each repository, beside which another version may
+ *  keep more of its options. */
+const blameDetectionsPreference: Preference<
+	Readonly<Record<string, Detection>>
+> = {
+	read: async () => storedDetections(await readPreference(BLAME_OPTIONS_KEY)),
+	save: (detections) =>
+		savePreference(
+			BLAME_OPTIONS_KEY,
+			Object.fromEntries(
+				Object.entries(detections).map(([repoPath, detection]) => [
+					repoPath,
+					{ detection },
+				]),
+			),
+		),
 };
 
 /**
@@ -94,14 +135,14 @@ export class DiffPreferences {
 				lineCredit,
 				blameDetections,
 			] = await Promise.all([
-				getDiffLayoutMode(),
-				getRenderMode(),
-				getDiffContextLines(),
-				getDiffIgnoreWhitespace(),
-				getDiffShowInvisibles(),
-				getDiffWordWrap(),
-				getDiffLineCredit(),
-				getBlameDetections(),
+				layoutModePreference.read(),
+				renderModePreference.read(),
+				contextLinesPreference.read(),
+				ignoreWhitespacePreference.read(),
+				showInvisiblesPreference.read(),
+				wordWrapPreference.read(),
+				lineCreditPreference.read(),
+				blameDetectionsPreference.read(),
 			]);
 
 			return new DiffPreferences({
@@ -177,32 +218,32 @@ export class DiffPreferences {
 
 	changeLayoutMode(mode: LayoutMode): void {
 		this.#layoutMode = mode;
-		save(setDiffLayoutMode(mode));
+		save(layoutModePreference.save(mode));
 	}
 
 	changeRenderMode(mode: RenderMode): void {
 		this.#renderMode = mode;
-		save(setRenderMode(mode));
+		save(renderModePreference.save(mode));
 	}
 
 	changeIgnoreWhitespace(ignore: boolean): void {
 		this.#ignoreWhitespace = ignore;
-		save(setDiffIgnoreWhitespace(ignore));
+		save(ignoreWhitespacePreference.save(ignore));
 	}
 
 	changeShowInvisibles(show: boolean): void {
 		this.#showInvisibles = show;
-		save(setDiffShowInvisibles(show));
+		save(showInvisiblesPreference.save(show));
 	}
 
 	changeWordWrap(wrap: boolean): void {
 		this.#wordWrap = wrap;
-		save(setDiffWordWrap(wrap));
+		save(wordWrapPreference.save(wrap));
 	}
 
 	changeLineCredit(shown: boolean): void {
 		this.#lineCredit = shown;
-		save(setDiffLineCredit(shown));
+		save(lineCreditPreference.save(shown));
 	}
 
 	changeBlameColumn(shown: boolean): void {
@@ -214,7 +255,7 @@ export class DiffPreferences {
 			...this.#blameDetections,
 			[repoPath]: detection,
 		};
-		save(setBlameDetections(this.#blameDetections));
+		save(blameDetectionsPreference.save(this.#blameDetections));
 	}
 
 	leaveIgnoreListsOut(repoPath: string): void {

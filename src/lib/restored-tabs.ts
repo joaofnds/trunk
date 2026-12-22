@@ -4,8 +4,8 @@ import {
 	NO_MACHINES,
 } from "./machine-groups.js";
 import { repositoryPathKey } from "./repository-tabs.svelte.js";
-import type { TabSession } from "./store.js";
 import { repair, type TabStrip } from "./tab-groups.js";
+import type { TabSession } from "./tab-session.js";
 import { createTabId, type PersistedTab, type TabInfo } from "./tab-types.js";
 
 export interface RestoredTabs {

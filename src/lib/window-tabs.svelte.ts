@@ -7,17 +7,15 @@ import {
 import { DirtyBadges } from "./dirty-badges.svelte.js";
 import { errorMessage } from "./error-report.js";
 import { mergeDraftBlocker } from "./merge-picks.js";
+import {
+	flushPreferencesForUpdate,
+	preferenceGeneration,
+} from "./preferences.js";
 import { RepositoryBackends } from "./repository-backends.js";
 import { RepositoryTabs, repositoryPathKey } from "./repository-tabs.svelte.js";
 import { restoredTabs } from "./restored-tabs.js";
 import type { Scheduler } from "./scheduler.js";
-import {
-	flushPreferencesForUpdate,
-	getMachineGrouping,
-	openTabSession,
-	preferenceGeneration,
-	type TabSession,
-} from "./store.js";
+import { savedMachineGrouping } from "./shared-settings.js";
 import { TabArrangement } from "./tab-arrangement.svelte.js";
 import {
 	activeAfterClose,
@@ -30,6 +28,7 @@ import {
 	reopenGroup,
 	type TabStrip,
 } from "./tab-groups.js";
+import { openTabSession, type TabSession } from "./tab-session.js";
 import { TabStates } from "./tab-states.svelte.js";
 import { createTabId, type TabInfo } from "./tab-types.js";
 import { showToast } from "./toast.svelte.js";
@@ -332,7 +331,7 @@ export class WindowTabs {
 		try {
 			const [session, grouping] = await Promise.all([
 				openTabSession(),
-				getMachineGrouping(),
+				savedMachineGrouping.read(),
 			]);
 			if (this.#disposed) return;
 

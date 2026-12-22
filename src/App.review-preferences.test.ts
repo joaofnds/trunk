@@ -39,7 +39,7 @@ import { setPageFonts } from "./lib/page-fonts.svelte.js";
 import {
 	DEFAULT_LEFT_PANE_WIDTH,
 	DEFAULT_RIGHT_PANE_WIDTH,
-} from "./lib/store.js";
+} from "./lib/pane-preferences.js";
 import { _resetToasts } from "./lib/toast.svelte.js";
 import type { DiffRequestOptions } from "./lib/types.js";
 

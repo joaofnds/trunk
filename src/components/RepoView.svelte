@@ -5,6 +5,10 @@ import { openFocusedFind } from "../lib/find-scope.js";
 import { inertWhile } from "../lib/inert-while.js";
 import { onMenuCommand } from "../lib/menu-command.js";
 import { mergeDraftBlocker } from "../lib/merge-picks.js";
+import {
+	leftPaneWidthPreference,
+	rightPaneWidthPreference,
+} from "../lib/pane-preferences.js";
 import type { RemoteState } from "../lib/remote-state.svelte.js";
 import {
 	RepoWorkspace,
@@ -15,7 +19,6 @@ import {
 	createSidePanes,
 	reportPaneLayoutUnsaved,
 } from "../lib/side-panes.svelte.js";
-import { setLeftPaneWidth, setRightPaneWidth } from "../lib/store.js";
 import { clearErrorsSaying } from "../lib/toast.svelte.js";
 import type { ContentMode, ReviewTone, ThreadFilter } from "../lib/types.js";
 import FileFinder from "./FileFinder.svelte";
@@ -92,7 +95,7 @@ const sidePanes = createSidePanes({
 		oncollapsedchange: (collapsed) =>
 			props.onleftpanecollapsedchange(collapsed),
 		store: (width) =>
-			void setLeftPaneWidth(width).catch(reportPaneLayoutUnsaved),
+			void leftPaneWidthPreference.save(width).catch(reportPaneLayoutUnsaved),
 	},
 	detailPane: {
 		width: () => props.rightPaneWidth,
@@ -101,7 +104,7 @@ const sidePanes = createSidePanes({
 		oncollapsedchange: (collapsed) =>
 			props.onrightpanecollapsedchange(collapsed),
 		store: (width) =>
-			void setRightPaneWidth(width).catch(reportPaneLayoutUnsaved),
+			void rightPaneWidthPreference.save(width).catch(reportPaneLayoutUnsaved),
 	},
 });
 

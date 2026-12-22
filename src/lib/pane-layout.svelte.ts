@@ -4,21 +4,19 @@ import {
 	loadedPreference,
 } from "./loaded-preference.svelte.js";
 import {
+	DEFAULT_LEFT_PANE_WIDTH,
+	DEFAULT_RIGHT_PANE_WIDTH,
+	leftPaneCollapsedPreference,
+	leftPaneWidthPreference,
+	reviewLeftPaneCollapsedPreference,
+	rightPaneCollapsedPreference,
+	rightPaneWidthPreference,
+} from "./pane-preferences.js";
+import type { Preference } from "./preferences.js";
+import {
 	reportPaneLayoutUnread,
 	reportPaneLayoutUnsaved,
 } from "./side-panes.svelte.js";
-import {
-	DEFAULT_LEFT_PANE_WIDTH,
-	DEFAULT_RIGHT_PANE_WIDTH,
-	getLeftPaneCollapsed,
-	getLeftPaneWidth,
-	getReviewLeftPaneCollapsed,
-	getRightPaneCollapsed,
-	getRightPaneWidth,
-	setLeftPaneCollapsed,
-	setReviewLeftPaneCollapsed,
-	setRightPaneCollapsed,
-} from "./store.js";
 
 interface PaneLayoutView {
 	/** Whether the window shows a review, which has a left pane of its own and
@@ -37,12 +35,24 @@ export class PaneLayout {
 
 	constructor(private readonly view: PaneLayoutView) {
 		onMount(() => {
-			this.#leftWidth.load(getLeftPaneWidth, reportPaneLayoutUnread);
-			this.#rightWidth.load(getRightPaneWidth, reportPaneLayoutUnread);
-			this.#leftCollapsed.load(getLeftPaneCollapsed, reportPaneLayoutUnread);
-			this.#rightCollapsed.load(getRightPaneCollapsed, reportPaneLayoutUnread);
+			this.#leftWidth.load(
+				leftPaneWidthPreference.read,
+				reportPaneLayoutUnread,
+			);
+			this.#rightWidth.load(
+				rightPaneWidthPreference.read,
+				reportPaneLayoutUnread,
+			);
+			this.#leftCollapsed.load(
+				leftPaneCollapsedPreference.read,
+				reportPaneLayoutUnread,
+			);
+			this.#rightCollapsed.load(
+				rightPaneCollapsedPreference.read,
+				reportPaneLayoutUnread,
+			);
 			this.#reviewLeftCollapsed.load(
-				getReviewLeftPaneCollapsed,
+				reviewLeftPaneCollapsedPreference.read,
 				reportPaneLayoutUnread,
 			);
 		});
@@ -79,8 +89,12 @@ export class PaneLayout {
 	/** Folds or opens the left pane of whichever view the window shows. */
 	collapseLeft(collapsed: boolean): void {
 		if (this.view.reviewing())
-			keep(this.#reviewLeftCollapsed, setReviewLeftPaneCollapsed, collapsed);
-		else keep(this.#leftCollapsed, setLeftPaneCollapsed, collapsed);
+			keep(
+				this.#reviewLeftCollapsed,
+				reviewLeftPaneCollapsedPreference,
+				collapsed,
+			);
+		else keep(this.#leftCollapsed, leftPaneCollapsedPreference, collapsed);
 	}
 
 	/** Folds or opens the detail pane. A review shows none, so nothing in one
@@ -88,7 +102,7 @@ export class PaneLayout {
 	collapseRight(collapsed: boolean): void {
 		if (this.view.reviewing()) return;
 
-		keep(this.#rightCollapsed, setRightPaneCollapsed, collapsed);
+		keep(this.#rightCollapsed, rightPaneCollapsedPreference, collapsed);
 	}
 
 	toggleLeft(): void {
@@ -103,10 +117,10 @@ export class PaneLayout {
 }
 
 function keep(
-	preference: LoadedPreference<boolean>,
-	save: (collapsed: boolean) => Promise<void>,
+	shown: LoadedPreference<boolean>,
+	saved: Preference<boolean>,
 	collapsed: boolean,
 ): void {
-	preference.choose(collapsed);
-	void save(collapsed).catch(reportPaneLayoutUnsaved);
+	shown.choose(collapsed);
+	void saved.save(collapsed).catch(reportPaneLayoutUnsaved);
 }

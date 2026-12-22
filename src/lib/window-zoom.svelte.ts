@@ -2,9 +2,12 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { onMount } from "svelte";
 import { safeInvoke } from "./invoke.js";
 import { loadedPreference } from "./loaded-preference.svelte.js";
-import { getZoomLevel, setZoomLevel } from "./store.js";
+import { preference, savedNumber } from "./preferences.js";
 import { showToast } from "./toast.svelte.js";
 
+const zoomPreference = preference("zoom_level", (saved) =>
+	savedNumber(saved, 1),
+);
 const STEP = 0.1;
 const SMALLEST = 0.5;
 const LARGEST = 3;
@@ -16,7 +19,7 @@ export class WindowZoom {
 
 	constructor() {
 		onMount(() =>
-			this.#level.load(getZoomLevel, () =>
+			this.#level.load(zoomPreference.read, () =>
 				showToast("Could not load the zoom level", "error"),
 			),
 		);
@@ -54,8 +57,8 @@ export class WindowZoom {
 		// Adding tenths leaves a fraction behind, as 1.1 + 0.1 does.
 		const rounded = Number(level.toFixed(1));
 		this.#level.choose(rounded);
-		void setZoomLevel(rounded).catch(() =>
-			showToast("Could not save the zoom level", "error"),
-		);
+		void zoomPreference
+			.save(rounded)
+			.catch(() => showToast("Could not save the zoom level", "error"));
 	}
 }

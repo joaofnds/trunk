@@ -1,8 +1,5 @@
 <script lang="ts">
-import {
-	changeMachineGrouping,
-	machineGroupingPreference,
-} from "../lib/store.js";
+import { machineGroupingPreference } from "../lib/shared-settings.js";
 import { showToast } from "../lib/toast.svelte.js";
 import SettingRow from "../lib/ui/SettingRow.svelte";
 import SettingsGroup from "../lib/ui/SettingsGroup.svelte";
@@ -11,9 +8,11 @@ import Switch from "../lib/ui/Switch.svelte";
 const LABEL = "Group each machine's tabs";
 
 function change(on: boolean) {
-	void changeMachineGrouping(on).catch(() => {
-		showToast("Could not save the machine grouping setting", "error");
-	});
+	void machineGroupingPreference
+		.update(() => on)
+		.catch(() => {
+			showToast("Could not save the machine grouping setting", "error");
+		});
 }
 </script>
 

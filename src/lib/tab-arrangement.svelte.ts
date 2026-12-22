@@ -11,7 +11,7 @@ import {
 } from "./machine-groups.js";
 import { repositoryPathKey } from "./repository-tabs.svelte.js";
 import type { RestoredTabs } from "./restored-tabs.js";
-import { machineGroupingPreference, type TabSnapshot } from "./store.js";
+import { machineGroupingPreference } from "./shared-settings.js";
 import {
 	activeAfterFold,
 	addToNewGroup,
@@ -24,6 +24,7 @@ import {
 	toggleFold,
 	ungroup,
 } from "./tab-groups.js";
+import type { TabSnapshot } from "./tab-session.js";
 import { createTabId, type PersistedTab, type TabInfo } from "./tab-types.js";
 
 /** The window's tabs as the strip shows them: their order, the groups over

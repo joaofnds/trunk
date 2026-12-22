@@ -19,8 +19,8 @@ import {
 	RepoViewHost,
 } from "../__tests__/helpers/repo-view-host.js";
 import { aSessionCommit } from "../__tests__/helpers/session-commit-fixture.js";
+import { getCommitDraft } from "../lib/commit-drafts.js";
 import { COMMIT_READ_MOMENT_MS } from "../lib/commit-selection.svelte.js";
-import { getCommitDraft } from "../lib/store.js";
 import { toasts } from "../lib/toast.svelte.js";
 
 let host: RepoViewHost;

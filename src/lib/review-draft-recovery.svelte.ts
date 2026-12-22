@@ -7,8 +7,11 @@ import {
 	type ReviewComposerTarget,
 } from "./review-composer.svelte.js";
 import type { ReviewEditorStore } from "./review-editors.svelte.js";
-import { clearReviewUpdateSnapshot, getReviewUpdateSnapshot } from "./store.js";
-import { restoreReviewUpdateComposer } from "./updates-review.js";
+import {
+	clearReviewUpdateSnapshot,
+	getReviewUpdateSnapshot,
+	restoreReviewUpdateComposer,
+} from "./updates-review.js";
 
 interface ReviewDraftRecoveryView {
 	/** The repository on show, or null once its view is gone. */
