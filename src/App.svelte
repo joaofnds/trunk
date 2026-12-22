@@ -1,6 +1,5 @@
 <script lang="ts">
-import { onDestroy, onMount, tick, untrack } from "svelte";
-import { SvelteMap } from "svelte/reactivity";
+import { onMount } from "svelte";
 import RecentReposPicker from "./components/RecentReposPicker.svelte";
 import RepoView from "./components/RepoView.svelte";
 import SettingsDialog from "./components/SettingsDialog.svelte";
@@ -8,1192 +7,100 @@ import TabBar from "./components/TabBar.svelte";
 import TitleBarUpdates from "./components/TitleBarUpdates.svelte";
 import Toast from "./components/Toast.svelte";
 import Toolbar from "./components/Toolbar.svelte";
-import WelcomeScreen, { type Opening } from "./components/WelcomeScreen.svelte";
+import WelcomeScreen from "./components/WelcomeScreen.svelte";
 import { onAppEvent } from "./lib/app-event.js";
 import { AppUpdates } from "./lib/app-updates.svelte.js";
-import { AutofetchScheduler } from "./lib/autofetch.js";
-import type { AutofetchReport } from "./lib/autofetch-status.js";
-import { copyText } from "./lib/clipboard.js";
-import {
-	type CoalescedTask,
-	createCoalescedTask,
-} from "./lib/coalesced-task.js";
 import { installCodeCopy } from "./lib/code-copy.js";
-import { open } from "./lib/dialog.js";
-import { errorMessage } from "./lib/error-report.js";
+import { markDirty } from "./lib/dirty-badges.svelte.js";
 import { provideFileLabelStyle } from "./lib/file-label-style.svelte.js";
-import { safeInvoke, trackPending } from "./lib/invoke.js";
-import {
-	focusInEditable,
-	keyChord,
-	keyInDialog,
-	onMac,
-} from "./lib/keyboard.js";
+import { keyInDialog } from "./lib/keyboard.js";
 import { provideMachineConnections } from "./lib/machine-connections.svelte.js";
-import {
-	gatherMachines,
-	type MachineMemory,
-	machinePlacement,
-	NO_MACHINES,
-	noteArranged,
-	noteUngrouped,
-	placeOnMachine,
-	rememberedColors,
-} from "./lib/machine-groups.js";
-import { mergeDraftBlocker } from "./lib/merge-picks.js";
-import { popupMenu } from "./lib/native-menu.js";
 import { PaneLayout } from "./lib/pane-layout.svelte.js";
 import { installParagraphSelection } from "./lib/paragraph-selection.js";
-import { machineOf, repositoryName } from "./lib/path.js";
-import { perfEnabled, record } from "./lib/perf.js";
-import { visibilityJobsSettled } from "./lib/ref-visibility-jobs.js";
-import {
-	type RepoChanged,
-	requestRepoChange,
-} from "./lib/repo-change-subscription.js";
-import {
-	RepositoryTabs,
-	repositoryPathKey,
-} from "./lib/repository-tabs.svelte.js";
-import { repositoryToOpen } from "./lib/repository-to-open.js";
+import { repositoryName } from "./lib/path.js";
+import { RepositoryOpens } from "./lib/repository-opens.svelte.js";
 import { getScheduler } from "./lib/scheduler.js";
 import { installSideLock } from "./lib/selection-side.js";
-import {
-	addRecentRepo,
-	copyLegacyUserWidthsOnce,
-	flushPreferencesForUpdate,
-	getFetchIntervalMs,
-	getMachineGrouping,
-	machineGroupingPreference,
-	openTabSession,
-	preferenceGeneration,
-	type RecentRepo,
-	refVisibilityWritesSettled,
-	subscribeFetchInterval,
-	type TabSession,
-	type TabSnapshot,
-} from "./lib/store.js";
-import {
-	activeAfterClose,
-	activeAfterFold,
-	addToGroup,
-	addToNewGroup,
-	type ClosedGroup,
-	canMoveTab,
-	closeFailed,
-	closeGroup,
-	closeTabs,
-	firstShownBesides,
-	forgetGroup,
-	groupName,
-	groupOf,
-	moveTab,
-	removeTab,
-	reopenGroup,
-	repair,
-	reveal,
-	type TabGroup,
-	type TabStrip,
-	toggleFold,
-	ungroup,
-} from "./lib/tab-groups.js";
-import { TabStates } from "./lib/tab-states.svelte.js";
-import type { PersistedTab, TabInfo } from "./lib/tab-types.js";
-import { createTabId } from "./lib/tab-types.js";
+import { copyLegacyUserWidthsOnce } from "./lib/store.js";
+import { TabAutofetch } from "./lib/tab-autofetch.svelte.js";
+import { showClosedGroupMenu, showTabMenu } from "./lib/tab-menus.js";
 import { showToast } from "./lib/toast.svelte.js";
 import Button from "./lib/ui/Button.svelte";
 import { provideUpdatePreparation } from "./lib/updates-context.js";
 import { ViewSettings } from "./lib/view-settings.svelte.js";
 import { WindowReview } from "./lib/window-review.svelte.js";
+import { onWindowShortcuts } from "./lib/window-shortcuts.js";
 import { WindowState } from "./lib/window-state.svelte.js";
+import { WindowTabs } from "./lib/window-tabs.svelte.js";
 import { WindowZoom } from "./lib/window-zoom.svelte.js";
-import { type UncommittedCounts, uncommittedCount } from "./lib/wip-row.js";
 
 provideFileLabelStyle();
 provideMachineConnections();
 onMount(() => installCodeCopy(document));
 onMount(() => installSideLock(document));
 onMount(() => installParagraphSelection(document));
+onMount(() => void copyLegacyUserWidthsOnce());
 
-let settingsOpen = $state(false);
-let tabsRestored = $state(false);
-
-const appUpdates = new AppUpdates({
+const scheduler = getScheduler();
+const updates = new AppUpdates({
 	startupReady: () =>
-		tabsRestored && viewSettings.loaded && tabs.every(isRecovered),
+		tabs.restored &&
+		viewSettings.loaded &&
+		tabs.all.every((tab) => tabs.isRecovered(tab)),
 });
-provideUpdatePreparation(appUpdates.preparation);
-
-/** Whether the repository a tab shows has read back what the last run left
- *  unsaved in it. A tab not shown yet has nothing to read. */
-function isRecovered(tab: TabInfo): boolean {
-	if (!tab.repoPath) return true;
-
-	const { recovery } = tabStates.of(tab.id);
-	if (recovery) return recovery.error === null;
-
-	return tab.id !== activeTabId && !isRepoViewMounted(tab);
-}
-
-onAppEvent("settings-open", () => {
-	if (!keyInDialog()) settingsOpen = true;
-});
-
+provideUpdatePreparation(updates.preparation);
 const windowState = new WindowState();
 const zoom = new WindowZoom();
 const viewSettings = new ViewSettings();
 const review = new WindowReview();
 const panes = new PaneLayout({ reviewing: () => review.open });
 
-interface RepositoryPicker {
-	readonly tabId: string;
-}
+const frozen = () => updates.frozen;
+const revealActive = () => tabBar?.revealActive();
+const tabs: WindowTabs = new WindowTabs({
+	scheduler,
+	frozen,
+	revealActive,
+	drawable: () => viewSettings.loaded,
+	opening: (tabId) => opens.isOpening(tabId),
+	onunopened: (tabId, path, error) => opens.restoreFailed(tabId, path, error),
+	onfetched: (path) => autofetch.checked(path),
+});
+const opens = new RepositoryOpens({ tabs, frozen, revealActive });
+const autofetch = new TabAutofetch({
+	scheduler,
+	tabs,
+	attended: () => windowState.focused && !updates.frozen,
+	restarting: () => updates.frozen || updates.waiting,
+});
+updates.preparation.register({ capture: () => tabs.captureForUpdate() });
 
-let picker = $state.raw<RepositoryPicker | null>(null);
+let tabBar: ReturnType<typeof TabBar> | undefined;
+let settingsOpen = $state(false);
 
-// Tab state
-let tabs = $state<TabInfo[]>([]);
 // The repository views stack in one place, so their page order shows nothing.
 // Keeping it fixed when the strip reorders spares each view the move that would
 // drop its scroll offsets and the focus inside it.
 const tabViews = $derived(
-	tabs.toSorted((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
-);
-let tabGroups = $state.raw<readonly TabGroup[]>([]);
-let closedGroups = $state.raw<readonly ClosedGroup<TabInfo>[]>([]);
-let machineMemory = $state.raw<MachineMemory>(NO_MACHINES);
-// Subscribed for the window's life, since a store read only at an open finds
-// no subscriber left from Settings and starts again from the default.
-let machineGrouping = $state(true);
-onMount(() =>
-	machineGroupingPreference.subscribe(({ value }) => {
-		machineGrouping = value;
-	}),
-);
-/** The tabs of each group that failed to open, kept until the group's last
- *  one fails and the group closes with them, in the order the group had. */
-const failedInGroups = new Map<
-	string,
-	{ readonly order: readonly string[]; readonly tabs: readonly TabInfo[] }
->();
-let activeTabId = $state<string>("");
-let initialActiveId: string | null = null;
-const scheduler = getScheduler();
-const autofetch = new AutofetchScheduler(scheduler, runAutofetch);
-let repositoryTabsDisposed = false;
-const dirtyCountRefreshes = new Map<string, CoalescedTask>();
-const closingRepositories = new Map<string, Promise<void>>();
-interface PendingOpen {
-	readonly name: string;
-	readonly fromPicker?: RepositoryPicker;
-	/** The machine the open connects to, once the repository chosen is on another one. */
-	readonly machine: string | null;
-	// The tab can still recover if this choice replaces the failed repository.
-	restoreFailure?: { path: string; error: unknown };
-	cancel(): void;
-}
-const pendingOpens = new SvelteMap<string, PendingOpen>();
-let recentRepositoryWrites = Promise.resolve();
-const repositories = new RepositoryTabs(scheduler, {
-	open: openRepositoryBackend,
-	close: closeUnusedRepository,
-	loadUnvisitedBadge: async ({ id, repoPath: path }) => {
-		try {
-			const counts = await safeInvoke("get_dirty_counts", {
-				path,
-			});
-			const tab = tabs.find((tab) => tab.id === id && tab.repoPath === path);
-			if (tab && !isRepoViewMounted(tab)) updateDirtyBadge(tab, counts);
-		} catch {
-			// Keep the previous marker if the initial status read fails.
-		}
-	},
-	failed: ({ id, repoPath }, error) => {
-		const request = pendingOpens.get(id);
-		if (request) request.restoreFailure = { path: repoPath, error };
-		else closeFailedRestore(id, repoPath, error);
-	},
-});
-
-$effect(() => {
-	const currentTabs = tabs.map(({ id, repoPath }) => ({
-		id,
-		repoPath,
-	}));
-	const active = activeTabId;
-	if (initialActiveId !== active) initialActiveId = null;
-	untrack(() => {
-		for (const [id, request] of pendingOpens) {
-			if (currentTabs.some((tab) => tab.id === id)) continue;
-			request.cancel();
-			pendingOpens.delete(id);
-		}
-		const currentPicker = picker;
-		if (
-			currentPicker &&
-			!currentTabs.some((tab) => tab.id === currentPicker.tabId)
-		)
-			closePicker(currentPicker);
-		repositories.update(currentTabs, active);
-	});
-});
-
-async function runAutofetch(path: string, intervalMs: number): Promise<void> {
-	if (appUpdates.frozen || appUpdates.waiting) return;
-	const tab = tabs.find((tab) => tab.repoPath === path);
-	if (!tab) return;
-
-	const { remoteState } = tabStates.of(tab.id);
-	let report: AutofetchReport;
-	try {
-		report = await safeInvoke("git_fetch_background", {
-			path,
-			intervalMs,
-		});
-	} catch {
-		report = {
-			outcome: "failed",
-			remotes: remoteState.autofetch?.remotes ?? [],
-			graph_error: null,
-			graph_rebuilds: 0,
-			job_error: "Automatic fetch could not start; try Fetch.",
-		};
-	}
-	if (perfEnabled())
-		record("autofetch:outcome", 0, {
-			outcome: report.outcome,
-			graph_rebuilds: report.graph_rebuilds,
-			remotes: report.remotes.length,
-		});
-	remoteState.autofetch = report;
-}
-
-$effect(() => {
-	let disposed = false;
-	let preferenceChanged = false;
-	const unsubscribe = subscribeFetchInterval((ms) => {
-		preferenceChanged = true;
-		autofetch.setInterval(ms);
-	});
-	void getFetchIntervalMs().then((ms) => {
-		if (!disposed && !preferenceChanged) {
-			autofetch.setInterval(ms);
-		}
-	});
-	return () => {
-		disposed = true;
-		unsubscribe();
-		autofetch.dispose();
-	};
-});
-
-$effect(() => {
-	const paths = tabs.flatMap((tab) =>
-		tab.repoPath && repositories.isReady(tab) ? [tab.repoPath] : [],
-	);
-	const activePath =
-		tabs.find((tab) => tab.id === activeTabId)?.repoPath ?? null;
-	const manualBusy = tabStates.remoteBusy;
-	const focused = windowState.focused && !appUpdates.frozen;
-	untrack(() => autofetch.update({ paths, activePath, focused, manualBusy }));
-});
-
-const tabStates = new TabStates((tabId) => {
-	const path = tabs.find(({ id }) => id === tabId)?.repoPath;
-	if (path) autofetch.checked(path);
-});
-
-// Active tab derived
-let activeTab = $derived(tabs.find((t) => t.id === activeTabId));
-
-// Tab CRUD functions
-let tabBar: ReturnType<typeof TabBar> | undefined;
-
-function activateTab(id: string) {
-	if (appUpdates.frozen) return;
-	if (id === activeTabId) tabBar?.revealActive();
-	activeTabId = id;
-	persistTabs();
-}
-
-function addNewTab() {
-	if (appUpdates.frozen) return;
-	if (!tabsRestored) {
-		newTabRequested = true;
-		return;
-	}
-	openBlankTab("requested");
-}
-
-function openBlankTab(kind: "requested" | "fallback") {
-	const existing = tabs.find((t) => t.repoPath === null);
-	if (existing) {
-		if (kind === "requested") delete existing.fallback;
-		activateTab(existing.id);
-		return;
-	}
-	const tab: TabInfo = {
-		id: createTabId(),
-		repoPath: null,
-		repoName: "New Tab",
-		...(kind === "fallback" && { fallback: true }),
-		dirty: false,
-	};
-	tabStates.create(tab.id);
-	tabs = [...tabs, tab];
-	activateTab(tab.id);
-}
-
-function closeOtherTabs(keepTabId: string) {
-	if (appUpdates.frozen) return;
-	const others = tabs.filter(({ id }) => id !== keepTabId);
-	finishClose(closeAsGroups(others), keepTabId, releaseTab);
-}
-
-/** The strip with `closing` gone, each group they empty kept closed. A blank
- *  tab holds no repository to reopen, so it leaves before the groups close
- *  and no closed group keeps one. */
-function closeAsGroups(closing: readonly TabInfo[]): TabStrip<TabInfo> {
-	const blank = closing.filter(({ repoPath }) => repoPath === null);
-	const opened = closing.filter(({ repoPath }) => repoPath !== null);
-	const withoutBlank = blank.reduce(
-		(next, { id }) => removeTab(next, id),
-		strip,
-	);
-	return closeTabs(
-		withoutBlank,
-		opened.map(({ id }) => id),
-	);
-}
-
-function blockedByDraft(tab: TabInfo) {
-	if (!tab.repoPath) return false;
-	const reason = mergeDraftBlocker(
-		tabStates.of(tab.id).mergePicks,
-		tab.repoPath,
-		"closing this repository",
-	);
-	if (!reason) return false;
-	showToast(reason, "error");
-	return true;
-}
-
-/** Puts in place the strip a close leaves and releases each tab it took away.
- *  The tab `nextActive` names is selected, and when the selected tab is gone
- *  with nothing named in its place, a new tab opens. */
-function finishClose(
-	next: TabStrip<TabInfo>,
-	nextActive: string | null,
-	release: (tab: TabInfo) => void,
-) {
-	const kept = new Set(next.tabs.map(({ id }) => id));
-	const closing = tabs.filter(({ id }) => !kept.has(id));
-	if (closing.some(blockedByDraft)) return;
-	showStrip(next);
-	for (const tab of closing) release(tab);
-	if (nextActive !== null) activeTabId = nextActive;
-	if (!tabs.some(({ id }) => id === activeTabId)) openBlankTab("fallback");
-	else persistTabs();
-}
-
-/** Drops a closed tab's state and closes its repository once no tab uses it,
- *  after the tab has left the DOM so no effect of its view runs on it. */
-function releaseTab(tab: TabInfo) {
-	tabStates.drop(tab);
-	if (tab.repoPath) void repositories.closeUnused(tab.repoPath);
-}
-
-function closeGroupTabs(groupId: string) {
-	if (appUpdates.frozen) return;
-	const group = strip.groups.find(({ id }) => id === groupId);
-	if (group === undefined) return;
-
-	const members = tabs.filter(({ id }) => group.members.includes(id));
-	const blank = members.filter(({ repoPath }) => repoPath === null);
-	const withoutBlank = blank.reduce(
-		(next, { id }) => removeTab(next, id),
-		strip,
-	);
-	const next = withoutBlank.groups.some(({ id }) => id === groupId)
-		? closeGroup(withoutBlank, groupId)
-		: withoutBlank;
-	finishClose(next, activeAfterFold(strip, groupId, activeTabId), releaseTab);
-	if (!strip.groups.some(({ id }) => id === groupId))
-		failedInGroups.delete(groupId);
-}
-
-/** Reopens a closed group and selects its first tab. */
-function reopenClosedGroup(groupId: string) {
-	const reopened = reopenGroupTabs(groupId);
-	if (!reopened[0]) return;
-	activateTab(reopened[0].id);
-	const blank = tabs.find((tab) => tab.fallback && tab.repoPath === null);
-	if (blank && !pendingOpens.has(blank.id) && !groupOf(strip.groups, blank.id))
-		closeTab(blank.id);
-}
-
-/** Reopens a closed group's repositories under its name and color and returns
- *  its tabs, selecting none. A repository open in another tab moves that tab
- *  into the group, since a repository has one tab. */
-function reopenGroupTabs(groupId: string): TabInfo[] {
-	if (appUpdates.frozen) return [];
-	const group = strip.closed.find(({ id }) => id === groupId);
-	if (group === undefined) return [];
-
-	const reopened: TabInfo[] = [];
-	const fresh: TabInfo[] = [];
-	for (const saved of group.tabs) {
-		const key = repositoryPathKey(saved.repoPath);
-		if (reopened.some(({ repoPath }) => repositoryPathKey(repoPath) === key))
-			continue;
-		const open = saved.repoPath ? repositoryTab(saved.repoPath) : undefined;
-		if (open) {
-			reopened.push(open);
-			continue;
-		}
-		const tab: TabInfo = {
-			id: createTabId(),
-			repoPath: saved.repoPath,
-			repoName: saved.repoName,
-			dirty: false,
-		};
-		tabStates.create(tab.id, tab.repoPath);
-		fresh.push(tab);
-		reopened.push(tab);
-	}
-	failedInGroups.delete(groupId);
-	repositories.restore(fresh);
-	arrangeTabs(reopenGroup(strip, groupId, reopened));
-	return reopened;
-}
-
-function forgetClosedGroup(groupId: string) {
-	failedInGroups.delete(groupId);
-	arrangeTabs(forgetGroup(strip, groupId));
-}
-
-async function showClosedGroupMenu(groupId: string, _event: MouseEvent) {
-	await popupMenu([
-		[
-			{ text: "Reopen Group", action: () => reopenClosedGroup(groupId) },
-			{ text: "Forget Group", action: () => forgetClosedGroup(groupId) },
-		],
-	]);
-}
-
-/** The tabs in their order and the groups over them, the groups kept true to
- *  the tabs: a closed tab leaves its group, and a group no tab is left in goes. */
-const strip: TabStrip<TabInfo> = $derived(
-	repair({ tabs, groups: tabGroups, closed: closedGroups }),
+	tabs.all.toSorted((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
 );
 
-let editingGroup = $state<string | null>(null);
-
-function arrangeTabs(next: TabStrip<TabInfo>) {
-	if (appUpdates.frozen) return;
-	machineMemory = noteArranged(machineMemory, strip, next);
-	showStrip(next);
-	persistTabs();
-}
-
-function ungroupTabs(groupId: string) {
-	if (appUpdates.frozen) return;
-	machineMemory = noteUngrouped(machineMemory, groupId);
-	arrangeTabs(ungroup(strip, groupId));
-}
-
-/** Puts a tab whose repository just opened where the machines' groups say. */
-function placeTab(tabId: string, path: string) {
-	const placement = machinePlacement(strip, machineMemory, tabId, {
-		path,
-		grouping: machineGrouping,
-	});
-	const placed = placeOnMachine(
-		strip,
-		machineMemory,
-		tabId,
-		placement,
-		createTabId,
-	);
-	machineMemory = placed.memory;
-	showStrip(placed.strip);
-}
-
-function showStrip(next: TabStrip<TabInfo>) {
-	tabs = [...next.tabs];
-	tabGroups = next.groups;
-	closedGroups = next.closed;
-}
-
-/** A group's name in quotes, or for a group without one, as Chromium titles
- *  it: its first tab's name and how many tabs follow it. */
-function groupTitle(group: TabGroup): string {
-	const name = groupName(group);
-	if (name) return `"${name}"`;
-
-	const first = tabs.find(({ id }) => id === group.members[0]);
-	const others = group.members.length - 1;
-	const title = `"${first?.repoName ?? ""}"`;
-	if (others === 0) return title;
-
-	return `${title} and ${others} Other ${others === 1 ? "Tab" : "Tabs"}`;
-}
-
-let keptVisible: string | null = null;
-
-function foldGroup(groupId: string) {
-	if (appUpdates.frozen) return;
-	const group = strip.groups.find(({ id }) => id === groupId);
-	if (!group) return;
-
-	const next = group.folded
-		? keptVisible && !group.members.includes(activeTabId)
-			? group.members[0]
-			: activeTabId
-		: activeAfterFold(strip, groupId, activeTabId);
-	keptVisible = next === null ? activeTabId : null;
-	arrangeTabs(toggleFold(strip, groupId));
-	if (next !== null && next !== activeTabId) activateTab(next);
-}
-
-$effect(() => {
-	if (activeTabId === keptVisible && groupOf(strip.groups, activeTabId)?.folded)
-		return;
-
-	keptVisible = null;
-	const shown = reveal(strip, activeTabId);
-	if (shown !== strip) untrack(() => arrangeTabs(shown));
-});
-
-function closeAllTabs() {
-	if (appUpdates.frozen) return;
-	finishClose(closeAsGroups(tabs), null, releaseTab);
-}
-
-function startGroup(tabId: string) {
-	const groupId = createTabId();
-	const colors = rememberedColors(machineMemory);
-	arrangeTabs(addToNewGroup(strip, tabId, groupId, colors));
-	editingGroup = groupId;
-}
-
-async function showTabContextMenu(tabId: string, _event: MouseEvent) {
-	const path = tabs.find((t) => t.id === tabId)?.repoPath;
-	const own = groupOf(strip.groups, tabId);
-	const otherGroups = strip.groups.filter((group) => group !== own);
-
-	await popupMenu([
-		[
-			{ text: "Add to New Group", action: () => startGroup(tabId) },
-			...otherGroups.map((group) => ({
-				text: `Add to Group ${groupTitle(group)}`,
-				action: () => arrangeTabs(addToGroup(strip, tabId, group.id)),
-			})),
-		],
-		[
-			{
-				text: "Close Others",
-				enabled: tabs.length > 1,
-				action: () => closeOtherTabs(tabId),
-			},
-			{ text: "Close All", action: closeAllTabs },
-		],
-		[
-			{
-				text: "Copy Path",
-				enabled: Boolean(path),
-				action: () => (path ? copyText(path) : undefined),
-			},
-		],
-		[
-			{
-				text: "Move Left",
-				enabled: canMoveTab(strip, tabId, -1),
-				action: () => arrangeTabs(moveTab(strip, tabId, -1)),
-			},
-			{
-				text: "Move Right",
-				enabled: canMoveTab(strip, tabId, 1),
-				action: () => arrangeTabs(moveTab(strip, tabId, 1)),
-			},
-		],
-	]);
-}
-
-function repositoryTab(path: string): TabInfo | undefined {
-	const key = repositoryPathKey(path);
-	return tabs.find((tab) => repositoryPathKey(tab.repoPath) === key);
-}
-
-function openRepoInTab(tab: TabInfo, path: string, name: string) {
-	reopenMachineGroup(tab.id, path);
-	const existing = repositoryTab(path);
-	if (existing) {
-		if (existing.repoPath)
-			repositories.opened({ id: existing.id, repoPath: existing.repoPath });
-		if (activeTabId === tab.id) activeTabId = existing.id;
-		// Close the transient empty tab that triggered the open
-		if (!tab.repoPath) {
-			showStrip(removeTab(strip, tab.id));
-			tabStates.forget(tab.id);
-		}
-		persistTabs();
-		return;
-	}
-
-	const previousPath = tab.repoPath;
-	// The state describes the previous repository, including its remote operation.
-	tabStates.drop(tab);
-	tabStates.create(tab.id, path);
-	repositories.opened({ id: tab.id, repoPath: path });
-	delete tab.fallback;
-	tab.repoPath = path;
-	tab.repoName = name;
-	placeTab(tab.id, path);
-	persistTabs();
-	if (previousPath) void repositories.closeUnused(previousPath);
-}
-
-/** Reopens the closed group of the machine a repository opens on, before the
- *  repository takes a tab, so one the group holds opens in its own tab. */
-function reopenMachineGroup(tabId: string, path: string) {
-	const placement = machinePlacement(strip, machineMemory, tabId, {
-		path,
-		grouping: machineGrouping,
-	});
-	if (placement.kind === "reopen") reopenGroupTabs(placement.group);
-}
-
-function rememberRepositoryInOrder(result: Promise<RecentRepo | null>): void {
-	recentRepositoryWrites = trackPending(
-		recentRepositoryWrites.then(async () => {
-			const repo = await result;
-			if (!repo || repositoryTabsDisposed) return;
-			try {
-				await addRecentRepo(repo);
-			} catch (error) {
-				if (!repositoryTabsDisposed)
-					showToast(
-						`Opened ${repo.name}, but could not save it in Recent: ${errorMessage(error, "unknown error")}`,
-						"error",
-					);
-			}
-		}),
-	);
-}
-
-/** Only a tab's latest choice can publish a repository or report an open error. */
-async function openRepository(
-	tabId: string,
-	choice?: RecentRepo,
-	fromPicker?: RepositoryPicker,
-) {
-	const tab = tabs.find(({ id }) => id === tabId);
-	if (!tab || appUpdates.frozen || (fromPicker && picker !== fromPicker))
-		return;
-
-	const previous = pendingOpens.get(tabId);
-	previous?.cancel();
-	const state = fromPicker ? undefined : tabStates.of(tabId);
-	if (state) state.openError = null;
-	let name = choice?.name ?? "repository";
-	let remember!: (repo: RecentRepo | null) => void;
-	const result = new Promise<RecentRepo | null>((resolve) => {
-		remember = resolve;
-	});
-	let machine = $state<string | null>(null);
-	const request: PendingOpen = {
-		name,
-		fromPicker,
-		get machine() {
-			return machine;
-		},
-		restoreFailure: previous?.restoreFailure,
-		cancel: () => remember(null),
-	};
-	pendingOpens.set(tabId, request);
-	rememberRepositoryInOrder(result);
-	const isCurrent = () =>
-		!repositoryTabsDisposed &&
-		pendingOpens.get(tabId) === request &&
-		tabs.includes(tab);
-	const attach = (openedPath: string) => {
-		if (!isCurrent()) return;
-		// The user can edit Output or close the destination tab during the open.
-		if (!repositoryTab(openedPath) && blockedByDraft(tab)) return;
-		openRepoInTab(tab, openedPath, name);
-		remember({ name, path: openedPath });
-	};
-
-	let closeAfterChoice = !!choice;
-	try {
-		let path = choice?.path;
-		if (path === undefined) {
-			const folder = await open({ directory: true, multiple: false });
-			if (typeof folder !== "string" || !isCurrent()) return;
-			name = repositoryName(folder);
-			// Finding the repository the folder lies in already asks its machine.
-			machine = machineOf(folder);
-			const resolved = await repositoryToOpen(folder, isCurrent);
-			if (resolved === null || !isCurrent()) return;
-			path = resolved;
-			name = repositoryName(path);
-			closeAfterChoice = true;
-		}
-
-		machine = machineOf(path);
-		const target = repositoryTab(path);
-		if (!target && blockedByDraft(tab)) return;
-		if (target && repositories.isReady(target)) {
-			if (target.id !== tabId) attach(target.repoPath ?? path);
-			else if (activeTabId === tabId) tabBar?.revealActive();
-		} else {
-			await repositories.openForTab(target?.repoPath ?? path, attach);
-		}
-	} catch (error) {
-		if (!isCurrent()) return;
-		if (state)
-			state.openError = errorMessage(error, "Failed to open repository");
-		else
-			showToast(
-				`Could not open ${name}: ${errorMessage(error, "unknown error")}`,
-				"error",
-			);
-	} finally {
-		finishOpen(tabId, request, closeAfterChoice);
-	}
-}
-
-function finishOpen(
-	tabId: string,
-	request: PendingOpen,
-	closeAfterChoice: boolean,
-) {
-	request.cancel();
-	if (pendingOpens.get(tabId) !== request) return;
-	pendingOpens.delete(tabId);
-	if (closeAfterChoice && picker === request.fromPicker) picker = null;
-	const failed = request.restoreFailure;
-	if (failed) closeFailedRestore(tabId, failed.path, failed.error);
-}
-
-/** What a tab's welcome screen shows of its open under way, with the step that
- *  stops it the way closing the picker does. */
-function openingIn(tabId: string): Opening | null {
-	const request = pendingOpens.get(tabId);
-	if (!request) return null;
-	return {
-		machine: request.machine,
-		cancel: () => finishOpen(tabId, request, false),
-	};
-}
-
-function closeFailedRestore(id: string, path: string, error: unknown) {
-	const tab = tabs.find((tab) => tab.id === id && tab.repoPath === path);
-	if (!tab || repositories.isReady(tab)) return;
-	showToast(
-		`Closed the tab for ${tab.repoName} because it could not be opened: ${errorMessage(error, "unknown error")}`,
-		"error",
-	);
-	if (activeTabId === id && initialActiveId === id)
-		activeTabId = firstShownBesides(strip, id) ?? "";
-	const group = groupOf(strip.groups, id);
-	if (group === undefined) {
-		closeTab(id);
-		return;
-	}
-
-	// The group closes with every tab that failed when its last one does, so
-	// a group none of whose repositories open stays closed with all of them.
-	const failing = failedInGroups.get(group.id) ?? {
-		order: group.members,
-		tabs: [],
-	};
-	const failed = [...failing.tabs, tab].sort(
-		(a, b) => orderIn(failing.order, a.id) - orderIn(failing.order, b.id),
-	);
-	failedInGroups.set(group.id, { order: failing.order, tabs: failed });
-	const next = closeFailed(strip, id, failed);
-	if (next.closed.some(({ id: closedId }) => closedId === group.id))
-		failedInGroups.delete(group.id);
-	closeTabInto(id, next);
-}
-
-/** A tab's place in the order its group had when its first tab failed, past
- *  the end for a tab that joined later. */
-function orderIn(order: readonly string[], tabId: string): number {
-	const index = order.indexOf(tabId);
-	return index === -1 ? order.length : index;
-}
-
-function closePicker(current: RepositoryPicker) {
-	if (picker !== current) return;
-	picker = null;
-	const request = pendingOpens.get(current.tabId);
-	if (request?.fromPicker !== current) return;
-	finishOpen(current.tabId, request, false);
-}
-
-function closeTab(tabId: string) {
-	closeTabInto(tabId, removeTab(strip, tabId));
-}
-
-/** Closes one tab into the strip `next` leaves, selecting the tab Chromium
- *  would when it was the selected one. */
-function closeTabInto(
-	tabId: string,
-	next: TabStrip<TabInfo>,
-	release: (tab: TabInfo) => void = releaseTab,
-) {
-	if (appUpdates.frozen) return;
-	if (!tabs.some(({ id }) => id === tabId)) return;
-
-	const nextActive =
-		activeTabId === tabId ? activeAfterClose(strip, tabId) : null;
-	finishClose(next, nextActive, release);
-}
-
-function forceCloseTab(tabId: string) {
-	closeTabInto(tabId, removeTab(strip, tabId), (tab) => {
-		tabStates.forget(tab.id);
-		// Force close on backend
-		if (tab.repoPath)
-			void closeRepositoryBackend(tab.repoPath, "force_close_repo");
-	});
-}
-
-let tabSession: TabSession | undefined;
-let tabRestoreError = $state<string | null>(null);
-let newTabRequested = false;
-
-function persistedTab({
-	id,
-	repoPath,
-	repoName,
-	fallback,
-}: TabInfo): PersistedTab {
-	return { id, repoPath, repoName, ...(fallback && { fallback }) };
-}
-
-function tabSnapshot(): TabSnapshot {
-	return {
-		tabs: tabs.map(persistedTab),
-		groups: strip.groups,
-		closed: strip.closed.map((group) => ({
-			...group,
-			tabs: group.tabs.map(persistedTab),
-		})),
-		machines: machineMemory,
-		activeTabId,
-	};
-}
-
-// Dispatch immediately so a later choice is already in native IPC at quit.
-function persistTabs() {
-	void tabSession?.save(tabSnapshot()).catch((error) => {
-		if (!repositoryTabsDisposed) reportTabSaveFailure(error);
-	});
-}
-
-function reportTabSaveFailure(error: unknown) {
-	showToast(
-		`Could not save tabs: ${errorMessage(error, "unknown error")}`,
-		"error",
-	);
-}
-
-appUpdates.preparation.register({
-	capture: () => {
-		const snapshot = tabSnapshot();
-		const session = tabSession;
-		return {
-			generation: JSON.stringify([snapshot, preferenceGeneration()]),
-			blocker:
-				session && tabsRestored
-					? null
-					: "Wait for your tabs to finish opening before restarting.",
-			flush: async (permit) => {
-				await flushPreferencesForUpdate(permit);
-				await session?.save(snapshot, permit);
-			},
-		};
+onWindowShortcuts({
+	tabs,
+	opens,
+	zoom,
+	panes,
+	frozen,
+	openSettings: () => {
+		settingsOpen = true;
 	},
 });
-
-// Restore on mount
-$effect(() => {
-	void copyLegacyUserWidthsOnce();
-	void restoreTabs();
+onAppEvent("settings-open", () => {
+	if (!keyInDialog()) settingsOpen = true;
 });
-
-onDestroy(() => {
-	repositoryTabsDisposed = true;
-	for (const request of pendingOpens.values()) request.cancel();
-	repositories.dispose();
+onAppEvent("review-toggle", () => {
+	if (!updates.frozen) review.open = !review.open;
 });
-
-async function restoreTabs() {
-	tabRestoreError = null;
-	try {
-		const [session, grouping] = await Promise.all([
-			openTabSession(),
-			getMachineGrouping(),
-		]);
-		if (repositoryTabsDisposed) return;
-		tabSession = session;
-		const { tabs: restored, activeTabId: savedActive } = session;
-
-		// A backend path has one tab, including when older saved tabs contain duplicates.
-		const activePath = repositoryPathKey(
-			restored.find((tab) => tab.id === savedActive)?.repoPath ?? null,
-		);
-		const seenPaths = new Set<string>();
-		const uniqueTabs = restored.filter(({ id, repoPath }) => {
-			if (repoPath === null) return true;
-			const key = repositoryPathKey(repoPath);
-			if (seenPaths.has(key) || (key === activePath && id !== savedActive))
-				return false;
-			seenPaths.add(key);
-			return true;
-		});
-		const restoredTabs: TabInfo[] = uniqueTabs.map((pt) => {
-			tabStates.create(pt.id);
-			return {
-				id: pt.id,
-				repoPath: pt.repoPath,
-				repoName: pt.repoName,
-				...(pt.fallback === true && pt.repoPath === null && { fallback: true }),
-				dirty: false,
-			};
-		});
-		const restoredStrip = repair({
-			tabs: restoredTabs,
-			groups: session.groups,
-			closed: session.closed.map((group) => ({
-				...group,
-				tabs: group.tabs.map((tab) => ({ ...tab, dirty: false })),
-			})),
-		});
-		const arranged =
-			session.machines === undefined
-				? gatherMachines(restoredStrip, NO_MACHINES, grouping, createTabId)
-				: { strip: restoredStrip, memory: session.machines };
-		repositories.restore(arranged.strip.tabs);
-		showStrip(arranged.strip);
-		machineMemory = arranged.memory;
-		initialActiveId =
-			tabs.find((t) => t.id === savedActive)?.id ?? tabs[0]?.id ?? null;
-		activeTabId = initialActiveId ?? "";
-		tabsRestored = true;
-		if (newTabRequested) addNewTab();
-		else if (tabs.length === 0) openBlankTab("fallback");
-	} catch (error) {
-		if (!repositoryTabsDisposed)
-			tabRestoreError = errorMessage(error, "Unknown error");
-	}
-}
-
-/** Cmd+1..Cmd+8 pick a tab by position; Cmd+9 picks the last tab (TAB-04). */
-const TAB_SLOT_CHORD = /^Meta\+([1-9])$/;
-
-function activateTabSlot(slot: number) {
-	const idx =
-		slot === 9 ? tabs.length - 1 : Math.min(slot - 1, tabs.length - 1);
-	if (idx >= 0) activateTab(tabs[idx].id);
-}
-
-function activateNeighbourTab(step: 1 | -1) {
-	if (tabs.length === 0) return;
-	const cur = tabs.findIndex((t) => t.id === activeTabId);
-	activateTab(tabs[(cur + step + tabs.length) % tabs.length].id);
-}
-
-// On macOS a Ctrl+letter chord typed into a text field is the field's own line
-// editing (Ctrl+A, Ctrl+E, Ctrl+K and the rest of Cocoa's key bindings).
-function ctrlEditsText(chord: string): boolean {
-	return (
-		/^Ctrl\+[a-z]$/.test(chord) &&
-		onMac() &&
-		focusInEditable(document.activeElement)
-	);
-}
-
-// Keyboard shortcuts
-$effect(() => {
-	function handleKeydown(e: KeyboardEvent) {
-		if (appUpdates.frozen || e.defaultPrevented) return;
-		const chord = keyChord(e);
-		if ((e.metaKey || e.ctrlKey) && keyInDialog(e)) {
-			if (chord === "Meta+w" || chord === "Meta+Shift+w") e.preventDefault();
-			return;
-		}
-		const tabSlot = TAB_SLOT_CHORD.exec(chord);
-		if (tabSlot) {
-			e.preventDefault();
-			activateTabSlot(Number(tabSlot[1]));
-			return;
-		}
-		if (ctrlEditsText(chord)) return;
-
-		switch (chord) {
-			case "Meta+t":
-				e.preventDefault();
-				addNewTab();
-				return;
-			case "Meta+w":
-				e.preventDefault();
-				closeTab(activeTabId);
-				return;
-			case "Meta+Shift+w":
-				e.preventDefault();
-				forceCloseTab(activeTabId);
-				return;
-			case "Ctrl+Tab":
-				e.preventDefault();
-				activateNeighbourTab(1);
-				return;
-			case "Ctrl+Shift+Tab":
-				e.preventDefault();
-				activateNeighbourTab(-1);
-				return;
-			case "Meta+r":
-			case "Ctrl+r":
-				if (!activeTabId || focusInEditable(document.activeElement)) return;
-				e.preventDefault();
-				picker ??= { tabId: activeTabId };
-				return;
-			case "Meta+=":
-			case "Meta++":
-			case "Meta+Shift++":
-			case "Ctrl+=":
-			case "Ctrl++":
-			case "Ctrl+Shift++":
-				e.preventDefault();
-				zoom.enlarge();
-				return;
-			case "Meta+-":
-			case "Ctrl+-":
-				e.preventDefault();
-				zoom.shrink();
-				return;
-			case "Meta+0":
-			case "Ctrl+0":
-				e.preventDefault();
-				zoom.reset();
-				return;
-			case "Meta+j":
-			case "Ctrl+j":
-				e.preventDefault();
-				panes.toggleLeft();
-				return;
-			case "Meta+k":
-			case "Ctrl+k":
-				e.preventDefault();
-				panes.toggleRight();
-				return;
-			case "Meta+,":
-			case "Ctrl+,":
-				e.preventDefault();
-				settingsOpen = true;
-				return;
-		}
-	}
-	window.addEventListener("keydown", handleKeydown);
-	return () => window.removeEventListener("keydown", handleKeydown);
-});
-
-async function closeUnusedRepository(path: string): Promise<void> {
-	if (!repositoryTabsDisposed && tabs.some((tab) => tab.repoPath === path))
-		return;
-
-	await closeRepositoryBackend(path, "close_repo");
-}
-
-async function openRepositoryBackend(path: string): Promise<void> {
-	const closing = closingRepositories.get(path);
-	if (closing) await closing;
-	await safeInvoke("open_repo", { path });
-}
-
-function closeRepositoryBackend(
-	path: string,
-	command: "close_repo" | "force_close_repo",
-): Promise<void> {
-	const closing = closingRepositories.get(path);
-	if (closing) return closing;
-
-	async function close() {
-		// Let the old sidebar unmount, then join its graph work and any saves it started.
-		await tick();
-		await visibilityJobsSettled(path);
-		await refVisibilityWritesSettled(path);
-		await safeInvoke(command, { path }).catch((error: unknown) =>
-			console.error("Closing the repository failed", error),
-		);
-	}
-	const done = trackPending(close()).finally(() =>
-		closingRepositories.delete(path),
-	);
-	closingRepositories.set(path, done);
-	return done;
-}
-
-function isRepoViewMounted(tab: TabInfo): boolean {
-	return viewSettings.loaded && repositories.wasVisited(tab);
-}
-
-function updateDirtyBadge(tab: TabInfo, counts: UncommittedCounts) {
-	tab.dirty = uncommittedCount(counts) > 0;
-}
-
-// Unvisited tabs have no RepoView to publish counts for their badges.
-$effect(() => {
-	const livePaths = new Set(
-		tabs.flatMap((tab) => (tab.repoPath ? [tab.repoPath] : [])),
-	);
-	untrack(() => {
-		for (const [path, refresh] of dirtyCountRefreshes) {
-			if (livePaths.has(path)) continue;
-			refresh.dispose();
-			dirtyCountRefreshes.delete(path);
-		}
-	});
-});
-
-function dirtyCountRefresh(repoPath: string): CoalescedTask {
-	let refresh = dirtyCountRefreshes.get(repoPath);
-	if (refresh) return refresh;
-
-	refresh = createCoalescedTask(scheduler, async () => {
-		const tab = tabs.find((candidate) => candidate.repoPath === repoPath);
-		if (!tab) return;
-		try {
-			const counts = await safeInvoke("get_dirty_counts", {
-				path: repoPath,
-			});
-			if (tabs.includes(tab) && !isRepoViewMounted(tab)) {
-				updateDirtyBadge(tab, counts);
-			}
-		} catch {
-			// Non-fatal: keep the previous dirty state.
-		}
-	});
-	dirtyCountRefreshes.set(repoPath, refresh);
-	return refresh;
-}
-
-onAppEvent<RepoChanged>("repo-changed", (event) => {
-	if (event.refs_only) return;
-	const tab = tabs.find((t) => t.repoPath === event.repo);
-	if (!tab || isRepoViewMounted(tab)) return;
-	requestRepoChange(dirtyCountRefresh(event.repo), event);
-});
-
-onDestroy(() => {
-	for (const refresh of dirtyCountRefreshes.values()) refresh.dispose();
-	dirtyCountRefreshes.clear();
-});
-
 onAppEvent<{ repo: string }>("watch-unavailable", ({ repo }) => {
 	const name = repositoryName(repo);
 	showToast(
@@ -1201,16 +108,9 @@ onAppEvent<{ repo: string }>("watch-unavailable", ({ repo }) => {
 		"error",
 	);
 });
-
-// Review mode is a window toggle. Each visited RepoView keeps the review it
-// opened until the window leaves review mode.
-onAppEvent("review-toggle", () => {
-	if (appUpdates.frozen) return;
-	review.open = !review.open;
-});
 </script>
 
-<div class="flex flex-col h-screen bg-bg" inert={appUpdates.frozen}>
+<div class="flex flex-col h-screen bg-bg" inert={updates.frozen}>
 	<!-- LAYOUT-02: unified title bar + toolbar -->
 	<header
 		data-tauri-drag-region
@@ -1219,32 +119,32 @@ onAppEvent("review-toggle", () => {
 	>
 		<TabBar
 			bind:this={tabBar}
-			tabs={strip.tabs}
-			groups={strip.groups}
-			closed={strip.closed}
-			machines={machineMemory.groups}
-			{activeTabId}
-			onactivate={activateTab}
+			tabs={tabs.strip.tabs}
+			groups={tabs.strip.groups}
+			closed={tabs.strip.closed}
+			machines={tabs.machines}
+			activeTabId={tabs.activeId}
+			onactivate={(id) => tabs.activate(id)}
 			onclose={(id, force) => {
-				if (force) forceCloseTab(id);
-				else closeTab(id);
+				if (force) tabs.forceClose(id);
+				else tabs.close(id);
 			}}
-			onnew={addNewTab}
-			oncontextmenu={showTabContextMenu}
-			onauxclose={(id) => closeTab(id)}
-			onarrange={arrangeTabs}
-			onungroup={ungroupTabs}
-			onfold={foldGroup}
-			onclosegroup={closeGroupTabs}
-			onreopen={reopenClosedGroup}
-			onclosedmenu={showClosedGroupMenu}
-			bind:editing={editingGroup}
+			onnew={() => tabs.add()}
+			oncontextmenu={(id) => showTabMenu(tabs, id)}
+			onauxclose={(id) => tabs.close(id)}
+			onarrange={(strip) => tabs.arrange(strip)}
+			onungroup={(id) => tabs.ungroup(id)}
+			onfold={(id) => tabs.fold(id)}
+			onclosegroup={(id) => tabs.closeGroup(id)}
+			onreopen={(id) => tabs.reopenGroup(id)}
+			onclosedmenu={(id) => showClosedGroupMenu(tabs, id)}
+			bind:editing={tabs.editingGroup}
 		/>
 		<div data-tauri-drag-region class="flex-1 min-w-6 h-full"></div>
-		{#if activeTab?.repoPath && repositories.isReady(activeTab)}
-			{@const activeState = tabStates.of(activeTabId)}
+		{#if tabs.active?.repoPath && tabs.repositories.isReady(tabs.active)}
+			{@const activeState = tabs.states.of(tabs.activeId)}
 			<Toolbar
-				repoPath={activeTab.repoPath}
+				repoPath={tabs.active.repoPath}
 				remoteState={activeState.remoteState}
 				shownHeadOid={activeState.shownHead}
 				reviewActive={review.open}
@@ -1257,28 +157,28 @@ onAppEvent("review-toggle", () => {
 				onreviewthreadshiddenchange={(hidden) => review.hideThreads(hidden)}
 			/>
 		{/if}
-		<TitleBarUpdates updates={appUpdates} />
+		<TitleBarUpdates {updates} />
 	</header>
 
 	<div class="flex-1 overflow-hidden relative">
-		{#if tabRestoreError !== null}
+		{#if tabs.restoreError !== null}
 			<div
 				class="h-full flex flex-col items-center justify-center gap-3 p-4 text-body"
 			>
-				<p role="alert">Could not restore tabs. {tabRestoreError}</p>
-				<Button onclick={() => void restoreTabs()}>Retry opening tabs</Button>
+				<p role="alert">Could not restore tabs. {tabs.restoreError}</p>
+				<Button onclick={() => void tabs.restore()}>Retry opening tabs</Button>
 			</div>
 		{/if}
 		{#each tabViews as tab (tab.id)}
 			<div
 				class="absolute inset-0 flex flex-col"
-				class:invisible={tab.id !== activeTabId}
-				class:pointer-events-none={tab.id !== activeTabId}
+				class:invisible={tab.id !== tabs.activeId}
+				class:pointer-events-none={tab.id !== tabs.activeId}
 			>
 				{#if tab.repoPath}
-					{#if viewSettings.diff && isRepoViewMounted(tab)}
+					{#if viewSettings.diff && tabs.isDrawn(tab)}
 						{#key tab.repoPath}
-							{@const tabState = tabStates.of(tab.id)}
+							{@const tabState = tabs.states.of(tab.id)}
 							<RepoView
 								mergePicks={tabState.mergePicks}
 								repoPath={tab.repoPath}
@@ -1288,7 +188,7 @@ onAppEvent("review-toggle", () => {
 								reviewLeftPaneCollapsed={panes.reviewLeftCollapsed}
 								rightPaneWidth={panes.rightWidth}
 								rightPaneCollapsed={panes.rightCollapsed}
-								tabActive={tab.id === activeTabId}
+								tabActive={tab.id === tabs.activeId}
 								windowFocused={windowState.focused}
 								reviewActive={review.open}
 								reviewThreadsHidden={review.threadsHidden}
@@ -1319,14 +219,14 @@ onAppEvent("review-toggle", () => {
 									review.open = false;
 								}}
 								onready={() => {
-									if (tab.repoPath) repositories.viewReady(tab);
+									if (tab.repoPath) tabs.repositories.viewReady(tab);
 								}}
 								onrecoveryready={(error) => {
 									tabState.recovery = { error };
-									if (error) appUpdates.report(error);
+									if (error) updates.report(error);
 								}}
 								ondirtychange={(counts) => {
-									updateDirtyBadge(tab, counts);
+									markDirty(tab, counts);
 								}}
 							/>
 						{/key}
@@ -1341,23 +241,23 @@ onAppEvent("review-toggle", () => {
 					{/if}
 				{:else}
 					<WelcomeScreen
-						opening={openingIn(tab.id)}
-						error={tabStates.of(tab.id).openError}
-						onopen={(choice) => openRepository(tab.id, choice)}
+						opening={opens.openingIn(tab.id)}
+						error={tabs.states.of(tab.id).openError}
+						onopen={(choice) => opens.open(tab.id, choice)}
 					/>
 				{/if}
 			</div>
 		{/each}
 	</div>
 
-	{#key picker}
-		{#if picker}
-			{@const current = picker}
+	{#key opens.picker}
+		{#if opens.picker}
+			{@const picker = opens.picker}
 			<RecentReposPicker
 				open={true}
-				openingName={pendingOpens.get(current.tabId)?.name}
-				onpick={(choice) => openRepository(current.tabId, choice, current)}
-				onclose={() => closePicker(current)}
+				openingName={opens.nameOpening(picker.tabId)}
+				onpick={(choice) => opens.open(picker.tabId, choice, picker)}
+				onclose={() => opens.closePicker(picker)}
 			/>
 		{/if}
 	{/key}

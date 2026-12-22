@@ -1,15 +1,7 @@
-<script lang="ts" module>
-/** An open under way: the machine it connects to, when the repository is on
- *  another one, and the step that stops it. */
-export interface Opening {
-	readonly machine: string | null;
-	cancel(): void;
-}
-</script>
-
 <script lang="ts">
 import X from "@lucide/svelte/icons/x";
 import { displayPath, repositoryName, repositoryParent } from "../lib/path.js";
+import type { Opening } from "../lib/repository-opens.svelte.js";
 import {
 	getRecentRepos,
 	type RecentRepo,
