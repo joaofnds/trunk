@@ -1,10 +1,13 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { describe, expect, it } from "vitest";
-import { aMarkup } from "../__tests__/helpers/markup.js";
-import { aReply, aStateChange } from "../__tests__/helpers/thread-fixture.js";
-import type { Markup } from "../lib/markup.js";
-import { ThreadEditorSession } from "../lib/review-editors.svelte.js";
+import { aMarkup } from "../../__tests__/helpers/markup.js";
+import {
+	aReply,
+	aStateChange,
+} from "../../__tests__/helpers/thread-fixture.js";
+import type { Markup } from "../../lib/markup.js";
+import { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
 import ThreadReplies from "./ThreadReplies.svelte";
 
 const reply = aReply({ id: "r1", text: "original", channel: "human" });

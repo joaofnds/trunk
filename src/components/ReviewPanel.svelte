@@ -37,7 +37,7 @@ import ReviewBranchSection from "./review/ReviewBranchSection.svelte";
 import ReviewCommitGroup from "./review/ReviewCommitGroup.svelte";
 import ReviewHeader from "./review/ReviewHeader.svelte";
 import ReviewPlaceholder from "./review/ReviewPlaceholder.svelte";
-import ThreadCard from "./ThreadCard.svelte";
+import ThreadCard from "./review/ThreadCard.svelte";
 
 interface Props {
 	repoPath: string;

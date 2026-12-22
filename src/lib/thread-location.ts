@@ -5,6 +5,8 @@ export interface ThreadLocation {
 	readonly path: string;
 	readonly start: number;
 	readonly end: number;
+	/** The thread is about the file, and its lines are only the ones it had. */
+	readonly wholeFile: boolean;
 }
 
 /**
@@ -13,12 +15,18 @@ export interface ThreadLocation {
  * that held it when it was written while nothing newer is known.
  */
 export function threadLocation(thread: Thread): ThreadLocation | null {
-	const { anchor, content_pin: pin, resolved_start_line: resolved } = thread;
+	const {
+		anchor,
+		content_pin: pin,
+		resolved_start_line: resolved,
+		whole_file: wholeFile,
+	} = thread;
 	if (anchor) {
 		return {
 			path: anchor.file_path,
 			start: anchor.start_line,
 			end: anchor.end_line,
+			wholeFile,
 		};
 	}
 
@@ -29,5 +37,6 @@ export function threadLocation(thread: Thread): ThreadLocation | null {
 		path: pin.file_path,
 		start,
 		end: start + (pin.end_line - pin.start_line),
+		wholeFile,
 	};
 }

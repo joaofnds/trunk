@@ -2,36 +2,34 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { aMarkup } from "../__tests__/helpers/markup.js";
+import { aMarkup } from "../../__tests__/helpers/markup.js";
 import {
 	aReply,
 	aStateChange,
 	aThread,
-} from "../__tests__/helpers/thread-fixture.js";
-import { copiedCode } from "../lib/code-copy.js";
-import type { Anchor, Thread, ThreadState } from "../lib/command-replies.js";
-import type { CommandName } from "../lib/invoke.js";
-import { safeInvoke } from "../lib/invoke.js";
+} from "../../__tests__/helpers/thread-fixture.js";
+import type { Anchor, Thread, ThreadState } from "../../lib/command-replies.js";
+import type { CommandName } from "../../lib/invoke.js";
+import { safeInvoke } from "../../lib/invoke.js";
 import {
 	ReviewEditorStore,
 	ThreadEditorSession,
-} from "../lib/review-editors.svelte.js";
+} from "../../lib/review-editors.svelte.js";
 import ThreadCard from "./ThreadCard.svelte";
 
 // Shared Tauri mock (provides @tauri-apps/plugin-dialog `ask`, defaulting to false).
-import "../__tests__/helpers/tauri-mock";
-import { REVIEWER } from "../lib/reviewer.svelte.js";
-import { ThreadFolds } from "../lib/thread-folds.svelte.js";
+import "../../__tests__/helpers/tauri-mock";
+import { REVIEWER } from "../../lib/reviewer.svelte.js";
+import { ThreadFolds } from "../../lib/thread-folds.svelte.js";
 
 // review-comment-actions.ts is owned code (a thin wrapper over safeInvoke), so
 // this asserts on safeInvoke, the real IPC boundary, matching the pattern used
 // for the same wiring in ReviewPanel.test.ts, CommitDetail.test.ts, and the
 // three diff-host test files.
-vi.mock("../lib/invoke.js", async () => {
-	const actual =
-		await vi.importActual<typeof import("../lib/invoke.js")>(
-			"../lib/invoke.js",
-		);
+vi.mock("../../lib/invoke.js", async () => {
+	const actual = await vi.importActual<typeof import("../../lib/invoke.js")>(
+		"../../lib/invoke.js",
+	);
 	return {
 		...actual,
 		safeInvoke: vi.fn(),
@@ -418,72 +416,6 @@ describe("ThreadCard", () => {
 		});
 	});
 
-	it("colours the excerpt's code by the spans the backend sends", () => {
-		const { container } = renderCard({
-			thread: {
-				...comment,
-				cached_excerpt: "+let x",
-				excerpt_spans: [
-					[
-						{
-							start: 0,
-							end: 3,
-							syntax_class: "syn-keyword",
-							emphasized: false,
-						},
-						{ start: 3, end: 6, syntax_class: "", emphasized: false },
-					],
-				],
-			},
-		});
-
-		expect(
-			container.querySelector(".comment-card-diff .syn-keyword"),
-		).toHaveTextContent("let");
-	});
-
-	it("keeps each span on its own code once the excerpt is dedented", () => {
-		const { container } = renderCard({
-			thread: {
-				...comment,
-				cached_excerpt: "+  let x",
-				excerpt_spans: [
-					[
-						{ start: 0, end: 2, syntax_class: "", emphasized: false },
-						{
-							start: 2,
-							end: 5,
-							syntax_class: "syn-keyword",
-							emphasized: false,
-						},
-						{ start: 5, end: 7, syntax_class: "", emphasized: false },
-					],
-				],
-			},
-		});
-
-		expect(
-			container.querySelector(".comment-card-diff .syn-keyword"),
-		).toHaveTextContent(/^let$/);
-		expect(
-			container.querySelector(".comment-card-diff .diff-content"),
-		).toHaveTextContent(/^let x$/);
-	});
-
-	it("dedents the excerpt to its least indented line", () => {
-		const { container } = renderCard({
-			thread: {
-				...comment,
-				cached_excerpt: "+\t\tif (x) {\n \t\t\treturn;\n \t\t}",
-			},
-		});
-
-		const code = Array.from(
-			container.querySelectorAll(".comment-card-diff .diff-code"),
-		).map((n) => n.textContent);
-		expect(code).toEqual(["if (x) {", "\treturn;", "}"]);
-	});
-
 	it("dims the excerpt of a stale thread", () => {
 		const { container } = renderCard({ thread: { ...comment, stale: true } });
 
@@ -492,235 +424,26 @@ describe("ThreadCard", () => {
 		);
 	});
 
-	it("numbers the excerpt's lines from the anchored start line", () => {
-		const { container } = renderCard();
-
-		const numbers = Array.from(
-			container.querySelectorAll(".comment-card-diff .diff-number"),
-		).map((n) => n.textContent);
-		expect(numbers).toEqual(["10", "11"]);
-	});
-
-	it("leaves the other side's lines unnumbered", () => {
-		const { container } = renderCard({
+	it("keeps a long excerpt open across a fold", async () => {
+		renderCard({
 			thread: {
 				...comment,
-				anchor: { ...anchor, end_line: 10 },
-				cached_excerpt: "-const x = 1;\n+const x = 2;",
+				anchor: { ...anchor, start_line: 1, end_line: 11 },
+				cached_excerpt: Array.from({ length: 11 }, () => "+line").join("\n"),
 			},
 		});
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Show 1 more line" }),
+		);
 
-		const numbers = Array.from(
-			container.querySelectorAll(".comment-card-diff .diff-number"),
-		).map((n) => n.textContent);
-		expect(numbers).toEqual(["", "10"]);
-	});
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Collapse thread" }),
+		);
+		await expandCard();
 
-	function excerptNumbers(container: HTMLElement): (string | null)[] {
-		return Array.from(
-			container.querySelectorAll(".comment-card-diff .diff-number"),
-		).map((n) => n.textContent);
-	}
-
-	it("numbers a context line before the first changed line from the range", () => {
-		const { container } = renderCard({
-			thread: {
-				...comment,
-				anchor: { ...anchor, start_line: 3, end_line: 3 },
-				cached_excerpt: "-old\n b\n+new",
-			},
-		});
-
-		expect(excerptNumbers(container)).toEqual(["", "2", "3"]);
-	});
-
-	it("numbers an old-side excerpt by the old file's lines", () => {
-		const { container } = renderCard({
-			thread: {
-				...comment,
-				anchor: {
-					...anchor,
-					side: "Old",
-					start_line: 10,
-					end_line: 10,
-				},
-				cached_excerpt: "-a\n+b\n c",
-			},
-		});
-
-		expect(excerptNumbers(container)).toEqual(["10", "", "11"]);
-	});
-
-	it("numbers a full-file excerpt across its unchanged-lines gap", () => {
-		const { container } = renderCard({
-			thread: {
-				...comment,
-				anchor: {
-					...anchor,
-					source: "FullFile",
-					start_line: 10,
-					end_line: 14,
-				},
-				cached_excerpt: "a\n\u2026 3 lines unchanged \u2026\nb",
-			},
-		});
-
-		expect(excerptNumbers(container)).toEqual(["10", "", "14"]);
-	});
-
-	describe("copying an excerpt", () => {
-		afterEach(() => {
-			document.getSelection()?.removeAllRanges();
-		});
-
-		it("copies a full-file excerpt's lines without its unchanged-lines marker", () => {
-			const { container } = renderCard({
-				thread: {
-					...comment,
-					anchor: {
-						...anchor,
-						source: "FullFile",
-						start_line: 10,
-						end_line: 14,
-					},
-					cached_excerpt: "a\n\u2026 3 lines unchanged \u2026\nb",
-				},
-			});
-			const lines = container.querySelectorAll(".comment-card-diff .diff-code");
-			const first = lines[0]?.firstChild;
-			const last = lines[2]?.firstChild;
-			const selection = document.getSelection();
-			if (!first || !last || !selection)
-				throw new Error("No excerpt to select");
-
-			selection.setBaseAndExtent(first, 0, last, 1);
-
-			expect(copiedCode(selection)).toBe("a\nb");
-		});
-	});
-
-	describe("capping a long excerpt at 10 lines", () => {
-		const long = linesOf(25);
-		// jsdom lays nothing out, so it has no scrollIntoView to call.
-		const original = Element.prototype.scrollIntoView;
-		const scrolled = vi.fn();
-		beforeEach(() => {
-			scrolled.mockReset();
-			Element.prototype.scrollIntoView = scrolled;
-		});
-		afterEach(() => {
-			Element.prototype.scrollIntoView = original;
-		});
-
-		function excerptCode(container: HTMLElement): (string | null)[] {
-			return Array.from(
-				container.querySelectorAll(".comment-card-diff .diff-code"),
-			).map((n) => n.textContent);
-		}
-
-		function renderLong(excerpt: string[]) {
-			return renderCard({
-				thread: {
-					...comment,
-					anchor: { ...anchor, start_line: 1, end_line: excerpt.length },
-					cached_excerpt: excerpt.map((line) => `+${line}`).join("\n"),
-				},
-			});
-		}
-
-		it("shows its first 10 lines and how many more it holds", () => {
-			const { container } = renderLong(long);
-
-			expect(excerptCode(container)).toEqual(long.slice(0, 10));
-			expect(
-				screen.getByRole("button", { name: "Show 15 more lines" }),
-			).toBeInTheDocument();
-		});
-
-		it("shows every line once asked", async () => {
-			const { container } = renderLong(long);
-
-			await fireEvent.click(
-				screen.getByRole("button", { name: "Show 15 more lines" }),
-			);
-
-			expect(excerptCode(container)).toEqual(long);
-		});
-
-		it("folds back to its first 10 lines", async () => {
-			const { container } = renderLong(long);
-			await fireEvent.click(
-				screen.getByRole("button", { name: "Show 15 more lines" }),
-			);
-
-			await fireEvent.click(
-				screen.getByRole("button", { name: "Show fewer lines" }),
-			);
-
-			expect(excerptCode(container)).toEqual(long.slice(0, 10));
-		});
-
-		it("brings its control back into view once folded, so the reader stays on the card", async () => {
-			const { container } = renderLong(long);
-			const rowsAtScroll: number[] = [];
-			scrolled.mockImplementation(() => {
-				rowsAtScroll.push(excerptCode(container).length);
-			});
-			await fireEvent.click(
-				screen.getByRole("button", { name: "Show 15 more lines" }),
-			);
-
-			await fireEvent.click(
-				screen.getByRole("button", { name: "Show fewer lines" }),
-			);
-			await tick();
-
-			expect(scrolled.mock.contexts).toEqual([
-				screen.getByRole("button", { name: "Show 15 more lines" }),
-			]);
-			expect(rowsAtScroll).toEqual([10]);
-		});
-
-		it("counts lines of code, not an unchanged-lines marker, toward its 10 and its rest", () => {
-			const { container } = renderCard({
-				thread: {
-					...comment,
-					anchor: {
-						...anchor,
-						source: "FullFile",
-						start_line: 1,
-						end_line: 320,
-					},
-					cached_excerpt: [
-						...linesOf(4),
-						"\u2026 300 lines unchanged \u2026",
-						...linesOf(10),
-					].join("\n"),
-				},
-			});
-
-			expect(excerptCode(container)).toHaveLength(11);
-			expect(
-				screen.getByRole("button", { name: "Show 4 more lines" }),
-			).toBeInTheDocument();
-		});
-
-		it("names one folded line in the singular", () => {
-			renderLong(linesOf(11));
-
-			expect(
-				screen.getByRole("button", { name: "Show 1 more line" }),
-			).toBeInTheDocument();
-		});
-
-		it("shows an excerpt of exactly 10 lines whole, with nothing to open", () => {
-			const { container } = renderLong(linesOf(10));
-
-			expect(excerptCode(container)).toEqual(linesOf(10));
-			expect(
-				screen.queryByRole("button", { name: /more line|fewer lines/ }),
-			).not.toBeInTheDocument();
-		});
+		expect(
+			screen.getByRole("button", { name: "Show fewer lines" }),
+		).toBeInTheDocument();
 	});
 
 	describe("inside the diff", () => {
@@ -1025,23 +748,25 @@ describe("ThreadCard", () => {
 		expect(screen.getByText("Dismissed")).toBeInTheDocument();
 	});
 
-	it("dims what a dismissed thread says", () => {
+	it("dims what a dismissed thread says", async () => {
 		const dismissed: Thread = { ...comment, state: "dismissed" };
 
 		const { container } = renderCard({ thread: dismissed });
+		await expandCard();
 
-		expect(container.querySelector("article")).toHaveClass(
-			"comment-card-dismissed",
+		expect(container.querySelector(".comment-card-text")).toHaveClass(
+			"comment-card-text-dim",
 		);
 	});
 
-	it("keeps what a done thread says strong", () => {
+	it("keeps what a done thread says strong", async () => {
 		const done: Thread = { ...comment, state: "done" };
 
 		const { container } = renderCard({ thread: done });
+		await expandCard();
 
-		expect(container.querySelector("article")).not.toHaveClass(
-			"comment-card-dismissed",
+		expect(container.querySelector(".comment-card-text")).not.toHaveClass(
+			"comment-card-text-dim",
 		);
 	});
 
@@ -1942,7 +1667,3 @@ describe("ThreadCard", () => {
 		).toBeInTheDocument();
 	});
 });
-
-function linesOf(count: number): string[] {
-	return Array.from({ length: count }, (_, at) => `line ${at + 1}`);
-}

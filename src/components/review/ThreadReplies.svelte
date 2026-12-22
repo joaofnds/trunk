@@ -6,24 +6,24 @@ import type {
 	Reply,
 	StateChange,
 	ThreadFollow,
-} from "../lib/command-replies.js";
-import { externalLinks } from "../lib/external-links.js";
-import { markup } from "../lib/markup.js";
+} from "../../lib/command-replies.js";
+import { externalLinks } from "../../lib/external-links.js";
+import { markup } from "../../lib/markup.js";
 import {
 	linkCommitReferences,
 	reviewCommitLinks,
-} from "../lib/review-commit-links.svelte.js";
-import { ThreadEditorSession } from "../lib/review-editors.svelte.js";
-import type { ReviewVisibility } from "../lib/review-visibility.svelte.js";
-import { threadTimeline } from "../lib/thread-timeline.js";
-import Row from "../lib/ui/Row.svelte";
-import RowAction from "../lib/ui/RowAction.svelte";
-import { isUnseenAgentReply } from "../lib/unread.js";
-import CommentEditor from "./review/CommentEditor.svelte";
-import MessageAvatar from "./review/MessageAvatar.svelte";
-import ThreadEvent from "./review/ThreadEvent.svelte";
-import ThreadFollowEvent from "./review/ThreadFollowEvent.svelte";
-import ThreadMessage from "./review/ThreadMessage.svelte";
+} from "../../lib/review-commit-links.svelte.js";
+import { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
+import type { ReviewVisibility } from "../../lib/review-visibility.svelte.js";
+import { threadTimeline } from "../../lib/thread-timeline.js";
+import Row from "../../lib/ui/Row.svelte";
+import RowAction from "../../lib/ui/RowAction.svelte";
+import { isUnseenAgentReply } from "../../lib/unread.js";
+import CommentEditor from "./CommentEditor.svelte";
+import MessageAvatar from "./MessageAvatar.svelte";
+import ThreadEvent from "./ThreadEvent.svelte";
+import ThreadFollowEvent from "./ThreadFollowEvent.svelte";
+import ThreadMessage from "./ThreadMessage.svelte";
 
 interface Props {
 	replies: readonly Reply[];
