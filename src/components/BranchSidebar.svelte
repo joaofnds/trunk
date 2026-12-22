@@ -627,20 +627,17 @@ async function handleDeleteRemoteBranch(fullRefName: string) {
 
 /** What brings `ref` and the checked-out branch together, or nothing while HEAD
  *  is detached. */
-function together(ref: MenuRef, target = ref.refName): MenuGroup {
+function together(ref: MenuRef): MenuGroup {
 	const head = refs?.local.find((branch) => branch.is_head)?.name;
 	if (!head) return [];
 
 	return [
-		...integrationEntries(
-			{ ...ref, refName: target },
-			{
-				repoPath,
-				head,
-				openMessageEditor: onopenmessageeditor,
-				onDone: refreshAfterAction,
-			},
-		),
+		...integrationEntries(ref, {
+			repoPath,
+			head,
+			openMessageEditor: onopenmessageeditor,
+			onDone: refreshAfterAction,
+		}),
 		interactiveRebaseEntry(ref, onopenrebaseeditor),
 	];
 }
@@ -659,10 +656,10 @@ async function showBranchContextMenu(
 			},
 			...(isHead
 				? []
-				: together(
-						{ shown: branchName, refName: localRefName(branchName) },
-						branchName,
-					)),
+				: together({
+						shown: branchName,
+						refName: localRefName(branchName),
+					})),
 		],
 		await branchRemoteMenuGroup(repoPath, branchName, isHead, remoteState),
 		[

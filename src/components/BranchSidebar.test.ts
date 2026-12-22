@@ -473,7 +473,7 @@ describe("BranchSidebar", () => {
 
 			expect(mockInvoke).toHaveBeenCalledWith("merge_branch_begin", {
 				path: "/test/repo",
-				branch: "feature",
+				branch: "refs/heads/feature",
 			});
 			expect(onopenmessageeditor).toHaveBeenCalledWith(
 				"Merge default",
@@ -1678,6 +1678,17 @@ describe("BranchSidebar branch remote actions", () => {
 
 		await waitFor(() =>
 			expect(mockInvoke).toHaveBeenCalledWith(command, { path: "/test/repo" }),
+		);
+	});
+
+	it("rebases onto the branch by its full name, which a tag of the same name cannot take", async () => {
+		await choose("Rebase main onto feature", "feature");
+
+		await waitFor(() =>
+			expect(mockInvoke).toHaveBeenCalledWith("rebase_branch", {
+				path: "/test/repo",
+				ontoBranch: "refs/heads/feature",
+			}),
 		);
 	});
 
