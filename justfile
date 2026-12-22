@@ -172,7 +172,7 @@ release version:
 # ── Checks ───────────────────────────────────────────
 
 # Static checks only — no compile, no tests (~3s)
-quick: fmt biome svelte-check
+quick: fmt biome svelte-check ratchet
 
 # Everything that touches the frontend (~14s)
 front: biome svelte-check vitest
@@ -181,11 +181,15 @@ front: biome svelte-check vitest
 rust: fmt clippy clippy-shipped cargo-test
 
 # Run all checks (run before committing)
-check: fmt biome svelte-check clippy clippy-shipped cargo-test vitest graph-sweep-check app-test toolchain-parity mise-parity dev-conf-parity contrast visual machine-hygiene
+check: fmt biome svelte-check clippy clippy-shipped cargo-test vitest graph-sweep-check app-test toolchain-parity mise-parity dev-conf-parity contrast visual machine-hygiene ratchet
 
 # No tool in the repo leaves state on the machine that outlives it, such as a virtual display WindowServer keeps until it restarts, and the build cache sweep keeps only what a build still reads (milliseconds)
 machine-hygiene:
     cd scripts && python3 -m unittest test_machine_hygiene test_target_sweep
+
+# No file gains a mock of our own modules, or a comment citing a card, a scratch path or a line number; scripts/ratchet.json holds what is left (milliseconds)
+ratchet:
+    bun scripts/ratchet.ts
 
 # Every audited text/background pair in src/tokens.css still clears its WCAG target (milliseconds)
 contrast:

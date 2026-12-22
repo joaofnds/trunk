@@ -1,0 +1,130 @@
+import { describe, expect, it } from "vitest";
+import {
+	breaches,
+	citationsIn,
+	isProduction,
+	ownModuleMocksIn,
+} from "./ratchet.js";
+
+describe("ownModuleMocksIn", () => {
+	it("counts each mock of a relative module", () => {
+		const source = `
+			vi.mock("../lib/invoke.js", async () => ({}));
+			vi.doMock("./toast.svelte.js");
+		`;
+
+		expect(ownModuleMocksIn(source)).toBe(2);
+	});
+
+	it("counts a mock whose module is on the next line", () => {
+		expect(ownModuleMocksIn('vi.mock(\n\t"../lib/invoke.js",\n)')).toBe(1);
+	});
+
+	it("counts a mock that names its module by import or by alias", () => {
+		const source = `
+			vi.mock(import("../lib/invoke.js"));
+			vi.mock("$lib/invoke.js");
+		`;
+
+		expect(ownModuleMocksIn(source)).toBe(2);
+	});
+
+	it("leaves out a mock of a package", () => {
+		expect(
+			ownModuleMocksIn('vi.mock("@tauri-apps/api/core", () => ({}))'),
+		).toBe(0);
+	});
+});
+
+describe("citationsIn", () => {
+	it("counts a card, a scratch path and a file with its line", () => {
+		const source = `
+			// The listener missed it (TRUNK-45).
+			/// Measured by /tmp/hl-probe.
+			/* As types.rs:295 has it. */
+		`;
+
+		expect(citationsIn(source)).toBe(3);
+	});
+
+	it("counts a comment in markup", () => {
+		expect(citationsIn("<!-- keeps\n\tTRUNK-45 fixed -->")).toBe(1);
+	});
+
+	it("leaves out code that only looks like a citation", () => {
+		const source = `
+			let dir = "/tmp/trunk";
+			let url = "http://localhost/tmp/x";
+		`;
+
+		expect(citationsIn(source)).toBe(0);
+	});
+
+	it("leaves out a file named without its line", () => {
+		expect(citationsIn("// The shape src/lib/types.ts gives it.")).toBe(0);
+	});
+
+	it("leaves out the unit tests at the end of a Rust file", () => {
+		const source = `
+			fn shown() {}
+
+			#[cfg(test)]
+			mod tests {
+				// Red before TRUNK-45.
+			}
+		`;
+
+		expect(citationsIn(source)).toBe(0);
+	});
+});
+
+describe("isProduction", () => {
+	it.each([
+		"src/App.svelte",
+		"src/lib/invoke.ts",
+		"src-tauri/src/lib.rs",
+		"src-tauri/git/src/refs.rs",
+	])("holds %s", (path) => {
+		expect(isProduction(path)).toBe(true);
+	});
+
+	it.each([
+		"src/App.test.ts",
+		"src/__tests__/helpers/factories.ts",
+		"src-tauri/tests/test_remote.rs",
+		"src-tauri/src/serve/arrivals/tests.rs",
+		"scripts/ratchet.ts",
+	])("leaves out %s", (path) => {
+		expect(isProduction(path)).toBe(false);
+	});
+});
+
+describe("breaches", () => {
+	it("is empty when every file holds what is recorded", () => {
+		expect(breaches({ "a.ts": 2 }, { "a.ts": 2 })).toEqual([]);
+	});
+
+	it("reports a file that gained one", () => {
+		expect(breaches({ "a.ts": 3 }, { "a.ts": 2 })).toEqual([
+			"a.ts holds 3, and only 2 are recorded. Take the new one out.",
+		]);
+	});
+
+	it("reports a file that was never recorded", () => {
+		expect(breaches({ "a.ts": 1 }, {})).toEqual([
+			"a.ts holds 1, and only 0 are recorded. Take the new one out.",
+		]);
+	});
+
+	it("reports a file that lost one until its count is lowered", () => {
+		expect(breaches({ "a.ts": 1 }, { "a.ts": 2 })).toEqual([
+			"a.ts holds 1, and 2 are recorded. Lower its count in scripts/ratchet.json to 1.",
+		]);
+	});
+
+	it("reports a recorded file that holds none any more", () => {
+		expect(breaches({}, { "a.ts": 2 })).toEqual([
+			"a.ts holds 0, and 2 are recorded. Take it out of scripts/ratchet.json.",
+		]);
+	});
+});
