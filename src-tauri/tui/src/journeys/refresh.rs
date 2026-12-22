@@ -131,7 +131,11 @@ fn a_file_edited_in_a_clean_worktree_brings_the_wip_row() {
     session.write("b.txt", "beta\ngamma\ndelta\n");
     session.refresh();
 
-    assert!(matches!(session.app.row(0), Row::Wip), "{}", session.dump());
+    assert!(
+        matches!(session.app.graph.row_at(0), Row::Wip),
+        "{}",
+        session.dump()
+    );
 }
 
 #[test]
@@ -144,7 +148,7 @@ fn the_selected_commit_stays_selected_when_the_wip_row_appears_above_it() {
     session.refresh();
 
     assert_eq!(
-        (session.app.graph_row, session.selected_commit()),
+        (session.app.graph.row(), session.selected_commit()),
         (2, selected),
         "{}",
         session.dump()
@@ -170,7 +174,7 @@ fn the_open_diff_shows_the_files_new_contents_with_its_cursor_and_scroll_kept() 
     );
     session.refresh();
     session.press("k<enter><enter>}j");
-    let place = (session.app.diff_row, session.app.diff_offset);
+    let place = (session.app.diff.row(), session.app.diff.offset);
 
     session.write(
         "a.txt",
@@ -179,7 +183,7 @@ fn the_open_diff_shows_the_files_new_contents_with_its_cursor_and_scroll_kept() 
     session.refresh();
 
     assert!(
-        session.shows("EDITED AGAIN") && (session.app.diff_row, session.app.diff_offset) == place,
+        session.shows("EDITED AGAIN") && (session.app.diff.row(), session.app.diff.offset) == place,
         "{place:?}\n{}",
         session.dump()
     );
@@ -304,7 +308,10 @@ fn a_selected_commit_that_is_gone_leaves_the_selection_at_its_place_among_the_co
     session.refresh();
 
     assert_eq!(
-        (session.app.graph_row, session.selected_commit().as_deref()),
+        (
+            session.app.graph.row(),
+            session.selected_commit().as_deref()
+        ),
         (1, Some("one")),
         "{}",
         session.dump()
@@ -324,10 +331,10 @@ fn a_selected_commit_that_is_gone_keeps_its_place_among_the_commits_below_a_new_
     session.refresh();
 
     assert!(
-        session.app.graph_row == 2
-            && matches!(session.app.row(2), Row::Commit(commit) if commit.summary == "one"),
+        session.app.graph.row() == 2
+            && matches!(session.app.graph.row_at(2), Row::Commit(commit) if commit.summary == "one"),
         "row {}\n{}",
-        session.app.graph_row,
+        session.app.graph.row(),
         session.dump()
     );
 }
@@ -345,9 +352,9 @@ fn an_amend_that_cleans_the_worktree_selects_the_amended_commit() {
     session.refresh();
 
     assert!(
-        session.app.graph_row == 0 && session.shows("two, amended"),
+        session.app.graph.row() == 0 && session.shows("two, amended"),
         "row {}\n{}",
-        session.app.graph_row,
+        session.app.graph.row(),
         session.dump()
     );
 }
@@ -362,9 +369,9 @@ fn a_selected_wip_row_that_is_gone_leaves_the_selection_on_the_first_commit() {
     session.refresh();
 
     assert!(
-        session.app.graph_row == 0 && matches!(session.app.row(0), Row::Commit(_)),
+        session.app.graph.row() == 0 && matches!(session.app.graph.row_at(0), Row::Commit(_)),
         "row {}\n{}",
-        session.app.graph_row,
+        session.app.graph.row(),
         session.dump()
     );
 }
@@ -415,11 +422,11 @@ fn a_selected_stash_stays_selected_when_a_newer_stash_moves_it_down_the_list() {
 
     assert!(
         matches!(
-            &session.app.sidebar()[session.app.sidebar_row],
+            &session.app.sidebar.entries()[session.app.sidebar.row()],
             Entry::Ref { label, .. } if label.ends_with("older")
         ),
         "row {}\n{}",
-        session.app.sidebar_row,
+        session.app.sidebar.row(),
         session.dump()
     );
 }
@@ -435,13 +442,13 @@ fn a_deepened_shallow_clone_shows_the_parent_its_boundary_commit_gained() {
 
     assert!(
         matches!(
-            session.app.detail(),
+            session.app.detail.read(),
             Some(Ok(Detail::Commit(_, changes)))
                 if !changes.files.is_empty()
                     && changes.files.iter().all(|file| file.status == Status::Modified)
         ),
         "{:?}",
-        session.app.detail()
+        session.app.detail.read()
     );
 }
 

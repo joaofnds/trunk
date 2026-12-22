@@ -20,7 +20,7 @@ const TAB_SIZE: usize = 4;
 
 pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions) {
     let width = usize::from(regions.graph_rows.width);
-    let lines = match app.diff() {
+    let lines = match app.diff.read() {
         None => Vec::new(),
         Some(Ok(diff)) => diff_lines(diff, width),
         Some(Err(error)) => {
@@ -43,17 +43,17 @@ pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions) {
     );
 
     let height = usize::from(regions.graph_rows.height);
-    let full = app.diff_offset.min(lines.len().saturating_sub(height));
-    app.diff_offset = scrolled(full, app.diff_row, height);
+    let full = app.diff.offset.min(lines.len().saturating_sub(height));
+    app.diff.offset = scrolled(full, app.diff.row(), height);
 
-    let cursor = Style::new().bg(selection(app.focus, Focus::Diff));
+    let cursor = Style::new().bg(selection(app.focus(), Focus::Diff));
     let shown: Vec<Line<'_>> = lines
         .into_iter()
         .enumerate()
-        .skip(app.diff_offset)
+        .skip(app.diff.offset)
         .take(height)
         .map(|(row, line)| {
-            if row == app.diff_row {
+            if row == app.diff.row() {
                 line.style(cursor)
             } else {
                 line
@@ -66,19 +66,19 @@ pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions) {
 /// Which of the detail's files the diff is of, as ` 2/4 `, so stepping through them
 /// shows where you are.
 fn position(app: &App) -> String {
-    let files = app.detail_files().len();
+    let files = app.detail.files().len();
     if files == 0 {
         return String::new();
     }
 
-    format!(" {}/{files} ", app.detail_file + 1)
+    format!(" {}/{files} ", app.detail.file() + 1)
 }
 
 /// The pane's title, accented while it has the focus as the detail pane's is, then the
 /// file the diff is of.
 fn header(app: &App, width: usize) -> Line<'static> {
     let title = " DIFF";
-    let colour = if app.focus == Focus::Diff {
+    let colour = if app.focus() == Focus::Diff {
         theme::ACCENT
     } else {
         theme::TEXT_SUBTLE
@@ -87,9 +87,9 @@ fn header(app: &App, width: usize) -> Line<'static> {
         Span::styled(title, Style::new().fg(colour).add_modifier(Modifier::BOLD)),
         Span::raw(GAP),
     ];
-    if let Some(file) = app.diff_file() {
+    if let Some(listed) = app.detail.selected() {
         let room = width.saturating_sub(title.len() + GAP.len());
-        spans.extend(file_line(file, room).spans);
+        spans.extend(file_line(listed.file, room).spans);
     }
 
     Line::from(spans)

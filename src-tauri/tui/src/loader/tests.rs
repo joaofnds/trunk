@@ -16,8 +16,8 @@ fn a_new_repository_with_an_uncommitted_file_opens_on_its_wip_row() {
 
     let (app, _) = open(dir.path()).unwrap();
 
-    assert_eq!(app.row_count(), 1);
-    assert!(matches!(app.row(0), Row::Wip));
+    assert_eq!(app.graph.row_count(), 1);
+    assert!(matches!(app.graph.row_at(0), Row::Wip));
 }
 
 #[test]
@@ -30,9 +30,9 @@ fn the_selected_rows_detail_is_read_from_the_repository() {
     repo.show_wanted(&mut app);
 
     assert!(
-        matches!(app.detail(), Some(Ok(Detail::Uncommitted(uncommitted))) if uncommitted.unstaged.len() == 1),
+        matches!(app.detail.read(), Some(Ok(Detail::Uncommitted(uncommitted))) if uncommitted.unstaged.len() == 1),
         "{:?}",
-        app.detail()
+        app.detail.read()
     );
     assert_eq!(app.detail_wanted(), None::<Selection>);
 }
@@ -50,8 +50,8 @@ fn an_opened_files_diff_is_read_from_the_repository() {
     repo.show_wanted(&mut app);
 
     assert!(
-        matches!(app.diff(), Some(Ok(diff)) if text(&diff.hunks[0].lines[0].content) == "draft"),
+        matches!(app.diff.read(), Some(Ok(diff)) if text(&diff.hunks[0].lines[0].content) == "draft"),
         "{:?}",
-        app.diff()
+        app.diff.read()
     );
 }

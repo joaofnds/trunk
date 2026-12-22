@@ -1096,7 +1096,7 @@ fn selecting_the_last_file_scrolls_the_detail_pane_just_far_enough_to_show_it() 
     let pane = detail_pane(&mut app, 10);
 
     assert_eq!(pane[8].trim_end(), "│  A  README.md");
-    assert_eq!(app.detail_offset, 14 - 7);
+    assert_eq!(app.detail.offset, 14 - 7);
 }
 
 #[test]

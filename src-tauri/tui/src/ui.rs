@@ -30,7 +30,7 @@ const GAP: &str = "  ";
 #[must_use]
 pub fn page(area: Rect, app: &App) -> usize {
     let regions = Regions::of(area, app);
-    let pane = match app.focus {
+    let pane = match app.focus() {
         Focus::Sidebar => regions.sidebar,
         Focus::Graph | Focus::Diff => regions.graph_rows,
         Focus::Detail => regions.detail_rows,

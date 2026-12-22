@@ -216,7 +216,7 @@ impl Session {
 
     /// The summary of the commit the graph has selected, or `None` on the WIP row.
     fn selected_commit(&self) -> Option<String> {
-        match self.app.row(self.app.graph_row) {
+        match self.app.graph.row_at(self.app.graph.row()) {
             Row::Commit(commit) => Some(commit.summary.clone()),
             Row::Wip => None,
         }
@@ -224,7 +224,7 @@ impl Session {
 
     /// The id of the ref the sidebar has selected, such as `refs/heads/main`.
     fn selected_ref(&self) -> Option<String> {
-        match self.app.sidebar().get(self.app.sidebar_row) {
+        match self.app.sidebar.entries().get(self.app.sidebar.row()) {
             Some(Entry::Ref { id, .. }) => Some(id.clone()),
             _ => None,
         }
@@ -394,7 +394,7 @@ fn the_key_list_opens_with_a_question_mark_and_the_next_key_only_closes_it() {
     session.press("j");
 
     assert_eq!(
-        (opened, session.shows("Keys"), session.app.graph_row),
+        (opened, session.shows("Keys"), session.app.graph.row()),
         (true, false, 0)
     );
 }

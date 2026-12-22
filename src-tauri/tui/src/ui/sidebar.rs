@@ -13,19 +13,20 @@ use crate::theme;
 
 pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
     let height = usize::from(area.height);
-    app.sidebar_offset = scrolled(app.sidebar_offset, app.sidebar_row, height);
+    app.sidebar.offset = scrolled(app.sidebar.offset, app.sidebar.row(), height);
     let width = usize::from(area.width);
 
     let lines: Vec<Line<'_>> = app
-        .sidebar()
+        .sidebar
+        .entries()
         .iter()
         .enumerate()
-        .skip(app.sidebar_offset)
+        .skip(app.sidebar.offset)
         .take(height)
         .map(|(index, entry)| {
             let line = entry_line(entry, width);
-            if index == app.sidebar_row {
-                line.style(Style::new().bg(selection(app.focus, Focus::Sidebar)))
+            if index == app.sidebar.row() {
+                line.style(Style::new().bg(selection(app.focus(), Focus::Sidebar)))
             } else {
                 line
             }

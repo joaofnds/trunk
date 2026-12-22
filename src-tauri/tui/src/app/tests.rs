@@ -133,7 +133,7 @@ macro_rules! search_cases {
                 search(&mut app, $query);
                 $(app.apply($after, 10);)*
 
-                assert_eq!(app.graph_row, $row);
+                assert_eq!(app.graph.row(), $row);
             }
         )*};
     }
@@ -164,7 +164,7 @@ fn a_search_finds_a_row_by_the_name_of_a_branch_on_it() {
 
     search(&mut app, "scrolling");
 
-    assert_eq!(app.graph_row, 3);
+    assert_eq!(app.graph.row(), 3);
 }
 
 #[test]
@@ -174,7 +174,7 @@ fn a_search_finds_the_selected_row_when_no_other_matches() {
 
     search(&mut app, "footer");
 
-    assert_eq!((app.graph_row, app.notice()), (1, None));
+    assert_eq!((app.graph.row(), app.notice()), (1, None));
 }
 
 #[test]
@@ -183,7 +183,7 @@ fn n_before_any_search_keeps_the_selection() {
 
     app.apply(Action::NextMatch, 10);
 
-    assert_eq!(app.graph_row, 0);
+    assert_eq!(app.graph.row(), 0);
 }
 
 #[test]
@@ -196,7 +196,7 @@ fn esc_closes_the_prompt_and_leaves_n_to_find_the_last_search() {
     app.apply(Action::Back, 10);
     app.apply(Action::NextMatch, 10);
 
-    assert_eq!((app.prompt(), app.graph_row), (None, 3));
+    assert_eq!((app.prompt(), app.graph.row()), (None, 3));
 }
 
 macro_rules! prompt_cases {
@@ -254,7 +254,7 @@ macro_rules! outside_the_graph_cases {
 
                 app.apply($action, 10);
 
-                assert_eq!(app.graph_row, 1);
+                assert_eq!(app.graph.row(), 1);
             }
         )*};
     }
@@ -283,7 +283,7 @@ fn moving_down_stops_at_the_last_row() {
         app.apply(Action::Move(Motion::Down), 10);
     }
 
-    assert_eq!(app.graph_row, 2);
+    assert_eq!(app.graph.row(), 2);
 }
 
 #[test]
@@ -292,10 +292,10 @@ fn a_page_up_moves_by_a_page_and_stops_at_the_top() {
     app.apply(Action::Move(Motion::Bottom), 10);
 
     app.apply(Action::Move(Motion::PageUp), 1);
-    let one_page_up = app.graph_row;
+    let one_page_up = app.graph.row();
     app.apply(Action::Move(Motion::PageUp), 10);
 
-    assert_eq!((one_page_up, app.graph_row), (1, 0));
+    assert_eq!((one_page_up, app.graph.row()), (1, 0));
 }
 
 #[test]
@@ -306,7 +306,7 @@ fn opening_a_tag_selects_its_commit_in_the_graph() {
 
     app.apply(Action::Open, 10);
 
-    assert_eq!((app.focus, app.graph_row), (Focus::Graph, 2));
+    assert_eq!((app.focus(), app.graph.row()), (Focus::Graph, 2));
 }
 
 #[test]
@@ -317,9 +317,9 @@ fn moving_in_the_sidebar_skips_the_gap_and_heading_between_sections() {
     app.apply(Action::Move(Motion::Down), 10);
 
     assert!(
-        matches!(&app.sidebar[app.sidebar_row], Entry::Ref { label, .. } if label == "v1"),
+        matches!(&app.sidebar.entries()[app.sidebar.row()], Entry::Ref { label, .. } if label == "v1"),
         "{:?}",
-        app.sidebar[app.sidebar_row]
+        app.sidebar.entries()[app.sidebar.row()]
     );
 }
 
@@ -336,7 +336,7 @@ fn sidebar_app() -> App {
 }
 
 fn selected(app: &App) -> &str {
-    match &app.sidebar[app.sidebar_row] {
+    match &app.sidebar.entries()[app.sidebar.row()] {
         Entry::Ref { label, .. } => label,
         other => panic!("a non-ref is selected: {other:?}"),
     }
@@ -376,10 +376,10 @@ fn half_a_page_moves_half_the_rows_a_page_holds_and_at_least_one() {
     let mut app = app();
 
     app.apply(Action::HalfPageDown, 4);
-    let down = app.graph_row;
+    let down = app.graph.row();
     app.apply(Action::HalfPageUp, 1);
 
-    assert_eq!((down, app.graph_row), (2, 1));
+    assert_eq!((down, app.graph.row()), (2, 1));
 }
 
 #[test]
@@ -390,7 +390,10 @@ fn the_key_list_closes_on_the_next_key_which_does_nothing_else() {
     let opened = app.help_shown();
     app.apply(Action::Move(Motion::Down), 10);
 
-    assert_eq!((opened, app.help_shown(), app.graph_row), (true, false, 0));
+    assert_eq!(
+        (opened, app.help_shown(), app.graph.row()),
+        (true, false, 0)
+    );
 }
 
 #[test]
@@ -407,12 +410,12 @@ fn quitting_from_the_key_list_quits() {
 fn moving_up_stops_at_the_first_row_and_top_returns_to_it() {
     let mut app = app();
     app.apply(Action::Move(Motion::Up), 10);
-    let after_up = app.graph_row;
+    let after_up = app.graph.row();
     app.apply(Action::Move(Motion::Bottom), 10);
 
     app.apply(Action::Move(Motion::Top), 10);
 
-    assert_eq!((after_up, app.graph_row), (0, 0));
+    assert_eq!((after_up, app.graph.row()), (0, 0));
 }
 
 #[test]
@@ -420,10 +423,10 @@ fn a_page_down_moves_by_a_page_and_stops_at_the_bottom() {
     let mut app = app();
 
     app.apply(Action::Move(Motion::PageDown), 1);
-    let one_page_down = app.graph_row;
+    let one_page_down = app.graph.row();
     app.apply(Action::Move(Motion::PageDown), 10);
 
-    assert_eq!((one_page_down, app.graph_row), (1, 2));
+    assert_eq!((one_page_down, app.graph.row()), (1, 2));
 }
 
 #[test]
@@ -438,7 +441,7 @@ fn opening_a_ref_with_uncommitted_work_counts_the_wip_row() {
 
     app.apply(Action::Open, 10);
 
-    assert_eq!(app.graph_row, 2);
+    assert_eq!(app.graph.row(), 2);
 }
 
 #[test]
@@ -466,7 +469,8 @@ fn the_sections_run_local_remote_tags_stashes_with_a_stash_named_by_its_index() 
     let app = App::new("repo".to_owned(), &refs, Vec::new(), false);
 
     let shown: Vec<String> = app
-        .sidebar()
+        .sidebar
+        .entries()
         .iter()
         .filter_map(|entry| match entry {
             Entry::Heading { section, .. } => Some(format!("{section:?}")),
@@ -496,11 +500,11 @@ fn hiding_the_sidebar_moves_the_focus_to_the_graph_and_takes_it_out_of_the_cycle
     app.apply(Action::PreviousPane, 10);
 
     app.apply(Action::ToggleSidebar, 10);
-    let after_hiding = app.focus;
+    let after_hiding = app.focus();
     app.apply(Action::PreviousPane, 10);
 
     assert!(!app.sidebar_shown());
-    assert_eq!((after_hiding, app.focus), (Focus::Graph, Focus::Detail));
+    assert_eq!((after_hiding, app.focus()), (Focus::Graph, Focus::Detail));
 }
 
 #[test]
@@ -533,6 +537,7 @@ fn remote_lines(branches: Vec<RemoteTrackingBranch>) -> Vec<String> {
     let app = App::new("repo".to_owned(), &refs, Vec::new(), false);
 
     app.sidebar
+        .entries()
         .iter()
         .filter_map(|entry| match entry {
             Entry::Remote(remote) => Some(format!("{remote}:")),
@@ -571,7 +576,7 @@ fn focus_after(app: &mut App, action: Action, times: usize) -> Vec<Focus> {
     (0..times)
         .map(|_| {
             app.apply(action, 10);
-            app.focus
+            app.focus()
         })
         .collect()
 }
@@ -620,7 +625,7 @@ fn hiding_the_detail_pane_moves_the_focus_to_the_graph_and_takes_it_out_of_the_c
     app.apply(Action::NextPane, 10);
 
     app.apply(Action::ToggleDetail, 10);
-    let after_hiding = app.focus;
+    let after_hiding = app.focus();
     let visited = focus_after(&mut app, Action::NextPane, 2);
 
     assert!(!app.detail_shown());
@@ -694,7 +699,7 @@ fn the_detail_shown_is_the_one_read_for_the_selection() {
 
     app.show_detail(Selection::Commit("c".to_owned()), read.clone());
 
-    assert_eq!(app.detail(), Some(&read));
+    assert_eq!(app.detail.read(), Some(&read));
 }
 
 fn file(path: &str) -> ChangedFile {
@@ -715,7 +720,8 @@ fn wip(unstaged: &[&str], staged: &[&str]) -> Detail {
 }
 
 fn selected_file_of(app: &App) -> Option<(Changeset, RepoPath)> {
-    app.selected_file()
+    app.detail
+        .selected()
         .map(|listed| (listed.changeset, listed.file.path.clone()))
 }
 
@@ -885,7 +891,7 @@ fn edit_on_the_graph_asks_for_no_file() {
 
     let job = app.apply(Action::Edit, 10);
 
-    assert_eq!((app.focus, job), (Focus::Graph, None));
+    assert_eq!((app.focus(), job), (Focus::Graph, None));
 }
 
 macro_rules! edit_notice_cases {
@@ -916,32 +922,32 @@ fn keys_in_the_focused_detail_pane_move_among_its_files_and_leave_the_selection(
     let mut app = files_app();
 
     app.apply(Action::Move(Motion::PageDown), 4);
-    let paged = app.detail_file;
+    let paged = app.detail.file();
     app.apply(Action::Move(Motion::Up), 4);
 
-    assert_eq!((paged, app.detail_file, app.graph_row), (2, 1, 0));
+    assert_eq!((paged, app.detail.file(), app.graph.row()), (2, 1, 0));
 }
 
 #[test]
 fn a_new_detail_starts_at_its_top_and_its_first_file() {
     let mut app = files_app();
-    app.detail_offset = 3;
+    app.detail.offset = 3;
     app.apply(Action::Move(Motion::Down), 4);
 
     app.show_detail(Selection::Commit("b".to_owned()), Err("unread".to_owned()));
 
-    assert_eq!((app.detail_offset, app.detail_file), (0, 0));
+    assert_eq!((app.detail.offset, app.detail.file()), (0, 0));
 }
 
 #[test]
 fn returning_to_the_first_file_scrolls_the_detail_back_to_its_top() {
     let mut app = files_app();
     app.apply(Action::Move(Motion::Down), 4);
-    app.detail_offset = 3;
+    app.detail.offset = 3;
 
     app.apply(Action::Move(Motion::Up), 4);
 
-    assert_eq!(app.detail_offset, 0);
+    assert_eq!(app.detail.offset, 0);
 }
 
 #[test]
@@ -952,7 +958,7 @@ fn opening_a_file_shows_its_diff_in_the_graphs_place_and_focuses_it() {
     app.apply(Action::Open, 10);
 
     assert!(app.diff_shown());
-    assert_eq!(app.focus, Focus::Diff);
+    assert_eq!(app.focus(), Focus::Diff);
     assert_eq!(app.diff_wanted(), Some(wanted_diff("c", "two")));
 }
 
@@ -968,7 +974,7 @@ fn a_detail_with_no_files_opens_no_diff() {
     app.apply(Action::Open, 10);
 
     assert!(!app.diff_shown());
-    assert_eq!(app.focus, Focus::Detail);
+    assert_eq!(app.focus(), Focus::Detail);
 }
 
 #[test]
@@ -983,7 +989,7 @@ fn the_file_wants_its_diff_until_it_is_shown() {
     );
 
     assert_eq!(app.diff_wanted(), None);
-    assert_eq!(app.diff(), Some(&Ok(FileDiff::default())));
+    assert_eq!(app.diff.read(), Some(&Ok(FileDiff::default())));
 }
 
 #[test]
@@ -994,7 +1000,7 @@ fn going_back_closes_the_diff_and_returns_to_the_detail_pane() {
     app.apply(Action::Back, 10);
 
     assert!(!app.diff_shown());
-    assert_eq!(app.focus, Focus::Detail);
+    assert_eq!(app.focus(), Focus::Detail);
     assert_eq!(app.diff_wanted(), None);
 }
 
@@ -1030,10 +1036,10 @@ fn keys_in_the_focused_diff_move_its_cursor_and_a_new_diff_starts_with_it_on_top
 
     app.apply(Action::Move(Motion::PageDown), 4);
     app.apply(Action::Move(Motion::Down), 4);
-    let moved = app.diff_row;
+    let moved = app.diff.row();
     app.show_diff(Changeset::Commit(oid("c")), "two".into(), Ok(two_hunks()));
 
-    assert_eq!((moved, app.diff_row), (5, 0));
+    assert_eq!((moved, app.diff.row()), (5, 0));
 }
 
 #[test]
@@ -1042,7 +1048,7 @@ fn the_diffs_cursor_stops_on_its_last_line() {
 
     app.apply(Action::Move(Motion::PageDown), 100);
 
-    assert_eq!(app.diff_row, 6);
+    assert_eq!(app.diff.row(), 6);
 }
 
 #[test]
@@ -1054,7 +1060,7 @@ fn the_same_diff_read_again_shorter_keeps_the_cursor_on_its_last_line() {
 
     app.show_diff(Changeset::Commit(oid("c")), "one".into(), Ok(shorter));
 
-    assert_eq!(app.diff_row, 3);
+    assert_eq!(app.diff.row(), 3);
 }
 
 #[test]
@@ -1064,7 +1070,7 @@ fn opening_a_commit_focuses_its_files_showing_the_detail_pane_if_hidden() {
 
     app.apply(Action::Open, 10);
 
-    assert_eq!((app.focus, app.detail_shown()), (Focus::Detail, true));
+    assert_eq!((app.focus(), app.detail_shown()), (Focus::Detail, true));
 }
 
 #[test]
@@ -1073,7 +1079,7 @@ fn going_back_from_the_files_returns_to_the_graph() {
 
     app.apply(Action::Back, 10);
 
-    assert_eq!(app.focus, Focus::Graph);
+    assert_eq!(app.focus(), Focus::Graph);
 }
 
 #[test]
@@ -1084,7 +1090,7 @@ fn going_back_from_the_sidebar_returns_to_the_diff_it_left() {
 
     app.apply(Action::Back, 10);
 
-    assert_eq!((app.focus, app.diff_shown()), (Focus::Diff, true));
+    assert_eq!((app.focus(), app.diff_shown()), (Focus::Diff, true));
 }
 
 #[test]
@@ -1095,7 +1101,7 @@ fn going_back_from_the_files_with_the_diff_open_closes_the_diff_first() {
 
     app.apply(Action::Back, 10);
 
-    assert_eq!((app.focus, app.diff_shown()), (Focus::Detail, false));
+    assert_eq!((app.focus(), app.diff_shown()), (Focus::Detail, false));
 }
 
 #[test]
@@ -1104,7 +1110,7 @@ fn going_back_on_the_graph_leaves_the_app_running() {
 
     app.apply(Action::Back, 10);
 
-    assert_eq!((app.focus, app.quit), (Focus::Graph, false));
+    assert_eq!((app.focus(), app.quit), (Focus::Graph, false));
 }
 
 #[test]
@@ -1115,7 +1121,7 @@ fn closing_backs_out_of_the_diff_and_the_files_before_it_quits() {
     let mut steps = Vec::new();
     for _ in 0..3 {
         app.apply(Action::Close, 10);
-        steps.push((app.focus, app.quit));
+        steps.push((app.focus(), app.quit));
     }
 
     assert_eq!(
@@ -1136,7 +1142,7 @@ fn the_next_file_opens_in_the_diff_without_leaving_it() {
     app.apply(Action::NextFile, 10);
 
     assert_eq!(
-        (app.focus, app.diff_wanted()),
+        (app.focus(), app.diff_wanted()),
         (Focus::Diff, Some(wanted_diff("c", "two")))
     );
 }
@@ -1150,7 +1156,7 @@ fn the_previous_file_stops_at_the_first() {
     app.apply(Action::PreviousFile, 10);
     app.apply(Action::PreviousFile, 10);
 
-    assert_eq!(app.detail_file, 0);
+    assert_eq!(app.detail.file(), 0);
 }
 
 #[test]
@@ -1161,7 +1167,7 @@ fn the_next_file_stops_at_the_last() {
         app.apply(Action::NextFile, 10);
     }
 
-    assert_eq!(app.detail_file, 2);
+    assert_eq!(app.detail.file(), 2);
 }
 
 /// A diff of two hunks, whose headers are its lines 0 and 4 as drawn, keeping lines
@@ -1248,7 +1254,7 @@ fn the_next_hunk_scrolls_its_header_to_the_top_and_the_last_stays() {
     let mut offsets = Vec::new();
     for _ in 0..2 {
         app.apply(Action::NextHunk, 10);
-        offsets.push(app.diff_offset);
+        offsets.push(app.diff.offset);
     }
 
     assert_eq!(offsets, [4, 4]);
@@ -1262,7 +1268,7 @@ fn the_previous_hunk_from_inside_one_returns_to_its_header() {
 
     app.apply(Action::PreviousHunk, 10);
 
-    assert_eq!(app.diff_offset, 0);
+    assert_eq!(app.diff.offset, 0);
 }
 
 #[test]
@@ -1273,7 +1279,7 @@ fn the_previous_hunk_from_inside_a_later_hunk_returns_to_its_header() {
 
     app.apply(Action::PreviousHunk, 10);
 
-    assert_eq!(app.diff_row, 4);
+    assert_eq!(app.diff.row(), 4);
 }
 
 #[test]
@@ -1283,7 +1289,7 @@ fn the_previous_hunk_from_a_hunks_header_goes_to_the_hunk_before() {
 
     app.apply(Action::PreviousHunk, 10);
 
-    assert_eq!(app.diff_offset, 0);
+    assert_eq!(app.diff.offset, 0);
 }
 
 #[test]
@@ -1293,7 +1299,7 @@ fn hiding_the_sidebar_leaves_the_focus_on_another_pane_where_it_was() {
 
     app.apply(Action::ToggleSidebar, 10);
 
-    assert_eq!(app.focus, Focus::Detail);
+    assert_eq!(app.focus(), Focus::Detail);
 }
 
 #[test]
@@ -1305,5 +1311,5 @@ fn opening_a_ref_in_the_sidebar_closes_the_diff_to_show_its_commit() {
     app.apply(Action::Open, 10);
 
     assert!(!app.diff_shown());
-    assert_eq!(app.focus, Focus::Graph);
+    assert_eq!(app.focus(), Focus::Graph);
 }

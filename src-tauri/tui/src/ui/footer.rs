@@ -23,7 +23,7 @@ const PROMPT: &str = "/";
 
 pub(super) fn draw(frame: &mut Frame<'_>, app: &App, area: Rect) {
     let words = Style::new().fg(theme::TEXT_SUBTLE);
-    let noun = if app.commit_count() == 1 {
+    let noun = if app.graph.commit_count() == 1 {
         "commit"
     } else {
         "commits"
@@ -34,7 +34,7 @@ pub(super) fn draw(frame: &mut Frame<'_>, app: &App, area: Rect) {
         status.push(Span::raw(GAP));
     }
     status.push(Span::styled(
-        format!("{} {noun} ", app.commit_count()),
+        format!("{} {noun} ", app.graph.commit_count()),
         words,
     ));
     let status = Line::from(status).right_aligned();
@@ -108,7 +108,7 @@ const UNSTAGE: &[KeyEvent] = &[plain('u')];
 /// The keys worth knowing in the focused pane, most needed first, since a narrow footer
 /// keeps only the first. `?` lists them all.
 pub(super) fn hints(app: &App) -> Vec<Hint> {
-    match app.focus {
+    match app.focus() {
         Focus::Graph => [
             (HELP, "keys"),
             (MOVE, "move"),

@@ -17,24 +17,24 @@ use crate::{labels, theme};
 pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions, now_minute: i64) {
     let (area, header, rows) = (regions.graph, regions.graph_header, regions.graph_rows);
     let height = usize::from(rows.height);
-    app.graph_offset = scrolled(app.graph_offset, app.graph_row, height);
+    app.graph.offset = scrolled(app.graph.offset, app.graph.row(), height);
 
-    let rails_width = app.rails_width().max("GRAPH".len());
+    let rails_width = app.graph.rails_width().max("GRAPH".len());
     let columns = Columns::sized(usize::from(area.width), rails_width);
 
     frame.render_widget(Paragraph::new(header_line(&columns)), header);
 
-    let lines: Vec<Line<'_>> = (app.graph_offset..app.row_count())
+    let lines: Vec<Line<'_>> = (app.graph.offset..app.graph.row_count())
         .take(height)
         .map(|index| {
             let line = graph_line(
-                app.row(index),
-                (app.rails(index), app.glyphs),
+                app.graph.row_at(index),
+                (app.graph.rails(index), app.glyphs),
                 &columns,
                 now_minute,
             );
-            if index == app.graph_row {
-                line.style(Style::new().bg(selection(app.focus, Focus::Graph)))
+            if index == app.graph.row() {
+                line.style(Style::new().bg(selection(app.focus(), Focus::Graph)))
             } else {
                 line
             }

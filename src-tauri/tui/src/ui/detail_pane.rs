@@ -21,7 +21,7 @@ use crate::{labels, theme};
 /// the bar, then the message, the author, the parents and the changed files, scrolled.
 pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions) {
     let width = usize::from(regions.detail_rows.width);
-    let (title, Listing { lines, file_rows }) = match app.detail() {
+    let (title, Listing { lines, file_rows }) = match app.detail.read() {
         None => (String::new(), Listing::default()),
         Some(Ok(Detail::Commit(commit, changes))) => {
             (short_hash(commit.oid), commit_lines(commit, changes, width))
@@ -41,7 +41,7 @@ pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions) {
         }
     };
 
-    let title_colour = if app.focus == Focus::Detail {
+    let title_colour = if app.focus() == Focus::Detail {
         theme::ACCENT
     } else {
         theme::TEXT_STRONG
@@ -54,14 +54,14 @@ pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions) {
         regions.detail_header,
     );
 
-    let selected = file_rows.get(app.detail_file).copied();
+    let selected = file_rows.get(app.detail.file()).copied();
     let height = usize::from(regions.detail_rows.height);
-    app.detail_offset = selected.map_or(0, |line| scrolled(app.detail_offset, line, height));
-    let highlight = Style::new().bg(selection(app.focus, Focus::Detail));
+    app.detail.offset = selected.map_or(0, |line| scrolled(app.detail.offset, line, height));
+    let highlight = Style::new().bg(selection(app.focus(), Focus::Detail));
     let shown: Vec<Line<'_>> = lines
         .into_iter()
         .enumerate()
-        .skip(app.detail_offset)
+        .skip(app.detail.offset)
         .take(height)
         .map(|(index, line)| {
             if Some(index) == selected {
