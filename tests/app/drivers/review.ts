@@ -32,7 +32,7 @@ const RANGE = ".comment-card-range";
 const SCOPE = ".comment-card-scope";
 const STATE_CHIP = ".thread-state-chip";
 const CARD_ACTION =
-	'[aria-label="Thread actions"] button, .thread-message button[aria-label$=" comment"]';
+	'[aria-label="Thread actions"] button, .thread-message-actions button';
 const ORPHAN_BADGE = ".orphan-badge";
 const STALE_CHIP = ".thread-stale-chip";
 const EXCERPT_LINE = ".comment-card-diff .diff-content";
@@ -452,15 +452,6 @@ export class ReviewDriver {
 		await waitFor("the thread's diff", () =>
 			visibleElement(DIFF_PATH) ? true : null,
 		);
-	}
-
-	/** Presses the history of what the panel's first thread comments on, from
-	 *  the comment's own actions, named for its lines or for its whole file. */
-	async historyOfThread(name: "Line history" | "File history"): Promise<void> {
-		const button = await waitFor(`the thread's ${name}`, () =>
-			enabled(`${PANEL} ${CARD} button[aria-label="${name}"]`),
-		);
-		button.click();
 	}
 
 	/** Dismisses the thread anchored at `fileRef` and waits for its saved state. */

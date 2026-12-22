@@ -8,7 +8,7 @@ use super::blame::{in_turn, shown_id_of, shown_of};
 use super::review::blocking_store;
 use crate::file_history::{FileHistory, FileHistoryQuery};
 use crate::history_press::{
-    FileStart, HistoryPress, LineSpan, Named, PinnedLines, PressQuery, below, file_starts, press_of,
+    FileStart, HistoryPress, LineSpan, Named, PressQuery, below, file_starts, press_of,
 };
 use crate::line_credit::side_of;
 use crate::line_history::{LineHistory, LineHistoryQuery};
@@ -193,39 +193,6 @@ pub async fn file_history_starts<R: Runtime>(
         file_starts(&dir, below).await.map_err(|e| e.to_json())
     };
     in_turn(&dir, "Finding where this file's history starts", starts).await
-}
-
-/// Where the `ordinal`-th occurrence of a current-file comment's `block` sits in the
-/// working tree's `file_path` now, with the id of the version that one read found.
-///
-/// # Errors
-///
-/// Returns `not_open` when `path` names no open repository, `blame_timeout` when
-/// reading runs past [`crate::line_credit::PRESS_DEADLINE`], `spawn_error` when the
-/// blocking task cannot be joined, and otherwise what
-/// [`crate::history_press::pinned_lines`] returns.
-#[tauri::command]
-pub async fn pinned_lines(
-    activity: crate::activity::Activity,
-    path: String,
-    file_path: String,
-    block: String,
-    ordinal: u32,
-    state: State<'_, RepoState>,
-) -> Result<PinnedLines, String> {
-    let dir = state
-        .snapshot()
-        .path_for(&path)
-        .map_err(|e| e.to_json())?
-        .to_path_buf();
-
-    let located = {
-        let dir = dir.clone();
-        blocking_store(&activity, move || {
-            crate::history_press::pinned_lines(&dir, &file_path, &block, ordinal)
-        })
-    };
-    in_turn(&dir, "Finding the lines this comment is on", located).await
 }
 
 fn followed(span: LineSpan) -> Result<std::ops::RangeInclusive<u32>, TrunkError> {

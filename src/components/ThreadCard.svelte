@@ -6,7 +6,6 @@
 import Check from "@lucide/svelte/icons/check";
 import FileText from "@lucide/svelte/icons/file-text";
 import GitCommitHorizontal from "@lucide/svelte/icons/git-commit-horizontal";
-import History from "@lucide/svelte/icons/history";
 import Pencil from "@lucide/svelte/icons/pencil";
 import Trash2 from "@lucide/svelte/icons/trash-2";
 import { flushSync, tick } from "svelte";
@@ -38,7 +37,6 @@ import { REVIEW_KEYS } from "../lib/review-shortcuts.js";
 import { reviewVisibility } from "../lib/review-visibility.svelte.js";
 import { singleClick } from "../lib/single-click.js";
 import { ThreadFolds } from "../lib/thread-folds.svelte.js";
-import { threadHistoryName } from "../lib/thread-history.js";
 import { CHANGE_TEXT } from "../lib/thread-timeline.js";
 import type {
 	Delivery,
@@ -73,8 +71,6 @@ interface Props {
 	split?: boolean;
 	// Optional panel-only header decorations. Inline hosts omit these.
 	onjump?: (thread: Thread) => void;
-	// Opens the history of what the comment is about: its lines, or its file.
-	onhistory?: (thread: Thread) => void;
 	jumpable?: boolean;
 	orphaned?: boolean;
 	orphanLabel?: string | null;
@@ -106,7 +102,6 @@ let {
 	rangeAttached = false,
 	split = false,
 	onjump,
-	onhistory,
 	jumpable = false,
 	orphaned = false,
 	orphanLabel = null,
@@ -187,7 +182,6 @@ const location = $derived.by(() => {
 });
 
 const wholeFile = $derived(thread.whole_file);
-const historyName = $derived(onhistory ? threadHistoryName(thread) : null);
 
 const scopeLabel = $derived(
 	location === null
@@ -656,15 +650,6 @@ async function requestDeleteReply(replyId: string) {
 		>
 			{#snippet actions()}
 				{#if !draft.editing}
-					{#if onhistory && historyName !== null}
-						<RowAction
-							size="compact"
-							aria-label={historyName}
-							onclick={() => onhistory(thread)}
-						>
-							<History size={12} aria-hidden="true" />
-						</RowAction>
-					{/if}
 					<RowAction
 						size="compact"
 						aria-label="Edit comment"

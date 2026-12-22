@@ -41,16 +41,6 @@ export async function readCommitDetails(args: {
 	};
 }
 
-/** A commit's first parent, or null for a root commit. */
-export async function readFirstParent(args: {
-	path: string;
-	oid: string;
-}): Promise<string | null> {
-	const detail = await safeInvoke<CommitDetail>("get_commit_detail", args);
-
-	return detail.parent_oids[0] ?? null;
-}
-
 export async function readComparison(
 	path: string,
 	pair: ComparePair,

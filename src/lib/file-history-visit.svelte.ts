@@ -70,15 +70,7 @@ export interface Press {
 	readonly target: PressTarget;
 	readonly state: PressState;
 	readonly localWorkChanges: number;
-	/** The read that found what to press, which pressing again repeats. */
-	readonly find?: () => Promise<PressTarget | PressAnswer>;
 }
-
-/** Why a press found nothing to follow, as the history says it. */
-export type PressAnswer = Extract<
-	PressState,
-	{ readonly status: "failed" } | { readonly status: "refused" }
->;
 
 const PRESSING: PressState = { status: "pressing" };
 
@@ -211,30 +203,6 @@ export class FileHistoryVisit {
 			throw new Error("Characters are selected on one line");
 
 		return this.#press(target);
-	}
-
-	/** Presses what `find` reads, such as where the lines a comment is on sit
-	 *  now, showing `asked` pressed while it reads, and why where it finds
-	 *  nothing to press. A press made meanwhile wins over it. */
-	async pressFound(
-		asked: PressTarget,
-		find: () => Promise<PressTarget | PressAnswer>,
-	): Promise<void> {
-		const pressing = this.#begin(asked);
-		const localWorkChanges = this.#localWorkChanges;
-		let found: PressTarget | PressAnswer;
-		try {
-			found = await find();
-		} catch (e) {
-			found = {
-				status: "failed",
-				message: errorMessage(e, PRESS_FAILURES[asked.kind]),
-			};
-		}
-		if (pressing !== this.#pressing) return;
-		if ("kind" in found) return this.press(found);
-
-		this.#pressed = { target: asked, state: found, localWorkChanges, find };
 	}
 
 	/** Lists another history the press reached. */
@@ -492,8 +460,6 @@ export class FileHistoryVisit {
 
 		const pressed = this.#pressed;
 		if (pressed?.state.status !== "failed") return Promise.resolve();
-		if (pressed.find !== undefined)
-			return this.pressFound(pressed.target, pressed.find);
 
 		return this.#press(pressed.target);
 	}

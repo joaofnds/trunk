@@ -98,7 +98,6 @@ import { initials, provideReviewer } from "../lib/reviewer.svelte.js";
 import {
 	RevisionDetails,
 	readCommitDetails,
-	readFirstParent,
 } from "../lib/revision-details.svelte.js";
 import {
 	fileFromCurrentRead,
@@ -132,12 +131,6 @@ import {
 	treeViewPreference,
 } from "../lib/store.js";
 import { diffTakesComments } from "../lib/takes-comments.js";
-import {
-	foundBefore,
-	foundPinned,
-	readPinnedLines,
-	threadHistory,
-} from "../lib/thread-history.js";
 import { clearErrorsSaying, showToast } from "../lib/toast.svelte.js";
 import type {
 	ContentMode,
@@ -792,32 +785,6 @@ function pressFileHistory(shown: ShownFile) {
 function pressListedFileHistory(sides: DiffSides, file: ChangedFile) {
 	const shown = shownFileOf(sides, file);
 	if (shown !== null) pressFileHistory(shown);
-}
-
-/** Presses for the history of what a review thread comments on, reading
- *  first where the thread names its lines only through another version. */
-function pressThreadHistory(thread: Thread) {
-	const history = threadHistory(thread);
-	if (history === null) return;
-	if (history.read === "nothing") {
-		pressHistory(history.target);
-		return;
-	}
-
-	historyPath = null;
-	const path = repoPath;
-	const find =
-		history.read === "parent"
-			? async () => {
-					const { place } = history;
-					const oid = place.anchor.commit_oid;
-					return foundBefore(place, await readFirstParent({ path, oid }));
-				}
-			: async () => {
-					const { pin } = history;
-					return foundPinned(pin, await readPinnedLines(path, pin));
-				};
-	void fileHistory.pressFound(history.asked, find);
 }
 
 // The toolbar's history of the file a diff shows, closed by a second press.
@@ -2880,7 +2847,6 @@ async function handleRebaseStart(
 											editorSessionForThread={editorSessionForPanelThread}
 											{editorNoteSessionFor}
 											onJump={handleReviewJump}
-											onHistory={(thread) => void pressThreadHistory(thread)}
 											onJumpToCommit={handleReviewJumpToCommit}
 											oncommentonfile={() => void openFileFinder("comment")}
 											onopenfile={openCurrentFile}
