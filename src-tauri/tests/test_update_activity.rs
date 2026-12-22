@@ -58,6 +58,7 @@ fn production_repository_executors_cannot_spawn_unowned_blocking_work() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let mut sources = rust_sources(&root.join("commands"));
     sources.extend(rust_sources(&root.join("state")));
+    sources.extend(rust_sources(&root.join("watcher")));
     sources.extend(
         [
             "state.rs",

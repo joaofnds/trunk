@@ -38,7 +38,7 @@
 │  src-tauri/review/src/ — review store, document, comment resolution  │
 │  src-tauri/watch/src/ — what a changed path is to the repository     │
 │  src-tauri/src/state/ — Tauri-managed shared state (Mutex-wrapped)   │
-│  src-tauri/src/watcher.rs — notify-based fs watcher                  │
+│  src-tauri/src/watcher/ — notify-based fs watcher                    │
 │  src-tauri/src/shell_env.rs — macOS PATH resolution                  │
 │  src-tauri/src/user_git.rs: git binary runner, returns at its exit   │
 └───────────────────────────────┬──────────────────────────────────────┘
@@ -107,7 +107,7 @@
 | `git/types.rs` | The commit graph's DTOs (`GraphCommit`, `GraphEdge`, `RefLabel`), owned, with no git2 types | `src-tauri/git/src/types.rs` |
 | `types.rs` | The app's other IPC DTOs (`FileDiff`, `WorkingTreeStatus`, etc.), owned, with no git2 types | `src-tauri/src/types.rs` |
 | `state/` | `RepoState` (open paths, each with the commit memo its graph captures reuse), `CommitCache` (versioned worktree graphs), `RunningOp` (shared-repository reservations); `GraphRebuild` owns checked capture and publication under current visibility | `src-tauri/src/state/` |
-| `watcher.rs` | `watch_in_background` / `stop_watcher`: a `notify` watch whose changes a pacer releases as `"repo-changed"` events; `RepoChanged` carries changed paths, an optional checked graph revision, a refs-only marker and a completed-command marker; `WatcherState::disabled()` turns the watch off | `src-tauri/src/watcher.rs` |
+| `watcher/` | `watch_in_background` / `stop_watcher`: a `notify` watch whose changes a pacer releases as `"repo-changed"` events; `RepoChanged` carries changed paths, an optional checked graph revision, a refs-only marker and a completed-command marker; `WatcherState::disabled()` turns the watch off | `src-tauri/src/watcher/` |
 
 ## Pattern Overview
 
@@ -171,11 +171,11 @@
 - Location: `src-tauri/watch/src/`, the `trunk-watch` crate
 - Contains: `git_dirs.rs` (a worktree's git directories and what a changed path under them is: bookkeeping, refs, the index, or the worktree), `ignores.rs` (which worktree paths git ignores, with the index kept between batches), `roots.rs` (the paths a watch registers and the forms its reports name the worktree by), `changes.rs` (what a `notify` event changed), `pacer.rs` (when a batch of changes goes out), `writers.rs` (who is midway through writing the repository)
 - Depends on: `git2`, `notify`, and `trunk-git` for the write gate. Not on Tauri, which its manifest does not list
-- Used by: `src-tauri/src/watcher.rs`, and trunk-tui's watch, which pins this repository by revision
+- Used by: `src-tauri/src/watcher/`, and trunk-tui's watch, which pins this repository by revision
 
 **Managed State Layer:**
 - Purpose: Cross-command shared state, Tauri-managed singletons
-- Location: `src-tauri/src/state/`, `src-tauri/src/watcher.rs`
+- Location: `src-tauri/src/state/`, `src-tauri/src/watcher/`
 - Contains: `RepoState` (path registry, each open repository owning the `CommitMemo` its graph captures reuse), `CommitCache` (one `GraphSnapshot` per repo: capture, visibility and clean/dirty lane placements, the unobserved one laid out in the background), `RunningOp` (operation reservations and process identity for cancel), `WatcherState` (fs watchers)
 - Repository and graph entries use worktree paths. Remote reservations use operation identities and canonical common directories. `WatcherState::disabled()` makes the watch register nothing, which is how a test host runs `open_repo` unchanged with no filesystem watch
 - Used by: All command modules via `State<'_, T>` injection
@@ -219,7 +219,7 @@ needs no drag handler.
    successfully after a pull, Trunk can cover the queued batch with the completion refresh
    before it reads the graph. The watcher still reports changes it receives after that
    handoff. A rescan or a backend error, where events may be lost, is unscoped
-2. The watch `watcher.rs` starts emits Tauri event `"repo-changed"` with a `RepoChanged`
+2. The watch `watcher/start.rs` starts emits Tauri event `"repo-changed"` with a `RepoChanged`
    payload: the repo path plus the changed paths relative to it. The write sites in
    `commands/` emit the same event with an empty path list, meaning the extent is
    unknown and every subscriber refreshes. Reconciled ref changes additionally carry

@@ -500,7 +500,7 @@ branch deletion and an operation it was running are gone with it, and it numbers
 graph revisions from the start again.
 
 A `repo-changed` the server pushes for a repository the window has open on that machine
-is read into the payload `src-tauri/src/watcher.rs` defines and emitted to the window as
+is read into the payload `src-tauri/src/watcher/repo_changed.rs` defines and emitted to the window as
 the viewing Trunk's own `repo-changed`, with `repo` written as the `tailnet://` name, which
 is the name the tab opened it by and filters its events on. One for any other repository
 is dropped. The repositories opened again on a new connection are watched by the new
