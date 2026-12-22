@@ -1,4 +1,5 @@
 use tauri::{AppHandle, Runtime};
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
 use super::on_repository;
@@ -12,11 +13,11 @@ use crate::state::OpenRepos;
 pub async fn checkout_commit<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    oid: String,
+    oid: CommitId,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
-        checkout_commit_inner(path, &oid, repos)
+        checkout_commit_inner(path, oid, repos)
     })
     .await
 }
@@ -27,15 +28,15 @@ pub async fn checkout_commit<R: Runtime>(
 /// # Errors
 ///
 /// Returns `not_open` when `path` names no open repository, `dirty_workdir` when the
-/// checkout would overwrite an uncommitted change, and the git error when `oid` does
-/// not resolve or the checkout fails.
+/// checkout would overwrite an uncommitted change, and the git error when `oid` is
+/// missing or the checkout fails.
 pub fn checkout_commit_inner(
     path: &str,
-    oid: &str,
+    oid: CommitId,
     state_map: &OpenRepos,
 ) -> Result<(), TrunkError> {
     let repo = state_map.open(path)?;
-    let commit = repo.revparse_single(oid)?;
+    let commit = repo.find_object(oid.oid(), Some(git2::ObjectType::Commit))?;
 
     checkout_safely(&repo, &commit, || Ok(repo.set_head_detached(commit.id())?))
 }

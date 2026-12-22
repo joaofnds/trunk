@@ -7,6 +7,7 @@ use std::sync::Mutex;
 use tauri::Manager;
 use tauri::async_runtime::block_on;
 use tauri::test::MockRuntime;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_lib::activity::Activity;
 use trunk_lib::commands::branches::{
@@ -69,17 +70,17 @@ not_open_contract! {
     rebase_branch_reports_not_open_for_an_unregistered_repo =>
         |path, state| rebase_branch_inner(path, "main", state);
     cherry_pick_reports_not_open_for_an_unregistered_repo =>
-        |path, state| cherry_pick_inner(path, "HEAD", state);
+        |path, state| cherry_pick_inner(path, a_commit(), state);
     revert_commit_begin_reports_not_open_for_an_unregistered_repo =>
-        |path, state| revert_commit_begin_inner(path, "HEAD", state);
+        |path, state| revert_commit_begin_inner(path, a_commit(), state);
     revert_continue_reports_not_open_for_an_unregistered_repo =>
         |path, state| revert_continue_inner(path, Some("a message"), state);
     revert_abort_reports_not_open_for_an_unregistered_repo =>
         revert_abort_inner;
     reset_to_commit_reports_not_open_for_an_unregistered_repo =>
-        |path, state| reset_to_commit_inner(path, "HEAD", ResetMode::Hard, state);
+        |path, state| reset_to_commit_inner(path, a_commit(), ResetMode::Hard, state);
     fast_forward_to_reports_not_open_for_an_unregistered_repo =>
-        |path, state| fast_forward_to_inner(path, "HEAD", state);
+        |path, state| fast_forward_to_inner(path, a_commit(), state);
     get_rebase_todo_reports_not_open_for_an_unregistered_repo =>
         |path, state| get_rebase_todo_inner(path, &RebasePreviewTarget::Branch { ref_name: "refs/heads/main".into() }, state);
     delete_branch_reports_not_open_for_an_unregistered_repo =>
@@ -87,7 +88,7 @@ not_open_contract! {
     restore_branch_reports_not_open_for_an_unregistered_repo =>
         |path, state| restore_branch_inner(path, 1, None, &Deletions::default(), state);
     redo_branch_delete_reports_not_open_for_an_unregistered_repo =>
-        |path, state| redo_branch_delete_inner(path, "feature", git2::Oid::ZERO_SHA1, &Deletions::default(), state);
+        |path, state| redo_branch_delete_inner(path, "feature", a_commit(), &Deletions::default(), state);
     branch_hold_reports_not_open_for_an_unregistered_repo =>
         |path, state| branch_hold_inner(path, "feature", state);
     commits_only_on_branch_reports_not_open_for_an_unregistered_repo =>
@@ -101,22 +102,27 @@ not_open_contract! {
     checkout_remote_branch_reports_not_open_for_an_unregistered_repo =>
         |path, state| checkout_remote_branch_inner(path, "refs/remotes/origin/feature", state);
     checkout_commit_reports_not_open_for_an_unregistered_repo =>
-        |path, state| checkout_commit_inner(path, "HEAD", state);
+        |path, state| checkout_commit_inner(path, a_commit(), state);
     create_tag_reports_not_open_for_an_unregistered_repo =>
-        |path, state| create_tag_inner(path, "HEAD", "v1", "a message", state);
+        |path, state| create_tag_inner(path, a_commit(), "v1", "a message", state);
     delete_tag_reports_not_open_for_an_unregistered_repo =>
         |path, state| delete_tag_inner(path, "v1", state);
     undo_commit_reports_not_open_for_an_unregistered_repo =>
-        |path, state| undo_commit_inner(path, "HEAD", state);
+        |path, state| undo_commit_inner(path, a_commit(), state);
     start_interactive_rebase_reports_not_open_for_an_unregistered_repo =>
         |path, state| start_interactive_rebase_blocking(
             path,
-            &RebaseSource { ref_name: "refs/heads/main".into(), tip_oid: git2::Oid::ZERO_SHA1.to_string() },
+            &RebaseSource { ref_name: "refs/heads/main".into(), tip_oid: a_commit().to_string() },
             None,
             &[],
             Path::new("/tmp"),
             state,
         );
+}
+
+/// Any commit, since a repository that is not open is refused before it is looked for.
+fn a_commit() -> CommitId {
+    git2::Oid::ZERO_SHA1.into()
 }
 
 fn app_with_no_open_repository() -> tauri::App<MockRuntime> {

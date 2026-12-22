@@ -1,4 +1,5 @@
 use tauri::{AppHandle, Runtime};
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use ts_rs::TS;
 
@@ -24,11 +25,11 @@ pub struct RevertBeginResult {
 pub async fn revert_commit_begin<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    oid: String,
+    oid: CommitId,
     app: AppHandle<R>,
 ) -> Result<RevertBeginResult, TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
-        revert_commit_begin_inner(path, &oid, repos)
+        revert_commit_begin_inner(path, oid, repos)
     })
     .await
     .map(|message| RevertBeginResult { message })
@@ -46,7 +47,7 @@ pub async fn revert_commit_begin<R: Runtime>(
 /// or the revert fails for any other reason.
 pub fn revert_commit_begin_inner(
     path: &str,
-    oid: &str,
+    oid: CommitId,
     state_map: &OpenRepos,
 ) -> Result<Option<String>, TrunkError> {
     let path_buf = state_map.path_for(path)?;
@@ -58,7 +59,7 @@ pub fn revert_commit_begin_inner(
         // git writes the default message (Revert "<subject>" + full 40-char OID) to
         // .git/MERGE_MSG. REVERT_HEAD is set; the wrapper emits repo-changed.
         let output = UserGit::in_dir(path_buf)
-            .args(["revert", "--no-commit", "--", oid])
+            .args(["revert", "--no-commit", "--", &oid.to_string()])
             .output()
             .map_err(|e| TrunkError::new(Code::RevertError, e.to_string()))?;
 

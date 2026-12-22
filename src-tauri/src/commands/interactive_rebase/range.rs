@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 
 use trunk_git::commit::summary;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 
 use super::action::RebaseTodoAction;
@@ -64,22 +65,18 @@ fn merge_refusal(merge: &git2::Commit<'_>, others: usize) -> TrunkError {
 pub(super) fn ensure_todo_lists_the_range(
     repo: &git2::Repository,
     source: git2::Oid,
-    base_oid: Option<&str>,
+    base: Option<CommitId>,
     todo_items: &[RebaseTodoAction],
 ) -> Result<(), TrunkError> {
-    let base = base_oid
-        .map(git2::Oid::from_str)
-        .transpose()
-        .map_err(|e| TrunkError::new(Code::InvalidOid, e.to_string()))?;
-    let range: HashSet<String> = replayable_range(repo, source, base)?
+    let range: HashSet<git2::Oid> = replayable_range(repo, source, base.map(CommitId::oid))?
         .iter()
-        .map(|commit| commit.id().to_string())
+        .map(git2::Commit::id)
         .collect();
 
-    let mut listed: HashSet<&str> = HashSet::new();
+    let mut listed: HashSet<git2::Oid> = HashSet::new();
     let lists_each_once = todo_items
         .iter()
-        .all(|item| range.contains(&item.oid) && listed.insert(&item.oid));
+        .all(|item| range.contains(&item.oid.oid()) && listed.insert(item.oid.oid()));
 
     if lists_each_once && listed.len() == range.len() {
         Ok(())

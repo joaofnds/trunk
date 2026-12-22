@@ -25,7 +25,7 @@ impl TestContext {
             self.path(),
             &commit::AmendRequest {
                 message: commit::AmendMessage::Replace { subject, body },
-                expected_head_oid: expected_head,
+                expected_head_oid: expected_head.parse()?,
             },
             self.state_map(),
         )
@@ -39,7 +39,7 @@ impl TestContext {
             self.path(),
             &commit::AmendRequest {
                 message: commit::AmendMessage::Keep,
-                expected_head_oid: &head,
+                expected_head_oid: head.parse()?,
             },
             self.state_map(),
         )

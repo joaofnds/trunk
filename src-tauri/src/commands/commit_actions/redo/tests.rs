@@ -29,8 +29,8 @@ fn redo(
     redo_commit_inner(
         &path,
         &RedoRequest {
-            undone_oid: undone,
-            expected_head_oid: expected_head,
+            undone_oid: undone.parse()?,
+            expected_head_oid: expected_head.parse()?,
             expected_path: &path,
         },
         map,
@@ -175,8 +175,8 @@ fn redo_refuses_a_genuine_redo_in_a_different_repository() {
     let err = redo_commit_inner(
         &path_str(&dir_b),
         &RedoRequest {
-            undone_oid: &undone_a.to_string(),
-            expected_head_oid: &base_a.to_string(),
+            undone_oid: undone_a.into(),
+            expected_head_oid: base_a.into(),
             expected_path: &path_str(&dir_a),
         },
         &map,

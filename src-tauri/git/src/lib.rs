@@ -4,6 +4,7 @@
 pub mod blob_reader;
 pub mod child;
 pub mod commit;
+pub mod commit_id;
 pub mod conflict_stop;
 pub mod conflicted_file;
 pub mod diff;

@@ -1,5 +1,6 @@
 use serde::Deserialize;
 use tauri::{AppHandle, Runtime};
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use ts_rs::TS;
 
@@ -34,12 +35,12 @@ impl ResetMode {
 pub async fn reset_to_commit<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    oid: String,
+    oid: CommitId,
     mode: ResetMode,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
-        reset_to_commit_inner(path, &oid, mode, repos)
+        reset_to_commit_inner(path, oid, mode, repos)
     })
     .await
 }
@@ -50,7 +51,7 @@ pub async fn reset_to_commit<R: Runtime>(
 /// own message when `git` will not run or the reset fails.
 pub fn reset_to_commit_inner(
     path: &str,
-    oid: &str,
+    oid: CommitId,
     mode: ResetMode,
     state_map: &OpenRepos,
 ) -> Result<(), TrunkError> {
@@ -58,7 +59,7 @@ pub fn reset_to_commit_inner(
 
     state_map.hold_for_git(path, |_| {
         UserGit::in_dir(location)
-            .args(["reset", mode.flag(), oid])
+            .args(["reset", mode.flag(), &oid.to_string()])
             .run(Code::ResetError)
     })
 }

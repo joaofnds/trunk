@@ -1,5 +1,6 @@
 use git2::BranchType;
 use tauri::{AppHandle, Runtime};
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 
 use super::checkout::checkout_safely;
@@ -14,11 +15,11 @@ pub async fn create_branch<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     name: String,
-    from_oid: Option<String>,
+    from_oid: Option<CommitId>,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
-        create_branch_inner(path, &name, from_oid.as_deref(), repos)
+        create_branch_inner(path, &name, from_oid, repos)
     })
     .await
 }
@@ -33,25 +34,30 @@ pub async fn create_branch<R: Runtime>(
 /// Returns `not_open` when `path` names no open repository, `dirty_workdir` when the
 /// checkout would overwrite uncommitted changes, `git_error` when HEAD is unborn,
 /// `invalid_branch_name` when the name is invalid, `branch_exists` when it is taken or a branch
-/// is in its path, and the git error when `from_oid` does not resolve. On every error no
+/// is in its path, and the git error when `from_oid` is missing. On every error no
 /// branch is created and the working tree is as it was.
 pub fn create_branch_inner(
     path: &str,
     name: &str,
-    from_oid: Option<&str>,
+    from_oid: Option<CommitId>,
     state_map: &OpenRepos,
 ) -> Result<(), TrunkError> {
     let repo = state_map.open(path)?;
 
     let target_oid = match from_oid {
-        Some(oid_str) => repo.revparse_single(oid_str)?.id(),
+        Some(from) => from.oid(),
         None => repo.head()?.target().ok_or_else(|| {
             TrunkError::new(Code::GitError, "HEAD has no target (unborn branch?)")
         })?,
     };
     let target_commit = repo.find_commit(target_oid)?;
 
-    create_and_check_out(&repo, name, &target_commit, from_oid.unwrap_or("HEAD"))
+    create_and_check_out(
+        &repo,
+        name,
+        &target_commit,
+        &from_oid.map_or_else(|| "HEAD".to_owned(), |from| from.to_string()),
+    )
 }
 
 /// Create local branch `name` at `target` and check it out, carrying every uncommitted

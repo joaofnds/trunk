@@ -1,5 +1,6 @@
 use git2::BranchType;
 use tauri::{AppHandle, Manager, Runtime};
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::worktree::WorktreeRemoval;
 
@@ -80,10 +81,9 @@ pub async fn redo_branch_delete<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     branch_name: String,
-    expected_tip: String,
+    expected_tip: CommitId,
     app: AppHandle<R>,
 ) -> Result<DeletedBranch, TrunkError> {
-    let expected_tip = git2::Oid::from_str(&expected_tip)?;
     let handle = app.clone();
 
     on_repository::change(&activity, &app, path, move |repos, path| {
@@ -112,7 +112,7 @@ pub async fn redo_branch_delete<R: Runtime>(
 pub fn redo_branch_delete_inner(
     path: &str,
     branch_name: &str,
-    expected_tip: git2::Oid,
+    expected_tip: CommitId,
     deletions: &Deletions,
     state_map: &OpenRepos,
 ) -> Result<DeletedBranch, TrunkError> {
@@ -133,7 +133,7 @@ pub fn redo_branch_delete_inner(
         }
         Err(error) => return Err(error.into()),
     };
-    if branch.get().peel_to_commit()?.id() != expected_tip {
+    if branch.get().peel_to_commit()?.id() != expected_tip.oid() {
         return Err(stale());
     }
     delete_found(

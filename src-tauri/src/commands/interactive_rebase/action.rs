@@ -1,10 +1,11 @@
 use serde::Deserialize;
+use trunk_git::commit_id::CommitId;
 use ts_rs::TS;
 
 #[derive(Debug, Deserialize, Clone, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct RebaseTodoAction {
-    pub oid: String,
+    pub oid: CommitId,
     pub action: RebaseAction,
     pub new_message: Option<String>,
 }

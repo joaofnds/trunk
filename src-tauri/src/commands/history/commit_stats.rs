@@ -1,8 +1,9 @@
 use std::collections::HashMap;
 
 use tauri::State;
+use trunk_git::commit_id::CommitId;
 use trunk_git::diff::{self, DiffRequestOptions};
-use trunk_git::error::{Code, TrunkError};
+use trunk_git::error::TrunkError;
 
 use super::graph::PAGE;
 use crate::parallel;
@@ -171,18 +172,17 @@ const COMMITS_PER_HANDLE: usize = 10;
 pub async fn commit_stat(
     activity: crate::activity::Activity,
     path: String,
-    oid: String,
+    oid: CommitId,
     state: State<'_, RepoState>,
     cache: State<'_, CommitCache>,
     commit_stats: State<'_, CommitStatsCache>,
 ) -> Result<DiffStat, TrunkError> {
     let path_clone = path.clone();
-    let oid_clone = oid.clone();
     let computation_activity = activity.clone();
-    cached_commit_stat(&path, &oid, &cache, &commit_stats, || async move {
+    cached_commit_stat(&path, oid, &cache, &commit_stats, || async move {
         let state_map = state.snapshot();
         computation_activity
-            .run_blocking(move || commit_stat_inner(&path_clone, &oid_clone, &state_map))
+            .run_blocking(move || commit_stat_inner(&path_clone, oid, &state_map))
             .await
     })
     .await
@@ -190,7 +190,7 @@ pub async fn commit_stat(
 
 pub(super) async fn cached_commit_stat<F, C>(
     path: &str,
-    oid: &str,
+    oid: CommitId,
     cache: &CommitCache,
     commit_stats: &CommitStatsCache,
     compute: F,
@@ -200,7 +200,7 @@ where
     C: std::future::Future<Output = Result<DiffStat, TrunkError>>,
 {
     let session = cache.capture_session(path)?;
-    if let Some(stat) = commit_stats.0.lock().unwrap().get(path, oid) {
+    if let Some(stat) = commit_stats.0.lock().unwrap().get(path, &oid.to_string()) {
         return Ok(stat.clone());
     }
     let stat = compute().await?;
@@ -208,29 +208,26 @@ where
         path,
         session,
         commit_stats,
-        [(oid.to_owned(), stat.clone())],
+        [(oid.to_string(), stat.clone())],
     )?;
     Ok(stat)
 }
 
-/// One commit's insertions, deletions and file count, by oid string.
+/// One commit's insertions, deletions and file count.
 ///
 /// Opens the repo once.
 ///
 /// # Errors
 ///
-/// Returns `not_open` when `path` names no open repository, `invalid_oid` when the oid will
-/// not parse, and the git error when the commit is missing or its diff will
-/// not build.
+/// Returns `not_open` when `path` names no open repository, and the git error when the
+/// commit is missing or its diff will not build.
 pub fn commit_stat_inner(
     path: &str,
-    oid: &str,
+    oid: CommitId,
     state_map: &OpenRepos,
 ) -> Result<DiffStat, TrunkError> {
     let repo = state_map.open(path)?;
-    let oid =
-        git2::Oid::from_str(oid).map_err(|e| TrunkError::new(Code::InvalidOid, e.to_string()))?;
-    commit_stat_from_repo(&repo, oid)
+    commit_stat_from_repo(&repo, oid.oid())
 }
 
 /// Count changes against the first parent or the empty tree for a root commit.

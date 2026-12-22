@@ -17,6 +17,7 @@ use crate::commands::remote::PullStrategy;
 use crate::history_press::LineSpan;
 use crate::types::{GitPath, ShownHunk};
 use trunk_git::blob_reader::RevSpec;
+use trunk_git::commit_id::CommitId;
 use trunk_git::diff::DiffRequestOptions;
 use trunk_git::worktree::WorktreeRemoval;
 use ts_rs::TS;
@@ -31,11 +32,13 @@ const FILLED_IN: [&str; 4] = ["Activity", "AppHandle", "State", "WebviewWindow"]
 
 /// Every type a command a window can send takes from it.
 const ARGUMENTS: &[(&str, Add)] = by_signature![
+    CommitId,
     Detection,
     DiffRequestOptions,
     GitPath,
     IgnoreLists,
     LineSpan,
+    Option<CommitId>,
     Option<DiffRequestOptions>,
     Option<MergeBaseSelection>,
     Option<MergeReadPurpose>,

@@ -1,4 +1,5 @@
 use tauri::{AppHandle, Runtime};
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 
 use super::on_repository;
@@ -12,11 +13,11 @@ use crate::user_git::{UserGit, refusal};
 pub async fn fast_forward_to<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    target_oid: String,
+    target_oid: CommitId,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
-        fast_forward_to_inner(path, &target_oid, repos)
+        fast_forward_to_inner(path, target_oid, repos)
     })
     .await
 }
@@ -31,14 +32,14 @@ pub async fn fast_forward_to<R: Runtime>(
 /// not a fast-forward.
 pub fn fast_forward_to_inner(
     path: &str,
-    target_oid: &str,
+    target_oid: CommitId,
     state_map: &OpenRepos,
 ) -> Result<(), TrunkError> {
     let path_buf = state_map.path_for(path)?;
 
     state_map.hold_for_git(path, |_| {
         let output = UserGit::in_dir(path_buf)
-            .args(["merge", "--ff-only", "--", target_oid])
+            .args(["merge", "--ff-only", "--", &target_oid.to_string()])
             .output()
             .map_err(|e| TrunkError::new(Code::MergeError, e.to_string()))?;
         if !output.status.success() {

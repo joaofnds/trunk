@@ -1,6 +1,7 @@
 use super::on_repository;
 use tauri::State;
 use trunk_git::commit::Commit;
+use trunk_git::commit_id::CommitId;
 use trunk_git::diff::{DiffRequestOptions, commit_diff};
 use trunk_git::error::{Code, TrunkError};
 
@@ -16,17 +17,15 @@ use crate::types::{CommitDetail, FileDiff, GitPath};
 ///
 /// # Errors
 ///
-/// Returns `not_open` when `path` names no open repository, `invalid_oid` when the oid will not parse, and the git error when
+/// Returns `not_open` when `path` names no open repository, and the git error when
 /// the commit is missing or the diff will not build.
 pub fn list_commit_files_inner(
     path: &str,
-    oid: &str,
+    oid: CommitId,
     state_map: &OpenRepos,
 ) -> Result<Vec<FileDiff>, TrunkError> {
     let repo = state_map.open(path)?;
-    let oid =
-        git2::Oid::from_str(oid).map_err(|e| TrunkError::new(Code::InvalidOid, e.to_string()))?;
-    let commit = repo.find_commit(oid)?;
+    let commit = repo.find_commit(oid.oid())?;
     let diff = commit_diff(&repo, &commit, &DiffRequestOptions::default())?;
     Ok(file_metadata_list(&diff))
 }
@@ -37,19 +36,17 @@ pub fn list_commit_files_inner(
 ///
 /// # Errors
 ///
-/// Returns `not_open` when `path` names no open repository, `invalid_oid` when the oid will not parse, and the git error when
+/// Returns `not_open` when `path` names no open repository, and the git error when
 /// the commit is missing or the diff will not build.
 pub fn diff_commit_file_inner(
     path: &str,
-    oid: &str,
+    oid: CommitId,
     file_path: impl AsRef<[u8]>,
     state_map: &OpenRepos,
     options: &DiffRequestOptions,
 ) -> Result<Vec<FileDiff>, TrunkError> {
     let repo = state_map.open(path)?;
-    let oid =
-        git2::Oid::from_str(oid).map_err(|e| TrunkError::new(Code::InvalidOid, e.to_string()))?;
-    let commit = repo.find_commit(oid)?;
+    let commit = repo.find_commit(oid.oid())?;
     let diff = commit_diff(&repo, &commit, options)?;
     diff_one_file(&diff, &repo, file_path.as_ref(), DiffSource::Commit)
 }
@@ -67,7 +64,7 @@ pub fn diff_commit_file_inner(
 /// file's content cannot be read.
 pub fn file_version_inner(
     path: &str,
-    oid: &str,
+    oid: CommitId,
     file_path: impl AsRef<[u8]>,
     state_map: &OpenRepos,
     options: &DiffRequestOptions,
@@ -97,18 +94,16 @@ pub fn file_version_inner(
 ///
 /// # Errors
 ///
-/// Returns `not_open` when `path` names no open repository, `invalid_oid` when
-/// the oid will not parse, and the git error when the commit is missing.
+/// Returns `not_open` when `path` names no open repository, and the git error
+/// when the commit is missing.
 pub fn get_commit_detail_inner(
     path: &str,
-    oid: &str,
+    oid: CommitId,
     state_map: &OpenRepos,
 ) -> Result<CommitDetail, TrunkError> {
     let mut repo = state_map.open(path)?;
-    let oid =
-        git2::Oid::from_str(oid).map_err(|e| TrunkError::new(Code::InvalidOid, e.to_string()))?;
-    let commit = Commit::of(&repo.find_commit(oid)?);
-    let is_stash = trunk_git::repository::stash_position(&mut repo, oid)?.is_some();
+    let commit = Commit::of(&repo.find_commit(oid.oid())?);
+    let is_stash = trunk_git::repository::stash_position(&mut repo, oid.oid())?.is_some();
     let oid = commit.oid.to_string();
 
     Ok(CommitDetail {
@@ -135,11 +130,11 @@ pub fn get_commit_detail_inner(
 pub async fn list_commit_files(
     activity: crate::activity::Activity,
     path: String,
-    oid: String,
+    oid: CommitId,
     state: State<'_, RepoState>,
 ) -> Result<Vec<FileDiff>, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
-        list_commit_files_inner(&path, &oid, repos)
+        list_commit_files_inner(&path, oid, repos)
     })
     .await
 }
@@ -151,13 +146,13 @@ pub async fn list_commit_files(
 pub async fn diff_commit_file(
     activity: crate::activity::Activity,
     path: String,
-    oid: String,
+    oid: CommitId,
     file_path: GitPath,
     options: DiffRequestOptions,
     state: State<'_, RepoState>,
 ) -> Result<Vec<FileDiff>, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
-        diff_commit_file_inner(&path, &oid, &file_path, repos, &options)
+        diff_commit_file_inner(&path, oid, &file_path, repos, &options)
     })
     .await
 }
@@ -169,13 +164,13 @@ pub async fn diff_commit_file(
 pub async fn file_version(
     activity: crate::activity::Activity,
     path: String,
-    oid: String,
+    oid: CommitId,
     file_path: GitPath,
     options: DiffRequestOptions,
     state: State<'_, RepoState>,
 ) -> Result<Vec<FileDiff>, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
-        file_version_inner(&path, &oid, &file_path, repos, &options)
+        file_version_inner(&path, oid, &file_path, repos, &options)
     })
     .await
 }
@@ -187,11 +182,11 @@ pub async fn file_version(
 pub async fn get_commit_detail(
     activity: crate::activity::Activity,
     path: String,
-    oid: String,
+    oid: CommitId,
     state: State<'_, RepoState>,
 ) -> Result<CommitDetail, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
-        get_commit_detail_inner(&path, &oid, repos)
+        get_commit_detail_inner(&path, oid, repos)
     })
     .await
 }

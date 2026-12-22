@@ -50,7 +50,8 @@ fn revert_commit_begin_returns_default_message_with_full_oid() {
     let (dir, _repo, oid) = two_commit_repo();
     let oid_str = oid.to_string();
     let map = state_map_for(&dir);
-    let message = revert_commit_begin_inner(&path_str(&dir), &oid_str, &map).unwrap();
+    let message =
+        revert_commit_begin_inner(&path_str(&dir), oid_str.parse().unwrap(), &map).unwrap();
     let message = message.expect("clean revert must carry a message");
     assert!(
         message.starts_with("Revert \"change to v2\""),
@@ -76,7 +77,7 @@ fn revert_continue_clears_revert_head_and_commits_edited_body() {
     let (dir, repo, oid) = two_commit_repo();
     let oid_str = oid.to_string();
     let map = state_map_for(&dir);
-    revert_commit_begin_inner(&path_str(&dir), &oid_str, &map).unwrap();
+    revert_commit_begin_inner(&path_str(&dir), oid_str.parse().unwrap(), &map).unwrap();
 
     let edited = "Revert \"change to v2\"\n\nedited body";
     revert_continue_inner(&path_str(&dir), Some(edited), &map).unwrap();
@@ -103,7 +104,7 @@ fn revert_commit_begin_conflict_returns_conflict_state_err() {
     let (dir, _repo, oid) = conflicting_revert_repo();
     let oid_str = oid.to_string();
     let map = state_map_for(&dir);
-    let err = revert_commit_begin_inner(&path_str(&dir), &oid_str, &map)
+    let err = revert_commit_begin_inner(&path_str(&dir), oid_str.parse().unwrap(), &map)
         .expect_err("conflicted revert must return Err, never open the editor");
     assert_eq!(err.code, Code::ConflictState);
 }
@@ -113,7 +114,7 @@ fn revert_abort_recovers_clean_tree() {
     let (dir, repo, oid) = two_commit_repo();
     let oid_str = oid.to_string();
     let map = state_map_for(&dir);
-    revert_commit_begin_inner(&path_str(&dir), &oid_str, &map).unwrap();
+    revert_commit_begin_inner(&path_str(&dir), oid_str.parse().unwrap(), &map).unwrap();
     assert!(
         revert_head_path(&dir).exists(),
         "precondition: begin set REVERT_HEAD"
@@ -137,7 +138,7 @@ fn revert_continue_strips_conflict_comment_block_from_commit_body() {
     let oid_str = oid.to_string();
     let map = state_map_for(&dir);
     // Conflicted begin leaves REVERT_HEAD set; resolve by staging a fix.
-    let _ = revert_commit_begin_inner(&path_str(&dir), &oid_str, &map);
+    let _ = revert_commit_begin_inner(&path_str(&dir), oid_str.parse().unwrap(), &map);
     let blob = repo.blob(b"resolved\n").unwrap();
     let mut index = repo.index().unwrap();
     index

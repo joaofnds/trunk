@@ -1,4 +1,5 @@
 use tauri::{AppHandle, Runtime};
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 
 use super::on_repository;
@@ -16,11 +17,11 @@ use crate::user_git::{UserGit, refusal};
 pub async fn cherry_pick<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    oid: String,
+    oid: CommitId,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
-        cherry_pick_inner(path, &oid, repos)
+        cherry_pick_inner(path, oid, repos)
     })
     .await
 }
@@ -34,13 +35,17 @@ pub async fn cherry_pick<R: Runtime>(
 /// `cherry_pick_empty` when HEAD already has the commit's changes (the pick is then ended,
 /// since there is nothing left to commit), and `cherry_pick_error` carrying git's own
 /// message when `git` will not run or the pick fails for any other reason.
-pub fn cherry_pick_inner(path: &str, oid: &str, state_map: &OpenRepos) -> Result<(), TrunkError> {
+pub fn cherry_pick_inner(
+    path: &str,
+    oid: CommitId,
+    state_map: &OpenRepos,
+) -> Result<(), TrunkError> {
     let path_buf = state_map.path_for(path)?;
     state_map.hold_for_git(path, |repo| {
         refuse_conflicts(repo, "cherry-pick")?;
 
         let output = UserGit::in_dir(path_buf)
-            .args(["cherry-pick", "--", oid])
+            .args(["cherry-pick", "--", &oid.to_string()])
             .output()
             .map_err(|e| TrunkError::new(Code::CherryPickError, e.to_string()))?;
 

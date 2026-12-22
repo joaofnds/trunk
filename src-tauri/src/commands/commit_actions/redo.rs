@@ -1,4 +1,5 @@
 use tauri::{AppHandle, Runtime};
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 
 use super::head::head_if_still;
@@ -13,8 +14,8 @@ use crate::state::OpenRepos;
 pub async fn redo_commit<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    undone_oid: String,
-    expected_head_oid: String,
+    undone_oid: CommitId,
+    expected_head_oid: CommitId,
     expected_repo_path: String,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
@@ -22,8 +23,8 @@ pub async fn redo_commit<R: Runtime>(
         redo_commit_inner(
             path,
             &RedoRequest {
-                undone_oid: &undone_oid,
-                expected_head_oid: &expected_head_oid,
+                undone_oid,
+                expected_head_oid,
                 expected_path: &expected_repo_path,
             },
             repos,
@@ -62,18 +63,14 @@ pub fn redo_commit_inner(
                 "HEAD has moved since the undo; refusing to redo onto unrelated history",
             ));
         };
-        let missing = || {
-            TrunkError::new(
-                Code::RedoMissing,
-                "The commit this redo restores is no longer in the repository",
-            )
-        };
-        let Ok(undone_oid) = git2::Oid::from_str(request.undone_oid) else {
-            return Err(missing());
-        };
-        let undone = match repo.find_commit(undone_oid) {
+        let undone = match repo.find_commit(request.undone_oid.oid()) {
             Ok(commit) => commit,
-            Err(e) if e.code() == git2::ErrorCode::NotFound => return Err(missing()),
+            Err(e) if e.code() == git2::ErrorCode::NotFound => {
+                return Err(TrunkError::new(
+                    Code::RedoMissing,
+                    "The commit this redo restores is no longer in the repository",
+                ));
+            }
             Err(e) => return Err(e.into()),
         };
         // An undo from here took back a commit whose one parent is HEAD. Restoring
@@ -99,13 +96,13 @@ pub fn redo_commit_inner(
     })
 }
 
-/// A redo as its caller names it. The three are all strings, so they travel as
+/// A redo as its caller names it. Two of the three are commit ids, so they travel as
 /// named fields: passed positionally, a swapped pair would still compile.
 pub struct RedoRequest<'a> {
     /// The commit the undo took back.
-    pub undone_oid: &'a str,
+    pub undone_oid: CommitId,
     /// Where the undo left HEAD.
-    pub expected_head_oid: &'a str,
+    pub expected_head_oid: CommitId,
     /// The repository the undo ran in.
     pub expected_path: &'a str,
 }

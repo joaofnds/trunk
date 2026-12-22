@@ -1,6 +1,8 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use trunk_git::error::Code;
+
 use super::super::fixture::{HistoryFixture, activity, cache, source, stats};
 use super::*;
 use crate::state::{GraphRebuild, RefVisibilityState, StatsCache};
@@ -153,7 +155,7 @@ fn detail_stats_from_a_closed_opening_session_are_discarded() {
 
     let stale = tauri::async_runtime::block_on(cached_commit_stat(
         "/repo",
-        oid,
+        oid.parse().unwrap(),
         &cache,
         &stored,
         || async {

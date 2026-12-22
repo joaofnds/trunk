@@ -2,6 +2,7 @@ use std::path::Path;
 
 use tauri::{AppHandle, Runtime};
 use trunk_git::blob_reader::WorkingTreeFile;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_review::reviewdb::{Store, drafts, minted, now_secs, pins, reviews, threads};
 
@@ -304,7 +305,7 @@ pub async fn add_current_file_thread<R: Runtime>(
 pub async fn add_commit_thread<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    commit_oid: String,
+    commit_oid: CommitId,
     text: String,
     delivery: trunk_review::types::Delivery,
     app: AppHandle<R>,
@@ -312,7 +313,7 @@ pub async fn add_commit_thread<R: Runtime>(
     let req = SubmitThreadRequest {
         text,
         anchor: None,
-        commit_oid: Some(commit_oid),
+        commit_oid: Some(commit_oid.to_string()),
         content_pin: None,
         cached_excerpt: None,
         clears_draft: false,

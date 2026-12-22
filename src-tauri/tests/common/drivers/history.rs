@@ -17,7 +17,7 @@ impl TestContext {
     /// or empty tree for the root). Renames detected. Mirrors `get_commit_stats`'
     /// per-oid computation.
     pub fn commit_stat(&self, oid: &str) -> Result<DiffStat, TrunkError> {
-        history::commit_stat_inner(self.path(), oid, self.state_map())
+        history::commit_stat_inner(self.path(), oid.parse()?, self.state_map())
     }
 
     /// Batch diff-stats: bad/missing oids are skipped, not fatal. Mirrors the

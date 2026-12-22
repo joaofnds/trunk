@@ -1,5 +1,6 @@
 use git2::BranchType;
 use tauri::{AppHandle, Manager, Runtime};
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 
 use super::deletions::Deletions;
@@ -15,19 +16,16 @@ pub async fn restore_branch<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     deletion: u64,
-    seen_head_oid: Option<String>,
+    seen_head_oid: Option<CommitId>,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
-    let seen_head = seen_head_oid
-        .map(|oid| git2::Oid::from_str(&oid))
-        .transpose()?;
     let handle = app.clone();
 
     on_repository::change(&activity, &app, path, move |repos, path| {
         restore_branch_inner(
             path,
             deletion,
-            seen_head,
+            seen_head_oid.map(CommitId::oid),
             &handle.state::<Deletions>(),
             repos,
         )

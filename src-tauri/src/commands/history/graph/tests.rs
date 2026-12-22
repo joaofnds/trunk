@@ -51,7 +51,7 @@ fn page_through(
         "/repo".into(),
         offset,
         None,
-        Some(through.into()),
+        Some(through.parse().unwrap()),
         None,
         fixture.app.state(),
     ))
@@ -92,15 +92,6 @@ fn a_page_through_a_commit_already_loaded_is_one_page() {
 
     assert_eq!(page.commits.len(), PAGE);
     assert_eq!(page.commits[0].oid, fixture.oids[400]);
-}
-
-#[test]
-fn a_page_through_a_malformed_oid_is_refused() {
-    let fixture = HistoryFixture::with_rows(10);
-
-    let error = page_through(&fixture, 0, "not an oid").unwrap_err();
-
-    assert_eq!(error.code, Code::InvalidOid);
 }
 
 /// Two empty commits, answering the older one's id.

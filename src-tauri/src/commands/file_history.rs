@@ -1,5 +1,6 @@
 use tauri::{AppHandle, Runtime, State};
 use trunk_git::blob_reader::RevSpec;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::line_origin::{OriginOptions, Refusal};
 
@@ -21,22 +22,20 @@ const PAGE: u32 = 100;
 ///
 /// # Errors
 ///
-/// Returns `not_open` when `path` names no open repository, `invalid_oid` when `commit`
-/// is not an object id, and otherwise what [`crate::file_history::file_history`] returns.
+/// Returns `not_open` when `path` names no open repository, and otherwise what
+/// [`crate::file_history::file_history`] returns.
 #[tauri::command]
 pub async fn file_history(
     _activity: crate::activity::Activity,
     path: String,
-    commit: String,
+    commit: CommitId,
     file_path: GitPath,
     skip: u32,
     state: State<'_, RepoState>,
 ) -> Result<FileHistory, TrunkError> {
-    let commit = git2::Oid::from_str(&commit)
-        .map_err(|e| TrunkError::new(Code::InvalidOid, e.to_string()))?;
     let dir = state.snapshot().path_for(&path)?.to_path_buf();
     let query = FileHistoryQuery {
-        commit,
+        commit: commit.oid(),
         path: file_path.as_ref(),
         since: None,
         skip,
@@ -52,26 +51,23 @@ pub async fn file_history(
 ///
 /// # Errors
 ///
-/// Returns `not_open` when `path` names no open repository, `invalid_oid` when `commit`
-/// is not an object id, `invalid_range` when `lines` starts at 0 or ends before it
-/// starts, and otherwise what
+/// Returns `not_open` when `path` names no open repository, `invalid_range` when `lines`
+/// starts at 0 or ends before it starts, and otherwise what
 /// [`crate::line_history::line_history`] returns.
 #[tauri::command]
 pub async fn line_history(
     _activity: crate::activity::Activity,
     path: String,
-    commit: String,
+    commit: CommitId,
     file_path: GitPath,
     lines: LineSpan,
     skip: u32,
     state: State<'_, RepoState>,
 ) -> Result<LineHistory, TrunkError> {
-    let commit = git2::Oid::from_str(&commit)
-        .map_err(|e| TrunkError::new(Code::InvalidOid, e.to_string()))?;
     let lines = followed(lines)?;
     let dir = state.snapshot().path_for(&path)?.to_path_buf();
     let query = LineHistoryQuery {
-        commit,
+        commit: commit.oid(),
         path: file_path.as_ref(),
         lines,
         skip,

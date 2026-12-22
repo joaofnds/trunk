@@ -6,6 +6,7 @@ use crate::user_git::UserGit;
 use std::path::Path;
 use tauri::{AppHandle, Runtime, State};
 use trunk_git::commit::{body, summary};
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use ts_rs::TS;
 
@@ -51,7 +52,7 @@ pub enum AmendMessage<'a> {
 pub struct AmendRequest<'a> {
     pub message: AmendMessage<'a>,
     /// The commit the user chose to amend, HEAD when they did.
-    pub expected_head_oid: &'a str,
+    pub expected_head_oid: CommitId,
 }
 
 /// A replacement message as the amend form sends it.
@@ -198,7 +199,7 @@ pub async fn amend_commit<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     message: Option<NewMessage>,
-    expected_head_oid: String,
+    expected_head_oid: CommitId,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
@@ -211,7 +212,7 @@ pub async fn amend_commit<R: Runtime>(
                         subject: &new.subject,
                         body: new.body.as_deref(),
                     }),
-                expected_head_oid: &expected_head_oid,
+                expected_head_oid,
             },
             repos,
         )

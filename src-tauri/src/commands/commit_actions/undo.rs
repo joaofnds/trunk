@@ -1,4 +1,5 @@
 use tauri::{AppHandle, Runtime, State};
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 
 use super::head::head_if_still;
@@ -14,11 +15,11 @@ use crate::types::UndoResult;
 pub async fn undo_commit<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    expected_head_oid: String,
+    expected_head_oid: CommitId,
     app: AppHandle<R>,
 ) -> Result<UndoResult, TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
-        undo_commit_inner(path, &expected_head_oid, repos)
+        undo_commit_inner(path, expected_head_oid, repos)
     })
     .await
 }
@@ -35,7 +36,7 @@ pub async fn undo_commit<R: Runtime>(
 /// the reset fails, and the git error when HEAD or its log will not read.
 pub fn undo_commit_inner(
     path: &str,
-    expected_head_oid: &str,
+    expected_head_oid: CommitId,
     state_map: &OpenRepos,
 ) -> Result<UndoResult, TrunkError> {
     let path_buf = state_map.path_for(path)?;

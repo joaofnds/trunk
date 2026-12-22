@@ -18,14 +18,14 @@ impl TestContext {
     }
 
     pub fn stash_pop(&self, oid: &str) -> Result<(), TrunkError> {
-        stash::stash_pop_inner(self.path(), oid, self.state_map())
+        stash::stash_pop_inner(self.path(), oid.parse()?, self.state_map())
     }
 
     pub fn stash_apply(&self, oid: &str) -> Result<(), TrunkError> {
-        stash::stash_apply_inner(self.path(), oid, self.state_map())
+        stash::stash_apply_inner(self.path(), oid.parse()?, self.state_map())
     }
 
     pub fn stash_drop(&self, oid: &str) -> Result<(), TrunkError> {
-        stash::stash_drop_inner(self.path(), oid, self.state_map())
+        stash::stash_drop_inner(self.path(), oid.parse()?, self.state_map())
     }
 }

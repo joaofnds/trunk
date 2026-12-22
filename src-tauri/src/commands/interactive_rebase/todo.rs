@@ -4,6 +4,7 @@ use ts_rs::TS;
 use serde::{Deserialize, Serialize};
 use tauri::State;
 use trunk_git::commit::{Signature, summary};
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::remote_tracking::{Remotes, is_remote_head_alias};
 
@@ -33,10 +34,10 @@ pub async fn get_rebase_todo(
 ///
 /// # Errors
 ///
-/// Returns `not_open` when `path` names no open repository, `invalid_oid` when the commit
-/// OID will not parse, `fork_point_error` when the branch shares no history with HEAD
-/// or does not resolve, `rebase_has_merge` when the range holds a merge commit, and the
-/// git error when HEAD cannot be read or the walk fails.
+/// Returns `not_open` when `path` names no open repository, `fork_point_error` when the
+/// branch shares no history with HEAD or does not resolve, `rebase_has_merge` when the
+/// range holds a merge commit, and the git error when HEAD cannot be read or the walk
+/// fails.
 pub fn get_rebase_todo_inner(
     path: &str,
     target: &RebasePreviewTarget,
@@ -47,9 +48,7 @@ pub fn get_rebase_todo_inner(
 
     let resolved_base = match target {
         RebasePreviewTarget::Commit { oid } => {
-            let clicked = git2::Oid::from_str(oid)
-                .map_err(|e| TrunkError::new(Code::InvalidOid, e.to_string()))?;
-            let commit = repo.find_commit(clicked)?;
+            let commit = repo.find_commit(oid.oid())?;
             if commit.parent_count() == 0 {
                 None
             } else {
@@ -91,7 +90,7 @@ pub fn get_rebase_todo_inner(
     rename_all_fields = "camelCase"
 )]
 pub enum RebasePreviewTarget {
-    Commit { oid: String },
+    Commit { oid: CommitId },
     Branch { ref_name: String },
 }
 

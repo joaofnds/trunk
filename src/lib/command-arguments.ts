@@ -3,6 +3,8 @@
 
 import type { Anchor, ConfirmedFile, LineSpan, RebaseSource, ThreadState } from "./command-replies.js";
 
+export type CommitId = string;
+
 export type Delivery = "send" | "hold";
 
 export type Detection = { 
@@ -35,9 +37,9 @@ export type PullStrategy = "ff" | "ff-only" | "rebase";
 
 export type RebaseAction = "pick" | "reword" | "squash" | "drop";
 
-export type RebasePreviewTarget = { "kind": "commit", oid: string, } | { "kind": "branch", refName: string, };
+export type RebasePreviewTarget = { "kind": "commit", oid: CommitId, } | { "kind": "branch", refName: string, };
 
-export type RebaseTodoAction = { oid: string, action: RebaseAction, newMessage: string | null, };
+export type RebaseTodoAction = { oid: CommitId, action: RebaseAction, newMessage: string | null, };
 
 export type RefVisibility = { 
 /**
@@ -58,31 +60,31 @@ export type ShownHunk = { old_start: number, fingerprint: string, };
 export type WorktreeRemoval = { name: string, path: string, go_ahead: boolean, };
 
 export interface CommandArguments {
-	add_commit_thread: { path: string; commitOid: string; text: string; delivery: Delivery };
+	add_commit_thread: { path: string; commitOid: CommitId; text: string; delivery: Delivery };
 	add_current_file_thread: { path: string; filePath: string; startLine: number; endLine: number; text: string; delivery: Delivery; wholeFile: boolean };
 	add_reply: { path: string; threadId: string; text: string; delivery: Delivery };
-	add_review_commit: { path: string; oid: string };
+	add_review_commit: { path: string; oid: CommitId };
 	add_thread: { path: string; text: string; anchor: Anchor; cachedExcerpt: string; delivery: Delivery; wholeFile: boolean };
-	amend_commit: { path: string; message?: NewMessage | null; expectedHeadOid: string };
+	amend_commit: { path: string; message?: NewMessage | null; expectedHeadOid: CommitId };
 	archive_review: { path: string; reviewId: string };
 	branch_hold: { path: string; branchName: string };
 	cancel_remote_op: { path: string };
 	canonical_repo_path: { path: string };
 	check_undo_available: { path: string };
 	checkout_branch: { path: string; branchName: string };
-	checkout_commit: { path: string; oid: string };
+	checkout_commit: { path: string; oid: CommitId };
 	checkout_remote_branch: { path: string; remoteRef: string };
-	cherry_pick: { path: string; oid: string };
+	cherry_pick: { path: string; oid: CommitId };
 	cherry_pick_abort: { path: string };
 	cherry_pick_continue: { path: string; message?: string | null };
 	close_repo: { path: string };
-	commit_stat: { path: string; oid: string };
+	commit_stat: { path: string; oid: CommitId };
 	commits_only_on_branch: { path: string; branchName: string };
-	compare_stat: { path: string; baseOid?: string | null; targetOid: string };
-	create_branch: { path: string; name: string; fromOid?: string | null };
+	compare_stat: { path: string; baseOid?: CommitId | null; targetOid: CommitId };
+	create_branch: { path: string; name: string; fromOid?: CommitId | null };
 	create_commit: { path: string; subject: string; body?: string | null };
 	create_review: { path: string; title?: string | null };
-	create_tag: { path: string; oid: string; tagName: string; message: string };
+	create_tag: { path: string; oid: CommitId; tagName: string; message: string };
 	delete_branch: { path: string; branchName: string; worktree?: WorktreeRemoval | null };
 	delete_draft: { path: string };
 	delete_remote_branch: { path: string; branchName: string };
@@ -91,8 +93,8 @@ export interface CommandArguments {
 	delete_review: { path: string; reviewId: string };
 	delete_tag: { path: string; tagName: string };
 	delete_thread: { path: string; id: string };
-	diff_commit_file: { path: string; oid: string; filePath: GitPath; options: DiffRequestOptions };
-	diff_compare_file: { path: string; baseOid?: string | null; targetOid: string; filePath: GitPath; options: DiffRequestOptions };
+	diff_commit_file: { path: string; oid: CommitId; filePath: GitPath; options: DiffRequestOptions };
+	diff_compare_file: { path: string; baseOid?: CommitId | null; targetOid: CommitId; filePath: GitPath; options: DiffRequestOptions };
 	diff_staged: { path: string; filePath: string; options: DiffRequestOptions };
 	diff_unstaged: { path: string; filePath: string; options: DiffRequestOptions };
 	discard_all: { path: string; filePaths: ReadonlyArray<GitPath> };
@@ -104,15 +106,15 @@ export interface CommandArguments {
 	edit_thread: { path: string; id: string; text: string };
 	enclosing_repository: { path: string };
 	ensure_review_snapshot: { path: string; kind: string };
-	fast_forward_to: { path: string; targetOid: string };
-	file_history: { path: string; commit: string; filePath: GitPath; skip: number };
+	fast_forward_to: { path: string; targetOid: CommitId };
+	file_history: { path: string; commit: CommitId; filePath: GitPath; skip: number };
 	file_history_starts: { path: string; side: RevSpec; filePath: GitPath };
-	file_version: { path: string; oid: string; filePath: GitPath; options: DiffRequestOptions };
+	file_version: { path: string; oid: CommitId; filePath: GitPath; options: DiffRequestOptions };
 	force_close_repo: { path: string };
 	generate_review_doc: { path: string; reviewId: string; threadIds: ReadonlyArray<string> };
 	get_active_review: { path: string };
-	get_commit_detail: { path: string; oid: string };
-	get_commit_graph: { path: string; offset: number; loaded?: number | null; through?: string | null; revision?: number | null };
+	get_commit_detail: { path: string; oid: CommitId };
+	get_commit_graph: { path: string; offset: number; loaded?: number | null; through?: CommitId | null; revision?: number | null };
 	get_commit_stats: { path: string; offset: number; count?: number | null; revision?: number | null };
 	get_dirty_counts: { path: string };
 	get_draft: { path: string };
@@ -137,9 +139,9 @@ export interface CommandArguments {
 	highlight_merge_output: { filePath: string; text: string };
 	history_press: { path: string; side: RevSpec; filePath: GitPath; first: number; last: number; ignoreWhitespace: boolean; shownId?: string | null };
 	line_credits: { path: string; side: RevSpec; filePath: GitPath; first: number; last: number; ignoreWhitespace: boolean; shownId?: string | null; ignoreLists: IgnoreLists; detection: Detection };
-	line_history: { path: string; commit: string; filePath: GitPath; lines: LineSpan; skip: number };
-	list_commit_files: { path: string; oid: string };
-	list_compare_files: { path: string; baseOid?: string | null; targetOid: string };
+	line_history: { path: string; commit: CommitId; filePath: GitPath; lines: LineSpan; skip: number };
+	list_commit_files: { path: string; oid: CommitId };
+	list_compare_files: { path: string; baseOid?: CommitId | null; targetOid: CommitId };
 	list_refs: { path: string };
 	list_remotes: { path: string };
 	list_reviews: { path: string };
@@ -168,29 +170,29 @@ export interface CommandArguments {
 	rebase_continue: { path: string; message?: string | null };
 	rebase_skip: { path: string };
 	reconnect_machine: { machine: string };
-	redo_branch_delete: { path: string; branchName: string; expectedTip: string };
-	redo_commit: { path: string; undoneOid: string; expectedHeadOid: string; expectedRepoPath: string };
+	redo_branch_delete: { path: string; branchName: string; expectedTip: CommitId };
+	redo_commit: { path: string; undoneOid: CommitId; expectedHeadOid: CommitId; expectedRepoPath: string };
 	refresh_commit_graph: { path: string; loaded: number; shownRevision?: number | null };
 	refresh_thread_ref_staleness: { path: string };
 	refresh_thread_staleness: { path: string };
-	remove_review_commit: { path: string; oid: string };
+	remove_review_commit: { path: string; oid: CommitId };
 	rename_branch: { path: string; oldName: string; newName: string };
 	rename_review: { path: string; reviewId: string; title: string };
 	render_comment_preview: { text: string };
 	render_markdown_diff: { path: string; assetRepo: string; filePath: string; oldPath?: string | null; beforeRev: RevSpec; afterRev: RevSpec; ignoreWhitespace: boolean; contextLines: number };
-	reset_to_commit: { path: string; oid: string; mode: ResetMode };
+	reset_to_commit: { path: string; oid: CommitId; mode: ResetMode };
 	resolve_commit_hashes: { path: string; hashes: ReadonlyArray<string> };
 	resolve_ref: { path: string; refName: string };
 	resolve_thread_refs: { path: string; reviewId?: string | null };
 	resolve_threads: { path: string; reviewId?: string | null };
-	restore_branch: { path: string; deletion: number; seenHeadOid?: string | null };
+	restore_branch: { path: string; deletion: number; seenHeadOid?: CommitId | null };
 	revert_abort: { path: string };
-	revert_commit_begin: { path: string; oid: string };
+	revert_commit_begin: { path: string; oid: CommitId };
 	revert_continue: { path: string; message?: string | null };
 	save_draft: { path: string; text: string; anchor?: Anchor | null; wholeFile: boolean };
 	save_merge_result: { path: string; filePath: string; content: string; expectedRevision: string };
 	search_commits: { path: string; query: string; revision: number };
-	seed_review_range: { path: string; baseOid: string; tipOid: string };
+	seed_review_range: { path: string; baseOid: CommitId; tipOid: CommitId };
 	send_review: { path: string; reviewId: string };
 	set_active_review: { path: string; reviewId: string };
 	set_ref_visibility: { path: string; visibility: RefVisibility; loaded: number };
@@ -201,13 +203,13 @@ export interface CommandArguments {
 	stage_files: { path: string; filePaths: ReadonlyArray<GitPath> };
 	stage_hunk: { path: string; filePath: string; hunk: ShownHunk; options?: DiffRequestOptions | null };
 	stage_lines: { path: string; filePath: string; hunk: ShownHunk; lineIndices: ReadonlyArray<number>; options?: DiffRequestOptions | null };
-	start_interactive_rebase: { path: string; source: RebaseSource; baseOid?: string | null; todoItems: ReadonlyArray<RebaseTodoAction> };
-	stash_apply: { path: string; oid: string };
-	stash_drop: { path: string; oid: string };
-	stash_pop: { path: string; oid: string };
+	start_interactive_rebase: { path: string; source: RebaseSource; baseOid?: CommitId | null; todoItems: ReadonlyArray<RebaseTodoAction> };
+	stash_apply: { path: string; oid: CommitId };
+	stash_drop: { path: string; oid: CommitId };
+	stash_pop: { path: string; oid: CommitId };
 	stash_save: { path: string; message: string };
 	unarchive_review: { path: string; reviewId: string };
-	undo_commit: { path: string; expectedHeadOid: string };
+	undo_commit: { path: string; expectedHeadOid: CommitId };
 	unstage_all: { path: string };
 	unstage_file: { path: string; filePath: GitPath };
 	unstage_files: { path: string; filePaths: ReadonlyArray<GitPath> };

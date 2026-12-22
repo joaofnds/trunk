@@ -1,4 +1,5 @@
 use tauri::State;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
 use super::on_repository;
@@ -43,10 +44,10 @@ pub fn head_oid_inner(path: &str, state_map: &OpenRepos) -> Result<Option<String
 /// # Errors
 ///
 /// Returns the git error when HEAD will not read, which is not the same as HEAD having moved.
-pub(crate) fn head_if_still<'r>(
-    repo: &'r git2::Repository,
-    expected: &str,
-) -> Result<Option<git2::Commit<'r>>, TrunkError> {
+pub(crate) fn head_if_still(
+    repo: &git2::Repository,
+    expected: CommitId,
+) -> Result<Option<git2::Commit<'_>>, TrunkError> {
     let head = repo.head()?.peel_to_commit()?;
-    Ok((head.id().to_string() == expected).then_some(head))
+    Ok((head.id() == expected.oid()).then_some(head))
 }

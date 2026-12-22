@@ -1,6 +1,7 @@
 use std::io;
 use std::path::PathBuf;
 
+use trunk_git::commit_id::CommitId;
 use trunk_git::editor::MESSAGE_DIR;
 use trunk_git::error::{Code, TrunkError};
 
@@ -29,7 +30,7 @@ impl EditedMessages {
             std::fs::create_dir_all(&messages.0).map_err(io_error)?;
         }
         for (oid, message) in bindings {
-            std::fs::write(messages.0.join(oid), message).map_err(io_error)?;
+            std::fs::write(messages.0.join(oid.to_string()), message).map_err(io_error)?;
         }
 
         Ok(messages)
@@ -55,14 +56,14 @@ pub(super) fn io_error(error: io::Error) -> TrunkError {
 /// a run nobody edited binds nothing and keeps git's combined default. A reword
 /// heading a run keeps its own message for its own invocation and does not carry
 /// it into the run, whose default is built on the reworded text anyway.
-fn message_bindings(todo_items: &[RebaseTodoAction]) -> Vec<(String, String)> {
-    let mut bindings: Vec<(String, String)> = Vec::new();
-    let mut run_last_oid: Option<String> = None;
+fn message_bindings(todo_items: &[RebaseTodoAction]) -> Vec<(CommitId, String)> {
+    let mut bindings: Vec<(CommitId, String)> = Vec::new();
+    let mut run_last_oid: Option<CommitId> = None;
     let mut run_message: Option<String> = None;
 
     for item in todo_items.iter().filter(|i| i.action != RebaseAction::Drop) {
         if item.action == RebaseAction::Squash {
-            run_last_oid = Some(item.oid.clone());
+            run_last_oid = Some(item.oid);
             if let Some(new_msg) = item.new_message.clone() {
                 run_message = Some(new_msg);
             }
@@ -76,7 +77,7 @@ fn message_bindings(todo_items: &[RebaseTodoAction]) -> Vec<(String, String)> {
         if item.action == RebaseAction::Reword
             && let Some(new_msg) = item.new_message.clone()
         {
-            bindings.push((item.oid.clone(), new_msg));
+            bindings.push((item.oid, new_msg));
         }
     }
 

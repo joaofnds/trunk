@@ -1,4 +1,5 @@
 use tauri::{AppHandle, Runtime};
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
 use super::on_repository;
@@ -11,13 +12,13 @@ use crate::state::OpenRepos;
 pub async fn create_tag<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    oid: String,
+    oid: CommitId,
     tag_name: String,
     message: String,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
-        create_tag_inner(path, &oid, &tag_name, &message, repos)
+        create_tag_inner(path, oid, &tag_name, &message, repos)
     })
     .await
 }
@@ -30,13 +31,13 @@ pub async fn create_tag<R: Runtime>(
 /// not resolve, the signature is unset, or the tag name is taken.
 pub fn create_tag_inner(
     path: &str,
-    oid: &str,
+    oid: CommitId,
     tag_name: &str,
     message: &str,
     state_map: &OpenRepos,
 ) -> Result<(), TrunkError> {
     let repo = state_map.open(path)?;
-    let obj = repo.revparse_single(oid)?;
+    let obj = repo.find_object(oid.oid(), Some(git2::ObjectType::Commit))?;
     let sig = repo.signature().map_err(TrunkError::from)?;
     let msg = if message.trim().is_empty() {
         tag_name.to_owned()

@@ -72,7 +72,7 @@ fn full_message_of_head(ctx: &TestContext) -> String {
 
 fn todo(oid: git2::Oid, action: RebaseAction, new_message: Option<&str>) -> RebaseTodoAction {
     RebaseTodoAction {
-        oid: oid.to_string(),
+        oid: oid.into(),
         action,
         new_message: new_message.map(str::to_string),
     }

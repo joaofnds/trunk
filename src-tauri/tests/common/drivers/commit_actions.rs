@@ -6,12 +6,18 @@ use trunk_lib::types::UndoResult;
 impl TestContext {
     /// Checkout (detach HEAD to) a specific commit by OID
     pub fn checkout_commit(&self, oid: &str) -> Result<(), TrunkError> {
-        commit_actions::checkout_commit_inner(self.path(), oid, self.state_map())
+        commit_actions::checkout_commit_inner(self.path(), oid.parse()?, self.state_map())
     }
 
     /// Create an annotated tag at a specific OID
     pub fn create_tag(&self, oid: &str, tag_name: &str, message: &str) -> Result<(), TrunkError> {
-        commit_actions::create_tag_inner(self.path(), oid, tag_name, message, self.state_map())
+        commit_actions::create_tag_inner(
+            self.path(),
+            oid.parse()?,
+            tag_name,
+            message,
+            self.state_map(),
+        )
     }
 
     /// Delete a tag by name
@@ -21,7 +27,7 @@ impl TestContext {
 
     /// Cherry-pick a commit by OID onto the current branch (shells out to git CLI)
     pub fn cherry_pick(&self, oid: &str) -> Result<(), TrunkError> {
-        commit_actions::cherry_pick_inner(self.path(), oid, self.state_map())
+        commit_actions::cherry_pick_inner(self.path(), oid.parse()?, self.state_map())
     }
 
     /// Finish a conflicted cherry-pick with the given message.
@@ -42,7 +48,7 @@ impl TestContext {
     /// Stage a revert without committing (two-step begin); shells out to git CLI.
     /// Returns the default message read from `MERGE_MSG`.
     pub fn revert_commit_begin(&self, oid: &str) -> Result<RevertBeginResult, TrunkError> {
-        commit_actions::revert_commit_begin_inner(self.path(), oid, self.state_map())
+        commit_actions::revert_commit_begin_inner(self.path(), oid.parse()?, self.state_map())
             .map(|message| RevertBeginResult { message })
     }
 
@@ -63,7 +69,7 @@ impl TestContext {
 
     /// Reset HEAD to a commit by OID
     pub fn reset_to_commit(&self, oid: &str, mode: ResetMode) -> Result<(), TrunkError> {
-        commit_actions::reset_to_commit_inner(self.path(), oid, mode, self.state_map())
+        commit_actions::reset_to_commit_inner(self.path(), oid.parse()?, mode, self.state_map())
     }
 
     /// Undo the last commit (soft reset HEAD~1) as a user who sees HEAD now and presses Undo,
@@ -75,7 +81,7 @@ impl TestContext {
 
     /// Undo as a user who pressed Undo while HEAD was `expected_head`.
     pub fn undo_commit_on(&self, expected_head: &str) -> Result<UndoResult, TrunkError> {
-        commit_actions::undo_commit_inner(self.path(), expected_head, self.state_map())
+        commit_actions::undo_commit_inner(self.path(), expected_head.parse()?, self.state_map())
     }
 
     /// Redo what `undo` took back, in this repository
@@ -83,8 +89,8 @@ impl TestContext {
         commit_actions::redo_commit_inner(
             self.path(),
             &commit_actions::RedoRequest {
-                undone_oid: &undo.undone_oid,
-                expected_head_oid: &undo.head_oid,
+                undone_oid: undo.undone_oid.parse()?,
+                expected_head_oid: undo.head_oid.parse()?,
                 expected_path: self.path(),
             },
             self.state_map(),

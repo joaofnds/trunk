@@ -4,6 +4,7 @@ use ts_rs::TS;
 
 use serde::Serialize;
 use tauri::{AppHandle, Runtime};
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 
 use super::action::RebaseTodoAction;
@@ -22,7 +23,7 @@ pub async fn start_interactive_rebase<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     source: RebaseSource,
-    base_oid: Option<String>,
+    base_oid: Option<CommitId>,
     todo_items: Vec<RebaseTodoAction>,
     app: AppHandle<R>,
 ) -> Result<RebaseStartResult, TrunkError> {
@@ -30,14 +31,7 @@ pub async fn start_interactive_rebase<R: Runtime>(
     let session_dir = session.path().to_path_buf();
 
     on_repository::change(&activity, &app, path, move |repos, path| {
-        start_interactive_rebase_blocking(
-            path,
-            &source,
-            base_oid.as_deref(),
-            &todo_items,
-            &session_dir,
-            repos,
-        )
+        start_interactive_rebase_blocking(path, &source, base_oid, &todo_items, &session_dir, repos)
     })
     .await
 }
@@ -46,16 +40,15 @@ pub async fn start_interactive_rebase<R: Runtime>(
 ///
 /// # Errors
 ///
-/// Returns `not_open` when `path` names no open repository, `invalid_oid` when `base_oid`
-/// will not parse, the git error when the range walk fails, `rebase_has_merge` when the
-/// range holds a merge commit, `rebase_todo_stale` when the source ref or tip changed
-/// or the todo does not list the range,
-/// `io_error` when the todo file will not write, and `rebase_error` carrying git's own
-/// message when `git` will not run or the rebase fails.
+/// Returns `not_open` when `path` names no open repository, the git error when the range
+/// walk fails, `rebase_has_merge` when the range holds a merge commit,
+/// `rebase_todo_stale` when the source ref or tip changed or the todo does not list the
+/// range, `io_error` when the todo file will not write, and `rebase_error` carrying git's
+/// own message when `git` will not run or the rebase fails.
 pub fn start_interactive_rebase_blocking(
     path: &str,
     expected_source: &RebaseSource,
-    base_oid: Option<&str>,
+    base_oid: Option<CommitId>,
     todo_items: &[RebaseTodoAction],
     session_dir: &Path,
     state_map: &OpenRepos,
@@ -82,7 +75,7 @@ pub enum RebaseStartResult {
 fn run_interactive_rebase(
     repo: &git2::Repository,
     expected_source: &RebaseSource,
-    base_oid: Option<&str>,
+    base_oid: Option<CommitId>,
     todo_items: &[RebaseTodoAction],
     session_dir: &Path,
 ) -> Result<RebaseStartResult, TrunkError> {
@@ -102,7 +95,7 @@ fn run_interactive_rebase(
         .env("GIT_SEQUENCE_EDITOR", sequence_editor)
         .env("GIT_EDITOR", editor.script_path());
     match base_oid {
-        Some(base) => rebase.args(["--", base]),
+        Some(base) => rebase.args(["--", &base.to_string()]),
         None => rebase.args(["--root"]),
     };
 

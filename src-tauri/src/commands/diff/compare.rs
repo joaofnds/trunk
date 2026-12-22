@@ -1,7 +1,8 @@
 use super::on_repository;
 use tauri::State;
+use trunk_git::commit_id::CommitId;
 use trunk_git::diff::DiffRequestOptions;
-use trunk_git::error::{Code, TrunkError};
+use trunk_git::error::TrunkError;
 use trunk_git::renames::{Sides, paired_diff};
 
 use super::file_diff::{DiffSource, diff_one_file, file_metadata_list};
@@ -10,20 +11,18 @@ use crate::types::{DiffStat, FileDiff, GitPath};
 
 /// Resolve a commit OID to its tree for a compare side; `None` is the empty
 /// tree, which the range gesture needs when its oldest commit is a root.
-fn compare_tree<'r>(
-    repo: &'r git2::Repository,
-    oid: Option<&str>,
-) -> Result<Option<git2::Tree<'r>>, TrunkError> {
+fn compare_tree(
+    repo: &git2::Repository,
+    oid: Option<CommitId>,
+) -> Result<Option<git2::Tree<'_>>, TrunkError> {
     let Some(oid) = oid else { return Ok(None) };
-    let oid =
-        git2::Oid::from_str(oid).map_err(|e| TrunkError::new(Code::InvalidOid, e.to_string()))?;
-    Ok(Some(repo.find_commit(oid)?.tree()?))
+    Ok(Some(repo.find_commit(oid.oid())?.tree()?))
 }
 
 fn compare_diff<'r>(
     repo: &'r git2::Repository,
-    base_oid: Option<&str>,
-    target_oid: &str,
+    base_oid: Option<CommitId>,
+    target_oid: CommitId,
     options: &DiffRequestOptions,
 ) -> Result<git2::Diff<'r>, TrunkError> {
     let base_tree = compare_tree(repo, base_oid)?;
@@ -46,12 +45,12 @@ fn compare_diff<'r>(
 ///
 /// # Errors
 ///
-/// Returns `not_open` when `path` names no open repository, `invalid_oid` when the oid will not parse, and the git error when
+/// Returns `not_open` when `path` names no open repository, and the git error when
 /// either commit is missing or the diff will not build.
 pub fn list_compare_files_inner(
     path: &str,
-    base_oid: Option<&str>,
-    target_oid: &str,
+    base_oid: Option<CommitId>,
+    target_oid: CommitId,
     state_map: &OpenRepos,
 ) -> Result<Vec<FileDiff>, TrunkError> {
     let repo = state_map.open(path)?;
@@ -65,12 +64,12 @@ pub fn list_compare_files_inner(
 ///
 /// # Errors
 ///
-/// Returns `not_open` when `path` names no open repository, `invalid_oid` when the oid will not parse, and the git error when
+/// Returns `not_open` when `path` names no open repository, and the git error when
 /// either commit is missing or the diff will not build.
 pub fn diff_compare_file_inner(
     path: &str,
-    base_oid: Option<&str>,
-    target_oid: &str,
+    base_oid: Option<CommitId>,
+    target_oid: CommitId,
     file_path: impl AsRef<[u8]>,
     state_map: &OpenRepos,
     options: &DiffRequestOptions,
@@ -87,12 +86,12 @@ pub fn diff_compare_file_inner(
 ///
 /// # Errors
 ///
-/// Returns `not_open` when `path` names no open repository, `invalid_oid` when the oid will not parse, and the git error when
+/// Returns `not_open` when `path` names no open repository, and the git error when
 /// either commit is missing or the diff will not build.
 pub fn compare_stat_inner(
     path: &str,
-    base_oid: Option<&str>,
-    target_oid: &str,
+    base_oid: Option<CommitId>,
+    target_oid: CommitId,
     state_map: &OpenRepos,
 ) -> Result<DiffStat, TrunkError> {
     let repo = state_map.open(path)?;
@@ -112,12 +111,12 @@ pub fn compare_stat_inner(
 pub async fn list_compare_files(
     activity: crate::activity::Activity,
     path: String,
-    base_oid: Option<String>,
-    target_oid: String,
+    base_oid: Option<CommitId>,
+    target_oid: CommitId,
     state: State<'_, RepoState>,
 ) -> Result<Vec<FileDiff>, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
-        list_compare_files_inner(&path, base_oid.as_deref(), &target_oid, repos)
+        list_compare_files_inner(&path, base_oid, target_oid, repos)
     })
     .await
 }
@@ -129,21 +128,14 @@ pub async fn list_compare_files(
 pub async fn diff_compare_file(
     activity: crate::activity::Activity,
     path: String,
-    base_oid: Option<String>,
-    target_oid: String,
+    base_oid: Option<CommitId>,
+    target_oid: CommitId,
     file_path: GitPath,
     options: DiffRequestOptions,
     state: State<'_, RepoState>,
 ) -> Result<Vec<FileDiff>, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
-        diff_compare_file_inner(
-            &path,
-            base_oid.as_deref(),
-            &target_oid,
-            &file_path,
-            repos,
-            &options,
-        )
+        diff_compare_file_inner(&path, base_oid, target_oid, &file_path, repos, &options)
     })
     .await
 }
@@ -155,12 +147,12 @@ pub async fn diff_compare_file(
 pub async fn compare_stat(
     activity: crate::activity::Activity,
     path: String,
-    base_oid: Option<String>,
-    target_oid: String,
+    base_oid: Option<CommitId>,
+    target_oid: CommitId,
     state: State<'_, RepoState>,
 ) -> Result<DiffStat, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
-        compare_stat_inner(&path, base_oid.as_deref(), &target_oid, repos)
+        compare_stat_inner(&path, base_oid, target_oid, repos)
     })
     .await
 }

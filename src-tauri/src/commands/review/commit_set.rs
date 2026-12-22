@@ -2,6 +2,7 @@ use std::path::Path;
 
 use tauri::{AppHandle, Runtime, State};
 use trunk_git::commit::summary;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_review::range::{compute_range_oids, review_commits, validate_range};
 use trunk_review::reviewdb::{Store, commits, minted, now_secs, reviews, snapshots};
@@ -17,16 +18,15 @@ use crate::state::CommitCache;
 pub async fn seed_review_range<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    base_oid: String,
-    tip_oid: String,
+    base_oid: CommitId,
+    tip_oid: CommitId,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
         .change(move |store, canonical| {
             let repo = git2::Repository::open(&path).map_err(TrunkError::from)?;
-            let base = git2::Oid::from_str(&base_oid).map_err(TrunkError::from)?;
-            let tip = git2::Oid::from_str(&tip_oid).map_err(TrunkError::from)?;
+            let (base, tip) = (base_oid.oid(), tip_oid.oid());
             validate_range(&repo, base, tip)?;
             let range_oids = compute_range_oids(&repo, base, tip)?;
 
@@ -58,7 +58,7 @@ pub async fn seed_review_range<R: Runtime>(
 pub async fn add_review_commit<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    oid: String,
+    oid: CommitId,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
     RepoReviews::open(&activity, &app, &path)
@@ -66,6 +66,7 @@ pub async fn add_review_commit<R: Runtime>(
         .change(move |store, canonical| {
             let repo = git2::Repository::open(&path).map_err(TrunkError::from)?;
             let now = now_secs();
+            let oid = oid.to_string();
             store.write(|tx| {
                 let review_id = reviews::ensure_active(tx, canonical, now)?;
                 let subject = member_subject(&repo, &snapshots::get(tx, canonical)?, &oid);
@@ -107,7 +108,7 @@ fn commit_summary(repo: &git2::Repository, oid: &str) -> String {
 pub async fn remove_review_commit<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    oid: String,
+    oid: CommitId,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
     RepoReviews::open(&activity, &app, &path)
@@ -117,7 +118,7 @@ pub async fn remove_review_commit<R: Runtime>(
                 let Some(review_id) = reviews::active(tx, repo)? else {
                     return Ok(());
                 };
-                commits::remove(tx, &review_id, &oid)
+                commits::remove(tx, &review_id, &oid.to_string())
             })
         })
         .await

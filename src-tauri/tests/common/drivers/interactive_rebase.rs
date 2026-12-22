@@ -14,7 +14,7 @@ impl TestContext {
             interactive_rebase::get_rebase_todo_inner(
                 self.path(),
                 &RebasePreviewTarget::Commit {
-                    oid: base_oid.to_owned(),
+                    oid: base_oid.parse()?,
                 },
                 self.state_map(),
             )
@@ -67,7 +67,7 @@ impl TestContext {
         interactive_rebase::start_interactive_rebase_blocking(
             self.path(),
             source,
-            base_oid,
+            base_oid.map(str::parse).transpose()?,
             todo_items,
             session.path(),
             self.state_map(),

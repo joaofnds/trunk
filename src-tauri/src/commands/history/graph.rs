@@ -1,6 +1,7 @@
 use serde::Serialize;
 use tauri::State;
-use trunk_git::error::{Code, TrunkError};
+use trunk_git::commit_id::CommitId;
+use trunk_git::error::TrunkError;
 use trunk_git::graph_input::GraphSnapshot;
 use trunk_git::types::GraphCommit;
 use ts_rs::TS;
@@ -25,22 +26,19 @@ pub async fn get_commit_graph(
     path: String,
     offset: usize,
     loaded: Option<usize>,
-    through: Option<String>,
+    through: Option<CommitId>,
     revision: Option<u64>,
     cache: State<'_, CommitCache>,
 ) -> Result<Option<GraphResponse>, TrunkError> {
-    let through = through
-        .as_deref()
-        .map(git2::Oid::from_str)
-        .transpose()
-        .map_err(|e| TrunkError::new(Code::InvalidOid, e.to_string()))?;
     cache.read_versioned(&path, revision, |graph, version| {
         if let Some(depth) = loaded {
             return Some(GraphResponse::cached(graph, 0, depth.max(PAGE), version));
         }
 
         let count = match through {
-            Some(oid) => (graph.row_of(oid)? + PAGE).saturating_sub(offset).max(PAGE),
+            Some(commit) => (graph.row_of(commit.oid())? + PAGE)
+                .saturating_sub(offset)
+                .max(PAGE),
             None => PAGE,
         };
         Some(GraphResponse::cached(graph, offset, count, version))

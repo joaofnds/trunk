@@ -60,7 +60,7 @@ impl TestContext {
         branches::redo_branch_delete_inner(
             &self.path,
             name,
-            git2::Oid::from_str(tip).unwrap(),
+            tip.parse()?,
             &self.deletions,
             &self.state_map,
         )
@@ -157,12 +157,17 @@ impl TestContext {
 
     /// Fast-forward merge to a target OID
     pub fn fast_forward_to(&self, target_oid: &str) -> Result<(), TrunkError> {
-        branches::fast_forward_to_inner(&self.path, target_oid, &self.state_map)
+        branches::fast_forward_to_inner(&self.path, target_oid.parse()?, &self.state_map)
     }
 
     /// Create a new branch, optionally from a specific OID
     pub fn create_branch(&self, name: &str, from_oid: Option<&str>) -> Result<(), TrunkError> {
-        branches::create_branch_inner(&self.path, name, from_oid, &self.state_map)
+        branches::create_branch_inner(
+            &self.path,
+            name,
+            from_oid.map(str::parse).transpose()?,
+            &self.state_map,
+        )
     }
 
     /// Check out remote-tracking ref `remote_ref` as a local branch, returning its name

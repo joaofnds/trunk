@@ -6,6 +6,7 @@ use super::on_repository;
 use crate::state::{OpenRepos, RepoState};
 use crate::types::StashEntry;
 use tauri::{AppHandle, Runtime, State};
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 
 /// Kept apart: only pop can leave an entry behind, so only pop's message may say so.
@@ -17,11 +18,8 @@ const APPLY_CONFLICT_MESSAGE: &str =
 /// a terminal, or this app on another tab. Resolving the caller's stash commit to
 /// its current position at call time is what keeps an operation on the entry the
 /// user picked; a stale position silently names a different one.
-fn stash_index_of(repo: &mut git2::Repository, oid: &str) -> Result<usize, TrunkError> {
-    let wanted = git2::Oid::from_str(oid)
-        .map_err(|_| TrunkError::new(Code::StashNotFound, format!("Not a stash id: {oid}")))?;
-
-    trunk_git::repository::stash_position(repo, wanted)?.ok_or_else(|| {
+fn stash_index_of(repo: &mut git2::Repository, oid: CommitId) -> Result<usize, TrunkError> {
+    trunk_git::repository::stash_position(repo, oid.oid())?.ok_or_else(|| {
         TrunkError::new(
             Code::StashNotFound,
             "That stash is no longer in this repository. It was applied or dropped elsewhere.",
@@ -152,7 +150,7 @@ fn stash_apply_error(e: git2::Error, blocked: &[String]) -> TrunkError {
 /// the repository's write gate, from finding the stash's position to the last write.
 fn apply_keeping_staged(
     repo: &mut git2::Repository,
-    oid: &str,
+    oid: CommitId,
     index: usize,
 ) -> Result<(), TrunkError> {
     let mut repo_index = repo.index().map_err(TrunkError::from)?;
@@ -187,7 +185,7 @@ fn apply_keeping_staged(
 fn unstage_in_memory(
     repo: &git2::Repository,
     repo_index: &mut git2::Index,
-    oid: &str,
+    oid: CommitId,
 ) -> Result<Vec<StagedChange>, TrunkError> {
     let head_tree = repo
         .head()
@@ -204,8 +202,8 @@ fn unstage_in_memory(
         return Ok(staged);
     }
 
-    let written = git2::Oid::from_str(oid)
-        .and_then(|oid| repo.find_commit(oid))
+    let written = repo
+        .find_commit(oid.oid())
         .and_then(|stash| stash_paths(repo, &stash))
         .map_err(TrunkError::from)?;
     let overlap: Vec<String> = staged
@@ -234,7 +232,7 @@ fn unstage_in_memory(
 /// Returns `not_open` when `path` names no open repository, `stash_not_found` when `oid` is
 /// no longer in the stash reflog, `conflict_state` when the apply conflicts,
 /// and the git error otherwise.
-pub fn stash_pop_inner(path: &str, oid: &str, state_map: &OpenRepos) -> Result<(), TrunkError> {
+pub fn stash_pop_inner(path: &str, oid: CommitId, state_map: &OpenRepos) -> Result<(), TrunkError> {
     let mut repo = state_map.open(path)?;
     // Held from finding the stash to dropping it: a stash saved in between would take
     // the position, and the drop would throw away the stash just saved.
@@ -259,7 +257,11 @@ pub fn stash_pop_inner(path: &str, oid: &str, state_map: &OpenRepos) -> Result<(
 /// Returns `not_open` when `path` names no open repository, `stash_not_found` when `oid` is
 /// no longer in the stash reflog, `conflict_state` when the apply conflicts,
 /// and the git error otherwise.
-pub fn stash_apply_inner(path: &str, oid: &str, state_map: &OpenRepos) -> Result<(), TrunkError> {
+pub fn stash_apply_inner(
+    path: &str,
+    oid: CommitId,
+    state_map: &OpenRepos,
+) -> Result<(), TrunkError> {
     let mut repo = state_map.open(path)?;
     trunk_git::write_gate::hold(&mut repo, |repo| {
         let index = stash_index_of(repo, oid)?;
@@ -277,7 +279,11 @@ pub fn stash_apply_inner(path: &str, oid: &str, state_map: &OpenRepos) -> Result
 ///
 /// Returns `not_open` when `path` names no open repository, `stash_not_found` when `oid` is
 /// no longer in the stash reflog, and the git error when the drop fails.
-pub fn stash_drop_inner(path: &str, oid: &str, state_map: &OpenRepos) -> Result<(), TrunkError> {
+pub fn stash_drop_inner(
+    path: &str,
+    oid: CommitId,
+    state_map: &OpenRepos,
+) -> Result<(), TrunkError> {
     let mut repo = state_map.open(path)?;
     trunk_git::write_gate::hold(&mut repo, |repo| {
         let index = stash_index_of(repo, oid)?;
@@ -323,11 +329,11 @@ pub async fn stash_save<R: Runtime>(
 pub async fn stash_pop<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    oid: String,
+    oid: CommitId,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
-        stash_pop_inner(path, &oid, repos)
+        stash_pop_inner(path, oid, repos)
     })
     .await
 }
@@ -339,11 +345,11 @@ pub async fn stash_pop<R: Runtime>(
 pub async fn stash_apply<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    oid: String,
+    oid: CommitId,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
-        stash_apply_inner(path, &oid, repos)
+        stash_apply_inner(path, oid, repos)
     })
     .await
 }
@@ -355,11 +361,11 @@ pub async fn stash_apply<R: Runtime>(
 pub async fn stash_drop<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    oid: String,
+    oid: CommitId,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
-        stash_drop_inner(path, &oid, repos)
+        stash_drop_inner(path, oid, repos)
     })
     .await
 }
