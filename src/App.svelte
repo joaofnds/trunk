@@ -40,21 +40,13 @@ import {
 	placeOnMachine,
 	rememberedColors,
 } from "./lib/machine-groups.js";
-import {
-	createMergePicks,
-	type MergePicksStore,
-	mergeDraftBlocker,
-} from "./lib/merge-picks.js";
+import { mergeDraftBlocker } from "./lib/merge-picks.js";
 import { popupMenu } from "./lib/native-menu.js";
 import { PaneLayout } from "./lib/pane-layout.svelte.js";
 import { installParagraphSelection } from "./lib/paragraph-selection.js";
 import { machineOf, repositoryName } from "./lib/path.js";
 import { perfEnabled, record } from "./lib/perf.js";
 import { visibilityJobsSettled } from "./lib/ref-visibility-jobs.js";
-import {
-	createRemoteState,
-	type RemoteState,
-} from "./lib/remote-state.svelte.js";
 import {
 	type RepoChanged,
 	requestRepoChange,
@@ -105,10 +97,10 @@ import {
 	toggleFold,
 	ungroup,
 } from "./lib/tab-groups.js";
+import { TabStates } from "./lib/tab-states.svelte.js";
 import type { PersistedTab, TabInfo } from "./lib/tab-types.js";
 import { createTabId } from "./lib/tab-types.js";
 import { showToast } from "./lib/toast.svelte.js";
-import type { ReviewTone } from "./lib/types.js";
 import Button from "./lib/ui/Button.svelte";
 import { provideUpdatePreparation } from "./lib/updates-context.js";
 import { ViewSettings } from "./lib/view-settings.svelte.js";
@@ -125,10 +117,6 @@ onMount(() => installParagraphSelection(document));
 
 let settingsOpen = $state(false);
 let tabsRestored = $state(false);
-const recoveredRepositories = new SvelteMap<
-	string,
-	{ path: string; error: string | null }
->();
 
 const appUpdates = new AppUpdates({
 	startupReady: () =>
@@ -141,8 +129,8 @@ provideUpdatePreparation(appUpdates.preparation);
 function isRecovered(tab: TabInfo): boolean {
 	if (!tab.repoPath) return true;
 
-	const recovery = recoveredRepositories.get(tab.id);
-	if (recovery?.path === tab.repoPath) return recovery.error === null;
+	const { recovery } = tabStates.of(tab.id);
+	if (recovery) return recovery.error === null;
 
 	return tab.id !== activeTabId && !isRepoViewMounted(tab);
 }
@@ -162,32 +150,6 @@ interface RepositoryPicker {
 }
 
 let picker = $state.raw<RepositoryPicker | null>(null);
-
-let commentCounts = $state<
-	Map<
-		string,
-		{
-			view: number;
-			total: number;
-			viewTone: ReviewTone | null;
-			totalTone: ReviewTone | null;
-		}
-	>
->(new Map());
-
-function setCommentCounts(
-	tabId: string,
-	counts: {
-		view: number;
-		total: number;
-		viewTone: ReviewTone | null;
-		totalTone: ReviewTone | null;
-	},
-) {
-	const next = new Map(commentCounts);
-	next.set(tabId, counts);
-	commentCounts = next;
-}
 
 // Tab state
 let tabs = $state<TabInfo[]>([]);
@@ -279,7 +241,9 @@ $effect(() => {
 async function runAutofetch(path: string, intervalMs: number): Promise<void> {
 	if (appUpdates.frozen || appUpdates.waiting) return;
 	const tab = tabs.find((tab) => tab.repoPath === path);
-	const target = tab ? tabStates.get(tab.id)?.remoteState : undefined;
+	if (!tab) return;
+
+	const { remoteState } = tabStates.of(tab.id);
 	let report: AutofetchReport;
 	try {
 		report = await safeInvoke("git_fetch_background", {
@@ -289,7 +253,7 @@ async function runAutofetch(path: string, intervalMs: number): Promise<void> {
 	} catch {
 		report = {
 			outcome: "failed",
-			remotes: target?.autofetch?.remotes ?? [],
+			remotes: remoteState.autofetch?.remotes ?? [],
 			graph_error: null,
 			graph_rebuilds: 0,
 			job_error: "Automatic fetch could not start; try Fetch.",
@@ -301,8 +265,7 @@ async function runAutofetch(path: string, intervalMs: number): Promise<void> {
 			graph_rebuilds: report.graph_rebuilds,
 			remotes: report.remotes.length,
 		});
-	if (target && tab && tabStates.get(tab.id)?.remoteState === target)
-		target.autofetch = report;
+	remoteState.autofetch = report;
 }
 
 $effect(() => {
@@ -330,112 +293,15 @@ $effect(() => {
 	);
 	const activePath =
 		tabs.find((tab) => tab.id === activeTabId)?.repoPath ?? null;
-	const manualBusy = [...tabStates.values()].some(
-		(state) => state.remoteState.isRunning,
-	);
+	const manualBusy = tabStates.remoteBusy;
 	const focused = windowState.focused && !appUpdates.frozen;
 	untrack(() => autofetch.update({ paths, activePath, focused, manualBusy }));
 });
 
-const activeInlineCommentCount = $derived(
-	commentCounts.get(activeTabId)?.view ?? 0,
-);
-
-const activeReviewCommentCount = $derived(
-	commentCounts.get(activeTabId)?.total ?? 0,
-);
-const activeInlineCommentTone = $derived(
-	commentCounts.get(activeTabId)?.viewTone ?? null,
-);
-const activeReviewCommentTone = $derived(
-	commentCounts.get(activeTabId)?.totalTone ?? null,
-);
-
-// Drop counts for closed tabs so the per-tab map can't grow unbounded across a
-// long session. Every close path removes the tab from `tabs`, so pruning against
-// the live ids here covers all of them without editing each close function.
-$effect(() => {
-	const live = new Set(tabs.map((t) => t.id));
-	untrack(() => {
-		let stale = false;
-		for (const id of commentCounts.keys()) {
-			if (!live.has(id)) {
-				stale = true;
-				break;
-			}
-		}
-		if (!stale) return;
-		const next = new Map(commentCounts);
-		for (const id of next.keys()) {
-			if (!live.has(id)) next.delete(id);
-		}
-		commentCounts = next;
-	});
+const tabStates = new TabStates((tabId) => {
+	const path = tabs.find(({ id }) => id === tabId)?.repoPath;
+	if (path) autofetch.checked(path);
 });
-
-// Per-tab state management (App.svelte owns creation, passes as props)
-interface TabState {
-	mergePicks: MergePicksStore;
-	remoteState: RemoteState;
-	// The commit the tab's graph shows as HEAD, which the toolbar aims Undo at.
-	shownHead: { oid: string | null };
-	welcome: { error: string | null };
-}
-
-const tabStates = new SvelteMap<string, TabState>();
-
-const remoteStatesOfClosedTabs = new Map<string, RemoteState>();
-
-function createTabState(tabId: string, repoPath: string | null = null): void {
-	const remoteState = adoptRemoteState(repoPath) ?? createTabRemoteState();
-
-	const shownHead = $state<TabState["shownHead"]>({ oid: null });
-	const welcome = $state<TabState["welcome"]>({ error: null });
-	tabStates.set(tabId, {
-		mergePicks: createMergePicks(),
-		remoteState,
-		shownHead,
-		welcome,
-	});
-}
-
-function createTabRemoteState(): RemoteState {
-	const remoteState = createRemoteState(() => {
-		const tab = tabs.find(
-			(tab) => tabStates.get(tab.id)?.remoteState === remoteState,
-		);
-		if (tab?.repoPath) autofetch.checked(tab.repoPath);
-	});
-	return remoteState;
-}
-
-function adoptRemoteState(repoPath: string | null): RemoteState | null {
-	if (repoPath === null) return null;
-	const key = repositoryPathKey(repoPath);
-	const running = remoteStatesOfClosedTabs.get(key);
-	remoteStatesOfClosedTabs.delete(key);
-	if (!running?.isRunning) return null;
-
-	running.closedTabName = null;
-	return running;
-}
-
-/** Drops a tab's state, keeping a remote operation it still runs for the next
- *  tab that opens its repository. */
-function dropTabState(tab: TabInfo): void {
-	const remoteState = tabStates.get(tab.id)?.remoteState;
-	tabStates.delete(tab.id);
-	if (tab.repoPath === null || !remoteState?.isRunning) return;
-
-	remoteState.closedTabName = tab.repoName;
-	remoteStatesOfClosedTabs.set(repositoryPathKey(tab.repoPath), remoteState);
-}
-
-function getTabState(tabId: string): TabState {
-	const state = tabStates.get(tabId);
-	if (!state) throw new Error(`Missing state for tab ${tabId}`);
-	return state;
-}
 
 // Active tab derived
 let activeTab = $derived(tabs.find((t) => t.id === activeTabId));
@@ -473,7 +339,7 @@ function openBlankTab(kind: "requested" | "fallback") {
 		...(kind === "fallback" && { fallback: true }),
 		dirty: false,
 	};
-	createTabState(tab.id);
+	tabStates.create(tab.id);
 	tabs = [...tabs, tab];
 	activateTab(tab.id);
 }
@@ -503,7 +369,7 @@ function closeAsGroups(closing: readonly TabInfo[]): TabStrip<TabInfo> {
 function blockedByDraft(tab: TabInfo) {
 	if (!tab.repoPath) return false;
 	const reason = mergeDraftBlocker(
-		getTabState(tab.id).mergePicks,
+		tabStates.of(tab.id).mergePicks,
 		tab.repoPath,
 		"closing this repository",
 	);
@@ -533,7 +399,7 @@ function finishClose(
 /** Drops a closed tab's state and closes its repository once no tab uses it,
  *  after the tab has left the DOM so no effect of its view runs on it. */
 function releaseTab(tab: TabInfo) {
-	dropTabState(tab);
+	tabStates.drop(tab);
 	if (tab.repoPath) void repositories.closeUnused(tab.repoPath);
 }
 
@@ -591,7 +457,7 @@ function reopenGroupTabs(groupId: string): TabInfo[] {
 			repoName: saved.repoName,
 			dirty: false,
 		};
-		createTabState(tab.id, tab.repoPath);
+		tabStates.create(tab.id, tab.repoPath);
 		fresh.push(tab);
 		reopened.push(tab);
 	}
@@ -769,7 +635,7 @@ function openRepoInTab(tab: TabInfo, path: string, name: string) {
 		// Close the transient empty tab that triggered the open
 		if (!tab.repoPath) {
 			showStrip(removeTab(strip, tab.id));
-			tabStates.delete(tab.id);
+			tabStates.forget(tab.id);
 		}
 		persistTabs();
 		return;
@@ -777,8 +643,8 @@ function openRepoInTab(tab: TabInfo, path: string, name: string) {
 
 	const previousPath = tab.repoPath;
 	// The state describes the previous repository, including its remote operation.
-	dropTabState(tab);
-	createTabState(tab.id, path);
+	tabStates.drop(tab);
+	tabStates.create(tab.id, path);
 	repositories.opened({ id: tab.id, repoPath: path });
 	delete tab.fallback;
 	tab.repoPath = path;
@@ -828,8 +694,8 @@ async function openRepository(
 
 	const previous = pendingOpens.get(tabId);
 	previous?.cancel();
-	const welcome = fromPicker ? undefined : getTabState(tabId).welcome;
-	if (welcome) welcome.error = null;
+	const state = fromPicker ? undefined : tabStates.of(tabId);
+	if (state) state.openError = null;
 	let name = choice?.name ?? "repository";
 	let remember!: (repo: RecentRepo | null) => void;
 	const result = new Promise<RecentRepo | null>((resolve) => {
@@ -886,8 +752,8 @@ async function openRepository(
 		}
 	} catch (error) {
 		if (!isCurrent()) return;
-		if (welcome)
-			welcome.error = errorMessage(error, "Failed to open repository");
+		if (state)
+			state.openError = errorMessage(error, "Failed to open repository");
 		else
 			showToast(
 				`Could not open ${name}: ${errorMessage(error, "unknown error")}`,
@@ -989,7 +855,7 @@ function closeTabInto(
 
 function forceCloseTab(tabId: string) {
 	closeTabInto(tabId, removeTab(strip, tabId), (tab) => {
-		tabStates.delete(tab.id);
+		tabStates.forget(tab.id);
 		// Force close on backend
 		if (tab.repoPath)
 			void closeRepositoryBackend(tab.repoPath, "force_close_repo");
@@ -1091,7 +957,7 @@ async function restoreTabs() {
 			return true;
 		});
 		const restoredTabs: TabInfo[] = uniqueTabs.map((pt) => {
-			createTabState(pt.id);
+			tabStates.create(pt.id);
 			return {
 				id: pt.id,
 				repoPath: pt.repoPath,
@@ -1376,18 +1242,18 @@ onAppEvent("review-toggle", () => {
 		/>
 		<div data-tauri-drag-region class="flex-1 min-w-6 h-full"></div>
 		{#if activeTab?.repoPath && repositories.isReady(activeTab)}
-			{@const activeState = getTabState(activeTabId)}
+			{@const activeState = tabStates.of(activeTabId)}
 			<Toolbar
 				repoPath={activeTab.repoPath}
 				remoteState={activeState.remoteState}
-				shownHeadOid={activeState.shownHead.oid}
+				shownHeadOid={activeState.shownHead}
 				reviewActive={review.open}
 				reviewPanelShowing={review.panelShowing}
 				reviewThreadsHidden={review.threadsHidden}
-				viewCommentCount={activeInlineCommentCount}
-				reviewCommentCount={activeReviewCommentCount}
-				viewCommentTone={activeInlineCommentTone}
-				reviewCommentTone={activeReviewCommentTone}
+				viewCommentCount={activeState.commentCounts.view}
+				reviewCommentCount={activeState.commentCounts.total}
+				viewCommentTone={activeState.commentCounts.viewTone}
+				reviewCommentTone={activeState.commentCounts.totalTone}
 				onreviewthreadshiddenchange={(hidden) => review.hideThreads(hidden)}
 			/>
 		{/if}
@@ -1412,7 +1278,7 @@ onAppEvent("review-toggle", () => {
 				{#if tab.repoPath}
 					{#if viewSettings.diff && isRepoViewMounted(tab)}
 						{#key tab.repoPath}
-							{@const tabState = getTabState(tab.id)}
+							{@const tabState = tabStates.of(tab.id)}
 							<RepoView
 								mergePicks={tabState.mergePicks}
 								repoPath={tab.repoPath}
@@ -1434,9 +1300,11 @@ onAppEvent("review-toggle", () => {
 								oncontentmodechange={(mode) =>
 									viewSettings.changeContentMode(mode)}
 								diffPreferences={viewSettings.diff}
-								oncommentcountschange={(c) => setCommentCounts(tab.id, c)}
+								oncommentcountschange={(counts) => {
+									tabState.commentCounts = counts;
+								}}
 								onshownheadchange={(oid) => {
-									tabState.shownHead.oid = oid;
+									tabState.shownHead = oid;
 								}}
 								onreviewpanelshowingchange={(s) => {
 									review.panelShowing = s;
@@ -1454,11 +1322,7 @@ onAppEvent("review-toggle", () => {
 									if (tab.repoPath) repositories.viewReady(tab);
 								}}
 								onrecoveryready={(error) => {
-									if (tab.repoPath)
-										recoveredRepositories.set(tab.id, {
-											path: tab.repoPath,
-											error,
-										});
+									tabState.recovery = { error };
 									if (error) appUpdates.report(error);
 								}}
 								ondirtychange={(counts) => {
@@ -1478,7 +1342,7 @@ onAppEvent("review-toggle", () => {
 				{:else}
 					<WelcomeScreen
 						opening={openingIn(tab.id)}
-						error={getTabState(tab.id).welcome.error}
+						error={tabStates.of(tab.id).openError}
 						onopen={(choice) => openRepository(tab.id, choice)}
 					/>
 				{/if}
