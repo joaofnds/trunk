@@ -35,7 +35,6 @@ import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import { errorMessage, reportErrorToast } from "../lib/error-report.js";
 import type { FinderPurpose } from "../lib/file-finder.js";
 import { GitFileHistories } from "../lib/file-history.js";
-import { historyPlacement } from "../lib/file-history-placement.js";
 import {
 	FileHistoryVisit,
 	type PressTarget,
@@ -972,9 +971,6 @@ let rebasePreview = $state.raw<{
 	branchName: string;
 } | null>(null);
 const showRebaseEditor = $derived(rebasePreview !== null);
-// The rebase preview covers the graph, so a history read there offers no way
-// to a commit in it.
-const showInGraph = $derived(showRebaseEditor ? undefined : showVersionInGraph);
 let rebaseOpenSeq = 0;
 const rebaseFocus = new RevisionDetails();
 const rebaseFocusedCommitDetail = $derived(rebaseFocus.detail);
@@ -1083,49 +1079,9 @@ const graphCovered = $derived(
 	reviewPanelShown || showDiff || showRebaseEditor || versionShown,
 );
 
-// The rebase preview covers the view and holds a history of its own, in its
-// detail pane or below its plan.
-const rebaseHistoryPlace = $derived(
-	historyPlacement({
-		holds: "commit",
-		open: !rightPaneCollapsed,
-		width: sidePanes.rebaseDetailPane.width,
-		resolvingConflict: false,
-	}),
-);
-const historyShown = $derived(fileHistory.shown);
 // A file's history takes the sidebar's place, so the code and the commit or
 // draft beside it stay as the reader left them.
-const historyListed = $derived(historyShown && !showRebaseEditor);
-const rebaseHistoryBeside = $derived(
-	historyShown && rebaseHistoryPlace === "beside",
-);
-const rebaseHistoryBelow = $derived(
-	historyShown && rebaseHistoryPlace === "below",
-);
-const HISTORY_MIN = 160;
-const HISTORY_MAX = 600;
-let historyHeight = $state(280);
-
-function resizeHistory(height: number) {
-	historyHeight = Math.max(HISTORY_MIN, Math.min(HISTORY_MAX, height));
-}
-
-function startHistoryResize(e: MouseEvent) {
-	e.preventDefault();
-	const startY = e.clientY;
-	const startHeight = historyHeight;
-
-	function onMouseMove(ev: MouseEvent) {
-		resizeHistory(startHeight + startY - ev.clientY);
-	}
-	function onMouseUp() {
-		window.removeEventListener("mousemove", onMouseMove);
-		window.removeEventListener("mouseup", onMouseUp);
-	}
-	window.addEventListener("mousemove", onMouseMove);
-	window.addEventListener("mouseup", onMouseUp);
-}
+const historyListed = $derived(fileHistory.shown);
 
 // The view the Find command searches, named apart from its component so a Find
 // pressed while that component's code still loads can wait for it.
@@ -2578,7 +2534,6 @@ function handleRebaseEditorClose() {
 	rebaseOpenSeq++;
 	rebasePreview = null;
 	clearRebaseFocus();
-	fileHistory.close();
 }
 
 function clearRebaseFocus() {
@@ -2791,7 +2746,10 @@ async function handleRebaseStart(
 					class="shrink-0 overflow-hidden flex flex-col"
 					style:width="{sidePanes.sidebar.width}px"
 				>
-					<FileHistoryPanel visit={fileHistory} onshowcommit={showInGraph} />
+					<FileHistoryPanel
+						visit={fileHistory}
+						onshowcommit={showVersionInGraph}
+					/>
 				</div>
 			{/if}
 			<Splitter
@@ -3194,11 +3152,7 @@ async function handleRebaseStart(
 			>
 				<div class="flex min-w-0 flex-1 flex-col overflow-hidden">
 					<div class="relative min-h-0 flex-1 overflow-hidden">
-						<div
-							class="absolute inset-0"
-							class:invisible={versionShown}
-							{@attach inertWhile(versionShown)}
-						>
+						<div class="absolute inset-0">
 							<div
 								class="h-full flex-col"
 								class:flex={!rebaseDiffFile}
@@ -3236,7 +3190,7 @@ async function handleRebaseStart(
 										<DiffPanel
 											bind:this={rebaseDiffPanel}
 											{diffPreferences}
-											keysActive={tabActive && !versionShown}
+											keysActive={tabActive}
 											fileDiffs={rebaseShownDiff}
 											commitDetail={rebaseFocusedCommitDetail}
 											selectedPath={rebaseDiffFile}
@@ -3270,26 +3224,12 @@ async function handleRebaseStart(
 													);
 											}}
 											onclose={handleRebaseDiffClose}
-											onopencredit={(author) =>
-												void fileHistory.showLastChange(author)}
-											onopenbefore={(author) =>
-												void fileHistory.showBeforeChange(author)}
-											onfilehistory={toggleShownFileHistory}
-											fileHistoryOpen={(shown) =>
-												fileHistory.presses({ kind: "file", shown })}
-											onlinehistory={pressHistory}
 										/>
 									{/snippet}
 								</LazyView>
 							{/if}
 						</div>
-						{#if versionShown}
-							{@render fileVersion()}
-						{/if}
 					</div>
-					{#if rebaseHistoryBelow}
-						{@render historyUnder()}
-					{/if}
 				</div>
 				<Splitter
 					variant="pane"
@@ -3306,11 +3246,7 @@ async function handleRebaseStart(
 					style:width="{sidePanes.rebaseDetailPane.width}px"
 					{@attach inertWhile(rightPaneCollapsed)}
 				>
-					<div
-						class="flex min-h-0 flex-1 flex-col overflow-hidden"
-						class:invisible={rebaseHistoryBeside}
-						{@attach inertWhile(rebaseHistoryBeside)}
-					>
+					<div class="flex min-h-0 flex-1 flex-col overflow-hidden">
 						{#if visibleRebaseDetail}
 							{@const focusedDetail = visibleRebaseDetail}
 							<LazyView
@@ -3347,9 +3283,6 @@ async function handleRebaseStart(
 							</div>
 						{/if}
 					</div>
-					{#if rebaseHistoryBeside}
-						{@render historyOver()}
-					{/if}
 				</div>
 			</section>
 		{/if}
@@ -3421,27 +3354,6 @@ async function handleRebaseStart(
 				{/snippet}
 			</LazyView>
 		{/if}
-	</div>
-{/snippet}
-
-{#snippet historyOver()}
-	<div class="absolute inset-0">
-		<FileHistoryPanel visit={fileHistory} onshowcommit={showInGraph} />
-	</div>
-{/snippet}
-
-{#snippet historyUnder()}
-	<Splitter
-		variant="bar"
-		aria-label="Resize file history"
-		value={historyHeight}
-		min={HISTORY_MIN}
-		max={HISTORY_MAX}
-		onstep={(delta) => resizeHistory(historyHeight - delta)}
-		onmousedown={startHistoryResize}
-	/>
-	<div class="shrink-0 overflow-hidden" style:height="{historyHeight}px">
-		<FileHistoryPanel visit={fileHistory} onshowcommit={showInGraph} />
 	</div>
 {/snippet}
 

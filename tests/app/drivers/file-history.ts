@@ -329,28 +329,6 @@ export class FileHistoryDriver {
 		);
 	}
 
-	/** Presses Escape over the version with the focus on no control, as after a
-	 *  press on its code, and waits until the version no longer covers the
-	 *  diff. */
-	async escapeToDiff(): Promise<void> {
-		await waitFor("a version of the file", () =>
-			shown(BACK_TO_DIFF).length > 0 ? true : null,
-		);
-		if (document.activeElement instanceof HTMLElement)
-			document.activeElement.blur();
-
-		document.body.dispatchEvent(
-			new KeyboardEvent("keydown", {
-				key: "Escape",
-				bubbles: true,
-				cancelable: true,
-			}),
-		);
-		await waitFor("the version to close", () =>
-			shown(BACK_TO_DIFF).length === 0 ? true : null,
-		);
-	}
-
 	/** Presses Escape over the listed history with the focus on no control,
 	 *  and waits until the history no longer lists. */
 	async escape(): Promise<void> {
@@ -447,12 +425,6 @@ export class FileHistoryDriver {
 	/** Whether the diff's File history button shows its file's history open. */
 	fromDiffPressed(): boolean {
 		return shown(FROM_DIFF)[0]?.getAttribute("aria-pressed") === "true";
-	}
-
-	/** How many versions of the file are mounted, a covered one included, since
-	 *  each one answers the keys the reader types over the version on screen. */
-	mountedVersions(): number {
-		return document.querySelectorAll(BACK_TO_DIFF).length;
 	}
 
 	/** Whether a file's history is on screen. */
