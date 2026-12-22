@@ -1,6 +1,4 @@
 <script lang="ts">
-import { getCurrentWebview } from "@tauri-apps/api/webview";
-import { getCurrentWindow } from "@tauri-apps/api/window";
 import { onDestroy, onMount, tick, untrack } from "svelte";
 import { SvelteMap } from "svelte/reactivity";
 import RecentReposPicker from "./components/RecentReposPicker.svelte";
@@ -22,10 +20,8 @@ import {
 } from "./lib/coalesced-task.js";
 import { installCodeCopy } from "./lib/code-copy.js";
 import { open } from "./lib/dialog.js";
-import { DiffPreferences } from "./lib/diff-preferences.svelte.js";
 import { errorMessage } from "./lib/error-report.js";
 import { provideFileLabelStyle } from "./lib/file-label-style.svelte.js";
-import { loadFonts } from "./lib/font-settings.js";
 import { safeInvoke, trackPending } from "./lib/invoke.js";
 import {
 	focusInEditable,
@@ -33,7 +29,6 @@ import {
 	keyInDialog,
 	onMac,
 } from "./lib/keyboard.js";
-import { loadedPreference } from "./lib/loaded-preference.svelte.js";
 import { provideMachineConnections } from "./lib/machine-connections.svelte.js";
 import {
 	gatherMachines,
@@ -51,6 +46,7 @@ import {
 	mergeDraftBlocker,
 } from "./lib/merge-picks.js";
 import { popupMenu } from "./lib/native-menu.js";
+import { PaneLayout } from "./lib/pane-layout.svelte.js";
 import { installParagraphSelection } from "./lib/paragraph-selection.js";
 import { machineOf, repositoryName } from "./lib/path.js";
 import { perfEnabled, record } from "./lib/perf.js";
@@ -68,40 +64,19 @@ import {
 	repositoryPathKey,
 } from "./lib/repository-tabs.svelte.js";
 import { repositoryToOpen } from "./lib/repository-to-open.js";
-import { ALL_THREADS } from "./lib/review-filter.js";
 import { getScheduler } from "./lib/scheduler.js";
 import { installSideLock } from "./lib/selection-side.js";
 import {
-	reportPaneLayoutUnread,
-	reportPaneLayoutUnsaved,
-} from "./lib/side-panes.svelte.js";
-import {
 	addRecentRepo,
 	copyLegacyUserWidthsOnce,
-	DEFAULT_LEFT_PANE_WIDTH,
-	DEFAULT_RIGHT_PANE_WIDTH,
 	flushPreferencesForUpdate,
-	getDiffContentMode,
 	getFetchIntervalMs,
-	getLeftPaneCollapsed,
-	getLeftPaneWidth,
 	getMachineGrouping,
-	getReviewLeftPaneCollapsed,
-	getReviewThreadsHidden,
-	getRightPaneCollapsed,
-	getRightPaneWidth,
-	getZoomLevel,
 	machineGroupingPreference,
 	openTabSession,
 	preferenceGeneration,
 	type RecentRepo,
 	refVisibilityWritesSettled,
-	setDiffContentMode,
-	setLeftPaneCollapsed,
-	setReviewLeftPaneCollapsed,
-	setReviewThreadsHidden,
-	setRightPaneCollapsed,
-	setZoomLevel,
 	subscribeFetchInterval,
 	type TabSession,
 	type TabSnapshot,
@@ -133,9 +108,13 @@ import {
 import type { PersistedTab, TabInfo } from "./lib/tab-types.js";
 import { createTabId } from "./lib/tab-types.js";
 import { showToast } from "./lib/toast.svelte.js";
-import type { ContentMode, ReviewTone, ThreadFilter } from "./lib/types.js";
+import type { ReviewTone } from "./lib/types.js";
 import Button from "./lib/ui/Button.svelte";
 import { provideUpdatePreparation } from "./lib/updates-context.js";
+import { ViewSettings } from "./lib/view-settings.svelte.js";
+import { WindowReview } from "./lib/window-review.svelte.js";
+import { WindowState } from "./lib/window-state.svelte.js";
+import { WindowZoom } from "./lib/window-zoom.svelte.js";
 import { type UncommittedCounts, uncommittedCount } from "./lib/wip-row.js";
 
 provideFileLabelStyle();
@@ -153,7 +132,7 @@ const recoveredRepositories = new SvelteMap<
 
 const appUpdates = new AppUpdates({
 	startupReady: () =>
-		tabsRestored && viewSettingsLoaded && tabs.every(isRecovered),
+		tabsRestored && viewSettings.loaded && tabs.every(isRecovered),
 });
 provideUpdatePreparation(appUpdates.preparation);
 
@@ -172,15 +151,11 @@ onAppEvent("settings-open", () => {
 	if (!keyInDialog()) settingsOpen = true;
 });
 
-// Global layout state
-const zoomLevel = loadedPreference(1);
-const leftPaneWidth = loadedPreference(DEFAULT_LEFT_PANE_WIDTH);
-const leftPaneCollapsed = loadedPreference(false);
-const rightPaneWidth = loadedPreference(DEFAULT_RIGHT_PANE_WIDTH);
-const rightPaneCollapsed = loadedPreference(false);
-const reviewLeftPaneCollapsed = loadedPreference(false);
-let isFullscreen = $state(false);
-let windowFocused = $state(false);
+const windowState = new WindowState();
+const zoom = new WindowZoom();
+const viewSettings = new ViewSettings();
+const review = new WindowReview();
+const panes = new PaneLayout({ reviewing: () => review.open });
 
 interface RepositoryPicker {
 	readonly tabId: string;
@@ -188,34 +163,6 @@ interface RepositoryPicker {
 
 let picker = $state.raw<RepositoryPicker | null>(null);
 
-// Review panel toggle, flipped by the View-menu
-// "Start/End Code Review" item via the review-toggle event.
-let reviewPanelOpen = $state(false);
-// Whether the active review tab's center pane is showing the review panel (vs. a
-// diff), reported up by RepoView. Drives the Toolbar Review button: lit only while
-// the panel is up, and a click while on a diff returns to the panel instead of
-// ending review. Defaults true (panel shows on review entry).
-let activeReviewPanelShowing = $state(true);
-
-// Review presentation: App owns the thread filter, which the review panel
-// narrows, and whether the toolbar hides review threads from the graph and the
-// diff. Only the hiding is persisted. RepoView reports per-tab filtered badge
-// counts up. The active tab alone feeds the toolbar.
-let threadFilter = $state<ThreadFilter>(ALL_THREADS);
-const reviewThreadsHidden = loadedPreference(false);
-let diffContentMode = $state<ContentMode>("hunk");
-let diffContentModeChanged = false;
-let diffContentModeLoaded = $state(false);
-// A repository's diffs are read and drawn under these settings, so no tab
-// mounts before they are known: a diff drawn under the defaults picks the
-// wrong view for a frame, and inline hunks over a full-file payload build every
-// line of a large file at once. The fonts are among them, since a graph and a
-// diff drawn in the defaults are measured and laid out twice.
-let diffPreferences = $state.raw<DiffPreferences | null>(null);
-let fontsLoaded = $state(false);
-const viewSettingsLoaded = $derived(
-	diffContentModeLoaded && diffPreferences !== null && fontsLoaded,
-);
 let commentCounts = $state<
 	Map<
 		string,
@@ -240,25 +187,6 @@ function setCommentCounts(
 	const next = new Map(commentCounts);
 	next.set(tabId, counts);
 	commentCounts = next;
-}
-
-async function handleReviewThreadsHiddenChange(hidden: boolean) {
-	reviewThreadsHidden.choose(hidden);
-	try {
-		await setReviewThreadsHidden(hidden);
-	} catch {
-		showToast("Could not save hidden review threads", "error");
-	}
-}
-
-async function handleDiffContentModeChange(mode: ContentMode) {
-	diffContentModeChanged = true;
-	diffContentMode = mode;
-	try {
-		await setDiffContentMode(mode);
-	} catch {
-		showToast("Could not save diff content mode", "error");
-	}
 }
 
 // Tab state
@@ -405,7 +333,7 @@ $effect(() => {
 	const manualBusy = [...tabStates.values()].some(
 		(state) => state.remoteState.isRunning,
 	);
-	const focused = windowFocused && !appUpdates.frozen;
+	const focused = windowState.focused && !appUpdates.frozen;
 	untrack(() => autofetch.update({ paths, activePath, focused, manualBusy }));
 });
 
@@ -1199,126 +1127,6 @@ async function restoreTabs() {
 	}
 }
 
-// Zoom persistence
-$effect(() => {
-	zoomLevel.load(getZoomLevel, () => {
-		showToast("Could not load the zoom level", "error");
-	});
-});
-
-// Pane persistence
-$effect(() => {
-	leftPaneWidth.load(getLeftPaneWidth, reportPaneLayoutUnread);
-	rightPaneWidth.load(getRightPaneWidth, reportPaneLayoutUnread);
-	leftPaneCollapsed.load(getLeftPaneCollapsed, reportPaneLayoutUnread);
-	rightPaneCollapsed.load(getRightPaneCollapsed, reportPaneLayoutUnread);
-	reviewLeftPaneCollapsed.load(
-		getReviewLeftPaneCollapsed,
-		reportPaneLayoutUnread,
-	);
-});
-
-// Review filter persistence
-$effect(() => {
-	reviewThreadsHidden.load(getReviewThreadsHidden, () =>
-		showToast("Could not load hidden review threads", "error"),
-	);
-});
-
-// Content mode is one global preference and must be known before any RepoView
-// can issue its first mode-bound diff request.
-$effect(() => {
-	getDiffContentMode()
-		.then((mode) => {
-			if (!diffContentModeChanged) diffContentMode = mode;
-		})
-		.catch(() => {
-			showToast("Could not load diff content mode", "error");
-		})
-		.finally(() => {
-			diffContentModeLoaded = true;
-		});
-});
-
-$effect(() => {
-	void DiffPreferences.load().then((preferences) => {
-		diffPreferences = preferences;
-	});
-});
-
-$effect(() => {
-	void loadFonts().then(() => {
-		fontsLoaded = true;
-	});
-});
-
-// Track fullscreen state (hide traffic-light padding when fullscreen)
-$effect(() => {
-	const appWindow = getCurrentWindow();
-	appWindow.isFullscreen().then((fs) => {
-		isFullscreen = fs;
-	});
-
-	let unlisten: (() => void) | undefined;
-	appWindow
-		.onResized(async () => {
-			isFullscreen = await appWindow.isFullscreen();
-		})
-		.then((fn) => {
-			unlisten = fn;
-		});
-
-	return () => {
-		unlisten?.();
-	};
-});
-
-// Pause automatic fetches while the window is unfocused.
-$effect(() => {
-	const appWindow = getCurrentWindow();
-	let disposed = false;
-	let focusChanged = false;
-	appWindow.isFocused().then((focused) => {
-		if (!disposed && !focusChanged) windowFocused = focused;
-	});
-
-	let unlistenFocus: (() => void) | undefined;
-	appWindow
-		.onFocusChanged(({ payload: focused }) => {
-			if (disposed) return;
-			focusChanged = true;
-			windowFocused = focused;
-		})
-		.then((fn) => {
-			if (disposed) fn();
-			else unlistenFocus = fn;
-		});
-
-	return () => {
-		disposed = true;
-		unlistenFocus?.();
-	};
-});
-
-// The stylesheet greys a selection while the window is in the background.
-$effect(() => {
-	document.documentElement.toggleAttribute(
-		"data-window-inactive",
-		!windowFocused,
-	);
-});
-
-// Apply zoom to webview, and tell the backend so it can re-center the macOS
-// traffic lights — their on-screen size is fixed, so the inset must track the
-// zoom-scaled top bar height.
-$effect(() => {
-	getCurrentWebview().setZoom(zoomLevel.value);
-	void safeInvoke("set_traffic_light_zoom", { zoom: zoomLevel.value }).catch(
-		(error) =>
-			console.error("Moving the traffic lights with the zoom failed", error),
-	);
-});
-
 /** Cmd+1..Cmd+8 pick a tab by position; Cmd+9 picks the last tab (TAB-04). */
 const TAB_SLOT_CHORD = /^Meta\+([1-9])$/;
 
@@ -1332,32 +1140,6 @@ function activateNeighbourTab(step: 1 | -1) {
 	if (tabs.length === 0) return;
 	const cur = tabs.findIndex((t) => t.id === activeTabId);
 	activateTab(tabs[(cur + step + tabs.length) % tabs.length].id);
-}
-
-function changeLeftPaneCollapsed(collapsed: boolean) {
-	if (reviewPanelOpen) {
-		reviewLeftPaneCollapsed.choose(collapsed);
-		void setReviewLeftPaneCollapsed(collapsed).catch(reportPaneLayoutUnsaved);
-		return;
-	}
-
-	leftPaneCollapsed.choose(collapsed);
-	void setLeftPaneCollapsed(collapsed).catch(reportPaneLayoutUnsaved);
-}
-
-// Review mode has no detail pane, so nothing in it may close the graph's.
-function changeRightPaneCollapsed(collapsed: boolean) {
-	if (reviewPanelOpen) return;
-
-	rightPaneCollapsed.choose(collapsed);
-	void setRightPaneCollapsed(collapsed).catch(reportPaneLayoutUnsaved);
-}
-
-function applyZoom(level: number) {
-	zoomLevel.choose(level);
-	void setZoomLevel(level).catch(() => {
-		showToast("Could not save the zoom level", "error");
-	});
 }
 
 // On macOS a Ctrl+letter chord typed into a text field is the field's own line
@@ -1421,31 +1203,27 @@ $effect(() => {
 			case "Ctrl++":
 			case "Ctrl+Shift++":
 				e.preventDefault();
-				applyZoom(+Math.min(3, zoomLevel.value + 0.1).toFixed(1));
+				zoom.enlarge();
 				return;
 			case "Meta+-":
 			case "Ctrl+-":
 				e.preventDefault();
-				applyZoom(+Math.max(0.5, zoomLevel.value - 0.1).toFixed(1));
+				zoom.shrink();
 				return;
 			case "Meta+0":
 			case "Ctrl+0":
 				e.preventDefault();
-				applyZoom(1);
+				zoom.reset();
 				return;
 			case "Meta+j":
 			case "Ctrl+j":
 				e.preventDefault();
-				changeLeftPaneCollapsed(
-					reviewPanelOpen
-						? !reviewLeftPaneCollapsed.value
-						: !leftPaneCollapsed.value,
-				);
+				panes.toggleLeft();
 				return;
 			case "Meta+k":
 			case "Ctrl+k":
 				e.preventDefault();
-				changeRightPaneCollapsed(!rightPaneCollapsed.value);
+				panes.toggleRight();
 				return;
 			case "Meta+,":
 			case "Ctrl+,":
@@ -1495,7 +1273,7 @@ function closeRepositoryBackend(
 }
 
 function isRepoViewMounted(tab: TabInfo): boolean {
-	return viewSettingsLoaded && repositories.wasVisited(tab);
+	return viewSettings.loaded && repositories.wasVisited(tab);
 }
 
 function updateDirtyBadge(tab: TabInfo, counts: UncommittedCounts) {
@@ -1562,7 +1340,7 @@ onAppEvent<{ repo: string }>("watch-unavailable", ({ repo }) => {
 // opened until the window leaves review mode.
 onAppEvent("review-toggle", () => {
 	if (appUpdates.frozen) return;
-	reviewPanelOpen = !reviewPanelOpen;
+	review.open = !review.open;
 });
 </script>
 
@@ -1571,7 +1349,7 @@ onAppEvent("review-toggle", () => {
 	<header
 		data-tauri-drag-region
 		class="flex items-center flex-shrink-0 box-content h-topbar border-b border-border bg-surface"
-		style:padding-left="{isFullscreen ? 0 : 78 / zoomLevel.value}px"
+		style:padding-left="{windowState.fullscreen ? 0 : 78 / zoom.level}px"
 	>
 		<TabBar
 			bind:this={tabBar}
@@ -1603,14 +1381,14 @@ onAppEvent("review-toggle", () => {
 				repoPath={activeTab.repoPath}
 				remoteState={activeState.remoteState}
 				shownHeadOid={activeState.shownHead.oid}
-				reviewActive={reviewPanelOpen}
-				reviewPanelShowing={activeReviewPanelShowing}
-				reviewThreadsHidden={reviewThreadsHidden.value}
+				reviewActive={review.open}
+				reviewPanelShowing={review.panelShowing}
+				reviewThreadsHidden={review.threadsHidden}
 				viewCommentCount={activeInlineCommentCount}
 				reviewCommentCount={activeReviewCommentCount}
 				viewCommentTone={activeInlineCommentTone}
 				reviewCommentTone={activeReviewCommentTone}
-				onreviewthreadshiddenchange={handleReviewThreadsHiddenChange}
+				onreviewthreadshiddenchange={(hidden) => review.hideThreads(hidden)}
 			/>
 		{/if}
 		<TitleBarUpdates updates={appUpdates} />
@@ -1632,46 +1410,45 @@ onAppEvent("review-toggle", () => {
 				class:pointer-events-none={tab.id !== activeTabId}
 			>
 				{#if tab.repoPath}
-					{#if diffPreferences && isRepoViewMounted(tab)}
+					{#if viewSettings.diff && isRepoViewMounted(tab)}
 						{#key tab.repoPath}
 							{@const tabState = getTabState(tab.id)}
 							<RepoView
 								mergePicks={tabState.mergePicks}
 								repoPath={tab.repoPath}
 								remoteState={tabState.remoteState}
-								leftPaneWidth={leftPaneWidth.value}
-								leftPaneCollapsed={leftPaneCollapsed.value}
-								reviewLeftPaneCollapsed={reviewLeftPaneCollapsed.value}
-								rightPaneWidth={rightPaneWidth.value}
-								rightPaneCollapsed={rightPaneCollapsed.value}
+								leftPaneWidth={panes.leftWidth}
+								leftPaneCollapsed={panes.leftCollapsed}
+								reviewLeftPaneCollapsed={panes.reviewLeftCollapsed}
+								rightPaneWidth={panes.rightWidth}
+								rightPaneCollapsed={panes.rightCollapsed}
 								tabActive={tab.id === activeTabId}
-								{windowFocused}
-								reviewActive={reviewPanelOpen}
-								reviewThreadsHidden={reviewThreadsHidden.value}
-								{threadFilter}
+								windowFocused={windowState.focused}
+								reviewActive={review.open}
+								reviewThreadsHidden={review.threadsHidden}
+								threadFilter={review.threadFilter}
 								onthreadfilterchange={(filter) => {
-									threadFilter = filter;
+									review.threadFilter = filter;
 								}}
-								contentMode={diffContentMode}
-								oncontentmodechange={handleDiffContentModeChange}
-								{diffPreferences}
+								contentMode={viewSettings.contentMode}
+								oncontentmodechange={(mode) =>
+									viewSettings.changeContentMode(mode)}
+								diffPreferences={viewSettings.diff}
 								oncommentcountschange={(c) => setCommentCounts(tab.id, c)}
 								onshownheadchange={(oid) => {
 									tabState.shownHead.oid = oid;
 								}}
 								onreviewpanelshowingchange={(s) => {
-									activeReviewPanelShowing = s;
+									review.panelShowing = s;
 								}}
-								onleftpanecollapsedchange={changeLeftPaneCollapsed}
-								onrightpanecollapsedchange={changeRightPaneCollapsed}
-								onleftpanewidthchange={(w) => {
-									leftPaneWidth.choose(w);
-								}}
-								onrightpanewidthchange={(w) => {
-									rightPaneWidth.choose(w);
-								}}
+								onleftpanecollapsedchange={(collapsed) =>
+									panes.collapseLeft(collapsed)}
+								onrightpanecollapsedchange={(collapsed) =>
+									panes.collapseRight(collapsed)}
+								onleftpanewidthchange={(width) => panes.resizeLeft(width)}
+								onrightpanewidthchange={(width) => panes.resizeRight(width)}
 								onleavereview={() => {
-									reviewPanelOpen = false;
+									review.open = false;
 								}}
 								onready={() => {
 									if (tab.repoPath) repositories.viewReady(tab);
@@ -1723,8 +1500,8 @@ onAppEvent("review-toggle", () => {
 
 	{#if settingsOpen}
 		<SettingsDialog
-			focused={windowFocused}
-			{diffPreferences}
+			focused={windowState.focused}
+			diffPreferences={viewSettings.diff}
 			onclose={() => (settingsOpen = false)}
 		/>
 	{/if}

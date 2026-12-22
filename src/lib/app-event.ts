@@ -8,15 +8,18 @@ export interface AppEventSubscription {
 	stop(): void;
 }
 
-/** Hands `handle` the payload of each `event` the app emits, until stopped. */
-export function subscribeToAppEvent<T = void>(
-	event: string,
+/** Puts a listener in place that calls `hear` with each payload, and returns
+ *  what removes it. */
+type Register<T> = (hear: (payload: T) => void) => Promise<() => void>;
+
+function subscribe<T>(
+	register: Register<T>,
 	handle: (payload: T) => void,
 ): AppEventSubscription {
 	let stopped = false;
 	let unlisten: (() => void) | undefined;
 
-	const registered = listen<T>(event, ({ payload }) => {
+	const registered = register((payload) => {
 		if (!stopped) handle(payload);
 	}).then((remove) => {
 		if (stopped) remove();
@@ -32,20 +35,43 @@ export function subscribeToAppEvent<T = void>(
 	};
 }
 
+function appEvent<T>(event: string): Register<T> {
+	return (hear) => listen<T>(event, ({ payload }) => hear(payload));
+}
+
+/** Hands `handle` the payload of each `event` the app emits, until stopped. */
+export function subscribeToAppEvent<T = void>(
+	event: string,
+	handle: (payload: T) => void,
+): AppEventSubscription {
+	return subscribe(appEvent<T>(event), handle);
+}
+
 /**
- * Subscribes to `event` for as long as the component being initialised is
- * mounted. `onunregistered` hears that the listener could not be put in place.
+ * Keeps the listener `register` puts in place for as long as the component
+ * being initialised is mounted. `onunregistered` hears that it could not be.
  */
+export function listenWhileMounted<T>(
+	register: Register<T>,
+	handle: (payload: T) => void,
+	onunregistered: (error: unknown) => void,
+): void {
+	onMount(() => {
+		const { registered, stop } = subscribe(register, handle);
+		registered.catch(onunregistered);
+
+		return stop;
+	});
+}
+
+/** Subscribes to `event` for as long as the component being initialised is
+ *  mounted. `onunregistered` hears that the listener could not be put in
+ *  place. */
 export function onAppEvent<T = void>(
 	event: string,
 	handle: (payload: T) => void,
 	onunregistered: (error: unknown) => void = (error) =>
 		console.error(`Listening for ${event} failed`, error),
 ): void {
-	onMount(() => {
-		const { registered, stop } = subscribeToAppEvent(event, handle);
-		registered.catch(onunregistered);
-
-		return stop;
-	});
+	listenWhileMounted(appEvent<T>(event), handle, onunregistered);
 }
