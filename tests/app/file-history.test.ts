@@ -446,6 +446,20 @@ it("ends a draft's history with Escape on the draft's diff", async () => {
 	expect(app.diffPane.selectedPath()).toBe("src/math-util.ts");
 });
 
+it("offers no staging on a version chosen from a draft's history", async () => {
+	const app = await setup({ repo: DRAFTED });
+	await app.repo.open();
+	await app.staging.open();
+	await app.staging.openFile("src/math-util.ts");
+	await app.fileHistory.pressFromDiff();
+
+	await app.fileHistory.choose("scale the last value");
+	await app.fileHistory.version();
+	await app.fileHistory.showVersionHunks();
+
+	expect(app.staging.stagingActions()).toEqual([]);
+});
+
 it("lists the history in the branches' place and gives them back as they were", async () => {
 	const app = await setup({ repo: MOVED_AND_EDITED });
 	await app.repo.open();

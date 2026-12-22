@@ -10,6 +10,8 @@ const STATUS = `${PANEL} [role="status"]`;
 const SUMMARY = '[data-testid="file-change-summary"]';
 const EVENT = '[data-testid="file-change-event"]';
 const BACK_TO_DIFF = 'button[aria-label="Back to diff"]';
+const SHOW_HUNKS = 'button[title="Show hunks"]';
+const HUNK_TOOLBAR = ".hunk-toolbar";
 const FROM_DIFF = 'button[aria-label="File history"]';
 const DIFF_PATH = '[data-testid="diff-path"]';
 const UNLISTED_STEP = '[data-testid="unlisted-step"]';
@@ -141,6 +143,20 @@ export class FileHistoryDriver {
 
 			return open && path !== null && lines.length > 0 ? { path, lines } : null;
 		});
+	}
+
+	/** Switches the version on screen from the whole file to its hunks, where a
+	 *  diff of the work in progress offers its staging actions. */
+	async showVersionHunks(): Promise<void> {
+		const button = await waitFor(
+			"the control that shows the version's hunks",
+			() => shown<HTMLButtonElement>(SHOW_HUNKS)[0] ?? null,
+		);
+
+		button.click();
+		await waitFor("the version's hunks", () =>
+			shown(HUNK_TOOLBAR).length > 0 ? true : null,
+		);
 	}
 
 	/** Presses the line that reads `text` in the diff or version on screen,

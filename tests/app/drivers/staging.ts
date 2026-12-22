@@ -6,6 +6,7 @@ import {
 	fileRowAt,
 	firstMatching,
 	openContextMenu,
+	outsideInert,
 	pressButton,
 } from "./dom.js";
 
@@ -21,6 +22,7 @@ const UNSTAGED_SECTION = '[data-testid="staging-unstaged-section"]';
 const STAGED_SECTION = '[data-testid="staging-staged-section"]';
 const FILE_ROW = '[data-testid="staging-file"]';
 const HUNK_TOOLBAR = ".hunk-toolbar";
+const STAGING_ACTION = `${HUNK_TOOLBAR} button, .file-actions button`;
 const HUNK_HEADER = `${HUNK_TOOLBAR} .hunk-header-text`;
 const DIFF_LINE = ".diff-line";
 const LINE_CONTENT = ".diff-line-content";
@@ -252,6 +254,16 @@ export class StagingDriver {
 					/^(Discard|Stage|Unstage) Lines \(\d+\)$/.test(label),
 				),
 		);
+	}
+
+	/** The staging actions the diff on screen offers, on its hunks and on its
+	 *  file, by accessible name, leaving out a diff mounted out of reach under
+	 *  another. */
+	stagingActions(): string[] {
+		return [...document.querySelectorAll(STAGING_ACTION)]
+			.filter(outsideInert)
+			.map((action) => action.getAttribute("aria-label") ?? "")
+			.filter((label) => /^(Discard|Stage|Unstage) /.test(label));
 	}
 
 	/** Discards the selected lines. The confirmation goes to the dialog Fake,
