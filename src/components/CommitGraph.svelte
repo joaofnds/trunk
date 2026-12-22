@@ -229,6 +229,7 @@ const pages: GraphPages = new GraphPages({
 		columns.remeasure(commits);
 		stats.keepOnly(commits);
 	},
+	confirmed: () => stats.askAgain(),
 	holdPlace: () => scroller.holdPlace(),
 });
 const displayItems = $derived(withWipRow(pages.commits, wipCount, wipMessage));

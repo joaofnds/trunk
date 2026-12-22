@@ -701,7 +701,7 @@ export interface CommandReplies {
 	reconnect_machine: void;
 	redo_branch_delete: DeletedBranch;
 	redo_commit: void;
-	refresh_commit_graph: GraphResponse;
+	refresh_commit_graph: GraphResponse | null;
 	refresh_thread_ref_staleness: number;
 	refresh_thread_staleness: number;
 	remove_review_commit: void;

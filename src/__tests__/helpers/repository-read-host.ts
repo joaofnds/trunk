@@ -199,7 +199,8 @@ export class RepositoryReadHost implements HostChannel {
 			this.graph &&
 			!this.responses.has(cmd)
 		) {
-			const { loaded, revision, through } = args;
+			const { loaded, revision, shownRevision, through } = args;
+			if (shownRevision === this.graph.revision) return null;
 			if (typeof revision === "number" && revision !== this.graph.revision) {
 				throw JSON.stringify({
 					code: "graph_changed",

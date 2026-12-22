@@ -49,6 +49,12 @@ pub async fn get_commit_graph(
         .map_err(|e| e.to_json())
 }
 
+/// Brings the graph up to date and answers its rows, as deep as the `loaded` ones
+/// the caller holds.
+///
+/// Answers `None` when the caller already shows them, at `shown_revision`, since a
+/// saved file seldom changes a row and a deep graph is megabytes.
+///
 /// # Errors
 ///
 /// Answers a failure as the JSON the frontend parses.
@@ -57,16 +63,20 @@ pub async fn refresh_commit_graph(
     activity: crate::activity::Activity,
     path: String,
     loaded: usize,
+    shown_revision: Option<u64>,
     state: State<'_, RepoState>,
     cache: State<'_, CommitCache>,
     ref_visibility: State<'_, crate::state::RefVisibilityState>,
-) -> Result<GraphResponse, String> {
+) -> Result<Option<GraphResponse>, String> {
     let session = cache.capture_session(&path).map_err(|e| e.to_json())?;
     let state_map = state.snapshot();
     refresh_graph_in_session(
         &activity,
         &path,
-        loaded,
+        Shown {
+            rows: loaded,
+            revision: shown_revision,
+        },
         state_map,
         &cache,
         &ref_visibility,
@@ -76,15 +86,21 @@ pub async fn refresh_commit_graph(
     .map_err(|e| e.to_json())
 }
 
-pub(super) async fn refresh_graph_in_session(
+/// The graph a caller has on screen.
+struct Shown {
+    rows: usize,
+    revision: Option<u64>,
+}
+
+async fn refresh_graph_in_session(
     activity: &crate::activity::Activity,
     path: &str,
-    loaded: usize,
+    shown: Shown,
     state_map: OpenRepos,
     cache: &CommitCache,
     ref_visibility: &crate::state::RefVisibilityState,
     session: u64,
-) -> Result<GraphResponse, TrunkError> {
+) -> Result<Option<GraphResponse>, TrunkError> {
     let rebuild = crate::state::GraphRebuild::new(activity.clone(), cache, ref_visibility);
     let repository = state_map.repository(path)?.clone();
     rebuild
@@ -92,7 +108,8 @@ pub(super) async fn refresh_graph_in_session(
         .await?;
 
     cache.read_versioned(path, None, |graph, version| {
-        GraphResponse::cached(graph, 0, loaded.max(PAGE), version)
+        (shown.revision != Some(version.revision))
+            .then(|| GraphResponse::cached(graph, 0, shown.rows.max(PAGE), version))
     })
 }
 

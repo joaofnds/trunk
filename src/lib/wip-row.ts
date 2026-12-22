@@ -59,7 +59,7 @@ export function withWipRow(
 	wipCount: number,
 	wipMessage: string,
 ): GraphCommit[] {
-	if (wipCount <= 0) return [...commits];
+	if (wipCount <= 0) return commits;
 
 	const headCommit = commits.find((c) => c.in_head_chain);
 

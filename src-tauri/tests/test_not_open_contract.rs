@@ -185,6 +185,7 @@ fn a_command_wrapper_carries_not_open_through_its_json() {
         activity(),
         UNREGISTERED.to_owned(),
         0,
+        None,
         app.state(),
         app.state(),
         app.state(),

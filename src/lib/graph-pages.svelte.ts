@@ -39,6 +39,8 @@ interface GraphPagesView {
 	readonly readWorktree: () => Promise<unknown>;
 	readonly appended: (commits: readonly GraphCommit[]) => void;
 	readonly replaced: (commits: readonly GraphCommit[]) => void;
+	/** A refresh found the rows on screen current. */
+	readonly confirmed: () => void;
 	/** Remembers the row at the top of the list. What it returns scrolls back to
 	 *  that row, unless the graph is no longer current or the user moved on. */
 	readonly holdPlace: () => (isCurrent: () => boolean) => Promise<void>;
@@ -226,10 +228,12 @@ export class GraphPages {
 		return this.#replaceWith((depth) => this.#cachedTo(depth));
 	}
 
-	#refreshed(loaded: number): Promise<GraphResponse> {
+	/** Null when the rows on screen are the graph as it stands. */
+	#refreshed(loaded: number): Promise<GraphResponse | null> {
 		return safeInvoke("refresh_commit_graph", {
 			path: this.view.repository(),
 			loaded,
+			shownRevision: this.#revision,
 		});
 	}
 
@@ -248,7 +252,7 @@ export class GraphPages {
 	/** Reads a whole graph as deep as the one on screen, which stays when the read
 	 *  fails. */
 	async #replaceWith(
-		read: (depth: number) => Promise<GraphResponse>,
+		read: (depth: number) => Promise<GraphResponse | null>,
 		answered?: () => void,
 	): Promise<void> {
 		const sequence = ++this.#sequence;
@@ -256,13 +260,22 @@ export class GraphPages {
 		try {
 			const response = await read(depth);
 			answered?.();
-			await this.#adopt(response, depth, sequence);
+			if (response === null) this.#keep(sequence);
+			else await this.#adopt(response, depth, sequence);
 		} catch (error) {
 			if (!this.#mounted || sequence !== this.#sequence) return;
 			if (failedForNoConnection(error)) return;
 
 			this.#fail(error);
 		}
+	}
+
+	/** The graph on screen is still the newest one. */
+	#keep(readSequence: number): void {
+		if (!this.#mounted || readSequence !== this.#sequence) return;
+
+		this.#error = null;
+		this.view.confirmed();
 	}
 
 	#adopt(

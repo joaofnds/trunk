@@ -29,8 +29,8 @@ export class GraphDiffStats {
 	#worktree = $state<DiffStat>();
 	#rendered = $state.raw({ start: 0, end: 0 });
 
-	/** Commits asked for since the graph was replaced or the column came on screen,
-	 *  so one nobody can read never starves the rows after it. */
+	/** Commits asked for since the graph was last read or the column came on
+	 *  screen, so one nobody can read never starves the rows after it. */
 	#attempted = new Set<string>();
 	#mounted = true;
 	#wasShown = false;
@@ -79,6 +79,12 @@ export class GraphDiffStats {
 			[...this.#commits].filter(([oid]) => loaded.has(oid)),
 		);
 		this.#attempted = new Set();
+	}
+
+	/** Asks once more for what an earlier read failed to give. */
+	askAgain(): void {
+		this.#attempted = new Set();
+		if (this.#shown()) this.view.request(this.#commitsRead);
 	}
 
 	readWorktree(): Promise<void> {

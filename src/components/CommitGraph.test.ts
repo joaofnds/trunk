@@ -3629,6 +3629,7 @@ describe("CommitGraph", () => {
 				expect(safeInvoke).toHaveBeenCalledWith("refresh_commit_graph", {
 					path: "/test/repo",
 					loaded: 2 * BATCH,
+					shownRevision: expect.any(Number),
 				});
 			});
 		});

@@ -60,7 +60,7 @@ describe("CommitGraph", () => {
 			followViewportScroll(viewport);
 			const refresh = host.holdNextReply("refresh_commit_graph");
 			await view.rerender({ refreshSignal: 1 });
-			expect(await refresh.entered).toEqual({ path: "/repo", loaded: 200 });
+			expect(await refresh.entered).toMatchObject({ loaded: 200 });
 			const updated = {
 				...snapshot,
 				revision: 2,
@@ -342,6 +342,18 @@ describe("CommitGraph", () => {
 			return host.requests.findLast(({ cmd }) => cmd === "get_commit_graph")
 				?.args;
 		}
+
+		it("keeps the rows it drew when a refresh finds the graph unchanged", async () => {
+			const published: unknown[] = [];
+			const { view } = await openPagedGraph((rows) => published.push(rows));
+			const drawn = published.at(-1);
+
+			await view.rerender({ refreshSignal: 1 });
+			await setImmediate();
+
+			expect(host.count("refresh_commit_graph")).toBe(1);
+			expect(published.at(-1)).toBe(drawn);
+		});
 
 		async function openPagedGraph(
 			oncommitschange?: (
@@ -1486,6 +1498,31 @@ describe("CommitGraph", () => {
 			expect(errors).toHaveLength(1);
 		});
 
+		it("asks again for stats that failed once a refresh finds the graph unchanged", async () => {
+			host.seedGraph(graph(1));
+			host.seedResponse("get_commit_stats", {
+				head: { files_changed: 1, insertions: 7, deletions: 0 },
+			});
+			const failure = host.holdNextReply("get_commit_stats");
+			console.error = () => {};
+			const view = render(CommitGraph, {
+				props: {
+					...noReviewCounts(),
+					repoPath: "/repo",
+					remoteState: createRemoteState(),
+					tabActive: true,
+				},
+				context: new Map([[SCHEDULER, clock]]),
+			});
+			await failure.entered;
+			failure.reject({ code: "io_error", message: "stats unavailable" });
+			await setImmediate();
+
+			await view.rerender({ refreshSignal: 1 });
+
+			expect(await screen.findByTestId("diff-stat-bar")).toBeInTheDocument();
+		});
+
 		it("attempts each row once across overlapping scroll windows", async () => {
 			vi.useFakeTimers({
 				toFake: ["requestAnimationFrame", "cancelAnimationFrame"],
@@ -1746,6 +1783,24 @@ describe("CommitGraph", () => {
 	});
 
 	describe("graph refresh consumption", () => {
+		it("takes back an earlier failure when the graph on screen is still current", async () => {
+			host.seedGraph(graph(1));
+			const failed = host.holdNextReply("refresh_commit_graph");
+			const view = mountRefresh();
+			await screen.findByText("revision 1");
+			await view.rerender({ refreshSignal: 1 });
+			await failed.entered;
+			failed.reject({ code: "graph_changed", message: "unstable capture" });
+			await screen.findByText("unstable capture");
+			await setImmediate();
+
+			await view.rerender({ refreshSignal: 2 });
+
+			await waitFor(() =>
+				expect(screen.queryByRole("button", { name: "Retry" })).toBeNull(),
+			);
+		});
+
 		it("does not replay a consumed notification when the graph remounts", async () => {
 			host.seedGraph(graph(1));
 			host.seedResponse("refresh_commit_graph", graph(2));
