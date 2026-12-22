@@ -4,8 +4,11 @@ use tauri::Manager;
 use tauri::test::MockRuntime;
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::GraphSnapshot;
+use trunk_lib::activity::Activity;
 use trunk_lib::commands::remote;
-use trunk_lib::state::{CommitCache, GraphCache, RemoteOps, RunningOp};
+use trunk_lib::state::{
+    CommitCache, GraphCache, RefVisibilityState, RemoteOps, RepoState, RunningOp,
+};
 
 /// Drives the remote commands against a real `git` subprocess and a real bare
 /// remote. Owns the Tauri state the commands write to, so a test can read the
@@ -22,6 +25,8 @@ impl TestContext {
         RemoteDriver {
             ctx: self,
             app: tauri::test::mock_builder()
+                .manage(RepoState(Mutex::new(self.state_map().clone())))
+                .manage(RefVisibilityState::default())
                 .manage(cache)
                 .manage(RunningOp(Mutex::new(RemoteOps::default())))
                 .manage(trunk_lib::background_fetch::BackgroundFetch::default())
@@ -34,16 +39,10 @@ impl TestContext {
 impl RemoteDriver<'_> {
     pub fn pull(&self, strategy: Option<&str>) -> Result<(), TrunkError> {
         tauri::async_runtime::block_on(remote::git_pull_inner(
-            &trunk_lib::activity::ActivityState::default()
-                .acquire()
-                .unwrap(),
+            &activity(),
+            self.app.handle(),
             self.ctx.path(),
             strategy,
-            self.ctx.state_map(),
-            &self.app.state::<CommitCache>(),
-            &self.app.state::<RunningOp>().0,
-            &trunk_lib::state::RefVisibilityState::default(),
-            self.app.handle(),
         ))
     }
 
@@ -57,23 +56,11 @@ impl RemoteDriver<'_> {
         reached: impl FnOnce() + Send + 'static,
     ) -> Result<(), TrunkError> {
         let running = &self.app.state::<RunningOp>().0;
-        let cache = self.app.state::<CommitCache>();
-        let visibility = trunk_lib::state::RefVisibilityState::default();
         let reached = tauri::async_runtime::spawn_blocking(reached);
         tauri::async_runtime::block_on(async {
-            let activity = trunk_lib::activity::ActivityState::default()
-                .acquire()
-                .unwrap();
-            let pull = remote::git_pull_inner(
-                &activity,
-                self.ctx.path(),
-                strategy,
-                self.ctx.state_map(),
-                &cache,
-                running,
-                &visibility,
-                self.app.handle(),
-            );
+            let activity = activity();
+            let pull =
+                remote::git_pull_inner(&activity, self.app.handle(), self.ctx.path(), strategy);
             tokio::pin!(pull);
             tokio::select! {
                 pulled = &mut pull => return pulled,
@@ -89,45 +76,27 @@ impl RemoteDriver<'_> {
 
     pub fn push(&self) -> Result<(), TrunkError> {
         tauri::async_runtime::block_on(remote::git_push_inner(
-            &trunk_lib::activity::ActivityState::default()
-                .acquire()
-                .unwrap(),
-            self.ctx.path(),
-            self.ctx.state_map(),
-            &self.app.state::<CommitCache>(),
-            &self.app.state::<RunningOp>().0,
-            &trunk_lib::state::RefVisibilityState::default(),
+            &activity(),
             self.app.handle(),
+            self.ctx.path(),
         ))
     }
 
     pub fn fetch(&self) -> Result<Option<trunk_lib::background_fetch::FetchReport>, TrunkError> {
         tauri::async_runtime::block_on(remote::git_fetch_inner(
-            &trunk_lib::activity::ActivityState::default()
-                .acquire()
-                .unwrap(),
-            self.ctx.path(),
-            self.ctx.state_map(),
-            &self.app.state::<CommitCache>(),
-            &self.app.state::<RunningOp>().0,
-            &trunk_lib::state::RefVisibilityState::default(),
+            &activity(),
             self.app.handle(),
+            self.ctx.path(),
         ))
     }
 
     /// Delete `name`, a remote-tracking name such as `origin/feature`, from its remote.
     pub fn delete_remote_branch(&self, name: &str) -> Result<(), TrunkError> {
         tauri::async_runtime::block_on(remote::delete_remote_branch_inner(
-            &trunk_lib::activity::ActivityState::default()
-                .acquire()
-                .unwrap(),
+            &activity(),
+            self.app.handle(),
             self.ctx.path(),
             name,
-            self.ctx.state_map(),
-            &self.app.state::<CommitCache>(),
-            &self.app.state::<RunningOp>().0,
-            &trunk_lib::state::RefVisibilityState::default(),
-            self.app.handle(),
         ))
     }
 
@@ -143,17 +112,11 @@ impl RemoteDriver<'_> {
 
     fn push_branch_publishing(&self, branch: &str, publish: bool) -> Result<(), TrunkError> {
         tauri::async_runtime::block_on(remote::push_branch_inner(
-            &trunk_lib::activity::ActivityState::default()
-                .acquire()
-                .unwrap(),
+            &activity(),
+            self.app.handle(),
             self.ctx.path(),
             branch,
             publish,
-            self.ctx.state_map(),
-            &self.app.state::<CommitCache>(),
-            &self.app.state::<RunningOp>().0,
-            &trunk_lib::state::RefVisibilityState::default(),
-            self.app.handle(),
         ))
     }
 
@@ -172,45 +135,29 @@ impl RemoteDriver<'_> {
         tag: &str,
     ) -> Result<(), TrunkError> {
         tauri::async_runtime::block_on(remote::change_remote_tag_inner(
-            &trunk_lib::activity::ActivityState::default()
-                .acquire()
-                .unwrap(),
+            &activity(),
+            self.app.handle(),
             self.ctx.path(),
             change,
             &remote::TagOnRemote { remote, tag },
-            self.ctx.state_map(),
-            &self.app.state::<RunningOp>().0,
-            self.app.handle(),
         ))
     }
 
     pub fn push_force(&self, remote: &str, branch: &str) -> Result<(), TrunkError> {
         tauri::async_runtime::block_on(remote::git_push_force_inner(
-            &trunk_lib::activity::ActivityState::default()
-                .acquire()
-                .unwrap(),
+            &activity(),
+            self.app.handle(),
             self.ctx.path(),
             remote::ConfirmedPush { remote, branch },
-            self.ctx.state_map(),
-            &self.app.state::<CommitCache>(),
-            &self.app.state::<RunningOp>().0,
-            &trunk_lib::state::RefVisibilityState::default(),
-            self.app.handle(),
         ))
     }
 
     pub fn push_publish(&self, remote: &str, branch: &str) -> Result<(), TrunkError> {
         tauri::async_runtime::block_on(remote::git_push_publish_inner(
-            &trunk_lib::activity::ActivityState::default()
-                .acquire()
-                .unwrap(),
+            &activity(),
+            self.app.handle(),
             self.ctx.path(),
             remote::ConfirmedPush { remote, branch },
-            self.ctx.state_map(),
-            &self.app.state::<CommitCache>(),
-            &self.app.state::<RunningOp>().0,
-            &trunk_lib::state::RefVisibilityState::default(),
-            self.app.handle(),
         ))
     }
 
@@ -240,4 +187,10 @@ impl RemoteDriver<'_> {
     pub fn cached_graph(&self) -> Option<GraphSnapshot> {
         self.app.state::<CommitCache>().snapshot(self.ctx.path())
     }
+}
+
+fn activity() -> Activity {
+    trunk_lib::activity::ActivityState::default()
+        .acquire()
+        .unwrap()
 }

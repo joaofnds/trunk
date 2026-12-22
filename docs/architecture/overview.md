@@ -267,7 +267,7 @@ them, and the frontend bound limits the rest. No build-time CPU target is establ
 ### Remote Operation (Fetch/Pull/Push) Path
 
 1. User clicks Fetch in `Toolbar.svelte` → `safeInvoke("git_fetch", { path })`
-2. Rust `git_fetch` (`src-tauri/src/commands/remote.rs`) calls `run_git_remote()` which spawns `git fetch --all` subprocess
+2. Rust `git_fetch` (`src-tauri/src/commands/remote/fetch.rs`) runs through `RemoteCommand` (`remote/command.rs`), which takes the repository's remote slot and spawns `git fetch --all` subprocess
 3. The command reserves the shared repository before spawning; `RunningOp` attaches its owned process group for cancellation. The reservation lasts through exit and graph refresh. Git's stderr goes to a file, read once git exits, for the error message.
 4. On subprocess exit: cache refreshed via `refresh_graph()`, `"repo-changed"` event emitted
 5. Frontend graph auto-refreshes via step 3-5 of Filesystem Change Path
@@ -453,7 +453,7 @@ answers, each in the repository set or the app set.
 - `TrunkError` has a string `code` (e.g., `"not_open"`, `"auth_failure"`, `"dirty_workdir"`) and a human-readable `message`
 - `safeInvoke` on the frontend parses the JSON string back into a typed `TrunkError` object and rethrows
 - Components `catch` the typed error and either show a toast (`showToast(e.message, "error")`) or display inline error state
-- Remote op errors are classified by `classify_git_error()` in `src-tauri/src/commands/remote.rs`, which maps stderr substrings to error codes
+- Remote op errors are classified by `classify_git_error()` in `src-tauri/src/commands/remote/git_error.rs`, which maps stderr substrings to error codes
 
 ## Cross-Cutting Concerns
 

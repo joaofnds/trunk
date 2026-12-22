@@ -5,7 +5,10 @@
 use std::path::Path;
 use std::sync::Mutex;
 use tauri::Manager;
+use tauri::async_runtime::block_on;
+use tauri::test::MockRuntime;
 use trunk_git::error::TrunkError;
+use trunk_lib::activity::Activity;
 use trunk_lib::commands::branches::{
     Deletions, branch_hold_inner, checkout_branch_inner, checkout_remote_branch_inner,
     commits_only_on_branch_inner, create_branch_inner, delete_branch_inner, fast_forward_to_inner,
@@ -24,10 +27,10 @@ use trunk_lib::commands::operation_state::{
     merge_abort_inner, merge_branch_begin_inner, merge_continue_inner, rebase_abort_inner,
     rebase_branch_inner, rebase_continue_inner, rebase_skip_inner,
 };
-use trunk_lib::commands::remote::{git_pull_inner, git_push_force_inner, git_push_inner};
-use trunk_lib::state::{
-    CommitCache, GraphCache, OpenRepos, RefVisibilityState, RemoteOps, RepoState,
+use trunk_lib::commands::remote::{
+    ConfirmedPush, git_pull_inner, git_push_force_inner, git_push_inner,
 };
+use trunk_lib::state::{CommitCache, GraphCache, OpenRepos, RefVisibilityState, RepoState};
 
 const UNREGISTERED: &str = "/not/a/registered/repo";
 
@@ -116,23 +119,27 @@ not_open_contract! {
         );
 }
 
+fn app_with_no_open_repository() -> tauri::App<MockRuntime> {
+    let app = tauri::test::mock_app();
+    app.manage(RepoState(Mutex::new(OpenRepos::default())));
+    app
+}
+
+fn activity() -> Activity {
+    trunk_lib::activity::ActivityState::default()
+        .acquire()
+        .unwrap()
+}
+
 #[test]
 fn git_pull_reports_not_open_for_an_unregistered_repo() {
-    let app = tauri::test::mock_app();
-    let cache = CommitCache::new(GraphCache::default());
-    let running = Mutex::new(RemoteOps::default());
+    let app = app_with_no_open_repository();
 
-    let err = tauri::async_runtime::block_on(git_pull_inner(
-        &trunk_lib::activity::ActivityState::default()
-            .acquire()
-            .unwrap(),
+    let err = block_on(git_pull_inner(
+        &activity(),
+        app.handle(),
         UNREGISTERED,
         None,
-        &OpenRepos::default(),
-        &cache,
-        &running,
-        &RefVisibilityState::default(),
-        app.handle(),
     ))
     .unwrap_err();
 
@@ -141,46 +148,25 @@ fn git_pull_reports_not_open_for_an_unregistered_repo() {
 
 #[test]
 fn git_push_reports_not_open_for_an_unregistered_repo() {
-    let app = tauri::test::mock_app();
-    let cache = CommitCache::new(GraphCache::default());
-    let running = Mutex::new(RemoteOps::default());
+    let app = app_with_no_open_repository();
 
-    let err = tauri::async_runtime::block_on(git_push_inner(
-        &trunk_lib::activity::ActivityState::default()
-            .acquire()
-            .unwrap(),
-        UNREGISTERED,
-        &OpenRepos::default(),
-        &cache,
-        &running,
-        &RefVisibilityState::default(),
-        app.handle(),
-    ))
-    .unwrap_err();
+    let err = block_on(git_push_inner(&activity(), app.handle(), UNREGISTERED)).unwrap_err();
 
     assert_eq!(err.code, "not_open");
 }
 
 #[test]
 fn git_push_force_reports_not_open_for_an_unregistered_repo() {
-    let app = tauri::test::mock_app();
-    let cache = CommitCache::new(GraphCache::default());
-    let running = Mutex::new(RemoteOps::default());
+    let app = app_with_no_open_repository();
 
-    let err = tauri::async_runtime::block_on(git_push_force_inner(
-        &trunk_lib::activity::ActivityState::default()
-            .acquire()
-            .unwrap(),
+    let err = block_on(git_push_force_inner(
+        &activity(),
+        app.handle(),
         UNREGISTERED,
-        trunk_lib::commands::remote::ConfirmedPush {
+        ConfirmedPush {
             remote: "origin",
             branch: "main",
         },
-        &OpenRepos::default(),
-        &cache,
-        &running,
-        &RefVisibilityState::default(),
-        app.handle(),
     ))
     .unwrap_err();
 
@@ -191,15 +177,12 @@ fn git_push_force_reports_not_open_for_an_unregistered_repo() {
 /// `TrunkError`, and that string is where `CommitGraph.svelte` reads `code` from.
 #[test]
 fn a_command_wrapper_carries_not_open_through_its_json() {
-    let app = tauri::test::mock_app();
-    app.manage(RepoState(Mutex::new(OpenRepos::default())));
+    let app = app_with_no_open_repository();
     app.manage(CommitCache::new(GraphCache::default()));
     app.manage(RefVisibilityState::default());
 
-    let json = tauri::async_runtime::block_on(refresh_commit_graph(
-        trunk_lib::activity::ActivityState::default()
-            .acquire()
-            .unwrap(),
+    let json = block_on(refresh_commit_graph(
+        activity(),
         UNREGISTERED.to_owned(),
         0,
         app.state(),
