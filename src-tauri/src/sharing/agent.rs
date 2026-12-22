@@ -104,18 +104,16 @@ pub fn program_of(written: &[u8]) -> Option<PathBuf> {
     Some(arguments.first()?.as_string()?.into())
 }
 
-/// Why the Trunk at `executable`, built under `identifier`, may not share.
+/// Why the Trunk at `executable`, built under `identifier`, may not share, in words
+/// a user is shown, or `None` when it may.
 ///
 /// Only the released Trunk installed in `/Applications`, or in `Applications` under
 /// `home`, shares. A Trunk run from anywhere else, such as a disk image or a build
 /// folder, would leave a launch agent naming a program that goes away.
-///
-/// # Errors
-///
-/// Returns why in words a user is shown.
-pub fn installed(executable: &Path, home: &Path, identifier: &str) -> Result<(), String> {
+#[must_use]
+pub fn refusal_to_share(executable: &Path, home: &Path, identifier: &str) -> Option<String> {
     if identifier != RELEASED {
-        return Err(format!(
+        return Some(format!(
             "this build of Trunk ({identifier}) is not the released one, which alone shares"
         ));
     }
@@ -127,11 +125,8 @@ pub fn installed(executable: &Path, home: &Path, identifier: &str) -> Result<(),
     let in_applications = bundle.and_then(Path::parent).is_some_and(|folder| {
         folder == Path::new("/Applications") || folder == home.join("Applications")
     });
-    if !in_applications {
-        return Err("Trunk is not installed in Applications".to_owned());
-    }
 
-    Ok(())
+    (!in_applications).then(|| "Trunk is not installed in Applications".to_owned())
 }
 
 #[cfg(test)]

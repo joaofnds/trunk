@@ -82,7 +82,7 @@ async fn turning_on_that_cannot_stop_the_earlier_listener_keeps_its_secret() {
 
     let refused = turn_on(&fake, &home.host(), &secret(), &patient()).await;
 
-    assert_eq!(refused.unwrap_err(), "unmap failed");
+    assert_eq!(refused.unwrap_err().message, "unmap failed");
     assert_eq!(Secret::read(&home.places.secret), Some(earlier));
 }
 
@@ -101,7 +101,7 @@ async fn turning_on_does_not_report_the_stopped_listeners_last_exit_as_the_new_o
     let refused = turn_on(&fake, &home.host(), &secret(), &hurried_to_listen()).await;
 
     assert_eq!(
-        refused.unwrap_err(),
+        refused.unwrap_err().message,
         "The listener is not answering: it did not start in time"
     );
 }
@@ -180,7 +180,12 @@ async fn turning_on_a_mac_more_than_one_person_signs_in_to_is_refused_before_any
 
     let refused = turn_on(&fake, &home.host(), &secret(), &patient()).await;
 
-    assert!(refused.unwrap_err().contains("more than one account"));
+    assert!(
+        refused
+            .unwrap_err()
+            .message
+            .contains("more than one account")
+    );
     assert_eq!(fake.calls(), Vec::<&str>::new());
     assert!(!home.places.plist.exists());
 }
@@ -196,8 +201,8 @@ async fn a_system_other_than_macos_refuses_turn_on() {
     .await;
 
     assert_eq!(
-        refused,
-        Err("Sharing cannot be turned on: sharing is available on macOS".to_owned())
+        refused.unwrap_err().message,
+        "Sharing cannot be turned on: sharing is available on macOS"
     );
 }
 
@@ -214,7 +219,7 @@ async fn a_listener_that_does_not_start_in_time_is_reported_with_its_last_exit()
     let refused = turn_on(&fake, &home.host(), &secret(), &hurried()).await;
 
     assert_eq!(
-        refused.unwrap_err(),
+        refused.unwrap_err().message,
         "The listener is not answering: this Mac does not share"
     );
     assert_eq!(fake.calls(), ["bootstrap"]);
@@ -230,7 +235,7 @@ async fn a_mapping_tailscale_did_not_make_is_reported() {
 
     let refused = turn_on(&fake, &home.host(), &secret(), &patient()).await;
 
-    assert!(refused.unwrap_err().contains("HTTPS"));
+    assert!(refused.unwrap_err().message.contains("HTTPS"));
 }
 
 #[tokio::test]
@@ -243,7 +248,7 @@ async fn a_mapping_tailscale_refused_is_reported_with_what_it_said() {
 
     let refused = turn_on(&fake, &home.host(), &secret(), &patient()).await;
 
-    assert_eq!(refused.unwrap_err(), "map failed");
+    assert_eq!(refused.unwrap_err().message, "map failed");
 }
 
 #[tokio::test]
@@ -258,7 +263,7 @@ async fn turning_on_does_not_report_a_last_exit_from_an_earlier_run() {
     let refused = turn_on(&fake, &home.host(), &secret(), &hurried()).await;
 
     assert_eq!(
-        refused.unwrap_err(),
+        refused.unwrap_err().message,
         "The listener is not answering: it did not start in time"
     );
 }

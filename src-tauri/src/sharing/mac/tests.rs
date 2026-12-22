@@ -76,7 +76,7 @@ async fn a_mapping_serve_refuses_fails_with_what_tailscale_said() {
 
     let refused = mac.map(TARGET).await;
 
-    assert_eq!(refused, Err("serve config denied".to_owned()));
+    assert_eq!(refused.unwrap_err().message, "serve config denied");
 }
 
 #[tokio::test]
@@ -90,7 +90,7 @@ async fn a_tailscale_status_past_its_deadline_did_not_answer_in_time_and_is_neve
     let status = mac.tailscale().await;
 
     assert_eq!(
-        status.unwrap_err(),
+        status.unwrap_err().message,
         "Tailscale on this machine did not answer in time"
     );
     assert!(!folder.path().join("called").exists());
@@ -106,7 +106,10 @@ async fn a_mapping_past_its_deadline_did_not_answer_in_time_and_is_never_run() {
 
     let mapped = mac.map(TARGET).await;
 
-    assert_eq!(mapped, Err("tailscale did not answer in time".to_owned()));
+    assert_eq!(
+        mapped.unwrap_err().message,
+        "tailscale did not answer in time"
+    );
     assert!(!folder.path().join("called").exists());
 }
 
@@ -120,7 +123,7 @@ async fn accounts_past_their_deadline_were_not_listed_in_time() {
     let sign_ins = mac.sign_ins().await;
 
     assert_eq!(
-        sign_ins.unwrap_err(),
+        sign_ins.unwrap_err().message,
         "macOS did not list its accounts in time"
     );
 }
@@ -179,7 +182,7 @@ async fn a_socket_table_that_cannot_be_read_is_no_listener_but_a_failure() {
     assert!(
         listener
             .as_ref()
-            .is_err_and(|why| why.starts_with("lsof could not be run")),
+            .is_err_and(|why| why.message.starts_with("lsof could not be run")),
         "{listener:?}"
     );
 }
@@ -193,7 +196,7 @@ async fn a_mac_these_tests_build_never_reaches_this_macs_launchd() {
     assert!(
         loaded
             .as_ref()
-            .is_err_and(|why| why.starts_with("no-launchd could not be run")),
+            .is_err_and(|why| why.message.starts_with("no-launchd could not be run")),
         "{loaded:?}"
     );
 }

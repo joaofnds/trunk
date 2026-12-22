@@ -2,6 +2,8 @@ use std::future::Future;
 use std::path::Path;
 use std::task::{Context, Waker};
 
+use trunk_git::error::TrunkError;
+
 use super::*;
 use crate::sharing::agent::TARGET;
 use crate::sharing::fixture::{
@@ -183,7 +185,10 @@ async fn every_reason_a_mac_cannot_share_is_listed() {
 async fn a_mac_whose_tailscale_cannot_say_how_it_stands_cannot_share_for_that_one_reason() {
     let home = home();
     let fake = Fake::of(Mac {
-        tailscale: Err("Tailscale is not connected on this machine".into()),
+        tailscale: Err(TrunkError::new(
+            "sharing_unanswered",
+            "Tailscale is not connected on this machine",
+        )),
         failing: &["mapping"],
         ..sharable()
     });
@@ -215,7 +220,10 @@ async fn a_mac_on_a_tailnet_is_named_by_its_name_there() {
 async fn a_mac_whose_tailscale_cannot_say_how_it_stands_is_named_by_its_host_name() {
     let home = home();
     let fake = Fake::of(Mac {
-        tailscale: Err("Tailscale is not connected on this machine".into()),
+        tailscale: Err(TrunkError::new(
+            "sharing_unanswered",
+            "Tailscale is not connected on this machine",
+        )),
         ..sharable()
     });
 
@@ -271,7 +279,10 @@ async fn a_mac_whose_tailnet_name_has_no_first_label_is_named_by_its_host_name()
 async fn a_mac_with_no_name_on_a_tailnet_or_its_network_names_no_machine() {
     let home = home();
     let fake = Fake::of(Mac {
-        tailscale: Err("Tailscale is not connected on this machine".into()),
+        tailscale: Err(TrunkError::new(
+            "sharing_unanswered",
+            "Tailscale is not connected on this machine",
+        )),
         host_name: None,
         ..sharable()
     });

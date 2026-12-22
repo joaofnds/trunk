@@ -22,7 +22,9 @@ fn a_serve_status_of_another_shape_is_not_understood() {
 
     assert_eq!(
         mapped_to(printed),
-        Err("Tailscale said something Trunk does not understand about Serve".to_owned())
+        Err(unanswered(
+            "Tailscale said something Trunk does not understand about Serve"
+        ))
     );
 }
 

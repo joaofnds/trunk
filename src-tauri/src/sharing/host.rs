@@ -1,5 +1,7 @@
 use std::path::PathBuf;
 
+use trunk_git::error::TrunkError;
+
 use super::agent;
 use super::folders::Folders;
 
@@ -42,14 +44,18 @@ pub struct Places {
 pub fn host(
     identifier: &str,
     macos: bool,
-    folders: impl FnOnce() -> Result<Folders, String>,
+    folders: impl FnOnce() -> Result<Folders, TrunkError>,
     program: impl FnOnce() -> std::io::Result<PathBuf>,
-) -> Result<Host, String> {
+) -> Result<Host, TrunkError> {
     if !macos {
         return Ok(Host::OtherSystem);
     }
-    let program =
-        program().map_err(|error| format!("Trunk cannot tell where it runs from: {error}"))?;
+    let program = program().map_err(|error| {
+        TrunkError::new(
+            "no_program",
+            format!("Trunk cannot tell where it runs from: {error}"),
+        )
+    })?;
     let folders = folders()?;
 
     Ok(Host::Mac(places(identifier, program, &folders)))
@@ -65,7 +71,7 @@ pub fn places(identifier: &str, program: PathBuf, folders: &Folders) -> Places {
         last_exit: crate::serve::last_exit::within(&folders.data),
         refusals: crate::serve::refusals::within(&folders.data),
         secret: crate::serve::secret::within(&folders.data),
-        cannot_share: agent::installed(&program, &folders.home, identifier).err(),
+        cannot_share: agent::refusal_to_share(&program, &folders.home, identifier),
         program,
     }
 }

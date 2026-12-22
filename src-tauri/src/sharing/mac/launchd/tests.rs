@@ -50,9 +50,8 @@ fn a_job_print_fails_on_otherwise_is_not_read_as_unloaded() {
 
     assert_eq!(
         failed,
-        Err(
+        Err(unanswered(
             "launchd could not say whether the listener's job is loaded: Input/output error"
-                .to_owned()
-        )
+        ))
     );
 }

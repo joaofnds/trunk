@@ -55,21 +55,21 @@ fn the_plist_lives_among_the_accounts_launch_agents() {
 fn the_released_trunk_in_either_applications_folder_shares() {
     let home = Path::new("/Users/ada");
 
-    assert_eq!(installed(Path::new(INSTALLED), home, RELEASED), Ok(()));
+    assert_eq!(refusal_to_share(Path::new(INSTALLED), home, RELEASED), None);
     assert_eq!(
-        installed(
+        refusal_to_share(
             Path::new("/Users/ada/Applications/Trunk.app/Contents/MacOS/trunk"),
             home,
             RELEASED
         ),
-        Ok(())
+        None
     );
 }
 
 /// Whether the released Trunk at `executable` is refused for where it runs from.
 fn refused_where_it_runs(executable: &str) -> bool {
-    installed(Path::new(executable), Path::new("/Users/ada"), RELEASED)
-        == Err("Trunk is not installed in Applications".to_owned())
+    refusal_to_share(Path::new(executable), Path::new("/Users/ada"), RELEASED).as_deref()
+        == Some("Trunk is not installed in Applications")
 }
 
 #[test]
@@ -102,11 +102,11 @@ fn a_trunk_built_in_a_checkout_does_not_share() {
 
 #[test]
 fn a_build_under_another_identifier_does_not_share() {
-    let refused = installed(
+    let refused = refusal_to_share(
         Path::new(INSTALLED),
         Path::new("/Users/ada"),
         "com.joaofnds.trunk.dev",
     );
 
-    assert!(refused.unwrap_err().contains("com.joaofnds.trunk.dev"));
+    assert!(refused.is_some_and(|why| why.contains("com.joaofnds.trunk.dev")));
 }

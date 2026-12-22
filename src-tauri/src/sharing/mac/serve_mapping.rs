@@ -3,14 +3,17 @@
 use std::collections::{BTreeMap, HashMap};
 
 use serde::Deserialize;
+use trunk_git::error::TrunkError;
 
+use super::program::unanswered;
 use crate::serve::SERVE_PORT;
 
 /// What `tailscale serve status --json`, printed as `printed`, maps the sharing port
 /// to, or `None` when it maps it to nothing.
-pub(super) fn mapped_to(printed: &[u8]) -> Result<Option<String>, String> {
-    let status: ServeStatus = serde_json::from_slice(printed)
-        .map_err(|_| "Tailscale said something Trunk does not understand about Serve".to_owned())?;
+pub(super) fn mapped_to(printed: &[u8]) -> Result<Option<String>, TrunkError> {
+    let status: ServeStatus = serde_json::from_slice(printed).map_err(|_| {
+        unanswered("Tailscale said something Trunk does not understand about Serve")
+    })?;
     let suffix = format!(":{SERVE_PORT}");
     let served = status
         .web

@@ -2,6 +2,8 @@
 
 use std::path::Path;
 
+use trunk_git::error::TrunkError;
+
 use super::agent::{self, TARGET};
 use super::host::Places;
 use super::state::Kind;
@@ -106,7 +108,12 @@ impl Seen {
 
 /// How this Mac stands on its tailnet, and what Serve maps the sharing port to, which
 /// a Mac whose Tailscale does not answer is not asked.
-async fn tailnet(system: &impl System) -> (Result<Status, String>, Result<Option<String>, String>) {
+async fn tailnet(
+    system: &impl System,
+) -> (
+    Result<Status, TrunkError>,
+    Result<Option<String>, TrunkError>,
+) {
     let tailscale = system.tailscale().await;
     let mapping = match tailscale {
         Ok(_) => system.mapping().await,
@@ -118,18 +125,18 @@ async fn tailnet(system: &impl System) -> (Result<Status, String>, Result<Option
 
 /// What `answer` tells, or nothing found and why it could not be told added to
 /// `reasons`.
-fn told<T: Default>(answer: Result<T, String>, reasons: &mut Vec<String>) -> T {
-    answer.unwrap_or_else(|why| {
-        reasons.push(why);
+fn told<T: Default>(answer: Result<T, TrunkError>, reasons: &mut Vec<String>) -> T {
+    answer.unwrap_or_else(|error| {
+        reasons.push(error.message);
         T::default()
     })
 }
 
 /// Why this Mac cannot share, as far as its tailnet goes.
-fn kept_by_tailscale(tailscale: &Result<Status, String>) -> Vec<String> {
+fn kept_by_tailscale(tailscale: &Result<Status, TrunkError>) -> Vec<String> {
     let status = match tailscale {
         Ok(status) => status,
-        Err(why) => return vec![why.clone()],
+        Err(error) => return vec![error.message.clone()],
     };
 
     [
@@ -147,9 +154,9 @@ fn kept_by_tailscale(tailscale: &Result<Status, String>) -> Vec<String> {
 }
 
 /// Why this Mac cannot share, as far as who signs in to it goes.
-fn kept_by_sign_ins(sign_ins: Result<SignIns, String>) -> Option<String> {
+fn kept_by_sign_ins(sign_ins: Result<SignIns, TrunkError>) -> Option<String> {
     match sign_ins.map(|sign_ins| sign_ins.others()) {
-        Err(why) => Some(why),
+        Err(error) => Some(error.message),
         Ok(None) => None,
         Ok(Some(OthersSignIn::Accounts(names))) => Some(format!(
             "more than one account can sign in to this Mac: {}",
@@ -160,7 +167,7 @@ fn kept_by_sign_ins(sign_ins: Result<SignIns, String>) -> Option<String> {
 }
 
 /// Who listens on the listener's port, in this account or another.
-async fn listener(system: &impl System) -> Result<Listener, String> {
+async fn listener(system: &impl System) -> Result<Listener, TrunkError> {
     let listener = system.listener().await?;
     if listener == Listener::Nobody && system.port_answers().await {
         return Ok(Listener::Unseen("a process of another account".to_owned()));

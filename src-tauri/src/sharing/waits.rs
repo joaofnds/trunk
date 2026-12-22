@@ -2,6 +2,8 @@
 
 use std::future::Future;
 
+use trunk_git::error::TrunkError;
+
 use super::system::System;
 
 /// What a step waits on.
@@ -30,7 +32,7 @@ where
 {
     /// Whether launchd comes to release the listener's job, told to stop it, before
     /// the wait for it to stop is over.
-    pub(super) async fn released(&self, system: &impl System) -> Result<bool, String> {
+    pub(super) async fn released(&self, system: &impl System) -> Result<bool, TrunkError> {
         let unloaded = move || async move { Ok(!system.loaded().await?) };
 
         self.until(Wait::Stopping, unloaded).await
@@ -42,9 +44,9 @@ where
         &self,
         wait: Wait,
         looked: impl Fn() -> Looked + Send,
-    ) -> Result<bool, String>
+    ) -> Result<bool, TrunkError>
     where
-        Looked: Future<Output = Result<bool, String>> + Send,
+        Looked: Future<Output = Result<bool, TrunkError>> + Send,
     {
         let expired = (self.deadline)(wait);
         tokio::pin!(expired);

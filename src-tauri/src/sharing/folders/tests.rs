@@ -14,8 +14,8 @@ macro_rules! refused {
 }
 
 refused! {
-    an_empty_home_is_refused: "", "/data" => NO_HOME;
-    a_relative_home_is_refused: "home", "/data" => NO_HOME;
-    an_empty_data_folder_is_refused: "/home", "" => NO_DATA;
-    a_relative_data_folder_is_refused: "/home", "data" => NO_DATA;
+    an_empty_home_is_refused: "", "/data" => no_home();
+    a_relative_home_is_refused: "home", "/data" => no_home();
+    an_empty_data_folder_is_refused: "/home", "" => no_data();
+    a_relative_data_folder_is_refused: "/home", "data" => no_data();
 }

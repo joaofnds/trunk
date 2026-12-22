@@ -2,6 +2,7 @@ use std::future::Future;
 use ts_rs::TS;
 
 use serde::Serialize;
+use trunk_git::error::TrunkError;
 
 use super::agent;
 use super::host::{Host, Places};
@@ -62,14 +63,14 @@ where
 
     match stop_job(system, waits).await {
         Ok(()) => left.extend(remove_files(places)),
-        Err(why) => left.push(why),
+        Err(error) => left.push(error.message),
     }
 
     left
 }
 
 /// Remove the sharing port's mapping when it is Trunk's.
-async fn unmap(system: &impl System) -> Result<(), String> {
+async fn unmap(system: &impl System) -> Result<(), TrunkError> {
     match system.mapping().await? {
         Some(target) if agent::is_the_listener(&target) => system.unmap().await,
         _ => Ok(()),
@@ -80,19 +81,25 @@ async fn unmap(system: &impl System) -> Result<(), String> {
 async fn stop_job<Paused, Expired>(
     system: &impl System,
     waits: &Waits<impl Fn() -> Paused + Sync, impl Fn(Wait) -> Expired + Sync>,
-) -> Result<(), String>
+) -> Result<(), TrunkError>
 where
     Paused: Future<Output = ()> + Send,
     Expired: Future<Output = ()> + Send,
 {
-    let failed = |why| format!("the listener's job: {why}");
+    let failed = |error: TrunkError| TrunkError {
+        message: format!("the listener's job: {error}"),
+        ..error
+    };
     if !system.loaded().await.map_err(failed)? {
         return Ok(());
     }
 
     system.bootout().await.map_err(failed)?;
     if !waits.released(system).await.map_err(failed)? {
-        return Err("the listener, which did not stop in time".to_owned());
+        return Err(TrunkError::new(
+            "listener_not_stopped",
+            "the listener, which did not stop in time",
+        ));
     }
 
     Ok(())

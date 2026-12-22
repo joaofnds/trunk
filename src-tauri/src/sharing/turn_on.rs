@@ -1,5 +1,7 @@
 use std::future::Future;
 
+use trunk_git::error::TrunkError;
+
 use super::agent::{self, TARGET};
 use super::host::{Host, Places};
 use super::remove_if_there::remove_if_there;
@@ -23,7 +25,7 @@ pub(crate) async fn turn_on<Paused, Expired>(
     host: &Host,
     secret: &Secret,
     waits: &Waits<impl Fn() -> Paused + Sync, impl Fn(Wait) -> Expired + Sync>,
-) -> Result<State, String>
+) -> Result<State, TrunkError>
 where
     Paused: Future<Output = ()> + Send,
     Expired: Future<Output = ()> + Send,
@@ -39,10 +41,13 @@ where
 }
 
 /// The places of the Mac to turn sharing on for, when `state` offers it.
-fn allowed<'host>(host: &'host Host, state: &State) -> Result<&'host Places, String> {
+fn allowed<'host>(host: &'host Host, state: &State) -> Result<&'host Places, TrunkError> {
     match host {
         Host::Mac(places) if state.can_turn_on => Ok(places),
-        _ => Err(format!("Sharing cannot be turned on: {}", refusal(state))),
+        _ => Err(TrunkError::new(
+            "sharing_refused",
+            format!("Sharing cannot be turned on: {}", refusal(state)),
+        )),
     }
 }
 
@@ -62,7 +67,7 @@ fn refusal(state: &State) -> String {
 async fn stop_what_runs<Paused, Expired>(
     system: &impl System,
     waits: &Waits<impl Fn() -> Paused + Sync, impl Fn(Wait) -> Expired + Sync>,
-) -> Result<(), String>
+) -> Result<(), TrunkError>
 where
     Paused: Future<Output = ()> + Send,
     Expired: Future<Output = ()> + Send,
@@ -78,7 +83,10 @@ where
 
     system.bootout().await?;
     if !waits.released(system).await? {
-        return Err("The listener that was running did not stop in time".to_owned());
+        return Err(TrunkError::new(
+            "listener_not_stopped",
+            "The listener that was running did not stop in time",
+        ));
     }
 
     Ok(())
@@ -86,30 +94,40 @@ where
 
 /// Write the files the listener starts from, and remove the last exit an earlier
 /// run left.
-fn write_files(places: &Places, secret: &Secret) -> Result<(), String> {
-    secret
-        .write(&places.secret)
-        .map_err(|error| format!("The listener's secret could not be written: {error}"))?;
+fn write_files(places: &Places, secret: &Secret) -> Result<(), TrunkError> {
+    secret.write(&places.secret).map_err(|error| {
+        unwritten(format!(
+            "The listener's secret could not be written: {error}"
+        ))
+    })?;
 
     if let Some(folder) = places.plist.parent() {
         std::fs::create_dir_all(folder).map_err(|error| {
-            format!("The folder for the launch agent could not be made: {error}")
+            unwritten(format!(
+                "The folder for the launch agent could not be made: {error}"
+            ))
         })?;
     }
 
     std::fs::write(&places.plist, agent::written(&places.program, &places.data))
-        .map_err(|error| format!("The launch agent could not be written: {error}"))?;
+        .map_err(|error| unwritten(format!("The launch agent could not be written: {error}")))?;
 
     remove_if_there(&places.last_exit).map_err(|error| {
-        format!("The listener's last exit, from an earlier run, could not be removed: {error}")
+        unwritten(format!(
+            "The listener's last exit, from an earlier run, could not be removed: {error}"
+        ))
     })
+}
+
+fn unwritten(why: String) -> TrunkError {
+    TrunkError::new("io_error", why)
 }
 
 async fn start_listener<Paused, Expired>(
     system: &impl System,
     places: &Places,
     waits: &Waits<impl Fn() -> Paused + Sync, impl Fn(Wait) -> Expired + Sync>,
-) -> Result<(), String>
+) -> Result<(), TrunkError>
 where
     Paused: Future<Output = ()> + Send,
     Expired: Future<Output = ()> + Send,
@@ -124,17 +142,20 @@ where
 
     let why =
         last_exit::read(&places.last_exit).unwrap_or_else(|| "it did not start in time".to_owned());
-    Err(format!("The listener is not answering: {why}"))
+    Err(TrunkError::new(
+        "listener_not_answering",
+        format!("The listener is not answering: {why}"),
+    ))
 }
 
-async fn map_port(system: &impl System, target: String) -> Result<(), String> {
+async fn map_port(system: &impl System, target: String) -> Result<(), TrunkError> {
     system.map(&target).await?;
 
     if system.mapping().await? != Some(target) {
-        return Err(
-            "Tailscale did not map the port, so check that HTTPS is on for this tailnet in its admin console"
-                .to_owned(),
-        );
+        return Err(TrunkError::new(
+            "sharing_not_mapped",
+            "Tailscale did not map the port, so check that HTTPS is on for this tailnet in its admin console",
+        ));
     }
 
     Ok(())

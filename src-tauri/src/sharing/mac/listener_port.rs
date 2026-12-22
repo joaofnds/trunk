@@ -4,7 +4,9 @@ use std::future::Future;
 use std::path::PathBuf;
 use std::process::Output;
 
-use super::program::{answered, said};
+use trunk_git::error::TrunkError;
+
+use super::program::{answered, said, unanswered};
 use crate::sharing::agent::LISTENER_PORT;
 use crate::sharing::system::Listener;
 
@@ -26,7 +28,7 @@ impl ListenerPort {
     pub(super) async fn listener(
         &self,
         expired: impl Future<Output = ()>,
-    ) -> Result<Listener, String> {
+    ) -> Result<Listener, TrunkError> {
         let address = format!("-iTCP@127.0.0.1:{}", self.number);
         // lsof reads the socket table through the process's own table, which macOS
         // shows an app with no team identifier, where netstat lists no socket at all.
@@ -54,16 +56,16 @@ impl ListenerPort {
 
 /// Who listens on a port, from what `lsof` exited with and printed about it, or why
 /// that cannot be told. lsof exits 1 and says nothing when nothing listens.
-fn listener_from(printed: &Output) -> Result<Option<u32>, String> {
+fn listener_from(printed: &Output) -> Result<Option<u32>, TrunkError> {
     match printed.status.code() {
         Some(0) => Ok(String::from_utf8_lossy(&printed.stdout)
             .lines()
             .find_map(|line| line.strip_prefix('p')?.parse::<u32>().ok())),
         Some(1) if printed.stderr.is_empty() => Ok(None),
-        _ => Err(format!(
+        _ => Err(unanswered(format!(
             "lsof could not list the listener's port: {}",
             said(printed)
-        )),
+        ))),
     }
 }
 

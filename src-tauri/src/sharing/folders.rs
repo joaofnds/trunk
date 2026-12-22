@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
 use trunk_git::environment::Environment;
+use trunk_git::error::TrunkError;
 
 /// The folders `environment` names.
 ///
@@ -8,10 +9,9 @@ use trunk_git::environment::Environment;
 ///
 /// Returns why, in words a user is shown, when `HOME` or the data folder names no
 /// absolute folder.
-pub fn folders(environment: &Environment) -> Result<Folders, String> {
-    let home = environment.path("HOME").ok_or_else(|| NO_HOME.to_owned())?;
-    let data = trunk_review::reviewdb::data_dir_for(crate::app_identity::RELEASED, environment)
-        .map_err(|error| error.message)?;
+pub fn folders(environment: &Environment) -> Result<Folders, TrunkError> {
+    let home = environment.path("HOME").ok_or_else(no_home)?;
+    let data = trunk_review::reviewdb::data_dir_for(crate::app_identity::RELEASED, environment)?;
 
     Folders::new(home, data)
 }
@@ -32,23 +32,31 @@ impl Folders {
     /// # Errors
     ///
     /// Returns why, in words a user is shown, when a folder is not absolute.
-    pub fn new(home: PathBuf, data: PathBuf) -> Result<Self, String> {
+    pub fn new(home: PathBuf, data: PathBuf) -> Result<Self, TrunkError> {
         if !home.is_absolute() {
-            return Err(NO_HOME.to_owned());
+            return Err(no_home());
         }
         if !data.is_absolute() {
-            return Err(NO_DATA.to_owned());
+            return Err(no_data());
         }
 
         Ok(Self { home, data })
     }
 }
 
-const NO_HOME: &str =
-    "Trunk cannot tell this account's home folder, as HOME names no absolute folder";
+fn no_home() -> TrunkError {
+    TrunkError::new(
+        "no_home",
+        "Trunk cannot tell this account's home folder, as HOME names no absolute folder",
+    )
+}
 
-const NO_DATA: &str =
-    "Trunk cannot tell its data folder, as TRUNK_DATA_DIR names no absolute folder";
+fn no_data() -> TrunkError {
+    TrunkError::new(
+        "no_data_dir",
+        "Trunk cannot tell its data folder, as TRUNK_DATA_DIR names no absolute folder",
+    )
+}
 
 #[cfg(test)]
 mod tests;

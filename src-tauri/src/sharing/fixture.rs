@@ -7,6 +7,7 @@ use std::pin::Pin;
 use std::sync::Mutex;
 
 use tokio::sync::Barrier;
+use trunk_git::error::TrunkError;
 
 use super::agent::{self, TARGET};
 use super::host::{Host, Places};
@@ -24,7 +25,7 @@ pub(super) const HOST_NAME: &str = "ada-studio";
 /// A Mac as the fake shows it, and what its launchd and Serve do when asked.
 #[derive(Clone)]
 pub(super) struct Mac {
-    pub(super) tailscale: Result<Status, String>,
+    pub(super) tailscale: Result<Status, TrunkError>,
     /// Its name on its local network, when the kernel gives one.
     pub(super) host_name: Option<&'static str>,
     pub(super) accounts: Vec<&'static str>,
@@ -146,14 +147,17 @@ impl Fake {
         self.mac.lock().unwrap()
     }
 
-    fn called(&self, call: &'static str) -> Result<(), String> {
+    fn called(&self, call: &'static str) -> Result<(), TrunkError> {
         self.calls.lock().unwrap().push(call);
         self.answered(call)
     }
 
-    fn answered(&self, call: &'static str) -> Result<(), String> {
+    fn answered(&self, call: &'static str) -> Result<(), TrunkError> {
         if self.mac().failing.contains(&call) {
-            return Err(format!("{call} failed"));
+            return Err(TrunkError::new(
+                "sharing_unanswered",
+                format!("{call} failed"),
+            ));
         }
         Ok(())
     }
@@ -172,11 +176,11 @@ impl Fake {
 }
 
 impl System for Fake {
-    fn tailscale(&self) -> impl Future<Output = Result<Status, String>> + Send {
+    fn tailscale(&self) -> impl Future<Output = Result<Status, TrunkError>> + Send {
         self.once_asked(self.mac().tailscale.clone())
     }
 
-    fn sign_ins(&self) -> impl Future<Output = Result<SignIns, String>> + Send {
+    fn sign_ins(&self) -> impl Future<Output = Result<SignIns, TrunkError>> + Send {
         if let Err(why) = self.answered("accounts") {
             return self.once_asked(Err(why));
         }
@@ -201,14 +205,14 @@ impl System for Fake {
         self.once_asked(Ok(sign_ins))
     }
 
-    fn mapping(&self) -> impl Future<Output = Result<Option<String>, String>> + Send {
+    fn mapping(&self) -> impl Future<Output = Result<Option<String>, TrunkError>> + Send {
         std::future::ready(
             self.answered("mapping")
                 .map(|()| self.mac().mapping.clone()),
         )
     }
 
-    fn map(&self, target: &str) -> impl Future<Output = Result<(), String>> + Send {
+    fn map(&self, target: &str) -> impl Future<Output = Result<(), TrunkError>> + Send {
         let called = self.called("map");
         if called.is_ok() {
             let mut mac = self.mac();
@@ -220,7 +224,7 @@ impl System for Fake {
         std::future::ready(called)
     }
 
-    fn unmap(&self) -> impl Future<Output = Result<(), String>> + Send {
+    fn unmap(&self) -> impl Future<Output = Result<(), TrunkError>> + Send {
         let called = self.called("unmap");
         if called.is_ok() {
             self.mac().mapping = None;
@@ -228,7 +232,7 @@ impl System for Fake {
         std::future::ready(called)
     }
 
-    fn loaded(&self) -> impl Future<Output = Result<bool, String>> + Send {
+    fn loaded(&self) -> impl Future<Output = Result<bool, TrunkError>> + Send {
         if let Err(why) = self.answered("loaded") {
             return self.once_asked(Err(why));
         }
@@ -248,14 +252,17 @@ impl System for Fake {
         self.once_asked(Ok(loaded))
     }
 
-    fn disabled(&self) -> impl Future<Output = Result<bool, String>> + Send {
+    fn disabled(&self) -> impl Future<Output = Result<bool, TrunkError>> + Send {
         self.once_asked(self.answered("disabled").map(|()| self.mac().disabled))
     }
 
-    fn bootstrap(&self, plist: &Path) -> impl Future<Output = Result<(), String>> + Send {
+    fn bootstrap(&self, plist: &Path) -> impl Future<Output = Result<(), TrunkError>> + Send {
         let mut called = self.called("bootstrap");
         if called.is_ok() && self.mac().loaded {
-            called = Err("the job is still loaded".to_owned());
+            called = Err(TrunkError::new(
+                "sharing_unanswered",
+                "the job is still loaded",
+            ));
         }
         if called.is_ok() {
             let program = agent::program_of(&std::fs::read(plist).unwrap()).unwrap();
@@ -272,7 +279,7 @@ impl System for Fake {
         std::future::ready(called)
     }
 
-    fn bootout(&self) -> impl Future<Output = Result<(), String>> + Send {
+    fn bootout(&self) -> impl Future<Output = Result<(), TrunkError>> + Send {
         let called = self.called("bootout");
         if called.is_ok() {
             let mut mac = self.mac();
@@ -288,7 +295,7 @@ impl System for Fake {
         std::future::ready(called)
     }
 
-    fn listener(&self) -> impl Future<Output = Result<Listener, String>> + Send {
+    fn listener(&self) -> impl Future<Output = Result<Listener, TrunkError>> + Send {
         if let Err(why) = self.answered("listener") {
             return self.once_asked(Err(why));
         }

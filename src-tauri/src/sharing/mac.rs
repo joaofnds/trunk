@@ -8,6 +8,8 @@ use std::pin::Pin;
 use std::process::Output;
 use std::time::Duration;
 
+use trunk_git::error::TrunkError;
+
 use super::agent::TIME_TO_STOP;
 use super::system::{Listener, System};
 use crate::serve::SERVE_PORT;
@@ -15,7 +17,7 @@ use crate::serve::accounts::{Directory, SignIns};
 use crate::tailscale::{Status, Tailscale};
 use launchd::Launchd;
 use listener_port::ListenerPort;
-use program::{ran, said, succeeded};
+use program::{ran, said, succeeded, unanswered};
 use serve_mapping::mapped_to;
 
 mod host_name;
@@ -68,9 +70,9 @@ impl Mac {
         }
     }
 
-    async fn tailscale_answered(&self, arguments: &[&str]) -> Result<Output, String> {
+    async fn tailscale_answered(&self, arguments: &[&str]) -> Result<Output, TrunkError> {
         let Some(tailscale) = &self.tailscale else {
-            return Err(NOT_INSTALLED.to_owned());
+            return Err(unanswered(NOT_INSTALLED));
         };
 
         ran(tailscale.command(arguments), (self.answer_by)()).await
@@ -88,39 +90,39 @@ fn on_a_test_host(_: impl Fn(&str) -> Option<String>) -> bool {
 }
 
 impl System for Mac {
-    async fn tailscale(&self) -> Result<Status, String> {
+    async fn tailscale(&self) -> Result<Status, TrunkError> {
         let Some(tailscale) = &self.tailscale else {
-            return Err(NOT_INSTALLED.to_owned());
+            return Err(unanswered(NOT_INSTALLED));
         };
 
         tailscale
             .status_before((self.answer_by)())
             .await
-            .map_err(|error| error.to_string())
+            .map_err(|error| unanswered(error.to_string()))
     }
 
-    async fn sign_ins(&self) -> Result<SignIns, String> {
+    async fn sign_ins(&self) -> Result<SignIns, TrunkError> {
         self.directory
             .signs_in((self.answer_by)())
             .await
-            .map_err(|error| error.to_string())
+            .map_err(|error| unanswered(error.to_string()))
     }
 
-    async fn mapping(&self) -> Result<Option<String>, String> {
+    async fn mapping(&self) -> Result<Option<String>, TrunkError> {
         let printed = self
             .tailscale_answered(&["serve", "status", "--json"])
             .await?;
         if !printed.status.success() {
-            return Err(format!(
+            return Err(unanswered(format!(
                 "Tailscale could not say what Serve maps: {}",
                 said(&printed)
-            ));
+            )));
         }
 
         mapped_to(&printed.stdout)
     }
 
-    async fn map(&self, target: &str) -> Result<(), String> {
+    async fn map(&self, target: &str) -> Result<(), TrunkError> {
         let https = format!("--https={SERVE_PORT}");
         // With HTTPS off for the tailnet the client prints where to turn it on and
         // exits 0, so whether it mapped is read back by the caller as well.
@@ -131,7 +133,7 @@ impl System for Mac {
         succeeded(&printed)
     }
 
-    async fn unmap(&self) -> Result<(), String> {
+    async fn unmap(&self) -> Result<(), TrunkError> {
         let https = format!("--https={SERVE_PORT}");
         // With no path named, `off` removes every handler on the port, a user's
         // own beside Trunk's.
@@ -142,7 +144,7 @@ impl System for Mac {
         succeeded(&printed)
     }
 
-    async fn loaded(&self) -> Result<bool, String> {
+    async fn loaded(&self) -> Result<bool, TrunkError> {
         let Some(launchd) = &self.launchd else {
             return Ok(false);
         };
@@ -150,7 +152,7 @@ impl System for Mac {
         launchd.loaded((self.answer_by)()).await
     }
 
-    async fn disabled(&self) -> Result<bool, String> {
+    async fn disabled(&self) -> Result<bool, TrunkError> {
         let Some(launchd) = &self.launchd else {
             return Ok(false);
         };
@@ -158,15 +160,15 @@ impl System for Mac {
         launchd.disabled((self.answer_by)()).await
     }
 
-    async fn bootstrap(&self, plist: &Path) -> Result<(), String> {
+    async fn bootstrap(&self, plist: &Path) -> Result<(), TrunkError> {
         let Some(launchd) = &self.launchd else {
-            return Err("this test host's launchd starts no job".to_owned());
+            return Err(unanswered("this test host's launchd starts no job"));
         };
 
         launchd.bootstrap(plist, (self.answer_by)()).await
     }
 
-    async fn bootout(&self) -> Result<(), String> {
+    async fn bootout(&self) -> Result<(), TrunkError> {
         let Some(launchd) = &self.launchd else {
             return Ok(());
         };
@@ -174,7 +176,7 @@ impl System for Mac {
         launchd.bootout((self.stop_by)()).await
     }
 
-    async fn listener(&self) -> Result<Listener, String> {
+    async fn listener(&self) -> Result<Listener, TrunkError> {
         let Some(port) = &self.listener_port else {
             return Ok(Listener::Nobody);
         };
