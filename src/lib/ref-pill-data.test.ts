@@ -15,7 +15,7 @@ import type { GraphCommit, OverlayNode, RefLabel } from "./types.js";
 /** Mock measure: each char = 7px */
 const mockMeasure = (text: string): number => text.length * 7;
 
-/** cx/cy helpers matching CommitGraph.svelte */
+/** The dot's centre in the lane and row it sits in, as GraphOverlay places it. */
 const cx = (col: number) => col * LANE_WIDTH + LANE_WIDTH / 2;
 const cy = (row: number) => row * ROW_HEIGHT + ROW_HEIGHT / 2;
 

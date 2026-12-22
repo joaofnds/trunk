@@ -1375,7 +1375,6 @@ $effect(() => {
 							? uncommittedChangesShown
 							: commit.oid === navigationCommitOid ||
 								compareOids.has(commit.oid)}
-						rowHeight={ROW_HEIGHT}
 						isSearchMatch={searchMatchOids.has(commit.oid)}
 						isCurrentMatch={commit.oid === searchCurrentOid}
 						isSearchActive={searchDimmingActive}

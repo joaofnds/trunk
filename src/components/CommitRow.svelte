@@ -7,11 +7,7 @@ import { parseSummary, prefixToneVar } from "../lib/commit-prefix.js";
 import type { SelectModifiers } from "../lib/compare-select.js";
 import { diffBarFractions } from "../lib/diff-stat.js";
 import { exactDate } from "../lib/exact-date.js";
-import {
-	COLUMN_PADDING_X,
-	ROW_HEIGHT,
-	TABLE_INSET_X,
-} from "../lib/graph-constants.js";
+import { COLUMN_PADDING_X, TABLE_INSET_X } from "../lib/graph-constants.js";
 import { currentMinute } from "../lib/now.svelte.js";
 import { relativeLabel } from "../lib/relative-time.js";
 import { STATUS_BADGES, WIP_BADGE_ORDER } from "../lib/status-badges.js";
@@ -37,9 +33,6 @@ interface Props {
 	onfocus?: () => void;
 	columnVisibility: ColumnVisibility;
 	selected?: boolean;
-	/** Row height in px. Defaults to ROW_HEIGHT constant.
-	 *  Accepts displaySettings.rowHeight from CommitGraph for future settings-page wiring. */
-	rowHeight?: number;
 	/** True when this row's OID is in the search results */
 	isSearchMatch?: boolean;
 	/** True when this row is the current navigated match */
@@ -77,7 +70,6 @@ let {
 	onfocus,
 	columnVisibility,
 	selected = false,
-	rowHeight = ROW_HEIGHT,
 	isSearchMatch = false,
 	isCurrentMatch = false,
 	isSearchActive = false,
@@ -143,7 +135,7 @@ const unfilled = $derived(!selected && !isSearchMatch && !isCurrentMatch);
 	role="option"
 	aria-selected={selected}
 	tabindex="-1"
-	class="group relative flex items-center cursor-pointer text-body text-text"
+	class="group relative flex h-row items-center cursor-pointer text-body text-text"
 	class:hover:bg-hover={unfilled}
 	class:bg-search-current={isCurrentMatch}
 	class:bg-search-match={isSearchMatch && !isCurrentMatch}
@@ -154,7 +146,6 @@ const unfilled = $derived(!selected && !isSearchMatch && !isCurrentMatch);
 	class:ring-inset={isPendingBase}
 	class:ring-warning={isPendingBase}
 	class:search-dim={isSearchActive && unfilled}
-	style:height="{rowHeight}px"
 	style:padding-inline="{TABLE_INSET_X}px"
 	onclick={(e) =>
 		onselect?.(commit.oid, {

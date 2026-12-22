@@ -494,8 +494,7 @@ describe("CommitGraph", () => {
 
 	describe("merge/revert routing through MessageEditor (76-03)", () => {
 		// A non-head commit carrying a local branch ref, plus a head commit on
-		// its own branch — the precondition for the "Merge X into Y" menu item
-		// (CommitGraph.svelte: clickedBranch && headBranchName).
+		// its own branch — the precondition for the "Merge X into Y" menu item.
 		const FEATURE_COMMIT = makeCommit({
 			oid: "ccc333ccc333ccc3ccc333ccc333ccc3ccc333cc",
 			summary: "feature work",
