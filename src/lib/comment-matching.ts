@@ -6,6 +6,7 @@ import type {
 	Thread,
 } from "./command-replies.js";
 import { threadMatchesFilter } from "./review-filter.js";
+import { threadLocation } from "./thread-location.js";
 import type { ReviewFilter } from "./types.js";
 
 export type DiffKind =
@@ -101,7 +102,7 @@ export function threadsByFile(
 	for (const thread of threads) {
 		if (!threadMatchesFilter(thread, filter)) continue;
 
-		const path = thread.anchor?.file_path ?? thread.content_pin?.file_path;
+		const path = threadLocation(thread)?.path;
 		if (path !== undefined) addThread(byPath, path, thread);
 	}
 

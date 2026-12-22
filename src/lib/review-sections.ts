@@ -1,5 +1,6 @@
 import type { SessionCommit, Thread } from "./command-replies.js";
 import { commitOidForComment } from "./comment-counts.js";
+import { threadLocation } from "./thread-location.js";
 
 export interface ReviewFile {
 	path: string;
@@ -177,8 +178,7 @@ function group(
 function byFile(threads: Thread[]): ReviewFile[] {
 	const files = new Map<string, Thread[]>();
 	for (const thread of threads) {
-		const path =
-			thread.anchor?.file_path ?? thread.content_pin?.file_path ?? "";
+		const path = threadLocation(thread)?.path ?? "";
 		files.set(path, [...(files.get(path) ?? []), thread]);
 	}
 
@@ -189,5 +189,5 @@ function byFile(threads: Thread[]): ReviewFile[] {
 }
 
 function startLine(thread: Thread): number {
-	return thread.anchor?.start_line ?? thread.content_pin?.start_line ?? 0;
+	return threadLocation(thread)?.start ?? 0;
 }

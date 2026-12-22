@@ -1,5 +1,6 @@
 import type { Side, Thread } from "./command-replies";
 import { safeInvoke } from "./invoke.js";
+import { threadLocation } from "./thread-location.js";
 
 export type RightPaneMode = "panel" | "diff";
 
@@ -16,23 +17,14 @@ export interface ReviewJump {
 }
 
 export function reviewJumpFor(thread: Thread): ReviewJump | undefined {
-	const { anchor, content_pin: pin } = thread;
-	if (anchor) {
-		return {
-			commitOid: anchor.commit_oid,
-			path: anchor.file_path,
-			line: anchor.start_line,
-			side: anchor.side,
-		};
-	}
-
-	if (!pin) return;
+	const location = threadLocation(thread);
+	if (!location) return;
 
 	return {
-		commitOid: null,
-		path: pin.file_path,
-		line: thread.resolved_start_line ?? pin.start_line,
-		side: "New",
+		commitOid: thread.anchor?.commit_oid ?? null,
+		path: location.path,
+		line: location.start,
+		side: thread.anchor?.side ?? "New",
 	};
 }
 

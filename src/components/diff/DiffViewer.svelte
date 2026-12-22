@@ -24,6 +24,7 @@ import { afterRev, beforeRev } from "../../lib/rev-spec.js";
 import type { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
 import { filterThreads } from "../../lib/review-filter.js";
 import type { ThreadFolds } from "../../lib/thread-folds.svelte.js";
+import { threadLocation } from "../../lib/thread-location.js";
 import type {
 	ContentMode,
 	LayoutMode,
@@ -326,9 +327,7 @@ const threadsWithoutDiff = $derived(
 	pane === "no-changes"
 		? filterThreads(
 				viewComments.filter(
-					(thread) =>
-						thread.anchor?.file_path === selectedPath ||
-						thread.content_pin?.file_path === selectedPath,
+					(thread) => threadLocation(thread)?.path === selectedPath,
 				),
 				reviewFilter,
 			)

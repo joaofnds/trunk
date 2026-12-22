@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { aSessionCommit } from "../__tests__/helpers/session-commit-fixture.js";
-import { aThread } from "../__tests__/helpers/thread-fixture.js";
+import { aPinnedThread, aThread } from "../__tests__/helpers/thread-fixture.js";
 import type { RefLabel, Thread } from "./command-replies.js";
 import { reviewSections } from "./review-sections.js";
 
@@ -175,6 +175,31 @@ describe("reviewSections", () => {
 			],
 			threads: ["note", "early", "late", "other"],
 		});
+	});
+
+	it("orders a file's current-file threads by the lines they sit on now", () => {
+		const moved = aPinnedThread({
+			id: "moved",
+			filePath: "src/a.ts",
+			startLine: 5,
+			endLine: 5,
+			resolvedStartLine: 40,
+		});
+		const still = aPinnedThread({
+			id: "still",
+			filePath: "src/a.ts",
+			startLine: 20,
+			endLine: 20,
+			resolvedStartLine: 20,
+		});
+
+		const [section] = reviewSections({
+			threads: [moved, still],
+			commits: [],
+			headBranch: "main",
+		});
+
+		expect(section.groups[0].threads).toEqual([still, moved]);
 	});
 
 	it("names a commit the repository has lost as gone", () => {

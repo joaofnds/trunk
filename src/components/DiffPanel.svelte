@@ -48,6 +48,7 @@ import {
 } from "../lib/shown-file.js";
 import { SourceJump } from "../lib/source-jump.svelte.js";
 import { ThreadFolds } from "../lib/thread-folds.svelte.js";
+import { threadLocation } from "../lib/thread-location.js";
 import type {
 	ContentMode,
 	LayoutMode,
@@ -342,9 +343,7 @@ const selectedFileTally = $derived(
 		? null
 		: tallyBadgeThreads(
 				viewComments.filter(
-					(thread) =>
-						thread.anchor?.file_path === selectedPath ||
-						thread.content_pin?.file_path === selectedPath,
+					(thread) => threadLocation(thread)?.path === selectedPath,
 				),
 				reviewFilter,
 			),

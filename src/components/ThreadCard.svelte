@@ -43,6 +43,7 @@ import { REVIEW_KEYS } from "../lib/review-shortcuts.js";
 import { reviewVisibility } from "../lib/review-visibility.svelte.js";
 import { singleClick } from "../lib/single-click.js";
 import { ThreadFolds } from "../lib/thread-folds.svelte.js";
+import { threadLocation } from "../lib/thread-location.js";
 import { CHANGE_TEXT } from "../lib/thread-timeline.js";
 import type { Delivery } from "../lib/types.js";
 import Button, { type ButtonVariant } from "../lib/ui/Button.svelte";
@@ -157,30 +158,7 @@ export function focusReply() {
 	replyEditor?.focusForWriting();
 }
 
-// Where the comment points, whichever shape it holds. A current-file thread
-// carries no anchor, so without this it rendered a card with no location at all
-// and the user could not tell what it was about. The line shown is the one the
-// backend last resolved the block to, falling back to the range at pin time
-// before any recompute has run.
-const location = $derived.by(() => {
-	if (thread.anchor !== null) {
-		return {
-			path: thread.anchor.file_path,
-			start: thread.anchor.start_line,
-			end: thread.anchor.end_line,
-		};
-	}
-	const pin = thread.content_pin;
-	if (!pin) return null;
-
-	const start = thread.resolved_start_line ?? pin.start_line;
-	return {
-		path: pin.file_path,
-		start,
-		end: start + (pin.end_line - pin.start_line),
-	};
-});
-
+const location = $derived(threadLocation(thread));
 const wholeFile = $derived(thread.whole_file);
 
 const scopeLabel = $derived(

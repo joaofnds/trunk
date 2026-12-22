@@ -14,6 +14,7 @@ import {
 	type ReviewSection,
 	reviewSections,
 } from "./review-sections.js";
+import { threadLocation } from "./thread-location.js";
 import type { ThreadFilter } from "./types.js";
 
 interface ShownThreadsView {
@@ -179,7 +180,7 @@ function fileKey(group: ReviewGroup, file: ReviewFile): string {
 }
 
 function mentions(thread: Thread, query: string): boolean {
-	const path = thread.anchor?.file_path ?? thread.content_pin?.file_path ?? "";
+	const path = threadLocation(thread)?.path ?? "";
 	const texts = [thread.text, path, ...thread.replies.map(({ text }) => text)];
 	return texts.some((text) => text.toLowerCase().includes(query));
 }
