@@ -3,6 +3,10 @@ use crate::types::{DiffStatus, LinePairing};
 
 const LET_LINE: &str = "let total = 1;";
 
+/// A string that never closes, whose quote says nothing about whether it opens one or ends
+/// one. Only a parse that reads this line colours the lines below it as a string.
+const OPEN_STRING: &str = "let text = \"an unterminated string";
+
 /// `count` lines of plain Rust, with `overrides` replacing the 1-based lines
 /// they name. A window test proves nothing unless its side content really
 /// reaches the line the test names.
@@ -623,10 +627,10 @@ fn enrich_drops_syntax_only_on_the_line_that_disagrees_with_side_content() {
 }
 
 // A block comment opened at line 1 is 400 lines above the only line the diff
-// needs. The window starts 250 lines above that line, so the parser never
-// sees the comment open and the line highlights as the code it looks like.
+// needs, far above the window. The line that opened it is read first, so the
+// line is coloured as the comment it is.
 #[test]
-fn a_construct_opened_above_the_lookback_window_does_not_reach_the_highlighted_line() {
+fn a_comment_opened_above_the_lookback_window_reaches_the_highlighted_line() {
     let needed = 400;
     let mut file_diffs = vec![rust_file_diff(vec![one_line_hunk(
         DiffOrigin::Add,
@@ -641,19 +645,10 @@ fn a_construct_opened_above_the_lookback_window_does_not_reach_the_highlighted_l
     enrich_file_diffs(&mut file_diffs, &sides);
 
     let line = &file_diffs[0].hunks[0].lines[0];
-    assert!(
-        !syntax_classes(line).contains(&"syn-comment"),
-        "a construct opened above the window must not reach the line, got {:?}",
-        line.spans
-    );
-    assert!(
-        syntax_classes(line).contains(&"syn-keyword"),
-        "the line must still be highlighted from its own side, got {:?}",
-        line.spans
-    );
+    assert_eq!(syntax_classes(line), ["syn-comment"]);
 }
 
-// The mirror: a block comment opened 100 lines above the needed line sits
+// The mirror: a string opened 100 lines above the needed line sits
 // inside the window, so the parser is still inside it when it gets there.
 #[test]
 fn a_construct_opened_inside_the_lookback_window_does_reach_the_highlighted_line() {
@@ -665,14 +660,14 @@ fn a_construct_opened_inside_the_lookback_window_does_reach_the_highlighted_line
     )])];
     let sides = vec![SideContent {
         old: None,
-        new: Some(rust_side(600, &[(300, "/* an unterminated block comment")])),
+        new: Some(rust_side(600, &[(300, OPEN_STRING)])),
     }];
 
     enrich_file_diffs(&mut file_diffs, &sides);
 
     let line = &file_diffs[0].hunks[0].lines[0];
     assert!(
-        syntax_classes(line).contains(&"syn-comment"),
+        syntax_classes(line).contains(&"syn-string"),
         "a construct opened inside the window must reach the line, got {:?}",
         line.spans
     );
@@ -811,14 +806,14 @@ fn a_construct_left_open_near_the_top_does_not_reach_a_far_hunk() {
     ])];
     let sides = vec![SideContent {
         old: None,
-        new: Some(rust_side(4_200, &[(1, "/* an unterminated block comment")])),
+        new: Some(rust_side(4_200, &[(1, OPEN_STRING)])),
     }];
 
     enrich_file_diffs(&mut file_diffs, &sides);
 
     let far = &file_diffs[0].hunks[1].lines[0];
     assert!(
-        !syntax_classes(far).contains(&"syn-comment"),
+        !syntax_classes(far).contains(&"syn-string"),
         "a construct opened above the far hunk's window must not reach it, got {:?}",
         far.spans
     );
@@ -842,17 +837,14 @@ fn a_construct_reaches_a_hunk_whose_window_touches_the_one_above() {
     ])];
     let sides = vec![SideContent {
         old: None,
-        new: Some(rust_side(
-            second + 10,
-            &[(30, "/* an unterminated block comment")],
-        )),
+        new: Some(rust_side(second + 10, &[(30, OPEN_STRING)])),
     }];
 
     enrich_file_diffs(&mut file_diffs, &sides);
 
     let line = &file_diffs[0].hunks[1].lines[0];
     assert!(
-        syntax_classes(line).contains(&"syn-comment"),
+        syntax_classes(line).contains(&"syn-string"),
         "a touching window must continue the parse above it, got {:?}",
         line.spans
     );
@@ -870,10 +862,7 @@ fn a_construct_stops_at_a_gap_between_windows() {
     ])];
     let sides = vec![SideContent {
         old: None,
-        new: Some(rust_side(
-            second + 10,
-            &[(30, "/* an unterminated block comment")],
-        )),
+        new: Some(rust_side(second + 10, &[(30, OPEN_STRING)])),
     }];
 
     enrich_file_diffs(&mut file_diffs, &sides);
@@ -941,13 +930,13 @@ fn a_side_parsing_exactly_the_cap_is_highlighted_and_one_more_line_is_not() {
 // narrow hunks spread through a huge file are refused together.
 #[test]
 fn windows_that_together_exceed_the_parse_cap_skip_syntax() {
-    let hunks = (1..=25)
+    let hunks = (1..=40)
         .map(|index| one_line_hunk(DiffOrigin::Add, index * 1_000, LET_LINE))
         .collect();
     let mut file_diffs = vec![rust_file_diff(hunks)];
     let sides = vec![SideContent {
         old: None,
-        new: Some(rust_side(25_000, &[])),
+        new: Some(rust_side(40_000, &[])),
     }];
 
     enrich_file_diffs(&mut file_diffs, &sides);
@@ -1033,5 +1022,200 @@ mod in_a_file_that_embeds_another_language {
         let classes = classes_far_below("Panel.svelte", opening, "<hr />", CODE);
 
         assert_eq!(classes, Vec::<String>::new());
+    }
+}
+
+mod far_below_what_it_is_inside_of {
+    use super::*;
+
+    /// A method whose parameters and body stand on lines of their own, as most do.
+    const METHOD: &str = "\tprivate async mayRemove(\n\t\tremover: Granter,\n\t): Promise<boolean> {\n\t\tconst grants = await this.grantsOf(remover);\n\n\t\treturn grants.mayRemove(remover.role);\n\t}\n\n";
+
+    /// The classes of the last line that reads `line` in `text`, when it is all a diff shows.
+    fn classes_alone(path: &str, text: &str, line: &str) -> Vec<String> {
+        let number = text
+            .lines()
+            .collect::<Vec<_>>()
+            .iter()
+            .rposition(|l| *l == line);
+        let number = u32::try_from(number.expect("the line is in the text") + 1).unwrap();
+        let mut files = [FileDiff {
+            path: path.to_owned(),
+            ..rust_file_diff(vec![one_line_hunk(DiffOrigin::Add, number, line)])
+        }];
+
+        enrich_file_diffs(
+            &mut files,
+            &[SideContent {
+                old: None,
+                new: Some(text.as_bytes().to_vec()),
+            }],
+        );
+
+        syntax_classes(&files[0].hunks[0].lines[0])
+            .into_iter()
+            .map(str::to_owned)
+            .collect()
+    }
+
+    fn assert_statement_coloured(above: &str) {
+        let text = format!("{above}{}}}\n", METHOD.repeat(60));
+
+        let classes = classes_alone(
+            "members.ts",
+            &text,
+            "\t\treturn grants.mayRemove(remover.role);",
+        );
+
+        assert_eq!(
+            classes,
+            [
+                "syn-keyword",
+                "syn-variable",
+                "syn-function",
+                "syn-variable",
+                "syn-property"
+            ]
+        );
+    }
+
+    #[test]
+    fn colours_a_statement_in_a_long_class() {
+        assert_statement_coloured("export class MembersService {\n");
+    }
+
+    #[test]
+    fn colours_a_statement_in_a_long_function_whose_parameters_span_lines() {
+        let text = format!(
+            "export async function load(\n\tid: string,\n): Promise<void> {{\n{}\tif (id) return;\n}}\n",
+            "\tawait read(id);\n".repeat(400)
+        );
+
+        assert_eq!(
+            classes_alone("load.ts", &text, "\tif (id) return;"),
+            ["syn-keyword", "syn-variable", "syn-keyword"]
+        );
+    }
+
+    #[test]
+    fn colours_code_below_a_window_that_starts_on_a_closing_tag() {
+        let page = "function Page() {\n\treturn (\n\t\t<div\n\t\t\tid=\"page\"\n\t\t>\n";
+        let rest = "\t\t</div>\n\t);\n}\n\nfunction count(n) {\n";
+        let below = usize::try_from(SYNTAX_LOOKBACK_LINES).unwrap() - rest.lines().count();
+        let text = format!(
+            "{page}{}{rest}{}\treturn 3;\n}}\n",
+            "\t\t\t<hr />\n".repeat(400),
+            "\tn += 1;\n".repeat(below)
+        );
+
+        assert_eq!(
+            classes_alone("Page.jsx", &text, "\treturn 3;"),
+            ["syn-keyword", "syn-number"]
+        );
+    }
+
+    #[test]
+    fn colours_a_statement_below_a_quoted_comment_marker() {
+        assert_statement_coloured("const SOURCES = \"src/*\";\n\nexport class MembersService {\n");
+    }
+
+    #[test]
+    fn colours_a_statement_below_a_marker_in_a_line_comment() {
+        assert_statement_coloured("// reads src/* and `\nexport class MembersService {\n");
+    }
+
+    #[test]
+    fn colours_a_statement_below_unindented_text_in_a_string() {
+        let query = format!("\tstatic QUERY = `\n{}\\`\n`;\n\n", "SELECT {\n".repeat(9));
+
+        assert_statement_coloured(&format!("export class MembersService {{\n{query}"));
+    }
+
+    #[test]
+    fn colours_a_statement_below_a_long_string_the_window_starts_in() {
+        let text = format!(
+            "export class MembersService {{\n\tstatic QUERY = `\n{}`;\n\n{METHOD}}}\n",
+            "SELECT 1;\n".repeat(400)
+        );
+
+        assert_eq!(
+            classes_alone(
+                "members.ts",
+                &text,
+                "\t\tconst grants = await this.grantsOf(remover);"
+            ),
+            [
+                "syn-keyword",
+                "syn-variable",
+                "syn-keyword",
+                "syn-variable",
+                "syn-function",
+                "syn-variable"
+            ]
+        );
+    }
+
+    #[test]
+    fn colours_a_script_below_a_lone_marker_in_the_markup() {
+        let text = format!(
+            "Reads every src/*\n<script>\n{}return 1;\n</script>\n",
+            "total += 1;\n".repeat(400)
+        );
+
+        assert_eq!(
+            classes_alone("index.html", &text, "return 1;"),
+            ["syn-keyword", "syn-number"]
+        );
+    }
+
+    #[test]
+    fn colours_a_line_of_a_long_template_string_as_a_string() {
+        let text = format!(
+            "const query = `\n{}return 1;\n`;\n",
+            "select 1;\n".repeat(400)
+        );
+
+        assert_eq!(
+            classes_alone("query.ts", &text, "return 1;"),
+            ["syn-string"]
+        );
+    }
+
+    #[test]
+    fn colours_a_line_of_a_long_docstring_as_a_comment() {
+        let text = format!(
+            "def total():\n    \"\"\"\n{}    return 1\n    \"\"\"\n",
+            "    It adds.\n".repeat(400)
+        );
+
+        assert_eq!(
+            classes_alone("total.py", &text, "    return 1"),
+            ["syn-comment"]
+        );
+    }
+
+    #[test]
+    fn colours_code_below_a_docstring_that_closed() {
+        let text = format!(
+            "\"\"\"\nTotals.\n\"\"\"\n\n{}def total(): return 1\n",
+            "count = 1\n".repeat(400)
+        );
+
+        let classes = classes_alone("total.py", &text, "def total(): return 1");
+
+        assert!(
+            classes.contains(&"syn-keyword".to_owned()),
+            "got {classes:?}"
+        );
+    }
+
+    #[test]
+    fn colours_a_key_in_a_long_json_object() {
+        let text = format!("{{\n{}  \"last\": 1\n}}\n", "  \"key\": 1,\n".repeat(400));
+
+        assert_eq!(
+            classes_alone("package.json", &text, "  \"last\": 1"),
+            ["syn-property", "syn-number"]
+        );
     }
 }

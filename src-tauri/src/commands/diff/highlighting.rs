@@ -1,10 +1,13 @@
 use std::borrow::Cow;
 use std::collections::{BTreeSet, HashMap};
 
+use self::opening::Source;
 use super::side_content::SideContent;
 use crate::types::{DiffHunk, DiffLine, DiffOrigin, FileDiff, SyntaxToken};
 use crate::word_spans::{compute_word_spans_for_hunk, word_diff_budget};
 use crate::{parallel, syntax};
+
+mod opening;
 
 /// A side whose windows together would parse more lines than this skips syntax
 /// highlighting entirely (word-diff emphasis still applies). The bound is on
@@ -15,10 +18,10 @@ use crate::{parallel, syntax};
 pub(super) const MAX_SYNTAX_PARSE_LINES: u32 = 5_000;
 
 /// How many lines above each needed line its parse window starts.
-/// Parser state at a line is set by the nearest enclosing construct, not by
-/// line 1, so a bounded window reproduces a full parse: measured against this
-/// repo's own TypeScript and Rust, 0.059% of lines differ at this size.
-const SYNTAX_LOOKBACK_LINES: u32 = 250;
+/// The lines that opened what the window is inside of are read first, whatever their
+/// distance, so the lookback only has to settle what they leave unsaid. The error rates
+/// that chose this size are in `docs/architecture/diff-highlighting.md`.
+const SYNTAX_LOOKBACK_LINES: u32 = 150;
 
 /// Enrich file diffs with word-level diff spans and syntax highlighting.
 ///
@@ -124,10 +127,10 @@ impl Sources<'_> {
     }
 }
 
-/// A run of one side's lines, parsed by a highlighter of its own that has read `opening`
+/// A run of one side's lines, parsed by a highlighter of its own that has read `openings`
 /// first.
 struct Window<'text, 'needed> {
-    opening: Vec<&'text str>,
+    openings: Vec<&'text str>,
     first: u32,
     lines: Vec<&'text str>,
     needed: &'needed BTreeSet<u32>,
@@ -153,56 +156,22 @@ fn windows_of<'text, 'needed>(
 
     let lines: Vec<_> = text.split('\n').collect();
     let line_at = |number: u32| (number as usize).min(lines.len());
+    let last_start = ranges.last().map_or(0, |&(first, _)| line_at(first - 1));
+    let source = Source::new(&lines, ext, last_start);
     ranges
         .into_iter()
         .map(|(first, last)| {
-            let (above, rest) = lines.split_at(line_at(first - 1));
+            let start = line_at(first - 1);
 
             Window {
-                opening: opening_tag(above, ext),
+                openings: source.openings_of(start),
                 first,
-                lines: rest[..line_at(last) - above.len()].to_vec(),
+                lines: lines[start..line_at(last)].to_vec(),
                 needed,
                 side,
             }
         })
         .collect()
-}
-
-/// Files that begin as markup and hold another language only after the tag that opens it.
-const MARKUP_FIRST: [&str; 7] = ["astro", "htm", "html", "php", "svelte", "vue", "xhtml"];
-
-/// The tag that opened the language the lines after `above` are in, or nothing when they are
-/// markup or `ext` never embeds another language. Without it, a window far below the tag
-/// would read a script as markup.
-fn opening_tag<'text>(above: &[&'text str], ext: &str) -> Vec<&'text str> {
-    if !MARKUP_FIRST.contains(&ext) {
-        return Vec::new();
-    }
-
-    let starts_with_any = |line: &str, tags: &[&str]| {
-        let line = line.trim_start();
-        tags.iter().any(|tag| line.starts_with(tag))
-    };
-    let last_tag = above.iter().rposition(|line| {
-        starts_with_any(
-            line,
-            &["<script", "<style", "<?php", "</script", "</style", "?>"],
-        )
-    });
-    let Some(start) = last_tag else {
-        return Vec::new();
-    };
-    if starts_with_any(above[start], &["</", "?>"]) {
-        return Vec::new();
-    }
-
-    let closes_tag = |line: &&str| line.contains('>') || line.starts_with("<?php");
-    let length = above[start..]
-        .iter()
-        .position(closes_tag)
-        .map_or(1, |at| at + 1);
-    above[start..start + length].to_vec()
 }
 
 impl<'text> Window<'text, '_> {
@@ -212,7 +181,7 @@ impl<'text> Window<'text, '_> {
         let Some(mut highlighter) = syntax::create_highlighter(ext) else {
             return Vec::new();
         };
-        for line in &self.opening {
+        for line in &self.openings {
             syntax::highlight_line_with(&mut highlighter, line);
         }
 

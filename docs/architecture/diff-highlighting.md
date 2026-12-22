@@ -13,40 +13,67 @@ by exact RGB match in `color_to_css_class`. The frontend receives spans with cla
 does no parsing of its own.
 
 syntect's parser is a sequential state machine: line N's parse state is the output of line
-N-1. What that state actually depends on, though, is the nearest enclosing construct, not the
-top of the file. So the highlighter starts a fixed number of lines above each line the diff
-needs rather than at line 1, and the lines it walks to get there are parsed for their state
-and dropped.
+N-1. What that state actually depends on, though, is what the line is inside of, not every line
+above it. So for each line the diff needs, the highlighter first reads the lines that opened
+what the window is inside of, wherever they are, then a fixed number of lines above the needed
+one. Both are parsed for their state and dropped.
 
-Measured against 205 of this repo's own `.ts` and `.rs` files, 6,794 lines sampled: **0.059%
-of lines differ from a full parse from line 1** at a 250-line window, against 6.359% with no
-lookback at all. A difference is wrong colours on one line inside a long construct. Never a
-crash, and never wrong content.
+[`opening.rs`](../../src-tauri/src/commands/diff/highlighting/opening.rs) finds the lines to
+read first, without parsing anything:
 
-That corpus has no minified JavaScript, no very long string literals or block comments, and no
-other pathological shapes. A user's repository can differ more often. The window size is the
-only mitigation, and 250 was chosen over 100 for exactly that margin.
+- The `<script>`, `<style>` or `<?php` tag of a file that begins as markup.
+- The lines the window is nested in by indentation, such as the class and the method. When one
+  of them continues a construct, as `): Promise<void> {` or a closing tag does, the line that
+  began it comes too.
+- The line that opened the template string, docstring or block comment the window starts inside
+  of. One pass over the file finds these, about 1 ms for 90,000 lines on an M5 Pro. Text inside
+  a string or comment never counts as nesting.
 
-A file that begins as markup and holds another language inside a tag is where a bare window
-fails, because the parser never sees the `<script>` and reads the code as text. Its windows
-therefore read the tag that opened their language first. Over 1,139 lines sampled below line
-251 of Svelte, Vue and HTML files, that took wrong lines from 34% to 1% in Svelte and from
-43% to 2% in HTML. The rest are constructs that stay open for more than 250 lines.
+Without them a window that starts inside a class fails in a way that spreads. The TypeScript
+grammar reads `): Promise<boolean> {` outside a class as the start of an object literal, so
+whole methods lose their colours until something resets the state.
+
+Measured on 2026-12-22 against a full parse from line 1, over 8-line hunks sampled from local
+repositories, the Go and Python standard libraries, npm packages and the macOS SDK headers.
+The first column had the tag of a markup file but none of the other lines. Each cell is the
+share of hunks with at least one wrong line:
+
+| Files | Hunks | 250 lines, tag only | 250 lines | 150 lines | 100 lines |
+|---|---|---|---|---|---|
+| TypeScript, TSX | 925 | 0.22% | 0 | 0 | 0 |
+| JavaScript | 730 | 0.27% | 0 | 0 | 0 |
+| JSX | 640 | 1.56% | 0.94% | 1.25% | 1.72% |
+| Python | 1,065 | 2.63% | 0 | 0.09% | 0 |
+| Go | 1,205 | 0.33% | 0.17% | 0.25% | 0.33% |
+| Vue, HTML | 540 | 0 | 0 | 0 | 0 |
+| Svelte | 125 | 0 | 0 | 1.60% | 2.40% |
+| C and Objective-C headers | 505 | 1.78% | 1.58% | 3.96% | 6.73% |
+
+The JSX sample is mostly TSX files read with the JSX grammar. The two Svelte hunks at 150 lines
+are places where the full parse is the wrong one. Headers are the real cost of a shorter window:
+`#if`, `extern "C"` and `@protocol` nest without indenting, so only the lookback carries their
+state. 150 was chosen because every other language stays at or below the first column with it,
+while the samples parse about a fifth fewer lines.
+
+A difference is wrong colours, never a crash and never wrong content. What still goes wrong is
+a construct that neither indents its contents nor uses one of the markers `opening.rs` knows, a
+multi-line string in plain double quotes for one, and a construct opened more than 150 lines up.
 
 ## The cost model, in line-parses
 
-A side's needed lines fall into clusters: a needed line more than 251 lines below the previous
-one starts a new cluster. Each cluster parses one window, from 250 lines above its first line,
-at `max(1, first - 250)`, down to its last line, with a fresh highlighter. Lines parsed per
-side is the sum of the window lengths, and the lines between two windows are never parsed. So
-the first line of a cluster takes its colours from its own 250-line lookback, at the fidelity
-measured above, rather than from a parse that ran down from the cluster above it.
+A side's needed lines fall into clusters: a needed line more than 151 lines below the previous
+one starts a new cluster. Each cluster parses one window, from 150 lines above its first line,
+at `max(1, first - 150)`, down to its last line, with a fresh highlighter. Lines parsed per
+side is the sum of the window lengths, plus a few opening lines each, and the lines between two
+windows are never parsed. So the first line of a cluster takes its colours from its own opening
+lines and lookback, at the fidelity measured above, rather than from a parse that ran down from
+the cluster above it.
 
-**Cost follows clusters, not depth or distance.** A narrow hunk below line 251 costs its span
-plus 250 lines wherever it sits, and one nearer the top costs less, because the top of the file
+**Cost follows clusters, not depth or distance.** A narrow hunk below line 151 costs its span
+plus 150 lines wherever it sits, and one nearer the top costs less, because the top of the file
 cuts its lookback short. A file whose hunks sit at line 3 and line 40,000 parses two short
-windows, about 260 lines per side with their context, and is highlighted. Every separate cluster
-below line 251 adds at least 251 lines, so about twenty well-separated narrow hunks reach the
+windows, about 160 lines per side with their context, and is highlighted. Every separate cluster
+below line 151 adds at least 151 lines, so about 33 well-separated narrow hunks reach the
 cap by themselves. Cost grows past that only with a cluster's own span: one wide hunk, hunks
 closer together than the lookback, an added file, or full-file view.
 
@@ -69,7 +96,7 @@ Two baselines, because they differ:
   a content-OID token cache and only the working-tree side parsed, so the cost was one parse
   from line 1 to the deepest needed line. There is no cache now, so both sides parse their
   windows. **Better only when both sides' windows together are shorter than the deepest
-  needed line.** Edits at lines 1 and 300 already break that: 252 old plus 261 new lines
+  needed line.** Edits at lines 1 and 300 already break that: 152 old plus 161 new lines
   against 303.
 
 Three consequences follow, and all three are real:
@@ -84,7 +111,7 @@ Three consequences follow, and all three are real:
    `context_lines` to 100,000 when `show_full_file` is set, so every line becomes a Context line
    with a line number, and Context lines take their tokens from the new side. The new side's
    needed set is 1..N and its one window is the whole file. The old side needs only its deleted
-   lines, so its windows stay short. A save therefore costs one whole-file parse plus about 250
+   lines, so its windows stay short. A save therefore costs one whole-file parse plus about 150
    lines per cluster of deletions, close to what the cache era paid and far more than hunk mode.
    It is a persisted preference, so a user parked in that mode pays it until they leave it.
 3. **Highlighting depends on the view mode for files over the cap.** A tracked file over 5,000
@@ -117,12 +144,17 @@ unchanged pipeline.
 | `edit_save_wide_span` | 63.222 ms | 126.89 ms | The same loop with hunks at both ends of the file |
 | `cache_hit` | 816.63 µs | — | Deleted with the cache it measured |
 
-`late_change` and `edit_save_loop` agree, because a narrow hunk below line 251 costs the same
+`late_change` and `edit_save_loop` agree, because a narrow hunk below the lookback costs the same
 wherever it sits. The after column predates per-cluster windows. `edit_save_wide_span` changes the two ends
 of the file, which one window covered top to bottom and two windows now cover separately. Re-run
 on 2026-11-16 with per-cluster windows, it took 11.445 ms, beside 10.811 ms for `edit_save_loop`
 in the same run, so hunks at both ends now cost about what one late hunk does. That run's load
 was not recorded, though the machine had no build or test running when it started.
+
+On 2026-12-22, going from a 250-line lookback to 150 lines with the opening lines read first
+took `late_change` from 7.9 ms to 5.4 ms and `edit_save_loop` from 7.9 ms to 5.5 ms on an M5
+Pro, both with windows parsed in parallel. `early_change` and a new file, whose windows start at
+line 1, did not move.
 
 Repeat views of one diff got slower too: 816.63 µs from the cache before, about 11.5 ms now.
 Below perception, and the reason the cache was not worth its 197 lines plus the warming
@@ -174,7 +206,7 @@ not an argument.
 result for a side whose windows together would parse more lines than that. The bound is on
 lines parsed, not on how deep the deepest one sits, which is what lets narrow hunks past line
 5,000 be highlighted while a 90,000-line added file is still skipped. A side with many hunks
-can reach the cap through the sum alone: twenty-five narrow hunks a thousand lines apart parse
+can reach the cap through the sum alone: forty narrow hunks a thousand lines apart parse
 more than 6,000 lines and are skipped. An added file's diff is one hunk whose every line is an Add carrying a line number, so its needed set is 1..N
 and its window is the whole file; full-file view reaches the same set by a different route.
 
