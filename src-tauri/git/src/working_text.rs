@@ -2,116 +2,16 @@
 //!
 //! The bytes go through libgit2's clean filters, for line endings and `ident`, the
 //! step libgit2's diff applies before it compares a working-tree file. git2 cleans
-//! only on the way to writing an object, so the three filter-list calls are declared
-//! here against the libgit2 git2 links.
+//! only on the way to writing an object, so this goes to `filter_list`.
 
-use std::ffi::{CString, c_char, c_int};
 use std::ops::Range;
 use std::path::Path;
-use std::ptr;
 
-use git2::{AttrCheckFlags, AttrValue, Binding, Repository};
-use libgit2_sys::{git_blob, git_buf, git_buf_dispose, git_repository};
+use git2::{AttrCheckFlags, AttrValue, Repository};
 
 use crate::error::TrunkError;
+use crate::filter_list::{ALLOW_UNSAFE, FilterList};
 use crate::line_origin::Refusal;
-
-/// libgit2's opaque `git_filter_list`.
-#[repr(C)]
-struct RawFilterList {
-    _private: [u8; 0],
-}
-
-/// `GIT_FILTER_TO_ODB` of `git_filter_mode_t`, the clean direction.
-const TO_ODB: c_int = 1;
-/// `GIT_FILTER_ALLOW_UNSAFE`. libgit2's diff passes it (`diff_file.c`), and without it
-/// `core.safecrlf` makes the clean of an irreversible file fail.
-const ALLOW_UNSAFE: u32 = 1;
-
-// From libgit2's `include/git2/filter.h`, which libgit2-sys does not declare. The
-// compiler cannot check these against a libgit2 bump, so the fixture tests below,
-// which compare the result with the user's git, are their guard.
-unsafe extern "C" {
-    fn git_filter_list_load(
-        filters: *mut *mut RawFilterList,
-        repo: *mut git_repository,
-        blob: *mut git_blob,
-        path: *const c_char,
-        mode: c_int,
-        flags: u32,
-    ) -> c_int;
-    fn git_filter_list_apply_to_buffer(
-        out: *mut git_buf,
-        filters: *mut RawFilterList,
-        input: *const c_char,
-        in_len: usize,
-    ) -> c_int;
-    fn git_filter_list_free(filters: *mut RawFilterList);
-}
-
-/// A loaded filter list, freed when it drops. libgit2 loads none, a null list, for
-/// a path no filter applies to.
-struct FilterList(*mut RawFilterList);
-
-impl FilterList {
-    fn load(repo: &Repository, path: &str) -> Result<Self, TrunkError> {
-        let path = CString::new(path)
-            .map_err(|_| TrunkError::new("invalid_path", "a path cannot hold a NUL byte"))?;
-        let mut list = ptr::null_mut();
-        // SAFETY: `repo.raw()` is a live repository for the borrow, `path` outlives the
-        // call, a null blob is allowed, and libgit2 writes `list` only on success.
-        let code = unsafe {
-            git_filter_list_load(
-                &raw mut list,
-                repo.raw(),
-                ptr::null_mut(),
-                path.as_ptr(),
-                TO_ODB,
-                ALLOW_UNSAFE,
-            )
-        };
-        if code < 0 {
-            return Err(git2::Error::last_error(code).into());
-        }
-        Ok(Self(list))
-    }
-
-    fn apply(&self, raw: &[u8]) -> Result<Vec<u8>, TrunkError> {
-        if self.0.is_null() {
-            return Ok(raw.to_vec());
-        }
-        let mut out = git_buf {
-            ptr: ptr::null_mut(),
-            reserved: 0,
-            size: 0,
-        };
-        // SAFETY: the list is live until `self` drops, `raw` is valid for its length,
-        // and `out` starts as libgit2's empty buffer.
-        let code = unsafe {
-            git_filter_list_apply_to_buffer(&raw mut out, self.0, raw.as_ptr().cast(), raw.len())
-        };
-        let text = if code < 0 || out.ptr.is_null() {
-            Vec::new()
-        } else {
-            // SAFETY: on success libgit2 filled `out` with `size` initialised bytes.
-            unsafe { std::slice::from_raw_parts(out.ptr.cast::<u8>(), out.size) }.to_vec()
-        };
-        // SAFETY: `out` was filled by libgit2 or is still empty, and is disposed once.
-        unsafe { git_buf_dispose(&raw mut out) };
-        if code < 0 {
-            return Err(git2::Error::last_error(code).into());
-        }
-        Ok(text)
-    }
-}
-
-impl Drop for FilterList {
-    fn drop(&mut self) {
-        // SAFETY: the list came from `git_filter_list_load` and is freed once. libgit2
-        // accepts a null list.
-        unsafe { git_filter_list_free(self.0) };
-    }
-}
 
 /// `raw`, the bytes of the working-tree file at `path`, as Git would store them, or
 /// why libgit2 cannot clean them as the user's git does.
@@ -131,7 +31,7 @@ pub fn cleaned(
     if names_a_value(repo, path, "working-tree-encoding")? {
         return Ok(Err(Refusal::WorkingTreeEncoding));
     }
-    let text = FilterList::load(repo, path)?.apply(raw)?;
+    let text = FilterList::load(repo, path, ALLOW_UNSAFE)?.apply(raw)?;
     if is_set(repo, path, "ident")? && cleans_ident_differently(raw, &text) {
         return Ok(Err(Refusal::IdentCleanedDifferently));
     }
@@ -249,6 +149,7 @@ mod tests {
     use super::cleaned;
     use crate::line_origin::Refusal;
     use crate::test_repo::{commit_files, fixture};
+    use crate::working_tree_diff::index_to_working_tree;
 
     fn configure(repo: &Repository, attributes: &str) {
         let mut config = repo.config().unwrap();
@@ -275,7 +176,7 @@ mod tests {
     /// The id libgit2's working-tree diff reports for `path`, which it fills in only
     /// once the patch loads the file, as the views' patches do.
     fn diff_id(repo: &Repository, path: &str) -> Oid {
-        let diff = repo.diff_index_to_workdir(None, None).unwrap();
+        let diff = index_to_working_tree(repo, &mut git2::DiffOptions::new()).unwrap();
         let delta = diff
             .deltas()
             .position(|delta| delta.new_file().path() == Some(Path::new(path)))

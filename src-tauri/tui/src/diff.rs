@@ -8,6 +8,7 @@ use trunk_git::diff::{
     unstaged_view_diff, workdir_diff_opts,
 };
 use trunk_git::error::TrunkError;
+use trunk_git::working_tree_diff::tree_to_working_tree;
 
 use crate::detail::{Changeset, RepoPath};
 
@@ -129,10 +130,11 @@ fn diff_of<'r>(
             &repo.find_commit(*oid)?,
             &DiffRequestOptions::default(),
         ),
-        Changeset::Conflicted => Ok(repo.diff_tree_to_workdir(
+        Changeset::Conflicted => tree_to_working_tree(
+            repo,
             head_tree(repo)?.as_ref(),
-            Some(&mut workdir_diff_opts(file_path.as_bytes())),
-        )?),
+            &mut workdir_diff_opts(file_path.as_bytes()),
+        ),
         Changeset::Unstaged => unstaged_view_diff(repo, file_path.as_bytes(), &view_options()),
         Changeset::Staged => staged_diff(repo, &view_options()),
     }

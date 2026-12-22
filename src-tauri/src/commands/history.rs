@@ -8,6 +8,7 @@ use trunk_git::error::TrunkError;
 use trunk_git::graph_input::GraphSnapshot;
 use trunk_git::search::{self, Query, SearchResult};
 use trunk_git::types::GraphCommit;
+use trunk_git::working_tree_diff::index_to_working_tree;
 
 #[derive(Debug, Serialize, Clone)]
 pub struct GraphResponse {
@@ -243,7 +244,7 @@ pub fn wip_diff_stats_inner(path: &str, state_map: &OpenRepos) -> Result<DiffSta
     unstaged_opts.include_untracked(true);
     unstaged_opts.recurse_untracked_dirs(true);
     unstaged_opts.show_untracked_content(true);
-    let unstaged = repo.diff_index_to_workdir(None, Some(&mut unstaged_opts))?;
+    let unstaged = index_to_working_tree(&repo, &mut unstaged_opts)?;
 
     let mut changed_paths = std::collections::HashSet::new();
     for delta in staged.deltas().chain(unstaged.deltas()) {

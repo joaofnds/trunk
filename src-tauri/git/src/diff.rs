@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use crate::error::TrunkError;
 use crate::renames::{Sides, paired_diff};
+use crate::working_tree_diff::index_to_working_tree;
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -192,7 +193,7 @@ pub fn unstaged_view_diff<'r>(
 
     let mut opts = workdir_diff_opts(file_path);
     apply_request_options(&mut opts, options);
-    Ok(repo.diff_index_to_workdir(None, Some(&mut opts))?)
+    index_to_working_tree(repo, &mut opts)
 }
 
 /// Which side of a hunk a line is on.

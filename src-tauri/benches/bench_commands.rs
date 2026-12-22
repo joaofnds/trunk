@@ -704,7 +704,9 @@ fn bench_calibration_worktree(c: &mut Criterion) {
 fn measure_worktree_calibration(path: &std::path::Path) -> (usize, usize) {
     let repo = git2::Repository::open(path).unwrap();
     let statuses = repo.statuses(None).unwrap();
-    let diff = repo.diff_index_to_workdir(None, None).unwrap();
+    let diff =
+        trunk_git::working_tree_diff::index_to_working_tree(&repo, &mut git2::DiffOptions::new())
+            .unwrap();
     (statuses.len(), diff.deltas().len())
 }
 
@@ -731,7 +733,9 @@ fn bench_calibration_staging(c: &mut Criterion) {
 
 fn measure_staging_calibration(path: &std::path::Path) {
     let repo = git2::Repository::open(path).unwrap();
-    let diff = repo.diff_index_to_workdir(None, None).unwrap();
+    let diff =
+        trunk_git::working_tree_diff::index_to_working_tree(&repo, &mut git2::DiffOptions::new())
+            .unwrap();
 
     repo.apply(&diff, git2::ApplyLocation::Index, None).unwrap();
 }
