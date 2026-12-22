@@ -78,7 +78,7 @@ interface Props {
 	showInvisibles: boolean;
 	wordWrap: boolean;
 	selectedHunkKey: string | null;
-	selectedLineIndices: Set<number>;
+	selectedLineIndices: ReadonlySet<number>;
 	selectedCount: number;
 	selectedChangeCount: number;
 	reviewFilter: ReviewFilter;

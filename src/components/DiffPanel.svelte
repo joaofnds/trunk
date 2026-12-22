@@ -1,24 +1,19 @@
 <script lang="ts">
-import { flushSync, onDestroy, type Snippet, untrack } from "svelte";
-import { BlameColumn } from "../lib/blame-column.svelte.js";
+import { flushSync, type Snippet } from "svelte";
 import { showBlockSourceMenu } from "../lib/block-source-menu.js";
 import type {
 	CommitDetail,
 	DiffLine,
-	DiffStatus,
 	FileDiff,
 	Review,
 	Side,
 	Thread,
 } from "../lib/command-replies.js";
 import type { PanelDiffKind } from "../lib/comment-matching.js";
-import { ask } from "../lib/dialog.js";
-import {
-	buildDiffAnchor,
-	hunkSelectableIndices,
-	resolveSide,
-	sourceLineRange,
-} from "../lib/diff-anchor.js";
+import { resolveSide, sourceLineRange } from "../lib/diff-anchor.js";
+import { DiffAuthors } from "../lib/diff-authors.svelte.js";
+import { DiffCommenting } from "../lib/diff-commenting.svelte.js";
+import { onDiffKeys } from "../lib/diff-keys.js";
 import type { DiffNav } from "../lib/diff-nav.js";
 import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import type {
@@ -26,60 +21,38 @@ import type {
 	DiffComposer,
 	ReadingLine,
 } from "../lib/diff-rows.js";
-import { isChange, splitSide, takesNewComment } from "../lib/diff-utils.js";
+import { DiffStaging } from "../lib/diff-staging.svelte.js";
+import { isChange, takesNewComment } from "../lib/diff-utils.js";
 import { showDiffViewMenu, type ViewToggle } from "../lib/diff-view-menu.js";
 import { reportErrorToast } from "../lib/error-report.js";
 import type { PressTarget } from "../lib/file-history-visit.svelte.js";
 import { displayPath, fileKey } from "../lib/file-status.js";
 import { findScope } from "../lib/find-scope.js";
-import {
-	buildFullFileAnchor,
-	fileSelectableIndices,
-} from "../lib/full-file-anchor.js";
 import { HunkContext } from "../lib/hunk-context.svelte.js";
-import { isTrunkError, safeInvoke } from "../lib/invoke.js";
-import { focusInEditable, keyChord } from "../lib/keyboard.js";
-import { GitLineAuthors, type LineAuthor } from "../lib/line-author.js";
-import { LineCredit } from "../lib/line-credit.svelte.js";
-import { unstagedChangeOf } from "../lib/local-changes.js";
-import {
-	DISCARD,
-	machineConnections,
-	reportWriteFailure,
-	STAGING,
-	UNSTAGING,
-} from "../lib/machine-connections.svelte.js";
+import type { LineAuthor } from "../lib/line-author.js";
+import { hunkKey, LineSelection } from "../lib/line-selection.svelte.js";
+import { machineConnections } from "../lib/machine-connections.svelte.js";
 import { type BlockSource, isMarkdownPath } from "../lib/markdown.js";
-import { RememberedLineAuthors } from "../lib/remembered-line-authors.js";
 import { afterRev, beforeRev } from "../lib/rev-spec.js";
-import {
-	askToDiscardComment,
-	deleteDraft,
-} from "../lib/review-comment-actions.js";
-import {
-	createReviewComposerSession,
-	type ReviewComposerSession,
-	type ReviewComposerTarget,
-	reviewComposerTargetsEqual,
-	type ThreadEditorSession,
+import type {
+	ReviewComposerSession,
+	ReviewComposerTarget,
+	ThreadEditorSession,
 } from "../lib/review-editors.svelte.js";
 import { tallyBadgeThreads } from "../lib/review-filter.js";
-import { sameData } from "../lib/same-data.js";
 import {
 	type DiffSides,
 	type ShownFile,
 	selectedLines,
 	shownFileOf,
 } from "../lib/shown-file.js";
+import { SourceJump } from "../lib/source-jump.svelte.js";
 import { ThreadFolds } from "../lib/thread-folds.svelte.js";
-import { showToast } from "../lib/toast.svelte.js";
 import type {
 	ContentMode,
-	DiffRequestOptions,
 	LayoutMode,
 	RenderMode,
 	ReviewFilter,
-	ShownHunk,
 } from "../lib/types.js";
 import type {
 	StagingAction,
@@ -130,8 +103,8 @@ interface Props {
 	onloadfullfile?: (filePath: string) => Promise<FileDiff | null>;
 	takesComments: boolean;
 	reviewFilter: ReviewFilter;
-	activeReviewId?: string | null;
 	/** The review a new comment lands in; null when submitting starts one. */
+	activeReviewId?: string | null;
 	/** The active review's id and title, for the composer to name. */
 	activeReview?: Pick<Review, "id" | "title" | "pending_count"> | null;
 	viewComments?: Thread[];
@@ -202,7 +175,69 @@ let {
 	onlinehistory,
 	headCommit = null,
 }: Props = $props();
-const connections = machineConnections();
+let panel: HTMLDivElement;
+let find = $state<DiffFind | null>(null);
+let composer = $state<CommentComposer | null>(null);
+let diffNav = $state<DiffNav | null>(null);
+let renderedView = $state<RenderedDiff | null>(null);
+let fullFileView = $state<FullFileView | null>(null);
+// Navigation's handle, from whichever virtualized view is mounted.
+const nav = $derived<DiffNav | null>(diffNav ?? fullFileView);
+
+// One fold state for as long as the diff stays open, so a thread the reader
+// folded, or a jump opened, stays that way across layouts, content modes and
+// files, and under the no-changes note, which has no view of its own.
+const folds = new ThreadFolds();
+let collapsedFiles = $derived.by(() => {
+	void sourceFiles;
+	return new Set<string>();
+});
+
+// The toolbar names the selected file's status and, for a rename, where it came
+// from. Both live on the diff itself, so the header reads them from the same
+// list the viewer renders.
+const selectedPath = $derived(
+	selectedKey === null ? null : displayPath(selectedKey),
+);
+const selectedFile = $derived(
+	selectedKey === null
+		? undefined
+		: sourceFiles.find((file) => fileKey(file) === selectedKey),
+);
+// A file opened whole shows its content rather than a change, so it names no
+// status.
+const selectedStatus = $derived(
+	diffKind === "current_file" ? null : (selectedFile?.status ?? null),
+);
+// Review anchors and auxiliary previews store paths as UTF-8 text.
+const byteEscapedPath = $derived(
+	Boolean(selectedFile?.path_bytes || selectedFile?.old_path_bytes),
+);
+const shownFile = $derived(
+	selectedFile
+		? shownFileOf(diffSides(), selectedFile, {
+				ofCommit: diffKind === "commit" && compareBaseOid == null,
+			})
+		: null,
+);
+const sourceSubject = $derived(
+	JSON.stringify([
+		repoPath,
+		diffKind,
+		selectedKey,
+		diffKind === "commit" ? commitDetail?.oid : null,
+		{ compareBaseOid },
+	]),
+);
+
+// A current-file view is the whole file by definition: there is no diff to show
+// hunks of, so the user's hunk/full preference has nothing to choose between and
+// the selection gestures full-file mode carries are the only ones that apply.
+// The stored preference is left alone, so leaving this view restores it.
+const effectiveContentMode = $derived(
+	diffKind === "current_file" ? "full" : contentMode,
+);
+
 const context = $derived.by((): HunkContext | undefined => {
 	const file = selectedFile;
 	const read = onloadfullfile;
@@ -215,17 +250,8 @@ const context = $derived.by((): HunkContext | undefined => {
 	)
 		return;
 
-	const owner = new HunkContext(file, read, (index, by) => {
-		if (context !== owner || selectedHunkKey !== `${file.path}-${index}`)
-			return;
-
-		stopDrag();
-		selectedLineIndices = new Set(
-			Array.from(selectedLineIndices, (i) => i + by).filter((i) => i >= 0),
-		);
-		if (lastClickedIndex !== null)
-			lastClickedIndex =
-				lastClickedIndex + by < 0 ? null : lastClickedIndex + by;
+	const owner = new HunkContext(file, read, (hunkIndex, by) => {
+		if (context === owner) selection.shift({ path: file.path, hunkIndex }, by);
 	});
 	return owner;
 });
@@ -238,20 +264,135 @@ const fileDiffs = $derived.by(() => {
 		: sourceFiles.map((file) => (file === context?.file ? expanded : file));
 });
 
-/** The write each staging action sends, as the band names it when its
- *  connection ends before it is answered. */
-const WRITES = { stage: STAGING, unstage: UNSTAGING, discard: DISCARD };
+const takesComments = $derived(reviewAllowsComments && !byteEscapedPath);
+const isMerge = $derived((commitDetail?.parent_oids.length ?? 0) > 1);
+// Whether a selected line can take a new comment here, as the hunk's Comment
+// action can.
+const linesTakeComments = $derived(takesComments && !isMerge);
 
-let hunkOperationInFlight = $state(false);
+const selection: LineSelection = new LineSelection({
+	readLoaded: () => void [sourceFiles, context],
+	files: () => fileDiffs,
+	selects: selectsLine,
+	split: () => diffPreferences.layoutMode === "split",
+	stretchComment: (place) => comments.stretchTo(place),
+	commenting: () => comments.mode === "diff",
+	leaveComment: () => comments.leave(),
+});
+const comments: DiffCommenting = new DiffCommenting({
+	selection,
+	repoPath: () => repoPath,
+	kind: () => diffKind,
+	commit: () => commitDetail,
+	compareBaseOid: () => compareBaseOid ?? null,
+	filePath: () => selectedPath,
+	files: () => fileDiffs,
+	session: () => composerSession,
+	target: () => composerTarget,
+	reviewId: () => activeReviewId,
+	composer: () => composer,
+	readWhole,
+	onclosed: clearSelection,
+});
+const staging = new DiffStaging({
+	connections: machineConnections(),
+	selection,
+	repoPath: () => repoPath,
+	kind: () => diffKind,
+	files: () => sourceFiles,
+	context: () => context,
+	options: () => diffPreferences.requestOptions(contentMode),
+	onaction: (filePath, side) => onstagingaction?.(filePath, side),
+});
+// A stash shown on its own is saved work the diff already names, so it leads to
+// no change.
+const authors = new DiffAuthors({
+	preferences: () => diffPreferences,
+	repoPath: () => repoPath,
+	kind: () => diffKind,
+	subject: () => sourceSubject,
+	files: () => sourceFiles,
+	selected: () => selectedFile,
+	sides: diffSides,
+	showsChanges: () =>
+		onopencredit !== undefined &&
+		!(commitDetail?.is_stash === true && compareBaseOid == null),
+	headCommit: () => headCommit,
+	refreshToken: () => refreshToken,
+});
+const jump = new SourceJump({
+	subject: () => sourceSubject,
+	files: () => fileDiffs,
+	nav: () => nav,
+	rendered: () =>
+		diffPreferences.renderMode === "rendered" &&
+		selectedPath !== null &&
+		isMarkdownPath(selectedPath),
+});
+const renderMode = $derived(
+	jump.showsSource || byteEscapedPath ? "source" : diffPreferences.renderMode,
+);
 
-let panel: HTMLDivElement;
-let find = $state<DiffFind | null>(null);
+const diffComposer = $derived<DiffComposer | null>(
+	comments.place && { place: comments.place, card: composerCard },
+);
+// The selected file's threads, counted by state for the badge in its header.
+const selectedFileTally = $derived(
+	selectedPath === null
+		? null
+		: tallyBadgeThreads(
+				viewComments.filter(
+					(thread) =>
+						thread.anchor?.file_path === selectedPath ||
+						thread.content_pin?.file_path === selectedPath,
+				),
+				reviewFilter,
+			),
+);
+// Where the selection's actions sit: its last line, from the press that starts
+// the range, while no comment on lines is open. It offers a comment where one
+// would take the selected lines, and their history where a commit holds them.
+const selectionActions = $derived.by(() => {
+	const { shown } = selection;
+	if (comments.mode === "diff" || !shown || selection.lines.size === 0)
+		return null;
 
-function focusDiff() {
-	panel
-		.querySelector<HTMLElement>(".exact-virtual-viewport")
-		?.focus({ preventScroll: true });
-}
+	const { file } = shown;
+	const places = [...selection.lines];
+	const lines = places.map((i) => shown.lines[i]);
+	const commentCount =
+		linesTakeComments && comments.takesLines(file, lines)
+			? spanOf(sourceLineRange(resolveSide(file.status, lines), lines))
+			: null;
+	const history = linesHistory(file, lines);
+	if (commentCount === null && history === null) return null;
+
+	return {
+		hunkKey: hunkKey(shown),
+		lineIndex: Math.max(...places),
+		commentCount,
+		history,
+		held: selection.held,
+	};
+});
+
+onDiffKeys({
+	active: () => keysActive,
+	letGo,
+	comment: () => {
+		// The range a held press is dragging is not final until the release.
+		if (selectionActions?.commentCount == null || selection.held) return false;
+
+		commentOnSelection();
+		return true;
+	},
+	step: (direction) => (nav ?? renderedView)?.step(direction),
+});
+
+$effect(() => {
+	void fileDiffs;
+	fullFileView?.clearSelection();
+});
 
 export function openFind() {
 	find?.openFind();
@@ -263,171 +404,11 @@ export function readingLine(): ReadingLine | null {
 	return nav?.readingLine() ?? null;
 }
 
-let diffNav = $state<DiffNav | null>(null);
-let renderedView = $state<RenderedDiff | null>(null);
-
-// One fold state for as long as the diff stays open, so a thread the reader
-// folded, or a jump opened, stays that way across layouts, content modes and
-// files, and under the no-changes note, which has no view of its own.
-const folds = new ThreadFolds();
-
-// A selection names lines by their index in the diff it was made on, so each part
-// of it starts over when the diff reloads or leaves its expanded view.
-// An effect clearing it would run
-// only after everything derived from it had read the old indices against the new
-// diff, past the end of a hunk that shrank.
-let selectedHunkKey = $derived.by((): string | null => {
-	sourceFiles;
-	context;
-	return null;
-});
-let selectedLineIndices = $derived.by((): Set<number> => {
-	sourceFiles;
-	context;
-	return new Set();
-});
-let lastClickedIndex = $derived.by((): number | null => {
-	sourceFiles;
-	context;
-	return null;
-});
-let selectedCount = $derived(selectedLineIndices.size);
-// A comment's selection can hold context lines, which staging leaves alone.
-const selectedChanges = $derived.by((): number[] => {
-	const lines = selectedHunkLines();
-	return Array.from(selectedLineIndices).filter(
-		(i) => lines[i] !== undefined && isChange(lines[i]),
-	);
-});
-
-// Drag-to-select state. A drag paints selection across contiguous lines within a
-// single hunk: the start line's current state picks the mode (start unselected →
-// the drag selects, start selected → it deselects), then each line the cursor
-// enters fills the range [anchor..current] against the snapshot taken at drag start.
-// The pointer is followed by a document listener that lives only as long as the
-// drag, and its `e.buttons === 1` guard makes a drag that never saw its release inert.
-let dragMode: "add" | "remove" = "add";
-let dragAnchorIndex: number | null = null;
-let dragBaseSet: Set<number> | null = null;
-let dragHunkLines: DiffLine[] | null = null;
-let dragHunkKey: string | null = null;
-// In the split layout a drag stays on the side it started from, so a removed
-// line's drag never paints the added lines beside it.
-let dragSide: Side | null = null;
-// Reactive, so the selection's actions let the pointer through to the
-// lines under it while the press that is making the selection is held.
-let pressHeld = $state(false);
-
-let collapsedFiles = $derived.by(() => {
-	sourceFiles;
-	return new Set<string>();
-});
-
-// Commit-diff comment composer host state. `commitOid` and `isMerge`
-// derive from the threaded commitDetail; the composer opens for a specific
-// (file, hunk) when the user clicks the Comment affordance.
-//
-// Working-tree (unstaged) commenting: the anchor's commit_oid is the
-// get-or-create snapshot OID returned by ensure_working_tree_snapshot, not a
-// commitDetail oid (commitDetail is null for the working tree). Scope commitOid
-// to the mode so a stale snapshot oid can never leak into staged/commit views.
-let workingTreeSnapshotOid = $state<string | null>(null);
-const commitOid = $derived(
-	diffKind === "unstaged"
-		? (workingTreeSnapshotOid ?? "")
-		: (commitDetail?.oid ?? ""),
-);
-const isMerge = $derived((commitDetail?.parent_oids.length ?? 0) > 1);
-// The toolbar names the selected file's status and, for a rename, where it came
-// from. Both live on the diff itself, so the header reads them from the same
-// list the viewer renders.
-const selectedPath = $derived(
-	selectedKey === null ? null : displayPath(selectedKey),
-);
-const selectedFile = $derived(
-	selectedKey === null
-		? undefined
-		: sourceFiles.find((file) => fileKey(file) === selectedKey),
-);
-const shownFile = $derived(
-	selectedFile
-		? shownFileOf(diffSides(), selectedFile, {
-				ofCommit: diffKind === "commit" && compareBaseOid == null,
-			})
-		: null,
-);
-// Review anchors and auxiliary previews store paths as UTF-8 text.
-const byteEscapedPath = $derived(
-	Boolean(selectedFile?.path_bytes || selectedFile?.old_path_bytes),
-);
-const takesComments = $derived(reviewAllowsComments && !byteEscapedPath);
-// Whether a selected line can take a new comment here, as the hunk's Comment
-// action can.
-const linesTakeComments = $derived(takesComments && !isMerge);
-// A file opened whole shows its content rather than a change, so it names no
-// status.
-const selectedStatus = $derived(
-	diffKind === "current_file" ? null : (selectedFile?.status ?? null),
-);
-const localComposerSession = createReviewComposerSession();
-const activeComposerSession = $derived(composerSession ?? localComposerSession);
-const defaultComposerTarget = $derived.by((): ReviewComposerTarget => {
-	if (diffKind === "commit")
-		return {
-			context: "normal",
-			kind: "commit",
-			commitOid: commitDetail?.oid ?? null,
-			compareBaseOid: compareBaseOid ?? null,
-			filePath: selectedPath,
-		};
-	return {
-		context: "normal",
-		kind: diffKind,
-		commitOid: null,
-		compareBaseOid: null,
-		filePath: selectedPath,
-	};
-});
-const activeComposerTarget = $derived(composerTarget ?? defaultComposerTarget);
-const composerTargetMatches = $derived(
-	activeComposerSession.target === null ||
-		reviewComposerTargetsEqual(
-			activeComposerSession.target,
-			activeComposerTarget,
-		),
-);
-const composerOpen = $derived(
-	activeComposerSession.mode === "diff" && composerTargetMatches,
-);
-const composerReviewId = $derived(activeComposerSession.originatingReviewId);
-// The diff-path capture is built ONCE, synchronously, when the composer opens (range +
-// excerpt from the hunk) and injected as a stable `captured` result — NOT derived
-// reactively from selectedLineIndices. The commit_oid is left empty here and filled at
-// submit by resolveCommentCommitOid. Capturing up-front keeps the range immune to a
-// later selection clear (e.g. a repo-changed-driven diff refetch), which otherwise
-// recomputed it over an emptied selection → Math.min(...[]) = Infinity.
-const diffCaptured = $derived(
-	composerOpen ? activeComposerSession.captured : null,
-);
-let composer = $state<CommentComposer | null>(null);
-
-// Full-file capture host state. The selection lives in FullFileView;
-// the host receives the chosen flat indices on the Comment affordance click and
-// builds the captured FullFile anchor + plain excerpt via buildFullFileAnchor,
-// then reuses CommentComposer with that injected result. Merge commits ARE valid
-// here, so there is no isMerge guard, unlike the diff path.
-let fullFileView = $state<FullFileView | null>(null);
-// Navigation's handle, from whichever virtualized view is mounted.
-const nav = $derived<DiffNav | null>(diffNav ?? fullFileView);
-const sourceSubject = $derived(
-	JSON.stringify([
-		repoPath,
-		diffKind,
-		selectedKey,
-		diffKind === "commit" ? commitDetail?.oid : null,
-		{ compareBaseOid },
-	]),
-);
+/** Scrolls to a thread and opens it, since the reader asked to read it. */
+export function jumpToThread(thread: Thread, line: number, side: Side) {
+	flushSync(() => folds.open(thread));
+	jump.to({ line, side, threadId: thread.id });
+}
 
 function diffSides(): DiffSides {
 	return {
@@ -442,174 +423,12 @@ function diffSides(): DiffSides {
 				: afterRev(diffKind, commitDetail?.oid ?? ""),
 	};
 }
-// The credit and the column hold what the reader chose, so they are built anew
-// only when the repository or the way to show a change comes or goes. A parent
-// that hands its props through one object signals every prop when any moves,
-// and a derived passes a change on only when its value changes. A stash shown
-// on its own is saved work the diff already names, so it offers neither.
-const standaloneStash = $derived(
-	commitDetail?.is_stash === true && compareBaseOid == null,
-);
-const showsChanges = $derived(onopencredit !== undefined && !standaloneStash);
-const authorsRepo = $derived(repoPath);
-const detection = $derived(diffPreferences.blameDetection(authorsRepo));
-const ignoreLists = $derived(diffPreferences.ignoreLists(authorsRepo));
-/** How many versions of files keep who wrote their lines, for a reader
- *  returning to one. */
-const VERSIONS_KEPT = 20;
-const authors = $derived(
-	new RememberedLineAuthors(
-		new GitLineAuthors(authorsRepo, () => ({ ignoreLists, detection })),
-		VERSIONS_KEPT,
-	),
-);
-const credit = $derived(
-	showsChanges
-		? new LineCredit({
-				authors,
-				enabled: () => diffPreferences.lineCredit,
-				sides: diffSides,
-				ignoreWhitespace: () => diffPreferences.ignoreWhitespace,
-				capacity: VERSIONS_KEPT,
-				leaveListsOut,
-			})
-		: null,
-);
-const blame = $derived(
-	showsChanges
-		? new BlameColumn({
-				authors,
-				sides: diffSides,
-				ignoreWhitespace: () => diffPreferences.ignoreWhitespace,
-			})
-		: null,
-);
-const offersBlame = $derived(blame !== null);
 
-$effect(() => {
-	void sourceSubject;
-	untrack(() => {
-		credit?.clear();
-		blame?.close();
-	});
-});
-
-// A reload can change what the index and the working tree hold under the same
-// diff, so nothing read before it still holds.
-$effect(() => {
-	const files = sourceFiles;
-	untrack(() => {
-		void files;
-		authors.forget();
-		credit?.forget();
-	});
-});
-
-// What the working tree changes in each file shown whole, so the credit reads
-// again once staging moves a line between changes. A refresh keeps the last
-// read until a newer one differs, so a write elsewhere in the repository leaves
-// the credit and the blame column as they are. The read follows deriveds of the
-// props, so a parent that signals every prop at once asks git nothing.
-let unstagedChanges = $state.raw<ReadonlyMap<string, FileDiff | null>>(
-	new Map(),
-);
-const NO_FILES: readonly FileDiff[] = [];
-const wholeFiles = $derived(
-	diffKind === "current_file" ? sourceFiles : NO_FILES,
-);
-const writes = $derived(refreshToken);
-
-$effect(() => {
-	void writes;
-	const files = wholeFiles;
-	const repo = authorsRepo;
-	let current = true;
-	untrack(() => keepOnly(files));
-
-	for (const { path } of files)
-		unstagedChangeOf(repo, path).then(
-			(change) => {
-				if (!current || sameData(unstagedChanges.get(path), change)) return;
-				unstagedChanges = new Map(unstagedChanges).set(path, change);
-			},
-			(error) => {
-				if (current)
-					reportErrorToast(error, "Could not read the unstaged change");
-			},
-		);
-
-	return () => {
-		current = false;
-	};
-});
-
-/** Drops what was read of any file `files` no longer hold. */
-function keepOnly(files: readonly FileDiff[]) {
-	const paths = new Set(files.map(({ path }) => path));
-	const kept = [...unstagedChanges].filter(([path]) => paths.has(path));
-	if (kept.length < unstagedChanges.size) unstagedChanges = new Map(kept);
+function focusDiff() {
+	panel
+		.querySelector<HTMLElement>(".exact-virtual-viewport")
+		?.focus({ preventScroll: true });
 }
-
-// The blame options change who git credits for every line, the whitespace
-// setting changes which lines an uncommitted change wrote, a commit moves what
-// the index held into HEAD while the diff stays the same, and staging moves a
-// line of a file shown whole from the unstaged change to the staged one, so
-// nothing read before any of them still holds. A commit's own diff reads no
-// local version.
-const localHead = $derived(diffKind === "commit" ? null : headCommit);
-$effect(() => {
-	void detection;
-	void ignoreLists;
-	void diffPreferences.ignoreWhitespace;
-	void localHead;
-	void unstagedChanges;
-	untrack(() => {
-		authors.forget();
-		credit?.reread();
-	});
-});
-
-// The blame column is one choice for every diff, so it opens and closes here
-// with the toolbar of any other, and reads again with everything the credit
-// does.
-$effect(() => {
-	const column = blame;
-	const file = diffPreferences.blameColumn ? blamedFile : undefined;
-	void detection;
-	void ignoreLists;
-	void diffPreferences.ignoreWhitespace;
-	void localHead;
-	void unstagedChanges;
-	untrack(() => {
-		if (file) void column?.open(file);
-		else column?.close();
-	});
-});
-
-// The credit answers the first line the reader points at as soon as they do, so
-// the open file is read before they get there, and again whenever nothing read
-// of it holds anymore. A file shown whole waits for its unstaged change, which
-// it is read again for once known.
-const readsAhead = $derived(
-	selectedFile !== undefined &&
-		(diffKind !== "current_file" || unstagedChanges.has(selectedFile.path)),
-);
-$effect(() => {
-	const file = readsAhead ? selectedFile : undefined;
-	const reader = credit?.enabled ? credit : null;
-	void detection;
-	void ignoreLists;
-	void diffPreferences.ignoreWhitespace;
-	void localHead;
-	void unstagedChanges;
-	untrack(() => {
-		if (file) void reader?.readAhead(file);
-	});
-});
-
-/** The file the blame column credits: the one selected, or, where the diff
- *  shows several, the one holding the line the reader chose. */
-const blamedFile = $derived(selectedFile ?? credit?.chosenLine?.file);
 
 function openCredit(author: LineAuthor) {
 	if (shownFile !== null) onopencredit?.(author, shownFile);
@@ -623,305 +442,26 @@ function pressFileHistory() {
 	if (shownFile !== null) onfilehistory?.(shownFile);
 }
 
-function retryBlame() {
-	if (blame?.status.kind === "failed" && blame.status.listRefused)
-		leaveListsOut();
-	else if (blame?.file) void blame.open(blame.file);
-}
-
-/** Blames without the ignore lists in this repository, as the reader asks where
- *  git refused one. */
-function leaveListsOut() {
-	diffPreferences.leaveIgnoreListsOut(authorsRepo);
-}
-
 /** Shows the More menu: the view's `toggles`, and the blame options where the
  *  diff can blame. */
 async function showMore(anchor: DOMRect, toggles: ViewToggle[]) {
+	const { blame, detection } = authors;
 	try {
 		await showDiffViewMenu({
 			anchor,
 			toggles,
-			blame: offersBlame
-				? {
-						detection,
-						onchange: (chosen) =>
-							diffPreferences.changeBlameDetection(authorsRepo, chosen),
-					}
-				: null,
+			blame: blame && {
+				detection,
+				onchange: (chosen) => authors.changeDetection(chosen),
+			},
 		});
 	} catch (e) {
 		reportErrorToast(e, "Could not show the view options");
 	}
 }
 
-let sourceJump = $derived.by(
-	(): {
-		pending: { startLine: number; side: Side; threadId?: string } | null;
-	} | null => {
-		void sourceSubject;
-		return null;
-	},
-);
-const renderMode = $derived(
-	sourceJump || byteEscapedPath ? "source" : diffPreferences.renderMode,
-);
-const fullFileComposerOpen = $derived(
-	activeComposerSession.mode === "full-file" && composerTargetMatches,
-);
-const fullFileComposerPath = $derived(
-	fullFileComposerOpen ? activeComposerSession.filePath : null,
-);
-const fullFileCaptured = $derived(
-	fullFileComposerOpen ? activeComposerSession.captured : null,
-);
-
-// The open composer's capture, whichever path opened it.
-const openCaptured = $derived(
-	composerOpen && diffCaptured
-		? diffCaptured
-		: fullFileComposerOpen && fullFileCaptured
-			? fullFileCaptured
-			: null,
-);
-const diffComposer = $derived<DiffComposer | null>(
-	openCaptured
-		? {
-				place: {
-					path: openCaptured.anchor.file_path,
-					side: openCaptured.anchor.side,
-					startLine: openCaptured.anchor.start_line,
-					endLine: openCaptured.anchor.end_line,
-					wholeFile: "wholeFile" in openCaptured && openCaptured.wholeFile,
-				},
-				card: composerCard,
-			}
-		: null,
-);
-
-// The selected file's threads, counted by state for the badge in its header.
-const selectedFileTally = $derived(
-	selectedPath === null
-		? null
-		: tallyBadgeThreads(
-				viewComments.filter(
-					(thread) =>
-						thread.anchor?.file_path === selectedPath ||
-						thread.content_pin?.file_path === selectedPath,
-				),
-				reviewFilter,
-			),
-);
-
-// A current-file view is the whole file by definition: there is no diff to show
-// hunks of, so the user's hunk/full preference has nothing to choose between and
-// the selection gestures full-file mode carries are the only ones that apply.
-// The stored preference is left alone, so leaving this view restores it.
-const effectiveContentMode = $derived(
-	diffKind === "current_file" ? "full" : contentMode,
-);
-
-// The current-file composer's target. The backend reads the block out of the
-// file at submit, so all it needs is the path and the range the selection
-// covers; the anchor above supplies the range and its empty commit oid is never
-// sent anywhere.
-const currentFileTarget = $derived(
-	diffKind === "current_file" && fullFileComposerPath && fullFileCaptured
-		? {
-				filePath: fullFileComposerPath,
-				startLine: fullFileCaptured.anchor.start_line,
-				endLine: fullFileCaptured.anchor.end_line,
-			}
-		: undefined,
-);
-
-async function confirmComposerReplacement(): Promise<boolean> {
-	const session = activeComposerSession;
-	const target = activeComposerTarget;
-	const reviewId = activeReviewId;
-	if (session.submitting) return false;
-	if (session.mode === null) return true;
-
-	// The panel handles discard when the card's row is outside the viewport.
-	if (!composer) {
-		if (!session.draft.valid) {
-			session.close();
-			return true;
-		}
-		const revision = session.draft.revision;
-		const path = repoPath;
-		const stillCurrent = () =>
-			session === activeComposerSession &&
-			session.draft.revision === revision &&
-			reviewComposerTargetsEqual(target, activeComposerTarget) &&
-			reviewId === activeReviewId;
-		if (!(await askToDiscardComment()) || !stillCurrent()) return false;
-		await session.settleAutosave();
-		if (!stillCurrent()) return false;
-		await deleteDraft(path).catch((error) =>
-			reportErrorToast(error, "Discard draft failed"),
-		);
-		if (!stillCurrent()) return false;
-		session.close();
-		return true;
-	}
-
-	const proceed = await composer.confirmDiscardIfDirty();
-	if (!proceed) return false;
-
-	if (
-		session !== activeComposerSession ||
-		!reviewComposerTargetsEqual(target, activeComposerTarget) ||
-		reviewId !== activeReviewId
-	)
-		return false;
-	session.close();
-	return true;
-}
-
-let disposed = false;
-onDestroy(() => {
-	disposed = true;
-});
-
-function closeComposerFor(session: ReviewComposerSession) {
-	session.close();
-	if (disposed || session !== activeComposerSession) return;
-
-	workingTreeSnapshotOid = null;
-	clearSelection();
-}
-
-const composerOnClose = $derived.by(() => {
-	const session = activeComposerSession;
-	return () => closeComposerFor(session);
-});
-
-// Open the comment composer SYNCHRONOUSLY. The composer only needs the line range,
-// which comes from the hunk. The EXPENSIVE working-tree snapshot is deferred to
-// submit (resolveCommentCommitOid) — that's what removed the click-to-open lag and
-// the .git write (+ its self-inflicted reload) during compose. Opening establishes
-// NOTHING: the draft row has no review foreign key, so the composer's first-keystroke
-// autosave always has a home, and the review is created at submit — which is what
-// makes a cancelled composer strand nothing.
-// Working-tree (unstaged) scope guard: New-side only this pass. It
-// uses the SAME resolveSide buildDiffAnchor uses, so guard and anchor agree on
-// the mixed Add+Delete → New edge case. Commit-mode + staged are NOT guarded
-// (staged anchors to the index snapshot whose parent is HEAD, so Old resolves too).
-function takesRangeComment(status: DiffStatus, lines: DiffLine[]): boolean {
-	return diffKind !== "unstaged" || resolveSide(status, lines) !== "Old";
-}
-
-async function openDiffComposer(
-	fd: FileDiff,
-	hunkIndex: number,
-	indices: Set<number>,
-): Promise<boolean> {
-	if (isMerge) return false;
-	if (indices.size === 0) return false;
-
-	const hunkLines = fd.hunks[hunkIndex]?.lines ?? [];
-	if (
-		!takesRangeComment(
-			fd.status,
-			Array.from(indices).map((i) => hunkLines[i]),
-		)
-	) {
-		showToast("Commenting on removed lines isn't supported yet", "error");
-		return false;
-	}
-	const session = activeComposerSession;
-	const target = activeComposerTarget;
-	const reviewId = activeReviewId;
-	if (!(await confirmComposerReplacement())) return false;
-	if (
-		session !== activeComposerSession ||
-		!reviewComposerTargetsEqual(target, activeComposerTarget) ||
-		reviewId !== activeReviewId
-	)
-		return false;
-
-	// commit_oid is filled at submit by resolveCommentCommitOid; the range + excerpt
-	// (all the composer renders) come from the hunk and are stable from this instant.
-	session.openDiff(
-		buildDiffAnchor("", fd, hunkIndex, indices),
-		reviewId,
-		target,
-	);
-	return true;
-}
-
-// Deferred submit-time resolution, which fixed a lag: start the review session and,
-// for the working tree, create/reuse the snapshot commit — returning the anchor's
-// commit_oid. Runs ONLY when the user submits, so opening is instant and Cancel is
-// free. Returns null on failure; the composer stays open so the draft isn't lost.
-//
-// Snapshot kind by diff (the staged/unstaged base differ — see ensure_review_snapshot):
-// - unstaged → "workdir" (HEAD→working tree); the unstaged diff's New side is the workdir.
-// - staged   → "index"   (HEAD→index); the staged diff's New side is the index, and its
-//              Old side is HEAD = the index snapshot's parent, so both sides resolve.
-// - commit   → the viewed commit's oid (no snapshot).
-const resolveCommentCommitOid = $derived.by(() => {
-	const session = activeComposerSession;
-	const target = session.target ?? activeComposerTarget;
-	const path = repoPath;
-	return async (): Promise<string | null> => {
-		if (target.kind === "commit") return target.commitOid ?? "";
-		const kind = target.kind === "staged" ? "index" : "workdir";
-		try {
-			const oid = await safeInvoke("ensure_review_snapshot", {
-				path,
-				kind,
-			});
-			if (target.kind === "unstaged" && session === activeComposerSession) {
-				workingTreeSnapshotOid = oid;
-			}
-			return oid;
-		} catch (error) {
-			reportErrorToast(error, "Failed to snapshot changes");
-			return null;
-		}
-	};
-});
-
-// Comment on the user's current line selection; says whether the composer opened.
-async function handleCommentLines(
-	filePath: string,
-	hunkIndex: number,
-): Promise<boolean> {
-	const fd = fileDiffs.find((f) => f.path === filePath);
-	if (!fd) return false;
-	return openDiffComposer(fd, hunkIndex, new Set(selectedLineIndices));
-}
-
-function selectedHunk(): {
-	file: FileDiff;
-	path: string;
-	status: DiffStatus;
-	hunkIdx: number;
-	lines: DiffLine[];
-} | null {
-	for (const fd of fileDiffs) {
-		for (const [hunkIdx, hunk] of fd.hunks.entries()) {
-			if (`${fd.path}-${hunkIdx}` === selectedHunkKey)
-				return {
-					file: fd,
-					path: fd.path,
-					status: fd.status,
-					hunkIdx,
-					lines: hunk.lines,
-				};
-		}
-	}
-	return null;
-}
-
-function selectedHunkLines(): DiffLine[] {
-	return selectedHunk()?.lines ?? [];
-}
-
-// What presses for the history of these lines, on the side of the diff they
-// are shown on, or null where they are no lines of a file.
+/** What presses for the history of these lines, on the side of the diff they
+ *  are shown on, or null where they are no lines of a file. */
 function linesHistory(
 	file: FileDiff,
 	lines: readonly DiffLine[],
@@ -934,135 +474,44 @@ function linesHistory(
 	return shown === null ? null : () => list({ kind: "lines", shown });
 }
 
-// The actions on the source lines a block of a rendered document shows: the
-// lines in the source.
+/** Shows the actions on the source lines a block of a rendered document
+ *  shows. */
 function showBlockMenu(event: MouseEvent, source: BlockSource) {
 	event.preventDefault();
-	const side = source.side === "old" ? "Old" : "New";
-	const show = () => scrollToLine(shownLineOf(source, side), source.last, side);
 
 	showBlockSourceMenu({
-		show,
+		show: () => jump.toBlock(source),
 		copies: !(window.getSelection()?.isCollapsed ?? true),
 	}).catch((error) => reportErrorToast(error, "Could not show the menu"));
 }
-
-// The first line of `source` a hunk shows, since a block of a document shown in
-// hunks can start above the context its change shows.
-function shownLineOf(source: BlockSource, side: Side): number {
-	for (let line = source.first; line <= source.last; line++)
-		if (hunkContaining(line, side) !== null) return line;
-
-	return source.first;
-}
-
-// Where the selection's actions sit: its last line, from the press that starts
-// the range, while no composer is open. It offers a comment where the composer
-// would take the selected lines, and their history where a commit holds them.
-const selectionActions = $derived.by(() => {
-	if (composerOpen) return null;
-
-	const hunk = selectedHunk();
-	if (!hunk) return null;
-	const indices = [...selectedLineIndices];
-	if (indices.length === 0) return null;
-
-	const lines = indices.map((i) => hunk.lines[i]);
-	const commentCount =
-		linesTakeComments && takesRangeComment(hunk.status, lines)
-			? spanOf(sourceLineRange(resolveSide(hunk.status, lines), lines))
-			: null;
-	const history = linesHistory(hunk.file, lines);
-	if (commentCount === null && history === null) return null;
-
-	return { ...hunk, lineIndex: Math.max(...indices), commentCount, history };
-});
 
 function spanOf(range: { start_line: number; end_line: number }): number {
 	return range.end_line - range.start_line + 1;
 }
 
-const selectionTakesComment = $derived(
-	selectionActions !== null && selectionActions.commentCount !== null,
-);
+/** A changed line selects for staging, and an unchanged one only where a
+ *  comment can be left on it or its history listed, since staging has nothing
+ *  to do with it. */
+function selectsLine(line: DiffLine): boolean {
+	return (
+		isChange(line) ||
+		(linesTakeComments && takesNewComment(diffKind, line)) ||
+		(line.origin === "Context" && onlinehistory !== undefined)
+	);
+}
 
 function commentOnSelection() {
-	if (selectionActions)
-		void handleCommentLines(selectionActions.path, selectionActions.hunkIdx);
+	if (selection.hunk)
+		void comments.openOnLines(selection.hunk, selection.lines);
 }
 
-// Whole-hunk Comment affordance: comment a hunk without first
-// selecting lines. Synthesize the hunk's selectable (non-context) indices and open
-// the composer with that stable set. Does NOT mutate the visible selection.
-async function handleCommentHunk(filePath: string, hunkIndex: number) {
-	const fd = fileDiffs.find((f) => f.path === filePath);
-	const hunk = fd?.hunks[hunkIndex];
-	if (!fd || !hunk) return;
-	await openDiffComposer(fd, hunkIndex, hunkSelectableIndices(hunk));
+function commentOnFile() {
+	if (takesComments) void comments.openOnFile();
 }
 
-// Full-file analog. NO isMerge guard (merge commits are valid for full-file),
-// NO Old-side guard (full-file is always New-side, buildFullFileAnchor). Establishes
-// nothing on open (see openDiffComposer); the EXPENSIVE working-tree snapshot stays
-// deferred to submit (resolveCommentCommitOid).
-async function openFullFileComposer(
-	fd: FileDiff,
-	indices: Set<number>,
-	wholeFile = false,
-) {
-	if (indices.size === 0) return;
-	const session = activeComposerSession;
-	const target = activeComposerTarget;
-	const reviewId = activeReviewId;
-	if (!(await confirmComposerReplacement())) return;
-	if (
-		session !== activeComposerSession ||
-		!reviewComposerTargetsEqual(target, activeComposerTarget) ||
-		reviewId !== activeReviewId
-	)
-		return;
-
-	session.openFullFile(
-		fd.path,
-		{ ...buildFullFileAnchor(commitOid, fd, indices), wholeFile },
-		reviewId,
-		target,
-	);
-}
-
-async function handleCommentFullFile(filePath: string, indices: Set<number>) {
-	const fd = fileDiffs.find((file) => file.path === filePath);
-	if (!fd) return;
-
-	await openFullFileComposer(fd, indices);
-}
-
-// The full-file selection stretched while a comment on that file is open: the
-// comment follows it and keeps its text.
-function handleExtendFullFileComment(filePath: string, indices: Set<number>) {
-	const fd = fileDiffs.find((file) => file.path === filePath);
-	if (
-		!fd ||
-		!fullFileComposerOpen ||
-		fullFileComposerPath !== filePath ||
-		activeComposerSession.submitting
-	)
-		return;
-
-	activeComposerSession.openFullFile(
-		filePath,
-		buildFullFileAnchor(commitOid, fd, indices),
-		activeReviewId,
-		activeComposerTarget,
-	);
-}
-
-async function loadFullFileForComment(
-	filePath: string,
-): Promise<FileDiff | null> {
-	if (contentMode === "full" && !loading && !payloadStale && !loadError) {
+async function readWhole(filePath: string): Promise<FileDiff | null> {
+	if (contentMode === "full" && !loading && !payloadStale && !loadError)
 		return fileDiffs.find((file) => file.path === filePath) ?? null;
-	}
 	if (!onloadfullfile) return null;
 
 	try {
@@ -1073,684 +522,81 @@ async function loadFullFileForComment(
 	}
 }
 
-// One-click whole-file Comment: comment every change in the file
-// without first selecting lines or switching to full-file view — the file-level
-// analog of "Comment Hunk". Synthesizes the file's new-side line set and reuses
-// the full-file composer path (Source=FullFile, New-side, snapshot-resolved at
-// submit). A pure-deletion file has no new side → deferred, same as the diff
-// guard. Operates on the toolbar's current `selectedPath` (like Stage File).
-async function handleCommentFile() {
-	if (!takesComments || !selectedPath) return;
-	const filePath = selectedPath;
-	const session = activeComposerSession;
-	const target = activeComposerTarget;
-	const reviewId = activeReviewId;
-
-	const fd = await loadFullFileForComment(filePath);
-	if (
-		!fd ||
-		selectedPath !== filePath ||
-		session !== activeComposerSession ||
-		!reviewComposerTargetsEqual(target, activeComposerTarget) ||
-		reviewId !== activeReviewId
-	)
-		return;
-
-	const indices = fileSelectableIndices(fd);
-	if (indices.size === 0) {
-		showToast("Commenting on removed lines isn't supported yet", "error");
-		return;
-	}
-	await openFullFileComposer(fd, indices, true);
-}
-
-function currentDiffOptions(): DiffRequestOptions {
-	return diffPreferences.requestOptions(contentMode);
-}
-
-function handleContentModeChange(mode: ContentMode) {
+function changeContentMode(mode: ContentMode) {
 	clearSelection();
 	oncontentmodechange(mode);
 }
 
-function handleLayoutModeChange(mode: LayoutMode) {
+function changeLayoutMode(mode: LayoutMode) {
 	clearSelection();
 	diffPreferences.changeLayoutMode(mode);
 }
 
-function handleRenderModeChange(mode: RenderMode) {
-	sourceJump = null;
+function changeRenderMode(mode: RenderMode) {
+	jump.end();
 	if (mode !== diffPreferences.renderMode)
 		diffPreferences.changeRenderMode(mode);
 }
 
 function clearSelection() {
-	stopDrag();
-	selectedHunkKey = null;
-	selectedLineIndices = new Set();
-	lastClickedIndex = null;
-	// Reset the full-file view's own selection state so it never goes stale across
-	// mode/layout toggles or Escape (null when not mounted in full-file mode).
+	selection.clear();
 	fullFileView?.clearSelection();
 }
 
-// The hunk whose old- or new-side span covers `startLine`, branching on `side`
-// because an Old-side anchor's line number is a parent-tree coordinate and a
-// New-side anchor's is a commit-tree coordinate.
-function hunkContaining(
-	startLine: number,
-	side: Side,
-): { path: string; hunkIdx: number; lines: DiffLine[] } | null {
-	for (const fd of fileDiffs) {
-		for (const [hunkIdx, hunk] of fd.hunks.entries()) {
-			const start = side === "Old" ? hunk.old_start : hunk.new_start;
-			const count = side === "Old" ? hunk.old_lines : hunk.new_lines;
+/** Lets go of the selected lines, or of the credited line, or of the blame
+ *  column, whichever the reader has first. */
+function letGo(): boolean {
+	const { credit, blame } = authors;
+	if (selection.lines.size > 0 || fullFileView?.hasSelection())
+		clearSelection();
+	else if (credit?.chosenLine) credit.clear();
+	else if (blame?.file) diffPreferences.changeBlameColumn(false);
+	else return false;
 
-			if (startLine >= start && startLine <= start + count - 1) {
-				return { path: fd.path, hunkIdx, lines: hunk.lines };
-			}
-		}
-	}
-
-	return null;
-}
-
-// The review panel anchors a comment to a line NUMBER; the row model is keyed by
-// the line's index inside its hunk, and nothing else in the codebase maps one to
-// the other. A number the hunk does not carry on the requested side reports -1,
-// which the view reads as "scroll to the hunk" — the element path's behavior.
-function lineIndexIn(lines: DiffLine[], startLine: number, side: Side): number {
-	return lines.findIndex(
-		(line) =>
-			(side === "Old" ? line.old_lineno : line.new_lineno) === startLine,
-	);
-}
-
-// Jump-to-range: scroll to and transiently highlight a
-// comment's anchored line. A line no hunk shows lands on the comment row drawn
-// between the hunks for it, and a line drawn nowhere falls back to the first
-// hunk, so the file is at least brought into view.
-export function scrollToLine(
-	startLine: number,
-	_endLine: number,
-	side: Side = "New",
-	threadId?: string,
-) {
-	if (
-		!nav?.isReady() ||
-		(diffPreferences.renderMode === "rendered" &&
-			selectedPath &&
-			isMarkdownPath(selectedPath))
-	) {
-		sourceJump = { pending: { startLine, side, threadId } };
-		return;
-	}
-
-	scrollInSource(nav, startLine, side, threadId);
-}
-
-$effect(() => {
-	const request = sourceJump?.pending;
-	const source = nav;
-	if (!request || !source?.isReady()) return;
-
-	sourceJump = { pending: null };
-	untrack(() =>
-		scrollInSource(source, request.startLine, request.side, request.threadId),
-	);
-});
-
-function scrollInSource(
-	source: DiffNav,
-	startLine: number,
-	side: Side,
-	threadId?: string,
-) {
-	if (threadId && source.scrollToRangeThread(threadId)) return;
-
-	const target = hunkContaining(startLine, side);
-	const ordinal = target ? source.ordinalOf(target.path, target.hunkIdx) : -1;
-	if (!target || ordinal < 0) {
-		const drawn = fileDiffs.some((fd) =>
-			source.scrollToThread(fd.path, side, startLine),
-		);
-		if (!drawn) source.scrollToHunk(0);
-		return;
-	}
-
-	source.scrollToLine(
-		target.path,
-		target.hunkIdx,
-		lineIndexIn(target.lines, startLine, side),
-	);
-}
-
-// A jump lands on a thread the reader asked to read, so it opens the thread too.
-export function jumpToThread(
-	thread: Thread,
-	startLine: number,
-	endLine: number,
-	side: Side,
-) {
-	flushSync(() => folds.open(thread));
-	scrollToLine(startLine, endLine, side, thread.id);
+	return true;
 }
 
 function toggleFileCollapsed(path: string) {
 	const next = new Set(collapsedFiles);
-	if (next.has(path)) next.delete(path);
-	else next.add(path);
+	if (!next.delete(path)) next.add(path);
 	collapsedFiles = next;
 }
 
-$effect(() => {
-	// Escape with lines selected clears them and leaves the diff open. Listening
-	// on the document puts it after a menu that claims Escape on the window
-	// first and before the view's own Escape on the window, which closes the
-	// diff unless the event arrives already handled.
-	function clearSelectionOnEscape(e: KeyboardEvent) {
-		if (!keysActive || e.defaultPrevented) return;
-		if (keyChord(e) !== "Escape") return;
-		if (focusInEditable(document.activeElement)) return;
-
-		if (selectedCount > 0 || fullFileView?.hasSelection()) {
-			e.preventDefault();
-			clearSelection();
-		} else if (credit?.chosenLine) {
-			e.preventDefault();
-			credit.clear();
-		} else if (blame?.file) {
-			e.preventDefault();
-			diffPreferences.changeBlameColumn(false);
-		}
-	}
-
-	function handleKeydown(e: KeyboardEvent) {
-		if (!keysActive) return;
-		if (focusInEditable(document.activeElement)) return;
-
-		const chord = keyChord(e);
-		// The range a held press is dragging is not final until the release.
-		if (chord === "c" && selectionTakesComment && !pressHeld) {
-			e.preventDefault();
-			commentOnSelection();
-			return;
-		}
-
-		if (chord === "]") {
-			e.preventDefault();
-			(nav ?? renderedView)?.step(1);
-		} else if (chord === "[") {
-			e.preventDefault();
-			(nav ?? renderedView)?.step(-1);
-		}
-	}
-	document.addEventListener("keydown", clearSelectionOnEscape);
-	window.addEventListener("keydown", handleKeydown);
-	window.addEventListener("mouseup", stopDrag);
-	return () => {
-		document.removeEventListener("keydown", clearSelectionOnEscape);
-		window.removeEventListener("keydown", handleKeydown);
-		window.removeEventListener("mouseup", stopDrag);
-		stopDrag();
-	};
-});
-
-$effect(() => {
-	fileDiffs;
-	fullFileView?.clearSelection();
-});
-
-type StagingTarget =
-	| { unit: "file" }
-	| { unit: "hunk" | "lines"; hunkIndex: number };
-
-function confirmDiscard(
-	filePath: string,
-	unit: StagingTarget["unit"],
-	lineCount: number,
-) {
-	if (unit === "file") {
-		const isUntracked =
-			fileDiffs.find((file) => file.path === filePath)?.status === "Untracked";
-		return ask(
-			isUntracked
-				? `Delete ${filePath}? This file is untracked and will be permanently removed. This cannot be undone.`
-				: `Discard changes to ${filePath}? This cannot be undone.`,
-			{
-				title: isUntracked ? "Delete File" : "Discard Changes",
-				kind: "warning",
-				okLabel: isUntracked ? "Delete" : "Discard",
-			},
-		);
-	}
-
-	if (unit === "hunk") {
-		return ask("Discard this hunk? This cannot be undone.", {
-			title: "Discard Hunk",
-			kind: "warning",
-			okLabel: "Discard Hunk",
-		});
-	}
-
-	return ask(
-		`Discard ${lineCount} selected ${lineCount === 1 ? "line" : "lines"}? This cannot be undone.`,
-		{
-			title: "Discard Lines",
-			kind: "warning",
-			okLabel: lineCount === 1 ? "Discard Line" : "Discard Lines",
-		},
-	);
-}
-
-function discardSuccess(
-	filePath: string,
-	unit: StagingTarget["unit"],
-	lineCount: number,
-) {
-	if (unit === "file") return `Discarded ${filePath}`;
-	if (unit === "hunk") return "Discarded hunk";
-
-	return `Discarded ${lineCount} ${lineCount === 1 ? "line" : "lines"}`;
-}
-
-// What a hunk or line action names: the hunk as this render shows it, taken at the
-// click, because the diff can reload before the action runs.
-function shownHunk(filePath: string, hunkIndex: number): ShownHunk {
-	const hunk = sourceFiles.find((fd) => fd.path === filePath)?.hunks[hunkIndex];
-	if (!hunk?.fingerprint)
-		throw new Error(`${filePath} shows no actionable hunk ${hunkIndex}`);
-
-	return { old_start: hunk.old_start, fingerprint: hunk.fingerprint };
-}
-
-async function changeStaging(
-	filePath: string,
-	action: StagingAction,
-	target: StagingTarget,
-) {
-	if (
-		hunkOperationInFlight ||
-		(diffKind !== "unstaged" && diffKind !== "staged")
-	)
-		return;
-
-	const completion = onstagingaction?.(filePath, diffKind);
-	const selectedLines = selectedLineIndices;
-	const isCurrent = () => completion?.isCurrent() ?? true;
-	const clearOriginalLines = () => {
-		if (isCurrent() && selectedLineIndices === selectedLines) clearSelection();
-	};
-	const { unit } = target;
-	const offset =
-		target.unit === "lines" && context?.file.path === filePath
-			? context.offset(target.hunkIndex)
-			: 0;
-	const lineIndices =
-		unit === "lines" ? selectedChanges.map((i) => i - offset) : undefined;
-	const lineCount = lineIndices?.length ?? 0;
-
-	hunkOperationInFlight = true;
-	try {
-		const args = {
-			path: repoPath,
-			filePath,
-			...(target.unit !== "file" && {
-				hunk: shownHunk(filePath, target.hunkIndex),
-				options: currentDiffOptions(),
-			}),
-			...(lineIndices && { lineIndices }),
-		};
-
-		if (
-			action === "discard" &&
-			!(await confirmDiscard(filePath, unit, lineCount))
-		)
-			return;
-
-		const outcome = await safeInvoke(`${action}_${unit}`, args);
-		if (action === "discard")
-			showToast(discardSuccess(filePath, unit, lineCount), "success");
-		if (unit === "lines") clearOriginalLines();
-
-		// A hunk can leave a whitespace or mode change that the diff hides.
-		const emptied = unit === "file" || outcome?.file_still_changed === false;
-		await completion?.complete(emptied ? action : undefined);
-	} catch (error) {
-		if (isTrunkError(error) && error.code === "stale_hunk") {
-			const refreshed = isCurrent()
-				? " The diff now shows the file as it is."
-				: "";
-			clearOriginalLines();
-			showToast(
-				`${filePath} changed since its diff was shown, so nothing was done.${refreshed}`,
-				"error",
-			);
-			await completion?.complete();
-		} else {
-			const verb = action.charAt(0).toUpperCase() + action.slice(1);
-			reportWriteFailure(
-				connections,
-				repoPath,
-				WRITES[action],
-				error,
-				`${verb} ${unit} failed`,
-			);
-			if (isTrunkError(error) && error.code === "file_conflicted")
-				await completion?.complete();
-		}
-	} finally {
-		hunkOperationInFlight = false;
-	}
-}
-
-function changeSelectedFile(action: StagingAction) {
+function changeFile(action: StagingAction) {
 	if (selectedPath)
-		return changeStaging(selectedPath, action, { unit: "file" });
+		void staging.apply(action, { unit: "file", path: selectedPath });
 }
 
-// Whether the open diff composer is on exactly the selected lines, as one opened
-// from a selection is. Only then can a shift-press stretch it: a comment on a
-// whole hunk, or on one hunk while the selection sits in another, has no
-// selection of its own to grow.
-const composerFollowsSelection = $derived.by(() => {
-	const anchor = diffCaptured?.anchor;
-	if (!anchor || lastClickedIndex === null || selectedLineIndices.size === 0)
-		return false;
-
-	const prefix = `${anchor.file_path}-`;
-	if (!selectedHunkKey?.startsWith(prefix)) return false;
-
-	const fd = fileDiffs.find((file) => file.path === anchor.file_path);
-	const hunkIdx = Number(selectedHunkKey.slice(prefix.length));
-	if (!fd || !Number.isInteger(hunkIdx)) return false;
-
-	const selected = buildDiffAnchor("", fd, hunkIdx, selectedLineIndices).anchor;
-	return (
-		selected.side === anchor.side &&
-		selected.start_line === anchor.start_line &&
-		selected.end_line === anchor.end_line
-	);
-});
-
-// The selection with the lines from the last clicked one to this one added.
-function shiftExtended(
-	from: number,
-	to: number,
-	hunkLines: DiffLine[],
-): Set<number> {
-	return new Set([
-		...selectedLineIndices,
-		...linesBetween(from, to, hunkLines, false),
-	]);
+function changeHunk(action: StagingAction, path: string, hunkIndex: number) {
+	void staging.apply(action, { unit: "hunk", path, hunkIndex });
 }
 
-function linesBetween(
-	from: number,
-	to: number,
-	hunkLines: DiffLine[],
-	forComment: boolean,
-): Set<number> {
-	const lines = new Set<number>();
-	for (let i = Math.min(from, to); i <= Math.max(from, to); i++) {
-		const line = hunkLines[i];
-		if (!line) continue;
-		if (forComment ? takesNewComment(diffKind, line) : selects(line)) {
-			lines.add(i);
-		}
-	}
-	return lines;
-}
-
-// A shift-press while composing on lines of this hunk sets the comment's range
-// to run from the line it started on to the pressed one, so it grows or shrinks,
-// and keeps what was written, as the composer's hint promises. Anything else is not an extension, and the caller goes on to treat
-// the press as a new selection. Returns whether it extended.
-function extendComposerTo(
-	filePath: string,
-	hunkIdx: number,
-	lineIndex: number,
-	hunkLines: DiffLine[],
-): boolean {
-	const fd = fileDiffs.find((file) => file.path === filePath);
-	if (
-		!composerFollowsSelection ||
-		activeComposerSession.submitting ||
-		!fd ||
-		`${filePath}-${hunkIdx}` !== selectedHunkKey ||
-		lastClickedIndex === null
-	)
-		return false;
-
-	const range = linesBetween(lastClickedIndex, lineIndex, hunkLines, true);
-	selectedLineIndices = range;
-	activeComposerSession.openDiff(
-		buildDiffAnchor("", fd, hunkIdx, range),
-		activeReviewId,
-		activeComposerTarget,
-	);
-	return true;
-}
-
-async function handleLineClick(
-	filePath: string,
-	hunkIdx: number,
-	lineIndex: number,
-	hunkLines: DiffLine[],
-	e: MouseEvent,
-) {
-	if (!selects(hunkLines[lineIndex])) return;
-
-	if (e.shiftKey && extendComposerTo(filePath, hunkIdx, lineIndex, hunkLines))
-		return;
-
-	// Switching to a new range while an open composer holds a dirty draft
-	// prompts a discard confirmation. On cancel, keep the current selection and
-	// composer; on confirm (or empty draft), close the composer and proceed.
-	if (composerOpen && !(await confirmComposerReplacement())) return;
-
-	const hunkKey = `${filePath}-${hunkIdx}`;
-
-	if (hunkKey !== selectedHunkKey) {
-		selectedHunkKey = hunkKey;
-		selectedLineIndices = new Set([lineIndex]);
-		lastClickedIndex = lineIndex;
-		return;
-	}
-
-	if (e.shiftKey && lastClickedIndex !== null) {
-		e.preventDefault();
-		selectedLineIndices = shiftExtended(lastClickedIndex, lineIndex, hunkLines);
-	} else {
-		const newSet = new Set(selectedLineIndices);
-		if (newSet.has(lineIndex)) {
-			newSet.delete(lineIndex);
-		} else {
-			newSet.add(lineIndex);
-		}
-		selectedLineIndices = newSet;
-		lastClickedIndex = lineIndex;
-	}
-}
-
-// Paint selectedLineIndices for the active drag: range [anchor..current] over the
-// snapshot taken at drag start, applying dragMode.
-function applyDragRange(currentIndex: number) {
-	if (
-		dragAnchorIndex === null ||
-		dragBaseSet === null ||
-		dragHunkLines === null
-	)
-		return;
-	const start = Math.min(dragAnchorIndex, currentIndex);
-	const end = Math.max(dragAnchorIndex, currentIndex);
-	const newSet = new Set(dragBaseSet);
-	for (let i = start; i <= end; i++) {
-		const line = dragHunkLines[i];
-		if (!line || !paints(line)) continue;
-		if (dragMode === "add") newSet.add(i);
-		else newSet.delete(i);
-	}
-	selectedHunkKey = dragHunkKey;
-	selectedLineIndices = newSet;
-}
-
-// An unchanged line draws on both sides of the split layout, so a drag from
-// either side takes it.
-function paints(line: DiffLine): boolean {
-	if (!selects(line)) return false;
-	return (
-		line.origin === "Context" ||
-		dragSide === null ||
-		splitSide(line) === dragSide
-	);
-}
-
-// A changed line selects for staging, and an unchanged one only where a
-// comment can be left on it or its history listed, since staging has nothing
-// to do with it.
-function selects(line: DiffLine | undefined): boolean {
-	if (!line) return false;
-
-	return (
-		isChange(line) ||
-		(linesTakeComments && takesNewComment(diffKind, line)) ||
-		(line.origin === "Context" && onlinehistory !== undefined)
-	);
-}
-
-function beginDrag(
-	hunkKey: string,
-	lineIndex: number,
-	hunkLines: DiffLine[],
-	base: Set<number>,
-	mode: "add" | "remove",
-) {
-	dragHunkKey = hunkKey;
-	dragBaseSet = base;
-	dragMode = mode;
-	dragAnchorIndex = lineIndex;
-	dragHunkLines = hunkLines;
-	const line = hunkLines[lineIndex];
-	dragSide =
-		diffPreferences.layoutMode === "split" && line ? splitSide(line) : null;
-	lastClickedIndex = lineIndex;
-}
-
-// Mouse press on a line: starts a drag-paint, or extends the range on Shift.
-// Replaces the old click-to-toggle path (a plain click is a zero-length drag, so
-// it still toggles); keyboard selection continues to flow through handleLineClick.
-async function handleLineMouseDown(
-	filePath: string,
-	hunkIdx: number,
-	lineIndex: number,
-	hunkLines: DiffLine[],
-	e: MouseEvent,
-) {
-	if (!selects(hunkLines[lineIndex])) return;
-	// Suppress native text selection for the whole gesture — a drag crosses
-	// Context lines and gutters that are otherwise user-selectable.
-	e.preventDefault();
-	document.getSelection()?.removeAllRanges();
-	pressHeld = true;
-
-	const hunkKey = `${filePath}-${hunkIdx}`;
-	if (e.shiftKey && extendComposerTo(filePath, hunkIdx, lineIndex, hunkLines))
-		return;
-
-	// Switching to a new range while an open composer holds a dirty draft
-	// prompts a discard confirmation. On cancel, keep selection and composer.
-	if (composerOpen && !(await confirmComposerReplacement())) return;
-
-	if (e.shiftKey && hunkKey === selectedHunkKey && lastClickedIndex !== null) {
-		selectedLineIndices = shiftExtended(lastClickedIndex, lineIndex, hunkLines);
-		lastClickedIndex = lineIndex;
-		return;
-	}
-
-	if (hunkKey !== selectedHunkKey) {
-		beginDrag(hunkKey, lineIndex, hunkLines, new Set(), "add");
-	} else {
-		const mode = selectedLineIndices.has(lineIndex) ? "remove" : "add";
-		beginDrag(
-			hunkKey,
-			lineIndex,
-			hunkLines,
-			new Set(selectedLineIndices),
-			mode,
-		);
-	}
-	// The discard prompt above can outlast the press. A release it swallowed
-	// leaves nothing to drag, and a listener added now would never come off.
-	if (pressHeld) document.addEventListener("mouseover", extendDrag);
-	applyDragRange(lineIndex);
-}
-
-// A drag's release leaves its first line as the anchor a shift-press measures
-// from, as a click does.
-function stopDrag() {
-	pressHeld = false;
-	document.removeEventListener("mouseover", extendDrag);
-
-	if (dragAnchorIndex !== null) lastClickedIndex = dragAnchorIndex;
-	dragAnchorIndex = null;
-}
-
-// The pointer moved onto another element during a drag: extend the painted range
-// to the line under it. A move with no button held is ignored and must not end
-// the drag: WebKit's scroll-synthesized hover events report no buttons mid-drag,
-// and ending it there kills a live gutter drag.
-function extendDrag(e: MouseEvent) {
-	if (e.buttons !== 1) return;
-	if (!(e.target instanceof Element)) return;
-
-	const row = e.target.closest("[data-line-index]");
-	if (!(row instanceof HTMLElement)) return;
-
-	const { linePath, hunkIndex } = row.dataset;
-	const lineIndex = Number(row.dataset.lineIndex);
-	if (`${linePath}-${hunkIndex}` !== dragHunkKey) return;
-	if (lineIndex === lastClickedIndex) return;
-
-	applyDragRange(lineIndex);
-	lastClickedIndex = lineIndex;
+function changeLines(action: StagingAction, path: string, hunkIndex: number) {
+	void staging.apply(action, { unit: "lines", path, hunkIndex });
 }
 </script>
 
 {#snippet composerCard(placement: ComposerPlacement)}
-	{#if composerOpen && diffCaptured}
-		<CommentComposer
-			bind:this={composer}
-			captured={diffCaptured}
-			{placement}
-			composerSession={activeComposerSession}
-			extendable={composerFollowsSelection}
-			{commitOid}
-			resolveCommitOid={resolveCommentCommitOid}
-			{repoPath}
-			{activeReviewId}
-			{activeReview}
-			originatingReviewId={composerReviewId}
-			canSubmit={takesComments}
-			onclose={composerOnClose}
-		/>
-	{:else if fullFileComposerOpen && fullFileCaptured}
-		<CommentComposer
-			bind:this={composer}
-			captured={fullFileCaptured}
-			{placement}
-			composerSession={activeComposerSession}
-			extendable={!fullFileCaptured.wholeFile}
-			currentFile={currentFileTarget}
-			{commitOid}
-			resolveCommitOid={currentFileTarget ? undefined : resolveCommentCommitOid}
-			{repoPath}
-			{activeReviewId}
-			{activeReview}
-			originatingReviewId={composerReviewId}
-			canSubmit={takesComments}
-			onclose={composerOnClose}
-		/>
+	{#if comments.captured}
+		{@const currentFile = comments.currentFileLines}
+		{#key comments.mode}
+			<CommentComposer
+				bind:this={composer}
+				captured={comments.captured}
+				{placement}
+				composerSession={comments.session}
+				extendable={comments.stretches}
+				{currentFile}
+				commitOid={comments.commitOid}
+				resolveCommitOid={currentFile ? undefined : comments.resolveCommit}
+				{repoPath}
+				{activeReviewId}
+				{activeReview}
+				originatingReviewId={comments.session.originatingReviewId}
+				canSubmit={takesComments}
+				onclose={comments.close}
+			/>
+		{/key}
 	{/if}
 {/snippet}
 
@@ -1764,14 +610,14 @@ function extendDrag(e: MouseEvent) {
 		{contentMode}
 		layoutMode={diffPreferences.layoutMode}
 		{renderMode}
-		oncontentmodechange={handleContentModeChange}
-		onlayoutmodechange={handleLayoutModeChange}
-		onrendermodechange={handleRenderModeChange}
+		oncontentmodechange={changeContentMode}
+		onlayoutmodechange={changeLayoutMode}
+		onrendermodechange={changeRenderMode}
 		{selectedPath}
 		{selectedStatus}
 		selectedOldPath={selectedFile?.old_path ?? null}
 		{diffKind}
-		{hunkOperationInFlight}
+		hunkOperationInFlight={staging.busy}
 		ignoreWhitespace={diffPreferences.ignoreWhitespace}
 		showInvisibles={diffPreferences.showInvisibles}
 		wordWrap={diffPreferences.wordWrap}
@@ -1783,26 +629,28 @@ function extendDrag(e: MouseEvent) {
 		onshowinvisibleschange={(show) =>
 			diffPreferences.changeShowInvisibles(show)}
 		onwordwrapchange={(wrap) => diffPreferences.changeWordWrap(wrap)}
-		onstagefile={() => changeSelectedFile("stage")}
-		onunstagefile={() => changeSelectedFile("unstage")}
-		ondiscardfile={() => changeSelectedFile("discard")}
-		oncommentfile={handleCommentFile}
+		onstagefile={() => changeFile("stage")}
+		onunstagefile={() => changeFile("unstage")}
+		ondiscardfile={() => changeFile("discard")}
+		oncommentfile={commentOnFile}
 		{onclose}
 		onfilehistory={onfilehistory && pressFileHistory}
 		fileHistoryPending={shownFile === null}
 		fileHistoryOpen={shownFile !== null && fileHistoryOpen(shownFile)}
 		{backLabel}
 		showsLines={!selectedFile?.is_binary}
-		{offersBlame}
-		blameOpen={blame?.file != null}
-		blameBusy={blame?.status.kind === "loading"}
-		blameFailure={blame?.status.kind === "failed" ? blame.status : null}
+		offersBlame={authors.blame !== null}
+		blameOpen={authors.blame?.file != null}
+		blameBusy={authors.blame?.status.kind === "loading"}
+		blameFailure={authors.blame?.status.kind === "failed"
+			? authors.blame.status
+			: null}
 		onblamechange={(open) => diffPreferences.changeBlameColumn(open)}
-		onblameretry={retryBlame}
+		onblameretry={() => authors.retryBlame()}
 		onmore={(anchor, toggles) => void showMore(anchor, toggles)}
 	/>
-	{#if credit}
-		<span class="sr-only" aria-live="polite">{credit.news}</span>
+	{#if authors.credit}
+		<span class="sr-only" aria-live="polite">{authors.credit.news}</span>
 	{/if}
 	{@render lead?.()}
 	<DiffViewer
@@ -1826,62 +674,53 @@ function extendDrag(e: MouseEvent) {
 		{superseded}
 		{loadError}
 		{onretry}
-		{hunkOperationInFlight}
+		hunkOperationInFlight={staging.busy}
 		ignoreWhitespace={diffPreferences.ignoreWhitespace}
 		onignorewhitespacechange={(ignore) =>
 			diffPreferences.changeIgnoreWhitespace(ignore)}
 		showInvisibles={diffPreferences.showInvisibles}
 		wordWrap={diffPreferences.wordWrap}
-		{selectedHunkKey}
-		{selectedLineIndices}
-		{selectedCount}
-		selectedChangeCount={selectedChanges.length}
+		selectedHunkKey={selection.hunk && hunkKey(selection.hunk)}
+		selectedLineIndices={selection.lines}
+		selectedCount={selection.lines.size}
+		selectedChangeCount={selection.changes.length}
 		{isMerge}
 		{collapsedFiles}
 		bind:diffNav
 		bind:renderedView
 		onfilecollapsetoggle={toggleFileCollapsed}
-		onlineclick={handleLineClick}
-		onlinemousedown={handleLineMouseDown}
-		onstagehunk={(filePath, hunkIndex) =>
-			changeStaging(filePath, "stage", { unit: "hunk", hunkIndex })}
-		onunstagehunk={(filePath, hunkIndex) =>
-			changeStaging(filePath, "unstage", { unit: "hunk", hunkIndex })}
-		ondiscardhunk={(filePath, hunkIndex) =>
-			changeStaging(filePath, "discard", { unit: "hunk", hunkIndex })}
-		onstagelines={(filePath, hunkIndex) =>
-			changeStaging(filePath, "stage", { unit: "lines", hunkIndex })}
-		onunstagelines={(filePath, hunkIndex) =>
-			changeStaging(filePath, "unstage", { unit: "lines", hunkIndex })}
-		ondiscardlines={(filePath, hunkIndex) =>
-			changeStaging(filePath, "discard", { unit: "lines", hunkIndex })}
-		oncommentlines={handleCommentLines}
-		oncommenthunk={handleCommentHunk}
-		selectionActions={selectionActions && {
-			hunkKey: `${selectionActions.path}-${selectionActions.hunkIdx}`,
-			lineIndex: selectionActions.lineIndex,
-			commentCount: selectionActions.commentCount,
-			history: selectionActions.history,
-			held: pressHeld,
-		}}
+		onlineclick={(path, hunkIndex, lineIndex, lines, e) =>
+			selection.toggle({ path, hunkIndex, lineIndex, lines }, e)}
+		onlinemousedown={(path, hunkIndex, lineIndex, lines, e) =>
+			selection.press({ path, hunkIndex, lineIndex, lines }, e)}
+		onstagehunk={(path, hunk) => changeHunk("stage", path, hunk)}
+		onunstagehunk={(path, hunk) => changeHunk("unstage", path, hunk)}
+		ondiscardhunk={(path, hunk) => changeHunk("discard", path, hunk)}
+		onstagelines={(path, hunk) => changeLines("stage", path, hunk)}
+		onunstagelines={(path, hunk) => changeLines("unstage", path, hunk)}
+		ondiscardlines={(path, hunk) => changeLines("discard", path, hunk)}
+		oncommentlines={commentOnSelection}
+		oncommenthunk={(path, hunkIndex) =>
+			comments.openOnHunk({ path, hunkIndex })}
+		{selectionActions}
 		oncommentselection={commentOnSelection}
 		{linesHistory}
 		onblockcontextmenu={showBlockMenu}
-		{credit}
+		credit={authors.credit}
 		onopencredit={openCredit}
-		{blame}
+		blame={authors.blame}
 		onopenchange={openCredit}
 		onopenbefore={onopenbefore && openBefore}
-		{commitOid}
+		commitOid={comments.commitOid}
 		{repoPath}
 		{takesComments}
-		selectsLine={selects}
+		{selectsLine}
 		{reviewFilter}
 		{viewComments}
 		{editorSessionForThread}
 		{refreshToken}
-		oncommentfullfile={handleCommentFullFile}
-		onextendcomment={handleExtendFullFileComment}
+		oncommentfullfile={(path, lines) => comments.openInWholeFile(path, lines)}
+		onextendcomment={(path, lines) => comments.stretchInWholeFile(path, lines)}
 		composer={diffComposer}
 		bind:fullFileView
 	>

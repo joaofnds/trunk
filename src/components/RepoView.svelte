@@ -279,12 +279,7 @@ onAppEvent("review-show-panel", () => {
 let diffPanelRef = $state<{
 	openFind(): void;
 	readingLine(): ReadingLine | null;
-	jumpToThread: (
-		thread: Thread,
-		startLine: number,
-		endLine: number,
-		side: Side,
-	) => void;
+	jumpToThread(thread: Thread, line: number, side: Side): void;
 } | null>(null);
 
 const signals = new RefreshSignals({

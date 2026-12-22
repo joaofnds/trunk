@@ -11,8 +11,7 @@ export interface ReviewPaneState {
 export interface ReviewJump {
 	readonly commitOid: string | null;
 	readonly path: string;
-	readonly startLine: number;
-	readonly endLine: number;
+	readonly line: number;
 	readonly side: Side;
 }
 
@@ -22,21 +21,17 @@ export function reviewJumpFor(thread: Thread): ReviewJump | undefined {
 		return {
 			commitOid: anchor.commit_oid,
 			path: anchor.file_path,
-			startLine: anchor.start_line,
-			endLine: anchor.end_line,
+			line: anchor.start_line,
 			side: anchor.side,
 		};
 	}
 
 	if (!pin) return;
 
-	const startLine = thread.resolved_start_line ?? pin.start_line;
-
 	return {
 		commitOid: null,
 		path: pin.file_path,
-		startLine,
-		endLine: startLine + (pin.end_line - pin.start_line),
+		line: thread.resolved_start_line ?? pin.start_line,
 		side: "New",
 	};
 }

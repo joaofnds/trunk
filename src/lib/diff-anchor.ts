@@ -97,7 +97,7 @@ export function buildDiffAnchor(
 	commitOid: string,
 	file: FileDiff,
 	hunkIdx: number,
-	selectedLineIndices: Set<number>,
+	selectedLineIndices: ReadonlySet<number>,
 ): DiffAnchorResult {
 	const hunkLines = file.hunks[hunkIdx].lines;
 	const selectedIndices = Array.from(selectedLineIndices).sort((a, b) => a - b);

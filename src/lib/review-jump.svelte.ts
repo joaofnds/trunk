@@ -9,12 +9,7 @@ import {
 } from "./review-session.svelte.js";
 
 interface JumpableDiff {
-	jumpToThread(
-		thread: Thread,
-		startLine: number,
-		endLine: number,
-		side: Side,
-	): void;
+	jumpToThread(thread: Thread, line: number, side: Side): void;
 }
 
 interface ReviewJumpsView {
@@ -115,7 +110,7 @@ export class ReviewJumps {
 		requestAnimationFrame(() => {
 			if (diff !== this.view.diff() || !isCurrent()) return;
 
-			diff.jumpToThread(thread, target.startLine, target.endLine, target.side);
+			diff.jumpToThread(thread, target.line, target.side);
 		});
 	}
 }

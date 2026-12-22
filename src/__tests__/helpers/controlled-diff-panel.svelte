@@ -4,6 +4,7 @@ import DiffPanel from "../../components/DiffPanel.svelte";
 import type { Side, Thread } from "../../lib/command-replies.js";
 import { DiffPreferences } from "../../lib/diff-preferences.svelte.js";
 import type { ContentMode } from "../../lib/types.js";
+import { aThread } from "./thread-fixture.js";
 
 type DiffPanelProps = ComponentProps<typeof DiffPanel>;
 type AppOwned = "contentMode" | "oncontentmodechange" | "diffPreferences";
@@ -21,13 +22,7 @@ let {
 let diffPreferences = $state.raw<DiffPreferences | null>(null);
 let contentMode = $state<ContentMode>("hunk");
 let diffPanel = $state<{
-	scrollToLine: (start: number, end: number, side: Side) => void;
-	jumpToThread: (
-		thread: Thread,
-		start: number,
-		end: number,
-		side: Side,
-	) => void;
+	jumpToThread(thread: Thread, line: number, side: Side): void;
 }>();
 
 $effect(() => {
@@ -49,19 +44,14 @@ function handleContentModeChange(mode: ContentMode) {
 	oncontentmodechange?.(mode);
 }
 
-export function scrollToLine(start: number, end: number, side: Side) {
-	if (!diffPanel) throw new Error("the panel mounts once its settings load");
-	diffPanel.scrollToLine(start, end, side);
+/** Jumps to a line for a thread the diff draws no card for. */
+export function scrollToLine(line: number, side: Side) {
+	jumpToThread(aThread({ id: "undrawn" }), line, side);
 }
 
-export function jumpToThread(
-	thread: Thread,
-	start: number,
-	end: number,
-	side: Side,
-) {
+export function jumpToThread(thread: Thread, line: number, side: Side) {
 	if (!diffPanel) throw new Error("the panel mounts once its settings load");
-	diffPanel.jumpToThread(thread, start, end, side);
+	diffPanel.jumpToThread(thread, line, side);
 }
 </script>
 

@@ -63,7 +63,7 @@ export function fileSelectableIndices(file: FileDiff): Set<number> {
 export function buildFullFileAnchor(
 	commitOid: string,
 	file: FileDiff,
-	selectedIndices: Set<number>,
+	selectedIndices: ReadonlySet<number>,
 ): FullFileAnchorResult {
 	const allLines: DiffLine[] = file.hunks.flatMap((h) => h.lines);
 	const orderedIndices = Array.from(selectedIndices).sort((a, b) => a - b);

@@ -3283,8 +3283,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		await tick();
 
 		// Attempt to switch to a different range -> ask must fire; false blocks it.
-		// handleLineMouseDown is async (awaits a dynamic plugin-dialog import), so flush
-		// microtasks before asserting.
+		// The press asks before it paints, so it has not settled yet.
 		await fireEvent.mouseDown(gutterOf("const y = 3;"));
 		await waitFor(() => expect(askMock).toHaveBeenCalledTimes(1));
 
@@ -5840,7 +5839,7 @@ describe("DiffPanel hunk navigation", () => {
 		const { container, component, ready } = renderNav([before, after]);
 		await ready;
 
-		component.jumpToThread(after, 1, 2, "New");
+		component.jumpToThread(after, 1, "New");
 		await tick();
 
 		await waitFor(() =>
@@ -6174,7 +6173,7 @@ describe("DiffPanel hunk navigation", () => {
 		it("scrolls the inline view to the anchored line's own row", async () => {
 			const { container, component } = await renderWhole("inline");
 
-			component.scrollToLine(11, 11, "New");
+			component.scrollToLine(11, "New");
 			await tick();
 
 			expect(viewportOf(container).scrollTop).toBe(4 * 18);
@@ -6185,7 +6184,7 @@ describe("DiffPanel hunk navigation", () => {
 		const { container, component, ready } = renderNav();
 		await ready;
 
-		component.scrollToLine(11, 11, "New");
+		component.scrollToLine(11, "New");
 		await tick();
 
 		expect(viewportOf(container).scrollTop).toBe(
@@ -6197,7 +6196,7 @@ describe("DiffPanel hunk navigation", () => {
 		const { container, component, ready } = renderNav();
 		await ready;
 
-		component.scrollToLine(11, 11, "Old");
+		component.scrollToLine(11, "Old");
 		await tick();
 
 		expect(viewportOf(container).scrollTop).toBe(
@@ -6209,7 +6208,7 @@ describe("DiffPanel hunk navigation", () => {
 		const { container, component, ready } = renderNav();
 		await ready;
 
-		component.scrollToLine(12, 12, "Old");
+		component.scrollToLine(12, "Old");
 		await tick();
 
 		expect(viewportOf(container).scrollTop).toBe(secondHunkTop);
@@ -6230,7 +6229,7 @@ describe("DiffPanel hunk navigation", () => {
 		const { container, component, ready } = renderNav([between]);
 		await ready;
 
-		component.scrollToLine(5, 5, "New");
+		component.scrollToLine(5, "New");
 		await tick();
 		await tick();
 
@@ -6257,7 +6256,7 @@ describe("DiffPanel hunk navigation", () => {
 			const { container, component, ready } = renderNav([between]);
 			await ready;
 
-			component.scrollToLine(5, 5, "Old");
+			component.scrollToLine(5, "Old");
 			await tick();
 			await tick();
 
@@ -6275,7 +6274,7 @@ describe("DiffPanel hunk navigation", () => {
 
 		await fireEvent.keyDown(window, { key: "]" });
 		await tick();
-		component.scrollToLine(900, 900, "New");
+		component.scrollToLine(900, "New");
 		await tick();
 
 		expect(viewportOf(container).scrollTop).toBe(0);
@@ -6543,7 +6542,7 @@ describe("DiffPanel hunk navigation", () => {
 		});
 		await screen.findByText("before 3");
 
-		component.jumpToThread(thread, 11, 11, "New");
+		component.jumpToThread(thread, 11, "New");
 		await tick();
 		expect(screen.getByText("Loading diff…")).toBeVisible();
 		await rerender({ ...props, loading: false, payloadStale: false });
@@ -6913,7 +6912,7 @@ describe("DiffPanel hunk navigation", () => {
 					fileDiff: navDiff,
 				});
 
-				component.jumpToThread(done, 11, 11, "New");
+				component.jumpToThread(done, 11, "New");
 				await tick();
 
 				expect(
@@ -6928,7 +6927,7 @@ describe("DiffPanel hunk navigation", () => {
 				contentMode: "hunk",
 				fileDiff: navDiff,
 			});
-			component.jumpToThread(done, 11, 11, "New");
+			component.jumpToThread(done, 11, "New");
 			await tick();
 
 			await fireEvent.click(screen.getByTitle("Side-by-side view"));
@@ -6947,7 +6946,7 @@ describe("DiffPanel hunk navigation", () => {
 				fileDiff: { ...navDiff, hunks: [] },
 			});
 
-			component.jumpToThread(done, 11, 11, "New");
+			component.jumpToThread(done, 11, "New");
 			await tick();
 
 			expect(

@@ -53,8 +53,7 @@ describe(reviewJumpFor, () => {
 		expect(jump).toEqual({
 			commitOid: null,
 			path: "src/untouched.ts",
-			startLine: 9,
-			endLine: 10,
+			line: 9,
 			side: "New",
 		});
 	});
