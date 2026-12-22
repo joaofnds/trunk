@@ -542,7 +542,7 @@ fn state_transition_fast_forward_merge() {
     // Fast-forward merge (no divergence) -> FastForwarded, no editor.
     let result = ctx.merge_branch_begin("feature").unwrap();
     assert!(
-        matches!(result, MergeBeginResult::FastForwarded { .. }),
+        matches!(result, MergeBeginResult::FastForwarded),
         "expected FastForwarded, got {result:?}"
     );
 

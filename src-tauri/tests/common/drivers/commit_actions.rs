@@ -79,14 +79,10 @@ impl TestContext {
     }
 
     /// Stage a revert without committing (two-step begin); shells out to git CLI.
-    /// Returns the rebuilt graph + default message read from `MERGE_MSG`.
+    /// Returns the default message read from `MERGE_MSG`.
     pub fn revert_commit_begin(&self, oid: &str) -> Result<RevertBeginResult, TrunkError> {
-        let (source, message) =
-            commit_actions::revert_commit_begin_inner(self.path(), oid, self.state_map())?;
-        Ok(RevertBeginResult {
-            graph: GraphSnapshot::new(source.source, RefVisibility::default()),
-            message,
-        })
+        commit_actions::revert_commit_begin_inner(self.path(), oid, self.state_map())
+            .map(|(_, message)| RevertBeginResult { message })
     }
 
     /// Finish a staged revert with the edited message (git commit -m --cleanup=strip).

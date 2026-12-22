@@ -6,7 +6,7 @@ use std::path::Path;
 
 use common::context::TestContext;
 use trunk_lib::commands::operation_state::{
-    MergeBeginOutcome, MergeBeginResult, merge_branch_begin_inner, rebase_branch_inner,
+    MergeBeginResult, merge_branch_begin_inner, rebase_branch_inner,
 };
 use trunk_lib::types::OperationType;
 
@@ -196,7 +196,7 @@ fn merge_branch_begin_fast_forward_when_linear() {
 
     let result = ctx.merge_branch_begin("feature").unwrap();
     assert!(
-        matches!(result, MergeBeginResult::FastForwarded { .. }),
+        matches!(result, MergeBeginResult::FastForwarded),
         "expected FastForwarded, got {result:?}"
     );
 
@@ -224,7 +224,7 @@ fn merge_branch_begin_with_conflict_returns_conflicts() {
 
     let result = ctx.merge_branch_begin("feature").unwrap();
     assert!(
-        matches!(result, MergeBeginResult::Conflicts { .. }),
+        matches!(result, MergeBeginResult::Conflicts),
         "expected Conflicts, got {result:?}"
     );
     let info = ctx.get_operation_state().unwrap();
@@ -453,7 +453,7 @@ fn merge_resolves_an_option_shaped_branch_name_as_a_ref() {
     let result = merge_branch_begin_inner(ctx.path(), "--no-ff", ctx.state_map());
 
     assert!(
-        matches!(result, Ok((_, MergeBeginOutcome::FastForwarded))),
+        matches!(result, Ok((_, MergeBeginResult::FastForwarded))),
         "the branch named --no-ff should merge as a ref, not be parsed as an option: {:?}",
         result.err()
     );
@@ -641,7 +641,7 @@ mod a_failed_merge_or_rebase {
 
         let result = ctx.merge_branch_begin("main").unwrap();
 
-        assert!(matches!(result, MergeBeginResult::Conflicts { .. }));
+        assert!(matches!(result, MergeBeginResult::Conflicts));
     }
 
     #[test]

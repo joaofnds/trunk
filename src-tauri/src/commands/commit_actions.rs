@@ -6,17 +6,11 @@ use crate::watcher::RepoChanged;
 use std::process::Output;
 use tauri::{AppHandle, Emitter, Runtime, State};
 use trunk_git::error::TrunkError;
-use trunk_git::graph_input::GraphSnapshot;
 
-/// Outcome of a clean two-step revert begin.
-///
-/// The async wrapper emits `repo-changed` (`REVERT_HEAD` is set before the
-/// editor opens), so a later cancel still surfaces the in-progress UI. A
-/// conflicted revert returns `Err(conflict_state)` instead — there is a single
-/// editor outcome, so a 2-field struct is simpler than a tagged enum here.
+/// A revert staged without conflicts, whose editor opens on `message`. A conflicted
+/// revert is refused as `conflict_state` instead.
 #[derive(Debug, serde::Serialize)]
 pub struct RevertBeginResult {
-    pub graph: GraphSnapshot,
     pub message: Option<String>,
 }
 
@@ -671,7 +665,7 @@ pub async fn revert_commit_begin<R: Runtime>(
     // begin mutated the repo (REVERT_HEAD set + staged) before the editor opens, so the
     // rebuilt graph is cached and repo-changed emitted below — a later cancel must still
     // surface the in-progress banner.
-    let (graph, message) = rebuild
+    let (_, message) = rebuild
         .rebuild_carrying(path.clone(), move || {
             revert_commit_begin_inner(&path_clone, &oid, &state_map)
         })
@@ -679,7 +673,7 @@ pub async fn revert_commit_begin<R: Runtime>(
         .map_err(|e| e.to_json())?;
 
     let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-    Ok(RevertBeginResult { graph, message })
+    Ok(RevertBeginResult { message })
 }
 
 /// Continue `sequencer`'s operation. Without a message, a resolution that needs one is

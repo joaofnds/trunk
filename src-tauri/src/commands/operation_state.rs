@@ -7,49 +7,19 @@ use tauri::{AppHandle, Emitter, Runtime, State};
 use trunk_git::commit::summary;
 use trunk_git::conflict_stop::ConflictStop;
 use trunk_git::error::TrunkError;
-use trunk_git::graph_input::GraphSnapshot;
 use trunk_git::repository::has_unmerged_paths;
 
-/// Outcome of a two-step merge begin.
-///
-/// The async wrapper emits `repo-changed` for every variant (the repo is mutated before
-/// the editor opens). The frontend discriminates on the serialized `kind`
-/// tag.
+/// What `merge_branch_begin` did, which the frontend tells apart by `kind`. Each has
+/// changed the repository by the time the editor opens.
 #[derive(Debug, serde::Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum MergeBeginResult {
-    /// Fast-forward already happened — no editor, no merge commit.
-    FastForwarded { graph: GraphSnapshot },
-    /// Merge stopped on conflicts — the merge-continue UI takes over; no editor.
-    Conflicts { graph: GraphSnapshot },
-    /// Clean non-ff merge staged — open the editor pre-filled with `message`.
-    Ready {
-        graph: GraphSnapshot,
-        message: String,
-    },
-}
-
-/// `MergeBeginResult`, minus the `GraphSnapshot` each variant carries.
-///
-/// `merge_branch_begin_inner` returns this alongside a checked `GraphRead`, so it has no way
-/// to hand back a `GraphSnapshot` built under a visibility of its own choosing — same
-/// reasoning as `GraphRebuild::rebuild`'s closure shape (state.rs). `merge_branch_begin` pairs
-/// it back with the `GraphSnapshot` `rebuild_carrying` produced from the looked-up visibility.
-#[derive(Debug)]
-pub enum MergeBeginOutcome {
+    /// The branch moved forward, with no merge commit and no message to write.
     FastForwarded,
+    /// The merge stopped on conflicts, which the operation banner takes from here.
     Conflicts,
+    /// A clean merge is staged, and the editor opens on `message`.
     Ready { message: String },
-}
-
-impl MergeBeginOutcome {
-    fn into_result(self, graph: GraphSnapshot) -> MergeBeginResult {
-        match self {
-            Self::FastForwarded => MergeBeginResult::FastForwarded { graph },
-            Self::Conflicts => MergeBeginResult::Conflicts { graph },
-            Self::Ready { message } => MergeBeginResult::Ready { graph, message },
-        }
-    }
 }
 
 /// The name git's own merge message records for what it merges, in the forms
@@ -446,7 +416,7 @@ pub fn merge_branch_begin_inner(
     path: &str,
     branch: &str,
     state_map: &OpenRepos,
-) -> Result<(crate::state::GraphRead, MergeBeginOutcome), TrunkError> {
+) -> Result<(crate::state::GraphRead, MergeBeginResult), TrunkError> {
     let outcome =
         state_map.hold_for_git(path, |repo| start_merge(repo, &typed_name(repo, branch)))?;
 
@@ -456,7 +426,7 @@ pub fn merge_branch_begin_inner(
 
 /// Merge `branch` into HEAD, fast-forwarding when it can and otherwise stopping
 /// before the merge commit.
-fn start_merge(repo: &git2::Repository, branch: &str) -> Result<MergeBeginOutcome, TrunkError> {
+fn start_merge(repo: &git2::Repository, branch: &str) -> Result<MergeBeginResult, TrunkError> {
     let work_tree = repo.workdir().ok_or_else(|| {
         TrunkError::new(
             "merge_error",
@@ -472,7 +442,7 @@ fn start_merge(repo: &git2::Repository, branch: &str) -> Result<MergeBeginOutcom
         .output()
         .map_err(|e| TrunkError::new("merge_error", e.to_string()))?;
     if probe.status.success() {
-        return Ok(MergeBeginOutcome::FastForwarded);
+        return Ok(MergeBeginResult::FastForwarded);
     }
 
     let already_merging = repo.state() == git2::RepositoryState::Merge;
@@ -489,7 +459,7 @@ fn start_merge(repo: &git2::Repository, branch: &str) -> Result<MergeBeginOutcom
         // index can hold none, when rerere.autoupdate staged the resolutions it knew.
         let started = !already_merging && repo.state() == git2::RepositoryState::Merge;
         if started {
-            return Ok(MergeBeginOutcome::Conflicts);
+            return Ok(MergeBeginResult::Conflicts);
         }
         return Err(TrunkError::new("merge_error", refusal(&output)));
     }
@@ -497,7 +467,7 @@ fn start_merge(repo: &git2::Repository, branch: &str) -> Result<MergeBeginOutcom
     // Clean non-ff merge staged: read the default message git wrote verbatim.
     let message = std::fs::read_to_string(repo.path().join("MERGE_MSG"))
         .map_err(|e| TrunkError::new("merge_error", e.to_string()))?;
-    Ok(MergeBeginOutcome::Ready { message })
+    Ok(MergeBeginResult::Ready { message })
 }
 
 /// Rebase the current branch onto another.
@@ -745,14 +715,14 @@ pub async fn merge_branch_begin<R: Runtime>(
     // merge, or conflict markers), so cache the rebuilt graph and emit
     // repo-changed on EVERY outcome — a later cancel must still surface the
     // in-progress UI.
-    let (graph, outcome) = rebuild
+    let (_, outcome) = rebuild
         .rebuild_carrying(path.clone(), move || {
             merge_branch_begin_inner(&path_clone, &branch, &state_map)
         })
         .await
         .map_err(|e| e.to_json())?;
     let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-    Ok(outcome.into_result(graph))
+    Ok(outcome)
 }
 
 /// # Errors
@@ -792,7 +762,6 @@ mod tests {
     use git2::{Repository, Signature};
     use std::path::PathBuf;
     use tempfile::TempDir;
-    use trunk_git::graph_input::RefVisibility;
 
     // Temp-repo harness (mirrors review/src/doc.rs make_repo). Real git2 +
     // tempfile, no mocks (classical TDD). The code-under-test shells out to
@@ -927,52 +896,39 @@ mod tests {
         (dir, repo)
     }
 
-    /// The frontend discriminates on the serialized `kind` tag, so the tag is a wire
-    /// contract, not an implementation detail. `kind_of` matches on `MergeBeginOutcome`,
-    /// which carries no serde derive, so nothing else here would catch a renamed variant
-    /// or a dropped `rename_all`.
     #[test]
-    fn merge_begin_result_serializes_the_kind_tags_the_frontend_reads() {
-        let empty = GraphSnapshot::new(
-            trunk_git::graph_input::GraphSource::default(),
-            RefVisibility::default(),
+    fn a_fast_forward_answers_only_its_kind() {
+        assert_eq!(
+            serde_json::to_value(MergeBeginResult::FastForwarded).unwrap(),
+            serde_json::json!({ "kind": "fast_forwarded" })
         );
-        let cases = [
-            (
-                MergeBeginResult::FastForwarded {
-                    graph: empty.clone(),
-                },
-                "fast_forwarded",
-            ),
-            (
-                MergeBeginResult::Conflicts {
-                    graph: empty.clone(),
-                },
-                "conflicts",
-            ),
-            (
-                MergeBeginResult::Ready {
-                    graph: empty,
-                    message: String::new(),
-                },
-                "ready",
-            ),
-        ];
-        for (result, expected) in cases {
-            let json = serde_json::to_value(&result).unwrap();
-            assert_eq!(
-                json["kind"].as_str(),
-                Some(expected),
-                "serialized kind tag for {result:?}"
-            );
-        }
     }
 
-    fn kind_of(outcome: &MergeBeginOutcome) -> &'static str {
+    #[test]
+    fn a_conflicted_merge_answers_only_its_kind() {
+        assert_eq!(
+            serde_json::to_value(MergeBeginResult::Conflicts).unwrap(),
+            serde_json::json!({ "kind": "conflicts" })
+        );
+    }
+
+    #[test]
+    fn a_staged_merge_answers_its_kind_and_its_message() {
+        let ready = MergeBeginResult::Ready {
+            message: "Merge branch 'topic'".to_owned(),
+        };
+
+        assert_eq!(
+            serde_json::to_value(ready).unwrap(),
+            serde_json::json!({ "kind": "ready", "message": "Merge branch 'topic'" })
+        );
+    }
+
+    fn kind_of(outcome: &MergeBeginResult) -> &'static str {
         match outcome {
-            MergeBeginOutcome::FastForwarded => "fast_forwarded",
-            MergeBeginOutcome::Conflicts => "conflicts",
-            MergeBeginOutcome::Ready { .. } => "ready",
+            MergeBeginResult::FastForwarded => "fast_forwarded",
+            MergeBeginResult::Conflicts => "conflicts",
+            MergeBeginResult::Ready { .. } => "ready",
         }
     }
 
@@ -997,7 +953,7 @@ mod tests {
             merge_branch_begin_inner(&path_str(&dir), "feature", &map).unwrap();
         assert_eq!(kind_of(&outcome), "ready");
         let message = match outcome {
-            MergeBeginOutcome::Ready { message } => message,
+            MergeBeginResult::Ready { message } => message,
             other => panic!("expected Ready, got {:?}", kind_of(&other)),
         };
         assert_eq!(
@@ -1098,7 +1054,7 @@ mod tests {
         let (_source, outcome) =
             merge_branch_begin_inner(&path_str(&dir), "feature", &map).unwrap();
         let message = match outcome {
-            MergeBeginOutcome::Ready { message } => message,
+            MergeBeginResult::Ready { message } => message,
             other => panic!("expected Ready, got {:?}", kind_of(&other)),
         };
         assert!(

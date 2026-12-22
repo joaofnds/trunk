@@ -58,18 +58,8 @@ impl TestContext {
     }
 
     pub fn merge_branch_begin(&self, branch: &str) -> Result<MergeBeginResult, TrunkError> {
-        let (source, outcome) =
-            operation_state::merge_branch_begin_inner(self.path(), branch, self.state_map())?;
-        let graph = GraphSnapshot::new(source.source, RefVisibility::default());
-        Ok(match outcome {
-            operation_state::MergeBeginOutcome::FastForwarded => {
-                MergeBeginResult::FastForwarded { graph }
-            }
-            operation_state::MergeBeginOutcome::Conflicts => MergeBeginResult::Conflicts { graph },
-            operation_state::MergeBeginOutcome::Ready { message } => {
-                MergeBeginResult::Ready { graph, message }
-            }
-        })
+        operation_state::merge_branch_begin_inner(self.path(), branch, self.state_map())
+            .map(|(_, result)| result)
     }
 
     pub fn rebase_branch(&self, branch: &str) -> Result<GraphSnapshot, TrunkError> {
