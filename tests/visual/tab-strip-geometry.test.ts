@@ -211,10 +211,16 @@ async function measureGroupToggle(neighbor: Element, memberCount: number) {
 		holdMidpoint,
 		options,
 	);
+	// The strip answers a new size from its own ResizeObserver. The browser tells
+	// one made later last, so the strip has scrolled by the time this one hears.
 	const nextPaint = () =>
-		new Promise<void>((resolve) =>
-			requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-		);
+		new Promise<void>((resolve) => {
+			const sizes = new ResizeObserver(() => {
+				sizes.disconnect();
+				requestAnimationFrame(() => resolve());
+			});
+			sizes.observe(strip);
+		});
 	chip.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
 	const deadline = reducedMotion
 		? undefined
