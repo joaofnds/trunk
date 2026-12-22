@@ -46,7 +46,6 @@ export async function showFilePathMenu({
 	oldPath = null,
 	anchor,
 	onfilehistory,
-	onhistory,
 }: {
 	repoPath: string;
 	path: string;
@@ -54,8 +53,6 @@ export async function showFilePathMenu({
 	anchor?: DOMRect;
 	/** Lists the file's changes through its renames. */
 	onfilehistory?: () => void;
-	/** Lists the commits that touched this exact path. */
-	onhistory?: () => void;
 }) {
 	const api = await nativeMenu();
 	const items: MenuItem[] = [];
@@ -65,14 +62,6 @@ export async function showFilePathMenu({
 				await api.MenuItem.new({
 					text: "Show file history",
 					action: onfilehistory,
-				}),
-			);
-		}
-		if (onhistory) {
-			items.push(
-				await api.MenuItem.new({
-					text: "Show commits touching this path",
-					action: onhistory,
 				}),
 			);
 		}

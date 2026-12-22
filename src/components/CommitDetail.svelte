@@ -39,7 +39,6 @@ interface Props {
 	repoPath?: string;
 	/** Presses for the history of a file the list shows. */
 	onfilehistory?: (file: FileStatus) => void;
-	onhistory?: (path: string) => void;
 	/** Shows how a merge changed its files against one of its parents other
 	 *  than the first. */
 	oncompareparent?: (parentOid: string) => void;
@@ -75,7 +74,6 @@ let {
 	onclose,
 	repoPath = "",
 	onfilehistory,
-	onhistory,
 	oncompareparent,
 	treeViewEnabled = false,
 	ontreeviewtoggle,
@@ -226,7 +224,6 @@ const laterParents = $derived(
 				{ontreeviewtoggle}
 				{repoPath}
 				{onfilehistory}
-				{onhistory}
 				commentCounts={fileCommentCounts}
 				commentTallies={fileCommentTallies}
 				basis={laterParents.length > 0 ? againstParent : undefined}

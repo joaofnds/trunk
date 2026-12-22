@@ -173,7 +173,6 @@ import FileHistoryPanel from "./FileHistoryPanel.svelte";
 import LazyView from "./LazyView.svelte";
 import MachineBand from "./MachineBand.svelte";
 import MessageEditor from "./MessageEditor.svelte";
-import PathHistory from "./PathHistory.svelte";
 import PushRecoveryPrompt from "./PushRecoveryPrompt.svelte";
 import { repoPanels } from "./repo-panels.js";
 import StagingPanel from "./StagingPanel.svelte";
@@ -741,21 +740,6 @@ function closeCurrentFile() {
 }
 
 // Commit selection (from CommitGraph)
-let historyPath = $derived.by((): string | null => {
-	void repoPath;
-	void tabActive;
-	return null;
-});
-
-function openPathHistory(path: string) {
-	historyPath = path;
-}
-
-async function openHistoryCommit(oid: string, path: string) {
-	historyPath = null;
-	await selectCommitIdempotent(oid, { kind: "history", path });
-}
-
 // A file's history through its renames, and the version of the file the reader
 // stepped to in it, which takes the center over the diff they came from.
 const fileHistory = $derived(
@@ -787,7 +771,6 @@ let fileVersionView = $state<{
 } | null>(null);
 
 function pressHistory(target: PressTarget) {
-	historyPath = null;
 	void fileHistory.press(target);
 }
 
@@ -928,7 +911,7 @@ async function reopenDiff(diff: ShownDiff): Promise<void> {
 			return;
 		case "commit":
 			await selectCommitIdempotent(diff.commit, {
-				kind: "history",
+				kind: "file",
 				path: diff.path,
 			});
 			return;
@@ -978,7 +961,7 @@ const commitDiff = new RevisionDiff({
 const selectedCommitFile = $derived(commitDiff.path);
 
 type CommitFileRequest =
-	| { readonly kind: "history"; readonly path: string }
+	| { readonly kind: "file"; readonly path: string }
 	| {
 			readonly kind: "review";
 			readonly thread: Thread;
@@ -2849,17 +2832,6 @@ async function handleRebaseStart(
 	bind:this={repoRoot}
 	{@attach inertWhile(!tabActive)}
 >
-	{#if tabActive && historyPath !== null}
-		{@const path = historyPath}
-		{#key path}
-			<PathHistory
-				{repoPath}
-				filePath={path}
-				onselect={(oid) => openHistoryCommit(oid, path)}
-				onclose={() => (historyPath = null)}
-			/>
-		{/key}
-	{/if}
 	<MachineBand {repoPath} />
 	<PushRecoveryPrompt {repoPath} {remoteState} {refreshSignal} />
 	<main
@@ -3204,7 +3176,6 @@ async function handleRebaseStart(
 								<ComparePanel
 									base={comparison.details.base}
 									{repoPath}
-									onhistory={openPathHistory}
 									onfilehistory={(file) =>
 										pressListedFileHistory(
 											{
@@ -3242,7 +3213,6 @@ async function handleRebaseStart(
 					{:else if selectedCommitOid && commitDetail && CommitDetailView}
 						<CommitDetailView
 							{commitDetail}
-							onhistory={openPathHistory}
 							onfilehistory={(file) =>
 								pressListedFileHistory(
 									{

@@ -168,7 +168,6 @@ describe("the diff surfaces", () => {
 
 		expect(app.contextMenu.items().map((item) => item.label)).toEqual([
 			"Show file history",
-			"Show commits touching this path",
 			"Copy Relative Path",
 			"Copy Absolute Path",
 			"Copy Old Relative Path",

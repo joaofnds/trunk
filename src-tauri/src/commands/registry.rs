@@ -78,7 +78,6 @@ command_set! {
     commands::history::commit_stat,
     commands::history::get_wip_diff_stats,
     commands::history::search_commits,
-    commands::path_history::path_history,
     commands::blame::line_credits,
     commands::file_history::file_history,
     commands::file_history::line_history,

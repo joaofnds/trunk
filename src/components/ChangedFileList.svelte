@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import { showFilePathMenu } from "../lib/file-menu.js";
-import { fileKey, toFileStatusList } from "../lib/file-status.js";
+import { toFileStatusList } from "../lib/file-status.js";
 import { filterShortcut } from "../lib/filter-shortcut.js";
 import { createPathFilter } from "../lib/path-filter.js";
 import type {
@@ -23,7 +23,6 @@ let {
 	ontreeviewtoggle,
 	repoPath,
 	onfilehistory,
-	onhistory,
 	commentCounts,
 	commentTallies,
 	fill = false,
@@ -38,7 +37,6 @@ let {
 	repoPath: string;
 	/** Presses for the history of a file the list shows. */
 	onfilehistory?: (file: FileStatus) => void;
-	onhistory?: (key: string) => void;
 	commentCounts?: Map<string, number>;
 	commentTallies?: Map<string, ReviewTally>;
 	fill?: boolean;
@@ -66,7 +64,6 @@ function showContextMenu(
 		path,
 		oldPath: file.old_path,
 		onfilehistory: onfilehistory && (() => onfilehistory?.(file)),
-		onhistory: onhistory && (() => onhistory?.(fileKey(file))),
 	});
 }
 </script>

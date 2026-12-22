@@ -33,24 +33,11 @@ beforeEach(() => {
 afterEach(() => host.dispose());
 
 describe("RepoView commit selection", () => {
-	it("keeps the open diff through a failed file history selection", async () => {
+	it("keeps the open file through a commit that could not be read", async () => {
 		await host.openRepository();
 		await host.openFileOf("third");
-		host.seedResponse("path_history", {
-			commits: [{ oid: "second", summary: "prior revision" }],
-			next: null,
-			revision: 1,
-		});
-		const files = within(screen.getByTestId("commit-detail"));
-		await fireEvent.contextMenu(files.getByText("third.txt"));
-		const label = "Show commits touching this path";
-		await waitFor(() =>
-			expect(host.contextMenu.items()).toContainEqual({ label, enabled: true }),
-		);
-		host.contextMenu.choose(label);
-		host.seedCommit("second");
 		const detail = host.holdNextReply("get_commit_detail");
-		await fireEvent.click(await screen.findByText("prior revision"));
+		await clickCommit("second");
 		await detail.entered;
 
 		detail.reject({ code: "git_error", message: "commit unavailable" });

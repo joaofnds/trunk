@@ -102,7 +102,6 @@ export type CommandName =
 	| "merge_continue"
 	| "open_current_file"
 	| "open_repo"
-	| "path_history"
 	| "perf_append"
 	| "perf_reset"
 	| "prefs_get"

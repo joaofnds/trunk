@@ -267,42 +267,6 @@ export class RepoDriver {
 		await openContextMenu(row, this.menu, summary);
 	}
 
-	async showOlderPathChanges(): Promise<void> {
-		await this.chooseInPathHistory("Show older commits");
-	}
-
-	async pathHistoryChanges(): Promise<string[]> {
-		return waitFor("the matching history entries", () => {
-			const entries = Array.from(
-				document.querySelectorAll('[data-testid="path-history-summary"]'),
-			);
-			return entries.length
-				? entries.map((entry) => entry.textContent ?? "")
-				: null;
-		});
-	}
-
-	async chooseInPathHistory(label: string): Promise<void> {
-		const row = await waitFor(
-			label,
-			() =>
-				Array.from(
-					document.querySelectorAll<HTMLButtonElement>("dialog button"),
-				).find((button) => button.textContent?.includes(label)) ?? null,
-		);
-		row.click();
-	}
-
-	async pressKeyInPathHistory(key: "j" | "k"): Promise<void> {
-		const button = await waitFor("a button in file history", () =>
-			document.querySelector<HTMLButtonElement>("dialog[open] button"),
-		);
-		button.focus();
-		button.dispatchEvent(
-			new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
-		);
-	}
-
 	selectedCommitSummary(): string | null {
 		return (
 			document
@@ -318,13 +282,6 @@ export class RepoDriver {
 			),
 		);
 		button.click();
-	}
-
-	canStepToNewerCommit(): boolean {
-		return (
-			document.querySelector('[aria-label="Go to newer commit"]:enabled') !==
-			null
-		);
 	}
 
 	async openFileMenuWithKey(key: "Shift+F10" | "ContextMenu"): Promise<void> {
