@@ -1030,7 +1030,8 @@ $effect(() => {
 											session={reviewSession}
 											{reviewComments}
 											{threadFilter}
-											{onthreadfilterchange}
+											onthreadfilterchange={(filter) =>
+												onthreadfilterchange?.(filter)}
 											editorSessionForThread={editorSessionForPanelThread}
 											{editorNoteSessionFor}
 											onJump={(thread) => reviewJumps.toThread(thread)}

@@ -1,6 +1,7 @@
 import type { ComponentProps } from "svelte";
 import { vi } from "vitest";
 import type ReviewPanel from "../../components/ReviewPanel.svelte";
+import { createReviewEditorStore } from "../../lib/review-editors.svelte.js";
 import { ALL_THREADS } from "../../lib/review-filter.js";
 import { createReviewSession } from "../../lib/review-session.svelte.js";
 import type { ReviewTally } from "../../lib/types.js";
@@ -34,11 +35,19 @@ type ReviewPanelProps = ComponentProps<typeof ReviewPanel>;
 export function reviewPanelProps(
 	props: Partial<ReviewPanelProps> & Pick<ReviewPanelProps, "reviewComments">,
 ): ReviewPanelProps {
+	const editors = createReviewEditorStore();
+
 	return {
 		repoPath: "/repo",
 		session: createReviewSession(),
 		onJump: vi.fn(),
 		onJumpToCommit: vi.fn(),
+		oncommentonfile: vi.fn(),
+		onopenfile: vi.fn(),
+		threadFilter: ALL_THREADS,
+		onthreadfilterchange: vi.fn(),
+		editorNoteSessionFor: (reviewId, surface) =>
+			editors.note(reviewId, surface),
 		windowFocused: false,
 		keysActive: true,
 		shown: true,

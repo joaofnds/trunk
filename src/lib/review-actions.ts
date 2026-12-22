@@ -68,3 +68,17 @@ export async function renameReview(
 		showToast(errorMessage(e, "Failed to rename review"), "error");
 	}
 }
+
+/** Hands the comments held in a review to the agent. */
+export async function sendReview(
+	repoPath: string,
+	reviewId: string,
+): Promise<void> {
+	try {
+		await safeInvoke("send_review", { path: repoPath, reviewId });
+		showToast(`${reviewId} sent`, "success");
+	} catch (e) {
+		const reason = errorMessage(e, "unknown error");
+		showToast(`Failed to send review: ${reason}`, "error");
+	}
+}
