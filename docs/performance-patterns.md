@@ -311,3 +311,21 @@ The check took 121 s in all. Refuted, so these aren't tried again:
   under node with no setup file: 1.2 s alone against 2.8 to 3.3 s under jsdom. Inside
   the full suite, which runs files in parallel, that is at most a few seconds of 17 s,
   and it would split the config into two projects and keep a list of files. Not adopted.
+
+## One Biome rule took 98% of the linter's time (2026-12-22)
+
+`biome ci .` took 20 s and 117 s of CPU time on an M5 Pro with Biome 2.6.8, and every
+check runs it. Each rule group was timed alone, then the slow group's one rule against
+all the others:
+
+| Run | Wall |
+|---|---|
+| Every rule | 20 s |
+| `nursery/noUndeclaredCustomProperties` alone | 19.7 s |
+| Every rule but that one | 0.3 s |
+
+`src/properties.css.test.ts` now asks the same question, whether a stylesheet declares
+each `var(--name)`, by reading every stylesheet and component once, in 6 ms.
+
+**Rule:** after a linter upgrade or a new rule, time `biome ci .`. A run over a second
+means one rule costs more than the rest together, so find it and ask what it is worth.

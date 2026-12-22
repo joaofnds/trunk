@@ -46,9 +46,6 @@
 						}
 					}
 				}
-			},
-			"nursery": {
-				"noUndeclaredCustomProperties": "error"
 			}
 		}
 	},

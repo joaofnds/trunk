@@ -2,8 +2,8 @@
    or a rule in its own <style>, for a stylesheet elsewhere to read. A token has
    a value and lives in tokens.css; a property here has none until a component
    supplies one. The registration types the hand-off, gives the reader a value
-   where nothing set one, and is the declaration Biome's
-   noUndeclaredCustomProperties finds behind the var().
+   where nothing set one, and is the declaration
+   properties.css.test.ts finds behind the var().
    A length is registered with syntax "*", never "<length>": WebKit applies the
    page zoom to a registered length when it computes the property and again
    where the var() is used, so at 150% a 62px column width draws 93px wide. */

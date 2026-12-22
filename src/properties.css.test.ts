@@ -76,6 +76,24 @@ describe("properties.css", () => {
 		expect(all).toMatch(new RegExp(`var\\(${name}[,)]`));
 	});
 
+	it("holds or a stylesheet declares every property read, since a browser drops a declaration that reads any other without a word", () => {
+		const styles = all.replace(/\/\*[\s\S]*?\*\//g, "");
+		const declared = new Set(
+			[...styles.matchAll(/(?:^|[\s;{"])(--[\w-]+)\s*:/gm)].map(
+				([, name]) => name,
+			),
+		);
+
+		const read = [...styles.matchAll(/var\(\s*(--[\w-]+)\s*[,)]/g)].map(
+			([, name]) => name,
+		);
+
+		expect(read.length).toBeGreaterThan(0);
+		expect(
+			read.filter((name) => !declared.has(name) && !names.has(name)),
+		).toEqual([]);
+	});
+
 	it("registers every property a component hands off through a style:-- directive", () => {
 		const handedOff = [...all.matchAll(/style:(--[\w-]+)=/g)].map(
 			([, name]) => name,

@@ -17,9 +17,9 @@ began until all four had passed.
 The gate sat on the critical path of every green run. In run 44574427989 the
 fast jobs started at 17:11:20, Biome finished last at 17:11:48, and the heavy
 jobs started at 17:11:50 to 17:11:52. Making the fast checks faster does not
-remove that wait: after the Biome 2.6.8 upgrade the Biome step still takes
+remove that wait: after the Biome 2.6.8 upgrade the Biome step still took
 about 14 s on CI, nearly all of it in `nursery/noUndeclaredCustomProperties`,
-which the design system relies on, and Svelte Check alone takes 23 s.
+which a test has since replaced, and Svelte Check alone takes 23 s.
 
 No heavy job reads anything a fast job produces. The fast jobs upload no
 artifact and save no cache, so starting the jobs together breaks no ordering.
