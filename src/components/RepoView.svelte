@@ -1,26 +1,14 @@
 <script lang="ts">
 import { listen } from "@tauri-apps/api/event";
 import { onDestroy, tick, untrack } from "svelte";
-import { buildTree, collectFilePaths } from "../lib/build-tree.js";
 import {
 	type CoalescedTask,
 	createCoalescedTask,
 } from "../lib/coalesced-task.js";
 import { buildCommentCounts } from "../lib/comment-counts.js";
 import { CommitFormSession } from "../lib/commit-form-session.svelte.js";
-import {
-	type CommitOpening,
-	CommitSelection,
-} from "../lib/commit-selection.svelte.js";
-import { computeCommitNav } from "../lib/commitNav.js";
-import {
-	type ComparePair,
-	cmdClick,
-	plainClick,
-	type SelectionState,
-	type SelectModifiers,
-	shiftClick,
-} from "../lib/compare-select.js";
+import { CommitNavigation } from "../lib/commit-navigation.svelte.js";
+import { CommitSelection } from "../lib/commit-selection.svelte.js";
 import { Comparison } from "../lib/comparison.svelte.js";
 import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import type { ReadingLine } from "../lib/diff-rows.js";
@@ -32,12 +20,7 @@ import {
 	FileHistoryVisit,
 	type PressTarget,
 } from "../lib/file-history-visit.svelte.js";
-import {
-	atEitherPath,
-	displayPath,
-	fileKey,
-	listsSameFiles,
-} from "../lib/file-status.js";
+import { fileKey } from "../lib/file-status.js";
 import { GitFileVersions, VersionRead } from "../lib/file-version.svelte.js";
 import { FindRequest } from "../lib/find-request.svelte.js";
 import { openFocusedFind } from "../lib/find-scope.js";
@@ -94,6 +77,7 @@ import {
 	createSidePanes,
 	reportPaneLayoutUnsaved,
 } from "../lib/side-panes.svelte.js";
+import { StagingSelection } from "../lib/staging-selection.svelte.js";
 import {
 	changeTreeViewEnabled,
 	clearReviewUpdateSnapshot,
@@ -109,14 +93,12 @@ import type {
 	ContentMode,
 	DiffRequestOptions,
 	FileDiff,
-	GraphCommit,
 	GraphResponse,
 	ReviewFilter,
 	ReviewTone,
 	Side,
 	Thread,
 	ThreadFilter,
-	WorkingTreeStatus,
 } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
 import Splitter from "../lib/ui/Splitter.svelte";
@@ -130,12 +112,10 @@ import {
 	readCurrentFile,
 	readStagingFileDiff,
 	type StagingFile,
-	type StagingSection,
 } from "../lib/working-tree-file.js";
 import BranchSidebar from "./BranchSidebar.svelte";
 import CommitDetailLoading from "./CommitDetailLoading.svelte";
 import CommitGraph from "./CommitGraph.svelte";
-import type { StagingAction, StagingSide } from "./DiffPanel.svelte";
 import FileFinder from "./FileFinder.svelte";
 import FileHistoryPanel from "./FileHistoryPanel.svelte";
 import InteractiveRebase from "./InteractiveRebase.svelte";
@@ -388,7 +368,7 @@ function handleReviewJump(thread: Thread) {
 	if (target.commitOid === null) {
 		void openReviewFile(thread, target);
 	} else {
-		void selectCommitIdempotent(target.commitOid, {
+		void navigation.select(target.commitOid, {
 			open: () => openReviewFile(thread, target),
 			wanted: () => reviewJumpActive(thread),
 			ondropped: () => reviewSession.showPanel(),
@@ -401,7 +381,7 @@ async function openReviewFile(thread: Thread, target: ReviewJump) {
 		target.commitOid === null
 			? openCurrentFile(target.path)
 			: commitSelection.openFile(target.path);
-	const stillSelected = snapshotNavigationIntent();
+	const stillSelected = navigation.intent();
 	const isCurrent = () => stillSelected() && reviewJumpActive(thread);
 
 	await read;
@@ -422,14 +402,14 @@ function reviewJumpActive(thread: Thread) {
 // The graph is not on screen in review mode, so a commit-header click leaves
 // review mode before selecting the commit.
 async function handleReviewJumpToCommit(oid: string) {
-	cancelPendingCommitSelection();
-	const isCurrent = snapshotNavigationIntent();
+	navigation.cancelPress();
+	const isCurrent = navigation.intent();
 	commitSelection.expect(oid);
 	onleavereview();
 	await tick();
 	if (!isCurrent()) return;
 
-	await navigateToCommit(oid);
+	await navigation.goTo(oid);
 }
 
 // Per-repo state
@@ -467,7 +447,7 @@ provideReviewCommitLinks({
 		if (!tabActive) return;
 		if (showRebaseEditor) void rebase.focus(oid);
 		else if (reviewMode) void handleReviewJumpToCommit(oid);
-		else void navigateToCommit(oid);
+		else void navigation.goTo(oid);
 	},
 });
 let headBranch = $state<string | undefined>(undefined);
@@ -494,7 +474,6 @@ const selectedFile = $derived(stagingDiff.selected);
 // refetches alongside Source's fileDiffs (the fs watcher only reaches Source's
 // data path; the preview holds its own fetch).
 let diffRefreshToken = $state(0);
-let cachedStatus = $state<WorkingTreeStatus | null>(null);
 let stagingPanelRef = $state<StagingPanel | null>(null);
 
 const finder = new FileFinderRequest({
@@ -531,7 +510,7 @@ function openFoundFile(path: string, purpose: FinderPurpose) {
 }
 
 async function openCurrentFile(path: string) {
-	cancelPendingCommitSelection();
+	navigation.cancelPress();
 	finder.close();
 	const read = currentFileDiff.open({ path });
 	stagingDiff.close();
@@ -590,8 +569,8 @@ function pressListedFileHistory(
 ) {
 	const path = fileKey(file);
 	void (ofCommit
-		? handleCommitFileSelect(path)
-		: handleCompareFileSelect(path));
+		? navigation.openFile(path)
+		: navigation.openComparedFile(path));
 
 	const shown = shownFileOf(sides, file, { ofCommit });
 	if (shown !== null) pressFileHistory(shown);
@@ -617,41 +596,26 @@ function showVersionInGraph(commit: string) {
 	);
 	handleDiffClose();
 	if (reviewMode) void handleReviewJumpToCommit(commit);
-	else void navigateToCommit(commit);
+	else void navigation.goTo(commit);
 }
 
 async function reopenDiff(diff: ShownDiff): Promise<void> {
 	switch (diff.kind) {
 		case "comparison":
-			await applySelection(diff.selection);
-			await handleCompareFileSelect(diff.path);
+			await navigation.show(diff.selection);
+			await navigation.openComparedFile(diff.path);
 			return;
 		case "commit":
-			await selectCommitIdempotent(diff.commit, {
-				open: () => openCommitFileAt(diff.path),
+			await navigation.select(diff.commit, {
+				open: () => navigation.openFileAt(diff.path),
 			});
 			return;
 		case "working tree":
-			await handleFileSelect(diff.selection.path, diff.selection.kind);
+			await staging.open(diff.selection.path, diff.selection.kind);
 			return;
 		case "current file":
 			await openCurrentFile(diff.path);
 	}
-}
-
-/** Opens the file `path` names in the commit on show, on either side of a
- *  rename, and closes the diff when the commit has none. */
-async function openCommitFileAt(path: string) {
-	const file = atEitherPath(commitFileDiffs, path);
-	if (!file || selectedCommitOid === null) {
-		commitSelection.closeFile();
-		return;
-	}
-
-	await Promise.all([
-		commitSelection.openFile(fileKey(file)),
-		commitGraphRef?.scrollToOid(selectedCommitOid, snapshotNavigationIntent()),
-	]);
 }
 
 const commitSelection = new CommitSelection({
@@ -676,7 +640,6 @@ const commitDetail = $derived(historyDetails.detail);
 const commitFileDiffs = $derived(historyDetails.files);
 const commitDiff = commitSelection.diff;
 const selectedCommitFile = $derived(commitDiff.path);
-let navigationIntent = 0;
 
 // Dismiss a blocked close's warning when it no longer lists the current drafts.
 $effect(() => {
@@ -688,40 +651,52 @@ $effect(() => {
 	if (reason) return () => clearErrorsSaying(reason);
 });
 
-const unlistedDrafts = $derived.by(() => {
-	if (!repoPath || !cachedStatus) return [];
-	const conflicted = new Set(cachedStatus.conflicted.map((file) => file.path));
-	return mergePicks
-		.draftPaths(repoPath)
-		.filter(
-			(path) => !conflicted.has(path) && !mergePicks.isSaving(repoPath, path),
-		);
-});
-
 const comparison = new Comparison(activeRepository, buildDiffOptions);
 const requestedCompare = $derived(comparison.requested);
 const compare = $derived(comparison.details.pair);
 const compareDiff = comparison.diff;
 const selectedCompareFile = $derived(compareDiff.path);
-let compareOids = $derived<ReadonlySet<string>>(
-	new Set(requestedCompare?.picked ?? []),
-);
+const navigation = new CommitNavigation({
+	commit: commitSelection,
+	comparison,
+	repository: activeRepository,
+	options: buildDiffOptions,
+	graph: () => commitGraphRef,
+	onselect: () => {
+		// Review mode has no detail pane to open, and its panel makes way for the
+		// commit pressed.
+		if (reviewMode) reviewSession.showDiff();
+		else openDetailPane();
+	},
+	oncompare: openDetailPane,
+});
+const staging = new StagingSelection({
+	diff: stagingDiff,
+	mergePicks: untrack(() => mergePicks),
+	repository: activeRepository,
+	treeView: () => treeViewEnabled,
+	list: () => stagingPanelRef,
+	recount: () => dirtyCounts.refresh.run(),
+	onopen: () => {
+		navigation.cancelPress();
+		// The review panel covers even the file already open.
+		if (reviewMode) reviewSession.showDiff();
+	},
+	onaction: () => fileHistory.localWorkChanged(),
+	onreload: () => {
+		diffRefreshToken += 1;
+	},
+	inFront: () => {
+		const unmoved = navigation.intent();
 
-// The WIP-inclusive display list + pagination state CommitGraph reports via
-// oncommitschange, cached here so commitNav below is computed from the rows the
-// graph last reported, the same while a diff, the review panel or the rebase
-// editor covers it. Raw, like CommitGraph's own list: the rows are replaced,
-// never edited, and a proxy on each would tax every walk commitNav makes.
-let graphDisplayItems = $state.raw<GraphCommit[]>([]);
-let graphHasMore = $state(false);
-let commitNav = $derived(
-	computeCommitNav(graphDisplayItems, selectedCommitOid ?? null, graphHasMore),
-);
-let requestedCommitNav = $derived(
-	requestedCommitOid === selectedCommitOid
-		? commitNav
-		: computeCommitNav(graphDisplayItems, requestedCommitOid, graphHasMore),
-);
+		return () =>
+			unmoved() && tabActive && !showRebaseEditor && !reviewPanelShown;
+	},
+});
+
+function openDetailPane() {
+	if (rightPaneCollapsed) onrightpanecollapsedchange(false);
+}
 
 // CommitGraph component ref -- used to call scrollToOid for ref navigation
 let commitGraphRef = $state<{
@@ -743,7 +718,7 @@ const rebase = new RebasePreview({
 	onopen: () => fileHistory.close(),
 	onrewritten: () => {
 		stagingDiff.close();
-		clearCommit();
+		navigation.clear();
 	},
 });
 const showRebaseEditor = $derived(rebase.previewed !== null);
@@ -939,13 +914,8 @@ $effect(() => {
 	untrack(() => oncommentcountschange?.(counts));
 });
 
-// The topmost row of HEAD's chain is HEAD itself, detached or not, as the WIP
-// row's anchor reads it.
-const shownHead = $derived(
-	graphDisplayItems.find((c) => c.in_head_chain)?.oid ?? null,
-);
 $effect(() => {
-	const oid = shownHead;
+	const oid = navigation.headOid;
 	untrack(() => onshownheadchange?.(oid));
 });
 
@@ -957,70 +927,6 @@ onDestroy(() => {
 	stagingDiff.dispose();
 	currentFileDiff.dispose();
 });
-
-// A bulk action, a commit or a terminal can move the open file out of the list it
-// was opened from. An unstaged or staged file follows itself into
-// the other list, and closes when it left both.
-function keepSelectionListed(s: WorkingTreeStatus) {
-	const selected = selectedFile;
-	if (selected === null) return;
-
-	const listed = (kind: keyof WorkingTreeStatus) =>
-		s[kind].some((file) => fileKey(file) === selected.path);
-	if (listed(selected.kind)) return;
-
-	if (selected.kind === "conflicted") {
-		if (
-			mergePicks.draftText(repoPath, selected.path) !== undefined ||
-			mergePicks.isSaving(repoPath, selected.path)
-		)
-			return;
-		stagingDiff.close();
-		return;
-	}
-
-	const other = selected.kind === "unstaged" ? "staged" : "unstaged";
-	if (!listed(other)) {
-		stagingDiff.close();
-		return;
-	}
-
-	stagingDiff.select({ path: selected.path, kind: other });
-	void stagingDiff.reload();
-}
-
-// Every status refresh passes through here, the ones that follow an abort, a
-// skip or a Continue included, so the open file is checked against each.
-function handleStatusChange(s: WorkingTreeStatus) {
-	// Mount already reads the counters once. Only subsequent list changes need
-	// another walk; the first staging status is an independent initial read.
-	const filesMoved = cachedStatus !== null && !listsSameFiles(cachedStatus, s);
-	cachedStatus = s;
-
-	// Staging and discarding emit no repo-changed, so without this the graph's
-	// working-tree row keeps its old counts until the file watcher fires.
-	if (filesMoved) void dirtyCounts.refresh.run();
-
-	keepSelectionListed(s);
-}
-
-function snapshotNavigationIntent(): () => boolean {
-	const intent = navigationIntent;
-	const path = repoPath;
-
-	return () =>
-		repoViewActive && path === repoPath && intent === navigationIntent;
-}
-
-function cancelPendingCommitSelection() {
-	navigationIntent += 1;
-	commitSelection.cancel();
-}
-
-function clearCommit() {
-	navigationIntent += 1;
-	commitSelection.clear();
-}
 
 function buildDiffOptions(): DiffRequestOptions {
 	return diffPreferences.requestOptions(contentMode);
@@ -1045,11 +951,8 @@ function openFileReads(): CoalescedTask[] {
 /** WIP row clicked -- switch to staging view and auto-open right pane if collapsed. */
 function handleWipClick() {
 	if (requestedCompare !== null) comparison.close();
-	clearCommit();
-	// Auto-open right pane if collapsed
-	if (rightPaneCollapsed) {
-		onrightpanecollapsedchange(false);
-	}
+	navigation.clear();
+	openDetailPane();
 }
 
 async function focusDraftSummary() {
@@ -1065,266 +968,9 @@ function closeDiff() {
 }
 
 function handleDiffClose() {
-	cancelPendingCommitSelection();
+	navigation.cancelPress();
 
 	diffs.close();
-}
-
-function advanceToNextFile(currentPath: string, section: StagingSection) {
-	if (!cachedStatus) {
-		stagingDiff.close();
-		return;
-	}
-	const rawFiles =
-		stagingPanelRef?.filteredFiles(section) ?? cachedStatus[section];
-	// Use the same ordering the visual list uses
-	const orderedPaths = treeViewEnabled
-		? collectFilePaths(buildTree(rawFiles))
-		: rawFiles.map(fileKey);
-	const idx = orderedPaths.indexOf(currentPath);
-	const nextPath =
-		idx >= 0 ? (orderedPaths[idx + 1] ?? orderedPaths[idx - 1]) : undefined;
-	// The last file of the unstaged or staged list stays open, and the status
-	// that follows the action carries it into the other list, or closes it when
-	// it left both. A resolved conflict has no other list to go to.
-	if (nextPath) {
-		handleFileSelect(nextPath, section);
-	} else if (section === "conflicted") {
-		stagingDiff.close();
-	}
-}
-
-function beginStagingAction(filePath: string, side: StagingSide) {
-	const source = selectedFile;
-	const repo = repoPath;
-	const navigationIsCurrent = snapshotNavigationIntent();
-	const isCurrent = () =>
-		navigationIsCurrent() &&
-		tabActive &&
-		!showRebaseEditor &&
-		!reviewPanelShown &&
-		selectedFile === source &&
-		source?.path === filePath &&
-		source.kind === side;
-
-	return {
-		isCurrent,
-		async complete(emptiedBy?: StagingAction) {
-			if (!repoViewActive || repo !== repoPath) return;
-			fileHistory.localWorkChanged();
-
-			const panel = stagingPanelRef;
-			const advance = emptiedBy !== undefined && isCurrent();
-			if (advance) {
-				advanceToNextFile(filePath, side);
-				panel?.optimisticMove(filePath, side, emptiedBy);
-			}
-
-			const open = selectedFile;
-			let diff: Promise<void> | undefined;
-			if (!advance && open?.path === filePath && open.kind !== "conflicted") {
-				diffRefreshToken += 1;
-				diff = stagingDiff.reload();
-			}
-			const status = panel
-				? panel.refreshStatusOrReport()
-				: dirtyCounts.refresh.run();
-
-			await Promise.all([diff, status]);
-		},
-	};
-}
-
-function handleFileResolved() {
-	if (selectedFile) {
-		advanceToNextFile(selectedFile.path, "conflicted");
-	} else {
-		stagingDiff.close();
-	}
-}
-
-async function handleFileSelect(path: string, kind: StagingSection) {
-	if (
-		displayPath(path) !== path ||
-		cachedStatus?.[kind].find((file) => fileKey(file) === path)?.old_path_bytes
-	) {
-		showToast(
-			kind === "conflicted"
-				? "Resolve filenames containing non-UTF-8 bytes with Git in the terminal."
-				: "Working-tree previews require UTF-8 filenames. Stage, unstage or discard this file from the file list.",
-			"error",
-		);
-		return;
-	}
-	cancelPendingCommitSelection();
-	// Close the review panel (swap to diff) so the clicked file is visible,
-	// the open one included, which stays mounted under the panel.
-	if (reviewSession.state.reviewActive) reviewSession.showDiff();
-	if (selectedFile?.path === path && selectedFile?.kind === kind) return;
-
-	await stagingDiff.open({ path, kind });
-}
-
-async function selectCommitIdempotent(oid: string, opening?: CommitOpening) {
-	navigationIntent += 1;
-	// A jump or navigation lands on a single commit's diff, so any open compare
-	// dissolves — otherwise the compare pane keeps rendering over the target.
-	// applySelection starts this read before publishing its comparison, so the
-	// reset happens in the same turn as the gesture that requested it.
-	if (requestedCompare !== null) comparison.close();
-
-	// Auto-open right pane if collapsed. Review mode has none to open.
-	if (rightPaneCollapsed && !reviewMode) {
-		onrightpanecollapsedchange(false);
-	}
-
-	// Selecting a commit/ref while the review panel is open swaps the center pane to
-	// the diff so the user sees what they clicked. showDiff is also what
-	// the jump gesture does, so this is consistent (and harmless when review is off).
-	if (reviewSession.state.reviewActive) reviewSession.showDiff();
-
-	await commitSelection.press(oid, opening);
-}
-
-function handleCompareClose() {
-	navigationIntent += 1;
-	comparison.close();
-}
-
-function applyCompare(pair: ComparePair | null) {
-	if (pair === requestedCompare) return;
-
-	navigationIntent += 1;
-	if (pair === null) {
-		comparison.close();
-		return;
-	}
-
-	if (rightPaneCollapsed) onrightpanecollapsedchange(false);
-
-	return comparison.select(pair);
-}
-
-async function applySelection(next: SelectionState) {
-	let selection: Promise<void> | undefined;
-	if (next.selectedOid === null) {
-		if (requestedCommitOid !== null) clearCommit();
-	} else if (next.selectedOid !== requestedCommitOid) {
-		selection = selectCommitIdempotent(next.selectedOid);
-	}
-	await Promise.all([selection, applyCompare(next.compare)]);
-}
-
-async function handleCompareCommits(baseOid: string, targetOid: string) {
-	await applySelection({
-		selectedOid: baseOid,
-		compare: { baseOid, targetOid, picked: [baseOid, targetOid] },
-	});
-}
-
-// A merge compared with a later parent stays the selected commit, so closing
-// the comparison returns to the merge.
-async function handleCompareParent(mergeOid: string, parentOid: string) {
-	await applySelection({
-		selectedOid: mergeOid,
-		compare: {
-			baseOid: parentOid,
-			targetOid: mergeOid,
-			picked: [mergeOid, parentOid],
-		},
-	});
-}
-
-function firstParentOfLoaded(oid: string): string | null {
-	return graphDisplayItems.find((c) => c.oid === oid)?.parent_oids[0] ?? null;
-}
-
-function handleCompareSwap() {
-	navigationIntent += 1;
-
-	return comparison.swap(requestedCommitOid);
-}
-
-function handleCompareFileSelect(path: string) {
-	navigationIntent += 1;
-
-	return compareDiff.open(path, buildDiffOptions());
-}
-
-// Graph clicks: a plain click selects the commit, the selected one included,
-// and dissolves any compare; cmd/shift route through the compare state
-// machine.
-async function handleCommitSelect(oid: string, mods?: SelectModifiers) {
-	const current: SelectionState = {
-		selectedOid: requestedCommitOid,
-		compare: requestedCompare,
-	};
-	if (mods?.compare) {
-		await applySelection(cmdClick(current, oid));
-		return;
-	}
-
-	if (mods?.range) {
-		const order = graphDisplayItems
-			.filter((c) => c.oid !== "__wip__")
-			.map((c) => c.oid);
-		await applySelection(shiftClick(current, oid, order, firstParentOfLoaded));
-		return;
-	}
-
-	if (requestedCompare !== null) {
-		await applySelection(plainClick(current, oid));
-		return;
-	}
-
-	await selectCommitIdempotent(oid);
-}
-
-/** Navigate to a commit from the detail-pane pager or topology chips: select it
- * and center the graph on it. Mirrors the tail of handleRefNavigate. */
-async function navigateToCommit(oid: string) {
-	const selection = selectCommitIdempotent(oid);
-	const isCurrent = snapshotNavigationIntent();
-
-	await selection;
-	if (!isCurrent() || requestedCommitOid !== oid || selectedCommitOid !== oid)
-		return;
-
-	await commitGraphRef?.scrollToOid(oid, isCurrent);
-}
-
-/** Resolve a ref name or OID to a commit OID, select it, and scroll the graph to it. */
-async function handleRefNavigate(refNameOrOid: string) {
-	if (!repoPath) return;
-
-	cancelPendingCommitSelection();
-	const isCurrent = snapshotNavigationIntent();
-	const path = repoPath;
-	let oid: string;
-
-	// If it looks like a full git OID (40 hex chars), use directly (stash case)
-	if (/^[0-9a-f]{40}$/i.test(refNameOrOid)) {
-		oid = refNameOrOid;
-	} else {
-		// Resolve ref name to OID via backend
-		try {
-			oid = await safeInvoke<string>("resolve_ref", {
-				path,
-				refName: refNameOrOid,
-			});
-		} catch {
-			return; // ref not found -- ignore silently
-		}
-	}
-
-	if (!isCurrent()) return;
-
-	await navigateToCommit(oid);
-}
-
-async function handleCommitFileSelect(path: string) {
-	cancelPendingCommitSelection();
-	await commitSelection.openFile(path);
 }
 
 function handleTreeViewToggle() {
@@ -1350,10 +996,10 @@ async function openCommentedFile(target: ReviewComposerTarget) {
 		throw new Error("The saved comment view cannot be restored.");
 
 	if (target.kind === "commit" && target.commitOid) {
-		await selectCommitIdempotent(target.commitOid);
+		await navigation.select(target.commitOid);
 		await commitSelection.openFile(target.filePath);
 	} else if (target.kind === "staged" || target.kind === "unstaged") {
-		await handleFileSelect(target.filePath, target.kind);
+		await staging.open(target.filePath, target.kind);
 	} else {
 		await openCurrentFile(target.filePath);
 	}
@@ -1409,9 +1055,9 @@ function closedByEscape(): (() => void) | null {
 	if (showRebaseEditor)
 		return rebase.diff.path === null ? null : () => rebase.diff.close();
 	if (diffs.open) return closeDiff;
-	if (requestedCompare !== null) return handleCompareClose;
+	if (requestedCompare !== null) return () => navigation.closeComparison();
 
-	return requestedCommitOid === null ? null : clearCommit;
+	return requestedCommitOid === null ? null : () => navigation.clear();
 }
 
 function handleKeydown(e: KeyboardEvent) {
@@ -1523,7 +1169,7 @@ $effect(() => {
 					}}
 					repoListenerSettled={signals.listening}
 					loadedRows={() => commitGraphRef?.loadedRows() ?? 0}
-					onrefnavigate={handleRefNavigate}
+					onrefnavigate={(name) => navigation.goToRef(name)}
 					refreshSignal={signals.sidebar}
 					refreshImmediately={signals.immediately}
 					workingTreeDirty={dirtyCounts.total > 0}
@@ -1648,11 +1294,11 @@ $effect(() => {
 												!versionShown}
 											{repoPath}
 											filePath={conflictedFile.path}
-											unlistedDraft={unlistedDrafts.includes(
+											unlistedDraft={staging.unlistedDrafts.includes(
 												conflictedFile.path,
 											)}
 											onclose={closeDiff}
-											onresolved={handleFileResolved}
+											onresolved={() => staging.advanceFromResolved()}
 											picks={mergePicks}
 										/>
 									{/snippet}
@@ -1705,7 +1351,8 @@ $effect(() => {
 											loadError={diffs.error}
 											onloadfullfile={(path) => diffs.fullFile(path)}
 											onretry={() => void diffs.retry()}
-											onstagingaction={beginStagingAction}
+											onstagingaction={(path, side) =>
+												staging.beginAction(path, side)}
 											onclose={reviewSession.state.reviewActive
 												? () => {
 														closeDiff();
@@ -1722,7 +1369,7 @@ $effect(() => {
 											fileHistoryOpen={(shown) =>
 												fileHistory.presses({ kind: "file", shown })}
 											onlinehistory={pressHistory}
-											headCommit={shownHead}
+											headCommit={navigation.headOid}
 										/>
 									{/snippet}
 								</LazyView>
@@ -1739,14 +1386,14 @@ $effect(() => {
 								bind:this={commitGraphRef}
 								{repoPath}
 								{headBranch}
-								oncommitselect={handleCommitSelect}
-								oncomparecommits={handleCompareCommits}
-								oncommitnavigate={selectCommitIdempotent}
-								{snapshotNavigationIntent}
-								oncommitschange={(items, hasMore) => {
-									graphDisplayItems = items;
-									graphHasMore = hasMore;
-								}}
+								oncommitselect={(oid, modifiers) =>
+									navigation.click(oid, modifiers)}
+								oncomparecommits={(base, target) =>
+									navigation.compareCommits(base, target)}
+								oncommitnavigate={(oid) => navigation.select(oid)}
+								snapshotNavigationIntent={() => navigation.intent()}
+								oncommitschange={(rows, hasMore) =>
+									navigation.showRows(rows, hasMore)}
 								wipCount={dirtyCounts.total}
 								wipMessage={commitFormSession.draftSubject.trim()}
 								wipStats={dirtyCounts.byChange}
@@ -1767,7 +1414,7 @@ $effect(() => {
 								commentCounts={presentation.byCommit}
 								commentTallies={presentation.tallyByCommit}
 								{reviewComments}
-								{compareOids}
+								compareOids={navigation.compared}
 								visibilityResolved={refVisibilityResolved}
 								repoListenerSettled={signals.listening}
 							/>
@@ -1805,7 +1452,7 @@ $effect(() => {
 						<LazyView
 							load={panels.ComparePanel}
 							label="comparison"
-							oncancel={handleCompareClose}
+							oncancel={() => navigation.closeComparison()}
 						>
 							{#snippet children(ComparePanel)}
 								<ComparePanel
@@ -1828,9 +1475,9 @@ $effect(() => {
 									fileDiffs={comparison.details.files}
 									stat={comparison.details.stat}
 									selectedFile={selectedCompareFile}
-									onfileselect={handleCompareFileSelect}
-									onswap={handleCompareSwap}
-									onclose={handleCompareClose}
+									onfileselect={(path) => navigation.openComparedFile(path)}
+									onswap={() => navigation.swapComparison()}
+									onclose={() => navigation.closeComparison()}
 									{treeViewEnabled}
 									ontreeviewtoggle={handleTreeViewToggle}
 								/>
@@ -1840,9 +1487,9 @@ $effect(() => {
 						<CommitDetailLoading
 							oid={loadingCommitOid}
 							awaiting={commitSelection.awaitedMachine}
-							onclose={clearCommit}
-							nav={requestedCommitNav}
-							onnavigate={navigateToCommit}
+							onclose={() => navigation.clear()}
+							nav={navigation.requestedPager}
+							onnavigate={(oid) => navigation.goTo(oid)}
 							pagerKeys={tabActive && !reviewMode && !showRebaseEditor}
 						/>
 					{:else if selectedCommitOid &&
@@ -1865,27 +1512,27 @@ $effect(() => {
 									{ ofCommit: true },
 								)}
 							oncompareparent={(parentOid) =>
-								handleCompareParent(commitDetail.oid, parentOid)}
+								navigation.compareParent(commitDetail.oid, parentOid)}
 							stat={historyDetails.stat}
 							fileDiffs={commitFileDiffs}
 							selectedFile={selectedCommitFile}
-							onfileselect={handleCommitFileSelect}
-							onclose={clearCommit}
-							nav={commitNav}
-							navigationNav={requestedCommitNav}
+							onfileselect={(path) => navigation.openFile(path)}
+							onclose={() => navigation.clear()}
+							nav={navigation.pager}
+							navigationNav={navigation.requestedPager}
 							pagerKeys={tabActive && !reviewMode && !showRebaseEditor}
-							onnavigate={navigateToCommit}
+							onnavigate={(oid) => navigation.goTo(oid)}
 						/>
 					{:else if savedDraft.loaded}
-						{#if unlistedDrafts.length}
+						{#if staging.unlistedDrafts.length}
 							<section
 								aria-label="Recover merge drafts"
 								class="flex max-h-dropdown-max shrink-0 flex-col items-start gap-1 overflow-auto p-2"
 							>
-								{#each unlistedDrafts as path (path)}
+								{#each staging.unlistedDrafts as path (path)}
 									<Button
 										size="sm"
-										onclick={() => handleFileSelect(path, "conflicted")}
+										onclick={() => staging.open(path, "conflicted")}
 										>Recover draft for {path}</Button
 									>
 								{/each}
@@ -1897,7 +1544,7 @@ $effect(() => {
 							{repoPath}
 							currentBranch={headBranch}
 							{commitFormSession}
-							onfileselect={handleFileSelect}
+							onfileselect={(path, kind) => staging.open(path, kind)}
 							ondraftsummaryfocuschange={(focused) =>
 								(draftSummaryFocused = focused)}
 							onfileadvance={(path, kind) => {
@@ -1905,12 +1552,12 @@ $effect(() => {
 									selectedFile?.path === path &&
 									selectedFile?.kind === kind
 								) {
-									advanceToNextFile(path, kind);
+									staging.advanceFrom(path, kind);
 								}
 							}}
 							selectedPath={selectedFile?.path ?? null}
 							selectedKind={selectedFile?.kind ?? null}
-							onstatuschange={handleStatusChange}
+							onstatuschange={(status) => staging.follow(status)}
 							{treeViewEnabled}
 							ontreeviewtoggle={handleTreeViewToggle}
 							onopenmessageeditor={handleOpenMessageEditor}

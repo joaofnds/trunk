@@ -12,7 +12,7 @@ const WIP_OID = "__wip__";
  * toward HEAD (up), `olderOid` toward the root (down) — matching the graph's
  * keyboard navigation. */
 export function computeCommitNav(
-	items: GraphCommit[],
+	items: readonly GraphCommit[],
 	selectedOid: string | null,
 	hasMore: boolean,
 ): CommitNav | null {

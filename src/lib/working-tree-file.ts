@@ -3,6 +3,17 @@ import type { DiffRequestOptions, FileDiff } from "./types.js";
 
 export type StagingSection = "unstaged" | "staged" | "conflicted";
 
+export type StagingAction = "stage" | "unstage" | "discard";
+export type StagingSide = Exclude<StagingSection, "conflicted">;
+
+/** What the diff that starts a staging action has to say of it later. */
+export interface StagingActionCompletion {
+	/** Whether the file the action was taken on is still the one on show. */
+	isCurrent(): boolean;
+	/** The action is done, and `emptiedBy` names it when it left nothing to show. */
+	complete(emptiedBy?: StagingAction): Promise<void>;
+}
+
 /** A file of the staging panel's lists, named with the list it was opened from. */
 export interface StagingFile {
 	readonly path: string;

@@ -1,13 +1,3 @@
-<script module lang="ts">
-export type StagingAction = "stage" | "unstage" | "discard";
-export type StagingSide = "unstaged" | "staged";
-
-interface StagingActionCompletion {
-	isCurrent(): boolean;
-	complete(emptiedBy?: StagingAction): Promise<void>;
-}
-</script>
-
 <script lang="ts">
 import { flushSync, onDestroy, type Snippet, untrack } from "svelte";
 import { BlameColumn } from "../lib/blame-column.svelte.js";
@@ -90,6 +80,11 @@ import type {
 	Side,
 	Thread,
 } from "../lib/types.js";
+import type {
+	StagingAction,
+	StagingActionCompletion,
+	StagingSide,
+} from "../lib/working-tree-file.js";
 import CommentComposer from "./diff/CommentComposer.svelte";
 import DiffFind from "./diff/DiffFind.svelte";
 import DiffToolbar from "./diff/DiffToolbar.svelte";

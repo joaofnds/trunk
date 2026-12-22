@@ -57,11 +57,11 @@ import type {
 	ReviewFilter,
 	Thread,
 } from "../lib/types.js";
-import type { StagingAction } from "./DiffPanel.svelte";
 
 // Shared Tauri mock
 import "../__tests__/helpers/tauri-mock";
 import { commentingDiff } from "../__tests__/helpers/review-props.js";
+import type { StagingAction } from "../lib/working-tree-file.js";
 import PullDropdown from "./PullDropdown.svelte";
 
 // Both inline views render through a virtual list, which mounts no rows at all
