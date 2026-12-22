@@ -72,6 +72,6 @@
 		"src-tauri/src/serve/mod.rs": 3,
 		"src-tauri/src/serve/refusals.rs": 1,
 		"src-tauri/src/watcher/repo_watcher.rs": 1,
-		"src-tauri/src/word_spans.rs": 8
+		"src-tauri/src/word_spans.rs": 7
 	}
 }

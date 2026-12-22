@@ -103,7 +103,7 @@ def shipped(content):
 
 
 def is_test_file(name):
-    return name.endswith('/tests.rs') or '/tests/' in name
+    return name.endswith(('/tests.rs', '_tests.rs')) or '/tests/' in name
 
 
 def unhelped_starts(sources, exempt):

@@ -1,0 +1,183 @@
+use super::*;
+use serde_json::{Value, json};
+use std::time::Duration;
+
+fn parsed(line: &str) -> Value {
+    serde_json::from_str(line).unwrap()
+}
+
+fn arguments(value: Value) -> serde_json::Map<String, Value> {
+    value.as_object().unwrap().clone()
+}
+
+#[test]
+fn the_first_message_states_the_version_the_home_and_the_limits() {
+    let limits = Limits {
+        max_in_flight: 2,
+        max_request_bytes: 1024,
+        max_unwritten: 8,
+        beat: Duration::from_secs(5),
+        silence: Duration::from_secs(15),
+    };
+
+    let hello = hello("/Users/ada", &limits);
+
+    assert_eq!(
+        parsed(&hello),
+        json!({
+            "trunk": env!("CARGO_PKG_VERSION"),
+            "home": "/Users/ada",
+            "maxInFlight": 2,
+            "maxRequestBytes": 1024,
+            "beatMs": 5000,
+            "silenceMs": 15000,
+        })
+    );
+}
+
+#[test]
+fn a_command_request_carries_its_id_its_name_and_its_arguments() {
+    let request = Request::parse(br#"{"id":7,"cmd":"get_status","args":{"path":"/r"}}"#);
+
+    assert_eq!(
+        request,
+        Ok(Request::Command {
+            id: 7,
+            name: "get_status".into(),
+            arguments: arguments(json!({ "path": "/r" })),
+        })
+    );
+}
+
+#[test]
+fn an_asset_request_carries_its_id_and_its_url() {
+    let request = Request::parse(br#"{"id":8,"asset":"trunk-asset://localhost/a.png"}"#);
+
+    assert_eq!(
+        request,
+        Ok(Request::Asset {
+            id: 8,
+            url: "trunk-asset://localhost/a.png".into(),
+        })
+    );
+}
+
+#[test]
+fn a_beat_is_a_request_for_nothing() {
+    assert_eq!(Request::parse(br#"{"beat":1}"#), Ok(Request::Beat));
+}
+
+#[test]
+fn a_line_that_is_not_json_is_malformed_and_names_no_request() {
+    let malformed = Request::parse(b"not json").unwrap_err();
+
+    assert_eq!(malformed.id, None);
+}
+
+#[test]
+fn a_request_for_nothing_known_is_malformed_and_names_the_request() {
+    let malformed = Request::parse(br#"{"id":9,"command":"get_status"}"#).unwrap_err();
+
+    assert_eq!(malformed.id, Some(9));
+}
+
+#[test]
+fn a_command_without_arguments_is_malformed() {
+    let malformed = Request::parse(br#"{"id":9,"cmd":"get_status"}"#).unwrap_err();
+
+    assert_eq!(malformed.id, Some(9));
+}
+
+#[test]
+fn a_request_that_is_both_a_command_and_an_asset_is_malformed() {
+    let malformed =
+        Request::parse(br#"{"id":9,"cmd":"get_status","args":{},"asset":"trunk-asset://a"}"#)
+            .unwrap_err();
+
+    assert_eq!(malformed.id, Some(9));
+}
+
+#[test]
+fn a_reply_splices_the_commands_json_unchanged() {
+    let reply = ok(7, r#"{"b":1,"a":[2.50,"x"]}"#);
+
+    assert_eq!(reply, r#"{"id":7,"ok":{"b":1,"a":[2.50,"x"]}}"#);
+}
+
+#[test]
+fn a_command_error_carries_what_the_command_rejected_with() {
+    let reply = err(
+        7,
+        &json!({ "code": "not_found", "message": "no such\nbranch" }),
+    );
+
+    assert_eq!(
+        parsed(&reply),
+        json!({ "id": 7, "err": { "code": "not_found", "message": "no such\nbranch" } })
+    );
+}
+
+#[test]
+fn a_raw_reply_names_its_length_and_its_type() {
+    let reply = raw(8, 18234, "image/png");
+
+    assert_eq!(
+        parsed(&reply),
+        json!({ "id": 8, "bytes": 18234, "mime": "image/png" })
+    );
+}
+
+#[test]
+fn a_refusal_names_the_request_and_says_why_in_a_code() {
+    let reply = refused(Some(7), &Refusal::UnknownCommand("prefs_get"));
+
+    assert_eq!(
+        parsed(&reply),
+        json!({
+            "id": 7,
+            "refused": {
+                "code": "unknown_command",
+                "message": "prefs_get is not a command this server answers",
+            },
+        })
+    );
+}
+
+#[test]
+fn a_refusal_of_an_unreadable_line_names_no_request() {
+    let reply = refused(None, &Refusal::Oversized { limit: 1024 });
+
+    assert_eq!(
+        parsed(&reply),
+        json!({
+            "refused": {
+                "code": "oversized",
+                "message": "a request is at most 1024 bytes",
+            },
+        })
+    );
+}
+
+#[test]
+fn an_event_splices_its_payload_unchanged() {
+    let message = event("repo-changed", r#"{"path":"/r","kind":"worktree"}"#);
+
+    assert_eq!(
+        message,
+        r#"{"event":"repo-changed","payload":{"path":"/r","kind":"worktree"}}"#
+    );
+}
+
+#[test]
+fn no_message_holds_a_raw_newline() {
+    let messages = [
+        hello("/Users/a\nda", &Limits::SHIPPED),
+        err(1, &json!("two\nlines")),
+        raw(1, 2, "text/plain"),
+        refused(Some(1), &Refusal::Malformed("expected\nvalue".into())),
+    ];
+
+    for message in messages {
+        assert!(!message.contains('\n'), "{message:?}");
+    }
+}

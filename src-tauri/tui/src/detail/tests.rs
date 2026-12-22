@@ -1,0 +1,189 @@
+use std::fs;
+
+use trunk_git::test_repo::{conflict, fixture, stage, stage_move};
+
+use super::{
+    ChangedFile, Changes, Detail, RepoPath, Selection, Status, Uncommitted, commit, read,
+    uncommitted,
+};
+use crate::fixture::commit_files;
+
+fn file(path: &str, status: Status) -> ChangedFile {
+    ChangedFile {
+        path: path.into(),
+        old_path: None,
+        status,
+    }
+}
+
+#[test]
+fn a_path_that_is_not_utf_8_reads_with_a_replacement_character() {
+    assert_eq!(RepoPath::from(&b"caf\xe9"[..]).to_string(), "caf\u{fffd}");
+}
+
+#[test]
+fn a_commit_lists_the_files_it_changed_against_its_first_parent_with_line_counts() {
+    let (_dir, repo) = fixture();
+    commit_files(
+        &repo,
+        &[("kept", Some("1\n")), ("gone", Some("x\n"))],
+        "first",
+    );
+    let second = commit_files(
+        &repo,
+        &[
+            ("kept", Some("1\n2\n3\n")),
+            ("new", Some("n\n")),
+            ("gone", None),
+        ],
+        "second",
+    );
+
+    let (_, changes) = commit(&repo, second).unwrap();
+
+    assert_eq!(
+        changes,
+        Changes {
+            files: vec![
+                file("gone", Status::Deleted),
+                file("kept", Status::Modified),
+                file("new", Status::Added),
+            ],
+            insertions: 3,
+            deletions: 1,
+        }
+    );
+}
+
+#[test]
+fn a_root_commit_lists_its_files_as_added() {
+    let (_dir, repo) = fixture();
+    let root = commit_files(&repo, &[("a", Some("1\n"))], "root");
+
+    let (_, changes) = commit(&repo, root).unwrap();
+
+    assert_eq!(changes.files, [file("a", Status::Added)]);
+}
+
+#[test]
+fn a_renamed_file_is_listed_once_naming_both_paths() {
+    let (_dir, repo) = fixture();
+    let contents = "the same lines\n".repeat(20);
+    commit_files(&repo, &[("old", Some(&contents))], "first");
+    let moved = commit_files(&repo, &[("old", None), ("new", Some(&contents))], "move");
+
+    let (_, changes) = commit(&repo, moved).unwrap();
+
+    assert_eq!(
+        changes.files,
+        [ChangedFile {
+            path: "new".into(),
+            old_path: Some("old".into()),
+            status: Status::Renamed,
+        }]
+    );
+}
+
+#[test]
+fn uncommitted_changes_list_each_file_on_the_side_it_changed_on() {
+    let (dir, repo) = fixture();
+    commit_files(
+        &repo,
+        &[
+            ("both", Some("1\n")),
+            ("edited", Some("1\n")),
+            ("staged", Some("1\n")),
+        ],
+        "first",
+    );
+    stage(&repo, &[("both", "2\n"), ("staged", "2\n")]);
+    fs::write(dir.path().join("both"), "3\n").unwrap();
+    fs::write(dir.path().join("edited"), "2\n").unwrap();
+    fs::write(dir.path().join("untracked"), "u\n").unwrap();
+
+    let uncommitted = uncommitted(&repo).unwrap();
+
+    assert_eq!(
+        uncommitted,
+        Uncommitted {
+            conflicted: Vec::new(),
+            unstaged: vec![
+                file("both", Status::Modified),
+                file("edited", Status::Modified),
+                file("untracked", Status::Added),
+            ],
+            staged: vec![
+                file("both", Status::Modified),
+                file("staged", Status::Modified)
+            ],
+        }
+    );
+}
+
+#[test]
+fn a_file_replaced_by_a_link_is_listed_as_a_typechange() {
+    let (dir, repo) = fixture();
+    commit_files(&repo, &[("a", Some("1\n"))], "first");
+    fs::remove_file(dir.path().join("a")).unwrap();
+    std::os::unix::fs::symlink("elsewhere", dir.path().join("a")).unwrap();
+
+    let uncommitted = uncommitted(&repo).unwrap();
+
+    assert_eq!(uncommitted.unstaged, [file("a", Status::Typechange)]);
+}
+
+#[test]
+fn a_staged_rename_is_listed_once_among_the_staged_files_naming_both_paths() {
+    let (_dir, repo) = fixture();
+    let contents = "the same lines\n".repeat(20);
+    commit_files(&repo, &[("old", Some(&contents))], "first");
+    stage_move(&repo, "old", "new");
+
+    let uncommitted = uncommitted(&repo).unwrap();
+
+    assert_eq!(
+        uncommitted.staged,
+        [ChangedFile {
+            path: "new".into(),
+            old_path: Some("old".into()),
+            status: Status::Renamed,
+        }]
+    );
+}
+
+#[test]
+fn a_conflicted_file_is_listed_only_among_the_conflicts() {
+    let (_dir, repo) = fixture();
+    conflict(&repo, "a", ["base\n", "ours\n", "theirs\n"]);
+
+    let uncommitted = uncommitted(&repo).unwrap();
+
+    assert_eq!(
+        uncommitted,
+        Uncommitted {
+            conflicted: vec![file("a", Status::Conflicted)],
+            ..Uncommitted::default()
+        }
+    );
+}
+
+#[test]
+fn reading_the_wip_row_reads_the_uncommitted_changes() {
+    let (dir, repo) = fixture();
+    fs::write(dir.path().join("draft"), "d\n").unwrap();
+
+    let detail = read(&repo, &Selection::Wip).unwrap();
+
+    assert_eq!(detail, Detail::Uncommitted(uncommitted(&repo).unwrap()));
+}
+
+#[test]
+fn reading_a_commit_row_reads_that_commit() {
+    let (_dir, repo) = fixture();
+    let root = commit_files(&repo, &[("a", Some("1\n"))], "root");
+
+    let detail = read(&repo, &Selection::Commit(root.to_string())).unwrap();
+
+    let (commit, changes) = commit(&repo, root).unwrap();
+    assert_eq!(detail, Detail::of_commit(commit, changes));
+}

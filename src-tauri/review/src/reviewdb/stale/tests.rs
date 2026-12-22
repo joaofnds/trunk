@@ -1,0 +1,457 @@
+use super::*;
+use crate::reviewdb::{Store, open, reviews, threads};
+use crate::types::{Anchor, Delivery, Side, Source};
+use std::cell::Cell;
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::{Arc, mpsc};
+use std::thread;
+use tempfile::TempDir;
+
+const REPO: &str = "/repo";
+
+fn store() -> (TempDir, Store) {
+    let dir = TempDir::new().unwrap();
+    let store = open(dir.path()).unwrap();
+    (dir, store)
+}
+
+fn repo_path() -> PathBuf {
+    PathBuf::from(REPO)
+}
+
+fn thread_anchored_to(store: &Store, oid: &str) -> String {
+    store
+        .write(|tx| {
+            let review_id = reviews::ensure_active(tx, &repo_path(), 0)?;
+            threads::insert(
+                tx,
+                &review_id,
+                threads::NewThread {
+                    whole_file: false,
+                    text: "comment".into(),
+                    anchor: Some(Anchor {
+                        commit_oid: oid.into(),
+                        file_path: "src/main.rs".into(),
+                        source: Source::Diff,
+                        side: Side::New,
+                        start_line: 1,
+                        end_line: 2,
+                    }),
+                    commit_oid: None,
+                    content_pin: None,
+                    cached_excerpt: Some("fn main() {}".into()),
+                    delivery: Delivery::Send,
+                },
+                0,
+            )
+        })
+        .unwrap()
+}
+
+/// No thread in these tests carries a content pin, so the block search is
+/// never reached and every file reads as absent.
+fn no_file(_: &str) -> Option<String> {
+    None
+}
+
+fn staleness_of(store: &Store, id: &str) -> bool {
+    store
+        .read(|conn| {
+            conn.query_row("SELECT stale FROM threads WHERE id = ?1", [id], |row| {
+                row.get::<_, i64>(0)
+            })
+            .map_err(sqlite_error)
+        })
+        .unwrap()
+        != 0
+}
+
+/// The caller's verdict, as a table pairing each oid with where it stands.
+/// Production works this out from the repository.
+///
+/// Each oid carries its own standing rather than sitting in a positional
+/// list, because two adjacent lists of oids are transposable: swapping the
+/// superseded and collected ones left every test here green, since both
+/// standings mean stale.
+fn standing_where(
+    table: &[(&str, SnapshotStanding)],
+) -> impl Fn(&str, Provenance) -> Result<SnapshotStanding, TrunkError> {
+    let table: HashMap<String, SnapshotStanding> = table
+        .iter()
+        .map(|(oid, standing)| ((*oid).to_string(), *standing))
+        .collect();
+
+    move |oid: &str, _: Provenance| {
+        Ok(table
+            .get(oid)
+            .copied()
+            .unwrap_or(SnapshotStanding::NotASnapshot))
+    }
+}
+
+#[test]
+fn a_superseded_snapshot_thread_is_stale() {
+    let (_dir, store) = store();
+    let id = thread_anchored_to(&store, "OLDSNAP");
+
+    let changed = recompute(
+        &store,
+        &repo_path(),
+        &standing_where(&[
+            ("NEWSNAP", SnapshotStanding::Current),
+            ("OLDSNAP", SnapshotStanding::Superseded),
+        ]),
+        &no_file,
+    )
+    .unwrap();
+
+    assert_eq!(changed, 1, "the superseded thread's value must change");
+    assert!(
+        staleness_of(&store, &id),
+        "a thread anchored to a snapshot the repo has moved past is stale",
+    );
+}
+
+#[test]
+fn a_current_snapshot_thread_is_not_stale() {
+    let (_dir, store) = store();
+    let id = thread_anchored_to(&store, "NEWSNAP");
+
+    recompute(
+        &store,
+        &repo_path(),
+        &standing_where(&[("NEWSNAP", SnapshotStanding::Current)]),
+        &no_file,
+    )
+    .unwrap();
+
+    assert!(
+        !staleness_of(&store, &id),
+        "a thread anchored to what the repo would capture now is not stale",
+    );
+}
+
+#[test]
+fn a_refs_projection_updates_staleness_without_triggering_a_full_poll_refresh() {
+    let (dir, store) = store();
+    let id = thread_anchored_to(&store, "MISSING");
+    let (ticker, driver) = crate::reviewdb::poll::ManualTicker::new();
+    let poll_events = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let notified = std::sync::Arc::clone(&poll_events);
+    let poll = crate::reviewdb::poll::spawn_ticked(dir.path(), ticker, move || {
+        notified.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    });
+
+    let changed = recompute_refs(&store, &repo_path(), &|_, _| Ok(Some(true))).unwrap();
+    assert!(driver.run_cycle());
+
+    assert_eq!(changed, 1);
+    assert!(staleness_of(&store, &id));
+    assert_eq!(poll_events.load(std::sync::atomic::Ordering::SeqCst), 0);
+    store.write(|_| Ok(())).unwrap();
+    assert!(driver.run_cycle());
+    assert_eq!(poll_events.load(std::sync::atomic::Ordering::SeqCst), 1);
+    drop(driver);
+    assert!(poll.ran_and_stopped());
+}
+
+#[test]
+fn a_standing_error_aborts_recomputation() {
+    let (_dir, store) = store();
+    let first = thread_anchored_to(&store, "FIRST");
+    let second = thread_anchored_to(&store, "SECOND");
+    let calls = Cell::new(0);
+    let failing_standing = |_: &str, _: Provenance| {
+        calls.set(calls.get() + 1);
+        if calls.get() == 1 {
+            Ok(SnapshotStanding::Superseded)
+        } else {
+            Err(TrunkError::new("git_error", "cannot compare"))
+        }
+    };
+    let revision_before = store
+        .read(crate::reviewdb::revision)
+        .expect("revision before recomputation");
+
+    let error = recompute(&store, &repo_path(), &failing_standing, &no_file).unwrap_err();
+
+    assert_eq!(error.code, "git_error");
+    assert!(!staleness_of(&store, &first));
+    assert!(!staleness_of(&store, &second));
+    assert_eq!(
+        store.read(crate::reviewdb::revision).unwrap(),
+        revision_before
+    );
+}
+
+#[test]
+fn repository_observation_does_not_block_an_unrelated_store_write() {
+    let dir = TempDir::new().unwrap();
+    let store = open(dir.path()).unwrap();
+    let id = thread_anchored_to(&store, "SNAP");
+
+    let changed = recompute(
+        &store,
+        &repo_path(),
+        &|_, _| {
+            let connection = store.conn.try_lock().map_err(|_| {
+                TrunkError::new(
+                    "store_locked",
+                    "repository observation held the store mutex",
+                )
+            })?;
+            drop(connection);
+            store.write(|tx| {
+                reviews::ensure_active(tx, &PathBuf::from("/other-repo"), 1).map(|_| ())
+            })?;
+
+            Ok(SnapshotStanding::Superseded)
+        },
+        &no_file,
+    )
+    .unwrap();
+
+    assert_eq!(changed, 1);
+    assert!(staleness_of(&store, &id));
+}
+
+#[test]
+fn a_newer_recomputation_wins_when_repository_state_changes_during_an_older_pass() {
+    let dir = TempDir::new().unwrap();
+    let store = Arc::new(open(dir.path()).unwrap());
+    let id = thread_anchored_to(&store, "SNAP");
+    recompute(
+        &store,
+        &repo_path(),
+        &standing_where(&[("SNAP", SnapshotStanding::Superseded)]),
+        &no_file,
+    )
+    .unwrap();
+    assert!(staleness_of(&store, &id));
+
+    let (older_observed, wait_for_older) = mpsc::sync_channel(0);
+    let (release_older, older_released) = mpsc::sync_channel(0);
+    let older_store = Arc::clone(&store);
+    let older = thread::spawn(move || {
+        recompute(
+            &older_store,
+            &repo_path(),
+            &|_, _| {
+                older_observed.send(()).unwrap();
+                older_released.recv().unwrap();
+                Ok(SnapshotStanding::Current)
+            },
+            &no_file,
+        )
+    });
+    wait_for_older.recv().unwrap();
+
+    let (newer_observed, wait_for_newer) = mpsc::sync_channel(0);
+    let newer_store = Arc::clone(&store);
+    let newer = thread::spawn(move || {
+        recompute(
+            &newer_store,
+            &repo_path(),
+            &|_, _| {
+                newer_observed.send(()).unwrap();
+                Ok(SnapshotStanding::Superseded)
+            },
+            &no_file,
+        )
+    });
+    wait_for_newer.recv().unwrap();
+    assert_eq!(newer.join().unwrap().unwrap(), 0);
+
+    release_older.send(()).unwrap();
+    assert_eq!(older.join().unwrap().unwrap(), 0);
+    assert!(staleness_of(&store, &id));
+}
+
+#[test]
+fn a_refs_refresh_does_not_cancel_a_pending_local_observation() {
+    let (_dir, store) = store();
+    let store = Arc::new(store);
+    let id = thread_anchored_to(&store, "SNAPSHOT");
+    let (observed, wait_for_observation) = mpsc::sync_channel(0);
+    let (release, released) = mpsc::sync_channel(0);
+    let local_store = Arc::clone(&store);
+    let local = thread::spawn(move || {
+        recompute(
+            &local_store,
+            &repo_path(),
+            &|_, _| {
+                observed.send(()).unwrap();
+                released.recv().unwrap();
+                Ok(SnapshotStanding::Superseded)
+            },
+            &no_file,
+        )
+    });
+    wait_for_observation.recv().unwrap();
+    assert_eq!(
+        recompute_refs(&store, &repo_path(), &|_, _| Ok(None)).unwrap(),
+        0
+    );
+    release.send(()).unwrap();
+
+    assert_eq!(local.join().unwrap().unwrap(), 1);
+    assert!(staleness_of(&store, &id));
+}
+
+#[test]
+fn a_newer_refs_observation_fences_an_older_full_anchor_read() {
+    let (_dir, store) = store();
+    let store = Arc::new(store);
+    let id = thread_anchored_to(&store, "COMMIT");
+    let (observed, wait_for_observation) = mpsc::sync_channel(0);
+    let (release, released) = mpsc::sync_channel(0);
+    let old_store = Arc::clone(&store);
+    let old = thread::spawn(move || {
+        recompute(
+            &old_store,
+            &repo_path(),
+            &|_, _| {
+                observed.send(()).unwrap();
+                released.recv().unwrap();
+                Ok(SnapshotStanding::Collected)
+            },
+            &no_file,
+        )
+    });
+    wait_for_observation.recv().unwrap();
+    assert_eq!(
+        recompute_refs(&store, &repo_path(), &|_, _| Ok(Some(false))).unwrap(),
+        0
+    );
+    release.send(()).unwrap();
+
+    assert_eq!(old.join().unwrap().unwrap(), 0);
+    assert!(!staleness_of(&store, &id));
+}
+
+/// This proves only that `recompute` has the extra match arm. The defect
+/// lived in the caller's classifier, which the fake standing never reaches;
+/// `a_thread_whose_anchor_object_is_collected_is_stale` in
+/// `tests/test_reviewdb.rs` is the guard for that.
+#[test]
+fn a_collected_anchor_thread_is_stale() {
+    let (_dir, store) = store();
+    let id = thread_anchored_to(&store, "GONE");
+
+    let changed = recompute(
+        &store,
+        &repo_path(),
+        &standing_where(&[
+            ("NEWSNAP", SnapshotStanding::Current),
+            ("GONE", SnapshotStanding::Collected),
+        ]),
+        &no_file,
+    )
+    .unwrap();
+
+    assert_eq!(changed, 1, "the collected thread's value must change");
+    assert!(
+        staleness_of(&store, &id),
+        "a thread whose anchor the repo no longer holds describes unrecoverable code, \
+             which is the most stale a thread can be",
+    );
+}
+
+#[test]
+fn a_commit_diff_thread_is_never_stale() {
+    let (_dir, store) = store();
+    let id = thread_anchored_to(&store, "REALCOMMIT");
+
+    recompute(
+        &store,
+        &repo_path(),
+        &standing_where(&[
+            ("NEWSNAP", SnapshotStanding::Current),
+            ("OLDSNAP", SnapshotStanding::Superseded),
+        ]),
+        &no_file,
+    )
+    .unwrap();
+
+    assert!(
+        !staleness_of(&store, &id),
+        "an oid that is no snapshot of this repo is a real commit, and a commit-diff \
+             thread never goes stale",
+    );
+}
+
+#[test]
+fn a_pass_that_changes_nothing_reports_zero() {
+    let (_dir, store) = store();
+    thread_anchored_to(&store, "OLDSNAP");
+    let standing = standing_where(&[
+        ("NEWSNAP", SnapshotStanding::Current),
+        ("OLDSNAP", SnapshotStanding::Superseded),
+    ]);
+    recompute(&store, &repo_path(), &standing, &no_file).unwrap();
+
+    let changed = recompute(&store, &repo_path(), &standing, &no_file).unwrap();
+
+    assert_eq!(
+        changed, 0,
+        "a second pass over unchanged state must report no work, so the caller can stay quiet",
+    );
+}
+
+#[test]
+fn another_repos_threads_are_left_alone() {
+    let (_dir, store) = store();
+    let id = thread_anchored_to(&store, "OLDSNAP");
+    let other = PathBuf::from("/other-repo");
+
+    let changed = recompute(
+        &store,
+        &other,
+        &standing_where(&[
+            ("NEWSNAP", SnapshotStanding::Current),
+            ("OLDSNAP", SnapshotStanding::Superseded),
+        ]),
+        &no_file,
+    )
+    .unwrap();
+
+    assert_eq!(changed, 0, "one database holds every repo");
+    assert!(
+        !staleness_of(&store, &id),
+        "another repo's pass must not touch this repo's threads",
+    );
+}
+
+#[test]
+fn a_stale_thread_clears_when_its_snapshot_is_current_again() {
+    let (_dir, store) = store();
+    let id = thread_anchored_to(&store, "SNAPA");
+    recompute(
+        &store,
+        &repo_path(),
+        &standing_where(&[
+            ("SNAPB", SnapshotStanding::Current),
+            ("SNAPA", SnapshotStanding::Superseded),
+        ]),
+        &no_file,
+    )
+    .unwrap();
+
+    let changed = recompute(
+        &store,
+        &repo_path(),
+        &standing_where(&[
+            ("SNAPA", SnapshotStanding::Current),
+            ("SNAPB", SnapshotStanding::Superseded),
+        ]),
+        &no_file,
+    )
+    .unwrap();
+
+    assert_eq!(changed, 1);
+    assert!(
+        !staleness_of(&store, &id),
+        "reverting the working tree captures the same tree again, and the marker clears",
+    );
+}
