@@ -2,7 +2,7 @@
 
 What highlighting a diff actually costs, which guards bound it, and which optimisations were
 measured and rejected. Read this before changing anything in `src-tauri/src/syntax.rs` or
-the enrichment path in `src-tauri/src/commands/diff.rs`.
+the enrichment path in `src-tauri/src/commands/diff/highlighting.rs`.
 
 ## The shape of the work
 
@@ -155,7 +155,7 @@ cheaper. See the rejected optimisation below, which learned this the expensive w
 Three bounds keep pathological input off this path. Removing any of them needs a measurement,
 not an argument.
 
-**A 5,000-line parse cap.** `MAX_SYNTAX_PARSE_LINES` in `commands/diff.rs` returns an empty
+**A 5,000-line parse cap.** `MAX_SYNTAX_PARSE_LINES` in `commands/diff/highlighting.rs` returns an empty
 result for a side whose windows together would parse more lines than that. The bound is on
 lines parsed, not on how deep the deepest one sits, which is what lets narrow hunks past line
 5,000 be highlighted while a 90,000-line added file is still skipped. A side with many hunks

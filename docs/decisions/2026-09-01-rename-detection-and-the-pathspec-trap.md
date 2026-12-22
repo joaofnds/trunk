@@ -23,7 +23,7 @@ delete side was excluded before there was anything to pair it with.
 
 So a single-file request now builds the whole tree's diff, detects, and selects
 the file afterwards, matching either of its paths. `diff_one_file` in
-`commands/diff.rs` is that selection, and it reads the chosen delta with
+`commands/diff/file_diff.rs` is that selection, and it reads the chosen delta with
 `Patch::from_diff` rather than walking the diff: libgit2 generates every delta's
 patch before it calls a `foreach` callback, so a callback that skips unwanted
 files still pays for them. The numbers, and that refuted approach, are in

@@ -937,7 +937,7 @@ The fixture commit changes two files of 6,000 lines and 170,728 bytes each,
 `recognized.ts` and `unsupported.txt`. Each edit is at line 1 and line 5,500, so
 under the measured build's single parse window both content modes span past the
 5,000-line cap. A window longer than that skips highlighting entirely
-(`MAX_SYNTAX_PARSE_LINES` in `src-tauri/src/commands/diff.rs`). Since E08's
+(`MAX_SYNTAX_PARSE_LINES` in `src-tauri/src/commands/diff/highlighting.rs`). Since E08's
 per-cluster windows, the same hunk-mode diff parses about 500 lines and is
 highlighted. This is a payload size baseline, and it cannot
 attribute a TypeScript versus plain-text difference to parsing. In hunk mode the
