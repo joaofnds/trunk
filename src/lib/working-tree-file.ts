@@ -42,3 +42,23 @@ export function readCurrentFile(
 		filePath: path,
 	});
 }
+
+/**
+ * Whether a change confined to `changed` can alter what the views of the `open`
+ * files show. A staged diff reads the index rather than the working tree, and an
+ * operation that rewrites HEAD moves what every diff compares against, so any
+ * write under `.git` counts alongside a write to an open file itself. An empty
+ * `changed` is a change whose extent the writer could not state, so it concerns
+ * everything.
+ */
+export function altersOpenFiles(
+	changed: readonly string[],
+	open: readonly string[],
+): boolean {
+	if (changed.length === 0) return true;
+
+	return changed.some(
+		(path) =>
+			open.includes(path) || path === ".git" || path.startsWith(".git/"),
+	);
+}

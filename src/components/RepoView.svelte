@@ -1,6 +1,6 @@
 <script lang="ts">
 import { listen } from "@tauri-apps/api/event";
-import { onDestroy, onMount, tick, untrack } from "svelte";
+import { onDestroy, tick, untrack } from "svelte";
 import { buildTree, collectFilePaths } from "../lib/build-tree.js";
 import {
 	type CoalescedTask,
@@ -29,13 +29,12 @@ import {
 import { Comparison } from "../lib/comparison.svelte.js";
 import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import type { ReadingLine } from "../lib/diff-rows.js";
-import { reportErrorToast } from "../lib/error-report.js";
+import { DirtyCounts } from "../lib/dirty-counts.svelte.js";
 import type { FinderPurpose } from "../lib/file-finder.js";
 import { FileFinderRequest } from "../lib/file-finder-request.svelte.js";
 import { GitFileHistories } from "../lib/file-history.js";
 import {
 	FileHistoryVisit,
-	type FileVersion,
 	type PressTarget,
 } from "../lib/file-history-visit.svelte.js";
 import {
@@ -45,6 +44,7 @@ import {
 	listsSameFiles,
 } from "../lib/file-status.js";
 import { GitFileVersions, VersionRead } from "../lib/file-version.svelte.js";
+import { FindRequest } from "../lib/find-request.svelte.js";
 import { openFocusedFind } from "../lib/find-scope.js";
 import { inertWhile } from "../lib/inert-while.js";
 import { safeInvoke } from "../lib/invoke.js";
@@ -54,18 +54,17 @@ import {
 	keyInDialog,
 	onMac,
 } from "../lib/keyboard.js";
+import { LeftHistory } from "../lib/left-history.svelte.js";
 import { LiveFileDiff } from "../lib/live-file-diff.svelte.js";
+import { onMenuCommand } from "../lib/menu-command.js";
 import {
 	createMergePicks,
 	type MergePicksStore,
 	mergeDraftBlocker,
 } from "../lib/merge-picks.js";
 import { RebasePreview } from "../lib/rebase-preview.svelte.js";
+import { RefreshSignals } from "../lib/refresh-signals.svelte.js";
 import type { RemoteState } from "../lib/remote-state.svelte.js";
-import {
-	requestRepoChange,
-	subscribeToRepoChanges,
-} from "../lib/repo-change-subscription.js";
 import { afterRev, beforeRev } from "../lib/rev-spec.js";
 import { createReviewComments } from "../lib/review-comments.svelte.js";
 import {
@@ -121,7 +120,6 @@ import type {
 	Side,
 	Thread,
 	ThreadFilter,
-	WipStats,
 	WorkingTreeStatus,
 } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
@@ -129,8 +127,9 @@ import Splitter from "../lib/ui/Splitter.svelte";
 import StatusLine from "../lib/ui/StatusLine.svelte";
 import { registerUpdateParticipant } from "../lib/updates-context.js";
 import { isUpdateFrozen } from "../lib/updates-lifecycle.js";
-import { type UncommittedCounts, uncommittedCount } from "../lib/wip-row.js";
+import type { UncommittedCounts } from "../lib/wip-row.js";
 import {
+	altersOpenFiles,
 	type CurrentFile,
 	readCurrentFile,
 	readStagingFileDiff,
@@ -150,14 +149,6 @@ import MessageEditor from "./MessageEditor.svelte";
 import PushRecoveryPrompt from "./PushRecoveryPrompt.svelte";
 import { repoPanels } from "./repo-panels.js";
 import StagingPanel from "./StagingPanel.svelte";
-
-interface DirtyCounts extends UncommittedCounts {
-	modified: number;
-	new: number;
-	deleted: number;
-	renamed: number;
-	typechange: number;
-}
 
 interface Props {
 	panels?: typeof repoPanels;
@@ -258,10 +249,6 @@ const reviewFilter = $derived<ReviewFilter>(
 const scheduler = getScheduler();
 let repoViewActive = true;
 const activeRepository = () => (repoViewActive ? repoPath : null);
-
-const repoNotification = createCoalescedTask(scheduler, async () => {
-	handleRefresh();
-});
 
 // The rendered-markdown view refetches off this token rather than through the
 // selected-diff task, so it needs its own coalesced task to stay behind the
@@ -450,18 +437,26 @@ async function handleReviewJumpToCommit(oid: string) {
 }
 
 // Per-repo state
-let refreshSignal = $state(0);
-let graphRefreshSignal = $state(0);
-let consumedGraphRefreshSignal = $state(0);
-let worktreeRefreshSignal = $state(0);
-let sidebarRefreshSignal = $state(0);
-let refreshImmediately = $state(false);
-let cachedGraphRevision = $state<number | undefined>();
-let pendingRefsRevision = $state<number | undefined>();
+const signals = new RefreshSignals({
+	scheduler,
+	repository: () => repoPath,
+	active: () => tabActive,
+	onrefresh: () => fileHistory.localWorkChanged(),
+	onserverreplaced: () => commitGraphRef?.forgetRevision(),
+	readsAfter: (paths) => [
+		dirtyCounts.refresh,
+		...(altersOpenFiles(paths, openFilePaths()) ? openFileReads() : []),
+	],
+});
+const dirtyCounts = new DirtyCounts({
+	scheduler,
+	repository: activeRepository,
+	onchange: (counts) => ondirtychange?.(counts),
+});
 const resolveReviewHashes = $derived.by(() => {
 	// A fetch or history change can make a previously missing hash available.
-	void refreshSignal;
-	void cachedGraphRevision;
+	void signals.repository;
+	void signals.graphRevision;
 	const path = repoPath;
 	return batchCommitHashLookups((hashes) =>
 		safeInvoke<Record<string, string>>("resolve_commit_hashes", {
@@ -479,20 +474,6 @@ provideReviewCommitLinks({
 		else void navigateToCommit(oid);
 	},
 });
-let dirtyCounts = $state<DirtyCounts>({
-	staged: 0,
-	unstaged: 0,
-	conflicted: 0,
-	modified: 0,
-	new: 0,
-	deleted: 0,
-	renamed: 0,
-	typechange: 0,
-});
-// Monotonic token so an out-of-order dirty-count response can't clobber a newer one.
-// Graph layout now depends on this value, so a stale one freezes a layout that
-// disagrees with the worktree until the next fs event.
-let dirtyCountsSeq = 0;
 let headBranch = $state<string | undefined>(undefined);
 const commitFormSession = new CommitFormSession();
 let draftSummaryFocused = $state(false);
@@ -626,60 +607,21 @@ function toggleShownFileHistory(shown: ShownFile) {
 	else pressFileHistory(shown);
 }
 
-/** Where the reader stood when they went from a history to the graph: the
- *  version and the diff on show, each with the line at its top. */
-interface LeftPlace {
-	readonly version: FileVersion | null;
-	readonly versionLine: ReadingLine | null;
-	readonly diff: string | null;
-	readonly diffLine: ReadingLine | null;
-}
-let leftPlace = $state.raw<LeftPlace | null>(null);
-let returning = $state(false);
-
-// The diff opens at the line it was left at only on the way back to it.
-$effect(() => {
-	if (leftPlace === null || returning || fileHistory.canReturn) return;
-	if (diffName !== leftPlace.diff) leftPlace = null;
+const leftHistory = new LeftHistory({
+	history: () => fileHistory,
+	diff: () => diffName,
+	versionLine: () => fileVersionView?.readingLine() ?? null,
+	diffLine: () => diffPanelRef?.readingLine() ?? null,
 });
 
 function showVersionInGraph(commit: string) {
-	leftPlace = {
-		version: fileHistory.version,
-		versionLine: fileVersionView?.readingLine() ?? null,
-		diff: diffName,
-		diffLine: diffPanelRef?.readingLine() ?? null,
-	};
 	const diff = shownDiff;
-	fileHistory.leave(() =>
+	leftHistory.leave(() =>
 		diff === null ? Promise.resolve() : reopenDiff(diff),
 	);
 	handleDiffClose();
 	if (reviewMode) void handleReviewJumpToCommit(commit);
 	else void navigateToCommit(commit);
-}
-
-/** Goes back to where the reader came from: the history they left for the
- *  graph, or the diff under the version they read. Reports whether there was
- *  anywhere to go. */
-function goBack(): boolean {
-	if (fileHistory.canReturn) {
-		void returnToHistory();
-		return true;
-	}
-	if (!versionShown) return false;
-
-	void fileHistory.backToDiff();
-	return true;
-}
-
-async function returnToHistory() {
-	returning = true;
-	try {
-		await fileHistory.returnToHistory();
-	} finally {
-		returning = false;
-	}
 }
 
 /** A diff the center shows, by what opens it again. */
@@ -846,10 +788,6 @@ let commitGraphRef = $state<{
 // false on every mount -- RepoView is remounted per repoPath via {#key} in App.svelte,
 // so this does not need its own reset effect.
 let refVisibilityResolved = $state(false);
-// Gates the view's first graph, CommitGraph's first page and BranchSidebar's push
-// of the stored set, on this view's repo-changed listener.
-let repoListenerSettled = $state(false);
-
 const rebase = new RebasePreview({
 	repository: activeRepository,
 	options: buildDiffOptions,
@@ -862,17 +800,6 @@ const rebase = new RebasePreview({
 const showRebaseEditor = $derived(rebase.previewed !== null);
 let repoRoot: HTMLDivElement;
 let rebaseView = $state<InteractiveRebase | null>(null);
-
-const wipCount = $derived(uncommittedCount(dirtyCounts));
-
-const wipStats = $derived<WipStats>({
-	modified: dirtyCounts.modified,
-	new: dirtyCounts.new,
-	deleted: dirtyCounts.deleted,
-	renamed: dirtyCounts.renamed,
-	typechange: dirtyCounts.typechange,
-	conflicted: dirtyCounts.conflicted,
-});
 
 // Center pane: show DiffPanel when a file is selected (from either source),
 // or diff-in-view navigation is active (keeps the pane up during the load gap
@@ -953,67 +880,22 @@ const findRoute = $derived<FindRoute | null>(
 					? null
 					: "diff",
 );
-let pendingFind = $state<FindRoute | null>(null);
+const find = new FindRequest<FindRoute>({
+	shown: () => findRoute,
+	active: () => tabActive,
+	searchable: (route) => {
+		if (route === "graph") return commitGraphRef;
+		if (route === "version") return fileVersionView;
+		if (route === "diff") return diffPanelRef;
 
-function findTarget(route: FindRoute | null): { openFind(): void } | null {
-	if (route === "graph") return commitGraphRef;
-	if (route === "rebase-diff" || route === "rebase-plan")
 		return rebaseView?.findTarget() ?? null;
-	if (route === "version") return fileVersionView;
-	if (route === "diff") return diffPanelRef;
-	return null;
-}
-
-// A Find pressed before its view mounted opens once the view arrives, and is
-// dropped when the user moves to another view first.
-$effect(() => {
-	const route = pendingFind;
-	if (route === null) return;
-
-	if (route !== findRoute || !tabActive) {
-		pendingFind = null;
-		return;
-	}
-	const target = findTarget(route);
-	if (!target) return;
-
-	pendingFind = null;
-	untrack(() => target.openFind());
+	},
 });
-
-onMount(() => {
-	let mounted = true;
-	const registration = listen("file-history-find", () => {
-		if (!mounted || isUpdateFrozen() || keyInDialog()) return;
-
-		void finder.open("history");
-	}).catch((error: unknown) => {
-		reportErrorToast(error, "Could not register the File History command");
-	});
-
-	return () => {
-		mounted = false;
-		void registration.then((unlisten) => unlisten?.());
-	};
+onMenuCommand("search-toggle", "Find", () => {
+	if (tabActive && !openFocusedFind(repoRoot)) find.open();
 });
-
-onMount(() => {
-	let mounted = true;
-	const registration = listen("search-toggle", () => {
-		if (!mounted || !tabActive || isUpdateFrozen() || keyInDialog()) return;
-
-		if (openFocusedFind(repoRoot)) return;
-		const target = findTarget(findRoute);
-		if (target) target.openFind();
-		else pendingFind = findRoute;
-	}).catch((error: unknown) => {
-		reportErrorToast(error, "Could not register the Find command");
-	});
-
-	return () => {
-		mounted = false;
-		void registration.then((unlisten) => unlisten?.());
-	};
+onMenuCommand("file-history-find", "File History", () => {
+	void finder.open("history");
 });
 
 const shownRevisionDiff = $derived(
@@ -1261,38 +1143,14 @@ $effect(() => {
 	untrack(() => onshownheadchange?.(oid));
 });
 
-async function loadDirtyCounts() {
-	const seq = ++dirtyCountsSeq;
-	const path = repoPath;
-	try {
-		const result = await safeInvoke<DirtyCounts>("get_dirty_counts", {
-			path,
-		});
-		if (!repoViewActive || path !== repoPath || seq !== dirtyCountsSeq) return;
-		dirtyCounts = result;
-		ondirtychange?.(result);
-	} catch {
-		// non-fatal -- keep previous counts
-	}
-}
-
-const dirtyCountsRefresh = createCoalescedTask(scheduler, loadDirtyCounts);
-
 onDestroy(() => {
 	repoViewActive = false;
-	repoNotification.dispose();
+	signals.dispose();
 	displayedDiffNotification.dispose();
-	dirtyCountsRefresh.dispose();
+	dirtyCounts.refresh.dispose();
 	stagingDiff.dispose();
 	currentFileDiff.dispose();
 });
-
-function handleRefresh() {
-	fileHistory.localWorkChanged();
-	refreshSignal += 1;
-	graphRefreshSignal += 1;
-	sidebarRefreshSignal += 1;
-}
 
 // A bulk action, a commit or a terminal can move the open file out of the list it
 // was opened from. An unstaged or staged file follows itself into
@@ -1335,7 +1193,7 @@ function handleStatusChange(s: WorkingTreeStatus) {
 
 	// Staging and discarding emit no repo-changed, so without this the graph's
 	// working-tree row keeps its old counts until the file watcher fires.
-	if (filesMoved) void dirtyCountsRefresh.run();
+	if (filesMoved) void dirtyCounts.refresh.run();
 
 	keepSelectionListed(s);
 }
@@ -1363,30 +1221,19 @@ function buildDiffOptions(): DiffRequestOptions {
 }
 
 /** The working-tree paths whose content the open views are showing. */
-function openFilePaths(): Set<string> {
-	const paths = new Set<string>();
-	if (selectedFile && selectedFile.kind !== "conflicted") {
-		paths.add(selectedFile.path);
-	}
-	if (selectedCurrentFile !== null) paths.add(selectedCurrentFile);
-	return paths;
+function openFilePaths(): string[] {
+	const staging =
+		selectedFile?.kind === "conflicted" ? null : (selectedFile?.path ?? null);
+
+	return [staging, selectedCurrentFile].filter((path) => path !== null);
 }
 
-/**
- * Whether a change confined to `changed` can alter what the open views show. A
- * staged diff reads the index rather than the working tree, and an operation
- * that rewrites HEAD moves what every diff compares against, so any write under
- * `.git` counts alongside a write to the open file itself. An empty `changed`
- * is a change whose extent the writer could not state, so it concerns
- * everything.
- */
-function concernsOpenFiles(changed: readonly string[]): boolean {
-	if (changed.length === 0) return true;
-
-	const open = openFilePaths();
-	return changed.some(
-		(path) => open.has(path) || path === ".git" || path.startsWith(".git/"),
-	);
+function openFileReads(): CoalescedTask[] {
+	return [
+		displayedDiffNotification,
+		stagingDiff.readAfterChange(),
+		currentFileDiff.readAfterChange(),
+	].filter((read) => read !== null);
 }
 
 async function loadFullFileForComment(
@@ -1496,7 +1343,7 @@ function beginStagingAction(filePath: string, side: StagingSide) {
 			}
 			const status = panel
 				? panel.refreshStatusOrReport()
-				: dirtyCountsRefresh.run();
+				: dirtyCounts.refresh.run();
 
 			await Promise.all([diff, status]);
 		},
@@ -1701,12 +1548,6 @@ function handleTreeViewToggle() {
 	});
 }
 
-// Load initial data
-$effect(() => {
-	void repoPath;
-	void dirtyCountsRefresh.run();
-});
-
 const reviewDraft = createReviewDraftRecovery({
 	repository: activeRepository,
 	comments: reviewComments,
@@ -1769,150 +1610,60 @@ registerUpdateParticipant({
 	},
 });
 
-function newestGraphRevision(
-	current: number | undefined,
-	received: number,
-): number {
-	return Math.max(current ?? 0, received);
+/** What an Escape closes, the topmost thing over the graph first. */
+function closedByEscape(): (() => void) | null {
+	// A file's history, and a version of the file it lays over the code, end
+	// in one step on the code the reader opened the history from.
+	if (historyListed || versionShown) return () => fileHistory.close();
+	// The diff or merge editor under the review panel is the one ending the
+	// review returns to, so an Escape on the panel leaves it.
+	if (reviewPanelShown) return null;
+	// The plan the rebase editor holds is lost when it closes, so Escape only
+	// closes the diff open over it.
+	if (showRebaseEditor)
+		return rebase.diff.path === null ? null : () => rebase.diff.close();
+	if (showDiff || showMergeEditor) return closeDiff;
+	if (requestedCompare !== null) return handleCompareClose;
+
+	return requestedCommitOid === null ? null : clearCommit;
 }
 
-// Ref publications wait for activation; local changes refresh worktree readers
-// immediately. File-specific diffs exclude writes to unrelated paths.
-$effect(() => {
-	const path = repoPath;
-	return subscribeToRepoChanges(path, {
-		includeRefs: true,
-		listenerSettled() {
-			repoListenerSettled = true;
-		},
-		invalidate(event) {
-			const changed = event.paths;
-			refreshImmediately = event.command_completed ?? false;
-			const notify = (task: CoalescedTask) => requestRepoChange(task, event);
-			if (event.server_replaced) {
-				cachedGraphRevision = undefined;
-				pendingRefsRevision = undefined;
-				commitGraphRef?.forgetRevision();
-			}
-			if (event.refs_only && event.graph_revision !== undefined) {
-				pendingRefsRevision = newestGraphRevision(
-					pendingRefsRevision,
-					event.graph_revision,
-				);
-				return;
-			}
-			if (event.graph_revision !== undefined) {
-				cachedGraphRevision = newestGraphRevision(
-					cachedGraphRevision,
-					event.graph_revision,
-				);
-				refreshSignal += 1;
-				worktreeRefreshSignal += 1;
-				sidebarRefreshSignal += 1;
-			} else notify(repoNotification);
-			notify(dirtyCountsRefresh);
-			if (!concernsOpenFiles(changed)) return;
+function handleKeydown(e: KeyboardEvent) {
+	// Visited tabs stay mounted, so the window's keys reach the hidden ones too.
+	if (!tabActive || isUpdateFrozen()) return;
+	// The diff's own Escape, which clears a line selection, has already run, and
+	// a key typed into a field, the merge output included, is the field's.
+	if (e.defaultPrevented || keyInDialog(e)) return;
+	if (focusInEditable(document.activeElement)) return;
 
-			notify(displayedDiffNotification);
+	const run = e.key === "Escape" ? closedByEscape() : historyKey(keyChord(e));
+	if (run === null) return;
 
-			for (const diff of [stagingDiff, currentFileDiff]) {
-				const read = diff.readAfterChange();
-				if (read !== null) notify(read);
-			}
-		},
-	});
-});
+	e.preventDefault();
+	run();
+}
 
-$effect(() => {
-	if (!tabActive || pendingRefsRevision === undefined) return;
-	const revision = pendingRefsRevision;
-	untrack(() => {
-		cachedGraphRevision = newestGraphRevision(cachedGraphRevision, revision);
-		pendingRefsRevision = undefined;
-		sidebarRefreshSignal += 1;
-	});
-});
+/** What a key that moves between a file's versions does, wherever the focus is,
+ *  so a click into the code leaves the keys working. */
+function historyKey(chord: string): (() => void) | null {
+	if (showRebaseEditor) return null;
+	if (chord === (onMac() ? "Meta+[" : "Alt+ArrowLeft"))
+		return leftHistory.canGoBack ? () => leftHistory.goBack() : null;
+	if (!historyListed) return null;
+	if (chord === "Ctrl+n") return () => void fileHistory.older();
+	if (chord === "Ctrl+p") return () => void fileHistory.newer();
 
-// Escape key handler for closing diffs
-$effect(() => {
-	function handleKeydown(e: KeyboardEvent) {
-		if (isUpdateFrozen()) return;
-		// Visited RepoViews stay mounted, so this window listener fires in
-		// hidden tabs too — only the active tab may act on Escape.
-		if (!tabActive) return;
-		if (e.key !== "Escape") return;
-		// The diff's own Escape, which clears a line selection, has already run.
-		if (e.defaultPrevented || keyInDialog(e)) return;
-		// An Escape typed into a field, the merge output included, is the field's.
-		if (focusInEditable(document.activeElement)) return;
-		// A file's history, and a version of the file it lays over the code, end
-		// in one step on the code the reader opened the history from.
-		if (historyListed || versionShown) {
-			e.preventDefault();
-			fileHistory.close();
-			return;
-		}
-		// The diff or merge editor under the review panel is the one ending the
-		// review returns to, so an Escape on the panel leaves it.
-		if (reviewPanelShown) return;
+	return null;
+}
 
-		// The plan the rebase editor holds is lost when it closes, so Escape only
-		// closes the diff open over it.
-		if (showRebaseEditor) {
-			if (rebase.diff.path !== null) {
-				e.preventDefault();
-				rebase.diff.close();
-			}
-		} else if (showDiff || showMergeEditor) {
-			e.preventDefault();
-			closeDiff();
-		} else if (requestedCompare !== null) {
-			e.preventDefault();
-			handleCompareClose();
-		} else if (requestedCommitOid !== null) {
-			e.preventDefault();
-			clearCommit();
-		}
-	}
-	window.addEventListener("keydown", handleKeydown);
-	return () => window.removeEventListener("keydown", handleKeydown);
-});
-
-// The keys and the mouse button that move between a file's versions and back to
-// where the reader was, wherever the focus is, so a click into the code leaves
-// them working.
 const MOUSE_BACK = 3;
-$effect(() => {
-	const active = () => tabActive && !isUpdateFrozen() && !showRebaseEditor;
+function handleMouseup(e: MouseEvent) {
+	if (e.button !== MOUSE_BACK || !tabActive || isUpdateFrozen()) return;
+	if (showRebaseEditor || keyInDialog() || !leftHistory.canGoBack) return;
 
-	function handleHistoryKeys(e: KeyboardEvent) {
-		if (!active() || e.defaultPrevented || keyInDialog(e)) return;
-		if (focusInEditable(document.activeElement)) return;
-
-		const chord = keyChord(e);
-		if (chord === (onMac() ? "Meta+[" : "Alt+ArrowLeft")) {
-			if (goBack()) e.preventDefault();
-		} else if (historyListed && chord === "Ctrl+n") {
-			e.preventDefault();
-			void fileHistory.older();
-		} else if (historyListed && chord === "Ctrl+p") {
-			e.preventDefault();
-			void fileHistory.newer();
-		}
-	}
-
-	function handleBackButton(e: MouseEvent) {
-		if (e.button !== MOUSE_BACK || !active() || keyInDialog()) return;
-		if (goBack()) e.preventDefault();
-	}
-
-	window.addEventListener("keydown", handleHistoryKeys);
-	window.addEventListener("mouseup", handleBackButton);
-	return () => {
-		window.removeEventListener("keydown", handleHistoryKeys);
-		window.removeEventListener("mouseup", handleBackButton);
-	};
-});
+	e.preventDefault();
+	leftHistory.goBack();
+}
 
 // Single MessageEditor instance hosted here. The title is a $props on
 // MessageEditor set BEFORE open(), so we flip a reactive $state var per
@@ -1958,13 +1709,19 @@ async function retryVisibleDiff(): Promise<void> {
 }
 </script>
 
+<svelte:window onkeydown={handleKeydown} onmouseup={handleMouseup} />
+
 <div
 	class="flex-1 overflow-hidden flex flex-col"
 	bind:this={repoRoot}
 	{@attach inertWhile(!tabActive)}
 >
 	<MachineBand {repoPath} />
-	<PushRecoveryPrompt {repoPath} {remoteState} {refreshSignal} />
+	<PushRecoveryPrompt
+		{repoPath}
+		{remoteState}
+		refreshSignal={signals.repository}
+	/>
 	<main
 		class="flex-1 overflow-hidden flex relative"
 		{@attach sidePanes.observeRow}
@@ -1992,17 +1749,17 @@ async function retryVisibleDiff(): Promise<void> {
 						headBranch = refs.local.find((branch) => branch.is_head)?.name;
 					}}
 					{repoPath}
-					onrefreshed={handleRefresh}
+					onrefreshed={() => signals.refreshAll()}
 					onvisibilitychanged={(graph) => commitGraphRef?.showGraph(graph)}
 					onvisibilityresolved={() => {
 						refVisibilityResolved = true;
 					}}
-					{repoListenerSettled}
+					repoListenerSettled={signals.listening}
 					loadedRows={() => commitGraphRef?.loadedRows() ?? 0}
 					onrefnavigate={handleRefNavigate}
-					refreshSignal={sidebarRefreshSignal}
-					{refreshImmediately}
-					workingTreeDirty={wipCount > 0}
+					refreshSignal={signals.sidebar}
+					refreshImmediately={signals.immediately}
+					workingTreeDirty={dirtyCounts.total > 0}
 					onopenrebaseeditor={(target) => rebase.open(target)}
 					onopenmessageeditor={handleOpenMessageEditor}
 				/>
@@ -2193,9 +1950,7 @@ async function retryVisibleDiff(): Promise<void> {
 													}
 												: closeDiff}
 											backLabel={reviewMode ? "Review" : null}
-											openAt={leftPlace !== null && leftPlace.diff === diffName
-												? leftPlace.diffLine
-												: null}
+											openAt={leftHistory.diffLine}
 											onopencredit={(author, shown) =>
 												void fileHistory.showLastChange(author, shown)}
 											onopenbefore={(author, shown) =>
@@ -2229,23 +1984,18 @@ async function retryVisibleDiff(): Promise<void> {
 									graphDisplayItems = items;
 									graphHasMore = hasMore;
 								}}
-								{wipCount}
+								wipCount={dirtyCounts.total}
 								wipMessage={commitFormSession.draftSubject.trim()}
-								{wipStats}
+								wipStats={dirtyCounts.byChange}
 								onWipClick={handleWipClick}
 								onFocusDraftSummary={focusDraftSummary}
 								{draftSummaryFocused}
-								refreshSignal={graphRefreshSignal}
-								consumedRefreshSignal={consumedGraphRefreshSignal}
-								onrefreshconsumed={(generation) => {
-									consumedGraphRefreshSignal = Math.max(
-										consumedGraphRefreshSignal,
-										generation,
-									);
-								}}
-								wipRefreshSignal={worktreeRefreshSignal}
-								{cachedGraphRevision}
-								{refreshImmediately}
+								refreshSignal={signals.graph}
+								consumedRefreshSignal={signals.consumedGraph}
+								onrefreshconsumed={(signal) => signals.consumeGraph(signal)}
+								wipRefreshSignal={signals.worktree}
+								cachedGraphRevision={signals.graphRevision}
+								refreshImmediately={signals.immediately}
 								{selectedCommitOid}
 								navigationCommitOid={requestedCommitOid}
 								onopenrebaseeditor={(target) => rebase.open(target)}
@@ -2256,7 +2006,7 @@ async function retryVisibleDiff(): Promise<void> {
 								{reviewComments}
 								{compareOids}
 								visibilityResolved={refVisibilityResolved}
-								{repoListenerSettled}
+								repoListenerSettled={signals.listening}
 							/>
 						</div>
 					</div>
@@ -2453,10 +2203,7 @@ async function retryVisibleDiff(): Promise<void> {
 					{diffPreferences}
 					{contentMode}
 					{oncontentmodechange}
-					resumeAt={leftPlace !== null &&
-					leftPlace.version === fileHistory.version
-						? leftPlace.versionLine
-						: null}
+					resumeAt={leftHistory.versionLine}
 					{reviewFilter}
 					keysActive={tabActive}
 				/>
