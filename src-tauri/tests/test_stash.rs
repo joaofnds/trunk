@@ -408,6 +408,29 @@ fn stash_save_restores_the_symlink_head_holds() {
     ctx.assert_stash_content(&oid, "link", "second.txt");
 }
 
+#[cfg(unix)]
+#[test]
+fn stash_save_restores_a_symlink_whose_target_is_not_utf_8() {
+    use std::os::unix::ffi::OsStrExt;
+
+    let target = std::ffi::OsStr::from_bytes(b"caf\xe9.txt");
+    let ctx = TestContext::builder()
+        .with_file("other.txt", "other\n")
+        .with_commit("Initial commit")
+        .build();
+    let link = ctx.repo_path().join("link");
+    std::os::unix::fs::symlink(target, &link).unwrap();
+    ctx.stage_file("link").unwrap();
+    ctx.create_commit("add the link", None).unwrap();
+    std::fs::remove_file(&link).unwrap();
+    std::os::unix::fs::symlink("other.txt", &link).unwrap();
+    ctx.stage_file("link").unwrap();
+
+    ctx.stash_save("retarget").unwrap();
+
+    assert_eq!(std::fs::read_link(&link).unwrap(), target);
+}
+
 #[test]
 fn stash_save_conflicted_index_returns_error() {
     let ctx = TestContext::builder()

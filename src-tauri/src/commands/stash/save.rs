@@ -277,16 +277,11 @@ fn remove_file_or_link(target: &Path) -> io::Result<()> {
 
 #[cfg(unix)]
 fn write_with_mode(target: &Path, content: &[u8], mode: u32) -> io::Result<()> {
+    use std::os::unix::ffi::OsStrExt;
     use std::os::unix::fs::PermissionsExt;
 
     if mode & FILE_TYPE_BITS == SYMLINK_MODE {
-        let destination = std::str::from_utf8(content).map_err(|_| {
-            io::Error::new(
-                io::ErrorKind::InvalidData,
-                "the symlink target is not valid UTF-8",
-            )
-        })?;
-        return std::os::unix::fs::symlink(destination, target);
+        return std::os::unix::fs::symlink(std::ffi::OsStr::from_bytes(content), target);
     }
 
     std::fs::write(target, content)?;
