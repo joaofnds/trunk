@@ -80,7 +80,10 @@ pub async fn blame(dir: &Path, query: &BlameQuery<'_>) -> Result<Blame, TrunkErr
 
     let output = run(dir, &boundary, query, path, query.ignore_lists).await?;
     if output.status.success() {
-        return parse_porcelain(&output.stdout);
+        let mut blame = parse_porcelain(&output.stdout)?;
+        blame.mark_edges(&shallow_edges(dir)?);
+
+        return Ok(blame);
     }
 
     let reason = refusal(&output);
@@ -93,6 +96,19 @@ pub async fn blame(dir: &Path, query: &BlameQuery<'_>) -> Result<Blame, TrunkErr
     }
 
     Err(boundary.refusal_of(&output, "blame_error"))
+}
+
+/// The commits a shallow clone holds without their parents, which git does not mark
+/// under `--root`.
+fn shallow_edges(dir: &Path) -> Result<Vec<String>, TrunkError> {
+    let repo = git2::Repository::open(dir)?;
+    if !repo.is_shallow() {
+        return Ok(Vec::new());
+    }
+
+    let edges = std::fs::read_to_string(repo.commondir().join("shallow"))
+        .map_err(|error| TrunkError::new("blame_error", error.to_string()))?;
+    Ok(edges.lines().map(str::to_owned).collect())
 }
 
 /// Runs git blame for `query`, with the repository's ignore lists or without them.
@@ -165,6 +181,17 @@ pub struct Blame {
     pub runs: Vec<BlameRun>,
     /// Each commit a run credits, by its full oid.
     pub commits: BTreeMap<String, BlameCommit>,
+}
+
+impl Blame {
+    /// Marks each credited commit among `edges` as one the history stops at.
+    fn mark_edges(&mut self, edges: &[String]) {
+        for edge in edges {
+            if let Some(commit) = self.commits.get_mut(edge) {
+                commit.boundary = true;
+            }
+        }
+    }
 }
 
 /// Consecutive lines one commit last changed, which also stood together in that commit.
@@ -363,7 +390,6 @@ struct Fields {
     committer_name: Option<String>,
     committer_email: Option<String>,
     committer_timestamp: Option<i64>,
-    boundary: bool,
     filename: Option<Vec<u8>>,
     previous: Option<(String, Vec<u8>)>,
     credit: Option<Credit>,
@@ -385,7 +411,6 @@ impl Fields {
             b"committer" => self.committer_name = Some(text()),
             b"committer-mail" => self.committer_email = Some(email(&text())),
             b"committer-time" => self.committer_timestamp = Some(timestamp(&text())?),
-            b"boundary" => self.boundary = true,
             b"filename" => self.filename = Some(unquote(value).map_err(malformed)?),
             b"previous" => self.previous = Some(previous(value)?),
             b"ignored" => self.credit = Some(Credit::PassedOverIgnored),
@@ -424,7 +449,7 @@ impl Fields {
             committer_timestamp: self
                 .committer_timestamp
                 .ok_or_else(|| missing("committer-time"))?,
-            boundary: self.boundary,
+            boundary: false,
         }))
     }
 
@@ -664,18 +689,6 @@ mod tests {
 
         let credits: Vec<Credit> = blame.runs.iter().map(|run| run.credit).collect();
         assert_eq!(credits, [Credit::PassedOverIgnored, Credit::Unblamable]);
-    }
-
-    #[test]
-    fn a_commit_at_the_edge_of_history_is_marked_as_a_boundary() {
-        let output = format!(
-            "{}boundary\nfilename retry.ts\n\tline\n",
-            details(LEO, "1 1 1", "Leo", "Retry"),
-        );
-
-        let blame = parse_porcelain(output.as_bytes()).unwrap();
-
-        assert!(blame.commits[LEO].boundary);
     }
 
     #[test]
@@ -1202,6 +1215,19 @@ mod engine_tests {
         let blame = blame_at_head(dir.path(), "retry.ts", 1..=1).await;
 
         assert!(!blame.commits[blame.runs[0].commit.as_ref().unwrap()].boundary);
+    }
+
+    #[tokio::test]
+    async fn the_commit_a_shallow_clone_ends_at_is_marked_as_the_edge_of_history() {
+        let (dir, repo) = fixture();
+        commit_files_as(&repo, &[("retry.ts", Some("a\n"))], &by("Mia", 100), "Add");
+        commit_files_as(&repo, &[("retry.ts", Some("b\n"))], &by("Leo", 200), "Wait");
+        let edge = head_commit(&repo);
+        std::fs::write(repo.path().join("shallow"), format!("{edge}\n")).unwrap();
+
+        let blame = blame_at_head(dir.path(), "retry.ts", 1..=1).await;
+
+        assert!(blame.commits[&edge.to_string()].boundary);
     }
 
     #[tokio::test]
