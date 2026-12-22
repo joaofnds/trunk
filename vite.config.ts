@@ -110,6 +110,9 @@ export default defineConfig({
 		include: ["src/**/*.test.ts", "scripts/**/*.test.ts"],
 		environment: "jsdom",
 		setupFiles: ["./vitest-setup.ts"],
+		// A test that mounts the whole app takes well under a second alone and
+		// several while a build beside it holds the cores.
+		testTimeout: 20_000,
 		// jsdom lays nothing out, but it does cascade declared values, so a component's
 		// own stylesheet has to be injected for getComputedStyle to see rules that
 		// live in a `<style>` block rather than an inline `style` attribute.
