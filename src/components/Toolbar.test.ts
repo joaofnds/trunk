@@ -59,7 +59,7 @@ function toasted(): { message: string; kind: string }[] {
 }
 
 beforeEach(() => {
-	vi.mocked(safeInvoke).mockReset();
+	vi.mocked(safeInvoke).mockReset().mockResolvedValue(false);
 	_resetToasts();
 	_resetHistory();
 	vi.mocked(emit).mockReset();

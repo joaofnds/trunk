@@ -4,7 +4,9 @@ const visibilityJobs = new Map<string, Promise<void>>();
 export function enqueueVisibility(path: string, work: () => Promise<void>) {
 	const done = (visibilityJobs.get(path) ?? Promise.resolve())
 		.then(work)
-		.catch(() => {});
+		.catch((error: unknown) =>
+			console.error("Changing the hidden refs failed", error),
+		);
 	visibilityJobs.set(path, done);
 	void done.then(() => {
 		if (visibilityJobs.get(path) === done) visibilityJobs.delete(path);

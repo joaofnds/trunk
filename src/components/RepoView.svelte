@@ -320,7 +320,9 @@ void safeInvoke<string | null>("get_user_name", {
 	.then((name) => {
 		reviewerName = name ?? null;
 	})
-	.catch(() => {});
+	.catch(() => {
+		reviewerName = null;
+	});
 provideReviewer({
 	get initials() {
 		return reviewerName === null ? null : initials(reviewerName);

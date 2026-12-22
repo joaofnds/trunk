@@ -1,0 +1,15 @@
+language js
+
+or {
+	`$promise.catch(() => {})`,
+	`$promise.catch(($error) => {})`,
+	`$promise.catch(function () {})`,
+	`$promise.then($done, () => {})`,
+	`try { $body } catch {}`,
+	`try { $body } catch ($error) {}`,
+	`try { $body } catch {} finally { $after }`,
+	`try { $body } catch ($error) {} finally { $after }`
+} as $swallowed where {
+	$swallowed <: not r"(?s).*catch\s*(?:\([^)]*\)\s*)?\{\s*//.*",
+	register_diagnostic(span = $swallowed, message = "A failure nobody hears about leaves a dead button. Report it with reportErrorToast, log it, or give the value the code goes on with. Where a catch block has nothing to do, a comment in it says why. To wait for a promise whatever became of it, use Promise.allSettled.")
+}

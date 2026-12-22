@@ -559,21 +559,15 @@ async function showStashEntryMenu(e: MouseEvent, stash: StashEntry) {
 		items: [
 			await MenuItem.new({
 				text: "Pop",
-				action: () => {
-					handleStashPop(stash.oid).catch(() => {});
-				},
+				action: () => handleStashPop(stash.oid),
 			}),
 			await MenuItem.new({
 				text: "Apply",
-				action: () => {
-					handleStashApply(stash.oid).catch(() => {});
-				},
+				action: () => handleStashApply(stash.oid),
 			}),
 			await MenuItem.new({
 				text: "Drop",
-				action: () => {
-					handleStashDrop(stash).catch(() => {});
-				},
+				action: () => handleStashDrop(stash),
 			}),
 		],
 	});
@@ -701,15 +695,11 @@ async function showBranchContextMenu(
 				? [
 						await MenuItem.new({
 							text: `Merge ${branchName} into ${headBranchName}`,
-							action: () => {
-								handleMergeBranch(branchName).catch(() => {});
-							},
+							action: () => handleMergeBranch(branchName),
 						}),
 						await MenuItem.new({
 							text: `Rebase ${headBranchName} onto ${branchName}`,
-							action: () => {
-								handleRebaseBranch(branchName).catch(() => {});
-							},
+							action: () => handleRebaseBranch(branchName),
 						}),
 						await MenuItem.new({
 							text: `Interactive Rebase ${branchName}...`,
@@ -738,9 +728,7 @@ async function showBranchContextMenu(
 			await MenuItem.new({
 				text: "Delete",
 				enabled: !isHead,
-				action: () => {
-					handleDeleteBranch(branchName).catch(() => {});
-				},
+				action: () => handleDeleteBranch(branchName),
 			}),
 		],
 	});
@@ -751,9 +739,7 @@ async function showTagContextMenu(_e: MouseEvent, tagShortName: string) {
 	const remotes = await listRemotes(repoPath);
 	await popupTagMenu(
 		tagMenuEntriesOf(tagShortName, remotes, remoteState.isRunning),
-		(action) => {
-			handleTagAction(tagShortName, action).catch(() => {});
-		},
+		(action) => handleTagAction(tagShortName, action),
 	);
 }
 
@@ -767,15 +753,11 @@ async function showRemoteContextMenu(name: string) {
 				? [
 						await MenuItem.new({
 							text: `Merge ${name} into ${headBranchName}`,
-							action: () => {
-								handleMergeBranch(refName).catch(() => {});
-							},
+							action: () => handleMergeBranch(refName),
 						}),
 						await MenuItem.new({
 							text: `Rebase ${headBranchName} onto ${name}`,
-							action: () => {
-								handleRebaseBranch(refName).catch(() => {});
-							},
+							action: () => handleRebaseBranch(refName),
 						}),
 						await MenuItem.new({
 							text: `Interactive Rebase ${name}...`,
@@ -789,9 +771,7 @@ async function showRemoteContextMenu(name: string) {
 			await MenuItem.new({
 				text: "Delete",
 				enabled: !remoteState.isRunning,
-				action: () => {
-					handleDeleteRemoteBranch(name).catch(() => {});
-				},
+				action: () => handleDeleteRemoteBranch(name),
 			}),
 		],
 	});

@@ -165,7 +165,8 @@ export function linkCommitReferences(
 					document.addEventListener("selectionchange", whenSelectionEnds);
 					whenSelectionEnds();
 				},
-				() => {},
+				(error: unknown) =>
+					console.error("Finding the commits a comment names failed", error),
 			);
 			return () => {
 				active = false;

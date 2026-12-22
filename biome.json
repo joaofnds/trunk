@@ -99,7 +99,10 @@
 				"!src/__tests__/**",
 				"!src/prototype/**"
 			],
-			"plugins": ["./scripts/biome/html-sinks.grit"]
+			"plugins": [
+				"./scripts/biome/html-sinks.grit",
+				"./scripts/biome/empty-catch.grit"
+			]
 		},
 		{
 			"includes": ["**/*.svelte"],

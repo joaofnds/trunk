@@ -286,10 +286,7 @@ async function amendTarget(): Promise<string | null> {
 // edits when it was.
 async function retargetAmend(refusal: TrunkError) {
 	const edited = !amendUntouched();
-	let head: HeadCommitMessage | null = null;
-	try {
-		head = await seedAmend();
-	} catch {}
+	const head = await seedAmend().catch(() => null);
 	const next =
 		head === null
 			? ""

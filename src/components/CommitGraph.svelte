@@ -1162,15 +1162,11 @@ async function showCommitContextMenu(e: MouseEvent, commit: GraphCommit) {
 		mergeRebaseItems.push(
 			await MenuItem.new({
 				text: `Merge ${clickedBranch.short_name} into ${checkedOutBranch}`,
-				action: () => {
-					handleMergeBranch(clickedBranch.name).catch(() => {});
-				},
+				action: () => handleMergeBranch(clickedBranch.name),
 			}),
 			await MenuItem.new({
 				text: `Rebase ${checkedOutBranch} onto ${clickedBranch.short_name}`,
-				action: () => {
-					handleRebaseBranch(clickedBranch.name).catch(() => {});
-				},
+				action: () => handleRebaseBranch(clickedBranch.name),
 			}),
 			await PredefinedMenuItem.new({ item: "Separator" }),
 		);
@@ -1335,9 +1331,7 @@ async function showCommitContextMenu(e: MouseEvent, commit: GraphCommit) {
 			await PredefinedMenuItem.new({ item: "Separator" }),
 			await MenuItem.new({
 				text: "Checkout Commit...",
-				action: () => {
-					handleCheckoutCommit(commit).catch(() => {});
-				},
+				action: () => handleCheckoutCommit(commit),
 			}),
 			await MenuItem.new({
 				text: "Create Branch...",
@@ -1355,16 +1349,12 @@ async function showCommitContextMenu(e: MouseEvent, commit: GraphCommit) {
 			await MenuItem.new({
 				text: "Cherry-pick",
 				enabled: !commit.is_merge,
-				action: () => {
-					handleCherryPick(commit).catch(() => {});
-				},
+				action: () => handleCherryPick(commit),
 			}),
 			await MenuItem.new({
 				text: "Revert",
 				enabled: !commit.is_merge,
-				action: () => {
-					handleRevert(commit).catch(() => {});
-				},
+				action: () => handleRevert(commit),
 			}),
 			await PredefinedMenuItem.new({ item: "Separator" }),
 			await Submenu.new({
@@ -1372,21 +1362,15 @@ async function showCommitContextMenu(e: MouseEvent, commit: GraphCommit) {
 				items: [
 					await MenuItem.new({
 						text: "Soft",
-						action: () => {
-							handleReset(commit, "soft").catch(() => {});
-						},
+						action: () => handleReset(commit, "soft"),
 					}),
 					await MenuItem.new({
 						text: "Mixed",
-						action: () => {
-							handleReset(commit, "mixed").catch(() => {});
-						},
+						action: () => handleReset(commit, "mixed"),
 					}),
 					await MenuItem.new({
 						text: "Hard",
-						action: () => {
-							handleReset(commit, "hard").catch(() => {});
-						},
+						action: () => handleReset(commit, "hard"),
 					}),
 				],
 			}),
@@ -1554,15 +1538,11 @@ async function showRefContextMenu(e: MouseEvent, ref: RefInfo) {
 					? [
 							await MenuItem.new({
 								text: `Merge ${ref.shortName} into ${checkedOutBranch}`,
-								action: () => {
-									handleMergeBranch(ref.name).catch(() => {});
-								},
+								action: () => handleMergeBranch(ref.name),
 							}),
 							await MenuItem.new({
 								text: `Rebase ${checkedOutBranch} onto ${ref.shortName}`,
-								action: () => {
-									handleRebaseBranch(ref.name).catch(() => {});
-								},
+								action: () => handleRebaseBranch(ref.name),
 							}),
 							await MenuItem.new({
 								text: `Interactive Rebase ${ref.shortName}...`,
@@ -1592,9 +1572,7 @@ async function showRefContextMenu(e: MouseEvent, ref: RefInfo) {
 				await MenuItem.new({
 					text: "Delete",
 					enabled: !ref.isHead,
-					action: () => {
-						handleDeleteBranch(ref.shortName).catch(() => {});
-					},
+					action: () => handleDeleteBranch(ref.shortName),
 				}),
 			],
 		});
@@ -1613,15 +1591,11 @@ async function showRefContextMenu(e: MouseEvent, ref: RefInfo) {
 							await PredefinedMenuItem.new({ item: "Separator" }),
 							await MenuItem.new({
 								text: `Merge ${ref.shortName} into ${checkedOutBranch}`,
-								action: () => {
-									handleMergeBranch(ref.name).catch(() => {});
-								},
+								action: () => handleMergeBranch(ref.name),
 							}),
 							await MenuItem.new({
 								text: `Rebase ${checkedOutBranch} onto ${ref.shortName}`,
-								action: () => {
-									handleRebaseBranch(ref.name).catch(() => {});
-								},
+								action: () => handleRebaseBranch(ref.name),
 							}),
 							await MenuItem.new({
 								text: `Interactive Rebase ${ref.shortName}...`,

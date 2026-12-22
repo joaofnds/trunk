@@ -1547,7 +1547,8 @@ $effect(() => {
 $effect(() => {
 	getCurrentWebview().setZoom(zoomLevel.value);
 	void safeInvoke("set_traffic_light_zoom", { zoom: zoomLevel.value }).catch(
-		() => {},
+		(error) =>
+			console.error("Moving the traffic lights with the zoom failed", error),
 	);
 });
 
@@ -1715,7 +1716,9 @@ function closeRepositoryBackend(
 		await tick();
 		await visibilityJobsSettled(path);
 		await refVisibilityWritesSettled(path);
-		await safeInvoke<void>(command, { path }).catch(() => {});
+		await safeInvoke<void>(command, { path }).catch((error: unknown) =>
+			console.error("Closing the repository failed", error),
+		);
 	}
 	const done = trackPending(close()).finally(() =>
 		closingRepositories.delete(path),

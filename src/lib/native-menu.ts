@@ -5,6 +5,9 @@
  * read as a different ref than the one its action touches. Every label passes
  * through `flattened` here, whole, because cutting it could drop the remote it
  * names.
+ *
+ * AppKit drops whatever an item's action answers, so an action that fails is
+ * reported here, and one that returns its promise needs no catch of its own.
  */
 
 import type {
@@ -13,6 +16,7 @@ import type {
 	SubmenuOptions,
 } from "@tauri-apps/api/menu";
 import { flattened } from "./display-text.js";
+import { reportErrorToast } from "./error-report.js";
 
 export type {
 	CheckMenuItem,
@@ -20,6 +24,27 @@ export type {
 	PredefinedMenuItem,
 	Submenu,
 } from "@tauri-apps/api/menu";
+
+type Acting<Options> = Omit<Options, "action"> & {
+	action?: (id: string) => void | Promise<void>;
+};
+
+function safely<Options extends { text: string }>(options: Acting<Options>) {
+	const { action, text } = options;
+	const label = { ...options, text: flattened(text) };
+	if (action === undefined) return label;
+
+	return {
+		...label,
+		action: async (id: string) => {
+			try {
+				await action(id);
+			} catch (e) {
+				reportErrorToast(e, `${text.replace(/\.+$/, "")} failed`);
+			}
+		},
+	};
+}
 
 export async function nativeMenu() {
 	const api = await import("@tauri-apps/api/menu");
@@ -32,12 +57,12 @@ export async function nativeMenu() {
 			return api.PredefinedMenuItem;
 		},
 		MenuItem: {
-			new: (options: MenuItemOptions) =>
-				api.MenuItem.new({ ...options, text: flattened(options.text) }),
+			new: (options: Acting<MenuItemOptions>) =>
+				api.MenuItem.new(safely(options)),
 		},
 		CheckMenuItem: {
-			new: (options: CheckMenuItemOptions) =>
-				api.CheckMenuItem.new({ ...options, text: flattened(options.text) }),
+			new: (options: Acting<CheckMenuItemOptions>) =>
+				api.CheckMenuItem.new(safely(options)),
 		},
 		Submenu: {
 			new: (options: SubmenuOptions) =>

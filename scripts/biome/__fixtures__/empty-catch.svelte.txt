@@ -1,0 +1,5 @@
+<script lang="ts">
+let { work }: { work: () => Promise<void> } = $props();
+work().catch(() => {});
+work().catch(console.error);
+</script>

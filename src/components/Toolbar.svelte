@@ -145,17 +145,11 @@ function branchLabel(deleted: DeletedBranch): string {
 }
 
 async function readUndoState(path: string) {
-	let nextCanUndo = false;
-	let nextHeadOid: string | null = null;
-	try {
-		nextCanUndo = await safeInvoke<boolean>("check_undo_available", {
-			path,
-		});
-	} catch {}
-	try {
-		nextHeadOid = await safeInvoke<string | null>("head_oid", { path });
-	} catch {}
-	return { canUndoCommit: nextCanUndo, headOid: nextHeadOid };
+	const [canUndoCommit, headOid] = await Promise.all([
+		safeInvoke<boolean>("check_undo_available", { path }).catch(() => false),
+		safeInvoke<string | null>("head_oid", { path }).catch(() => null),
+	]);
+	return { canUndoCommit, headOid };
 }
 
 // Check undo availability on mount and repo changes

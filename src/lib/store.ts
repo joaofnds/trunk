@@ -40,7 +40,7 @@ async function getPref<T>(key: string, permit?: string): Promise<T | null> {
 
 const pendingPreferences = new Set<Promise<void>>();
 /** Each shared preference's wait for the change it still holds to be saved. */
-const sharedPreferenceSaves: (() => Promise<void> | undefined)[] = [];
+const sharedPreferenceSaves: (() => Promise<unknown> | undefined)[] = [];
 const requestedPreferences = new Map<string, unknown>();
 let preferenceRevision = 0;
 
@@ -251,7 +251,7 @@ let columnLayoutQueue: Promise<unknown> = Promise.resolve();
  */
 function inColumnLayoutOrder<T>(work: () => Promise<T>): Promise<T> {
 	const done = columnLayoutQueue.then(work);
-	columnLayoutQueue = done.catch(() => {});
+	columnLayoutQueue = Promise.allSettled([done]);
 
 	return done;
 }
@@ -714,7 +714,7 @@ function sharedPreference<T>({
 	let mounted = false;
 	let changes: Change[] = [];
 	let restoring: Promise<void> | undefined;
-	let writes: Promise<void> | undefined;
+	let writes: Promise<unknown> | undefined;
 	const store = writable<Snapshot>(
 		{ value: defaultValue, resolved: false },
 		() => {
@@ -722,7 +722,7 @@ function sharedPreference<T>({
 			if (!restoring) {
 				publish(changes.length ? value : defaultValue, "loading");
 			}
-			void restore().catch(() => {});
+			void Promise.allSettled([restore()]);
 			return () => {
 				mounted = false;
 			};
@@ -737,11 +737,9 @@ function sharedPreference<T>({
 
 	function enqueueWrite(next: T): Promise<void> {
 		const done = (writes ?? Promise.resolve()).then(() => write(next));
-		const settled = done
-			.catch(() => {})
-			.finally(() => {
-				if (writes === settled) writes = undefined;
-			});
+		const settled = Promise.allSettled([done]).finally(() => {
+			if (writes === settled) writes = undefined;
+		});
 		writes = settled;
 		return done;
 	}
@@ -780,7 +778,7 @@ function sharedPreference<T>({
 	}
 
 	sharedPreferenceSaves.push(() =>
-		changes.length ? restoring?.catch(() => {}) : writes,
+		changes.length ? Promise.allSettled([restoring]) : writes,
 	);
 
 	return { store: { subscribe: store.subscribe }, update };
@@ -950,7 +948,7 @@ let commitDraftQueue: Promise<unknown> = Promise.resolve();
 
 function inCommitDraftOrder<T>(work: () => Promise<T>): Promise<T> {
 	const done = commitDraftQueue.then(work);
-	commitDraftQueue = done.catch(() => {});
+	commitDraftQueue = Promise.allSettled([done]);
 	return done;
 }
 
@@ -1039,8 +1037,8 @@ export function subscribeFetchInterval(
 // Which refs each repository hides from its graph, keyed by absolute repo path like
 // commit_drafts above. A repository absent from the map hides nothing.
 const REF_VISIBILITY_KEY = "ref_visibility";
-let refVisibilityQueue = Promise.resolve();
-const refVisibilityWrites = new Map<string, Promise<void>>();
+let refVisibilityQueue: Promise<unknown> = Promise.resolve();
+const refVisibilityWrites = new Map<string, Promise<unknown>>();
 
 export async function refVisibilityWritesSettled(path: string): Promise<void> {
 	await refVisibilityWrites.get(path);
@@ -1069,7 +1067,7 @@ export function setRefVisibility(
 			(await getPref<Record<string, RefVisibility>>(REF_VISIBILITY_KEY)) ?? {};
 		await setPref(REF_VISIBILITY_KEY, { ...all, [path]: visibility });
 	});
-	const settled = done.catch(() => {});
+	const settled = Promise.allSettled([done]);
 	refVisibilityQueue = settled;
 	refVisibilityWrites.set(path, settled);
 	void settled.then(() => {

@@ -53,7 +53,7 @@ export function tagMenuEntriesOf(
 /** Opens `groups` as a native context menu, calling `pick` with the chosen action. */
 export async function popupTagMenu(
 	groups: TagMenuEntry[][],
-	pick: (action: TagAction) => void,
+	pick: (action: TagAction) => void | Promise<void>,
 ): Promise<void> {
 	const { Menu, MenuItem, PredefinedMenuItem } = await nativeMenu();
 	const items = await Promise.all(

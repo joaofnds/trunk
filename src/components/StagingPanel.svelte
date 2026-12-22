@@ -716,9 +716,7 @@ async function showUnstagedContextMenu(
 			}),
 			await MenuItem.new({
 				text: isUntracked ? "Delete File" : "Discard Changes",
-				action: () => {
-					handleDiscardFile(filePath, fileStatus).catch(() => {});
-				},
+				action: () => handleDiscardFile(filePath, fileStatus),
 			}),
 		],
 	});
@@ -934,16 +932,12 @@ async function showConflictedContextMenu(
 			await MenuItem.new({
 				text: "Take All Current",
 				enabled: textResolution,
-				action: () => {
-					resolveConflictedFile(filePath, "ours").catch(() => {});
-				},
+				action: () => resolveConflictedFile(filePath, "ours"),
 			}),
 			await MenuItem.new({
 				text: "Take All Incoming",
 				enabled: textResolution,
-				action: () => {
-					resolveConflictedFile(filePath, "theirs").catch(() => {});
-				},
+				action: () => resolveConflictedFile(filePath, "theirs"),
 			}),
 			await PredefinedMenuItem.new({ item: "Separator" }),
 			await MenuItem.new({

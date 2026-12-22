@@ -1,4 +1,5 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { reportErrorToast } from "./error-report.js";
 
 // Svelte action for rendered-markdown containers ({@html} output). A single
 // delegated click listener intercepts clicks landing on an <a>, cancels the
@@ -14,7 +15,9 @@ export function externalLinks(node: HTMLElement) {
 		if (href.startsWith("#")) return;
 		event.preventDefault();
 		if (/^(https?|mailto|tel):/i.test(href)) {
-			openUrl(href).catch(() => {});
+			openUrl(href).catch((error: unknown) =>
+				reportErrorToast(error, "Could not open the link"),
+			);
 		}
 	}
 	// auxclick covers middle-click, which fires no `click` event but would still

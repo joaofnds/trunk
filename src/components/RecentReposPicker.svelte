@@ -162,7 +162,9 @@ async function reconnect(machine: string) {
 	const thisOpening = opening;
 	delete asked[machine];
 
-	await safeInvoke<void>("reconnect_machine", { machine }).catch(() => {});
+	await Promise.allSettled([
+		safeInvoke<void>("reconnect_machine", { machine }),
+	]);
 	if (thisOpening !== opening) return;
 
 	ask(machine, thisOpening);
