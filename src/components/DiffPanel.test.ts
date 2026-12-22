@@ -4894,19 +4894,18 @@ describe("DiffPanel history of a rendered block", () => {
 		});
 	});
 
-	it("leaves the menu to the system where the diff lists no history", async () => {
+	it("offers the source alone where the diff lists no history", async () => {
 		renderedRows(added);
 		await renderDocument({ onlinehistory: undefined });
-		const { Menu } = await import("@tauri-apps/api/menu");
-		vi.mocked(Menu.new).mockClear();
 
 		const shown = await fireEvent.contextMenu(
 			await screen.findByText("new prose"),
 		);
-		await flushPrefs();
 
-		expect(shown).toBe(true);
-		expect(vi.mocked(Menu.new)).not.toHaveBeenCalled();
+		expect(shown).toBe(false);
+		expect((await menuItems()).map((options) => options.text)).toEqual([
+			"Show in source",
+		]);
 	});
 });
 

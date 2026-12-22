@@ -938,12 +938,11 @@ function charactersHistory(
 	return () => list({ kind: "lines", shown, characters });
 }
 
-// The actions on the source lines a block of a rendered document shows: their
-// history, from the revision their side holds, and the lines in the source.
+// The actions on the source lines a block of a rendered document shows: the
+// lines in the source, and their history from the revision their side holds
+// where the diff lists history.
 function showBlockMenu(event: MouseEvent, file: FileDiff, source: BlockSource) {
 	const list = onlinehistory;
-	if (list === undefined) return;
-
 	event.preventDefault();
 	const side = source.side === "old" ? "Old" : "New";
 	const show = () => scrollToLine(shownLineOf(source, side), source.last, side);
@@ -959,7 +958,7 @@ function showBlockMenu(event: MouseEvent, file: FileDiff, source: BlockSource) {
 
 	showBlockSourceMenu({
 		history:
-			shown === null
+			list === undefined || shown === null
 				? null
 				: () => {
 						show();
