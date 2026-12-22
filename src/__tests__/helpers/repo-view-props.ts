@@ -1,0 +1,46 @@
+import type { ComponentProps } from "svelte";
+import type RepoView from "../../components/RepoView.svelte";
+import { DiffPreferences } from "../../lib/diff-preferences.svelte.js";
+import { createMergePicks } from "../../lib/merge-picks.js";
+import { createRemoteState } from "../../lib/remote-state.svelte.js";
+import { ALL_THREADS } from "../../lib/review-filter.js";
+
+type RepoViewProps = ComponentProps<typeof RepoView>;
+
+const ignore = () => {};
+
+/** What the app hands a repository's view with nothing the user changed, except
+ *  for what `changed` says. */
+export function repoViewProps(
+	changed: Partial<RepoViewProps> = {},
+): RepoViewProps {
+	return {
+		repoPath: "/repo",
+		mergePicks: createMergePicks(),
+		remoteState: createRemoteState(),
+		leftPaneWidth: 200,
+		leftPaneCollapsed: false,
+		reviewLeftPaneCollapsed: changed.leftPaneCollapsed ?? false,
+		rightPaneWidth: 300,
+		rightPaneCollapsed: false,
+		tabActive: true,
+		windowFocused: false,
+		reviewActive: false,
+		reviewThreadsHidden: false,
+		threadFilter: ALL_THREADS,
+		contentMode: "hunk",
+		diffPreferences: DiffPreferences.defaults(),
+		onready: ignore,
+		onthreadfilterchange: ignore,
+		oncontentmodechange: ignore,
+		onreviewpanelshowingchange: ignore,
+		oncommentcountschange: ignore,
+		onshownheadchange: ignore,
+		onleftpanecollapsedchange: ignore,
+		onrightpanecollapsedchange: ignore,
+		onleftpanewidthchange: ignore,
+		onrightpanewidthchange: ignore,
+		onleavereview: ignore,
+		...changed,
+	};
+}

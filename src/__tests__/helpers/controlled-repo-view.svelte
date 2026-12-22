@@ -1,25 +1,16 @@
 <script lang="ts">
-import type { ComponentProps } from "svelte";
+import { type ComponentProps, untrack } from "svelte";
 import RepoView from "../../components/RepoView.svelte";
-import { DiffPreferences } from "../../lib/diff-preferences.svelte.js";
 import type { ContentMode } from "../../lib/types.js";
+import { repoViewProps } from "./repo-view-props.js";
 
-type RepoViewProps = ComponentProps<typeof RepoView>;
-type AppOwned = "contentMode" | "oncontentmodechange" | "diffPreferences";
-type Props = Omit<RepoViewProps, AppOwned> &
-	Partial<Pick<RepoViewProps, AppOwned>>;
-
-let {
+const {
 	contentMode: suppliedContentMode = "hunk",
 	oncontentmodechange,
-	diffPreferences = DiffPreferences.defaults(),
 	...props
-}: Props = $props();
-let contentMode = $state<ContentMode>("hunk");
-
-$effect(() => {
-	contentMode = suppliedContentMode;
-});
+}: Partial<ComponentProps<typeof RepoView>> = $props();
+const defaults = untrack(() => repoViewProps(props));
+let contentMode = $derived<ContentMode>(suppliedContentMode);
 
 function handleContentModeChange(mode: ContentMode) {
 	contentMode = mode;
@@ -28,8 +19,8 @@ function handleContentModeChange(mode: ContentMode) {
 </script>
 
 <RepoView
+	{...defaults}
 	{...props}
 	{contentMode}
-	{diffPreferences}
 	oncontentmodechange={handleContentModeChange}
 />

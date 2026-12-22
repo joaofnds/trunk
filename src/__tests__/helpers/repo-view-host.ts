@@ -25,12 +25,12 @@ import {
 	MACHINE_CONNECTIONS,
 	MachineConnections,
 } from "../../lib/machine-connections.svelte.js";
-import { createRemoteState } from "../../lib/remote-state.svelte.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
 import { _resetToasts } from "../../lib/toast.svelte.js";
 import type { ContentMode } from "../../lib/types.js";
 import { makeCommit } from "./factories.js";
 import { listedFile } from "./listed-file.js";
+import { repoViewProps } from "./repo-view-props.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
 
 /** Drives the mounted repository view through the same reads as the desktop app. */
@@ -77,30 +77,18 @@ export class RepoViewHost extends RepositoryReadHost {
 		});
 		if (options.panels === undefined) await loadPanels();
 		const view = render(RepoView, {
-			props: {
+			props: repoViewProps({
 				panels: options.panels,
 				repoPath: options.repoPath ?? "/repo",
 				diffPreferences: this.diffPreferences,
-				remoteState: createRemoteState(),
-				leftPaneWidth: 200,
-				leftPaneCollapsed: false,
-				rightPaneWidth: 300,
 				rightPaneCollapsed: options.rightPaneCollapsed ?? false,
-				tabActive: true,
-				windowFocused: false,
 				reviewActive: options.reviewActive ?? false,
 				contentMode: options.contentMode ?? "hunk",
-				oncontentmodechange: () => {},
-				onreviewpanelshowingchange: () => {},
-				onleftpanecollapsedchange: () => {},
 				onrightpanecollapsedchange: (collapsed) => {
 					rightPaneChanges.push(collapsed);
 					void view.rerender({ rightPaneCollapsed: collapsed });
 				},
-				onleftpanewidthchange: () => {},
-				onrightpanewidthchange: () => {},
-				onleavereview: () => {},
-			},
+			}),
 			context: new Map<symbol, unknown>([
 				[SCHEDULER, scheduler],
 				[MACHINE_CONNECTIONS, connections],

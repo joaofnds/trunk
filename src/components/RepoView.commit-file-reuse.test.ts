@@ -12,6 +12,7 @@ import {
 	restoreDomPolyfills,
 } from "../../tests/app/harness/dom.js";
 import { makeCommit } from "../__tests__/helpers/factories.js";
+import { repoViewProps } from "../__tests__/helpers/repo-view-props.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import type { CommitDetail, FileDiff } from "../lib/command-replies.js";
 import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
@@ -21,7 +22,6 @@ import {
 	type PerfSample,
 	type PerfSink,
 } from "../lib/perf.js";
-import { createRemoteState } from "../lib/remote-state.svelte.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import RepoView from "./RepoView.svelte";
 
@@ -112,26 +112,9 @@ let diffPreferences = DiffPreferences.defaults();
 async function mountCommit() {
 	diffPreferences = DiffPreferences.defaults();
 	const view = render(RepoView, {
-		props: {
-			repoPath: "/repo",
+		props: repoViewProps({
 			diffPreferences,
-			remoteState: createRemoteState(),
-			leftPaneWidth: 200,
-			leftPaneCollapsed: false,
-			rightPaneWidth: 300,
-			rightPaneCollapsed: false,
-			tabActive: true,
-			windowFocused: false,
-			reviewActive: false,
-			contentMode: "hunk",
-			oncontentmodechange() {},
-			onreviewpanelshowingchange() {},
-			onleftpanecollapsedchange() {},
-			onrightpanecollapsedchange() {},
-			onleftpanewidthchange() {},
-			onrightpanewidthchange() {},
-			onleavereview() {},
-		},
+		}),
 		context: new Map([[SCHEDULER, new FakeScheduler()]]),
 	});
 	await fireEvent.click((await screen.findAllByTestId("commit-row"))[0]);

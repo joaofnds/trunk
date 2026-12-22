@@ -14,10 +14,9 @@ import {
 	restoreDomPolyfills,
 } from "../../tests/app/harness/dom.js";
 import { makeCommit, makeFile } from "../__tests__/helpers/factories.js";
+import { repoViewProps } from "../__tests__/helpers/repo-view-props.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
-import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import type { CommandName } from "../lib/invoke.js";
-import { createRemoteState } from "../lib/remote-state.svelte.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import { _resetToasts } from "../lib/toast.svelte.js";
 import RepoView from "./RepoView.svelte";
@@ -307,26 +306,10 @@ describe("RepoView global preferences", () => {
 
 function mountRepository(repoPath: string, tabActive: boolean) {
 	return render(RepoView, {
-		props: {
+		props: repoViewProps({
 			repoPath,
 			tabActive,
-			remoteState: createRemoteState(),
-			diffPreferences: DiffPreferences.defaults(),
-			leftPaneWidth: 200,
-			leftPaneCollapsed: false,
-			rightPaneWidth: 300,
-			rightPaneCollapsed: false,
-			windowFocused: false,
-			reviewActive: false,
-			contentMode: "hunk",
-			oncontentmodechange: () => {},
-			onreviewpanelshowingchange: () => {},
-			onleftpanecollapsedchange: () => {},
-			onrightpanecollapsedchange: () => {},
-			onleftpanewidthchange: () => {},
-			onrightpanewidthchange: () => {},
-			onleavereview: () => {},
-		},
+		}),
 		context: new Map([[SCHEDULER, new FakeScheduler()]]),
 	});
 }

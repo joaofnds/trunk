@@ -15,10 +15,10 @@ import {
 } from "../../tests/app/harness/dom.js";
 import { makeCommit } from "../__tests__/helpers/factories.js";
 import GraphRefreshHarness from "../__tests__/helpers/graph-refresh-harness.svelte";
+import { repoViewProps } from "../__tests__/helpers/repo-view-props.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { noReviewCounts } from "../__tests__/helpers/review-props.js";
 import { ROW_HEIGHT } from "../lib/chrome-heights.js";
-import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import { createRemoteState } from "../lib/remote-state.svelte.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
@@ -1957,26 +1957,7 @@ describe("RepoView", () => {
 			},
 		]);
 		render(RepoView, {
-			props: {
-				repoPath: "/repo",
-				diffPreferences: DiffPreferences.defaults(),
-				remoteState: createRemoteState(),
-				leftPaneWidth: 200,
-				leftPaneCollapsed: false,
-				rightPaneWidth: 300,
-				rightPaneCollapsed: false,
-				tabActive: true,
-				windowFocused: false,
-				reviewActive: false,
-				contentMode: "hunk",
-				oncontentmodechange: () => {},
-				onreviewpanelshowingchange: () => {},
-				onleftpanecollapsedchange: () => {},
-				onrightpanecollapsedchange: () => {},
-				onleftpanewidthchange: () => {},
-				onrightpanewidthchange: () => {},
-				onleavereview: () => {},
-			},
+			props: repoViewProps(),
 			context: new Map([[SCHEDULER, clock]]),
 		});
 		await screen.findByText("updated history");

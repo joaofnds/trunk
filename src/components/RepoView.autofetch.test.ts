@@ -13,10 +13,9 @@ import {
 	restoreDomPolyfills,
 } from "../../tests/app/harness/dom.js";
 import { makeCommit } from "../__tests__/helpers/factories.js";
+import { repoViewProps } from "../__tests__/helpers/repo-view-props.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import type { RefsResponse } from "../lib/command-replies.js";
-import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
-import { createRemoteState } from "../lib/remote-state.svelte.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import RepoView from "./RepoView.svelte";
 
@@ -69,26 +68,9 @@ function refs(head: string, names: string[]): RefsResponse {
 
 async function mountRepo(tabActive: boolean) {
 	const view = render(RepoView, {
-		props: {
-			repoPath: "/repo",
-			diffPreferences: DiffPreferences.defaults(),
-			remoteState: createRemoteState(),
-			leftPaneWidth: 200,
-			leftPaneCollapsed: false,
-			rightPaneWidth: 300,
-			rightPaneCollapsed: false,
+		props: repoViewProps({
 			tabActive,
-			windowFocused: false,
-			reviewActive: false,
-			contentMode: "hunk",
-			oncontentmodechange() {},
-			onreviewpanelshowingchange() {},
-			onleftpanecollapsedchange() {},
-			onrightpanecollapsedchange() {},
-			onleftpanewidthchange() {},
-			onrightpanewidthchange() {},
-			onleavereview() {},
-		},
+		}),
 		context: new Map([[SCHEDULER, clock]]),
 	});
 	await screen.findByText("initial commit");
