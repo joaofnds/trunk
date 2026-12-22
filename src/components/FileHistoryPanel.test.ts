@@ -97,16 +97,14 @@ describe("FileHistoryPanel", () => {
 		expect(visit.version).toBeNull();
 	});
 
-	it("copies the full SHA of the commit the history starts from", async () => {
+	it("names the commit the history starts from as plain text", async () => {
 		await opened();
 
-		await fireEvent.click(
-			screen.getByRole("button", {
-				name: "Copy SHA c0ffee0, where the history starts",
-			}),
-		);
-
-		expect(vi.mocked(writeText)).toHaveBeenCalledWith(TIP);
+		const pane = screen.getByRole("region", { name: "File history" });
+		expect(pane).toHaveTextContent("From c0ffee0");
+		expect(
+			screen.queryByRole("button", { name: /where the history starts/ }),
+		).not.toBeInTheDocument();
 	});
 
 	it("offers no Back or Forward between the versions read", async () => {

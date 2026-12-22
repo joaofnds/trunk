@@ -178,6 +178,7 @@ const SUBJECT_LINE = "flex min-w-0 flex-1 items-center gap-2";
 const NAME = "min-w-0 truncate text-callout font-medium text-text-strong";
 const SCOPE = "shrink-0 text-small tabular-nums text-text-muted";
 const FROM = "shrink-0 text-small text-text-muted";
+const START_SHA = "font-mono text-small text-text-muted";
 const FROM_START = "history-from flex shrink-0 items-center gap-2";
 const TOOLS = "flex shrink-0 items-center gap-1";
 const SCROLL = "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 py-2";
@@ -338,7 +339,7 @@ function keyed(event: KeyboardEvent) {
 			{#if start !== ""}
 				<span class={FROM_START}
 					><span class={FROM}>From</span>
-					{@render startSha()}</span
+					<span class={START_SHA}>{startShort}</span></span
 				>
 			{/if}
 		</span>
@@ -438,19 +439,6 @@ function keyed(event: KeyboardEvent) {
 	</div>
 	<span class="sr-only" aria-live="polite">{news}</span>
 </section>
-
-{#snippet startSha()}
-	<span class={SHA}
-		><LinkButton
-			mono
-			tone="muted"
-			title="Copy SHA"
-			aria-label="Copy SHA {startShort}, where the history starts"
-			onclick={() => void copySha(start)}
-			>{startShort}</LinkButton
-		></span
-	>
-{/snippet}
 
 <!-- What a version changed: a file's subject or the first of the lines it
 	wrote, with the rest of it under that. -->
