@@ -453,19 +453,6 @@ impl GraphCache {
         Ok(snapshot)
     }
 
-    /// Add a coherent capture to a command's local publication delta. Concurrently
-    /// superseded captures leave the prior shared graph for the next refresh.
-    pub(crate) fn insert_read(&mut self, path: String, read: GraphRead, visibility: RefVisibility) {
-        if read.changed {
-            return;
-        }
-        self.insert(path.clone(), GraphSnapshot::new(read.source, visibility));
-        if let Some(inputs) = read.inputs {
-            self.captured_refs.insert(path.clone(), inputs.clone());
-            self.inputs.insert(path, inputs);
-        }
-    }
-
     fn retain_current(
         &mut self,
         path: &str,
@@ -1095,7 +1082,7 @@ impl<'a> GraphRebuild<'a> {
 
         let prepared = self
             .activity
-            .spawn_blocking(move || {
+            .run_blocking(move || {
                 let mut repo = git2::Repository::open(repository.location())?;
                 if let Some((snapshot, refs)) = previous {
                     let before = crate::ref_state::RefState::read(&repo)?;
@@ -1113,8 +1100,7 @@ impl<'a> GraphRebuild<'a> {
                         .then(|| (GraphSnapshot::new(read.source, visibility), read.inputs)),
                 )
             })
-            .await
-            .map_err(|error| TrunkError::new("spawn_error", error.to_string()))??;
+            .await?;
         let (snapshot, inputs) = prepared.ok_or_else(|| {
             TrunkError::new(
                 "graph_changed",
@@ -1209,11 +1195,7 @@ impl<'a> GraphRebuild<'a> {
         S: Into<GraphRead> + Send + 'static,
         T: Send + 'static,
     {
-        let (read, extra) = self
-            .activity
-            .spawn_blocking(walk)
-            .await
-            .map_err(|e| TrunkError::new("spawn_error", e.to_string()))??;
+        let (read, extra) = self.activity.run_blocking(walk).await?;
         let read: GraphRead = read.into();
         if read.changed {
             return self
@@ -1228,9 +1210,8 @@ impl<'a> GraphRebuild<'a> {
         let visibility = self.ref_visibility.get(&path);
         let snapshot = self
             .activity
-            .spawn_blocking(move || GraphSnapshot::new(read.source, visibility))
-            .await
-            .map_err(|e| TrunkError::new("spawn_error", e.to_string()))?;
+            .run_blocking(move || Ok(GraphSnapshot::new(read.source, visibility)))
+            .await?;
         let snapshot = self.publish(path, ticket, snapshot, inputs).await?;
         Ok((snapshot, extra))
     }
@@ -1248,15 +1229,14 @@ impl<'a> GraphRebuild<'a> {
         let (snapshot, inputs) = if let Some(cached) = self.cache.snapshot(path) {
             let snapshot = self
                 .activity
-                .spawn_blocking(move || cached.with_visibility(visibility))
-                .await
-                .map_err(|e| TrunkError::new("spawn_error", e.to_string()))?;
+                .run_blocking(move || Ok(cached.with_visibility(visibility)))
+                .await?;
             (snapshot, None)
         } else {
             ticket.require_fresh = true;
             let repository = repositories.snapshot().repository(path)?.clone();
             self.activity
-                .spawn_blocking(move || {
+                .run_blocking(move || {
                     let read = repository.read_graph()?;
                     if read.changed {
                         return Err(TrunkError::new(
@@ -1267,8 +1247,7 @@ impl<'a> GraphRebuild<'a> {
 
                     Ok((GraphSnapshot::new(read.source, visibility), read.inputs))
                 })
-                .await
-                .map_err(|e| TrunkError::new("spawn_error", e.to_string()))??
+                .await?
         };
 
         self.publish_relayout(path.to_owned(), snapshot, inputs, ticket)?;
@@ -1324,9 +1303,8 @@ impl<'a> GraphRebuild<'a> {
             if snapshot.visibility() != &visibility {
                 snapshot = self
                     .activity
-                    .spawn_blocking(move || snapshot.with_visibility(visibility))
-                    .await
-                    .map_err(|e| TrunkError::new("spawn_error", e.to_string()))?;
+                    .run_blocking(move || Ok(snapshot.with_visibility(visibility)))
+                    .await?;
             }
             // Visibility cannot change between this comparison and publication.
             let visibility = self.ref_visibility.0.lock().unwrap();
@@ -1404,12 +1382,11 @@ impl<'a> GraphRebuild<'a> {
         let probe = repository.location().to_owned();
         let inputs = self
             .activity
-            .spawn_blocking(move || {
+            .run_blocking(move || {
                 let repo = git2::Repository::open(probe)?;
                 crate::ref_state::RefState::read(&repo)
             })
-            .await
-            .map_err(|e| TrunkError::new("spawn_error", e.to_string()))??;
+            .await?;
         let (ticket, worktree_context_changed) = {
             let mut cache = self.cache.0.lock().unwrap();
             if cache.sessions.get(&path) != Some(&session) {
@@ -1442,48 +1419,6 @@ impl<'a> GraphRebuild<'a> {
         }
 
         Ok(read.value)
-    }
-
-    /// Look up the visibility set for `path`, run `walk` under it off the calling task
-    /// against a fresh `GraphCache`, and merge only the entries it produced into the shared
-    /// cache. Merging rather than writing the whole map back is what keeps another repo's
-    /// concurrently-refreshed entry from being rolled back by this operation's own snapshot
-    /// of the cache, taken before it started.
-    ///
-    /// # Errors
-    ///
-    /// Returns whatever `walk` returns, and `spawn_error` when the blocking task cannot be
-    /// joined. The cache is left untouched on either error.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the cache's lock is poisoned.
-    pub async fn rebuild_merging<F, T>(&self, path: String, walk: F) -> Result<T, TrunkError>
-    where
-        F: FnOnce(&RefVisibility, &mut GraphCache) -> Result<T, TrunkError> + Send + 'static,
-        T: Send + 'static,
-    {
-        let session = self.cache.capture_session(&path)?;
-        let (_gate, ticket) = self.cache.begin_rebuild(&path, session).await?;
-        let visibility = self.ref_visibility.get(&path);
-
-        let (value, mut rebuilt) = self
-            .activity
-            .spawn_blocking(move || {
-                let mut rebuilt = GraphCache::default();
-                walk(&visibility, &mut rebuilt).map(|value| (value, rebuilt))
-            })
-            .await
-            .map_err(|e| TrunkError::new("spawn_error", e.to_string()))??;
-
-        if let Some(snapshot) = rebuilt.graphs.remove(&path) {
-            let inputs = rebuilt.inputs.remove(&path);
-
-            self.publish(path, ticket, snapshot, inputs).await?;
-        } else {
-            self.cache.invalidate(&path);
-        }
-        Ok(value)
     }
 }
 
@@ -1823,9 +1758,9 @@ mod tests {
         let observed_attempts = Arc::clone(&attempts);
 
         let outcome = tauri::async_runtime::block_on(
-            GraphRebuild::new(activity(), &cache, &visibility).rebuild_merging(
+            GraphRebuild::new(activity(), &cache, &visibility).rebuild_carrying(
                 "/repo".to_owned(),
-                move |visibility, delta| {
+                move || {
                     let read = super::read_graph_with_capture(&mut repo, |repo| {
                         let attempt = observed_attempts.fetch_add(1, Ordering::Relaxed) + 1;
                         let source = trunk_git::graph::capture(repo)?;
@@ -1837,8 +1772,7 @@ mod tests {
                         )?;
                         Ok(source)
                     })?;
-                    delta.insert_read("/repo".to_owned(), read, visibility.clone());
-                    Ok(())
+                    Ok((read, ()))
                 },
             ),
         );
@@ -2111,7 +2045,6 @@ mod tests {
     enum RebuildMode {
         Carrying,
         InSession,
-        Merging,
     }
 
     fn queued_rebuild<'a>(
@@ -2138,28 +2071,13 @@ mod tests {
                     )
                     .await
                     .map(|_| ()),
-                RebuildMode::Merging => {
-                    rebuild
-                        .rebuild_merging("/repo".to_owned(), move |visibility, delta| {
-                            delta.insert(
-                                "/repo".to_owned(),
-                                GraphSnapshot::new(walk()?, visibility.clone()),
-                            );
-                            Ok(())
-                        })
-                        .await
-                }
             }
         })
     }
 
     #[test]
     fn queued_rebuild_preserves_the_capture_holding_the_gate() {
-        for mode in [
-            RebuildMode::Carrying,
-            RebuildMode::InSession,
-            RebuildMode::Merging,
-        ] {
+        for mode in [RebuildMode::Carrying, RebuildMode::InSession] {
             let cache = Arc::new(CommitCache::new(GraphCache::default()));
             cache.0.lock().unwrap().insert("/repo".to_owned(), graph(0));
             let pending_cache = Arc::clone(&cache);
@@ -2204,11 +2122,7 @@ mod tests {
 
     #[test]
     fn queued_rebuild_does_not_run_after_its_opening_session_reopens() {
-        for mode in [
-            RebuildMode::Carrying,
-            RebuildMode::InSession,
-            RebuildMode::Merging,
-        ] {
+        for mode in [RebuildMode::Carrying, RebuildMode::InSession] {
             let cache = CommitCache::new(GraphCache::default());
             cache.open_session("/repo");
             let gate = tauri::async_runtime::block_on(cache.lock_rebuild("/repo"));
@@ -2723,18 +2637,14 @@ mod tests {
         let rebuild = GraphRebuild::new(activity(), &cache, &ref_visibility);
         let concurrent_cache = Arc::clone(&cache);
 
-        tauri::async_runtime::block_on(rebuild.rebuild_merging(
-            "/repo/a".to_owned(),
-            move |_visibility, rebuilt| {
-                concurrent_cache
-                    .0
-                    .lock()
-                    .unwrap()
-                    .insert("/repo/b".to_owned(), graph(9));
-                rebuilt.insert("/repo/a".to_owned(), graph(1));
-                Ok(())
-            },
-        ))
+        tauri::async_runtime::block_on(rebuild.rebuild("/repo/a".to_owned(), move || {
+            concurrent_cache
+                .0
+                .lock()
+                .unwrap()
+                .insert("/repo/b".to_owned(), graph(9));
+            Ok(GraphSource::default())
+        }))
         .unwrap();
 
         let cached = cache.0.lock().unwrap();
@@ -2750,7 +2660,7 @@ mod tests {
     }
 
     #[test]
-    fn a_failed_rebuild_merge_leaves_the_cache_untouched() {
+    fn a_failed_rebuild_leaves_the_cache_untouched() {
         let cache = CommitCache::new(GraphCache::default());
         cache
             .0
@@ -2760,13 +2670,11 @@ mod tests {
         let ref_visibility = RefVisibilityState::default();
         let rebuild = GraphRebuild::new(activity(), &cache, &ref_visibility);
 
-        let err = tauri::async_runtime::block_on(rebuild.rebuild_merging::<_, ()>(
-            "/repo/a".to_owned(),
-            |_visibility, rebuilt| {
-                rebuilt.insert("/repo/a".to_owned(), graph(1));
+        let err = tauri::async_runtime::block_on(
+            rebuild.rebuild("/repo/a".to_owned(), || -> Result<GraphSource, _> {
                 Err(TrunkError::new("boom", "no"))
-            },
-        ))
+            }),
+        )
         .unwrap_err();
 
         assert_eq!(err.code, "boom");

@@ -58,6 +58,7 @@ pub mod interactive_rebase;
 pub mod machine;
 pub mod markdown;
 pub mod merge_editor;
+mod on_repository;
 pub mod operation_state;
 pub mod perf;
 pub mod prefs;

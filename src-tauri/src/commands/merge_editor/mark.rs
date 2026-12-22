@@ -1,3 +1,4 @@
+use super::on_repository;
 use super::{conflict_entry, conflict_marker_size, merge_revision, save};
 use crate::state::{CommitCache, OpenRepos, RepoState};
 use crate::watcher::RepoChanged;
@@ -185,11 +186,10 @@ pub async fn prepare_mark_resolved(
     state: State<'_, RepoState>,
 ) -> Result<MarkConfirmation, String> {
     let repos = state.snapshot();
-    activity
-        .spawn_blocking(move || prepare_mark_resolved_inner(&path, &file_paths, &repos))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::blocking(&activity, move || {
+        prepare_mark_resolved_inner(&path, &file_paths, &repos)
+    })
+    .await
 }
 
 /// # Errors
@@ -206,11 +206,10 @@ pub async fn mark_conflicts_resolved<R: Runtime>(
 ) -> Result<(), String> {
     let repos = state.snapshot();
     let repo_path = path.clone();
-    activity
-        .spawn_blocking(move || mark_conflicts_resolved_inner(&repo_path, &files, &repos))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())?;
+    on_repository::blocking(&activity, move || {
+        mark_conflicts_resolved_inner(&repo_path, &files, &repos)
+    })
+    .await?;
     let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
     Ok(())
 }

@@ -47,7 +47,7 @@ fn list_refs_hides_remote_head() {
 
 #[test]
 fn list_refs_head_flag_tracks_current_branch() {
-    let mut ctx = TestContext::builder()
+    let ctx = TestContext::builder()
         .with_file("README.md", "hello")
         .with_commit("Initial commit")
         .with_branch("feat")
@@ -90,7 +90,7 @@ fn repo_where_feat_changes_a_and_b() -> TestContext {
 
 #[test]
 fn checkout_carries_an_unrelated_edit_onto_the_branch() {
-    let mut ctx = repo_where_feat_changes_a_and_b();
+    let ctx = repo_where_feat_changes_a_and_b();
     std::fs::write(ctx.repo_path().join("c"), "edit").unwrap();
 
     ctx.checkout_branch("feat").unwrap();
@@ -102,7 +102,7 @@ fn checkout_carries_an_unrelated_edit_onto_the_branch() {
 
 #[test]
 fn checkout_of_a_branch_a_linked_worktree_holds_leaves_this_worktree_untouched() {
-    let mut ctx = repo_where_feat_changes_a_and_b();
+    let ctx = repo_where_feat_changes_a_and_b();
     let holder = ctx.add_linked_worktree("wt", "feat");
 
     let error = ctx.checkout_branch("feat").unwrap_err();
@@ -120,7 +120,7 @@ fn checkout_of_a_branch_a_linked_worktree_holds_leaves_this_worktree_untouched()
 
 #[test]
 fn checkout_of_a_branch_a_linked_worktree_is_bisecting_leaves_this_worktree_untouched() {
-    let mut ctx = repo_where_feat_changes_a_and_b();
+    let ctx = repo_where_feat_changes_a_and_b();
     ctx.add_linked_worktree("wt", "feat");
     let admin = ctx.repo().path().join("worktrees").join("wt");
     let feat = ctx.repo().revparse_single("feat").unwrap().id();
@@ -164,7 +164,7 @@ fn a_worktree_may_check_out_the_branch_it_holds() {
 
 #[test]
 fn checkout_clean_workdir_succeeds() {
-    let mut ctx = TestContext::builder()
+    let ctx = TestContext::builder()
         .with_file("README.md", "hello")
         .with_commit("Initial commit")
         .with_branch("next")
@@ -178,7 +178,7 @@ fn checkout_clean_workdir_succeeds() {
 
 #[test]
 fn create_branch_from_head() {
-    let mut ctx = TestContext::builder()
+    let ctx = TestContext::builder()
         .with_file("README.md", "hello")
         .with_commit("Initial commit")
         .build();
@@ -192,7 +192,7 @@ fn create_branch_from_head() {
 
 #[test]
 fn create_branch_duplicate_fails() {
-    let mut ctx = TestContext::builder()
+    let ctx = TestContext::builder()
         .with_file("README.md", "hello")
         .with_commit("Initial commit")
         .build();
@@ -212,7 +212,7 @@ fn create_branch_duplicate_fails() {
 
 #[test]
 fn checkout_branch_blocked_by_local_edits_reports_dirty_workdir() {
-    let mut ctx = TestContext::builder()
+    let ctx = TestContext::builder()
         .with_file("README.md", "base")
         .with_commit("Initial commit")
         .with_branch("feat")
@@ -231,7 +231,7 @@ fn checkout_branch_blocked_by_local_edits_reports_dirty_workdir() {
 
 #[test]
 fn create_branch_from_specific_oid() {
-    let mut ctx = TestContext::builder()
+    let ctx = TestContext::builder()
         .with_file("README.md", "hello")
         .with_commit("Initial commit")
         .build();
@@ -282,7 +282,7 @@ fn create_branch_from_specific_oid() {
 
 #[test]
 fn delete_branch_removes_ref() {
-    let mut ctx = TestContext::builder()
+    let ctx = TestContext::builder()
         .with_file("README.md", "hello")
         .with_commit("Initial commit")
         .build();
@@ -303,7 +303,7 @@ fn delete_branch_removes_ref() {
 
 #[test]
 fn delete_head_branch_fails() {
-    let mut ctx = TestContext::builder()
+    let ctx = TestContext::builder()
         .with_file("README.md", "hello")
         .with_commit("Initial commit")
         .build();
@@ -316,7 +316,7 @@ fn delete_head_branch_fails() {
 
 #[test]
 fn delete_branch_reports_the_tip_it_deleted() {
-    let mut ctx = branch_with_two_commits_of_its_own();
+    let ctx = branch_with_two_commits_of_its_own();
     let tip = ctx.resolve_ref("feature").unwrap();
 
     let deleted = ctx.delete_branch("feature").unwrap();
@@ -326,7 +326,7 @@ fn delete_branch_reports_the_tip_it_deleted() {
 
 #[test]
 fn delete_branch_reports_where_head_was() {
-    let mut ctx = branch_with_two_commits_of_its_own();
+    let ctx = branch_with_two_commits_of_its_own();
     let head = ctx.resolve_ref("HEAD").unwrap();
 
     let deleted = ctx.delete_branch("feature").unwrap();
@@ -336,7 +336,7 @@ fn delete_branch_reports_where_head_was() {
 
 #[test]
 fn a_deleted_branch_is_restored_where_it_pointed() {
-    let mut ctx = branch_with_two_commits_of_its_own();
+    let ctx = branch_with_two_commits_of_its_own();
     let tip = ctx.resolve_ref("feature").unwrap();
     let deleted = ctx.delete_branch("feature").unwrap();
 
@@ -347,7 +347,7 @@ fn a_deleted_branch_is_restored_where_it_pointed() {
 
 #[test]
 fn a_restored_branch_tracks_its_upstream_again() {
-    let mut ctx = branch_with_two_commits_of_its_own();
+    let ctx = branch_with_two_commits_of_its_own();
     set_branch_config(
         &ctx,
         "feature",
@@ -365,7 +365,7 @@ fn a_restored_branch_tracks_its_upstream_again() {
 
 #[test]
 fn a_restored_branch_keeps_every_value_of_a_repeated_setting() {
-    let mut ctx = branch_with_two_commits_of_its_own();
+    let ctx = branch_with_two_commits_of_its_own();
     set_branch_config(
         &ctx,
         "feature",
@@ -383,7 +383,7 @@ fn a_restored_branch_keeps_every_value_of_a_repeated_setting() {
 
 #[test]
 fn a_restored_branch_takes_back_none_of_the_settings_of_a_branch_named_under_it() {
-    let mut ctx = branch_with_two_commits_of_its_own();
+    let ctx = branch_with_two_commits_of_its_own();
     ctx.create_branch("feature.x", None).unwrap();
     ctx.checkout_branch("main").unwrap();
     set_branch_config(&ctx, "feature", &[("remote", "origin")]);
@@ -404,7 +404,7 @@ fn a_restored_branch_takes_back_none_of_the_settings_of_a_branch_named_under_it(
 
 #[test]
 fn deleting_a_branch_leaves_the_settings_of_a_branch_named_under_it() {
-    let mut ctx = branch_with_two_commits_of_its_own();
+    let ctx = branch_with_two_commits_of_its_own();
     ctx.create_branch("feature.x", None).unwrap();
     ctx.checkout_branch("main").unwrap();
     set_branch_config(&ctx, "feature.x", &[("remote", "upstream")]);
@@ -419,7 +419,7 @@ fn deleting_a_branch_leaves_the_settings_of_a_branch_named_under_it() {
 
 #[test]
 fn renaming_a_branch_leaves_the_settings_of_a_branch_named_under_it() {
-    let mut ctx = branch_with_two_commits_of_its_own();
+    let ctx = branch_with_two_commits_of_its_own();
     ctx.create_branch("feature.x", None).unwrap();
     ctx.checkout_branch("main").unwrap();
     set_branch_config(&ctx, "feature.x", &[("remote", "upstream")]);
@@ -435,7 +435,7 @@ fn renaming_a_branch_leaves_the_settings_of_a_branch_named_under_it() {
 
 #[test]
 fn restore_leaves_a_branch_made_since_under_the_same_name_alone() {
-    let mut ctx = branch_with_two_commits_of_its_own();
+    let ctx = branch_with_two_commits_of_its_own();
     set_branch_config(&ctx, "feature", &[("remote", "origin")]);
     let deleted = ctx.delete_branch("feature").unwrap();
     ctx.create_branch("feature", None).unwrap();
@@ -455,7 +455,7 @@ fn restore_leaves_a_branch_made_since_under_the_same_name_alone() {
 
 #[test]
 fn restore_reports_a_name_a_branch_made_since_has_taken_a_folder_of() {
-    let mut ctx = branch_with_two_commits_of_its_own();
+    let ctx = branch_with_two_commits_of_its_own();
     let deleted = ctx.delete_branch("feature").unwrap();
     ctx.create_branch("feature/x", None).unwrap();
     ctx.checkout_branch("main").unwrap();
@@ -468,7 +468,7 @@ fn restore_reports_a_name_a_branch_made_since_has_taken_a_folder_of() {
 
 #[test]
 fn restore_reports_a_commit_the_repository_no_longer_has() {
-    let mut ctx = branch_with_two_commits_of_its_own();
+    let ctx = branch_with_two_commits_of_its_own();
     set_branch_config(&ctx, "feature", &[("remote", "origin")]);
     let deleted = ctx.delete_branch("feature").unwrap();
     remove_object(&ctx, &deleted.tip);
@@ -482,7 +482,7 @@ fn restore_reports_a_commit_the_repository_no_longer_has() {
 
 #[test]
 fn a_delete_already_undone_is_not_put_back_twice() {
-    let mut ctx = branch_with_two_commits_of_its_own();
+    let ctx = branch_with_two_commits_of_its_own();
     let deleted = ctx.delete_branch("feature").unwrap();
     ctx.restore_branch(&deleted).unwrap();
     ctx.delete_branch("feature").unwrap();
@@ -509,7 +509,7 @@ fn a_delete_made_in_one_tab_is_not_put_back_through_another() {
 
 #[test]
 fn each_delete_of_a_branch_is_put_back_with_the_settings_it_took() {
-    let mut ctx = branch_with_two_commits_of_its_own();
+    let ctx = branch_with_two_commits_of_its_own();
     let tip = ctx.resolve_ref("feature").unwrap();
     set_branch_config(&ctx, "feature", &[("remote", "origin")]);
     let first = ctx.delete_branch("feature").unwrap();
@@ -527,7 +527,7 @@ fn each_delete_of_a_branch_is_put_back_with_the_settings_it_took() {
 
 #[test]
 fn restore_refuses_once_head_has_moved_since_undo_was_pressed() {
-    let mut ctx = branch_with_two_commits_of_its_own();
+    let ctx = branch_with_two_commits_of_its_own();
     let deleted = ctx.delete_branch("feature").unwrap();
     let seen = ctx.resolve_ref("HEAD").unwrap();
     let moved_to = git2::Oid::from_str(&deleted.tip).unwrap();
@@ -545,7 +545,7 @@ fn restore_refuses_once_head_has_moved_since_undo_was_pressed() {
 
 #[test]
 fn a_branch_deleted_while_head_is_unborn_is_restored() {
-    let mut ctx = branch_with_two_commits_of_its_own();
+    let ctx = branch_with_two_commits_of_its_own();
     ctx.repo().set_head("refs/heads/orphan").unwrap();
     let tip = ctx.resolve_ref("feature").unwrap();
     let deleted = ctx.delete_branch("feature").unwrap();
@@ -558,7 +558,7 @@ fn a_branch_deleted_while_head_is_unborn_is_restored() {
 
 #[test]
 fn a_restore_after_a_redo_puts_back_the_settings_the_redo_took() {
-    let mut ctx = branch_with_two_commits_of_its_own();
+    let ctx = branch_with_two_commits_of_its_own();
     set_branch_config(&ctx, "feature", &[("remote", "origin")]);
     let deleted = ctx.delete_branch("feature").unwrap();
     ctx.restore_branch(&deleted).unwrap();
@@ -575,7 +575,7 @@ fn a_restore_after_a_redo_puts_back_the_settings_the_redo_took() {
 
 #[test]
 fn deleting_a_branch_reads_past_a_setting_with_no_value_elsewhere_in_the_config() {
-    let mut ctx = branch_with_two_commits_of_its_own();
+    let ctx = branch_with_two_commits_of_its_own();
     append_config(&ctx, "[branch \"other\"]\n\tflag\n");
 
     ctx.delete_branch("feature").unwrap();
@@ -585,7 +585,7 @@ fn deleting_a_branch_reads_past_a_setting_with_no_value_elsewhere_in_the_config(
 
 #[test]
 fn a_setting_written_with_no_value_is_deleted_with_its_branch_and_restored_as_true() {
-    let mut ctx = branch_with_two_commits_of_its_own();
+    let ctx = branch_with_two_commits_of_its_own();
     append_config(&ctx, "[branch \"feature\"]\n\tflag\n");
 
     let deleted = ctx.delete_branch("feature").unwrap();
@@ -601,7 +601,7 @@ fn a_setting_written_with_no_value_is_deleted_with_its_branch_and_restored_as_tr
 
 #[test]
 fn a_delete_refuses_a_repeated_setting_written_once_with_no_value_and_changes_nothing() {
-    let mut ctx = branch_with_two_commits_of_its_own();
+    let ctx = branch_with_two_commits_of_its_own();
     append_config(
         &ctx,
         "[branch \"feature\"]\n\tflag\n\tflag = false\n\tremote = origin\n",
@@ -619,7 +619,7 @@ fn a_delete_refuses_a_repeated_setting_written_once_with_no_value_and_changes_no
 
 #[test]
 fn a_delete_the_config_refuses_leaves_the_branch_and_its_settings() {
-    let mut ctx = branch_with_two_commits_of_its_own();
+    let ctx = branch_with_two_commits_of_its_own();
     set_branch_config(&ctx, "feature", &[("remote", "origin")]);
     let _lock = lock_config(&ctx);
 
@@ -635,7 +635,7 @@ fn a_delete_the_config_refuses_leaves_the_branch_and_its_settings() {
 
 #[test]
 fn a_restore_the_config_refuses_leaves_no_branch_and_can_be_tried_again() {
-    let mut ctx = branch_with_two_commits_of_its_own();
+    let ctx = branch_with_two_commits_of_its_own();
     set_branch_config(&ctx, "feature", &[("remote", "origin")]);
     let deleted = ctx.delete_branch("feature").unwrap();
     let lock = lock_config(&ctx);
@@ -660,7 +660,7 @@ fn a_restore_the_config_refuses_leaves_no_branch_and_can_be_tried_again() {
 
 #[test]
 fn a_delete_git_refuses_puts_back_every_setting_it_had_removed() {
-    let mut ctx = branch_with_two_commits_of_its_own();
+    let ctx = branch_with_two_commits_of_its_own();
     set_branch_config(
         &ctx,
         "feature",
@@ -689,7 +689,7 @@ fn a_delete_git_refuses_puts_back_every_setting_it_had_removed() {
 
 #[test]
 fn a_restore_a_folder_name_blocks_leaves_none_of_the_settings_it_wrote() {
-    let mut ctx = branch_with_two_commits_of_its_own();
+    let ctx = branch_with_two_commits_of_its_own();
     set_branch_config(
         &ctx,
         "feature",
@@ -714,7 +714,7 @@ fn a_restore_a_folder_name_blocks_leaves_none_of_the_settings_it_wrote() {
 
 #[test]
 fn a_restore_git_refuses_leaves_none_of_the_settings_it_wrote() {
-    let mut ctx = branch_with_two_commits_of_its_own();
+    let ctx = branch_with_two_commits_of_its_own();
     set_branch_config(&ctx, "feature", &[("remote", "origin")]);
     let deleted = ctx.delete_branch("feature").unwrap();
     let _lock = lock_branch(&ctx, "feature");
@@ -727,7 +727,7 @@ fn a_restore_git_refuses_leaves_none_of_the_settings_it_wrote() {
 
 #[test]
 fn a_rename_git_refuses_keeps_every_setting_under_the_old_name() {
-    let mut ctx = branch_with_two_commits_of_its_own();
+    let ctx = branch_with_two_commits_of_its_own();
     set_branch_config(
         &ctx,
         "feature",
@@ -757,7 +757,7 @@ fn a_rename_git_refuses_keeps_every_setting_under_the_old_name() {
 
 #[test]
 fn a_rename_the_config_refuses_leaves_the_branch_under_its_old_name() {
-    let mut ctx = branch_with_two_commits_of_its_own();
+    let ctx = branch_with_two_commits_of_its_own();
     set_branch_config(&ctx, "feature", &[("remote", "origin")]);
     let _lock = lock_config(&ctx);
 
@@ -774,7 +774,7 @@ fn a_rename_the_config_refuses_leaves_the_branch_under_its_old_name() {
 
 #[test]
 fn redoing_a_delete_deletes_the_restored_branch_again() {
-    let mut ctx = branch_with_two_commits_of_its_own();
+    let ctx = branch_with_two_commits_of_its_own();
     let deleted = ctx.delete_branch("feature").unwrap();
     ctx.restore_branch(&deleted).unwrap();
 
@@ -786,7 +786,7 @@ fn redoing_a_delete_deletes_the_restored_branch_again() {
 
 #[test]
 fn redo_keeps_a_branch_that_moved_since_the_undo() {
-    let mut ctx = branch_with_two_commits_of_its_own();
+    let ctx = branch_with_two_commits_of_its_own();
     let deleted = ctx.delete_branch("feature").unwrap();
     ctx.restore_branch(&deleted).unwrap();
     let main = ctx.resolve_ref("main").unwrap();
@@ -800,7 +800,7 @@ fn redo_keeps_a_branch_that_moved_since_the_undo() {
 
 #[test]
 fn redo_keeps_a_restored_branch_the_user_has_since_checked_out() {
-    let mut ctx = branch_with_two_commits_of_its_own();
+    let ctx = branch_with_two_commits_of_its_own();
     let deleted = ctx.delete_branch("feature").unwrap();
     ctx.restore_branch(&deleted).unwrap();
     ctx.checkout_branch("feature").unwrap();
@@ -813,7 +813,7 @@ fn redo_keeps_a_restored_branch_the_user_has_since_checked_out() {
 
 #[test]
 fn redo_reports_a_branch_that_is_already_gone() {
-    let mut ctx = branch_with_two_commits_of_its_own();
+    let ctx = branch_with_two_commits_of_its_own();
     let deleted = ctx.delete_branch("feature").unwrap();
 
     let error = ctx.redo_branch_delete("feature", &deleted.tip).unwrap_err();
@@ -994,7 +994,7 @@ fn commits_only_on_refuses_a_branch_the_repository_does_not_have() {
 
 #[test]
 fn rename_branch_changes_name() {
-    let mut ctx = TestContext::builder()
+    let ctx = TestContext::builder()
         .with_file("README.md", "hello")
         .with_commit("Initial commit")
         .build();
@@ -1015,7 +1015,7 @@ fn rename_branch_changes_name() {
 
 #[test]
 fn a_renamed_branch_keeps_its_settings() {
-    let mut ctx = branch_with_two_commits_of_its_own();
+    let ctx = branch_with_two_commits_of_its_own();
     set_branch_config(
         &ctx,
         "feature",
@@ -1088,7 +1088,7 @@ mod creating_a_branch_over_uncommitted_changes {
 
     #[test]
     fn checks_out_a_new_branch_at_head_keeping_an_unstaged_edit() {
-        let mut ctx = repo_where_feat_changes_a_and_b();
+        let ctx = repo_where_feat_changes_a_and_b();
         edit(&ctx, "c", "edit");
 
         ctx.create_branch("topic", None).unwrap();
@@ -1100,7 +1100,7 @@ mod creating_a_branch_over_uncommitted_changes {
 
     #[test]
     fn checks_out_a_new_branch_at_head_keeping_a_staged_edit() {
-        let mut ctx = repo_where_feat_changes_a_and_b();
+        let ctx = repo_where_feat_changes_a_and_b();
         edit(&ctx, "c", "edit");
         stage(&ctx, "c");
 
@@ -1112,7 +1112,7 @@ mod creating_a_branch_over_uncommitted_changes {
 
     #[test]
     fn checks_out_a_new_branch_at_another_commit_writing_its_files_and_keeping_the_edit() {
-        let mut ctx = repo_where_feat_changes_a_and_b();
+        let ctx = repo_where_feat_changes_a_and_b();
         let feat = ctx.resolve_ref("feat").unwrap();
         edit(&ctx, "c", "edit");
 
@@ -1126,7 +1126,7 @@ mod creating_a_branch_over_uncommitted_changes {
 
     #[test]
     fn refuses_an_edit_the_target_would_overwrite_and_creates_nothing() {
-        let mut ctx = repo_where_feat_changes_a_and_b();
+        let ctx = repo_where_feat_changes_a_and_b();
         let feat = ctx.resolve_ref("feat").unwrap();
         edit(&ctx, "a", "edit");
 
@@ -1141,7 +1141,7 @@ mod creating_a_branch_over_uncommitted_changes {
 
     #[test]
     fn refuses_an_untracked_file_the_target_would_overwrite_and_creates_nothing() {
-        let mut ctx = TestContext::builder()
+        let ctx = TestContext::builder()
             .with_file("a", "base")
             .with_commit("Initial commit")
             .with_branch("feat")
@@ -1170,7 +1170,7 @@ mod creating_a_branch_over_uncommitted_changes {
             existing: Option<&str>,
             conflict: bool,
         ) -> (TestContext, TrunkError) {
-            let mut ctx = repo_where_feat_changes_a_and_b();
+            let ctx = repo_where_feat_changes_a_and_b();
             if let Some(existing) = existing {
                 let repo = ctx.repo();
                 let head = repo.head().unwrap().peel_to_commit().unwrap();
@@ -1202,7 +1202,7 @@ mod creating_a_branch_over_uncommitted_changes {
         /// `feat` already takes, so the refusal names `feat` rather than a path.
         #[test]
         fn when_a_branch_differing_in_case_holds_the_name_as_a_directory() {
-            let mut ctx = repo_where_feat_changes_a_and_b();
+            let ctx = repo_where_feat_changes_a_and_b();
             ctx.repo()
                 .config()
                 .unwrap()
@@ -1357,7 +1357,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
     use trunk_git::worktree::{BranchHold, Refusal, RemovalRisk, WorktreeRemoval};
 
     fn repo_with_branch(branch: &str) -> TestContext {
-        let mut ctx = TestContext::builder()
+        let ctx = TestContext::builder()
             .with_file("README.md", "hello")
             .with_commit("Initial commit")
             .build();
@@ -1387,7 +1387,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
 
     #[test]
     fn removes_a_clean_worktree_then_the_branch() {
-        let mut ctx = repo_with_branch("wt-branch");
+        let ctx = repo_with_branch("wt-branch");
         let path = ctx.add_linked_worktree("wt", "wt-branch");
 
         let result = ctx.delete_branch_removing("wt-branch", &removal("wt", &path, false));
@@ -1459,7 +1459,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
 
                 #[test]
                 fn refuses_without_the_go_ahead_and_changes_nothing() {
-                    let (mut ctx, path) = arranged();
+                    let (ctx, path) = arranged();
                     let before = snapshot(&ctx, &path);
 
                     let result =
@@ -1472,7 +1472,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
 
                 #[test]
                 fn removes_the_worktree_and_the_branch_on_the_go_ahead() {
-                    let (mut ctx, path) = arranged();
+                    let (ctx, path) = arranged();
 
                     let result =
                         ctx.delete_branch_removing("wt-branch", &removal("wt", &path, true));
@@ -1704,7 +1704,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
         #[test]
         fn going_ahead_from_the_warning_unregisters_the_worktree_names_what_is_left_and_keeps_the_branch()
          {
-            let mut ctx = repo_with_branch("wt-branch");
+            let ctx = repo_with_branch("wt-branch");
             let path = ctx.add_linked_worktree("wt", "wt-branch");
             std::fs::write(path.join("README.md"), "edited").unwrap();
             std::fs::write(path.join("zzz.txt"), "after the secret").unwrap();
@@ -1729,7 +1729,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
 
         #[test]
         fn accepting_the_offer_ends_in_the_same_partial_removal() {
-            let mut ctx = repo_with_branch("wt-branch");
+            let ctx = repo_with_branch("wt-branch");
             let path = ctx.add_linked_worktree("wt", "wt-branch");
             let _guard = with_unreadable_directory(&path);
 
@@ -1751,7 +1751,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
     }
 
     fn assert_refused_and_unchanged(
-        ctx: &mut TestContext,
+        ctx: &TestContext,
         path: &std::path::Path,
         expected: BranchHold,
     ) {
@@ -1816,7 +1816,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
 
         #[test]
         fn and_the_rebase_it_refused_for_still_finishes() {
-            let mut ctx = repo_with_branch("wt-branch");
+            let ctx = repo_with_branch("wt-branch");
             let path = ctx.add_linked_worktree("wt", "wt-branch");
             stop_mid_rebase(&path, &["-i", "HEAD~1"]);
             let _ = ctx.delete_branch("wt-branch");
@@ -1829,13 +1829,13 @@ mod deleting_a_branch_a_linked_worktree_holds {
 
         #[test]
         fn when_the_worktree_is_rebasing_the_branch_with_the_apply_backend() {
-            let mut ctx = repo_with_branch("wt-branch");
+            let ctx = repo_with_branch("wt-branch");
             let path = ctx.add_linked_worktree("wt", "wt-branch");
             stop_mid_rebase(&path, &["--apply", "--onto", "HEAD~2", "HEAD~1"]);
             let named = path_git_names(&ctx, "wt-branch");
 
             assert_refused_and_unchanged(
-                &mut ctx,
+                &ctx,
                 &path,
                 BranchHold::Refuse {
                     paths: vec![named],
@@ -1846,13 +1846,13 @@ mod deleting_a_branch_a_linked_worktree_holds {
 
         #[test]
         fn when_the_worktree_directory_was_moved_away() {
-            let mut ctx = repo_with_branch("wt-branch");
+            let ctx = repo_with_branch("wt-branch");
             let path = ctx.add_linked_worktree("wt", "wt-branch");
             std::fs::rename(&path, ctx.worktrees_dir().join("elsewhere")).unwrap();
             let named = path_git_names(&ctx, "wt-branch");
 
             assert_refused_and_unchanged(
-                &mut ctx,
+                &ctx,
                 &path,
                 BranchHold::Refuse {
                     paths: vec![named],
@@ -1863,7 +1863,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
 
         #[test]
         fn when_the_worktree_is_locked_and_its_directory_is_absent() {
-            let mut ctx = repo_with_branch("wt-branch");
+            let ctx = repo_with_branch("wt-branch");
             let path = ctx.add_linked_worktree("wt", "wt-branch");
             let locked = git_in(
                 ctx.repo_path(),
@@ -1874,7 +1874,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
             let named = path_git_names(&ctx, "wt-branch");
 
             assert_refused_and_unchanged(
-                &mut ctx,
+                &ctx,
                 &path,
                 BranchHold::Refuse {
                     paths: vec![named],
@@ -1885,7 +1885,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
 
         #[test]
         fn when_a_worktree_recorded_by_relative_path_was_moved_away() {
-            let mut ctx = repo_with_branch("wt-branch");
+            let ctx = repo_with_branch("wt-branch");
             let path = ctx.worktrees_dir().join("wt");
             let added = git_in(
                 ctx.repo_path(),
@@ -1903,7 +1903,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
             let named = path_git_names(&ctx, "wt-branch");
 
             assert_refused_and_unchanged(
-                &mut ctx,
+                &ctx,
                 &path,
                 BranchHold::Refuse {
                     paths: vec![named],
@@ -1914,7 +1914,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
 
         #[test]
         fn when_two_worktrees_hold_the_branch_and_one_is_missing() {
-            let mut ctx = repo_with_branch("wt-branch");
+            let ctx = repo_with_branch("wt-branch");
             ctx.create_branch("other", None).unwrap();
             ctx.checkout_branch("main").unwrap();
             let path = ctx.add_linked_worktree("wt", "wt-branch");
@@ -1923,7 +1923,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
             std::fs::rename(&second, ctx.worktrees_dir().join("elsewhere")).unwrap();
 
             assert_refused_and_unchanged(
-                &mut ctx,
+                &ctx,
                 &path,
                 BranchHold::Refuse {
                     paths: vec![path.display().to_string(), second.display().to_string()],
@@ -1934,7 +1934,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
 
         #[test]
         fn when_a_worktree_rebase_will_move_the_branches_through_update_refs() {
-            let mut ctx = repo_with_branch("wt-branch");
+            let ctx = repo_with_branch("wt-branch");
             let path = ctx.add_linked_worktree("wt", "wt-branch");
             for side in ["side", "later-side"] {
                 std::fs::write(path.join("README.md"), side).unwrap();
@@ -1964,13 +1964,13 @@ mod deleting_a_branch_a_linked_worktree_holds {
 
         #[test]
         fn when_the_worktree_is_rebasing_the_branch_interactively() {
-            let mut ctx = repo_with_branch("wt-branch");
+            let ctx = repo_with_branch("wt-branch");
             let path = ctx.add_linked_worktree("wt", "wt-branch");
             stop_mid_rebase(&path, &["-i", "HEAD~1"]);
             let named = path_git_names(&ctx, "wt-branch");
 
             assert_refused_and_unchanged(
-                &mut ctx,
+                &ctx,
                 &path,
                 BranchHold::Refuse {
                     paths: vec![named],
@@ -1981,7 +1981,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
 
         #[test]
         fn when_the_worktree_does_not_point_back_at_its_admin_entry() {
-            let mut ctx = repo_with_branch("wt-branch");
+            let ctx = repo_with_branch("wt-branch");
             ctx.create_branch("other", None).unwrap();
             ctx.checkout_branch("main").unwrap();
             let path = ctx.add_linked_worktree("wt", "wt-branch");
@@ -1989,7 +1989,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
             std::fs::copy(other.join(".git"), path.join(".git")).unwrap();
 
             assert_refused_and_unchanged(
-                &mut ctx,
+                &ctx,
                 &path,
                 BranchHold::Refuse {
                     paths: vec![path.display().to_string()],
@@ -2000,7 +2000,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
 
         #[test]
         fn when_the_admin_entry_records_something_other_than_a_git_file() {
-            let mut ctx = repo_with_branch("wt-branch");
+            let ctx = repo_with_branch("wt-branch");
             let path = ctx.add_linked_worktree("wt", "wt-branch");
             std::fs::write(
                 admin_dir(&ctx, "wt").join("gitdir"),
@@ -2009,7 +2009,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
             .unwrap();
 
             assert_refused_and_unchanged(
-                &mut ctx,
+                &ctx,
                 &path,
                 BranchHold::Refuse {
                     paths: vec![path.display().to_string()],
@@ -2020,7 +2020,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
 
         #[test]
         fn when_the_recorded_file_is_not_named_git_though_it_points_back() {
-            let mut ctx = repo_with_branch("wt-branch");
+            let ctx = repo_with_branch("wt-branch");
             let path = ctx.add_linked_worktree("wt", "wt-branch");
             std::fs::copy(path.join(".git"), path.join("notgit")).unwrap();
             std::fs::write(
@@ -2030,7 +2030,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
             .unwrap();
 
             assert_refused_and_unchanged(
-                &mut ctx,
+                &ctx,
                 &path,
                 BranchHold::Refuse {
                     paths: vec![path.display().to_string()],
@@ -2041,7 +2041,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
 
         #[test]
         fn when_two_linked_worktrees_hold_the_branch() {
-            let mut ctx = repo_with_branch("wt-branch");
+            let ctx = repo_with_branch("wt-branch");
             ctx.create_branch("other", None).unwrap();
             ctx.checkout_branch("main").unwrap();
             let path = ctx.add_linked_worktree("wt", "wt-branch");
@@ -2049,7 +2049,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
             set_admin_head(&ctx, "wt2", "wt-branch");
 
             assert_refused_and_unchanged(
-                &mut ctx,
+                &ctx,
                 &path,
                 BranchHold::Refuse {
                     paths: vec![path.display().to_string(), second.display().to_string()],
@@ -2065,7 +2065,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
             ctx.open_in_tab(&path);
 
             assert_refused_and_unchanged(
-                &mut ctx,
+                &ctx,
                 &path,
                 BranchHold::Refuse {
                     paths: vec![path.display().to_string()],
@@ -2083,7 +2083,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
             ctx.open_in_tab(&alias);
 
             assert_refused_and_unchanged(
-                &mut ctx,
+                &ctx,
                 &path,
                 BranchHold::Refuse {
                     paths: vec![path.display().to_string()],
@@ -2134,7 +2134,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
 
     #[test]
     fn leaves_the_worktree_when_the_main_worktree_holds_the_branch_too() {
-        let mut ctx = repo_with_branch("wt-branch");
+        let ctx = repo_with_branch("wt-branch");
         let path = ctx.add_linked_worktree("wt", "wt-branch");
         set_admin_head(&ctx, "wt", "main");
 
@@ -2196,7 +2196,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
 
     #[test]
     fn removes_nothing_from_a_linked_tab_when_the_main_worktree_holds_the_branch_too() {
-        let mut ctx = repo_with_branch("wt-branch");
+        let ctx = repo_with_branch("wt-branch");
         ctx.create_branch("other", None).unwrap();
         ctx.checkout_branch("main").unwrap();
         let path = ctx.add_linked_worktree("wt", "wt-branch");
@@ -2213,7 +2213,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
 
     #[test]
     fn refuses_a_branch_a_linked_worktree_is_bisecting() {
-        let mut ctx = repo_with_branch("wt-branch");
+        let ctx = repo_with_branch("wt-branch");
         let path = ctx.add_linked_worktree("wt", "wt-branch");
         start_bisect(&path);
 
@@ -2236,7 +2236,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
 
         #[test]
         fn refuses_a_branch_it_is_rebasing_and_the_rebase_still_finishes() {
-            let mut ctx = repo_with_branch("wt-branch");
+            let ctx = repo_with_branch("wt-branch");
             ctx.checkout_branch("wt-branch").unwrap();
             stop_mid_rebase(ctx.repo_path(), &["-i", "HEAD~1"]);
 
@@ -2258,7 +2258,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
 
         #[test]
         fn refuses_a_branch_it_is_bisecting() {
-            let mut ctx = repo_with_branch("wt-branch");
+            let ctx = repo_with_branch("wt-branch");
             ctx.checkout_branch("wt-branch").unwrap();
             start_bisect(ctx.repo_path());
 
@@ -2279,7 +2279,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
 
     #[test]
     fn does_not_take_a_branch_whose_name_is_not_utf8_for_its_lossy_spelling() {
-        let mut ctx = repo_with_branch("wt-branch");
+        let ctx = repo_with_branch("wt-branch");
         let path = ctx.add_linked_worktree("wt", "wt-branch");
         std::fs::write(
             admin_dir(&ctx, "wt").join("HEAD"),
@@ -2297,7 +2297,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
 
     #[test]
     fn leaves_nothing_at_the_path_when_the_recorded_path_is_a_symlink_to_it() {
-        let mut ctx = repo_with_branch("wt-branch");
+        let ctx = repo_with_branch("wt-branch");
         let path = ctx.add_linked_worktree("wt", "wt-branch");
         let alias = ctx.worktrees_dir().join("alias");
         std::os::unix::fs::symlink(&path, &alias).unwrap();
@@ -2316,7 +2316,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
 
     #[test]
     fn removes_nothing_when_another_worktree_took_the_branch_after_the_offer() {
-        let mut ctx = repo_with_branch("wt-branch");
+        let ctx = repo_with_branch("wt-branch");
         let path = ctx.add_linked_worktree("wt", "wt-branch");
         let offered = removal("wt", &path, false);
         set_admin_head(&ctx, "wt", "main");
@@ -2331,7 +2331,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
 
     #[test]
     fn removes_nothing_when_the_branch_is_already_gone() {
-        let mut ctx = repo_with_branch("wt-branch");
+        let ctx = repo_with_branch("wt-branch");
         let path = ctx.add_linked_worktree("wt", "wt-branch");
         ctx.repo()
             .find_reference("refs/heads/wt-branch")
@@ -2347,7 +2347,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
 
     #[test]
     fn says_the_worktree_went_when_the_branch_will_not_delete() {
-        let mut ctx = repo_with_branch("wt-branch");
+        let ctx = repo_with_branch("wt-branch");
         let path = ctx.add_linked_worktree("wt", "wt-branch");
         std::fs::write(ctx.repo().path().join("refs/heads/wt-branch.lock"), "").unwrap();
 
@@ -2362,7 +2362,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
 
     #[test]
     fn deletes_nothing_unasked_when_a_worktree_took_the_branch_after_the_question() {
-        let mut ctx = repo_with_branch("wt-branch");
+        let ctx = repo_with_branch("wt-branch");
         ctx.create_branch("other", None).unwrap();
         ctx.checkout_branch("main").unwrap();
         let path = ctx.add_linked_worktree("wt", "wt-branch");
@@ -2390,7 +2390,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
 
         #[test]
         fn when_the_gitfiles_are_relative() {
-            let mut ctx = repo_with_branch("wt-branch");
+            let ctx = repo_with_branch("wt-branch");
             let path = ctx.add_linked_worktree("wt", "wt-branch");
             let admin = admin_dir(&ctx, "wt").canonicalize().unwrap();
             std::fs::write(
@@ -2412,7 +2412,7 @@ mod deleting_a_branch_a_linked_worktree_holds {
 
         #[test]
         fn when_a_clean_worktree_is_sparse() {
-            let mut ctx = TestContext::builder()
+            let ctx = TestContext::builder()
                 .with_file("README.md", "hello")
                 .with_file("out/left.txt", "outside the cone")
                 .with_commit("Initial commit")
@@ -2500,7 +2500,7 @@ mod checking_out_a_remote_branch {
 
     #[test]
     fn creates_a_local_branch_tracking_it_and_keeps_an_unrelated_edit() {
-        let mut ctx = repo_with_remote_topic("origin");
+        let ctx = repo_with_remote_topic("origin");
         std::fs::write(ctx.repo_path().join("c"), "edit").unwrap();
 
         ctx.checkout_remote_branch("refs/remotes/origin/topic")
@@ -2515,7 +2515,7 @@ mod checking_out_a_remote_branch {
 
     #[test]
     fn tracks_the_remote_branch_past_a_local_branch_and_a_tag_of_its_short_name() {
-        let mut ctx = repo_with_remote_topic("origin");
+        let ctx = repo_with_remote_topic("origin");
         {
             let repo = ctx.repo();
             let main = repo.head().unwrap().peel_to_commit().unwrap();
@@ -2533,7 +2533,7 @@ mod checking_out_a_remote_branch {
 
     #[test]
     fn names_the_local_branch_after_the_remote_prefix_when_the_remote_name_holds_a_slash() {
-        let mut ctx = repo_with_remote_topic("my/fork");
+        let ctx = repo_with_remote_topic("my/fork");
 
         let name = ctx
             .checkout_remote_branch("refs/remotes/my/fork/topic")
@@ -2572,7 +2572,7 @@ mod checking_out_a_remote_branch {
     /// the branch on the remote, not one guessed from the local name.
     #[test]
     fn tracks_the_remote_branch_a_renaming_refspec_fetched() {
-        let mut ctx = repo_with_remote_fetching(
+        let ctx = repo_with_remote_fetching(
             "origin",
             "+refs/heads/team/*:refs/remotes/origin/*",
             "refs/remotes/origin/topic",
@@ -2589,7 +2589,7 @@ mod checking_out_a_remote_branch {
 
     #[test]
     fn names_the_branch_from_a_tracking_namespace_the_remote_is_not_named_after() {
-        let mut ctx = repo_with_remote_fetching(
+        let ctx = repo_with_remote_fetching(
             "up",
             "+refs/heads/*:refs/remotes/upstream/*",
             "refs/remotes/upstream/topic",
@@ -2607,7 +2607,7 @@ mod checking_out_a_remote_branch {
 
     #[test]
     fn tracks_the_remote_branch_of_a_fetch_destination_written_without_refs() {
-        let mut ctx = repo_with_remote_fetching(
+        let ctx = repo_with_remote_fetching(
             "short",
             "+refs/heads/*:remotes/short/*",
             "refs/remotes/short/topic",
@@ -2625,7 +2625,7 @@ mod checking_out_a_remote_branch {
 
     #[test]
     fn refuses_an_edit_the_remote_branch_would_overwrite_and_creates_nothing() {
-        let mut ctx = repo_with_remote_topic("origin");
+        let ctx = repo_with_remote_topic("origin");
         std::fs::write(ctx.repo_path().join("a"), "edit").unwrap();
 
         let err = ctx
@@ -2649,7 +2649,7 @@ mod checking_out_a_remote_branch {
 
     #[test]
     fn refuses_a_short_name_and_creates_nothing() {
-        let mut ctx = repo_with_remote_topic("origin");
+        let ctx = repo_with_remote_topic("origin");
 
         let err = ctx.checkout_remote_branch("origin/topic").unwrap_err();
 
@@ -2677,7 +2677,7 @@ mod checking_out_a_remote_branch {
 
         #[test]
         fn checks_out_the_local_branch_where_it_is() {
-            let mut ctx = repo_with_local_topic_at("main");
+            let ctx = repo_with_local_topic_at("main");
             let main = tip(&ctx, "main");
             let before = local_branches(&ctx);
 
@@ -2691,7 +2691,7 @@ mod checking_out_a_remote_branch {
 
         #[test]
         fn refuses_a_local_branch_a_linked_worktree_holds_before_touching_files() {
-            let mut ctx = repo_with_local_topic_at("feat");
+            let ctx = repo_with_local_topic_at("feat");
             ctx.add_linked_worktree("wt", "topic");
 
             let err = ctx
@@ -2705,7 +2705,7 @@ mod checking_out_a_remote_branch {
 
         #[test]
         fn refuses_an_edit_the_local_branch_would_overwrite() {
-            let mut ctx = repo_with_local_topic_at("feat");
+            let ctx = repo_with_local_topic_at("feat");
             std::fs::write(ctx.repo_path().join("a"), "edit").unwrap();
 
             let err = ctx

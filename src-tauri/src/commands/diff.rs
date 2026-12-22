@@ -6,8 +6,8 @@ mod highlighting;
 mod side_content;
 mod working;
 
+use super::on_repository;
 use tauri::State;
-use trunk_git::error::TrunkError;
 use trunk_git::tracked_files::{TrackedFile, tracked_files};
 
 pub use commit::*;
@@ -23,25 +23,15 @@ use crate::state::RepoState;
 ///
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn list_tracked_files(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,
 ) -> Result<Vec<TrackedFile>, String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || {
-            let repo = state_map.open(&path)?;
-            tracked_files(&repo)
-        })
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        tracked_files(&repos.open(&path)?)
+    })
+    .await
 }

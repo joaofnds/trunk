@@ -1,11 +1,11 @@
-use crate::state::{CommitCache, GraphCache, OpenRepos, RepoState};
+use super::on_repository;
+use crate::state::{OpenRepos, RepoState};
 use crate::types::{BranchInfo, DeletedBranch, RefsResponse, StashEntry};
 use crate::user_git::{UserGit, refusal};
-use crate::watcher::RepoChanged;
 use git2::BranchType;
 use std::collections::HashMap;
 use std::sync::Mutex;
-use tauri::{AppHandle, Emitter, Manager, Runtime, State};
+use tauri::{AppHandle, Manager, Runtime, State};
 use trunk_git::error::TrunkError;
 use trunk_git::refs::{self, LocalBranch, RemoteTrackingBranch, Stash, Tag};
 use trunk_git::remote_tracking::spelled_by;
@@ -74,7 +74,7 @@ fn stash_entry(stash: Stash) -> StashEntry {
     }
 }
 
-/// Delete a local branch and rebuild the graph cache.
+/// Delete a local branch.
 ///
 /// The linked worktree that holds it goes first when `worktree` names the one the user
 /// agreed to remove. The delete goes into `deletions` with the branch's settings, for an
@@ -96,8 +96,6 @@ pub fn delete_branch_inner(
     worktree: Option<&WorktreeRemoval>,
     deletions: &Deletions,
     state_map: &OpenRepos,
-    cache_map: &mut GraphCache,
-    visibility: &trunk_git::graph_input::RefVisibility,
 ) -> Result<DeletedBranch, TrunkError> {
     let repo = state_map.open(path)?;
     let mut branch = repo.find_branch(branch_name, BranchType::Local)?;
@@ -110,11 +108,7 @@ pub fn delete_branch_inner(
         state_map,
         path,
     )?;
-    drop(branch);
-    drop(repo);
 
-    let read = state_map.read_graph(path)?;
-    cache_map.insert_read(path.to_owned(), read, visibility.clone());
     Ok(deleted)
 }
 
@@ -470,7 +464,7 @@ impl SettingsEdit {
 }
 
 /// Put back the branch `deletion` took, at the commit it pointed at and with its
-/// settings, then rebuild the graph cache. `seen_head` is where HEAD was when Undo was
+/// settings. `seen_head` is where HEAD was when Undo was
 /// pressed.
 ///
 /// # Errors
@@ -486,8 +480,6 @@ pub fn restore_branch_inner(
     seen_head: Option<git2::Oid>,
     deletions: &Deletions,
     state_map: &OpenRepos,
-    cache_map: &mut GraphCache,
-    visibility: &trunk_git::graph_input::RefVisibility,
 ) -> Result<(), TrunkError> {
     let repo = state_map.open(path)?;
     let Some(deleted) = deletions.find(path, deletion) else {
@@ -536,11 +528,7 @@ pub fn restore_branch_inner(
         }
     })?;
     deletions.forget(deletion);
-    drop(tip);
-    drop(repo);
 
-    let read = state_map.read_graph(path)?;
-    cache_map.insert_read(path.to_owned(), read, visibility.clone());
     Ok(())
 }
 
@@ -570,8 +558,6 @@ pub fn redo_branch_delete_inner(
     expected_tip: git2::Oid,
     deletions: &Deletions,
     state_map: &OpenRepos,
-    cache_map: &mut GraphCache,
-    visibility: &trunk_git::graph_input::RefVisibility,
 ) -> Result<DeletedBranch, TrunkError> {
     let stale = || {
         TrunkError::new(
@@ -609,11 +595,7 @@ pub fn redo_branch_delete_inner(
             error
         }
     })?;
-    drop(branch);
-    drop(repo);
 
-    let read = state_map.read_graph(path)?;
-    cache_map.insert_read(path.to_owned(), read, visibility.clone());
     Ok(deleted)
 }
 
@@ -687,42 +669,27 @@ pub fn rename_branch_inner(
     old_name: &str,
     new_name: &str,
     state_map: &OpenRepos,
-    cache_map: &mut GraphCache,
-    visibility: &trunk_git::graph_input::RefVisibility,
 ) -> Result<(), TrunkError> {
     let repo = state_map.open(path)?;
     let mut branch = repo.find_branch(old_name, BranchType::Local)?;
     rename_local(&repo, &mut branch, old_name, new_name)?;
-    drop(branch);
-    drop(repo);
-
-    // Rebuild graph cache
-    let read = state_map.read_graph(path)?;
-    cache_map.insert_read(path.to_owned(), read, visibility.clone());
 
     Ok(())
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn list_refs(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,
 ) -> Result<RefsResponse, String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || list_refs_inner(&path, &state_map))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        list_refs_inner(&path, repos)
+    })
+    .await
 }
 
 /// The commit oid `ref_name` resolves to.
@@ -746,12 +713,7 @@ pub fn resolve_ref_inner(
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn resolve_ref(
     activity: crate::activity::Activity,
@@ -759,12 +721,10 @@ pub async fn resolve_ref(
     ref_name: String,
     state: State<'_, RepoState>,
 ) -> Result<String, String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || resolve_ref_inner(&path, &ref_name, &state_map))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        resolve_ref_inner(&path, &ref_name, repos)
+    })
+    .await
 }
 
 /// Resolve unambiguous object ID prefixes that identify commits in this repo.
@@ -818,7 +778,7 @@ pub fn resolve_commit_hashes_inner(
 
 /// # Errors
 ///
-/// Returns the inner error as JSON or `spawn_error` if the task cannot be joined.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn resolve_commit_hashes(
     activity: crate::activity::Activity,
@@ -826,12 +786,10 @@ pub async fn resolve_commit_hashes(
     hashes: Vec<String>,
     state: State<'_, RepoState>,
 ) -> Result<HashMap<String, String>, String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || resolve_commit_hashes_inner(&path, &hashes, &state_map))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        resolve_commit_hashes_inner(&path, &hashes, repos)
+    })
+    .await
 }
 
 /// A safe checkout refuses with `Conflict` only when uncommitted work would be
@@ -894,54 +852,29 @@ pub fn checkout_branch_inner(
     path: &str,
     branch_name: &str,
     state_map: &OpenRepos,
-    cache_map: &mut GraphCache,
-    visibility: &trunk_git::graph_input::RefVisibility,
 ) -> Result<(), TrunkError> {
     let path_buf = state_map.path_for(path)?;
     let repo = git2::Repository::open(path_buf)?;
 
     check_out_local(&repo, branch_name)?;
-    drop(repo);
-
-    // Rebuild graph cache after checkout
-    let read = state_map.read_graph(path)?;
-    cache_map.insert_read(path.to_owned(), read, visibility.clone());
 
     Ok(())
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn checkout_branch<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     branch_name: String,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<(), String> {
-    let state_map = state.snapshot();
-    let path_clone = path.clone();
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-
-    rebuild
-        .rebuild_merging(path.clone(), move |visibility, rebuilt| {
-            checkout_branch_inner(&path_clone, &branch_name, &state_map, rebuilt, visibility)
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-
-    Ok(())
+    on_repository::change(&activity, &app, path, move |repos, path| {
+        checkout_branch_inner(path, &branch_name, repos)
+    })
+    .await
 }
 
 /// Fast-forward the checked-out branch to `target_oid`, refusing anything that
@@ -956,8 +889,6 @@ pub fn fast_forward_to_inner(
     path: &str,
     target_oid: &str,
     state_map: &OpenRepos,
-    cache_map: &mut GraphCache,
-    visibility: &trunk_git::graph_input::RefVisibility,
 ) -> Result<(), TrunkError> {
     let path_buf = state_map.path_for(path)?;
 
@@ -973,45 +904,23 @@ pub fn fast_forward_to_inner(
         Ok(())
     })?;
 
-    // Rebuild graph cache
-    let read = state_map.read_graph(path)?;
-    cache_map.insert_read(path.to_owned(), read, visibility.clone());
-
     Ok(())
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn fast_forward_to<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     target_oid: String,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<(), String> {
-    let state_map = state.snapshot();
-    let path_clone = path.clone();
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-
-    rebuild
-        .rebuild_merging(path.clone(), move |visibility, rebuilt| {
-            fast_forward_to_inner(&path_clone, &target_oid, &state_map, rebuilt, visibility)
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-
-    Ok(())
+    on_repository::change(&activity, &app, path, move |repos, path| {
+        fast_forward_to_inner(path, &target_oid, repos)
+    })
+    .await
 }
 
 /// Create local branch `name` at `target` and check it out, carrying every uncommitted
@@ -1109,8 +1018,6 @@ pub fn create_branch_inner(
     name: &str,
     from_oid: Option<&str>,
     state_map: &OpenRepos,
-    cache_map: &mut GraphCache,
-    visibility: &trunk_git::graph_input::RefVisibility,
 ) -> Result<(), TrunkError> {
     let path_buf = state_map.path_for(path)?;
     let repo = git2::Repository::open(path_buf)?;
@@ -1124,56 +1031,25 @@ pub fn create_branch_inner(
     };
     let target_commit = repo.find_commit(target_oid)?;
     create_and_check_out(&repo, name, &target_commit, from_oid.unwrap_or("HEAD"))?;
-    drop(target_commit);
-    drop(repo);
-
-    // Rebuild graph cache after branch creation
-    let read = state_map.read_graph(path)?;
-    cache_map.insert_read(path.to_owned(), read, visibility.clone());
 
     Ok(())
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn create_branch<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     name: String,
     from_oid: Option<String>,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<(), String> {
-    let state_map = state.snapshot();
-    let path_clone = path.clone();
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-
-    rebuild
-        .rebuild_merging(path.clone(), move |visibility, rebuilt| {
-            create_branch_inner(
-                &path_clone,
-                &name,
-                from_oid.as_deref(),
-                &state_map,
-                rebuilt,
-                visibility,
-            )
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-
-    Ok(())
+    on_repository::change(&activity, &app, path, move |repos, path| {
+        create_branch_inner(path, &name, from_oid.as_deref(), repos)
+    })
+    .await
 }
 
 /// What a remote-tracking ref stands for, read through the fetch refspec that wrote
@@ -1241,8 +1117,6 @@ pub fn checkout_remote_branch_inner(
     path: &str,
     remote_ref: &str,
     state_map: &OpenRepos,
-    cache_map: &mut GraphCache,
-    visibility: &trunk_git::graph_input::RefVisibility,
 ) -> Result<String, TrunkError> {
     let path_buf = state_map.path_for(path)?;
     let repo = git2::Repository::open(path_buf)?;
@@ -1265,56 +1139,29 @@ pub fn checkout_remote_branch_inner(
         config.set_str(&format!("branch.{name}.remote"), &tracking.remote)?;
         config.set_str(&format!("branch.{name}.merge"), &tracking.merge)?;
     }
-    drop(repo);
-
-    let read = state_map.read_graph(path)?;
-    cache_map.insert_read(path.to_owned(), read, visibility.clone());
 
     Ok(name)
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn checkout_remote_branch<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     remote_ref: String,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<String, String> {
-    let state_map = state.snapshot();
-    let path_clone = path.clone();
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-
-    let name = rebuild
-        .rebuild_merging(path.clone(), move |visibility, rebuilt| {
-            checkout_remote_branch_inner(&path_clone, &remote_ref, &state_map, rebuilt, visibility)
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-
-    Ok(name)
+    on_repository::change(&activity, &app, path, move |repos, path| {
+        checkout_remote_branch_inner(path, &remote_ref, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn branch_hold(
     activity: crate::activity::Activity,
@@ -1322,22 +1169,15 @@ pub async fn branch_hold(
     branch_name: String,
     state: State<'_, RepoState>,
 ) -> Result<BranchHold, String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || branch_hold_inner(&path, &branch_name, &state_map))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        branch_hold_inner(&path, &branch_name, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn commits_only_on_branch(
     activity: crate::activity::Activity,
@@ -1345,185 +1185,100 @@ pub async fn commits_only_on_branch(
     branch_name: String,
     state: State<'_, RepoState>,
 ) -> Result<usize, String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || commits_only_on_branch_inner(&path, &branch_name, &state_map))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        commits_only_on_branch_inner(&path, &branch_name, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn delete_branch<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     branch_name: String,
     worktree: Option<WorktreeRemoval>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<DeletedBranch, String> {
-    let path_clone = path.clone();
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
     let tabs = app.clone();
 
-    let deleted = rebuild
-        .rebuild_merging(path.clone(), move |visibility, rebuilt| {
-            // Read the open tabs after the gate, not before it, so a tab opened on the
-            // worktree while this delete waited still refuses its removal.
-            let state_map = tabs.state::<RepoState>().snapshot();
-            delete_branch_inner(
-                &path_clone,
-                &branch_name,
-                worktree.as_ref(),
-                &tabs.state::<Deletions>(),
-                &state_map,
-                rebuilt,
-                visibility,
-            )
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-    Ok(deleted)
+    on_repository::change(&activity, &app, path, move |repos, path| {
+        delete_branch_inner(
+            path,
+            &branch_name,
+            worktree.as_ref(),
+            &tabs.state::<Deletions>(),
+            repos,
+        )
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn restore_branch<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     deletion: u64,
     seen_head_oid: Option<String>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<(), String> {
     let seen_head = seen_head_oid
         .map(|oid| git2::Oid::from_str(&oid))
         .transpose()
         .map_err(|e| TrunkError::from(e).to_json())?;
-    let path_clone = path.clone();
-    let rebuild = crate::state::GraphRebuild::new(activity, &cache, &ref_visibility);
     let tabs = app.clone();
 
-    rebuild
-        .rebuild_merging(path.clone(), move |visibility, rebuilt| {
-            let state_map = tabs.state::<RepoState>().snapshot();
-            restore_branch_inner(
-                &path_clone,
-                deletion,
-                seen_head,
-                &tabs.state::<Deletions>(),
-                &state_map,
-                rebuilt,
-                visibility,
-            )
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-    Ok(())
+    on_repository::change(&activity, &app, path, move |repos, path| {
+        restore_branch_inner(path, deletion, seen_head, &tabs.state::<Deletions>(), repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn redo_branch_delete<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     branch_name: String,
     expected_tip: String,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<DeletedBranch, String> {
     let expected_tip =
         git2::Oid::from_str(&expected_tip).map_err(|e| TrunkError::from(e).to_json())?;
-    let path_clone = path.clone();
-    let rebuild = crate::state::GraphRebuild::new(activity, &cache, &ref_visibility);
     let tabs = app.clone();
 
-    let deleted = rebuild
-        .rebuild_merging(path.clone(), move |visibility, rebuilt| {
-            let state_map = tabs.state::<RepoState>().snapshot();
-            redo_branch_delete_inner(
-                &path_clone,
-                &branch_name,
-                expected_tip,
-                &tabs.state::<Deletions>(),
-                &state_map,
-                rebuilt,
-                visibility,
-            )
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-    Ok(deleted)
+    on_repository::change(&activity, &app, path, move |repos, path| {
+        redo_branch_delete_inner(
+            path,
+            &branch_name,
+            expected_tip,
+            &tabs.state::<Deletions>(),
+            repos,
+        )
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn rename_branch<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     old_name: String,
     new_name: String,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<(), String> {
-    let state_map = state.snapshot();
-    let path_clone = path.clone();
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-
-    rebuild
-        .rebuild_merging(path.clone(), move |visibility, rebuilt| {
-            rename_branch_inner(
-                &path_clone,
-                &old_name,
-                &new_name,
-                &state_map,
-                rebuilt,
-                visibility,
-            )
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-    Ok(())
+    on_repository::change(&activity, &app, path, move |repos, path| {
+        rename_branch_inner(path, &old_name, &new_name, repos)
+    })
+    .await
 }

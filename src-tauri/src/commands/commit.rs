@@ -1,19 +1,12 @@
+use super::on_repository;
 use crate::commands::commit_actions::head_if_still;
-use crate::state::{CommitCache, OpenRepos, RepoState};
+use crate::state::{OpenRepos, RepoState};
 use crate::types::HeadCommitMessage;
 use crate::user_git::UserGit;
-use crate::watcher::RepoChanged;
 use std::path::Path;
-use tauri::{AppHandle, Emitter, Runtime, State};
+use tauri::{AppHandle, Runtime, State};
 use trunk_git::commit::{body, summary};
 use trunk_git::error::TrunkError;
-
-fn refresh_commit_cache(
-    path: &str,
-    state_map: &OpenRepos,
-) -> Result<crate::state::GraphRead, TrunkError> {
-    state_map.read_graph(path)
-}
 
 fn build_message(subject: &str, body: Option<&str>) -> String {
     match body {
@@ -166,120 +159,76 @@ pub fn get_user_name_inner(
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn get_user_name(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,
 ) -> Result<Option<String>, String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || get_user_name_inner(&path, &state_map))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        get_user_name_inner(&path, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn create_commit<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     subject: String,
     body: Option<String>,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<(), String> {
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-    let state_map = state.snapshot();
-    let path_clone = path.clone();
-    rebuild
-        .rebuild(path.clone(), move || {
-            create_commit_inner(&path_clone, &subject, body.as_deref(), &state_map)?;
-            refresh_commit_cache(&path_clone, &state_map)
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-    Ok(())
+    on_repository::change(&activity, &app, path, move |repos, path| {
+        create_commit_inner(path, &subject, body.as_deref(), repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn amend_commit<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     message: Option<NewMessage>,
     expected_head_oid: String,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<(), String> {
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-    let state_map = state.snapshot();
-    let path_clone = path.clone();
-    rebuild
-        .rebuild(path.clone(), move || {
-            amend_commit_inner(
-                &path_clone,
-                &AmendRequest {
-                    message: message.as_ref().map_or(AmendMessage::Keep, |new| {
-                        AmendMessage::Replace {
-                            subject: &new.subject,
-                            body: new.body.as_deref(),
-                        }
+    on_repository::change(&activity, &app, path, move |repos, path| {
+        amend_commit_inner(
+            path,
+            &AmendRequest {
+                message: message
+                    .as_ref()
+                    .map_or(AmendMessage::Keep, |new| AmendMessage::Replace {
+                        subject: &new.subject,
+                        body: new.body.as_deref(),
                     }),
-                    expected_head_oid: &expected_head_oid,
-                },
-                &state_map,
-            )?;
-            refresh_commit_cache(&path_clone, &state_map)
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-    Ok(())
+                expected_head_oid: &expected_head_oid,
+            },
+            repos,
+        )
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn get_head_commit_message(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,
 ) -> Result<HeadCommitMessage, String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || get_head_commit_message_inner(&path, &state_map))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        get_head_commit_message_inner(&path, repos)
+    })
+    .await
 }

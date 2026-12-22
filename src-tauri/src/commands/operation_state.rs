@@ -1,9 +1,9 @@
+use super::on_repository;
 use crate::commands::commit::conclude_with_message;
-use crate::state::{CommitCache, OpenRepos, RepoState};
+use crate::state::{OpenRepos, RepoState};
 use crate::types::{OperationCommit, OperationInfo, OperationType};
 use crate::user_git::{UserGit, refusal};
-use crate::watcher::RepoChanged;
-use tauri::{AppHandle, Emitter, Runtime, State};
+use tauri::{AppHandle, Runtime, State};
 use trunk_git::commit::summary;
 use trunk_git::conflict_stop::ConflictStop;
 use trunk_git::error::TrunkError;
@@ -202,7 +202,7 @@ pub fn merge_continue_inner(
     path: &str,
     message: Option<&str>,
     state_map: &OpenRepos,
-) -> Result<crate::state::GraphRead, TrunkError> {
+) -> Result<(), TrunkError> {
     let path_buf = state_map.path_for(path)?;
     state_map.hold_for_git(path, |_| {
         // The editor flow always supplies a message (frontend aborts on null and
@@ -212,9 +212,7 @@ pub fn merge_continue_inner(
             TrunkError::new("merge_error", "merge_continue requires a commit message")
         })?;
         conclude_with_message(path_buf, msg, "merge_error")
-    })?;
-
-    state_map.read_graph(path)
+    })
 }
 
 /// Abandon an in-progress merge and restore the previous tree.
@@ -223,18 +221,13 @@ pub fn merge_continue_inner(
 ///
 /// Returns `not_open` when `path` names no open repository, and `merge_error` carrying git's
 /// own message when `git` will not run or the abort fails.
-pub fn merge_abort_inner(
-    path: &str,
-    state_map: &OpenRepos,
-) -> Result<crate::state::GraphRead, TrunkError> {
+pub fn merge_abort_inner(path: &str, state_map: &OpenRepos) -> Result<(), TrunkError> {
     let path_buf = state_map.path_for(path)?;
     state_map.hold_for_git(path, |_| {
         UserGit::in_dir(path_buf)
             .args(["merge", "--abort"])
             .run("merge_error")
-    })?;
-
-    state_map.read_graph(path)
+    })
 }
 
 /// `git rebase <step>`.
@@ -281,7 +274,7 @@ pub fn rebase_continue_inner(
     path: &str,
     message: Option<&str>,
     state_map: &OpenRepos,
-) -> Result<crate::state::GraphRead, TrunkError> {
+) -> Result<(), TrunkError> {
     let path_buf = state_map.path_for(path)?;
     state_map.hold_for_git(path, |repo| {
         if has_unmerged_paths(repo)? {
@@ -311,9 +304,7 @@ pub fn rebase_continue_inner(
             repo,
             rebase_command(path_buf, "--continue").env("GIT_EDITOR", editor.script_path()),
         )
-    })?;
-
-    state_map.read_graph(path)
+    })
 }
 
 /// Skip the commit a rebase is stuck on and carry on.
@@ -322,10 +313,7 @@ pub fn rebase_continue_inner(
 ///
 /// Returns `not_open` when `path` names no open repository, and `rebase_error` carrying git's
 /// own message when `git` will not run or the skip fails.
-pub fn rebase_skip_inner(
-    path: &str,
-    state_map: &OpenRepos,
-) -> Result<crate::state::GraphRead, TrunkError> {
+pub fn rebase_skip_inner(path: &str, state_map: &OpenRepos) -> Result<(), TrunkError> {
     let path_buf = state_map.path_for(path)?;
     state_map.hold_for_git(path, |repo| {
         let editor = trunk_git::editor::keyed_rebase_editor()?;
@@ -333,9 +321,7 @@ pub fn rebase_skip_inner(
             repo,
             rebase_command(path_buf, "--skip").env("GIT_EDITOR", editor.script_path()),
         )
-    })?;
-
-    state_map.read_graph(path)
+    })
 }
 
 /// Abandon an in-progress rebase and restore the original branch.
@@ -344,16 +330,11 @@ pub fn rebase_skip_inner(
 ///
 /// Returns `not_open` when `path` names no open repository, and `rebase_error` carrying git's
 /// own message when `git` will not run or the abort fails.
-pub fn rebase_abort_inner(
-    path: &str,
-    state_map: &OpenRepos,
-) -> Result<crate::state::GraphRead, TrunkError> {
+pub fn rebase_abort_inner(path: &str, state_map: &OpenRepos) -> Result<(), TrunkError> {
     let path_buf = state_map.path_for(path)?;
     state_map.hold_for_git(path, |_| {
         rebase_command(path_buf, "--abort").run("rebase_error")
-    })?;
-
-    state_map.read_graph(path)
+    })
 }
 
 // --- Start merge/rebase ---
@@ -416,12 +397,8 @@ pub fn merge_branch_begin_inner(
     path: &str,
     branch: &str,
     state_map: &OpenRepos,
-) -> Result<(crate::state::GraphRead, MergeBeginResult), TrunkError> {
-    let outcome =
-        state_map.hold_for_git(path, |repo| start_merge(repo, &typed_name(repo, branch)))?;
-
-    let source = state_map.read_graph(path)?;
-    Ok((source, outcome))
+) -> Result<MergeBeginResult, TrunkError> {
+    state_map.hold_for_git(path, |repo| start_merge(repo, &typed_name(repo, branch)))
 }
 
 /// Merge `branch` into HEAD, fast-forwarding when it can and otherwise stopping
@@ -480,280 +457,160 @@ pub fn rebase_branch_inner(
     path: &str,
     onto_branch: &str,
     state_map: &OpenRepos,
-) -> Result<crate::state::GraphRead, TrunkError> {
+) -> Result<(), TrunkError> {
     let path_buf = state_map.path_for(path)?;
     state_map.hold_for_git(path, |repo| {
         run_rebase(
             repo,
             UserGit::in_dir(path_buf).args(["rebase", "--", onto_branch]),
         )
-    })?;
-
-    state_map.read_graph(path)
+    })
 }
 
 // --- Tauri command wrappers ---
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn get_operation_state(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,
 ) -> Result<OperationInfo, String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || get_operation_state_inner(&path, &state_map))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e: TrunkError| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        get_operation_state_inner(&path, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn merge_continue<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     message: Option<String>,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<(), String> {
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-    let state_map = state.snapshot();
-    let path_clone = path.clone();
-    rebuild
-        .rebuild(path.clone(), move || {
-            merge_continue_inner(&path_clone, message.as_deref(), &state_map)
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-    Ok(())
+    on_repository::change(&activity, &app, path, move |repos, path| {
+        merge_continue_inner(path, message.as_deref(), repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn merge_abort<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<(), String> {
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-    let state_map = state.snapshot();
-    let path_clone = path.clone();
-    rebuild
-        .rebuild(path.clone(), move || {
-            merge_abort_inner(&path_clone, &state_map)
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-    Ok(())
+    on_repository::change(&activity, &app, path, move |repos, path| {
+        merge_abort_inner(path, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn rebase_continue<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     message: Option<String>,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<(), String> {
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-    let state_map = state.snapshot();
-    let path_clone = path.clone();
-    rebuild
-        .rebuild(path.clone(), move || {
-            rebase_continue_inner(&path_clone, message.as_deref(), &state_map)
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-    Ok(())
+    on_repository::change(&activity, &app, path, move |repos, path| {
+        rebase_continue_inner(path, message.as_deref(), repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn rebase_skip<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<(), String> {
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-    let state_map = state.snapshot();
-    let path_clone = path.clone();
-    rebuild
-        .rebuild(path.clone(), move || {
-            rebase_skip_inner(&path_clone, &state_map)
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-    Ok(())
+    on_repository::change(&activity, &app, path, move |repos, path| {
+        rebase_skip_inner(path, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn rebase_abort<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<(), String> {
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-    let state_map = state.snapshot();
-    let path_clone = path.clone();
-    rebuild
-        .rebuild(path.clone(), move || {
-            rebase_abort_inner(&path_clone, &state_map)
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-    Ok(())
+    on_repository::change(&activity, &app, path, move |repos, path| {
+        rebase_abort_inner(path, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn get_merge_message(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,
 ) -> Result<Option<String>, String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || get_merge_message_inner(&path, &state_map))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e: TrunkError| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        get_merge_message_inner(&path, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn merge_branch_begin<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     branch: String,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<MergeBeginResult, String> {
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-    let state_map = state.snapshot();
-    let path_clone = path.clone();
     // The begin mutated the repo before the editor opens (ff commit, staged
     // merge, or conflict markers), so cache the rebuilt graph and emit
     // repo-changed on EVERY outcome — a later cancel must still surface the
     // in-progress UI.
-    let (_, outcome) = rebuild
-        .rebuild_carrying(path.clone(), move || {
-            merge_branch_begin_inner(&path_clone, &branch, &state_map)
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-    Ok(outcome)
+
+    on_repository::change(&activity, &app, path, move |repos, path| {
+        merge_branch_begin_inner(path, &branch, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn rebase_branch<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     onto_branch: String,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<(), String> {
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-    let state_map = state.snapshot();
-    let path_clone = path.clone();
-    rebuild
-        .rebuild(path.clone(), move || {
-            rebase_branch_inner(&path_clone, &onto_branch, &state_map)
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-    Ok(())
+    on_repository::change(&activity, &app, path, move |repos, path| {
+        rebase_branch_inner(path, &onto_branch, repos)
+    })
+    .await
 }
 
 #[cfg(test)]
@@ -936,8 +793,7 @@ mod tests {
     fn merge_branch_begin_fast_forwards_without_editor() {
         let (dir, _repo) = ff_repo();
         let map = state_map_for(&dir);
-        let (_source, outcome) =
-            merge_branch_begin_inner(&path_str(&dir), "feature", &map).unwrap();
+        let outcome = merge_branch_begin_inner(&path_str(&dir), "feature", &map).unwrap();
         assert_eq!(kind_of(&outcome), "fast_forwarded");
         assert!(
             !merge_head_path(&dir).exists(),
@@ -949,8 +805,7 @@ mod tests {
     fn merge_branch_begin_non_ff_clean_returns_ready_with_verbatim_message() {
         let (dir, _repo) = clean_divergent_repo();
         let map = state_map_for(&dir);
-        let (_source, outcome) =
-            merge_branch_begin_inner(&path_str(&dir), "feature", &map).unwrap();
+        let outcome = merge_branch_begin_inner(&path_str(&dir), "feature", &map).unwrap();
         assert_eq!(kind_of(&outcome), "ready");
         let message = match outcome {
             MergeBeginResult::Ready { message } => message,
@@ -1051,8 +906,7 @@ mod tests {
         set_branch(&repo, "devel", head_oid);
         repo.set_head("refs/heads/devel").unwrap();
         let map = state_map_for(&dir);
-        let (_source, outcome) =
-            merge_branch_begin_inner(&path_str(&dir), "feature", &map).unwrap();
+        let outcome = merge_branch_begin_inner(&path_str(&dir), "feature", &map).unwrap();
         let message = match outcome {
             MergeBeginResult::Ready { message } => message,
             other => panic!("expected Ready, got {:?}", kind_of(&other)),
@@ -1067,8 +921,7 @@ mod tests {
     fn merge_branch_begin_conflict_returns_conflicts_not_err() {
         let (dir, _repo) = conflict_divergent_repo();
         let map = state_map_for(&dir);
-        let (_source, outcome) =
-            merge_branch_begin_inner(&path_str(&dir), "feature", &map).unwrap();
+        let outcome = merge_branch_begin_inner(&path_str(&dir), "feature", &map).unwrap();
         assert_eq!(kind_of(&outcome), "conflicts");
         assert!(
             merge_head_path(&dir).exists(),
@@ -1103,8 +956,7 @@ mod tests {
         let (dir, repo) = conflict_divergent_repo();
         let map = state_map_for(&dir);
         // Begin the conflicted merge so MERGE_HEAD + `# Conflicts:` MERGE_MSG exist.
-        let (_source, outcome) =
-            merge_branch_begin_inner(&path_str(&dir), "feature", &map).unwrap();
+        let outcome = merge_branch_begin_inner(&path_str(&dir), "feature", &map).unwrap();
         assert_eq!(kind_of(&outcome), "conflicts");
         // Resolve the conflict by staging a fixed version of the file.
         let blob = repo.blob(b"resolved\n").unwrap();

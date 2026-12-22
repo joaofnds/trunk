@@ -1,3 +1,4 @@
+use super::on_repository;
 use tauri::State;
 use trunk_git::diff::DiffRequestOptions;
 use trunk_git::error::TrunkError;
@@ -106,12 +107,7 @@ pub fn compare_stat_inner(
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn list_compare_files(
     activity: crate::activity::Activity,
@@ -120,24 +116,15 @@ pub async fn list_compare_files(
     target_oid: String,
     state: State<'_, RepoState>,
 ) -> Result<Vec<FileDiff>, String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || {
-            list_compare_files_inner(&path, base_oid.as_deref(), &target_oid, &state_map)
-        })
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        list_compare_files_inner(&path, base_oid.as_deref(), &target_oid, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn diff_compare_file(
     activity: crate::activity::Activity,
@@ -148,31 +135,22 @@ pub async fn diff_compare_file(
     options: DiffRequestOptions,
     state: State<'_, RepoState>,
 ) -> Result<Vec<FileDiff>, String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || {
-            diff_compare_file_inner(
-                &path,
-                base_oid.as_deref(),
-                &target_oid,
-                &file_path,
-                &state_map,
-                &options,
-            )
-        })
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        diff_compare_file_inner(
+            &path,
+            base_oid.as_deref(),
+            &target_oid,
+            &file_path,
+            repos,
+            &options,
+        )
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn compare_stat(
     activity: crate::activity::Activity,
@@ -181,12 +159,8 @@ pub async fn compare_stat(
     target_oid: String,
     state: State<'_, RepoState>,
 ) -> Result<crate::types::DiffStat, String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || {
-            compare_stat_inner(&path, base_oid.as_deref(), &target_oid, &state_map)
-        })
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        compare_stat_inner(&path, base_oid.as_deref(), &target_oid, repos)
+    })
+    .await
 }

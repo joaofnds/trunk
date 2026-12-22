@@ -5,7 +5,7 @@ use trunk_git::blob_reader::RevSpec;
 use trunk_git::line_origin::{OriginOptions, Refusal};
 use trunk_git::shown_file::ShownFile;
 
-use super::review::blocking_store;
+use super::on_repository::blocking;
 use crate::blame::{Detection, IgnoreLists, RememberedBlames};
 use crate::line_credit::{
     CreditQuery, LineCredits, PRESS_DEADLINE, Side, credit, origins_of, press_turn, shown_commit,
@@ -75,7 +75,7 @@ pub async fn line_credits<R: Runtime>(
 
         let origins = {
             let (dir, query) = (dir.clone(), query.clone());
-            blocking_store(&activity, move || origins_of(&dir, &query)).await?
+            blocking(&activity, move || origins_of(&dir, &query)).await?
         };
         match origins {
             Ok(origins) => credit(&remembered, &dir, &query, origins)
@@ -150,7 +150,7 @@ pub(super) async fn shown_of<R: Runtime>(
         Side::Commit(oid) => {
             let provenance = super::review::provenance(activity, app, path, oid).await?;
             let dir = dir.to_path_buf();
-            blocking_store(activity, move || shown_commit(&dir, oid, provenance)).await
+            blocking(activity, move || shown_commit(&dir, oid, provenance)).await
         }
     }
 }

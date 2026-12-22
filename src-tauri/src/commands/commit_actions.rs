@@ -1,10 +1,10 @@
+use super::on_repository;
 use crate::commands::commit::conclude_with_message;
-use crate::state::{CommitCache, OpenRepos, RepoState};
+use crate::state::{OpenRepos, RepoState};
 use crate::types::UndoResult;
 use crate::user_git::{UserGit, refusal};
-use crate::watcher::RepoChanged;
 use std::process::Output;
-use tauri::{AppHandle, Emitter, Runtime, State};
+use tauri::{AppHandle, Manager, Runtime, State};
 use trunk_git::error::TrunkError;
 
 /// A revert staged without conflicts, whose editor opens on `message`. A conflicted
@@ -26,7 +26,7 @@ pub fn checkout_commit_inner(
     path: &str,
     oid: &str,
     state_map: &OpenRepos,
-) -> Result<crate::state::GraphRead, TrunkError> {
+) -> Result<(), TrunkError> {
     let path_buf = state_map.path_for(path)?;
     let repo = git2::Repository::open(path_buf)?;
 
@@ -34,10 +34,8 @@ pub fn checkout_commit_inner(
     crate::commands::branches::checkout_safely(&repo, &obj, || {
         Ok(repo.set_head_detached(obj.id())?)
     })?;
-    drop(obj);
-    drop(repo);
 
-    state_map.read_graph(path)
+    Ok(())
 }
 
 /// Create an annotated tag on a commit.
@@ -52,7 +50,7 @@ pub fn create_tag_inner(
     tag_name: &str,
     message: &str,
     state_map: &OpenRepos,
-) -> Result<crate::state::GraphRead, TrunkError> {
+) -> Result<(), TrunkError> {
     let path_buf = state_map.path_for(path)?;
     let repo = git2::Repository::open(path_buf)?;
     let obj = repo.revparse_single(oid)?;
@@ -63,10 +61,8 @@ pub fn create_tag_inner(
         message.to_owned()
     };
     repo.tag(tag_name, &obj, &sig, &msg, false)?;
-    drop(obj);
-    drop(repo);
 
-    state_map.read_graph(path)
+    Ok(())
 }
 
 /// Delete a tag.
@@ -79,16 +75,14 @@ pub fn delete_tag_inner(
     path: &str,
     tag_name: &str,
     state_map: &OpenRepos,
-) -> Result<crate::state::GraphRead, TrunkError> {
+) -> Result<(), TrunkError> {
     let path_buf = state_map.path_for(path)?;
     let repo = git2::Repository::open(path_buf)?;
     let tag_ref_name = format!("refs/tags/{tag_name}");
     let mut reference = repo.find_reference(&tag_ref_name)?;
     reference.delete()?;
-    drop(reference);
-    drop(repo);
 
-    state_map.read_graph(path)
+    Ok(())
 }
 
 /// The error for a pick or revert git refused, named by what it left behind:
@@ -215,9 +209,9 @@ fn conclude(
     message: Option<&str>,
     state_map: &OpenRepos,
     sequencer: Sequencer,
-) -> Result<(crate::state::GraphRead, Conclusion), TrunkError> {
+) -> Result<Conclusion, TrunkError> {
     let path_buf = state_map.path_for(path)?;
-    let conclusion = state_map.hold_for_git(path, |_| {
+    state_map.hold_for_git(path, |_| {
         if nothing_to_commit(path_buf, sequencer)? {
             skip(path_buf, sequencer)?;
             return Ok(Conclusion::Skipped);
@@ -233,9 +227,7 @@ fn conclude(
             apply_rest_of_sequence(path_buf, sequencer)?;
         }
         Ok(Conclusion::Committed)
-    })?;
-
-    Ok((state_map.read_graph(path)?, conclusion))
+    })
 }
 
 /// Whether continuing without a message would stop to ask for one, which changes
@@ -258,11 +250,7 @@ fn asks_for_message(
 /// `cherry_pick_empty` when HEAD already has the commit's changes (the pick is then ended,
 /// since there is nothing left to commit), and `cherry_pick_error` carrying git's own
 /// message when `git` will not run or the pick fails for any other reason.
-pub fn cherry_pick_inner(
-    path: &str,
-    oid: &str,
-    state_map: &OpenRepos,
-) -> Result<crate::state::GraphRead, TrunkError> {
+pub fn cherry_pick_inner(path: &str, oid: &str, state_map: &OpenRepos) -> Result<(), TrunkError> {
     let path_buf = state_map.path_for(path)?;
     state_map.hold_for_git(path, |repo| {
         refuse_conflicts(repo, "cherry-pick")?;
@@ -281,9 +269,7 @@ pub fn cherry_pick_inner(
         }
 
         Ok(())
-    })?;
-
-    state_map.read_graph(path)
+    })
 }
 
 /// Conclude a conflicted cherry-pick, skipping it when nothing is left to commit.
@@ -301,7 +287,7 @@ pub fn cherry_pick_continue_inner(
     path: &str,
     message: Option<&str>,
     state_map: &OpenRepos,
-) -> Result<(crate::state::GraphRead, Conclusion), TrunkError> {
+) -> Result<Conclusion, TrunkError> {
     conclude(path, message, state_map, Sequencer::CherryPick)
 }
 
@@ -311,10 +297,7 @@ pub fn cherry_pick_continue_inner(
 ///
 /// Returns `not_open` when `path` names no open repository, and `cherry_pick_error` carrying
 /// git's own message when `git` will not run or the abort fails.
-pub fn cherry_pick_abort_inner(
-    path: &str,
-    state_map: &OpenRepos,
-) -> Result<crate::state::GraphRead, TrunkError> {
+pub fn cherry_pick_abort_inner(path: &str, state_map: &OpenRepos) -> Result<(), TrunkError> {
     let path_buf = state_map.path_for(path)?;
     state_map.hold_for_git(path, |_| {
         // merge_abort cannot stand in here: `git merge --abort` needs MERGE_HEAD,
@@ -322,9 +305,7 @@ pub fn cherry_pick_abort_inner(
         UserGit::in_dir(path_buf)
             .args(["cherry-pick", "--abort"])
             .run("cherry_pick_error")
-    })?;
-
-    state_map.read_graph(path)
+    })
 }
 
 /// Stage a revert without committing, so the message can be edited first.
@@ -341,9 +322,9 @@ pub fn revert_commit_begin_inner(
     path: &str,
     oid: &str,
     state_map: &OpenRepos,
-) -> Result<(crate::state::GraphRead, Option<String>), TrunkError> {
+) -> Result<Option<String>, TrunkError> {
     let path_buf = state_map.path_for(path)?;
-    let message = state_map.hold_for_git(path, |repo| {
+    state_map.hold_for_git(path, |repo| {
         refuse_conflicts(repo, "revert")?;
         refuse_staged_changes(repo)?;
 
@@ -370,10 +351,7 @@ pub fn revert_commit_begin_inner(
         // message is git's verbatim default: `# Conflicts:` lines (conflicted revert)
         // are stripped at commit time via --cleanup=strip, never here.
         Ok(std::fs::read_to_string(repo.path().join("MERGE_MSG")).ok())
-    })?;
-
-    let source = state_map.read_graph(path)?;
-    Ok((source, message))
+    })
 }
 
 /// A pick or revert cannot start over conflicted files, and git's own refusal names
@@ -421,7 +399,7 @@ pub fn revert_continue_inner(
     path: &str,
     message: Option<&str>,
     state_map: &OpenRepos,
-) -> Result<(crate::state::GraphRead, Conclusion), TrunkError> {
+) -> Result<Conclusion, TrunkError> {
     conclude(path, message, state_map, Sequencer::Revert)
 }
 
@@ -431,10 +409,7 @@ pub fn revert_continue_inner(
 ///
 /// Returns `not_open` when `path` names no open repository, and `revert_error` carrying git's
 /// own message when `git` will not run or the abort fails.
-pub fn revert_abort_inner(
-    path: &str,
-    state_map: &OpenRepos,
-) -> Result<crate::state::GraphRead, TrunkError> {
+pub fn revert_abort_inner(path: &str, state_map: &OpenRepos) -> Result<(), TrunkError> {
     let path_buf = state_map.path_for(path)?;
     state_map.hold_for_git(path, |_| {
         // The recovery path for revert: clears REVERT_HEAD + restores a clean
@@ -442,9 +417,7 @@ pub fn revert_abort_inner(
         UserGit::in_dir(path_buf)
             .args(["revert", "--abort"])
             .run("revert_error")
-    })?;
-
-    state_map.read_graph(path)
+    })
 }
 
 /// Reset HEAD to a commit in soft, mixed or hard mode.
@@ -459,7 +432,7 @@ pub fn reset_to_commit_inner(
     oid: &str,
     mode: &str,
     state_map: &OpenRepos,
-) -> Result<crate::state::GraphRead, TrunkError> {
+) -> Result<(), TrunkError> {
     let path_buf = state_map.path_for(path)?;
 
     let valid_modes = ["soft", "mixed", "hard"];
@@ -472,84 +445,45 @@ pub fn reset_to_commit_inner(
 
     state_map.hold_for_git(path, |_| {
         run_git_reset(path_buf, &[&format!("--{mode}"), oid], "reset_error")
-    })?;
-
-    state_map.read_graph(path)
+    })
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn reset_to_commit<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     oid: String,
     mode: String,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<(), String> {
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-    let state_map = state.snapshot();
-    let path_clone = path.clone();
-    rebuild
-        .rebuild(path.clone(), move || {
-            reset_to_commit_inner(&path_clone, &oid, &mode, &state_map)
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-    Ok(())
+    on_repository::change(&activity, &app, path, move |repos, path| {
+        reset_to_commit_inner(path, &oid, &mode, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn checkout_commit<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     oid: String,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<(), String> {
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-    let state_map = state.snapshot();
-    let path_clone = path.clone();
-    rebuild
-        .rebuild(path.clone(), move || {
-            checkout_commit_inner(&path_clone, &oid, &state_map)
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-    Ok(())
+    on_repository::change(&activity, &app, path, move |repos, path| {
+        checkout_commit_inner(path, &oid, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn create_tag<R: Runtime>(
     activity: crate::activity::Activity,
@@ -557,286 +491,143 @@ pub async fn create_tag<R: Runtime>(
     oid: String,
     tag_name: String,
     message: String,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<(), String> {
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-    let state_map = state.snapshot();
-    let path_clone = path.clone();
-    rebuild
-        .rebuild(path.clone(), move || {
-            create_tag_inner(&path_clone, &oid, &tag_name, &message, &state_map)
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-    Ok(())
+    on_repository::change(&activity, &app, path, move |repos, path| {
+        create_tag_inner(path, &oid, &tag_name, &message, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn delete_tag<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     tag_name: String,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<(), String> {
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-    let state_map = state.snapshot();
-    let path_clone = path.clone();
-    rebuild
-        .rebuild(path.clone(), move || {
-            delete_tag_inner(&path_clone, &tag_name, &state_map)
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-    Ok(())
+    on_repository::change(&activity, &app, path, move |repos, path| {
+        delete_tag_inner(path, &tag_name, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn cherry_pick<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     oid: String,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<(), String> {
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-    let state_map = state.snapshot();
-    let path_clone = path.clone();
-    rebuild
-        .rebuild(path.clone(), move || {
-            cherry_pick_inner(&path_clone, &oid, &state_map)
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-    Ok(())
+    on_repository::change(&activity, &app, path, move |repos, path| {
+        cherry_pick_inner(path, &oid, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn revert_commit_begin<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     oid: String,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<RevertBeginResult, String> {
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-    let state_map = state.snapshot();
-    let path_clone = path.clone();
-
-    // begin mutated the repo (REVERT_HEAD set + staged) before the editor opens, so the
-    // rebuilt graph is cached and repo-changed emitted below — a later cancel must still
-    // surface the in-progress banner.
-    let (_, message) = rebuild
-        .rebuild_carrying(path.clone(), move || {
-            revert_commit_begin_inner(&path_clone, &oid, &state_map)
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-    Ok(RevertBeginResult { message })
+    on_repository::change(&activity, &app, path, move |repos, path| {
+        revert_commit_begin_inner(path, &oid, repos)
+    })
+    .await
+    .map(|message| RevertBeginResult { message })
 }
 
 /// Continue `sequencer`'s operation. Without a message, a resolution that needs one is
 /// reported before the graph is read, since nothing in the repository changes.
-async fn continue_sequence(
+async fn continue_sequence<R: Runtime>(
     sequencer: Sequencer,
     activity: &crate::activity::Activity,
-    rebuild: &crate::state::GraphRebuild<'_>,
+    app: &AppHandle<R>,
     path: String,
     message: Option<String>,
-    state_map: OpenRepos,
 ) -> Result<Conclusion, String> {
     if message.is_none() {
-        let (asked_path, asked_map) = (path.clone(), state_map.clone());
-        let asks = activity
-            .spawn_blocking(move || asks_for_message(&asked_path, &asked_map, sequencer))
-            .await
-            .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-            .map_err(|e| e.to_json())?;
+        let asked = path.clone();
+        let asks = on_repository::read(activity, &app.state::<RepoState>(), move |repos| {
+            asks_for_message(&asked, repos, sequencer)
+        })
+        .await?;
         if asks {
             return Ok(Conclusion::NeedsMessage);
         }
     }
 
-    let (_, conclusion) = rebuild
-        .rebuild_carrying(path.clone(), move || {
-            conclude(&path, message.as_deref(), &state_map, sequencer)
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-    Ok(conclusion)
+    on_repository::change(activity, app, path, move |repos, path| {
+        conclude(path, message.as_deref(), repos, sequencer)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn cherry_pick_continue<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     message: Option<String>,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<Conclusion, String> {
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-    let conclusion = continue_sequence(
-        Sequencer::CherryPick,
-        &activity,
-        &rebuild,
-        path.clone(),
-        message,
-        state.snapshot(),
-    )
-    .await?;
-
-    if conclusion != Conclusion::NeedsMessage {
-        let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-    }
-    Ok(conclusion)
+    continue_sequence(Sequencer::CherryPick, &activity, &app, path, message).await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn cherry_pick_abort<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<(), String> {
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-    let state_map = state.snapshot();
-    let path_clone = path.clone();
-    rebuild
-        .rebuild(path.clone(), move || {
-            cherry_pick_abort_inner(&path_clone, &state_map)
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-    Ok(())
+    on_repository::change(&activity, &app, path, move |repos, path| {
+        cherry_pick_abort_inner(path, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn revert_continue<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     message: Option<String>,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<Conclusion, String> {
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-    let conclusion = continue_sequence(
-        Sequencer::Revert,
-        &activity,
-        &rebuild,
-        path.clone(),
-        message,
-        state.snapshot(),
-    )
-    .await?;
-
-    if conclusion != Conclusion::NeedsMessage {
-        let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-    }
-    Ok(conclusion)
+    continue_sequence(Sequencer::Revert, &activity, &app, path, message).await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn revert_abort<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<(), String> {
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-    let state_map = state.snapshot();
-    let path_clone = path.clone();
-    rebuild
-        .rebuild(path.clone(), move || {
-            revert_abort_inner(&path_clone, &state_map)
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-    Ok(())
+    on_repository::change(&activity, &app, path, move |repos, path| {
+        revert_abort_inner(path, repos)
+    })
+    .await
 }
 
 /// HEAD's commit, when it is still `expected`, the commit the user acted on.
@@ -1099,46 +890,23 @@ pub fn head_oid_inner(path: &str, state_map: &OpenRepos) -> Result<Option<String
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn undo_commit<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     expected_head_oid: String,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<UndoResult, String> {
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-    let state_map = state.snapshot();
-    let path_clone = path.clone();
-    let (_graph, undo_result) = rebuild
-        .rebuild_carrying(path.clone(), move || {
-            let undo = undo_commit_inner(&path_clone, &expected_head_oid, &state_map)?;
-            let source = state_map.read_graph(&path_clone)?;
-            Ok((source, undo))
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-    Ok(undo_result)
+    on_repository::change(&activity, &app, path, move |repos, path| {
+        undo_commit_inner(path, &expected_head_oid, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn redo_commit<R: Runtime>(
     activity: crate::activity::Activity,
@@ -1146,76 +914,47 @@ pub async fn redo_commit<R: Runtime>(
     undone_oid: String,
     expected_head_oid: String,
     expected_repo_path: String,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<(), String> {
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-    let state_map = state.snapshot();
-    let path_clone = path.clone();
-    rebuild
-        .rebuild(path.clone(), move || {
-            redo_commit_inner(
-                &path_clone,
-                &RedoRequest {
-                    undone_oid: &undone_oid,
-                    expected_head_oid: &expected_head_oid,
-                    expected_path: &expected_repo_path,
-                },
-                &state_map,
-            )?;
-            state_map.read_graph(&path_clone)
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-    Ok(())
+    on_repository::change(&activity, &app, path, move |repos, path| {
+        redo_commit_inner(
+            path,
+            &RedoRequest {
+                undone_oid: &undone_oid,
+                expected_head_oid: &expected_head_oid,
+                expected_path: &expected_repo_path,
+            },
+            repos,
+        )
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn check_undo_available(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,
 ) -> Result<bool, String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || check_undo_available_inner(&path, &state_map))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        check_undo_available_inner(&path, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn head_oid(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,
 ) -> Result<Option<String>, String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || head_oid_inner(&path, &state_map))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::read(&activity, &state, move |repos| head_oid_inner(&path, repos)).await
 }
 
 #[cfg(test)]
@@ -1324,8 +1063,7 @@ mod tests {
         let (dir, _repo, oid) = two_commit_repo();
         let oid_str = oid.to_string();
         let map = state_map_for(&dir);
-        let (_source, message) =
-            revert_commit_begin_inner(&path_str(&dir), &oid_str, &map).unwrap();
+        let message = revert_commit_begin_inner(&path_str(&dir), &oid_str, &map).unwrap();
         let message = message.expect("clean revert must carry a message");
         assert!(
             message.starts_with("Revert \"change to v2\""),

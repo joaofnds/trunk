@@ -6,6 +6,7 @@ use tauri::{
     ipc::{CommandArg, CommandItem, InvokeBody, InvokeError, InvokeMessage},
 };
 use tokio::sync::Notify;
+use trunk_git::error::TrunkError;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ActivityError {
@@ -422,6 +423,16 @@ impl Activity {
             let _lease = lease;
             work()
         })
+    }
+
+    /// Runs `work` as [`spawn_blocking`](Self::spawn_blocking) does and waits for its answer.
+    pub(crate) async fn run_blocking<T: Send + 'static>(
+        &self,
+        work: impl FnOnce() -> Result<T, TrunkError> + Send + 'static,
+    ) -> Result<T, TrunkError> {
+        self.spawn_blocking(work)
+            .await
+            .map_err(|error| TrunkError::new("spawn_error", error.to_string()))?
     }
 }
 

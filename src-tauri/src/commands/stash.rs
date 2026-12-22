@@ -2,10 +2,10 @@ mod save;
 
 use std::path::{Path, PathBuf};
 
-use crate::state::{CommitCache, OpenRepos, RepoState};
+use super::on_repository;
+use crate::state::{OpenRepos, RepoState};
 use crate::types::StashEntry;
-use crate::watcher::RepoChanged;
-use tauri::{AppHandle, Emitter, Runtime, State};
+use tauri::{AppHandle, Runtime, State};
 use trunk_git::error::TrunkError;
 
 /// Kept apart: only pop can leave an entry behind, so only pop's message may say so.
@@ -80,11 +80,9 @@ pub fn stash_save_inner(
     path: &str,
     message: &str,
     state_map: &OpenRepos,
-) -> Result<crate::state::GraphRead, TrunkError> {
+) -> Result<(), TrunkError> {
     let repo = state_map.open(path)?;
-    trunk_git::write_gate::hold(&repo, |repo| save::stash_staged_changes(repo, message))?;
-
-    state_map.read_graph(path)
+    trunk_git::write_gate::hold(&repo, |repo| save::stash_staged_changes(repo, message))
 }
 
 /// One path the index stages over HEAD, with the entry to stage it again; `None` stages
@@ -236,11 +234,7 @@ fn unstage_in_memory(
 /// Returns `not_open` when `path` names no open repository, `stash_not_found` when `oid` is
 /// no longer in the stash reflog, `conflict_state` when the apply conflicts,
 /// and the git error otherwise.
-pub fn stash_pop_inner(
-    path: &str,
-    oid: &str,
-    state_map: &OpenRepos,
-) -> Result<crate::state::GraphRead, TrunkError> {
+pub fn stash_pop_inner(path: &str, oid: &str, state_map: &OpenRepos) -> Result<(), TrunkError> {
     let mut repo = state_map.open(path)?;
     // Held from finding the stash to dropping it: a stash saved in between would take
     // the position, and the drop would throw away the stash just saved.
@@ -255,9 +249,7 @@ pub fn stash_pop_inner(
             return Err(TrunkError::new("conflict_state", POP_CONFLICT_MESSAGE));
         }
         repo.stash_drop(index).map_err(TrunkError::from)
-    })?;
-
-    state_map.read_graph(path)
+    })
 }
 
 /// Apply a stash, leaving it in the reflog.
@@ -267,11 +259,7 @@ pub fn stash_pop_inner(
 /// Returns `not_open` when `path` names no open repository, `stash_not_found` when `oid` is
 /// no longer in the stash reflog, `conflict_state` when the apply conflicts,
 /// and the git error otherwise.
-pub fn stash_apply_inner(
-    path: &str,
-    oid: &str,
-    state_map: &OpenRepos,
-) -> Result<crate::state::GraphRead, TrunkError> {
+pub fn stash_apply_inner(path: &str, oid: &str, state_map: &OpenRepos) -> Result<(), TrunkError> {
     let mut repo = state_map.open(path)?;
     trunk_git::write_gate::hold(&mut repo, |repo| {
         let index = stash_index_of(repo, oid)?;
@@ -280,9 +268,7 @@ pub fn stash_apply_inner(
             return Err(TrunkError::new("conflict_state", APPLY_CONFLICT_MESSAGE));
         }
         Ok(())
-    })?;
-
-    state_map.read_graph(path)
+    })
 }
 
 /// Drop a stash without applying it.
@@ -291,166 +277,89 @@ pub fn stash_apply_inner(
 ///
 /// Returns `not_open` when `path` names no open repository, `stash_not_found` when `oid` is
 /// no longer in the stash reflog, and the git error when the drop fails.
-pub fn stash_drop_inner(
-    path: &str,
-    oid: &str,
-    state_map: &OpenRepos,
-) -> Result<crate::state::GraphRead, TrunkError> {
+pub fn stash_drop_inner(path: &str, oid: &str, state_map: &OpenRepos) -> Result<(), TrunkError> {
     let mut repo = state_map.open(path)?;
     trunk_git::write_gate::hold(&mut repo, |repo| {
         let index = stash_index_of(repo, oid)?;
         repo.stash_drop(index).map_err(TrunkError::from)
-    })?;
-
-    state_map.read_graph(path)
+    })
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn list_stashes(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,
 ) -> Result<Vec<StashEntry>, String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || list_stashes_inner(&path, &state_map))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        list_stashes_inner(&path, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn stash_save<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     message: String,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<(), String> {
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-    let state_map = state.snapshot();
-    let path_clone = path.clone();
-    rebuild
-        .rebuild(path.clone(), move || {
-            stash_save_inner(&path_clone, &message, &state_map)
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-    Ok(())
+    on_repository::change(&activity, &app, path, move |repos, path| {
+        stash_save_inner(path, &message, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn stash_pop<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     oid: String,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<(), String> {
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-    let state_map = state.snapshot();
-    let path_clone = path.clone();
-    rebuild
-        .rebuild(path.clone(), move || {
-            stash_pop_inner(&path_clone, &oid, &state_map)
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-    Ok(())
+    on_repository::change(&activity, &app, path, move |repos, path| {
+        stash_pop_inner(path, &oid, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn stash_apply<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     oid: String,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<(), String> {
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-    let state_map = state.snapshot();
-    let path_clone = path.clone();
-    rebuild
-        .rebuild(path.clone(), move || {
-            stash_apply_inner(&path_clone, &oid, &state_map)
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-    Ok(())
+    on_repository::change(&activity, &app, path, move |repos, path| {
+        stash_apply_inner(path, &oid, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn stash_drop<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     oid: String,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<(), String> {
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-    let state_map = state.snapshot();
-    let path_clone = path.clone();
-    rebuild
-        .rebuild(path.clone(), move || {
-            stash_drop_inner(&path_clone, &oid, &state_map)
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-    Ok(())
+    on_repository::change(&activity, &app, path, move |repos, path| {
+        stash_drop_inner(path, &oid, repos)
+    })
+    .await
 }

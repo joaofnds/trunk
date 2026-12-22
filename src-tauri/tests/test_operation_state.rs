@@ -453,7 +453,7 @@ fn merge_resolves_an_option_shaped_branch_name_as_a_ref() {
     let result = merge_branch_begin_inner(ctx.path(), "--no-ff", ctx.state_map());
 
     assert!(
-        matches!(result, Ok((_, MergeBeginResult::FastForwarded))),
+        matches!(result, Ok(MergeBeginResult::FastForwarded)),
         "the branch named --no-ff should merge as a ref, not be parsed as an option: {:?}",
         result.err()
     );

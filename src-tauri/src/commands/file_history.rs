@@ -4,7 +4,7 @@ use trunk_git::error::TrunkError;
 use trunk_git::line_origin::{OriginOptions, Refusal};
 
 use super::blame::{in_turn, shown_id_of, shown_of};
-use super::review::blocking_store;
+use super::on_repository::blocking;
 use crate::file_history::{FileHistory, FileHistoryQuery};
 use crate::history_press::{
     FileStart, HistoryPress, LineSpan, PressQuery, below, file_starts, press_of,
@@ -147,7 +147,7 @@ pub async fn history_press<R: Runtime>(
             origin: OriginOptions { ignore_whitespace },
         };
         let dir = dir.clone();
-        blocking_store(&activity, move || press_of(&dir, &query)).await
+        blocking(&activity, move || press_of(&dir, &query)).await
     };
     in_turn(&dir, "Following these lines", press).await
 }
@@ -183,7 +183,7 @@ pub async fn file_history_starts<R: Runtime>(
         let shown = shown_of(&activity, &path, &dir, side, &app).await?;
         let below = {
             let dir = dir.clone();
-            blocking_store(&activity, move || below(&dir, shown, file_path.as_ref())).await?
+            blocking(&activity, move || below(&dir, shown, file_path.as_ref())).await?
         };
         file_starts(&dir, below).await.map_err(|e| e.to_json())
     };

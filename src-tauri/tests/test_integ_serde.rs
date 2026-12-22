@@ -5,27 +5,19 @@ use trunk_git::conflicted_file::MergeRegion;
 use trunk_lib::commands::commit_actions::Conclusion;
 use trunk_lib::types::{MergePresentation, MergeSides, MergedSpan};
 
-// ── GraphResult (via stash_save which returns GraphResult) ──────────────────
+// ── GraphResult ─────────────────────────────────────────────────────────────
 
 #[test]
 #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn graph_result_serializes_with_expected_fields() {
-    let ctx = TestContext::builder()
+    let mut ctx = TestContext::builder()
         .with_file("README.md", "hello")
         .with_commit("Initial commit")
         .build();
 
-    // Create dirty state so stash_save has something to stash
-    std::fs::write(ctx.repo_path().join("README.md"), "modified").unwrap();
-    {
-        let repo = ctx.repo();
-        let mut index = repo.index().unwrap();
-        index.add_path(std::path::Path::new("README.md")).unwrap();
-        index.write().unwrap();
-    }
-
-    let result = ctx.stash_save("test stash").unwrap();
-    let json = serde_json::to_value(&result).expect("GraphResult serialization failed");
+    ctx.populate_cache();
+    let result = ctx.cache_map.get(ctx.path()).unwrap();
+    let json = serde_json::to_value(result).expect("GraphResult serialization failed");
 
     // Top-level shape
     assert!(json.is_object(), "GraphResult should be an object");

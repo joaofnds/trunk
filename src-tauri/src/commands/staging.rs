@@ -1,3 +1,4 @@
+use super::on_repository;
 use crate::state::{OpenRepos, RepoState};
 use crate::types::{
     FileStatus, FileStatusType, GitPath, ShownHunk, WorkingTreeStatus, display_git_path,
@@ -519,12 +520,7 @@ pub fn get_dirty_counts_inner(
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn discard_file(
     activity: crate::activity::Activity,
@@ -532,22 +528,15 @@ pub async fn discard_file(
     file_path: GitPath,
     state: State<'_, RepoState>,
 ) -> Result<(), String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || discard_file_inner(&path, &file_path, &state_map))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        discard_file_inner(&path, &file_path, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn discard_files(
     activity: crate::activity::Activity,
@@ -555,22 +544,15 @@ pub async fn discard_files(
     file_paths: Vec<GitPath>,
     state: State<'_, RepoState>,
 ) -> Result<(), String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || discard_files_inner(&path, &file_paths, &state_map))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        discard_files_inner(&path, &file_paths, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn discard_all(
     activity: crate::activity::Activity,
@@ -578,66 +560,45 @@ pub async fn discard_all(
     file_paths: Vec<GitPath>,
     state: State<'_, RepoState>,
 ) -> Result<(), String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || discard_all_inner(&path, &file_paths, &state_map))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        discard_all_inner(&path, &file_paths, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn get_dirty_counts(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,
 ) -> Result<DirtyCounts, String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || get_dirty_counts_inner(&path, &state_map))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e: TrunkError| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        get_dirty_counts_inner(&path, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn get_status(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,
 ) -> Result<WorkingTreeStatus, String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || get_status_inner(&path, &state_map))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        get_status_inner(&path, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn stage_file(
     activity: crate::activity::Activity,
@@ -645,22 +606,15 @@ pub async fn stage_file(
     file_path: GitPath,
     state: State<'_, RepoState>,
 ) -> Result<(), String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || stage_file_inner(&path, &file_path, &state_map))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        stage_file_inner(&path, &file_path, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn unstage_file(
     activity: crate::activity::Activity,
@@ -668,22 +622,15 @@ pub async fn unstage_file(
     file_path: GitPath,
     state: State<'_, RepoState>,
 ) -> Result<(), String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || unstage_file_inner(&path, &file_path, &state_map))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        unstage_file_inner(&path, &file_path, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn stage_files(
     activity: crate::activity::Activity,
@@ -691,22 +638,15 @@ pub async fn stage_files(
     file_paths: Vec<GitPath>,
     state: State<'_, RepoState>,
 ) -> Result<(), String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || stage_files_inner(&path, &file_paths, &state_map))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        stage_files_inner(&path, &file_paths, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn unstage_files(
     activity: crate::activity::Activity,
@@ -714,66 +654,45 @@ pub async fn unstage_files(
     file_paths: Vec<GitPath>,
     state: State<'_, RepoState>,
 ) -> Result<(), String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || unstage_files_inner(&path, &file_paths, &state_map))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        unstage_files_inner(&path, &file_paths, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn stage_all(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,
 ) -> Result<(), String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || stage_all_inner(&path, &state_map))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        stage_all_inner(&path, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn unstage_all(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,
 ) -> Result<(), String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || unstage_all_inner(&path, &state_map))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        unstage_all_inner(&path, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn stage_hunk(
     activity: crate::activity::Activity,
@@ -785,21 +704,15 @@ pub async fn stage_hunk(
 ) -> Result<LineActionOutcome, String> {
     let state_map = state.snapshot();
     let options = options.unwrap_or_default();
-    activity
-        .spawn_blocking(move || stage_hunk_inner(&path, &file_path, &hunk, &state_map, &options))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::blocking(&activity, move || {
+        stage_hunk_inner(&path, &file_path, &hunk, &state_map, &options)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn unstage_hunk(
     activity: crate::activity::Activity,
@@ -811,21 +724,15 @@ pub async fn unstage_hunk(
 ) -> Result<LineActionOutcome, String> {
     let state_map = state.snapshot();
     let options = options.unwrap_or_default();
-    activity
-        .spawn_blocking(move || unstage_hunk_inner(&path, &file_path, &hunk, &state_map, &options))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::blocking(&activity, move || {
+        unstage_hunk_inner(&path, &file_path, &hunk, &state_map, &options)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn discard_hunk(
     activity: crate::activity::Activity,
@@ -837,21 +744,15 @@ pub async fn discard_hunk(
 ) -> Result<LineActionOutcome, String> {
     let state_map = state.snapshot();
     let options = options.unwrap_or_default();
-    activity
-        .spawn_blocking(move || discard_hunk_inner(&path, &file_path, &hunk, &state_map, &options))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::blocking(&activity, move || {
+        discard_hunk_inner(&path, &file_path, &hunk, &state_map, &options)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn stage_lines(
     activity: crate::activity::Activity,
@@ -864,30 +765,22 @@ pub async fn stage_lines(
 ) -> Result<LineActionOutcome, String> {
     let state_map = state.snapshot();
     let options = options.unwrap_or_default();
-    activity
-        .spawn_blocking(move || {
-            stage_lines_inner(
-                &path,
-                &file_path,
-                &hunk,
-                LineSelection::Lines(&line_indices),
-                &state_map,
-                &options,
-            )
-        })
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::blocking(&activity, move || {
+        stage_lines_inner(
+            &path,
+            &file_path,
+            &hunk,
+            LineSelection::Lines(&line_indices),
+            &state_map,
+            &options,
+        )
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn unstage_lines(
     activity: crate::activity::Activity,
@@ -900,30 +793,22 @@ pub async fn unstage_lines(
 ) -> Result<LineActionOutcome, String> {
     let state_map = state.snapshot();
     let options = options.unwrap_or_default();
-    activity
-        .spawn_blocking(move || {
-            unstage_lines_inner(
-                &path,
-                &file_path,
-                &hunk,
-                LineSelection::Lines(&line_indices),
-                &state_map,
-                &options,
-            )
-        })
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::blocking(&activity, move || {
+        unstage_lines_inner(
+            &path,
+            &file_path,
+            &hunk,
+            LineSelection::Lines(&line_indices),
+            &state_map,
+            &options,
+        )
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn discard_lines(
     activity: crate::activity::Activity,
@@ -936,20 +821,17 @@ pub async fn discard_lines(
 ) -> Result<LineActionOutcome, String> {
     let state_map = state.snapshot();
     let options = options.unwrap_or_default();
-    activity
-        .spawn_blocking(move || {
-            discard_lines_inner(
-                &path,
-                &file_path,
-                &hunk,
-                LineSelection::Lines(&line_indices),
-                &state_map,
-                &options,
-            )
-        })
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::blocking(&activity, move || {
+        discard_lines_inner(
+            &path,
+            &file_path,
+            &hunk,
+            LineSelection::Lines(&line_indices),
+            &state_map,
+            &options,
+        )
+    })
+    .await
 }
 
 /// Stage selected lines of the hunk the view showed from a file's unstaged diff.

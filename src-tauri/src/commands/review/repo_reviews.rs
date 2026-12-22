@@ -6,6 +6,7 @@ use trunk_git::error::TrunkError;
 use trunk_review::reviewdb::{Store, minted};
 
 use crate::activity::Activity;
+use crate::commands::on_repository::blocking;
 use crate::commands::store_data_dir;
 use crate::state::{OpenRepos, RepoState, ReviewStoreState};
 
@@ -26,7 +27,7 @@ impl<R: Runtime> RepoReviews<R> {
     ) -> Result<Self, String> {
         let open_repos = app.state::<RepoState>().snapshot();
         let path = path.to_owned();
-        let repo = blocking_store(activity, move || canonical_of(&path, &open_repos)).await?;
+        let repo = blocking(activity, move || canonical_of(&path, &open_repos)).await?;
 
         Self::of_repo(activity, app, repo).await
     }
@@ -39,7 +40,7 @@ impl<R: Runtime> RepoReviews<R> {
     ) -> Result<Self, String> {
         let slot = app.state::<ReviewStoreState>().0.clone_handle();
         let data_dir = store_data_dir(app)?;
-        let store = blocking_store(activity, move || open_cached(&slot, &data_dir)).await?;
+        let store = blocking(activity, move || open_cached(&slot, &data_dir)).await?;
 
         Ok(Self {
             activity: activity.clone(),
@@ -56,7 +57,7 @@ impl<R: Runtime> RepoReviews<R> {
     ) -> Result<T, String> {
         let store = Arc::clone(&self.store);
         let repo = self.repo.clone();
-        blocking_store(&self.activity, move || work(&store, &repo)).await
+        blocking(&self.activity, move || work(&store, &repo)).await
     }
 
     /// Runs `work` as [`run`](Self::run) does, then tells every window that this
@@ -102,19 +103,6 @@ fn open_cached(
     drop(slot);
 
     Ok(store)
-}
-
-/// Runs store work off the async runtime: a contended `SQLite` write waits up to
-/// `busy_timeout`, which would otherwise pin a tokio worker for five seconds.
-pub(crate) async fn blocking_store<T: Send + 'static>(
-    activity: &Activity,
-    work: impl FnOnce() -> Result<T, TrunkError> + Send + 'static,
-) -> Result<T, String> {
-    activity
-        .spawn_blocking(work)
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
 }
 
 /// How the review store knows commit `oid` in the repository at `path`: as a

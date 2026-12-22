@@ -1,3 +1,4 @@
+use super::on_repository;
 use tauri::State;
 use trunk_git::commit::Commit;
 use trunk_git::diff::{DiffRequestOptions, commit_diff};
@@ -128,12 +129,7 @@ pub fn get_commit_detail_inner(
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn list_commit_files(
     activity: crate::activity::Activity,
@@ -141,22 +137,15 @@ pub async fn list_commit_files(
     oid: String,
     state: State<'_, RepoState>,
 ) -> Result<Vec<FileDiff>, String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || list_commit_files_inner(&path, &oid, &state_map))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        list_commit_files_inner(&path, &oid, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn diff_commit_file(
     activity: crate::activity::Activity,
@@ -166,24 +155,15 @@ pub async fn diff_commit_file(
     options: DiffRequestOptions,
     state: State<'_, RepoState>,
 ) -> Result<Vec<FileDiff>, String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || {
-            diff_commit_file_inner(&path, &oid, &file_path, &state_map, &options)
-        })
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        diff_commit_file_inner(&path, &oid, &file_path, repos, &options)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn file_version(
     activity: crate::activity::Activity,
@@ -193,22 +173,15 @@ pub async fn file_version(
     options: DiffRequestOptions,
     state: State<'_, RepoState>,
 ) -> Result<Vec<FileDiff>, String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || file_version_inner(&path, &oid, &file_path, &state_map, &options))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        file_version_inner(&path, &oid, &file_path, repos, &options)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn get_commit_detail(
     activity: crate::activity::Activity,
@@ -216,10 +189,8 @@ pub async fn get_commit_detail(
     oid: String,
     state: State<'_, RepoState>,
 ) -> Result<CommitDetail, String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || get_commit_detail_inner(&path, &oid, &state_map))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        get_commit_detail_inner(&path, &oid, repos)
+    })
+    .await
 }

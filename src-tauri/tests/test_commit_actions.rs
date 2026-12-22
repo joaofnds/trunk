@@ -394,7 +394,7 @@ fn on_main_beside_a_feature_branch() -> TestContext {
 
 #[test]
 fn undo_is_not_offered_once_a_checkout_moved_head() {
-    let mut ctx = on_main_beside_a_feature_branch();
+    let ctx = on_main_beside_a_feature_branch();
 
     ctx.checkout_branch("feature").unwrap();
 
@@ -403,7 +403,7 @@ fn undo_is_not_offered_once_a_checkout_moved_head() {
 
 #[test]
 fn undo_after_a_checkout_takes_nothing_back() {
-    let mut ctx = on_main_beside_a_feature_branch();
+    let ctx = on_main_beside_a_feature_branch();
     ctx.checkout_branch("feature").unwrap();
     let feature_tip = ctx.resolve_ref("HEAD").unwrap();
 
@@ -415,7 +415,7 @@ fn undo_after_a_checkout_takes_nothing_back() {
 
 #[test]
 fn undo_is_not_offered_for_a_tip_a_checkout_put_there_once_the_commit_after_it_is_undone() {
-    let mut ctx = on_main_beside_a_feature_branch();
+    let ctx = on_main_beside_a_feature_branch();
     ctx.checkout_branch("feature").unwrap();
     std::fs::write(ctx.repo_path().join("more.txt"), "more").unwrap();
     ctx.stage_file("more.txt").unwrap();
@@ -488,7 +488,7 @@ fn undo_is_not_offered_once_a_rebase_moved_head() {
 
 #[test]
 fn undo_stays_offered_once_the_checked_out_branch_is_renamed() {
-    let (mut ctx, _, _) = build_two_commit_ctx();
+    let (ctx, _, _) = build_two_commit_ctx();
 
     ctx.rename_branch("main", "trunk").unwrap();
 

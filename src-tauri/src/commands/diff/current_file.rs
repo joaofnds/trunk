@@ -1,3 +1,4 @@
+use super::on_repository;
 use std::sync::{Arc, Mutex};
 
 use tauri::State;
@@ -14,12 +15,7 @@ use crate::types::{DiffHunk, DiffLine, DiffOrigin, DiffStatus, FileDiff, LinePai
 ///
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn open_current_file(
     activity: crate::activity::Activity,
@@ -31,16 +27,13 @@ pub async fn open_current_file(
     let state_map = state.snapshot();
     let cache = cache.inner().clone();
 
-    activity
-        .spawn_blocking(move || {
-            let repo = state_map.open(&path)?;
-            cache
-                .current_file_diff(&repo, &file_path)
-                .map(|fd| vec![fd.as_ref().clone()])
-        })
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::blocking(&activity, move || {
+        let repo = state_map.open(&path)?;
+        cache
+            .current_file_diff(&repo, &file_path)
+            .map(|fd| vec![fd.as_ref().clone()])
+    })
+    .await
 }
 
 const MAX_CURRENT_SOURCE_RETAINED_BYTES: usize = 2 * 1024 * 1024;

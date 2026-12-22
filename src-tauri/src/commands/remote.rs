@@ -1,3 +1,4 @@
+use super::on_repository;
 use std::path::PathBuf;
 use std::sync::Mutex;
 
@@ -95,15 +96,14 @@ async fn reserve_remote<'a, R: Runtime>(
         .ok_or_else(remote_ops::session_closed)?;
     let location = cwd.to_path_buf();
     let common = activity
-        .spawn_blocking(move || {
+        .run_blocking(move || {
             let repo = git2::Repository::open(location)?;
             repo.commondir()
                 .canonicalize()
                 .map(|path| path.to_string_lossy().to_string())
                 .map_err(|error| TrunkError::new("remote_error", error.to_string()))
         })
-        .await
-        .map_err(|error| TrunkError::new("spawn_error", error.to_string()))??;
+        .await?;
     let reservation = RemoteReservation::acquire_foreground_when_free(
         running,
         RemoteTarget {
@@ -373,34 +373,22 @@ pub fn get_push_target_inner(path: &str, state_map: &OpenRepos) -> Result<PushTa
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn get_push_target(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,
 ) -> Result<PushTarget, String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || get_push_target_inner(&path, &state_map))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e: TrunkError| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        get_push_target_inner(&path, repos)
+    })
+    .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn git_pull<R: Runtime>(
     activity: crate::activity::Activity,
@@ -455,9 +443,8 @@ pub async fn git_pull_inner<R: Runtime>(
 
     let dir = path_buf.clone();
     let config = activity
-        .spawn_blocking(move || PullConfig::read(&dir))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()))??;
+        .run_blocking(move || PullConfig::read(&dir))
+        .await?;
     let args = pull_args(strategy, &config);
 
     let completion = reserve_remote(activity, &path_buf, app, path, running).await?;
@@ -525,9 +512,8 @@ async fn read_conflict_stop(
 ) -> Result<Option<ConflictStop>, TrunkError> {
     let location = location.to_path_buf();
     activity
-        .spawn_blocking(move || ConflictStop::read(&git2::Repository::open(location)?))
+        .run_blocking(move || ConflictStop::read(&git2::Repository::open(location)?))
         .await
-        .map_err(|error| TrunkError::new("spawn_error", error.to_string()))?
 }
 
 /// Wait, off the async runtime, until no other writer in the app holds the repository.
@@ -536,12 +522,11 @@ async fn wait_for_write_turn(
     location: PathBuf,
 ) -> Result<trunk_git::write_gate::Turn, TrunkError> {
     activity
-        .spawn_blocking(move || {
+        .run_blocking(move || {
             let repo = git2::Repository::open(location)?;
             Ok(trunk_git::write_gate::wait_for_turn(&repo))
         })
         .await
-        .map_err(|error| TrunkError::new("spawn_error", error.to_string()))?
 }
 
 /// What the user's configuration already says about how a pull combines a branch that
@@ -611,12 +596,11 @@ async fn finish_pull<R: Runtime>(
     checked_manual_pull(activity, app, path, session, path_buf.clone()).await;
     let probe_path = path_buf.clone();
     let conflicted = activity
-        .spawn_blocking(move || {
+        .run_blocking(move || {
             let repo = git2::Repository::open(&probe_path).map_err(TrunkError::from)?;
             trunk_git::repository::has_unmerged_paths(&repo)
         })
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()))??;
+        .await?;
 
     let watch_refresh = match app.try_state::<WatcherState>() {
         Some(watcher) => watcher.cover_pending(path, session, cache, &turn).await,
@@ -652,12 +636,7 @@ async fn finish_pull<R: Runtime>(
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn git_push<R: Runtime>(
     activity: crate::activity::Activity,
@@ -841,7 +820,6 @@ pub async fn push_branch<R: Runtime>(
 /// Returns `invalid_ref` when the repository has no such branch, `no_push_target` when no
 /// remote is configured for it, `no_upstream` when it tracks nothing and `publish` is not
 /// set, and the classified git error when the push fails.
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 pub async fn push_branch_inner<R: Runtime>(
     activity: &crate::activity::Activity,
     path: &str,
@@ -859,7 +837,7 @@ pub async fn push_branch_inner<R: Runtime>(
     let target_path = path_buf.clone();
     let name = branch.to_owned();
     let (target, tracked) = activity
-        .spawn_blocking(move || {
+        .run_blocking(move || {
             let repo = git2::Repository::open(&target_path).map_err(TrunkError::from)?;
             if repo.find_branch(&name, git2::BranchType::Local).is_err() {
                 return Err(TrunkError::new(
@@ -871,8 +849,7 @@ pub async fn push_branch_inner<R: Runtime>(
             let tracked = config.is_set(&format!("branch.{name}.merge"));
             Ok((push_target_of(&config, Some(name)), tracked))
         })
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()))??;
+        .await?;
     let Some(remote) = target.remote else {
         return Err(TrunkError::new(
             "no_push_target",
@@ -918,12 +895,7 @@ pub struct ConfirmedPush<'a> {
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn git_push_force<R: Runtime>(
     activity: crate::activity::Activity,
@@ -999,7 +971,7 @@ pub async fn git_push_force_inner<R: Runtime>(
     let path_buf = repository.location().to_path_buf();
 
     let target_path = path_buf.clone();
-    let target = activity.spawn_blocking(move || {
+    let target = activity.run_blocking(move || {
         let repo = git2::Repository::open(&target_path).map_err(TrunkError::from)?;
         // Guarding here rather than in the caller: a frontend gate can be stale or
         // skipped, and this rewrites remote history.
@@ -1010,9 +982,7 @@ pub async fn git_push_force_inner<R: Runtime>(
             ));
         }
         resolve_push_target(&repo)
-    })
-    .await
-    .map_err(|e| TrunkError::new("spawn_error", e.to_string()))??;
+    }).await?;
 
     let (Some(remote), Some(branch)) = (target.remote, target.branch) else {
         return Err(TrunkError::new(
@@ -1046,12 +1016,7 @@ pub async fn git_push_force_inner<R: Runtime>(
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn git_push_publish<R: Runtime>(
     activity: crate::activity::Activity,
@@ -1105,12 +1070,11 @@ pub async fn git_push_publish_inner<R: Runtime>(
 
     let target_path = path_buf.clone();
     let target = activity
-        .spawn_blocking(move || {
+        .run_blocking(move || {
             let repo = git2::Repository::open(&target_path).map_err(TrunkError::from)?;
             resolve_push_target(&repo)
         })
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()))??;
+        .await?;
     let (Some(remote), Some(branch)) = (target.remote, target.branch) else {
         return Err(TrunkError::new(
             "no_push_target",
@@ -1196,9 +1160,8 @@ pub async fn delete_remote_branch_inner<R: Runtime>(
     let location = path_buf.clone();
     let tracking = branch_name.to_owned();
     let (remote, branch) = activity
-        .spawn_blocking(move || tracked_remote_ref(&location, &tracking))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()))??;
+        .run_blocking(move || tracked_remote_ref(&location, &tracking))
+        .await?;
 
     let completion = run_git_remote(
         activity,
@@ -1240,24 +1203,17 @@ fn tracked_remote_ref(
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn list_remotes(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,
 ) -> Result<Vec<String>, String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || list_remotes_inner(&path, &state_map))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e: TrunkError| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        list_remotes_inner(&path, repos)
+    })
+    .await
 }
 
 /// The names of the repository's configured remotes.
@@ -1379,9 +1335,8 @@ pub async fn change_remote_tag_inner<R: Runtime>(
     let location = path_buf.clone();
     let (remote, checked) = (target.remote.to_owned(), refname.clone());
     activity
-        .spawn_blocking(move || check_tag_change(&location, change, &remote, &checked))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()))??;
+        .run_blocking(move || check_tag_change(&location, change, &remote, &checked))
+        .await?;
 
     let args: &[&str] = match change {
         TagChange::Push => &["push", "--", target.remote, &refname],

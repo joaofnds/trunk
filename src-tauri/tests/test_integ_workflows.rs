@@ -39,7 +39,7 @@ fn workflow_edit_stage_commit_cycle() {
 
 #[test]
 fn workflow_branch_commit_merge() {
-    let mut ctx = TestContext::builder()
+    let ctx = TestContext::builder()
         .with_file("README.md", "hello")
         .with_commit("Initial commit")
         .build();
@@ -76,7 +76,7 @@ fn workflow_branch_commit_merge() {
 
 #[test]
 fn workflow_stash_save_checkout_pop() {
-    let mut ctx = TestContext::builder()
+    let ctx = TestContext::builder()
         .with_file("README.md", "original content")
         .with_commit("Initial commit")
         .with_branch("feature")
@@ -107,7 +107,7 @@ fn workflow_stash_save_checkout_pop() {
 
 #[test]
 fn workflow_cherry_pick_from_branch() {
-    let mut ctx = TestContext::builder()
+    let ctx = TestContext::builder()
         .with_file("README.md", "hello")
         .with_commit("Initial commit")
         .with_branch("feature")
@@ -143,7 +143,7 @@ fn workflow_cherry_pick_from_branch() {
 
 #[test]
 fn workflow_tag_and_branch_management() {
-    let mut ctx = TestContext::builder()
+    let ctx = TestContext::builder()
         .with_file("README.md", "hello")
         .with_commit("Initial commit")
         .with_branch("temp")
@@ -516,7 +516,7 @@ fn state_transition_cherry_pick_conflict() {
 
 #[test]
 fn state_transition_fast_forward_merge() {
-    let mut ctx = TestContext::builder()
+    let ctx = TestContext::builder()
         .with_file("README.md", "hello")
         .with_commit("Initial commit")
         .with_branch("feature")

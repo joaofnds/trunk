@@ -1,11 +1,11 @@
-use crate::state::{CommitCache, OpenRepos, RepoState};
+use super::on_repository;
+use crate::state::{OpenRepos, RepoState};
 use crate::types::RebaseTodoItem;
 use crate::user_git::{UserGit, refusal};
-use crate::watcher::RepoChanged;
 use serde::{Deserialize, Serialize};
 use std::cell::OnceCell;
 use std::collections::HashSet;
-use tauri::{AppHandle, Emitter, Runtime, State};
+use tauri::{AppHandle, Runtime, State};
 use trunk_git::commit::{Signature, summary};
 use trunk_git::error::TrunkError;
 use trunk_git::remote_tracking::{Remotes, is_remote_head_alias};
@@ -277,22 +277,18 @@ pub fn start_interactive_rebase_blocking(
     todo_items: &[RebaseTodoAction],
     session_dir: &std::path::Path,
     state_map: &OpenRepos,
-) -> Result<(crate::state::GraphRead, RebaseStartResult), TrunkError> {
+) -> Result<RebaseStartResult, TrunkError> {
     let stopped_at_a_commit = state_map.hold_for_git(path, |repo| {
         let source_oid = ensure_rebase_source(repo, expected_source)?;
         ensure_todo_lists_the_range(repo, source_oid, base_oid, todo_items)?;
         run_interactive_rebase(repo, expected_source, base_oid, todo_items, session_dir)
     })?;
 
-    let source = state_map.read_graph(path)?;
-
-    let outcome = if stopped_at_a_commit {
+    Ok(if stopped_at_a_commit {
         RebaseStartResult::Stopped
     } else {
         RebaseStartResult::Completed
-    };
-
-    Ok((source, outcome))
+    })
 }
 
 /// Run `git rebase -i` over `todo_items`, answering whether it stopped at a commit.
@@ -515,12 +511,7 @@ fn message_bindings(todo_items: &[RebaseTodoAction]) -> Vec<(String, String)> {
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn get_rebase_todo(
     activity: crate::activity::Activity,
@@ -528,12 +519,10 @@ pub async fn get_rebase_todo(
     target: RebasePreviewTarget,
     state: State<'_, RepoState>,
 ) -> Result<RebaseTodo, String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || get_rebase_todo_inner(&path, &target, &state_map))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e: TrunkError| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        get_rebase_todo_inner(&path, &target, repos)
+    })
+    .await
 }
 
 /// One scratch directory per invocation, removed when this value drops.
@@ -553,12 +542,7 @@ fn new_session_dir() -> Result<tempfile::TempDir, TrunkError> {
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn start_interactive_rebase<R: Runtime>(
     activity: crate::activity::Activity,
@@ -566,34 +550,22 @@ pub async fn start_interactive_rebase<R: Runtime>(
     source: RebaseSource,
     base_oid: Option<String>,
     todo_items: Vec<RebaseTodoAction>,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
     app: AppHandle<R>,
 ) -> Result<RebaseStartResult, String> {
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-    let state_map = state.snapshot();
-    let path_clone = path.clone();
-
     let session = new_session_dir().map_err(|e| e.to_json())?;
     let session_dir = session.path().to_path_buf();
 
-    let (_graph, outcome) = rebuild
-        .rebuild_carrying(path.clone(), move || {
-            start_interactive_rebase_blocking(
-                &path_clone,
-                &source,
-                base_oid.as_deref(),
-                &todo_items,
-                &session_dir,
-                &state_map,
-            )
-        })
-        .await
-        .map_err(|e| e.to_json())?;
-
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
-    Ok(outcome)
+    on_repository::change(&activity, &app, path, move |repos, path| {
+        start_interactive_rebase_blocking(
+            path,
+            &source,
+            base_oid.as_deref(),
+            &todo_items,
+            &session_dir,
+            repos,
+        )
+    })
+    .await
 }
 
 #[cfg(test)]

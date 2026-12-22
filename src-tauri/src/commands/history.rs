@@ -1,3 +1,4 @@
+use super::on_repository;
 use crate::parallel;
 use crate::state::{CommitCache, CommitStatsCache, GraphVersion, OpenRepos, RepoState};
 use crate::types::DiffStat;
@@ -81,12 +82,7 @@ pub async fn get_commit_graph(
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn refresh_commit_graph(
     activity: crate::activity::Activity,
@@ -138,12 +134,7 @@ async fn refresh_graph_in_session(
 ///
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn set_ref_visibility(
     activity: crate::activity::Activity,
@@ -289,12 +280,7 @@ pub fn wip_diff_stats_inner(path: &str, state_map: &OpenRepos) -> Result<DiffSta
 ///
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn get_commit_stats(
     activity: crate::activity::Activity,
@@ -318,11 +304,14 @@ pub async fn get_commit_stats(
         |uncached| async move {
             let state_map = state.snapshot();
             computation_activity
-                .spawn_blocking(move || {
-                    compute_commit_stats_batch(&compute_path, &uncached, &state_map)
+                .run_blocking(move || {
+                    Ok(compute_commit_stats_batch(
+                        &compute_path,
+                        &uncached,
+                        &state_map,
+                    ))
                 })
                 .await
-                .map_err(|error| TrunkError::new("spawn_error", error.to_string()))
         },
     )
     .await
@@ -396,24 +385,17 @@ where
 ///
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn get_wip_diff_stats(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,
 ) -> Result<DiffStat, String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || wip_diff_stats_inner(&path, &state_map))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        wip_diff_stats_inner(&path, repos)
+    })
+    .await
 }
 
 /// One commit's diff-stat, for `CommitDetail`'s stats bar.
@@ -424,12 +406,7 @@ pub async fn get_wip_diff_stats(
 ///
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn commit_stat(
     activity: crate::activity::Activity,
@@ -445,9 +422,8 @@ pub async fn commit_stat(
     cached_commit_stat(&path, &oid, &cache, &commit_stats, || async move {
         let state_map = state.snapshot();
         computation_activity
-            .spawn_blocking(move || commit_stat_inner(&path_clone, &oid_clone, &state_map))
+            .run_blocking(move || commit_stat_inner(&path_clone, &oid_clone, &state_map))
             .await
-            .map_err(|error| TrunkError::new("spawn_error", error.to_string()))?
     })
     .await
     .map_err(|e| e.to_json())

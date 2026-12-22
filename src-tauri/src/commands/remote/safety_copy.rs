@@ -24,13 +24,11 @@ impl Guard {
     /// run it.
     pub(super) async fn save(activity: &Activity, location: PathBuf) -> Self {
         let saved = activity
-            .spawn_blocking(move || {
+            .run_blocking(move || {
                 let mut repo = git2::Repository::open(location)?;
                 PullSafetyCopy::save(&mut repo)
             })
-            .await
-            .map_err(|error| TrunkError::new("spawn_error", error.to_string()))
-            .flatten();
+            .await;
 
         match saved {
             Ok(None) => Self::NothingToSave,

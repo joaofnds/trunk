@@ -1,6 +1,5 @@
 use crate::common::context::TestContext;
 use trunk_git::error::TrunkError;
-use trunk_git::graph_input::{GraphSnapshot, RefVisibility};
 use trunk_lib::commands::interactive_rebase::{
     self, RebasePreviewTarget, RebaseSource, RebaseStartResult, RebaseTodo, RebaseTodoAction,
 };
@@ -40,7 +39,7 @@ impl TestContext {
         &self,
         base_oid: Option<&str>,
         todo_items: &[RebaseTodoAction],
-    ) -> Result<(GraphSnapshot, RebaseStartResult), TrunkError> {
+    ) -> Result<RebaseStartResult, TrunkError> {
         let repo = self.repo();
         let head = repo.find_reference("HEAD")?;
         let source = RebaseSource {
@@ -54,7 +53,7 @@ impl TestContext {
         &self,
         preview: &RebaseTodo,
         todo_items: &[RebaseTodoAction],
-    ) -> Result<(GraphSnapshot, RebaseStartResult), TrunkError> {
+    ) -> Result<RebaseStartResult, TrunkError> {
         self.start_rebase(&preview.source, preview.base_oid.as_deref(), todo_items)
     }
 
@@ -63,19 +62,15 @@ impl TestContext {
         source: &RebaseSource,
         base_oid: Option<&str>,
         todo_items: &[RebaseTodoAction],
-    ) -> Result<(GraphSnapshot, RebaseStartResult), TrunkError> {
+    ) -> Result<RebaseStartResult, TrunkError> {
         let session = tempfile::tempdir().expect("failed to create rebase session dir");
-        let (source, outcome) = interactive_rebase::start_interactive_rebase_blocking(
+        interactive_rebase::start_interactive_rebase_blocking(
             self.path(),
             source,
             base_oid,
             todo_items,
             session.path(),
             self.state_map(),
-        )?;
-        Ok((
-            GraphSnapshot::new(source.source, RefVisibility::default()),
-            outcome,
-        ))
+        )
     }
 }

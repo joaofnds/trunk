@@ -2,6 +2,7 @@ mod highlighting;
 pub mod mark;
 mod save;
 
+use super::on_repository;
 use std::path::Path;
 
 use crate::state::{CommitCache, OpenRepos, RepoState};
@@ -485,14 +486,10 @@ pub async fn get_merge_sides(
     purpose: Option<MergeReadPurpose>,
     state: State<'_, RepoState>,
 ) -> Result<MergeSides, String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || {
-            get_merge_sides_inner(&path, &file_path, purpose.unwrap_or_default(), &state_map)
-        })
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        get_merge_sides_inner(&path, &file_path, purpose.unwrap_or_default(), repos)
+    })
+    .await
 }
 
 /// Color the current editable result using the same bounded parser as its sources.
@@ -507,10 +504,10 @@ pub async fn highlight_merge_output(
     file_path: String,
     text: String,
 ) -> Result<Option<crate::types::MergeLineSpans>, String> {
-    activity
-        .spawn_blocking(move || highlighting::syntax_for_text(&file_path, &text))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())
+    on_repository::blocking(&activity, move || {
+        Ok(highlighting::syntax_for_text(&file_path, &text))
+    })
+    .await
 }
 
 /// Read the selected conflict's merge base.
@@ -527,14 +524,10 @@ pub async fn get_merge_base(
     selection: Option<MergeBaseSelection>,
     state: State<'_, RepoState>,
 ) -> Result<MergeBaseView, String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || {
-            get_merge_base_inner(&path, &file_path, &base_oid, selection.as_ref(), &state_map)
-        })
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
+    on_repository::read(&activity, &state, move |repos| {
+        get_merge_base_inner(&path, &file_path, &base_oid, selection.as_ref(), repos)
+    })
+    .await
 }
 
 /// # Errors
@@ -558,19 +551,16 @@ pub async fn save_merge_result<R: Runtime>(
 ) -> Result<(), String> {
     let state_map = state.snapshot();
     let path_clone = path.clone();
-    activity
-        .spawn_blocking(move || {
-            save_merge_result_inner(
-                &path_clone,
-                &file_path,
-                &content,
-                &expected_revision,
-                &state_map,
-            )
-        })
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())?;
+    on_repository::blocking(&activity, move || {
+        save_merge_result_inner(
+            &path_clone,
+            &file_path,
+            &content,
+            &expected_revision,
+            &state_map,
+        )
+    })
+    .await?;
 
     // Staging a resolution moves no ref and writes no commit, so the cached
     // graph still holds. The change is announced at once rather than when the

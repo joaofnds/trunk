@@ -15,39 +15,25 @@ impl TestContext {
         branches::resolve_ref_inner(self.path(), ref_name, self.state_map())
     }
 
-    /// Checkout a branch by name (needs &mut self for `cache_map`)
-    pub fn checkout_branch(&mut self, name: &str) -> Result<(), TrunkError> {
-        branches::checkout_branch_inner(
-            &self.path,
-            name,
-            &self.state_map,
-            &mut self.cache_map,
-            &trunk_git::graph_input::RefVisibility::default(),
-        )
+    /// Checkout a branch by name
+    pub fn checkout_branch(&self, name: &str) -> Result<(), TrunkError> {
+        branches::checkout_branch_inner(&self.path, name, &self.state_map)
     }
 
-    /// Delete a local branch (needs &mut self for `cache_map`)
-    pub fn delete_branch(&mut self, name: &str) -> Result<DeletedBranch, TrunkError> {
-        branches::delete_branch_inner(
-            &self.path,
-            name,
-            None,
-            &self.deletions,
-            &self.state_map,
-            &mut self.cache_map,
-            &trunk_git::graph_input::RefVisibility::default(),
-        )
+    /// Delete a local branch
+    pub fn delete_branch(&self, name: &str) -> Result<DeletedBranch, TrunkError> {
+        branches::delete_branch_inner(&self.path, name, None, &self.deletions, &self.state_map)
     }
 
     /// Bring back a branch a delete took, as Undo does with HEAD where it is now
-    pub fn restore_branch(&mut self, deleted: &DeletedBranch) -> Result<(), TrunkError> {
+    pub fn restore_branch(&self, deleted: &DeletedBranch) -> Result<(), TrunkError> {
         let head = self.repo().head().ok().and_then(|head| head.target());
         self.restore_branch_with_head(deleted, head)
     }
 
     /// Bring back a branch a delete took, as Undo does when pressed with HEAD at `seen`
     pub fn restore_branch_seen_at(
-        &mut self,
+        &self,
         deleted: &DeletedBranch,
         seen: Option<&str>,
     ) -> Result<(), TrunkError> {
@@ -56,7 +42,7 @@ impl TestContext {
     }
 
     fn restore_branch_with_head(
-        &mut self,
+        &self,
         deleted: &DeletedBranch,
         seen_head: Option<git2::Oid>,
     ) -> Result<(), TrunkError> {
@@ -66,25 +52,17 @@ impl TestContext {
             seen_head,
             &self.deletions,
             &self.state_map,
-            &mut self.cache_map,
-            &trunk_git::graph_input::RefVisibility::default(),
         )
     }
 
     /// Delete `name` again, as Redo does after an undone delete, only while it is at `tip`
-    pub fn redo_branch_delete(
-        &mut self,
-        name: &str,
-        tip: &str,
-    ) -> Result<DeletedBranch, TrunkError> {
+    pub fn redo_branch_delete(&self, name: &str, tip: &str) -> Result<DeletedBranch, TrunkError> {
         branches::redo_branch_delete_inner(
             &self.path,
             name,
             git2::Oid::from_str(tip).unwrap(),
             &self.deletions,
             &self.state_map,
-            &mut self.cache_map,
-            &trunk_git::graph_input::RefVisibility::default(),
         )
     }
 
@@ -123,13 +101,7 @@ impl TestContext {
         name: &str,
     ) -> Result<(), TrunkError> {
         self.open_in_tab(location);
-        branches::checkout_branch_inner(
-            &location.display().to_string(),
-            name,
-            &self.state_map,
-            &mut self.cache_map,
-            &trunk_git::graph_input::RefVisibility::default(),
-        )
+        branches::checkout_branch_inner(&location.display().to_string(), name, &self.state_map)
     }
 
     /// Delete a local branch from the worktree at `location`, opened in its own tab
@@ -145,14 +117,12 @@ impl TestContext {
             None,
             &self.deletions,
             &self.state_map,
-            &mut self.cache_map,
-            &trunk_git::graph_input::RefVisibility::default(),
         )
     }
 
     /// Delete a local branch, removing the linked worktree the user agreed to remove
     pub fn delete_branch_removing(
-        &mut self,
+        &self,
         name: &str,
         worktree: &WorktreeRemoval,
     ) -> Result<DeletedBranch, TrunkError> {
@@ -162,8 +132,6 @@ impl TestContext {
             Some(worktree),
             &self.deletions,
             &self.state_map,
-            &mut self.cache_map,
-            &trunk_git::graph_input::RefVisibility::default(),
         )
     }
 
@@ -182,49 +150,23 @@ impl TestContext {
         path.canonicalize().expect("worktree path")
     }
 
-    /// Rename a local branch (needs &mut self for `cache_map`)
-    pub fn rename_branch(&mut self, old: &str, new: &str) -> Result<(), TrunkError> {
-        branches::rename_branch_inner(
-            &self.path,
-            old,
-            new,
-            &self.state_map,
-            &mut self.cache_map,
-            &trunk_git::graph_input::RefVisibility::default(),
-        )
+    /// Rename a local branch
+    pub fn rename_branch(&self, old: &str, new: &str) -> Result<(), TrunkError> {
+        branches::rename_branch_inner(&self.path, old, new, &self.state_map)
     }
 
-    /// Fast-forward merge to a target OID (needs &mut self for `cache_map`)
-    pub fn fast_forward_to(&mut self, target_oid: &str) -> Result<(), TrunkError> {
-        branches::fast_forward_to_inner(
-            &self.path,
-            target_oid,
-            &self.state_map,
-            &mut self.cache_map,
-            &trunk_git::graph_input::RefVisibility::default(),
-        )
+    /// Fast-forward merge to a target OID
+    pub fn fast_forward_to(&self, target_oid: &str) -> Result<(), TrunkError> {
+        branches::fast_forward_to_inner(&self.path, target_oid, &self.state_map)
     }
 
-    /// Create a new branch, optionally from a specific OID (needs &mut self for `cache_map`)
-    pub fn create_branch(&mut self, name: &str, from_oid: Option<&str>) -> Result<(), TrunkError> {
-        branches::create_branch_inner(
-            &self.path,
-            name,
-            from_oid,
-            &self.state_map,
-            &mut self.cache_map,
-            &trunk_git::graph_input::RefVisibility::default(),
-        )
+    /// Create a new branch, optionally from a specific OID
+    pub fn create_branch(&self, name: &str, from_oid: Option<&str>) -> Result<(), TrunkError> {
+        branches::create_branch_inner(&self.path, name, from_oid, &self.state_map)
     }
 
-    /// Check out remote-tracking ref `remote_ref` as a local branch, returning its name (needs &mut self for `cache_map`)
-    pub fn checkout_remote_branch(&mut self, remote_ref: &str) -> Result<String, TrunkError> {
-        branches::checkout_remote_branch_inner(
-            &self.path,
-            remote_ref,
-            &self.state_map,
-            &mut self.cache_map,
-            &trunk_git::graph_input::RefVisibility::default(),
-        )
+    /// Check out remote-tracking ref `remote_ref` as a local branch, returning its name
+    pub fn checkout_remote_branch(&self, remote_ref: &str) -> Result<String, TrunkError> {
+        branches::checkout_remote_branch_inner(&self.path, remote_ref, &self.state_map)
     }
 }

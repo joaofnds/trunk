@@ -1,3 +1,4 @@
+use super::on_repository;
 use crate::state::{CommitCache, CommitStatsCache, RepoState, RunningOp};
 use crate::watcher::{self, WatcherState};
 use tauri::{AppHandle, Emitter, Runtime, State};
@@ -15,13 +16,11 @@ pub async fn enclosing_repository(
     activity: crate::activity::Activity,
     path: String,
 ) -> Result<Option<String>, String> {
-    activity
-        .spawn_blocking(move || {
-            repository::enclosing_repository(std::path::Path::new(&path))
-                .map(|root| root.display().to_string())
-        })
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())
+    on_repository::blocking(&activity, move || {
+        let root = repository::enclosing_repository(std::path::Path::new(&path));
+        Ok(root.map(|root| root.display().to_string()))
+    })
+    .await
 }
 
 /// Open a repository, cache its first graph, and start watching it. It returns

@@ -278,8 +278,8 @@ fn executor_guard_detects_an_unowned_markdown_command_mutation() {
         .split_once("pub async fn render_markdown_diff(")
         .unwrap();
     let mutated_command = command.replacen(
-        "activity\n        .spawn_blocking",
-        "tauri::async_runtime::spawn_blocking",
+        "on_repository::blocking(&activity, ",
+        "tauri::async_runtime::spawn_blocking(",
         1,
     );
     assert_ne!(

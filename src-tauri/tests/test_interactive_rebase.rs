@@ -601,7 +601,7 @@ fn a_rebase_that_stops_reports_the_stop_not_a_completion() {
     without_commit_signing(&ctx);
     let oids = oids_oldest_first(&ctx);
 
-    let (_, outcome) = ctx
+    let outcome = ctx
         .start_interactive_rebase(
             Some(&oids[0].to_string()),
             &[
@@ -700,7 +700,7 @@ fn a_merge_below_the_base_lists_and_replays_the_commits_above_it() {
         .collect();
     assert_eq!(listed, ["C"]);
 
-    let (_, outcome) = ctx
+    let outcome = ctx
         .start_interactive_rebase(
             listing.base_oid.as_deref(),
             &[todo(

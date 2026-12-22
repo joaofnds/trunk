@@ -6,7 +6,6 @@ use std::path::Path;
 use std::sync::Mutex;
 use tauri::Manager;
 use trunk_git::error::TrunkError;
-use trunk_git::graph_input::RefVisibility;
 use trunk_lib::commands::branches::{
     Deletions, branch_hold_inner, checkout_branch_inner, checkout_remote_branch_inner,
     commits_only_on_branch_inner, create_branch_inner, delete_branch_inner, fast_forward_to_inner,
@@ -77,27 +76,27 @@ not_open_contract! {
     reset_to_commit_reports_not_open_for_an_unregistered_repo =>
         |path, state| reset_to_commit_inner(path, "HEAD", "hard", state);
     fast_forward_to_reports_not_open_for_an_unregistered_repo =>
-        |path, state| fast_forward_to_inner(path, "HEAD", state, &mut GraphCache::default(), &RefVisibility::default());
+        |path, state| fast_forward_to_inner(path, "HEAD", state);
     get_rebase_todo_reports_not_open_for_an_unregistered_repo =>
         |path, state| get_rebase_todo_inner(path, &RebasePreviewTarget::Branch { ref_name: "refs/heads/main".into() }, state);
     delete_branch_reports_not_open_for_an_unregistered_repo =>
-        |path, state| delete_branch_inner(path, "feature", None, &Deletions::default(), state, &mut GraphCache::default(), &RefVisibility::default());
+        |path, state| delete_branch_inner(path, "feature", None, &Deletions::default(), state);
     restore_branch_reports_not_open_for_an_unregistered_repo =>
-        |path, state| restore_branch_inner(path, 1, None, &Deletions::default(), state, &mut GraphCache::default(), &RefVisibility::default());
+        |path, state| restore_branch_inner(path, 1, None, &Deletions::default(), state);
     redo_branch_delete_reports_not_open_for_an_unregistered_repo =>
-        |path, state| redo_branch_delete_inner(path, "feature", git2::Oid::ZERO_SHA1, &Deletions::default(), state, &mut GraphCache::default(), &RefVisibility::default());
+        |path, state| redo_branch_delete_inner(path, "feature", git2::Oid::ZERO_SHA1, &Deletions::default(), state);
     branch_hold_reports_not_open_for_an_unregistered_repo =>
         |path, state| branch_hold_inner(path, "feature", state);
     commits_only_on_branch_reports_not_open_for_an_unregistered_repo =>
         |path, state| commits_only_on_branch_inner(path, "feature", state);
     rename_branch_reports_not_open_for_an_unregistered_repo =>
-        |path, state| rename_branch_inner(path, "feature", "renamed", state, &mut GraphCache::default(), &RefVisibility::default());
+        |path, state| rename_branch_inner(path, "feature", "renamed", state);
     checkout_branch_reports_not_open_for_an_unregistered_repo =>
-        |path, state| checkout_branch_inner(path, "feature", state, &mut GraphCache::default(), &RefVisibility::default());
+        |path, state| checkout_branch_inner(path, "feature", state);
     create_branch_reports_not_open_for_an_unregistered_repo =>
-        |path, state| create_branch_inner(path, "feature", None, state, &mut GraphCache::default(), &RefVisibility::default());
+        |path, state| create_branch_inner(path, "feature", None, state);
     checkout_remote_branch_reports_not_open_for_an_unregistered_repo =>
-        |path, state| checkout_remote_branch_inner(path, "refs/remotes/origin/feature", state, &mut GraphCache::default(), &RefVisibility::default());
+        |path, state| checkout_remote_branch_inner(path, "refs/remotes/origin/feature", state);
     checkout_commit_reports_not_open_for_an_unregistered_repo =>
         |path, state| checkout_commit_inner(path, "HEAD", state);
     create_tag_reports_not_open_for_an_unregistered_repo =>

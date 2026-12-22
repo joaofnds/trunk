@@ -15,6 +15,7 @@ mod rendering;
 mod tokens;
 mod word_merge;
 
+use super::on_repository;
 use std::collections::HashMap;
 use std::sync::Mutex;
 
@@ -137,8 +138,7 @@ fn diff_cache_key(
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
+/// Answers a failure as the JSON the frontend parses.
 ///
 /// # Panics
 ///
@@ -174,23 +174,20 @@ pub async fn render_markdown_diff(
     }
 
     let state_map = state.snapshot();
-    let diff = activity
-        .spawn_blocking(move || {
-            render_markdown_diff_from_state(
-                &path,
-                &asset_repo,
-                &file_path,
-                old_path.as_deref(),
-                &before_rev,
-                &after_rev,
-                ignore_whitespace,
-                context_lines,
-                &state_map,
-            )
-        })
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())?;
+    let diff = on_repository::blocking(&activity, move || {
+        render_markdown_diff_from_state(
+            &path,
+            &asset_repo,
+            &file_path,
+            old_path.as_deref(),
+            &before_rev,
+            &after_rev,
+            ignore_whitespace,
+            context_lines,
+            &state_map,
+        )
+    })
+    .await?;
 
     if let Some(key) = cache_key {
         cache_put(&mut cache.0.lock().unwrap(), key, diff.clone());
