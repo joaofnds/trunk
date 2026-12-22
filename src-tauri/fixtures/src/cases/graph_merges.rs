@@ -35,7 +35,7 @@ pub const CASE: Case = Case {
     build,
 };
 
-fn day(n: i64) -> Signature {
+const fn day(n: i64) -> Signature {
     QA.at(BASE_SECS + n * DAY_SECS)
 }
 

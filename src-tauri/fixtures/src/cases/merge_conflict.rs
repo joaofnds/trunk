@@ -1,6 +1,8 @@
-//! Case 08: a merge left stopped with five conflicting lines in three regions of one long
-//! file, so the merge editor's header bars can be compared against each other.
-//! Its commits are dated in UTC, so the build does not depend on the machine's time zone.
+//! Case 08: a merge left stopped with five conflicting lines in one long file.
+//!
+//! They are in three regions, so the merge editor's header bars can be compared against
+//! each other. Its commits are dated in UTC, so the build does not depend on the machine's
+//! time zone.
 
 use std::path::Path;
 

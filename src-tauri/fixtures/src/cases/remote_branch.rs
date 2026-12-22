@@ -1,7 +1,8 @@
-//! Case 07: the checkout and create-branch walk against a real origin carrying two
-//! remote-only branches, with an uncommitted edit to a tracked file none of the
-//! branches touch. Its commits are dated in UTC, so the build does not depend on the
-//! machine's time zone.
+//! Case 07: the checkout and create-branch walk against a real origin.
+//!
+//! The origin carries two remote-only branches, and the working tree an uncommitted edit
+//! to a tracked file none of the branches touch. Its commits are dated in UTC, so the
+//! build does not depend on the machine's time zone.
 
 use std::path::Path;
 
@@ -47,7 +48,7 @@ impl Walk {
 fn build(out: &Path) {
     let dest = out.join("remote-branch");
     let origin = dest.join("origin.git");
-    init_bare(&origin, Some("main"));
+    drop(init_bare(&origin, Some("main")));
     let mut repo = Repo::init(&dest.join("repo"), "main", QA);
     repo.remote_add("origin", &origin);
     let mut walk = Walk {
@@ -95,7 +96,7 @@ fn build(out: &Path) {
 /// The walk's instructions: each of the seven routes that creates or checks out a
 /// branch, over an uncommitted edit none of the branches touch, then each route that
 /// moves the tree over an edit they do.
-const WALKTHROUGH: &str = r##"# Checking out and creating branches over uncommitted changes: manual walk
+const WALKTHROUGH: &str = r#"# Checking out and creating branches over uncommitted changes: manual walk
 
 Open the repo at `repo/` in Trunk. `just dev-app` builds a debug app you can drive
 and screenshot (docs/build-environment.md).
@@ -166,4 +167,4 @@ Re-run the builder (`just fixtures 07-remote-branch`) before another pass. A use
 fixture has lost the README edit, already holds the branches the walk creates, and
 checks out the existing local branch where a remote one is double-clicked, so a
 second pass would not exercise the same routes.
-"##;
+"#;

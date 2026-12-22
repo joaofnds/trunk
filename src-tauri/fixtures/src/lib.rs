@@ -2,6 +2,11 @@
 //! repositories with. Every repository is build output of a case module; the byte-level
 //! acceptance for each case is the fingerprint oracle under `oracle/`.
 
+#![expect(
+    clippy::missing_panics_doc,
+    reason = "every builder here panics on a git error, since a fixture that cannot be built is broken"
+)]
+
 use std::sync::Once;
 
 use git2::ConfigLevel;
@@ -12,8 +17,9 @@ pub mod repo;
 
 static ISOLATED: Once = Once::new();
 
-/// Blank libgit2's global, XDG, system and ProgramData config search paths, so nothing in
-/// the operator's `~/.gitconfig` can reach a fixture. libgit2 ignores `GIT_CONFIG_GLOBAL`
+/// Blank libgit2's global, XDG, system and `ProgramData` config search paths.
+///
+/// Nothing in the operator's `~/.gitconfig` can then reach a fixture. libgit2 ignores `GIT_CONFIG_GLOBAL`
 /// and locates the global file through `HOME`; blanking the search paths is the isolation
 /// that works.
 ///

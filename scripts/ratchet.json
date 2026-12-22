@@ -37,7 +37,7 @@
 		"src/lib/store.test.ts": 1
 	},
 	"comment-citations": {
-		"src-tauri/fixtures/src/cases/deep_history.rs": 3,
+		"src-tauri/fixtures/src/cases/deep_history.rs": 1,
 		"src-tauri/fixtures/src/cases/snapshot_impostor.rs": 1,
 		"src-tauri/fixtures/src/cases/staging_ignore_ws.rs": 1,
 		"src-tauri/git/src/diff.rs": 2,
@@ -65,5 +65,19 @@
 		"src/components/diff/RenderedDiff.svelte": 6,
 		"src/lib/active-lanes.ts": 1,
 		"src/lib/compare-select.ts": 1
+	},
+	"clock-reads": {
+		"src-tauri/review/src/reviewdb/mod.rs": 1,
+		"src-tauri/review/src/reviewdb/poll.rs": 1,
+		"src-tauri/src/background_fetch.rs": 2,
+		"src-tauri/src/commands/merge_editor/highlighting.rs": 1,
+		"src-tauri/src/commands/merge_editor/save/conversion.rs": 2,
+		"src-tauri/src/drive/mod.rs": 4,
+		"src-tauri/src/machines/deadline.rs": 2,
+		"src-tauri/src/serve/last_exit.rs": 1,
+		"src-tauri/src/serve/mod.rs": 3,
+		"src-tauri/src/serve/refusals.rs": 1,
+		"src-tauri/src/watcher.rs": 1,
+		"src-tauri/src/word_spans.rs": 8
 	}
 }

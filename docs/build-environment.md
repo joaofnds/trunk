@@ -73,9 +73,8 @@ next. Two things keep them identical:
 - **An rlib-only lib.** With `staticlib` or `cdylib` in its `crate-type`, cargo
   drops the hash from the lib's file names. The dev build, the test build
   (`test-util` on) and the bundle build then share one copy of `trunk`, and each
-  switch recompiled it: 7s going from `just check` to `just dev`. Nothing checks
-  this one. The comment on `crate-type` in `src-tauri/Cargo.toml` is all that
-  stands against re-adding them, which Tauri's mobile setup does.
+  switch recompiled it: 7s going from `just check` to `just dev`. Tauri's mobile
+  setup adds them back, and `just crate-parity` refuses that.
 
 One switch still costs a `trunk` recompile, about 7s, and only `trunk`. The
 `trunk` build script reruns when `TAURI_CONFIG` changes. `just dev` and `just

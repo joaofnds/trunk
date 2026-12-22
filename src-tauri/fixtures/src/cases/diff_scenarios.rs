@@ -1,7 +1,9 @@
-//! Case 02: one diff-rendering scenario per commit. Each commit's subject names the
-//! scenario and its body says what the diff views should show; the working tree ends
-//! with one staged and two unstaged edits.
+//! Case 02: one diff-rendering scenario per commit.
+//!
+//! Each commit's subject names the scenario and its body says what the diff views should
+//! show; the working tree ends with one staged and two unstaged edits.
 
+use std::fmt::Write as _;
 use std::path::Path;
 
 use super::Case;
@@ -108,12 +110,15 @@ const BLUE_PNG: &[u8] = &[
 
 fn minified_css() -> String {
     let sides = ["top", "right", "bottom", "left"];
-    let rules: String = (0..12)
-        .map(|n| {
-            let side = sides[n % 4];
-            format!("margin-{side}:0;padding-{side}:{n}px;border-{side}:1px solid #aabbcc;")
-        })
-        .collect();
+    let mut rules = String::new();
+    for n in 0..12 {
+        let side = sides[n % 4];
+        write!(
+            rules,
+            "margin-{side}:0;padding-{side}:{n}px;border-{side}:1px solid #aabbcc;"
+        )
+        .expect("writing to a String cannot fail");
+    }
 
     format!(".hero{{{rules}color:#112233;background:#445566;}}")
 }
@@ -159,7 +164,7 @@ fn build(out: &Path) {
 fn base_files(s: &mut Scenarios) {
     s.write(
         "SCENARIO.md",
-        r##"# Case 6 — Diff rendering scenarios
+        r"# Case 6 — Diff rendering scenarios
 
 One scenario per commit. Open this repo in Trunk, select a commit, open its
 file, and check the commit body's expectation in the named view. Code
@@ -173,12 +178,12 @@ The working tree ends dirty on purpose:
 - unstaged: `code/metrics.rs` (one call) and `docs/guide.md` (one word)
 
 Reset with `./build 02-diff-scenarios` from the repository root.
-"##,
+",
     );
 
     s.write(
         "code/metrics.rs",
-        r##"pub struct Metrics {
+        r"pub struct Metrics {
     samples: Vec<f64>,
     scale: u32,
 }
@@ -200,12 +205,12 @@ impl Metrics {
         sum / self.samples.len() as f64
     }
 }
-"##,
+",
     );
 
     s.write(
         "code/client.ts",
-        r##"import { endpoint, request } from "./http";
+        r#"import { endpoint, request } from "./http";
 
 export function fetchUser(id: string): Promise<Response> {
   const a = endpoint(1);
@@ -215,7 +220,7 @@ export function fetchUser(id: string): Promise<Response> {
 }
 
 export const banner = "café aberto — bem-vindo, chef 👨‍🍳";
-"##,
+"#,
     );
 
     s.write(
@@ -246,7 +251,7 @@ func handleUsers(w http.ResponseWriter, r *http.Request) {
 
     s.write(
         "code/report.py",
-        r##"def summary(rows):
+        r#"def summary(rows):
     """Collect the totals for the daily report. Each row carries an amount
     and a currency, and the totals accumulate per currency so mixed rows
     never add up across currencies by accident."""
@@ -254,12 +259,12 @@ func handleUsers(w http.ResponseWriter, r *http.Request) {
     for row in rows:
         totals[row.currency] = totals.get(row.currency, 0) + row.amount
     return totals
-"##,
+"#,
     );
 
     s.write(
         "code/config.yaml",
-        r##"# Server section: bind address and request handling.
+        r"# Server section: bind address and request handling.
 # Timeouts apply per request, not per connection.
 server:
   host: 0.0.0.0
@@ -278,7 +283,7 @@ limits:
   max_connections: 512
   burst: 64
   window_seconds: 60
-"##,
+",
     );
 
     s.write(
@@ -291,7 +296,7 @@ limits:
 
     s.write(
         "docs/guide.md",
-        r##"# Guide
+        r"# Guide
 
 Keep file names, symbols, and code out of the reply. They only say where
 something is, and the reader would have to open a file to follow them. Say
@@ -308,12 +313,12 @@ consequence comes first, stated as what it would have cost.
 The quick brown fox jumps over the lazy dog near the river bank today, while
 the server configuration lives in a YAML file loaded at startup by the daemon
 and metrics accumulate quietly in the background.
-"##,
+",
     );
 
     s.write(
         "docs/reference.md",
-        r##"# Reference
+        r#"# Reference
 
 ## Verdicts
 
@@ -366,12 +371,12 @@ Steps to reproduce:
 
 > The quote block stays calm and unchanged while everything around it moves,
 > until the day it too gets edited.
-"##,
+"#,
     );
 
     s.write(
         "docs/i18n.md",
-        r##"# Internacionalização
+        r"# Internacionalização
 
 A configuração é lida uma única vez na inicialização, e as alterações feitas
 depois disso só têm efeito após o reinício do serviço — não há recarga quente.
@@ -387,7 +392,7 @@ Uma lista dentro de um bloco de código:
 - primeiro item
 - segundo item
 ```
-"##,
+",
     );
 }
 
@@ -733,9 +738,11 @@ fn structural_scenarios(s: &mut Scenarios) {
     );
     s.write_bytes("assets/blob.bin", &blob_bytes());
     s.write_bytes("assets/icon.png", RED_PNG);
-    let generated: String = (1..=8000)
-        .map(|n| format!("line {n:05}: a steady unchanged payload row\n"))
-        .collect();
+    let mut generated = String::new();
+    for n in 1..=8000 {
+        writeln!(generated, "line {n:05}: a steady unchanged payload row")
+            .expect("writing to a String cannot fail");
+    }
     s.write("code/generated.txt", &generated);
     s.write(
         "docs/endings.txt",

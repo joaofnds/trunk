@@ -1,6 +1,7 @@
-//! Case 12: history deeper than the graph's page size, for the jumps that have to
-//! page commits in before they can land (TRUNK-137), and for what a rebuild does to
-//! the pages the user already scrolled through (TRUNK-133).
+//! Case 12: history deeper than the graph's page size.
+//!
+//! It is for the jumps that have to page commits in before they can land, and for what a
+//! rebuild does to the pages the user already scrolled through.
 //!
 //! The graph loads 200 rows at a time. Jumping to a commit below that boundary --
 //! from the branch sidebar, or from a search hit -- pages more history in until the

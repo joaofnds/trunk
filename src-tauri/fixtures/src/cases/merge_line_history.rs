@@ -1,7 +1,8 @@
-//! Case 14: a merge under way that deleted a line between lines the current branch
-//! keeps, so a line history pressed across the file reaches both sides of the merge
-//! and lists neither, while one pressed on the current branch's lines alone lists
-//! that branch's history.
+//! Case 14: a merge under way that deleted a line between lines the current branch keeps.
+//!
+//! A line history pressed across the file reaches both sides of the merge and lists
+//! neither, while one pressed on the current branch's lines alone lists that branch's
+//! history.
 
 use std::path::Path;
 

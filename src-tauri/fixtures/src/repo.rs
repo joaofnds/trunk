@@ -1,8 +1,8 @@
-//! The verbs the case modules are written in: one repository, driven imperatively, writing
-//! the same bytes the git binary wrote for the shell corpus (doc-45 §3 and §4). A verb
-//! panics on a git error: a fixture that cannot be built is a broken fixture, not a
-//! condition to handle.
+//! The verbs the case modules are written in: one repository, driven imperatively.
+//!
+//! Each writes the same bytes the git binary wrote for the shell corpus.
 
+use std::fmt::Write as _;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
@@ -13,7 +13,7 @@ use git2::{Buf, Commit, Odb, Oid, Repository, RepositoryInitOptions, Time};
 /// first.
 const AHEAD_OF_THE_DISK_BACKENDS: i32 = 3;
 
-const GITLINK_MODE: u32 = 0o160000;
+const GITLINK_MODE: u32 = 0o160_000;
 
 /// Who authors and commits: fixed per case so the author column is the same on every
 /// machine.
@@ -25,6 +25,7 @@ pub struct Identity {
 
 impl Identity {
     /// This identity at a pinned instant, UTC.
+    #[must_use]
     pub const fn at(self, secs: i64) -> Signature {
         Signature {
             identity: self,
@@ -42,11 +43,13 @@ pub struct Signature {
 }
 
 impl Signature {
-    pub fn identity(self) -> Identity {
+    #[must_use]
+    pub const fn identity(self) -> Identity {
         self.identity
     }
 
-    pub fn secs(self) -> i64 {
+    #[must_use]
+    pub const fn secs(self) -> i64 {
         self.secs
     }
 
@@ -85,7 +88,8 @@ pub struct Repo {
 
 impl Repo {
     /// `git init -q -b <initial_branch>` plus the identity in the repository config.
-    pub fn init(path: &Path, initial_branch: &str, identity: Identity) -> Repo {
+    #[must_use]
+    pub fn init(path: &Path, initial_branch: &str, identity: Identity) -> Self {
         let mut options = RepositoryInitOptions::new();
         options.initial_head(initial_branch);
         let repo = Repository::init_opts(path, &options).expect("init the repository");
@@ -94,13 +98,14 @@ impl Repo {
             .expect("an initialised repository has a workdir")
             .components()
             .collect::<PathBuf>();
-        let mut this = Repo { repo, workdir };
+        let mut this = Self { repo, workdir };
         this.config("user.name", identity.name);
         this.config("user.email", identity.email);
 
         this
     }
 
+    #[must_use]
     pub fn path(&self) -> &Path {
         &self.workdir
     }
@@ -532,15 +537,19 @@ impl Repo {
     }
 
     /// `git merge [--no-ff -m <msg>] <branch>` for a merge that conflicts and stops:
-    /// MERGE_HEAD, an index with unmerged stages, and markers reading `<<<<<<< HEAD` and
-    /// `>>>>>>> <branch>` as git writes them (doc-45 §3.3). libgit2's MERGE_MSG text and
-    /// MERGE_MODE differ from git's, so both are overwritten with git's bytes. AUTO_MERGE is
+    /// `MERGE_HEAD`, an index with unmerged stages, and markers reading `<<<<<<< HEAD` and
+    /// `>>>>>>> <branch>` as git writes them (doc-45 §3.3). libgit2's `MERGE_MSG` text and
+    /// `MERGE_MODE` differ from git's, so both are overwritten with git's bytes. `AUTO_MERGE` is
     /// git-only bookkeeping Trunk never reads and is not written. A merge that does not
     /// conflict is an error: the fixture asked for a stopped one.
     ///
     /// Without a message the subject is git's `Merge branch '<branch>'`, which git only
     /// writes that way for a local branch merged into main or master; any other shape
     /// panics rather than guess git's wording.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`MergeDidNotConflict`] when the merge went through.
     pub fn merge_stopped(
         &mut self,
         msg: Option<&str>,
@@ -569,7 +578,7 @@ impl Repo {
     }
 
     /// `git merge --no-commit --no-ff <branch>` for a merge that does not conflict: the
-    /// merged index and working tree, MERGE_HEAD, and git's MERGE_MSG and MERGE_MODE in
+    /// merged index and working tree, `MERGE_HEAD`, and git's `MERGE_MSG` and `MERGE_MODE` in
     /// place of libgit2's. A merge that conflicts panics, since that one is
     /// `merge_stopped`'s. The subject is spelled as `merge_stopped` spells it without a
     /// message, under the same refusal.
@@ -589,9 +598,9 @@ impl Repo {
         std::fs::write(self.repo.path().join("MERGE_MODE"), "no-ff").expect("write MERGE_MODE");
     }
 
-    /// Merges `branch` into the index and working tree with libgit2, leaving MERGE_HEAD,
+    /// Merges `branch` into the index and working tree with libgit2, leaving `MERGE_HEAD`,
     /// and returns the paths it conflicted in.
-    fn start_merge(&mut self, branch: &str) -> Vec<String> {
+    fn start_merge(&self, branch: &str) -> Vec<String> {
         let their = self.resolve(branch).id();
         let annotated = self
             .repo
@@ -612,6 +621,7 @@ impl Repo {
     /// The distinct conflicted paths, as `git diff --name-only --diff-filter=U` lists them:
     /// in git's index order, which is bytewise even where libgit2 sorts its index
     /// case-insensitively.
+    #[must_use]
     pub fn conflicted_paths(&self) -> Vec<String> {
         let index = self.index();
         let mut paths: Vec<String> = Vec::new();
@@ -667,7 +677,7 @@ impl Repo {
         index.write().expect("write the index");
         let head = self.head_commit().expect("a merge in progress has a HEAD");
         self.repo
-            .reset_default(Some(head.as_object()), [rel].iter())
+            .reset_default(Some(head.as_object()), std::iter::once(rel))
             .expect("unstage the file again");
     }
 
@@ -725,8 +735,7 @@ impl Repo {
                 .expect("find the index helper commit"),
         ];
 
-        let mut untracked = Vec::new();
-        if include_untracked {
+        let untracked = if include_untracked {
             let (commit, paths) = self.untracked_commit(&signature, &base);
             if let Some(commit) = commit {
                 parents.push(
@@ -735,8 +744,10 @@ impl Repo {
                         .expect("find the untracked helper commit"),
                 );
             }
-            untracked = paths;
-        }
+            paths
+        } else {
+            Vec::new()
+        };
 
         index
             .update_all(["*"], None)
@@ -755,7 +766,7 @@ impl Repo {
             "nothing to stash on {branch}: git makes no stash here, so the fixture is wrong"
         );
         let parent_refs: Vec<&Commit> = parents.iter().collect();
-        let message = format!("On {base_branch}: {msg}", base_branch = branch);
+        let message = format!("On {branch}: {msg}");
         let wip = self
             .repo
             .commit(
@@ -821,7 +832,12 @@ impl Repo {
             let (mode, bytes) = untracked_blob(&path);
             let blob = self.repo.blob(&bytes).expect("write the untracked blob");
             tree_index
-                .add(&index_entry(mode, blob, bytes.len() as u32, &rel))
+                .add(&index_entry(
+                    mode,
+                    blob,
+                    u32::try_from(bytes.len()).expect("a fixture file is under 4 GiB"),
+                    &rel,
+                ))
                 .expect("add the untracked file to the helper tree");
             paths.push(path);
         }
@@ -907,13 +923,13 @@ fn untracked_blob(path: &Path) -> (u32, Vec<u8>) {
     let metadata = std::fs::symlink_metadata(path).expect("stat the untracked path");
     if metadata.file_type().is_symlink() {
         let target = std::fs::read_link(path).expect("read the symlink target");
-        return (0o120000, target.as_os_str().as_encoded_bytes().to_vec());
+        return (0o120_000, target.as_os_str().as_encoded_bytes().to_vec());
     }
     let bytes = std::fs::read(path).expect("read the untracked file");
     let mode = if metadata.permissions().mode() & 0o111 != 0 {
-        0o100755
+        0o100_755
     } else {
-        0o100644
+        0o100_644
     };
 
     (mode, bytes)
@@ -939,6 +955,7 @@ fn index_entry(mode: u32, id: Oid, file_size: u32, path: &str) -> git2::IndexEnt
 
 /// `git init --bare [-b <initial_branch>] <path>`. Without a branch libgit2 names the
 /// unborn HEAD `master`, as git does with no `init.defaultBranch`.
+#[must_use]
 pub fn init_bare(path: &Path, initial_branch: Option<&str>) -> Repository {
     let mut options = RepositoryInitOptions::new();
     options.bare(true);
@@ -949,8 +966,9 @@ pub fn init_bare(path: &Path, initial_branch: Option<&str>) -> Repository {
     Repository::init_opts(path, &options).expect("init the bare repository")
 }
 
-/// `git clone --bare <src> <dst>`: a bare repository whose HEAD names the source's
-/// branch, its heads mirrored under `refs/heads/*`, every tag brought along, and only
+/// `git clone --bare <src> <dst>`.
+///
+/// A bare repository whose HEAD names the source's branch, its heads mirrored under `refs/heads/*`, every tag brought along, and only
 /// `remote.origin.url` in its config. libgit2's own bare clone puts the heads under
 /// `refs/remotes/origin/*` and writes a fetch refspec, so the clone is spelled out.
 pub fn clone_bare(src: &Path, dst: &Path) {
@@ -986,12 +1004,12 @@ fn head_branch_of(path: &str) -> Option<String> {
     target.strip_prefix("refs/heads/").map(str::to_owned)
 }
 
-/// git's MERGE_MSG for a stopped merge: the subject, a blank line, and the conflicted
+/// git's `MERGE_MSG` for a stopped merge: the subject, a blank line, and the conflicted
 /// paths under `# Conflicts:`, one tab-indented per line.
 fn merge_msg(subject: &str, conflicted: &[String]) -> String {
     let mut message = format!("{subject}\n\n# Conflicts:\n");
     for path in conflicted {
-        message.push_str(&format!("#\t{path}\n"));
+        writeln!(message, "#\t{path}").expect("writing to a String cannot fail");
     }
 
     message

@@ -42,7 +42,7 @@ pub const CASE: Case = Case {
     build,
 };
 
-fn day(n: i64) -> Signature {
+const fn day(n: i64) -> Signature {
     QA.at(BASE_SECS + n * DAY_SECS)
 }
 
@@ -345,7 +345,7 @@ fn build(out: &Path) {
 }
 
 /// The corpus README from the script's heredoc, its rebuild line naming the recipe.
-const README: &str = r##"# Stash-vs-WIP lane placement — QA fixtures
+const README: &str = r#"# Stash-vs-WIP lane placement — QA fixtures
 
 Regenerate at any time with `just fixtures 06-stash-lanes`. Every repo is rebuilt
 from scratch, so edit them freely.
@@ -491,4 +491,4 @@ which dumps each row's column, colour, flags and edges to one file per repo — 
 same shape the integration tests in `src-tauri/tests/test_graph.rs` assert on.
 Capture a run before a change and one after, then `diff -r` the two directories to
 see exactly which fixtures moved.
-"##;
+"#;

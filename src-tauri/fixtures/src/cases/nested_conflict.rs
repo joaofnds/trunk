@@ -1,6 +1,8 @@
-//! Case 10: a merge stopped across four directory levels, plus one file git calls
-//! resolved that still holds diff3 markers. No generator survived for the original, so
-//! each commit's tree is replayed from the snapshots under content/nested-conflict.
+//! Case 10: a merge stopped across four directory levels.
+//!
+//! One more file git calls resolved still holds diff3 markers. No generator survived for
+//! the original, so each commit's tree is replayed from the snapshots under
+//! content/nested-conflict.
 
 use std::path::{Path, PathBuf};
 
@@ -22,7 +24,7 @@ pub const CASE: Case = Case {
     build,
 };
 
-fn day(n: i64) -> Signature {
+const fn day(n: i64) -> Signature {
     FIXTURE.at(BASE_SECS + n * DAY_SECS)
 }
 
@@ -167,10 +169,10 @@ fn build(out: &Path) {
     repo.write("SCENARIO.md", &format!("{}\n", scenario(conflicted)));
 }
 
-/// The scenario, verbatim from the script; fixture_scenario adds the final newline.
+/// The scenario, verbatim from the script; `fixture_scenario` adds the final newline.
 fn scenario(conflicted: usize) -> String {
     format!(
-        r##"# Nested conflict — a stopped merge across a deep tree
+        r"# Nested conflict — a stopped merge across a deep tree
 
 The repository is **left mid-merge on purpose**. Opening it should land you in
 the conflicted state directly, with no action needed first.
@@ -195,6 +197,6 @@ currency and timezone-aware dates; `feature/refactor-nested-modules` added
 locale parameters, session management and new roles to the same functions.
 
 Rebuild at any time with `just fixtures nested-conflict`, which also
-resets a partly-resolved merge back to the stopped state."##
+resets a partly-resolved merge back to the stopped state."
     )
 }

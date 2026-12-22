@@ -2,6 +2,7 @@
 // shows up as dead_code in the others. This is shared by design.
 #![allow(dead_code)]
 
+use std::fmt::Write as _;
 use std::path::Path;
 use std::process::{Command, Output};
 
@@ -50,25 +51,29 @@ pub fn report(expected: &str, actual: &str) -> String {
         if want == got {
             continue;
         }
-        out.push_str(&format!("  {}\n", want.0));
+        writeln!(out, "  {}", want.0).unwrap();
         let longest = want.1.len().max(got.1.len());
         for i in 0..longest {
             let (w, g) = (want.1.get(i), got.1.get(i));
             if w != g {
-                out.push_str(&format!(
-                    "    expected: {}\n    actual:   {}\n",
+                writeln!(
+                    out,
+                    "    expected: {}\n    actual:   {}",
                     w.map_or("<none>", String::as_str),
                     g.map_or("<none>", String::as_str)
-                ));
+                )
+                .unwrap();
             }
         }
     }
     if expected.len() != actual.len() {
-        out.push_str(&format!(
-            "  expected {} blocks, got {}\n",
+        writeln!(
+            out,
+            "  expected {} blocks, got {}",
             expected.len(),
             actual.len()
-        ));
+        )
+        .unwrap();
     }
 
     out

@@ -1,7 +1,8 @@
-//! Case 09: every graph shape at once. Eighteen branches, five tags of both kinds, three
-//! stashes, an orphan root, a criss-cross merge, a fast-forward, and a dirty worktree.
-//! A running day counter advances after every commit, merge and stash, and the annotated
-//! tags read it as it stands.
+//! Case 09: every graph shape at once.
+//!
+//! Eighteen branches, five tags of both kinds, three stashes, an orphan root, a
+//! criss-cross merge, a fast-forward, and a dirty worktree. A running day counter advances
+//! after every commit, merge and stash, and the annotated tags read it as it stands.
 
 use std::path::Path;
 
@@ -29,11 +30,11 @@ struct Sink {
 }
 
 impl Sink {
-    fn now(&self) -> Signature {
+    const fn now(&self) -> Signature {
         FIXTURE.at(BASE_SECS + self.day * DAY_SECS)
     }
 
-    /// `commit <file> <content> <message>`: fixture_write, then a commit of that path.
+    /// `commit <file> <content> <message>`: `fixture_write`, then a commit of that path.
     fn commit(&mut self, file: &str, content: &str, msg: &str) {
         self.repo.write(file, &format!("{content}\n"));
         self.repo.add(&[file]);
@@ -318,8 +319,8 @@ fn append(repo: &mut Repo, rel: &str, text: &str) {
     repo.write(rel, &content);
 }
 
-/// The scenario, verbatim from the script; fixture_scenario adds the final newline.
-const SCENARIO: &str = r##"# Kitchen sink — every graph shape in one repository
+/// The scenario, verbatim from the script; `fixture_scenario` adds the final newline.
+const SCENARIO: &str = r"# Kitchen sink — every graph shape in one repository
 
 The widest fixture in the corpus. Open it to look at lane allocation, edge
 routing, ref pills and colouring all under pressure at once. When you want to
@@ -344,4 +345,4 @@ What is in here, and what each part is for:
 | Dirty worktree | `CHANGELOG.md` staged, `src/uncommitted.ts` untracked |
 
 Rebuild at any time with `just fixtures kitchen-sink`. The repo is
-disposable — edit it freely."##;
+disposable — edit it freely.";

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	breaches,
 	citationsIn,
+	clockReadsIn,
 	isProduction,
 	ownModuleMocksIn,
 } from "./ratchet.js";
@@ -75,6 +76,34 @@ describe("citationsIn", () => {
 		`;
 
 		expect(citationsIn(source)).toBe(0);
+	});
+});
+
+describe("clockReadsIn", () => {
+	it("counts each read of a clock and each sleep", () => {
+		const source = `
+			let started = std::time::Instant::now();
+			let at = SystemTime::now();
+			std::thread::sleep(wait);
+			let again = Instant::now;
+		`;
+
+		expect(clockReadsIn(source)).toBe(4);
+	});
+
+	it("leaves out a wait on a channel with a deadline", () => {
+		expect(clockReadsIn("answer.recv_timeout(DEADLINE)")).toBe(0);
+	});
+
+	it("leaves out the unit tests at the end of a Rust file", () => {
+		const source = `
+			#[cfg(test)]
+			mod tests {
+				let started = Instant::now();
+			}
+		`;
+
+		expect(clockReadsIn(source)).toBe(0);
 	});
 });
 

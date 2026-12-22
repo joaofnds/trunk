@@ -29,6 +29,13 @@ const RULES: readonly Rule[] = [
 		covers: isProduction,
 		count: citationsIn,
 	},
+	{
+		name: "clock-reads",
+		why: "Code that reads the clock or sleeps makes its test wait in real time. Take the time as an argument, or wait on a channel with a deadline. The watch and terminal crates refuse both through clippy.",
+		covers: (path) =>
+			isProduction(path) && /^src-tauri\/(?:(?:git|review)\/)?src\//.test(path),
+		count: clockReadsIn,
+	},
 ];
 
 const MOCK_OF_OWN_MODULE =
@@ -36,6 +43,7 @@ const MOCK_OF_OWN_MODULE =
 const COMMENTS = /<!--[\s\S]*?-->|\/\*[\s\S]*?\*\/|(?<!:)\/\/.*/g;
 const CITATIONS =
 	/\bTRUNK-\d+|(?<![\w/])\/tmp\/|\b[\w-]+\.(?:rs|ts|svelte|css|md):\d+/g;
+const CLOCK_READ = /\b(?:Instant::now|SystemTime::now|thread::sleep)\b/g;
 const RUST_UNIT_TESTS = /#\[cfg\(test\)\]\s*mod tests \{[\s\S]*/;
 
 export function ownModuleMocksIn(source: string): number {
@@ -46,6 +54,10 @@ export function citationsIn(source: string): number {
 	const comments = source.replace(RUST_UNIT_TESTS, "").match(COMMENTS) ?? [];
 
 	return comments.flatMap((comment) => comment.match(CITATIONS) ?? []).length;
+}
+
+export function clockReadsIn(source: string): number {
+	return source.replace(RUST_UNIT_TESTS, "").match(CLOCK_READ)?.length ?? 0;
 }
 
 export function isProduction(path: string): boolean {

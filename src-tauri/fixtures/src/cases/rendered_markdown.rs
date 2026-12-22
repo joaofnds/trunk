@@ -1,6 +1,7 @@
-//! Case 11: the rendered-markdown diff defects, one commit pair each: an unchanged image
-//! beside changed words, a markup-only edit, the fold inside a list and inside a
-//! blockquote, a quote that stops being a container, and a task list.
+//! Case 11: the rendered-markdown diff defects, one commit pair each.
+//!
+//! An unchanged image beside changed words, a markup-only edit, the fold inside a list and
+//! inside a blockquote, a quote that stops being a container, and a task list.
 
 use std::path::Path;
 
@@ -30,7 +31,7 @@ const BADGE_PNG: &[u8] = &[
     0x06, 0xc5, 0x31, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 ];
 
-fn day(n: i64) -> Signature {
+const fn day(n: i64) -> Signature {
     FIXTURE.at(BASE_SECS + n * DAY_SECS)
 }
 
@@ -104,73 +105,69 @@ fn build(out: &Path) {
     fixture_write(
         &mut repo,
         "README.md",
-        r##"# Project
+        r"# Project
 
 ![badge](badge.png) A caption that will change, beside a badge that will not.
 
 The paragraph below is here so the file has more than one block.
-"##,
+",
     );
-    fixture_commit(&mut repo, 0, r##"docs: add a readme with a badge"##);
+    fixture_commit(&mut repo, 0, r"docs: add a readme with a badge");
     fixture_write(
         &mut repo,
         "README.md",
-        r##"# Project
+        r"# Project
 
 ![badge](badge.png) A caption that has now changed, beside a badge that did not.
 
 The paragraph below is here so the file has more than one block.
-"##,
+",
     );
     fixture_commit(
         &mut repo,
         1,
-        r##"docs: reword the caption beside the badge
+        r"docs: reword the caption beside the badge
 
 Rendered view: the caption's words are marked, and the badge is NOT.
 A struck-through badge duplicated beside itself is the defect (TRUNK-102).
-The image renders once, unmarked."##,
+The image renders once, unmarked.",
     );
     fixture_write(
         &mut repo,
         "CHECKLIST.md",
-        r##"# Checklist
+        r"# Checklist
 
 - run the **full** suite before pushing
 - update the changelog
 - tag the release
-"##,
+",
     );
-    fixture_commit(
-        &mut repo,
-        2,
-        r##"docs: add a checklist with one bold phrase"##,
-    );
+    fixture_commit(&mut repo, 2, r"docs: add a checklist with one bold phrase");
     fixture_write(
         &mut repo,
         "CHECKLIST.md",
-        r##"# Checklist
+        r"# Checklist
 
 - run the full suite before pushing
 - update the changelog
 - tag the release
-"##,
+",
     );
     fixture_commit(
         &mut repo,
         3,
-        r##"docs: unbold a phrase, formatting only
+        r"docs: unbold a phrase, formatting only
 
 Rendered view: the first item carries a tint saying it changed, and NO
 del/ins word marks, since no visible word changed. A plain list that reads
-identically to an unchanged one is the defect (TRUNK-101)."##,
+identically to an unchanged one is the defect (TRUNK-101).",
     );
     fixture_write(
         &mut repo,
         "STEPS.md",
         &format!("# Steps\n\n{}", long_list(9, "with **emphasis** here", "")),
     );
-    fixture_commit(&mut repo, 4, r##"docs: add a twenty-step list"##);
+    fixture_commit(&mut repo, 4, r"docs: add a twenty-step list");
     fixture_write(
         &mut repo,
         "STEPS.md",
@@ -179,11 +176,11 @@ identically to an unchanged one is the defect (TRUNK-101)."##,
     fixture_commit(
         &mut repo,
         5,
-        r##"docs: unbold one step of twenty
+        r"docs: unbold one step of twenty
 
 Rendered view: the list folds, and step 9 survives the fold carrying its
 tint. A fold that hides the one changed item shows the reader an unmarked
-list in the default view, which is the defect."##,
+list in the default view, which is the defect.",
     );
     fixture_write(
         &mut repo,
@@ -196,7 +193,7 @@ list in the default view, which is the defect."##,
     fixture_commit(
         &mut repo,
         6,
-        r##"docs: add a twenty-item list inside a blockquote"##,
+        r"docs: add a twenty-item list inside a blockquote",
     );
     fixture_write(
         &mut repo,
@@ -206,46 +203,46 @@ list in the default view, which is the defect."##,
     fixture_commit(
         &mut repo,
         7,
-        r##"docs: edit one item of a quoted list
+        r"docs: edit one item of a quoted list
 
 Rendered view: the quoted list FOLDS, like the same list unquoted, and the
 changed item's words are marked. Twenty quoted items rendered whole is the
-defect (TRUNK-103) — a reader should not scan them all to find one edit."##,
+defect (TRUNK-103) — a reader should not scan them all to find one edit.",
     );
     fixture_write(
         &mut repo,
         "GAINED.md",
-        r##"# Gained a paragraph
+        r"# Gained a paragraph
 
 > - one
 > - two
-"##,
+",
     );
-    fixture_commit(&mut repo, 8, r##"docs: add a short quoted list"##);
+    fixture_commit(&mut repo, 8, r"docs: add a short quoted list");
     fixture_write(
         &mut repo,
         "GAINED.md",
-        r##"# Gained a paragraph
+        r"# Gained a paragraph
 
 > - one
 > - two
 >
 > and a closing thought
-"##,
+",
     );
     fixture_commit(
         &mut repo,
         9,
-        r##"docs: append a paragraph to a quoted list
+        r"docs: append a paragraph to a quoted list
 
 Rendered view: BOTH sides are on screen. The after side showing nothing at
 all is the defect — the quote stops being a container, and a diff that reads
-one side's structure for both blanks the new content."##,
+one side's structure for both blanks the new content.",
     );
     fixture_write(
         &mut repo,
         "STABLE.md",
-        r##"# Stable
+        r"# Stable
 
 > A quoted paragraph of prose, which is not a container and must keep the
 > whole-fragment path it has always taken.
@@ -255,17 +252,13 @@ across two lines without changing a word.
 
 - alpha
 - beta
-"##,
+",
     );
-    fixture_commit(
-        &mut repo,
-        10,
-        r##"docs: add the shapes that must not change"##,
-    );
+    fixture_commit(&mut repo, 10, r"docs: add the shapes that must not change");
     fixture_write(
         &mut repo,
         "STABLE.md",
-        r##"# Stable
+        r"# Stable
 
 > A quoted paragraph of prose, which is not a container and must keep the
 > whole-fragment path it has always chosen.
@@ -274,12 +267,12 @@ A list item whose source wraps across two lines without changing a word.
 
 - alpha
 - beta
-"##,
+",
     );
     fixture_commit(
         &mut repo,
         11,
-        r##"docs: edit quoted prose and rewrap a paragraph
+        r"docs: edit quoted prose and rewrap a paragraph
 
 Rendered view, two things at once.
 
@@ -291,12 +284,12 @@ and the before/after PAIR renders, both copies washed, with the note
 'Reflowed but renders identically' under them. Two identical-looking copies
 plus that note is CORRECT: the note is what tells the reader why they read
 the same. What would be wrong is a del/ins mark on a word, or the note
-missing so the two copies say nothing."##,
+missing so the two copies say nothing.",
     );
     fixture_write(
         &mut repo,
         "HTMLBLOCK.md",
-        r##"# Wrapped in raw HTML
+        r"# Wrapped in raw HTML
 
 <details>
 <summary>An expandable section</summary>
@@ -305,13 +298,13 @@ It is wrapped in tags the renderer refuses to emit.
 </details>
 
 A closing paragraph outside the block.
-"##,
+",
     );
-    fixture_commit(&mut repo, 12, r##"docs: add a raw-HTML section"##);
+    fixture_commit(&mut repo, 12, r"docs: add a raw-HTML section");
     fixture_write(
         &mut repo,
         "HTMLBLOCK.md",
-        r##"# Wrapped in raw HTML
+        r"# Wrapped in raw HTML
 
 <details>
 <summary>An expandable section</summary>
@@ -320,12 +313,12 @@ It is wrapped in tags the renderer will not emit.
 </details>
 
 A closing paragraph outside the block.
-"##,
+",
     );
     fixture_commit(
         &mut repo,
         13,
-        r##"docs: edit prose inside a raw-HTML block
+        r"docs: edit prose inside a raw-HTML block
 
 Rendered view: the block's SOURCE is on screen, both sides, as a code block.
 
@@ -333,37 +326,37 @@ Sanitization strips raw HTML by design, so this block renders to nothing at
 all. Showing the source is what puts the change in front of the reader. An
 empty tinted block is the defect, and an empty block under the note
 'Reflowed - renders identically' is the same defect stating the opposite of
-the truth: the content is exactly what changed."##,
+the truth: the content is exactly what changed.",
     );
     fixture_write(
         &mut repo,
         "TASKS.md",
-        r##"# Tasks
+        r"# Tasks
 
 - [ ] draft the release notes
 - [x] run the suite
 - [ ] tag the release
-"##,
+",
     );
-    fixture_commit(&mut repo, 14, r##"docs: add a task list"##);
+    fixture_commit(&mut repo, 14, r"docs: add a task list");
     fixture_write(
         &mut repo,
         "TASKS.md",
-        r##"# Tasks
+        r"# Tasks
 
 - [ ] draft the release notes carefully
 - [x] run the suite
 - [ ] tag the release
-"##,
+",
     );
     fixture_commit(
         &mut repo,
         15,
-        r##"docs: edit one item of a task list
+        r"docs: edit one item of a task list
 
 Rendered view: the first item's added word is marked, and the checkboxes
 render on every item. No mark anywhere, or a missing merged copy, is the
-defect (TRUNK-112) — a task item is an ordinary list item to the reader."##,
+defect (TRUNK-112) — a task item is an ordinary list item to the reader.",
     );
     fixture_write(
         &mut repo,
@@ -377,7 +370,7 @@ defect (TRUNK-112) — a task item is an ordinary list item to the reader."##,
     fixture_commit(
         &mut repo,
         16,
-        r##"docs: add a paragraph far from a twenty-item list"##,
+        r"docs: add a paragraph far from a twenty-item list",
     );
     fixture_write(
         &mut repo,
@@ -391,13 +384,13 @@ defect (TRUNK-112) — a task item is an ordinary list item to the reader."##,
     fixture_commit(
         &mut repo,
         17,
-        r##"docs: edit a list item far from an unrelated paragraph
+        r"docs: edit a list item far from an unrelated paragraph
 
 Rendered view: hunk mode hides the paragraph, the same as source mode. Both
 measure distance to the changed LINE, not to the whole changed block's span
 (TRUNK-144, doc-60 finding F3). The paragraph on screen in hunk mode is the
 defect — it sits more than three source lines from the one changed line, so
-neither mode should show it."##,
+neither mode should show it.",
     );
     fixture_write(
         &mut repo,
@@ -414,7 +407,7 @@ neither mode should show it."##,
     fixture_commit(
         &mut repo,
         18,
-        r##"docs: add a heading, filler prose, then a twenty-item list"##,
+        r"docs: add a heading, filler prose, then a twenty-item list",
     );
     fixture_write(
         &mut repo,
@@ -431,13 +424,13 @@ neither mode should show it."##,
     fixture_commit(
         &mut repo,
         19,
-        r##"docs: edit one item of a list far below a heading
+        r"docs: edit one item of a list far below a heading
 
 Rendered view: the heading '# Severity' stays on screen as context even though
 it sits far outside the change's context window — the heading exception
 (João, 2026-09-07, TRUNK-144 AC #9). Every filler sentence between the heading
 and the list folds away: none of them is within three source lines of the
-changed line, and only the heading itself is exempt from that rule."##,
+changed line, and only the heading itself is exempt from that rule.",
     );
     fixture_write(
         &mut repo,
@@ -447,7 +440,7 @@ changed line, and only the heading itself is exempt from that rule."##,
             two_far_changes("before first", "before second")
         ),
     );
-    fixture_commit(&mut repo, 20, r##"docs: add a thirty-item list"##);
+    fixture_commit(&mut repo, 20, r"docs: add a thirty-item list");
     fixture_write(
         &mut repo,
         "TWOGAPS.md",
@@ -459,12 +452,12 @@ changed line, and only the heading itself is exempt from that rule."##,
     fixture_commit(
         &mut repo,
         21,
-        r##"docs: edit two list items far enough apart to leave a gap between them
+        r"docs: edit two list items far enough apart to leave a gap between them
 
 Rendered view: hunk mode shows THREE runs of visible items separated by TWO
 fold notes — above the first change, between the two changes, and below the
 second — because a surviving gap sits between the two context windows
-(TRUNK-144 AC #4 doc-60 finding, the per-gap note)."##,
+(TRUNK-144 AC #4 doc-60 finding, the per-gap note).",
     );
     fixture_write(
         &mut repo,
@@ -474,7 +467,7 @@ second — because a surviving gap sits between the two context windows
             table_rows(10, "before")
         ),
     );
-    fixture_commit(&mut repo, 22, r##"docs: add a twenty-row table"##);
+    fixture_commit(&mut repo, 22, r"docs: add a twenty-row table");
     fixture_write(
         &mut repo,
         "TABLEFOLD.md",
@@ -486,15 +479,15 @@ second — because a surviving gap sits between the two context windows
     fixture_commit(
         &mut repo,
         23,
-        r##"docs: edit one row of a twenty-row table
+        r"docs: edit one row of a twenty-row table
 
 Rendered view: the table folds like the lists above, and the hidden-rows note
 spans both columns of its own row rather than sitting beside them — a table
-row is a leaf like a list item, and its note must respect the table's shape."##,
+row is a leaf like a list item, and its note must respect the table's shape.",
     );
     fixture_scenario(
         &mut repo,
-        r##"# Rendered markdown diff
+        r"# Rendered markdown diff
 
 Fourteen defects and design cases, one commit pair each. Open a commit,
 switch the centre pane to the rendered view (the toggle beside the diff), and
@@ -558,53 +551,53 @@ leaves, which is a different and larger design. The third follows from the
 change rule that keeps a changed leaf legible (`.claude/rules/rendered-markdown.md`
 'A fold never hides every mark the unfolded copy carries'), which has no
 source-mode counterpart to disagree with.
-"##,
+",
     );
-    fixture_commit(&mut repo, 25, r##"docs: record what to look at"##);
+    fixture_commit(&mut repo, 25, r"docs: record what to look at");
     fixture_write(
         &mut repo,
         "DIAGRAM.md",
-        r##"# Diagram
+        r"# Diagram
 
 ![the first badge](badge.png)
 
 A paragraph after the image, so it is not the file's only block.
-"##,
+",
     );
     fixture_commit(
         &mut repo,
         26,
-        r##"docs: add a page whose block is only an image"##,
+        r"docs: add a page whose block is only an image",
     );
     fixture_write(
         &mut repo,
         "DIAGRAM.md",
-        r##"# Diagram
+        r"# Diagram
 
 ![the second badge](badge.png)
 
 A paragraph after the image, so it is not the file's only block.
-"##,
+",
     );
     fixture_commit(
         &mut repo,
         27,
-        r##"docs: swap the image on the diagram page
+        r"docs: swap the image on the diagram page
 
 Rendered view: the image renders on both sides, in split and inline alike.
 An image-only paragraph carries no text, so the emptiness test read it as
 blank and the split columns showed `![alt](badge.png)` in a code box while
 inline rendered the picture. Markdown source in place of the image is the
-defect."##,
+defect.",
     );
     fixture_write(
         &mut repo,
         "README.md",
-        r##"# Project
+        r"# Project
 
 ![badge](badge.png) A caption that has now changed, beside a badge that still did not.
 
 The paragraph below is here so the file has more than one block.
-"##,
+",
     );
 }

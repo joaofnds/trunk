@@ -2,6 +2,7 @@
 //! (TRUNK-73). One repository per gesture, each with a whitespace-only change ahead of
 //! two real edits.
 
+use std::fmt::Write as _;
 use std::path::Path;
 
 use super::Case;
@@ -28,13 +29,18 @@ pub const CASE: Case = Case {
     build,
 };
 
-fn day(n: i64) -> Signature {
+const fn day(n: i64) -> Signature {
     FIXTURE.at(BASE_SECS + n * DAY_SECS)
 }
 
 /// The committed file: forty plain numbered lines.
 fn base() -> String {
-    (1..=40).map(|i| format!("line {i}\n")).collect()
+    let mut text = String::new();
+    for i in 1..=40 {
+        writeln!(text, "line {i}").expect("writing to a String cannot fail");
+    }
+
+    text
 }
 
 /// The working-tree edit: trailing spaces on line 2, real edits on 21 and 39.

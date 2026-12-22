@@ -2,6 +2,7 @@
 //! shell corpus used, and compared by fingerprint. The OIDs are the acceptance: a verb that
 //! writes different bytes from git moves every fixture built with it.
 
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -21,7 +22,7 @@ const SNAPSHOT_AUTHOR: Identity = Identity {
 const BASE_SECS: i64 = 1_767_225_600;
 const DAY: i64 = 86_400;
 
-fn day(n: i64) -> Signature {
+const fn day(n: i64) -> Signature {
     FIXTURE.at(BASE_SECS + n * DAY)
 }
 
@@ -74,78 +75,78 @@ fn remote_path(dir: &Path, name: &str) -> PathBuf {
 
 impl Build for Repo {
     fn write(&mut self, rel: &str, content: &str) {
-        Repo::write(self, rel, content);
+        Self::write(self, rel, content);
     }
     fn add_all(&mut self) {
-        Repo::add_all(self);
+        Self::add_all(self);
     }
     fn add(&mut self, rels: &[&str]) {
-        Repo::add(self, rels);
+        Self::add(self, rels);
     }
     fn commit(&mut self, sig: Signature, msg: &str) {
-        Repo::commit(self, sig, msg);
+        Self::commit(self, sig, msg);
     }
     fn commit_split(&mut self, author: Signature, committer: Signature, msg: &str) {
-        Repo::commit_split(self, author, committer, msg);
+        Self::commit_split(self, author, committer, msg);
     }
     fn branch(&mut self, name: &str) {
-        Repo::branch(self, name);
+        Self::branch(self, name);
     }
     fn branch_at(&mut self, name: &str, revspec: &str) {
-        Repo::branch_at(self, name, revspec);
+        Self::branch_at(self, name, revspec);
     }
     fn checkout(&mut self, branch: &str) {
-        Repo::checkout(self, branch);
+        Self::checkout(self, branch);
     }
     fn merge(&mut self, sig: Signature, msg: &str, heads: &[&str]) {
-        Repo::merge(self, sig, msg, heads);
+        Self::merge(self, sig, msg, heads);
     }
     fn tag(&mut self, name: &str, revspec: &str) {
-        Repo::tag(self, name, revspec);
+        Self::tag(self, name, revspec);
     }
     fn tag_annotated(&mut self, name: &str, sig: Signature, msg: &str) {
-        Repo::tag_annotated(self, name, sig, msg);
+        Self::tag_annotated(self, name, sig, msg);
     }
     fn stash(&mut self, sig: Signature, msg: &str, include_untracked: bool) {
-        Repo::stash(self, sig, msg, include_untracked);
+        Self::stash(self, sig, msg, include_untracked);
     }
     fn checkout_detached(&mut self, revspec: &str) {
-        Repo::checkout_detached(self, revspec);
+        Self::checkout_detached(self, revspec);
     }
     fn gitlink(&mut self, rel: &str, oid: &str) {
-        Repo::gitlink(self, rel, oid);
+        Self::gitlink(self, rel, oid);
     }
     fn checkout_orphan(&mut self, name: &str) {
-        Repo::checkout_orphan(self, name);
+        Self::checkout_orphan(self, name);
     }
     fn rename_branch(&mut self, old: &str, new: &str) {
-        Repo::rename_branch(self, old, new);
+        Self::rename_branch(self, old, new);
     }
     fn delete_branch(&mut self, name: &str) {
-        Repo::delete_branch(self, name);
+        Self::delete_branch(self, name);
     }
     fn rm(&mut self, rel: &str) {
-        Repo::rm(self, rel);
+        Self::rm(self, rel);
     }
     fn mv(&mut self, from: &str, to: &str) {
-        Repo::mv(self, from, to);
+        Self::mv(self, from, to);
     }
     fn merge_ff(&mut self, branch: &str) {
-        Repo::merge_ff(self, branch);
+        Self::merge_ff(self, branch);
     }
     fn reset_hard(&mut self, revspec: &str) {
-        Repo::reset_hard(self, revspec);
+        Self::reset_hard(self, revspec);
     }
     fn remote(&mut self, name: &str) {
         let bare = remote_path(self.path(), name);
-        trunk_fixtures::repo::init_bare(&bare, None);
-        Repo::remote_add(self, name, &bare);
+        drop(trunk_fixtures::repo::init_bare(&bare, None));
+        Self::remote_add(self, name, &bare);
     }
     fn push(&mut self, remote: &str, branch: &str, set_upstream: bool) {
-        Repo::push(self, remote, branch, set_upstream);
+        Self::push(self, remote, branch, set_upstream);
     }
     fn fetch(&mut self, remote: &str) {
-        Repo::fetch(self, remote);
+        Self::fetch(self, remote);
     }
     fn clone_bare(&mut self, name: &str) {
         let bare = remote_path(self.path(), name);
@@ -153,19 +154,19 @@ impl Build for Repo {
     }
     fn remote_existing(&mut self, name: &str) {
         let bare = remote_path(self.path(), name);
-        Repo::remote_add(self, name, &bare);
+        Self::remote_add(self, name, &bare);
     }
     fn config(&mut self, key: &str, value: &str) {
-        Repo::config(self, key, value);
+        Self::config(self, key, value);
     }
     fn merge_stopped(&mut self, msg: Option<&str>, branch: &str) {
-        Repo::merge_stopped(self, msg, branch).expect("the merge conflicts");
+        Self::merge_stopped(self, msg, branch).expect("the merge conflicts");
     }
     fn merge_no_commit(&mut self, branch: &str) {
-        Repo::merge_no_commit(self, branch);
+        Self::merge_no_commit(self, branch);
     }
     fn recheckout_diff3(&mut self, rel: &str) {
-        Repo::recheckout_diff3(self, rel);
+        Self::recheckout_diff3(self, rel);
     }
 }
 
@@ -178,7 +179,7 @@ struct GitCli {
 impl GitCli {
     fn init(dir: &Path, initial_branch: &str, identity: Identity) -> Self {
         std::fs::create_dir_all(dir).unwrap();
-        let cli = GitCli {
+        let cli = Self {
             dir: dir.to_path_buf(),
         };
         cli.git(&["init", "-q", "-b", initial_branch], None);
@@ -189,7 +190,7 @@ impl GitCli {
         cli
     }
 
-    /// The operator's shell may carry GIT_DIR, GIT_WORK_TREE or injected config; any of
+    /// The operator's shell may carry `GIT_DIR`, `GIT_WORK_TREE` or injected config; any of
     /// them would point these commands at a foreign repository or change their bytes.
     fn git(&self, args: &[&str], dates: Option<(Signature, Signature)>) {
         let status = self.git_with(args, dates);
@@ -413,12 +414,12 @@ fn scenario(b: &mut dyn Build) {
     b.tag("v0.1.0", "main~2");
     b.tag_annotated("v1.0.0", day(8), "Release 1.0.0\n\nThe first release.");
 
-    for (n, topic) in ["topic-c", "topic-d", "topic-e"].iter().enumerate() {
+    for (n, topic) in (9..).zip(["topic-c", "topic-d", "topic-e"]) {
         b.branch(topic);
         b.checkout(topic);
         b.write(&format!("{topic}.txt"), &format!("{topic}\n"));
         b.add_all();
-        b.commit(day(9 + n as i64), &format!("feat: {topic}"));
+        b.commit(day(n), &format!("feat: {topic}"));
         b.checkout("main");
     }
     b.write("main-two.txt", "main two\n");
@@ -637,15 +638,17 @@ fn assert_same_fingerprint(root: &Path, git_side: &str, repo_side: &str) {
         let mut report = String::from("git and Repo disagree:\n");
         for (want, got) in expected.iter().zip(&actual) {
             if want != got {
-                report.push_str(&format!("  git:  {want}\n  repo: {got}\n"));
+                writeln!(report, "  git:  {want}\n  repo: {got}").unwrap();
             }
         }
         if expected.len() != actual.len() {
-            report.push_str(&format!(
-                "  git printed {} lines, repo {}\n",
+            writeln!(
+                report,
+                "  git printed {} lines, repo {}",
                 expected.len(),
                 actual.len()
-            ));
+            )
+            .unwrap();
         }
         panic!("{report}");
     }
