@@ -328,6 +328,27 @@ fn commit_stats_batch_skips_bad_oids() {
 }
 
 #[test]
+fn a_page_of_commits_gives_each_its_own_stats() {
+    let commits = 1..=25;
+    let mut builder = TestContext::builder();
+    for lines in commits.clone() {
+        builder
+            .with_file(&format!("{lines}.txt"), &"line\n".repeat(lines))
+            .with_commit(&format!("add {lines} lines"));
+    }
+    let ctx = builder.build();
+    let repo = ctx.repo();
+    let mut walk = repo.revwalk().unwrap();
+    walk.push_head().unwrap();
+    let oids: Vec<String> = walk.map(|oid| oid.unwrap().to_string()).collect();
+
+    let stats = ctx.commit_stats_batch(&oids);
+
+    let insertions: Vec<_> = oids.iter().map(|oid| stats[oid].insertions).collect();
+    assert_eq!(insertions, commits.rev().collect::<Vec<_>>());
+}
+
+#[test]
 fn wip_diff_stats_combines_staged_unstaged_and_untracked() {
     let ctx = TestContext::builder()
         .with_file("a.txt", "a1\na2\na3\n")

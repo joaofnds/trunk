@@ -1,3 +1,4 @@
+use crate::parallel;
 use crate::state::{CommitCache, CommitStatsCache, GraphVersion, OpenRepos, RepoState};
 use crate::types::DiffStat;
 use serde::Serialize;
@@ -196,7 +197,7 @@ pub fn commit_stat_inner(
     commit_stat_from_repo(&repo, oid)
 }
 
-/// Compute diff-stats for a batch of oids against a single repo handle.
+/// Diff-stats for a batch of oids, by oid.
 ///
 /// A per-oid failure (malformed/missing oid, unreadable tree) inserts no entry and is
 /// skipped — one bad commit must never fail the whole page.
@@ -206,19 +207,34 @@ pub fn compute_commit_stats_batch(
     oids: &[String],
     state_map: &OpenRepos,
 ) -> HashMap<String, DiffStat> {
+    // A repository handle stays on one thread, and opening one costs about what one small
+    // commit's stats do, so each serves a run of commits.
+    let runs: Vec<_> = oids.chunks(COMMITS_PER_HANDLE).collect();
+
+    parallel::map(&runs, |oids| commit_stats_of_run(path, oids, state_map))
+        .into_iter()
+        .flatten()
+        .collect()
+}
+
+const COMMITS_PER_HANDLE: usize = 10;
+
+fn commit_stats_of_run(
+    path: &str,
+    oids: &[String],
+    state_map: &OpenRepos,
+) -> Vec<(String, DiffStat)> {
     let Ok(repo) = state_map.open(path) else {
-        return HashMap::new();
+        return Vec::new();
     };
-    let mut out = HashMap::with_capacity(oids.len());
-    for oid_str in oids {
-        let Ok(oid) = git2::Oid::from_str(oid_str) else {
-            continue;
-        };
-        if let Ok(stat) = commit_stat_from_repo(&repo, oid) {
-            out.insert(oid_str.clone(), stat);
-        }
-    }
-    out
+
+    oids.iter()
+        .filter_map(|text| {
+            let oid = git2::Oid::from_str(text).ok()?;
+            let stat = commit_stat_from_repo(&repo, oid).ok()?;
+            Some((text.clone(), stat))
+        })
+        .collect()
 }
 
 /// Combined working-state diff-stat: staged (HEAD→index) plus unstaged (index→workdir,
