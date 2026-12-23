@@ -165,7 +165,8 @@ export interface CommandArguments {
 	prefs_set: { key: string; value: unknown };
 	prefs_set_tabs: { writer: number, revision: number, tabs: unknown, tabGroups: unknown, activeTabId: string, };
 	prepare_mark_resolved: { path: string; filePaths: ReadonlyArray<string> };
-	push_branch: { path: string; branch: BranchName; publish: boolean };
+	publish_branch: { path: string; branch: BranchName };
+	push_branch: { path: string; branch: BranchName };
 	push_tag: { path: string; remote: RemoteName; tagName: TagName };
 	rebase_abort: { path: string };
 	rebase_branch: { path: string; ontoBranch: string };

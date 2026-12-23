@@ -708,6 +708,7 @@ export interface CommandReplies {
 	prefs_set: void;
 	prefs_set_tabs: void;
 	prepare_mark_resolved: MarkConfirmation;
+	publish_branch: void;
 	push_branch: void;
 	push_tag: void;
 	rebase_abort: void;

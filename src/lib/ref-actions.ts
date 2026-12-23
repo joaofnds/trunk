@@ -159,16 +159,15 @@ export async function pushBranch(
 	branch: string,
 	remoteState: RemoteState,
 ): Promise<void> {
-	const push = (publish: boolean) =>
-		onRemote(remoteState, "push_branch", { path: repoPath, branch, publish });
-	let outcome = await push(false);
+	const pushed = { path: repoPath, branch };
+	let outcome = await onRemote(remoteState, "push_branch", pushed);
 	if (
 		!outcome.ok &&
 		isTrunkError(outcome.error) &&
 		outcome.error.code === "no_upstream"
 	) {
 		if (!(await agreesToPublish(outcome.error.message))) return;
-		outcome = await push(true);
+		outcome = await onRemote(remoteState, "publish_branch", pushed);
 	}
 	report(outcome, `Pushed ${branch}`);
 }
@@ -187,7 +186,11 @@ async function agreesToPublish(untracked: string): Promise<boolean> {
 }
 
 /** Each change a menu makes on a remote. */
-type RemoteChange = "push_tag" | "delete_remote_tag" | "push_branch";
+type RemoteChange =
+	| "push_tag"
+	| "delete_remote_tag"
+	| "push_branch"
+	| "publish_branch";
 
 type Outcome =
 	| { readonly ok: true }

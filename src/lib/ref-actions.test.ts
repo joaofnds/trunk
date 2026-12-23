@@ -216,7 +216,6 @@ describe("pushBranch", () => {
 		expect(mockInvoke).toHaveBeenCalledExactlyOnceWith("push_branch", {
 			path: "/repo",
 			branch: "feature",
-			publish: false,
 		});
 		expect(shown()).toEqual([{ kind: "success", message: "Pushed feature" }]);
 	});
@@ -237,10 +236,9 @@ describe("pushBranch", () => {
 
 		await pushBranch("/repo", "feature", createRemoteState());
 
-		expect(mockInvoke).toHaveBeenLastCalledWith("push_branch", {
+		expect(mockInvoke).toHaveBeenLastCalledWith("publish_branch", {
 			path: "/repo",
 			branch: "feature",
-			publish: true,
 		});
 		expect(shown()).toEqual([{ kind: "success", message: "Pushed feature" }]);
 	});

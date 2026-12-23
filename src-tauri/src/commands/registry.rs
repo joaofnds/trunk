@@ -192,6 +192,7 @@ command_set! {
     commands::remote::delete_remote_branch,
     commands::remote::list_remotes,
     commands::remote::push_branch,
+    commands::remote::publish_branch,
     commands::remote::push_tag,
     commands::remote::delete_remote_tag,
     commands::remote::cancel_remote_op,

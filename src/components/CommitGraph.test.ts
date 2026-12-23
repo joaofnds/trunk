@@ -4833,7 +4833,6 @@ describe("CommitGraph ref and stash actions", () => {
 		expect(mockedBackend(safeInvoke)).toHaveBeenCalledWith("push_branch", {
 			path: "/test/repo",
 			branch: "feature",
-			publish: false,
 		});
 	});
 
