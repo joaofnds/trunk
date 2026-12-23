@@ -1,120 +1,39 @@
-import { fireEvent, render, screen } from "@testing-library/svelte";
-import { describe, expect, it, vi } from "vitest";
-import type { DirectoryNode } from "../lib/build-tree";
+import { fireEvent, screen } from "@testing-library/svelte";
+import { describe, expect, it } from "vitest";
+import { press } from "../__tests__/helpers/press-button.js";
+import {
+	directoryOf,
+	showDirectoryRow,
+} from "../__tests__/helpers/shown-directory-row.js";
 import { treeIndent } from "../lib/chrome-heights.js";
 import DirectoryRow from "./DirectoryRow.svelte";
 
-describe("DirectoryRow", () => {
-	function makeNode(name: string, childCount: number = 2): DirectoryNode {
-		const children = Array.from({ length: childCount }, (_, i) => ({
-			type: "file" as const,
-			name: `file${i}.ts`,
-			path: `${name}/file${i}.ts`,
-			file: {
-				path: `${name}/file${i}.ts`,
-				old_path: null,
-				status: "Modified" as const,
-				is_binary: false,
-			},
-		}));
-		return { type: "directory", name, path: name, children };
-	}
+const row = () => screen.getByRole("treeitem");
+const action = () => screen.getByRole("button", { name: "Stage directory" });
+
+describe(DirectoryRow, () => {
+	it("names the directory and counts its files", () => {
+		showDirectoryRow({ node: directoryOf(3) });
+
+		expect(row()).toHaveTextContent(/^src\s*\(3\)$/);
+	});
 
 	it("indents one gutter step per level", () => {
-		render(DirectoryRow, {
-			props: {
-				node: makeNode("src"),
-				depth: 3,
-				expanded: false,
-				selected: false,
-				ontoggle: () => {},
-			},
-		});
+		showDirectoryRow({ depth: 3 });
 
-		const label = screen.getByRole("treeitem").firstElementChild;
-		expect((label as HTMLElement).style.paddingLeft).toBe(treeIndent(3));
+		expect(row().firstElementChild).toHaveStyle({
+			paddingLeft: treeIndent(3),
+		});
 	});
 
-	it("renders directory name", () => {
-		render(DirectoryRow, {
-			props: {
-				node: makeNode("src"),
-				depth: 0,
-				expanded: false,
-				selected: false,
-				ontoggle: vi.fn(),
-			},
-		});
-		expect(screen.getByText("src")).toBeInTheDocument();
-	});
+	it.each([true, false])("states that it is expanded: %s", (expanded) => {
+		showDirectoryRow({ expanded });
 
-	it("renders file count", () => {
-		render(DirectoryRow, {
-			props: {
-				node: makeNode("src", 3),
-				depth: 0,
-				expanded: false,
-				selected: false,
-				ontoggle: vi.fn(),
-			},
-		});
-		expect(screen.getByText("(3)")).toBeInTheDocument();
-	});
-
-	it("has treeitem role and aria-expanded", () => {
-		render(DirectoryRow, {
-			props: {
-				node: makeNode("src"),
-				depth: 0,
-				expanded: true,
-				selected: false,
-				ontoggle: vi.fn(),
-			},
-		});
-		const item = screen.getByRole("treeitem");
-		expect(item).toBeInTheDocument();
-		expect(item.getAttribute("aria-expanded")).toBe("true");
-	});
-
-	it("sets aria-expanded=false when collapsed", () => {
-		render(DirectoryRow, {
-			props: {
-				node: makeNode("src"),
-				depth: 0,
-				expanded: false,
-				selected: false,
-				ontoggle: vi.fn(),
-			},
-		});
-		const item = screen.getByRole("treeitem");
-		expect(item.getAttribute("aria-expanded")).toBe("false");
-	});
-
-	it("calls ontoggle when clicked", async () => {
-		const ontoggle = vi.fn();
-		render(DirectoryRow, {
-			props: {
-				node: makeNode("src"),
-				depth: 0,
-				expanded: false,
-				selected: false,
-				ontoggle,
-			},
-		});
-		await fireEvent.click(screen.getByRole("treeitem"));
-		expect(ontoggle).toHaveBeenCalled();
+		expect(screen.getByRole("treeitem", { expanded })).toBeInTheDocument();
 	});
 
 	it("marks the row the list's cursor is on and states its level", () => {
-		render(DirectoryRow, {
-			props: {
-				node: makeNode("src"),
-				depth: 1,
-				expanded: false,
-				selected: true,
-				ontoggle: () => {},
-			},
-		});
+		showDirectoryRow({ depth: 1, selected: true });
 
 		expect(screen.getByRole("treeitem", { selected: true })).toHaveAttribute(
 			"aria-level",
@@ -122,101 +41,58 @@ describe("DirectoryRow", () => {
 		);
 	});
 
-	it("runs its action without folding the directory", async () => {
-		const seen: string[] = [];
-		render(DirectoryRow, {
-			props: {
-				node: makeNode("src"),
-				depth: 0,
-				expanded: false,
-				selected: false,
-				ontoggle: () => seen.push("toggle"),
-				actionLabel: "+",
-				onaction: () => seen.push("action"),
-			},
-		});
-
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Stage directory" }),
-		);
-
-		expect(seen).toEqual(["action"]);
-	});
-
-	it("opens the row's menu from its action too", async () => {
-		const menus: MouseEvent[] = [];
-		render(DirectoryRow, {
-			props: {
-				node: makeNode("src"),
-				depth: 0,
-				expanded: false,
-				selected: false,
-				ontoggle: () => {},
-				actionLabel: "+",
-				onaction: () => {},
-				oncontextmenu: (event) => menus.push(event),
-			},
-		});
-
-		const onRow = await fireEvent.contextMenu(screen.getByRole("treeitem"));
-		const onAction = await fireEvent.contextMenu(
-			screen.getByRole("button", { name: "Stage directory" }),
-		);
-
-		expect(menus).toHaveLength(2);
-		expect([onRow, onAction]).toEqual([false, false]);
-	});
-
 	it("stays out of the Tab order", () => {
-		render(DirectoryRow, {
-			props: {
-				node: makeNode("src"),
-				depth: 0,
-				expanded: false,
-				selected: false,
-				ontoggle: () => {},
-			},
-		});
+		showDirectoryRow();
 
-		expect(screen.getByRole("treeitem")).toHaveAttribute("tabindex", "-1");
+		expect(row()).toHaveAttribute("tabindex", "-1");
 	});
 
-	it.each([
-		["a list with no action", { actionLabel: "", onaction: () => {} }],
-		["a list that acts on files only", { actionLabel: "+" }],
-	])("offers no action in %s", (_, action) => {
-		render(DirectoryRow, {
-			props: {
-				node: makeNode("src"),
-				depth: 0,
-				expanded: false,
-				selected: false,
-				ontoggle: () => {},
-				...action,
-			},
-		});
+	it("folds on a click", async () => {
+		const asked = showDirectoryRow();
 
-		expect(screen.queryByRole("button")).toBeNull();
+		await fireEvent.click(row());
+
+		expect(asked).toEqual(["fold"]);
 	});
 
-	it("acts once on a double click of its action", async () => {
-		const onaction = vi.fn();
-		render(DirectoryRow, {
-			props: {
-				node: makeNode("src"),
-				depth: 0,
-				expanded: false,
-				selected: false,
-				ontoggle: () => {},
-				actionLabel: "+",
-				onaction,
-			},
+	describe("its action", () => {
+		it("runs without folding the directory", async () => {
+			const asked = showDirectoryRow({ actionLabel: "+" });
+
+			await press("Stage directory");
+
+			expect(asked).toEqual(["act"]);
 		});
-		const stage = screen.getByRole("button", { name: "Stage directory" });
 
-		await fireEvent.click(stage, { detail: 1 });
-		await fireEvent.click(stage, { detail: 2 });
+		it("runs once on a double click", async () => {
+			const asked = showDirectoryRow({ actionLabel: "+" });
 
-		expect(onaction).toHaveBeenCalledTimes(1);
+			await fireEvent.click(action(), { detail: 1 });
+			await fireEvent.click(action(), { detail: 2 });
+
+			expect(asked).toEqual(["act"]);
+		});
+
+		it("opens the row's menu too", async () => {
+			const asked = showDirectoryRow({ actionLabel: "+" });
+
+			const onRow = await fireEvent.contextMenu(row());
+			const onAction = await fireEvent.contextMenu(action());
+
+			expect(asked).toEqual(["menu", "menu"]);
+			expect([onRow, onAction]).toEqual([false, false]);
+		});
+
+		it.each([
+			["a list with no action", { actionLabel: "" }],
+			[
+				"a list that acts on files only",
+				{ actionLabel: "+", onaction: undefined },
+			],
+		])("is not offered in %s", (_, props) => {
+			showDirectoryRow(props);
+
+			expect(screen.queryByRole("button")).toBeNull();
+		});
 	});
 });

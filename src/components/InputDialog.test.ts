@@ -1,154 +1,47 @@
-import { fireEvent, render, screen } from "@testing-library/svelte";
+import { fireEvent, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { press } from "../__tests__/helpers/press-button.js";
+import { showInputDialog } from "../__tests__/helpers/shown-input-dialog.js";
 import InputDialog from "./InputDialog.svelte";
 
-describe("InputDialog", () => {
-	const defaultProps = {
-		title: "Create Branch",
-		fields: [
-			{
-				key: "name",
-				label: "Branch name",
-				required: true,
-				placeholder: "feature/...",
-			},
-		],
-		onsubmit: vi.fn(),
-		oncancel: vi.fn(),
-	};
+const nameField = () => screen.getByRole("textbox", { name: /^Branch name/ });
 
-	it("renders title", () => {
-		render(InputDialog, { props: defaultProps });
-		expect(screen.getByText("Create Branch")).toBeInTheDocument();
-	});
+const writeName = (value: string) =>
+	fireEvent.input(nameField(), { target: { value } });
 
-	it("renders field labels", () => {
-		render(InputDialog, { props: defaultProps });
-		expect(screen.getByText(/Branch name/)).toBeInTheDocument();
-	});
-
-	it("renders required field marker", () => {
-		render(InputDialog, { props: defaultProps });
-		expect(screen.getByText("*")).toBeInTheDocument();
-	});
-
-	it("disables confirm when required field empty", () => {
-		render(InputDialog, { props: defaultProps });
-		const confirmBtn = screen.getByText("OK");
-		expect(confirmBtn).toBeDisabled();
-	});
-
-	it("enables confirm when required field filled", async () => {
-		render(InputDialog, { props: defaultProps });
-		const input = screen.getByPlaceholderText("feature/...");
-		await fireEvent.input(input, { target: { value: "my-branch" } });
-		const confirmBtn = screen.getByText("OK");
-		expect(confirmBtn).not.toBeDisabled();
-	});
-
-	it("submits a single-line field without its surrounding whitespace", async () => {
-		const onsubmit = vi.fn();
-		render(InputDialog, {
-			props: { ...defaultProps, onsubmit },
-		});
-		const input = screen.getByPlaceholderText("feature/...");
-		await fireEvent.input(input, { target: { value: "  my-branch \n" } });
-
-		await fireEvent.click(screen.getByText("OK"));
-
-		expect(onsubmit).toHaveBeenCalledWith({ name: "my-branch" });
-	});
-
-	it("submits a multiline field as typed", async () => {
-		const onsubmit = vi.fn();
-		render(InputDialog, {
-			props: {
-				...defaultProps,
-				fields: [{ key: "message", label: "Message", multiline: true }],
-				onsubmit,
-			},
-		});
-		const message = screen.getByRole("textbox");
-		await fireEvent.input(message, { target: { value: "  indented\n" } });
-
-		await fireEvent.click(screen.getByText("OK"));
-
-		expect(onsubmit).toHaveBeenCalledWith({ message: "  indented\n" });
-	});
-
-	it("calls onsubmit with field values", async () => {
-		const onsubmit = vi.fn();
-		render(InputDialog, {
-			props: { ...defaultProps, onsubmit },
-		});
-		const input = screen.getByPlaceholderText("feature/...");
-		await fireEvent.input(input, { target: { value: "my-branch" } });
-		await fireEvent.click(screen.getByText("OK"));
-		expect(onsubmit).toHaveBeenCalledWith({ name: "my-branch" });
-	});
-
-	it("calls oncancel on Cancel click", async () => {
-		const oncancel = vi.fn();
-		render(InputDialog, {
-			props: { ...defaultProps, oncancel },
-		});
-		await fireEvent.click(screen.getByText("Cancel"));
-		expect(oncancel).toHaveBeenCalled();
-	});
-
-	it("calls oncancel when the dialog is cancelled", async () => {
-		const oncancel = vi.fn();
-		render(InputDialog, { props: { ...defaultProps, oncancel } });
-
-		await fireEvent(screen.getByRole("dialog"), new Event("cancel"));
-
-		expect(oncancel).toHaveBeenCalled();
-	});
-
+describe(InputDialog, () => {
 	it("opens as a modal named by its title", () => {
-		render(InputDialog, { props: defaultProps });
+		showInputDialog();
 
 		expect(
 			screen.getByRole("dialog", { name: "Create Branch" }),
 		).toHaveAttribute("open");
 	});
 
-	it("calls oncancel on Escape", async () => {
-		const oncancel = vi.fn();
-		render(InputDialog, {
-			props: { ...defaultProps, oncancel },
-		});
-		const input = screen.getByPlaceholderText("feature/...");
-		await fireEvent.keyDown(input, { key: "Escape" });
-		expect(oncancel).toHaveBeenCalled();
+	it("names each field by its label", () => {
+		showInputDialog();
+
+		expect(nameField()).toHaveAttribute("placeholder", "feature/...");
 	});
 
-	it("calls onsubmit on Enter in text input", async () => {
-		const onsubmit = vi.fn();
-		render(InputDialog, {
-			props: { ...defaultProps, onsubmit },
-		});
-		const input = screen.getByPlaceholderText("feature/...");
-		await fireEvent.input(input, { target: { value: "my-branch" } });
-		await fireEvent.keyDown(input, { key: "Enter" });
-		expect(onsubmit).toHaveBeenCalledWith({ name: "my-branch" });
+	it("marks a required field", () => {
+		showInputDialog();
+
+		expect(screen.getByText("*")).toBeInTheDocument();
 	});
 
 	it.each([
 		["a line", false],
 		["several lines", true],
-	] as const)(
+	])(
 		"opens on its first field when that field takes %s",
 		async (_, multiline) => {
-			render(InputDialog, {
-				props: {
-					...defaultProps,
-					fields: [
-						{ key: "name", label: "Name", multiline },
-						{ key: "note", label: "Note" },
-					],
-				},
+			showInputDialog({
+				fields: [
+					{ key: "name", label: "Name", multiline },
+					{ key: "note", label: "Note" },
+				],
 			});
 
 			await tick();
@@ -158,31 +51,99 @@ describe("InputDialog", () => {
 		},
 	);
 
-	it("names each field by its label", () => {
-		render(InputDialog, { props: defaultProps });
+	it("draws the confirm as the primary action beside a plain cancel", () => {
+		showInputDialog();
 
-		expect(screen.getByLabelText(/Branch name/)).toHaveAttribute(
-			"placeholder",
-			"feature/...",
-		);
+		expect(screen.getByText("OK")).toHaveClass("bg-accent");
+		expect(screen.getByText("Cancel")).toHaveClass("border-border");
 	});
 
-	it("renders custom confirmLabel and cancelLabel", () => {
-		render(InputDialog, {
-			props: {
-				...defaultProps,
-				confirmLabel: "Create",
-				cancelLabel: "Dismiss",
-			},
-		});
+	it("names its buttons as it is told", () => {
+		showInputDialog({ confirmLabel: "Create", cancelLabel: "Dismiss" });
+
 		expect(screen.getByText("Create")).toBeInTheDocument();
 		expect(screen.getByText("Dismiss")).toBeInTheDocument();
 	});
 
-	it("draws the confirm as the primary action beside a plain cancel", () => {
-		render(InputDialog, { props: defaultProps });
+	describe("submitting", () => {
+		it("waits for a required field", () => {
+			showInputDialog();
 
-		expect(screen.getByText("OK")).toHaveClass("bg-accent");
-		expect(screen.getByText("Cancel")).toHaveClass("border-border");
+			expect(screen.getByText("OK")).toBeDisabled();
+		});
+
+		it("is offered once the required field is filled", async () => {
+			showInputDialog();
+
+			await writeName("my-branch");
+
+			expect(screen.getByText("OK")).toBeEnabled();
+		});
+
+		it("answers with what each field holds", async () => {
+			const answers = showInputDialog();
+			await writeName("my-branch");
+
+			await press("OK");
+
+			expect(answers).toEqual([{ submitted: { name: "my-branch" } }]);
+		});
+
+		it("answers from the field on Enter", async () => {
+			const answers = showInputDialog();
+			await writeName("my-branch");
+
+			await fireEvent.keyDown(nameField(), { key: "Enter" });
+
+			expect(answers).toEqual([{ submitted: { name: "my-branch" } }]);
+		});
+
+		it("drops the whitespace around a single line", async () => {
+			const answers = showInputDialog();
+			await writeName("  my-branch \n");
+
+			await press("OK");
+
+			expect(answers).toEqual([{ submitted: { name: "my-branch" } }]);
+		});
+
+		it("keeps several lines as typed", async () => {
+			const answers = showInputDialog({
+				fields: [{ key: "message", label: "Message", multiline: true }],
+			});
+			await fireEvent.input(screen.getByRole("textbox"), {
+				target: { value: "  indented\n" },
+			});
+
+			await press("OK");
+
+			expect(answers).toEqual([{ submitted: { message: "  indented\n" } }]);
+		});
+	});
+
+	describe("cancelling", () => {
+		it("answers from its button", async () => {
+			const answers = showInputDialog();
+
+			await press("Cancel");
+
+			expect(answers).toEqual(["cancelled"]);
+		});
+
+		it("answers when the dialog is cancelled", async () => {
+			const answers = showInputDialog();
+
+			await fireEvent(screen.getByRole("dialog"), new Event("cancel"));
+
+			expect(answers).toEqual(["cancelled"]);
+		});
+
+		it("answers from a field on Escape", async () => {
+			const answers = showInputDialog();
+
+			await fireEvent.keyDown(nameField(), { key: "Escape" });
+
+			expect(answers).toEqual(["cancelled"]);
+		});
 	});
 });

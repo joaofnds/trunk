@@ -1,116 +1,54 @@
-import { fireEvent, render, screen } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, screen } from "@testing-library/svelte";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+	searchBar,
+	searchField,
+	showSearchBar,
+} from "../__tests__/helpers/shown-search-bar.js";
 import SearchBar from "./SearchBar.svelte";
 
-function barOf(field: HTMLElement): Element {
-	const bar = field.closest("search");
-	if (!bar) throw new Error("the field sits in no search bar");
-	return bar;
-}
+describe(SearchBar, () => {
+	it("asks for what is written in it", async () => {
+		const asked = showSearchBar();
 
-describe("SearchBar", () => {
-	const defaultProps = {
-		query: "",
-		currentIndex: 0,
-		totalMatches: 0,
-		searching: false,
-		onquerychange: vi.fn(),
-		onnext: vi.fn(),
-		onprev: vi.fn(),
-		onclose: vi.fn(),
-	};
+		await fireEvent.input(searchField(), { target: { value: "hello" } });
 
-	it("renders input with placeholder", () => {
-		render(SearchBar, { props: defaultProps });
-		expect(screen.getByPlaceholderText(/Search commits/)).toBeInTheDocument();
+		expect(asked).toEqual(["search hello"]);
 	});
 
-	it("shows match count when query has matches", () => {
-		render(SearchBar, {
-			props: {
-				...defaultProps,
-				query: "fix",
-				totalMatches: 5,
-				currentIndex: 2,
-			},
-		});
-		expect(screen.getByText("3 of 5")).toBeInTheDocument();
+	it.each([
+		["Enter", {}, "next"],
+		["Shift+Enter", { shiftKey: true }, "previous"],
+	])("steps on %s to the %s match", async (_, modifiers, step) => {
+		const asked = showSearchBar();
+
+		await fireEvent.keyDown(searchField(), { key: "Enter", ...modifiers });
+
+		expect(asked).toEqual([step]);
 	});
 
-	it("shows '0 matches' when query has no results", () => {
-		render(SearchBar, {
-			props: { ...defaultProps, query: "xyz", totalMatches: 0 },
-		});
-		expect(screen.getByText("0 matches")).toBeInTheDocument();
+	it("closes on Escape", async () => {
+		const asked = showSearchBar();
+
+		await fireEvent.keyDown(searchField(), { key: "Escape" });
+
+		expect(asked).toEqual(["close"]);
 	});
 
-	it("shows no count while the query's answer is pending", () => {
-		render(SearchBar, {
-			props: { ...defaultProps, query: "xyz", searching: true },
-		});
-
-		expect(screen.queryByText("0 matches")).toBeNull();
-	});
-
-	it("hides match count when query empty", () => {
-		render(SearchBar, {
-			props: { ...defaultProps, query: "" },
-		});
-		expect(screen.queryByText("0 matches")).toBeNull();
-		expect(screen.queryByText(/of/)).toBeNull();
-	});
-
-	it("calls onquerychange when typing", async () => {
-		const onquerychange = vi.fn();
-		render(SearchBar, {
-			props: { ...defaultProps, onquerychange },
-		});
-		const input = screen.getByPlaceholderText(/Search commits/);
-		await fireEvent.input(input, { target: { value: "hello" } });
-		expect(onquerychange).toHaveBeenCalled();
-	});
-
-	it("calls onnext on Enter", async () => {
-		const onnext = vi.fn();
-		render(SearchBar, {
-			props: { ...defaultProps, onnext },
-		});
-		const input = screen.getByPlaceholderText(/Search commits/);
-		await fireEvent.keyDown(input, { key: "Enter" });
-		expect(onnext).toHaveBeenCalled();
-	});
-
-	it("calls onprev on Shift+Enter", async () => {
-		const onprev = vi.fn();
-		render(SearchBar, {
-			props: { ...defaultProps, onprev },
-		});
-		const input = screen.getByPlaceholderText(/Search commits/);
-		await fireEvent.keyDown(input, { key: "Enter", shiftKey: true });
-		expect(onprev).toHaveBeenCalled();
-	});
-
-	it("calls onclose on Escape", async () => {
-		const onclose = vi.fn();
-		render(SearchBar, {
-			props: { ...defaultProps, onclose },
-		});
-		const input = screen.getByPlaceholderText(/Search commits/);
-		await fireEvent.keyDown(input, { key: "Escape" });
-		expect(onclose).toHaveBeenCalled();
-	});
-
-	it("closes on Escape from a finder button", async () => {
-		const onclose = vi.fn();
-		render(SearchBar, { props: { ...defaultProps, onclose } });
+	it("closes on Escape from one of its buttons, and keeps the key", async () => {
+		const asked = showSearchBar();
 		const close = screen.getByRole("button", { name: "Close search" });
 		close.focus();
-		expect(await fireEvent.keyDown(close, { key: "Escape" })).toBe(false);
-		expect(onclose).toHaveBeenCalledOnce();
+
+		const unhandled = await fireEvent.keyDown(close, { key: "Escape" });
+
+		expect(asked).toEqual(["close"]);
+		expect(unhandled).toBe(false);
 	});
 
-	it("keeps Close available when there are no matches to step through", () => {
-		render(SearchBar, { props: defaultProps });
+	it("keeps Close available with no match to step through", () => {
+		showSearchBar();
+
 		expect(
 			screen.getByRole("button", { name: "Previous match" }),
 		).toBeDisabled();
@@ -118,14 +56,37 @@ describe("SearchBar", () => {
 		expect(screen.getByRole("button", { name: "Close search" })).toBeEnabled();
 	});
 
+	describe("the count", () => {
+		it("places the match on show among the rest", () => {
+			showSearchBar({ query: "fix", totalMatches: 5, currentIndex: 2 });
+
+			expect(screen.getByText("3 of 5")).toBeInTheDocument();
+		});
+
+		it("says when nothing matches", () => {
+			showSearchBar({ query: "xyz" });
+
+			expect(screen.getByText("0 matches")).toBeInTheDocument();
+		});
+
+		it("waits for the query's answer", () => {
+			showSearchBar({ query: "xyz", searching: true });
+
+			expect(screen.queryByText("0 matches")).toBeNull();
+		});
+
+		it("is absent with nothing written", () => {
+			showSearchBar();
+
+			expect(screen.queryByText("0 matches")).toBeNull();
+			expect(screen.queryByText(/of/)).toBeNull();
+		});
+	});
+
 	it("floats on a Popover bar, the frame of its field", () => {
-		render(SearchBar, { props: defaultProps });
+		showSearchBar();
 
-		const frame = barOf(
-			screen.getByPlaceholderText(/Search commits/),
-		).firstElementChild;
-
-		expect(frame).toHaveClass("popover-bar");
+		expect(searchBar().firstElementChild).toHaveClass("popover-bar");
 	});
 
 	describe("inline, as the frame of its field", () => {
@@ -141,24 +102,22 @@ describe("SearchBar", () => {
 		});
 
 		it("steps its edge up to a control's while its field has the focus, and draws no ring", () => {
-			render(SearchBar, { props: { ...defaultProps, inline: true } });
+			showSearchBar({ inline: true });
 
-			const field = screen.getByPlaceholderText(/Search commits/);
-			field.focus();
+			searchField().focus();
 
-			const bar = getComputedStyle(barOf(field));
+			const bar = getComputedStyle(searchBar());
 			expect(bar.borderColor).toBe("rgb(4, 5, 6)");
 			expect(bar.outlineStyle).not.toBe("solid");
 		});
 
 		it("rests its edge once the focus leaves", () => {
-			render(SearchBar, { props: { ...defaultProps, inline: true } });
-			const field = screen.getByPlaceholderText(/Search commits/);
-			field.focus();
+			showSearchBar({ inline: true });
+			searchField().focus();
 
-			field.blur();
+			searchField().blur();
 
-			expect(getComputedStyle(barOf(field)).borderColor).not.toBe(
+			expect(getComputedStyle(searchBar()).borderColor).not.toBe(
 				"rgb(4, 5, 6)",
 			);
 		});

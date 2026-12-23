@@ -1,242 +1,112 @@
-import { fireEvent, render, screen } from "@testing-library/svelte";
-import { createRawSnippet } from "svelte";
-import { describe, expect, it, vi } from "vitest";
+import { screen } from "@testing-library/svelte";
+import { describe, expect, it } from "vitest";
+import { press } from "../../__tests__/helpers/press-button.js";
+import { showBranchSection } from "../../__tests__/helpers/shown-branch-section.js";
 import BranchSection from "./BranchSection.svelte";
 
-const emptySnippet = createRawSnippet(() => ({
-	render: () => "",
-}));
+describe(BranchSection, () => {
+	it("names itself with its count", () => {
+		showBranchSection({ count: 5 });
 
-describe("BranchSection", () => {
-	it("renders label with count", () => {
-		render(BranchSection, {
-			props: {
-				label: "Branches",
-				count: 5,
-				expanded: false,
-				ontoggle: vi.fn(),
-				children: emptySnippet,
-			},
-		});
 		expect(screen.getByText("Branches (5)")).toBeInTheDocument();
 	});
 
-	it("calls ontoggle when header clicked", async () => {
-		const ontoggle = vi.fn();
-		render(BranchSection, {
-			props: {
-				label: "Branches",
-				count: 3,
-				expanded: false,
-				ontoggle,
-				children: emptySnippet,
-			},
-		});
-		await fireEvent.click(screen.getByRole("button"));
-		expect(ontoggle).toHaveBeenCalled();
+	it("folds from its header", async () => {
+		const asked = showBranchSection();
+
+		await press("Branches (3)");
+
+		expect(asked).toEqual(["fold"]);
 	});
 
-	it("shows create button when showCreateButton=true", () => {
-		render(BranchSection, {
-			props: {
-				label: "Branches",
-				count: 3,
-				expanded: false,
-				ontoggle: vi.fn(),
-				showCreateButton: true,
-				oncreate: vi.fn(),
-				children: emptySnippet,
-			},
-		});
-		expect(screen.getByLabelText("Create new branch")).toBeInTheDocument();
-	});
-
-	it("hides create button by default", () => {
-		render(BranchSection, {
-			props: {
-				label: "Branches",
-				count: 3,
-				expanded: false,
-				ontoggle: vi.fn(),
-				children: emptySnippet,
-			},
-		});
-		expect(screen.queryByLabelText("Create new branch")).toBeNull();
-	});
-
-	it("calls oncreate when create button clicked", async () => {
-		const oncreate = vi.fn();
-		render(BranchSection, {
-			props: {
-				label: "Branches",
-				count: 3,
-				expanded: false,
-				ontoggle: vi.fn(),
-				showCreateButton: true,
-				oncreate,
-				children: emptySnippet,
-			},
-		});
-		await fireEvent.click(screen.getByLabelText("Create new branch"));
-		expect(oncreate).toHaveBeenCalled();
-	});
-});
-
-describe("BranchSection visibility toggle", () => {
-	it("hides the toggle when the section does not offer one", () => {
-		render(BranchSection, {
-			props: {
-				label: "Branches",
-				count: 3,
-				expanded: false,
-				ontoggle: vi.fn(),
-				children: emptySnippet,
-			},
-		});
-		expect(
-			screen.queryByLabelText("Hide all Branches refs"),
-		).not.toBeInTheDocument();
-	});
-
-	it("offers to hide every ref of a visible section", async () => {
-		const ontogglevisibility = vi.fn();
-		render(BranchSection, {
-			props: {
-				label: "Branches",
-				count: 3,
-				expanded: false,
-				ontoggle: vi.fn(),
-				groupState: "none" as const,
-				ontogglevisibility,
-				children: emptySnippet,
-			},
-		});
-		await fireEvent.click(screen.getByLabelText("Hide all Branches refs"));
-		expect(ontogglevisibility).toHaveBeenCalled();
-	});
-
-	it("offers to show a hidden section", () => {
-		render(BranchSection, {
-			props: {
-				label: "Branches",
-				count: 3,
-				expanded: false,
-				ontoggle: vi.fn(),
-				groupState: "all" as const,
-				ontogglevisibility: vi.fn(),
-				children: emptySnippet,
-			},
-		});
-		expect(screen.getByLabelText("Show all Branches refs")).toBeInTheDocument();
-	});
-
-	// The header toggle must not also expand or collapse the section: two gestures,
-	// two outcomes, and the same click would otherwise do both.
-	it("does not toggle the section open when the visibility button is clicked", async () => {
-		const ontoggle = vi.fn();
-		render(BranchSection, {
-			props: {
-				label: "Branches",
-				count: 3,
-				expanded: false,
-				ontoggle,
-				groupState: "none" as const,
-				ontogglevisibility: vi.fn(),
-				children: emptySnippet,
-			},
-		});
-		await fireEvent.click(screen.getByLabelText("Hide all Branches refs"));
-		expect(ontoggle).not.toHaveBeenCalled();
-	});
-});
-
-// WCAG 2.2 SC 2.5.8 asks for a 24x24 CSS px target. The icon stays 12px; only the
-// button's hit area grows to meet it. jsdom lays nothing out, so this pins the declared
-// minimum rather than a measured box; see BranchRow.test.ts for the note in full.
-describe("BranchSection visibility toggle target size", () => {
-	it("declares a 24x24 minimum on the toggle", () => {
-		render(BranchSection, {
-			props: {
-				label: "Branches",
-				count: 3,
-				expanded: false,
-				ontoggle: vi.fn(),
-				groupState: "none" as const,
-				ontogglevisibility: vi.fn(),
-				children: emptySnippet,
-			},
-		});
-		expect(screen.getByLabelText("Hide all Branches refs")).toHaveClass(
-			"min-w-target",
-			"min-h-target",
-		);
-	});
-});
-
-// jsdom lays nothing out, so these pin the declared geometry that puts the
-// trailing eyes in one column: the shared 16px edge, and a slot that reserves the
-// create button's width when there is none.
-describe("BranchSection trailing controls", () => {
-	const props = {
-		label: "Branches",
-		count: 3,
-		expanded: false,
-		ontoggle: vi.fn(),
-		groupState: "none" as const,
-		ontogglevisibility: vi.fn(),
-		children: emptySnippet,
-	};
-
-	// The header variant is what insets the eye from the edge the header runs to,
-	// which puts it in the column every row's eye is in. It is read off the class
-	// list because jsdom lays nothing out.
 	it("draws its header as a section header row", () => {
-		render(BranchSection, { props });
+		showBranchSection();
 
-		expect(
-			screen.getByTestId("branch-section-visibility-btn").closest(".pr-2"),
-		).toBeInTheDocument();
 		expect(
 			screen.getByTestId("branch-section-header").parentElement,
 		).toHaveClass("h-bar");
 	});
 
-	// The eye is anchored to the right edge. When a section provides a create button,
-	// the create button sits immediately to the left of the visibility toggle.
-	it("places the create button before the visibility toggle so the eye is rightmost", () => {
-		render(BranchSection, {
-			props: { ...props, showCreateButton: true, oncreate: vi.fn() },
+	describe("creating", () => {
+		it("is not offered by default", () => {
+			showBranchSection();
+
+			expect(screen.queryByLabelText("Create new branch")).toBeNull();
 		});
 
-		const createBtn = screen.getByTestId("branch-section-create-btn");
-		const visibilityBtn = screen.getByTestId("branch-section-visibility-btn");
+		it("asks for a new branch", async () => {
+			const asked = showBranchSection({ showCreateButton: true });
 
-		expect(createBtn.compareDocumentPosition(visibilityBtn)).toBe(
-			Node.DOCUMENT_POSITION_FOLLOWING,
-		);
-	});
+			await press("Create new branch");
 
-	// The Stashes section reuses this component, so a hardcoded label had its create
-	// button announcing "Create new branch" to a screen reader.
-	it("names the create button after what the section creates", () => {
-		render(BranchSection, {
-			props: {
-				...props,
+			expect(asked).toEqual(["create"]);
+		});
+
+		it("is named after what the section creates", () => {
+			showBranchSection({
 				label: "Stashes",
 				showCreateButton: true,
 				createLabel: "Create new stash",
-				oncreate: vi.fn(),
-			},
-		});
+			});
 
-		expect(screen.getByLabelText("Create new stash")).toBeInTheDocument();
+			expect(screen.getByLabelText("Create new stash")).toBeInTheDocument();
+		});
 	});
 
-	it("renders no create button when the section has none", () => {
-		render(BranchSection, { props });
+	describe("hiding its refs", () => {
+		it("is not offered by a section whose refs cannot be hidden", () => {
+			showBranchSection();
 
-		expect(
-			screen.queryByTestId("branch-section-create-btn"),
-		).not.toBeInTheDocument();
+			expect(screen.queryByLabelText("Hide all Branches refs")).toBeNull();
+		});
+
+		it("asks to hide every ref of a visible section, and leaves it folded", async () => {
+			const asked = showBranchSection({ groupState: "none" });
+
+			await press("Hide all Branches refs");
+
+			expect(asked).toEqual(["visibility"]);
+		});
+
+		it("offers to show a hidden section", () => {
+			showBranchSection({ groupState: "all" });
+
+			expect(
+				screen.getByLabelText("Show all Branches refs"),
+			).toBeInTheDocument();
+		});
+
+		// WCAG 2.2 SC 2.5.8. jsdom lays nothing out, so this reads the declared
+		// minimum and not a measured box.
+		it("declares a 24x24 minimum on its button", () => {
+			showBranchSection({ groupState: "none" });
+
+			expect(screen.getByLabelText("Hide all Branches refs")).toHaveClass(
+				"min-w-target",
+				"min-h-target",
+			);
+		});
+
+		// The header's inset is what puts the eye in the column every row's eye is
+		// in.
+		it("insets its button from the edge the header runs to", () => {
+			showBranchSection({ groupState: "none" });
+
+			expect(
+				screen.getByLabelText("Hide all Branches refs").closest(".pr-2"),
+			).toBeInTheDocument();
+		});
+
+		it("keeps its button to the right of the one that creates", () => {
+			showBranchSection({ groupState: "none", showCreateButton: true });
+
+			expect(
+				screen
+					.getByLabelText("Create new branch")
+					.compareDocumentPosition(
+						screen.getByLabelText("Hide all Branches refs"),
+					),
+			).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+		});
 	});
 });
