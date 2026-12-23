@@ -58,8 +58,11 @@ pub(super) fn write_index(
         copy.set_modified(metadata.modified().map_err(stage_error)?)
             .map_err(stage_error)?;
     }
+    // An index belongs to one repository, and the shadow is gone once this returns, so the
+    // caller's repository keeps the index it has.
+    let owner = git2::Repository::open(repo.path())?;
     let mut index = git2::Index::open(&shadow)?;
-    repo.set_index(&mut index)?;
+    owner.set_index(&mut index)?;
     update(&mut index)?;
     index.write().map_err(stage_error)?;
 

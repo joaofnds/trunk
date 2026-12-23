@@ -79,7 +79,7 @@ pub(super) fn text_side<'a>(blob: &'a git2::Blob<'_>, path: &str) -> Result<&'a 
 }
 
 /// The sidebar reads the same indexed sides that the editor would let it take.
-pub(in crate::commands) fn check_text_sides(
+pub(crate) fn check_text_sides(
     repo: &git2::Repository,
     path: &str,
 ) -> Result<git2::IndexConflict, TrunkError> {

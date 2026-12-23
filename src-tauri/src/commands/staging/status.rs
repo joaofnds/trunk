@@ -7,7 +7,7 @@ use trunk_git::status::{Change, ChangedFile, working_tree};
 use ts_rs::TS;
 
 use super::on_repository;
-use crate::commands::merge_editor::check_text_sides;
+use crate::merge_editor::check_text_sides;
 use crate::state::RepoState;
 
 #[derive(Debug, Serialize, Clone, TS)]

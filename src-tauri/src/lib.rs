@@ -33,6 +33,7 @@ pub mod machines;
 mod macos_webview;
 mod markup;
 mod menu;
+pub mod merge_editor;
 mod navigation;
 pub mod operation;
 mod parallel;

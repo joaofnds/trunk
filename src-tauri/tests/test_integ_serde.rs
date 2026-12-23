@@ -3,8 +3,8 @@ mod common;
 use common::context::TestContext;
 use trunk_git::conflicted_file::MergeRegion;
 use trunk_lib::commands::commit_actions::UndoResult;
-use trunk_lib::commands::merge_editor::{MergePresentation, MergeSides};
 use trunk_lib::commands::stash::StashEntry;
+use trunk_lib::merge_editor::{MergePresentation, MergeSides};
 use trunk_lib::operation::Conclusion;
 use trunk_lib::syntax::MergedSpan;
 

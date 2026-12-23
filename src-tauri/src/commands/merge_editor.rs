@@ -1,19 +1,17 @@
-//! Resolving a conflicted file: its sides, its base, and staging what the user settled on.
+//! The commands that resolve a conflicted file.
 
-mod base;
-mod clean;
-mod conflict;
-mod highlighting;
-mod index;
-mod label;
-pub mod mark;
-mod save;
-mod sides;
+mod get_merge_base;
+mod get_merge_sides;
+mod highlight_merge_output;
+mod mark_conflicts_resolved;
+mod prepare_mark_resolved;
+mod save_merge_result;
 
 use super::on_repository;
 
-pub use base::*;
-pub(super) use conflict::check_text_sides;
-pub use highlighting::*;
-pub use save::*;
-pub use sides::*;
+pub use get_merge_base::*;
+pub use get_merge_sides::*;
+pub use highlight_merge_output::*;
+pub use mark_conflicts_resolved::*;
+pub use prepare_mark_resolved::*;
+pub use save_merge_result::*;

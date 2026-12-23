@@ -1,32 +1,13 @@
 use std::path::Path;
-use ts_rs::TS;
 
-use tauri::{AppHandle, Runtime, State};
 use trunk_git::blob_reader::{self, ResolutionFile};
 use trunk_git::conflicted_file;
 use trunk_git::error::{Code, TrunkError};
+use ts_rs::TS;
 
 use super::clean::{CleanConversions, clean_blob};
 use super::conflict::{conflict_entry, conflict_marker_size, merge_revision};
 use super::index::{index_lock, publish_index, stage_entry};
-use super::on_repository;
-use crate::state::{OpenRepos, RepoState};
-
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
-#[tauri::command]
-pub async fn prepare_mark_resolved(
-    activity: crate::activity::Activity,
-    path: String,
-    file_paths: Vec<String>,
-    state: State<'_, RepoState>,
-) -> Result<MarkConfirmation, TrunkError> {
-    on_repository::read(&activity, &state, move |repos| {
-        prepare_mark_resolved_inner(&path, &file_paths, repos)
-    })
-    .await
-}
 
 #[derive(Debug, serde::Serialize, serde::Deserialize, TS)]
 pub struct ConfirmedFile {
@@ -40,77 +21,55 @@ pub struct MarkConfirmation {
     pub marked: Vec<String>,
 }
 
-/// # Errors
-///
-/// Refuses missing conflicts and unreadable working entries.
-pub fn prepare_mark_resolved_inner(
-    path: &str,
-    file_paths: &[String],
-    repos: &OpenRepos,
-) -> Result<MarkConfirmation, TrunkError> {
-    let repo = repos.open(path)?;
-    let mut confirmation = MarkConfirmation {
-        files: Vec::with_capacity(file_paths.len()),
-        marked: Vec::new(),
-    };
-    for path in file_paths {
-        let snapshot = Snapshot::read(&repo, path)?;
-        if snapshot.marked {
-            confirmation.marked.push(path.clone());
+impl MarkConfirmation {
+    /// # Errors
+    ///
+    /// Refuses missing conflicts and unreadable working entries.
+    pub fn read(repo: &git2::Repository, file_paths: &[String]) -> Result<Self, TrunkError> {
+        let mut confirmation = Self {
+            files: Vec::with_capacity(file_paths.len()),
+            marked: Vec::new(),
+        };
+        for path in file_paths {
+            let snapshot = Snapshot::read(repo, path)?;
+            if snapshot.marked {
+                confirmation.marked.push(path.clone());
+            }
+            confirmation.files.push(ConfirmedFile {
+                path: path.clone(),
+                revision: snapshot.revision,
+            });
         }
-        confirmation.files.push(ConfirmedFile {
-            path: path.clone(),
-            revision: snapshot.revision,
-        });
-    }
-    Ok(confirmation)
-}
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
-#[tauri::command]
-pub async fn mark_conflicts_resolved<R: Runtime>(
-    activity: crate::activity::Activity,
-    path: String,
-    files: Vec<ConfirmedFile>,
-    app: AppHandle<R>,
-) -> Result<(), TrunkError> {
-    on_repository::change_files(&activity, &app, path, move |repos, path| {
-        mark_conflicts_resolved_inner(path, &files, repos)
-    })
-    .await
+        Ok(confirmation)
+    }
 }
 
 /// # Errors
 ///
 /// Refuses the batch if any confirmed working entry or conflict stage has changed.
-pub fn mark_conflicts_resolved_inner(
-    path: &str,
-    files: &[ConfirmedFile],
-    repos: &OpenRepos,
-) -> Result<(), TrunkError> {
-    let repo = repos.open(path)?;
+pub fn mark_resolved(repo: &git2::Repository, files: &[ConfirmedFile]) -> Result<(), TrunkError> {
     if files.is_empty() {
         return Ok(());
     }
+
     let index_path = repo
         .index()?
         .path()
         .ok_or_else(|| TrunkError::new(Code::StageFailed, "Missing index path"))?
         .to_owned();
     let conversions =
-        CleanConversions::read(&repo, &index_path, files.iter().map(|f| f.path.as_str()))?;
+        CleanConversions::read(repo, &index_path, files.iter().map(|f| f.path.as_str()))?;
     let mut regular_paths = Vec::new();
     let mut objects = Vec::with_capacity(files.len());
     for file in files {
-        let snapshot = Snapshot::validate(&repo, file)?;
+        let snapshot = Snapshot::validate(repo, file)?;
         if matches!(snapshot.mode, 0o100_644 | 0o100_755) {
             regular_paths.push(file.path.as_str());
         }
-        objects.push(snapshot.object(&repo, &index_path, &file.path)?);
+        objects.push(snapshot.object(repo, &index_path, &file.path)?);
     }
-    trunk_git::write_gate::hold(&repo, |repo| {
+    trunk_git::write_gate::hold(repo, |repo| {
         let _lock = index_lock(repo, &index_path)?;
         conversions.validate(repo, &index_path, &regular_paths)?;
         for file in files {

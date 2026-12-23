@@ -89,13 +89,9 @@ pub(crate) async fn change_files<R: Runtime, T: Send + 'static>(
     activity: &Activity,
     app: &AppHandle<R>,
     path: String,
-    work: impl FnOnce(&OpenRepos, &str) -> Result<T, TrunkError> + Send + 'static,
+    work: impl FnOnce(&mut git2::Repository) -> Result<T, TrunkError> + Send + 'static,
 ) -> Result<T, TrunkError> {
-    let repo_path = path.clone();
-    let value = read(activity, &app.state::<RepoState>(), move |repos| {
-        work(repos, &repo_path)
-    })
-    .await?;
+    let value = run(activity, &app.state::<RepoState>(), path.clone(), work).await?;
 
     announce(app, path);
     Ok(value)

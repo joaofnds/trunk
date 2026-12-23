@@ -1,6 +1,5 @@
 use std::path::Path;
 
-use tauri::{AppHandle, Runtime};
 use trunk_git::blob_reader::WorkingTreeEdit;
 use trunk_git::error::{Code, TrunkError};
 
@@ -9,54 +8,34 @@ use super::conflict::{
     check_text_sides, conflict_marker_size, git_merges_text, merge_revision, sides_with_text,
 };
 use super::index::{index_lock, index_workspace, stage_entry, stage_error, write_index};
-use super::on_repository;
-use crate::state::OpenRepos;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
-#[tauri::command]
-pub async fn save_merge_result<R: Runtime>(
-    activity: crate::activity::Activity,
-    path: String,
-    file_path: String,
-    content: String,
-    expected_revision: String,
-    app: AppHandle<R>,
-) -> Result<(), TrunkError> {
-    on_repository::change_files(&activity, &app, path, move |repos, path| {
-        save_merge_result_inner(path, &file_path, &content, &expected_revision, repos)
-    })
-    .await
+/// What the user settled on, tied to the working file and index stages it was built from.
+#[derive(Clone, Copy)]
+pub struct Draft<'a> {
+    pub text: &'a str,
+    pub revision: &'a str,
 }
 
 /// Write the resolved content over the file and stage it, clearing the conflict.
 ///
 /// # Errors
 ///
-/// Returns `not_open` when `path` names no open repository, `no_workdir` for a
-/// bare repository, `not_conflicted` when the index holds no conflict for
-/// `file_path`, `delete_conflict` when a side deleted it, `link_conflict` when a side
-/// is a link or submodule, `write_error` when the file will not write or sits inside
-/// a linked directory, and the git error when the index will not stage.
-pub fn save_merge_result_inner(
-    path: &str,
-    file_path: &str,
-    content: &str,
-    expected_revision: &str,
-    state_map: &OpenRepos,
-) -> Result<(), TrunkError> {
-    let repo = state_map.open(path)?;
+/// Returns `no_workdir` for a bare repository, `not_conflicted` when the index holds
+/// no conflict for `file_path`, `delete_conflict` when a side deleted it,
+/// `link_conflict` when a side is a link or submodule, `write_error` when the file will
+/// not write or sits inside a linked directory, and the git error when the index will
+/// not stage.
+pub fn save(repo: &git2::Repository, file_path: &str, draft: Draft<'_>) -> Result<(), TrunkError> {
     let workdir = repo
         .workdir()
         .ok_or_else(|| TrunkError::new(Code::NoWorkdir, "Bare repository"))?;
-    let index_path = conflicted_index(&repo, file_path)?;
-    let approved = content.as_bytes();
+    let index_path = conflicted_index(repo, file_path)?;
+    let approved = draft.text.as_bytes();
 
-    let (written, workspace) = trunk_git::write_gate::hold(&repo, |repo| {
+    let (written, workspace) = trunk_git::write_gate::hold(repo, |repo| {
         let _lock = index_lock(repo, &index_path)?;
         let (working, conflict, revision) = snapshot(repo, file_path)?;
-        if revision != expected_revision {
+        if revision != draft.revision {
             return Err(WorkingTreeEdit::changed());
         }
 
@@ -73,7 +52,7 @@ pub fn save_merge_result_inner(
         content: approved,
         revision: &written,
     };
-    file.stage(&repo, &index_path, workspace.as_ref())
+    file.stage(repo, &index_path, workspace.as_ref())
         .map_err(|error| file.explain(workdir, error))
 }
 

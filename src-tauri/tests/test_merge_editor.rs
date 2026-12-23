@@ -3,7 +3,10 @@ mod common;
 use common::context::TestContext;
 use trunk_git::conflicted_file::MergeRegion;
 use trunk_git::error::Code;
-use trunk_lib::commands::merge_editor::{MergeBaseSelection, MergeBaseView, get_merge_base_inner};
+use trunk_lib::merge_editor::{
+    self, Draft, MarkConfirmation, MergeBaseSelection, MergeBaseView, MergeReadPurpose, MergeSides,
+    ShownBase,
+};
 
 fn lines(text: &str) -> Vec<String> {
     text.split('\n').map(str::to_owned).collect()
@@ -84,13 +87,7 @@ fn sidebar_resolution_reads_the_same_conflict_without_editor_presentation() {
     let ctx = conflicted_file_txt();
     let path = "file.txt";
     let sides = ctx.get_merge_sides(path).unwrap();
-    let resolution = trunk_lib::commands::merge_editor::get_merge_sides_inner(
-        ctx.path(),
-        path,
-        trunk_lib::commands::merge_editor::MergeReadPurpose::Resolution,
-        ctx.state_map(),
-    )
-    .unwrap();
+    let resolution = MergeSides::read(&ctx.repo(), path, MergeReadPurpose::Resolution).unwrap();
     assert_eq!(resolution.regions, sides.regions);
     assert_eq!(resolution.revision, sides.revision);
     assert!(resolution.presentation.ours_spans.is_empty());
@@ -113,19 +110,20 @@ fn indexed_ancestor_shows_only_a_verified_diff3_block() {
         .with_conflict("feature")
         .build();
     let sides = ctx.get_merge_sides("file.txt").unwrap();
-    let oid = sides.base_oid.unwrap();
+    let blob = git2::Oid::from_str(&sides.base_oid.unwrap()).unwrap();
     let selection = MergeBaseSelection {
         ordinal: 0,
         ours: lines("main"),
         theirs: lines("feature"),
     };
     let read = || {
-        get_merge_base_inner(
-            ctx.path(),
-            "file.txt",
-            &oid,
+        MergeBaseView::read(
+            &ctx.repo(),
+            ShownBase {
+                file: "file.txt",
+                blob,
+            },
             Some(&selection),
-            ctx.state_map(),
         )
         .unwrap()
     };
@@ -619,9 +617,6 @@ fn a_marker_attribute_change_invalidates_picks_built_for_the_old_regions() {
 #[test]
 #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn a_linked_worktree_publishes_only_its_own_resolution() {
-    use trunk_lib::commands::merge_editor::save_merge_result_inner;
-    use trunk_lib::state::OpenRepos;
-
     let ctx = conflicted_file_txt();
     let dir = ctx.add_linked_worktree("linked", "feature");
     let repo = git2::Repository::open(&dir).unwrap();
@@ -632,27 +627,20 @@ fn a_linked_worktree_publishes_only_its_own_resolution() {
         None,
     )
     .unwrap();
-    let path = dir.to_str().unwrap();
-    let opened = OpenRepos::from_iter([(path.to_owned(), dir.clone())]);
     #[cfg(target_os = "macos")]
     let mut other_editor = std::fs::File::options()
         .append(true)
         .open(dir.join("file.txt"))
         .unwrap();
-    let sides = trunk_lib::commands::merge_editor::get_merge_sides_inner(
-        path,
-        "file.txt",
-        trunk_lib::commands::merge_editor::MergeReadPurpose::Editor,
-        &opened,
-    )
-    .unwrap();
+    let sides = MergeSides::read(&repo, "file.txt", MergeReadPurpose::Editor).unwrap();
 
-    save_merge_result_inner(
-        path,
+    merge_editor::save(
+        &repo,
         "file.txt",
-        "linked resolution",
-        &sides.revision,
-        &opened,
+        Draft {
+            text: "linked resolution",
+            revision: &sides.revision,
+        },
     )
     .unwrap();
 
@@ -883,12 +871,7 @@ fn get_merge_sides_reads_a_file_the_user_resolved_to_the_current_side_as_merged(
 
     let sides = ctx.get_merge_sides("file.txt").unwrap();
 
-    let sidebar = trunk_lib::commands::merge_editor::get_merge_sides_inner(
-        ctx.path(),
-        "file.txt",
-        trunk_lib::commands::merge_editor::MergeReadPurpose::Resolution,
-        ctx.state_map(),
-    );
+    let sidebar = MergeSides::read(&ctx.repo(), "file.txt", MergeReadPurpose::Resolution);
     assert_eq!(sidebar.unwrap_err().code, Code::NoConflictRegions);
     assert!(ctx.repo().index().unwrap().has_conflicts());
 
@@ -1398,27 +1381,19 @@ fn conflicted_file() -> TestContext {
         .build()
 }
 
-fn prepare_mark(
-    ctx: &TestContext,
-    paths: &[&str],
-) -> trunk_lib::commands::merge_editor::mark::MarkConfirmation {
-    trunk_lib::commands::merge_editor::mark::prepare_mark_resolved_inner(
-        ctx.path(),
+fn prepare_mark(ctx: &TestContext, paths: &[&str]) -> MarkConfirmation {
+    MarkConfirmation::read(
+        &ctx.repo(),
         &paths.iter().map(|p| (*p).to_owned()).collect::<Vec<_>>(),
-        ctx.state_map(),
     )
     .unwrap()
 }
 
 fn mark(
     ctx: &TestContext,
-    confirmation: &trunk_lib::commands::merge_editor::mark::MarkConfirmation,
+    confirmation: &MarkConfirmation,
 ) -> Result<(), trunk_git::error::TrunkError> {
-    trunk_lib::commands::merge_editor::mark::mark_conflicts_resolved_inner(
-        ctx.path(),
-        &confirmation.files,
-        ctx.state_map(),
-    )
+    merge_editor::mark_resolved(&ctx.repo(), &confirmation.files)
 }
 
 #[test]

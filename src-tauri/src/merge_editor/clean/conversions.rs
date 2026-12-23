@@ -26,13 +26,13 @@ const DRIVER: [&str; 3] = ["clean", "process", "required"];
 /// Capture the conversion inputs for hash-object. Both reads are batched
 /// across all the paths in a Mark.
 #[derive(Default)]
-pub(in crate::commands::merge_editor) struct CleanConversions {
+pub(in crate::merge_editor) struct CleanConversions {
     core: Vec<Vec<u8>>,
     paths: HashMap<Vec<u8>, Vec<Vec<u8>>>,
 }
 
 impl CleanConversions {
-    pub(in crate::commands::merge_editor) fn read<'a>(
+    pub(in crate::merge_editor) fn read<'a>(
         repo: &git2::Repository,
         index: &Path,
         paths: impl IntoIterator<Item = &'a str>,
@@ -136,7 +136,7 @@ impl CleanConversions {
         Ok(snapshot)
     }
 
-    pub(in crate::commands::merge_editor) fn validate(
+    pub(in crate::merge_editor) fn validate(
         &self,
         repo: &git2::Repository,
         index: &Path,

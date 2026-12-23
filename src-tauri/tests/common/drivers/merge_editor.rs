@@ -1,34 +1,20 @@
 use crate::common::context::TestContext;
 use trunk_git::error::TrunkError;
-use trunk_lib::commands::merge_editor;
-use trunk_lib::commands::merge_editor::MergeSides;
+use trunk_lib::merge_editor::{self, Draft, MarkConfirmation, MergeReadPurpose, MergeSides};
 
 impl TestContext {
     pub fn mark_resolved(&self, file: &str) -> Result<(), TrunkError> {
-        let approved = merge_editor::mark::prepare_mark_resolved_inner(
-            self.path(),
-            &[file.to_owned()],
-            self.state_map(),
-        )?;
+        let approved = MarkConfirmation::read(&self.repo(), &[file.to_owned()])?;
         assert_eq!(
             approved.marked,
             Vec::<String>::new(),
             "resolution still contains conflict markers"
         );
-        merge_editor::mark::mark_conflicts_resolved_inner(
-            self.path(),
-            &approved.files,
-            self.state_map(),
-        )
+        merge_editor::mark_resolved(&self.repo(), &approved.files)
     }
 
     pub fn get_merge_sides(&self, file: &str) -> Result<MergeSides, TrunkError> {
-        merge_editor::get_merge_sides_inner(
-            self.path(),
-            file,
-            merge_editor::MergeReadPurpose::Editor,
-            self.state_map(),
-        )
+        MergeSides::read(&self.repo(), file, MergeReadPurpose::Editor)
     }
 
     pub fn save_merge_result(&self, file: &str, content: &str) -> Result<(), TrunkError> {
@@ -45,12 +31,10 @@ impl TestContext {
         content: &str,
         revision: &str,
     ) -> Result<(), TrunkError> {
-        merge_editor::save_merge_result_inner(
-            self.path(),
-            file,
-            content,
+        let draft = Draft {
+            text: content,
             revision,
-            self.state_map(),
-        )
+        };
+        merge_editor::save(&self.repo(), file, draft)
     }
 }

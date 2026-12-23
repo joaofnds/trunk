@@ -208,8 +208,8 @@ command_set! {
     commands::merge_editor::get_merge_sides,
     commands::merge_editor::get_merge_base,
     commands::merge_editor::save_merge_result,
-    commands::merge_editor::mark::prepare_mark_resolved,
-    commands::merge_editor::mark::mark_conflicts_resolved,
+    commands::merge_editor::prepare_mark_resolved,
+    commands::merge_editor::mark_conflicts_resolved,
     commands::interactive_rebase::get_rebase_todo,
     commands::interactive_rebase::start_interactive_rebase,
 }

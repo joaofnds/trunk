@@ -85,7 +85,7 @@
 | `commands/stash/` | `list_stashes`, `stash_save`, `stash_pop`, `stash_apply`, `stash_drop` | `src-tauri/src/commands/stash/` |
 | `commands/operation_state/` | `get_operation_state`, `get_merge_message`, `merge_branch_begin`, `merge_continue/abort`, `rebase_branch`, `rebase_continue/skip/abort` | `src-tauri/src/commands/operation_state/` |
 | `commands/interactive_rebase/` | `get_rebase_todo`, `start_interactive_rebase` | `src-tauri/src/commands/interactive_rebase/` |
-| `commands/merge_editor/` | `get_merge_sides`, `save_merge_result` | `src-tauri/src/commands/merge_editor/` |
+| `commands/merge_editor/` | `get_merge_sides`, `get_merge_base`, `highlight_merge_output`, `save_merge_result`, `prepare_mark_resolved`, `mark_conflicts_resolved`. What reads, writes and stages a resolution is in `merge_editor/` | `src-tauri/src/commands/merge_editor/` |
 | `git/graph.rs` | `snapshot()` captures the repository, filters hidden refs/stashes and lays out the observed worktree state's placement in a `GraphSnapshot`. The file holds commit ordering and every git2 read the pipeline makes | `src-tauri/git/src/graph.rs` |
 | `git/placement.rs` | `assign_lanes()` — the pure lane assignment algorithm, columns, colours and edges | `src-tauri/git/src/placement.rs` |
 | `git/graph_input.rs` | `layout()` — page slice and row hydration, and the committed capture format the golden suite reads | `src-tauri/git/src/graph_input.rs` |
