@@ -12,16 +12,10 @@ pub fn joined(lines: &[String]) -> String {
 /// Commits thirty lines and rewrites lines 10 and 25, so the file shows two hunks
 /// and the second one is the rewrite of line 25.
 pub fn two_rewrites() -> (TestContext, Vec<String>) {
-    let original = numbered_lines();
-    let ctx = TestContext::builder()
-        .with_file("two.txt", &joined(&original))
-        .with_commit("Initial commit")
-        .build();
-    let mut edited = original;
-    edited[9] = "line 10 rewritten".to_string();
-    edited[24] = "line 25 rewritten".to_string();
-    std::fs::write(ctx.repo_path().join("two.txt"), joined(&edited)).unwrap();
-    (ctx, edited)
+    let rewritten = with_rewritten(&[10, 25]);
+    let ctx = edited("two.txt", &with_rewritten(&[]), &rewritten);
+
+    (ctx, rewritten.lines().map(str::to_owned).collect())
 }
 
 //
@@ -35,4 +29,22 @@ pub fn committed(path: &str, content: &str) -> TestContext {
         .with_file(path, content)
         .with_commit("add the files")
         .build()
+}
+
+/// A repository holding `path` committed as `before` and reading `after` on disk.
+pub fn edited(path: &str, before: &str, after: &str) -> TestContext {
+    let ctx = committed(path, before);
+    std::fs::write(ctx.repo_path().join(path), after).unwrap();
+
+    ctx
+}
+
+/// The file [`two_rewrites`] commits, with only the lines numbered in `rewritten` changed.
+pub fn with_rewritten(rewritten: &[usize]) -> String {
+    let mut lines = numbered_lines();
+    for number in rewritten {
+        lines[number - 1] = format!("line {number} rewritten");
+    }
+
+    joined(&lines)
 }

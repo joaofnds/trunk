@@ -2,90 +2,25 @@
 use trunk_git::error::Code;
 
 use crate::common::context::TestContext;
-use crate::fixtures::files::{joined, two_rewrites};
-
-fn create_multi_hunk_file(ctx: &TestContext) {
-    // Original content: 30 lines to ensure context separation between hunks
-    let original = (1..=30)
-        .map(|i| format!("line {i}"))
-        .collect::<Vec<_>>()
-        .join("\n")
-        + "\n";
-    std::fs::write(ctx.repo_path().join("multi.txt"), &original).unwrap();
-
-    // Stage and commit the original
-    {
-        let repo = ctx.repo();
-        let mut index = repo.index().unwrap();
-        index.add_path(std::path::Path::new("multi.txt")).unwrap();
-        index.write().unwrap();
-        let tree_oid = index.write_tree().unwrap();
-        let tree = repo.find_tree(tree_oid).unwrap();
-        let sig = repo.signature().unwrap();
-        let head = repo.head().unwrap().peel_to_commit().unwrap();
-        repo.commit(Some("HEAD"), &sig, &sig, "Add multi.txt", &tree, &[&head])
-            .unwrap();
-    }
-
-    // Modify lines near the top AND near the bottom (creates 2 hunks)
-    let mut lines: Vec<String> = original
-        .split('\n')
-        .map(std::string::ToString::to_string)
-        .collect();
-    lines[1] = "MODIFIED line 2".to_string(); // Near top -> hunk 0
-    lines[28] = "MODIFIED line 29".to_string(); // Near bottom -> hunk 1
-    std::fs::write(ctx.repo_path().join("multi.txt"), lines.join("\n")).unwrap();
-}
+use crate::fixtures::files::{committed, edited, joined, two_rewrites, with_rewritten};
 
 #[test]
 fn stage_hunk_stages_single_hunk() {
-    let ctx = TestContext::builder()
-        .with_file("README.md", "hello")
-        .with_commit("Initial commit")
-        .build();
+    let (ctx, _) = two_rewrites();
 
-    create_multi_hunk_file(&ctx);
+    ctx.stage_hunk("two.txt", 0).unwrap();
 
-    ctx.stage_hunk("multi.txt", 0).expect("stage_hunk failed");
-
-    let staged = ctx.diff_staged("multi.txt").expect("diff_staged failed");
-    assert_eq!(staged.len(), 1, "expected 1 file in staged diff");
-    assert_eq!(staged[0].hunks.len(), 1, "expected 1 hunk in staged diff");
-
-    let unstaged = ctx
-        .diff_unstaged("multi.txt")
-        .expect("diff_unstaged failed");
-    assert_eq!(unstaged.len(), 1, "expected 1 file in unstaged diff");
-    assert_eq!(
-        unstaged[0].hunks.len(),
-        1,
-        "expected 1 hunk remaining in unstaged diff"
-    );
+    assert_eq!(ctx.staged_content("two.txt"), with_rewritten(&[10]));
 }
 
 #[test]
 fn stage_hunk_works_on_untracked_file() {
-    let ctx = TestContext::builder()
-        .with_file("README.md", "hello")
-        .with_commit("Initial commit")
-        .build();
+    let ctx = committed("subdir/tracked.txt", "tracked\n");
+    std::fs::write(ctx.repo_path().join("subdir/new.txt"), "new content\n").unwrap();
 
-    // Create a brand-new untracked file in a subdirectory
-    let subdir = ctx.repo_path().join("subdir");
-    std::fs::create_dir_all(&subdir).unwrap();
-    std::fs::write(subdir.join("new_file.txt"), "new content\n").unwrap();
+    ctx.stage_hunk("subdir/new.txt", 0).unwrap();
 
-    ctx.stage_hunk("subdir/new_file.txt", 0)
-        .expect("stage_hunk should work on untracked files in subdirectories");
-
-    let status = ctx.get_status().expect("get_status failed");
-    assert!(
-        status
-            .staged
-            .iter()
-            .any(|f| f.path == "subdir/new_file.txt"),
-        "expected subdir/new_file.txt in staged list"
-    );
+    assert_eq!(ctx.staged_content("subdir/new.txt"), "new content\n");
 }
 
 #[test]
@@ -103,11 +38,7 @@ fn stage_hunk_refuses_a_shown_hunk_the_file_no_longer_has() {
 
 #[test]
 fn stage_hunk_refuses_a_file_left_clean_since_its_diff_was_shown() {
-    let ctx = TestContext::builder()
-        .with_file("README.md", "hello\n")
-        .with_commit("Initial commit")
-        .build();
-    std::fs::write(ctx.repo_path().join("README.md"), "changed\n").unwrap();
+    let ctx = edited("README.md", "hello\n", "changed\n");
     let shown = ctx.shown_unstaged_hunk("README.md", 0);
     std::fs::write(ctx.repo_path().join("README.md"), "hello\n").unwrap();
 
@@ -118,11 +49,7 @@ fn stage_hunk_refuses_a_file_left_clean_since_its_diff_was_shown() {
 
 #[test]
 fn stage_hunk_refuses_a_file_turned_binary_since_its_diff_was_shown() {
-    let ctx = TestContext::builder()
-        .with_file("README.md", "hello\n")
-        .with_commit("Initial commit")
-        .build();
-    std::fs::write(ctx.repo_path().join("README.md"), "changed\n").unwrap();
+    let ctx = edited("README.md", "hello\n", "changed\n");
     let shown = ctx.shown_unstaged_hunk("README.md", 0);
     std::fs::write(ctx.repo_path().join("README.md"), b"changed\0binary\n").unwrap();
 
@@ -153,11 +80,7 @@ fn stage_hunk_stages_a_file_the_terminal_marked_intent_to_add() {
 
 #[test]
 fn unstage_hunk_refuses_a_file_left_unstaged_since_its_diff_was_shown() {
-    let ctx = TestContext::builder()
-        .with_file("README.md", "hello\n")
-        .with_commit("Initial commit")
-        .build();
-    std::fs::write(ctx.repo_path().join("README.md"), "changed\n").unwrap();
+    let ctx = edited("README.md", "hello\n", "changed\n");
     ctx.stage_file("README.md").unwrap();
     let shown = ctx.shown_staged_hunk("README.md", 0);
     ctx.unstage_file("README.md").unwrap();
@@ -169,69 +92,27 @@ fn unstage_hunk_refuses_a_file_left_unstaged_since_its_diff_was_shown() {
 
 #[test]
 fn unstage_hunk_unstages_single_hunk() {
-    let ctx = TestContext::builder()
-        .with_file("README.md", "hello")
-        .with_commit("Initial commit")
-        .build();
+    let (ctx, _) = two_rewrites();
+    ctx.stage_file("two.txt").unwrap();
 
-    create_multi_hunk_file(&ctx);
+    ctx.unstage_hunk("two.txt", 0).unwrap();
 
-    // Stage entire file first
-    ctx.stage_file("multi.txt").expect("stage_file failed");
-
-    // Unstage hunk 0 only
-    ctx.unstage_hunk("multi.txt", 0)
-        .expect("unstage_hunk failed");
-
-    let staged = ctx.diff_staged("multi.txt").expect("diff_staged failed");
-    assert_eq!(staged.len(), 1, "expected 1 file in staged diff");
-    assert_eq!(
-        staged[0].hunks.len(),
-        1,
-        "expected 1 hunk remaining in staged diff"
-    );
-
-    let unstaged = ctx
-        .diff_unstaged("multi.txt")
-        .expect("diff_unstaged failed");
-    assert_eq!(unstaged.len(), 1, "expected 1 file in unstaged diff");
-    assert_eq!(
-        unstaged[0].hunks.len(),
-        1,
-        "expected 1 hunk in unstaged diff"
-    );
+    assert_eq!(ctx.staged_content("two.txt"), with_rewritten(&[25]));
 }
 
 #[test]
 fn discard_hunk_discards_single_hunk() {
-    let ctx = TestContext::builder()
-        .with_file("README.md", "hello")
-        .with_commit("Initial commit")
-        .build();
+    let (ctx, _) = two_rewrites();
 
-    create_multi_hunk_file(&ctx);
+    ctx.discard_hunk("two.txt", 0).unwrap();
 
-    ctx.discard_hunk("multi.txt", 0)
-        .expect("discard_hunk failed");
-
-    let unstaged = ctx
-        .diff_unstaged("multi.txt")
-        .expect("diff_unstaged failed");
-    assert_eq!(unstaged.len(), 1, "expected 1 file in unstaged diff");
-    assert_eq!(
-        unstaged[0].hunks.len(),
-        1,
-        "expected 1 hunk remaining after discard"
-    );
+    let on_disk = std::fs::read_to_string(ctx.repo_path().join("two.txt")).unwrap();
+    assert_eq!(on_disk, with_rewritten(&[25]));
 }
 
 #[test]
 fn discard_hunk_refuses_a_file_left_clean_since_its_diff_was_shown() {
-    let ctx = TestContext::builder()
-        .with_file("README.md", "hello\n")
-        .with_commit("Initial commit")
-        .build();
-    std::fs::write(ctx.repo_path().join("README.md"), "changed\n").unwrap();
+    let ctx = edited("README.md", "hello\n", "changed\n");
     let shown = ctx.shown_unstaged_hunk("README.md", 0);
     std::fs::write(ctx.repo_path().join("README.md"), "hello\n").unwrap();
 

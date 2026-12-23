@@ -1,251 +1,102 @@
-use trunk_lib::file_diff::DiffOrigin;
+//! A file whose last line has no newline at its end, which a patch marks beside the line, on
+//! each side that lacks one.
 
-use crate::common::context::TestContext;
+use crate::fixtures::diffs::lines_reading;
+use crate::fixtures::files::edited;
 
-/// A file whose last line has no trailing newline, changed on both its first
-/// and its last line, so the hunk carries the marker on each side.
-fn create_no_trailing_newline_file(ctx: &TestContext) {
-    let path = ctx.repo_path().join("nonl.txt");
-    std::fs::write(&path, "a\nb\nc\nd").unwrap();
-
-    let repo = ctx.repo();
-    let mut index = repo.index().unwrap();
-    index.add_path(std::path::Path::new("nonl.txt")).unwrap();
-    index.write().unwrap();
-    let tree = repo.find_tree(index.write_tree().unwrap()).unwrap();
-    let sig = repo.signature().unwrap();
-    let head = repo.head().unwrap().peel_to_commit().unwrap();
-    repo.commit(Some("HEAD"), &sig, &sig, "Add nonl.txt", &tree, &[&head])
-        .unwrap();
-
-    std::fs::write(&path, "A\nb\nc\nD").unwrap();
-}
+const BEFORE: &str = "a\nb\nc\nd";
+const BOTH_ENDS_CHANGED: &str = "A\nb\nc\nD";
 
 #[test]
 fn stage_lines_stages_the_first_line_of_a_file_without_a_trailing_newline() {
-    let ctx = TestContext::builder()
-        .with_file("README.md", "hello")
-        .with_commit("Initial commit")
-        .build();
+    let ctx = edited("tail.txt", BEFORE, BOTH_ENDS_CHANGED);
+    let shown = ctx.diff_unstaged("tail.txt").unwrap();
 
-    create_no_trailing_newline_file(&ctx);
+    ctx.stage_lines("tail.txt", 0, &lines_reading(&shown, &["-a", "+A"]))
+        .unwrap();
 
-    let unstaged = ctx.diff_unstaged("nonl.txt").expect("diff_unstaged failed");
-    let hunk0 = &unstaged[0].hunks[0];
-    let first_change: Vec<u32> = hunk0
-        .lines
-        .iter()
-        .enumerate()
-        .filter(|(_, l)| matches!(l.origin, DiffOrigin::Add | DiffOrigin::Delete))
-        .map(|(i, _)| u32::try_from(i).unwrap())
-        .take(2)
-        .collect();
-
-    ctx.stage_lines("nonl.txt", 0, &first_change)
-        .expect("stage_lines failed");
-
-    assert_eq!(
-        ctx.staged_content("nonl.txt"),
-        "A\nb\nc\nd",
-        "staging the first line's change leaves the last line at its old value, still unterminated"
-    );
+    assert_eq!(ctx.staged_content("tail.txt"), "A\nb\nc\nd");
 }
 
 #[test]
 fn stage_lines_stages_the_unterminated_last_line_of_a_file() {
-    let ctx = TestContext::builder()
-        .with_file("README.md", "hello")
-        .with_commit("Initial commit")
-        .build();
+    let ctx = edited("tail.txt", BEFORE, BOTH_ENDS_CHANGED);
+    let shown = ctx.diff_unstaged("tail.txt").unwrap();
 
-    create_no_trailing_newline_file(&ctx);
+    ctx.stage_lines("tail.txt", 0, &lines_reading(&shown, &["-d", "+D"]))
+        .unwrap();
 
-    let unstaged = ctx.diff_unstaged("nonl.txt").expect("diff_unstaged failed");
-    let hunk0 = &unstaged[0].hunks[0];
-    let last_change: Vec<u32> = hunk0
-        .lines
-        .iter()
-        .enumerate()
-        .filter(|(_, l)| matches!(l.origin, DiffOrigin::Add | DiffOrigin::Delete))
-        .map(|(i, _)| u32::try_from(i).unwrap())
-        .skip(2)
-        .collect();
-
-    ctx.stage_lines("nonl.txt", 0, &last_change)
-        .expect("stage_lines failed");
-
-    assert_eq!(
-        ctx.staged_content("nonl.txt"),
-        "a\nb\nc\nD",
-        "staging the last line's change keeps it unterminated and leaves the first line alone"
-    );
+    assert_eq!(ctx.staged_content("tail.txt"), "a\nb\nc\nD");
 }
 
 #[test]
 fn stage_lines_stages_a_newly_added_trailing_newline() {
-    let ctx = TestContext::builder()
-        .with_file("README.md", "hello")
-        .with_commit("Initial commit")
-        .build();
+    let ctx = edited("tail.txt", BEFORE, "a\nb\nc\nd\n");
+    let shown = ctx.diff_unstaged("tail.txt").unwrap();
 
-    create_no_trailing_newline_file(&ctx);
-    // The change now only terminates the last line, leaving its text alone.
-    std::fs::write(ctx.repo_path().join("nonl.txt"), "a\nb\nc\nd\n").unwrap();
+    ctx.stage_lines("tail.txt", 0, &lines_reading(&shown, &["-d", "+d"]))
+        .unwrap();
 
-    let unstaged = ctx.diff_unstaged("nonl.txt").expect("diff_unstaged failed");
-    let hunk0 = &unstaged[0].hunks[0];
-    let changed: Vec<u32> = hunk0
-        .lines
-        .iter()
-        .enumerate()
-        .filter(|(_, l)| matches!(l.origin, DiffOrigin::Add | DiffOrigin::Delete))
-        .map(|(i, _)| u32::try_from(i).unwrap())
-        .collect();
-
-    ctx.stage_lines("nonl.txt", 0, &changed)
-        .expect("stage_lines failed");
-
-    assert_eq!(
-        ctx.staged_content("nonl.txt"),
-        "a\nb\nc\nd\n",
-        "staging the change that terminates the last line writes the newline"
-    );
+    assert_eq!(ctx.staged_content("tail.txt"), "a\nb\nc\nd\n");
 }
 
 #[test]
 fn discard_lines_discards_a_change_to_an_unterminated_last_line() {
-    let ctx = TestContext::builder()
-        .with_file("README.md", "hello")
-        .with_commit("Initial commit")
-        .build();
+    let ctx = edited("tail.txt", BEFORE, BOTH_ENDS_CHANGED);
+    let shown = ctx.diff_unstaged("tail.txt").unwrap();
 
-    create_no_trailing_newline_file(&ctx);
+    ctx.discard_lines("tail.txt", 0, &lines_reading(&shown, &["-d", "+D"]))
+        .unwrap();
 
-    let unstaged = ctx.diff_unstaged("nonl.txt").expect("diff_unstaged failed");
-    let hunk0 = &unstaged[0].hunks[0];
-    let last_change: Vec<u32> = hunk0
-        .lines
-        .iter()
-        .enumerate()
-        .filter(|(_, l)| matches!(l.origin, DiffOrigin::Add | DiffOrigin::Delete))
-        .map(|(i, _)| u32::try_from(i).unwrap())
-        .skip(2)
-        .collect();
-
-    ctx.discard_lines("nonl.txt", 0, &last_change)
-        .expect("discard_lines failed");
-
-    assert_eq!(
-        std::fs::read_to_string(ctx.repo_path().join("nonl.txt")).unwrap(),
-        "A\nb\nc\nd",
-        "discarding the last line's change restores it, still unterminated"
-    );
+    let on_disk = std::fs::read_to_string(ctx.repo_path().join("tail.txt")).unwrap();
+    assert_eq!(on_disk, "A\nb\nc\nd");
 }
 
 #[test]
 fn unstage_lines_unstages_a_change_to_an_unterminated_last_line() {
-    let ctx = TestContext::builder()
-        .with_file("README.md", "hello")
-        .with_commit("Initial commit")
-        .build();
+    let ctx = edited("tail.txt", BEFORE, BOTH_ENDS_CHANGED);
+    ctx.stage_file("tail.txt").unwrap();
+    let shown = ctx.diff_staged("tail.txt").unwrap();
 
-    create_no_trailing_newline_file(&ctx);
-    ctx.stage_file("nonl.txt").expect("stage_file failed");
+    ctx.unstage_lines("tail.txt", 0, &lines_reading(&shown, &["-d", "+D"]))
+        .unwrap();
 
-    let staged = ctx.diff_staged("nonl.txt").expect("diff_staged failed");
-    let hunk0 = &staged[0].hunks[0];
-    let last_change: Vec<u32> = hunk0
-        .lines
-        .iter()
-        .enumerate()
-        .filter(|(_, l)| matches!(l.origin, DiffOrigin::Add | DiffOrigin::Delete))
-        .map(|(i, _)| u32::try_from(i).unwrap())
-        .skip(2)
-        .collect();
-
-    ctx.unstage_lines("nonl.txt", 0, &last_change)
-        .expect("unstage_lines failed");
-
-    assert_eq!(
-        ctx.staged_content("nonl.txt"),
-        "A\nb\nc\nd",
-        "unstaging the last line's change leaves it at its old value, still unterminated"
-    );
+    assert_eq!(ctx.staged_content("tail.txt"), "A\nb\nc\nd");
 }
 
 #[test]
 fn stage_lines_keeps_a_line_added_after_an_unterminated_last_line_on_its_own_line() {
-    let ctx = TestContext::builder()
-        .with_file("tail.txt", "a\nb\n}")
-        .with_commit("Initial commit")
-        .build();
-    std::fs::write(ctx.repo_path().join("tail.txt"), "a\nb\n}\nfunc tail()\n").unwrap();
-    let unstaged = ctx.diff_unstaged("tail.txt").expect("diff_unstaged failed");
-    let added_tail: Vec<u32> = unstaged[0].hunks[0]
-        .lines
-        .iter()
-        .enumerate()
-        .filter(|(_, l)| matches!(l.origin, DiffOrigin::Add) && l.content.starts_with("func"))
-        .map(|(i, _)| u32::try_from(i).unwrap())
-        .collect();
-    assert_eq!(added_tail.len(), 1);
+    let ctx = edited("tail.txt", "a\nb\n}", "a\nb\n}\nfunc tail()\n");
+    let shown = ctx.diff_unstaged("tail.txt").unwrap();
 
-    ctx.stage_lines("tail.txt", 0, &added_tail)
-        .expect("stage_lines failed");
+    ctx.stage_lines("tail.txt", 0, &lines_reading(&shown, &["+func tail()"]))
+        .unwrap();
 
     assert_eq!(ctx.staged_content("tail.txt"), "a\nb\n}\nfunc tail()\n");
 }
 
 #[test]
 fn stage_lines_of_the_terminated_copy_of_an_unterminated_last_line_adds_only_its_newline() {
-    let ctx = TestContext::builder()
-        .with_file("tail.txt", "a\nb\n}")
-        .with_commit("Initial commit")
-        .build();
-    std::fs::write(ctx.repo_path().join("tail.txt"), "a\nb\n}\nfunc tail()\n").unwrap();
-    let unstaged = ctx.diff_unstaged("tail.txt").expect("diff_unstaged failed");
-    let terminated_brace: Vec<u32> = unstaged[0].hunks[0]
-        .lines
-        .iter()
-        .enumerate()
-        .filter(|(_, l)| matches!(l.origin, DiffOrigin::Add) && l.content.starts_with('}'))
-        .map(|(i, _)| u32::try_from(i).unwrap())
-        .collect();
-    assert_eq!(terminated_brace.len(), 1);
+    let ctx = edited("tail.txt", "a\nb\n}", "a\nb\n}\nfunc tail()\n");
+    let shown = ctx.diff_unstaged("tail.txt").unwrap();
 
-    ctx.stage_lines("tail.txt", 0, &terminated_brace)
-        .expect("stage_lines failed");
+    ctx.stage_lines("tail.txt", 0, &lines_reading(&shown, &["+}"]))
+        .unwrap();
 
     assert_eq!(ctx.staged_content("tail.txt"), "a\nb\n}\n");
 }
 
 #[test]
 fn stage_lines_keeps_every_selected_addition_after_a_changed_unterminated_last_line() {
-    let ctx = TestContext::builder()
-        .with_file("tail.txt", "if (a) {\n\tb();\n}")
-        .with_commit("Initial commit")
-        .build();
-    std::fs::write(
-        ctx.repo_path().join("tail.txt"),
+    let ctx = edited(
+        "tail.txt",
+        "if (a) {\n\tb();\n}",
         "if (a) {\n\tb();\n} else {\n\tc();\n}\n",
-    )
-    .unwrap();
-    let unstaged = ctx.diff_unstaged("tail.txt").expect("diff_unstaged failed");
-    let additions: Vec<u32> = unstaged[0].hunks[0]
-        .lines
-        .iter()
-        .enumerate()
-        .filter(|(_, l)| matches!(l.origin, DiffOrigin::Add))
-        .map(|(i, _)| u32::try_from(i).unwrap())
-        .collect();
-    assert_eq!(
-        additions.len(),
-        3,
-        "the edit adds three lines after the old brace"
     );
+    let shown = ctx.diff_unstaged("tail.txt").unwrap();
+    let added = lines_reading(&shown, &["+} else {", "+\tc();", "+}"]);
 
-    ctx.stage_lines("tail.txt", 0, &additions)
-        .expect("stage_lines failed");
+    ctx.stage_lines("tail.txt", 0, &added).unwrap();
 
     assert_eq!(
         ctx.staged_content("tail.txt"),
