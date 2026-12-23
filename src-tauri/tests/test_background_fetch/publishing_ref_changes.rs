@@ -183,9 +183,8 @@ fn an_unchanged_fetch_of_a_watched_repository_keeps_its_capture() {
 
     let report = harness.fetch(fixture.clone.path());
 
-    let marker_seen = harness.told_of("marker");
     std::fs::write(fixture.clone.path().join("marker"), "marker").unwrap();
-    marker_seen.recv().unwrap();
+    harness.wait_until_told_of("marker");
     assert_eq!(report["outcome"], "unchanged");
     assert!(report["remotes"][0]["last_success_ms"].is_u64());
     assert_eq!(

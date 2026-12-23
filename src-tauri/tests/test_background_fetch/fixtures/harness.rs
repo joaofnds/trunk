@@ -1,7 +1,6 @@
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::Receiver;
-use std::sync::{Arc, Mutex};
+use std::time::Duration;
 use tauri::{App, Listener, Manager};
 use trunk_lib::background_fetch::BackgroundFetch;
 use trunk_lib::headless::{self, Caller, Headless};
@@ -10,10 +9,15 @@ use trunk_lib::watcher::{RepoChanged, WatcherState};
 use trunk_watch::changes::Paths;
 
 use crate::common::application::{ApplicationHarness, invoke};
+use crate::fixtures::told_changes::ToldChanges;
+
+/// Registering a watch waits on fseventsd, which takes tens of seconds while it is
+/// busy. This only bounds a stalled test.
+const LONGEST_WAIT: Duration = Duration::from_secs(90);
 
 pub struct Harness {
     pub host: Headless,
-    pub changes: Arc<Mutex<Vec<RepoChanged>>>,
+    told: ToldChanges,
     pub opened: Vec<String>,
 }
 
@@ -36,17 +40,14 @@ impl Harness {
 
     pub fn boot(application: ApplicationHarness) -> Self {
         let host = application.boot();
-        let changes = Arc::new(Mutex::new(Vec::new()));
-        let recorded = Arc::clone(&changes);
+        let told = ToldChanges::default();
+        let telling = told.clone();
         host.app().listen_any("repo-changed", move |event| {
-            recorded
-                .lock()
-                .unwrap()
-                .push(serde_json::from_str(event.payload()).unwrap());
+            telling.record(serde_json::from_str(event.payload()).unwrap());
         });
         Self {
             host,
-            changes,
+            told,
             opened: Vec::new(),
         }
     }
@@ -72,33 +73,27 @@ impl Harness {
 
     /// Open `path` and return once its watch is live, so an edit made next is reported.
     pub fn open_watched(&mut self, path: &Path) {
-        let (watching, live) = std::sync::mpsc::channel();
-        let watched = path.to_str().unwrap().to_owned();
-        let listener = self.app().listen_any("repo-changed", move |event| {
-            let change: RepoChanged = serde_json::from_str(event.payload()).unwrap();
-            if change == RepoChanged::whole_repo(watched.clone()) {
-                let _ = watching.send(());
-            }
-        });
+        let live = RepoChanged::whole_repo(path.to_str().unwrap().to_owned());
+        let seen = self.changes().len();
 
         self.open(path);
-        // Registering the watch waits on fseventsd, which takes tens of seconds while it
-        // is busy. The timeout only bounds a stalled test.
-        live.recv_timeout(std::time::Duration::from_secs(90))
-            .expect("the watch reports the whole repository once it is live");
-        self.app().unlisten(listener);
+
+        assert!(
+            self.told
+                .told_within(LONGEST_WAIT, seen, |change| *change == live),
+            "the watch reports the whole repository once it is live"
+        );
     }
 
-    /// Hear when the window is told that `file` changed.
-    pub fn told_of(&self, file: &'static str) -> Receiver<()> {
-        let (told, heard) = std::sync::mpsc::channel();
-        self.app().listen_any("repo-changed", move |event| {
-            let change: RepoChanged = serde_json::from_str(event.payload()).unwrap();
-            if change.paths.iter().any(|path| path == file) {
-                let _ = told.send(());
-            }
-        });
-        heard
+    /// Return once the window has been told that `file` changed.
+    pub fn wait_until_told_of(&self, file: &str) {
+        assert!(
+            self.told.told_within(LONGEST_WAIT, 0, |change| change
+                .paths
+                .iter()
+                .any(|path| path == file)),
+            "the window is told that {file} changed"
+        );
     }
 
     pub fn close(&self, path: &Path) {
@@ -165,7 +160,7 @@ impl Harness {
     }
 
     pub fn changes(&self) -> Vec<RepoChanged> {
-        self.changes.lock().unwrap().clone()
+        self.told.all()
     }
 }
 
