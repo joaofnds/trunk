@@ -1,4 +1,5 @@
 import type {
+	BranchInfo,
 	DiffLine,
 	FileStatus,
 	GraphCommit,
@@ -6,6 +7,7 @@ import type {
 	MergeRegion,
 	MergeSides,
 	RefLabel,
+	StashEntry,
 } from "$lib/command-replies";
 import type { DiffRow } from "$lib/diff-rows";
 
@@ -79,6 +81,36 @@ export function makeRef(
 		ref_type: overrides.ref_type ?? "LocalBranch",
 		is_head: overrides.is_head ?? false,
 		color_index: overrides.color_index ?? 0,
+	};
+}
+
+export function makeBranch(
+	name: string,
+	overrides: Partial<BranchInfo> = {},
+): BranchInfo {
+	return {
+		name,
+		is_head: false,
+		upstream: null,
+		ahead: 0,
+		behind: 0,
+		last_commit_timestamp: 1700000000,
+		remote: null,
+		...overrides,
+	};
+}
+
+export function makeStash(
+	index: number,
+	overrides: Partial<StashEntry> = {},
+): StashEntry {
+	return {
+		index,
+		name: "On main: wip",
+		short_name: `stash@{${index}}`,
+		oid: `stash-${index}`,
+		parent_oid: null,
+		...overrides,
 	};
 }
 
