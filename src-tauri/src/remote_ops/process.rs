@@ -3,13 +3,9 @@
 #[derive(Clone, Copy, Debug)]
 pub struct RemoteProcess {
     pub pid: u32,
-    termination: Termination,
-}
-
-#[derive(Clone, Copy, Debug)]
-enum Termination {
-    Graceful,
-    Forced,
+    /// What stopping it sends. Windows ends a process one way only.
+    #[cfg(unix)]
+    signal: libc::c_int,
 }
 
 impl RemoteProcess {
@@ -17,7 +13,8 @@ impl RemoteProcess {
     pub const fn foreground(pid: u32) -> Self {
         Self {
             pid,
-            termination: Termination::Graceful,
+            #[cfg(unix)]
+            signal: libc::SIGTERM,
         }
     }
 
@@ -25,7 +22,8 @@ impl RemoteProcess {
     pub const fn background(pid: u32) -> Self {
         Self {
             pid,
-            termination: Termination::Forced,
+            #[cfg(unix)]
+            signal: libc::SIGKILL,
         }
     }
 
@@ -37,13 +35,7 @@ impl RemoteProcess {
         {
             // SAFETY: this group is the session our child leads, so it holds only what the child started.
             unsafe {
-                libc::kill(
-                    -pid,
-                    match self.termination {
-                        Termination::Graceful => libc::SIGTERM,
-                        Termination::Forced => libc::SIGKILL,
-                    },
-                );
+                libc::kill(-pid, self.signal);
             }
         }
         #[cfg(windows)]
