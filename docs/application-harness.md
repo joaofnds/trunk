@@ -46,7 +46,7 @@ it is asked to shut down, or with another request still unanswered when it has b
 at once with status 1, so one stuck in a command does not outlive a runner that died. With
 the request to shut down alone unanswered it shuts down in order all the same.
 
-**The host** (`src-tauri/examples/app_host.rs`) builds the real application on
+**The host** (`src-tauri/examples/app_host/main.rs`) builds the real application on
 `tauri::test::MockRuntime` from `trunk_lib::configure`, with the real capability set from
 `trunk_lib::context()`. `src-tauri/src/headless.rs` owns that build, the one `main` webview and
 the delivery of a command to it. The host answers nine verbs on stdin: `seedRepo`, `invoke`,
