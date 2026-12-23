@@ -7,8 +7,8 @@ forces the mutant and the original to agree on **every** input. A corpus sweep t
 counterexample is not a proof, and this project has recorded two such arguments that were wrong.
 
 Rows 1 to 37 key to Appendix A of the milestone-5 grill document. Rows 38 to 64 were enumerated
-later, with `cargo mutants --list`, and cover the twelve `graph.rs` mutants outside row 7 plus
-all fifteen in `graph_input.rs`; §"Extraction-introduced sites" describes them by group. Rows
+later, with `cargo mutants --list`, and cover the twelve mutants outside row 7 in `graph.rs`
+and its `graph/` modules, plus all fifteen in `graph_input/`; §"Extraction-introduced sites" describes them by group. Rows
 past 64 are sites later changes introduced, appended as they land (row 65: TRUNK-43's
 `ext_tip` in `placement.rs`; rows 66 and 67: the scan for HEAD's continuations and a stash's
 drawn parents, both in `placement.rs`, from `68c7e75d`). `scripts/graph-mutation-sweep.py`
@@ -20,7 +20,7 @@ carries all 67.
 TRUNK-43's `can_inline` narrowing, row 25 dated 2026-09-02, row 49 dated
 2026-09-03, rows 7, 46–48 and 55 from the 2026-10-11
 `--only` re-measure of the capture changes, and the later `--only` runs §"Verdict table" lists,
-the last of them rows 66 and 67 on 2026-11-18.
+the last of them rows 7, 47, 48 and 50 to 64 on 2026-12-23.
 
 **This is a dated audit, not a gate.** The measurement takes 26-32 minutes and nothing runs it
 for you. What runs in `just check` is the *alarm* — `just graph-sweep-check`, milliseconds — which
@@ -31,7 +31,7 @@ guards this.
 
 **Coverage: 67 of the pipeline's mutants** (139 at the 2026-08-12 enumeration, before
 TRUNK-43 added the `ext_tip` site and `68c7e75d` rows 66 and 67). 39 of `placement.rs`'s sites
-(36 from Appendix A of the milestone-5 grill, plus rows 65 to 67), all 13 of `graph.rs`, and all 15 of `graph_input.rs`. The remaining 75 are
+(36 from Appendix A of the milestone-5 grill, plus rows 65 to 67), all 13 of `graph.rs` and `graph/`, and all 15 of `graph_input/`. The remaining 75 are
 all in `placement.rs` and are covered by inference — caught or unviable at `0112f0a`, against an
 unchanged `test_graph.rs` — except the sites the milestone-4 extraction introduced, which
 §"Extraction-introduced sites" below enumerates.
@@ -66,8 +66,10 @@ run's stdout. Row 25 is dated 2026-09-02 and row 49 is dated 2026-09-03. Rows 7,
 row construction into `hydrate`, now `row`; all five viable mutants were killed, with row 59
 still unviable. Placement rules and goldens did not change. Rows 66 and 67 are dated
 2026-11-18, measured killed by an `--only` run after `68c7e75d` introduced their sites.
+Rows 7, 47, 48 and 50 to 64 carry the 2026-12-23 `--only` re-measure after `17000042` and
+`84a9172d` split `graph.rs` and `graph_input.rs` into modules. No verdict changed.
 
-**39 killed, 17 survive, 9 unviable.** Every one of the 17 survivors carries a construction
+**41 killed, 17 survive, 9 unviable.** Every one of the 17 survivors carries a construction
 proof below. No row is open.
 
 An `UNVIABLE` row is a mutant that does not compile — `Oid`, `GraphResult`, `CommitFacts` and
@@ -83,7 +85,7 @@ honest.
 | 4 | placement.rs | find_free_column_near | `let left = target - delta;` → `let left = target / delta;` | killed | 2026-08-12 |
 | 5 | placement.rs | find_free_column_near | `if left >= min_col && active_lanes[left].is_none() {` → `if left < min_col && active_lanes[left].is_none() {` | killed | 2026-08-12 |
 | 6 | placement.rs | find_free_column_near | `if left >= min_col && active_lanes[left].is_none() {` → `if left >= min_col \|\| active_lanes[left].is_none() {` | killed | 2026-08-12 |
-| 7 | graph.rs | TimeHeap::below | `        nodes[a].committer_time < nodes[b].committer_time` → `        nodes[a].committer_time <= nodes[b].committer_time` | SURVIVES | 2026-11-18 |
+| 7 | graph/walk_order.rs | TimeHeap::below | `        nodes[a].committer_time < nodes[b].committer_time` → `        nodes[a].committer_time <= nodes[b].committer_time` | SURVIVES | 2026-12-23 |
 | 8 | placement.rs | assign_lanes/head-ext colour | `lane_colors.insert(0, next_color);⏎            next_color += 1;` → `lane_colors.insert(0, next_color);⏎            next_color -= 1;` | killed | 2026-08-12 |
 | 9 | placement.rs | assign_lanes/head-ext colour | `lane_colors.insert(0, next_color);⏎            next_color += 1;` → `lane_colors.insert(0, next_color);⏎            next_color *= 1;` | killed | 2026-08-12 |
 | 10 | placement.rs | assign_lanes/is_merge | `let is_merge = !is_stash && commit_parents.len() >= 2;` → `let is_merge = !is_stash \|\| commit_parents.len() >= 2;` | SURVIVES | 2026-08-12 |
@@ -123,24 +125,24 @@ honest.
 | 44 | graph.rs | parent_map | `        while let Some(oid) = current⏎            && !parents.contains_key(&oid)` → `        while let Some(oid) = current⏎            \|\| !parents.contains_key(&oid)` | UNVIABLE | 2026-08-12 |
 | 45 | graph.rs | parent_map | `            && !parents.contains_key(&oid)` → `            && parents.contains_key(&oid)` | killed | 2026-08-12 |
 | 46 | graph.rs | capture | `pub fn capture(repo: &mut git2::Repository) -> Result<GraphSource, TrunkError> {` → `pub fn capture(repo: &mut git2::Repository) -> Result<GraphSource, TrunkError> {⏎    if true {⏎        return Ok(Default::default());⏎    }` | killed | 2026-10-11 |
-| 47 | graph.rs | TimeHeap::below | `        nodes[a].committer_time < nodes[b].committer_time` → `        nodes[a].committer_time > nodes[b].committer_time` | killed | 2026-11-18 |
-| 48 | graph.rs | capture | `    oids.retain(\|oid\| !stash_internals.contains(oid));` → `    oids.retain(\|oid\| stash_internals.contains(oid));` | killed | 2026-10-11 |
+| 47 | graph/walk_order.rs | TimeHeap::below | `        nodes[a].committer_time < nodes[b].committer_time` → `        nodes[a].committer_time > nodes[b].committer_time` | killed | 2026-12-23 |
+| 48 | graph.rs | capture | `    oids.retain(\|oid\| !stashes.internals.contains(oid));` → `    oids.retain(\|oid\| stashes.internals.contains(oid));` | killed | 2026-12-23 |
 | 49 | graph.rs | snapshot | `    Ok(GraphSnapshot::new(capture(repo)?, visibility.clone()))` → `    Ok(GraphSnapshot::new(GraphSource::default(), visibility.clone()))` | killed | 2026-09-03 |
-| 50 | graph_input.rs | parse_oid | `fn parse_oid(hex: &str) -> Oid {` → `fn parse_oid(hex: &str) -> Oid {⏎    if true {⏎        return Default::default();⏎    }` | UNVIABLE | 2026-08-12 |
-| 51 | graph_input.rs | parse_oid | `    assert_eq!(hex.len(), 40, "graph_input: malformed oid {hex}");` → `    assert_ne!(hex.len(), 40, "graph_input: malformed oid {hex}");` | killed | 2026-08-12 |
-| 52 | graph_input.rs | hex | `fn hex(oid: &Oid) -> String {⏎    oid.to_string()⏎}` → `fn hex(oid: &Oid) -> String {⏎    let _ = oid;⏎    String::new()⏎}` | killed | 2026-08-12 |
-| 53 | graph_input.rs | hex | `fn hex(oid: &Oid) -> String {⏎    oid.to_string()⏎}` → `fn hex(oid: &Oid) -> String {⏎    let _ = oid;⏎    "xyzzy".into()⏎}` | killed | 2026-08-12 |
-| 54 | graph_input.rs | CapturedGraph::from_source | `    pub fn from_source(source: &GraphSource) -> Self {` → `    pub fn from_source(source: &GraphSource) -> Self {⏎        if true {⏎            return Default::default();⏎        }` | UNVIABLE | 2026-08-12 |
-| 55 | graph_input.rs | CapturedGraph::to_source | `    pub fn to_source(&self) -> GraphSource {` → `    pub fn to_source(&self) -> GraphSource {⏎        if true {⏎            return Default::default();⏎        }` | killed | 2026-10-11 |
-| 56 | graph_input.rs | commit_facts | `fn commit_facts(source: &GraphSource, oid: Oid) -> &CommitFacts {` → `fn commit_facts(source: &GraphSource, oid: Oid) -> &CommitFacts {⏎    if true {⏎        return Box::leak(Box::new(Default::default()));⏎    }` | UNVIABLE | 2026-08-12 |
-| 57 | graph_input.rs | parent_list | `fn parent_list(source: &GraphSource, oid: Oid) -> &[Oid] {` → `fn parent_list(source: &GraphSource, oid: Oid) -> &[Oid] {⏎    if true {⏎        return Vec::leak(Vec::new());⏎    }` | killed | 2026-08-12 |
-| 58 | graph_input.rs | parent_list | `fn parent_list(source: &GraphSource, oid: Oid) -> &[Oid] {` → `fn parent_list(source: &GraphSource, oid: Oid) -> &[Oid] {⏎    if true {⏎        return Vec::leak(vec![Default::default()]);⏎    }` | UNVIABLE | 2026-08-12 |
-| 59 | graph_input.rs | layout | `pub fn layout(source: &GraphSource, offset: usize, limit: usize) -> GraphResult {` → `pub fn layout(source: &GraphSource, offset: usize, limit: usize) -> GraphResult {⏎    if true {⏎        return Default::default();⏎    }` | UNVIABLE | 2026-11-01 |
-| 60 | graph_input.rs | page_oids | `    &oids[offset.min(oids.len())..offset.saturating_add(limit).min(oids.len())]` → `    &oids[offset.min(oids.len())..offset.saturating_sub(limit).min(oids.len())]` | killed | 2026-11-01 |
-| 61 | graph_input.rs | page_oids | `    &oids[offset.min(oids.len())..offset.saturating_add(limit).min(oids.len())]` → `    &oids[offset.min(oids.len())..offset.saturating_mul(limit).min(oids.len())]` | killed | 2026-11-01 |
-| 62 | graph_input.rs | hydrate/is_merge | `        let is_merge = !is_stash && parents.len() >= 2;` → `        let is_merge = !is_stash \|\| parents.len() >= 2;` | killed | 2026-11-01 |
-| 63 | graph_input.rs | hydrate/is_merge | `        let is_merge = !is_stash && parents.len() >= 2;` → `        let is_merge = is_stash && parents.len() >= 2;` | killed | 2026-11-01 |
-| 64 | graph_input.rs | hydrate/is_merge | `        let is_merge = !is_stash && parents.len() >= 2;` → `        let is_merge = !is_stash && parents.len() < 2;` | killed | 2026-11-01 |
+| 50 | graph_input/captured.rs | parse_oid | `fn parse_oid(hex: &str) -> Oid {` → `fn parse_oid(hex: &str) -> Oid {⏎    if true {⏎        return Default::default();⏎    }` | UNVIABLE | 2026-12-23 |
+| 51 | graph_input/captured.rs | parse_oid | `    assert_eq!(hex.len(), 40, "graph_input: malformed oid {hex}");` → `    assert_ne!(hex.len(), 40, "graph_input: malformed oid {hex}");` | killed | 2026-12-23 |
+| 52 | graph_input/captured.rs | hex | `fn hex(oid: &Oid) -> String {⏎    oid.to_string()⏎}` → `fn hex(oid: &Oid) -> String {⏎    let _ = oid;⏎    String::new()⏎}` | killed | 2026-12-23 |
+| 53 | graph_input/captured.rs | hex | `fn hex(oid: &Oid) -> String {⏎    oid.to_string()⏎}` → `fn hex(oid: &Oid) -> String {⏎    let _ = oid;⏎    "xyzzy".into()⏎}` | killed | 2026-12-23 |
+| 54 | graph_input/captured.rs | CapturedGraph::from_source | `    pub fn from_source(source: &GraphSource) -> Self {` → `    pub fn from_source(source: &GraphSource) -> Self {⏎        if true {⏎            return Default::default();⏎        }` | UNVIABLE | 2026-12-23 |
+| 55 | graph_input/captured.rs | CapturedGraph::to_source | `    pub fn to_source(&self) -> GraphSource {` → `    pub fn to_source(&self) -> GraphSource {⏎        if true {⏎            return Default::default();⏎        }` | killed | 2026-12-23 |
+| 56 | graph_input/hydration.rs | commit_facts | `fn commit_facts(source: &GraphSource, oid: Oid) -> &CommitFacts {` → `fn commit_facts(source: &GraphSource, oid: Oid) -> &CommitFacts {⏎    if true {⏎        return Box::leak(Box::new(Default::default()));⏎    }` | UNVIABLE | 2026-12-23 |
+| 57 | graph_input/hydration.rs | parent_list | `fn parent_list(source: &GraphSource, oid: Oid) -> &[Oid] {` → `fn parent_list(source: &GraphSource, oid: Oid) -> &[Oid] {⏎    if true {⏎        return Vec::leak(Vec::new());⏎    }` | killed | 2026-12-23 |
+| 58 | graph_input/hydration.rs | parent_list | `fn parent_list(source: &GraphSource, oid: Oid) -> &[Oid] {` → `fn parent_list(source: &GraphSource, oid: Oid) -> &[Oid] {⏎    if true {⏎        return Vec::leak(vec![Default::default()]);⏎    }` | UNVIABLE | 2026-12-23 |
+| 59 | graph_input/hydration.rs | layout | `pub fn layout(source: &GraphSource, offset: usize, limit: usize) -> GraphResult {` → `pub fn layout(source: &GraphSource, offset: usize, limit: usize) -> GraphResult {⏎    if true {⏎        return Default::default();⏎    }` | UNVIABLE | 2026-12-23 |
+| 60 | graph_input/hydration.rs | page_oids | `    &oids[offset.min(oids.len())..offset.saturating_add(limit).min(oids.len())]` → `    &oids[offset.min(oids.len())..offset.saturating_sub(limit).min(oids.len())]` | killed | 2026-12-23 |
+| 61 | graph_input/hydration.rs | page_oids | `    &oids[offset.min(oids.len())..offset.saturating_add(limit).min(oids.len())]` → `    &oids[offset.min(oids.len())..offset.saturating_mul(limit).min(oids.len())]` | killed | 2026-12-23 |
+| 62 | graph_input/hydration.rs | row/is_merge | `    let is_merge = !is_stash && parents.len() >= 2;` → `    let is_merge = !is_stash \|\| parents.len() >= 2;` | killed | 2026-12-23 |
+| 63 | graph_input/hydration.rs | row/is_merge | `    let is_merge = !is_stash && parents.len() >= 2;` → `    let is_merge = is_stash && parents.len() >= 2;` | killed | 2026-12-23 |
+| 64 | graph_input/hydration.rs | row/is_merge | `    let is_merge = !is_stash && parents.len() >= 2;` → `    let is_merge = !is_stash && parents.len() < 2;` | killed | 2026-12-23 |
 | 65 | placement.rs | can_inline ext tip | `            let ext_tip = head_lane_ext.first().copied();` → `            let ext_tip = head_lane_ext.last().copied();` | killed | 2026-08-30 |
 | 66 | placement.rs | rows_above absent tip | `        return &input.oids;` → `        return &[];` | killed | 2026-11-18 |
 | 67 | placement.rs | assign_lanes stash parents | `            &commit_parents[..commit_parents.len().min(1)]` → `            &commit_parents[..commit_parents.len().min(2)]` | killed | 2026-11-18 |
@@ -374,6 +376,6 @@ that the old `walk_commits` carried.
 
 **`test_graph.rs` is the only suite that reaches `capture`.** All 49 `graph::snapshot` calls live
 there. `test_graph_goldens.rs` reads committed inputs and calls `graph_input::layout` directly, so
-it never runs the git2 half of the pipeline. Every mutant in `graph.rs`, including Appendix A row
+it never runs the git2 half of the pipeline. Every mutant in `graph.rs` and `graph/`, including Appendix A row
 7, is therefore measurable only while `test_graph.rs` stays in the sweep's command. Dropping that
 suite would record all 13 as false survivors.
