@@ -17,6 +17,7 @@ import type {
 	CommitDetail,
 	FileDiff,
 	GraphCommit,
+	WorkingTreeStatus,
 } from "../../lib/command-replies.js";
 import { DiffPreferences } from "../../lib/diff-preferences.svelte.js";
 import {
@@ -97,6 +98,14 @@ export class RepoViewHost extends RepositoryReadHost {
 
 		await screen.findAllByTestId("commit-row");
 		return { ...view, rightPaneChanges, scheduler, connections };
+	}
+
+	seedStatus({
+		staged = [],
+		unstaged = [],
+		conflicted = [],
+	}: Partial<WorkingTreeStatus>): void {
+		this.seedResponse("get_status", { staged, unstaged, conflicted });
 	}
 
 	seedBranch(): void {

@@ -2,11 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { expect, vi } from "vitest";
 import type { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { REPO_CHANGE_DELAY_MS } from "../../lib/coalesced-task.js";
-import type {
-	FileDiff,
-	FileStatus,
-	WorkingTreeStatus,
-} from "../../lib/command-replies.js";
+import type { FileDiff, FileStatus } from "../../lib/command-replies.js";
 import type { ContentMode } from "../../lib/types.js";
 import { makeFile, makeMergeSides } from "./factories.js";
 import { repliesShown } from "./replies-shown.js";
@@ -21,14 +17,6 @@ function conflict(path: string): FileStatus {
 }
 
 export class RepoViewFiles extends RepoViewHost {
-	seedStatus({
-		staged = [],
-		unstaged = [],
-		conflicted = [],
-	}: Partial<WorkingTreeStatus>): void {
-		this.seedResponse("get_status", { staged, unstaged, conflicted });
-	}
-
 	async openUnstagedFile(
 		file: FileDiff,
 		{
