@@ -41,16 +41,10 @@ pub fn run(environment: Environment) {
     #[cfg(target_os = "macos")]
     let (builder, context) = macos_webview::configure_main_window(builder, context);
 
-    #[allow(unused_mut)]
-    let mut app = builder
+    let app = builder
         .build(context)
         .expect("error while building tauri application");
 
-    // tao asks to activate the app once it has launched, and macOS grants that
-    // whenever the process that started the drive instance is frontmost. A policy
-    // that prohibits activation, set before the launch, keeps the user's focus.
-    #[cfg(feature = "drive")]
-    app.set_activation_policy(tauri::ActivationPolicy::Prohibited);
     app.run(|app, event| match event {
         tauri::RunEvent::ExitRequested { code, api, .. }
             if code != Some(tauri::RESTART_EXIT_CODE) && !updates::allow_exit(app) =>
@@ -80,10 +74,10 @@ fn builder() -> tauri::Builder<tauri::Wry> {
 }
 
 /// A drive instance runs beside the user's own Trunk and every other drive
-/// instance, so it neither hands off to a running one nor takes focus at launch.
+/// instance, so it neither hands off to a running one nor ever takes focus.
 #[cfg(feature = "drive")]
 fn builder() -> tauri::Builder<tauri::Wry> {
-    tauri::Builder::default()
-        .activate_ignoring_other_apps(false)
-        .plugin(drive::plugin())
+    drive::never_activate();
+
+    tauri::Builder::default().plugin(drive::plugin())
 }

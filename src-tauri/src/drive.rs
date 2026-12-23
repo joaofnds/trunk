@@ -20,6 +20,7 @@ use trunk_git::environment::Environment;
 
 pub use instance::discard_at_exit;
 use instance::{IDLE_LIMIT, INSTANCE_DIR};
+pub use native::never_activate;
 use page::{Page, WEBVIEW};
 
 use crate::idle::Idle;

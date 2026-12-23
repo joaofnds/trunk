@@ -276,8 +276,8 @@ machine:
   held to the shipped window by `just dev-conf-parity`), then ordered behind
   every other window so a launch never covers the user's work. It is on screen
   there, 1280 by 800, and shows wherever the user's own windows leave a gap.
-  The app prohibits its own activation before launch, so it never becomes the
-  active application.
+  The app refuses every change of its activation policy, which starts as the one
+  that prohibits activation, so it never becomes the active application.
 - Single-instance is off, because every drive instance shares one identifier
   (`com.joaofnds.trunk.drive`, product name `Trunk Drive`) and the plugin would
   hand a second agent's launch to the first agent's instance.
