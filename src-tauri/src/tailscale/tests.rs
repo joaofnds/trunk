@@ -1,5 +1,6 @@
 use super::*;
 use serde_json::json;
+use std::collections::HashMap;
 
 fn status(own: &serde_json::Value) -> serde_json::Value {
     json!({
