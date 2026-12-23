@@ -31,7 +31,8 @@ tests/app/*.test.ts          the tests
        ├─ harness/dom.ts           the jsdom polyfills
        ├─ fakes/                   menu, dialog, clipboard, opener, window, webview, path,
        │                           scheduler, host channel
-       └─ drivers/                 repo, branches, staging, remote, review, diff pane, search,
+       └─ drivers/                 repo, branches, staging, remote, review, comment composer,
+                                   thread cards, commit notes, file finder, diff pane, search,
                                    toolbar, rebase editor, merge editor, message editor, dom,
                                    events, agent
 ```

@@ -27,42 +27,40 @@ describe("a full-file comment on a commit", () => {
 		const commit = app.repo.shaOf("Change full file");
 		await app.repo.selectCommit("Change full file");
 		await app.repo.openCommitFile(FILE);
-		await app.review.commentOnHunk(0);
-		await app.review.write("seed the review");
-		await app.review.submit();
+		await app.composer.commentOnHunk(0);
+		await app.composer.write("seed the review");
+		await app.composer.submit();
 		await app.review.openPanel();
 		await waitFor("the seed thread", () =>
-			app.review.threads().length === 1 ? true : null,
+			app.threads.locations().length === 1 ? true : null,
 		);
-		await app.review.jumpToThread();
+		await app.threads.jumpToCode();
 		await app.diffPane.showFullFile();
 		await app.diffPane.showFullFile();
 		await waitFor("the whole commit file", () =>
 			app.diffPane.contextLines().includes("line 9") ? true : null,
 		);
-		await app.review.selectNewLine(8);
-		await app.review.commentOnSelection();
-		await app.review.write("keep this full-file target");
+		await app.composer.selectNewLine(8);
+		await app.composer.commentOnSelection();
+		await app.composer.write("keep this full-file target");
 
 		await app.review.hideThreads(
-			() => app.review.composerDraft()?.text === "keep this full-file target",
+			() => app.composer.draft()?.text === "keep this full-file target",
 		);
 		await app.review.openPanel();
-		await app.review.showThreads(() => app.review.threads().length === 1);
-		await app.review.jumpToThread();
+		await app.review.showThreads(() => app.threads.locations().length === 1);
+		await app.threads.jumpToCode();
 
 		await expect(
-			waitFor("the retained full-file comment", () =>
-				app.review.composerDraft(),
-			),
+			waitFor("the retained full-file comment", () => app.composer.draft()),
 		).resolves.toEqual({
 			text: "keep this full-file target",
 			range: "Comment on line 8",
 		});
-		await app.review.submit();
+		await app.composer.submit();
 		await app.review.openPanel();
 		await waitFor("both commit threads", () =>
-			app.review.threads().length === 2 ? true : null,
+			app.threads.locations().length === 2 ? true : null,
 		);
 		await app.review.copyDoc();
 

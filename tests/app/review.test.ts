@@ -16,14 +16,14 @@ describe("a comment left on a commit's diff", () => {
 		const app = await setup({ repo: TWO_COMMITS });
 		await createReviewThread(app);
 
-		expect(app.review.actions()).toEqual([
+		expect(app.threads.actions()).toEqual([
 			"Dismiss",
 			"Mark done",
 			"Edit comment",
 			"Delete comment",
 		]);
-		expect(app.review.threads()).toEqual([ANCHOR]);
-		expect(app.review.states()).toEqual(["open"]);
+		expect(app.threads.locations()).toEqual([ANCHOR]);
+		expect(app.threads.states()).toEqual(["open"]);
 	});
 
 	it("holds a comment until its batch is sent", async () => {
@@ -31,31 +31,31 @@ describe("a comment left on a commit's diff", () => {
 		await app.repo.open();
 		await app.repo.selectCommit("Change main");
 		await app.repo.openCommitFile(FILE);
-		await app.review.commentOnHunk(0);
-		await app.review.write(COMMENT);
-		await app.review.holdInBatch();
+		await app.composer.commentOnHunk(0);
+		await app.composer.write(COMMENT);
+		await app.composer.holdInBatch();
 		await app.review.openPanel();
 		await waitFor("the held comment's Pending mark", () =>
-			app.review.pendingCount() === 1 ? true : null,
+			app.threads.pendingCount() === 1 ? true : null,
 		);
 		expect(app.review.sendLabel()).toBe("Send 1");
 
 		await app.review.send();
 
-		expect(app.review.pendingCount()).toBe(0);
-		expect(app.review.threads()).toEqual([ANCHOR]);
+		expect(app.threads.pendingCount()).toBe(0);
+		expect(app.threads.locations()).toEqual([ANCHOR]);
 	});
 
 	it("copies a completed thread while the panel shows it", async () => {
 		const app = await setup({ repo: TWO_COMMITS });
 		await createReviewThread(app);
-		await app.review.markDone();
+		await app.threads.markDone();
 		await waitFor("the thread to reach done", () =>
-			app.review.states()[0] === "done" ? true : null,
+			app.threads.states()[0] === "done" ? true : null,
 		);
 		await app.review.pickPreset(
 			"settled",
-			() => app.review.threads().length === 1,
+			() => app.threads.locations().length === 1,
 		);
 
 		await app.review.copyDoc();
@@ -73,13 +73,13 @@ describe("a comment left on a commit's diff", () => {
 		await createReviewThread(app);
 		await app.review.pickPreset(
 			"settled",
-			() => app.review.threads().length === 0,
+			() => app.threads.locations().length === 0,
 		);
 
 		await app.review.showAll();
 
 		await waitFor("the open thread to come back", () =>
-			app.review.threads().length === 1 ? true : null,
+			app.threads.locations().length === 1 ? true : null,
 		);
 		expect(app.review.preset()).toBe("all");
 	});
@@ -90,7 +90,7 @@ describe("a comment left on a commit's diff", () => {
 
 		await app.review.pickPreset(
 			"settled",
-			() => app.review.threads().length === 0,
+			() => app.threads.locations().length === 0,
 		);
 
 		expect(app.review.copyState()).toBe("disabled");
@@ -103,7 +103,7 @@ describe("a comment left on a commit's diff", () => {
 		await app.review.hideThreads(() => true);
 		await app.settled();
 
-		expect(app.review.threads()).toHaveLength(1);
+		expect(app.threads.locations()).toHaveLength(1);
 		expect(app.review.copyState()).toBe("enabled");
 	});
 
@@ -115,13 +115,13 @@ describe("a comment left on a commit's diff", () => {
 		);
 		await app.review.newReview();
 		await waitFor("the new review's empty panel", () =>
-			app.review.threads().length === 0 ? true : null,
+			app.threads.locations().length === 0 ? true : null,
 		);
 
 		await app.review.showReview(first);
 
 		const threads = await waitFor("the picked review's thread", () => {
-			const showing = app.review.threads();
+			const showing = app.threads.locations();
 			return showing.length > 0 ? showing : null;
 		});
 		expect(threads).toEqual([ANCHOR]);

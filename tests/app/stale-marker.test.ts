@@ -26,12 +26,12 @@ describe("staleness on a comment about uncommitted work", () => {
 			const lines = app.staging.addedLines();
 			return lines.length > 0 ? lines : null;
 		});
-		await app.review.commentOnHunk(0);
-		await app.review.write("this line needs a look");
-		await app.review.submit();
+		await app.composer.commentOnHunk(0);
+		await app.composer.write("this line needs a look");
+		await app.composer.submit();
 		await waitFor("the fresh thread", () => {
-			const threads = app.review.threads();
-			return threads.length > 0 && app.review.staleMarkers()[0] === ""
+			const threads = app.threads.locations();
+			return threads.length > 0 && app.threads.staleMarkers()[0] === ""
 				? threads
 				: null;
 		});
@@ -40,14 +40,14 @@ describe("staleness on a comment about uncommitted work", () => {
 		await app.events.externalChange(app.repo.path);
 
 		await waitFor("the visible stale marker", () =>
-			app.review.staleMarkers()[0] === "stale" ? true : null,
+			app.threads.staleMarkers()[0] === "stale" ? true : null,
 		);
 
 		app.repo.writeWorkingTreeFile("a.txt", "one\nEDITED\nthree\n");
 		await app.events.externalChange(app.repo.path);
 
 		await waitFor("the cleared stale marker", () =>
-			app.review.staleMarkers()[0] === "" ? true : null,
+			app.threads.staleMarkers()[0] === "" ? true : null,
 		);
 	});
 
@@ -60,11 +60,11 @@ describe("staleness on a comment about uncommitted work", () => {
 			const lines = app.staging.addedLines();
 			return lines.length > 0 ? lines : null;
 		});
-		await app.review.commentOnHunk(0);
-		await app.review.write("this line needs a look");
-		await app.review.submit();
+		await app.composer.commentOnHunk(0);
+		await app.composer.write("this line needs a look");
+		await app.composer.submit();
 		await waitFor("the fresh thread", () =>
-			app.review.staleMarkers()[0] === "" ? true : null,
+			app.threads.staleMarkers()[0] === "" ? true : null,
 		);
 		await app.repo.close();
 
@@ -73,7 +73,7 @@ describe("staleness on a comment about uncommitted work", () => {
 		await app.review.openPanel();
 
 		await app.elapseUntil("the visible stale marker", () =>
-			app.review.staleMarkers()[0] === "stale" ? true : null,
+			app.threads.staleMarkers()[0] === "stale" ? true : null,
 		);
 	});
 });

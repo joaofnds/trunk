@@ -137,11 +137,11 @@ describe("review population forwarding", () => {
 type RunningApp = Awaited<ReturnType<typeof setup>>;
 
 async function addHunkComment(app: RunningApp, text: string): Promise<void> {
-	await app.review.commentOnHunk(0);
-	await app.review.write(text);
-	await app.review.submit();
+	await app.composer.commentOnHunk(0);
+	await app.composer.write(text);
+	await app.composer.submit();
 	await waitFor("the submitted composer to close", () =>
-		app.review.composerDraft() === null ? true : null,
+		app.composer.draft() === null ? true : null,
 	);
 	await app.diffPane.close();
 }
@@ -153,6 +153,6 @@ async function addDismissedHunkComment(
 ): Promise<void> {
 	await addHunkComment(app, text);
 	await app.review.openPanel();
-	await app.review.dismissThread(fileRef);
+	await app.threads.dismiss(fileRef);
 	await app.review.closePanel();
 }

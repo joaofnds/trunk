@@ -26,35 +26,35 @@ async function openMarkdownDiff() {
 it("keeps an unsaved line draft when switching between Source and Rendered", async () => {
 	const app = await openMarkdownDiff();
 	await app.diffPane.showFullFile();
-	await app.review.selectNewLine(3);
-	await app.review.commentOnSelection();
-	await app.review.write("Explain the new wording.");
+	await app.composer.selectNewLine(3);
+	await app.composer.commentOnSelection();
+	await app.composer.write("Explain the new wording.");
 	await tick();
-	const draft = app.review.composerDraft();
+	const draft = app.composer.draft();
 	expect(draft?.text).toBe("Explain the new wording.");
-	expect(app.review.showsRangeExtensionHint()).toBe(true);
+	expect(app.composer.showsRangeExtensionHint()).toBe(true);
 
 	await app.diffPane.showRendered();
 	await tick();
 	expect(app.diffPane.rendersMarkdown()).toBe(true);
-	expect(app.review.composerDraft()).toEqual(draft);
-	expect(app.review.showsRangeExtensionHint()).toBe(false);
+	expect(app.composer.draft()).toEqual(draft);
+	expect(app.composer.showsRangeExtensionHint()).toBe(false);
 	await app.diffPane.showSource();
 	await tick();
 
 	expect(app.diffPane.rendersMarkdown()).toBe(false);
-	expect(app.review.composerInSourceRow()).toBe(true);
-	expect(app.review.composerDraft()).toEqual(draft);
+	expect(app.composer.inSourceRow()).toBe(true);
+	expect(app.composer.draft()).toEqual(draft);
 	expect(app.count("save_draft")).toBe(0);
 });
 
 it("keeps an unsaved whole-file draft when switching from Rendered to Source and back", async () => {
 	const app = await openMarkdownDiff();
 	await app.diffPane.showRendered();
-	await app.review.commentOnFile();
-	await app.review.write("Explain the edits in this file.");
+	await app.composer.commentOnFile();
+	await app.composer.write("Explain the edits in this file.");
 	await tick();
-	const draft = app.review.composerDraft();
+	const draft = app.composer.draft();
 	expect(draft).toEqual({
 		text: "Explain the edits in this file.",
 		range: "Lines 1-3",
@@ -62,12 +62,12 @@ it("keeps an unsaved whole-file draft when switching from Rendered to Source and
 
 	await app.diffPane.showSource();
 	await tick();
-	expect(app.review.composerInSourceRow()).toBe(true);
-	expect(app.review.composerDraft()).toEqual(draft);
+	expect(app.composer.inSourceRow()).toBe(true);
+	expect(app.composer.draft()).toEqual(draft);
 	await app.diffPane.showRendered();
 	await tick();
 
 	expect(app.diffPane.rendersMarkdown()).toBe(true);
-	expect(app.review.composerDraft()).toEqual(draft);
+	expect(app.composer.draft()).toEqual(draft);
 	expect(app.count("save_draft")).toBe(0);
 });

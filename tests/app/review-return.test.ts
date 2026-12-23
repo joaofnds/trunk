@@ -7,7 +7,7 @@ afterEach(teardown);
 it("goes back to the review from a commit its comment links, and forward again", async () => {
 	const { app, hash } = await openReviewLinking();
 	await app.review.openPanel();
-	await app.review.openCommitLink(hash);
+	await app.threads.openCommitLink(hash);
 	await expect.poll(() => app.repo.selectedCommitSummary()).toBe("Original");
 
 	app.wayBack.pressMouseBack();
@@ -25,7 +25,7 @@ it("goes back to the review rather than to a file's history left before it", asy
 	await app.fileHistory.version();
 	await app.fileHistory.showCommitInGraph("Original");
 	await app.review.openPanel();
-	await app.review.openCommitLink(hash);
+	await app.threads.openCommitLink(hash);
 	await expect.poll(() => app.review.panelShown()).toBe(false);
 
 	app.wayBack.pressMouseBack();

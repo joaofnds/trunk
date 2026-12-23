@@ -24,9 +24,9 @@ export async function openReviewLinking(): Promise<{
 
 	await app.repo.selectCommit("Fix");
 	await app.repo.openCommitFile(FILE);
-	await app.review.commentOnHunk(0);
-	await app.review.write(`Compare with ${hash}.`);
-	await app.review.submit();
+	await app.composer.commentOnHunk(0);
+	await app.composer.write(`Compare with ${hash}.`);
+	await app.composer.submit();
 
 	return { app, hash };
 }

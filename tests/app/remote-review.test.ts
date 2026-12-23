@@ -30,12 +30,12 @@ describe("a comment on a repository on another machine", () => {
 		await app.openOnDelta("Change main");
 		await app.repo.selectCommit("Change main");
 		await app.repo.openCommitFile(FILE);
-		await app.review.commentOnHunk(0);
-		await app.review.write(COMMENT);
-		await app.review.submit();
+		await app.composer.commentOnHunk(0);
+		await app.composer.write(COMMENT);
+		await app.composer.submit();
 		await app.review.openPanel();
 		const [thread] = await app.elapseUntil("the thread in the tab", () => {
-			const showing = app.review.threadIds();
+			const showing = app.threads.ids();
 			return showing.length > 0 ? showing : null;
 		});
 
@@ -56,7 +56,7 @@ describe("a comment on a repository on another machine", () => {
 		]);
 		await expect(
 			app.elapseUntil("the agent's reply in the tab", () => {
-				const replies = app.review.replies();
+				const replies = app.threads.replies();
 				return replies.length > 0 ? replies : null;
 			}),
 		).resolves.toEqual([ANSWER]);

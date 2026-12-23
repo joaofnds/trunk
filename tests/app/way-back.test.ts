@@ -22,7 +22,7 @@ afterEach(teardown);
 
 it("goes back to the diff whose comment links a commit", async () => {
 	const { app, hash } = await openReviewLinking();
-	await app.review.openCommitLink(hash);
+	await app.threads.openCommitLink(hash);
 	await expect.poll(() => app.repo.selectedCommitSummary()).toBe("Original");
 
 	app.wayBack.pressMouseBack();

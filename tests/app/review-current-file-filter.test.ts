@@ -22,25 +22,25 @@ describe("a current-file comment under the thread filter", () => {
 	it("retains its text and line target through hiding threads, leaving and reopening", async () => {
 		const app = await setup({ repo: REPOSITORY });
 		await openCurrentFile(app);
-		await app.review.selectLine(1);
-		await app.review.commentOnSelection();
-		await app.review.write("name this constant");
+		await app.composer.selectLine(1);
+		await app.composer.commentOnSelection();
+		await app.composer.write("name this constant");
 
 		await app.review.hideThreads(
-			() => app.review.composerDraft()?.text === "name this constant",
+			() => app.composer.draft()?.text === "name this constant",
 		);
 		await app.review.openPanel();
-		await app.review.showThreads(() => !app.review.finderVisible());
+		await app.review.showThreads(() => !app.fileFinder.isOpen());
 		await openCurrentFileFromPanel(app);
 
-		expect(app.review.composerDraft()).toEqual({
+		expect(app.composer.draft()).toEqual({
 			text: "name this constant",
 			range: "Comment on line 1",
 		});
-		await app.review.submit();
+		await app.composer.submit();
 		await app.review.openPanel();
 		const threads = await waitFor("the current-file thread", () => {
-			const visible = app.review.threads();
+			const visible = app.threads.locations();
 			return visible.length === 1 ? visible : null;
 		});
 
@@ -57,37 +57,37 @@ describe("a current-file comment under the thread filter", () => {
 	it("finishes an accepted submission after its editor is left", async () => {
 		const app = await setup({ repo: REPOSITORY });
 		await openCurrentFile(app);
-		await app.review.selectLine(2);
-		await app.review.commentOnSelection();
-		await app.review.write("seed the active review");
-		await app.review.submit();
+		await app.composer.selectLine(2);
+		await app.composer.commentOnSelection();
+		await app.composer.write("seed the active review");
+		await app.composer.submit();
 		await app.review.openPanel();
 		await waitFor("the active review seed", () =>
-			app.review.threads().length === 1 ? true : null,
+			app.threads.locations().length === 1 ? true : null,
 		);
 		await openCurrentFileFromPanel(app);
-		await app.review.selectLine(1);
-		await app.review.commentOnSelection();
-		await app.review.write("finish this hidden write");
+		await app.composer.selectLine(1);
+		await app.composer.commentOnSelection();
+		await app.composer.write("finish this hidden write");
 		const write = app.holdNextCommand("add_current_file_thread");
-		await app.review.submit();
+		await app.composer.submit();
 		await write.entered();
 
 		await app.review.openPanel();
 		await openFileFromPanel(app, "other");
-		await app.review.selectLine(1);
-		await app.review.commentOnSelection();
-		await app.review.write("keep this replacement draft");
+		await app.composer.selectLine(1);
+		await app.composer.commentOnSelection();
+		await app.composer.write("keep this replacement draft");
 
 		write.release();
 		await app.settled();
-		expect(app.review.composerDraft()).toEqual({
+		expect(app.composer.draft()).toEqual({
 			text: "keep this replacement draft",
 			range: "Comment on line 1",
 		});
 		await app.review.openPanel();
 		const threads = await waitFor("the submitted current-file thread", () => {
-			const visible = app.review.threads();
+			const visible = app.threads.locations();
 			return visible.length === 2 ? visible : null;
 		});
 
@@ -97,32 +97,32 @@ describe("a current-file comment under the thread filter", () => {
 	it("shows a resolved current-file thread only in its explicit finder bucket", async () => {
 		const app = await setup({ repo: REPOSITORY });
 		await openCurrentFile(app);
-		await app.review.selectLine(1);
-		await app.review.commentOnSelection();
-		await app.review.write("resolved current-file note");
-		await app.review.submit();
+		await app.composer.selectLine(1);
+		await app.composer.commentOnSelection();
+		await app.composer.write("resolved current-file note");
+		await app.composer.submit();
 		await app.review.openPanel();
 		await waitFor("the current-file thread", () =>
-			app.review.threads().length === 1 ? true : null,
+			app.threads.locations().length === 1 ? true : null,
 		);
-		await app.review.markDone();
+		await app.threads.markDone();
 		await waitFor("the done current-file thread", () =>
-			app.review.states()[0] === "done" ? true : null,
+			app.threads.states()[0] === "done" ? true : null,
 		);
-		await app.review.openFileFinder();
-		await app.review.findFile("untouched");
+		await app.fileFinder.open();
+		await app.fileFinder.find("untouched");
 		await waitFor("the resolved file with no default badge", () =>
-			app.review.finderRows().length === 1 && app.review.finderBadge() === null
+			app.fileFinder.rows().length === 1 && app.fileFinder.badge() === null
 				? true
 				: null,
 		);
 
 		await app.review.pickPreset(
 			"settled",
-			() => app.review.finderBadge()?.count === 1,
+			() => app.fileFinder.badge()?.count === 1,
 		);
 
-		expect(app.review.finderBadge()).toEqual({
+		expect(app.fileFinder.badge()).toEqual({
 			count: 1,
 			tone: "done",
 		});
@@ -145,12 +145,12 @@ async function openFileFromPanel(
 	app: RunningApp,
 	query: string,
 ): Promise<void> {
-	await app.review.openFileFinder();
-	await app.review.findFile(query);
+	await app.fileFinder.open();
+	await app.fileFinder.find(query);
 	await waitFor(`the ${query} file in the finder`, () =>
-		app.review.finderRows().length === 1 ? true : null,
+		app.fileFinder.rows().length === 1 ? true : null,
 	);
-	await app.review.openTopFinderRow();
+	await app.fileFinder.openTopRow();
 	await waitFor("the current-file contents", () =>
 		app.diffPane.contextLines().length > 0 ? true : null,
 	);

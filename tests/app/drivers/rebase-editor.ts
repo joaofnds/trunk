@@ -1,6 +1,6 @@
 import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
-import { enabledButton, fileRowAt } from "./dom.js";
+import { enabledButton, fileRowAt, textOf } from "./dom.js";
 
 const EDITOR = ".rebase-editor";
 const ROW = "[data-rebase-row]";
@@ -157,8 +157,4 @@ export class RebaseEditorDriver {
 			new KeyboardEvent("keydown", { key, shiftKey: true, bubbles: true }),
 		);
 	}
-}
-
-function textOf(element: Element | null): string {
-	return element?.textContent?.trim().replace(/\s+/g, " ") ?? "";
 }

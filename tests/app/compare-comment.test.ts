@@ -22,9 +22,9 @@ describe("commenting on an arbitrary compare", () => {
 		await app.repo.openCompareFile(FILE);
 		await app.diffPane.showFullFile();
 
-		await app.review.selectNewLine(1);
+		await app.composer.selectNewLine(1);
 
-		expect(app.review.showsCommentOnSelection()).toBe(false);
-		expect(app.review.composerDraft()).toBeNull();
+		expect(app.composer.showsCommentOnSelection()).toBe(false);
+		expect(app.composer.draft()).toBeNull();
 	});
 });

@@ -67,18 +67,18 @@ describe("commenting on an entire file from hunk mode", () => {
 		await app.repo.selectCommit("Change file");
 		await app.repo.openCommitFile(FILE);
 		await commentOnTheFile(app);
-		await app.review.write("split this file up");
+		await app.composer.write("split this file up");
 
-		await app.review.submit();
+		await app.composer.submit();
 		await app.review.openPanel();
 
 		const scopes = await waitFor("the thread", () => {
-			const listed = app.review.threadScopes();
+			const listed = app.threads.scopes();
 			return listed.length > 0 ? listed : null;
 		});
 		expect(scopes).toEqual(["Whole file"]);
-		expect(app.review.threads()).toEqual([FILE]);
-		expect(app.review.threadExcerpt()).toEqual([]);
+		expect(app.threads.locations()).toEqual([FILE]);
+		expect(app.threads.excerpt()).toEqual([]);
 	});
 
 	it("hangs the comment above the file's first line in the diff", async () => {
@@ -87,9 +87,9 @@ describe("commenting on an entire file from hunk mode", () => {
 		await app.repo.selectCommit("Change file");
 		await app.repo.openCommitFile(FILE);
 		await commentOnTheFile(app);
-		await app.review.write("split this file up");
+		await app.composer.write("split this file up");
 
-		await app.review.submit();
+		await app.composer.submit();
 
 		const rows = await waitFor("the thread in the diff", () => {
 			const shown = app.diffPane.rowsFromTop();
@@ -100,10 +100,10 @@ describe("commenting on an entire file from hunk mode", () => {
 });
 
 async function commentOnTheFile(app: AppDriver): Promise<void> {
-	await app.review.commentOnFile();
+	await app.composer.commentOnFile();
 
 	const draft = await waitFor("the whole-file composer", () =>
-		app.review.composerDraft(),
+		app.composer.draft(),
 	);
 	expect(draft.range).toBe("Lines 1-12");
 }

@@ -37,30 +37,30 @@ describe("commenting on a file no pending change touches", () => {
 		const app = await setup({ repo: ONE_UNTOUCHED_FILE });
 		await openTheUntouchedFile(app);
 
-		await app.review.selectLine(1);
-		await app.review.commentOnSelection();
-		await app.review.write("this constant needs a name");
-		await app.review.submit();
+		await app.composer.selectLine(1);
+		await app.composer.commentOnSelection();
+		await app.composer.write("this constant needs a name");
+		await app.composer.submit();
 		await app.review.openPanel();
 
 		const threads = await waitFor("the thread", () => {
-			const listed = app.review.threads();
+			const listed = app.threads.locations();
 			return listed.length > 0 ? listed : null;
 		});
 		expect(threads[0]).toContain(UNTOUCHED);
-		expect(app.review.orphanBadges()[0]).toBe("");
+		expect(app.threads.orphanBadges()[0]).toBe("");
 	});
 
 	it("badges the thread once the pinned lines leave the file", async () => {
 		const app = await setup({ repo: ONE_UNTOUCHED_FILE });
 		await openTheUntouchedFile(app);
-		await app.review.selectLine(1);
-		await app.review.commentOnSelection();
-		await app.review.write("this constant needs a name");
-		await app.review.submit();
+		await app.composer.selectLine(1);
+		await app.composer.commentOnSelection();
+		await app.composer.write("this constant needs a name");
+		await app.composer.submit();
 		await app.review.openPanel();
 		await waitFor("the thread", () =>
-			app.review.threads().length > 0 ? true : null,
+			app.threads.locations().length > 0 ? true : null,
 		);
 
 		writeFileSync(
@@ -70,8 +70,8 @@ describe("commenting on a file no pending change touches", () => {
 		await app.events.externalChange(app.repo.path);
 
 		await waitFor("the orphan and stale markers the vanished code earns", () =>
-			app.review.orphanBadges()[0] === "Code gone" &&
-			app.review.staleMarkers()[0] === "stale"
+			app.threads.orphanBadges()[0] === "Code gone" &&
+			app.threads.staleMarkers()[0] === "stale"
 				? true
 				: null,
 		);
@@ -80,16 +80,16 @@ describe("commenting on a file no pending change touches", () => {
 	it("jumps from the thread to the lines it pins", async () => {
 		const app = await setup({ repo: ONE_UNTOUCHED_FILE });
 		await openTheUntouchedFile(app);
-		await app.review.selectLine(2);
-		await app.review.commentOnSelection();
-		await app.review.write("export the type too");
-		await app.review.submit();
+		await app.composer.selectLine(2);
+		await app.composer.commentOnSelection();
+		await app.composer.write("export the type too");
+		await app.composer.submit();
 		await app.review.openPanel();
 		await waitFor("the thread", () =>
-			app.review.threads().length > 0 ? true : null,
+			app.threads.locations().length > 0 ? true : null,
 		);
 
-		await app.review.jumpToThread();
+		await app.threads.jumpToCode();
 
 		expect(app.diffPane.selectedPath()).toBe(UNTOUCHED);
 	});

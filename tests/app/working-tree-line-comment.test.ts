@@ -15,10 +15,10 @@ describe("a line comment sent on an open working-tree diff", () => {
 			const app = await openRepository();
 			await open(app);
 
-			await app.review.selectNewLine(6);
-			await app.review.commentOnHunk(0);
-			await app.review.write("this line needs a look");
-			await app.review.submit();
+			await app.composer.selectNewLine(6);
+			await app.composer.commentOnHunk(0);
+			await app.composer.write("this line needs a look");
+			await app.composer.submit();
 
 			const rows = await commentRowsShown(app);
 			expect(rows).toEqual([

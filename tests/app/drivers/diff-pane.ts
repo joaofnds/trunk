@@ -1,6 +1,6 @@
 import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
-import { openContextMenu } from "./dom.js";
+import { openContextMenu, textOf } from "./dom.js";
 
 const SHOW_RENDERED = 'button[title="Show rendered markdown"]';
 const SHOW_SOURCE = 'button[title="Show source"]';
@@ -391,9 +391,7 @@ export class DiffPaneDriver {
 	imageSides(): { caption: string; src: string }[] {
 		return [...document.querySelectorAll<HTMLElement>(IMAGE_SIDE)].map(
 			(side) => ({
-				caption: (side.querySelector("figcaption")?.textContent ?? "")
-					.replace(/\s+/g, " ")
-					.trim(),
+				caption: textOf(side.querySelector("figcaption")),
 				src: side.querySelector("img")?.getAttribute("src") ?? "",
 			}),
 		);

@@ -1,6 +1,6 @@
 import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
-import { openContextMenu, pressButton } from "./dom.js";
+import { openContextMenu, pressButton, typeInto } from "./dom.js";
 
 /** The three-panel conflict editor a conflicted file's row opens onto. */
 export class MergeEditorDriver {
@@ -38,8 +38,7 @@ export class MergeEditorDriver {
 				'textarea[aria-label="Merge output"]:not([readonly])',
 			),
 		);
-		output.value = text;
-		output.dispatchEvent(new Event("input", { bubbles: true }));
+		typeInto(output, text);
 	}
 
 	async close(): Promise<void> {

@@ -30,47 +30,47 @@ it("copies a commit reference inside the review and follows it on click", async 
 
 	await app.repo.selectCommit("Fix");
 	await app.repo.openCommitFile(path);
-	await app.review.commentOnHunk(0);
-	await app.review.write(
+	await app.composer.commentOnHunk(0);
+	await app.composer.write(
 		`Compare with ${hash}, 0000000000000000000000000000000000000000, or decaffe. [${hash} docs](https://example.com)`,
 	);
-	await app.review.submit();
+	await app.composer.submit();
 	await app.review.openPanel();
-	await app.review.writeReply(`See \`${replyHash}\`.`);
-	await app.review.submitReply();
+	await app.threads.writeReply(`See \`${replyHash}\`.`);
+	await app.threads.submitReply();
 
-	await app.review.commitLinkMenu(replyHash, app.contextMenu);
+	await app.threads.commitLinkMenu(replyHash, app.contextMenu);
 	app.contextMenu.choose("Copy SHA");
 	const copied = await waitFor(
 		"the copied commit hash",
 		() => app.clipboard.text,
 	);
 	expect(copied).toBe(fullHash);
-	expect(app.review.commentLinks()).toEqual([hash, `${hash} docs`, replyHash]);
+	expect(app.threads.commentLinks()).toEqual([hash, `${hash} docs`, replyHash]);
 
 	const shortestHash = hash.slice(0, 4);
-	await app.review.startRootEdit();
-	await app.review.writeRootEdit(
+	await app.threads.startRootEdit();
+	await app.threads.writeRootEdit(
 		`Compare with ${fullHash}.\n\n\`\`\`\ngit show ${shortestHash}\n\`\`\``,
 	);
-	await app.review.saveRootEdit();
-	await app.agent.address(app.review.threadIds()[0], hash);
+	await app.threads.saveRootEdit();
+	await app.agent.address(app.threads.ids()[0], hash);
 	await app.events.reviewStoreChanged();
 	await app.elapseUntil("the linked addressed event and edited comment", () =>
-		app.review.commentLinks().join(" ") ===
+		app.threads.commentLinks().join(" ") ===
 		[fullHash, shortestHash, replyHash, hash].join(" ")
 			? true
 			: null,
 	);
 
-	await app.review.openCommitLink(fullHash);
+	await app.threads.openCommitLink(fullHash);
 	await waitFor("the commit opened from the comment", () =>
 		app.repo.selectedCommitSummary() === "Original" ? true : null,
 	);
 
 	await app.repo.selectCommit("Fix");
 	await app.review.openPanel();
-	await app.review.openCommitLink(hash);
+	await app.threads.openCommitLink(hash);
 	await waitFor("the commit opened from the addressed event", () =>
 		app.repo.selectedCommitSummary() === "Original" ? true : null,
 	);

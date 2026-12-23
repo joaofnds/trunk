@@ -1,5 +1,5 @@
 import { waitFor } from "../harness/wait.js";
-import { firstMatching } from "./dom.js";
+import { enabledControl, firstMatching, textOf } from "./dom.js";
 
 const PUSH = '[aria-label="Push"]';
 const PULL_OPTIONS = '[aria-label="Pull options"]';
@@ -23,7 +23,9 @@ export interface Recovery {
  */
 export class RemoteDriver {
 	async push(): Promise<void> {
-		const button = await waitFor("an enabled push button", () => enabled(PUSH));
+		const button = await waitFor("an enabled push button", () =>
+			enabledControl(PUSH),
+		);
 
 		button.click();
 	}
@@ -32,7 +34,7 @@ export class RemoteDriver {
 	 *  branch replays onto its upstream where the plain Pull would merge it. */
 	async pullRebase(): Promise<void> {
 		const chevron = await waitFor("an enabled pull-options button", () =>
-			enabled(PULL_OPTIONS),
+			enabledControl(PULL_OPTIONS),
 		);
 
 		chevron.click();
@@ -53,7 +55,7 @@ export class RemoteDriver {
 					...document.querySelectorAll<HTMLButtonElement>(
 						`${RECOVERY_SURFACE} button`,
 					),
-				].find((action) => collapse(action) === "Pull" && !action.disabled) ??
+				].find((action) => textOf(action) === "Pull" && !action.disabled) ??
 				null,
 		);
 
@@ -71,11 +73,11 @@ export class RemoteDriver {
 		if (!surface) return null;
 
 		const actions = [...surface.querySelectorAll("button")].map((action) =>
-			collapse(action),
+			textOf(action),
 		);
 		if (!actions.includes(FORCE_PUSH)) return null;
 
-		return { text: collapse(surface.querySelector(RECOVERY_TEXT)), actions };
+		return { text: textOf(surface.querySelector(RECOVERY_TEXT)), actions };
 	}
 
 	/** What the bar says right now, whatever it is offering, and null while the
@@ -85,16 +87,6 @@ export class RemoteDriver {
 		const surface = document.querySelector(RECOVERY_SURFACE);
 		if (!surface) return null;
 
-		return collapse(surface.querySelector(RECOVERY_TEXT));
+		return textOf(surface.querySelector(RECOVERY_TEXT));
 	}
-}
-
-function enabled(selector: string): HTMLButtonElement | null {
-	const control = document.querySelector<HTMLButtonElement>(selector);
-
-	return control && !control.disabled ? control : null;
-}
-
-function collapse(node: Element | null): string {
-	return (node?.textContent ?? "").replace(/\s+/g, " ").trim();
 }

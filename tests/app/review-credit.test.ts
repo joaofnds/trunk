@@ -25,9 +25,9 @@ async function commentOnTheEdit(
 		const lines = app.staging.addedLines();
 		return lines.length > 0 ? lines : null;
 	});
-	await app.review.commentOnHunk(0);
-	await app.review.write("this line needs a look");
-	await app.review.submit();
+	await app.composer.commentOnHunk(0);
+	await app.composer.write("this line needs a look");
+	await app.composer.submit();
 	await app.review.openPanel();
 }
 
@@ -41,7 +41,7 @@ describe("the credit of a line a review shows again", () => {
 		await app.staging.openFile("a.txt");
 		await commentOnTheEdit(app);
 
-		await app.review.jumpToThread();
+		await app.threads.jumpToCode();
 
 		expect(await app.fileHistory.creditOf("EDITED")).toBe("Kept by a review");
 	});
@@ -53,7 +53,7 @@ describe("the credit of a line a review shows again", () => {
 		await app.repo.openCommitFile("a.txt");
 		await commentOnTheEdit(app);
 
-		await app.review.jumpToThread();
+		await app.threads.jumpToCode();
 
 		expect(await app.fileHistory.creditOf("EDITED")).toMatch(/^Test User, /);
 	});

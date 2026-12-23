@@ -37,17 +37,17 @@ export async function createReviewThread(
 	const commit = app.repo.shaOf("Change main");
 	await app.repo.openCommitFile(FILE);
 
-	await app.review.commentOnHunk(0);
-	await app.review.write(COMMENT);
-	await app.review.submit();
+	await app.composer.commentOnHunk(0);
+	await app.composer.write(COMMENT);
+	await app.composer.submit();
 	await app.review.openPanel();
 
 	const threads = await waitFor("the review panel's threads", () => {
-		const showing = app.review.threads();
+		const showing = app.threads.locations();
 		return showing.length > 0 ? showing : null;
 	});
 	expect(threads).toEqual([ANCHOR]);
-	expect(app.review.states()).toEqual(["open"]);
+	expect(app.threads.states()).toEqual(["open"]);
 	await waitFor("the unresolved review badge", () =>
 		app.review.reviewBadgeCount() === 1 ? true : null,
 	);

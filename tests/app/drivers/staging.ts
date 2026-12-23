@@ -3,11 +3,14 @@ import { waitFor } from "../harness/wait.js";
 import {
 	type CommentBadge,
 	commentBadgeIn,
+	enabledIn,
 	fileRowAt,
 	firstMatching,
 	openContextMenu,
 	outsideInert,
 	pressButton,
+	textOf,
+	typeInto,
 } from "./dom.js";
 
 const COMMIT_ROW = '[data-testid="commit-row"]';
@@ -351,8 +354,7 @@ export class StagingDriver {
 		const field = await waitFor("the commit subject field", () =>
 			document.querySelector<HTMLInputElement>(SUBJECT),
 		);
-		field.value = subject;
-		field.dispatchEvent(new Event("input", { bubbles: true }));
+		typeInto(field, subject);
 
 		const submit = await waitFor("an enabled commit button", () => {
 			const button = document.querySelector<HTMLButtonElement>(SUBMIT);
@@ -377,31 +379,11 @@ function contentsOf(selector: string): string[] {
 function filesIn(section: string): string[] {
 	const rows = document.querySelectorAll<HTMLElement>(`${section} ${FILE_ROW}`);
 
-	return [...rows].map((row) =>
-		(row.textContent ?? "").replace(/\s+/g, " ").trim(),
-	);
+	return [...rows].map(textOf);
 }
 
 function toolbars(): HTMLElement[] {
 	return [...document.querySelectorAll<HTMLElement>(HUNK_TOOLBAR)];
-}
-
-/**
- * The toolbar's action, or null while it is disabled. A staging action under way
- * disables every staging button for the length of a call, and jsdom dispatches
- * no click on a disabled button: a gesture issued early does nothing, quietly.
- */
-function enabledIn(
-	toolbar: HTMLElement | undefined,
-	label: string,
-): HTMLButtonElement | null {
-	if (!toolbar) return null;
-
-	const action = [...toolbar.querySelectorAll("button")].find((button) =>
-		button.getAttribute("aria-label")?.startsWith(label),
-	);
-
-	return action && !action.disabled ? action : null;
 }
 
 /** The action wherever a toolbar is offering it. A line selection lives in one

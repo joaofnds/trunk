@@ -1,6 +1,6 @@
 import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
-import { firstMatching, openContextMenu } from "./dom.js";
+import { firstMatching, openContextMenu, typeInto } from "./dom.js";
 
 const BRANCH_ROW = '[data-testid="branch-row"]';
 const ROW_BUTTON = "button";
@@ -36,8 +36,7 @@ export class BranchesDriver {
 		const input = await waitFor("the create-branch input", () =>
 			document.querySelector<HTMLInputElement>(CREATE_INPUT),
 		);
-		input.value = name;
-		input.dispatchEvent(new Event("input", { bubbles: true }));
+		typeInto(input, name);
 		input.dispatchEvent(
 			new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
 		);
@@ -48,8 +47,7 @@ export class BranchesDriver {
 		const field = await waitFor("the branch filter", () =>
 			document.querySelector<HTMLInputElement>(FILTER),
 		);
-		field.value = text;
-		field.dispatchEvent(new Event("input", { bubbles: true }));
+		typeInto(field, text);
 	}
 
 	/** What the sidebar's filter holds while the sidebar is on screen, and null

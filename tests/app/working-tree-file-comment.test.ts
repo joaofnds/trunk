@@ -27,9 +27,9 @@ async function sendWholeFileComment(
 	app: AppDriver,
 	text: string,
 ): Promise<void> {
-	await app.review.commentOnFile();
-	await app.review.write(text);
-	await app.review.submit();
+	await app.composer.commentOnFile();
+	await app.composer.write(text);
+	await app.composer.submit();
 }
 
 describe("a comment sent on an open working-tree diff", () => {

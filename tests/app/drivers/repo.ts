@@ -9,6 +9,7 @@ import {
 	firstMatching,
 	openContextMenu,
 	outsideInert,
+	textOf,
 } from "./dom.js";
 
 const RECENT_ENTRY = "li button[title]";
@@ -238,9 +239,7 @@ export class RepoDriver {
 	commitFiles(): string[] {
 		const rows = document.querySelectorAll<HTMLElement>(FILE_ROW);
 
-		return [...rows].map((row) =>
-			(row.textContent ?? "").replace(/\s+/g, " ").trim(),
-		);
+		return [...rows].map(textOf);
 	}
 
 	/** The review count pill on one graph commit, or null when filtering hides it. */

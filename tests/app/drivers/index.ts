@@ -22,9 +22,12 @@ import type {
 import { driveWaitsWith, waitFor } from "../harness/wait.js";
 import { AgentDriver } from "./agent.js";
 import { BranchesDriver } from "./branches.js";
+import { CommentComposerDriver } from "./comment-composer.js";
+import { CommitNotesDriver } from "./commit-notes.js";
 import { DiffPaneDriver } from "./diff-pane.js";
 import { outsideInert, pressButton } from "./dom.js";
 import { EventsDriver } from "./events.js";
+import { FileFinderDriver } from "./file-finder.js";
 import { FileHistoryDriver } from "./file-history.js";
 import { MergeEditorDriver } from "./merge-editor.js";
 import { MessageEditorDriver } from "./message-editor.js";
@@ -34,6 +37,7 @@ import { RepoDriver } from "./repo.js";
 import { ReviewDriver } from "./review.js";
 import { SearchDriver } from "./search.js";
 import { StagingDriver } from "./staging.js";
+import { ThreadCardsDriver } from "./thread-cards.js";
 import { ToolbarDriver } from "./toolbar.js";
 import { WayBackDriver } from "./way-back.js";
 
@@ -106,7 +110,11 @@ export class AppDriver {
 	readonly branches: BranchesDriver;
 	readonly staging: StagingDriver;
 	readonly remote: RemoteDriver;
-	readonly review: ReviewDriver;
+	readonly review = new ReviewDriver();
+	readonly composer = new CommentComposerDriver();
+	readonly threads: ThreadCardsDriver;
+	readonly commitNotes = new CommitNotesDriver();
+	readonly fileFinder = new FileFinderDriver();
 	readonly rebaseEditor: RebaseEditorDriver;
 	readonly toolbar: ToolbarDriver;
 	readonly messageEditor: MessageEditorDriver;
@@ -142,7 +150,7 @@ export class AppDriver {
 		this.branches = new BranchesDriver(fakes.menu);
 		this.staging = new StagingDriver(fakes.menu);
 		this.remote = new RemoteDriver();
-		this.review = new ReviewDriver(() => this.settled());
+		this.threads = new ThreadCardsDriver(() => this.settled());
 		this.rebaseEditor = new RebaseEditorDriver(fakes.menu);
 		this.toolbar = new ToolbarDriver();
 		this.messageEditor = new MessageEditorDriver();
@@ -295,13 +303,13 @@ export class AppDriver {
 	 * showing the file's content.
 	 */
 	async openTrackedFile(query: string): Promise<void> {
-		await this.review.openFileFinder();
-		await this.review.findFile(query);
+		await this.fileFinder.open();
+		await this.fileFinder.find(query);
 		await waitFor(`the finder narrowed to ${query}`, () =>
-			this.review.finderRows().length === 1 ? true : null,
+			this.fileFinder.rows().length === 1 ? true : null,
 		);
 
-		await this.review.openTopFinderRow();
+		await this.fileFinder.openTopRow();
 		await waitFor("the file's content in the pane", () =>
 			this.diffPane.contextLines().length > 0 ? true : null,
 		);

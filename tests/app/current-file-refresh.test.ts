@@ -50,8 +50,8 @@ describe("a current-file view whose file changes on disk", () => {
 		await app.repo.open();
 		await app.review.openPanel();
 		await app.openTrackedFile("watched");
-		await app.review.selectLine(1);
-		expect(app.review.canCommentOnSelection()).toBe(true);
+		await app.composer.selectLine(1);
+		expect(app.composer.canCommentOnSelection()).toBe(true);
 
 		app.repo.writeWorkingTreeFile(WATCHED, AFTER);
 		await app.events.externalChange(app.repo.path);
@@ -59,7 +59,7 @@ describe("a current-file view whose file changes on disk", () => {
 			app.diffPane.contextLines().includes(MOVED_BLOCK) ? true : null,
 		);
 
-		expect(app.review.canCommentOnSelection()).toBe(false);
+		expect(app.composer.canCommentOnSelection()).toBe(false);
 	});
 
 	// The composer captures its range when it opens and the backend re-reads the
@@ -71,9 +71,9 @@ describe("a current-file view whose file changes on disk", () => {
 		await app.repo.open();
 		await app.review.openPanel();
 		await app.openTrackedFile("watched");
-		await app.review.selectLine(1);
-		await app.review.commentOnSelection();
-		await app.review.write("half a thought");
+		await app.composer.selectLine(1);
+		await app.composer.commentOnSelection();
+		await app.composer.write("half a thought");
 
 		app.repo.writeWorkingTreeFile(WATCHED, AFTER);
 		await app.events.externalChange(app.repo.path);
@@ -81,7 +81,7 @@ describe("a current-file view whose file changes on disk", () => {
 			app.diffPane.contextLines().includes(MOVED_BLOCK) ? true : null,
 		);
 
-		expect(app.review.composerDraft()).toEqual({
+		expect(app.composer.draft()).toEqual({
 			text: "half a thought",
 			range: "Comment on line 1",
 		});
@@ -102,15 +102,15 @@ describe("a current-file view whose file changes on disk", () => {
 			},
 		);
 
-		await app.review.selectLine(refreshed.indexOf(MOVED_BLOCK) + 1);
-		await app.review.commentOnSelection();
-		await app.review.write("the answer moved down a line");
-		await app.review.submit();
+		await app.composer.selectLine(refreshed.indexOf(MOVED_BLOCK) + 1);
+		await app.composer.commentOnSelection();
+		await app.composer.write("the answer moved down a line");
+		await app.composer.submit();
 		await app.review.openPanel();
 
 		await waitFor("the thread", () =>
-			app.review.threads().length > 0 ? true : null,
+			app.threads.locations().length > 0 ? true : null,
 		);
-		expect(app.review.threadExcerpt()).toEqual([MOVED_BLOCK]);
+		expect(app.threads.excerpt()).toEqual([MOVED_BLOCK]);
 	});
 });

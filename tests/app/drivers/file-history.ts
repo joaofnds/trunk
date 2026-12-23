@@ -1,6 +1,6 @@
 import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
-import { openContextMenu, outsideInert } from "./dom.js";
+import { openContextMenu, outsideInert, typeInto } from "./dom.js";
 
 const PANEL =
 	'section:is([aria-label="File history"], [aria-label="Line history"])';
@@ -80,8 +80,7 @@ export class FileHistoryDriver {
 		const field = await waitFor("the file history finder", () =>
 			document.querySelector<HTMLInputElement>(FIND_TRACKED_FILE),
 		);
-		field.value = query;
-		field.dispatchEvent(new Event("input", { bubbles: true }));
+		typeInto(field, query);
 		const row = await waitFor(`the one file ${query} names`, () => {
 			const rows = document.querySelectorAll<HTMLButtonElement>(TRACKED_FILE);
 			return rows.length === 1 && !rows[0].disabled ? rows[0] : null;

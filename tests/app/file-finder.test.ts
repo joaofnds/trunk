@@ -29,19 +29,19 @@ describe("reaching a file no pending change touches", () => {
 		await app.repo.open();
 		await app.review.openPanel();
 
-		await app.review.openFileFinder();
+		await app.fileFinder.open();
 
 		const rows = await waitFor("the finder's rows", () => {
-			const listed = app.review.finderRows();
+			const listed = app.fileFinder.rows();
 			return listed.length > 0 ? listed : null;
 		});
 		expect(rows).toEqual([`${EDITED}, changed`, UNTOUCHED]);
 
-		await app.review.findFile("untouched");
+		await app.fileFinder.find("untouched");
 		await waitFor("the narrowed list", () =>
-			app.review.finderRows().length === 1 ? true : null,
+			app.fileFinder.rows().length === 1 ? true : null,
 		);
-		await app.review.openTopFinderRow();
+		await app.fileFinder.openTopRow();
 
 		const shown = await waitFor("the file's content in the pane", () => {
 			const lines = app.diffPane.contextLines();
@@ -54,13 +54,13 @@ describe("reaching a file no pending change touches", () => {
 		const app = await setup({ repo: ONE_EDIT });
 		await app.repo.open();
 		await app.review.openPanel();
-		await app.review.openFileFinder();
-		await app.review.findFile("untouched");
+		await app.fileFinder.open();
+		await app.fileFinder.find("untouched");
 		await waitFor("the narrowed list", () =>
-			app.review.finderRows().length === 1 ? true : null,
+			app.fileFinder.rows().length === 1 ? true : null,
 		);
 
-		await app.review.openTopFinderRow();
+		await app.fileFinder.openTopRow();
 
 		await waitFor("the file's content in the pane", () =>
 			app.diffPane.contextLines().length > 0 ? true : null,
@@ -72,12 +72,12 @@ describe("reaching a file no pending change touches", () => {
 		const app = await setup({ repo: ONE_EDIT });
 		await app.repo.open();
 		await app.review.openPanel();
-		await app.review.openFileFinder();
-		await app.review.findFile("untouched");
+		await app.fileFinder.open();
+		await app.fileFinder.find("untouched");
 		await waitFor("the narrowed list", () =>
-			app.review.finderRows().length === 1 ? true : null,
+			app.fileFinder.rows().length === 1 ? true : null,
 		);
-		await app.review.openTopFinderRow();
+		await app.fileFinder.openTopRow();
 		await waitFor("the file's content in the pane", () => {
 			const lines = app.diffPane.contextLines();
 			return lines.length > 0 ? lines : null;

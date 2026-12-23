@@ -34,7 +34,7 @@ describe("an agent reply sent through the CLI", () => {
 		await app.elapseUntil("the header's unread count", () =>
 			app.review.unreadSummary() === "1 unread thread" ? true : null,
 		);
-		expect(app.review.states()).toEqual(["open"]);
+		expect(app.threads.states()).toEqual(["open"]);
 	});
 
 	it("is marked read once the panel shows it", async () => {
@@ -46,7 +46,7 @@ describe("an agent reply sent through the CLI", () => {
 			app.review.unreadSummary() === "1 unread thread" ? true : null,
 		);
 
-		await app.review.bringReplyIntoView(ANSWER);
+		await app.threads.bringReplyIntoView(ANSWER);
 
 		await app.elapseUntil("the header's unread count to clear", () =>
 			app.review.unreadSummary() === null ? true : null,
@@ -60,13 +60,13 @@ async function createReviewThread(
 	await app.repo.open();
 	await app.repo.selectCommit("Change main");
 	await app.repo.openCommitFile(FILE);
-	await app.review.commentOnHunk(0);
-	await app.review.write("does this need a guard?");
-	await app.review.submit();
+	await app.composer.commentOnHunk(0);
+	await app.composer.write("does this need a guard?");
+	await app.composer.submit();
 	await app.review.openPanel();
 
 	const [thread] = await waitFor("the review panel's thread", () => {
-		const showing = app.review.threadIds();
+		const showing = app.threads.ids();
 		return showing.length > 0 ? showing : null;
 	});
 	return thread;

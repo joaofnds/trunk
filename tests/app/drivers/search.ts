@@ -1,5 +1,5 @@
 import { waitFor } from "../harness/wait.js";
-import { firstMatching } from "./dom.js";
+import { firstMatching, typeInto } from "./dom.js";
 
 const INPUT = "search input";
 const COUNT = /^(\d+ of \d+|0 matches)$/;
@@ -12,8 +12,7 @@ export class SearchDriver {
 			document.querySelector<HTMLInputElement>(`${INPUT}:focus`),
 		);
 
-		input.value = text;
-		input.dispatchEvent(new Event("input", { bubbles: true }));
+		typeInto(input, text);
 	}
 
 	async escapeFromNavigation(): Promise<void> {
