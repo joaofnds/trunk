@@ -1,6 +1,6 @@
-import { ask } from "@tauri-apps/plugin-dialog";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { safeInvoke, type TrunkError } from "./invoke.js";
+import { beforeEach, describe, expect, it } from "vitest";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
+import type { TrunkError } from "./invoke.js";
 import {
 	deleteRemoteBranch,
 	deleteTag,
@@ -11,25 +11,24 @@ import {
 import { createRemoteState } from "./remote-state.svelte.js";
 import { _resetToasts, toasts } from "./toast.svelte.js";
 
-vi.mock("@tauri-apps/plugin-dialog", () => ({ ask: vi.fn() }));
-
-vi.mock("./invoke.js", async (importActual) => ({
-	...(await importActual<typeof import("./invoke.js")>()),
-	safeInvoke: vi.fn(),
-}));
-
-const mockAsk = vi.mocked(ask);
-const mockInvoke = vi.mocked(safeInvoke);
+let host: RepositoryReadHost;
 
 function shown(): { kind: string; message: string }[] {
 	return toasts.items.map(({ kind, message }) => ({ kind, message }));
 }
 
 beforeEach(() => {
-	mockAsk.mockReset();
-	mockAsk.mockResolvedValue(true);
-	mockInvoke.mockReset();
-	mockInvoke.mockResolvedValue(undefined);
+	host = RepositoryReadHost.untilTestEnds();
+	host.accepts(
+		"delete_remote_branch",
+		"delete_tag",
+		"push_branch",
+		"publish_branch",
+		"rename_branch",
+		"push_tag",
+		"delete_remote_tag",
+	);
+	host.dialog.confirms();
 	_resetToasts();
 });
 
@@ -42,10 +41,12 @@ describe("deleteRemoteBranch", () => {
 		);
 
 		expect(changed).toBe(true);
-		expect(mockInvoke).toHaveBeenCalledWith("delete_remote_branch", {
-			path: "/repo",
-			branchName: "origin/topic",
-		});
+		expect(host.sent("delete_remote_branch")).toEqual([
+			{
+				path: "/repo",
+				branchName: "origin/topic",
+			},
+		]);
 		expect(shown()).toEqual([
 			{ kind: "success", message: "Deleted remote branch origin/topic" },
 		]);
@@ -53,12 +54,13 @@ describe("deleteRemoteBranch", () => {
 
 	it("shows the delete as the tab's running push until the remote answers", async () => {
 		const remoteState = createRemoteState();
-		let busyDuring: unknown;
-		mockInvoke.mockImplementation(async () => {
-			busyDuring = { ...remoteState };
-		});
+		const reply = host.holdNextReply("delete_remote_branch");
 
-		await deleteRemoteBranch("/repo", "origin/topic", remoteState);
+		const deleting = deleteRemoteBranch("/repo", "origin/topic", remoteState);
+		await reply.entered;
+		const busyDuring = { ...remoteState };
+		reply.release(null);
+		await deleting;
 
 		expect(busyDuring).toMatchObject({ isRunning: true, lastOp: "push" });
 		expect(remoteState.isRunning).toBe(false);
@@ -75,7 +77,7 @@ describe("deleteRemoteBranch", () => {
 		);
 
 		expect(changed).toBe(false);
-		expect(mockInvoke).not.toHaveBeenCalled();
+		expect(host.requests).toEqual([]);
 		expect(remoteState.isRunning).toBe(true);
 		expect(shown()).toEqual([
 			{ kind: "error", message: "A remote operation is already running" },
@@ -88,11 +90,11 @@ describe("deleteRemoteBranch", () => {
 
 		await deleteRemoteBranch("/repo", "origin/topic", remoteState);
 
-		expect(mockAsk).not.toHaveBeenCalled();
+		expect(host.dialog.questions).toEqual([]);
 	});
 
 	it("leaves the branch when the user declines", async () => {
-		mockAsk.mockResolvedValue(false);
+		host.dialog.dismisses();
 
 		const changed = await deleteRemoteBranch(
 			"/repo",
@@ -101,20 +103,20 @@ describe("deleteRemoteBranch", () => {
 		);
 
 		expect(changed).toBe(false);
-		expect(mockInvoke).not.toHaveBeenCalled();
+		expect(host.requests).toEqual([]);
 		expect(shown()).toEqual([]);
 	});
 
 	it("asks with the name flattened, so it cannot add lines to the question", async () => {
 		await deleteRemoteBranch("/repo", "origin/a\u2028b", createRemoteState());
 
-		expect(mockAsk.mock.calls[0]?.[0]).toBe(
+		expect(host.dialog.questions[0]).toBe(
 			"Delete remote branch 'origin/a\uFFFDb'? This will remove it from the remote.",
 		);
 	});
 
 	it("reports in an error toast when the question cannot be asked", async () => {
-		mockAsk.mockRejectedValue(new Error("dialog plugin unavailable"));
+		host.dialog.refuses("dialog plugin unavailable");
 
 		const changed = await deleteRemoteBranch(
 			"/repo",
@@ -123,14 +125,14 @@ describe("deleteRemoteBranch", () => {
 		);
 
 		expect(changed).toBe(false);
-		expect(mockInvoke).not.toHaveBeenCalled();
+		expect(host.requests).toEqual([]);
 		expect(shown()).toEqual([
 			{ kind: "error", message: "dialog plugin unavailable" },
 		]);
 	});
 
 	it("reports what git said in an error toast when the delete fails", async () => {
-		mockInvoke.mockRejectedValue({
+		host.refuses("delete_remote_branch", {
 			code: "remote_error",
 			message: "fatal: unable to access the remote",
 		});
@@ -153,45 +155,47 @@ describe("deleteTag", () => {
 		const changed = await deleteTag("/repo", "v1.0");
 
 		expect(changed).toBe(true);
-		expect(mockInvoke).toHaveBeenCalledWith("delete_tag", {
-			path: "/repo",
-			tagName: "v1.0",
-		});
+		expect(host.sent("delete_tag")).toEqual([
+			{
+				path: "/repo",
+				tagName: "v1.0",
+			},
+		]);
 		expect(shown()).toEqual([{ kind: "success", message: "Deleted tag v1.0" }]);
 	});
 
 	it("leaves the tag when the user declines", async () => {
-		mockAsk.mockResolvedValue(false);
+		host.dialog.dismisses();
 
 		const changed = await deleteTag("/repo", "v1.0");
 
 		expect(changed).toBe(false);
-		expect(mockInvoke).not.toHaveBeenCalled();
+		expect(host.requests).toEqual([]);
 		expect(shown()).toEqual([]);
 	});
 
 	it("asks with the name flattened, so it cannot add lines to the question", async () => {
 		await deleteTag("/repo", "v1\u202E0");
 
-		expect(mockAsk.mock.calls[0]?.[0]).toBe(
+		expect(host.dialog.questions[0]).toBe(
 			"Delete tag 'v1\uFFFD0'? This cannot be undone.",
 		);
 	});
 
 	it("reports in an error toast when the question cannot be asked", async () => {
-		mockAsk.mockRejectedValue(new Error("dialog plugin unavailable"));
+		host.dialog.refuses("dialog plugin unavailable");
 
 		const changed = await deleteTag("/repo", "v1.0");
 
 		expect(changed).toBe(false);
-		expect(mockInvoke).not.toHaveBeenCalled();
+		expect(host.requests).toEqual([]);
 		expect(shown()).toEqual([
 			{ kind: "error", message: "dialog plugin unavailable" },
 		]);
 	});
 
 	it("reports what git said in an error toast when the delete fails", async () => {
-		mockInvoke.mockRejectedValue({
+		host.refuses("delete_tag", {
 			code: "git_error",
 			message: "tag not found",
 		});
@@ -204,7 +208,7 @@ describe("deleteTag", () => {
 });
 
 describe("pushBranch", () => {
-	const untracked = {
+	const untracked: TrunkError = {
 		code: "no_upstream",
 		message: "feature does not track a branch on origin yet.",
 	};
@@ -212,44 +216,48 @@ describe("pushBranch", () => {
 	it("pushes a branch that tracks a remote branch without asking", async () => {
 		await pushBranch("/repo", "feature", createRemoteState());
 
-		expect(mockAsk).not.toHaveBeenCalled();
-		expect(mockInvoke).toHaveBeenCalledExactlyOnceWith("push_branch", {
-			path: "/repo",
-			branch: "feature",
-		});
+		expect(host.dialog.questions).toEqual([]);
+		expect(host.sent("push_branch")).toEqual([
+			{
+				path: "/repo",
+				branch: "feature",
+			},
+		]);
 		expect(shown()).toEqual([{ kind: "success", message: "Pushed feature" }]);
 	});
 
 	it("asks before publishing a branch that tracks nothing", async () => {
-		mockInvoke.mockRejectedValueOnce(untracked);
+		host.refuses("push_branch", untracked);
 
 		await pushBranch("/repo", "feature", createRemoteState());
 
-		expect(mockAsk).toHaveBeenCalledWith(
+		expect(host.dialog.questions).toEqual([
 			"feature does not track a branch on origin yet. Push it there and track it?",
-			expect.objectContaining({ okLabel: "Push and Track" }),
-		);
+		]);
+		expect(host.dialog.confirmButtons).toEqual(["Push and Track"]);
 	});
 
 	it("publishes the branch once the user agrees", async () => {
-		mockInvoke.mockRejectedValueOnce(untracked);
+		host.refuses("push_branch", untracked);
 
 		await pushBranch("/repo", "feature", createRemoteState());
 
-		expect(mockInvoke).toHaveBeenLastCalledWith("publish_branch", {
-			path: "/repo",
-			branch: "feature",
-		});
+		expect(host.sent("publish_branch")).toEqual([
+			{
+				path: "/repo",
+				branch: "feature",
+			},
+		]);
 		expect(shown()).toEqual([{ kind: "success", message: "Pushed feature" }]);
 	});
 
 	it("publishes nothing once the user declines", async () => {
-		mockInvoke.mockRejectedValueOnce(untracked);
-		mockAsk.mockResolvedValue(false);
+		host.refuses("push_branch", untracked);
+		host.dialog.dismisses();
 
 		await pushBranch("/repo", "feature", createRemoteState());
 
-		expect(mockInvoke).toHaveBeenCalledOnce();
+		expect(host.sent("publish_branch")).toEqual([]);
 		expect(shown()).toEqual([]);
 	});
 
@@ -275,11 +283,13 @@ describe("renameBranch", () => {
 		});
 
 		expect(changed).toBe(true);
-		expect(mockInvoke).toHaveBeenCalledWith("rename_branch", {
-			path: "/repo",
-			oldName: "topic",
-			newName: "feature",
-		});
+		expect(host.sent("rename_branch")).toEqual([
+			{
+				path: "/repo",
+				oldName: "topic",
+				newName: "feature",
+			},
+		]);
 		expect(shown()).toEqual([
 			{ kind: "success", message: "Renamed branch to feature" },
 		]);
@@ -291,12 +301,12 @@ describe("renameBranch", () => {
 			const changed = await renameBranch("/repo", { from: "topic", to: typed });
 
 			expect(changed).toBe(false);
-			expect(mockInvoke).not.toHaveBeenCalled();
+			expect(host.requests).toEqual([]);
 		},
 	);
 
 	it("reports what git said in an error toast when the rename fails", async () => {
-		mockInvoke.mockRejectedValue({
+		host.refuses("rename_branch", {
 			code: "git_error",
 			message: "a branch named 'feature' already exists",
 		});
@@ -326,21 +336,24 @@ describe("runTagAction", () => {
 	it("pushes the tag to the remote it names", async () => {
 		await pushTag();
 
-		expect(mockInvoke).toHaveBeenCalledWith("push_tag", {
-			path: "/repo",
-			remote: "origin",
-			tagName: "v1.0",
-		});
+		expect(host.sent("push_tag")).toEqual([
+			{
+				path: "/repo",
+				remote: "origin",
+				tagName: "v1.0",
+			},
+		]);
 	});
 
 	it("runs a tag push as the tab's running push", async () => {
 		const remoteState = createRemoteState();
-		let busyDuring: unknown;
-		mockInvoke.mockImplementation(async () => {
-			busyDuring = { ...remoteState };
-		});
+		const reply = host.holdNextReply("push_tag");
 
-		await pushTag(remoteState);
+		const pushing = pushTag(remoteState);
+		await reply.entered;
+		const busyDuring = { ...remoteState };
+		reply.release(null);
+		await pushing;
 
 		expect(busyDuring).toMatchObject({ isRunning: true, lastOp: "push" });
 	});
@@ -348,7 +361,7 @@ describe("runTagAction", () => {
 	it("pushes a tag without asking", async () => {
 		await pushTag();
 
-		expect(mockAsk).not.toHaveBeenCalled();
+		expect(host.dialog.questions).toEqual([]);
 	});
 
 	it("says the tag was pushed", async () => {
@@ -364,7 +377,7 @@ describe("runTagAction", () => {
 	});
 
 	it("says in the app's words that the remote has another tag of that name", async () => {
-		mockInvoke.mockRejectedValue({
+		host.refuses("push_tag", {
 			code: "tag_exists",
 			message: " ! [rejected] v1.0 -> v1.0 (already exists)",
 		});
@@ -397,7 +410,7 @@ describe("runTagAction", () => {
 	it("asks before deleting the tag from a remote", async () => {
 		await deleteRemoteTag();
 
-		expect(mockAsk.mock.calls[0]?.[0]).toBe(
+		expect(host.dialog.questions[0]).toBe(
 			"Delete tag 'v1.0' from origin? This will remove it from the remote.",
 		);
 	});
@@ -405,11 +418,13 @@ describe("runTagAction", () => {
 	it("deletes the tag from the remote once the user agrees", async () => {
 		await deleteRemoteTag();
 
-		expect(mockInvoke).toHaveBeenCalledWith("delete_remote_tag", {
-			path: "/repo",
-			remote: "origin",
-			tagName: "v1.0",
-		});
+		expect(host.sent("delete_remote_tag")).toEqual([
+			{
+				path: "/repo",
+				remote: "origin",
+				tagName: "v1.0",
+			},
+		]);
 	});
 
 	it("says the tag was deleted from the remote", async () => {
@@ -435,15 +450,15 @@ describe("runTagAction", () => {
 			remoteState,
 		);
 
-		expect(mockAsk).not.toHaveBeenCalled();
-		expect(mockInvoke).not.toHaveBeenCalled();
+		expect(host.dialog.questions).toEqual([]);
+		expect(host.requests).toEqual([]);
 		expect(shown()).toEqual([
 			{ kind: "error", message: "A remote operation is already running" },
 		]);
 	});
 
 	it("leaves the remote's tag when the user declines", async () => {
-		mockAsk.mockResolvedValue(false);
+		host.dialog.dismisses();
 
 		await runTagAction(
 			"/repo",
@@ -452,7 +467,7 @@ describe("runTagAction", () => {
 			createRemoteState(),
 		);
 
-		expect(mockInvoke).not.toHaveBeenCalled();
+		expect(host.requests).toEqual([]);
 		expect(shown()).toEqual([]);
 	});
 
@@ -465,9 +480,11 @@ describe("runTagAction", () => {
 		);
 
 		expect(changed).toBe(true);
-		expect(mockInvoke).toHaveBeenCalledWith("delete_tag", {
-			path: "/repo",
-			tagName: "v1.0",
-		});
+		expect(host.sent("delete_tag")).toEqual([
+			{
+				path: "/repo",
+				tagName: "v1.0",
+			},
+		]);
 	});
 });

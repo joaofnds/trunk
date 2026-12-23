@@ -1,15 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
-import type { BackendCall } from "../__tests__/helpers/backend-call.js";
-import type { CommandName } from "./invoke.js";
+import { beforeEach, describe, expect, it } from "vitest";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { isMarkdownPath, renderMarkdownDiff } from "./markdown.js";
 import { afterRev, beforeRev } from "./rev-spec.js";
 
-const safeInvoke = vi.fn<BackendCall>();
-vi.mock("./invoke.js", async (importActual) => ({
-	...(await importActual<typeof import("./invoke.js")>()),
-	safeInvoke: (cmd: CommandName, args: Record<string, unknown>) =>
-		safeInvoke(cmd, args),
-}));
+let host: RepositoryReadHost;
 
 describe("isMarkdownPath", () => {
 	it("detects the four allowed markdown extensions, case-insensitively", () => {
@@ -38,11 +32,18 @@ describe("isMarkdownPath", () => {
 });
 
 describe("renderMarkdownDiff", () => {
-	it("invokes render_markdown_diff with both revs and the whitespace flag", () => {
-		safeInvoke.mockResolvedValue({ rows: [], whitespaceOnly: false });
+	beforeEach(() => {
+		host = RepositoryReadHost.untilTestEnds();
+		host.seedResponse("render_markdown_diff", {
+			rows: [],
+			whitespaceOnly: false,
+		});
+	});
+
+	it("invokes render_markdown_diff with both revs and the whitespace flag", async () => {
 		const before = beforeRev("unstaged", null);
 		const after = afterRev("unstaged", "");
-		renderMarkdownDiff({
+		await renderMarkdownDiff({
 			repoPath: "/repo",
 			path: "README.md",
 			oldPath: null,
@@ -51,23 +52,24 @@ describe("renderMarkdownDiff", () => {
 			ignoreWhitespace: true,
 			contextLines: 3,
 		});
-		expect(safeInvoke).toHaveBeenCalledWith("render_markdown_diff", {
-			path: "/repo",
-			assetRepo: "/repo",
-			filePath: "README.md",
-			oldPath: null,
-			beforeRev: before,
-			afterRev: after,
-			ignoreWhitespace: true,
-			contextLines: 3,
-		});
+		expect(host.sent("render_markdown_diff")).toEqual([
+			{
+				path: "/repo",
+				assetRepo: "/repo",
+				filePath: "README.md",
+				oldPath: null,
+				beforeRev: before,
+				afterRev: after,
+				ignoreWhitespace: true,
+				contextLines: 3,
+			},
+		]);
 	});
 
-	it("sends a renamed file's old path so the before side is read from it", () => {
-		safeInvoke.mockResolvedValue({ rows: [], whitespaceOnly: false });
+	it("sends a renamed file's old path so the before side is read from it", async () => {
 		const before = beforeRev("commit", "p");
 		const after = afterRev("commit", "c");
-		renderMarkdownDiff({
+		await renderMarkdownDiff({
 			repoPath: "/repo",
 			path: "docs/new.md",
 			oldPath: "docs/old.md",
@@ -76,12 +78,8 @@ describe("renderMarkdownDiff", () => {
 			ignoreWhitespace: false,
 			contextLines: 3,
 		});
-		expect(safeInvoke).toHaveBeenCalledWith(
-			"render_markdown_diff",
-			expect.objectContaining({
-				filePath: "docs/new.md",
-				oldPath: "docs/old.md",
-			}),
-		);
+		expect(host.sent("render_markdown_diff")).toMatchObject([
+			{ filePath: "docs/new.md", oldPath: "docs/old.md" },
+		]);
 	});
 });

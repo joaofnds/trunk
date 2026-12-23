@@ -1,59 +1,48 @@
-import { ask } from "@tauri-apps/plugin-dialog";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { safeInvoke } from "./invoke.js";
+import { beforeEach, describe, expect, it } from "vitest";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { repositoryToOpen } from "./repository-to-open.js";
 
-vi.mock("@tauri-apps/plugin-dialog", () => ({ ask: vi.fn() }));
-
-vi.mock("./invoke.js", async (importActual) => ({
-	...(await importActual<typeof import("./invoke.js")>()),
-	safeInvoke: vi.fn(),
-}));
-
-const mockAsk = vi.mocked(ask);
-const mockInvoke = vi.mocked(safeInvoke);
+let host: RepositoryReadHost;
 
 beforeEach(() => {
-	mockAsk.mockReset();
-	mockInvoke.mockReset();
+	host = RepositoryReadHost.untilTestEnds();
 });
 
 describe("repositoryToOpen", () => {
 	it("opens a repository's root as chosen", async () => {
-		mockInvoke.mockResolvedValue(null);
+		host.seedResponse("enclosing_repository", null);
 
 		expect(await repositoryToOpen("/code/trunk")).toBe("/code/trunk");
-		expect(mockAsk).not.toHaveBeenCalled();
+		expect(host.dialog.questions).toEqual([]);
 	});
 
 	it("opens the repository a chosen folder lies inside once the user agrees", async () => {
-		mockInvoke.mockResolvedValue("/code/trunk");
-		mockAsk.mockResolvedValue(true);
+		host.seedResponse("enclosing_repository", "/code/trunk");
+		host.dialog.confirms();
 
 		const opened = await repositoryToOpen("/code/trunk/src");
 
 		expect(opened).toBe("/code/trunk");
-		expect(mockAsk).toHaveBeenCalledWith(
+		expect(host.dialog.questions).toEqual([
 			"/code/trunk/src is a folder inside the repository /code/trunk. Open that repository?",
-			expect.objectContaining({ okLabel: "Open Repository" }),
-		);
+		]);
+		expect(host.dialog.confirmButtons).toEqual(["Open Repository"]);
 	});
 
 	it("shows a line break in the folder's path as a mark, so the path cannot add lines to the question", async () => {
-		mockInvoke.mockResolvedValue("/code/trunk");
-		mockAsk.mockResolvedValue(false);
+		host.seedResponse("enclosing_repository", "/code/trunk");
+		host.dialog.dismisses();
 
 		await repositoryToOpen("/code/trunk/a\u2028b");
 
-		expect(mockAsk).toHaveBeenCalledWith(
+		expect(host.dialog.questions).toEqual([
 			"/code/trunk/a\ufffdb is a folder inside the repository /code/trunk. Open that repository?",
-			expect.anything(),
-		);
+		]);
 	});
 
 	it("opens nothing when the user declines the repository above the folder", async () => {
-		mockInvoke.mockResolvedValue("/code/trunk");
-		mockAsk.mockResolvedValue(false);
+		host.seedResponse("enclosing_repository", "/code/trunk");
+		host.dialog.dismisses();
 
 		expect(await repositoryToOpen("/code/trunk/src")).toBeNull();
 	});

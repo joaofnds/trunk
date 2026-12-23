@@ -1,15 +1,7 @@
-import { ask } from "@tauri-apps/plugin-dialog";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { deleteBranch, deletePrompt } from "./branch-delete.js";
-import { safeInvoke } from "./invoke.js";
 import { _resetHistory, lastDeletion } from "./undo-redo.svelte.js";
-
-vi.mock("@tauri-apps/plugin-dialog", () => ({ ask: vi.fn() }));
-
-vi.mock("./invoke.js", async (importActual) => ({
-	...(await importActual<typeof import("./invoke.js")>()),
-	safeInvoke: vi.fn(),
-}));
 
 const PATH = "/work/wt";
 
@@ -190,20 +182,19 @@ describe("deletePrompt", () => {
 });
 
 describe("deleteBranch", () => {
+	let host: RepositoryReadHost;
+
 	beforeEach(() => {
-		vi.mocked(ask).mockReset();
-		vi.mocked(safeInvoke).mockReset();
+		host = RepositoryReadHost.untilTestEnds();
+		host.seedResponse("branch_hold", { kind: "not_held" });
+		host.seedResponse("commits_only_on_branch", 0);
+		host.seedResponse("delete_branch", DELETED);
 		_resetHistory();
 	});
 
 	it("reports the tip it deleted, so the branch can be made again", async () => {
-		vi.mocked(ask).mockResolvedValue(true);
-		vi.mocked(safeInvoke).mockImplementation(async (command) => {
-			if (command === "branch_hold") return { kind: "not_held" };
-			if (command === "commits_only_on_branch") return 1;
-			if (command === "delete_branch") return DELETED;
-			throw new Error(`unexpected ${command}`);
-		});
+		host.dialog.confirms();
+		host.seedResponse("commits_only_on_branch", 1);
 
 		const outcome = await deleteBranch("/repo", "topic");
 
@@ -214,32 +205,22 @@ describe("deleteBranch", () => {
 	});
 
 	it("still asks, and deletes, when the commits cannot be counted", async () => {
-		vi.mocked(ask).mockResolvedValue(true);
-		vi.mocked(safeInvoke).mockImplementation(async (command) => {
-			if (command === "branch_hold") return { kind: "not_held" };
-			if (command === "commits_only_on_branch")
-				throw { code: "git_error", message: "object not found" };
-			if (command === "delete_branch") return DELETED;
-			throw new Error(`unexpected ${command}`);
+		host.dialog.confirms();
+		host.refuses("commits_only_on_branch", {
+			code: "git_error",
+			message: "object not found",
 		});
 
 		const outcome = await deleteBranch("/repo", "topic");
 
 		expect(outcome.kind).toBe("deleted");
-		expect(ask).toHaveBeenCalledWith(
+		expect(host.dialog.questions).toEqual([
 			"Delete branch 'topic'? Trunk could not check whether another branch or tag contains its commits.",
-			expect.anything(),
-		);
+		]);
 	});
 
 	it("leaves a plain delete for Undo to take back", async () => {
-		vi.mocked(ask).mockResolvedValue(true);
-		vi.mocked(safeInvoke).mockImplementation(async (command) => {
-			if (command === "branch_hold") return { kind: "not_held" };
-			if (command === "commits_only_on_branch") return 0;
-			if (command === "delete_branch") return DELETED;
-			throw new Error(`unexpected ${command}`);
-		});
+		host.dialog.confirms();
 
 		await deleteBranch("/repo", "topic");
 
@@ -247,14 +228,8 @@ describe("deleteBranch", () => {
 	});
 
 	it("leaves nothing for Undo once the delete removed a worktree", async () => {
-		vi.mocked(ask).mockResolvedValue(true);
-		vi.mocked(safeInvoke).mockImplementation(async (command) => {
-			if (command === "branch_hold")
-				return { kind: "offer", name: "wt", path: PATH };
-			if (command === "commits_only_on_branch") return 0;
-			if (command === "delete_branch") return DELETED;
-			throw new Error(`unexpected ${command}`);
-		});
+		host.dialog.confirms();
+		host.seedResponse("branch_hold", { kind: "offer", name: "wt", path: PATH });
 
 		await deleteBranch("/repo", "topic");
 
@@ -262,25 +237,21 @@ describe("deleteBranch", () => {
 	});
 
 	it("deletes nothing once the user declines", async () => {
-		vi.mocked(ask).mockResolvedValue(false);
-		vi.mocked(safeInvoke).mockImplementation(async (command) => {
-			if (command === "branch_hold") return { kind: "not_held" };
-			if (command === "commits_only_on_branch") return 0;
-			throw new Error(`unexpected ${command}`);
-		});
+		host.dialog.dismisses();
 
 		const outcome = await deleteBranch("/repo", "topic");
 
 		expect(outcome).toEqual({ kind: "declined" });
+		expect(host.sent("delete_branch")).toEqual([]);
 	});
 
 	describe("when Trunk refuses to remove the worktree", () => {
 		it("rejects with the reason and asks nothing", async () => {
-			vi.mocked(safeInvoke).mockImplementation(async (command) =>
-				command === "branch_hold"
-					? { kind: "refuse", paths: [PATH], reason: "rebasing" }
-					: 0,
-			);
+			host.seedResponse("branch_hold", {
+				kind: "refuse",
+				paths: [PATH],
+				reason: "rebasing",
+			});
 
 			const deleting = deleteBranch("/repo", "topic");
 
@@ -289,7 +260,7 @@ describe("deleteBranch", () => {
 				message:
 					"Cannot delete 'topic' while the worktree at /work/wt is rebasing it. Finish or abort the rebase there, then delete again.",
 			});
-			expect(ask).not.toHaveBeenCalled();
+			expect(host.dialog.questions).toEqual([]);
 		});
 	});
 });

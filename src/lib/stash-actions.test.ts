@@ -1,6 +1,5 @@
-import { ask } from "@tauri-apps/plugin-dialog";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { safeInvoke } from "./invoke.js";
+import { beforeEach, describe, expect, it } from "vitest";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import {
 	applyStash,
 	dropStash,
@@ -10,52 +9,37 @@ import {
 } from "./stash-actions.js";
 import { _resetToasts, toasts } from "./toast.svelte.js";
 
-vi.mock("@tauri-apps/plugin-dialog", () => ({ ask: vi.fn() }));
-
-vi.mock("./invoke.js", async (importActual) => ({
-	...(await importActual<typeof import("./invoke.js")>()),
-	safeInvoke: vi.fn(),
-}));
-
-const mockAsk = vi.mocked(ask);
-const mockInvoke = vi.mocked(safeInvoke);
-
 const STASH = { oid: "stash-0", message: "On main: wip" };
+
+let host: RepositoryReadHost;
 
 function shown(): { kind: string; message: string }[] {
 	return toasts.items.map(({ kind, message }) => ({ kind, message }));
 }
 
 beforeEach(() => {
-	mockAsk.mockReset();
-	mockAsk.mockResolvedValue(true);
-	mockInvoke.mockReset();
-	mockInvoke.mockResolvedValue(undefined);
+	host = RepositoryReadHost.untilTestEnds();
+	host.accepts("stash_save", "stash_pop", "stash_apply", "stash_drop");
+	host.dialog.confirms();
 	_resetToasts();
 });
-
-function deferred<T>() {
-	let resolve!: (value: T) => void;
-	const promise = new Promise<T>((r) => {
-		resolve = r;
-	});
-	return { promise, resolve };
-}
 
 describe("saveStash", () => {
 	it("saves the stash under its message and says so", async () => {
 		const changed = await saveStash("/repo", "wip");
 
 		expect(changed).toBe(true);
-		expect(mockInvoke).toHaveBeenCalledWith("stash_save", {
-			path: "/repo",
-			message: "wip",
-		});
+		expect(host.sent("stash_save")).toEqual([
+			{
+				path: "/repo",
+				message: "wip",
+			},
+		]);
 		expect(shown()).toEqual([{ kind: "success", message: "Stash created" }]);
 	});
 
 	it("reports why the stash was not saved in an error toast", async () => {
-		mockInvoke.mockRejectedValue({
+		host.refuses("stash_save", {
 			code: "nothing_to_stash",
 			message: "Nothing to stash, stage changes first.",
 		});
@@ -69,12 +53,11 @@ describe("saveStash", () => {
 	});
 
 	it("is stashing the repository until its stash settles", async () => {
-		const reply = deferred<undefined>();
-		mockInvoke.mockReturnValue(reply.promise);
+		const reply = host.holdNextReply("stash_save");
 
 		const saving = saveStash("/repo", "");
 		const during = isStashing("/repo");
-		reply.resolve(undefined);
+		reply.release(null);
 		await saving;
 
 		expect(during).toBe(true);
@@ -82,30 +65,28 @@ describe("saveStash", () => {
 	});
 
 	it("leaves a second save to the stash already being made", async () => {
-		const reply = deferred<undefined>();
-		mockInvoke.mockReturnValue(reply.promise);
+		const reply = host.holdNextReply("stash_save");
 		const first = saveStash("/repo", "");
 
 		const second = await saveStash("/repo", "other");
-		reply.resolve(undefined);
+		reply.release(null);
 		await first;
 
 		expect(second).toBe(false);
-		expect(mockInvoke).toHaveBeenCalledTimes(1);
+		expect(host.sent("stash_save")).toHaveLength(1);
 		expect(shown()).toEqual([{ kind: "success", message: "Stash created" }]);
 	});
 
 	it("saves a stash of another repository meanwhile", async () => {
-		const reply = deferred<undefined>();
-		mockInvoke.mockReturnValueOnce(reply.promise);
+		const reply = host.holdNextReply("stash_save");
 		const first = saveStash("/repo", "");
 
 		const second = await saveStash("/other", "");
-		reply.resolve(undefined);
+		reply.release(null);
 		await first;
 
 		expect(second).toBe(true);
-		expect(mockInvoke).toHaveBeenCalledTimes(2);
+		expect(host.sent("stash_save")).toHaveLength(2);
 	});
 });
 
@@ -114,15 +95,17 @@ describe("popStash", () => {
 		const changed = await popStash("/repo", "stash-0");
 
 		expect(changed).toBe(true);
-		expect(mockInvoke).toHaveBeenCalledWith("stash_pop", {
-			path: "/repo",
-			oid: "stash-0",
-		});
+		expect(host.sent("stash_pop")).toEqual([
+			{
+				path: "/repo",
+				oid: "stash-0",
+			},
+		]);
 		expect(shown()).toEqual([{ kind: "success", message: "Stash popped" }]);
 	});
 
 	it("reports why the stash would not pop in an error toast", async () => {
-		mockInvoke.mockRejectedValue({
+		host.refuses("stash_pop", {
 			code: "conflict_state",
 			message: "The stash conflicts with your changes.",
 		});
@@ -141,15 +124,17 @@ describe("applyStash", () => {
 		const changed = await applyStash("/repo", "stash-0");
 
 		expect(changed).toBe(true);
-		expect(mockInvoke).toHaveBeenCalledWith("stash_apply", {
-			path: "/repo",
-			oid: "stash-0",
-		});
+		expect(host.sent("stash_apply")).toEqual([
+			{
+				path: "/repo",
+				oid: "stash-0",
+			},
+		]);
 		expect(shown()).toEqual([{ kind: "success", message: "Stash applied" }]);
 	});
 
 	it("reports why the stash would not apply in an error toast", async () => {
-		mockInvoke.mockRejectedValue({
+		host.refuses("stash_apply", {
 			code: "conflict_state",
 			message: "The stash conflicts with your changes.",
 		});
@@ -168,54 +153,51 @@ describe("dropStash", () => {
 		const changed = await dropStash("/repo", STASH);
 
 		expect(changed).toBe(true);
-		expect(mockAsk).toHaveBeenCalledWith(
+		expect(host.dialog.questions).toEqual([
 			'Drop stash "On main: wip"? This cannot be undone.',
+		]);
+		expect(host.dialog.confirmButtons).toEqual(["Drop"]);
+		expect(host.sent("stash_drop")).toEqual([
 			{
-				title: "Drop Stash",
-				kind: "warning",
-				okLabel: "Drop",
-				cancelLabel: "Cancel",
+				path: "/repo",
+				oid: "stash-0",
 			},
-		);
-		expect(mockInvoke).toHaveBeenCalledWith("stash_drop", {
-			path: "/repo",
-			oid: "stash-0",
-		});
+		]);
 		expect(shown()).toEqual([{ kind: "success", message: "Stash dropped" }]);
 	});
 
 	it("keeps the stash when the user declines", async () => {
-		mockAsk.mockResolvedValue(false);
+		host.dialog.dismisses();
 
 		const changed = await dropStash("/repo", STASH);
 
 		expect(changed).toBe(false);
-		expect(mockInvoke).not.toHaveBeenCalled();
+		expect(host.sent("stash_drop")).toEqual([]);
 		expect(shown()).toEqual([]);
 	});
 
 	it("asks with the message flattened, so it cannot add lines to the question", async () => {
 		await dropStash("/repo", { oid: "stash-0", message: "wip Yes" });
 
-		expect(mockAsk.mock.calls[0]?.[0]).toBe(
+		expect(host.dialog.questions[0]).toBe(
 			'Drop stash "wip�Yes"? This cannot be undone.',
 		);
 	});
 
 	it("reports in an error toast when the question cannot be asked", async () => {
-		mockAsk.mockRejectedValue(new Error("dialog plugin unavailable"));
+		host.dialog.refuses("dialog plugin unavailable");
 
 		const changed = await dropStash("/repo", STASH);
 
 		expect(changed).toBe(false);
-		expect(mockInvoke).not.toHaveBeenCalled();
+		expect(host.sent("stash_drop")).toEqual([]);
 		expect(shown()).toEqual([
 			{ kind: "error", message: "dialog plugin unavailable" },
 		]);
 	});
 
 	it("reports why the drop failed in an error toast", async () => {
-		mockInvoke.mockRejectedValue({
+		host.refuses("stash_drop", {
 			code: "stash_not_found",
 			message: "The stash is gone.",
 		});

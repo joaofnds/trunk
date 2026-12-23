@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { safeInvoke } from "./invoke.js";
+import { beforeEach, describe, expect, it } from "vitest";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import {
 	addReply,
 	deleteReply,
@@ -10,20 +10,22 @@ import {
 } from "./review-comment-actions.js";
 import { _resetToasts, toasts } from "./toast.svelte.js";
 
-vi.mock("./invoke.js", async (importActual) => ({
-	...(await importActual<typeof import("./invoke.js")>()),
-	safeInvoke: vi.fn(),
-}));
-
-const mockInvoke = vi.mocked(safeInvoke);
+let host: RepositoryReadHost;
 
 function errorMessages(): string[] {
 	return toasts.items.filter((t) => t.kind === "error").map((t) => t.message);
 }
 
 beforeEach(() => {
-	mockInvoke.mockReset();
-	mockInvoke.mockResolvedValue(undefined);
+	host = RepositoryReadHost.untilTestEnds();
+	host.accepts(
+		"add_reply",
+		"delete_thread",
+		"edit_thread",
+		"edit_reply",
+		"delete_reply",
+		"set_thread_state",
+	);
 	_resetToasts();
 });
 
@@ -33,18 +35,20 @@ describe("addReply", () => {
 		async (delivery) => {
 			await addReply("/repo", "thread-1", "looks good", delivery);
 
-			expect(mockInvoke).toHaveBeenCalledWith("add_reply", {
-				path: "/repo",
-				threadId: "thread-1",
-				text: "looks good",
-				delivery,
-			});
+			expect(host.sent("add_reply")).toEqual([
+				{
+					path: "/repo",
+					threadId: "thread-1",
+					text: "looks good",
+					delivery,
+				},
+			]);
 		},
 	);
 
 	it("raises a toast and resolves, rather than rejecting, when the backend refuses", async () => {
-		mockInvoke.mockRejectedValue({
-			code: "sqlite",
+		host.refuses("add_reply", {
+			code: "store",
 			message: "database is locked",
 		});
 
@@ -59,15 +63,17 @@ describe("deleteThread", () => {
 	it("sends the repo path and thread id to delete_thread", async () => {
 		await deleteThread("/repo", "thread-1");
 
-		expect(mockInvoke).toHaveBeenCalledWith("delete_thread", {
-			path: "/repo",
-			id: "thread-1",
-		});
+		expect(host.sent("delete_thread")).toEqual([
+			{
+				path: "/repo",
+				id: "thread-1",
+			},
+		]);
 	});
 
 	it("raises a toast and resolves, rather than rejecting, when the backend refuses", async () => {
-		mockInvoke.mockRejectedValue({
-			code: "sqlite",
+		host.refuses("delete_thread", {
+			code: "store",
 			message: "database is locked",
 		});
 
@@ -80,16 +86,18 @@ describe("editThread", () => {
 	it("sends the repo path, comment id and text to edit_thread", async () => {
 		await editThread("/repo", "thread-1", "sharper");
 
-		expect(mockInvoke).toHaveBeenCalledWith("edit_thread", {
-			path: "/repo",
-			id: "thread-1",
-			text: "sharper",
-		});
+		expect(host.sent("edit_thread")).toEqual([
+			{
+				path: "/repo",
+				id: "thread-1",
+				text: "sharper",
+			},
+		]);
 	});
 
 	it("raises a toast and returns false when the backend refuses", async () => {
-		mockInvoke.mockRejectedValue({
-			code: "sqlite",
+		host.refuses("edit_thread", {
+			code: "store",
 			message: "database is locked",
 		});
 
@@ -104,16 +112,18 @@ describe("editReply", () => {
 	it("sends the repo path, reply id and text to edit_reply", async () => {
 		await editReply("/repo", "reply-1", "corrected");
 
-		expect(mockInvoke).toHaveBeenCalledWith("edit_reply", {
-			path: "/repo",
-			id: "reply-1",
-			text: "corrected",
-		});
+		expect(host.sent("edit_reply")).toEqual([
+			{
+				path: "/repo",
+				id: "reply-1",
+				text: "corrected",
+			},
+		]);
 	});
 
 	it("raises a toast and returns false when the backend refuses", async () => {
-		mockInvoke.mockRejectedValue({
-			code: "sqlite",
+		host.refuses("edit_reply", {
+			code: "store",
 			message: "database is locked",
 		});
 
@@ -128,15 +138,17 @@ describe("deleteReply", () => {
 	it("sends the repo path and reply id to delete_reply", async () => {
 		await deleteReply("/repo", "reply-1");
 
-		expect(mockInvoke).toHaveBeenCalledWith("delete_reply", {
-			path: "/repo",
-			id: "reply-1",
-		});
+		expect(host.sent("delete_reply")).toEqual([
+			{
+				path: "/repo",
+				id: "reply-1",
+			},
+		]);
 	});
 
 	it("raises a toast and resolves when the backend refuses the delete", async () => {
-		mockInvoke.mockRejectedValue({
-			code: "sqlite",
+		host.refuses("delete_reply", {
+			code: "store",
 			message: "database is locked",
 		});
 
@@ -149,15 +161,17 @@ describe("setThreadState", () => {
 	it("sends the repo path, id and target state to set_thread_state", async () => {
 		await setThreadState("/repo", "thread-1", "done");
 
-		expect(mockInvoke).toHaveBeenCalledWith("set_thread_state", {
-			path: "/repo",
-			id: "thread-1",
-			next: "done",
-		});
+		expect(host.sent("set_thread_state")).toEqual([
+			{
+				path: "/repo",
+				id: "thread-1",
+				next: "done",
+			},
+		]);
 	});
 
 	it("raises a toast and resolves when the transition is illegal", async () => {
-		mockInvoke.mockRejectedValue({
+		host.refuses("set_thread_state", {
 			code: "illegal_transition",
 			message: "addressed can only be claimed by an agent",
 		});

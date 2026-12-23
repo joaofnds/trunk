@@ -23,15 +23,7 @@
 		"src/components/diff/RenderedDiff.test.ts": 1,
 		"src/components/diff/SplitView.test.ts": 1,
 		"src/components/review/CommentEditor.test.ts": 1,
-		"src/components/review/ThreadCard.test.ts": 1,
-		"src/lib/branch-delete.test.ts": 1,
-		"src/lib/branch-op.test.ts": 1,
-		"src/lib/markdown.test.ts": 1,
-		"src/lib/ref-actions.test.ts": 1,
-		"src/lib/remote-op.test.ts": 2,
-		"src/lib/repository-to-open.test.ts": 1,
-		"src/lib/review-comment-actions.test.ts": 1,
-		"src/lib/stash-actions.test.ts": 1
+		"src/components/review/ThreadCard.test.ts": 1
 	},
 	"comment-citations": {
 		"src-tauri/fixtures/src/cases/deep_history.rs": 1,

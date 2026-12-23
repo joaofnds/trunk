@@ -1,39 +1,36 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { mergeBranch, rebaseBranch } from "./branch-op.js";
-import { safeInvoke } from "./invoke.js";
 import { _resetToasts, toasts } from "./toast.svelte.js";
 
-vi.mock("./invoke.js", async (importActual) => ({
-	...(await importActual<typeof import("./invoke.js")>()),
-	safeInvoke: vi.fn(),
-}));
-
-const mockInvoke = vi.mocked(safeInvoke);
+let host: RepositoryReadHost;
 
 function errorMessages(): string[] {
 	return toasts.items.filter((t) => t.kind === "error").map((t) => t.message);
 }
 
 beforeEach(() => {
-	mockInvoke.mockReset();
-	mockInvoke.mockResolvedValue(undefined);
+	host = RepositoryReadHost.untilTestEnds();
+	host.accepts("merge_continue", "rebase_branch");
 	_resetToasts();
 });
 
 describe("mergeBranch", () => {
 	it("sends the repo path and the branch to merge_branch_begin", async () => {
-		mockInvoke.mockResolvedValue({ kind: "fast_forwarded" });
+		host.seedResponse("merge_branch_begin", { kind: "fast_forwarded" });
 
 		await mergeBranch({ repoPath: "/repo", branch: "topic" });
 
-		expect(mockInvoke).toHaveBeenCalledWith("merge_branch_begin", {
-			path: "/repo",
-			branch: "topic",
-		});
+		expect(host.sent("merge_branch_begin")).toEqual([
+			{
+				path: "/repo",
+				branch: "topic",
+			},
+		]);
 	});
 
 	it("opens no editor when the merge needs no commit message", async () => {
-		mockInvoke.mockResolvedValue({ kind: "fast_forwarded" });
+		host.seedResponse("merge_branch_begin", { kind: "fast_forwarded" });
 		const openMessageEditor = vi.fn();
 
 		await mergeBranch({
@@ -46,11 +43,10 @@ describe("mergeBranch", () => {
 	});
 
 	it("routes the edited message to merge_continue when the merge is ready", async () => {
-		mockInvoke.mockImplementation((cmd) =>
-			cmd === "merge_branch_begin"
-				? Promise.resolve({ kind: "ready", message: "Merge topic" })
-				: Promise.resolve(undefined),
-		);
+		host.seedResponse("merge_branch_begin", {
+			kind: "ready",
+			message: "Merge topic",
+		});
 
 		await mergeBranch({
 			repoPath: "/repo",
@@ -58,18 +54,19 @@ describe("mergeBranch", () => {
 			openMessageEditor: () => Promise.resolve("edited message"),
 		});
 
-		expect(mockInvoke).toHaveBeenCalledWith("merge_continue", {
-			path: "/repo",
-			message: "edited message",
-		});
+		expect(host.sent("merge_continue")).toEqual([
+			{
+				path: "/repo",
+				message: "edited message",
+			},
+		]);
 	});
 
 	it("leaves the merge in progress when the editor is cancelled", async () => {
-		mockInvoke.mockImplementation((cmd) =>
-			cmd === "merge_branch_begin"
-				? Promise.resolve({ kind: "ready", message: "Merge topic" })
-				: Promise.resolve(undefined),
-		);
+		host.seedResponse("merge_branch_begin", {
+			kind: "ready",
+			message: "Merge topic",
+		});
 		const onDone = vi.fn();
 
 		await mergeBranch({
@@ -79,15 +76,12 @@ describe("mergeBranch", () => {
 			onDone,
 		});
 
-		expect(mockInvoke).not.toHaveBeenCalledWith(
-			"merge_continue",
-			expect.anything(),
-		);
+		expect(host.sent("merge_continue")).toEqual([]);
 		expect(onDone).not.toHaveBeenCalled();
 	});
 
 	it("runs onDone after a merge that needed no editor", async () => {
-		mockInvoke.mockResolvedValue({ kind: "fast_forwarded" });
+		host.seedResponse("merge_branch_begin", { kind: "fast_forwarded" });
 		const onDone = vi.fn();
 
 		await mergeBranch({ repoPath: "/repo", branch: "topic", onDone });
@@ -96,7 +90,7 @@ describe("mergeBranch", () => {
 	});
 
 	it("reports the failure and skips onDone when the merge rejects", async () => {
-		mockInvoke.mockRejectedValue({
+		host.refuses("merge_branch_begin", {
 			code: "git_conflict",
 			message: "would overwrite",
 		});
@@ -113,10 +107,12 @@ describe("rebaseBranch", () => {
 	it("sends the repo path and the target branch to rebase_branch", async () => {
 		await rebaseBranch({ repoPath: "/repo", ontoBranch: "main" });
 
-		expect(mockInvoke).toHaveBeenCalledWith("rebase_branch", {
-			path: "/repo",
-			ontoBranch: "main",
-		});
+		expect(host.sent("rebase_branch")).toEqual([
+			{
+				path: "/repo",
+				ontoBranch: "main",
+			},
+		]);
 	});
 
 	it("runs onDone after the rebase", async () => {
@@ -128,7 +124,7 @@ describe("rebaseBranch", () => {
 	});
 
 	it("reports the failure and skips onDone when the rebase rejects", async () => {
-		mockInvoke.mockRejectedValue({
+		host.refuses("rebase_branch", {
 			code: "git_conflict",
 			message: "unstaged changes",
 		});

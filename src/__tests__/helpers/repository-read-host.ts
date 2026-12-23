@@ -1,3 +1,4 @@
+import { onTestFinished } from "vitest";
 import { FakeClipboard } from "../../../tests/app/fakes/clipboard.js";
 import { FakeDialog } from "../../../tests/app/fakes/dialog.js";
 import { FakeMenu } from "../../../tests/app/fakes/menu.js";
@@ -39,7 +40,7 @@ const SHARING_OFF: SharingState = {
 interface HeldReply {
 	entered: Promise<Record<string, unknown>>;
 	release(value: unknown): void;
-	reject(error: TrunkError): void;
+	reject(error: TrunkError | string): void;
 }
 
 interface ReplyBarrier {
@@ -54,6 +55,7 @@ export class RepositoryReadHost implements HostChannel {
 		args: Record<string, unknown>;
 	}> = [];
 	private readonly responses = new Map<SentCommand, unknown>();
+	private readonly refusals = new Map<SentCommand, TrunkError>();
 	private readonly unanswered = new Set<SentCommand>();
 	private graph: GraphResponse | undefined;
 	private readonly barriers = new Map<SentCommand, ReplyBarrier[]>();
@@ -64,6 +66,15 @@ export class RepositoryReadHost implements HostChannel {
 	readonly contextMenu = new FakeMenu(this.transport);
 	readonly dialog = new FakeDialog();
 	readonly opener = new FakeOpener();
+
+	/** A host that answers every command the window sends until the test ends. */
+	static untilTestEnds(): RepositoryReadHost {
+		const host = new RepositoryReadHost();
+		host.install();
+		onTestFinished(() => host.dispose());
+
+		return host;
+	}
 
 	install(): void {
 		this.transport.route([
@@ -92,6 +103,7 @@ export class RepositoryReadHost implements HostChannel {
 	reset(): void {
 		this.preferences.clear();
 		this.responses.clear();
+		this.refusals.clear();
 		this.graph = undefined;
 		this.barriers.clear();
 		this.registrations.clear();
@@ -109,7 +121,25 @@ export class RepositoryReadHost implements HostChannel {
 	}
 
 	seedResponse(command: SentCommand, response: unknown): void {
+		this.refusals.delete(command);
 		this.responses.set(command, response);
+	}
+
+	/** Has each command succeed with nothing to say. */
+	accepts(...commands: SentCommand[]): void {
+		for (const command of commands) this.seedResponse(command, null);
+	}
+
+	/** Every call of `command` from now on fails with `error`. */
+	refuses(command: SentCommand, error: TrunkError): void {
+		this.refusals.set(command, error);
+	}
+
+	/** What each call of `command` carried, oldest first. */
+	sent(command: SentCommand): readonly Record<string, unknown>[] {
+		return this.requests
+			.filter(({ cmd }) => cmd === command)
+			.map(({ args }) => args);
 	}
 
 	holdNextReply(
@@ -187,6 +217,9 @@ export class RepositoryReadHost implements HostChannel {
 		cmd: SentCommand,
 		args: Record<string, unknown>,
 	): Promise<unknown> {
+		const refusal = this.refusals.get(cmd);
+		if (refusal) throw refusal;
+
 		const queued = this.barriers.get(cmd);
 		if (queued) {
 			const index = queued.findIndex((barrier) => barrier.matches(args));

@@ -12,8 +12,10 @@ export class FakeDialog implements TauriFake {
 	readonly plugin = "dialog";
 	private readonly messages: string[] = [];
 	private readonly asked: string[] = [];
+	private readonly confirmLabels: string[] = [];
 	private confirming = false;
 	private chosen: string | null = null;
+	private refusal: string | null = null;
 	private whileOpen: ((question: string) => void) | null = null;
 
 	/** Every message the application has put in front of the user, oldest first. */
@@ -25,6 +27,16 @@ export class FakeDialog implements TauriFake {
 	 *  acknowledged. */
 	get questions(): readonly string[] {
 		return this.asked;
+	}
+
+	/** The button that says yes to each question, oldest first. */
+	get confirmButtons(): readonly string[] {
+		return this.confirmLabels;
+	}
+
+	/** Every dialog from now on fails to open with `reason`. */
+	refuses(reason: string): void {
+		this.refusal = reason;
 	}
 
 	/** Every question from now on is answered with its confirming button, until
@@ -52,18 +64,23 @@ export class FakeDialog implements TauriFake {
 	reset(): void {
 		this.messages.length = 0;
 		this.asked.length = 0;
+		this.confirmLabels.length = 0;
+		this.refusal = null;
 		this.confirming = false;
 		this.chosen = null;
 		this.whileOpen = null;
 	}
 
 	answer(command: string, args: Record<string, unknown>): unknown {
+		if (this.refusal !== null) throw this.refusal;
+
 		switch (command) {
 			case "message": {
 				const text = String(args.message);
 				this.messages.push(text);
 				if (offersAChoice(args.buttons)) {
 					this.asked.push(text);
+					this.confirmLabels.push(okLabelOf(args.buttons));
 					const effect = this.whileOpen;
 					this.whileOpen = null;
 					effect?.(text);
