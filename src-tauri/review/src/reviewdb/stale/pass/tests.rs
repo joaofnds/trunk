@@ -1,5 +1,6 @@
-use super::{SnapshotStanding, recompute, recompute_refs};
+use super::{over_everything, over_the_refs};
 use crate::reviewdb::minted::Provenance;
+use crate::reviewdb::stale::checkout::SnapshotStanding;
 use crate::reviewdb::statements::Statements;
 use crate::reviewdb::{Store, open, reviews, threads};
 use crate::types::{Anchor, Delivery, Side, Source};
@@ -68,7 +69,7 @@ fn staleness_of(store: &Store, id: &str) -> bool {
         .unwrap()
 }
 
-/// The caller's verdict, as a table pairing each oid with where it stands.
+/// The repository's verdict, as a table pairing each oid with where it stands.
 /// Production works this out from the repository.
 ///
 /// Each oid carries its own standing rather than sitting in a positional
@@ -96,7 +97,7 @@ fn a_superseded_snapshot_thread_is_stale() {
     let (_dir, store) = store();
     let id = thread_anchored_to(&store, "OLDSNAP");
 
-    let changed = recompute(
+    let changed = over_everything(
         &store,
         &repo_path(),
         &standing_where(&[
@@ -119,7 +120,7 @@ fn a_current_snapshot_thread_is_not_stale() {
     let (_dir, store) = store();
     let id = thread_anchored_to(&store, "NEWSNAP");
 
-    recompute(
+    over_everything(
         &store,
         &repo_path(),
         &standing_where(&[("NEWSNAP", SnapshotStanding::Current)]),
@@ -144,7 +145,10 @@ fn a_refs_projection_updates_staleness_without_triggering_a_full_poll_refresh() 
         notified.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     });
 
-    let changed = recompute_refs(&store, &repo_path(), &|_, _| Ok(Some(true))).unwrap();
+    let changed = over_the_refs(&store, &repo_path(), &|_, _| {
+        Ok(Some(SnapshotStanding::Collected))
+    })
+    .unwrap();
     assert!(driver.run_cycle());
 
     assert_eq!(changed, 1);
@@ -175,7 +179,7 @@ fn a_standing_error_aborts_recomputation() {
         .read(crate::reviewdb::revision)
         .expect("revision before recomputation");
 
-    let error = recompute(&store, &repo_path(), &failing_standing, &no_file).unwrap_err();
+    let error = over_everything(&store, &repo_path(), &failing_standing, &no_file).unwrap_err();
 
     assert_eq!(error.code, Code::GitError);
     assert!(!staleness_of(&store, &first));
@@ -192,7 +196,7 @@ fn repository_observation_does_not_block_an_unrelated_store_write() {
     let store = open(dir.path()).unwrap();
     let id = thread_anchored_to(&store, "SNAP");
 
-    let changed = recompute(
+    let changed = over_everything(
         &store,
         &repo_path(),
         &|_, _| {
@@ -222,7 +226,7 @@ fn a_newer_recomputation_wins_when_repository_state_changes_during_an_older_pass
     let dir = TempDir::new().unwrap();
     let store = Arc::new(open(dir.path()).unwrap());
     let id = thread_anchored_to(&store, "SNAP");
-    recompute(
+    over_everything(
         &store,
         &repo_path(),
         &standing_where(&[("SNAP", SnapshotStanding::Superseded)]),
@@ -235,7 +239,7 @@ fn a_newer_recomputation_wins_when_repository_state_changes_during_an_older_pass
     let (release_older, older_released) = mpsc::sync_channel(0);
     let older_store = Arc::clone(&store);
     let older = thread::spawn(move || {
-        recompute(
+        over_everything(
             &older_store,
             &repo_path(),
             &|_, _| {
@@ -251,7 +255,7 @@ fn a_newer_recomputation_wins_when_repository_state_changes_during_an_older_pass
     let (newer_observed, wait_for_newer) = mpsc::sync_channel(0);
     let newer_store = Arc::clone(&store);
     let newer = thread::spawn(move || {
-        recompute(
+        over_everything(
             &newer_store,
             &repo_path(),
             &|_, _| {
@@ -278,7 +282,7 @@ fn a_refs_refresh_does_not_cancel_a_pending_local_observation() {
     let (release, released) = mpsc::sync_channel(0);
     let local_store = Arc::clone(&store);
     let local = thread::spawn(move || {
-        recompute(
+        over_everything(
             &local_store,
             &repo_path(),
             &|_, _| {
@@ -291,7 +295,7 @@ fn a_refs_refresh_does_not_cancel_a_pending_local_observation() {
     });
     wait_for_observation.recv().unwrap();
     assert_eq!(
-        recompute_refs(&store, &repo_path(), &|_, _| Ok(None)).unwrap(),
+        over_the_refs(&store, &repo_path(), &|_, _| Ok(None)).unwrap(),
         0
     );
     release.send(()).unwrap();
@@ -309,7 +313,7 @@ fn a_newer_refs_observation_fences_an_older_full_anchor_read() {
     let (release, released) = mpsc::sync_channel(0);
     let old_store = Arc::clone(&store);
     let old = thread::spawn(move || {
-        recompute(
+        over_everything(
             &old_store,
             &repo_path(),
             &|_, _| {
@@ -322,7 +326,10 @@ fn a_newer_refs_observation_fences_an_older_full_anchor_read() {
     });
     wait_for_observation.recv().unwrap();
     assert_eq!(
-        recompute_refs(&store, &repo_path(), &|_, _| Ok(Some(false))).unwrap(),
+        over_the_refs(&store, &repo_path(), &|_, _| Ok(Some(
+            SnapshotStanding::NotASnapshot
+        )))
+        .unwrap(),
         0
     );
     release.send(()).unwrap();
@@ -331,16 +338,12 @@ fn a_newer_refs_observation_fences_an_older_full_anchor_read() {
     assert!(!staleness_of(&store, &id));
 }
 
-/// This proves only that `recompute` has the extra match arm. The defect
-/// lived in the caller's classifier, which the fake standing never reaches;
-/// `a_thread_whose_anchor_object_is_collected_is_stale` in
-/// `tests/test_reviewdb.rs` is the guard for that.
 #[test]
 fn a_collected_anchor_thread_is_stale() {
     let (_dir, store) = store();
     let id = thread_anchored_to(&store, "GONE");
 
-    let changed = recompute(
+    let changed = over_everything(
         &store,
         &repo_path(),
         &standing_where(&[
@@ -364,7 +367,7 @@ fn a_commit_diff_thread_is_never_stale() {
     let (_dir, store) = store();
     let id = thread_anchored_to(&store, "REALCOMMIT");
 
-    recompute(
+    over_everything(
         &store,
         &repo_path(),
         &standing_where(&[
@@ -390,9 +393,9 @@ fn a_pass_that_changes_nothing_reports_zero() {
         ("NEWSNAP", SnapshotStanding::Current),
         ("OLDSNAP", SnapshotStanding::Superseded),
     ]);
-    recompute(&store, &repo_path(), &standing, &no_file).unwrap();
+    over_everything(&store, &repo_path(), &standing, &no_file).unwrap();
 
-    let changed = recompute(&store, &repo_path(), &standing, &no_file).unwrap();
+    let changed = over_everything(&store, &repo_path(), &standing, &no_file).unwrap();
 
     assert_eq!(
         changed, 0,
@@ -406,7 +409,7 @@ fn another_repos_threads_are_left_alone() {
     let id = thread_anchored_to(&store, "OLDSNAP");
     let other = PathBuf::from("/other-repo");
 
-    let changed = recompute(
+    let changed = over_everything(
         &store,
         &other,
         &standing_where(&[
@@ -428,7 +431,7 @@ fn another_repos_threads_are_left_alone() {
 fn a_stale_thread_clears_when_its_snapshot_is_current_again() {
     let (_dir, store) = store();
     let id = thread_anchored_to(&store, "SNAPA");
-    recompute(
+    over_everything(
         &store,
         &repo_path(),
         &standing_where(&[
@@ -439,7 +442,7 @@ fn a_stale_thread_clears_when_its_snapshot_is_current_again() {
     )
     .unwrap();
 
-    let changed = recompute(
+    let changed = over_everything(
         &store,
         &repo_path(),
         &standing_where(&[

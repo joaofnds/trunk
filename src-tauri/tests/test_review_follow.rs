@@ -132,14 +132,14 @@ fn amend_line_four(ctx: &TestContext, text: &str) {
 fn full_recheck(store: &Store, ctx: &TestContext) {
     let canonical = ctx.repo_path().canonicalize().unwrap();
 
-    trunk_lib::commands::review::recompute_staleness(store, &canonical, ctx.path()).unwrap();
+    trunk_review::reviewdb::stale::recompute(store, &canonical).unwrap();
 }
 
 /// The narrower pass a ref change runs.
 fn ref_recheck(store: &Store, ctx: &TestContext) {
     let canonical = ctx.repo_path().canonicalize().unwrap();
 
-    trunk_lib::commands::review::recompute_ref_staleness(store, &canonical, ctx.path()).unwrap();
+    trunk_review::reviewdb::stale::recompute_refs(store, &canonical).unwrap();
 }
 
 fn recheck(store: &Store, ctx: &TestContext) {

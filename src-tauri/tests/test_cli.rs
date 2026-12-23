@@ -2465,7 +2465,8 @@ fn a_published_thread_on_uncommitted_work(ctx: &TestContext) -> (String, String)
 /// the flag: nothing wrote `stale`, so no poll could ever see it differ.
 #[test]
 fn watch_json_reports_a_thread_going_stale() {
-    use trunk_lib::commands::review::{ensure_review_snapshot_inner, recompute_staleness};
+    use trunk_lib::commands::review::ensure_review_snapshot_inner;
+    use trunk_review::reviewdb::stale;
     use trunk_review::snapshot::SnapshotKind;
 
     let ctx = TestContext::builder()
@@ -2482,7 +2483,7 @@ fn watch_json_reports_a_thread_going_stale() {
         let store = reviewdb::open(ctx.data_dir()).unwrap();
         ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 700)
             .unwrap();
-        let changed = recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+        let changed = stale::recompute(&store, &canonical).unwrap();
         assert_eq!(changed, 1, "the thread on {snapshot} must have gone stale");
     }
 
@@ -2495,7 +2496,8 @@ fn watch_json_reports_a_thread_going_stale() {
 #[test]
 #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn watch_json_reports_a_review_going_stale_with_its_last_open_thread() {
-    use trunk_lib::commands::review::{ensure_review_snapshot_inner, recompute_staleness};
+    use trunk_lib::commands::review::ensure_review_snapshot_inner;
+    use trunk_review::reviewdb::stale;
     use trunk_review::snapshot::SnapshotKind;
 
     let ctx = TestContext::builder()
@@ -2531,7 +2533,7 @@ fn watch_json_reports_a_review_going_stale_with_its_last_open_thread() {
     std::fs::write(ctx.repo_path().join("a.txt"), "edited again").unwrap();
     ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 700)
         .unwrap();
-    recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    stale::recompute(&store, &canonical).unwrap();
     let events = [watch.next_event(), watch.next_event()];
 
     assert_eq!(
@@ -2730,7 +2732,7 @@ fn watch_json_reports_a_follow_that_changed_the_threads_lines_before_its_stale_m
 /// duration, which would decide pass or fail on a wait.
 #[test]
 fn watch_json_reports_a_collected_anchor_stale_and_keeps_it_stale() {
-    use trunk_lib::commands::review::recompute_staleness;
+    use trunk_review::reviewdb::stale;
 
     let ctx = TestContext::builder()
         .with_file("a.txt", "one")
@@ -2743,7 +2745,7 @@ fn watch_json_reports_a_collected_anchor_stale_and_keeps_it_stale() {
 
     common::snapshots::collect_the_object(&ctx, &snapshot);
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let changed = recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    let changed = stale::recompute(&store, &canonical).unwrap();
 
     assert_eq!(changed, 1, "the thread on {snapshot} must have gone stale");
     let event = watch.next_event();
@@ -2751,7 +2753,7 @@ fn watch_json_reports_a_collected_anchor_stale_and_keeps_it_stale() {
     assert_eq!(event["review"], published.as_str());
     assert_eq!(event["stale"], true);
     assert_eq!(
-        recompute_staleness(&store, &canonical, ctx.path()).unwrap(),
+        stale::recompute(&store, &canonical).unwrap(),
         0,
         "while the anchor stays collected the verdict cannot change, so no later \
          event can carry stale:false",

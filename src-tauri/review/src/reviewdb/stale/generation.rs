@@ -9,7 +9,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
 
 /// What a pass looked at. A pass over the refs leaves the working tree's alone.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Looked {
     AtTheWorkingTree,
     AtTheRefs,

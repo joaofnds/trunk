@@ -1020,10 +1020,10 @@ fn a_reply_aimed_at_another_repos_thread_is_refused() {
 // ── Task 4: per-repo snapshot rows ───────────────────────────────────────────
 
 use trunk_lib::commands::review::{
-    ensure_review_snapshot_inner, read_snapshots_inner, recompute_ref_staleness,
-    recompute_staleness, resolve_thread_refs_inner, submit_current_file_thread_inner,
-    submit_thread_into, sweep_once, sweep_unanchored_pins,
+    ensure_review_snapshot_inner, read_snapshots_inner, resolve_thread_refs_inner,
+    submit_current_file_thread_inner, submit_thread_into, sweep_once, sweep_unanchored_pins,
 };
+use trunk_review::reviewdb::stale;
 use trunk_review::snapshot::{SnapshotKind, pinned_snapshot_oids};
 
 #[test]
@@ -5602,8 +5602,8 @@ fn empty_review_recomputation_leaves_the_repository_untouched() {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let before = repository_manifest(ctx.repo_path());
 
-    let first = recompute_staleness(&store, &canonical, ctx.path()).unwrap();
-    let second = recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    let first = stale::recompute(&store, &canonical).unwrap();
+    let second = stale::recompute(&store, &canonical).unwrap();
 
     assert_eq!((first, second), (0, 0));
     assert_eq!(repository_manifest(ctx.repo_path()), before);
@@ -5618,7 +5618,7 @@ fn a_thread_on_a_superseded_snapshot_goes_stale_when_the_file_changes() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edited again").unwrap();
-    let changed = recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    let changed = stale::recompute(&store, &canonical).unwrap();
 
     assert_eq!(changed, 1, "the superseded thread must change value");
     assert!(
@@ -5633,7 +5633,7 @@ fn a_thread_on_the_current_snapshot_stays_fresh() {
     let (ctx, store, _) = a_thread_on_a_workdir_snapshot("still true");
     let canonical = ctx.repo_path().canonicalize().unwrap();
 
-    let changed = recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    let changed = stale::recompute(&store, &canonical).unwrap();
 
     assert_eq!(
         changed, 0,
@@ -5648,8 +5648,8 @@ fn unchanged_snapshot_recomputation_leaves_the_repository_untouched() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let before = repository_manifest(ctx.repo_path());
 
-    let first = recompute_staleness(&store, &canonical, ctx.path()).unwrap();
-    let second = recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    let first = stale::recompute(&store, &canonical).unwrap();
+    let second = stale::recompute(&store, &canonical).unwrap();
 
     assert_eq!((first, second), (0, 0));
     assert_eq!(repository_manifest(ctx.repo_path()), before);
@@ -5662,7 +5662,7 @@ fn a_matching_staged_index_keeps_a_snapshot_fresh_while_the_worktree_differs() {
     std::fs::write(ctx.repo_path().join("a.txt"), "worktree").unwrap();
     let before = repository_manifest(ctx.repo_path());
 
-    let changed = recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    let changed = stale::recompute(&store, &canonical).unwrap();
 
     assert_eq!(changed, 0);
     assert!(!only_thread(&store, &canonical).stale);
@@ -5681,7 +5681,7 @@ fn a_staged_snapshot_goes_stale_when_neither_index_nor_worktree_matches() {
     std::fs::write(ctx.repo_path().join("a.txt"), "worktree").unwrap();
     let before = repository_manifest(ctx.repo_path());
 
-    let changed = recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    let changed = stale::recompute(&store, &canonical).unwrap();
 
     assert_eq!(changed, 1);
     assert!(only_thread(&store, &canonical).stale);
@@ -5695,7 +5695,7 @@ fn reverting_worktree_content_clears_a_snapshot_stale_marker_without_writing_the
     std::fs::write(ctx.repo_path().join("a.txt"), "changed").unwrap();
     let changed_manifest = repository_manifest(ctx.repo_path());
 
-    let raised = recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    let raised = stale::recompute(&store, &canonical).unwrap();
 
     assert_eq!(raised, 1);
     assert!(only_thread(&store, &canonical).stale);
@@ -5704,7 +5704,7 @@ fn reverting_worktree_content_clears_a_snapshot_stale_marker_without_writing_the
     std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
     let reverted_manifest = repository_manifest(ctx.repo_path());
 
-    let cleared = recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    let cleared = stale::recompute(&store, &canonical).unwrap();
 
     assert_eq!(cleared, 1);
     assert!(!only_thread(&store, &canonical).stale);
@@ -5741,7 +5741,7 @@ fn a_commit_diff_thread_survives_a_staleness_pass() {
     ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 2_000)
         .unwrap();
 
-    recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    stale::recompute(&store, &canonical).unwrap();
 
     assert!(
         !only_thread(&store, &canonical).stale,
@@ -5787,7 +5787,7 @@ fn a_commit_claiming_the_snapshot_author_never_goes_stale() {
     )
     .unwrap();
 
-    recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    stale::recompute(&store, &canonical).unwrap();
 
     assert!(
         !only_thread(&store, &canonical).stale,
@@ -5848,7 +5848,7 @@ fn a_commit_under_a_keepalive_ref_trunk_never_minted_never_goes_stale() {
     );
     submit_thread_inner(&store, &canonical, a_diff_thread_on(&impostor), SWEEP_NOW).unwrap();
 
-    recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    stale::recompute(&store, &canonical).unwrap();
 
     assert!(
         !only_thread(&store, &canonical).stale,
@@ -5898,7 +5898,7 @@ fn a_thread_on_a_snapshot_minted_before_the_mint_record_still_goes_stale() {
     let store = upgraded_from_v8(&ctx, store);
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edited again").unwrap();
-    recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    stale::recompute(&store, &canonical).unwrap();
 
     assert!(
         only_thread(&store, &canonical).stale,
@@ -5935,7 +5935,7 @@ fn a_draft_on_a_snapshot_minted_before_the_mint_record_goes_stale_once_submitted
     submit_thread_inner(&store, &canonical, drafted, 2_000).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edited again").unwrap();
-    recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    stale::recompute(&store, &canonical).unwrap();
 
     assert!(
         only_thread(&store, &canonical).stale,
@@ -5975,7 +5975,7 @@ fn a_thread_on_a_real_commit_from_before_the_mint_record_never_goes_stale() {
     .unwrap();
     let store = upgraded_from_v8(&ctx, store);
 
-    recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    stale::recompute(&store, &canonical).unwrap();
 
     assert!(
         !only_thread(&store, &canonical).stale,
@@ -6000,7 +6000,7 @@ fn a_commit_claiming_the_snapshot_author_commented_on_before_the_mint_record_goe
     submit_thread_inner(&store, &canonical, a_diff_thread_on(&impostor), 1_000).unwrap();
     let store = upgraded_from_v8(&ctx, store);
 
-    recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    stale::recompute(&store, &canonical).unwrap();
 
     assert!(
         only_thread(&store, &canonical).stale,
@@ -6022,7 +6022,7 @@ fn a_commit_claiming_the_snapshot_author_submitted_without_a_repo_never_goes_sta
     let impostor = common::snapshots::a_commit_impersonating_a_snapshot(&ctx);
     submit_thread_into(&store, &canonical, None, a_diff_thread_on(&impostor), 1_000).unwrap();
 
-    recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    stale::recompute(&store, &canonical).unwrap();
 
     assert!(
         !only_thread(&store, &canonical).stale,
@@ -6049,7 +6049,7 @@ fn a_snapshot_minted_before_the_mint_record_and_submitted_after_it_goes_stale() 
     submit_thread_inner(&store, &canonical, a_diff_thread_on(&in_flight), 2_000).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edited again").unwrap();
-    recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    stale::recompute(&store, &canonical).unwrap();
 
     assert!(
         only_thread(&store, &canonical).stale,
@@ -6076,7 +6076,7 @@ fn a_staged_snapshot_minted_before_the_mint_record_and_submitted_after_it_goes_s
     submit_thread_inner(&store, &canonical, a_diff_thread_on(&in_flight), 2_000).unwrap();
 
     stage(&repo, ctx.repo_path(), "staged again");
-    recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    stale::recompute(&store, &canonical).unwrap();
 
     assert!(
         only_thread(&store, &canonical).stale,
@@ -6168,7 +6168,7 @@ fn a_store_with_many_anchors_on_one_snapshot_upgrades() {
     let store = upgraded_from_v8(&ctx, store);
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edited again").unwrap();
-    recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    stale::recompute(&store, &canonical).unwrap();
     let threads = store
         .read(|conn| {
             let review_id = reviewdb::reviews::active(conn, &canonical)?.unwrap();
@@ -6197,7 +6197,7 @@ fn a_thread_on_a_collected_commit_trunk_never_minted_goes_stale() {
     submit_thread_inner(&store, &canonical, a_diff_thread_on(&rebased_away), 1_000).unwrap();
     common::snapshots::collect_the_object(&ctx, &rebased_away);
 
-    recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    stale::recompute(&store, &canonical).unwrap();
 
     assert!(
         only_thread(&store, &canonical).stale,
@@ -6252,7 +6252,7 @@ fn a_thread_whose_anchor_object_is_collected_is_stale() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
 
     common::snapshots::collect_the_object(&ctx, &snapshot);
-    let changed = recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    let changed = stale::recompute(&store, &canonical).unwrap();
 
     assert_eq!(changed, 1, "the collected thread must change value");
     assert!(
@@ -6270,7 +6270,7 @@ fn a_thread_whose_anchor_object_will_not_read_is_not_marked_stale() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     common::snapshots::make_the_object_unreadable(&ctx, &snapshot);
 
-    let outcome = recompute_staleness(&store, &canonical, ctx.path());
+    let outcome = stale::recompute(&store, &canonical);
 
     assert_eq!(
         outcome.map_err(|failure| failure.code),
@@ -6330,19 +6330,13 @@ fn refs_refresh_preserves_current_file_staleness_and_resolution() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "changed\n").unwrap();
 
-    assert_eq!(
-        recompute_ref_staleness(&store, &canonical, ctx.path()).unwrap(),
-        0
-    );
+    assert_eq!(stale::recompute_refs(&store, &canonical).unwrap(), 0);
     assert!(!only_thread(&store, &canonical).stale);
     assert_eq!(
         resolve_thread_refs_inner(&store, &canonical, ctx.path(), None).unwrap(),
         [] as [trunk_review::resolution::CommentResolution; 0]
     );
-    assert_eq!(
-        recompute_staleness(&store, &canonical, ctx.path()).unwrap(),
-        1
-    );
+    assert_eq!(stale::recompute(&store, &canonical).unwrap(), 1);
 }
 
 #[test]
@@ -6351,19 +6345,10 @@ fn refs_refresh_preserves_snapshot_supersession() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "changed\n").unwrap();
 
-    assert_eq!(
-        recompute_ref_staleness(&store, &canonical, ctx.path()).unwrap(),
-        0
-    );
+    assert_eq!(stale::recompute_refs(&store, &canonical).unwrap(), 0);
     assert!(!only_thread(&store, &canonical).stale);
-    assert_eq!(
-        recompute_staleness(&store, &canonical, ctx.path()).unwrap(),
-        1
-    );
-    assert_eq!(
-        recompute_ref_staleness(&store, &canonical, ctx.path()).unwrap(),
-        0
-    );
+    assert_eq!(stale::recompute(&store, &canonical).unwrap(), 1);
+    assert_eq!(stale::recompute_refs(&store, &canonical).unwrap(), 0);
     assert!(only_thread(&store, &canonical).stale);
 }
 
@@ -6372,7 +6357,7 @@ fn refs_refresh_recovers_a_snapshot_anchor_without_clearing_supersession() {
     let (ctx, store, snapshot) = a_thread_on_a_workdir_snapshot("snapshot comment");
     let canonical = ctx.repo_path().canonicalize().unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "changed\n").unwrap();
-    recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    stale::recompute(&store, &canonical).unwrap();
     let object = ctx
         .repo_path()
         .join(".git/objects")
@@ -6391,10 +6376,7 @@ fn refs_refresh_recovers_a_snapshot_anchor_without_clearing_supersession() {
     assert!(only_thread(&store, &canonical).stale);
 
     std::fs::write(&object, bytes).unwrap();
-    assert_eq!(
-        recompute_ref_staleness(&store, &canonical, ctx.path()).unwrap(),
-        0
-    );
+    assert_eq!(stale::recompute_refs(&store, &canonical).unwrap(), 0);
     let restored = resolve_thread_refs_inner(&store, &canonical, ctx.path(), None).unwrap();
 
     assert_eq!(restored.len(), 1);
@@ -6420,20 +6402,14 @@ fn refs_refresh_recovers_a_restored_commit_anchor() {
         .join(&oid[2..]);
     let bytes = std::fs::read(&object).unwrap();
     std::fs::remove_file(&object).unwrap();
-    assert_eq!(
-        recompute_ref_staleness(&store, &canonical, ctx.path()).unwrap(),
-        1
-    );
+    assert_eq!(stale::recompute_refs(&store, &canonical).unwrap(), 1);
     assert!(only_thread(&store, &canonical).stale);
     assert!(
         !resolve_thread_refs_inner(&store, &canonical, ctx.path(), None).unwrap()[0].resolvable
     );
     std::fs::write(&object, bytes).unwrap();
 
-    assert_eq!(
-        recompute_ref_staleness(&store, &canonical, ctx.path()).unwrap(),
-        1
-    );
+    assert_eq!(stale::recompute_refs(&store, &canonical).unwrap(), 1);
     assert!(!only_thread(&store, &canonical).stale);
     assert!(resolve_thread_refs_inner(&store, &canonical, ctx.path(), None).unwrap()[0].resolvable);
 }
@@ -6570,7 +6546,7 @@ fn a_recompute_over_an_unchanged_file_leaves_the_submitted_line_alone() {
     )
     .unwrap();
 
-    let changed = recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    let changed = stale::recompute(&store, &canonical).unwrap();
 
     assert_eq!(changed, 0, "nothing moved, so nothing is written");
     assert_eq!(only_thread(&store, &canonical).resolved_start_line, Some(2));
@@ -6601,7 +6577,7 @@ fn losing_the_pinned_block_clears_the_resolved_line() {
     .unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "alpha\ncharlie\n").unwrap();
-    recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    stale::recompute(&store, &canonical).unwrap();
 
     let gone = only_thread(&store, &canonical);
     assert_eq!((gone.resolved_start_line, gone.stale), (None, true));
@@ -6632,11 +6608,11 @@ fn restoring_the_pinned_block_restores_the_resolved_line() {
     )
     .unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "alpha\ncharlie\n").unwrap();
-    recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    stale::recompute(&store, &canonical).unwrap();
     assert_eq!(only_thread(&store, &canonical).resolved_start_line, None);
 
     std::fs::write(ctx.repo_path().join("a.txt"), "alpha\nbravo\ncharlie\n").unwrap();
-    recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    stale::recompute(&store, &canonical).unwrap();
 
     let back = only_thread(&store, &canonical);
     assert_eq!(
@@ -6715,7 +6691,7 @@ fn a_current_file_thread_whose_block_left_the_file_is_stale() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "one\nthree\n").unwrap();
-    let changed = recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    let changed = stale::recompute(&store, &canonical).unwrap();
 
     assert_eq!(changed, 1, "the thread's value must change");
     assert!(
@@ -6759,7 +6735,7 @@ fn whole_file_comment_after_edit(before: &str, after: &str) -> reviewdb::threads
     let (ctx, store, canonical) = a_whole_file_comment_on(before, lines);
 
     std::fs::write(ctx.repo_path().join("a.txt"), after).unwrap();
-    recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    stale::recompute(&store, &canonical).unwrap();
 
     only_thread(&store, &canonical)
 }
@@ -6812,9 +6788,9 @@ fn a_whole_file_current_file_thread_on_a_file_ending_in_a_blank_line_is_not_stal
 /// comment was written would otherwise be pinned short and read stale at once.
 #[test]
 fn a_whole_file_current_file_thread_covers_the_file_as_it_reads_at_submit() {
-    let (ctx, store, canonical) = a_whole_file_comment_on("one\ntwo\nthree\n", 2);
+    let (_ctx, store, canonical) = a_whole_file_comment_on("one\ntwo\nthree\n", 2);
 
-    recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    stale::recompute(&store, &canonical).unwrap();
 
     let thread = only_thread(&store, &canonical);
     assert!(!thread.stale);
@@ -6827,7 +6803,7 @@ fn a_current_file_thread_whose_block_is_still_there_is_not_stale() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "zero\none\ntwo\nthree\n").unwrap();
-    recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    stale::recompute(&store, &canonical).unwrap();
 
     let thread = only_thread(&store, &canonical);
     assert!(
@@ -6849,7 +6825,7 @@ fn a_current_file_thread_on_a_worktree_symlink_is_stale() {
     std::fs::remove_file(ctx.repo_path().join("a.txt")).unwrap();
     std::os::unix::fs::symlink("secret.env", ctx.repo_path().join("a.txt")).unwrap();
 
-    let changed = recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    let changed = stale::recompute(&store, &canonical).unwrap();
 
     assert_eq!(changed, 1);
     assert!(only_thread(&store, &canonical).stale);
@@ -6865,7 +6841,7 @@ fn a_current_file_thread_below_a_symlinked_parent_is_stale() {
     std::fs::write(ctx.repo_path().join(".git/private"), "PINNED_BLOCK\n").unwrap();
     std::os::unix::fs::symlink(".git", ctx.repo_path().join("alias")).unwrap();
 
-    let changed = recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    let changed = stale::recompute(&store, &canonical).unwrap();
 
     assert_eq!(changed, 1);
     assert!(only_thread(&store, &canonical).stale);
@@ -6880,7 +6856,7 @@ fn removing_only_the_index_entry_keeps_a_matching_current_file_thread_fresh() {
     index.remove_path(std::path::Path::new("a.txt")).unwrap();
     index.write().unwrap();
 
-    recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    stale::recompute(&store, &canonical).unwrap();
 
     assert!(!only_thread(&store, &canonical).stale);
 }
@@ -6893,7 +6869,7 @@ fn deleting_the_anchored_occurrence_with_a_twin_alive_raises_no_marker() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "dup\nother\n").unwrap();
-    recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    stale::recompute(&store, &canonical).unwrap();
 
     assert!(
         !only_thread(&store, &canonical).stale,
@@ -6907,7 +6883,7 @@ fn deleting_an_earlier_twin_raises_no_marker() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "other\ndup\n").unwrap();
-    recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    stale::recompute(&store, &canonical).unwrap();
 
     assert!(
         !only_thread(&store, &canonical).stale,
@@ -6921,7 +6897,7 @@ fn a_current_file_thread_whose_file_was_deleted_is_stale() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
 
     std::fs::remove_file(ctx.repo_path().join("a.txt")).unwrap();
-    recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    stale::recompute(&store, &canonical).unwrap();
 
     let thread = only_thread(&store, &canonical);
     assert!(
@@ -7146,7 +7122,7 @@ fn a_current_file_thread_whose_file_turned_binary_is_stale() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), b"\0\ntwo\n").unwrap();
-    recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    stale::recompute(&store, &canonical).unwrap();
 
     assert!(
         only_thread(&store, &canonical).stale,
@@ -7198,7 +7174,7 @@ fn a_current_file_thread_whose_file_was_renamed_is_stale() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
 
     std::fs::rename(ctx.repo_path().join("a.txt"), ctx.repo_path().join("b.txt")).unwrap();
-    recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    stale::recompute(&store, &canonical).unwrap();
 
     assert!(
         only_thread(&store, &canonical).stale,
@@ -7214,10 +7190,10 @@ fn the_marker_clears_when_the_block_returns() {
     let (ctx, store) = a_repo_with_a_pinned_block("a.txt", "one\ntwo\nthree\n", "two", 0);
     let canonical = ctx.repo_path().canonicalize().unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "one\nthree\n").unwrap();
-    recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    stale::recompute(&store, &canonical).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "one\ntwo\nthree\n").unwrap();
-    let changed = recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    let changed = stale::recompute(&store, &canonical).unwrap();
 
     assert_eq!(changed, 1);
     assert!(
@@ -7272,7 +7248,7 @@ fn a_staleness_pass_that_changes_nothing_leaves_the_revision_alone() {
     submit_thread_into(&store, &canonical, Some(&repo), request, 1_000).unwrap();
     let before = store.read(reviewdb::revision).unwrap();
 
-    recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    stale::recompute(&store, &canonical).unwrap();
 
     assert_eq!(
         before,
@@ -7308,7 +7284,7 @@ fn a_staleness_pass_that_moves_a_thread_announces_it() {
     std::fs::write(ctx.repo_path().join("a.txt"), "edited again").unwrap();
     let before = store.read(reviewdb::revision).unwrap();
 
-    recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    stale::recompute(&store, &canonical).unwrap();
 
     assert!(
         store.read(reviewdb::revision).unwrap() > before,
@@ -7353,7 +7329,7 @@ fn a_fifty_thread_recompute_pass_is_reported() {
     }
 
     let started = std::time::Instant::now();
-    recompute_staleness(&store, &canonical, ctx.path()).unwrap();
+    stale::recompute(&store, &canonical).unwrap();
     let elapsed = started.elapsed();
 
     println!("recompute over 50 current-file threads: {elapsed:?}");
