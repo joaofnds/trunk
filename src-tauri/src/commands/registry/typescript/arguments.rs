@@ -28,6 +28,7 @@ use trunk_git::tag_name::TagName;
 use trunk_git::worktree::WorktreeRemoval;
 use trunk_review::anchor::Anchor;
 use trunk_review::delivery::Delivery;
+use trunk_review::snapshot::SnapshotKind;
 use trunk_review::thread_state::ThreadState;
 use ts_rs::TS;
 
@@ -68,6 +69,7 @@ const ARGUMENTS: &[(&str, Add)] = by_signature![
     ResetMode,
     RevSpec,
     ShownHunk,
+    SnapshotKind,
     String,
     TagName,
     ThreadState,

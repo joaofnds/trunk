@@ -1025,12 +1025,10 @@ fn a_reply_aimed_at_another_repos_thread_is_refused() {
 
 // ── Task 4: per-repo snapshot rows ───────────────────────────────────────────
 
-use trunk_lib::commands::review::{
-    ensure_review_snapshot_inner, read_snapshots_inner, resolve_thread_refs_inner, sweep_once,
-    sweep_unanchored_pins,
-};
+use trunk_lib::commands::review::{resolve_thread_refs_inner, sweep_once};
 use trunk_review::reviewdb::stale;
 use trunk_review::snapshot::{SnapshotKind, pinned_snapshot_oids};
+use trunk_review::snapshot_pins;
 
 #[test]
 fn ensure_snapshot_reuses_the_repos_prior_oid() {
@@ -1042,12 +1040,8 @@ fn ensure_snapshot_reuses_the_repos_prior_oid() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
-    let first =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
-    let second =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+    let first = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
+    let second = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
 
     assert_eq!(
         first, second,
@@ -1072,9 +1066,7 @@ fn a_stored_snapshot_the_repo_no_longer_holds_is_minted_again() {
         })
         .unwrap();
 
-    let minted =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_001)
-            .unwrap();
+    let minted = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_001).unwrap();
 
     let repo = git2::Repository::open(ctx.path()).unwrap();
     assert_ne!(minted, collected);
@@ -1095,20 +1087,17 @@ fn a_changed_worktree_mints_a_fresh_snapshot() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
-    let first =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+    let first = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "edited again").unwrap();
-    let second =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+    let second = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
 
     assert_ne!(
         first, second,
         "a changed tree supersedes the prior snapshot"
     );
     assert_eq!(
-        read_snapshots_inner(&store, &canonical)
+        store
+            .read(|conn| reviewdb::snapshots::get(conn, &canonical))
             .unwrap()
             .working_tree_snapshot,
         Some(second),
@@ -1126,9 +1115,7 @@ fn snapshots_are_per_repo_not_per_review() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
-    let oid =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+    let oid = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
     // A second review for the same repo — the snapshot is not scoped to either.
     let second_review = store
         .write(|tx| reviewdb::reviews::create(tx, &canonical, Some("another"), 0))
@@ -1138,7 +1125,8 @@ fn snapshots_are_per_repo_not_per_review() {
         .unwrap();
 
     assert_eq!(
-        read_snapshots_inner(&store, &canonical)
+        store
+            .read(|conn| reviewdb::snapshots::get(conn, &canonical))
             .unwrap()
             .working_tree_snapshot,
         Some(oid),
@@ -1156,14 +1144,12 @@ fn the_two_snapshot_kinds_are_tracked_apart() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
-    let workdir =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
-    let index =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Index, 1_000)
-            .unwrap();
+    let workdir = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
+    let index = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Index, 1_000).unwrap();
 
-    let stored = read_snapshots_inner(&store, &canonical).unwrap();
+    let stored = store
+        .read(|conn| reviewdb::snapshots::get(conn, &canonical))
+        .unwrap();
     assert_eq!(stored.working_tree_snapshot, Some(workdir));
     assert_eq!(stored.index_snapshot, Some(index));
     assert_ne!(
@@ -1936,18 +1922,17 @@ fn the_sweep_reclaims_superseded_pins_nothing_anchors_to() {
     let mut last_oid = String::new();
     for (i, content) in ["edit 1", "edit 2", "edit 3"].iter().enumerate() {
         std::fs::write(ctx.repo_path().join("a.txt"), content).unwrap();
-        last_oid = ensure_review_snapshot_inner(
+        last_oid = snapshot_pins::ensure(
             &store,
             &canonical,
-            ctx.path(),
             SnapshotKind::Workdir,
             1_000 + i64::try_from(i).expect("the loop counter fits"),
         )
         .unwrap();
     }
 
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), SWEEP_NOW).unwrap();
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), SWEEP_NOW).unwrap();
+    snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();
+    snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();
 
     let refs: Vec<String> = repo
         .references_glob(&format!("{}*", trunk_review::snapshot::SNAPSHOT_REF_PREFIX))
@@ -1982,8 +1967,7 @@ fn a_pin_survives_supersession_while_a_thread_anchors_to_it() {
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 1").unwrap();
     let anchored_oid =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+        snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
     let mut anchored = submission("on uncommitted work");
     anchored.target = on_lines(Anchor {
         commit_oid: anchored_oid.clone(),
@@ -1992,8 +1976,7 @@ fn a_pin_survives_supersession_while_a_thread_anchors_to_it() {
     submit(&store, &canonical, anchored, 1_000).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 2").unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_001)
-        .unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_001).unwrap();
 
     let prefix = trunk_review::snapshot::SNAPSHOT_REF_PREFIX;
     assert!(
@@ -2025,8 +2008,7 @@ fn a_thread_in_one_repo_does_not_pin_another_repos_snapshot() {
     // anchors to it.
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 1").unwrap();
     let superseded =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+        snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
 
     // The only thread anchored to that oid belongs to the OTHER repo.
     let mut foreign = submission("another repo's thread, same oid");
@@ -2037,10 +2019,9 @@ fn a_thread_in_one_repo_does_not_pin_another_repos_snapshot() {
     submit(&store, &other_canonical, foreign, 1_000).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 2").unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_001)
-        .unwrap();
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), SWEEP_NOW).unwrap();
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), SWEEP_NOW).unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_001).unwrap();
+    snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();
+    snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();
 
     let prefix = trunk_review::snapshot::SNAPSHOT_REF_PREFIX;
     assert!(
@@ -2061,7 +2042,7 @@ fn the_sweep_leaves_the_untouched_kinds_pin_alone() {
     let repo = git2::Repository::open(ctx.path()).unwrap();
 
     // Stage the index kind's snapshot first — workdir_tree_oid swaps a
-    // throwaway index into ensure_review_snapshot_inner's own repo handle,
+    // throwaway index into snapshot_pins::ensure's own repo handle,
     // but that handle is fresh per call, so ordering here is only about
     // which snapshot exists to compare the pin against, not contamination.
     std::fs::write(ctx.repo_path().join("a.txt"), "staged edit").unwrap();
@@ -2070,19 +2051,15 @@ fn the_sweep_leaves_the_untouched_kinds_pin_alone() {
         idx.add_path(std::path::Path::new("a.txt")).unwrap();
         idx.write().unwrap();
     }
-    let index_oid =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Index, 1_000)
-            .unwrap();
+    let index_oid = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Index, 1_000).unwrap();
     let workdir_oid_1 =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+        snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
 
     // Supersede only the workdir kind.
     std::fs::write(ctx.repo_path().join("a.txt"), "staged edit\nmore").unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_001)
-        .unwrap();
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), SWEEP_NOW).unwrap();
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), SWEEP_NOW).unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_001).unwrap();
+    snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();
+    snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();
 
     let prefix = trunk_review::snapshot::SNAPSHOT_REF_PREFIX;
     assert!(
@@ -2107,9 +2084,7 @@ fn a_failed_store_write_leaves_the_old_pin_in_place() {
     let repo = git2::Repository::open(ctx.path()).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 1").unwrap();
-    let old_oid =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+    let old_oid = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
 
     // Make the store-side write of the *next* snapshot fail, simulating a
     // busy-timeout or full-disk failure between the two ref calls — SQLite
@@ -2128,8 +2103,7 @@ fn a_failed_store_write_leaves_the_old_pin_in_place() {
         .unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 2").unwrap();
-    let result =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_001);
+    let result = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_001);
 
     assert!(
         result.is_err(),
@@ -2155,9 +2129,7 @@ fn review_deletion_touches_no_refs() {
     let repo = git2::Repository::open(ctx.path()).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
-    let oid =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+    let oid = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
     submit(&store, &canonical, submission("x"), 1_000).unwrap();
     let review_id = only_review(&store, &canonical).id;
 
@@ -2343,8 +2315,7 @@ fn publishing_keeps_threads_and_refs() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     submit(&store, &canonical, held("keep me"), 1_000).unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-        .unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
     let id = only_review(&store, &canonical).id;
 
     store
@@ -2696,8 +2667,7 @@ fn a_v2_session_file_is_left_byte_identical_and_ignored() {
 
     submit(&store, &canonical, submission("new world"), 1_000).unwrap();
     save_draft_inner(&store, &canonical, "d", None, false, 1_000).unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-        .unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
 
     assert_eq!(
         std::fs::read(&seeded).unwrap(),
@@ -3940,12 +3910,10 @@ fn a_thread_landing_during_supersession_keeps_its_pin() {
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 1").unwrap();
     let in_flight_oid =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+        snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 2").unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_001)
-        .unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_001).unwrap();
 
     let mut late = submission("submitted before the supersession, landed after");
     late.target = on_lines(Anchor {
@@ -3978,15 +3946,13 @@ fn a_snapshot_that_never_carried_a_thread_survives_repeated_sweeps() {
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 1").unwrap();
     let in_flight =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+        snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 2").unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_001)
-        .unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_001).unwrap();
 
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), 1_002).unwrap();
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), 1_003).unwrap();
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), 1_004).unwrap();
+    snapshot_pins::sweep(&store, &canonical, 1_002).unwrap();
+    snapshot_pins::sweep(&store, &canonical, 1_003).unwrap();
+    snapshot_pins::sweep(&store, &canonical, 1_004).unwrap();
 
     let prefix = trunk_review::snapshot::SNAPSHOT_REF_PREFIX;
     assert!(
@@ -4009,13 +3975,11 @@ fn an_abandoned_snapshot_is_reclaimed_once_the_grace_window_passes() {
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 1").unwrap();
     let abandoned =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+        snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 2").unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_001)
-        .unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_001).unwrap();
 
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), SWEEP_NOW).unwrap();
+    snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();
 
     let prefix = trunk_review::snapshot::SNAPSHOT_REF_PREFIX;
     assert!(
@@ -4040,20 +4004,18 @@ fn a_thread_landing_between_sweeps_saves_its_pin() {
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 1").unwrap();
     let in_flight =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+        snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 2").unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_001)
-        .unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_001).unwrap();
 
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), 1_002).unwrap();
+    snapshot_pins::sweep(&store, &canonical, 1_002).unwrap();
     let mut late = submission("landed between the two sweeps");
     late.target = on_lines(Anchor {
         commit_oid: in_flight.clone(),
         ..diff_anchor()
     });
     submit(&store, &canonical, late, 1_003).unwrap();
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), SWEEP_NOW).unwrap();
+    snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();
 
     let prefix = trunk_review::snapshot::SNAPSHOT_REF_PREFIX;
     assert!(
@@ -4076,9 +4038,7 @@ fn the_sweep_reclaims_a_pin_whose_review_was_deleted() {
     let repo = git2::Repository::open(ctx.path()).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 1").unwrap();
-    let anchored =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+    let anchored = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
     let mut thread = submission("the only thread on this snapshot");
     thread.target = on_lines(Anchor {
         commit_oid: anchored.clone(),
@@ -4086,15 +4046,14 @@ fn the_sweep_reclaims_a_pin_whose_review_was_deleted() {
     });
     submit(&store, &canonical, thread, 1_000).unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 2").unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_001)
-        .unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_001).unwrap();
 
     let review_id = only_review(&store, &canonical).id;
     store
         .write(|tx| reviewdb::reviews::delete(tx, &canonical, &review_id))
         .unwrap();
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), SWEEP_NOW).unwrap();
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), SWEEP_NOW).unwrap();
+    snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();
+    snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();
 
     let prefix = trunk_review::snapshot::SNAPSHOT_REF_PREFIX;
     assert!(
@@ -4117,13 +4076,11 @@ fn the_sweep_never_reclaims_a_current_pin() {
     let repo = git2::Repository::open(ctx.path()).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
-    let current =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+    let current = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
 
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), SWEEP_NOW).unwrap();
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), SWEEP_NOW).unwrap();
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), SWEEP_NOW).unwrap();
+    snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();
+    snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();
+    snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();
 
     let prefix = trunk_review::snapshot::SNAPSHOT_REF_PREFIX;
     assert!(
@@ -4149,12 +4106,10 @@ fn a_thread_that_landed_during_supersession_survives_gc() {
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 1").unwrap();
     let in_flight_oid =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+        snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 2").unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_001)
-        .unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_001).unwrap();
 
     let mut late = submission("submitted before the supersession, landed after");
     late.target = on_lines(Anchor {
@@ -4194,9 +4149,7 @@ fn opening_the_panel_reclaims_a_pin_whose_thread_is_gone() {
     let swept = trunk_lib::state::SweptRepos::default();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 1").unwrap();
-    let stranded =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+    let stranded = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
     let mut thread = submission("anchored, then deleted");
     thread.target = on_lines(Anchor {
         commit_oid: stranded.clone(),
@@ -4208,10 +4161,9 @@ fn opening_the_panel_reclaims_a_pin_whose_thread_is_gone() {
         .unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 2").unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_001)
-        .unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_001).unwrap();
 
-    sweep_once(&store, &canonical, ctx.path(), &swept);
+    sweep_once(&store, &canonical, &swept);
 
     let prefix = trunk_review::snapshot::SNAPSHOT_REF_PREFIX;
     assert!(
@@ -4236,9 +4188,7 @@ fn the_sweep_runs_once_per_process_per_repo() {
 
     // A pin that is genuinely garbage: anchored once, then its review deleted.
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 1").unwrap();
-    let garbage =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+    let garbage = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
     let mut thread = submission("anchored, then abandoned with its review");
     thread.target = on_lines(Anchor {
         commit_oid: garbage.clone(),
@@ -4246,8 +4196,7 @@ fn the_sweep_runs_once_per_process_per_repo() {
     });
     submit(&store, &canonical, thread, 1_000).unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 2").unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_001)
-        .unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_001).unwrap();
     let review_id = only_review(&store, &canonical).id;
     store
         .write(|tx| reviewdb::reviews::delete(tx, &canonical, &review_id))
@@ -4255,8 +4204,8 @@ fn the_sweep_runs_once_per_process_per_repo() {
 
     // The repo was already claimed, so no sweep runs and the garbage stays.
     let _ = swept.claim(&canonical);
-    sweep_once(&store, &canonical, ctx.path(), &swept);
-    sweep_once(&store, &canonical, ctx.path(), &swept);
+    sweep_once(&store, &canonical, &swept);
+    sweep_once(&store, &canonical, &swept);
 
     let prefix = trunk_review::snapshot::SNAPSHOT_REF_PREFIX;
     assert!(
@@ -4277,15 +4226,13 @@ fn a_submit_spanning_two_sweeps_keeps_its_pin() {
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 1").unwrap();
     let in_flight =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+        snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 2").unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_001)
-        .unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_001).unwrap();
 
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), 1_002).unwrap();
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), 1_003).unwrap();
+    snapshot_pins::sweep(&store, &canonical, 1_002).unwrap();
+    snapshot_pins::sweep(&store, &canonical, 1_003).unwrap();
 
     let mut late = submission("submitted before either sweep, landed after both");
     late.target = on_lines(Anchor {
@@ -4316,9 +4263,7 @@ fn a_pin_becomes_collectable_as_soon_as_its_thread_is_deleted() {
     let repo = git2::Repository::open(ctx.path()).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 1").unwrap();
-    let oid =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+    let oid = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
     let mut thread = submission("the only thread on this snapshot");
     thread.target = on_lines(Anchor {
         commit_oid: oid.clone(),
@@ -4326,15 +4271,14 @@ fn a_pin_becomes_collectable_as_soon_as_its_thread_is_deleted() {
     });
     let thread_id = submit(&store, &canonical, thread, 1_000).unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 2").unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_001)
-        .unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_001).unwrap();
 
     store
         .write(|tx| reviewdb::threads::delete(tx, &canonical, &thread_id))
         .unwrap();
     // Well inside the grace window: only the anchored mark can make this
     // pin collectable this soon.
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), 1_002).unwrap();
+    snapshot_pins::sweep(&store, &canonical, 1_002).unwrap();
 
     let prefix = trunk_review::snapshot::SNAPSHOT_REF_PREFIX;
     assert!(
@@ -4343,34 +4287,27 @@ fn a_pin_becomes_collectable_as_soon_as_its_thread_is_deleted() {
     );
 }
 
-/// Reclaiming pins is housekeeping riding on a command that has already
-/// committed its own work. A sweep failure must not report that work as failed:
-/// git ref locking contends with a concurrent gc or another window routinely.
+/// The deletion is stored before its sweep runs, so a command that failed with the sweep
+/// would tell the user a deleted review is still there.
 #[test]
-fn a_sweep_failure_does_not_fail_the_delete_that_carried_it() {
+fn a_review_is_deleted_where_the_sweep_after_it_fails() {
     let ctx = TestContext::builder()
         .with_file("a.txt", "one")
         .with_commit("c1")
         .build();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-
     submit(&store, &canonical, submission("x"), 1_000).unwrap();
     let review_id = only_review(&store, &canonical).id;
+    let driver = ctx.review();
+    std::fs::remove_dir_all(ctx.repo_path().join(".git")).unwrap();
 
-    // A repo path the sweep cannot open is the simplest total sweep failure.
-    let deleted = store.write(|tx| reviewdb::reviews::delete(tx, &canonical, &review_id));
-    let swept = sweep_unanchored_pins(&store, &canonical, "/nonexistent/repo", 1_001);
+    driver.delete_review(&review_id).unwrap();
 
-    assert!(deleted.is_ok(), "the deletion itself must succeed");
-    assert!(swept.is_err(), "the sweep must genuinely fail here");
     let reviews = store
-        .read(|c| reviewdb::reviews::list(c, &canonical))
+        .read(|conn| reviewdb::reviews::list(conn, &canonical))
         .unwrap();
-    assert!(
-        reviews.is_empty(),
-        "the review is gone, so the command must not report failure",
-    );
+    assert!(reviews.is_empty());
 }
 
 /// The sweep changes nothing the panel renders, so it must not bump the store
@@ -4386,11 +4323,10 @@ fn the_sweep_does_not_bump_the_store_revision() {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-        .unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
 
     let before = store.read(reviewdb::revision).unwrap();
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), SWEEP_NOW).unwrap();
+    snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();
     let after = store.read(reviewdb::revision).unwrap();
 
     assert_eq!(before, after, "a sweep must not wake every other window");
@@ -4413,9 +4349,7 @@ fn a_snapshot_reused_after_a_revert_is_protected_again() {
     // A comment on state A, later deleted: S has carried a thread and carries
     // none now, which is what makes a pin collectable.
     std::fs::write(ctx.repo_path().join("a.txt"), "state A").unwrap();
-    let s =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+    let s = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
     let mut first = submission("comment on state A");
     first.target = on_lines(Anchor {
         commit_oid: s.clone(),
@@ -4427,11 +4361,10 @@ fn a_snapshot_reused_after_a_revert_is_protected_again() {
         .unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "state B").unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_001)
-        .unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_001).unwrap();
 
     // The user reverts and starts a new comment. Point the store back at S
-    // first: `decide_snapshot` reuses the stored prior when the tree matches,
+    // first: `snapshot::current` reuses the stored prior when the tree matches,
     // which is the path a revert takes once the store has caught up. Driving it
     // this way keeps the test off the wall clock — a snapshot commit embeds a
     // timestamp, so minting the identical commit twice only collides inside one
@@ -4440,16 +4373,13 @@ fn a_snapshot_reused_after_a_revert_is_protected_again() {
     store
         .write(|tx| reviewdb::snapshots::set(tx, &canonical, SnapshotKind::Workdir, &s, 1_002))
         .unwrap();
-    let reused =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_002)
-            .unwrap();
+    let reused = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_002).unwrap();
     assert_eq!(reused, s, "a reverted tree yields the same snapshot oid");
 
     // Another window supersedes it and sweeps while that comment is unsent.
     std::fs::write(ctx.repo_path().join("a.txt"), "state C").unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_003)
-        .unwrap();
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), 1_004).unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_003).unwrap();
+    snapshot_pins::sweep(&store, &canonical, 1_004).unwrap();
 
     let mut second = submission("new comment against the reused snapshot");
     second.target = on_lines(Anchor {
@@ -4499,7 +4429,7 @@ fn a_store_from_the_earlier_v5_is_reconciled() {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000)
         .expect("a store from the earlier v5 must still take a comment");
 }
 
@@ -4516,14 +4446,11 @@ fn a_submit_outliving_the_grace_window_restores_its_pin() {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 1").unwrap();
-    let stale =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+    let stale = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 2").unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_001)
-        .unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_001).unwrap();
 
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), SWEEP_NOW).unwrap();
+    snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();
 
     let mut late = submission("typed before the machine slept");
     late.target = on_lines(Anchor {
@@ -4615,14 +4542,11 @@ fn reclaiming_a_pin_forgets_its_record() {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 1").unwrap();
-    let gone =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+    let gone = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 2").unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_001)
-        .unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_001).unwrap();
 
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), SWEEP_NOW).unwrap();
+    snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();
 
     let rows = store
         .read(|c| reviewdb::pins::reclaimable(c, &canonical, SWEEP_NOW))
@@ -4651,9 +4575,7 @@ fn one_repos_pin_records_do_not_leak_into_another() {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
-    let mine =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+    let mine = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
 
     let theirs = store
         .read(|c| reviewdb::pins::reclaimable(c, &other_canonical, SWEEP_NOW))
@@ -4719,14 +4641,11 @@ fn a_submit_succeeds_even_when_its_anchor_is_beyond_saving() {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 1").unwrap();
-    let stale =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+    let stale = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 2").unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_001)
-        .unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_001).unwrap();
 
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), SWEEP_NOW).unwrap();
+    snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();
     let gc = std::process::Command::new("git")
         .args(["gc", "--prune=now", "--aggressive"])
         .current_dir(ctx.repo_path())
@@ -4765,16 +4684,12 @@ fn superseding_one_kind_does_not_expose_the_others_current_pin() {
         idx.add_path(std::path::Path::new("a.txt")).unwrap();
         idx.write().unwrap();
     }
-    let index_oid =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Index, 1_000)
-            .unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-        .unwrap();
+    let index_oid = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Index, 1_000).unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "only the workdir moves on").unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_001)
-        .unwrap();
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), SWEEP_NOW).unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_001).unwrap();
+    snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();
 
     let prefix = trunk_review::snapshot::SNAPSHOT_REF_PREFIX;
     assert!(
@@ -4854,26 +4769,23 @@ fn a_pin_with_no_record_is_eventually_reclaimed() {
 
     // A pin exactly as an older build left it: a ref, and no row.
     std::fs::write(ctx.repo_path().join("a.txt"), "legacy").unwrap();
-    let legacy =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+    let legacy = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "current").unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_001)
-        .unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_001).unwrap();
     store
         .write(|tx| pins_forget_one(tx, &canonical, &legacy))
         .unwrap();
 
     // Adopting it must not delete it on sight: an unknown ref is not proof of
     // garbage, which is the assumption that caused the original defect.
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), 1_002).unwrap();
+    snapshot_pins::sweep(&store, &canonical, 1_002).unwrap();
     assert!(
         pin_refs(&repo).contains(&legacy),
         "an unknown pin must be adopted, not deleted on sight",
     );
 
     // Once adopted it ages out like any other never-anchored snapshot.
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), SWEEP_NOW).unwrap();
+    snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();
     assert!(
         !pin_refs(&repo).contains(&legacy),
         "an adopted pin must age out like any other",
@@ -4902,14 +4814,12 @@ fn a_record_with_no_ref_is_dropped() {
     let repo = git2::Repository::open(ctx.path()).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
-    let oid =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+    let oid = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
 
     // Someone else removes the ref, leaving the row behind.
     trunk_review::snapshot::prune_snapshot_ref(&repo, git2::Oid::from_str(&oid).unwrap()).unwrap();
 
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), 1_001).unwrap();
+    snapshot_pins::sweep(&store, &canonical, 1_001).unwrap();
 
     let still_recorded = store
         .read(|c| reviewdb::pins::recorded(c, &canonical, &oid))
@@ -4933,9 +4843,7 @@ fn reconciliation_never_reclaims_an_anchored_pin() {
     let repo = git2::Repository::open(ctx.path()).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "commented").unwrap();
-    let anchored =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+    let anchored = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
     let mut thread = submission("a live comment");
     thread.target = on_lines(Anchor {
         commit_oid: anchored.clone(),
@@ -4949,9 +4857,8 @@ fn reconciliation_never_reclaims_an_anchored_pin() {
         .unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "moved on").unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_001)
-        .unwrap();
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), SWEEP_NOW).unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_001).unwrap();
+    snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();
 
     assert!(
         pin_refs(&repo).contains(&anchored),
@@ -4972,15 +4879,13 @@ fn reconciliation_never_reclaims_a_current_pin() {
     let repo = git2::Repository::open(ctx.path()).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
-    let current =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+    let current = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
 
     store
         .write(|tx| pins_forget_one(tx, &canonical, &current))
         .unwrap();
 
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), SWEEP_NOW).unwrap();
+    snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();
 
     assert!(
         pin_refs(&repo).contains(&current),
@@ -5007,10 +4912,9 @@ fn one_undeletable_ref_does_not_strand_the_rest_of_the_batch() {
     for (i, content) in ["one", "two", "three"].iter().enumerate() {
         std::fs::write(ctx.repo_path().join("a.txt"), content).unwrap();
         garbage.push(
-            ensure_review_snapshot_inner(
+            snapshot_pins::ensure(
                 &store,
                 &canonical,
-                ctx.path(),
                 SnapshotKind::Workdir,
                 1_000 + i64::try_from(i).expect("the loop counter fits"),
             )
@@ -5018,8 +4922,7 @@ fn one_undeletable_ref_does_not_strand_the_rest_of_the_batch() {
         );
     }
     std::fs::write(ctx.repo_path().join("a.txt"), "current").unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_003)
-        .unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_003).unwrap();
 
     // Pack the refs, then make the loose-ref directory unwritable: deleting a
     // packed ref rewrites packed-refs and needs a lock file in that directory,
@@ -5039,7 +4942,7 @@ fn one_undeletable_ref_does_not_strand_the_rest_of_the_batch() {
     }
     std::fs::set_permissions(&refs_dir, locked).unwrap();
 
-    let swept = sweep_unanchored_pins(&store, &canonical, ctx.path(), SWEEP_NOW);
+    let swept = snapshot_pins::sweep(&store, &canonical, SWEEP_NOW);
 
     std::fs::set_permissions(&refs_dir, original).unwrap();
 
@@ -5056,7 +4959,7 @@ fn one_undeletable_ref_does_not_strand_the_rest_of_the_batch() {
 
     // With the directory writable again, the next sweep clears all three: none
     // was stranded without a record.
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), SWEEP_NOW).unwrap();
+    snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();
     for oid in &garbage {
         assert!(
             !pin_refs(&repo).contains(oid),
@@ -5115,9 +5018,7 @@ fn the_sweep_never_reclaims_an_anchored_snapshot() {
     let repo = git2::Repository::open(ctx.path()).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "commented").unwrap();
-    let anchored =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+    let anchored = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
     let mut thread = submission("a live comment");
     thread.target = on_lines(Anchor {
         commit_oid: anchored.clone(),
@@ -5126,9 +5027,8 @@ fn the_sweep_never_reclaims_an_anchored_snapshot() {
     submit(&store, &canonical, thread, 1_000).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "moved on").unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_001)
-        .unwrap();
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), SWEEP_NOW).unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_001).unwrap();
+    snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();
 
     let gc = std::process::Command::new("git")
         .args(["gc", "--prune=now", "--aggressive"])
@@ -5162,9 +5062,7 @@ fn a_snapshot_handed_out_again_is_not_reclaimed() {
 
     // S carried a thread that is now deleted: without a regrant it is garbage.
     std::fs::write(ctx.repo_path().join("a.txt"), "state A").unwrap();
-    let s =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+    let s = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
     let mut first = submission("comment on state A");
     first.target = on_lines(Anchor {
         commit_oid: s.clone(),
@@ -5176,17 +5074,14 @@ fn a_snapshot_handed_out_again_is_not_reclaimed() {
         .unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "state B").unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_001)
-        .unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_001).unwrap();
 
     // The user reverts: a composer is handed S again, so it is live once more.
     std::fs::write(ctx.repo_path().join("a.txt"), "state A").unwrap();
-    let again =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_002)
-            .unwrap();
+    let again = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_002).unwrap();
     assert_eq!(again, s, "the reverted tree hands out the same oid");
 
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), SWEEP_NOW).unwrap();
+    snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();
 
     let prefix = trunk_review::snapshot::SNAPSHOT_REF_PREFIX;
     assert!(
@@ -5213,19 +5108,16 @@ fn a_snapshot_handed_out_under_a_concurrent_sweep_is_pinned() {
     let repo = git2::Repository::open(ctx.path()).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "state A").unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-        .unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "state B").unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_001)
-        .unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_001).unwrap();
 
-    let path = ctx.path().to_string();
     let sweeper = {
         let store = Arc::clone(&store);
         let canonical = Arc::clone(&canonical);
         std::thread::spawn(move || {
             for _ in 0..40 {
-                sweep_unanchored_pins(&store, &canonical, &path, SWEEP_NOW).unwrap();
+                snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();
             }
         })
     };
@@ -5238,14 +5130,8 @@ fn a_snapshot_handed_out_under_a_concurrent_sweep_is_pinned() {
     for i in 0..40 {
         let content = if i % 2 == 0 { "state A" } else { "state B" };
         std::fs::write(repo_path.join("a.txt"), content).unwrap();
-        let handed = ensure_review_snapshot_inner(
-            &store,
-            &canonical,
-            ctx.path(),
-            SnapshotKind::Workdir,
-            1_002 + i,
-        )
-        .unwrap();
+        let handed =
+            snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_002 + i).unwrap();
 
         assert!(
             repo.find_reference(&format!("{prefix}{handed}")).is_ok(),
@@ -5272,9 +5158,7 @@ fn a_mint_and_a_sweep_cannot_interleave() {
     // S carried a thread that is now gone, so it is reclaimable without waiting
     // out the grace window — the case the grace window does not cover.
     std::fs::write(ctx.repo_path().join("a.txt"), "state A").unwrap();
-    let s =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+    let s = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
     let mut first = submission("comment on state A");
     first.target = on_lines(Anchor {
         commit_oid: s,
@@ -5286,16 +5170,13 @@ fn a_mint_and_a_sweep_cannot_interleave() {
         .unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "state B").unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_001)
-        .unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_001).unwrap();
 
     // The user reverts: the composer is handed S again. A sweep running at any
     // point around this must not be able to see S unpinned-but-unrecorded.
     std::fs::write(ctx.repo_path().join("a.txt"), "state A").unwrap();
-    let handed =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_002)
-            .unwrap();
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), SWEEP_NOW).unwrap();
+    let handed = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_002).unwrap();
+    snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();
 
     let mut late = submission("the comment the composer was holding");
     late.target = on_lines(Anchor {
@@ -5449,23 +5330,14 @@ fn an_adopted_pin_is_stamped_with_the_time_it_was_adopted() {
     let repo = git2::Repository::open(ctx.path()).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "legacy").unwrap();
-    let legacy =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, NOW)
-            .unwrap();
+    let legacy = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, NOW).unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "current").unwrap();
-    ensure_review_snapshot_inner(
-        &store,
-        &canonical,
-        ctx.path(),
-        SnapshotKind::Workdir,
-        NOW + 1,
-    )
-    .unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, NOW + 1).unwrap();
     store
         .write(|tx| reviewdb::pins::forget(tx, &canonical, std::slice::from_ref(&legacy)))
         .unwrap();
 
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), NOW + 2).unwrap();
+    snapshot_pins::sweep(&store, &canonical, NOW + 2).unwrap();
 
     assert!(
         pin_refs(&repo).contains(&legacy),
@@ -5490,24 +5362,15 @@ fn the_decision_sees_the_reconciled_record() {
     let repo = git2::Repository::open(ctx.path()).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "gone").unwrap();
-    let vanished =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, NOW)
-            .unwrap();
+    let vanished = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, NOW).unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "current").unwrap();
-    ensure_review_snapshot_inner(
-        &store,
-        &canonical,
-        ctx.path(),
-        SnapshotKind::Workdir,
-        NOW + 1,
-    )
-    .unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, NOW + 1).unwrap();
 
     // Something else removed the ref, leaving the row behind.
     trunk_review::snapshot::prune_snapshot_ref(&repo, git2::Oid::from_str(&vanished).unwrap())
         .unwrap();
 
-    let reclaimed = sweep_unanchored_pins(&store, &canonical, ctx.path(), NOW + 100_000).unwrap();
+    let reclaimed = snapshot_pins::sweep(&store, &canonical, NOW + 100_000).unwrap();
 
     assert_eq!(
         reclaimed, 0,
@@ -5534,9 +5397,7 @@ fn a_thread_on_a_workdir_snapshot(
     std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let snapshot =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+    let snapshot = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
 
     let mut request = submission(text);
     request.target = on_lines(Anchor {
@@ -5565,9 +5426,7 @@ fn a_thread_on_an_index_snapshot(text: &str) -> (common::context::TestContext, r
     drop(index);
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let snapshot =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Index, 1_000)
-            .unwrap();
+    let snapshot = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Index, 1_000).unwrap();
     let mut request = submission(text);
     request.target = on_lines(Anchor {
         commit_oid: snapshot,
@@ -5729,8 +5588,7 @@ fn a_commit_diff_thread_survives_a_staleness_pass() {
     });
     submit(&store, &canonical, request, 1_000).unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 2_000)
-        .unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 2_000).unwrap();
 
     stale::recompute(&store, &canonical).unwrap();
 
@@ -5815,7 +5673,7 @@ fn a_commit_under_a_keepalive_ref_trunk_never_minted_never_goes_stale() {
     let impostor = common::snapshots::a_commit_impersonating_a_snapshot(&ctx);
     trunk_review::snapshot::keep_snapshot_ref(&repo, git2::Oid::from_str(&impostor).unwrap())
         .unwrap();
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), SWEEP_NOW).unwrap();
+    snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();
     assert!(
         store
             .read(|c| reviewdb::pins::recorded(c, &canonical, &impostor))
@@ -5866,7 +5724,7 @@ fn a_thread_on_a_snapshot_minted_before_the_mint_record_still_goes_stale() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let repo = git2::Repository::open(ctx.path()).unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
-    let legacy = trunk_review::snapshot::snapshot_working_tree(&repo)
+    let legacy = trunk_review::snapshot::snapshot(&repo, SnapshotKind::Workdir)
         .unwrap()
         .to_string();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
@@ -5893,7 +5751,7 @@ fn a_draft_on_a_snapshot_minted_before_the_mint_record_goes_stale_once_submitted
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let repo = git2::Repository::open(ctx.path()).unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
-    let legacy = trunk_review::snapshot::snapshot_working_tree(&repo)
+    let legacy = trunk_review::snapshot::snapshot(&repo, SnapshotKind::Workdir)
         .unwrap()
         .to_string();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
@@ -5997,8 +5855,7 @@ fn a_snapshot_minted_before_the_mint_record_and_submitted_after_it_goes_stale() 
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
     let in_flight =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+        snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
     let store = upgraded_from_v8(&ctx, store);
     submit(&store, &canonical, a_diff_thread_on(&in_flight), 2_000).unwrap();
 
@@ -6023,9 +5880,7 @@ fn a_staged_snapshot_minted_before_the_mint_record_and_submitted_after_it_goes_s
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let repo = git2::Repository::open(ctx.path()).unwrap();
     stage(&repo, ctx.repo_path(), "staged");
-    let in_flight =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Index, 1_000)
-            .unwrap();
+    let in_flight = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Index, 1_000).unwrap();
     let store = upgraded_from_v8(&ctx, store);
     submit(&store, &canonical, a_diff_thread_on(&in_flight), 2_000).unwrap();
 
@@ -6058,13 +5913,11 @@ fn a_submit_after_the_upgrade_pins_a_snapshot_pointer_from_before_the_mint_recor
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let repo = git2::Repository::open(ctx.path()).unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
-    let pointer =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+    let pointer = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
     let store = upgraded_from_v8(&ctx, store);
     trunk_review::snapshot::prune_snapshot_ref(&repo, git2::Oid::from_str(&pointer).unwrap())
         .unwrap();
-    sweep_unanchored_pins(&store, &canonical, ctx.path(), SWEEP_NOW).unwrap();
+    snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();
 
     submit(&store, &canonical, a_diff_thread_on(&pointer), SWEEP_NOW).unwrap();
 
@@ -6087,9 +5940,7 @@ fn a_store_with_many_anchors_on_one_snapshot_upgrades() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
-    let shared =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+    let shared = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
     submit(&store, &canonical, a_diff_thread_on(&shared), 1_001).unwrap();
     submit(&store, &canonical, a_diff_thread_on(&shared), 1_002).unwrap();
     let drafted = a_diff_thread_on(&shared);
@@ -6165,7 +6016,7 @@ fn a_submit_after_the_upgrade_does_not_pin_a_snapshot_from_before_the_mint_recor
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let repo = git2::Repository::open(ctx.path()).unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
-    let legacy = trunk_review::snapshot::snapshot_working_tree(&repo)
+    let legacy = trunk_review::snapshot::snapshot(&repo, SnapshotKind::Workdir)
         .unwrap()
         .to_string();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
@@ -7159,9 +7010,7 @@ fn a_staleness_pass_that_changes_nothing_leaves_the_revision_alone() {
     std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let snapshot =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+    let snapshot = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
     let mut request = submission("still true");
     request.target = on_lines(Anchor {
         commit_oid: snapshot,
@@ -7193,9 +7042,7 @@ fn a_staleness_pass_that_moves_a_thread_announces_it() {
     std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let snapshot =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
-            .unwrap();
+    let snapshot = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
     let mut request = submission("this line is wrong");
     request.target = on_lines(Anchor {
         commit_oid: snapshot,

@@ -38,7 +38,7 @@ fn untracked_file_is_included_in_snapshot() {
     let (dir, repo) = repo_with_initial_commit();
     fs::write(dir.path().join("new.txt"), b"uncommitted\n").unwrap();
 
-    let oid = snapshot_working_tree(&repo).unwrap();
+    let oid = snapshot(&repo, SnapshotKind::Workdir).unwrap();
 
     assert!(
         tree_contains(&repo, oid, "new.txt"),
@@ -52,7 +52,7 @@ fn untracked_file_is_included_in_snapshot() {
 fn keepalive_ref_pins_the_snapshot_commit() {
     let (dir, repo) = repo_with_initial_commit();
     fs::write(dir.path().join("new.txt"), b"uncommitted\n").unwrap();
-    let oid = snapshot_working_tree(&repo).unwrap();
+    let oid = snapshot(&repo, SnapshotKind::Workdir).unwrap();
 
     keep_snapshot_ref(&repo, oid).unwrap();
 
@@ -68,7 +68,7 @@ fn keepalive_ref_pins_the_snapshot_commit() {
 fn re_pinning_a_reused_snapshot_is_idempotent() {
     let (dir, repo) = repo_with_initial_commit();
     fs::write(dir.path().join("new.txt"), b"uncommitted\n").unwrap();
-    let oid = snapshot_working_tree(&repo).unwrap();
+    let oid = snapshot(&repo, SnapshotKind::Workdir).unwrap();
     keep_snapshot_ref(&repo, oid).unwrap();
 
     keep_snapshot_ref(&repo, oid).unwrap();
@@ -78,7 +78,7 @@ fn re_pinning_a_reused_snapshot_is_idempotent() {
 fn pruning_removes_the_keepalive_ref() {
     let (dir, repo) = repo_with_initial_commit();
     fs::write(dir.path().join("new.txt"), b"uncommitted\n").unwrap();
-    let oid = snapshot_working_tree(&repo).unwrap();
+    let oid = snapshot(&repo, SnapshotKind::Workdir).unwrap();
     keep_snapshot_ref(&repo, oid).unwrap();
     let name = format!("{SNAPSHOT_REF_PREFIX}{oid}");
 
@@ -94,7 +94,7 @@ fn pruning_removes_the_keepalive_ref() {
 fn pruning_an_unpinned_oid_is_idempotent() {
     let (dir, repo) = repo_with_initial_commit();
     fs::write(dir.path().join("new.txt"), b"uncommitted\n").unwrap();
-    let oid = snapshot_working_tree(&repo).unwrap();
+    let oid = snapshot(&repo, SnapshotKind::Workdir).unwrap();
 
     prune_snapshot_ref(&repo, oid).unwrap();
 }
@@ -106,7 +106,7 @@ fn ignored_file_is_excluded_from_snapshot() {
     fs::write(dir.path().join(".gitignore"), b"secret.txt\n").unwrap();
     fs::write(dir.path().join("secret.txt"), b"do not capture\n").unwrap();
 
-    let oid = snapshot_working_tree(&repo).unwrap();
+    let oid = snapshot(&repo, SnapshotKind::Workdir).unwrap();
 
     assert!(
         !tree_contains(&repo, oid, "secret.txt"),
@@ -128,7 +128,7 @@ fn real_index_is_untouched() {
 
     // Stage nothing extra; just snapshot a dirty workdir.
     fs::write(dir.path().join("new.txt"), b"uncommitted\n").unwrap();
-    snapshot_working_tree(&repo).unwrap();
+    snapshot(&repo, SnapshotKind::Workdir).unwrap();
 
     let after = fs::read(&index_path).expect(".git/index must still exist");
     assert_eq!(
@@ -138,7 +138,7 @@ fn real_index_is_untouched() {
 }
 
 // workdir_tree_oid: two calls on an UNCHANGED workdir return the SAME oid,
-// and it equals the tree of a snapshot_working_tree commit (deterministic).
+// and it equals the tree of a snapshot commit (deterministic).
 #[test]
 fn workdir_tree_oid_is_stable_and_matches_snapshot_tree() {
     let (dir, repo) = repo_with_initial_commit();
@@ -151,7 +151,7 @@ fn workdir_tree_oid_is_stable_and_matches_snapshot_tree() {
         "two calls on an unchanged workdir must return the same tree oid"
     );
 
-    let snap = snapshot_working_tree(&repo).unwrap();
+    let snap = snapshot(&repo, SnapshotKind::Workdir).unwrap();
     let snap_tree = repo.find_commit(snap).unwrap().tree_id();
     assert_eq!(
         first, snap_tree,
@@ -159,58 +159,37 @@ fn workdir_tree_oid_is_stable_and_matches_snapshot_tree() {
     );
 }
 
-// decide_snapshot REUSE: prior is the existing snapshot and the workdir is
-// unchanged → returns (prior, false). Asserts BOTH the not-created flag and
-// that the returned oid IS the prior commit oid (catches a tree-vs-commit mixup).
 #[test]
-fn decide_snapshot_reuses_unchanged_workdir() {
+fn an_unchanged_workdir_keeps_its_snapshot() {
     let (dir, repo) = repo_with_initial_commit();
     fs::write(dir.path().join("new.txt"), b"uncommitted\n").unwrap();
+    let prior = snapshot(&repo, SnapshotKind::Workdir).unwrap();
 
-    let prior = snapshot_working_tree(&repo).unwrap();
-    let (oid, created) = decide_snapshot(&repo, SnapshotKind::Workdir, Some(prior)).unwrap();
+    let now = current(&repo, SnapshotKind::Workdir, Some(prior)).unwrap();
 
-    assert!(
-        !created,
-        "an unchanged workdir must NOT create a new snapshot"
-    );
-    assert_eq!(
-        oid, prior,
-        "reuse must return the prior commit oid unchanged"
-    );
+    assert_eq!(now, prior);
 }
 
-// decide_snapshot CREATE: the workdir changed after the prior snapshot →
-// returns (new_oid, true) with new_oid != prior.
 #[test]
-fn decide_snapshot_creates_on_changed_workdir() {
+fn a_changed_workdir_gets_a_new_snapshot() {
     let (dir, repo) = repo_with_initial_commit();
     fs::write(dir.path().join("new.txt"), b"uncommitted\n").unwrap();
-    let prior = snapshot_working_tree(&repo).unwrap();
-
+    let prior = snapshot(&repo, SnapshotKind::Workdir).unwrap();
     fs::write(dir.path().join("new.txt"), b"changed contents\n").unwrap();
-    let (oid, created) = decide_snapshot(&repo, SnapshotKind::Workdir, Some(prior)).unwrap();
 
-    assert!(created, "a changed workdir must create a new snapshot");
-    assert_ne!(
-        oid, prior,
-        "the new snapshot oid must differ from the prior"
-    );
+    let now = current(&repo, SnapshotKind::Workdir, Some(prior)).unwrap();
+
+    assert_eq!(blob_at(&repo, now, "new.txt"), b"changed contents\n");
 }
 
-// decide_snapshot FIRST snapshot: prior is None → always creates.
 #[test]
-fn decide_snapshot_creates_first_snapshot() {
+fn a_repository_with_no_snapshot_yet_gets_one() {
     let (dir, repo) = repo_with_initial_commit();
     fs::write(dir.path().join("new.txt"), b"uncommitted\n").unwrap();
 
-    let (oid, created) = decide_snapshot(&repo, SnapshotKind::Workdir, None).unwrap();
+    let first = current(&repo, SnapshotKind::Workdir, None).unwrap();
 
-    assert!(created, "first snapshot (prior=None) must create");
-    assert!(
-        tree_contains(&repo, oid, "new.txt"),
-        "the first snapshot must reflect the workdir"
-    );
+    assert!(tree_contains(&repo, first, "new.txt"));
 }
 
 // Test D: a freshly init'd repo with zero commits (unborn HEAD) snapshots
@@ -221,7 +200,7 @@ fn unborn_head_snapshots_without_parent() {
     let repo = git2::Repository::init(dir.path()).unwrap();
     fs::write(dir.path().join("first.txt"), b"hello\n").unwrap();
 
-    let oid = snapshot_working_tree(&repo).unwrap();
+    let oid = snapshot(&repo, SnapshotKind::Workdir).unwrap();
 
     let commit = repo.find_commit(oid).unwrap();
     assert_eq!(
@@ -280,9 +259,8 @@ fn index_snapshot_captures_staged_not_workdir() {
     );
 }
 
-// decide_snapshot(Index) reuses when the index is unchanged.
 #[test]
-fn decide_snapshot_index_reuses_when_index_unchanged() {
+fn an_unchanged_index_keeps_its_snapshot() {
     let (dir, repo) = repo_with_initial_commit();
     fs::write(dir.path().join("committed.txt"), b"staged\n").unwrap();
     {
@@ -292,15 +270,15 @@ fn decide_snapshot_index_reuses_when_index_unchanged() {
     }
     let prior = snapshot(&repo, SnapshotKind::Index).unwrap();
 
-    let (oid, created) = decide_snapshot(&repo, SnapshotKind::Index, Some(prior)).unwrap();
-    assert_eq!(oid, prior, "unchanged index must reuse the prior snapshot");
-    assert!(!created, "reuse must not create a new commit");
+    let now = current(&repo, SnapshotKind::Index, Some(prior)).unwrap();
+
+    assert_eq!(now, prior);
 }
 
 #[test]
 fn a_snapshot_commit_carries_the_snapshot_author() {
     let (_dir, repo) = repo_with_initial_commit();
-    let oid = snapshot_working_tree(&repo).unwrap();
+    let oid = snapshot(&repo, SnapshotKind::Workdir).unwrap();
 
     assert!(carries_snapshot_author(&repo.find_commit(oid).unwrap()));
 }

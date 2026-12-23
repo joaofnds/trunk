@@ -2419,15 +2419,13 @@ fn thread_json_reads_the_same_once_the_app_has_shown_its_reply() {
 /// A published review holding one thread anchored to a fresh workdir snapshot
 /// of an edited `a.txt`. Returns the review id and the snapshot oid.
 fn a_published_thread_on_uncommitted_work(ctx: &TestContext) -> (String, String) {
-    use trunk_lib::commands::review::ensure_review_snapshot_inner;
     use trunk_review::snapshot::SnapshotKind;
+    use trunk_review::snapshot_pins;
 
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let (_, published) = seed_reviews(ctx);
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let snapshot =
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 500)
-            .unwrap();
+    let snapshot = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 500).unwrap();
 
     store
         .write(|tx| {
@@ -2462,9 +2460,9 @@ fn a_published_thread_on_uncommitted_work(ctx: &TestContext) -> (String, String)
 /// the flag: nothing wrote `stale`, so no poll could ever see it differ.
 #[test]
 fn watch_json_reports_a_thread_going_stale() {
-    use trunk_lib::commands::review::ensure_review_snapshot_inner;
     use trunk_review::reviewdb::stale;
     use trunk_review::snapshot::SnapshotKind;
+    use trunk_review::snapshot_pins;
 
     let ctx = TestContext::builder()
         .with_file("a.txt", "one")
@@ -2478,8 +2476,7 @@ fn watch_json_reports_a_thread_going_stale() {
     std::fs::write(ctx.repo_path().join("a.txt"), "edited again").unwrap();
     {
         let store = reviewdb::open(ctx.data_dir()).unwrap();
-        ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 700)
-            .unwrap();
+        snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 700).unwrap();
         let changed = stale::recompute(&store, &canonical).unwrap();
         assert_eq!(changed, 1, "the thread on {snapshot} must have gone stale");
     }
@@ -2493,9 +2490,9 @@ fn watch_json_reports_a_thread_going_stale() {
 #[test]
 #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn watch_json_reports_a_review_going_stale_with_its_last_open_thread() {
-    use trunk_lib::commands::review::ensure_review_snapshot_inner;
     use trunk_review::reviewdb::stale;
     use trunk_review::snapshot::SnapshotKind;
+    use trunk_review::snapshot_pins;
 
     let ctx = TestContext::builder()
         .with_file("a.txt", "one")
@@ -2528,8 +2525,7 @@ fn watch_json_reports_a_review_going_stale_with_its_last_open_thread() {
     let watch = WatchChild::spawn_json(&ctx);
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edited again").unwrap();
-    ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 700)
-        .unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 700).unwrap();
     stale::recompute(&store, &canonical).unwrap();
     let events = [watch.next_event(), watch.next_event()];
 

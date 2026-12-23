@@ -55,6 +55,8 @@ export type RevSpec = { "type": "workingTree" } | { "type": "index" } | { "type"
 
 export type ShownHunk = { old_start: number, fingerprint: string, };
 
+export type SnapshotKind = "workdir" | "index";
+
 export type TagName = string;
 
 export type WorktreeRemoval = { name: string, path: string, go_ahead: boolean, };
@@ -105,7 +107,7 @@ export interface CommandArguments {
 	edit_reply: { path: string; id: string; text: string };
 	edit_thread: { path: string; id: string; text: string };
 	enclosing_repository: { path: string };
-	ensure_review_snapshot: { path: string; kind: string };
+	ensure_review_snapshot: { path: string; kind: SnapshotKind };
 	fast_forward_to: { path: string; targetOid: CommitId };
 	file_history: { path: string; commit: CommitId; filePath: GitPath; skip: number };
 	file_history_starts: { path: string; side: RevSpec; filePath: GitPath };

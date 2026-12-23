@@ -6,7 +6,7 @@ use trunk_git::error::TrunkError;
 use trunk_review::reviewdb::{Store, now_secs, reviews};
 
 use super::repo_reviews::RepoReviews;
-use super::snapshot_pins::{report_sweep, sweep_unanchored_pins};
+use super::snapshot_pins::sweep;
 
 /// # Errors
 ///
@@ -188,9 +188,8 @@ pub async fn delete_review<R: Runtime>(
     repo_reviews
         .change(move |store, repo| {
             store.write(|tx| reviews::delete(tx, repo, &review_id))?;
-            // The deleted threads were what kept their snapshots' pins. The review is
-            // gone by now, so a sweep that fails is reported and not answered.
-            report_sweep(sweep_unanchored_pins(store, repo, &path, now_secs()), repo);
+            // The deleted threads were what kept their snapshots' pins.
+            sweep(store, repo);
 
             Ok(())
         })

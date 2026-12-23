@@ -8,9 +8,12 @@
 //! with no new Source/Side variant.
 
 use std::path::Path;
+
+use serde::Deserialize;
 use trunk_git::commit;
 use trunk_git::diff::is_head_unborn;
 use trunk_git::error::TrunkError;
+use ts_rs::TS;
 
 /// Build the current working-tree TREE (staged + unstaged + untracked-not-ignored)
 /// and write it to the ODB, returning its Oid — WITHOUT creating a commit and
@@ -24,7 +27,7 @@ use trunk_git::error::TrunkError;
 /// call `index.write()`, so the user's real index is byte-for-byte untouched.
 ///
 /// Deterministic by construction: two calls on an unchanged workdir produce the
-/// same tree content → the same Oid. This is what lets `decide_snapshot` reuse a
+/// same tree content → the same Oid. This is what lets `current` reuse a
 /// prior snapshot whose commit tree equals the current workdir tree.
 ///
 /// # Errors
@@ -111,7 +114,8 @@ pub fn index_tree_oid(repo: &git2::Repository) -> Result<git2::Oid, TrunkError> 
 
 /// Which tree a review snapshot captures. `Workdir` = HEAD→working tree (the
 /// unstaged diff's New side); `Index` = HEAD→index (the staged diff's New side).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
 pub enum SnapshotKind {
     Workdir,
     Index,
@@ -134,36 +138,26 @@ impl SnapshotKind {
     }
 }
 
-/// Get-or-create a review snapshot for a session.
-///
-/// Returns `(oid, created)`:
-/// - When `prior` is `Some` and its COMMIT TREE equals the current tree for `kind`,
-///   nothing changed → reuse, `(prior, false)`. The comparison is tree-vs-tree:
-///   `kind.tree_oid(repo)` against `repo.find_commit(prior)?.tree_id()`. `prior` is
-///   a COMMIT oid, never compared against the tree oid directly.
-/// - Otherwise (changed tree, `prior` is `None`, or the repository no longer
-///   holds `prior`, as after a gc or a rebuild at the same path) create a fresh
-///   snapshot commit → `(new_oid, true)`.
+/// A snapshot of what the repository holds now for `kind`: `prior` when its tree is still
+/// the current one, else a new commit, as when git collected `prior`.
 ///
 /// # Errors
 ///
-/// Returns the git error when the current tree will not build, `prior` is
-/// present and will not read, or a fresh snapshot will not write.
-pub fn decide_snapshot(
+/// Returns the git error when the current tree will not build, `prior` will not read, or
+/// a new snapshot will not write.
+pub fn current(
     repo: &git2::Repository,
     kind: SnapshotKind,
     prior: Option<git2::Oid>,
-) -> Result<(git2::Oid, bool), TrunkError> {
+) -> Result<git2::Oid, TrunkError> {
     let current_tree = kind.tree_oid(repo)?;
-    if let Some(prior_oid) = prior {
-        let kept = commit::find(repo, prior_oid)?;
-        if kept.is_some_and(|commit| commit.tree_id() == current_tree) {
-            return Ok((prior_oid, false));
-        }
+    if let Some(prior) = prior
+        && commit::find(repo, prior)?.is_some_and(|kept| kept.tree_id() == current_tree)
+    {
+        return Ok(prior);
     }
 
-    let new_oid = snapshot(repo, kind)?;
-    Ok((new_oid, true))
+    snapshot(repo, kind)
 }
 
 /// Snapshot the tree for `kind` into a dangling commit (parent = HEAD) and return
@@ -232,16 +226,6 @@ pub(crate) fn carries_snapshot_author(commit: &git2::Commit<'_>) -> bool {
     author.email() == Ok(SNAPSHOT_AUTHOR_EMAIL)
         && author.name() == Ok(SNAPSHOT_AUTHOR_NAME)
         && author.when().seconds() == 0
-}
-
-/// Workdir convenience wrapper (the original entry point; kept for existing
-/// callers and tests).
-///
-/// # Errors
-///
-/// Returns whatever `snapshot` returns for `SnapshotKind::Workdir`.
-pub fn snapshot_working_tree(repo: &git2::Repository) -> Result<git2::Oid, TrunkError> {
-    snapshot(repo, SnapshotKind::Workdir)
 }
 
 /// Ref namespace that pins working-tree review snapshots so `git gc` can't prune them.

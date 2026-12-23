@@ -220,7 +220,7 @@ pub async fn list_threads<R: Runtime>(
     RepoReviews::open(&activity, &app, &path)
         .await?
         .run(move |store, repo| {
-            sweep_once(store, repo, &path, &swept_repos);
+            sweep_once(store, repo, &swept_repos);
             list_threads_inner(store, repo, review_id.as_deref())
         })
         .await

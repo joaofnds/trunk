@@ -6,8 +6,9 @@ use tauri::{Listener, Manager};
 use trunk_git::environment::Environment;
 use trunk_git::error::TrunkError;
 use trunk_lib::commands::review::{
-    RenderedThread, add_reply, add_thread, follow_on_publication, follow_rewritten_commits,
-    list_threads, mark_replies_seen, refresh_thread_ref_staleness, refresh_thread_staleness,
+    RenderedThread, add_reply, add_thread, delete_review, follow_on_publication,
+    follow_rewritten_commits, list_threads, mark_replies_seen, refresh_thread_ref_staleness,
+    refresh_thread_staleness,
 };
 use trunk_lib::state::{
     CommitCache, GraphCache, GraphRebuild, RefVisibilityState, RepoState, ReviewStoreState,
@@ -90,6 +91,18 @@ impl ReviewDriver<'_> {
             thread_id.to_string(),
             text.to_string(),
             Delivery::Send,
+            self.app.handle().clone(),
+        ))
+    }
+
+    pub fn delete_review(&self, review_id: &str) -> Result<(), TrunkError> {
+        tauri::async_runtime::block_on(delete_review(
+            self.app
+                .state::<trunk_lib::activity::ActivityState>()
+                .acquire()
+                .unwrap(),
+            self.ctx.path().to_string(),
+            review_id.to_string(),
             self.app.handle().clone(),
         ))
     }
