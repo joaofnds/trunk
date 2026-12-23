@@ -4,22 +4,14 @@ import { type ComponentProps, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeClipboard } from "../../../tests/app/fakes/clipboard.js";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
+import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import type { Anchor, FileDiff } from "../../lib/command-replies.js";
 import { buildDiffAnchor } from "../../lib/diff-anchor.js";
-import type { CommandName } from "../../lib/invoke.js";
-import { safeInvoke } from "../../lib/invoke.js";
 import { ReviewComposerSession } from "../../lib/review-composer.svelte.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
 import { _resetToasts, toasts } from "../../lib/toast.svelte.js";
 import CommentComposer from "./CommentComposer.svelte";
-
-vi.mock("../../lib/invoke.js", async (importActual) => ({
-	...(await importActual<typeof import("../../lib/invoke.js")>()),
-	safeInvoke: vi.fn().mockResolvedValue(undefined),
-}));
-
-const mockedInvoke = vi.mocked(safeInvoke);
 
 // A Modified file whose hunk holds context + add + delete lines. The selection
 // fixtures below pick line indices into this hunk.
@@ -86,10 +78,18 @@ async function flush() {
 	await tick();
 }
 
+let host: RepositoryReadHost;
+
 describe("CommentComposer", () => {
 	beforeEach(() => {
-		mockedInvoke.mockReset();
-		mockedInvoke.mockResolvedValue(undefined);
+		host = RepositoryReadHost.untilTestEnds();
+		host.accepts(
+			"get_draft",
+			"save_draft",
+			"delete_draft",
+			"add_thread",
+			"add_current_file_thread",
+		);
 		_resetToasts();
 	});
 
@@ -142,11 +142,7 @@ describe("CommentComposer", () => {
 			anchor: Anchor | null = draftAnchor,
 			wholeFile = false,
 		) {
-			mockedInvoke.mockImplementation((cmd) =>
-				cmd === "get_draft"
-					? Promise.resolve({ text, anchor, whole_file: wholeFile })
-					: Promise.resolve(undefined),
-			);
+			host.seedResponse("get_draft", { text, anchor, whole_file: wholeFile });
 		}
 
 		it("restores the autosaved draft into the textarea", async () => {
@@ -168,13 +164,10 @@ describe("CommentComposer", () => {
 			await fireEvent.click(screen.getByText("Cancel"));
 			await flush();
 
-			expect(mockedInvoke.mock.calls.map((c) => c[0] as string)).toContain(
-				"delete_draft",
-			);
+			expect(host.commands).toContain("delete_draft");
 		});
 
 		it("leaves the textarea empty when the repo has no draft", async () => {
-			mockedInvoke.mockResolvedValue(null);
 			renderComposer();
 
 			await flush();
@@ -367,7 +360,7 @@ describe("CommentComposer", () => {
 		await fireEvent.keyDown(textarea, { key: "Enter", ...modifier });
 		await flush();
 
-		expect(mockedInvoke.mock.calls.map((c) => c[0])).toContain("add_thread");
+		expect(host.commands).toContain("add_thread");
 	});
 
 	it("keeps a plain Enter for a new line in the comment", async () => {
@@ -378,9 +371,7 @@ describe("CommentComposer", () => {
 		await fireEvent.keyDown(textarea, { key: "Enter" });
 		await flush();
 
-		expect(mockedInvoke.mock.calls.map((c) => c[0])).not.toContain(
-			"add_thread",
-		);
+		expect(host.commands).not.toContain("add_thread");
 	});
 
 	it.each([
@@ -426,9 +417,7 @@ describe("CommentComposer", () => {
 		await fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
 
 		expect(screen.getByRole("button", { name: "Add comment" })).toBeDisabled();
-		expect(mockedInvoke.mock.calls.map((call) => call[0])).not.toContain(
-			"add_thread",
-		);
+		expect(host.commands).not.toContain("add_thread");
 		expect(onclose).not.toHaveBeenCalled();
 	});
 
@@ -454,9 +443,7 @@ describe("CommentComposer", () => {
 		expect(submit).toBeDisabled();
 		await fireEvent.click(submit);
 
-		expect(mockedInvoke.mock.calls.map((call) => call[0])).not.toContain(
-			"add_thread",
-		);
+		expect(host.commands).not.toContain("add_thread");
 		expect(onclose).not.toHaveBeenCalled();
 	});
 
@@ -475,18 +462,14 @@ describe("CommentComposer", () => {
 		await fireEvent.input(textarea, { target: { value: "draft text" } });
 
 		// Before the debounce fires, no draft invoke.
-		expect(
-			mockedInvoke.mock.calls.filter((c) => c[0] === "save_draft"),
-		).toHaveLength(0);
+		expect(host.sent("save_draft")).toHaveLength(0);
 
 		await vi.advanceTimersByTimeAsync(300);
 		await tick();
 
-		const draftCalls = mockedInvoke.mock.calls.filter(
-			(c) => c[0] === "save_draft",
-		);
+		const draftCalls = host.sent("save_draft");
 		expect(draftCalls).toHaveLength(1);
-		const args = draftCalls[0][1] as {
+		const args = draftCalls[0] as {
 			path: string;
 			text: string;
 			anchor: { side: string; start_line: number; end_line: number };
@@ -499,8 +482,7 @@ describe("CommentComposer", () => {
 
 	describe("delivery", () => {
 		function deliveryOf(): unknown {
-			const call = mockedInvoke.mock.calls.find((c) => c[0] === "add_thread");
-			return (call?.[1] as { delivery?: unknown } | undefined)?.delivery;
+			return host.sent("add_thread")[0]?.delivery;
 		}
 
 		async function type(text: string) {
@@ -586,11 +568,9 @@ describe("CommentComposer", () => {
 		await fireEvent.click(submit);
 		await flush();
 
-		const addCalls = mockedInvoke.mock.calls.filter(
-			(c) => c[0] === "add_thread",
-		);
+		const addCalls = host.sent("add_thread");
 		expect(addCalls).toHaveLength(1);
-		const args = addCalls[0][1] as {
+		const args = addCalls[0] as {
 			path: string;
 			text: string;
 			anchor: { commit_oid: string; side: string; start_line: number };
@@ -607,14 +587,7 @@ describe("CommentComposer", () => {
 	});
 
 	it("keeps a pending submit busy when the composer remounts", async () => {
-		let releaseSubmit!: () => void;
-		mockedInvoke.mockImplementation((command) =>
-			command === "add_thread"
-				? new Promise<void>((resolve) => {
-						releaseSubmit = resolve;
-					})
-				: Promise.resolve(undefined),
-		);
+		const submit = host.holdNextReply("add_thread");
 		const session = new ReviewComposerSession();
 		const props = {
 			captured: onLines(1, 2),
@@ -639,22 +612,16 @@ describe("CommentComposer", () => {
 		);
 
 		await fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
-		expect(
-			mockedInvoke.mock.calls.filter((call) => call[0] === "add_thread"),
-		).toHaveLength(1);
+		expect(host.sent("add_thread")).toHaveLength(1);
 
-		releaseSubmit();
+		submit.release(null);
 		await flush();
 		expect(session.submitting).toBe(false);
 		view.unmount();
 	});
 
 	it("keeps a pending batch busy on Start a batch when the composer remounts", async () => {
-		mockedInvoke.mockImplementation((command) =>
-			command === "add_thread"
-				? new Promise<void>(() => {})
-				: Promise.resolve(undefined),
-		);
+		host.holdNextReply("add_thread");
 		const session = new ReviewComposerSession();
 		const props = {
 			captured: onLines(1, 2),
@@ -681,11 +648,7 @@ describe("CommentComposer", () => {
 	});
 
 	it("holds Cancel busy, not submit, while the draft is discarded", async () => {
-		mockedInvoke.mockImplementation((command) =>
-			command === "delete_draft"
-				? new Promise<void>(() => {})
-				: Promise.resolve(undefined),
-		);
+		host.holdNextReply("delete_draft");
 		render(CommentComposer, {
 			props: {
 				captured: onLines(1),
@@ -713,19 +676,9 @@ describe("CommentComposer", () => {
 	// back the draft the user just gave up, so both wait for it to settle.
 	describe("with an autosave in flight", () => {
 		function holdSaveDraft() {
-			let release = () => {};
-			mockedInvoke.mockImplementation((cmd) =>
-				cmd === "save_draft"
-					? new Promise<undefined>((resolve) => {
-							release = () => resolve(undefined);
-						})
-					: Promise.resolve(undefined),
-			);
-			return () => release();
-		}
+			const save = host.holdNextReply("save_draft");
 
-		function commands() {
-			return mockedInvoke.mock.calls.map((c) => c[0]);
+			return () => save.release(null);
 		}
 
 		async function typeAndFireTheAutosave(scheduler: FakeScheduler) {
@@ -735,7 +688,7 @@ describe("CommentComposer", () => {
 			});
 			scheduler.flush();
 			await tick();
-			expect(commands()).toContain("save_draft");
+			expect(host.commands).toContain("save_draft");
 		}
 
 		it("cancel deletes the draft only once the save has settled", async () => {
@@ -746,12 +699,12 @@ describe("CommentComposer", () => {
 
 			await fireEvent.click(screen.getByText("Cancel"));
 			await tick();
-			expect(commands()).not.toContain("delete_draft");
+			expect(host.commands).not.toContain("delete_draft");
 
 			releaseSave();
 			await flush();
 
-			expect(commands()).toContain("delete_draft");
+			expect(host.commands).toContain("delete_draft");
 		});
 
 		it("submit adds the thread only once the save has settled", async () => {
@@ -764,21 +717,20 @@ describe("CommentComposer", () => {
 				screen.getByRole("button", { name: "Add comment" }),
 			);
 			await tick();
-			expect(commands()).not.toContain("add_thread");
+			expect(host.commands).not.toContain("add_thread");
 
 			releaseSave();
 			await flush();
 
-			expect(commands()).toContain("add_thread");
+			expect(host.commands).toContain("add_thread");
 		});
 	});
 
 	it("keeps the draft and reports the failure when add_thread rejects", async () => {
-		mockedInvoke.mockImplementation((cmd) =>
-			cmd === "add_thread"
-				? Promise.reject({ code: "git_error", message: "backend refused" })
-				: Promise.resolve(undefined),
-		);
+		host.refuses("add_thread", {
+			code: "git_error",
+			message: "backend refused",
+		});
 		const onclose = vi.fn();
 		render(CommentComposer, {
 			props: {
@@ -793,7 +745,7 @@ describe("CommentComposer", () => {
 		await fireEvent.input(textarea, { target: { value: "worth keeping" } });
 		await tick();
 		await fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
-		await tick();
+		await flush();
 
 		expect(toasts.items.map((t) => [t.message, t.kind])).toEqual([
 			["backend refused", "error"],
@@ -857,11 +809,9 @@ describe("CommentComposer", () => {
 		await fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
 		await flush();
 
-		const addCalls = mockedInvoke.mock.calls.filter(
-			(c) => c[0] === "add_thread",
-		);
+		const addCalls = host.sent("add_thread");
 		expect(addCalls).toHaveLength(1);
-		const args = addCalls[0][1] as {
+		const args = addCalls[0] as {
 			path: string;
 			text: string;
 			anchor: { source: string; side: string; start_line: number };
@@ -912,16 +862,12 @@ describe("CommentComposer", () => {
 			await tick();
 		}
 
-		function argsOf(command: CommandName) {
-			return mockedInvoke.mock.calls.find((c) => c[0] === command)?.[1];
-		}
-
 		it("sends a comment on the whole file as about the whole file", async () => {
 			await submitComment({
 				captured: { anchor: fileAnchor, cachedExcerpt: "", wholeFile: true },
 			});
 
-			expect(argsOf("add_thread")).toMatchObject({ wholeFile: true });
+			expect(host.sent("add_thread")[0]).toMatchObject({ wholeFile: true });
 		});
 
 		it("sends a comment on lines as about those lines", async () => {
@@ -929,7 +875,7 @@ describe("CommentComposer", () => {
 				captured: { anchor: fileAnchor, cachedExcerpt: "a\nb\nc" },
 			});
 
-			expect(argsOf("add_thread")).toMatchObject({ wholeFile: false });
+			expect(host.sent("add_thread")[0]).toMatchObject({ wholeFile: false });
 		});
 
 		it("sends a comment on the whole current file as about the whole file", async () => {
@@ -938,7 +884,7 @@ describe("CommentComposer", () => {
 				currentFile: { filePath: "src/main.ts", startLine: 1, endLine: 3 },
 			});
 
-			expect(argsOf("add_current_file_thread")).toMatchObject({
+			expect(host.sent("add_current_file_thread")[0]).toMatchObject({
 				wholeFile: true,
 			});
 		});
@@ -969,18 +915,14 @@ describe("CommentComposer", () => {
 		const textarea = screen.getByRole("textbox") as HTMLTextAreaElement;
 		await fireEvent.input(textarea, { target: { value: "draft full file" } });
 
-		expect(
-			mockedInvoke.mock.calls.filter((c) => c[0] === "save_draft"),
-		).toHaveLength(0);
+		expect(host.sent("save_draft")).toHaveLength(0);
 
 		await vi.advanceTimersByTimeAsync(300);
 		await tick();
 
-		const draftCalls = mockedInvoke.mock.calls.filter(
-			(c) => c[0] === "save_draft",
-		);
+		const draftCalls = host.sent("save_draft");
 		expect(draftCalls).toHaveLength(1);
-		const args = draftCalls[0][1] as {
+		const args = draftCalls[0] as {
 			path: string;
 			text: string;
 			anchor: { source: string; start_line: number };
@@ -1019,8 +961,8 @@ describe("CommentComposer", () => {
 		await vi.advanceTimersByTimeAsync(300);
 		await tick();
 
-		const saved = mockedInvoke.mock.calls.find((c) => c[0] === "save_draft");
-		expect(saved?.[1]).toMatchObject({ wholeFile: true });
+		const saved = host.sent("save_draft")[0];
+		expect(saved).toMatchObject({ wholeFile: true });
 	});
 
 	it("never saves the draft once the composer is gone", async () => {
@@ -1035,8 +977,6 @@ describe("CommentComposer", () => {
 		scheduler.flush();
 		await tick();
 
-		expect(
-			mockedInvoke.mock.calls.filter((c) => c[0] === "save_draft"),
-		).toHaveLength(0);
+		expect(host.sent("save_draft")).toHaveLength(0);
 	});
 });

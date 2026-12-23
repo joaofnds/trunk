@@ -1,21 +1,16 @@
+import { setImmediate } from "node:timers/promises";
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
-import { safeInvoke } from "../../lib/invoke.js";
-import type { Markup } from "../../lib/markup.js";
+import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import type { CommentAction } from "../../lib/review-composer.svelte.js";
 import CommentEditor from "./CommentEditor.svelte";
 
-vi.mock("../../lib/invoke.js", async () => {
-	const actual = await vi.importActual<typeof import("../../lib/invoke.js")>(
-		"../../lib/invoke.js",
-	);
-	return { ...actual, safeInvoke: vi.fn() };
-});
+let host: RepositoryReadHost;
 
 beforeEach(() => {
-	vi.mocked(safeInvoke).mockReset();
+	host = RepositoryReadHost.untilTestEnds();
 });
 
 function renderEditor(
@@ -253,7 +248,8 @@ describe("CommentEditor", () => {
 
 	describe("preview", () => {
 		it("shows the comment as it will render", async () => {
-			vi.mocked(safeInvoke).mockResolvedValueOnce(
+			host.seedResponse(
+				"render_comment_preview",
 				aMarkup("<p><strong>looks good</strong></p>"),
 			);
 			const { field } = renderEditor({ text: "**looks good**" });
@@ -262,19 +258,17 @@ describe("CommentEditor", () => {
 
 			expect(await screen.findByText("looks good")).toBeVisible();
 			expect(field).not.toBeVisible();
-			expect(vi.mocked(safeInvoke).mock.calls).toEqual([
-				["render_comment_preview", { text: "**looks good**" }],
+			expect(host.sent("render_comment_preview")).toEqual([
+				{ text: "**looks good**" },
 			]);
 		});
 
 		it("keeps the current preview when an earlier render arrives late", async () => {
-			let finishFirst!: (html: Markup) => void;
-			const first = new Promise<Markup>((resolve) => {
-				finishFirst = resolve;
-			});
-			vi.mocked(safeInvoke)
-				.mockReturnValueOnce(first)
-				.mockResolvedValueOnce(aMarkup("<p>Second version</p>"));
+			const first = host.holdNextReply("render_comment_preview");
+			host.seedResponse(
+				"render_comment_preview",
+				aMarkup("<p>Second version</p>"),
+			);
 			const { field } = renderEditor({ text: "First version" });
 			await fireEvent.click(screen.getByRole("button", { name: "Preview" }));
 			await fireEvent.click(screen.getByRole("button", { name: "Write" }));
@@ -284,8 +278,8 @@ describe("CommentEditor", () => {
 				await screen.findByText("Second version", { selector: "p" }),
 			).toBeVisible();
 
-			finishFirst(aMarkup("<p>First version</p>"));
-			await first;
+			first.release(aMarkup("<p>First version</p>"));
+			await setImmediate();
 			await tick();
 
 			expect(
@@ -294,7 +288,7 @@ describe("CommentEditor", () => {
 		});
 
 		it("opens on Cmd+Shift+P", async () => {
-			vi.mocked(safeInvoke).mockResolvedValueOnce(aMarkup("<p>looks good</p>"));
+			host.seedResponse("render_comment_preview", aMarkup("<p>looks good</p>"));
 			const { field } = renderEditor({ text: "looks good" });
 
 			await fireEvent.keyDown(field, {
@@ -308,7 +302,7 @@ describe("CommentEditor", () => {
 		});
 
 		it("goes back to writing with the field focused", async () => {
-			vi.mocked(safeInvoke).mockResolvedValueOnce(aMarkup("<p>looks good</p>"));
+			host.seedResponse("render_comment_preview", aMarkup("<p>looks good</p>"));
 			const { field } = renderEditor({ text: "looks good" });
 			await fireEvent.click(screen.getByRole("button", { name: "Preview" }));
 			await screen.findByText("looks good");
@@ -339,7 +333,7 @@ describe("CommentEditor", () => {
 			await fireEvent.click(screen.getByRole("button", { name: "Preview" }));
 
 			expect(screen.getByText("Nothing to preview")).toBeVisible();
-			expect(vi.mocked(safeInvoke)).not.toHaveBeenCalled();
+			expect(host.requests).toEqual([]);
 		});
 	});
 

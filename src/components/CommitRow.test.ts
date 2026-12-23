@@ -1,10 +1,8 @@
-import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import CommitRow from "./CommitRow.svelte";
-import "../__tests__/helpers/tauri-mock";
 import { makeCommit } from "../__tests__/helpers/factories";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import {
 	layOutText,
 	restoreTextLayout,
@@ -13,11 +11,7 @@ import type { ColumnVisibility } from "../lib/column-visibility.js";
 import { exactLabel } from "../lib/relative-time.js";
 import { SHOW_DELAY_MS } from "../lib/tooltip.js";
 import type { WipStats } from "../lib/types";
-
-vi.mock("../lib/toast.svelte.js", () => ({ showToast: vi.fn() }));
-vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({
-	writeText: vi.fn().mockResolvedValue(undefined),
-}));
+import CommitRow from "./CommitRow.svelte";
 
 const allVisible: ColumnVisibility = {
 	ref: true,
@@ -283,9 +277,9 @@ describe("CommitRow", () => {
 	});
 
 	describe("clicking the SHA", () => {
+		let host: RepositoryReadHost;
 		beforeEach(() => {
-			vi.mocked(writeText).mockClear();
-			vi.mocked(writeText).mockResolvedValue(undefined);
+			host = RepositoryReadHost.untilTestEnds();
 		});
 
 		it("copies the full oid, not the short oid", async () => {
@@ -299,7 +293,7 @@ describe("CommitRow", () => {
 
 			await fireEvent.click(screen.getByTitle("Copy SHA"));
 
-			expect(vi.mocked(writeText)).toHaveBeenCalledWith("abc1234567");
+			expect(host.clipboard.text).toBe("abc1234567");
 		});
 
 		it("does not select the commit", async () => {

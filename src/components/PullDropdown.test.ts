@@ -1,24 +1,15 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
-import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
-import PullDropdown from "./PullDropdown.svelte";
-import "../__tests__/helpers/tauri-mock";
-import { safeInvoke } from "../lib/invoke.js";
+import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { createRemoteState } from "../lib/remote-state.svelte";
-import { showToast } from "../lib/toast.svelte.js";
+import { _resetToasts, toasts } from "../lib/toast.svelte.js";
+import PullDropdown from "./PullDropdown.svelte";
 
-vi.mock("../lib/invoke.js", async (importActual) => ({
-	...(await importActual<typeof import("../lib/invoke.js")>()),
-	safeInvoke: vi.fn(),
-}));
-vi.mock("../lib/toast.svelte.js", () => ({ showToast: vi.fn() }));
-
-const mockInvoke = vi.mocked(safeInvoke);
-const mockToast = vi.mocked(showToast);
+let host: RepositoryReadHost;
 
 beforeEach(() => {
-	mockInvoke.mockReset();
-	mockInvoke.mockResolvedValue(undefined);
-	mockToast.mockReset();
+	host = RepositoryReadHost.untilTestEnds();
+	_resetToasts();
 });
 
 describe("PullDropdown", () => {
@@ -155,7 +146,7 @@ describe("PullDropdown", () => {
 
 	describe("when a remote operation fails", () => {
 		it("records the failure on remoteState without an auto-dismissing toast", async () => {
-			mockInvoke.mockRejectedValue({
+			host.refuses("git_fetch", {
 				code: "non_fast_forward",
 				message: "rejected",
 			});
@@ -180,7 +171,7 @@ describe("PullDropdown", () => {
 					message: "rejected",
 				}),
 			);
-			expect(mockToast).not.toHaveBeenCalled();
+			expect(toasts.items).toEqual([]);
 		});
 	});
 });

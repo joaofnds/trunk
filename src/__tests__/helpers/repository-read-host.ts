@@ -37,6 +37,8 @@ const SHARING_OFF: SharingState = {
 	cutAfterSeconds: 60,
 };
 
+type Answer = (args: Record<string, unknown>) => unknown;
+
 interface HeldReply {
 	entered: Promise<Record<string, unknown>>;
 	release(value: unknown): void;
@@ -55,7 +57,7 @@ export class RepositoryReadHost implements HostChannel {
 		args: Record<string, unknown>;
 	}> = [];
 	private readonly responses = new Map<SentCommand, unknown>();
-	private readonly refusals = new Map<SentCommand, TrunkError>();
+	private readonly answerers = new Map<SentCommand, Answer>();
 	private readonly unanswered = new Set<SentCommand>();
 	private graph: GraphResponse | undefined;
 	private readonly barriers = new Map<SentCommand, ReplyBarrier[]>();
@@ -65,6 +67,7 @@ export class RepositoryReadHost implements HostChannel {
 	private readonly transport = new TauriInternals(this);
 	readonly contextMenu = new FakeMenu(this.transport);
 	readonly dialog = new FakeDialog();
+	readonly clipboard = new FakeClipboard();
 	readonly opener = new FakeOpener();
 
 	/** A host that answers every command the window sends until the test ends. */
@@ -84,7 +87,7 @@ export class RepositoryReadHost implements HostChannel {
 			this.contextMenu,
 			this.contextMenu.resourceHandles,
 			this.dialog,
-			new FakeClipboard(),
+			this.clipboard,
 			this.opener,
 		]);
 		this.transport.install();
@@ -103,12 +106,13 @@ export class RepositoryReadHost implements HostChannel {
 	reset(): void {
 		this.preferences.clear();
 		this.responses.clear();
-		this.refusals.clear();
+		this.answerers.clear();
 		this.graph = undefined;
 		this.barriers.clear();
 		this.registrations.clear();
 		this.requests.length = 0;
 		this.dialog.reset();
+		this.clipboard.reset();
 		this.opener.reset();
 	}
 
@@ -121,7 +125,7 @@ export class RepositoryReadHost implements HostChannel {
 	}
 
 	seedResponse(command: SentCommand, response: unknown): void {
-		this.refusals.delete(command);
+		this.answerers.delete(command);
 		this.responses.set(command, response);
 	}
 
@@ -132,7 +136,19 @@ export class RepositoryReadHost implements HostChannel {
 
 	/** Every call of `command` from now on fails with `error`. */
 	refuses(command: SentCommand, error: TrunkError): void {
-		this.refusals.set(command, error);
+		this.answers(command, () => {
+			throw error;
+		});
+	}
+
+	/** Works out the answer to each call of `command` from now on. */
+	answers(command: SentCommand, answer: Answer): void {
+		this.answerers.set(command, answer);
+	}
+
+	/** Every command sent, oldest first. */
+	get commands(): readonly SentCommand[] {
+		return this.requests.map(({ cmd }) => cmd);
 	}
 
 	/** What each call of `command` carried, oldest first. */
@@ -217,9 +233,6 @@ export class RepositoryReadHost implements HostChannel {
 		cmd: SentCommand,
 		args: Record<string, unknown>,
 	): Promise<unknown> {
-		const refusal = this.refusals.get(cmd);
-		if (refusal) throw refusal;
-
 		const queued = this.barriers.get(cmd);
 		if (queued) {
 			const index = queued.findIndex((barrier) => barrier.matches(args));
@@ -228,6 +241,9 @@ export class RepositoryReadHost implements HostChannel {
 				return barrier.wait(args);
 			}
 		}
+		const answerer = this.answerers.get(cmd);
+		if (answerer) return answerer(args);
+
 		if (
 			(cmd === "get_commit_graph" || cmd === "refresh_commit_graph") &&
 			this.graph &&

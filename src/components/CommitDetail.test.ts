@@ -1,9 +1,10 @@
-import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { reportWidthOf } from "../__tests__/helpers/fake-resize-observer.js";
 import { createFakeReviewComments } from "../__tests__/helpers/fake-review-comments.svelte.js";
 import { aMarkup } from "../__tests__/helpers/markup.js";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
+import { uncountedReview } from "../__tests__/helpers/review-props.js";
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
 import type {
 	CommitDetail,
@@ -12,31 +13,8 @@ import type {
 	Thread,
 } from "../lib/command-replies.js";
 import { BODY_CLAMP_LINES } from "../lib/commit-body-clamp.js";
-import type { CommandName } from "../lib/invoke.js";
-import { safeInvoke } from "../lib/invoke.js";
 import type { ReviewTally } from "../lib/types.js";
 import CommitDetailComponent from "./CommitDetail.svelte";
-
-// Shared Tauri mock
-import "../__tests__/helpers/tauri-mock";
-import { uncountedReview } from "../__tests__/helpers/review-props.js";
-
-vi.mock("../lib/toast.svelte.js", () => ({ showToast: vi.fn() }));
-vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({
-	writeText: vi.fn().mockResolvedValue(undefined),
-}));
-
-// Command-aware safeInvoke dispatcher, matching ReviewPanel.test.ts's pattern:
-// the four migrated thread actions route through safeInvoke, so asserting on
-// it exercises the real review-comment-actions.ts wiring instead of a mock on
-// a module this project owns.
-vi.mock("../lib/invoke.js", async () => {
-	const actual =
-		await vi.importActual<typeof import("../lib/invoke.js")>(
-			"../lib/invoke.js",
-		);
-	return { ...actual, safeInvoke: vi.fn() };
-});
 
 const detail: CommitDetail = {
 	oid: "abc123def456",
@@ -79,8 +57,17 @@ const fileDiffs: FileDiff[] = [
 	},
 ];
 
+let host: RepositoryReadHost;
+
 beforeEach(() => {
-	vi.clearAllMocks();
+	host = RepositoryReadHost.untilTestEnds();
+	host.accepts(
+		"add_commit_thread",
+		"add_reply",
+		"edit_reply",
+		"delete_reply",
+		"set_thread_state",
+	);
 });
 
 describe("CommitDetail", () => {
@@ -618,11 +605,6 @@ describe("CommitDetail", () => {
 	});
 
 	describe("clicking a SHA", () => {
-		beforeEach(() => {
-			vi.mocked(writeText).mockClear();
-			vi.mocked(writeText).mockResolvedValue(undefined);
-		});
-
 		it("copies the full commit oid from the toolbar SHA", async () => {
 			render(CommitDetailComponent, {
 				props: {
@@ -637,7 +619,7 @@ describe("CommitDetail", () => {
 
 			await fireEvent.click(screen.getByText("abc123d"));
 
-			expect(vi.mocked(writeText)).toHaveBeenCalledWith("abc123def456");
+			expect(host.clipboard.text).toBe("abc123def456");
 		});
 	});
 
@@ -880,15 +862,6 @@ describe("CommitDetail", () => {
 			commit_oid: detail.oid,
 		});
 
-		function calledCommands(): string[] {
-			return vi.mocked(safeInvoke).mock.calls.map((c) => c[0] as string);
-		}
-
-		function callArgs(cmd: CommandName): Record<string, unknown> | undefined {
-			const call = vi.mocked(safeInvoke).mock.calls.find((c) => c[0] === cmd);
-			return call?.[1] as Record<string, unknown> | undefined;
-		}
-
 		function renderWithThreads(threads: Thread[]) {
 			const reviewComments = createFakeReviewComments();
 			reviewComments.seed({ threads });
@@ -955,7 +928,7 @@ describe("CommitDetail", () => {
 			);
 			await fireEvent.click(screen.getByRole("button", { name: "Add note" }));
 
-			expect(callArgs("add_commit_thread")).toEqual({
+			expect(host.sent("add_commit_thread")[0]).toEqual({
 				path: "/repo",
 				commitOid: detail.oid,
 				text: "on the whole commit",
@@ -970,8 +943,8 @@ describe("CommitDetail", () => {
 			await fireEvent.input(textarea, { target: { value: "reply text" } });
 			await fireEvent.keyDown(textarea, { key: "Enter", metaKey: true });
 
-			expect(calledCommands()).toContain("add_reply");
-			expect(callArgs("add_reply")).toEqual({
+			expect(host.commands).toContain("add_reply");
+			expect(host.sent("add_reply")[0]).toEqual({
 				path: "/repo",
 				threadId: "note-1",
 				text: "reply text",
@@ -984,8 +957,8 @@ describe("CommitDetail", () => {
 
 			await fireEvent.click(screen.getByText("Mark done"));
 
-			expect(calledCommands()).toContain("set_thread_state");
-			expect(callArgs("set_thread_state")).toEqual({
+			expect(host.commands).toContain("set_thread_state");
+			expect(host.sent("set_thread_state")[0]).toEqual({
 				path: "/repo",
 				id: "note-1",
 				next: "done",
@@ -1016,8 +989,8 @@ describe("CommitDetail", () => {
 			await fireEvent.input(textarea, { target: { value: "corrected" } });
 			await fireEvent.click(screen.getByText("Save"));
 
-			expect(calledCommands()).toContain("edit_reply");
-			expect(callArgs("edit_reply")).toEqual({
+			expect(host.commands).toContain("edit_reply");
+			expect(host.sent("edit_reply")[0]).toEqual({
 				path: "/repo",
 				id: "reply-1",
 				text: "corrected",
@@ -1045,8 +1018,8 @@ describe("CommitDetail", () => {
 				screen.getByRole("button", { name: "Delete reply" }),
 			);
 
-			expect(calledCommands()).toContain("delete_reply");
-			expect(callArgs("delete_reply")).toEqual({
+			expect(host.commands).toContain("delete_reply");
+			expect(host.sent("delete_reply")[0]).toEqual({
 				path: "/repo",
 				id: "reply-1",
 			});

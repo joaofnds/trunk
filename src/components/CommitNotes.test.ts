@@ -1,41 +1,15 @@
-import { fireEvent, render, screen } from "@testing-library/svelte";
+import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import { tick } from "svelte";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
-import type { CommandName } from "../lib/invoke.js";
-import { safeInvoke } from "../lib/invoke.js";
 import { ReviewEditorStore } from "../lib/review-editors.svelte.js";
 import { ALL_THREADS } from "../lib/review-filter.js";
-import { showToast } from "../lib/toast.svelte.js";
+import { _resetToasts, toasts } from "../lib/toast.svelte.js";
 import CommitNotes from "./CommitNotes.svelte";
 
-// Shared Tauri mock
-import "../__tests__/helpers/tauri-mock";
-
-vi.mock("../lib/toast.svelte.js", () => ({ showToast: vi.fn() }));
-
-// Command-aware safeInvoke dispatcher, matching CommitDetail.test.ts: the save
-// routes through safeInvoke, so asserting on it exercises the real
-// review-comment-actions.ts wiring instead of mocking a module this project owns.
-vi.mock("../lib/invoke.js", async () => {
-	const actual =
-		await vi.importActual<typeof import("../lib/invoke.js")>(
-			"../lib/invoke.js",
-		);
-	return { ...actual, safeInvoke: vi.fn() };
-});
-
 const commitOid = "abc123def456";
-
-function callCount(cmd: CommandName): number {
-	return vi.mocked(safeInvoke).mock.calls.filter((c) => c[0] === cmd).length;
-}
-
-function callArgs(cmd: CommandName): Record<string, unknown> | undefined {
-	const call = vi.mocked(safeInvoke).mock.calls.find((c) => c[0] === cmd);
-	return call?.[1] as Record<string, unknown> | undefined;
-}
 
 function renderNotes(
 	notes = [] as ReturnType<typeof aThread>[],
@@ -52,8 +26,12 @@ function renderNotes(
 	});
 }
 
+let host: RepositoryReadHost;
+
 beforeEach(() => {
-	vi.resetAllMocks();
+	host = RepositoryReadHost.untilTestEnds();
+	host.accepts("add_commit_thread");
+	_resetToasts();
 });
 
 describe("CommitNotes", () => {
@@ -111,7 +89,7 @@ describe("CommitNotes", () => {
 		await fireEvent.input(textarea, { target: { value: "  a new note  " } });
 		await fireEvent.click(screen.getByRole("button", { name: "Add note" }));
 
-		expect(callArgs("add_commit_thread")).toEqual({
+		expect(host.sent("add_commit_thread")[0]).toEqual({
 			path: "/repo",
 			commitOid,
 			text: "a new note",
@@ -131,7 +109,7 @@ describe("CommitNotes", () => {
 			screen.getByRole("button", { name: "Start a batch" }),
 		);
 
-		expect(callArgs("add_commit_thread")).toEqual({
+		expect(host.sent("add_commit_thread")[0]).toEqual({
 			path: "/repo",
 			commitOid,
 			text: "a new note",
@@ -140,11 +118,7 @@ describe("CommitNotes", () => {
 	});
 
 	it("holds Start a batch busy, not Add note, while a held note saves", async () => {
-		vi.mocked(safeInvoke).mockImplementation((cmd) =>
-			cmd === "add_commit_thread"
-				? new Promise<void>(() => {})
-				: Promise.resolve(undefined),
-		);
+		host.holdNextReply("add_commit_thread");
 		renderNotes();
 		await fireEvent.click(screen.getByText("Add note"));
 		await fireEvent.input(
@@ -173,7 +147,7 @@ describe("CommitNotes", () => {
 
 		await fireEvent.click(screen.getByRole("button", { name: "Add to batch" }));
 
-		expect(callArgs("add_commit_thread")).toEqual({
+		expect(host.sent("add_commit_thread")[0]).toEqual({
 			path: "/repo",
 			commitOid,
 			text: "a new note",
@@ -191,7 +165,7 @@ describe("CommitNotes", () => {
 
 		await fireEvent.keyDown(textarea, { key: "Enter", metaKey: true });
 
-		expect(callArgs("add_commit_thread")).toEqual({
+		expect(host.sent("add_commit_thread")[0]).toEqual({
 			path: "/repo",
 			commitOid,
 			text: "a new note",
@@ -217,9 +191,11 @@ describe("CommitNotes", () => {
 		await fireEvent.input(textarea, { target: { value: "a new note" } });
 		await fireEvent.click(screen.getByRole("button", { name: "Add note" }));
 
-		expect(
-			screen.queryByPlaceholderText("Leave a note on this commit…"),
-		).not.toBeInTheDocument();
+		await waitFor(() =>
+			expect(
+				screen.queryByPlaceholderText("Leave a note on this commit…"),
+			).not.toBeInTheDocument(),
+		);
 	});
 
 	it("keeps the composer open and saves nothing when the text is only whitespace", async () => {
@@ -232,17 +208,12 @@ describe("CommitNotes", () => {
 		await fireEvent.input(textarea, { target: { value: "   " } });
 		await fireEvent.click(screen.getByRole("button", { name: "Add note" }));
 
-		expect(callArgs("add_commit_thread")).toBeUndefined();
+		expect(host.sent("add_commit_thread")).toEqual([]);
 		expect(textarea).toBeInTheDocument();
 	});
 
 	it("saves once when Add note is clicked again while the first save is in flight", async () => {
-		let settleSave = () => {};
-		vi.mocked(safeInvoke).mockReturnValue(
-			new Promise<void>((resolve) => {
-				settleSave = resolve;
-			}),
-		);
+		const save = host.holdNextReply("add_commit_thread");
 		renderNotes();
 
 		await fireEvent.click(screen.getByText("Add note"));
@@ -252,13 +223,13 @@ describe("CommitNotes", () => {
 		);
 		await fireEvent.click(screen.getByRole("button", { name: "Add note" }));
 		await fireEvent.click(screen.getByRole("button", { name: "Add note" }));
-		settleSave();
+		save.release(null);
 
-		expect(callCount("add_commit_thread")).toBe(1);
+		expect(host.count("add_commit_thread")).toBe(1);
 	});
 
 	it("adds a note to another commit while the first note saves", async () => {
-		vi.mocked(safeInvoke).mockReturnValueOnce(new Promise<void>(() => {}));
+		host.holdNextReply("add_commit_thread");
 		const editors = new ReviewEditorStore();
 		const editorDraftFor = (
 			reviewId: string | null,
@@ -281,16 +252,11 @@ describe("CommitNotes", () => {
 		);
 		await fireEvent.click(screen.getByRole("button", { name: "Add note" }));
 
-		expect(callCount("add_commit_thread")).toBe(2);
+		expect(host.count("add_commit_thread")).toBe(2);
 	});
 
 	it("does not clear a replacement commit draft when the first save resolves", async () => {
-		let settleFirst!: () => void;
-		vi.mocked(safeInvoke).mockReturnValueOnce(
-			new Promise<void>((resolve) => {
-				settleFirst = resolve;
-			}),
-		);
+		const firstSave = host.holdNextReply("add_commit_thread");
 		const editors = new ReviewEditorStore();
 		const editorDraftFor = (
 			reviewId: string | null,
@@ -322,7 +288,7 @@ describe("CommitNotes", () => {
 			{ target: { value: "note for replacement commit" } },
 		);
 
-		settleFirst();
+		firstSave.release(null);
 		await tick();
 		expect(
 			screen.getByPlaceholderText("Leave a note on this commit…"),
@@ -330,7 +296,10 @@ describe("CommitNotes", () => {
 	});
 
 	it("reports a refused save and leaves the composed text on screen", async () => {
-		vi.mocked(safeInvoke).mockRejectedValue(new Error("review is published"));
+		host.refuses("add_commit_thread", {
+			code: "archived",
+			message: "review is published",
+		});
 		renderNotes();
 
 		await fireEvent.click(screen.getByText("Add note"));
@@ -340,9 +309,10 @@ describe("CommitNotes", () => {
 		);
 		await fireEvent.click(screen.getByRole("button", { name: "Add note" }));
 
-		expect(vi.mocked(showToast)).toHaveBeenCalledWith(
-			"review is published",
-			"error",
+		await waitFor(() =>
+			expect(toasts.items).toMatchObject([
+				{ kind: "error", message: "review is published" },
+			]),
 		);
 		expect(
 			screen.getByPlaceholderText("Leave a note on this commit…"),
@@ -440,7 +410,7 @@ describe("CommitNotes", () => {
 		);
 		expect(restored).toHaveValue("retained commit note");
 		await fireEvent.click(screen.getByRole("button", { name: "Add note" }));
-		expect(callArgs("add_commit_thread")).toEqual({
+		expect(host.sent("add_commit_thread")[0]).toEqual({
 			path: "/repo",
 			commitOid,
 			text: "retained commit note",

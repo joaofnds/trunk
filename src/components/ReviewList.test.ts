@@ -1,29 +1,15 @@
+import { setImmediate } from "node:timers/promises";
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { createFakeReviewComments } from "../__tests__/helpers/fake-review-comments.svelte.js";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import {
 	aReview,
 	FIXTURE_REVIEW_ID,
 } from "../__tests__/helpers/review-fixture.js";
 import type { Review } from "../lib/command-replies.js";
-import type { CommandName } from "../lib/invoke.js";
-import { safeInvoke } from "../lib/invoke.js";
 import ReviewList from "./ReviewList.svelte";
-
-import "../__tests__/helpers/tauri-mock";
-
-vi.mock("../lib/invoke.js", async () => {
-	const actual =
-		await vi.importActual<typeof import("../lib/invoke.js")>(
-			"../lib/invoke.js",
-		);
-	return { ...actual, safeInvoke: vi.fn() };
-});
-
-vi.mock("../lib/toast.svelte.js", () => ({
-	showToast: vi.fn(),
-}));
 
 const ACTIVE_REVIEW = FIXTURE_REVIEW_ID;
 
@@ -62,25 +48,17 @@ async function renderList() {
 }
 
 async function flush() {
-	await Promise.resolve();
-	await Promise.resolve();
+	await setImmediate();
 	await tick();
 }
 
-function calledCommands(): string[] {
-	return vi.mocked(safeInvoke).mock.calls.map((c) => c[0] as string);
-}
-
-function callArgs(cmd: CommandName): Record<string, unknown> | undefined {
-	const call = vi.mocked(safeInvoke).mock.calls.find((c) => c[0] === cmd);
-	return call?.[1] as Record<string, unknown> | undefined;
-}
+let host: RepositoryReadHost;
 
 beforeEach(() => {
-	vi.clearAllMocks();
+	host = RepositoryReadHost.untilTestEnds();
+	host.seedResponse("create_review", OPEN.id);
+	host.accepts("set_active_review", "delete_review", "rename_review");
 	reviewComments.reset();
-	vi.mocked(safeInvoke).mockReset();
-	vi.mocked(safeInvoke).mockResolvedValue(undefined);
 });
 
 describe("ReviewList", () => {
@@ -158,15 +136,15 @@ describe("ReviewList", () => {
 	it("starts a new review from the list's header and shows it", async () => {
 		seedReviews([aReview()]);
 		await renderList();
-		vi.mocked(safeInvoke).mockImplementation((cmd) =>
-			Promise.resolve(cmd === "create_review" ? OPEN.id : undefined),
-		);
 		reviewComments.seed({ reviews: [aReview(), OPEN] });
 
 		await fireEvent.click(screen.getByRole("button", { name: "New review" }));
 		await flush();
 
-		expect(callArgs("create_review")).toEqual({ path: "/repo", title: null });
+		expect(host.sent("create_review")[0]).toEqual({
+			path: "/repo",
+			title: null,
+		});
 		expect(reviewComments.shownReviewId).toBe(OPEN.id);
 	});
 
@@ -179,9 +157,7 @@ describe("ReviewList", () => {
 		await fireEvent.click(create, { detail: 2 });
 		await flush();
 
-		expect(
-			calledCommands().filter((command) => command === "create_review"),
-		).toHaveLength(1);
+		expect(host.sent("create_review")).toHaveLength(1);
 	});
 
 	it("marks the shown review, and only it, as current", async () => {
@@ -244,7 +220,7 @@ describe("ReviewList", () => {
 		expect(
 			screen.getByRole("button", { name: `Show review ${OPEN.id}` }),
 		).toHaveAttribute("aria-current", "true");
-		expect(calledCommands()).not.toContain("set_active_review");
+		expect(host.commands).not.toContain("set_active_review");
 	});
 
 	it("the radio makes a review the active one", async () => {
@@ -259,7 +235,7 @@ describe("ReviewList", () => {
 		await fireEvent.click(radio);
 		await flush();
 
-		expect(callArgs("set_active_review")).toEqual({
+		expect(host.sent("set_active_review")[0]).toEqual({
 			path: "/repo",
 			reviewId: OPEN.id,
 		});
@@ -277,7 +253,7 @@ describe("ReviewList", () => {
 		await fireEvent.click(radio);
 		await flush();
 
-		expect(calledCommands()).not.toContain("set_active_review");
+		expect(host.commands).not.toContain("set_active_review");
 	});
 
 	it("says where new comments land under the list", async () => {
@@ -372,7 +348,7 @@ describe("ReviewList", () => {
 			expect(confirm).toHaveTextContent(
 				"Delete Auth review and its 2 threads? The agent loses access to it. This can’t be undone.",
 			);
-			expect(calledCommands()).not.toContain("delete_review");
+			expect(host.commands).not.toContain("delete_review");
 		});
 
 		it("says nothing of the agent for an archived review it no longer sees", async () => {
@@ -411,7 +387,7 @@ describe("ReviewList", () => {
 			);
 			await flush();
 
-			expect(callArgs("delete_review")).toEqual({
+			expect(host.sent("delete_review")[0]).toEqual({
 				path: "/repo",
 				reviewId: OPEN.id,
 			});
@@ -426,7 +402,7 @@ describe("ReviewList", () => {
 			await flush();
 
 			expect(screen.queryByRole("group", { name: /^Delete / })).toBeNull();
-			expect(calledCommands()).not.toContain("delete_review");
+			expect(host.commands).not.toContain("delete_review");
 		});
 	});
 
@@ -443,7 +419,7 @@ describe("ReviewList", () => {
 		await fireEvent.blur(input);
 		await flush();
 
-		expect(callArgs("rename_review")).toEqual({
+		expect(host.sent("rename_review")[0]).toEqual({
 			path: "/repo",
 			reviewId: ACTIVE_REVIEW,
 			title: "Renamed",
@@ -463,7 +439,7 @@ describe("ReviewList", () => {
 		await fireEvent.blur(input);
 		await flush();
 
-		expect(calledCommands()).not.toContain("rename_review");
+		expect(host.commands).not.toContain("rename_review");
 	});
 
 	it("opens the title editor from the row's rename action", async () => {

@@ -1,24 +1,17 @@
-import { writeText } from "@tauri-apps/plugin-clipboard-manager";
-import { fireEvent, render, screen } from "@testing-library/svelte";
-import { describe, expect, it, vi } from "vitest";
-import { mockedBackend } from "../__tests__/helpers/backend-call.js";
+import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { aSharingState } from "../__tests__/helpers/sharing-fixture.js";
 import type { SharingState, SharingTurnedOff } from "../lib/command-replies.js";
-import { safeInvoke } from "../lib/invoke.js";
+import type { TrunkError } from "../lib/invoke.js";
 import { UNMAP_COMMAND } from "../lib/sharing.js";
 import SettingsDialog from "./SettingsDialog.svelte";
 
-vi.mock("../lib/invoke.js", async () => {
-	const actual =
-		await vi.importActual<typeof import("../lib/invoke.js")>(
-			"../lib/invoke.js",
-		);
-	return { ...actual, safeInvoke: vi.fn() };
-});
+let host: RepositoryReadHost;
 
-vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({
-	writeText: vi.fn().mockResolvedValue(undefined),
-}));
+beforeEach(() => {
+	host = RepositoryReadHost.untilTestEnds();
+});
 
 /** How sharing stands in `kind`, with Turn On offered only while it is off. */
 function sharingAs(kind: SharingState["kind"]): SharingState {
@@ -37,16 +30,11 @@ function backend(answers: {
 	turnOff?: () => SharingTurnedOff | Promise<SharingTurnedOff>;
 	openLoginItems?: () => void;
 }) {
-	mockedBackend(safeInvoke).mockImplementation(async (command) => {
-		if (command === "sharing_state") return answers.state();
-		if (command === "sharing_turn_on" && answers.turnOn)
-			return answers.turnOn();
-		if (command === "sharing_turn_off" && answers.turnOff)
-			return answers.turnOff();
-		if (command === "sharing_open_login_items" && answers.openLoginItems)
-			return answers.openLoginItems();
-		throw new Error(`${command} is not answered here`);
-	});
+	host.answers("sharing_state", answers.state);
+	if (answers.turnOn) host.answers("sharing_turn_on", answers.turnOn);
+	if (answers.turnOff) host.answers("sharing_turn_off", answers.turnOff);
+	if (answers.openLoginItems)
+		host.answers("sharing_open_login_items", answers.openLoginItems);
 }
 
 /** The switch that turns sharing on and off, once the first read is shown. */
@@ -56,7 +44,7 @@ function sharingSwitch(): Promise<HTMLElement> {
 
 function failing(message: string): () => never {
 	return () => {
-		throw new Error(message);
+		throw { code: "io", message } satisfies TrunkError;
 	};
 }
 
@@ -115,7 +103,7 @@ describe("SettingsDialog", () => {
 		backend({
 			state: () => {
 				reads += 1;
-				throw new Error("HOME is not set");
+				return failing("HOME is not set")();
 			},
 		});
 
@@ -158,6 +146,7 @@ describe("SettingsDialog", () => {
 		expect(
 			await screen.findByText("Sharing couldn't turn off completely."),
 		).toBeVisible();
+		await waitFor(async () => expect(await sharingSwitch()).toBeEnabled());
 
 		await dialog.rerender({ focused: false });
 		await dialog.rerender({ focused: true });
@@ -288,7 +277,7 @@ describe("SettingsDialog", () => {
 			await screen.findByRole("button", { name: "Copy Command" }),
 		);
 
-		expect(vi.mocked(writeText)).toHaveBeenCalledWith(UNMAP_COMMAND);
+		expect(host.clipboard.text).toBe(UNMAP_COMMAND);
 	});
 
 	it("says nothing of this Mac's repositories off macOS", async () => {

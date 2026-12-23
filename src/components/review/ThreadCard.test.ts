@@ -1,59 +1,24 @@
+import { setImmediate } from "node:timers/promises";
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
+import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import {
 	aReply,
 	aStateChange,
 	aThread,
 } from "../../__tests__/helpers/thread-fixture.js";
 import type { Anchor, Thread, ThreadState } from "../../lib/command-replies.js";
-import type { CommandName } from "../../lib/invoke.js";
-import { safeInvoke } from "../../lib/invoke.js";
 import {
 	ReviewEditorStore,
 	ThreadEditorSession,
 } from "../../lib/review-editors.svelte.js";
-import ThreadCard from "./ThreadCard.svelte";
-
-// Shared Tauri mock (provides @tauri-apps/plugin-dialog `ask`, defaulting to false).
-import "../../__tests__/helpers/tauri-mock";
 import { REVIEWER } from "../../lib/reviewer.svelte.js";
 import { ThreadFolds } from "../../lib/thread-folds.svelte.js";
+import ThreadCard from "./ThreadCard.svelte";
 
-// review-comment-actions.ts is owned code (a thin wrapper over safeInvoke), so
-// this asserts on safeInvoke, the real IPC boundary, matching the pattern used
-// for the same wiring in ReviewPanel.test.ts, CommitDetail.test.ts, and the
-// three diff-host test files.
-vi.mock("../../lib/invoke.js", async () => {
-	const actual = await vi.importActual<typeof import("../../lib/invoke.js")>(
-		"../../lib/invoke.js",
-	);
-	return {
-		...actual,
-		safeInvoke: vi.fn(),
-	};
-});
-
-function calledCommands(): string[] {
-	return vi.mocked(safeInvoke).mock.calls.map((c) => c[0] as string);
-}
-
-function callArgs(cmd: CommandName): Record<string, unknown> | undefined {
-	const call = vi.mocked(safeInvoke).mock.calls.find((c) => c[0] === cmd);
-	return call?.[1] as Record<string, unknown> | undefined;
-}
-
-function sentReplies() {
-	return vi
-		.mocked(safeInvoke)
-		.mock.calls.filter(([cmd]) => cmd === "add_reply")
-		.map(([, args]) => args);
-}
-
-// The delete-confirmation flow awaits a dynamic `import()` before calling `ask`;
-// a plain `fireEvent.click` doesn't wait for that microtask to settle.
 async function expandCard() {
 	const expand = screen.queryByRole("button", { name: "Expand thread" });
 	if (expand) await fireEvent.click(expand);
@@ -75,15 +40,16 @@ function foldTarget(): HTMLElement {
 }
 
 async function flush() {
-	await Promise.resolve();
-	await Promise.resolve();
+	await setImmediate();
 	await tick();
 }
 
+let host: RepositoryReadHost;
+
 describe("ThreadCard", () => {
 	beforeEach(() => {
-		vi.clearAllMocks();
-		vi.mocked(safeInvoke).mockResolvedValue(undefined);
+		host = RepositoryReadHost.untilTestEnds();
+		host.accepts("add_reply", "edit_reply", "delete_reply", "set_thread_state");
 	});
 
 	const anchor: Anchor = {
@@ -914,8 +880,8 @@ describe("ThreadCard", () => {
 
 		await fireEvent.click(screen.getByText("Mark done"));
 
-		expect(calledCommands()).toContain("set_thread_state");
-		expect(callArgs("set_thread_state")).toEqual({
+		expect(host.commands).toContain("set_thread_state");
+		expect(host.sent("set_thread_state")[0]).toEqual({
 			path: "/repo",
 			id: "c1",
 			next: "done",
@@ -929,9 +895,7 @@ describe("ThreadCard", () => {
 		await fireEvent.click(markDone, { detail: 1 });
 		await fireEvent.click(markDone, { detail: 2 });
 
-		expect(
-			calledCommands().filter((command) => command === "set_thread_state"),
-		).toHaveLength(1);
+		expect(host.sent("set_thread_state")).toHaveLength(1);
 	});
 
 	it("calls setThreadState with the repo path and target state when Dismiss is clicked", async () => {
@@ -939,8 +903,8 @@ describe("ThreadCard", () => {
 
 		await fireEvent.click(screen.getByText("Dismiss"));
 
-		expect(calledCommands()).toContain("set_thread_state");
-		expect(callArgs("set_thread_state")).toEqual({
+		expect(host.commands).toContain("set_thread_state");
+		expect(host.sent("set_thread_state")[0]).toEqual({
 			path: "/repo",
 			id: "c1",
 			next: "dismissed",
@@ -958,8 +922,8 @@ describe("ThreadCard", () => {
 
 		await fireEvent.click(screen.getByText("Reopen"));
 
-		expect(calledCommands()).toContain("set_thread_state");
-		expect(callArgs("set_thread_state")).toEqual({
+		expect(host.commands).toContain("set_thread_state");
+		expect(host.sent("set_thread_state")[0]).toEqual({
 			path: "/repo",
 			id: "c1",
 			next: "open",
@@ -977,7 +941,7 @@ describe("ThreadCard", () => {
 
 		await fireEvent.click(screen.getByText("Mark done"));
 
-		expect(callArgs("set_thread_state")).toEqual({
+		expect(host.sent("set_thread_state")[0]).toEqual({
 			path: "/repo",
 			id: "c1",
 			next: "done",
@@ -1013,10 +977,10 @@ describe("ThreadCard", () => {
 		for (const text of ["Returning reply", "One more thought"]) {
 			await fireEvent.input(field, { target: { value: text } });
 			await fireEvent.click(screen.getByRole("button", { name: "Reply" }));
-			expect(field).toHaveValue("");
+			await waitFor(() => expect(field).toHaveValue(""));
 		}
 
-		expect(sentReplies()).toEqual([
+		expect(host.sent("add_reply")).toEqual([
 			{
 				path: "/repo",
 				threadId: "c1",
@@ -1110,8 +1074,8 @@ describe("ThreadCard", () => {
 		await fireEvent.input(textarea, { target: { value: "corrected" } });
 		await fireEvent.click(screen.getByText("Save"));
 
-		expect(calledCommands()).toContain("edit_reply");
-		expect(callArgs("edit_reply")).toEqual({
+		expect(host.commands).toContain("edit_reply");
+		expect(host.sent("edit_reply")[0]).toEqual({
 			path: "/repo",
 			id: "r1",
 			text: "corrected",
@@ -1119,8 +1083,8 @@ describe("ThreadCard", () => {
 	});
 
 	it("keeps an edited reply when editReply is refused", async () => {
-		vi.mocked(safeInvoke).mockRejectedValueOnce({
-			code: "sqlite",
+		host.refuses("edit_reply", {
+			code: "store",
 			message: "database is locked",
 		});
 		const humanReply: Thread = {
@@ -1143,7 +1107,7 @@ describe("ThreadCard", () => {
 	});
 
 	it("accepts another reply after sending from preview", async () => {
-		vi.mocked(safeInvoke).mockResolvedValueOnce(aMarkup("<p>first draft</p>"));
+		host.seedResponse("render_comment_preview", aMarkup("<p>first draft</p>"));
 		renderCard();
 		const field = screen.getByLabelText("Reply");
 		await fireEvent.input(field, { target: { value: "first draft" } });
@@ -1159,7 +1123,7 @@ describe("ThreadCard", () => {
 		await fireEvent.input(field, { target: { value: "second draft" } });
 		await fireEvent.click(screen.getByRole("button", { name: "Reply" }));
 
-		expect(sentReplies()).toEqual([
+		expect(host.sent("add_reply")).toEqual([
 			{ path: "/repo", threadId: "c1", text: "first draft", delivery: "send" },
 			{ path: "/repo", threadId: "c1", text: "second draft", delivery: "send" },
 		]);
@@ -1172,7 +1136,7 @@ describe("ThreadCard", () => {
 		await fireEvent.input(field, { target: { value: "on it" } });
 		await fireEvent.keyDown(field, { key: "Enter", metaKey: true });
 
-		expect(callArgs("add_reply")).toEqual({
+		expect(host.sent("add_reply")[0]).toEqual({
 			path: "/repo",
 			threadId: "c1",
 			text: "on it",
@@ -1187,7 +1151,7 @@ describe("ThreadCard", () => {
 		await fireEvent.input(field, { target: { value: "on it" } });
 		await fireEvent.click(screen.getByRole("button", { name: "Reply" }));
 
-		expect(callArgs("add_reply")).toEqual({
+		expect(host.sent("add_reply")[0]).toEqual({
 			path: "/repo",
 			threadId: "c1",
 			text: "on it",
@@ -1213,7 +1177,7 @@ describe("ThreadCard", () => {
 			screen.getByRole("button", { name: "Start a batch" }),
 		);
 
-		expect(callArgs("add_reply")).toEqual({
+		expect(host.sent("add_reply")[0]).toEqual({
 			path: "/repo",
 			threadId: "c1",
 			text: "on it",
@@ -1222,11 +1186,7 @@ describe("ThreadCard", () => {
 	});
 
 	it("holds Start a batch busy, not Reply, while a held reply saves", async () => {
-		vi.mocked(safeInvoke).mockImplementation((cmd) =>
-			cmd === "add_reply"
-				? new Promise<void>(() => {})
-				: Promise.resolve(undefined),
-		);
+		host.holdNextReply("add_reply");
 		renderCard();
 		await fireEvent.input(screen.getByLabelText("Reply"), {
 			target: { value: "on it" },
@@ -1256,7 +1216,7 @@ describe("ThreadCard", () => {
 				screen.getByRole("button", { name: "Add to batch" }),
 			);
 
-			expect(callArgs("add_reply")).toEqual({
+			expect(host.sent("add_reply")[0]).toEqual({
 				path: "/repo",
 				threadId: "c1",
 				text: "on it",
@@ -1324,19 +1284,20 @@ describe("ThreadCard", () => {
 		await fireEvent.input(textarea, { target: { value: "sounds good" } });
 		await fireEvent.keyDown(textarea, { key: "Enter", metaKey: true });
 
-		expect(calledCommands()).toContain("add_reply");
-		expect(callArgs("add_reply")).toEqual({
-			path: "/repo",
-			threadId: "c1",
-			text: "sounds good",
-			delivery: "send",
-		});
-		expect(textarea.value).toBe("");
+		expect(host.sent("add_reply")).toEqual([
+			{
+				path: "/repo",
+				threadId: "c1",
+				text: "sounds good",
+				delivery: "send",
+			},
+		]);
+		await waitFor(() => expect(textarea).toHaveValue(""));
 	});
 
 	it("keeps a typed reply when addReply is refused", async () => {
-		vi.mocked(safeInvoke).mockRejectedValueOnce({
-			code: "sqlite",
+		host.refuses("add_reply", {
+			code: "store",
 			message: "database is locked",
 		});
 		renderCard();
@@ -1350,12 +1311,7 @@ describe("ThreadCard", () => {
 	});
 
 	it("does not clear a replacement reply draft when the first save resolves", async () => {
-		let settleFirst!: () => void;
-		vi.mocked(safeInvoke).mockReturnValueOnce(
-			new Promise<void>((resolve) => {
-				settleFirst = resolve;
-			}),
-		);
+		const firstSave = host.holdNextReply("add_reply");
 		const firstSession = new ThreadEditorSession();
 		const replacementSession = new ThreadEditorSession();
 		const view = renderCard({ editorSession: firstSession });
@@ -1379,7 +1335,7 @@ describe("ThreadCard", () => {
 			target: { value: "reply for replacement card" },
 		});
 
-		settleFirst();
+		firstSave.release(null);
 		await flush();
 		expect(screen.getByLabelText("Reply")).toHaveValue(
 			"reply for replacement card",
@@ -1412,8 +1368,7 @@ describe("ThreadCard", () => {
 	});
 
 	it("offers Delete for every reply and calls deleteReply with the repo path and id once confirmed", async () => {
-		const { ask } = await import("@tauri-apps/plugin-dialog");
-		vi.mocked(ask).mockResolvedValue(true);
+		host.dialog.confirms();
 		const withReply: Thread = {
 			...comment,
 			replies: [aReply({ id: "r1", text: "fixed", channel: "agent" })],
@@ -1421,17 +1376,16 @@ describe("ThreadCard", () => {
 		renderCard({ thread: withReply });
 
 		await fireEvent.click(screen.getByRole("button", { name: "Delete reply" }));
-		await waitFor(() => expect(ask).toHaveBeenCalledTimes(1));
-		await waitFor(() => expect(calledCommands()).toContain("delete_reply"));
+		await waitFor(() => expect(host.dialog.questions).toHaveLength(1));
+		await waitFor(() => expect(host.commands).toContain("delete_reply"));
 
-		expect(ask).toHaveBeenCalledTimes(1);
-		expect(calledCommands()).toContain("delete_reply");
-		expect(callArgs("delete_reply")).toEqual({ path: "/repo", id: "r1" });
+		expect(host.dialog.questions).toHaveLength(1);
+		expect(host.commands).toContain("delete_reply");
+		expect(host.sent("delete_reply")[0]).toEqual({ path: "/repo", id: "r1" });
 	});
 
 	it("does not call deleteReply when the reply-delete confirmation is cancelled", async () => {
-		const { ask } = await import("@tauri-apps/plugin-dialog");
-		vi.mocked(ask).mockResolvedValue(false);
+		host.dialog.dismisses();
 		const withReply: Thread = {
 			...comment,
 			replies: [aReply({ id: "r1", text: "fixed", channel: "agent" })],
@@ -1439,10 +1393,10 @@ describe("ThreadCard", () => {
 		renderCard({ thread: withReply });
 
 		await fireEvent.click(screen.getByRole("button", { name: "Delete reply" }));
-		await waitFor(() => expect(ask).toHaveBeenCalledTimes(1));
+		await waitFor(() => expect(host.dialog.questions).toHaveLength(1));
 
-		expect(ask).toHaveBeenCalledTimes(1);
-		expect(calledCommands()).not.toContain("delete_reply");
+		expect(host.dialog.questions).toHaveLength(1);
+		expect(host.commands).not.toContain("delete_reply");
 	});
 
 	it("offers Delete for a thread the agent can already read", () => {
