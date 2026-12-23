@@ -2,7 +2,7 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::write_gate;
 
-use super::Sequencer;
+use super::{Sequencer, prepared_message};
 use crate::user_git::UserGit;
 
 /// Stage a revert without committing, so the message can be edited first, and answer the
@@ -13,8 +13,9 @@ use crate::user_git::UserGit;
 /// Returns `conflict_in_progress` when files are already conflicted, `staged_changes` when
 /// the index differs from HEAD, `conflict_state` when the revert conflicts, `revert_empty`
 /// when HEAD already undoes the commit's changes (the revert is then ended, since there is
-/// nothing left to commit), and `revert_error` carrying git's own message when `git` will
-/// not run or the revert fails for any other reason.
+/// nothing left to commit), `revert_error` carrying git's own message when `git` will not
+/// run or the revert fails for any other reason, and `io_error` when the revert is staged
+/// and its message will not read.
 pub fn start(repo: &git2::Repository, oid: CommitId) -> Result<Option<String>, TrunkError> {
     let sequencer = Sequencer::Revert;
 
@@ -38,9 +39,8 @@ pub fn start(repo: &git2::Repository, oid: CommitId) -> Result<Option<String>, T
             ));
         }
 
-        // Read before the next writer can abort this revert or start another. Its
-        // `# Conflicts:` lines are stripped by the commit, never here.
-        Ok(std::fs::read_to_string(repo.path().join("MERGE_MSG")).ok())
+        // Read before the next writer can abort this revert or start another.
+        prepared_message::read(repo)
     })
 }
 

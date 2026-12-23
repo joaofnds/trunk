@@ -69,7 +69,7 @@ const fn operation(op_type: OperationType) -> OperationInfo {
 }
 
 fn merge_in_progress(repo: &git2::Repository) -> OperationInfo {
-    let message = super::merge::message(repo);
+    let message = super::prepared_message::read(repo).ok().flatten();
 
     OperationInfo {
         source_branch: extract_merge_source(message.as_deref()).or_else(|| merge_head_branch(repo)),

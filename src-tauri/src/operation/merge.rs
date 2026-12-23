@@ -4,7 +4,7 @@ use trunk_git::error::{Code, TrunkError};
 use trunk_git::write_gate;
 use ts_rs::TS;
 
-use super::commit;
+use super::{commit, prepared_message};
 use crate::user_git::{UserGit, refusal};
 
 /// What `merge_branch_begin` did, which the frontend tells apart by `kind`. Each has
@@ -24,17 +24,11 @@ pub enum MergeBeginResult {
 ///
 /// # Errors
 ///
-/// Returns a `git_*` code when libgit2 cannot read the repository, and `merge_error`
-/// carrying git's own message when `git` will not run or the merge fails.
+/// Returns a `git_*` code when libgit2 cannot read the repository, `merge_error`
+/// carrying git's own message when `git` will not run or the merge fails, and `io_error`
+/// when the merge is staged and its message will not read.
 pub fn start(repo: &git2::Repository, branch: &str) -> Result<MergeBeginResult, TrunkError> {
     write_gate::hold_for_git(repo, |repo| merge(repo, &typed_name(repo, branch)))
-}
-
-/// The message git prepared for a merge in progress, `# Conflicts:` lines included, which
-/// the commit strips. `None` when there is no message.
-#[must_use]
-pub fn message(repo: &git2::Repository) -> Option<String> {
-    std::fs::read_to_string(repo.path().join("MERGE_MSG")).ok()
 }
 
 /// Conclude a conflicted merge by committing the resolved tree.
@@ -86,9 +80,7 @@ pub fn fast_forward(repo: &git2::Repository, target: CommitId) -> Result<(), Tru
 /// Merge `branch` into HEAD, fast-forwarding when it can and otherwise stopping
 /// before the merge commit.
 fn merge(repo: &git2::Repository, branch: &str) -> Result<MergeBeginResult, TrunkError> {
-    // 1. Probe fast-forward. `--ff-only` succeeds silently on an
-    //    ff-able or already-up-to-date merge (no MERGE_HEAD, no merge commit) and
-    //    fails clean on a non-ff merge (exit 128, MERGE_HEAD absent, tree clean).
+    // Refuses a merge that is not a fast-forward before it changes anything.
     let probe = UserGit::in_repository(repo)
         .args(["merge", "--ff-only", "--", branch])
         .output()
@@ -99,8 +91,6 @@ fn merge(repo: &git2::Repository, branch: &str) -> Result<MergeBeginResult, Trun
 
     let already_merging = repo.state() == git2::RepositoryState::Merge;
 
-    // 2. Non-ff: branches are now provably divergent (the ff probe left the tree
-    //    clean), so --no-commit creates a real merge. --no-ff is unnecessary.
     let output = UserGit::in_repository(repo)
         .args(["merge", "--no-commit", "--", branch])
         .output()
@@ -116,10 +106,9 @@ fn merge(repo: &git2::Repository, branch: &str) -> Result<MergeBeginResult, Trun
         return Err(TrunkError::new(Code::MergeError, refusal(&output)));
     }
 
-    // Clean non-ff merge staged: read the default message git wrote verbatim.
-    let message = std::fs::read_to_string(repo.path().join("MERGE_MSG"))
-        .map_err(|e| TrunkError::new(Code::MergeError, e.to_string()))?;
-    Ok(MergeBeginResult::Ready { message })
+    Ok(MergeBeginResult::Ready {
+        message: prepared_message::read(repo)?.unwrap_or_default(),
+    })
 }
 
 /// The name a user would type for the reference `branch` names: its short form,

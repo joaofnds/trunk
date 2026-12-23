@@ -249,27 +249,6 @@ fn merge_branch_begin_conflict_returns_conflicts_not_err() {
 }
 
 #[test]
-fn get_merge_message_returns_merge_msg_verbatim() {
-    let (dir, repo) = conflict_divergent_repo();
-    // Start a conflicted merge so MERGE_MSG carries a `# Conflicts:` block.
-    let _ = UserGit::in_dir(dir.path())
-        .args(["merge", "--no-commit", "feature"])
-        .output()
-        .unwrap();
-    let raw = read_merge_msg(&dir);
-    assert!(
-        raw.contains("# Conflicts:"),
-        "setup precondition: conflicted MERGE_MSG should carry the comment block; got: {raw:?}"
-    );
-    let got = message(&repo);
-    assert_eq!(
-        got,
-        Some(raw),
-        "get_merge_message returns MERGE_MSG verbatim, including # Conflicts: lines"
-    );
-}
-
-#[test]
 fn merge_continue_strips_conflict_comment_block_from_commit_body() {
     let (dir, repo) = conflict_divergent_repo();
     // Begin the conflicted merge so MERGE_HEAD + `# Conflicts:` MERGE_MSG exist.
