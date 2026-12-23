@@ -75,6 +75,7 @@ export class RepositoryReadHost implements HostChannel {
 	 *  application may have caught the refusal. */
 	dispose(): void {
 		this.transport.uninstall();
+		this.nextReplies.abandon();
 		const unanswered = [...this.unanswered];
 		this.unanswered.clear();
 		if (unanswered.length > 0)

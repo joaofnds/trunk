@@ -9,6 +9,11 @@ export interface HeldReply {
 	reject(error: TrunkError | string): void;
 }
 
+const TEST_ENDED: TrunkError = {
+	code: "unknown_error",
+	message: "The test ended.",
+};
+
 interface NextReply {
 	matches(args: Args): boolean;
 	reply(args: Args): Promise<unknown>;
@@ -18,6 +23,7 @@ interface NextReply {
  *  order the test asked for them. */
 export class NextReplies {
 	private readonly queued = new Map<SentCommand, NextReply[]>();
+	private readonly held = new Set<PromiseWithResolvers<unknown>>();
 
 	/** Leaves the next matching call of `command` running until the test settles
 	 *  it. */
@@ -28,6 +34,7 @@ export class NextReplies {
 			matches,
 			reply: (args) => {
 				entered.resolve(args);
+				this.held.add(answer);
 
 				return answer.promise;
 			},
@@ -64,6 +71,13 @@ export class NextReplies {
 
 	clear(): void {
 		this.queued.clear();
+	}
+
+	/** Fails every call still held. The window counts the calls it waits for
+	 *  across tests, so one left running would hold up a later test's restart. */
+	abandon(): void {
+		for (const answer of this.held) answer.reject(TEST_ENDED);
+		this.held.clear();
 	}
 
 	private queue(command: SentCommand, next: NextReply): void {
