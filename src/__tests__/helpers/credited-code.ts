@@ -1,21 +1,14 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { onTestFinished } from "vitest";
-import type { DiffSides } from "../../lib/diff-sides.js";
 import type { LineAuthor } from "../../lib/line-author.js";
 import { LineCredit } from "../../lib/line-credit.svelte.js";
 import type { LineSide } from "../../lib/shown-file.js";
+import { COMMIT_SIDES } from "./credited-reader.js";
 import { FakeLineAuthors } from "./fake-line-authors.js";
 import { repliesShown } from "./replies-shown.js";
 import { drawTextAt, forgetTextBoxes } from "./text-layout.js";
 
-export const PARENT = "decade0000000000000000000000000000000000";
-export const COMMIT = "c0ffee0000000000000000000000000000000000";
-const SIDES: DiffSides = {
-	before: { type: "commit", oid: PARENT },
-	after: { type: "commit", oid: COMMIT },
-};
-
-/** The diff of `COMMIT` with a credit on the reader's line, taken from the
+/** A commit's diff with a credit on the reader's line, taken from the
  *  authors a test seeds, and what the reader opened from it. */
 export class CreditedCode {
 	readonly authors = new FakeLineAuthors();
@@ -27,7 +20,7 @@ export class CreditedCode {
 		this.#credit = new LineCredit({
 			authors: this.authors,
 			enabled: () => enabled,
-			sides: () => SIDES,
+			sides: () => COMMIT_SIDES,
 			ignoreWhitespace: () => false,
 			capacity: 10,
 			leaveListsOut: () => {},

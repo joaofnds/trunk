@@ -1,12 +1,12 @@
 import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-	COMMIT,
 	CreditedCode,
 	clickCode,
 	creditTo,
 	pressInCode,
 } from "../../__tests__/helpers/credited-code.js";
+import { COMMIT_SIDES } from "../../__tests__/helpers/credited-reader.js";
 import {
 	added,
 	changedFile,
@@ -54,7 +54,7 @@ describe(HunkView, () => {
 
 			expect(code.authors.asked).toEqual([
 				{
-					side: { type: "commit", oid: COMMIT },
+					side: COMMIT_SIDES.after,
 					path: "src/main.ts",
 					lines: { first: 10, last: 11 },
 					shownId: null,
@@ -73,7 +73,7 @@ describe(HunkView, () => {
 		});
 
 		it("says why where no line of the file can be credited", async () => {
-			code.authors.refuse({ type: "commit", oid: COMMIT }, "tooLarge");
+			code.authors.refuse(COMMIT_SIDES.after, "tooLarge");
 			showInline(code.props);
 
 			await clickCode(screen.getByText("added one"));

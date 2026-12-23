@@ -4,9 +4,9 @@ import {
 	CreditedCode,
 	clickCode,
 	creditTo,
-	PARENT,
 	pressInCode,
 } from "../../__tests__/helpers/credited-code.js";
+import { COMMIT_SIDES } from "../../__tests__/helpers/credited-reader.js";
 import { aLineAuthor } from "../../__tests__/helpers/fake-line-authors.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
@@ -39,7 +39,7 @@ describe(SplitView, () => {
 
 			expect(code.authors.asked).toEqual([
 				{
-					side: { type: "commit", oid: PARENT },
+					side: COMMIT_SIDES.before,
 					path: "src/main.ts",
 					lines: { first: 10, last: 12 },
 					shownId: null,
