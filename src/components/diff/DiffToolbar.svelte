@@ -88,7 +88,9 @@ const badge = $derived(
 const markdown = $derived(shown.path !== null && isMarkdownPath(shown.path));
 const showsLines = $derived(!shown.file?.is_binary);
 
-const commentsOnFile = $derived(takesComments && diffKind !== "current_file");
+const commentsOnFile = $derived(
+	takesComments && shown.path !== null && diffKind !== "current_file",
+);
 const hasFileActions = $derived(
 	commentsOnFile || diffKind === "unstaged" || diffKind === "staged",
 );

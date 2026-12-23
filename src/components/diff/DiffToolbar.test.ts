@@ -76,6 +76,12 @@ describe("DiffToolbar review actions", () => {
 		).toBeInTheDocument();
 	});
 
+	it("offers no Comment File where the diff shows no one file", () => {
+		render(DiffToolbar, { props: { ...baseProps, shown: NOTHING_SHOWN } });
+
+		expect(screen.queryByRole("button", { name: "Comment File" })).toBeNull();
+	});
+
 	it("offers no Comment File where the diff takes none", () => {
 		render(DiffToolbar, {
 			props: {
