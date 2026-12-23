@@ -207,8 +207,8 @@ fn lists_stashes_newest_first_with_the_commit_each_was_made_on() {
     let stash = |index, message: &str, oid: Oid| Stash {
         index,
         message: message.to_owned(),
-        oid: oid.to_string(),
-        parent_oid: Some(base.to_string()),
+        oid: oid.into(),
+        parent_oid: Some(base.into()),
     };
     assert_eq!(
         refs.stashes,

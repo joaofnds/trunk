@@ -1,5 +1,6 @@
 use trunk_git::error::{Code, TrunkError};
-use trunk_git::refs::{Head, LocalBranch, Refs, RemoteTrackingBranch, Stash, Tag};
+use trunk_git::refs::{Head, LocalBranch, Refs, RemoteTrackingBranch, Tag};
+use trunk_git::stash::Stash;
 use trunk_git::types::{GraphCommit, RefLabel, RefType};
 
 use super::{Action, App, Edit, EditorFailure, Entry, Focus, Job, Motion, Notice, Section};
@@ -465,7 +466,7 @@ fn the_sections_run_local_remote_tags_stashes_with_a_stash_named_by_its_index() 
         stashes: vec![Stash {
             index: 0,
             message: "On main: wip".to_owned(),
-            oid: "s".to_owned(),
+            oid: "5".repeat(40).parse().unwrap(),
             parent_oid: None,
         }],
         ..Refs::default()

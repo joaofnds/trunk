@@ -1,6 +1,6 @@
 use tauri::State;
 use trunk_git::error::TrunkError;
-use trunk_git::refs::{self, LocalBranch, RemoteTrackingBranch, Stash, Tag};
+use trunk_git::refs::{self, LocalBranch, RemoteTrackingBranch, Tag};
 use trunk_git::types::{RefLabel, RefType};
 
 use super::on_repository;
@@ -36,7 +36,7 @@ pub fn list_refs_inner(path: &str, state_map: &OpenRepos) -> Result<RefsResponse
         local: refs.local.into_iter().map(local_branch_info).collect(),
         remote: refs.remote.into_iter().map(remote_branch_info).collect(),
         tags: refs.tags.into_iter().map(tag_label).collect(),
-        stashes: refs.stashes.into_iter().map(stash_entry).collect(),
+        stashes: refs.stashes.into_iter().map(StashEntry::from).collect(),
     })
 }
 
@@ -71,15 +71,5 @@ fn tag_label(tag: Tag) -> RefLabel {
         ref_type: RefType::Tag,
         is_head: false,
         color_index: 0,
-    }
-}
-
-fn stash_entry(stash: Stash) -> StashEntry {
-    StashEntry {
-        short_name: format!("stash@{{{}}}", stash.index),
-        index: stash.index,
-        name: stash.message,
-        oid: stash.oid,
-        parent_oid: stash.parent_oid,
     }
 }

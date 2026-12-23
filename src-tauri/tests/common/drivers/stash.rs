@@ -1,15 +1,16 @@
 use crate::common::context::TestContext;
 use trunk_git::error::TrunkError;
-use trunk_lib::commands::stash;
+use trunk_git::stash;
+use trunk_lib::commands::stash::list_stashes_inner;
 use trunk_lib::types::StashEntry;
 
 impl TestContext {
     pub fn list_stashes(&self) -> Result<Vec<StashEntry>, TrunkError> {
-        stash::list_stashes_inner(self.path(), self.state_map())
+        list_stashes_inner(self.path(), self.state_map())
     }
 
     pub fn stash_save(&self, message: &str) -> Result<(), TrunkError> {
-        stash::stash_save_inner(self.path(), message, self.state_map())
+        stash::save_staged(&self.state_map().open(self.path())?, message)
     }
 
     /// The most recent stash, for tests whose subject is not which entry is picked.
@@ -18,14 +19,14 @@ impl TestContext {
     }
 
     pub fn stash_pop(&self, oid: &str) -> Result<(), TrunkError> {
-        stash::stash_pop_inner(self.path(), oid.parse()?, self.state_map())
+        stash::pop(&mut self.state_map().open(self.path())?, oid.parse()?)
     }
 
     pub fn stash_apply(&self, oid: &str) -> Result<(), TrunkError> {
-        stash::stash_apply_inner(self.path(), oid.parse()?, self.state_map())
+        stash::apply(&mut self.state_map().open(self.path())?, oid.parse()?)
     }
 
     pub fn stash_drop(&self, oid: &str) -> Result<(), TrunkError> {
-        stash::stash_drop_inner(self.path(), oid.parse()?, self.state_map())
+        stash::drop(&mut self.state_map().open(self.path())?, oid.parse()?)
     }
 }

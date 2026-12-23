@@ -33,6 +33,7 @@ pub mod repository;
 pub mod search;
 pub mod shown_file;
 pub mod staging;
+pub mod stash;
 pub mod status;
 pub mod tag_name;
 #[cfg(any(test, feature = "test-util"))]

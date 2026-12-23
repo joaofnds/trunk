@@ -103,7 +103,7 @@ pub fn get_commit_detail_inner(
 ) -> Result<CommitDetail, TrunkError> {
     let mut repo = state_map.open(path)?;
     let commit = Commit::of(&repo.find_commit(oid.oid())?);
-    let is_stash = trunk_git::repository::stash_position(&mut repo, oid.oid())?.is_some();
+    let is_stash = trunk_git::stash::position(&mut repo, oid)?.is_some();
 
     Ok(CommitDetail {
         short_oid: oid.short(),

@@ -2,7 +2,8 @@
 
 use std::collections::BTreeMap;
 
-use trunk_git::refs::{LocalBranch, Refs, RemoteTrackingBranch, Stash, Tag};
+use trunk_git::refs::{LocalBranch, Refs, RemoteTrackingBranch, Tag};
+use trunk_git::stash::Stash;
 
 use super::Motion;
 use super::motion::kept_offset;
@@ -221,9 +222,9 @@ fn tag_entry(tag: &Tag) -> Entry {
 fn stash_entry(stash: &Stash) -> Entry {
     Entry::plain(
         Section::Stashes,
-        stash.oid.clone(),
-        format!("stash@{{{}}} {}", stash.index, stash.message),
-        Some(stash.oid.clone()),
+        stash.oid.to_string(),
+        format!("{} {}", stash.label(), stash.message),
+        Some(stash.oid.to_string()),
     )
 }
 

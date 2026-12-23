@@ -72,26 +72,6 @@ pub fn has_unmerged_paths(repo: &git2::Repository) -> Result<bool, TrunkError> {
     Ok(index.has_conflicts())
 }
 
-/// Where the stash entry `oid` sits in the stash list now, or `None` when it is gone.
-///
-/// # Errors
-///
-/// Returns the git error when the stash list cannot be read.
-pub fn stash_position(
-    repo: &mut git2::Repository,
-    oid: git2::Oid,
-) -> Result<Option<usize>, git2::Error> {
-    let mut found = None;
-    repo.stash_foreach(|idx, _, stash_oid| {
-        if *stash_oid == oid {
-            found = Some(idx);
-            return false;
-        }
-        true
-    })?;
-    Ok(found)
-}
-
 /// Whether the repository is mid-operation for the purposes of a guard that must not
 /// let history be rewritten underneath it.
 ///

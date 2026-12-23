@@ -20,8 +20,8 @@ use trunk_git::line_origin::{
     LineOrigin, OriginOptions, Refusal, UncommittedChange, Version, line_origins,
 };
 use trunk_git::press::ranges;
-use trunk_git::repository::stash_position;
 use trunk_git::shown_file::{ShownFile, version_of};
+use trunk_git::stash;
 use trunk_review::reviewdb::minted::Provenance;
 
 use crate::blame::{
@@ -146,7 +146,7 @@ pub fn press_turn(dir: &Path) -> Arc<tokio::sync::Mutex<()>> {
 /// not read, or `oid` names no commit.
 pub fn shown_commit(dir: &Path, oid: Oid, provenance: Provenance) -> Result<ShownFile, TrunkError> {
     let mut repo = git2::Repository::open(dir)?;
-    if stash_position(&mut repo, oid)?.is_some() {
+    if stash::position(&mut repo, oid.into())?.is_some() {
         return Ok(ShownFile::Stash(oid));
     }
     let commit = repo.find_commit(oid)?;

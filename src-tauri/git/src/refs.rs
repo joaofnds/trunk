@@ -5,6 +5,7 @@ use git2::{BranchType, Repository};
 
 use crate::error::TrunkError;
 use crate::remote_tracking::{Remotes, is_remote_head_alias};
+use crate::stash::{self, Stash};
 
 /// Where HEAD points: a branch, which may have no commit yet, or a bare commit.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -47,15 +48,6 @@ pub struct Tag {
     pub tip: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Stash {
-    pub index: usize,
-    pub message: String,
-    pub oid: String,
-    /// The commit the stash was made on.
-    pub parent_oid: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Refs {
     pub head: Head,
@@ -77,7 +69,7 @@ pub fn list(repo: &mut Repository) -> Result<Refs, TrunkError> {
     let local = local_branches(repo, checked_out.as_deref())?;
     let remote = remote_tracking_branches(repo)?;
     let tags = tags(repo)?;
-    let stashes = stashes(repo)?;
+    let stashes = stash::list(repo)?;
 
     Ok(Refs {
         head: head(checked_out.as_deref()),
@@ -186,32 +178,6 @@ fn tags(repo: &Repository) -> Result<Vec<Tag>, TrunkError> {
         .collect();
 
     Ok(tags)
-}
-
-/// Every stash, newest first. Reading them needs `repo` mutably, so the commit each
-/// was made on is looked up once the walk is over.
-fn stashes(repo: &mut Repository) -> Result<Vec<Stash>, TrunkError> {
-    let mut found = Vec::new();
-    repo.stash_foreach(|index, message, oid| {
-        found.push((index, message.to_owned(), *oid));
-        true
-    })?;
-
-    let stashes = found
-        .into_iter()
-        .map(|(index, message, oid)| Stash {
-            index,
-            message,
-            oid: oid.to_string(),
-            parent_oid: repo
-                .find_commit(oid)
-                .and_then(|commit| commit.parent_id(0))
-                .ok()
-                .map(|parent| parent.to_string()),
-        })
-        .collect();
-
-    Ok(stashes)
 }
 
 /// A ref's name as text, with any bytes that are not UTF-8 replaced, so that the

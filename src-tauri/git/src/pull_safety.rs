@@ -2,7 +2,8 @@
 //! runs a pull and kept only when the pull leaves the repository mid-operation.
 
 use crate::error::TrunkError;
-use crate::repository::{has_unmerged_paths, is_repo_dirty, stash_position};
+use crate::repository::{has_unmerged_paths, is_repo_dirty};
+use crate::stash;
 
 pub const MESSAGE: &str = "Trunk: changes before pull";
 
@@ -87,7 +88,7 @@ impl PullSafetyCopy {
             return true;
         }
 
-        let Ok(position) = stash_position(repo, self.oid) else {
+        let Ok(position) = stash::position(repo, self.oid.into()) else {
             return true;
         };
         let Some(position) = position else {

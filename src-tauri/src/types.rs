@@ -3,6 +3,7 @@ use sha2::{Digest, Sha256};
 use trunk_git::branch_name::BranchName;
 use trunk_git::diff::{Hunk, Origin};
 pub(crate) use trunk_git::repository::display_git_path;
+use trunk_git::stash::Stash;
 use trunk_git::types::RefLabel;
 use ts_rs::TS;
 
@@ -18,6 +19,18 @@ pub struct StashEntry {
     pub short_name: String,
     pub oid: String,
     pub parent_oid: Option<String>,
+}
+
+impl From<Stash> for StashEntry {
+    fn from(stash: Stash) -> Self {
+        Self {
+            index: stash.index,
+            short_name: stash.label(),
+            name: stash.message,
+            oid: stash.oid.to_string(),
+            parent_oid: stash.parent_oid.map(|oid| oid.to_string()),
+        }
+    }
 }
 
 // Per-commit (or WIP) diff size: insertions/deletions/files for the green-red bar
