@@ -1,10 +1,6 @@
 //! The persistent review store: one SQLite database in the app data dir holding
 //! every repo's reviews, threads, drafts, pointers and snapshot OIDs, keyed by
-//! canonical repo path as data (D1, D2).
-//!
-//! Every function takes `data_dir: &Path` rather than an `AppHandle` — the same
-//! testability wedge `review_store.rs` documents, and what the CLI needs, since
-//! no `AppHandle` exists before Tauri init.
+//! canonical repo path as data.
 
 mod anchor;
 pub mod commits;
@@ -16,6 +12,7 @@ pub mod follow;
 pub mod history;
 mod ids;
 pub mod minted;
+mod opening;
 pub mod pins;
 pub mod poll;
 pub mod replies;
@@ -28,19 +25,16 @@ pub mod threads;
 pub mod visible;
 mod words;
 
-use crate::channel::Channel;
 use rusqlite::{Connection, Transaction, TransactionBehavior};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use trunk_git::error::{Code, TrunkError};
 
 pub use data_dir::data_dir_for;
+pub use opening::{open, verify_readable};
 use statements::Statements;
 
-const BUSY_TIMEOUT_MS: u32 = 5000;
-
-/// The database file name under the app data dir. One well-known path is what
-/// makes the CLI's store discovery a compiled-in identifier (D2).
+/// The database file name under the app data dir, where the CLI finds it too.
 pub const DB_FILE: &str = "reviews.db";
 
 #[derive(Debug)]
@@ -49,131 +43,8 @@ pub struct Store {
     data_dir: PathBuf,
 }
 
-/// Open (creating if absent) the review store under `data_dir`, applying migrations
-/// under the write lock.
-///
-/// A store whose `user_version` exceeds this build is refused with `store_newer` and
-/// left untouched; an unreadable one is quarantined together with its `-wal` and `-shm`
-/// sidecars and started empty.
-///
-/// # Errors
-///
-/// Returns `store_newer` when the store's schema is newer than this build,
-/// `io` when `data_dir` cannot be created, and the `SQLite` error when the
-/// store will not open or migrate.
-pub fn open(data_dir: &Path) -> Result<Store, TrunkError> {
-    std::fs::create_dir_all(data_dir).map_err(|e| TrunkError::new(Code::Io, e.to_string()))?;
-    let path = data_dir.join(DB_FILE);
-
-    // Quarantine ONLY on corruption. Every other failure — a full disk, a
-    // read-only volume, EACCES on the data dir, fd exhaustion — is transient, and
-    // renaming the one database that holds every repo's reviews aside is
-    // destruction from the user's point of view.
-    match open_at(&path, data_dir) {
-        Ok(store) => Ok(store),
-        Err(e) if e.code == Code::StoreCorrupt => {
-            quarantine_db(&path)?;
-            open_at(&path, data_dir)
-        }
-        Err(e) => Err(e),
-    }
-}
-
-/// Verify an existing store in one read-only snapshot without migrating or quarantining it.
-///
-/// # Errors
-/// Returns `store_newer` for an unsupported schema, or the SQLite error when
-/// the existing database or its revision record cannot be read.
-pub fn verify_readable(data_dir: &Path) -> Result<(), TrunkError> {
-    let mut conn = Connection::open_with_flags(
-        data_dir.join(DB_FILE),
-        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX,
-    )
-    .map_err(sqlite_error)?;
-    conn.busy_timeout(std::time::Duration::from_millis(u64::from(BUSY_TIMEOUT_MS)))
-        .map_err(sqlite_error)?;
-    let tx = conn
-        .transaction_with_behavior(TransactionBehavior::Deferred)
-        .map_err(sqlite_error)?;
-    schema::version_guard(&tx)?;
-    if schema::user_version(&tx)? == 0 {
-        let empty: bool = tx.one(
-            "SELECT NOT EXISTS (SELECT 1 FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*')",
-            [],
-            |row| row.get(0),
-        )?;
-        if !empty {
-            return Err(TrunkError::new(
-                Code::StoreIncomplete,
-                "Review store has an incomplete schema",
-            ));
-        }
-    } else {
-        revision(&tx)?;
-    }
-    tx.commit().map_err(sqlite_error)
-}
-
-fn open_at(path: &Path, data_dir: &Path) -> Result<Store, TrunkError> {
-    let conn = Connection::open(path).map_err(sqlite_error)?;
-    conn.busy_timeout(std::time::Duration::from_millis(u64::from(BUSY_TIMEOUT_MS)))
-        .map_err(sqlite_error)?;
-
-    // Before any pragma that writes the file: `journal_mode = WAL` rewrites the
-    // header, so a store this build must refuse would be modified on the way to
-    // refusing it.
-    schema::accept_unreleased_v8(&conn)?;
-    schema::version_guard(&conn)?;
-
-    conn.pragma_update_and_check(None, "journal_mode", "WAL", |_| Ok(()))
-        .map_err(sqlite_error)?;
-    conn.pragma_update(None, "synchronous", "NORMAL")
-        .map_err(sqlite_error)?;
-    // SQLite defaults foreign keys OFF, per connection. `active_review`'s cascade
-    // is what makes review deletion leave no dangling pointer (D5).
-    conn.pragma_update(None, "foreign_keys", "ON")
-        .map_err(sqlite_error)?;
-
-    schema::migrate(&conn)?;
-
-    Ok(Store {
-        conn: Mutex::new(conn),
-        data_dir: data_dir.to_path_buf(),
-    })
-}
-
-/// Rename an unreadable database and both WAL sidecars out of the way — never
-/// delete them (the `storage.rs` posture, extended to WAL's file set). The three
-/// files move as one unit: a stale `-wal` beside a fresh empty db is a corrupt
-/// store again.
-fn quarantine_db(path: &Path) -> Result<(), TrunkError> {
-    let mut suffix = String::from("corrupt");
-    let mut n = 2;
-    while path.with_extension(format!("db.{suffix}")).exists() {
-        suffix = format!("corrupt-{n}");
-        n += 1;
-    }
-
-    for sidecar in ["", "-wal", "-shm"] {
-        let from = sidecar_path(path, sidecar);
-        if !from.exists() {
-            continue;
-        }
-        let to = sidecar_path(&path.with_extension(format!("db.{suffix}")), sidecar);
-        std::fs::rename(&from, &to).map_err(|e| TrunkError::new(Code::Io, e.to_string()))?;
-    }
-
-    Ok(())
-}
-
-fn sidecar_path(path: &Path, sidecar: &str) -> PathBuf {
-    let mut name = path.as_os_str().to_os_string();
-    name.push(sidecar);
-    PathBuf::from(name)
-}
-
 impl Store {
-    /// Where this store lives — what a subscriber hands to `events::subscribe`.
+    /// Where this store lives, which a subscriber hands to `events::subscribe`.
     pub fn data_dir(&self) -> &Path {
         &self.data_dir
     }
@@ -181,14 +52,12 @@ impl Store {
     /// Run `f` inside one `BEGIN IMMEDIATE` transaction.
     ///
     /// `Connection::transaction()` defaults to `Deferred`, which takes its write
-    /// lock late: a transaction that reads then writes — every transaction in
-    /// this design — fails the upgrade with `SQLITE_BUSY_SNAPSHOT` under WAL, and
-    /// the busy handler is not consulted for that error. Removing `Immediate`
-    /// reintroduces the lost-update-shaped failure SQLite was chosen to avoid.
+    /// lock late, so a transaction that reads and then writes, as most here do,
+    /// fails the upgrade with `SQLITE_BUSY_SNAPSHOT` under WAL, and the busy
+    /// handler is not consulted for that error.
     ///
-    /// `f` receives the transaction, never the `Store`: calling back into
-    /// `read`/`write` from inside would deadlock on this non-reentrant mutex —
-    /// a frozen app with no error, not a panic.
+    /// `f` receives the transaction, never the `Store`, since calling `read` or
+    /// `write` from inside deadlocks on the store's lock.
     ///
     /// # Errors
     ///
@@ -198,7 +67,7 @@ impl Store {
         &self,
         f: impl FnOnce(&Transaction) -> Result<T, TrunkError>,
     ) -> Result<T, TrunkError> {
-        self.write_bumping(f, |_| true)
+        self.write_if(f, |_| true)
     }
 
     /// A write the poll must not announce: draft autosave and refs-only
@@ -213,7 +82,7 @@ impl Store {
         &self,
         f: impl FnOnce(&Transaction) -> Result<T, TrunkError>,
     ) -> Result<T, TrunkError> {
-        self.write_bumping(f, |_| false)
+        self.write_if(f, |_| false)
     }
 
     /// A write whose own result decides whether the poll hears about it.
@@ -221,22 +90,18 @@ impl Store {
     /// The staleness recompute runs on every filesystem event and usually
     /// changes nothing; announcing those passes would refetch every thread in
     /// the panel on any unrelated `.git` write. `announce` reads the value `f`
-    /// produced — the count of rows it changed — inside the same transaction,
+    /// produced, the count of rows it changed, inside the same transaction,
     /// so the decision can never disagree with what was written.
     ///
     /// # Errors
     ///
     /// Returns whatever `f` returns, `store_newer` when the store's schema is
     /// newer than this build, and the `SQLite` error when the transaction fails.
+    ///
+    /// # Panics
+    ///
+    /// Panics when the store's connection lock is poisoned.
     pub fn write_if<T>(
-        &self,
-        f: impl FnOnce(&Transaction) -> Result<T, TrunkError>,
-        announce: impl FnOnce(&T) -> bool,
-    ) -> Result<T, TrunkError> {
-        self.write_bumping(f, announce)
-    }
-
-    fn write_bumping<T>(
         &self,
         f: impl FnOnce(&Transaction) -> Result<T, TrunkError>,
         announce: impl FnOnce(&T) -> bool,
@@ -248,7 +113,7 @@ impl Store {
             .map_err(sqlite_error)?;
         // Inside the lock the guard cannot be overtaken: a newer build committing
         // its migration between the check and the write is the integrity failure
-        // the guard exists to prevent (D4).
+        // the guard exists to prevent.
         schema::version_guard(&tx)?;
         let value = f(&tx)?;
         let bump = announce(&value);
@@ -301,7 +166,7 @@ impl Store {
     }
 }
 
-/// The store's mutation counter — what the poll compares to decide whether a
+/// The store's mutation counter, which the poll compares to decide whether a
 /// `data_version` movement deserves an emit.
 ///
 /// # Errors
@@ -311,9 +176,8 @@ pub fn revision(conn: &Connection) -> Result<i64, TrunkError> {
     conn.one("SELECT revision FROM store_meta", [], |row| row.get(0))
 }
 
-/// Translate a driver failure into a stable port error, keeping the one
-/// distinction the caller acts on — `storage.rs`'s posture is "never destroy",
-/// and only genuine corruption earns the quarantine.
+/// Translate a driver failure into a stable error, telling corruption apart because
+/// only a corrupt store is quarantined.
 #[must_use]
 pub fn sqlite_error(e: rusqlite::Error) -> TrunkError {
     use rusqlite::ErrorCode;
@@ -341,32 +205,6 @@ pub fn repo_key(repo_path: &Path) -> String {
     repo_path.to_string_lossy().into_owned()
 }
 
-/// The human-only-edit policy shared by `threads::edit` and `replies::edit`.
-///
-/// Agent-attributed text is not editable from the UI. `channel` is `None` when
-/// the row itself is missing, in which case `missing` supplies the caller's own
-/// `not_found` error (its message names the row kind, thread or reply).
-///
-/// # Errors
-///
-/// Returns whatever `missing` builds when `channel` is `None`, and
-/// `not_editable` when the text is agent-attributed.
-pub fn require_human(
-    channel: Option<Channel>,
-    missing: impl FnOnce() -> TrunkError,
-) -> Result<(), TrunkError> {
-    let Some(channel) = channel else {
-        return Err(missing());
-    };
-    if channel != Channel::Human {
-        return Err(TrunkError::new(
-            Code::NotEditable,
-            "agent-attributed text is not editable from the UI",
-        ));
-    }
-    Ok(())
-}
-
 /// Wall-clock seconds, for `created_at` / `updated_at`. Every store function
 /// takes the timestamp as an argument instead of reading the clock itself, so a
 /// test can pin it.
@@ -377,5 +215,7 @@ pub fn now_secs() -> i64 {
         .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
 }
 
+#[cfg(test)]
+mod test_store;
 #[cfg(test)]
 mod tests;

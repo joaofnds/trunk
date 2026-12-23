@@ -100,9 +100,13 @@ pub fn edit(
         |row| row.get(0),
     )?;
 
-    super::require_human(channel, || {
-        TrunkError::new(Code::NotFound, format!("no reply with id {id}"))
-    })?;
+    let Some(channel) = channel else {
+        return Err(TrunkError::new(
+            Code::NotFound,
+            format!("no reply with id {id}"),
+        ));
+    };
+    channel.require_editable()?;
 
     conn.run(
         "UPDATE replies SET body = ?2, updated_at = ?3 WHERE id = ?1",

@@ -4,8 +4,14 @@
 //! threads on every read, never stored, so no code path can desynchronise them.
 
 mod active;
+mod archive;
+mod batch;
+mod title;
 
 pub use active::{active, ensure_active, requested_or_active, set_active, set_active_checked};
+pub use archive::{archive, unarchive};
+pub use batch::{holds_batch, send_batch};
+use title::default_title;
 
 use super::ids::{self, IdKind};
 use super::repo_key;
@@ -110,13 +116,6 @@ pub fn create(
     Ok(id)
 }
 
-/// The ISO date the review was opened, e.g. `Review 2026-08-12`. The short id
-/// stays out of it, since every place that shows a title prints the id beside it.
-#[must_use]
-pub fn default_title(now: i64) -> String {
-    format!("Review {}", iso_date(now))
-}
-
 /// Every review for `repo_path`, oldest first.
 ///
 /// # Errors
@@ -203,104 +202,6 @@ fn belongs_to(conn: &Connection, repo_path: &Path, id: &str) -> Result<(), Trunk
     Ok(())
 }
 
-/// Hand every held thread and reply in the review to the agent.
-///
-/// # Errors
-///
-/// Returns `not_found` when `id` names no review in `repo_path`, and the
-/// `SQLite` error when a write fails.
-pub fn send_batch(
-    conn: &Connection,
-    repo_path: &Path,
-    id: &str,
-    now: i64,
-) -> Result<(), TrunkError> {
-    belongs_to(conn, repo_path, id)?;
-
-    conn.run(
-        "UPDATE replies SET pending = 0, updated_at = ?2
-         WHERE pending = 1 AND thread_id IN (SELECT id FROM threads WHERE review_id = ?1)",
-        rusqlite::params![id, now],
-    )?;
-    conn.run(
-        "UPDATE threads SET pending = 0, updated_at = ?2 WHERE pending = 1 AND review_id = ?1",
-        rusqlite::params![id, now],
-    )?;
-    conn.run(
-        "UPDATE reviews SET updated_at = ?2 WHERE id = ?1",
-        rusqlite::params![id, now],
-    )?;
-
-    Ok(())
-}
-
-/// Whether the review holds a batch, which a comment submitted to send joins
-/// rather than overtaking.
-///
-/// # Errors
-///
-/// Returns the `SQLite` error when the query fails.
-pub fn holds_batch(conn: &Connection, id: &str) -> Result<bool, TrunkError> {
-    conn.one(
-        "SELECT EXISTS (SELECT 1 FROM threads WHERE review_id = ?1 AND pending = 1)
-             OR EXISTS (SELECT 1 FROM replies p JOIN threads t ON t.id = p.thread_id
-                        WHERE t.review_id = ?1 AND p.pending = 1)",
-        [id],
-        |row| row.get(0),
-    )
-}
-
-/// Put a review away. Archiving the active review clears the repo's pointer,
-/// so the next comment opens a fresh review rather than landing in one the
-/// user put away.
-///
-/// # Errors
-///
-/// Returns `not_found` when `id` names no review in `repo_path`, and the
-/// `SQLite` error when a query or the write fails.
-pub fn archive(conn: &Connection, repo_path: &Path, id: &str, now: i64) -> Result<(), TrunkError> {
-    set_archived(conn, repo_path, id, true, now)?;
-
-    conn.run(
-        "DELETE FROM active_review WHERE repo_path = ?1 AND review_id = ?2",
-        rusqlite::params![repo_key(repo_path), id],
-    )?;
-
-    Ok(())
-}
-
-/// Bring an archived review back as it was.
-///
-/// # Errors
-///
-/// Returns `not_found` when `id` names no review in `repo_path`, and the
-/// `SQLite` error when a query or the write fails.
-pub fn unarchive(
-    conn: &Connection,
-    repo_path: &Path,
-    id: &str,
-    now: i64,
-) -> Result<(), TrunkError> {
-    set_archived(conn, repo_path, id, false, now)
-}
-
-fn set_archived(
-    conn: &Connection,
-    repo_path: &Path,
-    id: &str,
-    archived: bool,
-    now: i64,
-) -> Result<(), TrunkError> {
-    belongs_to(conn, repo_path, id)?;
-
-    conn.run(
-        "UPDATE reviews SET archived = ?2, updated_at = ?3 WHERE id = ?1",
-        rusqlite::params![id, archived, now],
-    )?;
-
-    Ok(())
-}
-
 /// Delete a review.
 ///
 /// `threads`, `review_commits` and `active_review` all cascade, which is what `PRAGMA
@@ -318,29 +219,6 @@ pub fn delete(conn: &Connection, repo_path: &Path, id: &str) -> Result<(), Trunk
     )?;
 
     Ok(())
-}
-
-/// The civil date of a unix timestamp, UTC. Hinnant's `civil_from_days`, which
-/// is the whole of what the default title needs, and no reason to take a date
-/// dependency.
-fn iso_date(unix_secs: i64) -> String {
-    let days = unix_secs.div_euclid(86_400) + 719_468;
-    let era = days.div_euclid(146_097);
-    let day_of_era = days - era * 146_097;
-    let year_of_era =
-        (day_of_era - day_of_era / 1460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
-    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
-    let shifted_month = (5 * day_of_year + 2) / 153;
-
-    let day = day_of_year - (153 * shifted_month + 2) / 5 + 1;
-    let month = if shifted_month < 10 {
-        shifted_month + 3
-    } else {
-        shifted_month - 9
-    };
-    let year = year_of_era + era * 400 + i64::from(month <= 2);
-
-    format!("{year:04}-{month:02}-{day:02}")
 }
 
 #[cfg(test)]
