@@ -169,32 +169,38 @@ function handleKeydown(e: KeyboardEvent) {
 		return;
 	}
 
-	if (!listEl || rowHeight === 0 || matches.length === 0) return;
+	if (rowHeight === 0 || matches.length === 0) return;
 
-	const page = Math.max(1, Math.floor(viewportHeight / rowHeight));
-	let step: number;
-	switch (e.key) {
-		case "ArrowDown":
-			step = 1;
-			break;
-		case "ArrowUp":
-			step = -1;
-			break;
-		case "PageDown":
-			step = page;
-			break;
-		case "PageUp":
-			step = -page;
-			break;
-		default:
-			return;
-	}
+	const step = stepOf(e.key);
+	if (step === 0) return;
 
 	e.preventDefault();
 	selectedIndex = Math.max(
 		0,
 		Math.min(selectedIndex + step, matches.length - 1),
 	);
+	revealSelection();
+}
+
+/** How many entries `key` moves the selection by, 0 where it moves none. */
+function stepOf(key: string): number {
+	const page = Math.max(1, Math.floor(viewportHeight / rowHeight));
+	switch (key) {
+		case "ArrowDown":
+			return 1;
+		case "ArrowUp":
+			return -1;
+		case "PageDown":
+			return page;
+		case "PageUp":
+			return -page;
+		default:
+			return 0;
+	}
+}
+
+function revealSelection() {
+	if (!listEl) return;
 
 	const top = selectedIndex * rowHeight;
 	const { scrollTop: openTop } = listEl;

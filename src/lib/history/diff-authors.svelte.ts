@@ -119,57 +119,16 @@ export class DiffAuthors {
 	});
 
 	constructor(private readonly view: DiffAuthorsView) {
-		$effect(() => {
-			void this.#subject;
-			untrack(() => {
-				this.credit?.clear();
-				this.blame?.close();
-			});
-		});
-		// A reload can change what the index and the working tree hold under the
-		// same diff.
-		$effect(() => {
-			view.files();
-			untrack(() => {
-				this.#authors.forget();
-				this.credit?.forget();
-			});
-		});
+		this.#startOverOnNewSubject();
+		this.#forgetOnReload();
 		this.#unstaged = new UnstagedChanges({
 			repoPath: () => this.#repo,
 			files: () => this.#wholeFiles,
 			readWrites: () => void this.#refreshes,
 		});
-		$effect(() => {
-			this.#readWhatDecides();
-			untrack(() => {
-				this.#authors.forget();
-				void this.credit?.reread();
-			});
-		});
-		// The column is one choice for every diff, so the toolbar of any other can
-		// open or close it here.
-		$effect(() => {
-			const column = this.blame;
-			const file = view.preferences().blameColumn
-				? this.#blamedFile
-				: undefined;
-			this.#readWhatDecides();
-			untrack(() => {
-				if (file) void column?.open(file);
-				else column?.close();
-			});
-		});
-		// The credit answers the first line the reader points at as soon as they
-		// do, so the file is read before they get there.
-		$effect(() => {
-			const file = this.#fileToReadAhead;
-			const credit = this.credit?.enabled ? this.credit : null;
-			this.#readWhatDecides();
-			untrack(() => {
-				if (file) void credit?.readAhead(file);
-			});
-		});
+		this.#rereadOnNewAuthors();
+		this.#showBlameColumn();
+		this.#readAhead();
 	}
 
 	get detection(): Detection {
@@ -187,6 +146,67 @@ export class DiffAuthors {
 		if (blame?.status.kind === "failed" && blame.status.listRefused)
 			this.#leaveListsOut();
 		else if (blame?.file) void blame.open(blame.file);
+	}
+
+	#startOverOnNewSubject(): void {
+		$effect(() => {
+			void this.#subject;
+			untrack(() => {
+				this.credit?.clear();
+				this.blame?.close();
+			});
+		});
+	}
+
+	/** A reload can change what the index and the working tree hold under the
+	 *  same diff. */
+	#forgetOnReload(): void {
+		$effect(() => {
+			this.view.files();
+			untrack(() => {
+				this.#authors.forget();
+				this.credit?.forget();
+			});
+		});
+	}
+
+	#rereadOnNewAuthors(): void {
+		$effect(() => {
+			this.#readWhatDecides();
+			untrack(() => {
+				this.#authors.forget();
+				void this.credit?.reread();
+			});
+		});
+	}
+
+	/** The column is one choice for every diff, so the toolbar of any other can
+	 *  open or close it here. */
+	#showBlameColumn(): void {
+		$effect(() => {
+			const column = this.blame;
+			const file = this.view.preferences().blameColumn
+				? this.#blamedFile
+				: undefined;
+			this.#readWhatDecides();
+			untrack(() => {
+				if (file) void column?.open(file);
+				else column?.close();
+			});
+		});
+	}
+
+	/** The credit answers the first line the reader points at as soon as they
+	 *  do, so the file is read before they get there. */
+	#readAhead(): void {
+		$effect(() => {
+			const file = this.#fileToReadAhead;
+			const credit = this.credit?.enabled ? this.credit : null;
+			this.#readWhatDecides();
+			untrack(() => {
+				if (file) void credit?.readAhead(file);
+			});
+		});
 	}
 
 	/** Reads everything that decides who a line is credited to, so an effect
