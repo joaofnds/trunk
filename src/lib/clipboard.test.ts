@@ -1,23 +1,19 @@
-import { writeText } from "@tauri-apps/plugin-clipboard-manager";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { copySha, copyText } from "./clipboard.js";
 import { _resetToasts, toasts } from "./toast.svelte.js";
 
-vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({
-	writeText: vi.fn(),
-}));
+let host: RepositoryReadHost;
+beforeEach(() => {
+	host = RepositoryReadHost.untilTestEnds();
+	_resetToasts();
+});
 
 describe("copySha", () => {
-	beforeEach(() => {
-		_resetToasts();
-		vi.mocked(writeText).mockReset();
-		vi.mocked(writeText).mockResolvedValue(undefined);
-	});
-
 	it("copies the full oid to the clipboard", async () => {
 		await copySha("abc1234567890");
 
-		expect(vi.mocked(writeText)).toHaveBeenCalledWith("abc1234567890");
+		expect(host.clipboard.text).toBe("abc1234567890");
 	});
 
 	it("confirms the copy with a success toast of the short oid", async () => {
@@ -30,16 +26,10 @@ describe("copySha", () => {
 });
 
 describe("copyText", () => {
-	beforeEach(() => {
-		_resetToasts();
-		vi.mocked(writeText).mockReset();
-		vi.mocked(writeText).mockResolvedValue(undefined);
-	});
-
 	it("copies the name to the clipboard", async () => {
 		await copyText("feature/login");
 
-		expect(vi.mocked(writeText)).toHaveBeenCalledWith("feature/login");
+		expect(host.clipboard.text).toBe("feature/login");
 	});
 
 	it("confirms the copy with a success toast of the whole name", async () => {
@@ -60,9 +50,7 @@ describe.each([
 	["copyText", () => copyText("feature/login")],
 ])("%s when the clipboard write fails", (_name, copy) => {
 	beforeEach(() => {
-		_resetToasts();
-		vi.mocked(writeText).mockReset();
-		vi.mocked(writeText).mockRejectedValue(new Error("plugin disabled"));
+		host.clipboard.refuseWrites("plugin disabled");
 	});
 
 	it("shows an error toast with the failure message", async () => {

@@ -1,11 +1,8 @@
-import { invoke } from "@tauri-apps/api/core";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { BackendCall } from "../__tests__/helpers/backend-call.js";
+import { beforeEach, describe, expect, it } from "vitest";
 import { hunkOf } from "../__tests__/helpers/hunk-of.js";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { changeEvent, GitFileHistories } from "./file-history.js";
 import { pathKey } from "./file-status.js";
-
-vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
 const TIP = "c0ffee0000000000000000000000000000000000";
 const CHANGED = "5eed000000000000000000000000000000000000";
@@ -34,12 +31,13 @@ function pageOf(change: Record<string, unknown>, more = false) {
 }
 
 describe("GitFileHistories", () => {
+	let host: RepositoryReadHost;
 	beforeEach(() => {
-		vi.mocked<BackendCall>(invoke).mockReset();
+		host = RepositoryReadHost.untilTestEnds();
 	});
 
 	it("names each change's commit, author, time and the path the file had there", async () => {
-		vi.mocked<BackendCall>(invoke).mockResolvedValueOnce(pageOf({}, true));
+		host.seedResponse("file_history", pageOf({}, true));
 
 		const page = await new GitFileHistories("/repo").pageOf(
 			{ commit: TIP, path: "src/retry.ts" },
@@ -63,23 +61,26 @@ describe("GitFileHistories", () => {
 	});
 
 	it("asks git for the file's changes from its commit, after the ones already shown", async () => {
-		vi.mocked<BackendCall>(invoke).mockResolvedValueOnce(pageOf({}));
+		host.seedResponse("file_history", pageOf({}));
 
 		await new GitFileHistories("/repo").pageOf(
 			{ commit: TIP, path: "src/retry.ts" },
 			100,
 		);
 
-		expect(invoke).toHaveBeenCalledWith("file_history", {
-			path: "/repo",
-			commit: TIP,
-			filePath: "src/retry.ts",
-			skip: 100,
-		});
+		expect(host.sent("file_history")).toEqual([
+			{
+				path: "/repo",
+				commit: TIP,
+				filePath: "src/retry.ts",
+				skip: 100,
+			},
+		]);
 	});
 
 	it("keeps where a renamed file came from and whether its text changed too", async () => {
-		vi.mocked<BackendCall>(invoke).mockResolvedValueOnce(
+		host.seedResponse(
+			"file_history",
 			pageOf({ kind: "renamed", old_path: "src/backoff.ts", edited: false }),
 		);
 
@@ -99,21 +100,21 @@ describe("GitFileHistories", () => {
 		const shown = "caf\\351.ts";
 
 		it("asks for the file by those bytes", async () => {
-			vi.mocked<BackendCall>(invoke).mockResolvedValueOnce(pageOf({}));
+			host.seedResponse("file_history", pageOf({}));
 
 			await new GitFileHistories("/repo").pageOf(
 				{ commit: TIP, path: pathKey(shown, LATIN1_NAME) },
 				0,
 			);
 
-			expect(invoke).toHaveBeenCalledWith(
-				"file_history",
-				expect.objectContaining({ filePath: LATIN1_NAME }),
-			);
+			expect(host.sent("file_history")).toMatchObject([
+				{ filePath: LATIN1_NAME },
+			]);
 		});
 
 		it("keys the path each change names by its bytes", async () => {
-			vi.mocked<BackendCall>(invoke).mockResolvedValueOnce(
+			host.seedResponse(
+				"file_history",
 				pageOf({
 					path: shown,
 					path_bytes: LATIN1_NAME,
@@ -148,23 +149,24 @@ describe("GitFileHistories", () => {
 		};
 
 		it("asks git for the changes to the lines from the file's commit, after the ones already shown", async () => {
-			vi.mocked<BackendCall>(invoke).mockResolvedValueOnce(
-				pageOf({ ranges: [] }),
-			);
+			host.seedResponse("line_history", pageOf({ ranges: [] }));
 
 			await new GitFileHistories("/repo").pageOf(LINES, 100);
 
-			expect(invoke).toHaveBeenCalledWith("line_history", {
-				path: "/repo",
-				commit: TIP,
-				filePath: "src/retry.ts",
-				lines: { first: 12, last: 30 },
-				skip: 100,
-			});
+			expect(host.sent("line_history")).toEqual([
+				{
+					path: "/repo",
+					commit: TIP,
+					filePath: "src/retry.ts",
+					lines: { first: 12, last: 30 },
+					skip: 100,
+				},
+			]);
 		});
 
 		it("numbers the lines as each change left them and marks the ones it wrote", async () => {
-			vi.mocked<BackendCall>(invoke).mockResolvedValueOnce(
+			host.seedResponse(
+				"line_history",
 				pageOf({
 					ranges: [
 						{
@@ -194,26 +196,28 @@ describe("GitFileHistories", () => {
 		const FILE = { commit: CHANGED, path: "src/backoff.ts" };
 
 		it("asks git for the file's change from the base with no context lines", async () => {
-			vi.mocked<BackendCall>(invoke).mockResolvedValueOnce([]);
+			host.seedResponse("diff_compare_file", []);
 
 			await new GitFileHistories("/repo").hunksBetween(BASE, FILE);
 
-			expect(invoke).toHaveBeenCalledWith("diff_compare_file", {
-				path: "/repo",
-				baseOid: BASE,
-				targetOid: CHANGED,
-				filePath: "src/backoff.ts",
-				options: {
-					contextLines: 0,
-					ignoreWhitespace: false,
-					showFullFile: false,
+			expect(host.sent("diff_compare_file")).toEqual([
+				{
+					path: "/repo",
+					baseOid: BASE,
+					targetOid: CHANGED,
+					filePath: "src/backoff.ts",
+					options: {
+						contextLines: 0,
+						ignoreWhitespace: false,
+						showFullFile: false,
+					},
 				},
-			});
+			]);
 		});
 
 		it("returns the hunks of the file's change", async () => {
 			const hunk = hunkOf("@@ -3,2 +3,4 @@");
-			vi.mocked<BackendCall>(invoke).mockResolvedValueOnce([{ hunks: [hunk] }]);
+			host.seedResponse("diff_compare_file", [{ hunks: [hunk] }]);
 
 			const hunks = await new GitFileHistories("/repo").hunksBetween(
 				BASE,
@@ -224,7 +228,7 @@ describe("GitFileHistories", () => {
 		});
 
 		it("returns none where the file reads the same in both", async () => {
-			vi.mocked<BackendCall>(invoke).mockResolvedValueOnce([]);
+			host.seedResponse("diff_compare_file", []);
 
 			const hunks = await new GitFileHistories("/repo").hunksBetween(
 				BASE,
@@ -245,7 +249,7 @@ describe("GitFileHistories", () => {
 		} as const;
 
 		it("asks for the lines of the side shown, as the view drew them", async () => {
-			vi.mocked<BackendCall>(invoke).mockResolvedValueOnce({
+			host.seedResponse("history_press", {
 				status: "pressed",
 				steps: [],
 				starts: [],
@@ -253,19 +257,21 @@ describe("GitFileHistories", () => {
 
 			await new GitFileHistories("/repo").press(SHOWN);
 
-			expect(invoke).toHaveBeenCalledWith("history_press", {
-				path: "/repo",
-				side: { type: "workingTree" },
-				filePath: "src/retry.ts",
-				first: 3,
-				last: 5,
-				ignoreWhitespace: true,
-				shownId: "abc0000000000000000000000000000000000000",
-			});
+			expect(host.sent("history_press")).toEqual([
+				{
+					path: "/repo",
+					side: { type: "workingTree" },
+					filePath: "src/retry.ts",
+					first: 3,
+					last: 5,
+					ignoreWhitespace: true,
+					shownId: "abc0000000000000000000000000000000000000",
+				},
+			]);
 		});
 
 		it("names each uncommitted change it passed and each start below them", async () => {
-			vi.mocked<BackendCall>(invoke).mockResolvedValueOnce({
+			host.seedResponse("history_press", {
 				status: "pressed",
 				steps: [{ change: "unstaged" }],
 				starts: [
@@ -293,7 +299,7 @@ describe("GitFileHistories", () => {
 		});
 
 		it("says why where no line of the file can be followed", async () => {
-			vi.mocked<BackendCall>(invoke).mockResolvedValueOnce({
+			host.seedResponse("history_press", {
 				status: "refused",
 				reason: "binary",
 			});
@@ -304,7 +310,7 @@ describe("GitFileHistories", () => {
 		});
 
 		it("sends a path git holds as bytes as those bytes", async () => {
-			vi.mocked<BackendCall>(invoke).mockResolvedValueOnce({
+			host.seedResponse("history_press", {
 				status: "refused",
 				reason: "pathNotUtf8",
 			});
@@ -314,10 +320,9 @@ describe("GitFileHistories", () => {
 				path: pathKey("caf\\xe9.ts", LATIN1_NAME),
 			});
 
-			expect(invoke).toHaveBeenCalledWith(
-				"history_press",
-				expect.objectContaining({ filePath: LATIN1_NAME }),
-			);
+			expect(host.sent("history_press")).toMatchObject([
+				{ filePath: LATIN1_NAME },
+			]);
 		});
 	});
 
@@ -325,19 +330,21 @@ describe("GitFileHistories", () => {
 		const SHOWN = { side: { type: "index" }, path: "src/retry.ts" } as const;
 
 		it("asks where the history of the file the side shows starts", async () => {
-			vi.mocked<BackendCall>(invoke).mockResolvedValueOnce([]);
+			host.seedResponse("file_history_starts", []);
 
 			await new GitFileHistories("/repo").fileStarts(SHOWN);
 
-			expect(invoke).toHaveBeenCalledWith("file_history_starts", {
-				path: "/repo",
-				side: { type: "index" },
-				filePath: "src/retry.ts",
-			});
+			expect(host.sent("file_history_starts")).toEqual([
+				{
+					path: "/repo",
+					side: { type: "index" },
+					filePath: "src/retry.ts",
+				},
+			]);
 		});
 
 		it("keys each start's path, as bytes where git holds it as bytes, with the change shown there", async () => {
-			vi.mocked<BackendCall>(invoke).mockResolvedValueOnce([
+			host.seedResponse("file_history_starts", [
 				{ commit: TIP, path: "src/retry.ts", change: CHANGED },
 				{
 					commit: CHANGED,

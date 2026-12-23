@@ -1,15 +1,12 @@
-import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { fireEvent, render, screen } from "@testing-library/svelte";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import BranchChip from "./BranchChip.svelte";
 
-vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({
-	writeText: vi.fn().mockResolvedValue(undefined),
-}));
-
 describe("BranchChip", () => {
+	let host: RepositoryReadHost;
 	beforeEach(() => {
-		vi.mocked(writeText).mockClear();
+		host = RepositoryReadHost.untilTestEnds();
 	});
 
 	it("copies the branch name when pressed", async () => {
@@ -19,7 +16,7 @@ describe("BranchChip", () => {
 			screen.getByRole("button", { name: "feature/login" }),
 		);
 
-		expect(vi.mocked(writeText)).toHaveBeenCalledWith("feature/login");
+		expect(host.clipboard.text).toBe("feature/login");
 	});
 
 	it("draws the branch as a ref chip", () => {

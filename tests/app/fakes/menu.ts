@@ -92,6 +92,16 @@ export class FakeMenu implements TauriFake {
 		return this.find(label) !== undefined;
 	}
 
+	/** The labels in the submenu labelled `label`. */
+	within(label: string): readonly string[] {
+		return this.find(label)?.submenu.map((entry) => entry.text) ?? [];
+	}
+
+	/** Whether every menu opened was freed once it closed. */
+	get allFreed(): boolean {
+		return this.resources.size === 0;
+	}
+
 	/** Where the menu on screen opened, or null for one at the pointer. */
 	get openedAt(): unknown {
 		return this.place;

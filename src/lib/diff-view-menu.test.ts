@@ -1,7 +1,7 @@
-import "../__tests__/helpers/tauri-mock";
-import { describe, expect, it, vi } from "vitest";
-import { nativeMenus } from "../__tests__/helpers/native-menu-fake.js";
+import { beforeEach, describe, expect, it } from "vitest";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { PLAIN_DETECTION } from "./blame-options.js";
+import type { Detection } from "./command-arguments.js";
 import {
 	type DiffView,
 	showDiffViewMenu,
@@ -79,17 +79,24 @@ describe("viewToggles", () => {
 });
 
 describe("showDiffViewMenu", () => {
-	it("turns a toggle to the state opposite the one it shows", async () => {
-		const wrap = vi.fn();
+	let host: RepositoryReadHost;
+	beforeEach(() => {
+		host = RepositoryReadHost.untilTestEnds();
+	});
 
+	it("turns a toggle to the state opposite the one it shows", async () => {
+		const wraps: boolean[] = [];
 		await showDiffViewMenu({
 			anchor: ANCHOR,
-			toggles: viewToggles(view({ wordWrap: true, onwordwrapchange: wrap })),
+			toggles: viewToggles(
+				view({ wordWrap: true, onwordwrapchange: (on) => wraps.push(on) }),
+			),
 			blame: null,
 		});
-		nativeMenus.press("Wrap lines");
 
-		expect(wrap).toHaveBeenCalledWith(false);
+		host.contextMenu.choose("Wrap lines");
+
+		expect(wraps).toEqual([false]);
 	});
 
 	it("offers no blame options where the diff cannot blame", async () => {
@@ -99,32 +106,42 @@ describe("showDiffViewMenu", () => {
 			blame: null,
 		});
 
-		expect(nativeMenus.labels()).not.toContain("Blame options");
+		expect(host.contextMenu.offers("Blame options")).toBe(false);
 	});
 
-	it("gathers the blame options in a submenu of their own", async () => {
-		const onchange = vi.fn();
+	describe("where the diff can blame", () => {
+		async function openOnBlame() {
+			const detections: Detection[] = [];
+			await showDiffViewMenu({
+				anchor: ANCHOR,
+				toggles: viewToggles(view()),
+				blame: {
+					detection: PLAIN_DETECTION,
+					onchange: (detection) => detections.push(detection),
+				},
+			});
 
-		await showDiffViewMenu({
-			anchor: ANCHOR,
-			toggles: viewToggles(view()),
-			blame: {
-				detection: PLAIN_DETECTION,
-				onchange,
-			},
+			return detections;
+		}
+
+		it("gathers the blame options in a submenu of their own", async () => {
+			await openOnBlame();
+
+			expect(host.contextMenu.within("Blame options")).toEqual([
+				"Ignore whitespace",
+				"Detect lines moved within the file",
+				"Detect lines moved or copied from other files",
+			]);
 		});
-		nativeMenus.press("Ignore whitespace");
 
-		expect(
-			nativeMenus.entry("Blame options").entries?.map(({ text }) => text),
-		).toEqual([
-			"Ignore whitespace",
-			"Detect lines moved within the file",
-			"Detect lines moved or copied from other files",
-		]);
-		expect(onchange).toHaveBeenCalledWith({
-			...PLAIN_DETECTION,
-			ignoreWhitespace: true,
+		it("hands on the detection a blame option turns to", async () => {
+			const detections = await openOnBlame();
+
+			host.contextMenu.choose("Ignore whitespace");
+
+			expect(detections).toEqual([
+				{ ...PLAIN_DETECTION, ignoreWhitespace: true },
+			]);
 		});
 	});
 });

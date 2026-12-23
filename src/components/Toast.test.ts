@@ -1,8 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import Toast from "./Toast.svelte";
-import "../__tests__/helpers/tauri-mock";
 import { _resetToasts, showToast, toasts } from "../lib/toast.svelte.js";
+import Toast from "./Toast.svelte";
 
 describe("Toast", () => {
 	beforeEach(() => {

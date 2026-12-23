@@ -25,7 +25,7 @@ const HARNESS_ROOTS = [
 const SUITE_ROOTS = ["tests/app"];
 
 const VITEST_IMPORT = /\bfrom\s+["']vitest["']|require\(["']vitest["']\)/;
-const IPC_MOCK = /tauri-mock|\bvi\.mock\b/;
+const IPC_MOCK = /\bvi\.mock\b/;
 const MENU_API =
 	/\bfrom\s+["']@tauri-apps\/api\/menu["']|import\(["']@tauri-apps\/api\/menu["']\)/;
 

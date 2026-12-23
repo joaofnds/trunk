@@ -17,8 +17,6 @@ import { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
 import { VersionRead } from "../lib/file-version.svelte.js";
 import FileVersionView from "./FileVersionView.svelte";
 
-import "../__tests__/helpers/tauri-mock";
-
 const COMMIT = "7ab1e00000000000000000000000000000000000";
 const TABLE = { commit: COMMIT, path: "src/table.ts" };
 

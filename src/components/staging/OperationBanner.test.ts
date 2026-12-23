@@ -1,39 +1,16 @@
-import { invoke } from "@tauri-apps/api/core";
-import { writeText } from "@tauri-apps/plugin-clipboard-manager";
-import { ask } from "@tauri-apps/plugin-dialog";
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { BackendCall } from "../../__tests__/helpers/backend-call.js";
-import type { OpenMessageEditor } from "../../lib/branch-menu.js";
-import type { Conclusion, OperationInfo } from "../../lib/command-replies";
+import { beforeEach, describe, expect, it } from "vitest";
+import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import type { OperationInfo } from "../../lib/command-replies";
 import { StoppedOperation } from "../../lib/stopped-operation.svelte.js";
 import { _resetToasts, toasts } from "../../lib/toast.svelte.js";
 import OperationBanner from "./OperationBanner.svelte";
 
-// Tauri mocks declared locally (not the shared side-effect helper) so vi.mock
-// hoisting binds the invoke/ask the component sees to these mocks (76-03 decision).
-vi.mock("@tauri-apps/api/core", () => ({
-	invoke: vi.fn().mockResolvedValue(undefined),
-}));
-
-vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({
-	writeText: vi.fn().mockResolvedValue(undefined),
-}));
-
-vi.mock("@tauri-apps/plugin-dialog", () => ({
-	open: vi.fn(),
-	ask: vi.fn().mockResolvedValue(false),
-}));
-
-/** What continuing answers when the resolution changes something: a message is
- *  asked for first, and the commit is made once one arrives. */
-function concluded(args: unknown): Conclusion {
-	const message =
-		typeof args === "object" && args !== null && "message" in args
-			? args.message
-			: null;
-	return message == null ? "needs_message" : "committed";
-}
+let host: RepositoryReadHost;
+beforeEach(() => {
+	host = RepositoryReadHost.untilTestEnds();
+	_resetToasts();
+});
 
 function makeInfo(overrides: Partial<OperationInfo> = {}): OperationInfo {
 	return {
@@ -48,22 +25,34 @@ function makeInfo(overrides: Partial<OperationInfo> = {}): OperationInfo {
 	};
 }
 
+/** Shows `operation` with a message editor the user closes with `message`, or
+ *  cancels where it is null. */
 function renderBanner({
 	operation,
 	resolved = true,
-	onaction = vi.fn(),
-	onopenmessageeditor = vi.fn().mockResolvedValue(null),
+	message = null,
 }: {
 	operation: OperationInfo;
 	resolved?: boolean;
-	onaction?: () => void;
-	onopenmessageeditor?: OpenMessageEditor;
+	message?: string | null;
 }) {
+	const shown = { settled: 0, editors: [] as [text: string, title: string][] };
 	const stopped = new StoppedOperation("/repo", {
-		openMessageEditor: onopenmessageeditor,
-		onsettled: onaction,
+		openMessageEditor: async (text, title) => {
+			shown.editors.push([text, title]);
+			return message;
+		},
+		onsettled: () => {
+			shown.settled += 1;
+		},
 	});
 	render(OperationBanner, { props: { operation, stopped, resolved } });
+
+	return shown;
+}
+
+function toastsShown(): string[] {
+	return toasts.items.map(({ message }) => message);
 }
 
 describe("OperationBanner", () => {
@@ -89,14 +78,13 @@ describe("OperationBanner", () => {
 	it.each(["feature", "main"])(
 		"copies %s when its branch chip is pressed",
 		async (name) => {
-			vi.mocked(writeText).mockClear();
 			renderBanner({
 				operation: makeInfo({ op_type: "Merge" }),
 			});
 
 			await fireEvent.click(screen.getByRole("button", { name }));
 
-			expect(vi.mocked(writeText)).toHaveBeenCalledWith(name);
+			expect(host.clipboard.text).toBe(name);
 		},
 	);
 
@@ -177,311 +165,150 @@ describe("OperationBanner", () => {
 	});
 });
 
-describe("OperationBanner revert recovery", () => {
-	const mockInvoke = vi.mocked<BackendCall>(invoke);
-	const mockAsk = vi.mocked(ask);
+describe.each([
+	{
+		op_type: "CherryPick",
+		command: "cherry_pick",
+		message: "Side change\n",
+		editor: "Cherry-pick commit message",
+		completed: "Cherry-pick completed",
+		aborted: "Cherry-pick aborted",
+		skipped:
+			"Nothing was left to commit, so the cherry-pick skipped that commit.",
+	},
+	{
+		op_type: "Revert",
+		command: "revert",
+		message: 'Revert "x"\n\nThis reverts commit abc.',
+		editor: "Revert commit message",
+		completed: "Revert completed",
+		aborted: "Revert aborted",
+		skipped: "Nothing was left to commit, so the revert skipped that commit.",
+	},
+] as const)("OperationBanner while a $op_type is stopped", (pick) => {
+	const operation = makeInfo({ op_type: pick.op_type });
 
-	beforeEach(() => {
-		mockInvoke.mockReset();
-		mockInvoke.mockImplementation((cmd, args?: unknown) => {
-			if (cmd === "get_merge_message")
-				return Promise.resolve('Revert "x"\n\nThis reverts commit abc.');
-			if (cmd === "revert_continue") return Promise.resolve(concluded(args));
-			return Promise.resolve(undefined);
-		});
-		mockAsk.mockReset();
-		mockAsk.mockResolvedValue(true);
+	/** Continuing asks for a message first where the resolution changes
+	 *  something, and commits once one arrives. */
+	function needsAMessage() {
+		host.seedResponse("get_merge_message", pick.message);
+		host.answers(`${pick.command}_continue`, ({ message }) =>
+			message == null ? "needs_message" : "committed",
+		);
+	}
+
+	function continued() {
+		return host.sent(`${pick.command}_continue`).map(({ message }) => message);
+	}
+
+	const press = (name: string) =>
+		fireEvent.click(screen.getByRole("button", { name }));
+
+	it("offers Continue and Abort", () => {
+		renderBanner({ operation });
+
+		expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled();
+		expect(screen.getByRole("button", { name: "Abort" })).toBeEnabled();
 	});
 
-	it("renders Continue and Abort buttons for a revert state", () => {
-		renderBanner({
-			operation: makeInfo({ op_type: "Revert" }),
-		});
-		expect(screen.getByText("Continue")).toBeInTheDocument();
-		expect(screen.getByText("Abort")).toBeInTheDocument();
+	it("holds Continue while a conflicted file remains", () => {
+		renderBanner({ operation, resolved: false });
+
+		expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+		expect(screen.getByRole("button", { name: "Abort" })).toBeEnabled();
 	});
 
-	it.each(["CherryPick", "Revert"] as const)(
-		"holds %s's Continue while a conflicted file remains",
-		(op_type) => {
-			renderBanner({
-				operation: makeInfo({ op_type }),
+	it("aborts once the user agrees", async () => {
+		host.accepts(`${pick.command}_abort`);
+		host.dialog.confirms();
+		const shown = renderBanner({ operation });
 
-				resolved: false,
-			});
+		await press("Abort");
 
-			expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
-			expect(screen.getByRole("button", { name: "Abort" })).toBeEnabled();
+		await waitFor(() => expect(toastsShown()).toEqual([pick.aborted]));
+		expect(host.sent(`${pick.command}_abort`)).toEqual([{ path: "/repo" }]);
+		expect(shown.settled).toBe(1);
+	});
+
+	it("goes on when the user declines to abort", async () => {
+		const shown = renderBanner({ operation });
+
+		await press("Abort");
+
+		await waitFor(() => expect(host.dialog.questions).toHaveLength(1));
+		expect(host.count(`${pick.command}_abort`)).toBe(0);
+		expect(shown.settled).toBe(0);
+	});
+
+	it("commits with the message the user edits git's into", async () => {
+		needsAMessage();
+		const shown = renderBanner({ operation, message: "edited" });
+
+		await press("Continue");
+
+		await waitFor(() => expect(toastsShown()).toEqual([pick.completed]));
+		expect(shown.editors).toEqual([[pick.message, pick.editor]]);
+		expect(continued().at(-1)).toBe("edited");
+	});
+
+	it("commits nothing when the user cancels the message", async () => {
+		needsAMessage();
+		const shown = renderBanner({ operation, message: null });
+
+		await press("Continue");
+
+		await waitFor(() => expect(shown.settled).toBe(1));
+		expect(shown.editors).toHaveLength(1);
+		expect(continued()).toHaveLength(1);
+		expect(toastsShown()).toEqual([]);
+	});
+
+	it("asks for no message where the resolution leaves nothing to commit", async () => {
+		host.seedResponse(`${pick.command}_continue`, "skipped");
+		const shown = renderBanner({ operation });
+
+		await press("Continue");
+
+		await waitFor(() => expect(toastsShown()).toEqual([pick.skipped]));
+		expect(shown.editors).toEqual([]);
+	});
+
+	it("reports no failure when it stops on its next commit's conflicts", async () => {
+		host.seedResponse("get_merge_message", pick.message);
+		host.answers(`${pick.command}_continue`, ({ message }) => {
+			if (message == null) return "needs_message";
+
+			throw {
+				code: "conflict_state",
+				message: "error: could not apply 1a2b3c4... Side change again",
+			};
+		});
+		const shown = renderBanner({ operation, message: "edited" });
+
+		await press("Continue");
+
+		await waitFor(() => expect(shown.settled).toBe(1));
+		expect(toastsShown()).toEqual([]);
+	});
+
+	it.each([
+		{ running: "Continue", held: "Abort", step: "continue" },
+		{ running: "Abort", held: "Continue", step: "abort" },
+	] as const)(
+		"shows $running as busy under its own label and holds $held",
+		async ({ running, held, step }) => {
+			host.dialog.confirms();
+			const reply = host.holdNextReply(`${pick.command}_${step}`);
+			renderBanner({ operation });
+
+			await press(running);
+			await reply.entered;
+
+			const pressed = screen.getByRole("button", { name: running });
+			expect(pressed).toHaveAttribute("aria-busy", "true");
+			expect(pressed).toBeEnabled();
+			expect(screen.getByRole("button", { name: held })).toBeDisabled();
+			reply.release("committed");
 		},
 	);
-
-	it("calls revert_abort and onaction when Abort is confirmed", async () => {
-		const onaction = vi.fn();
-		renderBanner({
-			operation: makeInfo({ op_type: "Revert" }),
-
-			onaction,
-		});
-		await fireEvent.click(screen.getByText("Abort"));
-		await waitFor(() => {
-			expect(mockInvoke).toHaveBeenCalledWith("revert_abort", {
-				path: "/repo",
-			});
-		});
-		await waitFor(() => {
-			expect(onaction).toHaveBeenCalled();
-		});
-	});
-
-	it("routes Continue through get_merge_message, the editor, then revert_continue", async () => {
-		const onopenmessageeditor = vi.fn().mockResolvedValue("edited revert");
-		renderBanner({
-			operation: makeInfo({ op_type: "Revert" }),
-
-			onopenmessageeditor,
-		});
-		await fireEvent.click(screen.getByText("Continue"));
-		await waitFor(() => {
-			expect(mockInvoke).toHaveBeenCalledWith("get_merge_message", {
-				path: "/repo",
-			});
-		});
-		expect(onopenmessageeditor).toHaveBeenCalledWith(
-			'Revert "x"\n\nThis reverts commit abc.',
-			"Revert commit message",
-		);
-		await waitFor(() => {
-			expect(mockInvoke).toHaveBeenCalledWith("revert_continue", {
-				path: "/repo",
-				message: "edited revert",
-			});
-		});
-	});
-
-	it("makes no revert_continue commit when the editor is cancelled", async () => {
-		const onopenmessageeditor = vi.fn().mockResolvedValue(null);
-		renderBanner({
-			operation: makeInfo({ op_type: "Revert" }),
-
-			onopenmessageeditor,
-		});
-		await fireEvent.click(screen.getByText("Continue"));
-		await waitFor(() => {
-			expect(onopenmessageeditor).toHaveBeenCalled();
-		});
-		expect(mockInvoke).not.toHaveBeenCalledWith("revert_continue", {
-			path: "/repo",
-			message: expect.any(String),
-		});
-	});
-
-	it("does not wire a merge-continue editor button for a merge state", () => {
-		const onopenmessageeditor = vi.fn();
-		renderBanner({
-			operation: makeInfo({ op_type: "Merge" }),
-
-			onopenmessageeditor,
-		});
-		expect(screen.queryByText("Continue")).toBeNull();
-		expect(screen.queryByText("Abort")).toBeNull();
-	});
-});
-
-// A CherryPick state rendered a label and no buttons, so a conflicted
-// cherry-pick had no exit inside the app. This is the same trap the revert
-// recovery above was written to close.
-describe("OperationBanner cherry-pick recovery", () => {
-	const mockInvoke = vi.mocked<BackendCall>(invoke);
-	const mockAsk = vi.mocked(ask);
-
-	beforeEach(() => {
-		mockInvoke.mockReset();
-		mockInvoke.mockImplementation((cmd, args?: unknown) => {
-			if (cmd === "get_merge_message") return Promise.resolve("Side change\n");
-			if (cmd === "cherry_pick_continue")
-				return Promise.resolve(concluded(args));
-			return Promise.resolve(undefined);
-		});
-		mockAsk.mockReset();
-		mockAsk.mockResolvedValue(true);
-	});
-
-	it("renders Continue and Abort buttons for a cherry-pick state", () => {
-		renderBanner({
-			operation: makeInfo({ op_type: "CherryPick" }),
-		});
-		expect(screen.getByText("Continue")).toBeInTheDocument();
-		expect(screen.getByText("Abort")).toBeInTheDocument();
-	});
-
-	it("calls cherry_pick_abort and onaction when Abort is confirmed", async () => {
-		const onaction = vi.fn();
-		renderBanner({
-			operation: makeInfo({ op_type: "CherryPick" }),
-
-			onaction,
-		});
-		await fireEvent.click(screen.getByText("Abort"));
-		await waitFor(() => {
-			expect(mockInvoke).toHaveBeenCalledWith("cherry_pick_abort", {
-				path: "/repo",
-			});
-		});
-		await waitFor(() => {
-			expect(onaction).toHaveBeenCalled();
-		});
-	});
-
-	it("routes Continue through get_merge_message, the editor, then cherry_pick_continue", async () => {
-		const onopenmessageeditor = vi.fn().mockResolvedValue("edited pick");
-		renderBanner({
-			operation: makeInfo({ op_type: "CherryPick" }),
-
-			onopenmessageeditor,
-		});
-		await fireEvent.click(screen.getByText("Continue"));
-		await waitFor(() => {
-			expect(onopenmessageeditor).toHaveBeenCalledWith(
-				"Side change\n",
-				"Cherry-pick commit message",
-			);
-		});
-		await waitFor(() => {
-			expect(mockInvoke).toHaveBeenCalledWith("cherry_pick_continue", {
-				path: "/repo",
-				message: "edited pick",
-			});
-		});
-	});
-
-	it("makes no commit when the editor is cancelled", async () => {
-		const onopenmessageeditor = vi.fn().mockResolvedValue(null);
-		renderBanner({
-			operation: makeInfo({ op_type: "CherryPick" }),
-
-			onopenmessageeditor,
-		});
-		await fireEvent.click(screen.getByText("Continue"));
-		await waitFor(() => {
-			expect(onopenmessageeditor).toHaveBeenCalled();
-		});
-		expect(mockInvoke).not.toHaveBeenCalledWith("cherry_pick_continue", {
-			path: "/repo",
-			message: expect.any(String),
-		});
-	});
-
-	it("says the cherry-pick completed once its message is committed", async () => {
-		_resetToasts();
-		renderBanner({
-			operation: makeInfo({ op_type: "CherryPick" }),
-
-			onopenmessageeditor: vi.fn().mockResolvedValue("edited pick"),
-		});
-
-		await fireEvent.click(screen.getByText("Continue"));
-
-		await waitFor(() => {
-			expect(toasts.items.map(({ message }) => message)).toEqual([
-				"Cherry-pick completed",
-			]);
-		});
-	});
-
-	it("reports no failure when the sequence stops on its next commit's conflicts", async () => {
-		_resetToasts();
-		mockInvoke.mockImplementation((cmd, args?: unknown) => {
-			if (cmd === "get_merge_message") return Promise.resolve("Side change\n");
-			if (cmd !== "cherry_pick_continue") return Promise.resolve(undefined);
-			return concluded(args) === "needs_message"
-				? Promise.resolve("needs_message")
-				: Promise.reject({
-						code: "conflict_state",
-						message: "error: could not apply 1a2b3c4... Side change again",
-					});
-		});
-		const onaction = vi.fn();
-		renderBanner({
-			operation: makeInfo({ op_type: "CherryPick" }),
-
-			onopenmessageeditor: vi.fn().mockResolvedValue("edited pick"),
-			onaction,
-		});
-
-		await fireEvent.click(screen.getByText("Continue"));
-
-		await waitFor(() => expect(onaction).toHaveBeenCalled());
-		expect(toasts.items).toEqual([]);
-	});
-
-	it("ends a cherry-pick resolved back to HEAD without asking for a message", async () => {
-		_resetToasts();
-		mockInvoke.mockImplementation((cmd) =>
-			Promise.resolve(cmd === "cherry_pick_continue" ? "skipped" : undefined),
-		);
-		const onopenmessageeditor = vi.fn();
-		renderBanner({
-			operation: makeInfo({ op_type: "CherryPick" }),
-
-			onopenmessageeditor,
-		});
-
-		await fireEvent.click(screen.getByText("Continue"));
-
-		await waitFor(() => {
-			expect(toasts.items.map(({ message }) => message)).toEqual([
-				"Nothing was left to commit, so the cherry-pick skipped that commit.",
-			]);
-		});
-		expect(onopenmessageeditor).not.toHaveBeenCalled();
-	});
-});
-
-describe("OperationBanner while an action runs", () => {
-	const mockInvoke = vi.mocked<BackendCall>(invoke);
-	let release = () => {};
-
-	beforeEach(() => {
-		mockInvoke.mockReset();
-		vi.mocked(ask).mockReset();
-		vi.mocked(ask).mockResolvedValue(true);
-	});
-
-	afterEach(() => {
-		release();
-	});
-
-	describe.each([
-		{ op_type: "CherryPick", command: "cherry_pick" },
-		{ op_type: "Revert", command: "revert" },
-	] as const)("for a $op_type", ({ op_type, command }) => {
-		it.each([
-			{ running: "Continue", held: "Abort", cmd: `${command}_continue` },
-			{ running: "Abort", held: "Continue", cmd: `${command}_abort` },
-		])(
-			"shows $running as busy under its own label and holds $held",
-			async ({ running, held, cmd }) => {
-				mockInvoke.mockImplementation((name) =>
-					name === cmd
-						? new Promise((resolve) => {
-								release = () => resolve("committed");
-							})
-						: Promise.resolve(undefined),
-				);
-				renderBanner({
-					operation: makeInfo({ op_type }),
-				});
-
-				await fireEvent.click(screen.getByRole("button", { name: running }));
-				await waitFor(() =>
-					expect(mockInvoke).toHaveBeenCalledWith(cmd, expect.anything()),
-				);
-
-				const pressed = screen.getByRole("button", { name: running });
-				expect(pressed).toHaveAttribute("aria-busy", "true");
-				expect(pressed).toBeEnabled();
-				expect(screen.getByRole("button", { name: held })).toBeDisabled();
-			},
-		);
-	});
 });

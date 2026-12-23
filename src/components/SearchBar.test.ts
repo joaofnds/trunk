@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SearchBar from "./SearchBar.svelte";
-import "../__tests__/helpers/tauri-mock";
 
 function barOf(field: HTMLElement): Element {
 	const bar = field.closest("search");

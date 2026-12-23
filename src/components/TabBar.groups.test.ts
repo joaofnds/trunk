@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { TabGroup, TabStrip } from "../lib/tab-groups.js";
 import type { TabInfo } from "../lib/tab-types.js";
 import TabBar from "./TabBar.svelte";
-import "../__tests__/helpers/tauri-mock";
 
 function tab(name: string): TabInfo {
 	return { id: name, repoPath: null, repoName: name, dirty: false };

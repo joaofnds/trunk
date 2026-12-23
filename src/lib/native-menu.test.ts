@@ -1,12 +1,8 @@
-import { describe, expect, it, vi } from "vitest";
-import { nativeMenus } from "../__tests__/helpers/native-menu-fake.js";
-import { popupMenu } from "./native-menu.js";
+import { beforeEach, describe, expect, it } from "vitest";
+import { repliesShown } from "../__tests__/helpers/replies-shown.js";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
+import { type MenuEntry, popupMenu } from "./native-menu.js";
 import { toasts } from "./toast.svelte.js";
-
-vi.mock(
-	"@tauri-apps/api/menu",
-	() => import("../__tests__/helpers/native-menu-fake.js"),
-);
 
 const HOSTILE = "Push \u202eniam\u202c to origin\u2028Delete main";
 const SHOWN = "Push \ufffdniam\ufffd to origin\ufffdDelete main";
@@ -17,6 +13,11 @@ function shown(): string[] {
 }
 
 describe("popupMenu", () => {
+	let host: RepositoryReadHost;
+	beforeEach(() => {
+		host = RepositoryReadHost.untilTestEnds();
+	});
+
 	it("divides the groups that hold an entry", async () => {
 		await popupMenu([
 			[],
@@ -29,33 +30,37 @@ describe("popupMenu", () => {
 			[],
 		]);
 
-		expect(nativeMenus.groups()).toEqual([["Stage"], ["Copy path", "Discard"]]);
+		expect(host.contextMenu.groups()).toEqual([
+			["Stage"],
+			["Copy path", "Discard"],
+		]);
 	});
 
 	it("frees the menu once it closes", async () => {
 		await popupMenu([[{ text: "Stage", action: NOTHING }]]);
 
-		expect(nativeMenus.allFreed).toBe(true);
+		expect(host.contextMenu.allFreed).toBe(true);
 	});
 
-	it("shows labels with the characters that would change their layout replaced", async () => {
+	it.each<[string, MenuEntry]>([
+		["an entry", { text: HOSTILE, action: NOTHING }],
+		["a marked entry", { text: HOSTILE, checked: true, action: NOTHING }],
+		["a fold", { text: HOSTILE, groups: [] }],
+	])(
+		"replaces the characters that would change the layout of %s",
+		async (_what, entry) => {
+			await popupMenu([[entry]]);
+
+			expect(host.contextMenu.groups()).toEqual([[SHOWN]]);
+		},
+	);
+
+	it("replaces the characters that would change the layout of an entry in a fold", async () => {
 		await popupMenu([
-			[
-				{ text: HOSTILE, action: NOTHING },
-				{ text: HOSTILE, checked: true, action: NOTHING },
-				{ text: HOSTILE, groups: [[{ text: HOSTILE, action: NOTHING }]] },
-			],
+			[{ text: "Reset...", groups: [[{ text: HOSTILE, action: NOTHING }]] }],
 		]);
 
-		expect(nativeMenus.entries()).toEqual([
-			{ text: SHOWN, enabled: true },
-			{ text: SHOWN, enabled: true, checked: true },
-			{
-				text: SHOWN,
-				enabled: true,
-				entries: [{ text: SHOWN, enabled: true }],
-			},
-		]);
+		expect(host.contextMenu.within("Reset...")).toEqual([SHOWN]);
 	});
 
 	it("keeps a long label whole, since cutting it could drop the remote it names", async () => {
@@ -63,13 +68,15 @@ describe("popupMenu", () => {
 
 		await popupMenu([[{ text: label, action: NOTHING }]]);
 
-		expect(nativeMenus.labels()).toEqual([label]);
+		expect(host.contextMenu.groups()).toEqual([[label]]);
 	});
 
 	it("shows an entry that is off as off", async () => {
 		await popupMenu([[{ text: "Pull", enabled: false, action: NOTHING }]]);
 
-		expect(nativeMenus.entry("Pull").enabled).toBe(false);
+		expect(host.contextMenu.items()).toEqual([
+			{ label: "Pull", enabled: false },
+		]);
 	});
 
 	it("runs the action of the entry chosen in a fold", async () => {
@@ -88,7 +95,7 @@ describe("popupMenu", () => {
 			],
 		]);
 
-		await nativeMenus.choose("Hard");
+		host.contextMenu.choose("Hard");
 
 		expect(ran).toEqual(["hard"]);
 	});
@@ -96,7 +103,8 @@ describe("popupMenu", () => {
 	describe("when an entry's action fails", () => {
 		async function chosen(text: string, action: () => unknown) {
 			await popupMenu([[{ text, action }]]);
-			await nativeMenus.choose(text);
+			host.contextMenu.choose(text);
+			await repliesShown();
 		}
 
 		it("shows the error of an action that rejects", async () => {

@@ -1,4 +1,3 @@
-import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import {
 	fireEvent,
 	render,
@@ -12,6 +11,7 @@ import {
 	aFileChange,
 	FakeFileHistories,
 } from "../__tests__/helpers/fake-file-histories.js";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import {
 	recordReveals,
 	restoreReveals,
@@ -30,10 +30,6 @@ import {
 import type { ShownFile, ShownLines } from "../lib/shown-file.js";
 import FileHistoryPanel from "./FileHistoryPanel.svelte";
 
-vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({
-	writeText: vi.fn().mockResolvedValue(undefined),
-}));
-
 const TIP = "c0ffee0000000000000000000000000000000000";
 const RETRY = { commit: TIP, path: "src/retry.ts" };
 const NEWEST = aFileChange(TIP, { summary: "Retry with jitter" });
@@ -49,11 +45,12 @@ const OLDEST = aFileChange("decade0000000000000000000000000000000000", {
 });
 
 describe("FileHistoryPanel", () => {
+	let host: RepositoryReadHost;
 	const histories = new FakeFileHistories();
 	let revealed: readonly Element[] = [];
 
 	beforeEach(() => {
-		vi.mocked(writeText).mockClear();
+		host = RepositoryReadHost.untilTestEnds();
 		onshowcommit.mockClear();
 		histories.reset();
 		histories.seed(RETRY, [NEWEST, RENAME, OLDEST]);
@@ -93,7 +90,7 @@ describe("FileHistoryPanel", () => {
 			screen.getByRole("button", { name: "Copy SHA 5eed000" }),
 		);
 
-		expect(vi.mocked(writeText)).toHaveBeenCalledWith(RENAME.commit);
+		expect(host.clipboard.text).toBe(RENAME.commit);
 		expect(visit.version).toBeNull();
 	});
 

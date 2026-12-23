@@ -27,7 +27,6 @@ import type { TabInfo } from "../lib/tab-types.js";
 import TabBar from "./TabBar.svelte";
 
 // Shared Tauri mock
-import "../__tests__/helpers/tauri-mock";
 
 // jsdom does not implement scrollIntoView — stub it globally
 beforeEach(() => {

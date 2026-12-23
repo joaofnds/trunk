@@ -2,7 +2,6 @@ import { fireEvent, render, screen } from "@testing-library/svelte";
 import { createRawSnippet } from "svelte";
 import { describe, expect, it, vi } from "vitest";
 import BranchSection from "./BranchSection.svelte";
-import "../../__tests__/helpers/tauri-mock";
 
 const emptySnippet = createRawSnippet(() => ({
 	render: () => "",

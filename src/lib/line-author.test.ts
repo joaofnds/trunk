@@ -1,8 +1,8 @@
-import { invoke } from "@tauri-apps/api/core";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { BackendCall } from "../__tests__/helpers/backend-call.js";
+import { beforeEach, describe, expect, it } from "vitest";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import type { Detection, IgnoreLists } from "./command-arguments.js";
 import { pathKey } from "./file-status.js";
+import type { TrunkError } from "./invoke.js";
 import {
 	type BlameOptions,
 	type Credits,
@@ -16,8 +16,6 @@ import {
 	refusalLabel,
 } from "./line-author.js";
 import type { ShownLines } from "./shown-file.js";
-
-vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
 const SHOWN = "c0ffee0000000000000000000000000000000000";
 const AUTHORED = "5eed000000000000000000000000000000000000";
@@ -85,8 +83,9 @@ function onlyChange(credits: Credits): LastChange {
 }
 
 describe("GitLineAuthors", () => {
+	let host: RepositoryReadHost;
 	beforeEach(() => {
-		vi.mocked<BackendCall>(invoke).mockReset();
+		host = RepositoryReadHost.untilTestEnds();
 	});
 
 	function creditsOf(span: ShownLines = SPAN): Promise<Credits> {
@@ -94,7 +93,7 @@ describe("GitLineAuthors", () => {
 	}
 
 	it("names who last changed the line, when, in which commit and where the text stood", async () => {
-		vi.mocked<BackendCall>(invoke).mockResolvedValueOnce(creditsOfOneLine());
+		host.seedResponse("line_credits", creditsOfOneLine());
 
 		const change = onlyChange(await creditsOf());
 
@@ -112,7 +111,7 @@ describe("GitLineAuthors", () => {
 	});
 
 	it("asks for the span's lines as the side of the view shows them, with the version it drew and its whitespace setting", async () => {
-		vi.mocked<BackendCall>(invoke).mockResolvedValueOnce(creditsOfOneLine());
+		host.seedResponse("line_credits", creditsOfOneLine());
 
 		await creditsOf({
 			side: { type: "workingTree" },
@@ -122,21 +121,23 @@ describe("GitLineAuthors", () => {
 			ignoreWhitespace: true,
 		});
 
-		expect(invoke).toHaveBeenCalledWith("line_credits", {
-			path: "/repo",
-			side: { type: "workingTree" },
-			filePath: "src/backoff.ts",
-			first: 3,
-			last: 5,
-			ignoreWhitespace: true,
-			shownId: "1d00000000000000000000000000000000000000",
-			ignoreLists: "applied",
-			detection: PLAIN,
-		});
+		expect(host.sent("line_credits")).toEqual([
+			{
+				path: "/repo",
+				side: { type: "workingTree" },
+				filePath: "src/backoff.ts",
+				first: 3,
+				last: 5,
+				ignoreWhitespace: true,
+				shownId: "1d00000000000000000000000000000000000000",
+				ignoreLists: "applied",
+				detection: PLAIN,
+			},
+		]);
 	});
 
 	it("leaves the ignore lists out once the reader does", async () => {
-		vi.mocked<BackendCall>(invoke).mockResolvedValueOnce(creditsOfOneLine());
+		host.seedResponse("line_credits", creditsOfOneLine());
 		let lists: IgnoreLists = "applied";
 		const authors = new GitLineAuthors("/repo", () => ({
 			ignoreLists: lists,
@@ -146,26 +147,24 @@ describe("GitLineAuthors", () => {
 
 		await authors.creditsOf(SPAN);
 
-		expect(invoke).toHaveBeenCalledWith(
-			"line_credits",
-			expect.objectContaining({ ignoreLists: "leftOut" }),
-		);
+		expect(host.sent("line_credits")).toMatchObject([
+			{ ignoreLists: "leftOut" },
+		]);
 	});
 
 	it("asks for the lines shown under the bytes git holds their path as", async () => {
-		vi.mocked<BackendCall>(invoke).mockResolvedValueOnce(creditsOfOneLine());
+		host.seedResponse("line_credits", creditsOfOneLine());
 		const bytes = [99, 97, 102, 233, 46, 116, 115];
 
 		await creditsOf({ ...SPAN, path: pathKey("caf\\xe9.ts", bytes) });
 
-		expect(invoke).toHaveBeenCalledWith(
-			"line_credits",
-			expect.objectContaining({ filePath: bytes, first: 12, last: 12 }),
-		);
+		expect(host.sent("line_credits")).toMatchObject([
+			{ filePath: bytes, first: 12, last: 12 },
+		]);
 	});
 
 	it("looks past the changes chosen when it asks", async () => {
-		vi.mocked<BackendCall>(invoke).mockResolvedValueOnce(creditsOfOneLine());
+		host.seedResponse("line_credits", creditsOfOneLine());
 		let detection = PLAIN;
 		const authors = new GitLineAuthors("/repo", () => ({
 			ignoreLists: "applied",
@@ -175,17 +174,16 @@ describe("GitLineAuthors", () => {
 
 		await authors.creditsOf(SPAN);
 
-		expect(invoke).toHaveBeenCalledWith(
-			"line_credits",
-			expect.objectContaining({
+		expect(host.sent("line_credits")).toMatchObject([
+			{
 				detection: { ignoreWhitespace: true, moves: false, copies: true },
-			}),
-		);
+			},
+		]);
 	});
 
 	it("fails as a refused ignore list with git's reason when git refuses one", async () => {
 		const reason = "fatal: could not open object name list: missing-revs";
-		vi.mocked<BackendCall>(invoke).mockRejectedValueOnce({
+		host.refuses("line_credits", {
 			code: "blame_ignore_list",
 			message: reason,
 		});
@@ -197,14 +195,17 @@ describe("GitLineAuthors", () => {
 	});
 
 	it("fails with any other refusal as git gave it", async () => {
-		const refusal = { code: "blame_error", message: "fatal: no such path" };
-		vi.mocked<BackendCall>(invoke).mockRejectedValueOnce(refusal);
+		const refusal: TrunkError = {
+			code: "blame_error",
+			message: "fatal: no such path",
+		};
+		host.refuses("line_credits", refusal);
 
 		await expect(creditsOf()).rejects.toEqual(refusal);
 	});
 
 	it("says why no line of the file can be credited where none can", async () => {
-		vi.mocked<BackendCall>(invoke).mockResolvedValueOnce({
+		host.seedResponse("line_credits", {
 			status: "refused",
 			reason: "filterDriver",
 		});
@@ -216,7 +217,8 @@ describe("GitLineAuthors", () => {
 	});
 
 	it("keeps that the credit passed over a commit the repository ignores", async () => {
-		vi.mocked<BackendCall>(invoke).mockResolvedValueOnce(
+		host.seedResponse(
+			"line_credits",
 			creditsOfOneLine({ credit: "passed_over_ignored" }),
 		);
 
@@ -227,7 +229,8 @@ describe("GitLineAuthors", () => {
 
 	it("keys where the text stood by the bytes git holds that path as", async () => {
 		const bytes = [99, 97, 102, 233, 46, 116, 115];
-		vi.mocked<BackendCall>(invoke).mockResolvedValueOnce(
+		host.seedResponse(
+			"line_credits",
 			creditsOfOneLine({ source_path_bytes: bytes }),
 		);
 
@@ -240,7 +243,8 @@ describe("GitLineAuthors", () => {
 
 	it("keys the file before the change by the bytes git holds its path as", async () => {
 		const bytes = [99, 97, 102, 233, 46, 116, 115];
-		vi.mocked<BackendCall>(invoke).mockResolvedValueOnce(
+		host.seedResponse(
+			"line_credits",
 			creditsOfOneLine({
 				before: { commit: PARENT, path: "caf\\xe9.ts", path_bytes: bytes },
 			}),
@@ -254,9 +258,7 @@ describe("GitLineAuthors", () => {
 	});
 
 	it("names no file before a line whose commit added the file", async () => {
-		vi.mocked<BackendCall>(invoke).mockResolvedValueOnce(
-			creditsOfOneLine({ before: undefined }),
-		);
+		host.seedResponse("line_credits", creditsOfOneLine({ before: undefined }));
 
 		const change = onlyChange(await creditsOf());
 
@@ -306,7 +308,7 @@ describe("GitLineAuthors", () => {
 		};
 
 		it("names who last changed each line, or the change that wrote it, in line order", async () => {
-			vi.mocked<BackendCall>(invoke).mockResolvedValueOnce(CREDITS_OF_SPAN);
+			host.seedResponse("line_credits", CREDITS_OF_SPAN);
 
 			const credits = await creditsOf(THREE_LINES);
 

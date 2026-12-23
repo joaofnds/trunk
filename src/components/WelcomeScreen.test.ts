@@ -1,33 +1,17 @@
-import { invoke } from "@tauri-apps/api/core";
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { FakePreferences } from "../__tests__/helpers/fake-preferences.js";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import WelcomeScreen from "./WelcomeScreen.svelte";
 
-// Shared Tauri mock (mocks invoke, dialog, clipboard, etc.)
-import "../__tests__/helpers/tauri-mock";
-
-vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
-
-// Explicitly mock @tauri-apps/api/path to prevent real homeDir call
-vi.mock("@tauri-apps/api/path", () => ({
-	homeDir: vi.fn().mockResolvedValue("/Users/test"),
-}));
-
 describe("WelcomeScreen", () => {
-	let preferences: FakePreferences;
-
+	let host: RepositoryReadHost;
 	beforeEach(() => {
-		preferences = new FakePreferences();
-		vi.mocked(invoke).mockImplementation(
-			(command, args): Promise<unknown> =>
-				preferences.answer(command, args as Record<string, unknown>),
-		);
+		host = RepositoryReadHost.untilTestEnds();
 	});
 
 	// Renders with one recent repo seeded and returns its clickable row.
 	async function renderWithRecentRepo(onopen = vi.fn()) {
-		preferences.saved.set("recent_repos", [
+		host.preferences.set("recent_repos", [
 			{ name: "trunk", path: "/Users/test/code/trunk" },
 		]);
 
@@ -69,7 +53,7 @@ describe("WelcomeScreen", () => {
 	});
 
 	it("lists every recent repo under a Recent heading", async () => {
-		preferences.saved.set("recent_repos", [
+		host.preferences.set("recent_repos", [
 			{ name: "trunk", path: "/Users/test/code/trunk" },
 			{ name: "other", path: "/Users/test/code/other" },
 		]);
@@ -83,7 +67,7 @@ describe("WelcomeScreen", () => {
 
 	it("shows the folder and network parent of a recent Windows checkout", async () => {
 		const path = "\\\\build\\repos\\trunk\\";
-		preferences.saved.set("recent_repos", [{ name: "old", path }]);
+		host.preferences.set("recent_repos", [{ name: "old", path }]);
 		render(WelcomeScreen, { props: { onopen: vi.fn() } });
 
 		expect(await screen.findByText("trunk")).toBeVisible();
@@ -95,7 +79,7 @@ describe("WelcomeScreen", () => {
 
 	it("shows the folder a recent repository on another machine sits in there", async () => {
 		const path = "tailnet://delta/Users/ada/code/atlas";
-		preferences.saved.set("recent_repos", [{ name: "atlas", path }]);
+		host.preferences.set("recent_repos", [{ name: "atlas", path }]);
 		render(WelcomeScreen, { props: { onopen: vi.fn() } });
 
 		expect(await screen.findByText("atlas on delta")).toBeVisible();
@@ -117,7 +101,7 @@ describe("WelcomeScreen", () => {
 
 	it("removes a recent repo without opening it", async () => {
 		const onopen = vi.fn();
-		preferences.saved.set("recent_repos", [
+		host.preferences.set("recent_repos", [
 			{ name: "trunk", path: "/Users/test/code/trunk" },
 		]);
 		render(WelcomeScreen, { props: { onopen } });
@@ -128,7 +112,7 @@ describe("WelcomeScreen", () => {
 		await vi.waitFor(() => {
 			expect(screen.queryByText("trunk")).not.toBeInTheDocument();
 		});
-		expect(preferences.saved.get("recent_repos")).toEqual([]);
+		expect(host.preferences.get("recent_repos")).toEqual([]);
 		expect(onopen).not.toHaveBeenCalled();
 	});
 

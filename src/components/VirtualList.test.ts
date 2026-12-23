@@ -18,7 +18,6 @@ import {
 import VirtualList from "./VirtualList.svelte";
 
 // Shared Tauri mock
-import "../__tests__/helpers/tauri-mock";
 
 describe("VirtualList", () => {
 	// jsdom limitations:

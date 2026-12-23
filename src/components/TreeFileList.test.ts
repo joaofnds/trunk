@@ -16,7 +16,6 @@ import type { ReviewTally } from "../lib/types.js";
 import TreeFileList from "./TreeFileList.svelte";
 
 // Shared Tauri mock
-import "../__tests__/helpers/tauri-mock";
 
 // The file lists build only the rows in view, and jsdom lays nothing out, so
 // every list is given a viewport tall enough to hold all of its rows.

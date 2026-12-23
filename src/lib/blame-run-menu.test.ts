@@ -1,36 +1,47 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { aLineAuthor } from "../__tests__/helpers/fake-line-authors.js";
-import { nativeMenus } from "../__tests__/helpers/native-menu-fake.js";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { showBlameRunMenu } from "./blame-run-menu.js";
+import type { LineAuthor } from "./line-author.js";
 
-vi.mock(
-	"@tauri-apps/api/menu",
-	() => import("../__tests__/helpers/native-menu-fake.js"),
-);
+const CHANGE = aLineAuthor("Ana Lima", {
+	commit: "fade",
+	path: "src/backoff.ts",
+});
 
 describe("showBlameRunMenu", () => {
+	let host: RepositoryReadHost;
+	beforeEach(() => {
+		host = RepositoryReadHost.untilTestEnds();
+	});
+
 	it("offers the change and the file before it", async () => {
-		const change = aLineAuthor("Ana Lima", {
-			commit: "fade",
-			path: "src/backoff.ts",
-		});
-		const opened: unknown[] = [];
-
 		await showBlameRunMenu({
-			change,
-			onopen: (author) => opened.push(["open", author]),
-			onbefore: (author) => opened.push(["before", author]),
+			change: CHANGE,
+			onopen: () => {},
+			onbefore: () => {},
 		});
-		for (const label of nativeMenus.labels()) nativeMenus.press(label);
 
-		expect(nativeMenus.labels()).toEqual([
-			"Show This Change",
-			"Show File Before This Change",
+		expect(host.contextMenu.groups()).toEqual([
+			["Show This Change", "Show File Before This Change"],
 		]);
-		expect(opened).toEqual([
-			["open", change],
-			["before", change],
-		]);
+	});
+
+	it.each([
+		["Show This Change", { opened: [CHANGE], before: [] }],
+		["Show File Before This Change", { opened: [], before: [CHANGE] }],
+	])("hands the change on at %s", async (label, asked) => {
+		const opened: LineAuthor[] = [];
+		const before: LineAuthor[] = [];
+		await showBlameRunMenu({
+			change: CHANGE,
+			onopen: (author) => opened.push(author),
+			onbefore: (author) => before.push(author),
+		});
+
+		host.contextMenu.choose(label);
+
+		expect({ opened, before }).toEqual(asked);
 	});
 
 	it("offers no file before a change that had no parent", async () => {
@@ -40,6 +51,6 @@ describe("showBlameRunMenu", () => {
 			onbefore: () => {},
 		});
 
-		expect(nativeMenus.labels()).toEqual(["Show This Change"]);
+		expect(host.contextMenu.groups()).toEqual([["Show This Change"]]);
 	});
 });

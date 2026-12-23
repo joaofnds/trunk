@@ -1,17 +1,11 @@
-import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub.js";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import type { CommitDetail, FileDiff } from "../lib/command-replies.js";
 import { exactLabel } from "../lib/relative-time.js";
 import { SHOW_DELAY_MS } from "../lib/tooltip.js";
 import ComparePanel from "./ComparePanel.svelte";
-
-import "../__tests__/helpers/tauri-mock";
-
-vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({
-	writeText: vi.fn().mockResolvedValue(undefined),
-}));
 
 function detail(oid: string, summary: string): CommitDetail {
 	return {
@@ -125,12 +119,12 @@ describe("ComparePanel", () => {
 	});
 
 	it("copies a side's full oid from its SHA", async () => {
-		vi.mocked(writeText).mockClear();
+		const host = RepositoryReadHost.untilTestEnds();
 		renderPanel();
 
 		await fireEvent.click(screen.getByText("aaaa111"));
 
-		expect(vi.mocked(writeText)).toHaveBeenCalledWith(base.oid);
+		expect(host.clipboard.text).toBe(base.oid);
 	});
 
 	it("selects a file from the list", async () => {

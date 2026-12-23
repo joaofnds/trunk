@@ -1,9 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
-import DirectoryRow from "./DirectoryRow.svelte";
-import "../__tests__/helpers/tauri-mock";
 import type { DirectoryNode } from "../lib/build-tree";
 import { treeIndent } from "../lib/chrome-heights.js";
+import DirectoryRow from "./DirectoryRow.svelte";
 
 describe("DirectoryRow", () => {
 	function makeNode(name: string, childCount: number = 2): DirectoryNode {

@@ -1,16 +1,9 @@
-import { invoke } from "@tauri-apps/api/core";
 import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
-import type { BackendCall } from "./__tests__/helpers/backend-call.js";
 import { makeCommit } from "./__tests__/helpers/factories";
-import { NO_UPDATES } from "./__tests__/helpers/no-updates.js";
+import { RepositoryReadHost } from "./__tests__/helpers/repository-read-host.js";
 import App from "./App.svelte";
-import type { CommandName } from "./lib/invoke.js";
-
-vi.mock(
-	"@tauri-apps/api/menu",
-	() => import("./__tests__/helpers/native-menu-fake.js"),
-);
+import type { GraphCommit } from "./lib/command-replies.js";
 
 if (typeof Element.prototype.scrollTo === "undefined") {
 	Element.prototype.scrollTo = () => {};
@@ -19,45 +12,6 @@ if (typeof Element.prototype.scrollTo === "undefined") {
 if (typeof Element.prototype.scrollIntoView === "undefined") {
 	Element.prototype.scrollIntoView = () => {};
 }
-
-// All Tauri module mocks — declared locally for proper vi.mock hoisting
-vi.mock("@tauri-apps/api/core", () => ({
-	invoke: vi.fn().mockResolvedValue(undefined),
-}));
-
-vi.mock("@tauri-apps/plugin-dialog", () => ({
-	open: vi.fn(),
-	ask: vi.fn().mockResolvedValue(false),
-}));
-
-vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({
-	writeText: vi.fn().mockResolvedValue(undefined),
-}));
-
-vi.mock("@tauri-apps/api/path", () => ({
-	homeDir: vi.fn().mockResolvedValue("/Users/test"),
-}));
-
-vi.mock("@tauri-apps/api/event", () => ({
-	listen: vi.fn().mockResolvedValue(() => {}),
-}));
-
-vi.mock("@tauri-apps/api/webview", () => ({
-	getCurrentWebview: vi.fn().mockReturnValue({
-		setZoom: vi.fn().mockResolvedValue(undefined),
-	}),
-}));
-
-vi.mock("@tauri-apps/api/window", () => ({
-	getCurrentWindow: vi.fn().mockReturnValue({
-		onResized: vi.fn().mockResolvedValue(() => {}),
-		onMoved: vi.fn().mockResolvedValue(() => {}),
-		onFocusChanged: vi.fn().mockResolvedValue(() => {}),
-		isMaximized: vi.fn().mockResolvedValue(false),
-		isFullscreen: vi.fn().mockResolvedValue(false),
-		isFocused: vi.fn().mockResolvedValue(true),
-	}),
-}));
 
 vi.mock("sortablejs", () => {
 	const mockInstance = { destroy: vi.fn(), option: vi.fn() };
@@ -68,17 +22,17 @@ vi.mock("sortablejs", () => {
 	return { default: MockSortable };
 });
 
-const mockInvoke = vi.mocked<BackendCall>(invoke);
-
 const REPO_A = "/repo/A";
 const REPO_B = "/repo/B";
 
-const prefs: Record<string, unknown> = {};
+let host: RepositoryReadHost;
 
-function graphPathsRequested(): string[] {
-	return mockInvoke.mock.calls
-		.filter(([cmd]) => cmd === "get_commit_graph")
-		.map(([, args]) => (args as { path: string }).path);
+function graphPathsRequested(): unknown[] {
+	return host.sent("get_commit_graph").map(({ path }) => path);
+}
+
+function showHistory(commits: GraphCommit[]) {
+	host.seedGraph({ commits, max_columns: 1, checked: true, revision: 1 });
 }
 
 // jsdom inherits custom properties but never substitutes var(), so the header
@@ -96,111 +50,25 @@ function refHeaderWidth(container: HTMLElement): string | undefined {
 
 describe("App", () => {
 	beforeEach(() => {
-		for (const key of Object.keys(prefs)) delete prefs[key];
-		prefs.open_tabs = [{ id: "tab-1", repoPath: REPO_A, repoName: "A" }];
-		prefs.active_tab_id = "tab-1";
-		prefs.recent_repos = [
+		host = RepositoryReadHost.untilTestEnds();
+		host.preferences.set("open_tabs", [
+			{ id: "tab-1", repoPath: REPO_A, repoName: "A" },
+		]);
+		host.preferences.set("active_tab_id", "tab-1");
+		host.preferences.set("recent_repos", [
 			{ name: "A", path: REPO_A },
 			{ name: "B", path: REPO_B },
-		];
-
-		mockInvoke.mockReset();
-		mockInvoke.mockImplementation(baseInvoke);
+		]);
+		host.seedResponse("get_push_target", { remote: "origin", branch: "main" });
+		showHistory([
+			makeCommit({
+				oid: "a-head",
+				parent_oids: ["a-parent"],
+				is_head: true,
+				in_head_chain: true,
+			}),
+		]);
 	});
-
-	/** Every command the app issues on load, answered the same way for both
-	 *  repositories. A test that cares about one command overrides that one and
-	 *  delegates the rest here. */
-	function baseInvoke(cmd: CommandName, args?: unknown) {
-		switch (cmd) {
-			case "prefs_get":
-				return Promise.resolve(prefs[(args as { key: string }).key] ?? null);
-			case "prefs_set": {
-				const { key, value } = args as { key: string; value: unknown };
-				prefs[key] = value;
-				return Promise.resolve(undefined);
-			}
-			case "prefs_open_tabs":
-				return Promise.resolve({
-					writer: 1,
-					tabs: prefs.open_tabs ?? null,
-					tabGroups: prefs.tab_groups ?? null,
-					activeTabId: prefs.active_tab_id ?? null,
-				});
-			case "prefs_set_tabs": {
-				const { tabs, tabGroups, activeTabId } = args as {
-					tabs: unknown;
-					tabGroups: unknown;
-					activeTabId: unknown;
-				};
-				prefs.open_tabs = tabs;
-				prefs.tab_groups = tabGroups;
-				prefs.active_tab_id = activeTabId;
-				return Promise.resolve(undefined);
-			}
-			case "get_commit_graph":
-				return Promise.resolve({
-					commits: [
-						makeCommit({
-							oid: "a-head",
-							parent_oids: ["a-parent"],
-							is_head: true,
-							in_head_chain: true,
-						}),
-					],
-					max_columns: 1,
-					checked: true,
-					revision: 1,
-				});
-			case "get_commit_stats":
-				return Promise.resolve({});
-			case "list_refs":
-				return Promise.resolve({
-					local: [],
-					remote: [],
-					tags: [],
-					stashes: [],
-				});
-			case "get_operation_state":
-				return Promise.resolve({
-					op_type: "None",
-					source_branch: null,
-					target_branch: null,
-					onto_oid: null,
-					progress: null,
-					rebase_message: null,
-					commit: null,
-				});
-			case "get_push_target":
-				return Promise.resolve({ remote: "origin", branch: "main" });
-			case "get_status":
-				return Promise.resolve({
-					unstaged: [],
-					staged: [],
-					conflicted: [],
-				});
-			case "get_dirty_counts":
-				return Promise.resolve({ staged: 0, unstaged: 0, conflicted: 0 });
-			case "check_undo_available":
-				return Promise.resolve(true);
-			case "head_oid":
-				return Promise.resolve("a-head");
-			case "undo_commit":
-				return Promise.resolve({
-					head_oid: "a-parent",
-					undone_oid: "a-head",
-				});
-			case "list_stashes":
-				return Promise.resolve([]);
-			case "list_macs":
-				return Promise.resolve({ kind: "no_tailscale" });
-			case "updates_status":
-			case "updates_ready":
-				return Promise.resolve(NO_UPDATES);
-			default:
-				return Promise.resolve(undefined);
-		}
-	}
 
 	describe("pane shortcuts", () => {
 		const history = [
@@ -225,10 +93,8 @@ describe("App", () => {
 			};
 		}
 
-		function commitDetailsRequested(): string[] {
-			return mockInvoke.mock.calls
-				.filter(([cmd]) => cmd === "get_commit_detail")
-				.map(([, args]) => (args as { oid: string }).oid);
+		function commitDetailsRequested(): unknown[] {
+			return host.sent("get_commit_detail").map(({ oid }) => oid);
 		}
 
 		function rightPaneOf(container: HTMLElement): HTMLElement {
@@ -239,22 +105,13 @@ describe("App", () => {
 		}
 
 		beforeEach(() => {
-			mockInvoke.mockImplementation((cmd, args?: unknown) => {
-				switch (cmd) {
-					case "get_commit_graph":
-						return Promise.resolve({
-							commits: history,
-							max_columns: 1,
-							checked: true,
-							revision: 1,
-						});
-					case "get_commit_detail":
-						return Promise.resolve(detailOf((args as { oid: string }).oid));
-					case "list_commit_files":
-						return Promise.resolve([]);
-					default:
-						return baseInvoke(cmd, args);
-				}
+			showHistory(history);
+			host.answers("get_commit_detail", ({ oid }) => detailOf(String(oid)));
+			host.seedResponse("list_commit_files", []);
+			host.seedResponse("commit_stat", {
+				files_changed: 0,
+				insertions: 0,
+				deletions: 0,
 			});
 		});
 
@@ -353,31 +210,35 @@ describe("App", () => {
 	});
 
 	it("gives a recent repository the column widths stored for every repository before they were per repository at launch, before any repository is open", async () => {
-		prefs.open_tabs = [{ id: "tab-1", repoPath: null, repoName: "" }];
-		prefs.column_widths = { ref: 200 };
-		prefs.resized_columns = ["ref"];
+		host.preferences.set("open_tabs", [
+			{ id: "tab-1", repoPath: null, repoName: "" },
+		]);
+		host.preferences.set("column_widths", { ref: 200 });
+		host.preferences.set("resized_columns", ["ref"]);
 
 		render(App);
 
 		await waitFor(() =>
-			expect(prefs[`column_user_widths:${REPO_B}`]).toEqual({ ref: 200 }),
+			expect(host.preferences.get(`column_user_widths:${REPO_B}`)).toEqual({
+				ref: 200,
+			}),
 		);
 	});
 
 	it("opens a repository at the column widths stored for every repository before they were per repository", async () => {
-		prefs.column_widths = { ref: 200 };
-		prefs.resized_columns = ["ref"];
+		host.preferences.set("column_widths", { ref: 200 });
+		host.preferences.set("resized_columns", ["ref"]);
 
 		const { container } = render(App);
 
-		await waitFor(() => expect(refHeaderWidth(container)).toBe(`${200}px`));
+		await waitFor(() => expect(refHeaderWidth(container)).toBe("200px"));
 	});
 
 	it("hands the arrow keys to the commit list of the tab Ctrl+Tab shows", async () => {
-		prefs.open_tabs = [
+		host.preferences.set("open_tabs", [
 			{ id: "tab-1", repoPath: REPO_A, repoName: "A" },
 			{ id: "tab-2", repoPath: REPO_B, repoName: "B" },
-		];
+		]);
 		const { container } = render(App);
 		const shownCommitList = () =>
 			[
@@ -404,11 +265,6 @@ describe("App", () => {
 		});
 	});
 
-	// Known flake: this test has expired its 1 008 ms `waitFor` deadline under
-	// contention without the application being broken. If it fails, read the
-	// archived TRUNK-62 (backlog/archive/tasks/trunk-62*) before investigating,
-	// since it records what is already ruled out, including that raising this
-	// deadline is not the fix.
 	it("loads the new repository's graph when a tab swaps repositories in place", async () => {
 		const { getByText } = render(App);
 		await waitFor(() => expect(graphPathsRequested()).toContain(REPO_A));
@@ -423,6 +279,12 @@ describe("App", () => {
 	});
 
 	it("drops a pending redo when a tab swaps repositories in place", async () => {
+		host.seedResponse("check_undo_available", true);
+		host.seedResponse("head_oid", "a-head");
+		host.seedResponse("undo_commit", {
+			head_oid: "a-parent",
+			undone_oid: "a-head",
+		});
 		const { getByLabelText, getByText } = render(App);
 		await waitFor(() => expect(graphPathsRequested()).toContain(REPO_A));
 
@@ -444,10 +306,7 @@ describe("App", () => {
 	// to the outgoing repository. Carried across, it disables the incoming
 	// repository's Pull and Push with nothing left to turn them back on.
 	it("leaves the incoming repository's remote controls usable after swapping mid-pull", async () => {
-		mockInvoke.mockImplementation((cmd, args?: unknown) => {
-			if (cmd === "git_pull") return new Promise<never>(() => {});
-			return baseInvoke(cmd, args);
-		});
+		host.holdNextReply("git_pull");
 
 		const { getByLabelText, getByText } = render(App);
 		await waitFor(() => expect(graphPathsRequested()).toContain(REPO_A));

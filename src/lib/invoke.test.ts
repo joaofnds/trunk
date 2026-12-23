@@ -1,18 +1,24 @@
-import { invoke } from "@tauri-apps/api/core";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import type { BackendCall } from "../__tests__/helpers/backend-call.js";
-import { safeInvoke } from "./invoke.js";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
+import { type CommandName, safeInvoke } from "./invoke.js";
 import { disablePerf, enablePerf, flushPerf, type PerfSink } from "./perf.js";
 
-vi.mock("@tauri-apps/api/core", () => ({
-	invoke: vi.fn(),
-}));
+let host: RepositoryReadHost;
+beforeEach(() => {
+	host = RepositoryReadHost.untilTestEnds();
+});
 
-const mockInvoke = vi.mocked<BackendCall>(invoke);
+/** Has `command` fail with whatever the backend sent, a well-formed error or
+ *  not. */
+function refuse(command: CommandName, sent: unknown) {
+	host.answers(command, () => {
+		throw sent;
+	});
+}
 
 describe("safeInvoke", () => {
 	it("preserves a structured native admission error", async () => {
-		mockInvoke.mockRejectedValueOnce({
+		refuse("stage_all", {
 			code: "update_busy",
 			message: "Trunk is busy or preparing an update",
 		});
@@ -22,15 +28,13 @@ describe("safeInvoke", () => {
 		});
 	});
 	it("returns resolved value on success", async () => {
-		mockInvoke.mockResolvedValueOnce({ data: 42 });
+		host.seedResponse("list_refs", { data: 42 });
 		const result = await safeInvoke("list_refs", { path: "/repo" });
 		expect(result).toEqual({ data: 42 });
 	});
 
 	it("parses JSON error string into TrunkError", async () => {
-		mockInvoke.mockRejectedValueOnce(
-			'{"code":"conflict","message":"merge conflict"}',
-		);
+		refuse("list_refs", '{"code":"conflict","message":"merge conflict"}');
 		await expect(safeInvoke("list_refs", { path: "/repo" })).rejects.toEqual({
 			code: "conflict",
 			message: "merge conflict",
@@ -38,7 +42,7 @@ describe("safeInvoke", () => {
 	});
 
 	it("wraps non-JSON string error with unknown_error code", async () => {
-		mockInvoke.mockRejectedValueOnce("raw error text");
+		refuse("list_refs", "raw error text");
 		await expect(safeInvoke("list_refs", { path: "/repo" })).rejects.toEqual({
 			code: "unknown_error",
 			message: "raw error text",
@@ -46,7 +50,7 @@ describe("safeInvoke", () => {
 	});
 
 	it("wraps non-string error with unknown_error code and generic message", async () => {
-		mockInvoke.mockRejectedValueOnce({ weird: true });
+		refuse("list_refs", { weird: true });
 		await expect(safeInvoke("list_refs", { path: "/repo" })).rejects.toEqual({
 			code: "unknown_error",
 			message: "An unexpected error occurred",
@@ -54,7 +58,7 @@ describe("safeInvoke", () => {
 	});
 
 	it("wraps a JSON error missing its code with unknown_error", async () => {
-		mockInvoke.mockRejectedValueOnce('{"message":"no code here"}');
+		refuse("list_refs", '{"message":"no code here"}');
 		await expect(safeInvoke("list_refs", { path: "/repo" })).rejects.toEqual({
 			code: "unknown_error",
 			message: '{"message":"no code here"}',
@@ -62,7 +66,7 @@ describe("safeInvoke", () => {
 	});
 
 	it("wraps a JSON error whose code is not a string with unknown_error", async () => {
-		mockInvoke.mockRejectedValueOnce('{"code":404,"message":"nope"}');
+		refuse("list_refs", '{"code":404,"message":"nope"}');
 		await expect(safeInvoke("list_refs", { path: "/repo" })).rejects.toEqual({
 			code: "unknown_error",
 			message: '{"code":404,"message":"nope"}',
@@ -70,7 +74,7 @@ describe("safeInvoke", () => {
 	});
 
 	it("wraps a JSON null error with unknown_error", async () => {
-		mockInvoke.mockRejectedValueOnce("null");
+		refuse("list_refs", "null");
 		await expect(safeInvoke("list_refs", { path: "/repo" })).rejects.toEqual({
 			code: "unknown_error",
 			message: "null",
@@ -78,9 +82,9 @@ describe("safeInvoke", () => {
 	});
 
 	it("passes command name and args to invoke", async () => {
-		mockInvoke.mockResolvedValueOnce("ok");
+		host.seedResponse("list_refs", "ok");
 		await safeInvoke("list_refs", { path: "/repo" });
-		expect(mockInvoke).toHaveBeenCalledWith("list_refs", { path: "/repo" });
+		expect(host.sent("list_refs")).toEqual([{ path: "/repo" }]);
 	});
 });
 
@@ -102,7 +106,7 @@ describe("safeInvoke instrumentation", () => {
 	it("times every command under its own name, with no edit at the call site", async () => {
 		const sink = new FakeSink();
 		enablePerf({ sink, frames: false });
-		mockInvoke.mockResolvedValueOnce(undefined);
+		host.accepts("commit_stat");
 
 		await safeInvoke("commit_stat", { path: "/repo", oid: "abc" });
 		await flushPerf();
@@ -113,7 +117,7 @@ describe("safeInvoke instrumentation", () => {
 	it("times a command that failed, so a slow error is not invisible", async () => {
 		const sink = new FakeSink();
 		enablePerf({ sink, frames: false });
-		mockInvoke.mockRejectedValueOnce("boom");
+		refuse("commit_stat", "boom");
 
 		await expect(
 			safeInvoke("commit_stat", { path: "/repo", oid: "abc" }),
@@ -125,7 +129,7 @@ describe("safeInvoke instrumentation", () => {
 
 	it("records nothing while instrumentation is off", async () => {
 		const sink = new FakeSink();
-		mockInvoke.mockResolvedValueOnce(undefined);
+		host.accepts("commit_stat");
 
 		await safeInvoke("commit_stat", { path: "/repo", oid: "abc" });
 		await flushPerf();

@@ -1,20 +1,13 @@
-import { invoke } from "@tauri-apps/api/core";
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { BackendCall } from "../__tests__/helpers/backend-call.js";
-import { FakePreferences } from "../__tests__/helpers/fake-preferences.js";
 import { repliesShown } from "../__tests__/helpers/replies-shown.js";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
 import RecentReposPicker from "./RecentReposPicker.svelte";
-import "../__tests__/helpers/tauri-mock";
 
-vi.mock("@tauri-apps/api/core", () => ({
-	invoke: vi.fn().mockResolvedValue(undefined),
-}));
-
-let preferences: FakePreferences;
+let host: RepositoryReadHost;
 beforeEach(() => {
-	preferences = new FakePreferences();
+	host = RepositoryReadHost.untilTestEnds();
 	_resetToasts();
 });
 
@@ -23,29 +16,15 @@ const twoRepos = [
 	{ name: "dotfiles", path: "/Users/test/code/dotfiles" },
 ];
 
-/** Has the backend answer the preferences from the fake, and any other command
- *  from `backend`. */
-function answerWith(backend: BackendCall) {
-	vi.mocked<BackendCall>(invoke).mockImplementation((command, args = {}) =>
-		command.startsWith("prefs_")
-			? preferences.answer(command, args)
-			: backend(command, args),
+/** Has this Mac list `macs`, and each of them answer with the repositories
+ *  `repositories` holds under its name. */
+function listing(macs: unknown, repositories: Record<string, unknown> = {}) {
+	host.seedResponse("list_macs", macs);
+	host.answers(
+		"machine_recent_repositories",
+		({ machine }) => repositories[String(machine)],
 	);
 }
-
-/** Has `invoke` answer each command from `answers`, a Mac's recent
- *  repositories by the Mac's name, and any other command with `otherwise`. */
-function answering(answers: Record<string, unknown>, otherwise?: unknown) {
-	answerWith(async (command, args) => {
-		if (command === "machine_recent_repositories")
-			return answers[(args as { machine: string }).machine];
-		return command in answers ? answers[command] : otherwise;
-	});
-}
-
-const noTailscale = { list_macs: { kind: "no_tailscale" } };
-
-beforeEach(() => answering(noTailscale));
 
 function mount(
 	props: Partial<{ onpick: () => void; onclose: () => void }> = {},
@@ -71,7 +50,7 @@ describe("RecentReposPicker", () => {
 	});
 
 	it("takes the focus in its search field once the recents load", async () => {
-		preferences.saved.set("recent_repos", twoRepos);
+		host.preferences.set("recent_repos", twoRepos);
 		mount();
 
 		await screen.findAllByRole("option");
@@ -82,20 +61,7 @@ describe("RecentReposPicker", () => {
 	});
 
 	it("lists each recent repository as an option", async () => {
-		preferences.saved.set("recent_repos", twoRepos);
-		mount();
-
-		const options = await screen.findAllByRole("option");
-
-		expect(options.map((o) => o.textContent?.trim().split(/\s+/)[0])).toEqual([
-			"trunk",
-			"dotfiles",
-		]);
-	});
-
-	it("lists a recent repository it could not open, as an unplugged drive leaves it", async () => {
-		preferences.saved.set("recent_repos", twoRepos);
-		answering(noTailscale, false);
+		host.preferences.set("recent_repos", twoRepos);
 		mount();
 
 		const options = await screen.findAllByRole("option");
@@ -107,7 +73,7 @@ describe("RecentReposPicker", () => {
 	});
 
 	it("picks the option that is clicked", async () => {
-		preferences.saved.set("recent_repos", twoRepos);
+		host.preferences.set("recent_repos", twoRepos);
 		const onpick = vi.fn();
 		mount({ onpick });
 
@@ -120,7 +86,7 @@ describe("RecentReposPicker", () => {
 
 	it("finds a recent repository by the letters of its folders and name, as fzf does", async () => {
 		const lms = { name: "api", path: "/Users/test/code/livefire/lms/api" };
-		preferences.saved.set("recent_repos", [...twoRepos, lms]);
+		host.preferences.set("recent_repos", [...twoRepos, lms]);
 		mount();
 		const field = await screen.findByRole("textbox", {
 			name: "Search recent repositories",
@@ -135,7 +101,7 @@ describe("RecentReposPicker", () => {
 	});
 
 	it("marks the letters the search matches in a recent repository's name and path", async () => {
-		preferences.saved.set("recent_repos", twoRepos);
+		host.preferences.set("recent_repos", twoRepos);
 		mount();
 		const field = await screen.findByRole("textbox", {
 			name: "Search recent repositories",
@@ -169,7 +135,7 @@ describe("RecentReposPicker", () => {
 	});
 
 	it("leaves Enter to an input method that is composing", async () => {
-		preferences.saved.set("recent_repos", twoRepos);
+		host.preferences.set("recent_repos", twoRepos);
 		const onpick = vi.fn();
 		mount({ onpick });
 		const field = screen.getByRole("textbox", {
@@ -191,14 +157,14 @@ describe("RecentReposPicker", () => {
 		};
 
 		const twoMacs = {
-			list_macs: {
-				kind: "listed",
-				https: true,
-				macs: [
-					{ name: "m5p", online: true, last_seen: null },
-					{ name: "delta", online: true, last_seen: null },
-				],
-			},
+			kind: "listed",
+			https: true,
+			macs: [
+				{ name: "m5p", online: true, last_seen: null },
+				{ name: "delta", online: true, last_seen: null },
+			],
+		};
+		const theirs = {
 			m5p: { kind: "sharing", repositories: [atlas], dropped: 0 },
 			delta: {
 				kind: "unreached",
@@ -208,8 +174,8 @@ describe("RecentReposPicker", () => {
 		};
 
 		it("lists each Mac below the recent repositories with how it stands", async () => {
-			preferences.saved.set("recent_repos", twoRepos);
-			answering(twoMacs);
+			host.preferences.set("recent_repos", twoRepos);
+			listing(twoMacs, theirs);
 			mount();
 
 			const delta = await screen.findByRole("option", {
@@ -230,8 +196,8 @@ describe("RecentReposPicker", () => {
 		});
 
 		it("opens a repository on a sharing Mac in a tab once the Mac is chosen", async () => {
-			preferences.saved.set("recent_repos", twoRepos);
-			answering(twoMacs);
+			host.preferences.set("recent_repos", twoRepos);
+			listing(twoMacs, theirs);
 			const onpick = vi.fn();
 			mount({ onpick });
 
@@ -249,8 +215,8 @@ describe("RecentReposPicker", () => {
 		});
 
 		it("marks the letters the search matches in a sharing Mac's repository", async () => {
-			preferences.saved.set("recent_repos", twoRepos);
-			answering(twoMacs);
+			host.preferences.set("recent_repos", twoRepos);
+			listing(twoMacs, theirs);
 			mount();
 			await fireEvent.click(
 				await screen.findByRole("option", { name: /m5p.*Sharing/ }),
@@ -266,8 +232,8 @@ describe("RecentReposPicker", () => {
 		});
 
 		it("goes back to every Mac on Backspace in an empty search, and stays open", async () => {
-			preferences.saved.set("recent_repos", twoRepos);
-			answering(twoMacs);
+			host.preferences.set("recent_repos", twoRepos);
+			listing(twoMacs, theirs);
 			const onclose = vi.fn();
 			mount({ onclose });
 			await fireEvent.click(
@@ -288,8 +254,8 @@ describe("RecentReposPicker", () => {
 		});
 
 		it("does not go into a Mac that is not sharing", async () => {
-			preferences.saved.set("recent_repos", twoRepos);
-			answering(twoMacs);
+			host.preferences.set("recent_repos", twoRepos);
+			listing(twoMacs, theirs);
 			mount();
 
 			await fireEvent.click(
@@ -302,14 +268,9 @@ describe("RecentReposPicker", () => {
 		});
 
 		it("reconnects to a Mac it lost once the Mac is chosen, and lists it again", async () => {
-			preferences.saved.set("recent_repos", twoRepos);
-			let reconnected = false;
-			answerWith(async (command) => {
-				if (command === "list_macs") return twoMacs.list_macs;
-				if (command === "reconnect_machine") reconnected = true;
-				if (command === "machine_recent_repositories")
-					return reconnected ? twoMacs.m5p : { kind: "not_connected" };
-			});
+			host.preferences.set("recent_repos", twoRepos);
+			listing(twoMacs, { ...theirs, m5p: { kind: "not_connected" } });
+			host.answers("reconnect_machine", () => listing(twoMacs, theirs));
 			mount();
 
 			await fireEvent.click(
@@ -322,8 +283,8 @@ describe("RecentReposPicker", () => {
 		});
 
 		it("says why it lists no Mac where Tailscale cannot list them", async () => {
-			preferences.saved.set("recent_repos", twoRepos);
-			answering({ list_macs: { kind: "no_magic_dns" } });
+			host.preferences.set("recent_repos", twoRepos);
+			listing({ kind: "no_magic_dns" });
 			mount();
 
 			expect(
@@ -332,7 +293,7 @@ describe("RecentReposPicker", () => {
 		});
 
 		it("lists the Macs where this Mac has no recent repository", async () => {
-			answering(twoMacs);
+			listing(twoMacs, theirs);
 			mount();
 
 			expect(
@@ -385,8 +346,6 @@ describe("RecentReposPicker", () => {
 			"/Users": folder("/Users", [subfolder("/Users/ada")]),
 			"/gone": { kind: "failed", why: "/gone does not exist" },
 		};
-		let asked: string[] = [];
-
 		// jsdom lays nothing out, so it has no scrollIntoView for the arrow keys
 		// to bring the highlighted folder into view with.
 		const scrollIntoView = Element.prototype.scrollIntoView;
@@ -397,24 +356,20 @@ describe("RecentReposPicker", () => {
 			Element.prototype.scrollIntoView = scrollIntoView;
 		});
 
-		/** Has the one Mac share and answer each folder from `folders`, and
-		 *  records the folders it is asked for. */
+		/** Has the one Mac share and answer each folder from `folders`. */
 		function sharingFolders(answer = (key: string) => folders[key]) {
-			asked = [];
-			answerWith(async (command, args) => {
-				if (command === "list_macs") return macs;
-				if (command === "machine_recent_repositories")
-					return { kind: "sharing", repositories: [], dropped: 0 };
-				if (command === "machine_folder") {
-					const named = (args as { folder: string }).folder;
-					asked.push(named);
-					return answer(named);
-				}
+			listing(macs, {
+				m5p: { kind: "sharing", repositories: [], dropped: 0 },
 			});
+			host.answers("machine_folder", ({ folder }) => answer(String(folder)));
+		}
+
+		function foldersAsked() {
+			return host.sent("machine_folder").map(({ folder }) => folder);
 		}
 
 		async function browseHome() {
-			preferences.saved.set("recent_repos", twoRepos);
+			host.preferences.set("recent_repos", twoRepos);
 			const onpick = vi.fn();
 			mount({ onpick });
 			await browseFromTheMac();
@@ -448,7 +403,7 @@ describe("RecentReposPicker", () => {
 			sharingFolders();
 			await browseHome();
 
-			expect(asked).toEqual(["~"]);
+			expect(foldersAsked()).toEqual(["~"]);
 			expect(field()).toHaveValue("~/");
 		});
 
@@ -461,7 +416,7 @@ describe("RecentReposPicker", () => {
 			expect(
 				await screen.findByRole("option", { name: /^wt/ }),
 			).toBeInTheDocument();
-			expect(asked).toEqual(["~", "~/.t3"]);
+			expect(foldersAsked()).toEqual(["~", "~/.t3"]);
 		});
 
 		it("marks the letters the filter matches in each folder's name", async () => {
@@ -533,7 +488,7 @@ describe("RecentReposPicker", () => {
 			expect(
 				await screen.findByRole("option", { name: /code/ }),
 			).toBeInTheDocument();
-			expect(asked).toEqual(["~", "~/code", "~"]);
+			expect(foldersAsked()).toEqual(["~", "~/code", "~"]);
 		});
 
 		it("goes up on the way-up row", async () => {
@@ -602,11 +557,11 @@ describe("RecentReposPicker", () => {
 
 			expect(toggle).toHaveAttribute("aria-pressed", "true");
 			expect(screen.getByRole("option", { name: /\.t3/ })).toBeInTheDocument();
-			expect(preferences.saved.get("picker_hidden_folders")).toBe(true);
+			expect(host.preferences.get("picker_hidden_folders")).toBe(true);
 		});
 
 		it("shows the hidden folders from the start where the user last showed them", async () => {
-			preferences.saved.set("picker_hidden_folders", true);
+			host.preferences.set("picker_hidden_folders", true);
 			sharingFolders();
 			await browseHome();
 
@@ -615,7 +570,7 @@ describe("RecentReposPicker", () => {
 
 		it("keeps showing the hidden folders when it opens again", async () => {
 			sharingFolders();
-			preferences.saved.set("recent_repos", twoRepos);
+			host.preferences.set("recent_repos", twoRepos);
 			const { rerender } = mount();
 			await browseFromTheMac();
 			await fireEvent.click(
@@ -630,7 +585,7 @@ describe("RecentReposPicker", () => {
 		});
 
 		it("says so when it cannot save the choice to show hidden folders", async () => {
-			preferences.failNextWriteTo("picker_hidden_folders");
+			host.refuses("prefs_set", { code: "io", message: "disk full" });
 			sharingFolders();
 			await browseHome();
 
@@ -687,8 +642,9 @@ describe("RecentReposPicker", () => {
 			await browseHome();
 
 			await type("/gone/");
+			await repliesShown();
 
-			expect(await screen.findByRole("status")).toHaveTextContent(
+			expect(screen.getByRole("status")).toHaveTextContent(
 				"/gone does not exist",
 			);
 			expect(screen.queryByText("No matches")).toBeNull();
@@ -698,7 +654,7 @@ describe("RecentReposPicker", () => {
 			sharingFolders();
 			await browseHome();
 			await type("/gone/");
-			await screen.findByRole("status");
+			await screen.findByText("/gone does not exist");
 
 			await type("");
 
@@ -734,7 +690,7 @@ describe("RecentReposPicker", () => {
 					return new Promise((resolve) => (answerHome = resolve));
 				return key === "/Users/ada" ? home : folders[key];
 			});
-			preferences.saved.set("recent_repos", twoRepos);
+			host.preferences.set("recent_repos", twoRepos);
 			mount();
 			await fireEvent.click(
 				await screen.findByRole("option", { name: /m5p.*Sharing/ }),

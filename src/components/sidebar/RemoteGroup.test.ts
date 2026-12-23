@@ -3,7 +3,6 @@ import { createRawSnippet } from "svelte";
 import { describe, expect, it } from "vitest";
 import type { GroupState } from "../../lib/ref-visibility.js";
 import RemoteGroup from "./RemoteGroup.svelte";
-import "../../__tests__/helpers/tauri-mock";
 
 function renderGroup(groupState: GroupState, filtered = false) {
 	render(RemoteGroup, {

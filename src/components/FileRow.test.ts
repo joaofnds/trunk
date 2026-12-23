@@ -1,10 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
-import FileRow from "./FileRow.svelte";
-import "../__tests__/helpers/tauri-mock";
 import { makeFile } from "../__tests__/helpers/factories";
 import { treeIndent } from "../lib/chrome-heights.js";
 import { FILE_LABEL_STYLE } from "../lib/file-label-style.svelte.js";
+import FileRow from "./FileRow.svelte";
 
 describe("FileRow", () => {
 	it.each([

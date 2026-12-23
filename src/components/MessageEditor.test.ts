@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import MessageEditor from "./MessageEditor.svelte";
-import "../__tests__/helpers/tauri-mock";
 
 interface Ref {
 	open(defaultValue: string): Promise<string | null>;

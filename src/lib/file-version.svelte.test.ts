@@ -1,15 +1,12 @@
-import { invoke } from "@tauri-apps/api/core";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { BackendCall } from "../__tests__/helpers/backend-call.js";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
 	aVersionContent,
 	FakeFileVersions,
 } from "../__tests__/helpers/fake-file-versions.js";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import type { DiffRequestOptions } from "./command-arguments.js";
 import { pathKey } from "./file-status.js";
 import { GitFileVersions, VersionRead } from "./file-version.svelte.js";
-
-vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
 const RETRY = {
 	commit: "c0ffee0000000000000000000000000000000000",
@@ -26,33 +23,37 @@ const FULL: DiffRequestOptions = {
 };
 
 describe("GitFileVersions", () => {
+	let host: RepositoryReadHost;
 	beforeEach(() => {
-		vi.mocked<BackendCall>(invoke).mockReset();
+		host = RepositoryReadHost.untilTestEnds();
 	});
 
 	it("reads the commit and what it did to the file", async () => {
 		const { detail, files } = aVersionContent(RETRY);
-		vi.mocked<BackendCall>(invoke).mockImplementation(async (command) =>
-			command === "get_commit_detail" ? detail : files,
-		);
+		host.seedResponse("get_commit_detail", detail);
+		host.seedResponse("file_version", files);
 
 		const content = await new GitFileVersions("/repo").contentOf(RETRY, FULL);
 
 		expect(content).toEqual({ detail, files });
-		expect(invoke).toHaveBeenCalledWith("get_commit_detail", {
-			path: "/repo",
-			oid: RETRY.commit,
-		});
-		expect(invoke).toHaveBeenCalledWith("file_version", {
-			path: "/repo",
-			oid: RETRY.commit,
-			filePath: "src/retry.ts",
-			options: FULL,
-		});
+		expect(host.sent("get_commit_detail")).toEqual([
+			{
+				path: "/repo",
+				oid: RETRY.commit,
+			},
+		]);
+		expect(host.sent("file_version")).toEqual([
+			{
+				path: "/repo",
+				oid: RETRY.commit,
+				filePath: "src/retry.ts",
+				options: FULL,
+			},
+		]);
 	});
 
 	it("asks for a file git holds as bytes by those bytes", async () => {
-		vi.mocked<BackendCall>(invoke).mockResolvedValue([]);
+		host.accepts("get_commit_detail", "file_version");
 		const latin1 = [99, 97, 102, 233];
 
 		await new GitFileVersions("/repo").contentOf(
@@ -60,10 +61,7 @@ describe("GitFileVersions", () => {
 			FULL,
 		);
 
-		expect(invoke).toHaveBeenCalledWith(
-			"file_version",
-			expect.objectContaining({ filePath: latin1 }),
-		);
+		expect(host.sent("file_version")).toMatchObject([{ filePath: latin1 }]);
 	});
 });
 
