@@ -1,5 +1,4 @@
 <script lang="ts">
-import { untrack } from "svelte";
 import type { FormField } from "../lib/form-request.js";
 import Button from "../lib/ui/Button.svelte";
 import Dialog from "../lib/ui/Dialog.svelte";
@@ -17,32 +16,21 @@ interface Props {
 
 let { title, fields, onsubmit, oncancel, confirmLabel }: Props = $props();
 
-let values = $state<Record<string, string>>({});
+const edits = $state<Partial<Record<string, string>>>({});
 
-// Initialize values when fields change (untrack values to avoid feedback loop)
-$effect(() => {
-	// Track fields as dependency
-	const currentFields = fields;
-	// Read values without creating dependency
-	const currentValues = untrack(() => values);
-	const init: Record<string, string> = {};
-	for (const field of currentFields) {
-		init[field.key] = currentValues[field.key] ?? field.defaultValue ?? "";
-	}
-	values = init;
-});
+function written(field: FormField): string {
+	return edits[field.key] ?? field.defaultValue ?? "";
+}
 
 const canSubmit = $derived(
-	fields
-		.filter((f) => f.required)
-		.every((f) => (values[f.key] ?? "").trim().length > 0),
+	fields.every((field) => !field.required || written(field).trim().length > 0),
 );
 
 function submittedValues(): Record<string, string> {
 	return Object.fromEntries(
-		fields.map((f) => {
-			const value = values[f.key] ?? "";
-			return [f.key, f.multiline ? value : value.trim()];
+		fields.map((field) => {
+			const value = written(field);
+			return [field.key, field.multiline ? value : value.trim()];
 		}),
 	);
 }
@@ -84,14 +72,20 @@ registerUpdateBlocker(
 					id="input-dialog-{field.key}"
 					rows={3}
 					placeholder={field.placeholder ?? ""}
-					bind:value={values[field.key]}
+					bind:value={
+						() => written(field),
+						(value) => (edits[field.key] = value)
+					}
 					onkeydown={handleKeydown}
 				/>
 			{:else}
 				<TextField
 					id="input-dialog-{field.key}"
 					placeholder={field.placeholder ?? ""}
-					bind:value={values[field.key]}
+					bind:value={
+						() => written(field),
+						(value) => (edits[field.key] = value)
+					}
 					onkeydown={handleKeydown}
 				/>
 			{/if}

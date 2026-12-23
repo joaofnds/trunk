@@ -38,17 +38,6 @@ let {
 	onclose,
 }: Props = $props();
 
-let inputValue = $state("");
-
-// Sync local input state with the query prop
-$effect(() => {
-	inputValue = query;
-});
-
-function handleInput() {
-	onquerychange(inputValue);
-}
-
 function handleKeydown(e: KeyboardEvent) {
 	if (e.isComposing || e.defaultPrevented) return;
 
@@ -109,8 +98,7 @@ function autofocus(node: HTMLElement) {
 			aria-label={placeholder}
 			bind:ref={input}
 			{@attach autofocus}
-			bind:value={inputValue}
-			oninput={handleInput}
+			bind:value={() => query, (typed) => onquerychange(typed ?? "")}
 			onkeydown={handleKeydown}
 		/>
 	</label>

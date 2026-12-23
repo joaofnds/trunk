@@ -12,7 +12,7 @@ import Button from "../../lib/ui/Button.svelte";
 interface Props {
 	summary: string;
 	body: string | null;
-	/** Read by the reset below, so selecting another commit re-clamps. */
+	/** Read by the clamp below, so selecting another commit re-clamps. */
 	oid: string;
 	match?: MessageMatch;
 	onfind: () => void;
@@ -47,13 +47,12 @@ $effect(() => {
 // to a fixed number of lines and the reader opens it when they want it.
 //
 // Expansion belongs to the reading rather than to the commit. Reading the OID
-// below subscribes the reset to it, so moving away clamps again, and so does
+// below resets the expansion with it, so moving away clamps again, and so does
 // coming back to a commit expanded earlier. Remembering it per commit instead
 // put the file list back below the fold on a second visit.
-let bodyExpanded = $state(false);
-$effect(() => {
-	oid;
-	bodyExpanded = false;
+let bodyExpanded = $derived.by(() => {
+	void oid;
+	return false;
 });
 let renderedLines = $state<number>();
 function measureBody(node: HTMLElement) {

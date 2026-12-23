@@ -45,7 +45,6 @@ const submission = new CommitFormSubmission({
 });
 
 let subjectError = $state("");
-let stagedError = $state("");
 let subjectInput = $state<HTMLInputElement | null>(null);
 let subjectFocused = $state(false);
 const draftSummaryFocused = $derived(
@@ -69,10 +68,11 @@ const buttonLabel = $derived.by(() => {
 	return MODES.find(({ mode }) => mode === session.mode)?.label;
 });
 
-$effect(() => {
+/** Set by a submit, and gone once what it was about has changed. */
+let stagedError = $derived.by(() => {
 	void stagedCount;
 	void session.mode;
-	stagedError = "";
+	return "";
 });
 
 async function handleModeSwitch(newMode: CommitFormMode) {

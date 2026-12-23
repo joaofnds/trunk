@@ -164,13 +164,10 @@ async function key(event: KeyboardEvent) {
 		close();
 	}
 }
-$effect(() => {
-	window.addEventListener("keydown", key, true);
-	return () => window.removeEventListener("keydown", key, true);
-});
 </script>
 
 <svelte:window
+	onkeydowncapture={key}
 	onpointermove={pointerMoved}
 	onpointerdown={pressed}
 	onfocusin={focusMoved}

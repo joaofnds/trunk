@@ -89,10 +89,9 @@ function toggle() {
 
 // Close on outside click
 function handleWindowClick(e: MouseEvent) {
-	const target = e.target as HTMLElement;
-	if (!target.closest(".pull-dropdown")) {
-		open = false;
-	}
+	const inside =
+		e.target instanceof Element && e.target.closest(".pull-dropdown");
+	if (!inside) open = false;
 }
 
 let menu: HTMLElement | undefined = $state();
@@ -101,7 +100,7 @@ let optionsButton: HTMLButtonElement | undefined;
 // Claimed on the window before anything below it, so the view behind the menu
 // neither clears its diff's selected lines nor closes the diff.
 function closeOnEscape(e: KeyboardEvent) {
-	if (e.key !== "Escape") return;
+	if (!open || e.key !== "Escape") return;
 	if (focusInEditable(document.activeElement)) return;
 
 	e.preventDefault();
@@ -112,18 +111,12 @@ function closeOnEscape(e: KeyboardEvent) {
 	// the button that opened the menu. Focus anywhere else stays where it is.
 	if (focusInMenu) optionsButton?.focus();
 }
-
-$effect(() => {
-	if (open) {
-		window.addEventListener("click", handleWindowClick, true);
-		window.addEventListener("keydown", closeOnEscape, true);
-		return () => {
-			window.removeEventListener("click", handleWindowClick, true);
-			window.removeEventListener("keydown", closeOnEscape, true);
-		};
-	}
-});
 </script>
+
+<svelte:window
+	onclickcapture={handleWindowClick}
+	onkeydowncapture={closeOnEscape}
+/>
 
 <style>
 .pull-dropdown {
