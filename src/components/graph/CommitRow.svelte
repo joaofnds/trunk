@@ -45,6 +45,8 @@ interface Props {
 	/** Review-comment count anchored to this commit (line comments + notes).
 	 *  Parent zeroes it to enforce the toggle/active gate; badge self-hides at 0. */
 	commentTally?: ReviewTally | null;
+	/** The commit draft's subject, which the WIP row shows. Only set when isWip. */
+	wipMessage?: string;
 	/** File-status breakdown for the synthetic WIP row (only set when isWip). */
 	wipStats?: WipStats;
 	/** The WIP row's message labels the commit draft's Summary field: a click on
@@ -74,6 +76,7 @@ let {
 	inSession = false,
 	isPendingBase = false,
 	commentTally = null,
+	wipMessage = "",
 	wipStats,
 	onfocusdraftsummary,
 	draftSummaryFocused = false,
@@ -159,7 +162,7 @@ const unfilled = $derived(!selected && !isSearchMatch && !isCurrentMatch);
 	>
 		{#if isWip}
 			<UncommittedSummary
-				summary={commit.summary}
+				summary={wipMessage}
 				stats={wipStats}
 				draftFocused={draftSummaryFocused}
 				onedit={onfocusdraftsummary}

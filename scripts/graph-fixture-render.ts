@@ -29,7 +29,7 @@ import {
 	buildOverlayPaths,
 	wipMarkerPath,
 } from "../src/lib/graph/overlay-paths.js";
-import { withWipRow } from "../src/lib/graph/wip-row.js";
+import { isWipRow, withWipRow } from "../src/lib/graph/wip-row.js";
 import type { OverlayNode } from "../src/lib/types.js";
 import { TOKENS } from "./graph-connector-render.js";
 
@@ -87,13 +87,14 @@ function summaryLine(
 	laneWidth: number,
 ): string {
 	const refs = commit.refs.map((r) => r.name).join(" ");
-	const label = refs ? `${refs} — ${commit.summary}` : commit.summary;
+	const summary = isWipRow(commit) ? "Uncommitted changes" : commit.summary;
+	const label = refs ? `${refs} — ${summary}` : summary;
 	return `<text x="${laneWidth + SUMMARY_X}" y="${cy(row) + 4}" class="summary">${escapeText(label)}</text>`;
 }
 
 function render(name: string): string {
 	const { wipCount, layout } = loadExport(name);
-	const rows = withWipRow(layout.commits, wipCount, "Uncommitted changes");
+	const rows = wipCount > 0 ? withWipRow(layout.commits) : layout.commits;
 	const { nodes, connections } = buildGraphData(rows, layout.max_columns);
 	const paths = buildOverlayPaths({
 		nodes,

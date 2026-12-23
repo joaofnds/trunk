@@ -18,28 +18,22 @@ const OTHER = makeCommit({
 
 describe("withWipRow", () => {
 	it("prepends a row for the uncommitted changes", () => {
-		const rows = withWipRow([HEAD], 3, "// WIP");
+		const rows = withWipRow([HEAD]);
 
 		expect(rows.map((c) => c.oid)).toEqual(["__wip__", HEAD.oid]);
-	});
-
-	it("carries the message it is given", () => {
-		const [wip] = withWipRow([HEAD], 1, "staged and unstaged");
-
-		expect(wip.summary).toBe("staged and unstaged");
 	});
 
 	// The rule: the WIP row sits at the head-chain column, so its dashed rail
 	// continues the branch the user is committing to.
 	it("takes its column and colour from the head chain", () => {
-		const [wip] = withWipRow([OTHER, HEAD], 1, "// WIP");
+		const [wip] = withWipRow([OTHER, HEAD]);
 
 		expect(wip.column).toBe(2);
 		expect(wip.color_index).toBe(5);
 	});
 
 	it("draws a straight edge in its own lane", () => {
-		const [wip] = withWipRow([HEAD], 1, "// WIP");
+		const [wip] = withWipRow([HEAD]);
 
 		expect(wip.edges).toEqual([
 			{
@@ -50,12 +44,6 @@ describe("withWipRow", () => {
 				dashed: false,
 			},
 		]);
-	});
-
-	describe("when the worktree is clean", () => {
-		it("returns the commits alone", () => {
-			expect(withWipRow([HEAD], 0, "// WIP")).toEqual([HEAD]);
-		});
 	});
 
 	describe("when HEAD is detached", () => {
@@ -71,7 +59,7 @@ describe("withWipRow", () => {
 		});
 
 		it("still anchors on the head chain", () => {
-			const [wip] = withWipRow([DETACHED], 1, "// WIP");
+			const [wip] = withWipRow([DETACHED]);
 
 			expect(wip.column).toBe(4);
 			expect(wip.color_index).toBe(6);
@@ -80,7 +68,7 @@ describe("withWipRow", () => {
 
 	describe("when no loaded commit is in the head chain", () => {
 		it("falls back to the first lane", () => {
-			const [wip] = withWipRow([OTHER], 1, "// WIP");
+			const [wip] = withWipRow([OTHER]);
 
 			expect(wip.column).toBe(0);
 			expect(wip.color_index).toBe(0);

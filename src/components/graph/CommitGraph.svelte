@@ -214,7 +214,10 @@ const pages: GraphPages = new GraphPages({
 	confirmed: () => stats.askAgain(),
 	holdPlace: () => scroller.holdPlace(),
 });
-const displayItems = $derived(withWipRow(pages.commits, wipCount, wipMessage));
+const worktreeDirty = $derived(wipCount > 0);
+const displayItems = $derived(
+	worktreeDirty ? withWipRow(pages.commits) : pages.commits,
+);
 
 /** The width the rows lay their cells out in, 0 until the list is measured. */
 let rowWidth = $state(0);
@@ -247,6 +250,7 @@ const pans = new ColumnPans({
 		) ?? null,
 	trackRows() {
 		void displayItems;
+		void wipMessage;
 		void columns.widths;
 		void rowWidth;
 	},
@@ -257,7 +261,7 @@ const stats = new GraphDiffStats({
 	pages,
 	columns,
 	tabActive: () => tabActive,
-	wipLeads: () => wipCount > 0,
+	wipLeads: () => worktreeDirty,
 	request: requestRead,
 });
 const scroller = new GraphScroller({
@@ -601,6 +605,7 @@ $effect(() => {
 						inSession={reviewOids.has(commit.oid)}
 						isPendingBase={menus.rangeBase === commit.oid}
 						commentTally={commentTallies.get(commit.oid) ?? null}
+						wipMessage={isWipRow(commit) ? wipMessage : undefined}
 						wipStats={isWipRow(commit) ? wipStats : undefined}
 						onfocusdraftsummary={isWipRow(commit)
 							? onFocusDraftSummary
@@ -665,7 +670,6 @@ $effect(() => {
 .author-avatar-only :global([data-author-name]) {
 	visibility: hidden;
 }
-/* GRAPH-01: visible padding above first and below last commit row */
 :global(.virtual-list-viewport) {
 	padding-top: var(--space-2);
 	padding-bottom: var(--space-2);

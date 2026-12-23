@@ -27,6 +27,54 @@ beforeEach(() => {
 	host = GraphHost.untilTestEnds();
 });
 
+describe("the row of the uncommitted changes", () => {
+	const ONE_FILE = {
+		new: 0,
+		modified: 1,
+		deleted: 0,
+		renamed: 0,
+		typechange: 0,
+		conflicted: 0,
+	};
+
+	it("shows the summary as it is typed, and reports no new rows", async () => {
+		let reports = 0;
+		const { props } = openGraph({
+			wipCount: 1,
+			wipMessage: "fix",
+			oncommitschange: () => {
+				reports += 1;
+			},
+		});
+		await screen.findByText("first commit");
+		reports = 0;
+
+		props.wipMessage = "typed since";
+
+		expect(await screen.findByText("typed since")).toBeInTheDocument();
+		expect(reports).toBe(0);
+	});
+
+	it("counts another changed file, and reports no new rows", async () => {
+		let reports = 0;
+		const { props } = openGraph({
+			wipCount: 1,
+			wipStats: ONE_FILE,
+			oncommitschange: () => {
+				reports += 1;
+			},
+		});
+		await screen.findByText("first commit");
+		reports = 0;
+
+		props.wipCount = 2;
+		props.wipStats = { ...ONE_FILE, modified: 2 };
+
+		expect(await screen.findByText("M 2")).toBeInTheDocument();
+		expect(reports).toBe(0);
+	});
+});
+
 describe("the badges that count a commit's comments", () => {
 	it("are absent when the filter leaves none, though the review holds some", async () => {
 		new StoredReviews(host).seed("/test/repo", {

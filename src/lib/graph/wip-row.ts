@@ -20,11 +20,11 @@ export function uncommittedCount(counts: UncommittedCounts): number {
 	return counts.staged + counts.unstaged + counts.conflicted;
 }
 
-function makeWipItem(msg: string, col: number, colorIdx: number): GraphCommit {
+function makeWipItem(col: number, colorIdx: number): GraphCommit {
 	return {
 		oid: WIP_OID,
 		short_oid: "",
-		summary: msg,
+		summary: "",
 		body: null,
 		author_name: "",
 		author_email: "",
@@ -54,29 +54,20 @@ function makeWipItem(msg: string, col: number, colorIdx: number): GraphCommit {
 }
 
 /**
- * The rows the graph renders: the loaded commits, with a WIP row prepended at
- * the head-chain column while the worktree is dirty.
+ * The rows the graph renders while the worktree is dirty: the loaded commits, with a
+ * WIP row prepended at the head-chain column. The row names no message or count, which
+ * change far more often than the rows do.
  *
  * Stash rows arrive from the backend already carrying lane data, so this is the
  * only row the frontend synthesises. The anchor is `in_head_chain`, never
  * `is_head`: a detached HEAD (mid-rebase, or after checking out a sha) carries
  * no `is_head` row and the WIP row would land in lane 0, away from its own work.
  */
-export function withWipRow(
-	commits: GraphCommit[],
-	wipCount: number,
-	wipMessage: string,
-): GraphCommit[] {
-	if (wipCount <= 0) return commits;
-
+export function withWipRow(commits: GraphCommit[]): GraphCommit[] {
 	const headCommit = commits.find((c) => c.in_head_chain);
 
 	return [
-		makeWipItem(
-			wipMessage,
-			headCommit?.column ?? 0,
-			headCommit?.color_index ?? 0,
-		),
+		makeWipItem(headCommit?.column ?? 0, headCommit?.color_index ?? 0),
 		...commits,
 	];
 }

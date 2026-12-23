@@ -144,7 +144,7 @@ describe(CommitRow, () => {
 
 	describe("the uncommitted changes", () => {
 		it("ask for the draft's summary on a click on the message, in place of selecting the row", async () => {
-			const asked = showCommitRow({ oid: "__wip__", summary: "" });
+			const asked = showCommitRow({ oid: "__wip__" });
 
 			await fireEvent.click(
 				screen.getByRole("button", { name: /edit commit summary/ }),
