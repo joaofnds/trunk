@@ -144,7 +144,7 @@ export class HistoryListing {
 	}
 }
 
-export function sameScope(a: HistoryScope, b: HistoryScope): boolean {
+function sameScope(a: HistoryScope, b: HistoryScope): boolean {
 	return (
 		a.path === b.path && a.commit === b.commit && sameSpans(a.lines, b.lines)
 	);

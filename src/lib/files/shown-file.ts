@@ -128,7 +128,7 @@ export function shownFileOf(
 }
 
 /** The path key `file` has on `side`. */
-export function keyOn(file: ChangedFile, side: LineSide): string {
+function keyOn(file: ChangedFile, side: LineSide): string {
 	if (side === "old" && file.old_path !== null)
 		return pathKey(file.old_path, file.old_path_bytes);
 

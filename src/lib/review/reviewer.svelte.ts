@@ -14,7 +14,7 @@ export interface Reviewer {
 /** The context key, exported for a test that renders under a known reviewer. */
 export const REVIEWER = Symbol("reviewer");
 
-export function provideReviewer(reviewer: Reviewer): void {
+function provideReviewer(reviewer: Reviewer): void {
 	setContext(REVIEWER, reviewer);
 }
 

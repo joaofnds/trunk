@@ -134,7 +134,7 @@ export function combineReviewTone(
 }
 
 /** The tones in the order of urgency combineReviewTone ranks them. */
-export const REVIEW_TONE_ORDER: readonly ReviewTone[] = [
+const REVIEW_TONE_ORDER: readonly ReviewTone[] = [
 	"open",
 	"addressed",
 	"stale",

@@ -37,7 +37,7 @@ type Lost = Omit<NotConnected, "trying">;
 
 /** What the tab of a repository on `machine` says while it cannot be reached,
  *  which is also what the app answers a command for a repository there. */
-export function notConnectedTo(machine: string): string {
+function notConnectedTo(machine: string): string {
 	return `Not connected to ${machine}.`;
 }
 

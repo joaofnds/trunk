@@ -13,9 +13,9 @@ import {
 import type { DeletedBranch } from "../../lib/command-replies.js";
 import type { TrunkError } from "../../lib/invoke.js";
 import {
-	lastDeletion,
 	pendingRedo,
 	recordDeletion,
+	takeDeletion,
 } from "../../lib/repo/undo-redo.svelte.js";
 
 let host: RepositoryReadHost;
@@ -181,9 +181,8 @@ describe("undo of a branch delete", () => {
 	it("offers the delete Redo made to Undo", async () => {
 		await undoThenRedo();
 
-		await waitFor(() =>
-			expect(lastDeletion("/test/repo")).toEqual(DELETED_AGAIN),
-		);
+		await waitFor(() => expect(toastsShown()).toHaveLength(2));
+		expect(takeDeletion("/test/repo")).toEqual(DELETED_AGAIN);
 	});
 
 	it("keeps the delete for another try when HEAD moved as Undo was pressed", async () => {
@@ -199,7 +198,7 @@ describe("undo of a branch delete", () => {
 		await waitFor(() =>
 			expect(toastsShown()).toContainEqual({ message, kind: "error" }),
 		);
-		expect(lastDeletion("/test/repo")).toEqual(TOPIC);
+		expect(takeDeletion("/test/repo")).toEqual(TOPIC);
 	});
 
 	it("keeps the delete for another try when the restore fails otherwise", async () => {
@@ -219,7 +218,7 @@ describe("undo of a branch delete", () => {
 				kind: "error",
 			}),
 		);
-		expect(lastDeletion("/test/repo")).toEqual(TOPIC);
+		expect(takeDeletion("/test/repo")).toEqual(TOPIC);
 	});
 
 	it.each<[string, TrunkError["code"]]>([
@@ -237,7 +236,7 @@ describe("undo of a branch delete", () => {
 		await waitFor(() =>
 			expect(toastsShown()).toContainEqual({ message, kind: "error" }),
 		);
-		expect(lastDeletion("/test/repo")).toBeNull();
+		expect(takeDeletion("/test/repo")).toBeNull();
 	});
 
 	it.each<[string, TrunkError["code"]]>([

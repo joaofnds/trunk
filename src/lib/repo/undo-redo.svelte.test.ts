@@ -3,7 +3,6 @@ import { emptyUndoHistory } from "../../__tests__/helpers/undo-history.js";
 import type { DeletedBranch } from "../command-replies.js";
 import {
 	deletionToUndo,
-	lastDeletion,
 	pendingRedo,
 	pushRedo,
 	type RedoEntry,
@@ -32,13 +31,12 @@ describe("deletions", () => {
 		recordDeletion("/repo", deleted("second"));
 
 		expect(takeDeletion("/repo")).toEqual(deleted("second"));
-		expect(lastDeletion("/repo")).toEqual(deleted("first"));
+		expect(takeDeletion("/repo")).toEqual(deleted("first"));
 	});
 
 	it("keeps each repository's deletions to itself", () => {
 		recordDeletion("/a", deleted("topic"));
 
-		expect(lastDeletion("/b")).toBeNull();
 		expect(takeDeletion("/b")).toBeNull();
 	});
 

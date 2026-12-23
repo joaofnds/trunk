@@ -68,10 +68,6 @@ export function reofferDeletion(
 	deletions.push(repoPath, deleted);
 }
 
-export function lastDeletion(repoPath: string): DeletedBranch | null {
-	return deletions.latest(repoPath);
-}
-
 export function takeDeletion(repoPath: string): DeletedBranch | null {
 	return deletions.take(repoPath);
 }

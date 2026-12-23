@@ -75,7 +75,7 @@ export function computeOutput(
  * "{side}-{regionIdx}-none" key for a side that deleted the lines, so taking
  * the deletion is a choice the selection records.
  */
-export function sideKeys(
+function sideKeys(
 	side: "ours" | "theirs",
 	regionIdx: number,
 	regions: readonly MergeRegion[],

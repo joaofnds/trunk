@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { emptyUndoHistory } from "../../__tests__/helpers/undo-history.js";
-import { lastDeletion } from "../repo/undo-redo.svelte.js";
+import { takeDeletion } from "../repo/undo-redo.svelte.js";
 import { deleteBranch, deletePrompt } from "./branch-delete.js";
 
 const PATH = "/work/wt";
@@ -225,7 +225,7 @@ describe("deleteBranch", () => {
 
 		await deleteBranch("/repo", "topic");
 
-		expect(lastDeletion("/repo")).toEqual(DELETED);
+		expect(takeDeletion("/repo")).toEqual(DELETED);
 	});
 
 	it("leaves nothing for Undo once the delete removed a worktree", async () => {
@@ -234,7 +234,7 @@ describe("deleteBranch", () => {
 
 		await deleteBranch("/repo", "topic");
 
-		expect(lastDeletion("/repo")).toBeNull();
+		expect(takeDeletion("/repo")).toBeNull();
 	});
 
 	it("deletes nothing once the user declines", async () => {
