@@ -8,12 +8,14 @@ use super::tokens::{Token, VOID_TAGS, tokenize};
 use super::word_merge::{html_token_merge, is_balanced, strip_asset_rev};
 use super::*;
 use crate::markup::Markup;
+use crate::state::OpenRepos;
 use crate::syntax;
 use legibility::{illegible_rows, marks};
 use std::fmt::Write;
 use std::fs;
 use std::path::{Path, PathBuf};
 use tempfile::TempDir;
+use trunk_git::blob_reader::RevSpec;
 use trunk_git::blob_reader::test_repo::{sig, with_three_revs};
 
 /// `markdown` rendered as a whole document, as Trunk renders a file.
@@ -60,6 +62,29 @@ fn diff_md_ws(before: &str, after: &str, ignore_whitespace: bool) -> MarkdownDif
     diff_md_context(before, after, ignore_whitespace, DEFAULT_CONTEXT_LINES)
 }
 
+/// What a window asks for to see how `file_path` changed between two revisions.
+fn asking(file_path: &str, before_rev: RevSpec, after_rev: RevSpec) -> MarkdownDiffRequest {
+    asking_in("/r", file_path, before_rev, after_rev)
+}
+
+fn asking_in(
+    repo_path: &str,
+    file_path: &str,
+    before_rev: RevSpec,
+    after_rev: RevSpec,
+) -> MarkdownDiffRequest {
+    MarkdownDiffRequest {
+        repo_path: repo_path.into(),
+        asset_repo: repo_path.into(),
+        file_path: file_path.into(),
+        old_path: None,
+        before_rev,
+        after_rev,
+        ignore_whitespace: false,
+        context_lines: DEFAULT_CONTEXT_LINES,
+    }
+}
+
 fn diff_md_context(
     before: &str,
     after: &str,
@@ -69,13 +94,11 @@ fn diff_md_context(
     diff_markdown_blocks(
         before,
         after,
-        "/r",
-        "d.md",
-        None,
-        &RevSpec::Head,
-        &RevSpec::WorkingTree,
-        ignore_whitespace,
-        context_lines,
+        &MarkdownDiffRequest {
+            ignore_whitespace,
+            context_lines,
+            ..asking("d.md", RevSpec::Head, RevSpec::WorkingTree)
+        },
     )
 }
 
@@ -1111,7 +1134,6 @@ fn illegible_rows_reports_a_fold_that_emptied_its_block_leaving_only_a_note() {
 /// Skips when the corpus is absent — a fresh clone has not built it — and
 /// says so, because a silent skip is a gate that quietly stops gating.
 #[test]
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn every_fixture_scenario_renders_legibly() {
     let Some(repo) = fixture_repo() else {
         eprintln!(
@@ -1134,13 +1156,7 @@ fn every_fixture_scenario_renders_legibly() {
         let diff = diff_markdown_blocks(
             before,
             after,
-            "/r",
-            path,
-            None,
-            &RevSpec::Head,
-            &RevSpec::WorkingTree,
-            false,
-            DEFAULT_CONTEXT_LINES,
+            &asking(path, RevSpec::Head, RevSpec::WorkingTree),
         );
         for (row, why) in illegible_rows(&diff.rows) {
             // Match on the scenario AND the kind of violation. Suppressing
@@ -1386,117 +1402,7 @@ fn large_and_adversarial_input_terminates_without_panic() {
     assert!(!rows.is_empty(), "returns without hanging or panicking");
 }
 
-/// The commit whose id is `digit` over and over.
-fn commit_rev(digit: &str) -> RevSpec {
-    RevSpec::Commit {
-        oid: digit.repeat(40).parse().unwrap(),
-    }
-}
-
 #[test]
-fn diff_cache_key_only_for_commit_pairs() {
-    assert!(
-        diff_cache_key(
-            "/r",
-            "/r",
-            "d.md",
-            None,
-            &commit_rev("a"),
-            &commit_rev("b"),
-            false,
-            3
-        )
-        .is_some(),
-        "commit-vs-commit is cacheable"
-    );
-    assert!(
-        diff_cache_key(
-            "/r",
-            "/r",
-            "d.md",
-            None,
-            &RevSpec::Head,
-            &commit_rev("b"),
-            false,
-            3
-        )
-        .is_none(),
-        "a HEAD side is not cacheable"
-    );
-    assert!(
-        diff_cache_key(
-            "/r",
-            "/r",
-            "d.md",
-            None,
-            &commit_rev("a"),
-            &RevSpec::WorkingTree,
-            false,
-            3
-        )
-        .is_none(),
-        "a working-tree side is not cacheable"
-    );
-}
-
-#[test]
-fn diff_cache_key_separates_whitespace_modes() {
-    // Same commit pair, different flag → different entries; a shared key
-    // would serve rows computed under the other whitespace mode.
-    assert_ne!(
-        diff_cache_key(
-            "/r",
-            "/r",
-            "d.md",
-            None,
-            &commit_rev("a"),
-            &commit_rev("b"),
-            false,
-            3
-        ),
-        diff_cache_key(
-            "/r",
-            "/r",
-            "d.md",
-            None,
-            &commit_rev("a"),
-            &commit_rev("b"),
-            true,
-            3
-        ),
-    );
-}
-
-#[test]
-fn diff_cache_key_separates_context_lines() {
-    // Different context, same everything else → different entries; a
-    // shared key would serve a fold computed under the old context value.
-    assert_ne!(
-        diff_cache_key(
-            "/r",
-            "/r",
-            "d.md",
-            None,
-            &commit_rev("a"),
-            &commit_rev("b"),
-            false,
-            1
-        ),
-        diff_cache_key(
-            "/r",
-            "/r",
-            "d.md",
-            None,
-            &commit_rev("a"),
-            &commit_rev("b"),
-            false,
-            3
-        ),
-    );
-}
-
-#[test]
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn absent_side_renders_all_added_or_all_removed() {
     let dir = TempDir::new().unwrap();
     let repo = git2::Repository::init(dir.path()).unwrap();
@@ -1520,14 +1426,7 @@ fn absent_side_renders_all_added_or_all_removed() {
     let repo_str = dir.path().to_string_lossy().to_string();
 
     let added = render_markdown_diff_from_state(
-        &repo_str,
-        &repo_str,
-        "new.md",
-        None,
-        &RevSpec::Head,
-        &RevSpec::WorkingTree,
-        false,
-        3,
+        &asking_in(&repo_str, "new.md", RevSpec::Head, RevSpec::WorkingTree),
         &state_map,
     )
     .unwrap()
@@ -1538,14 +1437,7 @@ fn absent_side_renders_all_added_or_all_removed() {
     );
 
     let removed = render_markdown_diff_from_state(
-        &repo_str,
-        &repo_str,
-        "new.md",
-        None,
-        &RevSpec::WorkingTree,
-        &RevSpec::Head,
-        false,
-        3,
+        &asking_in(&repo_str, "new.md", RevSpec::WorkingTree, RevSpec::Head),
         &state_map,
     )
     .unwrap()
@@ -1572,14 +1464,12 @@ fn staged_diff_before_the_first_commit_renders_every_block_added() {
     )]);
 
     let rows = render_markdown_diff_from_state(
-        &dir.path().to_string_lossy(),
-        &dir.path().to_string_lossy(),
-        "new.md",
-        None,
-        &RevSpec::Head,
-        &RevSpec::Index,
-        false,
-        3,
+        &asking_in(
+            &dir.path().to_string_lossy(),
+            "new.md",
+            RevSpec::Head,
+            RevSpec::Index,
+        ),
         &state_map,
     )
     .expect("an unborn HEAD is an absent before side, not a failure")
@@ -1620,14 +1510,12 @@ fn an_image_only_block_reaches_both_split_columns_as_an_image() {
     let state_map = OpenRepos::from_iter([(repo_str.clone(), dir.path().to_path_buf())]);
 
     let rows = render_markdown_diff_from_state(
-        &repo_str,
-        &repo_str,
-        "page.md",
-        None,
-        &RevSpec::Commit { oid: before.into() },
-        &RevSpec::Commit { oid: after.into() },
-        false,
-        3,
+        &asking_in(
+            &repo_str,
+            "page.md",
+            RevSpec::Commit { oid: before.into() },
+            RevSpec::Commit { oid: after.into() },
+        ),
         &state_map,
     )
     .unwrap()
@@ -1667,14 +1555,7 @@ fn index_to_workdir_diff_shows_only_the_unstaged_edit() {
     let repo_str = dir.path().to_string_lossy().to_string();
 
     let rows = render_markdown_diff_from_state(
-        &repo_str,
-        &repo_str,
-        "doc.md",
-        None,
-        &RevSpec::Index,
-        &RevSpec::WorkingTree,
-        false,
-        3,
+        &asking_in(&repo_str, "doc.md", RevSpec::Index, RevSpec::WorkingTree),
         &state_map,
     )
     .unwrap()
@@ -1707,14 +1588,7 @@ fn empty_before_rev_renders_all_added_even_when_head_has_the_file() {
     let repo_str = dir.path().to_string_lossy().to_string();
 
     let rows = render_markdown_diff_from_state(
-        &repo_str,
-        &repo_str,
-        "doc.md",
-        None,
-        &RevSpec::Empty,
-        &RevSpec::WorkingTree,
-        false,
-        3,
+        &asking_in(&repo_str, "doc.md", RevSpec::Empty, RevSpec::WorkingTree),
         &state_map,
     )
     .unwrap()
@@ -1771,14 +1645,15 @@ fn renamed_and_edited_file_keeps_its_unchanged_blocks() {
     let state_map = OpenRepos::from_iter([(repo_str.clone(), dir.path().to_path_buf())]);
 
     let rows = render_markdown_diff_from_state(
-        &repo_str,
-        &repo_str,
-        "new.md",
-        Some("old.md"),
-        &RevSpec::Commit { oid: first.into() },
-        &RevSpec::Commit { oid: second.into() },
-        false,
-        3,
+        &MarkdownDiffRequest {
+            old_path: Some("old.md".into()),
+            ..asking_in(
+                &repo_str,
+                "new.md",
+                RevSpec::Commit { oid: first.into() },
+                RevSpec::Commit { oid: second.into() },
+            )
+        },
         &state_map,
     )
     .unwrap()
@@ -1794,14 +1669,15 @@ fn pure_rename_renders_every_block_unchanged() {
     let state_map = OpenRepos::from_iter([(repo_str.clone(), dir.path().to_path_buf())]);
 
     let rows = render_markdown_diff_from_state(
-        &repo_str,
-        &repo_str,
-        "new.md",
-        Some("old.md"),
-        &RevSpec::Commit { oid: first.into() },
-        &RevSpec::Commit { oid: second.into() },
-        false,
-        3,
+        &MarkdownDiffRequest {
+            old_path: Some("old.md".into()),
+            ..asking_in(
+                &repo_str,
+                "new.md",
+                RevSpec::Commit { oid: first.into() },
+                RevSpec::Commit { oid: second.into() },
+            )
+        },
         &state_map,
     )
     .unwrap()
@@ -1840,14 +1716,10 @@ fn staged_rename_reads_the_before_side_from_head_by_the_old_path() {
     let state_map = OpenRepos::from_iter([(repo_str.clone(), dir.path().to_path_buf())]);
 
     let rows = render_markdown_diff_from_state(
-        &repo_str,
-        &repo_str,
-        "new.md",
-        Some("old.md"),
-        &RevSpec::Head,
-        &RevSpec::Index,
-        false,
-        3,
+        &MarkdownDiffRequest {
+            old_path: Some("old.md".into()),
+            ..asking_in(&repo_str, "new.md", RevSpec::Head, RevSpec::Index)
+        },
         &state_map,
     )
     .unwrap()
@@ -1864,13 +1736,10 @@ fn before_side_images_resolve_against_the_old_path() {
     let rows = diff_markdown_blocks(
         before,
         after,
-        "/r",
-        "new/doc.md",
-        Some("old/doc.md"),
-        &RevSpec::Head,
-        &RevSpec::Index,
-        false,
-        DEFAULT_CONTEXT_LINES,
+        &MarkdownDiffRequest {
+            old_path: Some("old/doc.md".into()),
+            ..asking("new/doc.md", RevSpec::Head, RevSpec::Index)
+        },
     )
     .rows;
 
@@ -1900,13 +1769,10 @@ fn an_untouched_image_survives_a_directory_crossing_rename_unmarked() {
     let rows = diff_markdown_blocks(
         before,
         after,
-        "/r",
-        "b/doc.md",
-        Some("a/doc.md"),
-        &RevSpec::Head,
-        &RevSpec::Index,
-        false,
-        DEFAULT_CONTEXT_LINES,
+        &MarkdownDiffRequest {
+            old_path: Some("a/doc.md".into()),
+            ..asking("b/doc.md", RevSpec::Head, RevSpec::Index)
+        },
     )
     .rows;
 
@@ -1932,13 +1798,10 @@ fn an_untouched_image_leaf_survives_a_directory_crossing_rename_untinted() {
     let rows = diff_markdown_blocks(
         before,
         after,
-        "/r",
-        "b/doc.md",
-        Some("a/doc.md"),
-        &RevSpec::Head,
-        &RevSpec::Index,
-        false,
-        DEFAULT_CONTEXT_LINES,
+        &MarkdownDiffRequest {
+            old_path: Some("a/doc.md".into()),
+            ..asking("b/doc.md", RevSpec::Head, RevSpec::Index)
+        },
     )
     .rows;
 
@@ -1957,72 +1820,6 @@ fn an_untouched_image_leaf_survives_a_directory_crossing_rename_untinted() {
     assert!(
         !after_html.contains("md-added\"><img"),
         "the untouched image item is not tinted as added: {after_html}"
-    );
-}
-
-#[test]
-fn diff_cache_key_separates_asset_repos() {
-    let keyed = |asset_repo| {
-        diff_cache_key(
-            "/r",
-            asset_repo,
-            "d.md",
-            None,
-            &commit_rev("a"),
-            &commit_rev("b"),
-            false,
-            3,
-        )
-    };
-
-    assert_ne!(keyed("/r"), keyed("tailnet://delta/r"));
-}
-
-#[test]
-fn diff_cache_key_separates_old_paths() {
-    assert_ne!(
-        diff_cache_key(
-            "/r",
-            "/r",
-            "d.md",
-            Some("a.md"),
-            &commit_rev("a"),
-            &commit_rev("b"),
-            false,
-            3
-        ),
-        diff_cache_key(
-            "/r",
-            "/r",
-            "d.md",
-            Some("b.md"),
-            &commit_rev("a"),
-            &commit_rev("b"),
-            false,
-            3
-        ),
-    );
-    assert_ne!(
-        diff_cache_key(
-            "/r",
-            "/r",
-            "d.md",
-            None,
-            &commit_rev("a"),
-            &commit_rev("b"),
-            false,
-            3
-        ),
-        diff_cache_key(
-            "/r",
-            "/r",
-            "d.md",
-            Some("d.md"),
-            &commit_rev("a"),
-            &commit_rev("b"),
-            false,
-            3
-        ),
     );
 }
 
@@ -3967,14 +3764,10 @@ fn a_rendered_image_names_its_repository_as_the_window_does() {
     let open = OpenRepos::from_iter([(here.clone(), dir.path().to_path_buf())]);
 
     let rows = render_markdown_diff_from_state(
-        &here,
-        "tailnet://delta/r",
-        "doc.md",
-        None,
-        &RevSpec::Index,
-        &RevSpec::WorkingTree,
-        false,
-        3,
+        &MarkdownDiffRequest {
+            asset_repo: "tailnet://delta/r".into(),
+            ..asking_in(&here, "doc.md", RevSpec::Index, RevSpec::WorkingTree)
+        },
         &open,
     )
     .unwrap()
@@ -4024,19 +3817,6 @@ fn has_url_scheme_detects_remote_and_local() {
     assert!(has_url_scheme("data:image/png;base64,AAA"));
     assert!(!has_url_scheme("img/logo.png"));
     assert!(!has_url_scheme("../logo.png"));
-}
-
-#[test]
-fn cache_put_bounds_the_map() {
-    let mut map = HashMap::new();
-    for i in 0..MARKDOWN_CACHE_CAP {
-        cache_put(&mut map, format!("k{i}"), "html".to_string());
-    }
-    assert_eq!(map.len(), MARKDOWN_CACHE_CAP);
-    // The next insert overflows → the cache is dropped and only the new entry remains.
-    cache_put(&mut map, "overflow".to_string(), "html".to_string());
-    assert_eq!(map.len(), 1);
-    assert!(map.contains_key("overflow"));
 }
 
 #[test]

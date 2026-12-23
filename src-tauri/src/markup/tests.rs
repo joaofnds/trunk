@@ -1,7 +1,7 @@
 use trunk_git::blob_reader::RevSpec;
 
 use super::*;
-use crate::commands::markdown::diff_markdown_blocks;
+use crate::commands::markdown::{MarkdownDiffRequest, diff_markdown_blocks};
 
 /// A Markdown change whose rendering carries every class, tag and scheme the
 /// policy adds to ammonia's own.
@@ -25,13 +25,16 @@ fn trunk_rendered() -> Value {
     let diff = diff_markdown_blocks(
         &document("text", "nine", "2", "run"),
         &document("words", "NINE", "3", "walk"),
-        "/r",
-        "d.md",
-        None,
-        &RevSpec::Head,
-        &RevSpec::WorkingTree,
-        false,
-        1,
+        &MarkdownDiffRequest {
+            repo_path: "/r".into(),
+            asset_repo: "/r".into(),
+            file_path: "d.md".into(),
+            old_path: None,
+            before_rev: RevSpec::Head,
+            after_rev: RevSpec::WorkingTree,
+            ignore_whitespace: false,
+            context_lines: 1,
+        },
     );
 
     serde_json::to_value(diff).unwrap()

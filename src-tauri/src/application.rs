@@ -86,7 +86,7 @@ impl Backend {
             .manage(commands::branches::Deletions::default())
             .manage(commands::prefs::PrefsState::default())
             .manage(file_labels::FileLabels::default())
-            .manage(commands::markdown::MarkdownDiffCache(Mutex::default()))
+            .manage(commands::markdown::MarkdownDiffCache::default())
             .manage(commands::diff::CurrentSourceCache::default())
             .manage(blame::RememberedBlames::default())
             .manage(activity::ActivityState::default())

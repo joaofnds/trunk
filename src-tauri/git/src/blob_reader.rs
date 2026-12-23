@@ -38,7 +38,7 @@ use std::path::Path;
 /// Shared by the block-diff renderer and the `trunk-asset://` protocol handler so
 /// both agree on what "the file at this rev" means. The frontend derives it
 /// from `diffKind` + side.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum RevSpec {
     WorkingTree,

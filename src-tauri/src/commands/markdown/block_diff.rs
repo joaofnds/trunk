@@ -12,13 +12,13 @@ mod touched;
 mod walk;
 
 use super::blocks::extract_blocks;
+use super::diff_request::MarkdownDiffRequest;
 use super::front_matter::{SourceLineRewrite, prepare_diff_source};
 use crate::markup::Markup;
 use folding::Window;
 use lines::{LineDiff, Sides};
 use serde::Serialize;
 use touched::touched_blocks;
-use trunk_git::blob_reader::RevSpec;
 use ts_rs::TS;
 
 /// One row of a rendered-markdown block diff, in document reading order.
@@ -128,36 +128,32 @@ pub struct MarkdownDiff {
 /// order.
 ///
 /// Front matter is rewritten in both before the line diff, so line numbers and
-/// blocks share one coordinate system. `asset_repo`, the paths and the revisions
-/// are needed only to resolve each side's images; a renamed file's before side
-/// lived at `old_path`. `ignore_whitespace` compares lines with all their
-/// whitespace removed, as `git diff -w` does. `context_lines` is how far from a
-/// changed line a part of a changed container stays in hunk mode.
+/// blocks share one coordinate system.
 #[must_use]
 pub fn diff_markdown_blocks(
     before_md: &str,
     after_md: &str,
-    asset_repo: &str,
-    file_path: &str,
-    old_path: Option<&str>,
-    before_rev: &RevSpec,
-    after_rev: &RevSpec,
-    ignore_whitespace: bool,
-    context_lines: u32,
+    request: &MarkdownDiffRequest,
 ) -> MarkdownDiff {
     let (before_text, before_line_rewrite) = prepare_diff_source(before_md);
     let (after_text, after_line_rewrite) = prepare_diff_source(after_md);
+    let asset_repo = &request.asset_repo;
     let blocks = Sides {
         before: extract_blocks(
             &before_text,
             asset_repo,
-            old_path.unwrap_or(file_path),
-            before_rev,
+            request.before_path(),
+            &request.before_rev,
         ),
-        after: extract_blocks(&after_text, asset_repo, file_path, after_rev),
+        after: extract_blocks(
+            &after_text,
+            asset_repo,
+            &request.file_path,
+            &request.after_rev,
+        ),
     };
 
-    let lines = if ignore_whitespace {
+    let lines = if request.ignore_whitespace {
         LineDiff::ignoring_whitespace(&before_text, &after_text)
     } else {
         LineDiff::new(&before_text, &after_text)
@@ -166,9 +162,9 @@ pub fn diff_markdown_blocks(
     let touched = touched_blocks(&blocks, &lines, &changed, &before_text, &after_text);
     let window = Window {
         changed: &changed,
-        context_lines,
+        context_lines: request.context_lines,
     };
-    let rows = walk::rows(&blocks, &touched.blocks, ignore_whitespace, &window);
+    let rows = walk::rows(&blocks, &touched.blocks, request.ignore_whitespace, &window);
 
     MarkdownDiff {
         whitespace_only: before_md != after_md

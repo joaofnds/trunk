@@ -277,7 +277,7 @@ fn executor_guard_rejects_renamed_blocking_executor_imports() {
 
 #[test]
 fn executor_guard_detects_an_unowned_markdown_command_mutation() {
-    let source = include_str!("../src/commands/markdown.rs");
+    let source = include_str!("../src/commands/markdown/diff.rs");
     let (before, command) = source
         .split_once("pub async fn render_markdown_diff(")
         .unwrap();
