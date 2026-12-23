@@ -72,14 +72,18 @@ export async function setup(options: SetupOptions = {}): Promise<AppDriver> {
 		accounts: options.accounts,
 	});
 	undo.defer(() => host.shutdown());
+	const scheduler = new FakeScheduler();
 	// A wait can distinguish a pending host command from a reply the UI ignored.
-	describeTimeout(() => `${host.describeOutstanding()}\n${describeWindow()}`);
+	describeTimeout(() =>
+		[host.describeOutstanding(), scheduler.describe(), describeWindow()].join(
+			"\n",
+		),
+	);
 	undo.defer(() => describeTimeout(null));
 
 	const repoPath = await arrange(host, options);
 	const internals = new TauriInternals(host);
 	const fakes = fakesOf(host, internals);
-	const scheduler = new FakeScheduler();
 	driveWaitsWith((elapsedMs) => scheduler.advanceBy(elapsedMs));
 	undo.defer(() => driveWaitsWith(null));
 

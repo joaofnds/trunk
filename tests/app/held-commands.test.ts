@@ -1,3 +1,4 @@
+import { setImmediate } from "node:timers/promises";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { sendCommand } from "./drivers/send-command.js";
 import { FakeHostChannel } from "./fakes/host-channel.js";
@@ -54,12 +55,12 @@ describe(HeldCommands, () => {
 			expect(internals.held.keptFromHost).toBe(0);
 		});
 
-		it("says when the call waits", async () => {
+		it("says that the call has arrived", () => {
 			const held = internals.held.next("get_status");
 
 			void sendCommand("get_status", { path: "/repo" });
 
-			await expect(held.entered).resolves.toBeUndefined();
+			expect(held.arrived).toBe(true);
 		});
 	});
 
@@ -68,7 +69,7 @@ describe(HeldCommands, () => {
 			const held = internals.held.nextReply("get_status");
 			const status = sendCommand("get_status", { path: "/repo" });
 			host.reply("clean");
-			await held.entered;
+			await setImmediate();
 
 			held.release();
 

@@ -167,22 +167,14 @@ describe("branch mutation", () => {
 			const app = await setup({ repo: heldByWorktree() });
 			await app.repo.open();
 			await app.settled();
-			const readsBefore = app
-				.invokes()
-				.filter(({ cmd }) => cmd === "list_refs").length;
-			const release = app.holdCommand("list_refs");
+			const sidebarReload = app.holdNextCommand("list_refs");
 			app.dialog.confirms();
 			await app.branches.contextMenu("wt-branch");
 			app.contextMenu.choose("Delete");
-			await waitFor("the deletion's pending sidebar reload", () =>
-				app.invokes().filter(({ cmd }) => cmd === "list_refs").length >
-				readsBefore
-					? true
-					: null,
-			);
+			await sidebarReload.entered();
 
 			await app.repo.close();
-			release();
+			sidebarReload.release();
 			await app.settled();
 
 			expect(app.toasts()).toEqual([]);

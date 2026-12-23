@@ -55,19 +55,12 @@ describe("history search", () => {
 		});
 		await app.repo.open();
 		await app.events.searchToggle();
-		const searchReads = () =>
-			app.invokes().filter(({ cmd }) => cmd === "search_commits");
 		const release = app.holdCommand("search_commits");
 		await app.search.query("change");
-		await waitFor("the initial search to reach the host boundary", () =>
-			searchReads().length === 1 ? true : null,
-		);
+		await app.untilSent("search_commits", 1);
 
 		await app.branches.toggleVisibility("topic");
-		await app.elapseUntil(
-			"the replacement search to reach the host boundary",
-			() => (searchReads().length === 2 ? true : null),
-		);
+		await app.untilSent("search_commits", 2);
 		release();
 
 		await waitFor(

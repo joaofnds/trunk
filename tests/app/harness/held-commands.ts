@@ -4,8 +4,8 @@ type CommandArguments = Readonly<Record<string, unknown>>;
 
 /** One command call a test holds. */
 export interface HeldCall {
-	/** Resolves once the call waits. */
-	readonly entered: Promise<void>;
+	/** Whether the call has arrived and waits. */
+	readonly arrived: boolean;
 	release(): void;
 }
 
@@ -66,7 +66,6 @@ export class HeldCommands {
 }
 
 class Hold implements HeldCall {
-	readonly #entered = Promise.withResolvers<void>();
 	readonly #released = Promise.withResolvers<void>();
 	#waiting = 0;
 
@@ -75,8 +74,8 @@ class Hold implements HeldCall {
 		private readonly args: CommandArguments,
 	) {}
 
-	get entered(): Promise<void> {
-		return this.#entered.promise;
+	get arrived(): boolean {
+		return this.#waiting > 0;
 	}
 
 	get waiting(): number {
@@ -92,7 +91,6 @@ class Hold implements HeldCall {
 
 	wait(): Promise<void> {
 		this.#waiting += 1;
-		this.#entered.resolve();
 
 		return this.#released.promise;
 	}

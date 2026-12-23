@@ -56,7 +56,7 @@ describe("find in a diff", () => {
 		await app.repo.selectCommit("Change notes");
 		const diff = app.holdNextCommandReply("diff_commit_file");
 		await app.repo.openCommitFile("notes.txt");
-		await diff.entered;
+		await diff.entered();
 
 		await app.events.searchToggle();
 		await app.search.query("value");
@@ -80,7 +80,7 @@ describe("find in a diff", () => {
 		await app.repo.selectCommit("Add bundle");
 		const diff = app.holdNextCommandReply("diff_commit_file");
 		await app.repo.openCommitFile("bundle.zip");
-		await diff.entered;
+		await diff.entered();
 
 		await app.events.searchToggle();
 		await app.search.query("PK");

@@ -1,27 +1,20 @@
 import { tick } from "svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import { REPO_CHANGE_DELAY_MS } from "../../src/lib/coalesced-task.js";
-import { setup, teardown } from "./harness/index.js";
-import type { SentCommand } from "./harness/internals.js";
-import { driveWaitsWith, waitFor } from "./harness/wait.js";
+import { keepChanging } from "./drivers/change-stream.js";
+import { type RepoSpec, setup, teardown } from "./harness/index.js";
+import { waitFor } from "./harness/wait.js";
 
-const REPO = {
+const REPO: RepoSpec = {
 	steps: [
-		{ step: "commit" as const, message: "First" },
-		{ step: "file" as const, path: "a.txt", content: "clean\n" },
-		{ step: "commit" as const, message: "Add a" },
+		{ step: "commit", message: "First" },
+		{ step: "file", path: "a.txt", content: "clean\n" },
+		{ step: "commit", message: "Add a" },
 	],
 };
 
 describe("repository changes during a sustained event stream", () => {
 	afterEach(teardown);
-
-	function calls(
-		app: Awaited<ReturnType<typeof setup>>,
-		command: SentCommand,
-	): number {
-		return app.invokes().filter(({ cmd }) => cmd === command).length;
-	}
 
 	it("shows a completed commit without advancing the watcher deadline", async () => {
 		const app = await setup({
@@ -36,26 +29,22 @@ describe("repository changes during a sustained event stream", () => {
 		await app.staging.open();
 		await app.staging.stageEverything();
 		await app.settled();
-		const before = calls(app, "refresh_commit_graph");
-		const cachedReads = calls(app, "get_commit_graph");
+		const refreshes = app.count("refresh_commit_graph");
+		const cachedReads = app.count("get_commit_graph");
 		const started = app.scheduler.time;
-		driveWaitsWith(null);
+		app.stopClock();
 
-		try {
-			await app.staging.commit("Instant publication");
-			await waitFor("the completed commit and empty index", () =>
-				app.repo.commitRows()[0] === "Instant publication" &&
-				app.staging.stagedFiles().length === 0
-					? true
-					: null,
-			);
+		await app.staging.commit("Instant publication");
+		await waitFor("the completed commit and empty index", () =>
+			app.repo.commitRows()[0] === "Instant publication" &&
+			app.staging.stagedFiles().length === 0
+				? true
+				: null,
+		);
 
-			expect(app.scheduler.time).toBe(started);
-			expect(calls(app, "refresh_commit_graph")).toBe(before);
-			expect(calls(app, "get_commit_graph")).toBeGreaterThan(cachedReads);
-		} finally {
-			driveWaitsWith((elapsed) => app.advanceBy(elapsed));
-		}
+		expect(app.scheduler.time).toBe(started);
+		expect(app.count("refresh_commit_graph")).toBe(refreshes);
+		expect(app.count("get_commit_graph")).toBeGreaterThan(cachedReads);
 	});
 
 	it("shows an outside change without advancing the clock", async () => {
@@ -63,19 +52,18 @@ describe("repository changes during a sustained event stream", () => {
 		await app.repo.open();
 		await app.settled();
 		app.advanceBy(REPO_CHANGE_DELAY_MS);
-		driveWaitsWith(null);
+		app.stopClock();
 
-		try {
-			app.repo.writeWorkingTreeFile("a.txt", "changed\n");
-			await app.events.externalChange(app.repo.path);
-			await waitFor("the working tree row", () =>
+		app.repo.writeWorkingTreeFile("a.txt", "changed\n");
+		await app.events.externalChange(app.repo.path);
+
+		await expect(
+			waitFor("the working tree row", () =>
 				app.repo.commitRows().some((row) => row.includes("// WIP"))
 					? true
 					: null,
-			);
-		} finally {
-			driveWaitsWith((elapsed) => app.advanceBy(elapsed));
-		}
+			),
+		).resolves.toBe(true);
 	});
 
 	it("refreshes once more when the delay after a refresh ends while changes continue", async () => {
@@ -83,104 +71,97 @@ describe("repository changes during a sustained event stream", () => {
 		await app.repo.open();
 		await app.settled();
 		app.advanceBy(REPO_CHANGE_DELAY_MS);
-		const before = app.refreshes();
-		const sentBefore = app.invokes().length;
-		driveWaitsWith(null);
-		// The clock, the timers and the commands sent are what tell a refresh
-		// that finished late from one whose rerun was never asked for.
-		const timeline = (label: string) =>
-			`${label} at ${app.scheduler.time}ms, timers due at [${app.scheduler.foregroundDeadlines.join(", ")}], sent [${app
-				.invokes()
-				.slice(sentBefore)
-				.map(({ cmd }) => cmd)
-				.join(", ")}]`;
-		let firstFinished = "";
-
-		try {
-			await app.events.externalChange(app.repo.path);
-			await app.events.externalChange(app.repo.path);
-			// The delay runs from when the refresh finished, so it must finish
-			// before the clock moves: a refresh that finishes later starts its
-			// own delay later, and the catch-up waits on a clock that never
-			// reaches it.
-			await waitFor("the first refresh to finish", () =>
-				app.refreshes() === before + 1 &&
-				app.answeredEverything &&
-				app.scheduler.pendingForeground > 0
-					? true
-					: null,
-			);
-			firstFinished = timeline("first refresh finished");
-			app.advanceBy(REPO_CHANGE_DELAY_MS - 1);
-			await tick();
-			expect(app.refreshes()).toBe(before + 1);
-
-			app.advanceBy(1);
-			await waitFor("the catch-up refresh", () =>
-				app.refreshes() === before + 2 ? true : null,
-			).catch((error: Error) => {
-				throw new Error(
-					`${firstFinished}\n${timeline("gave up")}\n\n${error.message}`,
-				);
-			});
-		} finally {
-			driveWaitsWith((elapsed) => app.advanceBy(elapsed));
-		}
-	});
-
-	it("admits one graph refresh and one catch-up while the graph is busy", async () => {
-		const app = await setup({ repo: REPO });
-		await app.repo.open();
-		await app.settled();
-		const before = calls(app, "refresh_commit_graph");
-		const release = app.holdCommand("refresh_commit_graph");
-
+		const before = app.count("refresh_commit_graph");
+		app.stopClock();
 		await app.events.externalChange(app.repo.path);
-		app.advanceBy(200);
-		await tick();
-		for (let index = 0; index < 8; index += 1) {
-			await app.events.externalChange(app.repo.path);
-			app.advanceBy(200);
-			await tick();
-		}
+		await app.events.externalChange(app.repo.path);
+		// The delay runs from when the refresh finished, so it must finish
+		// before the clock moves: a refresh that finishes later starts its
+		// own delay later, and the catch-up waits on a clock that never
+		// reaches it.
+		await waitFor("the first refresh to finish", () =>
+			app.count("refresh_commit_graph") === before + 1 &&
+			app.answeredEverything &&
+			app.scheduler.pendingForeground > 0
+				? true
+				: null,
+		);
+		app.mark("the first refresh finished");
 
-		expect(calls(app, "refresh_commit_graph")).toBe(before + 1);
-		release();
-		await app.settled();
-		expect(calls(app, "refresh_commit_graph")).toBe(before + 2);
+		app.advanceBy(REPO_CHANGE_DELAY_MS - 1);
+		await tick();
+		const beforeTheDeadline = app.count("refresh_commit_graph");
+		app.advanceBy(1);
+		await app.untilSent("refresh_commit_graph", before + 2);
+
+		expect(beforeTheDeadline).toBe(before + 1);
 	});
 
-	it("bounds status scans while a status read is busy", async () => {
+	it.each(["refresh_commit_graph", "get_status", "get_dirty_counts"] as const)(
+		"sends %s once while it is unanswered and once more after its answer",
+		async (command) => {
+			const app = await setup({ repo: REPO });
+			await app.repo.open();
+			await app.settled();
+			const before = app.count(command);
+			const release = app.holdCommand(command);
+
+			await keepChanging(app, 9);
+			const whileUnanswered = app.count(command);
+			release();
+			await app.settled();
+
+			expect(whileUnanswered).toBe(before + 1);
+			expect(app.count(command)).toBe(before + 2);
+		},
+	);
+
+	it("keeps refreshing the graph while a status read is unanswered", async () => {
 		const app = await setup({ repo: REPO });
 		await app.repo.open();
 		await app.settled();
-		const before = calls(app, "get_status");
-		const graphBefore = calls(app, "refresh_commit_graph");
+		const before = app.count("refresh_commit_graph");
+		app.holdCommand("get_status");
+
+		await keepChanging(app, 9);
+
+		expect(app.count("refresh_commit_graph")).toBeGreaterThan(before);
+	});
+
+	it("shows a file written while a status read was unanswered", async () => {
+		const app = await setup({ repo: REPO });
+		await app.repo.open();
+		await app.settled();
 		const release = app.holdCommand("get_status");
+		await keepChanging(app, 1);
 
-		await app.events.externalChange(app.repo.path);
-		app.advanceBy(200);
-		await tick();
-		for (let index = 0; index < 8; index += 1) {
-			await app.events.externalChange(app.repo.path);
-			app.advanceBy(200);
-			await tick();
-		}
-
-		expect(calls(app, "get_status")).toBe(before + 1);
-		expect(calls(app, "refresh_commit_graph")).toBeGreaterThan(graphBefore);
 		app.repo.writeWorkingTreeFile("final.txt", "final state\n");
 		await app.events.externalChange(app.repo.path);
 		release();
 		await app.settled();
-		expect(calls(app, "get_status")).toBe(before + 2);
 		await app.staging.open();
+
 		expect(app.staging.unstagedFiles()).toContainEqual(
 			expect.stringContaining("final.txt"),
 		);
 	});
 
-	it("admits a post-action status read after an older read settles", async () => {
+	it("marks the tab of a file written while a dirty count was unanswered", async () => {
+		const app = await setup({ repo: REPO });
+		await app.repo.open();
+		await app.settled();
+		const release = app.holdCommand("get_dirty_counts");
+		await keepChanging(app, 1);
+
+		app.repo.writeWorkingTreeFile("dirty.txt", "final state\n");
+		await app.events.externalChange(app.repo.path);
+		release();
+		await app.settled();
+
+		expect(document.querySelector(".dirty-dot")).not.toBeNull();
+	});
+
+	it("reads the status again after a staging that an older read overlapped", async () => {
 		const app = await setup({ repo: REPO });
 		await app.repo.open();
 		await app.settled();
@@ -188,61 +169,24 @@ describe("repository changes during a sustained event stream", () => {
 		await app.events.externalChange(app.repo.path);
 		await app.settled();
 		await app.staging.open();
-		const beforeStatus = calls(app, "get_status");
-		const beforeStage = calls(app, "stage_file");
-		const release = app.holdCommand("get_status");
+		const before = app.count("get_status");
+		const olderRead = app.holdNextCommand("get_status");
+		await keepChanging(app, 1);
+		await olderRead.entered();
 
-		await app.events.externalChange(app.repo.path);
-		app.advanceBy(200);
-		await tick();
-		expect(calls(app, "get_status")).toBe(beforeStatus + 1);
-
-		const action = app.staging.stageFile("a.txt");
-		await waitFor("the stage command", () =>
-			calls(app, "stage_file") === beforeStage + 1 ? true : null,
-		);
+		const staged = app.staging.stageFile("a.txt");
+		await app.untilSent("stage_file", 1);
 		await waitFor("the optimistic staged row", () =>
 			app.staging.stagedFiles().some((file) => file.includes("a.txt"))
 				? true
 				: null,
 		);
-
-		release();
-		await action;
-		await waitFor("the post-action status read", () =>
-			calls(app, "get_status") === beforeStatus + 2 ? true : null,
-		);
+		olderRead.release();
+		await staged;
+		await app.untilSent("get_status", before + 2);
 
 		expect(app.staging.stagedFiles()).toContainEqual(
 			expect.stringContaining("a.txt"),
 		);
-	});
-
-	it("bounds dirty-count work while its read is busy and updates the tab badge", async () => {
-		const app = await setup({ repo: REPO });
-		await app.repo.open();
-		await app.settled();
-		const before = calls(app, "get_dirty_counts");
-		const release = app.holdCommand("get_dirty_counts");
-
-		await app.events.externalChange(app.repo.path);
-		app.advanceBy(200);
-		await tick();
-		for (let index = 0; index < 8; index += 1) {
-			await app.events.externalChange(app.repo.path);
-			app.advanceBy(200);
-			await tick();
-		}
-
-		expect(calls(app, "get_dirty_counts")).toBe(before + 1);
-		app.repo.writeWorkingTreeFile("dirty.txt", "final state\n");
-		await app.events.externalChange(app.repo.path);
-		// Without this the status read that finds dirty.txt can land after a
-		// catch-up read has started, and RepoView rightly asks for one more.
-		await app.settled();
-		release();
-		await app.settled();
-		expect(calls(app, "get_dirty_counts")).toBe(before + 2);
-		expect(document.querySelector(".dirty-dot")).not.toBeNull();
 	});
 });

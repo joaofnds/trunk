@@ -19,7 +19,7 @@ import type {
 	SentCommand,
 	TauriInternals,
 } from "../harness/internals.js";
-import { waitFor } from "../harness/wait.js";
+import { driveWaitsWith, waitFor } from "../harness/wait.js";
 import { AgentDriver } from "./agent.js";
 import { BranchesDriver } from "./branches.js";
 import { DiffPaneDriver } from "./diff-pane.js";
@@ -79,6 +79,22 @@ export interface Fakes {
 	dialog: FakeDialog;
 	clipboard: FakeClipboard;
 	opener: FakeOpener;
+}
+
+/** A command call the test holds and can wait for. */
+export interface AwaitedCall {
+	/** Waits until the application has made the call. */
+	entered(): Promise<void>;
+	release(): void;
+}
+
+function awaited(what: string, held: HeldCall): AwaitedCall {
+	return {
+		entered: async () => {
+			await waitFor(`${what} to be held`, () => (held.arrived ? true : null));
+		},
+		release: () => held.release(),
+	};
 }
 
 /** The test's view of the running application: per-domain drivers and the Fakes
@@ -631,22 +647,46 @@ export class AppDriver {
 	holdNextCommand(
 		command: SentCommand,
 		args: Readonly<Record<string, unknown>> = {},
-	): HeldCall {
-		return this.internals.held.next(command, args);
+	): AwaitedCall {
+		return awaited(command, this.internals.held.next(command, args));
 	}
 
 	/** Pauses delivery of the next successful reply after the real host returns. */
-	holdNextCommandReply(command: SentCommand): HeldCall {
-		return this.internals.held.nextReply(command);
+	holdNextCommandReply(command: SentCommand): AwaitedCall {
+		return awaited(
+			`the answer to ${command}`,
+			this.internals.held.nextReply(command),
+		);
 	}
 
 	/** How many times the application has refetched the commit graph. What a
 	 *  scheduled refresh is observable as when the graph it produces is
 	 *  unchanged. */
 	refreshes(): number {
-		return this.internals.invokes.filter(
-			({ cmd }) => cmd === "refresh_commit_graph",
-		).length;
+		return this.count("refresh_commit_graph");
+	}
+
+	/** How many times the application has sent `command`. */
+	count(command: SentCommand): number {
+		return this.internals.invokes.filter(({ cmd }) => cmd === command).length;
+	}
+
+	/** Waits until the application has sent `command` `times` times. */
+	async untilSent(command: SentCommand, times: number): Promise<void> {
+		await waitFor(`${command} to be sent ${times} times`, () =>
+			this.count(command) === times ? true : null,
+		);
+	}
+
+	/** Has waits leave the application's clock where the test puts it. */
+	stopClock(): void {
+		driveWaitsWith(null);
+	}
+
+	/** Notes a step of the test and the state of the clock among the commands and
+	 *  events a failed test prints. */
+	mark(step: string): void {
+		this.internals.mark(`${step}, ${this.scheduler.describe()}`);
 	}
 
 	/**

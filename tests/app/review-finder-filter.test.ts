@@ -37,16 +37,12 @@ describe("the review file finder while review threads are hidden", () => {
 		const app = await setup({ repo: REPOSITORY, viewportHeight: 200 });
 		await app.repo.open();
 		await app.review.openPanel();
-		const release = app.holdCommand("list_tracked_files");
+		const listing = app.holdNextCommand("list_tracked_files");
 		await app.review.openFileFinder();
-		await waitFor("the pending finder request", () =>
-			app.invokes().some(({ cmd }) => cmd === "list_tracked_files")
-				? true
-				: null,
-		);
+		await listing.entered();
 		await app.review.hideThreads(() => true);
 
-		release();
+		listing.release();
 		await waitFor("the tracked files", () =>
 			app.review.finderRows().includes(NEXT_FILE) ? true : null,
 		);

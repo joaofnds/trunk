@@ -35,16 +35,14 @@ describe("tab restoration", () => {
 
 	it("waits for a dispatched tab save when remounting", async () => {
 		const app = await restore(["First", "Second"]);
-		const opens = () =>
-			app.invokes().filter(({ cmd }) => cmd === "prefs_open_tabs").length;
-		const opensBefore = opens();
+		const opensBefore = app.count("prefs_open_tabs");
 		const save = app.holdNextCommand("prefs_set_tabs");
 		await pickTab("Second");
-		await save.entered;
+		await save.entered();
 
 		await remount();
 		await tick();
-		const opensWhileSaving = opens();
+		const opensWhileSaving = app.count("prefs_open_tabs");
 		save.release();
 		await app.settled();
 
@@ -57,10 +55,10 @@ describe("tab restoration", () => {
 			const app = await restore(["First", "Second"]);
 			const oldRestore = app.holdNextCommand("prefs_open_tabs");
 			await remount();
-			await oldRestore.entered;
+			await oldRestore.entered();
 			const liveRestore = app.holdNextCommand("prefs_open_tabs");
 			await remount();
-			await liveRestore.entered;
+			await liveRestore.entered();
 			oldRestore.release();
 			liveRestore.release();
 			await app.settled();
@@ -75,7 +73,7 @@ describe("tab restoration", () => {
 			const app = await restore(["First", "Second"]);
 			const oldRestore = app.holdNextCommand("prefs_open_tabs");
 			await remount();
-			await oldRestore.entered;
+			await oldRestore.entered();
 			await remount();
 			await screen.findByRole("tab", { name: "First", selected: true });
 			oldRestore.release();
@@ -95,7 +93,7 @@ describe("tab restoration", () => {
 			activeTabId: "discard",
 		});
 		await pickTab("Discard");
-		await earlierSelection.entered;
+		await earlierSelection.entered();
 
 		await closeTab(app, "Discard");
 		const savedOnClose = await savedTabs(app);

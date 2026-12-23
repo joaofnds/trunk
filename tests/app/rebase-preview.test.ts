@@ -82,7 +82,7 @@ describe("interactive rebase preview", () => {
 		await app.branches.contextMenu("topic");
 		const preview = app.holdNextCommandReply("get_rebase_todo");
 		app.contextMenu.choose("Interactive Rebase topic...");
-		await preview.entered;
+		await preview.entered();
 
 		await app.repo.contextMenu("Base");
 		app.contextMenu.choose("Interactive Rebase...");
@@ -110,7 +110,7 @@ describe("interactive rebase preview", () => {
 		await app.branches.contextMenu("topic");
 		const preview = app.holdNextCommandReply("get_rebase_todo");
 		app.contextMenu.choose("Interactive Rebase topic...");
-		await preview.entered;
+		await preview.entered();
 
 		await app.branches.checkout("alternate");
 		await waitFor("alternate to be checked out", () =>

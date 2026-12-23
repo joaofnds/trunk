@@ -7,13 +7,6 @@ import {
 	TWO_MARKDOWN_COMMITS,
 } from "./histories/two-markdown-commits.js";
 
-/** How many times the rendered view has asked the backend for a diff. The
- *  count, not the content, is what says whether a refetch happened. */
-function renders(app: { invokes(): readonly { cmd: string }[] }): number {
-	return app.invokes().filter(({ cmd }) => cmd === "render_markdown_diff")
-		.length;
-}
-
 describe("the reads of a rendered markdown diff", () => {
 	afterEach(teardown);
 
@@ -53,7 +46,7 @@ describe("the reads of a rendered markdown diff", () => {
 			app.diffPane.renderedAdded().length > 0 ? true : null,
 		);
 		await app.settled();
-		const before = renders(app);
+		const before = app.count("render_markdown_diff");
 
 		await app.events.externalChange(app.repo.path);
 		app.elapse();
@@ -61,7 +54,7 @@ describe("the reads of a rendered markdown diff", () => {
 
 		// Two fixed revs: nothing written to the repo can change this diff, so
 		// the round trip the working-tree kinds need is waste here.
-		expect(renders(app)).toBe(before);
+		expect(app.count("render_markdown_diff")).toBe(before);
 		expect(app.diffPane.renderedAdded()).toEqual(["second paragraph"]);
 	});
 
@@ -104,7 +97,7 @@ describe("the reads of a rendered markdown diff", () => {
 			app.diffPane.renderedAdded().length > 0 ? true : null,
 		);
 		await app.settled();
-		const before = renders(app);
+		const before = app.count("render_markdown_diff");
 
 		await app.events.externalChange(app.repo.path);
 		app.elapse();
@@ -112,6 +105,6 @@ describe("the reads of a rendered markdown diff", () => {
 
 		// The working tree is what changed on disk, so this diff can differ from
 		// what is on screen and has to be re-read.
-		expect(renders(app)).toBeGreaterThan(before);
+		expect(app.count("render_markdown_diff")).toBeGreaterThan(before);
 	});
 });

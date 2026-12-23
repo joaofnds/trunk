@@ -426,12 +426,14 @@ failure take longer to report.
 A timeout therefore reports what the host was still owed. `setup()` registers
 `HostClient.describeOutstanding()` with the wait module, so every expiry prints each
 outstanding command with its age, whether the host process is still running, whatever it
-wrote to stderr, and what the window says in its toasts, bands and notices, since a command
-the host answered with a failure leaves nothing outstanding. The two readings differ: a command with a large age means the host never
-answered, and no outstanding command means it answered and the frontend did not act on the
-reply. Those want different fixes, and a red run without this cannot tell them apart.
-The accounting starts when `invoke` is entered rather than when the request is
-sent, so a command the stall knob is deliberately starving still reads as outstanding.
+wrote to stderr, the application's clock with the times its foreground timers are due, and
+what the window says in its toasts, bands and notices, since a command the host answered
+with a failure leaves nothing outstanding. The two readings differ: a command with a large
+age means the host never answered, and no outstanding command means it answered and the
+frontend did not act on the reply. Those want different fixes, and a red run without this
+cannot tell them apart. The accounting starts when `invoke` is entered rather than when the
+request is sent, so a command the stall knob is deliberately starving still reads as
+outstanding.
 
 A hook that expires, such as a `beforeAll` whose spawn or seed never returns, fails in vitest
 and never reaches a wait, so it prints none of that. The host client covers it separately.

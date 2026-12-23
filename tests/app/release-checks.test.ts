@@ -14,9 +14,7 @@ it("settles interactions with a future release check still scheduled", async () 
 
 	expect(app.scheduler.pendingForeground).toBe(0);
 	expect(app.scheduler.pending).toBe(1);
-	expect(app.invokes().filter(({ cmd }) => cmd === "updates_check")).toEqual(
-		[],
-	);
+	expect(app.count("updates_check")).toBe(0);
 });
 
 it("completes a background release check through the offline application host", async () => {
@@ -26,14 +24,10 @@ it("completes a background release check through the offline application host", 
 	);
 
 	app.advanceBy(15_000);
-	await waitFor("the background release check", () =>
-		app.invokes().some(({ cmd }) => cmd === "updates_check") ? true : null,
-	);
+	await app.untilSent("updates_check", 1);
 	await app.settled();
 
-	expect(
-		app.invokes().filter(({ cmd }) => cmd === "updates_check"),
-	).toHaveLength(1);
+	expect(app.count("updates_check")).toBe(1);
 	expect(app.scheduler.pending).toBe(1);
 	expect(app.toasts()).toEqual([]);
 	await expect(app.updateStatus()).resolves.toMatchObject({

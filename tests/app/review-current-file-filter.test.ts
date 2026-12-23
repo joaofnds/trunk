@@ -69,13 +69,9 @@ describe("a current-file comment under the thread filter", () => {
 		await app.review.selectLine(1);
 		await app.review.commentOnSelection();
 		await app.review.write("finish this hidden write");
-		const release = app.holdCommand("add_current_file_thread");
+		const write = app.holdNextCommand("add_current_file_thread");
 		await app.review.submit();
-		await waitFor("the accepted current-file write", () =>
-			app.invokes().some(({ cmd }) => cmd === "add_current_file_thread")
-				? true
-				: null,
-		);
+		await write.entered();
 
 		await app.review.openPanel();
 		await openFileFromPanel(app, "other");
@@ -83,7 +79,7 @@ describe("a current-file comment under the thread filter", () => {
 		await app.review.commentOnSelection();
 		await app.review.write("keep this replacement draft");
 
-		release();
+		write.release();
 		await app.settled();
 		expect(app.review.composerDraft()).toEqual({
 			text: "keep this replacement draft",

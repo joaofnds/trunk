@@ -1,5 +1,5 @@
-import { tick } from "svelte";
 import { afterEach, describe, expect, it } from "vitest";
+import { keepChanging } from "./drivers/change-stream.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
@@ -21,10 +21,6 @@ const ONE_TRACKED_FILE: RepoSpec = {
 	],
 };
 
-function reads(app: Awaited<ReturnType<typeof setup>>): number {
-	return app.invokes().filter(({ cmd }) => cmd === "open_current_file").length;
-}
-
 describe("a current-file read still in flight when more changes arrive", () => {
 	afterEach(teardown);
 
@@ -33,22 +29,17 @@ describe("a current-file read still in flight when more changes arrive", () => {
 		await app.repo.open();
 		await app.review.openPanel();
 		await app.openTrackedFile("watched");
-		const before = reads(app);
+		const before = app.count("open_current_file");
 		const release = app.holdCommand("open_current_file");
 
-		for (let index = 0; index < 8; index += 1) {
-			app.repo.writeWorkingTreeFile(WATCHED, `const answer = ${index};\n`);
-			await app.events.externalChange(app.repo.path);
-			app.advanceBy(200);
-			await tick();
-		}
-		expect(reads(app)).toBe(before + 1);
-
+		await keepChanging(app, 8);
+		const whileUnanswered = app.count("open_current_file");
 		app.repo.writeWorkingTreeFile(WATCHED, SETTLED);
 		release();
 		await app.settled();
 
-		expect(reads(app)).toBe(before + 2);
+		expect(whileUnanswered).toBe(before + 1);
+		expect(app.count("open_current_file")).toBe(before + 2);
 		expect(app.diffPane.contextLines()).toEqual([
 			"const answer = 44;",
 			"export { answer };",
@@ -61,19 +52,16 @@ describe("a current-file read still in flight when more changes arrive", () => {
 		await app.staging.open();
 		await app.review.openPanel();
 		await app.openTrackedFile("watched");
-		const before = reads(app);
-		const release = app.holdCommand("open_current_file");
+		const refresh = app.holdNextCommand("open_current_file");
 		app.repo.writeWorkingTreeFile(WATCHED, SETTLED);
 		await app.events.externalChange(app.repo.path);
-		await waitFor("the held refresh", () =>
-			reads(app) > before ? true : null,
-		);
+		await refresh.entered();
 
 		await app.staging.openFile(EDITED);
 		await waitFor("the staging diff", () =>
 			app.staging.addedLines().length > 0 ? true : null,
 		);
-		release();
+		refresh.release();
 		await app.settled();
 
 		expect(app.diffPane.selectedPath()).toBe(EDITED);
@@ -85,16 +73,13 @@ describe("a current-file read still in flight when more changes arrive", () => {
 		await app.repo.open();
 		await app.review.openPanel();
 		await app.openTrackedFile("watched");
-		const before = reads(app);
-		const release = app.holdCommand("open_current_file");
+		const refresh = app.holdNextCommand("open_current_file");
 		app.repo.writeWorkingTreeFile(WATCHED, SETTLED);
 		await app.events.externalChange(app.repo.path);
-		await waitFor("the held refresh", () =>
-			reads(app) > before ? true : null,
-		);
+		await refresh.entered();
 
 		await app.diffPane.close();
-		release();
+		refresh.release();
 		await app.settled();
 
 		expect(app.diffPane.selectedPath()).toBeNull();

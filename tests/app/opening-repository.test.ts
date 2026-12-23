@@ -57,7 +57,7 @@ describe("opening a repository", () => {
 		await app.settled();
 		const opening = app.holdNextCommandReply("open_repo");
 		await app.repo.pick();
-		await opening.entered;
+		await opening.entered();
 		commitElsewhere(app.repo.path);
 		await app.events.externalChange(app.repo.path);
 		const rowsBeforeTheView = app.repo.commitRows();
@@ -131,7 +131,7 @@ describe("opening a repository", () => {
 		const lookup = app.holdNextCommandReply("enclosing_repository");
 
 		await pressButton("Open Repository");
-		await lookup.entered;
+		await lookup.entered();
 		await app.repo.open();
 		lookup.release();
 		await app.settled();

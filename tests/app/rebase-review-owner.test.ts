@@ -89,7 +89,7 @@ describe("an interactive-rebase diff comment", () => {
 		});
 		const submission = app.holdNextCommandReply("add_thread");
 		await app.review.submit();
-		await submission.entered;
+		await submission.entered();
 		await app.rebaseEditor.closeDiff();
 		await app.rebaseEditor.cancel();
 		submission.release();
