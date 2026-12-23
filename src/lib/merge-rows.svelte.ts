@@ -69,14 +69,13 @@ export class MergeRows {
 	});
 
 	readonly model = $derived.by(() =>
-		buildMergeSideRows(
-			this.#regions,
-			this.#wholeFile ? null : this.view.contextLines(),
-			this.#unfolded,
-			this.columns,
-			this.wrapped.heights,
-			this.view.sides()?.conflict_partners,
-		),
+		buildMergeSideRows(this.#regions, {
+			context: this.#wholeFile ? null : this.view.contextLines(),
+			expanded: this.#unfolded,
+			wrapColumns: this.columns,
+			measured: this.wrapped.heights,
+			conflictPartners: this.view.sides()?.conflict_partners,
+		}),
 	);
 
 	/** The middle of each conflict's header from the top of the rows. */

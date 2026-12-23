@@ -8,11 +8,11 @@ import { codeText } from "../../lib/code-copy.js";
 import { flattened } from "../../lib/display-text.js";
 import { lineEndTabStop } from "../../lib/line-end.js";
 import type { MergeFile } from "../../lib/merge-file.svelte.js";
+import { MERGE_LINE_HEIGHT } from "../../lib/merge-line-height.js";
 import type { MergePanes } from "../../lib/merge-panes.svelte.js";
 import type { MergeResolution } from "../../lib/merge-resolution.svelte.js";
 import type { MergeRows } from "../../lib/merge-rows.svelte.js";
 import {
-	MERGE_LINE_HEIGHT,
 	MERGE_SIDE_NAME,
 	type MergeSide,
 	type MergeSideRow,

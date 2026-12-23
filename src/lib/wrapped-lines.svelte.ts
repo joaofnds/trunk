@@ -1,6 +1,6 @@
 import { onDestroy } from "svelte";
 import type { Attachment } from "svelte/attachments";
-import { MERGE_LINE_HEIGHT, mergeLineHeight } from "./merge-side-rows.js";
+import { MERGE_LINE_HEIGHT, mergeLineHeight } from "./merge-line-height.js";
 
 interface WrappedLinesView {
 	/** How many columns a line wraps at, or 0 while lines do not wrap. */

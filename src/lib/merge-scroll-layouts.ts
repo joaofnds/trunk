@@ -1,0 +1,52 @@
+import type { MergeRegion } from "./command-replies.js";
+import { conflictScroll, placesOf } from "./merge-conflict-scroll.js";
+import { contextScroll } from "./merge-context-scroll.js";
+import {
+	type MergeScrollLayout,
+	type RegionScroll,
+	RegionSource,
+} from "./merge-region-scroll.js";
+import { layoutFrom, regionAt } from "./merge-scroll.js";
+import type { SideRows } from "./merge-side-rows.js";
+
+/** A pick only changes conflict geometry. Reuse folded/wrapped context until
+ *  the source rows or Output width change. */
+export function mergeScrollLayouts(
+	model: SideRows,
+	regions: readonly MergeRegion[],
+	columns: number,
+): (taken: ReadonlySet<string>) => MergeScrollLayout {
+	const layouts = regions.map((region, index) => {
+		const source = new RegionSource(model, index);
+		if (region.type === "conflict")
+			return (taken: ReadonlySet<string>) =>
+				conflictScroll(source, placesOf(region, index, taken, columns));
+
+		const fixed = contextScroll(source, region.mergedLines, columns);
+		return () => fixed;
+	});
+	return (taken) =>
+		joined(
+			model.regionTops,
+			layouts.map((layout) => layout(taken)),
+		);
+}
+
+function joined(
+	source: readonly number[],
+	maps: readonly RegionScroll[],
+): MergeScrollLayout {
+	const output = layoutFrom(maps.map((map) => map.height));
+	return {
+		toOutput(side, y) {
+			const i = regionAt(source, y);
+			const within = y - source[i];
+			return output[i] + (maps[i]?.toOutput(side, within) ?? within);
+		},
+		toSide(y) {
+			const i = regionAt(output, y);
+			const within = y - output[i];
+			return source[i] + (maps[i]?.toSide(within) ?? within);
+		},
+	};
+}

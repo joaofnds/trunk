@@ -22,12 +22,12 @@ import { createCoalescedTask } from "../../lib/coalesced-task.js";
 import type { MergedSpan } from "../../lib/command-replies.js";
 import { trailingWhitespaceStart } from "../../lib/diff-utils.js";
 import { safeInvoke } from "../../lib/invoke.js";
+import { mergeLineHeight } from "../../lib/merge-line-height.js";
 import {
 	type OutputSeam,
 	type OutputSource,
 	outputLineStarts,
 } from "../../lib/merge-parser.js";
-import { mergeLineHeight } from "../../lib/merge-side-rows.js";
 import { availableCharsFor, measureRowMetrics } from "../../lib/row-metrics.js";
 import { getScheduler } from "../../lib/scheduler.js";
 import TextArea, { CODE_INSET } from "../../lib/ui/TextArea.svelte";
