@@ -2,6 +2,7 @@ import { render } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import ThreadCard from "../../components/review/ThreadCard.svelte";
 import type { Anchor, Thread } from "../../lib/command-replies.js";
+import { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
 import { aThread } from "./thread-fixture.js";
 
 type ThreadCardProps = ComponentProps<typeof ThreadCard>;
@@ -46,8 +47,15 @@ export function threadCardProps(
 		repoPath: "/repo",
 		onedit: async () => true,
 		ondelete: () => {},
+		confirmDelete: true,
+		variant: "panel",
 		...overrides,
 	};
+}
+
+/** What keeps every thread's unfinished text in `session`. */
+export function keptIn(session = new ThreadEditorSession()) {
+	return { editorSessionForThread: () => session };
 }
 
 /** Draws the card of `thread` in the repository `/repo`. */

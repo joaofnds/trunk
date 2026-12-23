@@ -14,7 +14,7 @@ interface Props {
 	label: string;
 	count: number;
 	filteredFrom?: number;
-	filterQuery?: string;
+	filterQuery: string;
 	expanded: boolean;
 	ontoggle: () => void;
 	showCreateButton?: boolean;
@@ -24,7 +24,7 @@ interface Props {
 	 * How much of this section is hidden, derived from its rows so the icon can never
 	 * contradict them. Pass nothing when the section does not offer a toggle.
 	 */
-	groupState?: GroupState;
+	groupState: GroupState;
 	ontogglevisibility?: () => void;
 	children: Snippet;
 }
@@ -33,13 +33,13 @@ let {
 	label,
 	count,
 	filteredFrom,
-	filterQuery = "",
+	filterQuery,
 	expanded,
 	ontoggle,
 	showCreateButton = false,
 	oncreate,
 	createLabel = "Create new branch",
-	groupState = "none",
+	groupState,
 	ontogglevisibility,
 	children,
 }: Props = $props();

@@ -42,8 +42,8 @@ interface RefMenuView {
 	/** The branch checked out, or undefined while HEAD is detached. */
 	readonly head: string | undefined;
 	readonly remoteState: RemoteState;
-	readonly openMessageEditor?: OpenMessageEditor;
-	readonly openRebaseEditor?: (target: RebasePreviewTarget) => void;
+	readonly openMessageEditor: OpenMessageEditor;
+	readonly openRebaseEditor: (target: RebasePreviewTarget) => void;
 	readonly ask: (form: FormRequest) => void;
 	readonly checkOut: (ref: GraphRef) => void;
 	/** Whether the view the menu opened from is still on screen. */

@@ -7,6 +7,8 @@ import {
 	setLayout,
 	stubLayout,
 } from "../../__tests__/helpers/layout-stub";
+import { measuredRowOf } from "../../__tests__/helpers/measured-row.js";
+import { nothingDrawn } from "../../__tests__/helpers/nothing-drawn.js";
 import ExactVirtualList from "./ExactVirtualList.svelte";
 
 const ROW_HEIGHT = 18;
@@ -36,6 +38,8 @@ function mountHeights(heights: (number | string)[], trailingSpace = 0) {
 			contentWidth: "1000px",
 			trailingSpace,
 			renderItem,
+			rangeEdgeAt: () => undefined,
+			over: nothingDrawn,
 		},
 	});
 }
@@ -67,12 +71,11 @@ describe("ExactVirtualList", () => {
 		);
 		heights[300] = "conversation";
 		const { container } = mountHeights(heights);
-		const row = container.querySelector("[data-index='300']")?.parentElement;
+		const row = measuredRowOf(container, 300);
 		const content = () => heightOf(container, ".exact-virtual-content");
 
 		expect(content()).toBe("9182px");
 		expect(container.querySelectorAll(".row")).toHaveLength(24);
-		if (!row) throw new Error("Missing conversation row");
 
 		expect(row.inert).toBe(true);
 		setLayout(row, { height: 500.5 });
@@ -80,9 +83,7 @@ describe("ExactVirtualList", () => {
 		await tick();
 
 		expect(content()).toBe("9482.5px");
-		expect(container.querySelector("[data-index='300']")?.parentElement).toBe(
-			row,
-		);
+		expect(measuredRowOf(container, 300)).toBe(row);
 	});
 
 	it("jumps past a resized conversation before its observer has reported", async () => {
@@ -92,8 +93,7 @@ describe("ExactVirtualList", () => {
 		);
 		heights[300] = "conversation";
 		const { component, container } = mountHeights(heights);
-		const row = container.querySelector("[data-index='300']")?.parentElement;
-		if (!row) throw new Error("Missing conversation row");
+		const row = measuredRowOf(container, 300);
 		setLayout(row, { height: 500 });
 
 		component.scrollToIndex(350);
@@ -474,6 +474,8 @@ describe("scrollToIndex with new heights", () => {
 			heights: Array.from({ length: 5000 }, () => ROW_HEIGHT * 2),
 			contentWidth: "1000px",
 			renderItem,
+			rangeEdgeAt: () => undefined,
+			over: nothingDrawn,
 		});
 		component.scrollToIndex(anchor);
 

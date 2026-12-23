@@ -39,6 +39,8 @@ export function fullFileProps(
 		diffKind: "commit",
 		keysActive: true,
 		oncommentfullfile: () => {},
+		onextendcomment: () => {},
+		linesHistory: () => null,
 		...overrides,
 	};
 }

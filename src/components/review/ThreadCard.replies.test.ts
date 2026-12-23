@@ -5,6 +5,7 @@ import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import {
 	aLineComment,
+	keptIn,
 	showThread,
 } from "../../__tests__/helpers/thread-card.js";
 import {
@@ -119,12 +120,16 @@ describe(ThreadCard, () => {
 
 		it("keeps the text when the card comes back", async () => {
 			const editorSession = new ThreadEditorSession();
-			const first = showThread(answeredByYou, { editorSession });
+			const first = showThread(answeredByYou, {
+				editorSessionForThread: () => editorSession,
+			});
 			await press("Edit reply");
 			await writeIn("Edit reply", "unfinished edit");
 			first.unmount();
 
-			showThread(answeredByYou, { editorSession });
+			showThread(answeredByYou, {
+				editorSessionForThread: () => editorSession,
+			});
 
 			expect(fieldNamed("Edit reply")).toHaveValue("unfinished edit");
 		});
@@ -140,7 +145,7 @@ describe(ThreadCard, () => {
 
 	describe("the focus of an editor in a list that drops cards out of view", () => {
 		const inAList = () => ({
-			editorSession: new ThreadEditorSession(),
+			...keptIn(),
 			variant: "inline" as const,
 			virtualized: true,
 		});

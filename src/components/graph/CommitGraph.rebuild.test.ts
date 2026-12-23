@@ -11,6 +11,7 @@ import {
 	PAGE,
 	pageFrom,
 } from "../../__tests__/helpers/graph-pages.js";
+import { showingCommit } from "../../__tests__/helpers/graph-props.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import type { GraphCommit } from "../../lib/command-replies.js";
@@ -176,8 +177,8 @@ describe("a newer graph in the cache", () => {
 		const graph = openGraph(
 			{
 				cachedGraphRevision: 1,
-				selectedCommitOid: SELECTED,
-				oncommitselect: (oid) => selections.push(oid),
+				...showingCommit(SELECTED),
+				oncommitnavigate: (oid) => selections.push(oid),
 				oncommitschange: (commits) => {
 					shown = commits;
 				},

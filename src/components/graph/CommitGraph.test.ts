@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
+import type { ComponentProps } from "svelte";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { makeCommit, makeRef } from "../../__tests__/helpers/factories.js";
 import { hideColumns } from "../../__tests__/helpers/graph-columns.js";
@@ -7,6 +8,7 @@ import {
 	TWO_COMMITS,
 } from "../../__tests__/helpers/graph-commits.js";
 import { GraphHost } from "../../__tests__/helpers/graph-host.js";
+import { showingCommit } from "../../__tests__/helpers/graph-props.js";
 import {
 	restoreLayout,
 	stubLayout,
@@ -18,6 +20,7 @@ import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { recordScrolls } from "../../__tests__/helpers/scroll-recorder.js";
 import { StoredReviews } from "../../__tests__/helpers/stored-reviews.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
+import type CommitGraph from "./CommitGraph.svelte";
 
 const [FIRST, SECOND] = TWO_COMMITS;
 
@@ -178,7 +181,7 @@ describe("the list of commits", () => {
 describe("ArrowDown", () => {
 	async function pressOnList(init: KeyboardEventInit, wipCount = 0) {
 		const selected: string[] = [];
-		openGraph({ wipCount, oncommitselect: (oid) => selected.push(oid) });
+		openGraph({ wipCount, oncommitnavigate: (oid) => selected.push(oid) });
 		await screen.findByText("first commit");
 		await fireEvent.keyDown(screen.getByRole("listbox"), init);
 
@@ -237,7 +240,7 @@ describe("the lanes", () => {
 
 describe("the row of uncommitted changes", () => {
 	async function uncommittedRow(
-		props: { selectedCommitOid?: string; compareOids?: Set<string> } = {},
+		props: Partial<ComponentProps<typeof CommitGraph>> = {},
 	) {
 		openGraph({ wipCount: 1, ...props });
 		await screen.findByText("first commit");
@@ -252,7 +255,7 @@ describe("the row of uncommitted changes", () => {
 	});
 
 	it("shows as unselected while a commit is", async () => {
-		const row = await uncommittedRow({ selectedCommitOid: FIRST.oid });
+		const row = await uncommittedRow(showingCommit(FIRST.oid));
 
 		expect(row).toHaveAttribute("aria-selected", "false");
 	});
@@ -267,9 +270,11 @@ describe("the row of uncommitted changes", () => {
 });
 
 describe("a commit's row", () => {
-	async function rowOnMain(selectedCommitOid?: string) {
+	async function rowOnMain(
+		props: Partial<ComponentProps<typeof CommitGraph>> = {},
+	) {
 		host.seedCommits([{ ...FIRST, lane_ref: makeRef({ short_name: "main" }) }]);
-		openGraph({ selectedCommitOid });
+		openGraph(props);
 		await repliesShown();
 
 		return screen.findByTestId("commit-row");
@@ -283,7 +288,7 @@ describe("a commit's row", () => {
 	});
 
 	it("shows as selected while its commit is", async () => {
-		const row = await rowOnMain(FIRST.oid);
+		const row = await rowOnMain(showingCommit(FIRST.oid));
 
 		expect(row).toHaveAttribute("aria-selected", "true");
 	});

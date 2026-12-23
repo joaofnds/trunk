@@ -3,9 +3,9 @@ import type { ComponentProps } from "svelte";
 import type { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import BranchSidebar from "../../components/sidebar/BranchSidebar.svelte";
 import type { RefsResponse } from "../../lib/command-replies.js";
-import { createRemoteState } from "../../lib/remote/remote-state.svelte.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
+import { sidebarOf } from "./sidebar-props.js";
 
 interface SidebarOptions {
 	readonly refs: Partial<RefsResponse>;
@@ -33,8 +33,7 @@ export class Sidebar {
 		host.seedResponse("list_remotes", ["origin"]);
 		this.#view = render(BranchSidebar, {
 			props: {
-				repoPath: "/test/repo",
-				remoteState: createRemoteState(),
+				...sidebarOf("/test/repo"),
 				...props,
 			},
 			context: scheduler ? new Map([[SCHEDULER, scheduler]]) : undefined,

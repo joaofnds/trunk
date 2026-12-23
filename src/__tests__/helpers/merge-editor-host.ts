@@ -4,6 +4,7 @@ import { onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import MergeEditor from "../../components/merge/MergeEditor.svelte";
 import type { MergeSides } from "../../lib/command-replies.js";
+import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import { MergePicksStore } from "../../lib/merge/merge-picks.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
 import { makeMergeSides } from "./factories.js";
@@ -52,6 +53,9 @@ export class MergeEditorHost extends RepositoryReadHost {
 			props: {
 				repoPath: "/repo",
 				filePath: "src/main.ts",
+				diffPreferences: DiffPreferences.defaults(),
+				keysActive: true,
+				unlistedDraft: false,
 				picks: this.picks,
 				onclose: () => this.closed++,
 				onresolved: () => {},

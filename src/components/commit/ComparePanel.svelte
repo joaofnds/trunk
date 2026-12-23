@@ -23,7 +23,7 @@ interface Props {
 	base: CommitDetail | null;
 	repoPath?: string;
 	/** Presses for the history of a file the list shows. */
-	onfilehistory?: (file: FileStatus) => void;
+	onfilehistory: (file: FileStatus) => void;
 	/** Right/new side of the compare. */
 	target: CommitDetail;
 	fileDiffs: FileDiff[];

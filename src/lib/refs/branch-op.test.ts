@@ -23,7 +23,11 @@ describe(mergeBranch, () => {
 	it("merges the branch into the repository's own", async () => {
 		host.seedResponse("merge_branch_begin", { kind: "fast_forwarded" });
 
-		await mergeBranch({ repoPath: "/repo", branch: "topic" });
+		await mergeBranch({
+			repoPath: "/repo",
+			branch: "topic",
+			openMessageEditor: editorAnswering("unused"),
+		});
 
 		expect(host.sent("merge_branch_begin")).toEqual([
 			{ path: "/repo", branch: "topic" },
@@ -49,7 +53,12 @@ describe(mergeBranch, () => {
 			message: "would overwrite",
 		});
 
-		await mergeBranch({ repoPath: "/repo", branch: "topic", onDone });
+		await mergeBranch({
+			repoPath: "/repo",
+			branch: "topic",
+			openMessageEditor: editorAnswering("unused"),
+			onDone,
+		});
 
 		expect(errorsShown()).toEqual(["would overwrite"]);
 		expect(steps).toEqual([]);

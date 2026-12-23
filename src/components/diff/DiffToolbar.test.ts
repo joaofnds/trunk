@@ -32,6 +32,13 @@ const baseProps = {
 	onstaging: () => {},
 	oncommentfile: () => {},
 	onclose: () => {},
+	navigation: null,
+	commentTally: null,
+	blame: null,
+	onblameretry: () => {},
+	fileHistory: null,
+	onmore: () => {},
+	backLabel: null,
 };
 
 /** The toggles the toolbar last handed the More menu. */

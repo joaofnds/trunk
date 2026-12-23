@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { graphOf } from "../../__tests__/helpers/graph-commits.js";
 import { historyOf, oidAt } from "../../__tests__/helpers/graph-pages.js";
 import { listViewport } from "../../__tests__/helpers/graph-panning.js";
+import { showingCommit } from "../../__tests__/helpers/graph-props.js";
 import {
 	drawFramesByHand,
 	layOutWindow,
@@ -22,7 +23,7 @@ beforeEach(() => {
 describe("ArrowDown", () => {
 	it("brings the next commit back into view after the list was scrolled away", async () => {
 		const nextFrame = drawFramesByHand();
-		const { container } = openGraph({ selectedCommitOid: oidAt(0) });
+		const { container } = openGraph(showingCommit(oidAt(0)));
 		await screen.findByText("commit 0");
 		await nextFrame();
 		await fireEvent.scroll(listViewport(container), {
@@ -51,7 +52,7 @@ describe("the keys that move by more than a commit", () => {
 		async ({ key, from, to }) => {
 			const visited: string[] = [];
 			openGraph({
-				selectedCommitOid: oidAt(from),
+				...showingCommit(oidAt(from)),
 				oncommitnavigate: (oid) => visited.push(oid),
 			});
 			await screen.findByText("commit 0");

@@ -12,12 +12,12 @@ interface Props {
 	visit: FileHistoryVisit;
 	/** What the diff the history was opened from shows that no commit holds, as
 	 *  the list names it above the commits, or null where it shows a commit's. */
-	uncommittedLabel?: string | null;
+	uncommittedLabel: string | null;
 	/** Shows a version's commit in the graph. */
 	onshowcommit: (commit: string) => void;
 }
 
-let { visit, uncommittedLabel = null, onshowcommit }: Props = $props();
+let { visit, uncommittedLabel, onshowcommit }: Props = $props();
 
 const PANEL = "history flex size-full min-h-0 flex-col bg-surface";
 const SCROLL = "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 py-2";

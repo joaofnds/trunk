@@ -26,6 +26,10 @@ export function renderedDiffProps(
 		contextLines: 3,
 		ignoreWhitespace: false,
 		wordWrap: false,
+		startAt: null,
+		refreshToken: 0,
+		composer: null,
+		onblockcontextmenu: () => {},
 		...overrides,
 	};
 }
@@ -62,9 +66,7 @@ export function mountRendered(
 	overrides: Partial<RenderedDiffProps> = {},
 	scheduler?: Scheduler,
 ): RenderedDiffProps {
-	const props = reactiveProps(
-		renderedDiffProps({ refreshToken: 0, ...overrides }),
-	);
+	const props = reactiveProps(renderedDiffProps(overrides));
 	const target = document.body.appendChild(document.createElement("div"));
 	const view = mount(RenderedDiff, {
 		target,

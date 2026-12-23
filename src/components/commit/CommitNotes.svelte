@@ -25,9 +25,9 @@ interface Props {
 	repoPath: string;
 	commitOid: string;
 	reviewFilter: ReviewFilter;
-	activeReviewId?: string | null;
+	activeReviewId: string | null;
 	/** Whether the active review holds a batch, which a new note joins. */
-	batchHeld?: boolean;
+	batchHeld: boolean;
 	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
 	editorDraftFor?: (
 		reviewId: string | null,
@@ -41,8 +41,8 @@ let {
 	repoPath,
 	commitOid,
 	reviewFilter,
-	activeReviewId = null,
-	batchHeld = false,
+	activeReviewId,
+	batchHeld,
 	editorSessionForThread,
 	editorDraftFor,
 }: Props = $props();

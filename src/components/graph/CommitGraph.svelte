@@ -39,49 +39,49 @@ import GraphSkeleton from "./GraphSkeleton.svelte";
 
 interface Props {
 	/** The initial page has settled and its rows or error have rendered. */
-	onready?: () => void;
+	onready: () => void;
 	repoPath: string;
 	/** The tab's remote operation, which a remote delete from a menu runs as. */
 	remoteState: RemoteState;
 	/** The checked-out branch, read from every ref, so it is known while HEAD's row
 	 *  is not yet loaded. Undefined while HEAD is detached and until the refs load. */
 	headBranch?: string;
-	oncommitselect?: (oid: string, mods?: SelectModifiers) => void;
-	oncomparecommits?: (baseOid: string, targetOid: string) => void;
-	oncommitnavigate?: (oid: string) => void;
+	oncommitselect: (oid: string, mods?: SelectModifiers) => void;
+	oncomparecommits: (baseOid: string, targetOid: string) => void;
+	oncommitnavigate: (oid: string) => void;
 	/** Told that a search is about to lead away from where the user started it. */
-	onsearchleave?: () => void;
+	onsearchleave: () => void;
 	/** Captures parent navigation, including a ref lookup whose OID is still unknown. */
-	snapshotNavigationIntent?: () => () => boolean;
+	snapshotNavigationIntent: () => () => boolean;
 	// Reports the WIP-inclusive display list + pagination state whenever they
 	// change, so the parent can compute commit nav (pager + child chips) itself
 	// via computeCommitNav from the rows this graph last reported.
-	oncommitschange?: (displayItems: GraphCommit[], hasMore: boolean) => void;
-	wipCount?: number;
-	wipMessage?: string;
-	wipStats?: WipStats;
-	onWipClick?: () => void;
+	oncommitschange: (displayItems: GraphCommit[], hasMore: boolean) => void;
+	wipCount: number;
+	wipMessage: string;
+	wipStats: WipStats;
+	onWipClick: () => void;
 	/** The WIP row's message labels the commit draft's Summary field: a click
 	 *  on it asks for that field. */
-	onFocusDraftSummary?: () => void;
+	onFocusDraftSummary: () => void;
 	/** True while the commit draft's Summary field has the focus. */
-	draftSummaryFocused?: boolean;
-	refreshSignal?: number;
+	draftSummaryFocused: boolean;
+	refreshSignal: number;
 	/** Last notification captured successfully, retained by RepoView across pane changes. */
-	consumedRefreshSignal?: number;
-	onrefreshconsumed?: (generation: number) => void;
-	wipRefreshSignal?: number;
+	consumedRefreshSignal: number;
+	onrefreshconsumed: (generation: number) => void;
+	wipRefreshSignal: number;
 	cachedGraphRevision?: number;
-	refreshImmediately?: boolean;
+	refreshImmediately: boolean;
 	/** The commit whose details are shown. */
-	selectedCommitOid?: string | null;
+	selectedCommitOid: string | null;
 	/** The commit the user chose last, which is the one above unless its details
 	 *  are still being read. Its row reads as selected, and the keys move from it. */
-	navigationCommitOid?: string | null;
+	navigationCommitOid: string | null;
 	/** OIDs of the active compare's picked rows, highlighted like the selection. */
-	compareOids?: ReadonlySet<string>;
-	onopenrebaseeditor?: (target: RebasePreviewTarget) => void;
-	onopenmessageeditor?: (
+	compareOids: ReadonlySet<string>;
+	onopenrebaseeditor: (target: RebasePreviewTarget) => void;
+	onopenmessageeditor: (
 		defaultValue: string,
 		title: string,
 	) => Promise<string | null>;
@@ -90,20 +90,19 @@ interface Props {
 	/** How many comments each commit's badge counts, the uncommitted changes under
 	 *  the WIP row's oid. Hidden threads count nothing. */
 	commentTallies: TallyMap;
-	/** Shared comments store; supplies the commented oids and the active review. */
-	reviewComments?: ReviewComments;
+	/** The active review and the commits someone added to it. */
+	reviewComments: Pick<ReviewComments, "oids" | "activeReviewId">;
 	/** Whether BranchSidebar's stored-visibility read for this repo has resolved
 	 *  (and, if it hid anything, pushed to the backend). The first page load
 	 *  waits on this so it never paints against the backend's unfiltered
 	 *  default -- open_repo always builds its first graph with nothing hidden,
-	 *  since the backend has nothing stored for a path it has not seen yet.
-	 *  Defaults true: only RepoView has a BranchSidebar sibling to gate on. */
-	visibilityResolved?: boolean;
+	 *  since the backend has nothing stored for a path it has not seen yet. */
+	visibilityResolved: boolean;
 	/** Whether the parent's `repo-changed` listener has finished registering.
 	 *  The first page waits on it, so a change reported before that page's read
 	 *  arrives as an unchecked page and one reported after it as an event, and
-	 *  none falls between the two. Defaults true for the same reason. */
-	repoListenerSettled?: boolean;
+	 *  none falls between the two. */
+	repoListenerSettled: boolean;
 }
 
 let {
@@ -117,32 +116,28 @@ let {
 	onsearchleave,
 	snapshotNavigationIntent,
 	oncommitschange,
-	wipCount = 0,
-	wipMessage = "",
+	wipCount,
+	wipMessage,
 	wipStats,
 	onWipClick,
 	onFocusDraftSummary,
-	draftSummaryFocused = false,
+	draftSummaryFocused,
 	refreshSignal,
-	consumedRefreshSignal = 0,
+	consumedRefreshSignal,
 	onrefreshconsumed,
 	wipRefreshSignal,
 	cachedGraphRevision,
-	refreshImmediately = false,
+	refreshImmediately,
 	selectedCommitOid,
-	navigationCommitOid = selectedCommitOid,
-	compareOids = new Set<string>(),
+	navigationCommitOid,
+	compareOids,
 	onopenrebaseeditor,
 	onopenmessageeditor,
 	tabActive,
 	commentTallies,
 	reviewComments,
-	// Defaults true (load immediately) rather than false: RepoView is the one
-	// caller that has a BranchSidebar sibling to gate on and opts in explicitly.
-	// Every other caller -- tests included -- has nothing else resolving a
-	// visibility set for this repo, so there is nothing to wait for.
-	visibilityResolved: refVisibilityResolved = true,
-	repoListenerSettled = true,
+	visibilityResolved: refVisibilityResolved,
+	repoListenerSettled,
 }: Props = $props();
 // Derived, so an update from the parent that changes neither flag starts no page.
 const pagesReadable = $derived(refVisibilityResolved && repoListenerSettled);
@@ -159,7 +154,6 @@ const uncommittedChangesShown = $derived(
 const SKELETON_COUNT = 10;
 const PAGE_SKELETON_COUNT = 3;
 /** Stands in for the session membership Set when no comments rune is supplied. */
-const EMPTY_OIDS: ReadonlySet<string> = new Set();
 
 let containerRef = $state<HTMLDivElement | null>(null);
 let header = $state<GraphHeader | null>(null);
@@ -202,8 +196,8 @@ const pages: GraphPages = new GraphPages({
 	repository: () => repoPath,
 	readable: () => pagesReadable,
 	request: requestRead,
-	notification: () => refreshSignal ?? 0,
-	notificationAnswered: (generation) => onrefreshconsumed?.(generation),
+	notification: () => refreshSignal,
+	notificationAnswered: (generation) => onrefreshconsumed(generation),
 	readWorktree: (): Promise<unknown> =>
 		Promise.all([stats.readWorktree(), menus.stashes.run()]),
 	appended: (commits) => columns.measure(commits),
@@ -280,20 +274,17 @@ const search = new GraphSearch(scheduler, {
 		cachedGraphRevision === undefined || cachedGraphRevision <= pages.revision,
 	watchNavigation() {
 		const isUnmoved = scroller.watch();
-		const isParentCurrent = snapshotNavigationIntent?.();
+		const isParentCurrent = snapshotNavigationIntent();
 
-		return () => isUnmoved() && (isParentCurrent?.() ?? true);
+		return () => isUnmoved() && isParentCurrent();
 	},
 	select(oid, isWanted) {
-		if (!searchLed) onsearchleave?.();
+		if (!searchLed) onsearchleave();
 		searchLed = true;
-		(oncommitnavigate ?? oncommitselect)?.(oid);
-		const isParentCurrent = snapshotNavigationIntent?.();
+		oncommitnavigate(oid);
+		const isParentCurrent = snapshotNavigationIntent();
 
-		void scroller.toCommit(
-			oid,
-			() => isWanted() && (isParentCurrent?.() ?? true),
-		);
+		void scroller.toCommit(oid, () => isWanted() && isParentCurrent());
 	},
 });
 let searchOpen = $state(false);
@@ -302,19 +293,19 @@ let searchOpen = $state(false);
 let searchLed = false;
 
 /** The commits of the active review, which the rail follows. */
-const reviewOids = $derived(reviewComments?.oids ?? EMPTY_OIDS);
+const reviewOids = $derived(reviewComments.oids);
 
 const menus = new GraphMenus(scheduler, {
 	repository: () => repoPath,
 	remoteState: () => remoteState,
 	commits: () => pages.commits,
 	headBranch: () => headBranch,
-	selected: () => selectedCommitOid ?? null,
+	selected: () => selectedCommitOid,
 	inReview: (oid) => reviewOids.has(oid),
-	activeReview: () => reviewComments?.activeReviewId ?? null,
+	activeReview: () => reviewComments.activeReviewId,
 	compare(base, target) {
 		scroller.claim();
-		oncomparecommits?.(base, target);
+		oncomparecommits(base, target);
 	},
 	messageEditor: () => onopenmessageeditor,
 	rebaseEditor: () => onopenrebaseeditor,
@@ -328,7 +319,7 @@ const refPointer: RefPointer = {
 // Reports the rows and whether more follow, so the parent can work out where
 // Next and Previous lead.
 $effect(() => {
-	oncommitschange?.(displayItems, pages.hasMore);
+	oncommitschange(displayItems, pages.hasMore);
 });
 
 /** Row the pointer is over, for the lane's branch name. Naming a branch is a
@@ -412,7 +403,7 @@ $effect(() => {
 	readyReported = true;
 	untrack(() => {
 		void tick().then(() => {
-			if (mounted) onready?.();
+			if (mounted) onready();
 		});
 	});
 });
@@ -420,7 +411,7 @@ $effect(() => {
 // A refresh signalled before the stored ref visibility is known waits for it, since
 // the graph it would read still shows the refs the user hid.
 $effect(() => {
-	if (!refVisibilityResolved || refreshSignal === undefined) return;
+	if (!refVisibilityResolved) return;
 
 	const generation = refreshSignal;
 	untrack(() => {
@@ -449,8 +440,8 @@ function handleSearchClose() {
 
 function handleRowSelect(oid: string, mods?: SelectModifiers) {
 	scroller.claim();
-	if (oid === WIP_OID) onWipClick?.();
-	else oncommitselect?.(oid, mods);
+	if (oid === WIP_OID) onWipClick();
+	else oncommitselect(oid, mods);
 }
 
 function handleKeydown(e: KeyboardEvent) {
@@ -482,9 +473,9 @@ function handleKeydown(e: KeyboardEvent) {
 	const commit = items[nextIdx];
 	const isLatest = scroller.claim();
 	if (isWipRow(commit)) {
-		onWipClick?.();
+		onWipClick();
 	} else {
-		(oncommitnavigate ?? oncommitselect)?.(commit.oid);
+		oncommitnavigate(commit.oid);
 	}
 
 	void scroller.reveal(nextIdx, isLatest);

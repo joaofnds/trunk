@@ -58,11 +58,10 @@ describe(InputDialog, () => {
 		expect(screen.getByText("Cancel")).toHaveClass("border-border");
 	});
 
-	it("names its buttons as it is told", () => {
-		showInputDialog({ confirmLabel: "Create", cancelLabel: "Dismiss" });
+	it("names its confirm button as it is told", () => {
+		showInputDialog({ confirmLabel: "Create" });
 
 		expect(screen.getByText("Create")).toBeInTheDocument();
-		expect(screen.getByText("Dismiss")).toBeInTheDocument();
 	});
 
 	describe("submitting", () => {

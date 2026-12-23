@@ -15,7 +15,12 @@ describe(UncommittedSummary, () => {
 	};
 
 	function show(props: Partial<ComponentProps<typeof UncommittedSummary>>) {
-		render(UncommittedSummary, { summary: "", draftFocused: false, ...props });
+		render(UncommittedSummary, {
+			summary: "",
+			draftFocused: false,
+			onfocus: () => {},
+			...props,
+		});
 	}
 
 	function label(): HTMLElement {

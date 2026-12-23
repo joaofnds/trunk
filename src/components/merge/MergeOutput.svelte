@@ -17,9 +17,9 @@ interface Props {
 	text: string;
 	readonly: boolean;
 	lineHeight: number;
-	wordWrap?: boolean;
-	showInvisibles?: boolean;
-	wrapColumns?: number;
+	wordWrap: boolean;
+	showInvisibles: boolean;
+	wrapColumns: number;
 	element?: HTMLElement;
 	/** The side each newline-separated line of the text was taken from, or
 	 *  null for text git merged. Unset, as while the output is typed, no line
@@ -28,7 +28,7 @@ interface Props {
 	/** Where each conflict nothing is taken from sits, by the same lines. */
 	seams?: readonly OutputSeam[];
 	/** The choices drawn at one seam, over the output's trailing edge. */
-	chooser?: { region: number; content: Snippet<[number]> } | null;
+	chooser: { region: number; content: Snippet<[number]> } | null;
 	oninput: (event: Event, previousStart?: number) => void;
 	onscroll: () => void;
 }
@@ -38,13 +38,13 @@ let {
 	text,
 	readonly,
 	lineHeight,
-	wordWrap = false,
-	showInvisibles = false,
-	wrapColumns = $bindable(0),
+	wordWrap,
+	showInvisibles,
+	wrapColumns = $bindable(),
 	element = $bindable(),
 	sources = null,
 	seams = [],
-	chooser = null,
+	chooser,
 	oninput,
 	onscroll,
 }: Props = $props();

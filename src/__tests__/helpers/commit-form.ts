@@ -43,7 +43,14 @@ export async function showCommitForm(
 	context?: Map<symbol, unknown>,
 ) {
 	const form = render(CommitForm, {
-		props: { repoPath: "/repo", stagedCount: 1, ...props },
+		props: {
+			repoPath: "/repo",
+			stagedCount: 1,
+			showStagedCount: false,
+			session: new CommitFormSession(),
+			ondraftsummaryfocuschange: () => {},
+			...props,
+		},
 		context,
 	});
 	await repliesShown();

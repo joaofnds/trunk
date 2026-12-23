@@ -29,7 +29,7 @@ import DiffPager from "./DiffPager.svelte";
 import DiffViewControls from "./DiffViewControls.svelte";
 
 interface Props {
-	navigation?: Pick<DiffNav, "position" | "step"> | null;
+	navigation: Pick<DiffNav, "position" | "step"> | null;
 	shown: Pick<ShownDiff, "path" | "file" | "status" | "byteEscaped">;
 	diffKind: PanelDiffKind;
 	preferences: DiffPreferences;
@@ -40,25 +40,25 @@ interface Props {
 	onrendermodechange: (mode: RenderMode) => void;
 	takesComments: boolean;
 	/** The selected file's threads the badge counts, by state. */
-	commentTally?: ReviewTally | null;
+	commentTally: ReviewTally | null;
 	/** Who last changed each line, or null where the diff cannot show it. */
-	blame?: Pick<BlameColumn, "file" | "status"> | null;
-	onblameretry?: () => void;
-	fileHistory?: FileHistoryToggle | null;
+	blame: Pick<BlameColumn, "file" | "status"> | null;
+	onblameretry: () => void;
+	fileHistory: FileHistoryToggle | null;
 	/** Offers `toggles` and the blame options in the More menu below
 	 *  `anchor`, the button's box. */
-	onmore?: (anchor: DOMRect, toggles: ViewToggle[]) => void;
+	onmore: (anchor: DOMRect, toggles: ViewToggle[]) => void;
 	/** Whether a staging action is under way. */
 	staging: boolean;
 	onstaging: (action: StagingAction) => void;
 	oncommentfile: () => void;
 	onclose: () => void;
 	/** Names the view the diff covers, where closing it returns to. */
-	backLabel?: string | null;
+	backLabel: string | null;
 }
 
 let {
-	navigation = null,
+	navigation,
 	shown,
 	diffKind,
 	preferences,
@@ -68,16 +68,16 @@ let {
 	onlayoutmodechange,
 	onrendermodechange,
 	takesComments,
-	commentTally = null,
-	blame = null,
-	onblameretry = () => {},
-	fileHistory = null,
-	onmore = () => {},
+	commentTally,
+	blame,
+	onblameretry,
+	fileHistory,
+	onmore,
 	staging,
 	onstaging,
 	oncommentfile,
 	onclose,
-	backLabel = null,
+	backLabel,
 }: Props = $props();
 
 const badge = $derived(

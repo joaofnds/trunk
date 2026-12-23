@@ -13,7 +13,7 @@ import {
 	linkCommitReferences,
 	reviewCommitLinks,
 } from "../../lib/review/review-commit-links.svelte.js";
-import { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
+import type { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
 import type { ReviewVisibility } from "../../lib/review/review-visibility.svelte.js";
 import { threadTimeline } from "../../lib/review/thread-timeline.js";
 import { isUnseenAgentReply } from "../../lib/review/unread.js";
@@ -27,7 +27,7 @@ import ThreadMessage from "./ThreadMessage.svelte";
 
 interface Props {
 	replies: readonly Reply[];
-	searchQuery?: string;
+	searchQuery: string;
 	history: readonly StateChange[];
 	follows: readonly ThreadFollow[];
 	/** Resolves to whether the edit was saved, which ends the editing. */
@@ -35,32 +35,30 @@ interface Props {
 	onreplydelete: (id: string) => void;
 	/** The thread is dismissed, so what its replies say recedes with it. */
 	dismissed: boolean;
-	editorSession?: ThreadEditorSession;
-	virtualized?: boolean;
-	composer?: Snippet;
+	editorSession: ThreadEditorSession;
+	virtualized: boolean;
+	composer: Snippet;
 	// Watches each unseen agent reply when the card is drawn in the review panel.
 	visibility?: ReviewVisibility;
 }
 
 let {
 	replies,
-	searchQuery = "",
+	searchQuery,
 	history,
 	follows,
 	onreplyedit,
 	onreplydelete,
 	dismissed,
 	editorSession,
-	virtualized = false,
+	virtualized,
 	composer,
 	visibility,
 }: Props = $props();
 
-const fallbackEditorSession = new ThreadEditorSession();
 const commitLinks = reviewCommitLinks();
-const editor = $derived(editorSession ?? fallbackEditorSession);
-const replyEditDraft = $derived(editor.replyEdit);
-const editingReplyId = $derived(editor.editingReplyId);
+const replyEditDraft = $derived(editorSession.replyEdit);
+const editingReplyId = $derived(editorSession.editingReplyId);
 const replyEditSaving = $derived(replyEditDraft.sending !== null);
 const timelineId = $props.id();
 
@@ -91,12 +89,12 @@ let expanded = $derived(
 			),
 	) ||
 		editingEarlierReply ||
-		editor.repliesExpanded,
+		editorSession.repliesExpanded,
 );
 
 function setExpanded(value: boolean) {
 	if (searchQuery) expanded = value;
-	else editor.repliesExpanded = value;
+	else editorSession.repliesExpanded = value;
 }
 const visibleEntries = $derived(
 	expanded ? timeline : timeline.slice(earlierCount),
@@ -128,14 +126,7 @@ $effect(() => {
 	const viewport = timelineList?.closest<HTMLElement>(
 		".exact-virtual-viewport, .review-body, [data-thread-scroll]",
 	);
-	if (
-		!composer ||
-		!expanded ||
-		count === 0 ||
-		!timelineList ||
-		!recent ||
-		!viewport
-	) {
+	if (!expanded || count === 0 || !timelineList || !recent || !viewport) {
 		earlierHistoryExceedsViewport = false;
 		return;
 	}
@@ -172,7 +163,7 @@ async function backToRecent() {
 }
 
 async function openReplyEdit(replyId: string, text: string) {
-	editor.editReply(replyId, text);
+	editorSession.editReply(replyId, text);
 	if (virtualized) {
 		await tick();
 		replyEditor?.focus();
@@ -302,7 +293,7 @@ async function saveReplyEdit() {
 		</Row>
 	</div>
 {/if}
-{@render composer?.()}
+{@render composer()}
 
 <style>
 .thread-replies-more {

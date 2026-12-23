@@ -1,9 +1,9 @@
 <script lang="ts">
 import BranchSidebar from "../../components/sidebar/BranchSidebar.svelte";
-import { createRemoteState } from "../../lib/remote/remote-state.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
+import { sidebarOf } from "./sidebar-props.js";
 
-const remoteState = createRemoteState();
+const sidebar = sidebarOf("/repo");
 let refreshSignal = $state(0);
 </script>
 
@@ -13,9 +13,4 @@ let refreshSignal = $state(0);
 	}}
 	>Complete command</Button
 >
-<BranchSidebar
-	repoPath="/repo"
-	{remoteState}
-	{refreshSignal}
-	refreshImmediately={true}
-/>
+<BranchSidebar {...sidebar} {refreshSignal} refreshImmediately={true} />

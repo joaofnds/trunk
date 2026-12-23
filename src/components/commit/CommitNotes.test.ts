@@ -21,6 +21,8 @@ function renderNotes(
 			notes,
 			repoPath: "/repo",
 			commitOid,
+			activeReviewId: null,
+			batchHeld: false,
 			...overrides,
 		},
 	});

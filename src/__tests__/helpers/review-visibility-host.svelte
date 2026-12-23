@@ -27,4 +27,5 @@ provideReviewVisibility(untrack(() => visibility));
 	repoPath="/repo"
 	onedit={async () => true}
 	ondelete={() => {}}
+	confirmDelete={true}
 />

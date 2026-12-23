@@ -17,7 +17,7 @@ interface Props {
 	draftFocused: boolean;
 	/** Asks for the draft's Summary field. */
 	onedit?: () => void;
-	onfocus?: () => void;
+	onfocus: () => void;
 }
 
 let { summary, stats, draftFocused, onedit, onfocus }: Props = $props();
@@ -42,7 +42,7 @@ const badges = $derived(
 		<HitArea
 			aria-label={label}
 			cursor="pointer"
-			onfocus={() => onfocus?.()}
+			onfocus={() => onfocus()}
 			onclick={(e) => {
 				e.stopPropagation();
 				onedit?.();

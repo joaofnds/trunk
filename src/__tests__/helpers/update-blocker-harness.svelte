@@ -20,6 +20,7 @@ export function openMessage(): Promise<string | null> {
 {#if kind === "input"}
 	<InputDialog
 		title="Rename branch"
+		confirmLabel="Rename"
 		fields={[{ key: "name", label: "Name" }]}
 		onsubmit={() => {}}
 		oncancel={() => {}}

@@ -35,20 +35,20 @@ interface Props {
 	repoPath: string;
 	onclose: () => void;
 	/** Whether the host stretches the range on a shift-click on a line number. */
-	extendable?: boolean;
-	placement?: ComposerPlacement;
+	extendable: boolean;
+	placement: ComposerPlacement;
 	/** Whether the view behind the editor takes comments. A draft kept from one
 	 *  that did stays, and cannot be submitted. */
-	canSubmit?: boolean;
+	canSubmit: boolean;
 	/** The review active when this composer was opened. */
-	originatingReviewId?: string | null;
+	originatingReviewId: string | null;
 	/** The review currently active in the host. */
-	activeReviewId?: string | null;
+	activeReviewId: string | null;
 	/** The draft and its submission, which outlive the composer. */
 	composerSession: ReviewComposerSession;
 	/** The active review's id, title and held count, null while the host has
 	 *  not read them. */
-	activeReview?: Pick<Review, "id" | "title" | "pending_count"> | null;
+	activeReview: Pick<Review, "id" | "title" | "pending_count"> | null;
 }
 
 let {
@@ -57,13 +57,13 @@ let {
 	resolveCommitOid,
 	repoPath,
 	onclose,
-	canSubmit = true,
-	originatingReviewId = null,
-	activeReviewId = null,
+	canSubmit,
+	originatingReviewId,
+	activeReviewId,
 	composerSession,
-	activeReview = null,
-	extendable = false,
-	placement = "row",
+	activeReview,
+	extendable,
+	placement,
 }: Props = $props();
 
 const draft = $derived(composerSession.draft);

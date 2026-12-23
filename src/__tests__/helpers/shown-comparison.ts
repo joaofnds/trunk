@@ -26,6 +26,7 @@ export function showComparison(
 			onfileselect: (path) => asked.push(`open ${path}`),
 			onswap: () => asked.push("swap"),
 			onclose: () => asked.push("close"),
+			onfilehistory: (file) => asked.push(`history of ${file.path}`),
 			...props,
 		},
 	});

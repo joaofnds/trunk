@@ -19,8 +19,8 @@ interface SidebarRefActionsView {
 	readonly search: string;
 	/** Whether the working tree has changes, once that is known. */
 	readonly dirty: boolean | undefined;
-	readonly openMessageEditor?: OpenMessageEditor;
-	readonly openRebaseEditor?: (target: RebasePreviewTarget) => void;
+	readonly openMessageEditor: OpenMessageEditor;
+	readonly openRebaseEditor: (target: RebasePreviewTarget) => void;
 	readonly goTo: (refNameOrOid: string) => void;
 	/** Shows the refs an action has changed. */
 	readonly onchanged: () => Promise<void>;

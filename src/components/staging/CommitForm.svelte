@@ -25,17 +25,17 @@ const MODES: readonly { mode: CommitFormMode; label: string }[] = [
 interface Props {
 	repoPath: string;
 	stagedCount: number;
-	showStagedCount?: boolean;
-	session?: CommitFormSession;
+	showStagedCount: boolean;
+	session: CommitFormSession;
 	/** The Summary field took or lost the focus while it holds the commit draft. */
-	ondraftsummaryfocuschange?: (focused: boolean) => void;
+	ondraftsummaryfocuschange: (focused: boolean) => void;
 }
 
 let {
 	repoPath,
 	stagedCount,
-	showStagedCount = false,
-	session = new CommitFormSession(),
+	showStagedCount,
+	session,
 	ondraftsummaryfocuschange,
 }: Props = $props();
 const submission = new CommitFormSubmission({
@@ -115,7 +115,7 @@ function reportDraftSummaryFocus(focused: boolean) {
 	if (focused === reportedDraftSummaryFocus) return;
 
 	reportedDraftSummaryFocus = focused;
-	ondraftsummaryfocuschange?.(focused);
+	ondraftsummaryfocuschange(focused);
 }
 
 $effect(() => reportDraftSummaryFocus(draftSummaryFocused));

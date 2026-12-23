@@ -5,6 +5,7 @@ import {
 	screen,
 	waitFor,
 } from "@testing-library/svelte";
+import type { ComponentProps } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { TauriInternals } from "../../../tests/app/harness/internals.js";
@@ -57,11 +58,19 @@ describe("composer operation lifetime", () => {
 		restoreLayout();
 	});
 
-	function props(session = new ReviewComposerSession()) {
+	function props(
+		session = new ReviewComposerSession(),
+	): ComponentProps<typeof CommentComposer> {
 		return {
 			captured: { anchor, cachedExcerpt: "+a", wholeFile: false },
 			repoPath: "/repo",
 			composerSession: session,
+			extendable: false,
+			placement: "row",
+			canSubmit: true,
+			originatingReviewId: null,
+			activeReviewId: null,
+			activeReview: null,
 			onclose: () => session.close(),
 		};
 	}
@@ -276,6 +285,12 @@ describe("composer operation lifetime", () => {
 			diffKind: "commit" as const,
 			repoPath: "/repo",
 			composerSession: session,
+			extendable: false,
+			placement: "row",
+			canSubmit: true,
+			originatingReviewId: null,
+			activeReviewId: null,
+			activeReview: null,
 			contentMode: "full" as const,
 			onclose: () => {},
 		};

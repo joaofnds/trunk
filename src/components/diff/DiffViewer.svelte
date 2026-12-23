@@ -51,7 +51,7 @@ import SplitView from "./SplitView.svelte";
 
 interface Props {
 	context?: HunkContext;
-	children?: Snippet;
+	children: Snippet;
 	activeMatch?: DiffMatch | null;
 	contentMode: ContentMode;
 	contextLines: number;
@@ -65,20 +65,20 @@ interface Props {
 	subject: string;
 	selectedPath: string | null;
 	/** Where another file or commit opens, in place of its top. */
-	openAt?: ReadingAnchor | null;
+	openAt: ReadingAnchor | null;
 	diffKind: PanelDiffKind;
-	emptyCommit?: boolean;
+	emptyCommit: boolean;
 	loading: boolean;
 	/** The payload on screen answers a different content mode than the one asked
 	 *  for. Unlike `loading`, it means what is mounted is the wrong shape, so it
 	 *  comes down for the placeholder rather than staying up. */
-	payloadStale?: boolean;
+	payloadStale: boolean;
 	/** The window has come to speak of another commit than the one this pane
 	 *  shows, so whatever is mounted comes down for the placeholder: a rendered
 	 *  file, the sign of an empty commit and a failure to load as well, none of
 	 *  which a stale payload hides. */
-	superseded?: boolean;
-	loadError?: string | null;
+	superseded: boolean;
+	loadError: string | null;
 	onretry?: () => void;
 	hunkCommands: HunkCommands;
 	ignoreWhitespace: boolean;
@@ -95,21 +95,21 @@ interface Props {
 	repoPath: string;
 	takesComments: boolean;
 	reviewFilter: ReviewFilter;
-	viewComments?: Thread[];
+	viewComments: Thread[];
 	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
 	/** The open comment composer, if any. */
-	composer?: DiffComposer | null;
+	composer: DiffComposer | null;
 	/** Which threads are folded, in every view and under the no-changes note. */
 	folds: ThreadFolds;
 	oncommentfullfile: (filePath: string, selectedIndices: Set<number>) => void;
-	onextendcomment?: (filePath: string, selectedIndices: Set<number>) => void;
+	onextendcomment: (filePath: string, selectedIndices: Set<number>) => void;
 	/** Where the selection's actions sit, or null while it shows none. */
 	selectionActions: SelectionActionsPlace | null;
 	/** Lists the commits that changed the lines selected in the whole file. */
-	linesHistory?: LinesHistory;
+	linesHistory: LinesHistory;
 	/** Asks for the actions on the source lines a block of a rendered document
 	 *  shows, from its context menu. */
-	onblockcontextmenu?: (event: MouseEvent, source: BlockSource) => void;
+	onblockcontextmenu: (event: MouseEvent, source: BlockSource) => void;
 	/** Who last changed the line the reader clicks, or null where the diff
 	 *  credits no line. */
 	credit: LineCredit | null;
@@ -117,10 +117,10 @@ interface Props {
 	onopenbefore?: (author: LineAuthor) => void;
 	/** Who last changed each line of one file, beside its line numbers, or
 	 *  null where the diff offers no column. */
-	blame?: BlameColumn | null;
+	blame: BlameColumn | null;
 	fullFileView?: FullFileView | null;
 	renderedView?: RenderedDiff | null;
-	refreshToken?: number;
+	refreshToken: number;
 }
 
 let {
@@ -136,13 +136,13 @@ let {
 	sides,
 	subject,
 	selectedPath,
-	openAt = null,
+	openAt,
 	diffKind,
-	emptyCommit = false,
+	emptyCommit,
 	loading,
-	payloadStale = false,
-	superseded = false,
-	loadError = null,
+	payloadStale,
+	superseded,
+	loadError,
 	onretry,
 	hunkCommands,
 	ignoreWhitespace,
@@ -157,9 +157,9 @@ let {
 	repoPath,
 	takesComments,
 	reviewFilter,
-	viewComments = [],
+	viewComments,
 	editorSessionForThread,
-	composer = null,
+	composer,
 	folds,
 	oncommentfullfile,
 	onextendcomment,
@@ -169,10 +169,10 @@ let {
 	credit,
 	onopencredit,
 	onopenbefore,
-	blame = null,
+	blame,
 	fullFileView = $bindable(null),
 	renderedView = $bindable(null),
-	refreshToken = 0,
+	refreshToken,
 }: Props = $props();
 
 let hunkView = $state<HunkView | null>(null);
@@ -256,7 +256,7 @@ const inlineComposer = $derived(
 	<div
 		class="flex-1 overflow-clip min-h-0 relative @container overscroll-x-none"
 	>
-		{@render children?.()}
+		{@render children()}
 		{#if pane === "placeholder"}
 			{@render note("Select a file or commit to view its diff")}
 		{:else if pane === "empty-commit"}

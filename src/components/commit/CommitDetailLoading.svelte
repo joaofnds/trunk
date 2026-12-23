@@ -8,21 +8,14 @@ import CommitDetailToolbar from "./CommitDetailToolbar.svelte";
 interface Props {
 	oid: string;
 	onclose: () => void;
-	nav?: CommitNav | null;
-	onnavigate?: (oid: string) => void;
-	pagerKeys?: boolean;
+	nav: CommitNav | null;
+	onnavigate: (oid: string) => void;
+	pagerKeys: boolean;
 	/** The machine the commit's read waits for, while it cannot be reached. */
-	awaiting?: string | null;
+	awaiting: string | null;
 }
 
-let {
-	oid,
-	onclose,
-	nav = null,
-	onnavigate,
-	pagerKeys = true,
-	awaiting = null,
-}: Props = $props();
+let { oid, onclose, nav, onnavigate, pagerKeys, awaiting }: Props = $props();
 
 const short = $derived(shortOid(oid));
 const connections = machineConnections();

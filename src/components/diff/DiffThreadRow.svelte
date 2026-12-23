@@ -11,7 +11,7 @@ interface Props {
 	folds: ThreadFolds;
 	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
 	activeRangeThreadId: string | null;
-	split?: boolean;
+	split: boolean;
 }
 
 let {
@@ -20,7 +20,7 @@ let {
 	folds,
 	editorSessionForThread,
 	activeRangeThreadId,
-	split = false,
+	split,
 }: Props = $props();
 
 const others = $derived(

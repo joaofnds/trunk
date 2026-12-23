@@ -12,14 +12,13 @@ import EyeOff from "@lucide/svelte/icons/eye-off";
  */
 interface Props {
 	hidden: boolean;
-	size?: number;
 }
 
-let { hidden, size = 12 }: Props = $props();
+let { hidden }: Props = $props();
 </script>
 
 {#if hidden}
-	<EyeOff {size} />
+	<EyeOff size={12} />
 {:else}
-	<Eye {size} />
+	<Eye size={12} />
 {/if}

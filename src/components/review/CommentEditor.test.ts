@@ -30,6 +30,7 @@ function renderEditor(
 		placeholder: "Leave a comment",
 		submitLabel: "Comment",
 		submitDisabled: false,
+		busy: null,
 		onsubmit: () => calls.push("submit"),
 		onhold: () => calls.push("hold"),
 		oncancel: () => calls.push("cancel"),

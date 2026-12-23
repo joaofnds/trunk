@@ -24,25 +24,25 @@ import MergeOutputPanel from "./MergeOutputPanel.svelte";
 import MergeSourceSide from "./MergeSourceSide.svelte";
 
 interface Props {
-	diffPreferences?: DiffPreferences;
-	keysActive?: boolean;
+	diffPreferences: DiffPreferences;
+	keysActive: boolean;
 	repoPath: string;
 	filePath: string;
-	unlistedDraft?: boolean;
+	unlistedDraft: boolean;
 	onclose: () => void;
 	onresolved: () => void;
-	picks?: MergePicksStore;
+	picks: MergePicksStore;
 }
 
 let {
-	diffPreferences = DiffPreferences.defaults(),
-	keysActive = true,
+	diffPreferences,
+	keysActive,
 	repoPath,
 	filePath,
-	unlistedDraft = false,
+	unlistedDraft,
 	onclose,
 	onresolved,
-	picks = new MergePicksStore(),
+	picks,
 }: Props = $props();
 
 let editor = $state<HTMLElement>();

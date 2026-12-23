@@ -1,8 +1,7 @@
 import { render } from "@testing-library/svelte";
-import { type ComponentProps, createRawSnippet } from "svelte";
+import type { ComponentProps } from "svelte";
 import BranchSection from "../../components/sidebar/BranchSection.svelte";
-
-const nothing = createRawSnippet(() => ({ render: () => "" }));
+import { nothingDrawn } from "./nothing-drawn.js";
 
 /** The Branches section, folded, with three branches, and what it asked for.
  *  It offers to hide its refs once a test hands it a `groupState`. */
@@ -13,6 +12,8 @@ export function showBranchSection(
 	render(BranchSection, {
 		props: {
 			label: "Branches",
+			filterQuery: "",
+			groupState: "none",
 			count: 3,
 			expanded: false,
 			ontoggle: () => asked.push("fold"),
@@ -20,7 +21,7 @@ export function showBranchSection(
 			...(props.groupState && {
 				ontogglevisibility: () => asked.push("visibility"),
 			}),
-			children: nothing,
+			children: nothingDrawn,
 			...props,
 		},
 	});

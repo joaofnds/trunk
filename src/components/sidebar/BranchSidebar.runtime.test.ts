@@ -15,6 +15,7 @@ import {
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
+import { sidebarOf } from "../../__tests__/helpers/sidebar-props.js";
 import SidebarRefreshHarness from "../../__tests__/helpers/sidebar-refresh-harness.svelte";
 import type { RebasePreviewTarget } from "../../lib/command-arguments.js";
 import type {
@@ -24,7 +25,6 @@ import type {
 } from "../../lib/command-replies.js";
 import { EVERYTHING_VISIBLE } from "../../lib/refs/ref-visibility.js";
 import { visibilityJobsSettled } from "../../lib/refs/ref-visibility-jobs.js";
-import { createRemoteState } from "../../lib/remote/remote-state.svelte.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
 import { isStashing } from "../../lib/staging/stash-actions.js";
 import BranchSidebar from "./BranchSidebar.svelte";
@@ -73,7 +73,7 @@ describe("BranchSidebar branch creation", () => {
 	beforeEach(() => {
 		host.seedResponse("list_refs", refs("main"));
 		render(BranchSidebar, {
-			props: { repoPath: "/repo", remoteState: createRemoteState() },
+			props: sidebarOf("/repo"),
 		});
 	});
 
@@ -132,7 +132,7 @@ describe("BranchSidebar stash creation", () => {
 		host.seedResponse("list_refs", refs("main"));
 		save = host.holdNextReply("stash_save");
 		render(BranchSidebar, {
-			props: { repoPath: "/repo", remoteState: createRemoteState() },
+			props: sidebarOf("/repo"),
 		});
 	});
 
@@ -192,7 +192,7 @@ describe("BranchSidebar remote grouping", () => {
 			});
 			host.seedResponse("checkout_remote_branch", "team/topic");
 			render(BranchSidebar, {
-				props: { repoPath: "/repo", remoteState: createRemoteState() },
+				props: sidebarOf("/repo"),
 			});
 			await fireEvent.click(
 				await screen.findByRole("button", { name: "Remote (1)" }),
@@ -218,7 +218,7 @@ describe("BranchSidebar remote grouping", () => {
 			remote: [branch("origin/topic", "origin")],
 		});
 		render(BranchSidebar, {
-			props: { repoPath: "/repo", remoteState: createRemoteState() },
+			props: sidebarOf("/repo"),
 		});
 		const section = await screen.findByRole("button", { name: "Remote (1)" });
 		section.focus();
@@ -244,7 +244,7 @@ describe("BranchSidebar remote grouping", () => {
 		});
 		host.seedResponse("set_ref_visibility", graphAtRevision(1));
 		render(BranchSidebar, {
-			props: { repoPath: "/repo", remoteState: createRemoteState() },
+			props: sidebarOf("/repo"),
 		});
 		await fireEvent.click(await screen.findByText("Remote (2)"));
 		await fireEvent.input(
@@ -277,7 +277,7 @@ describe("BranchSidebar remote grouping", () => {
 			],
 		});
 		render(BranchSidebar, {
-			props: { repoPath: "/repo", remoteState: createRemoteState() },
+			props: sidebarOf("/repo"),
 		});
 
 		await fireEvent.click(
@@ -317,8 +317,7 @@ describe("BranchSidebar ref navigation", () => {
 		host.seedResponse("list_refs", listedRefs);
 		render(BranchSidebar, {
 			props: {
-				repoPath: "/repo",
-				remoteState: createRemoteState(),
+				...sidebarOf("/repo"),
 				onrefnavigate: (ref) => navigated.push(ref),
 			},
 			context: new Map([[SCHEDULER, clock]]),
@@ -356,8 +355,7 @@ describe("BranchSidebar actions on colliding remote labels", () => {
 		host.seedResponse("set_ref_visibility", nextGraph);
 		render(BranchSidebar, {
 			props: {
-				repoPath: "/repo",
-				remoteState: createRemoteState(),
+				...sidebarOf("/repo"),
 				onrefnavigate: (ref) => navigated.push(ref),
 				onopenrebaseeditor: (target) => previews.push(target),
 			},
@@ -461,7 +459,7 @@ describe("BranchSidebar ref menus", () => {
 		host.seedResponse("list_remotes", ["origin"]);
 		host.seedResponse("checkout_remote_branch", "topic");
 		render(BranchSidebar, {
-			props: { repoPath: "/repo", remoteState: createRemoteState() },
+			props: sidebarOf("/repo"),
 		});
 	});
 
@@ -538,8 +536,7 @@ describe("BranchSidebar ref visibility", () => {
 		const displayed: number[] = [];
 		render(BranchSidebar, {
 			props: {
-				repoPath: "/repo",
-				remoteState: createRemoteState(),
+				...sidebarOf("/repo"),
 				onvisibilitychanged: (graph) => displayed.push(graph.revision),
 			},
 		});
@@ -567,7 +564,7 @@ describe("BranchSidebar ref visibility", () => {
 	it("lays the graph out once for clicks that end where the first one did", async () => {
 		const hide = host.holdNextReply("set_ref_visibility");
 		render(BranchSidebar, {
-			props: { repoPath: "/repo", remoteState: createRemoteState() },
+			props: sidebarOf("/repo"),
 		});
 
 		await fireEvent.click(await screen.findByLabelText("Hide topic"));
@@ -586,8 +583,7 @@ describe("BranchSidebar ref visibility", () => {
 		const displayed: number[] = [];
 		const view = render(BranchSidebar, {
 			props: {
-				repoPath: "/repo",
-				remoteState: createRemoteState(),
+				...sidebarOf("/repo"),
 				onvisibilitychanged: (graph) => displayed.push(graph.revision),
 			},
 		});
@@ -610,7 +606,7 @@ describe("BranchSidebar ref visibility", () => {
 		const read = host.holdNextReply("prefs_get");
 		host.seedResponse("set_ref_visibility", graphAtRevision(1));
 		render(BranchSidebar, {
-			props: { repoPath: "/repo", remoteState: createRemoteState() },
+			props: sidebarOf("/repo"),
 		});
 		await read.entered;
 
@@ -631,8 +627,7 @@ describe("BranchSidebar ref visibility", () => {
 		host.seedResponse("set_ref_visibility", graphAtRevision(1));
 		render(BranchSidebar, {
 			props: {
-				repoPath: "/repo",
-				remoteState: createRemoteState(),
+				...sidebarOf("/repo"),
 				onvisibilityresolved: ready.resolve,
 			},
 		});
@@ -651,8 +646,7 @@ describe("BranchSidebar ref visibility", () => {
 		host.seedResponse("set_ref_visibility", graphAtRevision(1));
 		const prior = render(BranchSidebar, {
 			props: {
-				repoPath: "/repo",
-				remoteState: createRemoteState(),
+				...sidebarOf("/repo"),
 				repoListenerSettled: false,
 			},
 		});
@@ -662,8 +656,7 @@ describe("BranchSidebar ref visibility", () => {
 		prior.unmount();
 		render(BranchSidebar, {
 			props: {
-				repoPath: "/repo",
-				remoteState: createRemoteState(),
+				...sidebarOf("/repo"),
 				onvisibilityresolved: ready.resolve,
 			},
 		});
@@ -677,7 +670,7 @@ describe("BranchSidebar ref visibility", () => {
 		const rejected = host.holdNextReply("set_ref_visibility");
 		host.seedResponse("set_ref_visibility", graphAtRevision(1));
 		render(BranchSidebar, {
-			props: { repoPath: "/repo", remoteState: createRemoteState() },
+			props: sidebarOf("/repo"),
 		});
 		await fireEvent.click(await screen.findByLabelText("Hide topic"));
 		await rejected.entered;
@@ -700,7 +693,7 @@ describe("BranchSidebar ref visibility", () => {
 		"counts matches for %s and omits an eye with no eligible refs",
 		async (filter, label, emptyMessages) => {
 			render(BranchSidebar, {
-				props: { repoPath: "/repo", remoteState: createRemoteState() },
+				props: sidebarOf("/repo"),
 			});
 			await screen.findByLabelText("Hide topic");
 

@@ -19,7 +19,7 @@ import {
 
 interface Props {
 	items: TItem[];
-	rangeEdgeAt?: (
+	rangeEdgeAt: (
 		index: number,
 		activeThreadId: string | null,
 	) => RangeEdge | undefined;
@@ -31,7 +31,7 @@ interface Props {
 	renderItem: Snippet<[TItem, number, string | null]>;
 	/** What is drawn over the rows and scrolls with them, given the place of
 	 *  every row's top, which moves whenever a row does. */
-	over?: Snippet<[ArrayLike<number>]>;
+	over: Snippet<[ArrayLike<number>]>;
 }
 
 let {
@@ -118,28 +118,24 @@ export function revealSearchRow(
 </script>
 
 {#snippet itemAt(index: number)}
-	{#if rangeEdgeAt}
-		{@const edge = rangeEdgeAt(index, range.threadId)}
-		<div class="diff-item" class:range-edge-row={edge !== undefined}>
-			{@render renderItem(items[index], index, range.threadId)}
-			{#if edge}
-				<div
-					class="range-edge-pin"
-					data-range-side={edge.side}
-					data-active-range={edge.threadId === range.threadId ? "" : undefined}
-				>
-					<span
-						class="range-edge"
-						class:range-edge-start={edge.start}
-						data-range-edge={edge.threadId}
-						aria-hidden="true"
-					></span>
-				</div>
-			{/if}
-		</div>
-	{:else}
+	{@const edge = rangeEdgeAt(index, range.threadId)}
+	<div class="diff-item" class:range-edge-row={edge !== undefined}>
 		{@render renderItem(items[index], index, range.threadId)}
-	{/if}
+		{#if edge}
+			<div
+				class="range-edge-pin"
+				data-range-side={edge.side}
+				data-active-range={edge.threadId === range.threadId ? "" : undefined}
+			>
+				<span
+					class="range-edge"
+					class:range-edge-start={edge.start}
+					data-range-edge={edge.threadId}
+					aria-hidden="true"
+				></span>
+			</div>
+		{/if}
+	</div>
 {/snippet}
 
 {#snippet mountedRows(runs: readonly RowRun[], top: number)}
@@ -219,14 +215,12 @@ export function revealSearchRow(
 					{/each}
 				{/if}
 			</div>
-			{#if over}
-				<div
-					class="absolute inset-x-0 flex h-0"
-					style:top="{-viewport.renderedTop}px"
-				>
-					{@render over(heights.offsets)}
-				</div>
-			{/if}
+			<div
+				class="absolute inset-x-0 flex h-0"
+				style:top="{-viewport.renderedTop}px"
+			>
+				{@render over(heights.offsets)}
+			</div>
 		</div>
 	</div>
 </section>

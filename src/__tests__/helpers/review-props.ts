@@ -48,6 +48,11 @@ export function reviewPanelProps(
 		windowFocused: false,
 		keysActive: true,
 		shown: true,
+		headBranch: null,
+		editorSessionForThread: (thread) =>
+			editors.thread(thread.review_id, "review-panel", thread.id),
+		tabActive: true,
+		reviewList: null,
 		...props,
 	};
 }

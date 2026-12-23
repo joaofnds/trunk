@@ -38,7 +38,7 @@ interface Props {
 		| "viewComments"
 	>;
 	detailContext: CommitDetailContext;
-	onready?: () => void;
+	onready: () => void;
 }
 
 const {

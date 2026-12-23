@@ -19,18 +19,12 @@ interface Props {
 	files: TrackedFile[] | null;
 	purpose: FinderPurpose;
 	/** The current-file comments each path already carries. */
-	commentTallies?: TallyMap;
+	commentTallies: TallyMap;
 	onselect: (path: string) => void;
 	onclose: () => void;
 }
 
-let {
-	files,
-	purpose,
-	commentTallies = new Map(),
-	onselect,
-	onclose,
-}: Props = $props();
+let { files, purpose, commentTallies, onselect, onclose }: Props = $props();
 
 const WORDS: Record<
 	FinderPurpose,

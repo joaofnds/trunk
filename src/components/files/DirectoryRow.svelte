@@ -18,13 +18,13 @@ interface Props {
 	depth: number;
 	expanded: boolean;
 	selected: boolean;
-	filtering?: boolean;
+	filtering: boolean;
 	ontoggle: () => void;
-	actionLabel?: string;
+	actionLabel: string;
 	onaction?: () => void;
 	oncontextmenu?: (e: MouseEvent) => void;
 	commentTallies?: TallyMap;
-	isLoading?: boolean;
+	isLoading: boolean;
 }
 
 let {
@@ -32,13 +32,13 @@ let {
 	depth,
 	expanded,
 	selected,
-	filtering = false,
+	filtering,
 	ontoggle,
-	actionLabel = "",
+	actionLabel,
 	onaction,
 	oncontextmenu,
 	commentTallies,
-	isLoading = false,
+	isLoading,
 }: Props = $props();
 
 let fileCount = $derived(countFiles(node.children));

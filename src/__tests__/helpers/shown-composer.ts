@@ -70,6 +70,12 @@ export class ShownComposer {
 			onclose: () => {
 				this.closes += 1;
 			},
+			extendable: false,
+			placement: "row",
+			canSubmit: true,
+			originatingReviewId: null,
+			activeReviewId: null,
+			activeReview: null,
 			...overrides,
 		};
 		this.#view = this.#mount();

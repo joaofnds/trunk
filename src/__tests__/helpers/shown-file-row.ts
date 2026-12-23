@@ -21,6 +21,11 @@ export function showFileRow(
 			onaction: () => asked.push("act"),
 			onclick: () => asked.push("open"),
 			oncontextmenu: () => asked.push("menu"),
+			onfocus: () => {},
+			isLoading: false,
+			depth: 0,
+			selected: false,
+			commentTally: null,
 			...props,
 		},
 	});

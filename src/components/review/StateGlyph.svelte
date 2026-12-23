@@ -12,10 +12,10 @@ import type { ThreadState } from "../../lib/command-replies.js";
 
 interface Props {
 	state: ThreadState | "stale" | "orphaned" | "pending";
-	size?: number;
+	size: number;
 }
 
-let { state, size = 12 }: Props = $props();
+let { state, size }: Props = $props();
 </script>
 
 {#if state === "stale"}

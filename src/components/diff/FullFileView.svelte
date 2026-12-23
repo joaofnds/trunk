@@ -23,9 +23,9 @@ interface Props extends DiffLayoutProps {
 	oncommentfullfile: (filePath: string, selectedIndices: Set<number>) => void;
 	/** A shift-click stretched the selection to these lines, which the comment
 	 *  being written follows. */
-	onextendcomment?: (filePath: string, selectedIndices: Set<number>) => void;
+	onextendcomment: (filePath: string, selectedIndices: Set<number>) => void;
 	/** Lists the commits that changed the selected lines. */
-	linesHistory?: LinesHistory;
+	linesHistory: LinesHistory;
 }
 
 type LineRow = Extract<DiffRow, { kind: "line" }>;
@@ -45,7 +45,7 @@ export const nav: DiffNav = layout.view;
 
 const selection = new FullFileSelection({
 	files: () => props.fileDiffs,
-	onextend: (path, lines) => props.onextendcomment?.(path, lines),
+	onextend: (path, lines) => props.onextendcomment(path, lines),
 });
 
 // An allowlist, not a denylist: a diff kind the store cannot anchor a thread
@@ -58,9 +58,7 @@ const kindTakesComments = $derived(
 const commentable = $derived(props.takesComments && kindTakesComments);
 
 const history = $derived(
-	selection.file
-		? (props.linesHistory?.(selection.file, selection.content) ?? null)
-		: null,
+	selection.file ? props.linesHistory(selection.file, selection.content) : null,
 );
 
 // The line the selection's actions sit on, its last, from the press

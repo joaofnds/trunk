@@ -22,6 +22,7 @@ export function showFileFinder(
 		props: {
 			files: THREE_FILES,
 			purpose: "comment",
+			commentTallies: new Map(),
 			onselect: (path) => asked.push(`open ${path}`),
 			onclose: () => asked.push("close"),
 			...props,

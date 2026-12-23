@@ -24,27 +24,27 @@ interface Props {
 	repoPath: string;
 	/** The tab's remote operation, which a remote delete from a menu runs as. */
 	remoteState: RemoteState;
-	onrefreshed?: () => void;
-	onrefschange?: (refs: RefsResponse) => void;
+	onrefreshed: () => void;
+	onrefschange: (refs: RefsResponse) => void;
 	/** The graph as the backend re-laid it out after a visibility change. */
-	onvisibilitychanged?: (graph: GraphResponse) => void;
+	onvisibilitychanged: (graph: GraphResponse) => void;
 	/** How many rows the graph holds, so a rebuild answers with the same depth. */
-	loadedRows?: () => number;
-	onrefnavigate?: (refNameOrOid: string) => void;
+	loadedRows: () => number;
+	onrefnavigate: (refNameOrOid: string) => void;
 	/** Fires once the persisted hidden-ref set for this repo is known and, if it
 	 *  hides anything, has been pushed to the backend -- whether that read
 	 *  succeeded or failed. CommitGraph's first page load waits on it so it
 	 *  never paints against the backend's unfiltered default. */
-	onvisibilityresolved?: () => void;
+	onvisibilityresolved: () => void;
 	/** Whether the view's repo-changed listener has registered. The stored set's
 	 *  push, not its read, waits for it, since the push answers with the view's
 	 *  first graph. Defaults to true for a sidebar with no view. */
-	repoListenerSettled?: boolean;
-	refreshSignal?: number;
-	refreshImmediately?: boolean;
-	workingTreeDirty?: boolean;
-	onopenrebaseeditor?: (target: RebasePreviewTarget) => void;
-	onopenmessageeditor?: OpenMessageEditor;
+	repoListenerSettled: boolean;
+	refreshSignal: number;
+	refreshImmediately: boolean;
+	workingTreeDirty: boolean;
+	onopenrebaseeditor: (target: RebasePreviewTarget) => void;
+	onopenmessageeditor: OpenMessageEditor;
 }
 
 const {
@@ -56,9 +56,9 @@ const {
 	loadedRows,
 	onrefnavigate,
 	onvisibilityresolved,
-	repoListenerSettled = true,
-	refreshSignal = 0,
-	refreshImmediately = false,
+	repoListenerSettled,
+	refreshSignal,
+	refreshImmediately,
 	workingTreeDirty,
 	onopenrebaseeditor,
 	onopenmessageeditor,
@@ -75,15 +75,15 @@ const refs = new SidebarRefs(path, getScheduler(), {
 	get refreshImmediately() {
 		return refreshImmediately;
 	},
-	onread: (read) => onrefschange?.(read),
+	onread: (read) => onrefschange(read),
 });
 const hidden = new HiddenRefs(path, {
 	get listening() {
 		return repoListenerSettled;
 	},
-	loadedRows: () => loadedRows?.() ?? 0,
-	onlaidout: (graph) => onvisibilitychanged?.(graph),
-	onresolved: () => onvisibilityresolved?.(),
+	loadedRows: () => loadedRows() ?? 0,
+	onlaidout: (graph) => onvisibilitychanged(graph),
+	onresolved: () => onvisibilityresolved(),
 });
 const actions = new SidebarRefActions(path, {
 	get remoteState() {
@@ -107,7 +107,7 @@ const actions = new SidebarRefActions(path, {
 	goTo,
 	onchanged: async () => {
 		await refs.reload();
-		onrefreshed?.();
+		onrefreshed();
 	},
 });
 
@@ -115,7 +115,7 @@ const all = $derived(refs.list);
 const shown = $derived(search ? matching(all, search) : all);
 
 function goTo(refNameOrOid: string) {
-	onrefnavigate?.(refNameOrOid);
+	onrefnavigate(refNameOrOid);
 }
 
 function focusSearch() {

@@ -12,7 +12,7 @@ interface Props {
 	 *  another block or nothing changed. */
 	change: number | null;
 	changes: RenderedChanges;
-	oncontextmenu?: (event: MouseEvent, source: BlockSource) => void;
+	oncontextmenu: (event: MouseEvent, source: BlockSource) => void;
 }
 
 let { block, change, changes, oncontextmenu }: Props = $props();
@@ -20,9 +20,7 @@ let { block, change, changes, oncontextmenu }: Props = $props();
 // A block is prose, not a control, so its context menu is a shortcut: the
 // keyboard reaches the same lines' history through the source view.
 function sourceMenu(node: HTMLElement) {
-	return on(node, "contextmenu", (event) =>
-		oncontextmenu?.(event, block.source),
-	);
+	return on(node, "contextmenu", (event) => oncontextmenu(event, block.source));
 }
 </script>
 

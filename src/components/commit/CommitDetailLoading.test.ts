@@ -8,12 +8,20 @@ import {
 } from "../../lib/machines/machine-connections.svelte.js";
 import CommitDetailLoading from "./CommitDetailLoading.svelte";
 
-const OID = "abc123def4567890";
+/** A commit whose place in the graph is not known. */
+const pending = {
+	oid: "abc123def4567890",
+	onclose: () => {},
+	nav: null,
+	onnavigate: () => {},
+	pagerKeys: true,
+	awaiting: null,
+};
 
 describe("CommitDetailLoading", () => {
 	it("names the commit it is loading by its short id", () => {
 		render(CommitDetailLoading, {
-			props: { oid: OID, onclose: () => {} },
+			props: pending,
 		});
 
 		expect(screen.getByRole("status")).toHaveTextContent(
@@ -36,7 +44,7 @@ describe("CommitDetailLoading", () => {
 				needs_a_change: needsAChange,
 			});
 			render(CommitDetailLoading, {
-				props: { oid: OID, onclose: () => {}, awaiting: "delta" },
+				props: { ...pending, awaiting: "delta" },
 				context: new Map<symbol, unknown>([[MACHINE_CONNECTIONS, connections]]),
 			});
 			flushSync();
@@ -64,7 +72,7 @@ describe("CommitDetailLoading", () => {
 
 	it("draws no mark while it is loading", () => {
 		render(CommitDetailLoading, {
-			props: { oid: OID, onclose: () => {} },
+			props: pending,
 		});
 
 		expect(

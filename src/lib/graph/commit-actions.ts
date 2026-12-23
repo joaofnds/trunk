@@ -75,14 +75,14 @@ export async function cherryPick(path: string, commit: Commit): Promise<void> {
 export async function revertCommit(
 	path: string,
 	commit: Commit,
-	openMessageEditor: OpenMessageEditor | undefined,
+	openMessageEditor: OpenMessageEditor,
 ): Promise<void> {
 	try {
 		const begun = await safeInvoke("revert_commit_begin", {
 			path,
 			oid: commit.oid,
 		});
-		const message = await openMessageEditor?.(
+		const message = await openMessageEditor(
 			begun.message ?? "",
 			"Revert commit message",
 		);

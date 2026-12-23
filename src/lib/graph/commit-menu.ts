@@ -38,8 +38,8 @@ export interface CommitMenuView {
 	readonly inReview: (oid: string) => boolean;
 	readonly rangeBase: RangeBase;
 	readonly compare: (base: string, target: string) => void;
-	readonly openMessageEditor?: OpenMessageEditor;
-	readonly openRebaseEditor?: (target: RebasePreviewTarget) => void;
+	readonly openMessageEditor: OpenMessageEditor;
+	readonly openRebaseEditor: (target: RebasePreviewTarget) => void;
 	readonly ask: (form: FormRequest) => void;
 }
 
@@ -121,7 +121,7 @@ function moveBranchGroup(
 			// git would silently move the checked-out branch onto it. From a merge,
 			// the range holds that merge, which the backend refuses.
 			enabled: commit.in_head_chain && !commit.is_merge,
-			action: () => openRebaseEditor?.({ kind: "commit", oid: commit.oid }),
+			action: () => openRebaseEditor({ kind: "commit", oid: commit.oid }),
 		},
 	];
 }

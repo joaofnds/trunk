@@ -1,8 +1,8 @@
 <script lang="ts">
 import { untrack } from "svelte";
 import CommitGraph from "../../components/graph/CommitGraph.svelte";
-import { createRemoteState } from "../../lib/remote/remote-state.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
+import { graphOf } from "./graph-props.js";
 
 let {
 	refreshSignal = 0,
@@ -23,7 +23,7 @@ let {
 	withWip?: boolean;
 	onconsumed?: (generation: number) => void;
 } = $props();
-const remoteState = createRemoteState();
+const graph = graphOf("/repo");
 let commandGeneration = $state(0);
 let consumedRefreshSignal = $state(0);
 let wipCount = $state(untrack(() => (withWip ? 1 : 0)));
@@ -49,10 +49,7 @@ let wipCount = $state(untrack(() => (withWip ? 1 : 0)));
 
 {#if visible}
 	<CommitGraph
-		repoPath="/repo"
-		{remoteState}
-		tabActive={true}
-		commentTallies={new Map()}
+		{...graph}
 		refreshSignal={refreshSignal +
 			(commandTarget === "graph" ? commandGeneration : 0)}
 		wipRefreshSignal={wipRefreshSignal +

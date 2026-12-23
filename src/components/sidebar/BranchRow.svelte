@@ -10,34 +10,34 @@ import VisibilityIcon from "./VisibilityIcon.svelte";
 
 interface Props {
 	name: string;
-	kind?: "branch" | "tag";
-	isHead?: boolean;
-	isLoading?: boolean;
+	kind: "branch" | "tag";
+	isHead: boolean;
+	isLoading: boolean;
 	/** Whether checking it out was refused to keep uncommitted changes. */
 	refused?: boolean;
 	ahead?: number;
 	behind?: number;
-	onclick?: () => void;
+	onclick: () => void;
 	ondblclick?: () => void;
-	oncontextmenu?: (e: MouseEvent) => void;
+	oncontextmenu: (e: MouseEvent) => void;
 	/** Whether this ref is hidden from the graph. */
-	hidden?: boolean;
+	hidden: boolean;
 	/** Omitted by a row that cannot be hidden, such as HEAD's own branch. */
 	ontogglevisibility?: () => void;
 }
 
 let {
 	name,
-	kind = "branch",
-	isHead = false,
-	isLoading = false,
+	kind,
+	isHead,
+	isLoading,
 	refused = false,
 	ahead = 0,
 	behind = 0,
 	onclick,
 	ondblclick,
 	oncontextmenu,
-	hidden = false,
+	hidden,
 	ontogglevisibility,
 }: Props = $props();
 
@@ -51,8 +51,6 @@ function rowTone(): RowTone {
 let tone = $derived(rowTone());
 
 function openMenu(e: MouseEvent) {
-	if (!oncontextmenu) return;
-
 	e.preventDefault();
 	oncontextmenu(e);
 }
@@ -80,7 +78,7 @@ function openMenu(e: MouseEvent) {
 		{tone}
 		reveal={hidden ? "always" : "hover"}
 		aria-label={name}
-		onclick={() => onclick?.()}
+		onclick={() => onclick()}
 		ondblclick={() => ondblclick?.()}
 		oncontextmenu={openMenu}
 		actions={ontogglevisibility ? eye : undefined}

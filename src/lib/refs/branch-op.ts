@@ -13,7 +13,7 @@ export async function mergeBranch({
 }: {
 	repoPath: string;
 	branch: string;
-	openMessageEditor?: (
+	openMessageEditor: (
 		defaultValue: string,
 		title: string,
 	) => Promise<string | null>;
@@ -26,7 +26,7 @@ export async function mergeBranch({
 		});
 
 		if (result.kind === "ready") {
-			const msg = await openMessageEditor?.(
+			const msg = await openMessageEditor(
 				result.message,
 				"Merge commit message",
 			);

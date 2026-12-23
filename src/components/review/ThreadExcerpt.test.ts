@@ -24,7 +24,7 @@ const comment: Thread = aThread({
 });
 
 function renderExcerpt({ thread = comment, dimmed = false } = {}) {
-	return render(ThreadExcerpt, { props: { thread, dimmed } });
+	return render(ThreadExcerpt, { props: { thread, dimmed, open: false } });
 }
 
 function linesOf(count: number): string[] {

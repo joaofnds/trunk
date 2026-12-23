@@ -25,26 +25,26 @@ import UncommittedSummary from "./UncommittedSummary.svelte";
 
 interface Props {
 	commit: GraphCommit;
-	onselect?: (oid: string, mods?: SelectModifiers) => void;
-	oncontextmenu?: (e: MouseEvent, commit: GraphCommit) => void;
-	onenter?: () => void;
-	onleave?: () => void;
-	onfocus?: () => void;
+	onselect: (oid: string, mods?: SelectModifiers) => void;
+	oncontextmenu: (e: MouseEvent, commit: GraphCommit) => void;
+	onenter: () => void;
+	onleave: () => void;
+	onfocus: () => void;
 	columnVisibility: ColumnVisibility;
-	selected?: boolean;
+	selected: boolean;
 	/** True when this row's OID is in the search results */
-	isSearchMatch?: boolean;
+	isSearchMatch: boolean;
 	/** True when this row is the current navigated match */
-	isCurrentMatch?: boolean;
+	isCurrentMatch: boolean;
 	/** True when any search is active (for dimming non-matches) */
-	isSearchActive?: boolean;
+	isSearchActive: boolean;
 	/** True when this commit is in the active review session */
-	inSession?: boolean;
+	inSession: boolean;
 	/** True when this commit is the transient range-base highlight */
-	isPendingBase?: boolean;
+	isPendingBase: boolean;
 	/** Review-comment count anchored to this commit (line comments + notes).
 	 *  Parent zeroes it to enforce the toggle/active gate; badge self-hides at 0. */
-	commentTally?: ReviewTally | null;
+	commentTally: ReviewTally | null;
 	/** The commit draft's subject, which the WIP row shows. Only set when isWip. */
 	wipMessage?: string;
 	/** File-status breakdown for the synthetic WIP row (only set when isWip). */
@@ -53,12 +53,12 @@ interface Props {
 	 *  it asks for that field in place of selecting the row. Only set when isWip. */
 	onfocusdraftsummary?: () => void;
 	/** True while the commit draft's Summary field has the focus. */
-	draftSummaryFocused?: boolean;
+	draftSummaryFocused: boolean;
 	/** Diff size for the Diff column. `undefined` = not yet computed (placeholder);
 	 *  a present value with zeros = a real empty/binary commit. */
 	diffStat?: DiffStat;
 	/** How far the Message pan has moved the summary's text left, in px. */
-	messageScrollX?: number;
+	messageScrollX: number;
 }
 
 let {
@@ -69,19 +69,19 @@ let {
 	onleave,
 	onfocus,
 	columnVisibility,
-	selected = false,
-	isSearchMatch = false,
-	isCurrentMatch = false,
-	isSearchActive = false,
-	inSession = false,
-	isPendingBase = false,
-	commentTally = null,
+	selected,
+	isSearchMatch,
+	isCurrentMatch,
+	isSearchActive,
+	inSession,
+	isPendingBase,
+	commentTally,
 	wipMessage = "",
 	wipStats,
 	onfocusdraftsummary,
-	draftSummaryFocused = false,
+	draftSummaryFocused,
 	diffStat,
-	messageScrollX = 0,
+	messageScrollX,
 }: Props = $props();
 
 const dateLabel = $derived(
@@ -115,25 +115,25 @@ const unfilled = $derived(!selected && !isSearchMatch && !isCurrentMatch);
 	class:search-dim={isSearchActive && unfilled}
 	style:padding-inline="{TABLE_INSET_X}px"
 	onclick={(e) =>
-		onselect?.(commit.oid, {
+		onselect(commit.oid, {
 			compare: e.metaKey || e.ctrlKey,
 			range: e.shiftKey,
 		})}
 	onkeydown={(e) => {
 		if (e.key === "Enter" || e.key === " ") {
 			e.preventDefault();
-			onselect?.(commit.oid);
+			onselect(commit.oid);
 		}
 	}}
 	oncontextmenu={(e: MouseEvent) => {
-		if (oncontextmenu && !isWip) {
+		if (!isWip) {
 			e.preventDefault();
 			oncontextmenu(e, commit);
 		}
 	}}
-	onmouseenter={() => onenter?.()}
-	onmouseleave={() => onleave?.()}
-	onfocus={() => onfocus?.()}
+	onmouseenter={onenter}
+	onmouseleave={onleave}
+	{onfocus}
 >
 	<!-- Column 1: Branch/Tag refs spacer (SVG overlay handles rendering) -->
 	{#if columnVisibility.ref}

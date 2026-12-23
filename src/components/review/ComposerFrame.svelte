@@ -13,13 +13,13 @@ interface Props {
 	/** The active review's id and title, null while the host has not read them. */
 	activeReview: Pick<Review, "id" | "title"> | null;
 	activeReviewId: string | null;
-	oncopyreviewid?: (id: string) => void;
+	oncopyreviewid: (id: string) => void;
 	/** What the landing line calls the review a comment starts when none is active. */
 	newReviewName?: string;
 	placeholder: string;
 	text: string;
 	/** The action under way, absent while none is. */
-	busy?: CommentAction | null;
+	busy: CommentAction | null;
 	submitLabel: string;
 	submitDisabled: boolean;
 	onsubmit: () => void;
@@ -73,16 +73,12 @@ const landingReviewId = $derived(activeReview?.id ?? activeReviewId);
 		<p class="composer-landing">
 			Lands in
 			{#if landingReviewId}
-				{#if oncopyreviewid}
-					<Badge
-						title="Copy review ID"
-						tabindex={0}
-						onclick={() => oncopyreviewid(landingReviewId)}
-						>{landingReviewId}</Badge
-					>
-				{:else}
-					<Badge variant="label">{landingReviewId}</Badge>
-				{/if}
+				<Badge
+					title="Copy review ID"
+					tabindex={0}
+					onclick={() => oncopyreviewid(landingReviewId)}
+					>{landingReviewId}</Badge
+				>
 				{#if activeReview}
 					<span class="composer-landing-name">{reviewTitle(activeReview)}</span>
 				{/if}

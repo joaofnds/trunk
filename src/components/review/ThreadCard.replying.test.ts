@@ -6,6 +6,7 @@ import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import {
 	aLineComment,
+	keptIn,
 	showThread,
 } from "../../__tests__/helpers/thread-card.js";
 import {
@@ -147,13 +148,13 @@ describe(ThreadCard, () => {
 	describe("a draft across the card's lives", () => {
 		it("is there when the card comes back", async () => {
 			const editorSession = new ThreadEditorSession();
-			const first = showThread(aLineComment(), { editorSession });
+			const first = showThread(aLineComment(), keptIn(editorSession));
 			await writeIn("Reply", "unfinished reply");
 			await press("Edit comment");
 			await writeIn("Edit comment", "unfinished comment");
 			first.unmount();
 
-			showThread(aLineComment(), { editorSession });
+			showThread(aLineComment(), keptIn(editorSession));
 
 			expect(fieldNamed("Reply")).toHaveValue("unfinished reply");
 			expect(fieldNamed("Edit comment")).toHaveValue("unfinished comment");
@@ -161,12 +162,10 @@ describe(ThreadCard, () => {
 
 		it("stays when the reply of a card it replaced is sent", async () => {
 			const sending = host.holdNextReply("add_reply");
-			const { rerender } = showThread(aLineComment(), {
-				editorSession: new ThreadEditorSession(),
-			});
+			const { rerender } = showThread(aLineComment(), keptIn());
 			await writeIn("Reply", "reply for the first card");
 			await press("Reply");
-			await rerender({ editorSession: new ThreadEditorSession() });
+			await rerender(keptIn());
 			await writeIn("Reply", "reply for the next card");
 
 			sending.release(null);
@@ -178,16 +177,14 @@ describe(ThreadCard, () => {
 		it("can be written again once the reply it sent landed off screen", async () => {
 			const sending = host.holdNextReply("add_reply");
 			const firstSession = new ThreadEditorSession();
-			const { rerender } = showThread(aLineComment(), {
-				editorSession: firstSession,
-			});
+			const { rerender } = showThread(aLineComment(), keptIn(firstSession));
 			await writeIn("Reply", "reply for the first card");
 			await press("Reply");
-			await rerender({ editorSession: new ThreadEditorSession() });
+			await rerender(keptIn());
 			sending.release(null);
 			await repliesShown();
 
-			await rerender({ editorSession: firstSession });
+			await rerender(keptIn(firstSession));
 			await writeIn("Reply", "reply after the first");
 			await press("Reply");
 

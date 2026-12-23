@@ -12,6 +12,7 @@ export function showInputDialog(
 	render(InputDialog, {
 		props: {
 			title: "Create Branch",
+			confirmLabel: "OK",
 			fields: [
 				{
 					key: "name",

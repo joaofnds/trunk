@@ -25,10 +25,8 @@ interface GraphMenusView {
 	readonly inReview: (oid: string) => boolean;
 	readonly activeReview: () => string | null;
 	readonly compare: (base: string, target: string) => void;
-	readonly messageEditor: () => OpenMessageEditor | undefined;
-	readonly rebaseEditor: () =>
-		| ((target: RebasePreviewTarget) => void)
-		| undefined;
+	readonly messageEditor: () => OpenMessageEditor;
+	readonly rebaseEditor: () => (target: RebasePreviewTarget) => void;
 }
 
 /**

@@ -33,15 +33,12 @@ interface Props {
 	ignoreWhitespace: boolean;
 	wordWrap: boolean;
 	/** Where the document opens. Applied once per value. */
-	startAt?: ReadingAnchor | null;
-	/** Changes whenever the repository did. The rebase editor's diff passes
-	 *  none, since the commits it shows never change. */
-	refreshToken?: number;
-	composer?:
-		| (DiffComposer & { footer: Snippet<[DiffComposer["card"]]> })
-		| null;
+	startAt: ReadingAnchor | null;
+	/** Changes whenever the repository did. */
+	refreshToken: number;
+	composer: (DiffComposer & { footer: Snippet<[DiffComposer["card"]]> }) | null;
 	/** Asks for the actions on a block's source lines, from its context menu. */
-	onblockcontextmenu?: (event: MouseEvent, source: BlockSource) => void;
+	onblockcontextmenu: (event: MouseEvent, source: BlockSource) => void;
 }
 
 let {
@@ -54,9 +51,9 @@ let {
 	contextLines,
 	ignoreWhitespace,
 	wordWrap,
-	startAt = null,
-	refreshToken = 0,
-	composer = null,
+	startAt,
+	refreshToken,
+	composer,
 	onblockcontextmenu,
 }: Props = $props();
 

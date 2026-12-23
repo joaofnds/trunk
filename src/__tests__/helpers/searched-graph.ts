@@ -30,7 +30,10 @@ export class SearchedGraph {
 	readonly selections: string[] = [];
 
 	private readonly graph = openGraph(
-		{ oncommitselect: (oid) => this.selections.push(oid) },
+		{
+			oncommitnavigate: (oid) => this.selections.push(oid),
+			oncommitselect: (oid) => this.selections.push(oid),
+		},
 		{ scheduler: this.clock },
 	);
 

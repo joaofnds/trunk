@@ -1,24 +1,22 @@
-import { fireEvent, render, screen } from "@testing-library/svelte";
+import { fireEvent, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import { showBranchRow } from "../../__tests__/helpers/shown-branch-row.js";
 import { CHECKOUT_CONFLICT_MESSAGE } from "../../lib/refs/checkout.js";
-import BranchRow from "./BranchRow.svelte";
 
 const toggle = () => {};
 
 describe("BranchRow", () => {
 	it("renders branch name", () => {
-		render(BranchRow, { props: { name: "feature/login" } });
+		showBranchRow({ name: "feature/login" });
 		expect(screen.getByText("feature/login")).toBeInTheDocument();
 	});
 
 	it("calls onclick when clicked", async () => {
 		let clicks = 0;
-		render(BranchRow, {
-			props: {
-				name: "main",
-				onclick: () => {
-					clicks += 1;
-				},
+		showBranchRow({
+			name: "main",
+			onclick: () => {
+				clicks += 1;
 			},
 		});
 
@@ -28,41 +26,30 @@ describe("BranchRow", () => {
 	});
 
 	it("says why a refused checkout did not happen", () => {
-		render(BranchRow, { props: { name: "main", refused: true } });
+		showBranchRow({ name: "main", refused: true });
 		expect(screen.getByText(CHECKOUT_CONFLICT_MESSAGE)).toBeInTheDocument();
 	});
 
 	it("shows ahead count", () => {
-		render(BranchRow, { props: { name: "main", ahead: 3 } });
+		showBranchRow({ name: "main", ahead: 3 });
 		expect(screen.getByText("3")).toBeInTheDocument();
 	});
 
 	it("shows behind count", () => {
-		render(BranchRow, { props: { name: "main", behind: 2 } });
+		showBranchRow({ name: "main", behind: 2 });
 		expect(screen.getByText("2")).toBeInTheDocument();
 	});
 
 	it("does not show ahead/behind when both zero", () => {
-		const { container } = render(BranchRow, {
-			props: { name: "main", ahead: 0, behind: 0 },
-		});
-		// The ahead/behind span wrapper should not be present
-		// when both are 0 (the {#if behind > 0 || ahead > 0} guard)
-		const arrows = container.querySelectorAll("svg");
-		// No ArrowUp or ArrowDown icons rendered
-		expect(
-			Array.from(arrows).filter(
-				(svg) =>
-					svg.innerHTML.includes("ArrowUp") ||
-					svg.innerHTML.includes("ArrowDown"),
-			),
-		).toHaveLength(0);
+		const { container } = showBranchRow({ name: "main", ahead: 0, behind: 0 });
+
+		expect(container.querySelectorAll("svg")).toHaveLength(0);
 	});
 });
 
 describe("BranchRow visibility toggle", () => {
 	it("offers no toggle when the row cannot be hidden", () => {
-		render(BranchRow, { props: { name: "main", isHead: true } });
+		showBranchRow({ name: "main", isHead: true });
 		expect(
 			screen.queryByLabelText(/^(Hide|Show) main$/),
 		).not.toBeInTheDocument();
@@ -70,13 +57,11 @@ describe("BranchRow visibility toggle", () => {
 
 	it("offers to hide a visible row", async () => {
 		let toggles = 0;
-		render(BranchRow, {
-			props: {
-				name: "topic",
-				hidden: false,
-				ontogglevisibility: () => {
-					toggles += 1;
-				},
+		showBranchRow({
+			name: "topic",
+			hidden: false,
+			ontogglevisibility: () => {
+				toggles += 1;
 			},
 		});
 
@@ -86,18 +71,14 @@ describe("BranchRow visibility toggle", () => {
 	});
 
 	it("offers to show a hidden row", () => {
-		render(BranchRow, {
-			props: { name: "topic", hidden: true, ontogglevisibility: toggle },
-		});
+		showBranchRow({ name: "topic", hidden: true, ontogglevisibility: toggle });
 		expect(screen.getByLabelText("Show topic")).toBeInTheDocument();
 	});
 
 	// Acceptance #6: a hidden ref stays listed, marked as hidden, so the user can find it
 	// again to turn it back on.
 	it("keeps a hidden row listed and marks it hidden", () => {
-		render(BranchRow, {
-			props: { name: "topic", hidden: true, ontogglevisibility: toggle },
-		});
+		showBranchRow({ name: "topic", hidden: true, ontogglevisibility: toggle });
 		expect(screen.getByText("topic")).toBeInTheDocument();
 		expect(screen.getByTestId("branch-row")).toHaveAttribute(
 			"data-hidden",
@@ -108,14 +89,12 @@ describe("BranchRow visibility toggle", () => {
 	// Clicking the eye must not also navigate to the ref.
 	it("does not navigate when the toggle is clicked", async () => {
 		let clicks = 0;
-		render(BranchRow, {
-			props: {
-				name: "topic",
-				hidden: false,
-				ontogglevisibility: toggle,
-				onclick: () => {
-					clicks += 1;
-				},
+		showBranchRow({
+			name: "topic",
+			hidden: false,
+			ontogglevisibility: toggle,
+			onclick: () => {
+				clicks += 1;
 			},
 		});
 
@@ -128,12 +107,10 @@ describe("BranchRow visibility toggle", () => {
 	// menu has to be handed to it or a right-click there opens the webview's own.
 	it("opens the row's menu from a right-click on the toggle", async () => {
 		const menus: MouseEvent[] = [];
-		render(BranchRow, {
-			props: {
-				name: "topic",
-				ontogglevisibility: toggle,
-				oncontextmenu: (event) => menus.push(event),
-			},
+		showBranchRow({
+			name: "topic",
+			ontogglevisibility: toggle,
+			oncontextmenu: (event) => menus.push(event),
 		});
 
 		await fireEvent.contextMenu(screen.getByLabelText("Hide topic"));
@@ -150,9 +127,7 @@ describe("BranchRow visibility toggle", () => {
 // lays it out. The rendered box was measured in Chrome at 24x24 (was 20x12).
 describe("BranchRow visibility toggle target size", () => {
 	it("declares a 24x24 minimum on the toggle", () => {
-		render(BranchRow, {
-			props: { name: "topic", hidden: false, ontogglevisibility: toggle },
-		});
+		showBranchRow({ name: "topic", hidden: false, ontogglevisibility: toggle });
 
 		expect(screen.getByLabelText("Hide topic")).toHaveClass(
 			"min-w-target",
@@ -168,9 +143,7 @@ describe("BranchRow visibility toggle target size", () => {
 // two the row asks for.
 describe("BranchRow trailing action layout", () => {
 	it("takes no width while the row is idle", () => {
-		render(BranchRow, {
-			props: { name: "topic", hidden: false, ontogglevisibility: toggle },
-		});
+		showBranchRow({ name: "topic", hidden: false, ontogglevisibility: toggle });
 
 		expect(screen.getByLabelText("Hide topic").parentElement).toHaveClass(
 			"hidden",
@@ -182,9 +155,7 @@ describe("BranchRow trailing action layout", () => {
 	// A hidden row shows its eye permanently: that is the only marker saying the ref is
 	// hidden, so it cannot depend on the pointer being there.
 	it("stays in the row while the ref is hidden", () => {
-		render(BranchRow, {
-			props: { name: "topic", hidden: true, ontogglevisibility: toggle },
-		});
+		showBranchRow({ name: "topic", hidden: true, ontogglevisibility: toggle });
 
 		expect(screen.getByLabelText("Show topic").parentElement).not.toHaveClass(
 			"hidden",
@@ -195,7 +166,7 @@ describe("BranchRow trailing action layout", () => {
 	// so the row also carries the full name as its accessible name.
 	it("carries the full name even when it is truncated on screen", () => {
 		const long = "backup-pre-update-1.25.0-2026-08-14";
-		render(BranchRow, { props: { name: long } });
+		showBranchRow({ name: long });
 
 		expect(screen.getByRole("button", { name: long })).toBeInTheDocument();
 		expect(screen.getByText(long)).toHaveAttribute("title", long);
@@ -209,7 +180,7 @@ describe("BranchRow tone", () => {
 		["a branch being checked out", { isLoading: true }, "text-text-muted"],
 		["any other branch", {}, "text-text"],
 	])("draws %s in its own text color", (_, props, color) => {
-		render(BranchRow, { props: { name: "topic", ...props } });
+		showBranchRow({ name: "topic", ...props });
 
 		expect(
 			screen.getByRole("button", { name: "topic" }).parentElement,
@@ -225,16 +196,14 @@ describe("BranchRow trailing controls", () => {
 	}
 
 	it("renders the visibility toggle as its one trailing control", () => {
-		render(BranchRow, {
-			props: { name: "topic", hidden: true, ontogglevisibility: toggle },
-		});
+		showBranchRow({ name: "topic", hidden: true, ontogglevisibility: toggle });
 
 		expect(buttonNames()).toEqual(["topic", "Show topic"]);
 	});
 
 	// HEAD's row is passed no ontogglevisibility, so it renders no eye.
 	it("renders no trailing control on a row that has no eye", () => {
-		render(BranchRow, { props: { name: "main", isHead: true } });
+		showBranchRow({ name: "main", isHead: true });
 
 		expect(buttonNames()).toEqual(["main"]);
 	});

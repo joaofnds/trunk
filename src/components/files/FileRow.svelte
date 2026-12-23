@@ -19,30 +19,30 @@ interface Props {
 	file: FilteredFile;
 	/** `option` in a flat list, `treeitem` in a tree, whatever its depth. */
 	role: RowRole;
-	isLoading?: boolean;
+	isLoading: boolean;
 	actionLabel: string;
 	onaction: () => void;
-	onclick?: () => void;
+	onclick: () => void;
 	/** Called when its button takes the focus, which the list takes back. */
-	onfocus?: () => void;
-	oncontextmenu?: (e: MouseEvent) => void;
-	depth?: number;
-	selected?: boolean;
-	commentTally?: ReviewTally | null;
+	onfocus: () => void;
+	oncontextmenu: (e: MouseEvent) => void;
+	depth: number;
+	selected: boolean;
+	commentTally: ReviewTally | null;
 }
 
 let {
 	file,
 	role,
-	isLoading = false,
+	isLoading,
 	actionLabel,
 	onaction,
 	onclick,
 	onfocus,
 	oncontextmenu,
-	depth = 0,
-	selected = false,
-	commentTally = null,
+	depth,
+	selected,
+	commentTally,
 }: Props = $props();
 
 let badge = $derived(STATUS_BADGES[file.status] ?? UNKNOWN_STATUS_BADGE);
@@ -54,8 +54,6 @@ let badgeBg = $derived(
 );
 
 function openMenu(e: MouseEvent) {
-	if (!oncontextmenu) return;
-
 	e.preventDefault();
 	oncontextmenu(e);
 }
@@ -88,8 +86,8 @@ function openMenu(e: MouseEvent) {
 	tabindex={-1}
 	aria-level={role === "treeitem" ? depth + 1 : undefined}
 	aria-description={role === "treeitem" ? file.path : undefined}
-	onclick={() => onclick?.()}
-	onfocus={() => onfocus?.()}
+	onclick={() => onclick()}
+	onfocus={() => onfocus()}
 	oncontextmenu={openMenu}
 	actions={!isLoading && actionLabel ? action : undefined}
 >

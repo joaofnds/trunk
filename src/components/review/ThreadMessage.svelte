@@ -13,19 +13,13 @@ interface Props {
 	channel: Channel;
 	createdAt: number;
 	/** Held in the review's batch, which the agent cannot read until it is sent. */
-	pending?: boolean;
+	pending: boolean;
 	/** Controls drawn at the end of the author line, such as edit and delete. */
-	actions?: Snippet;
+	actions: Snippet;
 	children: Snippet;
 }
 
-let {
-	channel,
-	createdAt,
-	pending = false,
-	actions,
-	children,
-}: Props = $props();
+let { channel, createdAt, pending, actions, children }: Props = $props();
 </script>
 
 <div
@@ -40,11 +34,9 @@ let {
 				<StatePill state="pending" />
 			{/if}
 			<span class="flex-1"></span>
-			{#if actions}
-				<span class="thread-message-actions flex items-center gap-2">
-					{@render actions()}
-				</span>
-			{/if}
+			<span class="thread-message-actions flex items-center gap-2">
+				{@render actions()}
+			</span>
 		</div>
 		{@render children()}
 	</div>

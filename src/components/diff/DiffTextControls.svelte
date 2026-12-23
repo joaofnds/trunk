@@ -7,7 +7,6 @@ interface Props {
 	showInvisibles: boolean;
 	wordWrap: boolean;
 	fixedPitch: boolean;
-	renderedActive?: boolean;
 	onshowinvisibleschange: (show: boolean) => void;
 	onwordwrapchange: (wrap: boolean) => void;
 }
@@ -16,7 +15,6 @@ let {
 	showInvisibles,
 	wordWrap,
 	fixedPitch,
-	renderedActive = false,
 	onshowinvisibleschange,
 	onwordwrapchange,
 }: Props = $props();
@@ -28,10 +26,7 @@ let {
 	variant="ghost"
 	aria-label="Show invisible characters"
 	aria-pressed={showInvisibles}
-	disabled={renderedActive}
-	title={renderedActive
-		? "Invisible characters aren't rendered in preview"
-		: "Show invisible characters"}
+	title="Show invisible characters"
 	onclick={() => onshowinvisibleschange(!showInvisibles)}
 	><Pilcrow size={14} /></Button
 >

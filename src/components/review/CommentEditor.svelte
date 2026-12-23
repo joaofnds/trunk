@@ -24,7 +24,7 @@ interface Props {
 	submitDisabled: boolean;
 	/** The action under way, absent while none is: that action turns its
 	 *  spinner, the others are unavailable, and the text holds still. */
-	busy?: CommentAction | null;
+	busy: CommentAction | null;
 	onsubmit: () => void;
 	/** Holds the comment in a new batch rather than sending it, offered beside
 	 *  submit while the review holds no batch. */
@@ -50,7 +50,7 @@ let {
 	placeholder,
 	submitLabel,
 	submitDisabled,
-	busy = null,
+	busy,
 	onsubmit,
 	onhold,
 	oncancel,

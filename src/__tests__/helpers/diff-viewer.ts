@@ -7,6 +7,7 @@ import { ThreadFolds } from "../../lib/review/thread-folds.svelte.js";
 import { FakeHunkCommands } from "./fake-hunk-commands.js";
 import { FakeSelectedLines } from "./fake-selected-lines.js";
 import { restoreLayout, stubLayout } from "./layout-stub.js";
+import { nothingDrawn } from "./nothing-drawn.js";
 import { repliesShown } from "./replies-shown.js";
 import { commentingDiff } from "./review-props.js";
 
@@ -46,6 +47,19 @@ export function diffViewerProps(
 		repoPath: "/repo",
 		oncommentfullfile: () => {},
 		onignorewhitespacechange: () => {},
+		children: nothingDrawn,
+		openAt: null,
+		emptyCommit: false,
+		payloadStale: false,
+		superseded: false,
+		loadError: null,
+		viewComments: [],
+		composer: null,
+		onextendcomment: () => {},
+		linesHistory: () => null,
+		onblockcontextmenu: () => {},
+		blame: null,
+		refreshToken: 0,
 		...overrides,
 	};
 }

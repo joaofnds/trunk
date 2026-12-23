@@ -13,11 +13,10 @@ import {
 	restoreDomPolyfills,
 } from "../../../tests/app/harness/dom.js";
 import { makeCommit, makeRef } from "../../__tests__/helpers/factories.js";
+import { graphOf, showingCommit } from "../../__tests__/helpers/graph-props.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { noReviewCounts } from "../../__tests__/helpers/review-props.js";
 import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
 import type { GraphResponse } from "../../lib/command-replies.js";
-import { createRemoteState } from "../../lib/remote/remote-state.svelte.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
 import CommitGraph from "./CommitGraph.svelte";
 
@@ -59,11 +58,7 @@ function mountGraph(
 ) {
 	return render(CommitGraph, {
 		props: {
-			...noReviewCounts(),
-			repoPath: "/repo",
-			remoteState: createRemoteState(),
-			tabActive: true,
-			refreshSignal: 0,
+			...graphOf("/repo"),
 			cachedGraphRevision,
 			...gates,
 		},
@@ -89,11 +84,7 @@ describe("CommitGraph before its first page", () => {
 		host.seedGraph(graph(5));
 		const view = render(CommitGraph, {
 			props: {
-				...noReviewCounts(),
-				repoPath: "/repo",
-				remoteState: createRemoteState(),
-				tabActive: true,
-				refreshSignal: 0,
+				...graphOf("/repo"),
 				cachedGraphRevision: 5,
 				wipCount: 2,
 				visibilityResolved: false,
@@ -233,7 +224,7 @@ describe("CommitGraph automatic ref updates", () => {
 			expect(screen.getAllByTestId("diff-stat-bar").length).toBeGreaterThan(0),
 		);
 		const secondStats = host.holdNextReply("get_commit_stats");
-		await view.rerender({ selectedCommitOid: "oid-250" });
+		await view.rerender(showingCommit("oid-250"));
 		await view.component.scrollToOid("oid-250");
 		vi.advanceTimersToNextFrame();
 		await tick();

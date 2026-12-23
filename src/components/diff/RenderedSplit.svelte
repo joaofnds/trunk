@@ -15,7 +15,7 @@ interface Props {
 	/** Pans every column of the document as one. */
 	pansTogether: ReturnType<typeof createHorizontalScrollSync>;
 	changes: RenderedChanges;
-	onblockcontextmenu?: (event: MouseEvent, source: BlockSource) => void;
+	onblockcontextmenu: (event: MouseEvent, source: BlockSource) => void;
 }
 
 let {

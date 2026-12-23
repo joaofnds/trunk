@@ -24,8 +24,8 @@ interface Props {
 	actionLabel: string;
 	loadingFiles?: ReadonlySet<string>;
 	onfileaction: (path: FileKey) => void;
-	onfileclick?: (path: FileKey) => void;
-	onfilecontextmenu?: (
+	onfileclick: (path: FileKey) => void;
+	onfilecontextmenu: (
 		anchor: DOMRect | undefined,
 		path: FileKey,
 		status: FileStatus,
@@ -35,7 +35,7 @@ interface Props {
 		anchor: DOMRect | undefined,
 		dirPath: FileKey,
 	) => void;
-	selectedPath?: string | null;
+	selectedPath: string | null;
 	/** path → review-comment count for this list's OID. Empty (default) hides
 	 *  all badges, which is how the toggle/active gate reaches the rows. */
 	commentTallies?: TallyMap;
@@ -53,7 +53,7 @@ let {
 	onfilecontextmenu,
 	ondirectoryaction,
 	ondirectorycontextmenu,
-	selectedPath = null,
+	selectedPath,
 	commentTallies,
 }: Props = $props();
 
@@ -155,7 +155,7 @@ function handleKeydown(e: KeyboardEvent) {
 	if (fromRow) takeFocus();
 	inSight.reveal(cursor.index);
 	const moves = e.key === "ArrowDown" || e.key === "ArrowUp";
-	if (moves && cursor.row?.type === "file") onfileclick?.(cursor.row.node.path);
+	if (moves && cursor.row?.type === "file") onfileclick(cursor.row.node.path);
 }
 
 function press(e: KeyboardEvent, row: FlatRow) {
@@ -177,7 +177,7 @@ function press(e: KeyboardEvent, row: FlatRow) {
 			break;
 		case "Enter":
 			if (directory) toggle(directory.node);
-			else onfileclick?.(row.node.path);
+			else onfileclick(row.node.path);
 			break;
 		case " ":
 			if (!directory) return;
@@ -195,10 +195,10 @@ function openMenu(e: KeyboardEvent, row: FlatRow) {
 	const anchor = list
 		?.querySelector('[aria-selected="true"]')
 		?.getBoundingClientRect();
-	if (row.type === "file" && onfilecontextmenu) {
+	if (row.type === "file") {
 		e.preventDefault();
 		onfilecontextmenu(anchor, row.node.path, row.node.file);
-	} else if (row.type === "directory" && ondirectorycontextmenu) {
+	} else if (ondirectorycontextmenu) {
 		e.preventDefault();
 		ondirectorycontextmenu(anchor, row.node.path);
 	}
@@ -239,12 +239,11 @@ function openMenu(e: KeyboardEvent, row: FlatRow) {
 				onaction={() => onfileaction(row.node.path)}
 				onclick={() => {
 					cursor.place(i);
-					onfileclick?.(row.node.path);
+					onfileclick(row.node.path);
 				}}
 				onfocus={takeFocus}
-				oncontextmenu={onfilecontextmenu
-					? () => onfilecontextmenu(undefined, row.node.path, row.node.file)
-					: undefined}
+				oncontextmenu={() =>
+					onfilecontextmenu(undefined, row.node.path, row.node.file)}
 				depth={treeMode ? row.depth : 0}
 				selected={isMarked(i, row)}
 				commentTally={commentTallies?.get(row.node.path) ?? null}

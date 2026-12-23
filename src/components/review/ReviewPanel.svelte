@@ -60,11 +60,11 @@ interface Props {
 	onopenfile: (filePath: string) => void;
 	/** The branch checked out, or null while HEAD is detached. Uncommitted work
 	 *  and threads on current files belong to it. */
-	headBranch?: string | null;
+	headBranch: string | null;
 	/** Which threads the app shows, shared with the diff and the graph. */
 	threadFilter: ThreadFilter;
 	onthreadfilterchange: (filter: ThreadFilter) => void;
-	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
+	editorSessionForThread: (thread: Thread) => ThreadEditorSession;
 	editorNoteSessionFor: (
 		reviewId: string | null,
 		surface: string,
@@ -72,11 +72,11 @@ interface Props {
 	/** Whether this panel answers the keys. Every tab keeps its own mounted. */
 	keysActive: boolean;
 	/** Whether this is the tab in front, where a diff can cover the panel. */
-	tabActive?: boolean;
+	tabActive: boolean;
 	/** False while a diff that a jump opened covers the panel. */
 	shown: boolean;
 	/** The list of reviews beside the panel, which leaves the keys to it. */
-	reviewList?: HTMLElement | null;
+	reviewList: HTMLElement | null;
 	/** Whether the app's window has the focus. A reply on screen in a window the
 	 *  user is not looking at stays unread. */
 	windowFocused: boolean;
@@ -90,15 +90,15 @@ let {
 	onJumpToCommit,
 	oncommentonfile,
 	onopenfile,
-	headBranch = null,
+	headBranch,
 	threadFilter,
 	onthreadfilterchange,
 	editorSessionForThread,
 	editorNoteSessionFor,
 	keysActive,
-	tabActive = true,
+	tabActive,
 	shown,
-	reviewList = null,
+	reviewList,
 	windowFocused,
 }: Props = $props();
 

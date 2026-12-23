@@ -38,6 +38,16 @@ export function showCommitRow(
 		onenter: () => asked.push("enter"),
 		onleave: () => asked.push("leave"),
 		onfocusdraftsummary: () => asked.push("edit the draft"),
+		onfocus: () => {},
+		selected: false,
+		isSearchMatch: false,
+		isCurrentMatch: false,
+		isSearchActive: false,
+		inSession: false,
+		isPendingBase: false,
+		commentTally: null,
+		draftSummaryFocused: false,
+		messageScrollX: 0,
 		...props,
 	});
 

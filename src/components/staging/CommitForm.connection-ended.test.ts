@@ -19,7 +19,7 @@ import {
 	MACHINE_CONNECTIONS,
 	MachineConnections,
 } from "../../lib/machines/machine-connections.svelte.js";
-import type { CommitFormSession } from "../../lib/staging/commit-form-session.svelte.js";
+import { CommitFormSession } from "../../lib/staging/commit-form-session.svelte.js";
 import CommitForm from "./CommitForm.svelte";
 
 describe(CommitForm, () => {
@@ -42,7 +42,7 @@ describe(CommitForm, () => {
 			);
 		});
 
-		function showOnDelta(session?: CommitFormSession) {
+		function showOnDelta(session = new CommitFormSession()) {
 			return showCommitForm(
 				{ repoPath: ON_DELTA, session },
 				new Map([[MACHINE_CONNECTIONS, connections]]),

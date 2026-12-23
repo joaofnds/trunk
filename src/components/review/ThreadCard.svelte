@@ -38,10 +38,10 @@ interface Props {
 	ondelete: (id: string) => void;
 	// When true (default) confirm before deleting (mirrors the panel); when false
 	// delete immediately (inline hosts).
-	confirmDelete?: boolean;
+	confirmDelete: boolean;
 	// "panel" (default) for the center-pane review panel; "inline" for diff /
 	// commit-detail hosts, the compact card with no excerpt.
-	variant?: "panel" | "inline";
+	variant: "panel" | "inline";
 	virtualized?: boolean;
 	rangeAttached?: boolean;
 	split?: boolean;
@@ -59,7 +59,6 @@ interface Props {
 	// Whether the focused card draws the cursor, which only the keys need.
 	cursorShown?: boolean;
 	onfocusrequest?: () => void;
-	editorSession?: ThreadEditorSession;
 	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
 	// The panel marks a thread whose agent answer the user has not been shown.
 	unread?: boolean;
@@ -72,8 +71,8 @@ let {
 	repoPath,
 	onedit,
 	ondelete,
-	confirmDelete = true,
-	variant = "panel",
+	confirmDelete,
+	variant,
 	virtualized = false,
 	rangeAttached = false,
 	split = false,
@@ -85,7 +84,6 @@ let {
 	focused = false,
 	cursorShown = false,
 	onfocusrequest,
-	editorSession,
 	editorSessionForThread,
 	unread = false,
 	folds = new ThreadFolds(),
@@ -99,7 +97,7 @@ const visibility = $derived(variant === "panel" ? panelVisibility : undefined);
 
 const fallbackEditorSession = new ThreadEditorSession();
 const editor = $derived(
-	editorSessionForThread?.(thread) ?? editorSession ?? fallbackEditorSession,
+	editorSessionForThread?.(thread) ?? fallbackEditorSession,
 );
 let collapsed = $derived(searchQuery ? false : folds.isCollapsed(thread));
 

@@ -11,10 +11,10 @@ interface Props {
 	/** The code it shows is gone or has changed, so it recedes. */
 	dimmed: boolean;
 	/** Whether a long excerpt shows every line. */
-	open?: boolean;
+	open: boolean;
 }
 
-let { thread, dimmed, open = $bindable(false) }: Props = $props();
+let { thread, dimmed, open = $bindable() }: Props = $props();
 
 const CAP = 10;
 const lines = $derived(threadExcerpt(thread));

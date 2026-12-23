@@ -21,6 +21,8 @@ export function showFileList(
 			actionLabel: "+",
 			onfileaction: (path) => asked.push(`stage ${path}`),
 			onfileclick: (path) => asked.push(`open ${path}`),
+			onfilecontextmenu: (_, path) => asked.push(`menu ${path}`),
+			selectedPath: null,
 			...props,
 		},
 	});

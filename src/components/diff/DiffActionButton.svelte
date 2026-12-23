@@ -22,17 +22,11 @@ interface Props {
 	action: keyof typeof icons;
 	label: string;
 	onclick: (event: MouseEvent) => void;
-	disabled?: boolean;
+	disabled: boolean;
 	disabledReason?: string;
 }
 
-let {
-	action,
-	label,
-	onclick,
-	disabled = false,
-	disabledReason,
-}: Props = $props();
+let { action, label, onclick, disabled, disabledReason }: Props = $props();
 const Icon = $derived(icons[action]);
 const explainsDisabled = $derived(disabled && disabledReason !== undefined);
 const reasonId = $props.id();

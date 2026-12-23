@@ -19,7 +19,7 @@ interface Integration {
 	readonly repoPath: string;
 	/** The branch checked out, or undefined while HEAD is detached. */
 	readonly head: string | undefined;
-	readonly openMessageEditor?: OpenMessageEditor;
+	readonly openMessageEditor: OpenMessageEditor;
 	readonly onDone?: () => Promise<void> | void;
 }
 
@@ -46,10 +46,10 @@ export function integrationEntries(
 
 export function interactiveRebaseEntry(
 	{ shown, refName }: MenuRef,
-	open: ((target: RebasePreviewTarget) => void) | undefined,
+	open: (target: RebasePreviewTarget) => void,
 ): MenuAction {
 	return {
 		text: `Interactive Rebase ${shown}...`,
-		action: () => open?.({ kind: "branch", refName }),
+		action: () => open({ kind: "branch", refName }),
 	};
 }

@@ -12,18 +12,10 @@ interface Props {
 	fields: readonly FormField[];
 	onsubmit: (values: Record<string, string>) => void;
 	oncancel: () => void;
-	confirmLabel?: string;
-	cancelLabel?: string;
+	confirmLabel: string;
 }
 
-let {
-	title,
-	fields,
-	onsubmit,
-	oncancel,
-	confirmLabel = "OK",
-	cancelLabel = "Cancel",
-}: Props = $props();
+let { title, fields, onsubmit, oncancel, confirmLabel }: Props = $props();
 
 let values = $state<Record<string, string>>({});
 
@@ -107,7 +99,7 @@ registerUpdateBlocker(
 	{/each}
 
 	<div class="flex justify-end gap-2 mt-4">
-		<Button onclick={oncancel}>{cancelLabel}</Button>
+		<Button onclick={oncancel}>Cancel</Button>
 		<Button variant="primary" disabled={!canSubmit} onclick={handleSubmit}>
 			{confirmLabel}
 		</Button>

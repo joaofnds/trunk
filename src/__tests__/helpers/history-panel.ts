@@ -6,7 +6,7 @@ import type { FileHistoryVisit } from "../../lib/history/file-history-visit.svel
  *  asks to see in the graph. */
 export function showHistory(
 	visit: FileHistoryVisit,
-	uncommittedLabel?: string,
+	uncommittedLabel: string | null = null,
 ): readonly string[] {
 	const inGraph: string[] = [];
 	render(FileHistoryPanel, {
