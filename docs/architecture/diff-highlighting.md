@@ -130,7 +130,7 @@ everything after it inside out, where a full-file view is exact today.
 
 ## Measured costs
 
-All numbers from `src-tauri/benches/bench_commands.rs`, `diff_ts_large_file` group, on a
+All numbers from `src-tauri/benches/bench_commands/large_file.rs`, on a
 3,002-line TypeScript file. Benchmarks on this path are load-sensitive, so check `uptime` reads
 below 4 before trusting a run: the before column was measured 2026-08-25 at load 2.14, the
 after column 2026-08-26 at load 2.64. Both ran the same suite, the before column against the

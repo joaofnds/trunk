@@ -20,7 +20,7 @@ Within the job, the gate compares each benchmark **divided by a calibration benc
 the same workload class**, so any drift in the runner's speed between the two passes
 cancels and the code's cost is what is left.
 
-Four calibrations live in `src-tauri/benches/bench_commands.rs`:
+Four calibrations live in `src-tauri/benches/bench_commands/calibration.rs`:
 
 | Calibration | Measures | Divides |
 |---|---|---|

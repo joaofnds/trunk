@@ -138,7 +138,7 @@ describe("normalize", () => {
 	});
 
 	it("ignores lines that are not benchmark results", () => {
-		const input = `Running benches/bench_commands.rs\n${CALIBRATIONS}\n\n${bench("list_refs_inner", "500,000")}`;
+		const input = `Running benches/bench_commands/main.rs\n${CALIBRATIONS}\n\n${bench("list_refs_inner", "500,000")}`;
 
 		const output = normalize(input);
 
