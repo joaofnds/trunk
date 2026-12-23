@@ -12,24 +12,24 @@ and its `graph/` modules, plus all fifteen in `graph_input/`; §"Extraction-intr
 past 64 are sites later changes introduced, appended as they land (row 65: TRUNK-43's
 `ext_tip` in `placement.rs`; rows 66 and 67: the scan for HEAD's continuations and a stash's
 drawn parents, now in `placement/head_lane.rs` and `placement.rs`, from `68c7e75d`). `scripts/graph-mutation-sweep.py`
-carries all 67.
+carries the 50 whose site still exists, and §"Deleted anchors" keeps the other 17.
 
-**Run 2026-12-23**, all 67 rows in one run, after `bb4ac3b5` split `placement.rs` into its
-steps. Regenerate with `just graph-sweep`; the table below is that command's stdout, pasted
-unedited. No verdict differs from the rows it replaced.
+**Run 2026-12-23**, all 50 rows in one run, after `a5fe3c26d`. Regenerate with `just graph-sweep`;
+the table below is that command's stdout, pasted unedited. No verdict differs from the rows it
+replaced.
 
-**This is a dated audit, not a gate.** The measurement takes about 5 minutes and nothing runs it
+**This is a dated audit, not a gate.** The measurement takes about 4 minutes and nothing runs it
 for you. What runs in `just check` is the *alarm* — `just graph-sweep-check`, milliseconds — which
 asserts every anchor still matches its file exactly once. The alarm and the measurement are
 different things, and only the alarm is on the fast path. That split is the answer to the
 objection that killed the `cargo mutants` gate: the 15-minute job nobody fires is not what
 guards this.
 
-**Coverage: 67 of the pipeline's mutants** (139 at the 2026-08-12 enumeration, before
-TRUNK-43 added the `ext_tip` site and `68c7e75d` rows 66 and 67). 39 of `placement.rs`'s sites
-(36 from Appendix A of the milestone-5 grill, plus rows 65 to 67), all 13 of `graph.rs` and `graph/`, and all 15 of `graph_input/`. The remaining 75 are
-all in `placement.rs` and are covered by inference — caught or unviable at `0112f0a`, against an
-unchanged `test_graph.rs` — except the sites the milestone-4 extraction introduced, which
+**Coverage: 50 of the pipeline's mutants.** 22 of `placement.rs`'s sites, with its
+`placement/` modules (19 from Appendix A of the milestone-5 grill, plus rows 65 to 67), all 13 of
+`graph.rs` and `graph/`, and all 15 of `graph_input/`. The 2026-08-12 enumeration found 75 more,
+all in `placement.rs`, which are covered by inference, caught or unviable at `0112f0a` against
+an unchanged `test_graph.rs`, except the sites the milestone-4 extraction introduced, which
 §"Extraction-introduced sites" below enumerates.
 
 **"Survives" means survives the four graph suites**, not `just check`. The `0112f0a` baseline was
@@ -53,8 +53,8 @@ and an embedded newline renders as `⏎`. Rows 1-37 key to Appendix A; rows 38-6
 enumerated with `cargo mutants --list` and anchored by hand; rows past 64 are appended as
 later changes introduce sites.
 
-**41 killed, 17 survive, 9 unviable.** Every one of the 17 survivors carries a construction
-proof below. No row is open.
+**39 killed, 2 survive, 9 unviable.** Rows 7 and 19 survive, and each carries a proof below. No
+row is open.
 
 An `UNVIABLE` row is a mutant that does not compile — `Oid`, `GraphResult`, `CommitFacts` and
 `CapturedGraph` have no `Default`, and a let-chain cannot take `||`. The tool proposes them; the
@@ -72,34 +72,17 @@ honest.
 | 7 | graph/walk_order.rs | TimeHeap::below | `        nodes[a].committer_time < nodes[b].committer_time` → `        nodes[a].committer_time <= nodes[b].committer_time` | SURVIVES | 2026-12-23 |
 | 8 | placement/lanes.rs | Lanes::recolor_head_lane | `self.colors.insert(0, self.next_color);⏎        self.next_color += 1;` → `self.colors.insert(0, self.next_color);⏎        self.next_color -= 1;` | killed | 2026-12-23 |
 | 9 | placement/lanes.rs | Lanes::recolor_head_lane | `self.colors.insert(0, self.next_color);⏎        self.next_color += 1;` → `self.colors.insert(0, self.next_color);⏎        self.next_color *= 1;` | killed | 2026-12-23 |
-| 10 | placement.rs | descend/is_merge | `let is_merge = !is_stash && commit_parents.len() >= 2;` → `let is_merge = !is_stash \|\| commit_parents.len() >= 2;` | SURVIVES | 2026-12-23 |
 | 11 | placement.rs | can_inline off-chain disjunct | `\|p\| !head_chain.contains(&p) \|\| input.head_tip == Some(p)` → `\|p\| head_chain.contains(&p) \|\| input.head_tip == Some(p)` | killed | 2026-12-23 |
-| 12 | placement.rs | start_lane inline guard | `            if c >= self.lanes.width() {` → `            if c < self.lanes.width() {` | killed | 2026-12-23 |
-| 13 | placement.rs | start_lane inline resize | `self.lanes.widen_to(c + 1);` → `self.lanes.widen_to(c - 1);` | SURVIVES | 2026-12-23 |
-| 14 | placement.rs | start_lane inline resize | `self.lanes.widen_to(c + 1);` → `self.lanes.widen_to(c * 1);` | SURVIVES | 2026-12-23 |
-| 15 | placement.rs | place resize | `        if col >= self.lanes.width() {⏎            self.lanes.widen_to(col + 1);⏎        }` → `        if col >= self.lanes.width() {⏎            self.lanes.widen_to(col - 1);⏎        }` | SURVIVES | 2026-12-23 |
-| 16 | placement.rs | place resize | `        if col >= self.lanes.width() {⏎            self.lanes.widen_to(col + 1);⏎        }` → `        if col >= self.lanes.width() {⏎            self.lanes.widen_to(col * 1);⏎        }` | SURVIVES | 2026-12-23 |
 | 17 | placement.rs | place/is_branch_tip | `is_root_commit \|\| self.lanes.is_free(col);` → `is_root_commit && self.lanes.is_free(col);` | killed | 2026-12-23 |
 | 18 | placement/lanes.rs | Lanes::edges_beside | `let edge_type = if other_col < col {` → `let edge_type = if other_col == col {` | killed | 2026-12-23 |
 | 19 | placement/lanes.rs | Lanes::edges_beside | `let edge_type = if other_col < col {` → `let edge_type = if other_col <= col {` | SURVIVES | 2026-12-23 |
 | 20 | placement.rs | continue_lane same column | `if existing_col == col =>` → `if existing_col != col =>` | killed | 2026-12-23 |
-| 21 | placement.rs | continue_lane unclaimed-parent guard | `                if col >= self.lanes.width() {` → `                if col < self.lanes.width() {` | killed | 2026-12-23 |
-| 22 | placement.rs | continue_lane unclaimed-parent resize | `                    self.lanes.widen_to(col + 1);` → `                    self.lanes.widen_to(col - 1);` | SURVIVES | 2026-12-23 |
-| 23 | placement.rs | continue_lane unclaimed-parent resize | `                    self.lanes.widen_to(col + 1);` → `                    self.lanes.widen_to(col * 1);` | SURVIVES | 2026-12-23 |
 | 24 | placement.rs | min_col | `usize::from(!self.head_chain.is_empty())` → `usize::from(self.head_chain.is_empty())` | killed | 2026-12-23 |
 | 25 | placement/lanes.rs | Lanes::open_lane | `self.colors.insert(col, self.next_color);⏎        self.next_color += 1;` → `self.colors.insert(col, self.next_color);⏎        self.next_color *= 1;` | killed | 2026-12-23 |
-| 26 | placement.rs | parent_edge_type merge ladder | `        if parent_col < col {` → `        if parent_col == col {` | killed | 2026-12-23 |
-| 27 | placement.rs | parent_edge_type merge ladder | `        if parent_col < col {` → `        if parent_col > col {` | killed | 2026-12-23 |
-| 28 | placement.rs | parent_edge_type merge ladder | `        if parent_col < col {` → `        if parent_col <= col {` | killed | 2026-12-23 |
-| 29 | placement.rs | parent_edge_type merge ladder | `        } else if parent_col > col {` → `        } else if parent_col >= col {` | killed | 2026-12-23 |
-| 30 | placement.rs | parent_edge_type non-merge ladder | `    } else if parent_col < col {` → `    } else if parent_col == col {` | SURVIVES | 2026-12-23 |
-| 31 | placement.rs | parent_edge_type non-merge ladder | `    } else if parent_col < col {` → `    } else if parent_col > col {` | SURVIVES | 2026-12-23 |
-| 32 | placement.rs | parent_edge_type non-merge ladder | `    } else if parent_col < col {` → `    } else if parent_col <= col {` | SURVIVES | 2026-12-23 |
-| 33 | placement.rs | parent_edge_type non-merge ladder | `} else if parent_col > col {⏎        EdgeType::ForkRight` → `} else if parent_col == col {⏎        EdgeType::ForkRight` | SURVIVES | 2026-12-23 |
-| 34 | placement.rs | parent_edge_type non-merge ladder | `} else if parent_col > col {⏎        EdgeType::ForkRight` → `} else if parent_col < col {⏎        EdgeType::ForkRight` | SURVIVES | 2026-12-23 |
-| 35 | placement.rs | parent_edge_type non-merge ladder | `} else if parent_col > col {⏎        EdgeType::ForkRight` → `} else if parent_col >= col {⏎        EdgeType::ForkRight` | SURVIVES | 2026-12-23 |
-| 36 | placement.rs | descend root cleanup | `if parents.is_empty() && !col_reoccupied {` → `if parents.is_empty() \|\| !col_reoccupied {` | SURVIVES | 2026-12-23 |
-| 37 | placement.rs | descend root cleanup | `if parents.is_empty() && !col_reoccupied {` → `if parents.is_empty() && col_reoccupied {` | SURVIVES | 2026-12-23 |
+| 26 | placement.rs | merge_edge_type | `    if parent_col < col {` → `    if parent_col == col {` | killed | 2026-12-23 |
+| 27 | placement.rs | merge_edge_type | `    if parent_col < col {` → `    if parent_col > col {` | killed | 2026-12-23 |
+| 28 | placement.rs | merge_edge_type | `    if parent_col < col {` → `    if parent_col <= col {` | killed | 2026-12-23 |
+| 29 | placement.rs | merge_edge_type | `    } else if parent_col > col {` → `    } else if parent_col >= col {` | killed | 2026-12-23 |
 | 38 | graph.rs | tracked_upstream_oid | `fn tracked_upstream_oid(repo: &git2::Repository) -> Option<git2::Oid> {` → `fn tracked_upstream_oid(repo: &git2::Repository) -> Option<git2::Oid> {⏎    if true {⏎        return None;⏎    }` | killed | 2026-12-23 |
 | 39 | graph.rs | tracked_upstream_oid | `fn tracked_upstream_oid(repo: &git2::Repository) -> Option<git2::Oid> {` → `fn tracked_upstream_oid(repo: &git2::Repository) -> Option<git2::Oid> {⏎    if true {⏎        return Some(Default::default());⏎    }` | UNVIABLE | 2026-12-23 |
 | 40 | graph.rs | tracked_upstream_oid | `    if !head.is_branch() {` → `    if head.is_branch() {` | killed | 2026-12-23 |
@@ -138,66 +121,44 @@ longer carries, so a row dropped from the generated table above is recorded here
 that removed the site, or the measurement is lost. Removing an anchor needs the user's direction
 (`.claude/rules/commit-graph.md`, the mutation-sweep bullet).
 
-| # | File | Symbol | Last verdict | Removed by |
-|---|---|---|---|---|
+| # | File | Symbol | Mutation | Last verdict | Removed by |
+|---|---|---|---|---|---|
+| 10 | placement.rs | descend/is_merge | `let is_merge = !is_stash && commit_parents.len() >= 2;` → `let is_merge = !is_stash \|\| commit_parents.len() >= 2;` | SURVIVES | `a5fe3c26d` |
+| 12 | placement.rs | start_lane inline guard | `            if c >= self.lanes.width() {` → `            if c < self.lanes.width() {` | killed | `a5fe3c26d` |
+| 13 | placement.rs | start_lane inline resize | `self.lanes.widen_to(c + 1);` → `self.lanes.widen_to(c - 1);` | SURVIVES | `a5fe3c26d` |
+| 14 | placement.rs | start_lane inline resize | `self.lanes.widen_to(c + 1);` → `self.lanes.widen_to(c * 1);` | SURVIVES | `a5fe3c26d` |
+| 15 | placement.rs | place resize | `        if col >= self.lanes.width() {⏎            self.lanes.widen_to(col + 1);⏎        }` → `        if col >= self.lanes.width() {⏎            self.lanes.widen_to(col - 1);⏎        }` | SURVIVES | `a5fe3c26d` |
+| 16 | placement.rs | place resize | `        if col >= self.lanes.width() {⏎            self.lanes.widen_to(col + 1);⏎        }` → `        if col >= self.lanes.width() {⏎            self.lanes.widen_to(col * 1);⏎        }` | SURVIVES | `a5fe3c26d` |
+| 21 | placement.rs | continue_lane unclaimed-parent guard | `                if col >= self.lanes.width() {` → `                if col < self.lanes.width() {` | killed | `a5fe3c26d` |
+| 22 | placement.rs | continue_lane unclaimed-parent resize | `                    self.lanes.widen_to(col + 1);` → `                    self.lanes.widen_to(col - 1);` | SURVIVES | `a5fe3c26d` |
+| 23 | placement.rs | continue_lane unclaimed-parent resize | `                    self.lanes.widen_to(col + 1);` → `                    self.lanes.widen_to(col * 1);` | SURVIVES | `a5fe3c26d` |
+| 30 | placement.rs | parent_edge_type non-merge ladder | `    } else if parent_col < col {` → `    } else if parent_col == col {` | SURVIVES | `a5fe3c26d` |
+| 31 | placement.rs | parent_edge_type non-merge ladder | `    } else if parent_col < col {` → `    } else if parent_col > col {` | SURVIVES | `a5fe3c26d` |
+| 32 | placement.rs | parent_edge_type non-merge ladder | `    } else if parent_col < col {` → `    } else if parent_col <= col {` | SURVIVES | `a5fe3c26d` |
+| 33 | placement.rs | parent_edge_type non-merge ladder | `} else if parent_col > col {⏎        EdgeType::ForkRight` → `} else if parent_col == col {⏎        EdgeType::ForkRight` | SURVIVES | `a5fe3c26d` |
+| 34 | placement.rs | parent_edge_type non-merge ladder | `} else if parent_col > col {⏎        EdgeType::ForkRight` → `} else if parent_col < col {⏎        EdgeType::ForkRight` | SURVIVES | `a5fe3c26d` |
+| 35 | placement.rs | parent_edge_type non-merge ladder | `} else if parent_col > col {⏎        EdgeType::ForkRight` → `} else if parent_col >= col {⏎        EdgeType::ForkRight` | SURVIVES | `a5fe3c26d` |
+| 36 | placement.rs | descend root cleanup | `if parents.is_empty() && !col_reoccupied {` → `if parents.is_empty() \|\| !col_reoccupied {` | SURVIVES | `a5fe3c26d` |
+| 37 | placement.rs | descend root cleanup | `if parents.is_empty() && !col_reoccupied {` → `if parents.is_empty() && col_reoccupied {` | SURVIVES | `a5fe3c26d` |
 
-None yet.
+`a5fe3c26d` removed four pieces of `placement.rs` that no input could tell from their absence. The
+construction proofs this ledger held for them are the reason, and `git show a5fe3c26d^:docs/commit-graph-mutation-ledger.md` reads
+them in full:
+
+- Rows 12 to 16 and 21 to 23, the three guards that widened `slots`. Every column that reached
+  one was already in range, so each guard was always false. Rows 12 and 21 died because they
+  inverted a guard and made it cut columns off.
+- Row 10, `is_merge` in `descend`. It was read only past the first parent, where it was always
+  true.
+- Rows 30 to 35, the edge directions for a second parent that is not a merge's. Every second
+  parent the walk draws is a merge's.
+- Rows 36 and 37, forgetting a root's colour. Whatever took the column next wrote its colour
+  before anything read it.
 
 ## Construction proofs
 
-Seventeen of the 37 Appendix A mutants survive the suite and cannot be killed by any input. The
-other twenty end killed. Rows 38 to 64 produced no survivor, so no proof below covers them.
-Row 65 (TRUNK-43's `ext_tip`) measured killed on 2026-08-30, and rows 66 and 67 on
-2026-11-18, so they need no proof either. No row is left open.
-
-### Rows 13, 14, 15, 16, 22 and 23 — the three resize guards are dead
-
-These six mutate `widen_to(x + 1)`, which resizes `slots`, into `widen_to(x - 1)` or `widen_to(x * 1)`
-at three sites in `placement.rs`: the inline branch's in `start_lane`, the one in `place`, and the
-unclaimed-parent branch's in `continue_lane`. Each site sits inside a guard of the form
-`if x >= self.lanes.width()`, and `width` is `slots.len()`.
-All three guards are permanently false, so all three bodies are unreachable. Three lemmas
-establish that.
-
-**Lemma 1. `slots.len()` never decreases.** Only two kinds of operation change its length:
-the column-0 pre-reservation `push` in `Lanes::reserve_head_lane`, and the five resizes (two in
-`find_free_column_near`, plus the three above). `slots` is private to `placement/lanes.rs`, so no
-other file changes it. Every resize is to `x + 1` under a guard proving `x >= slots.len()`. So the new length
-`x + 1` always exceeds the old one. The file contains no `truncate`, `pop`, `clear`, `drain`, or
-reassignment of the vector.
-
-**Lemma 2. `find_free_column_near` returns an index strictly inside `slots`.** It has five
-return sites. One returns `target` right after `resize(target + 1, …)`; one returns `target`
-under `slots[target].is_none()`, which would panic if `target` were out of range; one
-returns `right` right after `resize(right + 1, …)`; one returns `right` under the same kind of
-index; the last returns `left`, which is smaller than `target`, and that site is reached only when
-`right < slots.len()` held at the loop's bound check.
-
-**Lemma 3. Every value stored in `pending_parents` indexes `slots` validly.** There are
-four insert sites. The two unpaired inserts in `LaneWalk::new` insert column 0 after
-`reserve_head_lane`'s `push`, so the length is at least 1. The first paired insert inserts `col`, which the
-post-phase-1 resize has already brought into range. The second inserts a column from
-`find_free_column_near`, and the `occupy` above it indexes `slots` at that column immediately. Lemma 1 keeps every such value valid for the rest of the walk.
-
-**Post-phase-1 site, rows 15 and 16.** The value `col` comes from one of three places. From
-`pending_parents`, which lemmas 1 and 3 bound. From the `can_inline` branch, which also reads
-`pending_parents`. From `find_free_column_near`, which lemma 2 bounds.
-All three are smaller than the length, so that site's guard never fires.
-
-**Unclaimed-parent site, rows 22 and 23.** After the post-phase-1 resize, `col` is smaller than
-the length. Between there and this site the code only iterates `slots` (the `is_branch_tip`
-pass) and assigns to existing slots. Neither changes the length. So this site's guard never fires.
-
-**Inline-branch site, rows 13 and 14.** This site needs its own argument, because `can_inline`'s
-last clause, `Lanes::is_free`, explicitly admits `col >= slots.len()`. That disjunct exists to
-short-circuit before the `slots[col]` index on the same line. It is a defensive bound
-check, not a reachable state. The value `c` is a `pending_parents` value, which lemma 3
-bounds, so this site's guard never fires either.
-
-**Falsifier, run and silent.** The three resize bodies were replaced with `panic!`, and `can_inline`'s
-last clause's first disjunct with an assertion that the column was in range. All 80 tests across the four graph
-suites stayed green. That result refutes nothing and proves nothing on its own. The lemmas above
-carry the verdict.
+Rows 7 and 19 survive the suite, for the reasons below. Every other row with a verdict is
+killed, and needs no proof.
 
 ### Row 7: `<` and `<=` in the walk's time comparison differ only between same-second commits
 
@@ -209,57 +170,11 @@ The tie order is pinned outside the sweep, by the differential tests in
 `graph/tests/walk.rs`, which compare `walk_order` with libgit2's revwalk over generated histories full of
 same-second commits. Changing `<` to `<=` fails them, measured 2026-11-18.
 
-### Row 10 — `is_merge`'s `&&` and `||` agree wherever the value is read
-
-`is_merge` is written once in `placement.rs` (`let is_merge = !is_stash && …`) and read exactly
-once, by `parent_edge_type`. The call sits in
-the `else` arm of `if idx == 0`, so it runs only when `idx >= 1`. Reaching `idx >= 1` needs
-`parents.len() >= 2`. For a stash, the `parents` binding keeps only `commit_parents.first()`, so a
-stash never reaches it. For a non-stash, `parents` is the full list, so `commit_parents.len() >= 2`
-holds. Both conjuncts are therefore true wherever `is_merge` is read, and `&&` and `||` agree.
-`graph_input/hydration.rs` recomputes the flag that the goldens print, independently of this value.
-
-### Rows 30 to 35 — the non-merge fork ladder is unreachable
-
-These six mutate the `} else if parent_col < col {` and `} else if parent_col > col {` arms of
-`parent_edge_type`. Both sit in the `else` half of its `if is_merge`.
-Row 10's argument shows
-that `idx >= 1` implies `is_merge`, so that `else` half never executes. No input reaches any of
-the six. Deleting the ladder outright is a separate decision, recorded in the milestone status
-file and scheduled after milestone 6.
-
 ### Row 19 — `other_col < col` and `other_col <= col` agree
 
 The fork-out ladder (`if other_col < col`) sits inside the `slots` loop guarded by
 `other_col != col`. The
 two operators can differ only when `other_col == col`, which the guard excludes.
-
-### Row 36 — `parents.is_empty() && !col_reoccupied` and `|| !col_reoccupied` agree
-
-`col_reoccupied` starts `false` at its `let`. It is set `true` at one site, in the `idx == 0` arm. That arm runs whenever `parents` is not
-empty. So `parents.is_empty()` holds exactly when `!col_reoccupied` holds. Where `A` is equivalent
-to `!B`, the expressions `A && !B` and `A || !B` agree.
-
-### Row 37 — the root cleanup's removal is unobservable
-
-Row 36's equivalence makes the mutated guard `parents.is_empty() && col_reoccupied` read as
-`A && !A`, which is permanently false. So the mutant is exactly "the root cleanup's
-`forget_color(col)` never runs". Every read of `colors` takes the form `get(&k).unwrap_or(&d)`. Mutant and
-original can differ only where a retained key is read before something rewrites it.
-
-Consider a column that the root cleanup frees. Reallocating that column takes one of three paths.
-The phase-1 `find_free_column_near` call writes `colors` immediately after, before any read.
-The secondary-parent path likewise writes it immediately after its own call. A `pending_parents`
-column is always paired with a `slots` occupancy at one of the two paired inserts, so no
-live reservation at a freed column survives the root that freed it.
-
-One path writes no colour: the `can_inline` branch. It requires a column that is reserved and free
-at once. The unpaired-insert rule in `.claude/rules/commit-graph.md` confines that state to column
-0. At column 0 the retained value is `0`, written by `Lanes::reserve_head_lane` or `Lanes::begin_head_chain`, and every default for column 0 is also `0`. So the two agree there as well.
-
-**Falsifier, run and silent.** `placement.rs` was instrumented with a shadow map of what the root
-cleanup removed, plus a checked read at all seven read sites. The check panics if a root-freed
-colour is ever readable and differs from the default. All 81 tests stayed green.
 
 ### `head_lane_extension`'s cycle guard — unreachable, and conditionally so
 
