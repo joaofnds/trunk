@@ -8,6 +8,7 @@ import type {
 	HunkPlace,
 	SelectedLines,
 } from "../../lib/line-selection.svelte.js";
+import { plural } from "../../lib/plural.js";
 import { singleClick } from "../../lib/single-click.js";
 import DiffActionButton from "./DiffActionButton.svelte";
 import DiffActionGroup from "./DiffActionGroup.svelte";
@@ -44,7 +45,7 @@ const commentDisabledReason = $derived(
 
 function scopeLabel(count: number): string {
 	if (count === 0) return "Hunk";
-	return `${count} ${count === 1 ? "line" : "lines"}`;
+	return plural(count, "line");
 }
 
 function partLabel(lines: number): string {

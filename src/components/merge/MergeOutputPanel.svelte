@@ -9,6 +9,7 @@ import { MERGE_LINE_HEIGHT } from "../../lib/merge-line-height.js";
 import type { MergePanes } from "../../lib/merge-panes.svelte.js";
 import type { MergeResolution } from "../../lib/merge-resolution.svelte.js";
 import type { MergeRows } from "../../lib/merge-rows.svelte.js";
+import { plural } from "../../lib/plural.js";
 import Button from "../../lib/ui/Button.svelte";
 import ButtonGroup from "../../lib/ui/ButtonGroup.svelte";
 import Popover from "../../lib/ui/Popover.svelte";
@@ -92,11 +93,11 @@ function type(event: Event, start?: number) {
 {#snippet standing()}
 	{#if resolution.needsReview}
 		<span class="text-caption text-text-muted whitespace-nowrap"
-			>{unresolved} {unresolved === 1 ? "block" : "blocks"} to review</span
+			>{plural(unresolved, "block")} to review</span
 		>
 	{:else if unresolved > 0}
 		<span class="text-caption text-warning whitespace-nowrap"
-			>{unresolved} {unresolved === 1 ? "conflict" : "conflicts"} left</span
+			>{plural(unresolved, "conflict")} left</span
 		>
 	{:else if resolution.typed}
 		<span class="text-caption text-text-muted whitespace-nowrap"

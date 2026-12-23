@@ -7,6 +7,7 @@ import {
 import { CommitFormSubmission } from "../lib/commit-form-submission.js";
 import { shortcutModifier } from "../lib/keyboard.js";
 import { machineConnections } from "../lib/machine-connections.svelte.js";
+import { plural } from "../lib/plural.js";
 import { isStashing } from "../lib/stash-actions.js";
 import Button from "../lib/ui/Button.svelte";
 import Tab from "../lib/ui/Tab.svelte";
@@ -62,7 +63,7 @@ const subjectOverLimit = $derived(subjectLength > 72);
 
 const buttonLabel = $derived.by(() => {
 	if (showStagedCount && session.mode === "commit")
-		return `Commit ${stagedCount} staged ${stagedCount === 1 ? "file" : "files"}`;
+		return `Commit ${plural(stagedCount, "staged file")}`;
 
 	return MODES.find(({ mode }) => mode === session.mode)?.label;
 });

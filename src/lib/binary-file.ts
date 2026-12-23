@@ -1,6 +1,7 @@
 import type { RevSpec } from "./command-arguments.js";
 import type { FileDiff } from "./command-replies.js";
 import IMAGE_TYPES from "./image-types.json";
+import { plural } from "./plural.js";
 
 const SIZE_UNITS = ["KB", "MB", "GB", "TB"];
 
@@ -17,7 +18,7 @@ export function isImagePath(path: string): boolean {
 
 /** A size in bytes the way Finder writes one: decimal units, three digits. */
 export function formatSize(bytes: number): string {
-	if (bytes < 1000) return bytes === 1 ? "1 byte" : `${bytes} bytes`;
+	if (bytes < 1000) return plural(bytes, "byte");
 
 	let value = bytes / 1000;
 	let unit = 0;

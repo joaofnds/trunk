@@ -9,6 +9,7 @@
 import type { TrackedFile } from "../lib/command-replies.js";
 import type { TallyMap } from "../lib/comment-tallies.js";
 import { createFileFinder, type FinderPurpose } from "../lib/file-finder.js";
+import { plural } from "../lib/plural.js";
 import {
 	tallyBreakdown,
 	tallyEntries,
@@ -62,7 +63,7 @@ function rowLabel(file: TrackedFile): string {
 	const tally = commentTallies.get(file.path);
 	const count = tallyTotal(tally);
 	if (count > 0) {
-		parts.push(`${count} comment${count === 1 ? "" : "s"}`);
+		parts.push(plural(count, "comment"));
 		const breakdown = tallyBreakdown(tallyEntries(tally));
 		if (breakdown) parts.push(breakdown);
 	}

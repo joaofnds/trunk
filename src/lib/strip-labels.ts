@@ -4,6 +4,7 @@ import {
 	repositoryParts,
 	repositorySeparator,
 } from "./path.js";
+import { plural } from "./plural.js";
 import { groupName, groupOf, type TabGroup } from "./tab-strip.js";
 import type { TabInfo } from "./tab-types.js";
 
@@ -69,7 +70,7 @@ export function groupLabel(
 ): string {
 	const name = groupName(group) || "Unnamed group";
 
-	return `${name}, ${count} ${count === 1 ? "tab" : "tabs"}`;
+	return `${name}, ${plural(count, "tab")}`;
 }
 
 /** The label of each repository that shares its name with another one open. */

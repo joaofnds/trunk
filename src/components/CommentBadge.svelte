@@ -6,6 +6,7 @@
 // so it clears AAA on a selected row as well as a resting one. Hides
 // itself when the tally counts nothing, so no parent has to.
 import MessageSquare from "@lucide/svelte/icons/message-square";
+import { plural } from "../lib/plural.js";
 import {
 	tallyBreakdown,
 	tallyEntries,
@@ -23,7 +24,7 @@ const count = $derived(tallyTotal(tally));
 const pills = $derived(tallyEntries(tally));
 
 const label = $derived.by(() => {
-	const total = `${count} review ${count === 1 ? "comment" : "comments"}`;
+	const total = plural(count, "review comment");
 	const breakdown = tallyBreakdown(pills);
 	return breakdown ? `${total}, ${breakdown}` : total;
 });

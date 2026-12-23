@@ -12,6 +12,7 @@ import Trash2 from "@lucide/svelte/icons/trash-2";
 import type { Review } from "../lib/command-replies.js";
 import { errorMessage } from "../lib/error-report.js";
 import { safeInvoke } from "../lib/invoke.js";
+import { plural } from "../lib/plural.js";
 import {
 	activateReview,
 	renameReview,
@@ -86,7 +87,7 @@ function deletePrompt(review: Review): string {
 	const threads =
 		review.thread_count === 0
 			? ""
-			: ` and its ${review.thread_count} ${review.thread_count === 1 ? "thread" : "threads"}`;
+			: ` and its ${plural(review.thread_count, "thread")}`;
 	const agent = review.visible_to_agent ? " The agent loses access to it." : "";
 	return `${threads}?${agent} This can’t be undone.`;
 }

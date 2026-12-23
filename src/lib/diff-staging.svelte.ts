@@ -16,6 +16,7 @@ import {
 	STAGING,
 	UNSTAGING,
 } from "./machine-connections.svelte.js";
+import { plural } from "./plural.js";
 import { showToast } from "./toast.svelte.js";
 import type {
 	StagingAction,
@@ -175,7 +176,7 @@ export class DiffStaging {
 
 		if (unit === "lines")
 			return ask(
-				`Discard ${lines} selected ${nounOf(lines)}? This cannot be undone.`,
+				`Discard ${plural(lines, "selected line")}? This cannot be undone.`,
 				{
 					title: "Discard Lines",
 					kind: "warning",
@@ -208,10 +209,6 @@ function discarded({ path, unit }: StagingTarget, lines: number): string {
 		case "hunk":
 			return "Discarded hunk";
 		case "lines":
-			return `Discarded ${lines} ${nounOf(lines)}`;
+			return `Discarded ${plural(lines, "line")}`;
 	}
-}
-
-function nounOf(lines: number): string {
-	return lines === 1 ? "line" : "lines";
 }

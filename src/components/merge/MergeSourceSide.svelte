@@ -18,6 +18,7 @@ import {
 	type MergeSideRow,
 	type SideLine,
 } from "../../lib/merge-side-rows.js";
+import { plural } from "../../lib/plural.js";
 import Button from "../../lib/ui/Button.svelte";
 import Chip from "../../lib/ui/Chip.svelte";
 import GutterGrip from "../../lib/ui/GutterGrip.svelte";
@@ -66,7 +67,7 @@ function pressLine(line: SideLine, event: MouseEvent) {
 
 function hiddenLabel(count: number): string {
 	if (count === 0) return "hidden context on other side";
-	return `${count} hidden ${count === 1 ? "line" : "lines"}`;
+	return plural(count, "hidden line");
 }
 </script>
 

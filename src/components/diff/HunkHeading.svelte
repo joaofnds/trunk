@@ -2,6 +2,7 @@
 import ArrowUpFromLine from "@lucide/svelte/icons/arrow-up-from-line";
 import FoldVertical from "@lucide/svelte/icons/fold-vertical";
 import type { HunkContext } from "../../lib/hunk-context.svelte.js";
+import { plural } from "../../lib/plural.js";
 import Button from "../../lib/ui/Button.svelte";
 
 interface Props {
@@ -20,7 +21,7 @@ const scope = $derived(header.slice(range.length).trim());
 {#if gap && context && (gap.more || gap.shown)}
 	{@const collapse = "Collapse unchanged lines"}
 	{@const label = gap.more
-		? `Show ${gap.more} unchanged ${gap.more === 1 ? "line" : "lines"} above`
+		? `Show ${plural(gap.more, "unchanged line")} above`
 		: collapse}
 	<Button
 		size="sm"

@@ -1,5 +1,6 @@
 import { copyText } from "./clipboard.js";
 import { popupMenu } from "./native-menu.js";
+import { plural } from "./plural.js";
 import { addToGroup } from "./tab-groups.js";
 import { canMoveTab, moveTab } from "./tab-moves.js";
 import { groupName, groupOf, type TabGroup } from "./tab-strip.js";
@@ -75,5 +76,5 @@ function groupTitle(group: TabGroup, tabs: readonly TabInfo[]): string {
 	const title = `"${first?.repoName ?? ""}"`;
 	if (others === 0) return title;
 
-	return `${title} and ${others} Other ${others === 1 ? "Tab" : "Tabs"}`;
+	return `${title} and ${plural(others, "Other Tab")}`;
 }

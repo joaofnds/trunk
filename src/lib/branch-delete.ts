@@ -11,6 +11,7 @@ import {
 	MAX_PATH_CHARS,
 } from "./display-text.js";
 import { isTrunkError, safeInvoke, type TrunkError } from "./invoke.js";
+import { plural } from "./plural.js";
 import { shortOid } from "./short-oid.js";
 import { recordDeletion } from "./undo-redo.svelte.js";
 
@@ -158,8 +159,7 @@ export function deletePrompt(
 function lostText(lost: number): string {
 	if (lost === 0) return "";
 
-	const commits = lost === 1 ? "1 commit" : `${lost} commits`;
-	return ` with the ${commits} no other branch or tag contains`;
+	return ` with the ${plural(lost, "commit")} no other branch or tag contains`;
 }
 
 function riskText(risk: RemovalRisk): string {

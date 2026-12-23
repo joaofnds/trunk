@@ -2,6 +2,7 @@
 import type { Attachment } from "svelte/attachments";
 import { fly } from "svelte/transition";
 import { motionDuration } from "../lib/motion-duration.js";
+import { plural } from "../lib/plural.js";
 import { getScheduler } from "../lib/scheduler.js";
 import {
 	dismissToast,
@@ -71,7 +72,7 @@ function revealEnd() {
 		<div class="pointer-events-auto">
 			<Button size="sm" onclick={revealEnd}>
 				{earlier
-					? `${earlier} earlier notification${earlier === 1 ? "" : "s"}`
+					? plural(earlier, "earlier notification")
 					: "Latest notifications"}
 			</Button>
 		</div>

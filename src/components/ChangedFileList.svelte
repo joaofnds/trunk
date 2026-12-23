@@ -6,6 +6,7 @@ import { showFilePathMenu } from "../lib/file-menu.js";
 import { toFileStatusList } from "../lib/file-status.js";
 import { filterShortcut } from "../lib/filter-shortcut.js";
 import { createPathFilter } from "../lib/path-filter.js";
+import { plural } from "../lib/plural.js";
 import FileViewControls from "./FileViewControls.svelte";
 import ListFilter from "./ListFilter.svelte";
 import TreeFileList from "./TreeFileList.svelte";
@@ -83,12 +84,11 @@ function showContextMenu(
 			>
 				{#if open}
 					<span class="sr-only"
-						>{matches.length} of {files.length}
-						{files.length === 1 ? "file" : "files"} changed</span
+						>{matches.length} of {plural(files.length, "file")} changed</span
 					>
 					<span aria-hidden="true">{matches.length} / {files.length}</span>
 				{:else}
-					{files.length} {files.length === 1 ? "file" : "files"} changed
+					{plural(files.length, "file")} changed
 				{/if}
 			</span>
 			{#if !open && stat && (stat.insertions > 0 || stat.deletions > 0)}

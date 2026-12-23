@@ -10,6 +10,7 @@ import type {
 	MergePosition,
 } from "./merge-picks.js";
 import type { MergeResolution } from "./merge-resolution.svelte.js";
+import { plural } from "./plural.js";
 
 interface MergeFileView {
 	readonly resolution: MergeResolution;
@@ -279,11 +280,8 @@ export class MergeFile {
 
 	#askToStageAsShown(path: string): Promise<boolean> {
 		const { unresolved } = this.view.resolution;
-		const blocks =
-			unresolved === 1 ? "1 conflict had" : `${unresolved} conflicts had`;
-
 		return ask(
-			`${blocks} no lines selected before you edited Output. Stage ${flattened(path)} exactly as shown and mark it resolved?`,
+			`${plural(unresolved, "conflict")} had no lines selected before you edited Output. Stage ${flattened(path)} exactly as shown and mark it resolved?`,
 			{
 				title: "Review Manual Resolution",
 				kind: "warning",

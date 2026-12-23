@@ -1,6 +1,7 @@
 <script lang="ts" module>
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
 import type { DiffLine, FileDiff } from "../../lib/command-replies.js";
+import { plural } from "../../lib/plural.js";
 
 /** What presses for the history of these lines of a file, or null where the
  *  diff lists no history. */
@@ -67,7 +68,7 @@ let {
 							class="text-accent"
 							aria-hidden="true"
 						/>
-						Comment on {commentCount} {commentCount === 1 ? "line" : "lines"}
+						Comment on {plural(commentCount, "line")}
 					</span>
 				</Button>
 			{/if}
