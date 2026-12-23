@@ -1,7 +1,8 @@
 <script lang="ts">
 import { tick } from "svelte";
+import type { LaneColor } from "../../lib/lane-color.js";
 import type { StripElements } from "../../lib/strip-elements.js";
-import type { LaneColor, TabGroup } from "../../lib/tab-groups.js";
+import type { TabGroup } from "../../lib/tab-strip.js";
 import TabGroupEditor from "../TabGroupEditor.svelte";
 
 interface Props {

@@ -4,7 +4,7 @@ import {
 	repositoryParts,
 	repositorySeparator,
 } from "./path.js";
-import { groupName, groupOf, type TabGroup } from "./tab-groups.js";
+import { groupName, groupOf, type TabGroup } from "./tab-strip.js";
 import type { TabInfo } from "./tab-types.js";
 
 const LONGEST_FOLDER = 18;

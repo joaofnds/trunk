@@ -9,7 +9,8 @@ import {
 import type { StripElements } from "./strip-elements.js";
 import type { StripFolds } from "./strip-folds.js";
 import type { MovableSlot, Slot } from "./strip-slots.js";
-import { dropGroup, dropTab, type TabStrip } from "./tab-groups.js";
+import { dropGroup, dropTab } from "./tab-drops.js";
+import type { TabStrip } from "./tab-strip.js";
 import type { TabInfo } from "./tab-types.js";
 
 const DRAG_DISTANCE = 5;
@@ -149,11 +150,10 @@ export class StripDrag {
 		if (landing === null) return;
 		if (!landing.moved && group?.id === source.group?.id) return;
 
-		const { previous, next } = landing;
 		onarrange(
 			source.kind === "chip"
-				? dropGroup(strip(), source.id, previous, next)
-				: dropTab(strip(), source.id, previous, next, trailing),
+				? dropGroup(strip(), source.id, landing)
+				: dropTab(strip(), source.id, { ...landing, trailing }),
 		);
 	}
 

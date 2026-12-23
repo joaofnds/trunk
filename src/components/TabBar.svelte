@@ -13,16 +13,13 @@ import { labelTabs } from "../lib/strip-labels.js";
 import { StripSelection } from "../lib/strip-selection.svelte.js";
 import { type Slot, slotLayout, stripSlots } from "../lib/strip-slots.js";
 import { StripVisibility } from "../lib/strip-visibility.svelte.js";
+import { recolorGroup, renameGroup } from "../lib/tab-groups.js";
+import { canMoveTab, moveTab, type TabStep } from "../lib/tab-moves.js";
 import {
 	type ClosedGroup,
-	canMoveTab,
-	moveTab,
-	recolorGroup,
-	renameGroup,
 	type TabGroup,
-	type TabStep,
 	type TabStrip,
-} from "../lib/tab-groups.js";
+} from "../lib/tab-strip.js";
 import type { TabInfo } from "../lib/tab-types.js";
 import Button from "../lib/ui/Button.svelte";
 import ClosedGroupChip from "./tabs/ClosedGroupChip.svelte";

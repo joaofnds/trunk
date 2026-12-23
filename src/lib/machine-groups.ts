@@ -1,16 +1,15 @@
+import type { LaneColor } from "./lane-color.js";
 import { machineOf } from "./path.js";
 import {
 	addToGroup,
 	addToNewGroup,
-	groupOf,
-	type LaneColor,
 	newGroupColor,
 	recolorGroup,
 	removeFromGroup,
 	renameGroup,
 	reveal,
-	type TabStrip,
 } from "./tab-groups.js";
+import { groupOf, type TabStrip } from "./tab-strip.js";
 
 interface Identified {
 	readonly id: string;

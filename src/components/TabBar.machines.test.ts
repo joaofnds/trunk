@@ -7,7 +7,7 @@ import {
 	MachineConnections,
 } from "../lib/machine-connections.svelte.js";
 import type { MachineGroup } from "../lib/machine-groups.js";
-import type { TabGroup } from "../lib/tab-groups.js";
+import type { TabGroup } from "../lib/tab-strip.js";
 import type { TabInfo } from "../lib/tab-types.js";
 import TabBar from "./TabBar.svelte";
 

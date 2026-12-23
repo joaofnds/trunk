@@ -5,7 +5,7 @@ import {
 	type MachineMemory,
 	NO_MACHINES,
 } from "../../src/lib/machine-groups.js";
-import type { ClosedGroup, TabGroup } from "../../src/lib/tab-groups.js";
+import type { ClosedGroup, TabGroup } from "../../src/lib/tab-strip.js";
 import type { PersistedTab } from "../../src/lib/tab-types.js";
 import { openContextMenu } from "./drivers/dom.js";
 import type { AppDriver } from "./drivers/index.js";

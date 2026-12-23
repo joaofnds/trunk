@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakePreferences } from "../__tests__/helpers/fake-preferences.js";
 import { type MachineMemory, NO_MACHINES } from "./machine-groups.js";
-import type { ClosedGroup, TabGroup } from "./tab-groups.js";
 import { openTabSession } from "./tab-session.js";
+import type { ClosedGroup, TabGroup } from "./tab-strip.js";
 import type { PersistedTab } from "./tab-types.js";
 
 let preferences: FakePreferences;

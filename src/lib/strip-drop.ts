@@ -1,9 +1,6 @@
 import type { MovableSlot, Slot } from "./strip-slots.js";
-import {
-	groupForTabDrop,
-	type TabGroup,
-	type TrailingTabDrop,
-} from "./tab-groups.js";
+import { groupForTabDrop, type TrailingTabDrop } from "./tab-drops.js";
+import type { TabGroup } from "./tab-strip.js";
 
 const SCROLL_EDGE = 36;
 const FASTEST_SCROLL = 960;
@@ -95,7 +92,7 @@ export function projectDrop(scene: StripScene, held: Held): Drop {
 	const trailing = joinsGroupBefore(scene, held, { run, landing, offsets })
 		? "join-group"
 		: "outside";
-	const group = groupForTabDrop(groups, source.id, landing, trailing);
+	const group = groupForTabDrop(groups, { ...landing, trailing });
 	const place = scene.geometry.places[slots.indexOf(source)];
 	const rail =
 		group &&

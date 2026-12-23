@@ -1,10 +1,6 @@
-import {
-	closeGroup,
-	closeTabs,
-	removeTab,
-	type TabGroup,
-	type TabStrip,
-} from "./tab-groups.js";
+import { closeGroup, closeTabs } from "./closed-groups.js";
+import { removeTab } from "./tab-groups.js";
+import type { TabGroup, TabStrip } from "./tab-strip.js";
 import type { TabInfo } from "./tab-types.js";
 
 /** The strip with `closing` gone, each group they empty kept closed. */

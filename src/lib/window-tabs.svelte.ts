@@ -1,4 +1,5 @@
 import { onDestroy, onMount, untrack } from "svelte";
+import { closeFailed, forgetGroup, reopenGroup } from "./closed-groups.js";
 import {
 	closeKeepingGroups,
 	closeWholeGroup,
@@ -7,6 +8,11 @@ import {
 import { DirtyBadges } from "./dirty-badges.svelte.js";
 import { errorMessage } from "./error-report.js";
 import { mergeDraftBlocker } from "./merge-picks.js";
+import {
+	activeAfterClose,
+	activeAfterFold,
+	firstShownBesides,
+} from "./next-active-tab.js";
 import {
 	flushPreferencesForUpdate,
 	preferenceGeneration,
@@ -17,19 +23,10 @@ import { restoredTabs } from "./restored-tabs.js";
 import type { Scheduler } from "./scheduler.js";
 import { savedMachineGrouping } from "./shared-settings.js";
 import { TabArrangement } from "./tab-arrangement.svelte.js";
-import {
-	activeAfterClose,
-	activeAfterFold,
-	closeFailed,
-	firstShownBesides,
-	forgetGroup,
-	groupOf,
-	removeTab,
-	reopenGroup,
-	type TabStrip,
-} from "./tab-groups.js";
+import { removeTab } from "./tab-groups.js";
 import { openTabSession, type TabSession } from "./tab-session.js";
 import { TabStates } from "./tab-states.svelte.js";
+import { groupOf, type TabStrip } from "./tab-strip.js";
 import { createTabId, type TabInfo } from "./tab-types.js";
 import { showToast } from "./toast.svelte.js";
 import type { UpdateCapture } from "./updates-lifecycle.js";

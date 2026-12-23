@@ -5,7 +5,7 @@ import {
 } from "../../lib/machine-connections.svelte.js";
 import { machineOf } from "../../lib/path.js";
 import { groupLabel } from "../../lib/strip-labels.js";
-import { groupName, type TabGroup } from "../../lib/tab-groups.js";
+import { groupName, type TabGroup } from "../../lib/tab-strip.js";
 import type { TabInfo } from "../../lib/tab-types.js";
 import Chip from "../../lib/ui/Chip.svelte";
 import GroupName from "./GroupName.svelte";

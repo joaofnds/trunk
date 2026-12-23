@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { closeGroup, forgetGroup } from "./closed-groups.js";
+import type { LaneColor } from "./lane-color.js";
 import {
 	gatherMachines,
 	type MachineMemory,
@@ -12,15 +14,11 @@ import {
 } from "./machine-groups.js";
 import {
 	addToNewGroup,
-	closeGroup,
-	forgetGroup,
-	type LaneColor,
 	recolorGroup,
-	type TabGroup,
-	type TabStrip,
 	toggleFold,
 	ungroup,
 } from "./tab-groups.js";
+import type { TabGroup, TabStrip } from "./tab-strip.js";
 
 interface Tab {
 	readonly id: string;

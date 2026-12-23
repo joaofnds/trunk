@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it, onTestFinished } from "vitest";
-import type { LaneColor, TabGroup } from "../lib/tab-groups.js";
+import type { LaneColor } from "../lib/lane-color.js";
+import type { TabGroup } from "../lib/tab-strip.js";
 import TabGroupEditor from "./TabGroupEditor.svelte";
 
 const work: TabGroup = {

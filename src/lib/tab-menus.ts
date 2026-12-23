@@ -1,13 +1,8 @@
 import { copyText } from "./clipboard.js";
 import { popupMenu } from "./native-menu.js";
-import {
-	addToGroup,
-	canMoveTab,
-	groupName,
-	groupOf,
-	moveTab,
-	type TabGroup,
-} from "./tab-groups.js";
+import { addToGroup } from "./tab-groups.js";
+import { canMoveTab, moveTab } from "./tab-moves.js";
+import { groupName, groupOf, type TabGroup } from "./tab-strip.js";
 import type { TabInfo } from "./tab-types.js";
 import type { WindowTabs } from "./window-tabs.svelte.js";
 

@@ -1,5 +1,5 @@
 <script lang="ts" module>
-import type { LaneColor } from "../lib/tab-groups.js";
+import type { LaneColor } from "../lib/lane-color.js";
 
 const SWATCHES: readonly { color: LaneColor; name: string }[] = [
 	{ color: 0, name: "Blue" },
@@ -14,7 +14,7 @@ const SWATCHES: readonly { color: LaneColor; name: string }[] = [
 </script>
 
 <script lang="ts">
-import type { TabGroup } from "../lib/tab-groups.js";
+import type { TabGroup } from "../lib/tab-strip.js";
 import Button from "../lib/ui/Button.svelte";
 import Popover from "../lib/ui/Popover.svelte";
 import Radio from "../lib/ui/Radio.svelte";

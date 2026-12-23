@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { WindowTabsHarness } from "../__tests__/helpers/window-tabs-harness.js";
-import type { TabGroup } from "./tab-groups.js";
+import type { TabGroup } from "./tab-strip.js";
 import { WindowTabs } from "./window-tabs.svelte.js";
 
 const WORK: TabGroup = {

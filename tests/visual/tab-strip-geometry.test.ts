@@ -1,6 +1,6 @@
 import type { Page } from "playwright";
 import { afterAll, beforeAll, expect, test } from "vitest";
-import type { TabGroup } from "../../src/lib/tab-groups.js";
+import type { TabGroup } from "../../src/lib/tab-strip.js";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import {
 	RESTORED_TAB_ID,

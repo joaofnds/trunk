@@ -1,11 +1,12 @@
 import { invokeForUpdate, safeInvoke } from "./invoke.js";
+import { isLaneColor } from "./lane-color.js";
 import {
 	type MachineGroup,
 	type MachineMemory,
 	NO_MACHINES,
 } from "./machine-groups.js";
 import { savedRecord, savedStrings } from "./preferences.js";
-import { type ClosedGroup, isLaneColor, type TabGroup } from "./tab-groups.js";
+import type { ClosedGroup, TabGroup } from "./tab-strip.js";
 import type { PersistedTab } from "./tab-types.js";
 
 export interface TabSnapshot {

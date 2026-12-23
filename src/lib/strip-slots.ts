@@ -5,7 +5,7 @@ import {
 	stripItems,
 	type TabGroup,
 	type TabStrip,
-} from "./tab-groups.js";
+} from "./tab-strip.js";
 import type { TabInfo } from "./tab-types.js";
 
 interface Place {

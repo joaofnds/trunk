@@ -9,22 +9,19 @@ import {
 	placeOnMachine,
 	rememberedColors,
 } from "./machine-groups.js";
+import { activeAfterFold } from "./next-active-tab.js";
 import { repositoryPathKey } from "./repository-tabs.svelte.js";
 import type { RestoredTabs } from "./restored-tabs.js";
 import { machineGroupingPreference } from "./shared-settings.js";
+import { addToNewGroup, reveal, toggleFold, ungroup } from "./tab-groups.js";
+import type { TabSnapshot } from "./tab-session.js";
 import {
-	activeAfterFold,
-	addToNewGroup,
 	type ClosedGroup,
 	groupOf,
-	repair,
-	reveal,
 	type TabGroup,
 	type TabStrip,
-	toggleFold,
-	ungroup,
-} from "./tab-groups.js";
-import type { TabSnapshot } from "./tab-session.js";
+} from "./tab-strip.js";
+import { repair } from "./tab-strip-repair.js";
 import { createTabId, type PersistedTab, type TabInfo } from "./tab-types.js";
 
 /** The window's tabs as the strip shows them: their order, the groups over

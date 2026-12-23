@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { TabGroup, TabStrip } from "../lib/tab-groups.js";
+import type { TabGroup, TabStrip } from "../lib/tab-strip.js";
 import type { TabInfo } from "../lib/tab-types.js";
 import TabBar from "./TabBar.svelte";
 

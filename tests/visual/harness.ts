@@ -11,7 +11,7 @@ import {
 } from "playwright";
 import { inject, type TestContext } from "vitest";
 import type { Thread } from "../../src/lib/command-replies.js";
-import type { TabGroup } from "../../src/lib/tab-groups.js";
+import type { TabGroup } from "../../src/lib/tab-strip.js";
 import { HostClient, type RepoSpec } from "../app/harness/host-client.js";
 import type { Difference } from "./baseline.js";
 import { CAPTURES_AT_ONCE } from "./captures.js";
