@@ -1,6 +1,6 @@
 use trunk_git::diff::{Hunk, Line, Origin, file_index};
 use trunk_git::error::TrunkError;
-use trunk_git::repository::display_git_path;
+use trunk_git::git_path::display_git_path;
 
 use super::highlighting::enrich_file_diffs;
 use super::side_content::{SideContent, highlighting_sources};

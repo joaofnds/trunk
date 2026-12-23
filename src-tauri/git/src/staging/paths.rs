@@ -3,11 +3,12 @@ use std::path::Path;
 
 use git2::{Delta, Diff, Index, Repository};
 
-use crate::diff::{DiffRequestOptions, head_tree};
+use crate::diff::DiffRequestOptions;
 use crate::error::{Code, TrunkError};
-use crate::git_path::selected_paths;
+use crate::git_path::{display_git_path, selected_paths};
+use crate::head;
+use crate::index_entry::index_entry;
 use crate::renames::{Sides, paired_diff};
-use crate::repository::{display_git_path, index_entry};
 use crate::write_gate;
 
 /// Stages each path in `file_paths` as the working tree holds it, or its deletion when
@@ -72,7 +73,7 @@ pub fn unstage_paths(repo: &Repository, file_paths: &[impl AsRef<[u8]>]) -> Resu
 
     change_index(repo, |index| {
         ensure_no_conflicts(index, &paths)?;
-        let Some(head) = head_tree(repo)? else {
+        let Some(head) = head::tree(repo)? else {
             for path in &paths {
                 index.remove_path(path)?;
             }
@@ -97,7 +98,7 @@ pub fn unstage_paths(repo: &Repository, file_paths: &[impl AsRef<[u8]>]) -> Resu
 /// and the git error when HEAD or the index will not read or update.
 pub fn unstage_all(repo: &Repository) -> Result<(), TrunkError> {
     change_index(repo, |index| {
-        let head = head_tree(repo)?;
+        let head = head::tree(repo)?;
         let staged = repo.diff_tree_to_index(head.as_ref(), Some(index), None)?;
         let paths = staged
             .deltas()

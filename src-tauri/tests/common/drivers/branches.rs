@@ -3,7 +3,7 @@ use trunk_git::branch::{self, DeletedBranch};
 use trunk_git::branch_name::BranchName;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
-use trunk_git::repository::head_commit;
+use trunk_git::head;
 use trunk_git::resolve;
 use trunk_git::worktree::{self, BranchHold, WorktreeRemoval};
 use trunk_lib::commands::branches::RefsResponse;
@@ -37,7 +37,7 @@ impl TestContext {
 
     /// Bring back a branch a delete took, as Undo does with HEAD where it is now
     pub fn restore_branch(&self, deleted: &DeletedBranch) -> Result<(), TrunkError> {
-        self.restore_branch_with_head(deleted, head_commit(&self.repo()))
+        self.restore_branch_with_head(deleted, head::commit_id(&self.repo())?)
     }
 
     /// Bring back a branch a delete took, as Undo does when pressed with HEAD at `seen`

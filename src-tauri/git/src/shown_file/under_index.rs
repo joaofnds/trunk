@@ -1,14 +1,19 @@
 //! The commits the index sits on.
 
-use git2::{Diff, ErrorCode, Index, Oid, Repository};
+use git2::{Diff, Index, Oid, Repository};
 
+use crate::commit_id::CommitId;
 use crate::diff::DiffRequestOptions;
 use crate::error::{Code, TrunkError};
+use crate::head;
 use crate::renames::{Sides, paired_diff};
 
 /// HEAD, then each commit a merge in progress brings in.
 pub(crate) fn commits_under_index(repo: &Repository) -> Result<Vec<Oid>, TrunkError> {
-    let mut commits: Vec<Oid> = head_commit(repo)?.into_iter().collect();
+    let mut commits: Vec<Oid> = head::commit_id(repo)?
+        .map(CommitId::oid)
+        .into_iter()
+        .collect();
     for theirs in merge_heads(repo)? {
         if !commits.contains(&theirs) {
             commits.push(theirs);
@@ -16,16 +21,6 @@ pub(crate) fn commits_under_index(repo: &Repository) -> Result<Vec<Oid>, TrunkEr
     }
 
     Ok(commits)
-}
-
-pub(crate) fn head_commit(repo: &Repository) -> Result<Option<Oid>, TrunkError> {
-    match repo.head() {
-        Ok(head) => Ok(Some(head.peel_to_commit()?.id())),
-        Err(error) if matches!(error.code(), ErrorCode::UnbornBranch | ErrorCode::NotFound) => {
-            Ok(None)
-        }
-        Err(error) => Err(error.into()),
-    }
 }
 
 /// The commits a merge in progress brings in, one per line of `MERGE_HEAD`, which

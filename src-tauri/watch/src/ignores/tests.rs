@@ -5,7 +5,7 @@ use git2::{ErrorClass, Oid, Repository};
 use tempfile::TempDir;
 
 use super::Ignores;
-use trunk_git::repository::index_entry;
+use trunk_git::index_entry::index_entry;
 use trunk_git::test_repo::{commit_files, fixture};
 
 /// A repository ignoring `target/` and `*.log`, with `kept.log` tracked anyway.

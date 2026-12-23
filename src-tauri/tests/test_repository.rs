@@ -1,7 +1,8 @@
 mod common;
 
 use common::context::TestContext;
-use trunk_git::repository::{build_ref_map, has_unmerged_paths};
+use trunk_git::mid_operation::has_unmerged_paths;
+use trunk_git::ref_map::build_ref_map;
 use trunk_git::types::{RefLabel, RefType};
 
 #[test]

@@ -3,8 +3,9 @@ use git2::{Delta, Diff, Oid, Repository};
 use super::HistoryStart;
 use crate::diff::{DiffRequestOptions, commit_diff};
 use crate::error::TrunkError;
+use crate::head;
 use crate::shown_file::ShownFile;
-use crate::shown_file::under_index::{commits_under_index, head_commit, index_over};
+use crate::shown_file::under_index::{commits_under_index, index_over};
 
 /// The commits `shown` sits on, each with the path `path` pairs with there.
 ///
@@ -23,8 +24,8 @@ pub fn commits_below(
 ) -> Result<Vec<HistoryStart>, TrunkError> {
     match shown {
         ShownFile::Commit(commit) => Ok(vec![HistoryStart::new(commit, path)]),
-        ShownFile::Head => Ok(head_commit(repo)?
-            .map(|head| HistoryStart::new(head, path))
+        ShownFile::Head => Ok(head::commit_id(repo)?
+            .map(|head| HistoryStart::new(head.oid(), path))
             .into_iter()
             .collect()),
         ShownFile::Index | ShownFile::WorkingTree => below_index(repo, path),

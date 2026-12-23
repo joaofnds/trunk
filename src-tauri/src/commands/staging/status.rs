@@ -2,7 +2,7 @@ use git2::Repository;
 use serde::Serialize;
 use tauri::State;
 use trunk_git::error::{Code, TrunkError};
-use trunk_git::repository::display_git_path;
+use trunk_git::git_path::display_git_path;
 use trunk_git::status::{Change, ChangedFile, working_tree};
 use ts_rs::TS;
 

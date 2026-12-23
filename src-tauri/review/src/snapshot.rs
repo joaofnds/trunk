@@ -10,8 +10,8 @@
 use crate::working_files;
 use serde::Deserialize;
 use trunk_git::commit;
-use trunk_git::diff::is_head_unborn;
 use trunk_git::error::TrunkError;
+use trunk_git::head;
 use ts_rs::TS;
 
 /// Whether `index` has the same entries as `tree`.
@@ -114,12 +114,8 @@ pub fn snapshot(repo: &git2::Repository, kind: SnapshotKind) -> Result<git2::Oid
 
     // 4. Resolve the parent: HEAD's commit, or none when HEAD is unborn (a fresh
     //    repo with zero commits still snapshots fine — a parent-less commit).
-    let head_commit = if is_head_unborn(repo) {
-        None
-    } else {
-        Some(repo.head()?.peel_to_commit()?)
-    };
-    let parents: Vec<&git2::Commit> = head_commit.iter().collect();
+    let head = head::commit(repo)?;
+    let parents: Vec<&git2::Commit> = head.iter().collect();
 
     // 5. Descriptive message only — the snapshot is tracked by OID in the session
     //    field, never by parsing this string. The signature time is fixed, not the

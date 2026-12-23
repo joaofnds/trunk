@@ -10,8 +10,8 @@ use git2::{Oid, Repository, Signature, Time};
 
 use super::{ShownFile, version_of};
 use crate::history_start::HistoryStart;
+use crate::index_entry::index_entry;
 use crate::line_origin::{LineOrigin, OriginOptions, Refusal, UncommittedChange, line_origins};
-use crate::repository::index_entry;
 use crate::test_repo::{commit_files, head_commit};
 
 pub(crate) const EXACT: OriginOptions = OriginOptions {

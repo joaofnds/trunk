@@ -1,7 +1,7 @@
 use serde::Deserialize;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
-use trunk_git::repository::head_if_still;
+use trunk_git::head;
 use trunk_git::write_gate;
 use ts_rs::TS;
 
@@ -60,7 +60,7 @@ pub fn amend(
     write_gate::hold_for_git(repo, |repo| {
         // An amend queued behind a pull or another commit would otherwise
         // replace the commit that landed meanwhile, under this message.
-        if head_if_still(repo, expected_head)?.is_none() {
+        if head::commit_if_still(repo, expected_head)?.is_none() {
             return Err(TrunkError::new(
                 Code::AmendStale,
                 "HEAD is no longer the commit this amend was opened on, so nothing was amended",

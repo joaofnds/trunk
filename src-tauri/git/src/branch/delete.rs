@@ -9,7 +9,7 @@ use super::settings_edit::{Settings, SettingsEdit};
 use crate::branch_name::BranchName;
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
-use crate::repository::head_target;
+use crate::head;
 use crate::worktree::{self, WorktreeRemoval};
 
 /// A local branch as its delete found it. An undo names the delete by `deletion`, and
@@ -151,7 +151,7 @@ impl<'a> Doomed<'a> {
             tip: branch.get().peel_to_commit()?.id().into(),
             branch,
             name,
-            head: head_target(repo)?,
+            head: head::commit_id(repo)?,
         })
     }
 

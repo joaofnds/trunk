@@ -4,7 +4,7 @@
 use git2::{Oid, Repository, Signature, Time};
 use trunk_git::commit::{self, Commit};
 use trunk_git::diff::{Hunk, Line, Origin};
-use trunk_git::repository::index_entry;
+use trunk_git::index_entry::index_entry;
 use trunk_git::test_repo::{commit_files_as, head_commit};
 use trunk_git::types::GraphCommit;
 

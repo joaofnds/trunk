@@ -10,9 +10,8 @@ use crate::diff::{
     DiffRequestOptions, Hunk, Origin, file_index, hunks_of, staged_diff, unstaged_view_diff,
 };
 use crate::error::{Code, TrunkError};
-use crate::git_path::git_path;
+use crate::git_path::{display_git_path, git_path};
 use crate::patch::{Direction, partial_patch_text};
-use crate::repository::display_git_path;
 use crate::write_gate;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

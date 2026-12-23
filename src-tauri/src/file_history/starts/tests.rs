@@ -1,6 +1,6 @@
 use super::*;
 use git2::{Oid, Repository};
-use trunk_git::repository::index_entry;
+use trunk_git::index_entry::index_entry;
 use trunk_git::test_repo::{
     by, commit_files_as, fixture, head_commit, merging_into_a_rename, stage_move,
 };

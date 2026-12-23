@@ -5,7 +5,7 @@ use std::path::Path;
 
 use git2::Repository;
 
-use crate::repository::index_entry;
+use crate::index_entry::index_entry;
 
 /// What the index on disk holds for the file `path`.
 pub(super) fn staged_bytes(repo: &Repository, path: &str) -> Vec<u8> {

@@ -5,7 +5,7 @@ use git2::{Commit, Reflog, Repository};
 
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
-use crate::repository::head_if_still;
+use crate::head;
 
 /// What HEAD's log calls an undo's reset and a redo's, so that a later undo can tell them
 /// from a reset of the user's own.
@@ -30,7 +30,7 @@ impl Undo {
     /// the initial commit or a HEAD that last moved by something other than a commit,
     /// `merge_commit` for a merge, and the git error when HEAD or its log will not read.
     pub fn of_head(repo: &Repository, expected_head: CommitId) -> Result<Self, TrunkError> {
-        let Some(head) = head_if_still(repo, expected_head)? else {
+        let Some(head) = head::commit_if_still(repo, expected_head)? else {
             return Err(TrunkError::new(
                 Code::UndoStale,
                 "HEAD is no longer the commit Undo was pressed on, so nothing was undone",
@@ -83,7 +83,7 @@ pub fn is_available(repo: &Repository) -> Result<bool, TrunkError> {
 /// parent is not HEAD, `redo_missing` when that commit is not in the repository, and the
 /// git error when HEAD or the commit will not read.
 pub fn check_redo(repo: &Repository, undo: Undo) -> Result<(), TrunkError> {
-    if head_if_still(repo, undo.lands_on)?.is_none() {
+    if head::commit_if_still(repo, undo.lands_on)?.is_none() {
         return Err(TrunkError::new(
             Code::RedoStale,
             "HEAD has moved since the undo; refusing to redo onto unrelated history",

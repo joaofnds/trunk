@@ -1,12 +1,12 @@
 use super::*;
-use crate::repository::head_commit;
+use crate::head;
 use crate::test_repo::{commit_files, fixture};
 
 #[test]
 fn a_shortened_id_names_the_commit_it_begins() {
     let (_dir, repo) = fixture();
     commit_files(&repo, &[("a.txt", Some("a\n"))]);
-    let commit = head_commit(&repo).unwrap();
+    let commit = head::commit_id(&repo).unwrap().unwrap();
     let short = commit.short();
 
     let resolved = commit_hashes(&repo, std::slice::from_ref(&short)).unwrap();
@@ -28,7 +28,7 @@ fn an_id_that_names_a_file_is_left_out() {
 fn an_id_too_short_to_look_up_is_left_out() {
     let (_dir, repo) = fixture();
     commit_files(&repo, &[("a.txt", Some("a\n"))]);
-    let commit = head_commit(&repo).unwrap().to_string();
+    let commit = head::commit_id(&repo).unwrap().unwrap().to_string();
 
     let resolved = commit_hashes(&repo, &[commit[..3].to_owned()]).unwrap();
 

@@ -2,7 +2,7 @@
 //! runs a pull and kept only when the pull leaves the repository mid-operation.
 
 use crate::error::TrunkError;
-use crate::repository::has_unmerged_paths;
+use crate::mid_operation::has_unmerged_paths;
 use crate::stash;
 use crate::status::has_tracked_changes;
 

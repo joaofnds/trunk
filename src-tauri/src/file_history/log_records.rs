@@ -2,7 +2,7 @@
 
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
-use trunk_git::repository::display_git_path;
+use trunk_git::git_path::display_git_path;
 
 use super::{CameFrom, Change, FileChange};
 

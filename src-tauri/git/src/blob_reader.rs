@@ -24,6 +24,7 @@ mod working_tree_edit;
 mod working_tree_file;
 
 use crate::error::{Code, TrunkError};
+use crate::head;
 use std::path::Path;
 
 pub use resolution_file::ResolutionFile;
@@ -93,15 +94,14 @@ fn read_working_tree_file(repo: &git2::Repository, file_path: &str) -> Result<Ve
 }
 
 fn read_head_blob(repo: &git2::Repository, file_path: &str) -> Result<Vec<u8>, TrunkError> {
-    let head = repo.head().map_err(|error| match error.code() {
-        git2::ErrorCode::UnbornBranch => TrunkError::new(
+    let tree = head::tree(repo)?.ok_or_else(|| {
+        TrunkError::new(
             Code::NotFound,
             format!("no commit yet, so nothing at HEAD: {file_path}"),
-        ),
-        _ => error.into(),
+        )
     })?;
 
-    read_tree_blob(repo, &head.peel_to_tree()?, file_path)
+    read_tree_blob(repo, &tree, file_path)
 }
 
 fn read_index_blob(repo: &git2::Repository, file_path: &str) -> Result<Vec<u8>, TrunkError> {

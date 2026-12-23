@@ -115,7 +115,7 @@ async fn finish_pull<R: Runtime>(
 ) -> Result<(), TrunkError> {
     mark_upstream_checked(command, session).await;
     let conflicted = command
-        .in_repository(|repo| trunk_git::repository::has_unmerged_paths(repo))
+        .in_repository(|repo| trunk_git::mid_operation::has_unmerged_paths(repo))
         .await?;
 
     let cache = command.app.state::<CommitCache>();

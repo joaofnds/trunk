@@ -4,8 +4,8 @@ use super::HistoryStart;
 use crate::diff::DiffRequestOptions;
 use crate::error::TrunkError;
 use crate::git_path::git_path;
+use crate::head;
 use crate::renames::{Sides, paired_diff};
-use crate::shown_file::under_index::head_commit;
 
 /// HEAD, with the path the file `commit` holds at `path` has there, or `None` where
 /// HEAD is `commit` or names none.
@@ -21,10 +21,10 @@ pub fn at_head(
     commit: Oid,
     path: &[u8],
 ) -> Result<Option<HistoryStart>, TrunkError> {
-    let Some(head) = head_commit(repo)?.filter(|head| *head != commit) else {
+    let Some(head) = head::commit(repo)?.filter(|head| head.id() != commit) else {
         return Ok(None);
     };
-    let tree = repo.find_commit(head)?.tree()?;
+    let tree = head.tree()?;
     let path = if tree.get_path(git_path(path)?).is_ok() {
         path.to_vec()
     } else {
@@ -32,7 +32,7 @@ pub fn at_head(
         renamed(repo, &then, &tree, path)?.unwrap_or_else(|| path.to_vec())
     };
 
-    Ok(Some(HistoryStart::new(head, path)))
+    Ok(Some(HistoryStart::new(head.id(), path)))
 }
 
 /// The path the file at `path` in `then` has in `now`, where a rename moved it.

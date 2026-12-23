@@ -4,10 +4,11 @@ use std::borrow::Cow;
 
 use git2::{Diff, Patch, Repository};
 use trunk_git::diff::{
-    DiffRequestOptions, Hunk, commit_diff, file_index, head_tree, hunks_of, staged_diff,
-    unstaged_view_diff, workdir_diff_opts,
+    DiffRequestOptions, Hunk, commit_diff, file_index, hunks_of, staged_diff, unstaged_view_diff,
+    workdir_diff_opts,
 };
 use trunk_git::error::TrunkError;
+use trunk_git::head;
 use trunk_git::working_tree_diff::tree_to_working_tree;
 
 use crate::detail::{Changeset, RepoPath};
@@ -132,7 +133,7 @@ fn diff_of<'r>(
         ),
         Changeset::Conflicted => tree_to_working_tree(
             repo,
-            head_tree(repo)?.as_ref(),
+            head::tree(repo)?.as_ref(),
             &mut workdir_diff_opts(file_path.as_bytes()),
         ),
         Changeset::Unstaged => unstaged_view_diff(repo, file_path.as_bytes(), &view_options()),

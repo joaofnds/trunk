@@ -17,7 +17,7 @@ use walk_order::walk_order;
 use crate::error::TrunkError;
 use crate::graph_input::{CommitFacts, GraphSnapshot, GraphSource, RefVisibility};
 use crate::placement::PlacementInput;
-use crate::repository;
+use crate::ref_map;
 use crate::status;
 
 /// The whole history laid out under `visibility`, together with the capture it came from,
@@ -85,7 +85,7 @@ fn capture_with_worktree_reader(
     let grafts = Grafts::read(repo);
     let objects = git2::Repository::open(repo.path())?;
 
-    let ref_map = repository::build_ref_map(repo);
+    let ref_map = ref_map::build_ref_map(repo);
     let stashes = Stashes::read(repo, &objects);
 
     // Stashes ride the same walk as the refs, so the topological order places each one

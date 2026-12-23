@@ -3,7 +3,7 @@ use git2::BranchType;
 use crate::branch_name::BranchName;
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
-use crate::repository::head_target;
+use crate::head;
 
 use super::deletions::Deletions;
 use super::settings_edit::SettingsEdit;
@@ -33,7 +33,7 @@ pub fn restore(
 
     // Undo chose between this delete and a commit by where HEAD was, so a commit that
     // landed since is the latest thing and this is no longer what Undo meant.
-    if head_target(repo)? != seen_head {
+    if head::commit_id(repo)? != seen_head {
         return Err(TrunkError::new(
             Code::UndoStale,
             "HEAD has moved since Undo was pressed, so nothing was undone",

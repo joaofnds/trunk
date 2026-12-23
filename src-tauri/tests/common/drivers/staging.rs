@@ -205,7 +205,7 @@ impl TestContext {
         let id = repo.blob(content).unwrap();
 
         index
-            .add(&trunk_git::repository::index_entry(name, id, 0o100_644))
+            .add(&trunk_git::index_entry::index_entry(name, id, 0o100_644))
             .unwrap();
         index.write().unwrap();
     }

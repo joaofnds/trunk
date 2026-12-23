@@ -2,6 +2,7 @@ use git2::BranchType;
 
 use crate::branch_name::BranchName;
 use crate::error::TrunkError;
+use crate::head;
 
 /// How many commits deleting local branch `name` would leave on no other branch,
 /// remote-tracking branch, tag, stash or HEAD.
@@ -24,10 +25,8 @@ pub fn commits_only_on(repo: &git2::Repository, name: &BranchName) -> Result<usi
             walk.hide(commit.id())?;
         }
     }
-    if let Ok(head) = repo.head()
-        && let Ok(commit) = head.peel_to_commit()
-    {
-        walk.hide(commit.id())?;
+    if let Some(head) = head::commit_id(repo)? {
+        walk.hide(head.oid())?;
     }
 
     walk.try_fold(0, |count, oid| oid.map(|_| count + 1))

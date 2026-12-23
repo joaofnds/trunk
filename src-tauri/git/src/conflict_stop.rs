@@ -5,7 +5,7 @@
 //! as part of a file's name.
 
 use crate::error::{Code, TrunkError};
-use crate::repository::has_unmerged_paths;
+use crate::mid_operation::has_unmerged_paths;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StoppedOperation {

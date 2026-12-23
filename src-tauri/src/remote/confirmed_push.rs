@@ -39,7 +39,7 @@ pub async fn force<R: Runtime>(
         .in_repository(|repo| {
             // Guarding here rather than in the caller: a frontend gate can be stale or
             // skipped, and this rewrites remote history.
-            if trunk_git::repository::is_mid_operation(repo)? {
+            if trunk_git::mid_operation::is_mid_operation(repo)? {
                 return Err(TrunkError::new(
                     Code::OpInProgressLocal,
                     "Finish or abort the merge, rebase or cherry-pick in progress, and resolve any conflicted files, before force pushing.",

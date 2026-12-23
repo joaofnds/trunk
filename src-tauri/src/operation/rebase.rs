@@ -1,7 +1,7 @@
 use trunk_git::conflict_stop::ConflictStop;
 use trunk_git::editor::keyed_rebase_editor;
 use trunk_git::error::{Code, TrunkError};
-use trunk_git::repository::has_unmerged_paths;
+use trunk_git::mid_operation::has_unmerged_paths;
 use trunk_git::write_gate;
 
 use super::in_progress::rebase_dir;

@@ -89,7 +89,10 @@
 | `git/graph.rs` | `snapshot()` captures the repository, filters hidden refs/stashes and lays out the observed worktree state's placement in a `GraphSnapshot`. It and `graph/` hold commit ordering and every git2 read the pipeline makes | `src-tauri/git/src/graph.rs` |
 | `git/placement.rs` | `assign_lanes()` — the pure lane assignment algorithm, columns, colours and edges | `src-tauri/git/src/placement.rs` |
 | `git/graph_input.rs` | `layout()` — page slice and row hydration, and the committed capture format the golden suite reads | `src-tauri/git/src/graph_input.rs` |
-| `git/repository.rs` | `validate_and_open()`, `build_ref_map()` | `src-tauri/git/src/repository.rs` |
+| `git/ref_map.rs` | `build_ref_map()`, each commit's branches, tags and stashes as the graph labels them | `src-tauri/git/src/ref_map.rs` |
+| `git/head.rs` | HEAD's commit and tree, with a branch that has no commit yet told apart from a HEAD that will not read | `src-tauri/git/src/head.rs` |
+| `git/mid_operation.rs` | Whether a merge, a rebase or a conflict is unfinished | `src-tauri/git/src/mid_operation.rs` |
+| `git/repository.rs` | Opening a repository: `validate_and_open()`, `enclosing_repository()`, and the user name it signs with | `src-tauri/git/src/repository.rs` |
 | `git/branch/` | Local branches: `check_out`, `check_out_remote`, `create`, `rename`, `delete` with its undo and redo, each moving the branch's own settings with it, and `commits_only_on` | `src-tauri/git/src/branch/` |
 | `git/checkout.rs` | The one way the working tree moves to another commit, keeping every uncommitted change it can and refusing otherwise | `src-tauri/git/src/checkout.rs` |
 | `git/fetch.rs` | Native noninteractive fetch policy, applicable remotes, preflight, credential/ref safety and metadata receipts | `src-tauri/git/src/fetch.rs` |
@@ -161,7 +164,7 @@
 **Git Abstraction Layer:**
 - Purpose: All git2-based logic — pure functions operating on `git2::Repository`
 - Location: `src-tauri/git/src/`, the `trunk-git` crate
-- Contains: `graph.rs` (the repository read), `placement.rs` (the pure lane algorithm), `graph_input.rs` (page hydration), `repository.rs` (shared helpers), `commit.rs` (a commit read as text), `diff.rs` (how diffs are built), `renames.rs` (deleted and added files paired into renames), `status.rs` (the working tree's changed files), `staging.rs` (stage and unstage a file or lines of a hunk), `git_path.rs` (a path checked to name a file of the repository), `patch.rs` (the patch for chosen lines), `refs.rs` (the ref listing), `remote_tracking.rs` (remote-tracking refs), `search.rs` (history search), `types.rs` (the commit graph's DTOs), `error.rs` (`TrunkError`)
+- Contains: `graph.rs` (the repository read), `placement.rs` (the pure lane algorithm), `graph_input.rs` (page hydration), `repository.rs` (opening a repository), `head.rs` (what HEAD names), `ref_map.rs` (the refs at each commit), `commit.rs` (a commit read as text), `diff.rs` (how diffs are built), `renames.rs` (deleted and added files paired into renames), `status.rs` (the working tree's changed files), `staging.rs` (stage and unstage a file or lines of a hunk), `git_path.rs` (a path checked to name a file of the repository, and how one is shown), `patch.rs` (the patch for chosen lines), `refs.rs` (the ref listing), `remote_tracking.rs` (remote-tracking refs), `search.rs` (history search), `types.rs` (the commit graph's DTOs), `error.rs` (`TrunkError`)
 - Depends on: `git2` crate. Not on Tauri or the review domain, which its manifest does not list
 - Used by: `src-tauri/src/commands/`, `src-tauri/review/src/`
 

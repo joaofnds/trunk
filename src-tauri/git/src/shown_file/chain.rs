@@ -5,10 +5,11 @@ use std::path::Path;
 use git2::{Delta, ErrorCode, FileMode, ObjectType, Oid, Repository};
 
 use super::ShownFile;
-use super::under_index::{commits_under_index, head_commit, index_over};
+use super::under_index::{commits_under_index, index_over};
 use crate::blob_reader::{BoundedRead, read_working_tree_bytes_without_links};
 use crate::diff::{DiffRequestOptions, commit_diff};
 use crate::error::{Code, TrunkError};
+use crate::head;
 use crate::history_start::HistoryStart;
 use crate::line_origin::{Refusal, StartVersion, UncommittedChange, UncommittedVersion, Version};
 use crate::working_text::cleaned;
@@ -48,8 +49,8 @@ impl Chains<'_> {
         match shown {
             ShownFile::Commit(commit) => self.start(commit, path)?.ok_or_else(|| absent(path)),
             ShownFile::Head => {
-                let head = head_commit(self.repo)?.ok_or_else(|| absent(path))?;
-                self.start(head, path)?.ok_or_else(|| absent(path))
+                let head = head::commit_id(self.repo)?.ok_or_else(|| absent(path))?;
+                self.start(head.oid(), path)?.ok_or_else(|| absent(path))
             }
             ShownFile::Index => self.index(path),
             ShownFile::WorkingTree => self.working_tree(path),

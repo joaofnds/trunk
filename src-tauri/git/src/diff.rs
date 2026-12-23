@@ -6,6 +6,7 @@ use serde::Deserialize;
 use ts_rs::TS;
 
 use crate::error::{Code, TrunkError};
+use crate::head;
 use crate::renames::{Sides, paired_diff};
 use crate::working_tree_diff::index_to_working_tree;
 
@@ -35,28 +36,6 @@ impl Default for DiffRequestOptions {
             ignore_whitespace: false,
             show_full_file: false,
         }
-    }
-}
-
-/// Whether HEAD names a branch with no commit yet.
-#[must_use]
-pub fn is_head_unborn(repo: &git2::Repository) -> bool {
-    match repo.head() {
-        Err(e) => e.code() == git2::ErrorCode::UnbornBranch,
-        Ok(_) => false,
-    }
-}
-
-/// HEAD's tree, or none on a branch with no commit yet.
-///
-/// # Errors
-///
-/// Returns the git error when HEAD will not read or its commit holds no tree.
-pub fn head_tree(repo: &git2::Repository) -> Result<Option<git2::Tree<'_>>, TrunkError> {
-    match repo.head() {
-        Ok(head) => Ok(Some(head.peel_to_tree()?)),
-        Err(error) if error.code() == git2::ErrorCode::UnbornBranch => Ok(None),
-        Err(error) => Err(error.into()),
     }
 }
 
@@ -137,7 +116,7 @@ pub fn staged_diff<'r>(
     repo: &'r git2::Repository,
     view: &DiffRequestOptions,
 ) -> Result<git2::Diff<'r>, TrunkError> {
-    let head = head_tree(repo)?;
+    let head = head::tree(repo)?;
     let mut index = repo.index()?;
     index.read(false)?;
 

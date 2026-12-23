@@ -2,8 +2,9 @@ use git2::Repository;
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::diff::{DiffRequestOptions, head_tree, new_diff_options, unstaged_view_diff};
+use crate::diff::{DiffRequestOptions, new_diff_options, unstaged_view_diff};
 use crate::error::TrunkError;
+use crate::head;
 
 /// What a hunk or line action leaves of the file on the side it acted on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
@@ -27,7 +28,7 @@ impl LineActionOutcome {
         opts.pathspec(file_path);
         opts.disable_pathspec_match(true);
 
-        let diff = repo.diff_tree_to_index(head_tree(repo)?.as_ref(), None, Some(&mut opts))?;
+        let diff = repo.diff_tree_to_index(head::tree(repo)?.as_ref(), None, Some(&mut opts))?;
 
         Ok(Self {
             file_still_changed: diff.deltas().len() > 0,

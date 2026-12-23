@@ -1,5 +1,5 @@
 use trunk_git::error::Code;
-use trunk_git::repository::has_unmerged_paths;
+use trunk_git::mid_operation::has_unmerged_paths;
 use trunk_lib::remote::PullStrategy;
 
 use crate::common::context::TestContext;

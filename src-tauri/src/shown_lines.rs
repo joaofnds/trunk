@@ -111,7 +111,7 @@ pub fn refuse_git_dir(path: &[u8]) -> Result<(), TrunkError> {
             Code::InvalidPath,
             format!(
                 "{} is inside Git's own directory.",
-                trunk_git::repository::display_git_path(path).0
+                trunk_git::git_path::display_git_path(path).0
             ),
         ));
     }

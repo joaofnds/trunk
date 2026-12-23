@@ -8,7 +8,7 @@ use git2::Repository;
 
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
-use crate::repository::has_unmerged_paths;
+use crate::mid_operation::has_unmerged_paths;
 use crate::write_gate;
 use apply::apply_keeping_staged;
 

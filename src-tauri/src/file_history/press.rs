@@ -7,9 +7,9 @@ use ts_rs::TS;
 use serde::{Deserialize, Serialize};
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
+use trunk_git::git_path::display_git_path;
 use trunk_git::line_origin::{Refusal, UncommittedChange};
 use trunk_git::press::{Press, PressStart, press};
-use trunk_git::repository::display_git_path;
 
 use crate::shown_lines::ShownLines;
 
