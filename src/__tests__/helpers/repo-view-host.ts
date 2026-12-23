@@ -82,6 +82,8 @@ export class RepoViewHost extends RepositoryReadHost {
 				rightPaneCollapsed: options.rightPaneCollapsed ?? false,
 				reviewActive: options.reviewActive ?? false,
 				contentMode: options.contentMode ?? "hunk",
+				oncontentmodechange: (mode) =>
+					void view.rerender({ contentMode: mode }),
 				onrightpanecollapsedchange: (collapsed) => {
 					rightPaneChanges.push(collapsed);
 					void view.rerender({ rightPaneCollapsed: collapsed });

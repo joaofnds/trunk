@@ -52,13 +52,9 @@ export class RepoViewFiles extends RepoViewHost {
 	}
 
 	async openSelection(file: FileDiff, mode: ContentMode) {
-		const view = await this.openUnstagedFile(file);
+		await this.openUnstagedFile(file);
 
 		if (mode === "full") {
-			await view.rerender({
-				oncontentmodechange: (mode) =>
-					void view.rerender({ contentMode: mode }),
-			});
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Show full file" }),
 			);

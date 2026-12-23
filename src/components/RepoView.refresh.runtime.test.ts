@@ -1,6 +1,7 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { makeFile } from "../__tests__/helpers/factories.js";
+import type { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
+import { makeCommit, makeFile } from "../__tests__/helpers/factories.js";
 import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import { RepoViewFiles } from "../__tests__/helpers/repo-view-files.js";
 import {
@@ -50,6 +51,140 @@ describe("RepoView repository refresh", () => {
 		expect(await next.entered).toMatchObject({ path: "/other" });
 		next.release({ staged: 1, unstaged: 0, conflicted: 0 });
 		expect(await screen.findByText(/\/\/ WIP/)).toBeVisible();
+	});
+
+	describe("when the graph changes outside the window", () => {
+		const graphAt = (revision: number) => ({
+			commits: [makeCommit({ oid: "first", summary: `revision ${revision}` })],
+			max_columns: 1,
+			checked: true,
+			revision,
+		});
+		const READS = [
+			"get_commit_graph",
+			"refresh_commit_graph",
+			"get_status",
+			"get_dirty_counts",
+			"get_wip_diff_stats",
+			"list_stashes",
+			"get_operation_state",
+			"diff_unstaged",
+		] as const;
+
+		/** What the window reads from here on, once each read has a chance to run. */
+		async function readsAfter(
+			scheduler: FakeScheduler,
+			change: () => Promise<void>,
+		) {
+			await repliesShown();
+			scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
+			await repliesShown();
+			const from = host.requests.length;
+
+			await change();
+			await repliesShown();
+			scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
+			await repliesShown();
+			scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
+			await repliesShown();
+
+			const sent = host.commands.slice(from);
+			return READS.filter((read) => sent.includes(read)).map((read) => [
+				read,
+				sent.filter((command) => command === read).length,
+			]);
+		}
+
+		async function reportRefs(revision: number) {
+			await host.emitRepoChanged({
+				repo: "/repo",
+				paths: [],
+				refs_only: true,
+				graph_revision: revision,
+			});
+		}
+
+		it.each([
+			{
+				how: "rebuilding it",
+				graph_revision: undefined,
+				command: "refresh_commit_graph",
+			},
+			{
+				how: "taking the one already built",
+				graph_revision: 2,
+				command: "get_commit_graph",
+			},
+		])(
+			"reads the graph, the uncommitted totals and the stashes once each, $how",
+			async ({ graph_revision, command }) => {
+				host.seedResponse("get_dirty_counts", {
+					staged: 0,
+					unstaged: 1,
+					conflicted: 0,
+				});
+				const { scheduler } = await host.openRepository();
+
+				const reads = await readsAfter(scheduler, async () => {
+					host.seedGraph(graphAt(2));
+					await host.emitRepoChanged({
+						repo: "/repo",
+						paths: ["readme"],
+						graph_revision,
+					});
+				});
+
+				expect(await screen.findByText("revision 2")).toBeVisible();
+				expect(Object.fromEntries(reads)).toMatchObject({
+					[command]: 1,
+					get_wip_diff_stats: 1,
+					list_stashes: 1,
+				});
+			},
+		);
+
+		it("reads a changed ref's graph once, and neither the status nor the stashes", async () => {
+			const { scheduler } = await host.openRepository();
+
+			const reads = await readsAfter(scheduler, async () => {
+				host.seedGraph(graphAt(3));
+				await reportRefs(3);
+			});
+
+			expect(screen.getByText("revision 3")).toBeVisible();
+			expect(reads).toEqual([["get_commit_graph", 1]]);
+		});
+
+		describe("with the tab in the background", () => {
+			it("reads nothing", async () => {
+				const { rerender, scheduler } = await host.openRepository();
+				await rerender({ tabActive: false });
+
+				const reads = await readsAfter(scheduler, async () => {
+					host.seedGraph(graphAt(3));
+					await reportRefs(3);
+				});
+
+				expect(reads).toEqual([]);
+				expect(screen.queryByText("revision 3")).toBeNull();
+			});
+
+			it("catches up once the tab is shown", async () => {
+				const { rerender, scheduler } = await host.openRepository();
+				await rerender({ tabActive: false });
+				await readsAfter(scheduler, async () => {
+					host.seedGraph(graphAt(3));
+					await reportRefs(3);
+				});
+
+				const reads = await readsAfter(scheduler, () =>
+					rerender({ tabActive: true }),
+				);
+
+				expect(screen.getByText("revision 3")).toBeVisible();
+				expect(reads).toContainEqual(["get_commit_graph", 1]);
+			});
+		});
 	});
 
 	const file = loadedFile("notes", "initial content");

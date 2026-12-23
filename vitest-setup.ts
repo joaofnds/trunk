@@ -1,12 +1,8 @@
 import "@testing-library/jest-dom/vitest";
 import { configure } from "@testing-library/svelte";
-import { beforeEach } from "vitest";
 import { FakeIntersectionObserver } from "./src/__tests__/helpers/fake-intersection-observer.js";
-import { nativeMenus } from "./src/__tests__/helpers/native-menu-fake.js";
 import { installTextCanvas } from "./src/__tests__/helpers/text-canvas.js";
 import { installDialog } from "./tests/app/harness/dom.js";
-
-beforeEach(() => nativeMenus.reset());
 
 // A `findBy` or `waitFor` gives up after this long. The library's 1 s let a
 // machine busy with other work fail a RepoView mount that takes 250 ms at rest,

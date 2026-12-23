@@ -1,9 +1,8 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
+import { fireEvent, screen, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { makeCommit, makeRef } from "../__tests__/helpers/factories.js";
+import { RebasePreview } from "../__tests__/helpers/rebase-preview.js";
 import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import {
-	commitRow,
 	detailFor,
 	hunkless,
 	loadedFile,
@@ -21,41 +20,9 @@ beforeEach(() => {
 afterEach(() => host.dispose());
 
 describe("interactive rebase preview", () => {
-	async function openEditor() {
-		const head = makeCommit({
-			oid: "first",
-			summary: "first change",
-			is_head: true,
-			in_head_chain: true,
-			refs: [makeRef({ short_name: "main", is_head: true })],
-		});
-		const older = makeCommit({
-			oid: "second",
-			summary: "second change",
-			in_head_chain: true,
-		});
-		host.seedResponse("get_rebase_todo", {
-			source: { ref_name: "refs/heads/main", tip_oid: head.oid },
-			base_oid: "parent",
-			base_branch: null,
-			items: [older, head],
-		});
-		host.seedCommit(head.oid);
-		await host.openRepository({ commits: [head, older] });
-		await fireEvent.contextMenu(commitRow(older.oid));
-		await waitFor(() => {
-			expect(host.contextMenu.items()).toContainEqual({
-				label: "Interactive Rebase...",
-				enabled: true,
-			});
-		});
-		host.contextMenu.choose("Interactive Rebase...");
-		return screen.findByRole("listbox", { name: "Commits to rebase" });
-	}
-
 	it("shows rebase files before totals and ignores a late count from the previous focus", async () => {
 		const first = host.holdNextReply("commit_stat");
-		const plan = await openEditor();
+		const plan = await new RebasePreview(host).open();
 		await screen.findByText("first.txt");
 
 		host.seedCommit("second");
@@ -74,7 +41,7 @@ describe("interactive rebase preview", () => {
 		async (result) => {
 			const detail = host.holdNextReply("get_commit_detail");
 			const files = host.holdNextReply("list_commit_files");
-			const plan = await openEditor();
+			const plan = await new RebasePreview(host).open();
 			await Promise.all([detail.entered, files.entered]);
 			host.seedCommit("second");
 			await fireEvent.click(within(plan).getByText("second change"));
@@ -98,7 +65,7 @@ describe("interactive rebase preview", () => {
 	);
 
 	async function pickFileWhileHeadLoads() {
-		const plan = await openEditor();
+		const plan = await new RebasePreview(host).open();
 		await screen.findByText("first.txt");
 		host.seedCommit("second");
 		await fireEvent.click(within(plan).getByText("second change"));
@@ -146,17 +113,8 @@ describe("interactive rebase preview", () => {
 		expect(screen.queryByRole("button", { name: "Close diff" })).toBeNull();
 	});
 
-	async function openRebaseDiff() {
-		const plan = await openEditor();
-		host.seedCommit("second");
-		await fireEvent.click(within(plan).getByText("second change"));
-		await fireEvent.click(await screen.findByText("second.txt"));
-		await screen.findByText("second file content");
-		return plan;
-	}
-
 	it("keeps the rebase diff visible when commit details close", async () => {
-		await openRebaseDiff();
+		await new RebasePreview(host).openDiff();
 
 		await fireEvent.click(
 			screen.getByRole("button", { name: "Close commit detail" }),
@@ -167,7 +125,7 @@ describe("interactive rebase preview", () => {
 	});
 
 	it("reopens dismissed details by pressing the same rebase commit", async () => {
-		const plan = await openRebaseDiff();
+		const plan = await new RebasePreview(host).openDiff();
 		await fireEvent.click(
 			screen.getByRole("button", { name: "Close commit detail" }),
 		);
@@ -179,7 +137,7 @@ describe("interactive rebase preview", () => {
 	});
 
 	it("keeps the rebase diff open without reading it again on a second click", async () => {
-		await openRebaseDiff();
+		await new RebasePreview(host).openDiff();
 
 		await fireEvent.click(screen.getByRole("option", { name: /second\.txt/ }));
 		await repliesShown();
@@ -189,7 +147,7 @@ describe("interactive rebase preview", () => {
 	});
 
 	it("reopens a rebase file with one click without reading its diff again", async () => {
-		await openRebaseDiff();
+		await new RebasePreview(host).openDiff();
 		await fireEvent.click(screen.getByRole("button", { name: "Close diff" }));
 		expect(screen.queryByText("second file content")).toBeNull();
 
@@ -200,7 +158,7 @@ describe("interactive rebase preview", () => {
 	});
 
 	it("closes a rebase file's diff on Escape and keeps the plan", async () => {
-		const plan = await openRebaseDiff();
+		const plan = await new RebasePreview(host).openDiff();
 
 		await fireEvent.keyDown(window, { key: "Escape" });
 
@@ -209,7 +167,7 @@ describe("interactive rebase preview", () => {
 	});
 
 	it("keeps the plan through an Escape with no rebase diff open", async () => {
-		const plan = await openEditor();
+		const plan = await new RebasePreview(host).open();
 
 		await fireEvent.keyDown(window, { key: "Escape" });
 
@@ -217,7 +175,7 @@ describe("interactive rebase preview", () => {
 	});
 
 	it("offers neither who last changed a rebase file's lines nor their history", async () => {
-		await openRebaseDiff();
+		await new RebasePreview(host).openDiff();
 
 		await selectChangedLine("second file content");
 
@@ -236,7 +194,7 @@ describe("interactive rebase preview", () => {
 
 	it("shows pending totals after reopening details for the same commit", async () => {
 		const totals = host.holdNextReply("commit_stat");
-		const plan = await openEditor();
+		const plan = await new RebasePreview(host).open();
 		await screen.findByText("first.txt");
 		await fireEvent.click(
 			screen.getByRole("button", { name: "Close commit detail" }),

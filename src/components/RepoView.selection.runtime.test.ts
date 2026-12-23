@@ -1297,6 +1297,19 @@ describe("RepoView commit selection", () => {
 		expect(screen.queryByText("second file content")).toBeNull();
 	});
 
+	it("keeps J from moving the selection of a tab in the background", async () => {
+		const { rerender } = await host.openRepository();
+		await host.selectCommit("first");
+		await screen.findByText("first.txt");
+		await rerender({ tabActive: false });
+
+		await fireEvent.keyDown(window, { key: "j" });
+		await repliesShown();
+		await rerender({ tabActive: true });
+
+		expect(commitRow("first")).toHaveAttribute("aria-selected", "true");
+	});
+
 	it("keeps the newest selection when an earlier statistic arrives last", async () => {
 		const earlierStatistics = host.holdNextReply("commit_stat");
 		await host.openRepository();
