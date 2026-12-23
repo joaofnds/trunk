@@ -1,6 +1,8 @@
 //! A commit's own record read as text: its message, who wrote and committed it and
 //! when, and its parents.
 
+use crate::error::TrunkError;
+
 /// Who wrote or committed a commit, and when.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Signature {
@@ -48,6 +50,22 @@ impl Commit {
             committer: Signature::of(&commit.committer()),
             parents: commit.parent_ids().collect(),
         }
+    }
+}
+
+/// The commit, or none when the repository holds no commit of that id.
+///
+/// # Errors
+///
+/// Returns the git error when the commit is there and will not read.
+pub fn find(
+    repo: &git2::Repository,
+    oid: git2::Oid,
+) -> Result<Option<git2::Commit<'_>>, TrunkError> {
+    match repo.find_commit(oid) {
+        Ok(commit) => Ok(Some(commit)),
+        Err(absent) if absent.code() == git2::ErrorCode::NotFound => Ok(None),
+        Err(unreadable) => Err(unreadable.into()),
     }
 }
 

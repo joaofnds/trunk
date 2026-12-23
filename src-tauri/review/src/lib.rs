@@ -4,6 +4,7 @@
 
 pub mod anchor;
 pub mod channel;
+pub mod commit_set;
 pub mod content_pin;
 pub mod delivery;
 pub mod doc;
@@ -13,4 +14,6 @@ pub mod resolution;
 pub mod reviewdb;
 pub mod snapshot;
 pub mod target;
+#[cfg(test)]
+mod test_history;
 pub mod thread_state;

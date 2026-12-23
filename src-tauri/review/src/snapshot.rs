@@ -8,6 +8,7 @@
 //! with no new Source/Side variant.
 
 use std::path::Path;
+use trunk_git::commit;
 use trunk_git::diff::is_head_unborn;
 use trunk_git::error::TrunkError;
 
@@ -135,10 +136,6 @@ impl SnapshotKind {
 
 /// Get-or-create a review snapshot for a session.
 ///
-/// The reuse-vs-create decision in a pure, unit-testable surface — mirrors the
-/// `validate_range` / `compute_range_oids` pattern: takes `&Repository`, no
-/// Tauri state.
-///
 /// Returns `(oid, created)`:
 /// - When `prior` is `Some` and its COMMIT TREE equals the current tree for `kind`,
 ///   nothing changed → reuse, `(prior, false)`. The comparison is tree-vs-tree:
@@ -159,13 +156,12 @@ pub fn decide_snapshot(
 ) -> Result<(git2::Oid, bool), TrunkError> {
     let current_tree = kind.tree_oid(repo)?;
     if let Some(prior_oid) = prior {
-        match repo.find_commit(prior_oid) {
-            Ok(commit) if commit.tree_id() == current_tree => return Ok((prior_oid, false)),
-            Ok(_) => {}
-            Err(absent) if absent.code() == git2::ErrorCode::NotFound => {}
-            Err(unreadable) => return Err(unreadable.into()),
+        let kept = commit::find(repo, prior_oid)?;
+        if kept.is_some_and(|commit| commit.tree_id() == current_tree) {
+            return Ok((prior_oid, false));
         }
     }
+
     let new_oid = snapshot(repo, kind)?;
     Ok((new_oid, true))
 }

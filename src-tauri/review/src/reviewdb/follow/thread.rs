@@ -1,13 +1,13 @@
 //! Moving one thread to the commit that replaced its own.
 
 use super::lines::{self, LineRange, Lines};
-use super::readable;
 use crate::reviewdb::anchor;
 use crate::reviewdb::repo_key;
 use crate::reviewdb::statements::Statements;
 use git2::{Commit, Oid, Repository};
 use rusqlite::Connection;
 use std::path::Path;
+use trunk_git::commit;
 use trunk_git::error::TrunkError;
 
 /// A thread that names a commit, as the follow step needs it.
@@ -144,7 +144,7 @@ impl<'r> Basis<'r> {
             });
         };
 
-        let original = readable(repo, Oid::from_str(&written_on.oid)?)?;
+        let original = commit::find(repo, Oid::from_str(&written_on.oid)?)?;
 
         Ok(original.map_or_else(
             || Self {

@@ -3,8 +3,7 @@
 //! The panel needs orphan badges at load time, so every comment is
 //! resolved up-front against the live object DB — a frontend "is the oid in
 //! session.commits" check can't catch a deleted/renamed file or an
-//! out-of-bounds range. The classifier mirrors `intersect_graph_order`: pure,
-//! one entry per input, never drops, never panics.
+//! out-of-bounds range. Every comment gets one entry, resolved or not.
 
 use crate::anchor::{Anchor, Side};
 use crate::content_pin::ContentPin;

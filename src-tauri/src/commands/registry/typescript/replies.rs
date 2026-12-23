@@ -42,7 +42,7 @@ use trunk_git::error::TrunkError;
 use trunk_git::search::SearchResult;
 use trunk_git::tracked_files::TrackedFile;
 use trunk_git::worktree::BranchHold;
-use trunk_review::range::SessionCommit;
+use trunk_review::commit_set::SessionCommit;
 use trunk_review::resolution::CommentResolution;
 use trunk_review::reviewdb::drafts::Draft;
 use trunk_review::reviewdb::reviews::Review;

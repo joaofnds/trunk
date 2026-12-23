@@ -128,3 +128,38 @@ not_utf_8_cases! {
     a_body_that_is_not_utf_8_reads_with_replacement_characters:
         |read: &Commit| read.body.clone() => Some("caf\u{FFFD} body".to_owned()),
 }
+
+mod looking_one_up {
+    use super::*;
+    use crate::commit::find;
+
+    #[test]
+    fn gives_the_commit() {
+        let (_dir, repo) = fixture();
+        let oid = raw_commit(&repo, b"Ada <ada@example.invalid>", b"subject");
+
+        let found = find(&repo, oid).unwrap();
+
+        assert_eq!(found.map(|commit| commit.id()), Some(oid));
+    }
+
+    #[test]
+    fn gives_nothing_for_an_id_the_repository_lacks() {
+        let (_dir, repo) = fixture();
+        let missing = git2::Oid::from_bytes(&[1; 20]).unwrap();
+
+        let found = find(&repo, missing).unwrap();
+
+        assert!(found.is_none());
+    }
+
+    #[test]
+    fn gives_nothing_for_an_id_that_names_something_else() {
+        let (_dir, repo) = fixture();
+        let blob = repo.blob(b"text").unwrap();
+
+        let found = find(&repo, blob).unwrap();
+
+        assert!(found.is_none());
+    }
+}

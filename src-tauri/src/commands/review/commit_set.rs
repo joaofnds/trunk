@@ -1,12 +1,11 @@
-use std::path::Path;
-
 use tauri::{AppHandle, Runtime, State};
-use trunk_git::commit::summary;
+use trunk_git::commit;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
-use trunk_review::range::SessionCommit;
-use trunk_review::range::{compute_range_oids, review_commits, validate_range};
-use trunk_review::reviewdb::{Store, commits, minted, now_secs, reviews, snapshots};
+use trunk_review::commit_set::{CommitSet, SessionCommit};
+use trunk_review::range::CommitRange;
+use trunk_review::reviewdb::{commits, now_secs, reviews, snapshots};
+use trunk_review::snapshot::SnapshotKind;
 
 use super::repo_reviews::RepoReviews;
 use crate::state::CommitCache;
@@ -26,23 +25,25 @@ pub async fn seed_review_range<R: Runtime>(
         .await?
         .change(move |store, canonical| {
             let repo = git2::Repository::open(&path).map_err(TrunkError::from)?;
-            let (base, tip) = (base_oid.oid(), tip_oid.oid());
-            validate_range(&repo, base, tip)?;
-            let range_oids = compute_range_oids(&repo, base, tip)?;
+            let range = CommitRange {
+                base: base_oid.oid(),
+                tip: tip_oid.oid(),
+            };
+            let members = range
+                .commits(&repo)?
+                .into_iter()
+                .map(|oid| {
+                    Ok(commits::ReviewCommit {
+                        oid: oid.to_string(),
+                        subject: commit::summary(&repo.find_commit(oid)?),
+                    })
+                })
+                .collect::<Result<Vec<_>, TrunkError>>()?;
 
             // One transaction: creating the review and seeding it are one gesture, and
             // a failure between them would strand an empty active review the user can
             // neither send nor explain.
             let now = now_secs();
-            // A range walks real history, so subjects are plain summaries — no
-            // snapshot can appear in it.
-            let members: Vec<commits::ReviewCommit> = range_oids
-                .iter()
-                .map(|oid| commits::ReviewCommit {
-                    oid: oid.clone(),
-                    subject: commit_summary(&repo, oid),
-                })
-                .collect();
             store.write(|tx| {
                 let review_id = reviews::ensure_active(tx, canonical, now)?;
                 commits::seed(tx, &review_id, &members)
@@ -66,39 +67,35 @@ pub async fn add_review_commit<R: Runtime>(
         .change(move |store, canonical| {
             let repo = git2::Repository::open(&path).map_err(TrunkError::from)?;
             let now = now_secs();
-            let oid = oid.to_string();
             store.write(|tx| {
                 let review_id = reviews::ensure_active(tx, canonical, now)?;
-                let subject = member_subject(&repo, &snapshots::get(tx, canonical)?, &oid);
-                commits::add(tx, &review_id, &oid, &subject)
+                let subject = member_subject(&repo, &snapshots::get(tx, canonical)?, oid)?;
+                commits::add(tx, &review_id, &oid.to_string(), &subject)
             })
         })
         .await
 }
 
-/// The subject a commit-set member is stored under: a current snapshot's
-/// synthetic label, a real commit's summary, or '' when neither resolves.
-/// Resolved once, at add time — the doc renders from the stored value with no
-/// repository open, and a snapshot gc later collects keeps the label it
-/// was added under (ruling 2026-08-31).
-fn member_subject(repo: &git2::Repository, snaps: &snapshots::RepoSnapshots, oid: &str) -> String {
-    use trunk_review::snapshot::SnapshotKind;
-
+/// The subject a commit joins the review under: a current snapshot's label, else the
+/// commit's own summary, or none of either for a commit the repository no longer has.
+///
+/// Resolved when it is added, because the review document is written with no repository
+/// open, and a snapshot git later collects keeps the label it was added under.
+fn member_subject(
+    repo: &git2::Repository,
+    snapshots: &snapshots::RepoSnapshots,
+    oid: CommitId,
+) -> Result<String, TrunkError> {
+    let written = oid.to_string();
     for kind in [SnapshotKind::Workdir, SnapshotKind::Index] {
-        if snaps.for_kind(kind) == Some(oid) {
-            return kind.label().to_string();
+        if snapshots.for_kind(kind) == Some(&written) {
+            return Ok(kind.label().to_owned());
         }
     }
 
-    commit_summary(repo, oid)
-}
+    let commit = commit::find(repo, oid.oid())?;
 
-fn commit_summary(repo: &git2::Repository, oid: &str) -> String {
-    git2::Oid::from_str(oid)
-        .ok()
-        .and_then(|o| repo.find_commit(o).ok())
-        .map(|commit| summary(&commit))
-        .unwrap_or_default()
+    Ok(commit.as_ref().map(commit::summary).unwrap_or_default())
 }
 
 /// # Errors
@@ -148,56 +145,10 @@ pub async fn list_session_commits<R: Runtime>(
 
     repo_reviews
         .run(move |store, repo| {
-            let set = CommitSet::of(store, repo, review_id.as_deref())?;
-            let named = set.picked.iter().chain(&set.threaded);
-            let graph = graph.select(named.filter_map(|oid| git2::Oid::from_str(oid).ok()));
-            let repo = git2::Repository::open(&path)?;
+            let set = store.read(|conn| CommitSet::read(conn, repo, review_id.as_deref()))?;
+            let graph = graph.select(set.oids().filter_map(|oid| git2::Oid::from_str(oid).ok()));
 
-            Ok(review_commits(
-                &set.picked,
-                &set.threaded,
-                &set.snapshots,
-                &graph,
-                &repo,
-            ))
+            set.in_graph_order(&graph, &git2::Repository::open(&path)?)
         })
         .await
-}
-
-#[derive(Default)]
-struct CommitSet {
-    picked: Vec<String>,
-    /// Commits a thread of the review is about, picked or not.
-    threaded: Vec<String>,
-    snapshots: Vec<String>,
-}
-
-impl CommitSet {
-    fn of(store: &Store, repo: &Path, review_id: Option<&str>) -> Result<Self, TrunkError> {
-        store.read(|conn| {
-            let mut snapshots = snapshots::get(conn, repo)?.oids();
-            let Some(review) = reviews::requested_or_active(conn, repo, review_id)? else {
-                return Ok(Self {
-                    snapshots,
-                    ..Self::default()
-                });
-            };
-
-            let picked = commits::list(conn, &review)?;
-            let threaded = commits::threaded(conn, &review)?;
-            // The repo holds only its current pair of snapshots, but a thread
-            // keeps an older one alive, and the mint record still names it.
-            for oid in &threaded {
-                if minted::was_minted(conn, repo, oid)? {
-                    snapshots.push(oid.clone());
-                }
-            }
-
-            Ok(Self {
-                picked: picked.into_iter().map(|commit| commit.oid).collect(),
-                threaded,
-                snapshots,
-            })
-        })
-    }
 }

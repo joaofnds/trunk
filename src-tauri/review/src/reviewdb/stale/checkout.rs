@@ -5,6 +5,7 @@ use crate::snapshot::{in_memory_workdir_tree_oid, tree_matches_index};
 use std::cell::OnceCell;
 use std::path::Path;
 use trunk_git::blob_reader::{WorkingTreeFile, read_working_tree_file_without_links};
+use trunk_git::commit;
 use trunk_git::error::TrunkError;
 
 /// Where a thread's anchor oid stands against the repository right now.
@@ -98,14 +99,11 @@ impl<'a> Checkout<'a> {
             return Ok(Anchor::Other(SnapshotStanding::NotASnapshot));
         };
 
-        match self.repo.find_commit(oid) {
-            Ok(commit) if provenance.names_a_snapshot(&commit) => Ok(Anchor::Snapshot(commit)),
-            Ok(_) => Ok(Anchor::Other(SnapshotStanding::NotASnapshot)),
-            Err(absent) if absent.code() == git2::ErrorCode::NotFound => {
-                Ok(Anchor::Other(SnapshotStanding::Collected))
-            }
-            Err(unreadable) => Err(unreadable.into()),
-        }
+        Ok(match commit::find(&self.repo, oid)? {
+            Some(commit) if provenance.names_a_snapshot(&commit) => Anchor::Snapshot(commit),
+            Some(_) => Anchor::Other(SnapshotStanding::NotASnapshot),
+            None => Anchor::Other(SnapshotStanding::Collected),
+        })
     }
 
     /// The tree the working files would make, built once for the pass because it

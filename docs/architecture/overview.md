@@ -164,7 +164,7 @@
 **Review Domain Layer:**
 - Purpose: The code review store and the review document, shared by the review commands and the `trunk review` CLI
 - Location: `src-tauri/review/src/`, the `trunk-review` crate
-- Contains: `reviewdb/` (the SQLite store), `doc.rs` (the review document renderer), `resolution.rs` (whether a comment still resolves against the repository), `range.rs` (review session ranges), `snapshot.rs` (the dangling commit a review of uncommitted work is made against, and the ref that pins it), `anchor.rs`, `content_pin.rs` and `target.rs` (what a comment is left on), `thread_state.rs` (the states a thread moves between and who may move it)
+- Contains: `reviewdb/` (the SQLite store), `doc.rs` (the review document renderer), `resolution.rs` (whether a comment still resolves against the repository), `commit_set.rs` (the commits a review is about, in graph order), `range.rs` (the run of history a review can be started on), `snapshot.rs` (the dangling commit a review of uncommitted work is made against, and the ref that pins it), `anchor.rs`, `content_pin.rs` and `target.rs` (what a comment is left on), `thread_state.rs` (the states a thread moves between and who may move it)
 - Depends on: `trunk-git`, `rusqlite`. Not on Tauri or syntax highlighting, which its manifest does not list
 - Used by: `src-tauri/src/commands/review.rs`, `src-tauri/src/cli/`
 

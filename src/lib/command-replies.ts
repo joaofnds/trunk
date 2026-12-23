@@ -446,10 +446,7 @@ export type SearchResult = { oid: string, match_types: Array<MatchType>, };
 
 export type SessionCommit = { oid: string, short_oid: string, summary: string, 
 /**
- * True when this commit is an auto-created review snapshot (working-tree or
- * index), not a commit the user hand-picked. The panel hides EMPTY snapshot
- * sections while keeping empty hand-picked sections (their
- * per-commit "Add note" affordance). Set by `list_session_commits`.
+ * True for a commit Trunk made to hold uncommitted work.
  */
 is_snapshot: boolean, 
 /**

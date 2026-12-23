@@ -23,7 +23,7 @@ use super::commits::Rewrite;
 use super::minted::Provenance;
 use super::statements::Statements;
 use super::{Store, commits, history, repo_key};
-use git2::{Commit, Oid, Repository};
+use git2::{Oid, Repository};
 use replacement::replacement;
 use rusqlite::Connection;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -31,6 +31,7 @@ use std::hash::BuildHasher;
 use std::path::Path;
 use std::sync::Arc;
 use thread::AnchoredThread;
+use trunk_git::commit;
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::CommitFacts;
 
@@ -79,7 +80,7 @@ pub fn follow_while<S: BuildHasher>(
     let mut rewrites = Vec::new();
 
     for left in left_the_graph(&named.oids, &on_commit, captured) {
-        let Some(commit) = readable(repo, left)? else {
+        let Some(commit) = commit::find(repo, left)? else {
             continue;
         };
 
@@ -190,15 +191,6 @@ fn left_the_graph<S: BuildHasher>(
         .chain(on_commit.keys().copied())
         .filter(|oid| !captured.contains_key(oid))
         .collect()
-}
-
-/// The commit, or `None` when the repository holds no commit for the oid.
-fn readable(repo: &Repository, oid: Oid) -> Result<Option<Commit<'_>>, TrunkError> {
-    match repo.find_commit(oid) {
-        Ok(commit) => Ok(Some(commit)),
-        Err(absent) if absent.code() == git2::ErrorCode::NotFound => Ok(None),
-        Err(unreadable) => Err(unreadable.into()),
-    }
 }
 
 /// The commits the repository's commit sets hold and its fix claims name.
