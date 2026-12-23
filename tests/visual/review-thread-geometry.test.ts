@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import type { RepoSpec } from "../app/harness/host-client.js";
+import { CAPTURES_AT_ONCE } from "./captures.js";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
 import { inlineReview } from "./inline-review-driver.js";
 
@@ -51,7 +52,7 @@ describe.concurrent("inline review history", () => {
 	let harness: VisualHarness;
 
 	beforeAll(async () => {
-		harness = await suite.start({ cases: [], pages: 2 });
+		harness = await suite.start({ cases: [], pages: CAPTURES_AT_ONCE });
 	});
 
 	afterAll(() => suite.teardown());

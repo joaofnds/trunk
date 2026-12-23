@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import type { RepoSpec } from "../app/harness/host-client.js";
+import { CAPTURES_AT_ONCE } from "./captures.js";
 import { type Control, fileTrees, PANE_WIDTH } from "./file-tree-driver.js";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
 import { FILLED_EDGE_TO_EDGE } from "./selected-row-paint.js";
@@ -34,7 +35,7 @@ const COMMIT_REPO: RepoSpec = {
 const suite = new SuiteHarness();
 let harness: VisualHarness;
 beforeAll(async () => {
-	harness = await suite.start({ cases: [], pages: 2 });
+	harness = await suite.start({ cases: [], pages: CAPTURES_AT_ONCE });
 });
 afterAll(() => suite.teardown());
 

@@ -46,8 +46,6 @@ export interface HarnessShape {
  * capture at once, each borrowed by one capture at a time.
  */
 export class VisualHarness {
-	private readonly waiting: ((page: AppPage) => void)[] = [];
-
 	private constructor(
 		private readonly repos: string,
 		private readonly browser: Browser,
@@ -143,7 +141,7 @@ export class VisualHarness {
 		scene: Scene<S>,
 		act: (driver: S) => Promise<T>,
 	): Promise<T> {
-		const page = await this.borrow();
+		const page = this.borrow();
 		const report = () =>
 			void test.annotate(
 				`what the host owed the page when the test was abandoned:\n${page.describeHost()}`,
@@ -159,7 +157,7 @@ export class VisualHarness {
 			throw error;
 		} finally {
 			test.signal.removeEventListener("abort", report);
-			this.giveBack(page);
+			this.idle.push(page);
 		}
 	}
 
@@ -171,17 +169,15 @@ export class VisualHarness {
 		await this.opened.close();
 	}
 
-	private borrow(): Promise<AppPage> {
+	/** A test that waited for a page would spend its own timeout waiting. */
+	private borrow(): AppPage {
 		const page = this.idle.pop();
-		if (page) return Promise.resolve(page);
+		if (!page)
+			throw new Error(
+				"every page is taken: a concurrent suite needs CAPTURES_AT_ONCE pages",
+			);
 
-		return new Promise((lend) => this.waiting.push(lend));
-	}
-
-	private giveBack(page: AppPage): void {
-		const next = this.waiting.shift();
-		if (next) next(page);
-		else this.idle.push(page);
+		return page;
 	}
 }
 
