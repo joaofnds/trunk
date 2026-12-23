@@ -79,9 +79,7 @@ fn a_working_tree_file_the_os_cannot_resolve_is_an_io_error() {
 #[test]
 fn reads_commit_blob() {
     let (_dir, repo, oid) = with_three_revs();
-    let rev = RevSpec::Commit {
-        oid: oid.to_string(),
-    };
+    let rev = RevSpec::Commit { oid: oid.into() };
     let bytes = read_file_at_inner(&repo, "doc.md", &rev).unwrap();
     assert_eq!(bytes, b"committed");
 }
@@ -119,7 +117,7 @@ fn rev_url_token_round_trips() {
         RevSpec::Head,
         RevSpec::Empty,
         RevSpec::Commit {
-            oid: "deadbeef".to_string(),
+            oid: "deadbeef".repeat(5).parse().unwrap(),
         },
     ] {
         let token = rev.to_url_token();

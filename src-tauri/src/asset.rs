@@ -31,7 +31,7 @@ impl Asset {
     /// # Errors
     ///
     /// Returns `bad_uri` when the URL does not parse or omits a parameter, and
-    /// `invalid_rev` when its `rev` is not a revision token.
+    /// `invalid_rev` or `invalid_oid` when its `rev` is not a revision token.
     pub fn parse(uri: &str) -> Result<Self, TrunkError> {
         let url =
             tauri::Url::parse(uri).map_err(|e| TrunkError::new(Code::BadUri, e.to_string()))?;

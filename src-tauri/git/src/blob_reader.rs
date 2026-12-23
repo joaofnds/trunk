@@ -20,6 +20,7 @@
 //! `trunk-asset://` URLs, and the `#[tauri::command]` wrapper — lives in
 //! `commands/markdown.rs`.
 
+use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
 #[cfg(unix)]
 use cap_fs_ext::OpenOptionsSyncExt;
@@ -48,7 +49,7 @@ pub enum RevSpec {
     /// renders the present side alone.
     Empty,
     Commit {
-        oid: String,
+        oid: CommitId,
     },
 }
 
@@ -74,21 +75,21 @@ impl RevSpec {
     /// # Errors
     ///
     /// Returns `invalid_rev` when the token is not one of the fixed names and
-    /// is not a `commit-<oid>` form.
+    /// is not a `commit-<oid>` form, and `invalid_oid` when that form holds no
+    /// whole commit id.
     pub fn from_url_token(token: &str) -> Result<Self, TrunkError> {
         match token {
             "working-tree" => Ok(Self::WorkingTree),
             "index" => Ok(Self::Index),
             "head" => Ok(Self::Head),
             "empty" => Ok(Self::Empty),
-            other => other
-                .strip_prefix("commit-")
-                .map(|oid| Self::Commit {
-                    oid: oid.to_string(),
-                })
-                .ok_or_else(|| {
-                    TrunkError::new(Code::InvalidRev, format!("unknown rev token: {other}"))
-                }),
+            other => match other.strip_prefix("commit-") {
+                Some(oid) => Ok(Self::Commit { oid: oid.parse()? }),
+                None => Err(TrunkError::new(
+                    Code::InvalidRev,
+                    format!("unknown rev token: {other}"),
+                )),
+            },
         }
     }
 }
@@ -103,8 +104,7 @@ impl RevSpec {
 /// # Errors
 ///
 /// Returns `not_found` for the empty rev or a path absent at that revision,
-/// `bare_repo` when a working-tree read has no working tree, `invalid_oid` when
-/// a commit rev will not parse, `not_a_blob` when the path is not a file,
+/// `bare_repo` when a working-tree read has no working tree, `not_a_blob` when the path is not a file,
 /// `path_escape` when a working-tree path resolves outside the repository root,
 /// and `io_error` when a working-tree file will not resolve or read.
 pub fn read_file_at_inner(
@@ -131,9 +131,7 @@ pub fn read_file_at_inner(
             read_tree_blob(repo, &tree, file_path)
         }
         RevSpec::Commit { oid } => {
-            let oid = git2::Oid::from_str(oid)
-                .map_err(|e| TrunkError::new(Code::InvalidOid, e.to_string()))?;
-            let tree = repo.find_commit(oid)?.tree()?;
+            let tree = repo.find_commit(oid.oid())?.tree()?;
             read_tree_blob(repo, &tree, file_path)
         }
     }

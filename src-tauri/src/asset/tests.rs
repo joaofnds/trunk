@@ -16,14 +16,14 @@ fn an_asset_url_names_its_repository_its_revision_and_its_path() {
     let asset = Asset {
         repo: "tailnet://delta/r".into(),
         rev: RevSpec::Commit {
-            oid: "abc123".into(),
+            oid: "abc123de".repeat(5).parse().unwrap(),
         },
         path: "img/a b.png".into(),
     };
 
     assert_eq!(
         asset.url(),
-        "trunk-asset://asset/?repo=tailnet%3A%2F%2Fdelta%2Fr&rev=commit-abc123&path=img%2Fa%20b.png"
+        "trunk-asset://asset/?repo=tailnet%3A%2F%2Fdelta%2Fr&rev=commit-abc123deabc123deabc123deabc123deabc123de&path=img%2Fa%20b.png"
     );
 }
 

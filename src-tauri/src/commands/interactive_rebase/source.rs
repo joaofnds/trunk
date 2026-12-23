@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use ts_rs::TS;
 
@@ -7,7 +8,7 @@ use ts_rs::TS;
 #[derive(Debug, Deserialize, PartialEq, Eq, Serialize, TS)]
 pub struct RebaseSource {
     pub ref_name: String,
-    pub tip_oid: String,
+    pub tip_oid: CommitId,
 }
 
 pub(super) fn read_rebase_source(
@@ -19,7 +20,7 @@ pub(super) fn read_rebase_source(
     Ok((
         RebaseSource {
             ref_name,
-            tip_oid: oid.to_string(),
+            tip_oid: oid.into(),
         },
         oid,
     ))

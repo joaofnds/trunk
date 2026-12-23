@@ -48,6 +48,8 @@ message: string, author_name: string, author_email: string, author_timestamp: nu
  */
 is_stash: boolean, };
 
+export type CommitId = string;
+
 export type Conclusion = "committed" | "skipped" | "needs_message";
 
 export type ConfirmedFile = { path: string, revision: string, };
@@ -372,7 +374,7 @@ export type RangeLine = { text: string,
  */
 changed: boolean, };
 
-export type RebaseSource = { ref_name: string, tip_oid: string, };
+export type RebaseSource = { ref_name: string, tip_oid: CommitId, };
 
 export type RebaseStartResult = { "kind": "completed" } | { "kind": "stopped" };
 

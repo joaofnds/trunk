@@ -1,9 +1,7 @@
 // Written by `just command-types` from the parameters the Rust commands declare. Change
 // the Rust command and run it again.
 
-import type { Anchor, BranchName, ConfirmedFile, LineSpan, RebaseSource, RemoteName, ThreadState } from "./command-replies.js";
-
-export type CommitId = string;
+import type { Anchor, BranchName, CommitId, ConfirmedFile, LineSpan, RebaseSource, RemoteName, ThreadState } from "./command-replies.js";
 
 export type Delivery = "send" | "hold";
 
@@ -53,7 +51,7 @@ hiddenStashes: ReadonlyArray<string>, };
 
 export type ResetMode = "soft" | "mixed" | "hard";
 
-export type RevSpec = { "type": "workingTree" } | { "type": "index" } | { "type": "head" } | { "type": "empty" } | { "type": "commit", oid: string, };
+export type RevSpec = { "type": "workingTree" } | { "type": "index" } | { "type": "head" } | { "type": "empty" } | { "type": "commit", oid: CommitId, };
 
 export type ShownHunk = { old_start: number, fingerprint: string, };
 

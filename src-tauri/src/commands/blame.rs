@@ -25,7 +25,7 @@ use trunk_git::error::{Code, TrunkError};
 /// # Errors
 ///
 /// Returns `not_open` when `path` names no open repository, `invalid_oid` when
-/// `side` or `shown_id` is not an object id, `blame_rev` when `side` shows no file,
+/// `shown_id` is not an object id, `blame_rev` when `side` shows no file,
 /// `blame_timeout` when the press runs past its deadline, `spawn_error` when the
 /// blocking task cannot be joined, and otherwise what [`origins_of`] and [`credit`]
 /// return.

@@ -2,7 +2,7 @@ use std::fmt;
 use std::str::FromStr;
 
 use serde::de::Error as _;
-use serde::{Deserialize, Deserializer};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use ts_rs::TS;
 
 use crate::error::{Code, TrunkError};
@@ -45,6 +45,12 @@ impl<'de> Deserialize<'de> for CommitId {
         String::deserialize(written)?
             .parse()
             .map_err(D::Error::custom)
+    }
+}
+
+impl Serialize for CommitId {
+    fn serialize<S: Serializer>(&self, written: S) -> Result<S::Ok, S::Error> {
+        written.collect_str(self)
     }
 }
 

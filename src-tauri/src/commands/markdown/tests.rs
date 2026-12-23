@@ -1421,19 +1421,23 @@ fn large_and_adversarial_input_terminates_without_panic() {
     assert!(!rows.is_empty(), "returns without hanging or panicking");
 }
 
+/// The commit whose id is `digit` over and over.
+fn commit_rev(digit: &str) -> RevSpec {
+    RevSpec::Commit {
+        oid: digit.repeat(40).parse().unwrap(),
+    }
+}
+
 #[test]
 fn diff_cache_key_only_for_commit_pairs() {
-    let commit = |oid: &str| RevSpec::Commit {
-        oid: oid.to_string(),
-    };
     assert!(
         diff_cache_key(
             "/r",
             "/r",
             "d.md",
             None,
-            &commit("aaa"),
-            &commit("bbb"),
+            &commit_rev("a"),
+            &commit_rev("b"),
             false,
             3
         )
@@ -1447,7 +1451,7 @@ fn diff_cache_key_only_for_commit_pairs() {
             "d.md",
             None,
             &RevSpec::Head,
-            &commit("bbb"),
+            &commit_rev("b"),
             false,
             3
         )
@@ -1460,7 +1464,7 @@ fn diff_cache_key_only_for_commit_pairs() {
             "/r",
             "d.md",
             None,
-            &commit("aaa"),
+            &commit_rev("a"),
             &RevSpec::WorkingTree,
             false,
             3
@@ -1474,17 +1478,14 @@ fn diff_cache_key_only_for_commit_pairs() {
 fn diff_cache_key_separates_whitespace_modes() {
     // Same commit pair, different flag → different entries; a shared key
     // would serve rows computed under the other whitespace mode.
-    let commit = |oid: &str| RevSpec::Commit {
-        oid: oid.to_string(),
-    };
     assert_ne!(
         diff_cache_key(
             "/r",
             "/r",
             "d.md",
             None,
-            &commit("aaa"),
-            &commit("bbb"),
+            &commit_rev("a"),
+            &commit_rev("b"),
             false,
             3
         ),
@@ -1493,8 +1494,8 @@ fn diff_cache_key_separates_whitespace_modes() {
             "/r",
             "d.md",
             None,
-            &commit("aaa"),
-            &commit("bbb"),
+            &commit_rev("a"),
+            &commit_rev("b"),
             true,
             3
         ),
@@ -1505,17 +1506,14 @@ fn diff_cache_key_separates_whitespace_modes() {
 fn diff_cache_key_separates_context_lines() {
     // Different context, same everything else → different entries; a
     // shared key would serve a fold computed under the old context value.
-    let commit = |oid: &str| RevSpec::Commit {
-        oid: oid.to_string(),
-    };
     assert_ne!(
         diff_cache_key(
             "/r",
             "/r",
             "d.md",
             None,
-            &commit("aaa"),
-            &commit("bbb"),
+            &commit_rev("a"),
+            &commit_rev("b"),
             false,
             1
         ),
@@ -1524,8 +1522,8 @@ fn diff_cache_key_separates_context_lines() {
             "/r",
             "d.md",
             None,
-            &commit("aaa"),
-            &commit("bbb"),
+            &commit_rev("a"),
+            &commit_rev("b"),
             false,
             3
         ),
@@ -1661,12 +1659,8 @@ fn an_image_only_block_reaches_both_split_columns_as_an_image() {
         &repo_str,
         "page.md",
         None,
-        &RevSpec::Commit {
-            oid: before.to_string(),
-        },
-        &RevSpec::Commit {
-            oid: after.to_string(),
-        },
+        &RevSpec::Commit { oid: before.into() },
+        &RevSpec::Commit { oid: after.into() },
         false,
         3,
         &state_map,
@@ -1816,12 +1810,8 @@ fn renamed_and_edited_file_keeps_its_unchanged_blocks() {
         &repo_str,
         "new.md",
         Some("old.md"),
-        &RevSpec::Commit {
-            oid: first.to_string(),
-        },
-        &RevSpec::Commit {
-            oid: second.to_string(),
-        },
+        &RevSpec::Commit { oid: first.into() },
+        &RevSpec::Commit { oid: second.into() },
         false,
         3,
         &state_map,
@@ -1843,12 +1833,8 @@ fn pure_rename_renders_every_block_unchanged() {
         &repo_str,
         "new.md",
         Some("old.md"),
-        &RevSpec::Commit {
-            oid: first.to_string(),
-        },
-        &RevSpec::Commit {
-            oid: second.to_string(),
-        },
+        &RevSpec::Commit { oid: first.into() },
+        &RevSpec::Commit { oid: second.into() },
         false,
         3,
         &state_map,
@@ -2011,17 +1997,14 @@ fn an_untouched_image_leaf_survives_a_directory_crossing_rename_untinted() {
 
 #[test]
 fn diff_cache_key_separates_asset_repos() {
-    let commit = |oid: &str| RevSpec::Commit {
-        oid: oid.to_string(),
-    };
     let keyed = |asset_repo| {
         diff_cache_key(
             "/r",
             asset_repo,
             "d.md",
             None,
-            &commit("aaa"),
-            &commit("bbb"),
+            &commit_rev("a"),
+            &commit_rev("b"),
             false,
             3,
         )
@@ -2032,17 +2015,14 @@ fn diff_cache_key_separates_asset_repos() {
 
 #[test]
 fn diff_cache_key_separates_old_paths() {
-    let commit = |oid: &str| RevSpec::Commit {
-        oid: oid.to_string(),
-    };
     assert_ne!(
         diff_cache_key(
             "/r",
             "/r",
             "d.md",
             Some("a.md"),
-            &commit("aaa"),
-            &commit("bbb"),
+            &commit_rev("a"),
+            &commit_rev("b"),
             false,
             3
         ),
@@ -2051,8 +2031,8 @@ fn diff_cache_key_separates_old_paths() {
             "/r",
             "d.md",
             Some("b.md"),
-            &commit("aaa"),
-            &commit("bbb"),
+            &commit_rev("a"),
+            &commit_rev("b"),
             false,
             3
         ),
@@ -2063,8 +2043,8 @@ fn diff_cache_key_separates_old_paths() {
             "/r",
             "d.md",
             None,
-            &commit("aaa"),
-            &commit("bbb"),
+            &commit_rev("a"),
+            &commit_rev("b"),
             false,
             3
         ),
@@ -2073,8 +2053,8 @@ fn diff_cache_key_separates_old_paths() {
             "/r",
             "d.md",
             Some("d.md"),
-            &commit("aaa"),
-            &commit("bbb"),
+            &commit_rev("a"),
+            &commit_rev("b"),
             false,
             3
         ),

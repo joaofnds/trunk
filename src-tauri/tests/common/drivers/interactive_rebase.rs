@@ -44,7 +44,7 @@ impl TestContext {
         let head = repo.find_reference("HEAD")?;
         let source = RebaseSource {
             ref_name: head.symbolic_target()?.unwrap_or("HEAD").to_owned(),
-            tip_oid: head.peel_to_commit()?.id().to_string(),
+            tip_oid: head.peel_to_commit()?.id().into(),
         };
         self.start_rebase(&source, base_oid, todo_items)
     }

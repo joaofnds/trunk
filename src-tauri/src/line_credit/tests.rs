@@ -293,28 +293,16 @@ fn each_side_names_the_file_it_shows() {
         side_of(&RevSpec::WorkingTree).unwrap(),
         Side::Shown(ShownFile::WorkingTree)
     );
-    let oid = "1111111111111111111111111111111111111111";
+    let commit = Oid::from_str(&"1".repeat(40)).unwrap();
     assert_eq!(
-        side_of(&RevSpec::Commit {
-            oid: oid.to_owned()
-        })
-        .unwrap(),
-        Side::Commit(Oid::from_str(oid).unwrap())
+        side_of(&RevSpec::Commit { oid: commit.into() }).unwrap(),
+        Side::Commit(commit)
     );
 }
 
 #[test]
 fn a_side_that_shows_no_file_is_refused() {
     assert_eq!(side_of(&RevSpec::Empty).unwrap_err().code, Code::BlameRev);
-}
-
-#[test]
-fn a_commit_that_is_no_object_id_is_refused() {
-    let side = RevSpec::Commit {
-        oid: "HEAD~1".to_owned(),
-    };
-
-    assert_eq!(side_of(&side).unwrap_err().code, Code::InvalidOid);
 }
 
 #[test]

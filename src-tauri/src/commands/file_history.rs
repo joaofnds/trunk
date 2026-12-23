@@ -87,7 +87,7 @@ pub async fn line_history(
 /// # Errors
 ///
 /// Returns `not_open` when `path` names no open repository, `invalid_oid` when
-/// `side` or `shown_id` is not an object id, `blame_rev` when `side` shows no file,
+/// `shown_id` is not an object id, `blame_rev` when `side` shows no file,
 /// `blame_timeout` when the press runs past [`crate::line_credit::PRESS_DEADLINE`],
 /// `spawn_error` when the blocking task cannot be joined, and otherwise what
 /// [`crate::history_press::press_of`] returns. Presses on one repository run one at
@@ -137,8 +137,8 @@ pub async fn history_press<R: Runtime>(
 ///
 /// # Errors
 ///
-/// Returns `not_open` when `path` names no open repository, `invalid_oid` when
-/// `side` is not an object id, `blame_rev` when `side` shows no file, `invalid_path`
+/// Returns `not_open` when `path` names no open repository,
+/// `blame_rev` when `side` shows no file, `invalid_path`
 /// for a path inside Git's own directory, `blame_timeout` when reading runs past
 /// [`crate::line_credit::PRESS_DEADLINE`], `spawn_error` when the blocking task
 /// cannot be joined, and otherwise what

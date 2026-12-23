@@ -105,8 +105,7 @@ pub enum Side {
 ///
 /// # Errors
 ///
-/// Returns `blame_rev` for a side that shows no file, and `invalid_oid` for a
-/// commit named by something that is not an object id.
+/// Returns `blame_rev` for a side that shows no file.
 pub fn side_of(side: &RevSpec) -> Result<Side, TrunkError> {
     match side {
         RevSpec::Head => Ok(Side::Shown(ShownFile::Head)),
@@ -116,9 +115,7 @@ pub fn side_of(side: &RevSpec) -> Result<Side, TrunkError> {
             Code::BlameRev,
             "This side of the view shows no file.",
         )),
-        RevSpec::Commit { oid } => Oid::from_str(oid)
-            .map(Side::Commit)
-            .map_err(|_| TrunkError::new(Code::InvalidOid, format!("Not an object id: {oid}"))),
+        RevSpec::Commit { oid } => Ok(Side::Commit(oid.oid())),
     }
 }
 

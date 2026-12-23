@@ -1,10 +1,13 @@
 [
 	{
 		"repo": "/r",
-		"rev": { "type": "commit", "oid": "abc123" },
+		"rev": {
+			"type": "commit",
+			"oid": "abc123deabc123deabc123deabc123deabc123de"
+		},
 		"path": "img/a b+c.png",
 		"version": 3,
-		"url": "trunk-asset://asset/?repo=%2Fr&rev=commit-abc123&path=img%2Fa%20b%2Bc.png"
+		"url": "trunk-asset://asset/?repo=%2Fr&rev=commit-abc123deabc123deabc123deabc123deabc123de&path=img%2Fa%20b%2Bc.png"
 	},
 	{
 		"repo": "/Users/me/my repo",

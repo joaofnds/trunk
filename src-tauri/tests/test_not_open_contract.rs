@@ -115,7 +115,7 @@ not_open_contract! {
     start_interactive_rebase_reports_not_open_for_an_unregistered_repo =>
         |path, state| start_interactive_rebase_blocking(
             path,
-            &RebaseSource { ref_name: "refs/heads/main".into(), tip_oid: a_commit().to_string() },
+            &RebaseSource { ref_name: "refs/heads/main".into(), tip_oid: a_commit() },
             None,
             &[],
             Path::new("/tmp"),
