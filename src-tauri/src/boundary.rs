@@ -1,7 +1,10 @@
 //! How every git run below the line origin reads the repository, so it reads the
 //! text the line origin read (`docs/decisions/2026-12-18-blame-runs-the-git-binary.md`).
 
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
+use std::process::Output;
+use std::time::Duration;
 
 use trunk_git::error::{Code, TrunkError};
 
@@ -64,7 +67,7 @@ impl Boundary {
     /// file is missing and says the path is not in the commit, so that file is
     /// looked up too.
     #[must_use]
-    pub fn refusal_of(&self, output: &std::process::Output, code: Code) -> TrunkError {
+    pub fn refusal_of(&self, output: &Output, code: Code) -> TrunkError {
         let reason = refusal(output);
         if self.partial_clone && reason.contains("no-lazy-fetch") {
             return TrunkError::new(
@@ -109,6 +112,45 @@ impl Boundary {
             Ok(entry.kind() == Some(git2::ObjectType::Blob) && !repo.odb()?.exists(entry.id()))
         };
         lookup().unwrap_or(false)
+    }
+}
+
+/// A git command that reads history: what its messages call it, and the codes its
+/// failures carry.
+#[derive(Clone, Copy)]
+pub struct ReadCommand {
+    pub name: &'static str,
+    pub failed: Code,
+    pub timed_out: Code,
+}
+
+const DEADLINE: Duration = Duration::from_secs(10);
+
+impl ReadCommand {
+    /// Runs `git` to its end, whether or not it succeeds.
+    ///
+    /// # Errors
+    ///
+    /// Returns this command's `failed` when git will not start, and `timed_out` when it
+    /// runs past its deadline.
+    pub async fn run(self, git: UserGit) -> Result<Output, TrunkError> {
+        let failed = |error: std::io::Error| TrunkError::new(self.failed, error.to_string());
+
+        git.spawn()
+            .map_err(failed)?
+            .wait_bounded(DEADLINE)
+            .await
+            .map_err(|error| match error.kind() {
+                ErrorKind::TimedOut => TrunkError::new(
+                    self.timed_out,
+                    format!(
+                        "{} ran past {} seconds and was stopped.",
+                        self.name,
+                        DEADLINE.as_secs()
+                    ),
+                ),
+                _ => failed(error),
+            })
     }
 }
 

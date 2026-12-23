@@ -11,7 +11,6 @@ mod desktop;
 #[cfg(feature = "drive")]
 mod drive;
 pub mod file_history;
-pub mod history_press;
 #[cfg(all(feature = "drive", not(target_os = "macos")))]
 compile_error!("the drive route reaches into AppKit and builds on macOS only");
 #[cfg(any(feature = "drive", all(test, unix)))]
@@ -20,6 +19,7 @@ pub mod events;
 pub mod fetch_worker;
 mod file_labels;
 pub mod headless;
+pub mod history_press;
 mod idle;
 pub mod launch;
 pub mod line_credit;
@@ -31,10 +31,13 @@ mod markup;
 mod menu;
 mod navigation;
 mod parallel;
+mod press_turn;
 pub mod remote_ops;
 pub mod serve;
 pub mod sharing;
 pub mod shell_env;
+pub mod shown_lines;
+mod shown_side;
 pub mod state;
 mod storage;
 pub mod syntax;

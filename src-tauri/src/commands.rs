@@ -65,6 +65,7 @@ pub mod remote;
 pub mod repo;
 pub mod review;
 pub mod sharing;
+mod shown_side;
 pub mod staging;
 pub mod stash;
 pub(crate) mod updates;

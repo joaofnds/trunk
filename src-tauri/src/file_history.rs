@@ -3,14 +3,13 @@
 //! (`docs/decisions/2026-12-18-blame-runs-the-git-binary.md`).
 
 use std::path::Path;
-use std::time::Duration;
 use ts_rs::TS;
 
 use serde::Serialize;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::repository::display_git_path;
 
-use crate::boundary::Boundary;
+use crate::boundary::{Boundary, ReadCommand};
 use crate::user_git::UserGit;
 
 /// The changes to one file from a commit back, newest first, a page at a time.
@@ -83,21 +82,7 @@ pub async fn file_history(
 /// fetching, `not_downloaded` when it needed an object the clone has not fetched, and
 /// `file_history_timeout` when git runs past its deadline.
 pub async fn run_log(git: UserGit, boundary: &Boundary) -> Result<Vec<u8>, TrunkError> {
-    let output = git
-        .spawn()
-        .map_err(|e| TrunkError::new(Code::FileHistoryError, e.to_string()))?
-        .wait_bounded(DEADLINE)
-        .await
-        .map_err(|e| match e.kind() {
-            std::io::ErrorKind::TimedOut => TrunkError::new(
-                Code::FileHistoryTimeout,
-                format!(
-                    "git log ran past {} seconds and was stopped.",
-                    DEADLINE.as_secs()
-                ),
-            ),
-            _ => TrunkError::new(Code::FileHistoryError, e.to_string()),
-        })?;
+    let output = LOG.run(git).await?;
     if !output.status.success() {
         return Err(boundary.refusal_of(&output, Code::FileHistoryError));
     }
@@ -105,7 +90,11 @@ pub async fn run_log(git: UserGit, boundary: &Boundary) -> Result<Vec<u8>, Trunk
     Ok(output.stdout)
 }
 
-const DEADLINE: Duration = Duration::from_secs(10);
+const LOG: ReadCommand = ReadCommand {
+    name: "git log",
+    failed: Code::FileHistoryError,
+    timed_out: Code::FileHistoryTimeout,
+};
 
 /// Each commit opens with a record separator and lists its fields apart by NULs, so
 /// no name or subject can be read as the start of the next. [`read_fields`] reads

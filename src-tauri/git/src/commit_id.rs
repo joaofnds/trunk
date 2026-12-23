@@ -11,7 +11,7 @@ use crate::error::{Code, TrunkError};
 ///
 /// `git2::Oid` reads part of an id as one padded with zeros, which names no commit, so a
 /// shortened id is refused here.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, TS)]
 #[ts(type = "string")]
 pub struct CommitId(git2::Oid);
 

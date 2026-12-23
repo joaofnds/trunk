@@ -47,11 +47,10 @@ fn authors(blame: &Blame) -> Vec<(u32, u32, &str)> {
         .runs
         .iter()
         .map(|run| {
-            let commit = run.commit.as_ref().unwrap();
             (
                 run.line,
                 run.count,
-                blame.commits[commit].author_name.as_str(),
+                blame.commits[&run.commit].author_name.as_str(),
             )
         })
         .collect()

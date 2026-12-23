@@ -201,8 +201,7 @@ impl Blame {
             .collect();
         let commits = runs
             .iter()
-            .filter_map(|run| run.commit.as_ref())
-            .filter_map(|id| Some((id.clone(), self.commits.get(id)?.clone())))
+            .filter_map(|run| Some((run.commit, self.commits.get(&run.commit)?.clone())))
             .collect();
 
         Self { runs, commits }

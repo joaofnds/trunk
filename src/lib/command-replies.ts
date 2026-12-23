@@ -50,6 +50,12 @@ is_stash: boolean, };
 
 export type CommitId = string;
 
+export type CommittedLines = { commit: CommitId, source_path: string, source_path_bytes?: Array<number>, source_line: number, credit: Credit, 
+/**
+ * The file as it stood in the parent the commit changed it from.
+ */
+before?: FileAtCommit, };
+
 export type Conclusion = "committed" | "skipped" | "needs_message";
 
 export type ConfirmedFile = { path: string, revision: string, };
@@ -62,15 +68,7 @@ export type CreditRun = {
 /**
  * The run's first line in the shown file, numbered from 1.
  */
-line: number, count: number, } & ({ "kind": "committed", commit: string, 
-/**
- * Where the run's first line stood in that commit.
- */
-source_path: string, source_path_bytes?: Array<number>, source_line: number, credit: Credit, 
-/**
- * The file as it stood in the parent the commit changed it from.
- */
-before?: FileAtCommit, } | { "kind": "uncommitted", change: UncommittedChangeKind, });
+line: number, count: number, } & ({ "kind": "committed" } & CommittedLines | { "kind": "uncommitted", change: UncommittedChangeKind, });
 
 export type DeletedBranch = { deletion: number, name: BranchName, tip: string, 
 /**
@@ -175,7 +173,7 @@ export type FetchOutcome = "changed" | "unchanged" | "skipped_fresh" | "skipped_
 
 export type FetchReport = { outcome: FetchOutcome, remotes: Array<RemoteFetchOutcome>, graph_error: ErrorCode | null, graph_rebuilds: number, };
 
-export type FileAtCommit = { commit: string, path: string, path_bytes?: Array<number>, };
+export type FileAtCommit = { commit: CommitId, path: string, path_bytes?: Array<number>, };
 
 export type FileChange = { commit: string, parents: Array<string>, summary: string, author_name: string, author_email: string, author_timestamp: number, committer_name: string, committer_email: string, committer_timestamp: number, 
 /**
@@ -284,9 +282,9 @@ path: string, path_bytes?: Array<number>, } & ({ "kind": "added" } | { "kind": "
 
 export type LineCredits = { "status": "credited", runs: Array<CreditRun>, 
 /**
- * Each commit a run credits, by its full oid.
+ * Each commit a run credits.
  */
-commits: { [key in string]: BlameCommit }, } | { "status": "refused", reason: OriginRefusal, };
+commits: { [key in CommitId]: BlameCommit }, } | { "status": "refused", reason: OriginRefusal, };
 
 export type LineHistory = { changes: Array<LineChange>, 
 /**

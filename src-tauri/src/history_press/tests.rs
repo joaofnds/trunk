@@ -1,6 +1,8 @@
 use super::*;
 use git2::build::CheckoutBuilder;
 use git2::{Repository, Signature, Time};
+use std::ops::RangeInclusive;
+use trunk_git::line_origin::OriginOptions;
 use trunk_git::repository::index_entry;
 use trunk_git::test_repo::{commit_files_as, fixture, head_commit, stage, stage_move};
 
@@ -13,8 +15,8 @@ fn by(name: &str, seconds: i64) -> Signature<'static> {
     .unwrap()
 }
 
-fn query(shown: ShownFile, path: &str, lines: RangeInclusive<u32>) -> PressQuery {
-    PressQuery {
+fn query(shown: ShownFile, path: &str, lines: RangeInclusive<u32>) -> ShownLines {
+    ShownLines {
         shown,
         path: path.to_owned(),
         lines,
@@ -25,7 +27,7 @@ fn query(shown: ShownFile, path: &str, lines: RangeInclusive<u32>) -> PressQuery
     }
 }
 
-fn pressed(dir: &Path, query: &PressQuery) -> (Vec<ShownStep>, Vec<ShownStart>) {
+fn pressed(dir: &Path, query: &ShownLines) -> (Vec<ShownStep>, Vec<ShownStart>) {
     match press_of(dir, query).unwrap() {
         HistoryPress::Pressed { steps, starts, .. } => (steps, starts),
         HistoryPress::Refused { reason } => panic!("refused: {reason:?}"),

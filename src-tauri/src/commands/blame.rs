@@ -1,36 +1,33 @@
-use std::path::Path;
-
 use tauri::{AppHandle, Runtime, State};
 use trunk_git::blob_reader::RevSpec;
+use trunk_git::error::TrunkError;
 use trunk_git::line_origin::{OriginOptions, Refusal};
-use trunk_git::shown_file::ShownFile;
 
 use super::on_repository::blocking;
+use super::shown_side::{shown_id_of, shown_of};
 use crate::blame::{Detection, IgnoreLists, RememberedBlames};
-use crate::line_credit::{
-    CreditQuery, LineCredits, PRESS_DEADLINE, Side, credit, origins_of, press_turn, shown_commit,
-    side_of,
-};
+use crate::line_credit::{CreditQuery, LineCredits, credit};
+use crate::press_turn::in_turn;
+use crate::shown_lines::ShownLines;
+use crate::shown_side::Side;
 use crate::state::RepoState;
 use crate::types::GitPath;
-use trunk_git::error::{Code, TrunkError};
 
 /// Who wrote lines `first` to `last` of `file_path` as the view's `side` shows it.
 ///
 /// A line's credit is the commit the user's git blames, or the uncommitted change
 /// that wrote it. `ignore_whitespace` is the whitespace setting of the diffs the
 /// view draws, and `shown_id` the id of the version it drew, when it knows it.
-/// Presses on one repository run one at a time, each within [`PRESS_DEADLINE`].
+/// Presses on one repository run one at a time, each within the deadline of [`in_turn`].
 ///
 /// # Errors
 ///
 /// Returns `not_open` when `path` names no open repository, `invalid_oid` when
 /// `shown_id` is not an object id, `blame_rev` when `side` shows no file,
 /// `blame_timeout` when the press runs past its deadline, `spawn_error` when the
-/// blocking task cannot be joined, and otherwise what [`origins_of`] and [`credit`]
+/// blocking task cannot be joined, and otherwise what [`ShownLines::origins`] and [`credit`]
 /// return.
 #[tauri::command]
-#[allow(clippy::too_many_arguments)]
 pub async fn line_credits<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
@@ -53,25 +50,27 @@ pub async fn line_credits<R: Runtime>(
             reason: Refusal::PathNotUtf8,
         });
     };
-    let side = side_of(&side)?;
+    let side = Side::try_from(side)?;
     let shown_id = shown_id_of(shown_id.as_deref())?;
     let dir = state.snapshot().path_for(&path)?.to_path_buf();
 
     let press = async {
         let shown = shown_of(&activity, &path, &dir, side, &app).await?;
         let query = CreditQuery {
-            shown,
-            path: file_path,
-            lines: first..=last,
-            shown_id,
-            origin: OriginOptions { ignore_whitespace },
+            shown: ShownLines {
+                shown,
+                path: file_path,
+                lines: first..=last,
+                shown_id,
+                origin: OriginOptions { ignore_whitespace },
+            },
             ignore_lists,
             detection,
         };
 
         let origins = {
-            let (dir, query) = (dir.clone(), query.clone());
-            blocking(&activity, move || origins_of(&dir, &query)).await?
+            let (dir, shown) = (dir.clone(), query.shown.clone());
+            blocking(&activity, move || shown.origins(&dir)).await?
         };
         match origins {
             Ok(origins) => credit(&remembered, &dir, &query, origins).await,
@@ -79,70 +78,4 @@ pub async fn line_credits<R: Runtime>(
         }
     };
     in_turn(&dir, "Reading who wrote these lines", press).await
-}
-
-/// Runs `press` in the repository at `dir`'s turn, within [`PRESS_DEADLINE`], so a
-/// served window cannot start presses without bound. `doing` names the press in
-/// the timeout's message.
-///
-/// # Errors
-///
-/// Returns `blame_timeout` when `press` runs past the deadline, and otherwise what
-/// `press` returns. A blocking task `press` waits on runs on to its end, so the turn
-/// is what bounds how many run at once.
-pub(super) async fn in_turn<T>(
-    dir: &Path,
-    doing: &str,
-    press: impl Future<Output = Result<T, TrunkError>>,
-) -> Result<T, TrunkError> {
-    let turn = press_turn(dir);
-    let _turn = turn.lock().await;
-    tokio::time::timeout(PRESS_DEADLINE, press)
-        .await
-        .unwrap_or_else(|_| {
-            Err(TrunkError::new(
-                Code::BlameTimeout,
-                format!(
-                    "{doing} ran past {} seconds and was stopped.",
-                    PRESS_DEADLINE.as_secs()
-                ),
-            ))
-        })
-}
-
-/// The version id a view says it drew, when it says one.
-///
-/// # Errors
-///
-/// Returns `invalid_oid` when `shown_id` is not an object id.
-pub(super) fn shown_id_of(shown_id: Option<&str>) -> Result<Option<git2::Oid>, TrunkError> {
-    shown_id
-        .map(|id| {
-            git2::Oid::from_str(id)
-                .map_err(|_| TrunkError::new(Code::InvalidOid, format!("Not an object id: {id}")))
-        })
-        .transpose()
-}
-
-/// The file `side` shows: a stash or a review's snapshot where the commit it names
-/// is one, read from the repository at `dir` that the window opened as `path`.
-///
-/// # Errors
-///
-/// Returns what the review store and [`shown_commit`] return.
-pub(super) async fn shown_of<R: Runtime>(
-    activity: &crate::activity::Activity,
-    path: &str,
-    dir: &Path,
-    side: Side,
-    app: &AppHandle<R>,
-) -> Result<ShownFile, TrunkError> {
-    match side {
-        Side::Shown(shown) => Ok(shown),
-        Side::Commit(oid) => {
-            let provenance = super::review::provenance(activity, app, path, oid).await?;
-            let dir = dir.to_path_buf();
-            blocking(activity, move || shown_commit(&dir, oid, provenance)).await
-        }
-    }
 }

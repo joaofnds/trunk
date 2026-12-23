@@ -2,14 +2,13 @@
 //! walks above the newest commit, and the history starts below it that the user's
 //! git reads from.
 
-use std::ops::RangeInclusive;
 use std::path::Path;
 use ts_rs::TS;
 
 use git2::Oid;
 use serde::{Deserialize, Serialize};
 use trunk_git::error::{Code, TrunkError};
-use trunk_git::line_origin::{OriginOptions, Refusal, UncommittedChange};
+use trunk_git::line_origin::{Refusal, UncommittedChange};
 use trunk_git::press::{Press, PressStart, press};
 use trunk_git::repository::display_git_path;
 use trunk_git::shown_file::{ShownFile, commits_below, file_at_head, version_of};
@@ -17,19 +16,7 @@ use trunk_git::staging::git_path;
 
 use crate::boundary::Boundary;
 use crate::file_history::{FileHistoryQuery, file_history, run_log};
-use crate::line_credit::{ShownLines, refuse_git_dir};
-
-/// A press on lines of the file one side of a view shows.
-#[derive(Debug, Clone)]
-pub struct PressQuery {
-    pub shown: ShownFile,
-    pub path: String,
-    pub lines: RangeInclusive<u32>,
-    /// The id of the version the view drew, when the view knows it.
-    pub shown_id: Option<Oid>,
-    /// The whitespace setting of the diffs the view draws.
-    pub origin: OriginOptions,
-}
+use crate::shown_lines::{ShownLines, refuse_git_dir};
 
 /// What a press follows, or why the file's lines have no origin Trunk can name.
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
@@ -80,21 +67,15 @@ pub struct LineSpan {
     pub last: u32,
 }
 
-/// The press `query` asks for in the repository at `dir`.
+/// The press on `shown` in the repository at `dir`.
 ///
 /// # Errors
 ///
 /// Returns what [`ShownLines::version`] and [`press`] return.
-pub fn press_of(dir: &Path, query: &PressQuery) -> Result<HistoryPress, TrunkError> {
-    let shown = ShownLines {
-        shown: query.shown,
-        path: &query.path,
-        lines: &query.lines,
-        shown_id: query.shown_id,
-    };
+pub fn press_of(dir: &Path, shown: &ShownLines) -> Result<HistoryPress, TrunkError> {
     match shown.version(dir)? {
         Ok(version) => {
-            let press = press(&version, query.lines.clone(), query.origin)?;
+            let press = press(&version, shown.lines.clone(), shown.origin)?;
             Ok(pressed(press))
         }
         Err(reason) => Ok(HistoryPress::Refused { reason }),
