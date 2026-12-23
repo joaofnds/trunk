@@ -165,7 +165,8 @@ interface FinishedTest {
 
 /** Unmounts the application, ends the CLI runs still going, reaps the host
  *  process and removes its tempdir `HOME`. A leaked host holds a tempdir open,
- *  which is a defect, not untidiness.
+ *  which is a defect, not untidiness, so an application that fails to unmount
+ *  has its host ended all the same.
  *
  *  Given the finished test, as `afterEach(teardown)` gives it, a failed test
  *  also prints the application's latest commands and events to stderr, since a
@@ -173,7 +174,8 @@ interface FinishedTest {
 export async function teardown(finished?: FinishedTest): Promise<void> {
 	if (!running) return;
 
-	const { internals, app, undo } = running;
+	const { internals, app } = running;
+	await using _undo = running.undo;
 	running = null;
 	const waits = abandonWaits();
 	if (finished?.task.result?.state === "fail")
@@ -184,7 +186,6 @@ export async function teardown(finished?: FinishedTest): Promise<void> {
 	await unmount(app);
 	dismissToasts();
 	setPageFonts({});
-	await undo.disposeAsync();
 }
 
 /** Puts the seeded repository where the welcome screen offers it, so the test's
