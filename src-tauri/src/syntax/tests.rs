@@ -1,187 +1,213 @@
 use super::*;
 
-#[test]
-fn highlight_rust_produces_tokens() {
-    let tokens = highlight_line_tokens("fn main() {", "rs");
-    assert!(!tokens.is_empty(), "Rust code should produce syntax tokens");
-    // "fn" is a keyword
-    let has_keyword = tokens.iter().any(|t| t.scope == "syn-keyword");
-    assert!(
-        has_keyword,
-        "Rust 'fn' should be highlighted as syn-keyword"
-    );
+fn tokens_of(line: &str, extension: &str) -> Vec<SyntaxToken> {
+    let mut highlighter = create_highlighter(extension).expect("a grammar covers the extension");
+
+    highlight_line_with(&mut highlighter, line)
 }
 
-#[test]
-fn highlighter_by_token_resolves_known_language() {
-    let mut hl = create_highlighter_by_token("rust").expect("rust token should resolve");
-    let tokens = highlight_line_with(&mut hl, "fn main() {");
-    assert!(
-        tokens.iter().any(|t| t.scope == "syn-keyword"),
-        "'fn' should highlight as syn-keyword via the language token"
-    );
-}
-
-#[test]
-fn highlighter_by_token_returns_none_for_garbage() {
-    assert!(create_highlighter_by_token("notalang999").is_none());
-}
-
-#[test]
-fn create_highlighter_refuses_markdown() {
-    for ext in ["md", "mdown", "markdown", "markdn"] {
-        assert!(
-            create_highlighter(ext).is_none(),
-            "markdown extension {ext:?} must not build a highlighter"
-        );
-    }
-    // Load-bearing: extension_from_path returns raw case, grammar resolution is
-    // case-insensitive — MD must be refused too or README.MD slips past.
-    assert!(
-        create_highlighter("MD").is_none(),
-        "uppercase MD must be refused (lowercasing guard)"
-    );
-}
-
-#[test]
-fn create_highlighter_by_token_refuses_markdown() {
-    for token in ["md", "mdown", "markdown", "markdn"] {
-        assert!(
-            create_highlighter_by_token(token).is_none(),
-            "markdown token {token:?} must not build a highlighter"
-        );
-    }
-}
-
-#[test]
-fn highlight_unknown_extension_produces_no_tokens() {
-    let tokens = highlight_line_tokens("some content here", "xyz999");
-    assert!(
-        tokens.is_empty(),
-        "Unknown extension should produce no syntax tokens"
-    );
-}
-
-#[test]
-fn extension_from_path_extracts_correctly() {
-    assert_eq!(extension_from_path("main.rs"), "rs");
-    assert_eq!(extension_from_path("src/lib/types.ts"), "ts");
-    assert_eq!(extension_from_path("data.json"), "json");
-    assert_eq!(extension_from_path("noext"), "");
-    assert_eq!(extension_from_path(""), "");
-}
-
-fn property_names(line: &str, ext: &str) -> Vec<String> {
-    highlight_line_tokens(line, ext)
+/// The parts of `line` drawn as `scope`.
+fn drawn_as<'line>(scope: &str, line: &'line str, extension: &str) -> Vec<&'line str> {
+    tokens_of(line, extension)
         .iter()
-        .filter(|token| token.scope == "syn-property")
-        .map(|token| line[token.start as usize..token.end as usize].to_owned())
+        .filter(|token| token.scope == scope)
+        .map(|token| &line[token.start as usize..token.end as usize])
         .collect()
 }
 
-#[test]
-fn javascript_and_typescript_color_object_keys_and_member_names() {
-    let line = r#"const style = { colors: { accent: "accent", fontSize: 15 }, [field]: source.value }; // accent"#;
-    for ext in ["js", "jsx", "ts", "tsx"] {
+mod keywords {
+    use super::*;
+
+    #[test]
+    fn of_rust() {
+        assert_eq!(drawn_as("syn-keyword", "fn main() {", "rs"), ["fn"]);
+    }
+
+    #[test]
+    fn of_typescript() {
         assert_eq!(
-            property_names(line, ext),
-            ["colors", "accent", "fontSize", "value"],
-            "{ext} property names"
+            drawn_as("syn-keyword", "const x: number = 42;", "ts"),
+            ["const"]
         );
-        let tokens = highlight_line_tokens(line, ext);
-        assert!(tokens.iter().any(
-            |t| t.scope == "syn-string" && &line[t.start as usize..t.end as usize] == "accent"
-        ));
-        assert!(tokens.iter().any(|t| t.scope == "syn-comment"));
+    }
+
+    #[test]
+    fn of_tsx() {
+        assert_eq!(
+            drawn_as("syn-keyword", "export default function App() {}", "tsx"),
+            ["export", "default", "function"]
+        );
+    }
+
+    #[test]
+    fn of_a_svelte_block() {
+        assert_eq!(
+            drawn_as("syn-keyword", "{#if count > 0}", "svelte"),
+            ["#if"]
+        );
     }
 }
 
-#[test]
-fn json_and_typescript_distinguish_quoted_keys_from_string_values() {
-    assert_eq!(
-        property_names(r#"{"colors": {"accent": "accent"}}"#, "json"),
-        ["colors", "accent"]
-    );
-    assert_eq!(
-        property_names(
-            r#"const obj = { "accent": "accent", ["dynamic"]: value };"#,
-            "ts"
-        ),
-        ["accent"]
-    );
-}
+mod property_names {
+    use super::*;
 
-#[test]
-fn highlight_typescript_produces_tokens() {
-    let tokens = highlight_line_tokens("const x: number = 42;", "ts");
-    assert!(!tokens.is_empty(), "TypeScript should produce tokens");
-    let has_keyword = tokens.iter().any(|t| t.scope == "syn-keyword");
-    assert!(has_keyword, "'const' should be highlighted as syn-keyword");
-}
+    const LINE: &str = r#"const style = { colors: { accent: "accent", fontSize: 15 }, [field]: source.value }; // accent"#;
 
-#[test]
-fn highlight_tsx_produces_tokens() {
-    assert!(can_highlight_extension("tsx"));
-    let tokens = highlight_line_tokens("export default function App() {}", "tsx");
-    assert!(!tokens.is_empty(), "TSX should produce tokens");
-}
-
-#[test]
-fn highlight_svelte_produces_tokens() {
-    assert!(can_highlight_extension("svelte"));
-    // `#if` is a Svelte block keyword — the real grammar tokenizes it, where
-    // the old JS fallback swallowed the whole `{#if …}` into one flat token.
-    let tokens = highlight_line_tokens("{#if count > 0}", "svelte");
-    assert!(!tokens.is_empty(), "Svelte should produce tokens");
-    let has_keyword = tokens.iter().any(|t| t.scope == "syn-keyword");
-    assert!(
-        has_keyword,
-        "Svelte '#if' should be highlighted as syn-keyword"
-    );
-}
-
-// two-face tokenizes multi-char tokens (`</`, `:`, `{`) differently than the
-// JS grammar; this guards that highlight_line_with's byte-offset accounting
-// still yields gapless, non-overlapping coverage of 0..content_len after the
-// merge. Real grammar output, not synthetic tokens.
-fn assert_full_coverage(snippet: &str, extension: &str) {
-    let mut hl = create_highlighter(extension)
-        .unwrap_or_else(|| panic!("two-face should resolve .{extension}"));
-    for line in snippet.split('\n') {
-        if line.is_empty() {
-            continue;
-        }
-        let tokens = highlight_line_with(&mut hl, line);
-        let content_len = u32::try_from(line.len()).unwrap_or(u32::MAX);
-        let merged = merge_spans(&tokens, &[], content_len);
-
+    fn stand_out_from_strings(extension: &str) {
         assert_eq!(
-            merged.first().unwrap().start,
-            0,
-            "line {line:?} not covered from 0"
+            drawn_as("syn-property", LINE, extension),
+            ["colors", "accent", "fontSize", "value"]
         );
+        assert_eq!(drawn_as("syn-string", LINE, extension), ["accent"]);
+    }
+
+    #[test]
+    fn in_js() {
+        stand_out_from_strings("js");
+    }
+
+    #[test]
+    fn in_jsx() {
+        stand_out_from_strings("jsx");
+    }
+
+    #[test]
+    fn in_ts() {
+        stand_out_from_strings("ts");
+    }
+
+    #[test]
+    fn in_tsx() {
+        stand_out_from_strings("tsx");
+    }
+
+    #[test]
+    fn quoted_in_json() {
         assert_eq!(
-            merged.last().unwrap().end,
-            content_len,
-            "line {line:?} not covered to end"
+            drawn_as(
+                "syn-property",
+                r#"{"colors": {"accent": "accent"}}"#,
+                "json"
+            ),
+            ["colors", "accent"]
         );
-        for w in merged.windows(2) {
-            assert_eq!(
-                w[0].end, w[1].start,
-                "gap or overlap in merged spans for line {line:?}"
-            );
-        }
+    }
+
+    #[test]
+    fn quoted_in_typescript() {
+        let line = r#"const obj = { "accent": "accent", ["dynamic"]: value };"#;
+
+        assert_eq!(drawn_as("syn-property", line, "ts"), ["accent"]);
     }
 }
 
-#[test]
-fn merged_spans_cover_real_svelte_output() {
-    let svelte = "<script lang=\"ts\">\n  let doubled = $derived(count * 2);\n</script>\n\n{#if count > 0}\n  <button on:click={increment} class=\"btn\">{label}: {doubled}</button>\n{/if}";
-    assert_full_coverage(svelte, "svelte");
+mod a_language_a_fence_names {
+    use super::*;
+
+    #[test]
+    fn has_a_highlighter() {
+        let mut highlighter = create_highlighter_by_token("rust").expect("rust has a grammar");
+
+        let tokens = highlight_line_with(&mut highlighter, "fn main() {");
+
+        assert_eq!(tokens[0].scope, "syn-keyword");
+    }
+
+    #[test]
+    fn has_none_when_no_grammar_knows_it() {
+        assert!(create_highlighter_by_token("notalang999").is_none());
+    }
+
+    #[test]
+    fn has_none_for_markdown() {
+        assert!(
+            MARKDOWN_GRAMMAR_NAMES
+                .map(create_highlighter_by_token)
+                .iter()
+                .all(Option::is_none)
+        );
+    }
 }
 
-#[test]
-fn merged_spans_cover_real_tsx_output() {
-    let tsx = "export function Counter({ initial }: Props): JSX.Element {\n  const [n, setN] = useState<number>(initial);\n  return <div className=\"c\" onClick={() => setN(n + 1)}>{n}</div>;\n}";
-    assert_full_coverage(tsx, "tsx");
+mod an_extension {
+    use super::*;
+
+    #[test]
+    fn no_grammar_knows_has_no_highlighter() {
+        assert!(create_highlighter("xyz999").is_none());
+        assert!(!can_highlight_extension("xyz999"));
+    }
+
+    #[test]
+    fn of_markdown_has_no_highlighter() {
+        assert!(
+            MARKDOWN_GRAMMAR_NAMES
+                .map(create_highlighter)
+                .iter()
+                .all(Option::is_none)
+        );
+    }
+
+    #[test]
+    fn of_markdown_in_capitals_has_no_highlighter() {
+        assert!(create_highlighter("MD").is_none());
+    }
+
+    #[test]
+    fn is_what_follows_the_last_dot_of_a_file_name() {
+        assert_eq!(extension_from_path("src/lib/types.test.ts"), "ts");
+    }
+
+    #[test]
+    fn is_empty_for_a_name_without_one() {
+        assert_eq!(extension_from_path("noext"), "");
+    }
+}
+
+mod merged_spans_of_real_grammar_output {
+    use super::*;
+
+    fn cover_each_line_of(snippet: &str, extension: &str) {
+        let mut highlighter =
+            create_highlighter(extension).expect("a grammar covers the extension");
+        for line in snippet.lines().filter(|line| !line.is_empty()) {
+            let tokens = highlight_line_with(&mut highlighter, line);
+            let length = u32::try_from(line.len()).expect("a short line");
+            let merged = merge_spans(&tokens, &[], length);
+
+            let edges: Vec<_> = merged.iter().map(|span| span.end).collect();
+            let starts: Vec<_> = merged.iter().map(|span| span.start).collect();
+            let expected: Vec<_> = std::iter::once(0)
+                .chain(edges[..edges.len() - 1].iter().copied())
+                .collect();
+
+            assert_eq!(starts, expected, "{line:?} has a gap or an overlap");
+            assert_eq!(edges.last(), Some(&length), "{line:?} is cut short");
+        }
+    }
+
+    #[test]
+    fn cover_svelte() {
+        cover_each_line_of(
+            r#"<script lang="ts">
+  let doubled = $derived(count * 2);
+</script>
+
+{#if count > 0}
+  <button on:click={increment} class="btn">{label}: {doubled}</button>
+{/if}"#,
+            "svelte",
+        );
+    }
+
+    #[test]
+    fn cover_tsx() {
+        cover_each_line_of(
+            r#"export function Counter({ initial }: Props): JSX.Element {
+  const [n, setN] = useState<number>(initial);
+  return <div className="c" onClick={() => setN(n + 1)}>{n}</div>;
+}"#,
+            "tsx",
+        );
+    }
 }

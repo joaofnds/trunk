@@ -79,7 +79,8 @@ mod code_fences {
 
     #[test]
     fn a_fence_is_colored_as_the_source_diff_colors_it() {
-        let in_the_source_diff = syntax::highlight_line_tokens("fn main() {}", "rs");
+        let mut highlighter = syntax::create_highlighter("rs").expect("Rust has a grammar");
+        let in_the_source_diff = syntax::highlight_line_with(&mut highlighter, "fn main() {}");
 
         let html = render("```rust\nfn main() {}\n```");
 

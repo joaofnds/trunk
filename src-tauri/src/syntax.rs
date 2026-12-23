@@ -86,14 +86,6 @@ pub fn highlight_line_with(
     tokens
 }
 
-/// The tokens of a line that stands alone.
-#[must_use]
-pub fn highlight_line_tokens(content: &str, extension: &str) -> Vec<SyntaxToken> {
-    create_highlighter(extension).map_or_else(Vec::new, |mut highlighter| {
-        highlight_line_with(&mut highlighter, content)
-    })
-}
-
 fn syntax_for_extension(extension: &str) -> Option<&'static SyntaxReference> {
     usable_grammar(extension, SyntaxSet::find_syntax_by_extension)
 }
