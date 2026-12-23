@@ -16,6 +16,7 @@ import { CoalescedTask } from "./coalesced-task.js";
 import type { DiffRequestOptions } from "./command-arguments.js";
 import type { GraphResponse, Side, Thread } from "./command-replies.js";
 import { CommitFormSession } from "./commit-form-session.svelte.js";
+import { CommitHashLookups } from "./commit-hash-lookups.js";
 import { CommitNavigation } from "./commit-navigation.svelte.js";
 import { CommitSelection } from "./commit-selection.svelte.js";
 import { Comparison } from "./comparison.svelte.js";
@@ -40,10 +41,7 @@ import { RebasePreview } from "./rebase-preview.svelte.js";
 import { RefreshSignals } from "./refresh-signals.svelte.js";
 import { RepoKeys } from "./repo-keys.js";
 import { RepoReview } from "./repo-review.svelte.js";
-import {
-	batchCommitHashLookups,
-	provideReviewCommitLinks,
-} from "./review-commit-links.svelte.js";
+import { provideReviewCommitLinks } from "./review-commit-links.svelte.js";
 import { createReviewDraftRecovery } from "./review-draft-recovery.svelte.js";
 import { ReviewJumps } from "./review-jump.svelte.js";
 import { sameData } from "./same-data.js";
@@ -438,17 +436,17 @@ export class RepoWorkspace {
 
 	/** Makes the hashes in a comment links to their commits. */
 	#linkCommits(): void {
-		const resolve = $derived.by(() => {
+		const lookups = $derived.by(() => {
 			// A fetch or a change of history can bring a commit that was missing.
 			void this.signals.repository;
 			void this.signals.graphRevision;
 			const path = this.view.repoPath;
-			return batchCommitHashLookups((hashes) =>
+			return new CommitHashLookups((hashes) =>
 				safeInvoke("resolve_commit_hashes", { path, hashes }),
 			);
 		});
 		provideReviewCommitLinks({
-			resolve: (hashes) => resolve(hashes),
+			resolve: (hashes) => lookups.resolve(hashes),
 			navigate: (oid) => {
 				if (!this.view.tabActive) return;
 				if (this.center.showsRebase) void this.rebase.focus(oid);
