@@ -2,20 +2,18 @@ import type { CommitNavigation } from "./commit-navigation.svelte.js";
 import type { CommitSelection } from "./commit-selection.svelte.js";
 import type { SelectionState } from "./compare-select.js";
 import type { Comparison } from "./comparison.svelte.js";
-import type { LiveFileDiff } from "./live-file-diff.svelte.js";
 import type { ShownDiff } from "./open-diffs.svelte.js";
+import type { OpenWorkingFiles } from "./open-working-files.svelte.js";
 import type { ReviewComposerTarget } from "./review-composer.svelte.js";
 import type { ReviewSessionManager } from "./review-session.svelte.js";
 import type { StagingSelection } from "./staging-selection.svelte.js";
-import type { CurrentFile, StagingFile } from "./working-tree-file.js";
 
 interface FileOpeningView {
 	readonly navigation: CommitNavigation;
 	readonly commit: CommitSelection<unknown>;
 	readonly comparison: Comparison;
 	readonly staging: StagingSelection;
-	readonly stagingDiff: LiveFileDiff<StagingFile>;
-	readonly current: LiveFileDiff<CurrentFile>;
+	readonly workingFiles: OpenWorkingFiles;
 	readonly session: ReviewSessionManager;
 	/** Told that a current file is about to open. */
 	readonly onopencurrent: () => void;
@@ -30,7 +28,7 @@ export class FileOpening {
 		const { navigation, session } = this.view;
 		navigation.cancelPress();
 		this.view.onopencurrent();
-		const read = this.view.current.open({ path });
+		const read = this.view.workingFiles.current.open({ path });
 		this.#closeDiffsOverCurrent();
 		if (session.state.reviewActive) session.showDiff();
 
@@ -70,7 +68,7 @@ export class FileOpening {
 	/** Closes every open diff, so none shows from under another. */
 	closeAll(): void {
 		this.#closeDiffsOverCurrent();
-		this.view.current.close();
+		this.view.workingFiles.current.close();
 	}
 
 	/** Opens the file a saved comment was being written on. */
@@ -102,8 +100,8 @@ export class FileOpening {
 	}
 
 	#closeDiffsOverCurrent(): void {
-		const { commit, comparison, stagingDiff } = this.view;
-		stagingDiff.close();
+		const { commit, comparison, workingFiles } = this.view;
+		workingFiles.staging.close();
 		commit.closeFile();
 		comparison.diff.close();
 	}

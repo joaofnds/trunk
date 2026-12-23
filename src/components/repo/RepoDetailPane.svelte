@@ -82,7 +82,7 @@ function advanceFrom(path: string, kind: StagingFile["kind"]) {
 			pagerKeys={tabActive && !review.open && !center.showsRebase}
 			onfilehistory={workspace.openFileHistory}
 		>
-			{#if workspace.savedDraft.loaded}
+			{#if workspace.drafts.commit.loaded}
 				<MergeDraftRecovery
 					paths={staging.unlistedDrafts}
 					onrecover={(path) => staging.open(path, "conflicted")}
@@ -92,7 +92,7 @@ function advanceFrom(path: string, kind: StagingFile["kind"]) {
 					bind:this={workspace.stagingPanel}
 					{repoPath}
 					currentBranch={workspace.headBranch}
-					commitFormSession={workspace.form}
+					commitFormSession={workspace.drafts.form}
 					onfileselect={(path, kind) => staging.open(path, kind)}
 					{ondraftsummaryfocuschange}
 					onfileadvance={advanceFrom}

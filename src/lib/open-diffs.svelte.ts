@@ -4,10 +4,10 @@ import { commentsForView, type PanelDiffKind } from "./comment-matching.js";
 import type { CommitSelection } from "./commit-selection.svelte.js";
 import type { SelectionState } from "./compare-select.js";
 import type { Comparison } from "./comparison.svelte.js";
-import type { LiveFileDiff } from "./live-file-diff.svelte.js";
+import type { OpenWorkingFiles } from "./open-working-files.svelte.js";
 import type { ReviewComposerTarget } from "./review-composer.svelte.js";
 import type { ContentMode } from "./types.js";
-import type { CurrentFile, StagingFile } from "./working-tree-file.js";
+import type { StagingFile } from "./working-tree-file.js";
 
 /** The diff the center shows, by what opens it again. */
 export type ShownDiff =
@@ -23,8 +23,7 @@ export type ShownDiff =
 interface OpenDiffsView {
 	readonly comparison: Comparison;
 	readonly commit: CommitSelection<unknown>;
-	readonly staging: LiveFileDiff<StagingFile>;
-	readonly current: LiveFileDiff<CurrentFile>;
+	readonly workingFiles: OpenWorkingFiles;
 	readonly contentMode: () => ContentMode;
 	readonly options: () => DiffRequestOptions;
 }
@@ -42,7 +41,7 @@ export class OpenDiffs {
 		return commit.diff.path === null ? null : commit.diff;
 	});
 	readonly #live = $derived.by(() => {
-		const { staging, current } = this.view;
+		const { staging, current } = this.view.workingFiles;
 
 		return staging.selected === null ? current : staging;
 	});
@@ -76,7 +75,7 @@ export class OpenDiffs {
 	}
 
 	get kind(): PanelDiffKind {
-		const { staging, current } = this.view;
+		const { staging, current } = this.view.workingFiles;
 		if (this.#revision !== null || staging.selected?.kind === "conflicted")
 			return "commit";
 		if (staging.selected !== null) return staging.selected.kind;
@@ -97,7 +96,8 @@ export class OpenDiffs {
 	 *  through the fetch. A current file is always whole, so it never waits. */
 	get payloadStale(): boolean {
 		return (
-			(this.#revision !== null || this.view.staging.selected !== null) &&
+			(this.#revision !== null ||
+				this.view.workingFiles.staging.selected !== null) &&
 			!this.error &&
 			this.#source.mode !== this.view.contentMode()
 		);
@@ -181,14 +181,15 @@ export class OpenDiffs {
 		const options = this.view.options();
 		if (this.#revision?.path === path)
 			return this.#revision.fullFile(path, options);
-		if (this.view.staging.selected?.path === path)
-			return this.view.staging.fullFile(options);
+		if (this.view.workingFiles.staging.selected?.path === path)
+			return this.view.workingFiles.staging.fullFile(options);
 
 		return null;
 	}
 
 	close() {
-		const { comparison, commit, staging, current } = this.view;
+		const { comparison, commit } = this.view;
+		const { staging, current } = this.view.workingFiles;
 		if (this.#revision === comparison.diff) comparison.diff.close();
 		else if (this.#revision !== null) commit.closeFile();
 		else if (staging.selected !== null) staging.close();
@@ -206,15 +207,16 @@ export class OpenDiffs {
 	/** Reads every open diff `options` change. Closing a comparison reveals the
 	 *  file underneath without another selection, so that file needs them too. */
 	reloadAll(options: DiffRequestOptions) {
-		const { comparison, commit, staging } = this.view;
+		const { comparison, commit, workingFiles } = this.view;
 		for (const diff of [comparison.diff, commit.diff])
 			if (diff.path !== null) void diff.reload(diff.path, options);
 
-		void staging.reload(options);
+		void workingFiles.staging.reload(options);
 	}
 
 	#shown(): ShownDiff | null {
-		const { comparison, commit, staging, current } = this.view;
+		const { comparison, commit } = this.view;
+		const { staging, current } = this.view.workingFiles;
 		if (comparison.diff.path !== null && comparison.requested !== null)
 			return {
 				kind: "comparison",

@@ -12,18 +12,14 @@ import type InteractiveRebase from "../components/InteractiveRebase.svelte";
 import type { repoPanels } from "../components/repo-panels.js";
 import type StagingPanel from "../components/StagingPanel.svelte";
 import { CenterView, type FindRoute } from "./center-view.svelte.js";
-import { CoalescedTask } from "./coalesced-task.js";
 import type { DiffRequestOptions } from "./command-arguments.js";
 import type { GraphResponse, Side, Thread } from "./command-replies.js";
-import { CommitFormSession } from "./commit-form-session.svelte.js";
-import { CommitHashLookups } from "./commit-hash-lookups.js";
 import { CommitNavigation } from "./commit-navigation.svelte.js";
 import { CommitSelection } from "./commit-selection.svelte.js";
 import { Comparison } from "./comparison.svelte.js";
 import type { DiffPreferences } from "./diff-preferences.svelte.js";
 import type { ReadingAnchor } from "./diff-reading-place.svelte.js";
 import { DirtyCounts } from "./dirty-counts.svelte.js";
-import { keepDraftsThroughUpdate } from "./drafts-for-update.js";
 import type { FinderPurpose } from "./file-finder.js";
 import { FileFinderRequest } from "./file-finder-request.svelte.js";
 import { GitFileHistories } from "./file-history.js";
@@ -33,20 +29,18 @@ import { GitFileVersions, VersionRead } from "./file-version.svelte.js";
 import { FindRequest } from "./find-request.svelte.js";
 import type { GraphPlace } from "./graph-scroller.svelte.js";
 import type { PressTarget } from "./history-press.svelte.js";
-import { safeInvoke } from "./invoke.js";
-import { LiveFileDiff } from "./live-file-diff.svelte.js";
 import type { MergePicksStore } from "./merge-picks.js";
 import { OpenDiffs } from "./open-diffs.svelte.js";
+import { OpenWorkingFiles } from "./open-working-files.svelte.js";
 import { Places } from "./places.svelte.js";
 import { RebasePreview } from "./rebase-preview.svelte.js";
 import { RefreshSignals } from "./refresh-signals.svelte.js";
+import { linkRepoCommits } from "./repo-commit-links.svelte.js";
+import { RepoDrafts } from "./repo-drafts.svelte.js";
 import { RepoKeys } from "./repo-keys.js";
 import { RepoReview } from "./repo-review.svelte.js";
-import { provideReviewCommitLinks } from "./review-commit-links.svelte.js";
-import { ReviewDraftRecovery } from "./review-draft-recovery.svelte.js";
 import { ReviewJumps } from "./review-jump.svelte.js";
 import { sameData } from "./same-data.js";
-import { SavedCommitDraft } from "./saved-commit-draft.svelte.js";
 import { getScheduler } from "./scheduler.js";
 import { treeViewPreference } from "./shared-settings.js";
 import type { ShownFile } from "./shown-file.js";
@@ -56,13 +50,7 @@ import { showToast } from "./toast.svelte.js";
 import type { ContentMode, ReviewFilter, ThreadFilter } from "./types.js";
 import { WayBack } from "./way-back.js";
 import type { UncommittedCounts } from "./wip-row.js";
-import {
-	altersOpenFiles,
-	type CurrentFile,
-	readCurrentFile,
-	readStagingFileDiff,
-	type StagingFile,
-} from "./working-tree-file.js";
+import type { StagingFile } from "./working-tree-file.js";
 
 /** What a repository's tab takes from the window. */
 export interface RepoWorkspaceView {
@@ -132,7 +120,6 @@ export class RepoWorkspace {
 	hiddenRefsKnown = $state(false);
 	readonly #scheduler = getScheduler();
 	readonly #treeView = fromStore(treeViewPreference);
-	#renderedReads = $state(0);
 	#gone = false;
 
 	/** What the graph and the diff show of the review. */
@@ -162,8 +149,7 @@ export class RepoWorkspace {
 	readonly review: RepoReview;
 	readonly signals: RefreshSignals;
 	readonly dirtyCounts: DirtyCounts;
-	readonly form = new CommitFormSession();
-	readonly savedDraft: SavedCommitDraft;
+	readonly drafts: RepoDrafts;
 	readonly finder: FileFinderRequest;
 	readonly history: FileHistoryVisit;
 	/** The version of a file the reader stepped to in its history. */
@@ -182,24 +168,13 @@ export class RepoWorkspace {
 	readonly reviewJumps: ReviewJumps;
 	readonly keys: RepoKeys;
 	readonly #find: FindRequest<FindRoute>;
-	/** The file open from the staging panel. The merge editor reads a conflicted
-	 *  one. */
-	readonly #stagingDiff: LiveFileDiff<StagingFile>;
-	/** The file the finder opened. One that has gone, or stopped being readable,
-	 *  drops its lines, so the user cannot select lines no longer in it. */
-	readonly #currentFile: LiveFileDiff<CurrentFile>;
-	/** The rendered Markdown reads its file for itself, so a change of the
-	 *  repository has to tell it to. */
-	readonly #rendered: CoalescedTask;
+	readonly #workingFiles: OpenWorkingFiles;
 
 	constructor(
 		private readonly view: RepoWorkspaceView,
 		private readonly panels: Pick<typeof repoPanels, "CommitDetail">,
 	) {
 		const repo = view.repoPath;
-		this.#rendered = new CoalescedTask(this.#scheduler, async () => {
-			this.#renderedReads += 1;
-		});
 		this.review = new RepoReview(repo, this.#scheduler, {
 			tabActive: () => view.tabActive,
 			windowReviews: () => view.reviewActive,
@@ -219,14 +194,17 @@ export class RepoWorkspace {
 			repository: this.#repository,
 			onchange: (counts) => view.ondirtychange?.(counts),
 		});
-		this.#linkCommits();
-		this.savedDraft = new SavedCommitDraft({
-			repository: () => repo,
-			form: this.form,
+		linkRepoCommits({
+			repoPath: repo,
+			signals: this.signals,
+			navigate: this.#followLink,
 		});
-		this.#stagingDiff = this.#stagingFileDiff();
+		this.#workingFiles = new OpenWorkingFiles({
+			scheduler: this.#scheduler,
+			repository: this.#repository,
+			options: this.diffOptions,
+		});
 		this.finder = this.#fileFinder();
-		this.#currentFile = this.#currentFileDiff();
 		this.history = new FileHistoryVisit({
 			histories: new GitFileHistories(repo),
 			diff: () => this.diffs.name,
@@ -248,8 +226,7 @@ export class RepoWorkspace {
 			commit: this.commit,
 			comparison: this.comparison,
 			staging: this.staging,
-			stagingDiff: this.#stagingDiff,
-			current: this.#currentFile,
+			workingFiles: this.#workingFiles,
 			session: this.review.session,
 			onopencurrent: () => this.finder.close(),
 		});
@@ -257,8 +234,7 @@ export class RepoWorkspace {
 		this.diffs = new OpenDiffs({
 			comparison: this.comparison,
 			commit: this.commit,
-			staging: this.#stagingDiff,
-			current: this.#currentFile,
+			workingFiles: this.#workingFiles,
 			contentMode: () => view.contentMode,
 			options: this.diffOptions,
 		});
@@ -290,19 +266,28 @@ export class RepoWorkspace {
 			closeDiff: this.closeDiff,
 		});
 		this.#find = this.#findRequest();
-		this.#keepDrafts();
+		this.drafts = new RepoDrafts({
+			repoPath: repo,
+			repository: this.#repository,
+			review: this.review,
+			mergePicks: () => view.mergePicks,
+			open: this.files.commented,
+			composerTarget: () =>
+				this.diffs.open && !this.diffs.error ? this.diffs.composerTarget : null,
+			onrecovered: (error) => view.onrecoveryready?.(error),
+		});
 		this.#followDiffOptions();
 		onDestroy(() => this.#dispose());
 	}
 
 	/** The working tree's open file, or null when the center shows none. */
 	get stagingFile(): StagingFile | null {
-		return this.#stagingDiff.selected;
+		return this.#workingFiles.staging.selected;
 	}
 
 	/** Grows each time the rendered Markdown has to be read again. */
 	get renderedReads(): number {
-		return this.#renderedReads;
+		return this.#workingFiles.renderedReads;
 	}
 
 	/** Whether the file lists draw folders. */
@@ -401,6 +386,13 @@ export class RepoWorkspace {
 	readonly #repository = (): string | null =>
 		this.#gone ? null : this.view.repoPath;
 
+	/** Goes to the commit a hash in a comment names. */
+	readonly #followLink = (oid: string): void => {
+		if (!this.view.tabActive) return;
+		if (this.center.showsRebase) void this.rebase.focus(oid);
+		else this.followCommit(oid);
+	};
+
 	#commentsInFront(): Thread[] {
 		if (this.comparison.requested) return [];
 		if (this.center.showsRebase) {
@@ -428,70 +420,8 @@ export class RepoWorkspace {
 			onserverreplaced: () => this.graph?.forgetRevision(),
 			readsAfter: (paths) => [
 				this.dirtyCounts.refresh,
-				...(altersOpenFiles(paths, this.#openPaths()) ? this.#openReads() : []),
+				...this.#workingFiles.readsAfter(paths),
 			],
-		});
-	}
-
-	/** The working-tree files whose content is on show. */
-	#openPaths(): string[] {
-		const staged = this.stagingFile;
-		return [
-			staged?.kind === "conflicted" ? undefined : staged?.path,
-			this.#currentFile.selected?.path,
-		].filter((path) => path !== undefined);
-	}
-
-	#openReads(): CoalescedTask[] {
-		return [
-			this.#rendered,
-			this.#stagingDiff.readAfterChange(),
-			this.#currentFile.readAfterChange(),
-		].filter((read) => read !== null);
-	}
-
-	/** Makes the hashes in a comment links to their commits. */
-	#linkCommits(): void {
-		const lookups = $derived.by(() => {
-			// A fetch or a change of history can bring a commit that was missing.
-			void this.signals.repository;
-			void this.signals.graphRevision;
-			const path = this.view.repoPath;
-			return new CommitHashLookups((hashes) =>
-				safeInvoke("resolve_commit_hashes", { path, hashes }),
-			);
-		});
-		provideReviewCommitLinks({
-			resolve: (hashes) => lookups.resolve(hashes),
-			navigate: (oid) => {
-				if (!this.view.tabActive) return;
-				if (this.center.showsRebase) void this.rebase.focus(oid);
-				else this.followCommit(oid);
-			},
-		});
-	}
-
-	#stagingFileDiff(): LiveFileDiff<StagingFile> {
-		return new LiveFileDiff<StagingFile>({
-			scheduler: this.#scheduler,
-			repository: this.#repository,
-			options: this.diffOptions,
-			read: readStagingFileDiff,
-			reads: (file) => file.kind !== "conflicted",
-			couldNotOpen: () => "Failed to load diff",
-			keepsLinesOnFailure: true,
-		});
-	}
-
-	#currentFileDiff(): LiveFileDiff<CurrentFile> {
-		return new LiveFileDiff<CurrentFile>({
-			scheduler: this.#scheduler,
-			repository: this.#repository,
-			options: this.diffOptions,
-			read: readCurrentFile,
-			reads: () => true,
-			couldNotOpen: ({ path }) => `Could not open ${path}`,
-			keepsLinesOnFailure: false,
 		});
 	}
 
@@ -520,9 +450,9 @@ export class RepoWorkspace {
 			options: this.diffOptions,
 			treeView: () => this.treeView,
 			loadDetailPanel: () => this.panels.CommitDetail(),
-			onland: () => this.#stagingDiff.close(),
+			onland: () => this.#workingFiles.staging.close(),
 			onopenfile: (path) => {
-				this.#currentFile.close();
+				this.#workingFiles.current.close();
 				// The review makes way for the file pressed.
 				if (this.review.open && this.commit.diff.path !== path)
 					this.review.session.showDiff();
@@ -550,7 +480,7 @@ export class RepoWorkspace {
 
 	#stagingSelection(): StagingSelection {
 		return new StagingSelection({
-			diff: this.#stagingDiff,
+			diff: this.#workingFiles.staging,
 			mergePicks: this.view.mergePicks,
 			repository: this.#repository,
 			treeView: () => this.treeView,
@@ -562,9 +492,7 @@ export class RepoWorkspace {
 				if (this.review.open) this.review.session.showDiff();
 			},
 			onaction: () => this.history.localWorkChanged(),
-			onreload: () => {
-				this.#renderedReads += 1;
-			},
+			onreload: () => this.#workingFiles.readRenderedAgain(),
 			inFront: () => {
 				const unmoved = this.navigation.intent();
 
@@ -583,7 +511,7 @@ export class RepoWorkspace {
 			options: this.diffOptions,
 			onopen: () => this.history.close(),
 			onrewritten: () => {
-				this.#stagingDiff.close();
+				this.#workingFiles.staging.close();
 				this.navigation.clear();
 			},
 		});
@@ -637,35 +565,6 @@ export class RepoWorkspace {
 		});
 	}
 
-	/** Puts back what an update interrupted, and keeps what the next one would. */
-	#keepDrafts(): void {
-		const { review, savedDraft } = this;
-		const { comments, editors } = review;
-		const savedComment = new ReviewDraftRecovery({
-			repository: this.#repository,
-			comments,
-			editors,
-			open: this.files.commented,
-			shows: (target, reviewId) =>
-				review.composerFor(this.diffs.composerTarget) ===
-					editors.composer(target, reviewId) &&
-				this.diffs.open &&
-				!this.diffs.error,
-		});
-		void Promise.all([savedDraft.restored, savedComment.finished]).then(() => {
-			if (!this.#gone)
-				this.view.onrecoveryready?.(savedDraft.error ?? savedComment.error);
-		});
-		keepDraftsThroughUpdate({
-			repository: () => this.view.repoPath,
-			form: this.form,
-			editors,
-			mergePicks: () => this.view.mergePicks,
-			savedCommit: savedDraft,
-			savedComment,
-		});
-	}
-
 	/** Every tab shares the content mode and the diff settings, so a change made
 	 *  in one reads the diffs open in each again, the hidden ones too. */
 	#followDiffOptions(): void {
@@ -684,9 +583,7 @@ export class RepoWorkspace {
 	#dispose(): void {
 		this.#gone = true;
 		this.signals.dispose();
-		this.#rendered.dispose();
 		this.dirtyCounts.refresh.dispose();
-		this.#stagingDiff.dispose();
-		this.#currentFile.dispose();
+		this.#workingFiles.dispose();
 	}
 }
