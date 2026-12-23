@@ -5,7 +5,10 @@ import type { TrunkError } from "../invoke.js";
 import { chooseFont, loadFonts } from "./font-settings.js";
 import { pageFonts, setPageFonts } from "./page-fonts.svelte.js";
 
-const UNAVAILABLE: TrunkError = { code: "io", message: "the disk is full" };
+const UNAVAILABLE: TrunkError = {
+	code: "io_error",
+	message: "the disk is full",
+};
 
 let host: RepositoryReadHost;
 

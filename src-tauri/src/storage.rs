@@ -13,18 +13,15 @@ pub fn atomic_write_json(final_path: &Path, json: &str) -> Result<(), TrunkError
     let dir = final_path
         .parent()
         .ok_or_else(|| TrunkError::new(Code::BadPath, "target path has no parent dir"))?;
-    fs::create_dir_all(dir).map_err(|e| TrunkError::new(Code::Io, e.to_string()))?;
+    fs::create_dir_all(dir)?;
 
     let tmp_path = final_path.with_extension("json.tmp");
     {
-        let mut f =
-            File::create(&tmp_path).map_err(|e| TrunkError::new(Code::Io, e.to_string()))?;
-        f.write_all(json.as_bytes())
-            .map_err(|e| TrunkError::new(Code::Io, e.to_string()))?;
-        f.sync_all()
-            .map_err(|e| TrunkError::new(Code::Io, e.to_string()))?;
+        let mut f = File::create(&tmp_path)?;
+        f.write_all(json.as_bytes())?;
+        f.sync_all()?;
     }
-    fs::rename(&tmp_path, final_path).map_err(|e| TrunkError::new(Code::Io, e.to_string()))?;
+    fs::rename(&tmp_path, final_path)?;
     Ok(())
 }
 
@@ -38,7 +35,7 @@ pub fn quarantine_corrupt(final_path: &Path) -> Result<(), TrunkError> {
         corrupt = final_path.with_extension(format!("json.corrupt-{n}"));
         n += 1;
     }
-    fs::rename(final_path, corrupt).map_err(|e| TrunkError::new(Code::Io, e.to_string()))
+    Ok(fs::rename(final_path, corrupt)?)
 }
 
 #[cfg(test)]

@@ -42,8 +42,7 @@ pub(super) fn address(
 /// name that a later branch move cannot change.
 fn resolve_commit(repo: &Path, rev: &str) -> Result<String, TrunkError> {
     let not_found = || TrunkError::new(Code::BadRequest, format!("no commit named {rev}"));
-    let repo =
-        git2::Repository::open(repo).map_err(|e| TrunkError::new(Code::Io, e.to_string()))?;
+    let repo = git2::Repository::open(repo)?;
     let object = repo.revparse_single(rev).map_err(|_| not_found())?;
     let commit = object.peel_to_commit().map_err(|_| not_found())?;
 

@@ -4,7 +4,7 @@ use git2::{Diff, Index, Oid, Repository};
 
 use crate::commit_id::CommitId;
 use crate::diff::DiffRequestOptions;
-use crate::error::{Code, TrunkError};
+use crate::error::TrunkError;
 use crate::head;
 use crate::renames::{Sides, paired_diff};
 
@@ -29,7 +29,7 @@ fn merge_heads(repo: &Repository) -> Result<Vec<Oid>, TrunkError> {
     let listed = match std::fs::read_to_string(repo.path().join("MERGE_HEAD")) {
         Ok(listed) => listed,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(error) => return Err(TrunkError::new(Code::IoError, error.to_string())),
+        Err(error) => return Err(error.into()),
     };
 
     listed

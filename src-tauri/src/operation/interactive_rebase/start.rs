@@ -8,7 +8,7 @@ use trunk_git::write_gate;
 use ts_rs::TS;
 
 use super::action::RebaseTodoAction;
-use super::messages::{EditedMessages, io_error};
+use super::messages::EditedMessages;
 use super::range::ensure_todo_lists_the_range;
 use super::source::{RebaseSource, ensure_rebase_source};
 use crate::user_git::{UserGit, refusal};
@@ -63,7 +63,7 @@ fn run(
     rebase
         .args(["rebase", "-i"])
         .env("GIT_SEQUENCE_EDITOR", sequence_editor)
-        .env("GIT_EDITOR", editor.script_path());
+        .env("GIT_EDITOR", &editor);
     match base_oid {
         Some(base) => rebase.args(["--", &base.to_string()]),
         None => rebase.args(["--root"]),
@@ -89,19 +89,18 @@ fn write_sequence_editor(
 ) -> Result<PathBuf, TrunkError> {
     let todo = scratch.join("trunk-rebase-todo");
     let lines: String = todo_items.iter().map(RebaseTodoAction::todo_line).collect();
-    std::fs::write(&todo, lines).map_err(io_error)?;
+    std::fs::write(&todo, lines)?;
 
     let script = scratch.join("trunk-seq-editor.sh");
     let copy_todo = format!(
         "#!/bin/sh\ncp {} \"$1\"\n",
         trunk_git::editor::shell_single_quote(&todo.display().to_string()),
     );
-    std::fs::write(&script, copy_todo).map_err(io_error)?;
+    std::fs::write(&script, copy_todo)?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755))
-            .map_err(io_error)?;
+        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755))?;
     }
 
     Ok(script)
@@ -160,10 +159,9 @@ fn undo_unstarted_rebase(repo: &git2::Repository, refused: &str) -> Result<(), T
 /// explicit remove also covers the early returns, which leaked an executable
 /// script directory at a guessable path.
 pub(super) fn scratch_dir() -> Result<tempfile::TempDir, TrunkError> {
-    tempfile::Builder::new()
-        .prefix("trunk-rebase-")
-        .tempdir()
-        .map_err(io_error)
+    let dir = tempfile::Builder::new().prefix("trunk-rebase-").tempdir()?;
+
+    Ok(dir)
 }
 
 #[cfg(test)]

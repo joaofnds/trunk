@@ -14,7 +14,7 @@ use trunk_git::error::{Code, TrunkError};
 pub(crate) fn discover_repo(repo: Option<PathBuf>) -> Result<PathBuf, TrunkError> {
     let start = match repo {
         Some(path) => path,
-        None => std::env::current_dir().map_err(|e| TrunkError::new(Code::Io, e.to_string()))?,
+        None => std::env::current_dir()?,
     };
 
     let discovered = git2::Repository::discover(&start)?;
@@ -22,5 +22,5 @@ pub(crate) fn discover_repo(repo: Option<PathBuf>) -> Result<PathBuf, TrunkError
         .workdir()
         .ok_or_else(|| TrunkError::new(Code::BareRepo, "bare repositories hold no reviews"))?;
 
-    std::fs::canonicalize(workdir).map_err(|e| TrunkError::new(Code::Io, e.to_string()))
+    Ok(std::fs::canonicalize(workdir)?)
 }

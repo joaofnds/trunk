@@ -15,7 +15,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::JoinHandle;
 use std::time::Duration;
-use trunk_git::error::{Code, TrunkError};
+use trunk_git::error::TrunkError;
 
 #[cfg(any(test, feature = "test-util"))]
 mod manual_ticker;
@@ -134,7 +134,7 @@ fn start(
 }
 
 fn connect(data_dir: &Path) -> Result<Connection, TrunkError> {
-    std::fs::create_dir_all(data_dir).map_err(|e| TrunkError::new(Code::Io, e.to_string()))?;
+    std::fs::create_dir_all(data_dir)?;
     Connection::open(data_dir.join(DB_FILE)).map_err(sqlite_error)
 }
 

@@ -1,110 +1,11 @@
-//! Single-shot temp-editor helper for `GIT_EDITOR` plumbing.
-//!
-//! Builds a shell script + message file pair under `std::env::temp_dir()` so
-//! callers (`merge --continue`, `merge <branch>`, `revert <oid>`) can
-//! hand git a pre-filled commit message via `GIT_EDITOR=<script>`. The
-//! returned [`EditorHandle`] owns both files and removes them on `Drop` —
-//! including the early-return path where the handle leaves scope on `?`.
-//!
-//! [`keyed_rebase_editor`] covers the other shape: an interactive rebase, where
-//! git decides how many times the editor runs and for which commit, so the
-//! message cannot be chosen up front.
-//!
-//! # Usage
-//!
-//! ```ignore
-//! let handle = trunk_git::editor::prepare("Merge branch 'foo'")?;
-//! std::process::Command::new("git")
-//!     .env("GIT_EDITOR", handle.script_path())
-//!     .args(["merge", "--continue"])
-//!     .status()?;
-//! // handle drops here; both temp files are removed.
-//! ```
+//! The editor an interactive rebase runs. Git decides how many times it opens and for
+//! which commit, so no single message can be handed to it up front.
 
-use std::path::{Path, PathBuf};
+use std::io::Write;
 
-use crate::error::{Code, TrunkError};
+use tempfile::TempPath;
 
-/// Owns the two temp files (`script` + `msg`) backing one `GIT_EDITOR` invocation.
-///
-/// `Drop` removes both files unconditionally so the early-return path
-/// (`prepare()?` followed by an immediate `?` on the next call) leaves no
-/// orphan temp files.
-pub struct EditorHandle {
-    script_path: PathBuf,
-    msg_path: PathBuf,
-}
-
-impl EditorHandle {
-    /// Path callers pass to `Command::env("GIT_EDITOR", _)`.
-    #[must_use]
-    pub fn script_path(&self) -> &Path {
-        &self.script_path
-    }
-
-    /// Internal accessor for the message file. Tests assert on its contents.
-    /// Not part of the public API.
-    #[cfg(test)]
-    pub(crate) fn msg_path(&self) -> &Path {
-        &self.msg_path
-    }
-}
-
-impl Drop for EditorHandle {
-    fn drop(&mut self) {
-        // Best-effort cleanup — Drop cannot return Result, and any leftover
-        // file in temp_dir() is reaped by the OS eventually.
-        let _ = std::fs::remove_file(&self.script_path);
-        let _ = std::fs::remove_file(&self.msg_path);
-    }
-}
-
-/// Build the script + message file pair, returning a handle that owns cleanup.
-///
-/// The message file contains `message` verbatim — no whitespace stripping, no
-/// comment-line removal. Callers build the default backend-side and
-/// hand it to git via the shell script's `cp <msg> "$1"` invocation.
-///
-/// On any internal failure, partial state is cleaned up before returning
-/// `Err` — the `Drop` impl only runs once `EditorHandle` is constructed, so
-/// the pre-construction window is handled by hand inside this function.
-///
-/// # Errors
-///
-/// Returns `io_error` when the message file or the editor script will not
-/// write. Partial state is cleaned up first.
-pub fn prepare(message: &str) -> Result<EditorHandle, TrunkError> {
-    // T-75-T01 hard mitigation: write through the `tempfile::Builder::tempfile()`
-    // file handle BEFORE `.keep()` hands the path back. This preserves the
-    // O_EXCL guarantee of the original open and closes the symlink-swap window
-    // that a path-based `std::fs::write` would introduce. Default Unix
-    // permissions on both files are 0o600 from tempfile creation, sufficient
-    // for T-75-T02 since only this process and its git child (same uid) need
-    // to read them.
-    let msg_path = write_temp_file("trunk-editor-msg-", "", message.as_bytes())?;
-
-    // T-75-T04: msg path is POSIX single-quoted, so embedded `"` or `'` in
-    // `$TMPDIR` cannot terminate the quoted segment. Mirrors the helper
-    // shared with interactive_rebase.rs.
-    let script_body = format!(
-        "#!/bin/sh\ncp {} \"$1\"\n",
-        shell_single_quote(&msg_path.display().to_string()),
-    );
-
-    let script_path =
-        match write_executable_temp_file("trunk-editor-", ".sh", script_body.as_bytes()) {
-            Ok(p) => p,
-            Err(e) => {
-                let _ = std::fs::remove_file(&msg_path);
-                return Err(e);
-            }
-        };
-
-    Ok(EditorHandle {
-        script_path,
-        msg_path,
-    })
-}
+use crate::error::TrunkError;
 
 /// Directory of pre-edited interactive-rebase messages, one file per commit,
 /// named by full OID, resolved against the repository's git dir.
@@ -136,96 +37,37 @@ fi
 exit 0
 "#;
 
-/// Owns the temp script backing one `GIT_EDITOR=<script>` rebase run.
-///
-/// The script is per-invocation and lives at 0755 under `temp_dir()`; the
-/// messages it reads live under the repository's git dir, because a conflicted
-/// rebase outlives the call that started it.
-pub struct KeyedEditor {
-    script_path: PathBuf,
-}
-
-impl KeyedEditor {
-    /// Path callers pass to `Command::env("GIT_EDITOR", _)`.
-    #[must_use]
-    pub fn script_path(&self) -> &Path {
-        &self.script_path
-    }
-}
-
-impl Drop for KeyedEditor {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_file(&self.script_path);
-    }
-}
-
-/// Write the keyed editor script and hand back a handle that removes it on drop.
+/// Write the script to run as `GIT_EDITOR`. Dropping the path deletes the script, while the
+/// messages it reads stay in the git dir, because a conflicted rebase outlives the call
+/// that started it.
 ///
 /// # Errors
 ///
 /// Returns `io_error` when the script will not write.
-pub fn keyed_rebase_editor() -> Result<KeyedEditor, TrunkError> {
-    let script = KEYED_REBASE_EDITOR.replace("@MESSAGE_DIR@", MESSAGE_DIR);
-    let script_path = write_executable_temp_file("trunk-rebase-editor-", ".sh", script.as_bytes())?;
-    Ok(KeyedEditor { script_path })
+pub fn keyed_rebase_editor() -> Result<TempPath, TrunkError> {
+    let mut script = tempfile::Builder::new()
+        .prefix("trunk-rebase-editor-")
+        .suffix(".sh")
+        .tempfile()?;
+    let body = KEYED_REBASE_EDITOR.replace("@MESSAGE_DIR@", MESSAGE_DIR);
+    script.write_all(body.as_bytes())?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let runnable = std::fs::Permissions::from_mode(0o755);
+        script.as_file().set_permissions(runnable)?;
+    }
+
+    // Closed here, because the system refuses to run a file still open for writing.
+    Ok(script.into_temp_path())
 }
 
 /// POSIX-safe single-quoting: wrap in `'…'` and replace embedded `'` with `'\''`.
 ///
-/// Used by both `prepare()` here and `interactive_rebase` for shell-script
-/// interpolation of paths rooted at `$TMPDIR`, which a user could in principle
-/// set to a path containing `"` or `'`.
+/// A path under `$TMPDIR` can hold any character a user's own configuration puts there.
 #[must_use]
 pub fn shell_single_quote(s: &str) -> String {
     format!("'{}'", s.replace('\'', "'\\''"))
-}
-
-/// Reserve a unique temp file and write `contents` through the open file
-/// handle returned by `tempfile`, then `.keep()` the path. Writing before
-/// `.keep()` is what gives us the `O_EXCL` guarantee.
-fn write_temp_file(prefix: &str, suffix: &str, contents: &[u8]) -> Result<PathBuf, TrunkError> {
-    use std::io::Write;
-    let mut tf = tempfile::Builder::new()
-        .prefix(prefix)
-        .suffix(suffix)
-        .tempfile()
-        .map_err(|e| TrunkError::new(Code::IoError, e.to_string()))?;
-    tf.write_all(contents)
-        .map_err(|e| TrunkError::new(Code::IoError, e.to_string()))?;
-    let (_file, path) = tf
-        .keep()
-        .map_err(|e| TrunkError::new(Code::IoError, e.to_string()))?;
-    Ok(path)
-}
-
-/// Same as `write_temp_file`, but chmods the resulting file to 0o755 via the
-/// open file handle on Unix (no path-based re-permission window).
-fn write_executable_temp_file(
-    prefix: &str,
-    suffix: &str,
-    contents: &[u8],
-) -> Result<PathBuf, TrunkError> {
-    use std::io::Write;
-    let mut tf = tempfile::Builder::new()
-        .prefix(prefix)
-        .suffix(suffix)
-        .tempfile()
-        .map_err(|e| TrunkError::new(Code::IoError, e.to_string()))?;
-    tf.write_all(contents)
-        .map_err(|e| TrunkError::new(Code::IoError, e.to_string()))?;
-
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        tf.as_file()
-            .set_permissions(std::fs::Permissions::from_mode(0o755))
-            .map_err(|e| TrunkError::new(Code::IoError, e.to_string()))?;
-    }
-
-    let (_file, path) = tf
-        .keep()
-        .map_err(|e| TrunkError::new(Code::IoError, e.to_string()))?;
-    Ok(path)
 }
 
 #[cfg(test)]

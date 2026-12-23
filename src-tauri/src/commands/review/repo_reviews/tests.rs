@@ -1,3 +1,5 @@
+use trunk_git::error::Code;
+
 use super::*;
 
 /// Canonicalizing here is what makes a repo opened through a symlink reach

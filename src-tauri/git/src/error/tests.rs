@@ -56,3 +56,13 @@ fn carries_the_libgit2_message_through() {
 
     assert_eq!(err.message, "1 conflict prevents checkout");
 }
+
+#[test]
+fn an_io_failure_keeps_what_the_system_said() {
+    let failed = std::io::Error::other("the disk is full");
+
+    assert_eq!(
+        TrunkError::from(failed),
+        TrunkError::new(Code::IoError, "the disk is full")
+    );
+}

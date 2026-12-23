@@ -112,7 +112,7 @@ fn an_unreadable_file_reports_an_error_instead_of_serving_an_empty_map() {
         .get(dir.path(), "zoom_level")
         .unwrap_err();
 
-    assert_eq!(err.code, Code::Io);
+    assert_eq!(err.code, Code::IoError);
     assert!(!dir.path().join("trunk-prefs.json.corrupt").exists());
 }
 

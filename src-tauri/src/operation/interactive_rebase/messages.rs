@@ -1,9 +1,8 @@
-use std::io;
 use std::path::PathBuf;
 
 use trunk_git::commit_id::CommitId;
 use trunk_git::editor::MESSAGE_DIR;
-use trunk_git::error::{Code, TrunkError};
+use trunk_git::error::TrunkError;
 
 use super::action::{RebaseAction, RebaseTodoAction};
 
@@ -27,10 +26,10 @@ impl EditedMessages {
 
         let bindings = message_bindings(todo_items);
         if !bindings.is_empty() {
-            std::fs::create_dir_all(&messages.0).map_err(io_error)?;
+            std::fs::create_dir_all(&messages.0)?;
         }
         for (oid, message) in bindings {
-            std::fs::write(messages.0.join(oid.to_string()), message).map_err(io_error)?;
+            std::fs::write(messages.0.join(oid.to_string()), message)?;
         }
 
         Ok(messages)
@@ -39,10 +38,6 @@ impl EditedMessages {
     pub(super) fn clear(&self) {
         let _ = std::fs::remove_dir_all(&self.0);
     }
-}
-
-pub(super) fn io_error(error: io::Error) -> TrunkError {
-    TrunkError::new(Code::IoError, error.to_string())
 }
 
 /// Which commit gets which pre-edited message.

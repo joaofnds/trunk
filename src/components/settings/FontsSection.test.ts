@@ -137,7 +137,7 @@ describe("FontsSection", () => {
 		const list = host.holdNextReply("list_fonts");
 		render(FontsSection);
 		await list.entered;
-		list.reject({ code: "io", message: "the font server is gone" });
+		list.reject({ code: "io_error", message: "the font server is gone" });
 		const palette = await openFrom("Interface font: Default");
 
 		await fireEvent.keyDown(await type(palette, "Inter"), { key: "Enter" });

@@ -82,9 +82,7 @@ pub(super) fn reply(
 
 fn read_stdin() -> Result<String, TrunkError> {
     let mut buf = String::new();
-    std::io::stdin()
-        .read_to_string(&mut buf)
-        .map_err(|e| TrunkError::new(Code::Io, e.to_string()))?;
+    std::io::stdin().read_to_string(&mut buf)?;
 
     Ok(buf)
 }

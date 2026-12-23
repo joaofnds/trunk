@@ -102,6 +102,6 @@ fn watch_ends_at_the_first_change_nobody_is_left_to_read() {
 
     assert_eq!(
         outcome.recv_timeout(Duration::from_secs(10)),
-        Ok(Err(trunk_git::error::Code::Io)),
+        Ok(Err(trunk_git::error::Code::IoError)),
     );
 }

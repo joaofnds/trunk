@@ -73,9 +73,7 @@ fn read_working_tree_file(repo: &git2::Repository, file_path: &str) -> Result<Ve
     let workdir = repo.workdir().ok_or_else(|| {
         TrunkError::new(Code::BareRepo, "cannot read working tree of a bare repo")
     })?;
-    let root = workdir
-        .canonicalize()
-        .map_err(|e| TrunkError::new(Code::IoError, e.to_string()))?;
+    let root = workdir.canonicalize()?;
     let target = root.join(file_path).canonicalize().map_err(|e| {
         let code = if e.kind() == std::io::ErrorKind::NotFound {
             Code::NotFound
@@ -90,7 +88,7 @@ fn read_working_tree_file(repo: &git2::Repository, file_path: &str) -> Result<Ve
             format!("path escapes repository root: {file_path}"),
         ));
     }
-    std::fs::read(&target).map_err(|e| TrunkError::new(Code::IoError, e.to_string()))
+    Ok(std::fs::read(&target)?)
 }
 
 fn read_head_blob(repo: &git2::Repository, file_path: &str) -> Result<Vec<u8>, TrunkError> {

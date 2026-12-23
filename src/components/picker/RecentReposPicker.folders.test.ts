@@ -229,7 +229,7 @@ describe(RecentReposPicker, () => {
 			});
 
 			it("say so when the choice cannot be saved", async () => {
-				host.refuses("prefs_set", { code: "io", message: "disk full" });
+				host.refuses("prefs_set", { code: "io_error", message: "disk full" });
 				await mac.browse();
 
 				await press(TOGGLE);

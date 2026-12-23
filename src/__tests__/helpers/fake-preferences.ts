@@ -78,7 +78,7 @@ export class FakePreferences {
 			if (written !== key) return;
 
 			this.#beforeWrite = null;
-			throw JSON.stringify({ code: "io", message: "disk full" });
+			throw JSON.stringify({ code: "io_error", message: "disk full" });
 		};
 	}
 }

@@ -28,7 +28,7 @@ use trunk_review::reviewdb::ids::ReviewId;
 ///
 /// # Errors
 ///
-/// Returns `store_newer` when a newer Trunk has migrated the store, `io` once
+/// Returns `store_newer` when a newer Trunk has migrated the store, `io_error` once
 /// nobody reads what it writes, and whatever reading the store returns.
 #[cfg(unix)]
 pub fn watch(

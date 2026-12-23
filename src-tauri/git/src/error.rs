@@ -67,5 +67,11 @@ impl From<git2::Error> for TrunkError {
     }
 }
 
+impl From<std::io::Error> for TrunkError {
+    fn from(error: std::io::Error) -> Self {
+        Self::new(Code::IoError, error.to_string())
+    }
+}
+
 #[cfg(test)]
 mod tests;

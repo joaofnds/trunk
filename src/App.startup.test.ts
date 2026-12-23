@@ -100,7 +100,7 @@ describe("App startup", () => {
 
 	it("restores the tabs on a retry after they could not be read", async () => {
 		app.host.refusesNext("prefs_open_tabs", {
-			code: "io",
+			code: "io_error",
 			message: "Temporarily unavailable",
 		});
 		app.start();

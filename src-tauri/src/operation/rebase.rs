@@ -42,15 +42,11 @@ pub fn resume(repo: &git2::Repository, message: Option<&str>) -> Result<(), Trun
         if let Some(message) = message
             && message_file.exists()
         {
-            std::fs::write(&message_file, message)
-                .map_err(|e| TrunkError::new(Code::IoError, e.to_string()))?;
+            std::fs::write(&message_file, message)?;
         }
 
         let editor = keyed_rebase_editor()?;
-        run(
-            repo,
-            step(repo, "--continue").env("GIT_EDITOR", editor.script_path()),
-        )
+        run(repo, step(repo, "--continue").env("GIT_EDITOR", &editor))
     })
 }
 
@@ -63,10 +59,7 @@ pub fn resume(repo: &git2::Repository, message: Option<&str>) -> Result<(), Trun
 pub fn skip(repo: &git2::Repository) -> Result<(), TrunkError> {
     write_gate::hold_for_git(repo, |repo| {
         let editor = keyed_rebase_editor()?;
-        run(
-            repo,
-            step(repo, "--skip").env("GIT_EDITOR", editor.script_path()),
-        )
+        run(repo, step(repo, "--skip").env("GIT_EDITOR", &editor))
     })
 }
 

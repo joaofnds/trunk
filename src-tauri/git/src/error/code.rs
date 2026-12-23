@@ -98,7 +98,6 @@ pub enum Code {
     InvalidRange,
     InvalidRef,
     InvalidRev,
-    Io,
     IoError,
     Json,
     LineApplyFailed,

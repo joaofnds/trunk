@@ -44,8 +44,7 @@ impl<'a> DiscardBatch<'a> {
             ));
         }
 
-        let root = working_tree(repo)
-            .map_err(|error| TrunkError::new(Code::IoError, error.to_string()))?;
+        let root = working_tree(repo)?;
         let index = repo.index()?;
         let mut selected = HashMap::new();
         for path in paths {
@@ -114,9 +113,7 @@ impl<'a> DiscardBatch<'a> {
             let mut checkout = git2::build::CheckoutBuilder::new();
             checkout.force().disable_pathspec_match(true);
             for destination in destinations {
-                destination
-                    .check_current(&self.root)
-                    .map_err(|error| TrunkError::new(Code::IoError, error.to_string()))?;
+                destination.check_current(&self.root)?;
                 checkout.path(destination.path);
             }
             self.repo

@@ -99,7 +99,10 @@ describe(WelcomeScreen, () => {
 		});
 
 		it("are reported when they cannot be read", async () => {
-			host.refuses("prefs_get", { code: "io", message: "disk not ready" });
+			host.refuses("prefs_get", {
+				code: "io_error",
+				message: "disk not ready",
+			});
 
 			await showWelcomeScreen();
 
@@ -109,7 +112,7 @@ describe(WelcomeScreen, () => {
 		it("stay listed, with the reason, when one cannot be removed", async () => {
 			recent(trunk);
 			await showWelcomeScreen();
-			host.refuses("prefs_set", { code: "io", message: "disk full" });
+			host.refuses("prefs_set", { code: "io_error", message: "disk full" });
 
 			await press("Remove from recent");
 

@@ -57,7 +57,10 @@ describe(RecentReposPicker, () => {
 
 	describe("when the recent repositories cannot be read", () => {
 		beforeEach(async () => {
-			host.refuses("prefs_get", { code: "io", message: "disk not ready" });
+			host.refuses("prefs_get", {
+				code: "io_error",
+				message: "disk not ready",
+			});
 
 			await ShownPicker.show();
 		});

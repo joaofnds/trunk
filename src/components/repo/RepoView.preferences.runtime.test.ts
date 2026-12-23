@@ -19,7 +19,7 @@ import { SCHEDULER } from "../../lib/scheduler.js";
 import RepoView from "./RepoView.svelte";
 
 let host: PreferencesHost;
-const readError = { code: "io", message: "Could not read preferences" };
+const readError = { code: "io_error", message: "Could not read preferences" };
 
 beforeEach(() => {
 	host = new PreferencesHost();
@@ -209,7 +209,7 @@ describe("RepoView global preferences", () => {
 
 		await chooseColumn(view.container, "Diff");
 		await write.entered;
-		write.reject({ code: "io", message: "Could not write preferences" });
+		write.reject({ code: "io_error", message: "Could not write preferences" });
 		await repliesShown();
 		const savedAfterFailure = host.preferences.get("column_visibility");
 		await chooseColumn(view.container, "Author");

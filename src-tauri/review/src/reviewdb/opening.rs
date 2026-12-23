@@ -18,10 +18,10 @@ const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 /// # Errors
 ///
 /// Returns `store_newer` when the store's schema is newer than this build,
-/// `io` when `data_dir` cannot be created, and the `SQLite` error when the
+/// `io_error` when `data_dir` cannot be created, and the `SQLite` error when the
 /// store will not open or migrate.
 pub fn open(data_dir: &Path) -> Result<Store, TrunkError> {
-    std::fs::create_dir_all(data_dir).map_err(|e| TrunkError::new(Code::Io, e.to_string()))?;
+    std::fs::create_dir_all(data_dir)?;
     let path = data_dir.join(DB_FILE);
 
     // Only corruption is quarantined. Every other failure, such as a full disk or a
@@ -115,7 +115,7 @@ fn quarantine_db(path: &Path) -> Result<(), TrunkError> {
             continue;
         }
         let to = sidecar_path(&path.with_extension(format!("db.{suffix}")), sidecar);
-        std::fs::rename(&from, &to).map_err(|e| TrunkError::new(Code::Io, e.to_string()))?;
+        std::fs::rename(&from, &to)?;
     }
 
     Ok(())

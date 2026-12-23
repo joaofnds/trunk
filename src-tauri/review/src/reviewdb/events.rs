@@ -87,14 +87,13 @@ static SUBSCRIBER_SEQ: AtomicU64 = AtomicU64::new(0);
 ///
 /// # Errors
 ///
-/// Returns `io` when the store will not open or the ring directory cannot be
-/// created, and `watch` when the socket will not bind.
+/// Returns the `SQLite` error when the store will not open, `io_error` when the ring
+/// directory cannot be created, and `watch` when the socket will not bind.
 pub fn subscribe(data_dir: &Path) -> Result<StoreEvents, TrunkError> {
-    let conn = Connection::open(data_dir.join(super::DB_FILE))
-        .map_err(|e| TrunkError::new(Code::Io, e.to_string()))?;
+    let conn = Connection::open(data_dir.join(super::DB_FILE)).map_err(super::sqlite_error)?;
 
     let ring_dir = doorbell::ring_dir(data_dir);
-    std::fs::create_dir_all(&ring_dir).map_err(|e| TrunkError::new(Code::Io, e.to_string()))?;
+    std::fs::create_dir_all(&ring_dir)?;
     let socket_path = ring_dir.join(format!(
         "{}-{}.sock",
         std::process::id(),

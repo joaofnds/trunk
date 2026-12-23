@@ -22,7 +22,7 @@ const OTHER: PersistedTab = {
 	repoName: "other",
 };
 
-export const DISK_FULL: TrunkError = { code: "io", message: "Disk full" };
+export const DISK_FULL: TrunkError = { code: "io_error", message: "Disk full" };
 
 /** What a copy that installs its own updates reports of version 2.0.0. */
 export function updateIn(

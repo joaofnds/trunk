@@ -17,7 +17,7 @@ export function sharingAs(kind: SharingState["kind"]): SharingState {
 /** An answer that fails, saying `message`. */
 export function failing(message: string): () => never {
 	return () => {
-		throw { code: "io", message } satisfies TrunkError;
+		throw { code: "io_error", message } satisfies TrunkError;
 	};
 }
 

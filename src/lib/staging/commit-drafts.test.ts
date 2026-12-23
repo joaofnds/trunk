@@ -103,6 +103,6 @@ describe("flushCommitDraftForUpdate", () => {
 
 		await expect(
 			flushCommitDraftForUpdate("/first", first, "permit"),
-		).rejects.toMatchObject({ code: "io", message: "disk full" });
+		).rejects.toMatchObject({ code: "io_error", message: "disk full" });
 	});
 });
