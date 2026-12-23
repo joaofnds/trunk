@@ -22,6 +22,7 @@ import { createFakeReviewComments } from "../__tests__/helpers/fake-review-comme
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub.js";
 import { openGraph } from "../__tests__/helpers/open-graph.js";
 import { drawPageIn } from "../__tests__/helpers/page-fonts.js";
+import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { noReviewCounts } from "../__tests__/helpers/review-props.js";
 import {
@@ -109,11 +110,6 @@ function menuLabels(): string[] {
 	return host.contextMenu.items().map(({ label }) => label);
 }
 
-async function flush() {
-	await new Promise((r) => setTimeout(r, 0));
-	await tick();
-}
-
 // jsdom inherits custom properties but never substitutes var(), so a cell's
 // width is resolved here the way the engine would resolve it.
 function renderedWidth(cell: HTMLElement): string {
@@ -134,7 +130,7 @@ function observeListAt(width: number) {
 	return {
 		resize: async (next: number) => {
 			list.resize(next);
-			await flush();
+			await repliesShown();
 		},
 	};
 }
@@ -444,7 +440,7 @@ describe("CommitGraph", () => {
 			await openContextMenu(1);
 
 			host.contextMenu.choose("Cherry-pick");
-			await flush();
+			await repliesShown();
 
 			expect(errorsShown()).toEqual([]);
 		});
@@ -459,7 +455,7 @@ describe("CommitGraph", () => {
 			await openContextMenu(1);
 
 			host.contextMenu.choose("Cherry-pick");
-			await flush();
+			await repliesShown();
 
 			expect(errorsShown()).toEqual(["bad object"]);
 		});
@@ -474,7 +470,7 @@ describe("CommitGraph", () => {
 			await openContextMenu(1);
 
 			host.contextMenu.choose("Cherry-pick");
-			await flush();
+			await repliesShown();
 
 			const picked = MERGE_FIXTURE[1];
 			expect(toasted()).toEqual([
@@ -495,7 +491,7 @@ describe("CommitGraph", () => {
 			});
 			await openContextMenu(0);
 			host.contextMenu.choose("Revert");
-			await flush();
+			await repliesShown();
 
 			expect(host.sent("revert_commit_begin")).toContainEqual({
 				path: "/test/repo",
@@ -522,7 +518,7 @@ describe("CommitGraph", () => {
 			await openContextMenu(1);
 
 			host.contextMenu.choose("Revert");
-			await flush();
+			await repliesShown();
 
 			const reverted = MERGE_FIXTURE[1];
 			expect(toasted()).toEqual([
@@ -543,7 +539,7 @@ describe("CommitGraph", () => {
 			await openContextMenu(0);
 
 			host.contextMenu.choose("Revert");
-			await flush();
+			await repliesShown();
 
 			expect(toasted()).toEqual([
 				{
@@ -564,7 +560,7 @@ describe("CommitGraph", () => {
 			await openContextMenu(0);
 
 			host.contextMenu.choose("Revert");
-			await flush();
+			await repliesShown();
 
 			expect(errorsShown()).toEqual([]);
 		});
@@ -578,7 +574,7 @@ describe("CommitGraph", () => {
 			});
 			await openContextMenu(0);
 			host.contextMenu.choose("Revert");
-			await flush();
+			await repliesShown();
 
 			expect(onopenmessageeditor).toHaveBeenCalled();
 			expect(host.commands).not.toContain("revert_continue");
@@ -597,7 +593,7 @@ describe("CommitGraph", () => {
 			});
 			await openContextMenu(1);
 			host.contextMenu.choose("Merge feature into main");
-			await flush();
+			await repliesShown();
 
 			expect(host.sent("merge_branch_begin")).toContainEqual({
 				path: "/test/repo",
@@ -622,7 +618,7 @@ describe("CommitGraph", () => {
 			});
 			await openContextMenu(1);
 			host.contextMenu.choose("Merge feature into main");
-			await flush();
+			await repliesShown();
 
 			expect(onopenmessageeditor).not.toHaveBeenCalled();
 			expect(host.commands).not.toContain("merge_continue");
@@ -637,7 +633,7 @@ describe("CommitGraph", () => {
 			});
 			await openContextMenu(1);
 			host.contextMenu.choose("Merge feature into main");
-			await flush();
+			await repliesShown();
 
 			expect(onopenmessageeditor).not.toHaveBeenCalled();
 			expect(host.commands).not.toContain("merge_continue");
@@ -685,17 +681,17 @@ describe("CommitGraph", () => {
 
 		it("focuses its own search input", async () => {
 			const { first, second } = renderPair();
-			await flush();
+			await repliesShown();
 
 			second.component.openFind();
-			await flush();
+			await repliesShown();
 			const field = second.getByPlaceholderText("Search commits…");
 			assert(field instanceof HTMLInputElement);
 			await fireEvent.input(field, { target: { value: "change" } });
 			field.blur();
 
 			second.component.openFind();
-			await flush();
+			await repliesShown();
 
 			expect(field).toHaveFocus();
 			expect(field.selectionStart).toBe(0);
@@ -705,21 +701,21 @@ describe("CommitGraph", () => {
 
 		it("leaves a background tab's search closed", async () => {
 			const { first } = renderPair();
-			await flush();
+			await repliesShown();
 
 			first.component.openFind();
-			await flush();
+			await repliesShown();
 
 			expect(first.queryByPlaceholderText("Search commits…")).toBeNull();
 		});
 
 		it("centers the row in its own viewport", async () => {
 			const { second } = renderPair();
-			await flush();
+			await repliesShown();
 			scrollTargets.length = 0;
 
 			await second.component.scrollToOid(TEST_COMMITS[1].oid);
-			await flush();
+			await repliesShown();
 
 			expect(second.container.contains(scrollTargets.at(-1) ?? null)).toBe(
 				true,
@@ -753,7 +749,7 @@ describe("CommitGraph", () => {
 			await waitFor(() => {
 				expect(screen.getAllByText("first commit").length).toBe(1);
 			});
-			await flush();
+			await repliesShown();
 
 			expect(count(container, ".overlay-dots")).toBe(0);
 			expect(count(container, ".overlay-paths")).toBe(0);
@@ -845,7 +841,7 @@ describe("CommitGraph", () => {
 
 		it("pans the lanes when it lands on the Graph column", async () => {
 			const { container } = mountGraph(4);
-			await flush();
+			await repliesShown();
 			const before = lanesOffset(container);
 
 			wheelAt(container, 5, { deltaX: 10 });
@@ -856,7 +852,7 @@ describe("CommitGraph", () => {
 
 		it("leaves the lanes still under a swipe past the Graph column", async () => {
 			const { container } = mountGraph(4);
-			await flush();
+			await repliesShown();
 			const before = lanesOffset(container);
 
 			wheelAt(container, graphWidth + 20, { deltaX: 10 });
@@ -867,7 +863,7 @@ describe("CommitGraph", () => {
 
 		it("leaves the gesture to the table when the lanes fit their column", async () => {
 			const { container } = mountGraph(1);
-			await flush();
+			await repliesShown();
 			scrollTableSideways(container);
 
 			const event = wheelAt(container, 5, { deltaX: 10 });
@@ -877,7 +873,7 @@ describe("CommitGraph", () => {
 
 		it("leaves a gesture with no sideways part to the list", async () => {
 			const { container } = mountGraph(4);
-			await flush();
+			await repliesShown();
 			scrollTableSideways(container);
 
 			const event = wheelAt(container, 5, { deltaX: 0, deltaY: 30 });
@@ -894,7 +890,7 @@ describe("CommitGraph", () => {
 			"leaves the lanes still under a swipe $direction more vertical than sideways",
 			async ({ deltaY }) => {
 				const { container } = mountGraph(4);
-				await flush();
+				await repliesShown();
 				const before = lanesOffset(container);
 
 				wheelAt(container, 5, { deltaX: 10, deltaY });
@@ -906,7 +902,7 @@ describe("CommitGraph", () => {
 
 		it("leaves the lanes still under a swipe as vertical as it is sideways", async () => {
 			const { container } = mountGraph(4);
-			await flush();
+			await repliesShown();
 			const before = lanesOffset(container);
 
 			wheelAt(container, 5, { deltaX: 20, deltaY: 20 });
@@ -919,7 +915,7 @@ describe("CommitGraph", () => {
 		// list's edge is past it.
 		it("finds the Graph column where the scrolled table has carried it", async () => {
 			const { container } = mountGraph(4);
-			await flush();
+			await repliesShown();
 			listViewport(container).scrollLeft = graphWidth + 16;
 			const before = lanesOffset(container);
 
@@ -932,7 +928,7 @@ describe("CommitGraph", () => {
 		describe("when the table scrolls sideways", () => {
 			it("keeps the table still while it pans the lanes", async () => {
 				const { container } = mountGraph(4);
-				await flush();
+				await repliesShown();
 				scrollTableSideways(container);
 
 				const event = wheelAt(container, 5, { deltaX: 10 });
@@ -942,7 +938,7 @@ describe("CommitGraph", () => {
 
 			it("leaves a swipe more vertical than sideways to the engine", async () => {
 				const { container } = mountGraph(4);
-				await flush();
+				await repliesShown();
 				scrollTableSideways(container);
 
 				const event = wheelAt(container, 5, { deltaX: 10, deltaY: 30 });
@@ -952,7 +948,7 @@ describe("CommitGraph", () => {
 
 			it("keeps the list still under a swipe more sideways than vertical", async () => {
 				const { container } = mountGraph(4);
-				await flush();
+				await repliesShown();
 				scrollTableSideways(container);
 
 				wheelAt(container, 5, { deltaX: 30, deltaY: 10 });
@@ -964,7 +960,7 @@ describe("CommitGraph", () => {
 			// end (João, 2026-09-23).
 			it("hands the gesture on to the table once the lanes reach their end", async () => {
 				const { container } = mountGraph(4);
-				await flush();
+				await repliesShown();
 				scrollTableSideways(container);
 				wheelAt(container, 5, { deltaX: 1000 });
 				await tick();
@@ -981,7 +977,7 @@ describe("CommitGraph", () => {
 
 			it("hands a gesture back toward the start on to the table while the lanes are at their start", async () => {
 				const { container } = mountGraph(4);
-				await flush();
+				await repliesShown();
 				scrollTableSideways(container);
 
 				const event = wheelAt(container, 5, { deltaX: -10 });
@@ -995,7 +991,7 @@ describe("CommitGraph", () => {
 		it("returns the lanes to their start when the Graph divider is double-clicked", async () => {
 			observeListAt(568);
 			const { container } = mountGraph(40, { graph: 100 });
-			await flush();
+			await repliesShown();
 			const start = lanesOffset(container);
 			wheelAt(container, 5, { deltaX: 50 });
 			await tick();
@@ -1005,7 +1001,7 @@ describe("CommitGraph", () => {
 					"[data-testid=column-header] > [data-column=graph] [role=slider]",
 				) as Element,
 			);
-			await flush();
+			await repliesShown();
 
 			expect(lanesOffset(container)).toBe(start);
 		});
@@ -1023,7 +1019,7 @@ describe("CommitGraph", () => {
 
 			it("shows a sideways thumb while it pans the lanes", async () => {
 				const { container } = mountGraph(4);
-				await flush();
+				await repliesShown();
 
 				wheelAt(container, 5, { deltaX: 10 });
 
@@ -1035,7 +1031,7 @@ describe("CommitGraph", () => {
 			// track's end can take it.
 			it("pans the lanes to their end when the thumb is dragged past it", async () => {
 				const { container } = mountGraph(40, { graph: 100 });
-				await flush();
+				await repliesShown();
 				const start = lanesOffset(container);
 				wheelAt(container, 5, { deltaX: 10 });
 
@@ -1053,7 +1049,7 @@ describe("CommitGraph", () => {
 			// jsdom lays nothing out, so the list is given a width to be seen in.
 			it("lays the thumb under the Graph column wherever the table has scrolled it", async () => {
 				const { container } = mountGraph(4, { ref: 100 });
-				await flush();
+				await repliesShown();
 				const viewport = listViewport(container);
 				viewport.getBoundingClientRect = () =>
 					({ left: 0, right: 700, bottom: 400, width: 700 }) as DOMRect;
@@ -1075,7 +1071,7 @@ describe("CommitGraph", () => {
 			// gesture and scrolls the list down itself.
 			it("leaves the gesture to the engine while it pans the lanes", async () => {
 				const { container } = mountGraph(4);
-				await flush();
+				await repliesShown();
 				const before = lanesOffset(container);
 
 				const event = wheelAt(container, 5, { deltaX: 30, deltaY: 10 });
@@ -1197,7 +1193,7 @@ describe("CommitGraph", () => {
 
 		it("moves every summary by the swipe, a stash's too", async () => {
 			const { container } = mountMessages([LONG, SHORT], { stashes: [SHORT] });
-			await flush();
+			await repliesShown();
 			layOut(container);
 
 			wheelAt(container, 50, { deltaX: 30 });
@@ -1209,7 +1205,7 @@ describe("CommitGraph", () => {
 		// 300px of text shown in 100px runs 200px past its row.
 		it("stops where the longest cut summary on screen ends", async () => {
 			const { container } = mountMessages([SHORT, LONG]);
-			await flush();
+			await repliesShown();
 			layOut(container);
 
 			wheelAt(container, 50, { deltaX: 1000 });
@@ -1221,7 +1217,7 @@ describe("CommitGraph", () => {
 		// The list mounts rows past its edges; only the first row is on screen.
 		it("stops where the summaries on screen end, whatever the rows off it hold", async () => {
 			const { container } = mountMessages([SHORT, LONG]);
-			await flush();
+			await repliesShown();
 			layOut(container, { bottom: ROW });
 
 			wheelAt(container, 50, { deltaX: 1000 });
@@ -1232,7 +1228,7 @@ describe("CommitGraph", () => {
 
 		it("pans from anywhere across a Message column wider than its floor", async () => {
 			const { container } = mountMessages([LONG]);
-			await flush();
+			await repliesShown();
 			layOut(container, { width: 400 });
 
 			wheelAt(container, 350, { deltaX: 30 });
@@ -1244,7 +1240,7 @@ describe("CommitGraph", () => {
 		// Graph is hidden, so it lies at the same point, 0px wide.
 		it("pans from the first point of Message, which a hidden Graph does not claim", async () => {
 			const { container } = mountMessages([LONG]);
-			await flush();
+			await repliesShown();
 			layOut(container);
 
 			wheelAt(container, 0, { deltaX: 30 });
@@ -1255,7 +1251,7 @@ describe("CommitGraph", () => {
 
 		it("pans with the Graph column shown before it", async () => {
 			const { container } = mountMessages([LONG], { graph: ONE_LANE });
-			await flush();
+			await repliesShown();
 			layOut(container);
 
 			wheelAt(container, ONE_LANE + 10, { deltaX: 30 });
@@ -1266,7 +1262,7 @@ describe("CommitGraph", () => {
 
 		it("leaves the summaries still under a swipe over the next column", async () => {
 			const { container } = mountMessages([LONG]);
-			await flush();
+			await repliesShown();
 			layOut(container);
 
 			wheelAt(container, MESSAGE_FLOOR + 5, { deltaX: 30 });
@@ -1277,7 +1273,7 @@ describe("CommitGraph", () => {
 
 		it("leaves the summaries still under a swipe more vertical than sideways", async () => {
 			const { container } = mountMessages([LONG]);
-			await flush();
+			await repliesShown();
 			layOut(container);
 
 			wheelAt(container, 50, { deltaX: 2, deltaY: 30 });
@@ -1306,7 +1302,7 @@ describe("CommitGraph", () => {
 		// so a pan writes to each summary's own text and nowhere else.
 		it("writes to nothing but the summaries' text as it pans", async () => {
 			const { container } = mountMessages([LONG, SHORT]);
-			await flush();
+			await repliesShown();
 			layOut(container);
 			const written = watchWrites(screen.getByRole("listbox"));
 
@@ -1324,7 +1320,7 @@ describe("CommitGraph", () => {
 
 		it("leaves the WIP row where it is", async () => {
 			const { container } = mountMessages([LONG], { wipMessage: LONG });
-			await flush();
+			await repliesShown();
 			layOut(container);
 			const [wipSummary, commitSummary] = summaries(container);
 			const written = watchWrites(wipSummary);
@@ -1343,7 +1339,7 @@ describe("CommitGraph", () => {
 			// which runs 20px past its row.
 			it("pulls the summaries back as the list scrolls", async () => {
 				const { container } = mountMessages([LONG, SHORT]);
-				await flush();
+				await repliesShown();
 				layOut(container);
 				wheelAt(container, 50, { deltaX: 1000 });
 				await tick();
@@ -1359,7 +1355,7 @@ describe("CommitGraph", () => {
 			it("pulls the summaries back as their rows widen", async () => {
 				const list = observeListAt(600);
 				const { container } = mountMessages([LONG]);
-				await flush();
+				await repliesShown();
 				layOut(container);
 				wheelAt(container, 50, { deltaX: 1000 });
 				await tick();
@@ -1374,15 +1370,15 @@ describe("CommitGraph", () => {
 				const { container, rerender } = mountMessages([LONG], {
 					refreshedTo: [SHORT],
 				});
-				await flush();
+				await repliesShown();
 				layOut(container);
 				wheelAt(container, 50, { deltaX: 1000 });
 				await tick();
 
 				await rerender({ refreshSignal: 1 });
-				await flush();
+				await repliesShown();
 				layOut(container);
-				await flush();
+				await repliesShown();
 
 				expect(summaryShift(summaries(container)[0])).toBe(20);
 			});
@@ -1391,7 +1387,7 @@ describe("CommitGraph", () => {
 		describe("when the table scrolls sideways", () => {
 			it("takes the gesture while the summaries pan", async () => {
 				const { container } = mountMessages([LONG]);
-				await flush();
+				await repliesShown();
 				layOut(container);
 				scrollTableSideways(container);
 
@@ -1402,7 +1398,7 @@ describe("CommitGraph", () => {
 
 			it("hands the gesture on to the table once the summaries reach their end", async () => {
 				const { container } = mountMessages([LONG]);
-				await flush();
+				await repliesShown();
 				layOut(container);
 				scrollTableSideways(container);
 				wheelAt(container, 50, { deltaX: 1000 });
@@ -1415,7 +1411,7 @@ describe("CommitGraph", () => {
 
 			it("hands a swipe back toward the start on to the table while the summaries are at their start", async () => {
 				const { container } = mountMessages([LONG]);
-				await flush();
+				await repliesShown();
 				layOut(container);
 				scrollTableSideways(container);
 
@@ -1426,7 +1422,7 @@ describe("CommitGraph", () => {
 
 			it("leaves the gesture to the table when every summary on screen fits", async () => {
 				const { container } = mountMessages([SHORT]);
-				await flush();
+				await repliesShown();
 				layOut(container, { shown: 200 });
 				scrollTableSideways(container);
 
@@ -1453,7 +1449,7 @@ describe("CommitGraph", () => {
 
 			it("shows a sideways thumb while it pans the summaries", async () => {
 				const { container } = mountMessages([LONG]);
-				await flush();
+				await repliesShown();
 				layOut(container);
 
 				wheelAt(container, 50, { deltaX: 30 });
@@ -1463,7 +1459,7 @@ describe("CommitGraph", () => {
 
 			it("moves the summaries to their end when the thumb is dragged past it", async () => {
 				const { container } = mountMessages([LONG]);
-				await flush();
+				await repliesShown();
 				layOut(container);
 				wheelAt(container, 50, { deltaX: 30 });
 
@@ -1478,7 +1474,7 @@ describe("CommitGraph", () => {
 			// edge on Message's.
 			it("lays the thumb under the Message column", async () => {
 				const { container } = mountMessages([LONG], { graph: ONE_LANE });
-				await flush();
+				await repliesShown();
 				layOut(container);
 
 				wheelAt(container, ONE_LANE + 10, { deltaX: 1000 });
@@ -1530,7 +1526,7 @@ describe("CommitGraph", () => {
 				new MouseEvent("mousemove", { clientX: 500 + dx }),
 			);
 			await fireEvent(window, new MouseEvent("mouseup"));
-			await flush();
+			await repliesShown();
 		}
 
 		// The pref file, kept across mounts the way the app keeps it across
@@ -1576,12 +1572,12 @@ describe("CommitGraph", () => {
 		// The one way back from a user width to the column's fit.
 		it("hands a double-clicked column back to its fit", async () => {
 			const { container } = mountWithPrefs(new Map());
-			await flush();
+			await repliesShown();
 			const fit = renderedWidth(headerCell(container, "author"));
 			await drag(resizeHandle(container, "author"), -60);
 
 			await fireEvent.dblClick(resizeHandle(container, "author"));
-			await flush();
+			await repliesShown();
 
 			expect(renderedWidth(headerCell(container, "author"))).toBe(fit);
 		});
@@ -1613,12 +1609,12 @@ describe("CommitGraph", () => {
 			it("lays an open graph out as one opened in the new fonts", async () => {
 				await drawPageIn(installed);
 				const fresh = mountWithPrefs(new Map());
-				await flush();
+				await repliesShown();
 				const expected = layoutOf(fresh.container);
 				fresh.unmount();
 				await drawPageIn({});
 				const { container } = mountWithPrefs(new Map());
-				await flush();
+				await repliesShown();
 				expect(layoutOf(container)).not.toEqual(expected);
 
 				await drawPageIn(installed);
@@ -1628,7 +1624,7 @@ describe("CommitGraph", () => {
 
 			it("widens a column the user sized once it is under its new floor", async () => {
 				const { container } = mountWithPrefs(new Map());
-				await flush();
+				await repliesShown();
 				await drag(resizeHandle(container, "sha"), 500);
 				const handle = resizeHandle(container, "sha");
 				const before = handle.getAttribute("aria-valuemin");
@@ -1643,7 +1639,7 @@ describe("CommitGraph", () => {
 
 			it("keeps the width of a column the user sized above its new floor", async () => {
 				const { container } = mountWithPrefs(new Map());
-				await flush();
+				await repliesShown();
 				await drag(resizeHandle(container, "sha"), -300);
 				const dragged = renderedWidth(headerCell(container, "sha"));
 
@@ -1665,7 +1661,7 @@ describe("CommitGraph", () => {
 			it("fits the sized columns into what Message's floor leaves of the row", async () => {
 				observeListAt(528);
 				const { container } = mountWithPrefs(new Map());
-				await flush();
+				await repliesShown();
 
 				expect(sizedTotal(container)).toBe(
 					528 - 2 * TABLE_INSET_X - MESSAGE_FLOOR,
@@ -1677,7 +1673,7 @@ describe("CommitGraph", () => {
 			it("narrows the fits to make room for a dragged column", async () => {
 				observeListAt(648);
 				const { container } = mountWithPrefs(new Map());
-				await flush();
+				await repliesShown();
 
 				await drag(resizeHandle(container, "ref"), 60);
 
@@ -1691,7 +1687,7 @@ describe("CommitGraph", () => {
 			it("stops a right-hand column's drag where Message reaches its floor", async () => {
 				observeListAt(1608);
 				const { container } = mountWithPrefs(new Map());
-				await flush();
+				await repliesShown();
 
 				await drag(resizeHandle(container, "diff"), -3000);
 
@@ -1703,7 +1699,7 @@ describe("CommitGraph", () => {
 			it("tells assistive tech the widest Message's floor leaves a right-hand column", async () => {
 				observeListAt(1608);
 				const { container } = mountWithPrefs(new Map());
-				await flush();
+				await repliesShown();
 				const others = sizedTotal(container);
 				const diff = Number.parseFloat(
 					renderedWidth(headerCell(container, "diff")),
@@ -1718,7 +1714,7 @@ describe("CommitGraph", () => {
 			it("stops a key where Message reaches its floor", async () => {
 				observeListAt(1608);
 				const { container } = mountWithPrefs(new Map());
-				await flush();
+				await repliesShown();
 				await drag(resizeHandle(container, "diff"), -3000);
 
 				await fireEvent.keyDown(resizeHandle(container, "diff"), {
@@ -1733,7 +1729,7 @@ describe("CommitGraph", () => {
 			it("leaves a hidden column out of the budget", async () => {
 				observeListAt(1608);
 				const wide = mountWithPrefs(new Map());
-				await flush();
+				await repliesShown();
 				const shaFit = renderedWidth(headerCell(wide.container, "sha"));
 				wide.unmount();
 				observeListAt(608);
@@ -1742,7 +1738,7 @@ describe("CommitGraph", () => {
 				]);
 
 				const { container } = mountWithPrefs(refHidden);
-				await flush();
+				await repliesShown();
 
 				expect(renderedWidth(headerCell(container, "sha"))).toBe(shaFit);
 			});
@@ -1750,12 +1746,12 @@ describe("CommitGraph", () => {
 			it("gives the columns back their fits when the list widens", async () => {
 				observeListAt(1608);
 				const wide = mountWithPrefs(new Map());
-				await flush();
+				await repliesShown();
 				const fits = sizedTotal(wide.container);
 				wide.unmount();
 				const list = observeListAt(448);
 				const { container } = mountWithPrefs(new Map());
-				await flush();
+				await repliesShown();
 
 				await list.resize(1608);
 
@@ -1767,13 +1763,13 @@ describe("CommitGraph", () => {
 			it("keeps the width of a column the user dragged", async () => {
 				const prefs = new Map<string, unknown>();
 				const first = mountWithPrefs(prefs);
-				await flush();
+				await repliesShown();
 				await drag(resizeHandle(first.container, "author"), -60);
 				const dragged = renderedWidth(headerCell(first.container, "author"));
 				first.unmount();
 
 				const second = mountWithPrefs(prefs);
-				await flush();
+				await repliesShown();
 
 				expect(renderedWidth(headerCell(second.container, "author"))).toBe(
 					dragged,
@@ -1784,14 +1780,14 @@ describe("CommitGraph", () => {
 			// app had fitted came back as though the user had chosen it.
 			it("fits a column the user never dragged, whatever width was stored for it", async () => {
 				const fresh = mountWithPrefs(new Map());
-				await flush();
+				await repliesShown();
 				const fit = renderedWidth(headerCell(fresh.container, "author"));
 				fresh.unmount();
 
 				const stale = mountWithPrefs(
 					new Map([["column_widths", { author: 281 }]]),
 				);
-				await flush();
+				await repliesShown();
 
 				expect(renderedWidth(headerCell(stale.container, "author"))).toBe(fit);
 			});
@@ -1799,14 +1795,14 @@ describe("CommitGraph", () => {
 			it("fits a double-clicked column again on the next mount", async () => {
 				const prefs = new Map<string, unknown>();
 				const first = mountWithPrefs(prefs);
-				await flush();
+				await repliesShown();
 				const fit = renderedWidth(headerCell(first.container, "author"));
 				await drag(resizeHandle(first.container, "author"), -60);
 				await fireEvent.dblClick(resizeHandle(first.container, "author"));
 				first.unmount();
 
 				const second = mountWithPrefs(prefs);
-				await flush();
+				await repliesShown();
 
 				expect(renderedWidth(headerCell(second.container, "author"))).toBe(fit);
 			});
@@ -1814,16 +1810,16 @@ describe("CommitGraph", () => {
 			it("keeps the other user widths when one is double-clicked", async () => {
 				const prefs = new Map<string, unknown>();
 				const first = mountWithPrefs(prefs);
-				await flush();
+				await repliesShown();
 				await drag(resizeHandle(first.container, "ref"), 60);
 				const dragged = renderedWidth(headerCell(first.container, "ref"));
 				await drag(resizeHandle(first.container, "author"), -60);
 				await fireEvent.dblClick(resizeHandle(first.container, "author"));
-				await flush();
+				await repliesShown();
 				first.unmount();
 
 				const second = mountWithPrefs(prefs);
-				await flush();
+				await repliesShown();
 
 				expect(renderedWidth(headerCell(second.container, "ref"))).toBe(
 					dragged,
@@ -1841,15 +1837,15 @@ describe("CommitGraph", () => {
 					read = resolve;
 				});
 				const first = mountWithPrefs(prefs, { widthsRead });
-				await flush();
+				await repliesShown();
 				await drag(resizeHandle(first.container, "author"), -60);
 				const dragged = renderedWidth(headerCell(first.container, "author"));
 				read();
-				await flush();
+				await repliesShown();
 				first.unmount();
 
 				const second = mountWithPrefs(prefs);
-				await flush();
+				await repliesShown();
 
 				expect(renderedWidth(headerCell(second.container, "ref"))).toBe(
 					"180px",
@@ -1868,11 +1864,11 @@ describe("CommitGraph", () => {
 					read = resolve;
 				});
 				const { container } = mountWithPrefs(prefs, { widthsRead });
-				await flush();
+				await repliesShown();
 				await drag(resizeHandle(container, "author"), -60);
 				const dragged = renderedWidth(headerCell(container, "author"));
 				read();
-				await flush();
+				await repliesShown();
 
 				expect(renderedWidth(headerCell(container, "author"))).toBe(dragged);
 			});
@@ -1880,13 +1876,13 @@ describe("CommitGraph", () => {
 			it("fits a column in another repository that the user dragged in one", async () => {
 				const prefs = new Map<string, unknown>();
 				const first = mountWithPrefs(prefs, { repoPath: "/repo/a" });
-				await flush();
+				await repliesShown();
 				const fit = renderedWidth(headerCell(first.container, "ref"));
 				await drag(resizeHandle(first.container, "ref"), 60);
 				first.unmount();
 
 				const other = mountWithPrefs(prefs, { repoPath: "/repo/b" });
-				await flush();
+				await repliesShown();
 
 				expect(renderedWidth(headerCell(other.container, "ref"))).toBe(fit);
 			});
@@ -1895,14 +1891,14 @@ describe("CommitGraph", () => {
 				const prefs = new Map<string, unknown>();
 				const a = mountWithPrefs(prefs, { repoPath: "/repo/a" });
 				const b = mountWithPrefs(prefs, { repoPath: "/repo/b" });
-				await flush();
+				await repliesShown();
 				await drag(resizeHandle(b.container, "ref"), 40);
 				const bWidth = renderedWidth(headerCell(b.container, "ref"));
 
 				await drag(resizeHandle(a.container, "ref"), 60);
 				b.unmount();
 				const relaunched = mountWithPrefs(prefs, { repoPath: "/repo/b" });
-				await flush();
+				await repliesShown();
 
 				expect(renderedWidth(headerCell(relaunched.container, "ref"))).toBe(
 					bWidth,
@@ -1920,14 +1916,14 @@ describe("CommitGraph", () => {
 					read = resolve;
 				});
 				const first = mountWithPrefs(prefs, { widthsRead });
-				await flush();
+				await repliesShown();
 				await fireEvent.dblClick(resizeHandle(first.container, "author"));
 				read();
-				await flush();
+				await repliesShown();
 				first.unmount();
 
 				const second = mountWithPrefs(prefs);
-				await flush();
+				await repliesShown();
 
 				expect(renderedWidth(headerCell(second.container, "ref"))).toBe(
 					"200px",
@@ -1936,20 +1932,20 @@ describe("CommitGraph", () => {
 
 			it("fits a stored column again on the next mount once it was double-clicked", async () => {
 				const fresh = mountWithPrefs(new Map());
-				await flush();
+				await repliesShown();
 				const fit = renderedWidth(headerCell(fresh.container, "ref"));
 				fresh.unmount();
 				const prefs = new Map<string, unknown>([
 					["column_user_widths:/test/repo", { ref: 200 }],
 				]);
 				const first = mountWithPrefs(prefs);
-				await flush();
+				await repliesShown();
 				await fireEvent.dblClick(resizeHandle(first.container, "ref"));
-				await flush();
+				await repliesShown();
 				first.unmount();
 
 				const second = mountWithPrefs(prefs);
-				await flush();
+				await repliesShown();
 
 				expect(renderedWidth(headerCell(second.container, "ref"))).toBe(fit);
 			});
@@ -1959,7 +1955,7 @@ describe("CommitGraph", () => {
 			it("keeps fitting a column whose divider was only clicked", async () => {
 				const prefs = new Map<string, unknown>();
 				const first = mountWithPrefs(prefs);
-				await flush();
+				await repliesShown();
 				await drag(resizeHandle(first.container, "author"), 0);
 				first.unmount();
 
@@ -1971,7 +1967,7 @@ describe("CommitGraph", () => {
 						}),
 					],
 				});
-				await flush();
+				await repliesShown();
 				const clicked = renderedWidth(headerCell(second.container, "author"));
 				second.unmount();
 
@@ -1983,7 +1979,7 @@ describe("CommitGraph", () => {
 						}),
 					],
 				});
-				await flush();
+				await repliesShown();
 
 				expect(clicked).toBe(
 					renderedWidth(headerCell(fresh.container, "author")),
@@ -1998,7 +1994,7 @@ describe("CommitGraph", () => {
 
 			it("shows the avatar alone", async () => {
 				const { container } = mountWithPrefs(new Map(), { commits: named });
-				await flush();
+				await repliesShown();
 
 				await drag(resizeHandle(container, "author"), 3000);
 
@@ -2007,7 +2003,7 @@ describe("CommitGraph", () => {
 
 			it("shows the name again once a few letters fit", async () => {
 				const { container } = mountWithPrefs(new Map(), { commits: named });
-				await flush();
+				await repliesShown();
 				await drag(resizeHandle(container, "author"), 3000);
 
 				await drag(resizeHandle(container, "author"), -100);
@@ -2027,7 +2023,7 @@ describe("CommitGraph", () => {
 			"gives $column a handle of its own at $side",
 			async ({ column, side }) => {
 				const { container } = mountHeader();
-				await flush();
+				await repliesShown();
 
 				expect(resizeHandle(container, column)).toHaveClass(side);
 			},
@@ -2035,7 +2031,7 @@ describe("CommitGraph", () => {
 
 		it("gives the column left last by a hidden SHA a handle of its own", async () => {
 			const { container } = mountHeader({ sha: false });
-			await flush();
+			await repliesShown();
 
 			expect(resizeHandle(container, "date")).toHaveClass("-left-1");
 		});
@@ -2054,7 +2050,7 @@ describe("CommitGraph", () => {
 			"widens $column by a drag away from its middle",
 			async ({ column, towardEdge }) => {
 				const { container } = mountHeader();
-				await flush();
+				await repliesShown();
 				const cell = headerCell(container, column);
 				const before = Number.parseFloat(renderedWidth(cell));
 
@@ -2073,7 +2069,7 @@ describe("CommitGraph", () => {
 			"moves the edge of $column a step the way $key points",
 			async ({ column, widen, key, step }) => {
 				const { container } = mountHeader();
-				await flush();
+				await repliesShown();
 				const cell = headerCell(container, column);
 				const before = Number.parseFloat(renderedWidth(cell));
 				await drag(resizeHandle(container, column), widen);
@@ -2086,7 +2082,7 @@ describe("CommitGraph", () => {
 
 		it("stops a key at the floor a drag stops the column at", async () => {
 			const { container } = mountHeader();
-			await flush();
+			await repliesShown();
 			const graph = headerCell(container, "graph");
 			await drag(resizeHandle(container, "graph"), -500);
 
@@ -2102,7 +2098,7 @@ describe("CommitGraph", () => {
 		it("keeps the width a key set, as it keeps a dragged one", async () => {
 			const prefs = new Map<string, unknown>();
 			const { container } = mountWithPrefs(prefs);
-			await flush();
+			await repliesShown();
 			const before = Number.parseFloat(
 				renderedWidth(headerCell(container, "author")),
 			);
@@ -2110,7 +2106,7 @@ describe("CommitGraph", () => {
 			await fireEvent.keyDown(resizeHandle(container, "author"), {
 				key: "ArrowLeft",
 			});
-			await flush();
+			await repliesShown();
 
 			expect(prefs.get("column_user_widths:/test/repo")).toEqual({
 				author: before + 8,
@@ -2119,7 +2115,7 @@ describe("CommitGraph", () => {
 
 		it("reports a column width read it could not make", async () => {
 			mountWithPrefs(new Map(), { failedWidthReads: 1 });
-			await flush();
+			await repliesShown();
 
 			expect(errorsShown()).toEqual([
 				"Could not load the graph's column widths",
@@ -2135,12 +2131,12 @@ describe("CommitGraph", () => {
 			it("reads them again for a key and keeps them beside the key's width", async () => {
 				const prefs = stored();
 				const { container } = mountWithPrefs(prefs, { failedWidthReads: 1 });
-				await flush();
+				await repliesShown();
 
 				await fireEvent.keyDown(resizeHandle(container, "author"), {
 					key: "ArrowLeft",
 				});
-				await flush();
+				await repliesShown();
 
 				expect(prefs.get("column_user_widths:/test/repo")).toEqual({
 					ref: 200,
@@ -2155,12 +2151,12 @@ describe("CommitGraph", () => {
 				const { container } = mountWithPrefs(prefs, {
 					failedWidthReads: Number.POSITIVE_INFINITY,
 				});
-				await flush();
+				await repliesShown();
 
 				await fireEvent.keyDown(resizeHandle(container, "author"), {
 					key: "ArrowLeft",
 				});
-				await flush();
+				await repliesShown();
 
 				expect(prefs.get("column_user_widths:/test/repo")).toEqual({
 					ref: 200,
@@ -2173,7 +2169,7 @@ describe("CommitGraph", () => {
 
 		it("keeps the width a key set and reports a save it could not make", async () => {
 			const { container } = mountWithPrefs(new Map(), { widthsSaved: false });
-			await flush();
+			await repliesShown();
 			const before = Number.parseFloat(
 				renderedWidth(headerCell(container, "author")),
 			);
@@ -2181,7 +2177,7 @@ describe("CommitGraph", () => {
 			await fireEvent.keyDown(resizeHandle(container, "author"), {
 				key: "ArrowLeft",
 			});
-			await flush();
+			await repliesShown();
 
 			expect(errorsShown()).toEqual([
 				"Could not save the graph's column widths",
@@ -2193,7 +2189,7 @@ describe("CommitGraph", () => {
 
 		it("names each handle for the column it resizes and states its width and floor", async () => {
 			const { container } = mountHeader();
-			await flush();
+			await repliesShown();
 			const graph = headerCell(container, "graph");
 			await drag(resizeHandle(container, "graph"), -500);
 			await drag(resizeHandle(container, "graph"), 40);
@@ -2218,7 +2214,7 @@ describe("CommitGraph", () => {
 		describe("when the neighbouring column is hidden", () => {
 			it("still resizes the author column", async () => {
 				const { container } = mountHeader({ diff: false, sha: false });
-				await flush();
+				await repliesShown();
 				const author = headerCell(container, "author");
 				const before = renderedWidth(author);
 
@@ -2240,7 +2236,7 @@ describe("CommitGraph", () => {
 			"lets a drag widen the $column column as far as the pointer goes",
 			async ({ column, towardEdge }) => {
 				const { container } = mountHeader();
-				await flush();
+				await repliesShown();
 				const cell = headerCell(container, column);
 				const before = Number.parseFloat(renderedWidth(cell));
 
@@ -2252,7 +2248,7 @@ describe("CommitGraph", () => {
 
 		it("shrinks the graph column to a single lane", async () => {
 			const { container } = mountHeader();
-			await flush();
+			await repliesShown();
 			const graph = headerCell(container, "graph");
 
 			await drag(graph.querySelector("[role=slider]") as Element, -500);
@@ -2264,7 +2260,7 @@ describe("CommitGraph", () => {
 
 		it("shows the header word when the column fits it", async () => {
 			const { container } = mountHeader();
-			await flush();
+			await repliesShown();
 
 			expect(headerCell(container, "author").textContent).toContain("Author");
 		});
@@ -2272,7 +2268,7 @@ describe("CommitGraph", () => {
 		// The word would otherwise be clipped mid-glyph by the cell's overflow.
 		it("swaps the word for an icon once the column is narrower than it", async () => {
 			const { container } = mountHeader();
-			await flush();
+			await repliesShown();
 			const author = headerCell(container, "author");
 
 			await drag(author.querySelector("[role=slider]") as Element, 500);
@@ -2283,7 +2279,7 @@ describe("CommitGraph", () => {
 
 		it("names the column for assistive tech when only the icon shows", async () => {
 			const { container } = mountHeader();
-			await flush();
+			await repliesShown();
 			const author = headerCell(container, "author");
 
 			await drag(author.querySelector("[role=slider]") as Element, 500);
@@ -2307,7 +2303,7 @@ describe("CommitGraph", () => {
 			// narrow list squeezes the commit subject to nothing.
 			it("hold Message at its floor", async () => {
 				const { container } = mountHeader();
-				await flush();
+				await repliesShown();
 
 				expect({
 					header: headerCell(container, "message").style.minWidth,
@@ -2322,7 +2318,7 @@ describe("CommitGraph", () => {
 				"size the %s column from one declaration on the list root",
 				async (column) => {
 					const { container } = mountHeader();
-					await flush();
+					await repliesShown();
 					const root = container.querySelector("[role=listbox]") as HTMLElement;
 
 					root.style.setProperty(`--column-${column}-width`, "177px");
@@ -2336,7 +2332,7 @@ describe("CommitGraph", () => {
 
 			it("inset every column by the same space, so each divider sits midway between two labels and each label stands over its column's content", async () => {
 				const { container } = mountHeader();
-				await flush();
+				await repliesShown();
 				const columns = [
 					"ref",
 					"graph",
@@ -2359,7 +2355,7 @@ describe("CommitGraph", () => {
 			// scrolls sideways.
 			it("are laid out at least as wide as the sized columns and Message's floor", async () => {
 				const { container } = mountHeader();
-				await flush();
+				await repliesShown();
 				const sized = (
 					["ref", "graph", "diff", "author", "date", "sha"] as const
 				).reduce(
@@ -2380,7 +2376,7 @@ describe("CommitGraph", () => {
 
 			it("carry the header with them when they scroll sideways", async () => {
 				const { container } = mountHeader();
-				await flush();
+				await repliesShown();
 				const viewport = container.querySelector(
 					".virtual-list-viewport",
 				) as HTMLElement;
@@ -2413,7 +2409,7 @@ describe("CommitGraph", () => {
 			await waitFor(() => {
 				expect(screen.getByText("commit 3")).toBeInTheDocument();
 			});
-			await flush();
+			await repliesShown();
 
 			const graphCalls = host.sent("get_commit_graph");
 			expect(graphCalls).toHaveLength(1);
@@ -2446,20 +2442,20 @@ describe("CommitGraph", () => {
 				expect(screen.getByText("first commit")).toBeInTheDocument();
 			});
 			await rerender(props(1));
-			await flush();
+			await repliesShown();
 			await rerender(props(2));
-			await flush();
+			await repliesShown();
 			expect(host.sent("refresh_commit_graph")).toHaveLength(1);
 
 			first.release(graphPage("first refresh", "5"));
-			await flush();
+			await repliesShown();
 			expect(host.sent("refresh_commit_graph")).toHaveLength(1);
 
 			scheduler.advanceBy(200);
-			await flush();
+			await repliesShown();
 			expect(host.sent("refresh_commit_graph")).toHaveLength(2);
 			catchUp.release(graphPage("caught-up refresh", "f"));
-			await flush();
+			await repliesShown();
 
 			expect(screen.getByText("caught-up refresh")).toBeInTheDocument();
 			expect(screen.queryByText("first refresh")).not.toBeInTheDocument();
@@ -2508,7 +2504,7 @@ describe("CommitGraph", () => {
 				onopenrebaseeditor,
 			});
 			await screen.findAllByTestId("commit-row");
-			await flush();
+			await repliesShown();
 		}
 
 		async function findPill(label: string) {
@@ -2526,7 +2522,7 @@ describe("CommitGraph", () => {
 			await openRowMenu();
 
 			host.contextMenu.choose("Merge feature into main");
-			await flush();
+			await repliesShown();
 
 			expect(host.sent("merge_branch_begin")).toContainEqual({
 				path: "/test/repo",
@@ -2539,7 +2535,7 @@ describe("CommitGraph", () => {
 			await openRowMenu();
 
 			host.contextMenu.choose("Rebase main onto feature");
-			await flush();
+			await repliesShown();
 
 			expect(host.sent("rebase_branch")).toContainEqual({
 				path: "/test/repo",
@@ -2552,7 +2548,7 @@ describe("CommitGraph", () => {
 			await mountGraph();
 
 			await fireEvent.dblClick(await findPill("origin/feature"));
-			await flush();
+			await repliesShown();
 
 			expect(host.sent("checkout_remote_branch")).toContainEqual({
 				path: "/test/repo",
@@ -2566,7 +2562,7 @@ describe("CommitGraph", () => {
 
 			await openMenuOn(await findPill("feature"));
 			host.contextMenu.choose("Interactive Rebase feature...");
-			await flush();
+			await repliesShown();
 
 			expect(previews).toEqual([
 				{ kind: "branch", refName: "refs/heads/feature" },
@@ -2623,7 +2619,7 @@ describe("CommitGraph", () => {
 		) {
 			scrollTargets.length = 0;
 			await rendered.component.scrollToOid(oid);
-			await flush();
+			await repliesShown();
 			return scrollTargets.length > 0;
 		}
 
@@ -2646,7 +2642,7 @@ describe("CommitGraph", () => {
 			});
 			// Reaching for a commit page one does not hold starts the page-two load.
 			void rendered.component.scrollToOid(oidOf(BATCH, "old"));
-			await flush();
+			await repliesShown();
 			await pageTwo.entered;
 
 			return { rendered, pageTwo, retry, oncommitschange };
@@ -2663,10 +2659,10 @@ describe("CommitGraph", () => {
 				await mountWithPageTwoPending();
 
 			rebuildWith(rendered);
-			await flush();
+			await repliesShown();
 			// The pre-rebuild request resolves only now.
 			pageTwo.release(graphOf(page(BATCH, "old")));
-			await flush();
+			await repliesShown();
 
 			expect(oncommitschange.mock.lastCall?.[0].map(({ oid }) => oid)).toEqual(
 				page(0, "new").map(({ oid }) => oid),
@@ -2677,15 +2673,15 @@ describe("CommitGraph", () => {
 			const { rendered, pageTwo, retry } = await mountWithPageTwoPending();
 
 			rebuildWith(rendered);
-			await flush();
+			await repliesShown();
 			pageTwo.release(graphOf(page(BATCH, "old")));
-			await flush();
+			await repliesShown();
 
 			// offset must still index the new layout. scrollToOid, still hunting the
 			// row it was asked for, re-issues the load, and that request is the one
 			// answered here with the new layout's page two.
 			retry.release(graphOf(page(BATCH, "new")));
-			await flush();
+			await repliesShown();
 
 			expect(await isLoaded(rendered, oidOf(BATCH, "new"))).toBe(true);
 		});
@@ -2714,9 +2710,9 @@ describe("CommitGraph", () => {
 				tabActive: true,
 				refreshSignal: 1,
 			});
-			await flush();
+			await repliesShown();
 			pageTwo.release(graphOf(page(BATCH, "old")));
-			await flush();
+			await repliesShown();
 
 			expect(oncommitschange.mock.lastCall?.[0].map(({ oid }) => oid)).toEqual(
 				page(0, "new").map(({ oid }) => oid),
@@ -2727,7 +2723,7 @@ describe("CommitGraph", () => {
 			const { rendered, pageTwo } = await mountWithPageTwoPending();
 
 			pageTwo.release(graphOf(page(BATCH, "old")));
-			await flush();
+			await repliesShown();
 
 			expect(await isLoaded(rendered, oidOf(BATCH, "old"))).toBe(true);
 		});
@@ -2799,7 +2795,7 @@ describe("CommitGraph", () => {
 			const rendered = await mounted();
 
 			await rendered.component.scrollToOid(MISSING);
-			await flush();
+			await repliesShown();
 
 			expect(host.count("get_commit_graph") - 1).toBeLessThan(RUNAWAY);
 		});
@@ -2815,7 +2811,7 @@ describe("CommitGraph", () => {
 			rendered = await mounted();
 
 			await rendered.component.scrollToOid(MISSING);
-			await flush();
+			await repliesShown();
 
 			expect(host.count("get_commit_graph") - 1).toBeLessThan(RUNAWAY);
 		});
@@ -2827,7 +2823,7 @@ describe("CommitGraph", () => {
 			const rendered = await mounted();
 
 			await rendered.component.scrollToOid(MISSING);
-			await flush();
+			await repliesShown();
 
 			expect(screen.getByText("page unavailable")).toBeInTheDocument();
 			expect(screen.getByRole("button", { name: "Retry" })).toHaveClass(
@@ -2884,7 +2880,7 @@ describe("CommitGraph", () => {
 			await waitFor(() => {
 				expect(screen.getByText("commit 0")).toBeInTheDocument();
 			});
-			await flush();
+			await repliesShown();
 			scrollTargets.length = 0;
 			return rendered;
 		}
@@ -2895,7 +2891,7 @@ describe("CommitGraph", () => {
 			const before = host.count("get_commit_graph");
 
 			await rendered.component.scrollToOid(oidOf(2500));
-			await flush();
+			await repliesShown();
 
 			expect(host.count("get_commit_graph") - before).toBe(1);
 			expect(scrollTargets.length).toBeGreaterThan(0);
@@ -2907,7 +2903,7 @@ describe("CommitGraph", () => {
 			const before = host.count("get_commit_graph");
 
 			await rendered.component.scrollToOid(oidOf(TOTAL + 1));
-			await flush();
+			await repliesShown();
 
 			expect(host.count("get_commit_graph") - before).toBe(1);
 			expect(scrollTargets).toEqual([]);
@@ -3018,7 +3014,7 @@ describe("CommitGraph", () => {
 			});
 			// Paging to a commit only page two holds is what drives loadMore.
 			await rendered.component.scrollToOid(`${BATCH}`.padStart(40, "0"));
-			await flush();
+			await repliesShown();
 
 			return rendered;
 		}
@@ -3051,7 +3047,7 @@ describe("CommitGraph", () => {
 		) {
 			const before = host.count("get_commit_graph");
 			void rendered.component.scrollToOid(oid);
-			await flush();
+			await repliesShown();
 
 			return host.sent("get_commit_graph")[before]?.offset;
 		}
@@ -3065,7 +3061,7 @@ describe("CommitGraph", () => {
 				tabActive: true,
 				refreshSignal: 1,
 			});
-			await flush();
+			await repliesShown();
 
 			// A row from page two is already held, so reaching it pages for nothing.
 			expect(
@@ -3166,7 +3162,7 @@ describe("CommitGraph", () => {
 				tabActive: true,
 				refreshSignal: 1,
 			});
-			await flush();
+			await repliesShown();
 
 			expect(authorHeaderWidth(rendered.container)).toBe(widened);
 		});
@@ -3183,7 +3179,7 @@ describe("CommitGraph", () => {
 				tabActive: true,
 				refreshSignal: 1,
 			});
-			await flush();
+			await repliesShown();
 
 			expect(authorHeaderWidth(rendered.container)).toBeLessThan(widened);
 		});
@@ -3214,7 +3210,7 @@ describe("CommitGraph", () => {
 					tabActive: true,
 				},
 			});
-			await flush();
+			await repliesShown();
 
 			const ids = (root: HTMLElement) =>
 				[...root.querySelectorAll("clipPath")].map((node) => node.id);
@@ -3235,7 +3231,7 @@ describe("CommitGraph", () => {
 					tabActive: true,
 				},
 			});
-			await flush();
+			await repliesShown();
 
 			const declared = [...container.querySelectorAll("clipPath")].map(
 				(n) => n.id,
@@ -3507,7 +3503,7 @@ describe("CommitGraph", () => {
 		async function mountGraph() {
 			openGraph();
 			await screen.findAllByTestId("commit-row");
-			await flush();
+			await repliesShown();
 		}
 
 		function headerBar(): Element {
@@ -3584,7 +3580,7 @@ describe("CommitGraph", () => {
 			});
 			openGraph();
 			await screen.findAllByTestId("commit-row");
-			await flush();
+			await repliesShown();
 		}
 
 		async function hoverPill(label: string) {
@@ -3626,7 +3622,7 @@ describe("CommitGraph", () => {
 			await fireEvent.dblClick(
 				screen.getByRole("menuitem", { name: "origin/topic" }),
 			);
-			await flush();
+			await repliesShown();
 
 			expect(host.sent("checkout_remote_branch")).toContainEqual({
 				path: "/test/repo",
@@ -3649,7 +3645,7 @@ describe("CommitGraph", () => {
 			await fireEvent.dblClick(
 				await screen.findByRole("button", { name: "v1.0.0" }),
 			);
-			await flush();
+			await repliesShown();
 
 			expect(
 				host.commands.filter((command) => command.startsWith("checkout_")),
@@ -3674,7 +3670,7 @@ describe("CommitGraph", () => {
 			await fireEvent.dblClick(
 				screen.getByRole("menuitem", { name: LONG.short_name }),
 			);
-			await flush();
+			await repliesShown();
 
 			expect(host.sent("checkout_branch")).toContainEqual({
 				path: "/test/repo",
@@ -3752,7 +3748,7 @@ describe("CommitGraph", () => {
 			openGraph({
 				selectedCommitOid,
 			});
-			await flush();
+			await repliesShown();
 
 			return await screen.findByTestId("commit-row");
 		}
@@ -3846,28 +3842,28 @@ describe("CommitGraph", () => {
 			installReads({ commits: [HEAD_COMMIT, LOCAL_COMMIT, REMOTE_COMMIT] });
 			openGraph();
 			await screen.findAllByTestId("commit-row");
-			await flush();
+			await repliesShown();
 		}
 
 		async function doubleClick(label: string) {
 			await fireEvent.dblClick(
 				await screen.findByRole("button", { name: label }),
 			);
-			await flush();
+			await repliesShown();
 		}
 
 		async function createBranchFromRow(name: string) {
 			const rows = await screen.findAllByTestId("commit-row");
 			await openMenuOn(rows[1]);
 			host.contextMenu.choose("Create Branch...");
-			await flush();
+			await repliesShown();
 			await fireEvent.input(screen.getByLabelText(/Branch name/), {
 				target: { value: name },
 			});
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Create branch" }),
 			);
-			await flush();
+			await repliesShown();
 		}
 
 		it("toasts the local branch it checked out", async () => {
@@ -3911,7 +3907,7 @@ describe("CommitGraph", () => {
 
 			await openMenuOn(rows[1]);
 			host.contextMenu.choose("Checkout Commit...");
-			await flush();
+			await repliesShown();
 
 			expect(toasted()).toEqual([
 				{ message: `Checked out ${LOCAL_COMMIT.short_oid}`, kind: "success" },
@@ -3945,7 +3941,7 @@ describe("CommitGraph", () => {
 
 				await openMenuOn(rows[1]);
 				host.contextMenu.choose("Checkout Commit...");
-				await flush();
+				await repliesShown();
 
 				expect(errorsShown()).toEqual([CHECKOUT_CONFLICT_MESSAGE]);
 			});
@@ -3979,13 +3975,13 @@ describe("CommitGraph ref and stash actions", () => {
 		host.refuses(cmd, { code: "git_error", message: "it failed" });
 		openGraph();
 		await screen.findAllByTestId("commit-row");
-		await flush();
+		await repliesShown();
 	}
 
 	async function chooseOnPill(item: string, label: string) {
 		await openMenuOn(await screen.findByRole("button", { name: label }));
 		host.contextMenu.choose(item);
-		await flush();
+		await repliesShown();
 	}
 
 	it("reports a failed remote branch delete in a toast", async () => {
@@ -4065,7 +4061,7 @@ describe("CommitGraph ref and stash actions", () => {
 
 		await openMenuOn(row);
 		host.contextMenu.choose("Pop");
-		await flush();
+		await repliesShown();
 
 		expect(errorsShown()).toEqual(["it failed"]);
 	});

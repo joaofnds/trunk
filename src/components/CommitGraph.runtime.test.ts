@@ -15,6 +15,7 @@ import {
 } from "../../tests/app/harness/dom.js";
 import { makeCommit } from "../__tests__/helpers/factories.js";
 import GraphRefreshHarness from "../__tests__/helpers/graph-refresh-harness.svelte";
+import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import { repoViewProps } from "../__tests__/helpers/repo-view-props.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { noReviewCounts } from "../__tests__/helpers/review-props.js";
@@ -454,7 +455,7 @@ describe("CommitGraph", () => {
 						screen.getByRole("button", { name: "Close search" }),
 					);
 				}
-				await drainSearchReplies();
+				await repliesShown();
 				const expectedScrolls =
 					gesture === "new query" || gesture === "next match" ? [0] : [];
 				expect(scrolls).toEqual(expectedScrolls);
@@ -470,7 +471,7 @@ describe("CommitGraph", () => {
 					checked: true,
 					revision: 1,
 				});
-				await drainSearchReplies();
+				await repliesShown();
 
 				expect(scrolls).toEqual(expectedScrolls);
 				expect(view.component.loadedRows()).toBe(201);
@@ -494,7 +495,7 @@ describe("CommitGraph", () => {
 			await read.entered;
 
 			read.reject({ code: "git_error", message: "search unavailable" });
-			await drainSearchReplies();
+			await repliesShown();
 
 			expect(toasts.items).toContainEqual(
 				expect.objectContaining({
@@ -539,7 +540,7 @@ describe("CommitGraph", () => {
 					checked: true,
 					revision: 1,
 				});
-				await drainSearchReplies();
+				await repliesShown();
 
 				expect(scrolls).toEqual([200 * ROW_HEIGHT - 100 + ROW_HEIGHT / 2]);
 			},
@@ -570,7 +571,7 @@ describe("CommitGraph", () => {
 				checked: true,
 				revision: 1,
 			});
-			await drainSearchReplies();
+			await repliesShown();
 
 			expect(selections).toEqual(["first", "next"]);
 			expect(scrolls).toEqual([400 * ROW_HEIGHT - 100 + ROW_HEIGHT / 2]);
@@ -613,10 +614,10 @@ describe("CommitGraph", () => {
 			await searchFor("latest");
 			await latest.entered;
 			latest.release([{ oid: "latest" }]);
-			await drainSearchReplies();
+			await repliesShown();
 
 			earlier.release([{ oid: "earlier" }]);
-			await drainSearchReplies();
+			await repliesShown();
 
 			expect(selections).toEqual(["latest"]);
 			expect(screen.getByText("1 of 1")).toBeVisible();
@@ -649,7 +650,7 @@ describe("CommitGraph", () => {
 				view.component.showGraph(replacement);
 				view.component.showGraph(replacement);
 				settleObsolete[outcome]();
-				await drainSearchReplies();
+				await repliesShown();
 
 				expect(selections).toEqual(["latest"]);
 				expect(toasts.items).toEqual([]);
@@ -664,7 +665,7 @@ describe("CommitGraph", () => {
 				});
 
 				refreshed.release([{ oid: "latest" }]);
-				await drainSearchReplies();
+				await repliesShown();
 
 				expect(screen.getByText("1 of 1")).toBeVisible();
 				expect(selections).toEqual(["latest"]);
@@ -686,7 +687,7 @@ describe("CommitGraph", () => {
 				checked: true,
 				revision: 2,
 			});
-			await drainSearchReplies();
+			await repliesShown();
 			expect(host.count("search_commits")).toBe(0);
 			await vi.advanceTimersByTimeAsync(50);
 
@@ -704,7 +705,7 @@ describe("CommitGraph", () => {
 			await replacement.entered;
 			initial.release([{ oid: "earlier" }]);
 			replacement.release([{ oid: "latest" }]);
-			await drainSearchReplies();
+			await repliesShown();
 
 			expect(screen.getByText("1 of 1")).toBeVisible();
 			expect(selections).toEqual(["latest"]);
@@ -741,7 +742,7 @@ describe("CommitGraph", () => {
 
 				await navigate[gesture]();
 				answer.release([{ oid: "latest" }]);
-				await drainSearchReplies();
+				await repliesShown();
 
 				expect(screen.getByText("1 of 1")).toBeVisible();
 				expect(selections).toEqual(["earlier"]);
@@ -758,7 +759,7 @@ describe("CommitGraph", () => {
 				target: { value: "latest" },
 			});
 			earlier.release([{ oid: "earlier" }]);
-			await drainSearchReplies();
+			await repliesShown();
 
 			expect(selections).toEqual([]);
 			expect(screen.getByRole("button", { name: "Next match" })).toBeDisabled();
@@ -772,7 +773,7 @@ describe("CommitGraph", () => {
 
 			await searchFor("");
 			earlier.release([{ oid: "earlier" }]);
-			await drainSearchReplies();
+			await repliesShown();
 
 			expect(selections).toEqual([]);
 			expect(screen.getByRole("button", { name: "Next match" })).toBeDisabled();
@@ -788,7 +789,7 @@ describe("CommitGraph", () => {
 				screen.getByRole("button", { name: "Close search" }),
 			);
 			earlier.release([{ oid: "earlier" }]);
-			await drainSearchReplies();
+			await repliesShown();
 
 			expect(selections).toEqual([]);
 		});
@@ -802,7 +803,7 @@ describe("CommitGraph", () => {
 			await view.rerender({ tabActive: false });
 			await view.rerender({ tabActive: true });
 			earlier.release([{ oid: "earlier" }]);
-			await drainSearchReplies();
+			await repliesShown();
 
 			expect(selections).toEqual([]);
 		});
@@ -816,7 +817,7 @@ describe("CommitGraph", () => {
 
 			await view.rerender({ tabActive: true });
 			await vi.advanceTimersByTimeAsync(200);
-			await drainSearchReplies();
+			await repliesShown();
 
 			expect(selections).toEqual(["earlier"]);
 			expect(screen.getByText("1 of 1")).toBeVisible();
@@ -831,7 +832,7 @@ describe("CommitGraph", () => {
 			await view.rerender({ repoPath: "/other" });
 			await view.rerender({ repoPath: "/repo" });
 			earlier.release([{ oid: "earlier" }]);
-			await drainSearchReplies();
+			await repliesShown();
 
 			expect(selections).toEqual([]);
 		});
@@ -844,7 +845,7 @@ describe("CommitGraph", () => {
 
 			view.unmount();
 			earlier.release([{ oid: "earlier" }]);
-			await drainSearchReplies();
+			await repliesShown();
 
 			expect(selections).toEqual([]);
 		});
@@ -858,10 +859,10 @@ describe("CommitGraph", () => {
 			await searchFor("latest");
 			await latest.entered;
 			latest.release([{ oid: "latest" }, { oid: "earlier" }]);
-			await drainSearchReplies();
+			await repliesShown();
 
 			earlier.reject({ code: "git_error", message: "search unavailable" });
-			await drainSearchReplies();
+			await repliesShown();
 
 			expect(selections).toEqual(["latest"]);
 			expect(screen.getByText("1 of 2")).toBeVisible();
@@ -875,7 +876,7 @@ describe("CommitGraph", () => {
 				{ oid: "earlier" },
 			]);
 			await searchFor("change");
-			await drainSearchReplies();
+			await repliesShown();
 
 			await view.rerender({ tabActive: false });
 			await view.rerender({ tabActive: true });
@@ -894,7 +895,7 @@ describe("CommitGraph", () => {
 				{ oid: "earlier" },
 			]);
 			await searchFor("change");
-			await drainSearchReplies();
+			await repliesShown();
 			await fireEvent.click(screen.getByRole("button", { name: "Next match" }));
 			host.seedResponse("search_commits", [
 				{ oid: "newest" },
@@ -912,7 +913,7 @@ describe("CommitGraph", () => {
 				checked: true,
 				revision: 2,
 			});
-			await drainSearchReplies();
+			await repliesShown();
 
 			expect(host.count("search_commits")).toBe(2);
 			expect(screen.getByText("3 of 3")).toBeVisible();
@@ -926,7 +927,7 @@ describe("CommitGraph", () => {
 				{ oid: "earlier" },
 			]);
 			await searchFor("change");
-			await drainSearchReplies();
+			await repliesShown();
 			await fireEvent.click(screen.getByRole("button", { name: "Next match" }));
 			host.seedResponse("search_commits", [
 				{ oid: "latest-rewritten" },
@@ -942,7 +943,7 @@ describe("CommitGraph", () => {
 				checked: true,
 				revision: 2,
 			});
-			await drainSearchReplies();
+			await repliesShown();
 
 			expect(screen.getByText("2 of 2")).toBeVisible();
 		});
@@ -954,7 +955,7 @@ describe("CommitGraph", () => {
 				{ oid: "earlier" },
 			]);
 			await searchFor("change");
-			await drainSearchReplies();
+			await repliesShown();
 			await fireEvent.click(screen.getByRole("button", { name: "Next match" }));
 			host.seedResponse("search_commits", [{ oid: "latest" }]);
 
@@ -964,7 +965,7 @@ describe("CommitGraph", () => {
 				checked: true,
 				revision: 2,
 			});
-			await drainSearchReplies();
+			await repliesShown();
 
 			expect(screen.getByText("1 of 1")).toBeVisible();
 		});
@@ -976,7 +977,7 @@ describe("CommitGraph", () => {
 				{ oid: "earlier" },
 			]);
 			await searchFor("change");
-			await drainSearchReplies();
+			await repliesShown();
 			const refreshed = host.holdNextReply("search_commits");
 			view.component.showGraph({
 				commits: [
@@ -994,7 +995,7 @@ describe("CommitGraph", () => {
 			await fireEvent.click(screen.getByRole("button", { name: "Next match" }));
 			expect(selections).toEqual(["latest"]);
 			refreshed.release([{ oid: "latest" }, { oid: "earlier" }]);
-			await drainSearchReplies();
+			await repliesShown();
 
 			expect(screen.getByText("2 of 2")).toBeVisible();
 			expect(selections).toEqual(["latest", "earlier"]);
@@ -1013,7 +1014,7 @@ describe("CommitGraph", () => {
 
 			await fireEvent.click(screen.getByRole("button", { name: "Next match" }));
 			replacement.release([{ oid: "latest" }]);
-			await drainSearchReplies();
+			await repliesShown();
 
 			expect(screen.getByText("1 of 1")).toBeVisible();
 			expect(selections).toEqual(["latest"]);
@@ -1031,7 +1032,7 @@ describe("CommitGraph", () => {
 			await replacement.entered;
 
 			replacement.reject({ code: "git_error", message: "search unavailable" });
-			await drainSearchReplies();
+			await repliesShown();
 			await fireEvent.keyDown(screen.getByPlaceholderText("Search commits…"), {
 				key: "Enter",
 			});
@@ -1054,7 +1055,7 @@ describe("CommitGraph", () => {
 
 			await view.rerender({ tabActive: true });
 			await vi.advanceTimersByTimeAsync(200);
-			await drainSearchReplies();
+			await repliesShown();
 
 			expect(screen.getByText("1 of 1")).toBeVisible();
 			expect(selections).toEqual(["latest"]);
@@ -1073,10 +1074,10 @@ describe("CommitGraph", () => {
 				code: "graph_changed",
 				message: "The graph revision changed",
 			});
-			await drainSearchReplies();
+			await repliesShown();
 			expect(host.count("get_commit_graph")).toBe(2);
 			cached.release(searchGraph(2, ["latest"]));
-			await drainSearchReplies();
+			await repliesShown();
 
 			expect(screen.getByText("1 of 1")).toBeVisible();
 			expect(selections).toEqual(["latest"]);
@@ -1102,7 +1103,7 @@ describe("CommitGraph", () => {
 			});
 			await cached.entered;
 			cached.release(searchGraph(3, ["earlier", "latest"]));
-			await drainSearchReplies();
+			await repliesShown();
 
 			expect(selections).toEqual(["latest", "earlier"]);
 			expect(screen.getByText("2 of 2")).toBeVisible();
@@ -1130,7 +1131,7 @@ describe("CommitGraph", () => {
 			expect(selections).toEqual(["latest"]);
 			cached.release(searchGraph(2, ["latest"]));
 			await vi.advanceTimersByTimeAsync(200);
-			await drainSearchReplies();
+			await repliesShown();
 			expect(screen.getByText("1 of 1")).toBeVisible();
 		});
 
@@ -1153,7 +1154,7 @@ describe("CommitGraph", () => {
 			await page.entered;
 			await vi.advanceTimersByTimeAsync(200);
 			page.release(searchGraph(1, ["unloaded"]));
-			await drainSearchReplies();
+			await repliesShown();
 
 			expect(scrolls).toEqual([200 * ROW_HEIGHT - 100 + ROW_HEIGHT / 2]);
 			expect(host.count("search_commits")).toBe(1);
@@ -1218,11 +1219,6 @@ describe("CommitGraph", () => {
 				target: { value: query },
 			});
 			await vi.advanceTimersByTimeAsync(200);
-		}
-
-		async function drainSearchReplies(): Promise<void> {
-			await setImmediate();
-			await tick();
 		}
 
 		function recordScrolls(container: HTMLElement): number[] {

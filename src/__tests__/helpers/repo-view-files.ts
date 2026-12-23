@@ -9,8 +9,8 @@ import type {
 } from "../../lib/command-replies.js";
 import type { ContentMode } from "../../lib/types.js";
 import { makeFile, makeMergeSides } from "./factories.js";
+import { repliesShown } from "./replies-shown.js";
 import {
-	drainReplies,
 	loadedFile,
 	RepoViewHost,
 	selectChangedLine,
@@ -173,14 +173,14 @@ export class RepoViewFiles extends RepoViewHost {
 		save.release(null);
 		await refreshed.entered;
 		refreshed.release(status);
-		await drainReplies();
+		await repliesShown();
 	}
 
 	async reportWrite(path: string, scheduler: FakeScheduler): Promise<void> {
 		await this.emitRepoChanged({ repo: "/repo", paths: [path] });
-		await drainReplies();
+		await repliesShown();
 		scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
-		await drainReplies();
+		await repliesShown();
 	}
 }
 

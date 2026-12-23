@@ -36,6 +36,12 @@ const RULES: readonly Rule[] = [
 			isProduction(path) && /^src-tauri\/(?:(?:git|review)\/)?src\//.test(path),
 		count: clockReadsIn,
 	},
+	{
+		name: "guessed-waits",
+		why: "A test that waits one promise step or a fixed time breaks when the code takes one more step or the machine is slower. Wait on what it shows with waitFor, on repliesShown for the replies already on their way, or on setImmediate outside a component.",
+		covers: isTestCode,
+		count: guessedWaitsIn,
+	},
 ];
 
 const MOCK_OF_OWN_MODULE =
@@ -44,6 +50,8 @@ const COMMENTS = /<!--[\s\S]*?-->|\/\*[\s\S]*?\*\/|(?<!:)\/\/.*/g;
 const CITATIONS =
 	/\bTRUNK-\d+|(?<![\w/])\/tmp\/|\b[\w-]+\.(?:rs|ts|svelte|css|md):\d+/g;
 const CLOCK_READ = /\b(?:Instant::now|SystemTime::now|thread::sleep)\b/g;
+const GUESSED_WAIT =
+	/\bawait\s+Promise\.resolve\(\)|\bnew Promise(?:<\w+>)?\(\s*\((\w+)\)\s*=>\s*setTimeout\(\1(?:,\s*[\d_]+)?\)/g;
 const RUST_UNIT_TESTS = /#\[cfg\(test\)\]\s*mod tests \{[\s\S]*/;
 
 export function ownModuleMocksIn(source: string): number {
@@ -58,6 +66,16 @@ export function citationsIn(source: string): number {
 
 export function clockReadsIn(source: string): number {
 	return source.replace(RUST_UNIT_TESTS, "").match(CLOCK_READ)?.length ?? 0;
+}
+
+export function guessedWaitsIn(source: string): number {
+	return source.match(GUESSED_WAIT)?.length ?? 0;
+}
+
+export function isTestCode(path: string): boolean {
+	return /^(?:src\/.*(?:\.test\.ts$|__tests__\/.*\.ts$)|tests\/.*\.ts$)/.test(
+		path,
+	);
 }
 
 export function isProduction(path: string): boolean {

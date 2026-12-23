@@ -1,9 +1,9 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { makeFile } from "../__tests__/helpers/factories.js";
+import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import { RepoViewFiles } from "../__tests__/helpers/repo-view-files.js";
 import {
-	drainReplies,
 	loadedFile,
 	selectChangedLine,
 } from "../__tests__/helpers/repo-view-host.js";
@@ -23,9 +23,9 @@ describe("RepoView repository refresh", () => {
 		const { scheduler } = await host.openRepository({ reviewActive: true });
 		await screen.findByRole("region", { name: "Review threads" });
 
-		await drainReplies();
+		await repliesShown();
 		scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
-		await drainReplies();
+		await repliesShown();
 
 		expect(host.count("list_reviews")).toBe(2);
 		expect(host.count("get_active_review")).toBe(2);
@@ -41,10 +41,10 @@ describe("RepoView repository refresh", () => {
 		expect(await initial.entered).toMatchObject({ path: "/repo" });
 
 		await rerender({ repoPath: "/other" });
-		await drainReplies();
+		await repliesShown();
 		expect(host.count("get_dirty_counts")).toBe(1);
 		initial.release({ staged: 0, unstaged: 0, conflicted: 0 });
-		await drainReplies();
+		await repliesShown();
 		scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
 
 		expect(await next.entered).toMatchObject({ path: "/other" });
@@ -108,7 +108,7 @@ describe("RepoView repository refresh", () => {
 			await host.reportWrite(".git/index", scheduler);
 			expect(await reload.entered).toMatchObject({ filePath: file.path });
 			reload.release([loadedFile("notes", "initial content")]);
-			await drainReplies();
+			await repliesShown();
 
 			expect(
 				screen.getByRole("button", { name: /^Stage Lines/ }),
@@ -128,7 +128,7 @@ describe("RepoView repository refresh", () => {
 			await host.reportWrite(".git/index", scheduler);
 			await reload.entered;
 			reload.release([loadedFile("notes", "initial content")]);
-			await drainReplies();
+			await repliesShown();
 
 			expect(
 				screen.getByRole("button", { name: "Comment on 1 line" }),

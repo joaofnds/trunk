@@ -1,12 +1,9 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { makeFile } from "../__tests__/helpers/factories.js";
+import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import { RepoViewFiles } from "../__tests__/helpers/repo-view-files.js";
-import {
-	drainReplies,
-	hunkless,
-	loadedFile,
-} from "../__tests__/helpers/repo-view-host.js";
+import { hunkless, loadedFile } from "../__tests__/helpers/repo-view-host.js";
 import { toasts } from "../lib/toast.svelte.js";
 
 let host: RepoViewFiles;
@@ -26,7 +23,7 @@ describe("RepoView staging diff", () => {
 		await host.openUnstagedFile(file);
 
 		await fireEvent.click(screen.getByRole("option", { name: /notes\.txt/ }));
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.getByText("initial content")).toBeVisible();
 	});
@@ -66,7 +63,7 @@ describe("RepoView staging diff", () => {
 		await action.entered;
 		host.seedStatus({});
 		action.release(null);
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.queryByText("initial content")).toBeNull();
 		expect(screen.queryByRole("button", { name: "Stage File" })).toBeNull();
@@ -100,7 +97,7 @@ describe("RepoView staging diff", () => {
 		host.seedStatus({ unstaged: [notes, next], staged: [notes] });
 		action.release({ file_still_changed: true });
 		await staged.findByText(file.path);
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.queryByText("initial content")).toBeNull();
 		expect(screen.getByRole("button", { name: "Stage File" })).toBeVisible();
@@ -239,7 +236,7 @@ describe("RepoView staging diff", () => {
 			await screen.findByText("new full file");
 
 			finish(comment);
-			await drainReplies();
+			await repliesShown();
 
 			expect(screen.getByText("new full file")).toBeVisible();
 			expect(toasts.items).toEqual([]);

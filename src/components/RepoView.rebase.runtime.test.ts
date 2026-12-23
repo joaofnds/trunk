@@ -1,10 +1,10 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { makeCommit, makeRef } from "../__tests__/helpers/factories.js";
+import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import {
 	commitRow,
 	detailFor,
-	drainReplies,
 	hunkless,
 	loadedFile,
 	RepoViewHost,
@@ -63,7 +63,7 @@ describe("interactive rebase preview", () => {
 		await screen.findByText("second.txt");
 		await screen.findByText("+23");
 		first.release({ files_changed: 1, insertions: 17, deletions: 2 });
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.getByText("+23")).toBeVisible();
 		expect(screen.queryByText("+17")).toBeNull();
@@ -83,7 +83,7 @@ describe("interactive rebase preview", () => {
 			files.release([hunkless("first")]);
 			if (result === "resolves") detail.release(detailFor("first"));
 			else detail.reject({ code: "git_error", message: "stale focus failed" });
-			await drainReplies();
+			await repliesShown();
 
 			expect(screen.queryByText("first.txt")).toBeNull();
 			const diff = host.holdNextReply("diff_commit_file");
@@ -141,7 +141,7 @@ describe("interactive rebase preview", () => {
 		const files = await pickFileWhileHeadLoads();
 
 		files.reject({ code: "git_error", message: "list failed" });
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.queryByRole("button", { name: "Close diff" })).toBeNull();
 	});
@@ -182,7 +182,7 @@ describe("interactive rebase preview", () => {
 		await openRebaseDiff();
 
 		await fireEvent.click(screen.getByRole("option", { name: /second\.txt/ }));
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.getByText("second file content")).toBeVisible();
 		expect(host.count("diff_commit_file")).toBe(1);

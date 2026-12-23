@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import {
-	drainReplies,
 	fileDiff,
 	loadedFile,
 	RepoViewHost,
@@ -46,9 +46,9 @@ describe("RepoView staging selection", () => {
 				conflicted: [],
 			});
 			action.release({ file_still_changed: fileStillChanged });
-			await drainReplies();
+			await repliesShown();
 			nextDiff.release([two]);
-			await drainReplies();
+			await repliesShown();
 
 			expect(screen.getByText("second file content")).toBeVisible();
 			expect(screen.queryByText("Loading diff…")).toBeNull();
@@ -93,7 +93,7 @@ describe("RepoView staging selection", () => {
 			loadedFile("one", "updated staged content"),
 		]);
 		action.release({ file_still_changed: false });
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.getByTestId("diff-path")).toHaveAttribute(
 			"data-path",
@@ -138,7 +138,7 @@ describe("RepoView staging selection", () => {
 			loadedFile("one", "staged first file content"),
 		]);
 		action.release({ file_still_changed: false });
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.getByText("staged first file content")).toBeVisible();
 		expect(screen.queryByText("second file content")).toBeNull();
@@ -166,7 +166,7 @@ describe("RepoView staging selection", () => {
 		await selectChangedLine("second file content");
 
 		action.release({ file_still_changed: true });
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.getByTestId("diff-path")).toHaveAttribute(
 			"data-path",
@@ -352,7 +352,7 @@ describe("RepoView staging selection", () => {
 				code: "connection_ended",
 				message: "The connection to delta ended before it answered.",
 			});
-			await drainReplies();
+			await repliesShown();
 
 			expect(screen.getByText("index is locked")).toBeVisible();
 		});
@@ -377,7 +377,7 @@ describe("RepoView staging selection", () => {
 			});
 			await reload.entered;
 			reload.reject(rejection);
-			await drainReplies();
+			await repliesShown();
 		}
 	});
 
@@ -421,7 +421,7 @@ describe("RepoView staging selection", () => {
 			await clickStageHunk();
 			await status.entered;
 			status.reject(rejection);
-			await drainReplies();
+			await repliesShown();
 		}
 	});
 });
@@ -515,7 +515,7 @@ describe("RepoView current file", () => {
 			});
 			await reload.entered;
 			reload.reject(rejection);
-			await drainReplies();
+			await repliesShown();
 		}
 	});
 

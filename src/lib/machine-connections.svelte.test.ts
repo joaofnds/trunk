@@ -1,3 +1,4 @@
+import { setImmediate } from "node:timers/promises";
 import { flushSync } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
@@ -31,8 +32,7 @@ function fixture(tries: "fail" | "cannot be made" | "never end" = "fail") {
 	});
 	async function advance(ms: number) {
 		clock.advanceBy(ms);
-		await Promise.resolve();
-		await Promise.resolve();
+		await setImmediate();
 	}
 	function loseDelta() {
 		connections.heard({

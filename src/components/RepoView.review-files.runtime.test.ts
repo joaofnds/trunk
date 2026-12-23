@@ -2,15 +2,13 @@ import { fireEvent, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { makeFile, makeMergeSides } from "../__tests__/helpers/factories.js";
+import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import {
 	diffScroller,
 	RepoViewFiles,
 	unchangedFile,
 } from "../__tests__/helpers/repo-view-files.js";
-import {
-	drainReplies,
-	loadedFile,
-} from "../__tests__/helpers/repo-view-host.js";
+import { loadedFile } from "../__tests__/helpers/repo-view-host.js";
 import { toasts } from "../lib/toast.svelte.js";
 import { setUpdateFrozen } from "../lib/updates-lifecycle.js";
 
@@ -77,7 +75,7 @@ describe("RepoView file finder", () => {
 		setUpdateFrozen(true);
 
 		await host.emit("file-history-find", null);
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.queryByRole("dialog", { name: "File history" })).toBeNull();
 		expect(toasts.items).toEqual([]);
@@ -125,7 +123,7 @@ describe("RepoView current file opened over a staging file", () => {
 		const before = host.requests.length;
 
 		await rerender({ contentMode: "hunk" });
-		await drainReplies();
+		await repliesShown();
 
 		expect(document.querySelector(".full-file")).not.toBeNull();
 		expect(screen.getByText("const answer = 42;")).toBeVisible();

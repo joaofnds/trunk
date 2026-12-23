@@ -20,6 +20,7 @@ import {
 import type { BackendCall } from "../__tests__/helpers/backend-call.js";
 import { nativeMenus } from "../__tests__/helpers/native-menu-fake.js";
 import { drawPageIn } from "../__tests__/helpers/page-fonts.js";
+import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import { INSTALLED_FAMILY } from "../__tests__/helpers/text-canvas.js";
 import type { RebaseTodoItem } from "../lib/command-replies.js";
 import type { RebaseStep } from "../lib/rebase-preview.svelte.js";
@@ -219,14 +220,9 @@ describe("RebaseEditor", () => {
 		return [...container.querySelectorAll("[data-rebase-row]")].map(actionOf);
 	}
 
-	async function settled() {
-		await new Promise((resolve) => setTimeout(resolve, 0));
-		await tick();
-	}
-
 	async function renderColumns() {
 		renderEditor();
-		await settled();
+		await repliesShown();
 
 		return (column: string) =>
 			screen.getByRole("slider", { name: `Resize ${column} column` });
@@ -390,7 +386,7 @@ describe("RebaseEditor", () => {
 
 		await press(handle("Author"), "ArrowRight", 1);
 		answer({ sha: 100, author: 200, date: 150 });
-		await settled();
+		await repliesShown();
 
 		expect(
 			["SHA", "Author", "Date"].map((column) =>
@@ -405,7 +401,7 @@ describe("RebaseEditor", () => {
 
 		await press(handle("Author"), "ArrowRight", 1);
 		answer({ sha: 100, author: 200, date: 150 });
-		await settled();
+		await repliesShown();
 
 		expect(widthsStored()).toEqual([{ sha: 100, author: 112, date: 150 }]);
 	});
@@ -415,7 +411,7 @@ describe("RebaseEditor", () => {
 		await renderColumns();
 		await pickInHeaderMenu("SHA");
 		answer({ sha: true, author: true, date: true });
-		await settled();
+		await repliesShown();
 
 		expect(
 			screen.queryByRole("slider", { name: "Resize SHA column" }),
@@ -428,7 +424,7 @@ describe("RebaseEditor", () => {
 
 		await pickInHeaderMenu("SHA");
 		answer({ sha: true, author: true, date: false });
-		await settled();
+		await repliesShown();
 
 		expect(visibilityStored()).toEqual([
 			{ sha: false, author: true, date: false },
@@ -455,7 +451,7 @@ describe("RebaseEditor", () => {
 			const handle = await renderColumns();
 
 			await press(handle("Author"), "ArrowRight", 1);
-			await settled();
+			await repliesShown();
 
 			expect(widthsStored()).toEqual([]);
 			expect(errorsShown()).toEqual([
@@ -473,7 +469,7 @@ describe("RebaseEditor", () => {
 			const handle = await renderColumns();
 
 			await press(handle("Author"), "ArrowRight", 1);
-			await settled();
+			await repliesShown();
 
 			expect(widthsStored()).toEqual([{ sha: 100, author: 112, date: 150 }]);
 		});
@@ -485,7 +481,7 @@ describe("RebaseEditor", () => {
 			await renderColumns();
 
 			await pickInHeaderMenu("SHA");
-			await settled();
+			await repliesShown();
 
 			expect(visibilityStored()).toEqual([]);
 			expect(errorsShown()).toEqual([
@@ -500,7 +496,7 @@ describe("RebaseEditor", () => {
 		const handle = await renderColumns();
 
 		await press(handle("Author"), "ArrowRight", 1);
-		await settled();
+		await repliesShown();
 
 		expect(errorsShown()).toEqual([
 			"Could not save the rebase editor's columns",
@@ -515,7 +511,7 @@ describe("RebaseEditor", () => {
 		await fireEvent.mouseDown(handle("Author"), { clientX: 500 });
 		await fireEvent.mouseMove(window, { clientX: 480 });
 		await fireEvent.mouseUp(window);
-		await settled();
+		await repliesShown();
 
 		expect(errorsShown()).toEqual([
 			"Could not save the rebase editor's columns",
@@ -528,7 +524,7 @@ describe("RebaseEditor", () => {
 		await renderColumns();
 
 		await pickInHeaderMenu("SHA");
-		await settled();
+		await repliesShown();
 
 		expect(errorsShown()).toEqual([
 			"Could not save the rebase editor's columns",
@@ -566,7 +562,7 @@ describe("RebaseEditor", () => {
 			);
 
 			renderEditor();
-			await settled();
+			await repliesShown();
 
 			expect(
 				screen.getAllByRole("slider").map((h) => h.getAttribute("aria-label")),
@@ -1411,7 +1407,7 @@ describe("RebaseEditor", () => {
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Start Rebase" }),
 			);
-			await settled();
+			await repliesShown();
 		}
 
 		it("leaves a pick a pick once its message edit is cancelled", async () => {
@@ -1582,7 +1578,7 @@ describe("RebaseEditor", () => {
 			);
 
 			await fireEvent.keyDown(planRow(container, 0), { key: "Enter" });
-			await settled();
+			await repliesShown();
 
 			expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 		});
@@ -1594,7 +1590,7 @@ describe("RebaseEditor", () => {
 			);
 
 			answer();
-			await settled();
+			await repliesShown();
 			await fireEvent.keyDown(planRow(container, 0), { key: "d" });
 
 			expect(actions(container)).toEqual(["drop", "pick", "pick"]);

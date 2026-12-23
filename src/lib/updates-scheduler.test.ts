@@ -35,8 +35,7 @@ function fixture(random = 0.5, check?: () => Promise<void>) {
 	);
 	async function advance(ms: number) {
 		clock.advanceBy(ms);
-		await Promise.resolve();
-		await Promise.resolve();
+		await setImmediate();
 	}
 	return {
 		clock,

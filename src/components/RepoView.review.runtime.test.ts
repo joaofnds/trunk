@@ -1,11 +1,11 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { jumpToReviewLine } from "../__tests__/helpers/jump-to-review-line.js";
+import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import {
 	clickCommit,
 	commitRow,
 	detailFor,
-	drainReplies,
 	fileDiff,
 	RepoViewHost,
 } from "../__tests__/helpers/repo-view-host.js";
@@ -79,7 +79,7 @@ describe("RepoView review jumps", () => {
 		const machine = { machine: "delta", reason: null, needs_a_change: false };
 		view.connections.heard({ ...machine, connected: false });
 		detail.reject({ code: "connection_ended", message: "connection ended" });
-		await drainReplies();
+		await repliesShown();
 
 		view.connections.heard({ ...machine, connected: true });
 
@@ -106,7 +106,7 @@ describe("RepoView review jumps", () => {
 
 			await dismiss(view);
 			detail.release(detailFor("second"));
-			await drainReplies();
+			await repliesShown();
 			await view.rerender({ reviewActive: false });
 
 			expect(screen.getByText("third file content")).toBeVisible();
@@ -129,7 +129,7 @@ describe("RepoView review jumps", () => {
 		await fireEvent.click(screen.getByLabelText("Show review another"));
 		detail.release(detailFor("second"));
 		await vi.dynamicImportSettled();
-		await drainReplies();
+		await repliesShown();
 
 		expect(host.count("diff_commit_file")).toBe(0);
 		expect(
@@ -243,7 +243,7 @@ describe("RepoView review jumps", () => {
 		await screen.findByText("second file content");
 
 		earlier.release(detailFor("first"));
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.getByTestId("diff-path")).toHaveAttribute(
 			"data-path",
@@ -262,7 +262,7 @@ describe("RepoView review jumps", () => {
 		await detail.entered;
 
 		detail.reject({ code: "git_error", message: "commit unavailable" });
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.getByText("third file content")).toBeVisible();
 		await view.rerender({ reviewActive: false });
@@ -300,7 +300,7 @@ describe("RepoView review jumps", () => {
 		await screen.findByText("Loading diff…");
 
 		diff.release([]);
-		await drainReplies();
+		await repliesShown();
 
 		expect(
 			screen.getByRole("region", { name: "No changes to show" }),
@@ -326,7 +326,7 @@ describe("review file finder", () => {
 		await fireEvent.input(input, { target: { value: "second" } });
 
 		initialReview.release(restored.id);
-		await drainReplies();
+		await repliesShown();
 		files.release([
 			{ path: "first.txt", changed: false },
 			{ path: "second.txt", changed: false },
@@ -383,7 +383,7 @@ describe("review file finder", () => {
 			{ key: "Escape" },
 		);
 		files.reject({ code: "not_open", message: "Repository closed" });
-		await drainReplies();
+		await repliesShown();
 
 		expect(
 			screen.queryByRole("dialog", { name: "Comment on a file" }),
@@ -407,7 +407,7 @@ describe("review file finder", () => {
 		const input = screen.getByRole("combobox", { name: /Find a tracked file/ });
 		await screen.findByRole("option", { name: "current.txt" });
 		older.release([{ path: "stale.txt", changed: false }]);
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.queryByRole("option", { name: "stale.txt" })).toBeNull();
 		expect(screen.getByRole("option", { name: "current.txt" })).toBeVisible();

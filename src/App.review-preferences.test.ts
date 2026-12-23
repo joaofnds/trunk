@@ -25,6 +25,7 @@ import { TauriInternals as AppInternals } from "../tests/app/harness/internals.j
 import { makeCommit } from "./__tests__/helpers/factories.js";
 import { restoreLayout, stubLayout } from "./__tests__/helpers/layout-stub.js";
 import { aMarkup } from "./__tests__/helpers/markup.js";
+import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import { aSessionCommit } from "./__tests__/helpers/session-commit-fixture.js";
 import { aReply, aThread } from "./__tests__/helpers/thread-fixture.js";
 import App from "./App.svelte";
@@ -352,7 +353,7 @@ beforeEach(() => {
 
 afterEach(async () => {
 	cleanup();
-	await Promise.resolve();
+	await repliesShown();
 	internals.uninstall();
 	restoreLayout();
 });

@@ -1,3 +1,4 @@
+import { setImmediate } from "node:timers/promises";
 import { invoke } from "@tauri-apps/api/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { BackendCall } from "../__tests__/helpers/backend-call.js";
@@ -41,7 +42,7 @@ describe("startAppServices", () => {
 		const info = vi.spyOn(console, "info").mockImplementation(() => {});
 
 		const stop = startAppServices();
-		await Promise.resolve();
+		await setImmediate();
 
 		expect(info).not.toHaveBeenCalled();
 		expect(invoke).not.toHaveBeenCalled();

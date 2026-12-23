@@ -10,11 +10,11 @@ import {
 	vi,
 } from "vitest";
 import { makeMergeSides } from "../__tests__/helpers/factories.js";
+import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import {
 	clickCommit,
 	commitRow,
 	detailFor,
-	drainReplies,
 	fileDiff,
 	RepoViewHost,
 } from "../__tests__/helpers/repo-view-host.js";
@@ -42,7 +42,7 @@ describe("RepoView commit selection", () => {
 		await detail.entered;
 
 		detail.reject({ code: "git_error", message: "commit unavailable" });
-		await drainReplies();
+		await repliesShown();
 		await host.selectCommit("first");
 
 		expect(await screen.findByText("first file content")).toBeVisible();
@@ -59,7 +59,7 @@ describe("RepoView commit selection", () => {
 
 		host.seedCommit("first");
 		ref.release("first");
-		await drainReplies();
+		await repliesShown();
 
 		expect(commitRow("second")).toHaveAttribute("aria-selected", "true");
 		expect(screen.getByTestId("commit-detail")).toHaveTextContent(
@@ -79,7 +79,7 @@ describe("RepoView commit selection", () => {
 		await screen.findByText("second.txt");
 
 		detail.release(detailFor("first"));
-		await drainReplies();
+		await repliesShown();
 
 		expect(scrolls).toEqual([]);
 		expect(commitRow("second")).toHaveAttribute("aria-selected", "true");
@@ -93,7 +93,7 @@ describe("RepoView commit selection", () => {
 		await screen.findByText("first.txt");
 
 		await fireEvent.click(screen.getByText("topic"));
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.getByTestId("commit-detail")).toHaveTextContent(
 			"first change",
@@ -112,7 +112,7 @@ describe("RepoView commit selection", () => {
 		const reviewPanelPrompt = await screen.findByText(/Comment on a file/);
 
 		await fireEvent.click(screen.getByText("topic"));
-		await drainReplies();
+		await repliesShown();
 
 		expect(reviewPanelPrompt).not.toBeVisible();
 		expect(screen.getByText("first file content")).toBeVisible();
@@ -141,7 +141,7 @@ describe("RepoView commit selection", () => {
 		await screen.findByText("second.txt");
 
 		detail.release(detailFor("first"));
-		await drainReplies();
+		await repliesShown();
 
 		expect(scrolls).toEqual([]);
 		expect(commitRow("second")).toHaveAttribute("aria-selected", "true");
@@ -159,7 +159,7 @@ describe("RepoView commit selection", () => {
 		await ref.entered;
 		host.seedCommit("second");
 		searchReply.release([{ oid: "second" }]);
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.getByText("1 of 1")).toBeVisible();
 		expect(commitRow("second")).toHaveAttribute("aria-selected", "false");
@@ -180,7 +180,7 @@ describe("RepoView commit selection", () => {
 		screen.getByPlaceholderText("Search commits…").blur();
 		await fireEvent.keyDown(window, { key: "Escape" });
 		searchReply.release([{ oid: "second" }]);
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.getByText("1 of 1")).toBeVisible();
 		expect(screen.queryByTestId("commit-detail")).toBeNull();
@@ -206,7 +206,7 @@ describe("RepoView commit selection", () => {
 				await fireEvent.click(
 					screen.getByRole("button", { name: "Next match" }),
 				);
-			await drainReplies();
+			await repliesShown();
 
 			expect(screen.getByTestId("commit-detail")).toHaveTextContent(
 				"first change",
@@ -262,7 +262,7 @@ describe("RepoView commit selection", () => {
 
 		await host.selectCommit("second");
 		await files.entered;
-		await drainReplies();
+		await repliesShown();
 
 		expect(commitRow("second")).toHaveAttribute("aria-selected", "true");
 		expect(commitRow("first")).toHaveAttribute("aria-selected", "false");
@@ -319,7 +319,7 @@ describe("RepoView commit selection", () => {
 		await host.selectCommit("third");
 		await screen.findByText("third.txt");
 		earlier.release(detailFor("second"));
-		await drainReplies();
+		await repliesShown();
 
 		expect(commitRow("third")).toHaveAttribute("aria-selected", "true");
 		expect(commitRow("second")).toHaveAttribute("aria-selected", "false");
@@ -340,7 +340,7 @@ describe("RepoView commit selection", () => {
 			await detail.entered;
 
 			detail.reject(refusal);
-			await drainReplies();
+			await repliesShown();
 
 			expect(commitRow("first")).toHaveAttribute("aria-selected", "true");
 			expect(commitRow("second")).toHaveAttribute("aria-selected", "false");
@@ -359,7 +359,7 @@ describe("RepoView commit selection", () => {
 			await detail.entered;
 
 			detail.reject(refusal);
-			await drainReplies();
+			await repliesShown();
 
 			expect(commitRow("second")).toHaveAttribute("aria-selected", "false");
 			expect(screen.queryByTestId("commit-detail")).toBeNull();
@@ -371,7 +371,7 @@ describe("RepoView commit selection", () => {
 			await host.selectCommit("second");
 			await detail.entered;
 			detail.reject(refusal);
-			await drainReplies();
+			await repliesShown();
 
 			await clickCommit("second");
 
@@ -403,7 +403,7 @@ describe("RepoView commit selection", () => {
 					needs_a_change: false,
 				});
 				detail.reject(ended);
-				await drainReplies();
+				await repliesShown();
 
 				expect(commitRow("second")).toHaveAttribute("aria-selected", "true");
 				expect(
@@ -423,7 +423,7 @@ describe("RepoView commit selection", () => {
 				await detail.entered;
 
 				detail.reject(ended);
-				await drainReplies();
+				await repliesShown();
 
 				expect(screen.getByTestId("commit-detail")).toHaveTextContent(
 					"second change",
@@ -443,7 +443,7 @@ describe("RepoView commit selection", () => {
 				await again.entered;
 
 				again.reject(ended);
-				await drainReplies();
+				await repliesShown();
 
 				expect(commitRow("first")).toHaveAttribute("aria-selected", "true");
 				expect(toasts.items.map((toast) => toast.message)).toEqual([
@@ -685,7 +685,7 @@ describe("RepoView commit selection", () => {
 				scheduler.advanceBy(COMMIT_READ_MOMENT_MS);
 				await tick();
 				refused.reject(refusal);
-				await drainReplies();
+				await repliesShown();
 				const again = host.holdNextReply("get_commit_detail");
 
 				await clickCommit("second");
@@ -765,7 +765,7 @@ describe("RepoView commit selection", () => {
 		await fireEvent.click(screen.getByText("working.txt"));
 		await screen.findByText("working file content");
 		detail.release(detailFor("first"));
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.getByText("working file content")).toBeVisible();
 		expect(screen.queryByTestId("commit-detail")).toBeNull();
@@ -783,7 +783,7 @@ describe("RepoView commit selection", () => {
 		await fireEvent.click(screen.getByText("first.txt"));
 		await screen.findByText("first file content");
 		detail.release(detailFor("second"));
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.getByText("first file content")).toBeVisible();
 		expect(screen.getByTestId("commit-detail")).toHaveTextContent(
@@ -808,7 +808,7 @@ describe("RepoView commit selection", () => {
 		);
 		await screen.findByText("current file content");
 		detail.release(detailFor("first"));
-		await drainReplies();
+		await repliesShown();
 		await view.rerender({ reviewActive: false });
 		await screen.findByRole("button", { name: "Commit" });
 
@@ -835,7 +835,7 @@ describe("RepoView commit selection", () => {
 		);
 
 		host.contextMenu.choose("Compare with selected commit");
-		await drainReplies();
+		await repliesShown();
 
 		expect(
 			host.requests.filter(({ cmd }) => cmd === "list_compare_files").at(-1)
@@ -845,7 +845,7 @@ describe("RepoView commit selection", () => {
 		target.release(detailFor("second"));
 		await screen.findByTestId("compare-header");
 		pending.release(detailFor("second"));
-		await drainReplies();
+		await repliesShown();
 		expect(screen.getByTestId("compare-header")).toHaveTextContent(
 			"first change",
 		);
@@ -865,7 +865,7 @@ describe("RepoView commit selection", () => {
 		await host.compareCommit("third", "fourth");
 
 		pending.release(detailFor("third"));
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.getByTestId("compare-header")).toHaveTextContent(
 			"third change",
@@ -900,7 +900,7 @@ describe("RepoView commit selection", () => {
 			last.release(detailFor(end));
 			await screen.findByText(`${end}.txt`);
 			second.release(detailFor("second"));
-			await drainReplies();
+			await repliesShown();
 			expect(screen.getByTestId("commit-detail")).toHaveTextContent(
 				`${end} change`,
 			);
@@ -921,7 +921,7 @@ describe("RepoView commit selection", () => {
 		await pressNavigationKey("k");
 		detail.release(detailFor("second"));
 		statistics.release({ files_changed: 1, insertions: 23, deletions: 2 });
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.getByTestId("commit-detail")).toHaveTextContent(
 			"first change",
@@ -944,7 +944,7 @@ describe("RepoView commit selection", () => {
 		await pressNavigationKey("k");
 
 		statistics.release({ files_changed: 1, insertions: 17, deletions: 2 });
-		await drainReplies();
+		await repliesShown();
 
 		expect(
 			within(screen.getByTestId("commit-detail")).getByText("+17"),
@@ -963,7 +963,7 @@ describe("RepoView commit selection", () => {
 			screen.getByRole("button", { name: "Close commit detail" }),
 		);
 		detail.release(detailFor("second"));
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.queryByTestId("commit-detail")).toBeNull();
 		expect(commitRow("first")).toHaveAttribute("aria-selected", "false");
@@ -980,7 +980,7 @@ describe("RepoView commit selection", () => {
 
 		await clickCommit("second");
 		detail.release(detailFor("second"));
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.getByTestId("commit-detail")).toHaveTextContent(
 			"second change",
@@ -1002,7 +1002,7 @@ describe("RepoView commit selection", () => {
 		await screen.findByText("first.txt");
 
 		await fireEvent.click(uncommittedChanges);
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.queryByTestId("commit-detail")).toBeNull();
 		expect(commitRow("first")).toHaveAttribute("aria-selected", "false");
@@ -1034,7 +1034,7 @@ describe("RepoView commit selection", () => {
 
 		async function clickWipMessage(): Promise<void> {
 			await fireEvent.click(await wipMessage());
-			await drainReplies();
+			await repliesShown();
 		}
 
 		it("focuses the draft's summary from a selected commit", async () => {
@@ -1085,7 +1085,7 @@ describe("RepoView commit selection", () => {
 				'[data-testid="commit-row"]',
 			) as HTMLElement;
 			await fireEvent.click(await screen.findByRole("tab", { name: "Amend" }));
-			await drainReplies();
+			await repliesShown();
 			await fireEvent.input(draftSummary(), {
 				target: { value: "feat: as amended" },
 			});
@@ -1093,7 +1093,7 @@ describe("RepoView commit selection", () => {
 			await screen.findByText("first.txt");
 
 			await fireEvent.click(uncommittedChanges);
-			await drainReplies();
+			await repliesShown();
 
 			expect(screen.getByRole("tab", { name: "Amend" })).toHaveAttribute(
 				"aria-selected",
@@ -1107,7 +1107,7 @@ describe("RepoView commit selection", () => {
 			await typeDraftSummary("feat: last words");
 
 			view.unmount();
-			await drainReplies();
+			await repliesShown();
 
 			expect(await getCommitDraft("/repo")).toEqual({
 				subject: "feat: last words",
@@ -1121,7 +1121,7 @@ describe("RepoView commit selection", () => {
 			await typeDraftSummary("");
 
 			view.unmount();
-			await drainReplies();
+			await repliesShown();
 
 			expect(await getCommitDraft("/repo")).toBeNull();
 		});
@@ -1142,7 +1142,7 @@ describe("RepoView commit selection", () => {
 			await screen.findByText("first.txt");
 
 			await fireEvent.keyDown(window, { key: "Escape" });
-			await drainReplies();
+			await repliesShown();
 
 			expect(screen.queryByTestId("commit-detail")).toBeNull();
 			expect(commitRow("first")).toHaveAttribute("aria-selected", "false");
@@ -1155,7 +1155,7 @@ describe("RepoView commit selection", () => {
 			await screen.findByText("first file content");
 
 			await fireEvent.keyDown(window, { key: "Escape" });
-			await drainReplies();
+			await repliesShown();
 
 			expect(screen.queryByText("first file content")).toBeNull();
 			expect(commitRow("first")).toHaveAttribute("aria-selected", "true");
@@ -1173,7 +1173,7 @@ describe("RepoView commit selection", () => {
 			branchName.focus();
 
 			await fireEvent.keyDown(branchName, { key: "Escape" });
-			await drainReplies();
+			await repliesShown();
 
 			expect(commitRow("first")).toHaveAttribute("aria-selected", "true");
 		});
@@ -1197,7 +1197,7 @@ describe("RepoView commit selection", () => {
 			await fireEvent.input(output, { target: { value: "resolved\n" } });
 
 			await fireEvent.keyDown(output, { key: "Escape" });
-			await drainReplies();
+			await repliesShown();
 
 			expect(screen.getByRole("textbox", { name: "Merge output" })).toHaveValue(
 				"resolved\n",
@@ -1222,7 +1222,7 @@ describe("RepoView commit selection", () => {
 
 		await fireEvent.click(parentLink);
 		detail.release(detailFor("second"));
-		await drainReplies();
+		await repliesShown();
 
 		expect(scrolls).not.toEqual([]);
 		expect(commitRow("second")).toHaveAttribute("aria-selected", "true");
@@ -1236,7 +1236,7 @@ describe("RepoView commit selection", () => {
 
 		await clickCommit("second");
 		detail.release(detailFor("second"));
-		await drainReplies();
+		await repliesShown();
 
 		expect(
 			host.requests.filter((request) => request.cmd === "get_commit_detail"),
@@ -1249,7 +1249,7 @@ describe("RepoView commit selection", () => {
 		await screen.findByText("first.txt");
 
 		await clickCommit("first");
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.getByTestId("commit-detail")).toHaveTextContent(
 			"first change",
@@ -1269,7 +1269,7 @@ describe("RepoView commit selection", () => {
 		});
 
 		await clickCommit("first");
-		await drainReplies();
+		await repliesShown();
 
 		expect(collapses).toEqual([false]);
 	});
@@ -1291,7 +1291,7 @@ describe("RepoView commit selection", () => {
 		third.release(detailFor("third"));
 		await screen.findByText("third file content");
 		second.release(detailFor("second"));
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.getByText("third file content")).toBeVisible();
 		expect(screen.queryByText("second file content")).toBeNull();
@@ -1310,7 +1310,7 @@ describe("RepoView commit selection", () => {
 			insertions: 17,
 			deletions: 2,
 		});
-		await drainReplies();
+		await repliesShown();
 
 		const detail = screen.getByTestId("commit-detail");
 		expect(detail).toHaveTextContent("second change");
@@ -1328,7 +1328,7 @@ describe("RepoView commit selection", () => {
 			screen.getByRole("button", { name: "Close commit detail" }),
 		);
 		statistics.release({ files_changed: 1, insertions: 17, deletions: 2 });
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.queryByTestId("commit-detail")).toBeNull();
 		expect(screen.queryByText("first.txt")).toBeNull();
@@ -1347,7 +1347,7 @@ describe("RepoView commit selection", () => {
 		await screen.findByText("first.txt");
 
 		earlier.release({ files_changed: 1, insertions: 17, deletions: 2 });
-		await drainReplies();
+		await repliesShown();
 
 		expect(
 			within(screen.getByTestId("commit-detail")).getByText("+17"),
@@ -1366,7 +1366,7 @@ describe("RepoView commit selection", () => {
 		await within(await screen.findByTestId("commit-detail")).findByText("+17");
 
 		earlier.reject({ code: "git_error", message: "statistics unavailable" });
-		await drainReplies();
+		await repliesShown();
 
 		expect(
 			within(screen.getByTestId("commit-detail")).getByText("+17"),
@@ -1383,7 +1383,7 @@ describe("RepoView commit selection", () => {
 				await read.entered;
 
 				read.reject({ code: "git_error", message: "commit data unavailable" });
-				await drainReplies();
+				await repliesShown();
 
 				expect(toasts.items).toContainEqual(
 					expect.objectContaining({
@@ -1407,7 +1407,7 @@ describe("RepoView commit selection", () => {
 				code: "git_error",
 				message: "old commit data unavailable",
 			});
-			await drainReplies();
+			await repliesShown();
 
 			expect(toasts.items).toEqual([]);
 			expect(screen.getByTestId("commit-detail")).toHaveTextContent(
@@ -1425,7 +1425,7 @@ describe("RepoView commit selection", () => {
 				code: "git_error",
 				message: "statistics unavailable",
 			});
-			await drainReplies();
+			await repliesShown();
 
 			expect(screen.getByText("first.txt")).toBeVisible();
 			expect(screen.getByTestId("commit-detail")).toHaveTextContent(
@@ -1443,9 +1443,9 @@ describe("RepoView commit selection", () => {
 			await statistics.entered;
 
 			files.reject({ code: "git_error", message: "file list unavailable" });
-			await drainReplies();
+			await repliesShown();
 			statistics.release({ files_changed: 1, insertions: 17, deletions: 2 });
-			await drainReplies();
+			await repliesShown();
 
 			expect(screen.queryByTestId("commit-detail")).toBeNull();
 			expect(screen.queryByText("first.txt")).toBeNull();

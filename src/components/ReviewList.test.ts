@@ -1,8 +1,8 @@
-import { setImmediate } from "node:timers/promises";
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createFakeReviewComments } from "../__tests__/helpers/fake-review-comments.svelte.js";
+import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import {
 	aReview,
@@ -43,13 +43,8 @@ async function renderList() {
 	const view = render(ReviewList, {
 		props: { repoPath: "/repo", reviewComments },
 	});
-	await flush();
+	await repliesShown();
 	return view;
-}
-
-async function flush() {
-	await setImmediate();
-	await tick();
 }
 
 let host: RepositoryReadHost;
@@ -139,7 +134,7 @@ describe("ReviewList", () => {
 		reviewComments.seed({ reviews: [aReview(), OPEN] });
 
 		await fireEvent.click(screen.getByRole("button", { name: "New review" }));
-		await flush();
+		await repliesShown();
 
 		expect(host.sent("create_review")[0]).toEqual({
 			path: "/repo",
@@ -155,7 +150,7 @@ describe("ReviewList", () => {
 
 		await fireEvent.click(create, { detail: 1 });
 		await fireEvent.click(create, { detail: 2 });
-		await flush();
+		await repliesShown();
 
 		expect(host.sent("create_review")).toHaveLength(1);
 	});
@@ -214,7 +209,7 @@ describe("ReviewList", () => {
 		await fireEvent.click(
 			screen.getByRole("button", { name: `Show review ${OPEN.id}` }),
 		);
-		await flush();
+		await repliesShown();
 
 		expect(reviewComments.shownReviewId).toBe(OPEN.id);
 		expect(
@@ -233,7 +228,7 @@ describe("ReviewList", () => {
 		expect(radio).toHaveAttribute("aria-pressed", "false");
 		expect(radio).toHaveAttribute("title", "Make active");
 		await fireEvent.click(radio);
-		await flush();
+		await repliesShown();
 
 		expect(host.sent("set_active_review")[0]).toEqual({
 			path: "/repo",
@@ -251,7 +246,7 @@ describe("ReviewList", () => {
 		expect(radio).toHaveAttribute("aria-pressed", "true");
 		expect(radio).toHaveAttribute("title", "Active: new comments land here");
 		await fireEvent.click(radio);
-		await flush();
+		await repliesShown();
 
 		expect(host.commands).not.toContain("set_active_review");
 	});
@@ -338,7 +333,7 @@ describe("ReviewList", () => {
 			await fireEvent.click(
 				screen.getByRole("button", { name: `Delete review ${review.id}` }),
 			);
-			await flush();
+			await repliesShown();
 			return screen.getByRole("group", { name: `Delete ${review.title}?` });
 		}
 
@@ -385,7 +380,7 @@ describe("ReviewList", () => {
 			await fireEvent.click(
 				within(confirm).getByRole("button", { name: "Delete review" }),
 			);
-			await flush();
+			await repliesShown();
 
 			expect(host.sent("delete_review")[0]).toEqual({
 				path: "/repo",
@@ -399,7 +394,7 @@ describe("ReviewList", () => {
 			await fireEvent.click(
 				within(confirm).getByRole("button", { name: "Cancel" }),
 			);
-			await flush();
+			await repliesShown();
 
 			expect(screen.queryByRole("group", { name: /^Delete / })).toBeNull();
 			expect(host.commands).not.toContain("delete_review");
@@ -417,7 +412,7 @@ describe("ReviewList", () => {
 		const input = screen.getByLabelText("Review title") as HTMLInputElement;
 		await fireEvent.input(input, { target: { value: "Renamed" } });
 		await fireEvent.blur(input);
-		await flush();
+		await repliesShown();
 
 		expect(host.sent("rename_review")[0]).toEqual({
 			path: "/repo",
@@ -437,7 +432,7 @@ describe("ReviewList", () => {
 		const input = screen.getByLabelText("Review title") as HTMLInputElement;
 		await fireEvent.input(input, { target: { value: "   " } });
 		await fireEvent.blur(input);
-		await flush();
+		await repliesShown();
 
 		expect(host.commands).not.toContain("rename_review");
 	});

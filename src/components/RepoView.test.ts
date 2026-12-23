@@ -17,7 +17,7 @@ import { holdLazyModule } from "../__tests__/helpers/hold-lazy-module.js";
 import { insideInert } from "../__tests__/helpers/inert.js";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub";
 import { nativeMenus } from "../__tests__/helpers/native-menu-fake.js";
-import { drainReplies } from "../__tests__/helpers/repo-view-host.js";
+import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import { aReview } from "../__tests__/helpers/review-fixture.js";
 import { aSessionCommit } from "../__tests__/helpers/session-commit-fixture.js";
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
@@ -1827,7 +1827,7 @@ describe("RepoView", () => {
 		async function renderAndGetRows() {
 			render(RepoView, { props: baseProps(createMockRemoteState()) });
 			const rows = await screen.findAllByTestId("commit-row");
-			await drainReplies();
+			await repliesShown();
 			return rows;
 		}
 
@@ -1846,7 +1846,7 @@ describe("RepoView", () => {
 			expect(await screen.findByText("OPEN DIFF")).toBeTruthy();
 
 			await fireEvent.click(screen.getByRole("option", { name: /f\.ts/ }));
-			await drainReplies();
+			await repliesShown();
 
 			expect(screen.getByText("OPEN DIFF")).toBeTruthy();
 		});
@@ -1870,9 +1870,9 @@ describe("RepoView", () => {
 
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[0]);
-			await drainReplies();
+			await repliesShown();
 			await fireEvent.click(await screen.findByText("f.ts"));
-			await drainReplies();
+			await repliesShown();
 			await flushPerf();
 			disablePerf();
 
@@ -1919,7 +1919,7 @@ describe("RepoView", () => {
 			resolveHunk([makeFileDiffWithContent("f.ts", "NEWEST")]);
 			expect(await screen.findByText("NEWEST")).toBeTruthy();
 			resolveFull([makeFileDiffWithContent("f.ts", "STALE")]);
-			await drainReplies();
+			await repliesShown();
 
 			expect(screen.queryByText("STALE")).toBeFalsy();
 			expect(screen.getByText("NEWEST")).toBeTruthy();
@@ -1994,7 +1994,7 @@ describe("RepoView", () => {
 			await view.rerender({ ...props, contentMode: "full" });
 			await fireEvent.click(screen.getByLabelText("Close diff"));
 			resolveDiff([makeFileDiffWithContent("f.ts", "CLOSED COMMIT")]);
-			await drainReplies();
+			await repliesShown();
 
 			expect(screen.queryByText("CLOSED COMMIT")).toBeFalsy();
 		});
@@ -2052,10 +2052,10 @@ describe("RepoView", () => {
 
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[0]);
-			await drainReplies();
+			await repliesShown();
 
 			await fireEvent.click(await screen.findByText("f.ts"));
-			await drainReplies();
+			await repliesShown();
 			expect(diffCommitFileCalls()).toHaveLength(1);
 			expect(diffCommitFileCalls()[0][1]).toMatchObject({
 				oid: "oid-2",
@@ -2063,7 +2063,7 @@ describe("RepoView", () => {
 			});
 
 			await fireEvent.click(await screen.findByLabelText("Go to older commit"));
-			await drainReplies();
+			await repliesShown();
 
 			expect(diffCommitFileCalls()).toHaveLength(2);
 			expect(diffCommitFileCalls()[1][1]).toMatchObject({
@@ -2087,7 +2087,7 @@ describe("RepoView", () => {
 			};
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[0]);
-			await drainReplies();
+			await repliesShown();
 			diffFor = (path) => makeFileDiffWithContent(path, "SECOND DIFF");
 			await fireEvent.click(await screen.findByText("f.ts"));
 			await screen.findByText("SECOND DIFF");
@@ -2104,7 +2104,7 @@ describe("RepoView", () => {
 
 			await fireEvent.click(await screen.findByLabelText("Go to older commit"));
 			await vi.waitFor(() => expect(landFirst).toBeTypeOf("function"));
-			await drainReplies();
+			await repliesShown();
 
 			expect(screen.queryByText("Loading diff…")).toBeNull();
 			expect(screen.getByText("SECOND DIFF")).toBeTruthy();
@@ -2131,7 +2131,7 @@ describe("RepoView", () => {
 				};
 				const rows = await renderAndGetRows();
 				await fireEvent.click(rows[0]);
-				await drainReplies();
+				await repliesShown();
 				diffFor = (path) => makeFileDiffWithContent(path, "SECOND DIFF");
 				await fireEvent.click(await screen.findByText("f.ts"));
 				await screen.findByText("SECOND DIFF");
@@ -2176,7 +2176,7 @@ describe("RepoView", () => {
 				await fireEvent.click(screen.getByLabelText("Close diff"));
 				landFirst?.([makeFileDiffWithContent("f.ts", "FIRST DIFF")]);
 
-				await drainReplies();
+				await repliesShown();
 
 				expect(screen.getByText("commit oid-2")).toBeTruthy();
 				expect(screen.queryByText("commit oid-1")).toBeNull();
@@ -2200,13 +2200,13 @@ describe("RepoView", () => {
 
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[0]);
-			await drainReplies();
+			await repliesShown();
 
 			await fireEvent.click(await screen.findByText("f.ts"));
-			await drainReplies();
+			await repliesShown();
 
 			await fireEvent.click(await screen.findByLabelText("Go to older commit"));
-			await drainReplies();
+			await repliesShown();
 
 			expect(diffCommitFileCalls()).toHaveLength(2);
 			expect(diffCommitFileCalls()[1][1]).toMatchObject({
@@ -2231,9 +2231,9 @@ describe("RepoView", () => {
 
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[0]);
-			await drainReplies();
+			await repliesShown();
 			await fireEvent.click(await screen.findByText("f.ts"));
-			await drainReplies();
+			await repliesShown();
 
 			// Defer oid-1's file list so the load gap between the pager click and the
 			// list landing is observable: the placeholder must stay hidden through it.
@@ -2251,11 +2251,11 @@ describe("RepoView", () => {
 			});
 
 			await fireEvent.click(await screen.findByLabelText("Go to older commit"));
-			await drainReplies();
+			await repliesShown();
 			expect(screen.queryByText("This commit has no changes")).toBeFalsy();
 
 			resolveFiles?.([]);
-			await drainReplies();
+			await repliesShown();
 
 			expect(
 				await screen.findByText("This commit has no changes"),
@@ -2282,18 +2282,18 @@ describe("RepoView", () => {
 
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[0]);
-			await drainReplies();
+			await repliesShown();
 			await fireEvent.click(await screen.findByText("f.ts"));
-			await drainReplies();
+			await repliesShown();
 
 			await fireEvent.click(await screen.findByLabelText("Go to older commit"));
-			await drainReplies();
+			await repliesShown();
 			expect(
 				await screen.findByText("This commit has no changes"),
 			).toBeTruthy();
 
 			await fireEvent.click(await screen.findByLabelText("Go to older commit"));
-			await drainReplies();
+			await repliesShown();
 
 			expect(diffCommitFileCalls()).toHaveLength(2);
 			expect(diffCommitFileCalls()[1][1]).toMatchObject({
@@ -2312,9 +2312,9 @@ describe("RepoView", () => {
 
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[0]);
-			await drainReplies();
+			await repliesShown();
 			await fireEvent.click(await screen.findByText("f.ts"));
-			await drainReplies();
+			await repliesShown();
 			const graphReads = () =>
 				mockInvoke.mock.calls.filter((c) => c[0] === "get_commit_graph").length;
 			const readsWithDiffOpen = graphReads();
@@ -2323,7 +2323,7 @@ describe("RepoView", () => {
 			expect(graph?.contains(document.activeElement)).toBe(false);
 
 			await fireEvent.click(await screen.findByLabelText("Close diff"));
-			await drainReplies();
+			await repliesShown();
 
 			expect((await screen.findAllByTestId("commit-row"))[0]).toBe(rows[0]);
 			expect(graphReads()).toBe(readsWithDiffOpen);
@@ -2345,16 +2345,16 @@ describe("RepoView", () => {
 
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[0]);
-			await drainReplies();
+			await repliesShown();
 			await fireEvent.click(await screen.findByText("f.ts"));
-			await drainReplies();
+			await repliesShown();
 			expect(diffCommitFileCalls()).toHaveLength(1);
 
 			await fireEvent.click(await screen.findByLabelText("Close diff"));
-			await drainReplies();
+			await repliesShown();
 
 			await fireEvent.click(await screen.findByLabelText("Go to older commit"));
-			await drainReplies();
+			await repliesShown();
 
 			expect(diffCommitFileCalls()).toHaveLength(1);
 		});
@@ -2375,19 +2375,19 @@ describe("RepoView", () => {
 
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[0]);
-			await drainReplies();
+			await repliesShown();
 			await fireEvent.click(await screen.findByText("f.ts"));
-			await drainReplies();
+			await repliesShown();
 			expect(diffCommitFileCalls()).toHaveLength(1);
 
 			await fireEvent.click(
 				await screen.findByLabelText("Close commit detail"),
 			);
-			await drainReplies();
+			await repliesShown();
 
 			const newRows = await screen.findAllByTestId("commit-row");
 			await fireEvent.click(newRows[1]);
-			await drainReplies();
+			await repliesShown();
 
 			expect(diffCommitFileCalls()).toHaveLength(1);
 		});
@@ -2408,10 +2408,10 @@ describe("RepoView", () => {
 
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[0]);
-			await drainReplies();
+			await repliesShown();
 
 			await fireEvent.click(await screen.findByLabelText("Go to older commit"));
-			await drainReplies();
+			await repliesShown();
 
 			expect(diffCommitFileCalls()).toHaveLength(0);
 		});
@@ -2435,9 +2435,9 @@ describe("RepoView", () => {
 
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[0]);
-			await drainReplies();
+			await repliesShown();
 			await fireEvent.click(await screen.findByText("f.ts"));
-			await drainReplies();
+			await repliesShown();
 
 			let resolveFiles: ((files: FileDiff[]) => void) | undefined;
 			const base = mockInvoke.getMockImplementation();
@@ -2453,14 +2453,14 @@ describe("RepoView", () => {
 			});
 
 			await fireEvent.click(await screen.findByLabelText("Go to older commit"));
-			await drainReplies();
+			await repliesShown();
 			await fireEvent.click(await screen.findByLabelText("Go to older commit"));
-			await drainReplies();
+			await repliesShown();
 
 			expect((await screen.findAllByText("y.ts")).length).toBeGreaterThan(0);
 
 			resolveFiles?.(filesByOid["oid-2"]);
-			await drainReplies();
+			await repliesShown();
 
 			expect(screen.queryAllByText("x.ts")).toHaveLength(0);
 			expect(screen.queryAllByText("y.ts").length).toBeGreaterThan(0);
@@ -2490,9 +2490,9 @@ describe("RepoView", () => {
 
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[0]);
-			await drainReplies();
+			await repliesShown();
 			await fireEvent.click(await screen.findByText("f.ts"));
-			await drainReplies();
+			await repliesShown();
 
 			let resolveB: ((files: FileDiff[]) => void) | undefined;
 			const base = mockInvoke.getMockImplementation();
@@ -2513,14 +2513,14 @@ describe("RepoView", () => {
 			});
 
 			await fireEvent.click(await screen.findByLabelText("Go to older commit"));
-			await drainReplies();
+			await repliesShown();
 			await fireEvent.click(await screen.findByLabelText("Go to older commit"));
-			await drainReplies();
+			await repliesShown();
 
 			expect(await screen.findByText("C-CONTENT")).toBeTruthy();
 
 			resolveB?.([makeFileDiffWithContent("f.ts", "B-CONTENT")]);
-			await drainReplies();
+			await repliesShown();
 
 			expect(screen.queryByText("B-CONTENT")).toBeFalsy();
 			expect(screen.getByText("C-CONTENT")).toBeTruthy();
@@ -2545,7 +2545,7 @@ describe("RepoView", () => {
 
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[0]);
-			await drainReplies();
+			await repliesShown();
 			await fireEvent.click(await screen.findByText("f.ts"));
 			await screen.findByText("OPEN DIFF");
 
@@ -2560,7 +2560,7 @@ describe("RepoView", () => {
 			});
 
 			await fireEvent.click(await screen.findByLabelText("Go to older commit"));
-			await drainReplies();
+			await repliesShown();
 
 			expect(screen.getByText("OPEN DIFF")).toBeVisible();
 			expect(screen.getByTestId("commit-detail")).toHaveTextContent(
@@ -2753,7 +2753,7 @@ describe("RepoView", () => {
 			render(RepoView, { props: baseProps(createMockRemoteState()) });
 			const rows = await screen.findAllByTestId("commit-row");
 			await fireEvent.click(rows[0]);
-			await drainReplies();
+			await repliesShown();
 			await fireEvent.contextMenu(rows[1]);
 			await waitFor(() => {
 				expect(nativeMenus.labels()).toContain("Interactive Rebase...");
@@ -2768,7 +2768,7 @@ describe("RepoView", () => {
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Cancel rebase preview" }),
 			);
-			await drainReplies();
+			await repliesShown();
 
 			const [head] = await screen.findAllByTestId("commit-row");
 			expect(head).toBe(rows[0]);
@@ -2789,7 +2789,7 @@ describe("RepoView", () => {
 			render(RepoView, { props: baseProps(createMockRemoteState()) });
 			const rows = await screen.findAllByTestId("commit-row");
 			await fireEvent.click(rows[0]);
-			await drainReplies();
+			await repliesShown();
 			await fireEvent.contextMenu(rows[1]);
 			await waitFor(() => {
 				expect(nativeMenus.labels()).toContain("Interactive Rebase...");
@@ -2798,11 +2798,11 @@ describe("RepoView", () => {
 			await screen.findByRole("listbox", { name: "Commits to rebase" });
 
 			await fireEvent.keyDown(window, { key: "j" });
-			await drainReplies();
+			await repliesShown();
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Cancel rebase preview" }),
 			);
-			await drainReplies();
+			await repliesShown();
 
 			const [head] = await screen.findAllByTestId("commit-row");
 			expect(head).toHaveAttribute("aria-selected", "true");
@@ -2827,7 +2827,7 @@ describe("RepoView", () => {
 			await view.rerender({ tabActive: false });
 
 			await fireEvent.keyDown(window, { key: "j" });
-			await drainReplies();
+			await repliesShown();
 			await view.rerender({ tabActive: true });
 
 			const [head] = await screen.findAllByTestId("commit-row");
@@ -2892,7 +2892,7 @@ describe("RepoView", () => {
 					message: "Earlier preview failed",
 				}),
 			);
-			await drainReplies();
+			await repliesShown();
 
 			expect(
 				screen.getByRole("listbox", { name: "Commits to rebase" }),
@@ -2915,7 +2915,7 @@ describe("RepoView", () => {
 				await loader[state]();
 
 				await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-				await drainReplies();
+				await repliesShown();
 
 				expect(graphIsShown()).toBe(true);
 				loader.expectCancelled();
@@ -3009,7 +3009,7 @@ describe("RepoView", () => {
 
 			await openTheEditorOnTheClickedCommit();
 			await fireEvent.click(await screen.findByText("Start Rebase"));
-			await drainReplies();
+			await repliesShown();
 
 			expect(toasts.items).toContainEqual(
 				expect.objectContaining({
@@ -3041,7 +3041,7 @@ describe("RepoView", () => {
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Start Rebase" }),
 			);
-			await drainReplies();
+			await repliesShown();
 
 			expect(
 				screen
@@ -3070,7 +3070,7 @@ describe("RepoView", () => {
 
 			await fireEvent.click(start);
 			await fireEvent.click(start);
-			await drainReplies();
+			await repliesShown();
 
 			expect(
 				mockInvoke.mock.calls.filter(
@@ -3114,7 +3114,7 @@ describe("RepoView", () => {
 
 			await openTheEditorOnTheClickedCommit();
 			await fireEvent.click(await screen.findByText("Start Rebase"));
-			await drainReplies();
+			await repliesShown();
 
 			expect(mockInvoke).toHaveBeenCalledWith("start_interactive_rebase", {
 				path: "/test/repo",
@@ -3200,7 +3200,7 @@ describe("RepoView", () => {
 			resolveNew([makeRebaseFileWithContent(path, "NEWEST")]);
 			expect(await screen.findByText("NEWEST")).toBeTruthy();
 			resolveOld([makeRebaseFileWithContent(path, "STALE")]);
-			await drainReplies();
+			await repliesShown();
 			expect(screen.queryByText("STALE")).toBeFalsy();
 
 			diffPreferences.changeIgnoreWhitespace(false);
@@ -3211,7 +3211,7 @@ describe("RepoView", () => {
 			resolveNewest([makeRebaseFileWithContent(path, "LATEST")]);
 			expect(await screen.findByText("LATEST")).toBeTruthy();
 			rejectOld(new Error("stale diff failed"));
-			await drainReplies();
+			await repliesShown();
 			expect(toasts.items).not.toContainEqual(
 				expect.objectContaining({
 					message: "stale diff failed",
@@ -3439,7 +3439,7 @@ describe("RepoView", () => {
 			await screen.findByText("Loading diff…");
 			await fireEvent.click(screen.getByRole("button", { name: "Close diff" }));
 			resolveDiff([makeRebaseFileWithContent(path, "CLOSED REBASE")]);
-			await drainReplies();
+			await repliesShown();
 
 			expect(screen.queryByText("CLOSED REBASE")).toBeFalsy();
 			expect(screen.queryByText("Loading diff…")).toBeFalsy();

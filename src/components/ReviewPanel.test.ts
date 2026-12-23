@@ -1,4 +1,3 @@
-import { setImmediate } from "node:timers/promises";
 import {
 	fireEvent,
 	render,
@@ -18,6 +17,7 @@ import {
 } from "vitest";
 import { createFakeReviewComments } from "../__tests__/helpers/fake-review-comments.svelte.js";
 import { aMarkup } from "../__tests__/helpers/markup.js";
+import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import {
 	aReview,
@@ -171,11 +171,6 @@ function successesShown(): string[] {
 		.map((toast) => toast.message);
 }
 
-async function flush() {
-	await setImmediate();
-	await tick();
-}
-
 // The session owner the panel renders from. One instance for the file, reset
 // per test; `installReads` seeds it.
 const reviewComments = createFakeReviewComments();
@@ -221,7 +216,7 @@ describe("ReviewPanel", () => {
 		});
 		await reviewComments.refresh();
 		render(ReviewPanel, { props: panelProps() });
-		await flush();
+		await repliesShown();
 
 		expect(screen.getByText("aaaaaaa")).toBeInTheDocument();
 		expect(screen.getByText("bbbbbbb")).toBeInTheDocument();
@@ -237,7 +232,7 @@ describe("ReviewPanel", () => {
 			resolutions: [resolvable("c1"), resolvable("cf")],
 		});
 		render(ReviewPanel, { props: panelProps() });
-		await flush();
+		await repliesShown();
 
 		expect(
 			within(
@@ -260,7 +255,7 @@ describe("ReviewPanel", () => {
 			resolutions: [resolvable("c1"), resolvable("c2")],
 		});
 		render(ReviewPanel, { props: panelProps() });
-		await flush();
+		await repliesShown();
 
 		// Group headers: short SHA of each commit present.
 		expect(screen.getByText("aaaaaaa")).toBeInTheDocument();
@@ -281,7 +276,7 @@ describe("ReviewPanel", () => {
 			resolutions: [resolvable("c1"), resolvable("c2"), resolvable("c3")],
 		});
 		render(ReviewPanel, { props: panelProps() });
-		await flush();
+		await repliesShown();
 
 		const groupA = screen.getByRole("listitem", { name: "Commit aaaaaaa" });
 		const [countA] = within(groupA).getAllByText("2 threads");
@@ -313,7 +308,7 @@ describe("ReviewPanel", () => {
 			resolutions: [],
 		});
 		render(ReviewPanel, { props: panelProps() });
-		await flush();
+		await repliesShown();
 
 		// Empty snapshot section hidden; empty hand-picked section shown.
 		expect(screen.queryByText("aaaaaaa")).not.toBeInTheDocument();
@@ -323,7 +318,7 @@ describe("ReviewPanel", () => {
 	it("reads the orphan resolutions on mount", async () => {
 		installReads({ commits, comments: [], resolutions: [] });
 		render(ReviewPanel, { props: panelProps() });
-		await flush();
+		await repliesShown();
 		expect(host.commands).toEqual(["resolve_threads"]);
 	});
 
@@ -338,7 +333,7 @@ describe("ReviewPanel", () => {
 			resolutions: [resolvable("c1")],
 		});
 		render(ReviewPanel, { props: panelProps() });
-		await flush();
+		await repliesShown();
 		expect(screen.getByText("i need eyes on this")).toBeInTheDocument();
 		// Fallback header uses the short oid; no synthetic "(commit gone)" label
 		// when the resolver says the comment is resolvable.
@@ -362,7 +357,7 @@ describe("ReviewPanel", () => {
 		it("writes a commit-level comment via add_commit_thread on Add note", async () => {
 			installReads({ commits, comments: [], resolutions: [] });
 			render(ReviewPanel, { props: panelProps() });
-			await flush();
+			await repliesShown();
 
 			// Open the inline composer for commit A.
 			const addBtns = screen.getAllByText("Add note");
@@ -374,7 +369,7 @@ describe("ReviewPanel", () => {
 			await tick();
 
 			await fireEvent.click(noteSubmit());
-			await flush();
+			await repliesShown();
 
 			expect(host.commands).toContain("add_commit_thread");
 			const args = host.sent("add_commit_thread")[0];
@@ -393,7 +388,7 @@ describe("ReviewPanel", () => {
 				reviews: [aReview({ pending_count: pendingCount })],
 			});
 			render(ReviewPanel, { props: panelProps() });
-			await flush();
+			await repliesShown();
 			await fireEvent.click(screen.getAllByText("Add note")[0]);
 			await fireEvent.input(screen.getByRole("textbox"), {
 				target: { value: "a fresh note" },
@@ -404,7 +399,7 @@ describe("ReviewPanel", () => {
 					screen.getByRole("group", { name: "Note on aaaaaaa" }),
 				).getByRole("button", { name: label }),
 			);
-			await flush();
+			await repliesShown();
 
 			expect(host.sent("add_commit_thread")[0]?.delivery).toBe("hold");
 		});
@@ -412,7 +407,7 @@ describe("ReviewPanel", () => {
 		it("disables Add note while the add-note textarea is empty/whitespace", async () => {
 			installReads({ commits, comments: [], resolutions: [] });
 			render(ReviewPanel, { props: panelProps() });
-			await flush();
+			await repliesShown();
 
 			const addBtns = screen.getAllByText("Add note");
 			await fireEvent.click(addBtns[0]);
@@ -443,7 +438,7 @@ describe("ReviewPanel", () => {
 			});
 
 			const first = render(ReviewPanel, { props: remountProps });
-			await flush();
+			await repliesShown();
 			await fireEvent.click(screen.getAllByText("Add note")[0]);
 			await tick();
 			await fireEvent.input(screen.getByRole("textbox"), {
@@ -458,7 +453,7 @@ describe("ReviewPanel", () => {
 			const textarea = screen.getByRole("textbox") as HTMLTextAreaElement;
 			expect(textarea.value).toBe("unfinished note");
 			await fireEvent.click(noteSubmit());
-			await flush();
+			await repliesShown();
 
 			const args = host.sent("add_commit_thread")[0];
 			expect(args?.commitOid).toBe(COMMIT_A);
@@ -470,7 +465,7 @@ describe("ReviewPanel", () => {
 			installReads({ commits, comments: [], resolutions: [] });
 			const save = host.holdNextReply("add_commit_thread");
 			render(ReviewPanel, { props: panelProps() });
-			await flush();
+			await repliesShown();
 
 			await fireEvent.click(screen.getAllByText("Add note")[0]);
 			await fireEvent.input(screen.getByRole("textbox"), {
@@ -485,14 +480,14 @@ describe("ReviewPanel", () => {
 			expect(host.sent("add_commit_thread")).toHaveLength(1);
 
 			save.release(null);
-			await flush();
+			await repliesShown();
 		});
 
 		it("holds Start a batch busy, not submit, while a held note saves", async () => {
 			installReads({ commits, comments: [], resolutions: [] });
 			host.holdNextReply("add_commit_thread");
 			render(ReviewPanel, { props: panelProps() });
-			await flush();
+			await repliesShown();
 			await fireEvent.click(screen.getAllByText("Add note")[0]);
 			await fireEvent.input(screen.getByRole("textbox"), {
 				target: { value: "one note" },
@@ -518,7 +513,7 @@ describe("ReviewPanel", () => {
 				resolutions: [resolvable("c1")],
 			});
 			render(ReviewPanel, { props: panelProps() });
-			await flush();
+			await repliesShown();
 
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Edit comment" }),
@@ -534,7 +529,7 @@ describe("ReviewPanel", () => {
 			await tick();
 
 			await fireEvent.click(screen.getByText("Save"));
-			await flush();
+			await repliesShown();
 
 			expect(host.commands).toContain("edit_thread");
 			const args = host.sent("edit_thread")[0];
@@ -555,7 +550,7 @@ describe("ReviewPanel", () => {
 					editors.thread(ACTIVE_REVIEW, "review-panel", thread.id),
 			});
 			const view = render(ReviewPanel, { props });
-			await flush();
+			await repliesShown();
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Edit comment" }),
 			);
@@ -607,7 +602,7 @@ describe("ReviewPanel", () => {
 					editors.thread(ACTIVE_REVIEW, "review-panel", thread.id),
 			});
 			const view = render(ReviewPanel, { props });
-			await flush();
+			await repliesShown();
 			await fireEvent.click(screen.getByRole("button", { name: "Edit reply" }));
 			await fireEvent.input(
 				screen.getByRole("textbox", { name: "Edit reply" }),
@@ -635,7 +630,7 @@ describe("ReviewPanel", () => {
 				resolutions: [resolvable("c1")],
 			});
 			render(ReviewPanel, { props: panelProps() });
-			await flush();
+			await repliesShown();
 
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Edit comment" }),
@@ -656,14 +651,14 @@ describe("ReviewPanel", () => {
 				resolutions: [resolvable("c1")],
 			});
 			render(ReviewPanel, { props: panelProps() });
-			await flush();
+			await repliesShown();
 
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Edit comment" }),
 			);
 			await tick();
 			await fireEvent.click(screen.getByText("Cancel"));
-			await flush();
+			await repliesShown();
 
 			expect(host.commands).not.toContain("edit_thread");
 			expect(screen.getByText("original")).toBeInTheDocument();
@@ -678,10 +673,10 @@ describe("ReviewPanel", () => {
 				resolutions: [resolvable("c1")],
 			});
 			render(ReviewPanel, { props: panelProps() });
-			await flush();
+			await repliesShown();
 
 			await fireEvent.click(screen.getByText("Mark done"));
-			await flush();
+			await repliesShown();
 
 			expect(host.commands).toContain("set_thread_state");
 			expect(host.sent("set_thread_state")[0]).toEqual({
@@ -700,12 +695,12 @@ describe("ReviewPanel", () => {
 				resolutions: [resolvable("c1")],
 			});
 			render(ReviewPanel, { props: panelProps() });
-			await flush();
+			await repliesShown();
 
 			const textarea = screen.getByLabelText("Reply") as HTMLTextAreaElement;
 			await fireEvent.input(textarea, { target: { value: "reply text" } });
 			await fireEvent.keyDown(textarea, { key: "Enter", metaKey: true });
-			await flush();
+			await repliesShown();
 
 			expect(host.commands).toContain("add_reply");
 			expect(host.sent("add_reply")[0]).toEqual({
@@ -735,7 +730,7 @@ describe("ReviewPanel", () => {
 				resolutions: [resolvable("c1")],
 			});
 			render(ReviewPanel, { props: panelProps() });
-			await flush();
+			await repliesShown();
 
 			await fireEvent.click(screen.getByRole("button", { name: "Edit reply" }));
 			const textarea = screen.getByRole("textbox", {
@@ -743,7 +738,7 @@ describe("ReviewPanel", () => {
 			}) as HTMLTextAreaElement;
 			await fireEvent.input(textarea, { target: { value: "corrected" } });
 			await fireEvent.click(screen.getByText("Save"));
-			await flush();
+			await repliesShown();
 
 			expect(host.commands).toContain("edit_reply");
 			expect(host.sent("edit_reply")[0]).toEqual({
@@ -773,7 +768,7 @@ describe("ReviewPanel", () => {
 				resolutions: [resolvable("c1")],
 			});
 			render(ReviewPanel, { props: panelProps() });
-			await flush();
+			await repliesShown();
 
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Delete reply" }),
@@ -793,13 +788,13 @@ describe("ReviewPanel", () => {
 				resolutions: [resolvable("c1")],
 			});
 			render(ReviewPanel, { props: panelProps() });
-			await flush();
+			await repliesShown();
 
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Delete comment" }),
 			);
 			await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-			await flush();
+			await repliesShown();
 
 			expect(host.commands).not.toContain("delete_thread");
 		});
@@ -811,7 +806,7 @@ describe("ReviewPanel", () => {
 				resolutions: [resolvable("c1")],
 			});
 			render(ReviewPanel, { props: panelProps() });
-			await flush();
+			await repliesShown();
 
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Delete comment" }),
@@ -834,12 +829,12 @@ describe("ReviewPanel", () => {
 				resolutions: [resolvable("c1")],
 			});
 			render(ReviewPanel, { props: panelProps({ onJump }) });
-			await flush();
+			await repliesShown();
 
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Lines 10–12" }),
 			);
-			await flush();
+			await repliesShown();
 
 			expect(onJump).toHaveBeenCalledTimes(1);
 			expect(onJump.mock.calls[0][0].id).toBe("c1");
@@ -852,7 +847,7 @@ describe("ReviewPanel", () => {
 				resolutions: [orphan("c1", "FileGone")],
 			});
 			render(ReviewPanel, { props: panelProps() });
-			await flush();
+			await repliesShown();
 
 			expect(screen.getByText("File gone")).toBeVisible();
 			expect(
@@ -880,14 +875,14 @@ describe("ReviewPanel", () => {
 			const older = host.holdNextReply("resolve_threads");
 			const newer = host.holdNextReply("resolve_threads");
 			render(ReviewPanel, { props: panelProps() });
-			await flush();
+			await repliesShown();
 
 			reviewComments.refresh();
-			await flush();
+			await repliesShown();
 			newer.release([orphan("c1", "FileGone")]);
-			await flush();
+			await repliesShown();
 			older.release([resolvable("c1")]);
-			await flush();
+			await repliesShown();
 
 			expect(screen.getByText("File gone")).toBeVisible();
 			expect(
@@ -903,12 +898,12 @@ describe("ReviewPanel", () => {
 				resolutions: [resolvable("c1")],
 			});
 			render(ReviewPanel, { props: panelProps({ onJumpToCommit }) });
-			await flush();
+			await repliesShown();
 
 			await fireEvent.click(
 				screen.getByLabelText(`Jump to commit ${commits[0].short_oid}`),
 			);
-			await flush();
+			await repliesShown();
 
 			expect(onJumpToCommit).toHaveBeenCalledTimes(1);
 			expect(onJumpToCommit).toHaveBeenCalledWith(COMMIT_A);
@@ -921,12 +916,12 @@ describe("ReviewPanel", () => {
 				resolutions: [resolvable("c1")],
 			});
 			render(ReviewPanel, { props: panelProps() });
-			await flush();
+			await repliesShown();
 
 			await fireEvent.click(
 				screen.getByRole("button", { name: commits[0].short_oid }),
 			);
-			await flush();
+			await repliesShown();
 
 			expect(host.clipboard.text).toBe(COMMIT_A);
 		});
@@ -948,7 +943,7 @@ describe("ReviewPanel", () => {
 				],
 			});
 			const { container } = render(ReviewPanel, { props: panelProps() });
-			await flush();
+			await repliesShown();
 
 			const order = Array.from(
 				container.querySelectorAll(".comment-card-text"),
@@ -984,7 +979,7 @@ describe("ReviewPanel", () => {
 				resolutions: [resolvable("c1")],
 			});
 			const { container } = render(ReviewPanel, { props: panelProps() });
-			await flush();
+			await repliesShown();
 
 			const addedRow = screen
 				.getByText("const added = 1;")
@@ -1021,7 +1016,7 @@ describe("ReviewPanel", () => {
 					resolutions: [orphan(thread.id, reason)],
 				});
 				render(ReviewPanel, { props: panelProps() });
-				await flush();
+				await repliesShown();
 
 				expect(screen.getByText(label)).toBeVisible();
 			},
@@ -1072,7 +1067,7 @@ describe("ReviewPanel", () => {
 				],
 				threadFilter: SETTLED,
 			});
-			await flush();
+			await repliesShown();
 			const panel = screen.getByRole("region", { name: "Review threads" });
 			panel.focus();
 			await fireEvent.keyDown(panel, { key: "/" });
@@ -1105,7 +1100,7 @@ describe("ReviewPanel", () => {
 				comments: [OPEN, current, DONE],
 				threadFilter: NEEDS_ME,
 			});
-			await flush();
+			await repliesShown();
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Filter threads" }),
 			);
@@ -1128,10 +1123,10 @@ describe("ReviewPanel", () => {
 
 		it("copies the doc of every thread the panel shows", async () => {
 			renderCopy({ comments: [OPEN, DONE] });
-			await flush();
+			await repliesShown();
 
 			await fireEvent.click(getCopyButton());
-			await flush();
+			await repliesShown();
 
 			expect(host.sent("generate_review_doc")[0]).toEqual({
 				path: "/repo",
@@ -1143,10 +1138,10 @@ describe("ReviewPanel", () => {
 
 		it("says how many threads it copied", async () => {
 			renderCopy({ comments: [OPEN, DONE] });
-			await flush();
+			await repliesShown();
 
 			await fireEvent.click(getCopyButton());
-			await flush();
+			await repliesShown();
 
 			expect(successesShown()).toEqual([
 				`Copied 2 threads from ${ACTIVE_REVIEW} as an agent prompt`,
@@ -1156,10 +1151,10 @@ describe("ReviewPanel", () => {
 		describe("when the filter hides some threads", () => {
 			it("leaves the hidden threads out", async () => {
 				renderCopy({ comments: [OPEN, DONE], threadFilter: NEEDS_ME });
-				await flush();
+				await repliesShown();
 
 				await fireEvent.click(getCopyButton());
-				await flush();
+				await repliesShown();
 
 				expect(host.sent("generate_review_doc")[0]).toMatchObject({
 					threadIds: ["c1"],
@@ -1168,10 +1163,10 @@ describe("ReviewPanel", () => {
 
 			it("copies a view of settled threads alone", async () => {
 				renderCopy({ comments: [OPEN, DONE], threadFilter: SETTLED });
-				await flush();
+				await repliesShown();
 
 				await fireEvent.click(getCopyButton());
-				await flush();
+				await repliesShown();
 
 				expect(host.sent("generate_review_doc")[0]).toMatchObject({
 					threadIds: ["c2"],
@@ -1180,7 +1175,7 @@ describe("ReviewPanel", () => {
 
 			it("is disabled while the view shows no thread", async () => {
 				renderCopy({ comments: [OPEN], threadFilter: SETTLED });
-				await flush();
+				await repliesShown();
 
 				expect(getCopyButton()).toBeDisabled();
 				expect(getCopyButton()).toHaveAttribute(
@@ -1193,10 +1188,10 @@ describe("ReviewPanel", () => {
 		it("says why the clipboard refused the copy", async () => {
 			host.clipboard.refuseWrites("plugin disabled");
 			renderCopy();
-			await flush();
+			await repliesShown();
 
 			await fireEvent.click(getCopyButton());
-			await flush();
+			await repliesShown();
 
 			expect(failuresShown()).toEqual(["Failed to copy: plugin disabled"]);
 			expect(successesShown()).toEqual([]);
@@ -1208,10 +1203,10 @@ describe("ReviewPanel", () => {
 				code: "no_threads",
 				message: "No comments to include",
 			});
-			await flush();
+			await repliesShown();
 
 			await fireEvent.click(getCopyButton());
-			await flush();
+			await repliesShown();
 
 			expect(failuresShown()).toEqual([
 				"Failed to copy: No comments to include",
@@ -1234,7 +1229,7 @@ describe("Send", () => {
 
 	async function openPopover() {
 		await fireEvent.click(screen.getByRole("button", { name: "Send 1" }));
-		await flush();
+		await repliesShown();
 		return screen.getByRole("dialog", { name: `Send ${ACTIVE_REVIEW}?` });
 	}
 
@@ -1246,14 +1241,14 @@ describe("Send", () => {
 		});
 		render(ReviewPanel, { props: panelProps() });
 
-		await flush();
+		await repliesShown();
 
 		expect(screen.getByRole("button", { name: "Send 3" })).toBeInTheDocument();
 	});
 
 	it("asks before sending, and says what sending does", async () => {
 		renderWithSession();
-		await flush();
+		await repliesShown();
 
 		const popover = await openPopover();
 
@@ -1265,13 +1260,13 @@ describe("Send", () => {
 
 	it("sends the shown review's batch from the popover", async () => {
 		renderWithSession();
-		await flush();
+		await repliesShown();
 		const popover = await openPopover();
 
 		await fireEvent.click(
 			within(popover).getByRole("button", { name: "Send" }),
 		);
-		await flush();
+		await repliesShown();
 
 		expect(host.sent("send_review")[0]).toEqual({
 			path: "/repo",
@@ -1293,11 +1288,11 @@ describe("Send", () => {
 		],
 	])("closes without sending on %s", async (_, dismiss) => {
 		renderWithSession();
-		await flush();
+		await repliesShown();
 		const popover = await openPopover();
 
 		await dismiss(popover);
-		await flush();
+		await repliesShown();
 
 		expect(screen.queryByRole("dialog")).toBeNull();
 		expect(host.commands).not.toContain("send_review");
@@ -1310,7 +1305,7 @@ describe("Send", () => {
 			reviews: [aReview({ thread_count: 1, pending_count: 0 })],
 		});
 		render(ReviewPanel, { props: panelProps() });
-		await flush();
+		await repliesShown();
 
 		expect(screen.queryByRole("button", { name: /^Send/ })).toBeNull();
 	});
@@ -1321,13 +1316,13 @@ describe("Send", () => {
 			message: "No active review session",
 		});
 		renderWithSession();
-		await flush();
+		await repliesShown();
 		const popover = await openPopover();
 
 		await fireEvent.click(
 			within(popover).getByRole("button", { name: "Send" }),
 		);
-		await flush();
+		await repliesShown();
 
 		expect(failuresShown()).toEqual([
 			"Failed to send review: No active review session",
@@ -1369,10 +1364,10 @@ describe("the shown review", () => {
 			},
 		});
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		await reviewComments.select(READY.id);
-		await flush();
+		await repliesShown();
 
 		expect(screen.getByText("on the other review")).toBeInTheDocument();
 		expect(screen.queryByText("on the active review")).toBeNull();
@@ -1392,7 +1387,7 @@ describe("empty states", () => {
 	it("explains reviews and how to comment when the repository has none", async () => {
 		installReads({ reviews: [], activeReviewId: null });
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		expect(
 			screen.getByRole("heading", { name: "No reviews in this repository" }),
@@ -1411,7 +1406,7 @@ describe("empty states", () => {
 	it("says an agent reads a comment as soon as it is added", async () => {
 		installReads({ reviews: [], activeReviewId: null });
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		expect(
 			screen.getByText(/An agent reads each comment .* as soon as you add it/),
@@ -1422,7 +1417,7 @@ describe("empty states", () => {
 	it("starts a review from the empty repository", async () => {
 		installReads({ reviews: [], activeReviewId: null });
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		const empty = screen.getByRole("region", {
 			name: "No reviews in this repository",
@@ -1440,7 +1435,7 @@ describe("empty states", () => {
 	it("starts one review for a double click on New review", async () => {
 		installReads({ reviews: [], activeReviewId: null });
 		renderPanel();
-		await flush();
+		await repliesShown();
 		const create = within(
 			screen.getByRole("region", { name: "No reviews in this repository" }),
 		).getByRole("button", { name: "New review" });
@@ -1454,7 +1449,7 @@ describe("empty states", () => {
 	it("draws no thread tally for a review without threads", async () => {
 		installReads({ commits, comments: [] });
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		expect(
 			screen.queryByRole("list", { name: "Show threads by state" }),
@@ -1464,7 +1459,7 @@ describe("empty states", () => {
 	it("says the active review is empty and that new comments land in it", async () => {
 		installReads({ commits, comments: [] });
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		expect(
 			screen.getByRole("heading", { name: "This review is active and empty" }),
@@ -1479,7 +1474,7 @@ describe("empty states", () => {
 	it("says the agent reads an empty review's comments once they are sent", async () => {
 		installReads({ commits, comments: [] });
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		expect(
 			screen.getByText(
@@ -1492,10 +1487,10 @@ describe("empty states", () => {
 		const other = aReview({ id: "OTHER001", title: "Other review" });
 		installReads({ reviews: [aReview(), other], comments: [] });
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		await reviewComments.select(other.id);
-		await flush();
+		await repliesShown();
 
 		expect(
 			screen.getByRole("heading", { name: "No comments in this review" }),
@@ -1512,9 +1507,9 @@ describe("empty states", () => {
 			installReads({ reviews: [aReview(), other], comments: [] });
 			reviewComments.seed({ shownReadState: readState });
 			renderPanel();
-			await flush();
+			await repliesShown();
 			await reviewComments.select(other.id);
-			await flush();
+			await repliesShown();
 		}
 
 		it("says the review is being read rather than empty", async () => {
@@ -1534,12 +1529,12 @@ describe("empty states", () => {
 				comments: [commitLevelComment("old", COMMIT_A, "Old review note")],
 			});
 			renderPanel();
-			await flush();
+			await repliesShown();
 			expect(screen.getByText("Old review note")).toBeInTheDocument();
 
 			reviewComments.seed({ shownReadState: "pending" });
 			await reviewComments.select(other.id);
-			await flush();
+			await repliesShown();
 
 			expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
 			expect(screen.getByRole("status")).toHaveTextContent(
@@ -1575,7 +1570,7 @@ describe("empty states", () => {
 			});
 
 			await fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-			await flush();
+			await repliesShown();
 
 			expect(screen.getByText("read at last")).toBeInTheDocument();
 		});
@@ -1587,7 +1582,7 @@ describe("empty states", () => {
 			reviewComments.seed({ shownReadState: readState });
 			await reviewComments.refresh();
 			renderPanel();
-			await flush();
+			await repliesShown();
 		}
 
 		it("says the reviews are being read rather than absent", async () => {
@@ -1612,7 +1607,7 @@ describe("empty states", () => {
 			reviewComments.seed({ shownReadState: "pending" });
 			await reviewComments.refresh();
 			renderPanel();
-			await flush();
+			await repliesShown();
 
 			expect(screen.getByRole("status")).toHaveTextContent(
 				"Reading this repository's reviews…",
@@ -1628,7 +1623,7 @@ describe("empty states", () => {
 			reviewComments.seed({ shownReadState: "failed" });
 			await reviewComments.refresh();
 			renderPanel();
-			await flush();
+			await repliesShown();
 
 			expect(screen.getByRole("alert")).toHaveTextContent(
 				"This repository's review store could not be read.",
@@ -1656,7 +1651,7 @@ describe("empty states", () => {
 			comments: [],
 		});
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		expect(
 			screen.getByRole("heading", { name: "No review is active" }),
@@ -1674,10 +1669,10 @@ describe("empty states", () => {
 		});
 		installReads({ reviews: [aReview(), archived], comments: [] });
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		await reviewComments.select(archived.id);
-		await flush();
+		await repliesShown();
 
 		expect(
 			screen.getByText(/Unarchive it to collect new comments here/),
@@ -1691,7 +1686,7 @@ describe("empty states", () => {
 		});
 		const onthreadfilterchange = vi.fn();
 		renderPanel(onthreadfilterchange, SETTLED);
-		await flush();
+		await repliesShown();
 
 		await fireEvent.click(screen.getByRole("button", { name: "Show all" }));
 
@@ -1744,7 +1739,7 @@ describe("header", () => {
 			reviews: [aReview({ title: "Watcher review", state: "open" })],
 		});
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
 			"Watcher review",
@@ -1760,7 +1755,7 @@ describe("header", () => {
 			reviews: [aReview({ title: `Review 2026-08-12 · ${ACTIVE_REVIEW}` })],
 		});
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
 			/^Review 2026-08-12$/,
@@ -1772,7 +1767,7 @@ describe("header", () => {
 		async function openTitleEditor() {
 			installReads({ commits, comments: THREADS });
 			renderPanel();
-			await flush();
+			await repliesShown();
 			await fireEvent.click(
 				screen.getByRole("button", { name: aReview().title }),
 			);
@@ -1801,7 +1796,7 @@ describe("header", () => {
 
 			await fireEvent.input(field, { target: { value: "Renamed" } });
 			await fireEvent.keyDown(field, { key: "Enter" });
-			await flush();
+			await repliesShown();
 
 			expect(host.sent("rename_review")[0]).toEqual({
 				path: "/repo",
@@ -1815,7 +1810,7 @@ describe("header", () => {
 
 			await fireEvent.input(field, { target: { value: "Renamed" } });
 			await fireEvent.keyDown(field, { key: "Escape" });
-			await flush();
+			await repliesShown();
 
 			expect(host.commands).not.toContain("rename_review");
 			expect(
@@ -1838,7 +1833,7 @@ describe("header", () => {
 		it("counts the shown review's threads in each state it holds", async () => {
 			installReads({ commits, comments: THREADS });
 			renderPanel();
-			await flush();
+			await repliesShown();
 
 			expect(toggle("Open")).toHaveTextContent("2");
 			expect(toggle("Addressed")).toHaveTextContent("1");
@@ -1852,7 +1847,7 @@ describe("header", () => {
 		it("presses every toggle while every thread shows", async () => {
 			installReads({ commits, comments: THREADS });
 			renderPanel();
-			await flush();
+			await repliesShown();
 
 			for (const name of ["Open", "Addressed", "Done", "Stale"]) {
 				expect(toggle(name)).toHaveAttribute("aria-pressed", "true");
@@ -1862,7 +1857,7 @@ describe("header", () => {
 		it("releases the toggle of a state the filter hides", async () => {
 			installReads({ commits, comments: THREADS });
 			renderPanel({ threadFilter: NEEDS_ME });
-			await flush();
+			await repliesShown();
 
 			expect(toggle("Done")).toHaveAttribute("aria-pressed", "false");
 			expect(toggle("Open")).toHaveAttribute("aria-pressed", "true");
@@ -1872,7 +1867,7 @@ describe("header", () => {
 			const onthreadfilterchange = vi.fn();
 			installReads({ commits, comments: THREADS });
 			renderPanel({ onthreadfilterchange });
-			await flush();
+			await repliesShown();
 
 			await fireEvent.click(toggle("Done"));
 
@@ -1886,7 +1881,7 @@ describe("header", () => {
 			const onthreadfilterchange = vi.fn();
 			installReads({ commits, comments: THREADS });
 			renderPanel({ onthreadfilterchange });
-			await flush();
+			await repliesShown();
 
 			await fireEvent.click(toggle("Stale"));
 
@@ -1900,7 +1895,7 @@ describe("header", () => {
 			vi.useFakeTimers();
 			installReads({ commits, comments: THREADS });
 			renderPanel({ threadFilter: NEEDS_ME });
-			await flush();
+			await repliesShown();
 
 			await fireEvent.mouseEnter(toggle("Done"));
 			vi.advanceTimersByTime(SHOW_DELAY_MS);
@@ -1914,7 +1909,7 @@ describe("header", () => {
 	it("says the review is active and not yet visible to the agent", async () => {
 		installReads({ commits, comments: THREADS });
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		expect(header()).toHaveTextContent("Active");
 		expect(header()).toHaveTextContent("Not visible to the agent");
@@ -1929,16 +1924,16 @@ describe("header", () => {
 				reviews: [aReview({ thread_count: 4 }), OTHER],
 			});
 			renderPanel();
-			await flush();
+			await repliesShown();
 			await reviewComments.select(OTHER.id);
-			await flush();
+			await repliesShown();
 		}
 
 		it("archives it from its header", async () => {
 			await showOther();
 
 			await fireEvent.click(screen.getByRole("button", { name: "Archive" }));
-			await flush();
+			await repliesShown();
 
 			expect(host.sent("archive_review")[0]).toEqual({
 				path: "/repo",
@@ -1956,9 +1951,9 @@ describe("header", () => {
 				],
 			});
 			renderPanel();
-			await flush();
+			await repliesShown();
 			await reviewComments.select(OTHER.id);
-			await flush();
+			await repliesShown();
 		}
 
 		it("says it is archived and offers no way to make it active", async () => {
@@ -1973,7 +1968,7 @@ describe("header", () => {
 			await showArchived();
 
 			await fireEvent.click(screen.getByRole("button", { name: "Unarchive" }));
-			await flush();
+			await repliesShown();
 
 			expect(host.sent("unarchive_review")[0]).toEqual({
 				path: "/repo",
@@ -1991,7 +1986,7 @@ describe("header", () => {
 			await showArchived({ pending_count: 1 });
 
 			await fireEvent.click(screen.getByRole("button", { name: "Send 1" }));
-			await flush();
+			await repliesShown();
 
 			expect(
 				screen.getByRole("dialog", { name: `Send ${OTHER.id}?` }),
@@ -2006,7 +2001,7 @@ describe("header", () => {
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Make active" }),
 			);
-			await flush();
+			await repliesShown();
 
 			expect(host.sent("set_active_review")[0]).toEqual({
 				path: "/repo",
@@ -2046,7 +2041,7 @@ describe("header", () => {
 		it("counts the threads each preset shows", async () => {
 			installReads({ commits, comments: THREADS });
 			renderPanel();
-			await flush();
+			await repliesShown();
 
 			expect(preset("All")).toHaveTextContent("4");
 			expect(preset("Needs me")).toHaveTextContent("3");
@@ -2056,7 +2051,7 @@ describe("header", () => {
 		it("presses the preset whose threads show", async () => {
 			installReads({ commits, comments: THREADS });
 			renderPanel({ threadFilter: NEEDS_ME });
-			await flush();
+			await repliesShown();
 
 			expect(preset("Needs me")).toHaveAttribute("aria-pressed", "true");
 			expect(preset("All")).toHaveAttribute("aria-pressed", "false");
@@ -2065,7 +2060,7 @@ describe("header", () => {
 		it("presses no preset for a mix of states none holds", async () => {
 			installReads({ commits, comments: THREADS });
 			renderPanel({ threadFilter: { states: ["open", "done"], stale: true } });
-			await flush();
+			await repliesShown();
 
 			for (const label of ["All", "Needs me", "Settled"]) {
 				expect(preset(label)).toHaveAttribute("aria-pressed", "false");
@@ -2076,7 +2071,7 @@ describe("header", () => {
 			const onthreadfilterchange = vi.fn();
 			installReads({ commits, comments: THREADS });
 			renderPanel({ onthreadfilterchange });
-			await flush();
+			await repliesShown();
 
 			await fireEvent.click(preset("Settled"));
 
@@ -2088,7 +2083,7 @@ describe("header", () => {
 		it("says how many threads it hides", async () => {
 			installReads({ commits, comments: THREADS });
 			renderPanel({ threadFilter: NEEDS_ME });
-			await flush();
+			await repliesShown();
 
 			expect(screen.getByText(/1 thread\s+hidden\./)).toBeVisible();
 		});
@@ -2097,7 +2092,7 @@ describe("header", () => {
 			const onthreadfilterchange = vi.fn();
 			installReads({ commits, comments: THREADS });
 			renderPanel({ threadFilter: NEEDS_ME, onthreadfilterchange });
-			await flush();
+			await repliesShown();
 
 			await fireEvent.click(screen.getByRole("button", { name: "Show all" }));
 
@@ -2107,7 +2102,7 @@ describe("header", () => {
 		it("says nothing is hidden while every thread shows", async () => {
 			installReads({ commits, comments: THREADS });
 			renderPanel();
-			await flush();
+			await repliesShown();
 
 			expect(screen.queryByText(/hidden\./)).toBeNull();
 		});
@@ -2121,7 +2116,7 @@ describe("header", () => {
 				],
 			});
 			renderPanel({ threadFilter: NEEDS_ME });
-			await flush();
+			await repliesShown();
 
 			expect(screen.getByText("bbbbbbb")).not.toBeVisible();
 		});
@@ -2135,7 +2130,7 @@ describe("header", () => {
 				],
 			});
 			renderPanel({ threadFilter: NEEDS_ME });
-			await flush();
+			await repliesShown();
 
 			expect(screen.getByText("1 commit · 1 thread")).toBeVisible();
 		});
@@ -2144,7 +2139,7 @@ describe("header", () => {
 	it("names no review when the repo has none", async () => {
 		installReads({ reviews: [], activeReviewId: null });
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
 		expect(
@@ -2165,7 +2160,7 @@ describe("read failures", () => {
 		reviewComments.seed({ lastError: "Repository is not open" });
 		await reviewComments.refresh();
 		render(ReviewPanel, { props: panelProps() });
-		await flush();
+		await repliesShown();
 
 		expect(failuresShown()).toEqual([READ_FAILURE]);
 	});
@@ -2173,7 +2168,7 @@ describe("read failures", () => {
 	it("says nothing when the owner reports no failure", async () => {
 		installReads({ commits, comments: [] });
 		render(ReviewPanel, { props: panelProps() });
-		await flush();
+		await repliesShown();
 
 		expect(toasts.items).toEqual([]);
 	});
@@ -2187,15 +2182,15 @@ describe("read failures", () => {
 		reviewComments.seed({ lastError: "Repository is not open" });
 		await reviewComments.refresh();
 		render(ReviewPanel, { props: panelProps() });
-		await flush();
+		await repliesShown();
 
 		const told = failuresShown();
 		dismissToast(toasts.items[0].id);
 
 		await reviewComments.refresh();
-		await flush();
+		await repliesShown();
 		await reviewComments.refresh();
-		await flush();
+		await repliesShown();
 
 		expect(told).toEqual([READ_FAILURE]);
 		expect(failuresShown()).toEqual([]);
@@ -2208,16 +2203,16 @@ describe("read failures", () => {
 		reviewComments.seed({ lastError: "Repository is not open" });
 		await reviewComments.refresh();
 		render(ReviewPanel, { props: panelProps() });
-		await flush();
+		await repliesShown();
 		dismissToast(toasts.items[0].id);
 
 		reviewComments.seed({ lastError: null });
 		await reviewComments.refresh();
-		await flush();
+		await repliesShown();
 
 		reviewComments.seed({ lastError: "Repository is not open" });
 		await reviewComments.refresh();
-		await flush();
+		await repliesShown();
 
 		expect(failuresShown()).toEqual([READ_FAILURE]);
 	});
@@ -2236,7 +2231,7 @@ describe("remount", () => {
 			resolutions: [resolvable("c1")],
 		});
 		const first = render(ReviewPanel, { props: panelProps() });
-		await flush();
+		await repliesShown();
 		expect(screen.getByText("first commit")).toBeInTheDocument();
 		first.unmount();
 
@@ -2254,7 +2249,7 @@ describe("remount", () => {
 		const refreshesBefore = reviewComments.refreshCount;
 
 		render(ReviewPanel, { props: panelProps() });
-		await flush();
+		await repliesShown();
 
 		expect(screen.getByText("amended commit")).toBeInTheDocument();
 		expect(screen.queryByText("first commit")).toBeNull();
@@ -2275,7 +2270,7 @@ describe("multi-tab coordination", () => {
 			resolutions: [resolvable("c1")],
 		});
 		render(ReviewPanel, { props: panelProps() });
-		await flush();
+		await repliesShown();
 
 		// Initial warm render: comment visible, Send button visible.
 		expect(screen.getByText("tab-A note")).toBeInTheDocument();
@@ -2290,7 +2285,7 @@ describe("multi-tab coordination", () => {
 			activeReviewId: null,
 		});
 		await reviewComments.refresh();
-		await flush();
+		await repliesShown();
 
 		// Cold empty state now visible; warm copy and prior comment gone; Send
 		// button hidden (no active review → the {#if} gate hides it).
@@ -2314,7 +2309,7 @@ describe("comment on a file", () => {
 
 	it("offers the entry point in the panel header", async () => {
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		expect(
 			screen.getByRole("button", { name: /Comment on a file/ }),
@@ -2323,7 +2318,7 @@ describe("comment on a file", () => {
 
 	it("asks the host to open the finder", async () => {
 		const oncommentonfile = renderPanel();
-		await flush();
+		await repliesShown();
 
 		await fireEvent.click(
 			screen.getByRole("button", { name: /Comment on a file/ }),
@@ -2334,7 +2329,7 @@ describe("comment on a file", () => {
 
 	it("offers the entry point with no comment yet, unlike Copy", async () => {
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		expect(
 			screen.getByRole("button", { name: /Comment on a file/ }),
@@ -2382,7 +2377,7 @@ describe("ReviewPanel branch sections", () => {
 			],
 		});
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		const sections = screen.getAllByRole("region", { name: /^Branch / });
 
@@ -2408,7 +2403,7 @@ describe("ReviewPanel branch sections", () => {
 			],
 		});
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		const section = screen.getByRole("region", { name: "Branch main" });
 
@@ -2421,7 +2416,7 @@ describe("ReviewPanel branch sections", () => {
 	it("puts a commit the graph does not draw under Not on any branch", async () => {
 		installReads({ commits: [aSessionCommit({ oid: COMMIT_A })] });
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		const section = screen.getByRole("region", { name: "Not on any branch" });
 
@@ -2441,7 +2436,7 @@ describe("ReviewPanel branch sections", () => {
 			],
 		});
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		const commit = screen.getByRole("listitem", { name: "Commit aaaaaaa" });
 
@@ -2469,7 +2464,7 @@ describe("ReviewPanel branch sections", () => {
 			resolutions: [resolvable("late"), resolvable("early")],
 		});
 		renderPanel({ onJump });
-		await flush();
+		await repliesShown();
 
 		const heading = screen.getByRole("button", { name: "Open src/main.ts" });
 		expect(heading).toHaveTextContent("main.ts src");
@@ -2488,7 +2483,7 @@ describe("ReviewPanel branch sections", () => {
 			context: new Map([[FILE_LABEL_STYLE, { current: "full-path" }]]),
 			props: panelProps(),
 		});
-		await flush();
+		await repliesShown();
 
 		expect(
 			screen.getByRole("button", { name: "Open src/main.ts" }),
@@ -2502,7 +2497,7 @@ describe("ReviewPanel branch sections", () => {
 			resolutions: [resolvable("c1")],
 		});
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		expect(
 			screen.getByRole("button", { name: "Lines 10–12" }),
@@ -2518,7 +2513,7 @@ describe("ReviewPanel branch sections", () => {
 			resolutions: [orphan("c1", "CommitGone")],
 		});
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		const commit = screen.getByRole("listitem", { name: "Commit aaaaaaa" });
 
@@ -2536,7 +2531,7 @@ describe("ReviewPanel branch sections", () => {
 			resolutions: [resolvable("cf")],
 		});
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		const section = screen.getByRole("region", { name: "Branch main" });
 
@@ -2552,7 +2547,7 @@ describe("ReviewPanel branch sections", () => {
 			resolutions: [resolvable("cf")],
 		});
 		renderPanel({ onopenfile: (path) => opened.push(path) });
-		await flush();
+		await repliesShown();
 
 		await fireEvent.click(
 			screen.getByRole("button", { name: "Open src/untouched.ts" }),
@@ -2576,7 +2571,7 @@ describe("ReviewPanel branch sections", () => {
 			});
 			const { container } = renderPanel();
 			container.style.setProperty("--bar-h", "32px");
-			await flush();
+			await repliesShown();
 
 			expect(fileBarOf("src/main.ts")).toHaveStyle({
 				position: "sticky",
@@ -2592,7 +2587,7 @@ describe("ReviewPanel branch sections", () => {
 			});
 			const { container } = renderPanel();
 			container.style.setProperty("--bar-h", "32px");
-			await flush();
+			await repliesShown();
 
 			expect(container.querySelector(".review-body")).toHaveStyle({
 				"scroll-padding-top": "96px",
@@ -2630,7 +2625,7 @@ describe("ReviewPanel branch sections", () => {
 		it("folds a commit's threads and notes away under its bar", async () => {
 			twoCommitsWithThreads();
 			renderPanel();
-			await flush();
+			await repliesShown();
 
 			await fireEvent.click(
 				within(commit("aaaaaaa")).getByRole("button", {
@@ -2646,7 +2641,7 @@ describe("ReviewPanel branch sections", () => {
 		it("unfolds a folded commit from its bar", async () => {
 			twoCommitsWithThreads();
 			renderPanel();
-			await flush();
+			await repliesShown();
 			const bar = within(commit("aaaaaaa"));
 			await fireEvent.click(
 				bar.getByRole("button", { name: "Collapse commit" }),
@@ -2660,7 +2655,7 @@ describe("ReviewPanel branch sections", () => {
 		it("folds a file's threads away under its bar, leaving the commit's notes", async () => {
 			twoCommitsWithThreads();
 			renderPanel();
-			await flush();
+			await repliesShown();
 
 			await fireEvent.click(
 				within(commit("aaaaaaa")).getByRole("button", {
@@ -2690,7 +2685,7 @@ describe("ReviewPanel branch sections", () => {
 			});
 
 			renderPanel();
-			await flush();
+			await repliesShown();
 
 			expect(
 				within(commit("aaaaaaa")).getByRole("button", {
@@ -2710,7 +2705,7 @@ describe("ReviewPanel branch sections", () => {
 			});
 
 			renderPanel();
-			await flush();
+			await repliesShown();
 
 			expect(screen.getByText("a note on the first")).toBeVisible();
 		});
@@ -2725,7 +2720,7 @@ describe("ReviewPanel branch sections", () => {
 			});
 
 			renderPanel();
-			await flush();
+			await repliesShown();
 
 			expect(
 				within(commit("aaaaaaa")).getByRole("button", {
@@ -2742,7 +2737,7 @@ describe("ReviewPanel branch sections", () => {
 				],
 			});
 			renderPanel();
-			await flush();
+			await repliesShown();
 
 			await fireEvent.click(
 				within(commit("aaaaaaa")).getByRole("button", {
@@ -2760,13 +2755,13 @@ describe("ReviewPanel branch sections", () => {
 				comments: [note],
 			});
 			renderPanel();
-			await flush();
+			await repliesShown();
 
 			installReads({
 				commits: [aSessionCommit({ oid: COMMIT_A, lane_ref: main })],
 				comments: [done(note)],
 			});
-			await flush();
+			await repliesShown();
 
 			expect(
 				within(commit("aaaaaaa")).getByRole("button", {
@@ -2782,13 +2777,13 @@ describe("ReviewPanel branch sections", () => {
 				comments: [done(note)],
 			});
 			renderPanel();
-			await flush();
+			await repliesShown();
 
 			installReads({
 				commits: [aSessionCommit({ oid: COMMIT_A, lane_ref: main })],
 				comments: [note],
 			});
-			await flush();
+			await repliesShown();
 
 			expect(screen.getByText("a note on the first")).toBeVisible();
 		});
@@ -2796,7 +2791,7 @@ describe("ReviewPanel branch sections", () => {
 		it("passes J and K over the threads a folded commit hides", async () => {
 			twoCommitsWithThreads();
 			renderPanel();
-			await flush();
+			await repliesShown();
 			await fireEvent.click(
 				within(commit("aaaaaaa")).getByRole("button", {
 					name: "Collapse commit",
@@ -2804,7 +2799,7 @@ describe("ReviewPanel branch sections", () => {
 			);
 
 			await fireEvent.keyDown(window, { key: "j" });
-			await flush();
+			await repliesShown();
 
 			expect(
 				document.querySelector("article[aria-current='true']"),
@@ -2819,9 +2814,9 @@ describe("ReviewPanel branch sections", () => {
 				reviews: [aReview({ title: "Pass one" })],
 			});
 			renderPanel();
-			await flush();
+			await repliesShown();
 			await fireEvent.click(screen.getByRole("button", { name: "Add note" }));
-			await flush();
+			await repliesShown();
 		}
 
 		it("names the commit and the review the note lands in", async () => {
@@ -2842,7 +2837,7 @@ describe("ReviewPanel branch sections", () => {
 			await fireEvent.input(field, { target: { value: "ship it" } });
 
 			await fireEvent.keyDown(field, { key: "Enter", metaKey: true });
-			await flush();
+			await repliesShown();
 
 			expect(host.sent("add_commit_thread")[0]).toEqual({
 				path: "/repo",
@@ -2859,7 +2854,7 @@ describe("ReviewPanel branch sections", () => {
 				screen.getByPlaceholderText("Whole-commit note… Markdown supported"),
 				{ key: "Escape" },
 			);
-			await flush();
+			await repliesShown();
 
 			expect(screen.queryByText("Note on aaaaaaa")).not.toBeInTheDocument();
 		});
@@ -2896,7 +2891,7 @@ describe("ReviewPanel keyboard", () => {
 
 	async function press(key: string) {
 		await fireEvent.keyDown(window, { key });
-		await flush();
+		await repliesShown();
 	}
 
 	function focusedThread(): HTMLElement | null {
@@ -2906,7 +2901,7 @@ describe("ReviewPanel keyboard", () => {
 	it("moves through the threads in the order the panel shows them with J and K", async () => {
 		await aCommitWithANoteAndALineThread();
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		await press("j");
 		const first = focusedThread()?.textContent;
@@ -2924,7 +2919,7 @@ describe("ReviewPanel keyboard", () => {
 	it("stays on the first thread when K is pressed at the top", async () => {
 		await aCommitWithANoteAndALineThread();
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		await press("j");
 		await press("j");
@@ -2936,7 +2931,7 @@ describe("ReviewPanel keyboard", () => {
 	it("focuses a thread the user clicks into", async () => {
 		await aCommitWithANoteAndALineThread();
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		await fireEvent.pointerDown(screen.getByText("on the lines"));
 
@@ -2946,7 +2941,7 @@ describe("ReviewPanel keyboard", () => {
 	it("marks the thread J moves to, so the keys show where they are", async () => {
 		await aCommitWithANoteAndALineThread();
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		await press("j");
 
@@ -2956,7 +2951,7 @@ describe("ReviewPanel keyboard", () => {
 	it("leaves a thread the pointer pressed unmarked, since the pointer shows where it is", async () => {
 		await aCommitWithANoteAndALineThread();
 		renderPanel();
-		await flush();
+		await repliesShown();
 		await press("j");
 
 		await fireEvent.pointerDown(screen.getByText("on the lines"));
@@ -2967,7 +2962,7 @@ describe("ReviewPanel keyboard", () => {
 	it("marks the thread again once J moves on from a pressed one", async () => {
 		await aCommitWithANoteAndALineThread();
 		renderPanel();
-		await flush();
+		await repliesShown();
 		await fireEvent.pointerDown(screen.getByText("on the commit"));
 
 		await press("j");
@@ -2978,7 +2973,7 @@ describe("ReviewPanel keyboard", () => {
 	it("marks the focused thread done with D", async () => {
 		await aCommitWithANoteAndALineThread();
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		await press("j");
 		await press("d");
@@ -2993,12 +2988,12 @@ describe("ReviewPanel keyboard", () => {
 	it("changes the state once while D is held", async () => {
 		await aCommitWithANoteAndALineThread();
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		await press("j");
 		await press("d");
 		await fireEvent.keyDown(window, { key: "d", repeat: true });
-		await flush();
+		await repliesShown();
 
 		expect(host.sent("set_thread_state")).toHaveLength(1);
 	});
@@ -3022,7 +3017,7 @@ describe("ReviewPanel keyboard", () => {
 					threadFilter: NEEDS_ME,
 				}),
 			});
-			await flush();
+			await repliesShown();
 			for (let pressed = 0; pressed < presses; pressed++) await press("j");
 			const settled = focusedThread()?.dataset.threadId;
 			reviewComments.seed({
@@ -3031,7 +3026,7 @@ describe("ReviewPanel keyboard", () => {
 				),
 			});
 			await reviewComments.refresh();
-			await flush();
+			await repliesShown();
 		}
 
 		it("moves the cursor to the thread that took its place", async () => {
@@ -3058,7 +3053,7 @@ describe("ReviewPanel keyboard", () => {
 	it("dismisses the focused thread with X", async () => {
 		await aCommitWithANoteAndALineThread();
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		await press("j");
 		await press("x");
@@ -3083,7 +3078,7 @@ describe("ReviewPanel keyboard", () => {
 			],
 		});
 		renderPanel();
-		await flush();
+		await repliesShown();
 		await fireEvent.click(
 			screen.getByRole("button", { name: "Expand commit" }),
 		);
@@ -3102,7 +3097,7 @@ describe("ReviewPanel keyboard", () => {
 		await aCommitWithANoteAndALineThread();
 		const onJump = vi.fn();
 		renderPanel(onJump);
-		await flush();
+		await repliesShown();
 
 		await press("j");
 		await press("j");
@@ -3121,7 +3116,7 @@ describe("ReviewPanel keyboard", () => {
 		});
 		const onJump = vi.fn();
 		renderPanel(onJump);
-		await flush();
+		await repliesShown();
 
 		await press("j");
 		await press("Enter");
@@ -3138,7 +3133,7 @@ describe("ReviewPanel keyboard", () => {
 			resolutions: [resolvable("pinned")],
 		});
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		expect(screen.getByRole("button", { name: "Line 4" })).toBeEnabled();
 	});
@@ -3146,7 +3141,7 @@ describe("ReviewPanel keyboard", () => {
 	it("marks the thread containing the focused control done when D is pressed", async () => {
 		await aCommitWithANoteAndALineThread();
 		renderPanel();
-		await flush();
+		await repliesShown();
 		await press("j");
 		const line = screen
 			.getByText("on the lines")
@@ -3155,7 +3150,7 @@ describe("ReviewPanel keyboard", () => {
 		control.focus();
 
 		await fireEvent.keyDown(control, { key: "d" });
-		await flush();
+		await repliesShown();
 
 		expect(host.sent("set_thread_state")[0]).toEqual({
 			path: "/repo",
@@ -3168,7 +3163,7 @@ describe("ReviewPanel keyboard", () => {
 		await aCommitWithANoteAndALineThread();
 		const onJump = vi.fn();
 		renderPanel(onJump);
-		await flush();
+		await repliesShown();
 		await press("j");
 		const done = within(
 			screen.getByRole("article", { current: true }),
@@ -3176,7 +3171,7 @@ describe("ReviewPanel keyboard", () => {
 		done.focus();
 
 		await fireEvent.keyDown(done, { key: "j" });
-		await flush();
+		await repliesShown();
 		await press("Enter");
 
 		expect(document.activeElement).toBe(focusedThread());
@@ -3189,7 +3184,7 @@ describe("ReviewPanel keyboard", () => {
 		await aCommitWithANoteAndALineThread();
 		const onJump = vi.fn();
 		renderPanel(onJump);
-		await flush();
+		await repliesShown();
 		await press("j");
 		await press("j");
 		screen.getAllByRole("button", { name: "Mark done" })[0].focus();
@@ -3203,7 +3198,7 @@ describe("ReviewPanel keyboard", () => {
 		await aCommitWithANoteAndALineThread();
 		const onJump = vi.fn();
 		renderPanel(onJump);
-		await flush();
+		await repliesShown();
 		await press("j");
 		await press("j");
 		const cards = screen.getAllByRole("article");
@@ -3217,7 +3212,7 @@ describe("ReviewPanel keyboard", () => {
 	it("puts the cursor in the focused thread's reply box with R", async () => {
 		await aCommitWithANoteAndALineThread();
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		await press("j");
 		await press("r");
@@ -3233,7 +3228,7 @@ describe("ReviewPanel keyboard", () => {
 		async (text) => {
 			await aCommitWithANoteAndALineThread();
 			renderPanel();
-			await flush();
+			await repliesShown();
 			await press("j");
 			await press("r");
 			const card = screen.getByRole("article", { current: true });
@@ -3243,7 +3238,7 @@ describe("ReviewPanel keyboard", () => {
 				within(card).getByRole("button", { name: "Preview" }),
 			);
 			card.focus();
-			await flush();
+			await repliesShown();
 			expect(within(card).getByRole("button", { name: "Write" })).toBeVisible();
 
 			await press("r");
@@ -3257,7 +3252,7 @@ describe("ReviewPanel keyboard", () => {
 	it("returns focus to writing when R closes a preview containing the focused link", async () => {
 		await aCommitWithANoteAndALineThread();
 		renderPanel();
-		await flush();
+		await repliesShown();
 		await press("j");
 		await press("r");
 		const card = screen.getByRole("article", { current: true });
@@ -3276,7 +3271,7 @@ describe("ReviewPanel keyboard", () => {
 		link.focus();
 
 		await fireEvent.keyDown(link, { key: "r" });
-		await flush();
+		await repliesShown();
 
 		expect(field).toHaveFocus();
 		expect(field).toHaveValue("[docs](https://example.org)");
@@ -3295,7 +3290,7 @@ describe("ReviewPanel keyboard", () => {
 				],
 			});
 			renderPanel();
-			await flush();
+			await repliesShown();
 			await press("j");
 			const card = screen.getByRole("article", { current: true });
 			await fireEvent.click(within(card).getByRole("button", { name: editor }));
@@ -3322,7 +3317,7 @@ describe("ReviewPanel keyboard", () => {
 	it("opens the folded thread and focuses its reply with R", async () => {
 		await aCommitWithANoteAndALineThread();
 		renderPanel();
-		await flush();
+		await repliesShown();
 		await press("j");
 		const note = screen.getByRole("article", { current: true });
 		await fireEvent.click(
@@ -3338,7 +3333,7 @@ describe("ReviewPanel keyboard", () => {
 	it("leaves focus on the next control the user chooses after requesting a reply", async () => {
 		await aCommitWithANoteAndALineThread();
 		renderPanel();
-		await flush();
+		await repliesShown();
 		await press("j");
 		const card = screen.getByRole("article", { current: true });
 		await fireEvent.click(
@@ -3353,7 +3348,7 @@ describe("ReviewPanel keyboard", () => {
 			new KeyboardEvent("keydown", { bubbles: true, key: "r" }),
 		);
 		other.focus();
-		await flush();
+		await repliesShown();
 
 		expect(other).toHaveFocus();
 	});
@@ -3361,7 +3356,7 @@ describe("ReviewPanel keyboard", () => {
 	it("names the keys under the threads", async () => {
 		await aCommitWithANoteAndALineThread();
 		renderPanel();
-		await flush();
+		await repliesShown();
 
 		const legend = screen.getByRole("note", { name: "Keyboard shortcuts" });
 
@@ -3374,7 +3369,7 @@ describe("ReviewPanel keyboard", () => {
 	it("leaves the keys alone while its tab is hidden", async () => {
 		await aCommitWithANoteAndALineThread();
 		renderPanel(vi.fn(), false);
-		await flush();
+		await repliesShown();
 
 		await press("j");
 
@@ -3390,11 +3385,11 @@ describe("ReviewPanel keyboard", () => {
 		render(ReviewPanel, {
 			props: panelProps({ headBranch: "main", reviewList }),
 		});
-		await flush();
+		await repliesShown();
 		row.focus();
 
 		await fireEvent.keyDown(row, { key: "j" });
-		await flush();
+		await repliesShown();
 		reviewList.remove();
 
 		expect(focusedThread()).not.toBeNull();
@@ -3403,13 +3398,13 @@ describe("ReviewPanel keyboard", () => {
 	it("leaves the keys to a control outside the panel", async () => {
 		await aCommitWithANoteAndALineThread();
 		renderPanel();
-		await flush();
+		await repliesShown();
 		const elsewhere = document.createElement("button");
 		document.body.append(elsewhere);
 		elsewhere.focus();
 
 		await fireEvent.keyDown(elsewhere, { key: "j" });
-		await flush();
+		await repliesShown();
 		elsewhere.remove();
 
 		expect(focusedThread()).toBeNull();
@@ -3428,7 +3423,7 @@ describe("ReviewPanel keyboard", () => {
 			await aCommitWithANoteAndALineThread();
 
 			renderPanel();
-			await flush();
+			await repliesShown();
 			await press("j");
 
 			expect(focusedThread()).toHaveTextContent("on the commit");
@@ -3438,10 +3433,10 @@ describe("ReviewPanel keyboard", () => {
 			await aCommitWithANoteAndALineThread();
 			const props = panelProps({ headBranch: "main", shown: false });
 			const view = render(ReviewPanel, { props });
-			await flush();
+			await repliesShown();
 
 			await view.rerender({ ...props, shown: true });
-			await flush();
+			await repliesShown();
 			await press("j");
 
 			expect(focusedThread()).toHaveTextContent("on the commit");
@@ -3451,14 +3446,14 @@ describe("ReviewPanel keyboard", () => {
 			await aCommitWithANoteAndALineThread();
 			const props = panelProps({ headBranch: "main", shown: false });
 			const view = render(ReviewPanel, { props });
-			await flush();
+			await repliesShown();
 			const field = document.createElement("input");
 			document.body.append(field);
 			field.focus();
 			onTestFinished(() => field.remove());
 
 			await view.rerender({ ...props, shown: true });
-			await flush();
+			await repliesShown();
 
 			expect(document.activeElement).toBe(field);
 		});
@@ -3471,11 +3466,11 @@ describe("ReviewPanel keyboard", () => {
 			const view = render(ReviewPanel, {
 				props: { ...props, keysActive: false, tabActive: false },
 			});
-			await flush();
+			await repliesShown();
 			expect(document.activeElement).toBe(control);
 
 			await view.rerender(props);
-			await flush();
+			await repliesShown();
 
 			expect(document.activeElement).toBe(control);
 		});
@@ -3484,7 +3479,7 @@ describe("ReviewPanel keyboard", () => {
 			await aCommitWithANoteAndALineThread();
 			const props = panelProps({ headBranch: "main" });
 			const view = render(ReviewPanel, { props });
-			await flush();
+			await repliesShown();
 			await press("j");
 			await press("j");
 			await view.rerender({ keysActive: false, tabActive: false });
@@ -3509,7 +3504,7 @@ describe("ReviewPanel keyboard", () => {
 			await aCommitWithANoteAndALineThread();
 			const props = panelProps({ headBranch: "main" });
 			const view = render(ReviewPanel, { props });
-			await flush();
+			await repliesShown();
 			await press("j");
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Lines 10–12" }),
@@ -3519,7 +3514,7 @@ describe("ReviewPanel keyboard", () => {
 			closeDiff.remove();
 
 			await view.rerender({ ...props, shown: true });
-			await flush();
+			await repliesShown();
 
 			expect(document.activeElement).toHaveTextContent("on the lines");
 		});
@@ -3529,7 +3524,7 @@ describe("ReviewPanel keyboard", () => {
 		it("leaves the keys to the text", async () => {
 			await aCommitWithANoteAndALineThread();
 			renderPanel();
-			await flush();
+			await repliesShown();
 			await press("j");
 			const reply = within(focusedThread() as HTMLElement).getByRole(
 				"textbox",
@@ -3538,7 +3533,7 @@ describe("ReviewPanel keyboard", () => {
 			reply.focus();
 
 			await fireEvent.keyDown(reply, { key: "d" });
-			await flush();
+			await repliesShown();
 
 			expect(host.commands).not.toContain("set_thread_state");
 		});
@@ -3558,7 +3553,7 @@ describe("ReviewPanel keyboard", () => {
 				],
 			});
 			renderPanel();
-			await flush();
+			await repliesShown();
 
 			await press("j");
 			await press("x");

@@ -1,4 +1,3 @@
-import { setImmediate } from "node:timers/promises";
 import {
 	cleanup,
 	fireEvent,
@@ -6,7 +5,6 @@ import {
 	waitFor,
 	within,
 } from "@testing-library/svelte";
-import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import {
@@ -14,6 +12,7 @@ import {
 	restoreDomPolyfills,
 } from "../../tests/app/harness/dom.js";
 import { makeCommit, makeFile } from "../__tests__/helpers/factories.js";
+import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import { repoViewProps } from "../__tests__/helpers/repo-view-props.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import type { CommandName } from "../lib/invoke.js";
@@ -95,7 +94,7 @@ beforeEach(() => {
 afterEach(async () => {
 	cleanup();
 	host.releaseHeldPreferences();
-	await drainReplies();
+	await repliesShown();
 	_resetToasts();
 	host.dispose();
 	restoreDomPolyfills();
@@ -105,7 +104,7 @@ describe("RepoView global preferences", () => {
 	it("keeps both column changes when made in different mounted tabs", async () => {
 		const first = mountRepository("/first", true);
 		const second = mountRepository("/second", false);
-		await drainReplies();
+		await repliesShown();
 		const write = host.holdPreference("prefs_set", "column_visibility");
 
 		await chooseColumn(first.container, "Diff");
@@ -113,11 +112,11 @@ describe("RepoView global preferences", () => {
 		await first.rerender({ tabActive: false });
 		await second.rerender({ tabActive: true });
 		await chooseColumn(second.container, "Author");
-		await drainReplies();
+		await repliesShown();
 		const columnsWhileSaving = headerColumns(second.container);
 		const savedWhileWriting = host.preferences.get("column_visibility");
 		write.release();
-		await drainReplies();
+		await repliesShown();
 
 		expect(columnsWhileSaving).toEqual([
 			"ref",
@@ -181,7 +180,7 @@ describe("RepoView global preferences", () => {
 
 		await chooseColumn(view.container, "Author");
 		read.release();
-		await drainReplies();
+		await repliesShown();
 
 		expect(headerColumns(view.container)).toEqual([
 			"ref",
@@ -206,15 +205,15 @@ describe("RepoView global preferences", () => {
 		await read.entered;
 		await within(view.container).findByText("repository commit");
 		read.reject(readError);
-		await drainReplies();
+		await repliesShown();
 		const retry = host.holdPreference("prefs_get", "column_visibility");
 
 		await chooseColumn(view.container, "Author");
-		await drainReplies();
+		await repliesShown();
 		const columnsWhileReading = headerColumns(view.container);
 		const savedWhileReading = host.preferences.get("column_visibility");
 		retry.release();
-		await drainReplies();
+		await repliesShown();
 
 		expect(savedWhileReading).toEqual({ diff: false });
 		expect(columnsWhileReading).not.toContain("author");
@@ -240,12 +239,12 @@ describe("RepoView global preferences", () => {
 
 		await chooseColumn(view.container, "Author");
 		read.reject(readError);
-		await drainReplies();
+		await repliesShown();
 		const savedAfterFailure = host.preferences.get("column_visibility");
 		view.unmount();
 		const reopened = mountRepository("/second", true);
 		await within(reopened.container).findByText("repository commit");
-		await drainReplies();
+		await repliesShown();
 
 		expect(savedAfterFailure).toEqual({ diff: false });
 		expect(headerColumns(reopened.container)).toEqual([
@@ -264,16 +263,16 @@ describe("RepoView global preferences", () => {
 	it("saves both column changes when a later write recovers", async () => {
 		const view = mountRepository("/repo", true);
 		await within(view.container).findByText("repository commit");
-		await drainReplies();
+		await repliesShown();
 		const write = host.holdPreference("prefs_set", "column_visibility");
 
 		await chooseColumn(view.container, "Diff");
 		await write.entered;
 		write.reject({ code: "io", message: "Could not write preferences" });
-		await drainReplies();
+		await repliesShown();
 		const savedAfterFailure = host.preferences.get("column_visibility");
 		await chooseColumn(view.container, "Author");
-		await drainReplies();
+		await repliesShown();
 
 		expect(savedAfterFailure).toBeUndefined();
 		expect(host.preferences.get("column_visibility")).toMatchObject({
@@ -292,7 +291,7 @@ describe("RepoView global preferences", () => {
 		expect(host.contextMenu.checked("Diff")).toBe(true);
 
 		read.release();
-		await drainReplies();
+		await repliesShown();
 		host.contextMenu.choose("Diff");
 		await openColumnMenu(view.container, "Diff");
 
@@ -342,9 +341,4 @@ async function openColumnMenu(
 	await waitFor(() =>
 		expect(host.contextMenu.items()).toContainEqual({ label, enabled: true }),
 	);
-}
-
-async function drainReplies(): Promise<void> {
-	await setImmediate();
-	await tick();
 }

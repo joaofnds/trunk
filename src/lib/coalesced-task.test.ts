@@ -1,43 +1,7 @@
+import { setImmediate } from "node:timers/promises";
 import { describe, expect, it } from "vitest";
+import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import { createCoalescedTask, REPO_CHANGE_DELAY_MS } from "./coalesced-task.js";
-import type { Scheduler } from "./scheduler.js";
-
-class TestScheduler implements Scheduler {
-	private now = 0;
-	private nextHandle = 1;
-	private timers = new Map<
-		number,
-		{ readonly at: number; readonly callback: () => void }
-	>();
-
-	currentTimeMs(): number {
-		return this.now;
-	}
-
-	setTimeout(callback: () => void, delayMs: number): number {
-		const handle = this.nextHandle++;
-		this.timers.set(handle, { at: this.now + delayMs, callback });
-		return handle;
-	}
-
-	clearTimeout(handle: number): void {
-		this.timers.delete(handle);
-	}
-
-	advanceBy(elapsedMs: number): void {
-		const until = this.now + elapsedMs;
-		for (;;) {
-			const next = [...this.timers.entries()]
-				.filter(([, timer]) => timer.at <= until)
-				.sort((left, right) => left[1].at - right[1].at)[0];
-			if (!next) break;
-			this.now = next[1].at;
-			this.timers.delete(next[0]);
-			next[1].callback();
-		}
-		this.now = until;
-	}
-}
 
 function controlled(): {
 	readonly promise: Promise<void>;
@@ -55,7 +19,7 @@ function controlled(): {
 
 describe("createCoalescedTask", () => {
 	it("starts an idle task's work at once", () => {
-		const scheduler = new TestScheduler();
+		const scheduler = new FakeScheduler();
 		let runs = 0;
 		const task = createCoalescedTask(scheduler, async () => {
 			runs += 1;
@@ -67,29 +31,27 @@ describe("createCoalescedTask", () => {
 	});
 
 	it("runs once for one invalidation", async () => {
-		const scheduler = new TestScheduler();
+		const scheduler = new FakeScheduler();
 		let runs = 0;
 		const task = createCoalescedTask(scheduler, async () => {
 			runs += 1;
 		});
 
 		task.invalidate();
-		await Promise.resolve();
-		await Promise.resolve();
+		await setImmediate();
 		scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
 
 		expect(runs).toBe(1);
 	});
 
 	it("keeps the deadline after a run while invalidations continue", async () => {
-		const scheduler = new TestScheduler();
+		const scheduler = new FakeScheduler();
 		let runs = 0;
 		const task = createCoalescedTask(scheduler, async () => {
 			runs += 1;
 		});
 		task.invalidate();
-		await Promise.resolve();
-		await Promise.resolve();
+		await setImmediate();
 
 		scheduler.advanceBy(150);
 		task.invalidate();
@@ -102,7 +64,7 @@ describe("createCoalescedTask", () => {
 	});
 
 	it("admits one catch-up run, the delay after a long run finishes", async () => {
-		const scheduler = new TestScheduler();
+		const scheduler = new FakeScheduler();
 		const first = controlled();
 		let runs = 0;
 		const task = createCoalescedTask(scheduler, () => {
@@ -117,8 +79,7 @@ describe("createCoalescedTask", () => {
 		expect(runs).toBe(1);
 
 		first.resolve();
-		await Promise.resolve();
-		await Promise.resolve();
+		await setImmediate();
 		scheduler.advanceBy(199);
 		expect(runs).toBe(1);
 
@@ -127,7 +88,7 @@ describe("createCoalescedTask", () => {
 	});
 
 	it("retains one notification rerun without allocating completion work", async () => {
-		const scheduler = new TestScheduler();
+		const scheduler = new FakeScheduler();
 		const first = controlled();
 		let runs = 0;
 		const task = createCoalescedTask(scheduler, () => {
@@ -140,14 +101,13 @@ describe("createCoalescedTask", () => {
 		expect(runs).toBe(1);
 
 		first.resolve();
-		await Promise.resolve();
-		await Promise.resolve();
+		await setImmediate();
 		scheduler.advanceBy(200);
 		expect(runs).toBe(2);
 	});
 
 	it("starts an explicit request's run as soon as active work finishes", async () => {
-		const scheduler = new TestScheduler();
+		const scheduler = new FakeScheduler();
 		const first = controlled();
 		const second = controlled();
 		let runs = 0;
@@ -172,7 +132,7 @@ describe("createCoalescedTask", () => {
 	});
 
 	it("releases the running slot after a failure and catches up", async () => {
-		const scheduler = new TestScheduler();
+		const scheduler = new FakeScheduler();
 		const first = controlled();
 		let runs = 0;
 		const errors: unknown[] = [];
@@ -189,8 +149,7 @@ describe("createCoalescedTask", () => {
 		scheduler.advanceBy(200);
 		task.invalidate();
 		first.reject(new Error("read failed"));
-		await Promise.resolve();
-		await Promise.resolve();
+		await setImmediate();
 		scheduler.advanceBy(200);
 
 		expect(runs).toBe(2);
@@ -198,7 +157,7 @@ describe("createCoalescedTask", () => {
 	});
 
 	it("drops scheduled and catch-up work when disposed", async () => {
-		const scheduler = new TestScheduler();
+		const scheduler = new FakeScheduler();
 		const first = controlled();
 		let runs = 0;
 		const task = createCoalescedTask(scheduler, () => {
@@ -211,8 +170,7 @@ describe("createCoalescedTask", () => {
 		task.invalidate();
 		task.dispose();
 		first.resolve();
-		await Promise.resolve();
-		await Promise.resolve();
+		await setImmediate();
 		scheduler.advanceBy(200);
 
 		expect(runs).toBe(1);

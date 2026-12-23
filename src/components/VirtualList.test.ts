@@ -10,6 +10,7 @@ import {
 	onTestFinished,
 	vi,
 } from "vitest";
+import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import {
 	restoreVirtualListLayout,
 	stubVirtualListLayout,
@@ -88,7 +89,7 @@ describe("VirtualList reaching the end of the loaded items", () => {
 			calls += 1;
 			if (calls > RUNAWAY) throw new Error("load-more effect is unbounded");
 		});
-		await new Promise((resolve) => setTimeout(resolve, 0));
+		await repliesShown();
 
 		expect(calls).toBeLessThan(RUNAWAY);
 	});

@@ -640,7 +640,7 @@ describe("TabBar", () => {
 
 	it("keeps a clipped label visible without offering its close button", async () => {
 		render(TabBar, { props: defaultProps });
-		await Promise.resolve();
+		await tick();
 
 		FakeIntersectionObserver.reveal(itemOf("other"), 0.99);
 		await tick();
@@ -668,7 +668,7 @@ describe("TabBar", () => {
 
 	it("gives a cut tab its close back once it scrolls whole", async () => {
 		render(TabBar, { props: defaultProps });
-		await Promise.resolve();
+		await tick();
 		SHOW.cut(itemOf("other"));
 		await tick();
 
@@ -689,7 +689,7 @@ describe("TabBar", () => {
 			throw new Error("Both tabs need a slot in the strip");
 		setLayout(first.parentElement, { left: -100 });
 		setLayout(second.parentElement, { left: 100 });
-		await Promise.resolve();
+		await tick();
 		FakeIntersectionObserver.reveal(first, 0.9);
 		FakeIntersectionObserver.reveal(second, 0.1);
 
@@ -734,7 +734,7 @@ describe("TabBar", () => {
 			600,
 		);
 		render(TabBar, { props: { ...defaultProps, activeTabId: "2" } });
-		await Promise.resolve();
+		await tick();
 		const scrollIntoView = vi.mocked(Element.prototype.scrollIntoView);
 		scrollIntoView.mockClear();
 
@@ -749,7 +749,7 @@ describe("TabBar", () => {
 			80,
 		);
 		render(TabBar, { props: { ...defaultProps, activeTabId: "2" } });
-		await Promise.resolve();
+		await tick();
 		const scrollIntoView = vi.mocked(Element.prototype.scrollIntoView);
 		scrollIntoView.mockClear();
 

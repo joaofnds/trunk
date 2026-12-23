@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import type { BackendCall } from "../__tests__/helpers/backend-call.js";
 import { nativeMenus } from "../__tests__/helpers/native-menu-fake.js";
+import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import { CHECKOUT_CONFLICT_MESSAGE } from "../lib/checkout.js";
 import { REPO_CHANGE_DELAY_MS } from "../lib/coalesced-task.js";
 import type { CommandName } from "../lib/invoke.js";
@@ -472,7 +473,7 @@ describe("BranchSidebar", () => {
 
 			await openFeatureMenu(onopenmessageeditor);
 			await nativeMenus.choose("Merge feature into main");
-			await new Promise((r) => setTimeout(r, 0));
+			await repliesShown();
 
 			expect(mockInvoke).toHaveBeenCalledWith("merge_branch_begin", {
 				path: "/test/repo",
@@ -500,7 +501,7 @@ describe("BranchSidebar", () => {
 
 			await openFeatureMenu(onopenmessageeditor);
 			await nativeMenus.choose("Merge feature into main");
-			await new Promise((r) => setTimeout(r, 0));
+			await repliesShown();
 
 			expect(onopenmessageeditor).toHaveBeenCalled();
 			expect(mockInvoke).not.toHaveBeenCalledWith(
@@ -521,7 +522,7 @@ describe("BranchSidebar", () => {
 
 			await openFeatureMenu(onopenmessageeditor);
 			await nativeMenus.choose("Merge feature into main");
-			await new Promise((r) => setTimeout(r, 0));
+			await repliesShown();
 
 			expect(onopenmessageeditor).not.toHaveBeenCalled();
 			expect(mockInvoke).not.toHaveBeenCalledWith(

@@ -1,4 +1,3 @@
-import { setImmediate } from "node:timers/promises";
 import {
 	cleanup,
 	fireEvent,
@@ -6,7 +5,6 @@ import {
 	screen,
 	within,
 } from "@testing-library/svelte";
-import { tick } from "svelte";
 import { vi } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import {
@@ -243,11 +241,6 @@ export async function selectChangedLine(content: string) {
 
 	await fireEvent.mouseDown(grip);
 	await fireEvent.mouseUp(window);
-}
-
-export async function drainReplies(): Promise<void> {
-	await setImmediate();
-	await tick();
 }
 
 /** Loads the panels the view opens lazily, so a test that waits on a panel

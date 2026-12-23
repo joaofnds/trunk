@@ -1,12 +1,12 @@
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { makeCommit } from "../__tests__/helpers/factories.js";
+import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import { RepoViewComparisons } from "../__tests__/helpers/repo-view-comparisons.js";
 import {
 	clickCommit,
 	commitRow,
 	detailFor,
-	drainReplies,
 } from "../__tests__/helpers/repo-view-host.js";
 import { aSessionCommit } from "../__tests__/helpers/session-commit-fixture.js";
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
@@ -146,7 +146,7 @@ describe("RepoView comparison selection", () => {
 		await host.openForwardDiff();
 
 		await fireEvent.click(screen.getByRole("option", { name: /shared\.txt/ }));
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.getByText("forward diff")).toBeVisible();
 		expect(host.count("diff_compare_file")).toBe(1);

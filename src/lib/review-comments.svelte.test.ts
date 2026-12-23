@@ -1,3 +1,4 @@
+import { setImmediate } from "node:timers/promises";
 import { invoke } from "@tauri-apps/api/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BackendCall } from "../__tests__/helpers/backend-call.js";
@@ -62,7 +63,7 @@ function fireRepoChanged(repo: string): void {
 
 async function flush() {
 	scheduler.flush();
-	await new Promise((r) => setTimeout(r, 0));
+	await setImmediate();
 }
 
 const mockInvoke = vi.mocked<BackendCall>(invoke);
@@ -612,7 +613,7 @@ describe("createReviewComments - refresh backpressure", () => {
 		const manager = createReviewComments("/repo", scheduler);
 		await flush();
 		const later = manager.refresh();
-		await Promise.resolve();
+		await setImmediate();
 		expect(gates).toHaveLength(1);
 
 		gates[0]?.([]);

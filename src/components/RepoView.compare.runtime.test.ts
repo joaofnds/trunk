@@ -1,10 +1,10 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import { RepoViewComparisons } from "../__tests__/helpers/repo-view-comparisons.js";
 import {
 	commitRow,
 	detailFor,
-	drainReplies,
 	fileDiff,
 	hunkless,
 	loadedFile,
@@ -40,7 +40,7 @@ describe("RepoView comparisons", () => {
 		await host.compareCommit("first", "third", [hunkless("comparison")]);
 		await host.openComparisonFile("comparison", "compared content");
 		totals.reject({ code: "git_error", message: "statistics unavailable" });
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.getByText("compared content")).toBeVisible();
 		expect(toasts.items).toEqual([]);
@@ -62,7 +62,7 @@ describe("RepoView comparisons", () => {
 		reversed.release({ files_changed: 1, insertions: 7, deletions: 19 });
 		await screen.findByText("+7");
 		forward.release({ files_changed: 1, insertions: 19, deletions: 7 });
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.getByText("+7")).toBeVisible();
 		expect(screen.getByText("−19")).toBeVisible();
@@ -108,7 +108,7 @@ describe("RepoView comparisons", () => {
 		await fireEvent.keyDown(window, { key: "Escape" });
 
 		list.release([hunkless("abandoned")]);
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.queryByTestId("compare-header")).toBeNull();
 		expect(host.count("compare_stat")).toBe(0);
@@ -123,7 +123,7 @@ describe("RepoView comparisons", () => {
 
 		view.unmount();
 		files.release([hunkless("abandoned")]);
-		await drainReplies();
+		await repliesShown();
 
 		expect(host.count("compare_stat")).toBe(0);
 	});
@@ -136,7 +136,7 @@ describe("RepoView comparisons", () => {
 
 		view.unmount();
 		files.reject({ code: "git_error", message: "swap failed" });
-		await drainReplies();
+		await repliesShown();
 
 		expect(toasts.items).toEqual([]);
 	});
@@ -151,7 +151,7 @@ describe("RepoView comparisons", () => {
 
 		host.seedCommit("second");
 		ref.release("second");
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.getByTestId("compare-header")).toHaveTextContent(
 			"first change",
@@ -173,7 +173,7 @@ describe("RepoView comparisons", () => {
 
 		host.seedCommit("second");
 		ref.release("second");
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.getByText("comparison file content")).toBeVisible();
 		expect(screen.getByTestId("compare-header")).toHaveTextContent(
@@ -190,7 +190,7 @@ describe("RepoView comparisons", () => {
 			await screen.findByText("Loading diff…");
 
 			read.reject({ code: "git_error", message: "" });
-			await drainReplies();
+			await repliesShown();
 
 			expect(screen.queryByText("Loading diff…")).toBeNull();
 			expect(screen.getByText("Failed to load diff")).toBeVisible();
@@ -221,7 +221,7 @@ describe("RepoView comparisons", () => {
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Close comparison" }),
 			);
-			await drainReplies();
+			await repliesShown();
 
 			expect(screen.queryByText("Loading diff…")).toBeNull();
 			expect(screen.getByText("commit full")).toBeVisible();
@@ -329,11 +329,11 @@ describe("RepoView comparisons", () => {
 		await fireEvent.click(await screen.findByText("topic"));
 		await ref.entered;
 		await host.swap();
-		await drainReplies();
+		await repliesShown();
 
 		host.seedCommit("second");
 		ref.release("second");
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.getByTestId("compare-header")).toHaveTextContent(
 			"third change",
@@ -357,7 +357,7 @@ describe("RepoView comparisons", () => {
 
 		host.seedCommit("second");
 		ref.release("second");
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.queryByTestId("compare-header")).toBeNull();
 		expect(screen.getByTestId("commit-detail")).toHaveTextContent(
@@ -373,7 +373,7 @@ describe("RepoView comparisons", () => {
 		await host.compareCommit("first", "third");
 
 		anchor.release(detailFor("first"));
-		await drainReplies();
+		await repliesShown();
 		await fireEvent.click(
 			screen.getByRole("button", { name: "Close comparison" }),
 		);

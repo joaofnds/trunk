@@ -4,6 +4,7 @@ import { type ComponentProps, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeClipboard } from "../../../tests/app/fakes/clipboard.js";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
+import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import type { Anchor, FileDiff } from "../../lib/command-replies.js";
@@ -71,11 +72,6 @@ const modifiedFile: FileDiff = {
 
 function onLines(...lines: number[]) {
 	return buildDiffAnchor("abc123", modifiedFile, 0, new Set(lines));
-}
-
-async function flush() {
-	await new Promise((r) => setTimeout(r, 0));
-	await tick();
 }
 
 let host: RepositoryReadHost;
@@ -149,7 +145,7 @@ describe("CommentComposer", () => {
 			draftOnDisk("half typed, then quit");
 			renderComposer();
 
-			await flush();
+			await repliesShown();
 
 			expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe(
 				"half typed, then quit",
@@ -159,10 +155,10 @@ describe("CommentComposer", () => {
 		it("discards the draft row when the composer is cancelled", async () => {
 			draftOnDisk("abandoned");
 			renderComposer();
-			await flush();
+			await repliesShown();
 
 			await fireEvent.click(screen.getByText("Cancel"));
-			await flush();
+			await repliesShown();
 
 			expect(host.commands).toContain("delete_draft");
 		});
@@ -170,7 +166,7 @@ describe("CommentComposer", () => {
 		it("leaves the textarea empty when the repo has no draft", async () => {
 			renderComposer();
 
-			await flush();
+			await repliesShown();
 
 			expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe(
 				"",
@@ -181,7 +177,7 @@ describe("CommentComposer", () => {
 			draftOnDisk("about the whole file", draftAnchor, true);
 			renderComposer();
 
-			await flush();
+			await repliesShown();
 
 			expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe(
 				"",
@@ -199,7 +195,7 @@ describe("CommentComposer", () => {
 				},
 			});
 
-			await flush();
+			await repliesShown();
 
 			expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe(
 				"about the whole file",
@@ -213,7 +209,7 @@ describe("CommentComposer", () => {
 			});
 			renderComposer();
 
-			await flush();
+			await repliesShown();
 
 			expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe(
 				"",
@@ -358,7 +354,7 @@ describe("CommentComposer", () => {
 		await fireEvent.input(textarea, { target: { value: "ship it" } });
 
 		await fireEvent.keyDown(textarea, { key: "Enter", ...modifier });
-		await flush();
+		await repliesShown();
 
 		expect(host.commands).toContain("add_thread");
 	});
@@ -369,7 +365,7 @@ describe("CommentComposer", () => {
 		await fireEvent.input(textarea, { target: { value: "first line" } });
 
 		await fireEvent.keyDown(textarea, { key: "Enter" });
-		await flush();
+		await repliesShown();
 
 		expect(host.commands).not.toContain("add_thread");
 	});
@@ -500,7 +496,7 @@ describe("CommentComposer", () => {
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Add comment" }),
 			);
-			await flush();
+			await repliesShown();
 
 			expect(deliveryOf()).toBe("send");
 		});
@@ -514,7 +510,7 @@ describe("CommentComposer", () => {
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Start a batch" }),
 			);
-			await flush();
+			await repliesShown();
 
 			expect(deliveryOf()).toBe("hold");
 		});
@@ -529,7 +525,7 @@ describe("CommentComposer", () => {
 				await fireEvent.click(
 					screen.getByRole("button", { name: "Add to batch" }),
 				);
-				await flush();
+				await repliesShown();
 
 				expect(deliveryOf()).toBe("hold");
 			});
@@ -566,7 +562,7 @@ describe("CommentComposer", () => {
 
 		const submit = screen.getByRole("button", { name: "Add comment" });
 		await fireEvent.click(submit);
-		await flush();
+		await repliesShown();
 
 		const addCalls = host.sent("add_thread");
 		expect(addCalls).toHaveLength(1);
@@ -615,7 +611,7 @@ describe("CommentComposer", () => {
 		expect(host.sent("add_thread")).toHaveLength(1);
 
 		submit.release(null);
-		await flush();
+		await repliesShown();
 		expect(session.submitting).toBe(false);
 		view.unmount();
 	});
@@ -662,7 +658,7 @@ describe("CommentComposer", () => {
 		});
 
 		await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-		await flush();
+		await repliesShown();
 
 		expect(screen.getByRole("button", { name: "Cancel" })).toHaveAttribute(
 			"aria-busy",
@@ -682,7 +678,7 @@ describe("CommentComposer", () => {
 		}
 
 		async function typeAndFireTheAutosave(scheduler: FakeScheduler) {
-			await flush();
+			await repliesShown();
 			await fireEvent.input(screen.getByRole("textbox"), {
 				target: { value: "half a thought" },
 			});
@@ -702,7 +698,7 @@ describe("CommentComposer", () => {
 			expect(host.commands).not.toContain("delete_draft");
 
 			releaseSave();
-			await flush();
+			await repliesShown();
 
 			expect(host.commands).toContain("delete_draft");
 		});
@@ -720,7 +716,7 @@ describe("CommentComposer", () => {
 			expect(host.commands).not.toContain("add_thread");
 
 			releaseSave();
-			await flush();
+			await repliesShown();
 
 			expect(host.commands).toContain("add_thread");
 		});
@@ -745,7 +741,7 @@ describe("CommentComposer", () => {
 		await fireEvent.input(textarea, { target: { value: "worth keeping" } });
 		await tick();
 		await fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
-		await flush();
+		await repliesShown();
 
 		expect(toasts.items.map((t) => [t.message, t.kind])).toEqual([
 			["backend refused", "error"],
@@ -807,7 +803,7 @@ describe("CommentComposer", () => {
 		await tick();
 
 		await fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
-		await flush();
+		await repliesShown();
 
 		const addCalls = host.sent("add_thread");
 		expect(addCalls).toHaveLength(1);

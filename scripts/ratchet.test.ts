@@ -3,7 +3,9 @@ import {
 	breaches,
 	citationsIn,
 	clockReadsIn,
+	guessedWaitsIn,
 	isProduction,
+	isTestCode,
 	ownModuleMocksIn,
 } from "./ratchet.js";
 
@@ -104,6 +106,51 @@ describe("clockReadsIn", () => {
 		`;
 
 		expect(clockReadsIn(source)).toBe(0);
+	});
+});
+
+describe("guessedWaitsIn", () => {
+	it("counts each wait for one step of a promise", () => {
+		const source = `
+			await Promise.resolve();
+			await Promise.resolve();
+		`;
+
+		expect(guessedWaitsIn(source)).toBe(2);
+	});
+
+	it.each([
+		"await new Promise((resolve) => setTimeout(resolve, 0));",
+		"await new Promise<void>((done) => setTimeout(done, 1_000));",
+		"return new Promise((r) => setTimeout(r));",
+	])("counts the fixed sleep in %s", (source) => {
+		expect(guessedWaitsIn(source)).toBe(1);
+	});
+
+	it("leaves out a stub that answers with a settled promise", () => {
+		expect(guessedWaitsIn("return Promise.resolve();")).toBe(0);
+	});
+
+	it("leaves out a wait for everything already under way", () => {
+		expect(guessedWaitsIn("await setImmediate();")).toBe(0);
+	});
+});
+
+describe("isTestCode", () => {
+	it.each([
+		"src/App.test.ts",
+		"src/__tests__/helpers/factories.ts",
+		"tests/app/harness/dom.ts",
+	])("holds %s", (path) => {
+		expect(isTestCode(path)).toBe(true);
+	});
+
+	it.each([
+		"src/lib/invoke.ts",
+		"scripts/ratchet.test.ts",
+		"src-tauri/tests/test_remote.rs",
+	])("leaves out %s", (path) => {
+		expect(isTestCode(path)).toBe(false);
 	});
 });
 

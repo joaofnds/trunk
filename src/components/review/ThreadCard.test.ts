@@ -1,9 +1,9 @@
-import { setImmediate } from "node:timers/promises";
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
+import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import {
 	aReply,
@@ -37,11 +37,6 @@ function foldTarget(): HTMLElement {
 				),
 		);
 	return target;
-}
-
-async function flush() {
-	await setImmediate();
-	await tick();
 }
 
 let host: RepositoryReadHost;
@@ -1099,7 +1094,7 @@ describe("ThreadCard", () => {
 		}) as HTMLTextAreaElement;
 		await fireEvent.input(textarea, { target: { value: "keep this edit" } });
 		await fireEvent.click(screen.getByText("Save"));
-		await flush();
+		await repliesShown();
 
 		expect(screen.getByRole("textbox", { name: "Edit reply" })).toHaveValue(
 			"keep this edit",
@@ -1305,7 +1300,7 @@ describe("ThreadCard", () => {
 		const textarea = screen.getByLabelText("Reply") as HTMLTextAreaElement;
 		await fireEvent.input(textarea, { target: { value: "keep this reply" } });
 		await fireEvent.keyDown(textarea, { key: "Enter", metaKey: true });
-		await flush();
+		await repliesShown();
 
 		expect(textarea).toHaveValue("keep this reply");
 	});
@@ -1336,7 +1331,7 @@ describe("ThreadCard", () => {
 		});
 
 		firstSave.release(null);
-		await flush();
+		await repliesShown();
 		expect(screen.getByLabelText("Reply")).toHaveValue(
 			"reply for replacement card",
 		);
@@ -1506,7 +1501,7 @@ describe("ThreadCard", () => {
 				target: { value: "keep this edit" },
 			});
 			await fireEvent.click(screen.getByText("Save"));
-			await flush();
+			await repliesShown();
 
 			expect(screen.getByRole("textbox", { name: "Edit comment" })).toHaveValue(
 				"keep this edit",
@@ -1547,7 +1542,7 @@ describe("ThreadCard", () => {
 				target: { value: "a sharper note" },
 			});
 			await fireEvent.click(screen.getByText("Save"));
-			await flush();
+			await repliesShown();
 
 			expect(
 				screen.queryByRole("textbox", { name: "Edit comment" }),

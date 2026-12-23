@@ -1,11 +1,8 @@
 import { screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import { RepoViewComparisons } from "../__tests__/helpers/repo-view-comparisons.js";
-import {
-	drainReplies,
-	hunkless,
-	loadedFile,
-} from "../__tests__/helpers/repo-view-host.js";
+import { hunkless, loadedFile } from "../__tests__/helpers/repo-view-host.js";
 import { toasts } from "../lib/toast.svelte.js";
 
 let host: RepoViewComparisons;
@@ -73,7 +70,7 @@ describe("RepoView comparison swap", () => {
 
 		await host.swap();
 		await diff.entered;
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.getByTestId("compare-header")).toHaveTextContent(
 			/first change.*third change/,
@@ -114,7 +111,7 @@ describe("RepoView comparison swap", () => {
 		await host.swap();
 		await screen.findByText("restored.txt");
 		first.release([hunkless("obsolete")]);
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.getByTestId("compare-header")).toHaveTextContent(
 			/first change.*third change/,
@@ -140,7 +137,7 @@ describe("RepoView comparison swap", () => {
 		await screen.findByText("reversed diff");
 
 		forward.release([loadedFile("shared", "late forward file")]);
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.getByText("reversed diff")).toBeVisible();
 		expect(screen.queryByText("late forward file")).toBeNull();

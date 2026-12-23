@@ -1,10 +1,9 @@
-import { setImmediate } from "node:timers/promises";
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
-import { tick } from "svelte";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { FakeIntersectionObserver } from "../__tests__/helpers/fake-intersection-observer.js";
 import { createFakeReviewComments } from "../__tests__/helpers/fake-review-comments.svelte.js";
 import { aMarkup } from "../__tests__/helpers/markup.js";
+import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { reviewPanelProps } from "../__tests__/helpers/review-props.js";
 import ReviewVisibilityHost from "../__tests__/helpers/review-visibility-host.svelte";
@@ -129,13 +128,8 @@ function props(showing: Showing = {}) {
 async function mount(threads: Thread[], showing: Showing = {}) {
 	seed(threads);
 	const view = render(ReviewPanel, { props: props(showing) });
-	await settle();
+	await repliesShown();
 	return view;
-}
-
-async function settle() {
-	await setImmediate();
-	await tick();
 }
 
 function cardOf(id: string): HTMLElement {
@@ -156,12 +150,12 @@ function replyReading(text: string): HTMLElement {
 
 async function reportInView(...elements: HTMLElement[]) {
 	for (const element of elements) FakeIntersectionObserver.enter(element);
-	await settle();
+	await repliesShown();
 }
 
 async function reportOutOfView(...elements: HTMLElement[]) {
 	for (const element of elements) FakeIntersectionObserver.leave(element);
-	await settle();
+	await repliesShown();
 }
 
 function markedIds(): string[] {
@@ -310,7 +304,7 @@ describe("ReviewPanel", () => {
 			await reportInView(cardOf("c1"), replyOf("c1"));
 
 			await view.rerender(props());
-			await settle();
+			await repliesShown();
 
 			expect(markedIds()).toEqual(["c1-answer"]);
 		});
@@ -332,7 +326,7 @@ describe("ReviewPanel", () => {
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Collapse commit" }),
 			);
-			await settle();
+			await repliesShown();
 
 			await reportInView(cardOf("c1"), replyOf("c1"));
 
@@ -344,7 +338,7 @@ describe("ReviewPanel", () => {
 			await reportInView(cardOf("c1"));
 
 			seed([answered("c1")]);
-			await settle();
+			await repliesShown();
 			await reportInView(replyOf("c1"));
 
 			expect(markedIds()).toEqual(["c1-answer"]);
@@ -355,7 +349,7 @@ describe("ReviewPanel", () => {
 			await reportInView(cardOf("c1"));
 
 			FakeIntersectionObserver.touch(replyOf("c1"));
-			await settle();
+			await repliesShown();
 
 			expect(markedIds()).toEqual([]);
 		});
@@ -364,11 +358,11 @@ describe("ReviewPanel", () => {
 			await mount([answered("c1")]);
 			await reportInView(cardOf("c1"));
 			FakeIntersectionObserver.touch(replyOf("c1"));
-			await settle();
+			await repliesShown();
 
 			// One pixel of a 4000px reply in view.
 			FakeIntersectionObserver.reveal(replyOf("c1"), 1 / 4000);
-			await settle();
+			await repliesShown();
 
 			expect(markedIds()).toEqual(["c1-answer"]);
 		});
@@ -377,10 +371,10 @@ describe("ReviewPanel", () => {
 			const view = await mount([answered("c1")], { windowFocused: false });
 			await reportInView(cardOf("c1"), replyOf("c1"));
 			seed([answered("c1")]);
-			await settle();
+			await repliesShown();
 
 			await view.rerender({ windowFocused: true });
-			await settle();
+			await repliesShown();
 
 			expect(markedIds()).toEqual(["c1-answer"]);
 		});
@@ -394,7 +388,7 @@ describe("ReviewPanel", () => {
 					top: 0,
 					bottom: 2 * BAR_HEIGHT + 1,
 				});
-				await settle();
+				await repliesShown();
 
 				expect(markedIds()).toEqual(["n1-answer"]);
 			});
@@ -408,7 +402,7 @@ describe("ReviewPanel", () => {
 						top: 0,
 						bottom: 2 * BAR_HEIGHT + 1,
 					});
-				await settle();
+				await repliesShown();
 
 				expect(markedIds()).toEqual(["n1-answer"]);
 			});
@@ -421,7 +415,7 @@ describe("ReviewPanel", () => {
 					top: 0,
 					bottom: 3 * BAR_HEIGHT + 1,
 				});
-				await settle();
+				await repliesShown();
 
 				expect(markedIds()).toEqual(["f1-answer"]);
 			});
@@ -504,7 +498,7 @@ describe("ReviewPanel", () => {
 				await fireEvent.click(
 					within(cardOf("c1")).getByRole("button", { name: "Expand thread" }),
 				);
-				await settle();
+				await repliesShown();
 
 				await reportInView(replyOf("c1"));
 
@@ -541,7 +535,7 @@ describe("ReviewPanel", () => {
 				await fireEvent.click(
 					screen.getByRole("button", { name: "Show 2 earlier replies" }),
 				);
-				await settle();
+				await repliesShown();
 
 				await reportInView(replyOf("c1"));
 
@@ -555,7 +549,7 @@ describe("ReviewPanel", () => {
 			const view = await mount([answered("c1")]);
 			await reportInView(cardOf("c1"), replyOf("c1"));
 			seed([answered("c1", true)]);
-			await settle();
+			await repliesShown();
 			return view;
 		}
 
@@ -587,10 +581,10 @@ describe("ReviewPanel", () => {
 		])("is gone once %s and the card is shown again", async (_, hidden) => {
 			const view = await readWhileInView();
 			await view.rerender(props(hidden));
-			await settle();
+			await repliesShown();
 
 			await view.rerender(props());
-			await settle();
+			await repliesShown();
 
 			expect(markerOn("c1")).toBeNull();
 		});
@@ -601,7 +595,7 @@ describe("ReviewPanel", () => {
 			await fireEvent.click(
 				within(cardOf("c1")).getByRole("button", { name: "Collapse thread" }),
 			);
-			await settle();
+			await repliesShown();
 
 			expect(markerOn("c1")).toBeNull();
 		});
@@ -615,7 +609,7 @@ describe("ThreadCard", () => {
 		render(ReviewVisibilityHost, {
 			props: { visibility, thread: answered("c1"), variant },
 		});
-		await settle();
+		await repliesShown();
 	}
 
 	it("watches a panel card's unseen reply", async () => {

@@ -6,11 +6,11 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { tick } from "svelte";
 import { expect } from "vitest";
 import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
 import type { GraphResponse } from "../../lib/command-replies.js";
 import { openGraph } from "./open-graph.js";
+import { repliesShown } from "./replies-shown.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
 import {
 	stubVirtualListLayout,
@@ -52,8 +52,7 @@ if (typeof Element.prototype.scrollTo === "undefined") {
 stubVirtualListLayout({ viewportHeight: UNSCROLLED_VIEWPORT_HEIGHT });
 
 async function flushRound(): Promise<void> {
-	await new Promise((resolve) => setTimeout(resolve, 0));
-	await tick();
+	await repliesShown();
 }
 
 async function flush(): Promise<void> {

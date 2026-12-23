@@ -1,3 +1,4 @@
+import { setImmediate } from "node:timers/promises";
 import { describe, expect, it } from "vitest";
 import { loadedPreference } from "./loaded-preference.svelte.js";
 
@@ -25,13 +26,7 @@ function heldRead<T>() {
 		answer = resolve;
 		fail = reject;
 	});
-	return { read: () => read, answer, fail, settled: read.catch(() => {}) };
-}
-
-/** Lets the read's handlers run after it settles. */
-async function afterRead(settled: Promise<unknown>): Promise<void> {
-	await settled;
-	await Promise.resolve();
+	return { read: () => read, answer, fail };
 }
 
 describe("loadedPreference", () => {
@@ -42,7 +37,7 @@ describe("loadedPreference", () => {
 		const beforeRead = zoom.value;
 
 		held.answer(1.3);
-		await afterRead(held.settled);
+		await setImmediate();
 
 		expect([beforeRead, zoom.value]).toEqual([1, 1.3]);
 	});
@@ -54,7 +49,7 @@ describe("loadedPreference", () => {
 
 		zoom.choose(1.1);
 		held.answer(1.3);
-		await afterRead(held.settled);
+		await setImmediate();
 
 		expect(zoom.value).toBe(1.1);
 	});
@@ -66,7 +61,7 @@ describe("loadedPreference", () => {
 		zoom.load(held.read, () => unread.push("zoom"));
 
 		held.fail(new Error("disk unreadable"));
-		await afterRead(held.settled);
+		await setImmediate();
 
 		expect([zoom.value, unread]).toEqual([1, ["zoom"]]);
 	});
@@ -78,7 +73,7 @@ describe("loadedPreference", () => {
 
 		widths.change((current) => ({ ...current, author: 140 }));
 		held.answer({ sha: 100, author: 200 });
-		await afterRead(held.settled);
+		await setImmediate();
 
 		expect(widths.value).toEqual({ sha: 100, author: 140 });
 	});

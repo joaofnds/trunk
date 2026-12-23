@@ -5,7 +5,6 @@ import {
 	screen,
 	waitFor,
 } from "@testing-library/svelte";
-import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import {
@@ -17,6 +16,7 @@ import {
 	restoreLayout,
 	stubLayout,
 } from "../../__tests__/helpers/layout-stub.js";
+import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { commentingDiff } from "../../__tests__/helpers/review-props.js";
 import type {
 	Anchor,
@@ -28,11 +28,6 @@ import type { CommandName } from "../../lib/invoke.js";
 import { ReviewComposerSession } from "../../lib/review-composer.svelte.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
 import CommentComposer from "./CommentComposer.svelte";
-
-async function flushTransport() {
-	await new Promise((resolve) => setTimeout(resolve, 0));
-	await tick();
-}
 
 const anchor: Anchor = {
 	commit_oid: "commit-a",
@@ -146,7 +141,7 @@ describe("composer operation lifetime", () => {
 		});
 
 		release();
-		await flushTransport();
+		await repliesShown();
 
 		expect(screen.getByRole("textbox")).toHaveValue("");
 	});
@@ -164,7 +159,7 @@ describe("composer operation lifetime", () => {
 		view.unmount();
 
 		mount(p);
-		await flushTransport();
+		await repliesShown();
 
 		expect(screen.getByRole("textbox")).toHaveValue("");
 	});
@@ -174,7 +169,7 @@ describe("composer operation lifetime", () => {
 		const footer = { ...p, placement: "footer" as const };
 		const block = { ...p, placement: "block" as const };
 		const view = mount(footer);
-		await flushTransport();
+		await repliesShown();
 		await fireEvent.input(screen.getByRole("textbox"), {
 			target: { value: "typed while Markdown loads" },
 		});
@@ -182,7 +177,7 @@ describe("composer operation lifetime", () => {
 		mount(block);
 
 		scheduler.flush();
-		await flushTransport();
+		await repliesShown();
 
 		expect(host.draft).toEqual({
 			text: "typed while Markdown loads",
@@ -196,7 +191,7 @@ describe("composer operation lifetime", () => {
 		const footer = { ...p, placement: "footer" as const };
 		const block = { ...p, placement: "block" as const };
 		const view = mount(footer);
-		await flushTransport();
+		await repliesShown();
 		const release = host.hold("save_draft");
 		await fireEvent.input(screen.getByRole("textbox"), {
 			target: { value: "typed while Markdown loads" },
@@ -222,10 +217,10 @@ describe("composer operation lifetime", () => {
 		await waitFor(() => expect(host.entered.has("get_draft")).toBe(true));
 		const replacement = props();
 		await view.rerender(replacement);
-		await flushTransport();
+		await repliesShown();
 
 		release();
-		await flushTransport();
+		await repliesShown();
 		await fireEvent.input(screen.getByRole("textbox"), {
 			target: { value: "save replacement" },
 		});
@@ -266,7 +261,7 @@ describe("composer operation lifetime", () => {
 			activeReviewId: "review-a",
 		};
 		const view = mount(p);
-		await flushTransport();
+		await repliesShown();
 		const release = host.hold("save_draft");
 		await fireEvent.input(screen.getByRole("textbox"), {
 			target: { value: "belongs to a" },
@@ -373,7 +368,7 @@ describe("composer operation lifetime", () => {
 		await fireEvent.click(
 			await screen.findByRole("button", { name: "Comment File" }),
 		);
-		await flushTransport();
+		await repliesShown();
 		const release = host.hold("save_draft");
 		await fireEvent.input(screen.getByRole("textbox"), {
 			target: { value: "belongs to commit a" },

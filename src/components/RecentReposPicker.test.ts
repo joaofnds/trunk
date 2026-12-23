@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BackendCall } from "../__tests__/helpers/backend-call.js";
 import { FakePreferences } from "../__tests__/helpers/fake-preferences.js";
+import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
 import RecentReposPicker from "./RecentReposPicker.svelte";
 import "../__tests__/helpers/tauri-mock";
@@ -431,13 +432,6 @@ describe("RecentReposPicker", () => {
 			await screen.findByRole("option", { name: /code/ });
 		}
 
-		/** Waits until the picker has taken in every answer already given: the
-		 *  stubbed commands answer in promise jobs, which all run before the
-		 *  next task. */
-		function answersTakenIn() {
-			return new Promise((resolve) => setTimeout(resolve));
-		}
-
 		function field(): HTMLInputElement {
 			return screen.getByRole("textbox", { name: "Search folders on m5p" });
 		}
@@ -643,7 +637,7 @@ describe("RecentReposPicker", () => {
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Show hidden folders" }),
 			);
-			await answersTakenIn();
+			await repliesShown();
 
 			expect(toasts.items).toContainEqual(
 				expect.objectContaining({
@@ -751,7 +745,7 @@ describe("RecentReposPicker", () => {
 			await type("/Users/ada/");
 			await screen.findByRole("option", { name: /code/ });
 			answerHome(home);
-			await answersTakenIn();
+			await repliesShown();
 
 			await press("Enter");
 
@@ -769,7 +763,7 @@ describe("RecentReposPicker", () => {
 			await press("Enter");
 			await type("~/code/trunk/");
 			answers.get("~/code/trunk")?.(folders["~/code/trunk"]);
-			await answersTakenIn();
+			await repliesShown();
 			// The same turn takes in the answer the user waits for, so it is
 			// long enough for the one they left.
 			expect(
@@ -777,7 +771,7 @@ describe("RecentReposPicker", () => {
 			).toBeInTheDocument();
 
 			answers.get("~/code")?.(folders["~/.t3"]);
-			await answersTakenIn();
+			await repliesShown();
 
 			expect(
 				screen.getByRole("option", { name: "Open trunk on m5p" }),

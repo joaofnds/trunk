@@ -1,3 +1,4 @@
+import { setImmediate } from "node:timers/promises";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	AmbiguousControl,
@@ -292,7 +293,7 @@ describe("control", () => {
 			settled = true;
 			return found;
 		});
-		await Promise.resolve();
+		await setImmediate();
 		const stillWaiting = !settled;
 
 		document.querySelector("button")?.removeAttribute("disabled");

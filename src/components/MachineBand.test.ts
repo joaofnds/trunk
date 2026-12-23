@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/svelte";
 import { flushSync } from "svelte";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
+import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import {
 	COMMIT,
 	MACHINE_CONNECTIONS,
@@ -173,8 +174,7 @@ describe("MachineBand", () => {
 		loseDelta("it could not be reached");
 
 		scheduler.advanceBy(1000);
-		await Promise.resolve();
-		flushSync();
+		await repliesShown();
 
 		expect(tries).toEqual(["delta"]);
 		expect(screen.getByRole("status")).toHaveTextContent(

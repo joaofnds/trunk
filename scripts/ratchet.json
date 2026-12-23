@@ -33,5 +33,6 @@
 		"src-tauri/src/serve/refusals.rs": 1,
 		"src-tauri/src/watcher/repo_watcher.rs": 1,
 		"src-tauri/src/word_spans/deadline.rs": 2
-	}
+	},
+	"guessed-waits": {}
 }

@@ -1,4 +1,3 @@
-import { setImmediate } from "node:timers";
 import {
 	cleanup,
 	fireEvent,
@@ -15,6 +14,7 @@ import {
 	restoreDomPolyfills,
 } from "../tests/app/harness/dom.js";
 import { makeCommit } from "./__tests__/helpers/factories.js";
+import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "./__tests__/helpers/repository-read-host.js";
 import App from "./App.svelte";
 import type { FetchReport } from "./lib/command-replies.js";
@@ -87,12 +87,6 @@ async function pickRecentRepository(name: string): Promise<void> {
 	await fireEvent.click(within(recents).getByText(name));
 }
 
-async function settleIpcReplies(): Promise<void> {
-	// Drain the Tauri window API's promise chain before driving the clock.
-	await new Promise<void>((resolve) => setImmediate(resolve));
-	await tick();
-}
-
 describe("App automatic fetch coordination", () => {
 	it("keeps a newer blur event when the initial focus answer arrives late", async () => {
 		const releaseFocus = host.holdCommand("plugin:window|is_focused");
@@ -100,7 +94,7 @@ describe("App automatic fetch coordination", () => {
 		await host.emit("tauri://blur", null);
 
 		releaseFocus();
-		await settleIpcReplies();
+		await repliesShown();
 		clock.advanceBy(120_000);
 		await tick();
 		clock.advanceBy(0);
@@ -118,7 +112,7 @@ describe("App automatic fetch coordination", () => {
 		view.unmount();
 
 		releaseListeners();
-		await settleIpcReplies();
+		await repliesShown();
 		const focusIds = host.listenerIds("tauri://focus");
 		const blurIds = host.listenerIds("tauri://blur");
 		expect(focusIds).toHaveLength(1);
@@ -203,7 +197,7 @@ describe("App automatic fetch coordination", () => {
 			outcome: "failed",
 			job_error: "Obsolete repository fetch failure.",
 		});
-		await settleIpcReplies();
+		await repliesShown();
 		clock.advanceBy(0);
 		expect(await nextCheck.entered).toEqual({
 			path: "/other",

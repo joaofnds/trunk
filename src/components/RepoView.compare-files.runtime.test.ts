@@ -1,9 +1,9 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import { RepoViewComparisons } from "../__tests__/helpers/repo-view-comparisons.js";
 import {
 	commitRow,
-	drainReplies,
 	hunkless,
 	loadedFile,
 } from "../__tests__/helpers/repo-view-host.js";
@@ -34,7 +34,7 @@ describe("RepoView comparison files", () => {
 		await screen.findByText("new hunks");
 
 		full.release([loadedFile("shared", "old full file")]);
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.queryByText("old full file")).toBeNull();
 		expect(screen.getByText("new hunks")).toBeVisible();
@@ -50,7 +50,7 @@ describe("RepoView comparison files", () => {
 		await hunks.entered;
 
 		full.reject({ code: "git_error", message: "stale compare load failed" });
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.queryByText("Could not load diff")).toBeNull();
 		hunks.release([loadedFile("shared", "new hunks")]);
@@ -78,7 +78,7 @@ describe("RepoView comparison files", () => {
 		await fireEvent.click(await screen.findByLabelText("Close diff"));
 
 		diff.release([loadedFile("shared", "late diff")]);
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.queryByText("late diff")).toBeNull();
 		expect(screen.queryByLabelText("Close diff")).toBeNull();
@@ -95,7 +95,7 @@ describe("RepoView comparison files", () => {
 		await screen.findByText("Loading diff…");
 
 		oldFile.release([loadedFile("old", "old content")]);
-		await drainReplies();
+		await repliesShown();
 
 		expect(screen.queryByText("old content")).toBeNull();
 		expect(screen.getByText("Loading diff…")).toBeVisible();
