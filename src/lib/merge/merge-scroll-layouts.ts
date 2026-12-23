@@ -1,4 +1,4 @@
-import type { MergeRegion } from "./command-replies.js";
+import type { MergeRegion } from "../command-replies.js";
 import { conflictScroll, placesOf } from "./merge-conflict-scroll.js";
 import { contextScroll } from "./merge-context-scroll.js";
 import {

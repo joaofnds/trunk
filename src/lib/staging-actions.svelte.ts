@@ -1,5 +1,4 @@
 import type { FileStatus } from "./command-replies.js";
-import type { ConflictedFiles } from "./conflicted-files.js";
 import { ask } from "./dialog.js";
 import { displayPath, fileKey, gitPathArgument } from "./file-status.js";
 import { safeInvoke } from "./invoke.js";
@@ -11,7 +10,8 @@ import {
 	UNSTAGING,
 	type Write,
 } from "./machine-connections.svelte.js";
-import type { MergeSide } from "./merge-side-rows.js";
+import type { ConflictedFiles } from "./merge/conflicted-files.js";
+import type { MergeSide } from "./merge/merge-side-rows.js";
 import { plural } from "./plural.js";
 import type { StagingLists } from "./staging-lists.svelte.js";
 import { showToast } from "./toast.svelte.js";

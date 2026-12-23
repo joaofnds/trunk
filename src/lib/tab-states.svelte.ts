@@ -1,5 +1,5 @@
 import { SvelteMap } from "svelte/reactivity";
-import { MergePicksStore } from "./merge-picks.js";
+import { MergePicksStore } from "./merge/merge-picks.js";
 import { createRemoteState, type RemoteState } from "./remote-state.svelte.js";
 import { repositoryPathKey } from "./repository-tabs.svelte.js";
 import type { TabInfo } from "./tab-types.js";

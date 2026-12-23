@@ -3,8 +3,8 @@ import {
 	conflictRegion,
 	gitMergedRegion,
 	mergedRegion,
-} from "../__tests__/helpers/factories.js";
-import { sideRowsOf } from "../__tests__/helpers/side-rows-of.js";
+} from "../../__tests__/helpers/factories.js";
+import { sideRowsOf } from "../../__tests__/helpers/side-rows-of.js";
 import { buildMergeSideRows } from "./merge-side-rows.js";
 
 describe(buildMergeSideRows, () => {

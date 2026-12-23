@@ -1,6 +1,8 @@
 import { onDestroy, tick, untrack } from "svelte";
 import type { Attachment } from "svelte/attachments";
-import type { MergeSides } from "./command-replies.js";
+import type { MergeSides } from "../command-replies.js";
+import { createHorizontalScrollSync } from "../scroll-sync.js";
+import { windowFor } from "../virtual-window.js";
 import { MERGE_LINE_HEIGHT } from "./merge-line-height.js";
 import type { MergePosition } from "./merge-picks.js";
 import type { MergeResolution } from "./merge-resolution.svelte.js";
@@ -9,8 +11,6 @@ import { conflictNearest } from "./merge-scroll.js";
 import { mergeScrollLayouts } from "./merge-scroll-layouts.js";
 import { reflowedSideTop } from "./merge-side-reflow.js";
 import type { MergeSide, MergeSideRow } from "./merge-side-rows.js";
-import { createHorizontalScrollSync } from "./scroll-sync.js";
-import { windowFor } from "./virtual-window.js";
 
 interface MergePanesView {
 	readonly rows: MergeRows;

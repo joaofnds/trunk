@@ -1,12 +1,12 @@
 import type { Attachment } from "svelte/attachments";
-import type { MergeRegion, MergeSides } from "./command-replies.js";
-import { displayColumns } from "./display-columns.js";
+import type { MergeRegion, MergeSides } from "../command-replies.js";
+import { displayColumns } from "../display-columns.js";
+import { measureRowMetrics, type RowMetrics } from "../row-metrics.js";
 import {
 	buildMergeSideRows,
 	CONFLICT_HEADER_HEIGHT,
 	type MergeSide,
 } from "./merge-side-rows.js";
-import { measureRowMetrics, type RowMetrics } from "./row-metrics.js";
 import { WrappedLines } from "./wrapped-lines.svelte.js";
 
 interface MergeRowsView {

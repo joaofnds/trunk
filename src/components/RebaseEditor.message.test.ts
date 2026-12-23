@@ -20,7 +20,7 @@ import {
 } from "../__tests__/helpers/rebase-editor.js";
 import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
-import type { RebaseStep } from "../lib/rebase-preview.svelte.js";
+import type { RebaseStep } from "../lib/rebase/rebase-preview.svelte.js";
 
 const NOTHING_CHANGED = [
 	["pick", "docs: readme"],

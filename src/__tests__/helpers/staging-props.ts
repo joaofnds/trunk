@@ -1,7 +1,7 @@
 import type { ComponentProps } from "svelte";
 import type StagingPanel from "../../components/StagingPanel.svelte";
 import { CommitFormSession } from "../../lib/commit-form-session.svelte.js";
-import { MergePicksStore } from "../../lib/merge-picks.js";
+import { MergePicksStore } from "../../lib/merge/merge-picks.js";
 import { NO_SNAPSHOTS } from "../../lib/review-store-read.js";
 import { noReviewCounts } from "./review-props.js";
 

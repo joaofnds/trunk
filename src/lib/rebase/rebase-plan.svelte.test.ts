@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { RebaseAction } from "./command-arguments.js";
+import type { RebaseAction } from "../command-arguments.js";
 import { RebasePlan } from "./rebase-plan.svelte.js";
 
 /** Oldest first, as git replays them. */

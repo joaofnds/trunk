@@ -1,16 +1,16 @@
 import { onDestroy, untrack } from "svelte";
-import type { MergeRegion, MergeSides } from "./command-replies.js";
-import { ask } from "./dialog.js";
-import { flattened } from "./display-text.js";
-import { errorMessage, reportErrorToast } from "./error-report.js";
-import { isTrunkError, safeInvoke } from "./invoke.js";
+import type { MergeRegion, MergeSides } from "../command-replies.js";
+import { ask } from "../dialog.js";
+import { flattened } from "../display-text.js";
+import { errorMessage, reportErrorToast } from "../error-report.js";
+import { isTrunkError, safeInvoke } from "../invoke.js";
+import { plural } from "../plural.js";
 import type {
 	FilePlace,
 	MergePicksStore,
 	MergePosition,
 } from "./merge-picks.js";
 import type { MergeResolution } from "./merge-resolution.svelte.js";
-import { plural } from "./plural.js";
 
 interface MergeFileView {
 	readonly resolution: MergeResolution;

@@ -1,4 +1,4 @@
-import type { MergeRegion } from "./command-replies.js";
+import type { MergeRegion } from "../command-replies.js";
 import { mergeLineHeight } from "./merge-line-height.js";
 import { pickedConflictLines } from "./merge-parser.js";
 import {

@@ -1,4 +1,4 @@
-import { columnsUpTo, TAB_SIZE } from "./display-columns.js";
+import { columnsUpTo, TAB_SIZE } from "../display-columns.js";
 
 export const MERGE_LINE_HEIGHT = 18;
 

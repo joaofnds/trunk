@@ -2,7 +2,7 @@
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import type { RebaseAction } from "../../lib/command-arguments.js";
 import { popupMenu } from "../../lib/native-menu.js";
-import type { PlannedCommit } from "../../lib/rebase-plan.svelte.js";
+import type { PlannedCommit } from "../../lib/rebase/rebase-plan.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 
 interface Props {

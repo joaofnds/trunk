@@ -1,5 +1,5 @@
 import { onMount } from "svelte";
-import { focusInEditable, keyInDialog, shortcutModifier } from "./keyboard.js";
+import { focusInEditable, keyInDialog, shortcutModifier } from "../keyboard.js";
 
 interface MergeKeysView {
 	/** Whether the editor is on screen with a file that can change. Visited

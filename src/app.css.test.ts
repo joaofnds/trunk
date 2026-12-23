@@ -9,7 +9,7 @@ import {
 	UNIT,
 } from "./lib/chrome-heights";
 import { FIXED_ROW_HEIGHTS } from "./lib/diff-row-heights";
-import { CONFLICT_HEADER_HEIGHT } from "./lib/merge-side-rows";
+import { CONFLICT_HEADER_HEIGHT } from "./lib/merge/merge-side-rows";
 import { THUMB_CLASS } from "./lib/scrollbar-thumb.js";
 
 /* jsdom renders no scrollbars, so these read the stylesheets as text. They guard

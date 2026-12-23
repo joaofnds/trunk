@@ -1,8 +1,8 @@
 <script lang="ts">
 import ChevronLeft from "@lucide/svelte/icons/chevron-left";
 import ChevronRight from "@lucide/svelte/icons/chevron-right";
-import type { OutputLines } from "../../lib/merge-output-lines.svelte.js";
-import type { OutputSeam } from "../../lib/merge-parser.js";
+import type { OutputLines } from "../../lib/merge/merge-output-lines.svelte.js";
+import type { OutputSeam } from "../../lib/merge/merge-parser.js";
 
 interface Props {
 	lines: OutputLines;

@@ -1,11 +1,11 @@
-import { ask } from "./dialog.js";
-import { reportErrorToast } from "./error-report.js";
-import { displayPath } from "./file-status.js";
-import { isTrunkError, safeInvoke } from "./invoke.js";
+import { ask } from "../dialog.js";
+import { reportErrorToast } from "../error-report.js";
+import { displayPath } from "../file-status.js";
+import { isTrunkError, safeInvoke } from "../invoke.js";
+import { showToast } from "../toast.svelte.js";
 import { computeOutput, takeAll } from "./merge-parser.js";
 import type { FilePlace, MergePicksStore } from "./merge-picks.js";
 import type { MergeSide } from "./merge-side-rows.js";
-import { showToast } from "./toast.svelte.js";
 
 const NAMES_SHOWN = 5;
 

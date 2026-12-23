@@ -1,7 +1,7 @@
 import type { ComponentProps } from "svelte";
 import type RepoView from "../../components/RepoView.svelte";
 import { DiffPreferences } from "../../lib/diff-preferences.svelte.js";
-import { MergePicksStore } from "../../lib/merge-picks.js";
+import { MergePicksStore } from "../../lib/merge/merge-picks.js";
 import { createRemoteState } from "../../lib/remote-state.svelte.js";
 import { ALL_THREADS } from "../../lib/review-filter.js";
 

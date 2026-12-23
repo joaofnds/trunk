@@ -8,7 +8,7 @@ import {
 import { tick } from "svelte";
 import RebaseEditor from "../../components/RebaseEditor.svelte";
 import type { RebaseTodoItem } from "../../lib/command-replies.js";
-import type { RebaseStep } from "../../lib/rebase-preview.svelte.js";
+import type { RebaseStep } from "../../lib/rebase/rebase-preview.svelte.js";
 import type { RebaseBase } from "../../lib/types.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
 

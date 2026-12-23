@@ -3,7 +3,7 @@ import {
 	buildMergeSideRows,
 	type SideRows,
 	type SideRowsView,
-} from "../../lib/merge-side-rows.js";
+} from "../../lib/merge/merge-side-rows.js";
 
 /** The rows of a merge shown whole, with no line wrapped or measured. */
 export function sideRowsOf(

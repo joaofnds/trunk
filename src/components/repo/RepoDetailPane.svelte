@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { OpenMessageEditor } from "../../lib/branch-menu.js";
 import { inertWhile } from "../../lib/inert-while.js";
-import type { MergePicksStore } from "../../lib/merge-picks.js";
+import type { MergePicksStore } from "../../lib/merge/merge-picks.js";
 import type { RepoWorkspace } from "../../lib/repo-workspace.svelte.js";
 import type { DrawnPane } from "../../lib/side-panes.svelte.js";
 import Splitter from "../../lib/ui/Splitter.svelte";

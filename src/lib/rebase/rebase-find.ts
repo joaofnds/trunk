@@ -1,4 +1,4 @@
-import type { MatchRange } from "./literal-pattern.js";
+import type { MatchRange } from "../literal-pattern.js";
 import type { PlannedCommit } from "./rebase-plan.svelte.js";
 
 /** What a search found of a commit in the plan. */

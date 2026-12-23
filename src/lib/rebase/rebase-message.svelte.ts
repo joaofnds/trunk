@@ -1,9 +1,9 @@
-import { safeInvoke } from "./invoke.js";
+import { safeInvoke } from "../invoke.js";
 import {
 	joinMessage,
 	type MessageParts,
 	splitMessage,
-} from "./message-parts.js";
+} from "../message-parts.js";
 import type { PlannedCommit, RebasePlan } from "./rebase-plan.svelte.js";
 
 interface RebaseMessageView {

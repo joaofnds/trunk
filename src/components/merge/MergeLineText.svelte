@@ -1,8 +1,8 @@
 <script lang="ts">
 import type { MergedSpan } from "../../lib/command-replies.js";
 import { trailingWhitespaceStart } from "../../lib/invisibles.js";
-import type { SideLine } from "../../lib/merge-side-rows.js";
-import type { WrappedLines } from "../../lib/wrapped-lines.svelte.js";
+import type { SideLine } from "../../lib/merge/merge-side-rows.js";
+import type { WrappedLines } from "../../lib/merge/wrapped-lines.svelte.js";
 import MergeText from "./MergeText.svelte";
 
 interface Props {

@@ -14,7 +14,7 @@ import {
 	MACHINE_CONNECTIONS,
 	MachineConnections,
 } from "../../lib/machine-connections.svelte.js";
-import { MergePicksStore } from "../../lib/merge-picks.js";
+import { MergePicksStore } from "../../lib/merge/merge-picks.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
 import { makeFile } from "./factories.js";
 import { restoreLayout, stubLayout } from "./layout-stub.js";

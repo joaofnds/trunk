@@ -3,7 +3,7 @@ import {
 	conflictRegion as conflict,
 	gitMergedRegion,
 	mergedRegion as merged,
-} from "../__tests__/helpers/factories.js";
+} from "../../__tests__/helpers/factories.js";
 import {
 	computeOutput,
 	getConflictIndices,

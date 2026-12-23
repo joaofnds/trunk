@@ -1,5 +1,5 @@
-import type { MergeRegion } from "./command-replies.js";
-import { ask } from "./dialog.js";
+import type { MergeRegion } from "../command-replies.js";
+import { ask } from "../dialog.js";
 import { MergeEditHistory, type OutputEdit } from "./merge-edit-history.js";
 import {
 	countUnresolved,

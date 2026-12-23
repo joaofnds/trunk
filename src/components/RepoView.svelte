@@ -4,7 +4,7 @@ import { untrack } from "svelte";
 import { openFocusedFind } from "../lib/find-scope.js";
 import { inertWhile } from "../lib/inert-while.js";
 import { onMenuCommand } from "../lib/menu-command.js";
-import { mergeDraftBlocker } from "../lib/merge-picks.js";
+import { mergeDraftBlocker } from "../lib/merge/merge-picks.js";
 import {
 	leftPaneWidthPreference,
 	rightPaneWidthPreference,

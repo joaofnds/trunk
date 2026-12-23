@@ -1,10 +1,10 @@
 <script lang="ts">
-import type { MergeResolution } from "../../lib/merge-resolution.svelte.js";
+import type { MergeResolution } from "../../lib/merge/merge-resolution.svelte.js";
 import {
 	MERGE_SIDE_NAME,
 	type MergeSide,
 	type MergeSideRow,
-} from "../../lib/merge-side-rows.js";
+} from "../../lib/merge/merge-side-rows.js";
 import Button from "../../lib/ui/Button.svelte";
 import Row from "../../lib/ui/Row.svelte";
 import StatusPill from "../../lib/ui/StatusPill.svelte";

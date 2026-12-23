@@ -4,7 +4,7 @@ import { onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import MergeEditor from "../../components/MergeEditor.svelte";
 import type { MergeSides } from "../../lib/command-replies.js";
-import { MergePicksStore } from "../../lib/merge-picks.js";
+import { MergePicksStore } from "../../lib/merge/merge-picks.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
 import { makeMergeSides } from "./factories.js";
 import { repliesShown } from "./replies-shown.js";

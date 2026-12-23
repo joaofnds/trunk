@@ -1,5 +1,5 @@
 import { SvelteSet } from "svelte/reactivity";
-import { flattened } from "./display-text.js";
+import { flattened } from "../display-text.js";
 
 export interface MergePosition {
 	readonly conflict: number;

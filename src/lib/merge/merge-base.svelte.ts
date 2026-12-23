@@ -1,7 +1,7 @@
 import { tick } from "svelte";
-import type { MergeBaseView } from "./command-replies.js";
-import { errorMessage } from "./error-report.js";
-import { safeInvoke } from "./invoke.js";
+import type { MergeBaseView } from "../command-replies.js";
+import { errorMessage } from "../error-report.js";
+import { safeInvoke } from "../invoke.js";
 import type { MergeFile } from "./merge-file.svelte.js";
 
 export interface ShownBase {

@@ -7,7 +7,7 @@ import {
 } from "./closing-tabs.js";
 import { DirtyBadges } from "./dirty-badges.svelte.js";
 import { errorMessage } from "./error-report.js";
-import { mergeDraftBlocker } from "./merge-picks.js";
+import { mergeDraftBlocker } from "./merge/merge-picks.js";
 import {
 	activeAfterClose,
 	activeAfterFold,

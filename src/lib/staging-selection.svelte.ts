@@ -2,7 +2,7 @@ import { buildTree, collectFilePaths } from "./build-tree.js";
 import type { FileStatus, WorkingTreeStatus } from "./command-replies.js";
 import { displayPath, fileKey, listsSameFiles } from "./file-status.js";
 import type { LiveFileDiff } from "./live-file-diff.svelte.js";
-import type { MergePicksStore } from "./merge-picks.js";
+import type { MergePicksStore } from "./merge/merge-picks.js";
 import { showToast } from "./toast.svelte.js";
 import type {
 	StagingAction,

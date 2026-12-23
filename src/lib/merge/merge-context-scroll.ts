@@ -1,10 +1,10 @@
+import { buildOffsets } from "../virtual-window.js";
 import { MERGE_LINE_HEIGHT, mergeLineHeight } from "./merge-line-height.js";
 import {
 	type RegionScroll,
 	type RegionSource,
 	ScrollMatches,
 } from "./merge-region-scroll.js";
-import { buildOffsets } from "./virtual-window.js";
 
 /** How the output scrolls with a region Git merged. */
 export function contextScroll(

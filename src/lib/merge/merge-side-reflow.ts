@@ -1,5 +1,5 @@
+import { windowFor } from "../virtual-window.js";
 import type { MergeSide, MergeSideRow, SideRows } from "./merge-side-rows.js";
-import { windowFor } from "./virtual-window.js";
 
 interface Reflow {
 	readonly before: SideRows;

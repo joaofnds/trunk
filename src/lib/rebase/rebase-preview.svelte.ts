@@ -3,25 +3,25 @@ import type {
 	DiffRequestOptions,
 	RebaseAction,
 	RebasePreviewTarget,
-} from "./command-arguments.js";
+} from "../command-arguments.js";
 import type {
 	CommitDetail,
 	RebaseTodo,
 	ReviewSnapshots,
 	Thread,
-} from "./command-replies.js";
-import { commentsForView } from "./comment-matching.js";
-import { reportErrorToast } from "./error-report.js";
-import { isTrunkError, safeInvoke } from "./invoke.js";
-import type { ReviewComposerTarget } from "./review-composer.svelte.js";
+} from "../command-replies.js";
+import { commentsForView } from "../comment-matching.js";
+import { reportErrorToast } from "../error-report.js";
+import { isTrunkError, safeInvoke } from "../invoke.js";
+import type { ReviewComposerTarget } from "../review-composer.svelte.js";
 import {
 	RevisionDetails,
 	readCommitDetails,
 	readCommitFile,
-} from "./revision-details.svelte.js";
-import { RevisionDiff } from "./revision-diff.svelte.js";
-import { showToast } from "./toast.svelte.js";
-import type { RebaseBase } from "./types.js";
+} from "../revision-details.svelte.js";
+import { RevisionDiff } from "../revision-diff.svelte.js";
+import { showToast } from "../toast.svelte.js";
+import type { RebaseBase } from "../types.js";
 
 interface PreviewedRebase {
 	readonly todo: RebaseTodo;

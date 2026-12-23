@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { RebaseMessage } from "../../lib/rebase-message.svelte.js";
+import type { RebaseMessage } from "../../lib/rebase/rebase-message.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 import Dialog from "../../lib/ui/Dialog.svelte";
 import TextArea from "../../lib/ui/TextArea.svelte";

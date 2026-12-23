@@ -1,5 +1,5 @@
-import type { RebaseAction } from "./command-arguments.js";
-import type { RebaseTodoItem } from "./command-replies.js";
+import type { RebaseAction } from "../command-arguments.js";
+import type { RebaseTodoItem } from "../command-replies.js";
 import type { RebaseStep } from "./rebase-preview.svelte.js";
 
 /** A commit the rebase replays, and what the plan makes of it. */

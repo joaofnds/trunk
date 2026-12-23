@@ -5,7 +5,7 @@ import type { Comparison } from "./comparison.svelte.js";
 import type { FileHistoryVisit } from "./file-history-visit.svelte.js";
 import { focusInEditable, keyChord, keyInDialog, onMac } from "./keyboard.js";
 import type { OpenDiffs } from "./open-diffs.svelte.js";
-import type { RebasePreview } from "./rebase-preview.svelte.js";
+import type { RebasePreview } from "./rebase/rebase-preview.svelte.js";
 import { isUpdateFrozen } from "./updates-lifecycle.js";
 import type { WayBack } from "./way-back.js";
 

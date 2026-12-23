@@ -1,8 +1,8 @@
 import { onDestroy, untrack } from "svelte";
-import { CoalescedTask } from "./coalesced-task.js";
-import type { MergedSpan } from "./command-replies.js";
-import { safeInvoke } from "./invoke.js";
-import type { Scheduler } from "./scheduler.js";
+import { CoalescedTask } from "../coalesced-task.js";
+import type { MergedSpan } from "../command-replies.js";
+import { safeInvoke } from "../invoke.js";
+import type { Scheduler } from "../scheduler.js";
 
 /** The highlighted spans of each line that has any, by line number from 1. */
 export type LineSpans = Readonly<Record<number, readonly MergedSpan[]>>;
