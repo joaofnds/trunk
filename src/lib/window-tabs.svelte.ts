@@ -13,18 +13,14 @@ import {
 	activeAfterFold,
 	firstShownBesides,
 } from "./next-active-tab.js";
-import {
-	flushPreferencesForUpdate,
-	preferenceGeneration,
-} from "./preferences.js";
+import { reopenedTabs } from "./reopened-tabs.js";
 import { RepositoryBackends } from "./repository-backends.js";
-import { RepositoryTabs, repositoryPathKey } from "./repository-tabs.svelte.js";
-import { restoredTabs } from "./restored-tabs.js";
+import { RepositoryTabs } from "./repository-tabs.svelte.js";
+import type { RestoredTabs } from "./restored-tabs.js";
+import { SavedTabs } from "./saved-tabs.svelte.js";
 import type { Scheduler } from "./scheduler.js";
-import { savedMachineGrouping } from "./shared-settings.js";
 import { TabArrangement } from "./tab-arrangement.svelte.js";
 import { removeTab } from "./tab-groups.js";
-import { openTabSession, type TabSession } from "./tab-session.js";
 import { TabStates } from "./tab-states.svelte.js";
 import { groupOf, type TabStrip } from "./tab-strip.js";
 import { createTabId, type TabInfo } from "./tab-types.js";
@@ -57,11 +53,9 @@ export class WindowTabs {
 	readonly #arrangement = new TabArrangement();
 	readonly #backends = new RepositoryBackends();
 	readonly #failedTabs = new FailedGroupTabs();
-	#restored = $state(false);
-	#restoreError = $state<string | null>(null);
+	readonly #saved = new SavedTabs(() => this.#arrangement.snapshot());
 	/** The tab the window opened on, until the user selects another. */
 	#openedOn: string | null = null;
-	#session: TabSession | undefined;
 	#blankRequested = false;
 	#disposed = false;
 
@@ -87,11 +81,12 @@ export class WindowTabs {
 
 		$effect(() => this.#openSelected());
 		$effect(() => {
-			if (this.#arrangement.unfoldSelected()) untrack(() => this.#save());
+			if (this.#arrangement.unfoldSelected()) untrack(() => this.#saved.save());
 		});
 		onMount(() => void this.restore());
 		onDestroy(() => {
 			this.#disposed = true;
+			this.#saved.dispose();
 			this.repositories.dispose();
 		});
 	}
@@ -124,11 +119,11 @@ export class WindowTabs {
 
 	/** Whether the tabs of the last run are back. */
 	get restored(): boolean {
-		return this.#restored;
+		return this.#saved.restored;
 	}
 
 	get restoreError(): string | null {
-		return this.#restoreError;
+		return this.#saved.restoreError;
 	}
 
 	find(tabId: string): TabInfo | undefined {
@@ -200,7 +195,7 @@ export class WindowTabs {
 	add(): void {
 		if (this.view.frozen()) return;
 
-		if (!this.#restored) {
+		if (!this.restored) {
 			this.#blankRequested = true;
 			return;
 		}
@@ -263,7 +258,7 @@ export class WindowTabs {
 		const existing = this.showing(path);
 		if (existing) this.#showIn(existing, tab);
 		else this.#replace(tab, path, name);
-		this.#save();
+		this.#saved.save();
 	}
 
 	/** Puts in place a strip the user arranged. */
@@ -324,26 +319,8 @@ export class WindowTabs {
 
 	/** Brings back the tabs of the last run, or says why it cannot. */
 	async restore(): Promise<void> {
-		this.#restoreError = null;
-		try {
-			const [session, grouping] = await Promise.all([
-				openTabSession(),
-				savedMachineGrouping.read(),
-			]);
-			if (this.#disposed) return;
-
-			this.#session = session;
-			const saved = restoredTabs(session, grouping);
-			for (const { id } of saved.strip.tabs) this.states.create(id);
-			this.repositories.restore(saved.strip.tabs);
-			this.#arrangement.restore(saved);
-			this.#openedOn = saved.activeId;
-			this.#restored = true;
-		} catch (error) {
-			if (!this.#disposed)
-				this.#restoreError = errorMessage(error, "Unknown error");
-			return;
-		}
+		const back = await this.#saved.restore((saved) => this.#putBack(saved));
+		if (!back) return;
 
 		if (this.#blankRequested) this.add();
 		else if (this.all.length === 0) this.#fallBack();
@@ -351,20 +328,7 @@ export class WindowTabs {
 
 	/** What a restart into an update has to save of the tabs. */
 	captureForUpdate(): UpdateCapture {
-		const snapshot = this.#arrangement.snapshot();
-		const session = this.#session;
-
-		return {
-			generation: JSON.stringify([snapshot, preferenceGeneration()]),
-			blocker:
-				session && this.#restored
-					? null
-					: "Wait for your tabs to finish opening before restarting.",
-			flush: async (permit) => {
-				await flushPreferencesForUpdate(permit);
-				await session?.saveForUpdate(snapshot, permit);
-			},
-		};
+		return this.#saved.captureForUpdate();
 	}
 
 	/** Makes a change the user asked for and saves it. */
@@ -372,7 +336,14 @@ export class WindowTabs {
 		if (this.view.frozen()) return;
 
 		edit();
-		this.#save();
+		this.#saved.save();
+	}
+
+	#putBack({ strip, machines, activeId }: RestoredTabs): void {
+		for (const { id } of strip.tabs) this.states.create(id);
+		this.repositories.restore(strip.tabs);
+		this.#arrangement.restore({ strip, machines, activeId });
+		this.#openedOn = activeId;
 	}
 
 	#openSelected(): void {
@@ -437,7 +408,7 @@ export class WindowTabs {
 		this.#arrangement.put(next);
 		for (const tab of closing) release(tab);
 		if (nextActive !== null) this.#arrangement.activeId = nextActive;
-		if (this.active) this.#save();
+		if (this.active) this.#saved.save();
 		else this.#fallBack();
 	}
 
@@ -484,49 +455,17 @@ export class WindowTabs {
 	}
 
 	/** Reopens a closed group's repositories under its name and color and returns
-	 *  its tabs, selecting none. A repository open in another tab moves that tab
-	 *  into the group, since a repository has one tab. */
-	#reopen(groupId: string): TabInfo[] {
+	 *  its tabs, selecting none. */
+	#reopen(groupId: string): readonly TabInfo[] {
 		const group = this.strip.closed.find(({ id }) => id === groupId);
 		if (!group || this.view.frozen()) return [];
 
-		const reopened = new Map<string | null, TabInfo>();
-		const fresh: TabInfo[] = [];
-		for (const { repoPath, repoName } of group.tabs) {
-			const key = repositoryPathKey(repoPath);
-			if (reopened.has(key)) continue;
-
-			const open = repoPath ? this.showing(repoPath) : undefined;
-			const tab = open ?? {
-				id: createTabId(),
-				repoPath,
-				repoName,
-				dirty: false,
-			};
-			reopened.set(key, tab);
-			if (!open) fresh.push(tab);
-		}
-
+		const { tabs, fresh } = reopenedTabs(group, (path) => this.showing(path));
 		for (const { id, repoPath } of fresh) this.states.create(id, repoPath);
 		this.#failedTabs.forget(groupId);
 		this.repositories.restore(fresh);
-		const tabs = [...reopened.values()];
 		this.arrange(reopenGroup(this.strip, groupId, tabs));
 
 		return tabs;
-	}
-
-	/** Sends the tabs to be saved at once, so that a choice made just before the
-	 *  app quits is already on its way. */
-	#save(): void {
-		const saving = this.#session?.save(this.#arrangement.snapshot());
-		void saving?.catch((error) => {
-			if (this.#disposed) return;
-
-			showToast(
-				`Could not save tabs: ${errorMessage(error, "unknown error")}`,
-				"error",
-			);
-		});
 	}
 }
