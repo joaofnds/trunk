@@ -71,7 +71,7 @@ body {
    gutter, on every axis, with no way to get one without the other (measured:
    `display: none` is the only setting that reserves nothing, and native
    scrolling keeps working regardless). So native chrome stays fully hidden,
-   and src/lib/scrollbar-activity.ts paints a themed thumb of its own instead,
+   and src/lib/scrollbar-thumb.ts paints a themed thumb of its own instead,
    as a `position: fixed` overlay appended to <body> — never a child of the
    scroller, so it can never affect that scroller's own layout. Same mechanism
    as Radix UI's ScrollArea and the OverlayScrollbars library: real native

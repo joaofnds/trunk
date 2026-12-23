@@ -1,8 +1,9 @@
 import { startPerfSession } from "./perf-session.js";
+import { realScheduler } from "./scheduler.js";
 import { trackScrollActivity } from "./scrollbar-activity.js";
 
 export function startAppServices(): () => void {
-	const untrackScroll = trackScrollActivity();
+	const untrackScroll = trackScrollActivity(realScheduler);
 
 	void startPerfSession();
 

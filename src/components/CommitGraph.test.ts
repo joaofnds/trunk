@@ -42,7 +42,8 @@ import {
 import type { CommandName, TrunkError } from "../lib/invoke.js";
 import { createRemoteState } from "../lib/remote-state.svelte.js";
 import { SCHEDULER } from "../lib/scheduler.js";
-import { THUMB_CLASS, trackScrollActivity } from "../lib/scrollbar-activity.js";
+import { trackScrollActivity } from "../lib/scrollbar-activity.js";
+import { THUMB_CLASS } from "../lib/scrollbar-thumb.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
 import type { ReviewTally } from "../lib/types.js";
 import CommitGraph from "./CommitGraph.svelte";
@@ -1010,7 +1011,7 @@ describe("CommitGraph", () => {
 			let stopTracking: () => void;
 
 			beforeEach(() => {
-				stopTracking = trackScrollActivity();
+				stopTracking = trackScrollActivity(new FakeScheduler());
 			});
 
 			afterEach(() => {
@@ -1440,7 +1441,7 @@ describe("CommitGraph", () => {
 			let stopTracking: () => void;
 
 			beforeEach(() => {
-				stopTracking = trackScrollActivity();
+				stopTracking = trackScrollActivity(new FakeScheduler());
 			});
 
 			afterEach(() => {

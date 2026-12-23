@@ -5,7 +5,7 @@ import {
 	LANE_WIDTH,
 	TABLE_INSET_X,
 } from "./graph-constants.js";
-import { announcePan, type Pan } from "./scrollbar-activity.js";
+import { announcePan, type Pan } from "./scroll-pan.js";
 import { textOverrun } from "./text-overrun.js";
 import { isSideways } from "./wheel.js";
 

@@ -22,7 +22,8 @@ import {
 	MACHINE_CONNECTIONS,
 	MachineConnections,
 } from "../lib/machine-connections.svelte.js";
-import { THUMB_CLASS, trackScrollActivity } from "../lib/scrollbar-activity.js";
+import { trackScrollActivity } from "../lib/scrollbar-activity.js";
+import { THUMB_CLASS } from "../lib/scrollbar-thumb.js";
 import type { TabInfo } from "../lib/tab-types.js";
 import TabBar from "./TabBar.svelte";
 
@@ -625,7 +626,7 @@ describe("TabBar", () => {
 	);
 
 	it("paints no scrollbar thumb over the tabs as the strip scrolls", () => {
-		onTestFinished(trackScrollActivity());
+		onTestFinished(trackScrollActivity(new FakeScheduler()));
 		render(TabBar, { props: defaultProps });
 		const tablist = screen.getByRole("tablist", { name: "Repository tabs" });
 		Object.defineProperty(tablist, "scrollWidth", { value: 1000 });

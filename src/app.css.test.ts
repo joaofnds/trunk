@@ -10,10 +10,10 @@ import {
 } from "./lib/chrome-heights";
 import { FIXED_ROW_HEIGHTS } from "./lib/diff-row-heights";
 import { CONFLICT_HEADER_HEIGHT } from "./lib/merge-side-rows";
-import { THUMB_CLASS } from "./lib/scrollbar-activity.js";
+import { THUMB_CLASS } from "./lib/scrollbar-thumb.js";
 
 /* jsdom renders no scrollbars, so these read the stylesheets as text. They guard
-   the contract src/lib/scrollbar-activity.ts drives; the proof that it renders
+   the contract src/lib/scrollbar-thumb.ts drives; the proof that it renders
    is a WKWebView screenshot, not this file. */
 function stylesheet(name: string): string {
 	return readFileSync(resolve(process.cwd(), "src", name), "utf8").replace(
