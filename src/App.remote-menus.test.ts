@@ -12,23 +12,13 @@ import {
 	installDomPolyfills,
 	restoreDomPolyfills,
 } from "../tests/app/harness/dom.js";
-import { makeCommit, makeRef } from "./__tests__/helpers/factories.js";
+import { seedBranchesAndTags } from "./__tests__/helpers/branches-and-tags.js";
 import { RepositoryReadHost } from "./__tests__/helpers/repository-read-host.js";
 import App from "./App.svelte";
 import { SCHEDULER } from "./lib/scheduler.js";
 import { toasts } from "./lib/toast.svelte.js";
 
 let host: RepositoryReadHost;
-
-const branch = (name: string, is_head: boolean) => ({
-	name,
-	is_head,
-	upstream: null,
-	ahead: 0,
-	behind: 0,
-	last_commit_timestamp: 0,
-	remote: null,
-});
 
 beforeEach(() => {
 	host = new RepositoryReadHost();
@@ -39,55 +29,7 @@ beforeEach(() => {
 	]);
 	host.preferences.set("active_tab_id", "tab-1");
 	host.preferences.set("fetch_interval_ms", 0);
-	host.seedGraph({
-		commits: [
-			makeCommit({
-				oid: "main-oid",
-				summary: "on main",
-				is_head: true,
-				refs: [makeRef({ short_name: "main", is_head: true })],
-			}),
-			makeCommit({
-				oid: "feature-oid",
-				summary: "on feature",
-				refs: [makeRef({ short_name: "feature" })],
-			}),
-			makeCommit({
-				oid: "fix-oid",
-				summary: "on origin/fix",
-				refs: [
-					makeRef({
-						short_name: "origin/fix",
-						name: "refs/remotes/origin/fix",
-						ref_type: "RemoteBranch",
-					}),
-				],
-			}),
-			makeCommit({
-				oid: "tag-oid",
-				summary: "tagged v1",
-				refs: [
-					makeRef({
-						short_name: "v1",
-						name: "refs/tags/v1",
-						ref_type: "Tag",
-					}),
-				],
-			}),
-		],
-		max_columns: 1,
-		checked: true,
-		revision: 1,
-	});
-	host.seedResponse("list_refs", {
-		local: [branch("main", true), branch("feature", false)],
-		remote: [{ ...branch("origin/fix", false), remote: "origin" }],
-		tags: [
-			makeRef({ short_name: "v1", name: "refs/tags/v1", ref_type: "Tag" }),
-		],
-		stashes: [],
-	});
-	host.seedResponse("list_remotes", ["origin"]);
+	seedBranchesAndTags(host);
 });
 
 afterEach(() => {

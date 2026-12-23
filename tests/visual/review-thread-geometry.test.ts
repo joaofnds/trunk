@@ -5,6 +5,7 @@ import { inlineReview } from "./inline-review-driver.js";
 
 const FILE = "src/review.txt";
 const ILLUSTRATION = "https://trunk-review.test.invalid/history.svg";
+const RECENT = ["Reply 2", "Reply 3", "Reply 4", "Reply 5"];
 const lines = Array.from({ length: 12 }, (_, index) => `Line ${index + 1}`);
 const EDITED: RepoSpec = {
 	steps: [
@@ -189,88 +190,150 @@ describe.concurrent("inline review history", () => {
 		);
 	});
 
-	test.for([
-		{ length: "fits within the viewport", paragraphs: 4, scrollable: false },
-		{ length: "spans several viewports", paragraphs: 64, scrollable: true },
-	])(
-		"reaches the latest reply and composer when the expanded history $length",
-		async ({ paragraphs, scrollable }, context) => {
-			const olderParagraphs = Array.from({ length: paragraphs }, (_, index) =>
-				index === 0 ? "Reply 1" : `Paragraph ${index + 1}.`,
-			);
-			if (scrollable)
-				olderParagraphs.splice(1, 0, `![Illustration](${ILLUSTRATION})`);
-			const oldest = olderParagraphs.join("\n\n");
+	describe("when the expanded history fits within the viewport", () => {
+		const REPLIES = [prose(4), ...RECENT];
 
+		test("reaches the latest reply and composer", async (context) => {
 			await harness.open(
 				context,
-				inlineReview(EDITED, FILE, [
-					oldest,
-					"Reply 2",
-					"Reply 3",
-					"Reply 4",
-					"Reply 5",
-				]),
+				inlineReview(EDITED, FILE, REPLIES),
 				async (review) => {
-					const showImage = scrollable
-						? await review.delayIllustration(ILLUSTRATION)
-						: null;
 					await review.expandEarlierReplies("Reply 1");
-
-					if (showImage) {
-						const paragraph = "Paragraph 32.";
-						const offset = 4;
-						await review.readFromParagraph(paragraph, offset);
-						const before = await review.paragraphPosition(paragraph);
-						expect(Math.abs(before.offset - offset)).toBeLessThan(1);
-						await showImage();
-						await review.scrollLimitGrows(paragraph, before.scrollLimit);
-						const afterImage = await review.paragraphPosition(paragraph);
-						expect(Math.abs(afterImage.offset - before.offset)).toBeLessThan(1);
-
-						await review.switchToUnified();
-
-						const after = await review.paragraphPosition(paragraph);
-						expect(
-							Math.abs(after.offset - before.offset),
-							JSON.stringify({ before, after }),
-						).toBeLessThan(1);
-					}
 
 					await review.scrollToEnd();
 
 					expect(await review.tail("Reply 5")).toEqual({
 						latestReply: true,
 						composer: true,
-						scrollable,
+						scrollable: false,
 					});
-
-					if (scrollable) {
-						await review.backToRecentReplies();
-
-						expect(await review.focusedReply()).toBe("Reply 3");
-						expect(await review.replyTexts()).toEqual([
-							"Reply 3",
-							"Reply 4",
-							"Reply 5",
-						]);
-						expect(await review.tail("Reply 5")).toEqual({
-							latestReply: true,
-							composer: true,
-							scrollable: false,
-						});
-					} else {
-						await review.collapseEarlierRepliesFromKeyboard();
-
-						expect(await review.earlierRepliesToggleHasFocus()).toBe(true);
-						expect(await review.tail("Reply 5")).toEqual({
-							latestReply: true,
-							composer: true,
-							scrollable: false,
-						});
-					}
 				},
 			);
-		},
-	);
+		});
+
+		test("keeps both in view when the history is collapsed from the keyboard", async (context) => {
+			await harness.open(
+				context,
+				inlineReview(EDITED, FILE, REPLIES),
+				async (review) => {
+					await review.expandEarlierReplies("Reply 1");
+					await review.scrollToEnd();
+
+					await review.collapseEarlierRepliesFromKeyboard();
+
+					expect(await review.earlierRepliesToggleHasFocus()).toBe(true);
+					expect(await review.tail("Reply 5")).toEqual({
+						latestReply: true,
+						composer: true,
+						scrollable: false,
+					});
+				},
+			);
+		});
+	});
+
+	describe("when the expanded history spans several viewports", () => {
+		const REPLIES = [prose(64), ...RECENT];
+		const READ = "Paragraph 32.";
+
+		test("keeps the paragraph being read in place when an image above it loads", async (context) => {
+			await harness.open(
+				context,
+				inlineReview(EDITED, FILE, [illustrated(64), ...RECENT]),
+				async (review) => {
+					const showImage = await review.delayIllustration(ILLUSTRATION);
+					await review.expandEarlierReplies("Reply 1");
+					await review.readFromParagraph(READ, 4);
+					const before = await review.paragraphPosition(READ);
+
+					await showImage();
+					await review.scrollLimitGrows(READ, before.scrollLimit);
+
+					const after = await review.paragraphPosition(READ);
+					expect(Math.abs(before.offset - 4)).toBeLessThan(1);
+					expect(Math.abs(after.offset - before.offset)).toBeLessThan(1);
+				},
+			);
+		});
+
+		test("keeps the paragraph being read in place in the unified layout", async (context) => {
+			await harness.open(
+				context,
+				inlineReview(EDITED, FILE, REPLIES),
+				async (review) => {
+					await review.expandEarlierReplies("Reply 1");
+					await review.readFromParagraph(READ, 4);
+					const before = await review.paragraphPosition(READ);
+
+					await review.switchToUnified();
+
+					const after = await review.paragraphPosition(READ);
+					expect(Math.abs(after.offset - before.offset)).toBeLessThan(1);
+				},
+			);
+		});
+
+		test("reaches the latest reply and composer", async (context) => {
+			await harness.open(
+				context,
+				inlineReview(EDITED, FILE, REPLIES),
+				async (review) => {
+					await review.expandEarlierReplies("Reply 1");
+
+					await review.scrollToEnd();
+
+					expect(await review.tail("Reply 5")).toEqual({
+						latestReply: true,
+						composer: true,
+						scrollable: true,
+					});
+				},
+			);
+		});
+
+		test("returns to the recent replies", async (context) => {
+			await harness.open(
+				context,
+				inlineReview(EDITED, FILE, REPLIES),
+				async (review) => {
+					await review.expandEarlierReplies("Reply 1");
+					await review.scrollToEnd();
+
+					await review.backToRecentReplies();
+
+					expect(await review.focusedReply()).toBe("Reply 3");
+					expect(await review.replyTexts()).toEqual([
+						"Reply 3",
+						"Reply 4",
+						"Reply 5",
+					]);
+					expect(await review.tail("Reply 5")).toEqual({
+						latestReply: true,
+						composer: true,
+						scrollable: false,
+					});
+				},
+			);
+		});
+	});
 });
+
+/** The first reply, running to `count` paragraphs. */
+function prose(count: number): string {
+	return paragraphs(count).join("\n\n");
+}
+
+/** The same with an illustration under its first paragraph. */
+function illustrated(count: number): string {
+	return paragraphs(count)
+		.toSpliced(1, 0, `![Illustration](${ILLUSTRATION})`)
+		.join("\n\n");
+}
+
+function paragraphs(count: number): string[] {
+	const later = Array.from(
+		{ length: count - 1 },
+		(_, index) => `Paragraph ${index + 2}.`,
+	);
+	return ["Reply 1", ...later];
+}
