@@ -1,8 +1,11 @@
-//! Reviews: create, list, rename, send the held batch, archive, delete, and the
-//! per-repo active pointer.
+//! Reviews: create, list, rename, send the held batch, archive and delete.
 //!
 //! `open` / `stale` / `settled` and the sent-thread count are computed in SQL
 //! from the threads, never stored, so no code path can desynchronise them.
+
+mod active;
+
+pub use active::{active, ensure_active, requested_or_active, set_active, set_active_checked};
 
 use super::ids::{self, IdKind};
 use super::repo_key;
@@ -145,76 +148,6 @@ fn read_review(row: &rusqlite::Row<'_>) -> rusqlite::Result<Review> {
         pending_count: row.get("pending_count")?,
         created_at: row.get("created_at")?,
     })
-}
-
-/// The repo's active review, if it has one.
-///
-/// The id the repo currently points at, or `None` when it points at nothing.
-///
-/// # Errors
-///
-/// Returns the `SQLite` error when the query fails.
-pub fn active(conn: &Connection, repo_path: &Path) -> Result<Option<String>, TrunkError> {
-    conn.first(
-        "SELECT review_id FROM active_review WHERE repo_path = ?1",
-        [repo_key(repo_path)],
-        |row| row.get(0),
-    )
-}
-
-/// The review a read asked for by id, or the active one when it named none.
-///
-/// # Errors
-///
-/// Returns `not_found` when `requested` names a review outside `repo_path`, and
-/// the `SQLite` error when a query fails.
-pub fn requested_or_active(
-    conn: &Connection,
-    repo_path: &Path,
-    requested: Option<&str>,
-) -> Result<Option<String>, TrunkError> {
-    let Some(id) = requested else {
-        return active(conn, repo_path);
-    };
-
-    belongs_to(conn, repo_path, id)?;
-
-    Ok(Some(id.to_string()))
-}
-
-/// Point the repo at `review_id` without checking that it belongs there.
-///
-/// # Errors
-///
-/// Returns the `SQLite` error when the write fails.
-pub fn set_active(conn: &Connection, repo_path: &Path, review_id: &str) -> Result<(), TrunkError> {
-    conn.run(
-        "INSERT INTO active_review (repo_path, review_id) VALUES (?1, ?2)
-         ON CONFLICT(repo_path) DO UPDATE SET review_id = excluded.review_id",
-        rusqlite::params![repo_key(repo_path), review_id],
-    )?;
-
-    Ok(())
-}
-
-/// The active review, creating a fresh one when the repo has none.
-///
-/// This is the whole of the spec's auto-create-at-submit rule: it runs inside the
-/// submit transaction, never at composer open.
-///
-/// # Errors
-///
-/// Returns the `SQLite` error when reading the pointer, creating the review, or
-/// writing the pointer back fails.
-pub fn ensure_active(conn: &Connection, repo_path: &Path, now: i64) -> Result<String, TrunkError> {
-    if let Some(id) = active(conn, repo_path)? {
-        return Ok(id);
-    }
-
-    let id = create(conn, repo_path, None, now)?;
-    set_active(conn, repo_path, &id)?;
-
-    Ok(id)
 }
 
 /// Retitle a review.
@@ -363,7 +296,7 @@ fn set_archived(
 /// Delete a review.
 ///
 /// `threads`, `review_commits` and `active_review` all cascade, which is what `PRAGMA
-/// foreign_keys = ON` buys — `SQLite` defaults it off, and a cascade that silently does
+/// foreign_keys = ON` buys. `SQLite` defaults it off, and a cascade that silently does
 /// not fire leaves a dangling pointer row.
 ///
 /// # Errors
@@ -379,32 +312,8 @@ pub fn delete(conn: &Connection, repo_path: &Path, id: &str) -> Result<(), Trunk
     Ok(())
 }
 
-/// Point the repo at `review_id`, refusing an id that belongs to another repo
-/// and a review the user archived, since new comments land in the active one.
-///
-/// # Errors
-///
-/// Returns `not_found` when `review_id` belongs to another repo or to none,
-/// `archived` when the review is archived, and the `SQLite` error when a query
-/// or the write fails.
-pub fn set_active_checked(
-    conn: &Connection,
-    repo_path: &Path,
-    review_id: &str,
-) -> Result<(), TrunkError> {
-    belongs_to(conn, repo_path, review_id)?;
-    if get(conn, review_id)?.is_some_and(|review| review.archived) {
-        return Err(TrunkError::new(
-            Code::Archived,
-            "Unarchive this review before making it active",
-        ));
-    }
-
-    set_active(conn, repo_path, review_id)
-}
-
 /// The civil date of a unix timestamp, UTC. Hinnant's `civil_from_days`, which
-/// is the whole of what the default title needs — not a reason to take a date
+/// is the whole of what the default title needs, and no reason to take a date
 /// dependency.
 fn iso_date(unix_secs: i64) -> String {
     let days = unix_secs.div_euclid(86_400) + 719_468;

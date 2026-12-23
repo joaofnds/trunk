@@ -1,9 +1,10 @@
-//! Threads: the persisted form of today's comments — root text plus anchor, now
-//! carrying a state and a channel.
+//! A thread: the comment that started it, where it is anchored, its state and
+//! who wrote it.
 //!
-//! `ThreadState::transition` (`crate::types`) is the single place the state matrix
-//! (spec §2) is enforced; every writer of `threads.state` goes through it via
-//! `set_state`.
+//! `ThreadState::transition` is the one place that says which state may follow
+//! which, and every writer of `threads.state` goes through it via `set_state`.
+
+mod excerpt;
 
 use super::ids::{self, IdKind};
 use super::replies::{self, Reply};
@@ -134,15 +135,12 @@ pub fn list_for_review(
         Channel::Agent => "AND pending = 0",
     };
     // rowid, never id: ids are random, so two threads inside one second would
-    // sort by a coin flip — permanently, since the order is deterministic.
+    // sort by a coin flip, and stay that way.
     let sql = format!("{SELECT} WHERE review_id = ?1 {visible} ORDER BY created_at, rowid");
     conn.all(&sql, [review_id], read_thread)
 }
 
 /// Each of the review's threads paired with its replies, fetched in one query.
-///
-/// Callers no longer hand-drain the reply map themselves — a call site that forgot
-/// `unwrap_or_default()` on a no-reply thread would panic or silently drop replies.
 ///
 /// # Errors
 ///
@@ -165,71 +163,14 @@ pub fn list_with_replies(
         .collect())
 }
 
-/// Every line of a diff excerpt carries a `+`, `-` or space prefix, so an empty
-/// one belongs to no diff. Captures before 2026-10-06 kept libgit2's newline on
-/// each line and joined them with another, which left one after every line;
-/// dropping them here mends those rows for every reader without a migration.
-fn drop_empty_lines(excerpt: String) -> String {
-    excerpt
-        .split('\n')
-        .filter(|line| !line.is_empty())
-        .collect::<Vec<_>>()
-        .join("\n")
-}
-
-/// The lines a full-file excerpt's skipped-lines marker stands for, in the form
-/// `full-file-anchor.ts` writes it, or `None` for a line of code.
-fn gap_length(line: &str) -> Option<u32> {
-    line.strip_prefix("… ")?
-        .strip_suffix(" lines unchanged …")?
-        .parse()
-        .ok()
-}
-
-/// The full-file form of the same mend. An empty line here can be the file's
-/// own, so the doubled shape is told apart by the range: undoubling is kept
-/// only when it, and not the excerpt as stored, covers exactly the anchored
-/// lines. Each code line of a doubled capture is followed by an empty one,
-/// while a skipped-lines marker never carried a newline of its own.
-fn undouble_full_file(excerpt: String, anchor: &Anchor) -> String {
-    let lines: Vec<&str> = excerpt.split('\n').collect();
-    let covers = |lines: &[&str]| -> u64 {
-        lines
-            .iter()
-            .map(|line| u64::from(gap_length(line).unwrap_or(1)))
-            .sum()
-    };
-    let Some(anchored) = (u64::from(anchor.end_line) + 1).checked_sub(u64::from(anchor.start_line))
-    else {
-        return excerpt;
-    };
-    if covers(&lines) == anchored {
-        return excerpt;
-    }
-
-    let mut undoubled = Vec::with_capacity(lines.len() / 2);
-    let mut rest = lines.as_slice();
-    while let Some((&line, after)) = rest.split_first() {
-        undoubled.push(line);
-        rest = match after.split_first() {
-            _ if gap_length(line).is_some() => after,
-            Some((&"", after_newline)) => after_newline,
-            _ => return excerpt,
-        };
-    }
-    if covers(&undoubled) == anchored {
-        undoubled.join("\n")
-    } else {
-        excerpt
-    }
-}
-
 fn read_thread(row: &rusqlite::Row<'_>) -> rusqlite::Result<Thread> {
     let place = anchor::from_row(row)?;
     let stored_excerpt: Option<String> = row.get("excerpt")?;
     let cached_excerpt = match &place.anchor {
-        Some(anchor) if anchor.source == Source::Diff => stored_excerpt.map(drop_empty_lines),
-        Some(anchor) => stored_excerpt.map(|excerpt| undouble_full_file(excerpt, anchor)),
+        Some(anchor) if anchor.source == Source::Diff => {
+            stored_excerpt.map(excerpt::drop_empty_lines)
+        }
+        Some(anchor) => stored_excerpt.map(|excerpt| excerpt::undouble_full_file(excerpt, anchor)),
         None => stored_excerpt,
     };
 
@@ -335,10 +276,7 @@ pub fn set_state_at_commit(
     )?;
 
     let Some(current) = current else {
-        return Err(TrunkError::new(
-            Code::NotFound,
-            format!("no thread with id {id}"),
-        ));
+        return Err(not_found(id));
     };
 
     let next = current.transition(next, channel)?;
@@ -385,10 +323,7 @@ pub fn last_action(conn: &Connection, id: &str) -> Result<Channel, TrunkError> {
         )?;
 
     let Some(channel) = channel else {
-        return Err(TrunkError::new(
-            Code::NotFound,
-            format!("no thread with id {id}"),
-        ));
+        return Err(not_found(id));
     };
 
     Ok(channel)
@@ -419,9 +354,7 @@ pub fn edit(
         |row| row.get(0),
     )?;
 
-    super::require_human(channel, || {
-        TrunkError::new(Code::NotFound, format!("no thread with id {id}"))
-    })?;
+    super::require_human(channel, || not_found(id))?;
 
     conn.run(
         "UPDATE threads SET body = ?2, updated_at = ?3 WHERE id = ?1",
@@ -445,4 +378,8 @@ pub fn delete(conn: &Connection, repo_path: &Path, id: &str) -> Result<(), Trunk
     )?;
 
     Ok(())
+}
+
+fn not_found(id: &str) -> TrunkError {
+    TrunkError::new(Code::NotFound, format!("no thread with id {id}"))
 }
