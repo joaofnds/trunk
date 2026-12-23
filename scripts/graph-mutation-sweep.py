@@ -37,14 +37,17 @@ SOURCES = {
 DEFAULT_TIMEOUT = 600
 
 # Rows 1-37 are Appendix A of
-# `.boris/plans/2026-08-05-commit-graph-snapshot-testing-5-grilled.md`, in row order. Rows
+# `.boris/plans/2026-08-05-commit-graph-snapshot-testing-5-grilled.md`, in row order, and a
+# number missing among them is a site that is gone, which the ledger's §"Deleted anchors"
+# records. A row keeps its number, so a new site takes the next one past the last. Rows
 # 38-64 are the sites Appendix A never covered — the twelve `graph.rs` mutants outside row 7
-# and all fifteen in `graph_input.rs` — enumerated with `cargo mutants --list` and anchored by
-# hand. Rows past 64 are sites later changes introduced, appended as they land (row 65:
+# and all fifteen in `graph_input.rs` — enumerated with `cargo mutants --list` and anchored
+# by hand. Rows past 64 are sites later changes introduced, appended as they land (row 65:
 # TRUNK-43's `ext_tip`; rows 66 and 67: TRUNK-467's scan for HEAD's continuations and a
-# stash's drawn parents). Rows 7 and 47 mutated the revwalk's sort flags until 2026-11-18, when
-# `walk_order` replaced the revwalk, and now mutate the time comparison that orders it. Rows
-# 41 to 43 lost `Result` from `parent_map`'s signature that day, which can no longer fail.
+# stash's drawn parents). Rows 7 and 47 mutated the revwalk's sort flags until 2026-11-18,
+# when `walk_order` replaced the revwalk, and now mutate the time comparison that orders it.
+# Rows 41 to 43 lost `Result` from `parent_map`'s signature that day, which can no longer
+# fail.
 # Indentation is part of the anchor; where indentation still collides, the anchor carries the
 # following line.
 #
@@ -79,27 +82,9 @@ MUTATIONS = [
     (9, L, "Lanes::recolor_head_lane",
      "self.colors.insert(0, self.next_color);\n        self.next_color += 1;",
      "self.colors.insert(0, self.next_color);\n        self.next_color *= 1;"),
-    (10, P, "descend/is_merge",
-     "let is_merge = !is_stash && commit_parents.len() >= 2;",
-     "let is_merge = !is_stash || commit_parents.len() >= 2;"),
     (11, P, "can_inline off-chain disjunct",
      "|p| !head_chain.contains(&p) || input.head_tip == Some(p)",
      "|p| head_chain.contains(&p) || input.head_tip == Some(p)"),
-    (12, P, "start_lane inline guard",
-     "            if c >= self.lanes.width() {",
-     "            if c < self.lanes.width() {"),
-    (13, P, "start_lane inline resize",
-     "self.lanes.widen_to(c + 1);",
-     "self.lanes.widen_to(c - 1);"),
-    (14, P, "start_lane inline resize",
-     "self.lanes.widen_to(c + 1);",
-     "self.lanes.widen_to(c * 1);"),
-    (15, P, "place resize",
-     "        if col >= self.lanes.width() {\n            self.lanes.widen_to(col + 1);\n        }",
-     "        if col >= self.lanes.width() {\n            self.lanes.widen_to(col - 1);\n        }"),
-    (16, P, "place resize",
-     "        if col >= self.lanes.width() {\n            self.lanes.widen_to(col + 1);\n        }",
-     "        if col >= self.lanes.width() {\n            self.lanes.widen_to(col * 1);\n        }"),
     (17, P, "place/is_branch_tip",
      "is_root_commit || self.lanes.is_free(col);",
      "is_root_commit && self.lanes.is_free(col);"),
@@ -112,57 +97,24 @@ MUTATIONS = [
     (20, P, "continue_lane same column",
      "if existing_col == col =>",
      "if existing_col != col =>"),
-    (21, P, "continue_lane unclaimed-parent guard",
-     "                if col >= self.lanes.width() {",
-     "                if col < self.lanes.width() {"),
-    (22, P, "continue_lane unclaimed-parent resize",
-     "                    self.lanes.widen_to(col + 1);",
-     "                    self.lanes.widen_to(col - 1);"),
-    (23, P, "continue_lane unclaimed-parent resize",
-     "                    self.lanes.widen_to(col + 1);",
-     "                    self.lanes.widen_to(col * 1);"),
     (24, P, "min_col",
      "usize::from(!self.head_chain.is_empty())",
      "usize::from(self.head_chain.is_empty())"),
     (25, L, "Lanes::open_lane",
      "self.colors.insert(col, self.next_color);\n        self.next_color += 1;",
      "self.colors.insert(col, self.next_color);\n        self.next_color *= 1;"),
-    (26, P, "parent_edge_type merge ladder",
-     "        if parent_col < col {",
-     "        if parent_col == col {"),
-    (27, P, "parent_edge_type merge ladder",
-     "        if parent_col < col {",
-     "        if parent_col > col {"),
-    (28, P, "parent_edge_type merge ladder",
-     "        if parent_col < col {",
-     "        if parent_col <= col {"),
-    (29, P, "parent_edge_type merge ladder",
-     "        } else if parent_col > col {",
-     "        } else if parent_col >= col {"),
-    (30, P, "parent_edge_type non-merge ladder",
-     "    } else if parent_col < col {",
-     "    } else if parent_col == col {"),
-    (31, P, "parent_edge_type non-merge ladder",
-     "    } else if parent_col < col {",
-     "    } else if parent_col > col {"),
-    (32, P, "parent_edge_type non-merge ladder",
-     "    } else if parent_col < col {",
-     "    } else if parent_col <= col {"),
-    (33, P, "parent_edge_type non-merge ladder",
-     "} else if parent_col > col {\n        EdgeType::ForkRight",
-     "} else if parent_col == col {\n        EdgeType::ForkRight"),
-    (34, P, "parent_edge_type non-merge ladder",
-     "} else if parent_col > col {\n        EdgeType::ForkRight",
-     "} else if parent_col < col {\n        EdgeType::ForkRight"),
-    (35, P, "parent_edge_type non-merge ladder",
-     "} else if parent_col > col {\n        EdgeType::ForkRight",
-     "} else if parent_col >= col {\n        EdgeType::ForkRight"),
-    (36, P, "descend root cleanup",
-     "if parents.is_empty() && !col_reoccupied {",
-     "if parents.is_empty() || !col_reoccupied {"),
-    (37, P, "descend root cleanup",
-     "if parents.is_empty() && !col_reoccupied {",
-     "if parents.is_empty() && col_reoccupied {"),
+    (26, P, "merge_edge_type",
+     "    if parent_col < col {",
+     "    if parent_col == col {"),
+    (27, P, "merge_edge_type",
+     "    if parent_col < col {",
+     "    if parent_col > col {"),
+    (28, P, "merge_edge_type",
+     "    if parent_col < col {",
+     "    if parent_col <= col {"),
+    (29, P, "merge_edge_type",
+     "    } else if parent_col > col {",
+     "    } else if parent_col >= col {"),
     (38, G, "tracked_upstream_oid",
      "fn tracked_upstream_oid(repo: &git2::Repository) -> Option<git2::Oid> {",
      "fn tracked_upstream_oid(repo: &git2::Repository) -> Option<git2::Oid> {\n"
@@ -380,11 +332,12 @@ def sweep(rows, timeout):
 
 
 def parse_rows(spec):
+    known = {str(m[0]) for m in MUTATIONS}
     rows = set()
     for part in spec.split(","):
         part = part.strip()
-        if not part.isdigit() or not 1 <= int(part) <= len(MUTATIONS):
-            raise SystemExit(f"--only takes ledger row numbers 1-{len(MUTATIONS)}, got {part!r}")
+        if part not in known:
+            raise SystemExit(f"--only takes the row numbers in the ledger's table, got {part!r}")
         rows.add(int(part))
     return rows
 

@@ -133,9 +133,6 @@ impl<'a> LaneWalk<'a> {
             .pending_parents
             .remove(&oid)
             .unwrap_or_else(|| self.start_lane(oid, commit_parents.first().copied(), is_stash));
-        if col >= self.lanes.width() {
-            self.lanes.widen_to(col + 1);
-        }
         self.name_lane(col, oid, is_stash);
 
         let is_root_commit = commit_parents.is_empty();
@@ -170,9 +167,6 @@ impl<'a> LaneWalk<'a> {
             && let Some(c) = parent_col
             && self.can_inline(parent_oid, c)
         {
-            if c >= self.lanes.width() {
-                self.lanes.widen_to(c + 1);
-            }
             return c;
         }
 
@@ -231,27 +225,21 @@ impl<'a> LaneWalk<'a> {
     ) {
         // A stash has 2 or 3 parents and is no merge: past the first they hold its index and
         // untracked files, which the graph never draws.
-        let is_merge = !is_stash && commit_parents.len() >= 2;
         let parents: &[Oid] = if is_stash {
             &commit_parents[..commit_parents.len().min(1)]
         } else {
             commit_parents
         };
 
-        let mut col_reoccupied = false;
-        for (idx, &parent_oid) in parents.iter().enumerate() {
-            if idx == 0 {
-                edges.push(self.continue_lane(col, parent_oid, is_stash));
-                col_reoccupied = true;
-            } else {
-                let parent_col = self.column_of_merged_parent(col, parent_oid);
-                let edge_type = parent_edge_type(is_merge, col, parent_col);
-                edges.push(self.lanes.crossing_edge(edge_type, col, parent_col, false));
-            }
-        }
+        let Some((&first_parent, merged_parents)) = parents.split_first() else {
+            return;
+        };
 
-        if parents.is_empty() && !col_reoccupied {
-            self.lanes.forget_color(col);
+        edges.push(self.continue_lane(col, first_parent, is_stash));
+        for &merged_parent in merged_parents {
+            let parent_col = self.column_of_merged_parent(col, merged_parent);
+            let edge_type = merge_edge_type(col, parent_col);
+            edges.push(self.lanes.crossing_edge(edge_type, col, parent_col, false));
         }
     }
 
@@ -264,9 +252,6 @@ impl<'a> LaneWalk<'a> {
             Some(&existing_col) if existing_col == col => existing_col,
             Some(_) => col,
             None => {
-                if col >= self.lanes.width() {
-                    self.lanes.widen_to(col + 1);
-                }
                 self.pending_parents.insert(parent_oid, col);
                 col
             }
@@ -293,19 +278,11 @@ impl<'a> LaneWalk<'a> {
     }
 }
 
-const fn parent_edge_type(is_merge: bool, col: usize, parent_col: usize) -> EdgeType {
-    if is_merge {
-        if parent_col < col {
-            EdgeType::MergeLeft
-        } else if parent_col > col {
-            EdgeType::MergeRight
-        } else {
-            EdgeType::Straight
-        }
-    } else if parent_col < col {
-        EdgeType::ForkLeft
+const fn merge_edge_type(col: usize, parent_col: usize) -> EdgeType {
+    if parent_col < col {
+        EdgeType::MergeLeft
     } else if parent_col > col {
-        EdgeType::ForkRight
+        EdgeType::MergeRight
     } else {
         EdgeType::Straight
     }

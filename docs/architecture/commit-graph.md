@@ -303,9 +303,9 @@ Iterate `slots`. For each `other_col != col`:
 For the first parent:
 - If `pending_parents[parent_oid] == col` (same column, already reserved):
   - Emit Straight edge using `colors[col]`, `dashed` from the lane slot's flag.
-  - Set `slots[col] = Some(parent_oid)`, `col_reoccupied = true`.
+  - Set `slots[col] = Some(parent_oid)`.
 - If `pending_parents[parent_oid] != col` (different column):
-  - Keep lane alive: `slots[col] = Some(parent_oid)`, `col_reoccupied = true`.
+  - Keep lane alive: `slots[col] = Some(parent_oid)`.
   - Emit Straight edge at `col` (dashed from the lane slot's flag).
   - The parent, when later processed, detects this as a fork-in and emits ForkRight.
 - If parent not in `pending_parents`:

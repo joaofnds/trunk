@@ -141,11 +141,7 @@ impl Lanes {
     }
 
     pub(super) fn is_free(&self, col: usize) -> bool {
-        col >= self.slots.len() || self.slots[col].is_none()
-    }
-
-    pub(super) fn widen_to(&mut self, columns: usize) {
-        self.slots.resize(columns, None);
+        self.slots[col].is_none()
     }
 
     pub(super) fn occupy(&mut self, col: usize, awaited: Oid, dashed: bool) {
