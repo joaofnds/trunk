@@ -104,36 +104,31 @@ export type DiffRow = { "kind": "unchanged", html: Markup,
  */
 blockKind: string, afterStart: number, afterEnd: number, } | { "kind": "added", html: Markup, afterStart: number, afterEnd: number, } | { "kind": "removed", html: Markup, beforeStart: number, beforeEnd: number, afterAnchor: number, } | { "kind": "changed", beforeHtml: Markup, afterHtml: Markup, beforeSpan: [number, number], 
 /**
- * The suggestion-mode fragment: ONE copy of the block carrying del
- * and ins marks (and red/green leaves for whole-item changes)
- * together. `None` when no merged copy can be built — code blocks,
- * dense rewrites, structural failures — and the merged view falls
- * back to the before/after pair.
+ * ONE copy of the block carrying both its del and its ins marks, which is
+ * what the inline view renders. `None` when no such copy can be built (a
+ * code block, a dense rewrite), and the view falls back to the
+ * before/after pair.
  */
 mergedHtml?: Markup, 
 /**
  * Whether the fragments already point at what changed, so the frontend
  * can drop the block-level wash and let the tinted leaf carry the
- * highlight alone. False on every row shape that has nothing to point
- * at — code blocks, guard-rejected rewrites, a markup-only container
- * edit — which must keep the wash or render as two identical copies.
+ * highlight alone. False on every row that has nothing to point at, which
+ * must keep the wash or render as two identical copies.
  */
 hasTints?: boolean, 
 /**
  * Whether the two sides render to the same visible text. A rewrap
  * changes the source lines but not one rendered word, so the row is
- * `Changed` with nothing to tint and would otherwise draw as an
- * untinted paragraph the reader cannot tell from an unchanged one.
- * The frontend says so instead of showing an unexplained block.
+ * `Changed` with nothing to tint, and the frontend says so instead of
+ * showing an unexplained block.
  */
 rendersIdentically?: boolean, 
 /**
- * The hunk-mode copy of a changed CONTAINER: `merged_html` with every
- * run of unchanged leaves outside the context window removed, so a
- * twenty-item list whose one item changed does not render whole.
- * `None` for single-leaf blocks, which have nothing to
- * fold, and whenever nothing was dropped — the frontend then renders
- * `merged_html` in both modes.
+ * The hunk-mode copy of a changed container: `merged_html` with every
+ * run of unchanged leaves outside the context window removed. `None` for
+ * a block with no leaves, and whenever nothing was dropped, and the
+ * frontend then renders `merged_html` in both modes.
  */
 hunkMergedHtml?: Markup, 
 /**
@@ -328,11 +323,16 @@ export type Macs = { "kind": "no_tailscale" } | { "kind": "off", why: string, } 
 
 export type MarkConfirmation = { files: Array<ConfirmedFile>, marked: Array<string>, };
 
-export type MarkdownDiff = { rows: Array<DiffRow>, whitespaceOnly: boolean, 
+export type MarkdownDiff = { rows: Array<DiffRow>, 
 /**
- * The after-axis source lines `dirty_lines` marked changed, sorted. The
- * frontend's row-level hunk fold measures context distance to these
- * lines directly, rather than to a changed row's whole span.
+ * Whether the sources differ only in what the rendered view cannot show, so
+ * every row is unchanged and the frontend explains why nothing is marked.
+ */
+whitespaceOnly: boolean, 
+/**
+ * The after side's changed source lines, in order. The frontend's
+ * row-level hunk fold measures context distance to these lines directly,
+ * rather than to a changed row's whole span.
  */
 changedLines: Array<number>, beforeLineRewrite?: SourceLineRewrite, afterLineRewrite?: SourceLineRewrite, };
 

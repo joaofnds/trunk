@@ -136,11 +136,9 @@ pub(super) fn visible(html: &str) -> Vec<String> {
     text.split_whitespace().map(str::to_string).collect()
 }
 
-/// Remove every `drop_leaves` gap-note element (a `<li>` or a `<tr>` tagged
+/// Remove every fold note (a `<li>` or a `<tr>` tagged
 /// `FOLD_NOTE_CLASS`) whole, so its own text never counts as content a reader
-/// can read — `visible()`'s only caller that sees such a note is a check over
-/// `hunk_*_html`, and every one of them means "does this fragment show real
-/// content", never "is this fragment nonempty".
+/// can read.
 fn strip_fold_notes(html: &str) -> String {
     let mut out = String::with_capacity(html.len());
     let mut rest = html;

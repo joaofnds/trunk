@@ -7,8 +7,6 @@ mod block_diff;
 mod blocks;
 mod comments;
 mod files;
-mod folding;
-mod fragments;
 mod front_matter;
 mod legibility;
 mod rendering;

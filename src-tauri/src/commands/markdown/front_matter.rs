@@ -3,8 +3,6 @@ use ts_rs::TS;
 
 use serde::Serialize;
 
-use super::block_diff::normalize_line_endings;
-
 /// How rendered source positions differ from Git's line numbers on one side.
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(
@@ -60,6 +58,10 @@ pub(super) fn prepare_diff_source(md: &str) -> (String, Option<SourceLineRewrite
         })
     });
     (format!("{table}\n{rest}"), rewrite)
+}
+
+fn normalize_line_endings(text: &str) -> String {
+    text.replace("\r\n", "\n").replace('\r', "\n")
 }
 
 /// Build a `| Field | Value |` markdown table from a front-matter YAML mapping,

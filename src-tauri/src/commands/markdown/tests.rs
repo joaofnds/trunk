@@ -1,19 +1,15 @@
 mod legibility;
 
-use super::block_diff::{counterpart_pairs, line_diff_ops};
-use super::blocks::{Block, extract_blocks};
-use super::folding::{DirtyLines, Side, leaves_to_keep};
 use super::legibility::{shows_nothing, visible};
 use super::rendering::{
     build_image_rewrite, build_options, format_node, has_url_scheme, render_html, resolve_relative,
 };
 use super::tokens::{Token, VOID_TAGS, tokenize};
-use super::word_merge::{html_token_merge, merged_is_balanced, strip_asset_rev};
+use super::word_merge::{html_token_merge, is_balanced, strip_asset_rev};
 use super::*;
 use crate::markup::Markup;
 use crate::syntax;
 use legibility::{illegible_rows, marks};
-use std::collections::HashSet;
 use std::fmt::Write;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -157,33 +153,6 @@ fn diff_rows(before: &str, after: &str) -> Vec<DiffRow> {
     diff_md(before, after).rows
 }
 
-/// The risk the design named directly: with no unconditional neighbour
-/// left, a keep set built from an empty (or irrelevant) dirty-line set can
-/// come back with nothing kept at all. `leaves_to_keep` must still return
-/// `None` in that case — the fold-never-empties-a-block invariant —
-/// exercised here at the unit the invariant actually lives in, since the
-/// full pipeline never manages to pass it an all-false case (the changed
-/// leaf's own line is always in the real dirty set).
-#[test]
-fn an_irrelevant_dirty_set_yields_no_keep_set_rather_than_an_empty_one() {
-    let leaves = blocks_of(&list_doc(5, 99, "")).remove(0).leaves;
-    let sigs: Vec<String> = leaves.iter().map(|l| l.signature.clone()).collect();
-    let mut other_sigs = sigs.clone();
-    other_sigs[2] = "item 2 changed".to_string();
-    let ops = similar::capture_diff_slices(similar::Algorithm::Myers, &sigs, &other_sigs);
-    let empty_dirty = HashSet::new();
-    let dirty = DirtyLines {
-        before: &empty_dirty,
-        after: &empty_dirty,
-    };
-
-    let keep = leaves_to_keep(&ops, &leaves, &leaves, Side::After, &dirty, 0);
-    assert!(
-        keep.is_none(),
-        "an empty dirty set must not fold to an all-hidden container: {keep:?}"
-    );
-}
-
 /// A relinked URL changes no source line the document-level diff marks
 /// dirty in the sense that matters here: it sits far outside the context
 /// window of the item that genuinely changed. The line rule alone would
@@ -209,10 +178,6 @@ fn a_relinked_leaf_outside_the_context_window_still_shows_in_hunk_mode() {
         folded.contains("http://b.example"),
         "and keeps its new target: {folded}"
     );
-}
-
-fn blocks_of(markdown: &str) -> Vec<Block> {
-    extract_blocks(markdown, "/r", "d.md", &RevSpec::Head)
 }
 
 /// One letter per row in reading order — Unchanged, Added, Removed, Changed.
@@ -3644,40 +3609,6 @@ fn boundary_shift_split_demotes_the_leftover_clean_block_to_added() {
     assert_eq!((*after_start, *after_end), (3, 3), "{rows:?}");
 }
 
-#[test]
-fn a_block_edited_on_one_side_only_is_still_its_counterpart_on_the_other() {
-    // The insert lands inside the list, so the before side has no dirty line
-    // at all and only the equal lines can say the two lists are the same
-    // block. Every block pairs with its opposite number, edited one included.
-    let before = "# Title\n\npara\n\n- one\n- two\n\ntail";
-    let after = "# Title\n\npara\n\n- one\n- inserted\n- two\n\ntail";
-
-    let pairs = counterpart_pairs(
-        &line_diff_ops(before, after),
-        &blocks_of(before),
-        &blocks_of(after),
-    );
-
-    assert_eq!(pairs, vec![(0, 0), (1, 1), (2, 2), (3, 3)], "{pairs:?}");
-}
-
-#[test]
-fn a_wholly_new_block_has_no_counterpart() {
-    // C4: the one-sided advance in emit_rows exists for this shape, so the
-    // new block must stay unpaired or propagation would dirty a clean before
-    // block and re-break the walk.
-    let before = "# Title\n\npara\n\ntail";
-    let after = "# Title\n\npara\n\nnew para\n\ntail";
-
-    let pairs = counterpart_pairs(
-        &line_diff_ops(before, after),
-        &blocks_of(before),
-        &blocks_of(after),
-    );
-
-    assert_eq!(pairs, vec![(0, 0), (1, 1), (2, 3)], "{pairs:?}");
-}
-
 // A one-sided intra-block edit — every changed line on one side, none on the
 // other — is the shape that desynced the walk. Six cases: insert and delete,
 // each at the head, middle and end of a container. The end position is the
@@ -4244,13 +4175,10 @@ fn merge_returns_none_when_output_would_be_unbalanced() {
 
 #[test]
 fn balance_self_check_rejects_unbalanced_fragments() {
+    assert!(!is_balanced("<strong>x"), "unclosed open is unbalanced");
+    assert!(!is_balanced("x</em>"), "stray close is unbalanced");
     assert!(
-        !merged_is_balanced("<strong>x"),
-        "unclosed open is unbalanced"
-    );
-    assert!(!merged_is_balanced("x</em>"), "stray close is unbalanced");
-    assert!(
-        merged_is_balanced(r#"<strong>x</strong> <del class="md-word-delete">y</del>"#),
+        is_balanced(r#"<strong>x</strong> <del class="md-word-delete">y</del>"#),
         "well-nested tags (with a class) are balanced"
     );
 }

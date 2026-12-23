@@ -43,8 +43,7 @@ pub const MD_TINT_CLASSES: &[&str] = &["md-added", "md-removed"];
 /// `<del>`/`<ins>`, so an author's `~~strikethrough~~` is never tinted (invariant §5).
 pub const MD_WORD_CLASSES: &[&str] = &["md-word-delete", "md-word-add"];
 
-/// The class `drop_leaves` puts on the marker element it splices in for each
-/// gap a fold left, on a `<li>` or a `<tr>` depending on the container. Its
+/// The class of the note a fold leaves in each gap, on a `<li>` or a `<tr>` depending on the container. Its
 /// text is not real content: `visible()` must not count it, or a fold that
 /// dropped every leaf and left only its own note would slip past the
 /// fold-emptied-a-block gate.
