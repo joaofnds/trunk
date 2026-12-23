@@ -14,19 +14,19 @@ describe("a host ended by a signal during a try at a machine that never connects
 		"leaves no connection of its own waiting when ended by %s",
 		async (signal) => {
 			host = await HostClient.spawn({ otherMachines: true });
-			await host.neverConnect("delta");
+			await host.otherMachines.neverConnect("delta");
 			const opening = host.invoke("open_repo", {
 				path: "tailnet://delta/repository",
 			});
 			const ended = expect(opening).rejects.toThrow(`signal ${signal}`);
 			await waitFor("a connection that waits to be made", () =>
-				host?.stillWaiting().length ? true : null,
+				host?.otherMachines.stillWaiting().length ? true : null,
 			);
 
 			await host.endedBy(signal);
 
 			await ended;
-			expect(await host.leftRunning()).toEqual([]);
+			expect(await host.otherMachines.leftRunning()).toEqual([]);
 		},
 	);
 });

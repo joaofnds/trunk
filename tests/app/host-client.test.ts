@@ -98,13 +98,13 @@ describe("host client", () => {
 
 	it("ends by itself when its input ends while a command waits for a machine", async () => {
 		host = await HostClient.spawn({ otherMachines: true });
-		await host.hang("delta");
+		await host.otherMachines.hang("delta");
 		const opening = host.invoke("open_repo", {
 			path: "tailnet://delta/repository",
 		});
 		const ended = expect(opening).rejects.toThrow("exited with code 1");
 		await waitFor("a connection that never answers", () =>
-			host?.stillWaiting().length ? true : null,
+			host?.otherMachines.stillWaiting().length ? true : null,
 		);
 
 		await host.inputEnds();
@@ -127,13 +127,13 @@ describe("host client", () => {
 
 	it("leaves a command still waiting when the application quits unanswered, as a closed window leaves it", async () => {
 		host = await HostClient.spawn({ otherMachines: true });
-		await host.hang("delta");
+		await host.otherMachines.hang("delta");
 		const opening = host.invoke("open_repo", {
 			path: "tailnet://delta/repository",
 		});
 		const settled = settles(opening);
 		await waitFor("a connection that never answers", () =>
-			host?.stillWaiting().length ? true : null,
+			host?.otherMachines.stillWaiting().length ? true : null,
 		);
 
 		await host.quit();
@@ -163,13 +163,13 @@ describe("host client", () => {
 
 	it("ends by itself when its input ends with a request to shut down waiting behind that command", async () => {
 		host = await HostClient.spawn({ otherMachines: true });
-		await host.hang("delta");
+		await host.otherMachines.hang("delta");
 		const opening = host.invoke("open_repo", {
 			path: "tailnet://delta/repository",
 		});
 		const ended = expect(opening).rejects.toThrow("exited with code 1");
 		await waitFor("a connection that never answers", () =>
-			host?.stillWaiting().length ? true : null,
+			host?.otherMachines.stillWaiting().length ? true : null,
 		);
 
 		await host.inputEndsBehindARequestToShutDown();

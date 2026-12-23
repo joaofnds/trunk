@@ -27,6 +27,9 @@ and a test then fails for a reason the source no longer holds.
 tests/app/*.test.ts          the tests
   └─ harness/index.ts        setup() / teardown()
        ├─ harness/host-client.ts   one host process per test, newline-delimited JSON
+       │    ├─ other-machines.ts   the machines that host reaches, and the network between
+       │    ├─ stalled-host.ts     the record of a host that stopped answering
+       │    └─ cli-runs.ts         the `trunk` runs a test starts
        ├─ harness/internals.ts     window.__TAURI_INTERNALS__, the invoke router
        ├─ harness/dom.ts           the jsdom polyfills
        ├─ fakes/                   menu, dialog, clipboard, opener, window, webview, path,

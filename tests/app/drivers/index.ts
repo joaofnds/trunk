@@ -146,7 +146,7 @@ export class AppDriver implements AppClock {
 			host.cli([...args, "--repo", repoPath]),
 		);
 		this.agentOnDelta = new AgentDriver((args) =>
-			host.cliOnOtherMachine(args, repoPath),
+			host.otherMachines.cli(args, repoPath),
 		);
 		this.contextMenu = fakes.menu;
 		this.dialog = fakes.dialog;

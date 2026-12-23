@@ -1,25 +1,19 @@
-import {
-	type ChildProcess,
-	execFile,
-	execFileSync,
-	spawn,
-} from "node:child_process";
-import {
-	appendFileSync,
-	mkdirSync,
-	mkdtempSync,
-	rmSync,
-	writeFileSync,
-} from "node:fs";
+import { type ChildProcess, spawn } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { createInterface } from "node:readline";
-import { writeAccounts } from "./accounts.js";
-import { withoutDevelopersGit } from "./git-environment.js";
-import { descendantsOf } from "./processes.js";
-import { removeStaleStallReports, stallReportPath } from "./stall-reports.js";
+import { CliRuns } from "./cli-runs.js";
+import {
+	accountsEnvironment,
+	hostBinary,
+	hostEnvironment,
+	otherMachineEnvironment,
+} from "./host-environment.js";
+import { OtherMachines } from "./other-machines.js";
+import { StalledHostSampler } from "./stalled-host.js";
+import { isStarved, starve } from "./starved-commands.js";
 import { type ReachedAs, Tailnet } from "./tailnet.js";
-import { waitFor } from "./wait.js";
 
 /** Names what the path of each home in a run of the suite starts with. */
 export const HOME_PREFIX = "TRUNK_APP_HOME_PREFIX";
@@ -87,9 +81,6 @@ interface Pending {
 	stallTimer: NodeJS.Timeout;
 }
 
-const DEFAULT_HOST = "src-tauri/target/debug/examples/app_host";
-const DEFAULT_CLI = "src-tauri/target/debug/trunk";
-
 /**
  * How long `shutdown` gives the host to exit by itself, which it does in
  * milliseconds and which is what removes the repositories it seeded. A host
@@ -98,73 +89,55 @@ const DEFAULT_CLI = "src-tauri/target/debug/trunk";
 const SHUTDOWN_GRACE_MS = 5_000;
 
 /**
- * A healthy round trip takes milliseconds and a default wait expires at 5 s, so
- * a host still silent at 4 s is sampled while it is stuck. A hook timeout never
- * reaches the wait's diagnostics, and this is the only record it leaves.
- */
-const SAMPLE_STALLED_HOST_AFTER_MS = 4_000;
-
-/**
- * Starves a chosen host command, so a wait that only fails on a loaded machine
- * can be made to fail on demand. Seeing a test fail for the reason claimed is
- * the only thing that makes a fix for it trustworthy, without loading the whole
- * machine.
- *
- * `TRUNK_HOST_STALL_MS` sets the delay; `TRUNK_HOST_STALL_CMD` narrows it to the
- * commands whose name contains that substring, defaulting to all of them. Both
- * are unset in the gate. A stall is paid per command, so a wait costing several
- * round trips pays it several times over.
- */
-const STALL_MS = Number(process.env.TRUNK_HOST_STALL_MS ?? "0");
-const STALL_CMD = process.env.TRUNK_HOST_STALL_CMD ?? "";
-
-function stalls(cmd: string): boolean {
-	return STALL_MS > 0 && cmd.includes(STALL_CMD);
-}
-
-function stall(ms: number): Promise<void> {
-	return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-/**
  * A spawned host process: the real Trunk application on `MockRuntime`, reached
  * over newline-delimited JSON. One client is one process is one test.
  */
 export class HostClient {
+	readonly otherMachines: OtherMachines;
 	private readonly child: ChildProcess;
 	private readonly pending = new Map<number, Pending>();
 	/** Commands `invoke` has entered and not yet returned from, which spans the
 	 *  stall knob's delay as well as the round trip itself. */
 	private readonly entered = new Set<{ cmd: string; startedAt: number }>();
 	private readonly handlers: EventHandler[] = [];
-	private readonly cliRuns = new AbortController();
+	private readonly cliRuns = new CliRuns();
 	private nextId = 1;
 	private stderr = "";
 	private exited: string | null = null;
 	private closing = false;
 	private removed = false;
-	private sampled = false;
+	private readonly sampler = new StalledHostSampler(this);
 
 	/** Invariant 7: a crashed test that skips `teardown` must not leave a host
 	 *  process holding a tempdir. */
 	private readonly reap = () => {
 		this.child.kill("SIGKILL");
-		this.tailnet?.kill();
+		this.otherMachines.kill();
 		rmSync(this.home, { recursive: true, force: true });
 	};
 
 	private constructor(
 		child: ChildProcess,
 		readonly home: string,
-		private readonly tailnet: Tailnet | null,
+		tailnet: Tailnet | null,
 	) {
 		this.child = child;
+		this.otherMachines = new OtherMachines({
+			home,
+			cliRuns: this.cliRuns,
+			tailnet,
+		});
 	}
 
 	get pid(): number {
 		if (this.child.pid === undefined) throw new Error("the host never started");
 
 		return this.child.pid;
+	}
+
+	/** Whether the process never started, has exited or was asked to. */
+	get ended(): boolean {
+		return this.child.pid === undefined || this.closing || this.exited !== null;
 	}
 
 	static async spawn(options: HostOptions = {}): Promise<HostClient> {
@@ -241,7 +214,7 @@ export class HostClient {
 		const entry = { cmd, startedAt: Date.now() };
 		this.entered.add(entry);
 		try {
-			if (stalls(cmd)) await stall(STALL_MS);
+			if (isStarved(cmd)) await starve();
 			return (await this.request(
 				{ verb: "invoke", cmd, args },
 				onReply as ((value: unknown) => void) | undefined,
@@ -262,80 +235,11 @@ export class HostClient {
 	 * `onOutput` sees what it prints as it prints it, for a verb that never exits.
 	 */
 	cli(args: string[], onOutput?: (chunk: string) => void): Promise<string> {
-		return this.trunk(args, { env: hostEnvironment(this.home) }, onOutput);
-	}
-
-	/** Has the Trunk on the other machines list `paths` as its recent
-	 *  repositories, as the preferences it keeps there say. */
-	listRecentOnOtherMachines(paths: string[]): void {
-		const store = String(otherMachineEnvironment(this.home).TRUNK_DATA_DIR);
-		mkdirSync(store, { recursive: true });
-		writeFileSync(
-			join(store, "trunk-prefs.json"),
-			JSON.stringify({
-				recent_repos: paths.map((path) => ({
-					name: path.split("/").at(-1),
-					path,
-				})),
-			}),
-		);
-	}
-
-	/** Adds a linked worktree of the repository at `path` at `below` the other
-	 *  machines' home, on a new branch named for its folder, as an agent there
-	 *  makes one where the Trunk there never opened it. */
-	addWorktreeOnOtherMachines(path: string, below: string): void {
-		const there = join(String(otherMachineEnvironment(this.home).HOME), below);
-		execFileSync(
-			"git",
-			["-C", path, "worktree", "add", "-q", "-b", basename(there), there],
+		return this.cliRuns.start(
+			args,
 			{ env: hostEnvironment(this.home) },
+			onOutput,
 		);
-	}
-
-	/**
-	 * Runs the `trunk` CLI the way an agent on the other machine does: in
-	 * `directory` there, under that machine's home, so it reads and writes the
-	 * review store a server the host starts there uses.
-	 */
-	cliOnOtherMachine(args: string[], directory: string): Promise<string> {
-		return this.trunk(args, {
-			env: otherMachineEnvironment(this.home),
-			cwd: directory,
-		});
-	}
-
-	private trunk(
-		args: string[],
-		where: { env: NodeJS.ProcessEnv; cwd?: string },
-		onOutput?: (chunk: string) => void,
-	): Promise<string> {
-		if (this.closing)
-			return Promise.reject(
-				new Error(`trunk ${args.join(" ")}: host shut down`),
-			);
-
-		return new Promise((resolve, reject) => {
-			const run = execFile(
-				cliBinary(),
-				args,
-				{
-					...where,
-					signal: this.cliRuns.signal,
-					killSignal: "SIGKILL",
-				},
-				(error, stdout, stderr) => {
-					if (error)
-						reject(
-							new Error(`trunk ${args.join(" ")}: ${stderr || error.message}`, {
-								cause: error,
-							}),
-						);
-					else resolve(stdout);
-				},
-			);
-			if (onOutput) run.stdout?.on("data", (chunk) => onOutput(String(chunk)));
-		});
 	}
 
 	/** The watcher's report of a change to `paths`, relative to `repo`, made
@@ -354,69 +258,6 @@ export class HostClient {
 	 *  function the asset protocol answers with. */
 	async asset(url: string): Promise<AssetResponse> {
 		return (await this.request({ verb: "asset", url })) as AssetResponse;
-	}
-
-	/** The process of each session a server on another machine began for the
-	 *  host, running or ended. */
-	servers(): number[] {
-		return this.tailnet?.servers() ?? [];
-	}
-
-	/** Ends each of those sessions still running, the way a crash does, and
-	 *  returns once they have gone. The host may have started another by then,
-	 *  since it connects again as soon as a connection ends with a repository
-	 *  open. */
-	async endServers(): Promise<void> {
-		await this.tailnet?.endServers();
-	}
-
-	/** Has `machine` refuse every connection from now on and ends the sessions
-	 *  running, as a machine that drops off the network does. */
-	async stopAnswering(machine: string): Promise<void> {
-		this.requireTailnet().sign(machine, "not-answering");
-
-		await this.endServers();
-	}
-
-	/** Has `machine` take every connection from now on and never answer on it,
-	 *  and ends the sessions running, as a machine does whose packets are
-	 *  dropped on the way. */
-	async hang(machine: string): Promise<void> {
-		this.requireTailnet().sign(machine, "hanging");
-
-		await this.endServers();
-	}
-
-	/** Has `machine` hold every request sent to it from now on until it answers
-	 *  again, and ends the sessions running. */
-	async holdUntilAnswering(machine: string): Promise<void> {
-		this.requireTailnet().sign(machine, "late");
-
-		await this.endServers();
-	}
-
-	/** How many requests the other machines hold now. */
-	holding(): number {
-		return this.tailnet?.holding() ?? 0;
-	}
-
-	/** Has no connection to `machine` be made from now on, and ends the sessions
-	 *  running. Each try still waits, until the host closes its connection. */
-	async neverConnect(machine: string): Promise<void> {
-		this.requireTailnet().sign(machine, "connecting");
-
-		await this.endServers();
-	}
-
-	/** The number of each connection the host made that was never answered or
-	 *  never made, whether the host still holds it open or not. */
-	neverAnswered(): number[] {
-		return this.tailnet?.neverAnswered() ?? [];
-	}
-
-	/** The number of each of those connections the host still holds open. */
-	stillWaiting(): number[] {
-		return this.tailnet?.stillWaiting() ?? [];
 	}
 
 	/** Begins update preparation the way a downloaded update does, which closes
@@ -446,18 +287,6 @@ export class HostClient {
 		return (await this.request({ verb: "linkSilenceRunsOut" })) as number;
 	}
 
-	/** Has the link to `machine` stay open and carry nothing either way, and
-	 *  every connection to it from then on be taken and never answered, as when
-	 *  its lid is closed. */
-	quiet(machine: string): void {
-		this.requireTailnet().sign(machine, "quiet");
-	}
-
-	/** Has `machine` answer connections again. */
-	answerAgain(machine: string): void {
-		this.requireTailnet().answerAgain(machine);
-	}
-
 	/** Closes the host's input, as a runner that died does, and returns once the
 	 *  host has ended. */
 	async inputEnds(): Promise<void> {
@@ -485,27 +314,18 @@ export class HostClient {
 	 * CLI run still going and reaps the process, killing one that has not exited
 	 * within the grace. A test that times out never sees its CLI exit, and
 	 * nothing else would end a `trunk review watch` or a hung run. What the
-	 * application left running on other machines is `leftRunning`.
+	 * application left running on other machines is `OtherMachines.leftRunning`.
 	 */
 	async quit({ graceMs = SHUTDOWN_GRACE_MS } = {}): Promise<void> {
 		if (this.closing) return;
 		this.closing = true;
-		this.cliRuns.abort();
+		this.cliRuns.end();
 		if (this.exited) return;
 
 		this.send({ id: this.nextId++, verb: "shutdown" });
 		await this.exitedWithin(graceMs);
 		this.child.kill("SIGKILL");
 		await this.reaped();
-	}
-
-	/** The sessions on other machines that still run, and the connections the
-	 *  host made that are still open, once each has had the time a wait gives it
-	 *  to end. None when the application left nothing of its own running there. */
-	async leftRunning(): Promise<string[]> {
-		await this.haveLeftNothing().catch(() => {});
-
-		return this.tailnet?.leftRunning() ?? [];
 	}
 
 	/**
@@ -522,27 +342,11 @@ export class HostClient {
 		await this.quit({ graceMs });
 		process.off("exit", this.reap);
 		try {
-			await this.haveLeftNothing();
+			await this.otherMachines.haveLeftNothing();
 		} finally {
-			await this.tailnet?.close();
+			await this.otherMachines.close();
 			rmSync(this.home, { recursive: true, force: true });
 		}
-	}
-
-	/** Returns once nothing the host began on other machines runs and no
-	 *  connection it made is open. It asks on every look, since a host still going
-	 *  may begin more. */
-	private async haveLeftNothing(): Promise<void> {
-		await waitFor(
-			"the sessions and connections on other machines to end",
-			() => (this.tailnet?.leftRunning().length ? null : true),
-		);
-	}
-
-	private requireTailnet(): Tailnet {
-		if (!this.tailnet) throw new Error("the host reaches no other machine");
-
-		return this.tailnet;
 	}
 
 	/**
@@ -564,7 +368,7 @@ export class HostClient {
 		const label = String(body.cmd ?? body.verb);
 		const startedAt = Date.now();
 		return new Promise((resolve, reject) => {
-			const stallTimer = this.sampleIfStalled(`request #${id} ${label}`);
+			const stallTimer = this.sampler.watch(`request #${id} ${label}`);
 			this.pending.set(id, {
 				resolve,
 				reject,
@@ -574,42 +378,6 @@ export class HostClient {
 				stallTimer,
 			});
 			this.send({ id, ...body });
-		});
-	}
-
-	private sampleIfStalled(waitingOn: string): NodeJS.Timeout {
-		const timer = setTimeout(
-			() => this.sampleStall(waitingOn),
-			SAMPLE_STALLED_HOST_AFTER_MS,
-		);
-		timer.unref();
-		return timer;
-	}
-
-	private sampleStall(waitingOn: string): void {
-		const pid = this.child.pid;
-		if (this.sampled || this.closing || this.exited || pid === undefined)
-			return;
-		this.sampled = true;
-
-		removeStaleStallReports(tmpdir(), Date.now());
-		const path = stallReportPath(tmpdir(), pid);
-		const table = ["-A", "-o", "pid=,ppid=,etime=,time=,command="];
-		execFile("ps", table, (_, processes) => {
-			const children = descendantsOf(processes ?? "", pid);
-			const started = children.length
-				? `processes the host started, still running (pid ppid elapsed cpu command):\n${children.map((line) => `  ${line}`).join("\n")}`
-				: "no process the host started is still running";
-			// The log is all CI keeps of a run, so what the host is waiting on goes
-			// there, and only the stacks stay in the file.
-			process.stderr.write(
-				`app host ${pid} has not answered ${waitingOn} in ${SAMPLE_STALLED_HOST_AFTER_MS}ms; ${started}\nsampling it into ${path}\n`,
-			);
-			execFile("sample", [String(pid), "1", "-file", path], () => {
-				try {
-					appendFileSync(path, `\n${started}\n${this.describeOutstanding()}\n`);
-				} catch {}
-			});
 		});
 	}
 
@@ -625,7 +393,7 @@ export class HostClient {
 		});
 
 		const lines = createInterface({ input: requireStream(this.child.stdout) });
-		const startup = this.sampleIfStalled("startup, before its ready line");
+		const startup = this.sampler.watch("startup, before its ready line");
 		const ready = new Promise<void>((resolve, reject) => {
 			lines.on("line", (line) => {
 				if (this.dispatch(JSON.parse(line))) {
@@ -665,14 +433,10 @@ export class HostClient {
 		if (!waiter) return false;
 		this.pending.delete(message.id as number);
 		clearTimeout(waiter.stallTimer);
-		const took = Date.now() - waiter.startedAt;
-		// A stall report says the host had not answered yet. This says when it did,
-		// so a slow test's time divides into the host's part and the page's.
-		if (took >= SAMPLE_STALLED_HOST_AFTER_MS) {
-			process.stderr.write(
-				`app host ${this.child.pid} answered request #${message.id} ${waiter.label} after ${took}ms\n`,
-			);
-		}
+		this.sampler.answered(
+			`request #${message.id} ${waiter.label}`,
+			waiter.startedAt,
+		);
 
 		if ("hostError" in message) {
 			waiter.reject(new Error(message.hostError as string));
@@ -698,66 +462,6 @@ export class HostClient {
 		if (this.exited) return Promise.resolve();
 		return new Promise((resolve) => this.child.once("exit", () => resolve()));
 	}
-}
-
-function hostBinary(): string {
-	return process.env.TRUNK_APP_HOST ?? join(process.cwd(), DEFAULT_HOST);
-}
-
-function cliBinary(): string {
-	return process.env.TRUNK_CLI ?? join(process.cwd(), DEFAULT_CLI);
-}
-
-/** Points the host at `accounts`, written as dscl prints them under `home`. */
-function accountsEnvironment(
-	home: string,
-	accounts: readonly string[] = ["ada"],
-): NodeJS.ProcessEnv {
-	const path = join(home, "accounts.plist");
-	writeAccounts(path, accounts);
-	return { TRUNK_ACCOUNTS: path };
-}
-
-/**
- * The host's environment, which holds nothing of the developer's git. `HOME` is a fresh
- * tempdir, and `XDG_DATA_HOME` is dropped so Linux resolves under it too, so
- * `app_data_dir()` cannot reach the installed app's store. `TRUNK_DATA_DIR`
- * names the review store inside it for the host and the CLI alike, so neither
- * follows one exported in the shell, and a `target/debug/trunk` last built by a
- * dev-config recipe (`just dev`, `dev-app`), which derives the dev identifier,
- * still writes the store the host reads. The editor variables are dropped too,
- * or the rebase editor-pin guards pass with the production fix reverted, and
- * `SHELL` is emptied so no host spawns `$SHELL -l -i -c`.
- * `TRUNK_TAILSCALE` names a client that is not there, so a host finds this
- * machine's own Tailscale and its real machines only if a `Tailnet` stand-in
- * says otherwise. `TRUNK_LAUNCHD` keeps the Sharing section's reads off this
- * Mac's launchd, its socket table and the listener's port, so a host finds no
- * listener there and starts none.
- */
-function hostEnvironment(home: string): NodeJS.ProcessEnv {
-	const env: NodeJS.ProcessEnv = {
-		...withoutDevelopersGit(),
-		HOME: home,
-		TRUNK_DATA_DIR: join(home, "review-store"),
-		SHELL: "",
-		TRUNK_TAILSCALE: join(home, "no-tailscale"),
-		TRUNK_LAUNCHD: "absent",
-	};
-	delete env.XDG_DATA_HOME;
-
-	return env;
-}
-
-/** The environment a Trunk runs in on another machine: the host's, with that
- *  machine's home and review store. */
-function otherMachineEnvironment(home: string): NodeJS.ProcessEnv {
-	const there = join(home, "other-machine");
-
-	return {
-		...hostEnvironment(home),
-		HOME: there,
-		TRUNK_DATA_DIR: join(there, "review-store"),
-	};
 }
 
 function requireStream<T>(stream: T | null): T {
