@@ -130,6 +130,11 @@ jobs:
         env: *tauri-env
         with: *tauri-with
 
+      # A failure here leaves the release a draft, since publish needs this job.
+      - name: Refuse a binary built with test-only code
+        shell: bash
+        run: scripts/shipped-gate.sh "src-tauri/target/${{ matrix.rust_target }}/release/trunk${{ runner.os == 'Windows' && '.exe' || '' }}"
+
       - name: Sign accepted updater artifacts
         if: ${{ !contains(github.ref_name, '-') }}
         shell: bash

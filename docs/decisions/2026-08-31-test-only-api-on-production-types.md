@@ -57,21 +57,25 @@ not.
 ## How it is wired here
 
 The crate that owns the affordance declares the feature. `trunk-review` has it
-for the `StoreEvents` and poll affordances, and `trunk-git` for the
-`blob_reader::test_repo` fixture the app's markdown tests share. Each of
-`src-tauri/review/Cargo.toml` and `src-tauri/git/Cargo.toml` has:
+for the `StoreEvents` and poll affordances, `trunk-git` for its test repositories
+and the graph's text dump, `trunk-watch` for the barrier a test starts a watch
+behind, and the app for its own, a trust root the environment names among them.
+Each manifest has:
 
 ```toml
 [features]
 test-util = []
 ```
 
-and the app turns both on for its test and bench targets in `src-tauri/Cargo.toml`:
+and `src-tauri/Cargo.toml` turns them all on for its test and bench targets, the
+app's own through a dev-dependency on itself:
 
 ```toml
 [dev-dependencies]
+trunk = { path = ".", features = ["test-util"] }
 trunk-git = { path = "git", features = ["test-util"] }
 trunk-review = { path = "review", features = ["test-util"] }
+trunk-watch = { path = "watch", features = ["test-util"] }
 ```
 
 A dev-dependency is the documented cargo mechanism for enabling a feature for
@@ -86,21 +90,32 @@ warns about members nothing reads.
 
 ## Verifying a gate, and the trap in it
 
+Two guards hold the gate. `src-tauri/tests/test_crate_layering.rs` fails when a
+manifest turns `test-util` on in a normal or build dependency, or through another
+feature. The release workflow runs `scripts/shipped-gate.sh` on each binary it
+built and leaves the release a draft when one reads the environment's trust root.
+Neither says that a new item carries its gate, which the check below does.
+
 **Check the shipped library, not a dev target.** Examples and benches are dev
 targets and *do* receive the unified feature, so a probe in `examples/` will
-happily call a gated method. That says nothing about what ships.
+happily call a gated method. That says nothing about what ships. The `trunk`
+binary `just app-test` builds is one of these too: cargo builds it in one
+invocation with the `app_host` example, so `target/debug/trunk` carries the
+feature, and the harness depends on that.
 
 The check that means something:
 
 ```
 cargo build --release --lib -p trunk-git -p trunk-review
-nm target/release/libtrunk_review.rlib | grep -oE "11StoreEvents[0-9]+(sync|baseline|try_recv)"
-nm target/release/libtrunk_git.rlib | grep -oE "9test_repo"
+nm target/release/libtrunk_review.rlib | grep -oE "11StoreEvents[0-9]+(sync|baseline|try_recv)|12ManualTicker"
+nm target/release/libtrunk_git.rlib | grep -oE "9test_repo|11layout_dump"
 ```
 
 Empty output from both, while `StoreEvents4recv` and `11blob_reader` are
 present, is the proof. Run from `src-tauri`, or read the target directory
-from `cargo metadata` when `CARGO_TARGET_DIR` is set.
+from `cargo metadata` when `CARGO_TARGET_DIR` is set. A generic function has no
+symbol in the library until something calls it, so its absence there proves
+nothing.
 
 **There is no flag that builds the suites with the feature off.** The
 dev-dependency is unconditional, so `--no-default-features` does not reach it —
