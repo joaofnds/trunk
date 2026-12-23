@@ -14,6 +14,7 @@ use std::cell::Cell;
 use std::path::{Path, PathBuf};
 
 use crate::error::{Code, TrunkError};
+use crate::repository::shared_directory;
 use configuration::validate_configuration;
 use destinations::reject_checked_out_destinations;
 use fetch_head::{
@@ -57,7 +58,7 @@ pub fn applicable_remotes(repo: &Repository) -> Result<Vec<String>, TrunkError> 
 
 /// Repository state and configuration needed before reserving an automatic fetch.
 pub struct FetchPreflight {
-    pub common: String,
+    pub common: PathBuf,
     pub fetch_head: PathBuf,
     pub remotes: Vec<(String, Vec<String>)>,
     pub clean: bool,
@@ -69,12 +70,7 @@ pub struct FetchPreflight {
 /// Returns a repository, configuration or shared-directory read error.
 pub fn preflight(path: &Path) -> Result<FetchPreflight, TrunkError> {
     let repo = git2::Repository::open(path)?;
-    let common = repo
-        .commondir()
-        .canonicalize()
-        .map_err(|_| TrunkError::new(Code::GitError, "Shared Git directory is unavailable"))?
-        .to_string_lossy()
-        .into_owned();
+    let common = shared_directory(&repo)?;
     let config = repo.config()?.snapshot()?;
     let mut remotes = Vec::new();
     for name in applicable_remotes(&repo)? {

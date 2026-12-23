@@ -2,6 +2,7 @@ use std::path::Path;
 
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::repository::shared_directory;
 
 use super::git_error::classify_git_error;
 use crate::activity::Activity;
@@ -86,14 +87,7 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
         let session = cache
             .session_id(self.path)
             .ok_or_else(remote_ops::session_closed)?;
-        let common = self
-            .in_repository(|repo| {
-                repo.commondir()
-                    .canonicalize()
-                    .map(|path| path.to_string_lossy().to_string())
-                    .map_err(|error| TrunkError::new(Code::RemoteError, error.to_string()))
-            })
-            .await?;
+        let common = self.in_repository(|repo| shared_directory(repo)).await?;
 
         let reservation = RemoteReservation::acquire_foreground_when_free(
             &self.app.state::<RunningOp>().inner().0,

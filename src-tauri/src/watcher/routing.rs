@@ -120,10 +120,7 @@ impl<R: Runtime> ChangeRouter<R> {
 
         let reconciliation = RefReconciliation {
             repo,
-            common: self
-                .git
-                .as_ref()
-                .map(|git| git.common().to_string_lossy().to_string()),
+            common: self.git.as_ref().map(|git| git.common().to_path_buf()),
             app: self.app.clone(),
             activity,
             reconciliations: self.reconciliations.clone(),

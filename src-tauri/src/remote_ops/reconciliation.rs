@@ -1,12 +1,13 @@
 //! Rereading a repository's refs with no background fetch writing them.
 
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use super::{OperationKind, RemoteOps};
 
 pub struct RefReconciliation<'a> {
     running: &'a Mutex<RemoteOps>,
-    common: String,
+    common: PathBuf,
 }
 
 impl Drop for RefReconciliation<'_> {
@@ -27,7 +28,7 @@ impl Drop for RefReconciliation<'_> {
 /// Panics when the registry lock is poisoned.
 pub async fn wait_background_idle<'a>(
     running: &'a Mutex<RemoteOps>,
-    common: &str,
+    common: &Path,
 ) -> RefReconciliation<'a> {
     RemoteOps::until(running, |registry| {
         let busy = registry.operations.values().any(|operation| {
@@ -39,7 +40,7 @@ pub async fn wait_background_idle<'a>(
 
         *registry
             .ref_reconciliations
-            .entry(common.to_owned())
+            .entry(common.to_path_buf())
             .or_default() += 1;
         Some(())
     })
@@ -47,6 +48,6 @@ pub async fn wait_background_idle<'a>(
 
     RefReconciliation {
         running,
-        common: common.to_owned(),
+        common: common.to_path_buf(),
     }
 }

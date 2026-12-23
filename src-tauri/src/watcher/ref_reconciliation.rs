@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use tauri::{AppHandle, Emitter, Manager, Runtime};
@@ -59,7 +60,7 @@ pub(super) struct RefReconciliation<R: Runtime> {
     pub(super) repo: String,
     /// The Git directory the repository shares with its worktrees, whose background fetch
     /// is waited for.
-    pub(super) common: Option<String>,
+    pub(super) common: Option<PathBuf>,
     pub(super) app: AppHandle<R>,
     pub(super) activity: Activity,
     pub(super) reconciliations: RefReconciliations,

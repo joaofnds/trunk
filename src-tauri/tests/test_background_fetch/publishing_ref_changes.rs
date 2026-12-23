@@ -1,6 +1,7 @@
 use serde_json::{Value, json};
 use std::path::Path;
 use tauri::Manager;
+use trunk_git::repository::shared_directory;
 use trunk_lib::remote_ops::{RemoteReservation, RemoteTarget};
 use trunk_lib::state::RunningOp;
 use trunk_lib::watcher::{RepoChanged, WatcherState};
@@ -294,12 +295,12 @@ mod when_the_watcher_reports_refs_too {
         running: &'op RunningOp,
         fixture: &RemoteFixture,
     ) -> RemoteReservation<'op> {
-        let common = fixture.clone().commondir().canonicalize().unwrap();
+        let common = shared_directory(&fixture.clone()).unwrap();
         tauri::async_runtime::block_on(RemoteReservation::acquire_foreground_when_free(
             &running.0,
             RemoteTarget {
                 path: fixture.path(),
-                common: common.to_str().unwrap(),
+                common: &common,
             },
             || true,
         ))

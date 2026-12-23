@@ -5,6 +5,7 @@ mod reconciliation;
 mod reservation;
 
 use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use tokio::sync::Notify;
@@ -17,7 +18,7 @@ pub use reservation::RemoteReservation;
 #[derive(Debug)]
 struct Operation {
     path: String,
-    common: String,
+    common: PathBuf,
     kind: OperationKind,
     process: Option<RemoteProcess>,
     cancelled: bool,
@@ -32,14 +33,16 @@ enum OperationKind {
 #[derive(Clone, Copy)]
 pub struct RemoteTarget<'a> {
     pub path: &'a str,
-    pub common: &'a str,
+    /// The Git directory the repository's worktrees share. Operations exclude one another
+    /// by it, since they write the same refs whichever worktree they run in.
+    pub common: &'a Path,
 }
 
 /// A user operation waiting for a background fetch on its repository to end.
 #[derive(Debug)]
 struct Waiter {
     path: String,
-    common: String,
+    common: PathBuf,
     cancelled: bool,
 }
 
@@ -48,17 +51,18 @@ struct Waiter {
 pub struct RemoteOps {
     operations: HashMap<u64, Operation>,
     waiters: HashMap<u64, Waiter>,
-    ref_reconciliations: HashMap<String, usize>,
+    ref_reconciliations: HashMap<PathBuf, usize>,
     sequence: u64,
     changed: Arc<Notify>,
 }
 
 impl RemoteOps {
+    #[cfg(any(test, feature = "test-util"))]
     #[must_use]
     pub fn busy(&self, path: &str) -> bool {
         self.operations
             .values()
-            .any(|operation| operation.path == path || operation.common == path)
+            .any(|operation| operation.path == path)
     }
 
     /// # Errors
@@ -87,22 +91,12 @@ impl RemoteOps {
         self.reserve(target, OperationKind::Foreground)
     }
 
-    /// The kind of operation holding `target`, a user's one first.
+    /// The kind of the one operation holding the repository `target` is in.
     fn holder(&self, target: RemoteTarget<'_>) -> Option<OperationKind> {
-        let mut holder = None;
-        for operation in self.operations.values() {
-            let holds = [target.path, target.common]
-                .iter()
-                .any(|place| operation.path == *place || operation.common == *place);
-            if !holds {
-                continue;
-            }
-            if operation.kind == OperationKind::Foreground {
-                return Some(OperationKind::Foreground);
-            }
-            holder = Some(OperationKind::Background);
-        }
-        holder
+        self.operations
+            .values()
+            .find(|operation| operation.common == target.common)
+            .map(|operation| operation.kind)
     }
 
     fn reserve(
@@ -118,7 +112,7 @@ impl RemoteOps {
             self.sequence,
             Operation {
                 path: target.path.to_owned(),
-                common: target.common.to_owned(),
+                common: target.common.to_path_buf(),
                 kind,
                 process: None,
                 cancelled: false,
@@ -179,7 +173,7 @@ impl RemoteOps {
             self.sequence,
             Waiter {
                 path: target.path.to_owned(),
-                common: target.common.to_owned(),
+                common: target.common.to_path_buf(),
                 cancelled: false,
             },
         );

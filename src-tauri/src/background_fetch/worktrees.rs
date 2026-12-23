@@ -1,7 +1,9 @@
 use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 
 use tauri::{Emitter, Runtime};
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::repository::shared_directory;
 
 use super::FetchContext;
 use super::report::FetchReport;
@@ -33,7 +35,7 @@ impl OpenWorktrees {
     /// cheap, and it folds the watcher's later notifications into this revision.
     pub(super) async fn reconcile<R: Runtime>(
         self,
-        common: String,
+        common: PathBuf,
         context: &FetchContext<'_, R>,
         report: &mut FetchReport,
     ) {
@@ -97,7 +99,7 @@ fn announce_unreconciled<R: Runtime>(context: &FetchContext<'_, R>, path: &str, 
     }
 }
 
-fn sharing(repositories: &OpenRepos, common: &str) -> Vec<(String, Result<OpenRepo, TrunkError>)> {
+fn sharing(repositories: &OpenRepos, common: &Path) -> Vec<(String, Result<OpenRepo, TrunkError>)> {
     repositories
         .repositories()
         .filter_map(|(path, repository)| {
@@ -111,11 +113,8 @@ fn sharing(repositories: &OpenRepos, common: &str) -> Vec<(String, Result<OpenRe
         .collect()
 }
 
-fn shares(repository: &OpenRepo, common: &str) -> Result<bool, TrunkError> {
-    let directory = git2::Repository::open(repository.location())?
-        .commondir()
-        .canonicalize()
-        .map_err(|_| TrunkError::new(Code::GitError, "Shared Git directory is unavailable"))?;
+fn shares(repository: &OpenRepo, common: &Path) -> Result<bool, TrunkError> {
+    let repo = git2::Repository::open(repository.location())?;
 
-    Ok(directory.to_string_lossy() == common)
+    Ok(shared_directory(&repo)? == common)
 }

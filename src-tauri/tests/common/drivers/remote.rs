@@ -5,6 +5,7 @@ use tauri::test::MockRuntime;
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::GraphSnapshot;
 use trunk_git::remote_name::RemoteName;
+use trunk_git::repository::shared_directory;
 use trunk_lib::activity::Activity;
 use trunk_lib::remote::{self, ConfirmedPush, PullStrategy, RemoteCommand, TagOnRemote};
 use trunk_lib::state::{
@@ -126,13 +127,8 @@ impl RemoteDriver<'_> {
     /// Mark `path` as having a remote op in flight, as a live `git` child would. Lets a
     /// test observe the mutual-exclusion guard without a real process to signal.
     pub fn seed_running_op(&self, path: &str) {
-        let common = git2::Repository::open(path)
-            .ok()
-            .and_then(|repo| repo.commondir().canonicalize().ok())
-            .map_or_else(
-                || path.to_owned(),
-                |path| path.to_string_lossy().into_owned(),
-            );
+        let repo = git2::Repository::open(path).unwrap();
+        let common = shared_directory(&repo).unwrap();
         self.app
             .state::<RunningOp>()
             .0

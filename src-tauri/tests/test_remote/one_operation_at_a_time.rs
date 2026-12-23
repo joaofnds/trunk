@@ -27,8 +27,9 @@ fn push_proceeds_while_a_different_repo_has_an_op_running() {
         .with_remote("origin")
         .build();
     track_upstream(&ctx, "origin", "main");
+    let other = TestContext::builder().build();
     let remote = ctx.remote();
-    remote.seed_running_op("/another/repo");
+    remote.seed_running_op(other.path());
 
     remote.push().unwrap();
 

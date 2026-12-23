@@ -3,6 +3,7 @@ use std::fs::{File, Permissions};
 use std::io::{BufRead, BufReader, Read};
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::PermissionsExt;
+use std::path::Path;
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -75,7 +76,7 @@ impl ScriptedWorker {
             &running,
             RemoteTarget {
                 path: "repo",
-                common: "common",
+                common: Path::new("common"),
             },
         )
         .unwrap();

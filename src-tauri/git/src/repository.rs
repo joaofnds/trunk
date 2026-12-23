@@ -16,6 +16,21 @@ pub fn user_name(repo: &git2::Repository) -> Result<Option<String>, TrunkError> 
     }
 }
 
+/// The Git directory all the repository's worktrees share, by the path it resolves to,
+/// so every worktree names the one they hold in common the same way.
+///
+/// # Errors
+///
+/// Returns `git_error` when the directory does not resolve.
+pub fn shared_directory(repo: &git2::Repository) -> Result<std::path::PathBuf, TrunkError> {
+    repo.commondir().canonicalize().map_err(|error| {
+        TrunkError::new(
+            Code::GitError,
+            format!("Shared Git directory is unavailable: {error}"),
+        )
+    })
+}
+
 /// Check that `path` is a repository this build can open.
 ///
 /// # Errors
