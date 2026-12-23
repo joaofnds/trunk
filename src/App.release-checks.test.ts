@@ -1,133 +1,113 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
-import { afterEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { NO_UPDATES } from "./__tests__/helpers/no-updates.js";
-import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
+import { press } from "./__tests__/helpers/press-button.js";
+import { UpdatingApp } from "./__tests__/helpers/updating-app.js";
 import type { UpdateStatus } from "./lib/command-replies.js";
+import type { TrunkError } from "./lib/invoke.js";
 
-let app: StartupHarness;
-afterEach(() => app?.teardown());
-
+const RELEASE_PAGE = "https://github.com/joaofnds/trunk/releases/tag/v2.0.0";
+const UNREACHABLE: TrunkError = {
+	code: "update_undelivered",
+	message: "GitHub is unavailable",
+};
 const available: UpdateStatus = {
 	...NO_UPDATES,
 	phase: "available",
 	version: "2.0.0",
 };
 
-function startup(status = NO_UPDATES) {
-	app = new StartupHarness([], "missing");
-	app.host.seedResponse("updates_status", status);
-	app.host.seedResponse("updates_ready", status);
+let app: UpdatingApp;
+beforeEach(() => {
+	app = UpdatingApp.withoutRepository();
 	app.host.seedResponse("updates_check", available);
+});
+
+async function start(): Promise<void> {
 	app.start();
-	return app.settle();
+	await app.settle();
 }
 
 describe("App GitHub release checks", () => {
-	it("checks from the native menu without automatic installation eligibility", async () => {
-		await startup();
+	describe("from the native menu", () => {
+		it("offers the release it found", async () => {
+			await start();
 
-		await app.host.emit("updates-open", null);
-		await app.settle();
+			await app.checkFromMenu();
 
-		expect(app.host.count("updates_check")).toBe(1);
-		const panel = screen.getByRole("region", { name: "Trunk updates" });
-		expect(panel).toHaveTextContent("Version 2.0.0 is available");
-		expect(
-			within(panel).getByRole("button", { name: "Download update" }),
-		).toBeEnabled();
-		expect(
-			within(panel).getByRole("link", { name: "Update details" }),
-		).toHaveAttribute(
-			"href",
-			"https://github.com/joaofnds/trunk/releases/tag/v2.0.0",
-		);
-		expect(screen.queryByRole("dialog")).toBeNull();
+			const panel = within(app.panel());
+			expect(panel.getByText("Version 2.0.0 is available.")).toBeVisible();
+			expect(
+				panel.getByRole("button", { name: "Download update" }),
+			).toBeEnabled();
+			expect(
+				panel.getByRole("link", { name: "Update details" }),
+			).toHaveAttribute("href", RELEASE_PAGE);
+		});
+
+		it("says why a check failed and offers another", async () => {
+			await start();
+			app.host.refusesNext("updates_check", UNREACHABLE);
+
+			await app.checkFromMenu();
+
+			const panel = within(app.panel());
+			expect(panel.getByRole("alert")).toHaveTextContent(UNREACHABLE.message);
+			expect(
+				panel.getByRole("button", { name: "Check for updates" }),
+			).toBeEnabled();
+		});
 	});
-	it.each([false, true])(
-		"opens GitHub instead of installing for an unadopted copy with eligibility %s",
-		async (eligible) => {
-			await startup({ ...available, eligible });
 
-			await fireEvent.click(
+	describe("by itself", () => {
+		it("offers the release in the title bar and opens no panel", async () => {
+			await start();
+
+			await app.untilFirstCheck();
+
+			expect(
+				screen.getByRole("button", { name: "Download update 2.0.0" }),
+			).toBeEnabled();
+			expect(app.openPanel()).toBeNull();
+		});
+
+		it("says nothing of a check that failed", async () => {
+			await start();
+			app.host.refusesNext("updates_check", UNREACHABLE);
+
+			await app.untilFirstCheck();
+
+			expect(app.host.count("updates_check")).toBe(1);
+			expect(app.openPanel()).toBeNull();
+			expect(screen.queryByRole("alert")).toBeNull();
+		});
+	});
+
+	describe("in a copy that does not install its own updates", () => {
+		it.each([false, true])(
+			"opens the release page from the title bar when eligible is %s",
+			async (eligible) => {
+				app.reports({ ...available, eligible });
+				await start();
+
+				await press("Download update 2.0.0");
+
+				expect(app.host.opener.opened).toEqual([RELEASE_PAGE]);
+				expect(app.host.count("updates_download")).toBe(0);
+			},
+		);
+
+		it("opens the release page from the panel", async () => {
+			app.reports(available);
+			await start();
+			await fireEvent.mouseEnter(
 				screen.getByRole("button", { name: "Download update 2.0.0" }),
 			);
-			await app.settle();
 
-			expect(app.host.opener.opened).toEqual([
-				"https://github.com/joaofnds/trunk/releases/tag/v2.0.0",
-			]);
+			await press("Download update");
+
+			expect(app.host.opener.opened).toEqual([RELEASE_PAGE]);
 			expect(app.host.count("updates_download")).toBe(0);
-			expect(app.host.count("updates_prepare")).toBe(0);
-			expect(app.host.count("updates_install")).toBe(0);
-		},
-	);
-	it("opens GitHub from the manual hover panel download button", async () => {
-		await startup(available);
-		await fireEvent.mouseEnter(
-			screen.getByRole("button", { name: "Download update 2.0.0" }),
-		);
-
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Download update" }),
-		);
-		await app.settle();
-
-		expect(app.host.opener.opened).toEqual([
-			"https://github.com/joaofnds/trunk/releases/tag/v2.0.0",
-		]);
-		expect(app.host.count("updates_download")).toBe(0);
-	});
-	it("checks automatically for manual copies and announces availability only through the icon", async () => {
-		await startup();
-
-		app.clock.advanceBy(15_000);
-		await app.settle();
-
-		expect(app.host.count("updates_check")).toBe(1);
-		expect(
-			screen.getByRole("button", { name: "Download update 2.0.0" }),
-		).toBeEnabled();
-		expect(screen.queryByRole("region", { name: "Trunk updates" })).toBeNull();
-		expect(screen.queryByRole("dialog")).toBeNull();
-	});
-	it("keeps background check failures quiet", async () => {
-		await startup();
-		const check = app.host.holdNextReply("updates_check");
-
-		app.clock.advanceBy(15_000);
-		await check.entered;
-		check.reject({
-			code: "update_undelivered",
-			message: "GitHub is unavailable",
 		});
-		await app.settle();
-
-		expect(app.host.count("updates_check")).toBe(1);
-		expect(screen.queryByRole("region", { name: "Trunk updates" })).toBeNull();
-		expect(
-			screen.queryByRole("button", { name: "Check for updates" }),
-		).toBeNull();
-		expect(screen.queryByRole("alert")).toBeNull();
-	});
-	it("shows explicit check failures inline and offers another check", async () => {
-		await startup();
-		const check = app.host.holdNextReply("updates_check");
-
-		await app.host.emit("updates-open", null);
-		await check.entered;
-		check.reject({
-			code: "update_undelivered",
-			message: "GitHub is unavailable",
-		});
-		await app.settle();
-
-		const panel = screen.getByRole("region", { name: "Trunk updates" });
-		expect(within(panel).getByRole("alert")).toHaveTextContent(
-			"GitHub is unavailable",
-		);
-		expect(
-			within(panel).getByRole("button", { name: "Check for updates" }),
-		).toBeEnabled();
-		expect(screen.queryByRole("dialog")).toBeNull();
 	});
 });

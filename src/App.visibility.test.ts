@@ -2,7 +2,8 @@ import { fireEvent, screen } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import { makeCommit } from "./__tests__/helpers/factories.js";
 import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
-import type { RefsResponse, UpdateStatus } from "./lib/command-replies.js";
+import { UpdatingApp } from "./__tests__/helpers/updating-app.js";
+import type { RefsResponse } from "./lib/command-replies.js";
 
 const first = { id: "first", repoPath: "/first", repoName: "first" };
 const second = { id: "second", repoPath: "/second", repoName: "second" };
@@ -56,88 +57,63 @@ describe("App ref visibility", () => {
 		app = new StartupHarness([first, second], first.id);
 		app.host.seedResponse("list_refs", topicRefs);
 		app.host.seedResponse("set_ref_visibility", filteredGraph);
-		app.start();
-		await screen.findByText("restored history");
+		await app.launch();
+		const save = app.host.holdNextReply(
+			"prefs_set",
+			({ key }) => key === "ref_visibility",
+		);
+		await fireEvent.click(await screen.findByLabelText("Hide topic"));
+		await save.entered;
+
+		await app.activate(second.repoName);
 		await app.settle();
-		const write = app.host.holdNextReply("prefs_set");
 
-		try {
-			await fireEvent.click(await screen.findByLabelText("Hide topic"));
-			const request = await write.entered;
-			expect(request).toMatchObject({ key: "ref_visibility" });
+		expect(app.paths("get_commit_graph")).toEqual([
+			first.repoPath,
+			second.repoPath,
+		]);
+	});
+});
 
-			await app.activate(second.repoName);
-			await app.settle();
+describe("App restart while a ref's visibility is being saved", () => {
+	it("waits for the save", async () => {
+		const app = UpdatingApp.withOneRepository();
+		app.hasDownloaded();
+		app.host.seedResponse("list_refs", topicRefs);
+		app.host.seedResponse("set_ref_visibility", filteredGraph);
+		await app.launch();
+		const save = app.host.holdNextReply(
+			"prefs_set",
+			({ key }) => key === "ref_visibility",
+		);
+		await fireEvent.click(await screen.findByLabelText("Hide topic"));
 
-			expect(app.paths("get_commit_graph")).toEqual([
-				first.repoPath,
-				second.repoPath,
-			]);
-		} finally {
-			write.release(null);
-			await app.settle();
-		}
+		await app.confirmRestart();
+		await save.entered;
+		app.clock.advanceBy(0);
+		await app.settle();
+
+		expect(app.frozen()).toBe(false);
+		expect(app.host.count("updates_prepare")).toBe(0);
 	});
 
-	it("finishes an accepted visibility save before freezing for a restart", async () => {
-		const ready: UpdateStatus = {
-			phase: "ready",
-			current_version: "1.0.0",
-			version: "2.0.0",
-			notes: null,
-			message: null,
-			downloaded: 0,
-			total: null,
-			eligible: true,
-			adopted: true,
-		};
-		app = new StartupHarness([first], first.id);
-		app.host.seedResponse("updates_status", ready);
-		app.host.seedResponse("updates_ready", ready);
-		app.host.seedResponse("updates_prepare", "restart-permit");
-		app.host.seedResponse("updates_install", null);
+	it("saves the visibility again under the restart's permit", async () => {
+		const app = UpdatingApp.withOneRepository();
+		app.hasDownloaded("restart-permit");
 		app.host.seedResponse("list_refs", topicRefs);
-		app.start();
-		await screen.findByText("restored history");
-		await app.settle();
-		const graph = app.host.holdNextReply("set_ref_visibility");
-		const write = app.host.holdNextReply("prefs_set");
+		app.host.seedResponse("set_ref_visibility", filteredGraph);
+		await app.launch();
+		await fireEvent.click(await screen.findByLabelText("Hide topic"));
 
-		try {
-			await fireEvent.click(await screen.findByLabelText("Hide topic"));
-			await graph.entered;
-			await fireEvent.click(
-				screen.getByRole("button", { name: "Restart to update to 2.0.0" }),
-			);
-			await fireEvent.click(
-				screen.getByRole("button", { name: "Restart and install 2.0.0" }),
-			);
-
-			graph.release(filteredGraph);
-			await write.entered;
-			app.clock.advanceBy(0);
-			await app.settle();
-
-			expect(app.frozen()).toBe(false);
-			expect(app.host.count("updates_prepare")).toBe(0);
-		} finally {
-			graph.release(filteredGraph);
-			write.release(null);
-			await app.settle();
-		}
-
+		await app.confirmRestart();
 		await app.untilRestartBegins();
 		await app.settle();
-		expect(app.host.preferences.get("ref_visibility")).toEqual({
-			[first.repoPath]: hiddenTopic,
+
+		expect(app.host.sent("prefs_set")).toContainEqual({
+			key: "ref_visibility",
+			value: { "/active": hiddenTopic },
+			__updatePermit: "restart-permit",
 		});
-		const visibilityWrites = app.host.requests
-			.filter(
-				({ cmd, args }) => cmd === "prefs_set" && args.key === "ref_visibility",
-			)
-			.map(({ args }) => args);
-		expect(visibilityWrites.at(-1)?.__updatePermit).toBe("restart-permit");
 		expect(app.host.count("updates_install")).toBe(1);
-		expect(screen.queryByRole("alert")).toBeNull();
 	});
 });

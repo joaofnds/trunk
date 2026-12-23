@@ -116,6 +116,10 @@ export class StartupHarness {
 		);
 	}
 
+	savedPreference(key: string): unknown {
+		return this.host.preferences.get(key);
+	}
+
 	paths(command: CommandName): string[] {
 		return this.host.requests
 			.filter(({ cmd }) => cmd === command)

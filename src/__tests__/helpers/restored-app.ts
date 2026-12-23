@@ -40,10 +40,6 @@ export class RestoredApp extends StartupHarness {
 		});
 	}
 
-	savedPreference(key: string): unknown {
-		return this.host.preferences.get(key);
-	}
-
 	savePreferences(preferences: Readonly<Record<string, unknown>>): void {
 		for (const [key, value] of Object.entries(preferences))
 			this.host.preferences.set(key, value);
