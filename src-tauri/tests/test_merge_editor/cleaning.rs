@@ -150,28 +150,33 @@ fn a_changed_clean_conversion_keeps_the_conflict_and_allows_a_fresh_save() {
     assert_eq!(ctx.staged_bytes("file.txt"), b"resolved\n");
 }
 
+/// Git spells an attribute's state and the string of the same letters alike.
 #[cfg(unix)]
-#[test]
-fn drivers_named_like_git_attribute_states_remain_distinct() {
-    for (driver, new_rule) in [
-        ("unspecified", "!filter"),
-        ("set", "filter"),
-        ("unset", "-filter"),
-    ] {
+mod when_an_attribute_changes_only_between_a_state_and_the_same_word {
+    use super::*;
+
+    #[test]
+    fn a_driver_named_unspecified_is_not_an_unspecified_filter() {
+        assert_refused_until_retried("unspecified", "!filter");
+    }
+
+    #[test]
+    fn a_driver_named_set_is_not_a_filter_that_is_set() {
+        assert_refused_until_retried("set", "filter");
+    }
+
+    #[test]
+    fn a_driver_named_unset_is_not_a_filter_that_is_unset() {
+        assert_refused_until_retried("unset", "-filter");
+    }
+
+    fn assert_refused_until_retried(driver: &str, new_rule: &str) {
         let ctx = conflicted_file_txt();
-        std::fs::write(
-            ctx.repo_path().join(".gitattributes"),
-            format!("file.txt filter={driver}\n"),
-        )
-        .unwrap();
-        let mut config = ctx.repo().config().unwrap();
-        config
-            .set_str(
-                "includeIf.hasconfig:remote.*.url:https://example.invalid/**.path",
-                "optional-rules",
-            )
-            .unwrap();
-        config
+        only_git_reads_the_configuration(&ctx);
+        set_attributes(&ctx, &format!("file.txt filter={driver}\n"));
+        ctx.repo()
+            .config()
+            .unwrap()
             .set_str(
                 &format!("filter.{driver}.clean"),
                 &format!("echo 'file.txt {new_rule}' > .gitattributes && tr a-z A-Z"),
@@ -185,23 +190,22 @@ fn drivers_named_like_git_attribute_states_remain_distinct() {
             .unwrap();
         assert_eq!(ctx.staged_bytes("file.txt"), b"lowercase");
     }
-}
 
-#[cfg(unix)]
-#[test]
-fn a_literal_and_a_boolean_attribute_survive_git_displaying_the_same_name() {
-    for (before, after, content) in [
-        ("ident", "ident=set", "$Id: earlier $\n"),
-        ("text", "text=set", "chosen\r\n"),
-    ] {
+    #[test]
+    fn an_ident_named_set_expands_nothing() {
+        assert_kept_as_written("ident", "ident=set", "$Id: earlier $\n");
+    }
+
+    #[test]
+    fn a_text_named_set_converts_no_line_ending() {
+        assert_kept_as_written("text", "text=set", "chosen\r\n");
+    }
+
+    fn assert_kept_as_written(before: &str, after: &str, content: &str) {
         let ctx = conflicted_file_txt();
+        only_git_reads_the_configuration(&ctx);
+        set_attributes(&ctx, &format!("file.txt {before} filter=change\n"));
         let mut config = ctx.repo().config().unwrap();
-        config
-            .set_str(
-                "includeIf.hasconfig:remote.*.url:https://example.invalid/**.path",
-                "optional-rules",
-            )
-            .unwrap();
         config.set_bool("core.autocrlf", false).unwrap();
         config
             .set_str(
@@ -211,11 +215,6 @@ fn a_literal_and_a_boolean_attribute_survive_git_displaying_the_same_name() {
                 ),
             )
             .unwrap();
-        std::fs::write(
-            ctx.repo_path().join(".gitattributes"),
-            format!("file.txt {before} filter=change\n"),
-        )
-        .unwrap();
 
         let error = ctx.save_merge_result("file.txt", content).unwrap_err();
 
@@ -228,6 +227,22 @@ fn a_literal_and_a_boolean_attribute_survive_git_displaying_the_same_name() {
         ctx.save_merge_draft("file.txt", content, &error.working_revision.unwrap())
             .unwrap();
         assert_eq!(ctx.staged_bytes("file.txt"), content.as_bytes());
+    }
+
+    /// Sets an `includeIf` condition libgit2 does not know, so Trunk asks git itself.
+    fn only_git_reads_the_configuration(ctx: &TestContext) {
+        ctx.repo()
+            .config()
+            .unwrap()
+            .set_str(
+                "includeIf.hasconfig:remote.*.url:https://example.invalid/**.path",
+                "optional-rules",
+            )
+            .unwrap();
+    }
+
+    fn set_attributes(ctx: &TestContext, attributes: &str) {
+        std::fs::write(ctx.repo_path().join(".gitattributes"), attributes).unwrap();
     }
 }
 

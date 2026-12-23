@@ -211,7 +211,7 @@ impl RunningGit {
         wait.await?;
         Err(io::Error::new(
             io::ErrorKind::TimedOut,
-            "Git's clean filter timed out.",
+            "git ran past its deadline and was stopped",
         ))
     }
 
