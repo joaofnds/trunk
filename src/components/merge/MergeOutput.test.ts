@@ -18,7 +18,7 @@ import {
 import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
-import MergeOutput, { chooserOffset } from "./MergeOutput.svelte";
+import MergeOutput from "./MergeOutput.svelte";
 import MergeText from "./MergeText.svelte";
 
 let host: RepositoryReadHost;
@@ -443,18 +443,5 @@ describe("marking where the output came from", () => {
 
 		expect(view.container.querySelector(".output-line")).toBeNull();
 		expect(seamTops(view.container)).toEqual([[10, "54px"]]);
-	});
-});
-
-describe("chooserOffset", () => {
-	const pane = { inset: 4, height: 30, paneHeight: 200 };
-
-	it("centers the choices on their seam", () => {
-		expect(chooserOffset({ ...pane, seamTop: 100, scrollTop: 20 })).toBe(69);
-	});
-
-	it("keeps the choices inside the output when their seam scrolls out of it", () => {
-		expect(chooserOffset({ ...pane, seamTop: 0, scrollTop: 40 })).toBe(0);
-		expect(chooserOffset({ ...pane, seamTop: 900, scrollTop: 0 })).toBe(170);
 	});
 });

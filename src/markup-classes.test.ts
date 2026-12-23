@@ -1732,7 +1732,7 @@ describe("markup classes", () => {
 	const LINES: Record<string, readonly string[]> = {
 		// The merge output's seam is an element as thin as its rule, drawn
 		// between two lines where a conflict with nothing taken sits.
-		"components/merge/MergeOutput.svelte": ["border-top var(--color-warning)"],
+		"components/merge/OutputDecor.svelte": ["border-top var(--color-warning)"],
 	};
 
 	it.each([
