@@ -50,6 +50,32 @@ export async function popStash(
 	return true;
 }
 
+// A second Pop pressed while the first runs would pop the next stash, which is
+// not what the user asked for.
+const poppingIn = new SvelteSet<string>();
+
+export function isPopping(repoPath: string): boolean {
+	return poppingIn.has(repoPath);
+}
+
+export async function popLatestStash(repoPath: string): Promise<boolean> {
+	if (poppingIn.has(repoPath)) return false;
+
+	poppingIn.add(repoPath);
+	try {
+		const [latest] = await safeInvoke("list_stashes", { path: repoPath });
+		if (latest) return await popStash(repoPath, latest.oid);
+
+		showToast("No stash to pop", "error");
+		return false;
+	} catch (e) {
+		reportErrorToast(e, "Failed to read the stashes");
+		return false;
+	} finally {
+		poppingIn.delete(repoPath);
+	}
+}
+
 export async function applyStash(
 	repoPath: string,
 	oid: string,
