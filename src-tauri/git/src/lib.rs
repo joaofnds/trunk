@@ -29,6 +29,7 @@ mod patch;
 pub mod placement;
 pub mod press;
 pub mod pull_safety;
+pub mod quoted_path;
 pub mod ref_state;
 pub mod refs;
 pub mod remote_name;

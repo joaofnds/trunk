@@ -5,7 +5,7 @@ use trunk_git::error::{Code, TrunkError};
 use trunk_git::repository::display_git_path;
 
 use super::runs::{Blame, BlameCommit, BlameRun, Credit, FileAtCommit};
-use crate::user_git::unquote;
+use trunk_git::quoted_path::unquote;
 
 /// Reads `git blame --porcelain` output.
 ///

@@ -2,8 +2,8 @@
 
 use super::{LineRange, RangeLine};
 use crate::file_history::malformed;
-use crate::user_git::unquote;
 use trunk_git::error::TrunkError;
+use trunk_git::quoted_path::unquote;
 
 /// What a commit's patch for the lines says: the file's path before and after it, and
 /// the lines as it left them.

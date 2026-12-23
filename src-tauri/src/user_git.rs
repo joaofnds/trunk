@@ -5,6 +5,12 @@ use std::path::Path;
 use std::process::{Command, ExitStatus, Output, Stdio};
 use trunk_git::error::{Code, TrunkError};
 
+mod config;
+mod running;
+
+pub use config::UserConfig;
+pub use running::RunningGit;
+
 /// The git the user's terminal runs.
 ///
 /// [`UserGit::output`] returns when git exits. [`Command::output`] reads git's
@@ -124,120 +130,6 @@ impl UserGit {
     }
 }
 
-/// The configuration the user's git reads, which libgit2 can read differently: it
-/// skips `GIT_CONFIG_GLOBAL` and the `includeIf` conditions it does not know.
-#[derive(PartialEq, Eq)]
-pub struct UserConfig(Vec<(String, Option<String>)>);
-
-impl UserConfig {
-    /// Reads the entries whose names match `pattern`, an extended regular expression.
-    ///
-    /// # Errors
-    ///
-    /// Returns `code` with the reason git would not start, or with [`refusal`] when
-    /// git cannot read the configuration.
-    pub fn read(dir: impl AsRef<Path>, pattern: &str, code: Code) -> Result<Self, TrunkError> {
-        let output = UserGit::in_dir(dir)
-            .args(["config", "--null", "--get-regexp", pattern])
-            .output()
-            .map_err(|e| TrunkError::new(code, e.to_string()))?;
-        if output.status.success() {
-            return Ok(Self::parse(&output.stdout));
-        }
-
-        match output.status.code() {
-            Some(1) => Ok(Self(Vec::new())),
-            _ => Err(TrunkError::new(code, refusal(&output))),
-        }
-    }
-
-    fn parse(listing: &[u8]) -> Self {
-        let entries = String::from_utf8_lossy(listing)
-            .split_terminator('\0')
-            .map(|entry| match entry.split_once('\n') {
-                Some((name, value)) => (name.to_owned(), Some(value.to_owned())),
-                None => (entry.to_owned(), None),
-            })
-            .collect();
-
-        Self(entries)
-    }
-
-    /// Whether `name` is set at all, with or without a value.
-    #[must_use]
-    pub fn is_set(&self, name: &str) -> bool {
-        self.0.iter().any(|(entry, _)| entry == name)
-    }
-
-    /// The value git uses for `name`, the last one set, as `Some(None)` for a name set
-    /// with no value, which git reads as true.
-    #[must_use]
-    pub fn get(&self, name: &str) -> Option<Option<&str>> {
-        self.0
-            .iter()
-            .rev()
-            .find(|(entry, _)| entry == name)
-            .map(|(_, value)| value.as_deref())
-    }
-}
-
-/// A git started by [`UserGit::spawn`].
-pub struct RunningGit {
-    child: tokio::process::Child,
-    stdout: File,
-    stderr: File,
-}
-
-impl RunningGit {
-    /// Git's process id, which is also its process group's.
-    #[must_use]
-    pub fn id(&self) -> Option<u32> {
-        self.child.id()
-    }
-
-    /// # Errors
-    ///
-    /// Stops and joins Git and its filter process group when the deadline expires.
-    pub async fn wait_bounded(self, budget: std::time::Duration) -> io::Result<Output> {
-        let pid = self.id();
-        let mut wait = std::pin::pin!(self.wait());
-        if let Ok(result) = tokio::time::timeout(budget, &mut wait).await {
-            return result;
-        }
-
-        if let Some(pid) = pid {
-            crate::remote_ops::RemoteProcess::background(pid).stop();
-        }
-        wait.await?;
-        Err(io::Error::new(
-            io::ErrorKind::TimedOut,
-            "git ran past its deadline and was stopped",
-        ))
-    }
-
-    /// Waits for git to exit and returns its status and what it printed.
-    ///
-    /// # Errors
-    ///
-    /// Returns the error from waiting for git, which kills it, or from reading its
-    /// output.
-    pub async fn wait(mut self) -> io::Result<Output> {
-        let status = match self.child.wait().await {
-            Ok(status) => status,
-            Err(error) => {
-                let _ = self.child.kill().await;
-                return Err(error);
-            }
-        };
-
-        Ok(Output {
-            status,
-            stdout: read_from_start(&mut self.stdout)?,
-            stderr: read_from_start(&mut self.stderr)?,
-        })
-    }
-}
-
 /// Why git refused, in its own words where it gave any.
 ///
 /// That is its stderr, else its stdout, where `git commit` says there is
@@ -251,57 +143,6 @@ pub fn refusal(output: &Output) -> String {
         .into_iter()
         .find(|text| !text.is_empty())
         .map_or_else(|| silent_refusal(output.status), str::to_owned)
-}
-
-/// A path as git prints it in its porcelain and patch headers: in double quotes with C
-/// escapes when it holds a byte that needs one, else as it is.
-///
-/// # Errors
-///
-/// Returns what breaks the quoting, for the caller to name in its own error.
-pub fn unquote(field: &[u8]) -> Result<Vec<u8>, &'static str> {
-    let Some(quoted) = field.strip_prefix(b"\"") else {
-        return Ok(field.to_vec());
-    };
-    let quoted = quoted
-        .strip_suffix(b"\"")
-        .ok_or("a quoted path has no closing quote")?;
-
-    let mut path = Vec::with_capacity(quoted.len());
-    let mut bytes = quoted.iter().copied();
-    while let Some(byte) = bytes.next() {
-        if byte != b'\\' {
-            path.push(byte);
-            continue;
-        }
-        let escape = bytes.next().ok_or("a quoted path ends in a backslash")?;
-        let decoded = match escape {
-            b'a' => 0x07,
-            b'b' => 0x08,
-            b't' => b'\t',
-            b'n' => b'\n',
-            b'v' => 0x0b,
-            b'f' => 0x0c,
-            b'r' => b'\r',
-            b'"' | b'\\' => escape,
-            b'0'..=b'3' => {
-                let mut value = escape - b'0';
-                for _ in 0..2 {
-                    let digit = bytes
-                        .next()
-                        .filter(u8::is_ascii_digit)
-                        .filter(|digit| *digit < b'8')
-                        .ok_or("a quoted path holds a broken octal escape")?;
-                    value = value * 8 + (digit - b'0');
-                }
-                value
-            }
-            _ => return Err("a quoted path holds an unknown escape"),
-        };
-        path.push(decoded);
-    }
-
-    Ok(path)
 }
 
 fn silent_refusal(status: ExitStatus) -> String {
