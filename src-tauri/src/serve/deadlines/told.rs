@@ -58,7 +58,7 @@ impl Told {
             permit.forget();
         }
         if let Some((name, _)) = NAMED.iter().find(|(_, named)| *named == deadline) {
-            super::say(&format!("passed {name}"));
+            crate::serve::listen::say(&format!("passed {name}"));
         }
     }
 

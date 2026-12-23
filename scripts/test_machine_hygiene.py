@@ -87,7 +87,7 @@ UNSET_APART = ('on macOS the standard library makes a pipe and only then marks i
 
 # A start the helpers may not make: its exact text, the source it is in, and why.
 NOT_A_CHILD = {
-    ('Command::new(&self.path)', 'src-tauri/src/serve/listen.rs'):
+    ('Command::new(&self.path)', 'src-tauri/src/serve/listen/executable.rs'):
         'the server replaces itself with the updated program through exec, which starts no child, and marking its '
         'descriptors close-on-exec would only close them in the program that takes its place',
 }

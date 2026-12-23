@@ -3,7 +3,7 @@
 use std::io;
 use std::sync::Arc;
 
-use super::listen::{Deadline, Deadlines};
+use super::deadlines::{Deadline, Deadlines};
 use super::refusals::Refusals;
 
 /// Takes connections through `accept`, and outlasts the tries that fail, as each one

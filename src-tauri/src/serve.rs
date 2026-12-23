@@ -9,6 +9,8 @@ pub mod accounts;
 #[cfg(unix)]
 mod arrivals;
 #[cfg(unix)]
+mod deadlines;
+#[cfg(unix)]
 mod door;
 mod gate;
 pub mod last_exit;
@@ -124,7 +126,7 @@ fn listen_for_viewers(port: u16, environment: &Environment) -> i32 {
 
     let admission = listen::Admission {
         tailscale,
-        deadlines: listen::Deadlines::from_environment(variable),
+        deadlines: deadlines::Deadlines::from_environment(variable),
         directory: Arc::new(accounts::Directory::from_environment(variable)),
         sessions_at_once: listen::sessions_at_once(variable),
         secret,
