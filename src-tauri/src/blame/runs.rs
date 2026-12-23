@@ -8,6 +8,7 @@ use ts_rs::TS;
 /// The commit that last changed each line of a range, and what Trunk shows of it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Blame {
+    /// In the order of their lines.
     pub runs: Vec<BlameRun>,
     /// Each commit a run credits.
     pub commits: BTreeMap<CommitId, BlameCommit>,

@@ -173,7 +173,7 @@ fn source_of(
 
     let run = answers
         .get(&(commit, path))
-        .and_then(|runs| runs.iter().find(|run| run.covers(line)))
+        .and_then(|runs| run_holding(runs, line))
         .ok_or_else(|| {
             TrunkError::new(
                 Code::BlameOutput,
@@ -185,6 +185,13 @@ fn source_of(
         })?;
 
     Ok(RunSource::Committed(run.into()).below(line - run.line))
+}
+
+/// The run of `runs`, in line order, that credits `line`.
+fn run_holding(runs: &[BlameRun], line: u32) -> Option<&BlameRun> {
+    let past = runs.partition_point(|run| run.line <= line);
+
+    runs[..past].last().filter(|run| run.covers(line))
 }
 
 /// Adds shown `line`, written by `source`, to the run before it where the two
