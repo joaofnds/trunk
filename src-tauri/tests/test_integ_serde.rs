@@ -650,7 +650,7 @@ fn search_result_serializes_correctly() {
     // Populate cache (required for search)
     ctx.populate_cache();
 
-    let result = ctx.search_commits("xyzzy").unwrap();
+    let result = ctx.search_commits("xyzzy");
     let json = serde_json::to_value(&result).expect("Vec<SearchResult> serialization failed");
 
     assert!(json.is_array(), "Vec<SearchResult> should be an array");

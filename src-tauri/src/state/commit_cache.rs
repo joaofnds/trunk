@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::graph_input::GraphSnapshot;
 
@@ -258,7 +259,7 @@ impl CommitCache {
         path: &str,
         session: u64,
         commit_stats: &CommitStatsCache,
-        stats: impl IntoIterator<Item = (String, DiffStat)>,
+        stats: impl IntoIterator<Item = (CommitId, DiffStat)>,
     ) -> Result<(), TrunkError> {
         let cache = self.graphs.lock().unwrap();
         cache.require_session(path, session)?;

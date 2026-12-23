@@ -1,6 +1,7 @@
 mod common;
 
 use common::context::TestContext;
+use trunk_git::commit_id::CommitId;
 use trunk_git::graph_input::RefVisibility;
 use trunk_git::search::MatchType;
 use trunk_git::test_repo::leave_out;
@@ -26,14 +27,14 @@ fn build_search_ctx() -> TestContext {
 #[test]
 fn empty_query_returns_empty() {
     let ctx = build_search_ctx();
-    let results = ctx.search_commits("").unwrap();
+    let results = ctx.search_commits("");
     assert!(results.is_empty());
 }
 
 #[test]
 fn whitespace_query_returns_empty() {
     let ctx = build_search_ctx();
-    let results = ctx.search_commits("   ").unwrap();
+    let results = ctx.search_commits("   ");
     assert!(results.is_empty());
 }
 
@@ -44,7 +45,7 @@ fn sha_prefix_match() {
     let first_oid = &commits[0].oid;
     let prefix = &first_oid[..6];
 
-    let results = ctx.search_commits(prefix).unwrap();
+    let results = ctx.search_commits(prefix);
     assert!(!results.is_empty(), "expected at least one SHA match");
     assert!(results[0].match_types.contains(&MatchType::Sha));
 }
@@ -56,7 +57,7 @@ fn sha_match_case_insensitive() {
     let first_oid = &commits[0].oid;
     let prefix_upper = first_oid[..6].to_uppercase();
 
-    let results = ctx.search_commits(&prefix_upper).unwrap();
+    let results = ctx.search_commits(&prefix_upper);
     assert!(!results.is_empty(), "expected case-insensitive SHA match");
     assert!(results[0].match_types.contains(&MatchType::Sha));
 }
@@ -64,7 +65,7 @@ fn sha_match_case_insensitive() {
 #[test]
 fn message_summary_match() {
     let ctx = build_search_ctx();
-    let results = ctx.search_commits("Initial").unwrap();
+    let results = ctx.search_commits("Initial");
     assert!(!results.is_empty(), "expected message match for 'Initial'");
     assert!(
         results
@@ -77,14 +78,14 @@ fn message_summary_match() {
 fn message_body_none_does_not_crash() {
     // Commits from builder have no body -- should still match on summary
     let ctx = build_search_ctx();
-    let results = ctx.search_commits("feature commit").unwrap();
+    let results = ctx.search_commits("feature commit");
     assert!(!results.is_empty(), "expected match on 'feature commit'");
 }
 
 #[test]
 fn message_match_case_insensitive() {
     let ctx = build_search_ctx();
-    let results = ctx.search_commits("FEATURE").unwrap();
+    let results = ctx.search_commits("FEATURE");
     assert!(
         !results.is_empty(),
         "expected case-insensitive message match for 'FEATURE'"
@@ -99,7 +100,7 @@ fn message_match_case_insensitive() {
 #[test]
 fn ref_match() {
     let ctx = build_search_ctx();
-    let results = ctx.search_commits("feature").unwrap();
+    let results = ctx.search_commits("feature");
     assert!(
         results
             .iter()
@@ -111,7 +112,7 @@ fn ref_match() {
 #[test]
 fn ref_match_case_insensitive() {
     let ctx = build_search_ctx();
-    let results = ctx.search_commits("MAIN").unwrap();
+    let results = ctx.search_commits("MAIN");
     assert!(
         results
             .iter()
@@ -123,7 +124,7 @@ fn ref_match_case_insensitive() {
 #[test]
 fn author_match() {
     let ctx = build_search_ctx();
-    let results = ctx.search_commits("Test").unwrap();
+    let results = ctx.search_commits("Test");
     assert!(
         results
             .iter()
@@ -135,7 +136,7 @@ fn author_match() {
 #[test]
 fn author_match_case_insensitive() {
     let ctx = build_search_ctx();
-    let results = ctx.search_commits("test").unwrap();
+    let results = ctx.search_commits("test");
     assert!(
         results
             .iter()
@@ -147,7 +148,7 @@ fn author_match_case_insensitive() {
 #[test]
 fn multi_field_match() {
     let ctx = build_search_ctx();
-    let results = ctx.search_commits("feature").unwrap();
+    let results = ctx.search_commits("feature");
     let feature = ctx
         .repo()
         .find_reference("refs/heads/feature")
@@ -166,7 +167,7 @@ fn multi_field_match() {
 #[test]
 fn no_match_returns_empty() {
     let ctx = build_search_ctx();
-    let results = ctx.search_commits("zzzznonexistent").unwrap();
+    let results = ctx.search_commits("zzzznonexistent");
     assert!(
         results.is_empty(),
         "expected no matches for 'zzzznonexistent'"
@@ -306,27 +307,19 @@ fn commit_stat_binary_file_has_zero_lines_but_counts_file() {
 }
 
 #[test]
-fn commit_stats_batch_skips_bad_oids() {
+fn a_commit_that_cannot_be_read_leaves_the_others_their_stats() {
     let ctx = TestContext::builder()
         .with_file("a.txt", "one\ntwo\n")
         .with_commit("init")
         .build();
 
     let repo = ctx.repo();
-    let good_oid = repo.head().unwrap().target().unwrap().to_string();
-    drop(repo);
+    let held = CommitId::from(repo.head().unwrap().target().unwrap());
+    let missing = CommitId::from(git2::Oid::ZERO_SHA1);
 
-    // A well-formed but nonexistent oid must not poison the batch.
-    let bad_oid = "0".repeat(40);
-    let oids = vec![good_oid.clone(), bad_oid.clone()];
+    let stats = ctx.commit_stats_batch(&[held, missing]);
 
-    let stats = ctx.commit_stats_batch(&oids);
-    assert!(stats.contains_key(&good_oid), "good oid computed");
-    assert!(
-        !stats.contains_key(&bad_oid),
-        "bad oid skipped, batch survives"
-    );
-    assert_eq!(stats.len(), 1);
+    assert_eq!(stats.keys().collect::<Vec<_>>(), [&held]);
 }
 
 #[test]
@@ -342,7 +335,7 @@ fn a_page_of_commits_gives_each_its_own_stats() {
     let repo = ctx.repo();
     let mut walk = repo.revwalk().unwrap();
     walk.push_head().unwrap();
-    let oids: Vec<String> = walk.map(|oid| oid.unwrap().to_string()).collect();
+    let oids: Vec<CommitId> = walk.map(|oid| oid.unwrap().into()).collect();
 
     let stats = ctx.commit_stats_batch(&oids);
 
@@ -451,7 +444,7 @@ fn results_in_graph_order() {
     let ctx = build_search_ctx();
     let commits = &ctx.cache_map.get(ctx.path()).unwrap().layout().commits;
     // "test" matches author_name "Test User" on all commits
-    let results = ctx.search_commits("test").unwrap();
+    let results = ctx.search_commits("test");
     assert!(results.len() >= 2, "expected at least 2 results");
 
     // Results should be in same order as graph commits

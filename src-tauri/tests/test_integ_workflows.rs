@@ -290,15 +290,15 @@ fn workflow_search_commit_history() {
     ctx.populate_cache();
 
     // Search for "feature"
-    let results = ctx.search_commits("feature").unwrap();
+    let results = ctx.search_commits("feature");
     assert_eq!(results.len(), 1, "should find 1 commit matching 'feature'");
 
     // Search for "bug"
-    let results = ctx.search_commits("bug").unwrap();
+    let results = ctx.search_commits("bug");
     assert_eq!(results.len(), 1, "should find 1 commit matching 'bug'");
 
     // Search for author "Test User" (all commits should match)
-    let results = ctx.search_commits("Test User").unwrap();
+    let results = ctx.search_commits("Test User");
     assert_eq!(
         results.len(),
         3,

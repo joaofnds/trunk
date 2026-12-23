@@ -5,6 +5,7 @@ use std::ops::Range;
 use std::sync::{Arc, Mutex};
 
 use tauri::{App, Manager};
+use trunk_git::commit_id::CommitId;
 use trunk_git::graph_input::{CommitFacts, GraphSnapshot, GraphSource, RefVisibility};
 use trunk_git::placement::PlacementInput;
 use trunk_git::types::{RefLabel, RefType};
@@ -16,8 +17,13 @@ pub(super) fn activity() -> crate::activity::Activity {
     crate::activity::ActivityState::default().acquire().unwrap()
 }
 
+/// The one commit `source` holds.
+pub(super) fn source_commit() -> CommitId {
+    format!("{:040x}", 1).parse().unwrap()
+}
+
 pub(super) fn source() -> GraphSource {
-    let oid = git2::Oid::from_str("0000000000000000000000000000000000000001").unwrap();
+    let oid = source_commit().oid();
     GraphSource {
         placement: PlacementInput {
             oids: vec![oid],
@@ -93,7 +99,7 @@ pub(super) fn cache_with_commits(count: usize) -> CommitCache {
     CommitCache::new(graphs)
 }
 
-pub(super) fn stats(oid: String) -> HashMap<String, DiffStat> {
+pub(super) fn stats(oid: CommitId) -> HashMap<CommitId, DiffStat> {
     HashMap::from([(
         oid,
         DiffStat {
@@ -121,11 +127,10 @@ impl HistoryFixture {
             .map(|row| row.oid)
             .collect::<Vec<_>>();
         let stored = CommitStatsCache(Mutex::new(StatsCache::default()));
-        stored
-            .0
-            .lock()
-            .unwrap()
-            .extend("/repo".into(), oids.iter().cloned().flat_map(stats));
+        stored.0.lock().unwrap().extend(
+            "/repo".into(),
+            oids.iter().map(|oid| oid.parse().unwrap()).flat_map(stats),
+        );
 
         let app = tauri::test::mock_app();
         app.manage(RepoState(Mutex::new(OpenRepos::default())));
@@ -135,7 +140,11 @@ impl HistoryFixture {
         Self { app, oids }
     }
 
-    pub(super) fn request(&self, offset: usize, count: Option<usize>) -> HashMap<String, DiffStat> {
+    pub(super) fn request(
+        &self,
+        offset: usize,
+        count: Option<usize>,
+    ) -> HashMap<CommitId, DiffStat> {
         tauri::async_runtime::block_on(super::commit_stats::get_commit_stats(
             activity(),
             "/repo".into(),
@@ -149,7 +158,11 @@ impl HistoryFixture {
         .unwrap()
     }
 
-    pub(super) fn stats_for(&self, rows: Range<usize>) -> HashMap<String, DiffStat> {
-        self.oids[rows].iter().cloned().flat_map(stats).collect()
+    pub(super) fn stats_for(&self, rows: Range<usize>) -> HashMap<CommitId, DiffStat> {
+        self.oids[rows]
+            .iter()
+            .map(|oid| oid.parse().unwrap())
+            .flat_map(stats)
+            .collect()
     }
 }

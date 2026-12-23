@@ -1,5 +1,6 @@
 //! The commit graph a window shows, and the stats and searches that read it.
 
+mod commit_stat;
 mod commit_stats;
 #[cfg(test)]
 mod fixture;
@@ -9,6 +10,7 @@ mod working_tree_stats;
 
 use super::on_repository;
 
+pub use commit_stat::*;
 pub use commit_stats::*;
 pub use graph::*;
 pub use search::*;

@@ -2,13 +2,12 @@ use std::collections::HashMap;
 
 use tauri::State;
 use trunk_git::commit_id::CommitId;
-use trunk_git::diff::{self, DiffRequestOptions};
 use trunk_git::error::TrunkError;
 
 use super::graph::PAGE;
 use crate::diff_stat::DiffStat;
 use crate::parallel;
-use crate::state::{CommitCache, CommitStatsCache, OpenRepos, RepoState};
+use crate::state::{CommitCache, CommitStatsCache, OpenRepo, RepoState};
 
 /// Lazy diff-stats for a bounded range of the graph's Diff column.
 ///
@@ -31,8 +30,7 @@ pub async fn get_commit_stats(
     state: State<'_, RepoState>,
     cache: State<'_, CommitCache>,
     commit_stats: State<'_, CommitStatsCache>,
-) -> Result<HashMap<String, DiffStat>, TrunkError> {
-    let compute_path = path.clone();
+) -> Result<HashMap<CommitId, DiffStat>, TrunkError> {
     let computation_activity = activity.clone();
     cached_commit_stats(
         &path,
@@ -41,16 +39,10 @@ pub async fn get_commit_stats(
         revision,
         &cache,
         &commit_stats,
-        |uncached| async move {
-            let state_map = state.snapshot();
+        |uncached| async {
+            let repository = state.snapshot().repository(&path)?.clone();
             computation_activity
-                .run_blocking(move || {
-                    Ok(compute_commit_stats_batch(
-                        &compute_path,
-                        &uncached,
-                        &state_map,
-                    ))
-                })
+                .run_blocking(move || Ok(stats_of_commits(&repository, &uncached)))
                 .await
         },
     )
@@ -65,10 +57,10 @@ pub(super) async fn cached_commit_stats<F, C>(
     cache: &CommitCache,
     commit_stats: &CommitStatsCache,
     compute: F,
-) -> Result<HashMap<String, DiffStat>, TrunkError>
+) -> Result<HashMap<CommitId, DiffStat>, TrunkError>
 where
-    F: FnOnce(Vec<String>) -> C,
-    C: std::future::Future<Output = Result<HashMap<String, DiffStat>, TrunkError>>,
+    F: FnOnce(Vec<CommitId>) -> C,
+    C: std::future::Future<Output = Result<HashMap<CommitId, DiffStat>, TrunkError>>,
 {
     // Resolve the range's oids from the topology cache (lock dropped immediately).
     let page = cache.read_versioned_with_session(path, revision, |graph, _| {
@@ -77,17 +69,17 @@ where
             .iter()
             .skip(offset)
             .take(count.unwrap_or(PAGE).min(PAGE))
-            .map(std::string::ToString::to_string)
+            .map(|oid| CommitId::from(*oid))
             .collect::<Vec<_>>()
     })?;
 
     // Partition into already-cached (return verbatim) and uncached (compute).
-    let (uncached, mut result): (Vec<String>, HashMap<String, DiffStat>) = {
+    let (uncached, mut result): (Vec<CommitId>, HashMap<CommitId, DiffStat>) = {
         let cached = commit_stats.0.lock().unwrap();
         let mut uncached = Vec::new();
         let mut result = HashMap::new();
         for oid in page.value {
-            match cached.get(path, &oid) {
+            match cached.get(path, oid) {
                 Some(stat) => {
                     result.insert(oid, stat.clone());
                 }
@@ -110,135 +102,38 @@ where
         path,
         page.session,
         commit_stats,
-        computed
-            .iter()
-            .map(|(oid, stat)| (oid.clone(), stat.clone())),
+        computed.iter().map(|(oid, stat)| (*oid, stat.clone())),
     )?;
     cache.require_revision(path, page.revision)?;
     result.extend(computed);
     Ok(result)
 }
 
-/// Diff-stats for a batch of oids, by oid.
-///
-/// A per-oid failure (malformed/missing oid, unreadable tree) inserts no entry and is
-/// skipped — one bad commit must never fail the whole page.
+/// How much each commit changes. One that cannot be read has no entry, since one bad commit
+/// must not leave a whole page without its stats.
 #[must_use]
-pub fn compute_commit_stats_batch(
-    path: &str,
-    oids: &[String],
-    state_map: &OpenRepos,
-) -> HashMap<String, DiffStat> {
+pub fn stats_of_commits(repository: &OpenRepo, oids: &[CommitId]) -> HashMap<CommitId, DiffStat> {
     // A repository handle stays on one thread, and opening one costs about what one small
     // commit's stats do, so each serves a run of commits.
     let runs: Vec<_> = oids.chunks(COMMITS_PER_HANDLE).collect();
 
-    parallel::map(&runs, |oids| commit_stats_of_run(path, oids, state_map))
+    parallel::map(&runs, |oids| stats_of_run(repository, oids))
         .into_iter()
         .flatten()
         .collect()
 }
 
-fn commit_stats_of_run(
-    path: &str,
-    oids: &[String],
-    state_map: &OpenRepos,
-) -> Vec<(String, DiffStat)> {
-    let Ok(repo) = state_map.open(path) else {
+fn stats_of_run(repository: &OpenRepo, oids: &[CommitId]) -> Vec<(CommitId, DiffStat)> {
+    let Ok(repo) = git2::Repository::open(repository.location()) else {
         return Vec::new();
     };
 
     oids.iter()
-        .filter_map(|text| {
-            let oid = git2::Oid::from_str(text).ok()?;
-            let stat = commit_stat_from_repo(&repo, oid).ok()?;
-            Some((text.clone(), stat))
-        })
+        .filter_map(|oid| Some((*oid, DiffStat::of_commit(&repo, *oid).ok()?)))
         .collect()
 }
 
 const COMMITS_PER_HANDLE: usize = 10;
-
-/// One commit's diff-stat, for `CommitDetail`'s stats bar.
-///
-/// Reuses `commit_stats` when the graph's Diff column (or an earlier call here)
-/// already computed this commit, and never depends on that column's
-/// page/visibility gate.
-///
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
-#[tauri::command]
-pub async fn commit_stat(
-    activity: crate::activity::Activity,
-    path: String,
-    oid: CommitId,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    commit_stats: State<'_, CommitStatsCache>,
-) -> Result<DiffStat, TrunkError> {
-    let path_clone = path.clone();
-    let computation_activity = activity.clone();
-    cached_commit_stat(&path, oid, &cache, &commit_stats, || async move {
-        let state_map = state.snapshot();
-        computation_activity
-            .run_blocking(move || commit_stat_inner(&path_clone, oid, &state_map))
-            .await
-    })
-    .await
-}
-
-pub(super) async fn cached_commit_stat<F, C>(
-    path: &str,
-    oid: CommitId,
-    cache: &CommitCache,
-    commit_stats: &CommitStatsCache,
-    compute: F,
-) -> Result<DiffStat, TrunkError>
-where
-    F: FnOnce() -> C,
-    C: std::future::Future<Output = Result<DiffStat, TrunkError>>,
-{
-    let session = cache.capture_session(path)?;
-    if let Some(stat) = commit_stats.0.lock().unwrap().get(path, &oid.to_string()) {
-        return Ok(stat.clone());
-    }
-    let stat = compute().await?;
-    cache.store_stats_in_session(
-        path,
-        session,
-        commit_stats,
-        [(oid.to_string(), stat.clone())],
-    )?;
-    Ok(stat)
-}
-
-/// One commit's insertions, deletions and file count.
-///
-/// Opens the repo once.
-///
-/// # Errors
-///
-/// Returns `not_open` when `path` names no open repository, and the git error when the
-/// commit is missing or its diff will not build.
-pub fn commit_stat_inner(
-    path: &str,
-    oid: CommitId,
-    state_map: &OpenRepos,
-) -> Result<DiffStat, TrunkError> {
-    let repo = state_map.open(path)?;
-    commit_stat_from_repo(&repo, oid.oid())
-}
-
-/// Count changes against the first parent or the empty tree for a root commit.
-/// Rename detection makes a pure move count as 0/0. `Diff::stats` avoids
-/// building and highlighting the lines of each patch.
-fn commit_stat_from_repo(repo: &git2::Repository, oid: git2::Oid) -> Result<DiffStat, TrunkError> {
-    let commit = repo.find_commit(oid)?;
-    let diff = diff::commit_diff(repo, &commit, &DiffRequestOptions::default())?;
-
-    DiffStat::of(&diff)
-}
 
 #[cfg(test)]
 mod tests;

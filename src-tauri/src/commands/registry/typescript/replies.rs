@@ -38,6 +38,7 @@ use crate::markup::Markup;
 use crate::sharing::{State, TurnedOff};
 use crate::updates::UpdateStatus;
 use trunk_git::branch_name::BranchName;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 use trunk_git::search::SearchResult;
 use trunk_git::staging::LineActionOutcome;
@@ -85,7 +86,7 @@ const REPLIES: &[(&str, Add)] = by_signature![
         FileHistory,
         Folder,
         GraphResponse,
-        HashMap<String, DiffStat>,
+        HashMap<CommitId, DiffStat>,
         HashMap<String, String>,
         HeadCommitMessage,
         HistoryPress,

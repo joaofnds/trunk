@@ -99,9 +99,14 @@ impl fmt::Display for Query {
     }
 }
 
-/// The commits `graph` shows that `query` matches, in the graph's order.
+/// The commits `graph` shows that match what a reader typed, in the graph's order. A blank
+/// query matches none.
 #[must_use]
-pub fn search(graph: &GraphSnapshot, query: &Query) -> Vec<SearchResult> {
+pub fn search(graph: &GraphSnapshot, typed: &str) -> Vec<SearchResult> {
+    let Some(query) = Query::new(typed) else {
+        return Vec::new();
+    };
+
     graph
         .commits()
         .filter_map(|(oid, facts, refs)| {

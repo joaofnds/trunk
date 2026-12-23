@@ -664,7 +664,7 @@ export interface CommandReplies {
 	get_active_review: string | null;
 	get_commit_detail: CommitDetail;
 	get_commit_graph: GraphResponse | null;
-	get_commit_stats: { [key in string]: DiffStat };
+	get_commit_stats: { [key in CommitId]: DiffStat };
 	get_dirty_counts: DirtyCounts;
 	get_draft: Draft | null;
 	get_file_label_style: FileLabelStyle;

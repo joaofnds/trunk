@@ -1,35 +1,32 @@
 use crate::common::context::TestContext;
 use std::collections::HashMap;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::RefVisibility;
-use trunk_git::search::SearchResult;
+use trunk_git::search::{SearchResult, search};
 use trunk_lib::commands::history;
 use trunk_lib::diff_stat::DiffStat;
 
 impl TestContext {
     /// Search commits by query string (matches SHA, message, ref, author).
     /// Requires `cache_map` to be populated first via `populate_cache()`.
-    pub fn search_commits(&self, query: &str) -> Result<Vec<SearchResult>, TrunkError> {
-        history::search_commits_inner(self.path(), query, self.cache_map.get(self.path()))
+    pub fn search_commits(&self, query: &str) -> Vec<SearchResult> {
+        search(
+            self.cache_map.get(self.path()).expect("populate_cache ran"),
+            query,
+        )
     }
 
-    /// Diff-stat for a single commit (insertions/deletions/files vs first parent,
-    /// or empty tree for the root). Renames detected. Mirrors `get_commit_stats`'
-    /// per-oid computation.
     pub fn commit_stat(&self, oid: &str) -> Result<DiffStat, TrunkError> {
-        history::commit_stat_inner(self.path(), oid.parse()?, self.state_map())
+        DiffStat::of_commit(&self.repo(), oid.parse()?)
     }
 
-    /// Batch diff-stats: bad/missing oids are skipped, not fatal. Mirrors the
-    /// `spawn_blocking` body of `get_commit_stats`.
-    pub fn commit_stats_batch(&self, oids: &[String]) -> HashMap<String, DiffStat> {
-        history::compute_commit_stats_batch(self.path(), oids, self.state_map())
+    pub fn commit_stats_batch(&self, oids: &[CommitId]) -> HashMap<CommitId, DiffStat> {
+        history::stats_of_commits(self.state_map().repository(self.path()).unwrap(), oids)
     }
 
-    /// Combined working-state diff-stat (staged HEAD→index + unstaged index→workdir
-    /// with untracked). Mirrors `get_wip_diff_stats`.
     pub fn wip_diff_stats(&self) -> Result<DiffStat, TrunkError> {
-        history::wip_diff_stats_inner(self.path(), self.state_map())
+        DiffStat::of_working_tree(&self.repo())
     }
 
     /// Populate the graph cache by taking a graph snapshot of the test repo.
