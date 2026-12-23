@@ -6,19 +6,19 @@ mod diff_view;
 mod graph;
 mod motion;
 mod notices;
+mod offers;
 mod panes;
+mod search;
 mod shown;
 mod sidebar;
 
 use trunk_git::error::TrunkError;
 use trunk_git::refs::{Head, Refs};
-use trunk_git::search::Query;
 use trunk_git::types::GraphCommit;
 
 use crate::detail::{Changeset, Detail, RepoPath, Selection};
 use crate::diff::FileDiff;
 use crate::rails::Glyphs;
-use crate::staging::{Part, Staging};
 
 pub use action::{Action, Edit, Job};
 use detail_view::DetailView;
@@ -31,6 +31,7 @@ use notices::Notices;
 pub use notices::{EditorFailure, NOT_FOLLOWING, Notice};
 pub use panes::Focus;
 use panes::Panes;
+use search::{Asked, Search};
 use sidebar::Sidebar;
 pub use sidebar::{Entry, Section};
 
@@ -50,10 +51,7 @@ pub struct App {
     revision: u64,
     /// Whether the list of every key is open over the panes.
     help: bool,
-    /// The query typed after `/`, while its prompt is open.
-    prompt: Option<String>,
-    /// What the last search looked for.
-    last_search: Option<Query>,
+    search: Search,
     notices: Notices,
     pub quit: bool,
 }
@@ -77,8 +75,7 @@ impl App {
             glyphs: Glyphs::Box,
             revision: 0,
             help: false,
-            prompt: None,
-            last_search: None,
+            search: Search::default(),
             notices: Notices::default(),
             quit: false,
         }
@@ -154,13 +151,13 @@ impl App {
     /// The query typed so far, while the search prompt is open.
     #[must_use]
     pub fn prompt(&self) -> Option<&str> {
-        self.prompt.as_deref()
+        self.search.prompt()
     }
 
     /// Whether a search has run, so `n` and `N` have something to find.
     #[must_use]
     pub const fn searched(&self) -> bool {
-        self.last_search.is_some()
+        self.search.last().is_some()
     }
 
     /// The row whose detail the pane needs read, when the pane is shown and holds
@@ -202,26 +199,6 @@ impl App {
         self.diff.show((changeset, path), self.revision, read);
     }
 
-    /// What staging offers where the focus is: the selected file while the files have it,
-    /// the hunk under the cursor while the diff has it. A commit's file or a conflicted
-    /// one is offered nothing.
-    #[must_use]
-    pub fn staging_offered(&self) -> Option<Staging> {
-        let listed = self.detail.selected()?;
-        let path = listed.file.path.clone();
-        let part = match self.panes.focus() {
-            Focus::Detail => Part::File(path),
-            Focus::Diff => Part::Hunk(path, self.open_diff()?.hunk_at(self.diff.row())?.clone()),
-            Focus::Sidebar | Focus::Graph => return None,
-        };
-
-        match listed.changeset {
-            Changeset::Unstaged => Some(Staging::Stage(part)),
-            Changeset::Staged => Some(Staging::Unstage(part)),
-            Changeset::Commit(_) | Changeset::Conflicted => None,
-        }
-    }
-
     /// Closes the key list, if it is open.
     pub const fn dismiss_help(&mut self) {
         self.help = false;
@@ -237,8 +214,12 @@ impl App {
             self.quit = action == Action::Quit;
             return None;
         }
-        if let Some(query) = self.prompt.take() {
-            self.apply_to_prompt(query, action);
+        if self.search.prompt().is_some() {
+            match self.search.apply_to_prompt(action) {
+                Some(Asked::FirstMatch) => self.select_match(Direction::Forward),
+                Some(Asked::Quit) => self.quit = true,
+                None => {}
+            }
             return None;
         }
 
@@ -252,7 +233,7 @@ impl App {
                 self.panes.back();
             }
             Action::Close => self.quit = !self.panes.back(),
-            Action::Find if self.panes.focus() == Focus::Graph => self.prompt = Some(String::new()),
+            Action::Find if self.panes.focus() == Focus::Graph => self.search.open_prompt(),
             Action::NextMatch => self.select_match(Direction::Forward),
             Action::PreviousMatch => self.select_match(Direction::Backward),
             Action::Find | Action::Type(_) | Action::Erase => {}
@@ -275,74 +256,19 @@ impl App {
         None
     }
 
-    /// Applies `action` to the open prompt, which holds `query`.
-    fn apply_to_prompt(&mut self, mut query: String, action: Action) {
-        match action {
-            Action::Type(character) => {
-                query.push(character);
-                self.prompt = Some(query);
-            }
-            Action::Erase => {
-                if query.pop().is_some() {
-                    self.prompt = Some(query);
-                }
-            }
-            Action::Open => self.search(&query),
-            Action::Quit => self.quit = true,
-            Action::Back => {}
-            _ => self.prompt = Some(query),
-        }
-    }
-
-    /// Looks for `query` in the graph, from the row below the selection round to the
-    /// selection itself.
-    fn search(&mut self, query: &str) {
-        let Some(query) = Query::new(query) else {
-            return;
-        };
-
-        self.last_search = Some(query);
-        self.select_match(Direction::Forward);
-    }
-
     /// Selects the next row the last search finds in `direction` from the selection, while
     /// the graph has the focus.
     fn select_match(&mut self, direction: Direction) {
         if self.panes.focus() != Focus::Graph {
             return;
         }
-        let Some(query) = &self.last_search else {
+        let Some(query) = self.search.last() else {
             return;
         };
 
         if !self.graph.select_match(query, direction) {
             self.note(Notice::NotFound(query.clone()));
         }
-    }
-
-    /// The selected file to open in the editor, at the line under the diff's cursor when
-    /// the diff is open, while the files or the diff have the focus.
-    fn edit(&self) -> Option<Edit> {
-        match self.panes.focus() {
-            Focus::Detail | Focus::Diff => self.detail.selected().map(|listed| Edit {
-                path: listed.file.path.clone(),
-                line: self
-                    .open_diff()
-                    .and_then(|diff| diff.new_line_at(self.diff.row())),
-            }),
-            Focus::Sidebar | Focus::Graph => None,
-        }
-    }
-
-    /// The staging `action` asks for, when it is the one offered.
-    fn staging_asked(&self, action: Action) -> Option<Job> {
-        let staging = self.staging_offered()?;
-        let offered = match staging {
-            Staging::Stage(_) => Action::Stage,
-            Staging::Unstage(_) => Action::Unstage,
-        };
-
-        (offered == action).then_some(Job::Staging(staging))
     }
 
     /// Goes one level in: from a ref to its commit, from a commit to its files, and from a
