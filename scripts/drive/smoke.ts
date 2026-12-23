@@ -118,7 +118,7 @@ async function commitThroughTheForm(instance: Instance): Promise<void> {
 	);
 	await until(
 		instance,
-		`window.__trunkDrive.list("button").includes("Staged Files 1") || null`,
+		`window.__trunkDrive.list("button").includes("Staged files 1") || null`,
 		DEADLINE_MS,
 	);
 	await callHook(
