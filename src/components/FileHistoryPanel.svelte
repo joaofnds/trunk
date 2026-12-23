@@ -1,26 +1,12 @@
 <script lang="ts">
-import X from "@lucide/svelte/icons/x";
-import { copySha } from "../lib/clipboard.js";
-import {
-	changeEvent,
-	type FileChange,
-	type HistoryScope,
-	type LineSpan,
-} from "../lib/file-history.js";
 import type { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
-import { splitFilePath } from "../lib/file-path.js";
 import { displayPath } from "../lib/file-status.js";
-import type { PressTarget } from "../lib/history-press.svelte.js";
-import { refusalDetail } from "../lib/line-author.js";
-import { popupMenu } from "../lib/native-menu.js";
-import { currentMinute } from "../lib/now.svelte.js";
-import { exactLabel, relativeLabel } from "../lib/relative-time.js";
-import { shortOid } from "../lib/short-oid.js";
+import { historyNames } from "../lib/history-naming.js";
+import { isReading } from "../lib/history-notice.js";
 import Button from "../lib/ui/Button.svelte";
-import LinkButton from "../lib/ui/LinkButton.svelte";
-import Row from "../lib/ui/Row.svelte";
-import StatusLine from "../lib/ui/StatusLine.svelte";
-import Avatar from "./Avatar.svelte";
+import HistoryBar from "./history/HistoryBar.svelte";
+import HistoryStatus from "./history/HistoryStatus.svelte";
+import HistoryVersions from "./history/HistoryVersions.svelte";
 
 interface Props {
 	visit: FileHistoryVisit;
@@ -33,521 +19,70 @@ interface Props {
 
 let { visit, uncommittedLabel = null, onshowcommit }: Props = $props();
 
-/** What a history follows: a whole file or a run of its lines. */
-type Followed = "file" | "lines";
+const PANEL = "history flex size-full min-h-0 flex-col bg-surface";
+const SCROLL = "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 py-2";
+const OLDER = "flex justify-center py-2";
+const END = "flex justify-center py-2 text-small text-text-muted";
 
-/** What the pane names a history for: a file or a block of its lines. */
-interface Named {
-	readonly path: string;
-	readonly lines?: LineSpan;
-}
-
-/** How the pane names the history and says how its reading stands. */
-const WORDS: Record<
-	Followed,
-	{ title: string; reading: string; nothing: string; uncommitted: string }
-> = {
-	file: {
-		title: "File history",
-		reading: "Reading the file's history…",
-		nothing: "No commit changed this file.",
-		uncommitted: "Never committed. No commit holds this file yet.",
-	},
-	lines: {
-		title: "Line history",
-		reading: "Reading the lines' history…",
-		nothing: "No commit changed these lines.",
-		uncommitted: "No commit holds these lines yet.",
-	},
-};
-
-let list: HTMLDivElement | undefined = $state();
-
-/** What the history follows: the history listed, or else what the reader
- *  pressed, as the side they pressed it on shows it. */
-const followed = $derived(
-	visit.file === null
-		? pressedNamed(visit.pressed?.target)
-		: scopeNamed(visit.file),
-);
-const path = $derived(followed ? displayPath(followed.path) : "");
-/** What the reader asked the history of: what they pressed while the history
- *  lists what the press reached, which is the whole file at a start only the
- *  place between two lines reached, and otherwise what it follows. */
-const asked = $derived(
-	visit.pressed !== null && (visit.file === null || visit.reached !== undefined)
-		? pressedNamed(visit.pressed.target)
-		: followed,
-);
-/** What the listed history follows at the commit a press reached, or what the
- *  reader asked about otherwise, or undefined for a whole file's history. */
-const scope = $derived.by(() => {
-	const at = visit.pressed?.target.kind === "lines" ? visit.reached : undefined;
-	if (at !== undefined) return startScopeNamed(at);
-	const lines = asked?.lines;
-	return lines === undefined ? undefined : linesNamed(lines, "Line");
-});
-const words = $derived(WORDS[followedBy(asked)]);
-const title = $derived(words.title);
-const versionsOf = $derived(versionsNamed(followed, path));
-const named = $derived(splitFilePath(path));
-const start = $derived(visit.file?.commit ?? "");
-const startShort = $derived(shortOid(start));
-const press = $derived(visit.pressed?.state);
-/** Whether the history waits on a press or on a page of its changes. */
-const loading = $derived(
-	press?.status === "pressing" || visit.status?.status === "loading",
-);
-const failure = $derived(
-	press?.status === "failed"
-		? press.message
-		: visit.status?.status === "failed"
-			? visit.status.message
-			: null,
-);
-/** Why no line of the pressed file can be followed, where git refused it. */
-const refusal = $derived(
-	press?.status === "refused" ? refusalDetail(press.reason) : null,
-);
-/** Says the file has no history only once its history is read, that no
- *  commit holds what was pressed where the press reached none, and that the
- *  history lists none of several commits a merge's lines came from. */
-const empty = $derived(
-	press?.status === "pressed" && press.starts.length === 0
-		? uncommitted
-		: press?.status === "pressed" && press.starts.length > 1
-			? mixed
-			: visit.status?.status === "ready" && visit.changes.length === 0
-				? nothing
-				: undefined,
-);
-/** The one sentence the status says, if any. */
-const told = $derived(
-	failure !== null
-		? failed
-		: refusal !== null
-			? refused
-			: loading
-				? reading
-				: empty,
-);
+const names = $derived(historyNames(visit));
 /** The oldest change is listed once the history is read and no page is left. */
 const whole = $derived(
 	visit.status?.status === "ready" && !visit.more && visit.changes.length > 0,
 );
-/** How many versions are listed, marked as a floor while older pages remain. */
-const total = $derived(`${visit.changes.length}${visit.more ? "+" : ""}`);
-const chosen = $derived(visit.chosen < 0 ? null : visit.changes[visit.chosen]);
-/** The row that leads back to the diff of uncommitted work, above the newest
- *  commit, or null where the history was opened from none. */
 const uncommittedRow = $derived(
 	visit.fromUncommitted && visit.changes.length > 0 ? uncommittedLabel : null,
 );
-/** Whether the press passed changes no commit holds yet, which the list
- *  leaves out, so its title says it lists committed changes. */
-const passedLocal = $derived(visit.steps.length > 0 && uncommittedRow === null);
-/** Whether the status speaks with nothing listed around it. */
-const alone = $derived(visit.changes.length === 0);
 /** Names the version the reader moved to, for a screen reader, which hears
  *  nothing else when the arrows step the list. */
-const news = $derived(
-	chosen == null
-		? visit.onUncommitted && uncommittedRow !== null
+const news = $derived.by(() => {
+	const change = visit.chosenChange;
+	if (change === null)
+		return visit.onUncommitted && uncommittedRow !== null
 			? `${uncommittedRow}.`
-			: ""
-		: `${chosen.summary}. ${displayPath(chosen.path)}. Version ${visit.chosen + 1} of ${total}.`,
-);
+			: "";
 
-/** Hands the keys to the versions once they are listed, which a press does
- *  only after it answers. */
-$effect(() => {
-	list?.focus();
+	const listed = `${visit.changes.length}${visit.more ? "+" : ""}`;
+	return `${change.summary}. ${displayPath(change.path)}. Version ${visit.chosen + 1} of ${listed}.`;
 });
-
-$effect(() => {
-	if (visit.chosen < 0 && !visit.onUncommitted) return;
-
-	list
-		?.querySelector('[aria-selected="true"]')
-		?.scrollIntoView({ block: "nearest" });
-});
-
-const PANEL = "history flex size-full min-h-0 flex-col bg-surface";
-/** The one line that says what the history is of, how far the reader has
- *  stepped through it, and what the pane can do. */
-const BAR =
-	"flex min-h-bar shrink-0 items-center gap-2 py-1 pl-3 pr-1 shadow-hairline";
-const TITLE = "history-title shrink-0 text-callout text-text-muted";
-const SUBJECT_LINE = "flex min-w-0 flex-1 items-center gap-2";
-const NAME = "min-w-0 truncate text-callout font-medium text-text-strong";
-const SCOPE = "shrink-0 text-small tabular-nums text-text-muted";
-const FROM = "shrink-0 text-small text-text-muted";
-const START_SHA = "font-mono text-small text-text-muted";
-const FROM_START = "history-from flex shrink-0 items-center gap-2";
-const TOOLS = "flex shrink-0 items-center gap-1";
-const SCROLL = "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 py-2";
-const SECTION = "flex flex-col gap-1";
-const LIST = "keyed-list flex flex-col focus-visible:outline-hidden";
-/** What a version changed, then who changed it and when, on the line the
- *  graph lays a commit on, so a version reads as a commit does there. */
-const ENTRY = "history-entry grid min-w-0 flex-1 items-center gap-x-4 gap-y-1";
-const WHO = "flex min-w-0 items-center gap-2";
-const AUTHOR = "truncate text-callout text-text-muted";
-const WHEN = "whitespace-nowrap text-small tabular-nums text-text-muted";
-const SHA = "text-small";
-const WHAT = "flex min-w-0 flex-col";
-const LEAD = "history-lead flex min-w-0 items-baseline gap-x-2";
-const SUBJECT = "min-w-0 truncate text-callout text-text";
-const EVENT = "min-w-0 truncate text-small text-text-muted";
-const CODE_LEAD = "flex min-w-0 items-baseline gap-2";
-const LINE_NUMBER = "shrink-0 text-small tabular-nums text-text-muted";
-const EXCERPT = "min-w-0 truncate font-mono text-callout";
-const MORE_WRITTEN = "shrink-0 text-small tabular-nums text-text-muted";
-const REMOVED = "text-callout text-text-muted";
-const SECONDARY = "truncate text-small text-text-muted";
-const END = "flex justify-center py-2 text-small text-text-muted";
-/** The status, inset as the rows are, and out of the layout while silent. */
-const STATUS = "px-3";
-/** The status with nothing listed around it, in the middle of the pane. */
-const STATUS_ALONE = "flex flex-1 items-center justify-center px-3 py-6";
-const SILENT = "contents";
-const CREDITS_TITLE = "px-3 text-small font-medium text-text-muted";
-
-/** Names a block of lines as a reader counts them, one line on its own. */
-function linesNamed(span: LineSpan, word: "line" | "Line"): string {
-	if (span.first === span.last) return `${word} ${span.first}`;
-
-	return `${word}s ${span.first}–${span.last}`;
-}
-
-/** What a history lists the changes to, as the pane names it. */
-function scopeNamed(scope: HistoryScope): Named {
-	return { path: scope.path, lines: scope.lines };
-}
-
-/** What `target` follows, named as the history names what it lists, at the
- *  lines the side it was pressed on shows. */
-function pressedNamed(target: PressTarget | undefined): Named | null {
-	if (target === undefined) return null;
-
-	const { path } = target.shown;
-	if (target.kind === "file") return { path };
-
-	return { path, lines: target.shown.lines };
-}
-
-/** What a start's history follows there. */
-function startScopeNamed(start: HistoryScope): string {
-	return start.lines === undefined
-		? "Whole file"
-		: linesNamed(start.lines, "Line");
-}
-
-function counted(count: number, word: string): string {
-	return `${count} ${word}${count === 1 ? "" : "s"}`;
-}
-
-function followedBy(file: Named | null): Followed {
-	if (file?.lines !== undefined) return "lines";
-	return "file";
-}
-
-/** Names what the history's versions are of, for a screen reader. */
-function versionsNamed(file: Named | null, path: string): string {
-	if (file?.lines !== undefined)
-		return `${linesNamed(file.lines, "line")} of ${path}`;
-	return path;
-}
-
-/** What a row hides past its line: the whole subject, the exact time, and
- *  the path the file had in that change, which the row names only where a rename
- *  or a copy changed it, so the rows under a rename do not each repeat it. */
-function hoverOf(change: FileChange): string {
-	return `${change.summary}\n${change.authorName} · ${exactLabel(change.authorTime)}\n${displayPath(change.path)}`;
-}
-
-/** Offers a row's commit to the graph and its SHA to the clipboard, from any
- *  row, so the reader need not choose a version to reach its commit. */
-async function showMenu(event: MouseEvent, change: FileChange) {
-	event.preventDefault();
-	await popupMenu([
-		[
-			{ text: "Show in graph", action: () => onshowcommit(change.commit) },
-			{ text: "Copy SHA", action: () => copySha(change.commit) },
-		],
-	]);
-}
-
-/** Steps through the versions with the up and down arrows and through the
- *  files the chosen version's commit changed with the left and right ones,
- *  shows the chosen version's commit in the graph with Enter, and ends the
- *  visit with Escape, on the code the history was opened from. */
-function keyed(event: KeyboardEvent) {
-	if (event.key === "ArrowDown") {
-		event.preventDefault();
-		void visit.older();
-	} else if (event.key === "ArrowUp") {
-		event.preventDefault();
-		void visit.newer();
-	} else if (event.key === "ArrowRight") {
-		if (visit.version === null) return;
-		event.preventDefault();
-		void visit.nextFile();
-	} else if (event.key === "ArrowLeft") {
-		if (visit.version === null) return;
-		event.preventDefault();
-		void visit.previousFile();
-	} else if (event.key === "Enter") {
-		if (chosen == null) return;
-		event.preventDefault();
-		onshowcommit(chosen.commit);
-	} else if (event.key === "Escape") {
-		event.preventDefault();
-		visit.close();
-	}
-}
 </script>
 
-<!--
-	A file's history, newest first, through its renames. One bar names what the
-	history is of and where it starts. Each version reads across one row: who
-	wrote it and when, what it changed, and its SHA, which copies itself, so
-	copying it leaves the version alone. A press on a row shows the file as that
-	change left it, and the arrows step to the next version either way.
--->
-<section aria-label={title} class={PANEL}>
-	<div class={BAR}>
-		<span class={TITLE}>{title}</span>
-		<span class={SUBJECT_LINE}>
-			<span class={NAME} title={path}>{named.name}</span>
-			{#if scope !== undefined}
-				<span class={SCOPE}>{scope}</span>
-			{/if}
-			{#if start !== ""}
-				<span class={FROM_START}
-					><span class={FROM}>From</span>
-					<span class={START_SHA}>{startShort}</span></span
-				>
-			{/if}
-		</span>
-		<span class={TOOLS}>
-			<Button
-				icon
-				size="sm"
-				variant="ghost"
-				aria-label="Close {title.toLowerCase()}"
-				tooltip="Close {title.toLowerCase()}"
-				onclick={() => visit.close()}
-				><X size={14} aria-hidden="true" /></Button
-			>
-		</span>
-	</div>
+<!-- A file's history, newest first, through its renames. A press on a row
+     shows the file as that change left it, and the arrows step to the next
+     version either way. -->
+<section aria-label={names.title} class={PANEL}>
+	<HistoryBar
+		{names}
+		start={visit.file?.commit ?? null}
+		onclose={() => visit.close()}
+	/>
 	<div class={SCROLL}>
 		{#if visit.file !== null}
-			<div class={SECTION}>
-				{#if passedLocal && visit.changes.length > 0}
-					<span class={CREDITS_TITLE} aria-hidden="true"
-						>Committed changes</span
-					>
-				{/if}
-				<div
-					bind:this={list}
-					role="listbox"
-					tabindex="0"
-					aria-label="Versions of {versionsOf}"
-					class={LIST}
-					onkeydown={keyed}
-				>
-					{#if uncommittedRow !== null}
-						<Row
-							variant="entry"
-							role="option"
-							tabindex={-1}
-							selected={visit.onUncommitted}
-							onfocus={() => list?.focus()}
-							onclick={() => visit.showUncommitted()}
-							><span class={SUBJECT}>{uncommittedRow}</span></Row
-						>
-					{/if}
-					{#each visit.changes as change, at (change.commit)}
-						{@const short = shortOid(change.commit)}
-						<Row
-							variant="entry"
-							role="option"
-							tabindex={-1}
-							reveal="always"
-							selected={at === visit.chosen}
-							title={hoverOf(change)}
-							onfocus={() => list?.focus()}
-							onclick={() => void visit.show(change)}
-							ondblclick={() => onshowcommit(change.commit)}
-							oncontextmenu={(e: MouseEvent) => void showMenu(e, change)}
-							><span class={ENTRY}
-								>{@render what(change)}<span class="sr-only">{", "}</span
-								><span class={WHO}
-									><Avatar name={change.authorName} size={16} />
-									<span data-testid="file-change-author" class={AUTHOR}
-										>{change.authorName}</span
-									></span
-								><span class="sr-only">{", "}</span>
-								<time
-									class={WHEN}
-									datetime={new Date(change.authorTime * 1000).toISOString()}
-									>{relativeLabel(change.authorTime, currentMinute())}</time
-								></span
-							>
-							{#snippet actions()}
-								<span class={SHA}
-									><LinkButton
-										mono
-										tone="muted"
-										tabindex={-1}
-										title="Copy SHA"
-										aria-label="Copy SHA {short}"
-										onclick={() => void copySha(change.commit)}
-										>{short}</LinkButton
-									></span
-								>
-							{/snippet}
-						</Row>
-					{/each}
-				</div>
-			</div>
+			<HistoryVersions
+				{visit}
+				of={names.versions}
+				{uncommittedRow}
+				{onshowcommit}
+			/>
 		{/if}
 		{#if visit.more}
-			<span class="flex justify-center py-2">
-				<Button size="sm" busy={loading} onclick={() => void visit.loadOlder()}
+			<span class={OLDER}>
+				<Button
+					size="sm"
+					busy={isReading(visit)}
+					onclick={() => void visit.loadOlder()}
 					>Show older changes</Button
 				>
 			</span>
 		{:else if whole}
-			<span class={END}>Beginning of {title.toLowerCase()}</span>
+			<span class={END}>Beginning of {names.title.toLowerCase()}</span>
 		{/if}
-		<div class={told ? (alone ? STATUS_ALONE : STATUS) : SILENT}>
-			<StatusLine
-				tone={failure !== null || refusal !== null
-					? "fault"
-					: loading
-						? "busy"
-						: undefined}
-				children={told}
-				action={failure !== null ? retry : undefined}
-			/>
-		</div>
+		<HistoryStatus {visit} words={names} />
 	</div>
 	<span class="sr-only" aria-live="polite">{news}</span>
 </section>
 
-<!-- What a version changed: a file's subject or the first of the lines it
-	wrote, with the rest of it under that. -->
-{#snippet what(change: FileChange)}
-	{@const event = changeEvent(change.change)}
-	{@const wrote = change.lines?.filter((line) => line.written) ?? []}
-	<span class={WHAT}>
-		{#if change.lines !== null && change.lines.length > 0}
-			{#if wrote.length > 0}
-				<span class={CODE_LEAD}
-					><span class="sr-only">{"Line "}</span
-					><span class={LINE_NUMBER}>{wrote[0].number}</span
-					><span class="sr-only">{": "}</span
-					><span class={EXCERPT}>{wrote[0].text}</span>
-					{#if wrote.length > 1}
-						<span class={MORE_WRITTEN} aria-hidden="true"
-							>+{wrote.length - 1}</span
-						><span class="sr-only"
-							>and {counted(wrote.length - 1, "more line")}</span
-						>
-					{/if}</span
-				>
-			{:else}
-				<span class={REMOVED}>Removed lines</span>
-			{/if}
-			{@render subject(change, event)}
-		{:else}
-			<span class={LEAD}
-				><span data-testid="file-change-summary" class={SUBJECT}
-					>{change.summary}</span
-				>
-				{#if event !== null}
-					<span data-testid="file-change-event" class={EVENT}>{event}</span>
-				{/if}</span
-			>
-		{/if}
-	</span>
-{/snippet}
-
-<!-- A version's subject under what it changed, after the event that changed
-	the file there, such as Added or Renamed. -->
-{#snippet subject(change: FileChange, event: string | null)}
-	<span class={SECONDARY}
-		>{#if event !== null}
-			<span data-testid="file-change-event">{event}</span
-			><span aria-hidden="true">{" · "}</span>
-		{/if}<span data-testid="file-change-summary">{change.summary}</span></span
-	>
-{/snippet}
-
-{#snippet failed()}
-	{failure}
-{/snippet}
-
-{#snippet reading()}
-	{words.reading}
-{/snippet}
-
-{#snippet nothing()}
-	{words.nothing}
-{/snippet}
-
-{#snippet uncommitted()}
-	{words.uncommitted}
-{/snippet}
-
-{#snippet mixed()}
-	Multiple parents contributed. Open one side to trace it.
-{/snippet}
-
-{#snippet refused()}
-	{refusal}
-{/snippet}
-
-{#snippet retry()}
-	<Button size="sm" onclick={() => void visit.retry()}>Retry</Button>
-{/snippet}
-
 <style>
 .history {
 	container: file-history / inline-size;
-}
-
-/* What each version changed takes the width, and who and when keep columns
-   of their own at its end, so they line up down the list as the graph's do. */
-.history-entry {
-	grid-template-columns: minmax(0, 1fr) minmax(0, 16ch) 11ch;
-}
-
-/* A narrow dock has no room for three columns, so what a version changed
-   takes the whole first line and who and when sit under it, as a narrow
-   commit list lays them. */
-@container file-history (max-width: 480px) {
-	.history-title,
-	.history-from {
-		display: none;
-	}
-	.history-entry {
-		grid-template-columns: minmax(0, 1fr) auto;
-	}
-	.history-entry > :first-child {
-		grid-column: 1 / -1;
-	}
-	/* An event as short as Added sits beside the subject. A rename names the
-	   whole path it left, so it takes a line of its own where the subject would
-	   keep less than most of the width beside it. */
-	.history-lead {
-		flex-wrap: wrap;
-	}
-	.history-lead > :first-child {
-		flex: 1 1 60%;
-	}
 }
 </style>

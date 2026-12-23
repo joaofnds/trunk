@@ -162,6 +162,11 @@ export class FileHistoryVisit {
 		return commit == null ? -1 : this.#listing.indexOf(commit);
 	}
 
+	/** The change `chosen` places, or null where it places none. */
+	get chosenChange(): FileChange | null {
+		return this.changes[this.chosen] ?? null;
+	}
+
 	/** Whether the reader reads the diff the history was pressed from, and that
 	 *  diff shows work no commit holds. */
 	get onUncommitted(): boolean {
@@ -183,7 +188,7 @@ export class FileHistoryVisit {
 		if (file.commit === version.commit && file.path === version.path)
 			return true;
 
-		return this.changes[this.chosen]?.path === version.path;
+		return this.chosenChange?.path === version.path;
 	}
 
 	/** Follows `target` through the uncommitted changes to the commits below
