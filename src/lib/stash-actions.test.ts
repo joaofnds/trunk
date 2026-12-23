@@ -7,7 +7,7 @@ import {
 	popStash,
 	saveStash,
 } from "./stash-actions.js";
-import { _resetToasts, toasts } from "./toast.svelte.js";
+import { toasts } from "./toast.svelte.js";
 
 const STASH = { oid: "stash-0", message: "On main: wip" };
 
@@ -21,7 +21,6 @@ beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 	host.accepts("stash_save", "stash_pop", "stash_apply", "stash_drop");
 	host.dialog.confirms();
-	_resetToasts();
 });
 
 describe("saveStash", () => {

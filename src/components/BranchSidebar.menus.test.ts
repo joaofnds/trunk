@@ -9,7 +9,6 @@ import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../__tests__/helpers/shown-toasts.js";
 import { Sidebar } from "../__tests__/helpers/sidebar.js";
-import { _resetToasts } from "../lib/toast.svelte.js";
 
 const branches = {
 	local: [makeBranch("main", { is_head: true }), makeBranch("feature")],
@@ -18,7 +17,6 @@ const branches = {
 let host: RepositoryReadHost;
 
 beforeEach(() => {
-	_resetToasts();
 	host = RepositoryReadHost.untilTestEnds();
 });
 

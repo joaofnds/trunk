@@ -10,7 +10,6 @@ import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js
 import { toastsShown } from "../__tests__/helpers/shown-toasts.js";
 import { Sidebar } from "../__tests__/helpers/sidebar.js";
 import type { GraphResponse } from "../lib/command-replies.js";
-import { _resetToasts } from "../lib/toast.svelte.js";
 
 const HIDDEN_TOPIC = {
 	"/test/repo": { hiddenRefs: ["refs/heads/topic"], hiddenStashes: [] },
@@ -30,7 +29,6 @@ const refs = {
 let host: RepositoryReadHost;
 
 beforeEach(() => {
-	_resetToasts();
 	host = RepositoryReadHost.untilTestEnds();
 	host.seedResponse("set_ref_visibility", laidOut);
 });

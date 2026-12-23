@@ -1,13 +1,13 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import {
 	recordReveals,
 	restoreReveals,
 } from "../__tests__/helpers/reveal-recorder.js";
 import { SCHEDULER } from "../lib/scheduler.js";
-import { _resetToasts, showToast, toasts } from "../lib/toast.svelte.js";
+import { showToast, toasts } from "../lib/toast.svelte.js";
 import Toast from "./Toast.svelte";
 
 function showToasts(): FakeScheduler {
@@ -22,8 +22,6 @@ function messages(): string[] {
 }
 
 describe("Toast", () => {
-	beforeEach(_resetToasts);
-
 	it("takes a success down three seconds after it was shown", async () => {
 		const scheduler = showToasts();
 		showToast("Checked out feature", "success");

@@ -3,7 +3,6 @@ import { onTestFinished, vi } from "vitest";
 import { REPO_CHANGE_DELAY_MS } from "../../lib/coalesced-task.js";
 import { setPageFonts } from "../../lib/page-fonts.svelte.js";
 import type { PersistedTab } from "../../lib/tab-types.js";
-import { _resetToasts } from "../../lib/toast.svelte.js";
 import type { HeldReply } from "./next-replies.js";
 import { OneFileCommits, openDiffOf } from "./one-file-commits.js";
 import { repliesShown } from "./replies-shown.js";
@@ -34,12 +33,10 @@ export class RestoredApp extends StartupHarness {
 
 	private constructor(tabs: PersistedTab[]) {
 		super(tabs, tabs[0].id);
-		_resetToasts();
 		setPageFonts({});
 		onTestFinished(() => {
 			this.teardown();
 			setPageFonts({});
-			_resetToasts();
 		});
 	}
 

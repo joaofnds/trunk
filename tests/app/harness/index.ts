@@ -1,11 +1,11 @@
 import { mount, unmount } from "svelte";
 import App from "../../../src/App.svelte";
 import "../../../src/app.css";
+import { dismissToasts } from "../../../src/__tests__/helpers/dismiss-toasts.js";
 import { repoPanels } from "../../../src/components/repo-panels.js";
 import { startAppServices } from "../../../src/lib/app-services.js";
 import { setPageFonts } from "../../../src/lib/page-fonts.svelte.js";
 import { SCHEDULER } from "../../../src/lib/scheduler.js";
-import { _resetToasts } from "../../../src/lib/toast.svelte.js";
 import { AppDriver } from "../drivers/index.js";
 import { FakeClipboard } from "../fakes/clipboard.js";
 import { FakeDialog } from "../fakes/dialog.js";
@@ -165,7 +165,7 @@ export async function teardown(finished?: FinishedTest): Promise<void> {
 	driveWaitsWith(null);
 
 	await unmount(app);
-	_resetToasts();
+	dismissToasts();
 	setPageFonts({});
 	untrackScroll();
 	root.remove();

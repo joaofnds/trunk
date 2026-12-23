@@ -25,7 +25,6 @@ import {
 	MachineConnections,
 } from "../../lib/machine-connections.svelte.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
-import { _resetToasts } from "../../lib/toast.svelte.js";
 import type { ContentMode } from "../../lib/types.js";
 import { makeCommit } from "./factories.js";
 import { listedFile } from "./listed-file.js";
@@ -37,14 +36,12 @@ export class RepoViewHost extends RepositoryReadHost {
 	/** The diff settings every view this host mounts reads and changes. */
 	readonly diffPreferences = DiffPreferences.defaults();
 	override install(): void {
-		_resetToasts();
 		super.install();
 		installDomPolyfills({ viewportHeight: 200 });
 	}
 
 	override dispose(): void {
 		vi.useRealTimers();
-		_resetToasts();
 		cleanup();
 		super.dispose();
 		restoreDomPolyfills();

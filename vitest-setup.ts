@@ -1,5 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { configure } from "@testing-library/svelte";
+import { beforeEach } from "vitest";
+import { dismissToasts } from "./src/__tests__/helpers/dismiss-toasts.js";
 import { FakeIntersectionObserver } from "./src/__tests__/helpers/fake-intersection-observer.js";
 import { installTextCanvas } from "./src/__tests__/helpers/text-canvas.js";
 import { installDialog } from "./tests/app/harness/dom.js";
@@ -31,6 +33,9 @@ if (typeof document.elementFromPoint === "undefined") {
 
 installDialog();
 installTextCanvas();
+
+// The window keeps one list of toasts, which outlives the test that showed them.
+beforeEach(dismissToasts);
 
 // jsdom does not implement Element.prototype.animate — stub for Svelte transitions (slide, fly, etc.)
 if (typeof Element.prototype.animate === "undefined") {

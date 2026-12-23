@@ -6,7 +6,7 @@ import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
 import { ReviewEditorStore } from "../lib/review-editors.svelte.js";
 import { ALL_THREADS } from "../lib/review-filter.js";
-import { _resetToasts, toasts } from "../lib/toast.svelte.js";
+import { toasts } from "../lib/toast.svelte.js";
 import CommitNotes from "./CommitNotes.svelte";
 
 const commitOid = "abc123def456";
@@ -31,7 +31,6 @@ let host: RepositoryReadHost;
 beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 	host.accepts("add_commit_thread");
-	_resetToasts();
 });
 
 describe("CommitNotes", () => {

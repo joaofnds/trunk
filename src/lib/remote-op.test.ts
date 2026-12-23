@@ -2,14 +2,13 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { runRemoteOp, whileRemoteRuns } from "./remote-op.js";
 import { createRemoteState } from "./remote-state.svelte.js";
-import { _resetToasts, toasts } from "./toast.svelte.js";
+import { toasts } from "./toast.svelte.js";
 
 let host: RepositoryReadHost;
 
 beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 	host.accepts("git_push", "git_push_force", "git_pull", "git_fetch");
-	_resetToasts();
 });
 
 const toOrigin = { path: "/repo", remote: "origin", branch: "main" };

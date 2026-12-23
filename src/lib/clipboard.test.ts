@@ -1,12 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { copySha, copyText } from "./clipboard.js";
-import { _resetToasts, toasts } from "./toast.svelte.js";
+import { toasts } from "./toast.svelte.js";
 
 let host: RepositoryReadHost;
 beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
-	_resetToasts();
 });
 
 describe("copySha", () => {

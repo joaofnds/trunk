@@ -11,7 +11,6 @@ import {
 } from "../__tests__/helpers/searched-graph.js";
 import { toastsShown } from "../__tests__/helpers/shown-toasts.js";
 import type { TrunkError } from "../lib/invoke.js";
-import { _resetToasts } from "../lib/toast.svelte.js";
 
 const GRAPH_CHANGED: TrunkError = {
 	code: "graph_changed",
@@ -22,7 +21,6 @@ let host: RepositoryReadHost;
 let search: SearchedGraph;
 
 beforeEach(async () => {
-	_resetToasts();
 	layOutWindow();
 	host = RepositoryReadHost.untilTestEnds();
 	search = await SearchedGraph.open(host);

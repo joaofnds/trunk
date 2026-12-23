@@ -1,6 +1,5 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
-	_resetToasts,
 	clearErrorsSaying,
 	clearErrorToasts,
 	showToast,
@@ -8,8 +7,6 @@ import {
 } from "./toast.svelte.js";
 
 describe("toast store", () => {
-	beforeEach(_resetToasts);
-
 	it("showToast adds an item with message and kind=success", () => {
 		showToast("hello", "success");
 		const items = toasts.items;

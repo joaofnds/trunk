@@ -1,15 +1,15 @@
 import { render } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import UndoRedoButtons from "../../components/toolbar/UndoRedoButtons.svelte";
-import { _resetToasts } from "../../lib/toast.svelte.js";
-import { _resetHistory } from "../../lib/undo-redo.svelte.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
+import { emptyUndoHistory } from "./undo-history.js";
+
+const REPO = "/test/repo";
 
 /** The machine the undo buttons run on until the test ends, with nothing to undo
  *  or redo yet. */
 export function undoButtonsHost(): RepositoryReadHost {
-	_resetToasts();
-	_resetHistory();
+	emptyUndoHistory(REPO);
 	const host = RepositoryReadHost.untilTestEnds();
 	host.accepts("redo_commit");
 
@@ -22,6 +22,6 @@ export function showUndoButtons(
 	overrides: Partial<ComponentProps<typeof UndoRedoButtons>> = {},
 ) {
 	return render(UndoRedoButtons, {
-		props: { repoPath: "/test/repo", shownHeadOid: null, ...overrides },
+		props: { repoPath: REPO, shownHeadOid: null, ...overrides },
 	});
 }

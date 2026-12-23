@@ -2,14 +2,13 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { createRemoteState } from "../lib/remote-state.svelte";
-import { _resetToasts, toasts } from "../lib/toast.svelte.js";
+import { toasts } from "../lib/toast.svelte.js";
 import PullDropdown from "./PullDropdown.svelte";
 
 let host: RepositoryReadHost;
 
 beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
-	_resetToasts();
 });
 
 describe("PullDropdown", () => {

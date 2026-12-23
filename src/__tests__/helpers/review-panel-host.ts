@@ -10,7 +10,6 @@ import type {
 } from "../../lib/command-replies.js";
 import type { ReviewComments } from "../../lib/review-comments.svelte.js";
 import { THREAD_PRESETS } from "../../lib/review-filter.js";
-import { _resetToasts } from "../../lib/toast.svelte.js";
 import { makeRef } from "./factories.js";
 import { aMarkup } from "./markup.js";
 import { openReviewComments } from "./open-review-comments.js";
@@ -112,7 +111,6 @@ export class ReviewPanelHost extends RepositoryReadHost {
 	#comments: ReviewComments | undefined;
 
 	static override untilTestEnds(): ReviewPanelHost {
-		_resetToasts();
 		const host = new ReviewPanelHost();
 		host.install();
 		onTestFinished(() => host.dispose());

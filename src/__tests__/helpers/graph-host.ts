@@ -1,7 +1,6 @@
 import { screen } from "@testing-library/svelte";
 import { onTestFinished } from "vitest";
 import type { GraphCommit } from "../../lib/command-replies.js";
-import { _resetToasts } from "../../lib/toast.svelte.js";
 import { graphOf, TWO_COMMITS } from "./graph-commits.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
 
@@ -13,7 +12,6 @@ Element.prototype.scrollIntoView ??= () => {};
  *  until a test puts other commits in it. */
 export class GraphHost extends RepositoryReadHost {
 	static override untilTestEnds(): GraphHost {
-		_resetToasts();
 		const host = new GraphHost();
 		host.install();
 		onTestFinished(() => host.dispose());

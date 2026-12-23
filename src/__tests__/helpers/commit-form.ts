@@ -3,7 +3,6 @@ import type { ComponentProps } from "svelte";
 import CommitForm from "../../components/CommitForm.svelte";
 import type { HeadCommitMessage } from "../../lib/command-replies.js";
 import { CommitFormSession } from "../../lib/commit-form-session.svelte.js";
-import { _resetToasts } from "../../lib/toast.svelte.js";
 import { repliesShown } from "./replies-shown.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
 
@@ -13,7 +12,6 @@ export const DESCRIPTION = "Description (optional)";
 /** A repository that takes every commit, amend and stash, on a commit whose
  *  message is "Prev subject" over "Prev body". */
 export function commitFormHost(): RepositoryReadHost {
-	_resetToasts();
 	const host = RepositoryReadHost.untilTestEnds();
 	host.accepts("create_commit", "amend_commit", "stash_save");
 	host.seedResponse("get_head_commit_message", headCommit());

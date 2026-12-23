@@ -5,12 +5,10 @@ import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { matches, SearchedGraph } from "../__tests__/helpers/searched-graph.js";
 import { toastsShown } from "../__tests__/helpers/shown-toasts.js";
-import { _resetToasts } from "../lib/toast.svelte.js";
 
 let host: RepositoryReadHost;
 
 beforeEach(() => {
-	_resetToasts();
 	layOutWindow();
 	host = RepositoryReadHost.untilTestEnds();
 });

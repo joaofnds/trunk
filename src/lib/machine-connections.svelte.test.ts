@@ -1,6 +1,6 @@
 import { setImmediate } from "node:timers/promises";
 import { flushSync } from "svelte";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import {
 	COMMIT,
@@ -9,7 +9,7 @@ import {
 	reportWriteFailure,
 	STAGING,
 } from "./machine-connections.svelte.js";
-import { _resetToasts, toasts } from "./toast.svelte.js";
+import { toasts } from "./toast.svelte.js";
 
 const COULD_NOT_BE_REACHED = "it could not be reached";
 
@@ -329,8 +329,6 @@ describe("reportWriteFailure", () => {
 		code: "connection_ended",
 		message: "The connection to delta ended before it answered.",
 	};
-
-	beforeEach(_resetToasts);
 
 	it("holds a write whose connection ended as unconfirmed in its repository, with no toast", () => {
 		const { connections } = fixture();

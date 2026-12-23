@@ -17,11 +17,6 @@ export const toasts = {
 	},
 };
 
-/** Reset store state — for use in tests only */
-export function _resetToasts(): void {
-	_toasts = [];
-}
-
 /** More errors than this would stack past the top of the window, out of reach. */
 const MAX_ERRORS = 3;
 

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { pageFonts, setPageFonts } from "../lib/page-fonts.svelte.js";
-import { _resetToasts, toasts } from "../lib/toast.svelte.js";
+import { toasts } from "../lib/toast.svelte.js";
 import FontsSection from "./FontsSection.svelte";
 
 const ROW_HEIGHT = 30;
@@ -54,7 +54,6 @@ describe("FontsSection", () => {
 		restoreLayout();
 		host.dispose();
 		setPageFonts({});
-		_resetToasts();
 	});
 
 	it("shows the font each kind of text is drawn in", async () => {

@@ -9,7 +9,6 @@ import {
 	ShownComposer,
 } from "../../__tests__/helpers/shown-composer.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
-import { _resetToasts } from "../../lib/toast.svelte.js";
 import CommentComposer from "./CommentComposer.svelte";
 
 describe(CommentComposer, () => {
@@ -17,7 +16,6 @@ describe(CommentComposer, () => {
 
 	beforeEach(() => {
 		host = composerHost();
-		_resetToasts();
 	});
 
 	it("invites Markdown while empty", async () => {

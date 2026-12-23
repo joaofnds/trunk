@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { errorMessage, reportErrorToast } from "./error-report.js";
-import { _resetToasts, toasts } from "./toast.svelte.js";
+import { toasts } from "./toast.svelte.js";
 
 describe("errorMessage", () => {
 	it("returns a native Error's message", () => {
@@ -38,10 +38,6 @@ describe("errorMessage", () => {
 });
 
 describe("reportErrorToast", () => {
-	beforeEach(() => {
-		_resetToasts();
-	});
-
 	it("raises an error toast carrying the message", () => {
 		reportErrorToast(
 			{ code: "git_conflict", message: "merge conflict" },

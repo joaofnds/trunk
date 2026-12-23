@@ -6,7 +6,6 @@ import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js
 import { toastsShown } from "../__tests__/helpers/shown-toasts.js";
 import { Sidebar } from "../__tests__/helpers/sidebar.js";
 import { CHECKOUT_CONFLICT_MESSAGE } from "../lib/checkout.js";
-import { _resetToasts } from "../lib/toast.svelte.js";
 
 const CONFLICT = {
 	code: "dirty_workdir",
@@ -21,7 +20,6 @@ const refs = {
 let host: RepositoryReadHost;
 
 beforeEach(() => {
-	_resetToasts();
 	host = RepositoryReadHost.untilTestEnds();
 });
 

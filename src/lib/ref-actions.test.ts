@@ -9,7 +9,7 @@ import {
 	runTagAction,
 } from "./ref-actions.js";
 import { createRemoteState } from "./remote-state.svelte.js";
-import { _resetToasts, toasts } from "./toast.svelte.js";
+import { toasts } from "./toast.svelte.js";
 
 let host: RepositoryReadHost;
 
@@ -29,7 +29,6 @@ beforeEach(() => {
 		"delete_remote_tag",
 	);
 	host.dialog.confirms();
-	_resetToasts();
 });
 
 describe("deleteRemoteBranch", () => {

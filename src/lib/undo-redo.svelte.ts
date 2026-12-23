@@ -44,9 +44,6 @@ function historyPerRepository<T>() {
 		forget(repoPath: string): void {
 			stacks.delete(repoPath);
 		},
-		clear(): void {
-			stacks.clear();
-		},
 	};
 }
 
@@ -105,10 +102,4 @@ export function pendingRedo(repoPath: string): RedoEntry | null {
 
 export function takeRedo(repoPath: string): RedoEntry | null {
 	return redos.take(repoPath);
-}
-
-/** Forget every repository's history. For tests only. */
-export function _resetHistory(): void {
-	deletions.clear();
-	redos.clear();
 }

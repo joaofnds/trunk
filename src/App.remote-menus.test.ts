@@ -16,7 +16,7 @@ import { makeCommit, makeRef } from "./__tests__/helpers/factories.js";
 import { RepositoryReadHost } from "./__tests__/helpers/repository-read-host.js";
 import App from "./App.svelte";
 import { SCHEDULER } from "./lib/scheduler.js";
-import { _resetToasts, toasts } from "./lib/toast.svelte.js";
+import { toasts } from "./lib/toast.svelte.js";
 
 let host: RepositoryReadHost;
 
@@ -88,14 +88,12 @@ beforeEach(() => {
 		stashes: [],
 	});
 	host.seedResponse("list_remotes", ["origin"]);
-	_resetToasts();
 });
 
 afterEach(() => {
 	cleanup();
 	host.dispose();
 	restoreDomPolyfills();
-	_resetToasts();
 });
 
 async function openAppWhilePushing(): Promise<void> {

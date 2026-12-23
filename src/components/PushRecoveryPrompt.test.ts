@@ -11,7 +11,7 @@ import {
 	type RemoteState,
 } from "../lib/remote-state.svelte.js";
 import { SCHEDULER } from "../lib/scheduler.js";
-import { _resetToasts, toasts } from "../lib/toast.svelte.js";
+import { toasts } from "../lib/toast.svelte.js";
 import PushRecoveryPrompt from "./PushRecoveryPrompt.svelte";
 
 let host: RepositoryReadHost;
@@ -67,7 +67,6 @@ beforeEach(() => {
 	host.seedResponse("get_push_target", PUSH_TARGET);
 	host.accepts("git_pull", "git_push_force", "git_push_publish");
 	host.dialog.confirms();
-	_resetToasts();
 });
 
 describe("PushRecoveryPrompt", () => {

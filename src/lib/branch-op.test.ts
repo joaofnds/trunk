@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { errorsShown } from "../__tests__/helpers/shown-toasts.js";
 import { mergeBranch, rebaseBranch } from "./branch-op.js";
-import { _resetToasts } from "./toast.svelte.js";
 
 let host: RepositoryReadHost;
 let steps: string[];
@@ -12,7 +11,6 @@ beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 	host.accepts("merge_continue", "rebase_branch");
 	steps = [];
-	_resetToasts();
 });
 
 /** An editor of the merge's message that answers with `message`. */

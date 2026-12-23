@@ -15,7 +15,6 @@ import {
 	searchNamed,
 } from "../__tests__/helpers/shown-repository-picker.js";
 import { errorsShown } from "../__tests__/helpers/shown-toasts.js";
-import { _resetToasts } from "../lib/toast.svelte.js";
 import RecentReposPicker from "./RecentReposPicker.svelte";
 
 const optionNamed = (name: string | RegExp) =>
@@ -29,7 +28,6 @@ describe(RecentReposPicker, () => {
 		let mac: BrowsedMac;
 
 		beforeEach(() => {
-			_resetToasts();
 			recordReveals();
 			onTestFinished(restoreReveals);
 			host = RepositoryReadHost.untilTestEnds();

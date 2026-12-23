@@ -8,7 +8,6 @@ import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js
 import { toastsShown } from "../__tests__/helpers/shown-toasts.js";
 import { INSTALLED_FAMILY } from "../__tests__/helpers/text-canvas.js";
 import { exactLabel } from "../lib/relative-time.js";
-import { _resetToasts } from "../lib/toast.svelte.js";
 
 const WIDTHS = "rebase_column_widths";
 const VISIBILITY = "rebase_column_visibility";
@@ -25,7 +24,6 @@ const NOT_SAVED = {
 let host: RepositoryReadHost;
 
 beforeEach(() => {
-	_resetToasts();
 	host = RepositoryReadHost.untilTestEnds();
 });
 

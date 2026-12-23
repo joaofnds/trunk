@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
 import type { TrunkError } from "./lib/invoke.js";
-import { _resetToasts, toasts } from "./lib/toast.svelte.js";
+import { toasts } from "./lib/toast.svelte.js";
 
 const activeTab = { id: "active", repoPath: "/active", repoName: "active" };
 const otherTab = { id: "other", repoPath: "/other", repoName: "other" };
@@ -43,7 +43,6 @@ async function dismissPicker() {
 
 afterEach(() => {
 	app.teardown();
-	_resetToasts();
 });
 
 describe("repository opening at the initiating gesture", () => {

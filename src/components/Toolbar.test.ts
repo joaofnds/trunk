@@ -10,13 +10,11 @@ import { toastsShown } from "../__tests__/helpers/shown-toasts.js";
 import { CHECKOUT_CONFLICT_MESSAGE } from "../lib/checkout.js";
 import { createRemoteState } from "../lib/remote-state.svelte.js";
 import { saveStash } from "../lib/stash-actions.js";
-import { _resetToasts } from "../lib/toast.svelte.js";
 import Toolbar from "./Toolbar.svelte";
 
 let host: RepositoryReadHost;
 
 beforeEach(() => {
-	_resetToasts();
 	host = RepositoryReadHost.untilTestEnds();
 	host.accepts("create_branch", "git_push", "stash_pop", "stash_save");
 });

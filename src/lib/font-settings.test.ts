@@ -3,7 +3,7 @@ import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js
 import { chooseFont, loadFonts } from "./font-settings.js";
 import type { TrunkError } from "./invoke.js";
 import { pageFonts, setPageFonts } from "./page-fonts.svelte.js";
-import { _resetToasts, toasts } from "./toast.svelte.js";
+import { toasts } from "./toast.svelte.js";
 
 const UNAVAILABLE: TrunkError = { code: "io", message: "the disk is full" };
 
@@ -22,7 +22,6 @@ describe("font settings", () => {
 	afterEach(() => {
 		host.dispose();
 		setPageFonts({});
-		_resetToasts();
 	});
 
 	it("draws a chosen font at once", () => {

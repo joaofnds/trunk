@@ -6,14 +6,12 @@ import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js
 import { toastsShown } from "../__tests__/helpers/shown-toasts.js";
 import { Sidebar } from "../__tests__/helpers/sidebar.js";
 import { REPO_CHANGE_DELAY_MS } from "../lib/coalesced-task.js";
-import { _resetToasts } from "../lib/toast.svelte.js";
 
 const main = makeBranch("main", { is_head: true });
 
 let host: RepositoryReadHost;
 
 beforeEach(() => {
-	_resetToasts();
 	host = RepositoryReadHost.untilTestEnds();
 });
 

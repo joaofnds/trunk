@@ -15,7 +15,7 @@ import {
 	SHOWN_AT_TIP,
 	visitFrom,
 } from "../__tests__/helpers/retry-histories.js";
-import { _resetToasts, toasts } from "./toast.svelte.js";
+import { toasts } from "./toast.svelte.js";
 
 describe("the change to a credited line", () => {
 	let histories: FakeFileHistories;
@@ -97,7 +97,6 @@ describe("the change to a credited line", () => {
 		const FOUR_LINES_FOR_TWO = [hunkOf("@@ -3,2 +3,4 @@")];
 
 		beforeEach(() => {
-			_resetToasts();
 			histories.seed(PARENT_OF_TIP, [MIDDLE, OLDEST]);
 			histories.seedHunks(PARENT_OF_TIP.commit, RETRY, FOUR_LINES_FOR_TWO);
 		});

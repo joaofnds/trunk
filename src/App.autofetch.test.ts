@@ -19,7 +19,6 @@ import { RepositoryReadHost } from "./__tests__/helpers/repository-read-host.js"
 import App from "./App.svelte";
 import type { FetchReport } from "./lib/command-replies.js";
 import { SCHEDULER } from "./lib/scheduler.js";
-import { _resetToasts } from "./lib/toast.svelte.js";
 
 const fetched: FetchReport = {
 	outcome: "unchanged",
@@ -47,14 +46,12 @@ beforeEach(() => {
 		revision: 1,
 	});
 	host.seedResponse("git_fetch_background", fetched);
-	_resetToasts();
 });
 
 afterEach(() => {
 	cleanup();
 	host.dispose();
 	restoreDomPolyfills();
-	_resetToasts();
 });
 
 /** The restored repository's toolbar, without waiting for its graph, which

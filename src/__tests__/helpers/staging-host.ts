@@ -16,7 +16,6 @@ import {
 } from "../../lib/machine-connections.svelte.js";
 import { MergePicksStore } from "../../lib/merge-picks.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
-import { _resetToasts } from "../../lib/toast.svelte.js";
 import { makeFile } from "./factories.js";
 import { restoreLayout, stubLayout } from "./layout-stub.js";
 import { repliesShown } from "./replies-shown.js";
@@ -66,7 +65,6 @@ export class StagingHost extends RepositoryReadHost {
 	);
 
 	static override untilTestEnds(): StagingHost {
-		_resetToasts();
 		// The lists build only the rows in view, and jsdom lays nothing out.
 		stubLayout({ width: 300, height: 4000 });
 		onTestFinished(restoreLayout);

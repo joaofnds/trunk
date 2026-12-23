@@ -8,7 +8,7 @@ import {
 	editThread,
 	setThreadState,
 } from "./review-comment-actions.js";
-import { _resetToasts, toasts } from "./toast.svelte.js";
+import { toasts } from "./toast.svelte.js";
 
 let host: RepositoryReadHost;
 
@@ -26,7 +26,6 @@ beforeEach(() => {
 		"delete_reply",
 		"set_thread_state",
 	);
-	_resetToasts();
 });
 
 describe("addReply", () => {

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { emptyUndoHistory } from "../__tests__/helpers/undo-history.js";
 import type { DeletedBranch } from "./command-replies.js";
 import {
-	_resetHistory,
 	deletionToUndo,
 	lastDeletion,
 	pendingRedo,
@@ -22,7 +22,8 @@ function redo(name: string, repoPath = "/repo"): RedoEntry {
 }
 
 beforeEach(() => {
-	_resetHistory();
+	for (const repoPath of ["/repo", "/a", "/b", "/other"])
+		emptyUndoHistory(repoPath);
 });
 
 describe("deletions", () => {

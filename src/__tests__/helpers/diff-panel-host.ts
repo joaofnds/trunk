@@ -1,6 +1,5 @@
 import { fireEvent, waitFor, within } from "@testing-library/svelte";
 import { expect, onTestFinished } from "vitest";
-import { _resetToasts } from "../../lib/toast.svelte.js";
 import { restoreLayout, stubLayout } from "./layout-stub.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
 import { flushPrefs } from "./shown-diff.js";
@@ -20,7 +19,6 @@ const LINE_ACTIONS = [
 export function diffPanelHost(): RepositoryReadHost {
 	stubLayout({ width: 900, height: 400 });
 	onTestFinished(restoreLayout);
-	_resetToasts();
 	const host = RepositoryReadHost.untilTestEnds();
 	for (const action of LINE_ACTIONS)
 		host.seedResponse(action, { file_still_changed: true });

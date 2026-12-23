@@ -3,13 +3,12 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import type { OperationInfo } from "../../lib/command-replies";
 import { StoppedOperation } from "../../lib/stopped-operation.svelte.js";
-import { _resetToasts, toasts } from "../../lib/toast.svelte.js";
+import { toasts } from "../../lib/toast.svelte.js";
 import OperationBanner from "./OperationBanner.svelte";
 
 let host: RepositoryReadHost;
 beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
-	_resetToasts();
 });
 
 function makeInfo(overrides: Partial<OperationInfo> = {}): OperationInfo {

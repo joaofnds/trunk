@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeFile, makeMergeSides } from "./__tests__/helpers/factories.js";
 import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
 import { REPO_CHANGE_DELAY_MS } from "./lib/coalesced-task.js";
-import { _resetToasts, toasts } from "./lib/toast.svelte.js";
+import { toasts } from "./lib/toast.svelte.js";
 
 const active = { id: "active", repoPath: "/active", repoName: "active" };
 const other = { id: "other", repoPath: "/other", repoName: "other" };
@@ -15,7 +15,6 @@ let app: StartupHarness;
 
 afterEach(() => {
 	app.teardown();
-	_resetToasts();
 });
 
 beforeEach(async () => {

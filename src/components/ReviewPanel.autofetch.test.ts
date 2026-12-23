@@ -15,7 +15,7 @@ import type { CommentResolution, Review } from "../lib/command-replies.js";
 import { invokesSettled, type TrunkError } from "../lib/invoke.js";
 import { ReviewComments } from "../lib/review-comments.svelte.js";
 import { realScheduler, SCHEDULER } from "../lib/scheduler.js";
-import { _resetToasts, toasts } from "../lib/toast.svelte.js";
+import { toasts } from "../lib/toast.svelte.js";
 import ReviewPanel from "./ReviewPanel.svelte";
 
 const anchor = aThread({
@@ -84,7 +84,6 @@ beforeEach(() => {
 
 afterEach(() => {
 	cleanup();
-	_resetToasts();
 	manager.destroy();
 	host.dispose();
 	restoreDomPolyfills();

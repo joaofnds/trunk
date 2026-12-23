@@ -9,7 +9,6 @@ import {
 import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../__tests__/helpers/shown-toasts.js";
-import { _resetToasts } from "../lib/toast.svelte.js";
 import type { RebaseBase } from "../lib/types.js";
 
 const BASE_OID = "9959ac6f00d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5";
@@ -19,7 +18,6 @@ const scrolled: Element[] = [];
 const originalScrollIntoView = Element.prototype.scrollIntoView;
 
 beforeEach(() => {
-	_resetToasts();
 	host = RepositoryReadHost.untilTestEnds();
 	scrolled.length = 0;
 	Element.prototype.scrollIntoView = function scrollIntoView() {

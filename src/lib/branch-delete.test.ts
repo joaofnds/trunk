@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
+import { emptyUndoHistory } from "../__tests__/helpers/undo-history.js";
 import { deleteBranch, deletePrompt } from "./branch-delete.js";
-import { _resetHistory, lastDeletion } from "./undo-redo.svelte.js";
+import { lastDeletion } from "./undo-redo.svelte.js";
 
 const PATH = "/work/wt";
 
@@ -189,7 +190,7 @@ describe("deleteBranch", () => {
 		host.seedResponse("branch_hold", { kind: "not_held" });
 		host.seedResponse("commits_only_on_branch", 0);
 		host.seedResponse("delete_branch", DELETED);
-		_resetHistory();
+		emptyUndoHistory("/repo");
 	});
 
 	it("reports the tip it deleted, so the branch can be made again", async () => {

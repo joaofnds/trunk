@@ -11,7 +11,6 @@ import {
 	wholeFileTaken,
 } from "../../__tests__/helpers/shown-composer.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
-import { _resetToasts } from "../../lib/toast.svelte.js";
 import CommentComposer from "./CommentComposer.svelte";
 
 function button(name: string): HTMLElement {
@@ -23,7 +22,6 @@ describe(CommentComposer, () => {
 
 	beforeEach(() => {
 		host = composerHost();
-		_resetToasts();
 	});
 
 	describe("submitting", () => {

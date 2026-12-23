@@ -17,7 +17,6 @@ import { repoViewProps } from "../__tests__/helpers/repo-view-props.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import type { CommandName } from "../lib/invoke.js";
 import { SCHEDULER } from "../lib/scheduler.js";
-import { _resetToasts } from "../lib/toast.svelte.js";
 import RepoView from "./RepoView.svelte";
 
 class PreferencesHost extends RepositoryReadHost {
@@ -95,7 +94,6 @@ afterEach(async () => {
 	cleanup();
 	host.releaseHeldPreferences();
 	await repliesShown();
-	_resetToasts();
 	host.dispose();
 	restoreDomPolyfills();
 });

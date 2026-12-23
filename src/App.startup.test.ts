@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { makeCommit } from "./__tests__/helpers/factories.js";
 import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
 import { REPO_CHANGE_DELAY_MS } from "./lib/coalesced-task.js";
-import { _resetToasts, toasts } from "./lib/toast.svelte.js";
+import { toasts } from "./lib/toast.svelte.js";
 
 const savedTabs = [
 	{ id: "first", repoPath: "/first", repoName: "first" },
@@ -13,7 +13,6 @@ const savedTabs = [
 let app: StartupHarness;
 afterEach(() => {
 	app?.teardown();
-	_resetToasts();
 });
 
 describe("App startup", () => {
