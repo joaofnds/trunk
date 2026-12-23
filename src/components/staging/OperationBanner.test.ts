@@ -274,14 +274,15 @@ describe.each([
 
 	it("reports no failure when it stops on its next commit's conflicts", async () => {
 		host.seedResponse("get_merge_message", pick.message);
-		host.answers(`${pick.command}_continue`, ({ message }) => {
-			if (message == null) return "needs_message";
-
-			throw {
+		host.seedResponse(`${pick.command}_continue`, "needs_message");
+		host.refusesNext(
+			`${pick.command}_continue`,
+			{
 				code: "conflict_state",
 				message: "error: could not apply 1a2b3c4... Side change again",
-			};
-		});
+			},
+			({ message }) => message != null,
+		);
 		const shown = renderBanner({ operation, message: "edited" });
 
 		await press("Continue");

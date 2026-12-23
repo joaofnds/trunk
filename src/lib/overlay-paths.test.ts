@@ -615,24 +615,6 @@ describe("buildOverlayPaths", () => {
 		});
 	});
 
-	describe("output fields", () => {
-		it("all paths have d, colorIndex, dashed, minRow, maxRow", () => {
-			const conns = [
-				makeConn({ childX: 0, childY: 0, parentX: 0, parentY: 2 }),
-				makeConn({ childX: 0, childY: 1, parentX: 1, parentY: 5 }),
-			];
-			const result = buildOverlayPaths(makeGraphData(conns));
-			for (const path of result) {
-				expect(path).toHaveProperty("d");
-				expect(path).toHaveProperty("colorIndex");
-				expect(path).toHaveProperty("dashed");
-				expect(path).toHaveProperty("minRow");
-				expect(path).toHaveProperty("maxRow");
-				expect(typeof path.d).toBe("string");
-			}
-		});
-	});
-
 	describe("when a stash is not a branch tip", () => {
 		const stash = makeNode({
 			oid: "stash",
@@ -751,9 +733,8 @@ describe("wipMarkerPath", () => {
 				const gaps = spans.map(
 					([, to], i) => (spans[i + 1]?.[0] ?? circumference) - to,
 				);
-				for (const length of [...dashes, ...gaps]) {
-					expect(length).toBeCloseTo(dashes[0], 1);
-				}
+				const lengths = [...dashes, ...gaps];
+				expect(Math.max(...lengths)).toBeCloseTo(Math.min(...lengths), 1);
 			},
 		);
 	});

@@ -12,16 +12,11 @@ import {
 	restoreDomPolyfills,
 } from "../../../tests/app/harness/dom.js";
 import { makeCommit } from "../../__tests__/helpers/factories.js";
+import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { repoViewProps } from "../../__tests__/helpers/repo-view-props.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import type { CommitDetail, FileDiff } from "../../lib/command-replies.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
-import {
-	disablePerf,
-	enablePerf,
-	type PerfSample,
-	type PerfSink,
-} from "../../lib/perf.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
 import RepoView from "./RepoView.svelte";
 
@@ -101,7 +96,6 @@ beforeEach(() => {
 
 afterEach(() => {
 	cleanup();
-	disablePerf();
 	host.dispose();
 	restoreDomPolyfills();
 });
@@ -284,22 +278,6 @@ describe("RepoView commit file reuse", () => {
 	});
 
 	it("drops a pending file response after returning to a loaded file", async () => {
-		const completed = Promise.withResolvers<void>();
-		const sink: PerfSink = {
-			async write(lines) {
-				const samples: PerfSample[] = lines.map((line) => JSON.parse(line));
-				if (
-					samples.some(
-						(sample) =>
-							sample.name === "diff.openCommitFile" &&
-							sample.attrs?.path === "g.ts",
-					)
-				) {
-					completed.resolve();
-				}
-			},
-		};
-		enablePerf({ sink, frames: false, batchSize: 1, now: () => 0 });
 		await mountCommit();
 		await openFile("f.ts", "FIRST");
 		const pending = host.holdNextReply("diff_commit_file");
@@ -309,7 +287,7 @@ describe("RepoView commit file reuse", () => {
 		await selectFile("f.ts");
 		await screen.findByText("FIRST");
 		pending.release([file("g.ts", "STALE")]);
-		await completed.promise;
+		await repliesShown();
 		await openFile("g.ts", "FRESH");
 
 		expect(screen.getByText("FRESH")).toBeTruthy();

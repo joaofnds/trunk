@@ -61,11 +61,11 @@ describe("a restart to update", () => {
 	it("waits for the answer to a confirm dialog and the call it leads to", async () => {
 		const answer = barrier();
 		const calls: string[] = [];
-		mockIPC(async (command) => {
+		mockIPC((command) => {
 			calls.push(command);
-			if (command !== "plugin:dialog|message") return null;
-			await answer.promise;
-			return "Discard All";
+			return command === "plugin:dialog|message"
+				? answer.promise.then(() => "Discard All")
+				: null;
 		});
 		const clock = new FakeScheduler();
 		const preparation = new UpdatePreparation({
@@ -83,10 +83,7 @@ describe("a restart to update", () => {
 			title: "Discard All Changes",
 			kind: "warning",
 			okLabel: "Discard All",
-		}).then(async (yes) => {
-			if (yes)
-				await safeInvoke("discard_all", { path: "/repo", filePaths: [] });
-		});
+		}).then(() => safeInvoke("discard_all", { path: "/repo", filePaths: [] }));
 
 		const restart = preparation.install("2.0.0");
 		await look(clock, 2);

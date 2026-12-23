@@ -37,11 +37,12 @@ describe("diff text selection", () => {
 			);
 
 			expect(styles.length).toBeGreaterThan(4);
-			for (const { text, ink, selectedInk, fillAlpha } of styles) {
-				expect({ text, selectedInk }).toEqual({ text, selectedInk: ink });
-				expect(fillAlpha).toBeGreaterThan(0);
-				expect(fillAlpha).toBeLessThan(1);
-			}
+			expect(
+				styles.filter(({ ink, selectedInk }) => selectedInk !== ink),
+			).toEqual([]);
+			expect(
+				styles.filter(({ fillAlpha }) => fillAlpha <= 0 || fillAlpha >= 1),
+			).toEqual([]);
 		},
 	);
 
@@ -286,7 +287,8 @@ describe("diff text layout", () => {
 				(diff) => diff.codeStarts(),
 			);
 
-			for (const lefts of Object.values(starts)) expect(lefts).toHaveLength(1);
+			const xPerLane = Object.values(starts).map((lefts) => lefts.length);
+			expect(new Set(xPerLane)).toEqual(new Set([1]));
 		},
 	);
 

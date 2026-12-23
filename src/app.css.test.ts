@@ -431,9 +431,7 @@ describe("rendered markdown word marks", () => {
 		].map((m) => m[1]);
 
 		expect(imageRules.length).toBeGreaterThan(0);
-		for (const rule of imageRules) {
-			expect(rule).not.toMatch(/--color-md-word/);
-		}
+		expect(imageRules.join("\n")).not.toMatch(/--color-md-word/);
 	});
 });
 
@@ -568,12 +566,16 @@ describe("rendered markdown list item tints", () => {
 			/([^}]*)\{[^}]*left:\s*calc\(-1 \* \(var\(--md-list-gutter\) \+ var\(--md-prose-inset\)\)\)/,
 		)?.[1];
 
-		expect(bleedSelectors).toBeDefined();
-		for (const selector of (bleedSelectors ?? "").split(",")) {
-			if (selector.trim()) {
-				expect(selector.trim()).toMatch(/^\.markdown-body > (?:ul|ol) > li\./);
-			}
-		}
+		const selectors = (bleedSelectors ?? "")
+			.split(",")
+			.map((selector) => selector.trim());
+
+		expect(selectors).not.toEqual([""]);
+		expect(
+			selectors.filter(
+				(selector) => !/^\.markdown-body > (?:ul|ol) > li\./.test(selector),
+			),
+		).toEqual([]);
 	});
 
 	/* The default is no bleed, so a .markdown-body host that does not inset its

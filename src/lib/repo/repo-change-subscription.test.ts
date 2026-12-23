@@ -57,11 +57,11 @@ describe("subscribeToRepoChanges", () => {
 
 	it("runs a completed command after a busy read without advancing time", async () => {
 		const scheduler = new FakeScheduler();
-		const first = Promise.withResolvers<void>();
+		const busy = Promise.withResolvers<void>();
 		let reads = 0;
-		const refresh = new CoalescedTask(scheduler, async () => {
+		const refresh = new CoalescedTask(scheduler, () => {
 			reads += 1;
-			if (reads === 1) await first.promise;
+			return busy.promise;
 		});
 		const dispose = subscribeToRepoChanges("/repo", refresh);
 		const active = refresh.run();
@@ -71,7 +71,7 @@ describe("subscribeToRepoChanges", () => {
 			paths: [],
 			command_completed: true,
 		});
-		first.resolve();
+		busy.resolve();
 		await active;
 
 		expect(scheduler.time).toBe(0);

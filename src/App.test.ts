@@ -149,29 +149,38 @@ describe("App", () => {
 		);
 
 		it.each([
-			["Cmd+K in a text field on macOS", "MacIntel", { metaKey: true }, true],
-			["Ctrl+K in a text field off macOS", "Win32", { ctrlKey: true }, true],
-			[
-				"Ctrl+K with no text field focused on macOS",
-				"MacIntel",
-				{ ctrlKey: true },
-				false,
-			],
-		])("collapses the right pane on %s", async (_, os, modifier, inField) => {
+			["Cmd+K in a text field on macOS", "MacIntel", { metaKey: true }],
+			["Ctrl+K in a text field off macOS", "Win32", { ctrlKey: true }],
+		])("collapses the right pane on %s", async (_, os, modifier) => {
 			const platform = vi
 				.spyOn(navigator, "platform", "get")
 				.mockReturnValue(os);
 			onTestFinished(() => platform.mockRestore());
 			const { container, findAllByTestId } = render(App);
 			await findAllByTestId("commit-row");
-			const target = inField ? document.createElement("textarea") : window;
-			if (target instanceof HTMLTextAreaElement) {
-				container.append(target);
-				target.focus();
-			}
+			const field = document.createElement("textarea");
+			container.append(field);
+			field.focus();
 
-			target.dispatchEvent(
+			field.dispatchEvent(
 				new KeyboardEvent("keydown", { key: "k", bubbles: true, ...modifier }),
+			);
+
+			await waitFor(() =>
+				expect(rightPaneOf(container).style.width).toBe("0px"),
+			);
+		});
+
+		it("collapses the right pane on Ctrl+K with no text field focused on macOS", async () => {
+			const platform = vi
+				.spyOn(navigator, "platform", "get")
+				.mockReturnValue("MacIntel");
+			onTestFinished(() => platform.mockRestore());
+			const { container, findAllByTestId } = render(App);
+			await findAllByTestId("commit-row");
+
+			window.dispatchEvent(
+				new KeyboardEvent("keydown", { key: "k", ctrlKey: true }),
 			);
 
 			await waitFor(() =>
@@ -237,12 +246,9 @@ describe("App", () => {
 					'[role="listbox"][aria-multiselectable="true"]',
 				),
 			].find((list) => !list.closest(".invisible"));
-		const left = await waitFor(() => {
-			const list = shownCommitList();
-			if (!list) throw new Error("no commit list shown");
-			return list;
-		});
-		left.focus();
+		await waitFor(() => expect(shownCommitList()).toBeDefined());
+		const left = shownCommitList();
+		left?.focus();
 
 		window.dispatchEvent(
 			new KeyboardEvent("keydown", { key: "Tab", ctrlKey: true }),

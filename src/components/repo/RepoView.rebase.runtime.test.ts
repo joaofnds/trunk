@@ -1,5 +1,6 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { HeldReply } from "../../__tests__/helpers/next-replies.js";
 import { RebasePreview } from "../../__tests__/helpers/rebase-preview.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
@@ -36,9 +37,16 @@ describe("interactive rebase preview", () => {
 		expect(screen.queryByText("+17")).toBeNull();
 	});
 
-	it.each(["resolves", "rejects"])(
+	it.each<[string, (detail: HeldReply) => void]>([
+		["resolves", (detail) => detail.release(detailFor("first"))],
+		[
+			"rejects",
+			(detail) =>
+				detail.reject({ code: "git_error", message: "stale focus failed" }),
+		],
+	])(
 		"keeps the newest rebase focus when the previous focus %s last",
-		async (result) => {
+		async (_ending, end) => {
 			const detail = host.holdNextReply("get_commit_detail");
 			const files = host.holdNextReply("list_commit_files");
 			const plan = await new RebasePreview(host).open();
@@ -48,8 +56,7 @@ describe("interactive rebase preview", () => {
 			await screen.findByText("second.txt");
 
 			files.release([hunkless("first")]);
-			if (result === "resolves") detail.release(detailFor("first"));
-			else detail.reject({ code: "git_error", message: "stale focus failed" });
+			end(detail);
 			await repliesShown();
 
 			expect(screen.queryByText("first.txt")).toBeNull();
@@ -174,23 +181,22 @@ describe("interactive rebase preview", () => {
 		expect(plan).toBeVisible();
 	});
 
-	it("offers neither who last changed a rebase file's lines nor their history", async () => {
-		await new RebasePreview(host).openDiff();
+	it.each(["File history", "Line history", "Show who last changed each line"])(
+		"offers no %s for a rebase file's changed line",
+		async (name) => {
+			await new RebasePreview(host).openDiff();
 
-		await selectChangedLine("second file content");
+			await selectChangedLine("second file content");
 
-		const preview = screen.getByRole("region", { name: "Interactive rebase" });
-		expect(
-			within(preview).getByRole("button", { name: "Close diff" }),
-		).toBeVisible();
-		for (const name of [
-			"File history",
-			"Line history",
-			"Show who last changed each line",
-		]) {
+			const preview = screen.getByRole("region", {
+				name: "Interactive rebase",
+			});
+			expect(
+				within(preview).getByRole("button", { name: "Close diff" }),
+			).toBeVisible();
 			expect(within(preview).queryByRole("button", { name })).toBeNull();
-		}
-	});
+		},
+	);
 
 	it("shows pending totals after reopening details for the same commit", async () => {
 		const totals = host.holdNextReply("commit_stat");

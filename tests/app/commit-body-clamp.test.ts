@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { BODY_CLAMP_LINES } from "../../src/lib/commit-body-clamp.js";
+import {
+	scrollsVertically,
+	verticalScrollersAround,
+} from "./drivers/vertical-scrollers.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
@@ -73,18 +77,10 @@ describe("a commit body longer than the panel shows", () => {
 	it("does not add a second vertical scroller in the detail panel", async () => {
 		await openLongCommit();
 
-		const start = body();
-		if (!start) throw new Error("no commit body");
-
-		const scrolls = (value: string) => value === "auto" || value === "scroll";
-		let scrollers = 0;
-		for (let el = start.parentElement; el; el = el.parentElement) {
-			const style = getComputedStyle(el);
-			if (scrolls(style.overflowY) || scrolls(style.overflow)) scrollers++;
-		}
+		const shown = await waitFor("the commit body", body);
 		// The panel's own scroller, and nothing between it and the body.
-		expect(scrollers).toBe(1);
-		expect(scrolls(getComputedStyle(start).overflowY)).toBe(false);
+		expect(verticalScrollersAround(shown)).toHaveLength(1);
+		expect(scrollsVertically(shown)).toBe(false);
 	});
 
 	it("leaves the file list rendered while the body is clamped", async () => {

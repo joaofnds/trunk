@@ -55,9 +55,8 @@ describe("the folds of a rendered markdown diff", () => {
 		// The note is a real <li> inside the <ul>, not a document-level aside.
 		// jsdom does not implement list-marker rendering, so the no-bullet half
 		// of this (AC #5) is a claim to observe on screen, not to assert here.
-		for (const note of app.diffPane.renderedFoldNoteElements()) {
-			expect(note.tagName).toBe("LI");
-		}
+		const notes = app.diffPane.renderedFoldNoteElements();
+		expect(notes.map((note) => note.tagName)).toEqual(["LI", "LI"]);
 
 		await app.diffPane.showFullFile();
 
@@ -167,18 +166,21 @@ describe("the folds of a rendered markdown diff", () => {
 	// every column, so it draws as a seam across the row rather than a label
 	// stranded in the row's first cell with empty cells beside it.
 	it("spans a table row with the fold note", async () => {
-		const table = (changedAt: number, text: string) => {
-			const rows = ["| a | b |", "| --- | --- |"];
-			for (let i = 0; i < 20; i++)
-				rows.push(i === changedAt ? `| r${i} | ${text} |` : `| r${i} | v |`);
-			return rows.join("\n");
-		};
+		const table = (tenth: string) =>
+			[
+				"| a | b |",
+				"| --- | --- |",
+				...Array.from({ length: 20 }, (_, row) => `| r${row} | v |`).with(
+					10,
+					`| r10 | ${tenth} |`,
+				),
+			].join("\n");
 		const app = await setup({
 			repo: {
 				steps: [
-					{ step: "file", path: "doc.md", content: `${table(10, "old")}\n` },
+					{ step: "file", path: "doc.md", content: `${table("old")}\n` },
 					{ step: "commit", message: "base" },
-					{ step: "file", path: "doc.md", content: `${table(10, "new")}\n` },
+					{ step: "file", path: "doc.md", content: `${table("new")}\n` },
 				],
 			},
 		});
@@ -194,10 +196,7 @@ describe("the folds of a rendered markdown diff", () => {
 			const found = app.diffPane.renderedFoldNoteElements();
 			return found.length > 0 ? found : null;
 		});
-		expect(notes.length).toBeGreaterThan(0);
-		for (const note of notes) {
-			const cell = note.querySelector("td");
-			expect(cell?.colSpan).toBe(2);
-		}
+		const spans = notes.map((note) => note.querySelector("td")?.colSpan);
+		expect(spans).toEqual([2, 2]);
 	});
 });

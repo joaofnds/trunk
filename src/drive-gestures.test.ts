@@ -1,5 +1,6 @@
 import { setImmediate } from "node:timers/promises";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { eventsReachingDocument } from "./__tests__/helpers/events-reaching-document.js";
 import {
 	AmbiguousControl,
 	click,
@@ -172,24 +173,17 @@ describe("rightClick", () => {
 	it("sends the events a secondary click sends, in order, up to the document", () => {
 		document.body.innerHTML = "<button>main</button>";
 		const row = findByRole("button", "main") as HTMLElement;
-		const seen: string[] = [];
-		for (const type of [
+		const seen = eventsReachingDocument([
 			"pointerdown",
 			"mousedown",
 			"contextmenu",
 			"pointerup",
 			"mouseup",
-		]) {
-			document.addEventListener(
-				type,
-				(event) => seen.push(`${type} ${(event as MouseEvent).button}`),
-				{ once: true },
-			);
-		}
+		]);
 
 		rightClick(row);
 
-		expect(seen).toEqual([
+		expect(seen.map(({ type, button }) => `${type} ${button}`)).toEqual([
 			"pointerdown 2",
 			"mousedown 2",
 			"contextmenu 2",
@@ -217,20 +211,17 @@ describe("click", () => {
 	it("sends the events a pointer click sends, in order, up to the document", () => {
 		document.body.innerHTML = "<button>Commit</button>";
 		const button = findByRole("button", "Commit") as HTMLElement;
-		const seen: string[] = [];
-		for (const type of [
+		const seen = eventsReachingDocument([
 			"pointerdown",
 			"mousedown",
 			"pointerup",
 			"mouseup",
 			"click",
-		]) {
-			document.addEventListener(type, () => seen.push(type), { once: true });
-		}
+		]);
 
 		click(button);
 
-		expect(seen).toEqual([
+		expect(seen.map(({ type }) => type)).toEqual([
 			"pointerdown",
 			"mousedown",
 			"pointerup",

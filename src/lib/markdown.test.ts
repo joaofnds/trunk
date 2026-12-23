@@ -4,30 +4,23 @@ import { isMarkdownPath, renderMarkdownDiff } from "./markdown.js";
 
 let host: RepositoryReadHost;
 
-describe("isMarkdownPath", () => {
-	it("detects the four allowed markdown extensions, case-insensitively", () => {
-		for (const p of [
-			"README.md",
-			"docs/GUIDE.MARKDOWN",
-			"notes.mdown",
-			"x.mkd",
-			"Deep/Path.Md",
-		]) {
-			expect(isMarkdownPath(p)).toBe(true);
-		}
+describe(isMarkdownPath, () => {
+	it.each([
+		"README.md",
+		"docs/GUIDE.MARKDOWN",
+		"notes.mdown",
+		"x.mkd",
+		"Deep/Path.Md",
+	])("takes %s for Markdown", (path) => {
+		expect(isMarkdownPath(path)).toBe(true);
 	});
 
-	it("excludes .mdx and non-markdown files", () => {
-		for (const p of [
-			"Component.mdx",
-			"main.rs",
-			"styles.css",
-			"noext",
-			"a.md.ts",
-		]) {
-			expect(isMarkdownPath(p)).toBe(false);
-		}
-	});
+	it.each(["Component.mdx", "main.rs", "styles.css", "noext", "a.md.ts"])(
+		"takes %s for something else",
+		(path) => {
+			expect(isMarkdownPath(path)).toBe(false);
+		},
+	);
 });
 
 describe("renderMarkdownDiff", () => {

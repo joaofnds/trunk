@@ -89,15 +89,17 @@ describe("FileHistoryPanel", () => {
 		).not.toBeInTheDocument();
 	});
 
-	it("offers no Back or Forward between the versions read", async () => {
-		const visit = await opened();
-		await visit.show(NEWEST);
+	it.each(["Back", "Forward"])(
+		"offers no %s between the versions read",
+		async (name) => {
+			const visit = await opened();
+			await visit.show(NEWEST);
 
-		await visit.show(RENAME);
+			await visit.show(RENAME);
 
-		for (const name of ["Back", "Forward"])
 			expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
-	});
+		},
+	);
 
 	it("announces the version the reader steps to", async () => {
 		const visit = await opened();
