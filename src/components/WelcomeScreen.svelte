@@ -1,5 +1,6 @@
 <script lang="ts">
 import X from "@lucide/svelte/icons/x";
+import { onMount } from "svelte";
 import { pathFromHome, repositoryName, repositoryParent } from "../lib/path.js";
 import {
 	getRecentRepos,
@@ -28,33 +29,33 @@ function cancelOpening() {
 	openRow.querySelector("button")?.focus();
 }
 
-let recentRepos = $state<RecentRepo[]>([]);
-let resolvedPaths: Record<string, string> = $state({});
+interface RecentEntry {
+	repo: RecentRepo;
+	/** The folder it sits in, as the user reads it. */
+	parent: string;
+}
+
+let recents = $state.raw<RecentEntry[]>([]);
 
 // Storage is uncapped (the picker shows full history); the dashboard intentionally
 // shows only the most recent few to keep the welcome screen compact.
 const DASHBOARD_RECENT_LIMIT = 10;
-const displayedRepos = $derived(recentRepos.slice(0, DASHBOARD_RECENT_LIMIT));
 
-$effect(() => {
-	getRecentRepos().then((repos) => {
-		recentRepos = repos;
-	});
-});
+onMount(readRecents);
 
-$effect(() => {
-	for (const repo of recentRepos) {
-		if (!(repo.path in resolvedPaths)) {
-			pathFromHome(repo.path).then((p) => {
-				resolvedPaths[repo.path] = p;
-			});
-		}
-	}
-});
+async function readRecents(): Promise<void> {
+	const repos = (await getRecentRepos()).slice(0, DASHBOARD_RECENT_LIMIT);
+	recents = await Promise.all(
+		repos.map(async (repo) => ({
+			repo,
+			parent: repositoryParent(repo.path, await pathFromHome(repo.path)),
+		})),
+	);
+}
 
 async function handleRemoveRecent(path: string) {
 	await removeRecentRepo(path);
-	recentRepos = await getRecentRepos();
+	await readRecents();
 }
 </script>
 
@@ -100,16 +101,12 @@ async function handleRemoveRecent(path: string) {
 			{/if}
 		</div>
 
-		{#if displayedRepos.length > 0}
+		{#if recents.length > 0}
 			<div class="flex flex-col min-h-0 w-full max-w-welcome px-4">
 				<p class="text-callout font-semibold text-text mb-2">Recent</p>
 				<ul class="flex flex-col gap-1 overflow-y-auto">
-					{#each displayedRepos as repo (repo.path)}
+					{#each recents as { repo, parent } (repo.path)}
 						{@const name = repositoryName(repo.path)}
-						{@const parent = repositoryParent(
-							repo.path,
-							resolvedPaths[repo.path] ?? repo.path,
-						)}
 						<li>
 							<Row
 								variant="entry"
