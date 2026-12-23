@@ -1,11 +1,11 @@
 import { render } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub";
+import { measurementsOf } from "../__tests__/helpers/measurements-of.js";
 import { drawPageIn, isChosen } from "../__tests__/helpers/page-fonts.js";
 import { aThread } from "../__tests__/helpers/thread-fixture";
 import VirtualizedDiffHost from "./__tests__/VirtualizedDiffHost.svelte";
 import type { FileDiff, Thread } from "./command-replies.js";
-import { disablePerf, enablePerf, flushPerf, type PerfSink } from "./perf.js";
 import type {
 	DiffListHandle,
 	InlineVirtualizedDiff,
@@ -227,26 +227,19 @@ describe("createVirtualizedDiff", () => {
 		});
 	});
 
-	it("builds every height from character arithmetic and reports the build as a named observation", async () => {
-		const observed: {
-			name: string;
-			attrs?: Record<string, string | number>;
-		}[] = [];
-		const sink: PerfSink = {
-			async write(lines) {
-				for (const line of lines) observed.push(JSON.parse(line));
-			},
-		};
-		enablePerf({ sink, frames: false });
-
+	it("builds every height from character arithmetic", () => {
 		const { vd } = mount();
+
 		expect(vd.heights).toEqual([18, 18, 18, 18, 18]);
+	});
 
-		await flushPerf();
-		disablePerf();
+	it("measures what building the heights was about", async () => {
+		const measurements = await measurementsOf(() => mount().vd.heights);
 
-		const byName = new Map(observed.map((s) => [s.name, s.attrs]));
-		expect(byName.get("diff.rowHeights")).toEqual({ rows: 5, wrap: "false" });
+		expect(measurements.get("diff.rowHeights")).toEqual({
+			rows: 5,
+			wrap: "false",
+		});
 	});
 
 	it("expresses the content width in pixels, never ch", () => {

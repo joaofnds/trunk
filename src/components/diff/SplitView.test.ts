@@ -1,20 +1,13 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { createRawSnippet, tick } from "svelte";
-import {
-	afterEach,
-	assert,
-	beforeEach,
-	describe,
-	expect,
-	it,
-	vi,
-} from "vitest";
+import { afterEach, assert, beforeEach, describe, expect, it } from "vitest";
 import { FakeHunkCommands } from "../../__tests__/helpers/fake-hunk-commands.js";
 import {
 	aLineAuthor,
 	FakeLineAuthors,
 } from "../../__tests__/helpers/fake-line-authors.js";
 import { FakeSelectedLines } from "../../__tests__/helpers/fake-selected-lines.js";
+import { describeInlineThread } from "../../__tests__/helpers/inline-thread-behavior.js";
 import {
 	restoreLayout,
 	setLayout,
@@ -27,27 +20,14 @@ import {
 	forgetTextBoxes,
 } from "../../__tests__/helpers/text-layout.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
-import { describeThreadedCommentActions } from "../../__tests__/helpers/threaded-comment-actions.js";
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
 import type { DiffLine, FileDiff } from "../../lib/command-replies.js";
 import { FIXED_ROW_HEIGHTS } from "../../lib/diff-row-heights.js";
-import { safeInvoke } from "../../lib/invoke.js";
 import type { LineAuthor } from "../../lib/line-author.js";
 import { LineCredit } from "../../lib/line-credit.svelte.js";
 import type { DiffSides } from "../../lib/shown-file.js";
 import { ThreadFolds } from "../../lib/thread-folds.svelte.js";
 import SplitView from "./SplitView.svelte";
-
-// Command-aware safeInvoke dispatcher, matching ReviewPanel.test.ts's pattern:
-// the threaded comment actions route through safeInvoke via
-// review-comment-actions.ts, so asserting on it exercises the real wiring
-// instead of a mock on a module this project owns.
-vi.mock("../../lib/invoke.js", async () => {
-	const actual = await vi.importActual<typeof import("../../lib/invoke.js")>(
-		"../../lib/invoke.js",
-	);
-	return { ...actual, safeInvoke: vi.fn() };
-});
 
 // jsdom reports a zero-height viewport, which renders no rows at all through a
 // virtual list. Every case here needs a pane with a real box.
@@ -140,7 +120,7 @@ function defaultProps(overrides: Record<string, unknown> = {}) {
 		selection: new FakeSelectedLines(),
 		isMerge: false,
 		collapsedFiles: new Set<string>(),
-		onfilecollapsetoggle: vi.fn(),
+		onfilecollapsetoggle: () => {},
 		selectionActions: null,
 		repoPath: "/repo",
 		takesComments: true,
@@ -535,14 +515,9 @@ describe("SplitView row shapes", () => {
 	});
 });
 
-describe("threaded comment actions", () => {
-	describeThreadedCommentActions(
-		SplitView,
-		defaultProps,
-		".comment-row",
-		safeInvoke,
-	);
-});
+describeInlineThread((thread) =>
+	render(SplitView, { props: defaultProps({ viewComments: [thread] }) }),
+);
 
 describe("SplitView gutter grip", () => {
 	it("names the line it selects", () => {

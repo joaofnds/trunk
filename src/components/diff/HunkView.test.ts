@@ -7,7 +7,9 @@ import {
 	FakeLineAuthors,
 } from "../../__tests__/helpers/fake-line-authors.js";
 import { FakeSelectedLines } from "../../__tests__/helpers/fake-selected-lines.js";
+import { describeInlineThread } from "../../__tests__/helpers/inline-thread-behavior.js";
 import { restoreLayout, stubLayout } from "../../__tests__/helpers/layout-stub";
+import { measurementsOf } from "../../__tests__/helpers/measurements-of.js";
 import { plainLayout } from "../../__tests__/helpers/plain-layout.js";
 import { commentingLeaf } from "../../__tests__/helpers/review-props.js";
 import {
@@ -15,33 +17,14 @@ import {
 	forgetTextBoxes,
 } from "../../__tests__/helpers/text-layout.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
-import { describeThreadedCommentActions } from "../../__tests__/helpers/threaded-comment-actions.js";
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
 import type { DiffLine, FileDiff } from "../../lib/command-replies.js";
 import { FIXED_ROW_HEIGHTS } from "../../lib/diff-row-heights.js";
-import { safeInvoke } from "../../lib/invoke.js";
 import type { LineAuthor } from "../../lib/line-author.js";
 import { LineCredit } from "../../lib/line-credit.svelte.js";
-import {
-	disablePerf,
-	enablePerf,
-	flushPerf,
-	type PerfSink,
-} from "../../lib/perf.js";
 import type { DiffSides } from "../../lib/shown-file.js";
 import { ThreadFolds } from "../../lib/thread-folds.svelte.js";
 import HunkView from "./HunkView.svelte";
-
-// Command-aware safeInvoke dispatcher, matching ReviewPanel.test.ts's pattern:
-// the threaded comment actions route through safeInvoke via
-// review-comment-actions.ts, so asserting on it exercises the real wiring
-// instead of a mock on a module this project owns.
-vi.mock("../../lib/invoke.js", async () => {
-	const actual = await vi.importActual<typeof import("../../lib/invoke.js")>(
-		"../../lib/invoke.js",
-	);
-	return { ...actual, safeInvoke: vi.fn() };
-});
 
 // jsdom reports a zero-height viewport, which renders no rows at all through a
 // virtual list. Every case here needs a pane with a real box.
@@ -117,7 +100,7 @@ function defaultProps(overrides: Record<string, unknown> = {}) {
 		selection: new FakeSelectedLines(),
 		isMerge: false,
 		collapsedFiles: new Set<string>(),
-		onfilecollapsetoggle: vi.fn(),
+		onfilecollapsetoggle: () => {},
 		selectionActions: null,
 		repoPath: "/repo",
 		takesComments: true,
@@ -249,25 +232,16 @@ describe("HunkView", () => {
 		]);
 	});
 
-	it("reports the row build and the height build as named observations", async () => {
-		const observed: {
-			name: string;
-			attrs?: Record<string, string | number>;
-		}[] = [];
-		const sink: PerfSink = {
-			async write(lines) {
-				for (const line of lines) observed.push(JSON.parse(line));
-			},
-		};
-		enablePerf({ sink, frames: false });
+	it("measures what building the rows and their heights was about", async () => {
+		const measurements = await measurementsOf(() =>
+			render(HunkView, { props: defaultProps() }),
+		);
 
-		render(HunkView, { props: defaultProps() });
-		await flushPerf();
-		disablePerf();
-
-		const byName = new Map(observed.map((s) => [s.name, s.attrs]));
-		expect(byName.get("diff.buildRows")).toEqual({ lines: 2 });
-		expect(byName.get("diff.rowHeights")).toEqual({ rows: 3, wrap: "false" });
+		expect(measurements.get("diff.buildRows")).toEqual({ lines: 2 });
+		expect(measurements.get("diff.rowHeights")).toEqual({
+			rows: 3,
+			wrap: "false",
+		});
 	});
 
 	it("mounts a bounded number of rows for a hunk far larger than the viewport", () => {
@@ -280,14 +254,9 @@ describe("HunkView", () => {
 		expect(container.querySelectorAll(".diff-line").length).toBeLessThan(200);
 	});
 
-	describe("threaded comment actions", () => {
-		describeThreadedCommentActions(
-			HunkView,
-			defaultProps,
-			".comment-row",
-			safeInvoke,
-		);
-	});
+	describeInlineThread((thread) =>
+		render(HunkView, { props: defaultProps({ viewComments: [thread] }) }),
+	);
 });
 
 describe("HunkView gutter grip", () => {

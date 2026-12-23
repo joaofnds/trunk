@@ -1,9 +1,5 @@
 {
-	"module-mocks": {
-		"src/components/diff/FullFileView.test.ts": 1,
-		"src/components/diff/HunkView.test.ts": 1,
-		"src/components/diff/SplitView.test.ts": 1
-	},
+	"module-mocks": {},
 	"comment-citations": {
 		"src-tauri/fixtures/src/cases/deep_history.rs": 1,
 		"src-tauri/fixtures/src/cases/snapshot_impostor.rs": 1,
