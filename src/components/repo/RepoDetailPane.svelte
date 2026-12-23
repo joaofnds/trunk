@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { FileKey } from "../../lib/files/file-status.js";
 import { inertWhile } from "../../lib/inert-while.js";
 import type { MergePicksStore } from "../../lib/merge/merge-picks.js";
 import type { OpenMessageEditor } from "../../lib/refs/branch-menu.js";
@@ -44,7 +45,7 @@ const { center, review, staging } = $derived(workspace);
 const showsVersion = $derived(center.showsVersion && !center.showsRebase);
 
 /** Opens the next file once `path` has left the list it was opened from. */
-function advanceFrom(path: string, kind: StagingFile["kind"]) {
+function advanceFrom(path: FileKey, kind: StagingFile["kind"]) {
 	const open = workspace.stagingFile;
 	if (open?.path === path && open.kind === kind)
 		staging.advanceFrom(path, kind);

@@ -3,6 +3,7 @@ import type {
 	DiffStatus,
 	FileDiff,
 } from "../../lib/command-replies.js";
+import { pathKey } from "../../lib/files/file-status.js";
 import type { ShownFile, ShownLines } from "../../lib/files/shown-file.js";
 import type {
 	FileAtCommit,
@@ -229,7 +230,7 @@ export function aFileChange(
 		summary: `Change ${commit.slice(0, 7)}`,
 		authorName: "Ana Lima",
 		authorTime: 1_765_000_000,
-		path: "src/retry.ts",
+		path: pathKey("src/retry.ts"),
 		change: { kind: "edited" },
 		lines: null,
 		...overrides,

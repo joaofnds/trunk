@@ -1,6 +1,6 @@
 import type { DiffRequestOptions } from "../command-arguments.js";
 import type { GraphCommit } from "../command-replies.js";
-import { atEitherPath, fileKey } from "../files/file-status.js";
+import { atEitherPath, type FileKey, fileKey } from "../files/file-status.js";
 import { safeInvoke } from "../invoke.js";
 import type { CommitNav } from "../types.js";
 import { isWipRow } from "../wip-row.js";
@@ -206,14 +206,14 @@ export class CommitNavigation {
 		return this.view.comparison.swap(this.view.commit.requestedOid);
 	}
 
-	openComparedFile(path: string) {
+	openComparedFile(path: FileKey) {
 		this.#intent += 1;
 
 		return this.view.comparison.diff.open(path, this.view.options());
 	}
 
 	/** Shows `selection`, then the file `path` of its comparison. */
-	async showComparedFile(selection: SelectionState, path: string) {
+	async showComparedFile(selection: SelectionState, path: FileKey) {
 		const shown = this.show(selection);
 		const isCurrent = this.intent();
 
@@ -221,14 +221,14 @@ export class CommitNavigation {
 		if (isCurrent()) await this.openComparedFile(path);
 	}
 
-	async openFile(path: string) {
+	async openFile(path: FileKey) {
 		this.cancelPress();
 		await this.view.commit.openFile(path);
 	}
 
 	/** Opens the file `path` names in the commit on show, on either side of a
 	 *  rename, and closes the diff when the commit has none. */
-	async openFileAt(path: string) {
+	async openFileAt(path: FileKey) {
 		const { commit } = this.view;
 		const file = atEitherPath(commit.details.files, path);
 		if (!file || commit.oid === null) {

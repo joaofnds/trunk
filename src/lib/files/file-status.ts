@@ -22,19 +22,27 @@ export function fileStatusOf(status: DiffStatus): FileStatusType {
 	return DIFF_STATUS_MAP[status] ?? "Modified";
 }
 
+declare const keyed: unique symbol;
+
+/** What tells a file apart from another whose name reads the same, since Git
+ *  can name a file in bytes that are not text. */
+export type FileKey = string & { readonly [keyed]: true };
+
 // Git forbids NUL in paths, so ordinary names keep their existing key even
 // when they spell exactly the same text as another name's byte escapes.
-export function pathKey(path: string, bytes?: number[]): string {
-	return bytes ? `${path}\0${JSON.stringify(bytes)}` : path;
+export function pathKey(path: string, bytes?: number[]): FileKey {
+	return (bytes ? `${path}\0${JSON.stringify(bytes)}` : path) as FileKey;
 }
 
-export function fileKey(file: Pick<FileStatus, "path" | "path_bytes">): string {
+export function fileKey(
+	file: Pick<FileStatus, "path" | "path_bytes">,
+): FileKey {
 	return pathKey(file.path, file.path_bytes);
 }
 
 export function atEitherPath(
 	files: FileDiff[],
-	key: string,
+	key: FileKey,
 ): FileDiff | undefined {
 	return (
 		files.find((file) => fileKey(file) === key) ??
@@ -46,12 +54,12 @@ export function atEitherPath(
 	);
 }
 
-export function displayPath(key: string): string {
+export function displayPath(key: FileKey): string {
 	const delimiter = key.indexOf("\0");
 	return delimiter < 0 ? key : key.slice(0, delimiter);
 }
 
-export function gitPathArgument(key: string): string | number[] {
+export function gitPathArgument(key: FileKey): string | number[] {
 	const delimiter = key.indexOf("\0");
 	return delimiter < 0 ? key : JSON.parse(key.slice(delimiter + 1));
 }
@@ -59,7 +67,7 @@ export function gitPathArgument(key: string): string | number[] {
 /** The files in a folder, named by its key. */
 export function filesUnder<File extends FileStatus>(
 	files: readonly File[],
-	directory: string,
+	directory: FileKey,
 ): File[] {
 	const folder = gitPathArgument(directory);
 	const encoder = new TextEncoder();

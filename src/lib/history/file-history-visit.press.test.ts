@@ -14,6 +14,7 @@ import {
 	TIP,
 	visitFrom,
 } from "../../__tests__/helpers/retry-histories.js";
+import { pathKey } from "../files/file-status.js";
 import type { ShownLines } from "../files/shown-file.js";
 import type {
 	HistoryScope,
@@ -32,7 +33,7 @@ describe("a press for a file's history", () => {
 
 	const SHOWN: ShownLines = {
 		side: { type: "workingTree" },
-		path: "src/retry.ts",
+		path: pathKey("src/retry.ts"),
 		lines: { first: 12, last: 14 },
 		shownId: null,
 		ignoreWhitespace: false,
@@ -45,7 +46,7 @@ describe("a press for a file's history", () => {
 	};
 	const AT_MERGED: HistoryScope = {
 		commit: MIDDLE.commit,
-		path: "src/retry.ts",
+		path: pathKey("src/retry.ts"),
 		lines: { first: 4, last: 6 },
 	};
 
@@ -193,7 +194,7 @@ describe("a press for a file's history", () => {
 		await visit.press(LINES);
 		await visit.show(LINES_WRITTEN);
 
-		await visit.followFile("src/retry.test.ts");
+		await visit.followFile(pathKey("src/retry.test.ts"));
 
 		expect(visit.steps).toEqual([]);
 	});
@@ -204,7 +205,7 @@ describe("a press for a file's history", () => {
 		const visit = visitFrom(histories, COMMIT_DIFF);
 		await visit.press(LINES);
 		await visit.show(LINES_WRITTEN);
-		await visit.followFile("src/retry.test.ts");
+		await visit.followFile(pathKey("src/retry.test.ts"));
 
 		await visit.backToDiff();
 
@@ -355,7 +356,7 @@ describe("a press for a file's history", () => {
 	describe("for a whole file", () => {
 		const FILE: PressTarget = {
 			kind: "file",
-			shown: { side: { type: "index" }, path: "src/retry.ts" },
+			shown: { side: { type: "index" }, path: pathKey("src/retry.ts") },
 		};
 
 		it("lists the file's history from where it starts", async () => {

@@ -15,6 +15,7 @@ import {
 	SHOWN_AT_TIP,
 	visitFrom,
 } from "../../__tests__/helpers/retry-histories.js";
+import { pathKey } from "../files/file-status.js";
 import { toasts } from "../toast.svelte.js";
 
 describe("the change to a credited line", () => {
@@ -32,7 +33,7 @@ describe("the change to a credited line", () => {
 
 			expect(visit.version).toEqual({
 				commit: MIDDLE.commit,
-				path: "src/retry.ts",
+				path: pathKey("src/retry.ts"),
 				line: 12,
 			});
 		});
@@ -60,7 +61,7 @@ describe("the change to a credited line", () => {
 
 			await visit.showLastChange(creditTo(RENAME, 3), {
 				...SHOWN_AT_TIP,
-				path: "src/other.ts",
+				path: pathKey("src/other.ts"),
 			});
 
 			expect(visit.file).toEqual(BACKOFF);
@@ -72,7 +73,7 @@ describe("the change to a credited line", () => {
 
 			await visit.showLastChange(creditTo(RENAME, 3), {
 				...SHOWN_AT_TIP,
-				path: "src/other.ts",
+				path: pathKey("src/other.ts"),
 			});
 
 			expect(visit.pressed).toBeNull();
@@ -92,7 +93,7 @@ describe("the change to a credited line", () => {
 	describe("showBeforeChange", () => {
 		const PARENT_OF_TIP = {
 			commit: "fade000000000000000000000000000000000000",
-			path: "src/retry.ts",
+			path: pathKey("src/retry.ts"),
 		};
 		const FOUR_LINES_FOR_TWO = [hunkOf("@@ -3,2 +3,4 @@")];
 
@@ -111,7 +112,7 @@ describe("the change to a credited line", () => {
 
 			expect(visit.version).toEqual({
 				commit: MIDDLE.commit,
-				path: "src/retry.ts",
+				path: pathKey("src/retry.ts"),
 				line: 7,
 			});
 		});

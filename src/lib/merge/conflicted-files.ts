@@ -1,6 +1,6 @@
 import { ask } from "../dialog.js";
 import { reportErrorToast } from "../error-report.js";
-import { displayPath } from "../files/file-status.js";
+import { displayPath, type FileKey } from "../files/file-status.js";
 import { isTrunkError, safeInvoke } from "../invoke.js";
 import { showToast } from "../toast.svelte.js";
 import { computeOutput, takeAll } from "./merge-parser.js";
@@ -26,7 +26,7 @@ export class ConflictedFiles {
 	 *  output drafted in the merge editor, so the user agrees to lose that
 	 *  first and it is kept until git has taken the files. Answers whether they
 	 *  were staged, and rejects when git refused them. */
-	async markResolved(paths: readonly string[], failure: string) {
+	async markResolved(paths: readonly FileKey[], failure: string) {
 		if (paths.some((path) => displayPath(path) !== path)) {
 			showToast(
 				"Resolve filenames containing non-UTF-8 bytes with Git in the terminal.",
@@ -53,7 +53,7 @@ export class ConflictedFiles {
 	/** Resolves a file as the editor's Take All of that side does. The
 	 *  conflicting lines come from the side and the rest is the text git
 	 *  merged. Answers whether the file was resolved. */
-	takeSide(path: string, side: MergeSide): Promise<boolean> {
+	takeSide(path: FileKey, side: MergeSide): Promise<boolean> {
 		return this.#whileSaving([path], async () => {
 			let saved: Saved | undefined;
 			try {
@@ -86,7 +86,7 @@ export class ConflictedFiles {
 	/** Holds the files against a second save while `work` runs, or answers false
 	 *  when one is already under way. */
 	async #whileSaving(
-		paths: readonly string[],
+		paths: readonly FileKey[],
 		work: () => Promise<boolean>,
 	): Promise<boolean> {
 		const places = paths.map((path) => this.#placeOf(path));
@@ -103,7 +103,7 @@ export class ConflictedFiles {
 	/** What marking the files resolved stages, and which of them still hold
 	 *  conflict markers. Null when it cannot be read, which it reports itself,
 	 *  because nothing was sent that may have been made. */
-	async #readResolution(paths: readonly string[], failure: string) {
+	async #readResolution(paths: readonly FileKey[], failure: string) {
 		try {
 			return await safeInvoke("prepare_mark_resolved", {
 				path: this.repo,
@@ -115,7 +115,7 @@ export class ConflictedFiles {
 		}
 	}
 
-	async #discardsDrafts(paths: readonly string[]): Promise<boolean> {
+	async #discardsDrafts(paths: readonly FileKey[]): Promise<boolean> {
 		const drafts = paths.filter((path) => this.#hasDraft(path));
 		if (drafts.length === 0) return true;
 
@@ -131,7 +131,7 @@ export class ConflictedFiles {
 		);
 	}
 
-	async #replacesDraft(path: string, side: MergeSide): Promise<boolean> {
+	async #replacesDraft(path: FileKey, side: MergeSide): Promise<boolean> {
 		if (!this.#hasDraft(path)) return true;
 
 		return ask(
@@ -144,15 +144,15 @@ export class ConflictedFiles {
 		);
 	}
 
-	#hasDraft(path: string): boolean {
+	#hasDraft(path: FileKey): boolean {
 		return this.picks.draftText(this.#placeOf(path)) !== undefined;
 	}
 
-	#placeOf(path: string): FilePlace {
+	#placeOf(path: FileKey): FilePlace {
 		return { repo: this.repo, path };
 	}
 
-	#reportUnsaved(path: string, saved: Saved | undefined, e: unknown): void {
+	#reportUnsaved(path: FileKey, saved: Saved | undefined, e: unknown): void {
 		if (saved && isTrunkError(e) && e.code === "merge_recovery_volume") {
 			this.#keepAsDraft(path, saved, e.message);
 			showToast(
@@ -169,7 +169,7 @@ export class ConflictedFiles {
 		}
 	}
 
-	#keepAsDraft(path: string, { revision, content }: Saved, reason: string) {
+	#keepAsDraft(path: FileKey, { revision, content }: Saved, reason: string) {
 		const place = this.#placeOf(path);
 		this.picks.set(place, revision, { taken: new Set(), typed: content });
 		this.picks.refused(place, { revision, text: content, reason });

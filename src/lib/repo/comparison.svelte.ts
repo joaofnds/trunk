@@ -3,6 +3,7 @@ import type { FileDiff } from "../command-replies.js";
 import { errorMessage, reportErrorToast } from "../error-report.js";
 import {
 	atEitherPath,
+	type FileKey,
 	fileKey,
 	gitPathArgument,
 } from "../files/file-status.js";
@@ -33,7 +34,7 @@ function readFile({
 	});
 }
 
-function reversedPath(files: FileDiff[], path: string | null) {
+function reversedPath(files: FileDiff[], path: FileKey | null) {
 	if (path === null) return null;
 
 	const file = atEitherPath(files, path);
@@ -145,7 +146,7 @@ export class Comparison {
 		else await this.diff.reload(selected, this.options());
 	}
 
-	async #readReversed(loaded: LoadedComparison, path: string) {
+	async #readReversed(loaded: LoadedComparison, path: FileKey) {
 		const options = this.options();
 		try {
 			const [diff] = await readFile({

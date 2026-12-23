@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { listedFile } from "../../__tests__/helpers/listed-file.js";
+import { pathKey } from "../files/file-status.js";
 import {
 	type LoadedDiff,
 	loadedDiffFor,
@@ -34,22 +35,24 @@ describe("loadedDiffFor", () => {
 
 		const loaded = withLoadedDiff(
 			noLoadedDiffs<string>(),
-			{ source: "c1", path: "a.ts" },
+			{ source: "c1", path: pathKey("a.ts") },
 			diff,
 		);
 
-		expect(loadedDiffFor(loaded, { source: "c1", path: "a.ts" })).toBe(diff);
+		expect(loadedDiffFor(loaded, { source: "c1", path: pathKey("a.ts") })).toBe(
+			diff,
+		);
 	});
 
 	it("finds nothing for another source", () => {
 		const loaded = withLoadedDiff(
 			noLoadedDiffs<string>(),
-			{ source: "c1", path: "a.ts" },
+			{ source: "c1", path: pathKey("a.ts") },
 			loadedFor("a.ts"),
 		);
 
 		expect(
-			loadedDiffFor(loaded, { source: "c2", path: "a.ts" }),
+			loadedDiffFor(loaded, { source: "c2", path: pathKey("a.ts") }),
 		).toBeUndefined();
 	});
 });
@@ -61,29 +64,31 @@ describe("withLoadedDiff", () => {
 		const loaded = withLoadedDiff(
 			withLoadedDiff(
 				noLoadedDiffs<string>(),
-				{ source: "c1", path: "a.ts" },
+				{ source: "c1", path: pathKey("a.ts") },
 				first,
 			),
-			{ source: "c1", path: "b.ts" },
+			{ source: "c1", path: pathKey("b.ts") },
 			loadedFor("b.ts"),
 		);
 
-		expect(loadedDiffFor(loaded, { source: "c1", path: "a.ts" })).toBe(first);
+		expect(loadedDiffFor(loaded, { source: "c1", path: pathKey("a.ts") })).toBe(
+			first,
+		);
 	});
 
 	it("forgets the previous source's diffs when one loads for another", () => {
 		const loaded = withLoadedDiff(
 			withLoadedDiff(
 				noLoadedDiffs<string>(),
-				{ source: "c1", path: "a.ts" },
+				{ source: "c1", path: pathKey("a.ts") },
 				loadedFor("a.ts"),
 			),
-			{ source: "c2", path: "b.ts" },
+			{ source: "c2", path: pathKey("b.ts") },
 			loadedFor("b.ts"),
 		);
 
 		expect(
-			loadedDiffFor(loaded, { source: "c1", path: "a.ts" }),
+			loadedDiffFor(loaded, { source: "c1", path: pathKey("a.ts") }),
 		).toBeUndefined();
 	});
 });
@@ -92,23 +97,28 @@ describe("loadedModeFor", () => {
 	it("names the mode the loaded diff was read in", () => {
 		const loaded = withLoadedDiff(
 			noLoadedDiffs<string>(),
-			{ source: "c1", path: "a.ts" },
+			{ source: "c1", path: pathKey("a.ts") },
 			loadedFor("a.ts", true),
 		);
 
-		expect(loadedModeFor(loaded, { source: "c1", path: "a.ts" })).toBe("full");
+		expect(loadedModeFor(loaded, { source: "c1", path: pathKey("a.ts") })).toBe(
+			"full",
+		);
 	});
 
 	it("is null while nothing is loaded at the slot", () => {
 		expect(
-			loadedModeFor(noLoadedDiffs<string>(), { source: "c1", path: "a.ts" }),
+			loadedModeFor(noLoadedDiffs<string>(), {
+				source: "c1",
+				path: pathKey("a.ts"),
+			}),
 		).toBeNull();
 	});
 });
 
 describe("shownDiff", () => {
 	it("keeps an empty response in the requested mode over the listed file", () => {
-		const slot = { source: "c1", path: "a.ts" };
+		const slot = { source: "c1", path: pathKey("a.ts") };
 		const options = {
 			contextLines: 3,
 			ignoreWhitespace: true,
@@ -128,12 +138,15 @@ describe("shownDiff", () => {
 		const diff = loadedFor("a.ts");
 		const loaded = withLoadedDiff(
 			noLoadedDiffs<string>(),
-			{ source: "c1", path: "a.ts" },
+			{ source: "c1", path: pathKey("a.ts") },
 			diff,
 		);
 
 		expect(
-			shownDiff([listedFile("a.ts")], loaded, { source: "c1", path: "a.ts" }),
+			shownDiff([listedFile("a.ts")], loaded, {
+				source: "c1",
+				path: pathKey("a.ts"),
+			}),
 		).toEqual([diff.diff]);
 	});
 
@@ -143,7 +156,7 @@ describe("shownDiff", () => {
 		expect(
 			shownDiff([entry, listedFile("b.ts")], noLoadedDiffs(), {
 				source: "c1",
-				path: "a.ts",
+				path: pathKey("a.ts"),
 			}),
 		).toEqual([entry]);
 	});
@@ -152,12 +165,12 @@ describe("shownDiff", () => {
 		const entry = listedFile("a.ts");
 		const loaded = withLoadedDiff(
 			noLoadedDiffs<string>(),
-			{ source: "c1", path: "a.ts" },
+			{ source: "c1", path: pathKey("a.ts") },
 			loadedFor("a.ts"),
 		);
 
-		expect(shownDiff([entry], loaded, { source: "c2", path: "a.ts" })).toEqual([
-			entry,
-		]);
+		expect(
+			shownDiff([entry], loaded, { source: "c2", path: pathKey("a.ts") }),
+		).toEqual([entry]);
 	});
 });

@@ -1,5 +1,6 @@
 import type { FileDiff } from "../command-replies.js";
 import { reportErrorToast } from "../error-report.js";
+import type { FileKey } from "../files/file-status.js";
 import type { ShownFile } from "../files/shown-file.js";
 import type { FilesRead } from "../repo/commit-files.svelte.js";
 import type {
@@ -251,7 +252,7 @@ export class FileHistoryVisit {
 
 	/** Shows the file at `path` as the commit of the version read left it, from
 	 *  its top, with the history still listing the file it lists. */
-	async showFile(path: string): Promise<void> {
+	async showFile(path: FileKey): Promise<void> {
 		if (this.version === null) return;
 
 		await this.#visit({ commit: this.version.commit, path, line: null });
@@ -286,7 +287,7 @@ export class FileHistoryVisit {
 
 	/** Shows the file at `path` as the commit of the version read left it, and
 	 *  lists its history from that commit, as `follow` does. */
-	async followFile(path: string): Promise<void> {
+	async followFile(path: FileKey): Promise<void> {
 		const shown = this.showFile(path);
 		await Promise.all([shown, this.follow()]);
 	}

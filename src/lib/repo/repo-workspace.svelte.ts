@@ -15,6 +15,7 @@ import type { DiffRequestOptions } from "../command-arguments.js";
 import type { GraphResponse, Side, Thread } from "../command-replies.js";
 import type { DiffPreferences } from "../diff/diff-preferences.svelte.js";
 import type { ReadingAnchor } from "../diff/diff-reading-place.svelte.js";
+import { pathKey } from "../files/file-status.js";
 import type { ShownFile } from "../files/shown-file.js";
 import type { GraphPlace } from "../graph-scroller.svelte.js";
 import { GitFileHistories } from "../history/file-history.js";
@@ -251,7 +252,8 @@ export class RepoWorkspace {
 		this.#find.open();
 	}
 
-	openFoundFile(path: string, purpose: FinderPurpose): void {
+	openFoundFile(found: string, purpose: FinderPurpose): void {
+		const path = pathKey(found);
 		if (this.diffs.open && !this.center.showsReview) this.wayBack.leave();
 		if (purpose === "history")
 			this.openFileHistory({ side: { type: "workingTree" }, path });

@@ -2,7 +2,7 @@ import type { TallyMap } from "../review/comment-tallies.js";
 import { sumTallies } from "../review/review-filter.js";
 import type { ReviewTally } from "../types.js";
 import { decodeGitName, filePathText, splitFilePath } from "./file-path.js";
-import { fileKey, pathKey } from "./file-status.js";
+import { type FileKey, fileKey, pathKey } from "./file-status.js";
 import type { FilteredFile } from "./path-filter.js";
 
 const SLASH = 47;
@@ -10,7 +10,7 @@ const SLASH = 47;
 export interface DirectoryNode {
 	type: "directory";
 	name: string; // Display name, may be compressed ("src/lib")
-	path: string; // Full relative path prefix ("src/lib")
+	path: FileKey; // Full relative path prefix ("src/lib")
 	children: TreeNode[];
 	compressedParents?: string[];
 	positions?: number[];
@@ -19,7 +19,7 @@ export interface DirectoryNode {
 export interface FileNode {
 	type: "file";
 	name: string; // Filename only ("App.svelte")
-	path: string; // Full relative path ("src/App.svelte")
+	path: FileKey; // Full relative path ("src/App.svelte")
 	file: FilteredFile; // Original FileStatus for downstream rendering
 }
 
@@ -91,7 +91,7 @@ class Directories {
 		return above;
 	}
 
-	#chain(labels: string[], paths: string[]): DirectoryNode[] {
+	#chain(labels: string[], paths: FileKey[]): DirectoryNode[] {
 		let siblings = this.roots;
 		return labels.map((label, index) => {
 			const node = this.#directory(paths[index], label, siblings);
@@ -102,7 +102,7 @@ class Directories {
 
 	/** The directory at `path`, added to `siblings` when this is the first file
 	 *  under it. */
-	#directory(path: string, name: string, siblings: TreeNode[]): DirectoryNode {
+	#directory(path: FileKey, name: string, siblings: TreeNode[]): DirectoryNode {
 		const known = this.#byPath.get(path);
 		if (known) return known;
 
@@ -131,11 +131,11 @@ class Directories {
 }
 
 /** The path of each directory `labels` leads through, outermost first. */
-function directoryPaths(labels: string[]): string[] {
+function directoryPaths(labels: string[]): FileKey[] {
 	let path = "";
 	return labels.map((label) => {
 		path = path ? `${path}/${label}` : label;
-		return path;
+		return pathKey(path);
 	});
 }
 
@@ -145,15 +145,16 @@ function rawDirectoryPaths(
 	path: string,
 	bytes: readonly number[],
 	count: number,
-): string[] {
+): FileKey[] {
 	const segments = path.split("/");
 	let byteEnd = -1;
 	return Array.from({ length: count }, (_, index) => {
 		byteEnd = bytes.indexOf(SLASH, byteEnd + 1);
 		const raw = bytes.slice(0, byteEnd);
-		return (
-			decodeGitName(raw) ?? pathKey(segments.slice(0, index + 1).join("/"), raw)
-		);
+		const text = decodeGitName(raw);
+		return text === undefined
+			? pathKey(segments.slice(0, index + 1).join("/"), raw)
+			: pathKey(text);
 	});
 }
 
@@ -242,8 +243,8 @@ export function tallyInSubtree(
 /**
  * Collect all file paths recursively from a tree node array.
  */
-export function collectFilePaths(nodes: TreeNode[]): string[] {
-	const paths: string[] = [];
+export function collectFilePaths(nodes: TreeNode[]): FileKey[] {
+	const paths: FileKey[] = [];
 	for (const node of nodes) {
 		if (node.type === "file") {
 			paths.push(node.path);

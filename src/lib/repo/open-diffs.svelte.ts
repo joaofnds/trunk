@@ -1,5 +1,6 @@
 import type { DiffRequestOptions } from "../command-arguments.js";
 import type { FileDiff, ReviewSnapshots, Thread } from "../command-replies.js";
+import type { FileKey } from "../files/file-status.js";
 import {
 	commentsForView,
 	type PanelDiffKind,
@@ -17,11 +18,11 @@ export type ShownDiff =
 	| {
 			readonly kind: "comparison";
 			readonly selection: SelectionState;
-			readonly path: string;
+			readonly path: FileKey;
 	  }
-	| { readonly kind: "commit"; readonly commit: string; readonly path: string }
+	| { readonly kind: "commit"; readonly commit: string; readonly path: FileKey }
 	| { readonly kind: "working tree"; readonly selection: StagingFile }
-	| { readonly kind: "current file"; readonly path: string };
+	| { readonly kind: "current file"; readonly path: FileKey };
 
 interface OpenDiffsView {
 	readonly comparison: Comparison;
@@ -63,7 +64,7 @@ export class OpenDiffs {
 
 	/** The new-side path of the file on show. A comment on the old side of a
 	 *  rename matches by it too, or shows in the review panel alone. */
-	get path(): string | null {
+	get path(): FileKey | null {
 		return this.#revision?.path ?? this.#live.selected?.path ?? null;
 	}
 
@@ -180,7 +181,7 @@ export class OpenDiffs {
 	}
 
 	/** The file on show read whole, for a comment on all of it. */
-	async fullFile(path: string): Promise<FileDiff | null> {
+	async fullFile(path: FileKey): Promise<FileDiff | null> {
 		const options = this.view.options();
 		if (this.#revision?.path === path)
 			return this.#revision.fullFile(path, options);

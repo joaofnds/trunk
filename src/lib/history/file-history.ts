@@ -6,7 +6,12 @@ import type {
 	FileChange as WireChange,
 	LineChange as WireLineChange,
 } from "../command-replies.js";
-import { displayPath, gitPathArgument, pathKey } from "../files/file-status.js";
+import {
+	displayPath,
+	type FileKey,
+	gitPathArgument,
+	pathKey,
+} from "../files/file-status.js";
 import type { ShownFile, ShownLines } from "../files/shown-file.js";
 import { safeInvoke } from "../invoke.js";
 
@@ -14,7 +19,7 @@ import { safeInvoke } from "../invoke.js";
 export interface FileAtCommit {
 	readonly commit: string;
 	/** The file's path key in that commit. */
-	readonly path: string;
+	readonly path: FileKey;
 }
 
 /** A run of a file's lines, numbered from 1, the first and the last included. */
@@ -52,7 +57,7 @@ export type Change =
 	  }
 	| {
 			readonly kind: "renamed" | "copied";
-			readonly oldPath: string;
+			readonly oldPath: FileKey;
 			readonly edited: boolean;
 	  };
 
@@ -83,7 +88,7 @@ export interface FileChange {
 	readonly authorName: string;
 	/** The author date, in seconds since the epoch. */
 	readonly authorTime: number;
-	readonly path: string;
+	readonly path: FileKey;
 	readonly change: Change;
 	/** In the history of a run of the file's lines, those lines as the commit left
 	 *  them, none where a merge changed them while joining its parents. Null in the
@@ -216,7 +221,10 @@ export class GitFileHistories implements FileHistories {
 		return {
 			status: "pressed",
 			steps: pressed.steps,
-			starts: pressed.starts,
+			starts: pressed.starts.map((start) => ({
+				...start,
+				path: pathKey(start.path),
+			})),
 		};
 	}
 

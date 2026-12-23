@@ -1,6 +1,7 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { FileDiff } from "../../lib/command-replies.js";
+import { pathKey } from "../../lib/files/file-status.js";
 import {
 	CreditedCode,
 	clickCode,
@@ -31,7 +32,7 @@ export function describeLineCredit(
 	describe("the credit of the reader's line", () => {
 		const ana = aLineAuthor("Ana Lima", {
 			commit: "fade000000000000000000000000000000000000",
-			path: "src/backoff.ts",
+			path: pathKey("src/backoff.ts"),
 		});
 		let code: CreditedCode;
 

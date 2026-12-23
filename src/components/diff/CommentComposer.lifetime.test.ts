@@ -24,6 +24,7 @@ import type {
 	Draft,
 	FileDiff,
 } from "../../lib/command-replies.js";
+import { pathKey } from "../../lib/files/file-status.js";
 import type { CommandName } from "../../lib/invoke.js";
 import { ReviewComposerSession } from "../../lib/review/review-composer.svelte.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
@@ -354,7 +355,7 @@ describe("composer operation lifetime", () => {
 			...commentingDiff,
 			fileDiffs: [file],
 			commitDetail: commit,
-			selectedPath: "a.ts",
+			selectedPath: pathKey("a.ts"),
 			diffKind: "commit" as const,
 			repoPath: "/repo",
 			composerSession: session,

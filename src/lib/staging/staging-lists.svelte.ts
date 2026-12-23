@@ -1,5 +1,5 @@
 import type { FileStatus } from "../command-replies.js";
-import { filesUnder } from "../files/file-status.js";
+import { type FileKey, filesUnder } from "../files/file-status.js";
 import { FileTreeExpansion } from "../files/file-tree-expansion.svelte.js";
 import { createPathFilter, type FilteredFile } from "../files/path-filter.js";
 import type { WorkingTree } from "../repo/working-tree.svelte.js";
@@ -28,7 +28,7 @@ export class StagingList {
 	) {}
 
 	/** The files the filter leaves in a folder. */
-	under(directory: string): FilteredFile[] {
+	under(directory: FileKey): FilteredFile[] {
 		return filesUnder(this.matches, directory);
 	}
 }

@@ -12,6 +12,7 @@ import {
 import { showDiffViewer } from "../../__tests__/helpers/diff-viewer.js";
 import { aLineAuthor } from "../../__tests__/helpers/fake-line-authors.js";
 import { press } from "../../__tests__/helpers/press-button.js";
+import { pathKey } from "../../lib/files/file-status.js";
 import DiffViewer from "./DiffViewer.svelte";
 
 describe(DiffViewer, () => {
@@ -25,7 +26,7 @@ describe(DiffViewer, () => {
 			async ({ layoutMode, contentMode }) => {
 				const ana = aLineAuthor("Ana Lima", {
 					commit: "fade000000000000000000000000000000000000",
-					path: "README.md",
+					path: pathKey("README.md"),
 				});
 				const code = CreditedCode.untilTestEnds();
 				code.authors.seed(1, ana);

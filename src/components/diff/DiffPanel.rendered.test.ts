@@ -31,6 +31,7 @@ import type {
 	DiffRow as MarkdownRow,
 } from "../../lib/command-replies.js";
 import { FIXED_ROW_HEIGHTS } from "../../lib/diff/diff-row-heights.js";
+import { pathKey } from "../../lib/files/file-status.js";
 import type { PressTarget } from "../../lib/history/history-press.svelte.js";
 
 let host: RepositoryReadHost;
@@ -63,7 +64,7 @@ describe("DiffPanel source menu of a rendered block", () => {
 		await showCommitDiff({
 			diffPreferences: preferencesWith({ renderMode: "rendered" }),
 			fileDiffs: [{ ...testDiff, path: "README.md" }],
-			selectedPath: "README.md",
+			selectedPath: pathKey("README.md"),
 			onlinehistory: (target: PressTarget) => asked.push(target),
 			...overrides,
 		});
@@ -242,7 +243,7 @@ describe("DiffPanel navigation of rendered changes", () => {
 				fileDiffs: [{ ...navDiff, path: "README.md" }],
 				diffKind: "unstaged",
 				repoPath: "/repo",
-				selectedPath: "README.md",
+				selectedPath: pathKey("README.md"),
 			}),
 		});
 		const viewport = (await screen.findByText(block)).closest<HTMLElement>(
@@ -365,7 +366,7 @@ describe("DiffPanel navigation of rendered changes", () => {
 			diffPreferences: preferences,
 			fileDiffs: [{ ...navDiff, path: "README.md" }],
 			commitDetail: { ...nonMergeCommit, oid: "abc123" },
-			selectedPath: "README.md",
+			selectedPath: pathKey("README.md"),
 			viewComments: [thread],
 			loading: true,
 			payloadStale: true,
@@ -407,7 +408,7 @@ describe("DiffPanel navigation of rendered changes", () => {
 				commitDetail: { ...nonMergeCommit, oid: "abc123" },
 				diffKind: "commit",
 				repoPath: "/repo",
-				selectedPath: "README.md",
+				selectedPath: pathKey("README.md"),
 				onlinehistory: () => {},
 			}),
 		});
@@ -442,7 +443,7 @@ describe("DiffPanel navigation of rendered changes", () => {
 				commitDetail: { ...nonMergeCommit, oid: "abc123" },
 				diffKind: "commit",
 				repoPath: "/repo",
-				selectedPath: "README.md",
+				selectedPath: pathKey("README.md"),
 				onlinehistory: () => {},
 			}),
 		});
@@ -478,7 +479,7 @@ describe("DiffPanel navigation of rendered changes", () => {
 			fileDiffs: [{ ...navDiff, path: "README.md" }],
 			diffKind: "unstaged",
 			repoPath: "/repo",
-			selectedPath: "README.md",
+			selectedPath: pathKey("README.md"),
 		});
 		expect(await screen.findByText("prior hunk projection")).toBeTruthy();
 
@@ -510,7 +511,7 @@ describe("DiffPanel navigation of rendered changes", () => {
 			fileDiffs: [{ ...navDiff, path: "README.md" }],
 			diffKind: "unstaged",
 			repoPath: "/repo",
-			selectedPath: "README.md",
+			selectedPath: pathKey("README.md"),
 			contentMode: "full",
 			loadError: "source failed",
 			onretry: () => {},
@@ -552,7 +553,7 @@ describe("DiffPanel navigation of rendered changes", () => {
 			compareBaseOid: "compareBase",
 			diffKind: "commit",
 			repoPath: "/repo",
-			selectedPath: "README.md",
+			selectedPath: pathKey("README.md"),
 		});
 		await screen.findByText("alpha");
 

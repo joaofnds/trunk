@@ -14,6 +14,7 @@ import {
 	filesIn,
 	pressOn,
 } from "../../__tests__/helpers/staging-panel.js";
+import { pathKey } from "../../lib/files/file-status.js";
 import type { CommandName } from "../../lib/invoke.js";
 import StagingPanel from "./StagingPanel.svelte";
 
@@ -137,7 +138,7 @@ describe(StagingPanel, () => {
 			const left: [path: string, section: string][] = [];
 			host.holds({ conflicted: [aConflict("src/a.ts")] });
 			await host.open({
-				selected: { path: "src/a.ts", kind: "conflicted" },
+				selected: { path: pathKey("src/a.ts"), kind: "conflicted" },
 				onfileadvance: (path, section) => left.push([path, section]),
 			});
 

@@ -12,6 +12,7 @@ import {
 	messageMatches,
 } from "../../lib/commit-message-find.js";
 import type { Draft } from "../../lib/draft.svelte.js";
+import type { FileKey } from "../../lib/files/file-status.js";
 import { findScope } from "../../lib/find-scope.js";
 import { onMac } from "../../lib/keyboard.js";
 import {
@@ -37,7 +38,7 @@ interface Props {
 	stat?: DiffStat | null;
 	fileDiffs: FileDiff[];
 	selectedFile: string | null;
-	onfileselect: (path: string) => void;
+	onfileselect: (path: FileKey) => void;
 	onclose: () => void;
 	repoPath?: string;
 	/** Presses for the history of a file the list shows. */

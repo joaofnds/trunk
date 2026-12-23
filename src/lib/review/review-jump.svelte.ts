@@ -1,4 +1,5 @@
 import type { Side, Thread } from "../command-replies.js";
+import { type FileKey, pathKey } from "../files/file-status.js";
 import type { CommitNavigation } from "../repo/commit-navigation.svelte.js";
 import type { CommitSelection } from "../repo/commit-selection.svelte.js";
 import {
@@ -15,7 +16,7 @@ interface ReviewJumpsView {
 	readonly navigation: CommitNavigation;
 	readonly commit: CommitSelection<unknown>;
 	readonly session: ReviewSessionManager;
-	readonly openCurrentFile: (path: string) => Promise<void>;
+	readonly openCurrentFile: (path: FileKey) => Promise<void>;
 	/** The path of the diff in the center, or null while none is open. */
 	readonly openPath: () => string | null;
 	/** The view of that diff, or null while its code still loads. */
@@ -74,10 +75,11 @@ export class ReviewJumps {
 	}
 
 	async #open(thread: Thread, target: ReviewJump) {
+		const path = pathKey(target.path);
 		const read =
 			target.commitOid === null
-				? this.view.openCurrentFile(target.path)
-				: this.view.commit.openFile(target.path);
+				? this.view.openCurrentFile(path)
+				: this.view.commit.openFile(path);
 		const stillSelected = this.view.navigation.intent();
 		const isCurrent = () => stillSelected() && this.#wanted(thread);
 

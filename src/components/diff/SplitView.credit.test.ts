@@ -12,6 +12,7 @@ import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { showSideBySide } from "../../__tests__/helpers/shown-hunks.js";
 import { halvesOf } from "../../__tests__/helpers/split-halves.js";
+import { pathKey } from "../../lib/files/file-status.js";
 import type { LineSide } from "../../lib/files/shown-file.js";
 import SplitView from "./SplitView.svelte";
 
@@ -24,7 +25,7 @@ describe(SplitView, () => {
 	describe("the credit of the reader's line", () => {
 		const ana = aLineAuthor("Ana Lima", {
 			commit: "fade000000000000000000000000000000000000",
-			path: "src/backoff.ts",
+			path: pathKey("src/backoff.ts"),
 		});
 		let code: CreditedCode;
 

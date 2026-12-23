@@ -7,6 +7,7 @@ import {
 	RETRY,
 	visitFrom,
 } from "../../__tests__/helpers/retry-histories.js";
+import { pathKey } from "../../lib/files/file-status.js";
 import type { ShownLines } from "../../lib/files/shown-file.js";
 import type {
 	HistoryScope,
@@ -26,7 +27,7 @@ describe("FileHistoryPanel on a press", () => {
 
 	const SHOWN: ShownLines = {
 		side: { type: "workingTree" },
-		path: "src/retry.ts",
+		path: pathKey("src/retry.ts"),
 		lines: { first: 12, last: 14 },
 		shownId: null,
 		ignoreWhitespace: false,
@@ -37,7 +38,7 @@ describe("FileHistoryPanel on a press", () => {
 	const MERGED = "5eed000000000000000000000000000000000000";
 	const AT_MERGED = {
 		commit: MERGED,
-		path: "src/backoff.ts",
+		path: pathKey("src/backoff.ts"),
 		lines: { first: 4, last: 6 },
 	};
 

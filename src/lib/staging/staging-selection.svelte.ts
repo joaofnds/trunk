@@ -1,6 +1,12 @@
 import type { FileStatus, WorkingTreeStatus } from "../command-replies.js";
 import { buildTree, collectFilePaths } from "../files/build-tree.js";
-import { displayPath, fileKey, listsSameFiles } from "../files/file-status.js";
+import {
+	displayPath,
+	type FileKey,
+	fileKey,
+	listsSameFiles,
+	pathKey,
+} from "../files/file-status.js";
 import type { MergePicksStore } from "../merge/merge-picks.js";
 import type { LiveFileDiff } from "../repo/live-file-diff.svelte.js";
 import type {
@@ -16,7 +22,7 @@ interface StagingList {
 	/** The files `section` lists, or undefined while they are being read. */
 	filteredFiles(section: StagingSection): FileStatus[] | undefined;
 	optimisticMove(
-		path: string,
+		path: FileKey,
 		from: StagingSection,
 		action: StagingAction,
 	): void;
@@ -65,7 +71,7 @@ export class StagingSelection {
 		this.#keepListed(status);
 	}
 
-	async open(path: string, kind: StagingSection) {
+	async open(path: FileKey, kind: StagingSection) {
 		if (!this.#canPreview(path, kind)) {
 			showToast(
 				kind === "conflicted"
@@ -84,7 +90,7 @@ export class StagingSelection {
 	}
 
 	/** Opens the file listed after `path`, once an action takes it off the list. */
-	advanceFrom(path: string, section: StagingSection) {
+	advanceFrom(path: FileKey, section: StagingSection) {
 		const next = this.#neighborOf(path, section);
 		// The last file of the unstaged or staged list stays open, and the status
 		// that follows the action carries it into the other list, or closes it when
@@ -99,7 +105,7 @@ export class StagingSelection {
 		if (open !== null) this.advanceFrom(open.path, "conflicted");
 	}
 
-	beginAction(path: string, side: StagingSide): StagingActionCompletion {
+	beginAction(path: FileKey, side: StagingSide): StagingActionCompletion {
 		const source = this.view.diff.selected;
 		const repository = this.view.repository();
 		const inFront = this.view.inFront();
@@ -130,7 +136,7 @@ export class StagingSelection {
 		side,
 		emptiedBy,
 	}: {
-		readonly path: string;
+		readonly path: FileKey;
 		readonly side: StagingSide;
 		/** The action that left `path` nothing to show, which moves on from it. */
 		readonly emptiedBy: StagingAction | undefined;
@@ -182,7 +188,7 @@ export class StagingSelection {
 		void diff.reload();
 	}
 
-	#holdsDraft(path: string): boolean {
+	#holdsDraft(path: FileKey): boolean {
 		const { mergePicks } = this.view;
 		const repo = this.view.repository();
 		if (repo === null) return false;
@@ -193,7 +199,7 @@ export class StagingSelection {
 		);
 	}
 
-	#canPreview(path: string, kind: StagingSection): boolean {
+	#canPreview(path: FileKey, kind: StagingSection): boolean {
 		const listed = this.#status?.[kind].find((file) => fileKey(file) === path);
 
 		return displayPath(path) === path && !listed?.old_path_bytes;
@@ -201,7 +207,7 @@ export class StagingSelection {
 
 	/** The file after `path` in the order the list draws, or the one before it at
 	 *  the end. */
-	#neighborOf(path: string, section: StagingSection): string | null {
+	#neighborOf(path: FileKey, section: StagingSection): FileKey | null {
 		if (this.#status === null) return null;
 
 		const files =
@@ -215,7 +221,7 @@ export class StagingSelection {
 		return paths[index + 1] ?? paths[index - 1] ?? null;
 	}
 
-	#unlistedDrafts(): string[] {
+	#unlistedDrafts(): FileKey[] {
 		const repo = this.view.repository();
 		if (repo === null || this.#status === null) return [];
 
@@ -227,6 +233,7 @@ export class StagingSelection {
 			.draftPaths(repo)
 			.filter(
 				(path) => !conflicted.has(path) && !mergePicks.isSaving({ repo, path }),
-			);
+			)
+			.map((path) => pathKey(path));
 	}
 }

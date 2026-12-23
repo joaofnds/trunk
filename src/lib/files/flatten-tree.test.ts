@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { makeFile } from "../../__tests__/helpers/factories.js";
 import type { DirectoryNode, FileNode } from "./build-tree.js";
 import { buildTree } from "./build-tree.js";
+import { pathKey } from "./file-status.js";
 import type { FlatDirRow, FlatFileRow } from "./flatten-tree.js";
 import { collectDirPaths, flattenTree } from "./flatten-tree.js";
 
@@ -17,7 +18,7 @@ describe("flattenTree", () => {
 			const fileNode: FileNode = {
 				type: "file",
 				name: "README.md",
-				path: "README.md",
+				path: pathKey("README.md"),
 				file: makeFile("README.md"),
 			};
 			const result = flattenTree([fileNode], new Set());
@@ -47,14 +48,14 @@ describe("flattenTree", () => {
 			const file: FileNode = {
 				type: "file",
 				name: "file.ts",
-				path: "src/file.ts",
+				path: pathKey("src/file.ts"),
 				file: makeFile("src/file.ts"),
 			};
 			const children = Array<FileNode>(150_000).fill(file);
 			const directory: DirectoryNode = {
 				type: "directory",
 				name: "src",
-				path: "src",
+				path: pathKey("src"),
 				children,
 			};
 
@@ -110,19 +111,19 @@ describe("flattenTree", () => {
 			const innerFile: FileNode = {
 				type: "file",
 				name: "deep.ts",
-				path: "a/b/deep.ts",
+				path: pathKey("a/b/deep.ts"),
 				file: makeFile("a/b/deep.ts"),
 			};
 			const dirB: DirectoryNode = {
 				type: "directory",
 				name: "b",
-				path: "a/b",
+				path: pathKey("a/b"),
 				children: [innerFile],
 			};
 			const dirA: DirectoryNode = {
 				type: "directory",
 				name: "a",
-				path: "a",
+				path: pathKey("a"),
 				children: [dirB],
 			};
 			const result = flattenTree([dirA], new Set(["a", "a/b"]));
@@ -145,19 +146,19 @@ describe("flattenTree", () => {
 			const innerFile: FileNode = {
 				type: "file",
 				name: "deep.ts",
-				path: "a/b/deep.ts",
+				path: pathKey("a/b/deep.ts"),
 				file: makeFile("a/b/deep.ts"),
 			};
 			const dirB: DirectoryNode = {
 				type: "directory",
 				name: "b",
-				path: "a/b",
+				path: pathKey("a/b"),
 				children: [innerFile],
 			};
 			const dirA: DirectoryNode = {
 				type: "directory",
 				name: "a",
-				path: "a",
+				path: pathKey("a"),
 				children: [dirB],
 			};
 			// Only expand 'a', not 'a/b'

@@ -27,6 +27,7 @@ import {
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
 import type { FileDiff, Thread } from "../../lib/command-replies.js";
 import { FIXED_ROW_HEIGHTS } from "../../lib/diff/diff-row-heights.js";
+import { pathKey } from "../../lib/files/file-status.js";
 
 let host: RepositoryReadHost;
 
@@ -41,7 +42,7 @@ describe("DiffPanel hunk navigation", () => {
 				fileDiffs: [navDiff],
 				diffKind: "unstaged",
 				repoPath: "/repo",
-				selectedPath: "src/main.ts",
+				selectedPath: pathKey("src/main.ts"),
 				viewComments,
 				keysActive,
 			}),
@@ -362,7 +363,7 @@ describe("DiffPanel hunk navigation", () => {
 				diffKind: "unstaged",
 				contentMode: "full",
 				repoPath: "/repo",
-				selectedPath: "src/main.ts",
+				selectedPath: pathKey("src/main.ts"),
 				keysActive: true,
 			});
 			return result;
@@ -573,7 +574,7 @@ describe("DiffPanel hunk navigation", () => {
 				diffKind: "unstaged",
 				contentMode: props.contentMode,
 				repoPath: "/repo",
-				selectedPath: "src/main.ts",
+				selectedPath: pathKey("src/main.ts"),
 				viewComments: [done],
 			});
 			return result;

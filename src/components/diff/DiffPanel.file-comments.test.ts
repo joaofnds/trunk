@@ -15,6 +15,7 @@ import {
 	showDiff,
 } from "../../__tests__/helpers/shown-diff.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
+import { pathKey } from "../../lib/files/file-status.js";
 import { ReviewEditorStore } from "../../lib/review/review-editors.svelte.js";
 
 let host: RepositoryReadHost;
@@ -30,7 +31,7 @@ describe("DiffPanel comments on a file", () => {
 			await showDiff({
 				diffKind,
 				repoPath: "/test/repo",
-				selectedPath: "src/main.ts",
+				selectedPath: pathKey("src/main.ts"),
 			});
 
 			expect(
@@ -56,7 +57,7 @@ describe("DiffPanel comments on a file", () => {
 		await showDiff({
 			diffKind: "unstaged",
 			repoPath: "/test/repo",
-			selectedPath: "src/main.ts",
+			selectedPath: pathKey("src/main.ts"),
 			viewComments: [
 				on("t1", "src/main.ts", "open"),
 				on("t2", "src/main.ts", "addressed"),
@@ -87,7 +88,7 @@ describe("DiffPanel comments on a file", () => {
 		await showDiff({
 			diffKind: "unstaged",
 			repoPath: "/test/repo",
-			selectedPath: "src/main.ts",
+			selectedPath: pathKey("src/main.ts"),
 			viewComments: [open],
 			reviewFilter: "none",
 		});
@@ -99,7 +100,7 @@ describe("DiffPanel comments on a file", () => {
 		await showDiff({
 			diffKind: "unstaged",
 			repoPath: "/test/repo",
-			selectedPath: "src/main.ts",
+			selectedPath: pathKey("src/main.ts"),
 			contentMode: "full",
 		});
 
@@ -123,7 +124,7 @@ describe("DiffPanel comments on a file", () => {
 		await showDiff({
 			diffKind: "unstaged",
 			repoPath: "/test/repo",
-			selectedPath: "src/main.ts",
+			selectedPath: pathKey("src/main.ts"),
 			contentMode: "full",
 		});
 
@@ -137,7 +138,7 @@ describe("DiffPanel comments on a file", () => {
 		await showDiff({
 			diffKind: "unstaged",
 			repoPath: "/test/repo",
-			selectedPath: "src/main.ts",
+			selectedPath: pathKey("src/main.ts"),
 			onloadfullfile: async () => testDiff,
 		});
 
@@ -153,7 +154,7 @@ describe("DiffPanel comments on a file", () => {
 			fileDiffs: [hunkOnlyDiff],
 			diffKind: "unstaged",
 			repoPath: "/test/repo",
-			selectedPath: "src/main.ts",
+			selectedPath: pathKey("src/main.ts"),
 			onloadfullfile: async (filePath) =>
 				filePath === "src/main.ts" ? testDiff : null,
 		});
@@ -174,7 +175,7 @@ describe("DiffPanel comments on a file", () => {
 			fileDiffs: [hunkOnlyDiff],
 			diffKind: "unstaged",
 			repoPath: "/test/repo",
-			selectedPath: "src/main.ts",
+			selectedPath: pathKey("src/main.ts"),
 			contentMode: "full",
 			loading: true,
 			onloadfullfile: async () => testDiff,
@@ -193,7 +194,7 @@ describe("DiffPanel comments on a file", () => {
 		const { container } = await showDiff({
 			diffKind: "unstaged",
 			repoPath: "/test/repo",
-			selectedPath: "src/main.ts",
+			selectedPath: pathKey("src/main.ts"),
 			contentMode: "full",
 		});
 
@@ -228,7 +229,7 @@ describe("DiffPanel comments on a file", () => {
 		const view = await showDiff({
 			diffKind: "unstaged",
 			repoPath: "/test/repo",
-			selectedPath: "src/main.ts",
+			selectedPath: pathKey("src/main.ts"),
 			contentMode: "full",
 		});
 		await fireEvent.click(screen.getByRole("button", { name: "Comment File" }));
@@ -304,7 +305,7 @@ describe("DiffPanel comments on a file", () => {
 		);
 		await showCommitDiff({
 			compareBaseOid: "compare-base",
-			selectedPath: "src/main.ts",
+			selectedPath: pathKey("src/main.ts"),
 			activeReviewId: "review-a",
 			takesComments: false,
 			contentMode: "full",

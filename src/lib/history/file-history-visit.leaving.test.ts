@@ -16,6 +16,7 @@ import {
 	TIP,
 	visitFrom,
 } from "../../__tests__/helpers/retry-histories.js";
+import { pathKey } from "../files/file-status.js";
 import type { ShownFile } from "../files/shown-file.js";
 import {
 	FileHistoryVisit,
@@ -67,7 +68,7 @@ describe("leaving a file's history", () => {
 	describe("the change the diff on show makes", () => {
 		const LOCAL: ShownFile = {
 			side: { type: "workingTree" },
-			path: "src/retry.ts",
+			path: pathKey("src/retry.ts"),
 		};
 		const EARLIER_SHOWN: ShownFile = {
 			...SHOWN_AT_TIP,
@@ -159,7 +160,7 @@ describe("leaving a file's history", () => {
 			await visit.press(pressFile(LOCAL));
 			await visit.show(NEWEST);
 
-			await visit.followFile("src/retry.test.ts");
+			await visit.followFile(pathKey("src/retry.test.ts"));
 
 			expect(visit.fromUncommitted).toBe(false);
 		});

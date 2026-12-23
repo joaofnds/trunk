@@ -5,6 +5,7 @@ import type {
 	ReviewSnapshots,
 	WorkingTreeStatus,
 } from "../../lib/command-replies.js";
+import type { FileKey } from "../../lib/files/file-status.js";
 import { combinedExpansion } from "../../lib/files/file-tree-expansion.svelte.js";
 import type { ShownFile } from "../../lib/files/shown-file.js";
 import { filterShortcut } from "../../lib/filter-shortcut.js";
@@ -47,9 +48,9 @@ interface Props {
 	treeViewEnabled: boolean;
 	snapshots: ReviewSnapshots;
 	commentTallies: TallyMap;
-	onfileselect: (path: string, section: Section) => void;
+	onfileselect: (path: FileKey, section: Section) => void;
 	/** Told that an action takes a file off the list it was in. */
-	onfileadvance: (path: string, section: Section) => void;
+	onfileadvance: (path: FileKey, section: Section) => void;
 	onstatuschange: (status: WorkingTreeStatus) => void;
 	ondraftsummaryfocuschange: (focused: boolean) => void;
 	ontreeviewtoggle: () => void;
@@ -128,7 +129,7 @@ export function filteredFiles(section: Section) {
 }
 
 export function optimisticMove(
-	path: string,
+	path: FileKey,
 	from: Section,
 	action: StagingAction,
 ) {

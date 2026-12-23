@@ -12,6 +12,7 @@ import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read
 import { diffProps } from "../../__tests__/helpers/shown-diff.js";
 import type { FileDiff } from "../../lib/command-replies.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
+import { pathKey } from "../../lib/files/file-status.js";
 
 let host: RepositoryReadHost;
 
@@ -65,7 +66,7 @@ describe("DiffPanel lines unfolded above a hunk", () => {
 			props: diffProps({
 				diffPreferences,
 				fileDiffs: [source],
-				selectedPath: source.path,
+				selectedPath: pathKey(source.path),
 				diffKind: "unstaged",
 				repoPath: "/repo",
 				onloadfullfile: load,

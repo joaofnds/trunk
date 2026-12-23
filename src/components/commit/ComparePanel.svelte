@@ -10,6 +10,7 @@ import type {
 	FileStatus,
 } from "../../lib/command-replies.js";
 import { exactDate } from "../../lib/exact-date.js";
+import type { FileKey } from "../../lib/files/file-status.js";
 import { currentMinute } from "../../lib/now.svelte.js";
 import { relativeLabel } from "../../lib/relative-time.js";
 import Badge from "../../lib/ui/Badge.svelte";
@@ -29,7 +30,7 @@ interface Props {
 	/** Whole-compare totals; null while they load (the bar shows counts only). */
 	stat: DiffStat | null;
 	selectedFile: string | null;
-	onfileselect: (path: string) => void;
+	onfileselect: (path: FileKey) => void;
 	onswap: () => void;
 	onclose: () => void;
 	treeViewEnabled?: boolean;

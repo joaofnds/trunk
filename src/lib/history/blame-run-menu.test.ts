@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { aLineAuthor } from "../../__tests__/helpers/fake-line-authors.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { pathKey } from "../files/file-status.js";
 import { showBlameRunMenu } from "./blame-run-menu.js";
 import type { LineAuthor } from "./line-author.js";
 
 const CHANGE = aLineAuthor("Ana Lima", {
 	commit: "fade",
-	path: "src/backoff.ts",
+	path: pathKey("src/backoff.ts"),
 });
 
 describe("showBlameRunMenu", () => {

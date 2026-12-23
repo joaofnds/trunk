@@ -1,5 +1,6 @@
 import type { DiffRequestOptions } from "../command-arguments.js";
 import type { FileDiff } from "../command-replies.js";
+import type { FileKey } from "../files/file-status.js";
 import { safeInvoke } from "../invoke.js";
 
 export type StagingSection = "unstaged" | "staged" | "conflicted";
@@ -17,7 +18,7 @@ export interface StagingActionCompletion {
 
 /** A file of the staging panel's lists, named with the list it was opened from. */
 export interface StagingFile {
-	readonly path: string;
+	readonly path: FileKey;
 	readonly kind: StagingSection;
 }
 
@@ -42,7 +43,7 @@ export async function readStagingFileDiff(
 
 /** A tracked file opened whole as the working tree has it now, changed or not. */
 export interface CurrentFile {
-	readonly path: string;
+	readonly path: FileKey;
 }
 
 export function readCurrentFile(

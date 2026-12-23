@@ -6,7 +6,7 @@ import type {
 	WorkingTreeStatus,
 } from "../command-replies.js";
 import { reportErrorToast } from "../error-report.js";
-import { fileKey } from "../files/file-status.js";
+import { type FileKey, fileKey } from "../files/file-status.js";
 import { isTrunkError, safeInvoke } from "../invoke.js";
 import { failedForNoConnection } from "../machines/machine-connections.svelte.js";
 import { getScheduler } from "../scheduler.js";
@@ -92,7 +92,7 @@ export class WorkingTree {
 	}
 
 	/** Moves a file as `action` will have, ahead of the read that says so. */
-	move(path: string, from: StagingSection, action: StagingAction): void {
+	move(path: FileKey, from: StagingSection, action: StagingAction): void {
 		const status = this.#status;
 		const file = status?.[from].find((listed) => fileKey(listed) === path);
 		if (!status || !file) return;

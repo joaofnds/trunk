@@ -14,6 +14,7 @@ import {
 import { textsOf } from "../../__tests__/helpers/texts-of.js";
 import type { FileDiff } from "../../lib/command-replies.js";
 import { FILE_LABEL_STYLE } from "../../lib/files/file-label-style.svelte.js";
+import { pathKey } from "../../lib/files/file-status.js";
 
 let host: RepositoryReadHost;
 
@@ -192,7 +193,7 @@ describe("DiffPanel", () => {
 		function open(file: FileDiff) {
 			return showDiff({
 				fileDiffs: [file],
-				selectedPath: file.path,
+				selectedPath: pathKey(file.path),
 			});
 		}
 
@@ -223,7 +224,7 @@ describe("DiffPanel", () => {
 			fileDiffs: [{ ...testDiff, status: "Unknown" }],
 			diffKind: "current_file",
 			repoPath: "/test/repo",
-			selectedPath: "src/main.ts",
+			selectedPath: pathKey("src/main.ts"),
 		});
 
 		expect(screen.queryByTestId("diff-status-badge")).toBeNull();

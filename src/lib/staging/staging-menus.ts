@@ -5,7 +5,7 @@ import {
 	fileMenuPosition,
 	pathMenuEntriesOf,
 } from "../files/file-menu.js";
-import { displayPath, fileKey } from "../files/file-status.js";
+import { displayPath, type FileKey, fileKey } from "../files/file-status.js";
 import { type ShownFile, shownFileOf } from "../files/shown-file.js";
 import { type MenuGroup, popupMenu } from "../native-menu.js";
 import type { StagingSection, StagingSide } from "../repo/working-tree-file.js";
@@ -16,7 +16,7 @@ interface StagingMenusView {
 	readonly lists: StagingLists;
 	readonly actions: StagingActions;
 	/** Opens a file's diff. */
-	onselect(path: string, section: StagingSection): void;
+	onselect(path: FileKey, section: StagingSection): void;
 	onfilehistory(shown: ShownFile): void;
 }
 
@@ -37,7 +37,7 @@ export class StagingMenus {
 
 	openFolder(
 		section: StagingSection,
-		directory: string,
+		directory: FileKey,
 		anchor: DOMRect | undefined,
 	): Promise<void> {
 		return popupMenu(
@@ -89,7 +89,7 @@ export class StagingMenus {
 		];
 	}
 
-	#ofFolder(section: StagingSection, directory: string): MenuGroup {
+	#ofFolder(section: StagingSection, directory: FileKey): MenuGroup {
 		const { actions, lists } = this.view;
 		const files = lists[section].under(directory);
 		const label = (verb: string) =>
@@ -128,7 +128,7 @@ export class StagingMenus {
 		];
 	}
 
-	#copies(path: string, oldPath: string | null = null): MenuGroup {
+	#copies(path: FileKey, oldPath: string | null = null): MenuGroup {
 		return pathMenuEntriesOf(this.repo, displayPath(path), oldPath).map(
 			copyEntry,
 		);

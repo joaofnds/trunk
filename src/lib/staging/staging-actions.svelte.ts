@@ -1,6 +1,11 @@
 import type { FileStatus } from "../command-replies.js";
 import { ask } from "../dialog.js";
-import { displayPath, fileKey, gitPathArgument } from "../files/file-status.js";
+import {
+	displayPath,
+	type FileKey,
+	fileKey,
+	gitPathArgument,
+} from "../files/file-status.js";
 import { safeInvoke } from "../invoke.js";
 import {
 	DISCARD,
@@ -23,7 +28,7 @@ interface StagingActionsView {
 	readonly lists: StagingLists;
 	readonly conflicts: ConflictedFiles;
 	/** Told that an action takes a file off the list it was in. */
-	onadvance(path: string, from: StagingSection): void;
+	onadvance(path: FileKey, from: StagingSection): void;
 }
 
 /** What the panel does to its files. Each is busy from the press until the
@@ -43,7 +48,7 @@ export class StagingActions {
 		return this.#busy;
 	}
 
-	stageFile(path: string): Promise<void> {
+	stageFile(path: FileKey): Promise<void> {
 		return this.#change([path], STAGING, "Stage failed", async () => {
 			await safeInvoke("stage_file", {
 				path: this.repo,
@@ -54,7 +59,7 @@ export class StagingActions {
 		});
 	}
 
-	unstageFile(path: string): Promise<void> {
+	unstageFile(path: FileKey): Promise<void> {
 		return this.#change([path], UNSTAGING, "Unstage failed", async () => {
 			await safeInvoke("unstage_file", {
 				path: this.repo,
@@ -138,7 +143,7 @@ export class StagingActions {
 	}
 
 	async discardFolder(
-		directory: string,
+		directory: FileKey,
 		files: readonly FileStatus[],
 	): Promise<void> {
 		const { lists } = this.view;
@@ -196,7 +201,7 @@ export class StagingActions {
 	}
 
 	/** Stages one conflicted file as its working copy resolves it. */
-	resolveFile(path: string): Promise<void> {
+	resolveFile(path: FileKey): Promise<void> {
 		return this.#change([path], STAGING, "Stage failed", async () => {
 			const { conflicts, tree } = this.view;
 			if (!(await conflicts.markResolved([path], "Stage failed"))) return;
@@ -214,7 +219,7 @@ export class StagingActions {
 		);
 	}
 
-	async takeSide(path: string, side: MergeSide): Promise<void> {
+	async takeSide(path: FileKey, side: MergeSide): Promise<void> {
 		if (!(await this.view.conflicts.takeSide(path, side))) return;
 
 		this.view.onadvance(path, "conflicted");
@@ -222,7 +227,7 @@ export class StagingActions {
 	}
 
 	async #change(
-		paths: readonly string[],
+		paths: readonly FileKey[],
 		write: Write,
 		failure: string,
 		change: () => Promise<unknown>,
@@ -234,7 +239,7 @@ export class StagingActions {
 			reportWriteFailure(this.#connections, this.repo, write, e, failure);
 		}
 		await this.view.tree.refresh();
-		const done = new Set(paths);
+		const done = new Set<string>(paths);
 		this.#busy = new Set([...this.#busy].filter((path) => !done.has(path)));
 	}
 }

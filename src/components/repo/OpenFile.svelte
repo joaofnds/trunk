@@ -1,4 +1,5 @@
 <script lang="ts">
+import { pathKey } from "../../lib/files/file-status.js";
 import type { MergePicksStore } from "../../lib/merge/merge-picks.js";
 import type { RepoWorkspace } from "../../lib/repo/repo-workspace.svelte.js";
 import LazyView from "../LazyView.svelte";
@@ -77,9 +78,10 @@ function close() {
 				payloadStale={diffs.payloadStale}
 				superseded={diffs.superseded}
 				loadError={diffs.error}
-				onloadfullfile={(path) => diffs.fullFile(path)}
+				onloadfullfile={(path) => diffs.fullFile(pathKey(path))}
 				onretry={() => void diffs.retry()}
-				onstagingaction={(path, side) => staging.beginAction(path, side)}
+				onstagingaction={(path, side) =>
+					staging.beginAction(pathKey(path), side)}
 				onclose={close}
 				backLabel={review.open ? "Review" : null}
 				openAt={workspace.places.diffAt}

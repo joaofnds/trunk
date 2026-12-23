@@ -1,4 +1,5 @@
 <script lang="ts">
+import { pathKey } from "../../lib/files/file-status.js";
 import { inertWhile } from "../../lib/inert-while.js";
 import type { MergePicksStore } from "../../lib/merge/merge-picks.js";
 import type { OpenMessageEditor } from "../../lib/refs/branch-menu.js";
@@ -79,7 +80,7 @@ const { center, dirtyCounts, navigation, review, reviewJumps, signals } =
 							onJump={(thread) => reviewJumps.toThread(thread)}
 							onJumpToCommit={workspace.followCommit}
 							oncommentonfile={() => void workspace.finder.open("comment")}
-							onopenfile={workspace.files.current}
+							onopenfile={(path) => void workspace.files.current(pathKey(path))}
 							headBranch={workspace.headBranch ?? null}
 							{tabActive}
 							shown={center.showsReview}

@@ -1,5 +1,5 @@
 import type { FileDiff } from "../command-replies.js";
-import { fileKey } from "../files/file-status.js";
+import { type FileKey, fileKey } from "../files/file-status.js";
 import { CommitFiles, type FilesRead } from "../repo/commit-files.svelte.js";
 import type { FileHistories } from "./file-history.js";
 
@@ -8,7 +8,7 @@ import type { FileHistories } from "./file-history.js";
 export interface FileVersion {
 	readonly commit: string;
 	/** The file's path key in that commit. */
-	readonly path: string;
+	readonly path: FileKey;
 	readonly line: number | null;
 }
 
@@ -58,12 +58,13 @@ export class VersionOnShow {
 
 	/** The path of the file listed `step` places from the one shown, or null
 	 *  where the commit lists none there. */
-	fileBeside(step: 1 | -1): string | null {
+	fileBeside(step: 1 | -1): FileKey | null {
+		const version = this.#version;
 		const listed = this.#commitFiles.state;
-		if (listed?.status !== "ready") return null;
+		if (version === null || listed?.status !== "ready") return null;
 
 		const paths = listed.files.map(fileKey);
-		const shown = paths.indexOf(this.#version?.path ?? "");
+		const shown = paths.indexOf(version.path);
 		return paths[shown + step] ?? null;
 	}
 }

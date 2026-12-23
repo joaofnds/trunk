@@ -5,6 +5,7 @@ import type { DirectoryNode } from "../../lib/files/build-tree.js";
 import { FileListCursor } from "../../lib/files/file-list-cursor.svelte.js";
 import { FileListRows } from "../../lib/files/file-list-rows.svelte.js";
 import { FileListWindow } from "../../lib/files/file-list-window.svelte.js";
+import type { FileKey } from "../../lib/files/file-status.js";
 import {
 	type DirectoryExpansion,
 	FileTreeExpansion,
@@ -22,17 +23,17 @@ interface Props {
 	filterQuery?: string;
 	actionLabel: string;
 	loadingFiles?: ReadonlySet<string>;
-	onfileaction: (path: string) => void;
-	onfileclick?: (path: string) => void;
+	onfileaction: (path: FileKey) => void;
+	onfileclick?: (path: FileKey) => void;
 	onfilecontextmenu?: (
 		anchor: DOMRect | undefined,
-		path: string,
+		path: FileKey,
 		status: FileStatus,
 	) => void;
-	ondirectoryaction?: (dirPath: string) => void;
+	ondirectoryaction?: (dirPath: FileKey) => void;
 	ondirectorycontextmenu?: (
 		anchor: DOMRect | undefined,
-		dirPath: string,
+		dirPath: FileKey,
 	) => void;
 	selectedPath?: string | null;
 	/** path → review-comment count for this list's OID. Empty (default) hides

@@ -1,11 +1,11 @@
-import { displayPath } from "../files/file-status.js";
+import { displayPath, type FileKey } from "../files/file-status.js";
 import type { HistoryScope, LineSpan } from "./file-history.js";
 import type { FileHistoryVisit } from "./file-history-visit.svelte.js";
 import type { PressTarget } from "./history-press.svelte.js";
 
 /** What a history is called for: a file or a block of its lines. */
 interface Followed {
-	readonly path: string;
+	readonly path: FileKey;
 	readonly lines?: LineSpan;
 }
 

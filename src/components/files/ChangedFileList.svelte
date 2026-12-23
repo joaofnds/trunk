@@ -6,7 +6,7 @@ import type {
 	FileStatus,
 } from "../../lib/command-replies.js";
 import { showFilePathMenu } from "../../lib/files/file-menu.js";
-import { toFileStatusList } from "../../lib/files/file-status.js";
+import { type FileKey, toFileStatusList } from "../../lib/files/file-status.js";
 import { createPathFilter } from "../../lib/files/path-filter.js";
 import { filterShortcut } from "../../lib/filter-shortcut.js";
 import { plural } from "../../lib/plural.js";
@@ -31,7 +31,7 @@ let {
 	fileDiffs: FileDiff[];
 	stat: DiffStat | null;
 	selectedFile: string | null;
-	onfileselect: (path: string) => void;
+	onfileselect: (path: FileKey) => void;
 	treeViewEnabled: boolean;
 	ontreeviewtoggle?: () => void;
 	repoPath: string;
@@ -54,7 +54,7 @@ const matches = $derived(filterPaths(query));
 
 function showContextMenu(
 	anchor: DOMRect | undefined,
-	path: string,
+	path: FileKey,
 	file: FileStatus,
 ) {
 	void showFilePathMenu({

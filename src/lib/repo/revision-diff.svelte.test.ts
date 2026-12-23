@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { listedFile } from "../../__tests__/helpers/listed-file.js";
 import type { FileDiff } from "../command-replies.js";
+import { pathKey } from "../files/file-status.js";
 import { RevisionDiff } from "./revision-diff.svelte.js";
 
 const hunk = { contextLines: 3, ignoreWhitespace: false, showFullFile: false };
@@ -10,7 +11,7 @@ const head = {
 	source: () => "head",
 	files: () => [],
 };
-const slot = { source: "head", path: "app.ts" };
+const slot = { source: "head", path: pathKey("app.ts") };
 
 describe(RevisionDiff, () => {
 	it("reads the full file for a comment without replacing the shown hunk", async () => {
@@ -27,7 +28,7 @@ describe(RevisionDiff, () => {
 		});
 		diff.show(slot, { diff: file, options: hunk });
 
-		const comment = await diff.fullFile(file.path, hunk);
+		const comment = await diff.fullFile(slot.path, hunk);
 
 		expect(comment).toEqual(content);
 		expect(diff.shown).toEqual([file]);
@@ -40,10 +41,10 @@ describe(RevisionDiff, () => {
 		const current = { ...listedFile("app.ts"), new_size: 42 };
 		let reply = first.promise;
 		const diff = new RevisionDiff({ ...head, read: () => reply });
-		const older = diff.reload("app.ts", hunk);
+		const older = diff.reload(pathKey("app.ts"), hunk);
 
 		reply = Promise.resolve([current]);
-		await diff.reload("app.ts", full);
+		await diff.reload(pathKey("app.ts"), full);
 		first.resolve([listedFile("app.ts")]);
 		await older;
 
@@ -61,10 +62,10 @@ describe(RevisionDiff, () => {
 			read: () => reply,
 			onError: (error) => errors.push(error),
 		});
-		const stale = diff.reload("app.ts", hunk);
+		const stale = diff.reload(pathKey("app.ts"), hunk);
 		diff.close();
 		reply = latest.promise;
-		const reopened = diff.reload("app.ts", hunk);
+		const reopened = diff.reload(pathKey("app.ts"), hunk);
 
 		first.reject(new Error("first read failed"));
 		await stale;
@@ -84,7 +85,7 @@ describe(RevisionDiff, () => {
 			source: () => oid,
 			read: () => reply.promise,
 		});
-		const first = diff.reload("app.ts", hunk);
+		const first = diff.reload(pathKey("app.ts"), hunk);
 
 		oid = "second";
 		reply.reject(new Error("first failed"));
@@ -110,9 +111,9 @@ describe(RevisionDiff, () => {
 		const file = listedFile(slot.path);
 		const diff = new RevisionDiff({ ...head, read: () => pending.promise });
 		diff.show(slot, { diff: file, options: hunk });
-		const other = diff.reload("readme.md", hunk);
+		const other = diff.reload(pathKey("readme.md"), hunk);
 
-		diff.reuse(file.path, hunk);
+		diff.reuse(slot.path, hunk);
 		pending.reject(new Error("readme failed"));
 		await other;
 

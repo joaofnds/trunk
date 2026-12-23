@@ -20,6 +20,7 @@ import {
 	TIP,
 	visitFrom,
 } from "../../__tests__/helpers/retry-histories.js";
+import { pathKey } from "../files/file-status.js";
 import type { FileHistoryVisit } from "./file-history-visit.svelte.js";
 
 describe("the versions of a file's history", () => {
@@ -38,7 +39,7 @@ describe("the versions of a file's history", () => {
 
 			expect(visit.version).toEqual({
 				commit: MIDDLE.commit,
-				path: "src/retry.ts",
+				path: pathKey("src/retry.ts"),
 				line: null,
 			});
 			expect(visit.chosen).toBe(1);
@@ -202,7 +203,7 @@ describe("the versions of a file's history", () => {
 			await visit.press(pressTo(histories, RETRY));
 			await visit.show(NEWEST);
 
-			await visit.showFile("src/retry.test.ts");
+			await visit.showFile(pathKey("src/retry.test.ts"));
 
 			expect(histories.askedFiles).toEqual([TIP]);
 		});
@@ -255,11 +256,11 @@ describe("the versions of a file's history", () => {
 			await visit.press(pressTo(histories, RETRY));
 			await visit.show(NEWEST);
 
-			await visit.showFile("src/retry.test.ts");
+			await visit.showFile(pathKey("src/retry.test.ts"));
 
 			expect(visit.version).toEqual({
 				commit: TIP,
-				path: "src/retry.test.ts",
+				path: pathKey("src/retry.test.ts"),
 				line: null,
 			});
 		});
@@ -269,7 +270,7 @@ describe("the versions of a file's history", () => {
 			await visit.press(pressTo(histories, RETRY));
 			await visit.show(NEWEST);
 
-			await visit.showFile("src/retry.test.ts");
+			await visit.showFile(pathKey("src/retry.test.ts"));
 
 			expect(visit.file).toEqual(RETRY);
 			expect(visit.chosen).toBe(0);
@@ -279,7 +280,7 @@ describe("the versions of a file's history", () => {
 			const visit = visitFrom(histories, COMMIT_DIFF);
 			await visit.press(pressTo(histories, RETRY));
 			await visit.show(NEWEST);
-			await visit.showFile("src/retry.test.ts");
+			await visit.showFile(pathKey("src/retry.test.ts"));
 
 			await visit.older();
 
@@ -290,7 +291,7 @@ describe("the versions of a file's history", () => {
 			const visit = visitFrom(histories, COMMIT_DIFF);
 			await visit.press(pressTo(histories, RETRY));
 
-			await visit.showFile("src/retry.test.ts");
+			await visit.showFile(pathKey("src/retry.test.ts"));
 
 			expect(visit.version).toBeNull();
 		});
@@ -311,7 +312,7 @@ describe("the versions of a file's history", () => {
 			const visit = visitFrom(histories, COMMIT_DIFF);
 			await visit.press(pressTo(histories, RETRY));
 			await visit.show(NEWEST);
-			await visit.showFile("src/retry.test.ts");
+			await visit.showFile(pathKey("src/retry.test.ts"));
 
 			await visit.nextFile();
 
@@ -334,7 +335,7 @@ describe("the versions of a file's history", () => {
 			const visit = visitFrom(histories, COMMIT_DIFF);
 			await visit.press(pressTo(histories, RETRY));
 			await visit.show(NEWEST);
-			await visit.showFile("docs/retry.md");
+			await visit.showFile(pathKey("docs/retry.md"));
 
 			await visit.previousFile();
 
@@ -347,7 +348,7 @@ describe("the versions of a file's history", () => {
 			const visit = visitFrom(histories, COMMIT_DIFF);
 			await visit.press(pressTo(histories, RETRY));
 			await visit.show(NEWEST);
-			await visit.showFile("src/retry.test.ts");
+			await visit.showFile(pathKey("src/retry.test.ts"));
 			return visit;
 		}
 
@@ -367,7 +368,7 @@ describe("the versions of a file's history", () => {
 
 			expect(visit.version).toEqual({
 				commit: TIP,
-				path: "src/retry.test.ts",
+				path: pathKey("src/retry.test.ts"),
 				line: null,
 			});
 			expect(visit.chosen).toBe(0);
@@ -378,12 +379,12 @@ describe("the versions of a file's history", () => {
 			await visit.press(pressTo(histories, RETRY));
 			await visit.show(NEWEST);
 
-			await visit.followFile("src/retry.test.ts");
+			await visit.followFile(pathKey("src/retry.test.ts"));
 
 			expect(visit.file).toEqual(RETRY_TEST);
 			expect(visit.version).toEqual({
 				commit: TIP,
-				path: "src/retry.test.ts",
+				path: pathKey("src/retry.test.ts"),
 				line: null,
 			});
 		});
@@ -432,7 +433,7 @@ describe("the versions of a file's history", () => {
 			await visit.press(pressTo(histories, RETRY));
 			await visit.show(NEWEST);
 
-			await visit.showFile("src/retry.test.ts");
+			await visit.showFile(pathKey("src/retry.test.ts"));
 
 			expect(visit.showsListedFile).toBe(false);
 		});
@@ -441,7 +442,7 @@ describe("the versions of a file's history", () => {
 			const visit = visitFrom(histories, COMMIT_DIFF);
 			await visit.press(pressTo(histories, RETRY));
 			await visit.show(NEWEST);
-			await visit.showFile("src/retry.test.ts");
+			await visit.showFile(pathKey("src/retry.test.ts"));
 			histories.hold();
 
 			void visit.follow();

@@ -2,6 +2,7 @@ import { render } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import DirectoryRow from "../../components/files/DirectoryRow.svelte";
 import type { DirectoryNode } from "../../lib/files/build-tree.js";
+import { pathKey } from "../../lib/files/file-status.js";
 import { makeFile } from "./factories.js";
 
 /** A directory holding `count` files. */
@@ -9,11 +10,11 @@ export function directoryOf(count: number, name = "src"): DirectoryNode {
 	return {
 		type: "directory",
 		name,
-		path: name,
+		path: pathKey(name),
 		children: Array.from({ length: count }, (_, i) => ({
 			type: "file",
 			name: `file${i}.ts`,
-			path: `${name}/file${i}.ts`,
+			path: pathKey(`${name}/file${i}.ts`),
 			file: makeFile(`${name}/file${i}.ts`),
 		})),
 	};

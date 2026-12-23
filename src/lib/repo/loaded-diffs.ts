@@ -1,6 +1,6 @@
 import type { DiffRequestOptions } from "../command-arguments.js";
 import type { FileDiff } from "../command-replies.js";
-import { fileKey } from "../files/file-status.js";
+import { type FileKey, fileKey } from "../files/file-status.js";
 import type { ContentMode } from "../types.js";
 
 /** A completed request, even when the file has no changes at this source. */
@@ -22,7 +22,7 @@ export interface LoadedDiffs<Source> {
 /** A file in the list read for `source`. */
 export interface DiffSlot<Source> {
 	readonly source: Source | null;
-	readonly path: string;
+	readonly path: FileKey;
 }
 
 export function noLoadedDiffs<Source>(): LoadedDiffs<Source> {

@@ -3,20 +3,21 @@ import {
 	aLineAuthor,
 	FakeLineAuthors,
 } from "../../__tests__/helpers/fake-line-authors.js";
+import { pathKey } from "../files/file-status.js";
 import type { ShownLines } from "../files/shown-file.js";
 import type { Credits } from "./line-author.js";
 import { RememberedLineAuthors } from "./remembered-line-authors.js";
 
 const LINES: ShownLines = {
 	side: { type: "commit", oid: "c0ffee0000000000000000000000000000000000" },
-	path: "src/backoff.ts",
+	path: pathKey("src/backoff.ts"),
 	lines: { first: 12, last: 12 },
 	shownId: null,
 	ignoreWhitespace: false,
 };
 
 function linesOf(path: string): ShownLines {
-	return { ...LINES, path };
+	return { ...LINES, path: pathKey(path) };
 }
 
 describe(RememberedLineAuthors, () => {

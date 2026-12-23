@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { listedFile } from "../../__tests__/helpers/listed-file.js";
-import { fileKey } from "../files/file-status.js";
+import { fileKey, pathKey } from "../files/file-status.js";
 import { resolveDiffTarget } from "./diff-in-view.js";
 
 describe("resolveDiffTarget", () => {
 	it("keeps the remembered path when the new commit touches it", () => {
 		const result = resolveDiffTarget(
-			"b.ts",
+			pathKey("b.ts"),
 			[listedFile("a.ts"), listedFile("b.ts")],
 			false,
 		);
@@ -16,7 +16,7 @@ describe("resolveDiffTarget", () => {
 
 	it("falls back to the first path in list order when the remembered path is absent", () => {
 		const result = resolveDiffTarget(
-			"missing.ts",
+			pathKey("missing.ts"),
 			[listedFile("a.ts"), listedFile("b.ts")],
 			false,
 		);
@@ -28,7 +28,7 @@ describe("resolveDiffTarget", () => {
 		// Tree order sorts directories before files, so "src/a.ts" sorts ahead
 		// of "b.ts" even though list order has "b.ts" first.
 		const result = resolveDiffTarget(
-			"missing.ts",
+			pathKey("missing.ts"),
 			[listedFile("b.ts"), listedFile("src/a.ts")],
 			true,
 		);
@@ -65,7 +65,7 @@ describe("resolveDiffTarget", () => {
 	});
 
 	it("returns empty for a commit with no files", () => {
-		const result = resolveDiffTarget("b.ts", [], false);
+		const result = resolveDiffTarget(pathKey("b.ts"), [], false);
 
 		expect(result).toEqual({ kind: "empty" });
 	});

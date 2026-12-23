@@ -40,7 +40,7 @@ describe("GitFileHistories", () => {
 		host.seedResponse("file_history", pageOf({}, true));
 
 		const page = await new GitFileHistories("/repo").pageOf(
-			{ commit: TIP, path: "src/retry.ts" },
+			{ commit: TIP, path: pathKey("src/retry.ts") },
 			0,
 		);
 
@@ -64,7 +64,7 @@ describe("GitFileHistories", () => {
 		host.seedResponse("file_history", pageOf({}));
 
 		await new GitFileHistories("/repo").pageOf(
-			{ commit: TIP, path: "src/retry.ts" },
+			{ commit: TIP, path: pathKey("src/retry.ts") },
 			100,
 		);
 
@@ -85,13 +85,13 @@ describe("GitFileHistories", () => {
 		);
 
 		const page = await new GitFileHistories("/repo").pageOf(
-			{ commit: TIP, path: "src/retry.ts" },
+			{ commit: TIP, path: pathKey("src/retry.ts") },
 			0,
 		);
 
 		expect(page.changes[0]?.change).toEqual({
 			kind: "renamed",
-			oldPath: "src/backoff.ts",
+			oldPath: pathKey("src/backoff.ts"),
 			edited: false,
 		});
 	});
@@ -126,7 +126,7 @@ describe("GitFileHistories", () => {
 			);
 
 			const page = await new GitFileHistories("/repo").pageOf(
-				{ commit: TIP, path: "src/retry.ts" },
+				{ commit: TIP, path: pathKey("src/retry.ts") },
 				0,
 			);
 
@@ -144,7 +144,7 @@ describe("GitFileHistories", () => {
 	describe("for a range of the file's lines", () => {
 		const LINES = {
 			commit: TIP,
-			path: "src/retry.ts",
+			path: pathKey("src/retry.ts"),
 			lines: { first: 12, last: 30 },
 		};
 
@@ -193,7 +193,7 @@ describe("GitFileHistories", () => {
 
 	describe("hunksBetween", () => {
 		const BASE = "decade0000000000000000000000000000000000";
-		const FILE = { commit: CHANGED, path: "src/backoff.ts" };
+		const FILE = { commit: CHANGED, path: pathKey("src/backoff.ts") };
 
 		it("asks git for the file's change from the base with no context lines", async () => {
 			host.seedResponse("diff_compare_file", []);
@@ -242,7 +242,7 @@ describe("GitFileHistories", () => {
 	describe("press", () => {
 		const SHOWN = {
 			side: { type: "workingTree" },
-			path: "src/retry.ts",
+			path: pathKey("src/retry.ts"),
 			lines: { first: 3, last: 5 },
 			shownId: "abc0000000000000000000000000000000000000",
 			ignoreWhitespace: true,
@@ -327,7 +327,10 @@ describe("GitFileHistories", () => {
 	});
 
 	describe("fileStarts", () => {
-		const SHOWN = { side: { type: "index" }, path: "src/retry.ts" } as const;
+		const SHOWN = {
+			side: { type: "index" },
+			path: pathKey("src/retry.ts"),
+		} as const;
 
 		it("asks where the history of the file the side shows starts", async () => {
 			host.seedResponse("file_history_starts", []);
@@ -375,15 +378,15 @@ describe("changeEvent", () => {
 		[{ kind: "mode_changed" }, "Mode changed"],
 		[{ kind: "type_changed" }, "Type changed"],
 		[
-			{ kind: "renamed", oldPath: "src/backoff.ts", edited: false },
+			{ kind: "renamed", oldPath: pathKey("src/backoff.ts"), edited: false },
 			"Renamed from src/backoff.ts",
 		],
 		[
-			{ kind: "renamed", oldPath: "src/backoff.ts", edited: true },
+			{ kind: "renamed", oldPath: pathKey("src/backoff.ts"), edited: true },
 			"Renamed from src/backoff.ts, and edited",
 		],
 		[
-			{ kind: "copied", oldPath: "src/backoff.ts", edited: false },
+			{ kind: "copied", oldPath: pathKey("src/backoff.ts"), edited: false },
 			"Copied from src/backoff.ts",
 		],
 		[

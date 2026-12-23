@@ -17,6 +17,7 @@ import {
 	showCommitDiff,
 } from "../../__tests__/helpers/shown-diff.js";
 import type { CommitDetail, FileDiff } from "../../lib/command-replies.js";
+import { pathKey } from "../../lib/files/file-status.js";
 import type { ShownFile } from "../../lib/files/shown-file.js";
 import type { PressTarget } from "../../lib/history/history-press.svelte.js";
 
@@ -83,7 +84,7 @@ describe("DiffPanel line history of selected lines", () => {
 			kind: "lines",
 			shown: {
 				side,
-				path: "src/main.ts",
+				path: pathKey("src/main.ts"),
 				lines: { first, last },
 				shownId: null,
 				ignoreWhitespace: false,
@@ -351,7 +352,7 @@ describe("DiffPanel file history from the toolbar", () => {
 
 	function renderCommit(overrides: Record<string, unknown> = {}) {
 		return showCommitDiff({
-			selectedPath: "src/main.ts",
+			selectedPath: pathKey("src/main.ts"),
 			...overrides,
 		});
 	}

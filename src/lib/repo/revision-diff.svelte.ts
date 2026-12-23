@@ -1,7 +1,7 @@
 import type { DiffRequestOptions } from "../command-arguments.js";
 import type { FileDiff } from "../command-replies.js";
 import { errorMessage } from "../error-report.js";
-import { fileKey } from "../files/file-status.js";
+import { type FileKey, fileKey } from "../files/file-status.js";
 import { sameData } from "../same-data.js";
 import {
 	type LoadedDiff,
@@ -14,7 +14,7 @@ import {
 
 interface RevisionFile<Source> {
 	readonly source: Source;
-	readonly path: string;
+	readonly path: FileKey;
 }
 
 export interface RevisionFileRequest<Source> extends RevisionFile<Source> {
@@ -32,7 +32,7 @@ interface RevisionView<Source> {
 
 export class RevisionDiff<Source> {
 	#loaded = $state.raw(noLoadedDiffs<Source>());
-	#path = $state<string | null>(null);
+	#path = $state<FileKey | null>(null);
 	#loading = $state(false);
 	#error = $state<string | null>(null);
 	#generation = 0;
@@ -69,7 +69,7 @@ export class RevisionDiff<Source> {
 		});
 	}
 
-	#select(path: string | null) {
+	#select(path: FileKey | null) {
 		this.#generation++;
 		this.#path = path;
 		this.#loading = false;
@@ -86,13 +86,13 @@ export class RevisionDiff<Source> {
 		this.#loaded = noLoadedDiffs();
 	}
 
-	async open(path: string, options: DiffRequestOptions) {
+	async open(path: FileKey, options: DiffRequestOptions) {
 		if (this.#path === path || this.reuse(path, options)) return;
 
 		await this.reload(path, options);
 	}
 
-	reuse(path: string, options: DiffRequestOptions) {
+	reuse(path: FileKey, options: DiffRequestOptions) {
 		const loaded = loadedDiffFor(this.#loaded, {
 			source: this.view.source(),
 			path,
@@ -126,7 +126,7 @@ export class RevisionDiff<Source> {
 			generation === this.#generation && repository === this.view.repository();
 	}
 
-	#request(path: string, options: DiffRequestOptions) {
+	#request(path: FileKey, options: DiffRequestOptions) {
 		const repository = this.view.repository();
 		const source = this.view.source();
 		if (!repository || !source) return null;
@@ -155,7 +155,7 @@ export class RevisionDiff<Source> {
 		await this.reload(path, options);
 	}
 
-	async fullFile(path: string, options: DiffRequestOptions) {
+	async fullFile(path: FileKey, options: DiffRequestOptions) {
 		if (path !== this.#path) return null;
 
 		const read = this.#request(path, { ...options, showFullFile: true });
@@ -168,7 +168,7 @@ export class RevisionDiff<Source> {
 		);
 	}
 
-	async reload(path: string, options: DiffRequestOptions) {
+	async reload(path: FileKey, options: DiffRequestOptions) {
 		this.#select(path);
 		const read = this.#request(path, options);
 		if (!read) return;
@@ -196,7 +196,7 @@ export class RevisionDiff<Source> {
 
 export async function fileFromCurrentRead(
 	request: Promise<FileDiff[]>,
-	filePath: string,
+	filePath: FileKey,
 	requestIsCurrent: () => boolean,
 ): Promise<FileDiff | null> {
 	try {

@@ -10,11 +10,11 @@ import { GitFileVersions, VersionRead } from "./file-version.svelte.js";
 
 const RETRY = {
 	commit: "c0ffee0000000000000000000000000000000000",
-	path: "src/retry.ts",
+	path: pathKey("src/retry.ts"),
 };
 const BACKOFF = {
 	commit: "decade0000000000000000000000000000000000",
-	path: "src/backoff.ts",
+	path: pathKey("src/backoff.ts"),
 };
 const FULL: DiffRequestOptions = {
 	contextLines: 3,

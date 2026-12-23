@@ -7,12 +7,12 @@ import type {
 } from "../command-replies.js";
 import type { DiffSides } from "../diff/diff-sides.js";
 import type { LineSpan } from "../history/file-history.js";
-import { fileKey, pathKey } from "./file-status.js";
+import { type FileKey, fileKey, pathKey } from "./file-status.js";
 
 /** The file one side of a view shows, by its path key there. */
 export interface ShownFile {
 	readonly side: Exclude<RevSpec, { type: "empty" }>;
-	readonly path: string;
+	readonly path: FileKey;
 }
 
 /** A run of the lines one side of a view shows, with what the view drew them
@@ -39,7 +39,7 @@ export interface CreditedLine {
 	/** The version that side shows. */
 	readonly rev: Exclude<RevSpec, { type: "empty" }>;
 	/** The file's path key on that side. */
-	readonly path: string;
+	readonly path: FileKey;
 	/** The id of the version the diff drew on that side, where it knows it. */
 	readonly shownId: string | null;
 	readonly line: number;
@@ -128,7 +128,7 @@ export function shownFileOf(
 }
 
 /** The path key `file` has on `side`. */
-function keyOn(file: ChangedFile, side: LineSide): string {
+function keyOn(file: ChangedFile, side: LineSide): FileKey {
 	if (side === "old" && file.old_path !== null)
 		return pathKey(file.old_path, file.old_path_bytes);
 
@@ -178,6 +178,6 @@ function spanAt(credited: CreditedLine, ignoreWhitespace: boolean): ShownLines {
 }
 
 /** The key of the version of the file at `path` that `rev` holds. */
-export function versionKey(rev: ShownLines["side"], path: string): string {
+export function versionKey(rev: ShownLines["side"], path: FileKey): string {
 	return JSON.stringify([rev, path]);
 }

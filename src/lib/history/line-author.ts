@@ -7,7 +7,12 @@ import type {
 	OriginRefusal,
 	UncommittedChangeKind,
 } from "../command-replies.js";
-import { displayPath, gitPathArgument, pathKey } from "../files/file-status.js";
+import {
+	displayPath,
+	type FileKey,
+	gitPathArgument,
+	pathKey,
+} from "../files/file-status.js";
 import type { ShownLines } from "../files/shown-file.js";
 import { isTrunkError, safeInvoke } from "../invoke.js";
 import { exactLabel, relativeLabel } from "../relative-time.js";
@@ -23,7 +28,7 @@ export interface LineAuthor {
 	/** The author date, in seconds since the epoch. */
 	readonly time: number;
 	/** The path key the file had in that commit. */
-	readonly sourcePath: string;
+	readonly sourcePath: FileKey;
 	readonly sourceLine: number;
 	readonly credit: Credit;
 	/** History ends at this commit, as at a shallow clone's edge, so the line may

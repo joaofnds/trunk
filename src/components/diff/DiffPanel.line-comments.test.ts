@@ -17,6 +17,7 @@ import {
 	showDiff,
 } from "../../__tests__/helpers/shown-diff.js";
 import type { FileDiff } from "../../lib/command-replies.js";
+import { pathKey } from "../../lib/files/file-status.js";
 
 let host: RepositoryReadHost;
 
@@ -100,7 +101,7 @@ describe("DiffPanel comments on lines", () => {
 			commitDetail: mergeCommit,
 			diffKind: "commit",
 			repoPath: "/repo",
-			selectedPath: "src/main.ts",
+			selectedPath: pathKey("src/main.ts"),
 			contentMode: "full",
 		});
 
@@ -217,7 +218,7 @@ describe("DiffPanel comments on lines", () => {
 		await showDiff({
 			diffKind: "unstaged",
 			repoPath: "/test/repo",
-			selectedPath: "src/main.ts",
+			selectedPath: pathKey("src/main.ts"),
 			contentMode: "full",
 		});
 		await fireEvent.click(fullFileGutterOf("const x = 2;"));
@@ -239,7 +240,7 @@ describe("DiffPanel comments on lines", () => {
 		await showDiff({
 			diffKind: "unstaged",
 			repoPath: "/test/repo",
-			selectedPath: "src/main.ts",
+			selectedPath: pathKey("src/main.ts"),
 			contentMode: "full",
 		});
 

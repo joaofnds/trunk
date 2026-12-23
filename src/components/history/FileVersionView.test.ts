@@ -14,25 +14,28 @@ import { restoreLayout, stubLayout } from "../../__tests__/helpers/layout-stub";
 import { pressTo } from "../../__tests__/helpers/press-to.js";
 import type { DiffLine } from "../../lib/command-replies.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
+import { pathKey } from "../../lib/files/file-status.js";
 import { FileHistoryVisit } from "../../lib/history/file-history-visit.svelte.js";
 import { VersionRead } from "../../lib/history/file-version.svelte.js";
 import FileVersionView from "./FileVersionView.svelte";
 
 const COMMIT = "7ab1e00000000000000000000000000000000000";
-const TABLE = { commit: COMMIT, path: "src/table.ts" };
+const TABLE = { commit: COMMIT, path: pathKey("src/table.ts") };
 
 const TIP = "c0ffee0000000000000000000000000000000000";
-const RETRY = { commit: TIP, path: "src/retry.ts" };
-const RETRY_TEST = { commit: TIP, path: "src/retry.test.ts" };
+const RETRY = { commit: TIP, path: pathKey("src/retry.ts") };
+const RETRY_TEST = { commit: TIP, path: pathKey("src/retry.test.ts") };
 
 /** A visit reading the version of src/retry.ts at TIP, a commit that also
  *  changed its test. */
 async function readingTheImplementation() {
 	const histories = new FakeFileHistories();
 	histories.seed(RETRY, [aFileChange(TIP)]);
-	histories.seed(RETRY_TEST, [aFileChange(TIP, { path: RETRY_TEST.path })]);
+	histories.seed(RETRY_TEST, [
+		aFileChange(TIP, { path: pathKey(RETRY_TEST.path) }),
+	]);
 	histories.seedStarts(
-		{ side: { type: "commit", oid: TIP }, path: RETRY_TEST.path },
+		{ side: { type: "commit", oid: TIP }, path: pathKey(RETRY_TEST.path) },
 		[{ ...RETRY_TEST, change: TIP }],
 	);
 	histories.seedFiles(TIP, [
@@ -112,7 +115,7 @@ describe("FileVersionView", () => {
 			{
 				...aLineAuthor("Bo Chen"),
 				commit: COMMIT,
-				sourcePath: TABLE.path,
+				sourcePath: pathKey(TABLE.path),
 				sourceLine: 3003,
 			},
 			{ side: { type: "commit", oid: COMMIT }, path: TABLE.path },

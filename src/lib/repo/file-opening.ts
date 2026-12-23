@@ -1,3 +1,4 @@
+import { type FileKey, pathKey } from "../files/file-status.js";
 import type { ReviewComposerTarget } from "../review/review-composer.svelte.js";
 import type { ReviewSessionManager } from "../review/review-session.svelte.js";
 import type { StagingSelection } from "../staging/staging-selection.svelte.js";
@@ -24,7 +25,7 @@ export class FileOpening {
 	constructor(private readonly view: FileOpeningView) {}
 
 	/** Opens `path` as the working tree holds it. */
-	readonly current = async (path: string): Promise<void> => {
+	readonly current = async (path: FileKey): Promise<void> => {
 		const { navigation, session } = this.view;
 		navigation.cancelPress();
 		this.view.onopencurrent();
@@ -77,13 +78,14 @@ export class FileOpening {
 		if (context !== "normal" || !filePath)
 			throw new Error("The saved comment view cannot be restored.");
 
+		const path = pathKey(filePath);
 		if (kind === "commit" && commitOid) {
 			await this.view.navigation.select(commitOid);
-			await this.view.commit.openFile(filePath);
+			await this.view.commit.openFile(path);
 		} else if (kind === "staged" || kind === "unstaged") {
-			await this.view.staging.open(filePath, kind);
+			await this.view.staging.open(path, kind);
 		} else {
-			await this.current(filePath);
+			await this.current(path);
 		}
 	};
 

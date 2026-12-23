@@ -1,6 +1,6 @@
 import type { CommitDetail, FileDiff } from "../command-replies.js";
 import { type DiffSides, sidesOf } from "../diff/diff-sides.js";
-import { displayPath, fileKey } from "../files/file-status.js";
+import { displayPath, type FileKey, fileKey } from "../files/file-status.js";
 import { shownFileOf } from "../files/shown-file.js";
 import type { PanelDiffKind } from "../review/comment-matching.js";
 
@@ -14,7 +14,7 @@ interface ShownDiffView {
 	/** The files as they were loaded. */
 	files(): readonly FileDiff[];
 	/** The key of the file on show, or null when the diff shows several. */
-	selectedKey(): string | null;
+	selectedKey(): FileKey | null;
 }
 
 /** What a diff panel shows: the versions compared, and the file it is open at.

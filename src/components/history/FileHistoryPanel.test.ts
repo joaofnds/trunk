@@ -17,6 +17,7 @@ import {
 	recordReveals,
 	restoreReveals,
 } from "../../__tests__/helpers/reveal-recorder.js";
+import { pathKey } from "../../lib/files/file-status.js";
 import type { ShownFile } from "../../lib/files/shown-file.js";
 import type { FileHistoryVisit } from "../../lib/history/file-history-visit.svelte.js";
 
@@ -24,11 +25,15 @@ const NEWEST = aFileChange(TIP, { summary: "Retry with jitter" });
 const RENAME = aFileChange("5eed000000000000000000000000000000000000", {
 	summary: "Name the module for what it does",
 	authorName: "Bo Chen",
-	change: { kind: "renamed", oldPath: "src/backoff.ts", edited: false },
+	change: {
+		kind: "renamed",
+		oldPath: pathKey("src/backoff.ts"),
+		edited: false,
+	},
 });
 const OLDEST = aFileChange("decade0000000000000000000000000000000000", {
 	summary: "Back off before retrying",
-	path: "src/backoff.ts",
+	path: pathKey("src/backoff.ts"),
 	change: { kind: "added" },
 });
 
@@ -362,12 +367,14 @@ describe("FileHistoryPanel", () => {
 	});
 
 	describe("a history followed from another file", () => {
-		const RETRY_TEST = { commit: TIP, path: "src/retry.test.ts" };
+		const RETRY_TEST = { commit: TIP, path: pathKey("src/retry.test.ts") };
 
 		beforeEach(() => {
-			histories.seed(RETRY_TEST, [aFileChange(TIP, { path: RETRY_TEST.path })]);
+			histories.seed(RETRY_TEST, [
+				aFileChange(TIP, { path: pathKey(RETRY_TEST.path) }),
+			]);
 			histories.seedStarts(
-				{ side: { type: "commit", oid: TIP }, path: RETRY_TEST.path },
+				{ side: { type: "commit", oid: TIP }, path: pathKey(RETRY_TEST.path) },
 				[{ ...RETRY_TEST, change: TIP }],
 			);
 			histories.seedFiles(TIP, [

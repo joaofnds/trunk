@@ -2,6 +2,7 @@
 import type { Snippet } from "svelte";
 import type { FileStatus, ReviewSnapshots } from "../../lib/command-replies.js";
 import { buildTree } from "../../lib/files/build-tree.js";
+import type { FileKey } from "../../lib/files/file-status.js";
 import {
 	type DirectoryExpansion,
 	describeExpansion,
@@ -45,8 +46,8 @@ interface Props {
 	menus: StagingMenus;
 	commentTallies: TallyMap;
 	snapshots: ReviewSnapshots;
-	onselect: (path: string, section: StagingSection) => void;
-	onfile: (path: string) => void;
+	onselect: (path: FileKey, section: StagingSection) => void;
+	onfile: (path: FileKey) => void;
 	onfolder: (files: FileStatus[]) => void;
 	/** The actions on every file the filter leaves, drawn while it leaves any. */
 	actions: Snippet<[count: number]>;

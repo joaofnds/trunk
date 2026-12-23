@@ -2,6 +2,7 @@ import { untrack } from "svelte";
 import type { DiffRequestOptions } from "../command-arguments.js";
 import { resolveDiffTarget } from "../diff/diff-in-view.js";
 import { reportErrorToast } from "../error-report.js";
+import type { FileKey } from "../files/file-status.js";
 import { isTrunkError } from "../invoke.js";
 import {
 	failedForNoConnection,
@@ -48,7 +49,7 @@ interface CommitSelectionView<DetailPanel> {
 	/** Told that a newly read commit is about to replace what is on show. */
 	readonly onland: () => void;
 	/** Told that `path` of the commit is about to open. */
-	readonly onopenfile: (path: string) => void;
+	readonly onopenfile: (path: FileKey) => void;
 }
 
 /**
@@ -69,7 +70,7 @@ export class CommitSelection<DetailPanel> {
 	// What draws the details. A press reads it along with them, so the pane has
 	// one thing to wait for and one sign to wait behind.
 	#DetailPanel = $state.raw<DetailPanel | null>(null);
-	#fileInView = $state<string | null>(null);
+	#fileInView = $state<FileKey | null>(null);
 	#empty = $state(false);
 	// Presses on the same commit share its read. The last press chooses what to
 	// open, including when the read resumes after a disconnect.
@@ -184,7 +185,7 @@ export class CommitSelection<DetailPanel> {
 		this.diff.reset();
 	}
 
-	async openFile(path: string) {
+	async openFile(path: FileKey) {
 		this.view.onopenfile(path);
 		this.#empty = false;
 		this.#fileInView = path;
@@ -200,7 +201,7 @@ export class CommitSelection<DetailPanel> {
 		this.#empty = false;
 	}
 
-	async #readFile(path: string, options: DiffRequestOptions) {
+	async #readFile(path: FileKey, options: DiffRequestOptions) {
 		await span("diff.openCommitFile", async (observation) => {
 			observation.attr("path", path);
 			const loaded = await this.diff.reload(path, options);
@@ -302,7 +303,7 @@ export class CommitSelection<DetailPanel> {
 	async #readAhead(
 		repository: string,
 		source: string,
-		path: string,
+		path: FileKey,
 	): Promise<LoadedDiff | null> {
 		const options = this.view.options();
 		try {

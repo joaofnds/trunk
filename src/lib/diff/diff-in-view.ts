@@ -1,8 +1,12 @@
 import type { FileDiff } from "../command-replies.js";
 import { buildTree } from "../files/build-tree.js";
-import { fileKey, toFileStatusList } from "../files/file-status.js";
+import {
+	type FileKey,
+	fileKey,
+	toFileStatusList,
+} from "../files/file-status.js";
 
-export type DiffTarget = { kind: "file"; path: string } | { kind: "empty" };
+export type DiffTarget = { kind: "file"; path: FileKey } | { kind: "empty" };
 
 /**
  * Decide which file (if any) diff-in-view navigation should land on for a
@@ -10,7 +14,7 @@ export type DiffTarget = { kind: "file"; path: string } | { kind: "empty" };
  * it, else the first file in the visible display order.
  */
 export function resolveDiffTarget(
-	remembered: string | null,
+	remembered: FileKey | null,
 	files: FileDiff[],
 	treeViewEnabled: boolean,
 ): DiffTarget {

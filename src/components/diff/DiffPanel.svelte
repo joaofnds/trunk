@@ -23,6 +23,7 @@ import { LineSelection } from "../../lib/diff/line-selection.svelte.js";
 import { SourceJump } from "../../lib/diff/source-jump.svelte.js";
 import { UnfoldedDiff } from "../../lib/diff/unfolded-diff.svelte.js";
 import { reportErrorToast } from "../../lib/error-report.js";
+import type { FileKey } from "../../lib/files/file-status.js";
 import type { ShownFile } from "../../lib/files/shown-file.js";
 import { findScope } from "../../lib/find-scope.js";
 import { DiffAuthors } from "../../lib/history/diff-authors.svelte.js";
@@ -69,7 +70,7 @@ interface Props {
 	commitDetail: CommitDetail | null;
 	/** What a comparison starts from, undefined outside one. */
 	compareBaseOid?: string | null;
-	selectedPath?: string | null;
+	selectedPath?: FileKey | null;
 	/** Where another file or commit opens, in place of its top. */
 	openAt?: ReadingAnchor | null;
 	onclose: () => void;

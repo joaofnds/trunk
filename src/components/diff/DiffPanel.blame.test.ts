@@ -41,6 +41,7 @@ import {
 } from "../../__tests__/helpers/text-layout.js";
 import type { CommitDetail, FileDiff } from "../../lib/command-replies.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
+import { pathKey } from "../../lib/files/file-status.js";
 import type { FileAtCommit } from "../../lib/history/file-history.js";
 import type { TrunkError } from "../../lib/invoke.js";
 
@@ -422,7 +423,7 @@ describe("DiffPanel blame of a commit", () => {
 		await fireEvent.click(screen.getByRole("button", { name: BLAME }));
 		await screen.findAllByRole("button", { name: RUN });
 
-		await rerender({ selectedPath: "src/other.ts" });
+		await rerender({ selectedPath: pathKey("src/other.ts") });
 
 		expect(screen.getByRole("button", { name: BLAME })).toHaveAttribute(
 			"aria-pressed",

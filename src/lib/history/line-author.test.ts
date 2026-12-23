@@ -29,7 +29,7 @@ const PLAIN: Detection = {
 const GIT_OPTIONS: BlameOptions = { ignoreLists: "applied", detection: PLAIN };
 const SPAN: ShownLines = {
 	side: AT_SHOWN,
-	path: "src/backoff.ts",
+	path: pathKey("src/backoff.ts"),
 	lines: { first: 12, last: 12 },
 	shownId: null,
 	ignoreWhitespace: false,
@@ -115,7 +115,7 @@ describe("GitLineAuthors", () => {
 
 		await creditsOf({
 			side: { type: "workingTree" },
-			path: "src/backoff.ts",
+			path: pathKey("src/backoff.ts"),
 			lines: { first: 3, last: 5 },
 			shownId: "1d00000000000000000000000000000000000000",
 			ignoreWhitespace: true,
@@ -414,7 +414,7 @@ function anAuthor(overrides: Partial<LineAuthor> = {}): LineAuthor {
 		summary: "Back off before retrying",
 		name: "Ana Lima",
 		time: 1_765_000_000,
-		sourcePath: "src/retry.ts",
+		sourcePath: pathKey("src/retry.ts"),
 		sourceLine: 9,
 		credit: "changed",
 		boundary: false,

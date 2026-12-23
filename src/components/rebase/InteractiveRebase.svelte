@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { ComponentProps } from "svelte";
 import type { DiffRequestOptions } from "../../lib/command-arguments.js";
+import { pathKey } from "../../lib/files/file-status.js";
 import { inertWhile } from "../../lib/inert-while.js";
 import type { RebasePreview } from "../../lib/rebase/rebase-preview.svelte.js";
 import type { DrawnPane } from "../../lib/repo/side-panes.svelte.js";
@@ -118,7 +119,8 @@ export function findTarget(): Searchable | null {
 							payloadStale={!diff.error &&
 								diff.mode !== diffContext.contentMode}
 							loadError={diff.error}
-							onloadfullfile={(path) => diff.fullFile(path, diffOptions())}
+							onloadfullfile={(path) =>
+								diff.fullFile(pathKey(path), diffOptions())}
 							onretry={() => void diff.reload(file, diffOptions())}
 							onclose={() => diff.close()}
 						/>

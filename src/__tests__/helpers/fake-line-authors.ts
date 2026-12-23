@@ -1,5 +1,6 @@
 import type { RevSpec } from "../../lib/command-arguments.js";
 import type { OriginRefusal } from "../../lib/command-replies.js";
+import { pathKey } from "../../lib/files/file-status.js";
 import type { ShownLines } from "../../lib/files/shown-file.js";
 import type { FileAtCommit } from "../../lib/history/file-history.js";
 import {
@@ -104,7 +105,7 @@ export function aLineAuthor(
 		summary: "Back off before retrying",
 		name,
 		time: 1_765_000_000,
-		sourcePath: "src/backoff.ts",
+		sourcePath: pathKey("src/backoff.ts"),
 		sourceLine: 12,
 		credit: "changed",
 		boundary: false,

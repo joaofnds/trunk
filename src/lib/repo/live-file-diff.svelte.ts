@@ -2,6 +2,7 @@ import { CoalescedTask } from "../coalesced-task.js";
 import type { DiffRequestOptions } from "../command-arguments.js";
 import type { FileDiff } from "../command-replies.js";
 import { errorMessage, reportErrorToast } from "../error-report.js";
+import type { FileKey } from "../files/file-status.js";
 import { failedForNoConnection } from "../machines/machine-connections.svelte.js";
 import { sameData } from "../same-data.js";
 import type { Scheduler } from "../scheduler.js";
@@ -14,7 +15,7 @@ import { fileFromCurrentRead } from "./revision-diff.svelte.js";
 type ReadCause = "opened" | "reloaded" | "repository changed";
 
 interface LiveFile {
-	readonly path: string;
+	readonly path: FileKey;
 }
 
 interface LiveFileRead<File extends LiveFile> {
