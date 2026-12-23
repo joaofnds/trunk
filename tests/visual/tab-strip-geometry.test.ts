@@ -2189,11 +2189,13 @@ test("keeps the scrolled end in place through a middle click on a background tab
 					strip.scrollLeft = strip.scrollWidth;
 					await new Promise(requestAnimationFrame);
 					const start = tab.getBoundingClientRect().left;
+					const scrolls = [strip.scrollLeft];
 					tab.dispatchEvent(
 						new MouseEvent("auxclick", { bubbles: true, button: 1 }),
 					);
 					await new Promise(requestAnimationFrame);
 					const next = last.getBoundingClientRect().left;
+					scrolls.push(strip.scrollLeft);
 					strip.dispatchEvent(new PointerEvent("pointerleave"));
 					const motion = strip.getAnimations({ subtree: true });
 					for (const animation of motion) {
@@ -2203,6 +2205,7 @@ test("keeps the scrolled end in place through a middle click on a background tab
 					}
 					await new Promise(requestAnimationFrame);
 					const midway = last.getBoundingClientRect().left;
+					scrolls.push(strip.scrollLeft);
 					for (const animation of motion) animation.finish();
 					await new Promise(requestAnimationFrame);
 
@@ -2215,6 +2218,7 @@ test("keeps the scrolled end in place through a middle click on a background tab
 						lastVisible:
 							last.getBoundingClientRect().right <=
 							strip.getBoundingClientRect().right + 1,
+						scrolls: [...scrolls, strip.scrollLeft],
 					};
 				});
 			} finally {
@@ -2224,7 +2228,9 @@ test("keeps the scrolled end in place through a middle click on a background tab
 	);
 
 	expect(positions.closed).toBe(true);
-	expect(positions.lastVisible).toBe(true);
+	expect(positions.lastVisible, `measured ${JSON.stringify(positions)}`).toBe(
+		true,
+	);
 	expect(positions.midway).toBeGreaterThan(positions.next);
 	expect(positions.midway).toBeLessThan(positions.after);
 	expect(positions.next).toBeCloseTo(positions.start, 0);
