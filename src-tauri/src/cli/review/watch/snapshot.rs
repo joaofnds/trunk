@@ -29,17 +29,6 @@ pub(super) struct ThreadSnap {
     pub(super) replies: BTreeMap<String, Reply>,
 }
 
-impl ThreadSnap {
-    /// The commit the thread sits on: its anchor's, or a commit note's own.
-    pub(super) fn commit(&self) -> Option<&str> {
-        self.thread
-            .anchor
-            .as_ref()
-            .map(|anchor| anchor.commit_oid.as_str())
-            .or(self.thread.commit_oid.as_deref())
-    }
-}
-
 /// The reviews the agent was sent in this repository. An unsent one is left
 /// out, so its edits are never reported.
 pub(super) fn read(store: &Store, canonical: &Path) -> Result<Snapshot, TrunkError> {

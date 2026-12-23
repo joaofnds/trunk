@@ -3,6 +3,7 @@
 use serde::Serialize;
 use trunk_git::error::{Code, TrunkError};
 use trunk_review::reviewdb::threads::Thread;
+use trunk_review::target::{Scope, Target};
 use trunk_review::types::{Anchor, ContentPin, ThreadState};
 
 /// `value` as one line of NDJSON, its newline included.
@@ -42,13 +43,10 @@ impl<'a> ThreadLine<'a> {
             state: thread.state,
             stale: thread.stale,
             text: &thread.text,
-            anchor: thread.anchor.as_ref(),
-            commit_oid: thread.commit_oid.as_deref(),
-            content_pin: thread
-                .content_pin
-                .as_ref()
-                .map(|pin| PinJson::of(pin, thread.whole_file)),
-            whole_file: thread.whole_file,
+            anchor: thread.target.anchor(),
+            commit_oid: thread.target.noted_commit(),
+            content_pin: PinJson::of(&thread.target),
+            whole_file: thread.target.is_whole_file(),
         }
     }
 }
@@ -68,13 +66,16 @@ pub(super) struct PinJson {
 }
 
 impl PinJson {
-    /// The pin a thread shows, in the shape its scope calls for.
-    pub(super) fn of(pin: &ContentPin, whole_file: bool) -> Self {
-        if whole_file {
-            Self::of_whole_file(pin)
-        } else {
-            Self::of_lines(pin)
-        }
+    /// The pin a thread on a current file shows, in the shape its scope calls for.
+    pub(super) fn of(target: &Target) -> Option<Self> {
+        let Target::CurrentFile { pin, scope } = target else {
+            return None;
+        };
+
+        Some(match scope {
+            Scope::WholeFile => Self::of_whole_file(pin),
+            Scope::Lines => Self::of_lines(pin),
+        })
     }
 
     fn of_lines(pin: &ContentPin) -> Self {

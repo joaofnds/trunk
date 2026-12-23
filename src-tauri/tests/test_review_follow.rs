@@ -11,6 +11,7 @@ use trunk_lib::commands::review::{
     RenderedThread, SubmitThreadRequest, list_threads_inner, submit_thread_inner,
 };
 use trunk_review::reviewdb::{self, Store};
+use trunk_review::target::{Scope, Target};
 use trunk_review::types::{Anchor, Channel, Delivery, Side, Source, ThreadState};
 
 const BASE: &str = "one\ntwo\nthree\n";
@@ -47,7 +48,7 @@ fn git(ctx: &TestContext, args: &[&str]) -> String {
 }
 
 fn comment_on(store: &Store, ctx: &TestContext, oid: &str, line: u32) -> String {
-    comment_with(store, ctx, oid, Side::New, (line, line), false)
+    comment_with(store, ctx, oid, Side::New, (line, line), Scope::Lines)
 }
 
 fn comment_with(
@@ -56,22 +57,22 @@ fn comment_with(
     oid: &str,
     side: Side,
     (start_line, end_line): (u32, u32),
-    whole_file: bool,
+    scope: Scope,
 ) -> String {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let request = SubmitThreadRequest {
-        whole_file,
         text: "why four?".to_string(),
-        anchor: Some(Anchor {
-            commit_oid: oid.to_string(),
-            file_path: "a.txt".to_string(),
-            source: Source::Diff,
-            side,
-            start_line,
-            end_line,
-        }),
-        commit_oid: None,
-        content_pin: None,
+        target: Target::Diff {
+            anchor: Anchor {
+                commit_oid: oid.to_string(),
+                file_path: "a.txt".to_string(),
+                source: Source::Diff,
+                side,
+                start_line,
+                end_line,
+            },
+            scope,
+        },
         cached_excerpt: Some("four".to_string()),
         clears_draft: false,
         delivery: Delivery::Send,
@@ -256,11 +257,8 @@ fn a_commit_note_follows_its_commit() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let written_on = git(&ctx, &["rev-parse", "HEAD"]);
     let request = SubmitThreadRequest {
-        whole_file: false,
         text: "split this commit".to_string(),
-        anchor: None,
-        commit_oid: Some(written_on),
-        content_pin: None,
+        target: Target::Commit(written_on),
         cached_excerpt: None,
         clears_draft: false,
         delivery: Delivery::Send,
@@ -756,7 +754,7 @@ fn a_thread_on_the_before_side_is_judged_by_the_parent_the_rewrite_kept() {
         .build();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let written_on = git(&ctx, &["rev-parse", "HEAD"]);
-    let id = comment_with(&store, &ctx, &written_on, Side::Old, (2, 2), false);
+    let id = comment_with(&store, &ctx, &written_on, Side::Old, (2, 2), Scope::Lines);
     std::fs::write(ctx.repo_path().join("a.txt"), "one\n2\nthree\n").unwrap();
     git(
         &ctx,
@@ -778,7 +776,14 @@ fn a_whole_file_thread_goes_stale_when_a_pull_with_rebase_changed_its_file() {
     let ctx = behind_upstream();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let written_on = git(&ctx, &["rev-parse", "HEAD"]);
-    let id = comment_with(&store, &ctx, &written_on, Side::New, (1, 4), true);
+    let id = comment_with(
+        &store,
+        &ctx,
+        &written_on,
+        Side::New,
+        (1, 4),
+        Scope::WholeFile,
+    );
     git(&ctx, &["pull", "--rebase", "--quiet"]);
 
     follow(&store, &ctx);

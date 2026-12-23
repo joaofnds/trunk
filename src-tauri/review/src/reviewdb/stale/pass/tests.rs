@@ -3,6 +3,7 @@ use crate::reviewdb::minted::Provenance;
 use crate::reviewdb::stale::checkout::SnapshotStanding;
 use crate::reviewdb::statements::Statements;
 use crate::reviewdb::{Store, open, reviews, threads};
+use crate::target::{Scope, Target};
 use crate::types::{Anchor, Delivery, Side, Source};
 use std::cell::Cell;
 use std::collections::HashMap;
@@ -32,18 +33,18 @@ fn thread_anchored_to(store: &Store, oid: &str) -> String {
                 tx,
                 &review_id,
                 threads::NewThread {
-                    whole_file: false,
                     text: "comment".into(),
-                    anchor: Some(Anchor {
-                        commit_oid: oid.into(),
-                        file_path: "src/main.rs".into(),
-                        source: Source::Diff,
-                        side: Side::New,
-                        start_line: 1,
-                        end_line: 2,
-                    }),
-                    commit_oid: None,
-                    content_pin: None,
+                    target: Target::Diff {
+                        anchor: Anchor {
+                            commit_oid: oid.into(),
+                            file_path: "src/main.rs".into(),
+                            source: Source::Diff,
+                            side: Side::New,
+                            start_line: 1,
+                            end_line: 2,
+                        },
+                        scope: Scope::Lines,
+                    },
                     cached_excerpt: Some("fn main() {}".into()),
                     delivery: Delivery::Send,
                 },

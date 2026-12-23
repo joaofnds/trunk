@@ -1,6 +1,6 @@
 //! Carrying a thread's lines from one commit to another.
 
-use crate::reviewdb::anchor;
+use crate::target::{Scope, Target};
 use crate::types::Side;
 use git2::{Commit, Repository, Tree};
 use std::path::Path;
@@ -18,27 +18,26 @@ pub(super) struct LineRange {
 pub(super) struct Lines {
     pub(super) file_path: String,
     pub(super) side: Side,
-    pub(super) whole_file: bool,
+    pub(super) scope: Scope,
     pub(super) range: LineRange,
 }
 
 impl Lines {
     /// A thread on a commit as a whole has none.
-    pub(super) fn read(row: &rusqlite::Row<'_>) -> rusqlite::Result<Option<Self>> {
-        let kind: String = row.get("anchor_kind")?;
-        if kind != anchor::DIFF {
-            return Ok(None);
-        }
+    pub(super) fn of(target: Target) -> Option<Self> {
+        let Target::Diff { anchor, scope } = target else {
+            return None;
+        };
 
-        Ok(Some(Self {
-            file_path: row.get("file_path")?,
-            side: row.get("side")?,
-            whole_file: row.get("whole_file")?,
+        Some(Self {
+            file_path: anchor.file_path,
+            side: anchor.side,
+            scope,
             range: LineRange {
-                start: row.get("start_line")?,
-                end: row.get("end_line")?,
+                start: anchor.start_line,
+                end: anchor.end_line,
             },
-        }))
+        })
     }
 }
 
@@ -66,7 +65,7 @@ pub(super) fn carry(
         });
     };
 
-    if lines.whole_file {
+    if lines.scope == Scope::WholeFile {
         let before_blob = blob_at(repo, before.as_ref(), path)?.map(|blob| blob.id());
 
         return Ok(Landed {

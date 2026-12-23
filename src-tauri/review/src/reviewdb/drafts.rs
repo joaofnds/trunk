@@ -5,8 +5,9 @@
 //! submit, so a cancelled composer strands nothing. An earlier regression is
 //! why this cannot be solved by moving auto-creation back to composer open.
 
+use super::anchor::{self, Columns};
+use super::repo_key;
 use super::statements::Statements;
-use super::{anchor, repo_key};
 use crate::types::Anchor;
 use rusqlite::Connection;
 use serde::Serialize;
@@ -30,11 +31,11 @@ pub fn save(
     conn: &Connection,
     repo_path: &Path,
     text: &str,
-    target: Option<&Anchor>,
+    anchor: Option<&Anchor>,
     whole_file: bool,
     now: i64,
 ) -> Result<(), TrunkError> {
-    let cols = anchor::to_columns(&anchor::target_of(target, None));
+    let cols = Columns::of_draft(anchor);
 
     conn.run(
         &format!(
@@ -86,7 +87,7 @@ pub fn get(conn: &Connection, repo_path: &Path) -> Result<Option<Draft>, TrunkEr
         |row| {
             Ok(Draft {
                 text: row.get("body")?,
-                anchor: anchor::from_row(row)?.anchor,
+                anchor: anchor::from_row(row)?.anchor().cloned(),
                 whole_file: row.get("whole_file")?,
             })
         },

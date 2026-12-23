@@ -6,7 +6,7 @@
 //! testability wedge `review_store.rs` documents, and what the CLI needs, since
 //! no `AppHandle` exists before Tauri init.
 
-pub mod anchor;
+mod anchor;
 pub mod commits;
 mod data_dir;
 pub mod drafts;

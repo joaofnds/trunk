@@ -6,7 +6,8 @@
 //! out-of-bounds range. The classifier mirrors `intersect_graph_order`: pure,
 //! one entry per input, never drops, never panics.
 
-use crate::types::Comment;
+use crate::target::{Scope, Target};
+use crate::types::{Anchor, ContentPin, Side};
 use serde::Serialize;
 use std::path::Path;
 use trunk_git::blob_reader::WorkingTreeFile;
@@ -45,14 +46,7 @@ pub struct CommentResolution {
 /// Classify the line range of a line-anchored comment against the repo. Returns
 /// `Ok(())` when resolvable, `Err(reason)` for the orphan kind. Pure helper so
 /// `resolve_all` reads as a flat per-comment match; never panics.
-pub(crate) fn classify_anchor(
-    anchor: &crate::types::Anchor,
-    repo: &git2::Repository,
-) -> Result<(), OrphanReason> {
-    use crate::types::Side;
-
-    // The anchor carries its OWN commit_oid (the commit the line numbers index
-    // into), distinct from a commit-level comment's top-level commit_oid.
+fn classify_anchor(anchor: &Anchor, repo: &git2::Repository) -> Result<(), OrphanReason> {
     let oid = git2::Oid::from_str(&anchor.commit_oid).map_err(|_| OrphanReason::CommitGone)?;
     let commit = repo
         .find_commit(oid)
@@ -97,10 +91,7 @@ pub(crate) fn classify_anchor(
 
 /// The working-tree text a content pin names. A file that will not read as
 /// text is gone as far as the comment is concerned.
-fn read_pinned_file(
-    pin: &crate::types::ContentPin,
-    repo: &git2::Repository,
-) -> Result<String, OrphanReason> {
+fn read_pinned_file(pin: &ContentPin, repo: &git2::Repository) -> Result<String, OrphanReason> {
     let file = trunk_git::blob_reader::read_working_tree_file_without_links(repo, &pin.file_path)
         .map_err(|_| OrphanReason::FileGone)?;
     match file {
@@ -112,63 +103,55 @@ fn read_pinned_file(
 }
 
 /// Classify a content pin against the working tree. The file must be readable
-/// and its pinned block must still occur in it; where it does not, the comment
+/// and its pinned block must still occur in it; where it does not, the thread
 /// is an orphan even though nothing about the repository's history changed. A
-/// comment about the whole file needs only the file: an edit makes it stale,
+/// thread about the whole file needs only the file: an edit makes it stale,
 /// and the file is still there to open.
 fn classify_pin(
-    comment: &Comment,
-    pin: &crate::types::ContentPin,
+    pin: &ContentPin,
+    scope: Scope,
     repo: &git2::Repository,
 ) -> Result<(), OrphanReason> {
     let text = read_pinned_file(pin, repo)?;
 
-    if comment.whole_file || crate::content_pin::occurs(&text, &pin.block) {
+    if scope == Scope::WholeFile || crate::content_pin::occurs(&text, &pin.block) {
         Ok(())
     } else {
         Err(OrphanReason::ContentGone)
     }
 }
 
-/// Resolve every comment against the repo, returning exactly one `CommentResolution`
-/// per input (count in == count out) — never dropping or panicking.
-///
-/// A current-file comment is classified against the working-tree file its pin
-/// names. Commit-level comments (`anchor: None`) only need the commit to exist;
-/// line-anchored comments run the full side-aware bound check.
-#[must_use]
-pub fn resolve_all(comments: &[Comment], repo: &git2::Repository) -> Vec<CommentResolution> {
-    comments
-        .iter()
-        .map(|c| {
-            if let Some(pin) = &c.content_pin {
-                let reason = classify_pin(c, pin, repo).err();
-                return CommentResolution {
-                    id: c.id.clone(),
-                    resolvable: reason.is_none(),
-                    reason,
-                };
-            }
+/// A note on a whole commit resolves for as long as the commit exists.
+fn classify_commit(oid: &str, repo: &git2::Repository) -> Result<(), OrphanReason> {
+    git2::Oid::from_str(oid)
+        .and_then(|oid| repo.find_commit(oid))
+        .map(|_| ())
+        .map_err(|_| OrphanReason::CommitGone)
+}
 
-            let reason = match (&c.anchor, &c.commit_oid) {
-                // Line-anchored: classify against the anchor's own commit/side/range.
-                (Some(anchor), _) => classify_anchor(anchor, repo).err(),
-                // Commit-level: resolvable iff the commit exists.
-                (None, Some(commit_oid)) => {
-                    match git2::Oid::from_str(commit_oid)
-                        .ok()
-                        .and_then(|oid| repo.find_commit(oid).ok())
-                    {
-                        Some(_) => None,
-                        None => Some(OrphanReason::CommitGone),
-                    }
-                }
-                // Neither anchor nor commit target (defensive; v1 backfill should
-                // prevent it): no resolvable target → CommitGone, never a panic.
-                (None, None) => Some(OrphanReason::CommitGone),
-            };
+fn classify(target: &Target, repo: &git2::Repository) -> Result<(), OrphanReason> {
+    match target {
+        Target::Diff { anchor, .. } => classify_anchor(anchor, repo),
+        Target::Commit(oid) => classify_commit(oid, repo),
+        Target::CurrentFile { pin, scope } => classify_pin(pin, *scope, repo),
+        Target::None => Err(OrphanReason::CommitGone),
+    }
+}
+
+/// Resolve every thread, given as its id and what it is about, against the repo: exactly
+/// one `CommentResolution` for each, never dropping one or panicking.
+#[must_use]
+pub fn resolve_all(
+    threads: impl IntoIterator<Item = (String, Target)>,
+    repo: &git2::Repository,
+) -> Vec<CommentResolution> {
+    threads
+        .into_iter()
+        .map(|(id, target)| {
+            let reason = classify(&target, repo).err();
+
             CommentResolution {
-                id: c.id.clone(),
+                id,
                 resolvable: reason.is_none(),
                 reason,
             }

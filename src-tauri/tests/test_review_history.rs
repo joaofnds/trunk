@@ -7,22 +7,23 @@ use common::context::TestContext;
 use trunk_git::error::Code;
 use trunk_lib::commands::review::{SubmitThreadRequest, list_threads_inner, submit_thread_inner};
 use trunk_review::reviewdb::{self, Store, history::StateChange};
+use trunk_review::target::{Scope, Target};
 use trunk_review::types::{Anchor, Channel, Delivery, Side, Source, ThreadState};
 
 fn submission() -> SubmitThreadRequest {
     SubmitThreadRequest {
-        whole_file: false,
         text: "a comment".to_string(),
-        anchor: Some(Anchor {
-            commit_oid: "abc123def456".to_string(),
-            file_path: "src/lib/foo.rs".to_string(),
-            source: Source::Diff,
-            side: Side::New,
-            start_line: 12,
-            end_line: 34,
-        }),
-        commit_oid: None,
-        content_pin: None,
+        target: Target::Diff {
+            anchor: Anchor {
+                commit_oid: "abc123def456".to_string(),
+                file_path: "src/lib/foo.rs".to_string(),
+                source: Source::Diff,
+                side: Side::New,
+                start_line: 12,
+                end_line: 34,
+            },
+            scope: Scope::Lines,
+        },
         cached_excerpt: Some("let x = 1;".to_string()),
         clears_draft: true,
         delivery: Delivery::Send,

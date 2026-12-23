@@ -5,28 +5,21 @@ use trunk_git::blob_reader::WorkingTreeFile;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_review::reviewdb::{Store, drafts, minted, now_secs, pins, reviews, threads};
+use trunk_review::target::{Scope, Target};
 
 use super::repo_reviews::RepoReviews;
 
-/// Everything a submitted thread carries. `anchor` is the diff-anchored shape
-/// and `commit_oid` the commit-level note; exactly one is set, matching the two
-/// comment shapes the app writes today.
+/// Everything a submitted thread carries.
 #[derive(Debug)]
 pub struct SubmitThreadRequest {
     pub text: String,
-    pub anchor: Option<trunk_review::types::Anchor>,
-    pub commit_oid: Option<String>,
-    /// A current-file thread's target. Carries no commit oid, so a thread that
-    /// has one is never a current-file thread and vice versa.
-    pub content_pin: Option<trunk_review::types::ContentPin>,
+    pub target: Target,
     pub cached_excerpt: Option<String>,
     /// True for the diff composer's submit, which owns the draft row. A
     /// commit-level note is independent of the composer and must leave a
     /// half-typed line comment alone.
     pub clears_draft: bool,
     pub delivery: trunk_review::types::Delivery,
-    /// About the whole file the anchor or pin spans rather than those lines.
-    pub whole_file: bool,
 }
 
 /// Submit a thread into the repo's active review, creating one when there is
@@ -129,22 +122,15 @@ fn submit_thread_write(
 ) -> Result<(String, Option<String>), TrunkError> {
     store.write(|tx| {
         let review_id = reviews::ensure_active(tx, canonical, now)?;
-        let anchor_oid = req
-            .anchor
-            .as_ref()
-            .map(|a| a.commit_oid.clone())
-            .or_else(|| req.commit_oid.clone());
+        let anchor_oid = req.target.commit().map(str::to_owned);
         let thread_id = threads::insert(
             tx,
             &review_id,
             threads::NewThread {
                 text: req.text,
-                anchor: req.anchor,
-                commit_oid: req.commit_oid,
-                content_pin: req.content_pin,
+                target: req.target,
                 cached_excerpt: req.cached_excerpt,
                 delivery: req.delivery,
-                whole_file: req.whole_file,
             },
             now,
         )?;
@@ -183,13 +169,13 @@ pub async fn add_thread<R: Runtime>(
 ) -> Result<(), TrunkError> {
     let req = SubmitThreadRequest {
         text,
-        anchor: Some(anchor),
-        commit_oid: None,
-        content_pin: None,
+        target: Target::Diff {
+            anchor,
+            scope: Scope::of_flag(whole_file),
+        },
         cached_excerpt: Some(cached_excerpt),
         clears_draft: true,
         delivery,
-        whole_file,
     };
 
     RepoReviews::open(&activity, &app, &path)
@@ -251,13 +237,13 @@ pub fn submit_current_file_thread_inner(
 
     let req = SubmitThreadRequest {
         text: text.to_string(),
-        anchor: None,
-        commit_oid: None,
-        cached_excerpt: (!whole_file).then(|| pin.block.clone()),
-        content_pin: Some(pin),
+        cached_excerpt: Some(pin.block.clone()),
+        target: Target::CurrentFile {
+            pin,
+            scope: Scope::of_flag(whole_file),
+        },
         clears_draft: true,
         delivery,
-        whole_file,
     };
 
     submit_thread_inner(store, canonical, req, now)
@@ -312,13 +298,10 @@ pub async fn add_commit_thread<R: Runtime>(
 ) -> Result<(), TrunkError> {
     let req = SubmitThreadRequest {
         text,
-        anchor: None,
-        commit_oid: Some(commit_oid.to_string()),
-        content_pin: None,
+        target: Target::Commit(commit_oid.to_string()),
         cached_excerpt: None,
         clears_draft: false,
         delivery,
-        whole_file: false,
     };
 
     RepoReviews::open(&activity, &app, &path)

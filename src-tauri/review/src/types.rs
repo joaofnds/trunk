@@ -205,26 +205,5 @@ pub struct ContentPin {
     pub end_line: u32,
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
-pub struct Comment {
-    // Stable id generated on write; edit/delete target by id, never by
-    // list position. `#[serde(default)]` makes a v1 file lacking `id` deserialize
-    // to "" (the migration-shape-A sentinel backfilled at load time) instead of
-    // failing from_value.
-    #[serde(default)]
-    pub id: String,
-    pub text: String,
-    pub anchor: Option<Anchor>,
-    pub cached_excerpt: Option<String>,
-    // Commit-level comment target. A missing field
-    // maps to None automatically for Option, so no #[serde(default)] is needed.
-    pub commit_oid: Option<String>,
-    // A current-file comment's target: the file's content rather than a commit.
-    #[serde(default)]
-    pub content_pin: Option<ContentPin>,
-    #[serde(default)]
-    pub whole_file: bool,
-}
-
 #[cfg(test)]
 mod tests;

@@ -6,29 +6,28 @@
 
 mod excerpt;
 
+use super::anchor::{self, Columns};
 use super::ids::{self, IdKind};
 use super::replies::{self, Reply};
 use super::statements::Statements;
-use super::{anchor, repo_key, reviews};
-use crate::types::{Anchor, Channel, ContentPin, Delivery, Source, ThreadState};
+use super::{repo_key, reviews};
+use crate::target::Target;
+use crate::types::{Channel, Delivery, Source, ThreadState};
 use rusqlite::Connection;
-use serde::Serialize;
 use std::collections::HashSet;
 use std::path::Path;
 use trunk_git::error::{Code, TrunkError};
 
-#[derive(Debug, Serialize, Clone)]
+#[derive(Debug, Clone)]
 pub struct Thread {
     pub id: String,
     pub review_id: String,
     pub text: String,
-    pub anchor: Option<Anchor>,
-    pub commit_oid: Option<String>,
+    pub target: Target,
     pub cached_excerpt: Option<String>,
     pub state: ThreadState,
     pub stale: bool,
     pub channel: Channel,
-    pub content_pin: Option<ContentPin>,
     /// Where the pinned block currently sits: written at insert from the range
     /// the user selected, and rewritten by every stale pass. `None` for a thread
     /// that carries no pin, for one whose block the file has lost, and for one
@@ -38,19 +37,14 @@ pub struct Thread {
     pub created_at: i64,
     /// Held in the review's batch, so the agent cannot see it yet.
     pub pending: bool,
-    /// About the whole file rather than the lines its anchor spans.
-    pub whole_file: bool,
 }
 
 pub struct NewThread {
     pub text: String,
-    pub anchor: Option<Anchor>,
-    pub commit_oid: Option<String>,
-    pub content_pin: Option<ContentPin>,
+    pub target: Target,
+    /// Dropped from a thread about a whole file, which is never shown its code.
     pub cached_excerpt: Option<String>,
     pub delivery: Delivery,
-    /// Keeps no excerpt: a comment on a whole file is never shown its code.
-    pub whole_file: bool,
 }
 
 const SELECT: &str = "
@@ -73,16 +67,10 @@ pub fn insert(
 ) -> Result<String, TrunkError> {
     let pending = new.delivery == Delivery::Hold || reviews::holds_batch(conn, review_id)?;
     let id = ids::mint_unique(conn, IdKind::Thread)?;
-    let target = match new.content_pin.as_ref() {
-        Some(pin) => anchor::Target::CurrentFile(pin),
-        None => anchor::target_of(new.anchor.as_ref(), new.commit_oid.as_deref()),
-    };
-    let cols = anchor::to_columns(&target);
-    let excerpt = if new.whole_file {
-        None
-    } else {
-        new.cached_excerpt
-    };
+    let cols = Columns::of(&new.target);
+    let pin = new.target.content_pin();
+    let whole_file = new.target.is_whole_file();
+    let excerpt = if whole_file { None } else { new.cached_excerpt };
 
     conn.run(
         &format!(
@@ -106,12 +94,12 @@ pub fn insert(
             cols.side,
             cols.start_line,
             cols.end_line,
-            new.content_pin.as_ref().map(|p| p.block.clone()),
-            new.content_pin.as_ref().map(|p| p.ordinal),
-            new.content_pin.as_ref().map(|p| p.start_line),
+            pin.map(|pin| &pin.block),
+            pin.map(|pin| pin.ordinal),
+            pin.map(|pin| pin.start_line),
             now,
             pending,
-            new.whole_file,
+            whole_file,
         ],
     )?;
 
@@ -164,9 +152,9 @@ pub fn list_with_replies(
 }
 
 fn read_thread(row: &rusqlite::Row<'_>) -> rusqlite::Result<Thread> {
-    let place = anchor::from_row(row)?;
+    let target = anchor::from_row(row)?;
     let stored_excerpt: Option<String> = row.get("excerpt")?;
-    let cached_excerpt = match &place.anchor {
+    let cached_excerpt = match target.anchor() {
         Some(anchor) if anchor.source == Source::Diff => {
             stored_excerpt.map(excerpt::drop_empty_lines)
         }
@@ -178,35 +166,15 @@ fn read_thread(row: &rusqlite::Row<'_>) -> rusqlite::Result<Thread> {
         id: row.get("id")?,
         review_id: row.get("review_id")?,
         text: row.get("body")?,
+        target,
         cached_excerpt,
         state: row.get("state")?,
         stale: row.get("stale")?,
         channel: row.get("channel")?,
-        anchor: place.anchor,
-        commit_oid: place.commit_oid,
-        content_pin: read_pin(row)?,
         resolved_start_line: row.get("resolved_start_line")?,
         created_at: row.get("created_at")?,
         pending: row.get("pending")?,
-        whole_file: row.get("whole_file")?,
     })
-}
-
-/// The content pin, present exactly when the row carries a pinned block. The
-/// file path and display range live in the shared anchor columns, so a
-/// current-file row reads its path from there.
-fn read_pin(row: &rusqlite::Row<'_>) -> rusqlite::Result<Option<ContentPin>> {
-    let Some(block) = row.get("pin_block")? else {
-        return Ok(None);
-    };
-
-    Ok(Some(ContentPin {
-        file_path: row.get("file_path")?,
-        block,
-        ordinal: row.get::<_, Option<u32>>("pin_ordinal")?.unwrap_or(0),
-        start_line: row.get::<_, Option<u32>>("start_line")?.unwrap_or(0),
-        end_line: row.get::<_, Option<u32>>("end_line")?.unwrap_or(0),
-    }))
 }
 
 /// Every distinct commit oid the repo's threads anchor to, across every review.

@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use trunk_git::error::Code;
 use trunk_lib::commands::review::set_active_review_inner;
 use trunk_review::reviewdb::{self, Store, reviews, threads};
+use trunk_review::target::Target;
 use trunk_review::types::Delivery;
 
 fn setup() -> (TestContext, Store, PathBuf) {
@@ -58,11 +59,8 @@ fn an_archived_review_is_not_visible_to_the_agent_whatever_it_was_sent() {
                 tx,
                 &id,
                 threads::NewThread {
-                    whole_file: false,
                     text: "sent".to_string(),
-                    anchor: None,
-                    commit_oid: None,
-                    content_pin: None,
+                    target: Target::None,
                     cached_excerpt: None,
                     delivery: Delivery::Send,
                 },

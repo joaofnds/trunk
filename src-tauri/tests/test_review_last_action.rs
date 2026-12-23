@@ -7,6 +7,7 @@ mod common;
 use common::context::TestContext;
 use std::path::{Path, PathBuf};
 use trunk_review::reviewdb::{self, Store, replies, reviews, threads};
+use trunk_review::target::Target;
 use trunk_review::types::{Channel, Delivery, ThreadState};
 
 fn setup() -> (TestContext, Store, PathBuf) {
@@ -24,11 +25,8 @@ fn a_comment(store: &Store, canonical: &Path) -> (String, String) {
                 tx,
                 &review,
                 threads::NewThread {
-                    whole_file: false,
                     text: "a comment".to_string(),
-                    anchor: None,
-                    commit_oid: None,
-                    content_pin: None,
+                    target: Target::None,
                     cached_excerpt: None,
                     delivery: Delivery::Send,
                 },

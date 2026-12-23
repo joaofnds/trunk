@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use trunk_git::error::Code;
 use trunk_lib::commands::review::list_threads_inner;
 use trunk_review::reviewdb::{self, Store, replies, reviews, threads};
+use trunk_review::target::Target;
 use trunk_review::types::{Channel, Delivery};
 
 fn setup() -> (TestContext, Store, PathBuf) {
@@ -31,11 +32,8 @@ fn comment(store: &Store, review: &str, delivery: Delivery) -> String {
                 tx,
                 review,
                 threads::NewThread {
-                    whole_file: false,
                     text: "a comment".to_string(),
-                    anchor: None,
-                    commit_oid: None,
-                    content_pin: None,
+                    target: Target::None,
                     cached_excerpt: None,
                     delivery,
                 },

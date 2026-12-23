@@ -3,6 +3,7 @@
 use rusqlite::ToSql;
 use rusqlite::types::{FromSql, FromSqlError, FromSqlResult, ToSqlOutput, ValueRef};
 
+use super::anchor::Kind;
 use crate::types::{Channel, Side, Source, ThreadState};
 
 macro_rules! stored_as_word {
@@ -54,3 +55,10 @@ stored_as_word!(Side {
 
 #[cfg(test)]
 mod tests;
+
+stored_as_word!(Kind {
+    Diff => "diff",
+    Commit => "commit",
+    CurrentFile => "current_file",
+    None => "none",
+});

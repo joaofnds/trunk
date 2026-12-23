@@ -1,6 +1,7 @@
 use super::*;
 use crate::reviewdb::commits::ReviewCommit;
 use crate::reviewdb::snapshots::RepoSnapshots;
+use crate::target::{Scope, Target};
 use crate::types::{Anchor, ContentPin, Side, Source, ThreadState};
 use git2::{Oid, Repository, Signature};
 use std::path::PathBuf;
@@ -89,16 +90,14 @@ fn line_comment(
     cached_excerpt: Option<&str>,
 ) -> DocThread {
     DocThread {
-        whole_file: false,
         id: id.to_string(),
+        target: Target::Diff {
+            anchor: anchor(commit_oid, file_path, source, side, start_line, end_line),
+            scope: Scope::Lines,
+        },
         text: text.to_string(),
         state: ThreadState::Open,
         stale: false,
-        anchor: Some(anchor(
-            commit_oid, file_path, source, side, start_line, end_line,
-        )),
-        commit_oid: None,
-        content_pin: None,
         excerpt: cached_excerpt.map(std::string::ToString::to_string),
         channel: Channel::Human,
         replies: vec![],
@@ -118,21 +117,21 @@ fn orphan_line_comment(
     cached_excerpt: Option<&str>,
 ) -> DocThread {
     DocThread {
-        whole_file: false,
         id: id.to_string(),
+        target: Target::Diff {
+            anchor: Anchor {
+                commit_oid: bogus_oid.to_string(),
+                file_path: file_path.to_string(),
+                source,
+                side,
+                start_line,
+                end_line,
+            },
+            scope: Scope::Lines,
+        },
         text: text.to_string(),
         state: ThreadState::Open,
         stale: false,
-        anchor: Some(Anchor {
-            commit_oid: bogus_oid.to_string(),
-            file_path: file_path.to_string(),
-            source,
-            side,
-            start_line,
-            end_line,
-        }),
-        commit_oid: None,
-        content_pin: None,
         excerpt: cached_excerpt.map(std::string::ToString::to_string),
         channel: Channel::Human,
         replies: vec![],
@@ -141,20 +140,20 @@ fn orphan_line_comment(
 
 fn current_file_comment(id: &str, text: &str, stale: bool) -> DocThread {
     DocThread {
-        whole_file: false,
         id: id.to_string(),
+        target: Target::CurrentFile {
+            pin: ContentPin {
+                file_path: "src/untouched.ts".to_string(),
+                block: "const answer = 42;".to_string(),
+                ordinal: 0,
+                start_line: 4,
+                end_line: 4,
+            },
+            scope: Scope::Lines,
+        },
         text: text.to_string(),
         state: ThreadState::Open,
         stale,
-        anchor: None,
-        commit_oid: None,
-        content_pin: Some(ContentPin {
-            file_path: "src/untouched.ts".to_string(),
-            block: "const answer = 42;".to_string(),
-            ordinal: 0,
-            start_line: 4,
-            end_line: 4,
-        }),
         excerpt: Some("const answer = 42;".to_string()),
         channel: Channel::Human,
         replies: vec![],
@@ -163,14 +162,11 @@ fn current_file_comment(id: &str, text: &str, stale: bool) -> DocThread {
 
 fn commit_level_comment(id: &str, text: &str, commit_oid: Oid) -> DocThread {
     DocThread {
-        whole_file: false,
         id: id.to_string(),
+        target: Target::Commit(commit_oid.to_string()),
         text: text.to_string(),
         state: ThreadState::Open,
         stale: false,
-        anchor: None,
-        commit_oid: Some(commit_oid.to_string()),
-        content_pin: None,
         excerpt: None,
         channel: Channel::Human,
         replies: vec![],
@@ -263,14 +259,11 @@ fn render_emits_all_sections_in_order() {
             commit_level_comment("c1", "this commit needs review", child),
             // (iv) no target at all
             DocThread {
-                whole_file: false,
                 id: "nt".to_string(),
+                target: Target::None,
                 text: "no target comment".to_string(),
                 state: ThreadState::Open,
                 stale: false,
-                anchor: None,
-                commit_oid: None,
-                content_pin: None,
                 excerpt: None,
                 channel: Channel::Human,
                 replies: vec![],
@@ -699,20 +692,20 @@ fn anchor_heading_discloses_the_before_side() {
 #[test]
 fn a_current_file_thread_names_its_file_and_shows_its_code() {
     let thread = DocThread {
-        whole_file: false,
         id: "cf".to_string(),
+        target: Target::CurrentFile {
+            pin: ContentPin {
+                file_path: "src/untouched.ts".to_string(),
+                block: "const answer = 42;".to_string(),
+                ordinal: 0,
+                start_line: 4,
+                end_line: 4,
+            },
+            scope: Scope::Lines,
+        },
         text: "this constant needs a name".to_string(),
         state: ThreadState::Open,
         stale: false,
-        anchor: None,
-        commit_oid: None,
-        content_pin: Some(ContentPin {
-            file_path: "src/untouched.ts".to_string(),
-            block: "const answer = 42;".to_string(),
-            ordinal: 0,
-            start_line: 4,
-            end_line: 4,
-        }),
         excerpt: Some("const answer = 42;".to_string()),
         channel: Channel::Human,
         replies: vec![],
@@ -736,20 +729,20 @@ fn a_current_file_thread_names_its_file_and_shows_its_code() {
 #[test]
 fn a_stale_current_file_thread_marks_its_heading() {
     let thread = DocThread {
-        whole_file: false,
         id: "cf".to_string(),
+        target: Target::CurrentFile {
+            pin: ContentPin {
+                file_path: "src/untouched.ts".to_string(),
+                block: "const answer = 42;".to_string(),
+                ordinal: 0,
+                start_line: 4,
+                end_line: 4,
+            },
+            scope: Scope::Lines,
+        },
         text: "gone now".to_string(),
         state: ThreadState::Open,
         stale: true,
-        anchor: None,
-        commit_oid: None,
-        content_pin: Some(ContentPin {
-            file_path: "src/untouched.ts".to_string(),
-            block: "const answer = 42;".to_string(),
-            ordinal: 0,
-            start_line: 4,
-            end_line: 4,
-        }),
         excerpt: Some("const answer = 42;".to_string()),
         channel: Channel::Human,
         replies: vec![],
@@ -1743,14 +1736,11 @@ fn no_target_section_explains_its_own_policy() {
         &repo,
         vec![],
         vec![DocThread {
-            whole_file: false,
             id: "nt".to_string(),
+            target: Target::None,
             text: "note".to_string(),
             state: ThreadState::Open,
             stale: false,
-            anchor: None,
-            commit_oid: None,
-            content_pin: None,
             excerpt: None,
             channel: Channel::Human,
             replies: vec![],
@@ -1882,14 +1872,11 @@ fn comment_with_no_target_gets_its_own_phrase() {
         &repo,
         vec![],
         vec![DocThread {
-            whole_file: false,
             id: "no-target".to_string(),
+            target: Target::None,
             text: "orphaned by hand".to_string(),
             state: ThreadState::Open,
             stale: false,
-            anchor: None,
-            commit_oid: None,
-            content_pin: None,
             excerpt: None,
             channel: Channel::Human,
             replies: vec![],
@@ -1942,27 +1929,21 @@ fn no_target_comments_are_disambiguated_by_comment_id() {
         vec![],
         vec![
             DocThread {
-                whole_file: false,
                 id: "first".to_string(),
+                target: Target::None,
                 text: "a".to_string(),
                 state: ThreadState::Open,
                 stale: false,
-                anchor: None,
-                commit_oid: None,
-                content_pin: None,
                 excerpt: None,
                 channel: Channel::Human,
                 replies: vec![],
             },
             DocThread {
-                whole_file: false,
                 id: "second".to_string(),
+                target: Target::None,
                 text: "b".to_string(),
                 state: ThreadState::Open,
                 stale: false,
-                anchor: None,
-                commit_oid: None,
-                content_pin: None,
                 excerpt: None,
                 channel: Channel::Human,
                 replies: vec![],
@@ -2107,14 +2088,11 @@ fn each_docs_thread_section_is_the_shared_per_thread_renderer() {
         ),
         commit_level_comment("c1", "this commit needs review", child),
         DocThread {
-            whole_file: false,
             id: "nt".to_string(),
+            target: Target::None,
             text: "no target comment".to_string(),
             state: ThreadState::Open,
             stale: false,
-            anchor: None,
-            commit_oid: None,
-            content_pin: None,
             excerpt: None,
             channel: Channel::Human,
             replies: vec![],

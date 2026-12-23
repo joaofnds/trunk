@@ -9,6 +9,7 @@ use trunk_git::error::TrunkError;
 use trunk_review::doc;
 use trunk_review::reviewdb::threads::{self, Thread};
 use trunk_review::reviewdb::{Store, visible};
+use trunk_review::target::{Scope, Target};
 use trunk_review::types::{Channel, ThreadState};
 
 /// A visible review's threads, optionally narrowed to one state.
@@ -65,26 +66,25 @@ fn index(threads: &[Thread]) -> String {
 
 /// Where a thread points, in the index's one-line spelling.
 fn thread_location(thread: &Thread) -> String {
-    if thread.whole_file
-        && let Some(file) = thread
-            .content_pin
-            .as_ref()
-            .map(|pin| &pin.file_path)
-            .or_else(|| thread.anchor.as_ref().map(|anchor| &anchor.file_path))
-    {
-        return format!("{file} (whole file)");
-    }
-    if let Some(pin) = &thread.content_pin {
-        return format!("{}:{}-{}", pin.file_path, pin.start_line, pin.end_line);
-    }
-
-    match (&thread.anchor, &thread.commit_oid) {
-        (Some(anchor), _) => format!(
-            "{}:{}-{}",
-            anchor.file_path, anchor.start_line, anchor.end_line
+    match &thread.target {
+        Target::Diff { anchor, scope } => code_location(
+            &anchor.file_path,
+            anchor.start_line,
+            anchor.end_line,
+            *scope,
         ),
-        (None, Some(oid)) => doc::short_sha(oid).to_string(),
-        (None, None) => "no target".to_string(),
+        Target::CurrentFile { pin, scope } => {
+            code_location(&pin.file_path, pin.start_line, pin.end_line, *scope)
+        }
+        Target::Commit(oid) => doc::short_sha(oid).to_string(),
+        Target::None => "no target".to_string(),
+    }
+}
+
+fn code_location(file: &str, start_line: u32, end_line: u32, scope: Scope) -> String {
+    match scope {
+        Scope::WholeFile => format!("{file} (whole file)"),
+        Scope::Lines => format!("{file}:{start_line}-{end_line}"),
     }
 }
 

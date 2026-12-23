@@ -1,5 +1,5 @@
 use super::*;
-use crate::types::{Anchor, Side, Source};
+use crate::types::Source;
 use git2::{Oid, Repository, Signature};
 use tempfile::TempDir;
 
@@ -80,8 +80,7 @@ fn make_file_repo() -> FileRepo {
     }
 }
 
-/// A line-anchored comment targeting `file_path` on `side` of `commit_oid`,
-/// lines [start, end]. The top-level `commit_oid` is None (line-anchored).
+/// A comment on lines `start_line..=end_line` of `file_path` on `side` of `commit_oid`.
 fn line_comment(
     id: &str,
     commit_oid: &str,
@@ -89,36 +88,27 @@ fn line_comment(
     side: Side,
     start_line: u32,
     end_line: u32,
-) -> Comment {
-    Comment {
-        id: id.to_string(),
-        text: "c".to_string(),
-        anchor: Some(Anchor {
-            commit_oid: commit_oid.to_string(),
-            file_path: file_path.to_string(),
-            source: Source::Diff,
-            side,
-            start_line,
-            end_line,
-        }),
-        cached_excerpt: Some("excerpt".to_string()),
-        commit_oid: None,
-        content_pin: None,
-        whole_file: false,
-    }
+) -> (String, Target) {
+    let anchor = Anchor {
+        commit_oid: commit_oid.to_string(),
+        file_path: file_path.to_string(),
+        source: Source::Diff,
+        side,
+        start_line,
+        end_line,
+    };
+
+    (
+        id.to_string(),
+        Target::Diff {
+            anchor,
+            scope: Scope::Lines,
+        },
+    )
 }
 
-/// A commit-level comment (anchor None, `commit_oid` Some).
-fn commit_comment(id: &str, commit_oid: &str) -> Comment {
-    Comment {
-        id: id.to_string(),
-        text: "note".to_string(),
-        anchor: None,
-        cached_excerpt: None,
-        commit_oid: Some(commit_oid.to_string()),
-        content_pin: None,
-        whole_file: false,
-    }
+fn commit_comment(id: &str, commit_oid: &str) -> (String, Target) {
+    (id.to_string(), Target::Commit(commit_oid.to_string()))
 }
 
 fn find(resolutions: &[CommentResolution], id: &str) -> CommentResolution {
@@ -148,11 +138,13 @@ fn resolve_all_returns_one_resolution_per_comment() {
         commit_comment("commit-level", &b),
     ];
 
-    let out = resolve_all(&comments, &t.repo);
+    let given = comments.len();
+
+    let out = resolve_all(comments, &t.repo);
 
     assert_eq!(
         out.len(),
-        comments.len(),
+        given,
         "resolve_all returns exactly one resolution per input comment"
     );
 }
@@ -163,7 +155,7 @@ fn resolve_all_classifies_resolvable_line_anchor() {
     let b = t.with_file.to_string();
     let comments = vec![line_comment("ok", &b, "foo.rs", Side::New, 1, 3)];
 
-    let out = resolve_all(&comments, &t.repo);
+    let out = resolve_all(comments, &t.repo);
 
     assert_eq!(
         find(&out, "ok"),
@@ -181,7 +173,7 @@ fn resolve_all_classifies_unknown_commit_as_commit_gone() {
     let gone = "0".repeat(40);
     let comments = vec![line_comment("g", &gone, "foo.rs", Side::New, 1, 1)];
 
-    let out = resolve_all(&comments, &t.repo);
+    let out = resolve_all(comments, &t.repo);
 
     assert_eq!(find(&out, "g").reason, Some(OrphanReason::CommitGone));
     assert!(!find(&out, "g").resolvable);
@@ -193,7 +185,7 @@ fn resolve_all_classifies_missing_file_as_file_gone() {
     let b = t.with_file.to_string();
     let comments = vec![line_comment("f", &b, "missing.rs", Side::New, 1, 1)];
 
-    let out = resolve_all(&comments, &t.repo);
+    let out = resolve_all(comments, &t.repo);
 
     assert_eq!(find(&out, "f").reason, Some(OrphanReason::FileGone));
 }
@@ -205,7 +197,7 @@ fn resolve_all_classifies_old_side_on_root_commit_as_file_gone() {
     let root = t.root.to_string();
     let comments = vec![line_comment("r", &root, "foo.rs", Side::Old, 1, 1)];
 
-    let out = resolve_all(&comments, &t.repo);
+    let out = resolve_all(comments, &t.repo);
 
     assert_eq!(find(&out, "r").reason, Some(OrphanReason::FileGone));
 }
@@ -218,7 +210,7 @@ fn resolve_all_reads_old_side_from_parent_tree() {
     let b = t.with_file.to_string();
     let comments = vec![line_comment("old", &b, "foo.rs", Side::Old, 1, 1)];
 
-    let out = resolve_all(&comments, &t.repo);
+    let out = resolve_all(comments, &t.repo);
 
     assert_eq!(
         find(&out, "old").reason,
@@ -237,7 +229,7 @@ fn resolve_all_treats_last_line_as_in_range() {
         line_comment("past", &b, "foo.rs", Side::New, 4, 4),
     ];
 
-    let out = resolve_all(&comments, &t.repo);
+    let out = resolve_all(comments, &t.repo);
 
     assert!(
         find(&out, "last").resolvable,
@@ -261,7 +253,7 @@ fn resolve_all_rejects_inverted_line_range() {
     // enforces start_line <= end_line.
     let comments = vec![line_comment("inverted", &b, "foo.rs", Side::New, 3, 2)];
 
-    let out = resolve_all(&comments, &t.repo);
+    let out = resolve_all(comments, &t.repo);
 
     assert_eq!(
         find(&out, "inverted").reason,
@@ -283,7 +275,7 @@ fn resolve_all_classifies_unparseable_oid_as_commit_gone_without_panicking() {
         1,
     )];
 
-    let out = resolve_all(&comments, &t.repo);
+    let out = resolve_all(comments, &t.repo);
 
     assert_eq!(find(&out, "bad").reason, Some(OrphanReason::CommitGone));
 }
@@ -298,7 +290,7 @@ fn resolve_all_classifies_commit_level_comment_by_commit_existence() {
         commit_comment("absent", &gone),
     ];
 
-    let out = resolve_all(&comments, &t.repo);
+    let out = resolve_all(comments, &t.repo);
 
     assert!(
         find(&out, "present").resolvable,

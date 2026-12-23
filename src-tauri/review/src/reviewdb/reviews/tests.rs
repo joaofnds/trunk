@@ -1,5 +1,6 @@
 use super::*;
 use crate::reviewdb::threads;
+use crate::target::Target;
 use crate::types::{Delivery, ThreadState};
 use tempfile::TempDir;
 
@@ -16,10 +17,7 @@ fn waits_on_someone(delivery: Delivery, state: ThreadState) -> bool {
                 &id,
                 threads::NewThread {
                     text: "text".into(),
-                    anchor: None,
-                    commit_oid: None,
-                    content_pin: None,
-                    whole_file: false,
+                    target: Target::None,
                     cached_excerpt: None,
                     delivery,
                 },

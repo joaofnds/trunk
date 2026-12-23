@@ -5,6 +5,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Runtime, State};
 use trunk_git::error::TrunkError;
 use trunk_review::reviewdb::{Store, replies, reviews, threads};
+use trunk_review::target::Target;
 
 use super::repo_reviews::RepoReviews;
 use super::snapshot_pins::sweep_once;
@@ -100,13 +101,13 @@ fn excerpt_spans(t: &threads::Thread) -> Vec<Vec<crate::types::MergedSpan>> {
     let Some(excerpt) = t.cached_excerpt.as_deref() else {
         return Vec::new();
     };
-    let (path, diff) = match (&t.anchor, &t.content_pin) {
-        (Some(anchor), _) => (
+    let (path, diff) = match &t.target {
+        Target::Diff { anchor, .. } => (
             Some(anchor.file_path.as_str()),
             anchor.source == trunk_review::types::Source::Diff,
         ),
-        (None, Some(pin)) => (Some(pin.file_path.as_str()), false),
-        (None, None) => (None, false),
+        Target::CurrentFile { pin, .. } => (Some(pin.file_path.as_str()), false),
+        Target::Commit(_) | Target::None => (None, false),
     };
     let mut highlighter =
         path.and_then(|p| crate::syntax::create_highlighter(crate::syntax::extension_from_path(p)));
@@ -143,16 +144,16 @@ impl RenderedThread {
             id: t.id,
             review_id: t.review_id,
             text: t.text,
-            anchor: t.anchor,
+            anchor: t.target.anchor().cloned(),
             cached_excerpt: t.cached_excerpt,
-            commit_oid: t.commit_oid,
-            content_pin: t.content_pin,
+            commit_oid: t.target.noted_commit().map(str::to_owned),
+            content_pin: t.target.content_pin().cloned(),
             resolved_start_line: t.resolved_start_line,
             state: t.state,
             stale: t.stale,
             channel: t.channel,
             pending: t.pending,
-            whole_file: t.whole_file,
+            whole_file: t.target.is_whole_file(),
             batch_held,
             allowed_transitions: t
                 .state

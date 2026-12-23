@@ -3,7 +3,8 @@
 use super::commit_labels::CommitLabels;
 use crate::reviewdb::replies::Reply;
 use crate::reviewdb::threads::Thread;
-use crate::types::{Anchor, Channel, ContentPin, ThreadState};
+use crate::target::Target;
+use crate::types::{Channel, ThreadState};
 use std::path::PathBuf;
 
 /// What the renderer needs from one review.
@@ -39,12 +40,7 @@ pub struct DocThread {
     pub text: String,
     pub state: ThreadState,
     pub stale: bool,
-    pub anchor: Option<Anchor>,
-    pub commit_oid: Option<String>,
-    pub content_pin: Option<ContentPin>,
-    /// About the whole file: the heading names the file with no lines, and
-    /// no excerpt is printed.
-    pub whole_file: bool,
+    pub target: Target,
     pub excerpt: Option<String>,
     pub channel: Channel,
     pub replies: Vec<DocReply>,
@@ -58,10 +54,7 @@ impl DocThread {
             text: thread.text,
             state: thread.state,
             stale: thread.stale,
-            anchor: thread.anchor,
-            commit_oid: thread.commit_oid,
-            content_pin: thread.content_pin,
-            whole_file: thread.whole_file,
+            target: thread.target,
             excerpt: thread.cached_excerpt,
             channel: thread.channel,
             replies: replies

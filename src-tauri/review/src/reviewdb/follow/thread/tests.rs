@@ -1,5 +1,6 @@
 use super::{LineRange, Move, apply};
 use crate::reviewdb::statements::Statements;
+use crate::target::{Scope, Target};
 use std::path::Path;
 
 #[test]
@@ -14,18 +15,18 @@ fn a_move_another_follow_already_wrote_is_neither_written_nor_recorded_again() {
                 tx,
                 &review,
                 crate::reviewdb::threads::NewThread {
-                    whole_file: false,
                     text: "why four?".into(),
-                    anchor: Some(crate::types::Anchor {
-                        commit_oid: written_on.clone(),
-                        file_path: "a.txt".into(),
-                        source: crate::types::Source::Diff,
-                        side: crate::types::Side::New,
-                        start_line: 4,
-                        end_line: 4,
-                    }),
-                    commit_oid: None,
-                    content_pin: None,
+                    target: Target::Diff {
+                        anchor: crate::types::Anchor {
+                            commit_oid: written_on.clone(),
+                            file_path: "a.txt".into(),
+                            source: crate::types::Source::Diff,
+                            side: crate::types::Side::New,
+                            start_line: 4,
+                            end_line: 4,
+                        },
+                        scope: Scope::Lines,
+                    },
                     cached_excerpt: None,
                     delivery: crate::types::Delivery::Send,
                 },

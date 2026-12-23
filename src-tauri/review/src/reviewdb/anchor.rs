@@ -1,32 +1,75 @@
-//! Mapping between an in-memory `Anchor` and the anchor columns `threads` and
-//! `drafts` share.
+//! Mapping between a `Target` and the columns `threads` and `drafts` store it in.
 //!
-//! Three shapes persist as one column set: a diff-anchored thread carries the
-//! full `Anchor`, a commit-level note carries only a `commit_oid`, and a
-//! current-file thread carries neither, naming its file through the content pin
-//! columns `threads` alone holds. `anchor_kind` is what tells them apart.
+//! Every target persists as one column set, and `anchor_kind` tells them apart. Only
+//! `threads` has the content pin columns, so a draft never names a current file.
 
+use crate::target::{Scope, Target};
 use crate::types::{Anchor, ContentPin, Side, Source};
 use rusqlite::Row;
 
-pub const DIFF: &str = "diff";
-pub const COMMIT: &str = "commit";
-pub const NONE: &str = "none";
-pub const CURRENT_FILE: &str = "current_file";
-
-/// The anchor columns, ready to bind.
-pub struct Columns {
-    pub kind: &'static str,
-    pub commit_oid: Option<String>,
-    pub file_path: Option<String>,
-    pub source: Option<Source>,
-    pub side: Option<Side>,
-    pub start_line: Option<u32>,
-    pub end_line: Option<u32>,
+/// Which target a row's columns hold.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Kind {
+    Diff,
+    Commit,
+    CurrentFile,
+    None,
 }
 
-impl Columns {
-    const fn empty(kind: &'static str) -> Self {
+/// The anchor columns, ready to bind.
+pub(super) struct Columns<'a> {
+    pub(super) kind: Kind,
+    pub(super) commit_oid: Option<&'a str>,
+    pub(super) file_path: Option<&'a str>,
+    pub(super) source: Option<&'a Source>,
+    pub(super) side: Option<&'a Side>,
+    pub(super) start_line: Option<u32>,
+    pub(super) end_line: Option<u32>,
+}
+
+/// The names of the anchor columns, in the order `Columns` declares them.
+pub(super) const COLUMNS: &str =
+    "anchor_kind, commit_oid, file_path, source, side, start_line, end_line";
+
+impl<'a> Columns<'a> {
+    pub(super) fn of(target: &'a Target) -> Self {
+        match target {
+            Target::Diff { anchor, .. } => Self::of_anchor(anchor),
+            Target::Commit(oid) => Self {
+                commit_oid: Some(oid),
+                ..Self::empty(Kind::Commit)
+            },
+            Target::CurrentFile { pin, .. } => Self::of_pin(pin),
+            Target::None => Self::empty(Kind::None),
+        }
+    }
+
+    pub(super) fn of_draft(anchor: Option<&'a Anchor>) -> Self {
+        anchor.map_or_else(|| Self::empty(Kind::None), Self::of_anchor)
+    }
+
+    fn of_anchor(anchor: &'a Anchor) -> Self {
+        Self {
+            kind: Kind::Diff,
+            commit_oid: Some(&anchor.commit_oid),
+            file_path: Some(&anchor.file_path),
+            source: Some(&anchor.source),
+            side: Some(&anchor.side),
+            start_line: Some(anchor.start_line),
+            end_line: Some(anchor.end_line),
+        }
+    }
+
+    fn of_pin(pin: &'a ContentPin) -> Self {
+        Self {
+            file_path: Some(&pin.file_path),
+            start_line: Some(pin.start_line),
+            end_line: Some(pin.end_line),
+            ..Self::empty(Kind::CurrentFile)
+        }
+    }
+
+    const fn empty(kind: Kind) -> Self {
         Self {
             kind,
             commit_oid: None,
@@ -39,94 +82,52 @@ impl Columns {
     }
 }
 
-/// What a thread is anchored to. A row carries exactly one of these, and
-/// `anchor_kind` is what says which.
-#[derive(Debug, Clone)]
-pub enum Target<'a> {
-    Diff(&'a Anchor),
-    Commit(&'a str),
-    CurrentFile(&'a ContentPin),
-    None,
-}
-
-#[must_use]
-pub fn to_columns(target: &Target) -> Columns {
-    match *target {
-        Target::Diff(anchor) => Columns {
-            kind: DIFF,
-            commit_oid: Some(anchor.commit_oid.clone()),
-            file_path: Some(anchor.file_path.clone()),
-            source: Some(anchor.source.clone()),
-            side: Some(anchor.side.clone()),
-            start_line: Some(anchor.start_line),
-            end_line: Some(anchor.end_line),
-        },
-        Target::Commit(oid) => Columns {
-            commit_oid: Some(oid.to_string()),
-            ..Columns::empty(COMMIT)
-        },
-        // The pin's own range goes in the shared line columns so the doc and the
-        // CLI render a current-file thread through the same path as any other.
-        // `source` and `side` stay null: a working-tree file has one side.
-        Target::CurrentFile(pin) => Columns {
-            file_path: Some(pin.file_path.clone()),
-            start_line: Some(pin.start_line),
-            end_line: Some(pin.end_line),
-            ..Columns::empty(CURRENT_FILE)
-        },
-        Target::None => Columns::empty(NONE),
-    }
-}
-
-/// The target a caller's optional anchor and commit oid describe, for the two
-/// paths that never carry a content pin.
-#[must_use]
-pub const fn target_of<'a>(anchor: Option<&'a Anchor>, commit_oid: Option<&'a str>) -> Target<'a> {
-    match (anchor, commit_oid) {
-        (Some(a), _) => Target::Diff(a),
-        (None, Some(oid)) => Target::Commit(oid),
-        (None, None) => Target::None,
-    }
-}
-
-/// What a row's anchor columns name: the lines of a diff, a whole commit, or neither.
-#[derive(Debug)]
-pub struct Place {
-    pub anchor: Option<Anchor>,
-    pub commit_oid: Option<String>,
-}
-
-/// Read the anchor columns back.
+/// Read a row's target back.
 ///
 /// # Errors
 ///
-/// Returns the `SQLite` error when a column will not read, as when a diff anchor names no
-/// commit or a line number is one no file has. Failing beats defaulting, since a wrong
-/// line would render a real comment against code it was not written on.
-pub fn from_row(row: &Row<'_>) -> rusqlite::Result<Place> {
-    let kind: String = row.get("anchor_kind")?;
-    if kind != DIFF {
-        return Ok(Place {
-            anchor: None,
-            commit_oid: row.get("commit_oid")?,
-        });
-    }
-
-    Ok(Place {
-        anchor: Some(Anchor {
-            commit_oid: row.get("commit_oid")?,
-            file_path: row.get("file_path")?,
-            source: row.get("source")?,
-            side: row.get("side")?,
-            start_line: row.get("start_line")?,
-            end_line: row.get("end_line")?,
-        }),
-        commit_oid: None,
+/// Returns the `SQLite` error when a column its kind needs will not read, as when a diff
+/// anchor names no commit or a line number is one no file has. Failing beats defaulting,
+/// since a wrong line would render a real comment against code it was not written on.
+pub(super) fn from_row(row: &Row<'_>) -> rusqlite::Result<Target> {
+    Ok(match row.get("anchor_kind")? {
+        Kind::Diff => Target::Diff {
+            anchor: read_anchor(row)?,
+            scope: read_scope(row)?,
+        },
+        Kind::Commit => Target::Commit(row.get("commit_oid")?),
+        Kind::CurrentFile => Target::CurrentFile {
+            pin: read_pin(row)?,
+            scope: read_scope(row)?,
+        },
+        Kind::None => Target::None,
     })
 }
 
-/// The names of the anchor columns, in the order `Columns` declares them.
-pub const COLUMNS: &str = "anchor_kind, commit_oid, file_path, source, side, start_line, end_line";
+fn read_anchor(row: &Row<'_>) -> rusqlite::Result<Anchor> {
+    Ok(Anchor {
+        commit_oid: row.get("commit_oid")?,
+        file_path: row.get("file_path")?,
+        source: row.get("source")?,
+        side: row.get("side")?,
+        start_line: row.get("start_line")?,
+        end_line: row.get("end_line")?,
+    })
+}
+
+fn read_pin(row: &Row<'_>) -> rusqlite::Result<ContentPin> {
+    Ok(ContentPin {
+        file_path: row.get("file_path")?,
+        block: row.get("pin_block")?,
+        ordinal: row.get("pin_ordinal")?,
+        start_line: row.get("start_line")?,
+        end_line: row.get("end_line")?,
+    })
+}
+
+fn read_scope(row: &Row<'_>) -> rusqlite::Result<Scope> {
+    row.get("whole_file").map(Scope::of_flag)
+}
 
 #[cfg(test)]
 mod tests;

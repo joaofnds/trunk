@@ -2,6 +2,7 @@
 
 use super::lines::{self, LineRange, Lines};
 use super::readable;
+use crate::reviewdb::anchor;
 use crate::reviewdb::repo_key;
 use crate::reviewdb::statements::Statements;
 use git2::{Commit, Oid, Repository};
@@ -58,7 +59,7 @@ pub(super) fn on_commits(
     repo_path: &Path,
 ) -> Result<Vec<AnchoredThread>, TrunkError> {
     conn.all(
-        "SELECT t.id, t.anchor_kind, t.commit_oid, t.file_path, t.side,
+        "SELECT t.id, t.anchor_kind, t.commit_oid, t.file_path, t.source, t.side,
                     t.start_line, t.end_line, t.whole_file, t.code_changed,
                     f.from_oid, f.from_start, f.from_end
              FROM threads t
@@ -74,7 +75,7 @@ pub(super) fn on_commits(
             Ok(AnchoredThread {
                 id: row.get("id")?,
                 commit_oid: row.get("commit_oid")?,
-                lines: Lines::read(row)?,
+                lines: Lines::of(anchor::from_row(row)?),
                 code_changed: row.get("code_changed")?,
                 written_on: Original::read(row)?,
             })

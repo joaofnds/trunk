@@ -16,23 +16,30 @@ fn an_anchor() -> Anchor {
 
 #[test]
 fn a_diff_anchor_maps_every_field_onto_a_column() {
-    let cols = to_columns(&Target::Diff(&an_anchor()));
+    let target = Target::Diff {
+        anchor: an_anchor(),
+        scope: Scope::Lines,
+    };
 
-    assert_eq!(cols.kind, DIFF);
-    assert_eq!(cols.commit_oid.as_deref(), Some("abc"));
-    assert_eq!(cols.file_path.as_deref(), Some("src/a.rs"));
-    assert_eq!(cols.source, Some(Source::FullFile));
-    assert_eq!(cols.side, Some(Side::Old));
+    let cols = Columns::of(&target);
+
+    assert_eq!(cols.kind, Kind::Diff);
+    assert_eq!(cols.commit_oid, Some("abc"));
+    assert_eq!(cols.file_path, Some("src/a.rs"));
+    assert_eq!(cols.source, Some(&Source::FullFile));
+    assert_eq!(cols.side, Some(&Side::Old));
     assert_eq!(cols.start_line, Some(3));
     assert_eq!(cols.end_line, Some(9));
 }
 
 #[test]
 fn a_commit_note_keeps_its_oid_and_no_line_range() {
-    let cols = to_columns(&Target::Commit("deadbeef"));
+    let target = Target::Commit("deadbeef".to_string());
 
-    assert_eq!(cols.kind, COMMIT);
-    assert_eq!(cols.commit_oid.as_deref(), Some("deadbeef"));
+    let cols = Columns::of(&target);
+
+    assert_eq!(cols.kind, Kind::Commit);
+    assert_eq!(cols.commit_oid, Some("deadbeef"));
     assert_eq!(
         (cols.file_path, cols.start_line),
         (None, None),
@@ -41,33 +48,37 @@ fn a_commit_note_keeps_its_oid_and_no_line_range() {
 }
 
 #[test]
-fn an_unanchored_body_maps_to_the_none_kind() {
-    assert_eq!(to_columns(&Target::None).kind, NONE);
+fn a_thread_about_nothing_maps_to_the_none_kind() {
+    assert_eq!(Columns::of(&Target::None).kind, Kind::None);
 }
 
-/// Reads one anchor row back through `from_row`, with `start_line` set to
-/// `stored`.
-fn read_back(stored: i64) -> Result<Place, TrunkError> {
+/// Reads one row's target back through `from_row`, as `select` spells the row.
+fn read_row(select: &str) -> Result<Target, TrunkError> {
     let conn = rusqlite::Connection::open_in_memory().unwrap();
-    conn.execute_batch(
-        "CREATE TABLE a (anchor_kind TEXT, commit_oid TEXT, file_path TEXT, source TEXT,
-                             side TEXT, start_line INTEGER, end_line INTEGER);",
-    )
-    .unwrap();
-    conn.execute(
-        "INSERT INTO a VALUES ('diff', 'abc', 'src/a.rs', 'FullFile', 'Old', ?1, 9)",
-        [stored],
-    )
-    .unwrap();
 
-    conn.one("SELECT * FROM a", [], from_row)
+    conn.one(select, [], from_row)
+}
+
+fn read_lines_from(start_line: i64) -> Result<Target, TrunkError> {
+    read_row(&format!(
+        "SELECT 'diff' AS anchor_kind, 'abc' AS commit_oid, 'src/a.rs' AS file_path,
+                'FullFile' AS source, 'Old' AS side, {start_line} AS start_line, 9 AS end_line,
+                0 AS whole_file"
+    ))
 }
 
 #[test]
 fn a_line_number_that_fits_reads_back_unchanged() {
-    let place = read_back(3).expect("a line number in range reads back");
+    let target = read_lines_from(3).expect("a line number in range reads back");
 
-    assert_eq!(place.anchor.expect("a diff anchor").start_line, 3);
+    assert_eq!(target.anchor().expect("a diff anchor").start_line, 3);
+}
+
+#[test]
+fn a_kind_this_build_does_not_know_is_a_corrupt_row() {
+    let err = read_row("SELECT 'galaxy' AS anchor_kind").expect_err("an unknown kind is refused");
+
+    assert_eq!(err.code, Code::Store);
 }
 
 /// Without the range check this wrapped: `4_294_967_299` truncates to 3, so
@@ -75,14 +86,14 @@ fn a_line_number_that_fits_reads_back_unchanged() {
 /// than reporting itself.
 #[test]
 fn a_line_number_too_large_for_a_line_number_is_a_corrupt_row() {
-    let err = read_back(i64::from(u32::MAX) + 4).expect_err("out of range is refused");
+    let err = read_lines_from(i64::from(u32::MAX) + 4).expect_err("out of range is refused");
 
     assert_eq!(err.code, Code::Store);
 }
 
 #[test]
 fn a_negative_line_number_is_a_corrupt_row() {
-    let err = read_back(-1).expect_err("a negative line number is refused");
+    let err = read_lines_from(-1).expect_err("a negative line number is refused");
 
     assert_eq!(err.code, Code::Store);
 }

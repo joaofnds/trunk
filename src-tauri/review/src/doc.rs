@@ -23,11 +23,12 @@ pub use markdown::sanitize_heading_text;
 pub use thread_section::stale_marker;
 
 use instructions::emit_header;
-use thread_section::{ThreadTarget, classify, emit_thread_section, render_thread_section};
+use thread_section::{emit_thread_section, render_thread_section};
 
 use crate::reviewdb::replies::Reply;
 use crate::reviewdb::threads::{self, Thread};
 use crate::reviewdb::{Store, reviews};
+use crate::target::Target;
 use crate::types::Channel;
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -149,42 +150,41 @@ pub fn render_thread_doc(
 /// Returns a single `String` containing the full markdown document; never panics. The
 /// caller checks there is at least one thread. With none, this produces a doc with
 /// empty sections.
+#[must_use]
 pub fn render(session: &RenderInput) -> String {
-    let targets: Vec<ThreadTarget> = session.threads.iter().map(classify).collect();
-    let current_files = targets
-        .iter()
-        .filter(|target| matches!(target, ThreadTarget::CurrentFile { .. }));
-    let commit_levels = targets
-        .iter()
-        .filter(|target| matches!(target, ThreadTarget::CommitLevel { .. }));
-    let no_targets = targets
-        .iter()
-        .filter(|target| matches!(target, ThreadTarget::NoTarget { .. }));
+    let threads = session.threads.iter();
+    let on_current_files = threads
+        .clone()
+        .filter(|thread| matches!(thread.target, Target::CurrentFile { .. }));
+    let on_commits = threads
+        .clone()
+        .filter(|thread| matches!(thread.target, Target::Commit(_)));
+    let on_nothing = threads.filter(|thread| matches!(thread.target, Target::None));
 
     let mut out = String::new();
     emit_header(&mut out, session);
     emit_commits(&mut out, session);
-    emit_anchored(&mut out, session, &targets);
+    emit_anchored(&mut out, session);
     emit_section(
         &mut out,
         session,
         "## Comments On Current File Content",
         "Each comment below is about a file's content as it stands in the working tree, not at any commit. The line numbers are where the code sat when the comment was written; a comment marked stale pointed at code the file no longer held when the app last checked, and its excerpt is the only record of it, so read the file as it stands now. A comment about the whole file is marked stale when the app sees any edit to the file, and has no excerpt.",
-        current_files,
+        on_current_files,
     );
     emit_section(
         &mut out,
         session,
         "## Commit-level Comments",
         "Each comment below is about a whole commit rather than a line. Run `git --no-optional-locks show <hash>` to read it, then act on the comment.",
-        commit_levels,
+        on_commits,
     );
     emit_section(
         &mut out,
         session,
         "## Comments With No Target",
         "The comments below record neither a file nor a commit. Answer each from its text alone.",
-        no_targets,
+        on_nothing,
     );
     out.push_str(
         "--- End of comments. Do the work described at the top of this document, then reply with the report described there.\n",
@@ -209,14 +209,14 @@ fn emit_commits(out: &mut String, session: &RenderInput) {
 
 /// The comments on a commit's code, under a heading for each file and commit and in line
 /// order within it.
-fn emit_anchored(out: &mut String, session: &RenderInput, targets: &[ThreadTarget]) {
-    let mut groups: BTreeMap<(&str, &str), Vec<(u32, &ThreadTarget)>> = BTreeMap::new();
-    for target in targets {
-        if let ThreadTarget::Anchored { anchor, .. } = target {
+fn emit_anchored(out: &mut String, session: &RenderInput) {
+    let mut groups: BTreeMap<(&str, &str), Vec<(u32, &DocThread)>> = BTreeMap::new();
+    for thread in &session.threads {
+        if let Target::Diff { anchor, .. } = &thread.target {
             groups
                 .entry((&anchor.file_path, &anchor.commit_oid))
                 .or_default()
-                .push((anchor.start_line, target));
+                .push((anchor.start_line, thread));
         }
     }
     if groups.is_empty() {
@@ -239,7 +239,7 @@ fn emit_section<'a>(
     session: &RenderInput,
     heading: &str,
     explanation: &str,
-    threads: impl Iterator<Item = &'a ThreadTarget<'a>>,
+    threads: impl Iterator<Item = &'a DocThread>,
 ) {
     let mut threads = threads.peekable();
     if threads.peek().is_none() {

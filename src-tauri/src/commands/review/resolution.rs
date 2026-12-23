@@ -4,6 +4,7 @@ use tauri::{AppHandle, Runtime};
 use trunk_git::error::TrunkError;
 use trunk_review::resolution::{CommentResolution, resolve_all};
 use trunk_review::reviewdb::{Store, reviews, threads};
+use trunk_review::target::Target;
 
 use super::repo_reviews::RepoReviews;
 
@@ -39,28 +40,12 @@ pub fn resolve_thread_refs_inner(
         threads::list_for_review(conn, &id, trunk_review::types::Channel::Human)
     })?;
     let repo = git2::Repository::open(repo_path)?;
-    let anchors = threads
+    let anchored = threads
         .into_iter()
-        .filter(|thread| thread.content_pin.is_none())
-        .collect();
-    Ok(resolve_all(&as_comments(anchors), &repo))
-}
+        .map(|thread| (thread.id, thread.target))
+        .filter(|(_, target)| !matches!(target, Target::CurrentFile { .. }));
 
-/// A thread as the anchor resolver wants it. The resolver predates threads and
-/// takes the comment shape; mapping here keeps it untouched.
-fn as_comments(threads: Vec<threads::Thread>) -> Vec<trunk_review::types::Comment> {
-    threads
-        .into_iter()
-        .map(|t| trunk_review::types::Comment {
-            id: t.id,
-            text: t.text,
-            anchor: t.anchor,
-            cached_excerpt: t.cached_excerpt,
-            commit_oid: t.commit_oid,
-            content_pin: t.content_pin,
-            whole_file: t.whole_file,
-        })
-        .collect()
+    Ok(resolve_all(anchored, &repo))
 }
 
 /// Eagerly resolve every thread's anchor against the live repo: one
@@ -91,7 +76,9 @@ pub async fn resolve_threads<R: Runtime>(
 
             let repo = git2::Repository::open(&path).map_err(TrunkError::from)?;
 
-            Ok(resolve_all(&as_comments(threads), &repo))
+            let targets = threads.into_iter().map(|thread| (thread.id, thread.target));
+
+            Ok(resolve_all(targets, &repo))
         })
         .await
 }

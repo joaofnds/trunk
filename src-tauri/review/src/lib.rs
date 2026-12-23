@@ -9,4 +9,5 @@ pub mod range;
 pub mod resolution;
 pub mod reviewdb;
 pub mod snapshot;
+pub mod target;
 pub mod types;

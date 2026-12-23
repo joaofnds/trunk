@@ -2,10 +2,12 @@
 
 use super::checkout::SnapshotStanding;
 use super::generation::{Clock, Looked};
-use super::thread::{self, Change, Marked, PinRef};
+use super::thread::{self, Change, Marked};
 use crate::content_pin;
 use crate::reviewdb::Store;
 use crate::reviewdb::minted::Provenance;
+use crate::target::{Scope, Target};
+use crate::types::{Anchor, ContentPin};
 use std::path::Path;
 use trunk_git::error::TrunkError;
 
@@ -66,13 +68,19 @@ fn plan(
 ) -> Result<Vec<Change>, TrunkError> {
     let mut changes = Vec::new();
     for thread in threads {
-        let verdict = match (&thread.pin, thread.commit_oid.as_deref()) {
-            (Some(pin), _) => Verdict::on_pin(pin, read_file),
-            (None, Some(oid)) => {
+        let verdict = match &thread.target {
+            Target::CurrentFile { pin, scope } => Verdict::on_pin(pin, *scope, read_file),
+            Target::Diff {
+                anchor: Anchor {
+                    commit_oid: oid, ..
+                },
+                ..
+            }
+            | Target::Commit(oid) => {
                 let standing = standing(oid, thread.provenance)?;
                 Verdict::on_anchor(standing, thread.provenance, thread.code_changed)
             }
-            (None, None) => Verdict::FRESH,
+            Target::None => Verdict::FRESH,
         };
         changes.extend(verdict.change(thread));
     }
@@ -86,7 +94,7 @@ fn plan_from_refs(
 ) -> Result<Vec<Change>, TrunkError> {
     let mut changes = Vec::new();
     for thread in threads {
-        let (None, Some(oid)) = (&thread.pin, thread.commit_oid.as_deref()) else {
+        let Some(oid) = thread.target.commit() else {
             continue;
         };
         let Some(standing) = standing(oid, thread.provenance)? else {
@@ -120,7 +128,7 @@ impl Verdict {
     /// A pin about the whole file is stale after any edit, byte for byte, because
     /// it cannot say which edit it is about. It still hangs above the file's first
     /// line, which exists for as long as the file does.
-    fn on_pin(pin: &PinRef, read_file: &impl Fn(&str) -> Option<String>) -> Self {
+    fn on_pin(pin: &ContentPin, scope: Scope, read_file: &impl Fn(&str) -> Option<String>) -> Self {
         let Some(text) = read_file(&pin.file_path) else {
             return Self {
                 stale: true,
@@ -128,7 +136,7 @@ impl Verdict {
             };
         };
 
-        if pin.whole_file {
+        if scope == Scope::WholeFile {
             return Self {
                 stale: text != pin.block,
                 line: Some(1),

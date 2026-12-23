@@ -11,6 +11,7 @@ use trunk_lib::commands::review::{
     SubmitThreadRequest, list_threads_inner, set_active_review_inner, set_thread_state_inner,
     submit_thread_inner,
 };
+use trunk_review::target::{Scope, Target};
 use trunk_review::types::{Anchor, Side, Source};
 use trunk_review::types::{Channel, Delivery, ThreadState};
 
@@ -27,6 +28,14 @@ fn member(oid: &str, subject: &str) -> reviewdb::commits::ReviewCommit {
     }
 }
 
+/// A comment on `anchor`'s lines rather than its whole file.
+const fn on_lines(anchor: Anchor) -> Target {
+    Target::Diff {
+        anchor,
+        scope: Scope::Lines,
+    }
+}
+
 fn diff_anchor() -> Anchor {
     Anchor {
         commit_oid: "abc123def456".to_string(),
@@ -40,11 +49,11 @@ fn diff_anchor() -> Anchor {
 
 fn submission(text: &str) -> SubmitThreadRequest {
     SubmitThreadRequest {
-        whole_file: false,
         text: text.to_string(),
-        anchor: Some(diff_anchor()),
-        commit_oid: None,
-        content_pin: None,
+        target: Target::Diff {
+            anchor: diff_anchor(),
+            scope: Scope::Lines,
+        },
         cached_excerpt: Some("let x = 1;".to_string()),
         clears_draft: true,
         delivery: Delivery::Send,
@@ -148,17 +157,17 @@ fn a_current_file_thread_stores_its_pinned_block_and_ordinal() {
         &store,
         &canonical,
         SubmitThreadRequest {
-            whole_file: false,
             text: "pin this".into(),
-            anchor: None,
-            commit_oid: None,
-            content_pin: Some(trunk_review::types::ContentPin {
-                file_path: "src/main.rs".into(),
-                block: "fn main() {}".into(),
-                ordinal: 1,
-                start_line: 7,
-                end_line: 7,
-            }),
+            target: Target::CurrentFile {
+                pin: trunk_review::types::ContentPin {
+                    file_path: "src/main.rs".into(),
+                    block: "fn main() {}".into(),
+                    ordinal: 1,
+                    start_line: 7,
+                    end_line: 7,
+                },
+                scope: Scope::Lines,
+            },
             cached_excerpt: Some("fn main() {}".into()),
             clears_draft: true,
             delivery: Delivery::Send,
@@ -224,7 +233,7 @@ fn a_submitted_thread_survives_a_restart() {
     assert_eq!(threads.len(), 1);
     assert_eq!(threads[0].text, "still here?");
     assert_eq!(
-        threads[0].anchor.as_ref().unwrap().start_line,
+        threads[0].target.anchor().unwrap().start_line,
         12,
         "the anchor must round-trip through the store, not just the body",
     );
@@ -267,14 +276,22 @@ fn a_listed_diff_excerpt_holds_no_empty_line_a_diff_cannot_have() {
     );
 }
 
-fn full_file_submission(excerpt: &str, start_line: u32, end_line: u32) -> SubmitThreadRequest {
+fn full_file_submission(
+    excerpt: &str,
+    start_line: u32,
+    end_line: u32,
+    scope: Scope,
+) -> SubmitThreadRequest {
     SubmitThreadRequest {
-        anchor: Some(Anchor {
-            source: Source::FullFile,
-            start_line,
-            end_line,
-            ..diff_anchor()
-        }),
+        target: Target::Diff {
+            anchor: Anchor {
+                source: Source::FullFile,
+                start_line,
+                end_line,
+                ..diff_anchor()
+            },
+            scope,
+        },
         cached_excerpt: Some(excerpt.to_string()),
         ..submission("full file")
     }
@@ -285,10 +302,7 @@ fn a_whole_file_thread_reads_back_as_about_the_whole_file() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let whole = SubmitThreadRequest {
-        whole_file: true,
-        ..full_file_submission("a\nb\nc", 1, 3)
-    };
+    let whole = full_file_submission("a\nb\nc", 1, 3, Scope::WholeFile);
     submit_thread_inner(&store, &canonical, whole, 1_000).unwrap();
 
     let threads = list_threads_inner(&store, &canonical, None).unwrap();
@@ -301,10 +315,7 @@ fn a_whole_file_thread_keeps_none_of_the_file_as_its_excerpt() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let whole = SubmitThreadRequest {
-        whole_file: true,
-        ..full_file_submission("a\nb\nc", 1, 3)
-    };
+    let whole = full_file_submission("a\nb\nc", 1, 3, Scope::WholeFile);
     submit_thread_inner(&store, &canonical, whole, 1_000).unwrap();
 
     let threads = list_threads_inner(&store, &canonical, None).unwrap();
@@ -320,7 +331,7 @@ fn a_thread_saved_before_whole_file_comments_reads_back_as_about_its_lines() {
     submit_thread_inner(
         &store,
         &canonical,
-        full_file_submission("a\nb\nc", 1, 3),
+        full_file_submission("a\nb\nc", 1, 3, Scope::Lines),
         1_000,
     )
     .unwrap();
@@ -344,7 +355,7 @@ fn a_line_range_thread_reads_back_as_about_its_lines() {
     submit_thread_inner(
         &store,
         &canonical,
-        full_file_submission("a\nb\nc", 1, 3),
+        full_file_submission("a\nb\nc", 1, 3, Scope::Lines),
         1_000,
     )
     .unwrap();
@@ -361,7 +372,7 @@ fn a_listed_full_file_excerpt_loses_the_doubled_newlines_of_its_capture() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let doubled = full_file_submission("a\n\n\n\n… 3 lines unchanged …\nb\n", 10, 15);
+    let doubled = full_file_submission("a\n\n\n\n… 3 lines unchanged …\nb\n", 10, 15, Scope::Lines);
     submit_thread_inner(&store, &canonical, doubled, 1_000).unwrap();
 
     let threads = list_threads_inner(&store, &canonical, None).unwrap();
@@ -380,7 +391,7 @@ fn a_listed_full_file_excerpt_keeps_the_file_s_own_empty_lines() {
     submit_thread_inner(
         &store,
         &canonical,
-        full_file_submission("a\n\nb", 10, 12),
+        full_file_submission("a\n\nb", 10, 12, Scope::Lines),
         1_000,
     )
     .unwrap();
@@ -400,7 +411,7 @@ fn a_listed_full_file_excerpt_with_a_reversed_range_keeps_its_stored_text() {
     submit_thread_inner(
         &store,
         &canonical,
-        full_file_submission("a\n\nb", 12, 10),
+        full_file_submission("a\n\nb", 12, 10, Scope::Lines),
         1_000,
     )
     .unwrap();
@@ -421,7 +432,7 @@ fn a_listed_full_file_excerpt_that_is_not_doubled_throughout_keeps_its_stored_te
     submit_thread_inner(
         &store,
         &canonical,
-        full_file_submission("a\n\nb\nc", 10, 12),
+        full_file_submission("a\n\nb\nc", 10, 12, Scope::Lines),
         1_000,
     )
     .unwrap();
@@ -439,7 +450,7 @@ fn a_listed_full_file_excerpt_that_neither_form_fits_keeps_its_stored_text() {
     submit_thread_inner(
         &store,
         &canonical,
-        full_file_submission("a\n\nb\n", 10, 12),
+        full_file_submission("a\n\nb\n", 10, 12, Scope::Lines),
         1_000,
     )
     .unwrap();
@@ -1979,7 +1990,7 @@ fn a_pin_survives_supersession_while_a_thread_anchors_to_it() {
         ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
             .unwrap();
     let mut anchored = submission("on uncommitted work");
-    anchored.anchor = Some(Anchor {
+    anchored.target = on_lines(Anchor {
         commit_oid: anchored_oid.clone(),
         ..diff_anchor()
     });
@@ -2024,7 +2035,7 @@ fn a_thread_in_one_repo_does_not_pin_another_repos_snapshot() {
 
     // The only thread anchored to that oid belongs to the OTHER repo.
     let mut foreign = submission("another repo's thread, same oid");
-    foreign.anchor = Some(Anchor {
+    foreign.target = on_lines(Anchor {
         commit_oid: superseded.clone(),
         ..diff_anchor()
     });
@@ -2733,11 +2744,11 @@ fn renders_a_stored_review() {
             &store,
             &canonical,
             SubmitThreadRequest {
-                whole_file: false,
                 text: text.to_string(),
-                anchor: Some(anchor),
-                commit_oid: None,
-                content_pin: None,
+                target: Target::Diff {
+                    anchor,
+                    scope: Scope::Lines,
+                },
                 cached_excerpt: Some(excerpt.to_string()),
                 clears_draft: true,
                 delivery: Delivery::Hold,
@@ -3132,11 +3143,8 @@ fn add_thread(store: &Store, review_id: &str, text: &str, delivery: Delivery) ->
                 tx,
                 review_id,
                 reviewdb::threads::NewThread {
-                    whole_file: false,
                     text: text.to_string(),
-                    anchor: None,
-                    commit_oid: None,
-                    content_pin: None,
+                    target: Target::None,
                     cached_excerpt: None,
                     delivery,
                 },
@@ -3589,11 +3597,11 @@ fn a_thread_anchor_round_trips_every_field() {
         &store,
         &canonical,
         SubmitThreadRequest {
-            whole_file: false,
             text: "whole-file note".to_string(),
-            anchor: Some(anchor.clone()),
-            commit_oid: None,
-            content_pin: None,
+            target: Target::Diff {
+                anchor: anchor.clone(),
+                scope: Scope::Lines,
+            },
             cached_excerpt: Some("x".to_string()),
             clears_draft: true,
             delivery: Delivery::Send,
@@ -3609,7 +3617,7 @@ fn a_thread_anchor_round_trips_every_field() {
     // Anchor derives no PartialEq, so compare the whole shape rather than the
     // one field a partial assertion would happen to cover.
     assert_eq!(
-        serde_json::to_value(threads[0].anchor.as_ref().unwrap()).unwrap(),
+        serde_json::to_value(threads[0].target.anchor().unwrap()).unwrap(),
         serde_json::to_value(&anchor).unwrap(),
     );
 }
@@ -3887,11 +3895,8 @@ fn a_commit_note_leaves_the_diff_composers_draft_alone() {
         &store,
         &canonical,
         SubmitThreadRequest {
-            whole_file: false,
             text: "a note about the commit".to_string(),
-            anchor: None,
-            commit_oid: Some("deadbeef".to_string()),
-            content_pin: None,
+            target: Target::Commit("deadbeef".to_string()),
             cached_excerpt: None,
             clears_draft: false,
             delivery: Delivery::Send,
@@ -3953,7 +3958,7 @@ fn a_thread_landing_during_supersession_keeps_its_pin() {
         .unwrap();
 
     let mut late = submission("submitted before the supersession, landed after");
-    late.anchor = Some(Anchor {
+    late.target = on_lines(Anchor {
         commit_oid: in_flight_oid.clone(),
         ..diff_anchor()
     });
@@ -4053,7 +4058,7 @@ fn a_thread_landing_between_sweeps_saves_its_pin() {
 
     sweep_unanchored_pins(&store, &canonical, ctx.path(), 1_002).unwrap();
     let mut late = submission("landed between the two sweeps");
-    late.anchor = Some(Anchor {
+    late.target = on_lines(Anchor {
         commit_oid: in_flight.clone(),
         ..diff_anchor()
     });
@@ -4085,7 +4090,7 @@ fn the_sweep_reclaims_a_pin_whose_review_was_deleted() {
         ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
             .unwrap();
     let mut thread = submission("the only thread on this snapshot");
-    thread.anchor = Some(Anchor {
+    thread.target = on_lines(Anchor {
         commit_oid: anchored.clone(),
         ..diff_anchor()
     });
@@ -4162,7 +4167,7 @@ fn a_thread_that_landed_during_supersession_survives_gc() {
         .unwrap();
 
     let mut late = submission("submitted before the supersession, landed after");
-    late.anchor = Some(Anchor {
+    late.target = on_lines(Anchor {
         commit_oid: in_flight_oid.clone(),
         ..diff_anchor()
     });
@@ -4203,7 +4208,7 @@ fn opening_the_panel_reclaims_a_pin_whose_thread_is_gone() {
         ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
             .unwrap();
     let mut thread = submission("anchored, then deleted");
-    thread.anchor = Some(Anchor {
+    thread.target = on_lines(Anchor {
         commit_oid: stranded.clone(),
         ..diff_anchor()
     });
@@ -4245,7 +4250,7 @@ fn the_sweep_runs_once_per_process_per_repo() {
         ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
             .unwrap();
     let mut thread = submission("anchored, then abandoned with its review");
-    thread.anchor = Some(Anchor {
+    thread.target = on_lines(Anchor {
         commit_oid: garbage.clone(),
         ..diff_anchor()
     });
@@ -4293,7 +4298,7 @@ fn a_submit_spanning_two_sweeps_keeps_its_pin() {
     sweep_unanchored_pins(&store, &canonical, ctx.path(), 1_003).unwrap();
 
     let mut late = submission("submitted before either sweep, landed after both");
-    late.anchor = Some(Anchor {
+    late.target = on_lines(Anchor {
         commit_oid: in_flight.clone(),
         ..diff_anchor()
     });
@@ -4325,7 +4330,7 @@ fn a_pin_becomes_collectable_as_soon_as_its_thread_is_deleted() {
         ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
             .unwrap();
     let mut thread = submission("the only thread on this snapshot");
-    thread.anchor = Some(Anchor {
+    thread.target = on_lines(Anchor {
         commit_oid: oid.clone(),
         ..diff_anchor()
     });
@@ -4422,7 +4427,7 @@ fn a_snapshot_reused_after_a_revert_is_protected_again() {
         ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
             .unwrap();
     let mut first = submission("comment on state A");
-    first.anchor = Some(Anchor {
+    first.target = on_lines(Anchor {
         commit_oid: s.clone(),
         ..diff_anchor()
     });
@@ -4457,7 +4462,7 @@ fn a_snapshot_reused_after_a_revert_is_protected_again() {
     sweep_unanchored_pins(&store, &canonical, ctx.path(), 1_004).unwrap();
 
     let mut second = submission("new comment against the reused snapshot");
-    second.anchor = Some(Anchor {
+    second.target = on_lines(Anchor {
         commit_oid: s.clone(),
         ..diff_anchor()
     });
@@ -4532,7 +4537,7 @@ fn a_submit_outliving_the_grace_window_restores_its_pin() {
     sweep_unanchored_pins(&store, &canonical, ctx.path(), SWEEP_NOW).unwrap();
 
     let mut late = submission("typed before the machine slept");
-    late.anchor = Some(Anchor {
+    late.target = on_lines(Anchor {
         commit_oid: stale.clone(),
         ..diff_anchor()
     });
@@ -4570,7 +4575,7 @@ fn submitting_against_a_real_commit_pins_nothing() {
     let head = repo.head().unwrap().peel_to_commit().unwrap().id();
 
     let mut req = submission("a note on a real commit");
-    req.anchor = Some(Anchor {
+    req.target = on_lines(Anchor {
         commit_oid: head.to_string(),
         ..diff_anchor()
     });
@@ -4599,8 +4604,7 @@ fn a_commit_note_on_a_real_commit_pins_nothing() {
     let head = repo.head().unwrap().peel_to_commit().unwrap().id();
 
     let mut req = submission("a note on the commit itself");
-    req.anchor = None;
-    req.commit_oid = Some(head.to_string());
+    req.target = Target::Commit(head.to_string());
     submit_thread_into(&store, &canonical, Some(&repo), req, 1_000).unwrap();
 
     assert_eq!(
@@ -4743,7 +4747,7 @@ fn a_submit_succeeds_even_when_its_anchor_is_beyond_saving() {
 
     let repo = git2::Repository::open(ctx.path()).unwrap();
     let mut late = submission("submitted after gc destroyed the anchor");
-    late.anchor = Some(Anchor {
+    late.target = on_lines(Anchor {
         commit_oid: stale,
         ..diff_anchor()
     });
@@ -4945,7 +4949,7 @@ fn reconciliation_never_reclaims_an_anchored_pin() {
         ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
             .unwrap();
     let mut thread = submission("a live comment");
-    thread.anchor = Some(Anchor {
+    thread.target = on_lines(Anchor {
         commit_oid: anchored.clone(),
         ..diff_anchor()
     });
@@ -5127,7 +5131,7 @@ fn the_sweep_never_reclaims_an_anchored_snapshot() {
         ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
             .unwrap();
     let mut thread = submission("a live comment");
-    thread.anchor = Some(Anchor {
+    thread.target = on_lines(Anchor {
         commit_oid: anchored.clone(),
         ..diff_anchor()
     });
@@ -5174,7 +5178,7 @@ fn a_snapshot_handed_out_again_is_not_reclaimed() {
         ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
             .unwrap();
     let mut first = submission("comment on state A");
-    first.anchor = Some(Anchor {
+    first.target = on_lines(Anchor {
         commit_oid: s.clone(),
         ..diff_anchor()
     });
@@ -5284,7 +5288,7 @@ fn a_mint_and_a_sweep_cannot_interleave() {
         ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
             .unwrap();
     let mut first = submission("comment on state A");
-    first.anchor = Some(Anchor {
+    first.target = on_lines(Anchor {
         commit_oid: s,
         ..diff_anchor()
     });
@@ -5306,7 +5310,7 @@ fn a_mint_and_a_sweep_cannot_interleave() {
     sweep_unanchored_pins(&store, &canonical, ctx.path(), SWEEP_NOW).unwrap();
 
     let mut late = submission("the comment the composer was holding");
-    late.anchor = Some(Anchor {
+    late.target = on_lines(Anchor {
         commit_oid: handed.clone(),
         ..diff_anchor()
     });
@@ -5548,7 +5552,7 @@ fn a_thread_on_a_workdir_snapshot(
 
     let repo = git2::Repository::open(ctx.path()).unwrap();
     let mut request = submission(text);
-    request.anchor = Some(Anchor {
+    request.target = on_lines(Anchor {
         commit_oid: snapshot.clone(),
         file_path: "a.txt".to_string(),
         source: Source::Diff,
@@ -5578,7 +5582,7 @@ fn a_thread_on_an_index_snapshot(text: &str) -> (common::context::TestContext, r
         ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Index, 1_000)
             .unwrap();
     let mut request = submission(text);
-    request.anchor = Some(Anchor {
+    request.target = on_lines(Anchor {
         commit_oid: snapshot,
         file_path: "a.txt".to_string(),
         source: Source::Diff,
@@ -5728,7 +5732,7 @@ fn a_commit_diff_thread_survives_a_staleness_pass() {
         .id()
         .to_string();
     let mut request = submission("about the commit");
-    request.anchor = Some(Anchor {
+    request.target = on_lines(Anchor {
         commit_oid: head,
         file_path: "a.txt".to_string(),
         source: Source::Diff,
@@ -5753,7 +5757,7 @@ fn a_commit_diff_thread_survives_a_staleness_pass() {
 /// A request for a one-line diff thread on `a.txt` as `oid` holds it.
 fn a_diff_thread_on(oid: &str) -> SubmitThreadRequest {
     let mut request = submission("about the fetched commit");
-    request.anchor = Some(Anchor {
+    request.target = on_lines(Anchor {
         commit_oid: oid.to_string(),
         file_path: "a.txt".to_string(),
         source: Source::Diff,
@@ -5926,7 +5930,7 @@ fn a_draft_on_a_snapshot_minted_before_the_mint_record_goes_stale_once_submitted
         &store,
         &canonical,
         "half typed",
-        drafted.anchor.as_ref(),
+        drafted.target.anchor(),
         false,
         1_000,
     )
@@ -6150,7 +6154,7 @@ fn a_store_with_many_anchors_on_one_snapshot_upgrades() {
         &store,
         &canonical,
         "half typed",
-        drafted.anchor.as_ref(),
+        drafted.target.anchor(),
         false,
         1_003,
     )
@@ -6227,7 +6231,7 @@ fn a_submit_after_the_upgrade_does_not_pin_a_snapshot_from_before_the_mint_recor
         &store,
         &canonical,
         "half typed",
-        drafted.anchor.as_ref(),
+        drafted.target.anchor(),
         false,
         1_000,
     )
@@ -6302,17 +6306,17 @@ fn a_repo_with_a_pinned_block(
         &store,
         &canonical,
         SubmitThreadRequest {
-            whole_file: false,
             text: "look at this".into(),
-            anchor: None,
-            commit_oid: None,
-            content_pin: Some(trunk_review::types::ContentPin {
-                file_path: path.into(),
-                block: block.into(),
-                ordinal,
-                start_line: 1,
-                end_line: 1,
-            }),
+            target: Target::CurrentFile {
+                pin: trunk_review::types::ContentPin {
+                    file_path: path.into(),
+                    block: block.into(),
+                    ordinal,
+                    start_line: 1,
+                    end_line: 1,
+                },
+                scope: Scope::Lines,
+            },
             cached_excerpt: Some(block.into()),
             clears_draft: true,
             delivery: Delivery::Send,
@@ -6441,7 +6445,7 @@ fn pinning_a_line_range_captures_that_range_from_the_file() {
     .unwrap();
 
     let thread = only_thread(&store, &canonical);
-    let pin = thread.content_pin.expect("a content pin");
+    let pin = thread.target.content_pin().expect("a content pin");
     assert_eq!(pin.block, "two\nthree");
     assert_eq!(
         (pin.start_line, pin.end_line, pin.ordinal),
@@ -6515,7 +6519,7 @@ fn submitting_against_a_later_twin_stores_that_twins_line() {
     assert_eq!(
         (
             thread.resolved_start_line,
-            thread.content_pin.map(|p| p.ordinal)
+            thread.target.content_pin().map(|p| p.ordinal)
         ),
         (Some(3), Some(1)),
         "the second occurrence, at line 3, not the first at line 1",
@@ -6646,7 +6650,7 @@ fn pinning_a_nested_file_keeps_its_full_path() {
     .unwrap();
 
     let thread = only_thread(&store, &canonical);
-    let pin = thread.content_pin.expect("a content pin");
+    let pin = thread.target.content_pin().expect("a content pin");
     assert_eq!(pin.file_path, "nested/a.txt");
     assert_eq!(pin.block, "two");
 }
@@ -6677,7 +6681,9 @@ fn pinning_a_later_twin_records_its_own_ordinal() {
     .unwrap();
 
     let pin = only_thread(&store, &canonical)
-        .content_pin
+        .target
+        .content_pin()
+        .cloned()
         .expect("a content pin");
     assert_eq!(
         pin.ordinal, 1,
@@ -6794,7 +6800,7 @@ fn a_whole_file_current_file_thread_covers_the_file_as_it_reads_at_submit() {
 
     let thread = only_thread(&store, &canonical);
     assert!(!thread.stale);
-    assert_eq!(thread.content_pin.map(|pin| pin.end_line), Some(3));
+    assert_eq!(thread.target.content_pin().map(|pin| pin.end_line), Some(3));
 }
 
 #[test]
@@ -7157,7 +7163,9 @@ fn a_current_file_thread_survives_a_restart_on_the_same_lines() {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
     let pin = only_thread(&store, &canonical)
-        .content_pin
+        .target
+        .content_pin()
+        .cloned()
         .expect("the pin survives the reopen");
     assert_eq!(
         (pin.block.as_str(), pin.start_line, pin.end_line),
@@ -7237,7 +7245,7 @@ fn a_staleness_pass_that_changes_nothing_leaves_the_revision_alone() {
             .unwrap();
     let repo = git2::Repository::open(ctx.path()).unwrap();
     let mut request = submission("still true");
-    request.anchor = Some(Anchor {
+    request.target = on_lines(Anchor {
         commit_oid: snapshot,
         file_path: "a.txt".to_string(),
         source: Source::Diff,
@@ -7272,7 +7280,7 @@ fn a_staleness_pass_that_moves_a_thread_announces_it() {
             .unwrap();
     let repo = git2::Repository::open(ctx.path()).unwrap();
     let mut request = submission("this line is wrong");
-    request.anchor = Some(Anchor {
+    request.target = on_lines(Anchor {
         commit_oid: snapshot,
         file_path: "a.txt".to_string(),
         source: Source::Diff,
@@ -7345,11 +7353,8 @@ fn a_review_lists_the_commits_its_threads_sit_on_in_the_order_they_arrived() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let note = |oid: &str| SubmitThreadRequest {
-        whole_file: false,
         text: "a note about the commit".to_string(),
-        anchor: None,
-        commit_oid: Some(oid.to_string()),
-        content_pin: None,
+        target: Target::Commit(oid.to_string()),
         cached_excerpt: None,
         clears_draft: false,
         delivery: Delivery::Send,
