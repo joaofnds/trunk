@@ -19,7 +19,7 @@ pub(super) fn over_everything(
     store: &Store,
     repo_path: &Path,
     standing: &impl Fn(&str, Provenance) -> Result<SnapshotStanding, TrunkError>,
-    read_file: &impl Fn(&str) -> Option<String>,
+    read_file: &impl Fn(&str) -> Result<Option<String>, TrunkError>,
 ) -> Result<usize, TrunkError> {
     let clock = Clock::of(store, repo_path);
     let pass = clock.start_full();
@@ -62,15 +62,22 @@ pub(super) fn over_the_refs(
 /// a SQLite transaction. Repository observation can traverse the whole
 /// worktree, so keeping it outside both is what lets unrelated review writes
 /// continue while a background refresh is running.
+///
+/// A pinned file that will not read decides nothing, so its thread keeps its marker.
 fn plan(
     threads: Vec<Marked>,
     standing: &impl Fn(&str, Provenance) -> Result<SnapshotStanding, TrunkError>,
-    read_file: &impl Fn(&str) -> Option<String>,
+    read_file: &impl Fn(&str) -> Result<Option<String>, TrunkError>,
 ) -> Result<Vec<Change>, TrunkError> {
     let mut changes = Vec::new();
     for thread in threads {
         let verdict = match &thread.target {
-            Target::CurrentFile { pin, scope } => Verdict::on_pin(pin, *scope, read_file),
+            Target::CurrentFile { pin, scope } => {
+                let Ok(text) = read_file(&pin.file_path) else {
+                    continue;
+                };
+                Verdict::on_pin(pin, *scope, text)
+            }
             Target::Diff {
                 anchor: Anchor {
                     commit_oid: oid, ..
@@ -129,8 +136,8 @@ impl Verdict {
     /// A pin about the whole file is stale after any edit, byte for byte, because
     /// it cannot say which edit it is about. It still hangs above the file's first
     /// line, which exists for as long as the file does.
-    fn on_pin(pin: &ContentPin, scope: Scope, read_file: &impl Fn(&str) -> Option<String>) -> Self {
-        let Some(text) = read_file(&pin.file_path) else {
+    fn on_pin(pin: &ContentPin, scope: Scope, text: Option<String>) -> Self {
+        let Some(text) = text else {
             return Self {
                 stale: true,
                 ..Self::FRESH

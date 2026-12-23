@@ -1,7 +1,9 @@
 //! The block of text a comment on the working tree's own file is anchored by.
 
 use serde::{Deserialize, Serialize};
-use trunk_git::blob_reader::{WorkingTreeFile, read_tracked_working_tree_file};
+use trunk_git::blob_reader::{
+    WorkingTreeFile, read_tracked_working_tree_file, read_working_tree_file_without_links,
+};
 use trunk_git::error::{Code, TrunkError};
 use ts_rs::TS;
 
@@ -69,6 +71,24 @@ pub fn of_tracked_file(
     match selection {
         Selection::WholeFile => Ok(of_file(&text, file_path)),
         Selection::Lines { start, end } => of_lines(&text, file_path, start, end),
+    }
+}
+
+/// The text of the working file at `file_path`, or none when no text file stands there: it
+/// is missing, or a link stands anywhere on its path, since that path is stored text, or it
+/// is not UTF-8.
+///
+/// # Errors
+///
+/// Returns `io_error` when the file is there and will not read.
+pub(crate) fn text_of(
+    repo: &git2::Repository,
+    file_path: &str,
+) -> Result<Option<String>, TrunkError> {
+    match read_working_tree_file_without_links(repo, file_path) {
+        Ok(WorkingTreeFile::Text(bytes)) => Ok(String::from_utf8(bytes).ok()),
+        Err(unreadable) if unreadable.code == Code::IoError => Err(unreadable),
+        Ok(WorkingTreeFile::Binary { .. }) | Err(_) => Ok(None),
     }
 }
 

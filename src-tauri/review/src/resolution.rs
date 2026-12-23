@@ -7,12 +7,12 @@
 
 use crate::anchor::{Anchor, Side};
 use crate::channel::Channel;
-use crate::content_pin::ContentPin;
+use crate::content_pin::{self, ContentPin};
 use crate::reviewdb::{Store, reviews, threads};
 use crate::target::{Scope, Target};
 use serde::Serialize;
 use std::path::Path;
-use trunk_git::blob_reader::WorkingTreeFile;
+use trunk_git::commit;
 use trunk_git::error::TrunkError;
 use ts_rs::TS;
 
@@ -32,6 +32,8 @@ pub enum OrphanReason {
     /// A current-file comment's pinned block occurs nowhere in the file. The
     /// file itself is present: a missing one is `FileGone`.
     ContentGone,
+    /// The code may be there, and the repository or the file would not read.
+    Unreadable,
 }
 
 /// Per-comment resolvability.
@@ -127,28 +129,30 @@ fn resolve_all(
 /// `Ok(())` when resolvable, `Err(reason)` for the orphan kind. Pure helper so
 /// `resolve_all` reads as a flat per-comment match; never panics.
 fn classify_anchor(anchor: &Anchor, repo: &git2::Repository) -> Result<(), OrphanReason> {
-    let oid = git2::Oid::from_str(&anchor.commit_oid).map_err(|_| OrphanReason::CommitGone)?;
-    let commit = repo
-        .find_commit(oid)
-        .map_err(|_| OrphanReason::CommitGone)?;
+    let commit = find_commit(repo, &anchor.commit_oid)?;
 
     // Side semantics: New reads the commit's own tree; Old
     // reads the parent's tree, and a root commit (no parent) is FileGone on Old.
     let tree = match anchor.side {
-        Side::New => commit.tree().map_err(|_| OrphanReason::FileGone)?,
-        Side::Old => commit
-            .parent(0)
-            .map_err(|_| OrphanReason::FileGone)?
-            .tree()
-            .map_err(|_| OrphanReason::FileGone)?,
-    };
+        Side::New => commit.tree(),
+        Side::Old if commit.parent_count() == 0 => return Err(OrphanReason::FileGone),
+        Side::Old => commit.parent(0).and_then(|parent| parent.tree()),
+    }
+    .map_err(|_| OrphanReason::Unreadable)?;
 
     let entry = tree
         .get_path(Path::new(&anchor.file_path))
-        .map_err(|_| OrphanReason::FileGone)?;
+        .map_err(|error| match error.code() {
+            git2::ErrorCode::NotFound => OrphanReason::FileGone,
+            _ => OrphanReason::Unreadable,
+        })?;
+    if entry.kind() != Some(git2::ObjectType::Blob) {
+        return Err(OrphanReason::FileGone);
+    }
+
     let blob = repo
         .find_blob(entry.id())
-        .map_err(|_| OrphanReason::FileGone)?;
+        .map_err(|_| OrphanReason::Unreadable)?;
 
     // 1-based inclusive bounds matching the diff and full-file capture. `str::lines()`
     // does NOT count a trailing newline as a final empty line, so a comment on the
@@ -169,19 +173,6 @@ fn classify_anchor(anchor: &Anchor, repo: &git2::Repository) -> Result<(), Orpha
     }
 }
 
-/// The working-tree text a content pin names. A file that will not read as
-/// text is gone as far as the comment is concerned.
-fn read_pinned_file(pin: &ContentPin, repo: &git2::Repository) -> Result<String, OrphanReason> {
-    let file = trunk_git::blob_reader::read_working_tree_file_without_links(repo, &pin.file_path)
-        .map_err(|_| OrphanReason::FileGone)?;
-    match file {
-        WorkingTreeFile::Binary { .. } => Err(OrphanReason::FileGone),
-        WorkingTreeFile::Text(bytes) => {
-            String::from_utf8(bytes).map_err(|_| OrphanReason::FileGone)
-        }
-    }
-}
-
 /// Classify a content pin against the working tree. The file must be readable
 /// and its pinned block must still occur in it; where it does not, the thread
 /// is an orphan even though nothing about the repository's history changed. A
@@ -192,9 +183,11 @@ fn classify_pin(
     scope: Scope,
     repo: &git2::Repository,
 ) -> Result<(), OrphanReason> {
-    let text = read_pinned_file(pin, repo)?;
+    let text = content_pin::text_of(repo, &pin.file_path)
+        .map_err(|_| OrphanReason::Unreadable)?
+        .ok_or(OrphanReason::FileGone)?;
 
-    if scope == Scope::WholeFile || crate::content_pin::occurs(&text, &pin.block) {
+    if scope == Scope::WholeFile || content_pin::occurs(&text, &pin.block) {
         Ok(())
     } else {
         Err(OrphanReason::ContentGone)
@@ -203,10 +196,18 @@ fn classify_pin(
 
 /// A note on a whole commit resolves for as long as the commit exists.
 fn classify_commit(oid: &str, repo: &git2::Repository) -> Result<(), OrphanReason> {
-    git2::Oid::from_str(oid)
-        .and_then(|oid| repo.find_commit(oid))
-        .map(|_| ())
-        .map_err(|_| OrphanReason::CommitGone)
+    find_commit(repo, oid).map(|_| ())
+}
+
+fn find_commit<'repo>(
+    repo: &'repo git2::Repository,
+    oid: &str,
+) -> Result<git2::Commit<'repo>, OrphanReason> {
+    let oid = git2::Oid::from_str(oid).map_err(|_| OrphanReason::CommitGone)?;
+
+    commit::find(repo, oid)
+        .map_err(|_| OrphanReason::Unreadable)?
+        .ok_or(OrphanReason::CommitGone)
 }
 
 fn classify(target: &Target, repo: &git2::Repository) -> Result<(), OrphanReason> {

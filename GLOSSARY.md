@@ -442,7 +442,9 @@ written on stays stale until a follow brings it back; once the commit is collect
 is the only surviving copy of the code, and the thread reads stale like any other
 collected anchor. Only an object the repository reports absent counts as collected:
 a read that fails any other way decides nothing, and the recompute stops with every
-marker as it stood. Presence alone decides it for a
+marker as it stood. A working file that is there and will not read decides nothing for
+the threads on it, which keep their marker while the others are recomputed. Presence
+alone decides it for a
 current-file thread on lines: an edit elsewhere raises no marker, and neither does deleting
 the anchored occurrence while a byte-identical twin survives. Recomputed by the app
 when it starts showing a repository and on repo-changed events after that, persisted

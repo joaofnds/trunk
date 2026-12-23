@@ -57,8 +57,12 @@ fn thread_anchored_to(store: &Store, oid: &str) -> String {
 
 /// No thread in these tests carries a content pin, so the block search is
 /// never reached and every file reads as absent.
-fn no_file(_: &str) -> Option<String> {
-    None
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "stands in for a read that can fail"
+)]
+fn no_file(_: &str) -> Result<Option<String>, TrunkError> {
+    Ok(None)
 }
 
 fn staleness_of(store: &Store, id: &str) -> bool {

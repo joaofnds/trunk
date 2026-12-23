@@ -22,9 +22,9 @@ use std::path::Path;
 ///
 /// # Errors
 ///
-/// Returns `not_found` for an invalid or missing path and for a refused link,
-/// `bare_repo` when the repository has no workdir, and `io_error` for other
-/// filesystem failures or a final object that is not a regular file.
+/// Returns `not_found` for an invalid or missing path, for a refused link and for a
+/// final object that is not a regular file, `bare_repo` when the repository has no
+/// workdir, and `io_error` for other filesystem failures.
 pub fn read_working_tree_file_without_links(
     repo: &git2::Repository,
     file_path: &str,
@@ -201,7 +201,7 @@ pub(super) fn open_regular_file(
 
     if !metadata.is_file() {
         return Err(TrunkError::new(
-            Code::IoError,
+            Code::NotFound,
             format!("not a regular file: {}", path.input),
         ));
     }

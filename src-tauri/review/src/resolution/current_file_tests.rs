@@ -1,4 +1,5 @@
 use super::*;
+use std::os::unix::fs::PermissionsExt as _;
 use tempfile::TempDir;
 
 fn a_repo_holding(path: &str, contents: &str) -> (TempDir, git2::Repository) {
@@ -101,6 +102,29 @@ fn a_pin_in_a_file_that_turned_binary_reports_file_gone() {
     let (_dir, repo) = a_repo_holding("a.txt", "\0\ntwo\n");
 
     let resolved = resolve_all([a_thread_pinned_to("a.txt", "two")], &repo);
+
+    assert_eq!(resolved[0].reason, Some(OrphanReason::FileGone));
+}
+
+#[test]
+fn a_pin_in_a_file_that_will_not_read_reports_unreadable() {
+    let (dir, repo) = a_repo_holding("a.txt", "one\ntwo\n");
+    std::fs::set_permissions(
+        dir.path().join("a.txt"),
+        std::fs::Permissions::from_mode(0o000),
+    )
+    .unwrap();
+
+    let resolved = resolve_all([a_thread_pinned_to("a.txt", "two")], &repo);
+
+    assert_eq!(resolved[0].reason, Some(OrphanReason::Unreadable));
+}
+
+#[test]
+fn a_pin_naming_what_is_now_a_folder_reports_file_gone() {
+    let (_dir, repo) = a_repo_holding("a/b.txt", "one\ntwo\n");
+
+    let resolved = resolve_all([a_thread_pinned_to("a", "two")], &repo);
 
     assert_eq!(resolved[0].reason, Some(OrphanReason::FileGone));
 }

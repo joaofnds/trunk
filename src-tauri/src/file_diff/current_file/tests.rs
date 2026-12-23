@@ -512,14 +512,14 @@ fn a_tracked_file_missing_from_the_worktree_is_not_found() {
 }
 
 #[test]
-fn a_tracked_file_replaced_by_a_directory_is_an_io_error() {
+fn a_tracked_file_replaced_by_a_directory_is_not_found() {
     let (dir, repo) = repo_with_file("present.txt", "one\n");
     fs::remove_file(dir.path().join("present.txt")).unwrap();
     fs::create_dir(dir.path().join("present.txt")).unwrap();
 
     let err = current_file_diff(&repo, "present.txt").unwrap_err();
 
-    assert_eq!(err.code, Code::IoError);
+    assert_eq!(err.code, Code::NotFound);
 }
 
 #[test]

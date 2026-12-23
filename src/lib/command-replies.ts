@@ -368,7 +368,7 @@ export type OperationType = "None" | "Merge" | "Rebase" | "CherryPick" | "Revert
 
 export type OriginRefusal = "binary" | "submodule" | "symlink" | "pathNotUtf8" | "tooLarge" | "conflicted" | "filterDriver" | "workingTreeEncoding" | "identCleanedDifferently" | "checkoutLinesDiffer";
 
-export type OrphanReason = "CommitGone" | "FileGone" | "LineOutOfRange" | "ContentGone";
+export type OrphanReason = "CommitGone" | "FileGone" | "LineOutOfRange" | "ContentGone" | "Unreadable";
 
 export type PushTarget = { remote: RemoteName | null, branch: BranchName | null, };
 

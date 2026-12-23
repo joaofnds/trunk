@@ -25,9 +25,9 @@ pub use cache::CurrentSourceCache;
 ///
 /// # Errors
 ///
-/// Returns `not_found` when the path is not an indexed regular file, is missing
-/// from the working tree, or traverses a link. Other filesystem failures are
-/// returned as `io_error`.
+/// Returns `not_found` when the path is not an indexed regular file, holds no
+/// regular file in the working tree, or traverses a link. Other filesystem failures
+/// are returned as `io_error`.
 pub fn current_file_diff(repo: &git2::Repository, file_path: &str) -> Result<FileDiff, TrunkError> {
     let bytes = match blob_reader::read_tracked_working_tree_file(repo, file_path)? {
         blob_reader::WorkingTreeFile::Binary { size } => {

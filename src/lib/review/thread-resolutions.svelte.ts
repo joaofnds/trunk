@@ -28,6 +28,7 @@ const REASONS: Record<OrphanReason, string> = {
 	FileGone: "file gone",
 	LineOutOfRange: "line out of range",
 	ContentGone: "code gone",
+	Unreadable: "code unreadable",
 };
 
 /** Whether the code each thread of the shown review points at can still be

@@ -1,11 +1,11 @@
 //! What the repository as it stands during one pass says about an anchor.
 
+use crate::content_pin;
 use crate::reviewdb::minted::Provenance;
 use crate::snapshot::index_holds;
 use crate::working_files;
 use std::cell::OnceCell;
 use std::path::Path;
-use trunk_git::blob_reader::{WorkingTreeFile, read_working_tree_file_without_links};
 use trunk_git::commit;
 use trunk_git::error::TrunkError;
 
@@ -87,14 +87,8 @@ impl<'a> Checkout<'a> {
         })
     }
 
-    /// A working file's text, refusing a link at every component of its path, since
-    /// that path is stored text. A file that is missing or not text reads as absent,
-    /// which marks its pin stale.
-    pub(super) fn text_of(&self, file_path: &str) -> Option<String> {
-        match read_working_tree_file_without_links(&self.repo, file_path).ok()? {
-            WorkingTreeFile::Binary { .. } => None,
-            WorkingTreeFile::Text(bytes) => String::from_utf8(bytes).ok(),
-        }
+    pub(super) fn text_of(&self, file_path: &str) -> Result<Option<String>, TrunkError> {
+        content_pin::text_of(&self.repo, file_path)
     }
 
     fn anchor(&self, oid: &str, provenance: Provenance) -> Result<Anchor<'_>, TrunkError> {

@@ -1,3 +1,5 @@
+use std::os::unix::fs::PermissionsExt as _;
+
 use trunk_review::content_pin::Selection;
 use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb;
@@ -102,4 +104,39 @@ fn restoring_the_pinned_block_restores_the_resolved_line() {
         (Some(2), false),
         "restoring the block restores the line the frontend renders at",
     );
+}
+
+/// The marker is stored, so one refused read would otherwise tell every later reader
+/// that code nobody touched is gone.
+#[test]
+fn a_pinned_file_that_will_not_read_keeps_its_threads_marker_and_line() {
+    let ctx = TestContext::builder()
+        .with_file("a.txt", "alpha\nbravo\ncharlie\n")
+        .with_commit("c1")
+        .build();
+    let canonical = ctx.repo_path().canonicalize().unwrap();
+    let store = reviewdb::open(ctx.data_dir()).unwrap();
+    submit_on_current_file(
+        &store,
+        &canonical,
+        CurrentFileComment {
+            file_path: "a.txt".to_string(),
+            selection: Selection::Lines { start: 2, end: 2 },
+            text: "look at this".to_string(),
+            delivery: Delivery::Send,
+        },
+        1_000,
+    )
+    .unwrap();
+
+    std::fs::set_permissions(
+        ctx.repo_path().join("a.txt"),
+        std::fs::Permissions::from_mode(0o000),
+    )
+    .unwrap();
+    let changed = stale::recompute(&store, &canonical).unwrap();
+
+    let kept = only_thread(&store, &canonical);
+    assert_eq!(changed, 0);
+    assert_eq!((kept.resolved_start_line, kept.stale), (Some(2), false));
 }

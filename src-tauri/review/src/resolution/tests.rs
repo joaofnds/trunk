@@ -219,6 +219,43 @@ fn resolve_all_reads_old_side_from_parent_tree() {
     );
 }
 
+/// What a partial clone or a damaged object store leaves: the commit is there and the
+/// file's text is not.
+#[test]
+fn resolve_all_tells_code_that_will_not_read_from_a_file_that_is_gone() {
+    let t = make_file_repo();
+    let blob = t
+        .repo
+        .find_commit(t.with_file)
+        .unwrap()
+        .tree()
+        .unwrap()
+        .get_name("foo.rs")
+        .unwrap()
+        .id()
+        .to_string();
+    let object = t
+        .repo
+        .path()
+        .join("objects")
+        .join(&blob[..2])
+        .join(&blob[2..]);
+    std::fs::remove_file(object).unwrap();
+    let repo = Repository::open(t.repo.path()).unwrap();
+    let comments = vec![line_comment(
+        "u",
+        &t.with_file.to_string(),
+        "foo.rs",
+        Side::New,
+        1,
+        1,
+    )];
+
+    let out = resolve_all(comments, &repo);
+
+    assert_eq!(find(&out, "u").reason, Some(OrphanReason::Unreadable));
+}
+
 #[test]
 fn resolve_all_treats_last_line_as_in_range() {
     let t = make_file_repo();

@@ -104,13 +104,13 @@ fn no_link_read_refuses_a_symlinked_parent() {
 }
 
 #[test]
-fn no_link_read_reports_a_directory_as_io_error() {
+fn no_link_read_reports_a_directory_as_not_found() {
     let (dir, repo) = repo_with_tracked_file("tracked.txt", "ordinary");
     fs::create_dir(dir.path().join("directory")).unwrap();
 
     let error = read_working_tree_file_without_links(&repo, "directory").unwrap_err();
 
-    assert_eq!(error.code, Code::IoError);
+    assert_eq!(error.code, Code::NotFound);
 }
 
 #[test]
@@ -127,7 +127,7 @@ fn no_link_read_reports_permission_denied_as_io_error() {
 }
 
 #[test]
-fn no_link_read_reports_a_fifo_as_an_io_error() {
+fn no_link_read_reports_a_fifo_as_not_found() {
     let (dir, repo) = repo_with_tracked_file("pipe", "ordinary");
     fs::remove_file(dir.path().join("pipe")).unwrap();
     let status = Command::new("mkfifo")
@@ -143,7 +143,7 @@ fn no_link_read_reports_a_fifo_as_an_io_error() {
 
     let result = read_tracked_working_tree_file(&repo, "pipe");
 
-    assert_eq!(result.unwrap_err().code, Code::IoError);
+    assert_eq!(result.unwrap_err().code, Code::NotFound);
 }
 
 #[test]
