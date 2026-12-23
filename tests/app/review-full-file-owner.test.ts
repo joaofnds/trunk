@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
+import { fileOf } from "./histories/file-of.js";
 
 const FILE = "src/full-file.ts";
 const LINES = Array.from({ length: 9 }, (_, at) => `line ${at + 1}`);
@@ -72,7 +73,3 @@ describe("a full-file comment on a commit", () => {
 		expect(doc).toContain("keep this full-file target");
 	});
 });
-
-function fileOf(lines: string[]): string {
-	return `${lines.join("\n")}\n`;
-}

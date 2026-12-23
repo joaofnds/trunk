@@ -54,9 +54,11 @@ the request to shut down alone unanswered it shuts down in order all the same.
 **The host** (`src-tauri/examples/app_host/main.rs`) builds the real application on
 `tauri::test::MockRuntime` from `trunk_lib::configure`, with the real capability set from
 `trunk_lib::context()`. `src-tauri/src/headless.rs` owns that build, the one `main` webview and
-the delivery of a command to it. The host answers nine verbs on stdin: `seedRepo`, `invoke`,
-`emit`, `worktreeChange`, `watcherCount`, `asset`, `connectGracePasses`, `connectDeadlinePasses` and `shutdown`. One host process is one application is one test, and each gets
-a fresh tempdir `HOME`, so every managed state and the resolved `app_data_dir` isolate without
+the delivery of a command to it. The host reads one request to a line on stdin. `Request` in
+`src-tauri/examples/app_host/protocol.rs` names the ones it serves in turn, and `Aside` in
+`src-tauri/examples/app_host/input.rs` the ones it answers while an earlier one is still
+unanswered. One host process is one application is one test, and each gets a fresh tempdir
+`HOME`, so every managed state and the resolved `app_data_dir` isolate without
 a reset step — and writing to the installed app's data directory is structurally impossible.
 
 The host injects a `ReleaseSource` returning a stable `v0.0.0` GitHub response,
@@ -111,7 +113,9 @@ gesture, and what lets a test read an item's `enabled` flag by its label.
 
 `tests/app/` holds one workflow to a file, and a file's name says which. A repository that
 several files seed is in `tests/app/histories/`, and a gesture several files make is in
-`tests/app/drivers/`.
+`tests/app/drivers/`. Run git in a test through `git` in `tests/app/harness/git.ts`, which
+keeps the developer's own configuration out, since a commit signed by it or a diff it
+reorders passes on one machine and fails on the next.
 
 What the app does with its panes shapes three gestures:
 

@@ -1,5 +1,5 @@
-import { execFileSync } from "node:child_process";
 import { afterEach, describe, expect, it } from "vitest";
+import { git } from "./harness/git.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 
@@ -13,10 +13,6 @@ const ONE_EDIT: RepoSpec = {
 };
 
 /** What git says of the repository where it is kept, read without the window. */
-function git(repoPath: string, ...args: string[]): string {
-	return execFileSync("git", args, { cwd: repoPath, encoding: "utf8" });
-}
-
 describe("a commit in a repository on another machine", () => {
 	afterEach(teardown);
 
@@ -41,8 +37,8 @@ describe("a commit in a repository on another machine", () => {
 					: null,
 			),
 		).resolves.toEqual([]);
-		expect(git(app.repo.path, "log", "--format=%s")).toBe("Second\nFirst\n");
-		expect(git(app.repo.path, "show", "HEAD:a.txt")).toBe("b\n");
+		expect(git(app.repo.path, ["log", "--format=%s"])).toBe("Second\nFirst\n");
+		expect(git(app.repo.path, ["show", "HEAD:a.txt"])).toBe("b\n");
 		expect(app.toasts()).toEqual([]);
 	});
 });

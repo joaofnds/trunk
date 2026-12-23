@@ -1,6 +1,5 @@
-import { execFileSync } from "node:child_process";
 import { afterEach, describe, expect, it } from "vitest";
-import { withoutDevelopersGit } from "./harness/git-environment.js";
+import { git } from "./harness/git.js";
 import { type RepoSpec, setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
 
@@ -130,22 +129,17 @@ describe("interactive rebase preview", () => {
 		await app.repo.contextMenu("Fork");
 		app.contextMenu.choose("Interactive Rebase...");
 		await app.rebaseEditor.setAction(0, "Drop");
-		const git = (...args: string[]) =>
-			execFileSync("git", ["-C", app.repo.path, ...args], {
-				encoding: "utf8",
-				env: withoutDevelopersGit(),
-			}).trim();
-		const tip = git("rev-parse", "HEAD");
+		const tip = git(app.repo.path, ["rev-parse", "HEAD"]);
 
-		git("switch", "sibling");
+		git(app.repo.path, ["switch", "sibling"]);
 		await app.rebaseEditor.start();
 		await waitFor("the start to return", () =>
 			app.answeredEverything ? true : null,
 		);
 		await app.settled();
 
-		expect.soft(git("rev-parse", "sibling")).toBe(tip);
-		expect(git("rev-parse", "main")).toBe(tip);
+		expect.soft(git(app.repo.path, ["rev-parse", "sibling"])).toBe(tip);
+		expect(git(app.repo.path, ["rev-parse", "main"])).toBe(tip);
 		expect(app.toasts()).toContain(
 			"The branch changed after the rebase editor opened. Open it again to see the current commits.",
 		);

@@ -1,6 +1,5 @@
-import { execFileSync } from "node:child_process";
 import { afterEach, expect, it } from "vitest";
-import { withoutDevelopersGit } from "./harness/git-environment.js";
+import { git } from "./harness/git.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
@@ -49,23 +48,16 @@ it.each(["Shift+F10", "ContextMenu"] as const)(
 	},
 );
 
-const gitEnv = withoutDevelopersGit();
-
 function commit(repo: string, subject: string) {
-	execFileSync("git", ["commit", "-qm", subject], { cwd: repo, env: gitEnv });
+	git(repo, ["commit", "-qm", subject]);
 }
 
 /** Insert a path into Git directly because the checkout filesystem may reject its bytes. */
 function stagePath(repo: string, name: Buffer, text: string) {
-	const blob = execFileSync("git", ["hash-object", "-w", "--stdin"], {
-		cwd: repo,
-		env: gitEnv,
+	const blob = git(repo, ["hash-object", "-w", "--stdin"], {
 		input: text,
-		encoding: "utf8",
 	}).trim();
-	execFileSync("git", ["update-index", "-z", "--index-info"], {
-		cwd: repo,
-		env: gitEnv,
+	git(repo, ["update-index", "-z", "--index-info"], {
 		input: Buffer.concat([Buffer.from(`100644 ${blob}\t`), name, Buffer.of(0)]),
 	});
 }

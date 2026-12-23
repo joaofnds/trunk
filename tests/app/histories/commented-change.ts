@@ -2,6 +2,7 @@ import { expect } from "vitest";
 import type { RepoSpec } from "../harness/host-client.js";
 import type { setup } from "../harness/index.js";
 import { waitFor } from "../harness/wait.js";
+import { fileOf } from "./file-of.js";
 
 export const FILE = "src/main.ts";
 
@@ -53,8 +54,4 @@ export async function createReviewThread(
 	);
 
 	return commit;
-}
-
-function fileOf(rows: string[]): string {
-	return `${rows.join("\n")}\n`;
 }

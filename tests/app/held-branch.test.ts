@@ -1,8 +1,7 @@
-import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { withoutDevelopersGit } from "./harness/git-environment.js";
+import { git } from "./harness/git.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
@@ -45,22 +44,16 @@ const heldOnItsOwnCommit: RepoSpec = {
 /** Stops an interactive rebase in the linked worktree that has `branch` checked out,
  *  as `git rebase -i` leaves it at an `edit` step, and returns that worktree's path. */
 function stopMidRebase(repoPath: string, branch: string): string {
-	const worktree = execFileSync("git", ["worktree", "list", "--porcelain"], {
-		cwd: repoPath,
-		encoding: "utf8",
-	})
+	const worktree = git(repoPath, ["worktree", "list", "--porcelain"])
 		.split("\n\n")
 		.find((entry) => entry.includes(`branch refs/heads/${branch}`))
 		?.match(/^worktree (.*)$/m)?.[1];
 	if (!worktree) throw new Error(`no worktree has ${branch} checked out`);
 
-	execFileSync("git", ["rebase", "-i", "HEAD~1"], {
-		cwd: worktree,
-		env: {
-			...withoutDevelopersGit(),
-			GIT_SEQUENCE_EDITOR: "sed -i.bak s/^pick/edit/",
-		},
+	git(worktree, ["rebase", "-i", "HEAD~1"], {
+		env: { GIT_SEQUENCE_EDITOR: "sed -i.bak s/^pick/edit/" },
 	});
+
 	return worktree;
 }
 

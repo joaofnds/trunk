@@ -3,6 +3,7 @@ import type { AppDriver } from "./drivers/index.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
+import { fileOf } from "./histories/file-of.js";
 
 const FILE = "src/commented.ts";
 const LINES = Array.from({ length: 12 }, (_, at) => `line ${at + 1}`);
@@ -106,8 +107,4 @@ async function commentOnTheFile(app: AppDriver): Promise<void> {
 		app.composer.draft(),
 	);
 	expect(draft.range).toBe("Lines 1-12");
-}
-
-function fileOf(lines: string[]): string {
-	return `${lines.join("\n")}\n`;
 }

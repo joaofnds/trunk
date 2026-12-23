@@ -1,8 +1,7 @@
-import { execFileSync } from "node:child_process";
 import { afterEach, describe, expect, it } from "vitest";
+import { commitElsewhere, MADE_ELSEWHERE } from "./drivers/commit-elsewhere.js";
 import { pressButton } from "./drivers/dom.js";
 import type { AppDriver } from "./drivers/index.js";
-import { withoutDevelopersGit } from "./harness/git-environment.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
@@ -20,16 +19,6 @@ const NESTED_FILE: RepoSpec = {
 		{ step: "commit", message: "First" },
 	],
 };
-
-const MADE_ELSEWHERE = "Made elsewhere";
-
-/** A commit made in a terminal, outside the application. */
-function commitElsewhere(repoPath: string): void {
-	execFileSync("git", ["commit", "--allow-empty", "-m", MADE_ELSEWHERE], {
-		cwd: repoPath,
-		env: withoutDevelopersGit(),
-	});
-}
 
 /** The repository's view has asked to hear its changes. */
 async function viewListenerRequested(app: AppDriver): Promise<void> {
@@ -58,7 +47,7 @@ describe("opening a repository", () => {
 		const opening = app.holdNextCommandReply("open_repo");
 		await app.repo.pick();
 		await opening.entered();
-		commitElsewhere(app.repo.path);
+		commitElsewhere(app);
 		await app.events.externalChange(app.repo.path);
 		const rowsBeforeTheView = app.repo.commitRows();
 
@@ -92,7 +81,7 @@ describe("opening a repository", () => {
 		await app.repo.pick();
 		await viewListenerRequested(app);
 		await app.settled();
-		commitElsewhere(app.repo.path);
+		commitElsewhere(app);
 		await app.events.externalChange(app.repo.path);
 
 		releaseListeners();

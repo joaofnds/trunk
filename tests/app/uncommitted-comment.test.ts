@@ -1,5 +1,5 @@
-import { execFileSync } from "node:child_process";
 import { afterEach, describe, expect, it } from "vitest";
+import { git } from "./harness/git.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
@@ -33,10 +33,7 @@ describe("a comment on uncommitted work", () => {
 		await app.composer.submit();
 
 		const pinned = () =>
-			execFileSync("git", ["show-ref"], {
-				cwd: app.repo.path,
-				encoding: "utf8",
-			})
+			git(app.repo.path, ["show-ref"])
 				.split("\n")
 				.filter((l) => l.includes("review-snapshots"))
 				.map((l) => l.split(" ")[0]);
@@ -49,17 +46,9 @@ describe("a comment on uncommitted work", () => {
 		const anchor = anchors[0];
 
 		// The claim the whole design rests on: gc must not collect it.
-		execFileSync("git", ["reflog", "expire", "--expire=now", "--all"], {
-			cwd: app.repo.path,
-		});
-		execFileSync("git", ["gc", "--prune=now", "--aggressive"], {
-			cwd: app.repo.path,
-		});
+		git(app.repo.path, ["reflog", "expire", "--expire=now", "--all"]);
+		git(app.repo.path, ["gc", "--prune=now", "--aggressive"]);
 
-		const stillThere = execFileSync("git", ["cat-file", "-t", anchor], {
-			cwd: app.repo.path,
-			encoding: "utf8",
-		}).trim();
-		expect(stillThere).toBe("commit");
+		expect(git(app.repo.path, ["cat-file", "-t", anchor])).toBe("commit\n");
 	});
 });

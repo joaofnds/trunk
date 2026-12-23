@@ -1,7 +1,7 @@
-import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { git } from "./harness/git.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
@@ -92,10 +92,7 @@ describe("branch mutation", () => {
 			},
 		});
 		const upstream = () =>
-			execFileSync("git", ["config", "--get", "branch.feature.merge"], {
-				cwd: app.repo.path,
-				encoding: "utf8",
-			}).trim();
+			git(app.repo.path, ["config", "--get", "branch.feature.merge"]).trim();
 		await app.repo.open();
 		app.dialog.confirms();
 		await app.branches.contextMenu("feature");

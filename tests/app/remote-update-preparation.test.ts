@@ -1,5 +1,5 @@
-import { execFileSync } from "node:child_process";
 import { afterEach, describe, expect, it } from "vitest";
+import { git } from "./harness/git.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 
@@ -11,10 +11,7 @@ const ONE_COMMIT: RepoSpec = {
 };
 
 function branches(repoPath: string): string[] {
-	return execFileSync("git", ["branch", "--format=%(refname:short)"], {
-		cwd: repoPath,
-		encoding: "utf8",
-	})
+	return git(repoPath, ["branch", "--format=%(refname:short)"])
 		.split("\n")
 		.filter(Boolean);
 }

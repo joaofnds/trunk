@@ -1,10 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { commitElsewhere, MADE_ELSEWHERE } from "./drivers/commit-elsewhere.js";
 import {
-	commitElsewhere,
 	commitMadeElsewhere,
 	endItsServer,
 	hideTopic,
-	MADE_ELSEWHERE,
 	shownForAWhileOnDelta,
 } from "./drivers/replaced-server.js";
 import { teardown } from "./harness/index.js";

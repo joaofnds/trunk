@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
+import { fileOf } from "./histories/file-of.js";
 
 const FILE = "src/main.ts";
 const COMMENT = "does this need a guard?";
@@ -64,7 +65,3 @@ describe("a comment on a repository on another machine", () => {
 		expect(app.toasts()).toEqual([]);
 	});
 });
-
-function fileOf(lines: string[]): string {
-	return `${lines.join("\n")}\n`;
-}

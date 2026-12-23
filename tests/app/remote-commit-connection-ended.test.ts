@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import {
 	chmodSync,
 	existsSync,
@@ -9,6 +8,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { git } from "./harness/git.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 
@@ -53,10 +53,6 @@ class HeldCommit {
 }
 
 /** What git says of the repository where it is kept, read without the window. */
-function git(repoPath: string, ...args: string[]): string {
-	return execFileSync("git", args, { cwd: repoPath, encoding: "utf8" });
-}
-
 describe("a commit whose connection to its machine ends before it is answered", () => {
 	let held: HeldCommit | undefined;
 
@@ -92,7 +88,7 @@ describe("a commit whose connection to its machine ends before it is answered", 
 		await app.elapseUntil("the commit made on delta", () =>
 			app.repo.commitRows()[0] === "Second" ? true : null,
 		);
-		expect(git(app.repo.path, "log", "--format=%s")).toBe("Second\nFirst\n");
+		expect(git(app.repo.path, ["log", "--format=%s"])).toBe("Second\nFirst\n");
 		expect(app.connectionBand.read()).toEqual({
 			says: "The connection to delta ended before your commit was confirmed.",
 			lines: [

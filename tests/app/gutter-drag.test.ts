@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
+import { fileOf } from "./histories/file-of.js";
 
 const FILE = "src/main.ts";
 const COMMITTED = ["line 1", "line 2", "line 3"];
@@ -54,8 +55,4 @@ async function openDiff() {
 	await app.settled();
 
 	return app;
-}
-
-function fileOf(rows: string[]): string {
-	return `${rows.join("\n")}\n`;
 }

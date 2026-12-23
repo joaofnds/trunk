@@ -1,5 +1,5 @@
-import { execFileSync } from "node:child_process";
 import { afterEach, describe, expect, it } from "vitest";
+import { git } from "./harness/git.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
@@ -52,7 +52,7 @@ describe("the merge editor", () => {
 		const app = await openConflict();
 		await app.mergeEditor.typeOutput("my resolution");
 		await app.mergeEditor.close();
-		execFileSync("git", ["add", "g.txt"], { cwd: app.repo.path });
+		git(app.repo.path, ["add", "g.txt"]);
 		await app.events.externalChange(app.repo.path, [".git/index"]);
 		await app.elapseUntil("g.txt to move to staged", () =>
 			app.staging.stagedFiles().some((file) => file.includes("g.txt"))
@@ -92,11 +92,6 @@ describe("the merge editor", () => {
 				: null,
 		);
 		expect(app.repo.workingTreeFile("g.txt")).toBe(INCOMING);
-		expect(
-			execFileSync("git", ["show", ":g.txt"], {
-				cwd: app.repo.path,
-				encoding: "utf8",
-			}),
-		).toBe(INCOMING);
+		expect(git(app.repo.path, ["show", ":g.txt"])).toBe(INCOMING);
 	});
 });

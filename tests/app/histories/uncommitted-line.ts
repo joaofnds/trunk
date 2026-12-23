@@ -1,6 +1,7 @@
 import type { AppDriver } from "../drivers/index.js";
 import type { RepoSpec } from "../harness/host-client.js";
 import { setup } from "../harness/index.js";
+import { fileOf } from "./file-of.js";
 
 export const FILE = "src/commented.ts";
 
@@ -47,8 +48,4 @@ export function commentRowsShown(app: AppDriver): Promise<string[]> {
 		const rows = app.diffPane.commentRows();
 		return rows.length > 0 ? rows : null;
 	});
-}
-
-function fileOf(lines: string[]): string {
-	return `${lines.join("\n")}\n`;
 }

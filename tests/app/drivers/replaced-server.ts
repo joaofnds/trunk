@@ -1,7 +1,6 @@
-import { execFileSync } from "node:child_process";
-import { withoutDevelopersGit } from "../harness/git-environment.js";
 import type { RepoSpec } from "../harness/host-client.js";
 import { setup } from "../harness/index.js";
+import { MADE_ELSEWHERE } from "./commit-elsewhere.js";
 import type { AppDriver } from "./index.js";
 
 /** A branch carrying a commit `main` does not reach, so hiding it takes that
@@ -19,16 +18,6 @@ const DIVERGED: RepoSpec = {
 		{ step: "commit", message: "Main one" },
 	],
 };
-
-export const MADE_ELSEWHERE = "Made elsewhere";
-
-/** A commit made in a terminal on that machine. */
-export function commitElsewhere(app: AppDriver): void {
-	execFileSync("git", ["commit", "--allow-empty", "-m", MADE_ELSEWHERE], {
-		cwd: app.repo.path,
-		env: withoutDevelopersGit(),
-	});
-}
 
 export function showsTopic(app: AppDriver): boolean {
 	return app.repo.commitRows().includes("Topic one");

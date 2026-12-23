@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
+import { fileOf } from "./histories/file-of.js";
 
 const FILE = "src/rebase.ts";
 const ANCHOR = `${FILE}:L8-L8`;
@@ -199,10 +200,6 @@ describe("an interactive-rebase diff comment", () => {
 		expect(doc).toContain(NOTE_DRAFT);
 	});
 });
-
-function fileOf(lines: string[]): string {
-	return `${lines.join("\n")}\n`;
-}
 
 function baseLines(): string[] {
 	return [

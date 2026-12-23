@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
+import { fileOf } from "./histories/file-of.js";
 
 const FILE = "src/main.ts";
 const MODIFIED_ROW = "M main.ts src";
@@ -71,10 +72,6 @@ describe("a working-tree file with two hunks of changes", () => {
 		expect(app.repo.workingTreeFile(FILE)).toEqual(RESTORED);
 	});
 });
-
-function fileOf(rows: string[]): string {
-	return `${rows.join("\n")}\n`;
-}
 
 /** Trailing spaces on one line, real edits on two others. Ignoring whitespace
  *  hides the first, so the hunk the user clicks as "the first one" is the
