@@ -1,4 +1,9 @@
 import type { Detection } from "../command-arguments.js";
+import {
+	isSavedRecord,
+	savedBoolean,
+	savedRecord,
+} from "../settings/saved-values.js";
 
 /** What blame looks past in a repository the reader has set nothing in, as in
  *  a plain `git blame`: nothing. */
@@ -20,11 +25,10 @@ export interface DetectionEntry {
 /** What blame looks past in each repository as the store holds it, any choice it
  *  holds no answer for at its default. */
 export function storedDetections(stored: unknown): Record<string, Detection> {
-	if (!isRecord(stored)) return {};
-
 	const detections: Record<string, Detection> = {};
-	for (const [repoPath, held] of Object.entries(stored)) {
-		if (isRecord(held)) detections[repoPath] = detectionFrom(held.detection);
+	for (const [repoPath, held] of Object.entries(savedRecord(stored))) {
+		if (isSavedRecord(held))
+			detections[repoPath] = detectionFrom(held.detection);
 	}
 
 	return detections;
@@ -76,22 +80,14 @@ export function retryOffer(listRefused: boolean): RetryOffer {
 }
 
 function detectionFrom(held: unknown): Detection {
-	const choices = isRecord(held) ? held : {};
+	const choices = savedRecord(held);
 
 	return {
-		ignoreWhitespace: booleanOr(
+		ignoreWhitespace: savedBoolean(
 			choices.ignoreWhitespace,
 			PLAIN_DETECTION.ignoreWhitespace,
 		),
-		moves: booleanOr(choices.moves, PLAIN_DETECTION.moves),
-		copies: booleanOr(choices.copies, PLAIN_DETECTION.copies),
+		moves: savedBoolean(choices.moves, PLAIN_DETECTION.moves),
+		copies: savedBoolean(choices.copies, PLAIN_DETECTION.copies),
 	};
-}
-
-function booleanOr(value: unknown, fallback: boolean): boolean {
-	return typeof value === "boolean" ? value : fallback;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
 }

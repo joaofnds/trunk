@@ -1,5 +1,5 @@
 import type { Anchor } from "../command-replies.js";
-import { savedOption } from "../settings/preferences.js";
+import { isSavedRecord, savedOption } from "../settings/saved-values.js";
 import type {
 	ReviewComposerTarget,
 	ReviewUpdateComposer,
@@ -78,8 +78,7 @@ class SavedFields {
 	readonly #fields: Readonly<Record<string, unknown>>;
 
 	constructor(saved: unknown) {
-		if (typeof saved !== "object" || saved === null || Array.isArray(saved))
-			throw new Error(INVALID);
+		if (!isSavedRecord(saved)) throw new Error(INVALID);
 
 		this.#fields = { ...saved };
 	}

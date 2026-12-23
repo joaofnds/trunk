@@ -2,10 +2,9 @@ import type { RefVisibility } from "../command-arguments.js";
 import {
 	finishBeforeUpdate,
 	readPreference,
-	savedRecord,
-	savedStrings,
 	savePreference,
 } from "../settings/preferences.js";
+import { savedRecord, savedStrings } from "../settings/saved-values.js";
 import { WorkQueue } from "../work-queue.js";
 
 const VISIBILITY_KEY = "ref_visibility";

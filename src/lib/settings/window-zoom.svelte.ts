@@ -3,7 +3,8 @@ import { onMount } from "svelte";
 import { safeInvoke } from "../invoke.js";
 import { showToast } from "../toast.svelte.js";
 import { LoadedPreference } from "./loaded-preference.svelte.js";
-import { preference, savedNumber } from "./preferences.js";
+import { preference } from "./preferences.js";
+import { savedNumber } from "./saved-values.js";
 
 const zoomPreference = preference("zoom_level", (saved) =>
 	savedNumber(saved, 1),

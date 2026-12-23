@@ -1,4 +1,5 @@
-import { preference, savedBoolean } from "./preferences.js";
+import { preference } from "./preferences.js";
+import { savedBoolean } from "./saved-values.js";
 import { SharedPreference } from "./shared-preference.js";
 
 /** Whether the file lists draw folders as a tree. */

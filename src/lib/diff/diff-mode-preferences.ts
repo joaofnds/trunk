@@ -1,9 +1,9 @@
 import {
 	type Preference,
 	readPreference,
-	savedOption,
 	savePreference,
 } from "../settings/preferences.js";
+import { savedOption } from "../settings/saved-values.js";
 import type { ContentMode, LayoutMode } from "../types.js";
 
 export const contentModePreference = diffMode<ContentMode>(

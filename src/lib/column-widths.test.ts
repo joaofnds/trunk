@@ -5,7 +5,6 @@ import {
 	authorContentWidth,
 	authorShowsName,
 	columnFloors,
-	DEFAULT_WIDTHS,
 	dateContentWidth,
 	FIT_CAPS,
 	graphTargetWidth,
@@ -14,7 +13,6 @@ import {
 	MESSAGE_FLOOR,
 	messageFit,
 	refContentWidth,
-	sanitizeLegacyColumnWidths,
 	shaContentWidth,
 	shareBudget,
 	showsHeaderLabel,
@@ -567,58 +565,6 @@ describe("shareBudget", () => {
 			});
 
 			expect(widths).toEqual({ ...wanted, ref: FIT_CAPS.ref, graph: 900 });
-		});
-	});
-});
-
-describe("sanitizeLegacyColumnWidths", () => {
-	it("keeps a width the user could have set", () => {
-		const widths = sanitizeLegacyColumnWidths({
-			...DEFAULT_WIDTHS,
-			author: 180,
-		});
-
-		expect(widths.author).toBe(180);
-	});
-
-	it("fills a key the stored layout never had", () => {
-		const stored = { ref: 150 };
-
-		expect(sanitizeLegacyColumnWidths(stored).sha).toBe(DEFAULT_WIDTHS.sha);
-	});
-
-	// Each of these reached the layout before: a NaN width made every drag
-	// produce NaN and persisted it, so the column could not be dragged back.
-	describe("when the stored value is not a usable width", () => {
-		const unusable = [
-			["null", null],
-			["a string", "120"],
-			["NaN", Number.NaN],
-			["infinity", Number.POSITIVE_INFINITY],
-			["negative", -40],
-			["zero", 0],
-			["an object", {}],
-		] as const;
-
-		it.each(unusable)("falls back to the default for %s", (_name, value) => {
-			const stored = { author: value };
-
-			expect(sanitizeLegacyColumnWidths(stored).author).toBe(
-				DEFAULT_WIDTHS.author,
-			);
-		});
-	});
-
-	// A user width has no ceiling.
-	it("keeps a width however wide the user left it", () => {
-		const stored = { graph: 900 };
-
-		expect(sanitizeLegacyColumnWidths(stored).graph).toBe(900);
-	});
-
-	describe("when there is no stored layout at all", () => {
-		it("returns the defaults", () => {
-			expect(sanitizeLegacyColumnWidths(undefined)).toEqual(DEFAULT_WIDTHS);
 		});
 	});
 });

@@ -1,10 +1,10 @@
 import {
 	readPreference,
 	readPreferenceForUpdate,
-	savedRecord,
 	savePreferenceForUpdate,
 	writePreference,
 } from "../settings/preferences.js";
+import { savedRecord } from "../settings/saved-values.js";
 import { WorkQueue } from "../work-queue.js";
 
 /** A commit message being written. */
@@ -21,9 +21,9 @@ const drafts = new WorkQueue();
 
 export function getCommitDraft(repoPath: string): Promise<CommitDraft | null> {
 	return drafts.run(async () => {
-		const saved = savedRecord(await readPreference(DRAFTS_KEY))[repoPath];
+		const every = savedRecord(await readPreference(DRAFTS_KEY));
 
-		return isCommitDraft(saved) ? saved : null;
+		return readDraft(every[repoPath]);
 	});
 }
 
@@ -70,13 +70,9 @@ export function flushCommitDraftForUpdate(
 	});
 }
 
-function isCommitDraft(saved: unknown): saved is CommitDraft {
-	return (
-		typeof saved === "object" &&
-		saved !== null &&
-		"subject" in saved &&
-		typeof saved.subject === "string" &&
-		"body" in saved &&
-		typeof saved.body === "string"
-	);
+function readDraft(saved: unknown): CommitDraft | null {
+	const { subject, body } = savedRecord(saved);
+	if (typeof subject !== "string" || typeof body !== "string") return null;
+
+	return { subject, body };
 }

@@ -1,5 +1,9 @@
 import { isLaneColor, type LaneColor } from "../lane-color.js";
-import { savedRecord, savedStrings } from "../settings/preferences.js";
+import {
+	savedEntries,
+	savedRecord,
+	savedStrings,
+} from "../settings/saved-values.js";
 import type { MachineGroup, MachineMemory } from "./machine-groups.js";
 import type { ClosedGroup, TabGroup } from "./tab-strip.js";
 import type { PersistedTab } from "./tab-types.js";
@@ -102,10 +106,6 @@ function readLabel(
 	if (!isLaneColor(color)) return null;
 
 	return { id, name, color };
-}
-
-function savedEntries(value: unknown): unknown[] {
-	return Array.isArray(value) ? value : [];
 }
 
 function isName(value: unknown): value is string {

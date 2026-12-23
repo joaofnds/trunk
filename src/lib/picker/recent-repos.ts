@@ -3,6 +3,7 @@ import {
 	readPreference,
 	savePreference,
 } from "../settings/preferences.js";
+import { savedEntries, savedRecord } from "../settings/saved-values.js";
 import { WorkQueue } from "../work-queue.js";
 
 export interface RecentRepo {
@@ -21,7 +22,7 @@ finishBeforeUpdate(() => changes.settled());
 export async function getRecentRepos(): Promise<RecentRepo[]> {
 	const saved = await readPreference(RECENT_REPOS_KEY);
 
-	return Array.isArray(saved) ? saved.filter(isRecentRepo) : [];
+	return savedEntries(saved).flatMap(readRecentRepo);
 }
 
 export function addRecentRepo(repo: RecentRepo): Promise<void> {
@@ -45,13 +46,9 @@ function changeRecentRepos(
 	});
 }
 
-function isRecentRepo(entry: unknown): entry is RecentRepo {
-	return (
-		typeof entry === "object" &&
-		entry !== null &&
-		"name" in entry &&
-		typeof entry.name === "string" &&
-		"path" in entry &&
-		typeof entry.path === "string"
-	);
+function readRecentRepo(entry: unknown): RecentRepo[] {
+	const { name, path } = savedRecord(entry);
+	if (typeof name !== "string" || typeof path !== "string") return [];
+
+	return [{ name, path }];
 }

@@ -2,11 +2,7 @@ import { setImmediate } from "node:timers";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { FakePreferences } from "../../__tests__/helpers/fake-preferences.js";
 import { setUpdateFrozen } from "../updates/updates-lifecycle.js";
-import {
-	flushPreferencesForUpdate,
-	savedOption,
-	savePreference,
-} from "./preferences.js";
+import { flushPreferencesForUpdate, savePreference } from "./preferences.js";
 import {
 	hiddenFoldersPreference,
 	machineGroupingPreference,
@@ -15,16 +11,6 @@ import {
 let preferences: FakePreferences;
 beforeEach(() => {
 	preferences = FakePreferences.install();
-});
-
-describe("savedOption", () => {
-	it("is the saved value when it is one of the options", () => {
-		expect(savedOption("split", ["inline", "split"])).toBe("split");
-	});
-
-	it.each(["sideways", null, 1])("is nothing for %s", (saved) => {
-		expect(savedOption(saved, ["inline", "split"])).toBeUndefined();
-	});
 });
 
 describe("flushPreferencesForUpdate", () => {

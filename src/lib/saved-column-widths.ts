@@ -2,9 +2,6 @@ import {
 	type ColumnFloors,
 	type ColumnWidths,
 	isSizedColumn,
-	isUserWidthsRecord,
-	sanitizeLegacyColumnWidths,
-	sanitizeUserWidths,
 } from "./column-widths.js";
 import { RECENT_REPOS_KEY } from "./picker/recent-repos.js";
 import {
@@ -12,6 +9,16 @@ import {
 	readPreference,
 	savePreference,
 } from "./settings/preferences.js";
+import {
+	isSavedRecord,
+	savedEntries,
+	savedRecord,
+	savedStrings,
+} from "./settings/saved-values.js";
+import {
+	sanitizeLegacyColumnWidths,
+	sanitizeUserWidths,
+} from "./stored-column-widths.js";
 import { WorkQueue } from "./work-queue.js";
 
 const COPIED_KEY = "column_user_widths_copied";
@@ -61,7 +68,7 @@ export function copyLegacyUserWidthsOnce(): Promise<void> {
 		if (Object.keys(widths).length > 0) {
 			for (const path of await knownRepositoryPaths()) {
 				const own = await readPreference(userWidthsKey(path));
-				if (isUserWidthsRecord(own)) continue;
+				if (isSavedRecord(own)) continue;
 
 				await savePreference(userWidthsKey(path), widths);
 			}
@@ -101,12 +108,7 @@ async function knownRepositoryPaths(): Promise<Set<string>> {
 
 /** Each string at `field` in a saved list of records. */
 function savedPaths(list: unknown, field: "path" | "repoPath"): string[] {
-	if (!Array.isArray(list)) return [];
-
-	return list.flatMap((entry: unknown) => {
-		if (typeof entry !== "object" || entry === null) return [];
-
-		const path: unknown = Reflect.get(entry, field);
-		return typeof path === "string" ? [path] : [];
-	});
+	return savedStrings(
+		savedEntries(list).map((entry) => savedRecord(entry)[field]),
+	);
 }
