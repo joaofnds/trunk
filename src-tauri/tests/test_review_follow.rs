@@ -10,9 +10,12 @@ use std::time::Duration;
 use trunk_lib::commands::review::{
     RenderedThread, SubmitThreadRequest, list_threads_inner, submit_thread_inner,
 };
+use trunk_review::anchor::{Anchor, Side, Source};
+use trunk_review::channel::Channel;
+use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb::{self, Store};
 use trunk_review::target::{Scope, Target};
-use trunk_review::types::{Anchor, Channel, Delivery, Side, Source, ThreadState};
+use trunk_review::thread_state::ThreadState;
 
 const BASE: &str = "one\ntwo\nthree\n";
 const UPSTREAM: &str = "zero\none\ntwo\nthree\n";

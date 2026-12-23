@@ -7,9 +7,9 @@ use common::context::TestContext;
 use std::path::{Path, PathBuf};
 use trunk_git::error::Code;
 use trunk_lib::commands::review::set_active_review_inner;
+use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb::{self, Store, reviews, threads};
 use trunk_review::target::Target;
-use trunk_review::types::Delivery;
 
 fn setup() -> (TestContext, Store, PathBuf) {
     let ctx = TestContext::new_empty();

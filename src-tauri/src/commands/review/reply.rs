@@ -19,7 +19,7 @@ pub fn add_reply_inner(
     repo_path: &Path,
     thread_id: &str,
     text: &str,
-    delivery: trunk_review::types::Delivery,
+    delivery: trunk_review::delivery::Delivery,
     now: i64,
 ) -> Result<String, TrunkError> {
     store.write(|tx| {
@@ -28,7 +28,7 @@ pub fn add_reply_inner(
             repo_path,
             thread_id,
             text,
-            trunk_review::types::Channel::Human,
+            trunk_review::channel::Channel::Human,
             delivery,
             now,
         )
@@ -44,7 +44,7 @@ pub async fn add_reply<R: Runtime>(
     path: String,
     thread_id: String,
     text: String,
-    delivery: trunk_review::types::Delivery,
+    delivery: trunk_review::delivery::Delivery,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
     RepoReviews::open(&activity, &app, &path)

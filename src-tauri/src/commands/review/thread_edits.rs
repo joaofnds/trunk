@@ -53,7 +53,7 @@ pub fn set_thread_state_inner(
     store: &Store,
     canonical: &Path,
     id: &str,
-    next: trunk_review::types::ThreadState,
+    next: trunk_review::thread_state::ThreadState,
     now: i64,
 ) -> Result<(), TrunkError> {
     store.write(|tx| {
@@ -62,7 +62,7 @@ pub fn set_thread_state_inner(
             canonical,
             id,
             next,
-            trunk_review::types::Channel::Human,
+            trunk_review::channel::Channel::Human,
             now,
         )
     })
@@ -76,7 +76,7 @@ pub async fn set_thread_state<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     id: String,
-    next: trunk_review::types::ThreadState,
+    next: trunk_review::thread_state::ThreadState,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
     RepoReviews::open(&activity, &app, &path)

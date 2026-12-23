@@ -42,11 +42,12 @@ use trunk_git::error::TrunkError;
 use trunk_git::search::SearchResult;
 use trunk_git::tracked_files::TrackedFile;
 use trunk_git::worktree::BranchHold;
+use trunk_review::range::SessionCommit;
 use trunk_review::resolution::CommentResolution;
 use trunk_review::reviewdb::drafts::Draft;
 use trunk_review::reviewdb::reviews::Review;
 use trunk_review::reviewdb::snapshots::RepoSnapshots;
-use trunk_review::types::{SessionCommit, ThreadState};
+use trunk_review::thread_state::ThreadState;
 
 const HEADER: &str = "\
 // Written by `just command-types` from the Rust types the commands answer with. Change

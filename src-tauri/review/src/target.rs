@@ -1,6 +1,7 @@
 //! What a thread is about.
 
-use crate::types::{Anchor, ContentPin};
+use crate::anchor::Anchor;
+use crate::content_pin::ContentPin;
 
 /// The one thing a thread is about.
 #[derive(Debug, Clone)]

@@ -8,9 +8,10 @@ use common::context::TestContext;
 use std::path::{Path, PathBuf};
 use trunk_git::error::Code;
 use trunk_lib::commands::review::list_threads_inner;
+use trunk_review::channel::Channel;
+use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb::{self, Store, replies, reviews, threads};
 use trunk_review::target::Target;
-use trunk_review::types::{Channel, Delivery};
 
 fn setup() -> (TestContext, Store, PathBuf) {
     let ctx = TestContext::new_empty();

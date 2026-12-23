@@ -1,7 +1,7 @@
 //! Carrying a thread's lines from one commit to another.
 
+use crate::anchor::Side;
 use crate::target::{Scope, Target};
-use crate::types::Side;
 use git2::{Commit, Repository, Tree};
 use std::path::Path;
 use trunk_git::error::TrunkError;

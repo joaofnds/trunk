@@ -1,8 +1,10 @@
 use super::*;
+use crate::anchor::{Anchor, Side, Source};
+use crate::content_pin::ContentPin;
 use crate::reviewdb::commits::ReviewCommit;
 use crate::reviewdb::snapshots::RepoSnapshots;
 use crate::target::{Scope, Target};
-use crate::types::{Anchor, ContentPin, Side, Source, ThreadState};
+use crate::thread_state::ThreadState;
 use git2::{Oid, Repository, Signature};
 use std::path::PathBuf;
 use tempfile::TempDir;

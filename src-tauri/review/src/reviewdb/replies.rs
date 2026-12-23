@@ -1,7 +1,8 @@
 use super::ids::{self, IdKind};
 use super::statements::{Statements, by_id, placeholders};
 use super::{repo_key, reviews};
-use crate::types::{Channel, Delivery};
+use crate::channel::Channel;
+use crate::delivery::Delivery;
 use rusqlite::Connection;
 use serde::Serialize;
 use std::collections::HashMap;

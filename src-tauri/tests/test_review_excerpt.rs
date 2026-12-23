@@ -4,7 +4,7 @@
 mod common;
 
 use common::context::TestContext;
-use trunk_review::types::{Anchor, Side, Source};
+use trunk_review::anchor::{Anchor, Side, Source};
 
 fn anchor_in(file_path: &str) -> Anchor {
     Anchor {

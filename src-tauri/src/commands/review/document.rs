@@ -33,7 +33,7 @@ pub fn generate_review_doc_inner(
         store,
         canonical,
         review_id,
-        trunk_review::types::Channel::Human,
+        trunk_review::channel::Channel::Human,
         &trunk_review::doc::Shown::Only(shown),
         repo.workdir(),
         repo.path(),

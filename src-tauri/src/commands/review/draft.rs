@@ -18,7 +18,7 @@ pub fn save_draft_inner(
     store: &Store,
     canonical: &Path,
     text: &str,
-    anchor: Option<&trunk_review::types::Anchor>,
+    anchor: Option<&trunk_review::anchor::Anchor>,
     whole_file: bool,
     now: i64,
 ) -> Result<(), TrunkError> {
@@ -44,7 +44,7 @@ pub async fn save_draft<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     text: String,
-    anchor: Option<trunk_review::types::Anchor>,
+    anchor: Option<trunk_review::anchor::Anchor>,
     whole_file: bool,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {

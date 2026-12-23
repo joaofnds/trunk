@@ -1,10 +1,11 @@
 //! What the renderer is given: a review's stored rows and where its repository is.
 
 use super::commit_labels::CommitLabels;
+use crate::channel::Channel;
 use crate::reviewdb::replies::Reply;
 use crate::reviewdb::threads::Thread;
 use crate::target::Target;
-use crate::types::{Channel, ThreadState};
+use crate::thread_state::ThreadState;
 use std::path::PathBuf;
 
 /// What the renderer needs from one review.

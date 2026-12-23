@@ -1,5 +1,6 @@
 use super::agent_actions;
-use trunk_review::types::{Channel, ThreadState};
+use trunk_review::channel::Channel;
+use trunk_review::thread_state::ThreadState;
 
 #[test]
 fn the_actions_line_follows_the_transition_matrix() {

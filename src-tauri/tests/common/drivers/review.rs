@@ -13,8 +13,10 @@ use trunk_lib::state::{
     CommitCache, GraphCache, GraphRebuild, RefVisibilityState, RepoState, ReviewStoreState,
     StoreSlot, SweptRepos,
 };
+use trunk_review::anchor::Anchor;
+use trunk_review::channel::Channel;
+use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb;
-use trunk_review::types::{Anchor, Channel, Delivery};
 
 /// Drives review commands against a real `mock_app`, the only seam that reaches
 /// `add_thread`'s and `add_reply`'s emit: it lives in `RepoReviews::change`,

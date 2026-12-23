@@ -6,9 +6,12 @@ mod common;
 use common::context::TestContext;
 use trunk_git::error::Code;
 use trunk_lib::commands::review::{SubmitThreadRequest, list_threads_inner, submit_thread_inner};
+use trunk_review::anchor::{Anchor, Side, Source};
+use trunk_review::channel::Channel;
+use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb::{self, Store, history::StateChange};
 use trunk_review::target::{Scope, Target};
-use trunk_review::types::{Anchor, Channel, Delivery, Side, Source, ThreadState};
+use trunk_review::thread_state::ThreadState;
 
 fn submission() -> SubmitThreadRequest {
     SubmitThreadRequest {

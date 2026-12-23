@@ -950,7 +950,7 @@ fn merge_regions_serialize_tagged_by_type_in_camel_case() {
 
 // ── Anchor wire shape ────────────────────────────────────────────────────────
 
-use trunk_review::types::{Anchor, Side, Source};
+use trunk_review::anchor::{Anchor, Side, Source};
 
 fn an_anchor() -> Anchor {
     Anchor {

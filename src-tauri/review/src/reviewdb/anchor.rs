@@ -3,8 +3,9 @@
 //! Every target persists as one column set, and `anchor_kind` tells them apart. Only
 //! `threads` has the content pin columns, so a draft never names a current file.
 
+use crate::anchor::{Anchor, Side, Source};
+use crate::content_pin::ContentPin;
 use crate::target::{Scope, Target};
-use crate::types::{Anchor, ContentPin, Side, Source};
 use rusqlite::Row;
 
 /// Which target a row's columns hold.

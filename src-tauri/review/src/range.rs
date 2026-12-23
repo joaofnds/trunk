@@ -4,8 +4,38 @@
 //! logic is provable against an in-process test repo; `commands/review.rs`
 //! wraps them.
 
-use crate::types::SessionCommit;
+use serde::Serialize;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::types::RefLabel;
+use ts_rs::TS;
+
+/// A single commit in the review session, rendered by the panel and consumed as
+/// a membership set by the graph.
+///
+/// Serialize-default `snake_case` matches `GraphCommit`, whose fields it copies 1:1.
+#[derive(Debug, Serialize, Clone, TS)]
+pub struct SessionCommit {
+    pub oid: String,
+    pub short_oid: String,
+    pub summary: String,
+    /// True when this commit is an auto-created review snapshot (working-tree or
+    /// index), not a commit the user hand-picked. The panel hides EMPTY snapshot
+    /// sections while keeping empty hand-picked sections (their
+    /// per-commit "Add note" affordance). Set by `list_session_commits`.
+    #[serde(default)]
+    pub is_snapshot: bool,
+    /// The ref naming the line of history the graph drew this commit on, so the
+    /// panel can gather a review's commits by branch. None off the graph.
+    pub lane_ref: Option<RefLabel>,
+    /// The graph's lane colour for this commit. None off the graph.
+    pub color_index: Option<usize>,
+    pub author_timestamp: Option<i64>,
+    /// False when the repository no longer has the commit at all.
+    pub exists: bool,
+    /// True when someone added the commit to the review; false for a commit
+    /// that is in it only because a thread was left on it.
+    pub picked: bool,
+}
 
 /// Validate that `[base..tip]` is a meaningful inclusive range.
 ///

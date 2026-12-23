@@ -6,9 +6,11 @@ mod common;
 
 use common::context::TestContext;
 use std::path::{Path, PathBuf};
+use trunk_review::channel::Channel;
+use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb::{self, Store, replies, reviews, threads};
 use trunk_review::target::Target;
-use trunk_review::types::{Channel, Delivery, ThreadState};
+use trunk_review::thread_state::ThreadState;
 
 fn setup() -> (TestContext, Store, PathBuf) {
     let ctx = TestContext::new_empty();

@@ -2,8 +2,10 @@
 
 use crate::cli::review::json::PinJson;
 use serde::Serialize;
+use trunk_review::anchor::Anchor;
+use trunk_review::channel::Channel;
 use trunk_review::reviewdb::reviews::ReviewState;
-use trunk_review::types::{Anchor, Channel, ThreadState};
+use trunk_review::thread_state::ThreadState;
 
 /// One NDJSON line of `watch --json`. Additive evolution: fields and
 /// variants may appear and existing ones keep their meaning, save the one

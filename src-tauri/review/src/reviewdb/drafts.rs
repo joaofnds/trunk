@@ -8,7 +8,7 @@
 use super::anchor::{self, Columns};
 use super::repo_key;
 use super::statements::Statements;
-use crate::types::Anchor;
+use crate::anchor::Anchor;
 use rusqlite::Connection;
 use serde::Serialize;
 use std::path::Path;

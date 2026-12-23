@@ -5,9 +5,9 @@ use std::io::Write;
 use std::path::Path;
 use trunk_git::environment::Environment;
 use trunk_git::error::TrunkError;
+use trunk_review::channel::Channel;
 use trunk_review::doc::{self, Shown};
 use trunk_review::reviewdb::{Store, visible};
-use trunk_review::types::Channel;
 
 pub(super) fn show(
     store: &Store,

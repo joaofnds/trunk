@@ -4,8 +4,9 @@ use super::output::print;
 use std::io::{Read, Write};
 use std::path::Path;
 use trunk_git::error::{Code, TrunkError};
+use trunk_review::channel::Channel;
+use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb::{Store, now_secs, replies, visible};
-use trunk_review::types::{Channel, Delivery};
 
 /// Where the reply body comes from: an argv word, or stdin for multi-line
 /// text an agent pipes in.

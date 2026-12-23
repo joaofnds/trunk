@@ -6,11 +6,11 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 use trunk_git::error::TrunkError;
+use trunk_review::channel::Channel;
 use trunk_review::reviewdb::Store;
 use trunk_review::reviewdb::replies::Reply;
 use trunk_review::reviewdb::reviews::{self, Review, ReviewState};
 use trunk_review::reviewdb::threads::{self, Thread};
-use trunk_review::types::Channel;
 
 /// By review id.
 pub(super) type Snapshot = BTreeMap<String, ReviewSnap>;

@@ -1,7 +1,28 @@
 //! The block of text a comment on the working tree's own file is anchored by.
 
-use crate::types::ContentPin;
+use serde::{Deserialize, Serialize};
 use trunk_git::error::{Code, TrunkError};
+use ts_rs::TS;
+
+/// Where a current-file thread is anchored: the block of the working-tree file
+/// the user selected, and which occurrence of it they picked.
+///
+/// There is no commit oid. That is the point of the content pin: a current-file
+/// comment writes nothing into the repository, so it cannot name a commit and
+/// must find its lines by searching the file.
+///
+/// `ordinal` is a display hint only, deciding which occurrence to render
+/// against. Staleness is block presence alone, so keying it on the ordinal
+/// would mark a thread stale when an EARLIER twin is deleted, which the
+/// ratified rule forbids.
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, TS)]
+pub struct ContentPin {
+    pub file_path: String,
+    pub block: String,
+    pub ordinal: u32,
+    pub start_line: u32,
+    pub end_line: u32,
+}
 
 /// The content pin for the whole of `text`. The block is the file byte for
 /// byte, so the comment goes stale on any edit, a final newline or a line

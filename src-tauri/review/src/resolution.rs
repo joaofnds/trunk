@@ -6,8 +6,9 @@
 //! out-of-bounds range. The classifier mirrors `intersect_graph_order`: pure,
 //! one entry per input, never drops, never panics.
 
+use crate::anchor::{Anchor, Side};
+use crate::content_pin::ContentPin;
 use crate::target::{Scope, Target};
-use crate::types::{Anchor, ContentPin, Side};
 use serde::Serialize;
 use std::path::Path;
 use trunk_git::blob_reader::WorkingTreeFile;

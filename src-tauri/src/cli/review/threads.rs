@@ -6,11 +6,12 @@ use std::fmt::Write as _;
 use std::io::Write;
 use std::path::Path;
 use trunk_git::error::TrunkError;
+use trunk_review::channel::Channel;
 use trunk_review::doc;
 use trunk_review::reviewdb::threads::{self, Thread};
 use trunk_review::reviewdb::{Store, visible};
 use trunk_review::target::{Scope, Target};
-use trunk_review::types::{Channel, ThreadState};
+use trunk_review::thread_state::ThreadState;
 
 /// A visible review's threads, optionally narrowed to one state.
 pub(super) fn threads(

@@ -1,7 +1,8 @@
 use super::change::WatchChange;
 use std::path::Path;
+use trunk_review::channel::Channel;
 use trunk_review::reviewdb::reviews::ReviewState;
-use trunk_review::types::{Channel, ThreadState};
+use trunk_review::thread_state::ThreadState;
 
 fn event_name(change: &WatchChange) -> String {
     let line = serde_json::to_value(change).unwrap();

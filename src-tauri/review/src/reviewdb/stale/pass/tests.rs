@@ -1,10 +1,11 @@
 use super::{over_everything, over_the_refs};
+use crate::anchor::{Anchor, Side, Source};
+use crate::delivery::Delivery;
 use crate::reviewdb::minted::Provenance;
 use crate::reviewdb::stale::checkout::SnapshotStanding;
 use crate::reviewdb::statements::Statements;
 use crate::reviewdb::{Store, open, reviews, threads};
 use crate::target::{Scope, Target};
-use crate::types::{Anchor, Delivery, Side, Source};
 use std::cell::Cell;
 use std::collections::HashMap;
 use std::path::PathBuf;

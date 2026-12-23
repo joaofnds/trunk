@@ -4,7 +4,9 @@ use rusqlite::ToSql;
 use rusqlite::types::{FromSql, FromSqlError, FromSqlResult, ToSqlOutput, ValueRef};
 
 use super::anchor::Kind;
-use crate::types::{Channel, Side, Source, ThreadState};
+use crate::anchor::{Side, Source};
+use crate::channel::Channel;
+use crate::thread_state::ThreadState;
 
 macro_rules! stored_as_word {
     ($set:ident { $($member:ident => $word:literal),+ $(,)? }) => {

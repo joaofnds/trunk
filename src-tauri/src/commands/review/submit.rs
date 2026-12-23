@@ -19,7 +19,7 @@ pub struct SubmitThreadRequest {
     /// commit-level note is independent of the composer and must leave a
     /// half-typed line comment alone.
     pub clears_draft: bool,
-    pub delivery: trunk_review::types::Delivery,
+    pub delivery: trunk_review::delivery::Delivery,
 }
 
 /// Submit a thread into the repo's active review, creating one when there is
@@ -161,9 +161,9 @@ pub async fn add_thread<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     text: String,
-    anchor: trunk_review::types::Anchor,
+    anchor: trunk_review::anchor::Anchor,
     cached_excerpt: String,
-    delivery: trunk_review::types::Delivery,
+    delivery: trunk_review::delivery::Delivery,
     whole_file: bool,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
@@ -217,7 +217,7 @@ pub fn submit_current_file_thread_inner(
     start_line: u32,
     end_line: u32,
     text: &str,
-    delivery: trunk_review::types::Delivery,
+    delivery: trunk_review::delivery::Delivery,
     whole_file: bool,
     now: i64,
 ) -> Result<String, TrunkError> {
@@ -260,7 +260,7 @@ pub async fn add_current_file_thread<R: Runtime>(
     start_line: u32,
     end_line: u32,
     text: String,
-    delivery: trunk_review::types::Delivery,
+    delivery: trunk_review::delivery::Delivery,
     whole_file: bool,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
@@ -293,7 +293,7 @@ pub async fn add_commit_thread<R: Runtime>(
     path: String,
     commit_oid: CommitId,
     text: String,
-    delivery: trunk_review::types::Delivery,
+    delivery: trunk_review::delivery::Delivery,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
     let req = SubmitThreadRequest {

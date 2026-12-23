@@ -25,11 +25,11 @@ pub use thread_section::stale_marker;
 use instructions::emit_header;
 use thread_section::{emit_thread_section, render_thread_section};
 
+use crate::channel::Channel;
 use crate::reviewdb::replies::Reply;
 use crate::reviewdb::threads::{self, Thread};
 use crate::reviewdb::{Store, reviews};
 use crate::target::Target;
-use crate::types::Channel;
 use std::collections::BTreeMap;
 use std::fmt::Write;
 use std::path::Path;

@@ -18,7 +18,7 @@ pub struct RenderedReply {
     pub id: String,
     pub text: String,
     pub text_html: crate::markup::Markup,
-    pub channel: trunk_review::types::Channel,
+    pub channel: trunk_review::channel::Channel,
     pub created_at: i64,
     pub pending: bool,
     pub seen: bool,
@@ -50,17 +50,17 @@ pub struct RenderedThread {
     pub id: String,
     pub review_id: String,
     pub text: String,
-    pub anchor: Option<trunk_review::types::Anchor>,
+    pub anchor: Option<trunk_review::anchor::Anchor>,
     pub cached_excerpt: Option<String>,
     pub commit_oid: Option<String>,
-    pub content_pin: Option<trunk_review::types::ContentPin>,
+    pub content_pin: Option<trunk_review::content_pin::ContentPin>,
     /// Where the backend most recently found the pinned block. The frontend
     /// renders at this line and performs no occurrence search of its own, so
     /// the two sides cannot disagree about what an occurrence is.
     pub resolved_start_line: Option<u32>,
-    pub state: trunk_review::types::ThreadState,
+    pub state: trunk_review::thread_state::ThreadState,
     pub stale: bool,
-    pub channel: trunk_review::types::Channel,
+    pub channel: trunk_review::channel::Channel,
     /// Held in the review's batch: the agent cannot read it until the user
     /// sends the batch.
     pub pending: bool,
@@ -74,7 +74,7 @@ pub struct RenderedThread {
     // the card presents them — `ThreadState::allowed_transitions` for
     // `Channel::Human`, precomputed here so the card never re-derives the
     // matrix. The CLI claims `Channel::Agent` and computes its own set.
-    pub allowed_transitions: Vec<trunk_review::types::ThreadState>,
+    pub allowed_transitions: Vec<trunk_review::thread_state::ThreadState>,
     pub text_html: crate::markup::Markup,
     /// Syntax spans for each line of `cached_excerpt`, over the line's code
     /// past the gutter a diff excerpt carries, in the UTF-16 offsets the card
@@ -104,7 +104,7 @@ fn excerpt_spans(t: &threads::Thread) -> Vec<Vec<crate::syntax::MergedSpan>> {
     let (path, diff) = match &t.target {
         Target::Diff { anchor, .. } => (
             Some(anchor.file_path.as_str()),
-            anchor.source == trunk_review::types::Source::Diff,
+            anchor.source == trunk_review::anchor::Source::Diff,
         ),
         Target::CurrentFile { pin, .. } => (Some(pin.file_path.as_str()), false),
         Target::Commit(_) | Target::None => (None, false),
@@ -157,7 +157,7 @@ impl RenderedThread {
             batch_held,
             allowed_transitions: t
                 .state
-                .allowed_transitions(trunk_review::types::Channel::Human),
+                .allowed_transitions(trunk_review::channel::Channel::Human),
             text_html,
             excerpt_spans,
             replies: replies.into_iter().map(RenderedReply::from_reply).collect(),
@@ -187,7 +187,7 @@ pub fn list_threads_inner(
             return Ok(vec![]);
         };
         let listed =
-            threads::list_with_replies(conn, &review_id, trunk_review::types::Channel::Human)?;
+            threads::list_with_replies(conn, &review_id, trunk_review::channel::Channel::Human)?;
         let ids: Vec<String> = listed.iter().map(|(t, _)| t.id.clone()).collect();
         let mut histories = trunk_review::reviewdb::history::list_for_threads(conn, &ids)?;
         let mut follows = trunk_review::reviewdb::follow::list_for_threads(conn, &ids)?;

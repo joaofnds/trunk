@@ -1,7 +1,8 @@
 use super::*;
+use crate::delivery::Delivery;
 use crate::reviewdb::threads;
 use crate::target::Target;
-use crate::types::{Delivery, ThreadState};
+use crate::thread_state::ThreadState;
 use tempfile::TempDir;
 
 /// Whether a review with one thread, delivered so and in `state`, still waits on someone.

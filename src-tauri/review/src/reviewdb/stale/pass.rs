@@ -3,11 +3,12 @@
 use super::checkout::SnapshotStanding;
 use super::generation::{Clock, Looked};
 use super::thread::{self, Change, Marked};
+use crate::anchor::Anchor;
 use crate::content_pin;
+use crate::content_pin::ContentPin;
 use crate::reviewdb::Store;
 use crate::reviewdb::minted::Provenance;
 use crate::target::{Scope, Target};
-use crate::types::{Anchor, ContentPin};
 use std::path::Path;
 use trunk_git::error::TrunkError;
 

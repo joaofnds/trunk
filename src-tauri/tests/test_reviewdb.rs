@@ -11,9 +11,11 @@ use trunk_lib::commands::review::{
     SubmitThreadRequest, list_threads_inner, set_active_review_inner, set_thread_state_inner,
     submit_thread_inner,
 };
+use trunk_review::anchor::{Anchor, Side, Source};
+use trunk_review::channel::Channel;
+use trunk_review::delivery::Delivery;
 use trunk_review::target::{Scope, Target};
-use trunk_review::types::{Anchor, Side, Source};
-use trunk_review::types::{Channel, Delivery, ThreadState};
+use trunk_review::thread_state::ThreadState;
 
 /// A sweep clock past every test's mint time plus the in-flight grace window,
 /// so a test that wants the grace window's protection asks for it explicitly.
@@ -159,7 +161,7 @@ fn a_current_file_thread_stores_its_pinned_block_and_ordinal() {
         SubmitThreadRequest {
             text: "pin this".into(),
             target: Target::CurrentFile {
-                pin: trunk_review::types::ContentPin {
+                pin: trunk_review::content_pin::ContentPin {
                     file_path: "src/main.rs".into(),
                     block: "fn main() {}".into(),
                     ordinal: 1,
@@ -6308,7 +6310,7 @@ fn a_repo_with_a_pinned_block(
         SubmitThreadRequest {
             text: "look at this".into(),
             target: Target::CurrentFile {
-                pin: trunk_review::types::ContentPin {
+                pin: trunk_review::content_pin::ContentPin {
                     file_path: path.into(),
                     block: block.into(),
                     ordinal,

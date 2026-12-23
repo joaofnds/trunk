@@ -12,7 +12,7 @@
 use super::ids;
 use super::reviews::{self, Review};
 use super::threads::{self, Thread};
-use crate::types::Channel;
+use crate::channel::Channel;
 use rusqlite::Connection;
 use std::path::Path;
 use trunk_git::error::{Code, TrunkError};

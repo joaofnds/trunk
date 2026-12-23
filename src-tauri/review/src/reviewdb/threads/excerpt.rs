@@ -1,6 +1,6 @@
 //! Mending the excerpts older builds stored with a blank line after every line.
 
-use crate::types::Anchor;
+use crate::anchor::Anchor;
 
 /// Every line of a diff excerpt carries a `+`, `-` or space prefix, so an empty
 /// one belongs to no diff. Captures before 2026-10-06 kept libgit2's newline on

@@ -17,18 +17,18 @@ fn a_move_another_follow_already_wrote_is_neither_written_nor_recorded_again() {
                 crate::reviewdb::threads::NewThread {
                     text: "why four?".into(),
                     target: Target::Diff {
-                        anchor: crate::types::Anchor {
+                        anchor: crate::anchor::Anchor {
                             commit_oid: written_on.clone(),
                             file_path: "a.txt".into(),
-                            source: crate::types::Source::Diff,
-                            side: crate::types::Side::New,
+                            source: crate::anchor::Source::Diff,
+                            side: crate::anchor::Side::New,
                             start_line: 4,
                             end_line: 4,
                         },
                         scope: Scope::Lines,
                     },
                     cached_excerpt: None,
-                    delivery: crate::types::Delivery::Send,
+                    delivery: crate::delivery::Delivery::Send,
                 },
                 0,
             )

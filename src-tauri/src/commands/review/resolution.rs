@@ -37,7 +37,7 @@ pub fn resolve_thread_refs_inner(
         let Some(id) = reviews::requested_or_active(conn, canonical, review_id)? else {
             return Ok(vec![]);
         };
-        threads::list_for_review(conn, &id, trunk_review::types::Channel::Human)
+        threads::list_for_review(conn, &id, trunk_review::channel::Channel::Human)
     })?;
     let repo = git2::Repository::open(repo_path)?;
     let anchored = threads
@@ -71,7 +71,7 @@ pub async fn resolve_threads<R: Runtime>(
                 else {
                     return Ok(vec![]);
                 };
-                threads::list_for_review(conn, &review_id, trunk_review::types::Channel::Human)
+                threads::list_for_review(conn, &review_id, trunk_review::channel::Channel::Human)
             })?;
 
             let repo = git2::Repository::open(&path).map_err(TrunkError::from)?;

@@ -2,9 +2,11 @@
 
 use serde::Serialize;
 use trunk_git::error::{Code, TrunkError};
+use trunk_review::anchor::Anchor;
+use trunk_review::content_pin::ContentPin;
 use trunk_review::reviewdb::threads::Thread;
 use trunk_review::target::{Scope, Target};
-use trunk_review::types::{Anchor, ContentPin, ThreadState};
+use trunk_review::thread_state::ThreadState;
 
 /// `value` as one line of NDJSON, its newline included.
 pub(super) fn line(value: &impl Serialize) -> Result<String, TrunkError> {

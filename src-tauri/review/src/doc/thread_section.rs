@@ -4,8 +4,10 @@ use super::markdown::{
     emit_fence, fence_language, neutralize_leading_hashes, sanitize_heading_text,
 };
 use super::{CommitLabels, DocReply, DocThread, short_sha};
+use crate::anchor::{Anchor, Side, Source};
+use crate::channel::Channel;
+use crate::content_pin::ContentPin;
 use crate::target::{Scope, Target};
-use crate::types::{Anchor, Channel, ContentPin, Side, Source};
 
 /// Which tree an anchor's line range and excerpt come from — rendered in
 /// every anchor heading so `Side::Old` (the parent commit's tree) is never

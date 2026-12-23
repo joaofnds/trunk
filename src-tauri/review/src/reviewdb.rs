@@ -28,7 +28,7 @@ pub mod threads;
 pub mod visible;
 mod words;
 
-use crate::types::Channel;
+use crate::channel::Channel;
 use rusqlite::{Connection, Transaction, TransactionBehavior};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;

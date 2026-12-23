@@ -12,7 +12,8 @@
 use super::commits::Rewrite;
 use super::repo_key;
 use super::statements::{Statements, by_id, placeholders};
-use crate::types::{Channel, ThreadState};
+use crate::channel::Channel;
+use crate::thread_state::ThreadState;
 use rusqlite::Connection;
 use serde::Serialize;
 use std::collections::HashMap;

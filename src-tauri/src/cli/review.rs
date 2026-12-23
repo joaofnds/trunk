@@ -25,7 +25,7 @@ use std::path::PathBuf;
 use trunk_git::environment::Environment;
 use trunk_git::error::{Code, TrunkError};
 use trunk_review::reviewdb;
-use trunk_review::types::ThreadState;
+use trunk_review::thread_state::ThreadState;
 
 #[derive(Subcommand, Debug, PartialEq, Eq)]
 pub enum ReviewCmd {
