@@ -39,7 +39,9 @@ def sweep(target, *, now, unused_for=UNUSED_FOR):
 
 
 def profiles(target):
-    locks = [*target.glob(f'*/{PROFILE_LOCK}'), *target.glob(f'*/*/{PROFILE_LOCK}')]
+    # A build in a directory of its own, for another system, keeps its profiles a level deeper.
+    places = ['*', '*/*', '*-build/*/*']
+    locks = [lock for place in places for lock in target.glob(f'{place}/{PROFILE_LOCK}')]
     return sorted(lock.parent for lock in locks if lock.is_file())
 
 

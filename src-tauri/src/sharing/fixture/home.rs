@@ -32,7 +32,7 @@ pub(in crate::sharing) fn home() -> Home {
 impl Home {
     /// The Mac this home is on.
     pub(in crate::sharing) fn host(&self) -> Host {
-        Host::Mac(self.places.clone())
+        Host::Mac(Box::new(self.places.clone()))
     }
 
     pub(in crate::sharing) fn with_plist(self) -> Self {

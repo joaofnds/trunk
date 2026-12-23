@@ -12,6 +12,7 @@ manifest := "src-tauri/Cargo.toml"
 # what the gate builds selects the whole workspace and picks its targets by name, so it
 # reuses the gate's build instead of compiling a second copy beside it.
 workspace := "--workspace --manifest-path " + manifest
+windows := "x86_64-pc-windows-msvc"
 # Cargo's output root, honouring CARGO_TARGET_DIR the way cargo itself does.
 target := env("CARGO_TARGET_DIR", justfile_directory() / "src-tauri/target")
 
@@ -163,10 +164,10 @@ quick: fmt biome svelte-check ratchet
 front: biome svelte-check vitest
 
 # Everything that touches Rust (~30s, more after an edit)
-rust: fmt clippy clippy-shipped cargo-test
+rust: fmt clippy clippy-shipped clippy-windows cargo-test
 
 # Run all checks, the ones that take milliseconds first (run before committing)
-check: fmt toolchain-parity mise-parity dev-conf-parity crate-parity contrast machine-hygiene graph-sweep-check ratchet biome svelte-check clippy clippy-shipped cargo-test vitest app-test visual
+check: fmt toolchain-parity mise-parity dev-conf-parity crate-parity contrast machine-hygiene graph-sweep-check ratchet biome svelte-check clippy clippy-shipped clippy-windows cargo-test vitest app-test visual
 
 # No tool in the repo leaves state on the machine that outlives it, such as a virtual display WindowServer keeps until it restarts, and the build cache sweep keeps only what a build still reads (milliseconds)
 machine-hygiene:
@@ -305,6 +306,21 @@ clippy: target-sweep
 # fails only at `tauri build`.
 clippy-shipped: target-sweep
     cargo clippy --workspace --manifest-path {{manifest}} --lib --bins -- -D warnings
+
+# Clippy what ships on Windows and the tests CI runs there, from any machine. Clippy links
+# nothing, so the C libraries need only a compiler that writes empty files. The terminal
+# app and the fixture corpus are Unix only.
+clippy-windows: target-sweep
+    #!/usr/bin/env bash
+    set -euo pipefail
+    rustup --quiet target add {{windows}}
+    stand_in="{{justfile_directory()}}/scripts/windows-compiler-stand-in.sh"
+    for tool in CC CXX AR RC; do
+        export "${tool}_{{replace(windows, '-', '_')}}=$stand_in"
+    done
+    cargo clippy {{workspace}} --exclude trunk-fixtures --exclude trunk-tui \
+        --target-dir "{{target}}/windows-build" --target {{windows}} \
+        --lib --bins --test test_current_file_links_windows --test test_merge_editor -- -D warnings
 
 # Write what every command takes and answers with, from the Rust types (src/lib/command-arguments.ts, src/lib/command-replies.ts)
 command-types:

@@ -132,6 +132,14 @@ class TargetSweep(unittest.TestCase):
 
         self.assertFalse(unit.exists())
 
+    def test_sweeps_a_build_for_another_system_in_a_directory_of_its_own(self):
+        nested = profile(self.target / 'windows-build' / 'x86_64-pc-windows-msvc' / 'debug')
+        unit = fingerprint(nested, f'trunk-{HASH}', built=NOW - 30 * DAY, read=NOW - 3 * DAY)
+
+        sweep(self.target, now=NOW)
+
+        self.assertFalse(unit.exists())
+
     def test_removes_a_unit_cargo_1_100_keeps_in_a_directory_of_its_own(self):
         release = profile(self.target / 'release')
         unit = unit_directory(release, built=NOW - 30 * DAY, read=NOW - 3 * DAY)

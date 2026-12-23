@@ -9,7 +9,7 @@ use super::folders::Folders;
 #[derive(Debug, Clone)]
 pub enum Host {
     /// A Mac, with sharing's files at these places.
-    Mac(Places),
+    Mac(Box<Places>),
     /// A system other than macOS, where sharing is not built.
     OtherSystem,
 }
@@ -58,7 +58,7 @@ pub fn host(
     })?;
     let folders = folders()?;
 
-    Ok(Host::Mac(places(identifier, program, &folders)))
+    Ok(Host::Mac(Box::new(places(identifier, program, &folders))))
 }
 
 /// Where the Trunk built under `identifier`, running as `program`, keeps sharing's

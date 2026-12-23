@@ -25,7 +25,7 @@ fn kernel_host_name() -> Option<String> {
 }
 
 #[cfg(not(unix))]
-fn kernel_host_name() -> Option<String> {
+const fn kernel_host_name() -> Option<String> {
     None
 }
 
