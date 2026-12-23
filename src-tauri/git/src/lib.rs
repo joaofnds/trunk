@@ -4,6 +4,7 @@
 pub mod blob_reader;
 pub mod branch;
 pub mod branch_name;
+pub mod calendar;
 pub mod checkout;
 pub mod child;
 pub mod commit;
