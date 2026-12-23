@@ -20,9 +20,7 @@ let app: StartupHarness;
 async function start(tabs = [activeTab], recents = [slow, fast]) {
 	app = new StartupHarness(tabs, activeTab.id);
 	app.host.preferences.set("recent_repos", recents);
-	app.start();
-	await screen.findByText("restored history");
-	await app.settle();
+	await app.launch();
 }
 
 function picker() {
@@ -462,5 +460,23 @@ describe("opening a recent repository", () => {
 
 		expect(picker()).toBeInTheDocument();
 		expect(toasts.items).toEqual([]);
+	});
+
+	it("switches to the tab already showing a repository picked on the welcome screen", async () => {
+		await start(
+			[activeTab],
+			[{ path: activeTab.repoPath, name: activeTab.repoName }],
+		);
+		await fireEvent.click(screen.getByRole("button", { name: "New tab" }));
+
+		await fireEvent.click(
+			await within(screen.getByTestId("welcome-screen")).findByText(
+				activeTab.repoName,
+			),
+		);
+		await app.settle();
+
+		expect(app.paths("open_repo")).toEqual([activeTab.repoPath]);
+		expect(app.tabNames()).toEqual([activeTab.repoName]);
 	});
 });

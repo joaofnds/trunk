@@ -26,6 +26,18 @@ export class StartupHarness {
 	readonly clock = new FakeScheduler();
 	private view?: ReturnType<typeof render>;
 
+	/** Tabs first, active and last, with active on screen. */
+	static withThreeTabs(): StartupHarness {
+		return new StartupHarness(
+			[
+				{ id: "first", repoPath: "/first", repoName: "first" },
+				{ id: "active", repoPath: "/active", repoName: "active" },
+				{ id: "last", repoPath: "/last", repoName: "last" },
+			],
+			"active",
+		);
+	}
+
 	constructor(tabs: PersistedTab[], activeId: string) {
 		this.host.install();
 		installDomPolyfills();
@@ -46,6 +58,17 @@ export class StartupHarness {
 		this.view = render(App, { context: new Map([[SCHEDULER, this.clock]]) });
 	}
 
+	/** Starts the app and waits for the history of the repository on screen. */
+	async launch(): Promise<void> {
+		this.start();
+		await this.historyShown();
+	}
+
+	async historyShown(): Promise<void> {
+		await screen.findByText("restored history");
+		await this.settle();
+	}
+
 	async settle(): Promise<void> {
 		await new Promise<void>((resolve) => setImmediate(resolve));
 		await tick();
@@ -53,6 +76,18 @@ export class StartupHarness {
 
 	async activate(name: string): Promise<void> {
 		await fireEvent.mouseDown(screen.getByRole("tab", { name }), { button: 0 });
+	}
+
+	tabNames(): string[] {
+		return this.tabs().map(nameOf);
+	}
+
+	/** The name of the tab on screen. */
+	activeTab(): string | undefined {
+		return this.tabs()
+			.filter((tab) => tab.getAttribute("aria-selected") === "true")
+			.map(nameOf)
+			.at(0);
 	}
 
 	async pickRecent(name: string): Promise<void> {
@@ -147,9 +182,19 @@ export class StartupHarness {
 		}
 	}
 
+	private tabs(): HTMLElement[] {
+		const strip = screen.getByRole("tablist", { name: "Repository tabs" });
+
+		return within(strip).getAllByRole("tab");
+	}
+
 	teardown(): void {
 		cleanup();
 		this.host.dispose();
 		restoreDomPolyfills();
 	}
+}
+
+function nameOf(tab: HTMLElement): string {
+	return tab.textContent?.trim() ?? "";
 }

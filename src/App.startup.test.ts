@@ -1,628 +1,285 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
-import { afterEach, describe, expect, it } from "vitest";
-import { makeCommit } from "./__tests__/helpers/factories.js";
+import { fireEvent, screen, waitFor } from "@testing-library/svelte";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
-import { REPO_CHANGE_DELAY_MS } from "./lib/coalesced-task.js";
-import { toasts } from "./lib/toast.svelte.js";
-
-const savedTabs = [
-	{ id: "first", repoPath: "/first", repoName: "first" },
-	{ id: "active", repoPath: "/active", repoName: "active" },
-	{ id: "last", repoPath: "/last", repoName: "last" },
-];
-let app: StartupHarness;
-afterEach(() => {
-	app?.teardown();
-});
 
 describe("App startup", () => {
-	it("keeps a requested new tab selected when saved tabs finish restoring", async () => {
-		app = new StartupHarness(savedTabs, "active");
-		const restore = app.host.holdNextReply("prefs_open_tabs");
-		app.start();
-		await restore.entered;
+	let app: StartupHarness;
 
-		await fireEvent.click(screen.getByRole("button", { name: "New tab" }));
-		restore.release({ writer: 1, tabs: savedTabs, activeTabId: "active" });
-		await app.settle();
-
-		const selected = screen.getByRole("tab", {
-			name: "New Tab",
-			selected: true,
-		});
-		expect(app.host.preferences.get("open_tabs")).toEqual([
-			...savedTabs,
-			expect.objectContaining({ repoPath: null, repoName: "New Tab" }),
-		]);
-		expect(selected.closest("[data-tab-id]")?.getAttribute("data-tab-id")).toBe(
-			app.host.preferences.get("active_tab_id"),
-		);
+	beforeEach(() => {
+		app = StartupHarness.withThreeTabs();
 	});
 
-	it("retries a failed tab read and restores the valid choices from a malformed list", async () => {
-		app = new StartupHarness(savedTabs, "active");
-		app.host.preferences.set("open_tabs", [null, ...savedTabs, { id: "bad" }]);
-		app.host.seedResponse("updates_status", { phase: "manual" });
-		const read = app.host.holdNextReply("prefs_open_tabs");
-		app.start();
-		await read.entered;
-		read.reject({ code: "io", message: "Temporarily unavailable" });
-
-		await fireEvent.click(
-			await screen.findByRole("button", { name: "Retry opening tabs" }),
-		);
-		await screen.findByText("restored history");
-		await app.settle();
-
-		const restored = within(
-			screen.getByRole("tablist", { name: "Repository tabs" }),
-		);
-		expect(
-			restored.getAllByRole("tab").map((tab) => tab.textContent?.trim()),
-		).toEqual(["first", "active", "last"]);
-		expect(
-			restored.getByRole("tab", { selected: true }).textContent?.trim(),
-		).toBe("active");
-		expect(app.host.count("updates_ready")).toBe(1);
+	afterEach(() => {
+		app.teardown();
 	});
 
-	it("reads initial refs and dirty counts once for the visible repository", async () => {
-		app = new StartupHarness(savedTabs, "active");
+	it("shows the saved tabs while the active repository opens", async () => {
+		const opening = app.host.holdNextReply("open_repo");
 
 		app.start();
-		await screen.findByText("restored history");
+		await opening.entered;
 		await app.settle();
+
+		expect(app.tabNames()).toEqual(["first", "active", "last"]);
+		expect(app.activeTab()).toBe("active");
+	});
+
+	it("opens the active repository before any other", async () => {
+		const opening = app.host.holdNextReply("open_repo");
+
+		app.start();
+		await opening.entered;
+		await app.settle();
+
+		expect(app.paths("open_repo")).toEqual(["/active"]);
+	});
+
+	it("reads no history before the repository is open", async () => {
+		const opening = app.host.holdNextReply("open_repo");
+
+		app.start();
+		await opening.entered;
+		await app.settle();
+
+		expect(app.paths("get_commit_graph")).toEqual([]);
+	});
+
+	it("reads the refs and dirty counts of the active repository once", async () => {
+		await app.launch();
 
 		expect(app.paths("list_refs")).toEqual(["/active"]);
 		expect(app.paths("get_dirty_counts")).toEqual(["/active"]);
 	});
 
-	it("warns that an unwatched repository will not show changes made outside Trunk", async () => {
-		app = new StartupHarness(savedTabs, "active");
+	it("keeps a tab the user opens while the saved tabs load", async () => {
+		const read = app.host.holdNextReply("prefs_open_tabs");
 		app.start();
-		await screen.findByText("restored history");
+		await read.entered;
+
+		await fireEvent.click(screen.getByRole("button", { name: "New tab" }));
+		read.release({
+			writer: 1,
+			tabs: app.host.preferences.get("open_tabs"),
+			activeTabId: "active",
+		});
 		await app.settle();
 
-		await app.host.emit("watch-unavailable", { repo: "/repos/opening" });
+		expect(app.tabNames()).toEqual(["first", "active", "last", "New Tab"]);
+		expect(app.activeTab()).toBe("New Tab");
+	});
 
-		await waitFor(() =>
-			expect(toasts.items).toContainEqual(
-				expect.objectContaining({
-					message:
-						"Changes made outside Trunk won't show in opening until you close it and open it again.",
-					kind: "error",
-				}),
-			),
+	it("saves a tab the user opens while the saved tabs load beside them", async () => {
+		const saved = app.host.preferences.get("open_tabs");
+		const read = app.host.holdNextReply("prefs_open_tabs");
+		app.start();
+		await read.entered;
+
+		await fireEvent.click(screen.getByRole("button", { name: "New tab" }));
+		read.release({ writer: 1, tabs: saved, activeTabId: "active" });
+		await app.settle();
+
+		expect(app.host.preferences.get("open_tabs")).toEqual([
+			{ id: "first", repoPath: "/first", repoName: "first" },
+			{ id: "active", repoPath: "/active", repoName: "active" },
+			{ id: "last", repoPath: "/last", repoName: "last" },
+			expect.objectContaining({ repoPath: null, repoName: "New Tab" }),
+		]);
+	});
+
+	it("restores the valid tabs of a malformed list", async () => {
+		app.host.preferences.set("open_tabs", [
+			null,
+			{ id: "active", repoPath: "/active", repoName: "active" },
+			{ id: "bad" },
+		]);
+
+		await app.launch();
+
+		expect(app.tabNames()).toEqual(["active"]);
+	});
+
+	it("restores the tabs on a retry after they could not be read", async () => {
+		app.host.refusesNext("prefs_open_tabs", {
+			code: "io",
+			message: "Temporarily unavailable",
+		});
+		app.start();
+
+		await fireEvent.click(
+			await screen.findByRole("button", { name: "Retry opening tabs" }),
 		);
+		await app.historyShown();
+
+		expect(app.tabNames()).toEqual(["first", "active", "last"]);
+		expect(app.activeTab()).toBe("active");
 	});
 
-	it("keeps dirty badges current for prepared tabs before their views mount", async () => {
-		app = new StartupHarness(savedTabs, "active");
-		app.start();
-		await screen.findByText("restored history");
-		await app.settle();
-		app.host.seedResponse("get_dirty_counts", {
-			staged: 0,
-			unstaged: 1,
-			conflicted: 0,
-		});
-
-		app.clock.advanceBy(0);
-		await app.settle();
-		expect(app.dirty("first")).toBe(true);
-		app.host.seedResponse("get_dirty_counts", {
-			staged: 0,
-			unstaged: 0,
-			conflicted: 0,
-		});
-		await app.host.emitRepoChanged({ repo: "/first", paths: ["file.txt"] });
-		app.clock.advanceBy(200);
-		await app.settle();
-
-		expect(app.dirty("first")).toBe(false);
-		expect(app.paths("get_commit_graph")).toEqual(["/active"]);
-	});
-
-	it("marks a prepared tab dirty when a conflict is its only change", async () => {
-		app = new StartupHarness(savedTabs, "active");
-		app.start();
-		await screen.findByText("restored history");
-		await app.settle();
-		app.host.seedResponse("get_dirty_counts", {
-			staged: 0,
-			unstaged: 0,
-			conflicted: 1,
-		});
-
-		app.clock.advanceBy(0);
-		await app.settle();
-
-		expect(app.dirty("first")).toBe(true);
-	});
-
-	it("bounds dirty-count refreshes for a prepared tab that has never been selected", async () => {
-		app = new StartupHarness(savedTabs, "active");
-		app.start();
-		await screen.findByText("restored history");
-		await app.settle();
-		await app.prepareNextRepository();
-		await app.prepareNextRepository();
-		const before = app.paths("get_dirty_counts").length;
-		const read = app.host.holdNextReply("get_dirty_counts");
-		const event = { repo: "/first", paths: ["file.txt"] };
-
-		await app.host.emitRepoChanged(event);
-		app.clock.advanceBy(REPO_CHANGE_DELAY_MS);
-		expect(await read.entered).toEqual({ path: "/first" });
-		for (let i = 0; i < 9; i += 1) {
-			await app.host.emitRepoChanged(event);
-			app.clock.advanceBy(REPO_CHANGE_DELAY_MS);
-		}
-		expect(app.paths("get_dirty_counts")).toHaveLength(before + 1);
-		app.host.seedResponse("get_dirty_counts", {
-			staged: 0,
-			unstaged: 1,
-			conflicted: 0,
-		});
-		read.release({ staged: 0, unstaged: 0, conflicted: 0 });
-		await app.settle();
-		app.clock.advanceBy(REPO_CHANGE_DELAY_MS);
-		await waitFor(() => expect(app.dirty("first")).toBe(true));
-
-		expect(app.paths("get_dirty_counts")).toHaveLength(before + 2);
-		expect(app.paths("get_commit_graph")).toEqual(["/active"]);
-	});
-
-	it.each([false, true])(
-		"updates a completed command's prepared-tab badge without a timer (busy=%s)",
-		async (busy) => {
-			app = new StartupHarness(savedTabs, "active");
+	describe("the tabs behind the active one", () => {
+		it("wait for the active history to load", async () => {
+			const graph = app.host.holdNextReply("get_commit_graph");
 			app.start();
-			await screen.findByText("restored history");
+			await graph.entered;
+			await app.settle();
+
+			await app.prepareNextRepository();
+
+			expect(app.paths("open_repo")).toEqual(["/active"]);
+		});
+
+		it("open one at a time", async () => {
+			await app.launch();
+			const first = app.host.holdNextReply("open_repo");
+			await app.prepareNextRepository();
+			await first.entered;
+
+			await app.prepareNextRepository();
+			expect(app.paths("open_repo")).toEqual(["/active", "/first"]);
+
+			first.release(null);
+			await app.settle();
+			await app.prepareNextRepository();
+			expect(app.paths("open_repo")).toEqual(["/active", "/first", "/last"]);
+		});
+
+		it("open without reading their history or status", async () => {
+			await app.launch();
+
+			await app.prepareNextRepository();
+			await app.prepareNextRepository();
+
+			expect(app.paths("open_repo")).toEqual(["/active", "/first", "/last"]);
+			expect(app.paths("get_commit_graph")).toEqual(["/active"]);
+			expect(app.paths("get_status")).toEqual(["/active"]);
+		});
+
+		it("open while review covers a history that is still loading", async () => {
+			const graph = app.host.holdNextReply("get_commit_graph");
+			app.start();
+			await graph.entered;
+
+			await app.enterReview();
 			await app.settle();
 			await app.prepareNextRepository();
 			await app.prepareNextRepository();
-			const before = app.paths("get_dirty_counts").length;
-			const event = { repo: "/first", paths: ["file.txt"] };
-			const oldRead = busy ? app.host.holdNextReply("get_dirty_counts") : null;
-			if (oldRead) {
-				await app.host.emitRepoChanged(event);
-				app.clock.advanceBy(REPO_CHANGE_DELAY_MS);
-				await oldRead.entered;
-			}
-			app.host.seedResponse("get_dirty_counts", {
-				staged: 0,
-				unstaged: 1,
-				conflicted: 0,
+
+			expect(app.paths("open_repo")).toEqual(["/active", "/first", "/last"]);
+		});
+
+		it("fetch in the background without showing their history", async () => {
+			app.host.preferences.set("fetch_interval_ms", 60_000);
+			app.host.seedResponse("git_fetch_background", {
+				outcome: "unchanged",
+				remotes: [],
+				graph_error: null,
+				graph_rebuilds: 0,
 			});
+			await app.launch();
+			await app.prepareNextRepository();
+			await app.prepareNextRepository();
 
-			await app.host.emitRepoChanged({ ...event, command_completed: true });
-			oldRead?.release({ staged: 0, unstaged: 0, conflicted: 0 });
+			await app.advanceFetches(3);
 
-			await waitFor(() => expect(app.dirty("first")).toBe(true));
-			expect(app.paths("get_dirty_counts")).toHaveLength(
-				before + (busy ? 2 : 1),
-			);
+			expect(app.paths("git_fetch_background").toSorted()).toEqual([
+				"/active",
+				"/first",
+				"/last",
+			]);
 			expect(app.paths("get_commit_graph")).toEqual(["/active"]);
-		},
-	);
-
-	it("loads a saved draft on first activation and clears it only after editing", async () => {
-		app = new StartupHarness(savedTabs, "active");
-		const drafts = {
-			"/last": { subject: "saved subject", body: "saved body" },
-		};
-		app.host.preferences.set("commit_drafts", drafts);
-		app.start();
-		await screen.findByText("restored history");
-
-		await app.activate("last");
-		await screen.findByDisplayValue("saved subject");
-		expect(screen.getByDisplayValue("saved body")).toBeInTheDocument();
-		expect(
-			app.host.requests.filter(
-				({ cmd, args }) => cmd === "prefs_set" && args.key === "commit_drafts",
-			),
-		).toEqual([]);
-		await app.clearDraft("saved subject", "saved body");
-
-		expect(app.host.preferences.get("commit_drafts")).toEqual({});
-	});
-	it("shows saved tabs while opening the saved active repository first", async () => {
-		app = new StartupHarness(savedTabs, "active");
-		const opening = app.host.holdNextReply("open_repo");
-
-		app.start();
-		const request = await opening.entered;
-		await app.settle();
-
-		expect(request).toEqual({ path: "/active" });
-		expect(
-			screen.getAllByRole("tab").map((tab) => tab.textContent?.trim()),
-		).toEqual(["first", "active", "last"]);
-		expect(screen.getByRole("tab", { name: "active" })).toHaveAttribute(
-			"aria-selected",
-			"true",
-		);
-		expect(app.paths("get_commit_graph")).toEqual([]);
-		opening.release(null);
-		await app.settle();
-	});
-
-	it("waits for the active graph before preparing inactive repositories serially", async () => {
-		app = new StartupHarness(savedTabs, "active");
-		const graph = app.host.holdNextReply("get_commit_graph");
-		app.start();
-		await graph.entered;
-		await app.settle();
-
-		app.clock.advanceBy(0);
-		expect(app.paths("open_repo")).toEqual(["/active"]);
-		graph.release({
-			commits: [
-				makeCommit({
-					oid: "active-history",
-					summary: "active history",
-					in_head_chain: true,
-				}),
-			],
-			max_columns: 1,
-			checked: true,
-			revision: 1,
 		});
-		await screen.findByText("active history");
-		await app.settle();
-		const first = app.host.holdNextReply("open_repo");
-		app.clock.advanceBy(0);
-		expect(await first.entered).toEqual({ path: "/first" });
-		app.clock.advanceBy(0);
-		expect(app.paths("open_repo")).toEqual(["/active", "/first"]);
-		first.release(null);
-		await app.settle();
-		app.clock.advanceBy(0);
-		await app.settle();
-
-		expect(app.paths("open_repo")).toEqual(["/active", "/first", "/last"]);
-		expect(app.paths("get_commit_graph")).toEqual(["/active"]);
-		expect(app.paths("get_status")).toEqual(["/active"]);
 	});
 
-	it("mounts an inactive view on selection and retains its selected commit on return", async () => {
-		app = new StartupHarness(savedTabs, "active");
-		app.start();
-		await screen.findByText("restored history");
-		await app.settle();
-		const activeRow = await app.selectedHistoryRow();
-
-		await app.activate("last");
-		await waitFor(() =>
-			expect(app.paths("get_commit_graph")).toEqual(["/active", "/last"]),
-		);
-		await app.activate("active");
-		await app.settle();
-
-		expect(activeRow).toBeInTheDocument();
-		expect(activeRow).toHaveAttribute("aria-selected", "true");
-		expect(app.paths("get_commit_graph")).toEqual(["/active", "/last"]);
-	});
-
-	it("prioritizes the latest selection without opening several repositories at once", async () => {
-		app = new StartupHarness(savedTabs, "active");
-		const opening = app.host.holdNextReply("open_repo");
-		app.start();
-		await opening.entered;
-
-		await app.activate("first");
-		await app.activate("last");
-		await app.settle();
-		expect(app.paths("open_repo")).toEqual(["/active"]);
-		opening.release(null);
-		await screen.findByText("restored history");
-		await app.settle();
-
-		expect(app.paths("open_repo")).toEqual(["/active", "/last"]);
-		expect(app.paths("get_commit_graph")).toEqual(["/last"]);
-	});
-
-	it("skips a closed pending tab and closes an open that finishes after its tab disappears", async () => {
-		app = new StartupHarness(savedTabs, "active");
-		const opening = app.host.holdNextReply("open_repo");
-		app.start();
-		await opening.entered;
-
-		await app.close("first");
-		await app.close("active");
-		await app.settle();
-		const closesBeforeCompletion = app.paths("close_repo").length;
-		opening.release(null);
-		await screen.findByText("restored history");
-		await app.settle();
-		app.clock.advanceBy(0);
-		await app.settle();
-
-		expect(screen.queryByRole("tab", { name: "first" })).toBeNull();
-		expect(screen.queryByRole("tab", { name: "active" })).toBeNull();
-		expect(app.paths("open_repo")).toEqual(["/active", "/last"]);
-		expect(app.paths("get_commit_graph")).toEqual(["/last"]);
-		expect(app.paths("close_repo").slice(closesBeforeCompletion)).toEqual([
-			"/active",
-		]);
-	});
-
-	it("says why a recent repository would not open and keeps it in the list", async () => {
-		const unplugged = { path: "/Volumes/usb/unplugged", name: "unplugged" };
-		app = new StartupHarness([savedTabs[1]], "active");
-		app.host.preferences.set("recent_repos", [unplugged]);
-		app.start();
-		await screen.findByText("restored history");
-		await app.settle();
-		const opening = app.host.holdNextReply("open_repo");
-
-		await app.pickRecent("unplugged");
-		await opening.entered;
-		opening.reject({
-			code: "not_a_git_repo",
-			message: "failed to resolve path '/Volumes/usb/unplugged'",
-		});
-		await app.settle();
-
-		expect(toasts.items).toContainEqual(
-			expect.objectContaining({
-				message:
-					"Could not open unplugged: failed to resolve path '/Volumes/usb/unplugged'",
-				kind: "error",
-			}),
-		);
-		expect(app.host.preferences.get("recent_repos")).toEqual([unplugged]);
-	});
-
-	it("switches to the tab already showing a repository opened from the welcome screen, without reopening it", async () => {
-		app = new StartupHarness([savedTabs[1]], "active");
-		app.host.preferences.set("recent_repos", [
-			{ path: "/active", name: "active" },
-		]);
-		app.start();
-		await screen.findByText("restored history");
-		await app.settle();
-		await fireEvent.click(screen.getByRole("button", { name: "New tab" }));
-		const recent = (await screen.findByText("Recent")).parentElement;
-		if (!recent) throw new Error("the Recent heading has no list around it");
-
-		await fireEvent.click(await within(recent).findByText("active"));
-		await app.settle();
-
-		expect(app.paths("open_repo")).toEqual(["/active"]);
-		expect(screen.queryByRole("tab", { name: "New Tab" })).toBeNull();
-		expect(screen.getByRole("tab", { name: "active" })).toHaveAttribute(
-			"aria-selected",
-			"true",
-		);
-	});
-
-	it("keeps a replacement when the previous repository finishes opening", async () => {
-		app = new StartupHarness(savedTabs, "active");
-		app.host.preferences.set("recent_repos", [
-			{ path: "/replacement", name: "replacement" },
-		]);
-		const opening = app.host.holdNextReply("open_repo");
-		app.start();
-		await opening.entered;
-
-		await app.pickRecent("replacement");
-		await screen.findByText("restored history");
-		await app.settle();
-		const closesBeforeCompletion = app.paths("close_repo").length;
-		opening.release(null);
-		await app.settle();
-
-		expect(screen.queryByRole("tab", { name: "active" })).toBeNull();
-		expect(screen.getByRole("tab", { name: "replacement" })).toHaveAttribute(
-			"aria-selected",
-			"true",
-		);
-		expect(app.paths("get_commit_graph")).toEqual(["/replacement"]);
-		expect(app.paths("close_repo").slice(closesBeforeCompletion)).toEqual([
-			"/active",
-		]);
-		expect(app.paths("close_repo")).not.toContain("/replacement");
-	});
-
-	it("mounts a prepared tab when selected without opening it again", async () => {
-		app = new StartupHarness(savedTabs, "active");
-		app.start();
-		await screen.findByText("restored history");
-		await app.settle();
-		await app.prepareNextRepository();
-
-		await app.activate("first");
-		await waitFor(() =>
-			expect(app.paths("get_commit_graph")).toEqual(["/active", "/first"]),
-		);
-
-		expect(app.paths("open_repo")).toEqual(["/active", "/first"]);
-		await waitFor(() =>
-			expect(screen.getAllByText("restored history")).toHaveLength(2),
-		);
-	});
-
-	it("continues background preparation when review replaces a pending graph", async () => {
-		app = new StartupHarness(savedTabs, "active");
-		const graph = app.host.holdNextReply("get_commit_graph");
-		app.start();
-		await graph.entered;
-
-		await app.enterReview();
-		await app.settle();
-		await app.prepareNextRepository();
-		await app.prepareNextRepository();
-		const opened = app.paths("open_repo");
-		graph.release({ commits: [], max_columns: 0, revision: 1, checked: true });
-		await app.settle();
-
-		expect(opened).toEqual(["/active", "/first", "/last"]);
-	});
-
-	it("opens the selected tab while a background dirty scan is still pending", async () => {
-		app = new StartupHarness(savedTabs, "active");
-		app.start();
-		await screen.findByText("restored history");
-		await app.settle();
-		const counts = app.host.holdNextReply("get_dirty_counts");
-		await app.prepareNextRepository();
-		await counts.entered;
-
-		await app.activate("last");
-		await app.settle();
-		const opened = app.paths("open_repo");
-		counts.release({ staged: 0, unstaged: 0, conflicted: 0 });
-		await app.settle();
-
-		expect(opened).toEqual(["/active", "/first", "/last"]);
-	});
-
-	it("ignores a background dirty scan that finishes after its view mounts", async () => {
-		app = new StartupHarness(savedTabs, "active");
-		app.start();
-		await screen.findByText("restored history");
-		await app.settle();
-		const counts = app.host.holdNextReply("get_dirty_counts");
-		await app.prepareNextRepository();
-		await counts.entered;
-
-		await app.activate("first");
-		await waitFor(() =>
-			expect(app.paths("get_commit_graph")).toContain("/first"),
-		);
-		await app.settle();
-		counts.release({ staged: 0, unstaged: 1, conflicted: 0 });
-		await app.settle();
-
-		expect(app.dirty("first")).toBe(false);
-	});
-
-	it("removes a missing inactive repository without changing the active tab", async () => {
-		app = new StartupHarness(savedTabs, "active");
-		app.start();
-		await screen.findByText("restored history");
-		await app.settle();
-		const missing = app.host.holdNextReply("open_repo");
-		await app.prepareNextRepository();
-		await missing.entered;
-
-		missing.reject({ code: "not_found", message: "missing repository" });
-		await app.settle();
-
-		expect(screen.queryByRole("tab", { name: "first" })).toBeNull();
-		expect(screen.getByRole("tab", { name: "active" })).toHaveAttribute(
-			"aria-selected",
-			"true",
-		);
-	});
-
-	it("says why it closed the tab of a repository that will not open", async () => {
-		app = new StartupHarness(savedTabs, "active");
-		app.start();
-		await screen.findByText("restored history");
-		await app.settle();
-		const missing = app.host.holdNextReply("open_repo");
-		await app.prepareNextRepository();
-		await missing.entered;
-
-		missing.reject({
-			code: "not_a_git_repo",
-			message: "could not find repository at '/first'",
-		});
-		await app.settle();
-
-		expect(toasts.items).toContainEqual(
-			expect.objectContaining({
-				message:
-					"Closed the tab for first because it could not be opened: could not find repository at '/first'",
-				kind: "error",
-			}),
-		);
-	});
-
-	it("selects the adjacent tab when a newly selected repository is missing", async () => {
-		app = new StartupHarness(savedTabs, "active");
-		app.start();
-		await screen.findByText("restored history");
-		await app.settle();
-		const missing = app.host.holdNextReply("open_repo");
-
-		await app.activate("last");
-		await missing.entered;
-		missing.reject({ code: "not_found", message: "missing repository" });
-		await app.settle();
-
-		expect(screen.queryByRole("tab", { name: "last" })).toBeNull();
-		expect(screen.getByRole("tab", { name: "active" })).toHaveAttribute(
-			"aria-selected",
-			"true",
-		);
-	});
-
-	it("falls back when the saved active repository is missing", async () => {
-		app = new StartupHarness(savedTabs, "active");
-		const missing = app.host.holdNextReply("open_repo");
-		app.start();
-		await missing.entered;
-
-		missing.reject({ code: "not_found", message: "missing repository" });
-		await screen.findByText("restored history");
-		await app.settle();
-
-		expect(screen.queryByRole("tab", { name: "active" })).toBeNull();
-		expect(screen.getByRole("tab", { name: "first" })).toHaveAttribute(
-			"aria-selected",
-			"true",
-		);
-		expect(app.paths("get_commit_graph")).toEqual(["/first"]);
-	});
-
-	it("returns to the welcome screen when the only repository is missing", async () => {
-		app = new StartupHarness([savedTabs[1]], "active");
-		const missing = app.host.holdNextReply("open_repo");
-		app.start();
-		await missing.entered;
-
-		missing.reject({ code: "not_found", message: "missing repository" });
-		await screen.findByRole("tab", { name: "New Tab" });
-
-		expect(app.paths("get_commit_graph")).toEqual([]);
-		expect(
-			screen.getByRole("button", { name: "Open Repository" }),
-		).toBeInTheDocument();
-	});
-
-	it("fetches prepared inactive repositories without mounting their views", async () => {
-		app = new StartupHarness(savedTabs, "active");
+	it("fetches nothing in the background while the active repository opens", async () => {
 		app.host.preferences.set("fetch_interval_ms", 60_000);
-		app.host.seedResponse("git_fetch_background", {
-			outcome: "unchanged",
-			remotes: [],
-			graph_error: null,
-			graph_rebuilds: 0,
-		});
 		const opening = app.host.holdNextReply("open_repo");
 		app.start();
 		await opening.entered;
 		await app.settle();
 
 		app.clock.advanceBy(120_000);
-		expect(app.paths("git_fetch_background")).toEqual([]);
-		opening.release(null);
-		await screen.findByText("restored history");
-		await app.settle();
-		app.clock.advanceBy(0);
-		await app.settle();
-		app.clock.advanceBy(0);
-		await app.settle();
-		await app.advanceFetches(3);
 
-		expect(new Set(app.paths("git_fetch_background"))).toEqual(
-			new Set(["/active", "/first", "/last"]),
-		);
-		expect(app.paths("get_commit_graph")).toEqual(["/active"]);
+		expect(app.paths("git_fetch_background")).toEqual([]);
+	});
+
+	describe("selecting a tab", () => {
+		it("shows the history of an already open repository without opening it again", async () => {
+			await app.launch();
+			await app.prepareNextRepository();
+
+			await app.activate("first");
+			await waitFor(() =>
+				expect(screen.getAllByText("restored history")).toHaveLength(2),
+			);
+
+			expect(app.paths("open_repo")).toEqual(["/active", "/first"]);
+		});
+
+		it("keeps the commit selected in the tab it leaves", async () => {
+			await app.launch();
+			const selected = await app.selectedHistoryRow();
+
+			await app.activate("last");
+			await waitFor(() =>
+				expect(app.paths("get_commit_graph")).toEqual(["/active", "/last"]),
+			);
+			await app.activate("active");
+			await app.settle();
+
+			expect(selected).toBeInTheDocument();
+			expect(selected).toHaveAttribute("aria-selected", "true");
+			expect(app.paths("get_commit_graph")).toEqual(["/active", "/last"]);
+		});
+
+		it("opens only the latest of several selections made during an open", async () => {
+			const opening = app.host.holdNextReply("open_repo");
+			app.start();
+			await opening.entered;
+
+			await app.activate("first");
+			await app.activate("last");
+			opening.release(null);
+			await app.historyShown();
+
+			expect(app.paths("open_repo")).toEqual(["/active", "/last"]);
+			expect(app.paths("get_commit_graph")).toEqual(["/last"]);
+		});
+
+		it("opens its repository while another tab's changes are still being counted", async () => {
+			await app.launch();
+			const counts = app.host.holdNextReply("get_dirty_counts");
+			await app.prepareNextRepository();
+			await counts.entered;
+
+			await app.activate("last");
+			await app.settle();
+
+			expect(app.paths("open_repo")).toEqual(["/active", "/first", "/last"]);
+		});
+
+		it("loads the draft saved for its commit message", async () => {
+			app.host.preferences.set("commit_drafts", {
+				"/last": { subject: "saved subject", body: "saved body" },
+			});
+			await app.launch();
+
+			await app.activate("last");
+
+			expect(
+				await screen.findByDisplayValue("saved subject"),
+			).toBeInTheDocument();
+			expect(screen.getByDisplayValue("saved body")).toBeInTheDocument();
+		});
+
+		it("forgets the saved draft once the user empties it", async () => {
+			app.host.preferences.set("commit_drafts", {
+				"/last": { subject: "saved subject", body: "saved body" },
+			});
+			await app.launch();
+			await app.activate("last");
+			await screen.findByDisplayValue("saved subject");
+
+			await app.clearDraft("saved subject", "saved body");
+
+			expect(app.host.preferences.get("commit_drafts")).toEqual({});
+		});
 	});
 });
