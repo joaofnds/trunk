@@ -21,7 +21,7 @@ mod login_window;
 mod printed_records;
 mod sign_ins;
 
-use counting::counted;
+use counting::{counted, with_the_guest};
 pub use sign_ins::{Account, OthersSignIn, SignIns};
 
 /// Where the accounts on this Mac are read from.
@@ -61,16 +61,21 @@ impl Directory {
                     () = expired => return Err(io::Error::other("macOS did not list its accounts in time")),
                     printed = async { tokio::try_join!(dscl::accounts(), dscl::search_paths()) } => printed?,
                 };
-                let guest = login_window::offers_guest()?;
+                let listed = counted(&records)?;
+                let accounts = if login_window::offers_guest()? {
+                    with_the_guest(listed)
+                } else {
+                    listed
+                };
 
                 Ok(SignIns {
-                    accounts: counted(&records, guest)?,
+                    accounts,
                     directories: directory_servers::named(&search_paths)?,
                 })
             }
             #[cfg(feature = "test-util")]
             Self::Printed(printed) => Ok(SignIns {
-                accounts: counted(&std::fs::read(printed)?, false)?,
+                accounts: counted(&std::fs::read(printed)?)?,
                 directories: Vec::new(),
             }),
         }

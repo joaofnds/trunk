@@ -13,13 +13,12 @@ const SIGNS_IN_WITH_A_PASSWORD: &str = ";ShadowHash;";
 const GUEST: &str = "Guest";
 
 /// The accounts that count, from the records `dscl -plist . -readall /Users UniqueID
-/// AuthenticationAuthority RecordName` printed as `records`, and the guest account
-/// when `guest_enabled`. Each UID counts once.
+/// AuthenticationAuthority RecordName` printed as `records`. Each UID counts once.
 ///
 /// # Errors
 ///
 /// Returns why when `records` is not what dscl prints.
-pub(super) fn counted(records: &[u8], guest_enabled: bool) -> io::Result<Vec<Account>> {
+pub(super) fn counted(records: &[u8]) -> io::Result<Vec<Account>> {
     let records: Vec<Record> = plist::from_bytes(records)
         .map_err(|error| io::Error::other(format!("dscl printed no list of accounts: {error}")))?;
 
@@ -36,14 +35,20 @@ pub(super) fn counted(records: &[u8], guest_enabled: bool) -> io::Result<Vec<Acc
             uid: Some(uid),
         });
     }
-    if guest_enabled && !counted.iter().any(|account| account.name == GUEST) {
-        counted.push(Account {
+
+    Ok(counted)
+}
+
+/// `accounts` with the guest account among them once, for a login window that offers it.
+pub(super) fn with_the_guest(mut accounts: Vec<Account>) -> Vec<Account> {
+    if !accounts.iter().any(|account| account.name == GUEST) {
+        accounts.push(Account {
             name: GUEST.to_owned(),
             uid: None,
         });
     }
 
-    Ok(counted)
+    accounts
 }
 
 /// One record of the accounts dscl prints. Each attribute is a list.
