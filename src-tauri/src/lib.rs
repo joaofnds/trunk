@@ -37,6 +37,7 @@ pub mod merge_editor;
 mod navigation;
 pub mod operation;
 mod parallel;
+mod preferences;
 mod press_turn;
 pub mod remote;
 pub mod remote_ops;

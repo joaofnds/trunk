@@ -1,9 +1,7 @@
 //! The native View menu owns the choice shown by all file labels.
 use crate::activity::{Activity, ActivityState};
-use crate::commands::{
-    prefs::{PrefsState, prefs_get_inner, prefs_set_inner},
-    resolve_data_dir,
-};
+use crate::commands::resolve_data_dir;
+use crate::preferences::Preferences;
 use serde::{Deserialize, Serialize};
 use std::{
     path::Path,
@@ -28,14 +26,15 @@ pub enum Style {
 }
 
 impl Style {
-    fn load(dir: &Path, prefs: &PrefsState) -> Result<Self, TrunkError> {
-        Ok(prefs_get_inner(dir, prefs, KEY)?
+    fn load(dir: &Path, prefs: &Preferences) -> Result<Self, TrunkError> {
+        Ok(prefs
+            .get(dir, KEY)?
             .and_then(|value| serde_json::from_value(value).ok())
             .unwrap_or_default())
     }
 
-    fn save(self, dir: &Path, prefs: &PrefsState) -> Result<(), TrunkError> {
-        prefs_set_inner(dir, prefs, KEY.into(), serde_json::json!(self))
+    fn save(self, dir: &Path, prefs: &Preferences) -> Result<(), TrunkError> {
+        prefs.set(dir, KEY.into(), serde_json::json!(self))
     }
 }
 
@@ -157,7 +156,7 @@ impl<R: Runtime> Choices<R> {
 
 fn saved_style<R: Runtime>(app: &AppHandle<R>) -> Style {
     resolve_data_dir(app)
-        .and_then(|dir| Style::load(&dir, &app.state::<PrefsState>()))
+        .and_then(|dir| Style::load(&dir, &app.state::<Preferences>()))
         .unwrap_or_else(|error| {
             eprintln!("could not load file label style: {error}");
             Style::default()
@@ -215,8 +214,8 @@ pub fn submenu<R: Runtime>(app: &App<R>) -> tauri::Result<Submenu<R>> {
 fn write_choices<R: Runtime>(app: &AppHandle<R>, choices: &Arc<Choices<R>>, mut save: Save) {
     let labels = app.state::<FileLabels>();
     loop {
-        let result =
-            resolve_data_dir(app).and_then(|dir| save.style.save(&dir, &app.state::<PrefsState>()));
+        let result = resolve_data_dir(app)
+            .and_then(|dir| save.style.save(&dir, &app.state::<Preferences>()));
         let revision = save.revision;
         let rollback = result.err().map(|error| {
             eprintln!("could not save file label style: {error}");

@@ -4,12 +4,12 @@ use super::*;
 fn full_path_round_trips_through_the_preferences_file() {
     let dir = tempfile::tempdir().unwrap();
     Style::FullPath
-        .save(dir.path(), &PrefsState::default())
+        .save(dir.path(), &Preferences::default())
         .unwrap();
 
-    let reopened = PrefsState::default();
+    let reopened = Preferences::default();
     assert_eq!(
-        prefs_get_inner(dir.path(), &reopened, "file_label_style").unwrap(),
+        reopened.get(dir.path(), "file_label_style").unwrap(),
         Some("full-path".into())
     );
     assert_eq!(Style::load(dir.path(), &reopened).unwrap(), Style::FullPath);

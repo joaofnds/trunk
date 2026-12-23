@@ -25,21 +25,21 @@ fn a_nul_past_the_first_8000_bytes_reads_as_text() {
 #[test]
 fn reads_head_blob() {
     let (_dir, repo, _oid) = with_three_revs();
-    let bytes = read_file_at_inner(&repo, "doc.md", &RevSpec::Head).unwrap();
+    let bytes = read_file_at(&repo, "doc.md", &RevSpec::Head).unwrap();
     assert_eq!(bytes, b"committed");
 }
 
 #[test]
 fn reads_index_blob() {
     let (_dir, repo, _oid) = with_three_revs();
-    let bytes = read_file_at_inner(&repo, "doc.md", &RevSpec::Index).unwrap();
+    let bytes = read_file_at(&repo, "doc.md", &RevSpec::Index).unwrap();
     assert_eq!(bytes, b"staged");
 }
 
 #[test]
 fn reads_working_tree_file() {
     let (_dir, repo, _oid) = with_three_revs();
-    let bytes = read_file_at_inner(&repo, "doc.md", &RevSpec::WorkingTree).unwrap();
+    let bytes = read_file_at(&repo, "doc.md", &RevSpec::WorkingTree).unwrap();
     assert_eq!(bytes, b"workdir");
 }
 
@@ -50,7 +50,7 @@ fn generic_working_tree_reads_follow_an_in_root_symlink() {
     std::fs::write(dir.path().join("target.md"), "linked target").unwrap();
     std::os::unix::fs::symlink("target.md", dir.path().join("link.md")).unwrap();
 
-    let bytes = read_file_at_inner(&repo, "link.md", &RevSpec::WorkingTree).unwrap();
+    let bytes = read_file_at(&repo, "link.md", &RevSpec::WorkingTree).unwrap();
 
     assert_eq!(bytes, b"linked target");
 }
@@ -59,7 +59,7 @@ fn generic_working_tree_reads_follow_an_in_root_symlink() {
 fn a_missing_working_tree_file_reads_as_not_found() {
     let (_dir, repo, _oid) = with_three_revs();
 
-    let err = read_file_at_inner(&repo, "gone.md", &RevSpec::WorkingTree).unwrap_err();
+    let err = read_file_at(&repo, "gone.md", &RevSpec::WorkingTree).unwrap_err();
 
     assert_eq!(err.code, Code::NotFound, "{err:?}");
 }
@@ -71,7 +71,7 @@ fn a_working_tree_file_the_os_cannot_resolve_is_an_io_error() {
     std::os::unix::fs::symlink("loop_b.md", dir.path().join("loop_a.md")).unwrap();
     std::os::unix::fs::symlink("loop_a.md", dir.path().join("loop_b.md")).unwrap();
 
-    let err = read_file_at_inner(&repo, "loop_a.md", &RevSpec::WorkingTree).unwrap_err();
+    let err = read_file_at(&repo, "loop_a.md", &RevSpec::WorkingTree).unwrap_err();
 
     assert_eq!(err.code, Code::IoError, "{err:?}");
 }
@@ -80,14 +80,14 @@ fn a_working_tree_file_the_os_cannot_resolve_is_an_io_error() {
 fn reads_commit_blob() {
     let (_dir, repo, oid) = with_three_revs();
     let rev = RevSpec::Commit { oid: oid.into() };
-    let bytes = read_file_at_inner(&repo, "doc.md", &rev).unwrap();
+    let bytes = read_file_at(&repo, "doc.md", &rev).unwrap();
     assert_eq!(bytes, b"committed");
 }
 
 #[test]
 fn empty_rev_reads_as_not_found() {
     let (_dir, repo, _oid) = with_three_revs();
-    let err = read_file_at_inner(&repo, "doc.md", &RevSpec::Empty).unwrap_err();
+    let err = read_file_at(&repo, "doc.md", &RevSpec::Empty).unwrap_err();
     assert_eq!(
         err.code,
         Code::NotFound,
@@ -98,8 +98,8 @@ fn empty_rev_reads_as_not_found() {
 #[test]
 fn rejects_working_tree_path_escape() {
     let (_dir, repo, _oid) = with_three_revs();
-    let err = read_file_at_inner(&repo, "../../../../../../etc/hosts", &RevSpec::WorkingTree)
-        .unwrap_err();
+    let err =
+        read_file_at(&repo, "../../../../../../etc/hosts", &RevSpec::WorkingTree).unwrap_err();
     // A path resolving outside the repo is either rejected as an escape or
     // never found — both keep the file's bytes from leaving the sandbox.
     assert!(

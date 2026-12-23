@@ -1,4 +1,4 @@
-use trunk_git::blob_reader::{RevSpec, read_file_at_inner};
+use trunk_git::blob_reader::{RevSpec, read_file_at};
 use trunk_git::error::TrunkError;
 
 use crate::asset::Asset;
@@ -19,7 +19,7 @@ pub fn read_file_at_from_state(
     state_map: &OpenRepos,
 ) -> Result<Vec<u8>, TrunkError> {
     let repo = state_map.open(repo_path)?;
-    read_file_at_inner(&repo, file_path, rev)
+    read_file_at(&repo, file_path, rev)
 }
 
 /// Serve a `trunk-asset://` URL as bytes plus a MIME type.

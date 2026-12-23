@@ -19,7 +19,7 @@ use crate::state::{
 use crate::traffic_lights::{self, TrafficLights};
 use crate::updates::{self, ReleaseSource};
 use crate::watcher::WatcherState;
-use crate::{activity, asset, blame, commands, file_labels, machines, navigation};
+use crate::{activity, asset, blame, commands, file_labels, machines, navigation, preferences};
 
 /// The whole application except the runtime it runs on and two plugins: plugins, the
 /// asset protocol, the window and menu setup, every managed state and the command list.
@@ -85,7 +85,7 @@ impl Backend {
             .manage(SweptRepos::default())
             .manage(RefVisibilityState::default())
             .manage(trunk_git::branch::Deletions::default())
-            .manage(commands::prefs::PrefsState::default())
+            .manage(preferences::Preferences::default())
             .manage(file_labels::FileLabels::default())
             .manage(commands::markdown::MarkdownDiffCache::default())
             .manage(CurrentSourceCache::default())

@@ -44,7 +44,7 @@ struct Recent {
 /// that are missing or unreadable list none, and are left as they are, as the Trunk
 /// that keeps them sets them aside itself.
 fn recent_repositories_in(data: &Path) -> Vec<String> {
-    let Ok(kept) = std::fs::read(data.join(super::prefs::PREFS_FILE)) else {
+    let Ok(kept) = std::fs::read(data.join(crate::preferences::FILE)) else {
         return Vec::new();
     };
     let Ok(preferences) = serde_json::from_slice::<Preferences>(&kept) else {

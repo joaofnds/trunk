@@ -10,7 +10,7 @@
 //! symlinks that point outside the tree.
 //!
 //! The guard is private and every path into it runs through
-//! [`read_file_at_inner`], so a caller cannot reach the filesystem read without
+//! [`read_file_at`], so a caller cannot reach the filesystem read without
 //! passing the check.
 //!
 //! This module is independent of Tauri, `RepoState`, and IPC. Its generic
@@ -51,7 +51,7 @@ pub use working_tree_file::{WorkingTreeFile, is_binary, merge_text};
 /// `bare_repo` when a working-tree read has no working tree, `not_a_blob` when the path is not a file,
 /// `path_escape` when a working-tree path resolves outside the repository root,
 /// and `io_error` when a working-tree file will not resolve or read.
-pub fn read_file_at_inner(
+pub fn read_file_at(
     repo: &git2::Repository,
     file_path: &str,
     rev: &RevSpec,
