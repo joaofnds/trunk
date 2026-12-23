@@ -861,7 +861,7 @@ fn pull_over_a_preexisting_stash_pop_conflict_is_not_blamed_as_an_autostash_conf
     std::fs::write(ctx.repo_path().join("file.txt"), "committed content").unwrap();
     ctx.stage_file("file.txt").unwrap();
     ctx.create_commit("Diverging commit", None).unwrap();
-    ctx.stash_pop(&ctx.top_stash_oid()).unwrap_err();
+    ctx.stash_pop(ctx.top_stash_oid()).unwrap_err();
     assert!(
         has_unmerged_paths(&ctx.repo()).unwrap(),
         "setup precondition: the pop leaves conflicted paths behind"
@@ -1223,7 +1223,7 @@ fn force_push_refuses_a_worktree_with_unresolved_conflicts() {
     std::fs::write(ctx.repo_path().join("file.txt"), "committed content").unwrap();
     ctx.stage_file("file.txt").unwrap();
     ctx.create_commit("Diverging commit", None).unwrap();
-    ctx.stash_pop(&ctx.top_stash_oid()).unwrap_err();
+    ctx.stash_pop(ctx.top_stash_oid()).unwrap_err();
     assert!(
         has_unmerged_paths(&ctx.repo()).unwrap(),
         "setup precondition: the pop leaves conflicted paths behind"
@@ -1460,11 +1460,9 @@ fn pull_safety_copy_tree(ctx: &TestContext) -> Option<git2::Oid> {
         .list_stashes()
         .unwrap()
         .into_iter()
-        .find(|entry| entry.name.ends_with("Trunk: changes before pull"))?;
+        .find(|entry| entry.message.ends_with("Trunk: changes before pull"))?;
     let repo = ctx.repo();
-    let commit = repo
-        .find_commit(git2::Oid::from_str(&entry.oid).unwrap())
-        .unwrap();
+    let commit = repo.find_commit(entry.oid.oid()).unwrap();
     Some(commit.tree_id())
 }
 
@@ -1485,7 +1483,7 @@ fn stash_names(ctx: &TestContext) -> Vec<String> {
     ctx.list_stashes()
         .unwrap()
         .into_iter()
-        .map(|entry| entry.name)
+        .map(|entry| entry.message)
         .collect()
 }
 
@@ -1730,7 +1728,7 @@ fn pull_over_a_resolved_merge_that_git_refuses_leaves_the_stash_list_as_it_was()
         "setup precondition: the staged merge is a tree the pull takes a copy of"
     );
     let dropped = ctx.top_stash_oid();
-    ctx.stash_drop(&dropped).unwrap();
+    ctx.stash_drop(dropped).unwrap();
 
     let err = ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap_err();
 

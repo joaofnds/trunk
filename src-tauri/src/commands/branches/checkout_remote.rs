@@ -18,7 +18,7 @@ pub async fn checkout_remote_branch<R: Runtime>(
     remote_ref: String,
     app: AppHandle<R>,
 ) -> Result<BranchName, TrunkError> {
-    on_repository::change(&activity, &app, path, move |repos, path| {
+    on_repository::change_among_open(&activity, &app, path, move |repos, path| {
         checkout_remote_branch_inner(path, &remote_ref, repos)
     })
     .await

@@ -1,4 +1,5 @@
 use crate::common::context::TestContext;
+use trunk_git::commit_id::CommitId;
 
 impl TestContext {
     pub fn assert_file_staged(&self, file: &str) {
@@ -120,11 +121,10 @@ impl TestContext {
 
     /// What the stash entry captured, which `assert_file_content` cannot see: the
     /// worktree after a stash holds what was left behind, not what was taken.
-    pub fn assert_stash_content(&self, oid: &str, file: &str, expected: &str) {
+    pub fn assert_stash_content(&self, oid: CommitId, file: &str, expected: &str) {
         let repo = self.repo();
-        let stash_oid = git2::Oid::from_str(oid).unwrap_or_else(|e| panic!("bad oid '{oid}': {e}"));
         let commit = repo
-            .find_commit(stash_oid)
+            .find_commit(oid.oid())
             .unwrap_or_else(|e| panic!("no stash commit '{oid}': {e}"));
         let tree = commit.tree().expect("a stash commit has a tree");
         let entry = tree

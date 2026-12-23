@@ -3,7 +3,7 @@ use trunk_git::error::TrunkError;
 use trunk_git::stash::{self, Stash};
 
 use super::on_repository;
-use crate::state::{OpenRepos, RepoState};
+use crate::state::RepoState;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -37,18 +37,11 @@ pub async fn list_stashes(
     path: String,
     state: State<'_, RepoState>,
 ) -> Result<Vec<StashEntry>, TrunkError> {
-    on_repository::read(&activity, &state, move |repos| {
-        list_stashes_inner(&path, repos)
+    on_repository::run(&activity, &state, path, |repo| {
+        Ok(stash::list(repo)?
+            .into_iter()
+            .map(StashEntry::from)
+            .collect())
     })
     .await
-}
-
-/// # Errors
-///
-/// Returns `not_open` when `path` names no open repository, and the git error when the
-/// stash list cannot be read.
-pub fn list_stashes_inner(path: &str, repos: &OpenRepos) -> Result<Vec<StashEntry>, TrunkError> {
-    let stashes = stash::list(&mut repos.open(path)?)?;
-
-    Ok(stashes.into_iter().map(StashEntry::from).collect())
 }

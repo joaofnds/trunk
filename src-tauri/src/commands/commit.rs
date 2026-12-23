@@ -194,7 +194,7 @@ pub async fn create_commit<R: Runtime>(
     body: Option<String>,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
-    on_repository::change(&activity, &app, path, move |repos, path| {
+    on_repository::change_among_open(&activity, &app, path, move |repos, path| {
         create_commit_inner(path, &subject, body.as_deref(), repos)
     })
     .await
@@ -211,7 +211,7 @@ pub async fn amend_commit<R: Runtime>(
     expected_head_oid: CommitId,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
-    on_repository::change(&activity, &app, path, move |repos, path| {
+    on_repository::change_among_open(&activity, &app, path, move |repos, path| {
         amend_commit_inner(
             path,
             &AmendRequest {

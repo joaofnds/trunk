@@ -17,7 +17,7 @@ pub async fn merge_branch_begin<R: Runtime>(
     branch: String,
     app: AppHandle<R>,
 ) -> Result<MergeBeginResult, TrunkError> {
-    on_repository::change(&activity, &app, path, move |repos, path| {
+    on_repository::change_among_open(&activity, &app, path, move |repos, path| {
         merge_branch_begin_inner(path, &branch, repos)
     })
     .await
@@ -169,7 +169,7 @@ pub async fn merge_continue<R: Runtime>(
     message: Option<String>,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
-    on_repository::change(&activity, &app, path, move |repos, path| {
+    on_repository::change_among_open(&activity, &app, path, move |repos, path| {
         merge_continue_inner(path, message.as_deref(), repos)
     })
     .await
@@ -207,7 +207,7 @@ pub async fn merge_abort<R: Runtime>(
     path: String,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
-    on_repository::change(&activity, &app, path, move |repos, path| {
+    on_repository::change_among_open(&activity, &app, path, move |repos, path| {
         merge_abort_inner(path, repos)
     })
     .await

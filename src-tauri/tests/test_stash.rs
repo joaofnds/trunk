@@ -1,6 +1,7 @@
 mod common;
 
 use common::context::TestContext;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::Code;
 
 // -- stash_save tests --
@@ -25,7 +26,7 @@ fn stash_save_creates_entry() {
 
     let stashes = ctx.list_stashes().unwrap();
     assert_eq!(stashes.len(), 1);
-    assert_eq!(stashes[0].short_name, "stash@{0}");
+    assert_eq!(stashes[0].label(), "stash@{0}");
 }
 
 #[test]
@@ -48,7 +49,7 @@ fn stash_save_with_empty_message_uses_default() {
     let stashes = ctx.list_stashes().unwrap();
     assert_eq!(stashes.len(), 1);
     assert!(
-        !stashes[0].name.is_empty(),
+        !stashes[0].message.is_empty(),
         "stash name should not be empty"
     );
 }
@@ -136,8 +137,8 @@ fn stash_save_entry_holds_the_staged_content_and_not_the_unstaged_one() {
     ctx.stash_save("staged only").unwrap();
 
     let oid = ctx.top_stash_oid();
-    ctx.assert_stash_content(&oid, "staged.txt", "staged edit\n");
-    ctx.assert_stash_content(&oid, "unstaged.txt", "committed unstaged\n");
+    ctx.assert_stash_content(oid, "staged.txt", "staged edit\n");
+    ctx.assert_stash_content(oid, "unstaged.txt", "committed unstaged\n");
 }
 
 #[test]
@@ -335,7 +336,7 @@ fn stash_save_reports_the_entry_it_kept_when_the_worktree_cannot_be_cleaned() {
     );
 
     let oid = ctx.top_stash_oid();
-    ctx.assert_stash_content(&oid, "locked/file.txt", "staged\n");
+    ctx.assert_stash_content(oid, "locked/file.txt", "staged\n");
     ctx.assert_file_content("locked/file.txt", "staged\n");
     ctx.assert_file_staged("locked/file.txt");
 }
@@ -405,7 +406,7 @@ fn stash_save_restores_the_symlink_head_holds() {
         std::fs::read_link(&link).unwrap(),
         std::path::Path::new("first.txt")
     );
-    ctx.assert_stash_content(&oid, "link", "second.txt");
+    ctx.assert_stash_content(oid, "link", "second.txt");
 }
 
 #[cfg(unix)]
@@ -500,7 +501,7 @@ fn stash_pop_removes_entry_and_restores_changes() {
     }
 
     ctx.stash_save("pop test").unwrap();
-    ctx.stash_pop(&ctx.top_stash_oid()).unwrap();
+    ctx.stash_pop(ctx.top_stash_oid()).unwrap();
 
     let stashes = ctx.list_stashes().unwrap();
     assert_eq!(stashes.len(), 0);
@@ -524,7 +525,7 @@ fn stash_apply_keeps_entry() {
     }
 
     ctx.stash_save("apply test").unwrap();
-    ctx.stash_apply(&ctx.top_stash_oid()).unwrap();
+    ctx.stash_apply(ctx.top_stash_oid()).unwrap();
 
     let stashes = ctx.list_stashes().unwrap();
     assert_eq!(stashes.len(), 1, "apply should keep the stash entry");
@@ -548,7 +549,7 @@ fn stash_drop_removes_entry_without_restoring() {
     }
 
     ctx.stash_save("drop test").unwrap();
-    ctx.stash_drop(&ctx.top_stash_oid()).unwrap();
+    ctx.stash_drop(ctx.top_stash_oid()).unwrap();
 
     let stashes = ctx.list_stashes().unwrap();
     assert_eq!(stashes.len(), 0);
@@ -580,7 +581,7 @@ fn ctx_with_a_conflicting_stash() -> TestContext {
 fn stash_pop_with_conflicts_reports_conflict_state() {
     let ctx = ctx_with_a_conflicting_stash();
 
-    let err = ctx.stash_pop(&ctx.top_stash_oid()).unwrap_err();
+    let err = ctx.stash_pop(ctx.top_stash_oid()).unwrap_err();
 
     assert_eq!(err.code, Code::ConflictState);
     assert_eq!(ctx.list_stashes().unwrap().len(), 1);
@@ -590,7 +591,7 @@ fn stash_pop_with_conflicts_reports_conflict_state() {
 fn stash_apply_with_conflicts_reports_conflict_state() {
     let ctx = ctx_with_a_conflicting_stash();
 
-    let err = ctx.stash_apply(&ctx.top_stash_oid()).unwrap_err();
+    let err = ctx.stash_apply(ctx.top_stash_oid()).unwrap_err();
 
     assert_eq!(err.code, Code::ConflictState);
     assert_eq!(ctx.list_stashes().unwrap().len(), 1);
@@ -627,20 +628,20 @@ mod stash_identity {
 
         // What the UI listed: keep@{0}, target@{1}.
         let listed = ctx.list_stashes().unwrap();
-        let target_oid = listed[1].oid.clone();
-        assert!(listed[1].name.contains("target"));
+        let target_oid = listed[1].oid;
+        assert!(listed[1].message.contains("target"));
 
         // Another window stashes, and every index shifts by one.
         dirty(&ctx, "newer.txt", "newer");
         ctx.stash_save("newer").unwrap();
 
-        ctx.stash_drop(&target_oid).unwrap();
+        ctx.stash_drop(target_oid).unwrap();
 
         let remaining: Vec<String> = ctx
             .list_stashes()
             .unwrap()
             .into_iter()
-            .map(|s| s.name)
+            .map(|s| s.message)
             .collect();
         assert_eq!(remaining.len(), 2);
         assert!(
@@ -662,10 +663,10 @@ mod stash_identity {
 
         dirty(&ctx, "gone.txt", "gone");
         ctx.stash_save("gone").unwrap();
-        let oid = ctx.list_stashes().unwrap()[0].oid.clone();
-        ctx.stash_drop(&oid).unwrap();
+        let oid = ctx.list_stashes().unwrap()[0].oid;
+        ctx.stash_drop(oid).unwrap();
 
-        let err = ctx.stash_drop(&oid).unwrap_err();
+        let err = ctx.stash_drop(oid).unwrap_err();
 
         assert_eq!(err.code, Code::StashNotFound);
     }
@@ -703,7 +704,7 @@ fn staged_paths(ctx: &TestContext) -> Vec<String> {
 fn stash_apply_over_a_staged_file_restores_the_stash() {
     let ctx = ctx_with_a_stash_and_another_file_staged();
 
-    ctx.stash_apply(&ctx.top_stash_oid()).unwrap();
+    ctx.stash_apply(ctx.top_stash_oid()).unwrap();
 
     assert_eq!(
         std::fs::read_to_string(ctx.repo_path().join("file.txt")).unwrap(),
@@ -715,7 +716,7 @@ fn stash_apply_over_a_staged_file_restores_the_stash() {
 fn stash_apply_over_a_staged_file_keeps_it_staged() {
     let ctx = ctx_with_a_stash_and_another_file_staged();
 
-    ctx.stash_apply(&ctx.top_stash_oid()).unwrap();
+    ctx.stash_apply(ctx.top_stash_oid()).unwrap();
 
     assert_eq!(staged_paths(&ctx), vec!["other.txt"]);
 }
@@ -724,7 +725,7 @@ fn stash_apply_over_a_staged_file_keeps_it_staged() {
 fn stash_pop_over_a_staged_file_restores_and_drops_the_stash() {
     let ctx = ctx_with_a_stash_and_another_file_staged();
 
-    ctx.stash_pop(&ctx.top_stash_oid()).unwrap();
+    ctx.stash_pop(ctx.top_stash_oid()).unwrap();
 
     assert_eq!(
         std::fs::read_to_string(ctx.repo_path().join("file.txt")).unwrap(),
@@ -737,7 +738,7 @@ fn stash_pop_over_a_staged_file_restores_and_drops_the_stash() {
 fn stash_pop_over_a_staged_file_keeps_it_staged() {
     let ctx = ctx_with_a_stash_and_another_file_staged();
 
-    ctx.stash_pop(&ctx.top_stash_oid()).unwrap();
+    ctx.stash_pop(ctx.top_stash_oid()).unwrap();
 
     assert_eq!(staged_paths(&ctx), vec!["other.txt"]);
 }
@@ -757,7 +758,7 @@ fn stash_apply_over_a_partly_staged_file_keeps_its_staged_content() {
     let ctx = ctx_with_a_stash_and_another_file_staged();
     std::fs::write(ctx.repo_path().join("other.txt"), "edited after staging").unwrap();
 
-    ctx.stash_apply(&ctx.top_stash_oid()).unwrap();
+    ctx.stash_apply(ctx.top_stash_oid()).unwrap();
 
     assert_eq!(staged_content(&ctx, "other.txt"), "staged");
     assert_eq!(
@@ -779,7 +780,7 @@ fn stash_apply_over_a_staged_deletion_keeps_it_staged() {
     std::fs::remove_file(ctx.repo_path().join("gone.txt")).unwrap();
     ctx.stage_file("gone.txt").unwrap();
 
-    ctx.stash_apply(&ctx.top_stash_oid()).unwrap();
+    ctx.stash_apply(ctx.top_stash_oid()).unwrap();
 
     assert_eq!(staged_paths(&ctx), vec!["gone.txt"]);
 }
@@ -798,7 +799,7 @@ mod when_the_stash_changes_a_staged_file {
     fn apply_refuses_naming_the_file() {
         let ctx = ctx_with_the_stashed_file_staged();
 
-        let err = ctx.stash_apply(&ctx.top_stash_oid()).unwrap_err();
+        let err = ctx.stash_apply(ctx.top_stash_oid()).unwrap_err();
 
         assert_eq!(err.code, Code::StashOverlapsStaged);
         assert!(err.message.contains("file.txt"), "{}", err.message);
@@ -808,7 +809,7 @@ mod when_the_stash_changes_a_staged_file {
     fn apply_leaves_the_staged_changes_staged() {
         let ctx = ctx_with_the_stashed_file_staged();
 
-        ctx.stash_apply(&ctx.top_stash_oid()).unwrap_err();
+        ctx.stash_apply(ctx.top_stash_oid()).unwrap_err();
 
         assert_eq!(staged_paths(&ctx), vec!["file.txt", "other.txt"]);
         assert_eq!(staged_content(&ctx, "file.txt"), "staged since");
@@ -829,7 +830,7 @@ mod when_the_stash_changes_a_staged_file {
         std::fs::write(ctx.repo_path().join("new.txt"), "staged since").unwrap();
         ctx.stage_file("new.txt").unwrap();
 
-        let err = ctx.stash_apply(&ctx.top_stash_oid()).unwrap_err();
+        let err = ctx.stash_apply(ctx.top_stash_oid()).unwrap_err();
 
         assert_eq!(err.code, Code::StashOverlapsStaged);
     }
@@ -838,7 +839,7 @@ mod when_the_stash_changes_a_staged_file {
     fn pop_keeps_the_stash() {
         let ctx = ctx_with_the_stashed_file_staged();
 
-        ctx.stash_pop(&ctx.top_stash_oid()).unwrap_err();
+        ctx.stash_pop(ctx.top_stash_oid()).unwrap_err();
 
         assert_eq!(ctx.list_stashes().unwrap().len(), 1);
     }
@@ -858,7 +859,7 @@ mod when_the_apply_fails_over_a_staged_file {
     fn apply_leaves_the_staged_changes_staged() {
         let ctx = ctx_with_an_unstaged_edit_in_the_way();
 
-        ctx.stash_apply(&ctx.top_stash_oid()).unwrap_err();
+        ctx.stash_apply(ctx.top_stash_oid()).unwrap_err();
 
         assert_eq!(staged_paths(&ctx), vec!["other.txt"]);
     }
@@ -874,8 +875,8 @@ mod when_a_conflict_is_in_progress {
         std::fs::write(ctx.repo_path().join("other.txt"), "stashed").unwrap();
         ctx.stage_file("other.txt").unwrap();
         ctx.stash_save("other").unwrap();
-        let conflicting = ctx.list_stashes().unwrap()[1].oid.clone();
-        ctx.stash_apply(&conflicting).unwrap_err();
+        let conflicting = ctx.list_stashes().unwrap()[1].oid;
+        ctx.stash_apply(conflicting).unwrap_err();
         ctx
     }
 
@@ -883,7 +884,7 @@ mod when_a_conflict_is_in_progress {
     fn apply_refuses() {
         let ctx = ctx_with_a_stash_and_a_conflict();
 
-        let err = ctx.stash_apply(&ctx.top_stash_oid()).unwrap_err();
+        let err = ctx.stash_apply(ctx.top_stash_oid()).unwrap_err();
 
         assert_eq!(err.code, Code::UnresolvedConflicts);
     }
@@ -892,7 +893,7 @@ mod when_a_conflict_is_in_progress {
     fn apply_leaves_the_conflict_in_place() {
         let ctx = ctx_with_a_stash_and_a_conflict();
 
-        ctx.stash_apply(&ctx.top_stash_oid()).unwrap_err();
+        ctx.stash_apply(ctx.top_stash_oid()).unwrap_err();
 
         assert!(ctx.repo().index().unwrap().has_conflicts());
     }
@@ -918,7 +919,7 @@ mod when_an_unstaged_edit_is_in_the_way {
     fn apply_refuses_naming_the_file() {
         let ctx = ctx_with_an_edit_over_the_stashed_file();
 
-        let err = ctx.stash_apply(&ctx.top_stash_oid()).unwrap_err();
+        let err = ctx.stash_apply(ctx.top_stash_oid()).unwrap_err();
 
         assert_eq!(err.code, Code::StashOverwritesChanges);
         assert!(err.message.contains("file.txt"), "{}", err.message);
@@ -928,7 +929,7 @@ mod when_an_unstaged_edit_is_in_the_way {
     fn apply_keeps_the_edit() {
         let ctx = ctx_with_an_edit_over_the_stashed_file();
 
-        ctx.stash_apply(&ctx.top_stash_oid()).unwrap_err();
+        ctx.stash_apply(ctx.top_stash_oid()).unwrap_err();
 
         assert_eq!(
             std::fs::read_to_string(ctx.repo_path().join("file.txt")).unwrap(),
@@ -940,7 +941,7 @@ mod when_an_unstaged_edit_is_in_the_way {
     fn pop_refuses_and_keeps_the_stash() {
         let ctx = ctx_with_an_edit_over_the_stashed_file();
 
-        let err = ctx.stash_pop(&ctx.top_stash_oid()).unwrap_err();
+        let err = ctx.stash_pop(ctx.top_stash_oid()).unwrap_err();
 
         assert_eq!(err.code, Code::StashOverwritesChanges);
         assert_eq!(ctx.list_stashes().unwrap().len(), 1);
@@ -960,7 +961,7 @@ mod when_another_writer_runs_meanwhile {
             .build()
     }
 
-    fn stash_staged(ctx: &TestContext, file_path: &str, message: &str) -> String {
+    fn stash_staged(ctx: &TestContext, file_path: &str, message: &str) -> CommitId {
         std::fs::write(ctx.repo_path().join(file_path), file_path).unwrap();
         ctx.stage_file(file_path).unwrap();
         ctx.stash_save(message).unwrap();
@@ -983,7 +984,7 @@ mod when_another_writer_runs_meanwhile {
         ctx.list_stashes()
             .unwrap()
             .into_iter()
-            .map(|stash| stash.name)
+            .map(|stash| stash.message)
             .collect()
     }
 
@@ -997,7 +998,7 @@ mod when_another_writer_runs_meanwhile {
             .expect("stash_save failed");
 
         assert_eq!(ctx.paths_staged_over_head(), Vec::<String>::new());
-        ctx.assert_stash_content(&ctx.top_stash_oid(), "a.txt", "a.txt");
+        ctx.assert_stash_content(ctx.top_stash_oid(), "a.txt", "a.txt");
     }
 
     #[test]
@@ -1005,7 +1006,7 @@ mod when_another_writer_runs_meanwhile {
         let mut ctx = committed();
         let oid = stash_staged(&ctx, "stashed.txt", "wip");
 
-        ctx.act_while_another_writer_stages("a.txt", |ctx| ctx.stash_apply(&oid).map(drop))
+        ctx.act_while_another_writer_stages("a.txt", |ctx| ctx.stash_apply(oid).map(drop))
             .expect("stash_apply failed");
 
         assert_eq!(ctx.paths_staged_over_head(), ["a.txt", "stashed.txt"]);
@@ -1019,7 +1020,7 @@ mod when_another_writer_runs_meanwhile {
         ctx.act_while_another_writer(
             |_| (),
             |repo, ()| stash_with_git2(repo, "saved.txt"),
-            |ctx| ctx.stash_pop(&picked).map(drop),
+            |ctx| ctx.stash_pop(picked).map(drop),
         )
         .expect("stash_pop failed");
 
@@ -1038,7 +1039,7 @@ mod when_another_writer_runs_meanwhile {
 
         ctx.act_then_another_writer_at_release(
             |repo| stash_with_git2(repo, "saved.txt"),
-            |ctx| ctx.stash_pop(&picked).map(drop),
+            |ctx| ctx.stash_pop(picked).map(drop),
         )
         .expect("stash_pop failed");
 
@@ -1052,7 +1053,7 @@ mod when_another_writer_runs_meanwhile {
 
         ctx.act_then_another_writer_at_release(
             |repo| unstage_everything(repo),
-            |ctx| ctx.stash_apply(&oid).map(drop),
+            |ctx| ctx.stash_apply(oid).map(drop),
         )
         .expect("stash_apply failed");
 

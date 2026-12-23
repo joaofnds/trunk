@@ -14,8 +14,8 @@ pub async fn stash_save<R: Runtime>(
     message: String,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
-    on_repository::change(&activity, &app, path, move |repos, path| {
-        stash::save_staged(&repos.open(path)?, &message)
+    on_repository::change(&activity, &app, path, move |repo| {
+        stash::save_staged(repo, &message)
     })
     .await
 }

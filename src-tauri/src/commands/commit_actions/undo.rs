@@ -31,7 +31,7 @@ pub async fn undo_commit<R: Runtime>(
     expected_head_oid: CommitId,
     app: AppHandle<R>,
 ) -> Result<UndoResult, TrunkError> {
-    on_repository::change(&activity, &app, path, move |repos, path| {
+    on_repository::change_among_open(&activity, &app, path, move |repos, path| {
         undo_commit_inner(path, expected_head_oid, repos)
     })
     .await

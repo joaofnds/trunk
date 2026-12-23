@@ -39,7 +39,7 @@ pub async fn reset_to_commit<R: Runtime>(
     mode: ResetMode,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
-    on_repository::change(&activity, &app, path, move |repos, path| {
+    on_repository::change_among_open(&activity, &app, path, move |repos, path| {
         reset_to_commit_inner(path, oid, mode, repos)
     })
     .await

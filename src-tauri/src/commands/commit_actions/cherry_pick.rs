@@ -20,7 +20,7 @@ pub async fn cherry_pick<R: Runtime>(
     oid: CommitId,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
-    on_repository::change(&activity, &app, path, move |repos, path| {
+    on_repository::change_among_open(&activity, &app, path, move |repos, path| {
         cherry_pick_inner(path, oid, repos)
     })
     .await
@@ -102,7 +102,7 @@ pub async fn cherry_pick_abort<R: Runtime>(
     path: String,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
-    on_repository::change(&activity, &app, path, move |repos, path| {
+    on_repository::change_among_open(&activity, &app, path, move |repos, path| {
         cherry_pick_abort_inner(path, repos)
     })
     .await

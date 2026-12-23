@@ -19,7 +19,7 @@ pub async fn create_branch<R: Runtime>(
     from_oid: Option<CommitId>,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
-    on_repository::change(&activity, &app, path, move |repos, path| {
+    on_repository::change_among_open(&activity, &app, path, move |repos, path| {
         create_branch_inner(path, &name, from_oid, repos)
     })
     .await

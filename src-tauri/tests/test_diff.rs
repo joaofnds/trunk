@@ -282,7 +282,7 @@ fn stash_a_staged_file(ctx: &TestContext) -> String {
     }
     ctx.stash_save("my stash").unwrap();
 
-    ctx.top_stash_oid()
+    ctx.top_stash_oid().to_string()
 }
 
 #[test]

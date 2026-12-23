@@ -48,6 +48,19 @@ pub(crate) async fn change<R: Runtime, T: Send + 'static>(
     activity: &Activity,
     app: &AppHandle<R>,
     path: String,
+    work: impl FnOnce(&mut git2::Repository) -> Result<T, TrunkError> + Send + 'static,
+) -> Result<T, TrunkError> {
+    change_among_open(activity, app, path, move |repos, path| {
+        work(&mut repos.open(path)?)
+    })
+    .await
+}
+
+/// As [`change`], for `work` that needs every open repository.
+pub(crate) async fn change_among_open<R: Runtime, T: Send + 'static>(
+    activity: &Activity,
+    app: &AppHandle<R>,
+    path: String,
     work: impl FnOnce(&OpenRepos, &str) -> Result<T, TrunkError> + Send + 'static,
 ) -> Result<T, TrunkError> {
     let cache = app.state::<CommitCache>();

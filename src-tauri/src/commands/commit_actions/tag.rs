@@ -18,7 +18,7 @@ pub async fn create_tag<R: Runtime>(
     message: String,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
-    on_repository::change(&activity, &app, path, move |repos, path| {
+    on_repository::change_among_open(&activity, &app, path, move |repos, path| {
         create_tag_inner(path, oid, &tag_name.parse()?, &message, repos)
     })
     .await
@@ -60,7 +60,7 @@ pub async fn delete_tag<R: Runtime>(
     tag_name: TagName,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
-    on_repository::change(&activity, &app, path, move |repos, path| {
+    on_repository::change_among_open(&activity, &app, path, move |repos, path| {
         delete_tag_inner(path, &tag_name, repos)
     })
     .await

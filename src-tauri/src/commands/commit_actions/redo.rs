@@ -19,7 +19,7 @@ pub async fn redo_commit<R: Runtime>(
     expected_repo_path: String,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
-    on_repository::change(&activity, &app, path, move |repos, path| {
+    on_repository::change_among_open(&activity, &app, path, move |repos, path| {
         redo_commit_inner(
             path,
             &RedoRequest {

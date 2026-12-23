@@ -15,8 +15,5 @@ pub async fn stash_apply<R: Runtime>(
     oid: CommitId,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
-    on_repository::change(&activity, &app, path, move |repos, path| {
-        stash::apply(&mut repos.open(path)?, oid)
-    })
-    .await
+    on_repository::change(&activity, &app, path, move |repo| stash::apply(repo, oid)).await
 }

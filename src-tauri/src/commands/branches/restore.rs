@@ -22,7 +22,7 @@ pub async fn restore_branch<R: Runtime>(
 ) -> Result<(), TrunkError> {
     let handle = app.clone();
 
-    on_repository::change(&activity, &app, path, move |repos, path| {
+    on_repository::change_among_open(&activity, &app, path, move |repos, path| {
         restore_branch_inner(
             path,
             deletion,

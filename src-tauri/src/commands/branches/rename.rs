@@ -18,7 +18,7 @@ pub async fn rename_branch<R: Runtime>(
     new_name: String,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
-    on_repository::change(&activity, &app, path, move |repos, path| {
+    on_repository::change_among_open(&activity, &app, path, move |repos, path| {
         rename_branch_inner(path, &old_name, &new_name, repos)
     })
     .await

@@ -30,7 +30,7 @@ pub async fn start_interactive_rebase<R: Runtime>(
     let session = new_session_dir()?;
     let session_dir = session.path().to_path_buf();
 
-    on_repository::change(&activity, &app, path, move |repos, path| {
+    on_repository::change_among_open(&activity, &app, path, move |repos, path| {
         start_interactive_rebase_blocking(path, &source, base_oid, &todo_items, &session_dir, repos)
     })
     .await

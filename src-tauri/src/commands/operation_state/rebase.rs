@@ -18,7 +18,7 @@ pub async fn rebase_branch<R: Runtime>(
     onto_branch: String,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
-    on_repository::change(&activity, &app, path, move |repos, path| {
+    on_repository::change_among_open(&activity, &app, path, move |repos, path| {
         rebase_branch_inner(path, &onto_branch, repos)
     })
     .await
@@ -54,7 +54,7 @@ pub async fn rebase_continue<R: Runtime>(
     message: Option<String>,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
-    on_repository::change(&activity, &app, path, move |repos, path| {
+    on_repository::change_among_open(&activity, &app, path, move |repos, path| {
         rebase_continue_inner(path, message.as_deref(), repos)
     })
     .await
@@ -106,7 +106,7 @@ pub async fn rebase_skip<R: Runtime>(
     path: String,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
-    on_repository::change(&activity, &app, path, move |repos, path| {
+    on_repository::change_among_open(&activity, &app, path, move |repos, path| {
         rebase_skip_inner(path, repos)
     })
     .await
@@ -138,7 +138,7 @@ pub async fn rebase_abort<R: Runtime>(
     path: String,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
-    on_repository::change(&activity, &app, path, move |repos, path| {
+    on_repository::change_among_open(&activity, &app, path, move |repos, path| {
         rebase_abort_inner(path, repos)
     })
     .await

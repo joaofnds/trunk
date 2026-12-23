@@ -41,7 +41,7 @@ pub(super) async fn continue_sequence<R: Runtime>(
         }
     }
 
-    on_repository::change(activity, app, path, move |repos, path| {
+    on_repository::change_among_open(activity, app, path, move |repos, path| {
         conclude(path, message.as_deref(), repos, sequencer)
     })
     .await

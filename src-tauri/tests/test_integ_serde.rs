@@ -4,6 +4,7 @@ use common::context::TestContext;
 use trunk_git::conflicted_file::MergeRegion;
 use trunk_lib::commands::commit_actions::Conclusion;
 use trunk_lib::commands::merge_editor::{MergePresentation, MergeSides};
+use trunk_lib::commands::stash::StashEntry;
 use trunk_lib::syntax::MergedSpan;
 
 // ── GraphResult ─────────────────────────────────────────────────────────────
@@ -736,8 +737,13 @@ fn stash_entry_serializes_correctly() {
     }
     ctx.stash_save("my test stash").unwrap();
 
-    let result = ctx.list_stashes().unwrap();
-    let json = serde_json::to_value(&result).expect("Vec<StashEntry> serialization failed");
+    let entries: Vec<StashEntry> = ctx
+        .list_stashes()
+        .unwrap()
+        .into_iter()
+        .map(StashEntry::from)
+        .collect();
+    let json = serde_json::to_value(&entries).expect("Vec<StashEntry> serialization failed");
 
     assert!(json.is_array(), "Vec<StashEntry> should be an array");
     let stashes = json.as_array().unwrap();

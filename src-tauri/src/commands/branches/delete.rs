@@ -39,7 +39,7 @@ pub async fn delete_branch<R: Runtime>(
 ) -> Result<DeletedBranch, TrunkError> {
     let handle = app.clone();
 
-    on_repository::change(&activity, &app, path, move |repos, path| {
+    on_repository::change_among_open(&activity, &app, path, move |repos, path| {
         delete_branch_inner(
             path,
             &branch_name,
@@ -100,7 +100,7 @@ pub async fn redo_branch_delete<R: Runtime>(
 ) -> Result<DeletedBranch, TrunkError> {
     let handle = app.clone();
 
-    on_repository::change(&activity, &app, path, move |repos, path| {
+    on_repository::change_among_open(&activity, &app, path, move |repos, path| {
         redo_branch_delete_inner(
             path,
             &branch_name,

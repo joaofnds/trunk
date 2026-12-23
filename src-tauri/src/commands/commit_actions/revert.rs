@@ -28,7 +28,7 @@ pub async fn revert_commit_begin<R: Runtime>(
     oid: CommitId,
     app: AppHandle<R>,
 ) -> Result<RevertBeginResult, TrunkError> {
-    on_repository::change(&activity, &app, path, move |repos, path| {
+    on_repository::change_among_open(&activity, &app, path, move |repos, path| {
         revert_commit_begin_inner(path, oid, repos)
     })
     .await
@@ -139,7 +139,7 @@ pub async fn revert_abort<R: Runtime>(
     path: String,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
-    on_repository::change(&activity, &app, path, move |repos, path| {
+    on_repository::change_among_open(&activity, &app, path, move |repos, path| {
         revert_abort_inner(path, repos)
     })
     .await
