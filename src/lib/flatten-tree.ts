@@ -80,12 +80,3 @@ export function collectDirPaths(
 	collect(nodes);
 	return paths;
 }
-
-/**
- * Find the index of a row matching a given path, or 0 if not found.
- */
-export function findFocusIndex(rows: FlatRow[], path: string): number {
-	if (rows.length === 0) return 0;
-	const idx = rows.findIndex((r) => r.node.path === path);
-	return Math.max(idx, 0);
-}

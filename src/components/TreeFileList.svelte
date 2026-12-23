@@ -1,27 +1,17 @@
 <script lang="ts">
-import { tick, untrack } from "svelte";
-import {
-	buildTree,
-	collectFilePaths,
-	type DirectoryNode,
-} from "../lib/build-tree.js";
-import { ROW_HEIGHT } from "../lib/chrome-heights.js";
+import { tick } from "svelte";
+import type { DirectoryNode } from "../lib/build-tree.js";
 import type { FileStatus } from "../lib/command-replies.js";
-import { fileKey } from "../lib/file-status.js";
+import { FileListCursor } from "../lib/file-list-cursor.svelte.js";
+import { FileListRows } from "../lib/file-list-rows.svelte.js";
+import { FileListWindow } from "../lib/file-list-window.svelte.js";
 import {
 	type DirectoryExpansion,
-	describeExpansion,
 	FileTreeExpansion,
 } from "../lib/file-tree-expansion.svelte.js";
 import type { FlatRow } from "../lib/flatten-tree.js";
-import {
-	collectDirPaths,
-	findFocusIndex,
-	flattenTree,
-} from "../lib/flatten-tree.js";
 import type { FilteredFile } from "../lib/path-filter.js";
 import type { ReviewTally } from "../lib/types.js";
-import { buildOffsets, windowFor } from "../lib/virtual-window.js";
 import DirectoryRow from "./DirectoryRow.svelte";
 import FileRow from "./FileRow.svelte";
 
@@ -68,6 +58,11 @@ let {
 	commentTallies,
 }: Props = $props();
 
+const LIST = "keyed-list repo-rows flex-1 overflow-y-auto min-h-0 outline-none";
+
+let list = $state<HTMLElement>();
+let listFocused = $state(false);
+
 const expansionState = $derived(
 	sharedExpansion ??
 		new FileTreeExpansion(
@@ -75,31 +70,42 @@ const expansionState = $derived(
 			() => filterQuery,
 		),
 );
-let focusIndex = $state(0);
-let lastFocusedPath = $state<string | null>(null);
-let list = $state<HTMLElement>();
-let listFocused = $state(false);
-let keepViewportForSelection: string | null = null;
-let lastSelection:
-	| { path: string | null; index: number; treeMode: boolean }
-	| undefined;
-// The part of the list in sight, in the list's own content coordinates.
-let viewTop = $state(0);
-let viewHeight = $state(0);
+const rows = new FileListRows({
+	files: () => files,
+	treeMode: () => treeMode,
+	expansion: () => expansionState,
+	busyFiles: () => loadingFiles,
+});
+const inSight = new FileListWindow(() => rows.all.length);
+const cursor = new FileListCursor({
+	rows: () => rows.all,
+	treeMode: () => treeMode,
+	selectedPath: () => selectedPath,
+	reveal: (row) => inSight.reveal(row),
+});
+const shown = $derived(inSight.shown);
+const shownRows = $derived(rows.all.slice(shown.start, shown.end));
+
+export function directoryExpansion(): DirectoryExpansion {
+	return rows.expansion;
+}
+
+export function setDirectoriesExpanded(shouldExpand: boolean) {
+	preserveViewportForBulkChange(shouldExpand);
+	expansionState.setAll(shouldExpand);
+}
+
+export function preserveViewportForBulkChange(shouldExpand: boolean) {
+	if (rows.changesWith(shouldExpand)) cursor.leaveSelectionInPlace();
+}
 
 // The cursor is drawn only while the list holds the focus, where the arrow
 // keys move it. Otherwise the open file is drawn as selected, and no row is
 // while no file is open, so a list the user never touched shows no selection.
 function isMarked(index: number, row: FlatRow): boolean {
-	if (listFocused) return index === focusIndex;
+	if (listFocused) return index === cursor.index;
+
 	return row.type === "file" && row.node.path === selectedPath;
-}
-
-function holdsBusyFile(directory: DirectoryNode): boolean {
-	const busy = loadingFiles;
-	if (!busy?.size) return false;
-
-	return collectFilePaths(directory.children).some((path) => busy.has(path));
 }
 
 function trackFocusLeaving(e: FocusEvent) {
@@ -116,308 +122,91 @@ async function trackTreeFocus(e: FocusEvent) {
 	if (previous instanceof Node && tree?.contains(previous)) return;
 
 	await tick();
-	if (list === tree && document.activeElement === tree) revealRow(focusIndex);
-}
-
-// Track previous tree mode to detect actual changes (not initial render)
-let prevTreeMode: boolean | undefined;
-
-let tree = $derived(buildTree(files));
-let dirPaths = $derived(collectDirPaths(tree));
-const activeExpansion = $derived(expansionState.expandedPaths(tree, dirPaths));
-const expansion = $derived(
-	treeMode ? describeExpansion(dirPaths, activeExpansion) : "empty",
-);
-
-export function directoryExpansion(): DirectoryExpansion {
-	return expansion;
-}
-
-export function setDirectoriesExpanded(shouldExpand: boolean) {
-	preserveViewportForBulkChange(shouldExpand);
-	expansionState.setAll(shouldExpand);
-}
-
-export function preserveViewportForBulkChange(shouldExpand: boolean) {
-	if (expansion === "empty") return;
-	if (shouldExpand ? expansion === "expanded" : activeExpansion.size === 0)
-		return;
-
-	keepViewportForSelection = selectedPath;
-}
-
-let flatRows = $derived<FlatRow[]>(
-	treeMode
-		? flattenTree(tree, activeExpansion)
-		: files.map((f) => ({
-				type: "file" as const,
-				depth: 0,
-				node: {
-					type: "file" as const,
-					name: f.path,
-					path: fileKey(f),
-					file: f,
-				},
-				parentPath: null,
-			})),
-);
-
-$effect(() => {
-	const currentMode = treeMode;
-	if (prevTreeMode !== undefined && prevTreeMode !== currentMode) {
-		focusIndex = 0;
-		lastFocusedPath = null;
-	}
-	prevTreeMode = currentMode;
-});
-
-// Sync focusIndex when parent sets selectedPath (e.g. auto-advance)
-$effect(() => {
-	// A bulk action can put the selected row below the viewport. Revealing it
-	// here would also scroll the toolbar away in commit details.
-	const keepViewport = selectedPath === keepViewportForSelection;
-	keepViewportForSelection = null;
-	const idx = selectedPath
-		? flatRows.findIndex(
-				(r) => r.type === "file" && r.node.path === selectedPath,
-			)
-		: -1;
-	// An action in a sibling tree can recalculate this list without moving the row.
-	if (
-		lastSelection?.path === selectedPath &&
-		lastSelection.index === idx &&
-		lastSelection.treeMode === treeMode
-	)
-		return;
-
-	lastSelection = { path: selectedPath, index: idx, treeMode };
-	if (selectedPath === null || idx < 0) return;
-
-	focusIndex = idx;
-	lastFocusedPath = selectedPath;
-	if (!keepViewport) untrack(() => revealRow(idx));
-});
-
-// Focus preservation on data change
-$effect(() => {
-	// Track files array changes
-	void files.length;
-	if (lastFocusedPath && flatRows.length > 0) {
-		const newIdx = findFocusIndex(flatRows, lastFocusedPath);
-		const row = flatRows[newIdx];
-		const rowPath = row?.node.path;
-		if (rowPath === lastFocusedPath) {
-			focusIndex = newIdx;
-		} else {
-			focusIndex = Math.min(focusIndex, Math.max(0, flatRows.length - 1));
-		}
-	} else if (flatRows.length > 0) {
-		focusIndex = Math.min(focusIndex, flatRows.length - 1);
-	} else {
-		focusIndex = 0;
-	}
-});
-
-// Only the rows in sight, and as much again either side, are built: a status
-// change replaces the list, and building every row of a few thousand changed
-// files froze the panel for most of a second. Spacers stand in for the rest, so
-// the list is as tall as all its rows and a section sized by its content sizes
-// the same. What is in sight is whatever the list's own box and every box
-// around it that clips leave showing, since the staging panel scrolls the list
-// itself while a commit's details scroll the pane the list sits in.
-const offsets = $derived(
-	buildOffsets(Array.from({ length: flatRows.length }, () => ROW_HEIGHT)),
-);
-const shown = $derived(windowFor(offsets, viewTop, viewHeight, viewHeight));
-const shownRows = $derived(flatRows.slice(shown.start, shown.end));
-
-let clips: HTMLElement[] = [];
-
-/** The list, then each ancestor that clips what overflows it. */
-function clipsAround(el: HTMLElement): HTMLElement[] {
-	const found = [el];
-	for (let box = el.parentElement; box; box = box.parentElement) {
-		if (getComputedStyle(box).overflowY !== "visible") found.push(box);
-	}
-	return found;
-}
-
-/** The viewport band the clipping boxes leave open, in viewport coordinates. */
-function openBand(boxes: HTMLElement[]): { top: number; bottom: number } {
-	let top = Number.NEGATIVE_INFINITY;
-	let bottom = Number.POSITIVE_INFINITY;
-	for (const box of boxes) {
-		const rect = box.getBoundingClientRect();
-		top = Math.max(top, rect.top);
-		bottom = Math.min(bottom, rect.bottom);
-	}
-	return { top, bottom };
-}
-
-function measureView() {
-	const el = list;
-	if (!el) return;
-
-	const band = openBand(clips);
-	const listTop = el.getBoundingClientRect().top;
-	viewTop = el.scrollTop + Math.max(0, band.top - listTop);
-	viewHeight = Math.max(0, band.bottom - band.top);
-}
-
-$effect(() => {
-	const el = list;
-	if (!el) return;
-
-	clips = clipsAround(el);
-	measureView();
-	const observer = new ResizeObserver(measureView);
-	for (const box of clips) {
-		observer.observe(box);
-		box.addEventListener("scroll", measureView, { passive: true });
-	}
-	return () => {
-		observer.disconnect();
-		for (const box of clips) box.removeEventListener("scroll", measureView);
-		clips = [];
-	};
-});
-
-/** Scrolls the least distance that shows the whole row, and not at all when it
- *  already shows, so the cursor never moves out of sight. The list scrolls when
- *  it overflows, and otherwise the nearest box around it that does. */
-function revealRow(index: number) {
-	const el = list;
-	if (!el || index < 0 || index >= flatRows.length) return;
-
-	// A selection made as the list mounts arrives before the boxes are gathered.
-	const boxes = clips.length > 0 ? clips : clipsAround(el);
-	const band = openBand(boxes);
-	const contentTop = el.getBoundingClientRect().top - el.scrollTop;
-	const top = contentTop + offsets[index];
-	const bottom = contentTop + offsets[index + 1];
-	const by =
-		top < band.top
-			? top - band.top
-			: bottom > band.bottom
-				? bottom - band.bottom
-				: 0;
-	if (by === 0) return;
-
-	const scroller =
-		boxes.find((box) => box.scrollHeight > box.clientHeight) ?? el;
-	scroller.scrollTop += by;
-	measureView();
-}
-
-const LIST = "keyed-list repo-rows flex-1 overflow-y-auto min-h-0 outline-none";
-
-function focusRow(index: number, path: string) {
-	focusIndex = index;
-	lastFocusedPath = path;
+	if (list === tree && document.activeElement === tree)
+		inSight.reveal(cursor.index);
 }
 
 function takeFocus() {
 	list?.focus({ preventScroll: true });
 }
 
-function toggleExpanded(node: DirectoryNode) {
-	lastSelection = undefined;
-	expansionState.setDirectory(node, !activeExpansion.has(node.path));
+function toggle(directory: DirectoryNode) {
+	cursor.followSelectionAgain();
+	rows.toggle(directory);
 }
 
 function handleKeydown(e: KeyboardEvent) {
-	if (flatRows.length === 0) return;
-	const row = flatRows[focusIndex];
+	const { index, row } = cursor;
 	if (!row) return;
+
 	if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) {
-		const anchor = list
-			?.querySelector('[aria-selected="true"]')
-			?.getBoundingClientRect();
-		if (row.type === "file" && onfilecontextmenu) {
-			e.preventDefault();
-			onfilecontextmenu(anchor, row.node.path, row.node.file);
-		} else if (row.type === "directory" && ondirectorycontextmenu) {
-			e.preventDefault();
-			ondirectorycontextmenu(anchor, row.node.path);
-		}
+		openMenu(e, row);
 		return;
 	}
-	const prevIndex = focusIndex;
+
 	// A directory's button holds the focus once clicked and answers Enter and
 	// Space itself, so the list leaves those two to it.
 	const fromRow = e.target !== e.currentTarget;
+	if (fromRow && (e.key === "Enter" || e.key === " ")) return;
 
+	cursor.place(index);
+	press(e, row);
+	if (cursor.index === index) return;
+
+	if (fromRow) takeFocus();
+	inSight.reveal(cursor.index);
+	const moves = e.key === "ArrowDown" || e.key === "ArrowUp";
+	if (moves && cursor.row?.type === "file") onfileclick?.(cursor.row.node.path);
+}
+
+function press(e: KeyboardEvent, row: FlatRow) {
+	const directory = row.type === "directory" ? row : null;
 	switch (e.key) {
 		case "ArrowDown":
-			e.preventDefault();
-			focusIndex = Math.min(focusIndex + 1, flatRows.length - 1);
+			cursor.move(1);
 			break;
 		case "ArrowUp":
-			e.preventDefault();
-			focusIndex = Math.max(focusIndex - 1, 0);
+			cursor.move(-1);
 			break;
 		case "ArrowRight":
-			e.preventDefault();
-			if (row.type === "directory") {
-				if (!row.expanded) {
-					toggleExpanded(row.node);
-				} else {
-					// Move to first child
-					focusIndex = Math.min(focusIndex + 1, flatRows.length - 1);
-				}
-			}
+			if (directory?.expanded) cursor.move(1);
+			else if (directory) toggle(directory.node);
 			break;
 		case "ArrowLeft":
-			e.preventDefault();
-			if (row.type === "directory" && row.expanded) {
-				toggleExpanded(row.node);
-			} else if (row.parentPath) {
-				// Jump to parent directory
-				const parentIdx = flatRows.findIndex(
-					(r) => r.type === "directory" && r.node.path === row.parentPath,
-				);
-				if (parentIdx >= 0) focusIndex = parentIdx;
-			}
+			if (directory?.expanded) toggle(directory.node);
+			else cursor.moveToParent(row);
 			break;
 		case "Enter":
-			if (fromRow) break;
-			e.preventDefault();
-			if (row.type === "file") {
-				onfileclick?.(row.node.path);
-			} else {
-				toggleExpanded(row.node);
-			}
+			if (directory) toggle(directory.node);
+			else onfileclick?.(row.node.path);
 			break;
 		case " ":
-			if (fromRow) break;
-			if (row.type === "directory") {
-				e.preventDefault();
-				toggleExpanded(row.node);
-			}
+			if (!directory) return;
+
+			toggle(directory.node);
 			break;
-	}
-	if (focusIndex !== prevIndex) {
-		if (fromRow) takeFocus();
-		revealRow(focusIndex);
+		default:
+			return;
 	}
 
-	// Track focused path for preservation across data changes
-	const focusedRow = flatRows[focusIndex];
-	lastFocusedPath = focusedRow?.node.path ?? null;
+	e.preventDefault();
+}
 
-	// Emit selection on arrow navigation so the diff pane updates
-	if (
-		(e.key === "ArrowDown" || e.key === "ArrowUp") &&
-		focusIndex !== prevIndex
-	) {
-		if (focusedRow?.type === "file") {
-			onfileclick?.(focusedRow.node.path);
-		}
+function openMenu(e: KeyboardEvent, row: FlatRow) {
+	const anchor = list
+		?.querySelector('[aria-selected="true"]')
+		?.getBoundingClientRect();
+	if (row.type === "file" && onfilecontextmenu) {
+		e.preventDefault();
+		onfilecontextmenu(anchor, row.node.path, row.node.file);
+	} else if (row.type === "directory" && ondirectorycontextmenu) {
+		e.preventDefault();
+		ondirectorycontextmenu(anchor, row.node.path);
 	}
 }
 </script>
 
-{#snippet rows()}
+{#snippet builtRows()}
 	<div aria-hidden="true" style:height="{shown.offsetTop}px"></div>
 	{#each shownRows as row, shownIndex (`${row.type}:${row.node.path}`)}
 		{@const i = shown.start + shownIndex}
@@ -429,8 +218,8 @@ function handleKeydown(e: KeyboardEvent) {
 				expanded={row.expanded}
 				selected={isMarked(i, row)}
 				ontoggle={() => {
-					focusRow(i, row.node.path);
-					toggleExpanded(row.node);
+					cursor.place(i);
+					toggle(row.node);
 				}}
 				actionLabel={ondirectoryaction ? actionLabel : ""}
 				onaction={ondirectoryaction
@@ -441,7 +230,7 @@ function handleKeydown(e: KeyboardEvent) {
 					: undefined}
 				{commentCounts}
 				{commentTallies}
-				isLoading={holdsBusyFile(row.node)}
+				isLoading={rows.holdsBusyFile(row.node)}
 			/>
 		{:else}
 			<FileRow
@@ -451,7 +240,7 @@ function handleKeydown(e: KeyboardEvent) {
 				isLoading={loadingFiles?.has(row.node.path) ?? false}
 				onaction={() => onfileaction(row.node.path)}
 				onclick={() => {
-					focusRow(i, row.node.path);
+					cursor.place(i);
 					onfileclick?.(row.node.path);
 				}}
 				onfocus={takeFocus}
@@ -465,10 +254,7 @@ function handleKeydown(e: KeyboardEvent) {
 			/>
 		{/if}
 	{/each}
-	<div
-		aria-hidden="true"
-		style:height="{shown.totalHeight - offsets[shown.end]}px"
-	></div>
+	<div aria-hidden="true" style:height="{inSight.heightBelow}px"></div>
 {/snippet}
 
 <!--
@@ -479,6 +265,7 @@ function handleKeydown(e: KeyboardEvent) {
 {#if treeMode}
 	<div
 		bind:this={list}
+		{@attach inSight.hold}
 		role="tree"
 		tabindex="0"
 		onkeydown={handleKeydown}
@@ -486,11 +273,12 @@ function handleKeydown(e: KeyboardEvent) {
 		onfocusout={trackFocusLeaving}
 		class={LIST}
 	>
-		{@render rows()}
+		{@render builtRows()}
 	</div>
 {:else}
 	<div
 		bind:this={list}
+		{@attach inSight.hold}
 		role="listbox"
 		tabindex="0"
 		onkeydown={handleKeydown}
@@ -498,6 +286,6 @@ function handleKeydown(e: KeyboardEvent) {
 		onfocusout={trackFocusLeaving}
 		class={LIST}
 	>
-		{@render rows()}
+		{@render builtRows()}
 	</div>
 {/if}

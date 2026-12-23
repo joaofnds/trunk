@@ -2,12 +2,8 @@ import { describe, expect, it } from "vitest";
 import { makeFile } from "../__tests__/helpers/factories.js";
 import type { DirectoryNode, FileNode } from "./build-tree.js";
 import { buildTree } from "./build-tree.js";
-import type { FlatDirRow, FlatFileRow, FlatRow } from "./flatten-tree.js";
-import {
-	collectDirPaths,
-	findFocusIndex,
-	flattenTree,
-} from "./flatten-tree.js";
+import type { FlatDirRow, FlatFileRow } from "./flatten-tree.js";
+import { collectDirPaths, flattenTree } from "./flatten-tree.js";
 
 describe("flattenTree", () => {
 	describe("empty input", () => {
@@ -193,71 +189,6 @@ describe("flattenTree", () => {
 			expect(result[2].type).toBe("file"); // apple.ts
 			expect(result[3].type).toBe("file"); // zebra.ts
 		});
-	});
-});
-
-describe("findFocusIndex", () => {
-	it("returns 0 for empty array", () => {
-		expect(findFocusIndex([], "any")).toBe(0);
-	});
-
-	it("returns correct index for matching file path", () => {
-		const fileA: FileNode = {
-			type: "file",
-			name: "a.ts",
-			path: "a.ts",
-			file: makeFile("a.ts"),
-		};
-		const fileB: FileNode = {
-			type: "file",
-			name: "b.ts",
-			path: "b.ts",
-			file: makeFile("b.ts"),
-		};
-		const rows: FlatRow[] = [
-			{ type: "file", depth: 0, node: fileA, parentPath: null },
-			{ type: "file", depth: 0, node: fileB, parentPath: null },
-		];
-		expect(findFocusIndex(rows, "b.ts")).toBe(1);
-	});
-
-	it("returns correct index for matching directory path", () => {
-		const dir: DirectoryNode = {
-			type: "directory",
-			name: "src",
-			path: "src",
-			children: [],
-		};
-		const fileA: FileNode = {
-			type: "file",
-			name: "a.ts",
-			path: "a.ts",
-			file: makeFile("a.ts"),
-		};
-		const rows: FlatRow[] = [
-			{
-				type: "directory",
-				depth: 0,
-				node: dir,
-				expanded: true,
-				parentPath: null,
-			},
-			{ type: "file", depth: 0, node: fileA, parentPath: null },
-		];
-		expect(findFocusIndex(rows, "src")).toBe(0);
-	});
-
-	it("returns 0 when path not found", () => {
-		const fileA: FileNode = {
-			type: "file",
-			name: "a.ts",
-			path: "a.ts",
-			file: makeFile("a.ts"),
-		};
-		const rows: FlatRow[] = [
-			{ type: "file", depth: 0, node: fileA, parentPath: null },
-		];
-		expect(findFocusIndex(rows, "nonexistent.ts")).toBe(0);
 	});
 });
 
