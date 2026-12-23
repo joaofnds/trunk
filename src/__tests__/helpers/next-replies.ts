@@ -40,9 +40,14 @@ export class NextReplies {
 		};
 	}
 
-	refuse(command: SentCommand, error: TrunkError): void {
+	/** Has the next matching call of `command` fail with `error`. */
+	refuse(
+		command: SentCommand,
+		error: TrunkError,
+		matches: NextReply["matches"],
+	): void {
 		this.queue(command, {
-			matches: () => true,
+			matches,
 			reply: () => Promise.reject(error),
 		});
 	}

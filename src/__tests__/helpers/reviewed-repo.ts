@@ -1,43 +1,25 @@
 import { setImmediate } from "node:timers/promises";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import type { Review, SessionCommit, Thread } from "../../lib/command-replies";
-import type { CommandName } from "../../lib/invoke.js";
 import type { ReviewComments } from "../../lib/review/review-comments.svelte.js";
+import type { HeldReply } from "./next-replies.js";
 import { openReviewComments } from "./open-review-comments.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
+import { aReview } from "./review-fixture.js";
 import { aSessionCommit } from "./session-commit-fixture.js";
+import { type StoredReview, StoredReviews } from "./stored-reviews.js";
 import { aThread } from "./thread-fixture.js";
 
-const REVIEW_COMMANDS = [
-	"list_reviews",
-	"get_active_review",
-	"get_review_snapshots",
-	"list_threads",
-	"list_session_commits",
-	"canonical_repo_path",
-	"refresh_thread_staleness",
-	"refresh_thread_ref_staleness",
-] as const satisfies readonly CommandName[];
+const PATH = "/repo";
 
-export type ReviewCommand = (typeof REVIEW_COMMANDS)[number];
-
-/** Answers a command, or undefined to leave it to whatever answered it before.
- *  `reviewId` is undefined in a read of the active review. */
-type Route = (cmd: ReviewCommand, reviewId: unknown) => unknown;
-
-export const review: Review = {
+export const review: Review = aReview({
 	id: "REVIEW01",
-	title: "Review 2026-08-12",
-	state: "settled",
-	visible_to_agent: false,
-	archived: false,
 	thread_count: 1,
 	unresolved_count: 1,
-	pending_count: 0,
-	created_at: 0,
-};
+});
 export const thread: Thread = aThread({
 	id: "c1",
+	review_id: review.id,
 	text: "looks good",
 	anchor: {
 		commit_oid: "abc",
@@ -52,6 +34,7 @@ export const thread: Thread = aThread({
 export const commits: SessionCommit[] = [
 	aSessionCommit({ oid: "abc", short_oid: "abc", summary: "one" }),
 ];
+export const stored: StoredReview = { review, threads: [thread], commits };
 
 export const other: Review = {
 	...review,
@@ -62,76 +45,122 @@ export const otherThread = aThread({ id: "c2", review_id: other.id });
 export const otherCommits: SessionCommit[] = [
 	aSessionCommit({ oid: "def", short_oid: "def", summary: "two" }),
 ];
+export const otherStored: StoredReview = {
+	review: other,
+	threads: [otherThread],
+	commits: otherCommits,
+};
 
 export const LOCKED = {
 	code: "store",
 	message: "database is locked",
 } as const;
 
+/** Matches a read that names the review `id`. */
+export function ofReview(id: string) {
+	return ({ reviewId }: Record<string, unknown>) => reviewId === id;
+}
+
+/** Matches a read of the active review, which names none. */
+export function ofTheActiveReview({ reviewId }: Record<string, unknown>) {
+	return reviewId === undefined;
+}
+
+/** A refresh still waiting for its list when the user picked a review. */
+export interface PickDuringRefresh {
+	readonly list: HeldReply;
+	/** The threads of the picked review. */
+	readonly threads: HeldReply;
+	readonly refreshed: Promise<void>;
+	readonly picked: Promise<void>;
+}
+
+/** A refresh still waiting for its list when a review was made and picked. */
+interface CreationDuringRefresh {
+	readonly olderList: HeldReply;
+	readonly newerList: HeldReply;
+	readonly refreshed: Promise<void>;
+	readonly picked: Promise<void>;
+}
+
 /** The repository at `/repo` and the reviews its store holds: one, holding one
  *  thread, until a test says otherwise. */
 export class ReviewedRepo {
 	readonly host = RepositoryReadHost.untilTestEnds();
 	readonly #scheduler = new FakeScheduler();
-	#route: Route = () => undefined;
+	readonly #store = new StoredReviews(this.host);
+	#held: readonly StoredReview[] = [];
 
 	constructor() {
-		for (const cmd of REVIEW_COMMANDS)
-			this.host.answers(cmd, ({ reviewId }) => this.#route(cmd, reviewId));
-		this.holds({});
-	}
-
-	/** Forgets every answer given so far and holds one review with one thread,
-	 *  apart from what `replies` says. */
-	holds(replies: Partial<Record<ReviewCommand, unknown>>): void {
-		const all: Record<ReviewCommand, unknown> = {
-			list_reviews: [review],
-			get_active_review: review.id,
-			get_review_snapshots: {
-				working_tree_snapshot: "wt1",
-				index_snapshot: null,
-			},
-			list_threads: [thread],
-			list_session_commits: commits,
-			canonical_repo_path: "/repo",
-			refresh_thread_staleness: 0,
-			refresh_thread_ref_staleness: 0,
-			...replies,
-		};
-		this.#route = (cmd) => all[cmd];
-	}
-
-	/** Holds `review`, which is active, and `other`. */
-	holdsTwoReviews(): void {
-		this.holds({ list_reviews: [review, other] });
-		this.answers((cmd, reviewId) => {
-			if (reviewId !== other.id) return undefined;
-			if (cmd === "list_threads") return [otherThread];
-			if (cmd === "list_session_commits") return otherCommits;
-			return undefined;
+		this.host.seedResponse("get_review_snapshots", {
+			working_tree_snapshot: "wt1",
+			index_snapshot: null,
 		});
+		this.host.seedResponse("refresh_thread_staleness", 0);
+		this.host.seedResponse("refresh_thread_ref_staleness", 0);
+		this.holds(stored);
 	}
 
-	/** Answers with `route` from now on, ahead of what answered before. */
-	answers(route: Route): void {
-		const before = this.#route;
-		this.#route = (cmd, reviewId) =>
-			route(cmd, reviewId) ?? before(cmd, reviewId);
+	/** Holds `reviews` in place of what it held, the first of them active. */
+	holds(...reviews: readonly StoredReview[]): void {
+		this.#held = reviews;
+		this.#store.hold(PATH, reviews, reviews.at(0)?.review.id ?? null);
 	}
 
-	/** Every later `command` fails with `reason`. */
-	refuses(command: ReviewCommand, reason: unknown): void {
-		this.answers((cmd) =>
-			cmd === command ? Promise.reject(reason) : undefined,
-		);
+	/** Makes the review `id` active without telling the window. */
+	movesActiveTo(id: string): void {
+		this.#store.hold(PATH, this.#held, id);
 	}
 
 	/** Opens the repository's reviews and reads them. */
-	async open(path = "/repo"): Promise<ReviewComments> {
-		const manager = openReviewComments(path, this.#scheduler);
+	async open(path = PATH): Promise<ReviewComments> {
+		const comments = openReviewComments(path, this.#scheduler);
 		await this.settle();
 
-		return manager;
+		return comments;
+	}
+
+	/** Opens the repository's reviews and picks the review `id`. */
+	async openShowing(id: string): Promise<ReviewComments> {
+		const comments = await this.open();
+		await comments.select(id);
+
+		return comments;
+	}
+
+	/** Picks the review `id`, which another window made active, while a refresh
+	 *  waits for its list. */
+	async pickDuringRefresh(
+		comments: ReviewComments,
+		id: string,
+	): Promise<PickDuringRefresh> {
+		this.movesActiveTo(id);
+		const list = this.host.holdNextReply("list_reviews");
+		const threads = this.host.holdNextReply("list_threads", ofReview(id));
+		const refreshed = comments.refresh();
+		await this.settle();
+
+		return { list, threads, refreshed, picked: comments.select(id) };
+	}
+
+	/** Makes `created`, which becomes active, and picks it while a refresh waits
+	 *  for its list. */
+	async createDuringRefresh(
+		comments: ReviewComments,
+		created: StoredReview,
+	): Promise<CreationDuringRefresh> {
+		const olderList = this.host.holdNextReply("list_reviews");
+		const newerList = this.host.holdNextReply("list_reviews");
+		const refreshed = comments.refresh();
+		await this.settle();
+		this.holds(created, ...this.#held);
+
+		return {
+			olderList,
+			newerList,
+			refreshed,
+			picked: comments.select(created.review.id),
+		};
 	}
 
 	/** Fires what is waiting on the clock and lets the answers on their way land. */

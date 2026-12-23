@@ -126,9 +126,13 @@ export class RepositoryReadHost implements HostChannel {
 		});
 	}
 
-	/** Only the next call of `command` fails with `error`. */
-	refusesNext(command: SentCommand, error: TrunkError): void {
-		this.nextReplies.refuse(command, error);
+	/** Only the next call of `command` that `matches` fails with `error`. */
+	refusesNext(
+		command: SentCommand,
+		error: TrunkError,
+		matches: (args: Record<string, unknown>) => boolean = () => true,
+	): void {
+		this.nextReplies.refuse(command, error, matches);
 	}
 
 	/** Works out the answer to each call of `command` from now on. */
