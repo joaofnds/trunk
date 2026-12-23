@@ -336,6 +336,19 @@ describe("DiffPanel comments on lines", () => {
 		expect(screen.getByRole("textbox")).toHaveValue("keep me");
 	});
 
+	it("measures the comment's new range from the line clicked first, not the last shift-press", async () => {
+		await showCommitDiff();
+		await pressLine("const x = 2;");
+		await fireEvent.mouseDown(gutterOf("export { x };"), { shiftKey: true });
+		await fireEvent.mouseUp(window);
+		await fireEvent.click(selectionComment());
+
+		await fireEvent.mouseDown(gutterOf("const y = 3;"), { shiftKey: true });
+		await fireEvent.mouseUp(window);
+
+		expect(await screen.findByText("Comments on lines 2-3")).toBeTruthy();
+	});
+
 	async function openComposerOnAddLine() {
 		await fireEvent.mouseDown(gutterOf("const x = 2;"));
 		await tick();

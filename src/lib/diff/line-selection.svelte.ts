@@ -216,7 +216,7 @@ export class LineSelection {
 		const { anchor, lines } = this.#selected;
 		const same = this.isIn(place);
 		if (event.shiftKey && same && anchor !== null) {
-			this.#select(place, this.#through(anchor, place));
+			this.replace(this.#through(anchor, place));
 			return;
 		}
 
