@@ -1,5 +1,4 @@
 use std::collections::HashSet;
-use std::hash::BuildHasher;
 use std::path::Path;
 
 use git2::{Delta, Diff, Index, Repository};
@@ -9,6 +8,7 @@ use crate::error::{Code, TrunkError};
 use crate::git_path::selected_paths;
 use crate::renames::{Sides, paired_diff};
 use crate::repository::{display_git_path, index_entry};
+use crate::write_gate;
 
 /// Stages each path in `file_paths` as the working tree holds it, or its deletion when
 /// the working tree holds nothing there, in one index write.
@@ -21,6 +21,10 @@ use crate::repository::{display_git_path, index_entry};
 /// path outside the selection from the index, and the git error when the index will not
 /// update.
 pub fn stage_paths(repo: &Repository, file_paths: &[impl AsRef<[u8]>]) -> Result<(), TrunkError> {
+    if file_paths.is_empty() {
+        return Ok(());
+    }
+
     let workdir = repo
         .workdir()
         .ok_or_else(|| TrunkError::new(Code::BareRepo, "Cannot stage in a bare repository"))?;
@@ -60,12 +64,15 @@ pub fn stage_paths(repo: &Repository, file_paths: &[impl AsRef<[u8]>]) -> Result
 /// for a path with a conflict, `index_conflict` when restoring would drop another path
 /// from the index, and the git error when HEAD or the index will not read or update.
 pub fn unstage_paths(repo: &Repository, file_paths: &[impl AsRef<[u8]>]) -> Result<(), TrunkError> {
+    if file_paths.is_empty() {
+        return Ok(());
+    }
+
     let paths = selected_paths(file_paths)?;
-    let head = head_tree(repo)?;
 
     change_index(repo, |index| {
         ensure_no_conflicts(index, &paths)?;
-        let Some(head) = &head else {
+        let Some(head) = head_tree(repo)? else {
             for path in &paths {
                 index.remove_path(path)?;
             }
@@ -73,7 +80,7 @@ pub fn unstage_paths(repo: &Repository, file_paths: &[impl AsRef<[u8]>]) -> Resu
         };
 
         let sides = Sides::Index {
-            head: Some(head),
+            head: Some(&head),
             index,
         };
         let staged = paired_diff(repo, sides, &DiffRequestOptions::default())?;
@@ -89,9 +96,8 @@ pub fn unstage_paths(repo: &Repository, file_paths: &[impl AsRef<[u8]>]) -> Resu
 /// Returns `index_conflict` when restoring would drop a conflicted path from the index,
 /// and the git error when HEAD or the index will not read or update.
 pub fn unstage_all(repo: &Repository) -> Result<(), TrunkError> {
-    let head = head_tree(repo)?;
-
     change_index(repo, |index| {
+        let head = head_tree(repo)?;
         let staged = repo.diff_tree_to_index(head.as_ref(), Some(index), None)?;
         let paths = staged
             .deltas()
@@ -110,15 +116,17 @@ fn change_index(
     repo: &Repository,
     change: impl FnOnce(&mut Index) -> Result<(), TrunkError>,
 ) -> Result<(), TrunkError> {
-    let mut index = repo.index()?;
-    index.read(true)?;
-
-    let changed = change(&mut index).and_then(|()| Ok(index.write()?));
-    if changed.is_err() {
+    write_gate::hold(repo, |repo| {
+        let mut index = repo.index()?;
         index.read(true)?;
-    }
 
-    changed
+        let changed = change(&mut index).and_then(|()| Ok(index.write()?));
+        if changed.is_err() {
+            index.read(true)?;
+        }
+
+        changed
+    })
 }
 
 /// Stage and unstage operate on ordinary changes. A conflict which appeared
@@ -127,10 +135,7 @@ fn change_index(
 /// # Errors
 ///
 /// Returns `file_conflicted` naming the first path with a conflict.
-pub fn ensure_no_conflicts<S: BuildHasher>(
-    index: &Index,
-    paths: &HashSet<&Path, S>,
-) -> Result<(), TrunkError> {
+pub(super) fn ensure_no_conflicts(index: &Index, paths: &HashSet<&Path>) -> Result<(), TrunkError> {
     for path in paths {
         if (1..=3).any(|stage| index.get_path(path, stage).is_some()) {
             return Err(TrunkError::new(

@@ -15,7 +15,7 @@ use common::graph_shapes;
 use common::rule_inputs;
 use trunk_git::graph::capture;
 use trunk_git::graph_input::{CapturedGraph, FixtureInput};
-use trunk_lib::commands::staging::get_dirty_counts_inner;
+use trunk_lib::commands::staging::DirtyCounts;
 
 /// Set by `just graph-capture`, never by an ordinary test recipe. An input that rewrites
 /// itself as a side effect of running the suite pins nothing.
@@ -138,7 +138,7 @@ fn update_requested() -> bool {
 /// Everything `graph::snapshot` reads from `ctx`, rendered as the committed file. The wip count
 /// is the one `RepoView.svelte` passes alongside the layout.
 fn render(ctx: &TestContext) -> String {
-    let counts = get_dirty_counts_inner(ctx.path(), ctx.state_map()).expect("count dirty files");
+    let counts = DirtyCounts::read(&ctx.repo()).expect("count dirty files");
     let mut repo = ctx.repo();
 
     let input = FixtureInput {

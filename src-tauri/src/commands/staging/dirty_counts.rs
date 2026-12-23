@@ -1,12 +1,13 @@
 use std::collections::HashMap;
-use ts_rs::TS;
 
+use git2::Repository;
 use tauri::State;
 use trunk_git::error::TrunkError;
 use trunk_git::status::{Change, WorkingTree, working_tree};
+use ts_rs::TS;
 
 use super::on_repository;
-use crate::state::{OpenRepos, RepoState};
+use crate::state::RepoState;
 
 /// # Errors
 ///
@@ -17,25 +18,7 @@ pub async fn get_dirty_counts(
     path: String,
     state: State<'_, RepoState>,
 ) -> Result<DirtyCounts, TrunkError> {
-    on_repository::read(&activity, &state, move |repos| {
-        get_dirty_counts_inner(&path, repos)
-    })
-    .await
-}
-
-/// How many entries are staged, unstaged and untracked.
-///
-/// # Errors
-///
-/// Returns `not_open` when `path` names no open repository, and the git error when the status
-/// walk fails, which includes a bare repository having no working tree.
-pub fn get_dirty_counts_inner(
-    path: &str,
-    state_map: &OpenRepos,
-) -> Result<DirtyCounts, TrunkError> {
-    let repo = state_map.open(path)?;
-
-    Ok(DirtyCounts::of(&working_tree(&repo)?))
+    on_repository::run(&activity, &state, path, DirtyCounts::read).await
 }
 
 #[derive(Debug, Clone, serde::Serialize, TS)]
@@ -53,6 +36,16 @@ pub struct DirtyCounts {
 }
 
 impl DirtyCounts {
+    /// How many entries are staged, unstaged and untracked.
+    ///
+    /// # Errors
+    ///
+    /// Returns the git error when the status walk fails, which includes a bare repository
+    /// having no working tree.
+    pub fn read(repo: &Repository) -> Result<Self, TrunkError> {
+        Ok(Self::of(&working_tree(repo)?))
+    }
+
     fn of(tree: &WorkingTree) -> Self {
         let mut counts = Self {
             staged: tree.staged.len(),

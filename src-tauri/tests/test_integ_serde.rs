@@ -274,8 +274,7 @@ fn dirty_counts_serializes_correctly() {
     // Create dirty state: one unstaged file
     std::fs::write(ctx.repo_path().join("newfile.txt"), "new").unwrap();
 
-    let result =
-        trunk_lib::commands::staging::get_dirty_counts_inner(ctx.path(), ctx.state_map()).unwrap();
+    let result = trunk_lib::commands::staging::DirtyCounts::read(&ctx.repo()).unwrap();
     let json = serde_json::to_value(&result).expect("DirtyCounts serialization failed");
 
     assert!(json.is_object(), "DirtyCounts should be an object");

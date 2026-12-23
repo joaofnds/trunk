@@ -1,13 +1,14 @@
+use git2::Repository;
+use serde::Serialize;
 use tauri::State;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::repository::display_git_path;
 use trunk_git::status::{Change, ChangedFile, working_tree};
+use ts_rs::TS;
 
 use super::on_repository;
 use crate::commands::merge_editor::check_text_sides;
-use crate::state::{OpenRepos, RepoState};
-use serde::Serialize;
-use trunk_git::repository::display_git_path;
-use ts_rs::TS;
+use crate::state::RepoState;
 
 #[derive(Debug, Serialize, Clone, TS)]
 pub enum FileStatusType {
@@ -55,44 +56,38 @@ pub async fn get_status(
     path: String,
     state: State<'_, RepoState>,
 ) -> Result<WorkingTreeStatus, TrunkError> {
-    on_repository::read(&activity, &state, move |repos| {
-        get_status_inner(&path, repos)
-    })
-    .await
+    on_repository::run(&activity, &state, path, WorkingTreeStatus::read).await
 }
 
-/// The working tree's staged, unstaged and untracked entries.
-///
-/// # Errors
-///
-/// Returns `not_open` when `path` names no open repository, and the git error when the status
-/// walk fails.
-pub fn get_status_inner(
-    path: &str,
-    state_map: &OpenRepos,
-) -> Result<WorkingTreeStatus, TrunkError> {
-    let repo = state_map.open(path)?;
-    let tree = working_tree(&repo)?;
+impl WorkingTreeStatus {
+    /// The working tree's staged, unstaged and untracked entries.
+    ///
+    /// # Errors
+    ///
+    /// Returns the git error when the status walk fails.
+    pub fn read(repo: &Repository) -> Result<Self, TrunkError> {
+        let tree = working_tree(repo)?;
 
-    let conflicted = tree
-        .conflicted
-        .iter()
-        .map(|file| {
-            let mut row = status_file(file);
-            if let Ok(path) = std::str::from_utf8(&file.path) {
-                let sides = check_text_sides(&repo, path);
-                row.can_take_sides = Some(sides.is_ok());
-                row.is_binary = sides.is_err_and(|e| e.code == Code::BinaryConflict);
-            }
-            row
+        let conflicted = tree
+            .conflicted
+            .iter()
+            .map(|file| {
+                let mut row = status_file(file);
+                if let Ok(path) = std::str::from_utf8(&file.path) {
+                    let sides = check_text_sides(repo, path);
+                    row.can_take_sides = Some(sides.is_ok());
+                    row.is_binary = sides.is_err_and(|e| e.code == Code::BinaryConflict);
+                }
+                row
+            })
+            .collect();
+
+        Ok(Self {
+            unstaged: tree.unstaged.iter().map(status_file).collect(),
+            staged: tree.staged.iter().map(status_file).collect(),
+            conflicted,
         })
-        .collect();
-
-    Ok(WorkingTreeStatus {
-        unstaged: tree.unstaged.iter().map(status_file).collect(),
-        staged: tree.staged.iter().map(status_file).collect(),
-        conflicted,
-    })
+    }
 }
 
 /// The staging list's row for `file`, its path shown as text where it is UTF-8.

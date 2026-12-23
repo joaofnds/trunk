@@ -6,10 +6,10 @@ use std::fmt::Write as _;
 use trunk_git::diff::DiffRequestOptions;
 #[cfg(unix)]
 use trunk_git::error::Code;
+use trunk_git::staging;
 use trunk_git::test_repo::leave_out;
-use trunk_lib::commands::staging::FileStatusType;
+use trunk_lib::commands::staging::{DirtyCounts, FileStatusType, WorkingTreeStatus};
 use trunk_lib::file_diff::DiffOrigin;
-use trunk_lib::state::OpenRepos;
 
 // -- get_status tests --
 
@@ -33,11 +33,9 @@ fn modified_file_shows_in_unstaged_status() {
 #[test]
 fn get_status_names_a_bare_repository_as_having_no_working_tree() {
     let dir = tempfile::tempdir().unwrap();
-    git2::Repository::init_bare(dir.path()).unwrap();
-    let path = dir.path().display().to_string();
-    let state_map = OpenRepos::from_iter([(path.clone(), dir.path().to_path_buf())]);
+    let bare = git2::Repository::init_bare(dir.path()).unwrap();
 
-    let error = trunk_lib::commands::staging::get_status_inner(&path, &state_map).unwrap_err();
+    let error = WorkingTreeStatus::read(&bare).unwrap_err();
 
     assert_eq!(error.code, Code::GitBareRepo);
 }
@@ -1608,7 +1606,6 @@ fn unstaging_a_file_directory_swap_requires_its_colliding_entries() {
 #[cfg(unix)]
 #[test]
 fn a_byte_named_index_entry_and_its_utf8_lookalike_keep_separate_status_and_actions() {
-    use trunk_lib::commands::staging::{stage_file_inner, unstage_files_inner};
     let ctx = TestContext::builder()
         .with_file("anchor", "base")
         .with_commit("base")
@@ -1643,20 +1640,19 @@ fn a_byte_named_index_entry_and_its_utf8_lookalike_keep_separate_status_and_acti
     {
         // APFS cannot restore this pathname. Returning success here would
         // hide a still-deleted working file.
-        let result =
-            trunk_lib::commands::staging::discard_files_inner(ctx.path(), &[raw], ctx.state_map());
+        let result = staging::discard_paths(&ctx.repo(), &[raw]);
         assert!(result.is_err(), "discard must report the refused checkout");
         assert_eq!(
             std::fs::read(ctx.repo_path().join(label)).unwrap(),
             b"keep staged"
         );
     }
-    unstage_files_inner(ctx.path(), &[raw], ctx.state_map()).unwrap();
+    staging::unstage_paths(&ctx.repo(), &[raw]).unwrap();
     assert_eq!(ctx.staged_content(label), "keep staged");
     assert_eq!(ctx.get_status().unwrap().staged.len(), 1);
 
     ctx.stage_only_in_the_index(raw, b"raw");
-    stage_file_inner(ctx.path(), raw, ctx.state_map()).unwrap();
+    staging::stage_paths(&ctx.repo(), &[raw]).unwrap();
     assert_eq!(ctx.staged_content(label), "keep staged");
     assert_eq!(ctx.get_status().unwrap().staged.len(), 1);
 }
@@ -1665,10 +1661,6 @@ fn a_byte_named_index_entry_and_its_utf8_lookalike_keep_separate_status_and_acti
 #[test]
 fn status_and_file_actions_distinguish_git_bytes_from_their_display_spelling() {
     use std::os::unix::ffi::OsStrExt;
-    use trunk_lib::commands::staging::{
-        discard_all_inner, discard_files_inner, stage_files_inner, unstage_files_inner,
-    };
-
     let ctx = TestContext::builder()
         .with_file("anchor", "base")
         .with_commit("base")
@@ -1691,17 +1683,17 @@ fn status_and_file_actions_distinguish_git_bytes_from_their_display_spelling() {
             .iter()
             .any(|f| f.path == escaped.path && f.path_bytes.is_none())
     );
-    stage_files_inner(ctx.path(), &[raw], ctx.state_map()).unwrap();
+    staging::stage_paths(&ctx.repo(), &[raw]).unwrap();
     let status = ctx.get_status().unwrap();
     assert_eq!(status.staged.len(), 1);
     assert_eq!(status.staged[0].path_bytes.as_deref(), Some(raw));
     assert_eq!(status.unstaged.len(), 1);
     std::fs::write(file(raw), "changed").unwrap();
-    discard_files_inner(ctx.path(), &[raw], ctx.state_map()).unwrap();
+    staging::discard_paths(&ctx.repo(), &[raw]).unwrap();
     assert_eq!(std::fs::read(file(raw)).unwrap(), b"raw");
-    unstage_files_inner(ctx.path(), &[raw], ctx.state_map()).unwrap();
+    staging::unstage_paths(&ctx.repo(), &[raw]).unwrap();
     assert_eq!(ctx.get_status().unwrap().unstaged.len(), 2);
-    discard_all_inner(ctx.path(), &[raw], ctx.state_map()).unwrap();
+    staging::discard_all(&ctx.repo(), &[raw]).unwrap();
     assert!(!file(raw).exists());
     assert_eq!(std::fs::read(file(lookalike)).unwrap(), b"other");
 }
@@ -1801,8 +1793,6 @@ fn discard_lines_removes_selected_add_lines_from_file() {
 
 #[test]
 fn dirty_counts_buckets_each_path_once() {
-    use trunk_lib::commands::staging::get_dirty_counts_inner;
-
     let ctx = TestContext::builder()
         .with_file("mod.txt", "original")
         .with_file("del.txt", "to delete")
@@ -1820,7 +1810,7 @@ fn dirty_counts_buckets_each_path_once() {
     ctx.stage_file("mod.txt").expect("stage_file failed");
     std::fs::write(ctx.repo_path().join("mod.txt"), "second change").unwrap();
 
-    let c = get_dirty_counts_inner(ctx.path(), ctx.state_map()).expect("get_dirty_counts failed");
+    let c = DirtyCounts::read(&ctx.repo()).expect("get_dirty_counts failed");
 
     assert_eq!(c.modified, 1, "mod.txt counted once in modified");
     assert_eq!(c.new, 1, "new.txt in new bucket");
@@ -1842,8 +1832,6 @@ fn dirty_counts_buckets_each_path_once() {
 
 #[test]
 fn dirty_counts_conflicted_path_goes_to_conflicted_bucket() {
-    use trunk_lib::commands::staging::get_dirty_counts_inner;
-
     let ctx = TestContext::builder()
         .with_file("file.txt", "original")
         .with_commit("Initial commit")
@@ -1857,7 +1845,7 @@ fn dirty_counts_conflicted_path_goes_to_conflicted_bucket() {
         .with_conflict("feature")
         .build();
 
-    let c = get_dirty_counts_inner(ctx.path(), ctx.state_map()).expect("get_dirty_counts failed");
+    let c = DirtyCounts::read(&ctx.repo()).expect("get_dirty_counts failed");
 
     assert!(c.conflicted >= 1, "conflicted file counted as conflicted");
     // Conflicted sits at the top of the priority chain, so the conflicted path
@@ -1872,11 +1860,9 @@ fn dirty_counts_conflicted_path_goes_to_conflicted_bucket() {
 /// uncommitted-changes row shows must too, or the two views of one tree disagree.
 #[test]
 fn dirty_counts_count_a_staged_rename_once_as_renamed() {
-    use trunk_lib::commands::staging::get_dirty_counts_inner;
-
     let ctx = staged_rename_with_one_edit();
 
-    let c = get_dirty_counts_inner(ctx.path(), ctx.state_map()).expect("get_dirty_counts failed");
+    let c = DirtyCounts::read(&ctx.repo()).expect("get_dirty_counts failed");
 
     assert_eq!(
         (c.staged, c.renamed, c.new, c.deleted),
@@ -1958,8 +1944,6 @@ fn the_staging_list_names_a_staged_rename_with_an_edit_renamed() {
 /// Every hunk and discard path then acts on whichever of them the diff lists first.
 mod pathspec_is_literal {
     use super::*;
-    use trunk_lib::commands::staging::discard_file_inner;
-
     const GLOB_NAME: &str = "foo[1].txt";
     const COLLIDING_NAME: &str = "foo1.txt";
 
@@ -2001,7 +1985,7 @@ mod pathspec_is_literal {
     fn discard_file_leaves_a_glob_matched_sibling_alone() {
         let ctx = context_with_colliding_names();
 
-        discard_file_inner(ctx.path(), GLOB_NAME, ctx.state_map()).unwrap();
+        staging::discard_paths(&ctx.repo(), &[GLOB_NAME]).unwrap();
 
         assert_eq!(
             read(&ctx, COLLIDING_NAME),

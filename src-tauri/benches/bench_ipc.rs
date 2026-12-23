@@ -229,8 +229,10 @@ fn bench_startup_sequence(c: &mut Criterion) {
                     let _ = serde_json::to_string(&refs).unwrap();
 
                     // 4. Get status (populates staging panel)
-                    let status =
-                        trunk_lib::commands::staging::get_status_inner(path, smap).unwrap();
+                    let status = trunk_lib::commands::staging::WorkingTreeStatus::read(
+                        &git2::Repository::open(path).unwrap(),
+                    )
+                    .unwrap();
                     let _ = serde_json::to_string(&status).unwrap();
                 });
             },

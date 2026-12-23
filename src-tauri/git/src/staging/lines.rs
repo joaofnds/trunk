@@ -1,3 +1,7 @@
+mod outcome;
+
+pub use outcome::LineActionOutcome;
+
 use git2::{ApplyLocation, Delta, Diff, DiffDelta, ErrorCode, Index, Patch, Repository};
 
 use super::discard;
@@ -9,6 +13,7 @@ use crate::error::{Code, TrunkError};
 use crate::git_path::git_path;
 use crate::patch::{Direction, partial_patch_text};
 use crate::repository::display_git_path;
+use crate::write_gate;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LineSelection<'a> {
@@ -31,11 +36,14 @@ pub fn stage_lines(
     is_shown: impl Fn(&Hunk) -> bool,
     selection: LineSelection<'_>,
     options: &DiffRequestOptions,
-) -> Result<(), TrunkError> {
-    let patch = unstaged_patch(repo, file_path, options)?;
-    let selection = selected_patch(file_path, &patch, is_shown, selection, Direction::Apply)?;
+) -> Result<LineActionOutcome, TrunkError> {
+    write_gate::hold(repo, |repo| {
+        let patch = unstaged_patch(repo, file_path, options)?;
+        let selection = selected_patch(file_path, &patch, is_shown, selection, Direction::Apply)?;
+        apply_to_index(repo, selection.as_ref())?;
 
-    apply_to_index(repo, selection.as_ref())
+        LineActionOutcome::unstaged(repo, file_path)
+    })
 }
 
 /// Unstages the selection in the hunk `is_shown` picks out of the file's staged diff.
@@ -49,11 +57,14 @@ pub fn unstage_lines(
     is_shown: impl Fn(&Hunk) -> bool,
     selection: LineSelection<'_>,
     options: &DiffRequestOptions,
-) -> Result<(), TrunkError> {
-    let patch = staged_patch(repo, file_path, options)?;
-    let selection = selected_patch(file_path, &patch, is_shown, selection, Direction::Revert)?;
+) -> Result<LineActionOutcome, TrunkError> {
+    write_gate::hold(repo, |repo| {
+        let patch = staged_patch(repo, file_path, options)?;
+        let selection = selected_patch(file_path, &patch, is_shown, selection, Direction::Revert)?;
+        apply_to_index(repo, selection.as_ref())?;
 
-    apply_to_index(repo, selection.as_ref())
+        LineActionOutcome::staged(repo, file_path)
+    })
 }
 
 /// Discards the selection in the hunk `is_shown` picks out of the file's unstaged diff.
@@ -62,6 +73,20 @@ pub fn unstage_lines(
 ///
 /// As `stage_lines`.
 pub fn discard_lines(
+    repo: &Repository,
+    file_path: &[u8],
+    is_shown: impl Fn(&Hunk) -> bool,
+    selection: LineSelection<'_>,
+    options: &DiffRequestOptions,
+) -> Result<LineActionOutcome, TrunkError> {
+    write_gate::hold(repo, |repo| {
+        discard_from_working_tree(repo, file_path, is_shown, selection, options)?;
+
+        LineActionOutcome::unstaged(repo, file_path)
+    })
+}
+
+fn discard_from_working_tree(
     repo: &Repository,
     file_path: &[u8],
     is_shown: impl Fn(&Hunk) -> bool,

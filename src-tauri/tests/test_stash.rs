@@ -117,8 +117,7 @@ fn stash_save_takes_only_staged_changes_and_preserves_other_unstaged_files() {
     ctx.assert_file_unstaged("unstaged.txt");
 
     // Index is clean
-    let status =
-        trunk_lib::commands::staging::get_status_inner(ctx.path(), ctx.state_map()).unwrap();
+    let status = trunk_lib::commands::staging::WorkingTreeStatus::read(&ctx.repo()).unwrap();
     assert!(status.staged.is_empty());
 }
 

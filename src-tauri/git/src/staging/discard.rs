@@ -8,11 +8,13 @@ mod directories;
 mod entry;
 #[cfg(target_os = "macos")]
 mod macos;
+mod paths;
 mod same_file;
 
-pub use batch::{DiscardBatch, EmptyParent};
+use batch::{DiscardBatch, EmptyParent};
 pub(super) use directories::working_tree;
 pub(super) use entry::Entry;
+pub use paths::{discard_all, discard_paths};
 
 use std::io;
 use std::path::Path;

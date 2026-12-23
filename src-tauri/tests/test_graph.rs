@@ -654,17 +654,15 @@ fn stash_branches_right_when_only_staged() {
     );
 }
 
-/// Invariant 1: `graph::snapshot` and `get_dirty_counts_inner` must never disagree about whether
+/// Invariant 1: `graph::snapshot` and `DirtyCounts` must never disagree about whether
 /// the worktree is dirty — drift between them reproduces the stash/WIP collision intermittently.
 /// `graph::snapshot`'s reading is invisible in `GraphResult`, so the stash's column is the only
 /// observable that stands in for it.
 fn assert_readings_agree(dirty_the_tree: impl Fn(&TestContext)) {
-    use trunk_lib::commands::staging::get_dirty_counts_inner;
-
     let ctx = stash_on_tip_with_ignore_repo();
     dirty_the_tree(&ctx);
 
-    let counts = get_dirty_counts_inner(ctx.path(), ctx.state_map()).unwrap();
+    let counts = trunk_lib::commands::staging::DirtyCounts::read(&ctx.repo()).unwrap();
     let mut repo = ctx.repo();
     let result = snapshot(&mut repo, &RefVisibility::default())
         .map(|s| s.layout())

@@ -98,6 +98,6 @@ pub(super) fn two_alike_blocks(first: &str, second: &str) -> String {
     [block(first), "apart\n".repeat(10), block(second)].concat()
 }
 
-pub(super) fn code(result: Result<(), TrunkError>) -> Result<(), Code> {
-    result.map_err(|error| error.code)
+pub(super) fn code<T>(result: Result<T, TrunkError>) -> Result<(), Code> {
+    result.map(drop).map_err(|error| error.code)
 }

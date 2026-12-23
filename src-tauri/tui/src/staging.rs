@@ -102,25 +102,29 @@ impl From<TrunkError> for Refusal {
 /// Stages the hunk `shown` of the unstaged diff of the file at `path`, and nothing else
 /// of the file.
 fn stage_hunk(repo: &Repository, path: &RepoPath, shown: &Hunk) -> Result<(), Refusal> {
-    Ok(stage_lines(
+    stage_lines(
         repo,
         path.as_bytes(),
         |hunk| hunk.is_shown_as(shown),
         LineSelection::WholeHunk,
         &view_options(),
-    )?)
+    )?;
+
+    Ok(())
 }
 
 /// Unstages the hunk `shown` of the staged diff of the file at `path`, and nothing else
 /// of the file.
 fn unstage_hunk(repo: &Repository, path: &RepoPath, shown: &Hunk) -> Result<(), Refusal> {
-    Ok(unstage_lines(
+    unstage_lines(
         repo,
         path.as_bytes(),
         |hunk| hunk.is_shown_as(shown),
         LineSelection::WholeHunk,
         &view_options(),
-    )?)
+    )?;
+
+    Ok(())
 }
 
 #[cfg(test)]

@@ -9,19 +9,16 @@
 
 use trunk_git::graph::capture;
 use trunk_git::graph_input::{CapturedGraph, FixtureInput};
-use trunk_lib::state::OpenRepos;
 
 /// The count `RepoView.svelte` passes as `wipCount`. A bare repository has no worktree, so
-/// `get_dirty_counts_inner` fails `EBAREREPO` rather than returning zero.
+/// Counting them fails `EBAREREPO` rather than returning zero.
 fn wip_count(repo_path: &str) -> usize {
     let repo = git2::Repository::open(repo_path).expect("open repository");
     if repo.is_bare() {
         return 0;
     }
 
-    let state = OpenRepos::from_iter([(repo_path.to_owned(), std::path::PathBuf::from(repo_path))]);
-    let counts = trunk_lib::commands::staging::get_dirty_counts_inner(repo_path, &state)
-        .expect("count dirty files");
+    let counts = trunk_lib::commands::staging::DirtyCounts::read(&repo).expect("count dirty files");
 
     counts.staged + counts.unstaged + counts.conflicted
 }

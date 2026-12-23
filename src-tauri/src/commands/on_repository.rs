@@ -15,6 +15,23 @@ pub(crate) async fn blocking<T: Send + 'static>(
     activity.run_blocking(work).await
 }
 
+/// Runs `work` on the repository open as `path`.
+///
+/// # Errors
+///
+/// Returns `not_open` when `path` names no open repository, and whatever `work` returns.
+pub(crate) async fn run<T: Send + 'static>(
+    activity: &Activity,
+    state: &RepoState,
+    path: String,
+    work: impl FnOnce(&git2::Repository) -> Result<T, TrunkError> + Send + 'static,
+) -> Result<T, TrunkError> {
+    read(activity, state, move |open_repos| {
+        work(&open_repos.open(&path)?)
+    })
+    .await
+}
+
 /// Runs `work` against the repositories open now.
 pub(crate) async fn read<T: Send + 'static>(
     activity: &Activity,

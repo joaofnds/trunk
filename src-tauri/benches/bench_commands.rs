@@ -108,7 +108,7 @@ fn make_repo_with_unstaged_changes() -> BenchRepo {
     }
 }
 
-/// Create a fresh repo with an unstaged hunk for `stage_hunk_inner` (mutating operation).
+/// Create a fresh repo with an unstaged hunk for `stage_hunk` (mutating operation).
 /// Returns (dir, `path_string`, `state_map`) -- dir must live until the iteration ends.
 fn make_repo_for_stage_hunk() -> (tempfile::TempDir, String, OpenRepos) {
     let (dir, repo) = support::init_repo_on_main();
@@ -195,12 +195,13 @@ fn bench_diff_unstaged(c: &mut Criterion) {
 fn bench_get_status(c: &mut Criterion) {
     // Reuse REPO_UNSTAGED -- get_status reads but doesn't mutate
     let bench_repo = REPO_UNSTAGED.get_or_init(make_repo_with_unstaged_changes);
-    let path = bench_repo.path.display().to_string();
-    let state_map = OpenRepos::from_iter([(path.clone(), bench_repo.path.clone())]);
 
     c.bench_function("get_status_inner", |b| {
         b.iter(|| {
-            trunk_lib::commands::staging::get_status_inner(&path, &state_map).unwrap();
+            trunk_lib::commands::staging::WorkingTreeStatus::read(
+                &git2::Repository::open(&bench_repo.path).unwrap(),
+            )
+            .unwrap();
         });
     });
 }
@@ -210,12 +211,12 @@ fn bench_stage_hunk(c: &mut Criterion) {
     c.bench_function("stage_hunk_inner", |b| {
         b.iter_batched_ref(
             make_repo_for_stage_hunk,
-            |(_, path, state_map)| {
-                trunk_lib::commands::staging::stage_hunk_inner(
-                    path,
-                    "README.md",
-                    &shown,
-                    state_map,
+            |(_, path, _)| {
+                trunk_git::staging::stage_lines(
+                    &git2::Repository::open(path).unwrap(),
+                    b"README.md",
+                    |hunk| shown.matches(hunk),
+                    trunk_git::staging::LineSelection::WholeHunk,
                     &trunk_git::diff::DiffRequestOptions::default(),
                 )
                 .unwrap();

@@ -1,9 +1,12 @@
-//! Moving a file's changes between the working tree and the index.
+//! Moving a file's changes between the working tree and the index. Each change holds its
+//! repository, so two of them running at once do not lose one another's work.
 
 mod discard;
 mod lines;
 mod paths;
+mod stage_all;
 
-pub use discard::{DiscardBatch, EmptyParent};
-pub use lines::{LineSelection, discard_lines, stage_lines, unstage_lines};
-pub use paths::{ensure_no_conflicts, stage_paths, unstage_all, unstage_paths};
+pub use discard::{discard_all, discard_paths};
+pub use lines::{LineActionOutcome, LineSelection, discard_lines, stage_lines, unstage_lines};
+pub use paths::{stage_paths, unstage_all, unstage_paths};
+pub use stage_all::stage_all;

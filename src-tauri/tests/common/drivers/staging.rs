@@ -1,27 +1,26 @@
 use crate::common::context::TestContext;
 use trunk_git::diff::DiffRequestOptions;
 use trunk_git::error::TrunkError;
-use trunk_git::staging::LineSelection;
+use trunk_git::staging::{self, LineActionOutcome, LineSelection};
 use trunk_lib::commands::staging::WorkingTreeStatus;
-use trunk_lib::commands::staging::{self, LineActionOutcome};
 use trunk_lib::file_diff::FileDiff;
 use trunk_lib::shown_hunk::ShownHunk;
 
 impl TestContext {
     pub fn get_status(&self) -> Result<WorkingTreeStatus, TrunkError> {
-        staging::get_status_inner(self.path(), self.state_map())
+        WorkingTreeStatus::read(&self.repo())
     }
 
     pub fn stage_file(&self, file_path: &str) -> Result<(), TrunkError> {
-        staging::stage_file_inner(self.path(), file_path, self.state_map())
+        staging::stage_paths(&self.repo(), &[file_path])
     }
 
     pub fn unstage_file(&self, file_path: &str) -> Result<(), TrunkError> {
-        staging::unstage_file_inner(self.path(), file_path, self.state_map())
+        staging::unstage_paths(&self.repo(), &[file_path])
     }
 
     pub fn discard_file(&self, file_path: &str) -> Result<(), TrunkError> {
-        staging::discard_file_inner(self.path(), file_path, self.state_map())
+        staging::discard_paths(&self.repo(), &[file_path])
     }
 
     pub fn discard_files(&self, file_paths: &[&str]) -> Result<(), TrunkError> {
@@ -29,7 +28,7 @@ impl TestContext {
             .iter()
             .map(std::string::ToString::to_string)
             .collect();
-        staging::discard_files_inner(self.path(), &paths, self.state_map())
+        staging::discard_paths(&self.repo(), &paths)
     }
 
     /// Discard every unstaged change, as the panel does once the user confirms the list
@@ -42,11 +41,11 @@ impl TestContext {
     /// Discard the unstaged changes the user confirmed, whatever else changed since
     pub fn discard_all_of(&self, confirmed: &[&str]) -> Result<(), TrunkError> {
         let paths: Vec<String> = confirmed.iter().map(|path| (*path).to_owned()).collect();
-        staging::discard_all_inner(self.path(), &paths, self.state_map())
+        staging::discard_all(&self.repo(), &paths)
     }
 
     pub fn stage_all(&self) -> Result<(), TrunkError> {
-        staging::stage_all_inner(self.path(), self.state_map())
+        staging::stage_all(&self.repo())
     }
 
     /// The hunk at `hunk_index` of the file's unstaged diff, as the view shows it now.
@@ -98,7 +97,13 @@ impl TestContext {
         options: &DiffRequestOptions,
     ) -> Result<LineActionOutcome, TrunkError> {
         let shown = self.shown_unstaged_hunk_with_options(file_path, hunk_index, options);
-        staging::stage_hunk_inner(self.path(), file_path, &shown, self.state_map(), options)
+        staging::stage_lines(
+            &self.repo(),
+            file_path.as_bytes(),
+            |hunk| shown.matches(hunk),
+            LineSelection::WholeHunk,
+            options,
+        )
     }
 
     pub fn stage_shown_hunk(
@@ -106,11 +111,11 @@ impl TestContext {
         file_path: &str,
         shown: &ShownHunk,
     ) -> Result<LineActionOutcome, TrunkError> {
-        staging::stage_hunk_inner(
-            self.path(),
-            file_path,
-            shown,
-            self.state_map(),
+        staging::stage_lines(
+            &self.repo(),
+            file_path.as_bytes(),
+            |hunk| shown.matches(hunk),
+            LineSelection::WholeHunk,
             &DiffRequestOptions::default(),
         )
     }
@@ -130,7 +135,13 @@ impl TestContext {
         options: &DiffRequestOptions,
     ) -> Result<LineActionOutcome, TrunkError> {
         let shown = self.shown_staged_hunk_with_options(file_path, hunk_index, options);
-        staging::unstage_hunk_inner(self.path(), file_path, &shown, self.state_map(), options)
+        staging::unstage_lines(
+            &self.repo(),
+            file_path.as_bytes(),
+            |hunk| shown.matches(hunk),
+            LineSelection::WholeHunk,
+            options,
+        )
     }
 
     pub fn unstage_shown_hunk(
@@ -138,11 +149,11 @@ impl TestContext {
         file_path: &str,
         shown: &ShownHunk,
     ) -> Result<LineActionOutcome, TrunkError> {
-        staging::unstage_hunk_inner(
-            self.path(),
-            file_path,
-            shown,
-            self.state_map(),
+        staging::unstage_lines(
+            &self.repo(),
+            file_path.as_bytes(),
+            |hunk| shown.matches(hunk),
+            LineSelection::WholeHunk,
             &DiffRequestOptions::default(),
         )
     }
@@ -162,7 +173,13 @@ impl TestContext {
         options: &DiffRequestOptions,
     ) -> Result<LineActionOutcome, TrunkError> {
         let shown = self.shown_unstaged_hunk_with_options(file_path, hunk_index, options);
-        staging::discard_hunk_inner(self.path(), file_path, &shown, self.state_map(), options)
+        staging::discard_lines(
+            &self.repo(),
+            file_path.as_bytes(),
+            |hunk| shown.matches(hunk),
+            LineSelection::WholeHunk,
+            options,
+        )
     }
 
     pub fn discard_shown_hunk(
@@ -170,11 +187,11 @@ impl TestContext {
         file_path: &str,
         shown: &ShownHunk,
     ) -> Result<LineActionOutcome, TrunkError> {
-        staging::discard_hunk_inner(
-            self.path(),
-            file_path,
-            shown,
-            self.state_map(),
+        staging::discard_lines(
+            &self.repo(),
+            file_path.as_bytes(),
+            |hunk| shown.matches(hunk),
+            LineSelection::WholeHunk,
             &DiffRequestOptions::default(),
         )
     }
@@ -194,7 +211,7 @@ impl TestContext {
     }
 
     pub fn unstage_all(&self) -> Result<(), TrunkError> {
-        staging::unstage_all_inner(self.path(), self.state_map())
+        staging::unstage_all(&self.repo())
     }
 
     pub fn stage_lines(
@@ -219,12 +236,11 @@ impl TestContext {
         options: &DiffRequestOptions,
     ) -> Result<LineActionOutcome, TrunkError> {
         let shown = self.shown_unstaged_hunk_with_options(file_path, hunk_index, options);
-        staging::stage_lines_inner(
-            self.path(),
-            file_path,
-            &shown,
+        staging::stage_lines(
+            &self.repo(),
+            file_path.as_bytes(),
+            |hunk| shown.matches(hunk),
             LineSelection::Lines(line_indices),
-            self.state_map(),
             options,
         )
     }
@@ -235,12 +251,11 @@ impl TestContext {
         shown: &ShownHunk,
         line_indices: &[u32],
     ) -> Result<LineActionOutcome, TrunkError> {
-        staging::stage_lines_inner(
-            self.path(),
-            file_path,
-            shown,
+        staging::stage_lines(
+            &self.repo(),
+            file_path.as_bytes(),
+            |hunk| shown.matches(hunk),
             LineSelection::Lines(line_indices),
-            self.state_map(),
             &DiffRequestOptions::default(),
         )
     }
@@ -267,12 +282,11 @@ impl TestContext {
         options: &DiffRequestOptions,
     ) -> Result<LineActionOutcome, TrunkError> {
         let shown = self.shown_staged_hunk_with_options(file_path, hunk_index, options);
-        staging::unstage_lines_inner(
-            self.path(),
-            file_path,
-            &shown,
+        staging::unstage_lines(
+            &self.repo(),
+            file_path.as_bytes(),
+            |hunk| shown.matches(hunk),
             LineSelection::Lines(line_indices),
-            self.state_map(),
             options,
         )
     }
@@ -299,12 +313,11 @@ impl TestContext {
         options: &DiffRequestOptions,
     ) -> Result<LineActionOutcome, TrunkError> {
         let shown = self.shown_unstaged_hunk_with_options(file_path, hunk_index, options);
-        staging::discard_lines_inner(
-            self.path(),
-            file_path,
-            &shown,
+        staging::discard_lines(
+            &self.repo(),
+            file_path.as_bytes(),
+            |hunk| shown.matches(hunk),
             LineSelection::Lines(line_indices),
-            self.state_map(),
             options,
         )
     }
@@ -314,7 +327,7 @@ impl TestContext {
             .iter()
             .map(std::string::ToString::to_string)
             .collect();
-        staging::stage_files_inner(self.path(), &paths, self.state_map())
+        staging::stage_paths(&self.repo(), &paths)
     }
 
     pub fn unstage_files(&self, file_paths: &[&str]) -> Result<(), TrunkError> {
@@ -322,7 +335,7 @@ impl TestContext {
             .iter()
             .map(std::string::ToString::to_string)
             .collect();
-        staging::unstage_files_inner(self.path(), &paths, self.state_map())
+        staging::unstage_paths(&self.repo(), &paths)
     }
 
     /// The text a path holds in the index, as staging left it.

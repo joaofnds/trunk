@@ -2,8 +2,8 @@ use crate::common::context::TestContext;
 
 impl TestContext {
     pub fn assert_file_staged(&self, file: &str) {
-        let status = trunk_lib::commands::staging::get_status_inner(self.path(), self.state_map())
-            .expect("get_status_inner failed");
+        let status = trunk_lib::commands::staging::WorkingTreeStatus::read(&self.repo())
+            .expect("reading the status failed");
         assert!(
             status.staged.iter().any(|f| f.path == file),
             "expected '{}' to be staged, but staged files are: {:?}",
@@ -13,8 +13,8 @@ impl TestContext {
     }
 
     pub fn assert_file_unstaged(&self, file: &str) {
-        let status = trunk_lib::commands::staging::get_status_inner(self.path(), self.state_map())
-            .expect("get_status_inner failed");
+        let status = trunk_lib::commands::staging::WorkingTreeStatus::read(&self.repo())
+            .expect("reading the status failed");
         assert!(
             status.unstaged.iter().any(|f| f.path == file),
             "expected '{}' to be unstaged, but unstaged files are: {:?}",
@@ -24,8 +24,8 @@ impl TestContext {
     }
 
     pub fn assert_status_clean(&self) {
-        let status = trunk_lib::commands::staging::get_status_inner(self.path(), self.state_map())
-            .expect("get_status_inner failed");
+        let status = trunk_lib::commands::staging::WorkingTreeStatus::read(&self.repo())
+            .expect("reading the status failed");
         assert!(
             status.staged.is_empty(),
             "expected no staged files, got: {:?}",
