@@ -116,7 +116,7 @@ describe("composer operation lifetime", () => {
 
 	function props(session = new ReviewComposerSession()) {
 		return {
-			captured: { anchor, cachedExcerpt: "+a" },
+			captured: { anchor, cachedExcerpt: "+a", wholeFile: false },
 			repoPath: "/repo",
 			composerSession: session,
 			onclose: () => session.close(),

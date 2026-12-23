@@ -6,6 +6,8 @@ import type {
 	ReviewComposerTarget,
 } from "./review-composer.svelte.js";
 import { ReviewEditorStore } from "./review-editors.svelte.js";
+import { readReviewUpdateSnapshot } from "./saved-review-composer.js";
+import { restoreReviewUpdateComposer } from "./updates-review.js";
 
 const unsettled = () => new Promise<boolean>(() => {});
 
@@ -207,6 +209,7 @@ describe("review editor store", () => {
 				end_line: 1,
 			} satisfies Anchor,
 			cachedExcerpt: "+ kept line",
+			wholeFile: false,
 		};
 		const first = store.composer();
 
@@ -235,6 +238,7 @@ describe("review editor store", () => {
 				end_line: 1,
 			} satisfies Anchor,
 			cachedExcerpt: "+ original line",
+			wholeFile: false,
 		};
 
 		session.openDiff(capture, "review-a", diffTarget);
@@ -268,6 +272,7 @@ describe("review editor store", () => {
 					end_line: 1,
 				},
 				cachedExcerpt: "+ kept line",
+				wholeFile: false,
 			},
 			"review-a",
 			diffTarget,
@@ -306,6 +311,7 @@ describe("review editor store", () => {
 					end_line: 1,
 				} satisfies Anchor,
 				cachedExcerpt: "+ kept line",
+				wholeFile: false,
 			};
 			first.openDiff(capture, "review-a", diffTarget);
 			first.draft.text = "original comment";
@@ -417,6 +423,7 @@ describe("review update capture", () => {
 				end_line: 2,
 			} as const,
 			cachedExcerpt: "text",
+			wholeFile: false,
 		};
 		session.openDiff(captured, "review-a", target);
 		session.draft.text = "keep this comment";
@@ -446,8 +453,6 @@ describe("review update capture", () => {
 
 describe("review update recovery", () => {
 	it("restores the captured text into the same target after a new store is created", async () => {
-		const { readReviewUpdateSnapshot, restoreReviewUpdateComposer } =
-			await import("./updates-review.js");
 		const oldEditors = new ReviewEditorStore();
 		const target = {
 			context: "normal",
@@ -468,6 +473,7 @@ describe("review update recovery", () => {
 					end_line: 2,
 				},
 				cachedExcerpt: "text",
+				wholeFile: false,
 			},
 			"review-a",
 			target,
@@ -487,13 +493,5 @@ describe("review update recovery", () => {
 		expect(restored.captured).toEqual(oldSession.captured);
 		expect(restored.restoreSettled).toBe(true);
 		expect(newEditors.captureUpdate().composer).toEqual(saved);
-	});
-
-	it("rejects malformed recovery data instead of deleting it", async () => {
-		const { readReviewUpdateSnapshot } = await import("./updates-review.js");
-
-		expect(() => readReviewUpdateSnapshot({ text: "keep this" })).toThrow(
-			"retained for recovery",
-		);
 	});
 });

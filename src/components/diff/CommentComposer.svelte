@@ -68,7 +68,7 @@ let {
 
 const draft = $derived(composerSession.draft);
 const submitting = $derived(composerSession.submitting);
-const wholeFile = $derived(captured.wholeFile === true);
+const wholeFile = $derived(captured.wholeFile);
 
 $effect(() => {
 	const session = composerSession;
@@ -207,7 +207,7 @@ registerUpdateBlocker(() =>
 >
 	{#snippet heading()}
 		<MessageSquare size={12} class="shrink-0 text-accent" aria-hidden="true" />
-		{#if captured.wholeFile}
+		{#if wholeFile}
 			<span
 				title="Lines {captured.anchor.start_line}-{captured.anchor.end_line}"
 				>Comment on this file</span

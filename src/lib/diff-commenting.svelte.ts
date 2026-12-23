@@ -169,7 +169,7 @@ export class DiffCommenting {
 	/** Whether a shift-press on a line stretches the open comment to it. */
 	get stretches(): boolean {
 		return this.mode === "full-file"
-			? !this.captured?.wholeFile
+			? this.captured?.wholeFile !== true
 			: this.#followsSelection;
 	}
 
@@ -188,7 +188,7 @@ export class DiffCommenting {
 	get place(): ComposerPlace | null {
 		if (!this.captured) return null;
 
-		const { anchor, wholeFile = false } = this.captured;
+		const { anchor, wholeFile } = this.captured;
 		return {
 			path: anchor.file_path,
 			side: anchor.side,
@@ -225,7 +225,7 @@ export class DiffCommenting {
 
 		await this.#replace((session, reviewId, target) =>
 			session.openDiff(
-				buildDiffAnchor("", file, hunkIndex, lines),
+				{ ...buildDiffAnchor("", file, hunkIndex, lines), wholeFile: false },
 				reviewId,
 				target,
 			),
@@ -287,7 +287,10 @@ export class DiffCommenting {
 		);
 		selection.replace(range);
 		this.session.openDiff(
-			buildDiffAnchor("", file, place.hunkIndex, range),
+			{
+				...buildDiffAnchor("", file, place.hunkIndex, range),
+				wholeFile: false,
+			},
 			this.view.reviewId(),
 			this.#target,
 		);
@@ -309,7 +312,7 @@ export class DiffCommenting {
 
 		this.session.openFullFile(
 			path,
-			buildFullFileAnchor(this.commitOid, file, lines),
+			{ ...buildFullFileAnchor(this.commitOid, file, lines), wholeFile: false },
 			this.view.reviewId(),
 			this.#target,
 		);

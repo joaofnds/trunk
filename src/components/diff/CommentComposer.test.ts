@@ -71,7 +71,10 @@ const modifiedFile: FileDiff = {
 };
 
 function onLines(...lines: number[]) {
-	return buildDiffAnchor("abc123", modifiedFile, 0, new Set(lines));
+	return {
+		...buildDiffAnchor("abc123", modifiedFile, 0, new Set(lines)),
+		wholeFile: false,
+	};
 }
 
 let host: RepositoryReadHost;
@@ -766,6 +769,7 @@ describe("CommentComposer", () => {
 				captured: {
 					anchor: capturedAnchor,
 					cachedExcerpt: "line forty\nline forty-one\nline forty-two",
+					wholeFile: false,
 				},
 				repoPath: "/repo",
 				composerSession: new ReviewComposerSession(),
@@ -791,6 +795,7 @@ describe("CommentComposer", () => {
 				captured: {
 					anchor: capturedAnchor,
 					cachedExcerpt: "line forty\nline forty-one\nline forty-two",
+					wholeFile: false,
 				},
 				repoPath: "/repo",
 				composerSession: new ReviewComposerSession(),
@@ -868,7 +873,11 @@ describe("CommentComposer", () => {
 
 		it("sends a comment on lines as about those lines", async () => {
 			await submitComment({
-				captured: { anchor: fileAnchor, cachedExcerpt: "a\nb\nc" },
+				captured: {
+					anchor: fileAnchor,
+					cachedExcerpt: "a\nb\nc",
+					wholeFile: false,
+				},
 			});
 
 			expect(host.sent("add_thread")[0]).toMatchObject({ wholeFile: false });
@@ -901,6 +910,7 @@ describe("CommentComposer", () => {
 				captured: {
 					anchor: capturedAnchor,
 					cachedExcerpt: "line forty",
+					wholeFile: false,
 				},
 				repoPath: "/repo",
 				composerSession: new ReviewComposerSession(),

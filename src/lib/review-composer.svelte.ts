@@ -56,7 +56,7 @@ export interface ReviewComposerCapture {
 	readonly anchor: Anchor;
 	readonly cachedExcerpt: string;
 	/** Opened on the whole file (Comment File) rather than on chosen lines. */
-	readonly wholeFile?: boolean;
+	readonly wholeFile: boolean;
 }
 
 /** Whether a saved draft was written about the captured lines. */
@@ -65,7 +65,7 @@ export function isDraftOn(
 	captured: ReviewComposerCapture,
 ): boolean {
 	return (
-		whole_file === (captured.wholeFile === true) &&
+		whole_file === captured.wholeFile &&
 		anchor?.commit_oid === captured.anchor.commit_oid &&
 		anchor.file_path === captured.anchor.file_path &&
 		anchor.source === captured.anchor.source &&
