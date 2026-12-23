@@ -15,10 +15,7 @@
 //!
 //! This module is independent of Tauri, `RepoState`, and IPC. Its generic
 //! working-tree reader uses `std::fs`; current-file reads use capability-based
-//! directory handles so no path component is followed as a link. The adapter
-//! half — resolving a repo path out of the open-repo map, decoding
-//! `trunk-asset://` URLs, and the `#[tauri::command]` wrapper — lives in
-//! `commands/markdown.rs`.
+//! directory handles so no path component is followed as a link.
 
 mod resolution_file;
 mod rev_spec;
@@ -131,11 +128,7 @@ fn read_tree_blob(
     Ok(blob.content().to_vec())
 }
 
-/// The one-file-at-three-revs fixture.
-///
-/// Lives here because it is a blob-reading fixture. The app's `commands/markdown.rs`
-/// renderer tests share it through the `test-util` feature rather than keeping a
-/// second copy in step with this one.
+/// A repository whose one file reads differently in each place it can be read from.
 #[cfg(any(test, feature = "test-util"))]
 pub mod test_repo;
 

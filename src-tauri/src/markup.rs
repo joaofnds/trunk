@@ -31,22 +31,18 @@ const SYN_CLASSES: &[&str] = &[
     "syn-property",
 ];
 
-/// The tint classes the table/list post-pass injects onto `<tr>`/`<li>` inside a
-/// changed container fragment. Block-level tints live on the window's wrapper,
-/// outside the markup (grill §D4). Mirrors Source: a modified leaf is
-/// removed-on-before and added-on-after, no third state.
+/// The classes that tint a whole `<tr>` or `<li>` of a changed table or list. The tint of a
+/// whole block lives on the window's wrapper, outside the markup. An edited row or item is
+/// removed on the before side and added on the after side, as an edited line of source is.
 pub const MD_TINT_CLASSES: &[&str] = &["md-added", "md-removed"];
 
-/// The word-level diff classes the `html_token_merge` emission injects onto
-/// `<del>`/`<ins>`. Ammonia keeps `del` and `ins` by default but strips their class
-/// unless it is one of these. Keyed strictly on these classes, never on a bare
-/// `<del>`/`<ins>`, so an author's `~~strikethrough~~` is never tinted (invariant §5).
+/// The classes of the `<del>` and `<ins>` that mark changed words. The sanitizer strips any
+/// other class from the two, and the window tints by class, so text the author struck
+/// through is never tinted.
 pub const MD_WORD_CLASSES: &[&str] = &["md-word-delete", "md-word-add"];
 
-/// The class of the note a fold leaves in each gap, on a `<li>` or a `<tr>` depending on the container. Its
-/// text is not real content: `visible()` must not count it, or a fold that
-/// dropped every leaf and left only its own note would slip past the
-/// fold-emptied-a-block gate.
+/// The class of the note a fold leaves in each gap, a `<li>` or a `<tr>`. What the reader
+/// sees of a fragment is counted without it.
 pub const FOLD_NOTE_CLASS: &str = "rendered-fold-note";
 
 /// Rendered HTML, as the window is handed it: sanitized to what Trunk renders, and
