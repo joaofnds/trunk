@@ -62,7 +62,7 @@
 		"src-tauri/src/drive.rs": 4,
 		"src-tauri/src/machines/deadline.rs": 2,
 		"src-tauri/src/serve/last_exit.rs": 1,
-		"src-tauri/src/serve.rs": 3,
+		"src-tauri/src/serve/session.rs": 3,
 		"src-tauri/src/serve/refusals.rs": 1,
 		"src-tauri/src/watcher/repo_watcher.rs": 1,
 		"src-tauri/src/word_spans.rs": 7
