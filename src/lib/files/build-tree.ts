@@ -5,6 +5,8 @@ import { decodeGitName, filePathText, splitFilePath } from "./file-path.js";
 import { fileKey, pathKey } from "./file-status.js";
 import type { FilteredFile } from "./path-filter.js";
 
+const SLASH = 47;
+
 export interface DirectoryNode {
 	type: "directory";
 	name: string; // Display name, may be compressed ("src/lib")
@@ -40,56 +42,119 @@ function directoryMatches(file: FilteredFile, directory: string) {
  *  first matching descendant. Unfiltered trees use the normal alphabetical
  *  directory-first order. */
 export function buildTree(files: FilteredFile[]): TreeNode[] {
-	const roots: TreeNode[] = [];
-	const directories = new Map<string, DirectoryNode>();
-	const matched = new Map<DirectoryNode, Set<number>>();
+	const directories = new Directories();
+	for (const file of files) directories.insert(file);
 
-	for (const file of files) {
+	finishTree(
+		directories.roots,
+		files[0]?.match !== undefined,
+		directories.matched,
+	);
+	return directories.roots;
+}
+
+/** The directories of a tree still being built, each found again by its path. */
+class Directories {
+	readonly roots: TreeNode[] = [];
+	/** Where in its own name, or the slash after it, each directory was
+	 *  matched. */
+	readonly matched = new Map<DirectoryNode, Set<number>>();
+	readonly #byPath = new Map<string, DirectoryNode>();
+	/** The directories above every file in a directory, outermost first. */
+	readonly #above = new Map<string, DirectoryNode[]>();
+
+	insert(file: FilteredFile): void {
 		const { directory, name } = splitFilePath(
 			filePathText(file.path, file.path_bytes),
 		);
-		const segments = directory ? directory.split("/") : [];
-		const rawSegments = file.path_bytes ? file.path.split("/") : segments;
+		const above = this.#directoriesAbove(file, directory);
 		const positions = directoryMatches(file, directory);
-		let labelStart = 0;
-		let children = roots;
-		let byteStart = 0;
-		let cursor = 0;
-		let prefix = "";
-		for (const [index, label] of segments.entries()) {
-			const segment = rawSegments[index];
-			prefix = prefix ? `${prefix}/${segment}` : segment;
-			let key = prefix;
-			if (file.path_bytes) {
-				const end = file.path_bytes.indexOf(47, byteStart);
-				const rawPrefix = file.path_bytes.slice(0, end);
-				key = decodeGitName(rawPrefix) ?? pathKey(prefix, rawPrefix);
-				byteStart = end + 1;
-			}
+		if (positions) this.#match(above, positions);
 
-			let node = directories.get(key);
-			if (!node) {
-				node = { type: "directory", name: label, path: key, children: [] };
-				directories.set(key, node);
-				children.push(node);
-			}
-			children = node.children;
-
-			const labelEnd = labelStart + label.length;
-			if (positions && positions[cursor] <= labelEnd) {
-				const hits = matched.get(node) ?? new Set<number>();
-				while (positions[cursor] <= labelEnd) {
-					hits.add(positions[cursor++] - labelStart);
-				}
-				matched.set(node, hits);
-			}
-			labelStart = labelEnd + 1;
-		}
-		children.push({ type: "file", name, path: fileKey(file), file });
+		const siblings = above.at(-1)?.children ?? this.roots;
+		siblings.push({ type: "file", name, path: fileKey(file), file });
 	}
 
-	finishTree(roots, files[0]?.match !== undefined, matched);
-	return roots;
+	#directoriesAbove(file: FilteredFile, directory: string): DirectoryNode[] {
+		const labels = directory ? directory.split("/") : [];
+		if (file.path_bytes)
+			return this.#chain(
+				labels,
+				rawDirectoryPaths(file.path, file.path_bytes, labels.length),
+			);
+
+		const known = this.#above.get(directory);
+		if (known) return known;
+
+		const above = this.#chain(labels, directoryPaths(labels));
+		this.#above.set(directory, above);
+		return above;
+	}
+
+	#chain(labels: string[], paths: string[]): DirectoryNode[] {
+		let siblings = this.roots;
+		return labels.map((label, index) => {
+			const node = this.#directory(paths[index], label, siblings);
+			siblings = node.children;
+			return node;
+		});
+	}
+
+	/** The directory at `path`, added to `siblings` when this is the first file
+	 *  under it. */
+	#directory(path: string, name: string, siblings: TreeNode[]): DirectoryNode {
+		const known = this.#byPath.get(path);
+		if (known) return known;
+
+		const node: DirectoryNode = { type: "directory", name, path, children: [] };
+		this.#byPath.set(path, node);
+		siblings.push(node);
+		return node;
+	}
+
+	/** Keeps on each directory of `above` the `positions` that fall on its name,
+	 *  out of those matched in all their names joined by slashes. */
+	#match(above: DirectoryNode[], positions: readonly number[]): void {
+		let start = 0;
+		for (const node of above) {
+			const end = start + node.name.length;
+			for (const position of positions) {
+				if (position < start || position > end) continue;
+
+				const hits = this.matched.get(node) ?? new Set<number>();
+				hits.add(position - start);
+				this.matched.set(node, hits);
+			}
+			start = end + 1;
+		}
+	}
+}
+
+/** The path of each directory `labels` leads through, outermost first. */
+function directoryPaths(labels: string[]): string[] {
+	let path = "";
+	return labels.map((label) => {
+		path = path ? `${path}/${label}` : label;
+		return path;
+	});
+}
+
+/** The same for a file whose path is not UTF-8, since two directories can read
+ *  alike and only their bytes tell them apart. */
+function rawDirectoryPaths(
+	path: string,
+	bytes: readonly number[],
+	count: number,
+): string[] {
+	const segments = path.split("/");
+	let byteEnd = -1;
+	return Array.from({ length: count }, (_, index) => {
+		byteEnd = bytes.indexOf(SLASH, byteEnd + 1);
+		const raw = bytes.slice(0, byteEnd);
+		return (
+			decodeGitName(raw) ?? pathKey(segments.slice(0, index + 1).join("/"), raw)
+		);
+	});
 }
 
 function finishTree(
