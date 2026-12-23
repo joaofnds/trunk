@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { runRemoteOp, whileRemoteRuns } from "./remote-op.js";
 import { createRemoteState } from "./remote-state.svelte.js";
@@ -129,17 +129,17 @@ describe("whileRemoteRuns", () => {
 
 	it("refuses a second operation while one runs, and keeps the first one marked", async () => {
 		const remoteState = createRemoteState();
-		const second = vi.fn(() => Promise.resolve());
+		let started = false;
 		let refusal: unknown;
 
 		await whileRemoteRuns(remoteState, "pull", async () => {
-			refusal = await whileRemoteRuns(remoteState, "push", second).catch(
-				(e: unknown) => e,
-			);
+			refusal = await whileRemoteRuns(remoteState, "push", async () => {
+				started = true;
+			}).catch((e: unknown) => e);
 			expect(remoteState).toMatchObject({ isRunning: true, lastOp: "pull" });
 		});
 
-		expect(second).not.toHaveBeenCalled();
+		expect(started).toBe(false);
 		expect(refusal).toMatchObject({ code: "op_in_progress" });
 	});
 });

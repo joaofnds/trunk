@@ -1,5 +1,4 @@
 import type { ComponentProps } from "svelte";
-import { vi } from "vitest";
 import type ReviewPanel from "../../components/ReviewPanel.svelte";
 import { ReviewEditorStore } from "../../lib/review-editors.svelte.js";
 import { ALL_THREADS } from "../../lib/review-filter.js";
@@ -38,12 +37,12 @@ export function reviewPanelProps(
 	return {
 		repoPath: "/repo",
 		session: createReviewSession(),
-		onJump: vi.fn(),
-		onJumpToCommit: vi.fn(),
-		oncommentonfile: vi.fn(),
-		onopenfile: vi.fn(),
+		onJump: () => {},
+		onJumpToCommit: () => {},
+		oncommentonfile: () => {},
+		onopenfile: () => {},
 		threadFilter: ALL_THREADS,
-		onthreadfilterchange: vi.fn(),
+		onthreadfilterchange: () => {},
 		editorNoteSessionFor: (reviewId, surface) =>
 			editors.note(reviewId, surface),
 		windowFocused: false,

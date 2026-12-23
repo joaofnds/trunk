@@ -1,9 +1,10 @@
 import { setImmediate } from "node:timers/promises";
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { runOnPlatform } from "../../__tests__/helpers/run-on-platform.js";
 import type { CommentAction } from "../../lib/review-composer.svelte.js";
 import CommentEditor from "./CommentEditor.svelte";
 
@@ -114,11 +115,7 @@ describe("CommentEditor", () => {
 
 	describe("off macOS", () => {
 		beforeEach(() => {
-			vi.spyOn(navigator, "platform", "get").mockReturnValue("Win32");
-		});
-
-		afterEach(() => {
-			vi.restoreAllMocks();
+			runOnPlatform("Win32");
 		});
 
 		it("wraps the selection on Ctrl+B", async () => {
@@ -133,11 +130,7 @@ describe("CommentEditor", () => {
 
 	describe("on macOS", () => {
 		beforeEach(() => {
-			vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
-		});
-
-		afterEach(() => {
-			vi.restoreAllMocks();
+			runOnPlatform("MacIntel");
 		});
 
 		it("submits on Ctrl+Enter", async () => {

@@ -1,67 +1,43 @@
-import { fireEvent, render, screen, within } from "@testing-library/svelte";
+import { fireEvent, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { reportWidthOf } from "../__tests__/helpers/fake-resize-observer.js";
 import {
 	restoreLayout,
 	setLayout,
 	stubLayout,
 } from "../__tests__/helpers/layout-stub.js";
-import type { TrackedFile } from "../lib/command-replies.js";
-import type { FinderPurpose } from "../lib/file-finder.js";
-import { FILE_LABEL_STYLE } from "../lib/file-label-style.svelte.js";
-import type { ReviewTally } from "../lib/types.js";
+import { scrollTo } from "../__tests__/helpers/scrolling-pane.js";
+import {
+	finderField,
+	finderList,
+	findFile,
+	pressInFinder,
+	resultLabels,
+	selectedResult,
+	showFileFinder,
+} from "../__tests__/helpers/shown-file-finder.js";
 import FileFinder from "./FileFinder.svelte";
 
-const FILES: TrackedFile[] = [
-	{ path: "src/alpha.ts", changed: false },
-	{ path: "src/beta.ts", changed: true },
-	{ path: "src/gamma.ts", changed: false },
-];
-
-const ROW_HEIGHT = 30;
-const VIEWPORT_HEIGHT = 120;
-const LARGE_LIST = Array.from({ length: 2000 }, (_, index) => ({
+const ROW = 30;
+const VIEWPORT = 120;
+const manyFiles = Array.from({ length: 2000 }, (_, index) => ({
 	path: `src/file-${String(index).padStart(4, "0")}.ts`,
 	changed: false,
 }));
 
-function open(
-	props: Partial<{
-		files: TrackedFile[];
-		commentTallies: Map<string, ReviewTally>;
-		purpose: FinderPurpose;
-	}> = {},
-) {
-	const onselect = vi.fn();
-	const onclose = vi.fn();
-	const result = render(FileFinder, {
-		props: { files: FILES, purpose: "comment", onselect, onclose, ...props },
+describe(FileFinder, () => {
+	beforeEach(() => {
+		stubLayout({
+			height: VIEWPORT,
+			measure: (el) =>
+				el.matches(".finder-row-probe") ? { height: ROW } : undefined,
+		});
 	});
-	return { ...result, onselect, onclose };
-}
+	afterEach(restoreLayout);
 
-beforeEach(() => {
-	stubLayout({
-		height: VIEWPORT_HEIGHT,
-		measure: (el) =>
-			el.matches(".finder-row-probe") ? { height: ROW_HEIGHT } : undefined,
-	});
-});
-
-afterEach(() => {
-	restoreLayout();
-	vi.unstubAllGlobals();
-});
-
-function rowLabels(): string[] {
-	return screen
-		.getAllByRole("option")
-		.map((el) => el.textContent?.trim() ?? "");
-}
-
-describe("FileFinder", () => {
 	it("opens as a modal named for assistive tech", () => {
-		open();
+		showFileFinder();
 
 		expect(
 			screen.getByRole("dialog", { name: "Comment on a file" }),
@@ -69,7 +45,7 @@ describe("FileFinder", () => {
 	});
 
 	it("names itself for the history it opens", () => {
-		open({ purpose: "history" });
+		showFileFinder({ purpose: "history" });
 
 		expect(
 			screen.getByRole("dialog", { name: "File history" }),
@@ -80,266 +56,241 @@ describe("FileFinder", () => {
 		);
 	});
 
-	it("closes when the dialog is cancelled", async () => {
-		const { onclose } = open();
+	it("keeps its field as the only tab stop", () => {
+		showFileFinder();
 
-		await fireEvent(screen.getByRole("dialog"), new Event("cancel"));
-
-		expect(onclose).toHaveBeenCalled();
-	});
-
-	it("names the comment count as an image for assistive tech", () => {
-		open({ commentTallies: new Map([["src/alpha.ts", { open: 2 }]]) });
-
+		expect(finderField()).toHaveProperty("tabIndex", 0);
+		expect(finderList()).toHaveProperty("tabIndex", -1);
 		expect(
-			screen.getByRole("img", { name: "2 review comments" }),
-		).toBeInTheDocument();
+			screen.getAllByRole("option").map((result) => result.tabIndex),
+		).toEqual([-1, -1, -1]);
 	});
 
-	it("names the visible thread states on a file with mixed comments", () => {
-		open({
-			commentTallies: new Map([["src/alpha.ts", { open: 2, addressed: 1 }]]),
+	describe("closing", () => {
+		it("closes when the dialog is cancelled", async () => {
+			const asked = showFileFinder();
+
+			await fireEvent(screen.getByRole("dialog"), new Event("cancel"));
+
+			expect(asked).toEqual(["close"]);
 		});
 
-		const row = screen.getByRole("option", {
-			name: "src/alpha.ts, 3 comments, 2 open and 1 addressed",
+		it("closes on Escape", async () => {
+			const asked = showFileFinder();
+
+			await pressInFinder("Escape");
+
+			expect(asked).toEqual(["close"]);
 		});
-		const badge = within(row).getByRole("img", {
-			name: "3 review comments, 2 open and 1 addressed",
+	});
+
+	describe("a result", () => {
+		it("names its file before its directory, the changed ones first", () => {
+			showFileFinder();
+
+			expect(resultLabels()).toEqual([
+				"beta.ts src",
+				"alpha.ts src",
+				"gamma.ts src",
+			]);
 		});
-		expect(within(badge).getByText("2")).toBeInTheDocument();
-		expect(within(badge).getByText("1")).toBeInTheDocument();
+
+		it("is named by its whole path with Full Path chosen", () => {
+			showFileFinder({}, "full-path");
+
+			expect(resultLabels()).toEqual([
+				"src/beta.ts",
+				"src/alpha.ts",
+				"src/gamma.ts",
+			]);
+		});
+
+		it("says when its file changed, so it is not told apart by order alone", () => {
+			showFileFinder();
+
+			expect(screen.getByLabelText("src/beta.ts, changed")).toBeInTheDocument();
+		});
+
+		it("counts its file's comments in an image named for assistive tech", () => {
+			showFileFinder({
+				commentTallies: new Map([["src/alpha.ts", { open: 2 }]]),
+			});
+
+			expect(
+				screen.getByRole("img", { name: "2 review comments" }),
+			).toBeInTheDocument();
+		});
+
+		it("counts comments that stand differently apart", () => {
+			showFileFinder({
+				commentTallies: new Map([["src/alpha.ts", { open: 2, addressed: 1 }]]),
+			});
+
+			const result = screen.getByRole("option", {
+				name: "src/alpha.ts, 3 comments, 2 open and 1 addressed",
+			});
+			const badge = within(result).getByRole("img", {
+				name: "3 review comments, 2 open and 1 addressed",
+			});
+			expect(within(badge).getByText("2")).toBeInTheDocument();
+			expect(within(badge).getByText("1")).toBeInTheDocument();
+		});
+
+		it("shows no count for a file with no comment", () => {
+			showFileFinder({
+				commentTallies: new Map([["src/alpha.ts", { open: 2 }]]),
+			});
+
+			const beta = screen.getByRole("option", { name: "src/beta.ts, changed" });
+			expect(within(beta).queryByRole("img")).toBeNull();
+		});
 	});
 
-	it("shows no count on a file nothing is pinned to", () => {
-		open({ commentTallies: new Map([["src/alpha.ts", { open: 2 }]]) });
+	describe("searching", () => {
+		it("narrows the list and marks the letters written", async () => {
+			showFileFinder();
 
-		const beta = screen.getByRole("option", { name: "src/beta.ts, changed" });
+			await findFile("lph");
 
-		expect(within(beta).queryByRole("img")).toBeNull();
+			const [alpha, ...others] = screen.getAllByRole("option");
+			expect(others).toEqual([]);
+			expect(alpha).toHaveAccessibleName("src/alpha.ts");
+			expect(alpha.querySelector("mark")).toHaveTextContent(/^lph$/);
+		});
+
+		it("returns the selection to the top", async () => {
+			const asked = showFileFinder();
+			await pressInFinder("ArrowDown");
+
+			await findFile("gamma");
+			await pressInFinder("Enter");
+
+			expect(asked).toEqual(["open src/gamma.ts"]);
+		});
+
+		it("opens nothing on Enter when no file matches", async () => {
+			const asked = showFileFinder();
+			await findFile("zzz");
+
+			await pressInFinder("Enter");
+
+			expect(asked).toEqual([]);
+		});
 	});
 
-	it("shows filenames before their directory by default", () => {
-		open();
+	describe("choosing", () => {
+		it.each([
+			["the first result as it opens", [], "src/beta.ts, changed"],
+			["the next on ArrowDown", ["ArrowDown"], "src/alpha.ts"],
+			[
+				"the one before on ArrowUp",
+				["ArrowDown", "ArrowUp"],
+				"src/beta.ts, changed",
+			],
+			[
+				"the last, and no further",
+				["ArrowDown", "ArrowDown", "ArrowDown"],
+				"src/gamma.ts",
+			],
+		])("selects %s", async (_, keys, name) => {
+			showFileFinder();
 
-		expect(rowLabels()).toEqual([
-			"beta.ts src",
-			"alpha.ts src",
-			"gamma.ts src",
-		]);
+			await pressInFinder(...keys);
+
+			expect(selectedResult()).toHaveAccessibleName(name);
+		});
+
+		it("opens the selected file on Enter", async () => {
+			const asked = showFileFinder();
+
+			await pressInFinder("Enter");
+
+			expect(asked).toEqual(["open src/beta.ts"]);
+		});
+
+		it("opens a clicked file", async () => {
+			const asked = showFileFinder();
+
+			await fireEvent.click(
+				screen.getByRole("option", { name: "src/gamma.ts" }),
+			);
+
+			expect(asked).toEqual(["open src/gamma.ts"]);
+		});
 	});
 
-	it("shows repository-relative paths when Full Path is selected", () => {
-		render(FileFinder, {
-			context: new Map([[FILE_LABEL_STYLE, { current: "full-path" }]]),
-			props: {
-				files: FILES,
-				purpose: "comment",
-				onselect: vi.fn(),
-				onclose: vi.fn(),
+	describe("over a long list", () => {
+		it("builds only a viewport of results either side", () => {
+			showFileFinder({ files: manyFiles });
+
+			expect(resultLabels().length).toBeLessThanOrEqual((2 * VIEWPORT) / ROW);
+		});
+
+		it("opens the last result once scrolled to", async () => {
+			const asked = showFileFinder({ files: manyFiles });
+			await scrollTo(finderList(), manyFiles.length * ROW - VIEWPORT);
+
+			await fireEvent.click(
+				screen.getByRole("option", { name: "src/file-1999.ts" }),
+			);
+
+			expect(asked).toEqual(["open src/file-1999.ts"]);
+		});
+
+		it("builds more results when it grows", async () => {
+			const width = reportWidthOf(
+				(target) => target.getAttribute("role") === "listbox",
+				300,
+			);
+			showFileFinder({ files: manyFiles });
+			const built = resultLabels().length;
+
+			setLayout(finderList(), { height: 2 * VIEWPORT });
+			width.resize(300);
+			await tick();
+
+			expect(resultLabels().length).toBeGreaterThan(built);
+		});
+
+		it.each([
+			[["Enter"], "src/file-0013.ts"],
+			[["ArrowDown", "Enter"], "src/file-0014.ts"],
+		])(
+			"opens from the results in sight after a scroll, on %j",
+			async (keys, path) => {
+				const asked = showFileFinder({ files: manyFiles });
+				const list = finderList();
+				await scrollTo(list, 12.5 * ROW);
+
+				await pressInFinder(...keys);
+
+				expect(asked).toEqual([`open ${path}`]);
+				expect(list.scrollTop).toBe(12.5 * ROW);
 			},
+		);
+
+		describe("paged down to its end", () => {
+			const nine = manyFiles.slice(0, 9);
+
+			beforeEach(async () => {
+				showFileFinder({ files: nine });
+				await pressInFinder("PageDown", "PageDown");
+			});
+
+			it("shows the last result whole", () => {
+				expect(selectedResult()).toHaveAccessibleName(nine[8].path);
+				expect(finderList().scrollTop).toBe(nine.length * ROW - VIEWPORT);
+			});
+
+			it("tells assistive tech where the selection is, and keeps the focus in the field", () => {
+				expect(selectedResult()).toHaveAttribute("aria-posinset", "9");
+				expect(selectedResult()).toHaveAttribute("aria-setsize", "9");
+				expect(finderField()).toHaveAttribute(
+					"aria-activedescendant",
+					selectedResult().id,
+				);
+				expect(finderField()).toHaveFocus();
+			});
 		});
-
-		expect(rowLabels()).toEqual([
-			"src/beta.ts",
-			"src/alpha.ts",
-			"src/gamma.ts",
-		]);
-	});
-
-	it("mounts only a viewport-sized window while keeping the last result clickable", async () => {
-		const { onselect } = open({ files: LARGE_LIST });
-		const list = screen.getByRole("listbox");
-		const lastPath = LARGE_LIST[LARGE_LIST.length - 1].path;
-		const mountedRows = rowLabels().length;
-
-		list.scrollTop = LARGE_LIST.length * ROW_HEIGHT - VIEWPORT_HEIGHT;
-		await fireEvent.scroll(list);
-		await fireEvent.click(screen.getByRole("option", { name: lastPath }));
-
-		expect(mountedRows).toBeLessThanOrEqual((2 * VIEWPORT_HEIGHT) / ROW_HEIGHT);
-		expect(onselect).toHaveBeenCalledWith(lastPath);
-	});
-
-	it("mounts more results when the viewport grows", async () => {
-		let resize = () => {};
-		vi.stubGlobal(
-			"ResizeObserver",
-			class {
-				constructor(measure: () => void) {
-					resize = measure;
-				}
-				observe() {}
-				disconnect() {}
-			},
-		);
-		open({ files: LARGE_LIST });
-		const list = screen.getByRole("listbox");
-		const mountedRows = rowLabels().length;
-
-		setLayout(list, { height: 2 * VIEWPORT_HEIGHT });
-		resize();
-		await tick();
-
-		expect(rowLabels().length).toBeGreaterThan(mountedRows);
-	});
-
-	it("narrows the list and highlights the letters typed", async () => {
-		open();
-
-		await fireEvent.input(screen.getByRole("combobox"), {
-			target: { value: "lph" },
-		});
-
-		const rows = screen.getAllByRole("option");
-		expect(rows).toHaveLength(1);
-		expect(rows[0]).toHaveAccessibleName("src/alpha.ts");
-		expect(rows[0].querySelector("mark")).toHaveTextContent(/^lph$/);
-	});
-
-	it("selects the first row when it opens", () => {
-		open();
-
-		expect(screen.getByRole("option", { selected: true })).toHaveAccessibleName(
-			"src/beta.ts, changed",
-		);
-	});
-
-	it("moves the selection down with the arrow key", async () => {
-		open();
-
-		await fireEvent.keyDown(screen.getByRole("combobox"), {
-			key: "ArrowDown",
-		});
-
-		expect(screen.getByRole("option", { selected: true })).toHaveAccessibleName(
-			"src/alpha.ts",
-		);
-	});
-
-	it.each([
-		{ keys: ["Enter"], chosen: 13 },
-		{ keys: ["ArrowDown", "Enter"], chosen: 14 },
-	])(
-		"opens row $chosen after wheel scrolling and pressing $keys",
-		async ({ keys, chosen }) => {
-			const { onselect } = open({ files: LARGE_LIST });
-			const list = screen.getByRole("listbox");
-			const input = screen.getByRole("combobox");
-
-			list.scrollTop = 12.5 * ROW_HEIGHT;
-			await fireEvent.scroll(list);
-			for (const key of keys) await fireEvent.keyDown(input, { key });
-
-			expect(onselect).toHaveBeenCalledWith(LARGE_LIST[chosen].path);
-			expect(list.scrollTop).toBe(12.5 * ROW_HEIGHT);
-		},
-	);
-
-	it("scrolls far enough to show the last row when paged down to it", async () => {
-		const files = LARGE_LIST.slice(0, 9);
-		open({ files });
-		const input = screen.getByRole("combobox");
-
-		await fireEvent.keyDown(input, { key: "PageDown" });
-		await fireEvent.keyDown(input, { key: "PageDown" });
-
-		const selected = screen.getByRole("option", { selected: true });
-		expect(selected).toHaveAccessibleName(files[8].path);
-		expect(screen.getByRole("listbox").scrollTop).toBe(
-			files.length * ROW_HEIGHT - VIEWPORT_HEIGHT,
-		);
-		expect(selected).toHaveAttribute("aria-posinset", "9");
-		expect(selected).toHaveAttribute("aria-setsize", "9");
-		expect(input).toHaveAttribute("aria-activedescendant", selected.id);
-		expect(input).toHaveFocus();
-	});
-
-	it("keeps the search input as the only tab stop", () => {
-		open();
-		const input = screen.getByRole("combobox");
-		const list = screen.getByRole("listbox");
-		const results = screen.getAllByRole<HTMLElement>("option");
-
-		expect(input.tabIndex).toBe(0);
-		expect(list.tabIndex).toBe(-1);
-		expect(results.map((row) => row.tabIndex)).toEqual([-1, -1, -1]);
-	});
-
-	it("moves the selection up with the arrow key", async () => {
-		open();
-		const input = screen.getByRole("combobox");
-		await fireEvent.keyDown(input, { key: "ArrowDown" });
-
-		await fireEvent.keyDown(input, { key: "ArrowUp" });
-
-		expect(screen.getByRole("option", { selected: true })).toHaveAccessibleName(
-			"src/beta.ts, changed",
-		);
-	});
-
-	it("holds the selection at the last row", async () => {
-		open();
-		const input = screen.getByRole("combobox");
-
-		for (let i = 0; i < 5; i++) {
-			await fireEvent.keyDown(input, { key: "ArrowDown" });
-		}
-
-		expect(screen.getByRole("option", { selected: true })).toHaveAccessibleName(
-			"src/gamma.ts",
-		);
-	});
-
-	it("reports the selected path on enter", async () => {
-		const { onselect } = open();
-
-		await fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
-
-		expect(onselect).toHaveBeenCalledWith("src/beta.ts");
-	});
-
-	it("reports the clicked path", async () => {
-		const { onselect } = open();
-
-		await fireEvent.click(screen.getByRole("option", { name: "src/gamma.ts" }));
-
-		expect(onselect).toHaveBeenCalledWith("src/gamma.ts");
-	});
-
-	it("closes on escape", async () => {
-		const { onclose } = open();
-
-		await fireEvent.keyDown(screen.getByRole("combobox"), { key: "Escape" });
-
-		expect(onclose).toHaveBeenCalled();
-	});
-
-	it("selects nothing on enter when no file matches", async () => {
-		const { onselect } = open();
-		await fireEvent.input(screen.getByRole("combobox"), {
-			target: { value: "zzz" },
-		});
-
-		await fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
-
-		expect(onselect).not.toHaveBeenCalled();
-	});
-
-	it("returns the selection to the top when the query narrows the list", async () => {
-		const { onselect } = open();
-		const input = screen.getByRole("combobox");
-		await fireEvent.keyDown(input, { key: "ArrowDown" });
-
-		await fireEvent.input(input, { target: { value: "gamma" } });
-		await fireEvent.keyDown(input, { key: "Enter" });
-
-		expect(onselect).toHaveBeenCalledWith("src/gamma.ts");
-	});
-
-	it("marks a changed file so it is not told apart by order alone", () => {
-		open();
-
-		expect(screen.getByLabelText("src/beta.ts, changed")).toBeInTheDocument();
 	});
 });

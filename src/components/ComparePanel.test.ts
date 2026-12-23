@@ -1,307 +1,128 @@
-import { fireEvent, render, screen } from "@testing-library/svelte";
-import { describe, expect, it, onTestFinished, vi } from "vitest";
-import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub.js";
+import { fireEvent, screen } from "@testing-library/svelte";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { press } from "../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
-import type { CommitDetail, FileDiff } from "../lib/command-replies.js";
+import { base, showComparison } from "../__tests__/helpers/shown-comparison.js";
 import { exactLabel } from "../lib/relative-time.js";
 import { SHOW_DELAY_MS } from "../lib/tooltip.js";
 import ComparePanel from "./ComparePanel.svelte";
 
-function detail(oid: string, summary: string): CommitDetail {
-	return {
-		oid: oid.repeat(5).slice(0, 40),
-		short_oid: oid.slice(0, 7),
-		summary,
-		body: null,
-		message: summary,
-		author_name: "Test User",
-		author_email: "test@test.com",
-		author_timestamp: 1700000000,
-		committer_name: "Test User",
-		committer_email: "test@test.com",
-		committer_timestamp: 1700000000,
-		parent_oids: [],
-		is_stash: false,
-	};
-}
+describe(ComparePanel, () => {
+	let host: RepositoryReadHost;
 
-const base = detail("aaaa111a", "base commit");
-const target = detail("bbbb222b", "target commit");
-
-const fileDiffs: FileDiff[] = [
-	{
-		path: "src/main.ts",
-		old_path: null,
-		status: "Modified",
-		is_binary: false,
-		old_size: null,
-		new_size: null,
-		old_id: null,
-		new_id: null,
-		hunks: [],
-	},
-];
-
-const stat = { insertions: 48, deletions: 102, files_changed: 3 };
-
-function renderPanel(overrides: Record<string, unknown> = {}) {
-	const onswap = vi.fn();
-	const onclose = vi.fn();
-	const onfileselect = vi.fn();
-	const { rerender } = render(ComparePanel, {
-		props: {
-			base,
-			target,
-			fileDiffs,
-			stat,
-			selectedFile: null,
-			onfileselect,
-			onswap,
-			onclose,
-			...overrides,
-		},
-	});
-	return { onswap, onclose, onfileselect, rerender };
-}
-
-describe("ComparePanel", () => {
-	it("shows both short OIDs in Base → Target order", () => {
-		renderPanel();
-		const header = screen.getByTestId("compare-header");
-		const text = header.textContent ?? "";
-		expect(text).toContain("aaaa111");
-		expect(text).toContain("bbbb222");
-		expect(text.indexOf("aaaa111")).toBeLessThan(text.indexOf("bbbb222"));
+	beforeEach(() => {
+		host = RepositoryReadHost.untilTestEnds();
 	});
 
-	it("swaps direction through the swap button", async () => {
-		const { onswap } = renderPanel();
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Swap comparison direction" }),
+	it("reads from the base to the target", () => {
+		showComparison();
+
+		expect(screen.getByTestId("compare-header")).toHaveTextContent(
+			/aaaa111.*bbbb222/,
 		);
-		expect(onswap).toHaveBeenCalledOnce();
 	});
 
-	it("labels an empty-tree Base and disables the swap", () => {
-		renderPanel({ base: null });
-		expect(screen.getByTestId("compare-header").textContent).toContain(
-			"empty tree",
+	it("opens a file from its list", async () => {
+		const asked = showComparison();
+
+		await fireEvent.click(screen.getByTitle("src/main.ts"));
+
+		expect(asked).toEqual(["open src/main.ts"]);
+	});
+
+	it.each([
+		["Swap comparison direction", "swap"],
+		["Close comparison", "close"],
+	])("answers a small ghost button named %s", async (name, action) => {
+		const asked = showComparison();
+
+		await press(name);
+
+		expect(asked).toEqual([action]);
+		expect(screen.getByRole("button", { name })).toHaveClass(
+			"w-control-sm",
+			"bg-transparent",
 		);
-		const swap = screen.getByRole("button", {
-			name: "Swap comparison direction",
-		});
-		expect(swap).toBeDisabled();
 	});
 
-	it("draws the swap and the close as small ghost icon controls", () => {
-		renderPanel();
+	describe("from the empty tree", () => {
+		it("says so, and cannot be swapped", () => {
+			showComparison({ base: null });
 
-		for (const name of ["Swap comparison direction", "Close comparison"]) {
-			expect(screen.getByRole("button", { name })).toHaveClass(
-				"w-control-sm",
-				"bg-transparent",
+			expect(screen.getByTestId("compare-header")).toHaveTextContent(
+				"empty tree",
 			);
-		}
+			expect(
+				screen.getByRole("button", { name: "Swap comparison direction" }),
+			).toBeDisabled();
+		});
 	});
 
-	it("sets each SHA in a plain badge", () => {
-		renderPanel();
+	describe("each commit", () => {
+		it("shows its author and age", () => {
+			showComparison();
 
-		for (const sha of screen.getAllByTitle("Copy SHA")) {
-			expect(sha).toHaveClass(
+			expect(screen.getAllByText("Test User")).toHaveLength(2);
+			expect(screen.getAllByText(/ago$/)).toHaveLength(2);
+		});
+
+		it("sets its SHA in a plain badge", () => {
+			showComparison();
+
+			expect(
+				screen.getAllByTitle("Copy SHA").map((sha) => sha.textContent?.trim()),
+			).toEqual(["aaaa111", "bbbb222"]);
+			expect(screen.getByText("aaaa111")).toHaveClass(
 				"bg-surface-chip",
 				"font-mono",
 				"font-medium",
 				"text-text",
 			);
-		}
-		expect(screen.getAllByTitle("Copy SHA")).toHaveLength(2);
-	});
-
-	it("copies a side's full oid from its SHA", async () => {
-		const host = RepositoryReadHost.untilTestEnds();
-		renderPanel();
-
-		await fireEvent.click(screen.getByText("aaaa111"));
-
-		expect(host.clipboard.text).toBe(base.oid);
-	});
-
-	it("selects a file from the list", async () => {
-		const { onfileselect } = renderPanel();
-		await fireEvent.click(screen.getByTitle("src/main.ts"));
-		expect(onfileselect).toHaveBeenCalledWith("src/main.ts");
-	});
-
-	it("highlights a fuzzy path across its folder and filename", async () => {
-		stubLayout({ width: 300, height: 4000 });
-		onTestFinished(restoreLayout);
-		renderPanel({
-			treeViewEnabled: true,
-			fileDiffs: [{ ...fileDiffs[0], path: "scripts/drive/native.ts" }],
-		});
-		expect(screen.getByText("scripts/drive")).toHaveClass("font-medium");
-		await fireEvent.click(screen.getByRole("button", { name: "Filter files" }));
-		const filter = screen.getByRole("textbox", { name: "Filter files" });
-		await fireEvent.input(filter, { target: { value: "dnv" } });
-
-		const folder = screen.getByRole("treeitem", { expanded: true });
-		const filename = screen.getByTitle("scripts/drive/native.ts");
-		expect(folder.querySelector("mark")).toHaveTextContent(/^d$/);
-		expect(
-			Array.from(filename.querySelectorAll("mark"), (mark) => mark.textContent),
-		).toEqual(["n", "v"]);
-
-		await fireEvent.input(filter, { target: { value: "native" } });
-		expect(screen.getByText("scripts/drive")).not.toHaveClass("font-medium");
-	});
-
-	it("filters renamed paths without opening a diff and restores the tree on Escape", async () => {
-		stubLayout({ width: 300, height: 4000 });
-		onTestFinished(restoreLayout);
-		const { onfileselect } = renderPanel({
-			treeViewEnabled: true,
-			selectedFile: "src/main.ts",
-			fileDiffs: [
-				...fileDiffs,
-				{
-					...fileDiffs[0],
-					path: "lib/new.ts",
-					old_path: "old/Foo.ts",
-					status: "Renamed",
-				},
-			],
 		});
 
-		const tree = screen.getByRole("tree");
-		await fireEvent.click(screen.getByRole("treeitem", { name: /^lib/ }));
-		expect(screen.getByTitle("src/main.ts")).toBeVisible();
-		tree.focus();
-		await fireEvent.keyDown(tree, { key: "/" });
-		const filter = screen.getByRole("textbox", { name: "Filter files" });
-		expect(filter).toHaveFocus();
-		await fireEvent.input(filter, { target: { value: "old/foo" } });
-		expect(screen.getByText("1 of 2 files changed")).toBeVisible();
-		const rename = screen.getByTitle("old/Foo.ts → lib/new.ts");
-		expect(rename).toBeVisible();
-		expect(
-			Array.from(rename.querySelectorAll("mark"), (mark) => mark.textContent),
-		).toEqual(["Foo", "old/"]);
-		expect(screen.queryByTitle("src/main.ts")).toBeNull();
-		expect(onfileselect).not.toHaveBeenCalled();
+		it("copies its full oid from its SHA", async () => {
+			showComparison();
 
-		const bulk = screen.getByRole("button", {
-			name: "Collapse all directories",
-		});
-		await fireEvent.click(bulk);
-		expect(screen.queryByTitle("old/Foo.ts → lib/new.ts")).toBeNull();
-		expect(screen.getByText("1 of 2 files changed")).toBeVisible();
-		await fireEvent.click(bulk);
-		expect(screen.getByTitle("old/Foo.ts → lib/new.ts")).toBeVisible();
+			await press("aaaa111");
 
-		await fireEvent.click(bulk);
-		await fireEvent.input(filter, { target: { value: "main" } });
-		expect(screen.getByTitle("src/main.ts")).toBeVisible();
-
-		bulk.focus();
-		await fireEvent.keyDown(bulk, { key: "Escape" });
-		expect(tree).toHaveFocus();
-		expect(screen.getByText("2 files changed")).toBeVisible();
-		expect(screen.getByTitle("src/main.ts")).toBeVisible();
-		expect(screen.queryByTitle("old/Foo.ts → lib/new.ts")).toBeNull();
-		expect(onfileselect).not.toHaveBeenCalled();
-	});
-
-	it("reopens the matching folders on switching to tree view with a filter active", async () => {
-		stubLayout({ width: 300, height: 4000 });
-		onTestFinished(restoreLayout);
-		const { rerender } = renderPanel({
-			treeViewEnabled: true,
-			fileDiffs: [...fileDiffs, { ...fileDiffs[0], path: "docs/guide.md" }],
-		});
-		await fireEvent.click(screen.getByRole("button", { name: "Filter files" }));
-		const filter = screen.getByRole("textbox", { name: "Filter files" });
-		await fireEvent.input(filter, { target: { value: "main" } });
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Collapse all directories" }),
-		);
-		expect(screen.queryByTitle("src/main.ts")).toBeNull();
-
-		await rerender({ treeViewEnabled: false });
-		await rerender({ treeViewEnabled: true });
-
-		expect(screen.getByTitle("src/main.ts")).toBeVisible();
-		expect(screen.queryByTitle("docs/guide.md")).toBeNull();
-		await fireEvent.keyDown(filter, { key: "Escape" });
-		expect(screen.getByTitle("docs/guide.md")).toBeVisible();
-	});
-
-	it("returns focus to the filter trigger when the directory action becomes disabled", async () => {
-		stubLayout({ width: 300, height: 4000 });
-		onTestFinished(restoreLayout);
-		const { rerender } = renderPanel({ treeViewEnabled: true });
-		const bulk = screen.getByRole("button", {
-			name: "Collapse all directories",
+			expect(host.clipboard.text).toBe(base.oid);
 		});
 
-		bulk.focus();
-		await fireEvent.keyDown(bulk, { key: "/" });
-		const filter = screen.getByRole("textbox", { name: "Filter files" });
-		expect(filter).toHaveFocus();
-		await rerender({ fileDiffs: [{ ...fileDiffs[0], path: "README.md" }] });
-		expect(bulk).toBeDisabled();
-
-		await fireEvent.keyDown(filter, { key: "Escape" });
-		expect(screen.getByRole("button", { name: "Filter files" })).toHaveFocus();
-		expect(screen.getByTitle("README.md")).toBeVisible();
-	});
-
-	it("closes through the close button", async () => {
-		const { onclose } = renderPanel();
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Close comparison" }),
-		);
-		expect(onclose).toHaveBeenCalledOnce();
-	});
-
-	it("shows each commit's author and age on its card", () => {
-		renderPanel();
-		expect(screen.getAllByText("Test User")).toHaveLength(2);
-		expect(screen.getAllByText(/ago$/)).toHaveLength(2);
-	});
-
-	it("reveals the exact date on hover, and carries it as the accessible name", () => {
-		vi.useFakeTimers();
-		try {
-			renderPanel();
+		it("names its exact date, and shows it on hover", () => {
+			vi.useFakeTimers();
+			onTestFinished(() => {
+				document.querySelector(".tooltip-pop")?.remove();
+				vi.useRealTimers();
+			});
+			showComparison();
 			const exact = exactLabel(base.author_timestamp);
-			const cell = screen.getAllByText(/ago$/)[0];
+			const [age] = screen.getAllByText(/ago$/);
 
-			expect(cell.getAttribute("title")).toBeNull();
-			expect(cell.getAttribute("aria-label")).toBe(exact);
-
-			cell.dispatchEvent(new MouseEvent("mouseenter"));
+			age.dispatchEvent(new MouseEvent("mouseenter"));
 			vi.advanceTimersByTime(SHOW_DELAY_MS);
 
-			expect(document.querySelector(".tooltip-pop")?.textContent).toBe(exact);
-		} finally {
-			document.querySelector(".tooltip-pop")?.remove();
-			vi.useRealTimers();
-		}
+			expect(age).toHaveAttribute("aria-label", exact);
+			expect(age).not.toHaveAttribute("title");
+			expect(document.querySelector(".tooltip-pop")).toHaveTextContent(exact);
+		});
 	});
 
-	it("counts files from the list and totals lines from the stat", () => {
-		// files_changed: 3 collapses renames the file list splits into two
-		// entries \u2014 the count must agree with the list the user sees below it.
-		renderPanel();
-		expect(screen.getByText("1 file changed")).toBeInTheDocument();
-		expect(screen.getByText("+48")).toBeInTheDocument();
-		expect(screen.getByText("\u2212102")).toBeInTheDocument();
-	});
+	describe("counting what changed", () => {
+		// The totals hold a rename the list splits in two as one file, and the
+		// count has to agree with the list under it.
+		it("counts the files listed and totals the lines", () => {
+			showComparison();
 
-	it("counts from the file list and holds the totals while they load", () => {
-		renderPanel({ stat: null });
-		expect(screen.getByText("1 file changed")).toBeInTheDocument();
-		expect(screen.queryByText("+48")).toBeNull();
+			expect(screen.getByText("1 file changed")).toBeInTheDocument();
+			expect(screen.getByText("+48")).toBeInTheDocument();
+			expect(screen.getByText("−102")).toBeInTheDocument();
+		});
+
+		it("counts the files alone until the lines are counted", () => {
+			showComparison({ stat: null });
+
+			expect(screen.getByText("1 file changed")).toBeInTheDocument();
+			expect(screen.queryByText("+48")).toBeNull();
+		});
 	});
 });

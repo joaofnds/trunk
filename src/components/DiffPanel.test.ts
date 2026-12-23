@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import DiffPanel from "../__tests__/helpers/controlled-diff-panel.svelte";
 import { lineOf, numbersBeside } from "../__tests__/helpers/diff-lines.js";
 import { testDiff } from "../__tests__/helpers/diff-panel-files.js";
@@ -210,12 +210,12 @@ describe("DiffPanel", () => {
 	});
 
 	it("closes from its close button", async () => {
-		const onclose = vi.fn();
-		await showDiff({ onclose });
+		let closes = 0;
+		await showDiff({ onclose: () => (closes += 1) });
 
 		await fireEvent.click(screen.getByRole("button", { name: "Close diff" }));
 
-		expect(onclose).toHaveBeenCalledOnce();
+		expect(closes).toBe(1);
 	});
 
 	it("names no change for a file opened whole, which shows no change", async () => {

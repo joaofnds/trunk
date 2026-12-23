@@ -1,6 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+	recordReveals,
+	restoreReveals,
+} from "../../__tests__/helpers/reveal-recorder.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
 import { copiedCode } from "../../lib/code-copy.js";
 import type { Anchor, Thread } from "../../lib/command-replies.js";
@@ -102,16 +106,9 @@ describe("ThreadExcerpt", () => {
 
 	describe("capping a long excerpt at 10 lines", () => {
 		const long = linesOf(25);
-		// jsdom lays nothing out, so it has no scrollIntoView to call.
-		const original = Element.prototype.scrollIntoView;
-		const scrolled = vi.fn();
-		beforeEach(() => {
-			scrolled.mockReset();
-			Element.prototype.scrollIntoView = scrolled;
-		});
-		afterEach(() => {
-			Element.prototype.scrollIntoView = original;
-		});
+
+		beforeEach(() => void recordReveals());
+		afterEach(restoreReveals);
 
 		function excerptCode(container: HTMLElement): (string | null)[] {
 			return Array.from(
@@ -164,9 +161,9 @@ describe("ThreadExcerpt", () => {
 		it("brings its control back into view once folded, so the reader stays on the card", async () => {
 			const { container } = renderLong(long);
 			const rowsAtScroll: number[] = [];
-			scrolled.mockImplementation(() => {
-				rowsAtScroll.push(excerptCode(container).length);
-			});
+			const revealed = recordReveals(() =>
+				rowsAtScroll.push(excerptCode(container).length),
+			);
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Show 15 more lines" }),
 			);
@@ -176,7 +173,7 @@ describe("ThreadExcerpt", () => {
 			);
 			await tick();
 
-			expect(scrolled.mock.contexts).toEqual([
+			expect(revealed).toEqual([
 				screen.getByRole("button", { name: "Show 15 more lines" }),
 			]);
 			expect(rowsAtScroll).toEqual([10]);

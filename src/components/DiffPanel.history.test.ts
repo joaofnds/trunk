@@ -1,6 +1,6 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
 	fullFileGutterOf,
 	selectLines,
@@ -405,7 +405,7 @@ describe("DiffPanel file history from the toolbar", () => {
 
 	it("shows the history open while it is the one the file was pressed for", async () => {
 		await renderCommit({
-			onfilehistory: vi.fn(),
+			onfilehistory: () => {},
 			fileHistoryOpen: (shown: ShownFile) =>
 				shown.side.type === "commit" && shown.side.oid === COMMIT.oid,
 		});
@@ -424,7 +424,7 @@ describe("DiffPanel file history from the toolbar", () => {
 
 	it("shows it closed while another history is open", async () => {
 		await renderCommit({
-			onfilehistory: vi.fn(),
+			onfilehistory: () => {},
 			fileHistoryOpen: (shown: ShownFile) => shown.side.type === "workingTree",
 		});
 

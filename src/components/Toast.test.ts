@@ -1,7 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
+import {
+	recordReveals,
+	restoreReveals,
+} from "../__tests__/helpers/reveal-recorder.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import { _resetToasts, showToast, toasts } from "../lib/toast.svelte.js";
 import Toast from "./Toast.svelte";
@@ -123,7 +127,8 @@ describe("Toast", () => {
 		vi.spyOn(firstCard, "getBoundingClientRect").mockReturnValue(
 			new DOMRect(0, -60, 100, 90),
 		);
-		firstCard.scrollIntoView = vi.fn();
+		const revealed = recordReveals();
+		onTestFinished(restoreReveals);
 		await fireEvent.scroll(viewport);
 
 		await fireEvent.click(
@@ -131,7 +136,7 @@ describe("Toast", () => {
 		);
 
 		expect(screen.getByRole("button", { name: "Earlier" })).toHaveFocus();
-		expect(firstCard.scrollIntoView).toHaveBeenCalledWith({ block: "start" });
+		expect(revealed).toEqual([firstCard]);
 		expect(screen.getAllByRole("status")).toHaveLength(2);
 	});
 

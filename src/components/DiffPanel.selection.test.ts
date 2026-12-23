@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
 	gutterOf,
 	pressLine,
@@ -373,7 +373,7 @@ describe("DiffPanel line selection", () => {
 				repoPath: "/repo",
 				disabled: false,
 				remoteState: createRemoteState(),
-				onpull: vi.fn(),
+				onpull: () => {},
 			},
 		});
 		await fireEvent.click(screen.getByRole("button", { name: "Pull options" }));

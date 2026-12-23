@@ -215,23 +215,21 @@ describe("CommitRow", () => {
 		).toBeNull();
 	});
 
-	it("calls onselect with oid when clicked", async () => {
-		const onselect = vi.fn();
-		const commit = makeCommit({ oid: "abc1234567" });
-		const { container } = render(CommitRow, {
+	it("selects its commit on a plain click", async () => {
+		const selected: unknown[] = [];
+		render(CommitRow, {
 			props: {
-				commit,
+				commit: makeCommit({ oid: "abc1234567" }),
 				columnVisibility: allVisible,
-				onselect,
+				onselect: (oid, how) => selected.push({ oid, ...how }),
 			},
 		});
-		const row = container.firstElementChild;
-		expect(row).toBeTruthy();
-		await fireEvent.click(row as Element);
-		expect(onselect).toHaveBeenCalledWith("abc1234567", {
-			compare: false,
-			range: false,
-		});
+
+		await fireEvent.click(screen.getByTestId("commit-row-summary"));
+
+		expect(selected).toEqual([
+			{ oid: "abc1234567", compare: false, range: false },
+		]);
 	});
 
 	describe("in its list", () => {
@@ -297,19 +295,19 @@ describe("CommitRow", () => {
 		});
 
 		it("does not select the commit", async () => {
-			const onselect = vi.fn();
+			const selected: string[] = [];
 			const commit = makeCommit({ oid: "abc1234567" });
 			render(CommitRow, {
 				props: {
 					commit,
 					columnVisibility: allVisible,
-					onselect,
+					onselect: (oid) => selected.push(oid),
 				},
 			});
 
 			await fireEvent.click(screen.getByTitle("Copy SHA"));
 
-			expect(onselect).not.toHaveBeenCalled();
+			expect(selected).toEqual([]);
 		});
 	});
 

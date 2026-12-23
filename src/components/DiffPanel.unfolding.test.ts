@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import DiffPanel from "../__tests__/helpers/controlled-diff-panel.svelte";
 import { pressLine } from "../__tests__/helpers/diff-lines.js";
 import {
@@ -7,6 +7,7 @@ import {
 	testDiff,
 } from "../__tests__/helpers/diff-panel-files.js";
 import { diffPanelHost } from "../__tests__/helpers/diff-panel-host.js";
+import { press } from "../__tests__/helpers/press-button.js";
 import type { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { diffProps } from "../__tests__/helpers/shown-diff.js";
 import type { FileDiff } from "../lib/command-replies.js";
@@ -78,28 +79,49 @@ describe("DiffPanel lines unfolded above a hunk", () => {
 		);
 	}
 
-	it.each(["inline", "split"] as const)(
-		"reveals and folds context on demand in %s",
-		async (layout) => {
-			const load = vi.fn(async () => full);
-			open(load, layout);
-			expect(load).not.toHaveBeenCalled();
-			expect(screen.getByText("@@ -3,3 +3,4 @@")).toBeVisible();
+	it.each([
+		["inline", 1],
+		["split", 2],
+	] as const)(
+		"shows them on demand in %s, under a header that spans them",
+		async (layout, columns) => {
+			open(async () => full, layout);
 
 			await expand();
+
 			expect(screen.getByText("@@ -1,5 +1,6 @@")).toBeVisible();
-			expect(screen.getAllByText("second")).toHaveLength(
-				layout === "split" ? 2 : 1,
-			);
-			await fireEvent.click(
-				screen.getByRole("button", { name: "Collapse unchanged lines" }),
-			);
-			expect(screen.queryByText("second")).toBeNull();
-
-			await expand();
-			expect(load).toHaveBeenCalledTimes(1);
+			expect(screen.getAllByText("second")).toHaveLength(columns);
 		},
 	);
+
+	it.each(["inline", "split"] as const)(
+		"folds them away again in %s",
+		async (layout) => {
+			open(async () => full, layout);
+			await expand();
+
+			await press("Collapse unchanged lines");
+
+			expect(screen.queryByText("second")).toBeNull();
+			expect(screen.getByText("@@ -3,3 +3,4 @@")).toBeVisible();
+		},
+	);
+
+	it("reads the whole file once, when first asked for them", async () => {
+		const reads: string[] = [];
+		open(async () => {
+			reads.push(file.path);
+			return full;
+		});
+		const readBefore = [...reads];
+		await expand();
+		await press("Collapse unchanged lines");
+
+		await expand();
+
+		expect(readBefore).toEqual([]);
+		expect(reads).toEqual([file.path]);
+	});
 
 	it("pages only the gap between hunks and keeps split partners together", async () => {
 		const gap = Array.from({ length: 21 }, (_, i) => ({

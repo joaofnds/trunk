@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import DiffPanel from "../__tests__/helpers/controlled-diff-panel.svelte";
 import { clampScrollTop, viewportOf } from "../__tests__/helpers/diff-lines.js";
 import {
@@ -510,7 +510,7 @@ describe("DiffPanel navigation of rendered changes", () => {
 			selectedPath: "README.md",
 			contentMode: "full",
 			loadError: "source failed",
-			onretry: vi.fn(),
+			onretry: () => {},
 		});
 
 		expect(await screen.findByText("rendered full stays")).toBeTruthy();
