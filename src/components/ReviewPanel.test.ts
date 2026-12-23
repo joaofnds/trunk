@@ -1,4 +1,4 @@
-import { writeText } from "@tauri-apps/plugin-clipboard-manager";
+import { setImmediate } from "node:timers/promises";
 import {
 	fireEvent,
 	render,
@@ -18,10 +18,13 @@ import {
 } from "vitest";
 import { createFakeReviewComments } from "../__tests__/helpers/fake-review-comments.svelte.js";
 import { aMarkup } from "../__tests__/helpers/markup.js";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import {
 	aReview,
 	FIXTURE_REVIEW_ID,
 } from "../__tests__/helpers/review-fixture.js";
+import { reviewPanelProps } from "../__tests__/helpers/review-props.js";
+import { aSessionCommit } from "../__tests__/helpers/session-commit-fixture.js";
 import { aReply, aThread } from "../__tests__/helpers/thread-fixture.js";
 import type {
 	CommentResolution,
@@ -31,44 +34,13 @@ import type {
 	Thread,
 } from "../lib/command-replies.js";
 import { FILE_LABEL_STYLE } from "../lib/file-label-style.svelte.js";
-import type { CommandName } from "../lib/invoke.js";
-import { safeInvoke } from "../lib/invoke.js";
 import type { ReviewReadState } from "../lib/review-comments.svelte.js";
 import { ReviewEditorStore } from "../lib/review-editors.svelte.js";
 import { ALL_THREADS, THREAD_PRESETS } from "../lib/review-filter.js";
-import { showToast } from "../lib/toast.svelte.js";
+import { _resetToasts, dismissToast, toasts } from "../lib/toast.svelte.js";
 import { SHOW_DELAY_MS } from "../lib/tooltip.js";
 import type { ThreadFilter } from "../lib/types.js";
 import ReviewPanel from "./ReviewPanel.svelte";
-
-// Shared Tauri mock (provides @tauri-apps/plugin-dialog `ask` defaulting to false,
-// @tauri-apps/api/event `listen`, etc.).
-import "../__tests__/helpers/tauri-mock";
-import { reviewPanelProps } from "../__tests__/helpers/review-props.js";
-import { aSessionCommit } from "../__tests__/helpers/session-commit-fixture.js";
-
-// Command-aware safeInvoke dispatcher: the panel issues one read and several
-// writes, so a sequential mock would be fragile — route by command name.
-vi.mock("../lib/invoke.js", async () => {
-	const actual =
-		await vi.importActual<typeof import("../lib/invoke.js")>(
-			"../lib/invoke.js",
-		);
-	return {
-		...actual,
-		safeInvoke: vi.fn(),
-	};
-});
-
-vi.mock("../lib/toast.svelte.js", () => ({
-	showToast: vi.fn(),
-}));
-
-// Copy handler writes to the clipboard via the plugin's writeText.
-// Mock the boundary so we can assert on calls and trigger rejections.
-vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({
-	writeText: vi.fn().mockResolvedValue(undefined),
-}));
 
 // jsdom lays nothing out, so it has no scrollIntoView for the panel to call.
 if (typeof Element.prototype.scrollIntoView === "undefined") {
@@ -151,11 +123,8 @@ function orphan(
 
 const ACTIVE_REVIEW = FIXTURE_REVIEW_ID;
 
-// Seed both owners of what the panel shows: the store contents go into the Fake
-// manager (already refreshed, as RepoView's rune is by the time the panel
-// mounts), and the panel's own resolve_threads read plus every write goes
-// through the safeInvoke dispatcher. `generateDoc` routes the
-// generate_review_doc IPC to a fixture string.
+// The store contents go into the Fake manager, already refreshed as RepoView's
+// rune is by the time the panel mounts. The panel's own reads go to the host.
 function installReads(opts: {
 	commits?: SessionCommit[];
 	comments?: Thread[];
@@ -163,8 +132,6 @@ function installReads(opts: {
 	activeReviewId?: string | null;
 	resolutions?: CommentResolution[];
 	generateDoc?: string;
-	sendRejection?: unknown;
-	generateRejection?: unknown;
 	otherReviews?: Record<
 		string,
 		{ threads: Thread[]; commits: SessionCommit[] }
@@ -186,46 +153,31 @@ function installReads(opts: {
 	});
 	reviewComments.refresh();
 
-	vi.mocked(safeInvoke).mockReset();
-	vi.mocked(safeInvoke).mockImplementation((cmd) => {
-		switch (cmd) {
-			case "resolve_threads":
-				return Promise.resolve(opts.resolutions ?? []);
-			case "generate_review_doc":
-				if (opts.generateRejection !== undefined) {
-					return Promise.reject(opts.generateRejection);
-				}
-				return Promise.resolve(opts.generateDoc ?? "# stub\n");
-			case "send_review":
-				if (opts.sendRejection !== undefined) {
-					return Promise.reject(opts.sendRejection);
-				}
-				return Promise.resolve(undefined);
-			case "render_comment_preview":
-				return Promise.resolve(aMarkup(""));
-			default:
-				return Promise.resolve(undefined);
-		}
-	});
+	host.seedResponse("resolve_threads", opts.resolutions ?? []);
+	host.seedResponse("generate_review_doc", opts.generateDoc ?? "# stub\n");
+}
+
+/** The messages of the failures on screen. */
+function failuresShown(): string[] {
+	return toasts.items
+		.filter((toast) => toast.kind === "error")
+		.map((toast) => toast.message);
+}
+
+/** The messages of the successes on screen. */
+function successesShown(): string[] {
+	return toasts.items
+		.filter((toast) => toast.kind === "success")
+		.map((toast) => toast.message);
 }
 
 async function flush() {
-	await Promise.resolve();
-	await Promise.resolve();
+	await setImmediate();
 	await tick();
 }
 
-function calledCommands(): string[] {
-	return vi.mocked(safeInvoke).mock.calls.map((c) => c[0] as string);
-}
-
-function callArgs(cmd: CommandName): Record<string, unknown> | undefined {
-	const call = vi.mocked(safeInvoke).mock.calls.find((c) => c[0] === cmd);
-	return call?.[1] as Record<string, unknown> | undefined;
-}
-
 // The session owner the panel renders from. One instance for the file, reset
-// per test; `installReads` seeds it alongside the safeInvoke dispatcher.
+// per test; `installReads` seeds it.
 const reviewComments = createFakeReviewComments();
 
 function panelProps(
@@ -234,9 +186,30 @@ function panelProps(
 	return reviewPanelProps({ reviewComments, ...overrides });
 }
 
+let host: RepositoryReadHost;
+
 beforeEach(() => {
-	vi.clearAllMocks();
+	_resetToasts();
 	reviewComments.reset();
+	host = RepositoryReadHost.untilTestEnds();
+	host.seedResponse("resolve_threads", []);
+	host.seedResponse("render_comment_preview", aMarkup(""));
+	host.accepts(
+		"add_commit_thread",
+		"add_reply",
+		"archive_review",
+		"create_review",
+		"delete_reply",
+		"delete_thread",
+		"edit_reply",
+		"edit_thread",
+		"mark_replies_seen",
+		"rename_review",
+		"send_review",
+		"set_active_review",
+		"set_thread_state",
+		"unarchive_review",
+	);
 });
 
 describe("ReviewPanel", () => {
@@ -351,7 +324,7 @@ describe("ReviewPanel", () => {
 		installReads({ commits, comments: [], resolutions: [] });
 		render(ReviewPanel, { props: panelProps() });
 		await flush();
-		expect(calledCommands()).toEqual(["resolve_threads"]);
+		expect(host.commands).toEqual(["resolve_threads"]);
 	});
 
 	// Regression: a comment whose anchor.commit_oid is not in session.commits
@@ -403,8 +376,8 @@ describe("ReviewPanel", () => {
 			await fireEvent.click(noteSubmit());
 			await flush();
 
-			expect(calledCommands()).toContain("add_commit_thread");
-			const args = callArgs("add_commit_thread");
+			expect(host.commands).toContain("add_commit_thread");
+			const args = host.sent("add_commit_thread")[0];
 			expect(args?.commitOid).toBe(COMMIT_A);
 			expect(args?.text).toBe("a fresh note");
 		});
@@ -433,7 +406,7 @@ describe("ReviewPanel", () => {
 			);
 			await flush();
 
-			expect(callArgs("add_commit_thread")?.delivery).toBe("hold");
+			expect(host.sent("add_commit_thread")[0]?.delivery).toBe("hold");
 		});
 
 		it("disables Add note while the add-note textarea is empty/whitespace", async () => {
@@ -487,7 +460,7 @@ describe("ReviewPanel", () => {
 			await fireEvent.click(noteSubmit());
 			await flush();
 
-			const args = callArgs("add_commit_thread");
+			const args = host.sent("add_commit_thread")[0];
 			expect(args?.commitOid).toBe(COMMIT_A);
 			expect(args?.text).toBe("unfinished note");
 			expect(noteRequests).toContainEqual([ACTIVE_REVIEW, "review-note"]);
@@ -495,14 +468,7 @@ describe("ReviewPanel", () => {
 
 		it("allows only one add-note write while one is pending", async () => {
 			installReads({ commits, comments: [], resolutions: [] });
-			let settleSave!: () => void;
-			vi.mocked(safeInvoke).mockImplementation((cmd) =>
-				cmd === "add_commit_thread"
-					? new Promise<void>((resolve) => {
-							settleSave = resolve;
-						})
-					: Promise.resolve(undefined),
-			);
+			const save = host.holdNextReply("add_commit_thread");
 			render(ReviewPanel, { props: panelProps() });
 			await flush();
 
@@ -516,21 +482,15 @@ describe("ReviewPanel", () => {
 
 			expect(saveButton).toHaveAttribute("aria-busy", "true");
 			await fireEvent.click(saveButton);
-			expect(
-				calledCommands().filter((command) => command === "add_commit_thread"),
-			).toHaveLength(1);
+			expect(host.sent("add_commit_thread")).toHaveLength(1);
 
-			settleSave();
+			save.release(null);
 			await flush();
 		});
 
 		it("holds Start a batch busy, not submit, while a held note saves", async () => {
 			installReads({ commits, comments: [], resolutions: [] });
-			vi.mocked(safeInvoke).mockImplementation((cmd) =>
-				cmd === "add_commit_thread"
-					? new Promise<void>(() => {})
-					: Promise.resolve(undefined),
-			);
+			host.holdNextReply("add_commit_thread");
 			render(ReviewPanel, { props: panelProps() });
 			await flush();
 			await fireEvent.click(screen.getAllByText("Add note")[0]);
@@ -576,8 +536,8 @@ describe("ReviewPanel", () => {
 			await fireEvent.click(screen.getByText("Save"));
 			await flush();
 
-			expect(calledCommands()).toContain("edit_thread");
-			const args = callArgs("edit_thread");
+			expect(host.commands).toContain("edit_thread");
+			const args = host.sent("edit_thread")[0];
 			expect(args?.id).toBe("c1");
 			expect(args?.text).toBe("edited text");
 		});
@@ -614,7 +574,7 @@ describe("ReviewPanel", () => {
 			const restored = screen.getByDisplayValue("retained root edit");
 			expect(restored).toBeVisible();
 			await fireEvent.click(screen.getByText("Save"));
-			expect(callArgs("edit_thread")).toEqual({
+			expect(host.sent("edit_thread")[0]).toEqual({
 				path: "/repo",
 				id: "c1",
 				text: "retained root edit",
@@ -661,7 +621,7 @@ describe("ReviewPanel", () => {
 			const restored = screen.getByRole("textbox", { name: "Edit reply" });
 			expect(restored).toHaveValue("retained reply edit");
 			await fireEvent.click(screen.getByText("Save"));
-			expect(callArgs("edit_reply")).toEqual({
+			expect(host.sent("edit_reply")[0]).toEqual({
 				path: "/repo",
 				id: "reply-1",
 				text: "retained reply edit",
@@ -705,7 +665,7 @@ describe("ReviewPanel", () => {
 			await fireEvent.click(screen.getByText("Cancel"));
 			await flush();
 
-			expect(calledCommands()).not.toContain("edit_thread");
+			expect(host.commands).not.toContain("edit_thread");
 			expect(screen.getByText("original")).toBeInTheDocument();
 		});
 	});
@@ -723,8 +683,8 @@ describe("ReviewPanel", () => {
 			await fireEvent.click(screen.getByText("Mark done"));
 			await flush();
 
-			expect(calledCommands()).toContain("set_thread_state");
-			expect(callArgs("set_thread_state")).toEqual({
+			expect(host.commands).toContain("set_thread_state");
+			expect(host.sent("set_thread_state")[0]).toEqual({
 				path: "/repo",
 				id: "c1",
 				next: "done",
@@ -747,8 +707,8 @@ describe("ReviewPanel", () => {
 			await fireEvent.keyDown(textarea, { key: "Enter", metaKey: true });
 			await flush();
 
-			expect(calledCommands()).toContain("add_reply");
-			expect(callArgs("add_reply")).toEqual({
+			expect(host.commands).toContain("add_reply");
+			expect(host.sent("add_reply")[0]).toEqual({
 				path: "/repo",
 				threadId: "c1",
 				text: "reply text",
@@ -785,8 +745,8 @@ describe("ReviewPanel", () => {
 			await fireEvent.click(screen.getByText("Save"));
 			await flush();
 
-			expect(calledCommands()).toContain("edit_reply");
-			expect(callArgs("edit_reply")).toEqual({
+			expect(host.commands).toContain("edit_reply");
+			expect(host.sent("edit_reply")[0]).toEqual({
 				path: "/repo",
 				id: "r1",
 				text: "corrected",
@@ -794,8 +754,7 @@ describe("ReviewPanel", () => {
 		});
 
 		it("deletes a reply via deleteReply with the repo path once confirmed", async () => {
-			const { ask } = await import("@tauri-apps/plugin-dialog");
-			vi.mocked(ask).mockResolvedValue(true);
+			host.dialog.confirms();
 			const withReply = lineAnchoredComment("c1", COMMIT_A, "original");
 			withReply.replies = [
 				{
@@ -819,10 +778,10 @@ describe("ReviewPanel", () => {
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Delete reply" }),
 			);
-			await waitFor(() => expect(calledCommands()).toContain("delete_reply"));
+			await waitFor(() => expect(host.commands).toContain("delete_reply"));
 
-			expect(calledCommands()).toContain("delete_reply");
-			expect(callArgs("delete_reply")).toEqual({ path: "/repo", id: "r1" });
+			expect(host.commands).toContain("delete_reply");
+			expect(host.sent("delete_reply")[0]).toEqual({ path: "/repo", id: "r1" });
 		});
 	});
 
@@ -842,7 +801,7 @@ describe("ReviewPanel", () => {
 			await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 			await flush();
 
-			expect(calledCommands()).not.toContain("delete_thread");
+			expect(host.commands).not.toContain("delete_thread");
 		});
 
 		it("invokes delete_thread by id when the confirm is accepted", async () => {
@@ -858,10 +817,10 @@ describe("ReviewPanel", () => {
 				screen.getByRole("button", { name: "Delete comment" }),
 			);
 			await fireEvent.click(screen.getByRole("button", { name: "Delete" }));
-			await waitFor(() => expect(calledCommands()).toContain("delete_thread"));
+			await waitFor(() => expect(host.commands).toContain("delete_thread"));
 
-			expect(calledCommands()).toContain("delete_thread");
-			expect(callArgs("delete_thread")?.id).toBe("c1");
+			expect(host.commands).toContain("delete_thread");
+			expect(host.sent("delete_thread")[0]?.id).toBe("c1");
 		});
 	});
 
@@ -914,26 +873,20 @@ describe("ReviewPanel", () => {
 		// resolve_threads walks a blob per comment, so it is the read
 		// most likely to resolve out of order.
 		it("keeps the newest resolutions when an older read resolves last", async () => {
-			const older = Promise.withResolvers<CommentResolution[]>();
-			const newer = Promise.withResolvers<CommentResolution[]>();
-			const staged = [older.promise, newer.promise];
 			installReads({
 				commits,
 				comments: [lineAnchoredComment("c1", COMMIT_A, "stale note")],
 			});
-			vi.mocked(safeInvoke).mockImplementation((cmd) =>
-				cmd === "resolve_threads"
-					? (staged.shift() ?? Promise.resolve([]))
-					: Promise.resolve(undefined),
-			);
+			const older = host.holdNextReply("resolve_threads");
+			const newer = host.holdNextReply("resolve_threads");
 			render(ReviewPanel, { props: panelProps() });
 			await flush();
 
 			reviewComments.refresh();
 			await flush();
-			newer.resolve([orphan("c1", "FileGone")]);
+			newer.release([orphan("c1", "FileGone")]);
 			await flush();
-			older.resolve([resolvable("c1")]);
+			older.release([resolvable("c1")]);
 			await flush();
 
 			expect(screen.getByText("File gone")).toBeVisible();
@@ -962,7 +915,6 @@ describe("ReviewPanel", () => {
 		});
 
 		it("clicking the commit short oid copies the full oid", async () => {
-			vi.mocked(writeText).mockClear();
 			installReads({
 				commits,
 				comments: [lineAnchoredComment("c1", COMMIT_A, "note")],
@@ -976,7 +928,7 @@ describe("ReviewPanel", () => {
 			);
 			await flush();
 
-			expect(vi.mocked(writeText)).toHaveBeenCalledWith(COMMIT_A);
+			expect(host.clipboard.text).toBe(COMMIT_A);
 		});
 
 		it("orders commit-level comments before line-anchored within the same commit group", async () => {
@@ -1083,11 +1035,7 @@ describe("ReviewPanel", () => {
 		const DONE = aThread({ id: "c2", commit_oid: COMMIT_A, state: "done" });
 
 		function renderCopy(
-			opts: {
-				comments?: Thread[];
-				threadFilter?: ThreadFilter;
-				generateRejection?: unknown;
-			} = {},
+			opts: { comments?: Thread[]; threadFilter?: ThreadFilter } = {},
 		) {
 			const comments = opts.comments ?? [OPEN];
 			installReads({
@@ -1095,7 +1043,6 @@ describe("ReviewPanel", () => {
 				comments,
 				reviews: [aReview({ thread_count: comments.length })],
 				generateDoc: "the doc",
-				generateRejection: opts.generateRejection,
 			});
 			return render(ReviewPanel, {
 				props: panelProps({ threadFilter: opts.threadFilter ?? ALL_THREADS }),
@@ -1137,7 +1084,7 @@ describe("ReviewPanel", () => {
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Copy 1 shown thread" }),
 			);
-			expect(callArgs("generate_review_doc")).toMatchObject({
+			expect(host.sent("generate_review_doc")[0]).toMatchObject({
 				threadIds: ["c2"],
 			});
 
@@ -1186,12 +1133,12 @@ describe("ReviewPanel", () => {
 			await fireEvent.click(getCopyButton());
 			await flush();
 
-			expect(callArgs("generate_review_doc")).toEqual({
+			expect(host.sent("generate_review_doc")[0]).toEqual({
 				path: "/repo",
 				reviewId: ACTIVE_REVIEW,
 				threadIds: ["c1", "c2"],
 			});
-			expect(vi.mocked(writeText)).toHaveBeenCalledWith("the doc");
+			expect(host.clipboard.text).toBe("the doc");
 		});
 
 		it("says how many threads it copied", async () => {
@@ -1201,10 +1148,9 @@ describe("ReviewPanel", () => {
 			await fireEvent.click(getCopyButton());
 			await flush();
 
-			expect(vi.mocked(showToast)).toHaveBeenCalledWith(
+			expect(successesShown()).toEqual([
 				`Copied 2 threads from ${ACTIVE_REVIEW} as an agent prompt`,
-				"success",
-			);
+			]);
 		});
 
 		describe("when the filter hides some threads", () => {
@@ -1215,7 +1161,7 @@ describe("ReviewPanel", () => {
 				await fireEvent.click(getCopyButton());
 				await flush();
 
-				expect(callArgs("generate_review_doc")).toMatchObject({
+				expect(host.sent("generate_review_doc")[0]).toMatchObject({
 					threadIds: ["c1"],
 				});
 			});
@@ -1227,7 +1173,7 @@ describe("ReviewPanel", () => {
 				await fireEvent.click(getCopyButton());
 				await flush();
 
-				expect(callArgs("generate_review_doc")).toMatchObject({
+				expect(host.sent("generate_review_doc")[0]).toMatchObject({
 					threadIds: ["c2"],
 				});
 			});
@@ -1244,40 +1190,32 @@ describe("ReviewPanel", () => {
 			});
 		});
 
-		it.each([
-			[new Error("plugin disabled"), "Failed to copy: plugin disabled"],
-			["raw string", "Failed to copy: raw string"],
-		])("toasts a clipboard failure %#", async (rejection, message) => {
-			vi.mocked(writeText).mockRejectedValueOnce(rejection);
+		it("says why the clipboard refused the copy", async () => {
+			host.clipboard.refuseWrites("plugin disabled");
 			renderCopy();
 			await flush();
 
 			await fireEvent.click(getCopyButton());
 			await flush();
 
-			expect(vi.mocked(showToast)).toHaveBeenCalledWith(message, "error");
-			expect(vi.mocked(showToast)).not.toHaveBeenCalledWith(
-				expect.stringMatching(/^Copied/),
-				"success",
-			);
+			expect(failuresShown()).toEqual(["Failed to copy: plugin disabled"]);
+			expect(successesShown()).toEqual([]);
 		});
 
 		it("surfaces the message when generate rejects with a TrunkError", async () => {
-			renderCopy({
-				generateRejection: {
-					code: "no_comments",
-					message: "No comments to include",
-				},
+			renderCopy();
+			host.refuses("generate_review_doc", {
+				code: "no_threads",
+				message: "No comments to include",
 			});
 			await flush();
 
 			await fireEvent.click(getCopyButton());
 			await flush();
 
-			expect(vi.mocked(showToast)).toHaveBeenCalledWith(
+			expect(failuresShown()).toEqual([
 				"Failed to copy: No comments to include",
-				"error",
-			);
+			]);
 		});
 	});
 });
@@ -1285,12 +1223,11 @@ describe("ReviewPanel", () => {
 // Ending a review sends its held comments, after a popover under the button
 // says what that means.
 describe("Send", () => {
-	function renderWithSession(opts: { sendRejection?: unknown } = {}) {
+	function renderWithSession() {
 		installReads({
 			commits,
 			comments: [lineAnchoredComment("c1", COMMIT_A, "x")],
 			resolutions: [resolvable("c1")],
-			sendRejection: opts.sendRejection,
 		});
 		return render(ReviewPanel, { props: panelProps() });
 	}
@@ -1323,7 +1260,7 @@ describe("Send", () => {
 		expect(popover).toHaveTextContent(
 			"The agent will be able to read and reply to 1 held comment. Nothing is deleted.",
 		);
-		expect(calledCommands()).not.toContain("send_review");
+		expect(host.commands).not.toContain("send_review");
 	});
 
 	it("sends the shown review's batch from the popover", async () => {
@@ -1336,14 +1273,11 @@ describe("Send", () => {
 		);
 		await flush();
 
-		expect(callArgs("send_review")).toEqual({
+		expect(host.sent("send_review")[0]).toEqual({
 			path: "/repo",
 			reviewId: ACTIVE_REVIEW,
 		});
-		expect(vi.mocked(showToast)).toHaveBeenCalledWith(
-			`${ACTIVE_REVIEW} sent`,
-			"success",
-		);
+		expect(successesShown()).toEqual([`${ACTIVE_REVIEW} sent`]);
 		expect(screen.queryByRole("dialog")).toBeNull();
 	});
 
@@ -1366,7 +1300,7 @@ describe("Send", () => {
 		await flush();
 
 		expect(screen.queryByRole("dialog")).toBeNull();
-		expect(calledCommands()).not.toContain("send_review");
+		expect(host.commands).not.toContain("send_review");
 	});
 
 	it("is hidden while the review holds nothing", async () => {
@@ -1382,12 +1316,11 @@ describe("Send", () => {
 	});
 
 	it("surfaces a send-failure toast when send_review rejects", async () => {
-		renderWithSession({
-			sendRejection: {
-				code: "no_session",
-				message: "No active review session",
-			},
+		host.refuses("send_review", {
+			code: "not_found",
+			message: "No active review session",
 		});
+		renderWithSession();
 		await flush();
 		const popover = await openPopover();
 
@@ -1396,10 +1329,9 @@ describe("Send", () => {
 		);
 		await flush();
 
-		expect(vi.mocked(showToast)).toHaveBeenCalledWith(
+		expect(failuresShown()).toEqual([
 			"Failed to send review: No active review session",
-			"error",
-		);
+		]);
 		expect(screen.getByText("x")).toBeInTheDocument();
 	});
 });
@@ -1499,7 +1431,10 @@ describe("empty states", () => {
 			within(empty).getByRole("button", { name: "New review" }),
 		);
 
-		expect(callArgs("create_review")).toEqual({ path: "/repo", title: null });
+		expect(host.sent("create_review")[0]).toEqual({
+			path: "/repo",
+			title: null,
+		});
 	});
 
 	it("starts one review for a double click on New review", async () => {
@@ -1513,9 +1448,7 @@ describe("empty states", () => {
 		await fireEvent.click(create, { detail: 1 });
 		await fireEvent.click(create, { detail: 2 });
 
-		expect(
-			calledCommands().filter((command) => command === "create_review"),
-		).toHaveLength(1);
+		expect(host.sent("create_review")).toHaveLength(1);
 	});
 
 	it("draws no thread tally for a review without threads", async () => {
@@ -1870,7 +1803,7 @@ describe("header", () => {
 			await fireEvent.keyDown(field, { key: "Enter" });
 			await flush();
 
-			expect(callArgs("rename_review")).toEqual({
+			expect(host.sent("rename_review")[0]).toEqual({
 				path: "/repo",
 				reviewId: ACTIVE_REVIEW,
 				title: "Renamed",
@@ -1884,7 +1817,7 @@ describe("header", () => {
 			await fireEvent.keyDown(field, { key: "Escape" });
 			await flush();
 
-			expect(calledCommands()).not.toContain("rename_review");
+			expect(host.commands).not.toContain("rename_review");
 			expect(
 				screen.queryByRole("textbox", { name: "Review title" }),
 			).toBeNull();
@@ -2007,7 +1940,7 @@ describe("header", () => {
 			await fireEvent.click(screen.getByRole("button", { name: "Archive" }));
 			await flush();
 
-			expect(callArgs("archive_review")).toEqual({
+			expect(host.sent("archive_review")[0]).toEqual({
 				path: "/repo",
 				reviewId: OTHER.id,
 			});
@@ -2042,7 +1975,7 @@ describe("header", () => {
 			await fireEvent.click(screen.getByRole("button", { name: "Unarchive" }));
 			await flush();
 
-			expect(callArgs("unarchive_review")).toEqual({
+			expect(host.sent("unarchive_review")[0]).toEqual({
 				path: "/repo",
 				reviewId: OTHER.id,
 			});
@@ -2075,7 +2008,7 @@ describe("header", () => {
 			);
 			await flush();
 
-			expect(callArgs("set_active_review")).toEqual({
+			expect(host.sent("set_active_review")[0]).toEqual({
 				path: "/repo",
 				reviewId: OTHER.id,
 			});
@@ -2096,7 +2029,7 @@ describe("header", () => {
 		it("reads its own resolutions", async () => {
 			await showOther();
 
-			expect(vi.mocked(safeInvoke)).toHaveBeenCalledWith("resolve_threads", {
+			expect(host.sent("resolve_threads")).toContainEqual({
 				path: "/repo",
 				reviewId: OTHER.id,
 			});
@@ -2224,6 +2157,9 @@ describe("header", () => {
 // alive for every open tab, so it records the failure and says nothing;
 // whoever is on screen does the telling.
 describe("read failures", () => {
+	const READ_FAILURE =
+		"Failed to load review comments: Repository is not open.";
+
 	it("toasts a read failure the session owner reports", async () => {
 		installReads({ commits, comments: [] });
 		reviewComments.seed({ lastError: "Repository is not open" });
@@ -2231,12 +2167,7 @@ describe("read failures", () => {
 		render(ReviewPanel, { props: panelProps() });
 		await flush();
 
-		const errorToasts = vi
-			.mocked(showToast)
-			.mock.calls.filter((c) => c[1] === "error");
-		expect(errorToasts).toEqual([
-			["Failed to load review comments: Repository is not open.", "error"],
-		]);
+		expect(failuresShown()).toEqual([READ_FAILURE]);
 	});
 
 	it("says nothing when the owner reports no failure", async () => {
@@ -2244,7 +2175,7 @@ describe("read failures", () => {
 		render(ReviewPanel, { props: panelProps() });
 		await flush();
 
-		expect(vi.mocked(showToast)).not.toHaveBeenCalled();
+		expect(toasts.items).toEqual([]);
 	});
 
 	// A store the build refuses fails every read, and the store poll re-fires
@@ -2258,15 +2189,16 @@ describe("read failures", () => {
 		render(ReviewPanel, { props: panelProps() });
 		await flush();
 
-		for (let i = 0; i < 5; i++) {
-			await reviewComments.refresh();
-			await flush();
-		}
+		const told = failuresShown();
+		dismissToast(toasts.items[0].id);
 
-		const errorToasts = vi
-			.mocked(showToast)
-			.mock.calls.filter((c) => c[1] === "error");
-		expect(errorToasts).toHaveLength(1);
+		await reviewComments.refresh();
+		await flush();
+		await reviewComments.refresh();
+		await flush();
+
+		expect(told).toEqual([READ_FAILURE]);
+		expect(failuresShown()).toEqual([]);
 	});
 
 	// Silencing the repeat must not silence the recurrence: a failure that
@@ -2277,6 +2209,7 @@ describe("read failures", () => {
 		await reviewComments.refresh();
 		render(ReviewPanel, { props: panelProps() });
 		await flush();
+		dismissToast(toasts.items[0].id);
 
 		reviewComments.seed({ lastError: null });
 		await reviewComments.refresh();
@@ -2286,10 +2219,7 @@ describe("read failures", () => {
 		await reviewComments.refresh();
 		await flush();
 
-		const errorToasts = vi
-			.mocked(showToast)
-			.mock.calls.filter((c) => c[1] === "error");
-		expect(errorToasts).toHaveLength(2);
+		expect(failuresShown()).toEqual([READ_FAILURE]);
 	});
 });
 
@@ -2914,7 +2844,7 @@ describe("ReviewPanel branch sections", () => {
 			await fireEvent.keyDown(field, { key: "Enter", metaKey: true });
 			await flush();
 
-			expect(callArgs("add_commit_thread")).toEqual({
+			expect(host.sent("add_commit_thread")[0]).toEqual({
 				path: "/repo",
 				commitOid: COMMIT_A,
 				text: "ship it",
@@ -3053,7 +2983,7 @@ describe("ReviewPanel keyboard", () => {
 		await press("j");
 		await press("d");
 
-		expect(callArgs("set_thread_state")).toEqual({
+		expect(host.sent("set_thread_state")[0]).toEqual({
 			path: "/repo",
 			id: "note",
 			next: "done",
@@ -3070,9 +3000,7 @@ describe("ReviewPanel keyboard", () => {
 		await fireEvent.keyDown(window, { key: "d", repeat: true });
 		await flush();
 
-		expect(
-			calledCommands().filter((command) => command === "set_thread_state"),
-		).toHaveLength(1);
+		expect(host.sent("set_thread_state")).toHaveLength(1);
 	});
 
 	describe("when the filter hides the thread the keys just settled", () => {
@@ -3135,7 +3063,7 @@ describe("ReviewPanel keyboard", () => {
 		await press("j");
 		await press("x");
 
-		expect(callArgs("set_thread_state")).toEqual({
+		expect(host.sent("set_thread_state")[0]).toEqual({
 			path: "/repo",
 			id: "note",
 			next: "dismissed",
@@ -3163,7 +3091,7 @@ describe("ReviewPanel keyboard", () => {
 		await press("j");
 		await press("o");
 
-		expect(callArgs("set_thread_state")).toEqual({
+		expect(host.sent("set_thread_state")[0]).toEqual({
 			path: "/repo",
 			id: "finished",
 			next: "open",
@@ -3229,7 +3157,7 @@ describe("ReviewPanel keyboard", () => {
 		await fireEvent.keyDown(control, { key: "d" });
 		await flush();
 
-		expect(callArgs("set_thread_state")).toEqual({
+		expect(host.sent("set_thread_state")[0]).toEqual({
 			path: "/repo",
 			id: "line",
 			next: "done",
@@ -3337,13 +3265,14 @@ describe("ReviewPanel keyboard", () => {
 		await fireEvent.input(field, {
 			target: { value: "[docs](https://example.org)" },
 		});
-		vi.mocked(safeInvoke).mockResolvedValueOnce(
+		host.seedResponse(
+			"render_comment_preview",
 			aMarkup('<p><a href="https://example.org">docs</a></p>'),
 		);
 		await fireEvent.click(
 			within(card).getByRole("button", { name: "Preview" }),
 		);
-		const link = within(card).getByRole("link", { name: "docs" });
+		const link = await within(card).findByRole("link", { name: "docs" });
 		link.focus();
 
 		await fireEvent.keyDown(link, { key: "r" });
@@ -3611,7 +3540,7 @@ describe("ReviewPanel keyboard", () => {
 			await fireEvent.keyDown(reply, { key: "d" });
 			await flush();
 
-			expect(calledCommands()).not.toContain("set_thread_state");
+			expect(host.commands).not.toContain("set_thread_state");
 		});
 	});
 
@@ -3634,7 +3563,7 @@ describe("ReviewPanel keyboard", () => {
 			await press("j");
 			await press("x");
 
-			expect(calledCommands()).not.toContain("set_thread_state");
+			expect(host.commands).not.toContain("set_thread_state");
 		});
 	});
 });

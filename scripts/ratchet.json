@@ -1,9 +1,6 @@
 {
 	"own-module-mocks": {
-		"src/__tests__/helpers/graph-render.ts": 2,
-		"src/components/CommitGraph.test.ts": 1,
 		"src/components/DiffPanel.test.ts": 2,
-		"src/components/ReviewPanel.test.ts": 2,
 		"src/components/diff/FullFileView.test.ts": 1,
 		"src/components/diff/HunkView.test.ts": 1,
 		"src/components/diff/SplitView.test.ts": 1

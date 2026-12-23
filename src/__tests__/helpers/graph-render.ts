@@ -6,28 +6,16 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { render } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { expect, vi } from "vitest";
+import { expect } from "vitest";
 import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
 import type { GraphResponse } from "../../lib/command-replies.js";
-import { safeInvoke } from "../../lib/invoke.js";
+import { openGraph } from "./open-graph.js";
+import { RepositoryReadHost } from "./repository-read-host.js";
 import {
 	stubVirtualListLayout,
 	UNSCROLLED_VIEWPORT_HEIGHT,
 } from "./virtual-list-layout.js";
-import "./tauri-mock";
-import { createRemoteState } from "../../lib/remote-state.svelte.js";
-import { noReviewCounts } from "./review-props.js";
-
-vi.mock("../../lib/invoke.js", async () => {
-	const actual = await vi.importActual<typeof import("../../lib/invoke.js")>(
-		"../../lib/invoke.js",
-	);
-	return { ...actual, safeInvoke: vi.fn() };
-});
-
-vi.mock("../../lib/toast.svelte.js", () => ({ showToast: vi.fn() }));
 
 /** One fixture's graph layout plus the `wipCount` the app would pass. */
 export interface LayoutExport {
@@ -63,24 +51,6 @@ if (typeof Element.prototype.scrollTo === "undefined") {
 // the same mount at a viewport short enough to scroll.
 stubVirtualListLayout({ viewportHeight: UNSCROLLED_VIEWPORT_HEIGHT });
 
-/**
- * Loaded on demand, never as a static import: `./tauri-mock` registers its
- * `vi.mock` calls when this module is evaluated, and a static import of the
- * component would pull the real `@tauri-apps/api/event` in first.
- */
-async function graphComponent() {
-	return (await import("../../components/CommitGraph.svelte")).default;
-}
-
-/**
- * Pays the component's transform and import cost in a hook. Left to the first
- * test it lands on whichever variant runs first, and under a loaded worker that
- * one test alone exceeds the 5s default while every other one takes milliseconds.
- */
-export async function warmGraphComponent(): Promise<void> {
-	await graphComponent();
-}
-
 async function flushRound(): Promise<void> {
 	await new Promise((resolve) => setTimeout(resolve, 0));
 	await tick();
@@ -98,36 +68,17 @@ export interface MountedGraph {
 }
 
 async function renderGraph(fixture: LayoutExport, wipCount: number) {
-	vi.mocked(safeInvoke).mockReset();
-	vi.mocked(safeInvoke).mockImplementation((cmd) => {
-		switch (cmd) {
-			case "get_commit_graph":
-			case "refresh_commit_graph":
-				return Promise.resolve({
-					...fixture.layout,
-					revision: 1,
-					checked: true,
-				});
-			case "get_commit_stats":
-				return Promise.resolve({});
-			case "list_stashes":
-				return Promise.resolve([]);
-			default:
-				return Promise.resolve(undefined);
-		}
+	const host = RepositoryReadHost.untilTestEnds();
+	host.seedResponse("get_commit_graph", {
+		...fixture.layout,
+		revision: 1,
+		checked: true,
 	});
 
-	const rendered = render(await graphComponent(), {
-		props: {
-			...noReviewCounts(),
-			repoPath: "/fixture",
-			remoteState: createRemoteState(),
-			wipCount,
-			tabActive: true,
-		},
-	});
+	const rendered = openGraph({ repoPath: "/fixture", wipCount });
 
 	await flush();
+
 	return rendered;
 }
 

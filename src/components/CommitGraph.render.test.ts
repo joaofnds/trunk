@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
 	dashedPaths,
 	dots,
@@ -12,7 +12,6 @@ import {
 	renderVariant,
 	renderVariants,
 	shapeOf,
-	warmGraphComponent,
 } from "../__tests__/helpers/graph-render";
 import { stubTextWidth } from "../__tests__/helpers/text-canvas.js";
 import {
@@ -40,8 +39,6 @@ function withFirstRefNamed(fixture: LayoutExport, name: string): LayoutExport {
 }
 
 describe("CommitGraph", () => {
-	beforeAll(warmGraphComponent, 30_000);
-
 	describe("the graph overlay", () => {
 		it.each(renderVariants())(
 			"matches the committed render golden for $name",

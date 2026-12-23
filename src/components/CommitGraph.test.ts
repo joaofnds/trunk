@@ -1,5 +1,3 @@
-import { writeText } from "@tauri-apps/plugin-clipboard-manager";
-import { ask } from "@tauri-apps/plugin-dialog";
 import {
 	fireEvent,
 	render,
@@ -18,13 +16,13 @@ import {
 	vi,
 } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
-import { mockedBackend } from "../__tests__/helpers/backend-call.js";
 import { makeCommit, makeRef } from "../__tests__/helpers/factories";
 import { reportWidthOf } from "../__tests__/helpers/fake-resize-observer.js";
 import { createFakeReviewComments } from "../__tests__/helpers/fake-review-comments.svelte.js";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub.js";
-import { nativeMenus } from "../__tests__/helpers/native-menu-fake.js";
+import { openGraph } from "../__tests__/helpers/open-graph.js";
 import { drawPageIn } from "../__tests__/helpers/page-fonts.js";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { noReviewCounts } from "../__tests__/helpers/review-props.js";
 import {
 	INSTALLED_FAMILY,
@@ -34,25 +32,19 @@ import { aThread } from "../__tests__/helpers/thread-fixture.js";
 import { CHECKOUT_CONFLICT_MESSAGE } from "../lib/checkout.js";
 import { MESSAGE_FLOOR } from "../lib/column-widths.js";
 import type { RebasePreviewTarget } from "../lib/command-arguments.js";
-import type { GraphCommit } from "../lib/command-replies.js";
+import type { GraphCommit, GraphResponse } from "../lib/command-replies.js";
 import {
 	COLUMN_PADDING_X,
 	LANE_WIDTH,
 	TABLE_INSET_X,
 } from "../lib/graph-constants.js";
-import type { CommandName } from "../lib/invoke.js";
-import { safeInvoke } from "../lib/invoke.js";
+import type { CommandName, TrunkError } from "../lib/invoke.js";
 import { createRemoteState } from "../lib/remote-state.svelte.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import { THUMB_CLASS, trackScrollActivity } from "../lib/scrollbar-activity.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
 import type { ReviewTally } from "../lib/types.js";
 import CommitGraph from "./CommitGraph.svelte";
-
-vi.mock(
-	"@tauri-apps/api/menu",
-	() => import("../__tests__/helpers/native-menu-fake.js"),
-);
 
 // jsdom lays out no text, so a range's width is the stubbed font's measure of
 // what it holds. The Message pan measures each summary this way.
@@ -70,45 +62,6 @@ if (typeof Element.prototype.scrollIntoView === "undefined") {
 	Element.prototype.scrollIntoView = () => {};
 }
 
-// Mock safeInvoke at the wrapper layer so tests can dispatch by command name and
-// reject with TrunkError shapes for the error branching tests.
-vi.mock("../lib/invoke.js", async () => {
-	const actual =
-		await vi.importActual<typeof import("../lib/invoke.js")>(
-			"../lib/invoke.js",
-		);
-	return {
-		...actual,
-		safeInvoke: vi.fn(),
-	};
-});
-
-vi.mock("@tauri-apps/plugin-dialog", () => ({
-	open: vi.fn(),
-	ask: vi.fn().mockResolvedValue(false),
-}));
-
-vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({
-	writeText: vi.fn().mockResolvedValue(undefined),
-}));
-
-vi.mock("@tauri-apps/api/path", () => ({
-	homeDir: vi.fn().mockResolvedValue("/Users/test"),
-}));
-
-vi.mock("@tauri-apps/api/core", () => ({
-	invoke: vi.fn().mockResolvedValue(undefined),
-}));
-
-vi.mock("@tauri-apps/api/window", () => ({
-	getCurrentWindow: vi.fn().mockReturnValue({
-		onResized: vi.fn().mockResolvedValue(() => {}),
-		onMoved: vi.fn().mockResolvedValue(() => {}),
-		isMaximized: vi.fn().mockResolvedValue(false),
-		isFullscreen: vi.fn().mockResolvedValue(false),
-	}),
-}));
-
 const TEST_COMMITS = [
 	makeCommit({
 		oid: "aaa111aaa111aaa1aaa111aaa111aaa1aaa111aa",
@@ -122,44 +75,38 @@ const TEST_COMMITS = [
 	}),
 ];
 
-// Install the dispatcher. Reads route by command name; tests override individual
-// commands via `extra` (called BEFORE this installer to layer rejections).
-type DispatchOverride = (
-	cmd: CommandName,
-	args?: Record<string, unknown>,
-) => unknown | undefined;
-function installReads(
-	opts: { commits?: typeof TEST_COMMITS; override?: DispatchOverride } = {},
-) {
-	const commits = opts.commits ?? TEST_COMMITS;
-	mockedBackend(safeInvoke).mockReset();
-	mockedBackend(safeInvoke).mockImplementation((cmd, args) => {
-		const overridden = opts.override?.(cmd, args);
-		if (overridden !== undefined) return overridden as Promise<unknown>;
-		switch (cmd) {
-			case "get_commit_graph":
-				return Promise.resolve({
-					commits,
-					max_columns: 1,
-					revision: 1,
-					checked: true,
-				});
-			case "refresh_commit_graph":
-				return Promise.resolve({
-					commits,
-					max_columns: 1,
-					revision: 2,
-					checked: true,
-				});
-			case "list_stashes":
-			case "list_remotes":
-				return Promise.resolve([]);
-			case "get_commit_stats":
-				return Promise.resolve({});
-			default:
-				return Promise.resolve(undefined);
-		}
-	});
+const EVERY_COLUMN = {
+	ref: true,
+	graph: true,
+	message: true,
+	diff: true,
+	author: true,
+	date: true,
+	sha: true,
+};
+
+function graphOf(
+	commits: GraphCommit[],
+	{ max_columns = 1, revision = 1 } = {},
+): GraphResponse {
+	return { commits, max_columns, revision, checked: true };
+}
+
+let host: RepositoryReadHost;
+
+function installReads({ commits = TEST_COMMITS } = {}) {
+	host.seedResponse("get_commit_graph", graphOf(commits));
+	host.seedResponse("refresh_commit_graph", graphOf(commits, { revision: 2 }));
+}
+
+/** Right-clicks `element` and waits for the menu that opens. */
+async function openMenuOn(element: Element) {
+	await fireEvent.contextMenu(element);
+	await waitFor(() => expect(host.contextMenu.items()).not.toEqual([]));
+}
+
+function menuLabels(): string[] {
+	return host.contextMenu.items().map(({ label }) => label);
 }
 
 async function flush() {
@@ -203,10 +150,9 @@ function errorsShown(): string[] {
 }
 
 beforeEach(() => {
-	vi.clearAllMocks();
-	vi.mocked(ask).mockResolvedValue(false);
 	_resetToasts();
-	nativeMenus.reset();
+	host = RepositoryReadHost.untilTestEnds();
+	host.seedResponse("list_remotes", []);
 	installReads();
 });
 
@@ -234,15 +180,9 @@ describe("CommitGraph", () => {
 		});
 		await reviewComments.refresh();
 
-		const { container } = render(CommitGraph, {
-			props: {
-				...noReviewCounts(),
-				repoPath: "/test/repo",
-				remoteState: createRemoteState(),
-				tabActive: true,
-				reviewComments,
-				commentCounts: new Map(),
-			},
+		const { container } = openGraph({
+			reviewComments,
+			commentCounts: new Map(),
 		});
 		await waitFor(() => {
 			expect(screen.getByText("first commit")).toBeInTheDocument();
@@ -279,14 +219,7 @@ describe("CommitGraph", () => {
 	});
 
 	it("renders without crashing", () => {
-		const { container } = render(CommitGraph, {
-			props: {
-				...noReviewCounts(),
-				repoPath: "/test/repo",
-				remoteState: createRemoteState(),
-				tabActive: true,
-			},
-		});
+		const { container } = openGraph();
 		expect(container).toBeTruthy();
 	});
 
@@ -294,14 +227,7 @@ describe("CommitGraph", () => {
 	// "Graph" — that header shows its icon instead, covered by the header tests
 	// further down.
 	it("renders column headers", async () => {
-		render(CommitGraph, {
-			props: {
-				...noReviewCounts(),
-				repoPath: "/test/repo",
-				remoteState: createRemoteState(),
-				tabActive: true,
-			},
-		});
+		openGraph();
 		await waitFor(() => {
 			expect(screen.getByText("Branch/Tag")).toBeInTheDocument();
 		});
@@ -312,14 +238,7 @@ describe("CommitGraph", () => {
 	});
 
 	it("sizes the header row from the shared panel-header height", async () => {
-		render(CommitGraph, {
-			props: {
-				...noReviewCounts(),
-				repoPath: "/test/repo",
-				remoteState: createRemoteState(),
-				tabActive: true,
-			},
-		});
+		openGraph();
 
 		const headerBar = (await screen.findByText("Date")).closest(
 			"[data-testid=column-header]",
@@ -329,27 +248,13 @@ describe("CommitGraph", () => {
 	});
 
 	it("renders commit summaries after data loads", async () => {
-		render(CommitGraph, {
-			props: {
-				...noReviewCounts(),
-				repoPath: "/test/repo",
-				remoteState: createRemoteState(),
-				tabActive: true,
-			},
-		});
+		openGraph();
 		expect(await screen.findByText("first commit")).toBeInTheDocument();
 		expect(await screen.findByText("second commit")).toBeInTheDocument();
 	});
 
 	it("is a listbox that takes more than one selected commit", () => {
-		render(CommitGraph, {
-			props: {
-				...noReviewCounts(),
-				repoPath: "/test/repo",
-				remoteState: createRemoteState(),
-				tabActive: true,
-			},
-		});
+		openGraph();
 
 		expect(screen.getByRole("listbox")).toHaveAttribute(
 			"aria-multiselectable",
@@ -358,14 +263,7 @@ describe("CommitGraph", () => {
 	});
 
 	it("is a keyed list, which lifts its selected commits in the neutral key fill while it holds the focus", () => {
-		render(CommitGraph, {
-			props: {
-				...noReviewCounts(),
-				repoPath: "/test/repo",
-				remoteState: createRemoteState(),
-				tabActive: true,
-			},
-		});
+		openGraph();
 
 		expect(screen.getByRole("listbox")).toHaveClass("keyed-list");
 	});
@@ -373,14 +271,8 @@ describe("CommitGraph", () => {
 	describe("arrow keys", () => {
 		it("selects the first commit on ArrowDown", async () => {
 			const oncommitselect = vi.fn();
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-					oncommitselect,
-				},
+			openGraph({
+				oncommitselect,
 			});
 			await screen.findByText("first commit");
 
@@ -396,16 +288,10 @@ describe("CommitGraph", () => {
 		it("moves from the uncommitted changes to the first commit on ArrowDown", async () => {
 			const oncommitselect = vi.fn();
 			const onWipClick = vi.fn();
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-					wipCount: 1,
-					oncommitselect,
-					onWipClick,
-				},
+			openGraph({
+				wipCount: 1,
+				oncommitselect,
+				onWipClick,
 			});
 			await screen.findByText("first commit");
 
@@ -423,14 +309,8 @@ describe("CommitGraph", () => {
 			{ name: "Alt+ArrowDown", key: "ArrowDown", altKey: true },
 		])("leaves the selection alone on $name", async ({ name: _, ...init }) => {
 			const oncommitselect = vi.fn();
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-					oncommitselect,
-				},
+			openGraph({
+				oncommitselect,
 			});
 			await screen.findByText("first commit");
 
@@ -440,14 +320,7 @@ describe("CommitGraph", () => {
 		});
 
 		it("hands focus back to the list when search closes", async () => {
-			const { component } = render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-				},
-			});
+			const { component } = openGraph();
 			await screen.findByText("first commit");
 			component.openFind();
 			const input = await screen.findByRole("textbox");
@@ -459,14 +332,7 @@ describe("CommitGraph", () => {
 		});
 
 		it("keeps focus on the list when a row is clicked", async () => {
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-				},
-			});
+			openGraph();
 			const [row] = await screen.findAllByRole("option");
 
 			row.focus();
@@ -476,16 +342,9 @@ describe("CommitGraph", () => {
 	});
 
 	it("calls list_stashes on mount", async () => {
-		render(CommitGraph, {
-			props: {
-				...noReviewCounts(),
-				repoPath: "/test/repo",
-				remoteState: createRemoteState(),
-				tabActive: true,
-			},
-		});
+		openGraph();
 		await waitFor(() => {
-			expect(mockedBackend(safeInvoke)).toHaveBeenCalledWith("list_stashes", {
+			expect(host.sent("list_stashes")).toContainEqual({
 				path: "/test/repo",
 			});
 		});
@@ -511,8 +370,7 @@ describe("CommitGraph", () => {
 
 		async function openContextMenu(rowIndex: number) {
 			const rows = await screen.findAllByTestId("commit-row");
-			await fireEvent.contextMenu(rows[rowIndex]);
-			await flush();
+			await openMenuOn(rows[rowIndex]);
 		}
 
 		async function openTheMenuOnACommit(inHeadChain: boolean) {
@@ -526,39 +384,31 @@ describe("CommitGraph", () => {
 					}),
 				],
 			});
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-				},
-			});
+			openGraph();
 			await openContextMenu(1);
 		}
 
 		it("offers an interactive rebase on a commit in HEAD's history", async () => {
 			await openTheMenuOnACommit(true);
 
-			expect(nativeMenus.entry("Interactive Rebase...").enabled).toBe(true);
+			expect(host.contextMenu.items()).toContainEqual({
+				label: "Interactive Rebase...",
+				enabled: true,
+			});
 		});
 
 		it("refuses an interactive rebase on a commit outside HEAD's history", async () => {
 			await openTheMenuOnACommit(false);
 
-			expect(nativeMenus.entry("Interactive Rebase...").enabled).toBe(false);
+			expect(host.contextMenu.items()).toContainEqual({
+				label: "Interactive Rebase...",
+				enabled: false,
+			});
 		});
 
 		async function openTheMenuOnRow(commits: GraphCommit[], row: number) {
 			installReads({ commits });
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-				},
-			});
+			openGraph();
 			await openContextMenu(row);
 		}
 
@@ -569,93 +419,61 @@ describe("CommitGraph", () => {
 			});
 			await openTheMenuOnRow([child, HEAD_COMMIT], 0);
 
-			expect(nativeMenus.entry("Fast-forward main to here").enabled).toBe(true);
+			expect(host.contextMenu.items()).toContainEqual({
+				label: "Fast-forward main to here",
+				enabled: true,
+			});
 		});
 
 		it("refuses a fast-forward to a commit HEAD cannot reach forward", async () => {
 			await openTheMenuOnRow(MERGE_FIXTURE, 1);
 
-			expect(nativeMenus.entry("Fast-forward main to here").enabled).toBe(
-				false,
-			);
+			expect(host.contextMenu.items()).toContainEqual({
+				label: "Fast-forward main to here",
+				enabled: false,
+			});
 		});
 
 		it("reports no error for a cherry-pick stopped on conflicts", async () => {
-			installReads({
-				commits: MERGE_FIXTURE,
-				override: (cmd) =>
-					cmd === "cherry_pick"
-						? Promise.reject({
-								code: "conflict_state",
-								message: "hint: after resolving the conflicts, mark them",
-							})
-						: undefined,
+			installReads({ commits: MERGE_FIXTURE });
+			host.refuses("cherry_pick", {
+				code: "conflict_state",
+				message: "hint: after resolving the conflicts, mark them",
 			});
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-				},
-			});
+			openGraph();
 			await openContextMenu(1);
 
-			await nativeMenus.choose("Cherry-pick");
+			host.contextMenu.choose("Cherry-pick");
 			await flush();
 
 			expect(errorsShown()).toEqual([]);
 		});
 
 		it("reports a cherry-pick that fails for another reason", async () => {
-			installReads({
-				commits: MERGE_FIXTURE,
-				override: (cmd) =>
-					cmd === "cherry_pick"
-						? Promise.reject({
-								code: "cherry_pick_error",
-								message: "bad object",
-							})
-						: undefined,
+			installReads({ commits: MERGE_FIXTURE });
+			host.refuses("cherry_pick", {
+				code: "cherry_pick_error",
+				message: "bad object",
 			});
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-				},
-			});
+			openGraph();
 			await openContextMenu(1);
 
-			await nativeMenus.choose("Cherry-pick");
+			host.contextMenu.choose("Cherry-pick");
 			await flush();
 
 			expect(errorsShown()).toEqual(["bad object"]);
 		});
 
 		it("says why nothing was picked when HEAD already has the commit's changes", async () => {
-			installReads({
-				commits: MERGE_FIXTURE,
-				override: (cmd) =>
-					cmd === "cherry_pick"
-						? Promise.reject({
-								code: "cherry_pick_empty",
-								message: "The previous cherry-pick is now empty",
-							})
-						: undefined,
+			installReads({ commits: MERGE_FIXTURE });
+			host.refuses("cherry_pick", {
+				code: "cherry_pick_empty",
+				message: "The previous cherry-pick is now empty",
 			});
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-				},
-			});
+			openGraph();
 			await openContextMenu(1);
 
-			await nativeMenus.choose("Cherry-pick");
+			host.contextMenu.choose("Cherry-pick");
 			await flush();
 
 			const picked = MERGE_FIXTURE[1];
@@ -669,69 +487,41 @@ describe("CommitGraph", () => {
 
 		it("revert: begin -> editor -> revert_continue with edited message", async () => {
 			const onopenmessageeditor = vi.fn().mockResolvedValue("edited revert");
-			installReads({
-				commits: MERGE_FIXTURE,
-				override: (cmd) =>
-					cmd === "revert_commit_begin"
-						? Promise.resolve({ message: "Revert default" })
-						: undefined,
-			});
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-					onopenmessageeditor,
-				},
+			host.seedResponse("revert_continue", "committed");
+			installReads({ commits: MERGE_FIXTURE });
+			host.seedResponse("revert_commit_begin", { message: "Revert default" });
+			openGraph({
+				onopenmessageeditor,
 			});
 			await openContextMenu(0);
-			await nativeMenus.choose("Revert");
+			host.contextMenu.choose("Revert");
 			await flush();
 
-			expect(mockedBackend(safeInvoke)).toHaveBeenCalledWith(
-				"revert_commit_begin",
-				{
-					path: "/test/repo",
-					oid: HEAD_COMMIT.oid,
-				},
-			);
+			expect(host.sent("revert_commit_begin")).toContainEqual({
+				path: "/test/repo",
+				oid: HEAD_COMMIT.oid,
+			});
 			expect(onopenmessageeditor).toHaveBeenCalledWith(
 				"Revert default",
 				"Revert commit message",
 			);
-			expect(mockedBackend(safeInvoke)).toHaveBeenCalledWith(
-				"revert_continue",
-				{
-					path: "/test/repo",
-					message: "edited revert",
-				},
-			);
+			expect(host.sent("revert_continue")).toContainEqual({
+				path: "/test/repo",
+				message: "edited revert",
+			});
 		});
 
 		it("says why nothing was reverted when HEAD already undoes the commit", async () => {
-			installReads({
-				commits: MERGE_FIXTURE,
-				override: (cmd) =>
-					cmd === "revert_commit_begin"
-						? Promise.reject({
-								code: "revert_empty",
-								message:
-									"HEAD already undoes this commit's changes, so there was nothing to revert.",
-							})
-						: undefined,
+			installReads({ commits: MERGE_FIXTURE });
+			host.refuses("revert_commit_begin", {
+				code: "revert_empty",
+				message:
+					"HEAD already undoes this commit's changes, so there was nothing to revert.",
 			});
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-				},
-			});
+			openGraph();
 			await openContextMenu(1);
 
-			await nativeMenus.choose("Revert");
+			host.contextMenu.choose("Revert");
 			await flush();
 
 			const reverted = MERGE_FIXTURE[1];
@@ -744,27 +534,15 @@ describe("CommitGraph", () => {
 		});
 
 		it("says the revert ended without a commit when nothing was left to commit", async () => {
-			installReads({
-				commits: MERGE_FIXTURE,
-				override: (cmd) => {
-					if (cmd === "revert_commit_begin")
-						return Promise.resolve({ message: "Revert default" });
-					if (cmd === "revert_continue") return Promise.resolve("skipped");
-					return undefined;
-				},
-			});
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-					onopenmessageeditor: vi.fn().mockResolvedValue("edited revert"),
-				},
+			installReads({ commits: MERGE_FIXTURE });
+			host.seedResponse("revert_commit_begin", { message: "Revert default" });
+			host.seedResponse("revert_continue", "skipped");
+			openGraph({
+				onopenmessageeditor: vi.fn().mockResolvedValue("edited revert"),
 			});
 			await openContextMenu(0);
 
-			await nativeMenus.choose("Revert");
+			host.contextMenu.choose("Revert");
 			await flush();
 
 			expect(toasted()).toEqual([
@@ -777,27 +555,15 @@ describe("CommitGraph", () => {
 		});
 
 		it("reports no error for a revert stopped on conflicts", async () => {
-			installReads({
-				commits: MERGE_FIXTURE,
-				override: (cmd) =>
-					cmd === "revert_commit_begin"
-						? Promise.reject({
-								code: "conflict_state",
-								message: "error: could not revert aaa111a... main tip",
-							})
-						: undefined,
+			installReads({ commits: MERGE_FIXTURE });
+			host.refuses("revert_commit_begin", {
+				code: "conflict_state",
+				message: "error: could not revert aaa111a... main tip",
 			});
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-				},
-			});
+			openGraph();
 			await openContextMenu(0);
 
-			await nativeMenus.choose("Revert");
+			host.contextMenu.choose("Revert");
 			await flush();
 
 			expect(errorsShown()).toEqual([]);
@@ -805,67 +571,43 @@ describe("CommitGraph", () => {
 
 		it("revert: cancel (null) does not invoke revert_continue", async () => {
 			const onopenmessageeditor = vi.fn().mockResolvedValue(null);
-			installReads({
-				commits: MERGE_FIXTURE,
-				override: (cmd) =>
-					cmd === "revert_commit_begin"
-						? Promise.resolve({ message: "Revert default" })
-						: undefined,
-			});
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-					onopenmessageeditor,
-				},
+			installReads({ commits: MERGE_FIXTURE });
+			host.seedResponse("revert_commit_begin", { message: "Revert default" });
+			openGraph({
+				onopenmessageeditor,
 			});
 			await openContextMenu(0);
-			await nativeMenus.choose("Revert");
+			host.contextMenu.choose("Revert");
 			await flush();
 
 			expect(onopenmessageeditor).toHaveBeenCalled();
-			expect(mockedBackend(safeInvoke)).not.toHaveBeenCalledWith(
-				"revert_continue",
-				expect.anything(),
-			);
+			expect(host.commands).not.toContain("revert_continue");
 		});
 
 		it("merge ready: begin -> editor -> merge_continue with edited message", async () => {
 			const onopenmessageeditor = vi.fn().mockResolvedValue("edited merge");
-			installReads({
-				commits: MERGE_FIXTURE,
-				override: (cmd) =>
-					cmd === "merge_branch_begin"
-						? Promise.resolve({ kind: "ready", message: "Merge default" })
-						: undefined,
+			host.accepts("merge_continue");
+			installReads({ commits: MERGE_FIXTURE });
+			host.seedResponse("merge_branch_begin", {
+				kind: "ready",
+				message: "Merge default",
 			});
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-					onopenmessageeditor,
-				},
+			openGraph({
+				onopenmessageeditor,
 			});
 			await openContextMenu(1);
-			await nativeMenus.choose("Merge feature into main");
+			host.contextMenu.choose("Merge feature into main");
 			await flush();
 
-			expect(mockedBackend(safeInvoke)).toHaveBeenCalledWith(
-				"merge_branch_begin",
-				{
-					path: "/test/repo",
-					branch: "refs/heads/feature",
-				},
-			);
+			expect(host.sent("merge_branch_begin")).toContainEqual({
+				path: "/test/repo",
+				branch: "refs/heads/feature",
+			});
 			expect(onopenmessageeditor).toHaveBeenCalledWith(
 				"Merge default",
 				"Merge commit message",
 			);
-			expect(mockedBackend(safeInvoke)).toHaveBeenCalledWith("merge_continue", {
+			expect(host.sent("merge_continue")).toContainEqual({
 				path: "/test/repo",
 				message: "edited merge",
 			});
@@ -873,60 +615,32 @@ describe("CommitGraph", () => {
 
 		it("merge fast_forwarded: no editor, no merge_continue", async () => {
 			const onopenmessageeditor = vi.fn();
-			installReads({
-				commits: MERGE_FIXTURE,
-				override: (cmd) =>
-					cmd === "merge_branch_begin"
-						? Promise.resolve({ kind: "fast_forwarded" })
-						: undefined,
-			});
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-					onopenmessageeditor,
-				},
+			installReads({ commits: MERGE_FIXTURE });
+			host.seedResponse("merge_branch_begin", { kind: "fast_forwarded" });
+			openGraph({
+				onopenmessageeditor,
 			});
 			await openContextMenu(1);
-			await nativeMenus.choose("Merge feature into main");
+			host.contextMenu.choose("Merge feature into main");
 			await flush();
 
 			expect(onopenmessageeditor).not.toHaveBeenCalled();
-			expect(mockedBackend(safeInvoke)).not.toHaveBeenCalledWith(
-				"merge_continue",
-				expect.anything(),
-			);
+			expect(host.commands).not.toContain("merge_continue");
 		});
 
 		it("merge conflicts: no editor opened", async () => {
 			const onopenmessageeditor = vi.fn();
-			installReads({
-				commits: MERGE_FIXTURE,
-				override: (cmd) =>
-					cmd === "merge_branch_begin"
-						? Promise.resolve({ kind: "conflicts" })
-						: undefined,
-			});
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-					onopenmessageeditor,
-				},
+			installReads({ commits: MERGE_FIXTURE });
+			host.seedResponse("merge_branch_begin", { kind: "conflicts" });
+			openGraph({
+				onopenmessageeditor,
 			});
 			await openContextMenu(1);
-			await nativeMenus.choose("Merge feature into main");
+			host.contextMenu.choose("Merge feature into main");
 			await flush();
 
 			expect(onopenmessageeditor).not.toHaveBeenCalled();
-			expect(mockedBackend(safeInvoke)).not.toHaveBeenCalledWith(
-				"merge_continue",
-				expect.anything(),
-			);
+			expect(host.commands).not.toContain("merge_continue");
 		});
 	});
 
@@ -1017,29 +731,9 @@ describe("CommitGraph", () => {
 	// message cell slides into the band the overlay still painted into.
 	describe("hidden graph column", () => {
 		function withGraphColumn(graph: boolean) {
-			installReads({
-				override: (cmd, args) =>
-					cmd === "prefs_get" && args?.key === "column_visibility"
-						? Promise.resolve({
-								ref: true,
-								graph,
-								message: true,
-								diff: true,
-								author: true,
-								date: true,
-								sha: true,
-							})
-						: undefined,
-			});
+			host.preferences.set("column_visibility", { ...EVERY_COLUMN, graph });
 
-			return render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-				},
-			});
+			return openGraph();
 		}
 
 		const count = (container: HTMLElement, selector: string) =>
@@ -1125,40 +819,17 @@ describe("CommitGraph", () => {
 				graph: widths.graph ?? graphWidth,
 				...(widths.ref === undefined ? {} : { ref: widths.ref }),
 			};
-			installReads({
-				override: (cmd, args) => {
-					if (cmd === "get_commit_graph" || cmd === "refresh_commit_graph")
-						return Promise.resolve({
-							commits: TEST_COMMITS,
-							max_columns: lanes,
-							checked: true,
-							revision: 1,
-						});
-					if (cmd !== "prefs_get") return undefined;
-					if (args?.key === "column_user_widths:/test/repo")
-						return Promise.resolve(sized);
-					if (args?.key === "column_visibility")
-						return Promise.resolve({
-							ref: widths.ref !== undefined,
-							graph: true,
-							message: true,
-							diff: true,
-							author: true,
-							date: true,
-							sha: true,
-						});
-					return undefined;
-				},
+			host.seedResponse(
+				"get_commit_graph",
+				graphOf(TEST_COMMITS, { max_columns: lanes }),
+			);
+			host.preferences.set("column_user_widths:/test/repo", sized);
+			host.preferences.set("column_visibility", {
+				...EVERY_COLUMN,
+				ref: widths.ref !== undefined,
 			});
 
-			return render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-				},
-			});
+			return openGraph();
 		}
 
 		function lanesOffset(container: HTMLElement): number {
@@ -1453,43 +1124,23 @@ describe("CommitGraph", () => {
 				);
 			const graphWidths =
 				options.graph === undefined ? {} : { graph: options.graph };
-			installReads({
-				commits: commitsOf(summaries, options.stashes),
-				override: (cmd, args) => {
-					if (cmd === "refresh_commit_graph" && options.refreshedTo)
-						return Promise.resolve({
-							commits: commitsOf(options.refreshedTo),
-							max_columns: 1,
-							checked: true,
-							revision: 1,
-						});
-					if (cmd !== "prefs_get") return undefined;
-					if (args?.key === "column_user_widths:/test/repo")
-						return Promise.resolve(graphWidths);
-					if (args?.key === "column_visibility")
-						return Promise.resolve({
-							ref: false,
-							graph: options.graph !== undefined,
-							message: true,
-							diff: true,
-							author: true,
-							date: true,
-							sha: true,
-						});
-					return undefined;
-				},
+			installReads({ commits: commitsOf(summaries, options.stashes) });
+			host.preferences.set("column_user_widths:/test/repo", graphWidths);
+			host.preferences.set("column_visibility", {
+				...EVERY_COLUMN,
+				ref: false,
+				graph: options.graph !== undefined,
 			});
+			if (options.refreshedTo)
+				host.seedResponse(
+					"refresh_commit_graph",
+					graphOf(commitsOf(options.refreshedTo), { revision: 2 }),
+				);
 
-			return render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-					refreshSignal: 0,
-					wipCount: options.wipMessage === undefined ? 0 : 1,
-					wipMessage: options.wipMessage,
-				},
+			return openGraph({
+				refreshSignal: 0,
+				wipCount: options.wipMessage === undefined ? 0 : 1,
+				wipMessage: options.wipMessage,
 			});
 		}
 
@@ -1843,30 +1494,12 @@ describe("CommitGraph", () => {
 
 	describe("column headers", () => {
 		function mountHeader(visibility?: Partial<Record<string, boolean>>) {
-			installReads({
-				override: (cmd, args) =>
-					cmd === "prefs_get" && args?.key === "column_visibility"
-						? Promise.resolve({
-								ref: true,
-								graph: true,
-								message: true,
-								diff: true,
-								author: true,
-								date: true,
-								sha: true,
-								...visibility,
-							})
-						: undefined,
+			host.preferences.set("column_visibility", {
+				...EVERY_COLUMN,
+				...visibility,
 			});
 
-			return render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-				},
-			});
+			return openGraph();
 		}
 
 		function columnHeader(container: HTMLElement): HTMLElement {
@@ -1902,6 +1535,8 @@ describe("CommitGraph", () => {
 
 		// The pref file, kept across mounts the way the app keeps it across
 		// launches.
+		const DISK_FAILURE: TrunkError = { code: "io_error", message: "disk full" };
+
 		function mountWithPrefs(
 			prefs: Map<string, unknown>,
 			{
@@ -1913,36 +1548,23 @@ describe("CommitGraph", () => {
 			} = {},
 		) {
 			let widthReads = 0;
-			installReads({
-				commits,
-				override: (cmd, args) => {
-					const key = args?.key as string;
-					if (cmd === "prefs_get" && key.startsWith("column_user_widths:")) {
-						if (widthReads++ < failedWidthReads)
-							return Promise.reject(new Error("disk unreadable"));
+			installReads({ commits });
+			host.answers("prefs_get", async ({ key }) => {
+				const isWidths = String(key).startsWith("column_user_widths:");
+				if (isWidths && widthReads++ < failedWidthReads) throw DISK_FAILURE;
+				if (isWidths) await widthsRead;
 
-						return widthsRead.then(() => prefs.get(key) ?? null);
-					}
-					if (cmd === "prefs_get")
-						return Promise.resolve(prefs.get(key) ?? null);
-					if (cmd === "prefs_set") {
-						if (!widthsSaved && key.startsWith("column_user_widths:"))
-							return Promise.reject(new Error("disk full"));
-						prefs.set(key, args?.value);
-						return Promise.resolve(undefined);
-					}
-					return undefined;
-				},
+				return prefs.get(String(key)) ?? null;
+			});
+			host.answers("prefs_set", ({ key, value }) => {
+				const isWidths = String(key).startsWith("column_user_widths:");
+				if (isWidths && !widthsSaved) throw DISK_FAILURE;
+
+				prefs.set(String(key), value);
+				return null;
 			});
 
-			return render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath,
-					remoteState: createRemoteState(),
-					tabActive: true,
-				},
-			});
+			return openGraph({ repoPath });
 		}
 
 		function resizeHandle(container: HTMLElement, column: string): Element {
@@ -2032,16 +1654,6 @@ describe("CommitGraph", () => {
 		});
 
 		describe("inside a list of known width", () => {
-			const everyColumnShown = {
-				ref: true,
-				graph: true,
-				message: true,
-				diff: true,
-				author: true,
-				date: true,
-				sha: true,
-			};
-
 			function sizedTotal(container: HTMLElement): number {
 				return (["ref", "graph", "diff", "author", "date", "sha"] as const)
 					.map((column) =>
@@ -2126,7 +1738,7 @@ describe("CommitGraph", () => {
 				wide.unmount();
 				observeListAt(608);
 				const refHidden = new Map<string, unknown>([
-					["column_visibility", { ...everyColumnShown, ref: false }],
+					["column_visibility", { ...EVERY_COLUMN, ref: false }],
 				]);
 
 				const { container } = mountWithPrefs(refHidden);
@@ -2793,35 +2405,17 @@ describe("CommitGraph", () => {
 		}
 
 		it("stops paging once the head chain is on screen, HEAD detached", async () => {
-			const pages = [detachedPage(), []];
-			installReads({
-				override: (cmd) =>
-					cmd === "get_commit_graph"
-						? Promise.resolve({
-								commits: pages.shift() ?? [],
-								max_columns: 1,
-								checked: true,
-								revision: 1,
-							})
-						: undefined,
-			});
+			const page = host.holdNextReply("get_commit_graph");
+			page.release(graphOf(detachedPage()));
+			host.seedResponse("get_commit_graph", graphOf([]));
 
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-				},
-			});
+			openGraph();
 			await waitFor(() => {
 				expect(screen.getByText("commit 3")).toBeInTheDocument();
 			});
 			await flush();
 
-			const graphCalls = mockedBackend(safeInvoke).mock.calls.filter(
-				([cmd]) => cmd === "get_commit_graph",
-			);
+			const graphCalls = host.sent("get_commit_graph");
 			expect(graphCalls).toHaveLength(1);
 		});
 	});
@@ -2837,23 +2431,13 @@ describe("CommitGraph", () => {
 		});
 
 		function graphPage(summary: string, oidChar: string) {
-			return {
-				commits: [makeCommit({ oid: oidChar.repeat(40), summary })],
-				max_columns: 1,
-				checked: true,
-				revision: 1,
-			};
+			return graphOf([makeCommit({ oid: oidChar.repeat(40), summary })]);
 		}
 
 		it("admits one refresh and one catch-up", async () => {
 			const scheduler = new FakeScheduler();
-			const pending: ((page: unknown) => void)[] = [];
-			installReads({
-				override: (cmd) =>
-					cmd === "refresh_commit_graph"
-						? new Promise((resolve) => pending.push(resolve))
-						: undefined,
-			});
+			const first = host.holdNextReply("refresh_commit_graph");
+			const catchUp = host.holdNextReply("refresh_commit_graph");
 			const { rerender } = render(CommitGraph, {
 				props: props(0),
 				context: new Map([[SCHEDULER, scheduler]]),
@@ -2865,16 +2449,16 @@ describe("CommitGraph", () => {
 			await flush();
 			await rerender(props(2));
 			await flush();
-			expect(pending).toHaveLength(1);
+			expect(host.sent("refresh_commit_graph")).toHaveLength(1);
 
-			pending[0](graphPage("first refresh", "5"));
+			first.release(graphPage("first refresh", "5"));
 			await flush();
-			expect(pending).toHaveLength(1);
+			expect(host.sent("refresh_commit_graph")).toHaveLength(1);
 
 			scheduler.advanceBy(200);
 			await flush();
-			expect(pending).toHaveLength(2);
-			pending[1](graphPage("caught-up refresh", "f"));
+			expect(host.sent("refresh_commit_graph")).toHaveLength(2);
+			catchUp.release(graphPage("caught-up refresh", "f"));
 			await flush();
 
 			expect(screen.getByText("caught-up refresh")).toBeInTheDocument();
@@ -2920,14 +2504,8 @@ describe("CommitGraph", () => {
 			onopenrebaseeditor?: (target: RebasePreviewTarget) => void,
 		) {
 			installReads({ commits: [HEAD_COMMIT, BRANCH_COMMIT, REMOTE_COMMIT] });
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-					onopenrebaseeditor,
-				},
+			openGraph({
+				onopenrebaseeditor,
 			});
 			await screen.findAllByTestId("commit-row");
 			await flush();
@@ -2940,56 +2518,54 @@ describe("CommitGraph", () => {
 		async function openRowMenu() {
 			await mountGraph();
 			const rows = await screen.findAllByTestId("commit-row");
-			await fireEvent.contextMenu(rows[1]);
-			await flush();
+			await openMenuOn(rows[1]);
 		}
 
 		it("merges the fully-qualified ref, not the shorthand", async () => {
+			host.seedResponse("merge_branch_begin", { kind: "fast_forwarded" });
 			await openRowMenu();
 
-			await nativeMenus.choose("Merge feature into main");
+			host.contextMenu.choose("Merge feature into main");
 			await flush();
 
-			expect(mockedBackend(safeInvoke)).toHaveBeenCalledWith(
-				"merge_branch_begin",
-				{
-					path: "/test/repo",
-					branch: "refs/heads/feature",
-				},
-			);
+			expect(host.sent("merge_branch_begin")).toContainEqual({
+				path: "/test/repo",
+				branch: "refs/heads/feature",
+			});
 		});
 
 		it("rebases onto the fully-qualified ref, not the shorthand", async () => {
+			host.accepts("rebase_branch");
 			await openRowMenu();
 
-			await nativeMenus.choose("Rebase main onto feature");
+			host.contextMenu.choose("Rebase main onto feature");
 			await flush();
 
-			expect(mockedBackend(safeInvoke)).toHaveBeenCalledWith("rebase_branch", {
+			expect(host.sent("rebase_branch")).toContainEqual({
 				path: "/test/repo",
 				ontoBranch: "refs/heads/feature",
 			});
 		});
 
 		it("checks out a remote branch by the fully-qualified ref", async () => {
+			host.seedResponse("checkout_remote_branch", "feature");
 			await mountGraph();
 
 			await fireEvent.dblClick(await findPill("origin/feature"));
 			await flush();
 
-			expect(mockedBackend(safeInvoke)).toHaveBeenCalledWith(
-				"checkout_remote_branch",
-				{ path: "/test/repo", remoteRef: "refs/remotes/origin/feature" },
-			);
+			expect(host.sent("checkout_remote_branch")).toContainEqual({
+				path: "/test/repo",
+				remoteRef: "refs/remotes/origin/feature",
+			});
 		});
 
 		it("requests the branch preview with the fully qualified ref", async () => {
 			const previews: RebasePreviewTarget[] = [];
 			await mountGraph((target) => previews.push(target));
 
-			await fireEvent.contextMenu(await findPill("feature"));
-			await flush();
-			await nativeMenus.choose("Interactive Rebase feature...");
+			await openMenuOn(await findPill("feature"));
+			host.contextMenu.choose("Interactive Rebase feature...");
 			await flush();
 
 			expect(previews).toEqual([
@@ -3051,33 +2627,19 @@ describe("CommitGraph", () => {
 			return scrollTargets.length > 0;
 		}
 
+		function isPageTwo({ offset }: Record<string, unknown>) {
+			return offset === BATCH;
+		}
+
 		// Page two is held open so the test decides when it lands.
 		async function mountWithPageTwoPending() {
-			const pending: ((page: unknown) => void)[] = [];
 			const oncommitschange = vi.fn<(commits: GraphCommit[]) => void>();
-			installReads({
-				override: (cmd, args) => {
-					if (cmd !== "get_commit_graph") return undefined;
-					if (args?.offset === 0) {
-						return Promise.resolve({
-							commits: page(0, "old"),
-							max_columns: 1,
-							checked: true,
-							revision: 1,
-						});
-					}
-					return new Promise((resolve) => pending.push(resolve));
-				},
-			});
+			host.seedResponse("get_commit_graph", graphOf(page(0, "old")));
+			const pageTwo = host.holdNextReply("get_commit_graph", isPageTwo);
+			const retry = host.holdNextReply("get_commit_graph", isPageTwo);
 
-			const rendered = render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-					oncommitschange,
-				},
+			const rendered = openGraph({
+				oncommitschange,
 			});
 			await waitFor(() => {
 				expect(screen.getByText("old commit 0")).toBeInTheDocument();
@@ -3085,39 +2647,25 @@ describe("CommitGraph", () => {
 			// Reaching for a commit page one does not hold starts the page-two load.
 			void rendered.component.scrollToOid(oidOf(BATCH, "old"));
 			await flush();
-			expect(pending).toHaveLength(1);
+			await pageTwo.entered;
 
-			return { rendered, pending, oncommitschange };
+			return { rendered, pageTwo, retry, oncommitschange };
 		}
 
 		function rebuildWith(
 			rendered: Awaited<ReturnType<typeof mountWithPageTwoPending>>["rendered"],
 		) {
-			rendered.component.showGraph({
-				commits: page(0, "new"),
-				max_columns: 1,
-				checked: true,
-				revision: 1,
-			});
-		}
-
-		function resolveStalePage(pending: ((page: unknown) => void)[]) {
-			pending[0]({
-				commits: page(BATCH, "old"),
-				max_columns: 1,
-				revision: 1,
-				checked: true,
-			});
+			rendered.component.showGraph(graphOf(page(0, "new")));
 		}
 
 		it("drops a page that describes the graph it replaced", async () => {
-			const { rendered, pending, oncommitschange } =
+			const { rendered, pageTwo, oncommitschange } =
 				await mountWithPageTwoPending();
 
 			rebuildWith(rendered);
 			await flush();
 			// The pre-rebuild request resolves only now.
-			resolveStalePage(pending);
+			pageTwo.release(graphOf(page(BATCH, "old")));
 			await flush();
 
 			expect(oncommitschange.mock.lastCall?.[0].map(({ oid }) => oid)).toEqual(
@@ -3126,22 +2674,17 @@ describe("CommitGraph", () => {
 		});
 
 		it("still reaches the pages the rebuilt graph does have", async () => {
-			const { rendered, pending } = await mountWithPageTwoPending();
+			const { rendered, pageTwo, retry } = await mountWithPageTwoPending();
 
 			rebuildWith(rendered);
 			await flush();
-			resolveStalePage(pending);
+			pageTwo.release(graphOf(page(BATCH, "old")));
 			await flush();
 
 			// offset must still index the new layout. scrollToOid, still hunting the
 			// row it was asked for, re-issues the load, and that request is the one
 			// answered here with the new layout's page two.
-			pending.at(-1)?.({
-				commits: page(BATCH, "new"),
-				max_columns: 1,
-				checked: true,
-				revision: 1,
-			});
+			retry.release(graphOf(page(BATCH, "new")));
 			await flush();
 
 			expect(await isLoaded(rendered, oidOf(BATCH, "new"))).toBe(true);
@@ -3150,47 +2693,21 @@ describe("CommitGraph", () => {
 		// The watcher, a commit and a checkout all rebuild through refreshSignal,
 		// not through a direct showGraph call. This pins the guard on that route.
 		it("drops a stale page when the rebuild came from a refresh", async () => {
-			const pending: ((page: unknown) => void)[] = [];
 			const oncommitschange = vi.fn<(commits: GraphCommit[]) => void>();
-			installReads({
-				override: (cmd, args) => {
-					if (cmd === "refresh_commit_graph") {
-						return Promise.resolve({
-							commits: page(0, "new"),
-							max_columns: 1,
-							checked: true,
-							revision: 1,
-						});
-					}
-					if (cmd !== "get_commit_graph") return undefined;
-					if (args?.offset === 0) {
-						return Promise.resolve({
-							commits: page(0, "old"),
-							max_columns: 1,
-							checked: true,
-							revision: 1,
-						});
-					}
-					return new Promise((resolve) => pending.push(resolve));
-				},
-			});
+			host.seedResponse("get_commit_graph", graphOf(page(0, "old")));
+			host.seedResponse("refresh_commit_graph", graphOf(page(0, "new")));
+			const pageTwo = host.holdNextReply("get_commit_graph", isPageTwo);
+			host.holdNextReply("get_commit_graph", isPageTwo);
 
-			const rendered = render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-					refreshSignal: 0,
-					oncommitschange,
-				},
+			const rendered = openGraph({
+				refreshSignal: 0,
+				oncommitschange,
 			});
 			await waitFor(() => {
 				expect(screen.getByText("old commit 0")).toBeInTheDocument();
 			});
 			void rendered.component.scrollToOid(oidOf(BATCH, "old"));
-			await flush();
-			expect(pending).toHaveLength(1);
+			await pageTwo.entered;
 
 			await rendered.rerender({
 				repoPath: "/test/repo",
@@ -3198,7 +2715,7 @@ describe("CommitGraph", () => {
 				refreshSignal: 1,
 			});
 			await flush();
-			resolveStalePage(pending);
+			pageTwo.release(graphOf(page(BATCH, "old")));
 			await flush();
 
 			expect(oncommitschange.mock.lastCall?.[0].map(({ oid }) => oid)).toEqual(
@@ -3207,9 +2724,9 @@ describe("CommitGraph", () => {
 		});
 
 		it("appends a page that no rebuild interrupted", async () => {
-			const { rendered, pending } = await mountWithPageTwoPending();
+			const { rendered, pageTwo } = await mountWithPageTwoPending();
 
-			resolveStalePage(pending);
+			pageTwo.release(graphOf(page(BATCH, "old")));
 			await flush();
 
 			expect(await isLoaded(rendered, oidOf(BATCH, "old"))).toBe(true);
@@ -3226,6 +2743,10 @@ describe("CommitGraph", () => {
 		// Above any legitimate budget, so hitting it means the loop is unbounded.
 		// Without it these tests hang instead of failing.
 		const RUNAWAY = 25;
+		const UNAVAILABLE: TrunkError = {
+			code: "graph_metadata",
+			message: "page unavailable",
+		};
 		const originalScrollTo = Element.prototype.scrollTo;
 
 		beforeEach(() => {
@@ -3251,126 +2772,57 @@ describe("CommitGraph", () => {
 		const MISSING = "missing".padStart(40, "0");
 
 		async function mounted() {
-			const rendered = render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-				},
-			});
+			const rendered = openGraph();
 			await waitFor(() => {
 				expect(screen.getByText("old commit 0")).toBeInTheDocument();
 			});
 			return rendered;
 		}
 
+		// Page one arrives, and `answer` decides every request after it. Past the
+		// runaway bound history reads as exhausted, so an unbounded loop ends and
+		// the count is what fails.
+		function answerLaterPages(answer: () => GraphResponse) {
+			host.answers("get_commit_graph", () => {
+				const asked = host.count("get_commit_graph");
+				if (asked === 1) return graphOf(page(0, "old"));
+				if (asked > RUNAWAY + 1) return graphOf([]);
+
+				return answer();
+			});
+		}
+
 		it("stops paging when every page request fails", async () => {
-			let attempts = 0;
-			installReads({
-				override: (cmd, args) => {
-					if (cmd !== "get_commit_graph") return undefined;
-					if (args?.offset === 0) {
-						return Promise.resolve({
-							commits: page(0, "old"),
-							max_columns: 1,
-							checked: true,
-							revision: 1,
-						});
-					}
-					attempts += 1;
-					// Escape hatch: report history exhausted so a still-unbounded
-					// loop terminates and the count below is the assertion.
-					if (attempts > RUNAWAY) {
-						return Promise.resolve({
-							commits: [],
-							max_columns: 1,
-							checked: true,
-							revision: 1,
-						});
-					}
-					return Promise.reject(new Error("page unavailable"));
-				},
+			answerLaterPages(() => {
+				throw UNAVAILABLE;
 			});
 			const rendered = await mounted();
 
 			await rendered.component.scrollToOid(MISSING);
 			await flush();
 
-			expect(attempts).toBeLessThan(RUNAWAY);
+			expect(host.count("get_commit_graph") - 1).toBeLessThan(RUNAWAY);
 		});
 
 		it("stops paging when every page is dropped as stale", async () => {
-			let attempts = 0;
 			let rendered: Awaited<ReturnType<typeof mounted>>;
-			installReads({
-				override: (cmd, args) => {
-					if (cmd !== "get_commit_graph") return undefined;
-					if (args?.offset === 0 && attempts === 0) {
-						return Promise.resolve({
-							commits: page(0, "old"),
-							max_columns: 1,
-							checked: true,
-							revision: 1,
-						});
-					}
-					attempts += 1;
-					if (attempts > RUNAWAY) {
-						return Promise.resolve({
-							commits: [],
-							max_columns: 1,
-							checked: true,
-							revision: 1,
-						});
-					}
-					// Rebuild before the page lands, so the seq guard drops it. No
-					// error is set on this path -- the list simply does not grow.
-					rendered.component.showGraph({
-						commits: page(0, "new"),
-						max_columns: 1,
-						checked: true,
-						revision: 1,
-					});
-					return Promise.resolve({
-						commits: page(BATCH, "old"),
-						max_columns: 1,
-						checked: true,
-						revision: 1,
-					});
-				},
+			// Rebuild before the page lands, so the seq guard drops it. No error is
+			// set on this path -- the list simply does not grow.
+			answerLaterPages(() => {
+				rendered.component.showGraph(graphOf(page(0, "new")));
+				return graphOf(page(BATCH, "old"));
 			});
 			rendered = await mounted();
 
 			await rendered.component.scrollToOid(MISSING);
 			await flush();
 
-			expect(attempts).toBeLessThan(RUNAWAY);
+			expect(host.count("get_commit_graph") - 1).toBeLessThan(RUNAWAY);
 		});
 
 		it("shows the failure and a way to retry once it gives up", async () => {
-			let attempts = 0;
-			installReads({
-				override: (cmd, args) => {
-					if (cmd !== "get_commit_graph") return undefined;
-					if (args?.offset === 0) {
-						return Promise.resolve({
-							commits: page(0, "old"),
-							max_columns: 1,
-							checked: true,
-							revision: 1,
-						});
-					}
-					attempts += 1;
-					if (attempts > RUNAWAY) {
-						return Promise.resolve({
-							commits: [],
-							max_columns: 1,
-							checked: true,
-							revision: 1,
-						});
-					}
-					return Promise.reject(new Error("page unavailable"));
-				},
+			answerLaterPages(() => {
+				throw UNAVAILABLE;
 			});
 			const rendered = await mounted();
 
@@ -3408,47 +2860,27 @@ describe("CommitGraph", () => {
 
 		// A jump gets rows through its target or null if the graph doesn't show it.
 		function installHistory() {
-			const requests: { offset: number; through?: string }[] = [];
-			installReads({
-				override: (cmd, args) => {
-					if (cmd !== "get_commit_graph") return undefined;
-					const offset = Number(args?.offset ?? 0);
-					const through =
-						typeof args?.through === "string" ? args.through : undefined;
-					requests.push({ offset, through });
-					const row = through === undefined ? -1 : Number(through);
-					if (through !== undefined && row >= TOTAL)
-						return Promise.resolve(null);
-					const count =
-						row >= offset ? Math.max(BATCH, row + BATCH - offset) : BATCH;
-					const end = Math.min(TOTAL, offset + count);
-					const commits = Array.from({ length: end - offset }, (_, i) =>
+			host.answers("get_commit_graph", ({ offset, through }) => {
+				const from = Number(offset ?? 0);
+				const row = typeof through === "string" ? Number(through) : -1;
+				if (row >= TOTAL) return null;
+
+				const count = row >= from ? Math.max(BATCH, row + BATCH - from) : BATCH;
+				const end = Math.min(TOTAL, from + count);
+				return graphOf(
+					Array.from({ length: end - from }, (_, i) =>
 						makeCommit({
-							oid: oidOf(offset + i),
-							summary: `commit ${offset + i}`,
-							in_head_chain: offset + i === 0,
+							oid: oidOf(from + i),
+							summary: `commit ${from + i}`,
+							in_head_chain: from + i === 0,
 						}),
-					);
-					return Promise.resolve({
-						commits,
-						max_columns: 1,
-						revision: 1,
-						checked: true,
-					});
-				},
+					),
+				);
 			});
-			return requests;
 		}
 
 		async function mounted() {
-			const rendered = render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-				},
-			});
+			const rendered = openGraph();
 			await waitFor(() => {
 				expect(screen.getByText("commit 0")).toBeInTheDocument();
 			});
@@ -3458,26 +2890,26 @@ describe("CommitGraph", () => {
 		}
 
 		it("loads the rows down to the commit in one request", async () => {
-			const requests = installHistory();
+			installHistory();
 			const rendered = await mounted();
-			const before = requests.length;
+			const before = host.count("get_commit_graph");
 
 			await rendered.component.scrollToOid(oidOf(2500));
 			await flush();
 
-			expect(requests.length - before).toBe(1);
+			expect(host.count("get_commit_graph") - before).toBe(1);
 			expect(scrollTargets.length).toBeGreaterThan(0);
 		});
 
 		it("asks once for a commit the graph does not hold", async () => {
-			const requests = installHistory();
+			installHistory();
 			const rendered = await mounted();
-			const before = requests.length;
+			const before = host.count("get_commit_graph");
 
 			await rendered.component.scrollToOid(oidOf(TOTAL + 1));
 			await flush();
 
-			expect(requests.length - before).toBe(1);
+			expect(host.count("get_commit_graph") - before).toBe(1);
 			expect(scrollTargets).toEqual([]);
 		});
 	});
@@ -3489,34 +2921,20 @@ describe("CommitGraph", () => {
 		it("hands on the rows the backend sent, not copies of them", async () => {
 			const BATCH = 200;
 			const served: GraphCommit[] = [];
-			installReads({
-				override: (cmd, args) => {
-					if (cmd !== "get_commit_graph") return undefined;
-					const offset = Number(args?.offset ?? 0);
-					const commits = Array.from({ length: BATCH }, (_, i) =>
-						makeCommit({
-							oid: `${offset + i}`.padStart(40, "0"),
-							summary: `commit ${offset + i}`,
-						}),
-					);
-					served.push(...commits);
-					return Promise.resolve({
-						commits,
-						max_columns: 1,
-						revision: 1,
-						checked: true,
-					});
-				},
+			host.answers("get_commit_graph", ({ offset }) => {
+				const from = Number(offset ?? 0);
+				const commits = Array.from({ length: BATCH }, (_, i) =>
+					makeCommit({
+						oid: `${from + i}`.padStart(40, "0"),
+						summary: `commit ${from + i}`,
+					}),
+				);
+				served.push(...commits);
+				return graphOf(commits);
 			});
 			const oncommitschange = vi.fn<(commits: GraphCommit[]) => void>();
-			const rendered = render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-					oncommitschange,
-				},
+			const rendered = openGraph({
+				oncommitschange,
 			});
 			await screen.findByText("commit 0");
 
@@ -3563,18 +2981,20 @@ describe("CommitGraph", () => {
 		// The backend answers a rebuild with as many rows as the caller says it holds,
 		// never fewer than one page. A rebuild that forgets to say gets page one, which
 		// is what dropping the caller's depth looks like from here.
-		function rebuildOf(available: number): DispatchOverride {
-			return (cmd, args) => {
-				if (cmd !== "refresh_commit_graph") return undefined;
-				const asked = Math.max((args?.loaded as number) ?? 0, BATCH);
+		function answerRebuildsWith(available: number) {
+			host.answers("refresh_commit_graph", ({ loaded }) => {
+				const asked = Math.max(Number(loaded ?? 0), BATCH);
 
-				return Promise.resolve({
-					commits: rows(Math.min(asked, available)),
-					max_columns: 1,
-					checked: true,
-					revision: 1,
-				});
-			};
+				return graphOf(rows(Math.min(asked, available)));
+			});
+		}
+
+		// Page one holds narrow authors, page two the widest one.
+		function pageAt(offset: unknown): GraphCommit[] {
+			if (offset === 0) return page(0, NARROW_AUTHOR);
+			if (offset === BATCH) return page(BATCH, WIDE_AUTHOR);
+
+			return [];
 		}
 
 		function authorHeaderWidth(container: HTMLElement): number {
@@ -3585,37 +3005,13 @@ describe("CommitGraph", () => {
 			return Number.parseFloat(renderedWidth(header));
 		}
 
-		// Page one holds narrow authors; page two, paged in through loadMore, holds
-		// the widest one. This is the state a rebuild arrives in.
-		async function mountTwoPages(override?: DispatchOverride) {
-			installReads({
-				override: (cmd, args) => {
-					const own = override?.(cmd, args);
-					if (own !== undefined) return own;
-					return cmd === "get_commit_graph"
-						? Promise.resolve({
-								commits:
-									args?.offset === 0
-										? page(0, NARROW_AUTHOR)
-										: args?.offset === BATCH
-											? page(BATCH, WIDE_AUTHOR)
-											: [],
-								max_columns: 1,
-								checked: true,
-								revision: 1,
-							})
-						: undefined;
-				},
-			});
+		// Page two is paged in through loadMore. This is the state a rebuild
+		// arrives in.
+		async function mountTwoPages() {
+			host.answers("get_commit_graph", ({ offset }) => graphOf(pageAt(offset)));
 
-			const rendered = render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-					refreshSignal: 0,
-				},
+			const rendered = openGraph({
+				refreshSignal: 0,
 			});
 			await waitFor(() => {
 				expect(screen.getByText("commit 0")).toBeInTheDocument();
@@ -3628,7 +3024,8 @@ describe("CommitGraph", () => {
 		}
 
 		it("asks a refresh for as many rows as it already holds", async () => {
-			const rendered = await mountTwoPages(rebuildOf(2 * BATCH));
+			answerRebuildsWith(2 * BATCH);
+			const rendered = await mountTwoPages();
 
 			await rendered.rerender({
 				repoPath: "/test/repo",
@@ -3637,7 +3034,7 @@ describe("CommitGraph", () => {
 			});
 
 			await waitFor(() => {
-				expect(safeInvoke).toHaveBeenCalledWith("refresh_commit_graph", {
+				expect(host.sent("refresh_commit_graph")).toContainEqual({
 					path: "/test/repo",
 					loaded: 2 * BATCH,
 					shownRevision: expect.any(Number),
@@ -3652,17 +3049,16 @@ describe("CommitGraph", () => {
 			rendered: Awaited<ReturnType<typeof mountTwoPages>>,
 			oid: string,
 		) {
-			mockedBackend(safeInvoke).mockClear();
+			const before = host.count("get_commit_graph");
 			void rendered.component.scrollToOid(oid);
 			await flush();
-			const paged = mockedBackend(safeInvoke).mock.calls.find(
-				([cmd]) => cmd === "get_commit_graph",
-			);
-			return (paged?.[1] as { offset: number } | undefined)?.offset;
+
+			return host.sent("get_commit_graph")[before]?.offset;
 		}
 
 		it("keeps every paged-in commit across a refresh", async () => {
-			const rendered = await mountTwoPages(rebuildOf(2 * BATCH));
+			answerRebuildsWith(2 * BATCH);
+			const rendered = await mountTwoPages();
 
 			await rendered.rerender({
 				repoPath: "/test/repo",
@@ -3683,33 +3079,12 @@ describe("CommitGraph", () => {
 			const oncommitselect = vi.fn();
 			const oncommitschange = vi.fn<(commits: GraphCommit[]) => void>();
 			let cacheRevision = 2;
-			installReads({
-				override: (cmd, args) => {
-					if (cmd !== "get_commit_graph") return undefined;
-					if (args?.loaded !== undefined) {
-						const commits = rows(2 * BATCH);
-						commits[0].refs = [
-							makeRef({ short_name: `cached-${cacheRevision}` }),
-						];
-						return Promise.resolve({
-							commits,
-							max_columns: 1,
-							checked: true,
-							revision: cacheRevision,
-						});
-					}
-					return Promise.resolve({
-						commits:
-							args?.offset === 0
-								? page(0, NARROW_AUTHOR)
-								: args?.offset === BATCH
-									? page(BATCH, WIDE_AUTHOR)
-									: [],
-						max_columns: 1,
-						checked: true,
-						revision: 1,
-					});
-				},
+			host.answers("get_commit_graph", ({ offset, loaded }) => {
+				if (loaded === undefined) return graphOf(pageAt(offset));
+
+				const commits = rows(2 * BATCH);
+				commits[0].refs = [makeRef({ short_name: `cached-${cacheRevision}` })];
+				return graphOf(commits, { revision: cacheRevision });
 			});
 			const remoteState = createRemoteState();
 			const props = (tabActive: boolean, cachedGraphRevision: number) => ({
@@ -3734,10 +3109,9 @@ describe("CommitGraph", () => {
 			const selectedRow = () =>
 				screen.getByText("commit 0").closest('[data-testid="commit-row"]');
 			const cachedReads = () =>
-				mockedBackend(safeInvoke).mock.calls.filter(
-					([cmd, args]) =>
-						cmd === "get_commit_graph" && args?.loaded !== undefined,
-				);
+				host
+					.sent("get_commit_graph")
+					.filter(({ loaded }) => loaded !== undefined);
 			const showsRef = (shortName: string) =>
 				oncommitschange.mock.calls.some(([items]) =>
 					items.some(
@@ -3747,7 +3121,6 @@ describe("CommitGraph", () => {
 					),
 				);
 			expect(selectedRow()).toHaveAttribute("aria-selected", "true");
-			mockedBackend(safeInvoke).mockClear();
 			oncommitschange.mockClear();
 
 			// An inactive tab defers the refs-only revision until it is shown.
@@ -3773,22 +3146,19 @@ describe("CommitGraph", () => {
 				expect(cachedReads()).toHaveLength(2);
 				expect(showsRef("cached-3")).toBe(true);
 			});
-			expect(cachedReads().map(([, args]) => args)).toEqual([
+			expect(cachedReads()).toEqual([
 				{ path: "/test/repo", offset: 0, loaded: 2 * BATCH },
 				{ path: "/test/repo", offset: 0, loaded: 2 * BATCH },
 			]);
 			expect(rendered.component.loadedRows()).toBe(2 * BATCH);
 			expect(selectedRow()).toHaveAttribute("aria-selected", "true");
 			expect(oncommitselect).not.toHaveBeenCalled();
-			expect(
-				mockedBackend(safeInvoke).mock.calls.filter(
-					([cmd]) => cmd === "refresh_commit_graph",
-				),
-			).toHaveLength(0);
+			expect(host.sent("refresh_commit_graph")).toHaveLength(0);
 		});
 
 		it("keeps the author width the paged-in commits earned", async () => {
-			const rendered = await mountTwoPages(rebuildOf(2 * BATCH));
+			answerRebuildsWith(2 * BATCH);
+			const rendered = await mountTwoPages();
 			const widened = authorHeaderWidth(rendered.container);
 
 			await rendered.rerender({
@@ -3804,7 +3174,8 @@ describe("CommitGraph", () => {
 		// A rebuild that genuinely dropped the widest author's commits must narrow
 		// the column to fit what is left. That is correct, not the truncation bug.
 		it("narrows the author column when the rebuild really lost those commits", async () => {
-			const rendered = await mountTwoPages(rebuildOf(BATCH));
+			answerRebuildsWith(BATCH);
+			const rendered = await mountTwoPages();
 			const widened = authorHeaderWidth(rendered.container);
 
 			await rendered.rerender({
@@ -3916,14 +3287,8 @@ describe("CommitGraph", () => {
 			});
 			installReads({ commits: [...tips, head] });
 
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-					wipCount: 1,
-				},
+			openGraph({
+				wipCount: 1,
 			});
 
 			await waitFor(() => expect(tops).not.toHaveLength(0));
@@ -3948,77 +3313,50 @@ describe("CommitGraph", () => {
 
 		it("names the branch it moves and the commit it moves it to", async () => {
 			installReads({ commits: [HEAD_COMMIT, TARGET] });
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-				},
-			});
+			openGraph();
 			const rows = await screen.findAllByTestId("commit-row");
-			await fireEvent.contextMenu(rows[1]);
+			await openMenuOn(rows[1]);
+
+			host.contextMenu.choose("Hard");
 			await flush();
 
-			await nativeMenus.choose("Hard");
-			await flush();
-
-			expect(vi.mocked(ask)).toHaveBeenCalledWith(
+			expect(host.dialog.questions).toEqual([
 				expect.stringMatching(/^Reset main to bbb222b "older work"\?/),
-				expect.anything(),
-			);
+			]);
 		});
 
 		// The target need not be an ancestor, so the warning says what the branch
 		// ends up holding rather than which commits come after the target.
 		it("warns that a hard reset leaves the branch with the target's history", async () => {
 			installReads({ commits: [HEAD_COMMIT, TARGET] });
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-				},
-			});
+			openGraph();
 			const rows = await screen.findAllByTestId("commit-row");
-			await fireEvent.contextMenu(rows[1]);
+			await openMenuOn(rows[1]);
+
+			host.contextMenu.choose("Hard");
 			await flush();
 
-			await nativeMenus.choose("Hard");
-			await flush();
-
-			expect(vi.mocked(ask)).toHaveBeenCalledWith(
+			expect(host.dialog.questions).toEqual([
 				expect.stringContaining(
 					"leaves main with only the history of bbb222b.",
 				),
-				expect.anything(),
-			);
+			]);
 		});
 
 		it("warns that a hard reset deletes new files that were only staged", async () => {
 			installReads({ commits: [HEAD_COMMIT, TARGET] });
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-				},
-			});
+			openGraph();
 			const rows = await screen.findAllByTestId("commit-row");
-			await fireEvent.contextMenu(rows[1]);
+			await openMenuOn(rows[1]);
+
+			host.contextMenu.choose("Hard");
 			await flush();
 
-			await nativeMenus.choose("Hard");
-			await flush();
-
-			expect(vi.mocked(ask)).toHaveBeenCalledWith(
+			expect(host.dialog.questions).toEqual([
 				expect.stringContaining(
 					"Hard reset discards your uncommitted changes to tracked files and deletes new files you staged but never committed. Neither can be recovered. Untracked files stay.",
 				),
-				expect.anything(),
-			);
+			]);
 		});
 
 		it("names the checked-out branch even when its tip is not among the loaded rows", async () => {
@@ -4028,26 +3366,18 @@ describe("CommitGraph", () => {
 				summary: "newer work elsewhere",
 			});
 			installReads({ commits: [OTHER, TARGET] });
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-					headBranch: "main",
-				},
+			openGraph({
+				headBranch: "main",
 			});
 			const rows = await screen.findAllByTestId("commit-row");
-			await fireEvent.contextMenu(rows[1]);
+			await openMenuOn(rows[1]);
+
+			host.contextMenu.choose("Mixed");
 			await flush();
 
-			await nativeMenus.choose("Mixed");
-			await flush();
-
-			expect(vi.mocked(ask)).toHaveBeenCalledWith(
+			expect(host.dialog.questions).toEqual([
 				expect.stringMatching(/^Reset main to bbb222b "older work"\?/),
-				expect.anything(),
-			);
+			]);
 		});
 
 		it("names HEAD as what moves when no branch is checked out", async () => {
@@ -4057,25 +3387,16 @@ describe("CommitGraph", () => {
 				is_head: true,
 			});
 			installReads({ commits: [detached, TARGET] });
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-				},
-			});
+			openGraph();
 			const rows = await screen.findAllByTestId("commit-row");
-			await fireEvent.contextMenu(rows[1]);
+			await openMenuOn(rows[1]);
+
+			host.contextMenu.choose("Soft");
 			await flush();
 
-			await nativeMenus.choose("Soft");
-			await flush();
-
-			expect(vi.mocked(ask)).toHaveBeenCalledWith(
+			expect(host.dialog.questions).toEqual([
 				expect.stringMatching(/^Reset HEAD to bbb222b "older work"\?/),
-				expect.anything(),
-			);
+			]);
 		});
 
 		async function resetMessage(
@@ -4083,23 +3404,16 @@ describe("CommitGraph", () => {
 			headBranch?: string,
 		): Promise<string> {
 			installReads({ commits });
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-					headBranch,
-				},
+			openGraph({
+				headBranch,
 			});
 			const rows = await screen.findAllByTestId("commit-row");
-			await fireEvent.contextMenu(rows[1]);
+			await openMenuOn(rows[1]);
+
+			host.contextMenu.choose("Mixed");
 			await flush();
 
-			await nativeMenus.choose("Mixed");
-			await flush();
-
-			return vi.mocked(ask).mock.calls[0][0];
+			return host.dialog.questions[0];
 		}
 
 		it("names the branch the loaded history shows checked out when the branch list has not caught up", async () => {
@@ -4143,27 +3457,18 @@ describe("CommitGraph", () => {
 
 		it("says a soft reset leaves unstaged changes unstaged", async () => {
 			installReads({ commits: [HEAD_COMMIT, TARGET] });
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-				},
-			});
+			openGraph();
 			const rows = await screen.findAllByTestId("commit-row");
-			await fireEvent.contextMenu(rows[1]);
+			await openMenuOn(rows[1]);
+
+			host.contextMenu.choose("Soft");
 			await flush();
 
-			await nativeMenus.choose("Soft");
-			await flush();
-
-			expect(vi.mocked(ask)).toHaveBeenCalledWith(
+			expect(host.dialog.questions).toEqual([
 				expect.stringContaining(
 					"Soft reset keeps your files as they are. The difference from bbb222b shows as staged, and unstaged changes stay unstaged.",
 				),
-				expect.anything(),
-			);
+			]);
 		});
 	});
 
@@ -4174,32 +3479,18 @@ describe("CommitGraph", () => {
 				summary: "Fix the parser for empty rows",
 				is_head: true,
 			});
-			installReads({
-				commits: [commit],
-				override: (cmd) =>
-					cmd === "get_commit_detail"
-						? Promise.resolve({
-								message:
-									"Fix the parser\nfor empty rows\n\n  It dropped them.\n",
-							})
-						: undefined,
+			installReads({ commits: [commit] });
+			host.seedResponse("get_commit_detail", {
+				message: "Fix the parser\nfor empty rows\n\n  It dropped them.\n",
 			});
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-				},
-			});
+			openGraph();
 			const rows = await screen.findAllByTestId("commit-row");
-			await fireEvent.contextMenu(rows[0]);
-			await flush();
+			await openMenuOn(rows[0]);
 
-			await nativeMenus.choose("Copy Message");
+			host.contextMenu.choose("Copy Message");
 
 			await waitFor(() =>
-				expect(vi.mocked(writeText)).toHaveBeenCalledWith(
+				expect(host.clipboard.text).toBe(
 					"Fix the parser\nfor empty rows\n\n  It dropped them.",
 				),
 			);
@@ -4208,21 +3499,13 @@ describe("CommitGraph", () => {
 
 	describe("a right click", () => {
 		function columnsOffered(): string[] {
-			return nativeMenus
-				.entries()
-				.filter(({ checked }) => checked !== undefined)
-				.map(({ text }) => text);
+			return menuLabels().filter(
+				(label) => host.contextMenu.checked(label) !== undefined,
+			);
 		}
 
 		async function mountGraph() {
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-				},
-			});
+			openGraph();
 			await screen.findAllByTestId("commit-row");
 			await flush();
 		}
@@ -4238,7 +3521,7 @@ describe("CommitGraph", () => {
 			await mountGraph();
 
 			const unhandled = await fireEvent.contextMenu(screen.getByText("Author"));
-			await flush();
+			await waitFor(() => expect(host.contextMenu.items()).not.toEqual([]));
 
 			expect(unhandled).toBe(false);
 			expect(columnsOffered()).toEqual([
@@ -4252,20 +3535,10 @@ describe("CommitGraph", () => {
 			]);
 		});
 
-		it("on the column header shows the menu of columns", async () => {
-			await mountGraph();
-
-			await fireEvent.contextMenu(screen.getByText("Author"));
-			await flush();
-
-			expect(nativeMenus.openedCount).toBe(1);
-		});
-
 		it("on the header bar's own padding offers the columns", async () => {
 			await mountGraph();
 
-			await fireEvent.contextMenu(headerBar());
-			await flush();
+			await openMenuOn(headerBar());
 
 			expect(columnsOffered()).toHaveLength(7);
 		});
@@ -4273,8 +3546,7 @@ describe("CommitGraph", () => {
 		it("on a commit offers no columns", async () => {
 			await mountGraph();
 
-			await fireEvent.contextMenu(screen.getAllByTestId("commit-row")[1]);
-			await flush();
+			await openMenuOn(screen.getAllByTestId("commit-row")[1]);
 
 			expect(columnsOffered()).toEqual([]);
 		});
@@ -4310,14 +3582,7 @@ describe("CommitGraph", () => {
 					makeCommit({ oid: OID, summary: "tip", is_head: true, refs }),
 				],
 			});
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-				},
-			});
+			openGraph();
 			await screen.findAllByTestId("commit-row");
 			await flush();
 		}
@@ -4354,6 +3619,7 @@ describe("CommitGraph", () => {
 		});
 
 		it("checks out a listed branch on a double click", async () => {
+			host.seedResponse("checkout_remote_branch", "topic");
 			await mountWith([MAIN, REMOTE]);
 			await hoverPill("main");
 
@@ -4362,34 +3628,32 @@ describe("CommitGraph", () => {
 			);
 			await flush();
 
-			expect(mockedBackend(safeInvoke)).toHaveBeenCalledWith(
-				"checkout_remote_branch",
-				{ path: "/test/repo", remoteRef: "refs/remotes/origin/topic" },
-			);
+			expect(host.sent("checkout_remote_branch")).toContainEqual({
+				path: "/test/repo",
+				remoteRef: "refs/remotes/origin/topic",
+			});
 		});
 
 		it("opens a listed ref's own menu on a right click", async () => {
 			await mountWith([MAIN, REMOTE]);
 			await hoverPill("main");
 
-			await fireEvent.contextMenu(
-				screen.getByRole("menuitem", { name: "origin/topic" }),
-			);
-			await flush();
+			await openMenuOn(screen.getByRole("menuitem", { name: "origin/topic" }));
 
-			expect(nativeMenus.labels()).toContain("Checkout origin/topic");
+			expect(menuLabels()).toContain("Checkout origin/topic");
 		});
 
 		it("checks nothing out on a double click of a tag", async () => {
 			await mountWith([TAG]);
-			mockedBackend(safeInvoke).mockClear();
 
 			await fireEvent.dblClick(
 				await screen.findByRole("button", { name: "v1.0.0" }),
 			);
 			await flush();
 
-			expect(mockedBackend(safeInvoke)).not.toHaveBeenCalled();
+			expect(
+				host.commands.filter((command) => command.startsWith("checkout_")),
+			).toEqual([]);
 		});
 
 		it("shows the whole name of a ref the column cut short", async () => {
@@ -4403,6 +3667,7 @@ describe("CommitGraph", () => {
 		});
 
 		it("checks out a branch on a double click of its whole name", async () => {
+			host.accepts("checkout_branch");
 			await mountWith([LONG]);
 			await hoverPill(LONG.short_name);
 
@@ -4411,13 +3676,10 @@ describe("CommitGraph", () => {
 			);
 			await flush();
 
-			expect(mockedBackend(safeInvoke)).toHaveBeenCalledWith(
-				"checkout_branch",
-				{
-					path: "/test/repo",
-					branchName: LONG.short_name,
-				},
-			);
+			expect(host.sent("checkout_branch")).toContainEqual({
+				path: "/test/repo",
+				branchName: LONG.short_name,
+			});
 		});
 
 		it("leaves keyboard focus on the list when the whole name is pressed", async () => {
@@ -4433,12 +3695,9 @@ describe("CommitGraph", () => {
 			await mountWith([LONG]);
 			await hoverPill(LONG.short_name);
 
-			await fireEvent.contextMenu(
-				screen.getByRole("menuitem", { name: LONG.short_name }),
-			);
-			await flush();
+			await openMenuOn(screen.getByRole("menuitem", { name: LONG.short_name }));
 
-			expect(nativeMenus.labels()).toContain(`Checkout ${LONG.short_name}`);
+			expect(menuLabels()).toContain(`Checkout ${LONG.short_name}`);
 		});
 	});
 
@@ -4446,15 +3705,9 @@ describe("CommitGraph", () => {
 		async function mountWithWip(
 			props: { selectedCommitOid?: string; compareOids?: Set<string> } = {},
 		) {
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-					wipCount: 1,
-					...props,
-				},
+			openGraph({
+				wipCount: 1,
+				...props,
 			});
 			await screen.findByText("first commit");
 
@@ -4496,14 +3749,8 @@ describe("CommitGraph", () => {
 
 		async function mountGraph(selectedCommitOid?: string) {
 			installReads({ commits: ON_A_NAMED_LANE });
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-					selectedCommitOid,
-				},
+			openGraph({
+				selectedCommitOid,
 			});
 			await flush();
 
@@ -4590,27 +3837,16 @@ describe("CommitGraph", () => {
 			summary: "remote work",
 			refs: [REMOTE],
 		});
-		const CONFLICT = { code: "dirty_workdir", message: "would overwrite" };
+		const CONFLICT: TrunkError = {
+			code: "dirty_workdir",
+			message: "would overwrite",
+		};
 
-		async function mountAnswering(
-			cmd: CommandName,
-			answer: () => Promise<unknown>,
-		) {
-			installReads({
-				commits: [HEAD_COMMIT, LOCAL_COMMIT, REMOTE_COMMIT],
-				override: (called) => (called === cmd ? answer() : undefined),
-			});
-			render(CommitGraph, {
-				props: {
-					...noReviewCounts(),
-					repoPath: "/test/repo",
-					remoteState: createRemoteState(),
-					tabActive: true,
-				},
-			});
+		async function mountCheckouts() {
+			installReads({ commits: [HEAD_COMMIT, LOCAL_COMMIT, REMOTE_COMMIT] });
+			openGraph();
 			await screen.findAllByTestId("commit-row");
 			await flush();
-			_resetToasts();
 		}
 
 		async function doubleClick(label: string) {
@@ -4622,9 +3858,8 @@ describe("CommitGraph", () => {
 
 		async function createBranchFromRow(name: string) {
 			const rows = await screen.findAllByTestId("commit-row");
-			await fireEvent.contextMenu(rows[1]);
-			await flush();
-			await nativeMenus.choose("Create Branch...");
+			await openMenuOn(rows[1]);
+			host.contextMenu.choose("Create Branch...");
 			await flush();
 			await fireEvent.input(screen.getByLabelText(/Branch name/), {
 				target: { value: name },
@@ -4636,7 +3871,8 @@ describe("CommitGraph", () => {
 		}
 
 		it("toasts the local branch it checked out", async () => {
-			await mountAnswering("checkout_branch", () => Promise.resolve());
+			host.accepts("checkout_branch");
+			await mountCheckouts();
 
 			await doubleClick("feature");
 
@@ -4646,9 +3882,8 @@ describe("CommitGraph", () => {
 		});
 
 		it("toasts the local branch a remote checkout landed on", async () => {
-			await mountAnswering("checkout_remote_branch", () =>
-				Promise.resolve("landed"),
-			);
+			host.seedResponse("checkout_remote_branch", "landed");
+			await mountCheckouts();
 
 			await doubleClick("origin/topic");
 
@@ -4658,7 +3893,8 @@ describe("CommitGraph", () => {
 		});
 
 		it("toasts the branch it created", async () => {
-			await mountAnswering("create_branch", () => Promise.resolve());
+			host.accepts("create_branch");
+			await mountCheckouts();
 
 			await createBranchFromRow("fresh");
 
@@ -4668,13 +3904,13 @@ describe("CommitGraph", () => {
 		});
 
 		it("toasts the commit it checked out", async () => {
-			await mountAnswering("checkout_commit", () => Promise.resolve());
-			vi.mocked(ask).mockResolvedValue(true);
+			host.accepts("checkout_commit");
+			await mountCheckouts();
+			host.dialog.confirms();
 			const rows = await screen.findAllByTestId("commit-row");
 
-			await fireEvent.contextMenu(rows[1]);
-			await flush();
-			await nativeMenus.choose("Checkout Commit...");
+			await openMenuOn(rows[1]);
+			host.contextMenu.choose("Checkout Commit...");
 			await flush();
 
 			expect(toasted()).toEqual([
@@ -4684,7 +3920,8 @@ describe("CommitGraph", () => {
 
 		describe("when uncommitted changes conflict", () => {
 			it("says so for a local checkout", async () => {
-				await mountAnswering("checkout_branch", () => Promise.reject(CONFLICT));
+				host.refuses("checkout_branch", CONFLICT);
+				await mountCheckouts();
 
 				await doubleClick("feature");
 
@@ -4692,9 +3929,8 @@ describe("CommitGraph", () => {
 			});
 
 			it("says so for a remote checkout", async () => {
-				await mountAnswering("checkout_remote_branch", () =>
-					Promise.reject(CONFLICT),
-				);
+				host.refuses("checkout_remote_branch", CONFLICT);
+				await mountCheckouts();
 
 				await doubleClick("origin/topic");
 
@@ -4702,20 +3938,21 @@ describe("CommitGraph", () => {
 			});
 
 			it("says so for a commit checked out detached", async () => {
-				await mountAnswering("checkout_commit", () => Promise.reject(CONFLICT));
-				vi.mocked(ask).mockResolvedValue(true);
+				host.refuses("checkout_commit", CONFLICT);
+				await mountCheckouts();
+				host.dialog.confirms();
 				const rows = await screen.findAllByTestId("commit-row");
 
-				await fireEvent.contextMenu(rows[1]);
-				await flush();
-				await nativeMenus.choose("Checkout Commit...");
+				await openMenuOn(rows[1]);
+				host.contextMenu.choose("Checkout Commit...");
 				await flush();
 
 				expect(errorsShown()).toEqual([CHECKOUT_CONFLICT_MESSAGE]);
 			});
 
 			it("says so for a branch it was asked to create", async () => {
-				await mountAnswering("create_branch", () => Promise.reject(CONFLICT));
+				host.refuses("create_branch", CONFLICT);
+				await mountCheckouts();
 
 				await createBranchFromRow("fresh");
 
@@ -4735,36 +3972,19 @@ describe("CommitGraph ref and stash actions", () => {
 		cmd: CommandName,
 		commit: ReturnType<typeof makeCommit>,
 	) {
-		vi.mocked(ask).mockResolvedValue(true);
-		installReads({
-			commits: [commit],
-			override: (called) => {
-				if (called === "list_stashes")
-					return Promise.resolve([{ oid: STASH_OID }]);
-				if (called === "list_remotes") return Promise.resolve(["origin"]);
-				if (called === cmd)
-					return Promise.reject({ code: "git_error", message: "it failed" });
-				return undefined;
-			},
-		});
-		render(CommitGraph, {
-			props: {
-				...noReviewCounts(),
-				repoPath: "/test/repo",
-				remoteState: createRemoteState(),
-				tabActive: true,
-			},
-		});
+		host.dialog.confirms();
+		installReads({ commits: [commit] });
+		host.seedResponse("list_stashes", [{ oid: STASH_OID }]);
+		host.seedResponse("list_remotes", ["origin"]);
+		host.refuses(cmd, { code: "git_error", message: "it failed" });
+		openGraph();
 		await screen.findAllByTestId("commit-row");
 		await flush();
 	}
 
 	async function chooseOnPill(item: string, label: string) {
-		await fireEvent.contextMenu(
-			await screen.findByRole("button", { name: label }),
-		);
-		await flush();
-		await nativeMenus.choose(item);
+		await openMenuOn(await screen.findByRole("button", { name: label }));
+		host.contextMenu.choose(item);
 		await flush();
 	}
 
@@ -4830,7 +4050,7 @@ describe("CommitGraph ref and stash actions", () => {
 		await chooseOnPill("Push feature", "feature");
 
 		expect(errorsShown()).toEqual(["it failed"]);
-		expect(mockedBackend(safeInvoke)).toHaveBeenCalledWith("push_branch", {
+		expect(host.sent("push_branch")).toContainEqual({
 			path: "/test/repo",
 			branch: "feature",
 		});
@@ -4843,9 +4063,8 @@ describe("CommitGraph ref and stash actions", () => {
 		);
 		const [row] = await screen.findAllByTestId("commit-row");
 
-		await fireEvent.contextMenu(row);
-		await flush();
-		await nativeMenus.choose("Pop");
+		await openMenuOn(row);
+		host.contextMenu.choose("Pop");
 		await flush();
 
 		expect(errorsShown()).toEqual(["it failed"]);

@@ -1,10 +1,9 @@
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
 	dotRows,
 	dots,
 	mountScrolledGraph,
 	tallFixture,
-	warmGraphComponent,
 } from "../__tests__/helpers/graph-render";
 import { ROW_HEIGHT } from "../lib/chrome-heights.js";
 
@@ -15,8 +14,6 @@ import { ROW_HEIGHT } from "../lib/chrome-heights.js";
  * TRUNK-87 shipped two features that never rendered, past all 121 of them.
  */
 describe("the commit graph scrolled", () => {
-	beforeAll(warmGraphComponent, 30_000);
-
 	// Well past VirtualList's 20-row buffer plus the ~8 rows a 200px viewport
 	// holds, so a scrolled window is a strict subset of the fixture.
 	const FIXTURE_ROWS = 200;

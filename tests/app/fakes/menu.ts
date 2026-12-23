@@ -29,6 +29,7 @@ interface MenuItem {
 	readonly enabled: boolean;
 	readonly checked: boolean | undefined;
 	readonly channel: number | null;
+	readonly submenu: readonly MenuItem[];
 	fired: number;
 }
 
@@ -39,6 +40,7 @@ interface WireEntry {
 	readonly enabled?: boolean;
 	readonly checked?: boolean;
 	readonly handler?: unknown;
+	readonly items?: readonly WireEntry[];
 }
 
 /**
@@ -84,9 +86,12 @@ export class FakeMenu implements TauriFake {
 		return this.showing.find((item) => item.text === label)?.checked;
 	}
 
-	/** Picks an item the way a user does: by the label they read on it. */
+	/** Picks an item the way a user does: by the label they read on it, in a
+	 *  submenu or out of one. */
 	choose(label: string): void {
-		const item = this.showing.find((entry) => entry.text === label);
+		const item = this.showing
+			.flatMap((entry) => [entry, ...entry.submenu])
+			.find((entry) => entry.text === label);
 
 		if (!item) {
 			throw new Error(
@@ -133,16 +138,7 @@ export class FakeMenu implements TauriFake {
 	private create(wire: Record<string, unknown>): [number, string] {
 		const options = (wire.options ?? {}) as { items?: WireEntry[] };
 		const rid = this.nextRid++;
-		const items = (options.items ?? [])
-			.filter((entry) => entry.item === undefined)
-			.map((entry, index) => ({
-				id: `menu-${rid}-item-${index}`,
-				text: entry.text ?? "",
-				enabled: entry.enabled !== false,
-				checked: entry.checked,
-				channel: channelId(entry.handler),
-				fired: 0,
-			}));
+		const items = menuItems(options.items ?? [], `menu-${rid}`);
 		this.resources.set(rid, { items });
 
 		return [rid, `menu-${rid}`];
@@ -152,6 +148,20 @@ export class FakeMenu implements TauriFake {
 		const labels = this.items().map((entry) => entry.label);
 		return labels.length === 0 ? "no menu" : labels.join(", ");
 	}
+}
+
+function menuItems(entries: readonly WireEntry[], menu: string): MenuItem[] {
+	return entries
+		.filter((entry) => entry.item === undefined)
+		.map((entry, index) => ({
+			id: `${menu}-item-${index}`,
+			text: entry.text ?? "",
+			enabled: entry.enabled !== false,
+			checked: entry.checked,
+			channel: channelId(entry.handler),
+			submenu: menuItems(entry.items ?? [], `${menu}-item-${index}`),
+			fired: 0,
+		}));
 }
 
 /**
