@@ -84,7 +84,7 @@ async function run(id: number, expression: string): Promise<void> {
 /**
  * How long a wait watches before it gives up and lets go of its observer. It
  * runs out before the server stops waiting (PAGE_DEADLINE in
- * src-tauri/src/drive.rs, 25s), so the caller reads what the page waited
+ * src-tauri/src/drive/page.rs, 25s), so the caller reads what the page waited
  * for rather than the server's bare timeout.
  */
 const WAIT_DEADLINE_MS = 20_000;

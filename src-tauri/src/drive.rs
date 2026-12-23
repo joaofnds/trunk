@@ -7,388 +7,87 @@
 //! JSON reply, then closes. The page half, `src/drive.ts`, answers evaluations
 //! and says when it is ready.
 
+mod instance;
 mod native;
+mod page;
+mod requests;
 
-use std::collections::HashMap;
-use std::io::{BufRead, BufReader, Write};
-use std::os::fd::AsRawFd;
-use std::os::unix::fs::{MetadataExt, PermissionsExt};
-use std::os::unix::net::UnixStream;
-use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::mpsc;
-use std::sync::{Arc, Condvar, Mutex, OnceLock};
-use std::time::{Duration, Instant};
+use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
-use serde::Deserialize;
-use serde_json::{Value, json};
-use tauri::{AppHandle, Listener, Manager, Runtime};
+use tauri::{AppHandle, Manager, Runtime, Webview, Window};
 use trunk_git::environment::Environment;
+
+pub use instance::discard_at_exit;
+use instance::{IDLE_LIMIT, INSTANCE_DIR};
+use page::{Page, WEBVIEW};
 
 use crate::idle::Idle;
 
-const READY_EVENT: &str = "trunk-drive:ready";
-const REPLY_EVENT: &str = "trunk-drive:reply";
-/// How long an evaluation may wait, once for the page to say it is ready and once
-/// for its answer, before it is answered with a failure. Both waits together stay
-/// under the client's 60s (scripts/drive/drive.ts), so the page never runs an
-/// evaluation whose caller was already told it failed.
-const PAGE_DEADLINE: Duration = Duration::from_secs(25);
-/// How long an instance waits for its next request before it quits. A launcher
-/// that never sends `quit`, such as an agent session that ended, would otherwise
-/// leave the hidden app and its web processes running until the user finds them.
-const IDLE_LIMIT: Duration = Duration::from_mins(15);
-
-/// The main window's `WKWebView`, recorded once tauri creates it.
-static WEBVIEW: OnceLock<native::WebViewAddress> = OnceLock::new();
-/// The instance's directory, and whether it goes at exit because nobody will
-/// read it again: the instance quit for idleness, or its launcher asked.
-static INSTANCE_DIR: OnceLock<PathBuf> = OnceLock::new();
-static DISCARD_AT_EXIT: AtomicBool = AtomicBool::new(false);
+/// The reply to a request is the only reader of a failure, and it reads the words, so a
+/// failure needs no type of its own.
+type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 
 /// The drive route's plugin: it opens the socket at setup and keeps the window
 /// behind every other one, so a launch never covers the user's work.
 pub fn plugin<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
     tauri::plugin::Builder::new("trunk-drive")
-        .setup(|app, _api| {
-            let environment = app.state::<Environment>();
-            let dir = instance_dir(&environment)?;
-            // Without it the prefs and review store fall back to the app data dir
-            // under HOME, which every drive instance would share.
-            if environment.value("TRUNK_DATA_DIR").is_none() {
-                return Err(
-                    "the drive build needs TRUNK_DATA_DIR, the instance's own data directory"
-                        .into(),
-                );
-            }
-            let _ = INSTANCE_DIR.set(dir.clone());
-            let page = Arc::new(Page::default());
-            listen_to_page(app, &page);
-            let idle = Arc::new(Mutex::new(Idle::new(IDLE_LIMIT, Instant::now())));
-            serve(app.clone(), &dir, page, Arc::clone(&idle))?;
-            quit_when_idle(app.clone(), idle);
-            Ok(())
-        })
-        .on_webview_ready(|webview| {
-            let recorded = webview.with_webview(|platform| {
-                // SAFETY: wry hands out its live WKWebView, and with_webview runs
-                // this closure on the main thread AppKit requires.
-                let view: &objc2_web_kit::WKWebView = unsafe { &*platform.inner().cast() };
-                if let Err(e) = native::keep_drawing_when_covered(view) {
-                    eprintln!("drive: the page stops drawing while covered: {e}");
-                }
-
-                let _ = WEBVIEW.set(native::WebViewAddress(platform.inner() as usize));
-            });
-            if let Err(e) = recorded {
-                eprintln!(
-                    "drive: the webview could not be reached, so snapshots fail and the page stops drawing while covered: {e}"
-                );
-            }
-        })
-        .on_window_ready(|window| {
-            let target = window.clone();
-            let ordered = window.run_on_main_thread(move || match target.ns_window() {
-                Ok(ptr) => {
-                    // SAFETY: tauri hands out the window's live NSWindow, and this
-                    // closure runs on the main thread AppKit requires.
-                    let ns_window: &objc2_app_kit::NSWindow = unsafe { &*ptr.cast() };
-                    ns_window.orderBack(None);
-                }
-                Err(e) => eprintln!("drive: the window could not be ordered back: {e}"),
-            });
-            if let Err(e) = ordered {
-                eprintln!("drive: the window could not be ordered back: {e}");
-            }
-        })
+        .setup(|app, _api| start(app).map_err(|error| error as Box<dyn std::error::Error>))
+        .on_webview_ready(|webview| record_webview(&webview))
+        .on_window_ready(|window| order_back(&window))
         .build()
 }
 
-#[derive(Deserialize)]
-#[serde(tag = "op", rename_all = "kebab-case")]
-enum Request {
-    Ping,
-    Eval {
-        js: String,
-    },
-    Snapshot {
-        path: PathBuf,
-    },
-    Alert,
-    Press {
-        button: String,
-    },
-    MenuBar {
-        path: Vec<String>,
-    },
-    Chord {
-        chord: String,
-    },
-    Drawing,
-    Quit {
-        #[serde(default)]
-        discard: bool,
-    },
-}
-
-#[derive(Deserialize)]
-struct PageReply {
-    id: u64,
-    ok: bool,
-    #[serde(default)]
-    value: Value,
-    #[serde(default)]
-    error: String,
-}
-
-/// What the server knows of the page: whether it has said it is ready, and the
-/// evaluations still waiting on its answer.
-#[derive(Default)]
-struct Page {
-    ready: Mutex<bool>,
-    became_ready: Condvar,
-    pending: Mutex<HashMap<u64, mpsc::Sender<PageReply>>>,
-    next_id: AtomicU64,
-}
-
-impl Page {
-    fn mark_ready(&self) {
-        *self.ready.lock().expect("the ready lock") = true;
-        self.became_ready.notify_all();
+fn start<R: Runtime>(app: &AppHandle<R>) -> Result<()> {
+    let environment = app.state::<Environment>();
+    let dir = instance::instance_dir(&environment)?;
+    // Without it the prefs and review store fall back to the app data dir
+    // under HOME, which every drive instance would share.
+    if environment.value("TRUNK_DATA_DIR").is_none() {
+        return Err(
+            "the drive build needs TRUNK_DATA_DIR, the instance's own data directory".into(),
+        );
     }
 
-    fn wait_ready(&self) -> Result<(), String> {
-        let ready = *self
-            .became_ready
-            .wait_timeout_while(
-                self.ready.lock().expect("the ready lock"),
-                PAGE_DEADLINE,
-                |ready| !*ready,
-            )
-            .expect("the ready lock")
-            .0;
-
-        if ready {
-            Ok(())
-        } else {
-            Err("the page never said it was ready".into())
-        }
-    }
-
-    fn expect_reply(&self) -> (u64, mpsc::Receiver<PageReply>) {
-        let id = self.next_id.fetch_add(1, Ordering::Relaxed);
-        let (sender, receiver) = mpsc::channel();
-        self.pending
-            .lock()
-            .expect("the pending lock")
-            .insert(id, sender);
-        (id, receiver)
-    }
-
-    fn forget(&self, id: u64) {
-        self.pending.lock().expect("the pending lock").remove(&id);
-    }
-
-    fn deliver(&self, reply: PageReply) {
-        let sender = self
-            .pending
-            .lock()
-            .expect("the pending lock")
-            .remove(&reply.id);
-        if let Some(sender) = sender {
-            let _ = sender.send(reply);
-        }
-    }
-}
-
-/// The instance's directory, refused unless the user owns it and nobody else
-/// can enter it, because whoever reaches the socket drives the app.
-fn instance_dir(environment: &Environment) -> Result<PathBuf, String> {
-    let dir = environment
-        .path("TRUNK_DRIVE_DIR")
-        .ok_or("the drive build needs TRUNK_DRIVE_DIR, the instance's private directory")?;
-    let meta = std::fs::metadata(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-
-    if meta.uid() != effective_uid() || meta.permissions().mode() & 0o077 != 0 {
-        return Err(format!(
-            "{} must belong to the user and be closed to everyone else (0700)",
-            dir.display()
-        ));
-    }
-    Ok(dir)
-}
-
-fn listen_to_page<R: Runtime>(app: &AppHandle<R>, page: &Arc<Page>) {
-    let ready = Arc::clone(page);
-    app.listen_any(READY_EVENT, move |_| ready.mark_ready());
-
-    let replies = Arc::clone(page);
-    app.listen_any(REPLY_EVENT, move |event| {
-        match serde_json::from_str::<PageReply>(event.payload()) {
-            Ok(reply) => replies.deliver(reply),
-            Err(e) => eprintln!("drive: an unreadable page reply: {e}"),
-        }
-    });
-}
-
-fn serve<R: Runtime>(
-    app: AppHandle<R>,
-    dir: &Path,
-    page: Arc<Page>,
-    idle: Arc<Mutex<Idle>>,
-) -> Result<(), String> {
-    let listener = crate::drive_socket::bind(dir)?;
-    crate::drive_socket::announce_listening(dir)?;
-
-    std::thread::spawn(move || {
-        for stream in listener.incoming().flatten() {
-            if peer_uid(&stream) != Some(effective_uid()) {
-                continue;
-            }
-            hear(&idle);
-            let app = app.clone();
-            let page = Arc::clone(&page);
-            let idle = Arc::clone(&idle);
-            std::thread::spawn(move || {
-                answer(&app, &page, stream);
-                hear(&idle);
-            });
-        }
-    });
+    let _ = INSTANCE_DIR.set(dir.clone());
+    let page = Arc::new(Page::default());
+    page::listen_to_page(app, &page);
+    let idle = Arc::new(Mutex::new(Idle::new(IDLE_LIMIT, Instant::now())));
+    requests::serve(app.clone(), &dir, page, Arc::clone(&idle))?;
+    instance::quit_when_idle(app.clone(), idle);
     Ok(())
 }
 
-fn hear(idle: &Mutex<Idle>) {
-    idle.lock().expect("the idle lock").heard(Instant::now());
-}
-
-/// Quits once the instance has heard no request for `IDLE_LIMIT`.
-fn quit_when_idle<R: Runtime>(app: AppHandle<R>, idle: Arc<Mutex<Idle>>) {
-    std::thread::spawn(move || {
-        loop {
-            let remaining = idle
-                .lock()
-                .expect("the idle lock")
-                .remaining(Instant::now());
-            let Some(wait) = remaining else { break };
-            std::thread::sleep(wait);
+fn record_webview<R: Runtime>(webview: &Webview<R>) {
+    let recorded = webview.with_webview(|platform| {
+        // SAFETY: wry hands out its live WKWebView, and with_webview runs
+        // this closure on the main thread AppKit requires.
+        let view: &objc2_web_kit::WKWebView = unsafe { &*platform.inner().cast() };
+        if let Err(e) = native::keep_drawing_when_covered(view) {
+            eprintln!("drive: the page stops drawing while covered: {e}");
         }
 
-        eprintln!(
-            "drive: no request in {} minutes, so the instance quits",
-            IDLE_LIMIT.as_secs() / 60
-        );
-        DISCARD_AT_EXIT.store(true, Ordering::Relaxed);
-        app.exit(0);
+        let _ = WEBVIEW.set(native::WebViewAddress(platform.inner() as usize));
     });
-}
-
-/// Removes the instance's directory after the app's last preference save, when
-/// the instance quit for idleness or its launcher asked for that.
-pub fn discard_at_exit() {
-    if !DISCARD_AT_EXIT.load(Ordering::Relaxed) {
-        return;
-    }
-
-    if let Some(dir) = INSTANCE_DIR.get()
-        && let Err(e) = std::fs::remove_dir_all(dir)
-    {
-        eprintln!("drive: {} stays behind: {e}", dir.display());
+    if let Err(e) = recorded {
+        eprintln!(
+            "drive: the webview could not be reached, so snapshots fail and the page stops drawing while covered: {e}"
+        );
     }
 }
 
-fn answer<R: Runtime>(app: &AppHandle<R>, page: &Page, mut stream: UnixStream) {
-    // A peer that never finishes its line would otherwise hold this thread forever.
-    if stream.set_read_timeout(Some(PAGE_DEADLINE)).is_err() {
-        return;
+fn order_back<R: Runtime>(window: &Window<R>) {
+    let target = window.clone();
+    let ordered = window.run_on_main_thread(move || match target.ns_window() {
+        Ok(ptr) => {
+            // SAFETY: tauri hands out the window's live NSWindow, and this
+            // closure runs on the main thread AppKit requires.
+            let ns_window: &objc2_app_kit::NSWindow = unsafe { &*ptr.cast() };
+            ns_window.orderBack(None);
+        }
+        Err(e) => eprintln!("drive: the window could not be ordered back: {e}"),
+    });
+    if let Err(e) = ordered {
+        eprintln!("drive: the window could not be ordered back: {e}");
     }
-    let mut line = String::new();
-    if BufReader::new(&stream).read_line(&mut line).is_err() {
-        return;
-    }
-
-    let request = serde_json::from_str::<Request>(&line);
-    let quit = match &request {
-        Ok(Request::Quit { discard }) => Some(*discard),
-        _ => None,
-    };
-    let reply = match request {
-        Ok(request) => handle(app, page, request),
-        Err(e) => Err(format!("unreadable request: {e}")),
-    };
-    let body = match reply {
-        Ok(value) => json!({ "ok": true, "value": value }),
-        Err(error) => json!({ "ok": false, "error": error }),
-    };
-
-    let _ = writeln!(stream, "{body}");
-    drop(stream);
-    if let Some(discard) = quit {
-        DISCARD_AT_EXIT.store(discard, Ordering::Relaxed);
-        app.exit(0);
-    }
-}
-
-fn handle<R: Runtime>(app: &AppHandle<R>, page: &Page, request: Request) -> Result<Value, String> {
-    match request {
-        Request::Ping | Request::Quit { .. } => Ok(Value::Null),
-        Request::Eval { js } => evaluate(app, page, &js),
-        Request::Snapshot { path } => native::snapshot(loaded_webview(page)?, &path),
-        Request::Alert => native::alert(),
-        Request::Press { button } => native::press(button),
-        Request::MenuBar { path } => native::choose_menu_bar(path),
-        Request::Chord { chord } => native::chord(loaded_webview(page)?, chord),
-        Request::Drawing => native::drawing(loaded_webview(page)?),
-    }
-}
-
-/// The page's webview once the page is ready, since a request sent right after
-/// launch arrives before the webview exists.
-fn loaded_webview(page: &Page) -> Result<native::WebViewAddress, String> {
-    page.wait_ready()?;
-    WEBVIEW
-        .get()
-        .copied()
-        .ok_or_else(|| "the page is ready but its webview was never recorded".to_string())
-}
-
-/// Runs `js`, an expression, in the page and waits for the page to report its
-/// awaited value, since the webview's own completion handler cannot carry a
-/// Promise's result.
-fn evaluate<R: Runtime>(app: &AppHandle<R>, page: &Page, js: &str) -> Result<Value, String> {
-    page.wait_ready()?;
-    let webview = app
-        .get_webview_window("main")
-        .ok_or("the main window is gone")?;
-
-    let (id, reply) = page.expect_reply();
-    let source = serde_json::to_string(js).expect("a string serializes");
-    if let Err(e) = webview.eval(format!("window.__trunkDrive.run({id}, {source})")) {
-        page.forget(id);
-        return Err(format!("eval: {e}"));
-    }
-
-    let reply = reply.recv_timeout(PAGE_DEADLINE).map_err(|_| {
-        page.forget(id);
-        format!("the page did not answer in {}s", PAGE_DEADLINE.as_secs())
-    })?;
-    if reply.ok {
-        Ok(reply.value)
-    } else {
-        Err(reply.error)
-    }
-}
-
-fn effective_uid() -> u32 {
-    // SAFETY: geteuid has no preconditions and cannot fail.
-    unsafe { libc::geteuid() }
-}
-
-fn peer_uid(stream: &UnixStream) -> Option<u32> {
-    let mut uid = 0;
-    let mut gid = 0;
-    // SAFETY: the descriptor is the live socket `stream` owns, and both out
-    // pointers are valid for the call.
-    let status = unsafe { libc::getpeereid(stream.as_raw_fd(), &raw mut uid, &raw mut gid) };
-    (status == 0).then_some(uid)
 }
