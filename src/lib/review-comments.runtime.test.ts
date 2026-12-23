@@ -4,7 +4,7 @@ import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import type { Review } from "./command-replies.js";
 import {
-	createReviewComments,
+	ReviewComments,
 	type ReviewCommentsManager,
 } from "./review-comments.svelte.js";
 
@@ -30,7 +30,7 @@ beforeEach(async () => {
 	host.seedResponse("list_reviews", [review]);
 	host.seedResponse("get_active_review", review.id);
 	host.seedResponse("refresh_thread_staleness", 0);
-	manager = createReviewComments("/repo", clock);
+	manager = new ReviewComments("/repo", clock);
 	await waitFor(() => expect(manager.activeReview?.title).toBe("before"));
 });
 afterEach(() => {

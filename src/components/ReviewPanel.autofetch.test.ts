@@ -14,7 +14,7 @@ import { REPO_CHANGE_DELAY_MS } from "../lib/coalesced-task.js";
 import type { CommentResolution, Review } from "../lib/command-replies.js";
 import { invokesSettled, type TrunkError } from "../lib/invoke.js";
 import {
-	createReviewComments,
+	ReviewComments,
 	type ReviewCommentsManager,
 } from "../lib/review-comments.svelte.js";
 import { realScheduler, SCHEDULER } from "../lib/scheduler.js";
@@ -94,7 +94,7 @@ afterEach(() => {
 });
 
 async function mountPanel() {
-	manager = createReviewComments("/repo", clock);
+	manager = new ReviewComments("/repo", clock);
 	const props = reviewPanelProps({ reviewComments: manager });
 	const view = render(ReviewPanel, {
 		props,

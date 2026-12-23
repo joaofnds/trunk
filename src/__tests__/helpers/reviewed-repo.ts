@@ -4,7 +4,7 @@ import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import type { Review, SessionCommit, Thread } from "../../lib/command-replies";
 import type { CommandName } from "../../lib/invoke.js";
 import {
-	createReviewComments,
+	ReviewComments,
 	type ReviewCommentsManager,
 } from "../../lib/review-comments.svelte.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
@@ -131,7 +131,7 @@ export class ReviewedRepo {
 
 	/** Opens the repository's reviews and reads them. */
 	async open(path = "/repo"): Promise<ReviewCommentsManager> {
-		const manager = createReviewComments(path, this.#scheduler);
+		const manager = new ReviewComments(path, this.#scheduler);
 		onTestFinished(() => manager.destroy());
 		await this.settle();
 

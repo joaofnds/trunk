@@ -1,32 +1,40 @@
-import { subscribeToAppEvent } from "./app-event.js";
-import { createCoalescedTask } from "./coalesced-task.js";
+import { type AppEventSubscription, subscribeToAppEvent } from "./app-event.js";
+import { type CoalescedTask, createCoalescedTask } from "./coalesced-task.js";
 import type {
 	Review,
 	ReviewSnapshots,
 	SessionCommit,
 	Thread,
 } from "./command-replies";
-import { errorMessage } from "./error-report.js";
 import { safeInvoke } from "./invoke.js";
-import { failedForNoConnection } from "./machine-connections.svelte.js";
 import { subscribeToRepoChanges } from "./repo-change-subscription.js";
-import { realScheduler, type Scheduler } from "./scheduler.js";
+import {
+	NO_SNAPSHOTS,
+	type ReadFailure,
+	type ReviewStoreRead,
+	readReviewStore,
+} from "./review-store-read.js";
+import type { Scheduler } from "./scheduler.js";
+import {
+	SelectedReview,
+	type SelectedReviewRequest,
+} from "./selected-review.svelte.js";
+import { ThreadStaleness } from "./thread-staleness.js";
 
 export type ReviewReadState = "ready" | "pending" | "failed";
 
-type SelectedRead =
-	| { reviewId: string; readState: "pending" | "failed" }
-	| {
-			reviewId: string;
-			readState: "ready";
-			threads: Thread[];
-			commits: SessionCommit[];
-	  };
+type RefreshScope = "full" | "refs";
 
 interface ShownRead {
-	readState: ReviewReadState;
-	threads: Thread[];
-	commits: SessionCommit[];
+	readonly readState: ReviewReadState;
+	readonly threads: Thread[];
+	readonly commits: SessionCommit[];
+}
+
+/** Where the user's selection stood when a refresh began. */
+interface SelectionAtStart {
+	readonly choice: number;
+	readonly request: SelectedReviewRequest | null;
 }
 
 /**
@@ -35,9 +43,7 @@ interface ShownRead {
  * CommitDetail).
  *
  * Threads are a property of the code, not of which pane is open, so they live in
- * one place: one `reviews-changed` subscription, one re-fetch on change. There
- * is no "session is active" concept any more — a repo either has threads to show
- * or it does not.
+ * one place: one `reviews-changed` subscription, one re-fetch on change.
  */
 export interface ReviewCommentsManager {
 	/** Threads of the active review, where new comments land. */
@@ -68,7 +74,7 @@ export interface ReviewCommentsManager {
 	 */
 	readonly diffThreads: Thread[];
 	readonly snapshots: ReviewSnapshots;
-	/** True when this repo has threads to show. Replaces the session gate. */
+	/** True when this repo has threads to show. */
 	readonly hasThreads: boolean;
 	/** The commits in the active review, in the order the backend returned them. */
 	readonly commits: SessionCommit[];
@@ -81,9 +87,9 @@ export interface ReviewCommentsManager {
 	/** True when the thread read completed with a non-ambiguous active-review batch. */
 	readonly threadsAuthoritative: boolean;
 	/**
-	 * A read failure worth showing, else null. The rune never toasts it — it is
-	 * alive for every open tab, and would announce failures for tabs nobody is
-	 * looking at. Whoever is on screen decides.
+	 * A read failure worth showing, else null. Nothing here toasts it, because
+	 * every open tab keeps one of these and would announce failures for tabs
+	 * nobody is looking at. Whoever is on screen decides.
 	 */
 	readonly lastError: string | null;
 	readonly totalCount: number;
@@ -93,517 +99,304 @@ export interface ReviewCommentsManager {
 	destroy(): void;
 }
 
-/** A read of the review store that failed. */
-interface ReadFailure {
-	readonly message: string;
-	/** False when no connection reached the repository's machine, which its tab
-	 *  says by itself. */
-	readonly worthShowing: boolean;
-}
+export class ReviewComments implements ReviewCommentsManager {
+	threads = $state.raw<Thread[]>([]);
+	reviews = $state.raw<Review[]>([]);
+	activeReviewId = $state<string | null>(null);
+	snapshots = $state.raw<ReviewSnapshots>(NO_SNAPSHOTS);
+	commits = $state.raw<SessionCommit[]>([]);
+	revision = $state(0);
+	revisionScope = $state<RefreshScope>("full");
+	threadsAuthoritative = $state(false);
+	#selectedReviewId = $state<string | null>(null);
+	#activeReadState = $state<ReviewReadState>("pending");
+	#refreshFailure = $state.raw<ReadFailure | null>(null);
 
-function firstRealFailure(
-	results: PromiseSettledResult<unknown>[],
-): ReadFailure | null {
-	for (const result of results) {
-		if (result.status !== "rejected") continue;
-		return {
-			message: errorMessage(result.reason, "Failed to read the review store"),
-			worthShowing: !failedForNoConnection(result.reason),
-		};
-	}
-
-	return null;
-}
-
-export function createReviewComments(
-	repoPath: string,
-	scheduler: Scheduler = realScheduler,
-): ReviewCommentsManager {
-	const state = $state({
-		threads: [] as Thread[],
-		reviews: [] as Review[],
-		activeReviewId: null as string | null,
-		snapshots: {
-			working_tree_snapshot: null,
-			index_snapshot: null,
-		} as ReviewSnapshots,
-		commits: [] as SessionCommit[],
-		selectedReviewId: null as string | null,
-		selected: null as SelectedRead | null,
-		selectedError: null as ReadFailure | null,
-		activeReadState: "pending" as ReviewReadState,
-		revision: 0,
-		revisionScope: "full" as "full" | "refs",
-		threadsAuthoritative: false,
-		refreshError: null as ReadFailure | null,
-	});
-
-	const hasThreads = $derived(state.threads.length > 0);
-	const activeReview = $derived(
-		state.reviews.find((review) => review.id === state.activeReviewId) ?? null,
+	readonly hasThreads = $derived(this.threads.length > 0);
+	readonly totalCount = $derived(this.threads.length);
+	readonly activeReview = $derived(this.#find(this.activeReviewId));
+	readonly shownReviewId = $derived(
+		this.#selectedReviewId ?? this.activeReviewId,
 	);
-
-	const shownReviewId = $derived(
-		state.selectedReviewId ?? state.activeReviewId,
+	readonly shownReview = $derived(this.#find(this.shownReviewId));
+	readonly oids: ReadonlySet<string> = $derived(
+		new Set(this.commits.filter(({ picked }) => picked).map(({ oid }) => oid)),
 	);
-	const shownReview = $derived(
-		state.reviews.find((review) => review.id === shownReviewId) ?? null,
-	);
-	const shown = $derived.by((): ShownRead => {
-		const selected = state.selected;
-		if (
-			selected?.reviewId === shownReviewId &&
-			selected.readState === "pending"
-		)
-			return { readState: "pending", threads: [], commits: [] };
-		if (shownReviewId === state.activeReviewId) {
-			if (state.activeReadState !== "ready")
-				return { readState: state.activeReadState, threads: [], commits: [] };
-			return {
-				readState: "ready",
-				threads: state.threads,
-				commits: state.commits,
-			};
-		}
+	readonly #selected: SelectedReview;
+	readonly #shown = $derived.by(() => this.#shownRead());
 
-		if (selected === null || selected.reviewId !== shownReviewId)
-			return { readState: "pending", threads: [], commits: [] };
-		if (selected.readState !== "ready")
-			return { readState: selected.readState, threads: [], commits: [] };
-		return {
-			readState: "ready",
-			threads: selected.threads,
-			commits: selected.commits,
-		};
-	});
+	readonly #refresh: CoalescedTask;
+	readonly #staleness: ThreadStaleness;
+	readonly #reviewChanges: AppEventSubscription;
+	readonly #stopRepoChanges: () => void;
+	/** What the backend calls this repository in a `reviews-changed` event. */
+	#canonicalPath: string | null = null;
+	#closed = false;
+	/** Tells a review picked again from one that stayed picked. */
+	#choice = 0;
+	#picking: { reviewId: string; done: Promise<void> } | null = null;
+	#fullRefreshPending = true;
+	#runningScope: RefreshScope | null = null;
 
-	const diffThreads = $derived.by((): Thread[] => {
-		if (shownReviewId !== state.activeReviewId) return shown.threads;
-		return state.threads;
-	});
+	constructor(
+		private readonly repoPath: string,
+		scheduler: Scheduler,
+	) {
+		this.#selected = new SelectedReview(repoPath);
+		this.#refresh = createCoalescedTask(scheduler, () => this.#readStore());
+		this.#staleness = new ThreadStaleness(repoPath, scheduler, () => {
+			this.#fullRefreshPending ||= this.#runningScope === "full";
+			this.#refresh.invalidate();
+		});
+		this.#reviewChanges = this.#followReviews();
+		this.#stopRepoChanges = this.#followRepository();
 
-	const oids = $derived(
-		new Set(
-			state.commits.filter((c) => c.picked).map((c) => c.oid),
-		) as ReadonlySet<string>,
-	);
-
-	const totalCount = $derived(state.threads.length);
-
-	// The canonical path the backend reports for this repo. The reviews-changed
-	// payload is that canonical string, so the listener filters on it. Tracked
-	// separately so the filter can fail-closed while it is still null.
-	let canonicalPath: string | null = null;
-	let cancelled = false;
-
-	// An earlier selection can finish after a newer click, including a return to the same review.
-	let choiceRevision = 0;
-	let selectedRead: { reviewId: string } | null = null;
-	let activeSelectedReads = 0;
-	let waitingForSlot: ((admitted: boolean) => void) | null = null;
-	let picking: { reviewId: string; done: Promise<void> } | null = null;
-	let fullRefreshPending = true;
-	let runningScope: "full" | "refs" | null = null;
-
-	async function readReviewState(): Promise<void> {
-		const scope = fullRefreshPending ? "full" : "refs";
-		fullRefreshPending = false;
-		runningScope = scope;
-		const choiceAtStart = choiceRevision;
-		const selectedAtStart = selectedRead;
-		if (state.selected?.readState === "failed")
-			state.selected = {
-				reviewId: state.selected.reviewId,
-				readState: "pending",
-			};
-		if (state.activeReadState === "failed") state.activeReadState = "pending";
-		await learnCanonicalPath();
-		if (cancelled) return;
-
-		// allSettled, not all: a read can reject while the repo is closing, and
-		// with Promise.all one rejection aborts the whole update, leaving stale
-		// threads on screen. Settling each lets a rejection collapse to empty
-		// and mark the read failed instead.
-		const [[reviewsR, activeR, snapshotsR], [threadsR, commitsR]] =
-			await Promise.all([
-				Promise.allSettled([
-					safeInvoke("list_reviews", { path: repoPath }),
-					safeInvoke("get_active_review", { path: repoPath }),
-					safeInvoke("get_review_snapshots", {
-						path: repoPath,
-					}),
-				]),
-				readDetails(),
-			]);
-		const activeId =
-			activeR.status === "fulfilled" ? (activeR.value ?? null) : null;
-
-		if (cancelled) return;
-
-		const reviewList =
-			reviewsR.status === "fulfilled" && Array.isArray(reviewsR.value)
-				? reviewsR.value
-				: null;
-		if (reviewList !== null) state.reviews = reviewList;
-		const pick = state.selectedReviewId;
-		const sameChoice = choiceAtStart === choiceRevision;
-		const pickWasDeleted =
-			reviewList !== null &&
-			pick !== null &&
-			sameChoice &&
-			!reviewList.some((review) => review.id === pick);
-		if (pickWasDeleted) state.selectedReviewId = null;
-
-		const previousActiveId = state.activeReviewId;
-		state.activeReviewId = activeId;
-
-		const threadBatch =
-			threadsR.status === "fulfilled" && Array.isArray(threadsR.value)
-				? threadsR.value
-				: null;
-		const activeReviewReadSucceeded = activeR.status === "fulfilled";
-		const activeReviewHasNoThreads =
-			state.activeReviewId !== null &&
-			reviewList?.some(
-				(review) =>
-					review.id === state.activeReviewId && review.thread_count === 0,
-			) === true;
-		const threadBatchMatchesActiveReview =
-			activeReviewReadSucceeded &&
-			threadBatch !== null &&
-			(state.activeReviewId === null
-				? threadBatch.length === 0
-				: threadBatch.length === 0
-					? activeReviewHasNoThreads
-					: threadBatch.every(
-							(thread) => thread.review_id === state.activeReviewId,
-						));
-
-		state.snapshots =
-			snapshotsR.status === "fulfilled" && snapshotsR.value
-				? snapshotsR.value
-				: { working_tree_snapshot: null, index_snapshot: null };
-
-		const threadsAuthoritative = threadBatchMatchesActiveReview;
-		state.threadsAuthoritative = threadsAuthoritative;
-		state.threads = threadsAuthoritative ? (threadBatch ?? []) : [];
-
-		state.commits =
-			commitsR.status === "fulfilled" && Array.isArray(commitsR.value)
-				? commitsR.value
-				: [];
-
-		state.activeReadState = [reviewsR, activeR, threadsR, commitsR].some(
-			(result) => result.status === "rejected",
-		)
-			? "failed"
-			: "ready";
-
-		state.refreshError = firstRealFailure([
-			reviewsR,
-			activeR,
-			snapshotsR,
-			threadsR,
-			commitsR,
-		]);
-		if (pickWasDeleted || pick === null || pick === state.activeReviewId) {
-			if (
-				pick === activeId &&
-				selectedRead?.reviewId === pick &&
-				selectedRead !== selectedAtStart
-			) {
-				// Selection and the active pointer converged. Only a successful newer
-				// named read can supersede the implicit detail snapshot.
-				useSelectedDetailsForActiveReview();
-			} else {
-				clearSelectedRead();
-			}
-		} else if (sameChoice && reviewList === null) {
-			// A failed listing cannot prove that the selected review was deleted.
-			selectedRead = null;
-			state.selected = { reviewId: pick, readState: "failed" };
-			state.selectedError = state.refreshError;
-		} else if (!state.reviews.some((review) => review.id === pick)) {
-			// This list predates the click. Only a subsequent read can retire that pick.
-			fullRefreshPending = true;
-			reviewRefresh.invalidate();
-		} else if (sameChoice || pick === previousActiveId) {
-			// A known pick made during this refresh already started its own read,
-			// except when it could use the review that was active at the time.
-			await readSelectedReview(pick);
-			if (cancelled) return;
-		}
-		state.revisionScope = scope;
-		state.revision += 1;
-		runningScope = null;
+		this.refresh().catch((error) =>
+			console.error("Review refresh failed", error),
+		);
+		this.#staleness.checkSoon();
 	}
 
-	function readDetails(reviewId?: string) {
-		const args =
-			reviewId === undefined
-				? { path: repoPath }
-				: { path: repoPath, reviewId };
-		return Promise.allSettled([
-			safeInvoke("list_threads", args),
-			safeInvoke("list_session_commits", args),
-		]);
+	get shownThreads(): Thread[] {
+		return this.#shown.threads;
 	}
 
-	function useSelectedDetailsForActiveReview(): void {
-		const selected = state.selected;
-		if (
-			selected?.readState !== "ready" ||
-			selected.reviewId !== state.activeReviewId
-		)
-			return;
-		state.threads = selected.threads;
-		state.threadsAuthoritative = true;
-		state.commits = selected.commits;
-		state.activeReadState = "ready";
+	get shownCommits(): SessionCommit[] {
+		return this.#shown.commits;
 	}
 
-	function clearSelectedRead(): void {
-		state.selected = null;
-		state.selectedError = null;
-		selectedRead = null;
-		waitingForSlot?.(false);
-		waitingForSlot = null;
+	get shownReadState(): ReviewReadState {
+		return this.#shown.readState;
 	}
 
-	async function readSelectedReview(reviewId: string): Promise<void> {
-		const request = { reviewId };
-		selectedRead = request;
-		if (state.selected?.readState !== "ready")
-			state.selected = { reviewId, readState: "pending" };
-		// Two slots let a new pick overtake a slow one. Once both are busy,
-		// replace the waiting pick, since only the last choice will be shown.
-		if (activeSelectedReads === 2) {
-			waitingForSlot?.(false);
-			const admitted = await new Promise<boolean>((resolve) => {
-				waitingForSlot = resolve;
-			});
-			if (!admitted) return;
-		} else {
-			activeSelectedReads += 1;
-		}
-		try {
-			if (cancelled || request !== selectedRead) return;
-			const results = await readDetails(reviewId);
-			if (cancelled || request !== selectedRead) return;
-			const [threadsR, commitsR] = results;
-			state.selectedError = firstRealFailure(results);
-			if (threadsR.status === "rejected" || commitsR.status === "rejected") {
-				state.selected = { reviewId, readState: "failed" };
-				return;
-			}
-			state.selected = {
-				reviewId,
-				readState: "ready",
-				threads: Array.isArray(threadsR.value) ? threadsR.value : [],
-				commits: Array.isArray(commitsR.value) ? commitsR.value : [],
-			};
-			useSelectedDetailsForActiveReview();
-		} finally {
-			if (waitingForSlot) {
-				// Transfer this slot directly to the latest waiting read.
-				waitingForSlot(true);
-				waitingForSlot = null;
-			} else {
-				activeSelectedReads -= 1;
-			}
-		}
+	get diffThreads(): Thread[] {
+		return this.shownReviewId === this.activeReviewId
+			? this.threads
+			: this.#shown.threads;
 	}
 
-	const reviewRefresh = createCoalescedTask(scheduler, readReviewState);
-	const stalenessRefresh = createCoalescedTask(scheduler, async () => {
-		await safeInvoke("refresh_thread_staleness", { path: repoPath });
-	});
-	let active = true;
-	let refsPending = false;
-	const refStalenessRefresh = createCoalescedTask(scheduler, async () => {
-		if (!active || !refsPending) return;
+	get lastError(): string | null {
+		const failure = this.#refreshFailure ?? this.#selected.failure;
 
-		refsPending = false;
-		try {
-			await safeInvoke("refresh_thread_ref_staleness", { path: repoPath });
-		} catch (error) {
-			refsPending = true;
-			throw error;
-		}
-
-		if (cancelled) return;
-
-		if (!active) {
-			refsPending = true;
-			return;
-		}
-
-		fullRefreshPending ||= runningScope === "full";
-		reviewRefresh.invalidate();
-	});
-
-	function setActive(value: boolean): void {
-		active = value;
-		if (active && refsPending) refStalenessRefresh.invalidate();
+		return failure?.worthShowing ? failure.message : null;
 	}
 
-	function refresh(): Promise<void> {
-		fullRefreshPending = true;
-		return reviewRefresh.run();
-	}
+	select(reviewId: string): Promise<void> {
+		if (this.#picking?.reviewId === reviewId) return this.#picking.done;
 
-	function chooseReview(reviewId: string): Promise<void> {
-		const reselected = reviewId === shownReviewId;
-		choiceRevision += 1;
-		if (state.selectedReviewId !== reviewId) clearSelectedRead();
-		state.selectedReviewId = reviewId;
-		if (
-			reselected ||
-			state.refreshError !== null ||
-			canonicalPath === null ||
-			!state.reviews.some((review) => review.id === reviewId)
-		)
-			return refresh();
-		if (reviewId === state.activeReviewId) {
-			return state.activeReadState === "ready" && state.threadsAuthoritative
-				? Promise.resolve()
-				: refresh();
-		}
-		return readSelectedReview(reviewId);
-	}
-
-	function select(reviewId: string): Promise<void> {
-		if (picking?.reviewId === reviewId) return picking.done;
-		const choice = { reviewId, done: chooseReview(reviewId) };
-		picking = choice;
-		return choice.done.finally(() => {
-			if (picking === choice) picking = null;
+		const pick = { reviewId, done: this.#choose(reviewId) };
+		this.#picking = pick;
+		return pick.done.finally(() => {
+			if (this.#picking === pick) this.#picking = null;
 		});
 	}
 
-	// Live coordination: refresh when a reviews-changed event arrives for this
-	// repo's canonical path. The payload is the canonical path; until one read
-	// has reported it, fail closed so cross-repo events during the cold-start
-	// window don't trigger a refresh. A payload-free event is the store poll
-	// announcing a foreign commit it can't attribute, so refresh ours.
-	const reviewChanges = subscribeToAppEvent<string | null>(
-		"reviews-changed",
-		(changedPath) => {
-			if (!canonicalPath) return;
-			if (changedPath != null && changedPath !== canonicalPath) return;
-			fullRefreshPending = true;
-			reviewRefresh.invalidate();
-		},
-	);
-	reviewChanges.registered.catch((error: unknown) =>
-		console.error("Review change listener failed", error),
-	);
+	refresh(): Promise<void> {
+		this.#fullRefreshPending = true;
+		return this.#refresh.run();
+	}
 
-	const stopRepoChanges = subscribeToRepoChanges(repoPath, {
-		includeRefs: true,
-		async run() {
-			await stalenessRefresh.run();
-			if (cancelled) return;
+	setActive(active: boolean): void {
+		this.#staleness.setActive(active);
+	}
 
-			fullRefreshPending = true;
-			await reviewRefresh.run();
-		},
-		invalidate(event) {
-			if (event.refs_only) {
-				refsPending = true;
-				if (active) refStalenessRefresh.invalidate();
-			} else stalenessRefresh.invalidate();
-		},
-	});
+	destroy(): void {
+		this.#closed = true;
+		this.#selected.clear();
+		this.#refresh.dispose();
+		this.#staleness.close();
+		this.#reviewChanges.stop();
+		this.#stopRepoChanges();
+	}
 
-	// Retried on every refresh, not resolved once: a single rejection would
-	// otherwise leave the filter failing closed for the rest of the tab's life,
-	// so the panel would stop reflecting even its own writes.
-	async function learnCanonicalPath(): Promise<void> {
-		if (canonicalPath !== null) return;
+	#find(reviewId: string | null): Review | null {
+		return this.reviews.find((review) => review.id === reviewId) ?? null;
+	}
+
+	#shownRead(): ShownRead {
+		const { read } = this.#selected;
+		const selected = read?.reviewId === this.shownReviewId ? read : null;
+		if (selected?.readState === "pending") return unread("pending");
+
+		if (this.shownReviewId !== this.activeReviewId)
+			return selected?.readState === "ready"
+				? selected
+				: unread(selected?.readState ?? "pending");
+
+		return this.#activeReadState === "ready"
+			? { readState: "ready", threads: this.threads, commits: this.commits }
+			: unread(this.#activeReadState);
+	}
+
+	/** A foreign commit the store poll cannot attribute comes without a path. An
+	 *  event that names one is dropped until this repository's own is known. */
+	#followReviews(): AppEventSubscription {
+		const subscription = subscribeToAppEvent<string | null>(
+			"reviews-changed",
+			(changedPath) => {
+				if (this.#canonicalPath === null) return;
+				if (changedPath !== null && changedPath !== this.#canonicalPath) return;
+
+				this.#fullRefreshPending = true;
+				this.#refresh.invalidate();
+			},
+		);
+		subscription.registered.catch((error: unknown) =>
+			console.error("Review change listener failed", error),
+		);
+
+		return subscription;
+	}
+
+	#followRepository(): () => void {
+		return subscribeToRepoChanges(this.repoPath, {
+			includeRefs: true,
+			run: async () => {
+				await this.#staleness.check();
+				if (!this.#closed) await this.refresh();
+			},
+			invalidate: (change) => this.#staleness.follow(change),
+		});
+	}
+
+	#choose(reviewId: string): Promise<void> {
+		const reselected = reviewId === this.shownReviewId;
+		this.#choice += 1;
+		if (this.#selectedReviewId !== reviewId) this.#selected.clear();
+		this.#selectedReviewId = reviewId;
+		if (
+			reselected ||
+			this.#refreshFailure !== null ||
+			this.#canonicalPath === null ||
+			this.#find(reviewId) === null
+		)
+			return this.refresh();
+
+		if (reviewId !== this.activeReviewId) return this.#loadSelected(reviewId);
+
+		return this.#activeReadState === "ready" && this.threadsAuthoritative
+			? Promise.resolve()
+			: this.refresh();
+	}
+
+	async #readStore(): Promise<void> {
+		const scope = this.#fullRefreshPending ? "full" : "refs";
+		this.#fullRefreshPending = false;
+		this.#runningScope = scope;
+		const start = {
+			choice: this.#choice,
+			request: this.#selected.latestRequest,
+		};
+		this.#selected.retry();
+		if (this.#activeReadState === "failed") this.#activeReadState = "pending";
+
+		await this.#learnCanonicalPath();
+		if (this.#closed) return;
+
+		const read = await readReviewStore(this.repoPath);
+		if (this.#closed) return;
+
+		const previousActiveId = this.activeReviewId;
+		this.#show(read);
+		await this.#settleSelection(read, start, previousActiveId);
+		if (this.#closed) return;
+
+		this.revisionScope = scope;
+		this.revision += 1;
+		this.#runningScope = null;
+	}
+
+	/** Asked again on every refresh until it answers, because without it this
+	 *  repository's own writes never reach the panel. */
+	async #learnCanonicalPath(): Promise<void> {
+		if (this.#canonicalPath !== null) return;
+
 		try {
-			canonicalPath = await safeInvoke("canonical_repo_path", {
-				path: repoPath,
+			this.#canonicalPath = await safeInvoke("canonical_repo_path", {
+				path: this.repoPath,
 			});
-		} catch {
-			// Left null so the next refresh tries again.
+		} catch (error) {
+			console.error("Review repository path unread", error);
 		}
 	}
 
-	refresh().catch((error) => console.error("Review refresh failed", error));
-	stalenessRefresh.invalidate();
+	#show(read: ReviewStoreRead): void {
+		if (read.reviews !== null) this.reviews = read.reviews;
+		this.activeReviewId = read.activeReviewId;
+		this.snapshots = read.snapshots;
+		this.threads = read.threads;
+		this.threadsAuthoritative = read.threadsAuthoritative;
+		this.commits = read.commits;
+		this.#activeReadState = read.activeReviewFailed ? "failed" : "ready";
+		this.#refreshFailure = read.failure;
+	}
 
-	return {
-		get threads() {
-			return state.threads;
-		},
-		get reviews() {
-			return state.reviews;
-		},
-		get activeReviewId() {
-			return state.activeReviewId;
-		},
-		get activeReview() {
-			return activeReview;
-		},
-		get shownReviewId() {
-			return shownReviewId;
-		},
-		get shownReview() {
-			return shownReview;
-		},
-		get shownThreads() {
-			return shown.threads;
-		},
-		get shownCommits() {
-			return shown.commits;
-		},
-		get shownReadState() {
-			return shown.readState;
-		},
-		get diffThreads() {
-			return diffThreads;
-		},
-		get snapshots() {
-			return state.snapshots;
-		},
-		get hasThreads() {
-			return hasThreads;
-		},
-		get commits() {
-			return state.commits;
-		},
-		get oids() {
-			return oids;
-		},
-		get revision() {
-			return state.revision;
-		},
-		get revisionScope() {
-			return state.revisionScope;
-		},
-		get threadsAuthoritative() {
-			return state.threadsAuthoritative;
-		},
-		get lastError() {
-			const failure = state.refreshError ?? state.selectedError;
+	/** Keeps the selection true to what the store now holds. */
+	async #settleSelection(
+		{ reviews }: ReviewStoreRead,
+		start: SelectionAtStart,
+		previousActiveId: string | null,
+	): Promise<void> {
+		const sameChoice = start.choice === this.#choice;
+		const listed = this.#find(this.#selectedReviewId) !== null;
+		if (sameChoice && reviews !== null && !listed)
+			this.#selectedReviewId = null;
 
-			return failure?.worthShowing ? failure.message : null;
-		},
-		get totalCount() {
-			return totalCount;
-		},
-		select,
-		refresh,
-		setActive,
-		destroy() {
-			cancelled = true;
-			clearSelectedRead();
-			reviewRefresh.dispose();
-			stalenessRefresh.dispose();
-			refStalenessRefresh.dispose();
-			reviewChanges.stop();
-			stopRepoChanges();
-		},
-	};
+		const pick = this.#selectedReviewId;
+		if (pick === null || pick === this.activeReviewId) {
+			this.#settleOnActiveReview(start);
+			return;
+		}
+
+		if (sameChoice && reviews === null) {
+			this.#selected.fail(pick, this.#refreshFailure);
+			return;
+		}
+
+		if (!listed) {
+			this.#readAgainForNewPick();
+			return;
+		}
+
+		if (sameChoice || pick === previousActiveId) await this.#loadSelected(pick);
+	}
+
+	/** A read of the picked review that began after this refresh did is newer than
+	 *  what the refresh read for the same review. */
+	#settleOnActiveReview(start: SelectionAtStart): void {
+		const { latestRequest } = this.#selected;
+		const newer = latestRequest !== null && latestRequest !== start.request;
+		if (newer && latestRequest.reviewId === this.activeReviewId)
+			this.#adoptSelectedAsActive();
+		else this.#selected.clear();
+	}
+
+	/** The list this refresh read predates the pick, so only a later one can say
+	 *  whether the picked review exists. */
+	#readAgainForNewPick(): void {
+		this.#fullRefreshPending = true;
+		this.#refresh.invalidate();
+	}
+
+	async #loadSelected(reviewId: string): Promise<void> {
+		await this.#selected.load(reviewId);
+		this.#adoptSelectedAsActive();
+	}
+
+	/** Shows what the picked review's own read found when that review is the
+	 *  active one by now. */
+	#adoptSelectedAsActive(): void {
+		const { read } = this.#selected;
+		if (read?.readState !== "ready" || read.reviewId !== this.activeReviewId)
+			return;
+
+		this.threads = read.threads;
+		this.threadsAuthoritative = true;
+		this.commits = read.commits;
+		this.#activeReadState = "ready";
+	}
+}
+
+function unread(readState: ReviewReadState): ShownRead {
+	return { readState, threads: [], commits: [] };
 }

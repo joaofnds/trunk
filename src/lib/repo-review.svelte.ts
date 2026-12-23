@@ -3,7 +3,7 @@ import { onAppEvent } from "./app-event.js";
 import type { Thread } from "./command-replies.js";
 import { buildCommentCounts } from "./comment-counts.js";
 import {
-	createReviewComments,
+	ReviewComments,
 	type ReviewCommentsManager,
 } from "./review-comments.svelte.js";
 import type { ReviewComposerTarget } from "./review-composer.svelte.js";
@@ -52,7 +52,7 @@ export class RepoReview {
 		scheduler: Scheduler,
 		private readonly view: RepoReviewView,
 	) {
-		this.comments = createReviewComments(repo, scheduler);
+		this.comments = new ReviewComments(repo, scheduler);
 		provideSigningReviewer(repo);
 		onDestroy(() => this.comments.destroy());
 		$effect(() => this.comments.setActive(view.tabActive()));
