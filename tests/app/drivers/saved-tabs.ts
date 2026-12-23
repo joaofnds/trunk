@@ -96,3 +96,11 @@ export function repositoryCommands(app: AppDriver): string[] {
 		.map(({ cmd }) => cmd)
 		.filter((cmd) => /^(open|close|force_close)_repo$/.test(cmd));
 }
+
+/** The tabs on disk, and which of them is active. */
+export async function savedTabs(app: AppDriver) {
+	return {
+		tabs: await app.readPref<PersistedTab[]>("open_tabs"),
+		active: await app.readPref<string>("active_tab_id"),
+	};
+}

@@ -10,7 +10,7 @@ import { setup } from "../harness/index.js";
 import { openContextMenu } from "./dom.js";
 import type { AppDriver } from "./index.js";
 import { seedRepositories } from "./saved-tabs.js";
-import { tabStrip } from "./tab-strip.js";
+import { shownTab } from "./tab-strip.js";
 
 /** Seeds a repository for each name, the first on this machine and the
  *  rest on delta. Returns the saved tab of each by name, and the labels
@@ -47,13 +47,6 @@ export const remembered: MachineMemory = {
 	groups: [{ machine: "delta", group: "delta-tabs", color: 3 }],
 };
 
-/** The tab the strip shows with this text. */
-export function shownTab(label: string): HTMLElement | undefined {
-	return within(tabStrip())
-		.queryAllByRole("tab")
-		.find((tab) => tab.textContent?.trim() === label);
-}
-
 export async function openShownTabMenu(app: AppDriver, label: string) {
 	const tab = shownTab(label);
 	if (tab === undefined) throw new Error(`no tab shows ${label}`);
@@ -70,16 +63,6 @@ export async function openInNewTab(
 	await app.openByName(tab.repoPath ?? "");
 	await app.elapseUntil(`the tab of ${label}`, () =>
 		shownTab(label) ? true : null,
-	);
-	await app.settled();
-}
-
-export async function closeTab(app: AppDriver, label: string) {
-	const item = shownTab(label)?.closest<HTMLElement>("[data-tab-id]");
-	if (!item) throw new Error(`no tab shows ${label}`);
-
-	await fireEvent.click(
-		within(item).getByRole("button", { name: "Close tab" }),
 	);
 	await app.settled();
 }

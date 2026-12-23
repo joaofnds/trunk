@@ -1,6 +1,7 @@
 import type { GraphResponse } from "../../../src/lib/command-replies.js";
 import type { CommandName } from "../../../src/lib/invoke.js";
 import type { TauriFake } from "../fakes/index.js";
+import { HeldCommands } from "./held-commands.js";
 import type { EventHandler } from "./host-client.js";
 
 declare global {
@@ -62,20 +63,8 @@ const TRAIL_LENGTH = 100;
  * Tauri delivers an event by evaluating a script this side cannot observe, so
  * the host mirrors each emit onto stdout and dispatch runs from the id map here.
  */
-/** A held `prefs_get` call, keyed by the pref it asked for, and how to let it
- *  proceed to the real host. */
-interface HeldRead {
-	key: string;
-	release: () => void;
-}
-
-interface HeldCommandReply {
-	command: SentCommand;
-	entered: () => void;
-	resumed: Promise<void>;
-}
-
 export class TauriInternals {
+	readonly held = new HeldCommands();
 	private readonly callbacks = new Map<number, Callback>();
 	private readonly listeners = new Map<number, Listener>();
 	private readonly registering = new Set<Promise<number>>();
@@ -83,64 +72,10 @@ export class TauriInternals {
 	private readonly fakes = new Map<string, TauriFake>();
 	private nextCallbackId = 1;
 	private closed = false;
-	/** Set by `holdPrefsGet`; every `prefs_get` for that key stalls at this seam
-	 *  until `release()` runs, rather than reaching the host. */
-	private heldPrefsKey: string | null = null;
-	private readonly heldReads: HeldRead[] = [];
-	private holdsCommand: ((record: InvokeRecord) => boolean) | null = null;
-	private readonly heldCommands: Array<() => void> = [];
-	private heldReply?: HeldCommandReply;
 	private inFlight = 0;
-	private held = 0;
 	private readonly trail: string[] = [];
 
 	constructor(private readonly host: HostChannel) {}
-
-	/**
-	 * Freezes every `prefs_get` for `key` at this seam instead of forwarding it,
-	 * so a test can inspect a render from before the read resolves — a barrier on
-	 * the call itself, not a wall-clock delay. Returns the release: call it once
-	 * the test has taken its snapshot, and every call gated so far (there may be
-	 * more than one caller of the same pref) proceeds to the host.
-	 */
-	holdPrefsGet(key: string): () => void {
-		this.heldPrefsKey = key;
-		return () => {
-			this.heldPrefsKey = null;
-			const held = this.heldReads.splice(0);
-			for (const read of held) read.release();
-		};
-	}
-
-	/** Freezes every invocation of `command` at the frontend transport seam.
-	 * The returned release lets a scenario observe state while the real host
-	 * response is still pending. */
-	holdCommand(
-		command: SentCommand | ((record: InvokeRecord) => boolean),
-	): () => void {
-		this.holdsCommand =
-			typeof command === "string" ? ({ cmd }) => cmd === command : command;
-		return () => {
-			this.holdsCommand = null;
-			const held = this.heldCommands.splice(0);
-			for (const release of held) release();
-		};
-	}
-
-	/** Leaves the real host's successful reply pending in the frontend. */
-	holdNextCommandReply(command: SentCommand): {
-		entered: Promise<void>;
-		release: () => void;
-	} {
-		const entered = Promise.withResolvers<void>();
-		const resumed = Promise.withResolvers<void>();
-		this.heldReply = {
-			command,
-			entered: entered.resolve,
-			resumed: resumed.promise,
-		};
-		return { entered: entered.promise, release: resumed.resolve };
-	}
 
 	/** Points every `plugin:` command at the Fake that owns it. Separate from
 	 *  construction because a Fake whose surface is callback-driven needs this
@@ -172,7 +107,7 @@ export class TauriInternals {
 	 * application to come to rest leaves it out.
 	 */
 	get runningInvokes(): number {
-		return this.inFlight - this.held;
+		return this.inFlight - this.held.keptFromHost;
 	}
 
 	/**
@@ -229,9 +164,8 @@ export class TauriInternals {
 		if (this.closed) return null;
 		const record = { cmd, args };
 		this.records.push(record);
-		if (this.holdsCommand?.(record)) {
-			await this.heldBack((release) => this.heldCommands.push(release));
-		}
+		const hold = this.held.ofCall(record);
+		if (hold) await hold.wait();
 
 		if (cmd === LISTEN) return await this.listen(args);
 		// A frontend `emit` goes to the host as a command, not through the host's
@@ -241,39 +175,14 @@ export class TauriInternals {
 		if (cmd === UNLISTEN || cmd === EMIT)
 			return await this.host.invoke(cmd, args);
 		if (!cmd.startsWith("plugin:")) {
-			if (cmd === "prefs_get" && args.key === this.heldPrefsKey) {
-				await this.heldBack((release) =>
-					this.heldReads.push({ key: args.key as string, release }),
-				);
-			}
-			const reply =
-				this.heldReply?.command === cmd ? this.heldReply : undefined;
-			if (reply) this.heldReply = undefined;
+			const heldReply = this.held.ofReply(record);
 			const result = await this.host.invoke(cmd, args);
-			if (reply) {
-				reply.entered();
-				await reply.resumed;
-			}
+			if (heldReply) await heldReply.wait();
+
 			return result;
 		}
 
 		return this.fake(cmd).answer(commandOf(cmd), args);
-	}
-
-	/**
-	 * Keeps a command from the host until the release handed to `park` runs.
-	 * The count falls inside the release, not after the wait resumes, because a
-	 * released command read as still held for a microtask is read as at rest.
-	 */
-	private heldBack(park: (release: () => void) => void): Promise<void> {
-		this.held += 1;
-
-		return new Promise<void>((resume) => {
-			park(() => {
-				this.held -= 1;
-				resume();
-			});
-		});
 	}
 
 	/**

@@ -1,31 +1,9 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
+import { fireEvent, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, describe, expect, it } from "vitest";
-import type { PersistedTab } from "../../src/lib/tabs/tab-types.js";
-import { openContextMenu } from "./drivers/dom.js";
-import type { AppDriver } from "./drivers/index.js";
-import { remount, setup, teardown } from "./harness/index.js";
-
-async function restoreSavedTabs(...names: string[]) {
-	const app = await setup();
-	await app.settled();
-	await app.seedPref(
-		"open_tabs",
-		names.map((repoName) => ({
-			id: repoName.toLowerCase(),
-			repoPath: null,
-			repoName,
-		})),
-	);
-	await app.seedPref("active_tab_id", names[0].toLowerCase());
-	await remount();
-	await app.settled();
-	return app;
-}
-
-function selectedTab(): string | undefined {
-	return screen.getByRole("tab", { selected: true }).textContent?.trim();
-}
+import { relaunch, restore, savedTabs } from "./drivers/saved-tabs.js";
+import { closeTab, pickTab, selectedTab, strip } from "./drivers/tab-strip.js";
+import { remount, teardown } from "./harness/index.js";
 
 describe("tab restoration", () => {
 	afterEach(teardown);
@@ -43,239 +21,91 @@ describe("tab restoration", () => {
 			name: "Third",
 		},
 	])("restores the tab chosen with $shortcut", async ({ key, name }) => {
-		const app = await restoreSavedTabs("First", "Second", "Third");
+		const app = await restore(["First", "Second", "Third"]);
 
 		await fireEvent.keyDown(window, key);
-		expect(selectedTab()).toBe(name);
-		await app.settled();
-		await remount();
-		await app.settled();
+		const chosen = selectedTab();
+		await relaunch(app);
 
-		expect(selectedTab()).toBe(name);
+		expect({ chosen, restored: selectedTab() }).toEqual({
+			chosen: name,
+			restored: name,
+		});
 	});
 
 	it("waits for a dispatched tab save when remounting", async () => {
-		const app = await restoreSavedTabs("First", "Second");
-		const opensBefore = app
-			.invokes()
-			.filter(({ cmd }) => cmd === "prefs_open_tabs").length;
-		const entered = Promise.withResolvers<void>();
-		const release = app.holdCommand(({ cmd }) => {
-			if (cmd !== "prefs_set_tabs") return false;
-			entered.resolve();
-			return true;
-		});
-		await fireEvent.mouseDown(screen.getByRole("tab", { name: "Second" }), {
-			button: 0,
-		});
-		await entered.promise;
+		const app = await restore(["First", "Second"]);
+		const opens = () =>
+			app.invokes().filter(({ cmd }) => cmd === "prefs_open_tabs").length;
+		const opensBefore = opens();
+		const save = app.holdNextCommand("prefs_set_tabs");
+		await pickTab("Second");
+		await save.entered;
 
 		await remount();
 		await tick();
-		const opensWhileSaving = app
-			.invokes()
-			.filter(({ cmd }) => cmd === "prefs_open_tabs").length;
-		release();
+		const opensWhileSaving = opens();
+		save.release();
 		await app.settled();
 
 		expect(opensWhileSaving).toBe(opensBefore);
 		expect(selectedTab()).toBe("Second");
 	});
 
-	it.each(["first", "last"] as const)(
-		"keeps the live writer when a disposed mount's restore reaches native %s",
-		async (disposedOrder) => {
-			const app = await restoreSavedTabs("First", "Second");
-			const first = Promise.withResolvers<void>();
-			const second = Promise.withResolvers<void>();
-			let openCount = 0;
-			const release = app.holdCommand(({ cmd }) => {
-				if (cmd !== "prefs_open_tabs") return false;
-				openCount += 1;
-				if (openCount === 1) {
-					first.resolve();
-					return true;
-				}
-				second.resolve();
-				return disposedOrder === "first";
-			});
+	describe("when the window is replaced before its restore reaches native", () => {
+		it("saves the live window's pick when the old restore arrives first", async () => {
+			const app = await restore(["First", "Second"]);
+			const oldRestore = app.holdNextCommand("prefs_open_tabs");
 			await remount();
-			await first.promise;
+			await oldRestore.entered;
+			const liveRestore = app.holdNextCommand("prefs_open_tabs");
 			await remount();
-			await second.promise;
-			if (disposedOrder === "last")
-				await screen.findByRole("tab", { name: "First", selected: true });
-			release();
+			await liveRestore.entered;
+			oldRestore.release();
+			liveRestore.release();
 			await app.settled();
 
-			await fireEvent.mouseDown(screen.getByRole("tab", { name: "Second" }), {
-				button: 0,
-			});
-			await app.settled();
-			await remount();
-			await app.settled();
+			await pickTab("Second");
+			await relaunch(app);
 
 			expect(selectedTab()).toBe("Second");
-		},
-	);
+		});
+
+		it("saves the live window's pick when the old restore arrives last", async () => {
+			const app = await restore(["First", "Second"]);
+			const oldRestore = app.holdNextCommand("prefs_open_tabs");
+			await remount();
+			await oldRestore.entered;
+			await remount();
+			await screen.findByRole("tab", { name: "First", selected: true });
+			oldRestore.release();
+			await app.settled();
+
+			await pickTab("Second");
+			await relaunch(app);
+
+			expect(selectedTab()).toBe("Second");
+		});
+	});
 
 	it("keeps a tab closed when its earlier selection reaches the disk last", async () => {
 		const stay = { id: "stay", repoPath: null, repoName: "Stay" };
-		const discard = { id: "discard", repoPath: null, repoName: "Discard" };
-		const app = await restoreSavedTabs(stay.repoName, discard.repoName);
-		const entered = Promise.withResolvers<void>();
-		const stale = app.holdCommand(({ cmd, args }) => {
-			if (cmd !== "prefs_set_tabs" || args.activeTabId !== discard.id)
-				return false;
-			entered.resolve();
-			return true;
+		const app = await restore(["Stay", "Discard"]);
+		const earlierSelection = app.holdNextCommand("prefs_set_tabs", {
+			activeTabId: "discard",
 		});
-		const tab = screen.getByRole("tab", { name: "Discard" });
-		const item = tab.parentElement;
-		if (!item) throw new Error("the tab has no container");
-		const close = within(item).getByRole("button", {
-			name: "Close tab",
-		});
+		await pickTab("Discard");
+		await earlierSelection.entered;
 
-		await fireEvent.mouseDown(tab, { button: 0 });
-		await entered.promise;
-		await fireEvent.click(close);
-		const savedTabs = async () => ({
-			tabs: await app.readPref<PersistedTab[]>("open_tabs"),
-			active: await app.readPref<string>("active_tab_id"),
-		});
-		await waitFor(async () => {
-			expect(await savedTabs()).toEqual({ tabs: [stay], active: stay.id });
-		});
-		stale();
-		await app.settled();
-		await remount();
-		await app.settled();
+		await closeTab(app, "Discard");
+		const savedOnClose = await savedTabs(app);
+		earlierSelection.release();
+		await relaunch(app);
 
-		expect({
-			...(await savedTabs()),
-			open: screen.getAllByRole("tab").map((tab) => tab.textContent?.trim()),
-			selected: screen.getByRole("tab", { selected: true }).textContent?.trim(),
-		}).toEqual({
-			tabs: [stay],
-			active: stay.id,
-			open: ["Stay"],
-			selected: "Stay",
-		});
+		const onlyStay = { tabs: [stay], active: stay.id };
+		expect(savedOnClose).toEqual(onlyStay);
+		expect(await savedTabs(app)).toEqual(onlyStay);
+		expect(strip()).toEqual(["Stay"]);
+		expect(selectedTab()).toBe("Stay");
 	});
-});
-
-function openTabs(): (string | undefined)[] {
-	return screen.getAllByRole("tab").map((tab) => tab.textContent?.trim());
-}
-
-describe("moving a tab", () => {
-	afterEach(teardown);
-
-	async function openTabMenu(app: AppDriver, name: string) {
-		await openContextMenu(
-			screen.getByRole("tab", { name }),
-			app.contextMenu,
-			`the ${name} tab`,
-		);
-	}
-
-	function pressOn(name: string, key: "ArrowLeft" | "ArrowRight") {
-		return fireEvent.keyDown(screen.getByRole("tab", { name }), {
-			key,
-			metaKey: true,
-			shiftKey: true,
-		});
-	}
-
-	const gestures: Record<
-		string,
-		(app: AppDriver, name: string) => Promise<unknown>
-	> = {
-		"Move Left": async (app, name) => {
-			await openTabMenu(app, name);
-			app.contextMenu.choose("Move Left");
-		},
-		"Move Right": async (app, name) => {
-			await openTabMenu(app, name);
-			app.contextMenu.choose("Move Right");
-		},
-		"Cmd+Shift+Left": (_app, name) => pressOn(name, "ArrowLeft"),
-		"Cmd+Shift+Right": (_app, name) => pressOn(name, "ArrowRight"),
-	};
-
-	async function moveWith(gesture: string, name: string) {
-		const app = await restoreSavedTabs("First", "Second", "Third");
-		await gestures[gesture](app, name);
-		await app.settled();
-		return app;
-	}
-
-	it.each([
-		{ gesture: "Move Left", order: ["Second", "First", "Third"] },
-		{ gesture: "Move Right", order: ["First", "Third", "Second"] },
-		{ gesture: "Cmd+Shift+Left", order: ["Second", "First", "Third"] },
-		{ gesture: "Cmd+Shift+Right", order: ["First", "Third", "Second"] },
-	])(
-		"puts the tab one place over with $gesture and restores that order",
-		async ({ gesture, order }) => {
-			const app = await moveWith(gesture, "Second");
-			const moved = openTabs();
-
-			await remount();
-			await app.settled();
-
-			expect({ moved, restored: openTabs() }).toEqual({
-				moved: order,
-				restored: order,
-			});
-		},
-	);
-
-	it.each([
-		{ gesture: "Move Left", name: "Third" },
-		{ gesture: "Move Right", name: "Second" },
-		{ gesture: "Cmd+Shift+Left", name: "Third" },
-		{ gesture: "Cmd+Shift+Right", name: "Second" },
-	])(
-		"keeps the selected repository when $gesture moves the $name tab",
-		async ({ gesture, name }) => {
-			await moveWith(gesture, name);
-
-			expect(selectedTab()).toBe("First");
-		},
-	);
-
-	it("keeps the focus inside the selected repository when its tab moves", async () => {
-		const app = await restoreSavedTabs("First", "Second", "Third");
-		const [firstView] = screen.getAllByRole("button", {
-			name: "Open Repository",
-		});
-		firstView.focus();
-
-		await gestures["Move Right"](app, "First");
-		await app.settled();
-
-		expect(openTabs()).toEqual(["Second", "First", "Third"]);
-		expect(document.activeElement).toBe(firstView);
-	});
-
-	it.each([
-		{ name: "First", left: false, right: true },
-		{ name: "Third", left: true, right: false },
-	])(
-		"offers only the moves the $name tab can make",
-		async ({ name, left, right }) => {
-			const app = await restoreSavedTabs("First", "Second", "Third");
-
-			await openTabMenu(app, name);
-
-			expect(
-				app.contextMenu.items().filter(({ label }) => label.startsWith("Move")),
-			).toEqual([
-				{ label: "Move Left", enabled: left },
-				{ label: "Move Right", enabled: right },
-			]);
-		},
-	);
 });

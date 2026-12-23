@@ -8,6 +8,7 @@ import type { FakePath } from "../fakes/path.js";
 import type { FakeScheduler } from "../fakes/scheduler.js";
 import type { FakeWebview } from "../fakes/webview.js";
 import type { FakeWindow } from "../fakes/window.js";
+import type { HeldCall } from "../harness/held-commands.js";
 import type {
 	AssetResponse,
 	HostClient,
@@ -617,22 +618,26 @@ export class AppDriver {
 	 *  can inspect a render from between two mount effects that race to resolve.
 	 *  Returns the release. */
 	holdPrefsGet(key: string): () => void {
-		return this.internals.holdPrefsGet(key);
+		return this.internals.held.every("prefs_get", { key });
 	}
 
 	/** Freezes a frontend command before it reaches the application host. */
-	holdCommand(
-		command: SentCommand | ((record: InvokeRecord) => boolean),
-	): () => void {
-		return this.internals.holdCommand(command);
+	holdCommand(command: SentCommand): () => void {
+		return this.internals.held.every(command);
+	}
+
+	/** Freezes the next call of a frontend command that carries `args` before it
+	 *  reaches the application host. */
+	holdNextCommand(
+		command: SentCommand,
+		args: Readonly<Record<string, unknown>> = {},
+	): HeldCall {
+		return this.internals.held.next(command, args);
 	}
 
 	/** Pauses delivery of the next successful reply after the real host returns. */
-	holdNextCommandReply(command: SentCommand): {
-		entered: Promise<void>;
-		release: () => void;
-	} {
-		return this.internals.holdNextCommandReply(command);
+	holdNextCommandReply(command: SentCommand): HeldCall {
+		return this.internals.held.nextReply(command);
 	}
 
 	/** How many times the application has refetched the commit graph. What a

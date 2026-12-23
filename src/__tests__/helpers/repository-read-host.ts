@@ -94,7 +94,7 @@ export class RepositoryReadHost implements HostChannel {
 	}
 
 	holdCommand(command: SentCommand): () => void {
-		return this.transport.holdCommand(command);
+		return this.transport.held.every(command);
 	}
 
 	/** Has the graph read `response` a page at a time, and the stats of its

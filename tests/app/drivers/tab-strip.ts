@@ -35,6 +35,28 @@ export function selectedTab(): string | undefined {
 		.textContent?.trim();
 }
 
+/** The tab the strip shows with this text. */
+export function shownTab(label: string): HTMLElement | undefined {
+	return within(tabStrip())
+		.queryAllByRole("tab")
+		.find((tab) => tab.textContent?.trim() === label);
+}
+
+/** Selects a tab with a press of the main button. */
+export async function pickTab(name: string) {
+	await fireEvent.mouseDown(screen.getByRole("tab", { name }), { button: 0 });
+}
+
+export async function closeTab(app: AppDriver, label: string) {
+	const item = shownTab(label)?.closest<HTMLElement>("[data-tab-id]");
+	if (!item) throw new Error(`no tab shows ${label}`);
+
+	await fireEvent.click(
+		within(item).getByRole("button", { name: "Close tab" }),
+	);
+	await app.settled();
+}
+
 export function chip(name: string): HTMLElement {
 	return screen.getByRole("button", { name: new RegExp(`^${name},`) });
 }

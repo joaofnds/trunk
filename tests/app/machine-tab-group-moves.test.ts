@@ -1,7 +1,6 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import {
-	closeTab,
 	deltaTabs,
 	onDelta,
 	openInNewTab,
@@ -9,7 +8,7 @@ import {
 	remembered,
 } from "./drivers/machine-tabs.js";
 import { launch } from "./drivers/saved-tabs.js";
-import { chip, strip } from "./drivers/tab-strip.js";
+import { chip, closeTab, strip } from "./drivers/tab-strip.js";
 import { teardown } from "./harness/index.js";
 
 describe("a repository moved between machine groups", () => {
