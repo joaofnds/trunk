@@ -70,7 +70,7 @@ tag, needs the same care. Built loose, the 441- and 450-commit histories of
 against 3.3 s alone, because their thousands of small file writes slow down while other
 processes write to the disk. On a busy machine that pushed rebuilt-graph-depth's `beforeAll`
 past the 20 s hook limit and graph-paging's one test, which seeds inside itself, past its 60 s
-limit. Packed, the same seeds measured 2.5 to 4.1 s in five full runs (TRUNK-409, 2026-10-30).
+limit. Packed, the same seeds measured 2.5 to 4.1 s in five full runs (2026-10-30).
 The builder writes the index once, after the last step, in both modes.
 
 **The seam is the global, never a module.** `@tauri-apps/api` reaches the runtime only through
@@ -86,8 +86,8 @@ cannot observe, so the host mirrors each emit onto stdout and the harness dispat
 own id map. That map is filled on the registration's reply line itself, through the channel's
 `onReply` hook, not in a `.then` on the reply promise: the stdout reader fires every line of
 one chunk before a microtask runs, so a listener filled by promise callback lost any event
-that shared a chunk with its own registration reply, with the host having answered everything
-(TRUNK-159, the stash flake). A frontend `emit` travels as the `plugin:event|emit` command rather than through
+that shared a chunk with its own registration reply, with the host having answered everything.
+A frontend `emit` travels as the `plugin:event|emit` command rather than through
 the host's own `emit` verb, so the plugin and the ACL are the real ones; the verb, which
 `driver.events` uses to mirror the watcher, calls `app.emit` directly and skips both.
 
@@ -102,109 +102,34 @@ argument object it is handed, decodes the `__CHANNEL__:` reference, and dispatch
 `runCallback`. That is what makes `driver.contextMenu.choose("Interactive Rebase...")` a
 gesture, and what lets a test read an item's `enabled` flag by its label.
 
-## What it covers today
+## Finding a scenario
 
-The five interactive-rebase workflows that forced TRUNK-32's manual QA round
-(doc-17 on the maintainer's board), in `tests/app/interactive-rebase.test.ts`: a reordered base commit,
-a no-edit rebase that must not rewrite a hash, a rebase from the repository's root, a rebase
-that stops with the toast it owes the user, and the fork-point entry point. Case 6 of that
-document, the greyed-out menu item, stays deliberately outside: it is a predicate over
-already-loaded data that crosses no boundary.
+`tests/app/` holds one workflow to a file, and a file's name says which. A repository that
+several files seed is in `tests/app/histories/`, and a gesture several files make is in
+`tests/app/drivers/`.
 
-The stopped-rebase recovery workflow, in `tests/app/stopped-rebase.test.ts`: a drop that leaves the next commit
-unappliable, the Abort that returns HEAD to `main` with the graph it started from, and the
-same rebase retried and resolved — the conflicted file rewritten on disk, Mark All Resolved,
-Continue Rebase — landing the graph with the dropped commit gone. Skip is offered on the
-banner and deliberately not pressed; it is the same join as Continue with nothing staged.
+What the app does with its panes shapes three gestures:
 
-The commit-actions workflow, in `tests/app/commit-actions.test.ts`: a revert whose message
-rides the host-owned MessageEditor, the undo that removes it, and the redo that restores it
-with the message it had. The Redo stack holds the undone commit itself, so the message never
-has to survive in the commit form.
+- Opening a file through the finder takes the center pane from the review panel, so a test
+  that reads a thread card afterwards opens the panel again first. `app.openTrackedFile(query)`
+  is the finder gesture.
+- A file no change touches opens as a full file, so `driver.review.selectLine` and
+  `driver.review.commentOnSelection` reach its lines without a mode switch.
+- The diff can show a card for the thread the review panel shows, so scope a card query to the
+  panel when the panel is the subject.
 
-The diff surfaces, in `tests/app/diff-surfaces.test.ts`: an unstaged edit read from the
-panel, then a second file staged and its staged side read back. The two files carry different
-edits, so the runtime choice between `diff_staged` and `diff_unstaged` cannot drift and still
-show the right lines.
+A Markdown paragraph that is only reworded renders as marks inside one block. A test that
+expects a red block and a green one needs the deleted and the added paragraph apart.
 
-Branch mutation, in `tests/app/branch-mutation.test.ts`: a branch created through the
-sidebar's + input lands as a graph pill with HEAD on it, and deleting it through the
-confirmation dialog removes the row and the pill.
+The injected scheduler stays frozen for exact deadline assertions. An eventual-state `waitFor`
+advances virtual time by its 5 ms polling interval, so ordinary gestures can observe scheduled
+application work while longer interaction timers keep their ordering. Use `app.advanceBy(ms)`
+when the deadline itself is the assertion; the condition is checked before `waitFor` advances
+anything.
 
-Stash, in `tests/app/stash.test.ts`: the toolbar stash clears the WIP row into a graph
-stash and restores the committed file on disk; the pop reverses all three observations.
+## Driving a repository on another machine
 
-The rendered markdown diff, in `tests/app/markdown-diff.test.ts`: a deleted and an added
-paragraph read from the plain diff, then the rendered toggle, and the same paragraphs read
-back from the red and green blocks. A paragraph merely reworded would collapse to word-level
-marks inside one block, so the fixture keeps the two changes structurally apart.
-
-The rendered markdown diff side by side, in `tests/app/markdown-diff-split.test.ts`:
-a paragraph with one word rewritten, read back as a del mark in the before column and
-an ins mark in the after one, with no block left carrying the full wash. Its own file
-because the inline scenarios already fill one.
-
-The merge editor, in `tests/app/merge-editor.test.ts`: a rebase conflict opened from the
-conflicted row, the incoming side taken whole, and the save that leaves that side's content
-on disk with the file in the resolved section.
-
-History search, in `tests/app/history-search.test.ts`: the search bar opened through the
-accelerator's `search-toggle` event (the host makes the same emit the native menu item
-does), a query typed, and the match count and auto-selected first match read back.
-
-The remote workflow, in `tests/app/remote.test.ts`: a push refused by a remote that has moved,
-the recovery prompt it raises, and the pull (rebase) and second push that leave the branch
-level with its upstream. Force Push is offered there and deliberately not pressed — the lease
-refuses it in that fixture, which is a second scenario the budget has no room for.
-
-The hunk-and-line staging workflow, in `tests/app/staging.test.ts`: staging one hunk of a
-two-hunk file and reading the partial state back from the panel, then discarding two of three
-inserted lines and reading the working-tree file back from disk. It runs in the default inline
-hunk mode; the split and full-file views render the same four buttons and reaching either
-costs a mode switch no criterion needs.
-
-The review workflow, in `tests/app/review.test.ts`: a comment left on a hunk of a commit's
-diff, the thread the review panel shows for it, the publish that keeps the thread and drops its
-Delete action, the Mark done that only a human can give it, and the copied review doc carrying
-the thread's heading and its state. Scope card queries to the Review panel when checking
-that it opens: the inline diff can show a card for the same thread.
-
-The current-file comment workflow, in `tests/app/current-file-comment.test.ts`: reaching a
-file no pending change touches through the finder, selecting a line in it, commenting, and
-reading the thread back off the panel; then rewriting that file on disk, firing the watcher's
-event, and watching the separate "code gone" and "stale" markers arrive. A current-file view
-forces full-file content mode, so the line-selection gestures `driver.review.selectLine` and
-`driver.review.commentOnSelection` reach the affordance without a mode switch. Opening a file
-through the finder swaps the centre pane away from the review panel, so a test that wants to
-read a thread card afterwards reopens the panel first.
-
-The snapshot stale-marker workflow, in `tests/app/stale-marker.test.ts`: commenting on an
-uncommitted hunk creates a fresh snapshot thread with no marker; replacing the anchored content
-on disk makes the visible card show "stale", and restoring that content clears the marker. The
-test drives both repository changes through `driver.events.externalChange`, so it covers the
-frontend recomputation request, the backend stale transition, the `reviews-changed` refresh,
-and the card that renders the result.
-
-The current-file refresh workflow, in `tests/app/current-file-refresh.test.ts`: an outside
-edit that moves and rewords a block while the file is open in the pane, the new content and
-the same selected path read back without reopening it, the block selected by what the pane
-shows and the excerpt the submitted comment pinned, and an open composer left holding the
-text and range it captured. Its two siblings cover the read's edges: reads held under a burst
-of events in `current-file-refresh-lifetime.test.ts`, and a file deleted under the open pane
-in `current-file-refresh-error.test.ts`. `app.openTrackedFile(query)` is the finder gesture
-all three open with. The split keeps their nine app boots on parallel workers instead of
-making one serial file the suite's critical path.
-
-Repository refresh backpressure, in `tests/app/repo-change-backpressure.test.ts`: an outside
-change refreshes without the clock advancing, and events that arrive inside the 200 ms after a
-refresh produce one more refresh at its end. Command barriers hold graph, status and dirty-count reads while more events arrive,
-proving each owner admits one active read and one catch-up. The staging case also records the
-new status read owed after a mutation rather than accepting the older in-flight read as its
-completion.
-
-A repository on another machine, in `tests/app/remote-repository.test.ts`,
-`tests/app/remote-diffs.test.ts`, `tests/app/remote-changes.test.ts` and
-`tests/app/remote-server-replaced.test.ts`:
+The files are `tests/app/remote-*.test.ts`.
 `app.openByName("tailnet://delta<path>")` answers the folder
 dialog with that name, and the tab shows that repository's commits, read by a
 session of the `trunk serve --port 0` listening for that machine, which the harness
@@ -365,15 +290,6 @@ could read for itself would pass without the server. The headers that keep a ser
 from running as a document are the same for every image, so one scenario asserts them, on
 an image of a repository on this machine in `tests/app/image-diff.test.ts`.
 
-The injected scheduler stays frozen for exact deadline assertions. An eventual-state `waitFor`
-advances virtual time by its 5 ms polling interval, so ordinary gestures can observe scheduled
-application work while longer interaction timers keep their ordering. Use `app.advanceBy(ms)`
-when the deadline itself is the assertion; the condition is checked before `waitFor` advances
-anything.
-
-doc-26 on the maintainer's board ranks what still has no end-to-end test and is the queue new
-scenarios come off. Its §2 table carries the driven-command count and how to re-derive it.
-
 ## What it does not cover
 
 The filesystem watcher is off — `WatcherState::disabled()`, so `open_repo` runs unchanged while
@@ -513,8 +429,8 @@ outstanding command with its age, whether the host process is still running, wha
 wrote to stderr, and what the window says in its toasts, bands and notices, since a command
 the host answered with a failure leaves nothing outstanding. The two readings differ: a command with a large age means the host never
 answered, and no outstanding command means it answered and the frontend did not act on the
-reply. Those want different fixes, and until this existed a red run could not tell them apart
-(TRUNK-62). The accounting starts when `invoke` is entered rather than when the request is
+reply. Those want different fixes, and a red run without this cannot tell them apart.
+The accounting starts when `invoke` is entered rather than when the request is
 sent, so a command the stall knob is deliberately starving still reads as outstanding.
 
 A hook that expires, such as a `beforeAll` whose spawn or seed never returns, fails in vitest
@@ -523,97 +439,45 @@ When the host has not printed its ready line, or has not answered a request, 4 0
 was asked, the client runs macOS's `sample` on the host process once. It writes the stacks and
 the outstanding list to `trunk-app-host-stall-<pid>.txt` in the system temp directory and
 names that file on stderr. A healthy round trip takes milliseconds, so that line appears only
-when something stalled (TRUNK-413). Each report is a few hundred kilobytes and nothing else
+when something stalled. Each report is a few hundred kilobytes and nothing else
 removes it, so writing one first removes the reports older than a day.
 
 `app.events.externalChange()` waits for the application's in-flight `listen` calls before it
-emits, because registering a listener costs a host round trip. In the pre-TRUNK-130 harness,
-two of the four measured `repo-changed` registrations in RepoView and StagingPanel had still
-not landed when `repo.open()` returned, by a margin of one to four milliseconds. The real watcher
+emits, because registering a listener costs a host round trip, and one can still be on its way when
+`repo.open()` returns. The real watcher
 emits over and over and never notices a lost first event, so nothing in the product cares; a
 test emits once, so the listener that missed it never hears about the change and the wait that
-follows times out five seconds later saying only that the state never arrived (TRUNK-45).
+follows times out five seconds later saying only that the state never arrived.
 
 ## Budget
 
-Before TRUNK-130, `just app-test` ran in **5.9 s** of wall time against a 10 s ceiling; the end of this
-section carries that measurement, and the paragraphs between it and here hold the
-cost model and its corrections. The pool measurement first. 7.5 s with the host binary
-already built was the median of twelve runs, each alternated against a run on the `forks` pool so
-machine drift hit both arms. The same twelve runs on `forks` measured 9.4 s, and one of them
-came in at 10.25 s — the ceiling was already being breached occasionally before the pool
-changed. That is the recipe's own wall clock, not the `Duration` vitest prints, which comes out
-about half a second smaller.
+`just check` should stay near a minute. On an 18-core Apple M5 Pro (6 performance cores), 131 files with 464 tests take 23 to 28 s of
+wall time and 325 s of CPU time (2026-12-23, load average 13 to 25). The suite keeps every core
+the machine gives it busy, so its wall time follows its total work.
 
-**Scenario count is not the budget term, and the cost is not per scenario.** Two things set the
-wall clock:
+Where that work goes:
 
-1. **The Svelte compile, once per worker.** A single app-mounting test file costs 5.2 s on its
-   own: 3.75 s of transform and 4.11 s of import for the application tree, against 240 ms of
-   actual test. `tests/app/host-client.test.ts`, which never imports the app, costs 554 ms all
-   in. This floor is most of the budget and no vitest setting removes it; `pool: "threads"`
-   shares it between files where `forks` recompiles per worker, which is the 1.8 s that change
-   bought.
-2. **App boots**, at roughly 0.15 s each beyond the first few, running as wide as the machine
-   has cores. One `it` that calls `setup()` is one boot.
+1. **Every file starts the application's module graph again**, about a third of the total: a
+   worker with its own jsdom, the transform and the import. `pool: "threads"` shares the
+   compile between files, which `forks` repeats.
+2. **Every test boots an application**, 30 to 60 ms to spawn the host, seed and mount.
+3. **The test's own gestures**, 290 ms in the median test alone and 390 ms in the full suite.
+   Half of it waits for the host's replies.
 
-File count is nearly free on a machine with cores to spare. Measured on `forks`, one
-app-mounting file cost 5.16 s, two 5.96 s, four 6.26 s and six 8.71 s — the jump at the end is
-the two files carrying nine and six boots, not the two extra files. Adding the review workflow,
-a whole new file with a 335 ms scenario, moved the median by 0.05 s, which is smaller than the
-spread of either arm it was measured against.
+So a new scenario costs its own body, and a new file costs the import as well. The longest file
+decides the wall time only when it outlasts the rest of the suite. Splitting a file of 37 tests
+that ran for 22 s, beside six others, moved the median by less than the spread between runs.
+Split a file when it holds more than one workflow.
 
-So the question to ask of a new scenario is how many application boots it adds, not how many
-milliseconds its assertions take. Splitting a file to spread its scenarios does not help: boots
-already run in parallel.
+Two settings that look like savings and are not:
 
-Two limits on every number here. They come from an 18-core machine, where six workers have
-cores to spare; on a smaller machine the boots stop being free and file count starts costing
-real time. And CI wall time is a different number (the job runs about six minutes) on a
-2-core runner, and is not what this budget measures.
+- `isolate: false` let files share a module graph and made the suite slower, 12.5 s against
+  9.4 s when it was small enough for each file to have a core of its own.
+- Removing the `@container` rules, which jsdom computes `container-name` up the tree for and
+  never matches, saves a twentieth of the CPU time.
 
-The boot count is not the whole marginal cost when a scenario is long. The stopped-rebase
-recovery scenario (TRUNK-41.4) runs two full rebases and an abort, about 4.5 s
-of in-test time, and it moved the suite's wall clock to roughly 9 s: measured 2026-08-31 as an
-8.9 / 9.0 / 9.2 s cluster across six runs on a machine at load average 8, with 16–21 s
-outliers that are the contention, not the suite. A quiet-machine median was not obtainable
-that day.
-
-With all eleven TRUNK-41 workflows in, the quiet-machine measurement (2026-08-31, eight
-serial runs) came to 10.2 s median — over the ceiling. The owner chose to bring the number
-down rather than raise it (TRUNK-63), and the fix followed from a correction to the model:
-**with cores to spare, the wall clock is the import floor plus the slowest file's serial
-test time**, not the boot count. `interactive-rebase.test.ts` had accumulated 5.3 s of
-serial tests against every other file's ≤2.1 s; moving the stopped-rebase scenario into its
-own file put the halves in parallel and brought the suite to **9.2 s median** (9.2 / 9.2 /
-8.9, same day, same machine). Keep workflow files small: a file's tests run serially, so a
-file that collects scenarios becomes the critical path. Two negative results from the same
-investigation: `isolate: false` is *slower* (12.5 s — the shared module graph buys nothing
-when each file already gets its own core, and contention costs), and the 19–29 s outliers
-seen once that day did not repeat (TRUNK-44 territory).
-
-The import floor itself then fell (TRUNK-65). `@lucide/svelte`'s barrel re-exports every
-icon — about 3,700 modules — and seventeen source files imported it, so every worker loaded
-the entire icon set to render a dozen icons. Rewriting those imports to deep per-icon paths
-(`@lucide/svelte/icons/git-branch`) took the suite from 9.41 s ± 0.66 to **5.90 s ± 0.26**
-(hyperfine, 5 runs each, same machine, same day). Import the barrel again and the floor
-comes back: new icon imports use the deep path.
-
-One more balance pass (TRUNK-66) moved the two base-resolution tests (root and fork point)
-into `tests/app/rebase-base-resolution.test.ts`: 5.60 s ± 0.22. Two negatives from the same
-round: dropping the Tailwind/PostCSS block from the test config changes nothing measurable
-(5.55 s vs 5.57 s vitest-only — vitest does not process the CSS import by default), and the
-`waitFor` poll is already 5 ms. The critical path is now `interactive-rebase.test.ts` at
-about 3.2 s including its import; the next split would buy under half a second and was not
-taken. About 4.4 s of headroom remains. The measured rules distilled from all of this live
-in `docs/performance-patterns.md`.
-
-The deep-history files (TRUNK-409) arrived after that measurement (2026-09-03 and
-2026-09-04). On 2026-10-30, at load average 7 to 13 rather than on a quiet machine, vitest's own start-to-end
-span for the full suite was 11.6 to 11.8 s on the loose seeds in three runs, over the 10 s
-ceiling, and 7.4 to 7.9 s with the packed seed in five. The critical path is now
-`graph-paging.test.ts`, whose one test took 4.2 to 5.0 s packed against 10.7 to 10.8 s loose.
-A quiet-machine median after the change has not been taken.
+Measured slow patterns and the rules they earned are in
+[performance-patterns.md](performance-patterns.md).
 
 ## Measuring the rendered DOM
 
