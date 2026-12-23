@@ -19,6 +19,15 @@ describe("recent repositories", () => {
 		expect(await getRecentRepos()).toEqual([]);
 	});
 
+	it.each([
+		{ saved: {}, name: "a record where the list was" },
+		{ saved: "atlas", name: "text where the list was" },
+	])("start empty after $name", async ({ saved }) => {
+		preferences.saved.set("recent_repos", saved);
+
+		expect(await getRecentRepos()).toEqual([]);
+	});
+
 	it("list the last one opened first", async () => {
 		await addRecentRepo(atlas);
 		await addRecentRepo(beta);

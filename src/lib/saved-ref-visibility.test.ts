@@ -83,6 +83,17 @@ describe("ref visibility", () => {
 		});
 	});
 
+	it("reads a hidden list that is not one, or holds more than names, as the names in it", async () => {
+		preferences.saved.set("ref_visibility", {
+			"/repo": { hiddenRefs: 5, hiddenStashes: ["abc123", 7] },
+		});
+
+		expect(await getRefVisibility("/repo")).toEqual({
+			hiddenRefs: [],
+			hiddenStashes: ["abc123"],
+		});
+	});
+
 	it("allows a later visibility save after a write fails", async () => {
 		const hidden = { ...EVERYTHING_VISIBLE, hiddenStashes: ["abc123"] };
 		preferences.failNextWriteTo("ref_visibility");

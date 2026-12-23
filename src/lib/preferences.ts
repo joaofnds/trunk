@@ -39,6 +39,13 @@ export function savedRecord(saved: unknown): Record<string, unknown> {
 	return typeof saved === "object" && saved !== null ? { ...saved } : {};
 }
 
+/** The strings in a saved list, or none when it is not a list. */
+export function savedStrings(saved: unknown): string[] {
+	if (!Array.isArray(saved)) return [];
+
+	return saved.filter((entry) => typeof entry === "string");
+}
+
 /** What is saved under `key`. */
 export function readPreference(key: string): Promise<unknown> {
 	return safeInvoke("prefs_get", { key });

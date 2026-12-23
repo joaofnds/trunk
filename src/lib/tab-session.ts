@@ -4,6 +4,7 @@ import {
 	type MachineMemory,
 	NO_MACHINES,
 } from "./machine-groups.js";
+import { savedRecord, savedStrings } from "./preferences.js";
 import { type ClosedGroup, isLaneColor, type TabGroup } from "./tab-groups.js";
 import type { PersistedTab } from "./tab-types.js";
 
@@ -74,10 +75,7 @@ function isSavedGroup(group: unknown): group is TabGroup {
 }
 
 /** One list in a saved record, or none when the record holds no list there. */
-function savedList(
-	value: unknown,
-	key: "groups" | "closed" | "ungrouped" | "placed",
-): unknown[] {
+function savedList(value: unknown, key: "groups" | "closed"): unknown[] {
 	if (value === null || typeof value !== "object") return [];
 
 	const list: unknown = Reflect.get(value, key);
@@ -148,10 +146,6 @@ function isSavedMachine(entry: unknown): entry is MachineGroup {
 	);
 }
 
-function savedNames(value: unknown, key: "ungrouped" | "placed"): string[] {
-	return savedList(value, key).filter((name) => typeof name === "string");
-}
-
 /** The machine memory under the `tab_groups` key, without the entries that
  *  will not read, or undefined when no version with machine groups saved it. */
 function readSavedMachines(value: unknown): MachineMemory | undefined {
@@ -172,8 +166,8 @@ function readSavedMachines(value: unknown): MachineMemory | undefined {
 
 	return {
 		groups,
-		ungrouped: savedNames(saved, "ungrouped"),
-		placed: savedNames(saved, "placed"),
+		ungrouped: savedStrings(savedRecord(saved).ungrouped),
+		placed: savedStrings(savedRecord(saved).placed),
 	};
 }
 

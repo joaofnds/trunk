@@ -3,9 +3,9 @@ import {
 	finishBeforeUpdate,
 	readPreference,
 	savedRecord,
+	savedStrings,
 	savePreference,
 } from "./preferences.js";
-import { EVERYTHING_VISIBLE } from "./ref-visibility.js";
 import { WorkQueue } from "./work-queue.js";
 
 const VISIBILITY_KEY = "ref_visibility";
@@ -29,8 +29,12 @@ export async function getRefVisibility(
 ): Promise<RefVisibility> {
 	await savedRefVisibilitySettled(repoPath);
 	const every = savedRecord(await readPreference(VISIBILITY_KEY));
+	const { hiddenRefs, hiddenStashes } = savedRecord(every[repoPath]);
 
-	return { ...EVERYTHING_VISIBLE, ...savedRecord(every[repoPath]) };
+	return {
+		hiddenRefs: savedStrings(hiddenRefs),
+		hiddenStashes: savedStrings(hiddenStashes),
+	};
 }
 
 export function setRefVisibility(
