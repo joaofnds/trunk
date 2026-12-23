@@ -15,7 +15,7 @@ import { MergeRows } from "../lib/merge/merge-rows.svelte.js";
 import Button from "../lib/ui/Button.svelte";
 import Keycap from "../lib/ui/Keycap.svelte";
 import LinkButton from "../lib/ui/LinkButton.svelte";
-import { registerUpdateBlocker } from "../lib/updates-context.js";
+import { registerUpdateBlocker } from "../lib/updates/updates-context.js";
 import DiffTextControls from "./diff/DiffTextControls.svelte";
 import FilePathLabel from "./FilePathLabel.svelte";
 import MergeBaseDialog from "./merge/MergeBaseDialog.svelte";

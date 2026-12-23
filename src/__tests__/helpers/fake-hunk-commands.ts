@@ -1,6 +1,6 @@
 import type { HunkCommands, HunkPart } from "../../lib/diff/hunk-commands.js";
 import type { HunkPlace } from "../../lib/diff/line-selection.svelte.js";
-import type { StagingAction } from "../../lib/working-tree-file.js";
+import type { StagingAction } from "../../lib/repo/working-tree-file.js";
 
 /** Records what it is asked to do to which hunk, and does none of it. */
 export class FakeHunkCommands implements HunkCommands {

@@ -2,10 +2,10 @@
 import type { OpenMessageEditor } from "../../lib/branch-menu.js";
 import { inertWhile } from "../../lib/inert-while.js";
 import type { MergePicksStore } from "../../lib/merge/merge-picks.js";
-import type { RepoWorkspace } from "../../lib/repo-workspace.svelte.js";
-import type { DrawnPane } from "../../lib/side-panes.svelte.js";
+import type { RepoWorkspace } from "../../lib/repo/repo-workspace.svelte.js";
+import type { DrawnPane } from "../../lib/repo/side-panes.svelte.js";
+import type { StagingFile } from "../../lib/repo/working-tree-file.js";
 import Splitter from "../../lib/ui/Splitter.svelte";
-import type { StagingFile } from "../../lib/working-tree-file.js";
 import CommitPane from "../CommitPane.svelte";
 import MergeDraftRecovery from "../MergeDraftRecovery.svelte";
 import type { CommitDetailContext } from "../pane-context.js";

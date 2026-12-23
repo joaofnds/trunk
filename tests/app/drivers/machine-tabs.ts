@@ -3,9 +3,9 @@ import { fireEvent, screen, within } from "@testing-library/svelte";
 import {
 	type MachineMemory,
 	NO_MACHINES,
-} from "../../../src/lib/machine-groups.js";
-import type { TabGroup } from "../../../src/lib/tab-strip.js";
-import type { PersistedTab } from "../../../src/lib/tab-types.js";
+} from "../../../src/lib/tabs/machine-groups.js";
+import type { TabGroup } from "../../../src/lib/tabs/tab-strip.js";
+import type { PersistedTab } from "../../../src/lib/tabs/tab-types.js";
 import { setup } from "../harness/index.js";
 import { openContextMenu } from "./dom.js";
 import type { AppDriver } from "./index.js";

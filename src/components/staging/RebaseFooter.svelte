@@ -12,12 +12,12 @@ import {
 	withoutComments,
 } from "../../lib/message-parts.js";
 import { followDrag } from "../../lib/pointer-drag.js";
-import type { StoppedOperation } from "../../lib/stopped-operation.svelte.js";
+import type { StoppedOperation } from "../../lib/repo/stopped-operation.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 import Splitter from "../../lib/ui/Splitter.svelte";
 import TextArea from "../../lib/ui/TextArea.svelte";
 import TextField from "../../lib/ui/TextField.svelte";
-import { registerUpdateBlocker } from "../../lib/updates-context.js";
+import { registerUpdateBlocker } from "../../lib/updates/updates-context.js";
 
 interface Props {
 	operation: OperationInfo;

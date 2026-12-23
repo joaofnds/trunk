@@ -1,7 +1,7 @@
 import type {
 	StagingAction,
 	StagingSide,
-} from "../../lib/working-tree-file.js";
+} from "../../lib/repo/working-tree-file.js";
 import { repliesShown } from "./replies-shown.js";
 
 interface Landed {

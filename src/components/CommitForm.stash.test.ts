@@ -11,7 +11,7 @@ import {
 import { press } from "../__tests__/helpers/press-button.js";
 import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import type { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
-import { saveStash } from "../lib/stash-actions.js";
+import { saveStash } from "../lib/staging/stash-actions.js";
 import CommitForm from "./CommitForm.svelte";
 
 describe(CommitForm, () => {

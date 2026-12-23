@@ -11,7 +11,7 @@ import {
 	isStashing,
 	popLatestStash,
 	saveStash,
-} from "../lib/stash-actions.js";
+} from "../lib/staging/stash-actions.js";
 import type { ReviewTone } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
 import InputDialog from "./InputDialog.svelte";

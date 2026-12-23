@@ -9,20 +9,20 @@ import {
 } from "../../lib/file-tree-expansion.svelte.js";
 import { collectDirPaths } from "../../lib/flatten-tree.js";
 import { plural } from "../../lib/plural.js";
+import type {
+	StagingFile,
+	StagingSection,
+} from "../../lib/repo/working-tree-file.js";
 import { resolveViewOid } from "../../lib/review/comment-matching.js";
 import {
 	fileTalliesForOid,
 	type TallyMap,
 } from "../../lib/review/comment-tallies.js";
-import type { StagingList } from "../../lib/staging-lists.svelte.js";
-import type { StagingMenus } from "../../lib/staging-menus.js";
+import type { StagingList } from "../../lib/staging/staging-lists.svelte.js";
+import type { StagingMenus } from "../../lib/staging/staging-menus.js";
 import Badge from "../../lib/ui/Badge.svelte";
 import FoldChevron from "../../lib/ui/FoldChevron.svelte";
 import Row from "../../lib/ui/Row.svelte";
-import type {
-	StagingFile,
-	StagingSection,
-} from "../../lib/working-tree-file.js";
 import TreeFileList from "../TreeFileList.svelte";
 
 interface Props {

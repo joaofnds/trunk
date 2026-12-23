@@ -8,8 +8,9 @@ import { fileStatusOf } from "../../lib/file-status.js";
 import type { BlameColumn } from "../../lib/history/blame-column.svelte.js";
 import type { FileHistoryToggle } from "../../lib/history/file-history-toggle.js";
 import { isMarkdownPath } from "../../lib/markdown.js";
+import type { ShownDiff } from "../../lib/repo/shown-diff.svelte.js";
+import type { StagingAction } from "../../lib/repo/working-tree-file.js";
 import type { PanelDiffKind } from "../../lib/review/comment-matching.js";
-import type { ShownDiff } from "../../lib/shown-diff.svelte.js";
 import {
 	STATUS_BADGES,
 	UNKNOWN_STATUS_BADGE,
@@ -21,7 +22,6 @@ import type {
 	ReviewTally,
 } from "../../lib/types.js";
 import Button from "../../lib/ui/Button.svelte";
-import type { StagingAction } from "../../lib/working-tree-file.js";
 import CommentBadge from "../CommentBadge.svelte";
 import FilePathLabel from "../FilePathLabel.svelte";
 import DiffFileActions from "./DiffFileActions.svelte";

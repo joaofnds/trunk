@@ -9,7 +9,7 @@ import {
 	DISCARD,
 	STAGING,
 	UNSTAGING,
-} from "../lib/machine-connections.svelte.js";
+} from "../lib/machines/machine-connections.svelte.js";
 import StagingPanel from "./StagingPanel.svelte";
 
 const ON_DELTA = "tailnet://delta/home/me/atlas";

@@ -12,14 +12,14 @@ import {
 import { press } from "../__tests__/helpers/press-button.js";
 import type { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { errorsShown } from "../__tests__/helpers/shown-toasts.js";
-import type { CommitFormSession } from "../lib/commit-form-session.svelte.js";
 import type { TrunkError } from "../lib/invoke.js";
 import {
 	AMEND,
 	COMMIT,
 	MACHINE_CONNECTIONS,
 	MachineConnections,
-} from "../lib/machine-connections.svelte.js";
+} from "../lib/machines/machine-connections.svelte.js";
+import type { CommitFormSession } from "../lib/staging/commit-form-session.svelte.js";
 import CommitForm from "./CommitForm.svelte";
 
 describe(CommitForm, () => {

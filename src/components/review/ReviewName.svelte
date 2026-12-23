@@ -5,7 +5,7 @@ import { reviewTitle } from "../../lib/review/review-title.js";
 import { selectOnOpen } from "../../lib/select-on-open.js";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
 import TextField from "../../lib/ui/TextField.svelte";
-import { registerUpdateBlocker } from "../../lib/updates-context.js";
+import { registerUpdateBlocker } from "../../lib/updates/updates-context.js";
 import ReviewTitle from "./ReviewTitle.svelte";
 
 const { repoPath, review }: { repoPath: string; review: Review } = $props();

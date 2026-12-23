@@ -2,25 +2,25 @@
 import Plus from "@lucide/svelte/icons/plus";
 import type { TransitionConfig } from "svelte/transition";
 import { keyChord } from "../lib/keyboard.js";
-import type { MachineGroup } from "../lib/machine-groups.js";
 import { motionDuration } from "../lib/motion-duration.js";
-import { StripClosing } from "../lib/strip-closing.svelte.js";
-import { StripDrag } from "../lib/strip-drag.svelte.js";
-import { StripElements } from "../lib/strip-elements.js";
-import { StripFocus } from "../lib/strip-focus.svelte.js";
-import { StripFolds } from "../lib/strip-folds.js";
-import { labelTabs } from "../lib/strip-labels.js";
-import { StripSelection } from "../lib/strip-selection.svelte.js";
-import { type Slot, slotLayout, stripSlots } from "../lib/strip-slots.js";
-import { StripVisibility } from "../lib/strip-visibility.svelte.js";
-import { recolorGroup, renameGroup } from "../lib/tab-groups.js";
-import { canMoveTab, moveTab, type TabStep } from "../lib/tab-moves.js";
+import type { MachineGroup } from "../lib/tabs/machine-groups.js";
+import { StripClosing } from "../lib/tabs/strip-closing.svelte.js";
+import { StripDrag } from "../lib/tabs/strip-drag.svelte.js";
+import { StripElements } from "../lib/tabs/strip-elements.js";
+import { StripFocus } from "../lib/tabs/strip-focus.svelte.js";
+import { StripFolds } from "../lib/tabs/strip-folds.js";
+import { labelTabs } from "../lib/tabs/strip-labels.js";
+import { StripSelection } from "../lib/tabs/strip-selection.svelte.js";
+import { type Slot, slotLayout, stripSlots } from "../lib/tabs/strip-slots.js";
+import { StripVisibility } from "../lib/tabs/strip-visibility.svelte.js";
+import { recolorGroup, renameGroup } from "../lib/tabs/tab-groups.js";
+import { canMoveTab, moveTab, type TabStep } from "../lib/tabs/tab-moves.js";
 import {
 	type ClosedGroup,
 	type TabGroup,
 	type TabStrip,
-} from "../lib/tab-strip.js";
-import type { TabInfo } from "../lib/tab-types.js";
+} from "../lib/tabs/tab-strip.js";
+import type { TabInfo } from "../lib/tabs/tab-types.js";
 import Button from "../lib/ui/Button.svelte";
 import ClosedGroupChip from "./tabs/ClosedGroupChip.svelte";
 import GroupChip from "./tabs/GroupChip.svelte";

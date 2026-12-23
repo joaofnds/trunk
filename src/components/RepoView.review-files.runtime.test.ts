@@ -10,7 +10,7 @@ import {
 } from "../__tests__/helpers/repo-view-files.js";
 import { loadedFile } from "../__tests__/helpers/repo-view-host.js";
 import { toasts } from "../lib/toast.svelte.js";
-import { setUpdateFrozen } from "../lib/updates-lifecycle.js";
+import { setUpdateFrozen } from "../lib/updates/updates-lifecycle.js";
 
 let host: RepoViewFiles;
 

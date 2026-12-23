@@ -4,7 +4,7 @@ import type { FileDiff } from "../command-replies.js";
 import type { DiffPreferences } from "../diff/diff-preferences.svelte.js";
 import type { DiffSides } from "../diff/diff-sides.js";
 import type { PanelDiffKind } from "../review/comment-matching.js";
-import { UnstagedChanges } from "../unstaged-changes.svelte.js";
+import { UnstagedChanges } from "../staging/unstaged-changes.svelte.js";
 import { BlameColumn } from "./blame-column.svelte.js";
 import { GitLineAuthors } from "./line-author.js";
 import { LineCredit } from "./line-credit.svelte.js";

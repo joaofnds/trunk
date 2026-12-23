@@ -21,7 +21,7 @@ import {
 	type ReviewComposerCapture,
 	type ReviewComposerSession,
 } from "../../lib/review/review-composer.svelte.js";
-import { registerUpdateBlocker } from "../../lib/updates-context.js";
+import { registerUpdateBlocker } from "../../lib/updates/updates-context.js";
 import ComposerFrame from "../review/ComposerFrame.svelte";
 
 interface Props {

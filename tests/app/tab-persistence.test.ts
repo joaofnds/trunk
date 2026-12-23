@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, describe, expect, it } from "vitest";
-import type { PersistedTab } from "../../src/lib/tab-types.js";
+import type { PersistedTab } from "../../src/lib/tabs/tab-types.js";
 import { openContextMenu } from "./drivers/dom.js";
 import type { AppDriver } from "./drivers/index.js";
 import { remount, setup, teardown } from "./harness/index.js";

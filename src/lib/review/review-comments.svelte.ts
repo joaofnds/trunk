@@ -10,7 +10,7 @@ import type {
 	Thread,
 } from "../command-replies";
 import { safeInvoke } from "../invoke.js";
-import { subscribeToRepoChanges } from "../repo-change-subscription.js";
+import { subscribeToRepoChanges } from "../repo/repo-change-subscription.js";
 import type { Scheduler } from "../scheduler.js";
 import {
 	NO_SNAPSHOTS,

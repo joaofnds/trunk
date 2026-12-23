@@ -1,8 +1,8 @@
 <script lang="ts">
+import type { ShownDiff } from "../../lib/repo/shown-diff.svelte.js";
+import type { StagingAction } from "../../lib/repo/working-tree-file.js";
 import type { PanelDiffKind } from "../../lib/review/comment-matching.js";
-import type { ShownDiff } from "../../lib/shown-diff.svelte.js";
 import { singleClick } from "../../lib/single-click.js";
-import type { StagingAction } from "../../lib/working-tree-file.js";
 import DiffActionButton from "./DiffActionButton.svelte";
 import DiffActionGroup from "./DiffActionGroup.svelte";
 

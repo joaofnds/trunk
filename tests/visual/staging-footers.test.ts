@@ -6,7 +6,7 @@ import { SuiteHarness, type VisualHarness } from "./harness.js";
 import { stagingPanel } from "./staging-panel-driver.js";
 
 /** The narrowest the detail pane gets (`DETAIL_PANE` in
- *  src/lib/side-panes.svelte.ts), where a footer's buttons have least room. */
+ *  src/lib/repo/side-panes.svelte.ts), where a footer's buttons have least room. */
 const DETAIL_PANE_FLOOR = 200;
 
 describe.concurrent("staging panel footers at the detail pane's floor", () => {

@@ -6,25 +6,25 @@ import type {
 	ReviewSnapshots,
 	WorkingTreeStatus,
 } from "../lib/command-replies.js";
-import type { CommitFormSession } from "../lib/commit-form-session.svelte.js";
 import { combinedExpansion } from "../lib/file-tree-expansion.svelte.js";
 import { filterShortcut } from "../lib/filter-shortcut.js";
 import { ConflictedFiles } from "../lib/merge/conflicted-files.js";
 import type { MergePicksStore } from "../lib/merge/merge-picks.js";
-import type { TallyMap } from "../lib/review/comment-tallies.js";
-import type { ShownFile } from "../lib/shown-file.js";
-import { StagingActions } from "../lib/staging-actions.svelte.js";
-import { StagingLists } from "../lib/staging-lists.svelte.js";
-import { StagingMenus } from "../lib/staging-menus.js";
-import { StoppedOperation } from "../lib/stopped-operation.svelte.js";
-import Button from "../lib/ui/Button.svelte";
-import Splitter from "../lib/ui/Splitter.svelte";
-import { WorkingTree } from "../lib/working-tree.svelte.js";
+import { StoppedOperation } from "../lib/repo/stopped-operation.svelte.js";
+import { WorkingTree } from "../lib/repo/working-tree.svelte.js";
 import type {
 	StagingSection as Section,
 	StagingAction,
 	StagingFile,
-} from "../lib/working-tree-file.js";
+} from "../lib/repo/working-tree-file.js";
+import type { TallyMap } from "../lib/review/comment-tallies.js";
+import type { ShownFile } from "../lib/shown-file.js";
+import type { CommitFormSession } from "../lib/staging/commit-form-session.svelte.js";
+import { StagingActions } from "../lib/staging/staging-actions.svelte.js";
+import { StagingLists } from "../lib/staging/staging-lists.svelte.js";
+import { StagingMenus } from "../lib/staging/staging-menus.js";
+import Button from "../lib/ui/Button.svelte";
+import Splitter from "../lib/ui/Splitter.svelte";
 import CommitForm from "./CommitForm.svelte";
 import MergeFooter from "./staging/MergeFooter.svelte";
 import OperationBanner from "./staging/OperationBanner.svelte";

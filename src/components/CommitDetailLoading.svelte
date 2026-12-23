@@ -1,5 +1,5 @@
 <script lang="ts">
-import { machineConnections } from "../lib/machine-connections.svelte.js";
+import { machineConnections } from "../lib/machines/machine-connections.svelte.js";
 import { shortOid } from "../lib/short-oid.js";
 import type { CommitNav } from "../lib/types.js";
 import StatusDot from "../lib/ui/StatusDot.svelte";

@@ -660,7 +660,7 @@ event: `connected: true` after the notices of the new connection, or `connected:
 with why this try failed. The window calls it a second after it hears the machine is not
 connected, then after each try that fails waits twice as long, up to five seconds, and
 at once when the user presses Retry in the band across the top of the repository pane,
-unless a try is already being made (`src/lib/machine-connections.svelte.ts`,
+unless a try is already being made (`src/lib/machines/machine-connections.svelte.ts`,
 `src/components/MachineBand.svelte`). The band says why the last try failed and, from
 `needs_a_change`, whether Trunk's own tries may mend it or a change on either machine or
 in Tailscale must come first. It says it is connecting only while a try the user asked
@@ -677,7 +677,7 @@ user only when the user asked for it. A load a tab makes by itself, when the rep
 or its reviews changed or as the tab opens, says nothing of such a rejection and leaves
 on screen what it showed, since the band says the machine is not connected and the
 `repo-changed` and `reviews-changed` of the next connection load it again
-(`failedForNoConnection` in `src/lib/machine-connections.svelte.ts`).
+(`failedForNoConnection` in `src/lib/machines/machine-connections.svelte.ts`).
 
 A commit, an amend, a stage, an unstage or a discard rejected with `connection_ended`
 is not reported as failed, since the server may have made it before its output ended. The
@@ -686,7 +686,7 @@ the history or the staging panel shows whether it was made, and that Trunk will 
 it again. It keeps saying so after the machine is connected again, because the viewing
 side remakes a connection that ended at once and a note cleared by that would be gone
 before it was read, and it offers Retry while the machine is not connected and Dismiss
-once it is (`reportWriteFailure` in `src/lib/machine-connections.svelte.ts`). Every other
+once it is (`reportWriteFailure` in `src/lib/machines/machine-connections.svelte.ts`). Every other
 write rejected that way is still a toast.
 
 When the window closes its last repository on a machine that is not connected, the

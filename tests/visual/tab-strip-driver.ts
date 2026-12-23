@@ -1,5 +1,5 @@
 import type { JSHandle, Locator, Page } from "playwright";
-import type { TabGroup } from "../../src/lib/tab-strip.js";
+import type { TabGroup } from "../../src/lib/tabs/tab-strip.js";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import type { RestoredWindow } from "./app-page.js";
 import { type Clip, captureColorLine } from "./color-line.js";

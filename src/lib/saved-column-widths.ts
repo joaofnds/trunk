@@ -6,12 +6,12 @@ import {
 	sanitizeLegacyColumnWidths,
 	sanitizeUserWidths,
 } from "./column-widths.js";
+import { RECENT_REPOS_KEY } from "./picker/recent-repos.js";
 import {
 	finishBeforeUpdate,
 	readPreference,
 	savePreference,
 } from "./preferences.js";
-import { RECENT_REPOS_KEY } from "./recent-repos.js";
 import { WorkQueue } from "./work-queue.js";
 
 const COPIED_KEY = "column_user_widths_copied";

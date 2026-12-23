@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import type { OperationInfo } from "../../lib/command-replies";
-import { StoppedOperation } from "../../lib/stopped-operation.svelte.js";
+import { StoppedOperation } from "../../lib/repo/stopped-operation.svelte.js";
 import { toasts } from "../../lib/toast.svelte.js";
 import OperationBanner from "./OperationBanner.svelte";
 

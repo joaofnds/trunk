@@ -17,7 +17,7 @@ import { canFastForward } from "./fast-forward.js";
 import type { FormRequest } from "./form-request.js";
 import { safeInvoke } from "./invoke.js";
 import { type MenuGroup, popupMenu } from "./native-menu.js";
-import { applyStash, dropStash, popStash } from "./stash-actions.js";
+import { applyStash, dropStash, popStash } from "./staging/stash-actions.js";
 
 /** The base of the range of commits the user is choosing for the review. */
 export interface RangeBase {

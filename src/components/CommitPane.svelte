@@ -1,10 +1,10 @@
 <script lang="ts">
 import type { Component, ComponentProps, Snippet } from "svelte";
-import type { CommitNavigation } from "../lib/commit-navigation.svelte.js";
-import type { CommitSelection } from "../lib/commit-selection.svelte.js";
-import type { Comparison } from "../lib/comparison.svelte.js";
 import { sidesOf } from "../lib/diff/diff-sides.js";
 import { fileKey } from "../lib/file-status.js";
+import type { CommitNavigation } from "../lib/repo/commit-navigation.svelte.js";
+import type { CommitSelection } from "../lib/repo/commit-selection.svelte.js";
+import type { Comparison } from "../lib/repo/comparison.svelte.js";
 import {
 	type ChangedFile,
 	type ShownFile,

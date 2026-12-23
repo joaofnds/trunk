@@ -1,6 +1,6 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
-import { NO_MACHINES } from "../../src/lib/machine-groups.js";
+import { NO_MACHINES } from "../../src/lib/tabs/machine-groups.js";
 import { openContextMenu } from "./drivers/dom.js";
 import {
 	closeTab,

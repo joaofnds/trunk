@@ -1,6 +1,6 @@
 import { CoalescedTask } from "../coalesced-task.js";
 import { safeInvoke } from "../invoke.js";
-import type { RepoChanged } from "../repo-change-subscription.js";
+import type { RepoChanged } from "../repo/repo-change-subscription.js";
 import type { Scheduler } from "../scheduler.js";
 
 /** Has the backend check, after the repository changes, whether its threads still

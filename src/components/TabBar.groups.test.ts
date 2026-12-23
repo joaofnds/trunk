@@ -8,7 +8,7 @@ import {
 	tabNamed,
 } from "../__tests__/helpers/shown-tab-strip.js";
 import { writeIn } from "../__tests__/helpers/write-in.js";
-import type { TabGroup } from "../lib/tab-strip.js";
+import type { TabGroup } from "../lib/tabs/tab-strip.js";
 import TabBar from "./TabBar.svelte";
 
 const tabs = ["trunk", "atlas", "web", "dotfiles"].map((name) => aTab(name));

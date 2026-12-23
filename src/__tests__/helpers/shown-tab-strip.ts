@@ -6,9 +6,9 @@ import TabBar from "../../components/TabBar.svelte";
 import {
 	MACHINE_CONNECTIONS,
 	MachineConnections,
-} from "../../lib/machine-connections.svelte.js";
-import type { TabStrip } from "../../lib/tab-strip.js";
-import type { TabInfo } from "../../lib/tab-types.js";
+} from "../../lib/machines/machine-connections.svelte.js";
+import type { TabStrip } from "../../lib/tabs/tab-strip.js";
+import type { TabInfo } from "../../lib/tabs/tab-types.js";
 import { repliesShown } from "./replies-shown.js";
 import { recordReveals, restoreReveals } from "./reveal-recorder.js";
 

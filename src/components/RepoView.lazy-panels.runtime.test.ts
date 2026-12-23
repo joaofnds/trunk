@@ -5,7 +5,7 @@ import {
 	commitRow,
 	RepoViewHost,
 } from "../__tests__/helpers/repo-view-host.js";
-import { COMMIT_READ_MOMENT_MS } from "../lib/commit-selection.svelte.js";
+import { COMMIT_READ_MOMENT_MS } from "../lib/repo/commit-selection.svelte.js";
 import { toasts } from "../lib/toast.svelte.js";
 
 let host: RepoViewHost;

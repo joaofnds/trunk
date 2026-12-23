@@ -1,6 +1,6 @@
 //! Short labels the graph's columns and the detail pane show.
 //!
-//! They read and word them as the GUI does (`src/lib/relative-time.ts`, `src/lib/initials.ts` and `src/lib/commit-prefix.ts` in
+//! They read and word them as the GUI does (`src/lib/relative-time.ts`, `src/lib/initials.ts` and `src/lib/staging/commit-prefix.ts` in
 //! the trunk repository at 259699f).
 
 /// How long ago `timestamp` (seconds) was, as of `now_minute` (minutes since the epoch).

@@ -8,7 +8,7 @@ import {
 	ShownSettings,
 	sharingAs,
 } from "../__tests__/helpers/shown-settings.js";
-import { UNMAP_COMMAND } from "../lib/sharing.js";
+import { UNMAP_COMMAND } from "../lib/machines/sharing.js";
 import SettingsDialog from "./SettingsDialog.svelte";
 
 const SHARING = "Your other Macs see this Mac as delta.";

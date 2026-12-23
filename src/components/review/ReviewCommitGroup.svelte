@@ -3,10 +3,10 @@ import MessageSquareText from "@lucide/svelte/icons/message-square-text";
 import type { Snippet } from "svelte";
 import { copySha } from "../../lib/clipboard.js";
 import type { SessionCommit, Thread } from "../../lib/command-replies.js";
-import type { CommitNote } from "../../lib/commit-note.svelte.js";
 import { currentMinute } from "../../lib/now.svelte.js";
 import { plural } from "../../lib/plural.js";
 import { exactLabel, relativeLabel } from "../../lib/relative-time.js";
+import type { CommitNote } from "../../lib/repo/commit-note.svelte.js";
 import type { ReviewComments } from "../../lib/review/review-comments.svelte.js";
 import type {
 	ReviewFile,

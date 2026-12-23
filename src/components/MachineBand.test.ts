@@ -8,7 +8,7 @@ import {
 	MACHINE_CONNECTIONS,
 	MachineConnections,
 	reportWriteFailure,
-} from "../lib/machine-connections.svelte.js";
+} from "../lib/machines/machine-connections.svelte.js";
 import MachineBand from "./MachineBand.svelte";
 
 const ON_DELTA = "tailnet://delta/home/me/atlas";

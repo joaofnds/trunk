@@ -1,8 +1,8 @@
 <script lang="ts">
 // The picker's list: its headings, what it says of the Macs, and the choices the
 // highlight moves through.
-import type { RecentPicker } from "../../lib/recent-picker.svelte.js";
-import { isChoice } from "../../lib/recent-picker-items.js";
+import type { RecentPicker } from "../../lib/picker/recent-picker.svelte.js";
+import { isChoice } from "../../lib/picker/recent-picker-items.js";
 import PickerOption from "./PickerOption.svelte";
 
 let { picker }: { picker: RecentPicker } = $props();

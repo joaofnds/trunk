@@ -1,6 +1,6 @@
-import type { MachineMemory } from "../../../src/lib/machine-groups.js";
-import type { ClosedGroup, TabGroup } from "../../../src/lib/tab-strip.js";
-import type { PersistedTab } from "../../../src/lib/tab-types.js";
+import type { MachineMemory } from "../../../src/lib/tabs/machine-groups.js";
+import type { ClosedGroup, TabGroup } from "../../../src/lib/tabs/tab-strip.js";
+import type { PersistedTab } from "../../../src/lib/tabs/tab-types.js";
 import type { RepoSpec } from "../harness/host-client.js";
 import { remount, setup } from "../harness/index.js";
 import type { AppDriver } from "./index.js";

@@ -1,6 +1,6 @@
 <script lang="ts">
 import Monitor from "@lucide/svelte/icons/monitor";
-import type { Standing } from "../../lib/machine-connections.svelte.js";
+import type { Standing } from "../../lib/machines/machine-connections.svelte.js";
 import StatusDot from "../../lib/ui/StatusDot.svelte";
 
 /** How the machine stands, null while it is connected. */

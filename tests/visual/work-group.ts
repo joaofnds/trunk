@@ -1,4 +1,4 @@
-import type { TabGroup } from "../../src/lib/tab-strip.js";
+import type { TabGroup } from "../../src/lib/tabs/tab-strip.js";
 import { RESTORED_TAB_ID } from "./app-page.js";
 
 /** An open group named "work" that holds the restored tab. */

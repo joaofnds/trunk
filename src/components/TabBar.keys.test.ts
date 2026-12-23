@@ -8,7 +8,7 @@ import {
 	ShownTabStrip,
 	tabNamed,
 } from "../__tests__/helpers/shown-tab-strip.js";
-import type { TabGroup } from "../lib/tab-strip.js";
+import type { TabGroup } from "../lib/tabs/tab-strip.js";
 import TabBar from "./TabBar.svelte";
 
 const trunk = aTab("trunk");

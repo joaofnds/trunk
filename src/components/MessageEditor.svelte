@@ -2,7 +2,7 @@
 import Button from "../lib/ui/Button.svelte";
 import Dialog from "../lib/ui/Dialog.svelte";
 import TextArea from "../lib/ui/TextArea.svelte";
-import { registerUpdateBlocker } from "../lib/updates-context.js";
+import { registerUpdateBlocker } from "../lib/updates/updates-context.js";
 
 interface Props {
 	title: string;

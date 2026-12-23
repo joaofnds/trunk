@@ -7,8 +7,11 @@
 // itself; picking a row reports the path and the host opens it.
 
 import type { TrackedFile } from "../lib/command-replies.js";
-import { createFileFinder, type FinderPurpose } from "../lib/file-finder.js";
 import { plural } from "../lib/plural.js";
+import {
+	createFileFinder,
+	type FinderPurpose,
+} from "../lib/repo/file-finder.js";
 import type { TallyMap } from "../lib/review/comment-tallies.js";
 import {
 	tallyBreakdown,

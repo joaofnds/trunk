@@ -1,4 +1,4 @@
-import { stripItems, type TabStrip } from "../../lib/tab-strip.js";
+import { stripItems, type TabStrip } from "../../lib/tabs/tab-strip.js";
 import type { Tab } from "./tab-strips.js";
 
 /** The closed groups the strip does not show exactly once, or shows inside

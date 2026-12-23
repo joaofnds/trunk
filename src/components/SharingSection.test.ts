@@ -6,7 +6,7 @@ import {
 	type SharingStep,
 	type Trouble,
 	UNMAP_COMMAND,
-} from "../lib/sharing.js";
+} from "../lib/machines/sharing.js";
 import SharingSection from "./SharingSection.svelte";
 
 const ON = { kind: "on", canTurnOn: false, canTurnOff: true } as const;

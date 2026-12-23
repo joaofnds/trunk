@@ -1,7 +1,7 @@
-import { closeGroup } from "../../lib/closed-groups.js";
 import type { LaneColor } from "../../lib/lane-color.js";
-import { toggleFold } from "../../lib/tab-groups.js";
-import type { StripItem, TabStrip } from "../../lib/tab-strip.js";
+import { closeGroup } from "../../lib/tabs/closed-groups.js";
+import { toggleFold } from "../../lib/tabs/tab-groups.js";
+import type { StripItem, TabStrip } from "../../lib/tabs/tab-strip.js";
 
 export interface Tab {
 	readonly id: string;

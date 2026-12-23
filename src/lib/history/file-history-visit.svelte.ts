@@ -1,6 +1,6 @@
 import type { FileDiff } from "../command-replies.js";
-import type { FilesRead } from "../commit-files.svelte.js";
 import { reportErrorToast } from "../error-report.js";
+import type { FilesRead } from "../repo/commit-files.svelte.js";
 import type { ShownFile } from "../shown-file.js";
 import type {
 	FileChange,

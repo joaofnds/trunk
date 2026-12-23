@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { MergePicksStore } from "../../lib/merge/merge-picks.js";
-import type { RepoWorkspace } from "../../lib/repo-workspace.svelte.js";
+import type { RepoWorkspace } from "../../lib/repo/repo-workspace.svelte.js";
 import LazyView from "../LazyView.svelte";
 import type { DiffContext } from "../pane-context.js";
 import type { repoPanels } from "../repo-panels.js";

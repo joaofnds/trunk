@@ -1,5 +1,5 @@
 <script lang="ts">
-import { parseSummary, prefixToneVar } from "../lib/commit-prefix.js";
+import { parseSummary, prefixToneVar } from "../lib/staging/commit-prefix.js";
 
 interface Props {
 	summary: string;

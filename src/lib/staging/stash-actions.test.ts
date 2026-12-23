@@ -1,0 +1,209 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { toasts } from "../toast.svelte.js";
+import {
+	applyStash,
+	dropStash,
+	isStashing,
+	popStash,
+	saveStash,
+} from "./stash-actions.js";
+
+const STASH = { oid: "stash-0", message: "On main: wip" };
+
+let host: RepositoryReadHost;
+
+function shown(): { kind: string; message: string }[] {
+	return toasts.items.map(({ kind, message }) => ({ kind, message }));
+}
+
+beforeEach(() => {
+	host = RepositoryReadHost.untilTestEnds();
+	host.accepts("stash_save", "stash_pop", "stash_apply", "stash_drop");
+	host.dialog.confirms();
+});
+
+describe("saveStash", () => {
+	it("saves the stash under its message and says so", async () => {
+		const changed = await saveStash("/repo", "wip");
+
+		expect(changed).toBe(true);
+		expect(host.sent("stash_save")).toEqual([
+			{
+				path: "/repo",
+				message: "wip",
+			},
+		]);
+		expect(shown()).toEqual([{ kind: "success", message: "Stash created" }]);
+	});
+
+	it("reports why the stash was not saved in an error toast", async () => {
+		host.refuses("stash_save", {
+			code: "nothing_to_stash",
+			message: "Nothing to stash, stage changes first.",
+		});
+
+		const changed = await saveStash("/repo", "");
+
+		expect(changed).toBe(false);
+		expect(shown()).toEqual([
+			{ kind: "error", message: "Nothing to stash, stage changes first." },
+		]);
+	});
+
+	it("is stashing the repository until its stash settles", async () => {
+		const reply = host.holdNextReply("stash_save");
+
+		const saving = saveStash("/repo", "");
+		const during = isStashing("/repo");
+		reply.release(null);
+		await saving;
+
+		expect(during).toBe(true);
+		expect(isStashing("/repo")).toBe(false);
+	});
+
+	it("leaves a second save to the stash already being made", async () => {
+		const reply = host.holdNextReply("stash_save");
+		const first = saveStash("/repo", "");
+
+		const second = await saveStash("/repo", "other");
+		reply.release(null);
+		await first;
+
+		expect(second).toBe(false);
+		expect(host.sent("stash_save")).toHaveLength(1);
+		expect(shown()).toEqual([{ kind: "success", message: "Stash created" }]);
+	});
+
+	it("saves a stash of another repository meanwhile", async () => {
+		const reply = host.holdNextReply("stash_save");
+		const first = saveStash("/repo", "");
+
+		const second = await saveStash("/other", "");
+		reply.release(null);
+		await first;
+
+		expect(second).toBe(true);
+		expect(host.sent("stash_save")).toHaveLength(2);
+	});
+});
+
+describe("popStash", () => {
+	it("pops the stash and says so", async () => {
+		const changed = await popStash("/repo", "stash-0");
+
+		expect(changed).toBe(true);
+		expect(host.sent("stash_pop")).toEqual([
+			{
+				path: "/repo",
+				oid: "stash-0",
+			},
+		]);
+		expect(shown()).toEqual([{ kind: "success", message: "Stash popped" }]);
+	});
+
+	it("reports why the stash would not pop in an error toast", async () => {
+		host.refuses("stash_pop", {
+			code: "conflict_state",
+			message: "The stash conflicts with your changes.",
+		});
+
+		const changed = await popStash("/repo", "stash-0");
+
+		expect(changed).toBe(false);
+		expect(shown()).toEqual([
+			{ kind: "error", message: "The stash conflicts with your changes." },
+		]);
+	});
+});
+
+describe("applyStash", () => {
+	it("applies the stash and says so", async () => {
+		const changed = await applyStash("/repo", "stash-0");
+
+		expect(changed).toBe(true);
+		expect(host.sent("stash_apply")).toEqual([
+			{
+				path: "/repo",
+				oid: "stash-0",
+			},
+		]);
+		expect(shown()).toEqual([{ kind: "success", message: "Stash applied" }]);
+	});
+
+	it("reports why the stash would not apply in an error toast", async () => {
+		host.refuses("stash_apply", {
+			code: "conflict_state",
+			message: "The stash conflicts with your changes.",
+		});
+
+		const changed = await applyStash("/repo", "stash-0");
+
+		expect(changed).toBe(false);
+		expect(shown()).toEqual([
+			{ kind: "error", message: "The stash conflicts with your changes." },
+		]);
+	});
+});
+
+describe("dropStash", () => {
+	it("drops the stash once the user agrees and says so", async () => {
+		const changed = await dropStash("/repo", STASH);
+
+		expect(changed).toBe(true);
+		expect(host.dialog.questions).toEqual([
+			'Drop stash "On main: wip"? This cannot be undone.',
+		]);
+		expect(host.dialog.confirmButtons).toEqual(["Drop"]);
+		expect(host.sent("stash_drop")).toEqual([
+			{
+				path: "/repo",
+				oid: "stash-0",
+			},
+		]);
+		expect(shown()).toEqual([{ kind: "success", message: "Stash dropped" }]);
+	});
+
+	it("keeps the stash when the user declines", async () => {
+		host.dialog.dismisses();
+
+		const changed = await dropStash("/repo", STASH);
+
+		expect(changed).toBe(false);
+		expect(host.sent("stash_drop")).toEqual([]);
+		expect(shown()).toEqual([]);
+	});
+
+	it("asks with the message flattened, so it cannot add lines to the question", async () => {
+		await dropStash("/repo", { oid: "stash-0", message: "wip Yes" });
+
+		expect(host.dialog.questions[0]).toBe(
+			'Drop stash "wip�Yes"? This cannot be undone.',
+		);
+	});
+
+	it("reports in an error toast when the question cannot be asked", async () => {
+		host.dialog.refuses("dialog plugin unavailable");
+
+		const changed = await dropStash("/repo", STASH);
+
+		expect(changed).toBe(false);
+		expect(host.sent("stash_drop")).toEqual([]);
+		expect(shown()).toEqual([
+			{ kind: "error", message: "dialog plugin unavailable" },
+		]);
+	});
+
+	it("reports why the drop failed in an error toast", async () => {
+		host.refuses("stash_drop", {
+			code: "stash_not_found",
+			message: "The stash is gone.",
+		});
+
+		const changed = await dropStash("/repo", STASH);
+
+		expect(changed).toBe(false);
+		expect(shown()).toEqual([{ kind: "error", message: "The stash is gone." }]);
+	});
+});

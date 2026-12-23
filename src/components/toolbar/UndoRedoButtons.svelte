@@ -1,10 +1,10 @@
 <script lang="ts">
 import Redo2 from "@lucide/svelte/icons/redo-2";
 import Undo2 from "@lucide/svelte/icons/undo-2";
-import { RepoUndo } from "../../lib/repo-undo.svelte.js";
+import { RepoUndo } from "../../lib/repo/repo-undo.svelte.js";
+import { onUndoKeys } from "../../lib/repo/undo-keys.js";
 import { getScheduler } from "../../lib/scheduler.js";
 import Button from "../../lib/ui/Button.svelte";
-import { onUndoKeys } from "../../lib/undo-keys.js";
 
 interface Props {
 	repoPath: string;

@@ -3,7 +3,7 @@ import { CoalescedTask } from "./coalesced-task.js";
 import type { GraphCommit, GraphResponse } from "./command-replies.js";
 import { errorMessage } from "./error-report.js";
 import { isTrunkError, safeInvoke } from "./invoke.js";
-import { failedForNoConnection } from "./machine-connections.svelte.js";
+import { failedForNoConnection } from "./machines/machine-connections.svelte.js";
 import { getScheduler } from "./scheduler.js";
 
 const BATCH = 200;

@@ -2,8 +2,8 @@
 import { untrack } from "svelte";
 import InputDialog from "../../components/InputDialog.svelte";
 import MessageEditor from "../../components/MessageEditor.svelte";
-import { provideUpdatePreparation } from "../../lib/updates-context.js";
-import type { UpdatePreparation } from "../../lib/updates-lifecycle.js";
+import { provideUpdatePreparation } from "../../lib/updates/updates-context.js";
+import type { UpdatePreparation } from "../../lib/updates/updates-lifecycle.js";
 
 let {
 	preparation,

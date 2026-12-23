@@ -4,7 +4,11 @@ import type { StashEntry } from "../../lib/command-replies.js";
 import type { HiddenRefs } from "../../lib/hidden-refs.svelte.js";
 import { popupMenu } from "../../lib/native-menu.js";
 import { visibilityVerb } from "../../lib/ref-visibility.js";
-import { applyStash, dropStash, popStash } from "../../lib/stash-actions.js";
+import {
+	applyStash,
+	dropStash,
+	popStash,
+} from "../../lib/staging/stash-actions.js";
 import Row from "../../lib/ui/Row.svelte";
 import RowAction from "../../lib/ui/RowAction.svelte";
 import VisibilityIcon from "./VisibilityIcon.svelte";

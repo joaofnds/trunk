@@ -1,7 +1,7 @@
 import { onAppEvent } from "./app-event.js";
 import { reportErrorToast } from "./error-report.js";
 import { keyInDialog } from "./keyboard.js";
-import { isUpdateFrozen } from "./updates-lifecycle.js";
+import { isUpdateFrozen } from "./updates/updates-lifecycle.js";
 
 /**
  * Runs `run` each time the window hears `event`, unless an update holds the

@@ -5,7 +5,7 @@ import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import {
 	MACHINE_CONNECTIONS,
 	MachineConnections,
-} from "../lib/machine-connections.svelte.js";
+} from "../lib/machines/machine-connections.svelte.js";
 import CommitDetailLoading from "./CommitDetailLoading.svelte";
 
 const OID = "abc123def4567890";

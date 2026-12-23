@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { StoppedOperation } from "../../lib/stopped-operation.svelte.js";
+import type { StoppedOperation } from "../../lib/repo/stopped-operation.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 import Splitter from "../../lib/ui/Splitter.svelte";
 

@@ -3,7 +3,7 @@ import type { OpenMessageEditor } from "../../lib/branch-menu.js";
 import { inertWhile } from "../../lib/inert-while.js";
 import type { MergePicksStore } from "../../lib/merge/merge-picks.js";
 import type { RemoteState } from "../../lib/remote-state.svelte.js";
-import type { RepoWorkspace } from "../../lib/repo-workspace.svelte.js";
+import type { RepoWorkspace } from "../../lib/repo/repo-workspace.svelte.js";
 import type { ThreadFilter } from "../../lib/types.js";
 import CommitGraph from "../CommitGraph.svelte";
 import LazyView from "../LazyView.svelte";

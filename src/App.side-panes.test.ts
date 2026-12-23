@@ -11,7 +11,7 @@ import { openReview } from "./__tests__/helpers/stored-reviews.js";
 import {
 	DEFAULT_LEFT_PANE_WIDTH,
 	DEFAULT_RIGHT_PANE_WIDTH,
-} from "./lib/pane-preferences.js";
+} from "./lib/repo/pane-preferences.js";
 
 const NOT_SAVED = "Could not save the side pane layout";
 const NOT_LOADED = "Could not load the side pane layout";

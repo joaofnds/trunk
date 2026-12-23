@@ -2,11 +2,11 @@
 import {
 	machineConnections,
 	type Standing,
-} from "../../lib/machine-connections.svelte.js";
+} from "../../lib/machines/machine-connections.svelte.js";
 import { machineOf } from "../../lib/path.js";
-import { groupLabel } from "../../lib/strip-labels.js";
-import { groupName, type TabGroup } from "../../lib/tab-strip.js";
-import type { TabInfo } from "../../lib/tab-types.js";
+import { groupLabel } from "../../lib/tabs/strip-labels.js";
+import { groupName, type TabGroup } from "../../lib/tabs/tab-strip.js";
+import type { TabInfo } from "../../lib/tabs/tab-types.js";
 import Chip from "../../lib/ui/Chip.svelte";
 import GroupName from "./GroupName.svelte";
 import MachineGlyph from "./MachineGlyph.svelte";

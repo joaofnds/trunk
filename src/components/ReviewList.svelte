@@ -1,5 +1,5 @@
 <script lang="ts">
-import { registerUpdateBlocker } from "../lib/updates-context.js";
+import { registerUpdateBlocker } from "../lib/updates/updates-context.js";
 // The repo's reviews, one row each, in the left pane while review mode holds the
 // window. Pressing a row shows that review; the radio beside it makes it the
 // active one, where new comments land. Archived reviews fold under their own

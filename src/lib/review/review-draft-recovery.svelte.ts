@@ -4,7 +4,7 @@ import {
 	clearReviewUpdateSnapshot,
 	getReviewUpdateSnapshot,
 	restoreReviewUpdateComposer,
-} from "../updates-review.js";
+} from "../updates/updates-review.js";
 import { getDraft } from "./review-comment-actions.js";
 import type { ReviewComments } from "./review-comments.svelte.js";
 import {

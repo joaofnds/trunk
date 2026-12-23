@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { aReply, aThread } from "../../__tests__/helpers/thread-fixture.js";
 import type { Anchor } from "../command-replies.js";
-import { restoreReviewUpdateComposer } from "../updates-review.js";
+import { restoreReviewUpdateComposer } from "../updates/updates-review.js";
 import type {
 	ReviewComposerSession,
 	ReviewComposerTarget,

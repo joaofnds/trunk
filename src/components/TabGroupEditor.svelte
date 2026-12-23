@@ -14,7 +14,7 @@ const SWATCHES: readonly { color: LaneColor; name: string }[] = [
 </script>
 
 <script lang="ts">
-import type { TabGroup } from "../lib/tab-strip.js";
+import type { TabGroup } from "../lib/tabs/tab-strip.js";
 import Button from "../lib/ui/Button.svelte";
 import Popover from "../lib/ui/Popover.svelte";
 import Radio from "../lib/ui/Radio.svelte";

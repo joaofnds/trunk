@@ -15,8 +15,8 @@ import {
 } from "../../lib/diff/row-metrics.js";
 import type { BlameColumn } from "../../lib/history/blame-column.svelte.js";
 import type { FileHistoryToggle } from "../../lib/history/file-history-toggle.js";
+import type { ShownDiff } from "../../lib/repo/shown-diff.svelte.js";
 import type { PanelDiffKind } from "../../lib/review/comment-matching.js";
-import type { ShownDiff } from "../../lib/shown-diff.svelte.js";
 import type { ContentMode, LayoutMode, RenderMode } from "../../lib/types.js";
 import Button from "../../lib/ui/Button.svelte";
 import BlameToggle from "./BlameToggle.svelte";

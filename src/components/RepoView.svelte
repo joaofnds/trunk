@@ -5,20 +5,20 @@ import { openFocusedFind } from "../lib/find-scope.js";
 import { inertWhile } from "../lib/inert-while.js";
 import { onMenuCommand } from "../lib/menu-command.js";
 import { mergeDraftBlocker } from "../lib/merge/merge-picks.js";
+import type { RemoteState } from "../lib/remote-state.svelte.js";
 import {
 	leftPaneWidthPreference,
 	rightPaneWidthPreference,
-} from "../lib/pane-preferences.js";
-import type { RemoteState } from "../lib/remote-state.svelte.js";
+} from "../lib/repo/pane-preferences.js";
 import {
 	RepoWorkspace,
 	type RepoWorkspaceView,
-} from "../lib/repo-workspace.svelte.js";
-import { badgeFor } from "../lib/review/review-filter.js";
+} from "../lib/repo/repo-workspace.svelte.js";
 import {
 	reportPaneLayoutUnsaved,
 	SidePanes,
-} from "../lib/side-panes.svelte.js";
+} from "../lib/repo/side-panes.svelte.js";
+import { badgeFor } from "../lib/review/review-filter.js";
 import { clearErrorsSaying } from "../lib/toast.svelte.js";
 import type { ContentMode, ReviewTone, ThreadFilter } from "../lib/types.js";
 import FileFinder from "./FileFinder.svelte";

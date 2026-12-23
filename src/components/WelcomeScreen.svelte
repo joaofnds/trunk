@@ -5,8 +5,8 @@ import {
 	getRecentRepos,
 	type RecentRepo,
 	removeRecentRepo,
-} from "../lib/recent-repos.js";
-import type { Opening } from "../lib/repository-opens.svelte.js";
+} from "../lib/picker/recent-repos.js";
+import type { Opening } from "../lib/tabs/repository-opens.svelte.js";
 import Button from "../lib/ui/Button.svelte";
 import Row from "../lib/ui/Row.svelte";
 import StatusLine from "../lib/ui/StatusLine.svelte";

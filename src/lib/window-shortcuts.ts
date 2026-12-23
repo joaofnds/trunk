@@ -1,8 +1,8 @@
 import { onMount } from "svelte";
 import { focusInEditable, keyChord, keyInDialog, onMac } from "./keyboard.js";
-import type { PaneLayout } from "./pane-layout.svelte.js";
-import type { RepositoryOpens } from "./repository-opens.svelte.js";
-import type { WindowTabs } from "./window-tabs.svelte.js";
+import type { PaneLayout } from "./repo/pane-layout.svelte.js";
+import type { RepositoryOpens } from "./tabs/repository-opens.svelte.js";
+import type { WindowTabs } from "./tabs/window-tabs.svelte.js";
 import type { WindowZoom } from "./window-zoom.svelte.js";
 
 interface ShortcutsView {

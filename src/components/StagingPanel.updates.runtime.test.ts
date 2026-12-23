@@ -8,7 +8,7 @@ import { SCHEDULER } from "../lib/scheduler.js";
 import {
 	setUpdateFrozen,
 	UpdatePreparation,
-} from "../lib/updates-lifecycle.js";
+} from "../lib/updates/updates-lifecycle.js";
 
 let host: RepositoryReadHost;
 beforeEach(() => {

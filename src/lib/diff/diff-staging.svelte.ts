@@ -12,15 +12,15 @@ import {
 	reportWriteFailure,
 	STAGING,
 	UNSTAGING,
-} from "../machine-connections.svelte.js";
+} from "../machines/machine-connections.svelte.js";
 import { plural } from "../plural.js";
-import type { PanelDiffKind } from "../review/comment-matching.js";
-import { showToast } from "../toast.svelte.js";
 import type {
 	StagingAction,
 	StagingActionCompletion,
 	StagingSide,
-} from "../working-tree-file.js";
+} from "../repo/working-tree-file.js";
+import type { PanelDiffKind } from "../review/comment-matching.js";
+import { showToast } from "../toast.svelte.js";
 import type { HunkContext } from "./hunk-context.svelte.js";
 import type { LineSelection } from "./line-selection.svelte.js";
 

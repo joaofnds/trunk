@@ -2,9 +2,9 @@
 import ArrowLeft from "@lucide/svelte/icons/arrow-left";
 import Eye from "@lucide/svelte/icons/eye";
 import EyeOff from "@lucide/svelte/icons/eye-off";
-import { RecentPicker } from "../lib/recent-picker.svelte.js";
-import { pickerKeyAction } from "../lib/recent-picker-keys.js";
-import type { RecentRepo } from "../lib/recent-repos.js";
+import { RecentPicker } from "../lib/picker/recent-picker.svelte.js";
+import { pickerKeyAction } from "../lib/picker/recent-picker-keys.js";
+import type { RecentRepo } from "../lib/picker/recent-repos.js";
 import { hiddenFoldersPreference } from "../lib/shared-settings.js";
 import { showToast } from "../lib/toast.svelte.js";
 import Button from "../lib/ui/Button.svelte";

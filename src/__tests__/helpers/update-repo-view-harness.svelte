@@ -1,7 +1,7 @@
 <script lang="ts">
 import { type ComponentProps, untrack } from "svelte";
-import { provideUpdatePreparation } from "../../lib/updates-context.js";
-import type { UpdatePreparation } from "../../lib/updates-lifecycle.js";
+import { provideUpdatePreparation } from "../../lib/updates/updates-context.js";
+import type { UpdatePreparation } from "../../lib/updates/updates-lifecycle.js";
 import RepoView from "./controlled-repo-view.svelte";
 
 let {

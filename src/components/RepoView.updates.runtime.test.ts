@@ -16,7 +16,7 @@ import { SCHEDULER } from "../lib/scheduler.js";
 import {
 	setUpdateFrozen,
 	UpdatePreparation,
-} from "../lib/updates-lifecycle.js";
+} from "../lib/updates/updates-lifecycle.js";
 
 class UpdateRepositoryHost extends RepositoryReadHost {
 	draft: Draft | null = null;

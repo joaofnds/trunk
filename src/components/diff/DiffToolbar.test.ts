@@ -12,8 +12,8 @@ import {
 } from "../../__tests__/helpers/shown-file-header.js";
 import type { ViewToggle } from "../../lib/diff/diff-view-menu.js";
 import { FILE_LABEL_STYLE } from "../../lib/file-label-style.svelte.js";
+import type { StagingAction } from "../../lib/repo/working-tree-file.js";
 import { SHOW_DELAY_MS } from "../../lib/tooltip.js";
-import type { StagingAction } from "../../lib/working-tree-file.js";
 import DiffToolbar from "./DiffToolbar.svelte";
 
 const MAIN = shownFile("src/main.rs");

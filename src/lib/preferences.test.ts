@@ -10,7 +10,7 @@ import {
 	hiddenFoldersPreference,
 	machineGroupingPreference,
 } from "./shared-settings.js";
-import { setUpdateFrozen } from "./updates-lifecycle.js";
+import { setUpdateFrozen } from "./updates/updates-lifecycle.js";
 
 let preferences: FakePreferences;
 beforeEach(() => {

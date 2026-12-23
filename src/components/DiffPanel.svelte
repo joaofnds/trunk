@@ -28,8 +28,14 @@ import { DiffAuthors } from "../lib/history/diff-authors.svelte.js";
 import type { FileHistoryToggle } from "../lib/history/file-history-toggle.js";
 import type { PressTarget } from "../lib/history/history-press.svelte.js";
 import type { LineAuthor } from "../lib/history/line-author.js";
-import { machineConnections } from "../lib/machine-connections.svelte.js";
+import { machineConnections } from "../lib/machines/machine-connections.svelte.js";
 import { type BlockSource, isMarkdownPath } from "../lib/markdown.js";
+import { ShownDiff } from "../lib/repo/shown-diff.svelte.js";
+import type {
+	StagingAction,
+	StagingActionCompletion,
+	StagingSide,
+} from "../lib/repo/working-tree-file.js";
 import type { PanelDiffKind } from "../lib/review/comment-matching.js";
 import type {
 	ComposerPlacement,
@@ -44,7 +50,6 @@ import type { ThreadEditorSession } from "../lib/review/review-editors.svelte.js
 import { tallyBadgeThreads } from "../lib/review/review-filter.js";
 import { ThreadFolds } from "../lib/review/thread-folds.svelte.js";
 import { threadLocation } from "../lib/review/thread-location.js";
-import { ShownDiff } from "../lib/shown-diff.svelte.js";
 import type { ShownFile } from "../lib/shown-file.js";
 import type {
 	ContentMode,
@@ -52,11 +57,6 @@ import type {
 	RenderMode,
 	ReviewFilter,
 } from "../lib/types.js";
-import type {
-	StagingAction,
-	StagingActionCompletion,
-	StagingSide,
-} from "../lib/working-tree-file.js";
 import CommentComposer from "./diff/CommentComposer.svelte";
 import DiffFind from "./diff/DiffFind.svelte";
 import DiffToolbar from "./diff/DiffToolbar.svelte";

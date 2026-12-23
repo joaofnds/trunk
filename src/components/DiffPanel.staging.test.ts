@@ -18,7 +18,7 @@ import {
 	MachineConnections,
 	STAGING,
 	UNSTAGING,
-} from "../lib/machine-connections.svelte.js";
+} from "../lib/machines/machine-connections.svelte.js";
 
 let host: RepositoryReadHost;
 

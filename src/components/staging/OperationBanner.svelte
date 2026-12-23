@@ -2,7 +2,7 @@
 import GitBranch from "@lucide/svelte/icons/git-branch";
 import GitMerge from "@lucide/svelte/icons/git-merge";
 import type { OperationInfo } from "../../lib/command-replies.js";
-import type { StoppedOperation } from "../../lib/stopped-operation.svelte.js";
+import type { StoppedOperation } from "../../lib/repo/stopped-operation.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 import BranchChip from "../BranchChip.svelte";
 import CommitChip from "../CommitChip.svelte";

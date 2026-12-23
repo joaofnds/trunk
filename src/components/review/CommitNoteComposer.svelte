@@ -1,7 +1,7 @@
 <script lang="ts">
 import GitCommitHorizontal from "@lucide/svelte/icons/git-commit-horizontal";
 import { copyText } from "../../lib/clipboard.js";
-import type { CommitNote } from "../../lib/commit-note.svelte.js";
+import type { CommitNote } from "../../lib/repo/commit-note.svelte.js";
 import type { ReviewComments } from "../../lib/review/review-comments.svelte.js";
 import ComposerFrame from "./ComposerFrame.svelte";
 

@@ -16,7 +16,7 @@ import {
 	lastDeletion,
 	pendingRedo,
 	recordDeletion,
-} from "../../lib/undo-redo.svelte.js";
+} from "../../lib/repo/undo-redo.svelte.js";
 
 let host: RepositoryReadHost;
 

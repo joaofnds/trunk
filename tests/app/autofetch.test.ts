@@ -7,7 +7,7 @@ import {
 	flushPerf,
 	type PerfSample,
 } from "../../src/lib/perf.js";
-import type { RepoChanged } from "../../src/lib/repo-change-subscription.js";
+import type { RepoChanged } from "../../src/lib/repo/repo-change-subscription.js";
 import { setup, teardown } from "./harness/index.js";
 import type { SentCommand } from "./harness/internals.js";
 import { waitFor } from "./harness/wait.js";

@@ -9,7 +9,7 @@ import {
 	standing,
 	type Trouble,
 	WHAT_SHARING_DOES,
-} from "../lib/sharing.js";
+} from "../lib/machines/sharing.js";
 import Button from "../lib/ui/Button.svelte";
 import Disclosure from "../lib/ui/Disclosure.svelte";
 import SettingRow from "../lib/ui/SettingRow.svelte";

@@ -13,7 +13,7 @@ import { randomBytes } from "node:crypto";
 import { rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { basename, join } from "node:path";
-import type { PersistedTab } from "../../src/lib/tab-types.js";
+import type { PersistedTab } from "../../src/lib/tabs/tab-types.js";
 import {
 	HostClient,
 	type RepoSpec,

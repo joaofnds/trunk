@@ -1,6 +1,6 @@
 import type { Side, Thread } from "../command-replies.js";
-import type { CommitNavigation } from "../commit-navigation.svelte.js";
-import type { CommitSelection } from "../commit-selection.svelte.js";
+import type { CommitNavigation } from "../repo/commit-navigation.svelte.js";
+import type { CommitSelection } from "../repo/commit-selection.svelte.js";
 import {
 	type ReviewJump,
 	type ReviewSessionManager,

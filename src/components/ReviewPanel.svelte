@@ -2,12 +2,12 @@
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { BAR_HEIGHT } from "../lib/chrome-heights.js";
 import type { Thread } from "../lib/command-replies.js";
-import { CommitNote } from "../lib/commit-note.svelte.js";
 import { errorMessage } from "../lib/error-report.js";
 import { filterShortcut } from "../lib/filter-shortcut.js";
-import { failedForNoConnection } from "../lib/machine-connections.svelte.js";
+import { failedForNoConnection } from "../lib/machines/machine-connections.svelte.js";
 import { plural } from "../lib/plural.js";
 import { RememberedScroll } from "../lib/remembered-scroll.svelte.js";
+import { CommitNote } from "../lib/repo/commit-note.svelte.js";
 import {
 	deleteThread,
 	editThread,

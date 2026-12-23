@@ -3,7 +3,7 @@ import type { HiddenRefs } from "../../lib/hidden-refs.svelte.js";
 import type { LocalBranch } from "../../lib/ref-list.js";
 import type { SidebarRefActions } from "../../lib/sidebar-ref-actions.svelte.js";
 import TextField from "../../lib/ui/TextField.svelte";
-import { registerUpdateBlocker } from "../../lib/updates-context.js";
+import { registerUpdateBlocker } from "../../lib/updates/updates-context.js";
 import BranchSection from "./BranchSection.svelte";
 import RefRow from "./RefRow.svelte";
 

@@ -19,7 +19,7 @@ import {
 } from "../../../tests/app/harness/internals.js";
 import type { DiffStat, GraphResponse } from "../../lib/command-replies.js";
 import type { TrunkError } from "../../lib/invoke.js";
-import type { RepoChanged } from "../../lib/repo-change-subscription.js";
+import type { RepoChanged } from "../../lib/repo/repo-change-subscription.js";
 import { creditsReply } from "./credits-reply.js";
 import { EMPTY_REPOSITORY } from "./empty-repository.js";
 import { type HeldReply, NextReplies } from "./next-replies.js";

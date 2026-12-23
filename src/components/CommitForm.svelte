@@ -1,14 +1,14 @@
 <script lang="ts">
 import { onDestroy, onMount, tick } from "svelte";
+import { shortcutModifier } from "../lib/keyboard.js";
+import { machineConnections } from "../lib/machines/machine-connections.svelte.js";
+import { plural } from "../lib/plural.js";
 import {
 	type CommitFormMode,
 	CommitFormSession,
-} from "../lib/commit-form-session.svelte.js";
-import { CommitFormSubmission } from "../lib/commit-form-submission.js";
-import { shortcutModifier } from "../lib/keyboard.js";
-import { machineConnections } from "../lib/machine-connections.svelte.js";
-import { plural } from "../lib/plural.js";
-import { isStashing } from "../lib/stash-actions.js";
+} from "../lib/staging/commit-form-session.svelte.js";
+import { CommitFormSubmission } from "../lib/staging/commit-form-submission.js";
+import { isStashing } from "../lib/staging/stash-actions.js";
 import Button from "../lib/ui/Button.svelte";
 import Tab from "../lib/ui/Tab.svelte";
 import TabStrip from "../lib/ui/TabStrip.svelte";

@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { AppUpdates } from "../lib/app-updates.svelte.js";
+import type { AppUpdates } from "../lib/updates/app-updates.svelte.js";
 import UpdateControl from "./UpdateControl.svelte";
 import UpdatePanel from "./UpdatePanel.svelte";
 

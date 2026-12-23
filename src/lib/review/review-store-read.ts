@@ -6,7 +6,7 @@ import type {
 } from "../command-replies.js";
 import { errorMessage } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
-import { failedForNoConnection } from "../machine-connections.svelte.js";
+import { failedForNoConnection } from "../machines/machine-connections.svelte.js";
 
 /** A read of the review store that failed. */
 export interface ReadFailure {

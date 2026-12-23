@@ -2,7 +2,7 @@
 import {
 	machineConnections,
 	unconfirmed,
-} from "../lib/machine-connections.svelte.js";
+} from "../lib/machines/machine-connections.svelte.js";
 import { machineOf } from "../lib/path.js";
 import Button from "../lib/ui/Button.svelte";
 import type { StatusDotTone } from "../lib/ui/StatusDot.svelte";

@@ -7,8 +7,8 @@ import {
 	pressKey,
 	RepoViewSelection,
 } from "../__tests__/helpers/repo-view-selection.js";
-import { COMMIT_READ_MOMENT_MS } from "../lib/commit-selection.svelte.js";
 import type { TrunkError } from "../lib/invoke.js";
+import { COMMIT_READ_MOMENT_MS } from "../lib/repo/commit-selection.svelte.js";
 
 const refusal: TrunkError = {
 	code: "git_error",

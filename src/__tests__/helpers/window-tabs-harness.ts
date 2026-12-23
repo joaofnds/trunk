@@ -2,9 +2,9 @@ import { setImmediate } from "node:timers";
 import { render } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import type { TabGroup } from "../../lib/tab-strip.js";
-import type { PersistedTab } from "../../lib/tab-types.js";
-import { WindowTabs } from "../../lib/window-tabs.svelte.js";
+import type { TabGroup } from "../../lib/tabs/tab-strip.js";
+import type { PersistedTab } from "../../lib/tabs/tab-types.js";
+import { WindowTabs } from "../../lib/tabs/window-tabs.svelte.js";
 import ComponentScope from "./component-scope.svelte";
 import { RepositoryReadHost } from "./repository-read-host.js";
 

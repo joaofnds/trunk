@@ -23,7 +23,7 @@ import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import {
 	MACHINE_CONNECTIONS,
 	MachineConnections,
-} from "../../lib/machine-connections.svelte.js";
+} from "../../lib/machines/machine-connections.svelte.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
 import type { ContentMode } from "../../lib/types.js";
 import { makeCommit } from "./factories.js";

@@ -6,7 +6,7 @@ import {
 	loadUserWidths,
 	saveUserWidths,
 } from "./saved-column-widths.js";
-import { createTabId } from "./tab-types.js";
+import { createTabId } from "./tabs/tab-types.js";
 
 // Stored entries that are not a record of widths.
 const notARecord = [

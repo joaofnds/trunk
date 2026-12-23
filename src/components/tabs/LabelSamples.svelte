@@ -1,6 +1,6 @@
 <script lang="ts">
 import { pageFonts } from "../../lib/page-fonts.svelte.js";
-import type { TabLabel } from "../../lib/strip-labels.js";
+import type { TabLabel } from "../../lib/tabs/strip-labels.js";
 
 interface Props {
 	labels: ReadonlyMap<string, TabLabel>;

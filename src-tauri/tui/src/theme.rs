@@ -78,7 +78,7 @@ pub const fn mix(color: Color, base: Color, percent: u16) -> Color {
     )
 }
 
-/// The colour the GUI gives a conventional-commit type (`src/lib/commit-prefix.ts`).
+/// The colour the GUI gives a conventional-commit type (`src/lib/staging/commit-prefix.ts`).
 #[must_use]
 pub fn prefix(kind: &str) -> Color {
     match kind {

@@ -1,7 +1,7 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
-import type { ClosedGroup } from "../../src/lib/tab-strip.js";
-import type { PersistedTab } from "../../src/lib/tab-types.js";
+import type { ClosedGroup } from "../../src/lib/tabs/tab-strip.js";
+import type { PersistedTab } from "../../src/lib/tabs/tab-types.js";
 import { openContextMenu } from "./drivers/dom.js";
 import type { AppDriver } from "./drivers/index.js";
 import {

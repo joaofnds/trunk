@@ -6,7 +6,7 @@ import {
 	tabNamed,
 	tabTexts,
 } from "../__tests__/helpers/shown-tab-strip.js";
-import type { TabInfo } from "../lib/tab-types.js";
+import type { TabInfo } from "../lib/tabs/tab-types.js";
 import TabBar from "./TabBar.svelte";
 
 /** A tab named `name` for each of the checkouts at `paths`. */
