@@ -7,7 +7,7 @@ fn emphasized(lines: &[DiffLine]) -> Vec<(DiffOrigin, &str)> {
     for line in lines {
         for span in line.spans.iter().filter(|span| span.emphasized) {
             let word = &line.content[span.start as usize..span.end as usize];
-            words.push((line.origin.clone(), word));
+            words.push((line.origin, word));
         }
     }
     words

@@ -21,7 +21,7 @@ pub use highlighting::enrich_file_diffs;
 pub use side_content::SideContent;
 pub use working_tree::{staged_file, unstaged_diff_for_highlighting, unstaged_file};
 
-#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, TS)]
+#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq, TS)]
 pub enum DiffOrigin {
     Context,
     Add,
@@ -89,7 +89,7 @@ pub struct DiffHunk {
     pub lines: Vec<DiffLine>,
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, TS)]
+#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq, TS)]
 pub enum DiffStatus {
     Added,
     Deleted,
