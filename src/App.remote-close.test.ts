@@ -14,6 +14,7 @@ import {
 } from "../tests/app/harness/dom.js";
 import { makeCommit } from "./__tests__/helpers/factories.js";
 import { RepositoryReadHost } from "./__tests__/helpers/repository-read-host.js";
+import { messagesShown } from "./__tests__/helpers/shown-toasts.js";
 import App from "./App.svelte";
 import type { CommandName } from "./lib/invoke.js";
 import { SCHEDULER } from "./lib/scheduler.js";
@@ -80,7 +81,7 @@ describe("a push whose tab closes before it ends", () => {
 		push.reject({ code: "remote_error", message: "pre-push hook refused" });
 
 		await waitFor(() =>
-			expect(toasts.items.map((toast) => toast.message)).toEqual([
+			expect(messagesShown()).toEqual([
 				"The push from repo failed after its tab closed. pre-push hook refused",
 			]),
 		);
@@ -132,7 +133,7 @@ describe("a pull whose tab closes before it lands", () => {
 		pull.release(null);
 
 		await waitFor(() =>
-			expect(toasts.items.map((toast) => toast.message)).toEqual([
+			expect(messagesShown()).toEqual([
 				"The pull from repo finished after its tab closed.",
 			]),
 		);

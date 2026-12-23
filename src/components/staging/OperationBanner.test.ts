@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
 import type { OperationInfo } from "../../lib/command-replies";
 import { StoppedOperation } from "../../lib/repo/stopped-operation.svelte.js";
-import { toasts } from "../../lib/toast.svelte.js";
 import OperationBanner from "./OperationBanner.svelte";
 
 let host: RepositoryReadHost;
@@ -48,10 +48,6 @@ function renderBanner({
 	render(OperationBanner, { props: { operation, stopped, resolved } });
 
 	return shown;
-}
-
-function toastsShown(): string[] {
-	return toasts.items.map(({ message }) => message);
 }
 
 describe("OperationBanner", () => {
@@ -224,7 +220,7 @@ describe.each([
 
 		await press("Abort");
 
-		await waitFor(() => expect(toastsShown()).toEqual([pick.aborted]));
+		await waitFor(() => expect(messagesShown()).toEqual([pick.aborted]));
 		expect(host.sent(`${pick.command}_abort`)).toEqual([{ path: "/repo" }]);
 		expect(shown.settled).toBe(1);
 	});
@@ -245,7 +241,7 @@ describe.each([
 
 		await press("Continue");
 
-		await waitFor(() => expect(toastsShown()).toEqual([pick.completed]));
+		await waitFor(() => expect(messagesShown()).toEqual([pick.completed]));
 		expect(shown.editors).toEqual([[pick.message, pick.editor]]);
 		expect(continued().at(-1)).toBe("edited");
 	});
@@ -259,7 +255,7 @@ describe.each([
 		await waitFor(() => expect(shown.settled).toBe(1));
 		expect(shown.editors).toHaveLength(1);
 		expect(continued()).toHaveLength(1);
-		expect(toastsShown()).toEqual([]);
+		expect(messagesShown()).toEqual([]);
 	});
 
 	it("asks for no message where the resolution leaves nothing to commit", async () => {
@@ -268,7 +264,7 @@ describe.each([
 
 		await press("Continue");
 
-		await waitFor(() => expect(toastsShown()).toEqual([pick.skipped]));
+		await waitFor(() => expect(messagesShown()).toEqual([pick.skipped]));
 		expect(shown.editors).toEqual([]);
 	});
 
@@ -288,7 +284,7 @@ describe.each([
 		await press("Continue");
 
 		await waitFor(() => expect(shown.settled).toBe(1));
-		expect(toastsShown()).toEqual([]);
+		expect(messagesShown()).toEqual([]);
 	});
 
 	it.each([

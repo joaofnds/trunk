@@ -14,7 +14,6 @@ import {
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
 	done,
-	ONE_ON_MAIN,
 	ReviewPanelHost,
 	SETTLED,
 } from "../../__tests__/helpers/review-panel-host.js";
@@ -41,12 +40,8 @@ beforeEach(() => {
 	host = ReviewPanelHost.untilTestEnds();
 });
 
-function hold(...threads: Thread[]): void {
-	host.holds({ commits: ONE_ON_MAIN, threads });
-}
-
 async function open(...threads: Thread[]) {
-	hold(...threads);
+	host.holdsOnMain(...threads);
 
 	return host.open(LOOKING);
 }
@@ -96,7 +91,7 @@ describe("an unseen reply the user can see", () => {
 	it("is marked when it arrives while its card is in view", async () => {
 		await open({ ...answered("c1"), replies: [] });
 		await scrollIntoView(cardOf("c1"));
-		hold(answered("c1"));
+		host.holdsOnMain(answered("c1"));
 		await host.refresh();
 
 		await scrollIntoView(answerOn("c1"));
@@ -148,7 +143,7 @@ describe("an unseen reply the user cannot see", () => {
 		{ hidden: "a diff covers the panel", props: { shown: false } },
 		{ hidden: "the filter hides it", props: { threadFilter: SETTLED } },
 	])("stays unread while $hidden", async ({ props }) => {
-		hold(answered("c1"));
+		host.holdsOnMain(answered("c1"));
 		await host.open({ ...LOOKING, ...props });
 
 		await scrollIntoView(cardOf("c1"), answerOn("c1"));
@@ -161,7 +156,7 @@ describe("an unseen reply the user cannot see", () => {
 		{ back: "its tab comes to the front", props: { keysActive: false } },
 		{ back: "the diff over the panel closes", props: { shown: false } },
 	])("is marked once $back", async ({ props }) => {
-		hold(answered("c1"));
+		host.holdsOnMain(answered("c1"));
 		const view = await host.open({ ...LOOKING, ...props });
 		await scrollIntoView(cardOf("c1"), answerOn("c1"));
 
@@ -172,7 +167,7 @@ describe("an unseen reply the user cannot see", () => {
 	});
 
 	it("is marked once the window regains focus after a refresh", async () => {
-		hold(answered("c1"));
+		host.holdsOnMain(answered("c1"));
 		const view = await host.open({ windowFocused: false });
 		await scrollIntoView(cardOf("c1"), answerOn("c1"));
 		await host.refresh();

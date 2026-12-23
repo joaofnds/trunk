@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { mismatch } from "./baseline.js";
 import { commitGraph } from "./commit-graph-driver.js";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
 
@@ -73,14 +72,6 @@ describe.concurrent("commit graph", () => {
 
 	afterAll(() => suite.teardown());
 
-	async function expectBaseline(name: string, capture: Buffer): Promise<void> {
-		const reason = await mismatch(name, capture, (baseline, actual) =>
-			harness.difference(baseline, actual),
-		);
-
-		expect(reason).toBeNull();
-	}
-
 	test("covers every repository the graph cases build", () => {
 		expect(harness.graphRepositories()).toEqual(GRAPH_REPOSITORIES);
 	});
@@ -107,7 +98,9 @@ describe.concurrent("commit graph", () => {
 				(graph) => graph.capture(),
 			);
 
-			await expectBaseline(repository.replace("/", "__"), capture);
+			expect(
+				await harness.mismatch(repository.replace("/", "__"), capture),
+			).toBeNull();
 		},
 	);
 
@@ -121,10 +114,12 @@ describe.concurrent("commit graph", () => {
 				(graph) => graph.capture(),
 			);
 
-			await expectBaseline(
-				`graph-merges__09-column-saturation__graph-${OVERFLOWING_GRAPH_COLUMN}px`,
-				capture,
-			);
+			expect(
+				await harness.mismatch(
+					`graph-merges__09-column-saturation__graph-${OVERFLOWING_GRAPH_COLUMN}px`,
+					capture,
+				),
+			).toBeNull();
 		});
 
 		test("draws the rails of a column panned partway as the baseline shows", async (context) => {
@@ -137,10 +132,12 @@ describe.concurrent("commit graph", () => {
 				(graph) => graph.capture(),
 			);
 
-			await expectBaseline(
-				`graph-merges__09-column-saturation__graph-${OVERFLOWING_GRAPH_COLUMN}px__panned-${PANNED_PARTWAY}px`,
-				capture,
-			);
+			expect(
+				await harness.mismatch(
+					`graph-merges__09-column-saturation__graph-${OVERFLOWING_GRAPH_COLUMN}px__panned-${PANNED_PARTWAY}px`,
+					capture,
+				),
+			).toBeNull();
 		});
 	});
 });

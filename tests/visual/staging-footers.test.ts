@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import type { RepoSpec } from "../app/harness/host-client.js";
-import { mismatch } from "./baseline.js";
 import { CAPTURES_AT_ONCE } from "./captures.js";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
 import { stagingPanel } from "./staging-panel-driver.js";
@@ -101,14 +100,6 @@ describe.concurrent("staging panel footers at the detail pane's floor", () => {
 		);
 	});
 
-	async function expectBaseline(name: string, capture: Buffer): Promise<void> {
-		const reason = await mismatch(name, capture, (baseline, actual) =>
-			harness.difference(baseline, actual),
-		);
-
-		expect(reason).toBeNull();
-	}
-
 	test("draws a stopped rebase's footer as its baseline shows", async (context) => {
 		const capture = await harness.open(
 			context,
@@ -119,10 +110,12 @@ describe.concurrent("staging panel footers at the detail pane's floor", () => {
 			(panel) => panel.captureFooter("rebase-footer"),
 		);
 
-		await expectBaseline(
-			`staging-footer__rebase__detail-${DETAIL_PANE_FLOOR}px`,
-			capture,
-		);
+		expect(
+			await harness.mismatch(
+				`staging-footer__rebase__detail-${DETAIL_PANE_FLOOR}px`,
+				capture,
+			),
+		).toBeNull();
 	});
 
 	test("draws a stopped merge's footer as its baseline shows", async (context) => {
@@ -132,9 +125,11 @@ describe.concurrent("staging panel footers at the detail pane's floor", () => {
 			(panel) => panel.captureFooter("merge-footer"),
 		);
 
-		await expectBaseline(
-			`staging-footer__merge__detail-${DETAIL_PANE_FLOOR}px`,
-			capture,
-		);
+		expect(
+			await harness.mismatch(
+				`staging-footer__merge__detail-${DETAIL_PANE_FLOOR}px`,
+				capture,
+			),
+		).toBeNull();
 	});
 });

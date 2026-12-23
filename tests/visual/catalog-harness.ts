@@ -1,5 +1,5 @@
 import type { Browser, JSHandle, Locator, Page } from "playwright";
-import type { Difference } from "./baseline.js";
+import { mismatch } from "./baseline.js";
 import { newPage, openBrowser } from "./browser.js";
 import { type CaptureTest, NEVER_ABANDONED } from "./capture-test.js";
 import { closeAfterFailure, Opened } from "./opened.js";
@@ -128,8 +128,12 @@ export class CatalogHarness {
 		});
 	}
 
-	difference(baseline: Buffer, capture: Buffer): Promise<Difference> {
-		return pixelDifference(this.browser, baseline, capture);
+	/** Why `capture` does not match the baseline called `name`, or nothing when it
+	 *  does. */
+	mismatch(name: string, capture: Buffer): Promise<string | null> {
+		return mismatch(name, capture, (baseline, actual) =>
+			pixelDifference(this.browser, baseline, actual),
+		);
 	}
 
 	async teardown(): Promise<void> {

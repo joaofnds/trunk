@@ -6,7 +6,7 @@ import {
 	hunkless,
 	loadedFile,
 } from "../../__tests__/helpers/repo-view-host.js";
-import { toasts } from "../../lib/toast.svelte.js";
+import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
 
 let host: RepoViewComparisons;
 
@@ -47,9 +47,7 @@ describe("RepoView comparison swap", () => {
 		expect(await screen.findByText("first.txt")).toBeVisible();
 		expect(screen.queryByTestId("compare-header")).toBeNull();
 		expect(screen.queryByText("forward diff")).toBeNull();
-		expect(toasts.items.map(({ message }) => message)).toEqual([
-			"missing commit",
-		]);
+		expect(messagesShown()).toEqual(["missing commit"]);
 	});
 
 	it("shows the open file's diff for the reversed pair", async () => {

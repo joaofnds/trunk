@@ -5,14 +5,12 @@ import {
 	commitThread,
 	done,
 	lineThread,
-	ONE_ON_MAIN,
 	ReviewPanelHost,
 } from "../../__tests__/helpers/review-panel-host.js";
 import {
 	focusedThread,
 	press,
 } from "../../__tests__/helpers/review-panel-keys.js";
-import type { Thread } from "../../lib/command-replies.js";
 
 const ON_LINES = lineThread("a1", "on the first");
 const NOTE = commitThread("a2", "a note on the first");
@@ -70,12 +68,8 @@ describe("folding", () => {
 });
 
 describe("a commit whose threads are settled", () => {
-	function hold(...threads: Thread[]): void {
-		host.holds({ commits: ONE_ON_MAIN, threads });
-	}
-
 	it("starts folded", async () => {
-		hold(done(ON_LINES), {
+		host.holdsOnMain(done(ON_LINES), {
 			...NOTE,
 			state: "dismissed",
 			allowed_transitions: ["open"],
@@ -88,7 +82,7 @@ describe("a commit whose threads are settled", () => {
 	});
 
 	it("starts open while one of them still needs the user, its settled file folded", async () => {
-		hold(done(ON_LINES), NOTE);
+		host.holdsOnMain(done(ON_LINES), NOTE);
 
 		await host.open();
 
@@ -97,7 +91,7 @@ describe("a commit whose threads are settled", () => {
 	});
 
 	it("unfolds from its bar", async () => {
-		hold(done(NOTE));
+		host.holdsOnMain(done(NOTE));
 		await host.open();
 
 		await fireEvent.click(fold("Expand commit"));
@@ -106,20 +100,20 @@ describe("a commit whose threads are settled", () => {
 	});
 
 	it("stays open when the last one settles in front of the reader", async () => {
-		hold(NOTE);
+		host.holdsOnMain(NOTE);
 		await host.open();
 
-		hold(done(NOTE));
+		host.holdsOnMain(done(NOTE));
 		await host.refresh();
 
 		expect(fold("Collapse commit")).toHaveAttribute("aria-expanded", "true");
 	});
 
 	it("unfolds when one of them reopens", async () => {
-		hold(done(NOTE));
+		host.holdsOnMain(done(NOTE));
 		await host.open();
 
-		hold(NOTE);
+		host.holdsOnMain(NOTE);
 		await host.refresh();
 
 		expect(screen.getByText(NOTE.text)).toBeVisible();

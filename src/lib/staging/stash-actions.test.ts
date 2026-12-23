@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { toasts } from "../toast.svelte.js";
+import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
 import {
 	applyStash,
 	dropStash,
@@ -12,10 +12,6 @@ import {
 const STASH = { oid: "stash-0", message: "On main: wip" };
 
 let host: RepositoryReadHost;
-
-function shown(): { kind: string; message: string }[] {
-	return toasts.items.map(({ kind, message }) => ({ kind, message }));
-}
 
 beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
@@ -34,7 +30,9 @@ describe("saveStash", () => {
 				message: "wip",
 			},
 		]);
-		expect(shown()).toEqual([{ kind: "success", message: "Stash created" }]);
+		expect(toastsShown()).toEqual([
+			{ kind: "success", message: "Stash created" },
+		]);
 	});
 
 	it("reports why the stash was not saved in an error toast", async () => {
@@ -46,7 +44,7 @@ describe("saveStash", () => {
 		const changed = await saveStash("/repo", "");
 
 		expect(changed).toBe(false);
-		expect(shown()).toEqual([
+		expect(toastsShown()).toEqual([
 			{ kind: "error", message: "Nothing to stash, stage changes first." },
 		]);
 	});
@@ -73,7 +71,9 @@ describe("saveStash", () => {
 
 		expect(second).toBe(false);
 		expect(host.sent("stash_save")).toHaveLength(1);
-		expect(shown()).toEqual([{ kind: "success", message: "Stash created" }]);
+		expect(toastsShown()).toEqual([
+			{ kind: "success", message: "Stash created" },
+		]);
 	});
 
 	it("saves a stash of another repository meanwhile", async () => {
@@ -100,7 +100,9 @@ describe("popStash", () => {
 				oid: "stash-0",
 			},
 		]);
-		expect(shown()).toEqual([{ kind: "success", message: "Stash popped" }]);
+		expect(toastsShown()).toEqual([
+			{ kind: "success", message: "Stash popped" },
+		]);
 	});
 
 	it("reports why the stash would not pop in an error toast", async () => {
@@ -112,7 +114,7 @@ describe("popStash", () => {
 		const changed = await popStash("/repo", "stash-0");
 
 		expect(changed).toBe(false);
-		expect(shown()).toEqual([
+		expect(toastsShown()).toEqual([
 			{ kind: "error", message: "The stash conflicts with your changes." },
 		]);
 	});
@@ -129,7 +131,9 @@ describe("applyStash", () => {
 				oid: "stash-0",
 			},
 		]);
-		expect(shown()).toEqual([{ kind: "success", message: "Stash applied" }]);
+		expect(toastsShown()).toEqual([
+			{ kind: "success", message: "Stash applied" },
+		]);
 	});
 
 	it("reports why the stash would not apply in an error toast", async () => {
@@ -141,7 +145,7 @@ describe("applyStash", () => {
 		const changed = await applyStash("/repo", "stash-0");
 
 		expect(changed).toBe(false);
-		expect(shown()).toEqual([
+		expect(toastsShown()).toEqual([
 			{ kind: "error", message: "The stash conflicts with your changes." },
 		]);
 	});
@@ -162,7 +166,9 @@ describe("dropStash", () => {
 				oid: "stash-0",
 			},
 		]);
-		expect(shown()).toEqual([{ kind: "success", message: "Stash dropped" }]);
+		expect(toastsShown()).toEqual([
+			{ kind: "success", message: "Stash dropped" },
+		]);
 	});
 
 	it("keeps the stash when the user declines", async () => {
@@ -172,7 +178,7 @@ describe("dropStash", () => {
 
 		expect(changed).toBe(false);
 		expect(host.sent("stash_drop")).toEqual([]);
-		expect(shown()).toEqual([]);
+		expect(toastsShown()).toEqual([]);
 	});
 
 	it("asks with the message flattened, so it cannot add lines to the question", async () => {
@@ -190,7 +196,7 @@ describe("dropStash", () => {
 
 		expect(changed).toBe(false);
 		expect(host.sent("stash_drop")).toEqual([]);
-		expect(shown()).toEqual([
+		expect(toastsShown()).toEqual([
 			{ kind: "error", message: "dialog plugin unavailable" },
 		]);
 	});
@@ -204,6 +210,8 @@ describe("dropStash", () => {
 		const changed = await dropStash("/repo", STASH);
 
 		expect(changed).toBe(false);
-		expect(shown()).toEqual([{ kind: "error", message: "The stash is gone." }]);
+		expect(toastsShown()).toEqual([
+			{ kind: "error", message: "The stash is gone." },
+		]);
 	});
 });

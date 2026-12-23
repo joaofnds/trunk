@@ -6,6 +6,7 @@ import {
 	recordReveals,
 	restoreReveals,
 } from "../__tests__/helpers/reveal-recorder.js";
+import { messagesShown } from "../__tests__/helpers/shown-toasts.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import { showToast, toasts } from "../lib/toast.svelte.js";
 import Toast from "./Toast.svelte";
@@ -17,10 +18,6 @@ function showToasts(): FakeScheduler {
 	return scheduler;
 }
 
-function messages(): string[] {
-	return toasts.items.map((toast) => toast.message);
-}
-
 describe("Toast", () => {
 	it("takes a success down three seconds after it was shown", async () => {
 		const scheduler = showToasts();
@@ -28,10 +25,10 @@ describe("Toast", () => {
 		await tick();
 
 		scheduler.advanceBy(2_999);
-		const before = messages();
+		const before = messagesShown();
 		scheduler.advanceBy(1);
 
-		expect([before, messages()]).toEqual([["Checked out feature"], []]);
+		expect([before, messagesShown()]).toEqual([["Checked out feature"], []]);
 	});
 
 	it("keeps an error up until it is dismissed", async () => {
@@ -41,7 +38,7 @@ describe("Toast", () => {
 
 		scheduler.flush();
 
-		expect(messages()).toEqual(["refused"]);
+		expect(messagesShown()).toEqual(["refused"]);
 	});
 
 	it("renders nothing when no toasts", () => {

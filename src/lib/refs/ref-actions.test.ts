@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
 import type { TrunkError } from "../invoke.js";
 import { createRemoteState } from "../remote/remote-state.svelte.js";
-import { toasts } from "../toast.svelte.js";
 import {
 	deleteRemoteBranch,
 	deleteTag,
@@ -12,10 +12,6 @@ import {
 } from "./ref-actions.js";
 
 let host: RepositoryReadHost;
-
-function shown(): { kind: string; message: string }[] {
-	return toasts.items.map(({ kind, message }) => ({ kind, message }));
-}
 
 beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
@@ -46,7 +42,7 @@ describe("deleteRemoteBranch", () => {
 				branchName: "origin/topic",
 			},
 		]);
-		expect(shown()).toEqual([
+		expect(toastsShown()).toEqual([
 			{ kind: "success", message: "Deleted remote branch origin/topic" },
 		]);
 	});
@@ -78,7 +74,7 @@ describe("deleteRemoteBranch", () => {
 		expect(changed).toBe(false);
 		expect(host.requests).toEqual([]);
 		expect(remoteState.isRunning).toBe(true);
-		expect(shown()).toEqual([
+		expect(toastsShown()).toEqual([
 			{ kind: "error", message: "A remote operation is already running" },
 		]);
 	});
@@ -103,7 +99,7 @@ describe("deleteRemoteBranch", () => {
 
 		expect(changed).toBe(false);
 		expect(host.requests).toEqual([]);
-		expect(shown()).toEqual([]);
+		expect(toastsShown()).toEqual([]);
 	});
 
 	it("asks with the name flattened, so it cannot add lines to the question", async () => {
@@ -125,7 +121,7 @@ describe("deleteRemoteBranch", () => {
 
 		expect(changed).toBe(false);
 		expect(host.requests).toEqual([]);
-		expect(shown()).toEqual([
+		expect(toastsShown()).toEqual([
 			{ kind: "error", message: "dialog plugin unavailable" },
 		]);
 	});
@@ -143,7 +139,7 @@ describe("deleteRemoteBranch", () => {
 		);
 
 		expect(changed).toBe(false);
-		expect(shown()).toEqual([
+		expect(toastsShown()).toEqual([
 			{ kind: "error", message: "fatal: unable to access the remote" },
 		]);
 	});
@@ -160,7 +156,9 @@ describe("deleteTag", () => {
 				tagName: "v1.0",
 			},
 		]);
-		expect(shown()).toEqual([{ kind: "success", message: "Deleted tag v1.0" }]);
+		expect(toastsShown()).toEqual([
+			{ kind: "success", message: "Deleted tag v1.0" },
+		]);
 	});
 
 	it("leaves the tag when the user declines", async () => {
@@ -170,7 +168,7 @@ describe("deleteTag", () => {
 
 		expect(changed).toBe(false);
 		expect(host.requests).toEqual([]);
-		expect(shown()).toEqual([]);
+		expect(toastsShown()).toEqual([]);
 	});
 
 	it("asks with the name flattened, so it cannot add lines to the question", async () => {
@@ -188,7 +186,7 @@ describe("deleteTag", () => {
 
 		expect(changed).toBe(false);
 		expect(host.requests).toEqual([]);
-		expect(shown()).toEqual([
+		expect(toastsShown()).toEqual([
 			{ kind: "error", message: "dialog plugin unavailable" },
 		]);
 	});
@@ -202,7 +200,9 @@ describe("deleteTag", () => {
 		const changed = await deleteTag("/repo", "v1.0");
 
 		expect(changed).toBe(false);
-		expect(shown()).toEqual([{ kind: "error", message: "tag not found" }]);
+		expect(toastsShown()).toEqual([
+			{ kind: "error", message: "tag not found" },
+		]);
 	});
 });
 
@@ -222,7 +222,9 @@ describe("pushBranch", () => {
 				branch: "feature",
 			},
 		]);
-		expect(shown()).toEqual([{ kind: "success", message: "Pushed feature" }]);
+		expect(toastsShown()).toEqual([
+			{ kind: "success", message: "Pushed feature" },
+		]);
 	});
 
 	it("asks before publishing a branch that tracks nothing", async () => {
@@ -247,7 +249,9 @@ describe("pushBranch", () => {
 				branch: "feature",
 			},
 		]);
-		expect(shown()).toEqual([{ kind: "success", message: "Pushed feature" }]);
+		expect(toastsShown()).toEqual([
+			{ kind: "success", message: "Pushed feature" },
+		]);
 	});
 
 	it("publishes nothing once the user declines", async () => {
@@ -257,7 +261,7 @@ describe("pushBranch", () => {
 		await pushBranch("/repo", "feature", createRemoteState());
 
 		expect(host.sent("publish_branch")).toEqual([]);
-		expect(shown()).toEqual([]);
+		expect(toastsShown()).toEqual([]);
 	});
 
 	it("keeps a standing push banner while it pushes another branch", async () => {
@@ -289,7 +293,7 @@ describe("renameBranch", () => {
 				newName: "feature",
 			},
 		]);
-		expect(shown()).toEqual([
+		expect(toastsShown()).toEqual([
 			{ kind: "success", message: "Renamed branch to feature" },
 		]);
 	});
@@ -316,7 +320,7 @@ describe("renameBranch", () => {
 		});
 
 		expect(changed).toBe(false);
-		expect(shown()).toEqual([
+		expect(toastsShown()).toEqual([
 			{ kind: "error", message: "a branch named 'feature' already exists" },
 		]);
 	});
@@ -366,7 +370,7 @@ describe("runTagAction", () => {
 	it("says the tag was pushed", async () => {
 		await pushTag();
 
-		expect(shown()).toEqual([
+		expect(toastsShown()).toEqual([
 			{ kind: "success", message: "Pushed tag v1.0 to origin" },
 		]);
 	});
@@ -388,7 +392,7 @@ describe("runTagAction", () => {
 			createRemoteState(),
 		);
 
-		expect(shown()).toEqual([
+		expect(toastsShown()).toEqual([
 			{
 				kind: "error",
 				message:
@@ -429,7 +433,7 @@ describe("runTagAction", () => {
 	it("says the tag was deleted from the remote", async () => {
 		await deleteRemoteTag();
 
-		expect(shown()).toEqual([
+		expect(toastsShown()).toEqual([
 			{ kind: "success", message: "Deleted tag v1.0 from origin" },
 		]);
 	});
@@ -451,7 +455,7 @@ describe("runTagAction", () => {
 
 		expect(host.dialog.questions).toEqual([]);
 		expect(host.requests).toEqual([]);
-		expect(shown()).toEqual([
+		expect(toastsShown()).toEqual([
 			{ kind: "error", message: "A remote operation is already running" },
 		]);
 	});
@@ -467,7 +471,7 @@ describe("runTagAction", () => {
 		);
 
 		expect(host.requests).toEqual([]);
-		expect(shown()).toEqual([]);
+		expect(toastsShown()).toEqual([]);
 	});
 
 	it("deletes the local tag and reports that a ref here changed", async () => {

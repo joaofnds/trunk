@@ -9,7 +9,6 @@ import {
 } from "../../__tests__/helpers/replies-in-view.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
-	ONE_ON_MAIN,
 	ReviewPanelHost,
 	SETTLED,
 } from "../../__tests__/helpers/review-panel-host.js";
@@ -18,7 +17,6 @@ import {
 	anUnseenAnswer,
 	seen,
 } from "../../__tests__/helpers/unread-answers.js";
-import type { Thread } from "../../lib/command-replies.js";
 
 const LOOKING = { windowFocused: true };
 
@@ -27,10 +25,6 @@ let host: ReviewPanelHost;
 beforeEach(() => {
 	host = ReviewPanelHost.untilTestEnds();
 });
-
-function hold(...threads: Thread[]): void {
-	host.holds({ commits: ONE_ON_MAIN, threads });
-}
 
 function marker(): HTMLElement | null {
 	return within(cardOf("c1")).queryByText("Unread");
@@ -46,7 +40,7 @@ function tallies(): string | null {
 }
 
 describe("a thread with an agent's reply nobody has seen", () => {
-	beforeEach(() => hold(answered("c1")));
+	beforeEach(() => host.holdsOnMain(answered("c1")));
 
 	it("is counted in the header", async () => {
 		await host.open();
@@ -70,7 +64,7 @@ describe("a thread with an agent's reply nobody has seen", () => {
 		const unseen = await host.open();
 		const unseenTallies = tallies();
 		unseen.unmount();
-		hold(seen(answered("c1")));
+		host.holdsOnMain(seen(answered("c1")));
 
 		await host.open();
 
@@ -82,7 +76,7 @@ describe("a thread whose earlier agent reply is unseen and later one seen", () =
 	beforeEach(async () => {
 		const later = { ...anUnseenAnswer("later", "a later answer"), seen: true };
 		const thread = answered("c1");
-		hold({ ...thread, replies: [...thread.replies, later] });
+		host.holdsOnMain({ ...thread, replies: [...thread.replies, later] });
 		await host.open();
 	});
 
@@ -97,7 +91,7 @@ describe("a thread whose earlier agent reply is unseen and later one seen", () =
 
 describe("a thread whose agent reply was seen", () => {
 	beforeEach(async () => {
-		hold(seen(answered("c1")));
+		host.holdsOnMain(seen(answered("c1")));
 		await host.open();
 	});
 
@@ -112,10 +106,10 @@ describe("a thread whose agent reply was seen", () => {
 
 describe("a reply the user reads in the panel", () => {
 	async function readWhileInView() {
-		hold(answered("c1"));
+		host.holdsOnMain(answered("c1"));
 		const view = await host.open(LOOKING);
 		await scrollIntoView(cardOf("c1"), answerOn("c1"));
-		hold(seen(answered("c1")));
+		host.holdsOnMain(seen(answered("c1")));
 		await host.refresh();
 
 		return view;

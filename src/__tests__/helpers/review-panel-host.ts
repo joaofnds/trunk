@@ -167,6 +167,11 @@ export class ReviewPanelHost extends RepositoryReadHost {
 		);
 	}
 
+	/** Puts a review of `COMMIT_A` alone in the store, with `threads` on it. */
+	holdsOnMain(...threads: Thread[]): void {
+		this.holds({ commits: ONE_ON_MAIN, threads });
+	}
+
 	/** The reviews the panel shows, first read when a test asks for them. */
 	get comments(): ReviewComments {
 		this.#comments ??= openReviewComments();

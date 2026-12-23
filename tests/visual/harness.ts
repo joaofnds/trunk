@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Browser } from "playwright";
 import { AppPage } from "./app-page.js";
-import type { Difference } from "./baseline.js";
+import { mismatch } from "./baseline.js";
 import { openBrowser } from "./browser.js";
 import { type CaptureTest, NEVER_ABANDONED } from "./capture-test.js";
 import { CAPTURES_AT_ONCE } from "./captures.js";
@@ -161,8 +161,12 @@ export class VisualHarness {
 		}
 	}
 
-	difference(baseline: Buffer, capture: Buffer): Promise<Difference> {
-		return pixelDifference(this.browser, baseline, capture);
+	/** Why `capture` does not match the baseline called `name`, or nothing when it
+	 *  does. */
+	mismatch(name: string, capture: Buffer): Promise<string | null> {
+		return mismatch(name, capture, (baseline, actual) =>
+			pixelDifference(this.browser, baseline, actual),
+		);
 	}
 
 	async teardown(): Promise<void> {

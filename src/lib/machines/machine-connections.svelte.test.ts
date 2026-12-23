@@ -2,6 +2,7 @@ import { setImmediate } from "node:timers/promises";
 import { flushSync } from "svelte";
 import { describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
+import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
 import { toasts } from "../toast.svelte.js";
 import {
 	COMMIT,
@@ -396,16 +397,14 @@ describe("reportWriteFailure", () => {
 
 		reportWriteFailure(connections, ATLAS, COMMIT, refused, "Commit failed");
 
-		expect(toasts.items.map(({ message }) => message)).toEqual([
-			"nothing to commit",
-		]);
+		expect(messagesShown()).toEqual(["nothing to commit"]);
 		expect(connections.unconfirmedWrite(ATLAS)).toBeNull();
 	});
 
 	it("shows the toast where no connections are provided", () => {
 		reportWriteFailure(undefined, ATLAS, COMMIT, ENDED, "Commit failed");
 
-		expect(toasts.items.map(({ message }) => message)).toEqual([
+		expect(messagesShown()).toEqual([
 			"The connection to delta ended before it answered.",
 		]);
 	});

@@ -14,9 +14,9 @@ import {
 } from "../tests/app/harness/dom.js";
 import { seedBranchesAndTags } from "./__tests__/helpers/branches-and-tags.js";
 import { RepositoryReadHost } from "./__tests__/helpers/repository-read-host.js";
+import { messagesShown } from "./__tests__/helpers/shown-toasts.js";
 import App from "./App.svelte";
 import { SCHEDULER } from "./lib/scheduler.js";
-import { toasts } from "./lib/toast.svelte.js";
 
 let host: RepositoryReadHost;
 
@@ -170,7 +170,7 @@ describe("when the remotes cannot be read", () => {
 
 		await menuOn(await sidebarRow("feature"));
 
-		expect(toasts.items.map(({ message }) => message)).toEqual([
+		expect(messagesShown()).toEqual([
 			"Could not read the remotes, so the menu leaves them out. bad config",
 		]);
 	});

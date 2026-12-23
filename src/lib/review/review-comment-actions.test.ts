@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { toasts } from "../toast.svelte.js";
+import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import {
 	addReply,
 	deleteReply,
@@ -11,10 +11,6 @@ import {
 } from "./review-comment-actions.js";
 
 let host: RepositoryReadHost;
-
-function errorMessages(): string[] {
-	return toasts.items.filter((t) => t.kind === "error").map((t) => t.message);
-}
 
 beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
@@ -54,7 +50,7 @@ describe("addReply", () => {
 		await expect(
 			addReply("/repo", "thread-1", "too late", "send"),
 		).resolves.toBe(false);
-		expect(errorMessages()).toEqual(["database is locked"]);
+		expect(errorsShown()).toEqual(["database is locked"]);
 	});
 });
 
@@ -77,7 +73,7 @@ describe("deleteThread", () => {
 		});
 
 		await expect(deleteThread("/repo", "thread-1")).resolves.toBeUndefined();
-		expect(errorMessages()).toEqual(["database is locked"]);
+		expect(errorsShown()).toEqual(["database is locked"]);
 	});
 });
 
@@ -103,7 +99,7 @@ describe("editThread", () => {
 		await expect(editThread("/repo", "thread-1", "too late")).resolves.toBe(
 			false,
 		);
-		expect(errorMessages()).toEqual(["database is locked"]);
+		expect(errorsShown()).toEqual(["database is locked"]);
 	});
 });
 
@@ -129,7 +125,7 @@ describe("editReply", () => {
 		await expect(editReply("/repo", "reply-1", "too late")).resolves.toBe(
 			false,
 		);
-		expect(errorMessages()).toEqual(["database is locked"]);
+		expect(errorsShown()).toEqual(["database is locked"]);
 	});
 });
 
@@ -152,7 +148,7 @@ describe("deleteReply", () => {
 		});
 
 		await expect(deleteReply("/repo", "reply-1")).resolves.toBeUndefined();
-		expect(errorMessages()).toEqual(["database is locked"]);
+		expect(errorsShown()).toEqual(["database is locked"]);
 	});
 });
 
@@ -178,7 +174,7 @@ describe("setThreadState", () => {
 		await expect(
 			setThreadState("/repo", "thread-1", "done"),
 		).resolves.toBeUndefined();
-		expect(errorMessages()).toEqual([
+		expect(errorsShown()).toEqual([
 			"addressed can only be claimed by an agent",
 		]);
 	});

@@ -5,8 +5,8 @@ import {
 	commitRow,
 	RepoViewHost,
 } from "../../__tests__/helpers/repo-view-host.js";
+import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
 import { COMMIT_READ_MOMENT_MS } from "../../lib/repo/commit-selection.svelte.js";
-import { toasts } from "../../lib/toast.svelte.js";
 
 let host: RepoViewHost;
 
@@ -39,9 +39,7 @@ describe("RepoView panel loading", () => {
 		panel.fails();
 
 		await waitFor(() =>
-			expect(toasts.items.map(({ message }) => message)).toEqual([
-				"Could not load commit details",
-			]),
+			expect(messagesShown()).toEqual(["Could not load commit details"]),
 		);
 		expect(commitRow("first")).toHaveAttribute("aria-selected", "false");
 	});

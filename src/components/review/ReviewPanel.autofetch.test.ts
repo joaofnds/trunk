@@ -9,6 +9,7 @@ import {
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { reviewPanelProps } from "../../__tests__/helpers/review-props.js";
 import { aSessionCommit } from "../../__tests__/helpers/session-commit-fixture.js";
+import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
 import {
 	aPinnedThread,
 	aThread,
@@ -18,7 +19,6 @@ import type { CommentResolution, Review } from "../../lib/command-replies.js";
 import { invokesSettled, type TrunkError } from "../../lib/invoke.js";
 import { ReviewComments } from "../../lib/review/review-comments.svelte.js";
 import { realScheduler, SCHEDULER } from "../../lib/scheduler.js";
-import { toasts } from "../../lib/toast.svelte.js";
 import ReviewPanel from "./ReviewPanel.svelte";
 
 const anchor = aThread({
@@ -284,7 +284,7 @@ describe("an anchor lookup the review panel makes by itself", () => {
 		failed.reject({ code: "store", message: "anchor lookup failed" });
 		await invokesSettled(realScheduler);
 
-		expect(toasts.items.map((toast) => toast.message)).toEqual([
+		expect(messagesShown()).toEqual([
 			"Failed to load review comments: anchor lookup failed.",
 		]);
 	});
@@ -298,7 +298,7 @@ describe("an anchor lookup the review panel makes by itself", () => {
 		failed.reject(CONNECTION_ENDED);
 		await invokesSettled(realScheduler);
 
-		expect(toasts.items.map((toast) => toast.message)).toEqual([]);
+		expect(messagesShown()).toEqual([]);
 	});
 
 	it("says nothing when the lookup after a change of refs is rejected for want of a connection", async () => {
@@ -310,6 +310,6 @@ describe("an anchor lookup the review panel makes by itself", () => {
 		failed.reject(CONNECTION_ENDED);
 		await invokesSettled(realScheduler);
 
-		expect(toasts.items.map((toast) => toast.message)).toEqual([]);
+		expect(messagesShown()).toEqual([]);
 	});
 });

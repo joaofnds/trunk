@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { messagesShown } from "../__tests__/helpers/shown-toasts.js";
 import {
 	clearErrorsSaying,
 	clearErrorToasts,
@@ -37,7 +38,7 @@ describe("toast store", () => {
 
 		showToast("refused", "error");
 
-		expect(toasts.items.map((t) => t.message)).toEqual(["refused"]);
+		expect(messagesShown()).toEqual(["refused"]);
 	});
 
 	it("shows a second, different error beside the first", () => {
@@ -45,10 +46,7 @@ describe("toast store", () => {
 
 		showToast("second refusal", "error");
 
-		expect(toasts.items.map((t) => t.message)).toEqual([
-			"first refusal",
-			"second refusal",
-		]);
+		expect(messagesShown()).toEqual(["first refusal", "second refusal"]);
 	});
 
 	it("clears the errors on screen when a later action succeeds", () => {
@@ -56,7 +54,7 @@ describe("toast store", () => {
 
 		showToast("Checked out feature", "success");
 
-		expect(toasts.items.map((t) => t.message)).toEqual(["Checked out feature"]);
+		expect(messagesShown()).toEqual(["Checked out feature"]);
 	});
 
 	it("clears the errors on screen for an action that succeeds without a toast", () => {
@@ -65,7 +63,7 @@ describe("toast store", () => {
 
 		clearErrorToasts();
 
-		expect(toasts.items.map((t) => t.message)).toEqual(["Stash created"]);
+		expect(messagesShown()).toEqual(["Stash created"]);
 	});
 
 	it("clears the errors that give a reason that no longer holds, and keeps the others", () => {
@@ -78,9 +76,7 @@ describe("toast store", () => {
 
 		clearErrorsSaying("Not connected to delta.");
 
-		expect(toasts.items.map((t) => t.message)).toEqual([
-			"Commit failed: hook refused",
-		]);
+		expect(messagesShown()).toEqual(["Commit failed: hook refused"]);
 	});
 
 	it("keeps a success that says what a cleared error said", () => {
@@ -88,9 +84,7 @@ describe("toast store", () => {
 
 		clearErrorsSaying("Not connected to delta.");
 
-		expect(toasts.items.map((t) => t.message)).toEqual([
-			"Copied: Not connected to delta.",
-		]);
+		expect(messagesShown()).toEqual(["Copied: Not connected to delta."]);
 	});
 
 	it("drops the oldest error when a fourth arrives", () => {
@@ -98,11 +92,7 @@ describe("toast store", () => {
 
 		showToast("four", "error");
 
-		expect(toasts.items.map((t) => t.message)).toEqual([
-			"two",
-			"three",
-			"four",
-		]);
+		expect(messagesShown()).toEqual(["two", "three", "four"]);
 	});
 
 	it("shows a message with the characters that would change its layout replaced", () => {
@@ -111,7 +101,7 @@ describe("toast store", () => {
 			"error",
 		);
 
-		expect(toasts.items.map((t) => t.message)).toEqual([
+		expect(messagesShown()).toEqual([
 			"Branch 'x\uFFFDniam\uFFFD\uFFFDmain\uFFFD\uFFFD' is already gone",
 		]);
 	});
@@ -121,7 +111,7 @@ describe("toast store", () => {
 
 		showToast(message, "error");
 
-		expect(toasts.items.map((t) => t.message)).toEqual([message]);
+		expect(messagesShown()).toEqual([message]);
 	});
 
 	it("showToast('err', 'error') adds an item with kind='error'", () => {

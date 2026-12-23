@@ -5,11 +5,11 @@ import {
 	stubLayout,
 } from "../../__tests__/helpers/layout-stub.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
 import {
 	pageFonts,
 	setPageFonts,
 } from "../../lib/settings/page-fonts.svelte.js";
-import { toasts } from "../../lib/toast.svelte.js";
 import FontsSection from "./FontsSection.svelte";
 
 const ROW_HEIGHT = 30;
@@ -142,9 +142,7 @@ describe("FontsSection", () => {
 
 		await fireEvent.keyDown(await type(palette, "Inter"), { key: "Enter" });
 
-		expect(toasts.items.map(({ message }) => message)).toEqual([
-			"Could not list the installed fonts",
-		]);
+		expect(messagesShown()).toEqual(["Could not list the installed fonts"]);
 		expect(pageFonts()).toEqual({ interface: "Inter" });
 	});
 });

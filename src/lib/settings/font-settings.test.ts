@@ -1,17 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
 import type { TrunkError } from "../invoke.js";
-import { toasts } from "../toast.svelte.js";
 import { chooseFont, loadFonts } from "./font-settings.js";
 import { pageFonts, setPageFonts } from "./page-fonts.svelte.js";
 
 const UNAVAILABLE: TrunkError = { code: "io", message: "the disk is full" };
 
 let host: RepositoryReadHost;
-
-function errors(): string[] {
-	return toasts.items.map(({ message }) => message);
-}
 
 describe("font settings", () => {
 	beforeEach(() => {
@@ -87,7 +83,7 @@ describe("font settings", () => {
 		await loaded;
 
 		expect(pageFonts()).toEqual({});
-		expect(errors()).toEqual(["Could not load your fonts"]);
+		expect(messagesShown()).toEqual(["Could not load your fonts"]);
 	});
 
 	it("keeps drawing a font it could not save and says so", async () => {
@@ -98,7 +94,7 @@ describe("font settings", () => {
 		write.reject(UNAVAILABLE);
 
 		await vi.waitFor(() =>
-			expect(errors()).toEqual(["Could not save your fonts"]),
+			expect(messagesShown()).toEqual(["Could not save your fonts"]),
 		);
 		expect(pageFonts()).toEqual({ interface: "Inter" });
 	});

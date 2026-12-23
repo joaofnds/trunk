@@ -1,16 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
+import { messagesShown } from "../__tests__/helpers/shown-toasts.js";
 import { type MenuEntry, popupMenu } from "./native-menu.js";
-import { toasts } from "./toast.svelte.js";
 
 const HOSTILE = "Push \u202eniam\u202c to origin\u2028Delete main";
 const SHOWN = "Push \ufffdniam\ufffd to origin\ufffdDelete main";
 const NOTHING = () => {};
-
-function shown(): string[] {
-	return toasts.items.map((toast) => toast.message);
-}
 
 describe("popupMenu", () => {
 	let host: RepositoryReadHost;
@@ -112,7 +108,7 @@ describe("popupMenu", () => {
 				Promise.reject(new Error("No dialog could open")),
 			);
 
-			expect(shown().at(-1)).toBe("No dialog could open");
+			expect(messagesShown().at(-1)).toBe("No dialog could open");
 		});
 
 		it("shows the error of an action that throws", async () => {
@@ -120,13 +116,13 @@ describe("popupMenu", () => {
 				throw new Error("Nothing to show");
 			});
 
-			expect(shown().at(-1)).toBe("Nothing to show");
+			expect(messagesShown().at(-1)).toBe("Nothing to show");
 		});
 
 		it("names the entry when the failure says nothing", async () => {
 			await chosen("Checkout Commit...", () => Promise.reject(undefined));
 
-			expect(shown().at(-1)).toBe("Checkout Commit failed");
+			expect(messagesShown().at(-1)).toBe("Checkout Commit failed");
 		});
 	});
 });

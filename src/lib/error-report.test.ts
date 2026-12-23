@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { messagesShown } from "../__tests__/helpers/shown-toasts.js";
 import { errorMessage, reportErrorToast } from "./error-report.js";
 import { toasts } from "./toast.svelte.js";
 
@@ -52,6 +53,6 @@ describe("reportErrorToast", () => {
 	it("raises the fallback when the value carries no message", () => {
 		reportErrorToast({ code: "git_conflict" }, "Merge failed");
 
-		expect(toasts.items.map((t) => t.message)).toEqual(["Merge failed"]);
+		expect(messagesShown()).toEqual(["Merge failed"]);
 	});
 });

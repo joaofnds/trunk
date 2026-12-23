@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { mismatch } from "./baseline.js";
 import { CatalogHarness } from "./catalog-harness.js";
 
 describe("design catalog", () => {
@@ -17,10 +16,7 @@ describe("design catalog", () => {
 	test("draws every token and primitive as its baseline shows", async (context) => {
 		const capture = await harness.capture(context);
 
-		const reason = await mismatch("catalog", capture, (baseline, actual) =>
-			harness.difference(baseline, actual),
-		);
-		expect(reason).toBeNull();
+		expect(await harness.mismatch("catalog", capture)).toBeNull();
 	});
 
 	test("masks every label it draws, since the runner draws glyphs differently", async (context) => {

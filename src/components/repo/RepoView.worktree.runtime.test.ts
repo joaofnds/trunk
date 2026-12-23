@@ -7,8 +7,8 @@ import {
 	RepoViewHost,
 	selectChangedLine,
 } from "../../__tests__/helpers/repo-view-host.js";
+import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
 import type { TrunkError } from "../../lib/invoke.js";
-import { toasts } from "../../lib/toast.svelte.js";
 
 let host: RepoViewHost;
 
@@ -277,9 +277,7 @@ describe("RepoView staging selection", () => {
 		});
 
 		expect(await screen.findByText("Not connected to delta.")).toBeVisible();
-		expect(toasts.items.map((toast) => toast.message)).toEqual([
-			"Not connected to delta.",
-		]);
+		expect(messagesShown()).toEqual(["Not connected to delta."]);
 	});
 
 	it("drops the failure it shows while a retry of the diff is under way", async () => {
@@ -388,9 +386,7 @@ describe("RepoView staging selection", () => {
 				message: "index is locked",
 			});
 
-			expect(toasts.items.map((toast) => toast.message)).toEqual([
-				"index is locked",
-			]);
+			expect(messagesShown()).toEqual(["index is locked"]);
 		});
 
 		it.each(["machine_not_connected", "connection_ended"] as const)(
@@ -401,7 +397,7 @@ describe("RepoView staging selection", () => {
 					message: "Not connected to delta.",
 				});
 
-				expect(toasts.items.map((toast) => toast.message)).toEqual([]);
+				expect(messagesShown()).toEqual([]);
 			},
 		);
 
@@ -438,9 +434,7 @@ describe("RepoView current file", () => {
 		});
 
 		expect(await screen.findByText("Not connected to delta.")).toBeVisible();
-		expect(toasts.items.map((toast) => toast.message)).toEqual([
-			"Not connected to delta.",
-		]);
+		expect(messagesShown()).toEqual(["Not connected to delta."]);
 	});
 
 	it("drops the failure it shows while a retry of the file is under way", async () => {
