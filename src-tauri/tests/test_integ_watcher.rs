@@ -3,11 +3,14 @@
 
 mod common;
 
+use common::context::TestContext;
+use std::path::Path;
 use std::sync::Mutex;
 use std::sync::mpsc::{self, Receiver};
 use std::time::Duration;
 use tauri::{Listener, Manager};
 use trunk_git::status::{Entries, dirty_status_options};
+use trunk_lib::activity::ActivityState;
 use trunk_lib::state::{
     CommitCache, GraphCache, GraphRebuild, OpenRepo, RefVisibilityState, RemoteOps, RunningOp,
 };
@@ -25,7 +28,7 @@ const WATCH_START_TIMEOUT: Duration = Duration::from_secs(90);
 
 fn watcher_app() -> tauri::App<tauri::test::MockRuntime> {
     let app = tauri::test::mock_app();
-    app.manage(trunk_lib::activity::ActivityState::default());
+    app.manage(ActivityState::default());
     app.manage(CommitCache::new(GraphCache::default()));
     app.manage(RunningOp(Mutex::new(RemoteOps::default())));
     app.manage(RefVisibilityState::default());
@@ -38,7 +41,7 @@ fn watcher_app() -> tauri::App<tauri::test::MockRuntime> {
 /// never reach a report as changes made after it.
 fn watch_live(
     events: &Receiver<String>,
-    path: &std::path::Path,
+    path: &Path,
     handle: tauri::AppHandle<tauri::test::MockRuntime>,
 ) {
     trunk_watch::settled::file_events_settled();
@@ -145,12 +148,7 @@ fn a_moved_head_emits_a_repository_change_where_the_worktree_ignores_its_git_dir
     let app = watcher_app();
     let events = repo_changed_events(app.handle());
 
-    tauri::async_runtime::block_on(WatcherState::disabled().deliver_changes(
-        &root,
-        Paths::of([root.join("meta/HEAD")]).unwrap(),
-        app.handle(),
-    ))
-    .unwrap();
+    deliver(&app, &root, ["meta/HEAD"]);
 
     let emitted: RepoChanged = serde_json::from_str(&events.try_recv().unwrap()).unwrap();
     assert_eq!(emitted.paths, ["meta/HEAD"]);
@@ -164,141 +162,113 @@ fn a_write_to_the_index_emits_a_repository_change_naming_it() {
     let app = watcher_app();
     let events = repo_changed_events(app.handle());
 
-    tauri::async_runtime::block_on(WatcherState::disabled().deliver_changes(
-        &root,
-        Paths::of([root.join(".git/index")]).unwrap(),
-        app.handle(),
-    ))
-    .unwrap();
+    deliver(&app, &root, [".git/index"]);
 
     let emitted: RepoChanged = serde_json::from_str(&events.try_recv().unwrap()).unwrap();
     assert_eq!(emitted.paths, [".git/index"]);
 }
 
-#[test]
-fn ignored_untracked_writes_emit_no_repository_change() {
-    let dir = tempfile::tempdir().unwrap();
-    git2::Repository::init(dir.path()).unwrap();
-    std::fs::write(dir.path().join(".gitignore"), "artifacts/\n").unwrap();
-    std::fs::create_dir(dir.path().join("artifacts")).unwrap();
-    let artifact = dir.path().join("artifacts/probe.txt");
-    std::fs::write(&artifact, "ignored output").unwrap();
-    let app = watcher_app();
-    let events = repo_changed_events(app.handle());
-
-    let cache = app.state::<CommitCache>();
-    let visibility = app.state::<RefVisibilityState>();
-    let path = dir.path().to_path_buf();
-    let key = path.to_string_lossy().to_string();
+/// Read the graph of `path` into the app's cache.
+fn capture_graph(app: &tauri::App<tauri::test::MockRuntime>, path: &Path) {
+    let (cache, visibility) = (
+        app.state::<CommitCache>(),
+        app.state::<RefVisibilityState>(),
+    );
+    let repo = OpenRepo::new(path.to_path_buf());
     tauri::async_runtime::block_on(
         GraphRebuild::new(
-            trunk_lib::activity::ActivityState::default()
-                .acquire()
-                .unwrap(),
+            ActivityState::default().acquire().unwrap(),
             &cache,
             &visibility,
         )
-        .rebuild(key.clone(), move || OpenRepo::new(path).read_graph()),
+        .rebuild(path.to_string_lossy().into_owned(), move || {
+            repo.read_graph()
+        }),
     )
     .unwrap();
+}
 
+/// Whether the cached graph of `path` no longer stands, so its next reader rebuilds it.
+fn graph_was_invalidated(app: &tauri::App<tauri::test::MockRuntime>, path: &Path) -> bool {
+    let (cache, visibility) = (
+        app.state::<CommitCache>(),
+        app.state::<RefVisibilityState>(),
+    );
+    tauri::async_runtime::block_on(
+        GraphRebuild::new(
+            ActivityState::default().acquire().unwrap(),
+            &cache,
+            &visibility,
+        )
+        .reconcile_refs(
+            path.to_string_lossy().into_owned(),
+            OpenRepo::new(path.to_path_buf()),
+        ),
+    )
+    .unwrap()
+    .is_some()
+}
+
+/// Hand the watcher `files` of the repository at `root` as changed.
+fn deliver<const N: usize>(
+    app: &tauri::App<tauri::test::MockRuntime>,
+    root: &Path,
+    files: [&str; N],
+) {
     tauri::async_runtime::block_on(WatcherState::disabled().deliver_changes(
-        dir.path(),
-        Paths::of([artifact]).unwrap(),
+        root,
+        Paths::of(files.map(|file| root.join(file))).unwrap(),
         app.handle(),
     ))
     .unwrap();
-
-    assert!(events.try_iter().next().is_none());
-    assert!(
-        tauri::async_runtime::block_on(
-            GraphRebuild::new(
-                trunk_lib::activity::ActivityState::default()
-                    .acquire()
-                    .unwrap(),
-                &cache,
-                &visibility
-            )
-            .reconcile_refs(key, OpenRepo::new(dir.path().to_path_buf()))
-        )
-        .unwrap()
-        .is_none()
-    );
 }
 
-#[test]
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
-fn unreadable_index_preserves_ignored_notifications_and_invalidates_the_capture() {
-    let context = common::context::TestContext::builder()
+/// A repository with an untracked file that its rules ignore.
+fn repo_with_an_ignored_artifact() -> TestContext {
+    let context = TestContext::builder()
         .with_file("tracked.txt", "tracked")
         .with_commit("initial")
         .build();
     std::fs::write(context.repo_path().join(".gitignore"), "artifacts/\n").unwrap();
     std::fs::create_dir(context.repo_path().join("artifacts")).unwrap();
-    let artifact = context.repo_path().join("artifacts/probe.txt");
-    std::fs::write(&artifact, "ignored output").unwrap();
-    assert!(
-        context
-            .repo()
-            .is_path_ignored("artifacts/probe.txt")
-            .unwrap()
-    );
+    std::fs::write(context.repo_path().join("artifacts/probe.txt"), "ignored").unwrap();
+    context
+}
+
+#[test]
+fn ignored_untracked_writes_emit_no_repository_change() {
+    let context = repo_with_an_ignored_artifact();
     let app = watcher_app();
     let events = repo_changed_events(app.handle());
-    let cache = app.state::<CommitCache>();
-    let visibility = app.state::<RefVisibilityState>();
-    let path = context.repo_path().to_path_buf();
-    let key = path.to_string_lossy().to_string();
-    tauri::async_runtime::block_on(
-        GraphRebuild::new(
-            trunk_lib::activity::ActivityState::default()
-                .acquire()
-                .unwrap(),
-            &cache,
-            &visibility,
-        )
-        .rebuild(key.clone(), move || OpenRepo::new(path).read_graph()),
-    )
-    .unwrap();
-    let index_path = context.repo().path().join("index");
-    let index_bytes = std::fs::read(&index_path).unwrap();
-    std::fs::write(&index_path, "unreadable index").unwrap();
-    assert!(
-        git2::Repository::open(context.repo_path())
-            .unwrap()
-            .index()
-            .is_err()
-    );
+    capture_graph(&app, context.repo_path());
 
-    tauri::async_runtime::block_on(WatcherState::disabled().deliver_changes(
-        context.repo_path(),
-        Paths::of([artifact]).unwrap(),
-        app.handle(),
-    ))
-    .unwrap();
+    deliver(&app, context.repo_path(), ["artifacts/probe.txt"]);
 
+    assert_eq!(events.try_iter().count(), 0);
+    assert!(!graph_was_invalidated(&app, context.repo_path()));
+}
+
+#[test]
+fn an_unreadable_index_reports_ignored_writes_and_invalidates_the_capture() {
+    let context = repo_with_an_ignored_artifact();
+    let app = watcher_app();
+    let events = repo_changed_events(app.handle());
+    capture_graph(&app, context.repo_path());
+    let index = context.repo().path().join("index");
+    let readable = std::fs::read(&index).unwrap();
+    std::fs::write(&index, "unreadable index").unwrap();
+
+    deliver(&app, context.repo_path(), ["artifacts/probe.txt"]);
+
+    std::fs::write(index, readable).unwrap();
     let emitted: RepoChanged = serde_json::from_str(&events.try_recv().unwrap()).unwrap();
     assert_eq!(emitted.paths, ["artifacts/probe.txt"]);
-    std::fs::write(index_path, index_bytes).unwrap();
-    assert!(
-        tauri::async_runtime::block_on(
-            GraphRebuild::new(
-                trunk_lib::activity::ActivityState::default()
-                    .acquire()
-                    .unwrap(),
-                &cache,
-                &visibility
-            )
-            .reconcile_refs(key, OpenRepo::new(context.repo_path().to_path_buf()))
-        )
-        .unwrap()
-        .is_some()
-    );
+    assert!(graph_was_invalidated(&app, context.repo_path()));
 }
 
 #[test]
 fn ignored_batch_preserves_tracked_paths_and_directory_notifications() {
-    let context = common::context::TestContext::builder()
+    let context = TestContext::builder()
         .with_file("artifacts/tracked.txt", "tracked")
         .with_commit("initial")
         .build();
@@ -313,22 +283,15 @@ fn ignored_batch_preserves_tracked_paths_and_directory_notifications() {
     let app = watcher_app();
     let events = repo_changed_events(app.handle());
 
-    tauri::async_runtime::block_on(
-        WatcherState::disabled().deliver_changes(
-            context.repo_path(),
-            Paths::of(
-                [
-                    "artifacts/tracked.txt",
-                    "artifacts/untracked.txt",
-                    "artifacts",
-                ]
-                .map(|path| context.repo_path().join(path)),
-            )
-            .unwrap(),
-            app.handle(),
-        ),
-    )
-    .unwrap();
+    deliver(
+        &app,
+        context.repo_path(),
+        [
+            "artifacts/tracked.txt",
+            "artifacts/untracked.txt",
+            "artifacts",
+        ],
+    );
 
     let emitted: RepoChanged = serde_json::from_str(&events.try_recv().unwrap()).unwrap();
     assert_eq!(emitted.paths, ["artifacts", "artifacts/tracked.txt"]);
@@ -336,17 +299,17 @@ fn ignored_batch_preserves_tracked_paths_and_directory_notifications() {
 
 #[test]
 fn ignored_conflict_paths_and_ignore_rules_remain_observable() {
-    let context = common::context::TestContext::builder()
+    let context = TestContext::builder()
         .with_file("artifacts/conflict.txt", "tracked")
         .with_commit("initial")
         .build();
     let repo = context.repo();
     let mut index = repo.index().unwrap();
     let mut conflicted = index
-        .get_path(std::path::Path::new("artifacts/conflict.txt"), 0)
+        .get_path(Path::new("artifacts/conflict.txt"), 0)
         .unwrap();
     index
-        .remove_path(std::path::Path::new("artifacts/conflict.txt"))
+        .remove_path(Path::new("artifacts/conflict.txt"))
         .unwrap();
     conflicted.flags |= 1 << 12;
     index.add(&conflicted).unwrap();
@@ -356,18 +319,11 @@ fn ignored_conflict_paths_and_ignore_rules_remain_observable() {
     let app = watcher_app();
     let events = repo_changed_events(app.handle());
 
-    tauri::async_runtime::block_on(
-        WatcherState::disabled().deliver_changes(
-            context.repo_path(),
-            Paths::of(
-                ["artifacts/conflict.txt", "artifacts/.gitignore"]
-                    .map(|path| context.repo_path().join(path)),
-            )
-            .unwrap(),
-            app.handle(),
-        ),
-    )
-    .unwrap();
+    deliver(
+        &app,
+        context.repo_path(),
+        ["artifacts/conflict.txt", "artifacts/.gitignore"],
+    );
 
     let emitted: RepoChanged = serde_json::from_str(&events.try_recv().unwrap()).unwrap();
     assert_eq!(
@@ -378,14 +334,14 @@ fn ignored_conflict_paths_and_ignore_rules_remain_observable() {
 
 #[test]
 fn ignored_submodule_children_still_report_parent_dirtiness() {
-    let child = common::context::TestContext::builder()
+    let child = TestContext::builder()
         .with_file("src/a.rs", "original")
         .with_commit("initial")
         .build();
-    let parent = common::context::TestContext::new_empty();
+    let parent = TestContext::new_empty();
     let repo = parent.repo();
     let mut submodule = repo
-        .submodule(child.path(), std::path::Path::new("vendor/lib"), true)
+        .submodule(child.path(), Path::new("vendor/lib"), true)
         .unwrap();
     let nested = submodule.clone(None).unwrap();
     submodule.add_finalize().unwrap();
@@ -420,12 +376,7 @@ fn ignored_submodule_children_still_report_parent_dirtiness() {
     let app = watcher_app();
     let events = repo_changed_events(app.handle());
 
-    tauri::async_runtime::block_on(WatcherState::disabled().deliver_changes(
-        parent.repo_path(),
-        Paths::of([parent.repo_path().join("vendor/lib/src/a.rs")]).unwrap(),
-        app.handle(),
-    ))
-    .unwrap();
+    deliver(&app, parent.repo_path(), ["vendor/lib/src/a.rs"]);
 
     let emitted: RepoChanged = serde_json::from_str(&events.try_recv().unwrap()).unwrap();
     assert_eq!(emitted.paths, ["vendor/lib/src/a.rs"]);
