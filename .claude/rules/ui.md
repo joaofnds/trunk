@@ -96,7 +96,9 @@ Svelte or CSS file open, so a change there is a change here.
   draws the control. A control drawn without one drifts from the app's frame,
   size and focus ring, and it is what the next session copies.
   `src/markup-classes.test.ts` fails the native elements that draw in the
-  platform's own look, its `RAW_TAGS` and every `<input>` but `hidden`, and an
+  platform's own look, the `RAW_TAGS` in
+  `src/__tests__/helpers/markup-guards/raw-controls.ts` and every `<input>` but
+  `hidden`, and an
   element whose `role` makes it a button or a tab. No check sees a link styled
   as a button or a `<dialog>`. A choice among a few actions is a `Button` that
   opens the native menu, as each rebase row's is. A caller places, sizes and

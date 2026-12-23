@@ -5,10 +5,10 @@ paths:
   - "src-tauri/git/src/blob_reader.rs"
   - "src/lib/markdown.ts"
   - "src/lib/markdown.test.ts"
-  - "src/components/diff/RenderedDiff.svelte"
-  - "src/components/diff/RenderedDiff.test.ts"
-  - "tests/app/markdown-diff.test.ts"
-  - "tests/app/markdown-diff-split.test.ts"
+  - "src/lib/diff/rendered-*.ts"
+  - "src/components/diff/Rendered*.svelte"
+  - "src/components/diff/RenderedDiff.*.test.ts"
+  - "tests/app/markdown-*.test.ts"
   - "tests/app/drivers/diff-pane.ts"
 ---
 
@@ -61,8 +61,9 @@ exactly that, because its `<h2>` tags pair as a changed run and the
 strike-through then covers every word. Where a marked pair has no marked word, or no unmarked text
 left to read the change against, the plain renders and the block wash say more.
 
-`illegible_rows` in `markdown.rs` is this rule as code, and
-`every_fixture_scenario_renders_legibly` runs it over the whole fixture corpus.
+`illegible_rows` in `src-tauri/src/commands/markdown/tests/legibility.rs` is this
+rule as code, and `every_fixture_scenario_renders_legibly` runs it over the whole
+fixture corpus.
 Neither is a runtime check: the pipeline must satisfy the rule, never consult
 it.
 
@@ -90,8 +91,9 @@ Two defect classes recurred because the lesson lived only in a commit message:
   (TRUNK-102).
 
   The word merge has no raw markdown to fall back on — rendered HTML is its only
-  input — so `Unit` carries a rev-independent `key` alongside the `text` it
-  emits, and its `Eq`/`Hash`/`Ord` compare the key. Any new code that compares
+  input — so `Unit` carries a rev-independent `shows` alongside the `text` it
+  emits, and two units are
+  equal when both `shows` and the elements around the word are. Any new code that compares
   rendered content across the two sides must answer: does this string carry a
   rev? Comparing raw rendered HTML across sides is the defect, in any code path.
 
