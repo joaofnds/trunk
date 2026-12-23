@@ -69,8 +69,7 @@ describe("a commit body longer than the panel shows", () => {
 
 	// An inner scroller here would be an inline scroll area inside the panel's
 	// own scroller: the wheel would have two places to go on one axis, and the
-	// file list would stay just as far down (TRUNK-127 is the same rule for the
-	// diff pane).
+	// file list would stay just as far down.
 	it("does not add a second vertical scroller in the detail panel", async () => {
 		await openLongCommit();
 

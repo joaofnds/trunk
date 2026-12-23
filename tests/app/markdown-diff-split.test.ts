@@ -50,10 +50,6 @@ describe("the rendered markdown diff, side by side", () => {
 		).toHaveLength(0);
 	});
 
-	// TRUNK-144.4 AC #5: the hunk fold's per-gap note appeared only in the
-	// inline view (`hunkMergedHtml`); the split columns (`hunkBeforeHtml` /
-	// `hunkAfterHtml`) had no note at all. The backend embeds the note in every
-	// folded fragment it produces, so this should fall out for both columns.
 	it("shows a fold note in both columns, one per gap", async () => {
 		const list = (third: string) =>
 			Array.from({ length: 20 }, (_, i) =>

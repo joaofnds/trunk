@@ -1,7 +1,7 @@
 <script lang="ts">
 // Only an in-flight operation disables a staging button. Staging rebuilds the
 // diff with the view options the hunk was rendered under, so it finds the hunk
-// the view showed, even with whitespace ignored (TRUNK-73).
+// the view showed, even with whitespace ignored.
 import type { PanelDiffKind } from "../../lib/comment-matching.js";
 import type { HunkCommands, HunkPart } from "../../lib/hunk-commands.js";
 import type {

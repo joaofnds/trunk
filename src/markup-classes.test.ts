@@ -944,8 +944,8 @@ function textareasOnLabelLeading(source: string): string[] {
 
 /** What makes WebKit paint an element through a layer of its own. Inside an
  *  svg `foreignObject` at a page zoom other than 1, that layer lands at its
- *  unzoomed size and place, off the element's box, and is never erased
- *  (TRUNK-421). Each entry was seen doing it in WKWebView except `mask`,
+ *  unzoomed size and place, off the element's box, and is never erased.
+ *  Each entry was seen doing it in WKWebView except `mask`,
  *  `contain` other than `paint`, and `animation`, which are here for what they
  *  set. An overflow clip, a shadow, a `z-index` alone, an alpha colour, and
  *  opacity on the svg or on a `<g>` around the `foreignObject` paint in place.
@@ -1937,7 +1937,7 @@ describe("markup classes", () => {
 	);
 
 	it.each(components)(
-		"%s draws nothing inside a foreignObject that WebKit paints in a layer of its own, which a page zoom moves off its box (TRUNK-421)",
+		"%s draws nothing inside a foreignObject that WebKit paints in a layer of its own, which a page zoom moves off its box",
 		(file) => {
 			expect(layeredInForeignObjects(join(root, file))).toEqual([]);
 		},

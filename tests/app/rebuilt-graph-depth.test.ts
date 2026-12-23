@@ -3,11 +3,9 @@ import type { GraphResponse } from "../../src/lib/command-replies.js";
 import { HostClient, type SpecStep } from "./harness/host-client.js";
 
 /**
- * The graph replaces its whole commit list with what a rebuild returns. Both
- * rebuild commands used to return the first page alone, so a user who had paged
- * past it lost every page below on a toggle, a commit, a checkout, or the
- * watcher firing. The visible symptom was the author column re-fitting to page
- * one and every row's message re-truncating (TRUNK-133).
+ * The graph replaces its whole commit list with what a rebuild returns, so a
+ * rebuild that returned the first page alone would lose every page below it on a
+ * toggle, a commit, a checkout, or the watcher firing.
  *
  * These drive the real backend over a repository deeper than two pages. One host
  * serves all three: spawning it costs more than the assertions do, and only the

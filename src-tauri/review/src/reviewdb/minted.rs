@@ -2,7 +2,7 @@
 //!
 //! A snapshot is what Trunk minted, not what a commit claims to be: git lets
 //! any commit carry the author a snapshot carries, so a fetched commit can look
-//! exactly like one (TRUNK-193). The mint path records each snapshot here in the
+//! exactly like one. The mint path records each snapshot here in the
 //! transaction that stores its oid, and nothing else writes the record but the
 //! v9 migration, which copied in the pointers the mint path had written before.
 //! In particular `pins::reconcile` must not: it adopts any ref under the

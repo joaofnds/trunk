@@ -55,7 +55,7 @@ const GRAPH_REPOSITORIES = [
 ];
 
 /** Narrower than the six lanes of 09-column-saturation, wide enough that its
- *  rails still draw: the state whose rails TRUNK-255 erased. */
+ *  rails still draw. */
 const OVERFLOWING_GRAPH_COLUMN = 56;
 
 /** Far enough that lanes sit past both edges of the overflowing column. */

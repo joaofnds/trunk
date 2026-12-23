@@ -1283,7 +1283,7 @@ fn a_file_of_a_commit_that_does_not_exist_is_refused() {
     );
 }
 
-// -- compare tests (TRUNK-1) --
+// -- compare tests --
 // A compare is a plain two-tree diff between a Base and a Target commit; no
 // ancestry is required, unlike a review range. Direction is Base → Target.
 
@@ -1473,7 +1473,7 @@ fn compare_stat_totals_the_two_tree_diff() {
     assert_eq!(stat.deletions, 1);
 }
 
-// -- rename detection (TRUNK-82) --
+// -- rename detection --
 
 /// The fixture shape from doc-44's "ts: rename a file and edit one line":
 /// a file moved to a new path with one line changed. Git reports it as one

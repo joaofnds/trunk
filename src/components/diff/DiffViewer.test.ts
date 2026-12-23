@@ -129,7 +129,7 @@ beforeEach(() => {
 // scrollIntoView and scroll chaining move it, and WebKit hands it a phantom
 // scroll range the size of the rendered pane's content, so a reader who
 // reaches the end of the rendered markdown pane then drags the whole pane up
-// out of the window behind a second scrollbar (TRUNK-127). `clip` is the one
+// out of the window behind a second scrollbar. `clip` is the one
 // value with nothing to scroll.
 describe("DiffViewer's wrapper", () => {
 	it("is clipped, never a scroll container, around the rendered markdown view", () => {
@@ -227,9 +227,8 @@ describe("DiffViewer's wrapper", () => {
 	});
 });
 
-// A write anywhere under the repo refetches the open diff, and the placeholder
-// branch used to sit ahead of the content branches, so the valid diff it was
-// refreshing left the DOM for the length of the fetch (TRUNK-232).
+// A write anywhere under the repo refetches the open diff, and the diff on
+// screen stays valid for the length of the fetch.
 describe("DiffViewer while a diff is loading", () => {
 	// The hunk view virtualizes its rows off the viewport's measured height,
 	// which jsdom reports as zero, so the content needs a box to render into.

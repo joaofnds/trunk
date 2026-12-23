@@ -78,7 +78,7 @@ pub(super) fn illegible_rows(rows: &[DiffRow]) -> Vec<(usize, String)> {
         // that reads the same on both sides. With nothing visible on either,
         // the claim is vacuous and the row shows the reader nothing — the same
         // reasoning the `pair_differs` arm above already applies to a blank
-        // side (TRUNK-132).
+        // side.
         let identical_and_visible = *renders_identically && !shows_nothing(after_html);
 
         // A column with no markup at all is that side of the row missing from

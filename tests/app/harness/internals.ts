@@ -160,7 +160,7 @@ export class TauriInternals {
 	 * counted until the turn its answer was read in has ended, because the
 	 * application acts on an answer some microtasks after it is read, and a zero
 	 * read in between says the application is idle while it is about to send
-	 * its next command (TRUNK-549).
+	 * its next command.
 	 */
 	get pendingInvokes(): number {
 		return this.inFlight;
@@ -311,8 +311,7 @@ export class TauriInternals {
 	 * issued while the application mounts is still in flight when the driver's
 	 * readiness wait — a commit row on screen — is already satisfied. The real
 	 * watcher emits `repo-changed` again and again and never notices; a test emits
-	 * once, and the listener that missed it never hears about the change at all
-	 * (TRUNK-45).
+	 * once, and the listener that missed it never hears about the change at all.
 	 */
 	async registrationsSettled(): Promise<void> {
 		while (this.registering.size > 0) {

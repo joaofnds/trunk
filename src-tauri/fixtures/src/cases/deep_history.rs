@@ -24,7 +24,7 @@ const QA: Identity = Identity {
 /// A name far wider than `Trunk QA`, on commits that sit below the first page. The
 /// author column auto-fits to the widest name loaded, so this one sets the column's
 /// width only once the user has paged down to it -- which is what makes a rebuild
-/// that drops those pages visible as the column snapping narrow (TRUNK-133).
+/// that drops those pages visible as the column snapping narrow.
 const WIDE: Identity = Identity {
     name: "Wilhelmina Wollstonecraft-Fairweather",
     email: "wilhelmina@example.invalid",

@@ -3,11 +3,9 @@ import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 
 /**
- * The graph pages history in as the user scrolls, and it used to stop after two
- * pages and never resume however far they scrolled on. The load-more effect had
- * gone dead: its guard returned on the re-entrancy latch before reading any
- * reactive state, so Svelte recorded no dependencies for that run and nothing
- * could ever invalidate it again (TRUNK-148).
+ * The graph pages history in as the user scrolls. An effect whose guard returns
+ * before it reads any reactive state records no dependencies, so nothing can ever
+ * run it again and the paging stops for good.
  *
  * Only the assembled application reproduces it. Under a component test the page
  * resolves before the list appends, so the effect never enters with the latch

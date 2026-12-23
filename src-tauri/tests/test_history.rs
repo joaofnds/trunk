@@ -462,7 +462,7 @@ fn results_in_graph_order() {
     }
 }
 
-/// TRUNK-129: a visibility change re-lays out the cached capture and never opens the
+/// A visibility change re-lays out the cached capture and never opens the
 /// repository, which is what keeps a sidebar toggle at a few milliseconds.
 #[test]
 fn a_visibility_change_re_lays_out_the_cached_graph_without_the_repository() {

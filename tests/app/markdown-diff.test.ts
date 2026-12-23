@@ -71,8 +71,7 @@ const RENAMED_MARKDOWN: RepoSpec = {
 /** Three commits: A renames nothing, B renames doc.md to new.md, C edits
  *  new.md. Comparing base A to target C pairs the rename across the whole
  *  range; the before side must read at A, where doc.md still holds its
- *  original content, not at C's parent B, where doc.md is already gone
- *  (TRUNK-163). */
+ *  original content, not at C's parent B, where doc.md is already gone. */
 const RENAMED_THEN_EDITED_ACROSS_COMPARE: RepoSpec = {
 	steps: [
 		{
@@ -190,9 +189,8 @@ describe("the rendered markdown diff", () => {
 		).toBe(0);
 	});
 
-	// TRUNK-93, the reported defect: a rules document whose body is one long
-	// list showed every item in hunk mode when a single item had changed. The
-	// pane opens in hunk mode, so this is the default reading of such a file.
+	// The pane opens in hunk mode, so this is the default reading of a rules
+	// document whose body is one long list.
 	it("hides a long list's unchanged items in hunk mode, and shows them all in full mode", async () => {
 		const list = (third: string) =>
 			Array.from({ length: 20 }, (_, i) =>
@@ -233,7 +231,7 @@ describe("the rendered markdown diff", () => {
 			"item 13",
 		]);
 		// Two gaps — items 0-6 above the window, items 14-19 below it — so two
-		// notes rather than one summary count (TRUNK-144.4).
+		// notes rather than one summary count.
 		expect(app.diffPane.renderedFoldNotes()).toEqual([
 			"7 items hidden",
 			"6 items hidden",
@@ -310,7 +308,7 @@ describe("the rendered markdown diff", () => {
 	// A markup-only edit inside one list item: the leaf signature is visible
 	// text, so every leaf compares equal. The item that changed must still be
 	// tinted, or the reader sees a plain list indistinguishable from an
-	// unchanged one (TRUNK-101), and the fold must keep that item — hiding all
+	// unchanged one, and the fold must keep that item — hiding all
 	// three once left an empty list.
 	it("tints the one item of a list whose only edit is markup", async () => {
 		const doc = (emphasis: string) =>
@@ -364,9 +362,6 @@ describe("the rendered markdown diff", () => {
 		expect(full[2]).toContain("the stored baseline");
 	});
 
-	// A list inside a blockquote had no leaves, so it never folded: a long
-	// quoted list rendered whole while the identical unquoted one folded to a
-	// few items (TRUNK-103). The quote must fold and keep the changed item.
 	it("folds a long list inside a blockquote", async () => {
 		const doc = (ninth: string) =>
 			Array.from({ length: 20 }, (_, i) =>
@@ -408,8 +403,8 @@ describe("the rendered markdown diff", () => {
 		expect(full[9]).toContain("NINE");
 	});
 
-	// A table is the other container kind, and its rows are leaves too
-	// (TRUNK-144.4 AC #5): the note's cell must carry a colspan that reaches
+	// A table is the other container kind, and its rows are leaves too:
+	// the note's cell must carry a colspan that reaches
 	// every column, so it draws as a seam across the row rather than a label
 	// stranded in the row's first cell with empty cells beside it.
 	it("spans a table row with the fold note", async () => {
@@ -522,9 +517,8 @@ describe("the rendered markdown diff", () => {
 		expect(app.diffPane.renderedAdded()).toEqual([]);
 	});
 
-	// TRUNK-162: a renamed and edited file rendered as one all-green document,
-	// because the before side was read under the new name, where nothing
-	// existed at the parent.
+	// The before side is read under the old name, since nothing exists under the
+	// new one at the parent.
 	it("shows a renamed file's edit against its old content, not as all added", async () => {
 		const app = await setup({ repo: RENAMED_MARKDOWN });
 		await app.repo.open();
@@ -544,10 +538,8 @@ describe("the rendered markdown diff", () => {
 		expect(app.diffPane.renderedAdded()).toEqual([]);
 	});
 
-	// TRUNK-163: comparing base A to target C, where the rename happened at B in
-	// between, read the before side at C's parent (B) instead of the compare
-	// base (A). At B the old path is already gone, so every block rendered
-	// added.
+	// The rename happened at B, between base A and target C, so C's parent no
+	// longer holds the old path and only the compare base does.
 	it("shows a compared file's untouched content unchanged across a rename earlier in the range", async () => {
 		const app = await setup({ repo: RENAMED_THEN_EDITED_ACROSS_COMPARE });
 		await app.repo.open();

@@ -823,10 +823,10 @@ describe("RenderedDiff", () => {
 		return rows;
 	}
 
-	// TRUNK-93: a container block (list/table) whose leaves are mostly unchanged
+	// A container block (list/table) whose leaves are mostly unchanged
 	// must not render whole in hunk mode. The backend ships the folded copy,
-	// with a `rendered-fold-note` marker element spliced in at the gap
-	// (TRUNK-144.4); the frontend picks the folded copy only in hunk mode and
+	// with a `rendered-fold-note` marker element spliced in at the gap;
+	// the frontend picks the folded copy only in hunk mode and
 	// renders that note as part of the fragment, unchanged.
 	const foldedRow: DiffRow = {
 		kind: "changed",
@@ -1380,7 +1380,7 @@ describe("RenderedDiff", () => {
 			flushSync();
 
 			// Emptying the pane here collapses its scroller, and a scroller with
-			// no content is clamped to the top (TRUNK-127).
+			// no content is clamped to the top.
 			expect(screen.getByText("alpha")).toBeTruthy();
 		} finally {
 			await unmount(app);

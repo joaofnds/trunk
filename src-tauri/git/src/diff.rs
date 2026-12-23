@@ -61,7 +61,7 @@ pub fn head_tree(repo: &git2::Repository) -> Result<Option<git2::Tree<'_>>, Trun
 ///
 /// The indent heuristic matches git CLI's default hunk boundaries; staging
 /// builds from the same base, and receives the same `DiffRequestOptions` the
-/// view was rendered with, so it finds the hunk the view showed (TRUNK-73).
+/// view was rendered with, so it finds the hunk the view showed.
 #[must_use]
 pub fn new_diff_options() -> git2::DiffOptions {
     let mut opts = git2::DiffOptions::new();
@@ -162,8 +162,7 @@ pub(crate) fn view_options(view: &DiffRequestOptions) -> git2::DiffOptions {
 /// entirely, and a wide context merges neighbouring hunks into one. A staging
 /// gesture finds the hunk the user saw by its lines, so it only finds it in a
 /// diff built with the same options, which is why every staging path takes the
-/// view's options and comes through here rather than diffing with the defaults
-/// (TRUNK-73).
+/// view's options and comes through here rather than diffing with the defaults.
 fn apply_request_options(opts: &mut git2::DiffOptions, req: &DiffRequestOptions) {
     let context = if req.show_full_file {
         100_000 // practical cap for full-file view

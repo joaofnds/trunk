@@ -1,17 +1,6 @@
 {
 	"module-mocks": {},
-	"comment-citations": {
-		"src-tauri/fixtures/src/cases/deep_history.rs": 1,
-		"src-tauri/fixtures/src/cases/snapshot_impostor.rs": 1,
-		"src-tauri/fixtures/src/cases/staging_ignore_ws.rs": 1,
-		"src-tauri/git/src/diff.rs": 2,
-		"src-tauri/review/src/reviewdb/events.rs": 4,
-		"src-tauri/review/src/reviewdb/minted.rs": 1,
-		"src-tauri/review/src/reviewdb/pins.rs": 1,
-		"src/components/diff/DiffViewer.svelte": 3,
-		"src/components/diff/HunkActions.svelte": 1,
-		"src/lib/compare-select.ts": 1
-	},
+	"comment-citations": {},
 	"clock-reads": {
 		"src-tauri/review/src/reviewdb.rs": 1,
 		"src-tauri/review/src/reviewdb/poll.rs": 1,

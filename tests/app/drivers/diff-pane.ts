@@ -214,7 +214,7 @@ export class DiffPaneDriver {
 	 *  vertical scroll container, outermost last. A diff view must have exactly
 	 *  one above its content: two give the wheel two places to go on one axis,
 	 *  and the inner one, once at its end, chains into the outer and slides the
-	 *  pane out of the window (TRUNK-127). An element that sets only
+	 *  pane out of the window. An element that sets only
 	 *  `overflow-x` is a vertical scroll container too in a real engine, but
 	 *  jsdom does not apply that rule, so this reads only declared vertical
 	 *  overflow. */

@@ -97,16 +97,15 @@ const SHUTDOWN_GRACE_MS = 5_000;
 /**
  * A healthy round trip takes milliseconds and a default wait expires at 5 s, so
  * a host still silent at 4 s is sampled while it is stuck. A hook timeout never
- * reaches the wait's diagnostics, and this is the only record it leaves
- * (TRUNK-413).
+ * reaches the wait's diagnostics, and this is the only record it leaves.
  */
 const SAMPLE_STALLED_HOST_AFTER_MS = 4_000;
 
 /**
  * Starves a chosen host command, so a wait that only fails on a loaded machine
  * can be made to fail on demand. Seeing a test fail for the reason claimed is
- * the only thing that makes a fix for it trustworthy (TRUNK-62), and these three
- * waits could previously be reproduced only by loading the whole machine.
+ * the only thing that makes a fix for it trustworthy, without loading the whole
+ * machine.
  *
  * `TRUNK_HOST_STALL_MS` sets the delay; `TRUNK_HOST_STALL_CMD` narrows it to the
  * commands whose name contains that substring, defaulting to all of them. Both
@@ -191,12 +190,11 @@ export class HostClient {
 	/**
 	 * What the host was still owed at this instant, and what it printed.
 	 *
-	 * A wait that expires can otherwise say only that the DOM never changed,
-	 * which is why TRUNK-62 sat parked: nobody had ever seen *why* a round trip
-	 * failed to return. An outstanding command with an age says the host is slow
-	 * or stuck; nothing outstanding says the host answered and the frontend did
-	 * not act on it. Those want different fixes, and this is what tells them
-	 * apart. Never throws, because it runs on a path that is already failing.
+	 * A wait that expires can otherwise say only that the DOM never changed. An
+	 * outstanding command with an age says the host is slow or stuck; nothing
+	 * outstanding says the host answered and the frontend did not act on it.
+	 * Those want different fixes, and this is what tells them apart. Never
+	 * throws, because it runs on a path that is already failing.
 	 */
 	describeOutstanding(): string {
 		const now = Date.now();
@@ -600,7 +598,7 @@ export class HostClient {
 			// The log is all CI keeps of a run, so what the host is waiting on goes
 			// there, and only the stacks stay in the file.
 			process.stderr.write(
-				`app host ${pid} has not answered ${waitingOn} in ${SAMPLE_STALLED_HOST_AFTER_MS}ms; ${started}\nsampling it into ${path} (TRUNK-413, TRUNK-500)\n`,
+				`app host ${pid} has not answered ${waitingOn} in ${SAMPLE_STALLED_HOST_AFTER_MS}ms; ${started}\nsampling it into ${path}\n`,
 			);
 			execFile("sample", [String(pid), "1", "-file", path], () => {
 				try {
@@ -667,7 +665,7 @@ export class HostClient {
 		// so a slow test's time divides into the host's part and the page's.
 		if (took >= SAMPLE_STALLED_HOST_AFTER_MS) {
 			process.stderr.write(
-				`app host ${this.child.pid} answered request #${message.id} ${waiter.label} after ${took}ms (TRUNK-500)\n`,
+				`app host ${this.child.pid} answered request #${message.id} ${waiter.label} after ${took}ms\n`,
 			);
 		}
 

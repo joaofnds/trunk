@@ -235,7 +235,7 @@ export async function mountScrolledGraph(
 		// this module is a render golden and needs it, so returning to jsdom's
 		// zeros here would break the next golden rather than isolate this test.
 		// `replace: true` swaps this call's own frame back to the tall box instead
-		// of pushing a new one nothing would ever pop (TRUNK-52).
+		// of pushing a new one nothing would ever pop.
 		unmount: () => {
 			unmount();
 			stubVirtualListLayout({

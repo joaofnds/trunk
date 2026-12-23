@@ -29,7 +29,7 @@ describe("the layout stub", () => {
 	 * a layout-stub consumer of its own used to strip that on its own teardown,
 	 * collapsing the viewport to 0. The goldens then truncate to 22 rows and go
 	 * red for a reason that is not a defect in the graph — which the commit-graph
-	 * rules say to treat as one (TRUNK-52).
+	 * rules say to treat as one.
 	 */
 	/**
 	 * Several suites call `stubLayout` again mid-test to widen the box, with a

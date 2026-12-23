@@ -42,7 +42,7 @@ function offences(pattern: RegExp, allowed: (value: string) => boolean) {
  *  `--control-h` is in: a full-size control sits in a bar and shares its edge,
  *  and this is what caught the toolbar's button group. The other control
  *  heights are deliberately out: a bordered chip loses the same pixel, but the
- *  ~11 sites belong with the button-recipe extraction (TRUNK-50), not here.
+ *  ~11 sites belong with the button recipe, not here.
  *
  *  Derived by shape rather than by name. An earlier version matched a closed
  *  list of four spellings, so a token whose name was not already in the pattern

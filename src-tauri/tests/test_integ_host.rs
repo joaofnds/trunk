@@ -386,7 +386,7 @@ fn search_rejects_the_revision_from_before_a_branch_was_hidden() {
     assert_eq!(search(&replacement["revision"]), Ok(json!([])));
 }
 
-/// The compare surface end to end over IPC (TRUNK-1): camelCase args map onto
+/// The compare surface end to end over IPC: camelCase args map onto
 /// the commands, the file listing crosses divergent branches with no ancestry,
 /// and the single-file diff carries hunks in Base → Target direction.
 #[test]

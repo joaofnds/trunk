@@ -14,7 +14,7 @@
  * collapsed `graph-render.ts`'s 4000px viewport — it installs at module load and
  * has no teardown to reinstall from — and every render golden after that point
  * truncated to 22 rows and went red for a reason that was not a defect in the
- * graph (TRUNK-52).
+ * graph.
  */
 
 export interface LayoutBox {
@@ -32,7 +32,7 @@ export interface LayoutStubOptions extends Partial<LayoutBox> {
 	/** Change the box this caller already installed, instead of taking a frame of
 	 *  its own. For a suite that re-stubs mid-test and restores exactly once; a
 	 *  new frame there would never be popped. Leave it off when stubbing on behalf
-	 *  of someone else, so that restoring uncovers their box (TRUNK-52). */
+	 *  of someone else, so that restoring uncovers their box. */
 	replace?: boolean;
 }
 
@@ -63,8 +63,8 @@ export function stubLayout(options: LayoutStubOptions = {}): void {
 	// `replace` is one caller changing its own box: several suites re-stub mid-test
 	// to widen it and restore exactly once, and pushing a frame for those would
 	// leave frames nothing ever pops. Everything else takes a frame of its own, so
-	// that restoring uncovers whatever was underneath rather than stripping it
-	// (TRUNK-52). Defaulting the other way would make the dangerous case the quiet
+	// that restoring uncovers whatever was underneath rather than stripping it.
+	// Defaulting the other way would make the dangerous case the quiet
 	// one.
 	if (options.replace && frames.length > 0) frames[frames.length - 1] = frame;
 	else frames.push(frame);

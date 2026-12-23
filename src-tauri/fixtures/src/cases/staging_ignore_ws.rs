@@ -1,5 +1,5 @@
-//! Case 03: staging must act on the hunks the view shows, not the ones it hid
-//! (TRUNK-73). One repository per gesture, each with a whitespace-only change ahead of
+//! Case 03: staging must act on the hunks the view shows, not the ones it hid.
+//! One repository per gesture, each with a whitespace-only change ahead of
 //! two real edits.
 
 use std::fmt::Write as _;

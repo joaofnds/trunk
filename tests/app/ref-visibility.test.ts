@@ -82,7 +82,7 @@ describe("ref visibility", () => {
 		expect(app.repo.refPills()).toContain("topic");
 	});
 
-	// TRUNK-129: the toggle command already returns the re-laid-out first page, so the
+	// The toggle command already returns the re-laid-out first page, so the
 	// graph takes it from there. A second walk, or a refs or stash re-list, is the latency
 	// the user saw as a toggle that had not taken.
 	it("re-lays out the graph from the toggle's own response, without walking again", async () => {
@@ -252,7 +252,7 @@ describe("ref visibility", () => {
 		expect(app.branches.isHidden("topic")).toBe(true);
 	});
 
-	// TRUNK-128: BranchSidebar's stored-visibility read and CommitGraph's first page
+	// BranchSidebar's stored-visibility read and CommitGraph's first page
 	// load are independent sibling mount effects with no ordering between them.
 	// open_repo always builds its first graph against an empty backend visibility
 	// (nothing is stored there for a path the backend has not seen before), so a

@@ -213,7 +213,7 @@ describe("buildGraphData", () => {
 		it("parent beyond the loaded page: the lane continues to the last loaded row", () => {
 			// A's parent is real but sits on a later page. Dropping the connection
 			// renders A as a dot with nothing leaving it, which reads as a commit
-			// disconnected from all history (TRUNK-87). The lane runs to the bottom
+			// disconnected from all history. The lane runs to the bottom
 			// of what is loaded instead, and reaches the parent once its page loads.
 			const commits = [
 				makeCommit({

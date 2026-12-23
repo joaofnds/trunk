@@ -721,7 +721,7 @@ describe("Toolbar remote failure feedback", () => {
 });
 
 describe("Toolbar stash", () => {
-	// TRUNK-231: with nothing staged the backend names staging as the next step. A bare
+	// With nothing staged the backend names staging as the next step. A bare
 	// "Failed to create stash" tells the user nothing they can act on.
 	it("shows the backend's stage-first message when nothing is staged", async () => {
 		host.refuses("stash_save", {
@@ -1352,7 +1352,7 @@ describe("Toolbar branch creation", () => {
 		);
 	});
 
-	// TRUNK-277: a refused creation writes nothing, so a success toast would be a lie.
+	// A refused creation writes nothing, so a success toast would be a lie.
 	it("shows the conflict message when uncommitted changes conflict", async () => {
 		host.refuses("create_branch", {
 			code: "dirty_workdir",

@@ -2084,13 +2084,13 @@ fn staging_many_keeps_a_symlink_that_now_dangles_in_the_index() {
     );
 }
 
-// -- staged renames (TRUNK-82) --
+// -- staged renames --
 
 /// A rename staged in the index, with one line of the file also changed. The
 /// staged view pairs the two sides into a single renamed entry carrying one
 /// hunk, so every staging gesture must act on that same pairing: a diff rebuilt
 /// without rename detection sees a whole-file add instead, and its hunk 0 is the
-/// entire file rather than the line the user clicked (TRUNK-73's failure mode).
+/// entire file rather than the line the user clicked.
 fn staged_rename_with_one_edit() -> TestContext {
     staged_rename_with_one_edit_beside("util.ts", "math-util.ts", &[])
 }
@@ -2357,7 +2357,7 @@ fn staged_rename_with_a_further_unstaged_edit_shows_the_current_path() {
     );
 }
 
-// -- staging under the view's options (TRUNK-73) --
+// -- staging under the view's options --
 
 /// A file whose first change is whitespace-only, followed by two real edits.
 ///
@@ -3030,7 +3030,7 @@ fn unstage_hunk_unstages_the_shown_hunk_after_the_index_changed_above_it() {
     assert_eq!(ctx.staged_content("two.txt"), joined(&expected));
 }
 
-// -- patches git can read back exactly (TRUNK-458 review) --
+// -- patches git can read back exactly --
 //
 // Every hunk and line action rebuilds a patch as text and has libgit2 parse it back.
 // Whatever the text fails to say, a path's spelling, a byte, a mode, that a file is

@@ -1,6 +1,6 @@
 //! Nothing in the operator's global git configuration reaches a fixture. libgit2 locates
 //! its global and XDG config files through HOME and reads neither `GIT_CONFIG_GLOBAL` nor
-//! `GIT_CONFIG_SYSTEM` on this crate's open path (TRUNK-109); the binary blanks the search
+//! `GIT_CONFIG_SYSTEM` on this crate's open path; the binary blanks the search
 //! paths before opening any repository, and this test is what proves it for the global and
 //! XDG levels. The system level (/etc/gitconfig) cannot be planted from a test and is
 //! covered only by the oracle comparison on a machine that has one.

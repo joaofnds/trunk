@@ -79,7 +79,7 @@ function fileOf(rows: string[]): string {
 /** Trailing spaces on one line, real edits on two others. Ignoring whitespace
  *  hides the first, so the hunk the user clicks as "the first one" is the
  *  second hunk of a diff built without the option — the mismatch that let
- *  staging write lines the view never showed (TRUNK-73). */
+ *  staging write lines the view never showed. */
 const WS_COMMITTED = fileOf(NUMBERED);
 const WS_WORKING = fileOf(
 	NUMBERED.with(1, "line 2   ")

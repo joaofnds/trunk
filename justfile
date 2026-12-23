@@ -312,7 +312,7 @@ command-types:
 
 # Run Rust tests (nextest, pinned in mise.toml). nextest runs every test
 # binary in parallel where `cargo test` runs them serially — measured 7.2s
-# against 17s on the same suites (TRUNK-67).
+# against 17s on the same suites.
 #
 # No `--doc` line: there are no runnable doctests, and the rustdoc pass alone
 # takes about 8s. `test_doctest_guard.rs` fails if that stops being true.

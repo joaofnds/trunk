@@ -4,7 +4,7 @@
 //! A snapshot pin may only be reclaimed when the store can prove the snapshot
 //! is finished with. Observing that nothing anchors to it is not that proof: a
 //! comment is submitted as two separate calls, so a snapshot minted for a
-//! submit still in flight looks exactly like an abandoned one (TRUNK-61).
+//! submit still in flight looks exactly like an abandoned one.
 //!
 //! What distinguishes them is whether a thread has anchored since the oid was
 //! last handed out. `mark_minted` records the snapshot before its oid reaches

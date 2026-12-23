@@ -173,11 +173,9 @@ describe("BranchSection visibility toggle target size", () => {
 	});
 });
 
-// TRUNK-187: the trailing eyes did not line up in a column. Section headers sat 12px
-// from the sidebar edge, branch rows 16px, the remote sub-header 8px, and a header
-// carrying a create button pushed its eye a further ~20px left. jsdom lays nothing
-// out, so these pin the declared geometry that produces one column: the shared 16px
-// edge, and a slot that reserves the create button's width when there is none.
+// jsdom lays nothing out, so these pin the declared geometry that puts the
+// trailing eyes in one column: the shared 16px edge, and a slot that reserves the
+// create button's width when there is none.
 describe("BranchSection trailing controls", () => {
 	const props = {
 		label: "Branches",

@@ -677,9 +677,8 @@ describe("CommitDetail", () => {
 		).toHaveClass("select-text");
 	});
 
-	// A long body used to push the file list arbitrarily far down the panel's one
-	// scroller, so the files a reader opened the commit for sat below the fold
-	// (TRUNK-140).
+	// The files are what a reader opens a commit for, and the panel has one
+	// scroller, so a long body would push them below the fold.
 	describe("long commit bodies", () => {
 		const longBody = Array.from(
 			{ length: BODY_CLAMP_LINES + 5 },

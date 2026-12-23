@@ -587,8 +587,8 @@ fn tip_with_local_and_remote_main() -> GraphSource {
 }
 
 /// A visibility change re-lays out the capture the graph was built from, so a sidebar toggle
-/// never reads the repository again (TRUNK-129), and the snapshot carries the visibility it
-/// was laid out under, so the two cannot disagree (TRUNK-120).
+/// never reads the repository again, and the snapshot carries the visibility it
+/// was laid out under, so the two cannot disagree.
 #[test]
 fn a_snapshot_re_laid_out_under_a_visibility_equals_a_fresh_layout_under_it() {
     let source = tip_with_local_and_remote_main();

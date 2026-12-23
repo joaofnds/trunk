@@ -212,7 +212,7 @@ check("chooser Take Current", "var(--color-merge-current)", "var(--color-surface
 check("chooser Take Both", "var(--color-text)", "var(--color-surface-raised)");
 check("chooser Take Incoming", "var(--color-merge-incoming)", "var(--color-surface-raised)", { layers: ["var(--color-merge-incoming-bg)"] });
 
-section("Rendered markdown marks (TRUNK-166): primary text on a mark sitting alone on the page");
+section("Rendered markdown marks: primary text on a mark sitting alone on the page");
 for (const [origin, word, rule] of [
 	["add", "var(--color-md-word-add-bg)", "var(--ok)"],
 	["del", "var(--color-md-word-delete-bg)", "var(--err)"],
@@ -282,13 +282,13 @@ const THREAD_TONES = [
 	["stale", "var(--color-thread-stale)"],
 ];
 
-section("State-aware review count pills and filter control (TRUNK-155)");
+section("State-aware review count pills and filter control");
 for (const [state, color] of THREAD_TONES) {
 	check(`${state} pill`, "var(--accent-fg)", color);
 }
 check("review filter selector", "var(--color-text)", "var(--color-surface)");
 
-section("Review state pills and thread attribution (TRUNK-334)");
+section("Review state pills and thread attribution");
 for (const [state, color] of THREAD_TONES.filter(([state]) => state !== "dismissed")) {
 	check(`${state} pill label on a card`, color, "var(--color-comment-card-bg)", { layers: [t(color, 12)] });
 	check(`${state} pill label on the panel`, color, "var(--color-surface)", { layers: [t(color, 12)] });
@@ -353,7 +353,7 @@ for (const [label, base, layers] of [
 	check(`commit reference focus ring on ${label}`, commitReferenceFocus, base, { layers, target: 3 });
 }
 
-section("Unread marker and count (TRUNK-156)");
+section("Unread marker and count");
 check("unread label on a card header", "var(--color-accent-strong)", "var(--color-comment-card-header-bg)");
 check("unread label on a settled card header", "var(--color-accent-strong)", "var(--color-comment-card-bg)");
 check("unread count in the panel header", "var(--color-accent-strong)", "var(--color-surface)");

@@ -66,7 +66,7 @@ interface Props {
 	loading: boolean;
 	/** The payload on screen answers a different content mode than the one asked
 	 *  for. Unlike `loading`, it means what is mounted is the wrong shape, so it
-	 *  comes down for the placeholder rather than staying up (TRUNK-232). */
+	 *  comes down for the placeholder rather than staying up. */
 	payloadStale?: boolean;
 	/** The window has come to speak of another commit than the one this pane
 	 *  shows, so whatever is mounted comes down for the placeholder: a rendered
@@ -182,7 +182,7 @@ export function nav(): DiffNav | null {
 // only this list knows. Until it holds the selected path the pairing is unknown
 // rather than absent: selection and the list land on separate clocks in the
 // staging path, and fetching on the gap renders a staged rename as all added
-// before the correcting fetch arrives (TRUNK-162).
+// before the correcting fetch arrives.
 const selectedFileDiff = $derived(
 	fileDiffs.find((f) => f.path === selectedPath),
 );
@@ -314,7 +314,7 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 	     reader who reaches the end of the inner one drags it up out of the window.
 	     `clip`, not `hidden`: a hidden overflow is still a scroll container that
 	     scrollIntoView and scroll chaining can move, and WebKit hands it a phantom
-	     scroll range the size of the rendered pane's content (TRUNK-127). -->
+	     scroll range the size of the rendered pane's content. -->
 	<div
 		class="flex-1 overflow-clip min-h-0 relative @container overscroll-x-none"
 	>

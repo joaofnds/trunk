@@ -7,8 +7,7 @@
  * from. A stub that answers one number for every element conflates them.
  * At 4000 for both, the list measured a 4000px row, one row filled the viewport,
  * and the visible range stayed pinned at 0 whatever viewport height it was given —
- * which is why no test in this repository could exercise a scrolled graph, and why
- * TRUNK-87 shipped two features that never rendered past all 121 render goldens.
+ * so no test could exercise a scrolled graph.
  *
  * So measure by role instead. The viewport gets the height the test asked for, a
  * row gets the real row height, and the list's own arithmetic decides the rest.
@@ -57,7 +56,7 @@ export function stubVirtualListLayout(
 	installReportingResizeObserver();
 	// Takes a frame of its own: this installs on behalf of a suite that may already
 	// be stubbing for itself, and `restoreVirtualListLayout()` must uncover what it
-	// found rather than strip it (TRUNK-52).
+	// found rather than strip it.
 	stubLayout({
 		width,
 		height: viewportHeight,

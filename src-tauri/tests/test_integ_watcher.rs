@@ -111,7 +111,7 @@ fn watcher_names_the_repository_for_rapid_nested_writes() {
 }
 
 /// The event carries what changed, so a subscriber showing one file can tell a
-/// write to it from a write to anything else under the repository (TRUNK-232).
+/// write to it from a write to anything else under the repository.
 #[test]
 fn watcher_names_the_written_file_relative_to_the_repository() {
     let app = watcher_app();

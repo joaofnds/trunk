@@ -1451,7 +1451,7 @@ fn a_newline_in_a_file_path_cannot_forge_an_index_line() {
     );
 }
 
-/// The index line's `: ` separator is not reserved (TRUNK-58): a file path
+/// The index line's `: ` separator is not reserved: a file path
 /// containing it prints more fields than the format promises. This is a
 /// deliberate, documented tradeoff (`docs/review-cli.md`), not a bug: `--json`
 /// is the parseable route, and the plain line is for human reading. This test
@@ -3066,9 +3066,7 @@ fn watch_json_omits_the_content_pin_on_commit_level_and_target_less_threads() {
 }
 
 /// `watch` driven straight through `run`'s sink on a background thread, with
-/// no child process: the split that gave every verb a sink (TRUNK-182.2) is
-/// what makes this possible, where before `watch` only ever wrote to the
-/// real stdout.
+/// no child process.
 struct WatchThread {
     lines: std::sync::mpsc::Receiver<String>,
     handle: Option<std::thread::JoinHandle<()>>,

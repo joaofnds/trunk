@@ -1,4 +1,4 @@
-//! Case 13: a commit that claims to be a review snapshot (TRUNK-193).
+//! Case 13: a commit that claims to be a review snapshot.
 //!
 //! Trunk authors the snapshots it mints as `Trunk <review@trunk.local>` at the Unix
 //! epoch. Git lets any commit carry that author, so a fetched commit can look exactly

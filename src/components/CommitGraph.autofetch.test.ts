@@ -112,7 +112,7 @@ describe("CommitGraph before its first page", () => {
 });
 
 describe("CommitGraph automatic ref updates", () => {
-	// TRUNK-494: the view's first graph can predate a change whose event no listener heard.
+	// The view's first graph can predate a change whose event no listener heard.
 	it("refreshes a first page that predates a reported change", async () => {
 		host.seedGraph(unchecked(5));
 		host.seedResponse("refresh_commit_graph", graph(6));

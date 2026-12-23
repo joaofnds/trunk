@@ -34,8 +34,8 @@ MANIFEST="$ROOT/src-tauri/Cargo.toml"
 TARGET="${CARGO_TARGET_DIR:-$ROOT/src-tauri/target}"
 
 # The capture reads `worktree_dirty`, which decides stash lane assignment, and libgit2
-# reads the operator's ~/.gitconfig through HOME whatever GIT_CONFIG_GLOBAL says
-# (TRUNK-109). The crate isolates its own builds; the capture example does not, so it
+# reads the operator's ~/.gitconfig through HOME whatever GIT_CONFIG_GLOBAL says.
+# The crate isolates its own builds; the capture example does not, so it
 # runs under a HOME with nothing in it. Only the example: mise and rustup locate their
 # own configuration through HOME, so the cargo invocations keep the real one.
 SCRUB=(env -u GIT_EDITOR -u EDITOR -u VISUAL)

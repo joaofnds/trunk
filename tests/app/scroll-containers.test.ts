@@ -39,8 +39,8 @@ async function openDoc() {
 // Every diff view owns its scroller, and nothing above it may scroll on the
 // same axis. Two vertical scroll containers above a line give the wheel two
 // places to go: the inner one reaches its end, the scroll chains to the outer,
-// and the pane slides up out of the window behind a second scrollbar
-// (TRUNK-127). The assertion lists the scrollers so a failure names the extra
+// and the pane slides up out of the window behind a second scrollbar.
+// The assertion lists the scrollers so a failure names the extra
 // one.
 describe("the diff pane has exactly one vertical scroll container above its content", () => {
 	afterEach(teardown);

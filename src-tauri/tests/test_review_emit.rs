@@ -1,5 +1,5 @@
 //! Characterizes `reviews-changed`: every review mutation command must fire it,
-//! so a command that forgets the emit is a silently stale panel (TRUNK-20).
+//! so a command that forgets the emit is a silently stale panel.
 
 mod common;
 

@@ -173,14 +173,14 @@ static SUBSCRIBER_SEQ: AtomicU64 = AtomicU64::new(0);
 /// `a_doorbell_is_queued_by_a_socket_that_is_bound_but_not_yet_accepting`. Behind it,
 /// `ring` no longer deletes a socket on a refused connection: it checks the owning pid
 /// first (see [`abandoned`]), so even a doorbell that did meet a refusal here could not
-/// unlink the subscriber out from under it (TRUNK-114).
+/// unlink the subscriber out from under it.
 ///
 /// That safety depends on nothing between the bind and the `accept` loop treating a
 /// connection's success or failure as meaningful. The code from the bind to the
 /// `thread::spawn` below must stay that way: it may read the store or allocate, but it
 /// must never connect to `socket_path` itself or branch on whether something else has.
 /// The moment it does, a doorbell arriving in the window stops being equivalent to one
-/// arriving later, and the window becomes a real gap again (TRUNK-117).
+/// arriving later, and the window becomes a real gap again.
 ///
 /// # Errors
 ///
@@ -197,7 +197,7 @@ pub fn subscribe(data_dir: &Path) -> Result<StoreEvents, TrunkError> {
         std::process::id(),
         SUBSCRIBER_SEQ.fetch_add(1, Ordering::Relaxed),
     ));
-    // Bind-to-spawn region (TRUNK-117): nothing from here to `thread::spawn` may
+    // Bind-to-spawn region: nothing from here to `thread::spawn` may
     // connect to `socket_path` or treat a connection's success or failure as
     // meaningful. See the doc comment above for why that keeps the window harmless.
     let listener = std::os::unix::net::UnixListener::bind(&socket_path)
@@ -273,7 +273,7 @@ pub fn ring(data_dir: &Path) {
 /// a crashed subscriber refuses with `ECONNREFUSED`, and so does a perfectly
 /// live one whose accept backlog is full (macOS caps that queue at 128) or
 /// whose listener is briefly wedged on a peer that has not identified itself
-/// yet — measured identical, kind and code (TRUNK-114). Deleting on the
+/// yet — measured identical, kind and code. Deleting on the
 /// error alone therefore unbinds subscribers that are merely busy: `ring`
 /// lists this directory to find them, so once the entry is gone no later
 /// doorbell can reach that subscriber and its feed goes deaf with no error

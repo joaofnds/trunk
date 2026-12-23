@@ -486,7 +486,7 @@ fn a_long_quoted_list_folds_like_the_same_list_unquoted() {
     );
 }
 
-/// The reported defect (TRUNK-93): a long list with ONE changed item must
+/// A long list with one changed item must
 /// not ship every item to the hunk view. The changed row carries a folded
 /// copy holding the changed leaf plus its adjacent context, and a count of
 /// what it hid — the full copy stays for full mode.
@@ -755,9 +755,7 @@ fn changed_table_folds_by_row_and_keeps_its_sections() {
     assert!(is_tag_balanced(folded), "{folded}");
 }
 
-/// TRUNK-93's reported case, reduced to its shape: a rules document whose
-/// body is one long list, with a single item edited. Before the fold this
-/// shipped every item to hunk mode.
+/// A rules document whose body is one long list, with a single item edited.
 #[test]
 fn a_long_rules_list_with_one_edited_item_folds_to_that_item_and_its_neighbours() {
     let doc = |text: &str| {
@@ -918,7 +916,7 @@ fn illegible_rows_accepts_every_legible_shape() {
 /// A before/after pair is legible only because the reader sees two copies
 /// and can compare them. When both copies render the same words there is
 /// nothing to compare, and the pair proves nothing — the markup-only edit
-/// inside a container is exactly this shape (TRUNK-101). Without this
+/// inside a container is exactly this shape. Without this
 /// test, `pair_differs` could ignore the text entirely and stay green.
 #[test]
 fn illegible_rows_rejects_a_before_after_pair_whose_sides_read_the_same() {
@@ -1102,7 +1100,7 @@ fn illegible_rows_reports_a_fold_that_emptied_its_block() {
 }
 
 /// A fold that dropped every real leaf still leaves its own gap-note
-/// element behind (TRUNK-144.4), and that note's text must not count as
+/// element behind, and that note's text must not count as
 /// content: the gate exists to catch an empty container, and a note
 /// reading "N items hidden" is exactly what an emptied block looks like.
 #[test]
@@ -2250,7 +2248,7 @@ fn changed_paragraph_word_marks_each_split_column() {
     // renders, leaving the frontend nothing to point at but the whole-block
     // wash: the reader compared two full paragraphs to find the edit and read
     // the prose through a red or green field. Each column now marks its own
-    // side of the change, the way a container leaf has since TRUNK-71.
+    // side of the change, the way a container leaf does.
     let before = "the quick brown fox";
     let after = "the slow brown fox";
     let rows = diff_rows(before, after);
@@ -2906,7 +2904,7 @@ fn a_markup_only_edit_never_reports_rendering_identically() {
 /// A raw-HTML block is stripped to nothing by the sanitizer, so a changed
 /// one used to reach the reader as two empty tinted blocks under the note
 /// "Reflowed — renders identically" — the opposite of the truth, since its
-/// content is exactly what changed (TRUNK-132). The rendered view falls
+/// content is exactly what changed. The rendered view falls
 /// back to the block's raw source so the change is on screen.
 #[test]
 fn a_changed_html_block_shows_its_source_instead_of_rendering_empty() {
@@ -2934,9 +2932,8 @@ fn a_changed_html_block_shows_its_source_instead_of_rendering_empty() {
     );
 }
 
-/// The oracle trusted a `renders_identically` claim on its own. A row with
-/// no visible text on either side satisfied it while showing the reader
-/// nothing, which is how TRUNK-132 shipped past the TRUNK-104 gate.
+/// A row with no visible text on either side reads the same on both while
+/// showing the reader nothing.
 #[test]
 fn illegible_rows_rejects_an_identical_render_claim_with_no_visible_text() {
     let rows = vec![DiffRow::Changed {
@@ -3478,7 +3475,7 @@ fn a_changed_container_with_a_tinted_leaf_reports_has_tints() {
 fn a_markup_only_container_edit_reports_tints() {
     // The leaf signature is the whitespace-normalised TEXT, so dropping the
     // emphasis leaves it Equal. The rendered markup is what says the item
-    // changed, and the tint is what points the reader at it (TRUNK-101).
+    // changed, and the tint is what points the reader at it.
     assert!(first_changed_has_tints("- **bold** item", "- bold item"));
 }
 

@@ -11,7 +11,7 @@
 # That byte-identity is why the probe runs under a HOME with nothing in it. The
 # layout it dumps includes worktree dirtiness, which consults core.excludesFile,
 # core.fileMode and core.autocrlf, and libgit2 reads the operator's ~/.gitconfig
-# through HOME whatever GIT_CONFIG_GLOBAL says (TRUNK-109) — so without this an
+# through HOME whatever GIT_CONFIG_GLOBAL says — so without this an
 # edit to the operator's global config moves a fixture in the diff with no code
 # change at all. Only the probe runs there: mise and rustup locate their own
 # configuration through HOME, so the cargo build keeps the real one.

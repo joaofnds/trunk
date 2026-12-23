@@ -10,8 +10,7 @@ import { ROW_HEIGHT } from "../lib/chrome-heights.js";
 /**
  * The suite the render goldens cannot be: a viewport shorter than the fixture, so
  * the list scrolls, `visibleStart` leaves 0, and the overlay culls. Every golden
- * mounts taller than any fixture and pins the unscrolled state only — which is how
- * TRUNK-87 shipped two features that never rendered, past all 121 of them.
+ * mounts taller than any fixture and pins the unscrolled state only.
  */
 describe("the commit graph scrolled", () => {
 	// Well past VirtualList's 20-row buffer plus the ~8 rows a 200px viewport
