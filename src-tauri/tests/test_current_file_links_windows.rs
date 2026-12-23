@@ -4,6 +4,7 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 use tempfile::TempDir;
+use trunk_git::error::Code;
 use trunk_lib::file_diff::current_file_diff;
 
 fn repo_with_tracked_file(path: &str) -> (TempDir, git2::Repository) {

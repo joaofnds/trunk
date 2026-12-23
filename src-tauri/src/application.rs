@@ -129,5 +129,5 @@ fn shell<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
             }
             traffic_lights::reposition_on(window, event);
         })
-        .setup(setup::set_up)
+        .setup(set_up)
 }

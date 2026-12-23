@@ -2,7 +2,9 @@
 use trunk_git::error::Code;
 
 use crate::common::context::TestContext;
+#[cfg(target_os = "macos")]
 use crate::fixtures::editor::{open_draft, save_again};
+#[cfg(target_os = "macos")]
 use crate::fixtures::files::committed;
 
 #[test]
