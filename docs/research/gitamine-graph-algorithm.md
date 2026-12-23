@@ -94,7 +94,7 @@ Merge children create cross-column edges (curved connections).
 
 **Notably absent** (vs Trunk):
 - No `pending_parents` — column inheritance is implicit via "replace"
-- No `lane_colors` — color = `column_index % NUM_COLORS` (deterministic)
+- No `colors` map — color = `column_index % NUM_COLORS` (deterministic)
 - No `stash_lanes` — stashes are just commits with different NodeType (Trunk has had none
   since `4a9f15e` either)
 - No `head_chain` pre-reservation — HEAD just replaces 'index' at col 0
@@ -279,7 +279,7 @@ but also more complex to maintain.
 > Trunk no longer always branches stashes right: `can_inline` (`placement.rs`) places a
 > stash at its parent's own column, inheriting its colour, when the worktree is clean and the
 > parent is the HEAD tip. It also no longer tracks `stash_lanes` — the dashed flag rides on
-> the lane slot (`placement.rs`, `LaneSlot`). For current behaviour see
+> the lane slot (`placement/lanes.rs`, `LaneSlot`). For current behaviour see
 > `docs/architecture/commit-graph.md` § "Stash rendering". The gitamine comparison
 > itself is unaffected.
 
@@ -391,7 +391,7 @@ Process B: only branchChild is S at col 0 → replace → B at col 0
 | 4 | Forbidden indices | Computed from merge children's occupied columns | Not implemented |
 | 5 | Edge emission | Post-processing from positions | Inline during column layout |
 | 6 | Stash handling | Zero special logic | 3 special mechanisms |
-| 7 | Color strategy | `color = col % N` (deterministic) | `lane_colors` HashMap with counter |
+| 7 | Color strategy | `color = col % N` (deterministic) | `colors` HashMap with counter |
 
 ### Why Stashes End Up Far Right in Trunk
 
@@ -470,7 +470,7 @@ covers the chain continuing HEAD's tip upward, so a branch that is merely
 behind renders straight while the worktree is clean. Since 2026-08-28 a dirty
 worktree outranks every such continuation and yields no extension at all, so
 column 0 above HEAD's tip is the WIP row's. See `head_lane_extension` in
-`placement.rs` and `docs/architecture/commit-graph.md`
+`placement/head_lane.rs` and `docs/architecture/commit-graph.md`
 §"HEAD lane pre-reservation".
 
 ### Concept 6: Simplify Stash Handling (adopt)

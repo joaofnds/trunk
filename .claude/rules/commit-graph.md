@@ -1,8 +1,11 @@
 ---
 paths:
   - "src-tauri/git/src/graph.rs"
+  - "src-tauri/git/src/graph/**"
   - "src-tauri/git/src/placement.rs"
+  - "src-tauri/git/src/placement/**"
   - "src-tauri/git/src/graph_input.rs"
+  - "src-tauri/git/src/graph_input/**"
   - "src-tauri/git/src/layout_dump.rs"
   - "src-tauri/git/src/status.rs"
   - "src-tauri/git/src/types.rs"
@@ -54,15 +57,12 @@ paths:
   - "src/__tests__/helpers/virtual-list-layout.test.ts"
   - "src/__tests__/helpers/layout-stub.ts"
   - "src/__tests__/helpers/layout-stub.test.ts"
-  - "src/components/CommitGraph.scrolled.test.ts"
-  - "src/components/CommitGraph.render.test.ts"
+  - "src/components/CommitGraph.*.test.ts"
   - "src-tauri/examples/graph_capture.rs"
   - "scripts/graph-mutation-sweep.py"
   - "scripts/graph-fixture-render.ts"
   - "scripts/graph-connector-render.ts"
   - "src/components/CommitGraph.test.ts"
-  - "src/components/CommitGraph.autofetch.test.ts"
-  - "src/components/CommitGraph.runtime.test.ts"
   - "src/__tests__/helpers/graph-refresh-harness.svelte"
   - "tests/visual/graph.test.ts"
   - "tests/visual/harness.ts"
@@ -83,7 +83,8 @@ paths:
 
 # Commit Graph Rules
 
-`graph.rs` reads the repository into plain data — every git2 call in the pipeline is here →
+`graph.rs` and the modules under `graph/` read the repository into plain data — every git2 read
+in the pipeline is there →
 `graph_input::apply_visibility` drops the refs the user hid and every commit only they
 reached, a pure pass that leaves placement ref-free →
 `placement.rs` assigns columns, colours and edges, a pure pass over that data →
@@ -91,8 +92,9 @@ reached, a pure pass that leaves placement ref-free →
 `wip-row.ts` prepends the WIP row → `active-lanes.ts` maps commits to overlay nodes and per-parent connections →
 `overlay-paths.ts` emits SVG paths →
 `overlay-visible.ts` culls off-screen paths, dots and pills →
-`CommitGraph.svelte` renders, naming the hovered row's lane via `lane-ref.ts`, which reads
-the `lane_ref` that `placement.rs` claims and `graph_input.rs` resolves.
+`CommitGraph.svelte` lays out the rows and `GraphOverlay.svelte` draws the graph over them,
+naming the hovered row's lane via `lane-ref.ts`, which reads the `lane_ref` that
+`placement.rs` claims and `graph_input.rs` resolves.
 
 `layout_dump.rs` is not a pipeline stage (it is still pipeline source for the rules below):
 it renders a `GraphResult` as the deterministic
@@ -136,7 +138,8 @@ then mirror the same edit into the changelog.
 - Where a reference doc under `docs/` disagrees with the pipeline source — `graph.rs`,
   `placement.rs`, `graph_input.rs`, `status.rs`, `types.rs`, `layout_dump.rs`, `types.ts`,
   `wip-row.ts`, `active-lanes.ts`, `overlay-paths.ts`, `overlay-visible.ts`,
-  `graph-constants.ts` and `CommitGraph.svelte` — or with the graph test suites, the code
+  `graph-constants.ts`, `CommitGraph.svelte` and `GraphOverlay.svelte`, with the modules under
+  `graph/`, `placement/` and `graph_input/` — or with the graph test suites, the code
   wins; correct the doc in the same change.
   The binding rules in *this* file do not yield that way: code that violates one is a bug in
   the code, not a rule to rewrite. Amend a rule's **substance** only when the user directs it,
@@ -181,9 +184,9 @@ then mirror the same edit into the changelog.
   it), and the tip-inline pair
   `a_stash_on_the_upstream_extension_tip_inlines_into_the_head_lane` /
   `a_stash_on_the_tiebreak_extension_tip_inlines_into_the_head_lane`
-- **Every unpaired `pending_parents.insert`** (the map is a local of `assign_lanes` in
+- **Every unpaired `pending_parents.insert`** (the map is a field of `LaneWalk` in
   `placement.rs`) — one that reserves a column without also
-  occupying it in `active_lanes` — must either be the HEAD-chain pre-reservation or be
+  occupying it in `Lanes::slots` — must either be the HEAD-chain pre-reservation or be
   excluded by a `can_inline` clause. Exactly two exist today, and both reserve column 0
   only: the `head_chain` pre-reservation and `head_lane_extension`, the second excluded
   except at its top row — an inline may consume the reservation the extension left for
@@ -288,8 +291,8 @@ then mirror the same edit into the changelog.
   `TestContext::builder` in `tests/common/builder.rs`, whose pinned clock builds eight of the
   captured inputs, to `capture` in `graph.rs`, or to the dirtiness definition in `status.rs` — a
   rule input freezes `worktree_dirty` as a bool
-  (`graph_input.rs`, `CapturedGraph`), so a narrowed predicate leaves the stash-dirtiness tests
-  green on data the repository no longer produces — and after any `just graph-capture`. A drift
+  (`graph_input/captured.rs`, `CapturedGraph`), so a narrowed predicate leaves the
+  stash-dirtiness tests green on data the repository no longer produces — and after any `just graph-capture`. A drift
   it reports is a suspected defect, never a stale artifact
 - Two kinds of test in `test_graph.rs` stay repository-built. **(a) Binding** — a test whose
   subject is git2 itself: the five `graph_and_dirty_counts_agree_when_*` — they read the live
@@ -299,18 +302,15 @@ then mirror the same edit into the changelog.
   `stash_branches_right_when_only_staged` before the dirtiness migration, and only the first
   after it — still caught, with the redundancy gone);
   `snapshot_on_bare_repo_does_not_error`, the two `unreadable_stash_*`, and
-  `tagged_stash_is_not_duplicated`; plus, measured 2026-08-11, the only two tests in the four
+  `tagged_stash_is_not_duplicated`; plus, measured 2026-12-23, the only two tests in the four
   suites `just rust` runs (`test_graph.rs`, `test_placement.rs`, `test_graph_input.rs`,
-  `test_graph_goldens.rs`) that fail when the revwalk's `TOPOLOGICAL | TIME` loses `TIME` —
-  `two_backdated_stashes_on_one_parent` and `dirtiness_relayouts_unrelated_branches`. A
+  `test_graph_goldens.rs`) that fail when `TimeHeap::below` in `graph/walk_order.rs` orders the
+  walk oldest first — `two_backdated_stashes_on_one_parent` and
+  `dirtiness_relayouts_unrelated_branches`. A
   capture freezes walk order, so migrating either deletes that coverage rather than moving it;
   re-measure that pair before migrating anything under it, and record the date here and in
   `topic_layout_clean_then_dirty`'s doc comment in `test_graph.rs`, which states the same
-  count. The sweep
-  cannot stand in for them: its row 7 (`docs/commit-graph-mutation-ledger.md` §"Row 7",
-  `scripts/graph-mutation-sweep.py`) mutates `TOPOLOGICAL | TIME` to `TOPOLOGICAL ^ TIME`,
-  which is the same value — the flags are distinct bits — so it is an equivalent mutant, and
-  nothing in the sweep drops `TIME`. **(b) Not yet migrated, and free to migrate** —
+  count. The sweep's row 47 makes that change, and these two tests are all that kills it. **(b) Not yet migrated, and free to migrate** —
   `detached_head_marks_first_parent_chain`, and every test under the "HEAD lane follows linear
   continuations" heading that still builds its repository in the body rather than reading a
   capture through `rule_inputs`. The set only shrinks: a new test rebuilds a repository under
@@ -322,16 +322,14 @@ then mirror the same edit into the changelog.
   cannot be captured at all, and same-second commits sort arbitrarily under
   `TOPOLOGICAL | TIME`. `graph_shapes.rs`'s module doc and the "HEAD lane follows linear
   continuations" comment in `test_graph.rs` are this rule's mirrors
-- Changing `placement.rs`, `graph.rs` or `graph_input.rs` re-opens the mutation sweep. `scripts/graph-mutation-sweep.py`
-  carries one exact-string anchor per measured mutation into `placement.rs`, `graph.rs` and
-  `graph_input.rs`, and `just graph-sweep-check` fails inside `just check` the moment one stops
-  matching exactly once. That failure is the alarm working, not a broken script: a measured site
+- Changing a file `SOURCES` lists in `scripts/graph-mutation-sweep.py` re-opens the mutation
+  sweep. The script carries one exact-string anchor per measured mutation into those files, and
+  `just graph-sweep-check` fails inside `just check` the moment one stops matching exactly once. That failure is the alarm working, not a broken script: a measured site
   was reworded, re-indented, deleted or moved, so the verdict
   `docs/commit-graph-mutation-ledger.md` records for it no longer describes the code. Re-anchor
   it, narrowing the anchor if it now matches twice rather than zero times. **Commit the pipeline
-  change before re-running** — the sweep refuses to start while `placement.rs`, `graph.rs` or
-  `graph_input.rs` is dirty, because a stale mutation left in a source would compound into every
-  later cycle. Then re-measure at least the rows you touched with
+  change before re-running** — the sweep refuses to start while one of those files is dirty,
+  because a stale mutation left in a source would compound into every later cycle. Then re-measure at least the rows you touched with
   `just graph-sweep --only 11,12`, and splice those rows into the ledger's table in place — that
   table is otherwise `just graph-sweep`'s stdout pasted unedited, so a partial splice is the one
   edit it accepts, and a full run supersedes it. When a measured site is genuinely gone, its

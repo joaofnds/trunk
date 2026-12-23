@@ -172,14 +172,18 @@ still match. The ordering, placement and hydration stages remain the ones below.
 
 ### Core state (lane algorithm)
 
+`assign_lanes` walks the rows with a `LaneWalk`, which holds `pending_parents` and decides
+where each commit goes. The other three are fields of its `Lanes` (`placement/lanes.rs`),
+which draws the edges and says which columns are free.
+
 | Variable | Type | Purpose |
 |---|---|---|
-| `active_lanes` | `Vec<LaneSlot>` | `active_lanes[col] = Some((oid, dashed))` means col is tracking oid's chain (waiting for that commit to be processed). `None` = lane is free. |
+| `slots` | `Vec<LaneSlot>` | `slots[col] = Some((oid, dashed))` means col is tracking oid's chain (waiting for that commit to be processed). `None` = lane is free. |
 | `pending_parents` | `HashMap<Oid, usize>` | `pending_parents[oid] = col` means a child already reserved column `col` for `oid`. When `oid` is processed in Phase 1, it reads this to get its column. |
-| `lane_colors` | `HashMap<usize, usize>` | Maps column → color index. Set when a branch first enters a column, removed when the branch terminates. |
+| `colors` | `HashMap<usize, usize>` | Maps column → color index. Set when a branch first enters a column, removed when the branch terminates. |
 | `next_color` | `usize` | Monotonically incrementing color counter. Color 0 is reserved for HEAD's own first-parent chain. The HEAD lane's upward extension takes a colour of its own unless it is the tracked upstream. |
 
-`active_lanes` is a `Vec<LaneSlot>` where `LaneSlot = Option<(Oid, bool)>` (`placement.rs`).
+`slots` is a `Vec<LaneSlot>` where `LaneSlot = Option<(Oid, bool)>` (`placement/lanes.rs`).
 The `bool` is the dashed flag, set by whichever commit takes the lane — `true` for a stash,
 `false` otherwise. There is no separate `stash_lanes` or `reserved_cols` set; `4a9f15e`
 removed the last of them in favour of carrying the flag on the lane.
@@ -190,11 +194,11 @@ Before processing any commit:
 - Walk HEAD's first-parent chain into `head_chain: HashSet<Oid>`.
 - Compute the **upward extension** via `head_lane_extension`: the commits sitting directly
   above HEAD's tip on the same first-parent line, newest first.
-- Push `None` onto `active_lanes` → column 0 exists but is free.
-- Set `lane_colors[0] = 0` (HEAD's own chain is always color 0).
+- Push `None` onto `slots` → column 0 exists but is free.
+- Set `colors[0] = 0` (HEAD's own chain is always color 0).
 - Insert every head chain member **and every extension member** into `pending_parents`
   pointing at column 0.
-- When the extension exists and is *not* HEAD's tracked upstream, set `lane_colors[0]` to a
+- When the extension exists and is *not* HEAD's tracked upstream, set `colors[0]` to a
   fresh colour instead. Processing HEAD's tip flips it back to 0, so lane 0 carries the
   extension's colour above HEAD and HEAD's colour from HEAD down.
 
@@ -226,10 +230,10 @@ scroll target (`CommitGraph.svelte`).
 The rules this implements come from twelve visual verdicts recorded in
 `.boris/plans/2026-08-04-head-lane-linear-continuation-spec.md` §4.
 
-**Key implication**: `active_lanes[0]` is `None` throughout processing of stash
+**Key implication**: `slots[0]` is `None` throughout processing of stash
 commits that come before any HEAD chain commit. The column is logically occupied
-(reserved via `pending_parents`) but `active_lanes` doesn't reflect this until the
-first HEAD chain commit is actually processed and sets `active_lanes[0] = Some(...)`.
+(reserved via `pending_parents`) but `slots` doesn't reflect this until the
+first HEAD chain commit is actually processed and sets `slots[0] = Some(...)`.
 
 ### Per-commit processing (4 phases)
 
@@ -254,15 +258,15 @@ consuming no new lane and no new colour — when all of these hold:
 4. its first parent already has a column reserved;
 5. that parent is outside the HEAD chain (`!head_chain.contains(&p)`), or is the HEAD tip
    (`input.head_tip == Some(p)`);
-6. the parent's column is unoccupied in `active_lanes`.
+6. the parent's column is unoccupied in `slots`.
 
 Otherwise it takes a free column and a new colour like any branch tip.
 
 The off-chain disjunct `!head_chain.contains(&p)` looks like it would inline a stash away
 from column 0, and it does not. Clauses 4 and 6 together demand a column that is reserved in `pending_parents` but
-still free in `active_lanes`. **Two** sites leave a column in that state, both at column 0:
-the HEAD-chain pre-reservation and `head_lane_extension` (`placement.rs`, "Pre-reserve column
-0"). Clause 3 excludes the second except at its top row — an inline may consume the
+still free in `slots`. **Two** sites leave a column in that state, both at column 0:
+the HEAD-chain pre-reservation and `head_lane_extension`, both inserted by `LaneWalk::new`
+(`placement.rs`). Clause 3 excludes the second except at its top row — an inline may consume the
 reservation the extension left for `head_lane_ext[0]`, and only that one — so every inline
 still lands at column 0. When the extension is non-empty, the admitted parent is off the
 head chain and is not the HEAD tip, so the off-chain disjunct is the only half of clause 5
@@ -283,29 +287,29 @@ are pinned in `src-tauri/tests/test_graph.rs` (`dirtiness_relayouts_unrelated_br
 
 #### Phase 2: Pass-through and fork-in detection
 
-Iterate `active_lanes`. For each `other_col != col`:
-- If `active_lanes[other_col] == Some(oid)` → **fork-in**: a child kept this lane
+Iterate `slots`. For each `other_col != col`:
+- If `slots[other_col] == Some(oid)` → **fork-in**: a child kept this lane
   alive pointing to the current commit. Emit `ForkRight`/`ForkLeft` edge from `col`
-  to `other_col`. Clean up: `active_lanes[other_col] = None`, `lane_colors.remove(other_col)`.
+  to `other_col`. Clean up: `slots[other_col] = None`, `colors.remove(other_col)`.
 - Otherwise → **pass-through**: emit `Straight` edge at `other_col` with that lane's
   color, `dashed` from that lane slot's flag.
 
 #### Phase 3: Terminate current slot
 
-`active_lanes[col] = None` — the commit has been processed.
+`slots[col] = None` — the commit has been processed.
 
 #### Phase 4: First-parent edge emission
 
 For the first parent:
 - If `pending_parents[parent_oid] == col` (same column, already reserved):
-  - Emit Straight edge using `lane_colors[col]`, `dashed` from the lane slot's flag.
-  - Set `active_lanes[col] = Some(parent_oid)`, `col_reoccupied = true`.
+  - Emit Straight edge using `colors[col]`, `dashed` from the lane slot's flag.
+  - Set `slots[col] = Some(parent_oid)`, `col_reoccupied = true`.
 - If `pending_parents[parent_oid] != col` (different column):
-  - Keep lane alive: `active_lanes[col] = Some(parent_oid)`, `col_reoccupied = true`.
+  - Keep lane alive: `slots[col] = Some(parent_oid)`, `col_reoccupied = true`.
   - Emit Straight edge at `col` (dashed from the lane slot's flag).
   - The parent, when later processed, detects this as a fork-in and emits ForkRight.
 - If parent not in `pending_parents`:
-  - Claim it: `active_lanes[col] = Some(parent_oid)`, `pending_parents[parent_oid] = col`.
+  - Claim it: `slots[col] = Some(parent_oid)`, `pending_parents[parent_oid] = col`.
     This applies to stashes too. Pushing them into the walk means a stash's parent is
     always in the walk, so there is no orphan case to special-case.
 
@@ -317,9 +321,9 @@ internal git stash bookkeeping (index tree, untracked tree) and are ignored.
 | Field | Meaning |
 |---|---|
 | `column` | Swimlane index (0 = leftmost) |
-| `color_index` | Color for the dot and its ref pill. Always `lane_colors[col]`. |
+| `color_index` | Color for the dot and its ref pill. Always `colors[col]`. |
 | `edges` | All edges visible at this commit's row (pass-throughs, fork-in/out, straight continuation) |
-| `is_branch_tip` | `active_lanes[col]` was `None` when this commit was assigned its column |
+| `is_branch_tip` | `slots[col]` was `None` when this commit was assigned its column |
 | `is_stash` | From stash OID set |
 | `is_merge` | `parent_count >= 2` AND NOT stash |
 | `is_head` | One of its refs has `is_head: true` |
@@ -562,9 +566,9 @@ Branch-right (dirty worktree, or any other `can_inline` clause failing):
 
 1. Stash gets a free column via the standard branch-tip scan and a new colour.
 2. The lane's dashed flag is set to `true`, so edges at that col render dashed.
-3. Stash Phase 4: `active_lanes[stash_col] = Some((parent_oid, true))`, `pending_parents[parent_oid] = stash_col`, emit dashed Straight.
+3. Stash Phase 4: `slots[stash_col] = Some((parent_oid, true))`, `pending_parents[parent_oid] = stash_col`, emit dashed Straight.
 4. Parent Phase 2: detects fork-in at `stash_col`, emits dashed `ForkRight`.
-5. Parent Phase 2 cleanup: `active_lanes[stash_col] = None`, `lane_colors.remove`.
+5. Parent Phase 2 cleanup: `slots[stash_col] = None`, `colors.remove`.
 
 Inline (clean worktree, no HEAD-lane extension, parent is the HEAD tip and its column is free):
 
@@ -587,8 +591,8 @@ The lane algorithm has deeply coupled state. Changing any one thing cascades:
 | If you change... | ...it affects |
 |---|---|
 | A lane's dashed flag | Every pass-through edge at that column gets dashed |
-| `pending_parents` removal timing | Fork-in detection in Phase 2 depends on `active_lanes` holding the child's oid until the parent is processed |
-| `active_lanes` layout | `max_columns` high-water mark, `is_branch_tip` detection, fork-in scan all use this |
+| `pending_parents` removal timing | Fork-in detection in Phase 2 depends on `slots` holding the child's oid until the parent is processed |
+| `slots` layout | `max_columns` high-water mark, `is_branch_tip` detection, fork-in scan all use this |
 | The dirtiness read | Stash placement (`can_inline`) and the HEAD lane's upward extension (`head_lane_extension`), and through both the column and colour of unrelated branches — see Phase 1 |
 
 **Where the stash-specific code is**: (1) parent filtering (only first parent), (2) the
@@ -710,7 +714,7 @@ Key test cases to maintain (in `src-tauri/tests/test_graph.rs` unless a bullet n
 | File | Role |
 |---|---|
 | `src-tauri/git/src/graph.rs` | `capture()` — every git2 read the pipeline makes, into the algorithm's inputs. Under `graph/`: the walk's order, the stashes that join it, and the memo of commits already read |
-| `src-tauri/git/src/placement.rs` | `assign_lanes()` — the pure lane algorithm, all column/color/edge computation |
+| `src-tauri/git/src/placement.rs` | `assign_lanes()` — the pure lane algorithm: which column each commit takes and what it hands its parents. Under `placement/`: the HEAD lane's members, and the lanes themselves with their colours, claims and edges |
 | `src-tauri/git/src/graph_input.rs` | `GraphSource`, `RefVisibility`, `apply_visibility()`, `layout()`, the committed input format the golden suite reads, and `GraphSnapshot`, shared history plus clean/dirty lane placements laid out on first use and bounded hydration; visibility changes lay out without a walk. Under `graph_input/`: each of the three, and the committed format |
 | `src-tauri/git/src/layout_dump.rs` | Renders a `GraphResult` as the deterministic text the committed layout text goldens (`goldens/graph/*.txt`) are pinned against; the JSON exports and the frontend render goldens have their own renderers |
 | `src-tauri/git/src/status.rs` | The one definition of worktree dirtiness, shared with the dirty counters |

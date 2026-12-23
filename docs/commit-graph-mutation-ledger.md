@@ -44,9 +44,7 @@ are sound either way.
 re-indented, or moved to another file. It does not catch a within-file move or statement reorder
 that preserves the anchor text exactly. It does not catch a test removal reviving a mutant that
 used to die — only a re-run does. And it does not catch a placement change *elsewhere* in the
-file: `placement.rs` holds a second `let min_col = usize::from(!head_chain.is_empty());`
-at 12-space indent that is not an anchor, and editing that phase-1 rule leaves all 67 anchors
-matching exactly once. The goldens catch that one, because it moves a layout.
+file. The goldens catch that one when it moves a layout.
 
 **`just mutants` is untouched.** That recipe predates this chain, is documented in `AGENTS.md`,
 is not graph-specific, and stays. It is not what measures this pipeline.
@@ -168,31 +166,32 @@ Row 65 (TRUNK-43's `ext_tip`) measured killed on 2026-08-30, and rows 66 and 67 
 
 ### Rows 13, 14, 15, 16, 22 and 23 — the three resize guards are dead
 
-These six mutate `active_lanes.resize(x + 1, None)` into `resize(x - 1, …)` or `resize(x * 1, …)`
-at three sites in `placement.rs`: the inline branch's resize, the post-phase-1 resize, and the
-unclaimed-parent branch's resize. Each site sits inside a guard of the form `if x >= active_lanes.len()`.
+These six mutate `widen_to(x + 1)`, which resizes `slots`, into `widen_to(x - 1)` or `widen_to(x * 1)`
+at three sites in `placement.rs`: the inline branch's in `start_lane`, the one in `place`, and the
+unclaimed-parent branch's in `continue_lane`. Each site sits inside a guard of the form
+`if x >= self.lanes.width()`, and `width` is `slots.len()`.
 All three guards are permanently false, so all three bodies are unreachable. Three lemmas
 establish that.
 
-**Lemma 1. `active_lanes.len()` never decreases.** Only two kinds of operation change its length:
-the column-0 pre-reservation `push` in `assign_lanes`, and the five `resize` calls (two in `find_free_column_near`,
-plus the three above). Every
-resize is `resize(x + 1, None)` under a guard proving `x >= active_lanes.len()`. So the new length
+**Lemma 1. `slots.len()` never decreases.** Only two kinds of operation change its length:
+the column-0 pre-reservation `push` in `Lanes::reserve_head_lane`, and the five resizes (two in
+`find_free_column_near`, plus the three above). `slots` is private to `placement/lanes.rs`, so no
+other file changes it. Every resize is to `x + 1` under a guard proving `x >= slots.len()`. So the new length
 `x + 1` always exceeds the old one. The file contains no `truncate`, `pop`, `clear`, `drain`, or
 reassignment of the vector.
 
-**Lemma 2. `find_free_column_near` returns an index strictly inside `active_lanes`.** It has five
+**Lemma 2. `find_free_column_near` returns an index strictly inside `slots`.** It has five
 return sites. One returns `target` right after `resize(target + 1, …)`; one returns `target`
-under `active_lanes[target].is_none()`, which would panic if `target` were out of range; one
+under `slots[target].is_none()`, which would panic if `target` were out of range; one
 returns `right` right after `resize(right + 1, …)`; one returns `right` under the same kind of
 index; the last returns `left`, which is smaller than `target`, and that site is reached only when
-`right < active_lanes.len()` held at the loop's bound check.
+`right < slots.len()` held at the loop's bound check.
 
-**Lemma 3. Every value stored in `pending_parents` indexes `active_lanes` validly.** There are
-four insert sites. The two unpaired inserts in `assign_lanes`’s pre-reservation insert column 0 after that
-function's `push`, so the length is at least 1. The first paired insert inserts `col`, which the
+**Lemma 3. Every value stored in `pending_parents` indexes `slots` validly.** There are
+four insert sites. The two unpaired inserts in `LaneWalk::new` insert column 0 after
+`reserve_head_lane`'s `push`, so the length is at least 1. The first paired insert inserts `col`, which the
 post-phase-1 resize has already brought into range. The second inserts a column from
-`find_free_column_near`, and the line above it indexes `active_lanes` at that column immediately. Lemma 1 keeps every such value valid for the rest of the walk.
+`find_free_column_near`, and the `occupy` above it indexes `slots` at that column immediately. Lemma 1 keeps every such value valid for the rest of the walk.
 
 **Post-phase-1 site, rows 15 and 16.** The value `col` comes from one of three places. From
 `pending_parents`, which lemmas 1 and 3 bound. From the `can_inline` branch, which also reads
@@ -200,17 +199,17 @@ post-phase-1 resize has already brought into range. The second inserts a column 
 All three are smaller than the length, so that site's guard never fires.
 
 **Unclaimed-parent site, rows 22 and 23.** After the post-phase-1 resize, `col` is smaller than
-the length. Between there and this site the code only iterates `active_lanes` (the `is_branch_tip`
+the length. Between there and this site the code only iterates `slots` (the `is_branch_tip`
 pass) and assigns to existing slots. Neither changes the length. So this site's guard never fires.
 
 **Inline-branch site, rows 13 and 14.** This site needs its own argument, because `can_inline`'s
-last clause explicitly admits `pcol >= active_lanes.len()`. That disjunct exists to
-short-circuit before the `active_lanes[pcol]` index on the same line. It is a defensive bound
+last clause, `Lanes::is_free`, explicitly admits `col >= slots.len()`. That disjunct exists to
+short-circuit before the `slots[col]` index on the same line. It is a defensive bound
 check, not a reachable state. The value `c` is a `pending_parents` value, which lemma 3
 bounds, so this site's guard never fires either.
 
 **Falsifier, run and silent.** The three resize bodies were replaced with `panic!`, and `can_inline`'s
-last clause's first disjunct with `assert!(pcol < active_lanes.len())`. All 80 tests across the four graph
+last clause's first disjunct with an assertion that the column was in range. All 80 tests across the four graph
 suites stayed green. That result refutes nothing and proves nothing on its own. The lemmas above
 carry the verdict.
 
@@ -227,7 +226,7 @@ same-second commits. Changing `<` to `<=` fails them, measured 2026-11-18.
 ### Row 10 — `is_merge`'s `&&` and `||` agree wherever the value is read
 
 `is_merge` is written once in `placement.rs` (`let is_merge = !is_stash && …`) and read exactly
-once, in the parent-edge `edge_type` ladder. That read sits in
+once, by `parent_edge_type`. The call sits in
 the `else` arm of `if idx == 0`, so it runs only when `idx >= 1`. Reaching `idx >= 1` needs
 `parents.len() >= 2`. For a stash, the `parents` binding keeps only `commit_parents.first()`, so a
 stash never reaches it. For a non-stash, `parents` is the full list, so `commit_parents.len() >= 2`
@@ -236,8 +235,8 @@ holds. Both conjuncts are therefore true wherever `is_merge` is read, and `&&` a
 
 ### Rows 30 to 35 — the non-merge fork ladder is unreachable
 
-These six mutate the `} else if parent_col < col {` and `} else if parent_col > col {` arms of the
-parent-edge `edge_type` ladder. Both sit in the `else` half of that ladder's `if is_merge`.
+These six mutate the `} else if parent_col < col {` and `} else if parent_col > col {` arms of
+`parent_edge_type`. Both sit in the `else` half of its `if is_merge`.
 Row 10's argument shows
 that `idx >= 1` implies `is_merge`, so that `else` half never executes. No input reaches any of
 the six. Deleting the ladder outright is a separate decision, recorded in the milestone status
@@ -245,14 +244,13 @@ file and scheduled after milestone 6.
 
 ### Row 19 — `other_col < col` and `other_col <= col` agree
 
-The fork-out ladder (`if other_col < col`) sits inside the `active_lanes` loop guarded by
+The fork-out ladder (`if other_col < col`) sits inside the `slots` loop guarded by
 `other_col != col`. The
 two operators can differ only when `other_col == col`, which the guard excludes.
 
 ### Row 36 — `parents.is_empty() && !col_reoccupied` and `|| !col_reoccupied` agree
 
-`col_reoccupied` starts `false` at its `let`. It is set `true` at three sites, and
-those three are the three branches of the `idx == 0` arm. That arm runs whenever `parents` is not
+`col_reoccupied` starts `false` at its `let`. It is set `true` at one site, in the `idx == 0` arm. That arm runs whenever `parents` is not
 empty. So `parents.is_empty()` holds exactly when `!col_reoccupied` holds. Where `A` is equivalent
 to `!B`, the expressions `A && !B` and `A || !B` agree.
 
@@ -260,19 +258,18 @@ to `!B`, the expressions `A && !B` and `A || !B` agree.
 
 Row 36's equivalence makes the mutated guard `parents.is_empty() && col_reoccupied` read as
 `A && !A`, which is permanently false. So the mutant is exactly "the root cleanup's
-`lane_colors.remove(&col)` never runs". Every read of `lane_colors` takes the form `get(&k).unwrap_or(&d)`. Mutant and
+`forget_color(col)` never runs". Every read of `colors` takes the form `get(&k).unwrap_or(&d)`. Mutant and
 original can differ only where a retained key is read before something rewrites it.
 
 Consider a column that the root cleanup frees. Reallocating that column takes one of three paths.
-The phase-1 `find_free_column_near` call writes `lane_colors` immediately after, before any read.
+The phase-1 `find_free_column_near` call writes `colors` immediately after, before any read.
 The secondary-parent path likewise writes it immediately after its own call. A `pending_parents`
-column is always paired with an `active_lanes` occupancy at one of the two paired inserts, so no
+column is always paired with a `slots` occupancy at one of the two paired inserts, so no
 live reservation at a freed column survives the root that freed it.
 
 One path writes no colour: the `can_inline` branch. It requires a column that is reserved and free
 at once. The unpaired-insert rule in `.claude/rules/commit-graph.md` confines that state to column
-0. At column 0 the retained value is `0`, written by the column-0 pre-reservation in `assign_lanes` or the post-phase-1
-colour assignment, and every default for column 0 is also `0`. So the two agree there as well.
+0. At column 0 the retained value is `0`, written by `Lanes::reserve_head_lane` or `Lanes::begin_head_chain`, and every default for column 0 is also `0`. So the two agree there as well.
 
 **Falsifier, run and silent.** `placement.rs` was instrumented with a shadow map of what the root
 cleanup removed, plus a checked read at all seven read sites. The check panics if a root-freed
@@ -281,18 +278,18 @@ colour is ever readable and differs from the default. All 81 tests stayed green.
 ### `head_lane_extension`'s cycle guard — unreachable, and conditionally so
 
 This site is not one of the 37. It is a mutation site the extraction introduced, in
-`head_lane_extension`'s second arm (`placement.rs`). Grill decision A called it a real gap needing a test. That is wrong,
+`head_lane_extension`'s second arm (`placement/head_lane.rs`). Grill decision A called it a real gap needing a test. That is wrong,
 and the probe below is what settles it.
 
 The second arm of `head_lane_extension` walks upward over `first_parent_children`. An edge from
 `c` to `c'` in that map means `first_parent(c') == c`. First-parent is a function, so a revisited
 node forces the cycle back through `head_tip` itself. Any such cycle is a first-parent cycle that
-`head_chain` descends, under an identical `steps > input.parents.len()` bound. `assign_lanes` calls
+`head_chain` descends, under an identical `steps > input.parents.len()` bound. `LaneWalk::new` calls
 `head_chain` before `head_lane_extension`. So `head_chain` panics first, every time.
 
 **Probe.** `steps += 1;` was changed to `steps *= 1;` in that arm, which disables the guard. Two
 shapes ran unmutated and mutated, with identical results. A `head_tip` whose own first parent is
-itself panicked in `head_chain`'s guard (`placement.rs`) and not this one. A
+itself panicked in `head_chain`'s guard (`placement/head_lane.rs`) and not this one. A
 first-parent cycle above a root `head_tip` terminated normally, because the cycle is unreachable
 from `head_tip`. All 80 tests stayed green under the mutation, and nothing hung.
 
@@ -323,7 +320,7 @@ stops after the first failing binary, and a later suite's failure reads as a pas
 | `can_inline`'s extension clause (today `head_lane_ext.is_empty() \|\| ext_tip == parent_oid`; `head_lane_ext.is_empty()` alone when measured) | `stash_branches_right_when_the_head_lane_extends` | delete the extension clause in `can_inline` | red, plus the two golden tests | keep |
 | `head_lane_extension` filters stashes, revwalk arm | `a_stash_never_extends_the_head_lane`, `stash_inline_on_head_tip` | delete `.filter(\|o\| !input.stashes.contains(o))` in the revwalk arm | both red, plus eleven others | keep both |
 | `head_lane_extension` filters stashes, tracked-upstream arm | `a_stash_on_the_tracked_upstream_path_blocks_the_head_lane_extension` | delete `&& !path.iter().any(\|o\| input.stashes.contains(o))` in the tracked-upstream arm | red, `left: (0, 0) right: (1, 1)` | keep, added by milestone 5 |
-| Dirty path asserts colour as well as column | `dirtiness_relayouts_unrelated_branches`, `dirtiness_recolors_branches_below_the_stash_parent` | `next_color += 1` to `+= 2` in `assign_lanes`'s normal-placement branch | exactly those two red, plus three golden tests | keep both |
+| Dirty path asserts colour as well as column | `dirtiness_relayouts_unrelated_branches`, `dirtiness_recolors_branches_below_the_stash_parent` | `next_color += 1` to `+= 2` in `Lanes::open_lane`, then inline in `assign_lanes`'s normal-placement branch | exactly those two red, plus three golden tests | keep both |
 | Every unpaired `pending_parents.insert` | `a_stash_below_the_head_tip_branches_out_of_the_head_lane` | Appendix A row 11, delete `!` from `can_inline`'s off-chain disjunct | row 11 flipped from `SURVIVES` to `killed` | keep, added by milestone 5 |
 
 ### Two findings this audit produced
@@ -364,11 +361,11 @@ that the old `walk_commits` carried.
 
 | Group | Count | Where | Risk read |
 |---|---|---|---|
-| `head_chain`'s cycle guard | 5 | `placement.rs`, `head_chain` | Pinned by `a_cycle_below_the_head_tip_is_fatal`. The relational mutants shift the bound by one and may still be unpinned |
-| `head_lane_extension`'s cycle guard | 5 | `placement.rs`, `head_lane_extension` | Proved unreachable above. Equivalent, and conditionally so |
-| `first_parent_path_to`'s cycle guard | 5 | `placement.rs`, `first_parent_path_to` | Pinned by `a_cycle_above_the_tracked_upstream_is_fatal`, with the same relational caveat |
+| `head_chain`'s cycle guard | 5 | `placement/head_lane.rs`, `head_chain` | Pinned by `a_cycle_below_the_head_tip_is_fatal`. The relational mutants shift the bound by one and may still be unpinned |
+| `head_lane_extension`'s cycle guard | 5 | `placement/head_lane.rs`, `head_lane_extension` | Proved unreachable above. Equivalent, and conditionally so |
+| `first_parent_path_to`'s cycle guard | 5 | `placement/head_lane.rs`, `first_parent_path_to` | Pinned by `a_cycle_above_the_tracked_upstream_is_fatal`, with the same relational caveat |
 | `parent_list`'s malformed-input panic | 2 | `placement.rs`, `parent_list` | Pinned by `a_walk_member_the_parent_map_does_not_describe_is_fatal` |
-| `head_chain`'s whole-function return | 2 | `placement.rs`, `head_chain` | Returning an empty set drops the column-0 pre-reservation, which many goldens would catch |
+| `head_chain`'s whole-function return | 2 | `placement/head_lane.rs`, `head_chain` | Returning an empty set drops the column-0 pre-reservation, which many goldens would catch |
 | `assign_lanes`'s whole-function return | 1 | `placement.rs`, `assign_lanes` | Returning a default layout blanks every golden |
 | `graph.rs::parent_map` | 5 | `graph.rs`, `parent_map` | **The sharpest gap.** See below. Measured as rows 41 to 45 |
 | `graph.rs::capture`'s whole-function return | 1 | `graph.rs`, `capture` | Same reachability caveat as `parent_map`. Measured as row 46 |
