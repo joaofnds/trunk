@@ -196,8 +196,7 @@ The sideways axis has its own version. The commit list's graph overlay is drawn 
 virtual list's content and is as wide as the lanes, not the Graph column, and a hovered pill
 is as wide as its whole name, so either can reach past a table that fits and hand the list a
 sideways range it has not earned. `VirtualList` therefore clips its content at its own width
-(`overflow-x: clip`) whenever it is given `minContentWidth`, which is also the only case in
-which its viewport scrolls sideways at all. If a pane scrolls when it should not, compare
+(`overflow-x: clip`). If a pane scrolls when it should not, compare
 `scrollHeight - clientHeight` against that viewport's computed padding before theorising.
 Two earlier passes missed this, one by looking at a 0.33px content excess that was the wrong
 quantity entirely.

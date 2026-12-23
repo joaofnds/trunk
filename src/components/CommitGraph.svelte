@@ -1,6 +1,5 @@
 <script lang="ts">
 import { onDestroy, tick, untrack } from "svelte";
-import { ROW_HEIGHT } from "../lib/chrome-heights.js";
 import { CoalescedTask } from "../lib/coalesced-task.js";
 import { ColumnPans } from "../lib/column-pans.svelte.js";
 import { authorShowsName } from "../lib/column-widths.js";
@@ -654,13 +653,11 @@ $effect(() => {
 			<VirtualList
 				bind:this={listRef}
 				items={displayItems}
-				defaultEstimatedItemHeight={ROW_HEIGHT}
-				bind:measuredItemHeight={scroller.rowHeight}
-				onLoadMore={() => void pages.loadNext()}
+				bind:rowHeight={scroller.rowHeight}
+				onLoadMore={() => pages.loadNext()}
 				onrangechange={(start, end) => stats.render(start, end)}
-				loadMoreThreshold={50}
 				hasMore={pages.hasMore}
-				overlaySnippet={graphOverlay}
+				overlay={graphOverlay}
 				minContentWidth={columns.tableMinWidth + 2 * TABLE_INSET_X}
 			>
 				{#snippet renderItem(commit, index)}

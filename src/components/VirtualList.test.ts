@@ -1,364 +1,231 @@
-import { fireEvent, render } from "@testing-library/svelte";
-import type { Snippet } from "svelte";
+import { render } from "@testing-library/svelte";
 import { createRawSnippet, tick } from "svelte";
-import {
-	afterEach,
-	beforeEach,
-	describe,
-	expect,
-	it,
-	onTestFinished,
-	vi,
-} from "vitest";
-import { repliesShown } from "../__tests__/helpers/replies-shown.js";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
 	restoreVirtualListLayout,
 	stubVirtualListLayout,
 } from "../__tests__/helpers/virtual-list-layout.js";
 import VirtualList from "./VirtualList.svelte";
 
-// Shared Tauri mock
+const VIEWPORT = 200;
+const ROW = 20;
+const ROWS = 100;
+const END = ROWS * ROW - VIEWPORT;
+
+beforeEach(() => {
+	stubVirtualListLayout({ viewportHeight: VIEWPORT, rowHeight: ROW });
+});
+
+afterEach(() => {
+	restoreVirtualListLayout();
+});
+
+function rows(count: number): string[] {
+	return Array.from({ length: count }, (_, i) => `item-${i}`);
+}
+
+function listOf(count: number) {
+	return {
+		items: rows(count),
+		rowHeight: ROW,
+		renderItem: createRawSnippet<[unknown, number]>((item) => ({
+			render: () => `<span>${item()}</span>`,
+		})),
+		overlay: createRawSnippet<[number, number, number]>(() => ({
+			render: () => `<svg data-testid="overlay"></svg>`,
+		})),
+		minContentWidth: 0,
+		hasMore: false,
+		onLoadMore: () => Promise.resolve(),
+		onrangechange: () => {},
+	};
+}
+
+function part(container: Element, name: string): HTMLElement {
+	const element = container.querySelector<HTMLElement>(`.virtual-list-${name}`);
+	if (!element) throw new Error(`the list has no ${name}`);
+
+	return element;
+}
+
+async function scrollTo(container: Element, top: number): Promise<void> {
+	const viewport = part(container, "viewport");
+	viewport.scrollTop = top;
+	viewport.dispatchEvent(new Event("scroll"));
+	await tick();
+}
+
+function mountedRows(container: Element): { first: number; last: number } {
+	const indexes = [
+		...container.querySelectorAll<HTMLElement>("[data-original-index]"),
+	].map((row) => Number(row.dataset.originalIndex));
+
+	return { first: indexes[0], last: indexes[indexes.length - 1] };
+}
 
 describe("VirtualList", () => {
-	// jsdom limitations:
-	// - scrollTop, offsetHeight, scrollHeight are all 0 in jsdom
-	// - ResizeObserver is stubbed in vitest-setup.ts (observe/unobserve/disconnect are no-ops)
-	// - getBoundingClientRect returns zero-sized rects
-	// Tests here verify the component mounts and renders its basic DOM structure.
-	// The native-scroll suite below stubs the layout to test viewport-based rendering.
+	it("mounts the rows in the viewport and twenty past either edge", async () => {
+		const { container } = render(VirtualList, { props: listOf(ROWS) });
 
-	it("renders without crashing with empty items", () => {
+		await scrollTo(container, 40 * ROW);
+
+		expect(mountedRows(container)).toEqual({ first: 20, last: 69 });
+	});
+
+	it("reports the rows it mounts as they change", async () => {
+		const ranges: [number, number][] = [];
 		const { container } = render(VirtualList, {
 			props: {
-				items: [],
-				renderItem: (() => {}) as unknown as Snippet,
-			},
-		});
-		expect(
-			container.querySelector(".virtual-list-container"),
-		).toBeInTheDocument();
-	});
-
-	it("renders container and viewport structure", () => {
-		const { container } = render(VirtualList, {
-			props: {
-				items: ["a", "b", "c"],
-				renderItem: (() => {}) as unknown as Snippet,
-			},
-		});
-		expect(
-			container.querySelector(".virtual-list-container"),
-		).toBeInTheDocument();
-		expect(
-			container.querySelector(".virtual-list-viewport"),
-		).toBeInTheDocument();
-		expect(
-			container.querySelector(".virtual-list-content"),
-		).toBeInTheDocument();
-		expect(container.querySelector(".virtual-list-items")).toBeInTheDocument();
-	});
-});
-
-// The load-more effect reads a loading latch in its guard and writes it in its
-// body. When the latch is reactive state, writing it re-invalidates the effect
-// that read it, and the effect re-runs forever inside one microtask flush. That
-// is the graph freezing on any repository with more than one page (TRUNK-147).
-describe("VirtualList reaching the end of the loaded items", () => {
-	// Above any plausible legitimate count, so exceeding it means the effect is
-	// feeding itself rather than responding to real scrolling. Without a bound
-	// the run hangs instead of failing.
-	const RUNAWAY = 50;
-
-	function mountAtLoadingEdge(onLoadMore: () => void) {
-		return render(VirtualList, {
-			props: {
-				items: ["a", "b", "c"],
-				renderItem: (() => {}) as unknown as Snippet,
-				hasMore: true,
-				loadMoreThreshold: 50,
-				onLoadMore,
-			},
-		});
-	}
-
-	it("asks for the next page a bounded number of times", async () => {
-		let calls = 0;
-
-		mountAtLoadingEdge(() => {
-			calls += 1;
-			if (calls > RUNAWAY) throw new Error("load-more effect is unbounded");
-		});
-		await repliesShown();
-
-		expect(calls).toBeLessThan(RUNAWAY);
-	});
-});
-
-// A scroll records its position on the next frame, and a list torn down in
-// between, a tab closed mid-scroll, is no longer there to read it from.
-describe("VirtualList torn down between a scroll and the next frame", () => {
-	const frames: FrameRequestCallback[] = [];
-
-	afterEach(() => {
-		vi.useRealTimers();
-		vi.restoreAllMocks();
-		frames.length = 0;
-	});
-
-	it("lets the frame pass without reading the list it lost", async () => {
-		const { container, unmount } = render(VirtualList, {
-			props: {
-				items: ["a", "b", "c"],
-				renderItem: (() => {}) as unknown as Snippet,
+				...listOf(ROWS),
+				onrangechange: (start, end) => ranges.push([start, end]),
 			},
 		});
 		await tick();
-		vi.spyOn(window, "requestAnimationFrame").mockImplementation((frame) => {
-			frames.push(frame);
-			return frames.length;
-		});
-		await fireEvent.scroll(
-			container.querySelector(".virtual-list-viewport") as Element,
-		);
 
-		unmount();
-		const runFrames = () => {
-			for (const frame of frames) frame(0);
+		await scrollTo(container, 40 * ROW);
+		await scrollTo(container, 40 * ROW + 1);
+		await scrollTo(container, 40 * ROW + 2);
+
+		expect(ranges).toEqual([
+			[0, 30],
+			[20, 70],
+			[20, 71],
+		]);
+	});
+
+	it("mounts no row of an empty list", () => {
+		const { container } = render(VirtualList, { props: listOf(0) });
+
+		expect(container.querySelector("[data-original-index]")).toBeNull();
+	});
+
+	it("takes its height from the rows as they measure, not as they are styled", async () => {
+		const { container } = render(VirtualList, {
+			props: { ...listOf(ROWS), rowHeight: ROW + 5 },
+		});
+		await tick();
+		await tick();
+
+		expect(part(container, "content").style.height).toBe(`${ROWS * ROW}px`);
+	});
+
+	it("lays the content out no narrower than it is told", () => {
+		const { container } = render(VirtualList, {
+			props: { ...listOf(ROWS), minContentWidth: 600 },
+		});
+
+		expect(part(container, "content").style.minWidth).toBe("600px");
+	});
+});
+
+describe("VirtualList loading more rows", () => {
+	/** Pages that arrive when the test says so. */
+	class Pages {
+		asked = 0;
+		#arrive: () => void = () => {};
+
+		readonly load = (): Promise<void> => {
+			this.asked += 1;
+			return new Promise((resolve) => {
+				this.#arrive = resolve;
+			});
 		};
 
-		expect(frames).not.toHaveLength(0);
-		expect(runFrames).not.toThrow();
-	});
-
-	it("leaves no scroll frame pending once the list is gone", async () => {
-		const pending = fakeFrames();
-		const { container, unmount } = render(VirtualList, {
-			props: {
-				items: ["a", "b", "c"],
-				renderItem: (() => {}) as unknown as Snippet,
-			},
-		});
-		await tick();
-		runFrames(pending);
-		await fireEvent.scroll(
-			container.querySelector(".virtual-list-viewport") as Element,
-		);
-		expect(pending.size).toBeGreaterThan(0);
-
-		unmount();
-
-		expect(pending.size).toBe(0);
-	});
-
-	it("leaves none of its first measuring frames pending once the list is gone", async () => {
-		const pending = fakeFrames();
-		const { unmount } = render(VirtualList, {
-			props: {
-				items: ["a", "b", "c"],
-				renderItem: (() => {}) as unknown as Snippet,
-			},
-		});
-		await tick();
-		expect(pending.size).toBeGreaterThan(0);
-
-		unmount();
-
-		expect(pending.size).toBe(0);
-	});
-
-	it("requests no measuring frame when torn down before its first tick", async () => {
-		const pending = fakeFrames();
-		const { unmount } = render(VirtualList, {
-			props: {
-				items: ["a", "b", "c"],
-				renderItem: (() => {}) as unknown as Snippet,
-			},
-		});
-
-		unmount();
-		await tick();
-		await tick();
-
-		expect(pending.size).toBe(0);
-	});
-
-	it("leaves no frame of a programmatic scroll pending once the list is gone", async () => {
-		const pending = fakeFrames();
-		const { component, unmount } = render(VirtualList, {
-			props: {
-				items: Array.from({ length: 500 }, (_, i) => `item ${i}`),
-				renderItem: (() => {}) as unknown as Snippet,
-			},
-		});
-		await tick();
-		runFrames(pending);
-		// jsdom has no scrollTo, and the scroll's own frame is what this follows.
-		Element.prototype.scrollTo = () => {};
-		await component.scroll({ index: 400, smoothScroll: false });
-		delete (Element.prototype as Partial<Element>).scrollTo;
-		expect(pending.size).toBeGreaterThan(0);
-
-		unmount();
-
-		expect(pending.size).toBe(0);
-	});
-
-	it("leaves no measurement pending once the list is gone", async () => {
-		const pending = fakeFrames();
-		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-		const { unmount } = render(VirtualList, {
-			props: {
-				items: ["a", "b", "c"],
-				renderItem: (() => {}) as unknown as Snippet,
-			},
-		});
-		await tick();
-		runFrames(pending);
-		expect(vi.getTimerCount()).toBeGreaterThan(0);
-
-		unmount();
-
-		expect(vi.getTimerCount()).toBe(0);
-	});
-
-	it("leaves no height recompute pending once the list is gone", async () => {
-		stubVirtualListLayout({ viewportHeight: 200, rowHeight: 20 });
-		onTestFinished(() => restoreVirtualListLayout());
-		const pending = fakeFrames();
-		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-		const { unmount } = render(VirtualList, {
-			props: {
-				items: Array.from({ length: 50 }, (_, i) => `item ${i}`),
-				renderItem: (() => {}) as unknown as Snippet,
-				defaultEstimatedItemHeight: 40,
-			},
-		});
-		await tick();
-		runFrames(pending);
-		vi.runOnlyPendingTimers();
-		expect(pending.size).toBeGreaterThan(0);
-
-		unmount();
-
-		expect(pending.size).toBe(0);
-	});
-
-	/** Runs every pending frame, and the frames those request, until none is left. */
-	function runFrames(pending: Map<number, FrameRequestCallback>) {
-		while (pending.size > 0) {
-			const [id, frame] = pending.entries().next().value as [
-				number,
-				FrameRequestCallback,
-			];
-			pending.delete(id);
-			frame(0);
+		async arrive(): Promise<void> {
+			this.#arrive();
+			await tick();
 		}
 	}
 
-	/** A frame clock that only holds what was requested and not cancelled. */
-	function fakeFrames(): Map<number, FrameRequestCallback> {
-		const pending = new Map<number, FrameRequestCallback>();
-		let nextId = 1;
-		vi.spyOn(window, "requestAnimationFrame").mockImplementation((frame) => {
-			const id = nextId++;
-			pending.set(id, frame);
-			return id;
+	it("asks once for a page however long it takes", async () => {
+		const pages = new Pages();
+		const { container } = render(VirtualList, {
+			props: { ...listOf(ROWS), hasMore: true, onLoadMore: pages.load },
 		});
-		vi.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => {
-			pending.delete(id);
+
+		await scrollTo(container, END - ROW);
+		await scrollTo(container, END);
+
+		expect(pages.asked).toBe(1);
+	});
+
+	it("asks for nothing while the mounted rows are far from the end", async () => {
+		const pages = new Pages();
+		render(VirtualList, {
+			props: { ...listOf(ROWS), hasMore: true, onLoadMore: pages.load },
 		});
-		return pending;
-	}
+		await tick();
+
+		expect(pages.asked).toBe(0);
+	});
+
+	it("asks again once a page that still ends in sight has arrived", async () => {
+		const pages = new Pages();
+		const { rerender } = render(VirtualList, {
+			props: { ...listOf(10), hasMore: true, onLoadMore: pages.load },
+		});
+		await tick();
+
+		await pages.arrive();
+		await rerender({ items: rows(20) });
+
+		expect(pages.asked).toBe(2);
+	});
+
+	it("asks for nothing once every row is loaded", async () => {
+		const pages = new Pages();
+		const { container } = render(VirtualList, {
+			props: { ...listOf(ROWS), hasMore: false, onLoadMore: pages.load },
+		});
+
+		await scrollTo(container, END);
+
+		expect(pages.asked).toBe(0);
+	});
 });
 
-describe("VirtualList given the width its content needs", () => {
-	function mountWith(minContentWidth?: number) {
-		const { container } = render(VirtualList, {
-			props: {
-				items: ["a", "b", "c"],
-				renderItem: (() => {}) as unknown as Snippet,
-				minContentWidth,
-			},
-		});
+describe("VirtualList revealing a row", () => {
+	const scrolls: (number | undefined)[] = [];
+	const { scrollTo: original } = Element.prototype;
 
-		return {
-			viewport: container.querySelector(
-				".virtual-list-viewport",
-			) as HTMLElement,
-			content: container.querySelector(".virtual-list-content") as HTMLElement,
+	beforeEach(() => {
+		scrolls.length = 0;
+		Element.prototype.scrollTo = (options?: ScrollToOptions | number) => {
+			if (typeof options === "object") scrolls.push(options.top);
 		};
-	}
-
-	it("lays the content out at least that wide, in a viewport that scrolls sideways", () => {
-		const { viewport, content } = mountWith(600);
-
-		expect({
-			scrolls: viewport.style.overflowX,
-			width: content.style.minWidth,
-		}).toEqual({ scrolls: "auto", width: "600px" });
 	});
 
-	// An overlay drawn inside the content can be wider than the rows, and without
-	// the clip that width becomes a sideways range on a list whose rows all fit.
-	it("keeps anything drawn past the content's width out of the sideways range", () => {
-		const { content } = mountWith(600);
-
-		expect(content.style.overflowX).toBe("clip");
+	afterEach(() => {
+		Element.prototype.scrollTo = original;
 	});
 
-	it("leaves a list given no width to scroll only up and down", () => {
-		const { viewport, content } = mountWith(undefined);
+	it.each([
+		{ place: "above", index: 10, top: 10 * ROW },
+		{ place: "below", index: 70, top: 71 * ROW - VIEWPORT },
+	])(
+		"scrolls a row $place the viewport to the nearest edge",
+		async ({ index, top }) => {
+			const { container, component } = render(VirtualList, {
+				props: listOf(ROWS),
+			});
+			await scrollTo(container, 40 * ROW);
 
-		expect({
-			scrolls: viewport.style.overflowX,
-			width: content.style.minWidth,
-			clip: content.style.overflowX,
-		}).toEqual({ scrolls: "hidden", width: "", clip: "" });
-	});
+			component.reveal(index);
+
+			expect(scrolls).toEqual([top]);
+		},
+	);
 });
 
 // Native scrolling moves the viewport before the list re-renders, so rows laid
 // out in the tall document can leave the view between two renders and WebKit
-// paints nothing there (TRUNK-523). The rows paint inside a surface that stays at
-// the viewport instead, offset by the position the list last read.
+// paints nothing there. The rows paint inside a surface that stays at the
+// viewport instead, offset by the position the list last read.
 describe("VirtualList scrolled by the native scroller", () => {
-	const VIEWPORT = 200;
-	const ROW = 20;
-	const ROWS = 100;
-	const END = ROWS * ROW - VIEWPORT;
-
-	afterEach(() => {
-		restoreVirtualListLayout();
-	});
-
-	function frame(): Promise<void> {
-		return new Promise((resolve) => requestAnimationFrame(() => resolve()));
-	}
-
-	const overlaySnippet = createRawSnippet(() => ({
-		render: () => `<svg data-testid="overlay"></svg>`,
-	}));
-
-	async function mountScrolledTo(scrollTop: number, rows = ROWS) {
-		stubVirtualListLayout({ viewportHeight: VIEWPORT, rowHeight: ROW });
-		const { container } = render(VirtualList, {
-			props: {
-				items: Array.from({ length: rows }, (_, i) => `item-${i}`),
-				renderItem: (() => {}) as unknown as Snippet,
-				overlaySnippet,
-				defaultEstimatedItemHeight: ROW,
-				hasMore: false,
-			},
-		});
-		await frame();
+	async function mountScrolledTo(scrollTop: number, count = ROWS) {
+		const { container } = render(VirtualList, { props: listOf(count) });
 		await tick();
-		const viewport = container.querySelector(
-			".virtual-list-viewport",
-		) as HTMLElement;
-		viewport.scrollTop = scrollTop;
-		viewport.dispatchEvent(new Event("scroll"));
-		await frame();
-		await tick();
+		await scrollTo(container, scrollTop);
 
 		return container;
 	}
@@ -369,13 +236,9 @@ describe("VirtualList scrolled by the native scroller", () => {
 
 	/** Where the first mounted row paints, measured from the surface's top. */
 	function firstRowPaintsAt(container: Element): { index: number; y: number } {
-		const first = container.querySelector<HTMLElement>("[data-original-index]");
-		const document = container.querySelector(".virtual-list-document");
+		const y = px(part(container, "document")) + px(part(container, "items"));
 
-		return {
-			index: Number(first?.dataset.originalIndex),
-			y: px(document) + px(container.querySelector(".virtual-list-items")),
-		};
+		return { index: mountedRows(container).first, y };
 	}
 
 	it("keeps the full scroll extent around a surface the viewport's height", async () => {

@@ -46,7 +46,7 @@ describe("the commit graph scrolled", () => {
 	/**
 	 * The rows are given a height the component cannot arrive at by guessing.
 	 *
-	 * `defaultEstimatedItemHeight` is `ROW_HEIGHT`, so a list that never measures
+	 * The list is given `ROW_HEIGHT` to start from, so one that never measures
 	 * anything still lays out at 28 and an assertion of 28 passes either way. It
 	 * cannot tell a correct measurement from no measurement at all, which is the
 	 * failure this whole card exists to close. Ask for 34 and only a list that
@@ -89,12 +89,6 @@ describe("the commit graph scrolled", () => {
 		expect(graph.rowHeight()).toBe(ROW_HEIGHT);
 	});
 
-	/**
-	 * A second mount measured its rows one at a time, and the list discards a
-	 * one-sample average, so the overlay silently kept painting at the estimate
-	 * while the first mount in the file passed. Under load the same split reached
-	 * the first mount too. Two mounts is the smallest case that shows it.
-	 */
 	it("measures its rows again on a second mount in the same file", async () => {
 		const MEASURED = ROW_HEIGHT + 6;
 

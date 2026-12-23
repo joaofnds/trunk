@@ -2,9 +2,9 @@
  * The layout jsdom does not do, for a mounted `VirtualList`.
  *
  * `VirtualList` reads two different heights from the DOM and jsdom returns 0 for
- * both: the scroll viewport's content box, which sets how many rows fit, and each
- * rendered row's own box, which it averages into the row height every offset is
- * computed from. A stub that answers one number for every element conflates them.
+ * both: the scroll viewport's content box, which sets how many rows fit, and the
+ * box of the rows it mounted, which gives the row height every offset is computed
+ * from. A stub that answers one number for every element conflates them.
  * At 4000 for both, the list measured a 4000px row, one row filled the viewport,
  * and the visible range stayed pinned at 0 whatever viewport height it was given —
  * which is why no test in this repository could exercise a scrolled graph, and why
@@ -30,8 +30,8 @@ export interface VirtualListLayoutOptions {
 	/** The scroll viewport's height. Shorter than the content means the list
 	 *  scrolls and culls, which is the state goldens cannot reach. */
 	viewportHeight?: number;
-	/** The height one rendered row measures. The list averages these into the
-	 *  row height it lays every offset out from. */
+	/** The height one rendered row measures, which the list lays every offset
+	 *  out from. */
 	rowHeight?: number;
 	/** Change the box this caller already installed, instead of taking a frame
 	 *  of its own. For a caller that re-stubs to change its own already-stubbed
@@ -93,14 +93,12 @@ export function restoreVirtualListLayout(): void {
  * A `ResizeObserver` that reports its first observation, the way a real one does.
  *
  * The repo-wide stub in `vitest-setup.ts` swallows `observe()` entirely, so
- * `VirtualList` is never told a row has a size and its measurement path never
- * runs at all: the row height stays whatever `defaultEstimatedItemHeight` said,
- * and no layout stub of any shape can change it. That makes a wrong measured
+ * `VirtualList` is never told its rows have a size and its measurement path never
+ * runs at all: the row height stays the styled one it was given, and no layout stub of any shape can change it. That makes a wrong measured
  * height unobservable, which is the second half of why a scrolled graph could not
  * be tested here.
  *
- * Reports asynchronously, as the real one does — a synchronous callback would
- * fire mid-`bind:this` before the element is in `itemElements`, and be dropped.
+ * Reports asynchronously, as the real one does.
  */
 function installReportingResizeObserver(): void {
 	if (installedObserver) return;
@@ -123,11 +121,7 @@ function installReportingResizeObserver(): void {
 			if (this.#scheduled) return;
 
 			// One callback for every element observed in this turn, the way a real
-			// observer delivers a batch. Reporting each element in its own callback
-			// instead lets the list's debounced measurement fire on a set of one,
-			// and it discards a one-sample average outright — so the measured height
-			// is computed correctly and then thrown away, and the overlay keeps
-			// painting at the estimate.
+			// observer delivers a batch.
 			this.#scheduled = true;
 			queueMicrotask(() => {
 				this.#scheduled = false;
@@ -175,13 +169,11 @@ function entryFor(target: Element): ResizeObserverEntry {
 }
 
 /**
- * The three roles that measure differently. Everything else keeps the shared
+ * The roles that measure differently. Everything else keeps the shared
  * default box, which is what the pre-existing stub gave every element.
  *
  * A row is identified by `data-original-index`, the attribute `VirtualList`
- * itself puts on each item wrapper — the same one its `ResizeObserver` reads
- * back. Matching on that rather than on a class keeps this stub tied to the
- * contract the component already depends on.
+ * itself puts on each item wrapper.
  */
 function measureByRole(
 	el: Element,
@@ -190,6 +182,9 @@ function measureByRole(
 	width: number,
 ): Partial<LayoutBox> | undefined {
 	if (el.matches("[data-original-index]")) return { height: rowHeight, width };
+
+	if (el.matches(".virtual-list-items"))
+		return { height: el.childElementCount * rowHeight, width };
 
 	if (el.matches(".virtual-list-viewport, .virtual-list-container")) {
 		return { height: viewportHeight, width };

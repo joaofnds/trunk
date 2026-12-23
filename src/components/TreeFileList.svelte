@@ -207,7 +207,7 @@ function openMenu(e: KeyboardEvent, row: FlatRow) {
 </script>
 
 {#snippet builtRows()}
-	<div aria-hidden="true" style:height="{shown.offsetTop}px"></div>
+	<div aria-hidden="true" style:height="{inSight.heightAbove}px"></div>
 	{#each shownRows as row, shownIndex (`${row.type}:${row.node.path}`)}
 		{@const i = shown.start + shownIndex}
 		{#if row.type === "directory"}

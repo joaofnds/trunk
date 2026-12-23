@@ -9,6 +9,7 @@ import { onMount, type Snippet } from "svelte";
 import Dialog from "../lib/ui/Dialog.svelte";
 import ListOption from "../lib/ui/ListOption.svelte";
 import TextField from "../lib/ui/TextField.svelte";
+import { distanceInto, rowsWithin } from "../lib/uniform-rows.js";
 
 interface Props {
 	/** The dialog's name for assistive tech. */
@@ -84,23 +85,18 @@ const matches = $derived(find(query));
 const viewportTop = $derived(
 	Math.max(0, Math.min(scrollTop, matches.length * rowHeight - viewportHeight)),
 );
-const shown = $derived.by(() => {
-	if (rowHeight === 0 || matches.length === 0) return { start: 0, end: 0 };
-
-	const start = Math.min(
-		matches.length - 1,
-		Math.max(0, Math.floor((viewportTop - viewportHeight) / rowHeight)),
-	);
-	const end = Math.min(
-		matches.length,
-		Math.max(
-			start + 1,
-			Math.ceil((viewportTop + 2 * viewportHeight) / rowHeight),
-		),
-	);
-
-	return { start, end };
-});
+const shown = $derived(
+	rowHeight === 0
+		? { start: 0, end: 0 }
+		: rowsWithin(
+				{
+					top: viewportTop - viewportHeight,
+					bottom: viewportTop + 2 * viewportHeight,
+				},
+				rowHeight,
+				matches.length,
+			),
+);
 const visible = $derived(matches.slice(shown.start, shown.end));
 const activeOption = $derived(
 	selectedIndex >= shown.start && selectedIndex < shown.end
@@ -201,12 +197,11 @@ function handleKeydown(e: KeyboardEvent) {
 	);
 
 	const top = selectedIndex * rowHeight;
-	const bottom = top + rowHeight;
-	if (top < listEl.scrollTop) {
-		listEl.scrollTop = top;
-	} else if (bottom > listEl.scrollTop + viewportHeight) {
-		listEl.scrollTop = bottom - viewportHeight;
-	}
+	const { scrollTop: openTop } = listEl;
+	listEl.scrollTop += distanceInto(
+		{ top: openTop, bottom: openTop + viewportHeight },
+		{ top, bottom: top + rowHeight },
+	);
 	scrollTop = listEl.scrollTop;
 }
 

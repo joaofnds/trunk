@@ -1,6 +1,6 @@
 import type { Attachment } from "svelte/attachments";
 import { ROW_HEIGHT } from "./chrome-heights.js";
-import { buildOffsets, windowFor } from "./virtual-window.js";
+import { type Band, distanceInto, rowsWithin } from "./uniform-rows.js";
 
 /**
  * The part of a list of files that is in sight. Only the rows there, and as
@@ -18,20 +18,29 @@ export class FileListWindow {
 	#clips: readonly HTMLElement[] = [];
 	#top = $state(0);
 	#height = $state(0);
-	readonly #offsets = $derived.by(() =>
-		buildOffsets(Array.from({ length: this.rowCount() }, () => ROW_HEIGHT)),
-	);
 
 	/** The rows to build. */
 	readonly shown = $derived.by(() =>
-		windowFor(this.#offsets, this.#top, this.#height, this.#height),
+		rowsWithin(
+			{
+				top: this.#top - this.#height,
+				bottom: this.#top + 2 * this.#height,
+			},
+			ROW_HEIGHT,
+			this.rowCount(),
+		),
 	);
 
 	constructor(private readonly rowCount: () => number) {}
 
+	/** How tall the rows before the built ones are. */
+	get heightAbove(): number {
+		return this.shown.start * ROW_HEIGHT;
+	}
+
 	/** How tall the rows after the built ones are. */
 	get heightBelow(): number {
-		return this.shown.totalHeight - this.#offsets[this.shown.end];
+		return (this.rowCount() - this.shown.end) * ROW_HEIGHT;
 	}
 
 	/** Follows what is in sight of the element that holds the rows. */
@@ -62,8 +71,8 @@ export class FileListWindow {
 
 		const contentTop = list.getBoundingClientRect().top - list.scrollTop;
 		const distance = distanceInto(openBand(this.#clips), {
-			top: contentTop + this.#offsets[row],
-			bottom: contentTop + this.#offsets[row + 1],
+			top: contentTop + row * ROW_HEIGHT,
+			bottom: contentTop + (row + 1) * ROW_HEIGHT,
 		});
 		if (distance === 0) return;
 
@@ -83,12 +92,6 @@ export class FileListWindow {
 	}
 }
 
-/** A stretch of the page, in viewport coordinates. */
-interface Band {
-	readonly top: number;
-	readonly bottom: number;
-}
-
 /** The list, then each ancestor that clips what overflows it. */
 function clipsAround(list: HTMLElement): HTMLElement[] {
 	const clips = [list];
@@ -105,12 +108,4 @@ function openBand(boxes: readonly HTMLElement[]): Band {
 		top: Math.max(...rects.map((rect) => rect.top)),
 		bottom: Math.min(...rects.map((rect) => rect.bottom)),
 	};
-}
-
-/** How far to scroll to bring all of a row into the open band. */
-function distanceInto(open: Band, row: Band): number {
-	if (row.top < open.top) return row.top - open.top;
-	if (row.bottom > open.bottom) return row.bottom - open.bottom;
-
-	return 0;
 }

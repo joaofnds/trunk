@@ -180,8 +180,8 @@ export interface ScrolledGraphOptions {
 	/** Shorter than the fixture's content, so the list scrolls and culls. */
 	viewportHeight: number;
 	/**
-	 * The height one rendered row measures, which the list averages into the
-	 * height the overlay lays every offset out from.
+	 * The height one rendered row measures, which the overlay lays every offset
+	 * out from.
 	 *
 	 * Defaults to the real `ROW_HEIGHT`, which is also what the component falls
 	 * back to when it never measures anything. A test that wants to prove the
@@ -251,14 +251,12 @@ export async function mountScrolledGraph(
  * arrived: the window has moved off row 0, and the overlay is drawn at the row
  * height the mount was given.
  *
- * Two things make a single assignment insufficient. `VirtualList` handles a
- * scroll event on a `requestAnimationFrame`, which jsdom runs on a ~16ms timer,
- * so a `setTimeout(0)` flush returns before the list has read the new position.
- * And `CommitGraph` scrolls itself to the HEAD row once per mount, on a deferred
- * frame of its own — landing after an early scroll and resetting it to 0.
+ * A single assignment is not enough: `CommitGraph` scrolls itself to the HEAD row
+ * once per mount, after a tick, which lands after an early scroll and resets it
+ * to 0.
  *
  * Both quantities are needed because they arrive separately. The list moves the
- * window as soon as it reads the scroll position, but it paints at its estimated
+ * window as soon as it reads the scroll position, but it paints at the styled
  * row height until its own measurement lands a round or more later. Waiting on
  * the position alone returns while the overlay is still mid-flight, and the
  * row-height tests then read a height that had not settled.
@@ -279,19 +277,8 @@ async function settledScroll(
 	let settled: number | null = null;
 
 	for (let round = 0; round < SETTLE_ROUNDS; round++) {
-		// Move away first, so the assignment below is always a change the list
-		// can notice. Re-issuing a position it already holds produces no scroll
-		// the list acts on, and if it arrived there before measuring — which is
-		// what the mount's own deferred scroll-to-HEAD does under load — it would
-		// otherwise sit at its estimated row height forever.
-		viewport.scrollTop = 0;
-		viewport.dispatchEvent(new Event("scroll"));
-		await flushRound();
-
 		viewport.scrollTop = scrollTop;
 		viewport.dispatchEvent(new Event("scroll"));
-
-		await frame();
 		await flushRound();
 
 		const start = renderedStart(container);
@@ -339,12 +326,6 @@ function renderedStart(container: HTMLElement): number | null {
 	const start = Number.parseInt(first?.dataset.originalIndex ?? "", 10);
 
 	return Number.isFinite(start) ? start : null;
-}
-
-function frame(): Promise<void> {
-	return new Promise((resolve) => {
-		requestAnimationFrame(() => resolve());
-	});
 }
 
 /**

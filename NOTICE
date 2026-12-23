@@ -73,8 +73,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
-The commit list's virtual list (src/components/VirtualList.svelte and
-src/components/virtual-list/) is adapted from @humanspeak/svelte-virtual-list
+The commit list's virtual list (src/components/VirtualList.svelte) is adapted
+from @humanspeak/svelte-virtual-list
 (https://github.com/humanspeak/svelte-virtual-list), under the MIT License.
 
 Copyright (c) 2024-2026 Humanspeak, Inc.

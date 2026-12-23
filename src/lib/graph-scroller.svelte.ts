@@ -15,11 +15,8 @@ const PAGE_ATTEMPT_BUDGET = 3;
 
 /** The virtual list, as far as scrolling it goes. */
 export interface GraphList {
-	scroll(options: {
-		index: number;
-		smoothScroll?: boolean;
-		align?: "auto" | "top" | "bottom" | "nearest";
-	}): Promise<void>;
+	/** Scrolls the least distance that shows the whole row. */
+	reveal(index: number): void;
 }
 
 interface GraphScrollerView {
@@ -85,16 +82,10 @@ export class GraphScroller {
 		if (!isCurrent() || index < 0) return;
 
 		const viewport = this.view.viewport();
-		if (viewport) {
-			viewport.scrollTo({
-				top: centredRowTop(index, this.#geometry(viewport)),
-				behavior: "smooth",
-			});
-		} else {
-			await this.view
-				.list()
-				?.scroll({ index, smoothScroll: true, align: "auto" });
-		}
+		viewport?.scrollTo({
+			top: centredRowTop(index, this.#geometry(viewport)),
+			behavior: "smooth",
+		});
 	}
 
 	/** Brings the row at `index` into view by the shortest way, once it is drawn. */
@@ -104,10 +95,7 @@ export class GraphScroller {
 
 		const row = this.view.mountedRow(index);
 		if (row) row.scrollIntoView({ block: "nearest" });
-		else
-			await this.view
-				.list()
-				?.scroll({ index, smoothScroll: false, align: "nearest" });
+		else this.view.list()?.reveal(index);
 	}
 
 	/** Remembers the row at the top of the list. What it returns scrolls back to
@@ -183,14 +171,8 @@ export class GraphScroller {
 	async #openAt(index: number): Promise<void> {
 		await tick();
 		const viewport = this.view.viewport();
-		if (viewport) {
-			viewport.scrollTo({
-				top: openingScrollTop(index, this.#geometry(viewport)),
-			});
-		} else {
-			await this.view
-				.list()
-				?.scroll({ index, smoothScroll: false, align: "top" });
-		}
+		viewport?.scrollTo({
+			top: openingScrollTop(index, this.#geometry(viewport)),
+		});
 	}
 }

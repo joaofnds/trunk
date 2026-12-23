@@ -1,547 +1,160 @@
-<!--
-    @component VirtualList
+<script lang="ts" generics="TItem">
+import { type Snippet, untrack } from "svelte";
+import type { Attachment } from "svelte/attachments";
+import { distanceInto, rowsWithin } from "../lib/uniform-rows.js";
 
-    Vendored and trimmed virtual list for Trunk.
-    Top-to-bottom only, with overlay snippet slot for SVG overlay.
-    Based on @humanspeak/svelte-virtual-list.
--->
+// A list whose rows are all one height, of which only those near the viewport
+// are mounted.
 
-<script lang="ts" generics="TItem = unknown">
-import type { Snippet } from "svelte";
-import { onMount, tick, untrack } from "svelte";
-import { ReactiveListManager } from "./virtual-list/reactive-list-manager/ReactiveListManager.svelte.js";
-import { calculateAverageHeightDebounced } from "./virtual-list/utils/heightCalculation.js";
-import { isSignificantHeightChange } from "./virtual-list/utils/heightChangeDetection.js";
-import { createRafScheduler } from "./virtual-list/utils/raf.js";
-import {
-	calculateScrollTarget,
-	type ScrollAlign,
-} from "./virtual-list/utils/scrollCalculation.js";
-import { throttle } from "./virtual-list/utils/throttle.js";
-import {
-	type AverageHeightResult,
-	calculateTransformY,
-	calculateVisibleRange,
-	clampValue,
-	type VisibleRange,
-} from "./virtual-list/utils/virtualList.js";
-
-interface ScrollOptions {
-	index: number;
-	smoothScroll?: boolean;
-	shouldThrowOnBounds?: boolean;
-	align?: ScrollAlign;
-}
-
-const rafSchedule = createRafScheduler();
-// The frames the list requests outside rafSchedule, cancelled with the list so
-// they never read state it tore down. A request that arrives after teardown, as
-// the first measurement's can once its tick resolves, is dropped.
-const pendingFrames = new Set<number>();
-let tornDown = false;
-function requestFrame(run: () => void) {
-	if (tornDown) return;
-	const frame = requestAnimationFrame(() => {
-		pendingFrames.delete(frame);
-		run();
-	});
-	pendingFrames.add(frame);
-}
+/** How many rows are mounted past either edge of the viewport. */
+const BUFFER_ROWS = 20;
+/** How close to the last loaded row the mounted ones come before more load. */
+const LOAD_AHEAD_ROWS = 50;
 
 interface Props {
-	items?: TItem[];
-	defaultEstimatedItemHeight?: number;
+	items: readonly TItem[];
+	/** The height the rows are styled at, and once they are measured the height
+	 *  they take. The browser snaps rows to device pixels when zoomed, so over
+	 *  thousands of rows the two drift apart. */
+	rowHeight: number;
 	renderItem: Snippet<[TItem, number]>;
-	bufferSize?: number;
-	onLoadMore?: () => void | Promise<void>;
-	/** Rendered range, including the buffer; end is exclusive. */
-	onrangechange?: (start: number, end: number) => void;
-	loadMoreThreshold?: number;
-	hasMore?: boolean;
-	overlaySnippet?: Snippet<
-		[contentHeight: number, visibleStart: number, visibleEnd: number]
+	/** Drawn over the rows and scrolled with them. */
+	overlay: Snippet<
+		[contentHeight: number, mountedStart: number, mountedEnd: number]
 	>;
 	/** The narrowest the content lays out. A viewport narrower than this scrolls
 	 *  sideways by the difference, and the content clips at its own width, so
-	 *  nothing drawn wider, an overlay included, adds to that range. Unset, the
-	 *  list never scrolls sideways. */
-	minContentWidth?: number;
-	/** Reactive average item height measured by the virtual list.
-	 *  Bind to this to get the actual measured row height (may differ from
-	 *  defaultEstimatedItemHeight at non-100% browser zoom levels). */
-	measuredItemHeight?: number;
+	 *  nothing drawn wider, the overlay included, adds to that range. */
+	minContentWidth: number;
+	hasMore: boolean;
+	onLoadMore: () => Promise<void>;
+	/** The mounted rows, `end` exclusive. */
+	onrangechange: (start: number, end: number) => void;
 }
 
 let {
-	items = [],
-	defaultEstimatedItemHeight = 40,
+	items,
+	rowHeight = $bindable(),
 	renderItem,
-	bufferSize = 20,
+	overlay,
+	minContentWidth,
+	hasMore,
 	onLoadMore,
 	onrangechange,
-	loadMoreThreshold = 20,
-	hasMore = true,
-	overlaySnippet,
-	minContentWidth,
-	measuredItemHeight = $bindable(defaultEstimatedItemHeight),
 }: Props = $props();
 
-/**
- * DOM References and Core State
- */
-const itemElements = $state<HTMLElement[]>([]);
-
-/**
- * Scroll and Height Management
- */
-let height = $state(0);
-
-/** Re-entrancy latch for the load-more effect below, which both reads and writes
- *  it. Reactive state here re-invalidates that effect from inside its own body,
- *  so it re-runs without bound and the thread never yields (TRUNK-147). */
-let isLoadingMore = false;
-
-let lastMeasuredIndex = $state(-1);
-
-/**
- * Timers and Observers
- */
-let heightUpdateTimeout: ReturnType<typeof setTimeout> | null = null;
-let resizeObserver: ResizeObserver | null = null;
-
-/**
- * Performance Optimization State
- */
-const dirtyItems = $state(new Set<number>());
-let dirtyItemsCount = $state(0);
-let measuredFallbackHeight = $state(0);
-let lastProcessedScrollTop = $state(0);
-
-let prevTotalHeightForScrollCorrection = $state<number>(0);
-
-/**
- * Reactive Height Manager - O(1) height calculation system
- */
-const heightManager = new ReactiveListManager({
-	itemLength: untrack(() => items.length),
-	itemHeight: untrack(() => defaultEstimatedItemHeight),
-});
-
-/**
- * Synchronizes the scroll position between the viewport element and internal state.
- */
-const syncScrollTop = (value: number, round = false) => {
-	if (!heightManager.viewportElement) return;
-	const scrollValue = round ? Math.round(value) : value;
-	heightManager.viewport.scrollTop = scrollValue;
-	heightManager.scrollTop = scrollValue;
-};
-
-// Throttled height update function
-const triggerHeightUpdate = throttle(() => {
-	if (dirtyItemsCount > 0) {
-		heightManager.startDynamicUpdate();
-		updateHeight();
-	}
-}, 16);
-
-// Trigger height calculation when dirty items are added
-$effect(() => {
-	triggerHeightUpdate();
-});
-
-// Keep height manager synchronized with items length
-$effect(() => {
-	heightManager.updateItemLength(items.length);
-});
-
-// Expose measured average height to parent (for SVG overlay alignment at non-100% zoom)
-$effect(() => {
-	const avg = heightManager.averageHeight;
-	if (Number.isFinite(avg) && avg > 0) {
-		measuredItemHeight = avg;
-	}
-});
-
-// Infinite scroll: trigger onLoadMore when approaching end of list.
-// The reads stay above the guard so that every run subscribes to them, the run
-// that bails on the latch included. Svelte records dependencies per run, so a
-// run that returns before reading any reactive state can never be invalidated
-// again, and paging stops for good at whichever page was in flight (TRUNK-148).
-$effect(() => {
-	const range = visibleItems;
-	const loaded = items.length;
-
-	if (!onLoadMore || !hasMore || isLoadingMore) return;
-
-	const atLoadingEdge = range.end >= loaded - loadMoreThreshold;
-	const insufficientItems =
-		loaded < loadMoreThreshold && heightManager.initialized;
-
-	if (atLoadingEdge || insufficientItems) {
-		isLoadingMore = true;
-		Promise.resolve(onLoadMore()).finally(() => {
-			isLoadingMore = false;
-		});
-	}
-});
-
-const updateHeight = () => {
-	if (tornDown) return;
-	prevTotalHeightForScrollCorrection = heightManager.totalHeight;
-	heightUpdateTimeout = calculateAverageHeightDebounced(
-		heightUpdateTimeout,
-		visibleItems,
-		itemElements,
-		heightManager.getHeightCache(),
-		lastMeasuredIndex,
-		heightManager.averageHeight,
-		(result: AverageHeightResult) => {
-			if (result.newValidCount !== 1) {
-				heightManager.itemHeight = result.newHeight;
-			}
-			lastMeasuredIndex = result.newLastMeasuredIndex;
-
-			if (result.heightChanges.length > 0) {
-				heightManager.processDirtyHeights(result.heightChanges);
-			}
-
-			// TopToBottom: maintain bottom anchoring when total height changes
-			if (heightManager.isReady && heightManager.initialized) {
-				const oldTotal = prevTotalHeightForScrollCorrection;
-				const newTotal = heightManager.totalHeight;
-				const deltaTotal = newTotal - oldTotal;
-				if (Math.abs(deltaTotal) > 1) {
-					const maxScrollTop = Math.max(0, newTotal - (height || 0));
-					const tolerance = Math.max(heightManager.averageHeight, 10);
-					const currentScrollTop = heightManager.viewport.scrollTop;
-					const isAtBottom =
-						Math.abs(currentScrollTop - maxScrollTop) <= tolerance;
-					if (isAtBottom) {
-						const adjusted = clampValue(
-							currentScrollTop + deltaTotal,
-							0,
-							maxScrollTop,
-						);
-						syncScrollTop(adjusted, true);
-					}
-				}
-			}
-
-			untrack(() => {
-				dirtyItems.clear();
-				dirtyItemsCount = 0;
-			});
-			heightManager.endDynamicUpdate();
-		},
-		lastMeasuredIndex < 0 || dirtyItems.size > 0 ? 0 : 100,
-		dirtyItems,
-		0,
-		0,
-	);
-};
-
-const totalHeight = $derived(heightManager.totalHeight);
-
-let lastVisibleRange: VisibleRange | null = null;
-
 interface ViewportBox {
-	/** The space the content actually gets: the viewport's content box, which is
-	 *  its border box less any padding a consumer put on it. Measuring the
-	 *  container instead leaves the content taller than its box by exactly that
-	 *  padding, and a list that fits keeps a scroll range it should not have. */
-	contentHeight: number;
-	paddingTop: number;
-	paddingBottom: number;
+	/** The space the content gets: the viewport's height less its padding.
+	 *  Counting the padding in would leave a list that fits with a scroll range
+	 *  as long as the padding. */
+	readonly contentHeight: number;
+	readonly paddingTop: number;
+	readonly paddingBottom: number;
 }
 
-function measureViewport(): ViewportBox | null {
-	const viewport = heightManager.viewportElement;
-	if (!viewport) return null;
-
-	const style = getComputedStyle(viewport);
-	const paddingTop = Number.parseFloat(style.paddingTop) || 0;
-	const paddingBottom = Number.parseFloat(style.paddingBottom) || 0;
-
-	return {
-		contentHeight: viewport.clientHeight - paddingTop - paddingBottom,
-		paddingTop,
-		paddingBottom,
-	};
-}
-
-let viewportPadding = $state({ top: 0, bottom: 0 });
-
-function recordViewport(): ViewportBox | null {
-	const box = measureViewport();
-	if (!box || !Number.isFinite(box.contentHeight) || box.contentHeight <= 0)
-		return null;
-
-	viewportPadding = { top: box.paddingTop, bottom: box.paddingBottom };
-	return box;
-}
-
-// Update container height continuously
-$effect(() => {
-	if (heightManager.isReady) {
-		const box = recordViewport();
-		if (box) height = box.contentHeight;
-	}
+let viewport: HTMLElement | undefined;
+let scrollTop = $state(0);
+let box = $state.raw<ViewportBox>({
+	contentHeight: 0,
+	paddingTop: 0,
+	paddingBottom: 0,
 });
 
-// One-time fallback measurement when height hasn't been established yet
-$effect(() => {
-	if (height === 0 && heightManager.isReady) {
-		const box = recordViewport();
-		if (box) measuredFallbackHeight = box.contentHeight;
-	}
-});
-
-/**
- * Calculates the range of items that should be rendered.
- */
-const visibleItems = $derived.by((): VisibleRange => {
-	if (!items.length) return { start: 0, end: 0 } as VisibleRange;
-	const viewportHeight = height || 0;
-
-	// Scroll delta threshold optimization
-	const scrollDelta = Math.abs(
-		heightManager.scrollTop - lastProcessedScrollTop,
-	);
-	const threshold = heightManager.averageHeight * 0.5;
-	if (lastVisibleRange && scrollDelta < threshold && scrollDelta > 0) {
-		return lastVisibleRange;
-	}
-
-	const range: VisibleRange = calculateVisibleRange(
-		heightManager.scrollTop,
-		viewportHeight,
-		heightManager.averageHeight,
-		items.length,
-		bufferSize,
-		totalHeight,
-		heightManager.getHeightCache(),
-	);
-	lastVisibleRange = range;
-
-	return range;
-});
-
-$effect(() => {
-	const { start, end } = visibleItems;
-	untrack(() => onrangechange?.(start, end));
-});
-
-const contentHeight = $derived(Math.max(height, totalHeight));
-
+const contentHeight = $derived(
+	Math.max(box.contentHeight, items.length * rowHeight),
+);
+/** What the viewport shows, its padding included. */
+const openHeight = $derived(
+	box.contentHeight + box.paddingTop + box.paddingBottom,
+);
 /** The rows paint inside a surface that stays at the viewport, so the native
  *  scroller cannot carry them out of view before the next render. It spans the
  *  viewport's padding, which the rows scroll through. An unmeasured viewport
  *  gets a surface as tall as the content, which never sticks. */
-const surfaceHeight = $derived.by(() => {
-	const measured = height || measuredFallbackHeight;
-	if (measured === 0) return contentHeight;
-
-	return Math.min(
-		measured + viewportPadding.top + viewportPadding.bottom,
-		contentHeight,
-	);
-});
-const renderedScrollTop = $derived(
-	clampValue(
-		heightManager.scrollTop - viewportPadding.top,
+const surfaceHeight = $derived(
+	box.contentHeight === 0 ? contentHeight : Math.min(openHeight, contentHeight),
+);
+/** Where the surface's top edge falls in the content. The native bounce past
+ *  either end is left out, since the scroller already moves the rows by it. */
+const surfaceTop = $derived(
+	Math.max(
 		0,
-		contentHeight - surfaceHeight,
+		Math.min(scrollTop - box.paddingTop, contentHeight - surfaceHeight),
 	),
 );
 
-const itemsTop = $derived.by(() => {
-	// The height cache is a plain object the manager mutates in place. Without
-	// this read, the offset goes stale when a measurement above the view lands.
-	void totalHeight;
-
-	return Math.round(
-		calculateTransformY(
-			visibleItems.start,
-			heightManager.averageHeight,
-			heightManager.getHeightCache(),
-		),
-	);
-});
-
-const displayItems = $derived.by(() => {
-	const visibleRange = visibleItems;
-	const slice = items.slice(visibleRange.start, visibleRange.end);
-
-	return slice.map((item, sliceIndex) => ({
-		item,
-		originalIndex: visibleRange.start + sliceIndex,
-		sliceIndex,
-	}));
-});
-
-/**
- * Handles scroll events in the viewport using requestAnimationFrame.
- */
-const handleScroll = () => {
-	if (!heightManager.viewportElement) return;
-
-	rafSchedule(() => {
-		if (!heightManager.isReady) return;
-
-		const current = heightManager.viewport.scrollTop;
-		heightManager.scrollTop = current;
-		const scrollDelta = Math.abs(current - lastProcessedScrollTop);
-		const threshold = heightManager.averageHeight * 0.5;
-		if (scrollDelta >= threshold || lastVisibleRange === null) {
-			lastProcessedScrollTop = current;
-		}
-	});
-};
-
-const itemResizeObserver = new ResizeObserver((entries) => {
-	rafSchedule(() => {
-		let shouldRecalculate = false;
-		void visibleItems;
-
-		for (const entry of entries) {
-			const element = entry.target as HTMLElement;
-			const elementIndex = itemElements.indexOf(element);
-			const actualIndex = parseInt(element.dataset.originalIndex || "-1", 10);
-
-			if (elementIndex !== -1) {
-				if (actualIndex >= 0) {
-					const currentHeight = element.getBoundingClientRect().height;
-					const isSignificant = isSignificantHeightChange(
-						actualIndex,
-						currentHeight,
-						heightManager.getHeightCache(),
-					);
-
-					if (isSignificant) {
-						dirtyItems.add(actualIndex);
-						dirtyItemsCount = dirtyItems.size;
-						shouldRecalculate = true;
-					}
-				}
-			}
-		}
-
-		if (shouldRecalculate) {
-			updateHeight();
-		}
-	});
-});
-
-// Setup and cleanup
-onMount(() => {
-	tick().then(() =>
-		requestFrame(() =>
-			requestFrame(() => {
-				updateHeight();
-			}),
-		),
-	);
-
-	resizeObserver = new ResizeObserver(() => {
-		// Always update height when container resizes — even before initialized.
-		const box = recordViewport();
-		if (box) height = box.contentHeight;
-
-		const { containerElement, viewportElement } = heightManager;
-		if (!heightManager.initialized || !containerElement || !viewportElement)
-			return;
-		height = containerElement.getBoundingClientRect().height;
-	});
-
-	if (heightManager.isReady) {
-		resizeObserver.observe(heightManager.container);
-	}
-
-	return () => {
-		tornDown = true;
-		if (heightUpdateTimeout) clearTimeout(heightUpdateTimeout);
-		heightManager.cancelPendingRecompute();
-		triggerHeightUpdate.cancel();
-		rafSchedule.cancel();
-		for (const frame of pendingFrames) cancelAnimationFrame(frame);
-		pendingFrames.clear();
-		if (resizeObserver) {
-			resizeObserver.disconnect();
-		}
-		itemResizeObserver.disconnect();
-	};
-});
-
-/**
- * Scrolls the virtual list to the item at the given index.
- */
-export const scroll = async (options: ScrollOptions): Promise<void> => {
-	const {
-		index,
-		smoothScroll = true,
-		shouldThrowOnBounds = true,
-		align = "auto",
-	} = options;
-
-	if (!items.length) return;
-	if (!heightManager.viewportElement) {
-		tick().then(() => {
-			if (!heightManager.viewportElement) return;
-			scroll({ index, smoothScroll, shouldThrowOnBounds, align });
-		});
-		return;
-	}
-
-	let targetIndex = index;
-	if (targetIndex < 0 || targetIndex >= items.length) {
-		if (shouldThrowOnBounds) {
-			throw new Error(
-				`scroll: index ${targetIndex} is out of bounds (0-${items.length - 1})`,
-			);
-		} else {
-			targetIndex = clampValue(targetIndex, 0, items.length - 1);
-		}
-	}
-
-	const { start: firstVisibleIndex, end: lastVisibleIndex } = visibleItems;
-
-	const scrollTarget = calculateScrollTarget({
-		align,
-		targetIndex,
-		calculatedItemHeight: heightManager.averageHeight,
-		height,
-		scrollTop: heightManager.scrollTop,
-		firstVisibleIndex,
-		lastVisibleIndex,
-		heightCache: heightManager.getHeightCache(),
-	});
-
-	if (scrollTarget === null) {
-		return;
-	}
-
-	heightManager.viewport.scrollTo({
-		top: scrollTarget,
-		behavior: smoothScroll ? "smooth" : "auto",
-	});
-
-	requestFrame(() => {
-		heightManager.scrollTop = scrollTarget;
-	});
-};
-
-/**
- * Custom Svelte action to automatically observe item elements for size changes.
- */
-function autoObserveItemResize(element: HTMLElement) {
-	itemResizeObserver.observe(element);
-
-	return {
-		destroy() {
-			itemResizeObserver.unobserve(element);
+const mounted = $derived(
+	rowsWithin(
+		{
+			top: surfaceTop - BUFFER_ROWS * rowHeight,
+			bottom: surfaceTop + openHeight + BUFFER_ROWS * rowHeight,
 		},
+		rowHeight,
+		items.length,
+	),
+);
+const start = $derived(mounted.start);
+const end = $derived(mounted.end);
+const mountedItems = $derived(items.slice(start, end));
+
+$effect(() => {
+	const range = [start, end] as const;
+	untrack(() => onrangechange(...range));
+});
+
+/** Not reactive: the effect below reads and writes it, and would run itself
+ *  again without end. */
+let loadingMore = false;
+
+// The reads stay above the guard so that every run subscribes to them. A run
+// that returned before reading any would never run again, and paging would stop
+// at whichever page was in flight.
+$effect(() => {
+	const nearsEnd = end >= items.length - LOAD_AHEAD_ROWS;
+	if (!nearsEnd || !hasMore || loadingMore) return;
+
+	loadingMore = true;
+	void onLoadMore().finally(() => {
+		loadingMore = false;
+	});
+});
+
+const holdViewport: Attachment<HTMLElement> = (element) => {
+	viewport = element;
+	const measure = () => {
+		const style = getComputedStyle(element);
+		const paddingTop = Number.parseFloat(style.paddingTop) || 0;
+		const paddingBottom = Number.parseFloat(style.paddingBottom) || 0;
+		const height = element.clientHeight - paddingTop - paddingBottom;
+		// A hidden tab's list measures nothing, and keeps the box it had.
+		if (height > 0) box = { contentHeight: height, paddingTop, paddingBottom };
 	};
+	measure();
+
+	const observer = new ResizeObserver(measure);
+	observer.observe(element);
+	return () => observer.disconnect();
+};
+
+const measureRows: Attachment<HTMLElement> = (rows) => {
+	const observer = new ResizeObserver(() => {
+		const { height } = rows.getBoundingClientRect();
+		if (height > 0) rowHeight = height / rows.childElementCount;
+	});
+	observer.observe(rows);
+	return () => observer.disconnect();
+};
+
+/** Scrolls the least distance that shows the whole row. */
+export function reveal(index: number): void {
+	if (!viewport) return;
+
+	const top = viewport.scrollTop;
+	const distance = distanceInto(
+		{ top, bottom: top + box.contentHeight },
+		{ top: index * rowHeight, bottom: (index + 1) * rowHeight },
+	);
+	viewport.scrollTo({ top: top + distance });
 }
 </script>
 
@@ -551,52 +164,39 @@ function autoObserveItemResize(element: HTMLElement) {
     2. Viewport - Scrollable area
     3. Content - Full height container, which sets the scroll extent
     4. Surface - Sticky, viewport-tall clip that stays in view while scrolling
-    5. Document - Offset by the scroll position the list last read (+ overlay snippet)
-    6. Items - The visible items, placed at their offset in the document
+    5. Document - Offset by the scroll position the list last read (+ overlay)
+    6. Items - The mounted rows, placed at their offset in the document
 -->
-<div class="virtual-list-container" bind:this={heightManager.containerElement}>
+<div class="virtual-list-container">
 	<div
 		class="virtual-list-viewport"
-		bind:this={heightManager.viewportElement}
-		onscroll={handleScroll}
-		style:overflow-x={minContentWidth === undefined ? "hidden" : "auto"}
+		{@attach holdViewport}
+		onscroll={(e) => (scrollTop = e.currentTarget.scrollTop)}
 	>
 		<div
 			class="virtual-list-content"
 			style:height="{contentHeight}px"
-			style:min-width={minContentWidth === undefined
-				? undefined
-				: `${minContentWidth}px`}
-			style:overflow-x={minContentWidth === undefined ? undefined : "clip"}
+			style:min-width="{minContentWidth}px"
 		>
 			<div
 				class="virtual-list-surface sticky w-full overflow-clip"
-				style:top="{-viewportPadding.top}px"
+				style:top="{-box.paddingTop}px"
 				style:height="{surfaceHeight}px"
 			>
 				<div
 					class="virtual-list-document absolute left-0 w-full"
-					style:top="{-renderedScrollTop}px"
+					style:top="{-surfaceTop}px"
 					style:height="{contentHeight}px"
 				>
-					{#if overlaySnippet}
-						{@render overlaySnippet(
-							contentHeight,
-							visibleItems.start,
-							visibleItems.end,
-						)}
-					{/if}
-					<div class="virtual-list-items" style:top="{itemsTop}px">
-						{#each displayItems as currentItemWithIndex (currentItemWithIndex.originalIndex)}
-							<div
-								bind:this={itemElements[currentItemWithIndex.sliceIndex]}
-								use:autoObserveItemResize
-								data-original-index={currentItemWithIndex.originalIndex}
-							>
-								{@render renderItem(
-									currentItemWithIndex.item,
-									currentItemWithIndex.originalIndex,
-								)}
+					{@render overlay(contentHeight, start, end)}
+					<div
+						class="virtual-list-items"
+						style:top="{Math.round(start * rowHeight)}px"
+						{@attach measureRows}
+					>
+						{#each mountedItems as item, offset (start + offset)}
+							<div data-original-index={start + offset}>
+								{@render renderItem(item, start + offset)}
 							</div>
 						{/each}
 					</div>
@@ -620,25 +220,21 @@ function autoObserveItemResize(element: HTMLElement) {
 	left: 0;
 	right: 0;
 	bottom: 0;
+	overflow-x: auto;
 	overflow-y: scroll;
 	overflow-anchor: none;
-	-webkit-overflow-scrolling: touch;
 }
 
 .virtual-list-content {
 	position: relative;
 	width: 100%;
 	min-height: 100%;
+	overflow-x: clip;
 }
 
 .virtual-list-items {
 	position: absolute;
 	width: 100%;
 	left: 0;
-}
-
-.virtual-list-items > div {
-	width: 100%;
-	display: block;
 }
 </style>
