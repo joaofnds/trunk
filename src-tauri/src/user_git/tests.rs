@@ -85,3 +85,17 @@ fn git_runs_in_a_bare_repository_itself() {
 
     assert_eq!(output.stdout, b"true\n");
 }
+
+/// A translated git puts words of its own where Trunk looks for the refusal it can
+/// recover from.
+#[test]
+fn git_is_asked_to_speak_english() {
+    let (_dir, repo) = trunk_git::test_repo::fixture();
+
+    let output = UserGit::in_repository(&repo)
+        .args(["-c", "alias.language=!echo $LANGUAGE", "language"])
+        .output()
+        .unwrap();
+
+    assert_eq!(String::from_utf8(output.stdout).unwrap(), "en\n");
+}

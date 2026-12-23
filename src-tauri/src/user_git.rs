@@ -23,7 +23,8 @@ impl UserGit {
     pub fn in_dir(dir: impl AsRef<Path>) -> Self {
         let mut git = trunk_git::child::command("git");
         git.current_dir(dir)
-            .env("PATH", crate::shell_env::system_path());
+            .env("PATH", crate::shell_env::system_path())
+            .env("LANGUAGE", "en");
 
         Self(git)
     }
