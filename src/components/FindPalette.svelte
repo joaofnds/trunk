@@ -46,7 +46,7 @@ let {
 	oncancel,
 }: Props = $props();
 
-const listId = `find-palette-list-${crypto.randomUUID()}`;
+const listId = $props.id();
 const statusId = `${listId}-status`;
 let query = $state("");
 let selectedIndex = $state(0);

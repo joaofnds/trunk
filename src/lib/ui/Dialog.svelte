@@ -103,7 +103,7 @@ function released(event: PointerEvent) {
 	el?.dispatchEvent(new Event("cancel", { cancelable: true }));
 }
 
-const titleId = `dialog-title-${crypto.randomUUID()}`;
+const titleId = $props.id();
 
 /* The box is no control. WebKit puts an open dialog in the Tab order, so its
    tabindex takes it out, and when it holds the focus itself, with nothing in

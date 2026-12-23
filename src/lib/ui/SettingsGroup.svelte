@@ -9,7 +9,7 @@ interface Props {
 
 let { title, children }: Props = $props();
 
-const headingId = `settings-group-${crypto.randomUUID()}`;
+const headingId = $props.id();
 
 const HEADING = "px-1 text-body font-semibold text-text-strong";
 const WELL =
