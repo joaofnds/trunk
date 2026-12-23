@@ -20,7 +20,7 @@ import { CommitNavigation } from "./commit-navigation.svelte.js";
 import { CommitSelection } from "./commit-selection.svelte.js";
 import { Comparison } from "./comparison.svelte.js";
 import type { DiffPreferences } from "./diff-preferences.svelte.js";
-import type { ReadingLine } from "./diff-rows.js";
+import type { ReadingLine } from "./diff-row-lookup.js";
 import { DirtyCounts } from "./dirty-counts.svelte.js";
 import { keepDraftsThroughUpdate } from "./drafts-for-update.js";
 import type { FinderPurpose } from "./file-finder.js";

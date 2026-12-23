@@ -4,7 +4,7 @@ import { untrack } from "svelte";
 import { copyText } from "../../lib/clipboard.js";
 import type { Delivery } from "../../lib/command-arguments.js";
 import type { Review } from "../../lib/command-replies.js";
-import type { ComposerPlacement } from "../../lib/diff-rows.js";
+import type { ComposerPlacement } from "../../lib/composer-place.js";
 import type { SendAction } from "../../lib/draft.svelte.js";
 import { reportErrorToast } from "../../lib/error-report.js";
 import { createOwnedTimer } from "../../lib/owned-timer.js";

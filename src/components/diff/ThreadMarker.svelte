@@ -2,7 +2,7 @@
 import Minus from "@lucide/svelte/icons/minus";
 import Plus from "@lucide/svelte/icons/plus";
 import type { DiffOrigin } from "../../lib/command-replies.js";
-import type { LineMarker } from "../../lib/diff-rows.js";
+import type { LineMarker } from "../../lib/line-marker.js";
 import { threadToneColor } from "../../lib/review-filter.js";
 
 interface Props {

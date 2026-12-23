@@ -1,12 +1,12 @@
 import { onDestroy } from "svelte";
 import type { CommitDetail, DiffLine, FileDiff } from "./command-replies.js";
 import type { PanelDiffKind } from "./comment-matching.js";
+import type { ComposerPlace } from "./composer-place.js";
 import {
 	buildDiffAnchor,
 	hunkSelectableIndices,
 	resolveSide,
 } from "./diff-anchor.js";
-import type { DiffComposer } from "./diff-rows.js";
 import { takesNewComment } from "./diff-utils.js";
 import { reportErrorToast } from "./error-report.js";
 import {
@@ -185,7 +185,7 @@ export class DiffCommenting {
 	}
 
 	/** Where the open comment's card goes in the diff. */
-	get place(): DiffComposer["place"] | null {
+	get place(): ComposerPlace | null {
 		if (!this.captured) return null;
 
 		const { anchor, wholeFile = false } = this.captured;

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { FIXED_ROW_HEIGHT_VARS } from "./lib/diff-rows.js";
+import { FIXED_ROW_HEIGHT_VARS } from "./lib/diff-row-heights.js";
 
 const root = resolve(process.cwd(), "src");
 

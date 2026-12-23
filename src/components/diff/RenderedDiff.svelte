@@ -2,7 +2,7 @@
 import type { Snippet } from "svelte";
 import type { CommitDetail } from "../../lib/command-replies.js";
 import type { PanelDiffKind } from "../../lib/comment-matching.js";
-import type { DiffComposer } from "../../lib/diff-rows.js";
+import type { DiffComposer } from "../../lib/composer-place.js";
 import type { BlockSource } from "../../lib/markdown.js";
 import { inlineRow, splitSegments } from "../../lib/rendered-blocks.js";
 import { RenderedChanges } from "../../lib/rendered-changes.svelte.js";

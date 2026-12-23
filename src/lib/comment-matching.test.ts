@@ -407,25 +407,17 @@ describe("indexFileThreads", () => {
 		expect(ends.across({ oldLine: 42, newLine: 42 })).toEqual([added, old]);
 	});
 
-	it.each([null, undefined])(
-		"ignores an absent line number (%s)",
-		(missing) => {
-			const note = lineComment(
-				"new",
-				anchor({
-					...location,
-					side: "New",
-					startLine: 42,
-					endLine: 42,
-				}),
-			);
+	it("finds no thread on a side with no line", () => {
+		const note = lineComment(
+			"new",
+			anchor({ ...location, side: "New", startLine: 42, endLine: 42 }),
+		);
 
-			const { starts, ends } = indexFileThreads([note], []);
+		const { starts, ends } = indexFileThreads([note], []);
 
-			expect(starts.on("New", missing)).toEqual([]);
-			expect(ends.on("New", missing)).toEqual([]);
-		},
-	);
+		expect(starts.on("New", null)).toEqual([]);
+		expect(ends.on("New", null)).toEqual([]);
+	});
 
 	it("places a pin once at its resolved range in the current file", () => {
 		const pin = aPinnedThread({

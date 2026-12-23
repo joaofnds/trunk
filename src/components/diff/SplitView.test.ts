@@ -30,7 +30,7 @@ import { aThread } from "../../__tests__/helpers/thread-fixture.js";
 import { describeThreadedCommentActions } from "../../__tests__/helpers/threaded-comment-actions.js";
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
 import type { DiffLine, FileDiff } from "../../lib/command-replies.js";
-import { FIXED_ROW_HEIGHTS } from "../../lib/diff-rows.js";
+import { FIXED_ROW_HEIGHTS } from "../../lib/diff-row-heights.js";
 import { safeInvoke } from "../../lib/invoke.js";
 import type { LineAuthor } from "../../lib/line-author.js";
 import { LineCredit } from "../../lib/line-credit.svelte.js";
@@ -1029,6 +1029,7 @@ describe("SplitView composer", () => {
 					side: "New",
 					startLine: 2500,
 					endLine: 2500,
+					wholeFile: false,
 				},
 				card,
 			},

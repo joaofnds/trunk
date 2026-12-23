@@ -23,7 +23,7 @@ import {
 } from "../__tests__/helpers/shown-diff.js";
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
 import type { FileDiff, Thread } from "../lib/command-replies.js";
-import { FIXED_ROW_HEIGHTS } from "../lib/diff-rows.js";
+import { FIXED_ROW_HEIGHTS } from "../lib/diff-row-heights.js";
 
 let host: RepositoryReadHost;
 

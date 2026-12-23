@@ -1,8 +1,8 @@
 <script lang="ts">
-import type { FileDiff, Thread } from "../command-replies.js";
 // The pane and metrics probe around the model the diff views build. The
 // suite reads the factory's outputs through onready.
-import { buildInlineRows, buildSplitRows } from "../diff-rows.js";
+import { buildInlineRows, buildSplitRows } from "../build-diff-rows.js";
+import type { FileDiff, Thread } from "../command-replies.js";
 import { ALL_THREADS } from "../review-filter.js";
 import { DIFF_ROW_FONT } from "../row-metrics.js";
 import {
@@ -43,6 +43,7 @@ const buildOptions = $derived({
 	fileHeaders: false,
 	tabSize: TAB_SIZE,
 	invisibles: false,
+	composer: null,
 });
 
 const model = $derived(
@@ -54,7 +55,7 @@ const model = $derived(
 const deps = {
 	model: () => model,
 	wordWrap: () => wordWrap,
-	composer: () => undefined,
+	composer: () => null,
 	list: () => list,
 	startAt: () => null,
 	content: () => buildOptions.content,

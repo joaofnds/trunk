@@ -5,19 +5,19 @@ import {
 	type ShownLine,
 	splitShownLines,
 } from "./blame-column.svelte.js";
-import type { SideLine } from "./code-keys.js";
-import type { FileDiff, Thread } from "./command-replies.js";
-import type { PanelDiffKind } from "./comment-matching.js";
-import { CreditedRow } from "./credited-row.svelte.js";
-import type { DiffMatch } from "./diff-find.js";
 import {
-	attachRanges,
 	buildInlineRows,
 	buildSplitRows,
 	countLines,
-	type DiffComposer,
-	type DiffRowModel,
-} from "./diff-rows.js";
+} from "./build-diff-rows.js";
+import type { SideLine } from "./code-keys.js";
+import type { FileDiff, Thread } from "./command-replies.js";
+import type { PanelDiffKind } from "./comment-matching.js";
+import type { DiffComposer } from "./composer-place.js";
+import { CreditedRow } from "./credited-row.svelte.js";
+import type { DiffMatch } from "./diff-find.js";
+import { attachRanges } from "./diff-ranges.js";
+import type { DiffRowModel } from "./diff-rows.js";
 import type { LineAuthor } from "./line-author.js";
 import type { LineCredit } from "./line-credit.svelte.js";
 import { measure } from "./perf.js";
@@ -110,7 +110,7 @@ function modelOf(
 			reviewFilter,
 			tabSize: TAB_SIZE,
 			invisibles: showInvisibles,
-			composer: composer?.place,
+			composer: composer?.place ?? null,
 		});
 	});
 
@@ -125,7 +125,7 @@ function viewDeps(layout: DiffLayout, shown: () => ShownRows) {
 	return {
 		model: () => layout.model,
 		wordWrap: () => given.wordWrap,
-		composer: () => given.composer?.place,
+		composer: () => given.composer?.place ?? null,
 		list: () => layout.list,
 		startAt: () => given.startAt,
 		content: () => shown().content,

@@ -49,7 +49,7 @@
 	initial-value: ellipsis;
 }
 
-/* ── Diff rows: the fixed heights the views hand their rows (src/lib/diff-rows.ts) ── */
+/* ── Diff rows: the fixed heights the views hand their rows (src/lib/diff-row-heights.ts) ── */
 @property --diff-file-header-height {
 	syntax: "*";
 	inherits: true;

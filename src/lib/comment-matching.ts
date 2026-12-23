@@ -5,6 +5,7 @@ import type {
 	Side,
 	Thread,
 } from "./command-replies.js";
+import type { LineNumbers } from "./diff-rows.js";
 import { threadMatchesFilter } from "./review-filter.js";
 import { threadLocation } from "./thread-location.js";
 import type { ReviewFilter } from "./types.js";
@@ -109,8 +110,6 @@ export function threadsByFile(
 	return byPath;
 }
 
-type LineNumber = number | null | undefined;
-
 class ThreadsByLine {
 	readonly #lines = {
 		Old: new Map<number, Thread[]>(),
@@ -121,19 +120,13 @@ class ThreadsByLine {
 		addThread(this.#lines[side], line, thread);
 	}
 
-	on(side: Side, line: LineNumber): Thread[] {
-		if (line == null) return [];
+	on(side: Side, line: number | null): Thread[] {
+		if (line === null) return [];
 
 		return this.#lines[side].get(line) ?? [];
 	}
 
-	across({
-		oldLine,
-		newLine,
-	}: {
-		oldLine: LineNumber;
-		newLine: LineNumber;
-	}): Thread[] {
+	across({ oldLine, newLine }: LineNumbers): Thread[] {
 		const right = this.on("New", newLine);
 		const left = this.on("Old", oldLine);
 		if (!right.length) return left;
@@ -149,12 +142,21 @@ interface ThreadEnd {
 	readonly end: number;
 }
 
+/** Where one file's threads are drawn. */
+export interface FileThreads {
+	readonly wholeFile: Thread[];
+	readonly starts: ThreadsByLine;
+	readonly ends: ThreadsByLine;
+	/** The threads whose last line no hunk shows, by the hunk they come before. */
+	readonly gaps: ReadonlyMap<number, Thread[]>;
+}
+
 /** The gutter marks a thread's first line. Its comment row follows the last
  * line of the range, or sits between hunks if that line is outside the diff. */
 export function indexFileThreads(
 	threads: readonly Thread[],
 	hunks: readonly DiffHunk[],
-) {
+): FileThreads {
 	const wholeFile: Thread[] = [];
 	const starts = new ThreadsByLine();
 	const ends = new ThreadsByLine();

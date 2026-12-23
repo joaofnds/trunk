@@ -7,10 +7,11 @@ import {
 	rowText,
 } from "../__tests__/helpers/markdown-rows.js";
 import type { MarkdownDiff } from "./command-replies.js";
-import type { DiffComposer } from "./diff-rows.js";
+import type { ComposerPlace } from "./composer-place.js";
 import { rowUnderComment } from "./rendered-place.js";
 
-type Place = Omit<DiffComposer["place"], "path">;
+type Place = Pick<ComposerPlace, "side" | "startLine" | "endLine"> &
+	Partial<ComposerPlace>;
 
 function rowUnder(place: Place, rewrites: Partial<MarkdownDiff> = {}) {
 	const row = rowUnderComment(
@@ -26,7 +27,7 @@ function rowUnder(place: Place, rewrites: Partial<MarkdownDiff> = {}) {
 			changedLines: [6, 12],
 			...rewrites,
 		},
-		{ path: "README.md", ...place },
+		{ path: "README.md", wholeFile: false, ...place },
 	);
 
 	return row && rowText(row);

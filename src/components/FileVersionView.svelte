@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
-import type { ReadingLine } from "../lib/diff-rows.js";
+import type { ReadingLine } from "../lib/diff-row-lookup.js";
 import type { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
 import { displayPath } from "../lib/file-status.js";
 import type { VersionRead } from "../lib/file-version.svelte.js";

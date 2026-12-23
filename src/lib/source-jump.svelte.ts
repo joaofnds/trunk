@@ -78,13 +78,13 @@ export class SourceJump {
 
 		const hunk = this.#hunkAt(line, side);
 		if (hunk && nav.ordinalOf(hunk.path, hunk.hunkIndex) >= 0) {
-			nav.scrollToLine(hunk.path, hunk.hunkIndex, hunk.lineIndex);
+			nav.scrollToLine(hunk);
 			return;
 		}
 
 		const drawn = this.view
 			.files()
-			.some(({ path }) => nav.scrollToThread(path, side, line));
+			.some(({ path }) => nav.scrollToThread({ path, side, startLine: line }));
 		if (!drawn) nav.scrollToHunk(0);
 	}
 

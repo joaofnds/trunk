@@ -3,19 +3,14 @@ import type {
 	MarkdownDiff,
 	SourceLineRewrite,
 } from "./command-replies.js";
-import type { ComposerPlace } from "./diff-rows.js";
+import type { ComposerPlace } from "./composer-place.js";
 import type { LineSpan } from "./rendered-rows.js";
 
 /** The row an open comment goes under, the last one its lines reach, or
  *  undefined when no row shows those lines. */
 export function rowUnderComment(
 	diff: MarkdownDiff,
-	{
-		side,
-		startLine,
-		endLine,
-		wholeFile,
-	}: ComposerPlace & { startLine: number },
+	{ side, startLine, endLine, wholeFile }: ComposerPlace,
 ): DiffRow | undefined {
 	if (wholeFile) return undefined;
 

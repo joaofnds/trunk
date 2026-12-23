@@ -12,7 +12,7 @@ import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { reactiveProps } from "../../__tests__/helpers/reactive-props.svelte.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import type { DiffRow, MarkdownDiff } from "../../lib/command-replies.js";
-import type { DiffComposer } from "../../lib/diff-rows.js";
+import type { DiffComposer } from "../../lib/composer-place.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
 import RenderedDiff from "./RenderedDiff.svelte";
 
@@ -93,7 +93,13 @@ describe("an open comment in RenderedDiff", () => {
 					...baseProps,
 					layoutMode: "split",
 					composer: {
-						place: { path: "README.md", side, startLine: 2, endLine: 4 },
+						place: {
+							path: "README.md",
+							side,
+							startLine: 2,
+							endLine: 4,
+							wholeFile: false,
+						},
 						card,
 						footer: composerFooter,
 					},
@@ -147,7 +153,13 @@ describe("an open comment in RenderedDiff", () => {
 				...baseProps,
 				contentMode: "hunk",
 				composer: {
-					place: { path: "README.md", side: "New", startLine: 9, endLine: 9 },
+					place: {
+						path: "README.md",
+						side: "New",
+						startLine: 9,
+						endLine: 9,
+						wholeFile: false,
+					},
 					card,
 					footer: composerFooter,
 				},
@@ -177,7 +189,13 @@ describe("an open comment in RenderedDiff", () => {
 			props: {
 				...baseProps,
 				composer: {
-					place: { path: "README.md", side: "Old", startLine: 2, endLine: 2 },
+					place: {
+						path: "README.md",
+						side: "Old",
+						startLine: 2,
+						endLine: 2,
+						wholeFile: false,
+					},
 					card,
 					footer: composerFooter,
 				},

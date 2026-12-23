@@ -1,4 +1,4 @@
-import type { ReadingLine } from "./diff-rows.js";
+import type { ReadingLine } from "./diff-row-lookup.js";
 import type { FileHistoryVisit } from "./file-history-visit.svelte.js";
 import type { FileVersion } from "./version-on-show.svelte.js";
 

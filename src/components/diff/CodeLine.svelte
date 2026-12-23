@@ -21,10 +21,10 @@ const RAIL: Record<DiffOrigin, string> = {
 import type { Snippet } from "svelte";
 import type { DiffLine } from "../../lib/command-replies.js";
 import { type DiffLayout, isCredited } from "../../lib/diff-layout.svelte.js";
-import type { LineMarker } from "../../lib/diff-rows.js";
 import { gripLabel } from "../../lib/diff-utils.js";
 import type { LineGrip } from "../../lib/line-grip.js";
 import type { LineMark } from "../../lib/line-mark.js";
+import type { LineMarker } from "../../lib/line-marker.js";
 import type { HunkPlace } from "../../lib/line-selection.svelte.js";
 import type { LineSide } from "../../lib/shown-file.js";
 import GutterGrip from "../../lib/ui/GutterGrip.svelte";

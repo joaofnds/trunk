@@ -10,22 +10,19 @@
  * component init. The view `bind:this`es the pane and metrics probe.
  */
 import { onMount, tick, untrack } from "svelte";
-import type { Side } from "./command-replies.js";
+import type { ComposerPlace } from "./composer-place.js";
 import { type DiffNav, type StopJump, stopPosition } from "./diff-nav.js";
+import { rangeEdgeAt } from "./diff-ranges.js";
+import { rowHeights } from "./diff-row-heights.js";
 import {
-	type ComposerPlace,
-	changeRunEnd,
-	type DiffRowModel,
-	type RangeEdge,
 	type ReadingLine,
-	rangeEdgeAt,
 	readingLineAt,
-	rowHeights,
 	rowIndexForLine,
 	rowIndexForReadingLine,
 	rowIndexForThread,
-	stepRows,
-} from "./diff-rows.js";
+} from "./diff-row-lookup.js";
+import type { DiffRowModel, RangeEdge } from "./diff-rows.js";
+import { changeRunEnd, stepRows } from "./diff-steps.js";
 import type { ThreadReadingPosition } from "./diff-thread-position.js";
 import { lineEndTabStop } from "./line-end.js";
 import { measure } from "./perf.js";
@@ -89,7 +86,7 @@ export interface ReadingAnchor {
 export interface VirtualizedDiffDeps {
 	model: () => DiffRowModel;
 	wordWrap: () => boolean;
-	composer: () => ComposerPlace | undefined;
+	composer: () => ComposerPlace | null;
 	list: () => DiffListHandle | null;
 	/** Where the list opens: a reading line or the top. Applied once per value. */
 	startAt: () => ReadingAnchor | null;
@@ -223,7 +220,11 @@ export function createVirtualizedDiff(
 			observation.attr("rows", model.rows.length);
 			observation.attr("wrap", String(wrapActive));
 
-			return rowHeights(model, measured, availableColumns, wrapActive);
+			return rowHeights(model, {
+				metrics: measured,
+				availableColumns,
+				wrap: wrapActive,
+			});
 		});
 	});
 
@@ -321,7 +322,7 @@ export function createVirtualizedDiff(
 		}
 		if (!list?.isReady()) return;
 
-		const key = `${place.path}:${place.side}:${place.endLine}:${place.wholeFile ?? false}`;
+		const key = `${place.path}:${place.side}:${place.endLine}:${place.wholeFile}`;
 		if (key === revealedComposer) return;
 
 		revealedComposer = key;
@@ -434,7 +435,7 @@ export function createVirtualizedDiff(
 
 	function scrollToRangeThread(threadId: string): boolean {
 		const list = deps.list();
-		const range = model.rangeAttachments?.get(threadId);
+		const range = model.rangeAttachments.get(threadId);
 		if (!list || !range) return false;
 
 		list.scrollToIndex(range.startRow);
@@ -463,18 +464,19 @@ export function createVirtualizedDiff(
 		rangeEdgeAt(index: number, activeThreadId: string | null) {
 			return rangeEdgeAt(model, index, activeThreadId);
 		},
-		scrollToLine(path, hunkIndex, lineIndex) {
-			const rowIndex = rowIndexForLine(model, path, hunkIndex, lineIndex);
+		scrollToLine(line) {
+			const ordinal = ordinalOf(line.path, line.hunkIndex);
+			const rowIndex = rowIndexForLine(model, line);
 			if (rowIndex < 0) {
-				scrollToHunk(ordinalOf(path, hunkIndex));
+				scrollToHunk(ordinal);
 				return;
 			}
 
 			deps.list()?.scrollToIndex(rowIndex);
-			flashHeader(ordinalOf(path, hunkIndex));
+			flashHeader(ordinal);
 		},
-		scrollToThread(path: string, side: Side, startLine: number) {
-			const rowIndex = rowIndexForThread(model, path, side, startLine);
+		scrollToThread(start) {
+			const rowIndex = rowIndexForThread(model, start);
 			if (rowIndex < 0) return false;
 
 			deps.list()?.scrollToIndex(rowIndex);

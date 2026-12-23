@@ -1,5 +1,5 @@
-import type { Side } from "./command-replies.js";
-import type { DiffRow, ReadingLine } from "./diff-rows.js";
+import type { HunkLine, ReadingLine, ThreadStart } from "./diff-row-lookup.js";
+import type { DiffRow } from "./diff-rows.js";
 import type { ThreadReadingPosition } from "./diff-thread-position.js";
 
 /**
@@ -20,10 +20,10 @@ export interface DiffNav {
 	 *  one. */
 	scrollToHunk(ordinal: number): void;
 	/** Scrolls one line's own row into view, falling back to its hunk. */
-	scrollToLine(path: string, hunkIndex: number, lineIndex: number): void;
-	/** Scrolls to the comment row drawing a thread that starts on `startLine`,
-	 *  reporting false when no row draws one. */
-	scrollToThread(path: string, side: Side, startLine: number): boolean;
+	scrollToLine(line: HunkLine): void;
+	/** Scrolls to the comment row drawing a thread that starts there, reporting
+	 *  false when no row draws one. */
+	scrollToThread(start: ThreadStart): boolean;
 	scrollToRangeThread(threadId: string): boolean;
 	/** Scrolls to the next (1) or previous (-1) step from where the reader is,
 	 *  and flashes it: a hunk while the view shows hunks, a run of changed lines

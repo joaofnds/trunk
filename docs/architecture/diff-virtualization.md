@@ -8,7 +8,11 @@ record for navigation.
 
 | File | Holds |
 |---|---|
-| `src/lib/diff-rows.ts` | The row model. Pure, no DOM: `buildInlineRows` and `buildSplitRows` project a diff into a flat row list, and `rowHeights` gives each row a computed height or an intrinsic row key. |
+| `src/lib/diff-rows.ts` | The row model: the kinds of row a diff flattens into, and the list of them the views draw. |
+| `src/lib/build-diff-rows.ts` | `buildInlineRows` and `buildSplitRows`, which make the rows from a diff. They share everything but how a hunk's lines become rows. Pure, no DOM. |
+| `src/lib/diff-row-heights.ts` | The height of each row: computed for code and chrome, or a key the list measures a comment row by. |
+| `src/lib/diff-row-lookup.ts`, `src/lib/diff-steps.ts` | Which row draws a line or a thread, and which rows `]` and `[` stop at. |
+| `src/lib/diff-ranges.ts` | The edge drawn beside a thread's lines, from its first down to its comment. |
 | `src/lib/row-metrics.ts` | Character width and line height, measured from a probe element carrying the row's own font, and again when the page's fonts change. |
 | `src/lib/virtualized-diff.svelte.ts` | The plumbing all three views share, behind one factory: the font-metrics probe, the pane ResizeObserver, the readiness gate, and the width arithmetic for both layouts (inline's px content width, split's per-side pan ceilings). Views read every output through the factory's getters. |
 | `src/lib/diff-layout.svelte.ts` | `InlineDiff` and `SplitDiff`: the rows each layout makes of a diff, the line under a row, and what the blame column shows beside it. The hunk and full-file views share `InlineDiff`. |

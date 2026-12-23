@@ -8,13 +8,13 @@ import type {
 	Thread,
 } from "../../lib/command-replies.js";
 import type { PanelDiffKind } from "../../lib/comment-matching.js";
-import type { DiffMatch } from "../../lib/diff-find.js";
-import type { DiffNav } from "../../lib/diff-nav.js";
 import {
 	type DiffComposer,
 	diffHoldsComposer,
-	type ReadingLine,
-} from "../../lib/diff-rows.js";
+} from "../../lib/composer-place.js";
+import type { DiffMatch } from "../../lib/diff-find.js";
+import type { DiffNav } from "../../lib/diff-nav.js";
+import type { ReadingLine } from "../../lib/diff-row-lookup.js";
 import type { HunkCommands } from "../../lib/hunk-commands.js";
 import type { HunkContext } from "../../lib/hunk-context.svelte.js";
 import type { SelectionActionsPlace } from "../../lib/hunk-layout.js";

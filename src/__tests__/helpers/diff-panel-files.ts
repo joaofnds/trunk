@@ -1,5 +1,5 @@
 import type { CommitDetail, FileDiff } from "../../lib/command-replies.js";
-import { FIXED_ROW_HEIGHTS } from "../../lib/diff-rows.js";
+import { FIXED_ROW_HEIGHTS } from "../../lib/diff-row-heights.js";
 
 export const testDiff: FileDiff = {
 	path: "src/main.ts",

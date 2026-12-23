@@ -10,17 +10,14 @@ import type {
 	Thread,
 } from "../lib/command-replies.js";
 import type { PanelDiffKind } from "../lib/comment-matching.js";
+import type { ComposerPlacement, DiffComposer } from "../lib/composer-place.js";
 import { resolveSide, sourceLineRange } from "../lib/diff-anchor.js";
 import { DiffAuthors } from "../lib/diff-authors.svelte.js";
 import { DiffCommenting } from "../lib/diff-commenting.svelte.js";
 import { onDiffKeys } from "../lib/diff-keys.js";
 import type { DiffNav } from "../lib/diff-nav.js";
 import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
-import type {
-	ComposerPlacement,
-	DiffComposer,
-	ReadingLine,
-} from "../lib/diff-rows.js";
+import type { ReadingLine } from "../lib/diff-row-lookup.js";
 import { DiffStaging } from "../lib/diff-staging.svelte.js";
 import { isChange, takesNewComment } from "../lib/diff-utils.js";
 import { showDiffViewMenu, type ViewToggle } from "../lib/diff-view-menu.js";
