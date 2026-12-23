@@ -6,6 +6,7 @@ import {
 	guessedWaitsIn,
 	isProduction,
 	isTestCode,
+	mockFunctionsIn,
 	moduleMocksIn,
 } from "./ratchet.js";
 
@@ -26,6 +27,22 @@ describe("moduleMocksIn", () => {
 
 	it("leaves out a clock or a function a test controls", () => {
 		expect(moduleMocksIn("vi.useFakeTimers(); vi.mocked(open);")).toBe(0);
+	});
+});
+
+describe("mockFunctionsIn", () => {
+	it("counts each mocked callback, with an answer or a type or neither", () => {
+		const source = `
+			const onclose = vi.fn();
+			const load = vi.fn(async () => full);
+			const typed = vi.fn<() => void>();
+		`;
+
+		expect(mockFunctionsIn(source)).toBe(3);
+	});
+
+	it("leaves out a spy on what the browser answers", () => {
+		expect(mockFunctionsIn('vi.spyOn(navigator, "platform", "get")')).toBe(0);
 	});
 });
 

@@ -24,6 +24,12 @@ const RULES: readonly Rule[] = [
 		count: moduleMocksIn,
 	},
 	{
+		name: "mock-functions",
+		why: "A mocked callback says that it was called and not what else happened, and one with an answer stands in for code of ours. Hand in a callback that records what it was given, as the helpers in src/__tests__/helpers do, or a Fake where the callback keeps state.",
+		covers: isTestCode,
+		count: mockFunctionsIn,
+	},
+	{
 		name: "comment-citations",
 		why: "A comment that cites a card, a /tmp path or a line number sends its reader to something they cannot open or that has moved. Say what the citation would have told them.",
 		covers: isProduction,
@@ -45,6 +51,7 @@ const RULES: readonly Rule[] = [
 ];
 
 const MODULE_MOCK = /\bvi\s*\.\s*(?:doMock|mock)\(/g;
+const MOCK_FUNCTION = /\bvi\s*\.\s*fn\b/g;
 const COMMENTS = /<!--[\s\S]*?-->|\/\*[\s\S]*?\*\/|(?<!:)\/\/.*/g;
 const CITATIONS =
 	/\bTRUNK-\d+|(?<![\w/])\/tmp\/|\b[\w-]+\.(?:rs|ts|svelte|css|md):\d+/g;
@@ -55,6 +62,10 @@ const RUST_UNIT_TESTS = /#\[cfg\(test\)\]\s*mod tests \{[\s\S]*/;
 
 export function moduleMocksIn(source: string): number {
 	return source.match(MODULE_MOCK)?.length ?? 0;
+}
+
+export function mockFunctionsIn(source: string): number {
+	return source.match(MOCK_FUNCTION)?.length ?? 0;
 }
 
 export function citationsIn(source: string): number {

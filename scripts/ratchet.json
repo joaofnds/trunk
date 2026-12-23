@@ -1,5 +1,6 @@
 {
 	"module-mocks": {},
+	"mock-functions": {},
 	"comment-citations": {},
 	"clock-reads": {
 		"src-tauri/review/src/reviewdb.rs": 1,
