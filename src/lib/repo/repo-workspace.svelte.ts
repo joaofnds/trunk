@@ -177,108 +177,36 @@ export class RepoWorkspace {
 		private readonly view: RepoWorkspaceView,
 		private readonly panels: Pick<typeof repoPanels, "CommitDetail">,
 	) {
-		const repo = view.repoPath;
-		this.review = new RepoReview(repo, this.#scheduler, {
-			tabActive: () => view.tabActive,
-			windowReviews: () => view.reviewActive,
-			filter: () => this.reviewFilter,
-			review: (open) => {
-				if (open) view.onenterreview();
-				else view.onleavereview();
-			},
-			ontoggle: (open) => {
-				if (open) this.wayBack.leave({ intoReview: true });
-				else this.wayBack.reviewClosed();
-			},
-		});
+		this.review = this.#repoReview();
 		this.signals = this.#followRepository();
-		this.dirtyCounts = new DirtyCounts({
-			scheduler: this.#scheduler,
-			repository: this.#repository,
-			onchange: (counts) => view.ondirtychange?.(counts),
-		});
-		linkRepoCommits({
-			repoPath: repo,
-			signals: this.signals,
-			navigate: this.#followLink,
-		});
-		this.#workingFiles = new OpenWorkingFiles({
-			scheduler: this.#scheduler,
-			repository: this.#repository,
-			options: this.diffOptions,
-		});
+		this.dirtyCounts = this.#countDirty();
+		this.#workingFiles = this.#openWorkingFiles();
 		this.finder = this.#fileFinder();
-		this.history = new FileHistoryVisit({
-			histories: new GitFileHistories(repo),
-			diff: () => this.diffs.name,
-		});
-		this.version = new VersionRead({ versions: new GitFileVersions(repo) });
-		$effect(() => {
-			// A version shows its commit in the detail pane, as a chosen commit does.
-			if (this.history.version !== null)
-				untrack(() => {
-					if (!this.review.open) this.#openDetailPane();
-				});
+		this.history = this.#fileHistory();
+		this.version = new VersionRead({
+			versions: new GitFileVersions(view.repoPath),
 		});
 		this.commit = this.#commitSelection();
 		this.comparison = new Comparison(this.#repository, this.diffOptions);
 		this.navigation = this.#commitNavigation();
 		this.staging = this.#stagingSelection();
-		this.files = new FileOpening({
-			navigation: this.navigation,
-			commit: this.commit,
-			comparison: this.comparison,
-			staging: this.staging,
-			workingFiles: this.#workingFiles,
-			session: this.review.session,
-			onopencurrent: () => this.finder.close(),
-		});
+		this.files = this.#fileOpening();
 		this.rebase = this.#rebasePreview();
-		this.diffs = new OpenDiffs({
-			comparison: this.comparison,
-			commit: this.commit,
-			workingFiles: this.#workingFiles,
-			contentMode: () => view.contentMode,
-			options: this.diffOptions,
-		});
-		this.center = new CenterView({
-			tabActive: () => view.tabActive,
-			review: this.review,
-			rebase: this.rebase,
-			diffs: this.diffs,
-			versionOpen: () => this.history.version !== null,
-		});
+		this.diffs = this.#openDiffs();
+		this.center = this.#centerView();
 		this.places = this.#readerPlaces();
-		this.wayBack = new WayBack({
-			here: this.places.here,
-			goTo: this.places.goTo,
-			uncover: this.places.uncover,
-			watch: () => this.navigation.intent(),
-		});
+		this.wayBack = this.#trackWayBack();
 		this.reviewJumps = this.#jumpsFromReview();
-		this.keys = new RepoKeys({
-			tabActive: () => view.tabActive,
-			center: this.center,
-			commit: this.commit,
-			comparison: this.comparison,
-			diffs: this.diffs,
-			history: this.history,
-			wayBack: this.wayBack,
-			navigation: this.navigation,
-			rebase: this.rebase,
-			closeDiff: this.closeDiff,
-		});
+		this.keys = this.#repoKeys();
 		this.#find = this.#findRequest();
-		this.drafts = new RepoDrafts({
-			repoPath: repo,
-			repository: this.#repository,
-			review: this.review,
-			mergePicks: () => view.mergePicks,
-			open: this.files.commented,
-			composerTarget: () =>
-				this.diffs.open && !this.diffs.error ? this.diffs.composerTarget : null,
-			onrecovered: (error) => view.onrecoveryready?.(error),
+		this.drafts = this.#repoDrafts();
+
+		linkRepoCommits({
+			repoPath: view.repoPath,
+			signals: this.signals,
+			navigate: this.#followLink,
 		});
+		this.#showVersionCommits();
 		this.#followDiffOptions();
 		onDestroy(() => this.#dispose());
 	}
@@ -412,6 +340,126 @@ export class RepoWorkspace {
 	#openDetailPane(): void {
 		if (this.view.rightPaneCollapsed)
 			this.view.onrightpanecollapsedchange(false);
+	}
+
+	#repoReview(): RepoReview {
+		const { view } = this;
+		return new RepoReview(view.repoPath, this.#scheduler, {
+			tabActive: () => view.tabActive,
+			windowReviews: () => view.reviewActive,
+			filter: () => this.reviewFilter,
+			review: (open) => {
+				if (open) view.onenterreview();
+				else view.onleavereview();
+			},
+			ontoggle: (open) => {
+				if (open) this.wayBack.leave({ intoReview: true });
+				else this.wayBack.reviewClosed();
+			},
+		});
+	}
+
+	#countDirty(): DirtyCounts {
+		return new DirtyCounts({
+			scheduler: this.#scheduler,
+			repository: this.#repository,
+			onchange: (counts) => this.view.ondirtychange?.(counts),
+		});
+	}
+
+	#openWorkingFiles(): OpenWorkingFiles {
+		return new OpenWorkingFiles({
+			scheduler: this.#scheduler,
+			repository: this.#repository,
+			options: this.diffOptions,
+		});
+	}
+
+	#fileHistory(): FileHistoryVisit {
+		return new FileHistoryVisit({
+			histories: new GitFileHistories(this.view.repoPath),
+			diff: () => this.diffs.name,
+		});
+	}
+
+	#fileOpening(): FileOpening {
+		return new FileOpening({
+			navigation: this.navigation,
+			commit: this.commit,
+			comparison: this.comparison,
+			staging: this.staging,
+			workingFiles: this.#workingFiles,
+			session: this.review.session,
+			onopencurrent: () => this.finder.close(),
+		});
+	}
+
+	#openDiffs(): OpenDiffs {
+		return new OpenDiffs({
+			comparison: this.comparison,
+			commit: this.commit,
+			workingFiles: this.#workingFiles,
+			contentMode: () => this.view.contentMode,
+			options: this.diffOptions,
+		});
+	}
+
+	#centerView(): CenterView {
+		return new CenterView({
+			tabActive: () => this.view.tabActive,
+			review: this.review,
+			rebase: this.rebase,
+			diffs: this.diffs,
+			versionOpen: () => this.history.version !== null,
+		});
+	}
+
+	#trackWayBack(): WayBack {
+		return new WayBack({
+			here: this.places.here,
+			goTo: this.places.goTo,
+			uncover: this.places.uncover,
+			watch: () => this.navigation.intent(),
+		});
+	}
+
+	#repoKeys(): RepoKeys {
+		return new RepoKeys({
+			tabActive: () => this.view.tabActive,
+			center: this.center,
+			commit: this.commit,
+			comparison: this.comparison,
+			diffs: this.diffs,
+			history: this.history,
+			wayBack: this.wayBack,
+			navigation: this.navigation,
+			rebase: this.rebase,
+			closeDiff: this.closeDiff,
+		});
+	}
+
+	#repoDrafts(): RepoDrafts {
+		return new RepoDrafts({
+			repoPath: this.view.repoPath,
+			repository: this.#repository,
+			review: this.review,
+			mergePicks: () => this.view.mergePicks,
+			open: this.files.commented,
+			composerTarget: () =>
+				this.diffs.open && !this.diffs.error ? this.diffs.composerTarget : null,
+			onrecovered: (error) => this.view.onrecoveryready?.(error),
+		});
+	}
+
+	/** A version shows its commit in the detail pane, as a chosen commit does. */
+	#showVersionCommits(): void {
+		$effect(() => {
+			if (this.history.version === null) return;
+
+			untrack(() => {
+				if (!this.review.open) this.#openDetailPane();
+			});
+		});
 	}
 
 	#followRepository(): RefreshSignals {
