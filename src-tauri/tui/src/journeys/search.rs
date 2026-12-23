@@ -1,6 +1,6 @@
 //! Journeys through finding a commit in the graph.
 
-use super::session;
+use super::two_files::session;
 
 #[test]
 fn a_search_selects_the_commit_found_so_enter_opens_its_files() {

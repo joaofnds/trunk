@@ -3,7 +3,8 @@
 use tempfile::TempDir;
 use trunk_git::test_repo::fixture;
 
-use super::{Session, session, two_files_changed};
+use super::session::Session;
+use super::two_files::{session, two_files_changed};
 use crate::app::EditorFailure;
 use crate::fake_editor::{Opened, exited_with};
 use crate::fixture::commit_files;

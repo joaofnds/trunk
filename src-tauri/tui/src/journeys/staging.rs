@@ -5,7 +5,8 @@ use std::fs;
 use git2::Repository;
 use trunk_git::test_repo::stage;
 
-use super::{Session, two_files_changed};
+use super::session::Session;
+use super::two_files::two_files_changed;
 
 /// The app open on [`two_files_changed`] with `a.txt`'s first line staged as "first
 /// staged", then changed again in the working tree to "then edited".
