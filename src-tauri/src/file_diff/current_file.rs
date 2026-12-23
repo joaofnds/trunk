@@ -1,41 +1,14 @@
 mod cache;
 
-use super::highlighting::{MAX_SYNTAX_PARSE_LINES, enrich_file_diffs};
-use super::on_repository;
-use super::side_content::SideContent;
-use crate::file_diff::{DiffHunk, DiffLine, DiffOrigin, DiffStatus, FileDiff, LinePairing};
-use crate::state::RepoState;
-use crate::syntax;
-use tauri::State;
 use trunk_git::blob_reader;
 use trunk_git::error::TrunkError;
 
+use super::highlighting::{MAX_SYNTAX_PARSE_LINES, enrich_file_diffs};
+use super::side_content::SideContent;
+use super::{DiffHunk, DiffLine, DiffOrigin, DiffStatus, FileDiff, LinePairing};
+use crate::syntax;
+
 pub use cache::CurrentSourceCache;
-
-/// One tracked file's current working-tree content, for the full-file view.
-///
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
-#[tauri::command]
-pub async fn open_current_file(
-    activity: crate::activity::Activity,
-    path: String,
-    file_path: String,
-    state: State<'_, RepoState>,
-    cache: State<'_, CurrentSourceCache>,
-) -> Result<Vec<FileDiff>, TrunkError> {
-    let state_map = state.snapshot();
-    let cache = cache.inner().clone();
-
-    on_repository::blocking(&activity, move || {
-        let repo = state_map.open(&path)?;
-        cache
-            .current_file_diff(&repo, &file_path)
-            .map(|fd| vec![fd.as_ref().clone()])
-    })
-    .await
-}
 
 /// The whole of a tracked file's current working-tree content, shaped as a
 /// `FileDiff` the full-file view can render.

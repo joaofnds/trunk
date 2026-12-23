@@ -1,10 +1,25 @@
 //! A file's diff as the views receive it.
 
+mod commit;
+mod comparison;
+mod current_file;
+mod delta;
+mod highlighting;
+mod side_content;
+mod working_tree;
+
 use serde::{Deserialize, Serialize};
 use trunk_git::diff::Origin;
 use ts_rs::TS;
 
 use crate::syntax::MergedSpan;
+
+pub use commit::{commit_file, commit_files, file_version};
+pub use comparison::Comparison;
+pub use current_file::{CurrentSourceCache, current_file_diff};
+pub use highlighting::enrich_file_diffs;
+pub use side_content::SideContent;
+pub use working_tree::{staged_file, unstaged_diff_for_highlighting, unstaged_file};
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, TS)]
 pub enum DiffOrigin {

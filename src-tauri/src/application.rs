@@ -11,6 +11,7 @@ use trunk_git::environment::Environment;
 pub use setup::{set_up, start_repository_services};
 
 use crate::background_fetch::BackgroundFetch;
+use crate::file_diff::CurrentSourceCache;
 use crate::state::{
     CommitCache, CommitStatsCache, GraphCache, RefVisibilityState, RepoState, ReviewStoreState,
     RunningOp, StoreSlot, SweptRepos,
@@ -87,7 +88,7 @@ impl Backend {
             .manage(commands::prefs::PrefsState::default())
             .manage(file_labels::FileLabels::default())
             .manage(commands::markdown::MarkdownDiffCache::default())
-            .manage(commands::diff::CurrentSourceCache::default())
+            .manage(CurrentSourceCache::default())
             .manage(blame::RememberedBlames::default())
             .manage(activity::ActivityState::default())
             .manage(updates::UpdateState::default())

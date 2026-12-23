@@ -109,8 +109,8 @@ fn make_repo_with_unstaged_changes() -> BenchRepo {
 }
 
 /// Create a fresh repo with an unstaged hunk for `stage_hunk` (mutating operation).
-/// Returns (dir, `path_string`, `state_map`) -- dir must live until the iteration ends.
-fn make_repo_for_stage_hunk() -> (tempfile::TempDir, String, OpenRepos) {
+/// The directory must live until the iteration ends.
+fn make_repo_for_stage_hunk() -> tempfile::TempDir {
     let (dir, repo) = support::init_repo_on_main();
     let sig = git2::Signature::now("Bench", "bench@test.com").unwrap();
 
@@ -134,19 +134,15 @@ fn make_repo_for_stage_hunk() -> (tempfile::TempDir, String, OpenRepos) {
     // Modify README.md to produce an unstaged hunk
     std::fs::write(dir.path().join("README.md"), "modified content\n").unwrap();
 
-    let path = dir.path().display().to_string();
-    let state_map = OpenRepos::from_iter([(path.clone(), dir.path().to_path_buf())]);
-
-    (dir, path, state_map)
+    dir
 }
 
 /// The hunk the view shows for `make_repo_for_stage_hunk`'s one-line rewrite.
 fn readme_rewrite_hunk() -> trunk_lib::shown_hunk::ShownHunk {
-    let (_dir, path, state_map) = make_repo_for_stage_hunk();
-    let files = trunk_lib::commands::diff::diff_unstaged_inner(
-        &path,
+    let dir = make_repo_for_stage_hunk();
+    let files = trunk_lib::file_diff::unstaged_file(
+        &git2::Repository::open(dir.path()).unwrap(),
         "README.md",
-        &state_map,
         &trunk_git::diff::DiffRequestOptions::default(),
     )
     .unwrap();
@@ -176,15 +172,12 @@ fn bench_list_refs(c: &mut Criterion) {
 
 fn bench_diff_unstaged(c: &mut Criterion) {
     let bench_repo = REPO_UNSTAGED.get_or_init(make_repo_with_unstaged_changes);
-    let path = bench_repo.path.display().to_string();
-    let state_map = OpenRepos::from_iter([(path.clone(), bench_repo.path.clone())]);
 
     c.bench_function("diff_unstaged_inner", |b| {
         b.iter(|| {
-            trunk_lib::commands::diff::diff_unstaged_inner(
-                &path,
+            trunk_lib::file_diff::unstaged_file(
+                &git2::Repository::open(&bench_repo.path).unwrap(),
                 "README.md",
-                &state_map,
                 &trunk_git::diff::DiffRequestOptions::default(),
             )
             .unwrap();
@@ -211,9 +204,9 @@ fn bench_stage_hunk(c: &mut Criterion) {
     c.bench_function("stage_hunk_inner", |b| {
         b.iter_batched_ref(
             make_repo_for_stage_hunk,
-            |(_, path, _)| {
+            |dir| {
                 trunk_git::staging::stage_lines(
-                    &git2::Repository::open(path).unwrap(),
+                    &git2::Repository::open(dir.path()).unwrap(),
                     b"README.md",
                     |hunk| shown.matches(hunk),
                     trunk_git::staging::LineSelection::WholeHunk,
@@ -370,15 +363,12 @@ static REPO_CODE: OnceLock<BenchRepo> = OnceLock::new();
 /// Benchmark the full pipeline (git2 walk + enrichment) — the optimized version.
 fn bench_diff_code_file(c: &mut Criterion) {
     let bench_repo = REPO_CODE.get_or_init(make_repo_with_code_changes);
-    let path = bench_repo.path.display().to_string();
-    let state_map = OpenRepos::from_iter([(path.clone(), bench_repo.path.clone())]);
 
     c.bench_function("diff_ts_full_pipeline", |b| {
         b.iter(|| {
-            trunk_lib::commands::diff::diff_unstaged_inner(
-                &path,
+            trunk_lib::file_diff::unstaged_file(
+                &git2::Repository::open(&bench_repo.path).unwrap(),
                 "diff-utils.ts",
-                &state_map,
                 &trunk_git::diff::DiffRequestOptions::default(),
             )
             .unwrap()
@@ -389,15 +379,12 @@ fn bench_diff_code_file(c: &mut Criterion) {
 /// Benchmark JUST the enrichment step (new: per-file highlighter).
 fn bench_enrich_new(c: &mut Criterion) {
     let bench_repo = REPO_CODE.get_or_init(make_repo_with_code_changes);
-    let path = bench_repo.path.display().to_string();
-    let state_map = OpenRepos::from_iter([(path.clone(), bench_repo.path.clone())]);
 
     // Get raw diffs and their real side content once, outside b.iter, so the
     // benchmark measures enrich_file_diffs's own cost, not side resolution.
-    let (raw, sides) = trunk_lib::commands::diff::unstaged_diff_for_highlighting(
-        &path,
+    let (raw, sides) = trunk_lib::file_diff::unstaged_diff_for_highlighting(
+        &git2::Repository::open(&bench_repo.path).unwrap(),
         "diff-utils.ts",
-        &state_map,
         &trunk_git::diff::DiffRequestOptions::default(),
     )
     .unwrap();
@@ -405,7 +392,7 @@ fn bench_enrich_new(c: &mut Criterion) {
     c.bench_function("enrich_ts_new_perfile", |b| {
         b.iter(|| {
             let mut diffs = raw.clone();
-            trunk_lib::commands::diff::enrich_file_diffs(&mut diffs, &sides);
+            trunk_lib::file_diff::enrich_file_diffs(&mut diffs, &sides);
             diffs
         });
     });
@@ -558,15 +545,11 @@ fn bench_diff_large_file(c: &mut Criterion) {
     group.sample_size(20);
 
     for (id, bench_repo) in [("early_change", early), ("late_change", late)] {
-        let path = bench_repo.path.display().to_string();
-        let state_map = OpenRepos::from_iter([(path.clone(), bench_repo.path.clone())]);
-
         group.bench_function(id, |b| {
             b.iter(|| {
-                trunk_lib::commands::diff::diff_unstaged_inner(
-                    &path,
+                trunk_lib::file_diff::unstaged_file(
+                    &git2::Repository::open(&bench_repo.path).unwrap(),
                     "large.ts",
-                    &state_map,
                     &trunk_git::diff::DiffRequestOptions::default(),
                 )
                 .unwrap()
@@ -588,9 +571,7 @@ fn bench_diff_large_file(c: &mut Criterion) {
             edit_save_wide,
         ),
     ] {
-        let path = bench_repo.path.display().to_string();
         let file = bench_repo.path.join("large.ts");
-        let state_map = OpenRepos::from_iter([(path.clone(), bench_repo.path.clone())]);
         let options = trunk_git::diff::DiffRequestOptions::default();
         let mut nonce = 0usize;
 
@@ -599,8 +580,10 @@ fn bench_diff_large_file(c: &mut Criterion) {
                 nonce += 1;
                 std::fs::write(&file, large_typescript_file_variant(changed_blocks, nonce))
                     .unwrap();
-                trunk_lib::commands::diff::diff_unstaged_inner(
-                    &path, "large.ts", &state_map, &options,
+                trunk_lib::file_diff::unstaged_file(
+                    &git2::Repository::open(&bench_repo.path).unwrap(),
+                    "large.ts",
+                    &options,
                 )
                 .unwrap()
             });

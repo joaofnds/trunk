@@ -236,12 +236,8 @@ pub fn commit_stat_inner(
 fn commit_stat_from_repo(repo: &git2::Repository, oid: git2::Oid) -> Result<DiffStat, TrunkError> {
     let commit = repo.find_commit(oid)?;
     let diff = diff::commit_diff(repo, &commit, &DiffRequestOptions::default())?;
-    let stats = diff.stats()?;
-    Ok(DiffStat {
-        insertions: stats.insertions(),
-        deletions: stats.deletions(),
-        files_changed: stats.files_changed(),
-    })
+
+    DiffStat::of(&diff)
 }
 
 #[cfg(test)]

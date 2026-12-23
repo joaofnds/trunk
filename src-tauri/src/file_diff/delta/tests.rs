@@ -1,7 +1,5 @@
 use super::*;
-use crate::commands::diff::diff_unstaged_inner;
-use crate::file_diff::DiffOrigin;
-use crate::state::OpenRepos;
+use crate::file_diff::{DiffOrigin, unstaged_file};
 use std::fs;
 use tempfile::TempDir;
 use trunk_git::diff::DiffRequestOptions;
@@ -20,9 +18,7 @@ fn workdir_hunks(before: &str, after: &str) -> Vec<DiffHunk> {
     }
     fs::write(&file, after).unwrap();
 
-    let repos = OpenRepos::from_iter([("repo".to_owned(), dir.path().to_path_buf())]);
-
-    diff_unstaged_inner("repo", "f.txt", &repos, &DiffRequestOptions::default())
+    unstaged_file(&repo, "f.txt", &DiffRequestOptions::default())
         .unwrap()
         .remove(0)
         .hunks

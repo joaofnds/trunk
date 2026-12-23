@@ -18,7 +18,7 @@ pub async fn get_dirty_counts(
     path: String,
     state: State<'_, RepoState>,
 ) -> Result<DirtyCounts, TrunkError> {
-    on_repository::run(&activity, &state, path, DirtyCounts::read).await
+    on_repository::run(&activity, &state, path, |repo| DirtyCounts::read(repo)).await
 }
 
 #[derive(Debug, Clone, serde::Serialize, TS)]

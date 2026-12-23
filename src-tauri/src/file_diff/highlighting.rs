@@ -3,7 +3,7 @@ use std::collections::{BTreeSet, HashMap};
 
 use self::opening::Source;
 use super::side_content::SideContent;
-use crate::file_diff::{DiffHunk, DiffLine, DiffOrigin, FileDiff};
+use super::{DiffHunk, DiffLine, DiffOrigin, FileDiff};
 use crate::syntax::SyntaxToken;
 use crate::word_spans::{WordDiffDeadline, compute_word_spans_for_hunk};
 use crate::{parallel, syntax};

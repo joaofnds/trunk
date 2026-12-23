@@ -1,7 +1,7 @@
 use trunk_git::blob_reader;
 use trunk_git::diff::Hunk;
 
-use super::file_diff::DiffSource;
+use super::delta::DiffSource;
 use crate::syntax;
 
 pub(super) fn highlighting_sources(

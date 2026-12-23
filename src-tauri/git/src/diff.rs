@@ -71,7 +71,7 @@ pub fn new_diff_options() -> git2::DiffOptions {
 
 /// Diff options for one file's workdir diff, untracked content included.
 ///
-/// Display (`diff_unstaged_inner`) and staging both build from here, and both
+/// Display (`file_diff::unstaged_file`) and staging both build from here, and both
 /// layer the request's options on top; the two must see the same deltas *and*
 /// the same hunk boundaries for staging to find the hunk the view showed.
 #[must_use]

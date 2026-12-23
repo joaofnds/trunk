@@ -165,16 +165,13 @@ fn bench_ipc_diff_unstaged(c: &mut Criterion) {
     let mut group = c.benchmark_group("ipc_round_trip");
 
     let bench_repo = REPO_STARTUP.get_or_init(make_startup_repo);
-    let path = bench_repo.path.display().to_string();
-    let state_map = OpenRepos::from_iter([(path.clone(), bench_repo.path.clone())]);
 
-    // Measure: diff_unstaged_inner (compute) + serde_json::to_string (serialize)
+    // Measure: unstaged_file (compute) + serde_json::to_string (serialize)
     group.bench_function("diff_unstaged", |b| {
         b.iter(|| {
-            let result = trunk_lib::commands::diff::diff_unstaged_inner(
-                &path,
+            let result = trunk_lib::file_diff::unstaged_file(
+                &git2::Repository::open(&bench_repo.path).unwrap(),
                 "file0.txt",
-                &state_map,
                 &trunk_git::diff::DiffRequestOptions::default(),
             )
             .unwrap();

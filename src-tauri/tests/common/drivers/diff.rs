@@ -2,18 +2,13 @@ use crate::common::context::TestContext;
 use trunk_git::commit_id::CommitId;
 use trunk_git::diff::DiffRequestOptions;
 use trunk_git::error::TrunkError;
-use trunk_lib::commands::diff;
 use trunk_lib::commands::diff::CommitDetail;
-use trunk_lib::file_diff::FileDiff;
+use trunk_lib::diff_stat::DiffStat;
+use trunk_lib::file_diff::{self, Comparison, FileDiff};
 
 impl TestContext {
     pub fn diff_unstaged(&self, file_path: &str) -> Result<Vec<FileDiff>, TrunkError> {
-        diff::diff_unstaged_inner(
-            self.path(),
-            file_path,
-            self.state_map(),
-            &DiffRequestOptions::default(),
-        )
+        file_diff::unstaged_file(&self.repo(), file_path, &DiffRequestOptions::default())
     }
 
     pub fn diff_unstaged_with_options(
@@ -21,16 +16,11 @@ impl TestContext {
         file_path: &str,
         options: &DiffRequestOptions,
     ) -> Result<Vec<FileDiff>, TrunkError> {
-        diff::diff_unstaged_inner(self.path(), file_path, self.state_map(), options)
+        file_diff::unstaged_file(&self.repo(), file_path, options)
     }
 
     pub fn diff_staged(&self, file_path: &str) -> Result<Vec<FileDiff>, TrunkError> {
-        diff::diff_staged_inner(
-            self.path(),
-            file_path,
-            self.state_map(),
-            &DiffRequestOptions::default(),
-        )
+        file_diff::staged_file(&self.repo(), file_path, &DiffRequestOptions::default())
     }
 
     pub fn diff_staged_with_options(
@@ -38,15 +28,15 @@ impl TestContext {
         file_path: &str,
         options: &DiffRequestOptions,
     ) -> Result<Vec<FileDiff>, TrunkError> {
-        diff::diff_staged_inner(self.path(), file_path, self.state_map(), options)
+        file_diff::staged_file(&self.repo(), file_path, options)
     }
 
     pub fn get_commit_detail(&self, oid: &str) -> Result<CommitDetail, TrunkError> {
-        diff::get_commit_detail_inner(self.path(), oid.parse()?, self.state_map())
+        CommitDetail::read(&mut self.repo(), oid.parse()?)
     }
 
     pub fn list_commit_files(&self, oid: &str) -> Result<Vec<FileDiff>, TrunkError> {
-        diff::list_commit_files_inner(self.path(), oid.parse()?, self.state_map())
+        file_diff::commit_files(&self.repo(), oid.parse()?)
     }
 
     pub fn diff_commit_file(
@@ -54,11 +44,10 @@ impl TestContext {
         oid: &str,
         file_path: &str,
     ) -> Result<Vec<FileDiff>, TrunkError> {
-        diff::diff_commit_file_inner(
-            self.path(),
+        file_diff::commit_file(
+            &self.repo(),
             oid.parse()?,
             file_path,
-            self.state_map(),
             &DiffRequestOptions::default(),
         )
     }
@@ -69,13 +58,7 @@ impl TestContext {
         file_path: &str,
         options: &DiffRequestOptions,
     ) -> Result<Vec<FileDiff>, TrunkError> {
-        diff::diff_commit_file_inner(
-            self.path(),
-            oid.parse()?,
-            file_path,
-            self.state_map(),
-            options,
-        )
+        file_diff::commit_file(&self.repo(), oid.parse()?, file_path, options)
     }
 
     pub fn file_version(
@@ -84,19 +67,7 @@ impl TestContext {
         file_path: &str,
         options: &DiffRequestOptions,
     ) -> Result<Vec<FileDiff>, TrunkError> {
-        diff::file_version_inner(
-            self.path(),
-            oid.parse()?,
-            file_path,
-            self.state_map(),
-            options,
-        )
-    }
-
-    /// Diff with enrichment (syntax + word diff). `diff_unstaged_inner` already
-    /// enriches its output, so this is an alias — kept for its ten call sites.
-    pub fn diff_unstaged_enriched(&self, file_path: &str) -> Result<Vec<FileDiff>, TrunkError> {
-        self.diff_unstaged(file_path)
+        file_diff::file_version(&self.repo(), oid.parse()?, file_path, options)
     }
 }
 
@@ -106,12 +77,11 @@ impl TestContext {
         base_oid: Option<&str>,
         target_oid: &str,
     ) -> Result<Vec<FileDiff>, TrunkError> {
-        diff::list_compare_files_inner(
-            self.path(),
-            side(base_oid)?,
-            target_oid.parse()?,
-            self.state_map(),
-        )
+        Comparison {
+            base: side(base_oid)?,
+            target: target_oid.parse()?,
+        }
+        .files(&self.repo())
     }
 
     pub fn diff_compare_file(
@@ -135,14 +105,11 @@ impl TestContext {
         file_path: &str,
         options: &DiffRequestOptions,
     ) -> Result<Vec<FileDiff>, TrunkError> {
-        diff::diff_compare_file_inner(
-            self.path(),
-            side(base_oid)?,
-            target_oid.parse()?,
-            file_path,
-            self.state_map(),
-            options,
-        )
+        Comparison {
+            base: side(base_oid)?,
+            target: target_oid.parse()?,
+        }
+        .file(&self.repo(), file_path, options)
     }
 }
 
@@ -151,13 +118,12 @@ impl TestContext {
         &self,
         base_oid: Option<&str>,
         target_oid: &str,
-    ) -> Result<trunk_lib::diff_stat::DiffStat, TrunkError> {
-        diff::compare_stat_inner(
-            self.path(),
-            side(base_oid)?,
-            target_oid.parse()?,
-            self.state_map(),
-        )
+    ) -> Result<DiffStat, TrunkError> {
+        Comparison {
+            base: side(base_oid)?,
+            target: target_oid.parse()?,
+        }
+        .stat(&self.repo())
     }
 }
 

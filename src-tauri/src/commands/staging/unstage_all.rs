@@ -14,5 +14,5 @@ pub async fn unstage_all(
     path: String,
     state: State<'_, RepoState>,
 ) -> Result<(), TrunkError> {
-    on_repository::run(&activity, &state, path, staging::unstage_all).await
+    on_repository::run(&activity, &state, path, |repo| staging::unstage_all(repo)).await
 }

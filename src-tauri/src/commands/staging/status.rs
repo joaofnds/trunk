@@ -56,7 +56,10 @@ pub async fn get_status(
     path: String,
     state: State<'_, RepoState>,
 ) -> Result<WorkingTreeStatus, TrunkError> {
-    on_repository::run(&activity, &state, path, WorkingTreeStatus::read).await
+    on_repository::run(&activity, &state, path, |repo| {
+        WorkingTreeStatus::read(repo)
+    })
+    .await
 }
 
 impl WorkingTreeStatus {

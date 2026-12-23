@@ -4,7 +4,7 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 use tempfile::TempDir;
-use trunk_lib::commands::diff::current_file_diff;
+use trunk_lib::file_diff::current_file_diff;
 
 fn repo_with_tracked_file(path: &str) -> (TempDir, git2::Repository) {
     let directory = TempDir::new().unwrap();
