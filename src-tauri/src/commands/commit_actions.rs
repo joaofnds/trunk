@@ -16,7 +16,6 @@ mod undo;
 
 use super::on_repository;
 
-pub(crate) use head::head_if_still;
 pub use sequencer::Conclusion;
 
 pub use checkout_commit::*;

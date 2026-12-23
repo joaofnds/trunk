@@ -1,5 +1,6 @@
 use crate::common::context::TestContext;
 use trunk_git::error::TrunkError;
+use trunk_git::undo::Undo;
 use trunk_lib::commands::commit_actions::{self, Conclusion, ResetMode, RevertBeginResult};
 use trunk_lib::types::UndoResult;
 
@@ -89,8 +90,10 @@ impl TestContext {
         commit_actions::redo_commit_inner(
             self.path(),
             &commit_actions::RedoRequest {
-                undone_oid: undo.undone_oid.parse()?,
-                expected_head_oid: undo.head_oid.parse()?,
+                undo: Undo {
+                    undone: undo.undone_oid.parse()?,
+                    lands_on: undo.head_oid.parse()?,
+                },
                 expected_path: self.path(),
             },
             self.state_map(),

@@ -2,11 +2,7 @@ use trunk_git::error::{Code, TrunkError};
 
 use crate::user_git::UserGit;
 
-pub(super) const UNDO_ACTION: &str = "trunk undo";
-
-pub(super) const REDO_ACTION: &str = "trunk redo";
-
-/// A reset whose reflog entry names the Trunk step that made it, for `made_by_a_commit`.
+/// A reset whose reflog entry names the Trunk step that made it, for `trunk_git::undo`.
 pub(super) fn run_reflogged_reset(
     dir: &std::path::Path,
     action: &str,

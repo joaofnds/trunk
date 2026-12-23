@@ -1,3 +1,4 @@
+use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
 use crate::types::{RefLabel, RefType};
 use std::collections::HashMap;
@@ -70,6 +71,24 @@ pub fn has_unmerged_paths(repo: &git2::Repository) -> Result<bool, TrunkError> {
     index.read(false)?;
 
     Ok(index.has_conflicts())
+}
+
+/// HEAD's commit, when it is still `expected`, the commit the user acted on.
+///
+/// An action that waited its turn behind another writer runs on whatever that
+/// writer left, so an action aimed at HEAD itself checks here, under its hold,
+/// that HEAD is still the commit the user saw.
+///
+/// # Errors
+///
+/// Returns the git error when HEAD will not read, which is not the same as HEAD having moved.
+pub fn head_if_still(
+    repo: &git2::Repository,
+    expected: CommitId,
+) -> Result<Option<git2::Commit<'_>>, TrunkError> {
+    let head = repo.head()?.peel_to_commit()?;
+
+    Ok((head.id() == expected.oid()).then_some(head))
 }
 
 /// Whether the repository is mid-operation for the purposes of a guard that must not

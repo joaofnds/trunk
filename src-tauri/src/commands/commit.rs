@@ -1,5 +1,4 @@
 use super::on_repository;
-use crate::commands::commit_actions::head_if_still;
 use crate::state::{OpenRepos, RepoState};
 use crate::types::HeadCommitMessage;
 use crate::user_git::UserGit;
@@ -8,6 +7,7 @@ use tauri::{AppHandle, Runtime, State};
 use trunk_git::commit::{body, summary};
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::repository::head_if_still;
 use ts_rs::TS;
 
 fn build_message(subject: &str, body: Option<&str>) -> String {

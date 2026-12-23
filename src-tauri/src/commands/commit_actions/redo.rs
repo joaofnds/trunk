@@ -1,10 +1,10 @@
 use tauri::{AppHandle, Runtime};
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::undo::{self, REDO_ACTION, Undo};
 
-use super::head::head_if_still;
 use super::on_repository;
-use super::reflogged_reset::{REDO_ACTION, run_reflogged_reset};
+use super::reflogged_reset::run_reflogged_reset;
 use crate::state::OpenRepos;
 
 /// # Errors
@@ -23,8 +23,10 @@ pub async fn redo_commit<R: Runtime>(
         redo_commit_inner(
             path,
             &RedoRequest {
-                undone_oid,
-                expected_head_oid,
+                undo: Undo {
+                    undone: undone_oid,
+                    lands_on: expected_head_oid,
+                },
                 expected_path: &expected_repo_path,
             },
             repos,
@@ -55,54 +57,26 @@ pub fn redo_commit_inner(
             "This redo belongs to a different repository",
         ));
     }
-    let repo_dir = state_map.path_for(path)?;
+
+    let dir = state_map.path_for(path)?;
     state_map.hold_for_git(path, |repo| {
-        let Some(current) = head_if_still(repo, request.expected_head_oid)?.map(|c| c.id()) else {
-            return Err(TrunkError::new(
-                Code::RedoStale,
-                "HEAD has moved since the undo; refusing to redo onto unrelated history",
-            ));
-        };
-        let undone = match repo.find_commit(request.undone_oid.oid()) {
-            Ok(commit) => commit,
-            Err(e) if e.code() == git2::ErrorCode::NotFound => {
-                return Err(TrunkError::new(
-                    Code::RedoMissing,
-                    "The commit this redo restores is no longer in the repository",
-                ));
-            }
-            Err(e) => return Err(e.into()),
-        };
-        // An undo from here took back a commit whose one parent is HEAD. Restoring
-        // any other commit would move the branch to history the user never made on it.
-        if !undone.parent_ids().eq([current]) {
-            return Err(TrunkError::new(
-                Code::RedoStale,
-                "This redo names no commit made on top of HEAD",
-            ));
-        }
-        let undone_hex = undone.id().to_string();
+        undo::check_redo(repo, request.undo)?;
 
         // The inverse of the undo's soft reset: HEAD returns to the same commit, and
         // the index and files stay as the user left them, so anything staged since
         // the undo is still staged, on top of it. The `--` keeps a file that happens
         // to be named like the oid from being read as a path.
         run_reflogged_reset(
-            repo_dir,
+            dir,
             REDO_ACTION,
-            &["--soft", &undone_hex, "--"],
+            &["--soft", &request.undo.undone.to_string(), "--"],
             Code::RedoError,
         )
     })
 }
 
-/// A redo as its caller names it. Two of the three are commit ids, so they travel as
-/// named fields: passed positionally, a swapped pair would still compile.
 pub struct RedoRequest<'a> {
-    /// The commit the undo took back.
-    pub undone_oid: CommitId,
-    /// Where the undo left HEAD.
-    pub expected_head_oid: CommitId,
+    pub undo: Undo,
     /// The repository the undo ran in.
     pub expected_path: &'a str,
 }

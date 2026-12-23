@@ -1,5 +1,4 @@
 use tauri::State;
-use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
 use super::on_repository;
@@ -33,21 +32,4 @@ pub fn head_oid_inner(path: &str, state_map: &OpenRepos) -> Result<Option<String
         .and_then(|h| h.peel_to_commit())
         .ok()
         .map(|commit| commit.id().to_string()))
-}
-
-/// HEAD's commit, when it is still `expected`, the commit the user acted on.
-///
-/// An action that waited its turn behind another writer runs on whatever that
-/// writer left, so an action aimed at HEAD itself checks here, under its hold,
-/// that HEAD is still the commit the user saw.
-///
-/// # Errors
-///
-/// Returns the git error when HEAD will not read, which is not the same as HEAD having moved.
-pub(crate) fn head_if_still(
-    repo: &git2::Repository,
-    expected: CommitId,
-) -> Result<Option<git2::Commit<'_>>, TrunkError> {
-    let head = repo.head()?.peel_to_commit()?;
-    Ok((head.id() == expected.oid()).then_some(head))
 }

@@ -99,6 +99,7 @@
 | `git/staging.rs` | `stage_paths()` and `unstage_paths()`: a file's changes moved between the working tree and the index in one index write, refusing a conflicted file or one whose staging would drop another path from the index. `stage_lines()`, `unstage_lines()` and `discard_lines()`: chosen lines of the hunk a view showed applied alone, refusing a hunk the file no longer holds | `src-tauri/git/src/staging.rs` |
 | `git/patch.rs` | The patch text that takes chosen lines of one hunk in either direction, the rest of the hunk kept as context or dropped | `src-tauri/git/src/patch.rs` |
 | `git/stash.rs` | The stash list, and saving, applying, popping and dropping an entry. Saving takes only what is staged, and applying keeps what is staged (`stash/save.rs`, `stash/apply.rs`) | `src-tauri/git/src/stash.rs` |
+| `git/undo.rs` | Which commit Undo takes back and Redo restores, and when each may, read from HEAD and its log. The app runs the reset | `src-tauri/git/src/undo.rs` |
 | `git/refs.rs` | `list()`: the refs the sidebar lists, the local branches with their upstream and tip, the remote-tracking branches with their remote, the tags and the stashes | `src-tauri/git/src/refs.rs` |
 | `git/remote_tracking.rs` | `Remotes`: which remote a remote-tracking ref belongs to and which branch there it stands for, read through the fetch refspecs | `src-tauri/git/src/remote_tracking.rs` |
 | `git/search.rs` | `Query` and `search()`: which commits a reader's query matches, by SHA prefix, message, ref name or author | `src-tauri/git/src/search.rs` |
