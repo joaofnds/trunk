@@ -6,11 +6,14 @@
 //! out-of-bounds range. Every comment gets one entry, resolved or not.
 
 use crate::anchor::{Anchor, Side};
+use crate::channel::Channel;
 use crate::content_pin::ContentPin;
+use crate::reviewdb::{Store, reviews, threads};
 use crate::target::{Scope, Target};
 use serde::Serialize;
 use std::path::Path;
 use trunk_git::blob_reader::WorkingTreeFile;
+use trunk_git::error::TrunkError;
 use ts_rs::TS;
 
 /// Why a comment no longer resolves against the repo.
@@ -41,6 +44,83 @@ pub struct CommentResolution {
     pub id: String,
     pub resolvable: bool,
     pub reason: Option<OrphanReason>,
+}
+
+/// How each thread of the review `review_id` names, or of the active one, resolves against
+/// the repository. No review means no threads.
+///
+/// # Errors
+///
+/// Returns `not_found` when `review_id` names no review of this repository, and the store or
+/// git error when either will not read.
+pub fn of_review(
+    store: &Store,
+    repo_path: &Path,
+    review_id: Option<&str>,
+) -> Result<Vec<CommentResolution>, TrunkError> {
+    let threads = targets(store, repo_path, review_id)?;
+    let repo = git2::Repository::open(repo_path)?;
+
+    Ok(resolve_all(threads, &repo))
+}
+
+/// As [`of_review`], for the threads whose target is in the history, which are the ones a
+/// change to the refs can orphan.
+///
+/// # Errors
+///
+/// As [`of_review`].
+pub fn of_commit_threads(
+    store: &Store,
+    repo_path: &Path,
+    review_id: Option<&str>,
+) -> Result<Vec<CommentResolution>, TrunkError> {
+    let threads = targets(store, repo_path, review_id)?;
+    let repo = git2::Repository::open(repo_path)?;
+    let in_the_history = threads
+        .into_iter()
+        .filter(|(_, target)| !matches!(target, Target::CurrentFile { .. }));
+
+    Ok(resolve_all(in_the_history, &repo))
+}
+
+fn targets(
+    store: &Store,
+    repo_path: &Path,
+    review_id: Option<&str>,
+) -> Result<Vec<(String, Target)>, TrunkError> {
+    let threads = store.read(|conn| {
+        let Some(review_id) = reviews::requested_or_active(conn, repo_path, review_id)? else {
+            return Ok(Vec::new());
+        };
+
+        threads::list_for_review(conn, &review_id, Channel::Human)
+    })?;
+
+    Ok(threads
+        .into_iter()
+        .map(|thread| (thread.id, thread.target))
+        .collect())
+}
+
+/// Resolve every thread, given as its id and what it is about, against the repo: exactly
+/// one `CommentResolution` for each, never dropping one or panicking.
+fn resolve_all(
+    threads: impl IntoIterator<Item = (String, Target)>,
+    repo: &git2::Repository,
+) -> Vec<CommentResolution> {
+    threads
+        .into_iter()
+        .map(|(id, target)| {
+            let reason = classify(&target, repo).err();
+
+            CommentResolution {
+                id,
+                resolvable: reason.is_none(),
+                reason,
+            }
+        })
+        .collect()
 }
 
 /// Classify the line range of a line-anchored comment against the repo. Returns
@@ -136,27 +216,6 @@ fn classify(target: &Target, repo: &git2::Repository) -> Result<(), OrphanReason
         Target::CurrentFile { pin, scope } => classify_pin(pin, *scope, repo),
         Target::None => Err(OrphanReason::CommitGone),
     }
-}
-
-/// Resolve every thread, given as its id and what it is about, against the repo: exactly
-/// one `CommentResolution` for each, never dropping one or panicking.
-#[must_use]
-pub fn resolve_all(
-    threads: impl IntoIterator<Item = (String, Target)>,
-    repo: &git2::Repository,
-) -> Vec<CommentResolution> {
-    threads
-        .into_iter()
-        .map(|(id, target)| {
-            let reason = classify(&target, repo).err();
-
-            CommentResolution {
-                id,
-                resolvable: reason.is_none(),
-                reason,
-            }
-        })
-        .collect()
 }
 
 #[cfg(test)]

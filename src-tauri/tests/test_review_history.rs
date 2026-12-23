@@ -5,7 +5,7 @@ mod common;
 
 use common::context::TestContext;
 use trunk_git::error::Code;
-use trunk_lib::commands::review::list_threads_inner;
+use trunk_lib::commands::review::rendered_threads;
 use trunk_review::anchor::{Anchor, Side, Source};
 use trunk_review::channel::Channel;
 use trunk_review::delivery::Delivery;
@@ -164,7 +164,7 @@ fn a_listed_thread_carries_its_history() {
         })
         .unwrap();
 
-    let listed = list_threads_inner(&store, &canonical, None).unwrap();
+    let listed = rendered_threads(&store, &canonical, None).unwrap();
 
     assert_eq!(listed[0].history.len(), 1);
     assert_eq!(listed[0].history[0].state, ThreadState::Done);
@@ -189,7 +189,7 @@ fn a_history_row_in_a_state_it_does_not_know_fails_the_thread_read() {
         })
         .unwrap();
 
-    let err = list_threads_inner(&store, &canonical, None).unwrap_err();
+    let err = rendered_threads(&store, &canonical, None).unwrap_err();
 
     assert_eq!(err.code, Code::Store);
 }

@@ -6,7 +6,7 @@ use std::path::Path;
 use trunk_git::environment::Environment;
 use trunk_git::error::TrunkError;
 use trunk_review::channel::Channel;
-use trunk_review::doc::{self, Shown};
+use trunk_review::doc::{self, CheckoutPaths, ReviewDoc, Shown};
 use trunk_review::reviewdb::{Store, visible};
 
 pub(super) fn show(
@@ -23,11 +23,15 @@ pub(super) fn show(
     let text = doc::render_review_doc(
         store,
         canonical,
-        &review.id,
-        Channel::Agent,
-        &Shown::Every,
-        Some(canonical),
-        &canonical.join(".git"),
+        &ReviewDoc {
+            review_id: &review.id,
+            reader: Channel::Agent,
+            shown: Shown::Every,
+        },
+        &CheckoutPaths {
+            workdir: Some(canonical),
+            git_dir: &canonical.join(".git"),
+        },
         environment,
     )?;
 

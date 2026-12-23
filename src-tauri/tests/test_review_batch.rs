@@ -7,7 +7,7 @@ mod common;
 use common::context::TestContext;
 use std::path::{Path, PathBuf};
 use trunk_git::error::Code;
-use trunk_lib::commands::review::list_threads_inner;
+use trunk_lib::commands::review::rendered_threads;
 use trunk_review::channel::Channel;
 use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb::{self, Store, replies, reviews, threads};
@@ -261,7 +261,7 @@ fn sending_a_review_from_another_repo_answers_not_found() {
 }
 
 fn listed_batch_held(store: &Store, canonical: &Path, review: &str) -> Vec<bool> {
-    list_threads_inner(store, canonical, Some(review))
+    rendered_threads(store, canonical, Some(review))
         .unwrap()
         .into_iter()
         .map(|t| t.batch_held)

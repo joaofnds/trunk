@@ -53,6 +53,30 @@ impl Shown<'_> {
     }
 }
 
+/// Which review the document is of, and who reads it.
+pub struct ReviewDoc<'a> {
+    pub review_id: &'a str,
+    pub reader: Channel,
+    pub shown: Shown<'a>,
+}
+
+/// Where the document says the repository is, which its caller knows without this crate
+/// opening it.
+pub struct CheckoutPaths<'a> {
+    pub workdir: Option<&'a Path>,
+    pub git_dir: &'a Path,
+}
+
+impl<'a> CheckoutPaths<'a> {
+    #[must_use]
+    pub fn of(repo: &'a git2::Repository) -> Self {
+        Self {
+            workdir: repo.workdir(),
+            git_dir: repo.path(),
+        }
+    }
+}
+
 /// Panic-free 7-char short SHA: returns at most the first 7 chars, never
 /// panicking on a shorter input.
 #[must_use]
@@ -60,14 +84,11 @@ pub fn short_sha(oid: &str) -> &str {
     oid.get(..7).unwrap_or(oid)
 }
 
-/// Render `review_id`'s doc from stored rows, holding what `reader` may see and
-/// `shown` selects.
+/// Render a review's doc from stored rows, holding what `doc.reader` may see and
+/// `doc.shown` selects.
 ///
 /// The CLI renders every thread for the agent, which never reads a held
 /// comment, and the app renders the threads its panel shows.
-///
-/// `workdir` and `repo_dir` are the caller's two path facts: the app takes them from
-/// its open repo, the CLI from discovery, and neither reads repository content for the doc.
 ///
 /// The zero-thread gate lives here, not in `render`: that pure renderer
 /// assumes >= 1 and has no defensive branch.
@@ -78,25 +99,23 @@ pub fn short_sha(oid: &str) -> &str {
 ///
 /// # Errors
 ///
-/// Returns `not_found` when `review_id` names no review, and whatever the
+/// Returns `not_found` when `doc` names no review, and whatever the
 /// store returns when the read fails.
 pub fn render_review_doc(
     store: &Store,
     canonical: &Path,
-    review_id: &str,
-    reader: Channel,
-    shown: &Shown,
-    workdir: Option<&Path>,
-    repo_dir: &Path,
+    doc: &ReviewDoc<'_>,
+    checkout: &CheckoutPaths<'_>,
     environment: &Environment,
 ) -> Result<String, TrunkError> {
     let input = store.read(|conn| {
+        let review_id = doc.review_id;
         let review = reviews::get(conn, review_id)?.ok_or_else(|| {
             TrunkError::new(Code::NotFound, format!("no review with id {review_id}"))
         })?;
-        let threads = threads::list_with_replies(conn, review_id, reader)?
+        let threads = threads::list_with_replies(conn, review_id, doc.reader)?
             .into_iter()
-            .filter(|(thread, _)| shown.holds(&thread.id))
+            .filter(|(thread, _)| doc.shown.holds(&thread.id))
             .map(|(thread, replies)| DocThread::new(thread, replies))
             .collect();
         let cli_binary = if review.visible_to_agent {
@@ -110,8 +129,8 @@ pub fn render_review_doc(
             review_id: review.id,
             title: review.title,
             cli_binary,
-            workdir: workdir.map(Path::to_path_buf),
-            repo_dir: repo_dir.to_path_buf(),
+            workdir: checkout.workdir.map(Path::to_path_buf),
+            repo_dir: checkout.git_dir.to_path_buf(),
             threads,
         })
     })?;

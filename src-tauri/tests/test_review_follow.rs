@@ -7,7 +7,7 @@ mod common;
 use common::context::TestContext;
 use std::path::Path;
 use std::time::Duration;
-use trunk_lib::commands::review::{RenderedThread, list_threads_inner};
+use trunk_lib::commands::review::{RenderedThread, rendered_threads};
 use trunk_review::anchor::{Anchor, Side, Source};
 use trunk_review::channel::Channel;
 use trunk_review::delivery::Delivery;
@@ -94,7 +94,7 @@ fn follow(store: &Store, ctx: &TestContext) -> usize {
 fn thread(store: &Store, ctx: &TestContext, id: &str) -> RenderedThread {
     let canonical = ctx.repo_path().canonicalize().unwrap();
 
-    list_threads_inner(store, &canonical, None)
+    rendered_threads(store, &canonical, None)
         .unwrap()
         .into_iter()
         .find(|thread| thread.id == id)
@@ -733,7 +733,7 @@ fn a_thread_in_an_archived_review_follows_its_commit() {
 
     let moved = follow(&store, &ctx);
 
-    let followed = list_threads_inner(&store, &canonical, Some(&archived))
+    let followed = rendered_threads(&store, &canonical, Some(&archived))
         .unwrap()
         .into_iter()
         .find(|thread| thread.id == id)

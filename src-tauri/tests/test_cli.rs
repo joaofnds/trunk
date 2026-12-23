@@ -2296,12 +2296,14 @@ fn watch_stays_silent_for_unsent_changes_and_drafts() {
                 )
             })
             .unwrap();
-        trunk_lib::commands::review::save_draft_inner(
+        trunk_review::reviewdb::drafts::autosave(
             &store,
             &canonical,
-            "typing…",
-            None,
-            false,
+            &trunk_review::reviewdb::drafts::Draft {
+                text: "typing…".to_string(),
+                anchor: None,
+                whole_file: false,
+            },
             700,
         )
         .unwrap();

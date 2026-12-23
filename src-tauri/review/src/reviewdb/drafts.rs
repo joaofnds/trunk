@@ -6,8 +6,8 @@
 //! why this cannot be solved by moving auto-creation back to composer open.
 
 use super::anchor::{self, Columns};
-use super::repo_key;
 use super::statements::Statements;
+use super::{Store, repo_key};
 use crate::anchor::Anchor;
 use rusqlite::Connection;
 use serde::Serialize;
@@ -24,18 +24,23 @@ pub struct Draft {
 
 /// Store the repo's single draft, replacing whatever was there.
 ///
+/// The composer saves on every keystroke, so this leaves the store's change counter alone:
+/// moving it would have every watcher read all the threads again while the user types.
+///
 /// # Errors
 ///
 /// Returns the `SQLite` error when the write fails.
-pub fn save(
-    conn: &Connection,
+pub fn autosave(
+    store: &Store,
     repo_path: &Path,
-    text: &str,
-    anchor: Option<&Anchor>,
-    whole_file: bool,
+    draft: &Draft,
     now: i64,
 ) -> Result<(), TrunkError> {
-    let cols = Columns::of_draft(anchor);
+    store.write_quiet(|tx| save(tx, repo_path, draft, now))
+}
+
+fn save(conn: &Connection, repo_path: &Path, draft: &Draft, now: i64) -> Result<(), TrunkError> {
+    let cols = Columns::of_draft(draft.anchor.as_ref());
 
     conn.run(
         &format!(
@@ -56,7 +61,7 @@ pub fn save(
         ),
         rusqlite::params![
             repo_key(repo_path),
-            text,
+            draft.text,
             cols.kind,
             cols.commit_oid,
             cols.file_path,
@@ -65,7 +70,7 @@ pub fn save(
             cols.start_line,
             cols.end_line,
             now,
-            whole_file,
+            draft.whole_file,
         ],
     )?;
 

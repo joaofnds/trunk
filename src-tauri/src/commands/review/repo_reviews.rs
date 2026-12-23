@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use tauri::{AppHandle, Emitter, Manager, Runtime, State};
+use tauri::{AppHandle, Emitter, Manager, Runtime};
 use trunk_git::error::{Code, TrunkError};
 use trunk_review::reviewdb::{Store, minted};
 
@@ -83,7 +83,7 @@ impl<R: Runtime> RepoReviews<R> {
     }
 }
 
-fn canonical_of(path: &str, open_repos: &OpenRepos) -> Result<PathBuf, TrunkError> {
+pub(super) fn canonical_of(path: &str, open_repos: &OpenRepos) -> Result<PathBuf, TrunkError> {
     let path = open_repos.path_for(path)?;
     std::fs::canonicalize(path).map_err(|e| TrunkError::new(Code::Io, e.to_string()))
 }
@@ -119,25 +119,6 @@ pub(crate) async fn provenance<R: Runtime>(
             store.read(|conn| minted::provenance_of(conn, repo, &oid.to_string()))
         })
         .await
-}
-
-/// The canonical path the backend keys this repository's reviews by.
-///
-/// `reviews-changed` carries that path, and the frontend, which cannot
-/// canonicalize one itself, compares the two.
-///
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
-#[tauri::command]
-pub async fn canonical_repo_path(
-    _activity: crate::activity::Activity,
-    path: String,
-    state: State<'_, RepoState>,
-) -> Result<String, TrunkError> {
-    let canonical = canonical_of(&path, &state.snapshot())?;
-
-    Ok(canonical.to_string_lossy().into_owned())
 }
 
 #[cfg(test)]

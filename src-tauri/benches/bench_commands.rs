@@ -423,12 +423,14 @@ fn bench_draft_write(c: &mut Criterion) {
     c.bench_function("reviewdb_draft_write", |b| {
         b.iter(|| {
             n += 1;
-            trunk_lib::commands::review::save_draft_inner(
+            trunk_review::reviewdb::drafts::autosave(
                 &store,
                 &repo,
-                &format!("keystroke burst {n}"),
-                None,
-                false,
+                &trunk_review::reviewdb::drafts::Draft {
+                    text: format!("keystroke burst {n}"),
+                    anchor: None,
+                    whole_file: false,
+                },
                 1_000,
             )
             .unwrap();

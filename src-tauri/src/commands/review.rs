@@ -7,30 +7,24 @@
 //! Reviews are keyed by the repository's canonical path, so a repository opened
 //! through a symlink or an alias reaches the same reviews.
 
-mod commit_set;
+mod canonical_path;
+mod commits;
 mod document;
-mod draft;
-mod lifecycle;
-mod reply;
+mod drafts;
+mod replies;
 mod repo_reviews;
-mod resolution;
+mod reviews;
 mod rewrites;
-mod snapshot_pins;
-mod staleness;
-mod submit;
-mod thread_edits;
-mod thread_list;
+mod snapshots;
+mod threads;
 
-pub use commit_set::*;
+pub use canonical_path::*;
+pub use commits::*;
 pub use document::*;
-pub use draft::*;
-pub use lifecycle::*;
-pub use reply::*;
-pub use repo_reviews::*;
-pub use resolution::*;
+pub use drafts::*;
+pub use replies::*;
+pub(crate) use repo_reviews::provenance;
+pub use reviews::*;
 pub use rewrites::*;
-pub use snapshot_pins::*;
-pub use staleness::*;
-pub use submit::*;
-pub use thread_edits::*;
-pub use thread_list::*;
+pub use snapshots::*;
+pub use threads::*;
