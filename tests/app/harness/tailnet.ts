@@ -1,11 +1,12 @@
-import { type ChildProcess, execFileSync, spawn } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { type ChildProcess, spawn } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
 import net from "node:net";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import tls from "node:tls";
 import { writeAccounts } from "./accounts.js";
 import { isRunning } from "./processes.js";
+import { certified } from "./tailnet-certificate.js";
 import { waitFor } from "./wait.js";
 
 /** The secret Turn On writes for each other machine's listener, which Serve puts
@@ -121,7 +122,7 @@ export class Tailnet {
 	): Promise<Tailnet> {
 		mkdirSync(directory, { recursive: true });
 		mkdirSync(String(otherMachine.HOME), { recursive: true });
-		const certificate = certified(directory);
+		const certificate = certified(directory, SUFFIX);
 		const serve = net.createServer();
 		await new Promise<void>((resolve) => serve.listen(0, "127.0.0.1", resolve));
 
@@ -463,99 +464,6 @@ function cliBinary(): string {
 	return (
 		process.env.TRUNK_CLI ?? join(process.cwd(), "src-tauri/target/debug/trunk")
 	);
-}
-
-/**
- * A root made for this tailnet alone, written to `root.pem` in `directory`, and
- * the certificate it signs for every machine name on the tailnet, as Serve holds
- * one for its own. Use SHA-256 explicitly because macOS rejects the weaker
- * digest some versions of LibreSSL choose for these certificates.
- */
-function certified(directory: string): tls.SecureContext {
-	const at = (name: string) => join(directory, name);
-	const openssl = (args: string[]) =>
-		execFileSync("openssl", args, { stdio: ["ignore", "ignore", "pipe"] });
-	writeFileSync(
-		at("root.ext"),
-		"basicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign\n",
-	);
-	writeFileSync(
-		at("leaf.ext"),
-		`subjectAltName=DNS:*.${SUFFIX}\nextendedKeyUsage=serverAuth\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\n`,
-	);
-
-	const key = (name: string) =>
-		openssl([
-			"ecparam",
-			"-name",
-			"prime256v1",
-			"-genkey",
-			"-noout",
-			"-out",
-			at(name),
-		]);
-
-	key("root.key");
-	openssl([
-		"req",
-		"-new",
-		"-key",
-		at("root.key"),
-		"-subj",
-		"/CN=Tailnet stand-in root",
-		"-out",
-		at("root.csr"),
-	]);
-	openssl([
-		"x509",
-		"-req",
-		"-in",
-		at("root.csr"),
-		"-signkey",
-		at("root.key"),
-		"-sha256",
-		"-days",
-		"1",
-		"-extfile",
-		at("root.ext"),
-		"-out",
-		at("root.pem"),
-	]);
-	key("leaf.key");
-	openssl([
-		"req",
-		"-new",
-		"-key",
-		at("leaf.key"),
-		"-subj",
-		`/CN=*.${SUFFIX}`,
-		"-out",
-		at("leaf.csr"),
-	]);
-	openssl([
-		"x509",
-		"-req",
-		"-in",
-		at("leaf.csr"),
-		"-CA",
-		at("root.pem"),
-		"-CAkey",
-		at("root.key"),
-		"-set_serial",
-		"2",
-		"-sha256",
-		"-days",
-		"1",
-		"-extfile",
-		at("leaf.ext"),
-		"-out",
-		at("leaf.pem"),
-	]);
-
-	return tls.createSecureContext({
-		key: readFileSync(at("leaf.key")),
-		cert: readFileSync(at("leaf.pem")),
-	});
 }
 
 function requireStream<T>(stream: T | null): T {

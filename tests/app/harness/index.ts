@@ -43,12 +43,12 @@ export interface SetupOptions {
 }
 
 interface Running {
-	host: HostClient;
 	internals: TauriInternals;
 	root: HTMLElement;
 	app: Record<string, unknown>;
 	scheduler: FakeScheduler;
-	untrackScroll: () => void;
+	/** Undoes, newest first, everything setup did. */
+	undo: AsyncDisposableStack;
 }
 
 let running: Running | null = null;
@@ -65,79 +65,93 @@ export async function setup(options: SetupOptions = {}): Promise<AppDriver> {
 	if (running)
 		throw new Error("an application is already running; teardown first");
 
+	await using undo = new AsyncDisposableStack();
 	const host = await HostClient.spawn({
 		otherMachines: options.otherMachines,
 		reachedAs: options.reachedAs,
 		accounts: options.accounts,
 	});
+	undo.defer(() => host.shutdown());
+	// A wait can distinguish a pending host command from a reply the UI ignored.
+	describeTimeout(() => `${host.describeOutstanding()}\n${describeWindow()}`);
+	undo.defer(() => describeTimeout(null));
+
+	const repoPath = await arrange(host, options);
 	const internals = new TauriInternals(host);
-	const root = document.createElement("div");
-	let domInstalled = false;
-	let untrackScroll: (() => void) | undefined;
+	const fakes = fakesOf(host, internals);
+	const scheduler = new FakeScheduler();
+	driveWaitsWith((elapsedMs) => scheduler.advanceBy(elapsedMs));
+	undo.defer(() => driveWaitsWith(null));
 
-	try {
-		await host.invoke("prefs_set", {
-			key: "fetch_interval_ms",
-			value: options.fetchIntervalMs ?? 0,
-		});
-		// A wait can distinguish a pending host command from a reply the UI ignored.
-		describeTimeout(() => `${host.describeOutstanding()}\n${describeWindow()}`);
-		const repoPath = options.repo ? await host.seedRepo(options.repo) : "";
-		if (repoPath) await offerInRecents(host, repoPath);
+	installDomPolyfills({ viewportHeight: options.viewportHeight });
+	undo.defer(restoreDomPolyfills);
+	internals.install();
+	undo.defer(() => internals.uninstall());
+	const root = document.body.appendChild(document.createElement("div"));
+	undo.defer(() => root.remove());
 
-		const fakes = {
-			window: new FakeWindow(),
-			webview: new FakeWebview(),
-			path: new FakePath(host.home),
-			menu: new FakeMenu(internals),
-			dialog: new FakeDialog(),
-			clipboard: new FakeClipboard(),
-			opener: new FakeOpener(),
-		};
-		internals.route([...Object.values(fakes), fakes.menu.resourceHandles]);
+	// The wait for the application to come to rest counts commands and
+	// timers, never a module load, so a press that waits on a panel's code
+	// would come to rest before it lands.
+	await Promise.all(Object.values(repoPanels).map((load) => load()));
 
-		const scheduler = new FakeScheduler();
-		driveWaitsWith((elapsedMs) => scheduler.advanceBy(elapsedMs));
-		domInstalled = true;
-		installDomPolyfills({ viewportHeight: options.viewportHeight });
-		internals.install();
-		document.body.appendChild(root);
+	undo.defer(startAppServices());
+	const app = mountApp(root, scheduler);
+	running = { internals, root, app, scheduler, undo: undo.move() };
+	return new AppDriver(host, internals, fakes, scheduler, repoPath);
+}
 
-		// The wait for the application to come to rest counts commands and
-		// timers, never a module load, so a press that waits on a panel's code
-		// would come to rest before it lands.
-		await Promise.all(Object.values(repoPanels).map((load) => load()));
+function mountApp(
+	target: HTMLElement,
+	scheduler: FakeScheduler,
+): Record<string, unknown> {
+	return mount(App, {
+		target,
+		context: new Map([[SCHEDULER, scheduler]]),
+	});
+}
 
-		untrackScroll = startAppServices();
-		const app = mount(App, {
-			target: root,
-			context: new Map([[SCHEDULER, scheduler]]),
-		});
+/** Stores the preferences the test starts from and makes its repository, whose
+ *  path it returns, or an empty one for a test without a repository. */
+async function arrange(
+	host: HostClient,
+	options: SetupOptions,
+): Promise<string> {
+	await host.invoke("prefs_set", {
+		key: "fetch_interval_ms",
+		value: options.fetchIntervalMs ?? 0,
+	});
+	if (!options.repo) return "";
 
-		running = { host, internals, root, app, scheduler, untrackScroll };
-		return new AppDriver(host, internals, fakes, scheduler, repoPath);
-	} catch (error) {
-		// Setup owns the host and every installed global even before mount succeeds.
-		driveWaitsWith(null);
-		untrackScroll?.();
-		root.remove();
-		internals.uninstall();
-		if (domInstalled) restoreDomPolyfills();
-		describeTimeout(null);
-		await host.shutdown();
-		throw error;
-	}
+	const repoPath = await host.seedRepo(options.repo);
+	await offerInRecents(host, repoPath);
+	return repoPath;
+}
+
+/** The fakes for what the operating system answers, taking the calls
+ *  `internals` is given for them. */
+function fakesOf(host: HostClient, internals: TauriInternals) {
+	const fakes = {
+		window: new FakeWindow(),
+		webview: new FakeWebview(),
+		path: new FakePath(host.home),
+		menu: new FakeMenu(internals),
+		dialog: new FakeDialog(),
+		clipboard: new FakeClipboard(),
+		opener: new FakeOpener(),
+	};
+	internals.route([...Object.values(fakes), fakes.menu.resourceHandles]);
+
+	return fakes;
 }
 
 /** Reloads the frontend, keeping the same native process and preference file. */
 export async function remount(): Promise<void> {
 	if (!running) throw new Error("the application is not running");
+
 	await unmount(running.app);
 	setPageFonts({});
-	running.app = mount(App, {
-		target: running.root,
-		context: new Map([[SCHEDULER, running.scheduler]]),
-	});
+	running.app = mountApp(running.root, running.scheduler);
 }
 
 /** What `afterEach` hands its hook, as far as teardown reads it. */
@@ -155,24 +169,18 @@ interface FinishedTest {
 export async function teardown(finished?: FinishedTest): Promise<void> {
 	if (!running) return;
 
-	const { host, internals, root, app, untrackScroll } = running;
+	const { internals, app, undo } = running;
 	running = null;
 	const waits = abandonWaits();
 	if (finished?.task.result?.state === "fail")
 		process.stderr.write(
 			`the test was still waiting for: ${waits.join(", ") || "nothing"}\nthe application's latest commands and events, oldest first:\n${internals.describeTrail()}\n`,
 		);
-	describeTimeout(null);
-	driveWaitsWith(null);
 
 	await unmount(app);
 	dismissToasts();
 	setPageFonts({});
-	untrackScroll();
-	root.remove();
-	internals.uninstall();
-	restoreDomPolyfills();
-	await host.shutdown();
+	await undo.disposeAsync();
 }
 
 /** Puts the seeded repository where the welcome screen offers it, so the test's
