@@ -299,6 +299,28 @@ The check took 121 s in all. Refuted, so these aren't tried again:
   the full suite, which runs files in parallel, that is at most a few seconds of 17 s,
   and it would split the config into two projects and keep a list of files. Not adopted.
 
+## Loading jsdom for every test file took a third of the frontend suite (2026-12-23)
+
+Vitest's default pool starts a process and loads jsdom for each of the 523 test files.
+Its `vmForks` pool gives each file a global scope of its own inside processes it keeps, so
+jsdom is loaded once per process and each file only makes its own window. Timed on an M5 Pro with 18
+cores, the peak being the memory of every process of the run:
+
+| Pool | Wall | Peak memory |
+|---|---|---|
+| `forks`, 17 workers | 30 to 39 s | 5.2 to 5.8 GB |
+| `threads`, 17 workers | 26 to 34 s | 4.5 to 4.9 GB |
+| `vmForks`, 17 workers | 14 to 20 s | 8.6 to 12.4 GB |
+| `vmForks`, 8 workers replaced past 600 MB | 17 to 19 s | 5.5 to 5.9 GB |
+
+The last is what `vite.config.ts` sets. On four workers with coverage, as on CI, the suite
+went from 82 to 53 s. The processes grow because Node keeps a module for as long as its
+process lives, which is why each is replaced past a size. Vitest calls the pool unstable
+for the same reason and because an object made by a Node module fails `instanceof` against
+the test's own globals (<https://vitest.dev/config/pool>). A test that needs Node's globals
+belongs in `scripts/`, which runs on `forks` with no jsdom. The application suite stays on
+`threads`, since 424 of its 473 tests fail on `vmThreads`.
+
 ## One Biome rule took 98% of the linter's time (2026-12-22)
 
 `biome ci .` took 20 s and 117 s of CPU time on an M5 Pro with Biome 2.6.8, and every

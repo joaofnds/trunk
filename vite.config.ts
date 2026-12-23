@@ -1,5 +1,6 @@
 /// <reference types="vitest/config" />
 
+import { availableParallelism } from "node:os";
 import { env } from "node:process";
 import { fileURLToPath } from "node:url";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
@@ -107,16 +108,40 @@ export default defineConfig({
 		},
 	},
 	test: {
-		include: ["src/**/*.test.ts", "scripts/**/*.test.ts"],
-		environment: "jsdom",
-		setupFiles: ["./vitest-setup.ts"],
 		// A test that mounts the whole app takes well under a second alone and
 		// several while a build beside it holds the cores.
 		testTimeout: 20_000,
-		// jsdom lays nothing out, but it does cascade declared values, so a component's
-		// own stylesheet has to be injected for getComputedStyle to see rules that
-		// live in a `<style>` block rather than an inline `style` attribute.
-		css: { include: [/\.svelte/] },
+		// Each file has a global scope of its own in a process it shares. A process
+		// grows with every file it has run, so without a limit the run takes twice
+		// the memory (docs/performance-patterns.md).
+		pool: "vmForks",
+		vmMemoryLimit: "600MB",
+		maxWorkers: Math.min(availableParallelism(), 8),
+		projects: [
+			{
+				extends: true,
+				test: {
+					name: "app",
+					include: ["src/**/*.test.ts"],
+					environment: "jsdom",
+					setupFiles: ["./vitest-setup.ts"],
+					// jsdom lays nothing out, but it does cascade declared values, so a
+					// component's own stylesheet has to be injected for getComputedStyle to
+					// see rules that live in a `<style>` block rather than an inline `style`
+					// attribute.
+					css: { include: [/\.svelte/] },
+				},
+			},
+			{
+				extends: true,
+				test: {
+					name: "scripts",
+					include: ["scripts/**/*.test.ts"],
+					environment: "node",
+					pool: "forks",
+				},
+			},
+		],
 		coverage: {
 			provider: "v8",
 			reporter: ["text", "lcov", "html"],
