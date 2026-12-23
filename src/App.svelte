@@ -254,7 +254,6 @@ onAppEvent<{ repo: string }>("watch-unavailable", ({ repo }) => {
 		{#if opens.picker}
 			{@const picker = opens.picker}
 			<RecentReposPicker
-				open={true}
 				openingName={opens.nameOpening(picker.tabId)}
 				onpick={(choice) => opens.open(picker.tabId, choice, picker)}
 				onclose={() => opens.closePicker(picker)}

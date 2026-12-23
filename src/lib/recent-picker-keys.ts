@@ -1,4 +1,5 @@
-import type { FieldPath, Item } from "./machines-picker.js";
+import type { FieldPath } from "./recent-picker-folder.js";
+import type { PickerChoice } from "./recent-picker-items.js";
 
 /**
  * Pure key/index logic for the recent-repos picker.
@@ -81,8 +82,8 @@ export function pickerKeyAction(ctx: PickerKeyContext): PickerKeyResult {
 /** Whether Tab completes the folder field to `item`, which it does only for a
  *  subfolder or repository of the folder listed. */
 export function completesTo(
-	item: Item | undefined,
-): item is Extract<Item, { kind: "entry" }> {
+	item: PickerChoice | undefined,
+): item is Extract<PickerChoice, { kind: "entry" }> {
 	return item?.kind === "entry";
 }
 
@@ -90,7 +91,7 @@ export function completesTo(
  *  `highlighted` the item Return and Tab act on and `field` the path in the
  *  folder field, each as the keys pressed together and what they do. */
 export function folderKeys(
-	highlighted: Item | undefined,
+	highlighted: PickerChoice | undefined,
 	field: FieldPath | null,
 ): [string[], string][] {
 	const keys: [string[], string][] = [[["↑", "↓"], "move"]];
@@ -105,7 +106,7 @@ export function folderKeys(
 }
 
 /** What Return does on `item` among a Mac's folders. */
-function returnMeaning(item: Item): string | null {
+function returnMeaning(item: PickerChoice): string | null {
 	switch (item.kind) {
 		case "entry":
 			return item.entry.repository ? "open" : "enter folder";
@@ -113,11 +114,8 @@ function returnMeaning(item: Item): string | null {
 			return "open";
 		case "up":
 			return "up";
-		case "section":
-		case "notice":
-		case "local":
+		case "repository":
 		case "mac":
-		case "there":
 		case "browse":
 			return null;
 	}

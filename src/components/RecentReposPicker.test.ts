@@ -30,7 +30,7 @@ function mount(
 	props: Partial<{ onpick: () => void; onclose: () => void }> = {},
 ) {
 	return render(RecentReposPicker, {
-		props: { open: true, onpick: vi.fn(), onclose: vi.fn(), ...props },
+		props: { onpick: vi.fn(), onclose: vi.fn(), ...props },
 	});
 }
 
@@ -571,14 +571,14 @@ describe("RecentReposPicker", () => {
 		it("keeps showing the hidden folders when it opens again", async () => {
 			sharingFolders();
 			host.preferences.set("recent_repos", twoRepos);
-			const { rerender } = mount();
+			const { unmount } = mount();
 			await browseFromTheMac();
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Show hidden folders" }),
 			);
 
-			await rerender({ open: false });
-			await rerender({ open: true });
+			unmount();
+			mount();
 			await browseFromTheMac();
 
 			expect(screen.getByRole("option", { name: /\.t3/ })).toBeInTheDocument();

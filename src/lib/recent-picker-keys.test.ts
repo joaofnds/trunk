@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { EntryThere } from "./command-replies.js";
-import type { FieldPath, Item } from "./machines-picker.js";
+import type { FieldPath } from "./recent-picker-folder.js";
+import type { PickerChoice } from "./recent-picker-items.js";
 import {
 	clampHighlightedIdx,
 	folderKeys,
@@ -163,7 +164,7 @@ describe("folderKeys", () => {
 		]);
 	});
 
-	it.each<[string, string, Item]>([
+	it.each<[string, string, PickerChoice]>([
 		[
 			"open",
 			"a repository",
@@ -179,7 +180,7 @@ describe("folderKeys", () => {
 		expect(folderKeys(item, inCode)).toContainEqual([["↵"], meaning]);
 	});
 
-	it.each<[string, Item | undefined]>([
+	it.each<[string, PickerChoice | undefined]>([
 		["the way up", { kind: "up", path: "/Users/ada" }],
 		[
 			"the folder listed",
