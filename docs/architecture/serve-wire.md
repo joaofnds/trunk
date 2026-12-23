@@ -457,7 +457,7 @@ Two variables of the `test-util` feature move the dial for the tests:
 and port, and `TRUNK_TAILNET_ROOT` names a PEM root trusted beside the system's. The app
 tests reach a stand-in for Serve that way. `Settings::program` under the same feature runs
 a program with the machine's name in place of dialing, its standard streams carrying the
-stream, which is how `tests/test_machines.rs` plays a server with a script. A release
+stream, which is how `tests/test_machines/` plays a server with a script. A release
 build has neither ([the gate](../decisions/2026-08-31-test-only-api-on-production-types.md)).
 
 A try at connecting is given ten seconds to read the first message. One that has not

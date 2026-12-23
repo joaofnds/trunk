@@ -1115,7 +1115,7 @@ The serial 200-path interval is wide, so its estimate is loose, and the batch in
 sits far below it either way. The measurement leaves out IPC, the status refresh after
 the write and the watcher refreshes the old loop's 200 index writes could trigger, so
 the user-visible gain is unmeasured. Index and status results are pinned by
-`stage_files_resolves_every_conflicted_path_it_names` in `src-tauri/tests/test_staging.rs`.
+`stage_files_resolves_every_conflicted_path_it_names` in `src-tauri/tests/test_staging/concurrent_writers.rs`.
 The probe was not committed; the recipe above rebuilds the fixture.
 
 A folder's Discard All had the same shape and a correctness defect on top of it. It
@@ -1145,7 +1145,7 @@ one path. It performs the same status read and checkout as before. Load average 
 other work on the machine was 5.57 at the start and 4.09 at the end. The serial loop is
 the sequential cost. The shipped code ran the calls in parallel, which is how they
 collided, so its wall-clock time was not measured. Behavior is pinned by the
-`discard_files_*` tests in `src-tauri/tests/test_staging.rs` and the folder discard
+`discard_files_*` tests in `src-tauri/tests/test_staging/discarding_files.rs` and the folder discard
 tests in `src/components/StagingPanel.test.ts`.
 
 Overlapping writes used to collide. Two overlapping `stage_files` calls with the same 40
@@ -2350,7 +2350,7 @@ refs. Point the symbolic `refs/remotes/origin/HEAD` at `refs/remotes/origin/main
 Open the repository and expand the remote branches. At `345af69e`, the sidebar
 listed only **main** under **origin**. At `26889b95` it also showed
 **release/HEAD**. Clicking that row selected the parent commit. The symbolic
-default-branch alias stayed out of the list. [Branch listing tests](../src-tauri/tests/test_branches.rs)
+default-branch alias stayed out of the list. [Branch listing tests](../src-tauri/tests/test_branches/listing_remote_branches.rs)
 
 The steps above can be repeated from the named commits. The original drive
 scripts and receipts are local artifacts under `.boris/trunk440-sixth/`

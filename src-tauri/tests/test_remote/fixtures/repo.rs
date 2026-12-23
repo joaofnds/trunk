@@ -1,0 +1,67 @@
+use crate::common::context::TestContext;
+
+pub fn set_config(ctx: &TestContext, pairs: &[(&str, &str)]) {
+    let repo = ctx.repo();
+    let mut cfg = repo.config().unwrap();
+    for (key, value) in pairs {
+        cfg.set_str(key, value).unwrap();
+    }
+}
+
+pub fn repo_with_release_branch() -> TestContext {
+    TestContext::builder()
+        .with_file("file.txt", "hello")
+        .with_commit("Initial commit")
+        .with_branch("release")
+        .checkout("release")
+        .with_file("release.txt", "release work")
+        .with_commit("Release commit")
+        .checkout("main")
+        .with_remote("origin")
+        .build()
+}
+
+pub fn local_tip(ctx: &TestContext, branch: &str) -> git2::Oid {
+    ctx.repo()
+        .find_branch(branch, git2::BranchType::Local)
+        .unwrap()
+        .get()
+        .target()
+        .unwrap()
+}
+
+pub fn checkout_branch(ctx: &TestContext, branch: &str) {
+    let repo = ctx.repo();
+    repo.set_head(&format!("refs/heads/{branch}")).unwrap();
+    repo.checkout_head(Some(git2::build::CheckoutBuilder::default().force()))
+        .unwrap();
+}
+
+// The four-step chain git itself walks: branch.<n>.pushRemote -> remote.pushDefault
+// -> branch.<n>.remote -> origin-by-name.
+
+pub fn repo_on_main() -> TestContext {
+    TestContext::builder()
+        .with_file("file.txt", "hello")
+        .with_commit("Initial commit")
+        .with_remote("origin")
+        .build()
+}
+
+pub fn read(ctx: &TestContext, file: &str) -> String {
+    std::fs::read_to_string(ctx.repo_path().join(file)).unwrap()
+}
+
+pub fn write(ctx: &TestContext, file: &str, content: &str) {
+    std::fs::write(ctx.repo_path().join(file), content).unwrap();
+}
+
+pub fn git(ctx: &TestContext, args: &[&str]) -> String {
+    let output = std::process::Command::new("git")
+        .args(args)
+        .current_dir(ctx.repo_path())
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "git {args:?} failed in setup");
+    String::from_utf8(output.stdout).unwrap().trim().to_owned()
+}

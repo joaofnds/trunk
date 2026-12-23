@@ -325,7 +325,7 @@ under way when it returns. The host serves one request at a time and the command
 waits for a try is unanswered until the grace or the time passes, so the thread that reads
 the host's input answers these two verbs itself. For the same reason a scenario cannot
 send a command for a machine while a try at it waits and its grace has not run out: what
-such a command sees is tested in `src-tauri/tests/test_machines.rs`.
+such a command sees is tested in `src-tauri/tests/test_machines/`.
 `app.loseDeltaToSilence()` takes delta away this way and returns what the tab says,
 `app.connectionWaits()` returns once a try waits, `app.connectionsLeftWaiting()` lists the
 unanswered connections still running, and `app.connectionsNeverAnswered()` lists them all.
@@ -402,7 +402,7 @@ last built by `just dev` or `just dev-app`, which give it the dev identifier and
 directory. `tests/app/unread-reply.test.ts` drives that route through the panel's mark of a
 shown reply. Two links are given up: whether the poll notices the write, and the branch that
 derives the store's directory from the identifier, which `data_dir_matches_the_app_handles` in
-`src-tauri/tests/test_cli.rs` pins against a mock context instead.
+`src-tauri/tests/test_cli/app_binary.rs` pins against a mock context instead.
 
 A headless DOM cannot observe layout and paint, WKWebView-specific rendering, native OS chrome,
 or real pointer gestures. Those still need a human or a render golden.
