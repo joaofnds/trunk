@@ -7,8 +7,9 @@ use std::path::PathBuf;
 use serde_json::Value;
 use trunk_git::environment::Environment;
 use trunk_git::error::{Code, TrunkError};
+use trunk_lib::background_fetch::BackgroundFetch;
 use trunk_lib::headless::{self, Caller, Headless};
-use trunk_lib::state::TrafficLights;
+use trunk_lib::traffic_lights::TrafficLights;
 use trunk_lib::watcher::WatcherState;
 
 /// What a test chooses about the application it boots. Everything else is as `run()`
@@ -59,13 +60,15 @@ impl ApplicationHarness {
     }
 
     pub fn boot(self) -> Headless {
-        let builder = trunk_lib::configure_with_fetch_worker(
+        let builder = trunk_lib::configure(
             headless::builder(),
-            self.environment,
-            self.watcher,
-            TrafficLights::disabled(),
-            trunk_lib::background_fetch::BackgroundFetch::new(self.fetch_worker),
-            self.releases,
+            trunk_lib::Backend {
+                environment: self.environment,
+                watcher: self.watcher,
+                traffic_lights: TrafficLights::disabled(),
+                background_fetch: BackgroundFetch::new(self.fetch_worker),
+                releases: self.releases,
+            },
             trunk_lib::machines::Deadline::told_by(drop),
         );
 

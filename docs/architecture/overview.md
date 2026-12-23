@@ -32,7 +32,7 @@
 ┌───────────────────────────────▼──────────────────────────────────────┐
 │                          Rust Backend (Tauri 2)                       │
 │                                                                      │
-│  src-tauri/src/lib.rs: app setup, plugin registration, state, menu   │
+│  src-tauri/src/application.rs: plugins, window hooks, state, setup   │
 │  src-tauri/src/commands/ — one file per domain (12 command modules)  │
 │  src-tauri/git/src/ — git2-based logic (graph, repository, types)    │
 │  src-tauri/review/src/ — review store, document, comment resolution  │
@@ -401,7 +401,7 @@ store revision.
 
 **Rust binary:**
 - Location: `src-tauri/src/main.rs` (4 lines) — delegates to `trunk_lib::run()`
-- Actual startup: `run()` in `src-tauri/src/lib.rs` hands `tauri::Builder::default()` plus `tauri_plugin_single_instance` to `configure<R>`, which adds every other plugin, the managed state and the command handler from `src-tauri/src/commands/registry.rs`, then calls `.run(generate_context!())`. `configure` is generic over the runtime so a test host can build the same application on `tauri::test::MockRuntime`
+- Actual startup: `run()` in `src-tauri/src/lib.rs` calls `desktop::run`, which hands `tauri::Builder::default()` plus `tauri_plugin_single_instance` to `configure<R>` in `src-tauri/src/application.rs`. That adds every other plugin, the managed state and the command handler from `src-tauri/src/commands/registry.rs`, then calls `.run(generate_context!())`. `configure` is generic over the runtime so a test host can build the same application on `tauri::test::MockRuntime`
 
 **Frontend HTML:**
 - Location: `index.html` — loads `src/main.ts`

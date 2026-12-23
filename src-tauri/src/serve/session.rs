@@ -13,9 +13,14 @@ use super::gate::Gate;
 use super::lines::Lines;
 use super::output::Output;
 use super::wire;
+use crate::application::{Backend, start_repository_services};
+use crate::background_fetch::BackgroundFetch;
 use crate::commands::registry;
 use crate::headless::{self, Headless};
 use crate::idle::Idle;
+use crate::traffic_lights::TrafficLights;
+use crate::updates::ReleaseSource;
+use crate::watcher::WatcherState;
 use reader::Reader;
 
 /// The bounds a session keeps. The first message states the ones a viewer has to
@@ -102,18 +107,21 @@ impl Application {
     #[must_use]
     pub fn repository(environment: Environment) -> Self {
         Self::new(registry::SERVED, move || {
-            let backend = crate::backend(
-                headless::builder(),
+            let backend = Backend {
                 environment,
-                crate::watcher::WatcherState::default(),
-                crate::state::TrafficLights::disabled(),
-                crate::background_fetch::BackgroundFetch::default(),
-                crate::updates::ReleaseSource::default(),
-            );
+                watcher: WatcherState::default(),
+                traffic_lights: TrafficLights::disabled(),
+                background_fetch: BackgroundFetch::default(),
+                releases: ReleaseSource::default(),
+            };
 
-            Headless::boot(backend.invoke_handler(crate::commands::registry::served))
+            Headless::boot(
+                backend
+                    .manage_on(headless::builder())
+                    .invoke_handler(crate::commands::registry::served),
+            )
         })
-        .starting(|headless| crate::start_repository_services(headless.app()))
+        .starting(|headless| start_repository_services(headless.app()))
     }
 }
 

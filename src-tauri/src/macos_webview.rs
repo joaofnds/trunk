@@ -27,7 +27,7 @@ pub fn configure_main_window(
             builder.build()?;
         }
 
-        crate::setup_app(app)
+        crate::application::set_up(app)
     });
 
     (builder, context)

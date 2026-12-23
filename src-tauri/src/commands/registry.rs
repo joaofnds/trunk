@@ -251,7 +251,7 @@ command_set! {
     commands::updates::updates_install,
     commands::updates::updates_ready,
     commands::updates::updates_resume,
-    set_traffic_light_zoom,
+    traffic_lights::set_traffic_light_zoom,
     commands::perf::perf_append,
     commands::perf::perf_reset,
     file_labels::get_file_label_style,

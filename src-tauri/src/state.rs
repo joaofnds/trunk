@@ -11,7 +11,6 @@ mod open_repos;
 mod rebuild;
 mod ref_visibility;
 mod review_store;
-mod traffic_lights;
 
 use std::sync::Mutex;
 
@@ -24,7 +23,6 @@ pub use open_repos::*;
 pub use rebuild::*;
 pub use ref_visibility::*;
 pub use review_store::*;
-pub use traffic_lights::*;
 
 /// Remote reservations span execution and graph publication, exclude aliases and
 /// linked worktrees sharing a common Git directory, and own cancellation.

@@ -27,8 +27,9 @@ use std::error::Error;
 use std::path::PathBuf;
 use tauri::{Emitter, Listener, Manager};
 use trunk_git::environment::Environment;
+use trunk_lib::background_fetch::BackgroundFetch;
 use trunk_lib::headless::{self, Headless};
-use trunk_lib::state::TrafficLights;
+use trunk_lib::traffic_lights::TrafficLights;
 use trunk_lib::watcher::{RepoChanged, WatcherState, publish_worktree_change};
 
 const LISTEN_COMMAND: &str = "plugin:event|listen";
@@ -86,12 +87,18 @@ fn main() {
 fn boot(connecting: &Deadlines) -> Headless {
     let builder = trunk_lib::configure(
         headless::builder(),
-        Environment::of_this_process(),
-        WatcherState::disabled(),
-        TrafficLights::disabled(),
-        trunk_lib::ReleaseSource::new(|| async {
-            Ok(br#"{"tag_name":"v0.0.0","draft":false,"prerelease":false,"body":null}"#.to_vec())
-        }),
+        trunk_lib::Backend {
+            environment: Environment::of_this_process(),
+            watcher: WatcherState::disabled(),
+            traffic_lights: TrafficLights::disabled(),
+            background_fetch: BackgroundFetch::default(),
+            releases: trunk_lib::ReleaseSource::new(|| async {
+                Ok(
+                    br#"{"tag_name":"v0.0.0","draft":false,"prerelease":false,"body":null}"#
+                        .to_vec(),
+                )
+            }),
+        },
         connecting.deadline(),
     );
 
