@@ -1,9 +1,13 @@
-# Trunk — Project Glossary
+# Trunk: project glossary
 
 The project's domain terms, in the words João uses for them: one vocabulary across
 conversation, code, tests, cards and docs. Read it when you start; add a term when you
 learn one. A definition a card's acceptance criteria depend on is also inlined on the
 card; this file is the shared reference, not hidden required context.
+
+A word for the project's own machinery, a cache, a timer or a kind of test, goes in
+[docs/development-terms.md](docs/development-terms.md), so this file stays short enough to
+read whole.
 
 ## Repository
 
@@ -65,22 +69,22 @@ message. Git takes the first one set of `GIT_EDITOR`, `core.editor`, `VISUAL` an
 
 ## Commit graph
 
-**Lane** — a vertical swimlane in the graph column, identified by an integer column index
+**Lane**: a vertical swimlane in the graph column, identified by an integer column index
 (0 = leftmost). One lane holds at most one chain at any given row. The terminal app draws
 a lane two cells wide.
 
-**HEAD lane** — the lane holding the checked-out commit. Trunk reserves column 0 for it.
+**HEAD lane**: the lane holding the checked-out commit. Trunk reserves column 0 for it.
 
-**Lane claim** — a commit taking a free column, which happens exactly once per lane and only
+**Lane claim**: a commit taking a free column, which happens exactly once per lane and only
 at a tip. Every commit below inherits the column until the lane ends and the column is freed
 for reuse.
 
-**Lane owner** — the ref on the commit that claimed the lane. It is what the ghost pill names,
+**Lane owner**: the ref on the commit that claimed the lane. It is what the ghost pill names,
 and it is not the nearest ref above: a column reused by a later branch, or a tag pointing
 inside someone else's lane, are both nearer without owning anything. A lane claimed by a tag
 is owned by that tag, which is how a line whose branch was deleted keeps a name.
 
-**Rail** — the drawn line connecting a commit to its parent in the graph column. A rail
+**Rail**: the drawn line connecting a commit to its parent in the graph column. A rail
 runs down a lane and curves across to another when the parent sits in a different one. The
 dot marks the commit; the rail is what joins one dot to the next.
 
@@ -90,59 +94,59 @@ square for a stash, a dotted circle for the WIP row.
 **Pill**: the label naming a commit's refs on its row, coloured by the lane of the commit it
 names.
 
-**Graph pan** — the horizontal offset that scrolls the graph column through lanes too far
+**Graph pan**: the horizontal offset that scrolls the graph column through lanes too far
 right to fit in it, so no lane is unreachable when the column is narrow. Rails move with it
 and fade at the column's edges; a dot whose lane has panned past an edge stays visible,
 pulled in to that edge, so every commit on screen keeps its mark. Past its end in either
 direction, a swipe scrolls the table instead.
 
-**Message pan** — the horizontal offset that slides the commit summaries in the Message
+**Message pan**: the horizontal offset that slides the commit summaries in the Message
 column to the left, so a summary cut off at the column's edge can be read to its end
 without widening the column. Every summary moves by the same offset, and the pan ends
 where the longest cut summary on screen ends; past that end in either direction, as with
 the Graph pan, a swipe scrolls the table.
 
-**Linear continuation** — a commit chain connected to a given commit by unbroken first-parent
+**Linear continuation**: a commit chain connected to a given commit by unbroken first-parent
 links, with no intervening fork. A branch that is strictly ahead of another on the same line
 is a linear continuation of it; a diverged branch is not.
 
-**Tracking pair** — a local branch and the remote-tracking ref named by its
+**Tracking pair**: a local branch and the remote-tracking ref named by its
 `branch.<name>.merge` upstream configuration, e.g. `main` and `origin/main`. A remote-tracking
 ref that is not that branch's configured upstream is not its tracking pair, however similar
 the name.
 
-**Hidden ref** — a ref the user has switched off in the sidebar. It leaves the graph the way GitKraken hides it: its pill goes, and so does every commit reachable only through hidden refs, so the remaining history is laid out and coloured as if the ref did not exist. The repository is untouched. HEAD's own branch cannot be hidden, because column 0, the WIP row and the head-lane extension assume it is in the walk (João, 2026-09-02).
+**Hidden ref**: a ref the user has switched off in the sidebar. It leaves the graph the way GitKraken hides it: its pill goes, and so does every commit reachable only through hidden refs, so the remaining history is laid out and coloured as if the ref did not exist. The repository is untouched. HEAD's own branch cannot be hidden, because column 0, the WIP row and the head-lane extension assume it is in the walk (João, 2026-09-02).
 
-**Ref visibility** — the per-repository set of hidden refs, kept in the preferences file and restored when the repository opens. Every hidden ref is named in it individually. The sidebar's section and remote toggles are bulk actions that write each row they cover, not rules of their own, so the eye on a row always shows that row's own state and a group icon can never contradict the rows beneath it. Holding group state separately was tried first and reverted: it let a row be hidden by a rule its own eye did not show, and showing a group resurrected rows the user had hidden individually (João, 2026-09-02).
+**Ref visibility**: the per-repository set of hidden refs, kept in the preferences file and restored when the repository opens. Every hidden ref is named in it individually. The sidebar's section and remote toggles are bulk actions that write each row they cover, not rules of their own, so the eye on a row always shows that row's own state and a group icon can never contradict the rows beneath it. Holding group state separately was tried first and reverted: it let a row be hidden by a rule its own eye did not show, and showing a group resurrected rows the user had hidden individually (João, 2026-09-02).
 
-**Solo** — GitKraken's inverse of hide: show only the soloed refs. Not built; a follow-up card if wanted.
+**Solo**: GitKraken's inverse of hide: show only the soloed refs. Not built; a follow-up card if wanted.
 
-**Fit** — the width a sized column computes for what it draws, in the font it draws it in,
+**Fit**: the width a sized column computes for what it draws, in the font it draws it in,
 from the rows that have loaded (earlier cards say auto-fit). Graph fits its lane count, Date
 the widest label the relative clock can ever produce, SHA seven characters, so neither moves
 as pages load; Branch/Tag fits the widest pill on a loaded row, badge included, and Author
 the widest name. A fit keeps a running maximum across loaded pages, so scrolling into a
 wider author widens the column and scrolling on never narrows it. Narrowing is correct only
 when the commits themselves changed, as a visibility toggle can do by hiding the widest
-author's commit (TRUNK-133). A fit is bounded by its cap and by the list: the sized columns'
+author's commit. A fit is bounded by its cap and by the list: the sized columns'
 fits share the list's width less the slack column's floor, and when they do not all fit
 they yield toward their floors, rightmost first. A column with a user width is exempt from
 fitting.
 
-**User width** — a width the user set by dragging a column's divider. It replaces the
+**User width**: a width the user set by dragging a column's divider. It replaces the
 column's fit, has a floor and no ceiling, is stored by column id for the repository it
 was set in, and holds until a double-click on the divider hands the column back to its fit.
 
-**Slack column** — Message: the column with no fit and no user width, which takes what the
+**Slack column**: Message: the column with no fit and no user width, which takes what the
 sized columns leave, down to a floor. Past that floor the row is wider than the list and the
 surplus scrolls.
 
-**Cap** — the most a fit may claim, per column: a fixed width for Branch/Tag and Author, a
+**Cap**: the most a fit may claim, per column: a fixed width for Branch/Tag and Author, a
 share of the list for Graph. It bounds what the app decides on its own and never a user
 width, because the app must not lay out a column badly by itself while the user may make
 any width they ask for (João, 2026-09-22).
 
-**Floor** — the narrowest a sized column may be, however its width is set: a fit, a drag, a
+**Floor**: the narrowest a sized column may be, however its width is set: a fit, a drag, a
 stored width, or the budget's yield. It is sized for what the cell must show, never for the
 header word, which gives way to an icon when the column is too narrow for it: Graph's floor
 is one lane, Branch/Tag's is HEAD's `main` pill whole, measured in the font it is drawn in
@@ -150,7 +154,7 @@ is one lane, Branch/Tag's is HEAD's `main` pill whole, measured in the font it i
 and Author's are the width of the header icon and the avatar. The slack column has a floor
 of its own.
 
-**Budget** — the width the sized columns' fits share: the list's width less the slack
+**Budget**: the width the sized columns' fits share: the list's width less the slack
 column's floor. Each fit is laid into it up to its cap. Author narrows toward its avatar
 until the slack column has its fit, and when the fits together still exceed the budget they
 yield toward their floors, Author first, so a layout the app chose fits the list whenever
@@ -162,115 +166,9 @@ detail pane, their dividers included, sized so the diff toolbar's compact contro
 beside a file name. Each side pane has a floor of its own, under which it collapses. When
 the window is too narrow for the side panes at the widths the user set, both give up the
 same share of their width above their floors, and the widths the user set come back as
-the window widens. Only once both stand at their floors does the center go under its own
-(TRUNK-473).
+the window widens. Only once both stand at their floors does the center go under its own.
 
-**Graph snapshot**: what the commit cache holds for one repository: captured history, its ref visibility and the lane placements for a clean or dirty working tree. When history or visibility changes, the cache lays out the placement for the worktree state it observed before it shows the graph, and lays out the other one in the background. It then builds only the rows a page requests. An ordinary save can select the right placement without walking history again. A visibility toggle uses the cached capture without opening the repository, and visibility travels with its placements, so the cache cannot serve a graph built under a different hidden set (TRUNK-129, TRUNK-120, TRUNK-96).
-
-**Page** — one fixed-size slice of the laid-out graph the frontend fetches at a time,
-200 rows. Both sides hold that size independently, the backend in `commands/history/graph.rs` and `BATCH`
-in `graph-pages.svelte.ts`, which reads a short response as the end of history. A page is a slice
-of the layout as it stands when the request is answered, so it is only meaningful against
-the layout that produced it.
-
-**Stale page** — a page that lands after the graph was rebuilt underneath it, describing a
-layout that no longer exists. It is dropped rather than appended, because its rows were laid
-out under the old graph while the paging offset now indexes the new one (TRUNK-135). A drop
-is silent: it sets no error, and the caller sees only that the list did not grow.
-
-**Non-progressing attempt** — a page request that returned without growing the loaded list,
-whether it was rejected or dropped as stale. It is the one signature the two failure modes
-share, and what a paging loop counts to know it is not getting anywhere (TRUNK-137).
-
-**Loading edge** — the state where the virtual list's rendered range reaches within
-`loadMoreThreshold` rows of the end of what is loaded, which is the condition that asks
-for the next page. Reaching it is the whole trigger for paging. No search, jump or
-gesture is required, only scrolling until the tail is in view (TRUNK-147).
-
-**Dead effect** — a Svelte effect that returned before reading any reactive state, so the
-runtime recorded no dependencies for it and nothing can ever invalidate it again. An
-effect whose early-return guard reads only plain variables ends this way, and the symptom
-is a feature that works until the first time its guard trips and never again (TRUNK-148).
-
-**Loaded depth** — how many commit rows the frontend has actually paged in, which
-`CommitGraph.loadedRows()` reports and a rebuild is asked to preserve. Distinct from the
-rendered row count, which is the virtual list's window over that depth and stays small
-however deep the list goes. A test that counts DOM rows measures the window, not the depth.
-
-## Commit graph testing
-
-**Fixture repository** — a git repository built from scratch by a generator, with pinned
-author and committer timestamps and a fixed identity so two builds produce byte-identical
-history. Timestamps must be spaced, never same-second: the graph sorts with
-`TOPOLOGICAL | TIME`, and same-second commits sort arbitrarily. A fixture is a program, not a
-directory: the generator is what is versioned, the repository is build output. The
-generators are the case modules of the `trunk-fixtures` crate in `src-tauri/fixtures/`,
-built by `just fixtures` into the gitignored `repos/` (TRUNK-108 ported them from a
-repository of shell and python scripts, byte for byte).
-
-**Case** — one generator and the set of fixture repositories it builds for one purpose
-(`06-stash-lanes` builds 21, `09-kitchen-sink` builds 1). Thirteen cases, 77 repositories.
-Each case has a one-line summary `just fixtures-list` prints and, per built repository, a
-`SCENARIO.md` saying what to look at and what would count as wrong (`06-stash-lanes` carries
-one README for the corpus, `04` and `05` are described in `docs/fixtures.md`, and
-`07-remote-branch` a `WALKTHROUGH.md`).
-
-**Corpus fingerprint** — the text `fixtures fingerprint` prints for a set of built
-repositories: HEAD, every ref, the stash reflog, the repository state, `MERGE_HEAD`,
-`MERGE_MSG`, every unmerged index stage and the worktree status, in a fixed order. Two builds
-of the same generator must print the same fingerprint, and one **oracle** fingerprint per
-case lives under `src-tauri/fixtures/oracle/`, captured once from the shell corpus before the
-port, which `tests/oracle.rs` compares a fresh build against. Refs alone were not enough: a
-stopped merge can be lost without any ref moving (TRUNK-107). An oracle is a golden: never
-edited to make a test pass.
-
-**Byte parity** — the property that a verb of the fixture builder writes the same object bytes
-`git` writes for the same inputs, so a repository built with git2 has the same OIDs as one
-built with the CLI. Proven per verb by a test that builds the same scenario both ways and
-compares fingerprints (`src-tauri/fixtures/tests/parity.rs`). The rules that make it hold
-(message newlines, stash helper commits, reflog identity, merge labels, the spelled-out bare
-clone) are in `docs/decisions/2026-09-02-fixtures-built-by-libgit2.md`.
-
-**Fixture corpus** — the full set of fixture repositories the golden suites run over.
-
-**Captured input** — a committed file recording everything `graph::snapshot` reads from one
-fixture repository (the walk order, full unfiltered parent lists, the stash set,
-`head_tip`, `tracked_upstream`, `worktree_dirty`, per-commit facts and refs), plus the
-`wipCount` the app would pass alongside it. The golden suites and the named-rule tests read
-these instead of building repositories, so the corpus scripts leave the test loop and only
-`just graph-capture` reaches them.
-
-Two directories, by audience. `src-tauri/tests/inputs/` holds one per **fixture corpus**
-repository, feeding the golden suites. `src-tauri/tests/rule-inputs/` holds one per shape a
-**named-rule test** reads, captured from `tests/common/graph_shapes.rs` by
-`tests/test_graph_capture.rs`. They stay apart because `test_graph_goldens.rs` demands a
-golden and an export for everything under `tests/inputs/`, and a rule input has neither.
-
-Both sit deliberately outside `src-tauri/tests/goldens/`: an input is a fixture change, not a
-golden acceptance, and `scripts/graph-accept.sh` fingerprints that directory whole.
-
-**Fidelity check** — `just graph-fidelity`: rebuilds every named-rule shape, re-runs
-`graph::capture`, and byte-compares against the committed rule input. A migrated test never
-calls `capture()`, so this is the only thing standing behind the claim that its data is what
-the repository produces. Offline and `#[ignore]`d, because rebuilding the repositories is the
-cost the migration removed from the fast loop. A mismatch is a suspected defect, never a
-stale artifact.
-
-**Layout golden** — a committed text artifact recording the complete layout `graph::snapshot`
-produces for one fixture repository: every row's column, colour index, edges, flags, refs and
-parent links. Rows are keyed by commit summary, not OID. The backend half of the guarantee.
-"Golden" is the word the code, the recipes and the rule file use; **snapshot** names the
-general technique and nothing committed.
-
-**Layout export** — the machine-readable dump of one fixture's `graph::snapshot` output,
-generated by the Rust side and committed for the TypeScript suite to consume as input. A
-one-way handoff, not a cross-process test: it is what makes the frontend's conditional
-guarantee ("given the backend's placement, we render it right") rest on placements the
-backend actually produces.
-
-**Render golden** — a committed serialization of the SVG the graph column emits for one
-layout export: paths, dots, node shapes, and ref pills. Everything inside the `<svg>`
-element. The frontend half of the guarantee.
+## Visual regression
 
 **Visual baseline**: a committed screenshot of part of the real app as WebKit draws it
 (`tests/visual/baselines/`): the graph column over one fixture repository, the design
@@ -279,77 +177,52 @@ paint, so it sees a rail that is in the markup but not on screen. A pixel with a
 than 24 levels of 255 from the baseline, twice the largest difference measured between
 machines, is a break until the user accepts it with a reason (`docs/visual-regression.md`).
 
-**Named-rule test** — a hand-written, hand-asserted test whose name states a placement rule
-(`upstream_outranks_a_topic_branch_for_the_head_lane`,
-`stash_branches_right_when_worktree_dirty`). Distinct from a golden: a golden pins
-everything and explains nothing, a named-rule test pins one rule and says what it is. Editing
-one is the loud signal that intended behaviour changed.
-
-**Ledger anchor** — the exact source text, indentation included, that one row of the
-mutation ledger (`docs/commit-graph-mutation-ledger.md`) is measured at. Each row's verdict
-describes the mutation of that text at that site, so the anchor is the record's key into the
-code. `just graph-sweep-check` asserts every anchor matches its file exactly once and is the
-only part of the sweep on the fast path. An anchor is per file, not per function: a
-behaviour-preserving extraction that moves the text keeps the alarm green only while the text
-and its indentation survive, and the rule file still asks for the moved rows to be re-measured.
-Not a review thread's anchor, which is the lines a comment is pinned to.
-
-**Surviving mutant** — a mutation of the placement code that the test suite fails to detect.
-The operational measure of "nothing can be misplaced without a test breaking": every survivor
-is a placement change no test notices.
-
-**Row-count guard** — the assertion that a fixture's render produced one dot per row. Its
-expected value is derived from the fixture, never from the render, because a truncated render is
-self-consistent and an expectation stored in a golden would regenerate alongside the
-truncation. Distinct from a golden in that it never regenerates.
-
-**Silent truncation** — a render that drops rows off the tail while staying internally coherent,
-deterministic and plausible. The measured failure mode of mounting the commit graph under jsdom,
-where the virtual list reports a zero-height viewport and caps the render at 22 rows regardless
-of fixture size. Worse than an empty render, because nothing about the artifact reveals the loss.
-
-**Tie-break ordering / time ordering** — the two paths a fixture can take through the walk's
-`TOPOLOGICAL | TIME` sort. Commits sharing a second resolve by tie-break; commits with distinct,
-spaced timestamps resolve by time, and the two can yield different row orders.
-`TestContext::builder` spaces commits by a day and provides `with_commit_at` for explicit
-ordering cases. The shell fixture corpus is also day-spaced.
-
 ## Diff surfaces
 
-**Content mode** — the global choice between **hunk mode**, which shows changed hunks with
+**Content mode**: the global choice between **hunk mode**, which shows changed hunks with
 context, and **full-file mode**, which shows the whole file. On request-backed Source views,
 the toolbar, view and `DiffRequestOptions.showFullFile` derive from the same value in every
 mounted tab; Source hunks from another mode stay hidden while their replacement loads or has
-failed (TRUNK-224). Rendered Markdown holds both complete revisions and projects either mode
+failed. Rendered Markdown holds both complete revisions and projects either mode
 locally, so its rows remain available while Source reloads. A current-file view is always
 full-file, as its entry below says.
 
-**Current-file view** — the diff pane showing a tracked file's present content rather than a
+**Current-file view**: the diff pane showing a tracked file's present content rather than a
 diff, opened from the file finder that a review's "Comment on a file" action brings up. It is
 where a current-file comment is written. It shows the file's content and never its changes,
 even for a file with pending changes, so there are no hunks to choose between: it is always
-full-file (TRUNK-154.3) and offers no content-mode toggle (TRUNK-201).
+full-file and offers no content-mode toggle.
 
 **Hunk**: one run of changed lines in a file's diff, with the unchanged lines around it for
 context. A hunk action (staging, unstaging or discarding a hunk or some of its lines) acts on
 the hunk as the view showed it. When the file has changed since and no longer holds that
-hunk, the action changes nothing and the diff reloads to show the file as it is (TRUNK-458). Staging or
+hunk, the action changes nothing and the diff reloads to show the file as it is. Staging or
 unstaging a hunk moves its lines alone and leaves the file's other hunks where they were.
 
-**Old path** — where a renamed file came from, carried on every file diff as `old_path`
-and null for every other status (TRUNK-82). Rename pairing runs over the whole tree
+**Old path**: where a renamed file came from, carried on every file diff as `old_path`
+and null for every other status. Rename pairing runs over the whole tree
 before a single file is picked out, so a rename arrives already paired from commit,
 compare and staged diffs; an unstaged workdir rename is deliberately not paired, matching
 git. A surface that reads a file's before side reads it by the old path, because at the
-before rev the file exists only under that name: the rendered markdown view learned this
-in TRUNK-162, where reading by the new path showed a moved document as all added.
+before rev the file exists only under that name, and reading by the new path shows a moved
+document as all added.
 
-**Rendered view** — the diff pane's markdown mode: both sides of a `.md` file are read at
+**Rendered view**: the diff pane's markdown mode: both sides of a `.md` file are read at
 their revs, parsed into blocks, and shown as one document with the changed blocks tinted
 or word-marked, rather than as source lines. One fetch per file and rev pair; every
 layout (inline/split × hunk/full) is a projection of the returned rows.
 
-## Blame and history (2026-12-18, being built)
+**Compare**: the A→B diff view between any two commits picked in the graph.
+Distinct from a single commit's diff (parent(0) vs commit) and from a review range (which
+requires ancestry). A compare has no ancestry requirement and is a plain two-tree diff.
+
+**Base / Target**: the two sides of a compare. Base is the left/old side and is the
+first-selected commit; Target is the right/new side. Selection order sets direction; the
+compare header offers a swap. A contiguous-range compare uses parent(oldest) as Base and
+the newest commit as Target, so it shows every selected commit's changes (GitKraken
+behavior, João 2026-08-30).
+
+## Blame and history
 
 **Blame**: for each line of a file at one revision, the commit that last changed it,
 with its author and date. A line the working tree or the index changed reads as not
@@ -459,32 +332,32 @@ SHAs. Until the user chooses another it is JetBrains Mono where that is installe
 the system's own, SF Mono on a Mac, where it is not. A font is monospace when all its
 characters are the same width.
 
-## Dates (trunk-55)
+## Dates
 
-**Relative date** — the compact age label (`5m ago`, `2d ago`, `just now`) produced by
+**Relative date**: the compact age label (`5m ago`, `2d ago`, `just now`) produced by
 `relativeLabel` in `src/lib/relative-time.ts` and shown wherever a commit timestamp is
 rendered: the commit list's date column, the rebase editor, the compare panel.
 
-**Exact date** — the full local date and time behind a relative date, GitHub-style:
+**Exact date**: the full local date and time behind a relative date, GitHub-style:
 medium date + long time with the GMT offset (e.g. `Aug 30, 2026, 6:07:23 PM GMT-3`),
 in the user's locale and timezone. Revealed on hover via the custom `tooltip` action
 and carried as the trigger's `aria-label` for accessibility.
 
-## Commit navigation (spec 2026-08-18)
+## Commit navigation
 
-**Commit switch** — the selected commit changing by any gesture: parent/child topology
+**Commit switch**: the selected commit changing by any gesture: parent/child topology
 chips, the detail-pane header pager, a graph row click, or a branch/ref jump.
 
-**Diff-in-view navigation** — the mode where a commit file diff (or the empty-commit
+**Diff-in-view navigation**: the mode where a commit file diff (or the empty-commit
 placeholder) is open in the center pane and every commit switch keeps a diff in view:
 the same file when the new commit touches that exact path, else the first file in the
 new commit's file list. Ends when the user closes the diff or the placeholder.
 
-**Empty commit** — a commit whose file list (`list_commit_files`) has zero entries.
+**Empty commit**: a commit whose file list (`list_commit_files`) has zero entries.
 During diff-in-view navigation it shows a placeholder in the still-open diff pane, and
 the remembered file path survives the hop.
 
-## Reviews (persistent model, spec 2026-08-11)
+## Reviews
 
 **Review**: a durable, per-repo collection of threads plus a derived state. Persists
 across restarts. Identified by a short id and an editable title. Multiple reviews per
@@ -519,7 +392,7 @@ separate from the derived state, and unarchiving brings the review back as it wa
 An archived review cannot be the active one, so archiving the active review leaves
 the repo with none and the next comment opens a fresh review.
 
-**Active review** — the single review, per repo, that comment gestures land in; may
+**Active review**: the single review, per repo, that comment gestures land in; may
 be any review that is not archived, in any state (reviews keep gaining threads; a settled one
 flips back to `open`). Switching it is a one-step UI action; a gesture with no
 active review auto-creates a fresh one, never silently activating an
@@ -533,7 +406,7 @@ stays open. Once the tab closes or the picked review is deleted, the pick is
 forgotten and the shown review is the active one again. Showing a review never
 makes it active.
 
-**Thread** — one anchored root comment plus a flat, one-level list of replies.
+**Thread**: one anchored root comment plus a flat, one-level list of replies.
 The selection is the thread; replies carry no anchors and no states.
 
 **Thread states**: `open` (default at creation, so held threads carry
@@ -541,25 +414,25 @@ states too), `addressed` (the agent's claim, settable via CLI), `done`
 (user-confirmed fixed), `dismissed` (user withdrew or rejected the comment). State
 lives on the thread. The CLI may only move `open → addressed`; the UI may move
 `open|addressed → done|dismissed`, `addressed → open`, and `done|dismissed → open`;
-nothing reaches `addressed` from the UI — it is the agent's claim by definition.
+nothing reaches `addressed` from the UI, because it is the agent's claim by definition.
 Text edits never change state. Attribution is by channel: UI = human, CLI = agent.
 
-**Settled thread** — a thread that is `done` or `dismissed`, which waits on nobody.
+**Settled thread**: a thread that is `done` or `dismissed`, which waits on nobody.
 One that is `open` or `addressed` still needs the user. A review is settled when
 none of its sent threads needs the user.
 
 **Unread thread**: a thread holding an agent reply the review panel has not yet
 shown the user, meaning drawn in view in the panel while the app window has
 focus. Not a state: an agent can answer without moving the thread, so unread is
-counted apart from the state tallies (TRUNK-156).
+counted apart from the state tallies.
 
-**State change** — one move of a thread's state, kept in the thread's history: the
+**State change**: one move of a thread's state, kept in the thread's history: the
 state it moved to, the channel that moved it, when, and for an agent's claim the
 commit it named as the fix (`trunk review address --commit`). The card shows each
 change between the replies it came between and sums up the latest in its header.
 The history is a record for display only; the thread's own state stays the truth.
 
-**Stale marker** — an orthogonal, derived flag on a thread whose pinned content no
+**Stale marker**: an orthogonal, derived flag on a thread whose pinned content no
 longer occurs on the surface the thread targets (current-file → the pinned block is
 absent from the working-tree file; snapshot → superseded; any anchor oid → the
 object is no longer in the repository). A thread on a commit that is not a snapshot never
@@ -577,54 +450,54 @@ only as a last-computed value for the CLI to print, and it can clear again after
 e.g., a branch switch. Not a state; a thread can be `open` and
 stale at once.
 
-**Follow** — a thread moving from a commit that left the graph to the rewritten copy
+**Follow**: a thread moving from a commit that left the graph to the rewritten copy
 that replaced it, as a rebase or an amend makes one, its lines carried to where its
 code now sits. The copy is the one commit with the same author email, author time and
 subject, or, for a reworded commit, the one commit from the same author in the same
 second with the same changes. With no such copy the thread stays where it was. A
 cherry-pick leaves its original in the graph, so a thread on it follows only once that
-original leaves. Recorded in the thread's timeline (TRUNK-430).
+original leaves. Recorded in the thread's timeline.
 
-**Left the graph** — said of a commit the graph capture no longer holds, before ref
+**Left the graph**: said of a commit the graph capture no longer holds, before ref
 visibility is applied, so a commit only a hidden branch reaches has not left it. Not
 the Orphaned pill, which is about a thread's anchor failing to resolve.
 
-**Snapshot** — a dangling commit holding the working tree or the index as it stood
+**Snapshot**: a dangling commit holding the working tree or the index as it stood
 when a comment was left on uncommitted work, so the comment has something to anchor
 to. One per kind per repo, reused while the tree is unchanged, and **superseded**
 once the tree it holds is no longer the current working tree or index. A commit is
 a snapshot because Trunk minted it and recorded doing so, never because of what the
 commit says about itself: any commit can claim the author snapshots carry, and one
-that only claims it is a real commit (TRUNK-193). The exception is an oid a thread
+that only claims it is a real commit. The exception is an oid a thread
 or draft named before Trunk kept that record (review store version 9). The author
 still decides staleness for it, so a fetched commit that claims the author and was
 commented on before the upgrade still takes a stale marker.
 
-**Snapshot pin** — the keepalive ref under `refs/trunk/review-snapshots/` that holds
+**Snapshot pin**: the keepalive ref under `refs/trunk/review-snapshots/` that holds
 a snapshot against `git gc`. Without it the snapshot is collected, the comment
 anchored to it drops out of the panel as `CommitGone`, and it reads stale on the CLI.
 
-**Pin sweep** — what reclaims snapshot pins. It may only delete a pin for a
+**Pin sweep**: what reclaims snapshot pins. It may only delete a pin for a
 snapshot a thread has *ever* anchored to and none anchors to now. A snapshot that
 never carried a thread may belong to a comment still being submitted, so it is
 kept until a grace window passes. See
 `docs/decisions/2026-08-31-snapshot-pin-sweep.md`.
 
-**Current-file comment** — a comment anchored to the present content of a tracked
+**Current-file comment**: a comment anchored to the present content of a tracked
 file, independent of any pending change. Pins to the content at comment time; the
 stale marker arrives when that pinned block no longer occurs anywhere in the file,
 not on any edit elsewhere in it, except for a **Whole-file comment**, which goes stale on
 any edit. Never re-anchored forward. Takes no comment on a
 file the current-file view shows as binary, by the same rule the view applies.
 
-**Whole-file comment** — a comment about a file as a whole rather than any of its
+**Whole-file comment**: a comment about a file as a whole rather than any of its
 lines, left from the file's Comment action. It names the file and shows no code. On a
 commit or a snapshot it targets that file there. On the current file it goes stale on
 any edit to the file, a final newline or a line ending included, since no single edit
 can be told apart as the one it is about, and it still sits above the file's first line.
 A selection that happens to cover every line is a comment on those lines, not this.
 
-**Content pin** — what a current-file comment is attached to: the block of text the
+**Content pin**: what a current-file comment is attached to: the block of text the
 user selected, which occurrence of it they picked (the ordinal), and the line range
 it covered when they wrote the comment. The ordinal is a display hint, not an
 identity: it clamps to the last surviving occurrence, so deleting an earlier twin
@@ -632,7 +505,7 @@ moves the comment onto a different one rather than marking it stale. A different
 thing from a **Snapshot pin**, which is a ref holding a commit alive; the word "pin"
 carries both senses here.
 
-**Resolved line** — the line a pinned block currently starts at. Written when the
+**Resolved line**: the line a pinned block currently starts at. Written when the
 comment is submitted, then rewritten by the same pass that recomputes the stale
 marker, so it is current as of that pass rather than as of the file on disk: a repo
 edited while Trunk is closed carries the line from before it until the app next
@@ -642,12 +515,12 @@ raises the marker for a *pinned* thread, though a snapshot thread goes stale wit
 resolved line to lose), and for a comment written before Trunk stored it at submit,
 until the next pass fills it in.
 
-**Review CLI** — the Trunk-shipped, fully local command-line tool agents use to list
+**Review CLI**: the Trunk-shipped, fully local command-line tool agents use to list
 the reviews visible to it, read one in full, reply to threads, and claim `addressed`.
 It inverts the integration dependency: Trunk never connects to an agent; the agent's
 process invokes the CLI.
 
-**Review doc** — the agent-addressed markdown rendering of a review, copied to the
+**Review doc**: the agent-addressed markdown rendering of a review, copied to the
 clipboard on demand for any review in any state. One rendering of the store, not the
 store itself.
 
@@ -665,7 +538,7 @@ come as a pack, and `git gc` gathers loose ones into one.
 **Pack**: one file under `.git/objects/pack/` holding many objects together, compressed against
 each other, with a `.idx` file beside it that locates each object.
 
-## Worktrees (TRUNK-378, 2026-10-19; TRUNK-380, 2026-10-28)
+## Worktrees
 
 A worktree here is a checkout. Elsewhere in this file "worktree status" and
 `worktree_dirty` mean the state of a checkout's files, not this.
@@ -722,7 +595,7 @@ over the repository until the user dismisses it.
 one opens, named after the machine. The user's arrangement wins over it: a tab moved out
 stays out, and ungrouping it stops Trunk making one for that machine (João, 2026-12-07).
 
-## Tabs (TRUNK-552, 2026-12-07, being built)
+## Tabs
 
 **Tab group**: tabs gathered in the tab bar under one name and color. A group is open,
 folded to its chip (its tabs stay open, only hidden), or closed and kept until the user
@@ -730,41 +603,41 @@ forgets it, so all its repositories reopen together. Not a Git concept (João, 2
 
 ## Remote operations
 
-**Push recovery prompt** — the persistent in-app surface Trunk shows when a push fails
+**Push recovery prompt**: the persistent in-app surface Trunk shows when a push fails
 with an *actionable failure*, offering quick actions that resolve the failure without
 leaving the app. Ephemeral app state, scoped to one repo tab; unlike the operation
 banner, it is not backed by a git repository state.
 
-**Actionable failure** — a remote-operation failure Trunk can offer a resolving action
+**Actionable failure**: a remote-operation failure Trunk can offer a resolving action
 for. Currently `non_fast_forward` (local and remote have diverged) only.
 
-**Actionless failure** — a remote-operation failure with no button that fixes it,
+**Actionless failure**: a remote-operation failure with no button that fixes it,
 e.g. `auth_failure` (missing SSH key, bad credential helper), `remote_error`, or
-`no_upstream` (branch was never published — actionless because, under the user's
+`no_upstream` (branch was never published; actionless because, under the user's
 `push.autoSetupRemote` config, a plain push already sets the upstream). Gets persistent
 feedback, no quick actions.
 
-**Diverged push** — a push rejected because the remote branch has commits the local
+**Diverged push**: a push rejected because the remote branch has commits the local
 branch does not, while the local branch also has commits the remote does not. Surfaces as
 the `non_fast_forward` error code.
 
-**Lease-protected force push** — Trunk's only force push: `git push --force-with-lease
+**Lease-protected force push**: Trunk's only force push: `git push --force-with-lease
 --force-if-includes`. Both flags are required. `--force-with-lease` alone is unsafe in
 Trunk because a silent periodic background fetch refreshes the remote-tracking ref the
 lease is validated against; `--force-if-includes` additionally requires that the remote
 tip be reachable from the local reflog, proving the user actually integrated that work.
 Trunk never issues a bare `--force`.
 
-**Lease refusal** — a lease-protected force push rejected because the local reflog does not
+**Lease refusal**: a lease-protected force push rejected because the local reflog does not
 contain the current remote tip: the user fetched remote commits but never integrated them.
 Git reports it as `remote ref updated since checkout` or `stale info`, both of which
 re-classify as `non_fast_forward`, so the error code alone cannot distinguish a lease refusal
-from a first-time divergence — the stderr can. Retrying the force push is a guaranteed no-op
+from a first-time divergence, though the stderr can. Retrying the force push is a guaranteed no-op
 until the user integrates, so Trunk offers no force-push action on a lease refusal.
 
-## Interactive rebase (TRUNK-34, 2026-10-30)
+## Interactive rebase
 
-**Rebase range** — the commits an interactive rebase replays: every commit reachable from
+**Rebase range**: the commits an interactive rebase replays: every commit reachable from
 HEAD and not from the commit the rebase replays them onto, or every commit reachable from
 HEAD when the rebase starts from the root. Interactive Rebase on a commit includes that
 commit, so its parent is what the rebase replays onto. Interactive Rebase on a branch
@@ -777,9 +650,9 @@ out of the edited list does not get it through. GitKraken also refuses, as its h
 refused unless the edited list names each commit of the range exactly once and nothing
 else, so a commit that landed after the editor opened is never silently dropped.
 
-## Committing (TRUNK-401, 2026-10-30)
+## Committing
 
-**Hook** — a program that git runs at a fixed point of a command, found in `.git/hooks` or
+**Hook**: a program that git runs at a fixed point of a command, found in `.git/hooks` or
 in the directory `core.hooksPath` names, which is how husky installs its own. A commit runs
 pre-commit, prepare-commit-msg, commit-msg, reference-transaction and post-commit, and an
 amend also runs post-rewrite. The hooks that run before the commit lands on its branch can
@@ -787,11 +660,11 @@ refuse it, and those that run after cannot. A repository's own checks live in it
 and a commit-message format check are the common ones. A refusal stops the commit, and the
 hook's output is what the user reads to learn why.
 
-**Commit signing** — a signature git adds to a commit when `commit.gpgsign` is true, made
+**Commit signing**: a signature git adds to a commit when `commit.gpgsign` is true, made
 with GPG, SSH or X.509 as `gpg.format` names and with the key `user.signingkey` names. A
 host that requires signed commits rejects a push that carries an unsigned one.
 
-## Merge conflicts (TRUNK-440, 2026-11-18)
+## Merge conflicts
 
 **Conflict markers**: the lines git writes into a conflicted file around each conflict.
 `<<<<<<<` opens it with the current side's lines, `=======` separates them from the
@@ -810,9 +683,9 @@ its message says "conflict".
 and theirs in git's terms. In a rebase or cherry-pick, ours is the commit being built on and
 theirs is the commit being replayed.
 
-## Stashing (TRUNK-231, 2026-09-14)
+## Stashing
 
-**Staged changes** — what the index holds that HEAD does not. In Trunk this is the whole
+**Staged changes**: what the index holds that HEAD does not. In Trunk this is the whole
 of what the Stash action takes: a change the user has not staged is never stashed by it,
 and with nothing staged there is no stash to create, only a message asking the user to
 stage first. Trunk does not infer what an empty index means (João, 2026-09-14).
@@ -836,104 +709,3 @@ give it back: an abort with a rebase in progress and no autostash holding the ch
 the change away, and a rebase directory removed without git applying its autostash leaves
 the work reachable only through `git fsck`. When no identity is configured the copy is
 signed `Trunk <trunk@localhost>` (João, 2026-10-28).
-
-## Application harness (spec 2026-08-25)
-
-**Application harness** — the Harness that boots the real application headlessly: the real
-Svelte component tree mounted in a headless DOM, with `invoke` routed to the real
-`#[tauri::command]` functions against a real git repository on disk. Exposes
-`setup(options)` and `teardown()`, and hands the test an **application driver**. Distinct
-from `TestContext` (`src-tauri/tests/common/context.rs`), the backend-only harness that
-already exists and stops below the IPC boundary.
-
-**Application driver** — the test's view of the application's public interface, in gestures
-rather than transport: `driver.contextMenu.choose("Interactive Rebase...")`, not an
-`invoke` call. Per-domain drivers aggregate under one root, mirroring
-`src-tauri/tests/common/drivers/`.
-
-**Join** — the pairing of a frontend call site with the Rust command it names: command
-name, argument names, response shape, and error code. Rust declares all four, and the
-frontend compiles against the types written from them, so a call site that disagrees with
-its command does not build.
-
-**Workflow** — a user-visible sequence that crosses the IPC boundary. The unit of admission
-to the harness layer: one end-to-end test per workflow. Edge cases, permutations, error
-branches and rule variants stay at the base of the pyramid and are never replayed wide.
-
-**Coverage hole** — a workflow where each half is only ever asserted against a hand-written
-assumption about the other. Mechanically findable from the `safeInvoke` call sites and what
-asserts them.
-
-**Harness residue** — the named classes of correctness a headless DOM cannot observe, and
-which therefore still need a human: layout and paint, scroll and virtualization,
-WKWebView-specific rendering, native OS chrome, and real pointer gestures. Naming the
-residue is what makes "no manual QA for correctness" an honest claim rather than a slogan.
-
-**Compare** — the A→B diff view between any two commits picked in the graph (TRUNK-1).
-Distinct from a single commit's diff (parent(0) vs commit) and from a review range (which
-requires ancestry). A compare has no ancestry requirement and is a plain two-tree diff.
-
-**Base / Target** — the two sides of a compare. Base is the left/old side and is the
-first-selected commit; Target is the right/new side. Selection order sets direction; the
-compare header offers a swap. A contiguous-range compare uses parent(oldest) as Base and
-the newest commit as Target, so it shows every selected commit's changes (GitKraken
-behavior, João 2026-08-30).
-
-## Time in the frontend (TRUNK-110, 2026-09-02)
-
-**Scheduler** — the seam through which a component schedules a callback for later
-(`setTimeout`/`clearTimeout` today; intervals and rAF join under TRUNK-111). Lives in
-`src/lib/scheduler.ts`; components read it from Svelte context under an exported key and
-fall back to the real one when nothing set it, so a plain mount and the unit suites'
-`vi.useFakeTimers` keep working. It also reads monotonic time through `currentTimeMs()`
-(`performance.now()` in production), so automatic-fetch deadlines use the same driven
-clock as their timers. `now.svelte.ts` supplies wall-clock time for displayed ages.
-
-**Owned timer** — a component's single pending callback, created during initialisation
-from `src/lib/owned-timer.ts`. Arming it replaces whatever was pending, destroying the
-component cancels it, and arming after destroy does nothing, so no callback can fire
-against a component that is gone. It reads the scheduler from context, so the fake
-scheduler drives it and a plain mount uses real time. The review panel's three revert
-timers and the comment composer's draft autosave are its callers. A bare `setTimeout` in
-a component is the leak TRUNK-22 and TRUNK-169 were; the sites still bare are TRUNK-111's
-(TRUNK-22, 2026-09-05).
-
-**Fake scheduler** — the harness's double for the scheduler: timers queue instead of firing.
-Installed through `mount()`'s `context` option before the root mounts, the same shape as the
-transport seam. `flush()` fires whatever is pending now; `elapse()` waits for a timer to be
-armed and then fires it, so a test says "the debounce ran" instead of guessing a quiet
-window. `elapseUntil()` fires timers while waiting on a condition, for the actions that emit
-`repo-changed` more than once; `settled()` runs every refresh out before a gesture a
-re-render would disturb. Retires `settle()` and its quiet window.
-
-**Open repositories** — the repositories the app currently has open, mapping the path the
-frontend addresses a repository by to where it lives on disk. Commands take a snapshot of it
-rather than holding the lock across their work, so a repository closed mid-command still
-resolves. The window is the command's own duration. Asking it for a repository it does not
-hold is the `not_open` error every command seam owes the frontend, pinned at each seam by
-`test_not_open_contract.rs`.
-
-**Graph cache** — the built commit graph held for each open repository. A rebuild writes a
-whole entry rather than mutating one, so a reader sees either the graph as it was or the
-graph as it now is, never a half-updated one. Per-worktree publication gates, opening
-sessions and publication generations prevent an older capture from replacing a newer
-graph or reopening a closed cache. Input epochs track local invalidations without
-discarding a capture already in progress. A multi-worktree operation publishes each
-worktree separately.
-
-**Graph revision** — a monotonically increasing identity for a published graph cache
-entry. Change notifications and graph responses carry it. Requests for another page,
-search results or graph-indexed statistics name the displayed revision. A cache
-replacement can reject an older read before its notification reaches the frontend.
-
-**Remote operation registry** — identity-based reservations for fetch, pull and push,
-acquired before spawning a process and held through its exit and graph reconciliation.
-Canonical Git common directories serialize aliases and linked worktrees. Background jobs
-also require the application-wide permit. A user's fetch, pull or push waits for a background
-fetch on its repository rather than failing on it. Cancellation keeps the reservation until
-the executing owner joins its process and releases it.
-
-**Stats cache** — the diff stat computed for each commit, per repository, filling the
-graph's Diff column. A commit's diff never changes, so an entry is never invalidated,
-only dropped wholesale when its repository closes. Filled lazily and only while that
-column is visible.

@@ -1,0 +1,238 @@
+# Development terms
+
+The words this project uses for its own machinery: what the app holds in memory, how the
+frontend waits, and what its tests are built from. The terms of the field Trunk serves are
+in [GLOSSARY.md](../GLOSSARY.md).
+
+## Graphs and operations in memory
+
+**Graph snapshot**: what the commit cache holds for one repository: captured history, its ref visibility and the lane placements for a clean or dirty working tree. When history or visibility changes, the cache lays out the placement for the worktree state it observed before it shows the graph, and lays out the other one in the background. It then builds only the rows a page requests. An ordinary save can select the right placement without walking history again. A visibility toggle uses the cached capture without opening the repository, and visibility travels with its placements, so the cache cannot serve a graph built under a different hidden set.
+
+**Graph cache**: the built commit graph held for each open repository. A rebuild writes a
+whole entry rather than mutating one, so a reader sees either the graph as it was or the
+graph as it now is, never a half-updated one. Per-worktree publication gates, opening
+sessions and publication generations prevent an older capture from replacing a newer
+graph or reopening a closed cache. Input epochs track local invalidations without
+discarding a capture already in progress. A multi-worktree operation publishes each
+worktree separately.
+
+**Graph revision**: a monotonically increasing identity for a published graph cache
+entry. Change notifications and graph responses carry it. Requests for another page,
+search results or graph-indexed statistics name the displayed revision. A cache
+replacement can reject an older read before its notification reaches the frontend.
+
+**Page**: one fixed-size slice of the laid-out graph the frontend fetches at a time,
+200 rows. Both sides hold that size independently, the backend in `commands/history/graph.rs` and `BATCH`
+in `graph-pages.svelte.ts`, which reads a short response as the end of history. A page is a slice
+of the layout as it stands when the request is answered, so it is only meaningful against
+the layout that produced it.
+
+**Stale page**: a page that lands after the graph was rebuilt underneath it, describing a
+layout that no longer exists. It is dropped rather than appended, because its rows were laid
+out under the old graph while the paging offset now indexes the new one. A drop
+is silent: it sets no error, and the caller sees only that the list did not grow.
+
+**Non-progressing attempt**: a page request that returned without growing the loaded list,
+whether it was rejected or dropped as stale. It is the one signature the two failure modes
+share, and what a paging loop counts to know it is not getting anywhere.
+
+**Loading edge**: the state where the virtual list's rendered range reaches within
+`LOAD_AHEAD_ROWS` rows (`VirtualList.svelte`) of the end of what is loaded, which is the condition that asks
+for the next page. Reaching it is the whole trigger for paging. No search, jump or
+gesture is required, only scrolling until the tail is in view.
+
+**Loaded depth**: how many commit rows the frontend has actually paged in, which
+`CommitGraph.loadedRows()` reports and a rebuild is asked to preserve. Distinct from the
+rendered row count, which is the virtual list's window over that depth and stays small
+however deep the list goes. A test that counts DOM rows measures the window, not the depth.
+
+**Stats cache**: the diff stat computed for each commit, per repository, filling the
+graph's Diff column. A commit's diff never changes, so an entry is never invalidated,
+only dropped wholesale when its repository closes. Filled lazily and only while that
+column is visible.
+
+**Open repositories**: the repositories the app currently has open, mapping the path the
+frontend addresses a repository by to where it lives on disk. Commands take a snapshot of it
+rather than holding the lock across their work, so a repository closed mid-command still
+resolves. The window is the command's own duration. Asking it for a repository it does not
+hold is the `not_open` error every command seam owes the frontend, pinned at each seam by
+`test_not_open_contract.rs`.
+
+**Remote operation registry**: identity-based reservations for fetch, pull and push,
+acquired before spawning a process and held through its exit and graph reconciliation.
+Canonical Git common directories serialize aliases and linked worktrees. Background jobs
+also require the application-wide permit. A user's fetch, pull or push waits for a background
+fetch on its repository rather than failing on it. Cancellation keeps the reservation until
+the executing owner joins its process and releases it.
+
+## Time and effects in the frontend
+
+**Scheduler**: the seam through which a component schedules a callback for later
+(`setTimeout` and `clearTimeout`). Lives in
+`src/lib/scheduler.ts`; components read it from Svelte context under an exported key and
+fall back to the real one when nothing set it, so a plain mount and the unit suites'
+`vi.useFakeTimers` keep working. It also reads monotonic time through `currentTimeMs()`
+(`performance.now()` in production), so automatic-fetch deadlines use the same driven
+clock as their timers. `now.svelte.ts` supplies wall-clock time for displayed ages.
+
+**Owned timer**: a component's single pending callback, created during initialisation
+from `src/lib/owned-timer.ts`. Arming it replaces whatever was pending, destroying the
+component cancels it, and arming after destroy does nothing, so no callback can fire
+against a component that is gone. It reads the scheduler from context, so the fake
+scheduler drives it and a plain mount uses real time. A bare `setTimeout` in a component
+outlives it.
+
+**Fake scheduler**: the harness's double for the scheduler: timers queue instead of firing.
+Installed through `mount()`'s `context` option before the root mounts, the same shape as the
+transport seam. `flush()` fires whatever is pending now; `elapse()` waits for a timer to be
+armed and then fires it, so a test says "the debounce ran" instead of guessing a quiet
+window. `elapseUntil()` fires timers while waiting on a condition, for the actions that emit
+`repo-changed` more than once; `settled()` runs every refresh out before a gesture a
+re-render would disturb.
+
+**Dead effect**: a Svelte effect that returned before reading any reactive state, so the
+runtime recorded no dependencies for it and nothing can ever invalidate it again. An
+effect whose early-return guard reads only plain variables ends this way, and the symptom
+is a feature that works until the first time its guard trips and never again.
+
+## Commit graph testing
+
+**Fixture repository**: a git repository built from scratch by a generator, with pinned
+author and committer timestamps and a fixed identity so two builds produce byte-identical
+history. Timestamps must be spaced, never same-second: the graph sorts with
+`TOPOLOGICAL | TIME`, and same-second commits sort arbitrarily. A fixture is a program, not a
+directory: the generator is what is versioned, the repository is build output. The
+generators are the case modules of the `trunk-fixtures` crate in `src-tauri/fixtures/`,
+built by `just fixtures` into the gitignored `repos/`.
+
+**Case**: one generator and the set of fixture repositories it builds for one purpose
+(`06-stash-lanes` builds 21, `09-kitchen-sink` builds 1).
+Each case has a one-line summary `just fixtures-list` prints and, per built repository, a
+`SCENARIO.md` saying what to look at and what would count as wrong (`06-stash-lanes` carries
+one README for the corpus, `04` and `05` are described in `docs/fixtures.md`, and
+`07-remote-branch` a `WALKTHROUGH.md`).
+
+**Corpus fingerprint**: the text `fixtures fingerprint` prints for a set of built
+repositories: HEAD, every ref, the stash reflog, the repository state, `MERGE_HEAD`,
+`MERGE_MSG`, every unmerged index stage and the worktree status, in a fixed order. Two builds
+of the same generator must print the same fingerprint, and one **oracle** fingerprint per
+case lives under `src-tauri/fixtures/oracle/`, captured once from the shell corpus before the
+port, which `tests/oracle.rs` compares a fresh build against. Refs alone were not enough: a
+stopped merge can be lost without any ref moving. An oracle is a golden: never
+edited to make a test pass.
+
+**Byte parity**: the property that a verb of the fixture builder writes the same object bytes
+`git` writes for the same inputs, so a repository built with git2 has the same OIDs as one
+built with the CLI. Proven per verb by a test that builds the same scenario both ways and
+compares fingerprints (`src-tauri/fixtures/tests/parity.rs`). The rules that make it hold
+(message newlines, stash helper commits, reflog identity, merge labels, the spelled-out bare
+clone) are in `docs/decisions/2026-09-02-fixtures-built-by-libgit2.md`.
+
+**Fixture corpus**: the full set of fixture repositories the golden suites run over.
+
+**Captured input**: a committed file recording everything `graph::snapshot` reads from one
+fixture repository (the walk order, full unfiltered parent lists, the stash set,
+`head_tip`, `tracked_upstream`, `worktree_dirty`, per-commit facts and refs), plus the
+`wipCount` the app would pass alongside it. The golden suites and the named-rule tests read
+these instead of building repositories, so the corpus scripts leave the test loop and only
+`just graph-capture` reaches them.
+
+Two directories, by audience. `src-tauri/tests/inputs/` holds one per **fixture corpus**
+repository, feeding the golden suites. `src-tauri/tests/rule-inputs/` holds one per shape a
+
+**named-rule test** reads, captured from `tests/common/graph_shapes.rs` by
+`tests/test_graph_capture.rs`. They stay apart because `test_graph_goldens.rs` demands a
+golden and an export for everything under `tests/inputs/`, and a rule input has neither.
+
+Both sit deliberately outside `src-tauri/tests/goldens/`: an input is a fixture change, not a
+golden acceptance, and `scripts/graph-accept.sh` fingerprints that directory whole.
+
+**Fidelity check**: `just graph-fidelity`: rebuilds every named-rule shape, re-runs
+`graph::capture`, and byte-compares against the committed rule input. A migrated test never
+calls `capture()`, so this is the only thing standing behind the claim that its data is what
+the repository produces. Offline and `#[ignore]`d, because rebuilding the repositories is the
+cost the migration removed from the fast loop. A mismatch is a suspected defect, never a
+stale artifact.
+
+**Layout golden**: a committed text artifact recording the complete layout `graph::snapshot`
+produces for one fixture repository: every row's column, colour index, edges, flags, refs and
+parent links. Rows are keyed by commit summary, not OID. The backend half of the guarantee.
+"Golden" is the word the code, the recipes and the rule file use; **snapshot** names the
+general technique and nothing committed.
+
+**Layout export**: the machine-readable dump of one fixture's `graph::snapshot` output,
+generated by the Rust side and committed for the TypeScript suite to consume as input. A
+one-way handoff, not a cross-process test: it is what makes the frontend's conditional
+guarantee ("given the backend's placement, we render it right") rest on placements the
+backend actually produces.
+
+**Render golden**: a committed serialization of the SVG the graph column emits for one
+layout export: paths, dots, node shapes, and ref pills. Everything inside the `<svg>`
+element. The frontend half of the guarantee.
+
+**Named-rule test**: a hand-written, hand-asserted test whose name states a placement rule
+(`upstream_outranks_a_topic_branch_for_the_head_lane`,
+`stash_branches_right_when_worktree_dirty`). Distinct from a golden: a golden pins
+everything and explains nothing, a named-rule test pins one rule and says what it is. Editing
+one is the loud signal that intended behaviour changed.
+
+**Ledger anchor**: the exact source text, indentation included, that one row of the
+mutation ledger (`docs/commit-graph-mutation-ledger.md`) is measured at. Each row's verdict
+describes the mutation of that text at that site, so the anchor is the record's key into the
+code. `just graph-sweep-check` asserts every anchor matches its file exactly once and is the
+only part of the sweep on the fast path. An anchor is per file, not per function: a
+behaviour-preserving extraction that moves the text keeps the alarm green only while the text
+and its indentation survive, and the rule file still asks for the moved rows to be re-measured.
+Not a review thread's anchor, which is the lines a comment is pinned to.
+
+**Surviving mutant**: a mutation of the placement code that the test suite fails to detect.
+The operational measure of "nothing can be misplaced without a test breaking": every survivor
+is a placement change no test notices.
+
+**Row-count guard**: the assertion that a fixture's render produced one dot per row. Its
+expected value is derived from the fixture, never from the render, because a truncated render is
+self-consistent and an expectation stored in a golden would regenerate alongside the
+truncation. Distinct from a golden in that it never regenerates.
+
+**Silent truncation**: a render that drops rows off the tail while staying internally coherent,
+deterministic and plausible. The measured failure mode of mounting the commit graph under jsdom,
+where the virtual list reports a zero-height viewport and caps the render at 22 rows regardless
+of fixture size. Worse than an empty render, because nothing about the artifact reveals the loss.
+
+**Tie-break ordering / time ordering**: the two paths a fixture can take through the walk's
+`TOPOLOGICAL | TIME` sort. Commits sharing a second resolve by tie-break; commits with distinct,
+spaced timestamps resolve by time, and the two can yield different row orders.
+`TestContext::builder` spaces commits by a day and provides `with_commit_at` for explicit
+ordering cases. The shell fixture corpus is also day-spaced.
+
+## Application harness
+
+**Application harness**: the Harness that boots the real application headlessly: the real
+Svelte component tree mounted in a headless DOM, with `invoke` routed to the real
+`#[tauri::command]` functions against a real git repository on disk. Exposes
+`setup(options)` and `teardown()`, and hands the test an **application driver**. Distinct
+from `TestContext` (`src-tauri/tests/common/context.rs`), the backend-only harness that
+already exists and stops below the IPC boundary.
+
+**Application driver**: the test's view of the application's public interface, in gestures
+rather than transport: `driver.contextMenu.choose("Interactive Rebase...")`, not an
+`invoke` call. Per-domain drivers aggregate under one root, mirroring
+`src-tauri/tests/common/drivers/`.
+
+**Join**: the pairing of a frontend call site with the Rust command it names: command
+name, argument names, response shape, and error code. Rust declares all four, and the
+frontend compiles against the types written from them, so a call site that disagrees with
+its command does not build.
+
+**Workflow**: a user-visible sequence that crosses the IPC boundary. The unit of admission
+to the harness layer: one end-to-end test per workflow. Edge cases, permutations, error
+branches and rule variants stay at the base of the pyramid and are never replayed wide.
+
+**Coverage hole**: a workflow where each half is only ever asserted against a hand-written
+assumption about the other. Mechanically findable from the `safeInvoke` call sites and what
+asserts them.
+
+**Harness residue**: the named classes of correctness a headless DOM cannot observe, and
+which therefore still need a human: layout and paint, scroll and virtualization,
+WKWebView-specific rendering, native OS chrome, and real pointer gestures. Naming the
+residue is what makes "no manual QA for correctness" an honest claim rather than a slogan.

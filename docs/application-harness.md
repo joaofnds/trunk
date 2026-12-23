@@ -383,7 +383,7 @@ it finished; later invalidations do not move it. While its command is active, a 
 holds one pending catch-up and schedules that catch-up 200 ms after completion, unless an
 explicit run is waiting on it, which starts as soon as the command completes. Consumers
 remain independent, so a held status read does not hold graph refresh. Every other owned
-timer (`GLOSSARY.md`) lands in the same scheduler. Release polling is marked as
+timer (`docs/development-terms.md`) lands in the same scheduler. Release polling is marked as
 background work: future polls do not keep an interaction unsettled. The driver
 advances through foreground deadlines, firing any background deadline reached
 along the way. No wall-clock window outlasts it, so a test advances it deliberately:
