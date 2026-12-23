@@ -234,6 +234,14 @@ const inlineComposer = $derived(
 );
 </script>
 
+{#snippet note(text: string)}
+	<div
+		class="h-full flex items-center justify-center text-text-muted text-body"
+	>
+		{text}
+	</div>
+{/snippet}
+
 {#snippet composerFooter(card: DiffComposer["card"])}
 	<div class="composer-footer">{@render card("footer")}</div>
 {/snippet}
@@ -250,17 +258,9 @@ const inlineComposer = $derived(
 	>
 		{@render children?.()}
 		{#if pane === "placeholder"}
-			<div
-				class="flex-1 flex items-center justify-center text-text-muted text-body"
-			>
-				Select a file or commit to view its diff
-			</div>
+			{@render note("Select a file or commit to view its diff")}
 		{:else if pane === "empty-commit"}
-			<div
-				class="flex-1 flex items-center justify-center text-text-muted text-body"
-			>
-				This commit has no changes
-			</div>
+			{@render note("This commit has no changes")}
 		{:else if pane === "rendered" && file}
 			<RenderedDiff
 				bind:this={renderedView}
@@ -296,11 +296,7 @@ const inlineComposer = $derived(
 				{/if}
 			</div>
 		{:else if pane === "loading"}
-			<div
-				class="h-full flex items-center justify-center text-text-muted text-body"
-			>
-				Loading diff…
-			</div>
+			{@render note("Loading diff…")}
 		{:else if pane === "no-changes"}
 			<NoChanges
 				{file}
