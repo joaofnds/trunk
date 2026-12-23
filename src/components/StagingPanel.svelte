@@ -3,6 +3,7 @@ import Trash2 from "@lucide/svelte/icons/trash-2";
 import { untrack } from "svelte";
 import type { OpenMessageEditor } from "../lib/branch-menu.js";
 import type { WorkingTreeStatus } from "../lib/command-replies.js";
+import type { TallyMap } from "../lib/comment-tallies.js";
 import type { CommitFormSession } from "../lib/commit-form-session.svelte.js";
 import { ConflictedFiles } from "../lib/conflicted-files.js";
 import { combinedExpansion } from "../lib/file-tree-expansion.svelte.js";
@@ -14,7 +15,6 @@ import { StagingActions } from "../lib/staging-actions.svelte.js";
 import { StagingLists } from "../lib/staging-lists.svelte.js";
 import { StagingMenus } from "../lib/staging-menus.js";
 import { StoppedOperation } from "../lib/stopped-operation.svelte.js";
-import type { ReviewTally } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
 import Splitter from "../lib/ui/Splitter.svelte";
 import { WorkingTree } from "../lib/working-tree.svelte.js";
@@ -44,8 +44,7 @@ interface Props {
 	selected: StagingFile | null;
 	treeViewEnabled: boolean;
 	reviewComments: ReviewCommentsManager;
-	commentCounts: Map<string, number>;
-	commentTallies: Map<string, ReviewTally>;
+	commentTallies: TallyMap;
 	onfileselect: (path: string, section: Section) => void;
 	/** Told that an action takes a file off the list it was in. */
 	onfileadvance: (path: string, section: Section) => void;
@@ -65,7 +64,6 @@ const {
 	selected,
 	treeViewEnabled,
 	reviewComments,
-	commentCounts,
 	commentTallies,
 	onfileselect,
 	onfileadvance,
@@ -213,7 +211,6 @@ function setFoldersExpanded(expanded: boolean) {
 			busy: actions.busy,
 			selected,
 			menus,
-			commentCounts,
 			commentTallies,
 			snapshots: reviewComments.snapshots,
 			onselect: onfileselect,

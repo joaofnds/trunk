@@ -7,7 +7,7 @@ import type {
 	FileStatus,
 	Thread,
 } from "../lib/command-replies.js";
-import { fileCountsForOid, fileTalliesForOid } from "../lib/comment-counts.js";
+import { fileTalliesForOid, type TallyMap } from "../lib/comment-tallies.js";
 import {
 	type MessageMatch,
 	messageMatches,
@@ -17,7 +17,7 @@ import { findScope } from "../lib/find-scope.js";
 import { onMac } from "../lib/keyboard.js";
 import type { ReviewCommentsManager } from "../lib/review-comments.svelte.js";
 import type { ThreadEditorSession } from "../lib/review-editors.svelte.js";
-import type { CommitNav, ReviewFilter, ReviewTally } from "../lib/types.js";
+import type { CommitNav, ReviewFilter } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
 import ChangedFileList from "./ChangedFileList.svelte";
 import CommitAuthor from "./CommitAuthor.svelte";
@@ -52,8 +52,7 @@ interface Props {
 	reviewComments?: ReviewCommentsManager;
 	// Which threads the commit-notes block shows.
 	reviewFilter: ReviewFilter;
-	commentCounts: Map<string, number>;
-	commentTallies: Map<string, ReviewTally>;
+	commentTallies: TallyMap;
 	activeReviewId?: string | null;
 	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
 	editorDraftFor?: (
@@ -81,7 +80,6 @@ let {
 	pagerKeys = true,
 	reviewComments,
 	reviewFilter,
-	commentCounts,
 	commentTallies,
 	activeReviewId = null,
 	editorSessionForThread,
@@ -98,9 +96,6 @@ function openMessageFind() {
 // Per-file comment counts for this commit's file list, keyed by the commit's
 // own OID so the badge can never disagree with what the diff pane shows for the
 // same file.
-let fileCommentCounts = $derived(
-	fileCountsForOid(commentCounts, commitDetail.oid),
-);
 let fileCommentTallies = $derived(
 	fileTalliesForOid(commentTallies, commitDetail.oid),
 );
@@ -222,7 +217,6 @@ const laterParents = $derived(
 				{ontreeviewtoggle}
 				{repoPath}
 				{onfilehistory}
-				commentCounts={fileCommentCounts}
 				commentTallies={fileCommentTallies}
 				basis={laterParents.length > 0 ? againstParent : undefined}
 			/>

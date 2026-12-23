@@ -1,5 +1,5 @@
 import type { SessionCommit, Thread } from "./command-replies.js";
-import { commitOidForComment } from "./comment-counts.js";
+import { commitOidForComment } from "./comment-tallies.js";
 import { threadLocation } from "./thread-location.js";
 
 export interface ReviewFile {

@@ -5,11 +5,12 @@ import {
 	buildTree,
 	collectFilePaths,
 	countFiles,
-	sumCommentsInSubtree,
+	tallyInSubtree,
 } from "./build-tree.js";
 import type { FileStatus } from "./command-replies.js";
 import { gitPathArgument } from "./file-status.js";
 import { createPathFilter, type FilteredFile } from "./path-filter.js";
+import type { ReviewTally } from "./types.js";
 
 /** Extract names from a TreeNode[] for concise assertions */
 function getNames(nodes: TreeNode[]): string[] {
@@ -363,33 +364,32 @@ describe("collectFilePaths", () => {
 	});
 });
 
-describe("sumCommentsInSubtree", () => {
-	it("returns 0 when no descendant has a comment", () => {
+describe("tallyInSubtree", () => {
+	it("counts nothing when no descendant has a comment", () => {
 		const tree = buildTree([makeFile("src/a.ts"), makeFile("src/b.ts")]);
-		expect(sumCommentsInSubtree(tree, new Map())).toBe(0);
+
+		expect(tallyInSubtree(tree, new Map())).toEqual({});
 	});
 
-	it("rolls up counts across nested directories full-depth", () => {
+	it("sums the files of nested directories by state", () => {
 		const tree = buildTree([
 			makeFile("src/lib/a.ts"),
 			makeFile("src/components/b.ts"),
 			makeFile("README.md"),
 		]);
-		const counts = new Map([
-			["src/lib/a.ts", 2],
-			["src/components/b.ts", 3],
-			["README.md", 1],
+		const tallies = new Map<string, ReviewTally>([
+			["src/lib/a.ts", { open: 2 }],
+			["src/components/b.ts", { open: 1, addressed: 2 }],
+			["README.md", { addressed: 1 }],
 		]);
-		expect(sumCommentsInSubtree(tree, counts)).toBe(6);
+
+		expect(tallyInSubtree(tree, tallies)).toEqual({ open: 3, addressed: 3 });
 	});
 
-	it("sums the whole subtree of a compressed single-child directory chain", () => {
-		// src/lib/utils compresses into one directory node; its descendant file
-		// still rolls up.
+	it("reads a file under directories drawn as one row", () => {
 		const tree = buildTree([makeFile("src/lib/utils/helper.ts")]);
-		const dir = tree[0];
-		if (dir.type !== "directory") throw new Error("expected directory");
-		const counts = new Map([["src/lib/utils/helper.ts", 4]]);
-		expect(sumCommentsInSubtree(dir.children, counts)).toBe(4);
+		const tallies = new Map([["src/lib/utils/helper.ts", { open: 4 }]]);
+
+		expect(tallyInSubtree(tree, tallies)).toEqual({ open: 4 });
 	});
 });

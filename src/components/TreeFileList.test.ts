@@ -78,10 +78,6 @@ describe("TreeFileList", () => {
 				treeMode: true,
 				actionLabel: "Stage",
 				onfileaction: vi.fn(),
-				commentCounts: new Map([
-					["src/a.ts", 1],
-					["src/b.ts", 2],
-				]),
 				commentTallies: new Map<string, ReviewTally>([
 					["src/a.ts", { addressed: 1 }],
 					["src/b.ts", { open: 2 }],

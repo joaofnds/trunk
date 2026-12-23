@@ -565,10 +565,6 @@ describe("StagingPanel", () => {
 			props: stagingPanelProps({
 				repoPath: "/test/repo",
 				reviewComments,
-				commentCounts: new Map([
-					[`${workingTree}\0README.md`, 2],
-					[`${index}\0src/main.ts`, 1],
-				]),
 				commentTallies: new Map<string, ReviewTally>([
 					[`${workingTree}\0README.md`, { addressed: 2 }],
 					[`${index}\0src/main.ts`, { done: 1 }],

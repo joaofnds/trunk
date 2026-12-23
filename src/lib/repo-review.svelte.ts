@@ -1,7 +1,7 @@
 import { onDestroy, untrack } from "svelte";
 import { onAppEvent } from "./app-event.js";
 import type { Thread } from "./command-replies.js";
-import { buildCommentCounts } from "./comment-counts.js";
+import { buildCommentTallies } from "./comment-tallies.js";
 import {
 	ReviewComments,
 	type ReviewCommentsManager,
@@ -39,8 +39,8 @@ export class RepoReview {
 	readonly diffEditor = this.#editorsIn("diff");
 	/** Every badge counts the filtered threads. The review panel holds them all,
 	 *  so a filter never hides one from what ends, copies or lists the review. */
-	readonly counts = $derived.by(() =>
-		buildCommentCounts(
+	readonly tallies = $derived.by(() =>
+		buildCommentTallies(
 			this.comments.threads,
 			this.comments.snapshots,
 			this.view.filter(),

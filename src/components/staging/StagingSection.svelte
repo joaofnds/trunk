@@ -2,11 +2,8 @@
 import type { Snippet } from "svelte";
 import { buildTree } from "../../lib/build-tree.js";
 import type { FileStatus, ReviewSnapshots } from "../../lib/command-replies.js";
-import {
-	fileCountsForOid,
-	fileTalliesForOid,
-} from "../../lib/comment-counts.js";
 import { resolveViewOid } from "../../lib/comment-matching.js";
+import { fileTalliesForOid, type TallyMap } from "../../lib/comment-tallies.js";
 import {
 	type DirectoryExpansion,
 	describeExpansion,
@@ -16,7 +13,6 @@ import { collectDirPaths } from "../../lib/flatten-tree.js";
 import { plural } from "../../lib/plural.js";
 import type { StagingList } from "../../lib/staging-lists.svelte.js";
 import type { StagingMenus } from "../../lib/staging-menus.js";
-import type { ReviewTally } from "../../lib/types.js";
 import Badge from "../../lib/ui/Badge.svelte";
 import FoldChevron from "../../lib/ui/FoldChevron.svelte";
 import Row from "../../lib/ui/Row.svelte";
@@ -44,8 +40,7 @@ interface Props {
 	/** The file whose diff is open, whichever list it is in. */
 	selected: StagingFile | null;
 	menus: StagingMenus;
-	commentCounts: Map<string, number>;
-	commentTallies: Map<string, ReviewTally>;
+	commentTallies: TallyMap;
 	snapshots: ReviewSnapshots;
 	onselect: (path: string, section: StagingSection) => void;
 	onfile: (path: string) => void;
@@ -66,7 +61,6 @@ const {
 	busy,
 	selected,
 	menus,
-	commentCounts,
 	commentTallies,
 	snapshots,
 	onselect,
@@ -157,7 +151,6 @@ export function preserveViewportForBulkChange(expanded: boolean) {
 			ondirectorycontextmenu={(anchor, directory) =>
 				menus.openFolder(section, directory, anchor)}
 			selectedPath={selected?.kind === section ? selected.path : null}
-			commentCounts={fileCountsForOid(commentCounts, oid)}
 			commentTallies={fileTalliesForOid(commentTallies, oid)}
 		/>
 	{/if}

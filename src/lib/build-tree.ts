@@ -1,3 +1,4 @@
+import type { TallyMap } from "./comment-tallies.js";
 import { decodeGitName, filePathText, splitFilePath } from "./file-path.js";
 import { fileKey, pathKey } from "./file-status.js";
 import type { FilteredFile } from "./path-filter.js";
@@ -156,31 +157,11 @@ export function countFiles(nodes: TreeNode[]): number {
 	return count;
 }
 
-/**
- * Sum review-comment counts across all file descendants of a tree node array.
- * Mirrors countFiles, but reads each file's count from a `path → count` map
- * instead of counting 1 per file. Used to roll a collapsed directory's badge
- * up from its descendants.
- */
-export function sumCommentsInSubtree(
-	nodes: TreeNode[],
-	perFileCounts: Map<string, number>,
-): number {
-	let sum = 0;
-	for (const node of nodes) {
-		if (node.type === "file") {
-			sum += perFileCounts.get(node.path) ?? 0;
-		} else {
-			sum += sumCommentsInSubtree(node.children, perFileCounts);
-		}
-	}
-	return sum;
-}
-
-/** Roll up the count by state alongside a collapsed directory's count. */
+/** The tallies of every file under `nodes` summed, for a collapsed directory's
+ *  badge. */
 export function tallyInSubtree(
 	nodes: TreeNode[],
-	perFileTallies: Map<string, ReviewTally>,
+	perFileTallies: TallyMap,
 ): ReviewTally {
 	let tally: ReviewTally = {};
 	for (const node of nodes) {

@@ -1,11 +1,11 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import type { DiffStat, FileDiff, FileStatus } from "../lib/command-replies.js";
+import type { TallyMap } from "../lib/comment-tallies.js";
 import { showFilePathMenu } from "../lib/file-menu.js";
 import { toFileStatusList } from "../lib/file-status.js";
 import { filterShortcut } from "../lib/filter-shortcut.js";
 import { createPathFilter } from "../lib/path-filter.js";
-import type { ReviewTally } from "../lib/types.js";
 import FileViewControls from "./FileViewControls.svelte";
 import ListFilter from "./ListFilter.svelte";
 import TreeFileList from "./TreeFileList.svelte";
@@ -19,7 +19,6 @@ let {
 	ontreeviewtoggle,
 	repoPath,
 	onfilehistory,
-	commentCounts,
 	commentTallies,
 	fill = false,
 	basis,
@@ -33,8 +32,7 @@ let {
 	repoPath: string;
 	/** Presses for the history of a file the list shows. */
 	onfilehistory?: (file: FileStatus) => void;
-	commentCounts?: Map<string, number>;
-	commentTallies?: Map<string, ReviewTally>;
+	commentTallies?: TallyMap;
 	fill?: boolean;
 	/** Says what the files changed against, under the count, where that is
 	 *  not plain, as for a merge. */
@@ -139,7 +137,6 @@ function showContextMenu(
 		onfileclick={onfileselect}
 		selectedPath={selectedFile}
 		onfilecontextmenu={showContextMenu}
-		{commentCounts}
 		{commentTallies}
 	/>
 </div>

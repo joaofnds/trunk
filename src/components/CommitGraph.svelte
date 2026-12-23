@@ -5,6 +5,7 @@ import { ColumnPans } from "../lib/column-pans.svelte.js";
 import { authorShowsName } from "../lib/column-widths.js";
 import type { RebasePreviewTarget } from "../lib/command-arguments.js";
 import type { GraphCommit, GraphResponse } from "../lib/command-replies.js";
+import type { TallyMap } from "../lib/comment-tallies.js";
 import { showCommitMenu, showStashMenu } from "../lib/commit-menu.js";
 import type { SelectModifiers } from "../lib/compare-select.js";
 import type { FormRequest } from "../lib/form-request.js";
@@ -88,8 +89,7 @@ interface Props {
 	/** Whether this graph owns the active tab's center pane. */
 	tabActive: boolean;
 	/** Filtered per-commit badge projection from RepoView. */
-	commentCounts: Map<string, number>;
-	commentTallies: Map<string, ReviewTally>;
+	commentTallies: TallyMap;
 	/** Shared comments store; supplies the commented oids and the active review. */
 	reviewComments?: ReviewCommentsManager;
 	/** Whether BranchSidebar's stored-visibility read for this repo has resolved
@@ -134,7 +134,6 @@ let {
 	onopenrebaseeditor,
 	onopenmessageeditor,
 	tabActive,
-	commentCounts,
 	commentTallies,
 	reviewComments,
 	// Defaults true (load immediately) rather than false: RepoView is the one
@@ -157,10 +156,6 @@ const uncommittedChangesShown = $derived(
 // Per-row comment badge count, from counts already built under the thread
 // filter, so hidden threads count nothing. The WIP row's oid is the literal
 // "__wip__" key the store folds snapshot counts into.
-function commentCountFor(oid: string): number {
-	return commentCounts.get(oid) ?? 0;
-}
-
 function commentTallyFor(oid: string): ReviewTally | null {
 	return commentTallies.get(oid) ?? null;
 }
@@ -678,7 +673,6 @@ $effect(() => {
 						isSearchActive={search.matches.size > 0}
 						inSession={reviewOids.has(commit.oid)}
 						isPendingBase={pendingBase === commit.oid}
-						commentCount={commentCountFor(commit.oid)}
 						commentTally={commentTallyFor(commit.oid)}
 						wipStats={commit.oid === "__wip__" ? wipStats : undefined}
 						onfocusdraftsummary={commit.oid === "__wip__"

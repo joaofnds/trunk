@@ -25,7 +25,6 @@ interface Props {
 	oncontextmenu?: (e: MouseEvent) => void;
 	depth?: number;
 	selected?: boolean;
-	commentCount?: number;
 	commentTally?: ReviewTally | null;
 }
 
@@ -40,7 +39,6 @@ let {
 	oncontextmenu,
 	depth = 0,
 	selected = false,
-	commentCount = 0,
 	commentTally = null,
 }: Props = $props();
 
@@ -116,5 +114,5 @@ function openMenu(e: MouseEvent) {
 	{/if}
 
 	<!-- Review-comment count for this file -->
-	<CommentBadge count={commentCount} tally={commentTally} />
+	<CommentBadge tally={commentTally} />
 </Row>

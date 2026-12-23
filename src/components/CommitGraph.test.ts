@@ -179,7 +179,7 @@ describe("CommitGraph", () => {
 
 		const { container } = openGraph({
 			reviewComments,
-			commentCounts: new Map(),
+			commentTallies: new Map(),
 		});
 		await waitFor(() => {
 			expect(screen.getByText("first commit")).toBeInTheDocument();
@@ -195,10 +195,6 @@ describe("CommitGraph", () => {
 				remoteState: createRemoteState(),
 				tabActive: true,
 				wipCount: 1,
-				commentCounts: new Map([
-					[TEST_COMMITS[0].oid, 2],
-					["__wip__", 1],
-				]),
 				commentTallies: new Map<string, ReviewTally>([
 					[TEST_COMMITS[0].oid, { addressed: 2 }],
 					["__wip__", { stale: 1 }],

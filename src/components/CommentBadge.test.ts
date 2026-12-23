@@ -1,67 +1,44 @@
 import { render, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import type { ReviewTally } from "../lib/types.js";
 import CommentBadge from "./CommentBadge.svelte";
+
+function pillsOf(tally: ReviewTally): Element[] {
+	const { container } = render(CommentBadge, { props: { tally } });
+	return [...container.querySelectorAll(".comment-badge-pill")];
+}
 
 describe("CommentBadge", () => {
 	it("is an image named by its count for assistive tech", () => {
-		render(CommentBadge, { props: { count: 3 } });
+		render(CommentBadge, { props: { tally: { open: 3 } } });
+
 		expect(
 			screen.getByRole("img", { name: "3 review comments" }),
+		).toHaveTextContent("3");
+	});
+
+	it("names a single comment in the singular", () => {
+		render(CommentBadge, { props: { tally: { open: 1 } } });
+
+		expect(
+			screen.getByRole("img", { name: "1 review comment" }),
 		).toBeInTheDocument();
 	});
 
-	it("renders the count when positive", () => {
-		render(CommentBadge, { props: { count: 3 } });
-		expect(screen.getByText("3")).toBeInTheDocument();
-	});
+	it.each([[null], [{}]])("renders nothing for the tally %j", (tally) => {
+		const { container } = render(CommentBadge, { props: { tally } });
 
-	it("draws a message glyph beside the count", () => {
-		render(CommentBadge, { props: { count: 3 } });
-
-		const badge = screen.getByRole("img", { name: "3 review comments" });
-
-		expect(badge.querySelector("svg")).not.toBeNull();
-		expect(badge).toHaveTextContent("3");
-	});
-
-	it("renders nothing when count is zero", () => {
-		const { container } = render(CommentBadge, { props: { count: 0 } });
 		expect(container.textContent).toBe("");
 	});
 
-	it("renders nothing for a negative count", () => {
-		const { container } = render(CommentBadge, { props: { count: -1 } });
-		expect(container.textContent).toBe("");
-	});
+	it("draws in the tone of the state it counts", () => {
+		const [pill] = pillsOf({ done: 2 });
 
-	it("gives a singular accessible name for one comment", () => {
-		render(CommentBadge, { props: { count: 1 } });
-		expect(screen.getByLabelText("1 review comment")).toBeInTheDocument();
-	});
-
-	it("gives a plural accessible name for many comments", () => {
-		render(CommentBadge, { props: { count: 5 } });
-		expect(screen.getByLabelText("5 review comments")).toBeInTheDocument();
-	});
-
-	it("does not infer the population from the dominant tone", () => {
-		const { container } = render(CommentBadge, {
-			props: { count: 2, tone: "done" },
-		});
-
-		const badge = screen.getByLabelText("2 review comments");
-		expect(badge).toBeInTheDocument();
-		expect(container.querySelector(".comment-badge-pill")).toHaveClass(
-			"tone-done",
-		);
+		expect(pill).toHaveClass("tone-done");
 	});
 
 	it("splits the count into a pill per state it holds, most urgent first", () => {
-		const { container } = render(CommentBadge, {
-			props: { count: 3, tally: { addressed: 1, open: 2 } },
-		});
-
-		const pills = [...container.querySelectorAll(".comment-badge-pill")];
+		const pills = pillsOf({ addressed: 1, open: 2 });
 
 		expect(pills.map((pill) => pill.textContent?.trim())).toEqual(["2", "1"]);
 		expect(pills[0]).toHaveClass("tone-open");
@@ -69,9 +46,7 @@ describe("CommentBadge", () => {
 	});
 
 	it("names each state's share when it splits", () => {
-		render(CommentBadge, {
-			props: { count: 3, tally: { open: 2, addressed: 1 } },
-		});
+		render(CommentBadge, { props: { tally: { open: 2, addressed: 1 } } });
 
 		expect(
 			screen.getByRole("img", {
@@ -81,13 +56,11 @@ describe("CommentBadge", () => {
 	});
 
 	it("draws the message glyph once, on the first pill", () => {
-		const { container } = render(CommentBadge, {
-			props: { count: 3, tally: { open: 2, addressed: 1 } },
-		});
+		const pills = pillsOf({ open: 2, addressed: 1 });
 
-		const pills = container.querySelectorAll(".comment-badge-pill");
-
-		expect(pills[0].querySelector("svg")).not.toBeNull();
-		expect(pills[1].querySelector("svg")).toBeNull();
+		expect(pills.map((pill) => pill.querySelector("svg") !== null)).toEqual([
+			true,
+			false,
+		]);
 	});
 });

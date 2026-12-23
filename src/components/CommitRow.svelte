@@ -12,6 +12,7 @@ import { exactDate } from "../lib/exact-date.js";
 import { COLUMN_PADDING_X, TABLE_INSET_X } from "../lib/graph-constants.js";
 import { currentMinute } from "../lib/now.svelte.js";
 import { relativeLabel } from "../lib/relative-time.js";
+import { tallyTotal } from "../lib/review-filter.js";
 import { STATUS_BADGES, WIP_BADGE_ORDER } from "../lib/status-badges.js";
 import { cutTooltip, tooltip } from "../lib/tooltip.js";
 import type { ReviewTally, WipStats } from "../lib/types.js";
@@ -41,7 +42,6 @@ interface Props {
 	isPendingBase?: boolean;
 	/** Review-comment count anchored to this commit (line comments + notes).
 	 *  Parent zeroes it to enforce the toggle/active gate; badge self-hides at 0. */
-	commentCount?: number;
 	commentTally?: ReviewTally | null;
 	/** File-status breakdown for the synthetic WIP row (only set when isWip). */
 	wipStats?: WipStats;
@@ -71,7 +71,6 @@ let {
 	isSearchActive = false,
 	inSession = false,
 	isPendingBase = false,
-	commentCount = 0,
 	commentTally = null,
 	wipStats,
 	onfocusdraftsummary,
@@ -259,7 +258,7 @@ const unfilled = $derived(!selected && !isSearchMatch && !isCurrentMatch);
 				></span
 			>
 		{/if}
-		{#if inSession && commentCount === 0}
+		{#if inSession && tallyTotal(commentTally) === 0}
 			<span
 				class="shrink-0 text-text-muted"
 				role="img"
@@ -269,7 +268,7 @@ const unfilled = $derived(!selected && !isSearchMatch && !isCurrentMatch);
 				<MessageSquare size={12} aria-hidden="true" />
 			</span>
 		{:else}
-			<CommentBadge count={commentCount} tally={commentTally} />
+			<CommentBadge tally={commentTally} />
 		{/if}
 	</div>
 

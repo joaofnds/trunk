@@ -169,10 +169,6 @@ const markdownFile = $derived(
 	selectedPath !== null && isMarkdownPath(selectedPath),
 );
 
-const commentCount = $derived(
-	Object.values(commentTally ?? {}).reduce((sum, n) => sum + n, 0),
-);
-
 const renderedActive = $derived(renderMode === "rendered" && markdownFile);
 
 // Keep the back label until the observer reports a narrow pane.
@@ -250,7 +246,7 @@ const unit = $derived(contentMode === "hunk" ? "hunk" : "change");
 						<FilePathLabel path={selectedPath} oldPath={selectedOldPath} />
 					</span>
 				{/if}
-				<CommentBadge count={commentCount} tally={commentTally} />
+				<CommentBadge tally={commentTally} />
 			</span>
 			{#if position && position.total >= minimumStops}
 				<fieldset

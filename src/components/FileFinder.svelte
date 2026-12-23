@@ -7,9 +7,13 @@
 // itself; picking a row reports the path and the host opens it.
 
 import type { TrackedFile } from "../lib/command-replies.js";
+import type { TallyMap } from "../lib/comment-tallies.js";
 import { createFileFinder, type FinderPurpose } from "../lib/file-finder.js";
-import { tallyBreakdown, tallyEntries } from "../lib/review-filter.js";
-import type { ReviewTally } from "../lib/types.js";
+import {
+	tallyBreakdown,
+	tallyEntries,
+	tallyTotal,
+} from "../lib/review-filter.js";
 import CommentBadge from "./CommentBadge.svelte";
 import FilePathLabel from "./FilePathLabel.svelte";
 import FindPalette from "./FindPalette.svelte";
@@ -19,8 +23,7 @@ interface Props {
 	purpose: FinderPurpose;
 	// How many current-file comments each path already carries, so a user sees
 	// where the discussion already is before opening anything.
-	commentCounts?: Map<string, number>;
-	commentTallies?: Map<string, ReviewTally>;
+	commentTallies?: TallyMap;
 	onselect: (path: string) => void;
 	onclose: () => void;
 }
@@ -28,8 +31,7 @@ interface Props {
 let {
 	files,
 	purpose,
-	commentCounts = new Map<string, number>(),
-	commentTallies = new Map<string, ReviewTally>(),
+	commentTallies = new Map(),
 	onselect,
 	onclose,
 }: Props = $props();
@@ -57,12 +59,11 @@ function rowLabel(file: TrackedFile): string {
 	const parts = [file.path];
 	if (file.changed) parts.push("changed");
 
-	const count = commentCounts.get(file.path) ?? 0;
+	const tally = commentTallies.get(file.path);
+	const count = tallyTotal(tally);
 	if (count > 0) {
 		parts.push(`${count} comment${count === 1 ? "" : "s"}`);
-		const breakdown = tallyBreakdown(
-			tallyEntries(commentTallies.get(file.path)),
-		);
+		const breakdown = tallyBreakdown(tallyEntries(tally));
 		if (breakdown) parts.push(breakdown);
 	}
 
@@ -92,12 +93,9 @@ function rowLabel(file: TrackedFile): string {
 			<span aria-hidden="true" class="dot-slot shrink-0"></span>
 		{/if}
 		<FilePathLabel path={file.path} match={file.match} />
-		{#if (commentCounts.get(file.path) ?? 0) > 0}
+		{#if tallyTotal(commentTallies.get(file.path)) > 0}
 			<span class="ml-auto shrink-0">
-				<CommentBadge
-					count={commentCounts.get(file.path) ?? 0}
-					tally={commentTallies.get(file.path)}
-				/>
+				<CommentBadge tally={commentTallies.get(file.path)} />
 			</span>
 		{/if}
 	{/snippet}

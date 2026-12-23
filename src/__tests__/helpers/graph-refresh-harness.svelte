@@ -52,7 +52,6 @@ let wipCount = $state(untrack(() => (withWip ? 1 : 0)));
 		repoPath="/repo"
 		{remoteState}
 		tabActive={true}
-		commentCounts={new Map()}
 		commentTallies={new Map()}
 		refreshSignal={refreshSignal +
 			(commandTarget === "graph" ? commandGeneration : 0)}

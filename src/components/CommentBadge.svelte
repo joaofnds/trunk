@@ -3,26 +3,24 @@
 // number, in the tone of the threads it counts. A count that holds threads in
 // more than one state splits into a pill per state, most urgent first, so open
 // work and work waiting on the reader read apart. Outlined rather than filled,
-// so it clears AAA on a selected row as well as a resting one. Self-hides at 0
-// so a parent can enforce the filter gate simply by zeroing the count, which
-// keeps children dumb.
+// so it clears AAA on a selected row as well as a resting one. Hides
+// itself when the tally counts nothing, so no parent has to.
 import MessageSquare from "@lucide/svelte/icons/message-square";
-import { tallyBreakdown, tallyEntries } from "../lib/review-filter.js";
-import type { ReviewTally, ReviewTone } from "../lib/types.js";
+import {
+	tallyBreakdown,
+	tallyEntries,
+	tallyTotal,
+} from "../lib/review-filter.js";
+import type { ReviewTally } from "../lib/types.js";
 
 interface Props {
-	count: number;
-	tone?: ReviewTone | null;
-	/** The count by state. Without one the badge is a single pill in `tone`. */
-	tally?: ReviewTally | null;
+	tally: ReviewTally | null | undefined;
 }
 
-let { count, tone = "open", tally = null }: Props = $props();
+let { tally }: Props = $props();
 
-const pills = $derived.by(() => {
-	const entries = tallyEntries(tally);
-	return entries.length > 0 ? entries : [{ tone: tone ?? "open", count }];
-});
+const count = $derived(tallyTotal(tally));
+const pills = $derived(tallyEntries(tally));
 
 const label = $derived.by(() => {
 	const total = `${count} review ${count === 1 ? "comment" : "comments"}`;

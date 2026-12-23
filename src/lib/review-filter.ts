@@ -173,17 +173,22 @@ export function tallyEntries(
 	});
 }
 
+/** How many threads a tally counts, in every tone. */
+export function tallyTotal(tally: ReviewTally | null | undefined): number {
+	return tallyEntries(tally).reduce((total, { count }) => total + count, 0);
+}
+
 /** What one badge says of `threads`: how many it counts, in the most urgent
  *  tone among them. */
 export function badgeFor(
 	threads: Thread[],
 	filter: ReviewFilter,
 ): { readonly count: number; readonly tone: ReviewTone | null } {
-	const entries = tallyEntries(tallyBadgeThreads(threads, filter));
+	const tally = tallyBadgeThreads(threads, filter);
 
 	return {
-		count: entries.reduce((total, { count }) => total + count, 0),
-		tone: entries[0]?.tone ?? null,
+		count: tallyTotal(tally),
+		tone: tallyEntries(tally)[0]?.tone ?? null,
 	};
 }
 

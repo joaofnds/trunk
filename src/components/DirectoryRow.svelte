@@ -2,15 +2,11 @@
 import Minus from "@lucide/svelte/icons/minus";
 import Plus from "@lucide/svelte/icons/plus";
 import type { DirectoryNode } from "../lib/build-tree.js";
-import {
-	countFiles,
-	sumCommentsInSubtree,
-	tallyInSubtree,
-} from "../lib/build-tree.js";
+import { countFiles, tallyInSubtree } from "../lib/build-tree.js";
 import { treeIndent } from "../lib/chrome-heights.js";
+import type { TallyMap } from "../lib/comment-tallies.js";
 import { displayPath } from "../lib/file-status.js";
 import { singleClick } from "../lib/single-click.js";
-import type { ReviewTally } from "../lib/types.js";
 import FoldChevron from "../lib/ui/FoldChevron.svelte";
 import Row from "../lib/ui/Row.svelte";
 import RowAction from "../lib/ui/RowAction.svelte";
@@ -27,8 +23,7 @@ interface Props {
 	actionLabel?: string;
 	onaction?: () => void;
 	oncontextmenu?: (e: MouseEvent) => void;
-	commentCounts?: Map<string, number>;
-	commentTallies?: Map<string, ReviewTally>;
+	commentTallies?: TallyMap;
 	isLoading?: boolean;
 }
 
@@ -42,7 +37,6 @@ let {
 	actionLabel = "",
 	onaction,
 	oncontextmenu,
-	commentCounts,
 	commentTallies,
 	isLoading = false,
 }: Props = $props();
@@ -51,9 +45,6 @@ let fileCount = $derived(countFiles(node.children));
 
 // Collapsed-only rollup: an expanded directory's comments already show on its
 // visible descendant rows, so showing a sum too would double-read.
-let commentCount = $derived(
-	commentCounts ? sumCommentsInSubtree(node.children, commentCounts) : 0,
-);
 let commentTally = $derived(
 	commentTallies ? tallyInSubtree(node.children, commentTallies) : null,
 );
@@ -128,6 +119,6 @@ function openMenu(e: MouseEvent) {
 	>
 	<span class="flex-1"></span>
 	{#if !expanded}
-		<CommentBadge count={commentCount} tally={commentTally} />
+		<CommentBadge tally={commentTally} />
 	{/if}
 </Row>

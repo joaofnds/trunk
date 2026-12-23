@@ -122,8 +122,7 @@ const detailContext: CommitDetailContext = $derived({
 	repoPath,
 	reviewComments: review.comments,
 	reviewFilter: workspace.reviewFilter,
-	commentCounts: review.counts.byFile,
-	commentTallies: review.counts.tallyByFile,
+	commentTallies: review.tallies.byFile,
 	activeReviewId: review.comments.activeReviewId,
 	editorSessionForThread: review.commitNoteEditor,
 	editorDraftFor: review.draftEditor,
@@ -274,8 +273,7 @@ function writeMessage(text: string, title: string): Promise<string | null> {
 	{@const { purpose, files } = workspace.finder.shown}
 	<FileFinder
 		{files}
-		commentCounts={review.counts.byCurrentFile}
-		commentTallies={review.counts.tallyByCurrentFile}
+		commentTallies={review.tallies.byCurrentFile}
 		{purpose}
 		onselect={(path) => workspace.openFoundFile(path, purpose)}
 		onclose={() => workspace.finder.close()}

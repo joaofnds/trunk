@@ -4,7 +4,6 @@ import type ReviewPanel from "../../components/ReviewPanel.svelte";
 import { ReviewEditorStore } from "../../lib/review-editors.svelte.js";
 import { ALL_THREADS } from "../../lib/review-filter.js";
 import { createReviewSession } from "../../lib/review-session.svelte.js";
-import type { ReviewTally } from "../../lib/types.js";
 
 /** A diff leaf that takes a new comment and shows every thread. */
 export const commentingLeaf = {
@@ -18,8 +17,7 @@ export const commentingDiff = commentingLeaf;
 /** A count surface with no thread counted on any commit or file. */
 export function noReviewCounts() {
 	return {
-		commentCounts: new Map<string, number>(),
-		commentTallies: new Map<string, ReviewTally>(),
+		commentTallies: new Map(),
 	};
 }
 

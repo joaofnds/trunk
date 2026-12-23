@@ -28,7 +28,6 @@ const LARGE_LIST = Array.from({ length: 2000 }, (_, index) => ({
 function open(
 	props: Partial<{
 		files: TrackedFile[];
-		commentCounts: Map<string, number>;
 		commentTallies: Map<string, ReviewTally>;
 		purpose: FinderPurpose;
 	}> = {},
@@ -90,7 +89,7 @@ describe("FileFinder", () => {
 	});
 
 	it("names the comment count as an image for assistive tech", () => {
-		open({ commentCounts: new Map([["src/alpha.ts", 2]]) });
+		open({ commentTallies: new Map([["src/alpha.ts", { open: 2 }]]) });
 
 		expect(
 			screen.getByRole("img", { name: "2 review comments" }),
@@ -99,7 +98,6 @@ describe("FileFinder", () => {
 
 	it("names the visible thread states on a file with mixed comments", () => {
 		open({
-			commentCounts: new Map([["src/alpha.ts", 3]]),
 			commentTallies: new Map([["src/alpha.ts", { open: 2, addressed: 1 }]]),
 		});
 
@@ -114,7 +112,7 @@ describe("FileFinder", () => {
 	});
 
 	it("shows no count on a file nothing is pinned to", () => {
-		open({ commentCounts: new Map([["src/alpha.ts", 2]]) });
+		open({ commentTallies: new Map([["src/alpha.ts", { open: 2 }]]) });
 
 		const beta = screen.getByRole("option", { name: "src/beta.ts, changed" });
 

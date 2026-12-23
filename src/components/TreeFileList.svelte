@@ -2,6 +2,7 @@
 import { tick } from "svelte";
 import type { DirectoryNode } from "../lib/build-tree.js";
 import type { FileStatus } from "../lib/command-replies.js";
+import type { TallyMap } from "../lib/comment-tallies.js";
 import { FileListCursor } from "../lib/file-list-cursor.svelte.js";
 import { FileListRows } from "../lib/file-list-rows.svelte.js";
 import { FileListWindow } from "../lib/file-list-window.svelte.js";
@@ -11,7 +12,6 @@ import {
 } from "../lib/file-tree-expansion.svelte.js";
 import type { FlatRow } from "../lib/flatten-tree.js";
 import type { FilteredFile } from "../lib/path-filter.js";
-import type { ReviewTally } from "../lib/types.js";
 import DirectoryRow from "./DirectoryRow.svelte";
 import FileRow from "./FileRow.svelte";
 
@@ -37,8 +37,7 @@ interface Props {
 	selectedPath?: string | null;
 	/** path → review-comment count for this list's OID. Empty (default) hides
 	 *  all badges, which is how the toggle/active gate reaches the rows. */
-	commentCounts?: Map<string, number>;
-	commentTallies?: Map<string, ReviewTally>;
+	commentTallies?: TallyMap;
 }
 
 let {
@@ -54,7 +53,6 @@ let {
 	ondirectoryaction,
 	ondirectorycontextmenu,
 	selectedPath = null,
-	commentCounts,
 	commentTallies,
 }: Props = $props();
 
@@ -228,7 +226,6 @@ function openMenu(e: KeyboardEvent, row: FlatRow) {
 				oncontextmenu={ondirectorycontextmenu
 					? () => ondirectorycontextmenu(undefined, row.node.path)
 					: undefined}
-				{commentCounts}
 				{commentTallies}
 				isLoading={rows.holdsBusyFile(row.node)}
 			/>
@@ -249,7 +246,6 @@ function openMenu(e: KeyboardEvent, row: FlatRow) {
 					: undefined}
 				depth={treeMode ? row.depth : 0}
 				selected={isMarked(i, row)}
-				commentCount={commentCounts?.get(row.node.path) ?? 0}
 				commentTally={commentTallies?.get(row.node.path) ?? null}
 			/>
 		{/if}

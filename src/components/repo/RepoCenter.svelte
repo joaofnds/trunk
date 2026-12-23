@@ -134,8 +134,7 @@ const { center, dirtyCounts, navigation, review, reviewJumps, signals } =
 				onopenrebaseeditor={(target) => workspace.rebase.open(target)}
 				{onopenmessageeditor}
 				tabActive={tabActive && !center.coversGraph}
-				commentCounts={review.counts.byCommit}
-				commentTallies={review.counts.tallyByCommit}
+				commentTallies={review.tallies.byCommit}
 				reviewComments={review.comments}
 				compareOids={navigation.compared}
 				visibilityResolved={workspace.hiddenRefsKnown}
