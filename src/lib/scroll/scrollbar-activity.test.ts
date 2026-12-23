@@ -1,35 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import type { ScrollAxisExtent } from "./scroll-axis.js";
-import { announcePan, type Pan } from "./scroll-pan.js";
+import { FakePan } from "../../__tests__/helpers/fake-pan.js";
+import { announcePan } from "./scroll-pan.js";
 import { trackScrollActivity } from "./scrollbar-activity.js";
 import { THUMB_CLASS } from "./scrollbar-thumb.js";
 
 const WITHIN_LINGER_MS = 800;
 const PAST_LINGER_MS = 2000;
-
-// An offset a component keeps itself across a band of its pane, a column of
-// the table the pane scrolls. The engine never scrolls it, so no scroll event
-// reports it.
-class FakePan implements Pan {
-	offset = 0;
-
-	private readonly band = { start: 50, length: 100, range: 300 };
-
-	extent(pane: HTMLElement): ScrollAxisExtent {
-		return {
-			trackStart: this.band.start - pane.scrollLeft,
-			trackLength: this.band.length,
-			offset: this.offset,
-			scrollLength: this.band.length + this.band.range,
-			clientLength: this.band.length,
-		};
-	}
-
-	scrollTo(offset: number) {
-		this.offset = offset;
-	}
-}
 
 function makeScroller({
 	scrollHeight = 1000,

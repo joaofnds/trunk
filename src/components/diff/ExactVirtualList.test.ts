@@ -1,6 +1,7 @@
 import { render } from "@testing-library/svelte";
 import { createRawSnippet, tick } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { FakeLayoutResizeObserver } from "../../__tests__/helpers/fake-layout-resize-observer.js";
 import {
 	restoreLayout,
 	setLayout,
@@ -13,58 +14,9 @@ const VIEWPORT_HEIGHT = 200;
 
 afterEach(() => {
 	restoreLayout();
-	FakeResizeObserver.reset();
+	FakeLayoutResizeObserver.reset();
 	vi.unstubAllGlobals();
 });
-
-class FakeResizeObserver implements ResizeObserver {
-	static readonly #live = new Set<FakeResizeObserver>();
-	readonly #observed = new Set<Element>();
-	readonly #callback: ResizeObserverCallback;
-
-	constructor(callback: ResizeObserverCallback) {
-		this.#callback = callback;
-	}
-
-	observe(target: Element): void {
-		this.#observed.add(target);
-		FakeResizeObserver.#live.add(this);
-	}
-
-	unobserve(target: Element): void {
-		this.#observed.delete(target);
-	}
-
-	disconnect(): void {
-		this.#observed.clear();
-		FakeResizeObserver.#live.delete(this);
-	}
-
-	static resize(target: Element): void {
-		const contentRect = target.getBoundingClientRect();
-		const box = {
-			blockSize: contentRect.height,
-			inlineSize: contentRect.width,
-		};
-		const entry: ResizeObserverEntry = {
-			target,
-			contentRect,
-			borderBoxSize: [box],
-			contentBoxSize: [box],
-			devicePixelContentBoxSize: [box],
-		};
-
-		for (const observer of FakeResizeObserver.#live) {
-			if (!observer.#observed.has(target)) continue;
-
-			observer.#callback([entry], observer);
-		}
-	}
-
-	static reset(): void {
-		for (const observer of FakeResizeObserver.#live) observer.disconnect();
-	}
-}
 
 const renderItem = createRawSnippet<[unknown, number]>((_, index) => ({
 	render: () => `<div class="row" data-index="${index()}"></div>`,
@@ -108,7 +60,7 @@ function rowsTop(container: Element): string | undefined {
 
 describe("ExactVirtualList", () => {
 	it("allocates scroll space from the live height of a row outside the code window", async () => {
-		vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+		vi.stubGlobal("ResizeObserver", FakeLayoutResizeObserver);
 		const heights: (number | string)[] = Array.from(
 			{ length: 500 },
 			() => ROW_HEIGHT,
@@ -124,7 +76,7 @@ describe("ExactVirtualList", () => {
 
 		expect(row.inert).toBe(true);
 		setLayout(row, { height: 500.5 });
-		FakeResizeObserver.resize(row);
+		FakeLayoutResizeObserver.resize(row);
 		await tick();
 
 		expect(content()).toBe("9482.5px");
@@ -269,7 +221,7 @@ describe("ExactVirtualList", () => {
 		])(
 			"updates the row window and surface height as it $direction",
 			async ({ height, firstIndex, count, top }) => {
-				vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+				vi.stubGlobal("ResizeObserver", FakeLayoutResizeObserver);
 				const { container } = mountList(5000);
 				const viewport = viewportOf(container);
 				viewport.scrollTop = 800;
@@ -277,7 +229,7 @@ describe("ExactVirtualList", () => {
 				await tick();
 
 				setLayout(viewport, { height });
-				FakeResizeObserver.resize(viewport);
+				FakeLayoutResizeObserver.resize(viewport);
 				await tick();
 
 				expect(rowIndices(container)).toEqual(

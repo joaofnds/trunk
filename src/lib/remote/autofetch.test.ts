@@ -1,38 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
+import { HeldFetches } from "../../__tests__/helpers/held-fetches.js";
+import { ObservedScheduler } from "../../__tests__/helpers/observed-scheduler.js";
 import { AutofetchScheduler } from "./autofetch.js";
-
-class ObservedScheduler extends FakeScheduler {
-	private timerObservers: Array<() => void> = [];
-
-	whenArmed(): Promise<void> {
-		return new Promise((resolve) => this.timerObservers.push(resolve));
-	}
-
-	override setTimeout(callback: () => void, delayMs: number): number {
-		const handle = super.setTimeout(callback, delayMs);
-		for (const observer of this.timerObservers.splice(0)) observer();
-		return handle;
-	}
-}
-
-class Fetches {
-	readonly started: string[] = [];
-	private completions: Array<() => void> = [];
-
-	fetch = (path: string): Promise<void> => {
-		this.started.push(path);
-		return new Promise<void>((resolve) => this.completions.push(resolve));
-	};
-
-	async finish(clock: ObservedScheduler): Promise<void> {
-		const complete = this.completions.shift();
-		if (!complete) throw new Error("no fetch is awaiting completion");
-		const armed = clock.whenArmed();
-		complete();
-		await armed;
-	}
-}
 
 describe("AutofetchScheduler", () => {
 	it.each([
@@ -52,7 +21,7 @@ describe("AutofetchScheduler", () => {
 		"staggers distinct deadlines when the interval loads $timing",
 		async ({ initialInterval, loadAfterMs, initialTimers }) => {
 			const clock = new ObservedScheduler();
-			const fetches = new Fetches();
+			const fetches = new HeldFetches();
 			const task = new AutofetchScheduler(clock, fetches.fetch);
 			const repositories = {
 				paths: ["a", "b", "c", "d", "e"],
@@ -84,7 +53,7 @@ describe("AutofetchScheduler", () => {
 
 	it("admits one fetch while several deadlines accumulate", async () => {
 		const clock = new ObservedScheduler();
-		const fetches = new Fetches();
+		const fetches = new HeldFetches();
 		const task = new AutofetchScheduler(clock, fetches.fetch);
 		task.setInterval(60_000);
 		task.update({
@@ -112,7 +81,7 @@ describe("AutofetchScheduler", () => {
 
 	it("prefers a newer due active tab but admits the oldest within one interval", async () => {
 		const clock = new ObservedScheduler();
-		const fetches = new Fetches();
+		const fetches = new HeldFetches();
 		const task = new AutofetchScheduler(clock, fetches.fetch);
 		const repositories = {
 			paths: ["a", "b", "c"],
@@ -143,7 +112,7 @@ describe("AutofetchScheduler", () => {
 
 	it("resumes overdue tabs once and schedules from completion", async () => {
 		const clock = new ObservedScheduler();
-		const fetches = new Fetches();
+		const fetches = new HeldFetches();
 		const task = new AutofetchScheduler(clock, fetches.fetch);
 		const repositories = {
 			paths: ["a", "b"],
@@ -172,7 +141,7 @@ describe("AutofetchScheduler", () => {
 
 	it("manual work disarms automatic checks until it finishes", () => {
 		const clock = new ObservedScheduler();
-		const fetches = new Fetches();
+		const fetches = new HeldFetches();
 		const task = new AutofetchScheduler(clock, fetches.fetch);
 		const repositories = {
 			paths: ["a"],
@@ -196,7 +165,7 @@ describe("AutofetchScheduler", () => {
 
 	it("a completion from a closed tab cannot postpone its reopened session", async () => {
 		const clock = new ObservedScheduler();
-		const fetches = new Fetches();
+		const fetches = new HeldFetches();
 		const task = new AutofetchScheduler(clock, fetches.fetch);
 		const repositories = {
 			paths: ["a"],
@@ -220,7 +189,7 @@ describe("AutofetchScheduler", () => {
 
 	it("live disable and focus loss remove the pending deadline", () => {
 		const clock = new ObservedScheduler();
-		const fetches = new Fetches();
+		const fetches = new HeldFetches();
 		const task = new AutofetchScheduler(clock, fetches.fetch);
 		const repositories = {
 			paths: ["a"],

@@ -1,92 +1,27 @@
 import { setImmediate } from "node:timers/promises";
-import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	KNOWN_COMMIT,
+	LinkedComment,
+} from "../../__tests__/helpers/linked-comment.svelte.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { linkCommitReferences } from "./review-commit-links.svelte.js";
 
-const COMMIT = "abc1234def5678abc1234def5678abc1234def56";
-
-/** The commits a repository holds, which a fetch can add to. */
-class KnownCommits {
-	#oids = $state.raw<readonly string[]>([COMMIT]);
-	readonly visited: string[] = [];
-
-	async resolve(hashes: readonly string[]): Promise<Record<string, string>> {
-		const oids = this.#oids;
-		return Object.fromEntries(
-			hashes.flatMap((hash) =>
-				oids.filter((oid) => oid.startsWith(hash)).map((oid) => [hash, oid]),
-			),
-		);
-	}
-
-	navigate(oid: string): void {
-		this.visited.push(oid);
-	}
-
-	become(...oids: readonly string[]): void {
-		this.#oids = oids;
-	}
-}
-
-class Comment {
-	readonly node = document.createElement("div");
-	readonly commits = new KnownCommits();
-	#detach: (() => void) | undefined;
-
-	constructor(html: string, fullHash?: string) {
-		this.node.innerHTML = html;
-		document.body.append(this.node);
-		const stop = $effect.root(() => {
-			this.#detach =
-				linkCommitReferences(this.commits, html, fullHash)?.(this.node) ??
-				undefined;
-		});
-		onTestFinished(() => {
-			stop();
-			this.node.remove();
-		});
-	}
-
-	get links(): HTMLAnchorElement[] {
-		return [
-			...this.node.querySelectorAll<HTMLAnchorElement>("a.review-commit-link"),
-		];
-	}
-
-	get linkedTexts(): (string | null)[] {
-		return this.links.map((link) => link.textContent);
-	}
-
-	/** Sends the first link an event, and says whether the page's own handling
-	 *  of it went ahead. */
-	press(type: string): boolean {
-		return this.links[0].dispatchEvent(
-			new MouseEvent(type, { bubbles: true, cancelable: true }),
-		);
-	}
-
-	detach(): void {
-		this.#detach?.();
-	}
-}
-
-async function shownComment(html: string, fullHash?: string): Promise<Comment> {
-	const comment = new Comment(html, fullHash);
-	await setImmediate();
-	return comment;
-}
-
 describe(linkCommitReferences, () => {
 	it("links the hash of a commit the repository holds", async () => {
-		const comment = await shownComment("<p>Broken since abc1234, I think</p>");
+		const comment = await LinkedComment.shown(
+			"<p>Broken since abc1234, I think</p>",
+		);
 
 		expect(comment.linkedTexts).toEqual(["abc1234"]);
-		expect(comment.links[0].href).toContain(`#commit-${COMMIT}`);
+		expect(comment.links[0].href).toContain(`#commit-${KNOWN_COMMIT}`);
 		expect(comment.node).toHaveTextContent("Broken since abc1234, I think");
 	});
 
 	it("links every hash in a line and leaves the unknown ones as text", async () => {
-		const comment = await shownComment("ABC1234, then beef, then abc1234d.");
+		const comment = await LinkedComment.shown(
+			"ABC1234, then beef, then abc1234d.",
+		);
 
 		expect(comment.linkedTexts).toEqual(["ABC1234", "abc1234d"]);
 		expect(comment.node).toHaveTextContent(
@@ -95,34 +30,34 @@ describe(linkCommitReferences, () => {
 	});
 
 	it("leaves a hash inside a longer word alone", async () => {
-		const comment = await shownComment("xabc1234 abc1234_old");
+		const comment = await LinkedComment.shown("xabc1234 abc1234_old");
 
 		expect(comment.links).toEqual([]);
 	});
 
 	it("leaves a hash inside another link alone", async () => {
-		const comment = await shownComment('<a href="#x">abc1234</a>');
+		const comment = await LinkedComment.shown('<a href="#x">abc1234</a>');
 
 		expect(comment.links).toEqual([]);
 	});
 
 	it("resolves a shortened hash by the full one it stands for", async () => {
-		const comment = await shownComment("abc1234", COMMIT);
+		const comment = await LinkedComment.shown("abc1234", KNOWN_COMMIT);
 
-		expect(comment.links[0].title).toContain(COMMIT);
+		expect(comment.links[0].title).toContain(KNOWN_COMMIT);
 	});
 
 	it("goes to the commit when its link is clicked", async () => {
-		const comment = await shownComment("see abc1234");
+		const comment = await LinkedComment.shown("see abc1234");
 
 		const followed = comment.press("click");
 
 		expect(followed).toBe(false);
-		expect(comment.commits.visited).toEqual([COMMIT]);
+		expect(comment.commits.visited).toEqual([KNOWN_COMMIT]);
 	});
 
 	it("goes nowhere on a middle click, which would open another window", async () => {
-		const comment = await shownComment("see abc1234");
+		const comment = await LinkedComment.shown("see abc1234");
 
 		const followed = comment.press("auxclick");
 
@@ -131,7 +66,7 @@ describe(linkCommitReferences, () => {
 	});
 
 	it("puts the text back once the comment is taken down", async () => {
-		const comment = await shownComment("see abc1234 again");
+		const comment = await LinkedComment.shown("see abc1234 again");
 
 		comment.detach();
 
@@ -142,7 +77,7 @@ describe(linkCommitReferences, () => {
 
 	describe("when the repository changes", () => {
 		it("links a hash whose commit a fetch brought", async () => {
-			const comment = await shownComment("see feed123");
+			const comment = await LinkedComment.shown("see feed123");
 
 			comment.commits.become("feed1234567");
 			await setImmediate();
@@ -151,7 +86,7 @@ describe(linkCommitReferences, () => {
 		});
 
 		it("unlinks a hash whose commit is gone", async () => {
-			const comment = await shownComment("see abc1234 again");
+			const comment = await LinkedComment.shown("see abc1234 again");
 
 			comment.commits.become();
 			await setImmediate();
@@ -161,10 +96,10 @@ describe(linkCommitReferences, () => {
 		});
 
 		it("keeps a link that still leads to the same commit, with the focus on it", async () => {
-			const comment = await shownComment("see abc1234");
+			const comment = await LinkedComment.shown("see abc1234");
 			comment.links[0].focus();
 
-			comment.commits.become(COMMIT, "feed1234567");
+			comment.commits.become(KNOWN_COMMIT, "feed1234567");
 			await setImmediate();
 
 			expect(document.activeElement).toBe(comment.links[0]);
@@ -173,7 +108,7 @@ describe(linkCommitReferences, () => {
 
 	describe("while the reader selects the comment's text", () => {
 		it("links nothing until the selection ends", async () => {
-			const comment = new Comment("see abc1234");
+			const comment = new LinkedComment("see abc1234");
 			document.getSelection()?.selectAllChildren(document.body);
 			await setImmediate();
 			const whileSelected = comment.linkedTexts;
@@ -193,12 +128,12 @@ describe(linkCommitReferences, () => {
 		});
 
 		it("offers to copy the commit's whole hash", async () => {
-			const comment = await shownComment("see abc1234");
+			const comment = await LinkedComment.shown("see abc1234");
 
 			comment.press("contextmenu");
 			await vi.waitFor(() => host.contextMenu.choose("Copy SHA"));
 
-			await vi.waitFor(() => expect(host.clipboard.text).toBe(COMMIT));
+			await vi.waitFor(() => expect(host.clipboard.text).toBe(KNOWN_COMMIT));
 		});
 	});
 });

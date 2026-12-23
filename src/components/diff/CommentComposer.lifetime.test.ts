@@ -7,16 +7,14 @@ import {
 } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import {
-	type HostChannel,
-	TauriInternals,
-} from "../../../tests/app/harness/internals.js";
+import { TauriInternals } from "../../../tests/app/harness/internals.js";
 import {
 	added,
 	changedFile,
 	hunkWith,
 } from "../../__tests__/helpers/changed-file.js";
 import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
+import { DraftHost } from "../../__tests__/helpers/draft-host.js";
 import {
 	restoreLayout,
 	stubLayout,
@@ -26,11 +24,9 @@ import { commentingDiff } from "../../__tests__/helpers/review-props.js";
 import type {
 	Anchor,
 	CommitDetail,
-	Draft,
 	FileDiff,
 } from "../../lib/command-replies.js";
 import { pathKey } from "../../lib/files/file-status.js";
-import type { CommandName } from "../../lib/invoke.js";
 import { ReviewComposerSession } from "../../lib/review/review-composer.svelte.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
 import CommentComposer from "./CommentComposer.svelte";
@@ -43,65 +39,6 @@ const anchor: Anchor = {
 	start_line: 1,
 	end_line: 1,
 };
-
-class DraftHost implements HostChannel {
-	draft: Draft | null = null;
-	readonly threads: Record<string, unknown>[] = [];
-	private held = new Map<string, Promise<void>>();
-	readonly entered = new Set<string>();
-
-	hold(command: CommandName): () => void {
-		let release = () => {};
-		this.held.set(
-			command,
-			new Promise<void>((resolve) => {
-				release = resolve;
-			}),
-		);
-		return () => {
-			this.held.delete(command);
-			release();
-		};
-	}
-
-	onEvent(): void {}
-
-	async invoke<T>(
-		command: CommandName,
-		args: Record<string, unknown> = {},
-	): Promise<T> {
-		this.entered.add(command);
-		const snapshot = this.draft;
-		const held = this.held.get(command);
-		this.held.delete(command);
-		await held;
-		let result: unknown = null;
-		switch (command) {
-			case "prefs_get":
-				break;
-			case "get_draft":
-				result = snapshot;
-				break;
-			case "save_draft":
-				this.draft = {
-					text: String(args.text),
-					anchor: args.anchor as Anchor,
-					whole_file: args.wholeFile === true,
-				};
-				break;
-			case "delete_draft":
-				this.draft = null;
-				break;
-			case "add_thread":
-				this.threads.push(args);
-				this.draft = null;
-				break;
-			default:
-				throw new Error(`Unsupported command: ${command}`);
-		}
-		return result as T;
-	}
-}
 
 describe("composer operation lifetime", () => {
 	let host: DraftHost;

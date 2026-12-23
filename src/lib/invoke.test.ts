@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { FakePerfSink } from "../__tests__/helpers/fake-perf-sink.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { type CommandName, safeInvoke } from "./invoke.js";
-import { disablePerf, enablePerf, flushPerf, type PerfSink } from "./perf.js";
+import { disablePerf, enablePerf, flushPerf } from "./perf.js";
 
 let host: RepositoryReadHost;
 beforeEach(() => {
@@ -88,23 +89,11 @@ describe("safeInvoke", () => {
 	});
 });
 
-class FakeSink implements PerfSink {
-	readonly lines: string[] = [];
-
-	async write(lines: string[]): Promise<void> {
-		this.lines.push(...lines);
-	}
-
-	names(): string[] {
-		return this.lines.map((line) => JSON.parse(line).name);
-	}
-}
-
 describe("safeInvoke instrumentation", () => {
 	afterEach(disablePerf);
 
 	it("times every command under its own name, with no edit at the call site", async () => {
-		const sink = new FakeSink();
+		const sink = new FakePerfSink();
 		enablePerf({ sink, frames: false });
 		host.accepts("commit_stat");
 
@@ -115,7 +104,7 @@ describe("safeInvoke instrumentation", () => {
 	});
 
 	it("times a command that failed, so a slow error is not invisible", async () => {
-		const sink = new FakeSink();
+		const sink = new FakePerfSink();
 		enablePerf({ sink, frames: false });
 		refuse("commit_stat", "boom");
 
@@ -128,12 +117,12 @@ describe("safeInvoke instrumentation", () => {
 	});
 
 	it("records nothing while instrumentation is off", async () => {
-		const sink = new FakeSink();
+		const sink = new FakePerfSink();
 		host.accepts("commit_stat");
 
 		await safeInvoke("commit_stat", { path: "/repo", oid: "abc" });
 		await flushPerf();
 
-		expect(sink.lines.length).toBe(0);
+		expect(sink.batches.length).toBe(0);
 	});
 });

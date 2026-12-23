@@ -1,42 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { FakeUpdateHost } from "../../__tests__/helpers/fake-update-host.js";
 import {
 	type UpdateParticipant,
 	UpdatePreparation,
 } from "./updates-lifecycle.js";
-
-function deferred() {
-	let resolve = () => {};
-	const promise = new Promise<void>((done) => {
-		resolve = done;
-	});
-	return { promise, resolve };
-}
-
-class Host {
-	calls: string[] = [];
-	frozen = false;
-	async prepare(version: string) {
-		this.calls.push(`prepare:${version}`);
-		return "permit";
-	}
-	async drained(token: string) {
-		this.calls.push(`drained:${token}`);
-	}
-	async install(version: string, token: string) {
-		this.calls.push(`install:${version}:${token}`);
-	}
-	async abort(token: string) {
-		this.calls.push(`abort:${token}`);
-	}
-	freeze(value: boolean) {
-		this.frozen = value;
-	}
-	async settle() {}
-	cancellable = false;
-	waiting(value: boolean) {
-		this.cancellable = value;
-	}
-}
 
 function participant(
 	flush: (token: string) => Promise<void>,
@@ -49,7 +16,7 @@ function participant(
 
 describe("update preparation", () => {
 	it("flushes the captured drafts with the permit before installing the accepted version", async () => {
-		const host = new Host();
+		const host = new FakeUpdateHost();
 		const preparation = new UpdatePreparation(host);
 		preparation.register(
 			participant(async (token) => {
@@ -69,8 +36,8 @@ describe("update preparation", () => {
 	});
 
 	it("ends a restart cancelled while earlier work runs without preparing it", async () => {
-		const host = new Host();
-		const work = deferred();
+		const host = new FakeUpdateHost();
+		const work = Promise.withResolvers<void>();
 		host.settle = () => work.promise;
 		const preparation = new UpdatePreparation(host);
 
@@ -83,8 +50,8 @@ describe("update preparation", () => {
 	});
 
 	it("offers to cancel while earlier work runs", async () => {
-		const host = new Host();
-		const work = deferred();
+		const host = new FakeUpdateHost();
+		const work = Promise.withResolvers<void>();
 		host.settle = () => work.promise;
 		const preparation = new UpdatePreparation(host);
 
@@ -98,9 +65,9 @@ describe("update preparation", () => {
 	});
 
 	it("flushes no draft until the backend's earlier work has settled", async () => {
-		const host = new Host();
-		const drained = deferred();
-		const entered = deferred();
+		const host = new FakeUpdateHost();
+		const drained = Promise.withResolvers<void>();
+		const entered = Promise.withResolvers<void>();
 		host.drained = async (token) => {
 			host.calls.push(`drained:${token}`);
 			entered.resolve();
@@ -129,9 +96,9 @@ describe("update preparation", () => {
 	});
 
 	it("ends a restart cancelled while the backend drains without saving a draft", async () => {
-		const host = new Host();
-		const drained = deferred();
-		const entered = deferred();
+		const host = new FakeUpdateHost();
+		const drained = Promise.withResolvers<void>();
+		const entered = Promise.withResolvers<void>();
 		host.drained = async (token) => {
 			host.calls.push(`drained:${token}`);
 			entered.resolve();
@@ -162,7 +129,7 @@ describe("update preparation", () => {
 	});
 
 	it("reopens Trunk when the backend drain fails", async () => {
-		const host = new Host();
+		const host = new FakeUpdateHost();
 		host.drained = async () => {
 			throw new Error("exiting");
 		};
@@ -175,7 +142,7 @@ describe("update preparation", () => {
 	});
 
 	it("refuses a blocked editor at the click, before waiting on earlier work", async () => {
-		const host = new Host();
+		const host = new FakeUpdateHost();
 		host.settle = async () => {
 			host.calls.push("settle");
 		};
@@ -196,7 +163,7 @@ describe("update preparation", () => {
 	});
 
 	it("defers before closing backend admission when an editor cannot be recovered", async () => {
-		const host = new Host();
+		const host = new FakeUpdateHost();
 		const preparation = new UpdatePreparation(host);
 		preparation.register({
 			capture: () => ({
@@ -215,10 +182,10 @@ describe("update preparation", () => {
 	});
 
 	it("awaits every flush before aborting after a failed save", async () => {
-		const host = new Host();
+		const host = new FakeUpdateHost();
 		const preparation = new UpdatePreparation(host);
-		const held = deferred();
-		const entered = deferred();
+		const held = Promise.withResolvers<void>();
+		const entered = Promise.withResolvers<void>();
 		preparation.register(
 			participant(async () => {
 				throw new Error("disk full");
@@ -250,7 +217,7 @@ describe("update preparation", () => {
 	});
 
 	it("aborts when a draft changes during its acknowledged flush", async () => {
-		const host = new Host();
+		const host = new FakeUpdateHost();
 		const preparation = new UpdatePreparation(host);
 		let generation = "1";
 		preparation.register(
@@ -287,12 +254,12 @@ describe("update recovery admission", () => {
 	])(
 		"reports retained snapshots when cleanup $outcome while leaving controls usable",
 		async ({ discard }) => {
-			const host = new Host();
+			const host = new FakeUpdateHost();
 			const preparation = new UpdatePreparation(host);
 			const original = new Error("save refused");
 			const cleanup = new Error("snapshot disk unavailable");
-			const entered = deferred();
-			const held = deferred();
+			const entered = Promise.withResolvers<void>();
+			const held = Promise.withResolvers<void>();
 			preparation.register({
 				capture: () => ({
 					generation: "1",
@@ -331,7 +298,7 @@ describe("update recovery admission", () => {
 		},
 	);
 	it("keeps controls frozen when the backend cannot reopen admission", async () => {
-		const host = new Host();
+		const host = new FakeUpdateHost();
 		host.install = async () => {
 			throw new Error("replacement failed");
 		};
@@ -348,9 +315,9 @@ describe("update recovery admission", () => {
 	});
 
 	it("aborts once and stays frozen when a cancelled restart cannot reopen admission", async () => {
-		const host = new Host();
-		const drained = deferred();
-		const entered = deferred();
+		const host = new FakeUpdateHost();
+		const drained = Promise.withResolvers<void>();
+		const entered = Promise.withResolvers<void>();
 		host.drained = async () => {
 			entered.resolve();
 			await drained.promise;
@@ -371,7 +338,7 @@ describe("update recovery admission", () => {
 	});
 
 	it("keeps existing recovery snapshots when a blocker stops preparation", async () => {
-		const host = new Host();
+		const host = new FakeUpdateHost();
 		const preparation = new UpdatePreparation(host);
 		let discarded = false;
 		preparation.register({
@@ -395,7 +362,7 @@ describe("update recovery admission", () => {
 
 describe("synchronous flush failures", () => {
 	it("settles the remaining participants when one flush throws before returning a promise", async () => {
-		const host = new Host();
+		const host = new FakeUpdateHost();
 		const preparation = new UpdatePreparation(host);
 		preparation.register(
 			participant(() => {

@@ -9,7 +9,7 @@ export interface UpdateParticipant {
 	capture(): UpdateCapture;
 }
 
-interface PreparationHost {
+export interface PreparationHost {
 	prepare(version: string): Promise<string>;
 	drained(token: string): Promise<void>;
 	install(version: string, token: string): Promise<void>;
