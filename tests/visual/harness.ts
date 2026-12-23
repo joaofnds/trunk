@@ -13,7 +13,6 @@ import { closeAfterFailure, Opened } from "./opened.js";
 import { pixelDifference } from "./pixel-difference.js";
 import type { Scene } from "./scene.js";
 import { PAGE } from "./server.js";
-import { runUsersGitOnce } from "./users-git.js";
 
 /** The cases whose repositories carry a commit graph worth a baseline. */
 const GRAPH_CASES = [
@@ -36,8 +35,6 @@ const GRAPH_SHAPE: HarnessShape = {
 export interface HarnessShape {
 	cases: readonly string[];
 	pages: number;
-	/** The suite's captures run the user's git, so setup runs it once first. */
-	runsUsersGit?: boolean;
 }
 
 /**
@@ -79,7 +76,6 @@ export class VisualHarness {
 		const [fixtures, browsing] = await Promise.allSettled([
 			buildFixtures(repos, shape.cases, stopped),
 			VisualHarness.openPages(opened, shape.pages, repos, stopped),
-			shape.runsUsersGit ? runUsersGitOnce(stopped) : undefined,
 		]);
 		stopped.throwIfAborted();
 		if (fixtures.status === "rejected") throw fixtures.reason;

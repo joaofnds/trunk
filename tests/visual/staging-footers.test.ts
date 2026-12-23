@@ -19,7 +19,6 @@ describe.concurrent("staging panel footers at the detail pane's floor", () => {
 			// One page for each test vitest runs at once, since a test that waits
 			// for a page spends its own timeout waiting.
 			pages: CAPTURES_AT_ONCE,
-			runsUsersGit: true,
 		});
 		// The pages would otherwise take their first capture at once,
 		// inside the tests' own timeouts, and a runner's first capture costs
