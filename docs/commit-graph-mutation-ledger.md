@@ -14,11 +14,11 @@ past 64 are sites later changes introduced, appended as they land (row 65: TRUNK
 drawn parents, now in `placement/head_lane.rs` and `placement.rs`, from `68c7e75d`). `scripts/graph-mutation-sweep.py`
 carries the 50 whose site still exists, and §"Deleted anchors" keeps the other 17.
 
-**Run 2026-12-23**, all 50 rows in one run, after `a5fe3c26d`. Regenerate with `just graph-sweep`;
-the table below is that command's stdout, pasted unedited. No verdict differs from the rows it
-replaced.
+**Run 2026-12-23**, all 50 rows in one run, after `1d3f531d8`. Regenerate with `just graph-sweep`;
+the table below is that command's stdout, pasted unedited. Row 7 went from `SURVIVES` to
+`killed`, because that commit brought `graph/tests/walk.rs` into the suites the sweep runs.
 
-**This is a dated audit, not a gate.** The measurement takes about 4 minutes and nothing runs it
+**This is a dated audit, not a gate.** The measurement takes about 3 minutes and nothing runs it
 for you. What runs in `just check` is the *alarm* — `just graph-sweep-check`, milliseconds — which
 asserts every anchor still matches its file exactly once. The alarm and the measurement are
 different things, and only the alarm is on the fast path. That split is the answer to the
@@ -53,8 +53,8 @@ and an embedded newline renders as `⏎`. Rows 1-37 key to Appendix A; rows 38-6
 enumerated with `cargo mutants --list` and anchored by hand; rows past 64 are appended as
 later changes introduce sites.
 
-**39 killed, 2 survive, 9 unviable.** Rows 7 and 19 survive, and each carries a proof below. No
-row is open.
+**40 killed, 1 survives, 9 unviable.** Row 19 survives, and carries a proof below. No row is
+open.
 
 An `UNVIABLE` row is a mutant that does not compile — `Oid`, `GraphResult`, `CommitFacts` and
 `CapturedGraph` have no `Default`, and a let-chain cannot take `||`. The tool proposes them; the
@@ -69,7 +69,7 @@ honest.
 | 4 | placement/lanes.rs | Lanes::find_free_column_near | `let left = target - delta;` → `let left = target / delta;` | killed | 2026-12-23 |
 | 5 | placement/lanes.rs | Lanes::find_free_column_near | `if left >= min_col && self.slots[left].is_none() {` → `if left < min_col && self.slots[left].is_none() {` | killed | 2026-12-23 |
 | 6 | placement/lanes.rs | Lanes::find_free_column_near | `if left >= min_col && self.slots[left].is_none() {` → `if left >= min_col \|\| self.slots[left].is_none() {` | killed | 2026-12-23 |
-| 7 | graph/walk_order.rs | TimeHeap::below | `        nodes[a].committer_time < nodes[b].committer_time` → `        nodes[a].committer_time <= nodes[b].committer_time` | SURVIVES | 2026-12-23 |
+| 7 | graph/walk_order.rs | TimeHeap::below | `        nodes[a].committer_time < nodes[b].committer_time` → `        nodes[a].committer_time <= nodes[b].committer_time` | killed | 2026-12-23 |
 | 8 | placement/lanes.rs | Lanes::recolor_head_lane | `self.colors.insert(0, self.next_color);⏎        self.next_color += 1;` → `self.colors.insert(0, self.next_color);⏎        self.next_color -= 1;` | killed | 2026-12-23 |
 | 9 | placement/lanes.rs | Lanes::recolor_head_lane | `self.colors.insert(0, self.next_color);⏎        self.next_color += 1;` → `self.colors.insert(0, self.next_color);⏎        self.next_color *= 1;` | killed | 2026-12-23 |
 | 11 | placement.rs | can_inline off-chain disjunct | `\|p\| !head_chain.contains(&p) \|\| input.head_tip == Some(p)` → `\|p\| head_chain.contains(&p) \|\| input.head_tip == Some(p)` | killed | 2026-12-23 |
@@ -157,18 +157,8 @@ them in full:
 
 ## Construction proofs
 
-Rows 7 and 19 survive the suite, for the reasons below. Every other row with a verdict is
-killed, and needs no proof.
-
-### Row 7: `<` and `<=` in the walk's time comparison differ only between same-second commits
-
-`TimeHeap::below` in `graph/walk_order.rs` orders the heap `walk_order` drains, and `<` and `<=` give
-different answers only when two commits share a committer second. No input the four suites
-read can hold such a pair: every graph shape pins spaced timestamps by rule
-(`.claude/rules/commit-graph.md`, the timestamp bullet), and the goldens read frozen captures.
-The tie order is pinned outside the sweep, by the differential tests in
-`graph/tests/walk.rs`, which compare `walk_order` with libgit2's revwalk over generated histories full of
-same-second commits. Changing `<` to `<=` fails them, measured 2026-11-18.
+Row 19 survives the suite, for the reason below. Every other row with a verdict is killed, and
+needs no proof.
 
 ### Row 19 — `other_col < col` and `other_col <= col` agree
 
