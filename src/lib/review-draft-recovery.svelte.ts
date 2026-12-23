@@ -31,29 +31,35 @@ interface ReviewDraftRecoveryView {
  * Reopens the comment an update interrupted, on the file it was being written
  * on. A draft that cannot be put back exactly stays saved, and `error` says why.
  */
-export function createReviewDraftRecovery(view: ReviewDraftRecoveryView) {
-	let loaded = $state(false);
-	let error = $state<string | null>(null);
+export class ReviewDraftRecovery {
+	#loaded = $state(false);
+	#error = $state<string | null>(null);
+	/** Settles once the comment is open again, or reported lost. */
+	readonly finished: Promise<void>;
 
-	const finished = recover(view)
-		.catch((failure: unknown) => {
+	constructor(view: ReviewDraftRecoveryView) {
+		this.finished = this.#recover(view);
+	}
+
+	get loaded(): boolean {
+		return this.#loaded;
+	}
+
+	get error(): string | null {
+		return this.#error;
+	}
+
+	async #recover(view: ReviewDraftRecoveryView): Promise<void> {
+		try {
+			await recover(view);
+		} catch (failure) {
 			const message = "Could not restore the saved comment draft";
-			error = errorMessage(failure, message);
+			this.#error = errorMessage(failure, message);
 			reportErrorToast(failure, message);
-		})
-		.finally(() => {
-			loaded = true;
-		});
-
-	return {
-		get loaded() {
-			return loaded;
-		},
-		get error() {
-			return error;
-		},
-		finished,
-	};
+		} finally {
+			this.#loaded = true;
+		}
+	}
 }
 
 async function recover(view: ReviewDraftRecoveryView): Promise<void> {

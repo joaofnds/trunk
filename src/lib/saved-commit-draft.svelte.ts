@@ -7,7 +7,7 @@ import {
 } from "./commit-drafts.js";
 import type { CommitFormSession } from "./commit-form-session.svelte.js";
 import { errorMessage, reportErrorToast } from "./error-report.js";
-import { createOwnedTimer } from "./owned-timer.js";
+import { createOwnedTimer, type OwnedTimer } from "./owned-timer.js";
 
 const SAVE_DELAY_MS = 400;
 
@@ -20,82 +20,85 @@ interface SavedCommitDraftView {
 }
 
 /**
- * Puts the commit message saved for the repository back into `form`, once, then
- * saves each edit to it. A form mounted before `loaded` turns true would lose
- * what the user typed into it to the restored message.
+ * Puts the commit message saved for the repository back into the form, once,
+ * then saves each edit to it. A form mounted before `loaded` turns true would
+ * lose what the user typed into it to the restored message.
  *
- * Call during component initialisation: an edit not saved yet is saved when the
- * component is destroyed.
+ * Construct during component initialisation: an edit not saved yet is saved when
+ * the component is destroyed.
  */
-export function createSavedCommitDraft({
-	repository,
-	form,
-}: SavedCommitDraftView) {
-	const timer = createOwnedTimer();
-	let loaded = $state(false);
-	let error = $state<string | null>(null);
-	let unsaved: CommitDraft | null = null;
-	let restoring = true;
+export class SavedCommitDraft {
+	#loaded = $state(false);
+	#error = $state<string | null>(null);
+	#unsaved: CommitDraft | null = null;
+	readonly #timer: OwnedTimer = createOwnedTimer();
+	/** Settles once the saved message is back in the form, or reported lost. */
+	readonly restored: Promise<void>;
 
-	const restored = getCommitDraft(repository())
-		.then((saved) => {
-			if (saved) {
-				form.draft = saved;
-			}
-			loaded = true;
-		})
-		.catch((failure: unknown) => {
-			const message = "Could not restore the saved commit draft";
-			error = errorMessage(failure, message);
-			reportErrorToast(failure, message);
-		});
-
-	$effect(() => {
-		const draft = { ...form.draft };
-		if (!loaded) return;
-		if (restoring) {
-			restoring = false;
-			return;
-		}
-
-		save(draft);
-	});
-
-	function save(draft: CommitDraft) {
-		forgetUnsaved();
-		if (draft.subject === "" && draft.body === "") {
-			void clearCommitDraft(repository()).catch(reportUnsaved);
-			return;
-		}
-
-		unsaved = draft;
-		timer.arm(saveUnsaved, SAVE_DELAY_MS);
+	constructor(private readonly view: SavedCommitDraftView) {
+		this.restored = this.#restore();
+		this.#saveEdits();
+		onDestroy(() => this.#saveNow());
 	}
 
-	function saveUnsaved() {
-		const draft = unsaved;
-		unsaved = null;
-		if (draft === null) return;
+	get loaded(): boolean {
+		return this.#loaded;
+	}
 
-		void setCommitDraft(repository(), draft).catch(reportUnsaved);
+	/** Why the saved message could not be read. */
+	get error(): string | null {
+		return this.#error;
 	}
 
 	/** Drops the save still waiting, for a caller that writes the draft itself. */
-	function forgetUnsaved() {
-		timer.cancel();
-		unsaved = null;
+	forgetUnsaved(): void {
+		this.#timer.cancel();
+		this.#unsaved = null;
 	}
 
-	onDestroy(saveUnsaved);
+	async #restore(): Promise<void> {
+		const { form, repository } = this.view;
+		try {
+			const saved = await getCommitDraft(repository());
+			if (saved) form.draft = saved;
+			this.#loaded = true;
+		} catch (failure) {
+			const message = "Could not restore the saved commit draft";
+			this.#error = errorMessage(failure, message);
+			reportErrorToast(failure, message);
+		}
+	}
 
-	return {
-		get loaded() {
-			return loaded;
-		},
-		get error() {
-			return error;
-		},
-		restored,
-		forgetUnsaved,
-	};
+	#saveEdits(): void {
+		let restoring = true;
+		$effect(() => {
+			const draft = { ...this.view.form.draft };
+			if (!this.#loaded) return;
+			if (restoring) {
+				restoring = false;
+				return;
+			}
+
+			this.#save(draft);
+		});
+	}
+
+	#save(draft: CommitDraft): void {
+		this.forgetUnsaved();
+		if (draft.subject === "" && draft.body === "") {
+			void clearCommitDraft(this.view.repository()).catch(reportUnsaved);
+			return;
+		}
+
+		this.#unsaved = draft;
+		this.#timer.arm(() => this.#saveNow(), SAVE_DELAY_MS);
+	}
+
+	#saveNow(): void {
+		const draft = this.#unsaved;
+		this.#unsaved = null;
+		if (draft === null) return;
+
+		void setCommitDraft(this.view.repository(), draft).catch(reportUnsaved);
+	}
 }

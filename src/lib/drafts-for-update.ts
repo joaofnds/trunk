@@ -1,9 +1,9 @@
 import { flushCommitDraftForUpdate } from "./commit-drafts.js";
 import type { CommitFormSession } from "./commit-form-session.svelte.js";
 import { type MergePicksStore, mergeDraftBlocker } from "./merge-picks.js";
-import type { createReviewDraftRecovery } from "./review-draft-recovery.svelte.js";
+import type { ReviewDraftRecovery } from "./review-draft-recovery.svelte.js";
 import type { ReviewEditorStore } from "./review-editors.svelte.js";
-import type { createSavedCommitDraft } from "./saved-commit-draft.svelte.js";
+import type { SavedCommitDraft } from "./saved-commit-draft.svelte.js";
 import { registerUpdateParticipant } from "./updates-context.js";
 import {
 	clearReviewUpdateSnapshot,
@@ -15,8 +15,8 @@ interface UnfinishedWork {
 	readonly form: CommitFormSession;
 	readonly editors: ReviewEditorStore;
 	readonly mergePicks: () => MergePicksStore;
-	readonly savedCommit: ReturnType<typeof createSavedCommitDraft>;
-	readonly savedComment: ReturnType<typeof createReviewDraftRecovery>;
+	readonly savedCommit: SavedCommitDraft;
+	readonly savedComment: ReviewDraftRecovery;
 }
 
 /**

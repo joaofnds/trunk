@@ -42,10 +42,10 @@ import { RefreshSignals } from "./refresh-signals.svelte.js";
 import { RepoKeys } from "./repo-keys.js";
 import { RepoReview } from "./repo-review.svelte.js";
 import { provideReviewCommitLinks } from "./review-commit-links.svelte.js";
-import { createReviewDraftRecovery } from "./review-draft-recovery.svelte.js";
+import { ReviewDraftRecovery } from "./review-draft-recovery.svelte.js";
 import { ReviewJumps } from "./review-jump.svelte.js";
 import { sameData } from "./same-data.js";
-import { createSavedCommitDraft } from "./saved-commit-draft.svelte.js";
+import { SavedCommitDraft } from "./saved-commit-draft.svelte.js";
 import { getScheduler } from "./scheduler.js";
 import { treeViewPreference } from "./shared-settings.js";
 import type { ShownFile } from "./shown-file.js";
@@ -157,7 +157,7 @@ export class RepoWorkspace {
 	readonly signals: RefreshSignals;
 	readonly dirtyCounts: DirtyCounts;
 	readonly form = new CommitFormSession();
-	readonly savedDraft: ReturnType<typeof createSavedCommitDraft>;
+	readonly savedDraft: SavedCommitDraft;
 	readonly finder: FileFinderRequest;
 	readonly history: FileHistoryVisit;
 	/** The version of a file the reader stepped to in its history. */
@@ -205,7 +205,7 @@ export class RepoWorkspace {
 			onchange: (counts) => view.ondirtychange?.(counts),
 		});
 		this.#linkCommits();
-		this.savedDraft = createSavedCommitDraft({
+		this.savedDraft = new SavedCommitDraft({
 			repository: () => repo,
 			form: this.form,
 		});
@@ -607,7 +607,7 @@ export class RepoWorkspace {
 	#keepDrafts(): void {
 		const { review, savedDraft } = this;
 		const { comments, editors } = review;
-		const savedComment = createReviewDraftRecovery({
+		const savedComment = new ReviewDraftRecovery({
 			repository: this.#repository,
 			comments,
 			editors,
