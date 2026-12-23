@@ -3,7 +3,6 @@ use std::path::Path;
 
 use super::RenderInput;
 use super::markdown::{inline_code, sanitize_heading_text};
-use crate::types::ThreadState;
 
 /// Best-effort repo name derived from the worktree's directory name, falling
 /// back to the bare repository's own directory (e.g. `foo.git`) rather than
@@ -23,14 +22,13 @@ fn repo_name(session: &RenderInput) -> String {
 /// asked to do, where, and what it must not touch. The whole document is the
 /// agent's only prompt — nothing wraps the string on its way to the clipboard.
 pub(super) fn emit_header(out: &mut String, session: &RenderInput) {
-    // `done`/`dismissed` threads are already resolved — they still render in
-    // their sections below (state visible in the heading), but the agent is
-    // not asked to act on or report them, so they don't count toward the
-    // total this instruction and the trailer below both quote.
+    // Settled threads still render in their sections below, but the agent is not
+    // asked to act on them, so the total this instruction and the trailer quote
+    // leaves them out.
     let count = session
         .threads
         .iter()
-        .filter(|t| matches!(t.state, ThreadState::Open | ThreadState::Addressed))
+        .filter(|t| !t.state.is_settled())
         .count();
 
     emit_task(out, session, count);

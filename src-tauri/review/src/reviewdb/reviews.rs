@@ -1,7 +1,7 @@
 //! Reviews: create, list, rename, send the held batch, archive and delete.
 //!
-//! `open` / `stale` / `settled` and the sent-thread count are computed in SQL
-//! from the threads, never stored, so no code path can desynchronise them.
+//! `open` / `stale` / `settled` and the sent-thread count are computed from the
+//! threads on every read, never stored, so no code path can desynchronise them.
 
 mod active;
 
@@ -27,6 +27,20 @@ pub enum ReviewState {
     Settled,
 }
 
+impl ReviewState {
+    /// The state of a review with `unresolved` sent threads still waiting on someone,
+    /// `stale` of them pointing at code that is gone.
+    const fn of(unresolved: i64, stale: i64) -> Self {
+        if unresolved == 0 {
+            Self::Settled
+        } else if stale == unresolved {
+            Self::Stale
+        } else {
+            Self::Open
+        }
+    }
+}
+
 #[derive(Debug, Serialize, Clone, TS)]
 pub struct Review {
     pub id: String,
@@ -50,35 +64,28 @@ pub struct Review {
     pub created_at: i64,
 }
 
-/// Every column `read_review` reads. A review reaches the agent
-/// once any thread is sent, and its state is derived from the sent threads
-/// alone, since a held one waits on nobody until it is sent.
+/// Every column `read_review` reads. A review reaches the agent once any thread is
+/// sent, and its state comes from the sent threads alone, since a held one waits on
+/// nobody until it is sent.
+///
+/// `unsettled` holds the sent threads `ThreadState::is_settled` says no to.
 const SELECT: &str = "
+    WITH unsettled AS (
+        SELECT review_id, stale FROM threads
+        WHERE pending = 0 AND state IN ('open', 'addressed')
+    )
     SELECT r.id, r.title,
            (SELECT COUNT(*) FROM threads t WHERE t.review_id = r.id AND t.pending = 0)
                AS sent_thread_count,
            r.created_at,
            (SELECT COUNT(*) FROM threads t WHERE t.review_id = r.id) AS thread_count,
-           (SELECT COUNT(*) FROM threads t
-            WHERE t.review_id = r.id AND t.pending = 0
-              AND t.state IN ('open', 'addressed')) AS unresolved_count,
+           (SELECT COUNT(*) FROM unsettled u WHERE u.review_id = r.id) AS unresolved_count,
+           (SELECT COUNT(*) FROM unsettled u WHERE u.review_id = r.id AND u.stale = 1)
+               AS unresolved_stale_count,
            r.archived,
            (SELECT COUNT(*) FROM threads t WHERE t.review_id = r.id AND t.pending = 1)
              + (SELECT COUNT(*) FROM replies p JOIN threads t ON t.id = p.thread_id
-                WHERE t.review_id = r.id AND p.pending = 1) AS pending_count,
-           CASE
-               WHEN NOT EXISTS (
-                   SELECT 1 FROM threads t
-                   WHERE t.review_id = r.id AND t.pending = 0
-                     AND t.state IN ('open', 'addressed')
-               ) THEN 'settled'
-               WHEN EXISTS (
-                   SELECT 1 FROM threads t
-                   WHERE t.review_id = r.id AND t.pending = 0
-                     AND t.state IN ('open', 'addressed') AND t.stale = 0
-               ) THEN 'open'
-               ELSE 'stale'
-           END AS state";
+                WHERE t.review_id = r.id AND p.pending = 1) AS pending_count";
 
 /// Create an empty review for `repo_path` and return its id.
 ///
@@ -135,16 +142,17 @@ pub fn get(conn: &Connection, id: &str) -> Result<Option<Review>, TrunkError> {
 fn read_review(row: &rusqlite::Row<'_>) -> rusqlite::Result<Review> {
     let sent_thread_count = row.get("sent_thread_count")?;
     let archived: bool = row.get("archived")?;
+    let unresolved_count = row.get("unresolved_count")?;
 
     Ok(Review {
         id: row.get("id")?,
         title: row.get("title")?,
-        state: row.get("state")?,
+        state: ReviewState::of(unresolved_count, row.get("unresolved_stale_count")?),
         visible_to_agent: sent_thread_count > 0 && !archived,
         archived,
         thread_count: row.get("thread_count")?,
         sent_thread_count,
-        unresolved_count: row.get("unresolved_count")?,
+        unresolved_count,
         pending_count: row.get("pending_count")?,
         created_at: row.get("created_at")?,
     })

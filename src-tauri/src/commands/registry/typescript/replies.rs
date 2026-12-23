@@ -40,7 +40,7 @@ use trunk_review::resolution::CommentResolution;
 use trunk_review::reviewdb::drafts::Draft;
 use trunk_review::reviewdb::reviews::Review;
 use trunk_review::reviewdb::snapshots::RepoSnapshots;
-use trunk_review::types::SessionCommit;
+use trunk_review::types::{SessionCommit, ThreadState};
 
 const HEADER: &str = "\
 // Written by `just command-types` from the Rust types the commands answer with. Change
@@ -166,6 +166,13 @@ fn written_from_the_rust_types() -> String {
         write!(written, "\nexport {declaration}\n").unwrap();
     }
 
+    write_states(&mut written, "THREAD_STATES", |_| true);
+    write_states(
+        &mut written,
+        "SETTLED_THREAD_STATES",
+        ThreadState::is_settled,
+    );
+
     written.push_str("\nexport interface CommandReplies {\n");
     for (command, reply) in replies_a_window_reads() {
         let name = replies.name_of(&reply, command);
@@ -174,6 +181,20 @@ fn written_from_the_rust_types() -> String {
     written.push_str("}\n");
 
     written
+}
+
+fn write_states(written: &mut String, name: &str, holds: impl Fn(ThreadState) -> bool) {
+    let states: Vec<ThreadState> = ThreadState::ALL
+        .into_iter()
+        .filter(|state| holds(*state))
+        .collect();
+    let states = serde_json::to_string(&states).expect("a state is a word");
+
+    writeln!(
+        written,
+        "\nexport const {name}: readonly ThreadState[] = {states};"
+    )
+    .unwrap();
 }
 
 #[test]

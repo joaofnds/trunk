@@ -21,6 +21,18 @@ pub enum ThreadState {
 }
 
 impl ThreadState {
+    pub const ALL: [Self; 4] = [Self::Open, Self::Addressed, Self::Done, Self::Dismissed];
+
+    /// Whether a thread in this state waits on nobody. One that is not settled still
+    /// needs the user.
+    #[must_use]
+    pub const fn is_settled(self) -> bool {
+        match self {
+            Self::Open | Self::Addressed => false,
+            Self::Done | Self::Dismissed => true,
+        }
+    }
+
     /// The single place the transition matrix (spec §2) is decided. `self` is
     /// the thread's state before the change; `by` is who is asking. Returns
     /// the state the thread moves to, so callers write through on `Ok`.

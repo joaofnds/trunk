@@ -3,7 +3,6 @@
 use rusqlite::ToSql;
 use rusqlite::types::{FromSql, FromSqlError, FromSqlResult, ToSqlOutput, ValueRef};
 
-use super::reviews::ReviewState;
 use crate::types::{Channel, Side, Source, ThreadState};
 
 macro_rules! stored_as_word {
@@ -51,12 +50,6 @@ stored_as_word!(Source {
 stored_as_word!(Side {
     Old => "Old",
     New => "New",
-});
-
-stored_as_word!(ReviewState {
-    Open => "open",
-    Stale => "stale",
-    Settled => "settled",
 });
 
 #[cfg(test)]

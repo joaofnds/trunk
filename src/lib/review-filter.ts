@@ -1,4 +1,9 @@
-import type { Thread, ThreadState } from "./command-replies.js";
+import {
+	SETTLED_THREAD_STATES,
+	THREAD_STATES,
+	type Thread,
+	type ThreadState,
+} from "./command-replies.js";
 import type {
 	ReviewFilter,
 	ReviewTally,
@@ -6,20 +11,10 @@ import type {
 	ThreadFilter,
 } from "./types.js";
 
-export const THREAD_STATES: readonly ThreadState[] = [
-	"open",
-	"addressed",
-	"done",
-	"dismissed",
-];
-
 export const ALL_THREADS: ThreadFilter = { states: THREAD_STATES, stale: true };
 
-/** The states in which a thread no longer waits on anyone. */
-const SETTLED_STATES: readonly ThreadState[] = ["done", "dismissed"];
-
 export function isSettled(state: ThreadState): boolean {
-	return SETTLED_STATES.includes(state);
+	return SETTLED_THREAD_STATES.includes(state);
 }
 
 export type ThreadPreset = "all" | "needs" | "settled";
@@ -35,12 +30,15 @@ export const THREAD_PRESETS: readonly {
 	{
 		id: "needs",
 		label: "Needs me",
-		filter: { states: ["open", "addressed"], stale: true },
+		filter: {
+			states: THREAD_STATES.filter((state) => !isSettled(state)),
+			stale: true,
+		},
 	},
 	{
 		id: "settled",
 		label: "Settled",
-		filter: { states: SETTLED_STATES, stale: true },
+		filter: { states: SETTLED_THREAD_STATES, stale: true },
 	},
 ];
 
@@ -98,9 +96,7 @@ export function badgeToneForThread(
 ): ReviewTone | null {
 	if (!threadMatchesFilter(thread, filter)) return null;
 	if (presetOf(filter) !== "all") return thread.state;
-	if (thread.state === "open" || thread.state === "addressed")
-		return thread.state;
-	return null;
+	return isSettled(thread.state) ? null : thread.state;
 }
 
 export function filterThreads(

@@ -601,6 +601,10 @@ export type UpdateStatus = { phase: UpdatePhase, current_version: string, versio
 
 export type WorkingTreeStatus = { unstaged: Array<FileStatus>, staged: Array<FileStatus>, conflicted: Array<FileStatus>, };
 
+export const THREAD_STATES: readonly ThreadState[] = ["open","addressed","done","dismissed"];
+
+export const SETTLED_THREAD_STATES: readonly ThreadState[] = ["done","dismissed"];
+
 export interface CommandReplies {
 	add_commit_thread: void;
 	add_current_file_thread: void;

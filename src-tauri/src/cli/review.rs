@@ -102,9 +102,7 @@ pub enum ReviewCmd {
 /// `--state`'s values. Written here rather than as a clap derive on `ThreadState`, so the
 /// domain type stays free of a UI framework.
 fn parse_state(raw: &str) -> Result<ThreadState, TrunkError> {
-    use ThreadState::{Addressed, Dismissed, Done, Open};
-
-    [Open, Addressed, Done, Dismissed]
+    ThreadState::ALL
         .into_iter()
         .find(|state| state.as_str() == raw)
         .ok_or_else(|| {
