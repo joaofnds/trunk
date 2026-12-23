@@ -2,8 +2,8 @@ use serde_json::json;
 
 use crate::common::context::TestContext;
 use crate::common::hooks::PausedHook;
-use crate::common::serve::Server;
-use crate::common::serve::Viewer;
+use crate::common::serve::server::Server;
+use crate::common::serve::viewer::Viewer;
 use crate::fixtures::server::harness;
 
 /// A server that was asked for a commit a `pre-commit` hook is now holding.

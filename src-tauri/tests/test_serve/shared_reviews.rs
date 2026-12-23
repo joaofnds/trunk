@@ -2,8 +2,8 @@ use serde_json::Value;
 use serde_json::json;
 
 use crate::common::context::TestContext;
-use crate::common::serve::ServeHarness;
-use crate::common::serve::Viewer;
+use crate::common::serve::harness::ServeHarness;
+use crate::common::serve::viewer::Viewer;
 use crate::fixtures::answers::head;
 use crate::fixtures::answers::stdout;
 use crate::fixtures::answers::strings;

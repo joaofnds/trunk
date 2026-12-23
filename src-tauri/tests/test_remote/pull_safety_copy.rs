@@ -4,6 +4,8 @@ use trunk_git::pull_safety::PullSafetyCopy;
 use trunk_lib::remote::PullStrategy;
 
 use crate::common::context::TestContext;
+#[cfg(unix)]
+use crate::common::program::write_program;
 use crate::fixtures::divergence::{diverged_on_file_txt, pushed, upstream_changes_file_txt};
 use crate::fixtures::repo::{git, read, set_config, write};
 use crate::fixtures::safety_copy::{COPY, blob_at, pull_safety_copy_tree, stash_names};
@@ -235,19 +237,13 @@ fn pull_that_finishes_clean_drops_its_own_copy_and_not_the_entry_stashed_above_i
     git(&ctx, &["checkout", "--", "file.txt"]);
     write(&ctx, "notes.txt", "uncommitted notes");
     let upload_pack = ctx.repo_path().join(".git/stash-then-upload-pack");
-    std::fs::write(
+    write_program(
         &upload_pack,
-        format!(
+        &format!(
             "#!/bin/sh\nenv -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE git -C {} stash store -m 'stashed elsewhere' {elsewhere}\nexec git-upload-pack \"$@\"\n",
             shell_quote(ctx.repo_path())
         ),
-    )
-    .unwrap();
-    std::fs::set_permissions(
-        &upload_pack,
-        std::os::unix::fs::PermissionsExt::from_mode(0o755),
-    )
-    .unwrap();
+    );
     set_config(
         &ctx,
         &[(

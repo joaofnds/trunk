@@ -2,7 +2,7 @@ use serde_json::Value;
 use serde_json::json;
 
 use crate::common::context::TestContext;
-use crate::common::serve::Answer;
+use crate::common::serve::answer::Answer;
 use crate::fixtures::server::harness;
 use crate::fixtures::server::repository;
 

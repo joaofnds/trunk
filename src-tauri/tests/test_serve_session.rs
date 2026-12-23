@@ -10,10 +10,11 @@ use std::sync::Mutex;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::time::{Duration, Instant};
 
-use common::serve::{
-    Answer, Carried, DEADLINE, Link, PipeReader, PipeWriter, Viewer, before_the_deadline, pipe,
-    pipe_holding,
-};
+use common::serve::answer::Answer;
+use common::serve::link::{Carried, Link};
+use common::serve::stream::{PipeReader, PipeWriter, pipe, pipe_holding};
+use common::serve::viewer::Viewer;
+use common::serve::waiting::{DEADLINE, before_the_deadline};
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Runtime, State};
 use trunk_lib::events;

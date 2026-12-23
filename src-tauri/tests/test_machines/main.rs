@@ -13,9 +13,13 @@ mod assets;
 mod connecting_again;
 #[path = "../common/deadlines.rs"]
 mod deadlines;
+#[path = "../common/fifo.rs"]
+mod fifo;
 mod fixtures;
 mod lost_connections;
 mod new_connections;
+#[path = "../common/program.rs"]
+mod program;
 mod questions;
 mod tries_that_wait;
 mod unreachable_machines;

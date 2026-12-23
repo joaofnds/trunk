@@ -1,11 +1,11 @@
 use std::fs::File;
 use std::io::Read;
-use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::mpsc;
 
+use crate::fifo::make_fifo;
 use crate::fixtures::machine::DEADLINE;
 
 /// A pipe a script holds open, or waits at by writing more to it than it takes. Its
@@ -94,8 +94,7 @@ pub fn holders_of(pipe: &Path) -> String {
 
 /// A new pipe at `path`.
 pub fn pipe_at(path: PathBuf) -> PathBuf {
-    let named = std::ffi::CString::new(path.as_os_str().as_bytes()).unwrap();
-    assert_eq!(unsafe { libc::mkfifo(named.as_ptr(), 0o600) }, 0);
+    make_fifo(&path);
 
     path
 }

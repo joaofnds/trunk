@@ -1,7 +1,7 @@
 use serde_json::json;
 
-use crate::common::serve::Deadlines;
-use crate::common::serve::through_serve;
+use crate::common::serve::listener::Deadlines;
+use crate::common::serve::web_socket::through_serve;
 use crate::fixtures::answers::strings;
 use crate::fixtures::server::OWNER;
 use crate::fixtures::server::harness;

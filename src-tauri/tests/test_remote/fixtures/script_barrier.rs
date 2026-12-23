@@ -1,5 +1,10 @@
 use std::path::Path;
 
+#[cfg(unix)]
+use crate::common::fifo::make_fifo;
+#[cfg(unix)]
+use crate::common::program::write_program;
+
 /// A barrier a git hook or helper script waits on. The script writes `started`, which
 /// lets the test go on, and then blocks on `release`, so only a cancel ends it. Dropping
 /// the barrier writes `started` itself, so a test whose pull ended before the script
@@ -14,25 +19,20 @@ impl ScriptBarrier {
     pub fn new() -> Self {
         let dir = tempfile::tempdir().unwrap();
         for fifo in ["started", "release"] {
-            let path = std::ffi::CString::new(dir.path().join(fifo).to_str().unwrap()).unwrap();
-            // SAFETY: `path` is a NUL-terminated string that outlives the call.
-            assert_eq!(unsafe { libc::mkfifo(path.as_ptr(), 0o600) }, 0);
+            make_fifo(&dir.path().join(fifo));
         }
         Self { dir }
     }
 
     pub fn write_script(&self, path: &Path, after_release: &str) {
-        std::fs::write(
+        write_program(
             path,
-            format!(
+            &format!(
                 "#!/bin/sh\necho started > {}\nread _ < {}\n{after_release}",
                 shell_quote(&self.dir.path().join("started")),
                 shell_quote(&self.dir.path().join("release")),
             ),
-        )
-        .unwrap();
-        std::fs::set_permissions(path, std::os::unix::fs::PermissionsExt::from_mode(0o755))
-            .unwrap();
+        );
     }
 
     pub fn release(&self) {

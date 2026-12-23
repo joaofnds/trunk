@@ -4,7 +4,7 @@ use trunk_lib::commands::registry;
 
 use crate::common::context::TestContext;
 use crate::common::hooks::RecordingMergeDriver;
-use crate::common::serve::Answer;
+use crate::common::serve::answer::Answer;
 use crate::fixtures::answers::refused;
 use crate::fixtures::answers::strings;
 use crate::fixtures::held_commit::hold_a_commit;

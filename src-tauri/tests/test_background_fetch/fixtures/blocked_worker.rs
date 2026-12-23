@@ -1,11 +1,13 @@
 use serde_json::Value;
 use std::fs::{File, OpenOptions};
 use std::io::{BufRead, BufReader, Read, Write};
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender};
 use std::thread::{self, JoinHandle};
 use trunk_lib::watcher::RepoChanged;
+
+use crate::common::fifo::make_fifo;
+use crate::common::program::write_program;
 
 pub struct BlockedWorker {
     directory: tempfile::TempDir,
@@ -22,9 +24,9 @@ impl BlockedWorker {
         let ready = directory.path().join("ready");
         let blocked = directory.path().join("blocked");
         let exit = directory.path().join("helper-lifetime");
-        create_fifo(&ready);
-        create_fifo(&blocked);
-        create_fifo(&exit);
+        make_fifo(&ready);
+        make_fifo(&blocked);
+        make_fifo(&exit);
         let descendant = directory.path().join("blocked-descendant.sh");
         std::fs::write(
             &descendant,
@@ -150,23 +152,12 @@ fn report_exit(exit: PathBuf, events: Sender<FetchEvent>) -> JoinHandle<()> {
     })
 }
 
-fn write_program(path: &Path, script: &str) {
-    std::fs::write(path, script).unwrap();
-    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o700)).unwrap();
-}
-
 fn open_both_ends(fifo: &Path) -> File {
     OpenOptions::new()
         .read(true)
         .write(true)
         .open(fifo)
         .unwrap()
-}
-
-fn create_fifo(path: &Path) {
-    let path = std::ffi::CString::new(path.as_os_str().as_encoded_bytes()).unwrap();
-    // SAFETY: the path is a valid NUL-terminated string in an owned temporary directory.
-    assert_eq!(unsafe { libc::mkfifo(path.as_ptr(), 0o600) }, 0);
 }
 
 fn shell_quote(path: &Path) -> String {

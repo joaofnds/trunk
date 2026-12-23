@@ -2,7 +2,7 @@ use serde_json::Value;
 use serde_json::json;
 
 use crate::common::context::TestContext;
-use crate::common::serve::Answer;
+use crate::common::serve::answer::Answer;
 use crate::fixtures::answers::neither_events_nor_beats;
 use crate::fixtures::answers::refused;
 use crate::fixtures::answers::strings;

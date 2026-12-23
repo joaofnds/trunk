@@ -1,6 +1,5 @@
 use serde_json::{Value, json};
 use std::os::fd::AsRawFd;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, mpsc};
 use std::time::Duration;
@@ -12,6 +11,7 @@ use crate::deadlines::Deadlines;
 use crate::fixtures::notices::Told;
 use crate::fixtures::pipes::{Hold, KeptBack, read_to_its_end};
 use crate::fixtures::scripts::{BEAT_FIRST_SCRIPT, Signs, server_script, unasked_script};
+use crate::program::write_program;
 
 /// Far longer than any answer takes, so that a command nothing answers fails its test
 /// in place of hanging it.
@@ -402,8 +402,7 @@ pub const NEVER_ANSWERED: &str = "the connection ended before its server answere
 
 /// A new program at `path` that runs `script`.
 pub fn program_at(path: PathBuf, script: &str) -> PathBuf {
-    std::fs::write(&path, script).unwrap();
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    write_program(&path, script);
 
     path
 }

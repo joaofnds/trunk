@@ -1,7 +1,7 @@
 use serde_json::Value;
 use serde_json::json;
 
-use crate::common::serve::Deadlines;
+use crate::common::serve::listener::Deadlines;
 use crate::fixtures::held_commit::commit_held_by_a_hook;
 use crate::fixtures::server::OWNER;
 use crate::fixtures::server::harness;

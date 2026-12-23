@@ -1,7 +1,7 @@
 use serde_json::Value;
 
 use crate::common::context::TestContext;
-use crate::common::serve::Answer;
+use crate::common::serve::answer::Answer;
 
 pub fn strings<'a>(rows: &'a Value, field: &str) -> Vec<&'a str> {
     rows.as_array()

@@ -1,6 +1,6 @@
 use crate::common::context::TestContext;
-use crate::common::serve::Login;
-use crate::common::serve::ServeHarness;
+use crate::common::serve::harness::ServeHarness;
+use crate::common::serve::web_socket::Login;
 
 pub fn harness() -> ServeHarness {
     ServeHarness::setup(env!("CARGO_BIN_EXE_trunk"))

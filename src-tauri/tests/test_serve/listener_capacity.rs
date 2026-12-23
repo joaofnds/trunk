@@ -1,4 +1,4 @@
-use crate::common::serve::Deadlines;
+use crate::common::serve::listener::Deadlines;
 use crate::fixtures::server::OWNER;
 use crate::fixtures::server::harness;
 use std::io::Read;

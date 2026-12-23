@@ -10,10 +10,14 @@ pub mod context;
 pub mod deadlines;
 pub mod drivers;
 pub mod exports;
+#[cfg(unix)]
+pub mod fifo;
 pub mod goldens;
 pub mod graph_shapes;
 #[cfg(unix)]
 pub mod hooks;
+#[cfg(unix)]
+pub mod program;
 pub mod repository_manifest;
 pub mod review_schema;
 pub mod rule_inputs;

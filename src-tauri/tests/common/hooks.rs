@@ -1,7 +1,7 @@
-use std::os::unix::fs::PermissionsExt;
-
 use super::context::TestContext;
-use super::serve::before_the_deadline;
+use super::fifo::make_fifo;
+use super::program::write_program;
+use super::serve::waiting::before_the_deadline;
 
 /// A process a hook started in the background, holding git's output open for as
 /// long as the directory it watches exists, which [`LeftRunning::release`] or the
@@ -27,11 +27,7 @@ impl PausedHook {
     pub fn install(ctx: &TestContext, name: &str) -> Self {
         let fifos = tempfile::tempdir().unwrap();
         for fifo in ["started", "go"] {
-            let made = std::process::Command::new("mkfifo")
-                .arg(fifos.path().join(fifo))
-                .status()
-                .unwrap();
-            assert!(made.success(), "mkfifo failed");
+            make_fifo(&fifos.path().join(fifo));
         }
         let hook = Self { fifos };
         ctx.install_hook(
@@ -85,23 +81,14 @@ impl RecordingMergeDriver {
     /// Have git merge every path whose `merge` attribute is `name` through the driver.
     pub fn install(ctx: &TestContext, name: &str) -> Self {
         let files = tempfile::tempdir().unwrap();
-        let made = std::process::Command::new("mkfifo")
-            .arg(files.path().join("started"))
-            .status()
-            .unwrap();
-        assert!(made.success(), "mkfifo failed");
+        make_fifo(&files.path().join("started"));
         let driver = Self { files };
         let script = format!(
             "#!/bin/sh\necho started > '{}'\nif [ /dev/stdin -ef /dev/null ]; then input=/dev/null; else input='something else'; fi\nIFS= read -r line\nprintf 'standard input is %s and one read returned [%s]' \"$input\" \"$line\" > '{}'\n",
             driver.file("started").display(),
             driver.file("record").display()
         );
-        std::fs::write(driver.file("driver"), script).unwrap();
-        std::fs::set_permissions(
-            driver.file("driver"),
-            std::fs::Permissions::from_mode(0o755),
-        )
-        .unwrap();
+        write_program(&driver.file("driver"), &script);
         let mut config = ctx.repo().config().unwrap();
         config
             .set_str(
@@ -134,8 +121,7 @@ impl RecordingMergeDriver {
 impl TestContext {
     pub fn install_hook(&self, name: &str, script: &str) {
         let hook = self.repo_path().join(".git").join("hooks").join(name);
-        std::fs::write(&hook, format!("#!/bin/sh\n{script}\n")).unwrap();
-        std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+        write_program(&hook, &format!("#!/bin/sh\n{script}\n"));
     }
 
     /// Installs a `name` hook that starts a process in the background and exits.
