@@ -1,0 +1,180 @@
+use std::fs;
+
+use super::{Change, ChangedFile, WorkingTree, working_tree};
+use crate::test_repo::{commit_files, conflict, file, fixture, stage, stage_move};
+
+fn renamed(from: &str, to: &str) -> ChangedFile {
+    ChangedFile {
+        old_path: Some(from.as_bytes().to_vec()),
+        ..file(to, Change::Renamed)
+    }
+}
+
+#[test]
+fn lists_each_file_on_the_side_it_changed_on() {
+    let (dir, repo) = fixture();
+    commit_files(
+        &repo,
+        &[
+            ("both", Some("1\n")),
+            ("edited", Some("1\n")),
+            ("gone", Some("1\n")),
+            ("staged", Some("1\n")),
+        ],
+    );
+    stage(&repo, &[("both", "2\n"), ("staged", "2\n")]);
+    fs::write(dir.path().join("both"), "3\n").unwrap();
+    fs::write(dir.path().join("edited"), "2\n").unwrap();
+    fs::remove_file(dir.path().join("gone")).unwrap();
+    fs::write(dir.path().join("untracked"), "u\n").unwrap();
+
+    let tree = working_tree(&repo).unwrap();
+
+    assert_eq!(
+        tree,
+        WorkingTree {
+            staged: vec![
+                file("both", Change::Modified),
+                file("staged", Change::Modified),
+            ],
+            unstaged: vec![
+                file("both", Change::Modified),
+                file("edited", Change::Modified),
+                file("gone", Change::Deleted),
+                file("untracked", Change::New),
+            ],
+            conflicted: Vec::new(),
+        }
+    );
+}
+
+#[test]
+fn a_file_replaced_by_a_link_is_unstaged_as_a_typechange() {
+    let (dir, repo) = fixture();
+    commit_files(&repo, &[("a", Some("1\n"))]);
+    fs::remove_file(dir.path().join("a")).unwrap();
+    std::os::unix::fs::symlink("elsewhere", dir.path().join("a")).unwrap();
+
+    let tree = working_tree(&repo).unwrap();
+
+    assert_eq!(tree.unstaged, [file("a", Change::Typechange)]);
+}
+
+#[test]
+fn a_file_staged_on_a_branch_with_no_commit_is_staged_as_new() {
+    let (_dir, repo) = fixture();
+    stage(&repo, &[("first", "1\n")]);
+
+    let tree = working_tree(&repo).unwrap();
+
+    assert_eq!(tree.staged, [file("first", Change::New)]);
+}
+
+#[test]
+fn a_staged_rename_is_staged_once_naming_both_paths() {
+    let (_dir, repo) = fixture();
+    let contents = "the same lines\n".repeat(20);
+    commit_files(&repo, &[("old", Some(&contents))]);
+    stage_move(&repo, "old", "new");
+
+    let tree = working_tree(&repo).unwrap();
+
+    assert_eq!(tree.staged, [renamed("old", "new")]);
+}
+
+#[test]
+fn every_staged_rename_is_paired_past_gits_limit_on_comparisons() {
+    let (_dir, repo) = fixture();
+    repo.config()
+        .unwrap()
+        .set_i32("diff.renameLimit", 1)
+        .unwrap();
+    let names = ["a", "b", "c", "d"];
+    let contents = names.map(|name| format!("the lines of {name}\n").repeat(20));
+    for (name, contents) in names.iter().zip(&contents) {
+        commit_files(&repo, &[(name, Some(contents))]);
+    }
+    for name in names {
+        stage_move(&repo, name, &format!("moved-{name}"));
+    }
+
+    let tree = working_tree(&repo).unwrap();
+
+    assert_eq!(
+        tree.staged,
+        names.map(|name| renamed(name, &format!("moved-{name}")))
+    );
+}
+
+#[test]
+fn a_staged_rename_that_also_edits_the_file_is_staged_as_renamed() {
+    let (_dir, repo) = fixture();
+    let contents = "the same lines\n".repeat(20);
+    commit_files(&repo, &[("old", Some(&contents))]);
+    stage_move(&repo, "old", "new");
+    stage(&repo, &[("new", &format!("{contents}one more\n"))]);
+
+    let tree = working_tree(&repo).unwrap();
+
+    assert_eq!(tree.staged, [renamed("old", "new")]);
+}
+
+#[test]
+fn a_conflicted_file_is_listed_only_among_the_conflicts() {
+    let (_dir, repo) = fixture();
+    conflict(&repo, "a", ["base\n", "ours\n", "theirs\n"]);
+
+    let tree = working_tree(&repo).unwrap();
+
+    assert_eq!(
+        tree,
+        WorkingTree {
+            conflicted: vec![file("a", Change::Conflicted)],
+            ..WorkingTree::default()
+        }
+    );
+}
+
+mod when_a_sparse_checkout_leaves_a_file_out {
+    use super::super::{has_tracked_changes, worktree_dirty};
+    use super::*;
+    use crate::test_repo::leave_out;
+
+    fn sparse() -> (tempfile::TempDir, git2::Repository) {
+        let (dir, repo) = fixture();
+        commit_files(&repo, &[("kept", Some("1\n")), ("left-out", Some("1\n"))]);
+        leave_out(&repo, "left-out");
+        (dir, repo)
+    }
+
+    #[test]
+    fn nothing_is_listed() {
+        let (_dir, repo) = sparse();
+
+        assert_eq!(working_tree(&repo).unwrap(), WorkingTree::default());
+    }
+
+    #[test]
+    fn a_change_to_another_file_is_listed_alone() {
+        let (dir, repo) = sparse();
+        fs::write(dir.path().join("kept"), "2\n").unwrap();
+
+        let tree = working_tree(&repo).unwrap();
+
+        assert_eq!(tree.unstaged, [file("kept", Change::Modified)]);
+    }
+
+    #[test]
+    fn the_worktree_is_clean() {
+        let (_dir, repo) = sparse();
+
+        assert!(!worktree_dirty(&repo));
+    }
+
+    #[test]
+    fn a_pull_has_nothing_to_guard() {
+        let (_dir, repo) = sparse();
+
+        assert!(!has_tracked_changes(&repo).unwrap());
+    }
+}

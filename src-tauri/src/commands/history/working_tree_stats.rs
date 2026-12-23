@@ -1,6 +1,10 @@
+use std::collections::HashSet;
+
+use git2::{Delta, Patch};
 use tauri::State;
 use trunk_git::diff::{self, DiffRequestOptions};
 use trunk_git::error::TrunkError;
+use trunk_git::sparse_checkout;
 use trunk_git::working_tree_diff::index_to_working_tree;
 
 use super::on_repository;
@@ -29,7 +33,7 @@ pub async fn get_wip_diff_stats(
 /// counted as insertions.
 ///
 /// A file both staged and unstaged counts once, so the file count matches the badges
-/// beside it, which come from `repo.statuses()`.
+/// beside it, which come from `trunk_git::status`.
 ///
 /// # Errors
 ///
@@ -46,19 +50,31 @@ pub fn wip_diff_stats_inner(path: &str, state_map: &OpenRepos) -> Result<DiffSta
     unstaged_opts.show_untracked_content(true);
     let unstaged = index_to_working_tree(&repo, &mut unstaged_opts)?;
 
-    let mut changed_paths = std::collections::HashSet::new();
-    for delta in staged.deltas().chain(unstaged.deltas()) {
-        if let Some(p) = delta.new_file().path().or_else(|| delta.old_file().path()) {
-            changed_paths.insert(p.to_path_buf());
+    let index = repo.index()?;
+    let mut changed_paths = HashSet::new();
+    let mut insertions = 0;
+    let mut deletions = 0;
+    for diff in [&staged, &unstaged] {
+        for (position, delta) in diff.deltas().enumerate() {
+            let Some(path) = delta.new_file().path().or_else(|| delta.old_file().path()) else {
+                continue;
+            };
+            if delta.status() == Delta::Deleted && sparse_checkout::leaves_out(&index, path) {
+                continue;
+            }
+
+            changed_paths.insert(path.to_path_buf());
+            if let Some(patch) = Patch::from_diff(diff, position)? {
+                let (_context, inserted, deleted) = patch.line_stats()?;
+                insertions += inserted;
+                deletions += deleted;
+            }
         }
     }
 
-    let staged_stats = staged.stats()?;
-    let unstaged_stats = unstaged.stats()?;
-
     Ok(DiffStat {
-        insertions: staged_stats.insertions() + unstaged_stats.insertions(),
-        deletions: staged_stats.deletions() + unstaged_stats.deletions(),
+        insertions,
+        deletions,
         files_changed: changed_paths.len(),
     })
 }

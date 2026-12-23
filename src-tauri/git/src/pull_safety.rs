@@ -2,8 +2,9 @@
 //! runs a pull and kept only when the pull leaves the repository mid-operation.
 
 use crate::error::TrunkError;
-use crate::repository::{has_unmerged_paths, is_repo_dirty};
+use crate::repository::has_unmerged_paths;
 use crate::stash;
+use crate::status::has_tracked_changes;
 
 pub const MESSAGE: &str = "Trunk: changes before pull";
 
@@ -64,7 +65,7 @@ impl PullSafetyCopy {
     /// Returns the git error when the tree cannot be read or the entry cannot be
     /// written. The caller then runs the pull without a copy, as git alone would.
     pub fn save(repo: &mut git2::Repository) -> Result<Option<Self>, TrunkError> {
-        if !is_repo_dirty(repo)? {
+        if !has_tracked_changes(repo)? {
             return Ok(None);
         }
 

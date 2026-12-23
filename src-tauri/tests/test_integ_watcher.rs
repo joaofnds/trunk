@@ -7,6 +7,7 @@ use std::sync::Mutex;
 use std::sync::mpsc::{self, Receiver};
 use std::time::Duration;
 use tauri::{Listener, Manager};
+use trunk_git::status::{Entries, dirty_status_options};
 use trunk_lib::state::{
     CommitCache, GraphCache, GraphRebuild, OpenRepo, RefVisibilityState, RemoteOps, RunningOp,
 };
@@ -408,11 +409,11 @@ fn ignored_submodule_children_still_report_parent_dirtiness() {
     .unwrap();
     std::fs::write(parent.repo_path().join(".gitignore"), "vendor/\n").unwrap();
     std::fs::write(nested.workdir().unwrap().join("src/a.rs"), "modified").unwrap();
-    let statuses = repo.statuses(None).unwrap();
+    let entries = Entries::read(&repo, &mut dirty_status_options()).unwrap();
     assert!(
-        statuses
+        entries
             .iter()
-            .any(|entry| entry.path().ok() == Some("vendor/lib")
+            .any(|entry| entry.path_bytes() == b"vendor/lib"
                 && entry.status().contains(git2::Status::WT_MODIFIED))
     );
     assert!(repo.is_path_ignored("vendor/lib/src/a.rs").unwrap());

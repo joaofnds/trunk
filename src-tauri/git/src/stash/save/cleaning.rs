@@ -18,11 +18,11 @@ pub(super) struct Cleaning<'a> {
 impl Cleaning<'_> {
     pub(super) fn plan(&self) -> Result<Vec<Step>, TrunkError> {
         let mut options = status::dirty_status_options();
-        let statuses = self.repo.statuses(Some(&mut options))?;
+        let entries = status::Entries::read(self.repo, &mut options)?;
         let mut steps = Vec::new();
         let mut inseparable = BTreeSet::new();
 
-        for entry in &statuses {
+        for entry in entries.iter() {
             let found = entry.status();
             if !found.intersects(status::STAGED_BITS) {
                 continue;

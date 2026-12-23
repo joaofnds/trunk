@@ -158,6 +158,16 @@ pub fn skip_worktree(repo: &Repository, name: &str) {
     });
 }
 
+/// Takes the committed file `name` out of the working tree as `git sparse-checkout` does.
+///
+/// # Panics
+///
+/// When the index will not read or write, or the file is not there.
+pub fn leave_out(repo: &Repository, name: &str) {
+    skip_worktree(repo, name);
+    fs::remove_file(repo.workdir().unwrap().join(name)).unwrap();
+}
+
 fn rewrite_entry(repo: &Repository, name: &str, change: impl FnOnce(&mut IndexEntry)) {
     let mut index = repo.index().unwrap();
     let mut entry = index.get_path(Path::new(name), 0).unwrap();

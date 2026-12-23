@@ -3,6 +3,8 @@ mod common;
 use common::context::TestContext;
 use trunk_git::graph_input::RefVisibility;
 use trunk_git::search::MatchType;
+use trunk_git::test_repo::leave_out;
+use trunk_lib::diff_stat::DiffStat;
 
 /// Build a `TestContext` with a merge topology and populate its cache.
 /// Topology: Initial commit -> Feature commit -> Merge feature into main
@@ -374,6 +376,26 @@ fn wip_diff_stats_combines_staged_unstaged_and_untracked() {
     assert_eq!(stat.insertions, 4, "a4 (+1) + b CHANGED (+1) + 2 untracked");
     assert_eq!(stat.deletions, 1, "b2 removed");
     assert_eq!(stat.files_changed, 3, "a.txt staged + b.txt + new.txt");
+}
+
+#[test]
+fn wip_diff_stats_pass_over_a_file_a_sparse_checkout_leaves_out() {
+    let ctx = TestContext::builder()
+        .with_file("left-out.txt", "one\ntwo\n")
+        .with_commit("init")
+        .build();
+    leave_out(&ctx.repo(), "left-out.txt");
+
+    let stat = ctx.wip_diff_stats().unwrap();
+
+    assert_eq!(
+        stat,
+        DiffStat {
+            insertions: 0,
+            deletions: 0,
+            files_changed: 0,
+        }
+    );
 }
 
 #[test]

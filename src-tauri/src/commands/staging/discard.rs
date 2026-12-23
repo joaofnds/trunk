@@ -1,11 +1,12 @@
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
-use git2::{Status, StatusOptions};
+use git2::Status;
 use tauri::State;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::git_path::{git_path, selected_paths};
 use trunk_git::staging::{DiscardBatch, EmptyParent, ensure_no_conflicts};
+use trunk_git::status::{Entries, dirty_status_options};
 
 use super::on_repository;
 use crate::git_path::GitPath;
@@ -115,16 +116,12 @@ fn changed_paths<'a>(
     repo: &git2::Repository,
     paths: &HashSet<&'a Path>,
 ) -> Result<ChangedPaths<'a>, TrunkError> {
-    let mut opts = StatusOptions::new();
+    let mut opts = dirty_status_options();
     for path in paths {
         opts.pathspec(*path);
     }
-    opts.disable_pathspec_match(true)
-        .include_untracked(true)
-        .include_ignored(false)
-        .recurse_untracked_dirs(true);
-    let status_by_path: HashMap<Vec<u8>, Status> = repo
-        .statuses(Some(&mut opts))?
+    opts.disable_pathspec_match(true);
+    let status_by_path: HashMap<Vec<u8>, Status> = Entries::read(repo, &mut opts)?
         .iter()
         .map(|entry| (entry.path_bytes().to_vec(), entry.status()))
         .collect();
@@ -186,16 +183,11 @@ pub fn discard_all_inner(
     state_map: &OpenRepos,
 ) -> Result<(), TrunkError> {
     state_map.hold_for_writing(path, |repo| {
-        let mut opts = StatusOptions::new();
-        opts.include_untracked(true)
-            .include_ignored(false)
-            .recurse_untracked_dirs(true);
-
         let confirmed = selected_paths(file_paths)?;
         let mut batch = DiscardBatch::inspect(repo, confirmed.iter().copied())?;
-        let statuses = repo.statuses(Some(&mut opts))?;
+        let entries = Entries::read(repo, &mut dirty_status_options())?;
         let confirmed_entries = || {
-            statuses.iter().filter(|entry| {
+            entries.iter().filter(|entry| {
                 git_path(entry.path_bytes()).is_ok_and(|path| confirmed.contains(path))
             })
         };

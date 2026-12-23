@@ -11,6 +11,7 @@ disallowed-methods = [
     { path = "git2::Repository::diff_index_to_workdir", reason = "libgit2 maps the file it reads into memory, and ends the process when another program shortens it; go through trunk_git::working_tree_diff" },
     { path = "git2::Repository::diff_tree_to_workdir", reason = "libgit2 maps the file it reads into memory, and ends the process when another program shortens it; go through trunk_git::working_tree_diff" },
     { path = "git2::Repository::diff_tree_to_workdir_with_index", reason = "libgit2 maps the file it reads into memory, and ends the process when another program shortens it; go through trunk_git::working_tree_diff" },
+    { path = "git2::Repository::statuses", reason = "libgit2 reports each file a sparse checkout leaves out as deleted; go through trunk_git::status::Entries" },
     { path = "std::env::var", reason = "read at the entry point into trunk_git::environment::Environment and pass that, so a caller that names its own folders gets those and not the shell's" },
     { path = "std::env::var_os", reason = "read at the entry point into trunk_git::environment::Environment and pass that, so a caller that names its own folders gets those and not the shell's" },
     { path = "std::env::vars", reason = "read at the entry point into trunk_git::environment::Environment and pass that, so a caller that names its own folders gets those and not the shell's" },

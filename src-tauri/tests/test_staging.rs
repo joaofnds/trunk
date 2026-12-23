@@ -6,6 +6,7 @@ use std::fmt::Write as _;
 use trunk_git::diff::DiffRequestOptions;
 #[cfg(unix)]
 use trunk_git::error::Code;
+use trunk_git::test_repo::leave_out;
 use trunk_lib::commands::staging::FileStatusType;
 use trunk_lib::file_diff::DiffOrigin;
 use trunk_lib::state::OpenRepos;
@@ -205,6 +206,23 @@ fn stage_all_stages_everything() {
         status.unstaged.is_empty(),
         "expected unstaged to be empty after stage_all"
     );
+}
+
+#[test]
+fn stage_all_keeps_a_file_a_sparse_checkout_leaves_out() {
+    let ctx = TestContext::builder()
+        .with_file("kept.txt", "kept")
+        .with_file("left-out.txt", "left out")
+        .with_commit("base")
+        .build();
+    leave_out(&ctx.repo(), "left-out.txt");
+    std::fs::write(ctx.repo_path().join("kept.txt"), "changed").unwrap();
+
+    ctx.stage_all().unwrap();
+
+    let staged = ctx.get_status().unwrap().staged;
+    let paths: Vec<_> = staged.into_iter().map(|file| file.path).collect();
+    assert_eq!(paths, ["kept.txt"]);
 }
 
 #[test]

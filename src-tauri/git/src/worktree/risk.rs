@@ -2,14 +2,13 @@
 
 use std::path::Path;
 
-use git2::{Repository, StatusOptions};
+use git2::Repository;
 use serde::Serialize;
 use ts_rs::TS;
 
 use super::read_lossy;
 use super::uses::LinkedWorktree;
-use crate::git_path::git_path;
-use crate::sparse_checkout;
+use crate::status::{Entries, dirty_status_options};
 
 /// Why removing a linked worktree may lose work.
 #[derive(Debug, Clone, Serialize, PartialEq, Eq, TS)]
@@ -60,27 +59,15 @@ pub fn risks(holder: &LinkedWorktree) -> Vec<RemovalRisk> {
 }
 
 fn status_risk(worktree: &Repository) -> Option<RemovalRisk> {
-    let mut options = StatusOptions::new();
-    options
-        .include_untracked(true)
-        .recurse_untracked_dirs(true)
-        .include_ignored(false);
+    let Ok(entries) = Entries::read(worktree, &mut dirty_status_options()) else {
+        return Some(RemovalRisk::Unchecked);
+    };
 
-    let Ok(statuses) = worktree.statuses(Some(&mut options)) else {
-        return Some(RemovalRisk::Unchecked);
-    };
-    let Ok(index) = worktree.index() else {
-        return Some(RemovalRisk::Unchecked);
-    };
-    statuses
+    entries
         .iter()
-        .any(|entry| !outside_the_sparse_cone(&index, &entry))
+        .next()
+        .is_some()
         .then_some(RemovalRisk::Changes)
-}
-
-fn outside_the_sparse_cone(index: &git2::Index, entry: &git2::StatusEntry) -> bool {
-    entry.status() == git2::Status::WT_DELETED
-        && git_path(entry.path_bytes()).is_ok_and(|path| sparse_checkout::leaves_out(index, path))
 }
 
 /// A gitlink whose directory holds a `.git` keeps commits status reports as clean. An

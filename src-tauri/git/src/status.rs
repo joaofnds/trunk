@@ -1,3 +1,7 @@
+mod entries;
+
+pub use entries::{Entries, Entry};
+
 use git2::{Delta, DiffDelta, Repository, Status, StatusOptions, StatusShow};
 
 use crate::diff::{DiffRequestOptions, staged_diff};
@@ -29,14 +33,33 @@ pub const UNSTAGED_BITS: Status = Status::WT_NEW
     .union(Status::WT_RENAMED)
     .union(Status::WT_TYPECHANGE);
 
+/// A change to a file git tracks, a conflicted one left out.
+const TRACKED_CHANGE_BITS: Status = STAGED_BITS.union(UNSTAGED_BITS.difference(Status::WT_NEW));
+
 pub const DIRTY_BITS: Status = STAGED_BITS.union(UNSTAGED_BITS).union(Status::CONFLICTED);
 
 #[must_use]
 pub fn worktree_dirty(repo: &Repository) -> bool {
     let mut opts = dirty_status_options();
     // Bare repos error here rather than reporting clean, and have no worktree to be dirty.
-    repo.statuses(Some(&mut opts))
-        .is_ok_and(|statuses| statuses.iter().any(|e| e.status().intersects(DIRTY_BITS)))
+    Entries::read(repo, &mut opts)
+        .is_ok_and(|entries| entries.iter().any(|e| e.status().intersects(DIRTY_BITS)))
+}
+
+/// Whether a tracked file differs from HEAD or from the index. An untracked one does not
+/// count, since git switches branches and pulls around it.
+///
+/// # Errors
+///
+/// Returns the git error when the status walk fails.
+pub fn has_tracked_changes(repo: &Repository) -> Result<bool, TrunkError> {
+    let mut opts = dirty_status_options();
+    opts.include_untracked(false);
+    let entries = Entries::read(repo, &mut opts)?;
+
+    Ok(entries
+        .iter()
+        .any(|entry| entry.status().intersects(TRACKED_CHANGE_BITS)))
 }
 
 /// What became of a file between one side of the repository and the next.
@@ -82,10 +105,10 @@ pub fn working_tree(repo: &Repository) -> Result<WorkingTree, TrunkError> {
         .collect();
     staged.sort_by(|a, b| a.path.cmp(&b.path));
 
-    let statuses = repo.statuses(Some(dirty_status_options().show(StatusShow::Workdir)))?;
-    let (conflicted, unstaged) = statuses
+    let entries = Entries::read(repo, dirty_status_options().show(StatusShow::Workdir))?;
+    let (conflicted, unstaged) = entries
         .iter()
-        .filter_map(|entry| changed_file(&entry.index_to_workdir()?))
+        .filter_map(|entry| changed_file(&entry.unstaged()?))
         .partition(|file| file.change == Change::Conflicted);
 
     Ok(WorkingTree {
@@ -118,141 +141,4 @@ fn changed_file(delta: &DiffDelta<'_>) -> Option<ChangedFile> {
 }
 
 #[cfg(test)]
-mod tests {
-    use std::fs;
-
-    use super::{Change, ChangedFile, WorkingTree, working_tree};
-    use crate::test_repo::{commit_files, conflict, file, fixture, stage, stage_move};
-
-    fn renamed(from: &str, to: &str) -> ChangedFile {
-        ChangedFile {
-            old_path: Some(from.as_bytes().to_vec()),
-            ..file(to, Change::Renamed)
-        }
-    }
-
-    #[test]
-    fn lists_each_file_on_the_side_it_changed_on() {
-        let (dir, repo) = fixture();
-        commit_files(
-            &repo,
-            &[
-                ("both", Some("1\n")),
-                ("edited", Some("1\n")),
-                ("gone", Some("1\n")),
-                ("staged", Some("1\n")),
-            ],
-        );
-        stage(&repo, &[("both", "2\n"), ("staged", "2\n")]);
-        fs::write(dir.path().join("both"), "3\n").unwrap();
-        fs::write(dir.path().join("edited"), "2\n").unwrap();
-        fs::remove_file(dir.path().join("gone")).unwrap();
-        fs::write(dir.path().join("untracked"), "u\n").unwrap();
-
-        let tree = working_tree(&repo).unwrap();
-
-        assert_eq!(
-            tree,
-            WorkingTree {
-                staged: vec![
-                    file("both", Change::Modified),
-                    file("staged", Change::Modified),
-                ],
-                unstaged: vec![
-                    file("both", Change::Modified),
-                    file("edited", Change::Modified),
-                    file("gone", Change::Deleted),
-                    file("untracked", Change::New),
-                ],
-                conflicted: Vec::new(),
-            }
-        );
-    }
-
-    #[test]
-    fn a_file_replaced_by_a_link_is_unstaged_as_a_typechange() {
-        let (dir, repo) = fixture();
-        commit_files(&repo, &[("a", Some("1\n"))]);
-        fs::remove_file(dir.path().join("a")).unwrap();
-        std::os::unix::fs::symlink("elsewhere", dir.path().join("a")).unwrap();
-
-        let tree = working_tree(&repo).unwrap();
-
-        assert_eq!(tree.unstaged, [file("a", Change::Typechange)]);
-    }
-
-    #[test]
-    fn a_file_staged_on_a_branch_with_no_commit_is_staged_as_new() {
-        let (_dir, repo) = fixture();
-        stage(&repo, &[("first", "1\n")]);
-
-        let tree = working_tree(&repo).unwrap();
-
-        assert_eq!(tree.staged, [file("first", Change::New)]);
-    }
-
-    #[test]
-    fn a_staged_rename_is_staged_once_naming_both_paths() {
-        let (_dir, repo) = fixture();
-        let contents = "the same lines\n".repeat(20);
-        commit_files(&repo, &[("old", Some(&contents))]);
-        stage_move(&repo, "old", "new");
-
-        let tree = working_tree(&repo).unwrap();
-
-        assert_eq!(tree.staged, [renamed("old", "new")]);
-    }
-
-    #[test]
-    fn every_staged_rename_is_paired_past_gits_limit_on_comparisons() {
-        let (_dir, repo) = fixture();
-        repo.config()
-            .unwrap()
-            .set_i32("diff.renameLimit", 1)
-            .unwrap();
-        let names = ["a", "b", "c", "d"];
-        let contents = names.map(|name| format!("the lines of {name}\n").repeat(20));
-        for (name, contents) in names.iter().zip(&contents) {
-            commit_files(&repo, &[(name, Some(contents))]);
-        }
-        for name in names {
-            stage_move(&repo, name, &format!("moved-{name}"));
-        }
-
-        let tree = working_tree(&repo).unwrap();
-
-        assert_eq!(
-            tree.staged,
-            names.map(|name| renamed(name, &format!("moved-{name}")))
-        );
-    }
-
-    #[test]
-    fn a_staged_rename_that_also_edits_the_file_is_staged_as_renamed() {
-        let (_dir, repo) = fixture();
-        let contents = "the same lines\n".repeat(20);
-        commit_files(&repo, &[("old", Some(&contents))]);
-        stage_move(&repo, "old", "new");
-        stage(&repo, &[("new", &format!("{contents}one more\n"))]);
-
-        let tree = working_tree(&repo).unwrap();
-
-        assert_eq!(tree.staged, [renamed("old", "new")]);
-    }
-
-    #[test]
-    fn a_conflicted_file_is_listed_only_among_the_conflicts() {
-        let (_dir, repo) = fixture();
-        conflict(&repo, "a", ["base\n", "ours\n", "theirs\n"]);
-
-        let tree = working_tree(&repo).unwrap();
-
-        assert_eq!(
-            tree,
-            WorkingTree {
-                conflicted: vec![file("a", Change::Conflicted)],
-                ..WorkingTree::default()
-            }
-        );
-    }
-}
+mod tests;

@@ -704,6 +704,10 @@ fn bench_calibration_worktree(c: &mut Criterion) {
 
 fn measure_worktree_calibration(path: &std::path::Path) -> (usize, usize) {
     let repo = git2::Repository::open(path).unwrap();
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "a fixed read the working-tree benchmarks are divided by"
+    )]
     let statuses = repo.statuses(None).unwrap();
     let diff =
         trunk_git::working_tree_diff::index_to_working_tree(&repo, &mut git2::DiffOptions::new())

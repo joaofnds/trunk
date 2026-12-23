@@ -11,7 +11,7 @@
 //! rest of the app calls a change.
 
 use crate::error::TrunkError;
-use crate::status::{DIRTY_BITS, dirty_status_options};
+use crate::status::{DIRTY_BITS, Entries, dirty_status_options};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use ts_rs::TS;
@@ -53,12 +53,12 @@ pub fn tracked_files(repo: &git2::Repository) -> Result<Vec<TrackedFile>, TrunkE
 /// The paths a staged or unstaged change touches, by the app's one definition of dirty.
 fn changed_paths(repo: &git2::Repository) -> Result<HashSet<String>, TrunkError> {
     let mut opts = dirty_status_options();
-    let statuses = repo.statuses(Some(&mut opts))?;
+    let entries = Entries::read(repo, &mut opts)?;
 
-    Ok(statuses
+    Ok(entries
         .iter()
         .filter(|entry| entry.status().intersects(DIRTY_BITS))
-        .filter_map(|entry| entry.path().ok().map(str::to_owned))
+        .filter_map(|entry| String::from_utf8(entry.path_bytes().to_vec()).ok())
         .collect())
 }
 

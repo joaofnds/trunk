@@ -3,6 +3,7 @@ use std::path::Path;
 
 use tauri::State;
 use trunk_git::error::TrunkError;
+use trunk_git::sparse_checkout;
 use trunk_git::staging::stage_paths;
 
 use super::on_repository;
@@ -87,9 +88,11 @@ pub async fn stage_all(
     .await
 }
 
-/// Stage every change in the working tree, untracked files included, and leave each
-/// conflicted file conflicted. Marking one resolved is its own step, which checks the
-/// file for conflict markers first.
+/// Stage every change in the working tree, untracked files included.
+///
+/// A conflicted file stays conflicted: marking one resolved is its own step, which checks
+/// the file for conflict markers first. A file a sparse checkout leaves out stays staged as
+/// it was.
 ///
 /// # Errors
 ///
@@ -99,13 +102,15 @@ pub fn stage_all_inner(path: &str, state_map: &OpenRepos) -> Result<(), TrunkErr
     state_map.hold_for_writing(path, |repo| {
         let mut index = repo.index()?;
         let conflicted = conflicted_paths(&index)?;
-        let mut skip_conflicted = |file: &Path, _: &[u8]| {
-            i32::from(conflicted.contains(file.as_os_str().as_encoded_bytes()))
+        let left_out = sparse_checkout::left_out(&index);
+        let mut skip = |file: &Path, _: &[u8]| {
+            let file = file.as_os_str().as_encoded_bytes();
+            i32::from(conflicted.contains(file) || left_out.contains(file))
         };
         index.add_all(
             std::iter::once(&"*"),
             git2::IndexAddOption::DEFAULT,
-            Some(&mut skip_conflicted),
+            Some(&mut skip),
         )?;
         index.write()?;
         Ok(())

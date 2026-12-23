@@ -3,7 +3,7 @@ mod common;
 use common::context::TestContext;
 use common::repository_manifest::repository_manifest;
 use std::path::Path;
-use trunk_git::test_repo::skip_worktree;
+use trunk_git::test_repo::leave_out;
 use trunk_review::snapshot::index_holds;
 use trunk_review::working_files;
 
@@ -251,8 +251,7 @@ fn a_file_left_out_by_a_sparse_checkout_is_captured_as_staged() {
         .with_commit("base")
         .build();
     let repo = ctx.repo();
-    skip_worktree(&repo, "left-out.txt");
-    std::fs::remove_file(ctx.repo_path().join("left-out.txt")).unwrap();
+    leave_out(&repo, "left-out.txt");
     let head_tree = repo.head().unwrap().peel_to_tree().unwrap().id();
 
     let captured = captured_tree(&ctx);

@@ -183,6 +183,7 @@ fn statuses(repo: &Repository) -> Result<String, git2::Error> {
 
     let mut status_lines = Vec::new();
     let mut ignored_lines = Vec::new();
+    #[expect(clippy::disallowed_methods, reason = "no fixture is a sparse checkout")]
     for entry in repo.statuses(Some(&mut options))?.iter() {
         let path = entry.path().expect("a status path is utf-8").to_owned();
         let status = entry.status();

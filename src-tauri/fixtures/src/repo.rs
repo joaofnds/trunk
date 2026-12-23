@@ -816,19 +816,8 @@ impl Repo {
         base: &str,
     ) -> (Option<Oid>, Vec<PathBuf>) {
         let mut tree_index = git2::Index::new().expect("create an in-memory index");
-        let mut options = git2::StatusOptions::new();
-        options.include_untracked(true).recurse_untracked_dirs(true);
         let mut paths = Vec::new();
-        for entry in self
-            .repo
-            .statuses(Some(&mut options))
-            .expect("read the worktree status")
-            .iter()
-        {
-            if !entry.status().contains(git2::Status::WT_NEW) {
-                continue;
-            }
-            let rel = entry.path().expect("a status path is utf-8").to_owned();
+        for rel in self.untracked_paths() {
             let path = self.workdir.join(&rel);
             let (mode, bytes) = untracked_blob(&path);
             let blob = self.repo.blob(&bytes).expect("write the untracked blob");
@@ -866,6 +855,23 @@ impl Repo {
             .expect("write the untracked helper commit");
 
         (Some(commit), paths)
+    }
+
+    /// Every untracked file, relative to the worktree root.
+    fn untracked_paths(&self) -> Vec<String> {
+        let mut options = git2::StatusOptions::new();
+        options.include_untracked(true).recurse_untracked_dirs(true);
+        #[expect(clippy::disallowed_methods, reason = "no fixture is a sparse checkout")]
+        let statuses = self
+            .repo
+            .statuses(Some(&mut options))
+            .expect("read the worktree status");
+
+        statuses
+            .iter()
+            .filter(|entry| entry.status().contains(git2::Status::WT_NEW))
+            .map(|entry| entry.path().expect("a status path is utf-8").to_owned())
+            .collect()
     }
 
     /// `git clean -d`'s share of `git stash -u`: a directory left empty by a stashed file

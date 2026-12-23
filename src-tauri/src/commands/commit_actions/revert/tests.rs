@@ -127,7 +127,7 @@ fn revert_abort_recovers_clean_tree() {
         "revert --abort clears REVERT_HEAD"
     );
     assert!(
-        !trunk_git::repository::is_repo_dirty(&repo).unwrap(),
+        !trunk_git::status::has_tracked_changes(&repo).unwrap(),
         "revert --abort must leave a clean tree"
     );
 }
