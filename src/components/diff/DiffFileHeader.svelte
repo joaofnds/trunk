@@ -2,7 +2,7 @@
 import type { DiffRow } from "../../lib/diff/diff-rows.js";
 import FoldChevron from "../../lib/ui/FoldChevron.svelte";
 import Row from "../../lib/ui/Row.svelte";
-import FilePathLabel from "../FilePathLabel.svelte";
+import FilePathLabel from "../files/FilePathLabel.svelte";
 
 interface Props {
 	item: Extract<DiffRow, { kind: "file-header" }>;

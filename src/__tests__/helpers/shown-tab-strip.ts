@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { type ComponentProps, flushSync } from "svelte";
 import { onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import TabBar from "../../components/TabBar.svelte";
+import TabBar from "../../components/tabs/TabBar.svelte";
 import {
 	MACHINE_CONNECTIONS,
 	MachineConnections,

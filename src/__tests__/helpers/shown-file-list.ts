@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
-import TreeFileList from "../../components/TreeFileList.svelte";
+import TreeFileList from "../../components/files/TreeFileList.svelte";
 import { makeFile } from "./factories.js";
 
 type FileListProps = ComponentProps<typeof TreeFileList>;

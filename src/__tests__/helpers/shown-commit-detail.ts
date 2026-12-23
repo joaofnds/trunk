@@ -1,6 +1,6 @@
 import { render } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
-import CommitDetailPane from "../../components/CommitDetail.svelte";
+import CommitDetailPane from "../../components/commit/CommitDetail.svelte";
 import type { CommitDetail } from "../../lib/command-replies.js";
 import { changedFile } from "./diff-row-fixture.js";
 import { repliesShown } from "./replies-shown.js";

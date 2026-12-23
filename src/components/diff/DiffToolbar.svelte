@@ -22,8 +22,8 @@ import type {
 	ReviewTally,
 } from "../../lib/types.js";
 import Button from "../../lib/ui/Button.svelte";
-import CommentBadge from "../CommentBadge.svelte";
-import FilePathLabel from "../FilePathLabel.svelte";
+import FilePathLabel from "../files/FilePathLabel.svelte";
+import CommentBadge from "../review/CommentBadge.svelte";
 import DiffFileActions from "./DiffFileActions.svelte";
 import DiffPager from "./DiffPager.svelte";
 import DiffViewControls from "./DiffViewControls.svelte";

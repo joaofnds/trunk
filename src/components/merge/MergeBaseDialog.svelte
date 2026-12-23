@@ -3,7 +3,7 @@ import type { ShownBase } from "../../lib/merge/merge-base.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 import Dialog from "../../lib/ui/Dialog.svelte";
 import TextArea from "../../lib/ui/TextArea.svelte";
-import FilePathLabel from "../FilePathLabel.svelte";
+import FilePathLabel from "../files/FilePathLabel.svelte";
 
 interface Props {
 	base: ShownBase;

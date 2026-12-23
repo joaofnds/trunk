@@ -19,7 +19,7 @@ an Apple Silicon MacBook with a warm cache, one run each:
 
 | File | lines / commits | libgit2 `blame_file` | `git blame` | `git blame -M -C` |
 |---|---|---|---|---|
-| src/components/RepoView.svelte | 3066 / 266 | 0.74 s | 0.09 s | 0.37 s |
+| src/components/repo/RepoView.svelte | 3066 / 266 | 0.74 s | 0.09 s | 0.37 s |
 | src-tauri/src/commands/diff.rs | 2805 / 94 | 0.65 s | 0.04 s | 0.18 s |
 | src/components/CommitGraph.svelte | 3379 / 321 | 0.86 s | 0.07 s | 0.36 s |
 

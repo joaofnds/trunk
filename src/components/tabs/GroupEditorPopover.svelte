@@ -3,7 +3,7 @@ import { tick } from "svelte";
 import type { LaneColor } from "../../lib/lane-color.js";
 import type { StripElements } from "../../lib/tabs/strip-elements.js";
 import type { TabGroup } from "../../lib/tabs/tab-strip.js";
-import TabGroupEditor from "../TabGroupEditor.svelte";
+import TabGroupEditor from "./TabGroupEditor.svelte";
 
 interface Props {
 	group: TabGroup;

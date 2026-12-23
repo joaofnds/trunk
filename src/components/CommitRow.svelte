@@ -15,9 +15,9 @@ import type { ReviewTally, WipStats } from "../lib/types.js";
 import LinkButton from "../lib/ui/LinkButton.svelte";
 import { isWipRow } from "../lib/wip-row.js";
 import Avatar from "./Avatar.svelte";
-import CommentBadge from "./CommentBadge.svelte";
 import ConventionalSummary from "./ConventionalSummary.svelte";
 import DiffSize from "./DiffSize.svelte";
+import CommentBadge from "./review/CommentBadge.svelte";
 import UncommittedSummary from "./UncommittedSummary.svelte";
 
 interface Props {

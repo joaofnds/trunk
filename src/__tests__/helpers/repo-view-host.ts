@@ -11,8 +11,8 @@ import {
 	installDomPolyfills,
 	restoreDomPolyfills,
 } from "../../../tests/app/harness/dom.js";
-import RepoView from "../../components/RepoView.svelte";
-import { repoPanels } from "../../components/repo-panels.js";
+import RepoView from "../../components/repo/RepoView.svelte";
+import { repoPanels } from "../../components/repo/repo-panels.js";
 import type {
 	CommitDetail,
 	FileDiff,

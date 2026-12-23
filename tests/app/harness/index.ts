@@ -2,7 +2,7 @@ import { mount, unmount } from "svelte";
 import App from "../../../src/App.svelte";
 import "../../../src/app.css";
 import { dismissToasts } from "../../../src/__tests__/helpers/dismiss-toasts.js";
-import { repoPanels } from "../../../src/components/repo-panels.js";
+import { repoPanels } from "../../../src/components/repo/repo-panels.js";
 import { startAppServices } from "../../../src/lib/app-services.js";
 import { SCHEDULER } from "../../../src/lib/scheduler.js";
 import { setPageFonts } from "../../../src/lib/settings/page-fonts.svelte.js";

@@ -9,7 +9,7 @@ import type {
 } from "../../lib/review/review-sections.js";
 import type { ShownThreads } from "../../lib/review/shown-threads.svelte.js";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
-import FilePathLabel from "../FilePathLabel.svelte";
+import FilePathLabel from "../files/FilePathLabel.svelte";
 import FoldBar from "./FoldBar.svelte";
 import ReviewMeta from "./ReviewMeta.svelte";
 

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
-import CommitForm from "../../components/CommitForm.svelte";
+import CommitForm from "../../components/staging/CommitForm.svelte";
 import type { HeadCommitMessage } from "../../lib/command-replies.js";
 import { CommitFormSession } from "../../lib/staging/commit-form-session.svelte.js";
 import { repliesShown } from "./replies-shown.js";

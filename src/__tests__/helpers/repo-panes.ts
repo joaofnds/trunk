@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { type ComponentProps, tick } from "svelte";
-import RepoView from "../../components/RepoView.svelte";
+import RepoView from "../../components/repo/RepoView.svelte";
 import { repoViewProps } from "./repo-view-props.js";
 
 export type Pane = "sidebar" | "detail pane";

@@ -2,7 +2,7 @@ import { type RenderResult, render } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import { onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import MergeEditor from "../../components/MergeEditor.svelte";
+import MergeEditor from "../../components/merge/MergeEditor.svelte";
 import type { MergeSides } from "../../lib/command-replies.js";
 import { MergePicksStore } from "../../lib/merge/merge-picks.js";
 import { SCHEDULER } from "../../lib/scheduler.js";

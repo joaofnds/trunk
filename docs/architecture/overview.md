@@ -59,14 +59,14 @@
 | `App.svelte` | Tab lifecycle, global layout state, keyboard shortcuts, window events, dirty tracking for unvisited tabs | `src/App.svelte` |
 | `RepositoryTabs` | Active-first restoration, preparation queue and visited-view lifetime | `src/lib/tabs/repository-tabs.svelte.ts` |
 | `LazyView.svelte` | Optional module loading, readiness, retry and cancellation | `src/components/LazyView.svelte` |
-| `RepoView.svelte` | Per-repo orchestration: commit selection, staging selection, diff state, `refreshSignal`, repo-changed listener | `src/components/RepoView.svelte` |
+| `RepoView.svelte` | Per-repo orchestration: commit selection, staging selection, diff state, `refreshSignal`, repo-changed listener | `src/components/repo/RepoView.svelte` |
 | `CommitGraph.svelte` | Renders the 4-layer graph pipeline. Paging, change counts, search, scrolling and the menus are in `src/lib/graph-pages.svelte.ts`, `graph-diff-stats.svelte.ts`, `graph-search.svelte.ts`, `graph-scroller.svelte.ts` and `graph-menus.svelte.ts` | `src/components/CommitGraph.svelte` |
-| `BranchSidebar.svelte` | Lists local/remote branches, tags, stashes, one component per section in `src/components/sidebar/`. Reading the refs, hiding them and acting on them are in `src/lib/refs/sidebar-refs.svelte.ts`, `hidden-refs.svelte.ts` and `sidebar-ref-actions.svelte.ts` | `src/components/BranchSidebar.svelte` |
-| `StagingPanel.svelte` | Shows working tree status, stage/unstage/discard per file and hunk | `src/components/StagingPanel.svelte` |
-| `DiffPanel.svelte` | Orchestrates diff view mode (inline/split, hunk/full) | `src/components/DiffPanel.svelte` |
-| `Toolbar.svelte` | Fetch/pull/push buttons, undo/redo buttons | `src/components/Toolbar.svelte` |
-| `RebaseEditor.svelte` | Interactive rebase todo list UI | `src/components/RebaseEditor.svelte` |
-| `MergeEditor.svelte` | Three-way merge conflict editor | `src/components/MergeEditor.svelte` |
+| `BranchSidebar.svelte` | Lists local/remote branches, tags, stashes, one component per section in `src/components/sidebar/`. Reading the refs, hiding them and acting on them are in `src/lib/refs/sidebar-refs.svelte.ts`, `hidden-refs.svelte.ts` and `sidebar-ref-actions.svelte.ts` | `src/components/sidebar/BranchSidebar.svelte` |
+| `StagingPanel.svelte` | Shows working tree status, stage/unstage/discard per file and hunk | `src/components/staging/StagingPanel.svelte` |
+| `DiffPanel.svelte` | Orchestrates diff view mode (inline/split, hunk/full) | `src/components/diff/DiffPanel.svelte` |
+| `Toolbar.svelte` | Fetch/pull/push buttons, undo/redo buttons | `src/components/toolbar/Toolbar.svelte` |
+| `RebaseEditor.svelte` | Interactive rebase todo list UI | `src/components/rebase/RebaseEditor.svelte` |
+| `MergeEditor.svelte` | Three-way merge conflict editor | `src/components/merge/MergeEditor.svelte` |
 | `invoke.ts` | Wraps `@tauri-apps/api/core invoke`, parses JSON error strings into `TrunkError` | `src/lib/invoke.ts` |
 | `preferences.ts` | Reads and saves one preference by its key, and saves the latest of each again before an update restarts the app. Each setting is declared beside the code that uses it, with the check its saved value passes when read | `src/lib/settings/preferences.ts` |
 | `toast.svelte.ts` | Global toast notification state using module-level `$state` | `src/lib/toast.svelte.ts` |

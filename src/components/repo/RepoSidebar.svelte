@@ -5,10 +5,10 @@ import type { RemoteState } from "../../lib/remote/remote-state.svelte.js";
 import type { RepoWorkspace } from "../../lib/repo/repo-workspace.svelte.js";
 import type { DrawnPane } from "../../lib/repo/side-panes.svelte.js";
 import Splitter from "../../lib/ui/Splitter.svelte";
-import BranchSidebar from "../BranchSidebar.svelte";
-import FileHistoryPanel from "../FileHistoryPanel.svelte";
+import FileHistoryPanel from "../history/FileHistoryPanel.svelte";
 import LazyView from "../LazyView.svelte";
-import type { repoPanels } from "../repo-panels.js";
+import BranchSidebar from "../sidebar/BranchSidebar.svelte";
+import type { repoPanels } from "./repo-panels.js";
 
 interface Props {
 	workspace: RepoWorkspace;

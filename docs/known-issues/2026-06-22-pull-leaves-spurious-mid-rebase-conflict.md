@@ -6,7 +6,7 @@ files:
   - src-tauri/src/commands/remote.rs
   - src-tauri/git/src/pull_safety.rs
   - src-tauri/src/commands/operation_state.rs
-  - src/components/RepoView.svelte
+  - src/components/repo/RepoView.svelte
 ---
 
 ## Symptom

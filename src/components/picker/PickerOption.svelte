@@ -13,7 +13,7 @@ import type { PickerChoice } from "../../lib/picker/recent-picker-items.js";
 import { relativeLabel } from "../../lib/relative-time.js";
 import ListOption from "../../lib/ui/ListOption.svelte";
 import StatusDot from "../../lib/ui/StatusDot.svelte";
-import PathMatchText from "../PathMatchText.svelte";
+import PathMatchText from "../files/PathMatchText.svelte";
 
 interface Props {
 	choice: PickerChoice;

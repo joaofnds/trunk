@@ -32,10 +32,10 @@ describe("tracked file finder", () => {
 	});
 
 	it("keeps a file whose path contains the query's characters in order", () => {
-		const files = [tracked("src/components/DiffPanel.svelte")];
+		const files = [tracked("src/components/diff/DiffPanel.svelte")];
 
 		expect(paths(createFileFinder(files)("dfpnl"))).toEqual([
-			"src/components/DiffPanel.svelte",
+			"src/components/diff/DiffPanel.svelte",
 		]);
 	});
 

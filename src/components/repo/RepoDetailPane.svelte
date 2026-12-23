@@ -6,12 +6,12 @@ import type { RepoWorkspace } from "../../lib/repo/repo-workspace.svelte.js";
 import type { DrawnPane } from "../../lib/repo/side-panes.svelte.js";
 import type { StagingFile } from "../../lib/repo/working-tree-file.js";
 import Splitter from "../../lib/ui/Splitter.svelte";
-import CommitPane from "../CommitPane.svelte";
-import MergeDraftRecovery from "../MergeDraftRecovery.svelte";
-import type { CommitDetailContext } from "../pane-context.js";
-import type { repoPanels } from "../repo-panels.js";
-import StagingPanel from "../StagingPanel.svelte";
-import VersionCommit from "../VersionCommit.svelte";
+import CommitPane from "../commit/CommitPane.svelte";
+import VersionCommit from "../history/VersionCommit.svelte";
+import MergeDraftRecovery from "../merge/MergeDraftRecovery.svelte";
+import StagingPanel from "../staging/StagingPanel.svelte";
+import type { CommitDetailContext } from "./pane-context.js";
+import type { repoPanels } from "./repo-panels.js";
 
 interface Props {
 	workspace: RepoWorkspace;

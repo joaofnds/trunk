@@ -1,5 +1,5 @@
 import type { ComponentProps } from "svelte";
-import type RepoView from "../../components/RepoView.svelte";
+import type RepoView from "../../components/repo/RepoView.svelte";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import { MergePicksStore } from "../../lib/merge/merge-picks.js";
 import { createRemoteState } from "../../lib/remote/remote-state.svelte.js";

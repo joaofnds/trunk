@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
-import RecentReposPicker from "../../components/RecentReposPicker.svelte";
+import RecentReposPicker from "../../components/picker/RecentReposPicker.svelte";
 import { repliesShown } from "./replies-shown.js";
 
 type PickerProps = ComponentProps<typeof RecentReposPicker>;

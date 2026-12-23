@@ -3,7 +3,7 @@ import { copyText } from "../../lib/clipboard.js";
 import type { KeptDraft } from "../../lib/merge/merge-file.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 import TextArea from "../../lib/ui/TextArea.svelte";
-import FilePathLabel from "../FilePathLabel.svelte";
+import FilePathLabel from "../files/FilePathLabel.svelte";
 
 interface Props {
 	draft: KeptDraft;

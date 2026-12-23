@@ -81,7 +81,7 @@
 		{
 			"includes": [
 				"src/lib/clipboard.ts",
-				"src/components/ReviewPanel.svelte",
+				"src/components/review/ReviewPanel.svelte",
 				"**/*.test.ts",
 				"src/__tests__/**",
 				"tests/**"

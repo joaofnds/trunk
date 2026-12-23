@@ -6,11 +6,11 @@ import {
 	untrack,
 } from "svelte";
 import { fromStore } from "svelte/store";
-import type CommitDetail from "../../components/CommitDetail.svelte";
-import type FileVersionView from "../../components/FileVersionView.svelte";
-import type InteractiveRebase from "../../components/InteractiveRebase.svelte";
-import type { repoPanels } from "../../components/repo-panels.js";
-import type StagingPanel from "../../components/StagingPanel.svelte";
+import type CommitDetail from "../../components/commit/CommitDetail.svelte";
+import type FileVersionView from "../../components/history/FileVersionView.svelte";
+import type InteractiveRebase from "../../components/rebase/InteractiveRebase.svelte";
+import type { repoPanels } from "../../components/repo/repo-panels.js";
+import type StagingPanel from "../../components/staging/StagingPanel.svelte";
 import type { DiffRequestOptions } from "../command-arguments.js";
 import type { GraphResponse, Side, Thread } from "../command-replies.js";
 import type { DiffPreferences } from "../diff/diff-preferences.svelte.js";

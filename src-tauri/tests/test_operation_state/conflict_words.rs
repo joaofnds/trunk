@@ -35,7 +35,7 @@ fn no_source_learns_of_a_conflict_from_gits_words() {
     let mut files = sources::rust_sources(&root.join("src"));
     files.extend(sources::rust_sources(&root.join("git/src")));
     files.retain(|file| !file.ends_with("tests.rs"));
-    files.push(root.join("../src/components/StagingPanel.svelte"));
+    files.push(root.join("../src/components/staging/StagingPanel.svelte"));
 
     let searching: Vec<String> = files
         .iter()

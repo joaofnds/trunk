@@ -1,7 +1,7 @@
 import { render } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import { onTestFinished } from "vitest";
-import ReviewPanel from "../../components/ReviewPanel.svelte";
+import ReviewPanel from "../../components/review/ReviewPanel.svelte";
 import type {
 	CommentResolution,
 	Review,

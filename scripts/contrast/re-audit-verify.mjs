@@ -403,7 +403,7 @@ check("machine glyph's spinner, a try asked for on a resting tab", "var(--color-
 check("machine glyph's spinner, a try asked for on the open tab", "var(--color-accent)", "var(--color-surface-chip)", { target: 3 });
 
 section("Repository tab groups (on the top bar's --color-surface)");
-const tabBar = readFileSync(new URL("../../src/components/TabBar.svelte", import.meta.url), "utf8");
+const tabBar = readFileSync(new URL("../../src/components/tabs/TabBar.svelte", import.meta.url), "utf8");
 const repositoryTab = readFileSync(new URL("../../src/components/tabs/RepositoryTab.svelte", import.meta.url), "utf8");
 const chip = readFileSync(new URL("../../src/lib/ui/Chip.svelte", import.meta.url), "utf8");
 const railPaint = paintOf(tabBar, ".group-rail", "--color-group-rail");

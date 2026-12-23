@@ -661,7 +661,7 @@ with why this try failed. The window calls it a second after it hears the machin
 connected, then after each try that fails waits twice as long, up to five seconds, and
 at once when the user presses Retry in the band across the top of the repository pane,
 unless a try is already being made (`src/lib/machines/machine-connections.svelte.ts`,
-`src/components/MachineBand.svelte`). The band says why the last try failed and, from
+`src/components/tabs/MachineBand.svelte`). The band says why the last try failed and, from
 `needs_a_change`, whether Trunk's own tries may mend it or a change on either machine or
 in Tailscale must come first. It says it is connecting only while a try the user asked
 for runs: the tries the window makes by itself go unsaid, because saying each one would

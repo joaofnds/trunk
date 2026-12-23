@@ -1,12 +1,12 @@
 <script lang="ts">
 import { onMount } from "svelte";
-import RecentReposPicker from "./components/RecentReposPicker.svelte";
-import RepoView from "./components/RepoView.svelte";
-import SettingsDialog from "./components/SettingsDialog.svelte";
-import TabBar from "./components/TabBar.svelte";
-import TitleBarUpdates from "./components/TitleBarUpdates.svelte";
+import RecentReposPicker from "./components/picker/RecentReposPicker.svelte";
+import RepoView from "./components/repo/RepoView.svelte";
+import SettingsDialog from "./components/settings/SettingsDialog.svelte";
 import Toast from "./components/Toast.svelte";
-import Toolbar from "./components/Toolbar.svelte";
+import TabBar from "./components/tabs/TabBar.svelte";
+import Toolbar from "./components/toolbar/Toolbar.svelte";
+import TitleBarUpdates from "./components/updates/TitleBarUpdates.svelte";
 import WelcomeScreen from "./components/WelcomeScreen.svelte";
 import { onAppEvent } from "./lib/app-event.js";
 import { installCodeCopy } from "./lib/diff/code-copy.js";

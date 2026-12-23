@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
-import FileRow from "../../components/FileRow.svelte";
+import FileRow from "../../components/files/FileRow.svelte";
 import type { FileLabelStyle } from "../../lib/command-replies.js";
 import { FILE_LABEL_STYLE } from "../../lib/files/file-label-style.svelte.js";
 import type { FilteredFile } from "../../lib/files/path-filter.js";

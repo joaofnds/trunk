@@ -6,7 +6,7 @@ import {
 	within,
 } from "@testing-library/svelte";
 import { tick } from "svelte";
-import RebaseEditor from "../../components/RebaseEditor.svelte";
+import RebaseEditor from "../../components/rebase/RebaseEditor.svelte";
 import type { RebaseTodoItem } from "../../lib/command-replies.js";
 import type { RebaseStep } from "../../lib/rebase/rebase-preview.svelte.js";
 import type { RebaseBase } from "../../lib/types.js";

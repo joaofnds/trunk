@@ -2,7 +2,7 @@ import { render } from "@testing-library/svelte";
 import { onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import type { SentCommand } from "../../../tests/app/harness/internals.js";
-import StagingPanel from "../../components/StagingPanel.svelte";
+import StagingPanel from "../../components/staging/StagingPanel.svelte";
 import { REPO_CHANGE_DELAY_MS } from "../../lib/coalesced-task.js";
 import type {
 	FileStatus,

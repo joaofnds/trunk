@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
-import FileFinder from "../../components/FileFinder.svelte";
+import FileFinder from "../../components/files/FileFinder.svelte";
 import type { FileLabelStyle, TrackedFile } from "../../lib/command-replies.js";
 import { FILE_LABEL_STYLE } from "../../lib/files/file-label-style.svelte.js";
 

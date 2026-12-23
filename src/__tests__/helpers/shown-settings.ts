@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/svelte";
-import SettingsDialog from "../../components/SettingsDialog.svelte";
+import SettingsDialog from "../../components/settings/SettingsDialog.svelte";
 import type { SharingState } from "../../lib/command-replies.js";
 import type { TrunkError } from "../../lib/invoke.js";
 import { repliesShown } from "./replies-shown.js";

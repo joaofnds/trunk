@@ -23,7 +23,7 @@ import type { StagingMenus } from "../../lib/staging/staging-menus.js";
 import Badge from "../../lib/ui/Badge.svelte";
 import FoldChevron from "../../lib/ui/FoldChevron.svelte";
 import Row from "../../lib/ui/Row.svelte";
-import TreeFileList from "../TreeFileList.svelte";
+import TreeFileList from "../files/TreeFileList.svelte";
 
 interface Props {
 	list: StagingList;

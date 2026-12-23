@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/svelte";
-import ReviewList from "../../components/ReviewList.svelte";
+import ReviewList from "../../components/review/ReviewList.svelte";
 import type { Review } from "../../lib/command-replies.js";
 import { openReviewComments } from "./open-review-comments.js";
 import { repliesShown } from "./replies-shown.js";

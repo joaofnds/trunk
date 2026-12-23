@@ -7,9 +7,9 @@ import type { RepoWorkspace } from "../../lib/repo/repo-workspace.svelte.js";
 import type { ThreadFilter } from "../../lib/types.js";
 import CommitGraph from "../CommitGraph.svelte";
 import LazyView from "../LazyView.svelte";
-import type { DiffContext } from "../pane-context.js";
-import type { repoPanels } from "../repo-panels.js";
 import OpenFile from "./OpenFile.svelte";
+import type { DiffContext } from "./pane-context.js";
+import type { repoPanels } from "./repo-panels.js";
 
 interface Props {
 	workspace: RepoWorkspace;

@@ -1,5 +1,5 @@
 import type { ComponentProps } from "svelte";
-import type ReviewPanel from "../../components/ReviewPanel.svelte";
+import type ReviewPanel from "../../components/review/ReviewPanel.svelte";
 import { ReviewEditorStore } from "../../lib/review/review-editors.svelte.js";
 import { ALL_THREADS } from "../../lib/review/review-filter.js";
 import { createReviewSession } from "../../lib/review/review-session.svelte.js";

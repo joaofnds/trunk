@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/svelte";
 import { expect } from "vitest";
-import { repoPanels } from "../../components/repo-panels.js";
+import { repoPanels } from "../../components/repo/repo-panels.js";
 
 export function holdLazyModule(
 	component: keyof typeof repoPanels,
