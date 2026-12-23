@@ -108,16 +108,13 @@ export class FullFileSelection {
 		this.#run = null;
 	}
 
+	// WebKit's hover events from scrolling report no button mid-drag, so one
+	// without a button is ignored and does not end the drag.
 	#follow = (event: MouseEvent): void => {
-		if (!(event.target instanceof Element)) return;
+		if (event.buttons !== 1 || !(event.target instanceof Element)) return;
 
 		const row = event.target.closest("[data-flat-index]");
 		if (!(row instanceof HTMLElement) || this.#run === null) return;
-
-		if (event.buttons !== 1) {
-			this.release();
-			return;
-		}
 
 		const index = Number(row.dataset.flatIndex);
 		const inNewFile = this.#fileLines[index]?.new_lineno != null;

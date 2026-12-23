@@ -101,6 +101,17 @@ describe("FullFileView line selection", () => {
 		expect(recorded).toEqual([{ path: "src/main.ts", lines: [1, 2, 3, 4] }]);
 	});
 
+	// WebKit reports no held button on the hovers a scroll causes mid-drag.
+	it("keeps the drag alive across a hover that reports no held button", async () => {
+		render(FullFileView, { props: fullFileProps() });
+
+		await fireEvent.mouseDown(numberOf("added one"));
+		await dragOver("added two", 0);
+		await dragOver("added two");
+
+		expect(selectedLines()).toEqual(["added one", "added two"]);
+	});
+
 	it("leaves the selection alone on a hover that reports no held button", async () => {
 		render(FullFileView, { props: fullFileProps() });
 
