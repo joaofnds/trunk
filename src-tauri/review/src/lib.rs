@@ -13,6 +13,7 @@ pub mod range;
 pub mod resolution;
 pub mod reviewdb;
 pub mod snapshot;
+pub mod submission;
 pub mod target;
 #[cfg(test)]
 mod test_history;

@@ -8,12 +8,14 @@ use common::repository_manifest::repository_manifest;
 use trunk_git::environment::Environment;
 use trunk_git::error::Code;
 use trunk_lib::commands::review::{
-    SubmitThreadRequest, list_threads_inner, set_active_review_inner, set_thread_state_inner,
-    submit_thread_inner,
+    list_threads_inner, set_active_review_inner, set_thread_state_inner,
 };
 use trunk_review::anchor::{Anchor, Side, Source};
 use trunk_review::channel::Channel;
+use trunk_review::content_pin::Selection;
 use trunk_review::delivery::Delivery;
+use trunk_review::reviewdb::threads::NewThread;
+use trunk_review::submission::{CurrentFileComment, submit, submit_on_current_file};
 use trunk_review::target::{Scope, Target};
 use trunk_review::thread_state::ThreadState;
 
@@ -49,21 +51,20 @@ fn diff_anchor() -> Anchor {
     }
 }
 
-fn submission(text: &str) -> SubmitThreadRequest {
-    SubmitThreadRequest {
+fn submission(text: &str) -> NewThread {
+    NewThread {
         text: text.to_string(),
         target: Target::Diff {
             anchor: diff_anchor(),
             scope: Scope::Lines,
         },
         cached_excerpt: Some("let x = 1;".to_string()),
-        clears_draft: true,
         delivery: Delivery::Send,
     }
 }
 
-fn held(text: &str) -> SubmitThreadRequest {
-    SubmitThreadRequest {
+fn held(text: &str) -> NewThread {
+    NewThread {
         delivery: Delivery::Hold,
         ..submission(text)
     }
@@ -103,7 +104,7 @@ fn the_v8_rebuild_keeps_the_replies_hanging_off_a_thread() {
 
     let thread_id = {
         let store = reviewdb::open(ctx.data_dir()).unwrap();
-        let id = submit_thread_inner(&store, &canonical, submission("root"), 1_000).unwrap();
+        let id = submit(&store, &canonical, submission("root"), 1_000).unwrap();
         trunk_lib::commands::review::add_reply_inner(
             &store,
             &canonical,
@@ -155,10 +156,10 @@ fn a_current_file_thread_stores_its_pinned_block_and_ordinal() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
-    let id = submit_thread_inner(
+    let id = submit(
         &store,
         &canonical,
-        SubmitThreadRequest {
+        NewThread {
             text: "pin this".into(),
             target: Target::CurrentFile {
                 pin: trunk_review::content_pin::ContentPin {
@@ -171,7 +172,6 @@ fn a_current_file_thread_stores_its_pinned_block_and_ordinal() {
                 scope: Scope::Lines,
             },
             cached_excerpt: Some("fn main() {}".into()),
-            clears_draft: true,
             delivery: Delivery::Send,
         },
         1_000,
@@ -196,7 +196,7 @@ fn submit_with_no_active_review_creates_one() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
-    submit_thread_inner(&store, &canonical, submission("looks wrong"), 1_000).unwrap();
+    submit(&store, &canonical, submission("looks wrong"), 1_000).unwrap();
 
     let reviews = store
         .read(|c| reviewdb::reviews::list(c, &canonical))
@@ -220,7 +220,7 @@ fn a_submitted_thread_survives_a_restart() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     {
         let store = reviewdb::open(ctx.data_dir()).unwrap();
-        submit_thread_inner(&store, &canonical, submission("still here?"), 1_000).unwrap();
+        submit(&store, &canonical, submission("still here?"), 1_000).unwrap();
     }
 
     let reopened = reviewdb::open(ctx.data_dir()).unwrap();
@@ -246,7 +246,7 @@ fn a_listed_thread_carries_the_time_it_was_submitted() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(&store, &canonical, submission("when was this?"), 1_234).unwrap();
+    submit(&store, &canonical, submission("when was this?"), 1_234).unwrap();
 
     let threads = list_threads_inner(&store, &canonical, None).unwrap();
 
@@ -263,11 +263,11 @@ fn a_listed_diff_excerpt_holds_no_empty_line_a_diff_cannot_have() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let doubled = SubmitThreadRequest {
+    let doubled = NewThread {
         cached_excerpt: Some("-let x = 1;\n\n+let x = 2;\n\n \n".to_string()),
         ..submission("doubled")
     };
-    submit_thread_inner(&store, &canonical, doubled, 1_000).unwrap();
+    submit(&store, &canonical, doubled, 1_000).unwrap();
 
     let threads = list_threads_inner(&store, &canonical, None).unwrap();
 
@@ -278,13 +278,8 @@ fn a_listed_diff_excerpt_holds_no_empty_line_a_diff_cannot_have() {
     );
 }
 
-fn full_file_submission(
-    excerpt: &str,
-    start_line: u32,
-    end_line: u32,
-    scope: Scope,
-) -> SubmitThreadRequest {
-    SubmitThreadRequest {
+fn full_file_submission(excerpt: &str, start_line: u32, end_line: u32, scope: Scope) -> NewThread {
+    NewThread {
         target: Target::Diff {
             anchor: Anchor {
                 source: Source::FullFile,
@@ -305,7 +300,7 @@ fn a_whole_file_thread_reads_back_as_about_the_whole_file() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let whole = full_file_submission("a\nb\nc", 1, 3, Scope::WholeFile);
-    submit_thread_inner(&store, &canonical, whole, 1_000).unwrap();
+    submit(&store, &canonical, whole, 1_000).unwrap();
 
     let threads = list_threads_inner(&store, &canonical, None).unwrap();
 
@@ -318,7 +313,7 @@ fn a_whole_file_thread_keeps_none_of_the_file_as_its_excerpt() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let whole = full_file_submission("a\nb\nc", 1, 3, Scope::WholeFile);
-    submit_thread_inner(&store, &canonical, whole, 1_000).unwrap();
+    submit(&store, &canonical, whole, 1_000).unwrap();
 
     let threads = list_threads_inner(&store, &canonical, None).unwrap();
 
@@ -330,7 +325,7 @@ fn a_thread_saved_before_whole_file_comments_reads_back_as_about_its_lines() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(
+    submit(
         &store,
         &canonical,
         full_file_submission("a\nb\nc", 1, 3, Scope::Lines),
@@ -354,7 +349,7 @@ fn a_line_range_thread_reads_back_as_about_its_lines() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(
+    submit(
         &store,
         &canonical,
         full_file_submission("a\nb\nc", 1, 3, Scope::Lines),
@@ -375,7 +370,7 @@ fn a_listed_full_file_excerpt_loses_the_doubled_newlines_of_its_capture() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let doubled = full_file_submission("a\n\n\n\n… 3 lines unchanged …\nb\n", 10, 15, Scope::Lines);
-    submit_thread_inner(&store, &canonical, doubled, 1_000).unwrap();
+    submit(&store, &canonical, doubled, 1_000).unwrap();
 
     let threads = list_threads_inner(&store, &canonical, None).unwrap();
 
@@ -390,7 +385,7 @@ fn a_listed_full_file_excerpt_keeps_the_file_s_own_empty_lines() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(
+    submit(
         &store,
         &canonical,
         full_file_submission("a\n\nb", 10, 12, Scope::Lines),
@@ -410,7 +405,7 @@ fn a_listed_full_file_excerpt_with_a_reversed_range_keeps_its_stored_text() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(
+    submit(
         &store,
         &canonical,
         full_file_submission("a\n\nb", 12, 10, Scope::Lines),
@@ -431,7 +426,7 @@ fn a_listed_full_file_excerpt_that_is_not_doubled_throughout_keeps_its_stored_te
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(
+    submit(
         &store,
         &canonical,
         full_file_submission("a\n\nb\nc", 10, 12, Scope::Lines),
@@ -449,7 +444,7 @@ fn a_listed_full_file_excerpt_that_neither_form_fits_keeps_its_stored_text() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(
+    submit(
         &store,
         &canonical,
         full_file_submission("a\n\nb\n", 10, 12, Scope::Lines),
@@ -468,8 +463,8 @@ fn a_second_submit_lands_in_the_same_review() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
-    submit_thread_inner(&store, &canonical, submission("first"), 1_000).unwrap();
-    submit_thread_inner(&store, &canonical, submission("second"), 1_000).unwrap();
+    submit(&store, &canonical, submission("first"), 1_000).unwrap();
+    submit(&store, &canonical, submission("second"), 1_000).unwrap();
 
     let reviews = store
         .read(|c| reviewdb::reviews::list(c, &canonical))
@@ -490,7 +485,7 @@ fn one_repos_threads_do_not_leak_into_another() {
     let other_canonical = other.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
-    submit_thread_inner(&store, &canonical, submission("mine"), 1_000).unwrap();
+    submit(&store, &canonical, submission("mine"), 1_000).unwrap();
 
     assert_eq!(
         store
@@ -510,7 +505,7 @@ fn a_reply_survives_a_restart() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let thread_id = {
         let store = reviewdb::open(ctx.data_dir()).unwrap();
-        let id = submit_thread_inner(&store, &canonical, submission("root"), 1_000).unwrap();
+        let id = submit(&store, &canonical, submission("root"), 1_000).unwrap();
         store
             .write(|tx| {
                 reviewdb::replies::add(
@@ -680,7 +675,7 @@ fn deleting_a_held_thread_cascades_to_replies() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit_thread_inner(&store, &canonical, held("root"), 1_000).unwrap();
+    let thread_id = submit(&store, &canonical, held("root"), 1_000).unwrap();
     store
         .write(|tx| {
             reviewdb::replies::add(
@@ -716,8 +711,8 @@ fn each_thread_gets_only_its_own_replies() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_a = submit_thread_inner(&store, &canonical, submission("thread a"), 1_000).unwrap();
-    let thread_b = submit_thread_inner(&store, &canonical, submission("thread b"), 1_001).unwrap();
+    let thread_a = submit(&store, &canonical, submission("thread a"), 1_000).unwrap();
+    let thread_b = submit(&store, &canonical, submission("thread b"), 1_001).unwrap();
     store
         .write(|tx| {
             reviewdb::replies::add(
@@ -780,7 +775,7 @@ fn replies_keep_their_insertion_order_within_one_second() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit_thread_inner(&store, &canonical, submission("root"), 1_000).unwrap();
+    let thread_id = submit(&store, &canonical, submission("root"), 1_000).unwrap();
 
     // The same pinned timestamp for all three: ordering must not fall through to
     // the random id, which would sort them by a coin flip.
@@ -852,7 +847,7 @@ fn an_agent_reply_arrives_unseen() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit_thread_inner(&store, &canonical, submission("root"), 1_000).unwrap();
+    let thread_id = submit(&store, &canonical, submission("root"), 1_000).unwrap();
 
     let reply_id = reply_from(&store, &canonical, &thread_id, Channel::Agent);
 
@@ -864,7 +859,7 @@ fn a_human_reply_arrives_seen() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit_thread_inner(&store, &canonical, submission("root"), 1_000).unwrap();
+    let thread_id = submit(&store, &canonical, submission("root"), 1_000).unwrap();
 
     let reply_id = reply_from(&store, &canonical, &thread_id, Channel::Human);
 
@@ -876,7 +871,7 @@ fn marking_an_agent_reply_seen_reads_it_back_seen() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit_thread_inner(&store, &canonical, submission("root"), 1_000).unwrap();
+    let thread_id = submit(&store, &canonical, submission("root"), 1_000).unwrap();
     let reply_id = reply_from(&store, &canonical, &thread_id, Channel::Agent);
 
     let changed = store
@@ -892,7 +887,7 @@ fn marking_a_seen_reply_again_changes_nothing() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit_thread_inner(&store, &canonical, submission("root"), 1_000).unwrap();
+    let thread_id = submit(&store, &canonical, submission("root"), 1_000).unwrap();
     let reply_id = reply_from(&store, &canonical, &thread_id, Channel::Agent);
     let ids = [reply_id];
     store
@@ -913,8 +908,7 @@ fn marking_seen_leaves_another_repositorys_reply_unseen() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let other_canonical = other.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let other_thread =
-        submit_thread_inner(&store, &other_canonical, submission("root"), 1_000).unwrap();
+    let other_thread = submit(&store, &other_canonical, submission("root"), 1_000).unwrap();
     let other_reply = reply_from(&store, &other_canonical, &other_thread, Channel::Agent);
 
     let changed = store
@@ -932,7 +926,7 @@ fn marking_seen_leaves_a_human_reply_the_store_holds_unseen() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit_thread_inner(&store, &canonical, submission("root"), 1_000).unwrap();
+    let thread_id = submit(&store, &canonical, submission("root"), 1_000).unwrap();
     let reply_id = reply_from(&store, &canonical, &thread_id, Channel::Human);
     rusqlite::Connection::open(ctx.data_dir().join(reviewdb::DB_FILE))
         .unwrap()
@@ -968,7 +962,7 @@ fn an_agent_reply_saved_before_unread_signalling_reads_seen() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit_thread_inner(&store, &canonical, submission("root"), 1_000).unwrap();
+    let thread_id = submit(&store, &canonical, submission("root"), 1_000).unwrap();
     let reply_id = reply_from(&store, &canonical, &thread_id, Channel::Agent);
     drop(store);
     let conn = rusqlite::Connection::open(ctx.data_dir().join(reviewdb::DB_FILE)).unwrap();
@@ -988,7 +982,7 @@ fn a_ui_reply_is_attributed_human() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit_thread_inner(&store, &canonical, submission("root"), 1_000).unwrap();
+    let thread_id = submit(&store, &canonical, submission("root"), 1_000).unwrap();
 
     trunk_lib::commands::review::add_reply_inner(
         &store,
@@ -1014,8 +1008,7 @@ fn a_reply_aimed_at_another_repos_thread_is_refused() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let other_canonical = other.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let other_thread_id =
-        submit_thread_inner(&store, &other_canonical, submission("root"), 1_000).unwrap();
+    let other_thread_id = submit(&store, &other_canonical, submission("root"), 1_000).unwrap();
 
     let err = trunk_lib::commands::review::add_reply_inner(
         &store,
@@ -1033,8 +1026,8 @@ fn a_reply_aimed_at_another_repos_thread_is_refused() {
 // ── Task 4: per-repo snapshot rows ───────────────────────────────────────────
 
 use trunk_lib::commands::review::{
-    ensure_review_snapshot_inner, read_snapshots_inner, resolve_thread_refs_inner,
-    submit_current_file_thread_inner, submit_thread_into, sweep_once, sweep_unanchored_pins,
+    ensure_review_snapshot_inner, read_snapshots_inner, resolve_thread_refs_inner, sweep_once,
+    sweep_unanchored_pins,
 };
 use trunk_review::reviewdb::stale;
 use trunk_review::snapshot::{SnapshotKind, pinned_snapshot_oids};
@@ -1194,7 +1187,7 @@ fn every_write_bumps_the_revision_except_the_draft_autosave() {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let before = store.read(reviewdb::revision).unwrap();
 
-    submit_thread_inner(&store, &canonical, submission("bump"), 1_000).unwrap();
+    submit(&store, &canonical, submission("bump"), 1_000).unwrap();
     let after_thread = store.read(reviewdb::revision).unwrap();
     assert!(
         after_thread > before,
@@ -1236,7 +1229,7 @@ fn store_events_fire_on_a_foreign_commit() {
     let events = reviewdb::events::subscribe(ctx.data_dir()).unwrap();
 
     let foreign = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(
+    submit(
         &foreign,
         &canonical,
         submission("from another process"),
@@ -1293,8 +1286,8 @@ fn store_events_announce_where_two_commits_left_the_store() {
     let events = reviewdb::events::subscribe(ctx.data_dir()).unwrap();
 
     let foreign = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(&foreign, &canonical, submission("first"), 1_000).unwrap();
-    submit_thread_inner(&foreign, &canonical, submission("second"), 1_000).unwrap();
+    submit(&foreign, &canonical, submission("first"), 1_000).unwrap();
+    submit(&foreign, &canonical, submission("second"), 1_000).unwrap();
 
     assert!(events.sync(), "the feed must still be live");
     let revision = reviewdb::open(ctx.data_dir())
@@ -1351,7 +1344,7 @@ fn store_events_survive_a_commit_racing_the_subscribe() {
     let foreign = reviewdb::open(ctx.data_dir()).unwrap();
 
     let writing = std::thread::spawn(move || {
-        submit_thread_inner(&foreign, &canonical, submission("racing"), 1_000).unwrap();
+        submit(&foreign, &canonical, submission("racing"), 1_000).unwrap();
     });
     let events = reviewdb::events::subscribe(ctx.data_dir()).unwrap();
     writing.join().unwrap();
@@ -1417,7 +1410,7 @@ fn store_events_survive_a_peer_that_connects_and_says_nothing() {
     // A real commit behind the mute peer. If the listener is stuck on it,
     // this doorbell is never processed and the event never arrives.
     let foreign = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(
+    submit(
         &foreign,
         &canonical,
         submission("behind a mute peer"),
@@ -1562,7 +1555,7 @@ fn store_events_survive_a_doorbell_that_cannot_connect() {
     drop(pending);
     drop(mute);
     let foreign = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(&foreign, &canonical, submission("after a refusal"), 1_000).unwrap();
+    submit(&foreign, &canonical, submission("after a refusal"), 1_000).unwrap();
 
     assert!(events.sync(), "the feed must still be live");
     assert!(
@@ -1765,7 +1758,7 @@ fn poll_announces_a_foreign_commit_on_the_next_cycle() {
     });
 
     let foreign = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(
+    submit(
         &foreign,
         &canonical,
         submission("from another process"),
@@ -1794,7 +1787,7 @@ fn poll_started_before_the_stores_directory_exists_announces_the_first_commit() 
     });
 
     let foreign = reviewdb::open(&never_opened).unwrap();
-    submit_thread_inner(
+    submit(
         &foreign,
         &canonical,
         submission("the first comment on this machine"),
@@ -1905,7 +1898,7 @@ fn a_newer_store_refuses_open_write_and_poll() {
     assert_eq!(read.unwrap_err().code, Code::StoreNewer);
 
     let canonical = ctx.repo_path().canonicalize().unwrap();
-    let write = submit_thread_inner(&held, &canonical, submission("refused"), 1_000);
+    let write = submit(&held, &canonical, submission("refused"), 1_000);
     let err = write.unwrap_err();
     assert_eq!(err.code, Code::StoreNewer);
     assert!(
@@ -1996,7 +1989,7 @@ fn a_pin_survives_supersession_while_a_thread_anchors_to_it() {
         commit_oid: anchored_oid.clone(),
         ..diff_anchor()
     });
-    submit_thread_inner(&store, &canonical, anchored, 1_000).unwrap();
+    submit(&store, &canonical, anchored, 1_000).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 2").unwrap();
     ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_001)
@@ -2041,7 +2034,7 @@ fn a_thread_in_one_repo_does_not_pin_another_repos_snapshot() {
         commit_oid: superseded.clone(),
         ..diff_anchor()
     });
-    submit_thread_inner(&store, &other_canonical, foreign, 1_000).unwrap();
+    submit(&store, &other_canonical, foreign, 1_000).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 2").unwrap();
     ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_001)
@@ -2165,7 +2158,7 @@ fn review_deletion_touches_no_refs() {
     let oid =
         ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
             .unwrap();
-    submit_thread_inner(&store, &canonical, submission("x"), 1_000).unwrap();
+    submit(&store, &canonical, submission("x"), 1_000).unwrap();
     let review_id = only_review(&store, &canonical).id;
 
     store
@@ -2200,7 +2193,7 @@ fn a_rename_round_trips_through_a_restart() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let id = {
         let store = reviewdb::open(ctx.data_dir()).unwrap();
-        submit_thread_inner(&store, &canonical, submission("x"), 1_000).unwrap();
+        submit(&store, &canonical, submission("x"), 1_000).unwrap();
         let id = only_review(&store, &canonical).id;
         store
             .write(|tx| reviewdb::reviews::rename(tx, &canonical, &id, "Auth review", 0))
@@ -2220,7 +2213,7 @@ fn a_default_title_carries_the_date_it_was_opened() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
-    submit_thread_inner(&store, &canonical, submission("x"), 1_000).unwrap();
+    submit(&store, &canonical, submission("x"), 1_000).unwrap();
 
     assert_eq!(only_review(&store, &canonical).title, "Review 1970-01-01");
 }
@@ -2230,7 +2223,7 @@ fn gestures_land_in_the_switched_review() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(&store, &canonical, submission("into the first"), 1_000).unwrap();
+    submit(&store, &canonical, submission("into the first"), 1_000).unwrap();
     let first = only_review(&store, &canonical).id;
 
     let second = store
@@ -2239,7 +2232,7 @@ fn gestures_land_in_the_switched_review() {
     store
         .write(|tx| reviewdb::reviews::set_active(tx, &canonical, &second))
         .unwrap();
-    submit_thread_inner(&store, &canonical, submission("into the second"), 1_000).unwrap();
+    submit(&store, &canonical, submission("into the second"), 1_000).unwrap();
 
     let threads = store
         .read(|c| reviewdb::threads::list_for_review(c, &second, Channel::Human))
@@ -2265,7 +2258,7 @@ fn a_named_review_lists_its_threads_while_another_is_active() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(&store, &canonical, submission("in the first"), 1_000).unwrap();
+    submit(&store, &canonical, submission("in the first"), 1_000).unwrap();
     let first = only_review(&store, &canonical).id;
     let second = store
         .write(|tx| reviewdb::reviews::create(tx, &canonical, Some("second"), 0))
@@ -2285,7 +2278,7 @@ fn a_review_of_another_repo_is_not_found() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(&store, &canonical, submission("private"), 1_000).unwrap();
+    submit(&store, &canonical, submission("private"), 1_000).unwrap();
     let theirs = only_review(&store, &canonical).id;
     let elsewhere = canonical.join("elsewhere");
 
@@ -2299,10 +2292,9 @@ fn a_review_counts_its_unresolved_threads() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(&store, &canonical, submission("open"), 1_000).unwrap();
-    let addressed =
-        submit_thread_inner(&store, &canonical, submission("addressed"), 1_000).unwrap();
-    let done = submit_thread_inner(&store, &canonical, submission("done"), 1_000).unwrap();
+    submit(&store, &canonical, submission("open"), 1_000).unwrap();
+    let addressed = submit(&store, &canonical, submission("addressed"), 1_000).unwrap();
+    let done = submit(&store, &canonical, submission("done"), 1_000).unwrap();
     store
         .write(|tx| {
             reviewdb::threads::set_state(
@@ -2334,7 +2326,7 @@ fn a_held_thread_is_not_unresolved_until_it_is_sent() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(&store, &canonical, held("not sent yet"), 1_000).unwrap();
+    submit(&store, &canonical, held("not sent yet"), 1_000).unwrap();
 
     let review = only_review(&store, &canonical);
 
@@ -2350,7 +2342,7 @@ fn publishing_keeps_threads_and_refs() {
     std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(&store, &canonical, held("keep me"), 1_000).unwrap();
+    submit(&store, &canonical, held("keep me"), 1_000).unwrap();
     ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
         .unwrap();
     let id = only_review(&store, &canonical).id;
@@ -2392,7 +2384,7 @@ fn delete_review_removes_threads_and_pointer_in_one_transaction() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(&store, &canonical, submission("doomed"), 1_000).unwrap();
+    submit(&store, &canonical, submission("doomed"), 1_000).unwrap();
     let id = only_review(&store, &canonical).id;
 
     store
@@ -2429,7 +2421,7 @@ fn deleting_one_review_leaves_anothers_threads_intact() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(&store, &canonical, submission("survivor"), 1_000).unwrap();
+    submit(&store, &canonical, submission("survivor"), 1_000).unwrap();
     let keeper = only_review(&store, &canonical).id;
 
     let doomed = store
@@ -2438,7 +2430,7 @@ fn deleting_one_review_leaves_anothers_threads_intact() {
     store
         .write(|tx| reviewdb::reviews::set_active(tx, &canonical, &doomed))
         .unwrap();
-    submit_thread_inner(&store, &canonical, submission("goes away"), 1_000).unwrap();
+    submit(&store, &canonical, submission("goes away"), 1_000).unwrap();
 
     store
         .write(|tx| reviewdb::reviews::delete(tx, &canonical, &doomed))
@@ -2551,7 +2543,7 @@ fn submit_creates_review_thread_and_clears_draft() {
     )
     .unwrap();
 
-    submit_thread_inner(&store, &canonical, submission("finished"), 1_000).unwrap();
+    submit(&store, &canonical, submission("finished"), 1_000).unwrap();
 
     let reviews = store
         .read(|c| reviewdb::reviews::list(c, &canonical))
@@ -2593,7 +2585,7 @@ fn seeding_a_range_populates_the_active_reviews_commits() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(&store, &canonical, submission("x"), 1_000).unwrap();
+    submit(&store, &canonical, submission("x"), 1_000).unwrap();
     let id = only_review(&store, &canonical).id;
 
     store
@@ -2702,7 +2694,7 @@ fn a_v2_session_file_is_left_byte_identical_and_ignored() {
         "the new store starts empty on a data dir holding a populated session file",
     );
 
-    submit_thread_inner(&store, &canonical, submission("new world"), 1_000).unwrap();
+    submit(&store, &canonical, submission("new world"), 1_000).unwrap();
     save_draft_inner(&store, &canonical, "d", None, false, 1_000).unwrap();
     ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
         .unwrap();
@@ -2742,17 +2734,16 @@ fn renders_a_stored_review() {
         anchor.file_path = "a.txt".to_string();
         anchor.start_line = 1;
         anchor.end_line = 1;
-        submit_thread_inner(
+        submit(
             &store,
             &canonical,
-            SubmitThreadRequest {
+            NewThread {
                 text: text.to_string(),
                 target: Target::Diff {
                     anchor,
                     scope: Scope::Lines,
                 },
                 cached_excerpt: Some(excerpt.to_string()),
-                clears_draft: true,
                 delivery: Delivery::Hold,
             },
             1_000,
@@ -2798,7 +2789,7 @@ fn a_sent_reviews_doc_teaches_the_generating_binarys_own_path_and_verbs() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(&store, &canonical, submission("sent note"), 1_000).unwrap();
+    submit(&store, &canonical, submission("sent note"), 1_000).unwrap();
     let id = only_review(&store, &canonical).id;
 
     let doc = generate_review_doc_inner(
@@ -2820,7 +2811,7 @@ fn an_archived_reviews_doc_omits_the_cli_the_agent_cannot_use_on_it() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(&store, &canonical, submission("sent note"), 1_000).unwrap();
+    submit(&store, &canonical, submission("sent note"), 1_000).unwrap();
     let id = only_review(&store, &canonical).id;
     store
         .write(|tx| reviewdb::reviews::archive(tx, &canonical, &id, 2_000))
@@ -2870,8 +2861,8 @@ fn a_doc_holds_only_the_threads_the_panel_shows() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let shown = submit_thread_inner(&store, &canonical, submission("shown note"), 1_000).unwrap();
-    submit_thread_inner(&store, &canonical, submission("filtered note"), 1_000).unwrap();
+    let shown = submit(&store, &canonical, submission("shown note"), 1_000).unwrap();
+    submit(&store, &canonical, submission("filtered note"), 1_000).unwrap();
     let id = only_review(&store, &canonical).id;
 
     let doc = generate_review_doc_inner(
@@ -2893,7 +2884,7 @@ fn a_doc_with_none_of_its_threads_shown_refuses_to_render() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(&store, &canonical, submission("filtered note"), 1_000).unwrap();
+    submit(&store, &canonical, submission("filtered note"), 1_000).unwrap();
     let id = only_review(&store, &canonical).id;
 
     let err = generate_review_doc_inner(
@@ -2926,7 +2917,7 @@ fn mutating_one_review_leaves_another_doc_byte_identical() {
         .build();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(&store, &canonical, held("in the first"), 1_000).unwrap();
+    submit(&store, &canonical, held("in the first"), 1_000).unwrap();
     let first = only_review(&store, &canonical).id;
     let before = generate_review_doc_inner(
         &store,
@@ -2944,7 +2935,7 @@ fn mutating_one_review_leaves_another_doc_byte_identical() {
     store
         .write(|tx| reviewdb::reviews::set_active(tx, &canonical, &second))
         .unwrap();
-    submit_thread_inner(&store, &canonical, held("in the second"), 1_000).unwrap();
+    submit(&store, &canonical, held("in the second"), 1_000).unwrap();
     store
         .write(|tx| reviewdb::reviews::send_batch(tx, &canonical, &second, 0))
         .unwrap();
@@ -2983,7 +2974,7 @@ fn lists_every_review_for_the_repo_with_state_and_title() {
     store
         .write(|tx| reviewdb::reviews::set_active(tx, &canonical, &first))
         .unwrap();
-    submit_thread_inner(&store, &canonical, held("in the first"), 1_000).unwrap();
+    submit(&store, &canonical, held("in the first"), 1_000).unwrap();
     store
         .write(|tx| reviewdb::reviews::send_batch(tx, &canonical, &first, 1_000))
         .unwrap();
@@ -3012,7 +3003,7 @@ fn publish_leaves_the_pointer_on_the_published_review() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(&store, &canonical, held("x"), 1_000).unwrap();
+    submit(&store, &canonical, held("x"), 1_000).unwrap();
     let id = only_review(&store, &canonical).id;
 
     store
@@ -3028,7 +3019,7 @@ fn publish_leaves_the_pointer_on_the_published_review() {
          receiving gestures",
     );
 
-    submit_thread_inner(&store, &canonical, held("after publish"), 1_000).unwrap();
+    submit(&store, &canonical, held("after publish"), 1_000).unwrap();
     assert_eq!(
         only_review(&store, &canonical).thread_count,
         2,
@@ -3051,7 +3042,7 @@ fn set_thread_state_inner_refuses_a_ui_driven_addressed_claim() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit_thread_inner(&store, &canonical, submission("x"), 1_000).unwrap();
+    let thread_id = submit(&store, &canonical, submission("x"), 1_000).unwrap();
 
     let err = set_thread_state_inner(
         &store,
@@ -3069,7 +3060,7 @@ fn schema_rejects(column: &str, value: &str) {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit_thread_inner(&store, &canonical, submission("x"), 1_000).unwrap();
+    let thread_id = submit(&store, &canonical, submission("x"), 1_000).unwrap();
 
     let err = store
         .write(|tx| {
@@ -3107,8 +3098,7 @@ fn sent_review_with(state: ThreadState) -> (TestContext, Store, String, String) 
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id =
-        submit_thread_inner(&store, &canonical, submission("please fix"), 1_000).unwrap();
+    let thread_id = submit(&store, &canonical, submission("please fix"), 1_000).unwrap();
     let id = only_review(&store, &canonical).id;
 
     let channel = if state == ThreadState::Addressed {
@@ -3162,7 +3152,7 @@ fn a_review_with_nothing_sent_is_settled() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
-    submit_thread_inner(&store, &canonical, held("x"), 1_000).unwrap();
+    submit(&store, &canonical, held("x"), 1_000).unwrap();
 
     assert_eq!(
         only_review(&store, &canonical).state,
@@ -3312,7 +3302,7 @@ fn sending_an_all_resolved_batch_derives_settled() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit_thread_inner(&store, &canonical, held("x"), 1_000).unwrap();
+    let thread_id = submit(&store, &canonical, held("x"), 1_000).unwrap();
     let review_id = only_review(&store, &canonical).id;
 
     // Resolve BEFORE sending: the review derives directly to settled the
@@ -3343,7 +3333,7 @@ fn list_threads_reports_a_held_thread_until_its_batch_is_sent() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit_thread_inner(&store, &canonical, held("root"), 1_000).unwrap();
+    let thread_id = submit(&store, &canonical, held("root"), 1_000).unwrap();
     let review_id = only_review(&store, &canonical).id;
     let before = list_threads_inner(&store, &canonical, None).unwrap();
 
@@ -3364,7 +3354,7 @@ fn list_threads_carries_the_human_allowed_transitions() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit_thread_inner(&store, &canonical, submission("root"), 1_000).unwrap();
+    let thread_id = submit(&store, &canonical, submission("root"), 1_000).unwrap();
 
     let open = list_threads_inner(&store, &canonical, None).unwrap();
     assert_eq!(
@@ -3387,7 +3377,7 @@ fn a_published_review_still_accepts_a_reply_and_a_text_edit() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit_thread_inner(&store, &canonical, held("x"), 1_000).unwrap();
+    let thread_id = submit(&store, &canonical, held("x"), 1_000).unwrap();
     let review_id = only_review(&store, &canonical).id;
     store
         .write(|tx| reviewdb::reviews::send_batch(tx, &canonical, &review_id, 1_000))
@@ -3443,7 +3433,7 @@ fn editing_an_agent_reply_is_refused() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit_thread_inner(&store, &canonical, submission("x"), 1_000).unwrap();
+    let thread_id = submit(&store, &canonical, submission("x"), 1_000).unwrap();
     let reply_id = store
         .write(|tx| {
             reviewdb::replies::add(
@@ -3470,7 +3460,7 @@ fn editing_an_agent_thread_is_refused() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit_thread_inner(&store, &canonical, submission("x"), 1_000).unwrap();
+    let thread_id = submit(&store, &canonical, submission("x"), 1_000).unwrap();
 
     // A thread can only be agent-authored through a hand-edited row today (the
     // CLI, milestone 3's only agent writer, does not exist yet) — probe the
@@ -3546,7 +3536,7 @@ fn deleting_a_held_reply_removes_it() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit_thread_inner(&store, &canonical, submission("x"), 1_000).unwrap();
+    let thread_id = submit(&store, &canonical, submission("x"), 1_000).unwrap();
     let reply_id = store
         .write(|tx| {
             reviewdb::replies::add(
@@ -3595,17 +3585,16 @@ fn a_thread_anchor_round_trips_every_field() {
     anchor.source = Source::FullFile;
     anchor.side = Side::Old;
 
-    submit_thread_inner(
+    submit(
         &store,
         &canonical,
-        SubmitThreadRequest {
+        NewThread {
             text: "whole-file note".to_string(),
             target: Target::Diff {
                 anchor: anchor.clone(),
                 scope: Scope::Lines,
             },
             cached_excerpt: Some("x".to_string()),
-            clears_draft: true,
             delivery: Delivery::Send,
         },
         1_000,
@@ -3629,8 +3618,8 @@ fn editing_a_thread_targets_it_by_id() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(&store, &canonical, submission("first"), 1_000).unwrap();
-    submit_thread_inner(&store, &canonical, submission("second"), 2_000).unwrap();
+    submit(&store, &canonical, submission("first"), 1_000).unwrap();
+    submit(&store, &canonical, submission("second"), 2_000).unwrap();
     let id = only_review(&store, &canonical).id;
     let target = store
         .read(|c| reviewdb::threads::list_for_review(c, &id, Channel::Human))
@@ -3654,7 +3643,7 @@ fn editing_an_unknown_thread_is_not_found() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(&store, &canonical, submission("untouched"), 1_000).unwrap();
+    submit(&store, &canonical, submission("untouched"), 1_000).unwrap();
 
     let err = store
         .write(|tx| reviewdb::threads::edit(tx, &canonical, "no-such-id", "ignored", 2_000))
@@ -3676,7 +3665,7 @@ fn deleting_an_unknown_thread_is_an_idempotent_no_op() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(&store, &canonical, submission("survivor"), 1_000).unwrap();
+    submit(&store, &canonical, submission("survivor"), 1_000).unwrap();
     let id = only_review(&store, &canonical).id;
 
     store
@@ -3701,7 +3690,7 @@ fn threads_keep_their_insertion_order_within_one_second() {
     // The same pinned timestamp for all three: ordering must not fall through to
     // the random id, which would sort them by a coin flip.
     for text in ["first", "second", "third"] {
-        submit_thread_inner(&store, &canonical, submission(text), 1_000).unwrap();
+        submit(&store, &canonical, submission(text), 1_000).unwrap();
     }
 
     let id = only_review(&store, &canonical).id;
@@ -3780,7 +3769,7 @@ fn switching_back_to_the_older_review_lists_its_threads_again() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(&store, &canonical, submission("in the older"), 1_000).unwrap();
+    submit(&store, &canonical, submission("in the older"), 1_000).unwrap();
     let older = only_review(&store, &canonical).id;
     let newer = store
         .write(|tx| reviewdb::reviews::create(tx, &canonical, Some("newer"), 2_000))
@@ -3788,7 +3777,7 @@ fn switching_back_to_the_older_review_lists_its_threads_again() {
     store
         .write(|tx| reviewdb::reviews::set_active(tx, &canonical, &newer))
         .unwrap();
-    submit_thread_inner(&store, &canonical, submission("in the newer"), 3_000).unwrap();
+    submit(&store, &canonical, submission("in the newer"), 3_000).unwrap();
 
     store
         .write(|tx| reviewdb::reviews::set_active(tx, &canonical, &older))
@@ -3811,7 +3800,7 @@ fn activating_an_empty_review_hides_the_repos_other_threads() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(&store, &canonical, submission("still in the store"), 1_000).unwrap();
+    submit(&store, &canonical, submission("still in the store"), 1_000).unwrap();
 
     let empty = store
         .write(|tx| reviewdb::reviews::create(tx, &canonical, Some("empty"), 2_000))
@@ -3893,14 +3882,13 @@ fn a_commit_note_leaves_the_diff_composers_draft_alone() {
     )
     .unwrap();
 
-    submit_thread_inner(
+    submit(
         &store,
         &canonical,
-        SubmitThreadRequest {
+        NewThread {
             text: "a note about the commit".to_string(),
             target: Target::Commit("deadbeef".to_string()),
             cached_excerpt: None,
-            clears_draft: false,
             delivery: Delivery::Send,
         },
         1_000,
@@ -3922,7 +3910,7 @@ fn a_review_id_from_another_repo_is_not_found() {
     let my_path = mine.repo_path().canonicalize().unwrap();
     let their_path = theirs.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(mine.data_dir()).unwrap();
-    submit_thread_inner(&store, &my_path, submission("mine"), 1_000).unwrap();
+    submit(&store, &my_path, submission("mine"), 1_000).unwrap();
     let mine_id = only_review(&store, &my_path).id;
 
     let err = set_active_review_inner(&store, &their_path, &mine_id).unwrap_err();
@@ -3964,7 +3952,7 @@ fn a_thread_landing_during_supersession_keeps_its_pin() {
         commit_oid: in_flight_oid.clone(),
         ..diff_anchor()
     });
-    submit_thread_inner(&store, &canonical, late, 1_002).unwrap();
+    submit(&store, &canonical, late, 1_002).unwrap();
 
     let prefix = trunk_review::snapshot::SNAPSHOT_REF_PREFIX;
     assert!(
@@ -4064,7 +4052,7 @@ fn a_thread_landing_between_sweeps_saves_its_pin() {
         commit_oid: in_flight.clone(),
         ..diff_anchor()
     });
-    submit_thread_inner(&store, &canonical, late, 1_003).unwrap();
+    submit(&store, &canonical, late, 1_003).unwrap();
     sweep_unanchored_pins(&store, &canonical, ctx.path(), SWEEP_NOW).unwrap();
 
     let prefix = trunk_review::snapshot::SNAPSHOT_REF_PREFIX;
@@ -4096,7 +4084,7 @@ fn the_sweep_reclaims_a_pin_whose_review_was_deleted() {
         commit_oid: anchored.clone(),
         ..diff_anchor()
     });
-    submit_thread_inner(&store, &canonical, thread, 1_000).unwrap();
+    submit(&store, &canonical, thread, 1_000).unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 2").unwrap();
     ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_001)
         .unwrap();
@@ -4173,7 +4161,7 @@ fn a_thread_that_landed_during_supersession_survives_gc() {
         commit_oid: in_flight_oid.clone(),
         ..diff_anchor()
     });
-    submit_thread_inner(&store, &canonical, late, 1_002).unwrap();
+    submit(&store, &canonical, late, 1_002).unwrap();
 
     let gc = std::process::Command::new("git")
         .args(["gc", "--prune=now", "--aggressive"])
@@ -4214,7 +4202,7 @@ fn opening_the_panel_reclaims_a_pin_whose_thread_is_gone() {
         commit_oid: stranded.clone(),
         ..diff_anchor()
     });
-    let thread_id = submit_thread_inner(&store, &canonical, thread, 1_000).unwrap();
+    let thread_id = submit(&store, &canonical, thread, 1_000).unwrap();
     store
         .write(|tx| reviewdb::threads::delete(tx, &canonical, &thread_id))
         .unwrap();
@@ -4256,7 +4244,7 @@ fn the_sweep_runs_once_per_process_per_repo() {
         commit_oid: garbage.clone(),
         ..diff_anchor()
     });
-    submit_thread_inner(&store, &canonical, thread, 1_000).unwrap();
+    submit(&store, &canonical, thread, 1_000).unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 2").unwrap();
     ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_001)
         .unwrap();
@@ -4304,7 +4292,7 @@ fn a_submit_spanning_two_sweeps_keeps_its_pin() {
         commit_oid: in_flight.clone(),
         ..diff_anchor()
     });
-    submit_thread_inner(&store, &canonical, late, 2_002).unwrap();
+    submit(&store, &canonical, late, 2_002).unwrap();
 
     let prefix = trunk_review::snapshot::SNAPSHOT_REF_PREFIX;
     assert!(
@@ -4336,7 +4324,7 @@ fn a_pin_becomes_collectable_as_soon_as_its_thread_is_deleted() {
         commit_oid: oid.clone(),
         ..diff_anchor()
     });
-    let thread_id = submit_thread_inner(&store, &canonical, thread, 1_000).unwrap();
+    let thread_id = submit(&store, &canonical, thread, 1_000).unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 2").unwrap();
     ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_001)
         .unwrap();
@@ -4367,7 +4355,7 @@ fn a_sweep_failure_does_not_fail_the_delete_that_carried_it() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
-    submit_thread_inner(&store, &canonical, submission("x"), 1_000).unwrap();
+    submit(&store, &canonical, submission("x"), 1_000).unwrap();
     let review_id = only_review(&store, &canonical).id;
 
     // A repo path the sweep cannot open is the simplest total sweep failure.
@@ -4433,7 +4421,7 @@ fn a_snapshot_reused_after_a_revert_is_protected_again() {
         commit_oid: s.clone(),
         ..diff_anchor()
     });
-    let first_id = submit_thread_inner(&store, &canonical, first, 1_000).unwrap();
+    let first_id = submit(&store, &canonical, first, 1_000).unwrap();
     store
         .write(|tx| reviewdb::threads::delete(tx, &canonical, &first_id))
         .unwrap();
@@ -4468,7 +4456,7 @@ fn a_snapshot_reused_after_a_revert_is_protected_again() {
         commit_oid: s.clone(),
         ..diff_anchor()
     });
-    submit_thread_inner(&store, &canonical, second, 1_005).unwrap();
+    submit(&store, &canonical, second, 1_005).unwrap();
 
     let prefix = trunk_review::snapshot::SNAPSHOT_REF_PREFIX;
     assert!(
@@ -4526,7 +4514,6 @@ fn a_submit_outliving_the_grace_window_restores_its_pin() {
         .build();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let repo = git2::Repository::open(ctx.path()).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edit 1").unwrap();
     let stale =
@@ -4543,7 +4530,7 @@ fn a_submit_outliving_the_grace_window_restores_its_pin() {
         commit_oid: stale.clone(),
         ..diff_anchor()
     });
-    submit_thread_into(&store, &canonical, Some(&repo), late, SWEEP_NOW + 1).unwrap();
+    submit(&store, &canonical, late, SWEEP_NOW + 1).unwrap();
 
     let gc = std::process::Command::new("git")
         .args(["gc", "--prune=now", "--aggressive"])
@@ -4581,7 +4568,7 @@ fn submitting_against_a_real_commit_pins_nothing() {
         commit_oid: head.to_string(),
         ..diff_anchor()
     });
-    submit_thread_into(&store, &canonical, Some(&repo), req, 1_000).unwrap();
+    submit(&store, &canonical, req, 1_000).unwrap();
 
     assert_eq!(
         pinned_snapshot_oids(&repo).unwrap(),
@@ -4607,7 +4594,7 @@ fn a_commit_note_on_a_real_commit_pins_nothing() {
 
     let mut req = submission("a note on the commit itself");
     req.target = Target::Commit(head.to_string());
-    submit_thread_into(&store, &canonical, Some(&repo), req, 1_000).unwrap();
+    submit(&store, &canonical, req, 1_000).unwrap();
 
     assert_eq!(
         pinned_snapshot_oids(&repo).unwrap(),
@@ -4747,14 +4734,13 @@ fn a_submit_succeeds_even_when_its_anchor_is_beyond_saving() {
         .unwrap();
     assert!(gc.status.success(), "git gc failed: {gc:?}");
 
-    let repo = git2::Repository::open(ctx.path()).unwrap();
     let mut late = submission("submitted after gc destroyed the anchor");
     late.target = on_lines(Anchor {
         commit_oid: stale,
         ..diff_anchor()
     });
 
-    submit_thread_into(&store, &canonical, Some(&repo), late, SWEEP_NOW + 1)
+    submit(&store, &canonical, late, SWEEP_NOW + 1)
         .expect("a submit must not fail because its pin could not be repaired");
 
     let threads = list_threads_inner(&store, &canonical, None).unwrap();
@@ -4955,7 +4941,7 @@ fn reconciliation_never_reclaims_an_anchored_pin() {
         commit_oid: anchored.clone(),
         ..diff_anchor()
     });
-    submit_thread_inner(&store, &canonical, thread, 1_000).unwrap();
+    submit(&store, &canonical, thread, 1_000).unwrap();
 
     // Wipe the record, so reconciliation meets this pin as an unknown one.
     store
@@ -5137,7 +5123,7 @@ fn the_sweep_never_reclaims_an_anchored_snapshot() {
         commit_oid: anchored.clone(),
         ..diff_anchor()
     });
-    submit_thread_inner(&store, &canonical, thread, 1_000).unwrap();
+    submit(&store, &canonical, thread, 1_000).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "moved on").unwrap();
     ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_001)
@@ -5184,7 +5170,7 @@ fn a_snapshot_handed_out_again_is_not_reclaimed() {
         commit_oid: s.clone(),
         ..diff_anchor()
     });
-    let first_id = submit_thread_inner(&store, &canonical, first, 1_000).unwrap();
+    let first_id = submit(&store, &canonical, first, 1_000).unwrap();
     store
         .write(|tx| reviewdb::threads::delete(tx, &canonical, &first_id))
         .unwrap();
@@ -5294,7 +5280,7 @@ fn a_mint_and_a_sweep_cannot_interleave() {
         commit_oid: s,
         ..diff_anchor()
     });
-    let first_id = submit_thread_inner(&store, &canonical, first, 1_000).unwrap();
+    let first_id = submit(&store, &canonical, first, 1_000).unwrap();
     store
         .write(|tx| reviewdb::threads::delete(tx, &canonical, &first_id))
         .unwrap();
@@ -5316,7 +5302,7 @@ fn a_mint_and_a_sweep_cannot_interleave() {
         commit_oid: handed.clone(),
         ..diff_anchor()
     });
-    submit_thread_inner(&store, &canonical, late, SWEEP_NOW).unwrap();
+    submit(&store, &canonical, late, SWEEP_NOW).unwrap();
 
     let gc = std::process::Command::new("git")
         .args(["gc", "--prune=now", "--aggressive"])
@@ -5357,7 +5343,7 @@ fn a_store_from_the_unreleased_v8_is_accepted() {
     }
 
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(&store, &canonical, submission("still works"), 1_000).unwrap();
+    submit(&store, &canonical, submission("still works"), 1_000).unwrap();
 
     let threads = list_threads_inner(&store, &canonical, None).unwrap();
     assert_eq!(threads.len(), 1, "a v8 dev store must still take a comment");
@@ -5426,7 +5412,7 @@ fn a_store_stamped_eight_without_the_pin_columns_is_migrated() {
     }
 
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(&store, &canonical, submission("still works"), 1_000).unwrap();
+    submit(&store, &canonical, submission("still works"), 1_000).unwrap();
 
     let has_pin_block: bool = store
         .read(|conn| {
@@ -5552,7 +5538,6 @@ fn a_thread_on_a_workdir_snapshot(
         ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
             .unwrap();
 
-    let repo = git2::Repository::open(ctx.path()).unwrap();
     let mut request = submission(text);
     request.target = on_lines(Anchor {
         commit_oid: snapshot.clone(),
@@ -5562,7 +5547,7 @@ fn a_thread_on_a_workdir_snapshot(
         start_line: 1,
         end_line: 1,
     });
-    submit_thread_into(&store, &canonical, Some(&repo), request, 1_000).unwrap();
+    submit(&store, &canonical, request, 1_000).unwrap();
 
     (ctx, store, snapshot)
 }
@@ -5592,7 +5577,7 @@ fn a_thread_on_an_index_snapshot(text: &str) -> (common::context::TestContext, r
         start_line: 1,
         end_line: 1,
     });
-    submit_thread_into(&store, &canonical, Some(&repo), request, 1_000).unwrap();
+    submit(&store, &canonical, request, 1_000).unwrap();
 
     (ctx, store)
 }
@@ -5742,7 +5727,7 @@ fn a_commit_diff_thread_survives_a_staleness_pass() {
         start_line: 1,
         end_line: 1,
     });
-    submit_thread_into(&store, &canonical, Some(&repo), request, 1_000).unwrap();
+    submit(&store, &canonical, request, 1_000).unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
     ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 2_000)
         .unwrap();
@@ -5757,7 +5742,7 @@ fn a_commit_diff_thread_survives_a_staleness_pass() {
 }
 
 /// A request for a one-line diff thread on `a.txt` as `oid` holds it.
-fn a_diff_thread_on(oid: &str) -> SubmitThreadRequest {
+fn a_diff_thread_on(oid: &str) -> NewThread {
     let mut request = submission("about the fetched commit");
     request.target = on_lines(Anchor {
         commit_oid: oid.to_string(),
@@ -5782,16 +5767,8 @@ fn a_commit_claiming_the_snapshot_author_never_goes_stale() {
         .build();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let repo = git2::Repository::open(ctx.path()).unwrap();
     let impostor = common::snapshots::a_commit_impersonating_a_snapshot(&ctx);
-    submit_thread_into(
-        &store,
-        &canonical,
-        Some(&repo),
-        a_diff_thread_on(&impostor),
-        1_000,
-    )
-    .unwrap();
+    submit(&store, &canonical, a_diff_thread_on(&impostor), 1_000).unwrap();
 
     stale::recompute(&store, &canonical).unwrap();
 
@@ -5814,14 +5791,7 @@ fn commenting_on_a_commit_claiming_the_snapshot_author_pins_nothing() {
     let repo = git2::Repository::open(ctx.path()).unwrap();
     let impostor = common::snapshots::a_commit_impersonating_a_snapshot(&ctx);
 
-    submit_thread_into(
-        &store,
-        &canonical,
-        Some(&repo),
-        a_diff_thread_on(&impostor),
-        1_000,
-    )
-    .unwrap();
+    submit(&store, &canonical, a_diff_thread_on(&impostor), 1_000).unwrap();
 
     assert_eq!(
         pinned_snapshot_oids(&repo).unwrap(),
@@ -5852,7 +5822,7 @@ fn a_commit_under_a_keepalive_ref_trunk_never_minted_never_goes_stale() {
             .unwrap(),
         "the sweep must adopt the planted ref, or this test exercises nothing",
     );
-    submit_thread_inner(&store, &canonical, a_diff_thread_on(&impostor), SWEEP_NOW).unwrap();
+    submit(&store, &canonical, a_diff_thread_on(&impostor), SWEEP_NOW).unwrap();
 
     stale::recompute(&store, &canonical).unwrap();
 
@@ -5900,7 +5870,7 @@ fn a_thread_on_a_snapshot_minted_before_the_mint_record_still_goes_stale() {
         .unwrap()
         .to_string();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(&store, &canonical, a_diff_thread_on(&legacy), 1_000).unwrap();
+    submit(&store, &canonical, a_diff_thread_on(&legacy), 1_000).unwrap();
     let store = upgraded_from_v8(&ctx, store);
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edited again").unwrap();
@@ -5938,7 +5908,7 @@ fn a_draft_on_a_snapshot_minted_before_the_mint_record_goes_stale_once_submitted
     )
     .unwrap();
     let store = upgraded_from_v8(&ctx, store);
-    submit_thread_inner(&store, &canonical, drafted, 2_000).unwrap();
+    submit(&store, &canonical, drafted, 2_000).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edited again").unwrap();
     stale::recompute(&store, &canonical).unwrap();
@@ -5972,7 +5942,7 @@ fn a_thread_on_a_real_commit_from_before_the_mint_record_never_goes_stale() {
         .parent_id(0)
         .unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(
+    submit(
         &store,
         &canonical,
         a_diff_thread_on(&parent.to_string()),
@@ -6003,7 +5973,7 @@ fn a_commit_claiming_the_snapshot_author_commented_on_before_the_mint_record_goe
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let impostor = common::snapshots::a_commit_impersonating_a_snapshot(&ctx);
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(&store, &canonical, a_diff_thread_on(&impostor), 1_000).unwrap();
+    submit(&store, &canonical, a_diff_thread_on(&impostor), 1_000).unwrap();
     let store = upgraded_from_v8(&ctx, store);
 
     stale::recompute(&store, &canonical).unwrap();
@@ -6011,28 +5981,6 @@ fn a_commit_claiming_the_snapshot_author_commented_on_before_the_mint_record_goe
     assert!(
         only_thread(&store, &canonical).stale,
         "this residual was accepted in doc-158: a change that removes it reverses that decision",
-    );
-}
-
-/// A submit with no repository to hand, as a current-file thread's route and
-/// a failed repo open both make, must not leave the fetched commit any closer
-/// to being read as a snapshot.
-#[test]
-fn a_commit_claiming_the_snapshot_author_submitted_without_a_repo_never_goes_stale() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let impostor = common::snapshots::a_commit_impersonating_a_snapshot(&ctx);
-    submit_thread_into(&store, &canonical, None, a_diff_thread_on(&impostor), 1_000).unwrap();
-
-    stale::recompute(&store, &canonical).unwrap();
-
-    assert!(
-        !only_thread(&store, &canonical).stale,
-        "a commit Trunk never minted is a real commit, by whatever route it was commented on",
     );
 }
 
@@ -6052,7 +6000,7 @@ fn a_snapshot_minted_before_the_mint_record_and_submitted_after_it_goes_stale() 
         ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
             .unwrap();
     let store = upgraded_from_v8(&ctx, store);
-    submit_thread_inner(&store, &canonical, a_diff_thread_on(&in_flight), 2_000).unwrap();
+    submit(&store, &canonical, a_diff_thread_on(&in_flight), 2_000).unwrap();
 
     std::fs::write(ctx.repo_path().join("a.txt"), "edited again").unwrap();
     stale::recompute(&store, &canonical).unwrap();
@@ -6079,7 +6027,7 @@ fn a_staged_snapshot_minted_before_the_mint_record_and_submitted_after_it_goes_s
         ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Index, 1_000)
             .unwrap();
     let store = upgraded_from_v8(&ctx, store);
-    submit_thread_inner(&store, &canonical, a_diff_thread_on(&in_flight), 2_000).unwrap();
+    submit(&store, &canonical, a_diff_thread_on(&in_flight), 2_000).unwrap();
 
     stage(&repo, ctx.repo_path(), "staged again");
     stale::recompute(&store, &canonical).unwrap();
@@ -6118,14 +6066,7 @@ fn a_submit_after_the_upgrade_pins_a_snapshot_pointer_from_before_the_mint_recor
         .unwrap();
     sweep_unanchored_pins(&store, &canonical, ctx.path(), SWEEP_NOW).unwrap();
 
-    submit_thread_into(
-        &store,
-        &canonical,
-        Some(&repo),
-        a_diff_thread_on(&pointer),
-        SWEEP_NOW,
-    )
-    .unwrap();
+    submit(&store, &canonical, a_diff_thread_on(&pointer), SWEEP_NOW).unwrap();
 
     assert_eq!(
         pinned_snapshot_oids(&repo).unwrap(),
@@ -6149,8 +6090,8 @@ fn a_store_with_many_anchors_on_one_snapshot_upgrades() {
     let shared =
         ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
             .unwrap();
-    submit_thread_inner(&store, &canonical, a_diff_thread_on(&shared), 1_001).unwrap();
-    submit_thread_inner(&store, &canonical, a_diff_thread_on(&shared), 1_002).unwrap();
+    submit(&store, &canonical, a_diff_thread_on(&shared), 1_001).unwrap();
+    submit(&store, &canonical, a_diff_thread_on(&shared), 1_002).unwrap();
     let drafted = a_diff_thread_on(&shared);
     save_draft_inner(
         &store,
@@ -6200,7 +6141,7 @@ fn a_thread_on_a_collected_commit_trunk_never_minted_goes_stale() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let rebased_away = common::snapshots::a_commit_off_every_branch(&ctx);
-    submit_thread_inner(&store, &canonical, a_diff_thread_on(&rebased_away), 1_000).unwrap();
+    submit(&store, &canonical, a_diff_thread_on(&rebased_away), 1_000).unwrap();
     common::snapshots::collect_the_object(&ctx, &rebased_away);
 
     stale::recompute(&store, &canonical).unwrap();
@@ -6240,7 +6181,7 @@ fn a_submit_after_the_upgrade_does_not_pin_a_snapshot_from_before_the_mint_recor
     .unwrap();
     let store = upgraded_from_v8(&ctx, store);
 
-    submit_thread_into(&store, &canonical, Some(&repo), drafted, 2_000).unwrap();
+    submit(&store, &canonical, drafted, 2_000).unwrap();
 
     assert_eq!(
         pinned_snapshot_oids(&repo).unwrap(),
@@ -6304,10 +6245,10 @@ fn a_repo_with_a_pinned_block(
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
-    submit_thread_inner(
+    submit(
         &store,
         &canonical,
-        SubmitThreadRequest {
+        NewThread {
             text: "look at this".into(),
             target: Target::CurrentFile {
                 pin: trunk_review::content_pin::ContentPin {
@@ -6320,7 +6261,6 @@ fn a_repo_with_a_pinned_block(
                 scope: Scope::Lines,
             },
             cached_excerpt: Some(block.into()),
-            clears_draft: true,
             delivery: Delivery::Send,
         },
         1_000,
@@ -6400,7 +6340,7 @@ fn refs_refresh_recovers_a_restored_commit_anchor() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let oid = common::snapshots::a_commit_off_every_branch(&ctx);
-    submit_thread_inner(&store, &canonical, a_diff_thread_on(&oid), 1_000).unwrap();
+    submit(&store, &canonical, a_diff_thread_on(&oid), 1_000).unwrap();
     let object = ctx
         .repo_path()
         .join(".git/objects")
@@ -6432,16 +6372,15 @@ fn pinning_a_line_range_captures_that_range_from_the_file() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
-    submit_current_file_thread_inner(
+    submit_on_current_file(
         &store,
         &canonical,
-        ctx.path(),
-        "a.txt",
-        2,
-        3,
-        "look at this",
-        Delivery::Send,
-        false,
+        CurrentFileComment {
+            file_path: "a.txt".to_string(),
+            selection: Selection::Lines { start: 2, end: 3 },
+            text: "look at this".to_string(),
+            delivery: Delivery::Send,
+        },
         1_000,
     )
     .unwrap();
@@ -6468,16 +6407,15 @@ fn submitting_a_current_file_thread_stores_the_line_the_user_selected() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
-    submit_current_file_thread_inner(
+    submit_on_current_file(
         &store,
         &canonical,
-        ctx.path(),
-        "a.txt",
-        2,
-        3,
-        "look at this",
-        Delivery::Send,
-        false,
+        CurrentFileComment {
+            file_path: "a.txt".to_string(),
+            selection: Selection::Lines { start: 2, end: 3 },
+            text: "look at this".to_string(),
+            delivery: Delivery::Send,
+        },
         1_000,
     )
     .unwrap();
@@ -6502,16 +6440,15 @@ fn submitting_against_a_later_twin_stores_that_twins_line() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
-    submit_current_file_thread_inner(
+    submit_on_current_file(
         &store,
         &canonical,
-        ctx.path(),
-        "a.txt",
-        3,
-        3,
-        "look at this",
-        Delivery::Send,
-        false,
+        CurrentFileComment {
+            file_path: "a.txt".to_string(),
+            selection: Selection::Lines { start: 3, end: 3 },
+            text: "look at this".to_string(),
+            delivery: Delivery::Send,
+        },
         1_000,
     )
     .unwrap();
@@ -6538,16 +6475,15 @@ fn a_recompute_over_an_unchanged_file_leaves_the_submitted_line_alone() {
         .build();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_current_file_thread_inner(
+    submit_on_current_file(
         &store,
         &canonical,
-        ctx.path(),
-        "a.txt",
-        2,
-        2,
-        "look at this",
-        Delivery::Send,
-        false,
+        CurrentFileComment {
+            file_path: "a.txt".to_string(),
+            selection: Selection::Lines { start: 2, end: 2 },
+            text: "look at this".to_string(),
+            delivery: Delivery::Send,
+        },
         1_000,
     )
     .unwrap();
@@ -6568,16 +6504,15 @@ fn losing_the_pinned_block_clears_the_resolved_line() {
         .build();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_current_file_thread_inner(
+    submit_on_current_file(
         &store,
         &canonical,
-        ctx.path(),
-        "a.txt",
-        2,
-        2,
-        "look at this",
-        Delivery::Send,
-        false,
+        CurrentFileComment {
+            file_path: "a.txt".to_string(),
+            selection: Selection::Lines { start: 2, end: 2 },
+            text: "look at this".to_string(),
+            delivery: Delivery::Send,
+        },
         1_000,
     )
     .unwrap();
@@ -6600,16 +6535,15 @@ fn restoring_the_pinned_block_restores_the_resolved_line() {
         .build();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_current_file_thread_inner(
+    submit_on_current_file(
         &store,
         &canonical,
-        ctx.path(),
-        "a.txt",
-        2,
-        2,
-        "look at this",
-        Delivery::Send,
-        false,
+        CurrentFileComment {
+            file_path: "a.txt".to_string(),
+            selection: Selection::Lines { start: 2, end: 2 },
+            text: "look at this".to_string(),
+            delivery: Delivery::Send,
+        },
         1_000,
     )
     .unwrap();
@@ -6637,16 +6571,15 @@ fn pinning_a_nested_file_keeps_its_full_path() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
-    submit_current_file_thread_inner(
+    submit_on_current_file(
         &store,
         &canonical,
-        ctx.path(),
-        "nested/a.txt",
-        2,
-        2,
-        "look at this",
-        Delivery::Send,
-        false,
+        CurrentFileComment {
+            file_path: "nested/a.txt".to_string(),
+            selection: Selection::Lines { start: 2, end: 2 },
+            text: "look at this".to_string(),
+            delivery: Delivery::Send,
+        },
         1_000,
     )
     .unwrap();
@@ -6668,16 +6601,15 @@ fn pinning_a_later_twin_records_its_own_ordinal() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
-    submit_current_file_thread_inner(
+    submit_on_current_file(
         &store,
         &canonical,
-        ctx.path(),
-        "a.txt",
-        3,
-        3,
-        "this one",
-        Delivery::Send,
-        false,
+        CurrentFileComment {
+            file_path: "a.txt".to_string(),
+            selection: Selection::Lines { start: 3, end: 3 },
+            text: "this one".to_string(),
+            delivery: Delivery::Send,
+        },
         1_000,
     )
     .unwrap();
@@ -6708,28 +6640,23 @@ fn a_current_file_thread_whose_block_left_the_file_is_stale() {
     );
 }
 
-/// A store holding one whole-file comment on `a.txt` as it reads now. `lines`
-/// is the range the view sent, which can lag the file it was opened on.
-fn a_whole_file_comment_on(
-    contents: &str,
-    lines: u32,
-) -> (TestContext, reviewdb::Store, std::path::PathBuf) {
+/// A store holding one whole-file comment on `a.txt` as it reads now.
+fn a_whole_file_comment_on(contents: &str) -> (TestContext, reviewdb::Store, std::path::PathBuf) {
     let ctx = TestContext::builder()
         .with_file("a.txt", contents)
         .with_commit("c1")
         .build();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_current_file_thread_inner(
+    submit_on_current_file(
         &store,
         &canonical,
-        ctx.path(),
-        "a.txt",
-        1,
-        lines,
-        "about the whole file",
-        Delivery::Send,
-        true,
+        CurrentFileComment {
+            file_path: "a.txt".to_string(),
+            selection: Selection::WholeFile,
+            text: "about the whole file".to_string(),
+            delivery: Delivery::Send,
+        },
         1_000,
     )
     .unwrap();
@@ -6739,8 +6666,7 @@ fn a_whole_file_comment_on(
 
 /// The whole-file comment on `before` once `a.txt` reads `after`.
 fn whole_file_comment_after_edit(before: &str, after: &str) -> reviewdb::threads::Thread {
-    let lines = u32::try_from(before.lines().count()).unwrap();
-    let (ctx, store, canonical) = a_whole_file_comment_on(before, lines);
+    let (ctx, store, canonical) = a_whole_file_comment_on(before);
 
     std::fs::write(ctx.repo_path().join("a.txt"), after).unwrap();
     stale::recompute(&store, &canonical).unwrap();
@@ -6792,11 +6718,9 @@ fn a_whole_file_current_file_thread_on_a_file_ending_in_a_blank_line_is_not_stal
     assert!(!thread.stale);
 }
 
-/// The view's range is as old as the composer, so a file that grew while the
-/// comment was written would otherwise be pinned short and read stale at once.
 #[test]
 fn a_whole_file_current_file_thread_covers_the_file_as_it_reads_at_submit() {
-    let (_ctx, store, canonical) = a_whole_file_comment_on("one\ntwo\nthree\n", 2);
+    let (_ctx, store, canonical) = a_whole_file_comment_on("one\ntwo\nthree\n");
 
     stale::recompute(&store, &canonical).unwrap();
 
@@ -6935,16 +6859,15 @@ fn pinning_refuses_a_path_the_index_does_not_hold() {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
     for path in ["secret.env", ".git/config"] {
-        let err = submit_current_file_thread_inner(
+        let err = submit_on_current_file(
             &store,
             &canonical,
-            ctx.path(),
-            path,
-            1,
-            1,
-            "look",
-            Delivery::Send,
-            false,
+            CurrentFileComment {
+                file_path: path.to_string(),
+                selection: Selection::Lines { start: 1, end: 1 },
+                text: "look".to_string(),
+                delivery: Delivery::Send,
+            },
             1_000,
         )
         .unwrap_err();
@@ -6975,16 +6898,15 @@ fn pinning_refuses_a_tracked_symlink() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
-    let err = submit_current_file_thread_inner(
+    let err = submit_on_current_file(
         &store,
         &canonical,
-        ctx.path(),
-        "link",
-        1,
-        1,
-        "look",
-        Delivery::Send,
-        false,
+        CurrentFileComment {
+            file_path: "link".to_string(),
+            selection: Selection::Lines { start: 1, end: 1 },
+            text: "look".to_string(),
+            delivery: Delivery::Send,
+        },
         1_000,
     )
     .unwrap_err();
@@ -7008,16 +6930,15 @@ fn pinning_refuses_a_regular_index_entry_replaced_by_a_symlink_before_writing() 
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
-    let error = submit_current_file_thread_inner(
+    let error = submit_on_current_file(
         &store,
         &canonical,
-        ctx.path(),
-        "a.txt",
-        1,
-        1,
-        "look",
-        Delivery::Send,
-        false,
+        CurrentFileComment {
+            file_path: "a.txt".to_string(),
+            selection: Selection::Lines { start: 1, end: 1 },
+            text: "look".to_string(),
+            delivery: Delivery::Send,
+        },
         1_000,
     )
     .unwrap_err();
@@ -7040,16 +6961,15 @@ fn pinning_refuses_a_regular_index_entry_below_a_symlinked_parent_before_writing
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
-    let error = submit_current_file_thread_inner(
+    let error = submit_on_current_file(
         &store,
         &canonical,
-        ctx.path(),
-        "alias/private",
-        1,
-        1,
-        "look",
-        Delivery::Send,
-        false,
+        CurrentFileComment {
+            file_path: "alias/private".to_string(),
+            selection: Selection::Lines { start: 1, end: 1 },
+            text: "look".to_string(),
+            delivery: Delivery::Send,
+        },
         1_000,
     )
     .unwrap_err();
@@ -7069,16 +6989,15 @@ fn pinning_reports_an_unreadable_index_as_not_found_before_writing() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
-    let error = submit_current_file_thread_inner(
+    let error = submit_on_current_file(
         &store,
         &canonical,
-        ctx.path(),
-        "a.txt",
-        1,
-        1,
-        "look",
-        Delivery::Send,
-        false,
+        CurrentFileComment {
+            file_path: "a.txt".to_string(),
+            selection: Selection::Lines { start: 1, end: 1 },
+            text: "look".to_string(),
+            delivery: Delivery::Send,
+        },
         1_000,
     )
     .unwrap_err();
@@ -7101,16 +7020,15 @@ fn pinning_refuses_a_file_the_current_file_view_calls_binary() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
-    let error = submit_current_file_thread_inner(
+    let error = submit_on_current_file(
         &store,
         &canonical,
-        ctx.path(),
-        "b.bin",
-        2,
-        2,
-        "look",
-        Delivery::Send,
-        false,
+        CurrentFileComment {
+            file_path: "b.bin".to_string(),
+            selection: Selection::Lines { start: 2, end: 2 },
+            text: "look".to_string(),
+            delivery: Delivery::Send,
+        },
         1_000,
     )
     .unwrap_err();
@@ -7147,16 +7065,15 @@ fn a_current_file_thread_survives_a_restart_on_the_same_lines() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     {
         let store = reviewdb::open(ctx.data_dir()).unwrap();
-        submit_current_file_thread_inner(
+        submit_on_current_file(
             &store,
             &canonical,
-            ctx.path(),
-            "a.txt",
-            2,
-            2,
-            "look",
-            Delivery::Send,
-            false,
+            CurrentFileComment {
+                file_path: "a.txt".to_string(),
+                selection: Selection::Lines { start: 2, end: 2 },
+                text: "look".to_string(),
+                delivery: Delivery::Send,
+            },
             1_000,
         )
         .unwrap();
@@ -7245,7 +7162,6 @@ fn a_staleness_pass_that_changes_nothing_leaves_the_revision_alone() {
     let snapshot =
         ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
             .unwrap();
-    let repo = git2::Repository::open(ctx.path()).unwrap();
     let mut request = submission("still true");
     request.target = on_lines(Anchor {
         commit_oid: snapshot,
@@ -7255,7 +7171,7 @@ fn a_staleness_pass_that_changes_nothing_leaves_the_revision_alone() {
         start_line: 1,
         end_line: 1,
     });
-    submit_thread_into(&store, &canonical, Some(&repo), request, 1_000).unwrap();
+    submit(&store, &canonical, request, 1_000).unwrap();
     let before = store.read(reviewdb::revision).unwrap();
 
     stale::recompute(&store, &canonical).unwrap();
@@ -7280,7 +7196,6 @@ fn a_staleness_pass_that_moves_a_thread_announces_it() {
     let snapshot =
         ensure_review_snapshot_inner(&store, &canonical, ctx.path(), SnapshotKind::Workdir, 1_000)
             .unwrap();
-    let repo = git2::Repository::open(ctx.path()).unwrap();
     let mut request = submission("this line is wrong");
     request.target = on_lines(Anchor {
         commit_oid: snapshot,
@@ -7290,7 +7205,7 @@ fn a_staleness_pass_that_moves_a_thread_announces_it() {
         start_line: 1,
         end_line: 1,
     });
-    submit_thread_into(&store, &canonical, Some(&repo), request, 1_000).unwrap();
+    submit(&store, &canonical, request, 1_000).unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "edited again").unwrap();
     let before = store.read(reviewdb::revision).unwrap();
 
@@ -7323,16 +7238,18 @@ fn a_fifty_thread_recompute_pass_is_reported() {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
     for i in 0..50u32 {
-        submit_current_file_thread_inner(
+        submit_on_current_file(
             &store,
             &canonical,
-            ctx.path(),
-            "a.txt",
-            i + 1,
-            i + 1,
-            "look",
-            Delivery::Send,
-            false,
+            CurrentFileComment {
+                file_path: "a.txt".to_string(),
+                selection: Selection::Lines {
+                    start: i + 1,
+                    end: i + 1,
+                },
+                text: "look".to_string(),
+                delivery: Delivery::Send,
+            },
             1_000,
         )
         .unwrap();
@@ -7354,16 +7271,15 @@ fn a_review_lists_the_commits_its_threads_sit_on_in_the_order_they_arrived() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let note = |oid: &str| SubmitThreadRequest {
+    let note = |oid: &str| NewThread {
         text: "a note about the commit".to_string(),
         target: Target::Commit(oid.to_string()),
         cached_excerpt: None,
-        clears_draft: false,
         delivery: Delivery::Send,
     };
-    submit_thread_inner(&store, &canonical, note("deadbeef"), 1_000).unwrap();
-    submit_thread_inner(&store, &canonical, submission("on a line"), 1_001).unwrap();
-    submit_thread_inner(&store, &canonical, note("deadbeef"), 1_002).unwrap();
+    submit(&store, &canonical, note("deadbeef"), 1_000).unwrap();
+    submit(&store, &canonical, submission("on a line"), 1_001).unwrap();
+    submit(&store, &canonical, note("deadbeef"), 1_002).unwrap();
     let id = only_review(&store, &canonical).id;
 
     let oids = store.read(|c| reviewdb::commits::threaded(c, &id)).unwrap();

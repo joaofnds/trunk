@@ -7,13 +7,13 @@ mod common;
 use common::context::TestContext;
 use std::path::Path;
 use std::time::Duration;
-use trunk_lib::commands::review::{
-    RenderedThread, SubmitThreadRequest, list_threads_inner, submit_thread_inner,
-};
+use trunk_lib::commands::review::{RenderedThread, list_threads_inner};
 use trunk_review::anchor::{Anchor, Side, Source};
 use trunk_review::channel::Channel;
 use trunk_review::delivery::Delivery;
+use trunk_review::reviewdb::threads::NewThread;
 use trunk_review::reviewdb::{self, Store};
+use trunk_review::submission::submit;
 use trunk_review::target::{Scope, Target};
 use trunk_review::thread_state::ThreadState;
 
@@ -63,7 +63,7 @@ fn comment_with(
     scope: Scope,
 ) -> String {
     let canonical = ctx.repo_path().canonicalize().unwrap();
-    let request = SubmitThreadRequest {
+    let request = NewThread {
         text: "why four?".to_string(),
         target: Target::Diff {
             anchor: Anchor {
@@ -77,11 +77,10 @@ fn comment_with(
             scope,
         },
         cached_excerpt: Some("four".to_string()),
-        clears_draft: false,
         delivery: Delivery::Send,
     };
 
-    submit_thread_inner(store, &canonical, request, 1_000).unwrap()
+    submit(store, &canonical, request, 1_000).unwrap()
 }
 
 fn follow(store: &Store, ctx: &TestContext) -> usize {
@@ -259,14 +258,13 @@ fn a_commit_note_follows_its_commit() {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let written_on = git(&ctx, &["rev-parse", "HEAD"]);
-    let request = SubmitThreadRequest {
+    let request = NewThread {
         text: "split this commit".to_string(),
         target: Target::Commit(written_on),
         cached_excerpt: None,
-        clears_draft: false,
         delivery: Delivery::Send,
     };
-    let id = submit_thread_inner(&store, &canonical, request, 1_000).unwrap();
+    let id = submit(&store, &canonical, request, 1_000).unwrap();
     git(&ctx, &["pull", "--rebase", "--quiet"]);
     let replayed = git(&ctx, &["rev-parse", "HEAD"]);
 

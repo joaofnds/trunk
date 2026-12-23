@@ -42,6 +42,8 @@ pub struct Thread {
     pub pending: bool,
 }
 
+/// A comment to start a thread with.
+#[derive(Debug)]
 pub struct NewThread {
     pub text: String,
     pub target: Target,

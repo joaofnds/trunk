@@ -1,8 +1,11 @@
 //! The block of text a comment on the working tree's own file is anchored by.
 
 use serde::{Deserialize, Serialize};
+use trunk_git::blob_reader::{WorkingTreeFile, read_tracked_working_tree_file};
 use trunk_git::error::{Code, TrunkError};
 use ts_rs::TS;
+
+use crate::target::Scope;
 
 /// Where a current-file thread is anchored: the block of the working-tree file
 /// the user selected, and which occurrence of it they picked.
@@ -22,6 +25,51 @@ pub struct ContentPin {
     pub ordinal: u32,
     pub start_line: u32,
     pub end_line: u32,
+}
+
+/// What of a file a comment on it is about.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Selection {
+    WholeFile,
+    /// 1-based and inclusive.
+    Lines {
+        start: u32,
+        end: u32,
+    },
+}
+
+impl Selection {
+    pub(crate) const fn scope(self) -> Scope {
+        match self {
+            Self::WholeFile => Scope::WholeFile,
+            Self::Lines { .. } => Scope::Lines,
+        }
+    }
+}
+
+/// The content pin for `selection` in the tracked file at `file_path`, as the working
+/// tree has it.
+///
+/// # Errors
+///
+/// Returns `not_found` when the file will not read, is not tracked, is binary by the
+/// rule the current-file view applies or is not UTF-8, which that view decodes lossily,
+/// and what [`of_lines`] returns for a range.
+pub fn of_tracked_file(
+    repo: &git2::Repository,
+    file_path: &str,
+    selection: Selection,
+) -> Result<ContentPin, TrunkError> {
+    let not_text = || TrunkError::new(Code::NotFound, format!("{file_path} is not text"));
+    let text = match read_tracked_working_tree_file(repo, file_path)? {
+        WorkingTreeFile::Binary { .. } => return Err(not_text()),
+        WorkingTreeFile::Text(bytes) => String::from_utf8(bytes).map_err(|_| not_text())?,
+    };
+
+    match selection {
+        Selection::WholeFile => Ok(of_file(&text, file_path)),
+        Selection::Lines { start, end } => of_lines(&text, file_path, start, end),
+    }
 }
 
 /// The content pin for the whole of `text`. The block is the file byte for

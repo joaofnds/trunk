@@ -5,16 +5,18 @@ mod common;
 
 use common::context::TestContext;
 use trunk_git::error::Code;
-use trunk_lib::commands::review::{SubmitThreadRequest, list_threads_inner, submit_thread_inner};
+use trunk_lib::commands::review::list_threads_inner;
 use trunk_review::anchor::{Anchor, Side, Source};
 use trunk_review::channel::Channel;
 use trunk_review::delivery::Delivery;
+use trunk_review::reviewdb::threads::NewThread;
 use trunk_review::reviewdb::{self, Store, history::StateChange};
+use trunk_review::submission::submit;
 use trunk_review::target::{Scope, Target};
 use trunk_review::thread_state::ThreadState;
 
-fn submission() -> SubmitThreadRequest {
-    SubmitThreadRequest {
+fn submission() -> NewThread {
+    NewThread {
         text: "a comment".to_string(),
         target: Target::Diff {
             anchor: Anchor {
@@ -28,7 +30,6 @@ fn submission() -> SubmitThreadRequest {
             scope: Scope::Lines,
         },
         cached_excerpt: Some("let x = 1;".to_string()),
-        clears_draft: true,
         delivery: Delivery::Send,
     }
 }
@@ -45,7 +46,7 @@ fn setup() -> (TestContext, Store, std::path::PathBuf, String) {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread = submit_thread_inner(&store, &canonical, submission(), 1_000).unwrap();
+    let thread = submit(&store, &canonical, submission(), 1_000).unwrap();
     (ctx, store, canonical, thread)
 }
 
