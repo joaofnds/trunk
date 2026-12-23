@@ -6534,7 +6534,7 @@ fn submitting_a_current_file_thread_stores_the_line_the_user_selected() {
 }
 
 /// The stored line must be the occurrence the user picked, not the first twin.
-/// `pin_range` echoes the requested start back and searches only to mint the
+/// `content_pin::of_lines` echoes the requested start back and searches only to mint the
 /// ordinal, so a file with an earlier identical block is what separates "we
 /// stored the selection" from "we stored whatever the search found first".
 #[test]

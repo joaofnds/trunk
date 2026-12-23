@@ -1,4 +1,6 @@
-use super::*;
+use super::{SnapshotStanding, recompute, recompute_refs};
+use crate::reviewdb::minted::Provenance;
+use crate::reviewdb::statements::Statements;
 use crate::reviewdb::{Store, open, reviews, threads};
 use crate::types::{Anchor, Delivery, Side, Source};
 use std::cell::Cell;
@@ -7,6 +9,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, mpsc};
 use std::thread;
 use tempfile::TempDir;
+use trunk_git::error::{Code, TrunkError};
 
 const REPO: &str = "/repo";
 

@@ -2,6 +2,7 @@
 //! comment against the repository it was made on. It depends on neither Tauri nor the
 //! app's syntax highlighting.
 
+pub mod content_pin;
 pub mod doc;
 pub mod guide;
 pub mod range;

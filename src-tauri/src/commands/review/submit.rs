@@ -244,9 +244,9 @@ pub fn submit_current_file_thread_inner(
         };
 
     let pin = if whole_file {
-        trunk_review::reviewdb::stale::pin_whole_file(&text_of_file, file_path)
+        trunk_review::content_pin::of_file(&text_of_file, file_path)
     } else {
-        trunk_review::reviewdb::stale::pin_range(&text_of_file, file_path, start_line, end_line)?
+        trunk_review::content_pin::of_lines(&text_of_file, file_path, start_line, end_line)?
     };
 
     let req = SubmitThreadRequest {

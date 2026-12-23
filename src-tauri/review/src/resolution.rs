@@ -123,7 +123,7 @@ fn classify_pin(
 ) -> Result<(), OrphanReason> {
     let text = read_pinned_file(pin, repo)?;
 
-    if comment.whole_file || crate::reviewdb::stale::block_occurs(&text, &pin.block) {
+    if comment.whole_file || crate::content_pin::occurs(&text, &pin.block) {
         Ok(())
     } else {
         Err(OrphanReason::ContentGone)

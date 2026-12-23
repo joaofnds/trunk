@@ -8,53 +8,33 @@
 //! while that holds (`follow`). A current-file
 //! thread is stale once its pinned block occurs nowhere in the file (for one
 //! about the whole file, once the file differs from it by a byte), and fresh
-//! again the moment the content returns — the spec's branch-switch example,
-//! which supersession can never undo.
+//! again the moment the content returns, as it does on switching back to the
+//! branch that holds it.
 //!
 //! Whether an oid is a snapshot is Trunk's own record: `minted_snapshots`, and
 //! for an oid a thread or draft named before that record existed,
 //! `legacy_snapshot_candidates`, where the commit's author decides unless the
 //! mint record holds the oid too. Both are read here in the same read as the
-//! threads and handed to the caller as each anchor's `Provenance` (TRUNK-193).
+//! threads and handed to the caller as each anchor's `Provenance`.
 //! Whether a snapshot is still current is deliberately not decided here,
 //! because that is a question about the repository as it stands now, not about
 //! anything the store recorded. The caller answers it, and passes in the
 //! verdict.
 //!
-//! `repo_snapshots` is the wrong yardstick for the second question and reading
-//! it here was a defect: it moves only when a comment is submitted, so it names
+//! `repo_snapshots` cannot answer it: it moves only when a comment is submitted, so it names
 //! the very snapshot the thread anchors to, and no thread would ever read as
 //! superseded.
 
+mod generation;
+mod thread;
+
+use super::Store;
 use super::minted::Provenance;
-use super::statements::Statements;
-use super::{Store, repo_key};
-use crate::types::ContentPin;
-use rusqlite::Connection;
-use std::collections::HashMap;
+use crate::content_pin;
+use generation::{Clock, Looked};
 use std::path::Path;
-use std::sync::{Arc, Mutex, OnceLock, Weak};
-use trunk_git::error::{Code, TrunkError};
-
-type RecomputeGenerations = Mutex<HashMap<GenerationKey, Weak<Mutex<ObservationGeneration>>>>;
-
-#[derive(Clone, Copy, Default)]
-struct ObservationGeneration {
-    local: u64,
-    refs: u64,
-}
-
-#[derive(Clone, Copy)]
-enum ObservationKind {
-    Local,
-    Refs,
-}
-
-#[derive(Hash, PartialEq, Eq)]
-struct GenerationKey {
-    data_dir: Box<Path>,
-    repo_path: Box<Path>,
-}
+use thread::{Change, Marked, PinRef};
+use trunk_git::error::TrunkError;
 
 /// Where a thread's anchor oid stands against the repository right now.
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
@@ -102,109 +82,68 @@ pub fn recompute(
     standing: &impl Fn(&str, Provenance) -> Result<SnapshotStanding, TrunkError>,
     read_file: &impl Fn(&str) -> Option<String>,
 ) -> Result<usize, TrunkError> {
-    let generation_clock = generation_clock(store, repo_path);
-    let generation = {
-        let mut current = generation_clock.lock().unwrap();
-        current.local = current.local.wrapping_add(1);
-        current.refs = current.refs.wrapping_add(1);
-        *current
-    };
-    let rows = store.read(|conn| rows(conn, repo_path))?;
-    let mut changes = plan(rows, standing, read_file)?;
+    let clock = Clock::of(store, repo_path);
+    let pass = clock.start_full();
+    let threads = store.read(|conn| thread::read(conn, repo_path))?;
+    let mut changes = plan(threads, standing, read_file)?;
 
-    // Hold the generation only across the short store write. A newer pass can
-    // invalidate this observation while repository I/O is in flight, but can
-    // never start between this check and the write it protects.
-    let current = generation_clock.lock().unwrap();
-    changes.retain(|change| match change.observation {
-        ObservationKind::Local => current.local == generation.local,
-        ObservationKind::Refs => current.refs == generation.refs,
-    });
+    let newest = clock.hold();
+    changes.retain(|change| newest.is_still(pass, change.looked));
 
-    let result = store.write_if(|tx| apply(tx, &changes), |changed| *changed > 0);
-    drop(current);
+    let result = store.write_if(|tx| thread::apply(tx, &changes), |changed| *changed > 0);
+    drop(newest);
+
     result
 }
 
 /// Refresh only real-commit availability. `None` preserves a snapshot marker;
-/// file pins are never observed. A refs pass cannot cancel a local observation.
+/// file pins are never observed, and a pass over the working tree already
+/// running still writes what it finds.
+///
 /// # Errors
-/// Returns a store or repository observation error.
+///
+/// Returns the `SQLite` error when a query or a write fails, or the repository
+/// error returned by `stale_anchor`.
+///
 /// # Panics
-/// Panics when the repository generation lock is poisoned.
+///
+/// Panics when the process-wide per-repository generation is poisoned.
 pub fn recompute_refs(
     store: &Store,
     repo_path: &Path,
     stale_anchor: &impl Fn(&str, Provenance) -> Result<Option<bool>, TrunkError>,
 ) -> Result<usize, TrunkError> {
-    let clock = generation_clock(store, repo_path);
-    let generation = {
-        let mut current = clock.lock().unwrap();
-        current.refs = current.refs.wrapping_add(1);
-        current.refs
-    };
-    let rows = store.read(|conn| rows(conn, repo_path))?;
+    let clock = Clock::of(store, repo_path);
+    let pass = clock.start_refs();
+    let threads = store.read(|conn| thread::read(conn, repo_path))?;
     let mut changes = Vec::new();
 
-    for row in rows {
-        if row.pin.is_some() {
-            continue;
-        }
-
-        let Some(oid) = row.commit_oid.as_deref() else {
+    for thread in threads.into_iter().filter(|thread| thread.pin.is_none()) {
+        let Some(oid) = thread.commit_oid.as_deref() else {
             continue;
         };
 
-        let Some(is_stale) = stale_anchor(oid, row.provenance)? else {
+        let Some(is_stale) = stale_anchor(oid, thread.provenance)? else {
             continue;
         };
-        let is_stale = is_stale || row.code_changed;
 
-        if is_stale != row.was_stale {
-            changes.push(StaleChange {
-                id: row.id,
-                is_stale,
-                resolved_start_line: row.resolved_start_line,
-                was_stale: row.was_stale,
-                was_resolved_start_line: row.resolved_start_line,
-                observation: ObservationKind::Refs,
-            });
-        }
+        let verdict = Verdict {
+            stale: is_stale || thread.code_changed,
+            line: thread.resolved_start_line,
+            looked: Looked::AtTheRefs,
+        };
+        changes.extend(verdict.change(thread));
     }
 
-    let current = clock.lock().unwrap();
-    if current.refs != generation {
+    let newest = clock.hold();
+    if !newest.is_still(pass, Looked::AtTheRefs) {
         return Ok(0);
     }
 
-    let result = store.write_quiet(|tx| apply(tx, &changes));
-    drop(current);
+    let result = store.write_quiet(|tx| thread::apply(tx, &changes));
+    drop(newest);
 
     result
-}
-
-/// The latest observation started for each repository. The registry keeps weak
-/// entries so closing a repository leaves no permanent process state behind.
-fn generation_clock(store: &Store, repo_path: &Path) -> Arc<Mutex<ObservationGeneration>> {
-    static GENERATIONS: OnceLock<RecomputeGenerations> = OnceLock::new();
-
-    let key = GenerationKey {
-        data_dir: store.data_dir.clone().into_boxed_path(),
-        repo_path: repo_path.into(),
-    };
-    let mut generations = GENERATIONS
-        .get_or_init(|| Mutex::new(HashMap::new()))
-        .lock()
-        .unwrap();
-    generations.retain(|_, generation| generation.strong_count() > 0);
-    if let Some(generation) = generations.get(&key).and_then(Weak::upgrade) {
-        return generation;
-    }
-
-    let generation = Arc::new(Mutex::new(ObservationGeneration::default()));
-    generations.insert(key, Arc::downgrade(&generation));
-
-    generation
 }
 
 /// Decide the required updates without holding the process-wide store mutex or
@@ -212,307 +151,107 @@ fn generation_clock(store: &Store, repo_path: &Path) -> Arc<Mutex<ObservationGen
 /// worktree, so keeping it outside both is what lets unrelated review writes
 /// continue while a background refresh is running.
 fn plan(
-    rows: Vec<StaleRow>,
+    threads: Vec<Marked>,
     standing: &impl Fn(&str, Provenance) -> Result<SnapshotStanding, TrunkError>,
     read_file: &impl Fn(&str) -> Option<String>,
-) -> Result<Vec<StaleChange>, TrunkError> {
+) -> Result<Vec<Change>, TrunkError> {
     let mut changes = Vec::new();
-    for row in rows {
-        let observed = row.pin.as_ref().map(|pin| observe(pin, read_file));
-        let (is_stale, observation) = match &observed {
-            Some(pin) => (pin.stale, ObservationKind::Local),
-            None => match row.commit_oid.as_deref() {
-                Some(oid) => {
-                    let state = standing(oid, row.provenance)?;
-                    let observation = if state == SnapshotStanding::NotASnapshot
-                        || (state == SnapshotStanding::Collected
-                            && row.provenance == Provenance::Unrecorded)
-                    {
-                        ObservationKind::Refs
-                    } else {
-                        ObservationKind::Local
-                    };
-                    (
-                        row.code_changed
-                            || matches!(
-                                state,
-                                SnapshotStanding::Superseded | SnapshotStanding::Collected
-                            ),
-                        observation,
-                    )
-                }
-                None => (false, ObservationKind::Local),
-            },
+    for thread in threads {
+        let verdict = match (&thread.pin, thread.commit_oid.as_deref()) {
+            (Some(pin), _) => Verdict::on_pin(pin, read_file),
+            (None, Some(oid)) => {
+                let standing = standing(oid, thread.provenance)?;
+                Verdict::on_anchor(standing, thread.provenance, thread.code_changed)
+            }
+            (None, None) => Verdict::FRESH,
         };
-        let resolved_line = observed.and_then(|pin| pin.line);
-        if is_stale == row.was_stale && resolved_line == row.resolved_start_line {
-            continue;
-        }
-
-        changes.push(StaleChange {
-            id: row.id,
-            is_stale,
-            resolved_start_line: resolved_line,
-            was_stale: row.was_stale,
-            was_resolved_start_line: row.resolved_start_line,
-            observation,
-        });
+        changes.extend(verdict.change(thread));
     }
 
     Ok(changes)
 }
 
-/// Apply only observations whose row still has the state that was read. A
-/// concurrent external writer may have changed or removed the row while this
-/// pass inspected the repository; that newer state must not be overwritten.
-fn apply(conn: &Connection, changes: &[StaleChange]) -> Result<usize, TrunkError> {
-    let mut applied = 0;
-    for change in changes {
-        applied += conn.run(
-            "UPDATE threads
-                 SET stale = ?2, resolved_start_line = ?3
-                 WHERE id = ?1 AND stale = ?4 AND resolved_start_line IS ?5",
-            rusqlite::params![
-                change.id,
-                change.is_stale,
-                change.resolved_start_line,
-                change.was_stale,
-                change.was_resolved_start_line,
-            ],
-        )?;
-    }
-
-    Ok(applied)
-}
-
-/// A thread's staleness inputs: the content pin when it has one, and the anchor
-/// oid otherwise.
-struct StaleRow {
-    id: String,
-    commit_oid: Option<String>,
-    provenance: Provenance,
-    pin: Option<PinRef>,
-    was_stale: bool,
-    resolved_start_line: Option<u32>,
-    /// A follow left the thread's own code different from the code it was
-    /// written on, so it is stale while its commit exists.
-    code_changed: bool,
-}
-
-/// A decision paired with the row state it was based on. The old state makes
-/// the write optimistic: a newer concurrent decision wins instead of being
-/// silently replaced.
-struct StaleChange {
-    id: String,
-    is_stale: bool,
-    resolved_start_line: Option<u32>,
-    was_stale: bool,
-    was_resolved_start_line: Option<u32>,
-    observation: ObservationKind,
-}
-
-/// What the block search needs from a row. Not the full `ContentPin`: the
-/// display range plays no part in deciding staleness.
-struct PinRef {
-    file_path: String,
-    block: String,
-    ordinal: u32,
-    whole_file: bool,
-}
-
-/// The 1-based line the `ordinal`-th occurrence of `block` starts on, or `None`
-/// when the block occurs nowhere in the file.
-///
-/// `None` is the whole staleness rule for a current-file thread: block presence
-/// alone. An occurrence surviving anywhere keeps the thread fresh, so deleting
-/// the very lines the user anchored to raises no marker while a byte-identical
-/// twin remains. That is a disclosed bend of the spec and it is deliberate:
-/// the comment still displays against text it truthfully describes.
-///
-/// Fewer occurrences than the ordinal renders at the last one. The ordinal is a
-/// display hint and never an input to the presence decision, because deleting an
-/// EARLIER twin would otherwise mark a thread stale, and an edit elsewhere in
-/// the file is not staleness.
-///
-/// Both sides are line-ending normalised. `comrak` counts a lone CR as a line
-/// ending while `str::lines` is LF-only, so without this a CRLF file never
-/// matches a block pinned from its own content.
-fn find_block(text: &str, block: &str, ordinal: u32) -> Option<u32> {
-    let text = normalize_endings(text);
-    let block = normalize_endings(block);
-    let lines: Vec<&str> = text.lines().collect();
-    let starts = occurrences(&lines, &block);
-    let index = (ordinal as usize).min(starts.len().checked_sub(1)?);
-
-    u32::try_from(starts[index] + 1).ok()
-}
-
-/// What the working tree says about one content pin.
-struct PinObservation {
+/// What a look at the repository says about one thread.
+struct Verdict {
     stale: bool,
+    /// Where a pinned block sits now.
     line: Option<u32>,
+    looked: Looked,
 }
 
-/// A pin about the whole file is stale after any edit, byte for byte, because
-/// it cannot say which edit it is about. It still hangs above the file's first
-/// line, which exists for as long as the file does.
-fn observe(pin: &PinRef, read_file: &impl Fn(&str) -> Option<String>) -> PinObservation {
-    let Some(text) = read_file(&pin.file_path) else {
-        return PinObservation {
-            stale: true,
-            line: None,
-        };
+impl Verdict {
+    const FRESH: Self = Self {
+        stale: false,
+        line: None,
+        looked: Looked::AtTheWorkingTree,
     };
 
-    if pin.whole_file {
-        return PinObservation {
-            stale: text != pin.block,
-            line: Some(1),
+    /// A pin about the whole file is stale after any edit, byte for byte, because
+    /// it cannot say which edit it is about. It still hangs above the file's first
+    /// line, which exists for as long as the file does.
+    fn on_pin(pin: &PinRef, read_file: &impl Fn(&str) -> Option<String>) -> Self {
+        let Some(text) = read_file(&pin.file_path) else {
+            return Self {
+                stale: true,
+                ..Self::FRESH
+            };
         };
+
+        if pin.whole_file {
+            return Self {
+                stale: text != pin.block,
+                line: Some(1),
+                ..Self::FRESH
+            };
+        }
+
+        let line = content_pin::find(&text, &pin.block, pin.ordinal);
+
+        Self {
+            stale: line.is_none(),
+            line,
+            ..Self::FRESH
+        }
     }
 
-    let line = find_block(&text, &pin.block, pin.ordinal);
-    PinObservation {
-        stale: line.is_none(),
-        line,
-    }
-}
+    const fn on_anchor(
+        standing: SnapshotStanding,
+        provenance: Provenance,
+        code_changed: bool,
+    ) -> Self {
+        let looked = match (standing, provenance) {
+            (SnapshotStanding::NotASnapshot, _)
+            | (SnapshotStanding::Collected, Provenance::Unrecorded) => Looked::AtTheRefs,
+            _ => Looked::AtTheWorkingTree,
+        };
+        let anchor_is_stale = matches!(
+            standing,
+            SnapshotStanding::Superseded | SnapshotStanding::Collected
+        );
 
-/// The 0-based line indices every occurrence of `block` starts at.
-fn occurrences(lines: &[&str], block: &str) -> Vec<usize> {
-    let wanted: Vec<&str> = block.lines().collect();
-    if wanted.is_empty() || lines.len() < wanted.len() {
-        return Vec::new();
-    }
-
-    (0..=lines.len() - wanted.len())
-        .filter(|&i| lines[i..i + wanted.len()] == wanted[..])
-        .collect()
-}
-
-/// The content pin for the whole of `text`. The block is the file byte for
-/// byte, so the comment goes stale on any edit, a final newline or a line
-/// ending included.
-#[must_use]
-pub fn pin_whole_file(text: &str, file_path: &str) -> ContentPin {
-    let lines = normalize_endings(text).lines().count();
-
-    ContentPin {
-        file_path: file_path.to_string(),
-        block: text.to_string(),
-        ordinal: 0,
-        start_line: 1,
-        end_line: u32::try_from(lines).unwrap_or(u32::MAX).max(1),
-    }
-}
-
-/// The content pin for a line range of `text`, 1-based and inclusive.
-///
-/// The block is the file's own lines, so it matches itself, and the ordinal is
-/// which occurrence of that block this range is. Without the ordinal a thread
-/// on the second of two identical blocks would render against the first.
-///
-/// # Errors
-///
-/// Returns `invalid_range` when the range is empty or names lines the file does
-/// not have.
-pub fn pin_range(
-    text: &str,
-    file_path: &str,
-    start_line: u32,
-    end_line: u32,
-) -> Result<ContentPin, TrunkError> {
-    let normalized = normalize_endings(text);
-    let lines: Vec<&str> = normalized.lines().collect();
-    let (first, last) = (start_line as usize, end_line as usize);
-    if first == 0 || first > last || last > lines.len() {
-        return Err(TrunkError::new(
-            Code::InvalidRange,
-            format!("{file_path} has no lines {start_line}..{end_line}"),
-        ));
+        Self {
+            stale: code_changed || anchor_is_stale,
+            line: None,
+            looked,
+        }
     }
 
-    let block = lines[first - 1..last].join("\n");
-    // A selection of nothing but blank lines has no content to find, so the
-    // thread would read stale from the moment it was written, on a file nobody
-    // touched, and no edit could ever clear it. Refusing at the pin is the only
-    // place that can say so; by the time it is a row it is indistinguishable
-    // from a block the file has lost.
-    if block.trim().is_empty() {
-        return Err(TrunkError::new(
-            Code::InvalidRange,
-            format!("{file_path} lines {start_line}..{end_line} hold nothing to pin"),
-        ));
+    /// The write that brings `thread` to this verdict, or none where it holds.
+    fn change(self, thread: Marked) -> Option<Change> {
+        if self.stale == thread.was_stale && self.line == thread.resolved_start_line {
+            return None;
+        }
+
+        Some(Change {
+            id: thread.id,
+            is_stale: self.stale,
+            resolved_start_line: self.line,
+            was_stale: thread.was_stale,
+            was_resolved_start_line: thread.resolved_start_line,
+            looked: self.looked,
+        })
     }
-    let ordinal = occurrences(&lines, &block)
-        .iter()
-        .position(|&start| start == first - 1)
-        .and_then(|i| u32::try_from(i).ok())
-        .unwrap_or(0);
-
-    Ok(ContentPin {
-        file_path: file_path.to_string(),
-        block,
-        ordinal,
-        start_line,
-        end_line,
-    })
-}
-
-/// Whether the block occurs anywhere in the file.
-///
-/// That is the whole staleness rule, and what the orphan classifier asks too.
-/// The ordinal plays no part: keying presence on it would mark a thread stale
-/// when an earlier twin is deleted.
-#[must_use]
-pub fn block_occurs(text: &str, block: &str) -> bool {
-    find_block(text, block, 0).is_some()
-}
-
-/// CRLF and lone CR both become LF, so a block pinned from one file's bytes
-/// matches the same content read back whatever its line endings are.
-fn normalize_endings(text: &str) -> String {
-    text.replace("\r\n", "\n").replace('\r', "\n")
-}
-
-fn rows(conn: &Connection, repo_path: &Path) -> Result<Vec<StaleRow>, TrunkError> {
-    conn.all(
-        "SELECT id, commit_oid, stale, file_path, pin_block, pin_ordinal,
-                    resolved_start_line,
-                    EXISTS(SELECT 1 FROM minted_snapshots
-                           WHERE repo_path = ?1 AND oid = threads.commit_oid) AS minted,
-                    EXISTS(SELECT 1 FROM legacy_snapshot_candidates
-                           WHERE repo_path = ?1 AND oid = threads.commit_oid) AS legacy,
-                    whole_file, code_changed
-             FROM threads
-             WHERE review_id IN (SELECT id FROM reviews WHERE repo_path = ?1)",
-        [repo_key(repo_path)],
-        |row| {
-            let file_path: Option<String> = row.get("file_path")?;
-            let block: Option<String> = row.get("pin_block")?;
-            let ordinal: Option<u32> = row.get("pin_ordinal")?;
-            let whole_file: bool = row.get("whole_file")?;
-
-            Ok(StaleRow {
-                id: row.get("id")?,
-                commit_oid: row.get("commit_oid")?,
-                provenance: Provenance::of(row.get("minted")?, row.get("legacy")?),
-                pin: block.zip(file_path).map(|(block, file_path)| PinRef {
-                    file_path,
-                    block,
-                    ordinal: ordinal.unwrap_or(0),
-                    whole_file,
-                }),
-                was_stale: row.get("stale")?,
-                resolved_start_line: row.get("resolved_start_line")?,
-                code_changed: row.get("code_changed")?,
-            })
-        },
-    )
 }
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod block_tests;
