@@ -1,11 +1,10 @@
 //! `trunk review address`: claim an open thread as addressed.
 
 use super::output::print;
-use crate::cli::lookup::visible_thread;
 use std::io::Write;
 use std::path::Path;
 use trunk_git::error::{Code, TrunkError};
-use trunk_review::reviewdb::{Store, now_secs, threads};
+use trunk_review::reviewdb::{Store, now_secs, threads, visible};
 use trunk_review::types::{Channel, ThreadState};
 
 /// Claim a visible thread as addressed, on the agent channel.
@@ -16,13 +15,13 @@ pub(super) fn address(
     commit: Option<&str>,
     out: &mut dyn Write,
 ) -> Result<(), TrunkError> {
-    let thread = visible_thread(store, canonical, id)?;
     let commit = commit
         .map(|rev| resolve_commit(canonical, rev))
         .transpose()?;
 
     let now = now_secs();
-    store.write(|tx| {
+    let thread = store.write(|tx| {
+        let thread = visible::thread(tx, canonical, id)?;
         threads::set_state_at_commit(
             tx,
             canonical,
@@ -31,7 +30,8 @@ pub(super) fn address(
             Channel::Agent,
             commit.as_deref(),
             now,
-        )
+        )?;
+        Ok(thread)
     })?;
 
     print(out, &format!("{} claimed as addressed\n", thread.id))

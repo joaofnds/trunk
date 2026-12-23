@@ -2,15 +2,14 @@
 
 use super::json::{self, ThreadLine};
 use super::output::{Format, print};
-use crate::cli::lookup::visible_thread;
 use serde::Serialize;
 use std::io::Write;
 use std::path::Path;
 use trunk_git::error::TrunkError;
 use trunk_review::doc;
-use trunk_review::reviewdb::Store;
 use trunk_review::reviewdb::replies::{self, Reply};
 use trunk_review::reviewdb::threads::{self, Thread};
+use trunk_review::reviewdb::{Store, visible};
 use trunk_review::types::{Channel, ThreadState};
 
 pub(super) fn thread(
@@ -20,7 +19,7 @@ pub(super) fn thread(
     format: Format,
     out: &mut dyn Write,
 ) -> Result<(), TrunkError> {
-    let thread = visible_thread(store, canonical, id)?;
+    let thread = store.read(|conn| visible::thread(conn, canonical, id))?;
     let replies = store
         .read(|conn| {
             replies::list_for_threads(conn, std::slice::from_ref(&thread.id), Channel::Agent)

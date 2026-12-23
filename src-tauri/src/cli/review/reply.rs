@@ -1,11 +1,10 @@
 //! `trunk review reply`: answer a thread as the agent.
 
 use super::output::print;
-use crate::cli::lookup::visible_thread;
 use std::io::{Read, Write};
 use std::path::Path;
 use trunk_git::error::{Code, TrunkError};
-use trunk_review::reviewdb::{Store, now_secs, replies};
+use trunk_review::reviewdb::{Store, now_secs, replies, visible};
 use trunk_review::types::{Channel, Delivery};
 
 /// Where the reply body comes from: an argv word, or stdin for multi-line
@@ -50,8 +49,6 @@ pub(super) fn reply(
     text: ReplyText,
     out: &mut dyn Write,
 ) -> Result<(), TrunkError> {
-    let thread = visible_thread(store, canonical, id)?;
-
     let body = match text {
         ReplyText::Inline(s) => s,
         ReplyText::Stdin => read_stdin()?,
@@ -62,8 +59,9 @@ pub(super) fn reply(
     }
 
     let now = now_secs();
-    let reply_id = store.write(|tx| {
-        replies::add(
+    let (thread, reply_id) = store.write(|tx| {
+        let thread = visible::thread(tx, canonical, id)?;
+        let reply_id = replies::add(
             tx,
             canonical,
             &thread.id,
@@ -71,7 +69,8 @@ pub(super) fn reply(
             Channel::Agent,
             Delivery::Send,
             now,
-        )
+        )?;
+        Ok((thread, reply_id))
     })?;
 
     print(

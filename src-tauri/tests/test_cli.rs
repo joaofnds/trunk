@@ -380,6 +380,40 @@ fn cli_answers_an_archived_reviews_thread_exactly_as_missing() {
     );
 }
 
+fn refuses_to_write_to_an_archived_reviews_thread(verb: &[&str]) {
+    let ctx = TestContext::new_empty();
+    let (_, published) = seed_reviews(&ctx);
+    let thread_id = published_thread_id(&ctx, &published);
+    archive(&ctx, &published);
+    let [verb, rest @ ..] = verb else {
+        unreachable!("each case names its verb")
+    };
+
+    let refused = trunk_review_in(
+        ctx.repo_path(),
+        &[&[*verb, &thread_id], rest].concat(),
+        ctx.data_dir(),
+    );
+
+    assert_ne!(refused.status.code(), Some(0));
+    assert!(
+        String::from_utf8_lossy(&refused.stderr)
+            .contains(&format!("no thread with id {thread_id}")),
+        "{}",
+        String::from_utf8_lossy(&refused.stderr),
+    );
+}
+
+#[test]
+fn cli_refuses_a_reply_to_an_archived_reviews_thread() {
+    refuses_to_write_to_an_archived_reviews_thread(&["reply", "too late"]);
+}
+
+#[test]
+fn cli_refuses_to_address_an_archived_reviews_thread() {
+    refuses_to_write_to_an_archived_reviews_thread(&["address"]);
+}
+
 #[test]
 fn discovery_from_a_subdirectory_and_a_symlink_matches_the_app() {
     let ctx = TestContext::builder()

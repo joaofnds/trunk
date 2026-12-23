@@ -52,7 +52,7 @@ fn mint() -> String {
 /// Fold a typed or pasted id to its canonical form: uppercase, with the glyphs
 /// Crockford treats as confusable mapped onto the digits they resemble.
 #[must_use]
-pub fn normalize(raw: &str) -> String {
+pub(crate) fn normalize(raw: &str) -> String {
     raw.trim()
         .chars()
         .filter(|c| !c.is_whitespace() && *c != '-')

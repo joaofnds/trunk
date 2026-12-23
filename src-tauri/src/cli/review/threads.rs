@@ -2,14 +2,13 @@
 
 use super::json::{self, ThreadLine};
 use super::output::{Format, print};
-use crate::cli::lookup::visible_review;
 use std::fmt::Write as _;
 use std::io::Write;
 use std::path::Path;
 use trunk_git::error::TrunkError;
 use trunk_review::doc;
-use trunk_review::reviewdb::Store;
 use trunk_review::reviewdb::threads::{self, Thread};
+use trunk_review::reviewdb::{Store, visible};
 use trunk_review::types::{Channel, ThreadState};
 
 /// A visible review's threads, optionally narrowed to one state.
@@ -21,9 +20,11 @@ pub(super) fn threads(
     format: Format,
     out: &mut dyn Write,
 ) -> Result<(), TrunkError> {
-    let review = visible_review(store, canonical, review)?;
-    let mut listed =
-        store.read(|conn| threads::list_for_review(conn, &review.id, Channel::Agent))?;
+    let (review, mut listed) = store.read(|conn| {
+        let review = visible::review(conn, canonical, review)?;
+        let listed = threads::list_for_review(conn, &review.id, Channel::Agent)?;
+        Ok((review, listed))
+    })?;
     listed.retain(|thread| state.is_none_or(|wanted| thread.state == wanted));
 
     let text = match format {

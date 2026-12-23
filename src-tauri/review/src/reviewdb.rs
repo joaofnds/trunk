@@ -14,7 +14,7 @@ pub mod drafts;
 pub mod events;
 pub mod follow;
 pub mod history;
-pub mod ids;
+mod ids;
 pub mod minted;
 pub mod pins;
 pub mod poll;
@@ -25,6 +25,7 @@ pub mod snapshots;
 pub mod stale;
 mod statements;
 pub mod threads;
+pub mod visible;
 mod words;
 
 use crate::types::Channel;

@@ -1,13 +1,12 @@
 //! `trunk review show`: one review as its full document.
 
 use super::output::print;
-use crate::cli::lookup::visible_review;
 use std::io::Write;
 use std::path::Path;
 use trunk_git::environment::Environment;
 use trunk_git::error::TrunkError;
 use trunk_review::doc::{self, Shown};
-use trunk_review::reviewdb::Store;
+use trunk_review::reviewdb::{Store, visible};
 use trunk_review::types::Channel;
 
 pub(super) fn show(
@@ -17,7 +16,7 @@ pub(super) fn show(
     environment: &Environment,
     out: &mut dyn Write,
 ) -> Result<(), TrunkError> {
-    let review = visible_review(store, canonical, id)?;
+    let review = store.read(|conn| visible::review(conn, canonical, id))?;
 
     // Discovery refuses a bare repository, so the path the store keys by is
     // always a working directory with its repository beside it.
