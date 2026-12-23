@@ -78,10 +78,10 @@ describe("a commit whose connection to its machine ends before it is answered", 
 			() => held?.started() ?? null,
 		);
 
-		await app.endServersOnOtherMachines();
+		await app.machines.endServers();
 
 		const reported = await app.elapseUntil("the band over the repository", () =>
-			app.band(),
+			app.connectionBand.read(),
 		);
 		expect(reported.says).toBe(
 			"The connection to delta ended before your commit was confirmed.",
@@ -93,7 +93,7 @@ describe("a commit whose connection to its machine ends before it is answered", 
 			app.repo.commitRows()[0] === "Second" ? true : null,
 		);
 		expect(git(app.repo.path, "log", "--format=%s")).toBe("Second\nFirst\n");
-		expect(app.band()).toEqual({
+		expect(app.connectionBand.read()).toEqual({
 			says: "The connection to delta ended before your commit was confirmed.",
 			lines: [
 				"It may or may not have been made. The history shows which; Trunk did not send it again.",
@@ -101,10 +101,10 @@ describe("a commit whose connection to its machine ends before it is answered", 
 			offers: ["Dismiss"],
 		});
 
-		await app.pressInBand("Dismiss");
+		await app.connectionBand.press("Dismiss");
 
 		await app.elapseUntil("the band cleared", () =>
-			app.band() === null ? true : null,
+			app.connectionBand.read() === null ? true : null,
 		);
 		expect(app.toasts()).toEqual([]);
 	});

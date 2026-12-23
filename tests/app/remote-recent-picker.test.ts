@@ -25,11 +25,11 @@ describe("the recent picker with the user's other Macs", () => {
 	it("opens a repository delta lists as recent in a tab, once delta is chosen", async () => {
 		const app = await setup({ repo: ONE_COMMIT, otherMachines: true });
 		const folder = app.repo.path.split("/").at(-1) ?? "";
-		app.listRecentOnOtherMachines([app.repo.path]);
-		await app.openRecentPicker();
+		app.machines.listRecent([app.repo.path]);
+		await app.recentPicker.open();
 
-		await app.enterMachineInPicker("delta");
-		await app.chooseInPicker(folder);
+		await app.recentPicker.enterMachine("delta");
+		await app.recentPicker.choose(folder);
 
 		await expect(commitsShownIn(app, `${folder} on delta`)).resolves.toEqual([
 			"First",
@@ -38,17 +38,17 @@ describe("the recent picker with the user's other Macs", () => {
 
 	it("opens an agent's worktree in a hidden folder on delta that Trunk there never opened, found by browsing delta's folders", async () => {
 		const app = await setup({ repo: ONE_COMMIT, otherMachines: true });
-		app.listRecentOnOtherMachines([]);
-		app.addWorktreeOnOtherMachines(".t3/worktrees/trunk/agent-1");
-		await app.openRecentPicker();
-		await app.enterMachineInPicker("delta");
+		app.machines.listRecent([]);
+		app.machines.addWorktree(".t3/worktrees/trunk/agent-1");
+		await app.recentPicker.open();
+		await app.recentPicker.enterMachine("delta");
 
-		await app.chooseInPicker("Browse folders on delta");
-		await app.showHiddenFoldersInPicker();
-		await app.chooseInPicker(".t3");
-		await app.chooseInPicker("worktrees");
-		await app.chooseInPicker("trunk");
-		await app.chooseInPicker("agent-1 Repository");
+		await app.recentPicker.choose("Browse folders on delta");
+		await app.recentPicker.showHiddenFolders();
+		await app.recentPicker.choose(".t3");
+		await app.recentPicker.choose("worktrees");
+		await app.recentPicker.choose("trunk");
+		await app.recentPicker.choose("agent-1 Repository");
 
 		await expect(commitsShownIn(app, "agent-1 on delta")).resolves.toEqual([
 			"First",

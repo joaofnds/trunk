@@ -18,12 +18,12 @@ describe("the application quitting during a try at a machine that never connects
 		const app = await setup({ repo: TWO_COMMITS, otherMachines: true });
 		await app.openOnDelta("Second");
 		await app.settled();
-		await app.deltaNeverConnects();
-		await app.connectionWaits();
+		await app.machines.deltaNeverConnects();
+		await app.machines.connectionWaits();
 
 		await app.quit();
 
-		expect(app.connectionsNeverAnswered()).toHaveLength(1);
-		expect(await app.leftRunningOnOtherMachines()).toEqual([]);
+		expect(app.machines.connectionsNeverAnswered()).toHaveLength(1);
+		expect(await app.machines.leftRunning()).toEqual([]);
 	});
 });

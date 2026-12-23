@@ -18,8 +18,8 @@ describe("a try at a machine that never answers", () => {
 		const app = await setup({ repo: TWO_COMMITS, otherMachines: true });
 		await app.openOnDelta("Second");
 		await app.settled();
-		await app.deltaGoesSilent();
-		await app.connectionWaits();
+		await app.machines.deltaGoesSilent();
+		await app.machines.connectionWaits();
 		app.repo.writeWorkingTreeFile("meanwhile.txt", "written meanwhile\n");
 		await app.newTab();
 
@@ -28,6 +28,6 @@ describe("a try at a machine that never answers", () => {
 		await app.elapseUntil("the change the repository on gamma has", () =>
 			app.repo.showsWorkingTreeRow() ? true : null,
 		);
-		expect(app.connectionsLeftWaiting()).toHaveLength(1);
+		expect(app.machines.connectionsLeftWaiting()).toHaveLength(1);
 	});
 });

@@ -18,16 +18,16 @@ describe("a machine whose link goes quiet without closing, as a closed lid leave
 	it("is said to be not connected, and is connected again with no gesture once it answers", async () => {
 		const app = await setup({ repo: TWO_COMMITS, otherMachines: true });
 		await app.openOnDelta("Second");
-		app.deltaGoesQuiet();
+		app.machines.deltaGoesQuiet();
 
-		await app.linkSilenceRunsOut();
-		await app.connectingTakesTooLong();
-		await app.saysWhyNotConnected();
-		app.deltaAnswersAgain();
+		await app.machines.linkSilenceRunsOut();
+		await app.machines.connectingTakesTooLong();
+		await app.connectionBand.saysWhyNotConnected();
+		app.machines.deltaAnswersAgain();
 		app.advanceBy(LONGEST_WAIT_MS);
 
 		await app.elapseUntil("the tab to say nothing of delta", () =>
-			app.notConnected() === null ? true : null,
+			app.connectionBand.notConnected() === null ? true : null,
 		);
 	});
 });

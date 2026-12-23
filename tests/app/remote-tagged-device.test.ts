@@ -26,6 +26,6 @@ describe("a machine reached from a tagged device", () => {
 		).resolves.toBe(
 			"Could not connect to delta: this machine is tagged in Tailscale, so no machine is its own",
 		);
-		expect(app.serversOnOtherMachines()).toEqual([]);
+		expect(app.machines.servers()).toEqual([]);
 	});
 });

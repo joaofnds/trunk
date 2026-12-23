@@ -18,10 +18,10 @@ describe("a try at connecting that has had its time", () => {
 		const app = await setup({ repo: TWO_COMMITS, otherMachines: true });
 		await app.openOnDelta("Second");
 
-		await app.loseDeltaToSilence();
-		await app.connectionsStopWaiting();
+		await app.machines.loseDeltaToSilence();
+		await app.machines.connectionsStopWaiting();
 
-		expect(app.connectionsNeverAnswered()).toHaveLength(1);
-		expect(app.connectionsLeftWaiting()).toEqual([]);
+		expect(app.machines.connectionsNeverAnswered()).toHaveLength(1);
+		expect(app.machines.connectionsLeftWaiting()).toEqual([]);
 	});
 });

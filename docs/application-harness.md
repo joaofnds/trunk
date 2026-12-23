@@ -32,7 +32,8 @@ tests/app/*.test.ts          the tests
        ├─ fakes/                   menu, dialog, clipboard, opener, window, webview, path,
        │                           scheduler, host channel
        └─ drivers/                 repo, branches, staging, remote, review, comment composer,
-                                   thread cards, commit notes, file finder, diff pane, search,
+                                   thread cards, commit notes, file finder, diff pane,
+                                   search, recent picker, connection band, machines,
                                    toolbar, rebase editor, merge editor, message editor, dom,
                                    events, agent
 ```
@@ -153,7 +154,7 @@ each request comes from a login other than the machine's own, and `reachedAs: "a
 device"` has it say no login at all, as Serve does for a tagged device. What the tab says
 when the machine refuses either is in `tests/app/remote-another-login.test.ts` and
 `tests/app/remote-tagged-device.test.ts`.
-`app.endServersOnOtherMachines()` ends each session running from outside the application, the
+`app.machines.endServers()` ends each session running from outside the application, the
 way a crash does, and returns once those have gone. What the tab asks for next is served by a
 session the application has to begin, and a tab still asking when its session ends may have
 that session before the call returns. The machine named `unreachable` is the one the stand-in
@@ -164,13 +165,13 @@ tab with no call to `app.events.externalChange`, and so does the report each ser
 the whole repository once its watch has begun. A test there waits for what the tab shows.
 
 Opening a repository on another machine from the recent picker, in
-`tests/app/remote-recent-picker.test.ts`: `app.listRecentOnOtherMachines(paths)` writes the
+`tests/app/remote-recent-picker.test.ts`: `app.machines.listRecent(paths)` writes the
 preferences the Trunk there keeps, so delta lists those paths as recent, and
-`app.addWorktreeOnOtherMachines(below)` adds a linked worktree of the seeded repository at that
-path under delta's home, as an agent there makes one, where the Trunk there never opened it. `app.openRecentPicker()` presses Cmd+R,
-`app.enterMachineInPicker("delta")` goes into delta once the picker says it shares, and
-`app.chooseInPicker(words)` clicks the option whose words start with `words`, as a repository
-among delta's folders reads "<folder> Repository". `app.showHiddenFoldersInPicker()` presses
+`app.machines.addWorktree(below)` adds a linked worktree of the seeded repository at that
+path under delta's home, as an agent there makes one, where the Trunk there never opened it. `app.recentPicker.open()` presses Cmd+R,
+`app.recentPicker.enterMachine("delta")` goes into delta once the picker says it shares, and
+`app.recentPicker.choose(words)` clicks the option whose words start with `words`, as a repository
+among delta's folders reads "<folder> Repository". `app.recentPicker.showHiddenFolders()` presses
 Cmd+Shift+. in the field while the picker browses a machine's folders.
 
 A machine that stops answering, one scenario to a file: what the tab says of it, in
@@ -179,17 +180,17 @@ A machine that stops answering, one scenario to a file: what the tab says of it,
 `tests/app/remote-reconnect.test.ts`, Retry, in `tests/app/remote-retry.test.ts`, and a
 server that ends while its machine still answers, which the tab says nothing of, in
 `tests/app/remote-server-replaced-quietly.test.ts`.
-`app.deltaStopsAnswering()` takes delta off the network: it signs the machine
+`app.machines.deltaStopsAnswering()` takes delta off the network: it signs the machine
 `not-answering`, which makes the stand-in for Serve drop each connection to it during the
-TLS handshake, as for `unreachable`, and then ends its sessions. `app.deltaAnswersAgain()`
-takes the sign away. `app.loseDelta()` does the first and returns what the tab then says,
-which `app.notConnected()` reads: the sentence, the reason and the buttons offered, or null
+TLS handshake, as for `unreachable`, and then ends its sessions. `app.machines.deltaAnswersAgain()`
+takes the sign away. `app.machines.loseDelta()` does the first and returns what the tab then says,
+which `app.connectionBand.notConnected()` reads: the sentence, the reason and the buttons offered, or null
 while the tab says nothing of the machine.
 `app.toasts()` leaves that band out. The window's tries at reconnecting are timers of
 the injected scheduler, armed as background timers, so `app.settled()` does not wait for
 one and a scenario makes one fall due with `app.advanceBy`. Thirty seconds, the longest
 wait between two tries, is enough for one whatever the schedule has reached, since the
-waits in `waitFor` also move that clock. `app.retryConnection()` presses Retry, and
+waits in `waitFor` also move that clock. `app.connectionBand.retry()` presses Retry, and
 `app.triesAtReconnecting()` counts the tries the window asked for, which is how a
 scenario tells a try the press made from one a timer made, and how the last scenario
 knows the tab never heard of a lost connection.
@@ -206,18 +207,18 @@ connection of a try that was given up, in
 What the tab says, and answers a pressed commit with, once a try at connecting again
 has gone on for longer than goes unsaid and is still under way is in
 `tests/app/remote-outlasts-grace.test.ts`.
-`app.goesSilent(machine)` signs the machine `hanging` and ends its sessions. The stand-in
+`app.machines.goesSilent(machine)` signs the machine `hanging` and ends its sessions. The stand-in
 for Serve then finishes the TLS handshake of each connection to that machine and never
 answers its request: it counts the connection as never answered and reads it to the end,
 which comes when the host closes it or exits, so `teardown()` waits for those connections
-as it does for the sessions. `app.deltaAnswersAgain()` takes that sign away too.
+as it does for the sessions. `app.machines.deltaAnswersAgain()` takes that sign away too.
 
 A link that goes quiet without closing, as one to a machine whose lid was closed does,
-is in `tests/app/remote-goes-quiet.test.ts`. `app.deltaGoesQuiet()` signs delta
+is in `tests/app/remote-goes-quiet.test.ts`. `app.machines.deltaGoesQuiet()` signs delta
 `quiet`: the stand-in for Serve stops carrying anything either way on each link it
 holds to delta and ends the session behind it, while the link stays open, and treats
 every new connection as it treats one to a `hanging` machine.
-`app.linkSilenceRunsOut()` cuts every link the host holds, as three beats with nothing
+`app.machines.linkSilenceRunsOut()` cuts every link the host holds, as three beats with nothing
 arriving do by the clock, and fails when the host held none.
 
 What the application leaves running on another machine, one scenario to a file: after it
@@ -228,33 +229,33 @@ quits during a try at a machine that never connects, in
 `tests/app/host-ended-by-signal.test.ts`, with no window: `host.endedBy(signal)` sends the
 host the signal and returns once its process has gone.
 `app.quit()` sends the host the `shutdown` verb, on which the application does what it does
-as it exits, and returns once the host's process has gone. `app.leftRunningOnOtherMachines()`
+as it exits, and returns once the host's process has gone. `app.machines.leftRunning()`
 gives each session and each unanswered connection the time of a wait to end and returns the
-ones still running, so a scenario expects none. `app.deltaNeverConnects()` signs the machine
+ones still running, so a scenario expects none. `app.machines.deltaNeverConnects()` signs the machine
 `connecting` and ends its sessions. The stand-in for Serve then never finishes the TLS
 handshake of a connection to that machine, as when what it is sent is dropped on the way,
 and holds it open until the host closes it, or `teardown()` closes the stand-in.
 
 The host gives the application a grace and a time for a try that no clock moves
-(`src-tauri/tests/common/deadlines.rs`). `app.connectingTakesTooLong()` waits for a
+(`src-tauri/tests/common/deadlines.rs`). `app.machines.connectingTakesTooLong()` waits for a
 connection the stand-in left unanswered, sends the host `connectDeadlinePasses`, which
 gives up every try being made, and returns once the window is settled. A try given up runs
 out of grace first, as it does by the clock, so the tab of a machine that went silent says
 it is not connected before it says why. The window has then heard how a try it asked for
 went. A try the app made by itself when a connection ended is told to the window later, so
-a scenario waits for the tab to say why, with `app.saysWhyNotConnected()`, as
-`app.loseDeltaToSilence()` does. The verb answers with how many tries began since it was
+a scenario waits for the tab to say why, with `app.connectionBand.saysWhyNotConnected()`, as
+`app.machines.loseDeltaToSilence()` does. The verb answers with how many tries began since it was
 last sent, and the driver fails when that is none, which says the time ran out with no try
-to give up. `app.connectingOutlastsItsGrace()` does the same with `connectGracePasses`,
+to give up. `app.machines.connectingOutlastsItsGrace()` does the same with `connectGracePasses`,
 which has every try being made run out of grace and gives none up, so the try is still
 under way when it returns. The host serves one request at a time and the command that
 waits for a try is unanswered until the grace or the time passes, so the thread that reads
 the host's input answers these two verbs itself. For the same reason a scenario cannot
 send a command for a machine while a try at it waits and its grace has not run out: what
 such a command sees is tested in `src-tauri/tests/test_machines/`.
-`app.loseDeltaToSilence()` takes delta away this way and returns what the tab says,
-`app.connectionWaits()` returns once a try waits, `app.connectionsLeftWaiting()` lists the
-unanswered connections still running, and `app.connectionsNeverAnswered()` lists them all.
+`app.machines.loseDeltaToSilence()` takes delta away this way and returns what the tab says,
+`app.machines.connectionWaits()` returns once a try waits, `app.machines.connectionsLeftWaiting()` lists the
+unanswered connections still running, and `app.machines.connectionsNeverAnswered()` lists them all.
 `app.newTab()` adds an empty tab beside the ones open, which is where the scenario about
 another machine opens its repository.
 

@@ -19,16 +19,16 @@ describe("a refusal for a machine that was not connected", () => {
 		await app.openOnDelta("Second");
 		await app.repo.selectCommit("Second");
 		await app.settled();
-		await app.loseDelta();
+		await app.machines.loseDelta();
 		await app.repo.pressToCompareWith("First");
 		await app.elapseUntil("the refusal", () =>
 			app.toasts().length > 0 ? true : null,
 		);
 
-		app.deltaAnswersAgain();
-		await app.retryConnection();
+		app.machines.deltaAnswersAgain();
+		await app.connectionBand.retry();
 		await app.elapseUntil("the tab to say nothing of delta", () =>
-			app.notConnected() === null ? true : null,
+			app.connectionBand.notConnected() === null ? true : null,
 		);
 
 		expect(app.toasts()).toEqual([]);

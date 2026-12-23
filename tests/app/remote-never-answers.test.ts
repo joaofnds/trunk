@@ -17,11 +17,11 @@ describe("a repository on a machine that goes silent", () => {
 	it("says it is not connected once a try at connecting has had its time", async () => {
 		const app = await setup({ repo: TWO_COMMITS, otherMachines: true });
 		await app.openOnDelta("Second");
-		await app.deltaGoesSilent();
+		await app.machines.deltaGoesSilent();
 
-		await app.connectingTakesTooLong();
+		await app.machines.connectingTakesTooLong();
 
-		await expect(app.saysWhyNotConnected()).resolves.toEqual({
+		await expect(app.connectionBand.saysWhyNotConnected()).resolves.toEqual({
 			says: "Not connected to delta.",
 			reason: "It did not answer in time.",
 			next: "Trunk tries again by itself.",

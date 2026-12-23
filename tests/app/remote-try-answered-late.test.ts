@@ -18,13 +18,13 @@ describe("a try at connecting again that the machine answers while it is under w
 	it("opens a commit pressed meanwhile before the try's time is up", async () => {
 		const app = await setup({ repo: TWO_COMMITS, otherMachines: true });
 		await app.openOnDelta("Second");
-		await app.deltaFallsBehind();
+		await app.machines.deltaFallsBehind();
 		await app.repo.pressCommit("First");
 		await app.elapseUntil("the details pane to wait for delta", () =>
 			app.repo.pendingCommitSays()?.includes("delta") ? true : null,
 		);
 
-		app.deltaAnswersAgain();
+		app.machines.deltaAnswersAgain();
 		app.elapse();
 
 		await waitFor("the details of First", () =>

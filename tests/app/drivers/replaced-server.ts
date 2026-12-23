@@ -69,7 +69,7 @@ export async function shownForAWhileOnDelta(): Promise<AppDriver> {
 
 export async function endItsServer(app: AppDriver): Promise<void> {
 	await app.settled();
-	await app.endServersOnOtherMachines();
+	await app.machines.endServers();
 }
 
 export function commitMadeElsewhere(app: AppDriver): Promise<string[]> {

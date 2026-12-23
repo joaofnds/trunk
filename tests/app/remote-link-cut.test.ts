@@ -19,9 +19,9 @@ describe("a link to another machine that is cut", () => {
 		await app.openOnDelta("Second");
 		await app.settled();
 
-		await app.loseDelta();
+		await app.machines.loseDelta();
 
-		expect(app.serversOnOtherMachines()).toHaveLength(1);
-		expect(await app.leftRunningOnOtherMachines()).toEqual([]);
+		expect(app.machines.servers()).toHaveLength(1);
+		expect(await app.machines.leftRunning()).toEqual([]);
 	});
 });

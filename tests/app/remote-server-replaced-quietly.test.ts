@@ -19,13 +19,13 @@ describe("a server that ends while its machine still answers", () => {
 		await app.openOnDelta("Second");
 		await app.settled();
 
-		await app.endServersOnOtherMachines();
+		await app.machines.endServers();
 		app.repo.writeWorkingTreeFile("meanwhile.txt", "written meanwhile\n");
 
 		await app.elapseUntil("the file written meanwhile", () =>
 			app.repo.showsWorkingTreeRow() ? true : null,
 		);
-		expect(app.notConnected()).toBeNull();
+		expect(app.connectionBand.notConnected()).toBeNull();
 		expect(app.triesAtReconnecting()).toBe(0);
 	});
 });

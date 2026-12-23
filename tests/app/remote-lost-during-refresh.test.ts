@@ -16,7 +16,7 @@ describe("a status refresh still under way when its machine is lost", () => {
 		const app = await setup({ repo: ONE_COMMIT, otherMachines: true });
 		const refresh = app.holdCommand("get_operation_state");
 		await app.openOnDelta("First");
-		await app.loseDelta();
+		await app.machines.loseDelta();
 
 		refresh();
 		await app.settled();

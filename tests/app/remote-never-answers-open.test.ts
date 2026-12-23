@@ -14,14 +14,14 @@ describe("a repository on a machine that never answers", () => {
 
 	it("fails the open, saying the machine did not answer in time", async () => {
 		const app = await setup({ repo: ONE_COMMIT, otherMachines: true });
-		await app.goesSilent("gamma");
+		await app.machines.goesSilent("gamma");
 		await app.openByName(`tailnet://gamma${app.repo.path}`);
 
-		await app.connectingTakesTooLong();
+		await app.machines.connectingTakesTooLong();
 
 		await expect(
 			app.elapseUntil("the open to fail", () => app.failedOpen()),
 		).resolves.toBe("Could not connect to gamma: it did not answer in time");
-		expect(app.connectionsNeverAnswered()).toHaveLength(1);
+		expect(app.machines.connectionsNeverAnswered()).toHaveLength(1);
 	});
 });

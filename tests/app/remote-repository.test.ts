@@ -32,12 +32,12 @@ describe("a repository on another machine", () => {
 		const app = await setup({ repo: ONE_COMMIT, otherMachines: true });
 		await app.openOnDelta("First");
 		await app.settled();
-		await app.endServersOnOtherMachines();
+		await app.machines.endServers();
 
 		await app.repo.selectCommit("First");
 
 		expect(app.repo.commitFiles()).toEqual(["A a.txt"]);
-		expect(app.serversOnOtherMachines()).toHaveLength(2);
+		expect(app.machines.servers()).toHaveLength(2);
 	});
 
 	it("fails the open saying so when the machine cannot be reached", async () => {
@@ -55,7 +55,7 @@ describe("a repository on another machine", () => {
 	it("is served by one session on delta, which ends when the application goes", async () => {
 		const app = await setup({ repo: ONE_COMMIT, otherMachines: true });
 		await app.openOnDelta("First");
-		const servers = app.serversOnOtherMachines();
+		const servers = app.machines.servers();
 
 		await teardown();
 

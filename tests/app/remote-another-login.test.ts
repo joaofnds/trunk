@@ -26,6 +26,6 @@ describe("a machine reached from a device signed in with another login", () => {
 		).resolves.toBe(
 			"Could not connect to delta: it is not signed in to Tailscale with this machine's login",
 		);
-		expect(app.serversOnOtherMachines()).toEqual([]);
+		expect(app.machines.servers()).toEqual([]);
 	});
 });

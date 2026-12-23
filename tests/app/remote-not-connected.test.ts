@@ -18,10 +18,12 @@ describe("a repository on a machine that stops answering", () => {
 		const app = await setup({ repo: TWO_COMMITS, otherMachines: true });
 		await app.openOnDelta("Second");
 
-		await app.deltaStopsAnswering();
+		await app.machines.deltaStopsAnswering();
 
 		await expect(
-			app.elapseUntil("what the tab says of delta", () => app.notConnected()),
+			app.elapseUntil("what the tab says of delta", () =>
+				app.connectionBand.notConnected(),
+			),
 		).resolves.toEqual({
 			says: "Not connected to delta.",
 			reason: "It could not be reached.",

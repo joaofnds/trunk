@@ -18,7 +18,7 @@ describe("a commit pressed while its machine is not connected", () => {
 	it("stays selected, with the details pane saying it opens once the machine answers", async () => {
 		const app = await setup({ repo: TWO_COMMITS, otherMachines: true });
 		await app.openOnDelta("Second");
-		await app.loseDelta();
+		await app.machines.loseDelta();
 
 		await app.repo.pressCommit("First");
 
@@ -39,13 +39,13 @@ describe("a commit pressed while its machine is not connected", () => {
 	it("opens once the machine answers again", async () => {
 		const app = await setup({ repo: TWO_COMMITS, otherMachines: true });
 		await app.openOnDelta("Second");
-		await app.loseDelta();
+		await app.machines.loseDelta();
 		await app.repo.pressCommit("First");
 		await app.elapseUntil("the details pane to wait for delta", () =>
 			app.repo.pendingCommitSays()?.includes("delta") ? true : null,
 		);
 
-		app.deltaAnswersAgain();
+		app.machines.deltaAnswersAgain();
 		app.advanceBy(LONGEST_WAIT_MS);
 
 		await app.elapseUntil("the details of First", () =>

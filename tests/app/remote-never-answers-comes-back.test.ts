@@ -18,19 +18,19 @@ describe("a machine that answers again after tries it never answered", () => {
 	it("is connected with no gesture, and its tab shows what was written there meanwhile", async () => {
 		const app = await setup({ repo: TWO_COMMITS, otherMachines: true });
 		await app.openOnDelta("Second");
-		await app.loseDeltaToSilence();
+		await app.machines.loseDeltaToSilence();
 		app.advanceBy(LONGEST_WAIT_MS);
-		await app.connectingTakesTooLong();
+		await app.machines.connectingTakesTooLong();
 		app.repo.writeWorkingTreeFile("meanwhile.txt", "written while away\n");
 
-		app.deltaAnswersAgain();
+		app.machines.deltaAnswersAgain();
 		app.advanceBy(LONGEST_WAIT_MS);
 
 		await app.elapseUntil("the file written meanwhile", () =>
 			app.repo.showsWorkingTreeRow() ? true : null,
 		);
 		await app.elapseUntil("the tab to say nothing of delta", () =>
-			app.notConnected() === null ? true : null,
+			app.connectionBand.notConnected() === null ? true : null,
 		);
 	});
 });

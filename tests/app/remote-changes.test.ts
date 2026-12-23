@@ -47,7 +47,7 @@ describe("a change in a repository on another machine", () => {
 	it("shows one written after its server was replaced", async () => {
 		const app = await showingItsWorkingTreeOnDelta();
 		await app.settled();
-		await app.endServersOnOtherMachines();
+		await app.machines.endServers();
 		await app.staging.openFile("a.txt");
 		await waitFor("the diff the new server answers with", () =>
 			app.staging.addedLines().length > 0 ? true : null,
@@ -58,6 +58,6 @@ describe("a change in a repository on another machine", () => {
 		await expect(
 			app.elapseUntil("the file written on delta", () => showsBothFiles(app)),
 		).resolves.toEqual(["M a.txt", "A new.txt"]);
-		expect(app.serversOnOtherMachines()).toHaveLength(2);
+		expect(app.machines.servers()).toHaveLength(2);
 	});
 });

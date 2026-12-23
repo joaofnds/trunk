@@ -17,11 +17,11 @@ describe("a try at connecting again that goes on for longer than goes unsaid", (
 	it("has the tab say the machine is not connected, and a commit pressed then wait for it at once", async () => {
 		const app = await setup({ repo: TWO_COMMITS, otherMachines: true });
 		await app.openOnDelta("Second");
-		await app.deltaGoesSilent();
+		await app.machines.deltaGoesSilent();
 
-		await app.connectingOutlastsItsGrace();
+		await app.machines.connectingOutlastsItsGrace();
 		const said = await app.elapseUntil("what the tab says of delta", () =>
-			app.notConnected(),
+			app.connectionBand.notConnected(),
 		);
 		await app.repo.pressCommit("First");
 		const pending = await app.elapseUntil(
@@ -42,6 +42,6 @@ describe("a try at connecting again that goes on for longer than goes unsaid", (
 			`Commit ${app.repo.shaOf("First")} opens once delta answers.`,
 		);
 		expect(app.toasts()).toEqual([]);
-		expect(app.connectionsLeftWaiting()).toHaveLength(1);
+		expect(app.machines.connectionsLeftWaiting()).toHaveLength(1);
 	});
 });

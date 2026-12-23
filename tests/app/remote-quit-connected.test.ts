@@ -21,7 +21,7 @@ describe("the application quitting with a repository open on another machine", (
 
 		await app.quit();
 
-		expect(app.serversOnOtherMachines()).toHaveLength(1);
-		expect(await app.leftRunningOnOtherMachines()).toEqual([]);
+		expect(app.machines.servers()).toHaveLength(1);
+		expect(await app.machines.leftRunning()).toEqual([]);
 	});
 });
