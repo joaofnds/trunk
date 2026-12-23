@@ -1,5 +1,5 @@
-use trunk_git::branch_name::BranchName;
-use trunk_git::error::{Code, TrunkError};
+use crate::branch_name::BranchName;
+use crate::error::{Code, TrunkError};
 
 /// A branch's own settings, `branch.<name>.<variable>` in the repository's config, as
 /// (variable, value), a repeated variable's values in file order. Its upstream lives here.

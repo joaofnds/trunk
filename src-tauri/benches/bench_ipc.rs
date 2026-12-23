@@ -1,6 +1,7 @@
 use criterion::{BenchmarkId, Criterion, criterion_group};
 use std::sync::OnceLock;
 use std::time::Duration;
+use trunk_lib::commands::branches::RefsResponse;
 use trunk_lib::state::OpenRepos;
 
 mod support;
@@ -150,10 +151,10 @@ fn bench_ipc_list_refs(c: &mut Criterion) {
     let path = bench_repo.path.display().to_string();
     let state_map = OpenRepos::from_iter([(path.clone(), bench_repo.path.clone())]);
 
-    // Measure: list_refs_inner (compute) + serde_json::to_string (serialize)
+    // Measure: RefsResponse::read (compute) + serde_json::to_string (serialize)
     group.bench_function("list_refs", |b| {
         b.iter(|| {
-            let result = trunk_lib::commands::branches::list_refs_inner(&path, &state_map).unwrap();
+            let result = RefsResponse::read(&mut state_map.open(&path).unwrap()).unwrap();
             serde_json::to_string(&result).unwrap()
         });
     });
@@ -222,7 +223,7 @@ fn bench_startup_sequence(c: &mut Criterion) {
                     .unwrap();
 
                     // 3. List refs (populates sidebar)
-                    let refs = trunk_lib::commands::branches::list_refs_inner(path, smap).unwrap();
+                    let refs = RefsResponse::read(&mut smap.open(path).unwrap()).unwrap();
                     let _ = serde_json::to_string(&refs).unwrap();
 
                     // 4. Get status (populates staging panel)

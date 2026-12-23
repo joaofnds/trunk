@@ -76,12 +76,12 @@ export type CreditRun = {
  */
 line: number, count: number, } & ({ "kind": "committed" } & CommittedLines | { "kind": "uncommitted", change: UncommittedChangeKind, });
 
-export type DeletedBranch = { deletion: number, name: BranchName, tip: string, 
+export type DeletedBranch = { deletion: number, name: BranchName, tip: CommitId, 
 /**
  * Where HEAD was when the branch went, or None on an unborn HEAD. Undo takes the
  * delete back before a commit only while HEAD is still here.
  */
-head_oid: string | null, };
+head_oid: CommitId | null, };
 
 export type DiffHunk = { header: string, old_start: number, old_lines: number, new_start: number, new_lines: number, 
 /**
@@ -736,8 +736,8 @@ export interface CommandReplies {
 	render_comment_preview: Markup;
 	render_markdown_diff: MarkdownDiff;
 	reset_to_commit: void;
-	resolve_commit_hashes: { [key in string]: string };
-	resolve_ref: string;
+	resolve_commit_hashes: { [key in string]: CommitId };
+	resolve_ref: CommitId;
 	resolve_thread_refs: Array<CommentResolution>;
 	resolve_threads: Array<CommentResolution>;
 	restore_branch: void;

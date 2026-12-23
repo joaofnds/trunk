@@ -3,6 +3,7 @@ use std::sync::OnceLock;
 use syntect::easy::HighlightLines;
 use syntect::highlighting::ThemeSet;
 use syntect::parsing::SyntaxSet;
+use trunk_lib::commands::branches::RefsResponse;
 use trunk_lib::state::OpenRepos;
 
 mod support;
@@ -13,7 +14,7 @@ struct BenchRepo {
 }
 
 /// Create a repo with an initial commit on main, then `branch_count` additional branches
-/// each with 2 extra commits. Produces a repo with many refs for `list_refs_inner` to enumerate.
+/// each with 2 extra commits. Produces a repo with many refs for `RefsResponse::read` to enumerate.
 #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn make_repo_with_branches(branch_count: usize) -> BenchRepo {
     let (dir, repo) = support::init_repo_on_main();
@@ -165,7 +166,7 @@ fn bench_list_refs(c: &mut Criterion) {
 
     c.bench_function("list_refs_inner", |b| {
         b.iter(|| {
-            trunk_lib::commands::branches::list_refs_inner(&path, &state_map).unwrap();
+            RefsResponse::read(&mut state_map.open(&path).unwrap()).unwrap();
         });
     });
 }

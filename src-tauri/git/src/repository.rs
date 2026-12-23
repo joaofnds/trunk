@@ -95,6 +95,15 @@ pub fn head_commit(repo: &git2::Repository) -> Option<CommitId> {
         .map(|commit| commit.id().into())
 }
 
+/// Where HEAD points, or `None` while it names a branch with no commit yet.
+pub(crate) fn head_target(repo: &git2::Repository) -> Result<Option<CommitId>, TrunkError> {
+    match repo.head() {
+        Ok(head) => Ok(head.target().map(CommitId::from)),
+        Err(error) if error.code() == git2::ErrorCode::UnbornBranch => Ok(None),
+        Err(error) => Err(error.into()),
+    }
+}
+
 /// Whether the repository is mid-operation for the purposes of a guard that must not
 /// let history be rewritten underneath it.
 ///

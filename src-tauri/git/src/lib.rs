@@ -2,7 +2,9 @@
 //! pipeline with its DTOs. It depends on neither Tauri nor the review domain.
 
 pub mod blob_reader;
+pub mod branch;
 pub mod branch_name;
+pub mod checkout;
 pub mod child;
 pub mod commit;
 pub mod commit_id;
@@ -33,6 +35,7 @@ pub mod remote_name;
 pub mod remote_tracking;
 pub mod renames;
 pub mod repository;
+pub mod resolve;
 pub mod search;
 pub mod shown_file;
 pub mod sparse_checkout;

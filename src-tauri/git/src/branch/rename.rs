@@ -1,47 +1,25 @@
 use git2::BranchType;
-use tauri::{AppHandle, Runtime};
-use trunk_git::branch_name::BranchName;
-use trunk_git::error::{Code, TrunkError};
 
-use super::on_repository;
+use crate::branch_name::BranchName;
+use crate::error::{Code, TrunkError};
+
 use super::settings_edit::SettingsEdit;
-use crate::state::OpenRepos;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
-#[tauri::command]
-pub async fn rename_branch<R: Runtime>(
-    activity: crate::activity::Activity,
-    path: String,
-    old_name: BranchName,
-    new_name: String,
-    app: AppHandle<R>,
-) -> Result<(), TrunkError> {
-    on_repository::change_among_open(&activity, &app, path, move |repos, path| {
-        rename_branch_inner(path, &old_name, &new_name, repos)
-    })
-    .await
-}
-
-/// Rename a local branch. Fails if `new_name` already exists.
+/// Rename a local branch, moving its settings with it.
 ///
 /// # Errors
 ///
-/// Returns `not_open` when `path` names no open repository, `invalid_branch_name` when git
-/// would make no branch called `new_name`, `branch_exists` when it is already taken, and
-/// the git error when the branch is missing.
-pub fn rename_branch_inner(
-    path: &str,
+/// Returns `invalid_branch_name` when git would make no branch called `new_name`,
+/// `branch_exists` when it is already taken, and the git error when the branch is missing.
+pub fn rename(
+    repo: &git2::Repository,
     old_name: &BranchName,
     new_name: &str,
-    state_map: &OpenRepos,
 ) -> Result<(), TrunkError> {
-    let repo = state_map.open(path)?;
     let mut branch = repo.find_branch(old_name.as_str(), BranchType::Local)?;
 
     rename_local(
-        &repo,
+        repo,
         &mut branch,
         old_name,
         &BranchName::for_a_new_branch(new_name)?,

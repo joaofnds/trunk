@@ -1,5 +1,5 @@
 use std::path::Path;
-use trunk_lib::commands::branches::Deletions;
+use trunk_git::branch::Deletions;
 use trunk_lib::state::{GraphCache, OpenRepos};
 
 pub struct TestContext {

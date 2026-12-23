@@ -2,7 +2,7 @@ mod common;
 
 use common::context::TestContext;
 use trunk_git::error::Code;
-use trunk_lib::state::OpenRepos;
+use trunk_lib::commands::branches::RefsResponse;
 
 #[test]
 fn list_refs_returns_local_branches() {
@@ -322,7 +322,7 @@ fn delete_branch_reports_the_tip_it_deleted() {
 
     let deleted = ctx.delete_branch("feature").unwrap();
 
-    assert_eq!(deleted.tip, tip);
+    assert_eq!(deleted.tip.to_string(), tip);
 }
 
 #[test]
@@ -332,7 +332,7 @@ fn delete_branch_reports_where_head_was() {
 
     let deleted = ctx.delete_branch("feature").unwrap();
 
-    assert_eq!(deleted.head_oid.as_deref(), Some(head.as_str()));
+    assert_eq!(deleted.head_oid.map(|oid| oid.to_string()), Some(head));
 }
 
 #[test]
@@ -472,7 +472,7 @@ fn restore_reports_a_commit_the_repository_no_longer_has() {
     let ctx = branch_with_two_commits_of_its_own();
     set_branch_config(&ctx, "feature", &[("remote", "origin")]);
     let deleted = ctx.delete_branch("feature").unwrap();
-    remove_object(&ctx, &deleted.tip);
+    remove_object(&ctx, &deleted.tip.to_string());
 
     let error = ctx.restore_branch(&deleted).unwrap_err();
 
@@ -531,7 +531,7 @@ fn restore_refuses_once_head_has_moved_since_undo_was_pressed() {
     let ctx = branch_with_two_commits_of_its_own();
     let deleted = ctx.delete_branch("feature").unwrap();
     let seen = ctx.resolve_ref("HEAD").unwrap();
-    let moved_to = git2::Oid::from_str(&deleted.tip).unwrap();
+    let moved_to = deleted.tip.oid();
     ctx.repo()
         .reference("refs/heads/main", moved_to, true, "moved meanwhile")
         .unwrap();
@@ -564,7 +564,9 @@ fn a_restore_after_a_redo_puts_back_the_settings_the_redo_took() {
     let deleted = ctx.delete_branch("feature").unwrap();
     ctx.restore_branch(&deleted).unwrap();
     set_branch_config(&ctx, "feature", &[("merge", "refs/heads/feature")]);
-    let again = ctx.redo_branch_delete("feature", &deleted.tip).unwrap();
+    let again = ctx
+        .redo_branch_delete("feature", &deleted.tip.to_string())
+        .unwrap();
 
     ctx.restore_branch(&again).unwrap();
 
@@ -779,7 +781,9 @@ fn redoing_a_delete_deletes_the_restored_branch_again() {
     let deleted = ctx.delete_branch("feature").unwrap();
     ctx.restore_branch(&deleted).unwrap();
 
-    let again = ctx.redo_branch_delete("feature", &deleted.tip).unwrap();
+    let again = ctx
+        .redo_branch_delete("feature", &deleted.tip.to_string())
+        .unwrap();
 
     ctx.assert_branch_not_exists("feature");
     assert_eq!(again.tip, deleted.tip);
@@ -793,7 +797,9 @@ fn redo_keeps_a_branch_that_moved_since_the_undo() {
     let main = ctx.resolve_ref("main").unwrap();
     force_branch(&ctx, "feature", &main);
 
-    let error = ctx.redo_branch_delete("feature", &deleted.tip).unwrap_err();
+    let error = ctx
+        .redo_branch_delete("feature", &deleted.tip.to_string())
+        .unwrap_err();
 
     assert_eq!(error.code, Code::RedoStale);
     assert_eq!(ctx.resolve_ref("feature").unwrap(), main);
@@ -806,10 +812,12 @@ fn redo_keeps_a_restored_branch_the_user_has_since_checked_out() {
     ctx.restore_branch(&deleted).unwrap();
     ctx.checkout_branch("feature").unwrap();
 
-    let error = ctx.redo_branch_delete("feature", &deleted.tip).unwrap_err();
+    let error = ctx
+        .redo_branch_delete("feature", &deleted.tip.to_string())
+        .unwrap_err();
 
     assert_eq!(error.code, Code::CannotDeleteHead);
-    assert_eq!(ctx.resolve_ref("feature").unwrap(), deleted.tip);
+    assert_eq!(ctx.resolve_ref("feature").unwrap(), deleted.tip.to_string());
 }
 
 #[test]
@@ -817,7 +825,9 @@ fn redo_reports_a_branch_that_is_already_gone() {
     let ctx = branch_with_two_commits_of_its_own();
     let deleted = ctx.delete_branch("feature").unwrap();
 
-    let error = ctx.redo_branch_delete("feature", &deleted.tip).unwrap_err();
+    let error = ctx
+        .redo_branch_delete("feature", &deleted.tip.to_string())
+        .unwrap_err();
 
     assert_eq!(error.code, Code::RedoMissing);
 }
@@ -1254,7 +1264,6 @@ mod creating_a_branch_over_uncommitted_changes {
 }
 
 #[test]
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn list_refs_ahead_behind_tracking() {
     // Create a repo with a local branch ahead of its tracking remote branch
     let remote_dir = tempfile::tempdir().unwrap();
@@ -1301,12 +1310,7 @@ fn list_refs_ahead_behind_tracking() {
         .unwrap();
     }
 
-    // Build a manual TestContext for the cloned repo
-    let path = work_dir.path().to_string_lossy().to_string();
-    let state_map = OpenRepos::from_iter([(path.clone(), work_dir.path().to_path_buf())]);
-
-    let refs = trunk_lib::commands::branches::list_refs_inner(&path, &state_map)
-        .expect("list_refs_inner failed");
+    let refs = RefsResponse::read(&mut git2::Repository::open(work_dir.path()).unwrap()).unwrap();
     let main = refs
         .local
         .iter()

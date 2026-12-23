@@ -1,7 +1,9 @@
 use std::collections::HashMap;
+use std::path::PathBuf;
 use std::sync::Mutex;
 
-use trunk_git::branch_name::BranchName;
+use crate::branch_name::BranchName;
+use crate::commit_id::CommitId;
 
 use super::settings_edit::Settings;
 
@@ -22,11 +24,11 @@ impl Deletions {
         number
     }
 
-    pub(super) fn find(&self, path: &str, number: u64) -> Option<Deletion> {
+    pub(super) fn find(&self, repo: &git2::Repository, number: u64) -> Option<Deletion> {
         self.lock()
             .kept
             .get(&number)
-            .filter(|deletion| deletion.path == path)
+            .filter(|deletion| deletion.git_dir == repo.path())
             .cloned()
     }
 
@@ -47,8 +49,9 @@ struct DeletionLog {
 
 #[derive(Clone)]
 pub(super) struct Deletion {
-    pub(super) path: String,
+    /// The git directory of the worktree the delete was made from, since each is a tab.
+    pub(super) git_dir: PathBuf,
     pub(super) name: BranchName,
-    pub(super) tip: git2::Oid,
+    pub(super) tip: CommitId,
     pub(super) settings: Settings,
 }

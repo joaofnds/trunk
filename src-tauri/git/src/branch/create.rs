@@ -1,50 +1,25 @@
 use git2::BranchType;
-use tauri::{AppHandle, Runtime};
-use trunk_git::branch_name::BranchName;
-use trunk_git::commit_id::CommitId;
-use trunk_git::error::{Code, TrunkError};
 
-use super::checkout::checkout_safely;
-use super::on_repository;
-use crate::state::OpenRepos;
+use crate::branch_name::BranchName;
+use crate::checkout;
+use crate::commit_id::CommitId;
+use crate::error::{Code, TrunkError};
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
-#[tauri::command]
-pub async fn create_branch<R: Runtime>(
-    activity: crate::activity::Activity,
-    path: String,
-    name: String,
-    from_oid: Option<CommitId>,
-    app: AppHandle<R>,
-) -> Result<(), TrunkError> {
-    on_repository::change_among_open(&activity, &app, path, move |repos, path| {
-        create_branch_inner(path, &name, from_oid, repos)
-    })
-    .await
-}
-
-/// Inner implementation of `create_branch` — separated for testability.
-///
-/// When `from_oid` is Some, branches from that OID; when None, branches from HEAD. The
-/// new branch is checked out with every uncommitted change it does not conflict with.
+/// Create local branch `name` at `from_oid`, or at HEAD when it is `None`, and check it out
+/// with every uncommitted change it does not conflict with.
 ///
 /// # Errors
 ///
-/// Returns `not_open` when `path` names no open repository, `dirty_workdir` when the
-/// checkout would overwrite uncommitted changes, `git_error` when HEAD is unborn,
-/// `invalid_branch_name` when the name is invalid, `branch_exists` when it is taken or a branch
-/// is in its path, and the git error when `from_oid` is missing. On every error no
-/// branch is created and the working tree is as it was.
-pub fn create_branch_inner(
-    path: &str,
+/// Returns `dirty_workdir` when the checkout would overwrite uncommitted changes,
+/// `git_error` when HEAD is unborn, `invalid_branch_name` when the name is invalid,
+/// `branch_exists` when it is taken or a branch is in its path, and the git error when
+/// `from_oid` is missing. On every error no branch is created and the working tree is as
+/// it was.
+pub fn create(
+    repo: &git2::Repository,
     name: &str,
     from_oid: Option<CommitId>,
-    state_map: &OpenRepos,
 ) -> Result<(), TrunkError> {
-    let repo = state_map.open(path)?;
-
     let target_oid = match from_oid {
         Some(from) => from.oid(),
         None => repo.head()?.target().ok_or_else(|| {
@@ -54,7 +29,7 @@ pub fn create_branch_inner(
     let target_commit = repo.find_commit(target_oid)?;
 
     create_and_check_out(
-        &repo,
+        repo,
         &BranchName::for_a_new_branch(name)?,
         &target_commit,
         &from_oid.map_or_else(|| "HEAD".to_owned(), |from| from.to_string()),
@@ -87,7 +62,7 @@ pub(super) fn create_and_check_out(
         ));
     }
 
-    checkout_safely(repo, target.as_object(), || {
+    checkout::safely(repo, target.as_object(), || {
         transaction.set_target(
             &refname,
             target.id(),

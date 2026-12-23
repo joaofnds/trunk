@@ -84,7 +84,7 @@ impl Backend {
             .manage(ReviewStoreState(StoreSlot::default()))
             .manage(SweptRepos::default())
             .manage(RefVisibilityState::default())
-            .manage(commands::branches::Deletions::default())
+            .manage(trunk_git::branch::Deletions::default())
             .manage(commands::prefs::PrefsState::default())
             .manage(file_labels::FileLabels::default())
             .manage(commands::markdown::MarkdownDiffCache::default())

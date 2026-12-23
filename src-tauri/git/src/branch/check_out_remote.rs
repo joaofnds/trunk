@@ -1,67 +1,41 @@
-use tauri::{AppHandle, Runtime};
-use trunk_git::branch_name::BranchName;
-use trunk_git::error::{Code, TrunkError};
-use trunk_git::remote_tracking::spelled_by;
+use crate::branch_name::BranchName;
+use crate::error::{Code, TrunkError};
+use crate::remote_tracking::spelled_by;
 
-use super::checkout::check_out_local;
+use super::check_out::check_out;
 use super::create::create_and_check_out;
-use super::on_repository;
-use crate::state::OpenRepos;
 
-/// # Errors
+/// Check out remote-tracking ref `remote_ref` as `git switch <branch>` does.
 ///
-/// Returns the failure, whose code the frontend branches on.
-#[tauri::command]
-pub async fn checkout_remote_branch<R: Runtime>(
-    activity: crate::activity::Activity,
-    path: String,
-    remote_ref: String,
-    app: AppHandle<R>,
-) -> Result<BranchName, TrunkError> {
-    on_repository::change_among_open(&activity, &app, path, move |repos, path| {
-        checkout_remote_branch_inner(path, &remote_ref, repos)
-    })
-    .await
-}
-
-/// Inner implementation of `checkout_remote_branch` — separated for testability.
-///
-/// Checks out remote-tracking ref `remote_ref` as `git switch <branch>` does: an
-/// existing local branch of that name is checked out where it is, and otherwise a new
-/// one is created at the remote branch, tracking it, with the same carry-over and
-/// refusals as `create_branch_inner`.
+/// An existing local branch of that name is checked out where it is, and otherwise a new
+/// one is created at the remote branch, tracking it, with the same carry-over and refusals
+/// as `create`.
 ///
 /// # Errors
 ///
-/// Returns `not_open` when `path` names no open repository, `not_a_remote_branch` when
-/// `remote_ref` is not under `refs/remotes/` or its remote's refspec names no branch in
-/// it, `no_fetch_refspec` when no fetch refspec of its remote writes it,
-/// `branch_in_worktree` when another worktree has the existing local branch checked out,
-/// `dirty_workdir` when the checkout would overwrite uncommitted changes, the errors
-/// `create_branch_inner` names for the local name, and the git error when no remote owns
-/// `remote_ref` or its upstream will not save.
-pub fn checkout_remote_branch_inner(
-    path: &str,
+/// Returns `not_a_remote_branch` when `remote_ref` is not under `refs/remotes/` or its
+/// remote's refspec names no branch in it, `no_fetch_refspec` when no fetch refspec of its
+/// remote writes it, every error `check_out` and `create` name, and the git error when no
+/// remote owns `remote_ref` or its upstream will not save.
+pub fn check_out_remote(
+    repo: &git2::Repository,
     remote_ref: &str,
-    state_map: &OpenRepos,
 ) -> Result<BranchName, TrunkError> {
-    let repo = state_map.open(path)?;
-
     if !remote_ref.starts_with("refs/remotes/") {
         return Err(TrunkError::new(
             Code::NotARemoteBranch,
             format!("'{remote_ref}' is not a remote branch"),
         ));
     }
-    let tracking = Tracking::of(&repo, remote_ref)?;
+    let tracking = Tracking::of(repo, remote_ref)?;
     let name = tracking.name;
 
     if repo.find_reference(&name.ref_name()).is_ok() {
-        check_out_local(&repo, &name)?;
+        check_out(repo, &name)?;
     } else {
         let target = repo.find_reference(remote_ref)?.peel_to_commit()?;
         create_and_check_out(
-            &repo,
+            repo,
             &BranchName::for_a_new_branch(name.as_str())?,
             &target,
             remote_ref,

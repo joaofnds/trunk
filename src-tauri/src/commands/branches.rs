@@ -1,32 +1,31 @@
 //! The commands on local, remote-tracking and deleted branches.
 
-mod checkout;
-mod checkout_remote;
-mod create;
-mod delete;
-mod deletions;
-mod fast_forward;
-mod hold;
-mod list;
-mod rename;
-mod resolve;
-mod restore;
-mod settings_edit;
-mod unique_commits;
+mod branch_hold;
+mod checkout_branch;
+mod checkout_remote_branch;
+mod commits_only_on_branch;
+mod create_branch;
+mod delete_branch;
+mod fast_forward_to;
+mod list_refs;
+mod redo_branch_delete;
+mod rename_branch;
+mod resolve_commit_hashes;
+mod resolve_ref;
+mod restore_branch;
 
 use super::on_repository;
 
-pub(crate) use checkout::checkout_safely;
-pub use deletions::Deletions;
-
-pub use checkout::*;
-pub use checkout_remote::*;
-pub use create::*;
-pub use delete::*;
-pub use fast_forward::*;
-pub use hold::*;
-pub use list::*;
-pub use rename::*;
-pub use resolve::*;
-pub use restore::*;
-pub use unique_commits::*;
+pub use branch_hold::*;
+pub use checkout_branch::*;
+pub use checkout_remote_branch::*;
+pub use commits_only_on_branch::*;
+pub use create_branch::*;
+pub use delete_branch::*;
+pub use fast_forward_to::*;
+pub use list_refs::*;
+pub use redo_branch_delete::*;
+pub use rename_branch::*;
+pub use resolve_commit_hashes::*;
+pub use resolve_ref::*;
+pub use restore_branch::*;

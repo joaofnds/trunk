@@ -7,7 +7,7 @@ use std::fmt::Write as _;
 use super::{Add, Types, assert_holds, by_signature, declared, names_a_window_sends};
 use crate::activity::UpdatePermit;
 use crate::background_fetch::FetchReport;
-use crate::commands::branches::{DeletedBranch, RefsResponse};
+use crate::commands::branches::RefsResponse;
 use crate::commands::commit::HeadCommitMessage;
 use crate::commands::commit_actions::RevertBeginResult;
 use crate::commands::commit_actions::UndoResult;
@@ -38,6 +38,7 @@ use crate::operation::interactive_rebase::{RebaseStartResult, RebaseTodo};
 use crate::operation::merge::MergeBeginResult;
 use crate::sharing::{State, TurnedOff};
 use crate::updates::UpdateStatus;
+use trunk_git::branch::DeletedBranch;
 use trunk_git::branch_name::BranchName;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
@@ -78,6 +79,7 @@ const REPLIES: &[(&str, Add)] = by_signature![
         BranchHold,
         BranchName,
         CommitDetail,
+        CommitId,
         Conclusion,
         DeletedBranch,
         DiffStat,
@@ -88,7 +90,7 @@ const REPLIES: &[(&str, Add)] = by_signature![
         Folder,
         GraphResponse,
         HashMap<CommitId, DiffStat>,
-        HashMap<String, String>,
+        HashMap<String, CommitId>,
         HeadCommitMessage,
         HistoryPress,
         LineActionOutcome,

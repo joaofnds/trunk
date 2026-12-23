@@ -2,7 +2,6 @@ use crate::common::context::TestContext;
 use trunk_git::error::TrunkError;
 use trunk_git::tag;
 use trunk_git::undo::{self, Undo};
-use trunk_lib::commands::commit_actions::check_out_commit;
 use trunk_lib::operation::reset::{ResetMode, reset};
 use trunk_lib::operation::undo::{redo, undo};
 use trunk_lib::operation::{Conclusion, Sequencer, cherry_pick, revert};
@@ -10,7 +9,7 @@ use trunk_lib::operation::{Conclusion, Sequencer, cherry_pick, revert};
 impl TestContext {
     /// Checkout (detach HEAD to) a specific commit by OID
     pub fn checkout_commit(&self, oid: &str) -> Result<(), TrunkError> {
-        check_out_commit(&self.repo(), oid.parse()?)
+        trunk_git::checkout::commit(&self.repo(), oid.parse()?)
     }
 
     /// Create an annotated tag at a specific OID

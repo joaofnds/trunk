@@ -1,13 +1,13 @@
+use serde::Serialize;
 use tauri::State;
 use trunk_git::error::TrunkError;
 use trunk_git::refs::{self, LocalBranch, RemoteTrackingBranch, Tag};
 use trunk_git::types::{RefLabel, RefType};
+use ts_rs::TS;
 
 use super::on_repository;
 use crate::commands::stash::StashEntry;
-use crate::state::{OpenRepos, RepoState};
-use serde::Serialize;
-use ts_rs::TS;
+use crate::state::RepoState;
 
 #[derive(Debug, Serialize, Clone, TS)]
 pub struct BranchInfo {
@@ -30,6 +30,22 @@ pub struct RefsResponse {
     pub stashes: Vec<StashEntry>,
 }
 
+impl RefsResponse {
+    /// # Errors
+    ///
+    /// Returns the git error when the repository's refs will not enumerate.
+    pub fn read(repo: &mut git2::Repository) -> Result<Self, TrunkError> {
+        let refs = refs::list(repo)?;
+
+        Ok(Self {
+            local: refs.local.into_iter().map(local_branch_info).collect(),
+            remote: refs.remote.into_iter().map(remote_branch_info).collect(),
+            tags: refs.tags.into_iter().map(tag_label).collect(),
+            stashes: refs.stashes.into_iter().map(StashEntry::from).collect(),
+        })
+    }
+}
+
 /// # Errors
 ///
 /// Returns the failure, whose code the frontend branches on.
@@ -39,28 +55,7 @@ pub async fn list_refs(
     path: String,
     state: State<'_, RepoState>,
 ) -> Result<RefsResponse, TrunkError> {
-    on_repository::read(&activity, &state, move |repos| {
-        list_refs_inner(&path, repos)
-    })
-    .await
-}
-
-/// Inner implementation of `list_refs` — separated for testability without Tauri state.
-///
-/// # Errors
-///
-/// Returns `not_open` when `path` names no open repository, and the git error when the
-/// repository will not open or its refs will not enumerate.
-pub fn list_refs_inner(path: &str, state_map: &OpenRepos) -> Result<RefsResponse, TrunkError> {
-    let mut repo = state_map.open(path)?;
-    let refs = refs::list(&mut repo)?;
-
-    Ok(RefsResponse {
-        local: refs.local.into_iter().map(local_branch_info).collect(),
-        remote: refs.remote.into_iter().map(remote_branch_info).collect(),
-        tags: refs.tags.into_iter().map(tag_label).collect(),
-        stashes: refs.stashes.into_iter().map(StashEntry::from).collect(),
-    })
+    on_repository::run(&activity, &state, path, RefsResponse::read).await
 }
 
 fn local_branch_info(branch: LocalBranch) -> BranchInfo {
