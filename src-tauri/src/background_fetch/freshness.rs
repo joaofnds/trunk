@@ -2,6 +2,7 @@ use std::hash::BuildHasher;
 
 use trunk_git::error::TrunkError;
 
+use super::DEFAULT_FETCH_INTERVAL_MS;
 use super::report::{Outcome, RemoteOutcome};
 
 pub(super) const MAX_BACKOFF_MS: u64 = 15 * 60_000;
@@ -83,6 +84,27 @@ impl Freshness {
                 .min(MAX_BACKOFF_MS.max(interval));
             self.retry = now.saturating_add(self.retry_delay(ceiling, interval, now));
         }
+    }
+
+    /// Records a check the user ran, which the next timed check within the interval need not
+    /// repeat.
+    pub(super) fn checked_by_user(&mut self, now: u64) {
+        let interval = if self.interval == 0 {
+            DEFAULT_FETCH_INTERVAL_MS
+        } else {
+            self.interval
+        };
+
+        self.record(
+            now,
+            Check {
+                interval,
+                outcome: Outcome::Unchanged,
+                failure: None,
+                config: Vec::new(),
+            },
+        );
+        self.manual_fresh_until = now.saturating_add(interval);
     }
 
     fn retry_delay(&self, ceiling: u64, interval: u64, now: u64) -> u64 {

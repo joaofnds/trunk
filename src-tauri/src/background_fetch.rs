@@ -76,49 +76,20 @@ impl BackgroundFetch {
             .retain(|key, _| key.path != path);
     }
 
-    /// A manual fetch checks all remotes; a pull checks only its upstream remote.
+    /// Notes that a fetch or a pull the user ran just checked `remote`, unless the
+    /// repository closed since `session`.
     ///
     /// # Panics
     ///
     /// Panics when the freshness lock is poisoned.
-    pub fn checked(&self, path: &str, session: u64, remote: Option<&str>, cache: &CommitCache) {
-        let now = self.clock.now();
-        let mut freshness = self.freshness.lock().unwrap();
-        if cache.session_id(path) != Some(session) {
-            return;
-        }
-        if let Some(remote) = remote {
-            freshness
-                .entry(FreshnessKey {
-                    path: path.to_owned(),
-                    session,
-                    remote: remote.to_owned(),
-                })
-                .or_default();
-        }
-        for (key, value) in &mut *freshness {
-            if key.path == path
-                && key.session == session
-                && remote.is_none_or(|remote| remote == key.remote)
-            {
-                let interval = if value.interval == 0 {
-                    DEFAULT_FETCH_INTERVAL_MS
-                } else {
-                    value.interval
-                };
-                value.record(
-                    now,
-                    Check {
-                        interval,
-                        outcome: Outcome::Unchanged,
-                        failure: None,
-                        config: Vec::new(),
-                    },
-                );
-                value.manual_fresh_until = now.saturating_add(interval);
-            }
-        }
-        drop(freshness);
+    pub fn checked_by_user(&self, path: &str, session: u64, remote: &str, cache: &CommitCache) {
+        let session = Session {
+            cache,
+            path,
+            id: session,
+        };
+
+        self.with_freshness(session, remote, Freshness::checked_by_user);
     }
 
     /// The current per-remote freshness, including a just-completed manual check.
@@ -153,6 +124,7 @@ impl BackgroundFetch {
                 .deferred(now, config)
                 .map(|outcome| freshness.response(remote, outcome))
         })
+        .ok_or(Halt::SessionClosed)
     }
 
     fn record(
@@ -166,19 +138,20 @@ impl BackgroundFetch {
             freshness.record(now, check);
             freshness.response(remote, outcome)
         })
+        .ok_or(Halt::SessionClosed)
     }
 
-    /// Tests the session under the lock `forget` takes, so a closed repository leaves no
-    /// record behind.
+    /// What `act` answers from the remote's record, or `None` when the session is over,
+    /// tested under the lock `forget` takes so a closed repository leaves no record behind.
     fn with_freshness<T>(
         &self,
         session: Session<'_>,
         remote: &str,
         act: impl FnOnce(&mut Freshness, u64) -> T,
-    ) -> Result<T, Halt> {
+    ) -> Option<T> {
         let mut records = self.freshness.lock().unwrap();
         if !session.is_open() {
-            return Err(Halt::SessionClosed);
+            return None;
         }
 
         let now = self.clock.now();
@@ -192,7 +165,7 @@ impl BackgroundFetch {
         let answer = act(freshness, now);
         drop(records);
 
-        Ok(answer)
+        Some(answer)
     }
 }
 

@@ -153,10 +153,10 @@ async fn mark_upstream_checked<R: Runtime>(command: &RemoteCommand<'_, R>, sessi
     if let Ok(remote) = upstream
         && remote != "."
     {
-        command.app.state::<BackgroundFetch>().checked(
+        command.app.state::<BackgroundFetch>().checked_by_user(
             command.path,
             session,
-            Some(&remote),
+            &remote,
             &command.app.state::<CommitCache>(),
         );
     }

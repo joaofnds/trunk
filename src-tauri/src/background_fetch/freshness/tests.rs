@@ -174,3 +174,33 @@ mod when_the_configuration_is_unsupported {
         assert_eq!(freshness.deferred(21, &config("a")), None);
     }
 }
+
+mod when_the_user_checked_the_remote {
+    use super::*;
+
+    #[test]
+    fn defers_for_the_interval_of_the_last_timed_check() {
+        let mut freshness = Freshness::default();
+        freshness.record(10, check(Outcome::Failed));
+
+        freshness.checked_by_user(20);
+
+        assert_eq!(
+            [119, 120].map(|now| freshness.deferred(now, &[])),
+            [Some(Outcome::SkippedFresh), None]
+        );
+    }
+
+    #[test]
+    fn defers_for_the_default_interval_before_any_timed_check() {
+        let mut freshness = Freshness::default();
+
+        freshness.checked_by_user(20);
+
+        let until = 20 + DEFAULT_FETCH_INTERVAL_MS;
+        assert_eq!(
+            [until - 1, until].map(|now| freshness.deferred(now, &[])),
+            [Some(Outcome::SkippedFresh), None]
+        );
+    }
+}

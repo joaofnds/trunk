@@ -54,6 +54,6 @@ async fn mark_remotes_checked<R: Runtime>(command: &RemoteCommand<'_, R>, sessio
     let service = command.app.state::<BackgroundFetch>();
     let cache = command.app.state::<CommitCache>();
     for name in names {
-        service.checked(command.path, session, Some(&name), &cache);
+        service.checked_by_user(command.path, session, &name, &cache);
     }
 }
