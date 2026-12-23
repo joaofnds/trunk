@@ -21,6 +21,13 @@ type WaitDriver = (elapsedMs: number) => void;
 let describeHost: TimeoutDescriber | null = null;
 let driveApplication: WaitDriver | null = null;
 
+interface Wait {
+	readonly description: string;
+	abandoned: boolean;
+}
+
+const going = new Set<Wait>();
+
 /** Registers the source the next timeout reports from, or clears it. */
 export function describeTimeout(source: TimeoutDescriber | null): void {
 	describeHost = source;
@@ -29,6 +36,20 @@ export function describeTimeout(source: TimeoutDescriber | null): void {
 /** Lets eventual-state waits advance the application's injected virtual clock. */
 export function driveWaitsWith(source: WaitDriver | null): void {
 	driveApplication = source;
+}
+
+/**
+ * Ends every wait still going, and names what each waited for. Vitest reports a
+ * test that ran out of time and leaves its body running, so without this the
+ * body goes on to press buttons in the next test's window, which then fails for
+ * no reason of its own.
+ */
+export function abandonWaits(): string[] {
+	const left = [...going];
+	for (const wait of left) wait.abandoned = true;
+	going.clear();
+
+	return left.map((wait) => wait.description);
 }
 
 /** Never lets a failing diagnostic replace the failure being diagnosed. */
@@ -52,16 +73,32 @@ export async function waitFor<T>(
 	condition: () => T | null,
 	timeoutMs: number = TIMEOUT_MS,
 ): Promise<T> {
-	const deadline = Date.now() + timeoutMs;
+	const wait: Wait = { description, abandoned: false };
+	going.add(wait);
+	try {
+		return await poll(wait, condition, Date.now() + timeoutMs);
+	} finally {
+		going.delete(wait);
+	}
+}
 
+async function poll<T>(
+	wait: Wait,
+	condition: () => T | null,
+	deadline: number,
+): Promise<T> {
 	while (true) {
+		if (wait.abandoned)
+			throw new Error(`the test ended while waiting for ${wait.description}`);
+
 		const value = condition();
 		if (value !== null) return value;
-		if (Date.now() > deadline) {
+
+		if (Date.now() > deadline)
 			throw new Error(
-				`timed out waiting for ${description}${diagnostics()}\n\n${READING_A_TIMEOUT}`,
+				`timed out waiting for ${wait.description}${diagnostics()}\n\n${READING_A_TIMEOUT}`,
 			);
-		}
+
 		driveApplication?.(POLL_MS);
 		await delay(POLL_MS);
 	}

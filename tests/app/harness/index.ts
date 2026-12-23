@@ -19,7 +19,7 @@ import { installDomPolyfills, restoreDomPolyfills } from "./dom.js";
 import { HostClient, type RepoSpec } from "./host-client.js";
 import { TauriInternals } from "./internals.js";
 import type { ReachedAs } from "./tailnet.js";
-import { describeTimeout, driveWaitsWith } from "./wait.js";
+import { abandonWaits, describeTimeout, driveWaitsWith } from "./wait.js";
 import { describeWindow } from "./window-text.js";
 
 export type { RepoSpec, SpecStep } from "./host-client.js";
@@ -157,9 +157,10 @@ export async function teardown(finished?: FinishedTest): Promise<void> {
 
 	const { host, internals, root, app, untrackScroll } = running;
 	running = null;
+	const waits = abandonWaits();
 	if (finished?.task.result?.state === "fail")
 		process.stderr.write(
-			`the application's latest commands and events, oldest first:\n${internals.describeTrail()}\n`,
+			`the test was still waiting for: ${waits.join(", ") || "nothing"}\nthe application's latest commands and events, oldest first:\n${internals.describeTrail()}\n`,
 		);
 	describeTimeout(null);
 	driveWaitsWith(null);

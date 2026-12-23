@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "./fakes/scheduler.js";
 import { HostClient } from "./harness/host-client.js";
-import { describeTimeout, driveWaitsWith, waitFor } from "./harness/wait.js";
+import {
+	abandonWaits,
+	describeTimeout,
+	driveWaitsWith,
+	waitFor,
+} from "./harness/wait.js";
 import { describeWindow } from "./harness/window-text.js";
 
 const NEVER = () => null;
@@ -51,6 +56,42 @@ describe("a wait that times out", () => {
 		const expired = waitFor("the graph", NEVER, 0);
 
 		await expect(expired).rejects.toThrow("the graph");
+	});
+});
+
+describe("a wait still going when its test ends", () => {
+	it("gives up without looking again", async () => {
+		let looks = 0;
+		const left = waitFor("a window that is gone", () => {
+			looks += 1;
+			return null;
+		});
+
+		abandonWaits();
+
+		await expect(left).rejects.toThrow("a window that is gone");
+		expect(looks).toBe(1);
+	});
+
+	it("is named, so a timed-out test says where it stood", async () => {
+		const left = waitFor("the review panel", NEVER);
+
+		const named = abandonWaits();
+
+		expect(named).toEqual(["the review panel"]);
+		await expect(left).rejects.toThrow();
+	});
+
+	it("leaves the next test's waits alone", async () => {
+		abandonWaits();
+
+		await expect(waitFor("the next window", () => true)).resolves.toBe(true);
+	});
+
+	it("is not named once it has ended", async () => {
+		await waitFor("the graph", () => true);
+
+		expect(abandonWaits()).toEqual([]);
 	});
 });
 
