@@ -40,6 +40,7 @@ export function repoViewProps(
 		onrightpanecollapsedchange: ignore,
 		onleftpanewidthchange: ignore,
 		onrightpanewidthchange: ignore,
+		onenterreview: ignore,
 		onleavereview: ignore,
 		...changed,
 	};

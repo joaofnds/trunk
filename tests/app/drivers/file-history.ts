@@ -321,27 +321,6 @@ export class FileHistoryDriver {
 		);
 	}
 
-	/** Presses the key that goes back, with the focus on nothing. */
-	pressBackKey(): void {
-		const mac = navigator.platform.startsWith("Mac");
-		document.body.dispatchEvent(
-			new KeyboardEvent("keydown", {
-				key: mac ? "[" : "ArrowLeft",
-				metaKey: mac,
-				altKey: !mac,
-				bubbles: true,
-				cancelable: true,
-			}),
-		);
-	}
-
-	/** Presses the mouse's back button over the window. */
-	pressMouseBack(): void {
-		document.body.dispatchEvent(
-			new MouseEvent("mouseup", { button: 3, bubbles: true, cancelable: true }),
-		);
-	}
-
 	/** Presses the file at `path` in the commit pane beside the version on
 	 *  screen, and waits until the version on screen is that file's. */
 	async showChangedFile(path: string): Promise<void> {

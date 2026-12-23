@@ -214,6 +214,7 @@ function reportReadFailure(reason: unknown) {
 /** Goes to a thread's code, which is the thread to come back to. */
 function jump(thread: Thread) {
 	cursor.place(thread);
+	focus.leaveForCode();
 	onJump(thread);
 }
 

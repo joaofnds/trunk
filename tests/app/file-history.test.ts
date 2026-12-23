@@ -381,7 +381,7 @@ it("comes back from the graph to the version the reader left, with the mouse's b
 	await expect.poll(() => app.repo.selectedInShownGraph()).toBe("add util");
 	const listedOverGraph = app.fileHistory.listed();
 
-	app.fileHistory.pressMouseBack();
+	app.wayBack.pressMouseBack();
 
 	expect(listedOverGraph).toBe(false);
 	await expect.poll(() => app.fileHistory.marked()).toEqual(["add util"]);
@@ -399,7 +399,7 @@ it("comes back from the graph with a key, to the diff under the version as well"
 	await app.fileHistory.showCommitInGraph("add util");
 	await expect.poll(() => app.repo.selectedInShownGraph()).toBe("add util");
 
-	app.fileHistory.pressBackKey();
+	app.wayBack.pressBackKey();
 	await app.fileHistory.version();
 	await app.fileHistory.backToDiff();
 
@@ -421,7 +421,7 @@ it("comes back from the graph to the comparison's diff the reader left", async (
 	await app.fileHistory.version();
 	await app.fileHistory.showCommitInGraph("add util");
 
-	app.fileHistory.pressBackKey();
+	app.wayBack.pressBackKey();
 	await app.fileHistory.version();
 	await app.fileHistory.backToDiff();
 
@@ -438,7 +438,7 @@ it("goes from a version to the diff under it with the mouse's back button", asyn
 	await app.fileHistory.choose("add util");
 	await app.fileHistory.version();
 
-	app.fileHistory.pressMouseBack();
+	app.wayBack.pressMouseBack();
 
 	await expect
 		.poll(() => app.fileHistory.marked())

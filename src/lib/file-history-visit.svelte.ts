@@ -377,6 +377,12 @@ export class FileHistoryVisit {
 		return this.#kept !== null;
 	}
 
+	/** Drops the history the reader left, once they came to the graph from
+	 *  somewhere else since. */
+	forgetLeft(): void {
+		this.#kept = null;
+	}
+
 	/** Opens again what the history lay over, then shows what the history
 	 *  showed when the reader left it, with the pages they had read, reading the
 	 *  history again only where it had not been read, and pressing again where

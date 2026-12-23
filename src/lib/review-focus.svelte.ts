@@ -21,6 +21,7 @@ export class ReviewFocus {
 	#editor: HTMLElement | null = null;
 	#wasShown = false;
 	#wasVisible = false;
+	#leftForCode = false;
 
 	constructor(private readonly view: ReviewFocusView) {
 		$effect(() => {
@@ -33,10 +34,13 @@ export class ReviewFocus {
 			this.#wasVisible = visible;
 			if (!appearing) return;
 
+			const reveals = this.#leftForCode && !resuming;
+			if (reveals) this.#leftForCode = false;
+
 			const left = document.activeElement;
 			let current = true;
 			void tick().then(() => {
-				if (current && view.visible()) this.#take(left, resuming);
+				if (current && view.visible()) this.#take(left, reveals);
 			});
 
 			return () => {
@@ -44,6 +48,12 @@ export class ReviewFocus {
 			};
 		});
 	}
+
+	/** Hears that the reader goes to the code of the thread the keys act on,
+	 *  which is brought into view when they come back. */
+	readonly leaveForCode = (): void => {
+		this.#leftForCode = true;
+	};
 
 	/** Hears where in the panel the focus goes. */
 	readonly remember = ({ target }: FocusEvent): void => {
@@ -59,7 +69,7 @@ export class ReviewFocus {
 
 	/** Takes the focus, unless something else has claimed it since `left` held
 	 *  it. */
-	#take(left: Element | null, resuming: boolean): void {
+	#take(left: Element | null, reveals: boolean): void {
 		const editor = this.#editor;
 		const focused = document.activeElement;
 		if (focused !== editor) this.#editor = null;
@@ -75,6 +85,6 @@ export class ReviewFocus {
 		this.#editor = null;
 		const { card } = this.view.cursor;
 		(card ?? this.view.panel())?.focus({ preventScroll: true });
-		if (!resuming) card?.scrollIntoView({ block: "nearest" });
+		if (reveals) card?.scrollIntoView({ block: "nearest" });
 	}
 }

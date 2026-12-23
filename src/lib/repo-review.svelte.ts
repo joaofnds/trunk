@@ -30,6 +30,7 @@ interface RepoReviewView {
  *  and whether its tab shows it. Construct during component initialisation. */
 export class RepoReview {
 	readonly session = createReviewSession();
+	#entered = $state(false);
 	/** Every view of the tab reads its comments here, so one change reaches them
 	 *  all. */
 	readonly comments: ReviewCommentsManager;
@@ -68,6 +69,12 @@ export class RepoReview {
 	/** Whether the tab is in review mode. */
 	get open(): boolean {
 		return this.session.state.reviewActive;
+	}
+
+	/** Whether the tab was ever in review mode. Its panel stays mounted from then
+	 *  on, so the reader comes back to it as they left it. */
+	get entered(): boolean {
+		return this.#entered;
 	}
 
 	/** The threads a diff shows. The pick of a shown review outlives review mode,
@@ -109,6 +116,7 @@ export class RepoReview {
 
 		untrack(() => {
 			if (this.open !== reviews) this.session.setReviewActive(reviews);
+			this.#entered ||= reviews;
 		});
 	}
 

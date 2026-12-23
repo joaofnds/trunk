@@ -34,6 +34,7 @@ import { FindRequest } from "./find-request.svelte.js";
 import type { PressTarget } from "./history-press.svelte.js";
 import { safeInvoke } from "./invoke.js";
 import { LeftHistory } from "./left-history.svelte.js";
+import { LeftReview } from "./left-review.svelte.js";
 import { LiveFileDiff } from "./live-file-diff.svelte.js";
 import type { MergePicksStore } from "./merge-picks.js";
 import { OpenDiffs } from "./open-diffs.svelte.js";
@@ -80,6 +81,8 @@ export interface RepoWorkspaceView {
 	readonly diffPreferences: DiffPreferences;
 	readonly rightPaneCollapsed: boolean;
 	readonly onrightpanecollapsedchange: (collapsed: boolean) => void;
+	/** Puts the window in review mode, for the way back to the review. */
+	readonly onenterreview: () => void;
 	/** Review mode hides the graph, so showing a commit there means leaving it. */
 	readonly onleavereview: () => void;
 	readonly ondirtychange?: (counts: UncommittedCounts) => void;
@@ -163,6 +166,7 @@ export class RepoWorkspace {
 	/** The version of a file the reader stepped to in its history. */
 	readonly version: VersionRead;
 	readonly leftHistory: LeftHistory;
+	readonly leftReview: LeftReview;
 	/** The commit chosen in the graph. */
 	readonly commit: CommitSelection<CommitDetailPanel>;
 	readonly comparison: Comparison;
@@ -260,6 +264,7 @@ export class RepoWorkspace {
 			diffs: this.diffs,
 			versionOpen: () => this.history.version !== null,
 		});
+		this.leftReview = this.#wayBackToReview();
 		this.reviewJumps = this.#jumpsFromReview();
 		this.keys = new RepoKeys({
 			tabActive: () => view.tabActive,
@@ -269,6 +274,7 @@ export class RepoWorkspace {
 			diffs: this.diffs,
 			history: this.history,
 			leftHistory: this.leftHistory,
+			leftReview: this.leftReview,
 			navigation: this.navigation,
 			rebase: this.rebase,
 			closeDiff: this.closeDiff,
@@ -350,6 +356,13 @@ export class RepoWorkspace {
 		);
 		this.#closeDiffAlone();
 		this.#goToCommit(commit);
+	};
+
+	/** Follows a link to a commit from a comment or the review panel. */
+	readonly followCommit = (oid: string): void => {
+		// Going back leads to the review, not to a history left before it.
+		if (this.review.open) this.history.forgetLeft();
+		this.#goToCommit(oid);
 	};
 
 	/** Closes the diff on show, and the history read from it. */
@@ -450,7 +463,7 @@ export class RepoWorkspace {
 			navigate: (oid) => {
 				if (!this.view.tabActive) return;
 				if (this.center.showsRebase) void this.rebase.focus(oid);
-				else this.#goToCommit(oid);
+				else this.followCommit(oid);
 			},
 		});
 	}
@@ -585,7 +598,24 @@ export class RepoWorkspace {
 				this.view.reviewActive &&
 				review.open &&
 				review.comments.shownReviewId === thread.review_id,
-			leaveReview: () => this.view.onleavereview(),
+			leaveReview: () => this.leftReview.leaveForCommit(),
+		});
+	}
+
+	#wayBackToReview(): LeftReview {
+		const { session } = this.review;
+		return new LeftReview({
+			open: () => this.review.open,
+			panelShown: () => this.center.showsReview,
+			diffOpen: () => this.diffs.open,
+			showPanel: () => session.showPanel(),
+			showDiff: () => session.showDiff(),
+			enter: () => {
+				// A commit still being read would open its diff over the review.
+				this.navigation.cancelPress();
+				this.view.onenterreview();
+			},
+			leave: () => this.view.onleavereview(),
 		});
 	}
 

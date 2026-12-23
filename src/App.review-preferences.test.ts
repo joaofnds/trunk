@@ -468,8 +468,6 @@ describe("App review preference", () => {
 		render(App);
 		(await screen.findByRole("button", { name: "Review" })).focus();
 		await openReviewPanel();
-		await fireEvent.keyDown(window, { key: "j" });
-		expect(screen.getByRole("article", { current: true })).toBeInTheDocument();
 		await activateTab("tab-b");
 		await screen.findByRole("button", { name: "done review" });
 
@@ -478,10 +476,21 @@ describe("App review preference", () => {
 			expect(screen.queryByRole("button", { name: "open review" })).toBeNull(),
 		);
 		await activateTab("tab-a");
+
+		expect(screen.queryByRole("region", { name: "Review threads" })).toBeNull();
+	});
+
+	it("opens again on the thread the reader left it at", async () => {
+		seedOneTab();
+		host.seedReview(REPO_A, reviewWith("open"));
+		render(App);
+		await openReviewPanel();
+		await fireEvent.keyDown(window, { key: "j" });
+		await leaveReview();
+
 		await openReviewPanel();
 
-		expect(screen.getByRole("button", { name: "open review" })).toBeVisible();
-		expect(screen.queryByRole("article", { current: true })).toBeNull();
+		expect(screen.getByRole("article", { current: true })).toHaveFocus();
 	});
 
 	it("narrows every repository tab to the preset the panel picks", async () => {
@@ -1556,7 +1565,7 @@ async function openReviewPanel(): Promise<void> {
 	);
 	await vi.dynamicImportSettled();
 	await tick();
-	await screen.findByText("First commit");
+	await screen.findByRole("button", { name: /^Jump to commit/ });
 }
 
 async function leaveReview(): Promise<void> {

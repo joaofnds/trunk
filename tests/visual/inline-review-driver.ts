@@ -56,7 +56,7 @@ export async function commentOnHunk(
 }
 
 /** Adds `replies` to the one thread of the repository at `path`. */
-async function sendReplies(
+export async function sendReplies(
 	app: AppPage,
 	path: string,
 	replies: readonly string[],

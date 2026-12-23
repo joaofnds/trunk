@@ -530,6 +530,11 @@ export class ReviewDriver {
 		);
 	}
 
+	/** Whether the review panel is what the center pane shows. */
+	panelShown(): boolean {
+		return visibleElement(PANEL) !== null;
+	}
+
 	/** Starts a new review from the panel's review column, which makes it the
 	 *  active one, and returns its id. */
 	async newReview(): Promise<string> {

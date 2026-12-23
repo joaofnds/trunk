@@ -5,11 +5,13 @@ import type { Comparison } from "./comparison.svelte.js";
 import type { FileHistoryVisit } from "./file-history-visit.svelte.js";
 import { focusInEditable, keyChord, keyInDialog, onMac } from "./keyboard.js";
 import type { LeftHistory } from "./left-history.svelte.js";
+import type { LeftReview } from "./left-review.svelte.js";
 import type { OpenDiffs } from "./open-diffs.svelte.js";
 import type { RebasePreview } from "./rebase-preview.svelte.js";
 import { isUpdateFrozen } from "./updates-lifecycle.js";
 
 const MOUSE_BACK = 3;
+const MOUSE_FORWARD = 4;
 
 interface RepoKeysView {
 	/** Whether the tab is on screen. The window's keys reach the hidden tabs
@@ -21,14 +23,16 @@ interface RepoKeysView {
 	readonly diffs: OpenDiffs;
 	readonly history: FileHistoryVisit;
 	readonly leftHistory: LeftHistory;
+	readonly leftReview: LeftReview;
 	readonly navigation: CommitNavigation;
 	readonly rebase: RebasePreview;
 	/** Closes the diff on show, and the history read from it. */
 	readonly closeDiff: () => void;
 }
 
-/** The keys and the mouse button that work wherever the focus is in a
- *  repository: Escape, and the way through a file's history. */
+/** The keys and the mouse buttons that work wherever the focus is in a
+ *  repository: Escape, back and forward, and the way through a file's
+ *  history. */
 export class RepoKeys {
 	constructor(private readonly view: RepoKeysView) {}
 
@@ -42,7 +46,7 @@ export class RepoKeys {
 		const run =
 			event.key === "Escape"
 				? this.#closedByEscape()
-				: this.#historyKey(keyChord(event));
+				: this.#chordKey(keyChord(event));
 		if (run === null) return;
 
 		event.preventDefault();
@@ -50,14 +54,14 @@ export class RepoKeys {
 	};
 
 	readonly releaseMouse = (event: MouseEvent): void => {
-		if (event.button !== MOUSE_BACK) return;
 		if (!this.view.tabActive() || isUpdateFrozen() || keyInDialog()) return;
+		if (this.view.center.showsRebase) return;
 
-		const { center, leftHistory } = this.view;
-		if (center.showsRebase || !leftHistory.canGoBack) return;
+		const run = this.#mouseButton(event.button);
+		if (run === null) return;
 
 		event.preventDefault();
-		leftHistory.goBack();
+		run();
 	};
 
 	/** What an Escape closes, the topmost thing over the graph first. */
@@ -83,15 +87,41 @@ export class RepoKeys {
 
 	/** Works wherever the focus is, so a click into the code leaves the keys
 	 *  working. */
-	#historyKey(chord: string): (() => void) | null {
-		const { center, history, leftHistory } = this.view;
+	#chordKey(chord: string): (() => void) | null {
+		const { center, history } = this.view;
 		if (center.showsRebase) return null;
-		if (chord === (onMac() ? "Meta+[" : "Alt+ArrowLeft"))
-			return leftHistory.canGoBack ? () => leftHistory.goBack() : null;
+		if (chord === (onMac() ? "Meta+[" : "Alt+ArrowLeft")) return this.#back();
+		if (chord === (onMac() ? "Meta+]" : "Alt+ArrowRight"))
+			return this.#forward();
 		if (!history.shown) return null;
 		if (chord === "Ctrl+n") return () => void history.older();
 		if (chord === "Ctrl+p") return () => void history.newer();
 
 		return null;
+	}
+
+	#mouseButton(button: number): (() => void) | null {
+		if (button === MOUSE_BACK) return this.#back();
+		if (button === MOUSE_FORWARD) return this.#forward();
+
+		return null;
+	}
+
+	/** Leaves what lies on top first: a version, then a diff over the review.
+	 *  From the graph it returns to the history or the review the reader left. */
+	#back(): (() => void) | null {
+		const { history, leftHistory, leftReview } = this.view;
+		if (leftReview.covered && history.version === null)
+			return () => leftReview.goBack();
+		if (leftHistory.canGoBack) return () => leftHistory.goBack();
+
+		return leftReview.canGoBack ? () => leftReview.goBack() : null;
+	}
+
+	#forward(): (() => void) | null {
+		const { center, leftReview } = this.view;
+		if (center.showsVersion || !leftReview.canGoForward) return null;
+
+		return () => leftReview.goForward();
 	}
 }

@@ -215,6 +215,9 @@ onAppEvent<{ repo: string }>("watch-unavailable", ({ repo }) => {
 									panes.collapseRight(collapsed)}
 								onleftpanewidthchange={(width) => panes.resizeLeft(width)}
 								onrightpanewidthchange={(width) => panes.resizeRight(width)}
+								onenterreview={() => {
+									review.open = true;
+								}}
 								onleavereview={() => {
 									review.open = false;
 								}}

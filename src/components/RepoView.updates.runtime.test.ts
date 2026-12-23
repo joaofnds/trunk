@@ -120,6 +120,7 @@ class UpdateRepositoryHarness {
 				onrightpanecollapsedchange: () => {},
 				onleftpanewidthchange: () => {},
 				onrightpanewidthchange: () => {},
+				onenterreview: () => {},
 				onleavereview: () => {},
 				onrecoveryready: (error: string | null) => {
 					this.recovered.push(error);

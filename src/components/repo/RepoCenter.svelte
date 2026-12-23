@@ -56,7 +56,7 @@ const { center, dirtyCounts, navigation, review, reviewJumps, signals } =
 		class:invisible={center.showsVersion}
 		{@attach inertWhile(center.showsVersion)}
 	>
-		{#if review.open}
+		{#if review.entered}
 			<div
 				class="flex flex-col h-full min-h-0 overflow-hidden"
 				hidden={!center.showsReview}
@@ -77,7 +77,7 @@ const { center, dirtyCounts, navigation, review, reviewJumps, signals } =
 							editorSessionForThread={review.panelEditor}
 							editorNoteSessionFor={review.noteEditor}
 							onJump={(thread) => reviewJumps.toThread(thread)}
-							onJumpToCommit={(oid) => reviewJumps.toCommit(oid)}
+							onJumpToCommit={workspace.followCommit}
 							oncommentonfile={() => void workspace.finder.open("comment")}
 							onopenfile={workspace.files.current}
 							headBranch={workspace.headBranch ?? null}

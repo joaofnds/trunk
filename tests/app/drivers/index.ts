@@ -34,6 +34,7 @@ import { ReviewDriver } from "./review.js";
 import { SearchDriver } from "./search.js";
 import { StagingDriver } from "./staging.js";
 import { ToolbarDriver } from "./toolbar.js";
+import { WayBackDriver } from "./way-back.js";
 
 const TOAST = '.toast-stack [role="status"]';
 const FAILED_OPEN = '[role="alert"]';
@@ -94,6 +95,7 @@ export class AppDriver {
 	readonly messageEditor: MessageEditorDriver;
 	readonly diffPane: DiffPaneDriver;
 	readonly fileHistory: FileHistoryDriver;
+	readonly wayBack = new WayBackDriver();
 	readonly mergeEditor: MergeEditorDriver;
 	readonly search: SearchDriver;
 	readonly events: EventsDriver;
