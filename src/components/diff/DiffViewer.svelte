@@ -1,6 +1,5 @@
 <script lang="ts">
-import { type Snippet, untrack } from "svelte";
-import { isImagePath } from "../../lib/binary-file.js";
+import type { Snippet } from "svelte";
 import type { BlameColumn } from "../../lib/blame-column.svelte.js";
 import type {
 	CommitDetail,
@@ -14,7 +13,13 @@ import {
 } from "../../lib/composer-place.js";
 import type { DiffMatch } from "../../lib/diff-find.js";
 import type { DiffNav } from "../../lib/diff-nav.js";
-import type { ReadingAnchor } from "../../lib/diff-reading-place.svelte.js";
+import {
+	type HeldDiff,
+	holdsContent,
+	isSourcePane,
+	paneOf,
+	selectedFile,
+} from "../../lib/diff-pane.js";
 import type { ReadingLine } from "../../lib/diff-row-lookup.js";
 import type { DiffSides } from "../../lib/diff-sides.js";
 import type { HunkCommands } from "../../lib/hunk-commands.js";
@@ -23,7 +28,8 @@ import type { SelectionActionsPlace } from "../../lib/hunk-layout.js";
 import type { LineAuthor } from "../../lib/line-author.js";
 import type { LineCredit } from "../../lib/line-credit.svelte.js";
 import type { SelectedLines } from "../../lib/line-selection.svelte.js";
-import { type BlockSource, isMarkdownPath } from "../../lib/markdown.js";
+import type { BlockSource } from "../../lib/markdown.js";
+import { ReadingHandoff } from "../../lib/reading-handoff.svelte.js";
 import type { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
 import { filterThreads } from "../../lib/review-filter.js";
 import type { ThreadFolds } from "../../lib/thread-folds.svelte.js";
@@ -35,11 +41,10 @@ import type {
 	ReviewFilter,
 } from "../../lib/types.js";
 import Button from "../../lib/ui/Button.svelte";
-import ReviewEmpty from "../review/ReviewEmpty.svelte";
 import FullFileView from "./FullFileView.svelte";
 import HunkView from "./HunkView.svelte";
 import ImageDiff from "./ImageDiff.svelte";
-import InlineThread from "./InlineThread.svelte";
+import NoChanges from "./NoChanges.svelte";
 import RenderedDiff from "./RenderedDiff.svelte";
 import type { LinesHistory } from "./SelectionActions.svelte";
 import SplitView from "./SplitView.svelte";
@@ -178,97 +183,35 @@ export function nav(): DiffNav | null {
 	return (hunkView ?? fullFileView ?? splitView)?.nav ?? null;
 }
 
-// The rendered view reads a renamed file's before side by its old name, which
-// only this list knows. Until it holds the selected path the pairing is unknown
-// rather than absent: selection and the list land on separate clocks in the
-// staging path, and fetching on the gap renders a staged rename as all added
-// before the correcting fetch arrives.
-const selectedFileDiff = $derived(
-	fileDiffs.find((f) => f.path === selectedPath),
+const held = $derived<HeldDiff>({
+	files: fileDiffs,
+	ofCommit: commitDetail !== null,
+	selectedPath,
+	stale: payloadStale,
+});
+const file = $derived(selectedFile(held));
+const pane = $derived(
+	paneOf({
+		held,
+		kind: diffKind,
+		superseded,
+		loading,
+		failed: Boolean(loadError),
+		emptyCommit,
+		contentMode,
+		layoutMode,
+		renderMode,
+	}),
 );
 
-// Whether the pane holds content that answers what is being asked for, which is
-// what lets a refresh keep it on screen instead of tearing it out for the length
-// of the fetch. Two ways it can fail to answer: the caller has marked the
-// payload stale, meaning it is the shape of a content mode nobody wants any
-// more; or a path is selected and the list does not hold that path's diff yet,
-// which is a selection still in flight rather than a refresh. A commit view
-// selects no single path, so the whole list is its content.
-const hasContent = $derived(
-	!payloadStale &&
-		(selectedPath !== null
-			? isLoaded(selectedFileDiff)
-			: fileDiffs.length > 0 || commitDetail !== null),
-);
-
-// What the pane shows, in the order the cases take precedence.
-const pane = $derived.by(() => {
-	if (superseded) return "loading";
-	if (
-		fileDiffs.length === 0 &&
-		commitDetail === null &&
-		!loading &&
-		!payloadStale &&
-		!loadError
-	)
-		return "placeholder";
-	if (emptyCommit) return "empty-commit";
-	if (
-		renderMode === "rendered" &&
-		selectedPath &&
-		isMarkdownPath(selectedPath) &&
-		selectedFileDiff
-	)
-		return "rendered";
-	if (loadError) return "error";
-	if ((loading || payloadStale) && !hasContent) return "loading";
-	if (selectedFileDiff && !isLoaded(selectedFileDiff)) return "no-changes";
-	if (
-		selectedFileDiff?.is_binary &&
-		!selectedFileDiff.path_bytes &&
-		!selectedFileDiff.old_path_bytes &&
-		isImagePath(selectedFileDiff.path)
-	)
-		return "image";
-	// A thread can follow a commit through an amend that drops its file, and
-	// the jump to it then selects a file the commit's list does not hold.
-	if (diffKind === "commit" && selectedPath !== null && !selectedFileDiff)
-		return "no-changes";
-	if (layoutMode === "inline") return contentMode === "hunk" ? "hunk" : "full";
-	return "split";
+const reading = new ReadingHandoff({
+	subject: () => subject,
+	sourceView: () => (isSourcePane(pane) ? `${pane}:${contentMode}` : null),
+	openAt: () => openAt,
+	nav,
 });
+const startAt = $derived(holdsContent(held) ? reading.anchor : null);
 
-// Read the outgoing view before it updates or unmounts. A mode change carries
-// its reading line over once the new rows arrive. A subject change explicitly
-// starts at the line it is asked to open at, or at the top, since cached rows
-// can reuse the same viewport.
-let readingAnchor = $state.raw<ReadingAnchor | null>(null);
-let shownView: string | null = null;
-let shownSubject: string | null = null;
-$effect.pre(() => {
-	const next = subject;
-	const view =
-		pane === "hunk" || pane === "full" || pane === "split"
-			? `${pane}:${contentMode}`
-			: null;
-	untrack(() => {
-		if (next !== shownSubject && (shownSubject !== null || openAt)) {
-			readingAnchor = { line: openAt };
-		} else if (view !== shownView && shownView !== null) {
-			const outgoing = nav();
-			const line = outgoing?.readingLine() ?? null;
-			const thread = outgoing?.readingThread();
-			readingAnchor = { line, thread };
-		}
-		shownSubject = next;
-		shownView = view;
-	});
-});
-
-const startAt = $derived(hasContent ? readingAnchor : null);
-
-// The selected file's threads, drawn under the no-changes note since no line
-// of a diff is there to hang them on.
 const threadsWithoutDiff = $derived(
 	pane === "no-changes"
 		? filterThreads(
@@ -284,25 +227,12 @@ const threadsWithoutDiff = $derived(
 // places it from its own block projection. Both can fall back to the footer.
 const inlineComposer = $derived(
 	composer !== null &&
-		(pane === "hunk" || pane === "full" || pane === "split") &&
+		isSourcePane(pane) &&
 		diffHoldsComposer(fileDiffs, composer.place, collapsedFiles)
 		? composer
 		: null,
 );
-
-// A commit's file list arrives as one hunkless entry per file before any of
-// them is fetched, so a hunkless entry is metadata rather than content. A
-// binary file carries no hunks either and is content all the same.
-function isLoaded(diff: FileDiff | undefined): boolean {
-	return diff !== undefined && (diff.hunks.length > 0 || diff.is_binary);
-}
 </script>
-
-{#snippet showWhitespace()}
-	<Button size="base" onclick={() => onignorewhitespacechange(false)}
-		>Show whitespace changes</Button
-	>
-{/snippet}
 
 {#snippet composerFooter(card: DiffComposer["card"])}
 	<div class="composer-footer">{@render card("footer")}</div>
@@ -331,12 +261,12 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 			>
 				This commit has no changes
 			</div>
-		{:else if pane === "rendered" && selectedPath && selectedFileDiff}
+		{:else if pane === "rendered" && file}
 			<RenderedDiff
 				bind:this={renderedView}
 				{layoutMode}
-				{selectedPath}
-				oldPath={selectedFileDiff.old_path}
+				selectedPath={file.path}
+				oldPath={file.old_path}
 				{sides}
 				{repoPath}
 				{contentMode}
@@ -347,10 +277,10 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				composer={composer ? { ...composer, footer: composerFooter } : null}
 				{onblockcontextmenu}
 			/>
-		{:else if pane === "image" && selectedFileDiff}
+		{:else if pane === "image" && file}
 			<ImageDiff
 				{repoPath}
-				file={selectedFileDiff}
+				{file}
 				before={diffKind === "current_file" ? null : sides.before}
 				after={sides.after}
 				version={refreshToken}
@@ -372,48 +302,15 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				Loading diff…
 			</div>
 		{:else if pane === "no-changes"}
-			<div
-				class="h-full grid content-center-safe overflow-y-auto"
-				data-thread-scroll
-			>
-				<!-- Without this, a rename with nothing in its content to show reads as a
-				     diff that failed to load. A path has no spaces to wrap at, so the line
-				     may break anywhere rather than run out of the box. -->
-				{#if selectedFileDiff?.status === "Renamed" &&
-					selectedFileDiff.old_path}
-					<ReviewEmpty
-						title="Renamed without changes"
-						actions={ignoreWhitespace ? showWhitespace : undefined}
-					>
-						<p class="wrap-anywhere">
-							This file's content matches
-							{selectedFileDiff.old_path}{ignoreWhitespace
-								? " once whitespace is ignored"
-								: ""}.
-						</p>
-					</ReviewEmpty>
-				{:else if selectedFileDiff && ignoreWhitespace}
-					<ReviewEmpty title="No changes to show" actions={showWhitespace}>
-						<p>Nothing is left to show with whitespace ignored.</p>
-					</ReviewEmpty>
-				{:else}
-					<ReviewEmpty title="No changes to show">
-						<p>This file has no diff here.</p>
-					</ReviewEmpty>
-				{/if}
-				{#if threadsWithoutDiff.length > 0}
-					<div class="flex flex-col gap-2 p-2">
-						{#each threadsWithoutDiff as thread (thread.id)}
-							<InlineThread
-								{thread}
-								{repoPath}
-								{folds}
-								{editorSessionForThread}
-							/>
-						{/each}
-					</div>
-				{/if}
-			</div>
+			<NoChanges
+				{file}
+				{ignoreWhitespace}
+				onshowwhitespace={() => onignorewhitespacechange(false)}
+				threads={threadsWithoutDiff}
+				{repoPath}
+				{folds}
+				{editorSessionForThread}
+			/>
 		{:else if pane === "hunk"}
 			<HunkView
 				{context}
