@@ -1,12 +1,12 @@
-import { emit, listen } from "@tauri-apps/api/event";
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
+import { LinearHistory } from "../__tests__/helpers/linear-history.js";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { CHECKOUT_CONFLICT_MESSAGE } from "../lib/checkout.js";
 import type { DeletedBranch } from "../lib/command-replies.js";
-import type { CommandName } from "../lib/invoke.js";
-import { safeInvoke } from "../lib/invoke.js";
+import type { TrunkError } from "../lib/invoke.js";
 import {
 	createRemoteState,
 	type RemoteState,
@@ -25,60 +25,27 @@ import {
 import { setUpdateFrozen } from "../lib/updates-lifecycle.js";
 import Toolbar from "./Toolbar.svelte";
 
-// All Tauri module mocks — declared locally (NOT via ../__tests__/helpers/tauri-mock)
-// for proper vi.mock hoisting before Toolbar.svelte's static imports resolve.
-// The new Review-button tests assert on `emit` identity, which requires the
-// mocked event module to be the SAME instance Toolbar.svelte sees at import time
-// — a guarantee the shared helper cannot provide (its vi.mock runs at the helper
-// file's import time, AFTER Toolbar.svelte has already resolved its imports).
-//
-// Includes:
-//   listen: vi.fn().mockResolvedValue(() => {})
-//   emit: vi.fn().mockResolvedValue(undefined)
-vi.mock("@tauri-apps/api/event", () => ({
-	listen: vi.fn().mockResolvedValue(() => {}),
-	emit: vi.fn().mockResolvedValue(undefined),
-}));
-
-vi.mock("@tauri-apps/api/core", () => ({
-	invoke: vi.fn().mockResolvedValue(undefined),
-}));
-
-vi.mock("@tauri-apps/plugin-dialog", () => ({
-	open: vi.fn(),
-	ask: vi.fn().mockResolvedValue(false),
-}));
-
-// Mock invoke module — safeInvoke for check_undo_available etc.
-vi.mock("../lib/invoke.js", async (importActual) => ({
-	...(await importActual<typeof import("../lib/invoke.js")>()),
-	safeInvoke: vi.fn().mockResolvedValue(false),
-}));
-
 function toasted(): { message: string; kind: string }[] {
 	return toasts.items.map(({ message, kind }) => ({ message, kind }));
 }
 
+let host: RepositoryReadHost;
+
 beforeEach(() => {
-	vi.mocked(safeInvoke).mockReset().mockResolvedValue(false);
 	_resetToasts();
 	_resetHistory();
-	vi.mocked(emit).mockReset();
-	vi.mocked(listen)
-		.mockReset()
-		.mockResolvedValue(() => {});
+	host = RepositoryReadHost.untilTestEnds();
+	host.accepts(
+		"create_branch",
+		"git_push",
+		"redo_commit",
+		"stash_pop",
+		"stash_save",
+	);
 });
 
 function makeRemoteState(): RemoteState {
 	return createRemoteState();
-}
-
-function deferred<T>() {
-	let resolve!: (value: T) => void;
-	const promise = new Promise<T>((done) => {
-		resolve = done;
-	});
-	return { promise, resolve };
 }
 
 describe("Toolbar", () => {
@@ -229,23 +196,7 @@ describe("Toolbar", () => {
 
 	it("admits one undo-state read and one catch-up while repo events continue", async () => {
 		const scheduler = new FakeScheduler();
-		const first = deferred<boolean>();
-		let undoReads = 0;
-		let repoChanged: ((event: { payload: unknown }) => void) | undefined;
-		vi.mocked(listen).mockImplementation(async (name, callback) => {
-			if (name === "repo-changed") {
-				repoChanged = callback as (event: { payload: unknown }) => void;
-			}
-			return () => {};
-		});
-		vi.mocked(safeInvoke).mockImplementation((cmd) => {
-			if (cmd === "check_undo_available") {
-				undoReads += 1;
-				return undoReads === 1 ? first.promise : Promise.resolve(false);
-			}
-			if (cmd === "head_oid") return Promise.resolve(null);
-			return Promise.resolve(undefined);
-		});
+		const first = host.holdNextReply("check_undo_available");
 
 		render(Toolbar, {
 			props: {
@@ -256,18 +207,18 @@ describe("Toolbar", () => {
 			},
 			context: new Map([[SCHEDULER, scheduler]]),
 		});
-		await waitFor(() => expect(undoReads).toBe(1));
+		await waitFor(() => expect(host.count("check_undo_available")).toBe(1));
 
 		for (let index = 0; index < 5; index += 1) {
-			repoChanged?.({ payload: { repo: "/test/repo", paths: [] } });
+			await host.emitRepoChanged({ repo: "/test/repo", paths: [] });
 			scheduler.advanceBy(200);
 		}
-		expect(undoReads).toBe(1);
+		expect(host.count("check_undo_available")).toBe(1);
 
-		first.resolve(false);
+		first.release(false);
 		await waitFor(() => expect(scheduler.pending).toBe(1));
 		scheduler.advanceBy(200);
-		await waitFor(() => expect(undoReads).toBe(2));
+		await waitFor(() => expect(host.count("check_undo_available")).toBe(2));
 	});
 
 	it("disables Redo when redo stack is empty", () => {
@@ -285,9 +236,7 @@ describe("Toolbar", () => {
 	});
 
 	it("offers Redo while HEAD is still where the undo left it", async () => {
-		vi.mocked(safeInvoke).mockImplementation(async (cmd) =>
-			cmd === "head_oid" ? "abc123" : false,
-		);
+		host.seedResponse("head_oid", "abc123");
 		pushRedo({
 			kind: "commit",
 			undoneOid: "c2",
@@ -310,9 +259,7 @@ describe("Toolbar", () => {
 	});
 
 	it("withholds Redo once HEAD has moved off the position the entry names", async () => {
-		vi.mocked(safeInvoke).mockImplementation(async (cmd) =>
-			cmd === "head_oid" ? "moved-elsewhere" : false,
-		);
+		host.seedResponse("head_oid", "moved-elsewhere");
 		pushRedo({
 			kind: "commit",
 			undoneOid: "c2",
@@ -338,9 +285,7 @@ describe("Toolbar", () => {
 	// clones share every oid. Position alone would call that a match and move the
 	// incoming repository's branch onto the outgoing one's undone commit.
 	it("withholds Redo in a different repository sitting at the same commit", async () => {
-		vi.mocked(safeInvoke).mockImplementation(async (cmd) =>
-			cmd === "head_oid" ? "abc123" : false,
-		);
+		host.seedResponse("head_oid", "abc123");
 		pushRedo({
 			kind: "commit",
 			undoneOid: "c2",
@@ -360,7 +305,7 @@ describe("Toolbar", () => {
 		// Redo starts disabled and the poll is what could turn it on, so waiting
 		// for the answer to land is what makes this assertion mean anything.
 		await waitFor(() =>
-			expect(vi.mocked(safeInvoke)).toHaveBeenCalledWith("head_oid", {
+			expect(host.sent("head_oid")).toContainEqual({
 				path: "/another/clone",
 			}),
 		);
@@ -369,9 +314,7 @@ describe("Toolbar", () => {
 	});
 
 	it("sends the entry's position and repository on redo, so the backend can refuse a stale one", async () => {
-		vi.mocked(safeInvoke).mockImplementation(async (cmd) =>
-			cmd === "head_oid" ? "abc123" : false,
-		);
+		host.seedResponse("head_oid", "abc123");
 		pushRedo({
 			kind: "commit",
 			undoneOid: "c2",
@@ -396,7 +339,7 @@ describe("Toolbar", () => {
 		await fireEvent.click(redoBtn);
 
 		await waitFor(() =>
-			expect(safeInvoke).toHaveBeenCalledWith("redo_commit", {
+			expect(host.sent("redo_commit")).toContainEqual({
 				path: "/test/repo",
 				undoneOid: "c2",
 				expectedHeadOid: "abc123",
@@ -407,12 +350,10 @@ describe("Toolbar", () => {
 
 	/** Render a Toolbar holding one redo entry whose `redo_commit` fails with
 	 *  `error`, click Redo, and wait for the failure's toast. */
-	async function redoFailingWith(error: { code: string; message: string }) {
+	async function redoFailingWith(error: TrunkError) {
 		_resetToasts();
-		vi.mocked(safeInvoke).mockImplementation(async (cmd) => {
-			if (cmd === "redo_commit") throw error;
-			return cmd === "head_oid" ? "abc123" : false;
-		});
+		host.refuses("redo_commit", error);
+		host.seedResponse("head_oid", "abc123");
 		pushRedo({
 			kind: "commit",
 			undoneOid: "c2",
@@ -462,9 +403,7 @@ describe("Toolbar", () => {
 			code: "redo_error",
 			message: "index.lock exists",
 		});
-		vi.mocked(safeInvoke).mockImplementation(async (cmd) =>
-			cmd === "head_oid" ? "abc123" : false,
-		);
+		host.accepts("redo_commit");
 
 		await fireEvent.click(screen.getByRole("button", { name: "Redo" }));
 
@@ -487,7 +426,6 @@ describe("Toolbar", () => {
 	});
 
 	it("emits review-toggle on click", async () => {
-		const { emit } = await import("@tauri-apps/api/event");
 		render(Toolbar, {
 			props: {
 				repoPath: "/test/repo",
@@ -498,7 +436,7 @@ describe("Toolbar", () => {
 		});
 		const reviewBtn = screen.getByRole("button", { name: /Review/ });
 		await fireEvent.click(reviewBtn);
-		expect(vi.mocked(emit)).toHaveBeenCalledWith("review-toggle");
+		expect(host.emitted).toEqual(["review-toggle"]);
 	});
 
 	it("shows active state when reviewActive is true", () => {
@@ -529,7 +467,6 @@ describe("Toolbar", () => {
 	});
 
 	it("emits review-show-panel when clicked while a diff is showing in review", async () => {
-		const { emit } = await import("@tauri-apps/api/event");
 		render(Toolbar, {
 			props: {
 				repoPath: "/test/repo",
@@ -541,11 +478,10 @@ describe("Toolbar", () => {
 		});
 		const reviewBtn = screen.getByRole("button", { name: /Review/ });
 		await fireEvent.click(reviewBtn);
-		expect(vi.mocked(emit)).toHaveBeenCalledWith("review-show-panel");
+		expect(host.emitted).toEqual(["review-show-panel"]);
 	});
 
 	it("emits review-toggle when clicked while the review panel is showing", async () => {
-		const { emit } = await import("@tauri-apps/api/event");
 		render(Toolbar, {
 			props: {
 				repoPath: "/test/repo",
@@ -557,7 +493,7 @@ describe("Toolbar", () => {
 		});
 		const reviewBtn = screen.getByRole("button", { name: /Review/ });
 		await fireEvent.click(reviewBtn);
-		expect(vi.mocked(emit)).toHaveBeenCalledWith("review-toggle");
+		expect(host.emitted).toEqual(["review-toggle"]);
 	});
 
 	it("shows the current-view count on the review filter badge", () => {
@@ -738,14 +674,8 @@ describe("Toolbar", () => {
 });
 
 describe("Toolbar remote failure feedback", () => {
-	const mockInvoke = vi.mocked(safeInvoke);
-
 	it("records a failed push on remoteState.error without an auto-dismissing toast", async () => {
-		mockInvoke.mockImplementation((cmd) =>
-			cmd === "git_push"
-				? Promise.reject({ code: "non_fast_forward", message: "rejected" })
-				: Promise.resolve(false),
-		);
+		host.refuses("git_push", { code: "non_fast_forward", message: "rejected" });
 		const remoteState = makeRemoteState();
 
 		render(Toolbar, {
@@ -768,7 +698,6 @@ describe("Toolbar remote failure feedback", () => {
 	});
 
 	it("still shows a success toast on a successful push", async () => {
-		mockInvoke.mockResolvedValue(false);
 		const remoteState = makeRemoteState();
 
 		render(Toolbar, {
@@ -792,19 +721,13 @@ describe("Toolbar remote failure feedback", () => {
 });
 
 describe("Toolbar stash", () => {
-	const mockInvoke = vi.mocked(safeInvoke);
-
 	// TRUNK-231: with nothing staged the backend names staging as the next step. A bare
 	// "Failed to create stash" tells the user nothing they can act on.
 	it("shows the backend's stage-first message when nothing is staged", async () => {
-		mockInvoke.mockImplementation((cmd) =>
-			cmd === "stash_save"
-				? Promise.reject({
-						code: "nothing_to_stash",
-						message: "Nothing to stash. Stage changes first.",
-					})
-				: Promise.resolve(false),
-		);
+		host.refuses("stash_save", {
+			code: "nothing_to_stash",
+			message: "Nothing to stash. Stage changes first.",
+		});
 
 		render(Toolbar, {
 			props: {
@@ -825,16 +748,8 @@ describe("Toolbar stash", () => {
 	});
 
 	it("stashes once when Stash is pressed twice", async () => {
-		let saves = 0;
-		const reply = deferred<null>();
-		onTestFinished(() => reply.resolve(null));
-		mockInvoke.mockImplementation((cmd) => {
-			if (cmd === "stash_save") {
-				saves += 1;
-				return reply.promise;
-			}
-			return Promise.resolve(false);
-		});
+		const save = host.holdNextReply("stash_save");
+		onTestFinished(() => save.release(null));
 		render(Toolbar, {
 			props: {
 				repoPath: "/test/repo",
@@ -846,17 +761,14 @@ describe("Toolbar stash", () => {
 		const stash = screen.getByRole("button", { name: "Stash" });
 
 		await fireEvent.click(stash);
-		await waitFor(() => expect(saves).toBe(1));
+		await waitFor(() => expect(host.count("stash_save")).toBe(1));
 		await fireEvent.click(stash);
 
-		expect(saves).toBe(1);
+		expect(host.count("stash_save")).toBe(1);
 	});
 
 	it("holds Stash while the repository is being stashed from elsewhere", async () => {
-		const reply = deferred<null>();
-		mockInvoke.mockImplementation((cmd) =>
-			cmd === "stash_save" ? reply.promise : Promise.resolve(false),
-		);
+		const save = host.holdNextReply("stash_save");
 		render(Toolbar, {
 			props: {
 				repoPath: "/test/repo",
@@ -870,7 +782,7 @@ describe("Toolbar stash", () => {
 		const elsewhere = saveStash("/test/repo", "named");
 		await tick();
 		const held = stash.hasAttribute("disabled");
-		reply.resolve(null);
+		save.release(null);
 		await elsewhere;
 		await tick();
 
@@ -879,14 +791,6 @@ describe("Toolbar stash", () => {
 	});
 
 	it("stashes again once the first stash settles", async () => {
-		let saves = 0;
-		mockInvoke.mockImplementation((cmd) => {
-			if (cmd === "stash_save") {
-				saves += 1;
-				return Promise.resolve(null);
-			}
-			return Promise.resolve(false);
-		});
 		render(Toolbar, {
 			props: {
 				repoPath: "/test/repo",
@@ -906,17 +810,13 @@ describe("Toolbar stash", () => {
 
 		await fireEvent.click(stash);
 
-		await waitFor(() => expect(saves).toBe(2));
+		await waitFor(() => expect(host.count("stash_save")).toBe(2));
 	});
 
 	it("stashes again once a stash git refused has settled", async () => {
-		let saves = 0;
-		mockInvoke.mockImplementation((cmd) => {
-			if (cmd !== "stash_save") return Promise.resolve(false);
-			saves += 1;
-			return saves === 1
-				? Promise.reject({ code: "stash_error", message: "index.lock exists" })
-				: Promise.resolve(null);
+		host.refusesNext("stash_save", {
+			code: "git_locked",
+			message: "index.lock exists",
 		});
 		render(Toolbar, {
 			props: {
@@ -937,19 +837,12 @@ describe("Toolbar stash", () => {
 
 		await fireEvent.click(stash);
 
-		await waitFor(() => expect(saves).toBe(2));
+		await waitFor(() => expect(host.count("stash_save")).toBe(2));
 	});
 
 	it("pops one stash when Pop is pressed twice", async () => {
-		let pops = 0;
-		mockInvoke.mockImplementation((cmd) => {
-			if (cmd === "list_stashes") return Promise.resolve([{ oid: "stash-0" }]);
-			if (cmd === "stash_pop") {
-				pops += 1;
-				return deferred<never>().promise;
-			}
-			return Promise.resolve(false);
-		});
+		host.seedResponse("list_stashes", [{ oid: "stash-0" }]);
+		host.holdNextReply("stash_pop");
 		render(Toolbar, {
 			props: {
 				repoPath: "/test/repo",
@@ -961,22 +854,14 @@ describe("Toolbar stash", () => {
 		const pop = screen.getByRole("button", { name: "Pop" });
 
 		await fireEvent.click(pop);
-		await waitFor(() => expect(pops).toBe(1));
+		await waitFor(() => expect(host.count("stash_pop")).toBe(1));
 		await fireEvent.click(pop);
 
-		expect(pops).toBe(1);
+		expect(host.count("stash_pop")).toBe(1);
 	});
 
 	it("pops again once the first pop settles", async () => {
-		let pops = 0;
-		mockInvoke.mockImplementation((cmd) => {
-			if (cmd === "list_stashes") return Promise.resolve([{ oid: "stash-0" }]);
-			if (cmd === "stash_pop") {
-				pops += 1;
-				return Promise.resolve(null);
-			}
-			return Promise.resolve(false);
-		});
+		host.seedResponse("list_stashes", [{ oid: "stash-0" }]);
 		render(Toolbar, {
 			props: {
 				repoPath: "/test/repo",
@@ -996,18 +881,14 @@ describe("Toolbar stash", () => {
 
 		await fireEvent.click(pop);
 
-		await waitFor(() => expect(pops).toBe(2));
+		await waitFor(() => expect(host.count("stash_pop")).toBe(2));
 	});
 
 	it("shows why the stash would not apply", async () => {
-		mockInvoke.mockImplementation((cmd) => {
-			if (cmd === "list_stashes") return Promise.resolve([{ oid: "stash-0" }]);
-			if (cmd === "stash_pop")
-				return Promise.reject({
-					code: "conflict_state",
-					message: "The stash conflicts with your changes.",
-				});
-			return Promise.resolve(false);
+		host.seedResponse("list_stashes", [{ oid: "stash-0" }]);
+		host.refuses("stash_pop", {
+			code: "conflict_state",
+			message: "The stash conflicts with your changes.",
 		});
 		render(Toolbar, {
 			props: {
@@ -1030,17 +911,14 @@ describe("Toolbar stash", () => {
 });
 
 describe("Toolbar undo", () => {
-	const mockInvoke = vi.mocked(safeInvoke);
-
 	let view: ReturnType<typeof render<typeof Toolbar>>;
 
-	function renderUndoable(undoCommit: () => Promise<unknown>) {
-		mockInvoke.mockImplementation((cmd) => {
-			if (cmd === "check_undo_available") return Promise.resolve(true);
-			if (cmd === "head_oid") return Promise.resolve("head-commit");
-			if (cmd === "undo_commit") return undoCommit();
-			return Promise.resolve(null);
-		});
+	const UNDONE = { head_oid: "parent", undone_oid: "head-commit" };
+
+	function renderUndoable() {
+		host.seedResponse("check_undo_available", true);
+		host.seedResponse("head_oid", "head-commit");
+		host.seedResponse("undo_commit", UNDONE);
 		view = render(Toolbar, {
 			props: {
 				repoPath: "/test/repo",
@@ -1053,22 +931,15 @@ describe("Toolbar undo", () => {
 	}
 
 	it("aims Undo at the commit the graph shows, not where HEAD has moved since", async () => {
-		const undo = renderUndoable(() =>
-			Promise.resolve({ head_oid: "parent", undone_oid: "head-commit" }),
-		);
+		const undo = renderUndoable();
 		await waitFor(() => expect(undo).toBeEnabled());
 		// A pull lands a commit the graph has not drawn yet.
-		const earlier = mockInvoke.getMockImplementation();
-		mockInvoke.mockImplementation((cmd, args) =>
-			cmd === "head_oid"
-				? Promise.resolve("pulled")
-				: (earlier?.(cmd, args) ?? Promise.resolve(null)),
-		);
+		host.seedResponse("head_oid", "pulled");
 
 		await fireEvent.click(undo);
 
 		await waitFor(() =>
-			expect(mockInvoke).toHaveBeenCalledWith("undo_commit", {
+			expect(host.sent("undo_commit")).toContainEqual({
 				path: "/test/repo",
 				expectedHeadOid: "head-commit",
 			}),
@@ -1076,16 +947,14 @@ describe("Toolbar undo", () => {
 	});
 
 	it("aims Undo at a commit as soon as the graph shows it", async () => {
-		const undo = renderUndoable(() =>
-			Promise.resolve({ head_oid: "head-commit", undone_oid: "revert" }),
-		);
+		const undo = renderUndoable();
 		await waitFor(() => expect(undo).toBeEnabled());
 		await view.rerender({ shownHeadOid: "revert" });
 
 		await fireEvent.click(undo);
 
 		await waitFor(() =>
-			expect(mockInvoke).toHaveBeenCalledWith("undo_commit", {
+			expect(host.sent("undo_commit")).toContainEqual({
 				path: "/test/repo",
 				expectedHeadOid: "revert",
 			}),
@@ -1093,13 +962,11 @@ describe("Toolbar undo", () => {
 	});
 
 	it("clears the failure once a retried undo succeeds", async () => {
-		let attempts = 0;
-		const undo = renderUndoable(() => {
-			attempts += 1;
-			return attempts === 1
-				? Promise.reject(new Error("refused"))
-				: Promise.resolve({ head_oid: "parent", undone_oid: "head-commit" });
+		host.refusesNext("undo_commit", {
+			code: "undo_error",
+			message: "refused",
 		});
+		const undo = renderUndoable();
 		await waitFor(() => expect(undo).toBeEnabled());
 		await fireEvent.click(undo);
 		await waitFor(() =>
@@ -1110,7 +977,7 @@ describe("Toolbar undo", () => {
 
 		await fireEvent.click(undo);
 
-		await waitFor(() => expect(attempts).toBe(2));
+		await waitFor(() => expect(host.count("undo_commit")).toBe(2));
 		await waitFor(() =>
 			expect(toasted()).not.toContainEqual(
 				expect.objectContaining({ kind: "error" }),
@@ -1119,7 +986,7 @@ describe("Toolbar undo", () => {
 	});
 
 	it("offers no Undo before the graph shows a HEAD", async () => {
-		const undo = renderUndoable(() => deferred<never>().promise);
+		const undo = renderUndoable();
 		await waitFor(() => expect(undo).toBeEnabled());
 
 		await view.rerender({ shownHeadOid: null });
@@ -1128,25 +995,20 @@ describe("Toolbar undo", () => {
 	});
 
 	it("undoes one commit when Undo is pressed twice", async () => {
-		let undos = 0;
-		const undo = renderUndoable(() => {
-			undos += 1;
-			return deferred<never>().promise;
-		});
+		host.holdNextReply("undo_commit");
+		const undo = renderUndoable();
 		await waitFor(() => expect(undo).toBeEnabled());
 
 		await fireEvent.click(undo);
+		await waitFor(() => expect(host.count("undo_commit")).toBe(1));
 		await fireEvent.click(undo);
 
-		expect(undos).toBe(1);
+		expect(host.count("undo_commit")).toBe(1);
 	});
 
 	it("undoes again once the first undo settles", async () => {
-		let undos = 0;
-		const undo = renderUndoable(() => {
-			undos += 1;
-			return Promise.reject({ code: "git_error", message: "not yet" });
-		});
+		host.refusesNext("undo_commit", { code: "git_error", message: "not yet" });
+		const undo = renderUndoable();
 		await waitFor(() => expect(undo).toBeEnabled());
 		await fireEvent.click(undo);
 		await waitFor(() =>
@@ -1155,11 +1017,12 @@ describe("Toolbar undo", () => {
 
 		await fireEvent.click(undo);
 
-		await waitFor(() => expect(undos).toBe(2));
+		await waitFor(() => expect(host.count("undo_commit")).toBe(2));
 	});
 
 	it("keeps Undo live in another repository while one undoes", async () => {
-		const undo = renderUndoable(() => deferred<never>().promise);
+		host.holdNextReply("undo_commit");
+		const undo = renderUndoable();
 		await waitFor(() => expect(undo).toBeEnabled());
 		await fireEvent.click(undo);
 
@@ -1169,13 +1032,13 @@ describe("Toolbar undo", () => {
 	});
 
 	it("records an undo under the repository it ran in", async () => {
-		const reply = deferred<unknown>();
-		const undo = renderUndoable(() => reply.promise);
+		const running = host.holdNextReply("undo_commit");
+		const undo = renderUndoable();
 		await waitFor(() => expect(undo).toBeEnabled());
 		await fireEvent.click(undo);
 		await view.rerender({ repoPath: "/other/repo" });
 
-		reply.resolve({
+		running.release({
 			head_oid: "parent",
 			undone_oid: "undone",
 		});
@@ -1191,9 +1054,11 @@ describe("Toolbar undo", () => {
 	});
 
 	it("tells the user why the undo failed", async () => {
-		const undo = renderUndoable(() =>
-			Promise.reject({ code: "git_error", message: "HEAD has no parent" }),
-		);
+		host.refusesNext("undo_commit", {
+			code: "git_error",
+			message: "HEAD has no parent",
+		});
+		const undo = renderUndoable();
 		await waitFor(() => expect(undo).toBeEnabled());
 
 		await fireEvent.click(undo);
@@ -1208,107 +1073,12 @@ describe("Toolbar undo", () => {
 });
 
 describe("Toolbar undo and redo shortcuts", () => {
-	const mockInvoke = vi.mocked(safeInvoke);
+	let shown: LinearHistory;
 
-	/** A branch's linear history, oldest first, with HEAD on one commit. It answers
-	 *  the toolbar's undo and redo commands as the backend does, refusals included,
-	 *  and like the backend it announces a finished undo or redo as a completed
-	 *  repository change before replying. `hold()` keeps the next undo or redo
-	 *  running until the returned release is called. */
 	function linearHistory(...commits: string[]) {
-		const repoChanged: ((event: { payload: unknown }) => void)[] = [];
-		let held: Promise<void> | null = null;
-		const history = {
-			head: commits.length - 1,
-			refused: [] as string[],
-			/** Redraws the graph the toolbar reads HEAD from. */
-			repaint: (_tip: string) => {},
-			get tip() {
-				return commits[history.head];
-			},
-			hold() {
-				let release!: () => void;
-				held = new Promise<void>((done) => {
-					release = done;
-				});
-				return release;
-			},
-		};
-
-		function announce() {
-			const payload = {
-				repo: "/test/repo",
-				paths: [],
-				command_completed: true,
-			};
-			for (const callback of repoChanged) callback({ payload });
-			history.repaint(history.tip);
-		}
-
-		async function undoCommit(expectedHeadOid: string) {
-			if (expectedHeadOid !== history.tip) {
-				history.refused.push(`undo from ${history.tip}`);
-				throw new Error("HEAD moved");
-			}
-			if (history.head === 0) {
-				history.refused.push("undo of a root commit");
-				throw new Error("Cannot undo the root commit");
-			}
-			const undone = history.tip;
-			history.head -= 1;
-			announce();
-			return { head_oid: history.tip, undone_oid: undone };
-		}
-
-		async function redoCommit(undoneOid: string, expectedHeadOid: string) {
-			if (expectedHeadOid !== history.tip) {
-				history.refused.push(`redo from ${history.tip}`);
-				throw new Error("HEAD moved");
-			}
-			history.head = commits.indexOf(undoneOid);
-			announce();
-			return null;
-		}
-
-		async function afterHold<T>(step: () => Promise<T>) {
-			const wait = held;
-			held = null;
-			if (wait) await wait;
-			return step();
-		}
-
-		vi.mocked(listen).mockImplementation(async (name, callback) => {
-			if (name === "repo-changed") {
-				repoChanged.push(callback as (event: { payload: unknown }) => void);
-			}
-			return () => {};
-		});
-		mockInvoke.mockImplementation((cmd, args?: unknown) => {
-			switch (cmd) {
-				case "check_undo_available":
-					return Promise.resolve(history.head > 0);
-				case "head_oid":
-					return Promise.resolve(history.tip);
-				case "undo_commit": {
-					const { expectedHeadOid } = args as { expectedHeadOid: string };
-					return afterHold(() => undoCommit(expectedHeadOid));
-				}
-				case "redo_commit": {
-					const { undoneOid, expectedHeadOid } = args as {
-						undoneOid: string;
-						expectedHeadOid: string;
-					};
-					return afterHold(() => redoCommit(undoneOid, expectedHeadOid));
-				}
-				default:
-					return Promise.resolve(null);
-			}
-		});
-		shown = history;
-		return history;
+		shown = new LinearHistory(host, commits);
+		return shown;
 	}
-
-	let shown: ReturnType<typeof linearHistory>;
 
 	function renderToolbar() {
 		const view = render(Toolbar, {
@@ -1553,12 +1323,7 @@ describe("Toolbar undo and redo shortcuts", () => {
 });
 
 describe("Toolbar branch creation", () => {
-	const mockInvoke = vi.mocked(safeInvoke);
-
-	async function createBranch(name: string, answer: Promise<unknown>) {
-		mockInvoke.mockImplementation((cmd) =>
-			cmd === "create_branch" ? answer : Promise.resolve(false),
-		);
+	async function createBranch(name: string) {
 		render(Toolbar, {
 			props: {
 				repoPath: "/test/repo",
@@ -1577,7 +1342,7 @@ describe("Toolbar branch creation", () => {
 	}
 
 	it("toasts the checkout of the new branch", async () => {
-		await createBranch("feature", Promise.resolve(undefined));
+		await createBranch("feature");
 
 		await waitFor(() =>
 			expect(toasted()).toContainEqual({
@@ -1589,10 +1354,12 @@ describe("Toolbar branch creation", () => {
 
 	// TRUNK-277: a refused creation writes nothing, so a success toast would be a lie.
 	it("shows the conflict message when uncommitted changes conflict", async () => {
-		await createBranch(
-			"feature",
-			Promise.reject({ code: "dirty_workdir", message: "conflict" }),
-		);
+		host.refuses("create_branch", {
+			code: "dirty_workdir",
+			message: "conflict",
+		});
+
+		await createBranch("feature");
 
 		await waitFor(() =>
 			expect(toasted()).toContainEqual({
@@ -1605,10 +1372,9 @@ describe("Toolbar branch creation", () => {
 	it("names the branch that already holds the name", async () => {
 		const message =
 			"A branch named 'feat' already exists, so 'feat/x' cannot be created";
-		await createBranch(
-			"feat/x",
-			Promise.reject({ code: "branch_exists", message }),
-		);
+		host.refuses("create_branch", { code: "branch_exists", message });
+
+		await createBranch("feat/x");
 
 		await waitFor(() =>
 			expect(toasted()).toContainEqual({ message: message, kind: "error" }),
@@ -1617,7 +1383,6 @@ describe("Toolbar branch creation", () => {
 });
 
 describe("Toolbar undo of a branch delete", () => {
-	const mockInvoke = vi.mocked(safeInvoke);
 	const TOPIC: DeletedBranch = {
 		deletion: 7,
 		name: "topic",
@@ -1629,21 +1394,14 @@ describe("Toolbar undo of a branch delete", () => {
 	function backend({
 		commitUndoable = true,
 		head = "head-commit" as string | null,
-		restore = (): Promise<unknown> => Promise.resolve(null),
-		redoDelete = (): Promise<unknown> => Promise.resolve(DELETED_AGAIN),
 	} = {}) {
-		mockInvoke.mockImplementation((cmd) => {
-			if (cmd === "check_undo_available")
-				return Promise.resolve(commitUndoable);
-			if (cmd === "head_oid") return Promise.resolve(head);
-			if (cmd === "restore_branch") return restore();
-			if (cmd === "redo_branch_delete") return redoDelete();
-			if (cmd === "undo_commit")
-				return Promise.resolve({
-					head_oid: "parent",
-					undone_oid: "head-commit",
-				});
-			return Promise.resolve(null);
+		host.seedResponse("check_undo_available", commitUndoable);
+		host.seedResponse("head_oid", head);
+		host.accepts("restore_branch");
+		host.seedResponse("redo_branch_delete", DELETED_AGAIN);
+		host.seedResponse("undo_commit", {
+			head_oid: "parent",
+			undone_oid: "head-commit",
 		});
 	}
 
@@ -1661,18 +1419,14 @@ describe("Toolbar undo of a branch delete", () => {
 		return { undo, redo: screen.getByRole("button", { name: "Redo" }) };
 	}
 
-	async function undoThenRedo(redoDelete: () => Promise<unknown>) {
+	async function undoThenRedo() {
 		recordDeletion("/test/repo", TOPIC);
-		backend({ redoDelete });
+		backend();
 		const { undo, redo } = await renderToolbar();
 		await fireEvent.click(undo);
 		await waitFor(() => expect(redo).toBeEnabled());
 		await fireEvent.click(redo);
 		return { undo, redo };
-	}
-
-	function calls(command: CommandName) {
-		return mockInvoke.mock.calls.filter(([cmd]) => cmd === command);
 	}
 
 	function tooltipOn(button: HTMLElement): string | null {
@@ -1699,13 +1453,10 @@ describe("Toolbar undo of a branch delete", () => {
 				kind: "success",
 			}),
 		);
-		expect(calls("restore_branch")).toEqual([
-			[
-				"restore_branch",
-				{ path: "/test/repo", deletion: 7, seenHeadOid: "head-commit" },
-			],
+		expect(host.sent("restore_branch")).toEqual([
+			{ path: "/test/repo", deletion: 7, seenHeadOid: "head-commit" },
 		]);
-		expect(calls("undo_commit")).toEqual([]);
+		expect(host.sent("undo_commit")).toEqual([]);
 	});
 
 	it("takes back a commit made since the delete first", async () => {
@@ -1715,8 +1466,8 @@ describe("Toolbar undo of a branch delete", () => {
 
 		await fireEvent.click(undo);
 
-		await waitFor(() => expect(calls("undo_commit")).toHaveLength(1));
-		expect(calls("restore_branch")).toEqual([]);
+		await waitFor(() => expect(host.sent("undo_commit")).toHaveLength(1));
+		expect(host.sent("restore_branch")).toEqual([]);
 	});
 
 	it("takes back a commit that landed after the toolbar last looked", async () => {
@@ -1727,8 +1478,8 @@ describe("Toolbar undo of a branch delete", () => {
 
 		await fireEvent.click(undo);
 
-		await waitFor(() => expect(calls("undo_commit")).toHaveLength(1));
-		expect(calls("restore_branch")).toEqual([]);
+		await waitFor(() => expect(host.sent("undo_commit")).toHaveLength(1));
+		expect(host.sent("restore_branch")).toEqual([]);
 	});
 
 	it("puts the branch back once what moved HEAD since cannot be undone", async () => {
@@ -1738,7 +1489,7 @@ describe("Toolbar undo of a branch delete", () => {
 
 		await fireEvent.click(undo);
 
-		await waitFor(() => expect(calls("restore_branch")).toHaveLength(1));
+		await waitFor(() => expect(host.sent("restore_branch")).toHaveLength(1));
 	});
 
 	it("puts back a branch deleted while HEAD had no commit, and offers to delete it again", async () => {
@@ -1749,11 +1500,8 @@ describe("Toolbar undo of a branch delete", () => {
 		await fireEvent.click(undo);
 
 		await waitFor(() => expect(redo).toBeEnabled());
-		expect(calls("restore_branch")).toEqual([
-			[
-				"restore_branch",
-				{ path: "/test/repo", deletion: 7, seenHeadOid: null },
-			],
+		expect(host.sent("restore_branch")).toEqual([
+			{ path: "/test/repo", deletion: 7, seenHeadOid: null },
 		]);
 	});
 
@@ -1776,22 +1524,22 @@ describe("Toolbar undo of a branch delete", () => {
 	});
 
 	it("puts the branch back once when Undo is pressed twice", async () => {
-		const reply = deferred<unknown>();
 		recordDeletion("/test/repo", TOPIC);
-		backend({ restore: () => reply.promise });
+		backend();
+		const restore = host.holdNextReply("restore_branch");
 		const { undo } = await renderToolbar();
 
 		await fireEvent.click(undo);
 		await fireEvent.click(undo);
-		reply.resolve(null);
+		restore.release(null);
 
 		await waitFor(() => expect(undo).toBeEnabled());
-		expect(calls("restore_branch")).toHaveLength(1);
-		expect(calls("undo_commit")).toEqual([]);
+		expect(host.sent("restore_branch")).toHaveLength(1);
+		expect(host.sent("undo_commit")).toEqual([]);
 	});
 
 	it("deletes the branch again on Redo", async () => {
-		await undoThenRedo(() => Promise.resolve(DELETED_AGAIN));
+		await undoThenRedo();
 
 		await waitFor(() =>
 			expect(toasted()).toContainEqual({
@@ -1799,16 +1547,13 @@ describe("Toolbar undo of a branch delete", () => {
 				kind: "success",
 			}),
 		);
-		expect(calls("redo_branch_delete")).toEqual([
-			[
-				"redo_branch_delete",
-				{ path: "/test/repo", branchName: "topic", expectedTip: TOPIC.tip },
-			],
+		expect(host.sent("redo_branch_delete")).toEqual([
+			{ path: "/test/repo", branchName: "topic", expectedTip: TOPIC.tip },
 		]);
 	});
 
 	it("offers the delete Redo made to Undo", async () => {
-		await undoThenRedo(() => Promise.resolve(DELETED_AGAIN));
+		await undoThenRedo();
 
 		await waitFor(() =>
 			expect(lastDeletion("/test/repo")).toEqual(DELETED_AGAIN),
@@ -1819,9 +1564,8 @@ describe("Toolbar undo of a branch delete", () => {
 		const message =
 			"HEAD has moved since Undo was pressed, so nothing was undone";
 		recordDeletion("/test/repo", TOPIC);
-		backend({
-			restore: () => Promise.reject({ code: "undo_stale", message }),
-		});
+		backend();
+		host.refuses("restore_branch", { code: "undo_stale", message });
 		const { undo } = await renderToolbar();
 
 		await fireEvent.click(undo);
@@ -1834,9 +1578,10 @@ describe("Toolbar undo of a branch delete", () => {
 
 	it("keeps the delete for another try when the restore fails otherwise", async () => {
 		recordDeletion("/test/repo", TOPIC);
-		backend({
-			restore: () =>
-				Promise.reject({ code: "git_locked", message: "config is locked" }),
+		backend();
+		host.refuses("restore_branch", {
+			code: "git_locked",
+			message: "config is locked",
 		});
 		const { undo } = await renderToolbar();
 
@@ -1851,13 +1596,14 @@ describe("Toolbar undo of a branch delete", () => {
 		expect(lastDeletion("/test/repo")).toEqual(TOPIC);
 	});
 
-	it.each([
+	it.each<[string, TrunkError["code"]]>([
 		["a branch made since has taken its name", "branch_exists"],
 		["the repository no longer has its commit", "restore_missing"],
 	])("drops a delete once %s", async (_, code) => {
 		const message = `refused with ${code}`;
 		recordDeletion("/test/repo", TOPIC);
-		backend({ restore: () => Promise.reject({ code, message }) });
+		backend();
+		host.refuses("restore_branch", { code, message });
 		const { undo } = await renderToolbar();
 
 		await fireEvent.click(undo);
@@ -1868,7 +1614,7 @@ describe("Toolbar undo of a branch delete", () => {
 		expect(lastDeletion("/test/repo")).toBeNull();
 	});
 
-	it.each([
+	it.each<[string, TrunkError["code"]]>([
 		["the branch is already gone", "redo_missing"],
 		["the branch has moved since the undo", "redo_stale"],
 		["the branch is checked out here", "cannot_delete_head"],
@@ -1876,7 +1622,9 @@ describe("Toolbar undo of a branch delete", () => {
 	])("drops a redo once %s", async (_, code) => {
 		const message = `refused with ${code}`;
 
-		await undoThenRedo(() => Promise.reject({ code, message }));
+		host.refusesNext("redo_branch_delete", { code, message });
+
+		await undoThenRedo();
 
 		await waitFor(() =>
 			expect(toasted()).toContainEqual({ message, kind: "error" }),
@@ -1886,10 +1634,9 @@ describe("Toolbar undo of a branch delete", () => {
 
 	it("keeps a redo the backend could not finish for another try", async () => {
 		const message = "config is locked";
+		host.refusesNext("redo_branch_delete", { code: "git_locked", message });
 
-		const { redo } = await undoThenRedo(() =>
-			Promise.reject({ code: "git_locked", message }),
-		);
+		const { redo } = await undoThenRedo();
 
 		await waitFor(() =>
 			expect(toasted()).toContainEqual({ message, kind: "error" }),

@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { setImmediate } from "node:timers/promises";
 import {
 	act,
 	fireEvent,
@@ -7,17 +7,8 @@ import {
 	waitFor,
 	within,
 } from "@testing-library/svelte";
-import {
-	beforeEach,
-	describe,
-	expect,
-	it,
-	type MockedFunction,
-	onTestFinished,
-	vi,
-} from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
-import type { BackendCall } from "../__tests__/helpers/backend-call.js";
 import {
 	conflictRegion as conflict,
 	gitMergedRegion,
@@ -25,28 +16,14 @@ import {
 	mergedRegion as merged,
 } from "../__tests__/helpers/factories.js";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub.js";
-import { nativeMenus } from "../__tests__/helpers/native-menu-fake.js";
 import { drawPageIn, isChosen } from "../__tests__/helpers/page-fonts.js";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import type { MergeRegion, MergeSides } from "../lib/command-replies.js";
 import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
+import type { TrunkError } from "../lib/invoke.js";
 import { createMergePicks } from "../lib/merge-picks.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import MergeEditor from "./MergeEditor.svelte";
-
-// Shared Tauri mocks (event, store, dialog, path, menu, etc.)
-import "../__tests__/helpers/tauri-mock";
-
-// Re-declare invoke mock locally so vi.mocked() works with hoisting
-vi.mock("@tauri-apps/api/core", () => ({
-	invoke: vi.fn().mockResolvedValue(undefined),
-}));
-
-const { copyPath } = vi.hoisted(() => ({ copyPath: vi.fn() }));
-vi.mock("../lib/clipboard.js", () => ({ copyText: copyPath }));
-
-const mockInvoke = vi.mocked<BackendCall>(invoke);
-
-type Dialog = typeof import("@tauri-apps/plugin-dialog");
 
 function sidesOf(...regions: MergeRegion[]): MergeSides {
 	return {
@@ -61,12 +38,12 @@ function sidesOf(...regions: MergeRegion[]): MergeSides {
 const MERGE_SIDES = makeMergeSides();
 
 describe("MergeEditor", () => {
+	let host: RepositoryReadHost;
+
 	beforeEach(() => {
-		mockInvoke.mockReset();
-		mockInvoke.mockImplementation((cmd) => {
-			if (cmd === "get_merge_sides") return Promise.resolve(MERGE_SIDES);
-			return Promise.resolve(undefined);
-		});
+		host = RepositoryReadHost.untilTestEnds();
+		host.accepts("save_merge_result");
+		host.seedResponse("get_merge_sides", MERGE_SIDES);
 	});
 
 	it("steps between conflicts with brackets only while reading the active merge", async () => {
@@ -75,7 +52,7 @@ describe("MergeEditor", () => {
 			merged("middle"),
 			conflict(["c"], ["d"]),
 		);
-		mockInvoke.mockResolvedValue(sides);
+		host.seedResponse("get_merge_sides", sides);
 		const props = {
 			repoPath: "/repo",
 			filePath: "src/f",
@@ -118,10 +95,10 @@ describe("MergeEditor", () => {
 
 	it("keeps the draft when toggling shared view settings and wraps the merge base", async () => {
 		const prefs = DiffPreferences.defaults();
-		mockInvoke.mockImplementation(async (cmd) => {
-			if (cmd === "get_merge_sides") return { ...MERGE_SIDES, base_oid: "old" };
-			if (cmd === "get_merge_base")
-				return { scope: "conflict", text: "base text" };
+		host.seedResponse("get_merge_sides", { ...MERGE_SIDES, base_oid: "old" });
+		host.seedResponse("get_merge_base", {
+			scope: "conflict",
+			text: "base text",
 		});
 		render(MergeEditor, {
 			props: {
@@ -232,18 +209,11 @@ describe("MergeEditor", () => {
 	});
 
 	it("shows the new file and accepts edits while its output syntax is pending", async () => {
-		const highlighting = Promise.withResolvers<unknown>();
-		mockInvoke.mockImplementation(async (command, args) => {
-			if (command === "get_merge_sides")
-				return sidesOf(
-					merged(
-						args && "filePath" in args && args.filePath === "a.ts"
-							? "first file"
-							: "next file",
-					),
-				);
-			if (command === "highlight_merge_output") return highlighting.promise;
-		});
+		host.answers("get_merge_sides", ({ filePath }) =>
+			sidesOf(merged(filePath === "a.ts" ? "first file" : "next file")),
+		);
+		const highlighting = Promise.withResolvers<null>();
+		host.answers("highlight_merge_output", () => highlighting.promise);
 		const view = render(MergeEditor, {
 			props: {
 				repoPath: "/repo",
@@ -264,7 +234,10 @@ describe("MergeEditor", () => {
 		highlighting.resolve(null);
 	});
 
-	it("copies the conflicted file's relative and absolute path from the filename menu", async () => {
+	it.each([
+		["Copy Relative Path", "src/theme.ts"],
+		["Copy Absolute Path", "/repo/src/theme.ts"],
+	])("copies the conflicted file's path with %s", async (entry, copied) => {
 		render(MergeEditor, {
 			props: {
 				repoPath: "/repo",
@@ -277,26 +250,38 @@ describe("MergeEditor", () => {
 			name: "Path actions for src/theme.ts",
 		});
 		await fireEvent.contextMenu(path);
-		await waitFor(() => expect(nativeMenus.openedCount).toBe(1));
-		expect(nativeMenus.labels()).toEqual([
-			"Copy Relative Path",
-			"Copy Absolute Path",
-		]);
-		for (const [text, copied] of [
-			["Copy Relative Path", "src/theme.ts"],
-			["Copy Absolute Path", "/repo/src/theme.ts"],
-		]) {
-			nativeMenus.press(text);
-			expect(copyPath).toHaveBeenCalledWith(copied);
-		}
+		await waitFor(() =>
+			expect(host.contextMenu.items().map(({ label }) => label)).toEqual([
+				"Copy Relative Path",
+				"Copy Absolute Path",
+			]),
+		);
+
+		host.contextMenu.choose(entry);
+
+		await waitFor(() => expect(host.clipboard.text).toBe(copied));
+	});
+
+	it("opens the filename menu under the filename from the keyboard", async () => {
+		render(MergeEditor, {
+			props: {
+				repoPath: "/repo",
+				filePath: "src/theme.ts",
+				onclose: vi.fn(),
+				onresolved: vi.fn(),
+			},
+		});
+		const path = await screen.findByRole("button", {
+			name: "Path actions for src/theme.ts",
+		});
 		vi.spyOn(path, "getBoundingClientRect").mockReturnValue(
 			new DOMRect(120, 60, 80, 20),
 		);
 		await fireEvent.click(path, { detail: 0 });
 		await waitFor(() =>
-			expect(nativeMenus.openedAt).toEqual(
-				expect.objectContaining({ x: 120, y: 80 }),
-			),
+			expect(host.contextMenu.openedAt).toEqual({
+				Logical: { x: 120, y: 80 },
+			}),
 		);
 	});
 
@@ -304,19 +289,18 @@ describe("MergeEditor", () => {
 		const first = ["one", "two", "three", "four", "five", "six"];
 		const middle = ["a", "b", "c", "d", "e", "f", "g", "h", "i"];
 		const choice = "\tnew value  ";
-		mockInvoke.mockImplementation(async (cmd) =>
-			cmd === "get_merge_sides"
-				? sidesOf(
-						gitMergedRegion({
-							ours: first,
-							theirs: first.slice(2),
-							merged: first,
-						}),
-						conflict([choice], ["incoming"]),
-						merged(...middle),
-						conflict(["last ours"], ["last theirs"]),
-					)
-				: undefined,
+		host.seedResponse(
+			"get_merge_sides",
+			sidesOf(
+				gitMergedRegion({
+					ours: first,
+					theirs: first.slice(2),
+					merged: first,
+				}),
+				conflict([choice], ["incoming"]),
+				merged(...middle),
+				conflict(["last ours"], ["last theirs"]),
+			),
 		);
 		render(MergeEditor, {
 			props: {
@@ -407,7 +391,7 @@ describe("MergeEditor", () => {
 			},
 			theirs_spans: { 1: spans },
 		};
-		mockInvoke.mockResolvedValue(sides);
+		host.seedResponse("get_merge_sides", sides);
 		render(MergeEditor, {
 			props: {
 				repoPath: "/repo",
@@ -443,9 +427,8 @@ describe("MergeEditor", () => {
 
 	it("leaves Command-Return to the merge base reader", async () => {
 		const sides = { ...MERGE_SIDES, base_oid: "base-blob" };
-		mockInvoke.mockImplementation(async (cmd) =>
-			cmd === "get_merge_sides" ? sides : { scope: "file", text: "old line" },
-		);
+		host.seedResponse("get_merge_sides", sides);
+		host.seedResponse("get_merge_base", { scope: "file", text: "old line" });
 		render(MergeEditor, {
 			props: {
 				repoPath: "/repo",
@@ -471,16 +454,13 @@ describe("MergeEditor", () => {
 			metaKey: true,
 		});
 
-		expect(mockInvoke.mock.calls.map(([command]) => command)).not.toContain(
-			"save_merge_result",
-		);
+		expect(host.commands).not.toContain("save_merge_result");
 	});
 
 	it("reads the selected base on request and keeps the draft when the reader closes", async () => {
 		const sides = { ...MERGE_SIDES, base_oid: "base-blob" };
-		mockInvoke.mockImplementation(async (cmd) =>
-			cmd === "get_merge_sides" ? sides : { scope: "file", text: "old line" },
-		);
+		host.seedResponse("get_merge_sides", sides);
+		host.seedResponse("get_merge_base", { scope: "file", text: "old line" });
 		render(MergeEditor, {
 			props: {
 				repoPath: "/repo",
@@ -491,9 +471,7 @@ describe("MergeEditor", () => {
 		});
 		const output = await screen.findByRole("textbox", { name: "Merge output" });
 		await fireEvent.input(output, { target: { value: "my draft" } });
-		expect(mockInvoke.mock.calls.map(([command]) => command)).not.toContain(
-			"get_merge_base",
-		);
+		expect(host.commands).not.toContain("get_merge_base");
 		await fireEvent.click(
 			screen.getByRole("button", { name: "Show merge base for conflict 1" }),
 		);
@@ -505,26 +483,15 @@ describe("MergeEditor", () => {
 			within(reader).getByRole("button", { name: "Close" }),
 		);
 		expect(output).toHaveValue("my draft");
-		expect(mockInvoke.mock.calls.map(([command]) => command)).not.toContain(
-			"save_merge_result",
-		);
+		expect(host.commands).not.toContain("save_merge_result");
 	});
 
 	it("discards a base reply after the editor moves to another file", async () => {
-		const pendingBase = Promise.withResolvers<unknown>();
-		mockInvoke.mockImplementation((cmd, args) =>
-			cmd === "get_merge_sides"
-				? Promise.resolve({
-						...MERGE_SIDES,
-						base_oid:
-							args && "filePath" in args && args.filePath === "first"
-								? "blob"
-								: null,
-					})
-				: cmd === "get_merge_base"
-					? pendingBase.promise
-					: Promise.resolve(null),
-		);
+		host.answers("get_merge_sides", ({ filePath }) => ({
+			...MERGE_SIDES,
+			base_oid: filePath === "first" ? "blob" : null,
+		}));
+		const pendingBase = host.holdNextReply("get_merge_base");
 		const props = {
 			repoPath: "/repo",
 			filePath: "first",
@@ -539,8 +506,8 @@ describe("MergeEditor", () => {
 		);
 		await editor.rerender({ ...props, filePath: "second" });
 		await screen.findByRole("textbox", { name: "Merge output" });
-		pendingBase.resolve({ scope: "conflict", text: "stale" });
-		await act(() => pendingBase.promise.then(() => {}));
+		pendingBase.release({ scope: "conflict", text: "stale" });
+		await act(() => setImmediate());
 		expect(screen.queryByRole("dialog")).toBeNull();
 		expect(
 			screen.queryByRole("button", { name: /Show merge base/ }),
@@ -560,8 +527,7 @@ describe("MergeEditor", () => {
 	});
 
 	it("renders loading state initially", () => {
-		// Use a mock that never resolves to keep the loading state
-		mockInvoke.mockImplementation(() => new Promise(() => {}));
+		host.holdNextReply("get_merge_sides");
 		render(MergeEditor, {
 			props: {
 				repoPath: "/test/repo",
@@ -574,14 +540,7 @@ describe("MergeEditor", () => {
 	});
 
 	it("freezes the approved output while staging and unlocks a failed draft", async () => {
-		let reject!: (error: Error) => void;
-		mockInvoke.mockImplementation((cmd) =>
-			cmd === "get_merge_sides"
-				? Promise.resolve(MERGE_SIDES)
-				: new Promise((_resolve, rejected) => {
-						reject = rejected;
-					}),
-		);
+		const save = host.holdNextReply("save_merge_result");
 		render(MergeEditor, {
 			props: {
 				repoPath: "/r",
@@ -607,11 +566,10 @@ describe("MergeEditor", () => {
 		expect(take).toBeDisabled();
 		expect(reset).toBeDisabled();
 		expect(block).toBeDisabled();
-		expect(mockInvoke).toHaveBeenCalledWith(
-			"save_merge_result",
+		expect(host.sent("save_merge_result")).toContainEqual(
 			expect.objectContaining({ content: "first draft" }),
 		);
-		reject(new Error("index changed"));
+		save.reject({ code: "stage_failed", message: "index changed" });
 		await waitFor(() => expect(output).not.toHaveAttribute("readonly"));
 		expect(output).toHaveValue("first draft");
 		expect(take).toBeEnabled();
@@ -619,12 +577,7 @@ describe("MergeEditor", () => {
 	});
 
 	it("shows Save and Mark Resolved as busy under its own label while it stages", async () => {
-		const pending = Promise.withResolvers<void>();
-		mockInvoke.mockImplementation((cmd) =>
-			cmd === "get_merge_sides"
-				? Promise.resolve(MERGE_SIDES)
-				: pending.promise,
-		);
+		const pending = host.holdNextReply("save_merge_result");
 		render(MergeEditor, {
 			props: {
 				repoPath: "/r",
@@ -645,34 +598,14 @@ describe("MergeEditor", () => {
 		const save = screen.getByRole("button", { name: "Save and Mark Resolved" });
 		expect(save).toHaveAttribute("aria-busy", "true");
 		expect(save).toBeEnabled();
-		pending.resolve();
+		pending.release(null);
 	});
 
 	it("reopens and stages the edited draft after the working write succeeded alone", async () => {
-		let firstSave = true;
-		mockInvoke.mockImplementation((cmd, args) => {
-			if (cmd === "get_merge_sides") {
-				if (!args || !("filePath" in args) || args.filePath !== "a")
-					return Promise.resolve(sidesOf(merged("other")));
-				return Promise.resolve(
-					firstSave
-						? MERGE_SIDES
-						: {
-								...sidesOf(merged("first draft")),
-								revision: "after-write",
-							},
-				);
-			}
-			if (cmd === "save_merge_result" && firstSave) {
-				firstSave = false;
-				return Promise.reject({
-					code: "stage_failed",
-					message: "Retry",
-					working_revision: "after-write",
-				});
-			}
-			return Promise.resolve(undefined);
-		});
+		host.answers("get_merge_sides", ({ filePath }) =>
+			filePath === "a" ? MERGE_SIDES : sidesOf(merged("other")),
+		);
+		const firstSave = host.holdNextReply("save_merge_result");
 		const view = render(MergeEditor, {
 			props: {
 				repoPath: "/r",
@@ -692,6 +625,16 @@ describe("MergeEditor", () => {
 		const originalEditor = output() as HTMLTextAreaElement;
 		originalEditor.setSelectionRange(1, 4, "backward");
 		await fireEvent.click(save());
+		host.answers("get_merge_sides", ({ filePath }) =>
+			filePath === "a"
+				? { ...sidesOf(merged("first draft")), revision: "after-write" }
+				: sidesOf(merged("other")),
+		);
+		firstSave.reject({
+			code: "stage_failed",
+			message: "Retry",
+			working_revision: "after-write",
+		});
 		await waitFor(() => expect(output()).not.toHaveAttribute("readonly"));
 		expect(output()).toBe(originalEditor);
 		expect([
@@ -707,7 +650,7 @@ describe("MergeEditor", () => {
 		await waitFor(() => expect(output()).toHaveValue("edited retry"));
 		await fireEvent.click(save());
 
-		expect(mockInvoke).toHaveBeenCalledWith("save_merge_result", {
+		expect(host.sent("save_merge_result")).toContainEqual({
 			path: "/r",
 			filePath: "a",
 			expectedRevision: "after-write",
@@ -802,13 +745,11 @@ describe("MergeEditor", () => {
 	});
 
 	it("names each side's revision in a lane chip", async () => {
-		mockInvoke.mockImplementation((cmd) =>
-			Promise.resolve(
-				cmd === "get_merge_sides"
-					? { ...MERGE_SIDES, current_label: "main", incoming_label: "feature" }
-					: undefined,
-			),
-		);
+		host.seedResponse("get_merge_sides", {
+			...MERGE_SIDES,
+			current_label: "main",
+			incoming_label: "feature",
+		});
 		render(MergeEditor, {
 			props: {
 				repoPath: "/test/repo",
@@ -863,20 +804,18 @@ describe("MergeEditor", () => {
 
 	describe("when git merged a line only the incoming side changed", () => {
 		beforeEach(() => {
-			mockInvoke.mockImplementation((cmd) => {
-				if (cmd !== "get_merge_sides") return Promise.resolve(undefined);
-				return Promise.resolve(
-					sidesOf(
-						gitMergedRegion({
-							ours: ["a", "b", "c", "d"],
-							theirs: ["a", "theirs b", "c", "d"],
-							merged: ["a", "theirs b", "c", "d"],
-						}),
-						conflict(["ours e"], ["theirs e"]),
-						merged(""),
-					),
-				);
-			});
+			host.seedResponse(
+				"get_merge_sides",
+				sidesOf(
+					gitMergedRegion({
+						ours: ["a", "b", "c", "d"],
+						theirs: ["a", "theirs b", "c", "d"],
+						merged: ["a", "theirs b", "c", "d"],
+					}),
+					conflict(["ours e"], ["theirs e"]),
+					merged(""),
+				),
+			);
 		});
 
 		it("outputs the line as git merged it and leaves one conflict to resolve", async () => {
@@ -934,19 +873,17 @@ describe("MergeEditor", () => {
 		};
 
 		beforeEach(() => {
-			mockInvoke.mockImplementation((cmd) => {
-				if (cmd !== "get_merge_sides") return Promise.resolve(undefined);
-				return Promise.resolve(
-					sidesOf(
-						merged("first"),
-						conflict(
-							["ours one", "ours two", "ours three"],
-							["theirs one", "theirs two", "theirs three"],
-						),
-						merged("last", ""),
+			host.seedResponse(
+				"get_merge_sides",
+				sidesOf(
+					merged("first"),
+					conflict(
+						["ours one", "ours two", "ours three"],
+						["theirs one", "theirs two", "theirs three"],
 					),
-				);
-			});
+					merged("last", ""),
+				),
+			);
 		});
 
 		async function output(): Promise<HTMLTextAreaElement> {
@@ -1056,16 +993,15 @@ describe("MergeEditor", () => {
 			await view.rerender({ filePath: "other" });
 			await screen.findByLabelText("Path actions for other");
 
-			const reread = Promise.withResolvers<MergeSides>();
-			mockInvoke.mockImplementation(async (command) =>
-				command === "get_merge_sides" ? reread.promise : undefined,
-			);
-			await view.rerender({ filePath: props.filePath });
-			expect(screen.getByLabelText("Path actions for other")).toBeVisible();
-			reread.resolve({
+			const changed: MergeSides = {
 				...sidesOf(merged("new context"), conflict(["ours"], ["theirs"])),
 				revision: "new",
-			});
+			};
+			const reread = host.holdNextReply("get_merge_sides");
+			await view.rerender({ filePath: props.filePath });
+			expect(screen.getByLabelText("Path actions for other")).toBeVisible();
+			host.seedResponse("get_merge_sides", changed);
+			reread.release(changed);
 			const draft = await screen.findByRole("textbox", {
 				name: "Previous merge draft",
 			});
@@ -1073,7 +1009,7 @@ describe("MergeEditor", () => {
 			expect(draft).toHaveAttribute("readonly");
 			expect(screen.queryByRole("button", { name: /Save/ })).toBeNull();
 			await fireEvent.click(screen.getByRole("button", { name: "Copy draft" }));
-			expect(copyPath).toHaveBeenCalledWith("my unsaved draft", "merge draft");
+			await waitFor(() => expect(host.clipboard.text).toBe("my unsaved draft"));
 
 			await view.rerender({ filePath: "other" });
 			await screen.findByLabelText("Path actions for other");
@@ -1092,14 +1028,10 @@ describe("MergeEditor", () => {
 		});
 
 		it("lets another file edit while the first save is pending and routes the late refusal to its own file", async () => {
-			const pending = Promise.withResolvers<void>();
-			mockInvoke.mockImplementation(async (cmd, args) => {
-				if (cmd === "save_merge_result") return pending.promise;
-				if (cmd === "get_merge_sides")
-					return args && "filePath" in args && args.filePath === "b"
-						? sidesOf(merged("second"))
-						: MERGE_SIDES;
-			});
+			const pending = host.holdNextReply("save_merge_result");
+			host.answers("get_merge_sides", ({ filePath }) =>
+				filePath === "b" ? sidesOf(merged("second")) : MERGE_SIDES,
+			);
 			const view = render(MergeEditor, { props });
 			await output();
 			await fireEvent.click(
@@ -1133,19 +1065,17 @@ describe("MergeEditor", () => {
 		});
 
 		it("copies the original line endings when recovery cannot cross volumes", async () => {
-			mockInvoke.mockImplementation(async (cmd) => {
-				if (cmd === "get_merge_sides")
-					return sidesOf(
-						merged("first\r"),
-						conflict(["ours"], ["theirs"]),
-						merged("last"),
-					);
-				if (cmd === "save_merge_result")
-					throw {
-						code: "merge_recovery_volume",
-						message:
-							"The working file and Git directory are on different volumes.",
-					};
+			host.seedResponse(
+				"get_merge_sides",
+				sidesOf(
+					merged("first\r"),
+					conflict(["ours"], ["theirs"]),
+					merged("last"),
+				),
+			);
+			host.refuses("save_merge_result", {
+				code: "merge_recovery_volume",
+				message: "The working file and Git directory are on different volumes.",
 			});
 			const view = render(MergeEditor, { props });
 			await output();
@@ -1162,18 +1092,14 @@ describe("MergeEditor", () => {
 			expect(await screen.findByText(/are on different volumes/)).toBeVisible();
 			await fireEvent.click(screen.getByRole("button", { name: "Copy draft" }));
 
-			expect(copyPath).toHaveBeenCalledWith(
-				"first\r\nours\nlast",
-				"merge draft",
+			await waitFor(() =>
+				expect(host.clipboard.text).toBe("first\r\nours\nlast"),
 			);
 		});
 
 		it("opens the draft for recovery immediately when Git refuses a stale save", async () => {
-			const commit = Promise.withResolvers<void>();
-			mockInvoke.mockImplementation(async (cmd) => {
-				if (cmd === "get_merge_sides") return MERGE_SIDES;
-				if (cmd === "save_merge_result") return commit.promise;
-			});
+			const save = host.holdNextReply("save_merge_result");
+			host.seedResponse("get_merge_sides", MERGE_SIDES);
 			render(MergeEditor, { props });
 			await output();
 			await fireEvent.click(
@@ -1184,7 +1110,7 @@ describe("MergeEditor", () => {
 				screen.getByRole("button", { name: "Save and Mark Resolved" }),
 			);
 
-			commit.reject({
+			save.reject({
 				code: "conflict_changed",
 				message: "The revision changed",
 			});
@@ -1203,20 +1129,14 @@ describe("MergeEditor", () => {
 			await waitFor(async () =>
 				expect((await output()).value).not.toContain("theirs two"),
 			);
-			mockInvoke.mockImplementation((cmd) =>
-				Promise.resolve(
-					cmd === "get_merge_sides"
-						? {
-								...sidesOf(
-									merged("changed first"),
-									conflict(["ours one"], ["theirs one", "theirs two"]),
-									merged("last", ""),
-								),
-								revision: "changed snapshot",
-							}
-						: undefined,
+			host.seedResponse("get_merge_sides", {
+				...sidesOf(
+					merged("changed first"),
+					conflict(["ours one"], ["theirs one", "theirs two"]),
+					merged("last", ""),
 				),
-			);
+				revision: "changed snapshot",
+			});
 
 			await view.rerender({ filePath: "src/main.ts" });
 
@@ -1256,8 +1176,7 @@ describe("MergeEditor", () => {
 				screen.getByRole("button", { name: "Save and Mark Resolved" }),
 			);
 			await waitFor(() =>
-				expect(mockInvoke).toHaveBeenCalledWith(
-					"save_merge_result",
+				expect(host.sent("save_merge_result")).toContainEqual(
 					expect.anything(),
 				),
 			);
@@ -1342,7 +1261,7 @@ describe("MergeEditor", () => {
 			await fireEvent.click(header("Current (Ours)"));
 			await fireEvent.click(save());
 
-			expect(mockInvoke).toHaveBeenCalledWith("save_merge_result", {
+			expect(host.sent("save_merge_result")).toContainEqual({
 				path: "/test/repo",
 				filePath: "src/main.ts",
 				expectedRevision: "snapshot",
@@ -1499,8 +1418,7 @@ describe("MergeEditor", () => {
 
 			await fireEvent.keyDown(window, { key: "Enter", metaKey: true });
 
-			expect(mockInvoke).toHaveBeenCalledWith(
-				"save_merge_result",
+			expect(host.sent("save_merge_result")).toContainEqual(
 				expect.objectContaining({
 					content: "first\ntheirs one\ntheirs two\ntheirs three\nlast\n",
 				}),
@@ -1513,10 +1431,7 @@ describe("MergeEditor", () => {
 
 			await fireEvent.keyDown(window, { key: "Enter", metaKey: true });
 
-			expect(mockInvoke).not.toHaveBeenCalledWith(
-				"save_merge_result",
-				expect.anything(),
-			);
+			expect(host.commands).not.toContain("save_merge_result");
 		});
 
 		it("saves with Command-Return typed in the Output", async () => {
@@ -1526,10 +1441,7 @@ describe("MergeEditor", () => {
 
 			await fireEvent.keyDown(result, { key: "Enter", metaKey: true });
 
-			expect(mockInvoke).toHaveBeenCalledWith(
-				"save_merge_result",
-				expect.anything(),
-			);
+			expect(host.sent("save_merge_result")).toContainEqual(expect.anything());
 		});
 
 		it("saves with Control-Return off macOS", async () => {
@@ -1545,10 +1457,7 @@ describe("MergeEditor", () => {
 
 			await fireEvent.keyDown(window, { key: "Enter", ctrlKey: true });
 
-			expect(mockInvoke).toHaveBeenCalledWith(
-				"save_merge_result",
-				expect.anything(),
-			);
+			expect(host.sent("save_merge_result")).toContainEqual(expect.anything());
 		});
 
 		it("leaves Command-Return to a field outside the editor", async () => {
@@ -1562,10 +1471,7 @@ describe("MergeEditor", () => {
 
 			await fireEvent.keyDown(field, { key: "Enter", metaKey: true });
 
-			expect(mockInvoke).not.toHaveBeenCalledWith(
-				"save_merge_result",
-				expect.anything(),
-			);
+			expect(host.commands).not.toContain("save_merge_result");
 		});
 
 		it("saves once for a held Command-Return", async () => {
@@ -1579,10 +1485,7 @@ describe("MergeEditor", () => {
 				repeat: true,
 			});
 
-			expect(mockInvoke).not.toHaveBeenCalledWith(
-				"save_merge_result",
-				expect.anything(),
-			);
+			expect(host.commands).not.toContain("save_merge_result");
 		});
 
 		it.each([
@@ -1668,58 +1571,55 @@ describe("MergeEditor", () => {
 		describe("when the output was typed", () => {
 			const typed = "first\nmine\nlast\n";
 
-			let ask: MockedFunction<Dialog["ask"]>;
-
-			beforeEach(async () => {
-				ask = vi.mocked((await import("@tauri-apps/plugin-dialog")).ask);
-				ask.mockReset();
-			});
-
 			async function typeOutput(): Promise<HTMLTextAreaElement> {
 				const result = await output();
 				await fireEvent.input(result, { target: { value: typed } });
 				return result;
 			}
 
-			it.each([true, false])(
-				"stages an intentionally empty conflict only on confirmation (%s)",
-				async (confirmed) => {
-					ask.mockResolvedValue(confirmed);
-					render(MergeEditor, { props });
-					const result = await output();
-					const text = `${result.value}// unrelated comment`;
-					await fireEvent.input(result, { target: { value: text } });
+			async function saveEmptyConflict(): Promise<string> {
+				render(MergeEditor, { props });
+				const result = await output();
+				const text = `${result.value}// unrelated comment`;
+				await fireEvent.input(result, { target: { value: text } });
+				expect(screen.getByText("1 block to review")).toBeInTheDocument();
 
-					expect(screen.getByText("1 block to review")).toBeInTheDocument();
-					await fireEvent.click(
-						screen.getByRole("button", { name: "Review and Save…" }),
-					);
+				await fireEvent.click(
+					screen.getByRole("button", { name: "Review and Save…" }),
+				);
+				await waitFor(() => expect(host.dialog.questions).toHaveLength(1));
 
-					await waitFor(() => expect(ask).toHaveBeenCalled());
-					const staged = mockInvoke.mock.calls.filter(
-						([command]) => command === "save_merge_result",
-					);
-					expect(staged).toEqual(
-						confirmed
-							? [
-									[
-										"save_merge_result",
-										{
-											path: props.repoPath,
-											filePath: props.filePath,
-											expectedRevision: "snapshot",
-											content: text,
-										},
-									],
-								]
-							: [],
-					);
-					expect(result.value).toBe(text);
-				},
-			);
+				return text;
+			}
+
+			it("stages an intentionally empty conflict the user confirms", async () => {
+				host.dialog.confirms();
+
+				const text = await saveEmptyConflict();
+
+				await waitFor(() =>
+					expect(host.sent("save_merge_result")).toEqual([
+						{
+							path: props.repoPath,
+							filePath: props.filePath,
+							expectedRevision: "snapshot",
+							content: text,
+						},
+					]),
+				);
+			});
+
+			it("stages nothing when the user declines an empty conflict", async () => {
+				host.dialog.dismisses();
+
+				const text = await saveEmptyConflict();
+
+				expect((await output()).value).toBe(text);
+				expect(host.sent("save_merge_result")).toEqual([]);
+			});
 
 			it("replaces the typed output with a take the user confirms", async () => {
-				ask.mockResolvedValue(true);
+				host.dialog.confirms();
 				render(MergeEditor, { props });
 				const result = await typeOutput();
 
@@ -1733,19 +1633,19 @@ describe("MergeEditor", () => {
 			});
 
 			it("keeps the typed output when the user declines a take", async () => {
-				ask.mockResolvedValue(false);
+				host.dialog.dismisses();
 				render(MergeEditor, { props });
 				const result = await typeOutput();
 
 				await fireEvent.click(line("theirs two"));
 
-				await waitFor(() => expect(ask).toHaveBeenCalled());
+				await waitFor(() => expect(host.dialog.questions).toHaveLength(1));
 				expect(result.value).toBe(typed);
 				expect(line("theirs two")).toHaveAttribute("aria-pressed", "false");
 			});
 
 			it("keeps the typed output when the user declines a reset", async () => {
-				ask.mockResolvedValue(false);
+				host.dialog.dismisses();
 				render(MergeEditor, { props });
 				const result = await typeOutput();
 
@@ -1753,7 +1653,7 @@ describe("MergeEditor", () => {
 					screen.getByRole("button", { name: "Reset merge selections" }),
 				);
 
-				await waitFor(() => expect(ask).toHaveBeenCalled());
+				await waitFor(() => expect(host.dialog.questions).toHaveLength(1));
 				expect(result.value).toBe(typed);
 			});
 
@@ -1763,23 +1663,21 @@ describe("MergeEditor", () => {
 
 				await fireEvent.click(header("Incoming (Theirs)"));
 
-				expect(ask).not.toHaveBeenCalled();
+				expect(host.dialog.questions).toEqual([]);
 			});
 		});
 	});
 
 	describe("when the file ends its lines with CRLF", () => {
 		beforeEach(() => {
-			mockInvoke.mockImplementation((cmd) => {
-				if (cmd !== "get_merge_sides") return Promise.resolve(undefined);
-				return Promise.resolve(
-					sidesOf(
-						merged("first\r"),
-						conflict(["ours\r"], ["theirs\r"]),
-						merged("last\r", ""),
-					),
-				);
-			});
+			host.seedResponse(
+				"get_merge_sides",
+				sidesOf(
+					merged("first\r"),
+					conflict(["ours\r"], ["theirs\r"]),
+					merged("last\r", ""),
+				),
+			);
 		});
 
 		it("saves typed output with the file's own line endings", async () => {
@@ -1805,7 +1703,7 @@ describe("MergeEditor", () => {
 				screen.getByRole("button", { name: "Save and Mark Resolved" }),
 			);
 
-			expect(mockInvoke).toHaveBeenCalledWith("save_merge_result", {
+			expect(host.sent("save_merge_result")).toContainEqual({
 				path: "/test/repo",
 				filePath: "src/main.ts",
 				expectedRevision: "snapshot",
@@ -1827,9 +1725,7 @@ describe("MergeEditor", () => {
 		}
 
 		beforeEach(() => {
-			mockInvoke.mockImplementation((cmd) =>
-				Promise.resolve(cmd === "get_merge_sides" ? sides() : undefined),
-			);
+			host.seedResponse("get_merge_sides", sides());
 		});
 
 		// The editor ignores the scroll events its own scrolling raises until the
@@ -1927,15 +1823,11 @@ describe("MergeEditor", () => {
 			};
 		}
 
-		function failLoad(code: string, message: string) {
-			mockInvoke.mockImplementation((cmd) =>
-				cmd === "get_merge_sides"
-					? Promise.reject({ code, message })
-					: Promise.resolve(undefined),
-			);
+		function failLoad(code: TrunkError["code"], message: string) {
+			host.refuses("get_merge_sides", { code, message });
 		}
 
-		it.each(["missing_file", "unclosed_conflict"])(
+		it.each<TrunkError["code"]>(["missing_file", "unclosed_conflict"])(
 			"keeps the draft available through a %s error and retry",
 			async (code) => {
 				const picks = createMergePicks();
@@ -1948,7 +1840,7 @@ describe("MergeEditor", () => {
 				expect(
 					await screen.findByRole("textbox", { name: "Previous merge draft" }),
 				).toHaveValue("my unsaved output");
-				mockInvoke.mockResolvedValue(MERGE_SIDES);
+				host.seedResponse("get_merge_sides", MERGE_SIDES);
 				await fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 				expect(
 					await screen.findByRole("textbox", { name: "Merge output" }),
@@ -1957,7 +1849,7 @@ describe("MergeEditor", () => {
 		);
 
 		it("disables side choices when the working file has no conflict blocks", async () => {
-			mockInvoke.mockResolvedValue(sidesOf(merged("already resolved")));
+			host.seedResponse("get_merge_sides", sidesOf(merged("already resolved")));
 			render(MergeEditor, { props: props() });
 			expect(
 				await screen.findByRole("button", { name: "Take All Incoming" }),
@@ -1987,7 +1879,7 @@ describe("MergeEditor", () => {
 			expect(onclose).not.toHaveBeenCalled();
 		});
 
-		it.each([
+		it.each<[TrunkError["code"], string]>([
 			[
 				"binary_conflict",
 				"logo.png is binary, so resolve it outside the merge editor.",
@@ -2027,11 +1919,7 @@ describe("MergeEditor", () => {
 				props: { ...props(), filePath: "src/main.ts" },
 			});
 			const retry = await screen.findByRole("button", { name: "Retry" });
-			mockInvoke.mockImplementation((cmd) =>
-				cmd === "get_merge_sides"
-					? Promise.resolve(MERGE_SIDES)
-					: Promise.resolve(undefined),
-			);
+			host.seedResponse("get_merge_sides", MERGE_SIDES);
 
 			await fireEvent.click(retry);
 
@@ -2051,10 +1939,10 @@ describe("MergeEditor", () => {
 		};
 
 		beforeEach(() => {
-			mockInvoke.mockImplementation((cmd) => {
-				if (cmd !== "get_merge_sides") return Promise.resolve(undefined);
-				return Promise.resolve(sidesOf(merged("a"), conflict([], ["B"])));
-			});
+			host.seedResponse(
+				"get_merge_sides",
+				sidesOf(merged("a"), conflict([], ["B"])),
+			);
 		});
 
 		it("resolves the conflict to the deletion when that side is taken", async () => {
@@ -2092,13 +1980,11 @@ describe("MergeEditor", () => {
 	describe("when the file changes before its sides arrive", () => {
 		it("keeps the displayed conflict intact until the selected file is ready", async () => {
 			const clock = new FakeScheduler();
+			host.seedResponse("highlight_merge_output", {});
 			const next = Promise.withResolvers<MergeSides>();
-			mockInvoke.mockImplementation(async (cmd, args) => {
-				if (cmd === "get_merge_sides")
-					return args && "filePath" in args && args.filePath === "new.ts"
-						? next.promise
-						: sidesOf(merged("first file"));
-			});
+			host.answers("get_merge_sides", ({ filePath }) =>
+				filePath === "new.ts" ? next.promise : sidesOf(merged("first file")),
+			);
 			const view = render(MergeEditor, {
 				context: new Map([[SCHEDULER, clock]]),
 				props: {
@@ -2127,7 +2013,7 @@ describe("MergeEditor", () => {
 			expect(screen.getAllByText("first file")).toHaveLength(2);
 			await waitFor(() => expect(clock.pending).toBe(1));
 			clock.flush();
-			expect(mockInvoke).toHaveBeenLastCalledWith("highlight_merge_output", {
+			expect(host.sent("highlight_merge_output")).toContainEqual({
 				filePath: "old.ts",
 				text: "draft for old.ts",
 			});
@@ -2140,13 +2026,11 @@ describe("MergeEditor", () => {
 		});
 
 		it("keeps the refusal visible until the next conflict opens", async () => {
-			const next = Promise.withResolvers<MergeSides>();
-			mockInvoke.mockImplementation(async (cmd, args) => {
-				if (cmd !== "get_merge_sides") return;
-				if (args && "filePath" in args && args.filePath === "binary.png")
-					throw { code: "binary_conflict", message: "binary.png is binary" };
-				return next.promise;
+			host.refusesNext("get_merge_sides", {
+				code: "binary_conflict",
+				message: "binary.png is binary",
 			});
+			const next = host.holdNextReply("get_merge_sides");
 			const view = render(MergeEditor, {
 				props: {
 					repoPath: "/repo",
@@ -2160,17 +2044,16 @@ describe("MergeEditor", () => {
 			expect(refusal).toBeVisible();
 			expect(screen.queryByText("Loading merge editor...")).toBeNull();
 
-			next.resolve(sidesOf(merged("second file")));
+			next.release(sidesOf(merged("second file")));
 			expect(await screen.findByDisplayValue("second file")).toBeVisible();
 			expect(refusal).not.toBeInTheDocument();
 		});
 
 		it("pans both source panes and restores the offset for each file", async () => {
 			const longLine = "x".repeat(300);
-			mockInvoke.mockImplementation(async (cmd, args) => {
-				if (cmd === "get_merge_sides" && args && "filePath" in args)
-					return sidesOf(merged("short", longLine + args.filePath));
-			});
+			host.answers("get_merge_sides", ({ filePath }) =>
+				sidesOf(merged("short", `${longLine}${filePath}`)),
+			);
 			const view = render(MergeEditor, {
 				props: {
 					repoPath: "/repo",
@@ -2203,12 +2086,8 @@ describe("MergeEditor", () => {
 		});
 
 		it("ignores the earlier file's refusal", async () => {
-			const refusals = new Map<string, (error: unknown) => void>();
-			mockInvoke.mockImplementation((cmd, args) => {
-				if (cmd !== "get_merge_sides") return Promise.resolve(undefined);
-				const { filePath } = args as { filePath: string };
-				return new Promise((_, reject) => refusals.set(filePath, reject));
-			});
+			const old = host.holdNextReply("get_merge_sides");
+			const newer = host.holdNextReply("get_merge_sides");
 			const onclose = vi.fn();
 			const view = render(MergeEditor, {
 				props: {
@@ -2220,20 +2099,16 @@ describe("MergeEditor", () => {
 			});
 			await view.rerender({ filePath: "new.ts" });
 
-			refusals.get("old.ts")?.({ code: "not_conflicted", message: "resolved" });
-			refusals.get("new.ts")?.({ code: "git_error", message: "index locked" });
+			old.reject({ code: "not_conflicted", message: "resolved" });
+			newer.reject({ code: "git_error", message: "index locked" });
 
 			expect(await screen.findByText("index locked")).toBeInTheDocument();
 			expect(onclose).not.toHaveBeenCalled();
 		});
 
 		it("shows the newer file's sides", async () => {
-			const replies = new Map<string, (sides: MergeSides) => void>();
-			mockInvoke.mockImplementation((cmd, args) => {
-				if (cmd !== "get_merge_sides") return Promise.resolve(undefined);
-				const { filePath } = args as { filePath: string };
-				return new Promise((resolve) => replies.set(filePath, resolve));
-			});
+			const old = host.holdNextReply("get_merge_sides");
+			const newer = host.holdNextReply("get_merge_sides");
 			const view = render(MergeEditor, {
 				props: {
 					repoPath: "/test/repo",
@@ -2244,8 +2119,8 @@ describe("MergeEditor", () => {
 			});
 			await view.rerender({ filePath: "new.ts" });
 
-			replies.get("new.ts")?.(makeMergeSides("new file"));
-			replies.get("old.ts")?.(makeMergeSides("old file"));
+			newer.release(makeMergeSides("new file"));
+			old.release(makeMergeSides("old file"));
 
 			expect(
 				await screen.findByRole("button", { name: /new file/ }),

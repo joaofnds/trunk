@@ -1,36 +1,30 @@
+import { setImmediate } from "node:timers/promises";
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
-import { mockedBackend } from "../__tests__/helpers/backend-call.js";
+import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { FakeIntersectionObserver } from "../__tests__/helpers/fake-intersection-observer.js";
 import { createFakeReviewComments } from "../__tests__/helpers/fake-review-comments.svelte.js";
+import { aMarkup } from "../__tests__/helpers/markup.js";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { reviewPanelProps } from "../__tests__/helpers/review-props.js";
 import ReviewVisibilityHost from "../__tests__/helpers/review-visibility-host.svelte";
 import { aSessionCommit } from "../__tests__/helpers/session-commit-fixture.js";
 import { aReply, aThread } from "../__tests__/helpers/thread-fixture.js";
 import { BAR_HEIGHT } from "../lib/chrome-heights.js";
 import type { Review, Thread } from "../lib/command-replies.js";
-import { safeInvoke } from "../lib/invoke.js";
+import type { TrunkError } from "../lib/invoke.js";
 import { ALL_THREADS, THREAD_PRESETS } from "../lib/review-filter.js";
 import { ReviewVisibility } from "../lib/review-visibility.svelte.js";
-import { showToast } from "../lib/toast.svelte.js";
+import { _resetToasts, dismissToast, toasts } from "../lib/toast.svelte.js";
 import type { ThreadFilter } from "../lib/types.js";
 import ReviewPanel from "./ReviewPanel.svelte";
 
-import "../__tests__/helpers/tauri-mock";
-import { aMarkup } from "../__tests__/helpers/markup.js";
-
-vi.mock("../lib/invoke.js", async () => {
-	const actual =
-		await vi.importActual<typeof import("../lib/invoke.js")>(
-			"../lib/invoke.js",
-		);
-	return { ...actual, safeInvoke: vi.fn() };
-});
-
-vi.mock("../lib/toast.svelte.js", () => ({ showToast: vi.fn() }));
-
 const COMMIT = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+const STORE_BUSY: TrunkError = { code: "store", message: "store is busy" };
+const STORE_READ_ONLY: TrunkError = {
+	code: "store",
+	message: "store is read-only",
+};
 const SETTLED = THREAD_PRESETS[2].filter;
 
 const review: Review = {
@@ -140,7 +134,7 @@ async function mount(threads: Thread[], showing: Showing = {}) {
 }
 
 async function settle() {
-	await Promise.resolve();
+	await setImmediate();
 	await tick();
 }
 
@@ -171,9 +165,7 @@ async function reportOutOfView(...elements: HTMLElement[]) {
 }
 
 function markedIds(): string[] {
-	return mockedBackend(safeInvoke)
-		.mock.calls.filter(([command]) => command === "mark_replies_seen")
-		.flatMap(([, args]) => (args as { ids: string[] }).ids);
+	return host.sent("mark_replies_seen").flatMap(({ ids }) => ids as string[]);
 }
 
 function markerOn(id: string): HTMLElement | null {
@@ -184,12 +176,24 @@ function headerCount(): string | null {
 	return screen.queryByText(/unread thread/)?.textContent ?? null;
 }
 
+/** The messages of the failures on screen. */
+function failuresShown(): string[] {
+	return toasts.items
+		.filter(({ kind }) => kind === "error")
+		.map(({ message }) => message);
+}
+
+function dismissToasts() {
+	for (const { id } of toasts.items) dismissToast(id);
+}
+
+let host: RepositoryReadHost;
+
 beforeEach(() => {
-	vi.clearAllMocks();
+	_resetToasts();
 	reviewComments.reset();
-	mockedBackend(safeInvoke).mockImplementation((command) =>
-		Promise.resolve(command === "resolve_threads" ? [] : undefined),
-	);
+	host = RepositoryReadHost.untilTestEnds();
+	host.accepts("mark_replies_seen");
 });
 
 describe("ReviewPanel", () => {
@@ -261,13 +265,9 @@ describe("ReviewPanel", () => {
 
 			await reportInView(cardOf("c1"), replyOf("c1"));
 
-			expect(mockedBackend(safeInvoke)).toHaveBeenCalledWith(
-				"mark_replies_seen",
-				{
-					path: "/repo",
-					ids: ["c1-answer"],
-				},
-			);
+			expect(host.sent("mark_replies_seen")).toEqual([
+				{ path: "/repo", ids: ["c1-answer"] },
+			]);
 		});
 
 		it("marks nothing while only the card's header is in view", async () => {
@@ -429,15 +429,7 @@ describe("ReviewPanel", () => {
 
 		describe("when the store refuses the mark", () => {
 			beforeEach(() => {
-				let refused = false;
-				mockedBackend(safeInvoke).mockImplementation((command) => {
-					if (command !== "mark_replies_seen" || refused)
-						return Promise.resolve(
-							command === "resolve_threads" ? [] : undefined,
-						);
-					refused = true;
-					return Promise.reject(new Error("store is busy"));
-				});
+				host.refusesNext("mark_replies_seen", STORE_BUSY);
 			});
 
 			it("tells the user why the store refused", async () => {
@@ -445,10 +437,7 @@ describe("ReviewPanel", () => {
 
 				await reportInView(cardOf("c1"), replyOf("c1"));
 
-				expect(vi.mocked(showToast)).toHaveBeenCalledWith(
-					"store is busy",
-					"error",
-				);
+				expect(failuresShown()).toEqual(["store is busy"]);
 			});
 
 			it("asks again once the reply comes back into view", async () => {
@@ -464,42 +453,32 @@ describe("ReviewPanel", () => {
 
 		describe("when the store keeps refusing the mark", () => {
 			beforeEach(() => {
-				mockedBackend(safeInvoke).mockImplementation((command) =>
-					command === "mark_replies_seen"
-						? Promise.reject(new Error("store is read-only"))
-						: Promise.resolve(command === "resolve_threads" ? [] : undefined),
-				);
+				host.refuses("mark_replies_seen", STORE_READ_ONLY);
 			});
 
 			it("tells the user once however often it asks again", async () => {
 				await mount([answered("c1")]);
 				await reportInView(cardOf("c1"), replyOf("c1"));
+				dismissToasts();
 				await reportOutOfView(replyOf("c1"));
 
 				await reportInView(replyOf("c1"));
 
 				expect(markedIds()).toEqual(["c1-answer", "c1-answer"]);
-				expect(vi.mocked(showToast)).toHaveBeenCalledTimes(1);
+				expect(failuresShown()).toEqual([]);
 			});
 
 			it("tells the user again when it refuses after a mark went through", async () => {
-				const answers = [false, true, false];
-				mockedBackend(safeInvoke).mockImplementation((command) => {
-					if (command !== "mark_replies_seen")
-						return Promise.resolve(
-							command === "resolve_threads" ? [] : undefined,
-						);
-					return answers.shift()
-						? Promise.resolve(undefined)
-						: Promise.reject(new Error("store is read-only"));
-				});
 				await mount([answered("c1"), answered("c2"), answered("c3")]);
 				await reportInView(cardOf("c1"), replyOf("c1"));
+				dismissToasts();
+				host.accepts("mark_replies_seen");
 				await reportInView(cardOf("c2"), replyOf("c2"));
+				host.refuses("mark_replies_seen", STORE_READ_ONLY);
 
 				await reportInView(cardOf("c3"), replyOf("c3"));
 
-				expect(vi.mocked(showToast)).toHaveBeenCalledTimes(2);
+				expect(failuresShown()).toEqual(["store is read-only"]);
 			});
 		});
 

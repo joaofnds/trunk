@@ -39,7 +39,7 @@ const SHARING_OFF: SharingState = {
 
 type Answer = (args: Record<string, unknown>) => unknown;
 
-interface HeldReply {
+export interface HeldReply {
 	entered: Promise<Record<string, unknown>>;
 	release(value: unknown): void;
 	reject(error: TrunkError | string): void;
@@ -141,6 +141,13 @@ export class RepositoryReadHost implements HostChannel {
 		});
 	}
 
+	/** Only the next call of `command` fails with `error`. */
+	refusesNext(command: SentCommand, error: TrunkError): void {
+		const queued = this.barriers.get(command) ?? [];
+		queued.push({ matches: () => true, wait: () => Promise.reject(error) });
+		this.barriers.set(command, queued);
+	}
+
 	/** Works out the answer to each call of `command` from now on. */
 	answers(command: SentCommand, answer: Answer): void {
 		this.answerers.set(command, answer);
@@ -151,6 +158,11 @@ export class RepositoryReadHost implements HostChannel {
 		return this.requests.map(({ cmd }) => cmd);
 	}
 
+	/** The events the window sent, oldest first. */
+	get emitted(): readonly string[] {
+		return this.sent("plugin:event|emit").map(({ event }) => String(event));
+	}
+
 	/** What each call of `command` carried, oldest first. */
 	sent(command: SentCommand): readonly Record<string, unknown>[] {
 		return this.requests
@@ -158,6 +170,7 @@ export class RepositoryReadHost implements HostChannel {
 			.map(({ args }) => args);
 	}
 
+	/** Leaves the next call of `command` running until the test settles it. */
 	holdNextReply(
 		command: SentCommand,
 		matches: ReplyBarrier["matches"] = () => true,
@@ -291,6 +304,7 @@ export class RepositoryReadHost implements HostChannel {
 			case "plugin:event|listen":
 				return this.nextListener++;
 			case "plugin:event|unlisten":
+			case "plugin:event|emit":
 				return null;
 			case "get_file_label_style":
 				return this.preferences.get("file_label_style") ?? "filename-first";

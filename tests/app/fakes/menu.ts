@@ -52,6 +52,7 @@ export class FakeMenu implements TauriFake {
 	private readonly resources = new Map<number, OpenMenu>();
 	private nextRid = 1;
 	private showing: readonly MenuItem[] = [];
+	private place: unknown = null;
 	readonly resourceHandles: TauriFake = {
 		plugin: "resources",
 		answer: (command, args) => {
@@ -72,6 +73,11 @@ export class FakeMenu implements TauriFake {
 			label: item.text,
 			enabled: item.enabled,
 		}));
+	}
+
+	/** Where the menu on screen opened, or null for one at the pointer. */
+	get openedAt(): unknown {
+		return this.place;
 	}
 
 	checked(label: string): boolean | undefined {
@@ -110,12 +116,14 @@ export class FakeMenu implements TauriFake {
 		this.resources.clear();
 		this.nextRid = 1;
 		this.showing = [];
+		this.place = null;
 	}
 
 	answer(command: string, args: Record<string, unknown>): unknown {
 		if (command === "new") return this.create(onTheWire(args));
 		if (command === "popup") {
 			this.showing = this.resources.get(Number(args.rid))?.items ?? [];
+			this.place = onTheWire(args).at ?? null;
 			return null;
 		}
 

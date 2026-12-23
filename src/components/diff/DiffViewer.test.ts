@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { type ComponentProps, createRawSnippet, tick } from "svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { BackendCall } from "../../__tests__/helpers/backend-call.js";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeHunkCommands } from "../../__tests__/helpers/fake-hunk-commands.js";
 import {
 	aLineAuthor,
@@ -14,6 +13,7 @@ import {
 } from "../../__tests__/helpers/layout-stub.js";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
+import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { commentingDiff } from "../../__tests__/helpers/review-props.js";
 import {
 	drawTextAt,
@@ -25,21 +25,11 @@ import {
 	type ComposerPlacement,
 	FIXED_ROW_HEIGHTS,
 } from "../../lib/diff-rows.js";
-import type { CommandName } from "../../lib/invoke.js";
 import type { LineAuthor } from "../../lib/line-author.js";
 import { LineCredit } from "../../lib/line-credit.svelte.js";
 import type { DiffSides } from "../../lib/shown-file.js";
 import { ThreadFolds } from "../../lib/thread-folds.svelte.js";
 import DiffViewer from "./DiffViewer.svelte";
-
-// The rendered view fetches its rows through the shared IPC helper; keep the
-// real error guard and answer with an empty diff.
-const safeInvoke = vi.fn<BackendCall>();
-vi.mock("../../lib/invoke.js", async (importActual) => ({
-	...(await importActual<typeof import("../../lib/invoke.js")>()),
-	safeInvoke: (cmd: CommandName, args: Record<string, unknown>) =>
-		safeInvoke(cmd, args),
-}));
 
 const noop = () => {};
 
@@ -129,7 +119,11 @@ const baseProps = {
 	onignorewhitespacechange: noop,
 };
 
-afterEach(() => safeInvoke.mockReset());
+let host: RepositoryReadHost;
+
+beforeEach(() => {
+	host = RepositoryReadHost.untilTestEnds();
+});
 
 // Every view the viewer mounts owns its own scroller. The viewer's wrapper must
 // therefore never be a scroll container itself: `hidden` still lets
@@ -140,7 +134,10 @@ afterEach(() => safeInvoke.mockReset());
 // value with nothing to scroll.
 describe("DiffViewer's wrapper", () => {
 	it("is clipped, never a scroll container, around the rendered markdown view", () => {
-		safeInvoke.mockResolvedValue({ rows: [], whitespaceOnly: false });
+		host.seedResponse("render_markdown_diff", {
+			rows: [],
+			whitespaceOnly: false,
+		});
 		const { container } = render(DiffViewer, {
 			props: {
 				...baseProps,
@@ -158,7 +155,10 @@ describe("DiffViewer's wrapper", () => {
 	});
 
 	it("hands the selected file's old path to the rendered view", () => {
-		safeInvoke.mockResolvedValue({ rows: [], whitespaceOnly: false });
+		host.seedResponse("render_markdown_diff", {
+			rows: [],
+			whitespaceOnly: false,
+		});
 		const renamed: FileDiff = {
 			path: "docs/new.md",
 			old_path: "docs/old.md",
@@ -180,8 +180,7 @@ describe("DiffViewer's wrapper", () => {
 			},
 		});
 
-		expect(safeInvoke).toHaveBeenCalledWith(
-			"render_markdown_diff",
+		expect(host.sent("render_markdown_diff")).toContainEqual(
 			expect.objectContaining({
 				filePath: "docs/new.md",
 				oldPath: "docs/old.md",
@@ -190,7 +189,10 @@ describe("DiffViewer's wrapper", () => {
 	});
 
 	it("waits for the file list before rendering a path it does not describe", () => {
-		safeInvoke.mockResolvedValue({ rows: [], whitespaceOnly: false });
+		host.seedResponse("render_markdown_diff", {
+			rows: [],
+			whitespaceOnly: false,
+		});
 		const stale: FileDiff = {
 			path: "docs/other.md",
 			old_path: null,
@@ -213,10 +215,7 @@ describe("DiffViewer's wrapper", () => {
 			},
 		});
 
-		expect(safeInvoke).not.toHaveBeenCalledWith(
-			"render_markdown_diff",
-			expect.anything(),
-		);
+		expect(host.commands).not.toContain("render_markdown_diff");
 	});
 
 	it("is clipped around the source view too", () => {
@@ -358,7 +357,10 @@ describe("DiffViewer once what it shows is superseded", () => {
 	];
 
 	it.each(held)("says it is loading in place of $what", ({ props }) => {
-		safeInvoke.mockResolvedValue({ rows: [], whitespaceOnly: false });
+		host.seedResponse("render_markdown_diff", {
+			rows: [],
+			whitespaceOnly: false,
+		});
 
 		const { queryByText } = render(DiffViewer, {
 			props: { ...baseProps, ...props, superseded: true },
@@ -762,7 +764,7 @@ describe("DiffViewer's comment composer", () => {
 	});
 
 	it("keeps the original card in the footer for an unmapped rendered range", async () => {
-		safeInvoke.mockResolvedValue({
+		host.seedResponse("render_markdown_diff", {
 			rows: [
 				{
 					kind: "added",

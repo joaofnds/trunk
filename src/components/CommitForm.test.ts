@@ -1,11 +1,13 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import "../__tests__/helpers/tauri-mock";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
-import type { HeadCommitMessage } from "../lib/command-replies.js";
+import {
+	type HeldReply,
+	RepositoryReadHost,
+} from "../__tests__/helpers/repository-read-host.js";
 import { CommitFormSession } from "../lib/commit-form-session.svelte.js";
-import { safeInvoke } from "../lib/invoke.js";
+import type { TrunkError } from "../lib/invoke.js";
 import {
 	AMEND,
 	COMMIT,
@@ -15,18 +17,6 @@ import {
 import { saveStash } from "../lib/stash-actions.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
 import CommitForm from "./CommitForm.svelte";
-
-// Mock safeInvoke at the wrapper layer so tests dispatch by command name.
-vi.mock("../lib/invoke.js", async () => {
-	const actual =
-		await vi.importActual<typeof import("../lib/invoke.js")>(
-			"../lib/invoke.js",
-		);
-	return {
-		...actual,
-		safeInvoke: vi.fn(),
-	};
-});
 
 function submitButton(): HTMLElement {
 	return screen.getByTestId("commit-form-submit");
@@ -46,6 +36,14 @@ function errorsShown(): string[] {
 }
 
 describe("CommitForm", () => {
+	let host: RepositoryReadHost;
+
+	beforeEach(() => {
+		_resetToasts();
+		host = RepositoryReadHost.untilTestEnds();
+		host.accepts("create_commit", "amend_commit", "stash_save");
+	});
+
 	const defaultProps = {
 		repoPath: "/repo",
 		stagedCount: 1,
@@ -123,8 +121,6 @@ describe("CommitForm", () => {
 		});
 
 		it("clears the draft on a successful commit", async () => {
-			vi.mocked(safeInvoke).mockReset();
-			vi.mocked(safeInvoke).mockResolvedValue(undefined);
 			const session = new CommitFormSession();
 			render(CommitForm, { props: { ...defaultProps, session } });
 
@@ -143,15 +139,7 @@ describe("CommitForm", () => {
 	});
 
 	it("clears the committed draft from a form reopened while the commit ran", async () => {
-		let finishCommit: () => void = () => {};
-		vi.mocked(safeInvoke).mockReset();
-		vi.mocked(safeInvoke).mockImplementation((cmd) =>
-			cmd === "create_commit"
-				? new Promise<void>((resolve) => {
-						finishCommit = resolve;
-					})
-				: Promise.resolve(undefined),
-		);
+		const heldCommit = host.holdNextReply("create_commit");
 		const session = new CommitFormSession();
 		const first = render(CommitForm, { props: { ...defaultProps, session } });
 		await fireEvent.input(screen.getByTestId("commit-form-subject"), {
@@ -161,16 +149,11 @@ describe("CommitForm", () => {
 		first.unmount();
 		render(CommitForm, { props: { ...defaultProps, session } });
 
-		finishCommit();
+		heldCommit.release(null);
 
 		await waitFor(() =>
-			expect(screen.getByTestId("commit-form-submit").textContent).toContain(
-				"Commit",
-			),
+			expect(screen.getByTestId("commit-form-subject")).toHaveValue(""),
 		);
-		expect(
-			(screen.getByTestId("commit-form-subject") as HTMLInputElement).value,
-		).toBe("");
 	});
 
 	describe("summary char counter", () => {
@@ -221,17 +204,10 @@ describe("CommitForm", () => {
 
 	describe("mode-switch field handling", () => {
 		beforeEach(() => {
-			_resetToasts();
-			vi.mocked(safeInvoke).mockReset();
-			vi.mocked(safeInvoke).mockImplementation((cmd) => {
-				if (cmd === "get_head_commit_message") {
-					return Promise.resolve({
-						oid: "head-1",
-						subject: "Prev subject",
-						body: "Prev body",
-					});
-				}
-				return Promise.resolve(undefined);
+			host.seedResponse("get_head_commit_message", {
+				oid: "head-1",
+				subject: "Prev subject",
+				body: "Prev body",
 			});
 		});
 
@@ -270,8 +246,7 @@ describe("CommitForm", () => {
 			await fireEvent.click(tab("Amend"));
 
 			await waitFor(() => expect(subjectInput().value).toBe("Prev subject"));
-			expect(vi.mocked(safeInvoke)).toHaveBeenCalledWith(
-				"get_head_commit_message",
+			expect(host.sent("get_head_commit_message")).toContainEqual(
 				expect.anything(),
 			);
 
@@ -407,30 +382,16 @@ describe("CommitForm", () => {
 			await waitFor(() => expect(subjectInput().value).toBe("Prev subject"));
 			await fireEvent.click(screen.getByTestId("commit-form-submit"));
 
-			await waitFor(() =>
-				expect(vi.mocked(safeInvoke)).toHaveBeenCalledWith(
-					"amend_commit",
-					expect.anything(),
-				),
-			);
+			await waitFor(() => expect(subjectInput().value).toBe("wip draft"));
 			expect([session.draftSubject, session.draftBody]).toEqual([
 				"wip draft",
 				"wip body",
 			]);
-			expect(subjectInput().value).toBe("wip draft");
 			expect(bodyTextarea().value).toBe("wip body");
 		});
 
 		it("keeps text typed during an in-flight HEAD fetch over the stale prefill", async () => {
-			let resolveHead: (msg: HeadCommitMessage) => void = () => {};
-			vi.mocked(safeInvoke).mockImplementation((cmd) => {
-				if (cmd === "get_head_commit_message") {
-					return new Promise((resolve) => {
-						resolveHead = resolve;
-					});
-				}
-				return Promise.resolve(undefined);
-			});
+			const heldHead = host.holdNextReply("get_head_commit_message");
 			render(CommitForm, { props: defaultProps });
 
 			await fireEvent.click(tab("Amend"));
@@ -438,7 +399,7 @@ describe("CommitForm", () => {
 				target: { value: "typed fast" },
 			});
 
-			resolveHead({
+			heldHead.release({
 				oid: "head-1",
 				subject: "Prev subject",
 				body: "Prev body",
@@ -459,9 +420,7 @@ describe("CommitForm", () => {
 			await fireEvent.click(tab("Amend"));
 
 			expect(subjectInput().value).toBe("edited subject");
-			const headCalls = vi
-				.mocked(safeInvoke)
-				.mock.calls.filter((c) => c[0] === "get_head_commit_message");
+			const headCalls = host.sent("get_head_commit_message");
 			expect(headCalls).toHaveLength(1);
 		});
 
@@ -531,7 +490,7 @@ describe("CommitForm", () => {
 
 			await waitFor(() => expect(session.draftSubject).toBe(""));
 			expect(subjectInput().value).toBe("");
-			expect(vi.mocked(safeInvoke)).toHaveBeenCalledWith("stash_save", {
+			expect(host.sent("stash_save")).toContainEqual({
 				path: "/repo",
 				message: "wip draft",
 			});
@@ -552,21 +511,14 @@ describe("CommitForm", () => {
 		});
 
 		it("holds the stash while the repository is being stashed from elsewhere", async () => {
-			let finishStash: () => void = () => {};
-			vi.mocked(safeInvoke).mockImplementation((cmd) =>
-				cmd === "stash_save"
-					? new Promise<void>((resolve) => {
-							finishStash = resolve;
-						})
-					: Promise.resolve(undefined),
-			);
+			const stash = host.holdNextReply("stash_save");
 			render(CommitForm, { props: defaultProps });
 			await fireEvent.click(tab("Stash"));
 
 			const elsewhere = saveStash("/repo", "");
 			await tick();
 			const held = submitButton().getAttribute("aria-busy");
-			finishStash();
+			stash.release(null);
 			await elsewhere;
 			await tick();
 
@@ -575,15 +527,7 @@ describe("CommitForm", () => {
 		});
 
 		it("keeps body text typed during an in-flight HEAD fetch over the stale prefill", async () => {
-			let resolveHead: (msg: HeadCommitMessage) => void = () => {};
-			vi.mocked(safeInvoke).mockImplementation((cmd) => {
-				if (cmd === "get_head_commit_message") {
-					return new Promise((resolve) => {
-						resolveHead = resolve;
-					});
-				}
-				return Promise.resolve(undefined);
-			});
+			const heldHead = host.holdNextReply("get_head_commit_message");
 			render(CommitForm, { props: defaultProps });
 
 			await fireEvent.click(tab("Amend"));
@@ -591,7 +535,7 @@ describe("CommitForm", () => {
 				target: { value: "typed body" },
 			});
 
-			resolveHead({
+			heldHead.release({
 				oid: "head-1",
 				subject: "Prev subject",
 				body: "Prev body",
@@ -601,46 +545,30 @@ describe("CommitForm", () => {
 		});
 
 		it("keeps the message typed while the commit ran", async () => {
-			let finishCommit: () => void = () => {};
-			vi.mocked(safeInvoke).mockImplementation((cmd) => {
-				if (cmd === "create_commit") {
-					return new Promise<void>((resolve) => {
-						finishCommit = resolve;
-					});
-				}
-				return Promise.resolve(undefined);
-			});
+			const heldCommit = host.holdNextReply("create_commit");
 			render(CommitForm, { props: defaultProps });
 			await fireEvent.input(subjectInput(), { target: { value: "fix: one" } });
 			await fireEvent.input(bodyTextarea(), { target: { value: "why one" } });
 			await fireEvent.click(screen.getByTestId("commit-form-submit"));
 
 			await fireEvent.input(subjectInput(), { target: { value: "fix: two" } });
-			finishCommit();
+			heldCommit.release(null);
 
-			await waitFor(() =>
-				expect(screen.getByTestId("commit-form-submit")).toHaveTextContent(
-					"Commit",
-				),
-			);
+			await waitFor(() => expect(bodyTextarea().value).toBe(""));
 			expect(subjectInput().value).toBe("fix: two");
-			expect(bodyTextarea().value).toBe("");
 		});
 
 		it("clears the failure once a retried commit succeeds", async () => {
-			let attempts = 0;
-			vi.mocked(safeInvoke).mockImplementation((cmd) => {
-				if (cmd !== "create_commit") return Promise.resolve(undefined);
-				attempts += 1;
-				return attempts === 1
-					? Promise.reject(new Error("hook refused"))
-					: Promise.resolve(undefined);
+			host.refuses("create_commit", {
+				code: "commit_error",
+				message: "hook refused",
 			});
 			render(CommitForm, { props: defaultProps });
 			await fireEvent.input(subjectInput(), { target: { value: "fix: one" } });
 			await fireEvent.click(screen.getByTestId("commit-form-submit"));
 			await waitFor(() => expect(errorsShown()).toHaveLength(1));
 
+			host.accepts("create_commit");
 			await fireEvent.click(screen.getByTestId("commit-form-submit"));
 
 			await waitFor(() => expect(subjectInput().value).toBe(""));
@@ -649,11 +577,9 @@ describe("CommitForm", () => {
 
 		it("preserves the draft when a commit submit fails", async () => {
 			const session = new CommitFormSession();
-			vi.mocked(safeInvoke).mockImplementation((cmd) => {
-				if (cmd === "create_commit") {
-					return Promise.reject(new Error("commit failed"));
-				}
-				return Promise.resolve(undefined);
+			host.refuses("create_commit", {
+				code: "commit_error",
+				message: "commit failed",
 			});
 			render(CommitForm, { props: { ...defaultProps, session } });
 
@@ -663,10 +589,7 @@ describe("CommitForm", () => {
 			await fireEvent.click(screen.getByTestId("commit-form-submit"));
 
 			await waitFor(() =>
-				expect(vi.mocked(safeInvoke)).toHaveBeenCalledWith(
-					"create_commit",
-					expect.anything(),
-				),
+				expect(host.sent("create_commit")).toContainEqual(expect.anything()),
 			);
 			expect([session.draftSubject, session.draftBody]).toEqual([
 				"wip draft",
@@ -679,25 +602,15 @@ describe("CommitForm", () => {
 
 	describe("the summary the uncommitted-changes row labels", () => {
 		const DRAFT = "fix: draft";
-		let amend: Promise<void>;
-		let finishAmend: () => void;
+		let amend: HeldReply;
 
 		beforeEach(() => {
-			amend = new Promise((resolve) => {
-				finishAmend = resolve;
+			host.seedResponse("get_head_commit_message", {
+				oid: "head-1",
+				subject: "Prev subject",
+				body: null,
 			});
-			vi.mocked(safeInvoke).mockReset();
-			vi.mocked(safeInvoke).mockImplementation((cmd) => {
-				if (cmd === "get_head_commit_message") {
-					return Promise.resolve({
-						oid: "head-1",
-						subject: "Prev subject",
-						body: null,
-					});
-				}
-				if (cmd === "amend_commit") return amend;
-				return Promise.resolve(undefined);
-			});
+			amend = host.holdNextReply("amend_commit");
 		});
 
 		function renderForm() {
@@ -807,7 +720,7 @@ describe("CommitForm", () => {
 			await fireEvent.focus(subject);
 			await fireEvent.click(screen.getByTestId("commit-form-submit"));
 
-			finishAmend();
+			amend.release(null);
 			await waitFor(() => expect(selectedMode()).toBe("Commit"));
 
 			expect(focus).toEqual([true]);
@@ -815,34 +728,16 @@ describe("CommitForm", () => {
 	});
 
 	describe("aiming an amend at the commit the user saw", () => {
-		const stale = {
+		const stale: TrunkError = {
 			code: "amend_stale",
 			message:
 				"HEAD is no longer the commit this amend was opened on, so nothing was amended",
 		};
 		let head: { oid: string; subject: string };
-		let refuseNextAmend: boolean;
-		let amends: unknown[];
 
 		beforeEach(() => {
-			_resetToasts();
-			vi.mocked(safeInvoke).mockReset();
 			head = { oid: "head-1", subject: "Prev subject" };
-			refuseNextAmend = false;
-			amends = [];
-			vi.mocked(safeInvoke).mockImplementation((cmd, args) => {
-				if (cmd === "get_head_commit_message") {
-					return Promise.resolve({ ...head, body: null });
-				}
-				if (cmd === "amend_commit") {
-					amends.push(args);
-					if (refuseNextAmend) {
-						refuseNextAmend = false;
-						return Promise.reject(stale);
-					}
-				}
-				return Promise.resolve(undefined);
-			});
+			host.answers("get_head_commit_message", () => ({ ...head, body: null }));
 		});
 
 		function subjectInput(): HTMLInputElement {
@@ -874,7 +769,7 @@ describe("CommitForm", () => {
 			await submit();
 
 			await waitFor(() =>
-				expect(amends).toEqual([
+				expect(host.sent("amend_commit")).toEqual([
 					expect.objectContaining({ expectedHeadOid: "head-1" }),
 				]),
 			);
@@ -888,7 +783,7 @@ describe("CommitForm", () => {
 				await submit();
 
 				await waitFor(() =>
-					expect(amends).toEqual([
+					expect(host.sent("amend_commit")).toEqual([
 						{ path: "/repo", message: null, expectedHeadOid: "head-1" },
 					]),
 				);
@@ -907,7 +802,9 @@ describe("CommitForm", () => {
 				await submit();
 
 				await waitFor(() =>
-					expect(amends).toEqual([expect.objectContaining({ message: null })]),
+					expect(host.sent("amend_commit")).toEqual([
+						expect.objectContaining({ message: null }),
+					]),
 				);
 			});
 
@@ -922,7 +819,7 @@ describe("CommitForm", () => {
 				await submit();
 
 				await waitFor(() =>
-					expect(amends).toEqual([
+					expect(host.sent("amend_commit")).toEqual([
 						expect.objectContaining({
 							message: { subject: "Prev subject", body: "Why it changed." },
 						}),
@@ -948,7 +845,7 @@ describe("CommitForm", () => {
 				await submit();
 
 				await waitFor(() =>
-					expect(amends).toEqual([
+					expect(host.sent("amend_commit")).toEqual([
 						expect.objectContaining({ expectedHeadOid: "head-2" }),
 					]),
 				);
@@ -970,7 +867,7 @@ describe("CommitForm", () => {
 				await submit();
 
 				await waitFor(() =>
-					expect(amends).toEqual([
+					expect(host.sent("amend_commit")).toEqual([
 						expect.objectContaining({
 							message: { subject: "Edited subject", body: null },
 							expectedHeadOid: "head-1",
@@ -980,16 +877,11 @@ describe("CommitForm", () => {
 			});
 
 			it("shows the amend still running", async () => {
-				let finishAmend: () => void = () => {};
-				vi.mocked(safeInvoke).mockImplementation((cmd) => {
-					if (cmd === "get_head_commit_message")
-						return Promise.resolve({ ...head, body: null });
-					if (cmd === "amend_commit")
-						return new Promise<undefined>((resolve) => {
-							finishAmend = () => resolve(undefined);
-						});
-					return Promise.resolve(undefined);
-				});
+				host.answers("get_head_commit_message", () => ({
+					...head,
+					body: null,
+				}));
+				const amend = host.holdNextReply("amend_commit");
 				const session = new CommitFormSession();
 				const first = render(CommitForm, {
 					props: { ...defaultProps, session },
@@ -1008,7 +900,7 @@ describe("CommitForm", () => {
 					"true",
 				);
 				expect(screen.getByTestId("commit-form-submit")).toBeEnabled();
-				finishAmend();
+				amend.release(null);
 				await waitFor(() =>
 					expect(screen.getByTestId("commit-form-submit")).toHaveTextContent(
 						"Commit",
@@ -1027,7 +919,7 @@ describe("CommitForm", () => {
 			await submit();
 
 			await waitFor(() =>
-				expect(amends).toEqual([
+				expect(host.sent("amend_commit")).toEqual([
 					expect.objectContaining({
 						message: null,
 						expectedHeadOid: "head-2",
@@ -1049,7 +941,7 @@ describe("CommitForm", () => {
 			await submit();
 
 			await waitFor(() =>
-				expect(amends).toEqual([
+				expect(host.sent("amend_commit")).toEqual([
 					expect.objectContaining({
 						message: { subject: "fixed subject", body: null },
 						expectedHeadOid: "head-1",
@@ -1066,7 +958,7 @@ describe("CommitForm", () => {
 					target: { value: "fixed subject" },
 				});
 				pullLands();
-				refuseNextAmend = true;
+				host.refusesNext("amend_commit", stale);
 
 				await submit();
 
@@ -1085,7 +977,7 @@ describe("CommitForm", () => {
 					target: { value: "fixed subject" },
 				});
 				pullLands();
-				refuseNextAmend = true;
+				host.refusesNext("amend_commit", stale);
 				await submit();
 				await waitFor(() => expect(errorsShown()).toHaveLength(1));
 				head = { oid: "head-3", subject: "Pulled again" };
@@ -1093,7 +985,7 @@ describe("CommitForm", () => {
 				await submit();
 
 				await waitFor(() =>
-					expect(amends).toEqual([
+					expect(host.sent("amend_commit")).toEqual([
 						expect.objectContaining({ expectedHeadOid: "head-1" }),
 						expect.objectContaining({
 							message: { subject: "fixed subject", body: null },
@@ -1107,7 +999,7 @@ describe("CommitForm", () => {
 				render(CommitForm, { props: defaultProps });
 				await openAmend();
 				pullLands();
-				refuseNextAmend = true;
+				host.refusesNext("amend_commit", stale);
 				await fireEvent.keyDown(subjectInput(), {
 					key: "Enter",
 					metaKey: true,
@@ -1120,14 +1012,14 @@ describe("CommitForm", () => {
 					repeat: true,
 				});
 
-				expect(amends).toHaveLength(1);
+				expect(host.sent("amend_commit")).toHaveLength(1);
 			});
 
 			it("does not amend the new HEAD from the second click of a double click", async () => {
 				render(CommitForm, { props: defaultProps });
 				await openAmend();
 				pullLands();
-				refuseNextAmend = true;
+				host.refusesNext("amend_commit", stale);
 				await submit();
 				await waitFor(() => expect(errorsShown()).toHaveLength(1));
 
@@ -1135,14 +1027,14 @@ describe("CommitForm", () => {
 					detail: 2,
 				});
 
-				expect(amends).toHaveLength(1);
+				expect(host.sent("amend_commit")).toHaveLength(1);
 			});
 
 			it("shows the new HEAD's message in a buffer the user had not edited", async () => {
 				render(CommitForm, { props: defaultProps });
 				await openAmend();
 				pullLands();
-				refuseNextAmend = true;
+				host.refusesNext("amend_commit", stale);
 
 				await submit();
 
@@ -1160,20 +1052,18 @@ describe("CommitForm", () => {
 		const hookOutput = "lint-staged failed:\n  src/a.ts: missing semicolon";
 
 		beforeEach(() => {
-			_resetToasts();
-			vi.mocked(safeInvoke).mockReset();
-			vi.mocked(safeInvoke).mockImplementation((cmd) => {
-				if (cmd === "get_head_commit_message") {
-					return Promise.resolve({
-						oid: "head-1",
-						subject: "Prev subject",
-						body: null,
-					});
-				}
-				if (cmd === "create_commit" || cmd === "amend_commit") {
-					return Promise.reject({ code: "commit_error", message: hookOutput });
-				}
-				return Promise.resolve(undefined);
+			host.seedResponse("get_head_commit_message", {
+				oid: "head-1",
+				subject: "Prev subject",
+				body: null,
+			});
+			host.refuses("create_commit", {
+				code: "commit_error",
+				message: hookOutput,
+			});
+			host.refuses("amend_commit", {
+				code: "commit_error",
+				message: hookOutput,
 			});
 		});
 
@@ -1210,23 +1100,18 @@ describe("CommitForm", () => {
 		const ON_DELTA = "tailnet://delta/home/me/atlas";
 
 		beforeEach(() => {
-			_resetToasts();
-			vi.mocked(safeInvoke).mockReset();
-			vi.mocked(safeInvoke).mockImplementation((cmd) => {
-				if (cmd === "get_head_commit_message") {
-					return Promise.resolve({
-						oid: "head-1",
-						subject: "Prev subject",
-						body: null,
-					});
-				}
-				if (cmd === "create_commit" || cmd === "amend_commit") {
-					return Promise.reject({
-						code: "connection_ended",
-						message: "The connection to delta ended before it answered.",
-					});
-				}
-				return Promise.resolve(undefined);
+			host.seedResponse("get_head_commit_message", {
+				oid: "head-1",
+				subject: "Prev subject",
+				body: null,
+			});
+			host.refuses("create_commit", {
+				code: "connection_ended",
+				message: "The connection to delta ended before it answered.",
+			});
+			host.refuses("amend_commit", {
+				code: "connection_ended",
+				message: "The connection to delta ended before it answered.",
 			});
 		});
 
@@ -1273,14 +1158,10 @@ describe("CommitForm", () => {
 		});
 
 		it("toasts an amend whose commit could not be read first, since it sent nothing", async () => {
-			vi.mocked(safeInvoke).mockImplementation((cmd) =>
-				cmd === "get_head_commit_message"
-					? Promise.reject({
-							code: "connection_ended",
-							message: "The connection to delta ended before it answered.",
-						})
-					: Promise.resolve(undefined),
-			);
+			host.refuses("get_head_commit_message", {
+				code: "connection_ended",
+				message: "The connection to delta ended before it answered.",
+			});
 			const connections = onDelta();
 			await fireEvent.click(screen.getByRole("tab", { name: "Amend" }));
 			await fireEvent.input(subjectInput(), { target: { value: "Reworded" } });
@@ -1293,18 +1174,11 @@ describe("CommitForm", () => {
 				]),
 			);
 			expect(connections.unconfirmedWrite(ON_DELTA)).toBeNull();
-			expect(
-				vi.mocked(safeInvoke).mock.calls.map(([cmd]) => cmd),
-			).not.toContain("amend_commit");
+			expect(host.commands).not.toContain("amend_commit");
 		});
 	});
 
 	describe("submitting with nothing staged", () => {
-		beforeEach(() => {
-			vi.mocked(safeInvoke).mockReset();
-			vi.mocked(safeInvoke).mockResolvedValue(undefined);
-		});
-
 		function submit(): HTMLElement {
 			return screen.getByTestId("commit-form-submit");
 		}
@@ -1322,10 +1196,7 @@ describe("CommitForm", () => {
 			expect(
 				await screen.findByText("Nothing to stash. Stage changes first."),
 			).toBeInTheDocument();
-			expect(vi.mocked(safeInvoke)).not.toHaveBeenCalledWith(
-				"stash_save",
-				expect.anything(),
-			);
+			expect(host.commands).not.toContain("stash_save");
 		});
 
 		it("names the empty staging area in commit mode", async () => {
@@ -1337,10 +1208,7 @@ describe("CommitForm", () => {
 			await fireEvent.click(submit());
 
 			expect(await screen.findByText("No files staged")).toBeInTheDocument();
-			expect(vi.mocked(safeInvoke)).not.toHaveBeenCalledWith(
-				"create_commit",
-				expect.anything(),
-			);
+			expect(host.commands).not.toContain("create_commit");
 		});
 
 		it("drops the warning once a file is staged", async () => {
@@ -1373,19 +1241,12 @@ describe("CommitForm", () => {
 	});
 
 	describe("when Cmd+Enter is pressed in the message", () => {
-		function commits(): unknown[] {
-			return vi
-				.mocked(safeInvoke)
-				.mock.calls.filter(([cmd]) => cmd === "create_commit");
+		function commits(): readonly unknown[] {
+			return host.sent("create_commit");
 		}
 
 		beforeEach(() => {
-			vi.mocked(safeInvoke).mockReset();
-			vi.mocked(safeInvoke).mockImplementation((cmd) =>
-				cmd === "create_commit"
-					? new Promise(() => {})
-					: Promise.resolve(undefined),
-			);
+			host.holdNextReply("create_commit");
 		});
 
 		afterEach(() => {
@@ -1409,7 +1270,7 @@ describe("CommitForm", () => {
 				metaKey: true,
 			});
 
-			expect(vi.mocked(safeInvoke)).toHaveBeenCalledWith("create_commit", {
+			expect(host.sent("create_commit")).toContainEqual({
 				path: "/repo",
 				subject: "ship it",
 				body: null,
