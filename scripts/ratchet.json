@@ -42,7 +42,6 @@
 		"src-tauri/review/src/reviewdb/follow.rs": 1,
 		"src-tauri/review/src/reviewdb/minted.rs": 1,
 		"src-tauri/review/src/reviewdb/pins.rs": 1,
-		"src-tauri/review/src/reviewdb/schema.rs": 3,
 		"src-tauri/review/src/reviewdb/stale.rs": 1,
 		"src-tauri/src/cli/render.rs": 1,
 		"src-tauri/src/cli/review.rs": 2,
