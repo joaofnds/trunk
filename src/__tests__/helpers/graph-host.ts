@@ -1,5 +1,5 @@
-import { fireEvent, screen, waitFor } from "@testing-library/svelte";
-import { expect, onTestFinished } from "vitest";
+import { screen } from "@testing-library/svelte";
+import { onTestFinished } from "vitest";
 import type { GraphCommit } from "../../lib/command-replies.js";
 import { _resetToasts } from "../../lib/toast.svelte.js";
 import { graphOf, TWO_COMMITS } from "./graph-commits.js";
@@ -30,12 +30,6 @@ export class GraphHost extends RepositoryReadHost {
 			"refresh_commit_graph",
 			graphOf(commits, { revision: 2 }),
 		);
-	}
-
-	/** Right-clicks `element` and waits for the menu that opens. */
-	async openMenuOn(element: Element): Promise<void> {
-		await fireEvent.contextMenu(element);
-		await waitFor(() => expect(this.contextMenu.items()).not.toEqual([]));
 	}
 
 	/** Right-clicks the `row`th commit once the graph lists it. */

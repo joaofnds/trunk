@@ -1146,7 +1146,7 @@ other work on the machine was 5.57 at the start and 4.09 at the end. The serial 
 the sequential cost. The shipped code ran the calls in parallel, which is how they
 collided, so its wall-clock time was not measured. Behavior is pinned by the
 `discard_files_*` tests in `src-tauri/tests/test_staging/discarding_files.rs` and the folder discard
-tests in `src/components/StagingPanel.test.ts`.
+tests in `src/components/StagingPanel.discard.test.ts`.
 
 Overlapping writes used to collide. Two overlapping `stage_files` calls with the same 40
 paths returned one `git_locked` in each of five probe runs, while all 40 files ended

@@ -1,3 +1,8 @@
+// The app loads these two when a dialog or a menu first opens. Loading them here
+// leaves the replies as all a test waits for.
+import "@tauri-apps/api/menu";
+import "@tauri-apps/plugin-dialog";
+import { fireEvent } from "@testing-library/svelte";
 import { onTestFinished } from "vitest";
 import { FakeClipboard } from "../../../tests/app/fakes/clipboard.js";
 import { FakeDialog } from "../../../tests/app/fakes/dialog.js";
@@ -22,6 +27,7 @@ import type { TrunkError } from "../../lib/invoke.js";
 import type { RepoChanged } from "../../lib/repo-change-subscription.js";
 import { creditsReply } from "./credits-reply.js";
 import { NO_UPDATES } from "./no-updates.js";
+import { repliesShown } from "./replies-shown.js";
 
 const GRAPH_PAGE = 200;
 
@@ -200,6 +206,23 @@ export class RepositoryReadHost implements HostChannel {
 			release,
 			reject,
 		};
+	}
+
+	/** Right-clicks `element`. */
+	async openMenuOn(element: Element): Promise<void> {
+		await fireEvent.contextMenu(element);
+		await repliesShown();
+	}
+
+	/** Picks `label` in the menu on screen. */
+	async choose(label: string): Promise<void> {
+		this.contextMenu.choose(label);
+		await repliesShown();
+	}
+
+	async chooseOn(element: Element, label: string): Promise<void> {
+		await this.openMenuOn(element);
+		await this.choose(label);
 	}
 
 	async emitRepoChanged(payload: RepoChanged): Promise<void> {
