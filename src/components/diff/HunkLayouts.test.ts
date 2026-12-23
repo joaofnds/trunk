@@ -1,0 +1,171 @@
+import { fireEvent, screen } from "@testing-library/svelte";
+import { describe, expect, it } from "vitest";
+import { gutterOf } from "../../__tests__/helpers/diff-lines.js";
+import {
+	added,
+	changedFile,
+	hunkWith,
+	threadOn,
+} from "../../__tests__/helpers/diff-row-fixture.js";
+import { FakeHunkCommands } from "../../__tests__/helpers/fake-hunk-commands.js";
+import { FakeSelectedLines } from "../../__tests__/helpers/fake-selected-lines.js";
+import { describeInlineThread } from "../../__tests__/helpers/inline-thread-behavior.js";
+import { describeLineCredit } from "../../__tests__/helpers/line-credit-behavior.js";
+import { numberedHunk } from "../../__tests__/helpers/long-diff.js";
+import {
+	COMPOSER_TEXT,
+	composerOn,
+} from "../../__tests__/helpers/open-composer.js";
+import { press } from "../../__tests__/helpers/press-button.js";
+import {
+	HUNK_LAYOUTS,
+	scrollRowsTo,
+	selecting,
+} from "../../__tests__/helpers/shown-hunks.js";
+import { markerColumnOn } from "../../__tests__/helpers/thread-markers.js";
+
+const long = changedFile([numberedHunk(1, 3000)]);
+
+describe.each(HUNK_LAYOUTS)("hunks shown $layout", ({ show }) => {
+	describeInlineThread((thread) => show({ viewComments: [thread] }));
+	describeLineCredit(show);
+
+	it("mounts only the rows near the window of a long hunk", () => {
+		show({ fileDiffs: [long] });
+
+		expect(screen.getAllByText(/^line \d+$/).length).toBeLessThan(200);
+	});
+
+	describe("while review threads are hidden", () => {
+		it("still offers a comment on the whole hunk", () => {
+			show({ reviewFilter: "none" });
+
+			expect(
+				screen.getByRole("button", { name: "Comment Hunk" }),
+			).toBeInTheDocument();
+		});
+
+		it("still offers a comment on the selected lines", () => {
+			show({
+				reviewFilter: "none",
+				selection: new FakeSelectedLines({ lines: [0] }),
+			});
+
+			expect(
+				screen.getByRole("button", { name: "Comment Lines (1)" }),
+			).toBeInTheDocument();
+		});
+	});
+
+	describe("the handle beside a line", () => {
+		it.each([
+			["added one", "Select added line 11"],
+			["removed one", "Select removed line 11"],
+		])("names the line it selects beside %s", (text, name) => {
+			show();
+
+			expect(gutterOf(text)).toHaveAccessibleName(name);
+		});
+
+		it("selects its line after the reader scrolled to it", async () => {
+			const { lines } = numberedHunk(1, 3000);
+			lines[2500] = added("far down", 2501);
+			const selection = new FakeSelectedLines();
+			show({
+				fileDiffs: [changedFile([hunkWith("@@ -1,3000 +1,3000 @@", lines)])],
+				selection,
+			});
+			await scrollRowsTo(2500 * 18);
+
+			await fireEvent.mouseDown(gutterOf("far down"));
+
+			expect(selection.pressed).toEqual([
+				{ path: "src/main.ts", hunkIndex: 0, lineIndex: 2500, lines },
+			]);
+		});
+	});
+
+	describe("the selection's actions", () => {
+		it("comments on the selected lines", async () => {
+			const hunkCommands = new FakeHunkCommands();
+			show({ ...selecting([0, 3]), hunkCommands });
+
+			await press("Comment on 2 lines");
+
+			expect(hunkCommands.asked).toMatchObject([
+				{ command: "comment", part: "lines", place: { path: "src/main.ts" } },
+			]);
+		});
+
+		it("lists the selected lines' history", async () => {
+			const listed: string[] = [];
+			show(selecting([3], { history: () => listed.push("history") }));
+
+			await press("Line history");
+
+			expect(listed).toEqual(["history"]);
+		});
+
+		it("offers no history where the lines have none to list", () => {
+			show(selecting([3], { history: null }));
+
+			expect(screen.queryByRole("button", { name: "Line history" })).toBeNull();
+		});
+
+		it("offers no comment where the selection takes none", () => {
+			show(selecting([3], { commentCount: null, history: () => {} }));
+
+			expect(screen.queryByRole("button", { name: /^Comment on/ })).toBeNull();
+		});
+
+		it("draws nothing where none is placed", () => {
+			show({ selection: new FakeSelectedLines({ lines: [3] }) });
+
+			expect(screen.queryByRole("button", { name: /^Comment on/ })).toBeNull();
+		});
+	});
+
+	describe("the column of thread counts", () => {
+		it("stays on a line no thread hangs on, so the code stays aligned", () => {
+			show({ viewComments: [threadOn("t1", "New", 11)] });
+
+			expect(markerColumnOn("removed one")).toBeInTheDocument();
+		});
+
+		it("stays while threads are hidden and comments withheld", () => {
+			show({
+				viewComments: [threadOn("t1", "New", 11)],
+				takesComments: false,
+				reviewFilter: "none",
+			});
+
+			expect(markerColumnOn("removed one")).toBeInTheDocument();
+		});
+
+		it("stays on a merge, where a whole-file thread can show", () => {
+			show({ isMerge: true });
+
+			expect(markerColumnOn("removed one")).toBeInTheDocument();
+		});
+	});
+
+	describe("the open composer", () => {
+		it("scrolls into view when it opens below the window", async () => {
+			const view = show({ fileDiffs: [long] });
+
+			await view.rerender({ composer: composerOn(2500) });
+
+			expect(screen.getByText(COMPOSER_TEXT)).toBeInTheDocument();
+		});
+
+		it("leaves the reader where they scrolled when it is rebuilt in place", async () => {
+			const view = show({ fileDiffs: [long] });
+			await view.rerender({ composer: composerOn(2500) });
+			await scrollRowsTo(0);
+
+			await view.rerender({ composer: composerOn(2500) });
+
+			expect(screen.queryByText(COMPOSER_TEXT)).toBeNull();
+		});
+	});
+});

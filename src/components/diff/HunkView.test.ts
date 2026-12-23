@@ -1,1023 +1,130 @@
-import { fireEvent, render, screen, within } from "@testing-library/svelte";
-import { createRawSnippet, tick } from "svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FakeHunkCommands } from "../../__tests__/helpers/fake-hunk-commands.js";
-import {
-	aLineAuthor,
-	FakeLineAuthors,
-} from "../../__tests__/helpers/fake-line-authors.js";
+import { screen, within } from "@testing-library/svelte";
+import { describe, expect, it } from "vitest";
+import { lineOf } from "../../__tests__/helpers/diff-lines.js";
+import { threadOn } from "../../__tests__/helpers/diff-row-fixture.js";
 import { FakeSelectedLines } from "../../__tests__/helpers/fake-selected-lines.js";
-import { describeInlineThread } from "../../__tests__/helpers/inline-thread-behavior.js";
-import { restoreLayout, stubLayout } from "../../__tests__/helpers/layout-stub";
 import { measurementsOf } from "../../__tests__/helpers/measurements-of.js";
-import { plainLayout } from "../../__tests__/helpers/plain-layout.js";
-import { commentingLeaf } from "../../__tests__/helpers/review-props.js";
 import {
-	drawTextAt,
-	forgetTextBoxes,
-} from "../../__tests__/helpers/text-layout.js";
-import { aThread } from "../../__tests__/helpers/thread-fixture.js";
+	COMPOSER_TEXT,
+	composerOn,
+} from "../../__tests__/helpers/open-composer.js";
+import { selecting, showInline } from "../../__tests__/helpers/shown-hunks.js";
+import { textsOf } from "../../__tests__/helpers/texts-of.js";
+import { markerOn } from "../../__tests__/helpers/thread-markers.js";
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
-import type { DiffLine, FileDiff } from "../../lib/command-replies.js";
 import { FIXED_ROW_HEIGHTS } from "../../lib/diff-row-heights.js";
-import type { DiffSides } from "../../lib/diff-sides.js";
-import type { LineAuthor } from "../../lib/line-author.js";
-import { LineCredit } from "../../lib/line-credit.svelte.js";
-import { ThreadFolds } from "../../lib/thread-folds.svelte.js";
 import HunkView from "./HunkView.svelte";
 
-// jsdom reports a zero-height viewport, which renders no rows at all through a
-// virtual list. Every case here needs a pane with a real box.
-beforeEach(() => stubLayout({ width: 900, height: 400 }));
-afterEach(restoreLayout);
-
-function contextLines(count: number, from = 1): DiffLine[] {
-	return Array.from({ length: count }, (_, index) => ({
-		origin: "Context" as const,
-		content: `line ${from + index}`,
-		old_lineno: from + index,
-		new_lineno: from + index,
-		spans: [],
-		pairing: { kind: "unknown" },
-	}));
-}
-
-function fileOf(path: string, lines: DiffLine[]): FileDiff {
-	return {
-		path,
-		old_path: null,
-		status: "Modified",
-		is_binary: false,
-		old_size: null,
-		new_size: null,
-		old_id: null,
-		new_id: null,
-		hunks: [
-			{
-				header: `@@ -1,${lines.length} +1,${lines.length} @@`,
-				old_start: 1,
-				old_lines: lines.length,
-				new_start: 1,
-				new_lines: lines.length,
-				lines,
-			},
-		],
-	};
-}
-
-const oneHunk = fileOf("src/main.ts", [
-	{
-		origin: "Context",
-		content: "context before",
-		old_lineno: 10,
-		new_lineno: 10,
-		spans: [],
-		pairing: { kind: "unknown" },
-	},
-	{
-		origin: "Add",
-		content: "added one",
-		old_lineno: null,
-		new_lineno: 11,
-		spans: [],
-		pairing: { kind: "unknown" },
-	},
-]);
-
-const changesOnly = (line: DiffLine) => line.origin !== "Context";
-
-function defaultProps(overrides: Record<string, unknown> = {}) {
-	return {
-		...commentingLeaf,
-		...plainLayout,
-		folds: new ThreadFolds(),
-		fileDiffs: [oneHunk],
-		selectedPath: "src/main.ts",
-		diffKind: "unstaged" as const,
-		hunkCommands: new FakeHunkCommands(),
-		showInvisibles: false,
-		wordWrap: false,
-		selection: new FakeSelectedLines(),
-		isMerge: false,
-		collapsedFiles: new Set<string>(),
-		onfilecollapsetoggle: () => {},
-		selectionActions: null,
-		repoPath: "/repo",
-		takesComments: true,
-		...overrides,
-	};
-}
-
-function scrollTo(container: Element, top: number): void {
-	const viewport = container.querySelector(
-		".exact-virtual-viewport",
-	) as HTMLElement;
-	viewport.scrollTop = top;
-	viewport.dispatchEvent(new Event("scroll"));
-}
-
-describe("HunkView", () => {
-	it("shows separate scopes when a selected context line can only be commented on", () => {
-		render(HunkView, {
-			props: defaultProps({
-				selection: new FakeSelectedLines({ lines: [0, 1], changes: [1] }),
-			}),
-		});
-
-		const review = within(
-			screen.getByRole("group", { name: "2 lines actions" }),
-		);
-		const change = within(
-			screen.getByRole("group", { name: "1 line actions" }),
-		);
-		expect(review.getByText("2 lines")).toBeVisible();
-		expect(
-			review.getByRole("button", { name: "Comment Lines (2)" }),
-		).toBeVisible();
-		expect(change.getByText("1 line")).toBeVisible();
-		expect(
-			change.getByRole("button", { name: "Discard Lines (1)" }),
-		).toBeVisible();
-		expect(
-			change.getByRole("button", { name: "Stage Lines (1)" }),
-		).toBeVisible();
-	});
-
-	it("paints each hunk action in the tone its meaning carries", () => {
-		render(HunkView, { props: defaultProps() });
-
-		expect(
-			screen.getByRole("button", { name: "Comment Hunk" }).querySelector("svg"),
-		).toHaveClass("text-accent");
-		expect(
-			screen.getByRole("button", { name: "Discard Hunk" }).querySelector("svg"),
-		).toHaveClass("text-danger");
-		expect(
-			screen.getByRole("button", { name: "Stage Hunk" }).querySelector("svg"),
-		).toHaveClass("text-success");
-	});
-
-	it("paints the unstage action in the warning tone", () => {
-		render(HunkView, { props: defaultProps({ diffKind: "staged" }) });
-
-		expect(
-			screen.getByRole("button", { name: "Unstage Hunk" }).querySelector("svg"),
-		).toHaveClass("text-warning");
-	});
-
-	// Staging takes the hunk out of the list, so the next hunk's button moves under
-	// the pointer before a double click's second click arrives.
-	it.each([
-		["unstaged", "Stage Hunk", "stage"],
-		["staged", "Unstage Hunk", "unstage"],
-	] as const)(
-		"acts once on a double click of %s's %s",
-		async (diffKind, name, command) => {
-			const hunkCommands = new FakeHunkCommands();
-			render(HunkView, { props: defaultProps({ diffKind, hunkCommands }) });
-			const button = screen.getByRole("button", { name });
-
-			await fireEvent.click(button, { detail: 1 });
-			await fireEvent.click(button, { detail: 2 });
-
-			expect(hunkCommands.asked).toMatchObject([
-				{ command, part: "hunk", place: { path: "src/main.ts" } },
-			]);
-		},
-	);
-
-	it("offers whole-hunk and selected-line comment actions while review threads are hidden", async () => {
-		const hidden = { reviewFilter: "none" as const };
-		const view = render(HunkView, { props: defaultProps(hidden) });
-
-		expect(
-			screen.getByRole("button", { name: "Comment Hunk" }),
-		).toBeInTheDocument();
-
-		await view.rerender(
-			defaultProps({
-				...hidden,
-				selection: new FakeSelectedLines({ lines: [0] }),
-			}),
-		);
-
-		expect(
-			screen.getByRole("button", { name: "Comment Lines (1)" }),
-		).toBeInTheDocument();
-	});
-
-	it("reports the row a gutter press landed on after the reader scrolled to it", async () => {
-		const selection = new FakeSelectedLines();
-		const lines = contextLines(3000).map((line, index) =>
-			index === 2500 ? { ...line, origin: "Add" as const } : line,
-		);
-		const { container } = render(HunkView, {
-			props: defaultProps({
-				fileDiffs: [fileOf("src/long.ts", lines)],
-				selection,
-			}),
-		});
-
-		scrollTo(container, 2500 * 18);
-		await tick();
-
-		const grip = screen
-			.getByText("line 2501")
-			.closest(".diff-line")
-			?.querySelector("[data-gutter-grip]") as HTMLElement;
-		await fireEvent.mouseDown(grip);
-
-		expect(selection.pressed).toEqual([
-			{ path: "src/long.ts", hunkIndex: 0, lineIndex: 2500, lines },
-		]);
-	});
-
+describe(HunkView, () => {
 	it("measures what building the rows and their heights was about", async () => {
-		const measurements = await measurementsOf(() =>
-			render(HunkView, { props: defaultProps() }),
-		);
+		const measurements = await measurementsOf(() => showInline());
 
-		expect(measurements.get("diff.buildRows")).toEqual({ lines: 2 });
+		expect(measurements.get("diff.buildRows")).toEqual({ lines: 4 });
 		expect(measurements.get("diff.rowHeights")).toEqual({
-			rows: 3,
+			rows: 5,
 			wrap: "false",
 		});
 	});
 
-	it("mounts a bounded number of rows for a hunk far larger than the viewport", () => {
-		const { container } = render(HunkView, {
-			props: defaultProps({
-				fileDiffs: [fileOf("src/huge.ts", contextLines(5000))],
+	it("leaves room under the last line for the selection's actions to hang into", () => {
+		const { container } = showInline();
+
+		const linesHeight = 4 * 18;
+		expect(container.querySelector(".exact-virtual-content")).toHaveStyle({
+			height: `${FIXED_ROW_HEIGHTS.hunkHeader + linesHeight + CONTROL_SM_HEIGHT}px`,
+		});
+	});
+
+	describe("a selection", () => {
+		it("is outlined at its first and last line", () => {
+			showInline(selecting([0, 1]));
+
+			expect(lineOf("context before")).toHaveClass(
+				"in-selection",
+				"selection-first",
+			);
+			expect(lineOf("removed one")).toHaveClass(
+				"in-selection",
+				"selection-last",
+			);
+		});
+
+		it("holds its actions on its last line", () => {
+			showInline(selecting([0, 1]));
+
+			expect(
+				within(lineOf("removed one")).getByRole("button", {
+					name: "Comment on 2 lines",
+				}),
+			).toBeVisible();
+		});
+	});
+
+	it("offers no handle on a line the diff does not select", () => {
+		showInline({
+			selection: new FakeSelectedLines({
+				selects: ({ origin }) => origin !== "Context",
 			}),
 		});
 
-		expect(container.querySelectorAll(".diff-line").length).toBeLessThan(200);
+		expect(within(lineOf("context before")).queryByRole("button")).toBeNull();
 	});
 
-	describeInlineThread((thread) =>
-		render(HunkView, { props: defaultProps({ viewComments: [thread] }) }),
-	);
-});
+	describe("threads", () => {
+		it("are counted beside the numbers of the line they hang on", () => {
+			showInline({
+				viewComments: [threadOn("t1", "New", 11), threadOn("t2", "New", 11)],
+			});
 
-describe("HunkView gutter grip", () => {
-	it("offers none on a line the diff does not select", () => {
-		render(HunkView, {
-			props: defaultProps({
-				selection: new FakeSelectedLines({ selects: changesOnly }),
-			}),
+			expect(markerOn("added one")).toHaveTextContent("2");
+			expect(markerOn("context before")).toBeNull();
 		});
 
-		const row = screen
-			.getByText("context before")
-			.closest(".diff-line") as HTMLElement;
-
-		expect(within(row).queryByRole("button")).toBeNull();
-	});
-
-	it("offers one on a line the diff selects", () => {
-		render(HunkView, { props: defaultProps() });
-
-		const row = screen
-			.getByText("context before")
-			.closest(".diff-line") as HTMLElement;
-
-		expect(row.querySelector("[data-gutter-grip]")).not.toBeNull();
-	});
-
-	it("names the line it selects", () => {
-		render(HunkView, { props: defaultProps() });
-
-		const grip = screen
-			.getByText("added one")
-			.closest(".diff-line")
-			?.querySelector("[data-gutter-grip]");
-
-		expect(grip).toHaveAccessibleName("Select added line 11");
-	});
-});
-
-describe("HunkView thread marker", () => {
-	const onAddedLine = (id: string) =>
-		aThread({
-			id,
-			anchor: {
-				commit_oid: "abc123",
-				file_path: "src/main.ts",
-				source: "FullFile",
-				side: "New",
-				start_line: 11,
-				end_line: 11,
-			},
-		});
-
-	function markerOn(text: string): Element | null | undefined {
-		return screen
-			.getByText(text)
-			.closest(".diff-line")
-			?.querySelector(".thread-marker");
-	}
-
-	function markerCellOn(text: string): Element | null | undefined {
-		return screen
-			.getByText(text)
-			.closest(".diff-line")
-			?.querySelector(".thread-marker-cell");
-	}
-
-	it("holds a thread's card at the pane's left edge while the code pans", () => {
-		const { container } = render(HunkView, {
-			props: defaultProps({ viewComments: [onAddedLine("t1")] }),
-		});
-
-		const row = container.querySelector(".exact-virtual-rows .comment-row");
-
-		expect(row).toHaveStyle("position: sticky; left: 0");
-	});
-
-	it("counts the threads hanging on a line beside its numbers", () => {
-		render(HunkView, {
-			props: defaultProps({
-				viewComments: [onAddedLine("t1"), onAddedLine("t2")],
-			}),
-		});
-
-		expect(markerOn("added one")).toHaveTextContent("2");
-		expect(markerOn("context before")).toBeNull();
-	});
-
-	it("draws the count in the most urgent state of the threads starting there", () => {
-		render(HunkView, {
-			props: defaultProps({
+		it("are counted in the most urgent of their states", () => {
+			showInline({
 				viewComments: [
-					{ ...onAddedLine("t1"), state: "done" },
-					{ ...onAddedLine("t2"), state: "addressed" },
+					{ ...threadOn("t1", "New", 11), state: "done" },
+					{ ...threadOn("t2", "New", 11), state: "addressed" },
 				],
-			}),
-		});
-
-		expect(
-			(markerOn("added one") as HTMLElement).style.getPropertyValue(
-				"--thread-tone",
-			),
-		).toBe("var(--color-thread-addressed)");
-	});
-
-	it("keeps the empty column on a line no thread hangs on, so the code stays aligned", () => {
-		render(HunkView, {
-			props: defaultProps({
-				viewComments: [onAddedLine("t1")],
-			}),
-		});
-
-		expect(markerCellOn("context before")).not.toBeNull();
-	});
-
-	it("keeps the marker column while review threads are hidden and comments withheld", () => {
-		render(HunkView, {
-			props: defaultProps({
-				viewComments: [onAddedLine("t1")],
-				takesComments: false,
-				reviewFilter: "none",
-			}),
-		});
-
-		expect(markerCellOn("context before")).not.toBeNull();
-	});
-
-	it("reserves the marker column on a merge, where a whole-file thread can show", () => {
-		const { container } = render(HunkView, {
-			props: defaultProps({ isMerge: true }),
-		});
-
-		expect(container.querySelector(".thread-marker-cell")).not.toBeNull();
-	});
-});
-
-describe("HunkView composer", () => {
-	const card = createRawSnippet(() => ({
-		render: () => "<p>the composer card</p>",
-	}));
-
-	it("holds the composer at the pane's left edge while the code pans", () => {
-		render(HunkView, {
-			props: defaultProps({
-				composer: {
-					place: {
-						path: "src/main.ts",
-						side: "New",
-						startLine: 10,
-						endLine: 10,
-						wholeFile: false,
-					},
-					card,
-				},
-			}),
-		});
-
-		const row = screen.getByText("the composer card").closest(".composer-row");
-
-		expect(row).toHaveStyle("position: sticky; left: 0");
-	});
-
-	it("draws the composer under the line the comment ends on", () => {
-		render(HunkView, {
-			props: defaultProps({
-				composer: {
-					place: {
-						path: "src/main.ts",
-						side: "New",
-						startLine: 10,
-						endLine: 10,
-						wholeFile: false,
-					},
-					card,
-				},
-			}),
-		});
-
-		const row = screen.getByText("the composer card").closest(".composer-row");
-		const lines = [...document.querySelectorAll(".diff-line, .composer-row")]
-			.filter((el) => !el.classList.contains("metrics-probe"))
-			.map((el) => el.textContent?.trim());
-
-		expect(row).not.toBeNull();
-		expect(lines).toEqual([
-			expect.stringContaining("context before"),
-			"the composer card",
-			expect.stringContaining("added one"),
-		]);
-	});
-
-	it("scrolls a composer that opens below the viewport into view", async () => {
-		const props = defaultProps({
-			fileDiffs: [fileOf("src/long.ts", contextLines(3000))],
-			selectedPath: "src/long.ts",
-		});
-		const view = render(HunkView, { props });
-
-		await view.rerender({
-			...props,
-			composer: {
-				place: {
-					path: "src/long.ts",
-					side: "New",
-					startLine: 2500,
-					endLine: 2500,
-					wholeFile: false,
-				},
-				card,
-			},
-		});
-
-		expect(screen.getByText("the composer card")).toBeInTheDocument();
-	});
-
-	it("leaves the reader where they scrolled when the open composer is rebuilt in place", async () => {
-		const props = defaultProps({
-			fileDiffs: [fileOf("src/long.ts", contextLines(3000))],
-			selectedPath: "src/long.ts",
-		});
-		const place = {
-			path: "src/long.ts",
-			side: "New" as const,
-			startLine: 2500,
-			endLine: 2500,
-			wholeFile: false,
-		};
-		const view = render(HunkView, { props });
-		await view.rerender({ ...props, composer: { place, card } });
-		scrollTo(view.container, 0);
-		await tick();
-
-		await view.rerender({ ...props, composer: { place: { ...place }, card } });
-
-		expect(screen.queryByText("the composer card")).toBeNull();
-	});
-});
-
-describe("HunkView selection comment", () => {
-	it("leaves room under the last line for the action to hang into", () => {
-		const { container } = render(HunkView, { props: defaultProps() });
-
-		// The hunk header and two 18px lines, then the space.
-		expect(
-			container.querySelector<HTMLElement>(".exact-virtual-content")?.style
-				.height,
-		).toBe(`${FIXED_ROW_HEIGHTS.hunkHeader + 2 * 18 + CONTROL_SM_HEIGHT}px`);
-	});
-
-	function rowOf(text: string): HTMLElement {
-		return screen.getByText(text).closest(".diff-line") as HTMLElement;
-	}
-
-	function selecting(lines: number[]) {
-		return { selection: new FakeSelectedLines({ lines }) };
-	}
-
-	it("names the comment action with the selected line count at the end of the range", () => {
-		render(HunkView, {
-			props: defaultProps({
-				...selecting([0, 1]),
-				selectionActions: {
-					path: "src/main.ts",
-					hunkIndex: 0,
-					lineIndex: 1,
-					commentCount: 2,
-					history: null,
-					held: false,
-				},
-			}),
-		});
-
-		const row = within(rowOf("added one"));
-		expect(
-			row.getByRole("button", { name: "Comment on 2 lines" }),
-		).toBeVisible();
-	});
-
-	it("comments on the selection from the action", async () => {
-		const hunkCommands = new FakeHunkCommands();
-		render(HunkView, {
-			props: defaultProps({
-				...selecting([1]),
-				selectionActions: {
-					path: "src/main.ts",
-					hunkIndex: 0,
-					lineIndex: 1,
-					commentCount: 1,
-					history: null,
-					held: false,
-				},
-				hunkCommands,
-			}),
-		});
-
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Comment on 1 line" }),
-		);
-
-		expect(hunkCommands.asked).toMatchObject([
-			{ command: "comment", part: "lines", place: { path: "src/main.ts" } },
-		]);
-	});
-
-	it("lists the selected lines' history from the action", async () => {
-		const listed: string[] = [];
-		render(HunkView, {
-			props: defaultProps({
-				...selecting([0, 1]),
-				selectionActions: {
-					path: "src/main.ts",
-					hunkIndex: 0,
-					lineIndex: 1,
-					commentCount: 2,
-					history: () => listed.push("history"),
-					held: false,
-				},
-			}),
-		});
-
-		await fireEvent.click(
-			within(rowOf("added one")).getByRole("button", { name: "Line history" }),
-		);
-
-		expect(listed).toEqual(["history"]);
-	});
-
-	it("offers only the history where the selection takes no comment", () => {
-		render(HunkView, {
-			props: defaultProps({
-				...selecting([0, 1]),
-				selectionActions: {
-					path: "src/main.ts",
-					hunkIndex: 0,
-					lineIndex: 1,
-					commentCount: null,
-					history: () => {},
-					held: false,
-				},
-			}),
-		});
-
-		const row = within(rowOf("added one"));
-		expect(row.getByRole("button", { name: "Line history" })).toBeVisible();
-		expect(row.queryByRole("button", { name: /^Comment on/ })).toBeNull();
-	});
-
-	it("offers only the comment where the lines have no history to list", () => {
-		render(HunkView, {
-			props: defaultProps({
-				...selecting([0, 1]),
-				selectionActions: {
-					path: "src/main.ts",
-					hunkIndex: 0,
-					lineIndex: 1,
-					commentCount: 2,
-					history: null,
-					held: false,
-				},
-			}),
-		});
-
-		expect(
-			within(rowOf("added one")).queryByRole("button", {
-				name: "Line history",
-			}),
-		).toBeNull();
-	});
-
-	it("draws no action where none is placed", () => {
-		render(HunkView, { props: defaultProps(selecting([1])) });
-
-		expect(
-			screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ }),
-		).toBeNull();
-	});
-
-	it("draws no comment control on a line", () => {
-		render(HunkView, { props: defaultProps() });
-
-		expect(
-			screen.queryAllByRole("button", {
-				name: /^Comment on (removed )?line/,
-				hidden: true,
-			}),
-		).toEqual([]);
-	});
-
-	it("outlines a run of selected lines at its first and last line", () => {
-		render(HunkView, { props: defaultProps(selecting([0, 1])) });
-
-		expect(rowOf("context before")).toHaveClass(
-			"in-selection",
-			"selection-first",
-		);
-		expect(rowOf("added one")).toHaveClass("in-selection", "selection-last");
-	});
-
-	it("selects a context line from its line number where the diff selects it", () => {
-		render(HunkView, { props: defaultProps() });
-
-		expect(
-			rowOf("context before").querySelector("[data-gutter-grip]"),
-		).not.toBeNull();
-	});
-
-	it("draws no line number control on a line the diff does not select", () => {
-		render(HunkView, {
-			props: defaultProps({
-				selection: new FakeSelectedLines({ selects: changesOnly }),
-			}),
-		});
-
-		expect(
-			rowOf("context before").querySelector("[data-gutter-grip]"),
-		).toBeNull();
-	});
-});
-
-describe("HunkView line credit", () => {
-	const SHOWN = "c0ffee0000000000000000000000000000000000";
-	const SIDES: DiffSides = {
-		before: { type: "commit", oid: "decade0000000000000000000000000000000000" },
-		after: { type: "commit", oid: SHOWN },
-	};
-	const CREDIT = /^Show where this line last changed\. Ana Lima/;
-	const BEFORE = "Show the file before this change";
-	const PARENT_FILE = {
-		commit: "fade000000000000000000000000000000000000",
-		path: "src/backoff.ts",
-	};
-	let authors: FakeLineAuthors;
-	let credit: LineCredit;
-
-	beforeEach(() => {
-		authors = new FakeLineAuthors();
-		authors.seed(11, aLineAuthor("Ana Lima"));
-		credit = new LineCredit({
-			authors,
-			enabled: () => true,
-			sides: () => SIDES,
-			ignoreWhitespace: () => false,
-			capacity: 10,
-			leaveListsOut: () => {},
-		});
-		drawTextAt([]);
-	});
-	afterEach(forgetTextBoxes);
-
-	it("credits the line the reader clicks", async () => {
-		render(HunkView, { props: defaultProps({ credit }) });
-
-		await fireEvent.click(screen.getByText("added one"));
-
-		expect(
-			await screen.findByRole("button", { name: CREDIT }),
-		).toBeInTheDocument();
-	});
-
-	it("credits the line the pointer moves onto", async () => {
-		render(HunkView, {
-			props: defaultProps({ credit }),
-		});
-
-		await fireEvent.mouseMove(screen.getByText("added one"), { clientX: 1 });
-
-		expect(
-			await screen.findByRole("button", { name: CREDIT }),
-		).toBeInTheDocument();
-	});
-
-	it("reads the lines the diff shows of its commit, the clicked one among them", async () => {
-		render(HunkView, { props: defaultProps({ credit }) });
-
-		await fireEvent.click(screen.getByText("added one"));
-
-		expect(authors.asked).toEqual([
-			{
-				side: { type: "commit", oid: SHOWN },
-				path: "src/main.ts",
-				lines: { first: 10, last: 11 },
-				shownId: null,
-				ignoreWhitespace: false,
-			},
-		]);
-	});
-
-	it("opens the commit its credit names", async () => {
-		const opened: LineAuthor[] = [];
-		render(HunkView, {
-			props: defaultProps({
-				credit,
-				onopencredit: (author: LineAuthor) => opened.push(author),
-			}),
-		});
-		await fireEvent.click(screen.getByText("added one"));
-
-		await fireEvent.click(await screen.findByRole("button", { name: CREDIT }));
-
-		expect(opened).toEqual([aLineAuthor("Ana Lima")]);
-	});
-
-	it("shows the file before the change its credit names", async () => {
-		const edited = aLineAuthor("Ana Lima", PARENT_FILE);
-		authors.seed(11, edited);
-		const shown: LineAuthor[] = [];
-		render(HunkView, {
-			props: defaultProps({
-				credit,
-				onopenbefore: (author: LineAuthor) => shown.push(author),
-			}),
-		});
-		await fireEvent.click(screen.getByText("added one"));
-
-		await fireEvent.click(await screen.findByRole("button", { name: BEFORE }));
-
-		expect(shown).toEqual([edited]);
-	});
-
-	it("names a change no commit holds yet as text with nothing to open", async () => {
-		authors.seed(11, { commit: null, change: "staged" });
-		render(HunkView, { props: defaultProps({ credit }) });
-
-		await fireEvent.click(screen.getByText("added one"));
-
-		const label = await screen.findByText("Staged");
-		expect(label.closest("button")).toBeNull();
-	});
-
-	it("says why where no line of the file can be credited", async () => {
-		authors.refuse({ type: "commit", oid: SHOWN }, "tooLarge");
-		render(HunkView, { props: defaultProps({ credit }) });
-
-		await fireEvent.click(screen.getByText("added one"));
-
-		const label = await screen.findByText("File too large");
-		expect(label.closest("button")).toBeNull();
-	});
-
-	it("offers nothing before a change that added the file", async () => {
-		render(HunkView, {
-			props: defaultProps({ credit, onopenbefore: () => {} }),
-		});
-
-		await fireEvent.click(screen.getByText("added one"));
-		await screen.findByRole("button", { name: CREDIT });
-
-		expect(screen.queryByRole("button", { name: BEFORE })).toBeNull();
-	});
-
-	it("draws no credit where the code reaches under it", async () => {
-		// The layout stub puts every box, the credit's included, at the top left.
-		drawTextAt([{ left: 0, right: 900, top: 0, bottom: 16 }]);
-		render(HunkView, { props: defaultProps({ credit }) });
-
-		await fireEvent.click(screen.getByText("added one"));
-		await vi.waitFor(() => expect(credit.answer.status).toBe("ready"));
-
-		expect(screen.queryByRole("button", { name: CREDIT })).toBeNull();
-	});
-
-	it("draws the credit beside a short line though its break mark runs under it", async () => {
-		drawTextAt((range) =>
-			Array.from(document.querySelectorAll(".line-end")).some((mark) =>
-				range.intersectsNode(mark),
-			)
-				? [{ left: 0, right: 900, top: 0, bottom: 16 }]
-				: [],
-		);
-		render(HunkView, { props: defaultProps({ credit }) });
-
-		await fireEvent.click(screen.getByText("added one"));
-
-		expect(
-			await screen.findByRole("button", { name: CREDIT }),
-		).toBeInTheDocument();
-	});
-
-	describe("from the keyboard", () => {
-		const CONTEXT_CREDIT = /^Show where this line last changed\. Bo Chen/;
-
-		beforeEach(() => {
-			authors.seed(10, aLineAuthor("Bo Chen"));
-		});
-
-		function code(): HTMLElement {
-			return screen.getByRole("textbox", { name: "Code" });
-		}
-
-		it("credits the first line in view on Down", async () => {
-			render(HunkView, { props: defaultProps({ credit }) });
-
-			await fireEvent.keyDown(code(), { key: "ArrowDown" });
-
-			expect(
-				await screen.findByRole("button", {
-					name: CONTEXT_CREDIT,
-				}),
-			).toBeInTheDocument();
-		});
-
-		it("moves the credit to the next line on Down", async () => {
-			render(HunkView, { props: defaultProps({ credit }) });
-			await fireEvent.click(screen.getByText("context before"));
-
-			await fireEvent.keyDown(code(), { key: "ArrowDown" });
-
-			expect(
-				await screen.findByRole("button", { name: CREDIT }),
-			).toBeInTheDocument();
-		});
-
-		it("moves the credit to the line above on Up", async () => {
-			render(HunkView, { props: defaultProps({ credit }) });
-			await fireEvent.click(screen.getByText("added one"));
-
-			await fireEvent.keyDown(code(), { key: "ArrowUp" });
-
-			expect(
-				await screen.findByRole("button", {
-					name: CONTEXT_CREDIT,
-				}),
-			).toBeInTheDocument();
-		});
-
-		it("keeps the credit on the first line when Up finds no line above", async () => {
-			render(HunkView, { props: defaultProps({ credit }) });
-			await fireEvent.click(screen.getByText("context before"));
-
-			await fireEvent.keyDown(code(), { key: "ArrowUp" });
-
-			expect(credit.chosenLine).toMatchObject({ side: "new", number: 10 });
-		});
-
-		it("moves the credit up past the header between two hunks", async () => {
-			const [above] = fileOf("src/main.ts", contextLines(2, 1)).hunks;
-			const [below] = fileOf("src/main.ts", contextLines(2, 20)).hunks;
-			const twoHunks = {
-				...fileOf("src/main.ts", []),
-				hunks: [above, { ...below, header: "@@ -20,2 +20,2 @@" }],
-			};
-			render(HunkView, {
-				props: defaultProps({ credit, fileDiffs: [twoHunks] }),
 			});
-			await fireEvent.click(screen.getByText("line 20"));
 
-			await fireEvent.keyDown(code(), { key: "ArrowUp" });
-
-			expect(credit.chosenLine).toMatchObject({ side: "new", number: 2 });
+			expect(
+				markerOn("added one")?.style.getPropertyValue("--thread-tone"),
+			).toBe("var(--color-thread-addressed)");
 		});
 
-		it("moves the credit onto a removed line in its old version", async () => {
-			const change = fileOf("src/main.ts", [
-				...contextLines(1, 10),
-				{
-					origin: "Delete",
-					content: "removed one",
-					old_lineno: 11,
-					new_lineno: null,
-					spans: [],
-					pairing: { kind: "unknown" },
-				},
+		it("stay at the pane's left edge while the code pans", () => {
+			const { container } = showInline({
+				viewComments: [threadOn("t1", "New", 11)],
+			});
+
+			expect(
+				container.querySelector(".exact-virtual-rows .comment-row"),
+			).toHaveStyle("position: sticky; left: 0");
+		});
+	});
+
+	describe("the open composer", () => {
+		it("sits under the line its comment ends on", () => {
+			const { container } = showInline({ composer: composerOn(10) });
+
+			const rows = textsOf(
+				container,
+				".exact-virtual-rows :is(.diff-line, .composer-row)",
+			);
+			expect(rows.slice(0, 3)).toEqual([
+				expect.stringContaining("context before"),
+				expect.stringContaining(COMPOSER_TEXT),
+				expect.stringContaining("removed one"),
 			]);
-			render(HunkView, {
-				props: defaultProps({ credit, fileDiffs: [change] }),
-			});
-			await fireEvent.click(screen.getByText("line 10"));
-
-			await fireEvent.keyDown(code(), { key: "ArrowDown" });
-
-			expect(credit.chosenLine).toMatchObject({ side: "old", number: 11 });
 		});
 
-		it("credits the first line in view of a scrolled diff on Down", async () => {
-			const long = fileOf("src/main.ts", contextLines(3000));
-			const view = render(HunkView, {
-				props: defaultProps({ credit, fileDiffs: [long] }),
-			});
-			scrollTo(view.container, FIXED_ROW_HEIGHTS.hunkHeader + 999 * 18);
-			await tick();
+		it("stays at the pane's left edge while the code pans", () => {
+			showInline({ composer: composerOn(10) });
 
-			await fireEvent.keyDown(code(), { key: "ArrowDown" });
-
-			expect(credit.chosenLine).toMatchObject({ side: "new", number: 1000 });
+			expect(
+				screen.getByText(COMPOSER_TEXT).closest(".composer-row"),
+			).toHaveStyle("position: sticky; left: 0");
 		});
-
-		it("scrolls the line the keys move to back into view", async () => {
-			const long = fileOf("src/main.ts", contextLines(3000));
-			const view = render(HunkView, {
-				props: defaultProps({ credit, fileDiffs: [long] }),
-			});
-			await fireEvent.click(screen.getByText("line 1"));
-			scrollTo(view.container, FIXED_ROW_HEIGHTS.hunkHeader + 2000 * 18);
-			await tick();
-
-			await fireEvent.keyDown(code(), { key: "ArrowDown" });
-
-			expect(await screen.findByText("line 2")).toBeInTheDocument();
-		});
-
-		it.each(["ArrowLeft", "ArrowRight"])(
-			"leaves %s to the browser, which scrolls the code sideways",
-			async (key) => {
-				render(HunkView, { props: defaultProps({ credit }) });
-				await fireEvent.click(screen.getByText("context before"));
-
-				const scrolls = await fireEvent.keyDown(code(), { key });
-
-				expect(scrolls).toBe(true);
-			},
-		);
-
-		it("opens the commit that last changed the line on Enter", async () => {
-			const opened: LineAuthor[] = [];
-			render(HunkView, {
-				props: defaultProps({
-					credit,
-					onopencredit: (author: LineAuthor) => opened.push(author),
-				}),
-			});
-			await fireEvent.click(screen.getByText("added one"));
-			await screen.findByRole("button", { name: CREDIT });
-
-			await fireEvent.keyDown(code(), { key: "Enter" });
-
-			expect(opened).toEqual([aLineAuthor("Ana Lima")]);
-		});
-
-		it("gives the code no stop in the Tab order while the credit is off", () => {
-			const off = new LineCredit({
-				authors,
-				enabled: () => false,
-				sides: () => SIDES,
-				ignoreWhitespace: () => false,
-				capacity: 10,
-				leaveListsOut: () => {},
-			});
-			render(HunkView, { props: defaultProps({ credit: off }) });
-
-			expect(screen.queryByRole("textbox", { name: "Code" })).toBeNull();
-		});
-	});
-
-	it("leaves the row holding the selection's Comment action to that action", async () => {
-		render(HunkView, {
-			props: defaultProps({
-				credit,
-				selectionActions: {
-					path: "src/main.ts",
-					hunkIndex: 0,
-					lineIndex: 1,
-					commentCount: 1,
-					history: null,
-					held: false,
-				},
-			}),
-		});
-
-		await fireEvent.click(screen.getByText("added one"));
-		await vi.waitFor(() => expect(credit.answer.status).toBe("ready"));
-
-		expect(screen.queryByRole("button", { name: CREDIT })).toBeNull();
 	});
 });

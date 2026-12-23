@@ -2,6 +2,10 @@ import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
+	CreditedCode,
+	clickCode,
+} from "../../__tests__/helpers/credited-code.js";
+import {
 	aLineAuthor,
 	FakeLineAuthors,
 } from "../../__tests__/helpers/fake-line-authors.js";
@@ -10,6 +14,7 @@ import {
 	modifiedFile,
 } from "../../__tests__/helpers/full-file-props.js";
 import { restoreLayout, stubLayout } from "../../__tests__/helpers/layout-stub";
+import { describeLineCredit } from "../../__tests__/helpers/line-credit-behavior.js";
 import {
 	drawTextAt,
 	forgetTextBoxes,
@@ -17,7 +22,6 @@ import {
 import { BlameColumn } from "../../lib/blame-column.svelte.js";
 import type { DiffSides } from "../../lib/diff-sides.js";
 import type { LineAuthor } from "../../lib/line-author.js";
-import { LineCredit } from "../../lib/line-credit.svelte.js";
 import FullFileView from "./FullFileView.svelte";
 
 beforeEach(() => stubLayout({ width: 900, height: 400 }));
@@ -165,131 +169,21 @@ describe("FullFileView blame column", () => {
 	});
 });
 
-describe("FullFileView line credit", () => {
-	const SIDES: DiffSides = {
-		before: { type: "commit", oid: "decade0000000000000000000000000000000000" },
-		after: { type: "commit", oid: "c0ffee0000000000000000000000000000000000" },
-	};
-	const ANA = /^Show where this line last changed\. Ana Lima/;
-	const BO = /^Show where this line last changed\. Bo Chen/;
-	let authors: FakeLineAuthors;
-	let credit: LineCredit;
-
-	beforeEach(() => {
-		authors = new FakeLineAuthors();
-		authors.seed(11, aLineAuthor("Ana Lima"));
-		authors.seed(12, aLineAuthor("Bo Chen"));
-		credit = new LineCredit({
-			authors,
-			enabled: () => true,
-			sides: () => SIDES,
-			ignoreWhitespace: () => false,
-			capacity: 10,
-			leaveListsOut: () => {},
-		});
-		drawTextAt([]);
-	});
-	afterEach(forgetTextBoxes);
-
-	it("credits the line the reader clicks", async () => {
-		render(FullFileView, { props: fullFileProps({ credit }) });
-
-		await fireEvent.click(screen.getByText("added one"));
-
-		expect(
-			await screen.findByRole("button", { name: ANA }),
-		).toBeInTheDocument();
-	});
-
-	it("shows the file before the change its credit names", async () => {
-		const edited = aLineAuthor("Ana Lima", {
-			commit: "fade000000000000000000000000000000000000",
-			path: "src/backoff.ts",
-		});
-		authors.seed(11, edited);
-		const shown: LineAuthor[] = [];
-		render(FullFileView, {
-			props: fullFileProps({
-				credit,
-				onopenbefore: (author: LineAuthor) => shown.push(author),
-			}),
-		});
-		await fireEvent.click(screen.getByText("added one"));
-
-		await fireEvent.click(
-			await screen.findByRole("button", {
-				name: "Show the file before this change",
-			}),
-		);
-
-		expect(shown).toEqual([edited]);
-	});
+describe(FullFileView, () => {
+	describeLineCredit((props) =>
+		render(FullFileView, { props: fullFileProps(props) }),
+	);
 
 	it("marks a credit that passed over an ignored commit", async () => {
-		authors.seed(11, {
+		const code = CreditedCode.untilTestEnds();
+		code.authors.seed(11, {
 			...aLineAuthor("Ana Lima"),
 			credit: "passed_over_ignored",
 		});
-		render(FullFileView, { props: fullFileProps({ credit }) });
+		render(FullFileView, { props: fullFileProps(code.props) });
 
-		await fireEvent.click(screen.getByText("added one"));
+		await clickCode(screen.getByText("added one"));
 
-		await screen.findByRole("button", { name: ANA });
 		expect(document.querySelector(".lucide-eye-off")).toBeInTheDocument();
-	});
-
-	it("credits the line the pointer moves onto", async () => {
-		render(FullFileView, {
-			props: fullFileProps({ credit }),
-		});
-
-		await fireEvent.mouseMove(screen.getByText("added one"), { clientX: 1 });
-
-		expect(
-			await screen.findByRole("button", { name: ANA }),
-		).toBeInTheDocument();
-	});
-
-	it("moves the credit to the next line on Down", async () => {
-		render(FullFileView, { props: fullFileProps({ credit }) });
-		await fireEvent.click(screen.getByText("added one"));
-
-		await fireEvent.keyDown(screen.getByRole("textbox", { name: "Code" }), {
-			key: "ArrowDown",
-		});
-
-		expect(await screen.findByRole("button", { name: BO })).toBeInTheDocument();
-	});
-
-	it("opens the commit that last changed the line on Enter", async () => {
-		const opened: LineAuthor[] = [];
-		render(FullFileView, {
-			props: fullFileProps({
-				credit,
-				onopencredit: (author: LineAuthor) => opened.push(author),
-			}),
-		});
-		await fireEvent.click(screen.getByText("added one"));
-		await screen.findByRole("button", { name: ANA });
-
-		await fireEvent.keyDown(screen.getByRole("textbox", { name: "Code" }), {
-			key: "Enter",
-		});
-
-		expect(opened).toEqual([aLineAuthor("Ana Lima")]);
-	});
-
-	it("gives the code no stop in the Tab order while the credit is off", () => {
-		const off = new LineCredit({
-			authors: new FakeLineAuthors(),
-			enabled: () => false,
-			sides: () => SIDES,
-			ignoreWhitespace: () => false,
-			capacity: 10,
-			leaveListsOut: () => {},
-		});
-		render(FullFileView, { props: fullFileProps({ credit: off }) });
-
-		expect(screen.queryByRole("textbox", { name: "Code" })).toBeNull();
 	});
 });

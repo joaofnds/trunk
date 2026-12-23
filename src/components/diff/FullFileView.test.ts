@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
-import { createRawSnippet, tick } from "svelte";
+import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
 	added,
@@ -16,7 +16,13 @@ import {
 	setLayout,
 	stubLayout,
 } from "../../__tests__/helpers/layout-stub";
+import { numberedHunk } from "../../__tests__/helpers/long-diff.js";
 import { measurementsOf } from "../../__tests__/helpers/measurements-of.js";
+import {
+	COMPOSER_TEXT,
+	composerOn,
+} from "../../__tests__/helpers/open-composer.js";
+import { markerColumnOn } from "../../__tests__/helpers/thread-markers.js";
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
 import type { DiffLine } from "../../lib/command-replies.js";
 import FullFileView from "./FullFileView.svelte";
@@ -25,21 +31,6 @@ beforeEach(() => stubLayout({ width: 900, height: 400 }));
 afterEach(restoreLayout);
 
 const threadOnAddedOne = threadOn("t1", "New", 11);
-
-const card = createRawSnippet(() => ({
-	render: () => "<p>the composer card</p>",
-}));
-
-function fileOfLines(count: number) {
-	return changedFile([
-		hunkWith(
-			`@@ -1,${count} +1,${count} @@`,
-			Array.from({ length: count }, (_, index) =>
-				unchanged(`line ${index + 1}`, index + 1),
-			),
-		),
-	]);
-}
 
 function contentStyle(): string {
 	const content = document.querySelector(".exact-virtual-content");
@@ -93,7 +84,7 @@ describe("FullFileView", () => {
 		render(FullFileView, {
 			props: fullFileProps({
 				diffKind: "current_file",
-				fileDiffs: [fileOfLines(2)],
+				fileDiffs: [changedFile([numberedHunk(1, 2)])],
 			}),
 		});
 
@@ -107,7 +98,9 @@ describe("FullFileView", () => {
 
 	it("mounts a bounded number of rows for a file far larger than the viewport", () => {
 		render(FullFileView, {
-			props: fullFileProps({ fileDiffs: [fileOfLines(5000)] }),
+			props: fullFileProps({
+				fileDiffs: [changedFile([numberedHunk(1, 5000)])],
+			}),
 		});
 
 		expect(document.querySelectorAll(".diff-line").length).toBeLessThan(200);
@@ -269,19 +262,12 @@ describe("FullFileView whitespace", () => {
 });
 
 describe("FullFileView thread marker", () => {
-	function markerCellOn(text: string): Element | null | undefined {
-		return screen
-			.getByText(text)
-			.closest(".diff-line")
-			?.querySelector(".thread-marker-cell");
-	}
-
 	it("counts the threads hanging on a line beside its numbers", () => {
 		render(FullFileView, {
 			props: fullFileProps({ viewComments: [threadOnAddedOne] }),
 		});
 
-		expect(markerCellOn("added one")).toHaveTextContent("1");
+		expect(markerColumnOn("added one")).toHaveTextContent("1");
 	});
 
 	it("keeps the column empty on a line no thread hangs on, so the code stays aligned", () => {
@@ -289,7 +275,7 @@ describe("FullFileView thread marker", () => {
 			props: fullFileProps({ viewComments: [threadOnAddedOne] }),
 		});
 
-		expect(markerCellOn("added two")).toHaveTextContent(/^$/);
+		expect(markerColumnOn("added two")).toHaveTextContent(/^$/);
 	});
 
 	it("holds a thread's card at the pane's left edge while the code pans", () => {
@@ -322,7 +308,7 @@ describe("FullFileView thread marker", () => {
 			}),
 		});
 
-		expect(markerCellOn("added one")).toBeInTheDocument();
+		expect(markerColumnOn("added one")).toBeInTheDocument();
 	});
 });
 
@@ -330,42 +316,26 @@ describe("FullFileView composer", () => {
 	it("holds the composer at the pane's left edge while the code pans", () => {
 		render(FullFileView, {
 			props: fullFileProps({
-				composer: {
-					place: {
-						path: "src/main.ts",
-						side: "New",
-						startLine: 10,
-						endLine: 10,
-						wholeFile: false,
-					},
-					card,
-				},
+				composer: composerOn(10),
 			}),
 		});
 
-		const row = screen.getByText("the composer card").closest(".composer-row");
+		const row = screen.getByText(COMPOSER_TEXT).closest(".composer-row");
 
 		expect(row).toHaveStyle("position: sticky; left: 0");
 	});
 
 	it("scrolls a composer that opens below the viewport into view", async () => {
-		const props = fullFileProps({ fileDiffs: [fileOfLines(3000)] });
+		const props = fullFileProps({
+			fileDiffs: [changedFile([numberedHunk(1, 3000)])],
+		});
 		const view = render(FullFileView, { props });
 
 		await view.rerender({
 			...props,
-			composer: {
-				place: {
-					path: "src/main.ts",
-					side: "New",
-					startLine: 2500,
-					endLine: 2500,
-					wholeFile: false,
-				},
-				card,
-			},
+			composer: composerOn(2500),
 		});
 
-		expect(screen.getByText("the composer card")).toBeInTheDocument();
+		expect(screen.getByText(COMPOSER_TEXT)).toBeInTheDocument();
 	});
 });

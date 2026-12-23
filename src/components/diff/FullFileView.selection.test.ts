@@ -1,5 +1,4 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
-import { createRawSnippet } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
 	changedFile,
@@ -8,6 +7,7 @@ import {
 } from "../../__tests__/helpers/diff-row-fixture.js";
 import { fullFileProps } from "../../__tests__/helpers/full-file-props.js";
 import { restoreLayout, stubLayout } from "../../__tests__/helpers/layout-stub";
+import { composerOn } from "../../__tests__/helpers/open-composer.js";
 import FullFileView from "./FullFileView.svelte";
 
 beforeEach(() => stubLayout({ width: 900, height: 400 }));
@@ -216,21 +216,9 @@ describe("FullFileView comment on the selection", () => {
 	});
 
 	it("is withheld while a comment is being written", async () => {
-		const card = createRawSnippet(() => ({
-			render: () => "<p>the composer card</p>",
-		}));
 		render(FullFileView, {
 			props: fullFileProps({
-				composer: {
-					place: {
-						path: "src/main.ts",
-						side: "New",
-						startLine: 11,
-						endLine: 11,
-						wholeFile: false,
-					},
-					card,
-				},
+				composer: composerOn(11),
 			}),
 		});
 
