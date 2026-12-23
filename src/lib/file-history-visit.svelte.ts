@@ -1,78 +1,30 @@
-import type { DiffHunk, FileDiff, OriginRefusal } from "./command-replies.js";
-import { CommitFiles, type FilesRead } from "./commit-files.svelte.js";
-import { errorMessage, reportErrorToast } from "./error-report.js";
+import type { FileDiff } from "./command-replies.js";
+import type { FilesRead } from "./commit-files.svelte.js";
+import { reportErrorToast } from "./error-report.js";
 import type {
 	FileChange,
 	FileHistories,
-	FileHistoryPage,
-	FileStart,
 	HistoryScope,
-	LineSpan,
-	PressStart,
 	PressStep,
 } from "./file-history.js";
-import { fileKey } from "./file-status.js";
+import {
+	HistoryListing,
+	type HistoryStatus,
+	type ListedHistory,
+} from "./history-listing.svelte.js";
+import {
+	HistoryPress,
+	type Press,
+	type PressTarget,
+} from "./history-press.svelte.js";
 import type { LineAuthor } from "./line-author.js";
-import { lineBeforeChange } from "./line-before-change.js";
-import type { ShownFile, ShownLines } from "./shown-file.js";
-
-/** Where the read of the listed history stands. */
-export type HistoryStatus =
-	| { readonly status: "loading" }
-	| { readonly status: "ready" }
-	| { readonly status: "failed"; readonly message: string };
-
-/** A version of a file the reader reads: the file as one commit holds it, with
- *  that commit's change to it, at a line or from its top. */
-export interface FileVersion {
-	readonly commit: string;
-	/** The file's path key in that commit. */
-	readonly path: string;
-	readonly line: number | null;
-}
-
-/** What a reader pressed for history on: lines of the file one side of a view
- *  shows, or that side's whole file. */
-export type PressTarget =
-	| { readonly kind: "lines"; readonly shown: ShownLines }
-	| { readonly kind: "file"; readonly shown: ShownFile };
-
-/** Where a press stands: under way, failed, refused for the file, or pressed,
- *  with the uncommitted changes it passed and the histories it lists: each
- *  commit's it reached below them, none where no commit holds the lines
- *  pressed. */
-export type PressState =
-	| { readonly status: "pressing" }
-	| { readonly status: "failed"; readonly message: string }
-	| { readonly status: "refused"; readonly reason: OriginRefusal }
-	| {
-			readonly status: "pressed";
-			readonly steps: readonly PressStep[];
-			readonly starts: readonly HistoryScope[];
-	  };
-
-/** A press and where it stands, with how many times the working tree, the
- *  index or HEAD had changed when it was made. */
-export interface Press {
-	readonly target: PressTarget;
-	readonly state: PressState;
-	readonly localWorkChanges: number;
-}
-
-const PRESSING: PressState = { status: "pressing" };
-
-const PRESS_FAILURES: Record<PressTarget["kind"], string> = {
-	lines: "Could not follow these lines",
-	file: "Could not read where the file's history starts",
-};
-
-/** A history listed, with the press that reached it, where one did, and what
- *  the diff it was pressed from shows. */
-interface Listed {
-	readonly file: HistoryScope;
-	readonly pressed: Press | null;
-	readonly diff: PressedDiff | null;
-}
+import type { ShownFile } from "./shown-file.js";
+import { versionBefore } from "./version-before.js";
+import {
+	type FileVersion,
+	sameVersion,
+	VersionOnShow,
+} from "./version-on-show.svelte.js";
 
 /** The diff a history was pressed from, named as `diff` names the one on show,
  *  and the listed change it shows, or null where it shows no commit's. */
@@ -81,24 +33,25 @@ interface PressedDiff {
 	readonly change: string | null;
 }
 
+/** The history listed when the reader left the diff, with the press that
+ *  reached it, where one did, and what the diff it was pressed from shows. */
+interface ListedBefore {
+	readonly scope: HistoryScope;
+	readonly press: Press | null;
+	readonly diff: PressedDiff | null;
+}
+
 /** What the history showed when the reader left it to look at a commit
  *  elsewhere, for the reader to come back to as they left it. */
-interface LeftHistory {
+interface KeptHistory {
 	/** The history listed, or null where the press listed none. */
-	readonly file: HistoryScope | null;
-	readonly changes: readonly FileChange[];
-	readonly more: boolean;
-	readonly read: boolean;
+	readonly listed: ListedHistory | null;
 	readonly version: FileVersion | null;
-	readonly listedBefore: Listed | null;
-	readonly pressed: Press | null;
+	readonly listedBefore: ListedBefore | null;
+	readonly press: Press | null;
 	readonly diff: PressedDiff | null;
 	readonly reopen: () => Promise<void>;
 }
-
-/** How many pages past the first the history reads to reach the change it was
- *  opened for. The backend lists a commit's file from HEAD only within them. */
-const PAGES_TO_REACH = 10;
 
 /**
  * A reader's visit to a file's history: the changes listed for one file, or for
@@ -107,32 +60,17 @@ const PAGES_TO_REACH = 10;
  */
 export class FileHistoryVisit {
 	readonly #histories: FileHistories;
-	#file = $state.raw<HistoryScope | null>(null);
-	#changes = $state.raw<readonly FileChange[]>([]);
-	#more = $state(false);
-	#status = $state.raw<HistoryStatus>({ status: "loading" });
-	/** Counts the histories opened, so a page read for one the reader has left is dropped. */
-	#listing = 0;
-	#readingOlder: {
-		readonly listing: number;
-		readonly read: Promise<void>;
-	} | null = null;
-	#version = $state.raw<FileVersion | null>(null);
 	readonly #diffOnShow: () => string | null;
+	readonly #listing: HistoryListing;
+	readonly #press: HistoryPress;
+	readonly #reading: VersionOnShow;
 	#diff = $state.raw<PressedDiff | null>(null);
-	#left = $state.raw<LeftHistory | null>(null);
-	/** The history listed when the reader left the diff, which Back to diff lists again. */
-	#listedBefore: Listed | null = null;
+	#kept = $state.raw<KeptHistory | null>(null);
+	/** What Back to diff lists again. */
+	#listedBefore: ListedBefore | null = null;
 	/** Counts the asks for the version before a change, so the answer to one
 	 *  the reader asked again over is dropped. */
 	#askedBefore = 0;
-	readonly #changedFiles: CommitFiles<FileDiff>;
-	#pressed = $state.raw<Press | null>(null);
-	/** Counts the presses, so the answer to one the reader moved on from is dropped. */
-	#pressing = 0;
-	/** Counts the changes to the working tree, the index and HEAD, so a press
-	 *  on one of them is current only until the next. */
-	#localWorkChanges = $state(0);
 
 	constructor(props: {
 		histories: FileHistories;
@@ -142,184 +80,76 @@ export class FileHistoryVisit {
 	}) {
 		this.#histories = props.histories;
 		this.#diffOnShow = props.diff;
-		this.#changedFiles = new CommitFiles({
-			read: (commit) => props.histories.filesOf(commit),
-			failure: "Could not list the commit's files",
-		});
+		this.#listing = new HistoryListing(props.histories);
+		this.#press = new HistoryPress(props.histories);
+		this.#reading = new VersionOnShow(props.histories);
+	}
+
+	/** Whether the history is open: a file's history listed, or a press shown. */
+	get shown(): boolean {
+		return this.pressed !== null || this.file !== null;
 	}
 
 	/** The file whose history is listed, with the lines it follows where it
 	 *  follows a run of them, or null while no history is open. */
 	get file(): HistoryScope | null {
-		return this.#file;
+		return this.#listing.scope;
 	}
 
-	/** Whether the listed history is the one `scope` names. */
-	lists(scope: HistoryScope): boolean {
-		return sameFile(scope, this.#file);
+	get changes(): readonly FileChange[] {
+		return this.#listing.changes;
 	}
 
-	/** Whether the history is open: a file's history listed, or a press shown. */
-	get shown(): boolean {
-		return this.#pressed !== null || this.#file !== null;
+	/** Whether changes older than the listed ones follow them. */
+	get more(): boolean {
+		return this.#listing.more;
+	}
+
+	/** Where the read of the listed history stands, or null while none is
+	 *  listed. */
+	get status(): HistoryStatus | null {
+		return this.#listing.status;
 	}
 
 	/** The press the history shows, or null where none was made. */
 	get pressed(): Press | null {
-		return this.#pressed;
+		return this.#press.current;
 	}
 
 	/** Whether the press the history shows is the one `target` names, made
 	 *  since the side it was made on last changed. */
 	presses(target: PressTarget): boolean {
-		const pressed = this.#pressed;
-		if (pressed === null || !sameTarget(pressed.target, target)) return false;
-
-		return (
-			pressed.target.shown.side.type === "commit" ||
-			pressed.localWorkChanges === this.#localWorkChanges
-		);
+		return this.#press.isOf(target);
 	}
 
 	/** Records that the working tree, the index or HEAD changed, so a press
 	 *  made on one of them before is no longer the one pressing again makes. */
 	localWorkChanged(): void {
-		this.#localWorkChanges++;
+		this.#press.localWorkChanged();
 	}
 
 	/** The history the press reached that the history lists, or undefined
 	 *  where it lists none the press reached. */
 	get reached(): HistoryScope | undefined {
-		const state = this.#pressed?.state;
-		if (state?.status !== "pressed") return undefined;
-
-		return state.starts.find((start) => sameFile(start, this.#file));
+		return this.#press.starts.find((start) => this.#listing.lists(start));
 	}
 
 	/** The uncommitted changes the press passed, newest first, while the history
 	 *  listed is one it reached, or where it reached none. */
 	get steps(): readonly PressStep[] {
-		const state = this.#pressed?.state;
-		if (state?.status !== "pressed") return [];
-		if (state.starts.length > 0 && this.reached === undefined) return [];
-
-		return state.steps;
-	}
-
-	/** Follows `target` through the uncommitted changes to the commits below
-	 *  them, and lists the history of the commit it reaches, where it reaches
-	 *  one. Lines a merge brought from several commits list none, since no one
-	 *  history holds them. */
-	press(target: PressTarget): Promise<void> {
-		const name = this.#version === null ? this.#diffOnShow() : null;
-		return this.#press(target, { diff: name, change: null });
-	}
-
-	/** Presses `target`, then lists the history it reaches where it reaches one,
-	 *  down to `change`, or to the change the side pressed on shows. `diff` names
-	 *  the diff pressed from, where the reader pressed from one. */
-	async #press(
-		target: PressTarget,
-		{ diff, change }: { diff: string | null; change: string | null },
-	) {
-		const pressing = this.#begin(target);
-		const localWorkChanges = this.#localWorkChanges;
-
-		let reached: Reached;
-		try {
-			reached = await this.#reach(target);
-		} catch (e) {
-			if (pressing !== this.#pressing) return;
-
-			const message = errorMessage(e, PRESS_FAILURES[target.kind]);
-			const state: PressState = { status: "failed", message };
-			this.#pressed = { target, state, localWorkChanges };
-			return;
-		}
-		if (pressing !== this.#pressing) return;
-
-		const { state, shown } = reached;
-		this.#pressed = { target, state, localWorkChanges };
-		if (diff !== null) this.#diff = { name: diff, change: shown };
-		const starts = state.status === "pressed" ? state.starts : [];
-		const [only] = starts;
-		if (starts.length !== 1 || only === undefined) return;
-
-		// A line history may never list the commit it was pressed on, so it is
-		// read no further than its first page to find it.
-		const sought = change ?? (target.kind === "file" ? shown : null);
-		await this.#listDownTo(only, sought);
-	}
-
-	/** Shows `target` pressed in place of any history listed, and returns the
-	 *  press's turn, which a later press takes. */
-	#begin(target: PressTarget): number {
-		const pressing = ++this.#pressing;
-		this.#pressed = {
-			target,
-			state: PRESSING,
-			localWorkChanges: this.#localWorkChanges,
-		};
-		this.#listing++;
-		this.#left = null;
-		this.#diff = null;
-		this.#file = null;
-		this.#changes = [];
-		this.#more = false;
-		return pressing;
-	}
-
-	/** Forgets the press shown, and drops the answer to one under way, for a
-	 *  history no press reached. */
-	#dropPress(): void {
-		this.#pressing++;
-		this.#pressed = null;
-	}
-
-	async #reach(target: PressTarget): Promise<Reached> {
-		if (target.kind === "file") {
-			const starts = await this.#histories.fileStarts(target.shown);
-			return {
-				state: {
-					status: "pressed",
-					steps: [],
-					starts: starts.map(({ commit, path }) => ({ commit, path })),
-				},
-				shown: changeShown(starts),
-			};
-		}
-
-		const { side } = target.shown;
-		const shown = side.type === "commit" ? side.oid : null;
-		const pressed = await this.#histories.press(target.shown);
-		if (pressed.status === "refused") return { state: pressed, shown };
-
-		return {
-			state: {
-				status: "pressed",
-				steps: pressed.steps,
-				starts: pressed.starts.map(startScope),
-			},
-			shown,
-		};
-	}
-
-	get changes(): readonly FileChange[] {
-		return this.#changes;
-	}
-
-	/** Whether changes older than the listed ones follow them. */
-	get more(): boolean {
-		return this.#more;
-	}
-
-	get status(): HistoryStatus {
-		return this.#status;
+		const { starts, steps } = this.#press;
+		return starts.length === 0 || this.reached !== undefined ? steps : [];
 	}
 
 	/** The version the reader reads, or null while they read the diff they came from. */
 	get version(): FileVersion | null {
-		return this.#version;
+		return this.#reading.version;
+	}
+
+	/** The files the commit of the version read changed, or null while the
+	 *  reader reads the diff they came from. */
+	get changedFiles(): FilesRead<FileDiff> | null {
+		return this.#reading.commitFiles;
 	}
 
 	/** Where the version read, or the diff the history was pressed from while the
@@ -327,16 +157,15 @@ export class FileHistoryVisit {
 	 *  one of them. */
 	get chosen(): number {
 		const commit =
-			this.#version === null ? this.#pressedDiff?.change : this.#version.commit;
-		if (commit == null) return -1;
+			this.version === null ? this.#pressedDiff?.change : this.version.commit;
 
-		return this.#changes.findIndex((change) => change.commit === commit);
+		return commit == null ? -1 : this.#listing.indexOf(commit);
 	}
 
 	/** Whether the reader reads the diff the history was pressed from, and that
 	 *  diff shows work no commit holds. */
 	get onUncommitted(): boolean {
-		return this.#version === null && this.#pressedDiff?.change === null;
+		return this.version === null && this.fromUncommitted;
 	}
 
 	/** Whether the history was pressed from a diff of work no commit holds,
@@ -345,131 +174,38 @@ export class FileHistoryVisit {
 		return this.#pressedDiff?.change === null;
 	}
 
-	/** The diff the history was pressed from, while it is still the one the
-	 *  versions lie over. */
-	get #pressedDiff(): PressedDiff | null {
-		const diff = this.#diff;
-		return diff !== null && diff.name === this.#diffOnShow() ? diff : null;
-	}
-
-	/** The files the commit of the version read changed, or null while the
-	 *  reader reads the diff they came from. */
-	get changedFiles(): FilesRead<FileDiff> | null {
-		return this.#changedFiles.state;
-	}
-
 	/** Whether the version read is of the file the history lists, or of the
 	 *  file it starts from while that history is read. */
 	get showsListedFile(): boolean {
-		const version = this.#version;
-		const file = this.#file;
+		const { version, file } = this;
 		if (version === null) return false;
 		if (file === null) return this.#pressingFor(version);
 		if (file.commit === version.commit && file.path === version.path)
 			return true;
 
-		return this.#changes[this.chosen]?.path === version.path;
+		return this.changes[this.chosen]?.path === version.path;
 	}
 
-	#pressingFor(version: FileVersion): boolean {
-		const pressed = this.#pressed;
-		if (pressed?.state.status !== "pressing") return false;
-
-		const { side, path } = pressed.target.shown;
-		return (
-			side.type === "commit" &&
-			side.oid === version.commit &&
-			path === version.path
-		);
-	}
-
-	/** Lists the changes `file` names from its commit back. */
-	open(file: HistoryScope): Promise<void> {
-		this.#dropPress();
-		this.#diff = null;
-		return this.#list(file);
-	}
-
-	/** Lists `file`'s history from pages already read. */
-	#listRead(file: HistoryScope, page: FileHistoryPage): void {
-		this.#listing++;
-		this.#file = file;
-		this.#changes = page.changes;
-		this.#more = page.more;
-		this.#status = { status: "ready" };
-	}
-
-	/** Lists `file`'s history, reading older pages until it lists `change`. */
-	async #listDownTo(file: HistoryScope, change: string | null): Promise<void> {
-		const read = this.#list(file);
-		const listing = this.#listing;
-		await read;
-
-		for (let page = 0; page < PAGES_TO_REACH && change !== null; page++) {
-			if (listing !== this.#listing || !this.#more) return;
-			if (this.#status.status !== "ready" || this.#listed(change)) return;
-
-			await this.loadOlder();
-		}
-	}
-
-	#listed(commit: string): boolean {
-		return this.#changes.some((change) => change.commit === commit);
-	}
-
-	#list(file: HistoryScope): Promise<void> {
-		this.#left = null;
-		this.#file = file;
-		this.#changes = [];
-		this.#more = false;
-
-		return this.#readPage(file, 0);
+	/** Follows `target` through the uncommitted changes to the commits below
+	 *  them, and lists the history of the commit it reaches, where it reaches
+	 *  one. Lines a merge brought from several commits list none, since no one
+	 *  history holds them. */
+	async press(target: PressTarget): Promise<void> {
+		await this.#pressFrom(this.#diffRead, target, null);
 	}
 
 	/** Reads the listed file's history again, as after a read that failed, or
 	 *  presses again where the press failed. */
-	retry(): Promise<void> {
-		const file = this.#file;
-		if (file !== null) return this.#list(file);
+	async retry(): Promise<void> {
+		if (this.file !== null) return this.#listing.list(this.file);
+		if (this.pressed?.state.status !== "failed") return;
 
-		const pressed = this.#pressed;
-		if (pressed?.state.status !== "failed") return Promise.resolve();
-
-		return this.press(pressed.target);
+		await this.press(this.pressed.target);
 	}
 
 	/** Lists the changes older than the listed ones. */
 	loadOlder(): Promise<void> {
-		const file = this.#file;
-		if (file === null || !this.#more) return Promise.resolve();
-
-		const reading = this.#readingOlder;
-		if (reading?.listing === this.#listing) return reading.read;
-
-		const read = this.#readPage(file, this.#changes.length).finally(() => {
-			if (this.#readingOlder?.read === read) this.#readingOlder = null;
-		});
-		this.#readingOlder = { listing: this.#listing, read };
-		return read;
-	}
-
-	async #readPage(file: HistoryScope, skip: number): Promise<void> {
-		const listing = skip === 0 ? ++this.#listing : this.#listing;
-		this.#status = { status: "loading" };
-
-		try {
-			const page = await this.#histories.pageOf(file, skip);
-			if (listing !== this.#listing) return;
-
-			this.#changes = [...this.#changes, ...page.changes];
-			this.#more = page.more;
-			this.#status = { status: "ready" };
-		} catch (e) {
-			if (listing !== this.#listing) return;
-
-			const message = errorMessage(e, "Could not read the file's history");
-			this.#status = { status: "failed", message };
-		}
+		return this.#listing.loadOlder();
 	}
 
 	/** Shows the file as `change` left it, from its top, or at the lines the
@@ -489,20 +225,19 @@ export class FileHistoryVisit {
 	 *  reach it, or the newest one where the reader reads none of them. */
 	async older(): Promise<void> {
 		const chosen = this.chosen;
-		if (chosen < 0 && this.#version !== null) return;
+		if (chosen < 0 && this.version !== null) return;
 
-		if (chosen === this.#changes.length - 1) await this.loadOlder();
-		const next = this.#changes[chosen + 1];
+		if (chosen === this.changes.length - 1) await this.loadOlder();
+		const next = this.changes[chosen + 1];
 		if (next !== undefined) await this.show(next);
 	}
 
 	/** Shows the change listed after the chosen one, or the uncommitted work the
 	 *  history was pressed from after the newest. */
-	newer(): Promise<void> {
-		if (this.chosen === 0 && this.fromUncommitted) this.showUncommitted();
-		const next = this.#changes[this.chosen - 1];
-		if (this.chosen > 0 && next !== undefined) return this.show(next);
-		return Promise.resolve();
+	async newer(): Promise<void> {
+		const chosen = this.chosen;
+		if (chosen === 0) this.showUncommitted();
+		if (chosen > 0) await this.show(this.changes[chosen - 1]);
 	}
 
 	/** Shows the diff of uncommitted work the history was pressed from again,
@@ -513,45 +248,37 @@ export class FileHistoryVisit {
 
 	/** Shows the file at `path` as the commit of the version read left it, from
 	 *  its top, with the history still listing the file it lists. */
-	showFile(path: string): Promise<void> {
-		const version = this.#version;
-		if (version === null) return Promise.resolve();
+	async showFile(path: string): Promise<void> {
+		if (this.version === null) return;
 
-		return this.#visit({ commit: version.commit, path, line: null });
+		await this.#visit({ commit: this.version.commit, path, line: null });
 	}
 
 	/** Shows the file the commit changed that is listed after the one shown. */
 	nextFile(): Promise<void> {
-		const files = this.#listedFiles();
-		return this.#showListed(files[this.#shownFile(files) + 1]);
+		return this.#showFileBeside(1);
 	}
 
 	/** Shows the file the commit changed that is listed before the one shown. */
 	previousFile(): Promise<void> {
-		const files = this.#listedFiles();
-		const shown = this.#shownFile(files);
-		return this.#showListed(shown > 0 ? files[shown - 1] : undefined);
+		return this.#showFileBeside(-1);
 	}
 
 	/** Reads again the files the commit of the version read changed, as after a
 	 *  read that failed. */
 	retryChangedFiles(): Promise<void> {
-		const version = this.#version;
-		if (version === null) return Promise.resolve();
-
-		return this.#changedFiles.retry(version.commit);
+		return this.#reading.retryCommitFiles();
 	}
 
 	/** Lists the history of the file shown, with the version kept in place, where
 	 *  that file is not the one the history lists. */
-	follow(): Promise<void> {
-		const version = this.#version;
-		if (version === null || this.#file === null || this.showsListedFile)
-			return Promise.resolve();
+	async follow(): Promise<void> {
+		const { version, file } = this;
+		if (version === null || file === null || this.showsListedFile) return;
 
 		const { commit, path } = version;
 		const shown: ShownFile = { side: { type: "commit", oid: commit }, path };
-		return this.#press({ kind: "file", shown }, { diff: null, change: commit });
+		await this.#pressFrom(null, { kind: "file", shown }, commit);
 	}
 
 	/** Shows the file at `path` as the commit of the version read left it, and
@@ -576,136 +303,73 @@ export class FileHistoryVisit {
 	 *  history of that file. Stays where it is for a commit with no version before
 	 *  it, and where the reader moved on before the answer came. */
 	async showBeforeChange(author: LineAuthor, shown: ShownFile): Promise<void> {
-		const before = author.before;
-		if (before === null) return;
+		if (author.before === null) return;
 
 		const asked = ++this.#askedBefore;
-		const version = this.#version;
-		const file = this.#file;
+		const { version, file } = this;
 		const movedOn = () =>
 			asked !== this.#askedBefore ||
-			version !== this.#version ||
-			file !== this.#file;
+			version !== this.version ||
+			file !== this.file;
 
-		let page: FileHistoryPage;
-		let hunks: readonly DiffHunk[];
+		let before: FileVersion | null;
 		try {
-			[page, hunks] = await Promise.all([
-				this.#histories.pageOf(before, 0),
-				this.#histories.hunksBetween(before.commit, {
-					commit: author.commit,
-					path: author.sourcePath,
-				}),
-			]);
+			before = await versionBefore(this.#histories, author, author.before);
 		} catch (e) {
 			if (!movedOn())
 				reportErrorToast(e, "Could not read the file before this change");
 			return;
 		}
+		if (movedOn() || before === null) return;
 
-		const newest = page.changes[0];
-		if (movedOn() || newest === undefined) return;
-
-		await this.#showIn(shown, {
-			commit: newest.commit,
-			path: newest.path,
-			line: lineBeforeChange(hunks, author.sourceLine),
-		});
-	}
-
-	/** Shows `version` in the history of `shown`, the file it was reached from,
-	 *  unless the listed history holds it. A line copied from another file came
-	 *  from a commit that history does not hold, and lists that file's instead. */
-	async #showIn(shown: ShownFile, version: FileVersion): Promise<void> {
-		const diff = this.#version === null ? this.#diffOnShow() : null;
-		const visited = this.#visit(version);
-		if (this.#file !== null && this.chosen >= 0) return visited;
-
-		const pressed = this.#press(
-			{ kind: "file", shown },
-			{ diff, change: version.commit },
-		);
-		const pressing = this.#pressing;
-		await Promise.all([visited, pressed]);
-		const shows = this.#version;
-		if (pressing !== this.#pressing || shows === null) return;
-		if (!sameVersion(shows, version) || this.chosen >= 0) return;
-
-		this.#dropPress();
-		await this.#list({ commit: version.commit, path: version.path });
-	}
-
-	#showListed(file: FileDiff | undefined): Promise<void> {
-		if (file === undefined) return Promise.resolve();
-		return this.showFile(fileKey(file));
-	}
-
-	#listedFiles(): readonly FileDiff[] {
-		const listed = this.#changedFiles.state;
-		return listed?.status === "ready" ? listed.files : [];
-	}
-
-	/** Where the file shown stands among `files`, or -1 where it is not one of them. */
-	#shownFile(files: readonly FileDiff[]): number {
-		const version = this.#version;
-		if (version === null) return -1;
-
-		return files.findIndex((file) => fileKey(file) === version.path);
+		await this.#showIn(shown, before);
 	}
 
 	/** Ends the visit on the diff the reader came from, with the history they had listed then. */
-	backToDiff(): Promise<void> {
-		const listed = this.#listedBefore;
-		this.#endVisit();
-		if (listed === null) {
+	async backToDiff(): Promise<void> {
+		const before = this.#listedBefore;
+		if (before === null) {
 			this.close();
-			return Promise.resolve();
+			return;
 		}
 
-		this.#dropPress();
-		this.#pressed = listed.pressed;
-		this.#diff = listed.diff;
-		if (sameFile(listed.file, this.#file)) return Promise.resolve();
+		this.#endVisit();
+		this.#press.restore(before.press);
+		this.#diff = before.diff;
+		if (this.#listing.lists(before.scope)) return;
 
-		return this.#listDownTo(listed.file, listed.diff?.change ?? null);
+		await this.#list(before.scope, before.diff?.change ?? null);
 	}
 
 	/** Closes the history, and ends the visit on the diff the reader came from. */
 	close(): void {
 		this.#endVisit();
-		this.#dropPress();
-		this.#listing++;
+		this.#press.drop();
+		this.#listing.clear();
 		this.#diff = null;
-		this.#file = null;
-		this.#changes = [];
-		this.#more = false;
 	}
 
 	/** Closes the history and keeps what it showed, for `returnToHistory` to
 	 *  bring back over what `reopen` opens again: the diff it lay over, which the
 	 *  reader closes on the way out. */
 	leave(reopen: () => Promise<void>): void {
-		const file = this.#file;
-		if (file === null && this.#pressed === null) return;
+		if (!this.shown) return;
 
-		const left: LeftHistory = {
-			file,
-			changes: this.#changes,
-			more: this.#more,
-			read: this.#status.status === "ready",
-			version: this.#version,
+		const kept: KeptHistory = {
+			listed: this.#listing.listed,
+			version: this.version,
 			listedBefore: this.#listedBefore,
-			pressed: this.#pressed,
+			press: this.pressed,
 			diff: this.#diff,
 			reopen,
 		};
 		this.close();
-		this.#left = left;
+		this.#kept = kept;
 	}
 
 	/** Whether the reader left a history that `returnToHistory` shows again. */
 	get canReturn(): boolean {
-		return this.#left !== null;
+		return this.#kept !== null;
 	}
 
 	/** Opens again what the history lay over, then shows what the history
@@ -713,114 +377,133 @@ export class FileHistoryVisit {
 	 *  history again only where it had not been read, and pressing again where
 	 *  the reader left a press under way. */
 	async returnToHistory(): Promise<void> {
-		const left = this.#left;
-		if (left === null) return;
+		const kept = this.#kept;
+		if (kept === null) return;
 
-		this.#left = null;
-		await left.reopen();
+		this.#kept = null;
+		await kept.reopen();
 
-		const files = this.#setVersion(left.version);
-		this.#listedBefore = left.listedBefore;
-		const { file, pressed } = left;
-		if (pressed?.state.status === "pressing") {
-			await this.press(pressed.target);
+		const files =
+			kept.version === null ? undefined : this.#reading.show(kept.version);
+		this.#listedBefore = kept.listedBefore;
+		if (kept.press?.state.status === "pressing") {
+			await this.press(kept.press.target);
 			return;
 		}
 
-		this.#pressed = pressed;
-		this.#diff = left.diff;
-		if (file === null) return;
+		this.#press.restore(kept.press);
+		this.#diff = kept.diff;
+		if (kept.listed === null) return;
 
-		if (left.read) this.#listRead(file, left);
-		else await this.#list(file);
+		await this.#listing.restore(kept.listed);
 		await files;
 	}
 
-	#visit(version: FileVersion): Promise<void> {
-		const current = this.#version;
-		if (
-			current !== null &&
-			this.#file !== null &&
-			sameVersion(current, version)
-		)
-			return this.#changedFiles.list(version.commit);
-
-		if (current === null && this.#file !== null)
-			this.#listedBefore = {
-				file: this.#file,
-				pressed: this.#pressed,
-				diff: this.#diff,
-			};
-		return this.#setVersion(version);
+	/** The diff the history was pressed from, while it is still the one the
+	 *  versions lie over. */
+	get #pressedDiff(): PressedDiff | null {
+		const diff = this.#diff;
+		return diff !== null && diff.name === this.#diffOnShow() ? diff : null;
 	}
 
-	/** Shows `version`, and lists the files its commit changed where they are
-	 *  not listed already. */
-	#setVersion(version: FileVersion | null): Promise<void> {
-		this.#version = version;
-		if (version !== null) return this.#changedFiles.list(version.commit);
+	/** The name of the diff the reader reads, or null while they read a version. */
+	get #diffRead(): string | null {
+		return this.version === null ? this.#diffOnShow() : null;
+	}
 
-		this.#changedFiles.clear();
-		return Promise.resolve();
+	#pressingFor(version: FileVersion): boolean {
+		if (this.pressed?.state.status !== "pressing") return false;
+
+		const { side, path } = this.pressed.target.shown;
+		return (
+			side.type === "commit" &&
+			side.oid === version.commit &&
+			path === version.path
+		);
+	}
+
+	/** Presses `target` from `diff`, where the reader pressed from one, in place
+	 *  of any history listed. Then lists the history it reaches where it reaches
+	 *  one, down to `change`, or to the change the side pressed on shows. Answers
+	 *  null where the reader moved on before the press was answered. */
+	async #pressFrom(
+		diff: string | null,
+		target: PressTarget,
+		change: string | null,
+	): Promise<Press | null> {
+		this.#listing.clear();
+		this.#kept = null;
+		this.#diff = null;
+		const answered = await this.#press.make(target);
+		if (answered === null) return null;
+
+		const { press, change: shown } = answered;
+		if (press.state.status === "failed") return press;
+
+		if (diff !== null) this.#diff = { name: diff, change: shown };
+		const { starts } = this.#press;
+		if (starts.length !== 1) return press;
+
+		// A line history may never list the commit it was pressed on, so it is
+		// read no further than its first page to find it.
+		await this.#list(
+			starts[0],
+			change ?? (target.kind === "file" ? shown : null),
+		);
+		return press;
+	}
+
+	/** Lists `scope`'s history, down to `change` where there is one to reach. */
+	#list(scope: HistoryScope, change: string | null): Promise<void> {
+		return change === null
+			? this.#listing.list(scope)
+			: this.#listing.listDownTo(scope, change);
+	}
+
+	/** Shows `version` in the history of `shown`, the file it was reached from,
+	 *  unless the listed history holds it. A line copied from another file came
+	 *  from a commit that history does not hold, and lists that file's instead. */
+	async #showIn(shown: ShownFile, version: FileVersion): Promise<void> {
+		const diff = this.#diffRead;
+		const visited = this.#visit(version);
+		if (this.chosen >= 0) return visited;
+
+		const target: PressTarget = { kind: "file", shown };
+		const [press] = await Promise.all([
+			this.#pressFrom(diff, target, version.commit),
+			visited,
+		]);
+		const stays =
+			press !== null &&
+			press === this.pressed &&
+			this.version !== null &&
+			sameVersion(this.version, version);
+		if (!stays || this.chosen >= 0) return;
+
+		this.#press.drop();
+		await this.#listing.list({ commit: version.commit, path: version.path });
+	}
+
+	async #showFileBeside(step: 1 | -1): Promise<void> {
+		const path = this.#reading.fileBeside(step);
+		if (path !== null) await this.showFile(path);
+	}
+
+	/** Shows `version`, and remembers the history listed over the diff where the
+	 *  reader leaves the diff for it. */
+	#visit(version: FileVersion): Promise<void> {
+		if (this.version === null && this.file !== null)
+			this.#listedBefore = {
+				scope: this.file,
+				press: this.pressed,
+				diff: this.#diff,
+			};
+
+		return this.#reading.show(version);
 	}
 
 	#endVisit(): void {
-		void this.#setVersion(null);
+		this.#reading.clear();
 		this.#listedBefore = null;
 	}
-}
-
-/** What a press reached: its state, and the change the side pressed on shows, or
- *  null where that side shows no commit's. */
-interface Reached {
-	readonly state: PressState;
-	readonly shown: string | null;
-}
-
-function changeShown(starts: readonly FileStart[]): string | null {
-	return starts.length === 1 ? starts[0].change : null;
-}
-
-function sameFile(a: HistoryScope, b: HistoryScope | null): boolean {
-	if (b === null || a.path !== b.path) return false;
-
-	return a.commit === b.commit && sameSpans(a.lines, b.lines);
-}
-
-/** The history a press lists from `start`: the block of lines the start holds,
- *  or the whole file there. */
-function startScope(start: PressStart): HistoryScope {
-	const file = { commit: start.commit, path: start.path };
-	if (start.lines === null) return file;
-
-	return { ...file, lines: start.lines };
-}
-
-function sameTarget(a: PressTarget, b: PressTarget): boolean {
-	if (!sameShownFile(a.shown, b.shown)) return false;
-	if (a.kind === "file" || b.kind === "file") return a.kind === b.kind;
-
-	return (
-		a.shown.lines.first === b.shown.lines.first &&
-		a.shown.lines.last === b.shown.lines.last &&
-		a.shown.shownId === b.shown.shownId &&
-		a.shown.ignoreWhitespace === b.shown.ignoreWhitespace
-	);
-}
-
-function sameShownFile(a: ShownFile, b: ShownFile): boolean {
-	const aOid = a.side.type === "commit" ? a.side.oid : null;
-	const bOid = b.side.type === "commit" ? b.side.oid : null;
-
-	return a.side.type === b.side.type && aOid === bOid && a.path === b.path;
-}
-
-function sameSpans(a: LineSpan | undefined, b: LineSpan | undefined): boolean {
-	if (a === undefined || b === undefined) return a === b;
-
-	return a.first === b.first && a.last === b.last;
-}
-
-function sameVersion(a: FileVersion, b: FileVersion): boolean {
-	return a.commit === b.commit && a.path === b.path && a.line === b.line;
 }

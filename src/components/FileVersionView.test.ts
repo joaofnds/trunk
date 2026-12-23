@@ -11,6 +11,7 @@ import {
 } from "../__tests__/helpers/fake-file-versions.js";
 import { aLineAuthor } from "../__tests__/helpers/fake-line-authors.js";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub";
+import { pressTo } from "../__tests__/helpers/press-to.js";
 import type { DiffLine } from "../lib/command-replies.js";
 import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
@@ -42,7 +43,7 @@ async function readingTheImplementation() {
 	versions.seed(RETRY);
 	versions.seed(RETRY_TEST);
 	const visit = new FileHistoryVisit({ histories, diff: () => "diff" });
-	await visit.open(RETRY);
+	await visit.press(pressTo(histories, RETRY));
 	await visit.show(aFileChange(TIP));
 	return { visit, versions };
 }

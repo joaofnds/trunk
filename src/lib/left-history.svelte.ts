@@ -1,8 +1,6 @@
 import type { ReadingLine } from "./diff-rows.js";
-import type {
-	FileHistoryVisit,
-	FileVersion,
-} from "./file-history-visit.svelte.js";
+import type { FileHistoryVisit } from "./file-history-visit.svelte.js";
+import type { FileVersion } from "./version-on-show.svelte.js";
 
 /** The version and the diff on show, each with the line at its top. */
 interface Place {

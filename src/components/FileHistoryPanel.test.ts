@@ -11,6 +11,7 @@ import {
 	aFileChange,
 	FakeFileHistories,
 } from "../__tests__/helpers/fake-file-histories.js";
+import { pressTo } from "../__tests__/helpers/press-to.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import {
 	recordReveals,
@@ -23,10 +24,8 @@ import type {
 	PressStart,
 	PressStep,
 } from "../lib/file-history.js";
-import {
-	FileHistoryVisit,
-	type PressTarget,
-} from "../lib/file-history-visit.svelte.js";
+import { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
+import type { PressTarget } from "../lib/history-press.svelte.js";
 import type { ShownFile, ShownLines } from "../lib/shown-file.js";
 import FileHistoryPanel from "./FileHistoryPanel.svelte";
 
@@ -63,9 +62,13 @@ describe("FileHistoryPanel", () => {
 
 	const onshowcommit = vi.fn();
 
-	async function opened(): Promise<FileHistoryVisit> {
-		const visit = new FileHistoryVisit({ histories, diff: () => "diff" });
-		await visit.open(RETRY);
+	async function opened({
+		over = "diff",
+	}: {
+		over?: string | null;
+	} = {}): Promise<FileHistoryVisit> {
+		const visit = new FileHistoryVisit({ histories, diff: () => over });
+		await visit.press(pressTo(histories, RETRY));
 		render(FileHistoryPanel, { visit, onshowcommit });
 		return visit;
 	}
@@ -270,7 +273,7 @@ describe("FileHistoryPanel", () => {
 		});
 
 		it("shows nothing on Enter before a version is chosen", async () => {
-			await opened();
+			await opened({ over: null });
 
 			await fireEvent.keyDown(changes(), { key: "Enter" });
 
@@ -385,7 +388,7 @@ describe("FileHistoryPanel", () => {
 
 		async function followed(): Promise<FileHistoryVisit> {
 			const visit = new FileHistoryVisit({ histories, diff: () => "diff" });
-			await visit.open(RETRY);
+			await visit.press(pressTo(histories, RETRY));
 			await visit.show(NEWEST);
 			await visit.showFile(RETRY_TEST.path);
 			await visit.follow();
@@ -426,7 +429,7 @@ describe("FileHistoryPanel", () => {
 			const scope = { ...RETRY, lines };
 			histories.seed(scope, changes);
 			const visit = new FileHistoryVisit({ histories, diff: () => "diff" });
-			await visit.open(scope);
+			await visit.press(pressTo(histories, scope));
 			render(FileHistoryPanel, { visit, onshowcommit });
 		}
 
@@ -503,7 +506,7 @@ describe("FileHistoryPanel", () => {
 		it("says it is reading the lines' history", async () => {
 			histories.hold();
 			const visit = new FileHistoryVisit({ histories, diff: () => "diff" });
-			const reading = visit.open(RETRY_LINES);
+			const reading = visit.press(pressTo(histories, RETRY_LINES));
 			render(FileHistoryPanel, { visit, onshowcommit });
 
 			const status = screen.getByRole("status");
@@ -747,7 +750,7 @@ describe("FileHistoryPanel", () => {
 		it("says why, and reads it again on request", async () => {
 			histories.failOn(RETRY, "git exited with status 128");
 			const visit = new FileHistoryVisit({ histories, diff: () => "diff" });
-			await visit.open(RETRY);
+			await visit.press(pressTo(histories, RETRY));
 			render(FileHistoryPanel, { visit, onshowcommit });
 			histories.reset();
 			histories.seed(RETRY, [NEWEST]);

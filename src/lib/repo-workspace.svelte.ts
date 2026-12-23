@@ -26,13 +26,11 @@ import { keepDraftsThroughUpdate } from "./drafts-for-update.js";
 import type { FinderPurpose } from "./file-finder.js";
 import { FileFinderRequest } from "./file-finder-request.svelte.js";
 import { GitFileHistories } from "./file-history.js";
-import {
-	FileHistoryVisit,
-	type PressTarget,
-} from "./file-history-visit.svelte.js";
+import { FileHistoryVisit } from "./file-history-visit.svelte.js";
 import { FileOpening } from "./file-opening.js";
 import { GitFileVersions, VersionRead } from "./file-version.svelte.js";
 import { FindRequest } from "./find-request.svelte.js";
+import type { PressTarget } from "./history-press.svelte.js";
 import { safeInvoke } from "./invoke.js";
 import { LeftHistory } from "./left-history.svelte.js";
 import { LiveFileDiff } from "./live-file-diff.svelte.js";

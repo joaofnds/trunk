@@ -7,12 +7,10 @@ import {
 	type HistoryScope,
 	type LineSpan,
 } from "../lib/file-history.js";
-import type {
-	FileHistoryVisit,
-	PressTarget,
-} from "../lib/file-history-visit.svelte.js";
+import type { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
 import { splitFilePath } from "../lib/file-path.js";
 import { displayPath } from "../lib/file-status.js";
+import type { PressTarget } from "../lib/history-press.svelte.js";
 import { refusalDetail } from "../lib/line-author.js";
 import { popupMenu } from "../lib/native-menu.js";
 import { currentMinute } from "../lib/now.svelte.js";
@@ -97,13 +95,12 @@ const startShort = $derived(start.slice(0, 7));
 const press = $derived(visit.pressed?.state);
 /** Whether the history waits on a press or on a page of its changes. */
 const loading = $derived(
-	press?.status === "pressing" ||
-		(visit.file !== null && visit.status.status === "loading"),
+	press?.status === "pressing" || visit.status?.status === "loading",
 );
 const failure = $derived(
 	press?.status === "failed"
 		? press.message
-		: visit.file !== null && visit.status.status === "failed"
+		: visit.status?.status === "failed"
 			? visit.status.message
 			: null,
 );
@@ -119,9 +116,7 @@ const empty = $derived(
 		? uncommitted
 		: press?.status === "pressed" && press.starts.length > 1
 			? mixed
-			: visit.file !== null &&
-					visit.status.status === "ready" &&
-					visit.changes.length === 0
+			: visit.status?.status === "ready" && visit.changes.length === 0
 				? nothing
 				: undefined,
 );
@@ -137,7 +132,7 @@ const told = $derived(
 );
 /** The oldest change is listed once the history is read and no page is left. */
 const whole = $derived(
-	visit.status.status === "ready" && !visit.more && visit.changes.length > 0,
+	visit.status?.status === "ready" && !visit.more && visit.changes.length > 0,
 );
 /** How many versions are listed, marked as a floor while older pages remain. */
 const total = $derived(`${visit.changes.length}${visit.more ? "+" : ""}`);
