@@ -21,14 +21,13 @@ export interface TimerOptions {
 export const SCHEDULER = Symbol("scheduler");
 
 /**
- * Resolves `globalThis` per call rather than at import, so a suite that installs
+ * Resolves `window` per call rather than at import, so a suite that installs
  * `vi.useFakeTimers()` after this module loads still intercepts.
  */
 export const realScheduler: Scheduler = {
 	currentTimeMs: () => performance.now(),
-	setTimeout: (callback, delayMs) =>
-		globalThis.setTimeout(callback, delayMs) as unknown as number,
-	clearTimeout: (handle) => globalThis.clearTimeout(handle),
+	setTimeout: (callback, delayMs) => window.setTimeout(callback, delayMs),
+	clearTimeout: (handle) => window.clearTimeout(handle),
 };
 
 export function getScheduler(): Scheduler {
