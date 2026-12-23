@@ -156,13 +156,13 @@ release version:
 
 # ── Checks ───────────────────────────────────────────
 
-# Static checks only — no compile, no tests (~3s)
+# Static checks only — no compile, no tests (~5s)
 quick: fmt biome svelte-check ratchet
 
-# Everything that touches the frontend (~14s)
+# Everything that touches the frontend (~25s)
 front: biome svelte-check vitest
 
-# Everything that touches Rust (~12s, more after an edit)
+# Everything that touches Rust (~30s, more after an edit)
 rust: fmt clippy clippy-shipped cargo-test
 
 # Run all checks, the ones that take milliseconds first (run before committing)

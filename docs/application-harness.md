@@ -462,9 +462,10 @@ follows times out five seconds later saying only that the state never arrived.
 
 ## Budget
 
-`just check` should stay near a minute. On an 18-core Apple M5 Pro (6 performance cores), 131 files with 464 tests take 23 to 28 s of
-wall time and 325 s of CPU time (2026-12-23, load average 13 to 25). The suite keeps every core
-the machine gives it busy, so its wall time follows its total work.
+`just check` should stay near a minute and takes about two (2026-12-23). On an 18-core Apple M5 Pro
+(6 performance cores), 131 files with 464 tests of this suite take 23 to 28 s of wall time and
+325 s of CPU time (2026-12-23, load average 13 to 25). The suite keeps every core the machine
+gives it busy, so its wall time follows its total work.
 
 Where that work goes:
 

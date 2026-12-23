@@ -4,9 +4,10 @@ What the build's speed depends on beyond the code, and how to tell which cause i
 hurting when `just check` or `just dev` slows down. If switching between `just
 dev`, `just dev-app` and `just check` rebuilds dependencies with busy CPUs, start
 with the shared layer section below. Warm on a settled tree the full gate is
-~47s; cold after `cargo clean` it is ~2m12s (measured 2026-08-30, M5 Pro, 18
-cores). If a run is minutes-slow with idle CPUs, the machine is the problem, not
-the checks — start with the target dir's file count below, then Gatekeeper.
+~2 min (measured 2026-12-23, M5 Pro, 18 cores), and after `cargo clean` it adds
+the build of every dependency. If a run is much slower than that with idle CPUs,
+the machine is the problem, not the checks. Start with the target dir's file
+count below, then Gatekeeper.
 
 The doc also says how an agent checks the running app, in the drive route
 section, ahead of the screen-tools material that agents no longer use.
