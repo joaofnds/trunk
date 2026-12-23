@@ -37,110 +37,131 @@ export interface ReviewSection {
 
 const NO_BRANCH = "";
 
+/** What the sections of a review are gathered from. */
+interface ReviewContents {
+	readonly threads: readonly Thread[];
+	readonly commits: readonly SessionCommit[];
+	readonly headBranch: string | null;
+}
+
 /**
  * A review's threads gathered the way the panel reads them: by the branch each
  * commit sits on, then by commit in graph order, then by file. Work that is
  * not committed belongs to the checked-out branch.
  */
-export function reviewSections(input: {
-	threads: Thread[];
-	commits: SessionCommit[];
-	headBranch: string | null;
-}): ReviewSection[] {
-	const sections = new Map<string, ReviewSection>();
-	const headKey = headSectionKey(input.commits, input.headBranch);
+export function reviewSections(review: ReviewContents): ReviewSection[] {
+	const { byCommit, onFiles } = gathered(review.threads);
+	const sections = new SectionsBeingBuilt(review);
 
-	function sectionFor(key: string): ReviewSection {
-		let section = sections.get(key);
-		if (section === undefined) {
-			section = emptySection(key, input.commits, input.headBranch);
-			sections.set(key, section);
-		}
-		return section;
+	for (const commit of review.commits) {
+		if (!commit.is_snapshot) sections.addCommit(commit, take(byCommit, commit));
 	}
+	const uncommitted = review.commits
+		.filter(({ is_snapshot }) => is_snapshot)
+		.map((commit) => ({ commit, threads: take(byCommit, commit) }));
 
+	for (const [oid, threads] of byCommit) {
+		sections.addCommit(outsideTheReview(oid), threads);
+	}
+	for (const { commit, threads } of uncommitted) {
+		if (threads.length > 0)
+			sections.addToHead(group("uncommitted", commit, threads));
+	}
+	if (onFiles.length > 0) sections.addToHead(group("current", null, onFiles));
+
+	return sections.inOrder();
+}
+
+/** Splits the threads on a file's own content from those on a commit. */
+function gathered(threads: readonly Thread[]) {
+	const onFiles: Thread[] = [];
 	const byCommit = new Map<string, Thread[]>();
-	const currentFile: Thread[] = [];
-	for (const thread of input.threads) {
-		if (thread.content_pin) {
-			currentFile.push(thread);
-			continue;
-		}
-		const oid = commitOidForComment(thread);
-		byCommit.set(oid, [...(byCommit.get(oid) ?? []), thread]);
+	for (const thread of threads) {
+		if (thread.content_pin) onFiles.push(thread);
+		else append(byCommit, commitOidForComment(thread), thread);
 	}
 
-	const uncommitted: ReviewGroup[] = [];
-	for (const commit of input.commits) {
-		const threads = byCommit.get(commit.oid) ?? [];
-		byCommit.delete(commit.oid);
-		if (commit.is_snapshot) {
-			if (threads.length > 0) {
-				uncommitted.push(group("uncommitted", commit, threads));
-			}
-			continue;
-		}
+	return { onFiles, byCommit };
+}
+
+function append<T>(lists: Map<string, T[]>, key: string, item: T): void {
+	const list = lists.get(key);
+	if (list) list.push(item);
+	else lists.set(key, [item]);
+}
+
+/** Takes a commit's threads out, leaving those on commits the review does not
+ *  hold. */
+function take(byCommit: Map<string, Thread[]>, { oid }: SessionCommit) {
+	const threads = byCommit.get(oid) ?? [];
+	byCommit.delete(oid);
+
+	return threads;
+}
+
+class SectionsBeingBuilt {
+	readonly #sections = new Map<string, ReviewSection>();
+
+	constructor(private readonly review: ReviewContents) {}
+
+	addCommit(commit: SessionCommit, threads: Thread[]): void {
 		const kind = commit.exists ? "commit" : "gone";
-		sectionFor(commit.lane_ref?.name ?? NO_BRANCH).groups.push(
+		this.#at(commit.lane_ref?.name ?? NO_BRANCH).groups.push(
 			group(kind, commit, threads),
 		);
 	}
 
-	for (const [oid, threads] of byCommit) {
-		sectionFor(NO_BRANCH).groups.push(
-			group("commit", outsideTheReview(oid), threads),
+	/** Adds a group to the section of the checked-out branch. */
+	addToHead(added: ReviewGroup): void {
+		this.#at(this.#headKey()).groups.push(added);
+	}
+
+	/** The sections, with the one on no branch last. */
+	inOrder(): ReviewSection[] {
+		return [...this.#sections.values()].sort(
+			(a, b) => Number(a.branch === null) - Number(b.branch === null),
 		);
 	}
 
-	sectionFor(headKey).groups.push(...uncommitted);
-	if (currentFile.length > 0) {
-		sectionFor(headKey).groups.push(group("current", null, currentFile));
+	#at(key: string): ReviewSection {
+		const known = this.#sections.get(key);
+		if (known) return known;
+
+		const section = { key, ...this.#branchAt(key), groups: [] };
+		this.#sections.set(key, section);
+
+		return section;
 	}
 
-	return [...sections.values()]
-		.filter((section) => section.groups.length > 0)
-		.sort((a, b) => Number(a.branch === null) - Number(b.branch === null));
-}
+	#headKey(): string {
+		const onHead = this.review.commits.find(
+			(commit) => commit.lane_ref?.is_head,
+		);
+		if (onHead?.lane_ref) return onHead.lane_ref.name;
 
-function headSectionKey(
-	commits: SessionCommit[],
-	headBranch: string | null,
-): string {
-	const onHead = commits.find((commit) => commit.lane_ref?.is_head);
-	if (onHead?.lane_ref) return onHead.lane_ref.name;
-	if (headBranch === null) return NO_BRANCH;
-	return `refs/heads/${headBranch}`;
-}
-
-function emptySection(
-	key: string,
-	commits: SessionCommit[],
-	headBranch: string | null,
-): ReviewSection {
-	if (key === NO_BRANCH) {
-		return { key, branch: null, isHead: false, colorIndex: null, groups: [] };
+		const { headBranch } = this.review;
+		return headBranch === null ? NO_BRANCH : `refs/heads/${headBranch}`;
 	}
 
-	const lane = commits.find(
-		(commit) => commit.lane_ref?.name === key,
-	)?.lane_ref;
-	if (lane) {
+	#branchAt(
+		key: string,
+	): Pick<ReviewSection, "branch" | "isHead" | "colorIndex"> {
+		if (key === NO_BRANCH)
+			return { branch: null, isHead: false, colorIndex: null };
+
+		const lane = this.review.commits.find(
+			(commit) => commit.lane_ref?.name === key,
+		)?.lane_ref;
+		// The graph drew no commit of the checked-out branch.
+		if (!lane)
+			return { branch: this.review.headBranch, isHead: true, colorIndex: null };
+
 		return {
-			key,
 			branch: lane.short_name,
 			isHead: lane.is_head,
 			colorIndex: lane.color_index,
-			groups: [],
 		};
 	}
-
-	return {
-		key,
-		branch: headBranch,
-		isHead: true,
-		colorIndex: null,
-		groups: [],
-	};
 }
 
 function outsideTheReview(oid: string): SessionCommit {
@@ -178,8 +199,7 @@ function group(
 function byFile(threads: Thread[]): ReviewFile[] {
 	const files = new Map<string, Thread[]>();
 	for (const thread of threads) {
-		const path = threadLocation(thread)?.path ?? "";
-		files.set(path, [...(files.get(path) ?? []), thread]);
+		append(files, threadLocation(thread)?.path ?? "", thread);
 	}
 
 	return [...files].map(([path, list]) => ({
