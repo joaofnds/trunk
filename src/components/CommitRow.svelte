@@ -1,26 +1,24 @@
 <script lang="ts">
 import MessageSquare from "@lucide/svelte/icons/message-square";
-import Pencil from "@lucide/svelte/icons/pencil";
 import { copySha } from "../lib/clipboard.js";
 import type { ColumnVisibility } from "../lib/column-visibility.js";
 import { MESSAGE_FLOOR } from "../lib/column-widths.js";
 import type { DiffStat, GraphCommit } from "../lib/command-replies.js";
-import { parseSummary, prefixToneVar } from "../lib/commit-prefix.js";
 import type { SelectModifiers } from "../lib/compare-select.js";
-import { diffBarFractions } from "../lib/diff-stat.js";
 import { exactDate } from "../lib/exact-date.js";
 import { COLUMN_PADDING_X, TABLE_INSET_X } from "../lib/graph-constants.js";
 import { currentMinute } from "../lib/now.svelte.js";
 import { relativeLabel } from "../lib/relative-time.js";
 import { tallyTotal } from "../lib/review-filter.js";
-import { STATUS_BADGES, WIP_BADGE_ORDER } from "../lib/status-badges.js";
 import { cutTooltip, tooltip } from "../lib/tooltip.js";
 import type { ReviewTally, WipStats } from "../lib/types.js";
-import HitArea from "../lib/ui/HitArea.svelte";
 import LinkButton from "../lib/ui/LinkButton.svelte";
 import { isWipRow } from "../lib/wip-row.js";
 import Avatar from "./Avatar.svelte";
 import CommentBadge from "./CommentBadge.svelte";
+import ConventionalSummary from "./ConventionalSummary.svelte";
+import DiffSize from "./DiffSize.svelte";
+import UncommittedSummary from "./UncommittedSummary.svelte";
 
 interface Props {
 	commit: GraphCommit;
@@ -86,39 +84,6 @@ const dateLabel = $derived(
 
 const isWip = $derived(isWipRow(commit));
 const isStash = $derived(commit.is_stash);
-const parsed = $derived(parseSummary(commit.summary));
-
-const WIP_PLACEHOLDER = "// WIP";
-// The name starts with the text the label shows, so a user who reads it out to
-// voice control reaches the label.
-const draftSummaryLabel = $derived(
-	`${commit.summary || WIP_PLACEHOLDER}, edit commit summary`,
-);
-
-// Diff column: log-scaled green/red bar fractions + a files-changed tooltip.
-// `diffStat === undefined` renders a placeholder, distinct from a real +0 −0.
-const diffBar = $derived(
-	diffStat
-		? diffBarFractions(diffStat.insertions, diffStat.deletions)
-		: { addFrac: 0, delFrac: 0 },
-);
-const diffTitle = $derived(
-	diffStat
-		? `+${diffStat.insertions} −${diffStat.deletions}, ${diffStat.files_changed} ${diffStat.files_changed === 1 ? "file" : "files"} changed`
-		: "",
-);
-
-// WIP row file-status badges. Letters/colors/titles come from the shared
-// STATUS_BADGES map so they stay in lockstep with FileRow.
-const wipFileBadges = $derived.by(() => {
-	const stats = wipStats;
-	if (!isWip || !stats) return [];
-	return WIP_BADGE_ORDER.flatMap(({ key, status }) => {
-		const count = stats[key];
-		if (count <= 0) return [];
-		return [{ ...STATUS_BADGES[status], count }];
-	});
-});
 
 /** No selection or search match fills the row, so a review tint or the hover may. */
 const unfilled = $derived(!selected && !isSearchMatch && !isCurrentMatch);
@@ -190,54 +155,13 @@ const unfilled = $derived(!selected && !isSearchMatch && !isCurrentMatch);
 		style:min-width="{MESSAGE_FLOOR}px"
 	>
 		{#if isWip}
-			<div
-				data-testid="commit-row-summary"
-				class="flex-1 flex items-center gap-2 min-w-0 self-stretch overflow-hidden whitespace-nowrap"
-			>
-				<span class="flex min-w-0 self-stretch">
-					<HitArea
-						aria-label={draftSummaryLabel}
-						cursor="pointer"
-						onfocus={() => onfocus?.()}
-						onclick={(e) => {
-							e.stopPropagation();
-							onfocusdraftsummary?.();
-						}}
-						><span class="flex items-center gap-2 min-w-0 overflow-hidden"
-							><span
-								class="overflow-hidden text-ellipsis"
-								class:italic={!commit.summary}
-								class:text-text-muted={!commit.summary}
-								>{#if commit.summary}
-									{@render conventionalSummary()}
-								{:else}
-									{WIP_PLACEHOLDER}
-								{/if}</span
-							><span
-								data-testid="wip-edit-mark"
-								class={[
-									"flex-shrink-0",
-									draftSummaryFocused
-										? "text-accent"
-										: "invisible group-hover:visible text-text-subtle",
-								]}
-								><Pencil size={12} aria-hidden="true" /></span
-							></span
-						></HitArea
-					>
-				</span>
-				{#if wipFileBadges.length}
-					<span
-						class="flex items-center gap-2 flex-shrink-0 font-mono text-small"
-					>
-						{#each wipFileBadges as b}
-							<span title={b.title} style:color={b.color}
-								>{b.letter} {b.count}</span
-							>
-						{/each}
-					</span>
-				{/if}
-			</div>
+			<UncommittedSummary
+				summary={commit.summary}
+				stats={wipStats}
+				draftFocused={draftSummaryFocused}
+				onedit={onfocusdraftsummary}
+				{onfocus}
+			/>
 		{:else if isStash}
 			<span
 				data-testid="commit-row-summary"
@@ -255,7 +179,7 @@ const unfilled = $derived(!selected && !isSearchMatch && !isCurrentMatch);
 				class="flex-1 overflow-hidden text-ellipsis whitespace-nowrap"
 				use:cutTooltip={commit.summary}
 				><span style:margin-left="{-messageScrollX}px"
-					>{@render conventionalSummary()}</span
+					><ConventionalSummary summary={commit.summary} /></span
 				></span
 			>
 		{/if}
@@ -273,72 +197,8 @@ const unfilled = $derived(!selected && !isSearchMatch && !isCurrentMatch);
 		{/if}
 	</div>
 
-	<!-- Column 4: Diff size — log-scaled add/delete bar + counts. Renders for
-       commits, stashes, and the WIP row alike; placeholder while uncomputed. -->
 	{#if columnVisibility.diff}
-		<div
-			data-testid="diff-stat"
-			data-column="diff"
-			class="flex-shrink-0 self-stretch flex items-center overflow-hidden"
-			style:padding="0 {COLUMN_PADDING_X}px"
-			use:tooltip={diffTitle}
-		>
-			{#if diffStat && (diffBar.addFrac > 0 || diffBar.delFrac > 0)}
-				<!-- The bar is the only mark — no background track. It's sized to the diff
-             magnitude (a fraction of the column), left-aligned, and rounded on
-             BOTH outer ends. Rounding is applied to the painted end segments
-             directly (the first rounds its left, the last its right; a one-sided
-             bar rounds both) rather than via overflow-clip on the container —
-             WebKit/WKWebView doesn't reliably clip a child background to a
-             border-radius, which left the right end square. Green/red split =
-             add/delete; exact +X −Y and files-changed are in the tooltip.
-             Segments split the bar via flex-grow so their ratio matches exactly. -->
-				<div
-					data-testid="diff-stat-bar"
-					class="flex h-1 min-w-1 flex-shrink-0"
-					style:width="{(diffBar.addFrac + diffBar.delFrac) * 100}%"
-				>
-					{#if diffBar.addFrac > 0}
-						<span
-							data-diff-seg="add"
-							class="h-full min-w-px bg-diff-add {diffBar.delFrac > 0
-								? "rounded-l-full"
-								: "rounded-full"}"
-							style:flex={diffBar.addFrac}
-						></span>
-					{/if}
-					{#if diffBar.delFrac > 0}
-						<span
-							data-diff-seg="delete"
-							class="h-full min-w-px bg-diff-delete {diffBar.addFrac > 0
-								? "rounded-r-full"
-								: "rounded-full"}"
-							style:flex={diffBar.delFrac}
-						></span>
-					{/if}
-				</div>
-			{:else if diffStat && diffStat.files_changed > 0}
-				<!-- Files changed but zero line deltas: binary, pure rename, or mode-only.
-             A neutral marker keeps "something changed" visible instead of a blank
-             gap that reads as "no change". Details are in the tooltip. -->
-				<span
-					data-testid="diff-stat-neutral"
-					class="h-1 w-1 flex-shrink-0 rounded-full bg-text-muted"
-				></span>
-			{:else if diffStat}
-				<!-- Genuinely empty commit (0 files): render nothing — there is no change
-             to convey. Distinct from the uncomputed placeholder below. -->
-			{:else}
-				<span
-					data-testid="diff-stat-placeholder"
-					class="flex-1 text-center text-small text-text-muted opacity-50"
-					>—</span
-				>
-			{/if}
-			{#if diffTitle}
-				<span class="sr-only">{diffTitle}</span>
-			{/if}
-		</div>
+		<DiffSize stat={diffStat} />
 	{/if}
 
 	<!-- Column 5: Author -->
@@ -404,21 +264,7 @@ const unfilled = $derived(!selected && !isSearchMatch && !isCurrentMatch);
 	{/if}
 </div>
 
-{#snippet conventionalSummary()}
-	{#if parsed.prefix}
-		<span style:color={prefixToneVar(parsed.prefix)}
-			>{parsed.prefix}{parsed.scope}{parsed.bang}</span
-		><span class="prefix-colon">{": "}</span>{parsed.rest}
-	{:else}
-		{commit.summary}
-	{/if}
-{/snippet}
-
 <style>
-.prefix-colon {
-	color: var(--color-text-muted);
-}
-
 /* A row the open search did not match steps back so the matches read first. */
 .search-dim {
 	opacity: var(--opacity-search-dim);

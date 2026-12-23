@@ -1,0 +1,45 @@
+import { render } from "@testing-library/svelte";
+import type { ComponentProps } from "svelte";
+import CommitRow from "../../components/CommitRow.svelte";
+import type { ColumnVisibility } from "../../lib/column-visibility.js";
+import type { GraphCommit } from "../../lib/command-replies.js";
+import { makeCommit } from "./factories.js";
+
+const EVERY_COLUMN: ColumnVisibility = {
+	ref: true,
+	graph: true,
+	message: true,
+	diff: true,
+	author: true,
+	date: true,
+	sha: true,
+};
+
+type RowProps = Partial<Omit<ComponentProps<typeof CommitRow>, "commit">>;
+
+/** The row of a commit, `abc1234567` unless the test says otherwise, with every
+ *  column but the `hidden` one, and what it asked for. */
+export function showCommitRow(
+	commit: Partial<GraphCommit> = {},
+	{ hidden, ...props }: RowProps & { hidden?: keyof ColumnVisibility } = {},
+): readonly string[] {
+	const asked: string[] = [];
+	render(CommitRow, {
+		commit: makeCommit({ oid: "abc1234567", ...commit }),
+		columnVisibility: hidden
+			? { ...EVERY_COLUMN, [hidden]: false }
+			: EVERY_COLUMN,
+		onselect: (oid, how) => {
+			const compares = how?.compare ? " compare" : "";
+			const ranges = how?.range ? " range" : "";
+			asked.push(`select ${oid}${compares}${ranges}`);
+		},
+		oncontextmenu: (_, { oid }) => asked.push(`menu ${oid}`),
+		onenter: () => asked.push("enter"),
+		onleave: () => asked.push("leave"),
+		onfocusdraftsummary: () => asked.push("edit the draft"),
+		...props,
+	});
+
+	return asked;
+}
