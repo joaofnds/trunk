@@ -1,210 +1,187 @@
-// Native `title` has a browser-fixed ~500ms appearance delay no API can shorten.
-// This action renders a custom tooltip that appears after SHOW_DELAY_MS, centered
-// on its trigger and placed above it when the space below runs out.
-// `aria-label` on the trigger remains the accessible name; this is visual only.
-
+import { realScheduler, type Scheduler } from "./scheduler.js";
 import { textOverrun } from "./text-overrun.js";
+import { TooltipPopup } from "./tooltip-popup.js";
 
 export const SHOW_DELAY_MS = 300;
-const VIEWPORT_MARGIN = 6;
-const TRIGGER_GAP = 6;
-
-// Horizontal position that centers a `tooltipWidth`-wide tooltip under a trigger,
-// clamped so it never crosses either viewport edge (within `margin`). Pure so the
-// edge math — the part that overflowed off-screen — is unit-testable on its own.
-export function clampedLeft(
-	triggerRect: { left: number; width: number },
-	tooltipWidth: number,
-	viewportWidth: number,
-	margin = VIEWPORT_MARGIN,
-): number {
-	const centered = triggerRect.left + triggerRect.width / 2 - tooltipWidth / 2;
-	const maxLeft = viewportWidth - tooltipWidth - margin;
-	return Math.max(margin, Math.min(centered, maxLeft));
-}
 
 type TooltipHandle = { update(next: string): void; destroy(): void };
 
+/** Shows a text beside an element while it is pointed at or focused, since the
+ *  delay of the browser's own `title` cannot be shortened. The element's
+ *  `aria-label` stays its accessible name. */
 export function tooltip(node: HTMLElement, text: string): TooltipHandle {
-	return attachTooltip(node, text, { delayMs: SHOW_DELAY_MS });
+	return attach(node, text, {
+		delayMs: SHOW_DELAY_MS,
+		scheduler: realScheduler,
+	});
 }
 
 /** A tooltip that shows as the pointer enters, for a mark that names nothing
  *  until it is pointed at. */
 export function promptTooltip(node: HTMLElement, text: string): TooltipHandle {
-	return attachTooltip(node, text, { delayMs: 0 });
+	return attach(node, text, { delayMs: 0, scheduler: realScheduler });
 }
 
 /** A tooltip carrying a cell's full text, shown only while the cell cuts it. */
 export function cutTooltip(node: HTMLElement, text: string): TooltipHandle {
-	return attachTooltip(node, text, {
+	return attach(node, text, {
 		delayMs: SHOW_DELAY_MS,
+		scheduler: realScheduler,
 		isWanted: () => textOverrun(node) > 0,
 	});
 }
 
-function attachTooltip(
+interface TooltipOptions {
+	readonly delayMs: number;
+	readonly scheduler: Scheduler;
+	readonly isWanted?: () => boolean;
+}
+
+/** Svelte calls an action's functions on their own, so they carry the tooltip
+ *  with them. */
+function attach(
 	node: HTMLElement,
 	text: string,
-	{
-		delayMs,
-		isWanted = () => true,
-	}: { delayMs: number; isWanted?: () => boolean },
+	options: TooltipOptions,
 ): TooltipHandle {
-	let label = text;
-	let el: HTMLDivElement | null = null;
-	let ready = false;
-	let showTimer: ReturnType<typeof setTimeout> | undefined;
+	const shown = new Tooltip(node, text, options);
+	return {
+		update: (next) => shown.update(next),
+		destroy: () => shown.destroy(),
+	};
+}
 
-	function place() {
-		if (!el) return;
+class Tooltip {
+	readonly #attached = new AbortController();
+	#popup: TooltipPopup | null = null;
+	#pending: number | undefined;
+	/** Ends following the page while the reader is on the trigger, or null while
+	 *  they are elsewhere. */
+	#attending: AbortController | null = null;
 
-		const rect = node.getBoundingClientRect();
-		const below = window.innerHeight - VIEWPORT_MARGIN - rect.bottom;
-		const above = rect.top - VIEWPORT_MARGIN;
-		el.style.maxHeight = "";
-		const height = el.offsetHeight;
-		const openBelow =
-			height + TRIGGER_GAP <= below ||
-			(height + TRIGGER_GAP > above && below >= above);
-		const available = openBelow ? below : above;
-		const scrollable = height + TRIGGER_GAP > available;
-		el.classList.toggle("tooltip-pop-scrollable", scrollable);
-		if (scrollable) el.style.maxHeight = `${Math.max(0, available)}px`;
-		// A scrollable report touches the trigger so the pointer can enter it.
-		const gap = scrollable ? 0 : TRIGGER_GAP;
-		el.style.left = `${clampedLeft(rect, el.offsetWidth, window.innerWidth)}px`;
-		el.style.top = `${openBelow ? rect.bottom + gap : rect.top - gap - el.offsetHeight}px`;
+	constructor(
+		private readonly node: HTMLElement,
+		private text: string,
+		private readonly options: TooltipOptions,
+	) {
+		const { signal } = this.#attached;
+		const show = () => this.#scheduleShow();
+		const hide = () => this.#hide();
+
+		node.addEventListener("mouseenter", show, { signal });
+		node.addEventListener("mouseleave", (e) => this.#leave(e), { signal });
+		node.addEventListener("focus", show, { signal });
+		node.addEventListener("blur", hide, { signal });
+		node.addEventListener("click", hide, { signal });
+		node.addEventListener("keydown", (e) => this.#readReport(e), { signal });
 	}
 
-	function renderLabel(element: HTMLDivElement) {
-		if (element.textContent !== label) element.textContent = label;
-		element.classList.toggle("tooltip-pop-multiline", label.includes("\n"));
+	update(next: string): void {
+		this.text = next;
+		this.#refresh();
 	}
 
-	function removePopup() {
-		el?.remove();
-		el = null;
+	destroy(): void {
+		this.#hide();
+		this.#attached.abort();
 	}
 
-	function refresh() {
-		if (!ready) return;
+	#scheduleShow(): void {
+		this.#cancelShow();
+		const { delayMs, scheduler } = this.options;
+		if (delayMs === 0) this.#show();
+		else this.#pending = scheduler.setTimeout(() => this.#show(), delayMs);
+	}
 
-		if (!label.trim() || !isWanted()) {
-			removePopup();
+	#cancelShow(): void {
+		if (this.#pending !== undefined)
+			this.options.scheduler.clearTimeout(this.#pending);
+		this.#pending = undefined;
+	}
+
+	#show(): void {
+		this.#attending?.abort();
+		this.#attending = new AbortController();
+		const { signal } = this.#attending;
+		window.addEventListener("resize", () => this.#refresh(), { signal });
+		window.addEventListener("scroll", (event) => this.#followScroll(event), {
+			capture: true,
+			signal,
+		});
+		this.#refresh();
+	}
+
+	#hide(): void {
+		this.#cancelShow();
+		this.#attending?.abort();
+		this.#attending = null;
+		this.#removePopup();
+	}
+
+	#refresh(): void {
+		if (!this.#attending) return;
+
+		const wanted = this.options.isWanted?.() ?? true;
+		if (!this.text.trim() || !wanted) {
+			this.#removePopup();
 			return;
 		}
 
-		if (!el) {
-			el = document.createElement("div");
-			el.className = "tooltip-pop";
-			el.addEventListener("mouseleave", leave);
-			document.body.appendChild(el);
-			requestAnimationFrame(() => el?.classList.add("tooltip-pop-shown"));
-		}
-		renderLabel(el);
-		place();
+		this.#popup ??= new TooltipPopup(this.node, (event) => this.#leave(event));
+		this.#popup.render(this.text);
 	}
 
-	function show() {
-		ready = true;
-		window.addEventListener("resize", refresh);
-		window.addEventListener("scroll", followScroll, true);
-		refresh();
-	}
-
-	function scheduleShow() {
-		clearTimeout(showTimer);
-		if (delayMs === 0) show();
-		else showTimer = setTimeout(show, delayMs);
-	}
-
-	function hide() {
-		clearTimeout(showTimer);
-		ready = false;
-		window.removeEventListener("resize", refresh);
-		window.removeEventListener("scroll", followScroll, true);
-		removePopup();
+	#removePopup(): void {
+		this.#popup?.remove();
+		this.#popup = null;
 	}
 
 	/** Moves the tooltip with its trigger as a pane holding it scrolls, and
 	 *  hides it once the pane scrolls the trigger out of view, where it would
 	 *  float beside the pane with nothing under it. */
-	function followScroll(event: Event) {
+	#followScroll(event: Event): void {
 		const pane = event.target;
-		if (!(pane instanceof Node) || !pane.contains(node)) return;
+		if (!(pane instanceof Node) || !pane.contains(this.node)) return;
 
-		if (pane instanceof Element && clipsOut(pane)) hide();
-		else place();
+		if (pane instanceof Element && scrolledOut(this.node, pane)) this.#hide();
+		else this.#popup?.place();
 	}
 
-	function clipsOut(pane: Element): boolean {
-		const { overflowX, overflowY } = getComputedStyle(pane);
-		if (overflowX === "visible" && overflowY === "visible") return false;
-
-		const view = pane.getBoundingClientRect();
-		const trigger = node.getBoundingClientRect();
-		return (
-			trigger.right <= view.left ||
-			trigger.left >= view.right ||
-			trigger.bottom <= view.top ||
-			trigger.top >= view.bottom
-		);
-	}
-
-	function leave(event: MouseEvent) {
+	#leave(event: MouseEvent): void {
 		const next = event.relatedTarget;
-		if (
-			el?.classList.contains("tooltip-pop-scrollable") &&
+		const entersReport =
+			this.#popup?.scrolls &&
 			next instanceof Node &&
-			(el.contains(next) || node.contains(next))
-		) {
-			return;
-		}
-
-		hide();
+			(this.#popup.contains(next) || this.node.contains(next));
+		if (!entersReport) this.#hide();
 	}
 
-	function readReport(event: KeyboardEvent) {
-		if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
-			return;
-		if (
-			document.activeElement !== node ||
-			!el?.classList.contains("tooltip-pop-scrollable")
-		)
-			return;
-		if (event.key === "PageDown" || event.key === "PageUp") {
-			el.scrollTop +=
-				event.key === "PageDown" ? el.clientHeight : -el.clientHeight;
-		} else if (event.key === "Escape") {
-			hide();
-		} else {
-			return;
-		}
+	#readReport(event: KeyboardEvent): void {
+		const modified =
+			event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
+		if (modified || document.activeElement !== this.node) return;
+		if (!this.#popup?.scrolls) return;
+
+		if (event.key === "PageDown") this.#popup.scrollPage(1);
+		else if (event.key === "PageUp") this.#popup.scrollPage(-1);
+		else if (event.key === "Escape") this.#hide();
+		else return;
+
 		event.preventDefault();
 		event.stopPropagation();
 	}
+}
 
-	node.addEventListener("mouseenter", scheduleShow);
-	node.addEventListener("mouseleave", leave);
-	node.addEventListener("focus", scheduleShow);
-	node.addEventListener("blur", hide);
-	node.addEventListener("click", hide);
-	node.addEventListener("keydown", readReport);
+function scrolledOut(trigger: Element, pane: Element): boolean {
+	const { overflowX, overflowY } = getComputedStyle(pane);
+	if (overflowX === "visible" && overflowY === "visible") return false;
 
-	return {
-		update(next: string) {
-			label = next;
-			refresh();
-		},
-		destroy() {
-			hide();
-			node.removeEventListener("mouseenter", scheduleShow);
-			node.removeEventListener("mouseleave", leave);
-			node.removeEventListener("focus", scheduleShow);
-			node.removeEventListener("blur", hide);
-			node.removeEventListener("click", hide);
-			node.removeEventListener("keydown", readReport);
-		},
-	};
+	const view = pane.getBoundingClientRect();
+	const rect = trigger.getBoundingClientRect();
+	return (
+		rect.right <= view.left ||
+		rect.left >= view.right ||
+		rect.bottom <= view.top ||
+		rect.top >= view.bottom
+	);
 }

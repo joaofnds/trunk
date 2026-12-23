@@ -4,32 +4,11 @@ import {
 	restoreTextLayout,
 } from "../__tests__/helpers/text-layout.js";
 import {
-	clampedLeft,
 	cutTooltip,
 	promptTooltip,
 	SHOW_DELAY_MS,
 	tooltip,
 } from "./tooltip.js";
-
-describe("clampedLeft", () => {
-	it("centers the tooltip under the trigger when there is room", () => {
-		const left = clampedLeft({ left: 100, width: 26 }, 80, 1000);
-
-		expect(left).toBe(73);
-	});
-
-	it("clamps to the right edge when a centered tooltip would overflow right", () => {
-		const left = clampedLeft({ left: 950, width: 26 }, 180, 1000);
-
-		expect(left).toBe(1000 - 180 - 6);
-	});
-
-	it("clamps to the left margin when a centered tooltip would overflow left", () => {
-		const left = clampedLeft({ left: 0, width: 26 }, 180, 1000);
-
-		expect(left).toBe(6);
-	});
-});
 
 describe("tooltip", () => {
 	let node: HTMLButtonElement;
