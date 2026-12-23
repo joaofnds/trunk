@@ -40,8 +40,7 @@ export function createSavedCommitDraft({
 	const restored = getCommitDraft(repository())
 		.then((saved) => {
 			if (saved) {
-				form.draftSubject = saved.subject;
-				form.draftBody = saved.body;
+				form.draft = saved;
 			}
 			loaded = true;
 		})
@@ -52,7 +51,7 @@ export function createSavedCommitDraft({
 		});
 
 	$effect(() => {
-		const draft = { subject: form.draftSubject, body: form.draftBody };
+		const draft = { ...form.draft };
 		if (!loaded) return;
 		if (restoring) {
 			restoring = false;

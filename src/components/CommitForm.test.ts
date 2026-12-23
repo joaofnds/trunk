@@ -24,8 +24,8 @@ function submitButton(): HTMLElement {
 
 function drafted(subject: string, body = ""): CommitFormSession {
 	const session = new CommitFormSession();
-	session.draftSubject = subject;
-	session.draftBody = body;
+	session.draft.subject = subject;
+	session.draft.body = body;
 	return session;
 }
 
@@ -117,7 +117,7 @@ describe("CommitForm", () => {
 				{ target: { value: "new body" } },
 			);
 
-			expect(session.draftBody).toBe("new body");
+			expect(session.draft.body).toBe("new body");
 		});
 
 		it("clears the draft on a successful commit", async () => {
@@ -133,8 +133,8 @@ describe("CommitForm", () => {
 			);
 			await fireEvent.click(screen.getByTestId("commit-form-submit"));
 
-			await waitFor(() => expect(session.draftSubject).toBe(""));
-			expect(session.draftBody).toBe("");
+			await waitFor(() => expect(session.draft.subject).toBe(""));
+			expect(session.draft.body).toBe("");
 		});
 	});
 
@@ -348,7 +348,7 @@ describe("CommitForm", () => {
 			});
 			await fireEvent.click(tab("Commit"));
 
-			expect([session.draftSubject, session.draftBody]).toEqual([
+			expect([session.draft.subject, session.draft.body]).toEqual([
 				"wip draft",
 				"wip body",
 			]);
@@ -366,7 +366,7 @@ describe("CommitForm", () => {
 			});
 			await fireEvent.click(tab("Commit"));
 
-			expect([session.draftSubject, session.draftBody]).toEqual(["", ""]);
+			expect([session.draft.subject, session.draft.body]).toEqual(["", ""]);
 			expect(subjectInput().value).toBe("");
 			expect(bodyTextarea().value).toBe("");
 		});
@@ -383,7 +383,7 @@ describe("CommitForm", () => {
 			await fireEvent.click(screen.getByTestId("commit-form-submit"));
 
 			await waitFor(() => expect(subjectInput().value).toBe("wip draft"));
-			expect([session.draftSubject, session.draftBody]).toEqual([
+			expect([session.draft.subject, session.draft.body]).toEqual([
 				"wip draft",
 				"wip body",
 			]);
@@ -488,7 +488,7 @@ describe("CommitForm", () => {
 			await fireEvent.click(tab("Stash"));
 			await fireEvent.click(screen.getByTestId("commit-form-submit"));
 
-			await waitFor(() => expect(session.draftSubject).toBe(""));
+			await waitFor(() => expect(session.draft.subject).toBe(""));
 			expect(subjectInput().value).toBe("");
 			expect(host.sent("stash_save")).toContainEqual({
 				path: "/repo",
@@ -507,7 +507,7 @@ describe("CommitForm", () => {
 
 			await waitFor(() => expect(subjectInput().value).toBe(""));
 			expect(bodyTextarea().value).toBe("wip body");
-			expect(session.draftBody).toBe("wip body");
+			expect(session.draft.body).toBe("wip body");
 		});
 
 		it("holds the stash while the repository is being stashed from elsewhere", async () => {
@@ -591,7 +591,7 @@ describe("CommitForm", () => {
 			await waitFor(() =>
 				expect(host.sent("create_commit")).toContainEqual(expect.anything()),
 			);
-			expect([session.draftSubject, session.draftBody]).toEqual([
+			expect([session.draft.subject, session.draft.body]).toEqual([
 				"wip draft",
 				"wip body",
 			]);

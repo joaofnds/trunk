@@ -118,7 +118,7 @@ const { center, dirtyCounts, navigation, review, reviewJumps, signals } =
 				snapshotNavigationIntent={() => navigation.intent()}
 				oncommitschange={(rows, hasMore) => navigation.showRows(rows, hasMore)}
 				wipCount={dirtyCounts.total}
-				wipMessage={workspace.form.draftSubject.trim()}
+				wipMessage={workspace.form.draft.subject.trim()}
 				wipStats={dirtyCounts.byChange}
 				onWipClick={workspace.showUncommitted}
 				onFocusDraftSummary={workspace.focusDraftSummary}

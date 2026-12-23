@@ -30,7 +30,7 @@ export function keepDraftsThroughUpdate(work: UnfinishedWork) {
 		capture: () => {
 			const { form, savedCommit, savedComment } = work;
 			const path = work.repository();
-			const draft = { subject: form.draftSubject, body: form.draftBody };
+			const draft = { ...form.draft };
 			const review = work.editors.captureUpdate();
 
 			return {
