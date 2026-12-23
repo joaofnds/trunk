@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use trunk_git::error::TrunkError;
 use trunk_review::content_pin::Selection;
@@ -11,6 +11,7 @@ use trunk_review::{reviewdb, snapshot_pins};
 
 use crate::common::context::TestContext;
 use crate::fixtures::anchored_threads::a_diff_thread_on;
+use crate::fixtures::comments::{draft, submission};
 use crate::fixtures::earlier_schema::upgraded_from_v8;
 use crate::fixtures::stored::{only_review, only_thread};
 
@@ -49,6 +50,28 @@ impl ReviewRepo {
         }
     }
 
+    /// The same repository with its reviews in the store under `data_dir`, created when it is
+    /// not there yet.
+    pub fn storing_under(self, data_dir: &Path) -> Self {
+        let store = reviewdb::open(data_dir).unwrap();
+
+        Self { store, ..self }
+    }
+
+    /// How many times a review changed in the store.
+    pub fn revision(&self) -> i64 {
+        self.store.read(reviewdb::revision).unwrap()
+    }
+
+    pub fn comment(&self, text: &str) -> ThreadId {
+        submit(&self.store, &self.canonical, submission(text), 1_000).unwrap()
+    }
+
+    pub fn autosave_a_draft(&self) {
+        let unfinished = draft("typing…", None);
+        reviewdb::drafts::autosave(&self.store, &self.canonical, &unfinished, 1_000).unwrap();
+    }
+
     pub fn edit(&self, content: &str) {
         std::fs::write(self.ctx.repo_path().join("a.txt"), content).unwrap();
     }
@@ -56,7 +79,7 @@ impl ReviewRepo {
     pub fn stage(&self) {
         let repo = self.ctx.repo();
         let mut index = repo.index().unwrap();
-        index.add_path(std::path::Path::new("a.txt")).unwrap();
+        index.add_path(Path::new("a.txt")).unwrap();
         index.write().unwrap();
     }
 

@@ -1,4 +1,4 @@
-use trunk_review::reviewdb::stale;
+use trunk_review::reviewdb::{self, stale};
 
 use crate::common::repository_manifest::repository_manifest;
 use crate::fixtures::anchored_threads::{
@@ -37,6 +37,18 @@ fn a_thread_on_the_current_snapshot_stays_fresh() {
         "an unchanged repo gives the poll nothing to hear"
     );
     assert!(!only_thread(&store, &canonical).stale);
+}
+
+#[test]
+fn a_thread_going_stale_announces_the_store_moved() {
+    let (ctx, store, _) = a_thread_on_a_workdir_snapshot("this line is wrong");
+    let canonical = ctx.repo_path().canonicalize().unwrap();
+    std::fs::write(ctx.repo_path().join("a.txt"), "edited again").unwrap();
+    let before = store.read(reviewdb::revision).unwrap();
+
+    stale::recompute(&store, &canonical).unwrap();
+
+    assert!(store.read(reviewdb::revision).unwrap() > before);
 }
 
 #[test]

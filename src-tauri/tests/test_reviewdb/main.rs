@@ -13,6 +13,7 @@ mod editing;
 mod events;
 mod excerpts;
 mod fixtures;
+mod last_action;
 mod migrations;
 mod pins;
 mod replies;
