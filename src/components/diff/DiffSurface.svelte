@@ -144,13 +144,13 @@ function pointAtRow(index: number, half: string) {
 				onopen: given.onopencredit,
 			}),
 		)}
-	bind:this={view.pane}
+	bind:this={view.pane.element}
 >
 	{#if view.ready}
 		<ExactVirtualList
 			bind:this={layout.list}
 			items={layout.model.rows}
-			rangeEdgeAt={view.rangeEdgeAt}
+			rangeEdgeAt={(index, threadId) => view.rangeEdgeAt(index, threadId)}
 			heights={view.heights}
 			contentWidth={view.contentWidth}
 			trailingSpace={SELECTION_ACTIONS_CLEARANCE}
@@ -161,7 +161,7 @@ function pointAtRow(index: number, half: string) {
 
 	<div
 		class="metrics-probe"
-		bind:this={view.metricsProbe}
+		bind:this={view.pane.probe}
 		style:font-family={DIFF_ROW_FONT.fontFamily}
 		style:font-size={DIFF_ROW_FONT.fontSize}
 		style:line-height={DIFF_ROW_FONT.lineHeight}

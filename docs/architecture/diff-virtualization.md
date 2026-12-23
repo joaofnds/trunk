@@ -14,7 +14,12 @@ record for navigation.
 | `src/lib/diff-row-lookup.ts`, `src/lib/diff-steps.ts` | Which row draws a line or a thread, and which rows `]` and `[` stop at. |
 | `src/lib/diff-ranges.ts` | The edge drawn beside a thread's lines, from its first down to its comment. |
 | `src/lib/row-metrics.ts` | Character width and line height, measured from a probe element carrying the row's own font, and again when the page's fonts change. |
-| `src/lib/virtualized-diff.svelte.ts` | The plumbing all three views share, behind one factory: the font-metrics probe, the pane ResizeObserver, the readiness gate, and the width arithmetic for both layouts (inline's px content width, split's per-side pan ceilings). Views read every output through the factory's getters. |
+| `src/lib/virtualized-diff.svelte.ts` | `VirtualizedDiff`, what every layout draws its rows with: their heights and widths in the pane, whether the pane is measured yet, and the `DiffNav` its host jumps through. |
+| `src/lib/measured-pane.svelte.ts` | The pane's width and the row font's size, and when each is measured again. |
+| `src/lib/diff-row-geometry.ts` | The width arithmetic of each layout: the columns a line holds before it wraps, the inline content width, and the split halves' pan ceilings. Pure, no DOM. |
+| `src/lib/diff-reading-place.svelte.ts` | Where the reader is, kept when another view or another wrap replaces the rows. |
+| `src/lib/diff-stepper.svelte.ts` | What `]` and `[` do: the step the reader is on, the next one, and the flash on it. |
+| `src/lib/diff-list-handle.ts` | What the mounted list lets the view around it ask for. |
 | `src/lib/diff-layout.svelte.ts` | `InlineDiff` and `SplitDiff`: the rows each layout makes of a diff, the line under a row, and what the blame column shows beside it. The hunk and full-file views share `InlineDiff`. |
 | `src/components/diff/DiffSurface.svelte` | What the three views draw alike: the list, the comments and composer between its rows, and the clicks, hovers and keys on the code. Each view hands it a snippet for its code and header rows. |
 | `src/components/diff/CodeLine.svelte` | One line: its marker, numbers and code, or one half of a split row. Its font, colors and column widths come from CSS and from properties `DiffSurface` sets once, since an inline style on every line slows each screen of rows scrolled in. |
@@ -135,14 +140,13 @@ app-wide and the themed thumb is a `position: fixed` overlay painted from `<body
 width the reader sees, and a half is `50cqi` less half of what sits between the halves. Do not reintroduce a measured
 scrollbar-width correction; it compensates a reservation that no longer exists.
 
-Each side's pan ceiling is that side's **full** width, `(sideGutterChars + columns[n]) *
-charWidthPx + SPLIT_ROW_CHROME_PX`, where `sideGutterChars` is the line-number gutter
-plus the thread-marker column (`markerChars`), because both are pinned outside the
+Each side's pan ceiling is that side's **full** width, `(gutterChars + columns[n]) *
+charWidthPx + SPLIT_CHROME_PX`, where the gutter is the line numbers plus the thread-marker column (`markerChars`), because both are pinned outside the
 translated window. A ceiling built from text columns alone stops short of the widest line's tail.
 The list's content width is the widest side plus what of the pane one half leaves over.
 
-While the blame column shows, the inline gutter also counts its `BLAME_COLUMN_CHARS`
-columns of the row font. In the split layout it takes `SPLIT_BLAME_COLUMN_PX` from between
+While the blame column shows, the inline gutter also counts its `INLINE_BLAME_CHARS`
+columns of the row font. In the split layout it takes `SPLIT_BLAME_PX` from between
 the halves, which narrows each half by half of it and leaves the gutters alone.
 
 ## What this cost, and what it bought

@@ -1,17 +1,14 @@
 <script lang="ts">
 // The pane and metrics probe around the model the diff views build. The
-// suite reads the factory's outputs through onready.
+// suite reads the view through onready.
 import { buildInlineRows, buildSplitRows } from "../build-diff-rows.js";
 import type { FileDiff, Thread } from "../command-replies.js";
+import type { DiffListHandle } from "../diff-list-handle.js";
+import { InlineRowGeometry, SplitRowGeometry } from "../diff-row-geometry.js";
+import { TAB_SIZE } from "../display-columns.js";
 import { ALL_THREADS } from "../review-filter.js";
 import { DIFF_ROW_FONT } from "../row-metrics.js";
-import {
-	createVirtualizedDiff,
-	type DiffListHandle,
-	type InlineVirtualizedDiff,
-	type SplitVirtualizedDiff,
-	TAB_SIZE,
-} from "../virtualized-diff.svelte.js";
+import { VirtualizedDiff } from "../virtualized-diff.svelte.js";
 
 interface Props {
 	layout: "inline" | "split";
@@ -21,7 +18,7 @@ interface Props {
 	list?: DiffListHandle | null;
 	numberColumns?: 1 | 2;
 	blameColumn?: boolean;
-	onready: (vd: InlineVirtualizedDiff | SplitVirtualizedDiff) => void;
+	onready: (vd: VirtualizedDiff) => void;
 }
 
 let {
@@ -52,36 +49,30 @@ const model = $derived(
 		: buildInlineRows(fileDiffs, buildOptions),
 );
 
-const deps = {
+const geometry = $derived(
+	layout === "split"
+		? new SplitRowGeometry(model, blameColumn)
+		: new InlineRowGeometry(model, { numberColumns, blameColumn }),
+);
+
+const vd = new VirtualizedDiff({
 	model: () => model,
+	geometry: () => geometry,
 	wordWrap: () => wordWrap,
 	composer: () => null,
 	list: () => list,
 	startAt: () => null,
 	content: () => buildOptions.content,
-	blameColumn: () => blameColumn,
-};
-
-// The factory is created once, from the initial layout: a view states its
-// layout as a literal, and this host mirrors that.
-// svelte-ignore state_referenced_locally
-const vd =
-	layout === "split"
-		? createVirtualizedDiff({ layout: "split", ...deps })
-		: createVirtualizedDiff({
-				layout: "inline",
-				...deps,
-				numberColumns: () => numberColumns,
-			});
+});
 
 // svelte-ignore state_referenced_locally
 onready(vd);
 </script>
 
-<div bind:this={vd.pane}>
+<div bind:this={vd.pane.element}>
 	<div
 		class="diff-line metrics-probe"
-		bind:this={vd.metricsProbe}
+		bind:this={vd.pane.probe}
 		style:font-family={DIFF_ROW_FONT.fontFamily}
 		style:font-size={DIFF_ROW_FONT.fontSize}
 		style:line-height={DIFF_ROW_FONT.lineHeight}

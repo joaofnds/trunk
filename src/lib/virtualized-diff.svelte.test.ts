@@ -6,11 +6,8 @@ import { drawPageIn, isChosen } from "../__tests__/helpers/page-fonts.js";
 import { aThread } from "../__tests__/helpers/thread-fixture";
 import VirtualizedDiffHost from "./__tests__/VirtualizedDiffHost.svelte";
 import type { FileDiff, Thread } from "./command-replies.js";
-import type {
-	DiffListHandle,
-	InlineVirtualizedDiff,
-	SplitVirtualizedDiff,
-} from "./virtualized-diff.svelte.js";
+import type { DiffListHandle } from "./diff-list-handle.js";
+import type { VirtualizedDiff } from "./virtualized-diff.svelte.js";
 
 // jsdom reports a zero box for every element, so nothing measures. Every case
 // here gives the pane a real box; the shared 900px width makes the metrics
@@ -108,11 +105,11 @@ interface HostProps {
 	list?: DiffListHandle | null;
 	numberColumns?: 1 | 2;
 	blameColumn?: boolean;
-	onready: (vd: InlineVirtualizedDiff | SplitVirtualizedDiff) => void;
+	onready: (vd: VirtualizedDiff) => void;
 }
 
 function mount(overrides: Partial<HostProps> = {}) {
-	let vd!: InlineVirtualizedDiff;
+	let vd!: VirtualizedDiff;
 	const props: HostProps = {
 		layout: "inline",
 		fileDiffs: [modifiedFile],
@@ -126,7 +123,7 @@ function mount(overrides: Partial<HostProps> = {}) {
 	return { ...rendered, props, vd };
 }
 
-describe("createVirtualizedDiff", () => {
+describe("VirtualizedDiff", () => {
 	it("publishes code geometry before the live conversation reports a height", () => {
 		const { vd } = mount({ comments: [anchoredThread()] });
 
@@ -148,7 +145,7 @@ describe("createVirtualizedDiff", () => {
 
 		const { vd } = mount({ wordWrap: true });
 
-		expect(vd.metrics?.monospace).toBe(false);
+		expect(vd.pane.metrics?.monospace).toBe(false);
 		expect(vd.wrapActive).toBe(false);
 	});
 
@@ -271,57 +268,5 @@ describe("createVirtualizedDiff", () => {
 
 		// The 242px the rows take at 9px a character, 35px of it chrome, at 18px.
 		expect(vd.contentWidth).toBe(`${(242 - 35) * 2 + 35}px`);
-	});
-
-	it("gives each side its own pan ceiling from that side's full width", () => {
-		// One pair row: a 27-column deleted line against a 5-column added one,
-		// with a single-digit line number, so gutterChars is 2.
-		const asymmetric: FileDiff = {
-			path: "src/asym.ts",
-			old_path: null,
-			status: "Modified",
-			is_binary: false,
-			old_size: null,
-			new_size: null,
-			old_id: null,
-			new_id: null,
-			hunks: [
-				{
-					header: "@@ -1,1 +1,1 @@",
-					old_start: 1,
-					old_lines: 1,
-					new_start: 1,
-					new_lines: 1,
-					lines: [
-						{
-							origin: "Delete",
-							content: "a-deleted-line-that-is-long",
-							old_lineno: 1,
-							new_lineno: null,
-							spans: [],
-							pairing: { kind: "unknown" },
-						},
-						{
-							origin: "Add",
-							content: "short",
-							old_lineno: null,
-							new_lineno: 1,
-							spans: [],
-							pairing: { kind: "unknown" },
-						},
-					],
-				},
-			],
-		};
-
-		const { vd } = mount({ layout: "split", fileDiffs: [asymmetric] });
-		const split = vd as SplitVirtualizedDiff;
-
-		// Each ceiling is that side's gutter and marker column plus its widest
-		// content at 9px, plus the half's 28px chrome — the full width the pan
-		// must reach.
-		expect(split.maxLeftPx).toBe((2 + 3 + 27) * 9 + 28);
-		expect(split.maxRightPx).toBe((2 + 3 + 5) * 9 + 28);
-		expect(split.contentWidth).toBe(`calc(${(2 + 3 + 27) * 9 + 28}px + 50cqi)`);
 	});
 });

@@ -16,8 +16,12 @@ import type { PanelDiffKind } from "./comment-matching.js";
 import type { DiffComposer } from "./composer-place.js";
 import { CreditedRow } from "./credited-row.svelte.js";
 import type { DiffMatch } from "./diff-find.js";
+import type { DiffListHandle } from "./diff-list-handle.js";
 import { attachRanges } from "./diff-ranges.js";
+import type { ReadingAnchor } from "./diff-reading-place.svelte.js";
+import { InlineRowGeometry, SplitRowGeometry } from "./diff-row-geometry.js";
 import type { DiffRowModel } from "./diff-rows.js";
+import { TAB_SIZE } from "./display-columns.js";
 import type { LineAuthor } from "./line-author.js";
 import type { LineCredit } from "./line-credit.svelte.js";
 import { measure } from "./perf.js";
@@ -25,14 +29,7 @@ import type { ThreadEditorSession } from "./review-editors.svelte.js";
 import { inlineSide, type LineSide } from "./shown-file.js";
 import type { ThreadFolds } from "./thread-folds.svelte.js";
 import type { ContentMode, ReviewFilter } from "./types.js";
-import {
-	createVirtualizedDiff,
-	type DiffListHandle,
-	type InlineVirtualizedDiff,
-	type ReadingAnchor,
-	type SplitVirtualizedDiff,
-	TAB_SIZE,
-} from "./virtualized-diff.svelte.js";
+import { VirtualizedDiff } from "./virtualized-diff.svelte.js";
 
 /** What every layout of a diff's source is given. */
 export interface DiffLayoutProps {
@@ -75,7 +72,7 @@ export interface DiffLayout {
 	/** Whether each side of the change has a column of its own. */
 	readonly split: boolean;
 	readonly model: DiffRowModel;
-	readonly view: InlineVirtualizedDiff;
+	readonly view: VirtualizedDiff;
 	/** The mounted row the reader's credit is drawn over. */
 	readonly creditedRow: CreditedRow;
 	/** The mounted list, which the surface binds. */
@@ -129,8 +126,11 @@ function viewDeps(layout: DiffLayout, shown: () => ShownRows) {
 		list: () => layout.list,
 		startAt: () => given.startAt,
 		content: () => shown().content,
-		blameColumn: () => given.blame?.file != null,
 	};
+}
+
+function showsBlame({ blame }: DiffLayoutProps): boolean {
+	return blame?.file != null;
 }
 
 function topRowOf({ given, list }: DiffLayout): number {
@@ -163,7 +163,7 @@ export function isCredited(
  *  initialisation. */
 export class InlineDiff implements DiffLayout {
 	readonly split = false;
-	readonly view: InlineVirtualizedDiff;
+	readonly view: VirtualizedDiff;
 	readonly model = $derived.by(() =>
 		modelOf(this.given, this.shown(), buildInlineRows),
 	);
@@ -171,6 +171,13 @@ export class InlineDiff implements DiffLayout {
 	readonly creditedRow = new CreditedRow();
 	list = $state.raw<DiffListHandle | null>(null);
 
+	readonly #geometry = $derived.by(
+		() =>
+			new InlineRowGeometry(this.model, {
+				numberColumns: this.numberColumns(),
+				blameColumn: showsBlame(this.given),
+			}),
+	);
 	readonly #blamed = $derived.by((): BlameCell[] => {
 		const { blame } = this.given;
 		return blame?.file
@@ -185,10 +192,9 @@ export class InlineDiff implements DiffLayout {
 		private readonly shown: () => ShownRows,
 		readonly numberColumns: () => 1 | 2,
 	) {
-		this.view = createVirtualizedDiff({
-			layout: "inline",
+		this.view = new VirtualizedDiff({
 			...viewDeps(this, shown),
-			numberColumns,
+			geometry: () => this.#geometry,
 		});
 	}
 
@@ -212,7 +218,7 @@ export class InlineDiff implements DiffLayout {
  *  right. Construct during component initialisation. */
 export class SplitDiff implements DiffLayout {
 	readonly split = true;
-	readonly view: SplitVirtualizedDiff;
+	readonly view: VirtualizedDiff;
 	readonly model = $derived.by(() =>
 		modelOf(this.given, this.shown(), buildSplitRows),
 	);
@@ -220,6 +226,18 @@ export class SplitDiff implements DiffLayout {
 	readonly creditedRow = new CreditedRow();
 	list = $state.raw<DiffListHandle | null>(null);
 
+	readonly #geometry = $derived.by(
+		() => new SplitRowGeometry(this.model, showsBlame(this.given)),
+	);
+	/** How far each half pans, so its widest line shows to its end. */
+	readonly maxLeftPx: number = $derived.by(() => {
+		const { metrics } = this.view.pane;
+		return metrics ? this.#geometry.maxLeftPx(metrics) : 0;
+	});
+	readonly maxRightPx: number = $derived.by(() => {
+		const { metrics } = this.view.pane;
+		return metrics ? this.#geometry.maxRightPx(metrics) : 0;
+	});
 	readonly #blamed = $derived.by(() => {
 		const { blame } = this.given;
 		if (!blame?.file) return null;
@@ -236,9 +254,9 @@ export class SplitDiff implements DiffLayout {
 		readonly given: DiffLayoutProps,
 		private readonly shown: () => ShownRows,
 	) {
-		this.view = createVirtualizedDiff({
-			layout: "split",
+		this.view = new VirtualizedDiff({
 			...viewDeps(this, shown),
+			geometry: () => this.#geometry,
 		});
 	}
 

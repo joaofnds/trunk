@@ -138,8 +138,8 @@ function actionSide({ path, hunkIndex, row }: PairRow): Side | null {
 <div
 	class="split-view"
 	style:--blame-between={layout.view.blameW}
-	style:--max-l="{layout.view.maxLeftPx}px"
-	style:--max-r="{layout.view.maxRightPx}px"
+	style:--max-l="{layout.maxLeftPx}px"
+	style:--max-r="{layout.maxRightPx}px"
 >
 	<DiffSurface {layout} {row} />
 </div>

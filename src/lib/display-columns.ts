@@ -9,6 +9,9 @@
  * rather than a tab stop.
  */
 
+/** Tailwind's preflight sets `tab-size: 4` on the page. */
+export const TAB_SIZE = 4;
+
 const COMBINING = /^[\p{Mn}\p{Me}]$/u;
 
 /** East Asian Wide and Fullwidth code point ranges. */

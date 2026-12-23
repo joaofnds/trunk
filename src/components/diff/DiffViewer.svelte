@@ -14,6 +14,7 @@ import {
 } from "../../lib/composer-place.js";
 import type { DiffMatch } from "../../lib/diff-find.js";
 import type { DiffNav } from "../../lib/diff-nav.js";
+import type { ReadingAnchor } from "../../lib/diff-reading-place.svelte.js";
 import type { ReadingLine } from "../../lib/diff-row-lookup.js";
 import type { HunkCommands } from "../../lib/hunk-commands.js";
 import type { HunkContext } from "../../lib/hunk-context.svelte.js";
@@ -34,7 +35,6 @@ import type {
 	ReviewFilter,
 } from "../../lib/types.js";
 import Button from "../../lib/ui/Button.svelte";
-import type { ReadingAnchor } from "../../lib/virtualized-diff.svelte.js";
 import ReviewEmpty from "../review/ReviewEmpty.svelte";
 import FullFileView from "./FullFileView.svelte";
 import HunkView from "./HunkView.svelte";
