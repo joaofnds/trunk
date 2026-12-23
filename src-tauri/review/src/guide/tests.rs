@@ -200,3 +200,10 @@ fn carries_the_review_docs_watch_delay() {
 fn carries_the_review_docs_provenance_rule() {
     assert!(guide().contains(PROVENANCE_RULE));
 }
+
+#[test]
+fn fills_in_every_name_in_the_template() {
+    let guide = guide();
+
+    assert!(!guide.contains(['{', '}']), "a name is left in: {guide}");
+}
