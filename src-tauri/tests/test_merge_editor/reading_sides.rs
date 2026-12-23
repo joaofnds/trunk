@@ -32,24 +32,8 @@ fn merge_sides_highlight_the_displayed_code_and_the_changed_shortcut() {
 
     let sides = ctx.get_merge_sides(path).unwrap();
     assert_eq!(sides.presentation.conflict_partners[&0], [None, Some(0)]);
-    for (line, spans, changed) in [
-        (current, &sides.presentation.ours_spans[&2], "O"),
-        (incoming, &sides.presentation.theirs_spans[&1], "K"),
-    ] {
-        let units: Vec<_> = line.encode_utf16().collect();
-        let text = |span: &trunk_lib::syntax::MergedSpan| {
-            String::from_utf16(&units[span.start as usize..span.end as usize]).unwrap()
-        };
-        let emphasis: String = spans.iter().filter(|s| s.emphasized).map(text).collect();
-        assert_eq!(emphasis, changed);
-        assert!(
-            spans
-                .iter()
-                .any(|s| s.emphasized && s.syntax_class == "syn-string")
-        );
-        assert!(spans.iter().any(|s| s.syntax_class == "syn-keyword"));
-        assert_eq!(spans.iter().map(text).collect::<String>(), line);
-    }
+    assert_marks_only_the_key(&sides.presentation.ours_spans[&2], current, "O");
+    assert_marks_only_the_key(&sides.presentation.theirs_spans[&1], incoming, "K");
     assert!(
         sides.presentation.ours_spans[&1]
             .iter()
@@ -60,6 +44,23 @@ fn merge_sides_highlight_the_displayed_code_and_the_changed_shortcut() {
         working
     );
     assert!(ctx.repo().index().unwrap().has_conflicts());
+}
+
+fn assert_marks_only_the_key(spans: &[trunk_lib::syntax::MergedSpan], line: &str, key: &str) {
+    let units: Vec<u16> = line.encode_utf16().collect();
+    let text = |span: &trunk_lib::syntax::MergedSpan| {
+        String::from_utf16(&units[span.start as usize..span.end as usize]).unwrap()
+    };
+
+    let emphasized: String = spans.iter().filter(|s| s.emphasized).map(text).collect();
+    assert_eq!(emphasized, key);
+    assert!(
+        spans
+            .iter()
+            .any(|s| s.emphasized && s.syntax_class == "syn-string")
+    );
+    assert!(spans.iter().any(|s| s.syntax_class == "syn-keyword"));
+    assert_eq!(spans.iter().map(text).collect::<String>(), line);
 }
 
 #[test]

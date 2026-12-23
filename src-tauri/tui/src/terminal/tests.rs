@@ -10,14 +10,19 @@ fn env<'a>(vars: &'a [(&str, &str)]) -> impl Fn(&str) -> Option<String> + 'a {
 }
 
 #[test]
-fn kitty_and_ghostty_are_known_by_their_term() {
-    for term in ["xterm-kitty", "xterm-ghostty"] {
-        assert_eq!(
-            from_env(env(&[("TERM", term)])),
-            Some(Glyphs::Branch),
-            "{term}"
-        );
-    }
+fn kitty_is_known_by_its_term() {
+    assert_eq!(
+        from_env(env(&[("TERM", "xterm-kitty")])),
+        Some(Glyphs::Branch)
+    );
+}
+
+#[test]
+fn ghostty_is_known_by_its_term() {
+    assert_eq!(
+        from_env(env(&[("TERM", "xterm-ghostty")])),
+        Some(Glyphs::Branch)
+    );
 }
 
 #[test]
@@ -47,14 +52,27 @@ fn the_override_wins_either_way() {
 }
 
 #[test]
-fn rex_kitty_and_ghostty_are_known_by_their_xtversion_reply() {
-    for reply in [
-        &b"\x1bP>|rex 1.0.0\x1b\\\x1b[?62;22c"[..],
-        b"\x1bP>|kitty(0.39.1)\x1b\\\x1b[?62;c",
-        b"\x1bP>|ghostty 1.2.0\x1b\\\x1b[?62;22c",
-    ] {
-        assert_eq!(from_xtversion(reply), Glyphs::Branch, "{reply:?}");
-    }
+fn rex_is_known_by_its_xtversion_reply() {
+    assert_eq!(
+        from_xtversion(b"\x1bP>|rex 1.0.0\x1b\\\x1b[?62;22c"),
+        Glyphs::Branch
+    );
+}
+
+#[test]
+fn kitty_is_known_by_its_xtversion_reply() {
+    assert_eq!(
+        from_xtversion(b"\x1bP>|kitty(0.39.1)\x1b\\\x1b[?62;c"),
+        Glyphs::Branch
+    );
+}
+
+#[test]
+fn ghostty_is_known_by_its_xtversion_reply() {
+    assert_eq!(
+        from_xtversion(b"\x1bP>|ghostty 1.2.0\x1b\\\x1b[?62;22c"),
+        Glyphs::Branch
+    );
 }
 
 #[test]

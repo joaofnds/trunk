@@ -1,26 +1,22 @@
 use super::agent_actions;
-use trunk_review::channel::Channel;
 use trunk_review::thread_state::ThreadState;
 
 #[test]
-fn the_actions_line_follows_the_transition_matrix() {
-    // The plain line and --json's allowed_transitions answer the same
-    // question, so they must not be able to disagree.
-    for state in [
-        ThreadState::Open,
-        ThreadState::Addressed,
-        ThreadState::Done,
-        ThreadState::Dismissed,
-    ] {
-        let claims = state.allowed_transitions(Channel::Agent).len();
-        let line = agent_actions(state);
-
-        assert_eq!(
-            line.split(", ").count(),
-            claims + 1,
-            "{state:?} allows {claims} claims plus the reply, got {line:?}",
-        );
-    }
+fn an_open_thread_takes_a_reply_and_a_claim() {
     assert_eq!(agent_actions(ThreadState::Open), "reply, address");
+}
+
+#[test]
+fn an_addressed_thread_takes_a_reply() {
+    assert_eq!(agent_actions(ThreadState::Addressed), "reply");
+}
+
+#[test]
+fn a_done_thread_takes_a_reply() {
     assert_eq!(agent_actions(ThreadState::Done), "reply");
+}
+
+#[test]
+fn a_dismissed_thread_takes_a_reply() {
+    assert_eq!(agent_actions(ThreadState::Dismissed), "reply");
 }

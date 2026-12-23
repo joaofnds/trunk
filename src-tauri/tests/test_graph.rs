@@ -19,47 +19,24 @@ use trunk_git::types::EdgeType;
 fn linear_topology() {
     let commits = rule_inputs::commits("linear-topology");
 
-    assert_eq!(commits.len(), 3);
-    for c in &commits {
-        assert_eq!(c.column, 0, "expected all commits at column 0");
-        for e in &c.edges {
-            assert!(
-                !matches!(
-                    e.edge_type,
-                    EdgeType::ForkLeft
-                        | EdgeType::ForkRight
-                        | EdgeType::MergeLeft
-                        | EdgeType::MergeRight
-                ),
-                "unexpected non-straight edge in linear topology"
-            );
-        }
-    }
-
-    // Every non-root commit must have a Straight edge at its own column
-    for c in &commits[..commits.len() - 1] {
-        let has_own_straight = c.edges.iter().any(|e| {
-            matches!(e.edge_type, EdgeType::Straight)
-                && e.from_column == c.column
-                && e.to_column == c.column
-        });
-        assert!(
-            has_own_straight,
-            "commit {} missing first-parent Straight edge",
-            c.short_oid
-        );
-    }
-    // Root commit should NOT have a self-straight edge
-    let root = commits.last().unwrap();
-    let root_has_self_straight = root.edges.iter().any(|e| {
-        matches!(e.edge_type, EdgeType::Straight)
-            && e.from_column == root.column
-            && e.to_column == root.column
-    });
-    assert!(
-        !root_has_self_straight,
-        "root commit should not have self-straight edge"
+    let straight = (EdgeType::Straight, 0, 0);
+    let rows: Vec<_> = commits.iter().map(|c| (c.column, edges_of(c))).collect();
+    assert_eq!(
+        rows,
+        [
+            (0, vec![straight.clone()]),
+            (0, vec![straight]),
+            (0, vec![])
+        ]
     );
+}
+
+fn edges_of(commit: &trunk_git::types::GraphCommit) -> Vec<(EdgeType, usize, usize)> {
+    commit
+        .edges
+        .iter()
+        .map(|e| (e.edge_type.clone(), e.from_column, e.to_column))
+        .collect()
 }
 
 #[test]
@@ -184,32 +161,24 @@ fn octopus_no_column_zero_theft() {
     let commits = rule_inputs::commits("octopus-two-branches");
 
     let octopus = row(&commits, "Octopus");
-    for parent_oid_str in octopus.parent_oids.iter().skip(1) {
-        let parent = commits.iter().find(|c| &c.oid == parent_oid_str);
-        if let Some(p) = parent {
-            assert_ne!(
-                p.column, 0,
-                "secondary parent {} at column 0 (column 0 theft)",
-                p.summary
-            );
-        }
-    }
+    let stealing: Vec<&str> = commits
+        .iter()
+        .filter(|c| octopus.parent_oids[1..].contains(&c.oid) && c.column == 0)
+        .map(|c| c.summary.as_str())
+        .collect();
+    assert_eq!(stealing, Vec::<&str>::new());
 }
 
 #[test]
 fn consistent_max_columns() {
     let result = rule_inputs::walk("merge-feature", 0, usize::MAX);
 
-    assert!(result.max_columns > 0, "max_columns should be > 0");
-    for commit in &result.commits {
-        assert!(
-            commit.column < result.max_columns,
-            "commit {} at column {} >= max_columns {}",
-            commit.short_oid,
-            commit.column,
-            result.max_columns
-        );
-    }
+    let rightmost = result.commits.iter().map(|c| c.column).max().unwrap();
+    assert!(
+        rightmost < result.max_columns,
+        "column {rightmost} with max_columns {}",
+        result.max_columns
+    );
 }
 
 #[test]
@@ -217,22 +186,19 @@ fn color_index_deterministic() {
     let result1 = rule_inputs::walk("merge-feature", 0, usize::MAX);
     let result2 = rule_inputs::walk("merge-feature", 0, usize::MAX);
 
-    assert_eq!(result1.commits.len(), result2.commits.len());
-    for (c1, c2) in result1.commits.iter().zip(result2.commits.iter()) {
-        assert_eq!(
-            c1.color_index, c2.color_index,
-            "color_index mismatch for commit {}: {} vs {}",
-            c1.short_oid, c1.color_index, c2.color_index
-        );
-        assert_eq!(c1.edges.len(), c2.edges.len());
-        for (e1, e2) in c1.edges.iter().zip(c2.edges.iter()) {
-            assert_eq!(
-                e1.color_index, e2.color_index,
-                "edge color_index mismatch on commit {}: {} vs {}",
-                c1.short_oid, e1.color_index, e2.color_index
-            );
-        }
-    }
+    assert_eq!(colors(&result1.commits), colors(&result2.commits));
+}
+
+/// Each row's colour and the colours of its edges.
+fn colors(commits: &[trunk_git::types::GraphCommit]) -> Vec<(&str, usize, Vec<usize>)> {
+    commits
+        .iter()
+        .map(|c| {
+            let edges = c.edges.iter().map(|e| e.color_index).collect();
+
+            (c.summary.as_str(), c.color_index, edges)
+        })
+        .collect()
 }
 
 #[test]
@@ -246,13 +212,12 @@ fn color_index_head_zero() {
         head.color_index
     );
 
-    for c in commits.iter().filter(|c| c.column == 0 && c.in_head_chain) {
-        assert_eq!(
-            c.color_index, 0,
-            "HEAD chain commit {} (col 0) should have color_index 0, got {}",
-            c.short_oid, c.color_index
-        );
-    }
+    let recolored: Vec<&str> = commits
+        .iter()
+        .filter(|c| c.column == 0 && c.in_head_chain && c.color_index != 0)
+        .map(|c| c.summary.as_str())
+        .collect();
+    assert_eq!(recolored, Vec::<&str>::new());
 }
 
 #[test]
@@ -362,37 +327,21 @@ fn head_lane_carries_two_colors_above_a_non_upstream_continuation() {
 fn ref_label_color_index() {
     let commits = rule_inputs::commits("merge-feature");
 
-    for commit in &commits {
-        for r in &commit.refs {
-            assert_eq!(
-                r.color_index, commit.color_index,
-                "ref '{}' color_index {} does not match commit {} color_index {}",
-                r.short_name, r.color_index, commit.short_oid, commit.color_index
-            );
-        }
-    }
-
-    let commits_with_refs = commits.iter().filter(|c| !c.refs.is_empty()).count();
-    assert!(
-        commits_with_refs > 0,
-        "expected at least one commit with refs"
-    );
-}
-
-#[test]
-fn ref_label_no_refs_no_panic() {
-    let commits = rule_inputs::commits("merge-feature");
-
-    let no_refs = commits.iter().find(|c| c.refs.is_empty());
-    assert!(
-        no_refs.is_some(),
-        "expected at least one commit without refs in test repo"
-    );
-    let c = no_refs.unwrap();
-    assert!(
-        c.refs.is_empty(),
-        "refs should be empty vec, not None/panic"
-    );
+    let labels: Vec<(&str, usize)> = commits
+        .iter()
+        .flat_map(|c| &c.refs)
+        .map(|r| (r.short_name.as_str(), r.color_index))
+        .collect();
+    let rows: Vec<(&str, usize)> = commits
+        .iter()
+        .flat_map(|c| {
+            c.refs
+                .iter()
+                .map(|r| (r.short_name.as_str(), c.color_index))
+        })
+        .collect();
+    assert_ne!(labels, []);
+    assert_eq!(labels, rows);
 }
 
 #[test]
@@ -465,13 +414,11 @@ fn stash_inline_on_head_tip() {
     );
 
     let c1 = row(&commits, "C1");
-    for e in &c1.edges {
-        assert_eq!(
-            e.from_column, 0,
-            "C1 should only have edges at column 0, found edge at column {}, edges: {:?}",
-            e.from_column, c1.edges
-        );
-    }
+    assert!(
+        c1.edges.iter().all(|e| e.from_column == 0),
+        "C1 should only have edges at column 0, edges: {:?}",
+        c1.edges
+    );
 }
 
 #[test]
@@ -488,9 +435,7 @@ fn multiple_stashes_on_same_parent() {
 
     let c1 = row(&commits, "C1");
 
-    for s in &stashes {
-        assert!(s.is_branch_tip, "stash should be branch tip");
-    }
+    assert!(stashes.iter().all(|s| s.is_branch_tip));
 
     let inline_count = stashes.iter().filter(|s| s.column == c1.column).count();
     let branched_count = stashes.iter().filter(|s| s.column > c1.column).count();
@@ -931,23 +876,12 @@ fn detached_head_marks_first_parent_chain() {
         "detached-only commit a1 should have no row"
     );
 
-    for summary in ["r2", "r1", "base"] {
-        let c = commits.iter().find(|c| c.summary == summary).unwrap();
-        assert!(c.in_head_chain, "{summary} should be in_head_chain");
-    }
-    for summary in ["m1", "m2", "m3"] {
-        let c = commits.iter().find(|c| c.summary == summary).unwrap();
-        assert!(!c.in_head_chain, "{summary} should NOT be in_head_chain");
-    }
-
-    let first_chain = commits
+    let head_chain: Vec<&str> = commits
         .iter()
-        .find(|c| c.in_head_chain)
-        .expect("a head-chain row should exist");
-    assert_eq!(
-        first_chain.summary, "r2",
-        "first in_head_chain row should be the chain tip r2"
-    );
+        .filter(|c| c.in_head_chain)
+        .map(|c| c.summary.as_str())
+        .collect();
+    assert_eq!(head_chain, ["r2", "r1", "base"]);
 }
 
 fn row_of(commits: &[trunk_git::types::GraphCommit], summary: &str) -> usize {
@@ -989,13 +923,13 @@ fn backdated_stash_sorts_above_its_parent() {
 }
 
 fn assert_no_stash_internals(commits: &[trunk_git::types::GraphCommit]) {
-    for c in commits {
-        assert!(
-            !c.summary.starts_with("index on ") && !c.summary.starts_with("untracked files on "),
-            "stash internals leaked into the walk: {:?}",
-            summaries(commits)
-        );
-    }
+    let internals: Vec<&str> = summaries(commits)
+        .into_iter()
+        .filter(|summary| {
+            summary.starts_with("index on ") || summary.starts_with("untracked files on ")
+        })
+        .collect();
+    assert_eq!(internals, Vec::<&str>::new());
 }
 
 /// A ref pointing at a stash used to push it into the walk a second time, and the duplicate
@@ -1117,59 +1051,95 @@ fn orphan_stash_shows_its_parent() {
     );
 }
 
-/// Every captured shape whose ordering the timestamp merge could invert. D4's invariants are
-/// asserted over these and not over plain linear history, which could never violate them —
-/// that is why the first version of the invariant passed while the walk was broken.
-const STASH_SHAPES: [&str; 5] = [
-    "backdated-stash",
-    "tagged-stash",
-    "stash-on-stash",
-    "two-backdated-stashes",
-    "orphan-stash",
-];
+/// Asserted over every captured shape whose ordering the timestamp merge could invert, and
+/// not over plain linear history, which could never violate it.
+mod first_parent_never_sorts_above_its_child {
+    use super::{rule_inputs, summaries};
 
-#[test]
-fn first_parent_never_sorts_above_its_child() {
-    for shape in STASH_SHAPES {
+    fn assert_holds(shape: &str) {
         let commits = rule_inputs::commits(shape);
 
-        let row_by_oid: std::collections::HashMap<&str, usize> = commits
+        let above_its_child: Vec<&str> = commits
             .iter()
             .enumerate()
-            .map(|(row, c)| (c.oid.as_str(), row))
+            .filter(|(row, parent)| {
+                commits[*row..]
+                    .iter()
+                    .any(|child| child.parent_oids.first() == Some(&parent.oid))
+            })
+            .map(|(_, parent)| parent.summary.as_str())
             .collect();
 
-        for (row, c) in commits.iter().enumerate() {
-            let Some(parent) = c.parent_oids.first() else {
-                continue;
-            };
-            let Some(&parent_row) = row_by_oid.get(parent.as_str()) else {
-                continue;
-            };
-            assert!(
-                parent_row > row,
-                "{shape}: {} sits at row {row} but its first parent is at row {parent_row}, in {:?}",
-                c.short_oid,
-                summaries(&commits)
-            );
-        }
+        assert_eq!(
+            above_its_child,
+            Vec::<&str>::new(),
+            "{:?}",
+            summaries(&commits)
+        );
+    }
+
+    #[test]
+    fn with_a_backdated_stash() {
+        assert_holds("backdated-stash");
+    }
+
+    #[test]
+    fn with_a_tagged_stash() {
+        assert_holds("tagged-stash");
+    }
+
+    #[test]
+    fn with_a_stash_on_a_stash() {
+        assert_holds("stash-on-stash");
+    }
+
+    #[test]
+    fn with_two_backdated_stashes() {
+        assert_holds("two-backdated-stashes");
+    }
+
+    #[test]
+    fn with_an_orphan_stash() {
+        assert_holds("orphan-stash");
     }
 }
 
-#[test]
-fn no_oid_appears_twice() {
-    for shape in STASH_SHAPES {
+/// Asserted over the same shapes.
+mod no_oid_appears_twice {
+    use super::{rule_inputs, summaries};
+
+    fn assert_holds(shape: &str) {
         let commits = rule_inputs::commits(shape);
 
-        let mut seen: std::collections::HashSet<&str> = std::collections::HashSet::new();
-        for c in &commits {
-            assert!(
-                seen.insert(c.oid.as_str()),
-                "{shape}: {} appears twice, in {:?}",
-                c.short_oid,
-                summaries(&commits)
-            );
-        }
+        let distinct: std::collections::HashSet<&str> =
+            commits.iter().map(|c| c.oid.as_str()).collect();
+
+        assert_eq!(distinct.len(), commits.len(), "{:?}", summaries(&commits));
+    }
+
+    #[test]
+    fn with_a_backdated_stash() {
+        assert_holds("backdated-stash");
+    }
+
+    #[test]
+    fn with_a_tagged_stash() {
+        assert_holds("tagged-stash");
+    }
+
+    #[test]
+    fn with_a_stash_on_a_stash() {
+        assert_holds("stash-on-stash");
+    }
+
+    #[test]
+    fn with_two_backdated_stashes() {
+        assert_holds("two-backdated-stashes");
+    }
+
+    #[test]
+    fn with_an_orphan_stash() {
+        assert_holds("orphan-stash");
     }
 }
 
@@ -1196,13 +1166,7 @@ fn unreadable_stash_commit_is_skipped() {
     let commits = result
         .expect("an unreadable stash commit must not blank the graph")
         .commits;
-    for summary in ["Add app", "Add notes"] {
-        assert!(
-            commits.iter().any(|c| c.summary == summary),
-            "{summary} should still render, got {:?}",
-            summaries(&commits)
-        );
-    }
+    assert_eq!(summaries(&commits), ["Add app", "Add notes"]);
 }
 
 /// The same failure one level down, and the one a read of the stash commit alone cannot
@@ -1224,13 +1188,7 @@ fn unreadable_stash_index_commit_is_skipped() {
     let commits = result
         .expect("an unreadable stash index commit must not blank the graph")
         .commits;
-    for summary in ["Add app", "Add notes"] {
-        assert!(
-            commits.iter().any(|c| c.summary == summary),
-            "{summary} should still render, got {:?}",
-            summaries(&commits)
-        );
-    }
+    assert_eq!(summaries(&commits), ["Add app", "Add notes"]);
 }
 
 // --- HEAD lane follows linear continuations -------------------------------
@@ -1248,6 +1206,13 @@ fn row<'a>(
         .iter()
         .find(|c| c.summary == summary)
         .unwrap_or_else(|| panic!("no row {summary} in {:?}", summaries(commits)))
+}
+
+fn columns<const N: usize>(
+    commits: &[trunk_git::types::GraphCommit],
+    rows: [&str; N],
+) -> [usize; N] {
+    rows.map(|summary| row(commits, summary).column)
 }
 
 fn walk(ctx: &TestContext) -> Vec<trunk_git::types::GraphCommit> {
@@ -1270,13 +1235,10 @@ fn upstream_chain_shares_the_head_lane() {
 
     let commits = walk(&ctx);
 
-    for summary in ["up5", "up4", "up3", "base2", "base1"] {
-        assert_eq!(
-            row(&commits, summary).column,
-            0,
-            "{summary} belongs in the HEAD lane"
-        );
-    }
+    assert_eq!(
+        columns(&commits, ["up5", "up4", "up3", "base2", "base1"]),
+        [0; 5]
+    );
 }
 
 #[test]
@@ -1286,13 +1248,10 @@ fn upstream_chain_keeps_the_head_color() {
     let commits = walk(&ctx);
 
     let head_color = row(&commits, "base2").color_index;
-    for summary in ["up5", "up4", "up3"] {
-        assert_eq!(
-            row(&commits, summary).color_index,
-            head_color,
-            "{summary} is on main's tracked upstream, so it keeps main's color"
-        );
-    }
+    assert_eq!(
+        ["up5", "up4", "up3"].map(|summary| row(&commits, summary).color_index),
+        [head_color; 3]
+    );
 }
 
 #[test]
@@ -1306,16 +1265,15 @@ fn head_tip_emits_no_fork_into_its_upstream() {
         "the DAG is linear here, so no fork belongs at the head tip: {:?}",
         row(&commits, "base2").edges
     );
-    for summary in ["up5", "up4", "up3"] {
-        let c = row(&commits, summary);
-        assert!(
-            c.edges.iter().any(|e| e.from_column == 0
-                && e.to_column == 0
-                && matches!(e.edge_type, EdgeType::Straight)),
-            "{summary} needs a straight edge in lane 0, got {:?}",
-            c.edges
-        );
-    }
+    let without_a_straight_edge: Vec<&str> = ["up5", "up4", "up3"]
+        .into_iter()
+        .filter(|summary| {
+            !row(&commits, summary).edges.iter().any(|e| {
+                e.from_column == 0 && e.to_column == 0 && matches!(e.edge_type, EdgeType::Straight)
+            })
+        })
+        .collect();
+    assert_eq!(without_a_straight_edge, Vec::<&str>::new());
 }
 
 #[test]
@@ -1369,13 +1327,10 @@ fn local_descendant_shares_the_lane_in_its_own_color() {
 
     let commits = walk(&context_at(dir));
 
-    for summary in ["new2", "new1", "base2", "base1"] {
-        assert_eq!(
-            row(&commits, summary).column,
-            0,
-            "{summary} shares the lane"
-        );
-    }
+    assert_eq!(
+        columns(&commits, ["new2", "new1", "base2", "base1"]),
+        [0; 4]
+    );
     assert_ne!(
         row(&commits, "new1").color_index,
         row(&commits, "base2").color_index,
@@ -1419,16 +1374,15 @@ fn upstream_outranks_a_topic_branch_for_the_head_lane() {
 
     let commits = walk(&ctx);
 
-    for summary in ["up5", "up4", "up3"] {
-        assert_eq!(
-            row(&commits, summary).column,
-            0,
-            "the tracked upstream outranks a newer topic branch"
-        );
-    }
-    for summary in ["topic2", "topic1"] {
-        assert_ne!(row(&commits, summary).column, 0, "{summary} branches right");
-    }
+    assert_eq!(
+        columns(&commits, ["up5", "up4", "up3"]),
+        [0; 3],
+        "the tracked upstream outranks a newer topic branch"
+    );
+    assert!(
+        !columns(&commits, ["topic2", "topic1"]).contains(&0),
+        "the topic branches right"
+    );
     assert!(
         has_fork_right(row(&commits, "base2")),
         "topic forks off the head tip"
@@ -1528,9 +1482,7 @@ fn stash_branches_right_when_the_head_lane_extends() {
         stash.column, 0,
         "the unpulled chain owns lane 0, so the stash branches right"
     );
-    for summary in ["up5", "up4", "up3"] {
-        assert_eq!(row(&commits, summary).column, 0);
-    }
+    assert_eq!(columns(&commits, ["up5", "up4", "up3"]), [0; 3]);
 }
 
 #[test]
@@ -1564,13 +1516,11 @@ fn a_dirty_worktree_outranks_the_upstream_for_the_head_lane() {
     let clean = rule_inputs::commits("behind-upstream");
     let dirty = rule_inputs::commits("behind-upstream-dirty");
 
-    for summary in ["up5", "up4", "up3"] {
-        assert_eq!(
-            place(&clean, summary),
-            (0, 0),
-            "clean: {summary} shares the HEAD lane in HEAD's colour"
-        );
-    }
+    assert_eq!(
+        ["up5", "up4", "up3"].map(|summary| place(&clean, summary)),
+        [(0, 0); 3],
+        "clean: the unpulled chain shares the HEAD lane in HEAD's colour"
+    );
     assert_eq!(
         place(&clean, "base2"),
         (0, 0),
@@ -1586,13 +1536,11 @@ fn a_dirty_worktree_outranks_the_upstream_for_the_head_lane() {
         ext_color >= 1,
         "dirty: an outranked upstream loses HEAD's colour, got colour {ext_color}"
     );
-    for summary in ["up4", "up3"] {
-        assert_eq!(
-            place(&dirty, summary),
-            (ext_col, ext_color),
-            "dirty: {summary} stays on the chain up5 opened"
-        );
-    }
+    assert_eq!(
+        ["up4", "up3"].map(|summary| place(&dirty, summary)),
+        [(ext_col, ext_color); 2],
+        "dirty: the rest stays on the chain up5 opened"
+    );
     assert_eq!(
         place(&dirty, "base2"),
         (0, 0),

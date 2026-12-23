@@ -13,7 +13,16 @@ use crate::fixtures::stored::thread_count;
 /// `.env` and `.git/config` both sit inside the repository root, so the escape
 /// guard alone does not refuse them.
 #[test]
-fn pinning_refuses_a_path_the_index_does_not_hold() {
+fn pinning_refuses_an_untracked_file() {
+    assert_pinning_finds_nothing_at("secret.env");
+}
+
+#[test]
+fn pinning_refuses_a_path_inside_the_git_directory() {
+    assert_pinning_finds_nothing_at(".git/config");
+}
+
+fn assert_pinning_finds_nothing_at(path: &str) {
     let ctx = TestContext::builder()
         .with_file("a.txt", "one")
         .with_commit("c1")
@@ -22,26 +31,20 @@ fn pinning_refuses_a_path_the_index_does_not_hold() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
-    for path in ["secret.env", ".git/config"] {
-        let err = submit_on_current_file(
-            &store,
-            &canonical,
-            CurrentFileComment {
-                file_path: path.to_string(),
-                selection: Selection::Lines { start: 1, end: 1 },
-                text: "look".to_string(),
-                delivery: Delivery::Send,
-            },
-            1_000,
-        )
-        .unwrap_err();
+    let err = submit_on_current_file(
+        &store,
+        &canonical,
+        CurrentFileComment {
+            file_path: path.to_string(),
+            selection: Selection::Lines { start: 1, end: 1 },
+            text: "look".to_string(),
+            delivery: Delivery::Send,
+        },
+        1_000,
+    )
+    .unwrap_err();
 
-        assert_eq!(
-            err.code,
-            Code::NotFound,
-            "{path} is not a tracked file and its bytes must not reach the store",
-        );
-    }
+    assert_eq!(err.code, Code::NotFound);
 }
 
 /// A symlink the index tracks points wherever it likes, and the read follows it.

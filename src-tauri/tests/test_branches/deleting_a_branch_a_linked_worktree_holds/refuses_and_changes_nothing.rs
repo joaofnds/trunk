@@ -129,23 +129,25 @@ fn when_a_worktree_rebase_will_move_the_branches_through_update_refs() {
     }
     stop_mid_rebase(&path, &["-i", "--update-refs", "HEAD~4"]);
 
-    for side in ["side", "later-side"] {
-        let named = path_git_names(&ctx, side);
+    assert_held_by_a_rebase(&ctx, "side");
+    assert_held_by_a_rebase(&ctx, "later-side");
+}
 
-        let hold = ctx.branch_hold(side).unwrap();
-        let result = ctx.delete_branch(side);
+fn assert_held_by_a_rebase(ctx: &TestContext, branch: &str) {
+    let named = path_git_names(ctx, branch);
 
-        assert_eq!(
-            hold,
-            BranchHold::Refuse {
-                paths: vec![named],
-                reason: Refusal::Rebasing,
-            },
-            "{side}"
-        );
-        assert_eq!(result.unwrap_err().code, Code::WorktreeChanged);
-        ctx.assert_branch_exists(side);
-    }
+    let hold = ctx.branch_hold(branch).unwrap();
+    let result = ctx.delete_branch(branch);
+
+    assert_eq!(
+        hold,
+        BranchHold::Refuse {
+            paths: vec![named],
+            reason: Refusal::Rebasing,
+        }
+    );
+    assert_eq!(result.unwrap_err().code, Code::WorktreeChanged);
+    ctx.assert_branch_exists(branch);
 }
 
 #[test]

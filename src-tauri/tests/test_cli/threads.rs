@@ -2,6 +2,7 @@ use trunk_review::target::Target;
 
 use crate::fixtures::binary::review_cli;
 use crate::fixtures::comments::{add_comment, comment_on};
+use crate::fixtures::output::parts_missing_from;
 use crate::fixtures::store::{published_thread_id, repo_with_one_file, seed_reviews};
 use crate::fixtures::threads::{mark_stale, seed_anchored_thread, seed_current_file_thread};
 
@@ -63,12 +64,11 @@ fn cli_threads_indexes_a_published_reviews_threads() {
         .lines()
         .find(|l| l.contains(&anchored))
         .unwrap_or_else(|| panic!("the anchored thread must be indexed, got {stdout:?}"));
-    for expected in ["open", "a.txt:3-5", "please rename this"] {
-        assert!(
-            anchored_line.contains(expected),
-            "the index line needs id, state, location and the comment's first line; missing {expected:?} in {anchored_line:?}",
-        );
-    }
+    assert_eq!(
+        parts_missing_from(anchored_line, &["open", "a.txt:3-5", "please rename this"]),
+        Vec::<&str>::new(),
+        "{anchored_line}"
+    );
     assert!(
         !anchored_line.contains("and mind the second line"),
         "one thread is one line, got {anchored_line:?}",

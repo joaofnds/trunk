@@ -22,3 +22,11 @@ pub fn section_of(output: &str) -> &str {
 
     &output[..offset]
 }
+
+pub fn parts_missing_from<'part>(text: &str, parts: &[&'part str]) -> Vec<&'part str> {
+    parts
+        .iter()
+        .copied()
+        .filter(|part| !text.contains(part))
+        .collect()
+}

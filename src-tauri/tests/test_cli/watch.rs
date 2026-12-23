@@ -61,15 +61,12 @@ fn watch_stays_silent_for_unsent_changes_and_drafts() {
     // Two visible replies are the barriers: every line a held edit or a draft
     // could print lands before the first reply's line, or in the same diff and
     // so before the second's.
-    for text in ["now a real one", "and another"] {
+    let printed = ["now a real one", "and another"].map(|text| {
         let reply = review_cli(&ctx, &["reply", &thread_id, text]);
         assert!(reply.status.success());
-        assert_eq!(
-            watch.next_line(Duration::from_secs(10)).as_deref(),
-            Some(published.as_str()),
-            "unsent edits and drafts must print nothing",
-        );
-    }
+        watch.next_line(Duration::from_secs(10))
+    });
+    assert_eq!(printed, [Some(published.clone()), Some(published)]);
 }
 
 /// Unread is the app's own bookkeeping, so marking a reply seen rings the
@@ -96,18 +93,18 @@ fn watch_stays_silent_when_the_app_marks_a_reply_seen() {
 
     // Two barriers, as for held edits: a line the mark printed lands before
     // the first barrier's line, or in the same diff and so before the second's.
-    for barrier in ["the barrier", "and another"] {
+    let printed = ["the barrier", "and another"].map(|barrier| {
         review_cli(&ctx, &["reply", &thread_id, barrier]);
         let next = watch.next_event();
-        assert_eq!(
-            (&next["event"], &next["text"]),
-            (
-                &serde_json::json!("reply_added"),
-                &serde_json::json!(barrier)
-            ),
-            "the mark must print nothing before the barrier's own event",
-        );
-    }
+        serde_json::json!([next["event"], next["text"]])
+    });
+    assert_eq!(
+        printed,
+        [
+            serde_json::json!(["reply_added", "the barrier"]),
+            serde_json::json!(["reply_added", "and another"]),
+        ]
+    );
 }
 
 #[test]

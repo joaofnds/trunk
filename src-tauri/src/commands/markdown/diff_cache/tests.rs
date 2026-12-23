@@ -36,53 +36,71 @@ fn a_diff_between_two_commits_is_kept() {
 }
 
 #[test]
-fn a_diff_with_a_side_that_moves_is_not_kept() {
-    let moving = [
-        MarkdownDiffRequest {
-            before_rev: RevSpec::Head,
-            ..between_commits()
-        },
-        MarkdownDiffRequest {
-            after_rev: RevSpec::WorkingTree,
-            ..between_commits()
-        },
-    ];
+fn a_diff_whose_old_side_moves_is_not_kept() {
+    let cache = MarkdownDiffCache::default();
+    let from_head = MarkdownDiffRequest {
+        before_rev: RevSpec::Head,
+        ..between_commits()
+    };
 
-    for request in moving {
-        let cache = MarkdownDiffCache::default();
+    keep(&cache, &from_head);
 
-        keep(&cache, &request);
-
-        assert!(cache.get(&request).is_none(), "{request:?}");
-    }
+    assert!(cache.get(&from_head).is_none());
 }
 
 #[test]
-fn a_kept_diff_answers_only_the_same_request() {
+fn a_diff_whose_new_side_moves_is_not_kept() {
     let cache = MarkdownDiffCache::default();
-    keep(&cache, &between_commits());
+    let to_the_working_tree = MarkdownDiffRequest {
+        after_rev: RevSpec::WorkingTree,
+        ..between_commits()
+    };
 
-    let others = [
-        MarkdownDiffRequest {
+    keep(&cache, &to_the_working_tree);
+
+    assert!(cache.get(&to_the_working_tree).is_none());
+}
+
+mod a_kept_diff_does_not_answer {
+    use super::*;
+
+    fn assert_not_answered(request: &MarkdownDiffRequest) {
+        let cache = MarkdownDiffCache::default();
+        keep(&cache, &between_commits());
+
+        assert!(cache.get(request).is_none());
+    }
+
+    #[test]
+    fn a_request_from_another_repository() {
+        assert_not_answered(&MarkdownDiffRequest {
             asset_repo: "tailnet://delta/r".into(),
             ..between_commits()
-        },
-        MarkdownDiffRequest {
+        });
+    }
+
+    #[test]
+    fn a_request_naming_an_old_path() {
+        assert_not_answered(&MarkdownDiffRequest {
             old_path: Some("a.md".into()),
             ..between_commits()
-        },
-        MarkdownDiffRequest {
+        });
+    }
+
+    #[test]
+    fn a_request_that_ignores_whitespace() {
+        assert_not_answered(&MarkdownDiffRequest {
             ignore_whitespace: true,
             ..between_commits()
-        },
-        MarkdownDiffRequest {
+        });
+    }
+
+    #[test]
+    fn a_request_with_other_context() {
+        assert_not_answered(&MarkdownDiffRequest {
             context_lines: 1,
             ..between_commits()
-        },
-    ];
-
-    for other in others {
-        assert!(cache.get(&other).is_none(), "{other:?}");
+        });
     }
 }
 

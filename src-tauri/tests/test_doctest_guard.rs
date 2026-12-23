@@ -162,10 +162,23 @@ fn no_doc_comment_carries_a_runnable_example() {
 
 #[test]
 fn the_guard_recognises_which_fences_rustdoc_runs() {
-    for info in ["", "rust", "should_panic", "no_run", "compile_fail"] {
-        assert!(is_runnable(info), "rustdoc compiles ```{info}");
-    }
-    for info in ["ignore", "ignore-windows", "text", "json", "console"] {
-        assert!(!is_runnable(info), "rustdoc does not run ```{info}");
-    }
+    let mut fences = vec![
+        "",
+        "rust",
+        "should_panic",
+        "no_run",
+        "compile_fail",
+        "ignore",
+        "ignore-windows",
+        "text",
+        "json",
+        "console",
+    ];
+
+    fences.retain(|info| is_runnable(info));
+
+    assert_eq!(
+        fences,
+        ["", "rust", "should_panic", "no_run", "compile_fail"]
+    );
 }

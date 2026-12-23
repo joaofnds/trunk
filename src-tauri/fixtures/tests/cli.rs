@@ -76,13 +76,13 @@ fn list_prints_every_case_with_its_summary() {
     let stdout = String::from_utf8(output.stdout).unwrap();
     let rows: Vec<&str> = stdout.lines().collect();
     assert_eq!(rows.len(), CASES.len());
-    for (case, row) in CASES.iter().zip(&rows) {
-        assert!(
-            row.starts_with(case.name) && row.contains(case.summary),
-            "{}: {row}",
-            case.name
-        );
-    }
+    let unlike: Vec<(&str, &str)> = CASES
+        .iter()
+        .zip(rows)
+        .filter(|(case, row)| !(row.starts_with(case.name) && row.contains(case.summary)))
+        .map(|(case, row)| (case.name, row))
+        .collect();
+    assert_eq!(unlike, Vec::<(&str, &str)>::new());
 }
 
 #[test]

@@ -9,10 +9,10 @@ fn event_name(change: &WatchChange) -> String {
     line["event"].as_str().unwrap().to_string()
 }
 
-#[test]
-fn the_agent_guide_names_every_event_it_tells_the_agent_to_answer_by_its_wire_name() {
+fn changes_that_ask_for_an_answer() -> [WatchChange; 6] {
     let (review, thread, reply) = ("R".to_string(), "T".to_string(), "P".to_string());
-    let named = [
+
+    [
         WatchChange::ReviewAdded {
             review: review.clone(),
             title: String::new(),
@@ -52,15 +52,21 @@ fn the_agent_guide_names_every_event_it_tells_the_agent_to_answer_by_its_wire_na
             reply,
             text: String::new(),
         },
-    ];
+    ]
+}
 
+#[test]
+fn the_agent_guide_names_every_event_it_tells_the_agent_to_answer_by_its_wire_name() {
     let guide = trunk_review::guide::render(Path::new("/bin/trunk"));
 
-    for change in &named {
-        let event = event_name(change);
-        assert!(
-            guide.contains(&format!("`{event}`")),
-            "the guide does not name `{event}`, so an agent following it never answers that event"
-        );
-    }
+    let unnamed: Vec<String> = changes_that_ask_for_an_answer()
+        .iter()
+        .map(event_name)
+        .filter(|event| !guide.contains(&format!("`{event}`")))
+        .collect();
+    assert_eq!(
+        unnamed,
+        Vec::<String>::new(),
+        "an agent following the guide never answers these events"
+    );
 }

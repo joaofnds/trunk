@@ -111,7 +111,7 @@ fn rejects_working_tree_path_escape() {
 
 #[test]
 fn rev_url_token_round_trips() {
-    for rev in [
+    let revs = [
         RevSpec::WorkingTree,
         RevSpec::Index,
         RevSpec::Head,
@@ -119,10 +119,13 @@ fn rev_url_token_round_trips() {
         RevSpec::Commit {
             oid: "deadbeef".repeat(5).parse().unwrap(),
         },
-    ] {
-        let token = rev.to_url_token();
-        assert_eq!(RevSpec::from_url_token(&token).unwrap(), rev);
-    }
+    ];
+
+    let read_back = revs
+        .clone()
+        .map(|rev| RevSpec::from_url_token(&rev.to_url_token()).unwrap());
+
+    assert_eq!(read_back, revs);
 }
 
 #[test]

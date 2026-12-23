@@ -4,7 +4,7 @@ use trunk_review::target::Target;
 
 use crate::fixtures::binary::review_cli;
 use crate::fixtures::comments::{add_comment, comment, comment_on};
-use crate::fixtures::output::section_of;
+use crate::fixtures::output::{parts_missing_from, section_of};
 use crate::fixtures::store::{repo_with_one_file, seed_reviews};
 use crate::fixtures::threads::seed_anchored_thread;
 
@@ -23,22 +23,21 @@ fn cli_thread_prints_the_chain_from_one_thread() {
         String::from_utf8_lossy(&out.stderr)
     );
     let stdout = String::from_utf8_lossy(&out.stdout);
-    for expected in [
-        "a.txt:L3-L5",
-        "after",
-        "abc123d",
-        "EXCERPT_TOKEN line",
-        "please rename this",
-        "**Agent reply:**",
-        "REPLY_TOKEN body",
-        "State: open",
-        "You can: reply, address",
-    ] {
-        assert!(
-            stdout.contains(expected),
-            "the chain needs anchor, excerpt, root, attributed replies, state and actions; missing {expected:?} in {stdout:?}",
-        );
-    }
+    let missing = parts_missing_from(
+        &stdout,
+        &[
+            "a.txt:L3-L5",
+            "after",
+            "abc123d",
+            "EXCERPT_TOKEN line",
+            "please rename this",
+            "**Agent reply:**",
+            "REPLY_TOKEN body",
+            "State: open",
+            "You can: reply, address",
+        ],
+    );
+    assert_eq!(missing, Vec::<&str>::new(), "{stdout}");
 }
 
 /// The `thread` verb's whole reason for existing: an agent that reads one

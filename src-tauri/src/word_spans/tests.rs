@@ -111,13 +111,11 @@ fn reflowed_prose_emphasizes_only_the_removed_sentence() {
 
     let spans = compute_word_spans_for_hunk(&lines, &WordDiffDeadline::for_a_file()).spans;
 
-    for (i, line) in lines.iter().enumerate().skip(3) {
-        assert_eq!(
-            emphasized(line, &spans[i]),
-            Vec::<String>::new(),
-            "add side must carry no emphasis, line {i}"
-        );
-    }
+    assert_eq!(
+        all_emphasized(&lines[3..], &spans[3..]),
+        vec![Vec::<String>::new(); 3],
+        "add side must carry no emphasis"
+    );
 
     let removed: Vec<String> = spans[..3]
         .iter()
@@ -153,15 +151,12 @@ fn whitespace_only_emphasis_does_not_survive() {
 
     let spans = compute_word_spans_for_hunk(&lines, &WordDiffDeadline::for_a_file()).spans;
 
-    for (line, line_spans) in lines.iter().zip(spans.iter()) {
-        for text in emphasized(line, line_spans) {
-            assert!(
-                !text.trim().is_empty(),
-                "whitespace-only emphasized span {text:?} on {:?}",
-                line.content
-            );
-        }
-    }
+    let blank: Vec<String> = all_emphasized(&lines, &spans)
+        .into_iter()
+        .flatten()
+        .filter(|text| text.trim().is_empty())
+        .collect();
+    assert_eq!(blank, Vec::<String>::new());
 }
 
 // The dotfiles a113532 repro: a bullet whose head and tail survive while
@@ -184,17 +179,17 @@ fn an_edited_run_emphasizes_its_fully_added_middle_lines() {
 
     let spans = compute_word_spans_for_hunk(&lines, &WordDiffDeadline::for_a_file()).spans;
 
-    let added = [
-        (4, "citation against the worst case the mechanism guarded"),
-        (5, "drift rather than a case is tested by comparison alone"),
-    ];
-    for (i, text) in added {
-        let marked = emphasized(&lines[i], &spans[i]).join("");
-        assert!(
-            marked.contains(text),
-            "added middle line {i} must emphasize {text:?}, got {marked:?}"
-        );
-    }
+    let marked = |line: usize| emphasized(&lines[line], &spans[line]).join("");
+    assert!(
+        marked(4).contains("citation against the worst case the mechanism guarded"),
+        "{}",
+        marked(4)
+    );
+    assert!(
+        marked(5).contains("drift rather than a case is tested by comparison alone"),
+        "{}",
+        marked(5)
+    );
 }
 
 #[test]

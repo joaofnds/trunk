@@ -451,15 +451,9 @@ fn results_in_graph_order() {
     let result_oids: Vec<&str> = results.iter().map(|r| r.oid.as_str()).collect();
     let graph_oids: Vec<&str> = commits.iter().map(|c| c.oid.as_str()).collect();
 
-    let mut last_idx = 0;
-    for oid in &result_oids {
-        let idx = graph_oids
-            .iter()
-            .position(|g| g == oid)
-            .expect("result oid not in graph");
-        assert!(idx >= last_idx, "results not in graph order");
-        last_idx = idx;
-    }
+    let mut in_graph_order = graph_oids;
+    in_graph_order.retain(|oid| result_oids.contains(oid));
+    assert_eq!(result_oids, in_graph_order);
 }
 
 /// A visibility change re-lays out the cached capture and never opens the

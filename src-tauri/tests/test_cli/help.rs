@@ -18,35 +18,46 @@ fn the_review_subcommand_exits_without_a_window() {
     );
 }
 
-#[test]
-fn trunk_help_names_the_review_subcommand_and_exits_zero_without_a_window() {
+fn assert_prints_without_a_window(word: &str, expected: &str) {
     let scratch = tempfile::TempDir::new().unwrap();
 
-    for word in ["--help", "-h", "help"] {
-        let out = trunk(scratch.path(), &[word], scratch.path());
+    let out = trunk(scratch.path(), &[word], scratch.path());
 
-        assert_eq!(out.status.code(), Some(0), "`{word}` must exit 0");
-        let stdout = String::from_utf8_lossy(&out.stdout);
-        assert!(
-            stdout.contains("review"),
-            "`{word}` must name the review subcommand, got {stdout:?}",
-        );
+    assert_eq!(out.status.code(), Some(0));
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains(expected), "{stdout}");
+}
+
+mod trunk_help_names_the_review_subcommand {
+    use super::assert_prints_without_a_window;
+
+    #[test]
+    fn under_its_long_flag() {
+        assert_prints_without_a_window("--help", "review");
+    }
+
+    #[test]
+    fn under_its_short_flag() {
+        assert_prints_without_a_window("-h", "review");
+    }
+
+    #[test]
+    fn as_a_word() {
+        assert_prints_without_a_window("help", "review");
     }
 }
 
-#[test]
-fn trunk_version_prints_the_crate_version_and_exits_zero_without_a_window() {
-    let scratch = tempfile::TempDir::new().unwrap();
+mod trunk_version_prints_the_crate_version {
+    use super::assert_prints_without_a_window;
 
-    for word in ["--version", "-V"] {
-        let out = trunk(scratch.path(), &[word], scratch.path());
+    #[test]
+    fn under_its_long_flag() {
+        assert_prints_without_a_window("--version", env!("CARGO_PKG_VERSION"));
+    }
 
-        assert_eq!(out.status.code(), Some(0), "`{word}` must exit 0");
-        let stdout = String::from_utf8_lossy(&out.stdout);
-        assert!(
-            stdout.contains(env!("CARGO_PKG_VERSION")),
-            "`{word}` must print the crate version, got {stdout:?}",
-        );
+    #[test]
+    fn under_its_short_flag() {
+        assert_prints_without_a_window("-V", env!("CARGO_PKG_VERSION"));
     }
 }
 
@@ -78,25 +89,40 @@ fn a_mistyped_verb_suggests_the_closest_real_one() {
     );
 }
 
-#[test]
-fn json_on_a_verb_with_no_json_form_is_a_usage_error() {
-    let scratch = tempfile::TempDir::new().unwrap();
+mod json_is_a_usage_error_on {
+    use super::trunk_review;
 
-    for verb in [
-        vec!["list", "--json"],
-        vec!["show", "3F7K", "--json"],
-        vec!["reply", "3F7K", "text", "--json"],
-        vec!["address", "3F7K", "--json"],
-    ] {
-        let args: Vec<&str> = verb;
-        let out = trunk_review(&args, scratch.path());
+    fn assert_refuses_json(words: &[&str]) {
+        let scratch = tempfile::TempDir::new().unwrap();
+
+        let out = trunk_review(&[words, &["--json"]].concat(), scratch.path());
 
         assert_eq!(
             out.status.code(),
             Some(2),
-            "{args:?} must refuse --json, got stdout {:?} stderr {:?}",
+            "stdout {:?} stderr {:?}",
             String::from_utf8_lossy(&out.stdout),
             String::from_utf8_lossy(&out.stderr),
         );
+    }
+
+    #[test]
+    fn list() {
+        assert_refuses_json(&["list"]);
+    }
+
+    #[test]
+    fn show() {
+        assert_refuses_json(&["show", "3F7K"]);
+    }
+
+    #[test]
+    fn reply() {
+        assert_refuses_json(&["reply", "3F7K", "text"]);
+    }
+
+    #[test]
+    fn address() {
+        assert_refuses_json(&["address", "3F7K"]);
     }
 }

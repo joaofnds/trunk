@@ -13,11 +13,7 @@ use crate::fixtures::index::staged_content;
 /// rebuilt the diff without the view's options would act on a different hunk,
 /// or find none and refuse.
 fn whitespace_change_before_real_ones(ctx: &TestContext) -> String {
-    let original = (1..=40)
-        .map(|i| format!("line {i}"))
-        .collect::<Vec<_>>()
-        .join("\n")
-        + "\n";
+    let original = forty_lines();
     std::fs::write(ctx.repo_path().join("ws.txt"), &original).unwrap();
 
     let repo = ctx.repo();
@@ -43,6 +39,14 @@ fn whitespace_change_before_real_ones(ctx: &TestContext) -> String {
     std::fs::write(ctx.repo_path().join("ws.txt"), &modified).unwrap();
 
     modified
+}
+
+fn forty_lines() -> String {
+    (1..=40)
+        .map(|i| format!("line {i}"))
+        .collect::<Vec<_>>()
+        .join("\n")
+        + "\n"
 }
 
 fn wide_context() -> DiffRequestOptions {
@@ -89,7 +93,7 @@ fn staging_a_hunk_under_wide_context_stages_only_the_merged_hunk_shown() {
         .with_file("README.md", "hello")
         .with_commit("Initial commit")
         .build();
-    whitespace_change_before_real_ones(&ctx);
+    let modified = whitespace_change_before_real_ones(&ctx);
 
     // Wide context merges every change into one displayed hunk, so staging it
     // must stage all three, not the first of a three-hunk rebuild.
@@ -107,12 +111,7 @@ fn staging_a_hunk_under_wide_context_stages_only_the_merged_hunk_shown() {
         .expect("stage_hunk failed");
 
     let staged = staged_content(&ctx, "ws.txt");
-    for expected in ["line 2   ", "REAL line 21", "REAL line 39"] {
-        assert!(
-            staged.contains(expected),
-            "the merged hunk the view showed must be staged whole, missing {expected:?} in:\n{staged}"
-        );
-    }
+    assert_eq!(staged, modified);
 }
 
 #[test]
@@ -194,9 +193,7 @@ fn unstaging_a_hunk_under_wide_context_unstages_the_merged_hunk_shown() {
         .unwrap();
 
     let staged = staged_content(&ctx, "ws.txt");
-    for unstaged in ["line 2   ", "REAL line 21", "REAL line 39"] {
-        assert!(!staged.contains(unstaged), "{unstaged:?} left the index");
-    }
+    assert_eq!(staged, forty_lines());
 }
 
 #[test]
@@ -211,7 +208,5 @@ fn discarding_a_hunk_under_wide_context_discards_the_merged_hunk_shown() {
         .unwrap();
 
     let on_disk = std::fs::read_to_string(ctx.repo_path().join("ws.txt")).unwrap();
-    for discarded in ["line 2   ", "REAL line 21", "REAL line 39"] {
-        assert!(!on_disk.contains(discarded), "{discarded:?} was discarded");
-    }
+    assert_eq!(on_disk, forty_lines());
 }

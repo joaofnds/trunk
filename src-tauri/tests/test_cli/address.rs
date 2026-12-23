@@ -122,17 +122,31 @@ fn cli_illegal_transition_names_the_current_state_and_writes_nothing() {
     );
 }
 
-#[test]
-fn cli_has_no_verb_for_done_or_reopen() {
-    let scratch = tempfile::TempDir::new().unwrap();
+/// Resolution is the human's, or an agent could settle a review.
+mod the_cli_has_no_verb_that {
+    use super::*;
 
-    for verb in ["done", "dismiss", "reopen"] {
+    fn assert_no_verb(verb: &str) {
+        let scratch = tempfile::TempDir::new().unwrap();
+
         let out = trunk_review(&[verb, "SOMEID"], scratch.path());
-        assert_eq!(
-            out.status.code(),
-            Some(2),
-            "`{verb}` must not exist: resolution is the human's, or an agent could settle a review",
-        );
+
+        assert_eq!(out.status.code(), Some(2));
+    }
+
+    #[test]
+    fn marks_a_thread_done() {
+        assert_no_verb("done");
+    }
+
+    #[test]
+    fn dismisses_a_thread() {
+        assert_no_verb("dismiss");
+    }
+
+    #[test]
+    fn reopens_a_thread() {
+        assert_no_verb("reopen");
     }
 }
 

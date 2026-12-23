@@ -63,23 +63,30 @@ fn separate_parsers_follow_each_side_across_conflict_boundaries() {
     );
 }
 
-#[test]
-fn document_limits_end_syntax_and_keep_words_in_later_conflicts() {
+fn assert_only_words_are_marked_after(lines: &[&str]) {
     let old = "const value = 15;";
-    let new = "const value = 12;";
+    let last = lines.len() + 1;
+    let regions = [
+        replacements(lines, &[]),
+        replacements(&[old], &["const value = 12;"]),
+    ];
+
+    let ours = sides("file.ts", &regions).ours_spans;
+
+    assert!(ours[&last].iter().all(|span| span.syntax_class.is_empty()));
+    assert_eq!(emphasis(&ours, last, old), ["15"]);
+}
+
+#[test]
+fn too_many_lines_end_syntax_and_keep_words_in_later_conflicts() {
+    assert_only_words_are_marked_after(&vec!["//"; MAX_LINES]);
+}
+
+#[test]
+fn too_many_bytes_end_syntax_and_keep_words_in_later_conflicts() {
     let padding = format!("//{}", "x".repeat(MAX_LINE_BYTES - 2));
-    for lines in [
-        vec!["//"; MAX_LINES],
-        vec![padding.as_str(); MAX_BYTES / MAX_LINE_BYTES + 1],
-    ] {
-        let last = lines.len() + 1;
-        let regions = [replacements(&lines, &[]), replacements(&[old], &[new])];
-        let MergePresentation {
-            ours_spans: ours, ..
-        } = sides("file.ts", &regions);
-        assert!(ours[&last].iter().all(|span| span.syntax_class.is_empty()));
-        assert_eq!(emphasis(&ours, last, old), ["15"]);
-    }
+
+    assert_only_words_are_marked_after(&vec![padding.as_str(); MAX_BYTES / MAX_LINE_BYTES + 1]);
 }
 
 #[test]

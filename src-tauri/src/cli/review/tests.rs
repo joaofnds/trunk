@@ -84,42 +84,83 @@ fn threads_parses_its_review_id_and_optional_filters() {
     );
 }
 
-#[test]
-fn only_threads_takes_a_state_filter() {
-    // A verb that does not declare --state refuses it as an unknown
-    // argument, structurally: silently ignoring it would answer a
-    // narrowed question with the unnarrowed result.
-    for verb in [
-        vec!["list", "--state", "open"],
-        vec!["show", "3F7K", "--state", "open"],
-        vec!["thread", "ab12", "--state", "open"],
-        vec!["watch", "--state", "open"],
-        vec!["address", "ab12", "--state", "open"],
-    ] {
-        assert!(try_parse(&verb).is_err(), "{verb:?} must refuse --state");
+/// Silently ignoring `--state` would answer a narrowed question with the
+/// unnarrowed result.
+mod a_state_filter_is_refused_by {
+    use super::*;
+
+    fn assert_refuses_state(words: &[&str]) {
+        let err = try_parse(&[words, &["--state", "open"]].concat()).unwrap_err();
+
+        assert_eq!(err.kind(), clap::error::ErrorKind::UnknownArgument, "{err}");
+    }
+
+    #[test]
+    fn list() {
+        assert_refuses_state(&["list"]);
+    }
+
+    #[test]
+    fn show() {
+        assert_refuses_state(&["show", "3F7K"]);
+    }
+
+    #[test]
+    fn thread() {
+        assert_refuses_state(&["thread", "ab12"]);
+    }
+
+    #[test]
+    fn watch() {
+        assert_refuses_state(&["watch"]);
+    }
+
+    #[test]
+    fn address() {
+        assert_refuses_state(&["address", "ab12"]);
     }
 }
 
-#[test]
-fn a_flag_is_never_taken_as_a_missing_positional() {
-    // `trunk review thread --json` is a forgotten id, not a request for a
-    // thread named `--json`. Reading it as an id spends the store lookup
-    // and answers not_found, which sends the agent hunting for an id it
-    // never had.
-    for args in [
-        vec!["thread", "--json"],
-        vec!["threads", "--json"],
-        vec!["threads", "--state", "open"],
-        vec!["show", "--repo", "/tmp/r"],
-        vec!["address", "--repo", "/tmp/r"],
-    ] {
-        let err = try_parse(&args).unwrap_err();
+/// `trunk review thread --json` is a forgotten id, not a request for a
+/// thread named `--json`. Reading it as an id spends the store lookup
+/// and answers `not_found`, which sends the agent hunting for an id it
+/// never had.
+mod a_flag_is_never_taken_as_a_missing_positional {
+    use super::*;
+
+    fn assert_misses_a_positional(words: &[&str]) {
+        let err = try_parse(words).unwrap_err();
 
         assert_eq!(
             err.kind(),
             clap::error::ErrorKind::MissingRequiredArgument,
-            "{args:?} must read as a missing positional, got {err}",
+            "{err}"
         );
+    }
+
+    #[test]
+    fn by_thread_before_json() {
+        assert_misses_a_positional(&["thread", "--json"]);
+    }
+
+    #[test]
+    fn by_threads_before_json() {
+        assert_misses_a_positional(&["threads", "--json"]);
+    }
+
+    #[test]
+    fn by_threads_before_a_state() {
+        assert_misses_a_positional(&["threads", "--state", "open"]);
+    }
+
+    #[test]
+    fn by_show_before_a_repository() {
+        assert_misses_a_positional(&["show", "--repo", "/tmp/r"]);
+    }
+
+    #[test]
+    fn by_address_before_a_repository() {
+        assert_misses_a_positional(&["address", "--repo", "/tmp/r"]);
     }
 }
 

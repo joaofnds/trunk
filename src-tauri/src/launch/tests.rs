@@ -23,12 +23,14 @@ fn serve_is_a_serve_launch_carrying_what_follows_it() {
 
 #[test]
 fn every_cli_word_is_a_cli_launch() {
-    for word in Launch::CLI_WORDS {
-        let args = argv(&["trunk", word]);
-        assert_eq!(
-            Launch::of(&args),
-            Launch::Cli(&args),
-            "{word} must route to the CLI"
-        );
-    }
+    let elsewhere: Vec<&str> = Launch::CLI_WORDS
+        .into_iter()
+        .filter(|word| {
+            let args = argv(&["trunk", word]);
+
+            Launch::of(&args) != Launch::Cli(&args)
+        })
+        .collect();
+
+    assert_eq!(elsewhere, Vec::<&str>::new());
 }

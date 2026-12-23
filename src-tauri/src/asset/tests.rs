@@ -32,20 +32,24 @@ fn an_asset_is_read_from_every_url_the_frontend_writes() {
     let cases: Vec<serde_json::Value> =
         serde_json::from_str(include_str!("../../../src/lib/asset-url-cases.json")).unwrap();
 
-    for case in cases {
-        let expected: RevSpec = serde_json::from_value(case["rev"].clone()).unwrap();
-
-        let Asset { repo, rev, path } = Asset::parse(case["url"].as_str().unwrap()).unwrap();
-
-        assert_eq!(
-            (repo.as_str(), rev, path.as_str()),
+    let expected: Vec<(String, RevSpec, String)> = cases
+        .iter()
+        .map(|case| {
             (
-                case["repo"].as_str().unwrap(),
-                expected,
-                case["path"].as_str().unwrap()
-            ),
-        );
-    }
+                case["repo"].as_str().unwrap().to_owned(),
+                serde_json::from_value(case["rev"].clone()).unwrap(),
+                case["path"].as_str().unwrap().to_owned(),
+            )
+        })
+        .collect();
+
+    let read: Vec<(String, RevSpec, String)> = cases
+        .iter()
+        .map(|case| Asset::parse(case["url"].as_str().unwrap()).unwrap())
+        .map(|asset| (asset.repo, asset.rev, asset.path))
+        .collect();
+
+    assert_eq!(read, expected);
 }
 
 #[test]

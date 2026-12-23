@@ -96,12 +96,18 @@ fn a_machine_signed_in_with_another_login_is_not_dialed() {
 
 #[test]
 fn a_name_of_this_machine_is_not_dialed() {
-    for name in ["here", "Here"] {
-        assert_eq!(
-            reached_through(&signed_in(7, &[]), name),
-            "it is this machine, whose repositories open here without the tailnet"
-        );
-    }
+    assert_eq!(
+        reached_through(&signed_in(7, &[]), "here"),
+        "it is this machine, whose repositories open here without the tailnet"
+    );
+}
+
+#[test]
+fn a_name_of_this_machine_in_another_case_is_not_dialed() {
+    assert_eq!(
+        reached_through(&signed_in(7, &[]), "Here"),
+        "it is this machine, whose repositories open here without the tailnet"
+    );
 }
 
 #[test]
@@ -122,17 +128,33 @@ fn tailscale_still_starting_on_this_machine_may_be_reached_by_trying_again() {
     assert!(!needs_a_change(&failure), "{failure}");
 }
 
-#[test]
-fn a_machine_this_one_may_not_dial_needs_a_change_first() {
-    for (status, machine) in [
-        (signed_in(7, &[]), "eve-laptop"),
-        (signed_in(7, &[]), "here"),
-        (signed_in(7, &[]), "nowhere"),
-        (signed_in(9, &["tag:ci"]), "delta"),
-    ] {
-        let failure = failed_through(&status, machine);
+mod a_change_is_needed_before_dialing {
+    use super::*;
 
-        assert!(needs_a_change(&failure), "{machine}: {failure}");
+    fn assert_needs_a_change(status: &serde_json::Value, machine: &str) {
+        let failure = failed_through(status, machine);
+
+        assert!(needs_a_change(&failure), "{failure}");
+    }
+
+    #[test]
+    fn a_machine_signed_in_with_another_login() {
+        assert_needs_a_change(&signed_in(7, &[]), "eve-laptop");
+    }
+
+    #[test]
+    fn this_machine() {
+        assert_needs_a_change(&signed_in(7, &[]), "here");
+    }
+
+    #[test]
+    fn a_name_the_tailnet_does_not_hold() {
+        assert_needs_a_change(&signed_in(7, &[]), "nowhere");
+    }
+
+    #[test]
+    fn a_machine_dialed_from_a_tagged_one() {
+        assert_needs_a_change(&signed_in(9, &["tag:ci"]), "delta");
     }
 }
 

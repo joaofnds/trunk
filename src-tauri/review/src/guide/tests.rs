@@ -10,19 +10,19 @@ fn guide() -> String {
 fn spells_every_command_through_the_binary_that_printed_it() {
     let guide = guide();
 
-    for command in [
+    let missing: Vec<&str> = [
         "review watch --json",
         "review list",
         "review threads <review-id> --json",
         "review thread <thread-id> --json",
         "review reply <thread-id> --stdin",
         "review address <thread-id>",
-    ] {
-        assert!(
-            guide.contains(&format!("{BIN} {command}")),
-            "missing `{BIN} {command}` in: {guide}"
-        );
-    }
+    ]
+    .into_iter()
+    .filter(|command| !guide.contains(&format!("{BIN} {command}")))
+    .collect();
+
+    assert_eq!(missing, Vec::<&str>::new(), "{guide}");
 }
 
 #[test]
@@ -42,15 +42,18 @@ fn sweeps_for_comments_sent_before_the_watch_started() {
 fn names_each_event_that_asks_for_an_answer() {
     let guide = guide();
 
-    for event in [
+    let missing: Vec<&str> = [
         "`thread_added`",
         "`thread_edited`",
         "`thread_state_changed` with `to` set to `open`",
         "`reply_added` with `channel` set to `human`",
         "`reply_edited`",
-    ] {
-        assert!(guide.contains(event), "missing {event} in: {guide}");
-    }
+    ]
+    .into_iter()
+    .filter(|event| !guide.contains(event))
+    .collect();
+
+    assert_eq!(missing, Vec::<&str>::new(), "{guide}");
 }
 
 #[test]
@@ -166,14 +169,17 @@ fn waits_for_the_reviewer_after_a_reopen_without_a_comment() {
 fn carries_the_review_docs_git_rules() {
     let guide = guide();
 
-    for rule in [
+    let missing: Vec<&str> = [
         GIT_WRITE_BAN,
         COMMIT_OVERRIDE,
         UNCOMMITTED_DIFF,
         GIT_READ_RULE,
-    ] {
-        assert!(guide.contains(rule), "missing {rule} in: {guide}");
-    }
+    ]
+    .into_iter()
+    .filter(|rule| !guide.contains(rule))
+    .collect();
+
+    assert_eq!(missing, Vec::<&str>::new(), "{guide}");
 }
 
 #[test]

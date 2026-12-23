@@ -79,9 +79,11 @@ fn a_stash_row_shows_neither_author_nor_date() {
     let screen = screen(&mut app, 120, 10);
 
     let row = line_with(&screen, "On main: experiment");
-    for part in ["Ada", "AL", "ago"] {
-        assert!(!row.contains(part), "{part:?} shown in {row:?}");
-    }
+    let shown: Vec<&str> = ["Ada", "AL", "ago"]
+        .into_iter()
+        .filter(|part| row.contains(part))
+        .collect();
+    assert_eq!(shown, Vec::<&str>::new(), "{row}");
 }
 
 #[test]
@@ -138,9 +140,11 @@ fn a_commit_row_shows_its_ref_node_message_author_and_age() {
     let screen = screen(&mut app, 132, 10);
 
     let row = line_with(&screen, "feat: add search");
-    for part in ["main", "●", "AL", "Ada Lovelace", "3mo ago"] {
-        assert!(row.contains(part), "{part:?} missing from {row:?}");
-    }
+    let missing: Vec<&str> = ["main", "●", "AL", "Ada Lovelace", "3mo ago"]
+        .into_iter()
+        .filter(|part| !row.contains(part))
+        .collect();
+    assert_eq!(missing, Vec::<&str>::new(), "{row}");
 }
 
 #[test]

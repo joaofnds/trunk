@@ -187,7 +187,9 @@ fn no_message_holds_a_raw_newline() {
         refused(Some(1), &Refusal::Malformed("expected\nvalue".into())),
     ];
 
-    for message in messages {
-        assert!(!message.contains('\n'), "{message:?}");
-    }
+    let broken: Vec<&String> = messages
+        .iter()
+        .filter(|message| message.contains('\n'))
+        .collect();
+    assert_eq!(broken, Vec::<&String>::new());
 }

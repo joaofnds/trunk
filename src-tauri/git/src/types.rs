@@ -5,7 +5,7 @@ use ts_rs::TS;
 // NO git2 types (Commit<'repo>, Diff<'repo>, etc.) — those carry lifetimes and cannot be stored.
 // Every git2 access converts immediately: commit_to_dto(c: &Commit) -> GraphCommit
 
-#[derive(Debug, Serialize, Clone, TS)]
+#[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
 pub enum EdgeType {
     Straight,
     MergeLeft,

@@ -94,12 +94,8 @@ fn stage_all_stages_a_utf8_sibling_of_a_non_utf8_conflict_path() {
     index.read(true).unwrap();
     assert_eq!(ctx.staged_bytes(sibling), b"new file");
     assert!(index.get_path(file, 0).is_none());
-    for stage in 1..=3 {
-        assert_eq!(
-            index.get_path(file, stage).unwrap().id,
-            index.get_path(text, stage).unwrap().id
-        );
-    }
+    let recorded = |path| [1, 2, 3].map(|stage| index.get_path(path, stage).unwrap().id);
+    assert_eq!(recorded(file), recorded(text));
 }
 
 #[test]

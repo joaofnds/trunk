@@ -3,6 +3,7 @@ use trunk_review::reviewdb::threads::NewThread;
 use crate::common::context::TestContext;
 use crate::fixtures::binary::{review_cli, trunk_review_in};
 use crate::fixtures::comments::{add_comment, comment, comment_on, lines_of, on_lines};
+use crate::fixtures::output::parts_missing_from;
 use crate::fixtures::store::{repo_with_one_file, seed_reviews};
 use crate::fixtures::threads::{mark_stale, seed_current_file_thread};
 
@@ -54,12 +55,14 @@ fn cli_show_prints_threads_states_and_excerpts() {
         String::from_utf8_lossy(&out.stderr)
     );
     let stdout = String::from_utf8_lossy(&out.stdout);
-    for expected in ["please rename this", "EXCERPT_TOKEN line", "open", "a note"] {
-        assert!(
-            stdout.contains(expected),
-            "show must print threads, states and excerpts; missing {expected:?} in {stdout:?}",
-        );
-    }
+    assert_eq!(
+        parts_missing_from(
+            &stdout,
+            &["please rename this", "EXCERPT_TOKEN line", "open", "a note"]
+        ),
+        Vec::<&str>::new(),
+        "{stdout}"
+    );
 }
 
 #[test]

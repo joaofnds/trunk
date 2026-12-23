@@ -331,11 +331,10 @@ fn discard_lines_removes_selected_add_lines_from_file() {
 
     let file_content = std::fs::read_to_string(ctx.repo_path().join("multi.txt")).unwrap();
     let file_lines: Vec<&str> = file_content.lines().collect();
-    for content in &add_contents {
-        let trimmed = content.trim();
-        assert!(
-            !file_lines.contains(&trimmed),
-            "expected discarded add line '{trimmed}' to be gone from file"
-        );
-    }
+    let kept: Vec<&str> = add_contents
+        .iter()
+        .map(|content| content.trim())
+        .filter(|content| file_lines.contains(content))
+        .collect();
+    assert_eq!(kept, Vec::<&str>::new());
 }

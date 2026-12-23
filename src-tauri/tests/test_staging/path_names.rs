@@ -27,16 +27,16 @@ fn ordinary_file_actions_leave_new_conflicts_and_other_selected_files_untouched(
 
     std::fs::write(ctx.repo_path().join("ordinary"), "keep unstaged").unwrap();
     let before = ctx.get_status().unwrap();
-    for result in [
+    let refusals = [
         ctx.stage_file("edited.txt"),
         ctx.stage_files(&["ordinary", "edited.txt"]),
         ctx.unstage_file("edited.txt"),
         ctx.unstage_files(&["removed.txt"]),
         ctx.discard_files(&["ordinary", "edited.txt"]),
         ctx.discard_all_of(&["ordinary", "edited.txt"]),
-    ] {
-        assert_eq!(result.unwrap_err().code, Code::FileConflicted);
-    }
+    ]
+    .map(|result| result.unwrap_err().code);
+    assert_eq!(refusals, [Code::FileConflicted; 6]);
     let after = ctx.get_status().unwrap();
     assert_eq!(after.conflicted.len(), 2);
     assert_eq!(after.staged.len(), before.staged.len());

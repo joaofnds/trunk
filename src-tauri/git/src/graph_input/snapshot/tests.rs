@@ -27,15 +27,26 @@ fn a_new_worktree_observation_lays_out_its_state_before_any_read() {
 }
 
 #[test]
-fn worktree_observations_share_both_placement_plans() {
+fn a_dirty_observation_shares_both_placement_plans() {
     let clean = GraphSnapshot::new(GraphSource::default(), RefVisibility::default());
-    let dirty = clean.with_worktree_dirty(true);
-    let restored = dirty.with_worktree_dirty(false);
 
-    for observation in [&dirty, &restored] {
-        assert!(Arc::ptr_eq(&clean.capture, &observation.capture));
-        assert!(Arc::ptr_eq(&clean.visible, &observation.visible));
-        assert!(Arc::ptr_eq(&clean.layouts, &observation.layouts));
-        assert!(Arc::ptr_eq(&clean.positions, &observation.positions));
-    }
+    let dirty = clean.with_worktree_dirty(true);
+
+    assert_shares_its_plans(&clean, &dirty);
+}
+
+#[test]
+fn an_observation_that_turned_clean_again_shares_both_placement_plans() {
+    let clean = GraphSnapshot::new(GraphSource::default(), RefVisibility::default());
+
+    let restored = clean.with_worktree_dirty(true).with_worktree_dirty(false);
+
+    assert_shares_its_plans(&clean, &restored);
+}
+
+fn assert_shares_its_plans(first: &GraphSnapshot, second: &GraphSnapshot) {
+    assert!(Arc::ptr_eq(&first.capture, &second.capture));
+    assert!(Arc::ptr_eq(&first.visible, &second.visible));
+    assert!(Arc::ptr_eq(&first.layouts, &second.layouts));
+    assert!(Arc::ptr_eq(&first.positions, &second.positions));
 }

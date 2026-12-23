@@ -20,9 +20,7 @@ fn merge_spans_covers_full_range() {
     // Should cover 0..10 with no gaps
     assert_eq!(merged[0].start, 0);
     assert_eq!(merged.last().unwrap().end, 10);
-    for w in merged.windows(2) {
-        assert_eq!(w[0].end, w[1].start, "No gaps between merged spans");
-    }
+    assert!(merged.windows(2).all(|pair| pair[0].end == pair[1].start));
 }
 
 #[test]
@@ -53,9 +51,7 @@ fn merge_spans_with_emphasis() {
         "Should have emphasized spans from word diff"
     );
     // The emphasized span should also carry the syntax class
-    for s in &emph_spans {
-        assert_eq!(s.syntax_class, "syn-keyword");
-    }
+    assert!(emph_spans.iter().all(|s| s.syntax_class == "syn-keyword"));
 }
 
 #[test]

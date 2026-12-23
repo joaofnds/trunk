@@ -2,23 +2,50 @@ use super::*;
 use crate::updates::fixture::PersistenceFixture;
 use crate::updates::{initialize, status};
 
-#[test]
-fn readiness_requires_same_lane_and_at_least_the_expected_stable_version() {
-    let intent = Intent {
-        from_version: "1.0.0".into(),
-        to_version: "2.0.0".into(),
-        target: "darwin-aarch64".into(),
-        artifact_sha256: "fixture".into(),
-    };
-    assert!(matches_intent("2.0.0", Some("darwin-aarch64"), &intent));
-    assert!(matches_intent("2.1.0", Some("darwin-aarch64"), &intent));
-    for (version, target) in [
-        ("1.0.0", Some("darwin-aarch64")),
-        ("2.0.0", Some("darwin-x86_64")),
-        ("2.0.0", None),
-        ("2.1.0-beta", Some("darwin-aarch64")),
-    ] {
-        assert!(!matches_intent(version, target, &intent));
+mod an_intent_to_reach_2_0_0 {
+    use super::*;
+
+    fn is_met_by(version: &str, target: Option<&str>) -> bool {
+        matches_intent(
+            version,
+            target,
+            &Intent {
+                from_version: "1.0.0".into(),
+                to_version: "2.0.0".into(),
+                target: "darwin-aarch64".into(),
+                artifact_sha256: "fixture".into(),
+            },
+        )
+    }
+
+    #[test]
+    fn is_met_by_that_version() {
+        assert!(is_met_by("2.0.0", Some("darwin-aarch64")));
+    }
+
+    #[test]
+    fn is_met_by_a_later_version() {
+        assert!(is_met_by("2.1.0", Some("darwin-aarch64")));
+    }
+
+    #[test]
+    fn is_not_met_by_the_version_it_started_from() {
+        assert!(!is_met_by("1.0.0", Some("darwin-aarch64")));
+    }
+
+    #[test]
+    fn is_not_met_by_another_target() {
+        assert!(!is_met_by("2.0.0", Some("darwin-x86_64")));
+    }
+
+    #[test]
+    fn is_not_met_by_an_unknown_target() {
+        assert!(!is_met_by("2.0.0", None));
+    }
+
+    #[test]
+    fn is_not_met_by_a_prerelease() {
+        assert!(!is_met_by("2.1.0-beta", Some("darwin-aarch64")));
     }
 }
 

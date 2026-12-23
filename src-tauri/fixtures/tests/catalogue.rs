@@ -5,13 +5,13 @@ use trunk_fixtures::cases::CASES;
 
 #[test]
 fn every_case_has_a_summary() {
-    for case in CASES {
-        assert!(
-            !case.summary.trim().is_empty(),
-            "{} has no summary",
-            case.name
-        );
-    }
+    let without: Vec<&str> = CASES
+        .iter()
+        .filter(|case| case.summary.trim().is_empty())
+        .map(|case| case.name)
+        .collect();
+
+    assert_eq!(without, Vec::<&str>::new());
 }
 
 /// The oracle suite checks each case's build for its documents, so a case without a

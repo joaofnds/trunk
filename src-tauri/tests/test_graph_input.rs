@@ -551,10 +551,10 @@ fn a_hidden_ref_drops_its_pill_and_the_commits_only_it_reaches() {
     );
 
     let all = layout(&source, 0, usize::MAX);
-    for (hidden_row, all_row) in visible.commits.iter().zip(all.commits.iter().skip(1)) {
-        assert_eq!(hidden_row.oid, all_row.oid);
-        assert_eq!(hidden_row.column, all_row.column);
-    }
+    let places = |commits: &[trunk_git::types::GraphCommit]| -> Vec<(String, usize)> {
+        commits.iter().map(|c| (c.oid.clone(), c.column)).collect()
+    };
+    assert_eq!(places(&visible.commits), places(&all.commits[1..]));
 }
 
 /// Two rows, with `main` and `origin/main` both on the tip.
