@@ -62,10 +62,10 @@ pub fn get_rebase_todo_inner(
         .iter()
         .rev()
         .map(|commit| {
-            let oid_str = commit.id().to_string();
+            let id = CommitId::from(commit.id());
             RebaseTodoItem {
-                short_oid: oid_str.chars().take(7).collect(),
-                oid: oid_str,
+                short_oid: id.short(),
+                oid: id.to_string(),
                 summary: summary(commit),
                 author_name: Signature::of(&commit.author()).name,
                 author_timestamp: commit.time().seconds(),

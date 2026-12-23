@@ -12,6 +12,7 @@ use ts_rs::TS;
 use git2::Oid;
 use serde::{Deserialize, Serialize};
 
+use crate::commit_id::CommitId;
 use crate::placement::{self, PlacementInput};
 use crate::types::{GraphCommit, GraphResult, RefLabel, RefType};
 
@@ -386,11 +387,10 @@ fn hydrate(source: &GraphSource, assigned: &placement::Layout, page_oids: &[Oid]
                 .map(std::string::ToString::to_string)
                 .collect()
         };
-        let short_oid = &oid.to_string()[..7];
 
         commits.push(GraphCommit {
             oid: oid.to_string(),
-            short_oid: short_oid.to_owned(),
+            short_oid: CommitId::from(oid).short(),
             summary: facts.summary.clone(),
             body: facts.body.clone(),
             author_name: facts.author_name.clone(),

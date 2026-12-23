@@ -21,3 +21,8 @@ fn refuses_part_of_an_id() {
 fn refuses_text_that_is_no_id() {
     assert_eq!(refused("HEAD"), Code::InvalidOid);
 }
+
+#[test]
+fn shortens_to_the_first_seven_characters() {
+    assert_eq!(WHOLE.parse::<CommitId>().unwrap().short(), "1234567");
+}

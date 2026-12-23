@@ -41,7 +41,6 @@ pub(super) fn replayable_range(
 }
 
 fn merge_refusal(merge: &git2::Commit<'_>, others: usize) -> TrunkError {
-    let oid = merge.id().to_string();
     let summary = summary(merge);
     let more = if others > 0 {
         format!(", and {others} more")
@@ -53,7 +52,7 @@ fn merge_refusal(merge: &git2::Commit<'_>, others: usize) -> TrunkError {
         Code::RebaseHasMerge,
         format!(
             "Interactive rebase can't replay merge commits. {} {summary} is a merge in this range{more}.",
-            &oid[..7]
+            CommitId::from(merge.id()).short()
         ),
     )
 }

@@ -14,6 +14,7 @@ use ts_rs::TS;
 use git2::Oid;
 use serde::Serialize;
 use trunk_git::blob_reader::RevSpec;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::line_origin::{
     LineOrigin, OriginOptions, Refusal, UncommittedChange, Version, line_origins,
@@ -349,7 +350,10 @@ fn source_of(
     answer_for(blamed, line).ok_or_else(|| {
         TrunkError::new(
             Code::BlameOutput,
-            format!("git blamed no line {line} at {}", &commit.to_string()[..7]),
+            format!(
+                "git blamed no line {line} at {}",
+                CommitId::from(commit).short()
+            ),
         )
     })?
 }

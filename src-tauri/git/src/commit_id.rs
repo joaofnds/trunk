@@ -20,6 +20,12 @@ impl CommitId {
     pub const fn oid(self) -> git2::Oid {
         self.0
     }
+
+    /// The first seven characters, the length every short id Trunk shows has.
+    #[must_use]
+    pub fn short(self) -> String {
+        format!("{:.7}", self.0.to_string())
+    }
 }
 
 impl FromStr for CommitId {
