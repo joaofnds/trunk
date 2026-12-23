@@ -54,15 +54,15 @@
 		"src/lib/compare-select.ts": 1
 	},
 	"clock-reads": {
-		"src-tauri/review/src/reviewdb/mod.rs": 1,
+		"src-tauri/review/src/reviewdb.rs": 1,
 		"src-tauri/review/src/reviewdb/poll.rs": 1,
 		"src-tauri/src/background_fetch/clock.rs": 2,
 		"src-tauri/src/commands/merge_editor/highlighting.rs": 1,
 		"src-tauri/src/commands/merge_editor/clean/conversions.rs": 2,
-		"src-tauri/src/drive/mod.rs": 4,
+		"src-tauri/src/drive.rs": 4,
 		"src-tauri/src/machines/deadline.rs": 2,
 		"src-tauri/src/serve/last_exit.rs": 1,
-		"src-tauri/src/serve/mod.rs": 3,
+		"src-tauri/src/serve.rs": 3,
 		"src-tauri/src/serve/refusals.rs": 1,
 		"src-tauri/src/watcher/repo_watcher.rs": 1,
 		"src-tauri/src/word_spans.rs": 7

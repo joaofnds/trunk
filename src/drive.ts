@@ -1,5 +1,5 @@
 /**
- * The page half of the drive route (src-tauri/src/drive/mod.rs), loaded only by
+ * The page half of the drive route (src-tauri/src/drive.rs), loaded only by
  * the drive build. The socket's evaluations arrive here, and their awaited
  * results go back as events, since the webview's own completion handler cannot
  * carry a Promise's result.
@@ -84,7 +84,7 @@ async function run(id: number, expression: string): Promise<void> {
 /**
  * How long a wait watches before it gives up and lets go of its observer. It
  * runs out before the server stops waiting (PAGE_DEADLINE in
- * src-tauri/src/drive/mod.rs, 25s), so the caller reads what the page waited
+ * src-tauri/src/drive.rs, 25s), so the caller reads what the page waited
  * for rather than the server's bare timeout.
  */
 const WAIT_DEADLINE_MS = 20_000;

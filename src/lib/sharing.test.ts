@@ -24,7 +24,7 @@ function backend(path: string, pattern: RegExp): number {
 describe("SHARING_PORT", () => {
 	it("is the port the backend maps", () => {
 		expect(SHARING_PORT).toBe(
-			backend("serve/mod.rs", /pub const SERVE_PORT: u16 = (\d+);/),
+			backend("serve.rs", /pub const SERVE_PORT: u16 = (\d+);/),
 		);
 	});
 });

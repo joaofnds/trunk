@@ -1,7 +1,7 @@
 /**
  * The agent's half of the drive route: it starts a drive instance of Trunk in
  * the background and sends it one request per connection over the instance's
- * socket (src-tauri/src/drive/mod.rs).
+ * socket (src-tauri/src/drive.rs).
  */
 
 import { spawn } from "node:child_process";

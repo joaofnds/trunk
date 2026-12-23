@@ -1,3 +1,8 @@
+#![expect(
+    clippy::mod_module_files,
+    reason = "cargo runs benches/support.rs as a benchmark of its own"
+)]
+
 use criterion::Criterion;
 use std::path::PathBuf;
 use std::sync::OnceLock;
