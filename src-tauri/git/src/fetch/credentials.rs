@@ -1,5 +1,6 @@
 use std::cell::Cell;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::{mem, slice};
 
 use git2::{Cred, CredentialType, RemoteCallbacks};
 
@@ -10,44 +11,22 @@ pub(super) fn credentials<'a>(
     refused_http_auth: &'a Cell<bool>,
 ) -> RemoteCallbacks<'a> {
     let mut callbacks = RemoteCallbacks::new();
-    let mut agent_attempted = false;
-    let mut identity_index = 0;
+    let mut keys = SshKeys::of(ssh);
     callbacks.credentials(move |url, username, allowed| {
         if url.starts_with("http://") || url.starts_with("https://") {
             refused_http_auth.set(true);
             return Err(credential_input_error());
         }
         validate_credential_input(url, username)?;
+
         let username = ssh.map_or_else(|| username.unwrap_or("git"), |ssh| ssh.username.as_str());
         if allowed.contains(CredentialType::USERNAME) {
             return Cred::username(username);
         }
-        if allowed.contains(CredentialType::SSH_KEY) {
-            if !agent_attempted && ssh.is_none_or(|ssh| ssh.use_agent) {
-                agent_attempted = true;
-                if let Ok(credential) = Cred::ssh_key_from_agent(username) {
-                    return Ok(credential);
-                }
-            }
-            if let Some(ssh) = ssh {
-                while let Some(identity) = ssh.identities.get(identity_index) {
-                    identity_index += 1;
-                    if !identity.is_file() {
-                        continue;
-                    }
-                    let mut public = identity.as_os_str().to_os_string();
-                    public.push(".pub");
-                    let public = PathBuf::from(public);
-                    if let Ok(credential) = Cred::ssh_key(
-                        username,
-                        public.is_file().then_some(public.as_path()),
-                        identity,
-                        None,
-                    ) {
-                        return Ok(credential);
-                    }
-                }
-            }
+        if allowed.contains(CredentialType::SSH_KEY)
+            && let Some(key) = keys.offer(username)
+        {
+            return Ok(key);
         }
         if allowed.contains(CredentialType::DEFAULT) {
             return Cred::default();
@@ -59,6 +38,41 @@ pub(super) fn credentials<'a>(
         ))
     });
     callbacks
+}
+
+/// The keys one connection has yet to offer. libgit2 asks again for each key the server
+/// refuses, so a key offered twice would keep it asking.
+struct SshKeys<'a> {
+    agent: bool,
+    identities: slice::Iter<'a, PathBuf>,
+}
+
+impl<'a> SshKeys<'a> {
+    fn of(ssh: Option<&'a SshSettings>) -> Self {
+        Self {
+            agent: ssh.is_none_or(|ssh| ssh.use_agent),
+            identities: ssh.map_or_else(|| [].iter(), |ssh| ssh.identities.iter()),
+        }
+    }
+
+    fn offer(&mut self, username: &str) -> Option<Cred> {
+        if mem::take(&mut self.agent)
+            && let Ok(key) = Cred::ssh_key_from_agent(username)
+        {
+            return Some(key);
+        }
+
+        self.identities
+            .by_ref()
+            .filter(|identity| identity.is_file())
+            .find_map(|identity| key_in(identity, username))
+    }
+}
+
+fn key_in(identity: &Path, username: &str) -> Option<Cred> {
+    let public = identity.with_added_extension("pub");
+    let public = public.is_file().then_some(public.as_path());
+    Cred::ssh_key(username, public, identity, None).ok()
 }
 
 fn credential_input_error() -> git2::Error {
