@@ -39,7 +39,6 @@
 		"src-tauri/fixtures/src/cases/staging_ignore_ws.rs": 1,
 		"src-tauri/git/src/diff.rs": 2,
 		"src-tauri/review/src/reviewdb/events.rs": 4,
-		"src-tauri/review/src/reviewdb/follow.rs": 1,
 		"src-tauri/review/src/reviewdb/minted.rs": 1,
 		"src-tauri/review/src/reviewdb/pins.rs": 1,
 		"src-tauri/review/src/reviewdb/stale.rs": 1,

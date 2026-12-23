@@ -1,4 +1,4 @@
-//! A thread follows its commit through a rewrite (TRUNK-430).
+//! A thread follows its commit through a rewrite.
 //!
 //! A rebase or amend replaces a commit with a rewritten copy and
 //! leaves the original off every ref, so the graph stops drawing it and a review
@@ -12,21 +12,27 @@
 //! thread back onto its original commit, and the comparison then finds its code
 //! unchanged again.
 
+mod lines;
+mod replacement;
+mod thread;
+mod timeline;
+
+pub use timeline::{Followed, list_for_threads};
+
 use super::commits::Rewrite;
 use super::minted::Provenance;
-use super::statements::{Statements, by_id, placeholders};
+use super::statements::Statements;
 use super::{Store, commits, history, repo_key};
-use crate::types::Side;
-use git2::{Commit, Oid, Repository, Tree};
+use git2::{Commit, Oid, Repository};
+use replacement::replacement;
 use rusqlite::Connection;
-use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::hash::BuildHasher;
 use std::path::Path;
 use std::sync::Arc;
+use thread::AnchoredThread;
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::CommitFacts;
-use ts_rs::TS;
 
 /// Move every reference `repo_path`'s reviews make to a commit that has left the
 /// graph onto the commit that replaced it, returning how many moved.
@@ -87,7 +93,7 @@ pub fn follow_while<S: BuildHasher>(
 
         let replacement = repo.find_commit(replacement)?;
         for thread in on_commit.remove(&left).unwrap_or_default() {
-            moves.push(carry(repo, &commit, &replacement, thread)?);
+            moves.push(thread::carry(repo, &commit, &replacement, thread)?);
         }
         rewrites.push(Rewrite {
             from: left.to_string(),
@@ -106,7 +112,7 @@ pub fn follow_while<S: BuildHasher>(
             if !still_current() {
                 return Ok(0);
             }
-            let threads = apply(tx, &moves, now)?;
+            let threads = thread::apply(tx, &moves, now)?;
             let others = rewrite_references(tx, repo_path, &rewrites)?;
 
             Ok(threads + others)
@@ -126,7 +132,7 @@ struct References {
 impl References {
     fn read(conn: &Connection, repo_path: &Path) -> Result<Self, TrunkError> {
         Ok(Self {
-            threads: anchored_threads(conn, repo_path)?,
+            threads: thread::on_commits(conn, repo_path)?,
             oids: members_and_fixes(conn, repo_path)?,
             snapshots: Snapshots::read(conn, repo_path)?,
         })
@@ -159,76 +165,6 @@ impl Snapshots {
         let oid = oid.to_string();
         Provenance::of(self.minted.contains(&oid), self.legacy.contains(&oid))
     }
-}
-
-/// A thread that names a commit, as the follow step needs it.
-struct AnchoredThread {
-    id: String,
-    commit_oid: String,
-    lines: Option<Lines>,
-    code_changed: bool,
-    written_on: Option<Original>,
-}
-
-/// Where a diff thread sits within one commit.
-#[derive(Clone)]
-struct Lines {
-    file_path: String,
-    side: Side,
-    whole_file: bool,
-    start: u32,
-    end: u32,
-}
-
-impl Lines {
-    /// A thread on a commit as a whole has none.
-    fn read(row: &rusqlite::Row<'_>) -> rusqlite::Result<Option<Self>> {
-        let kind: String = row.get("anchor_kind")?;
-        if kind != super::anchor::DIFF {
-            return Ok(None);
-        }
-
-        Ok(Some(Self {
-            file_path: row.get("file_path")?,
-            side: row.get("side")?,
-            whole_file: row.get("whole_file")?,
-            start: row.get("start_line")?,
-            end: row.get("end_line")?,
-        }))
-    }
-}
-
-/// The commit and lines a thread was written on, from its first follow.
-struct Original {
-    oid: String,
-    start: Option<u32>,
-    end: Option<u32>,
-}
-
-impl Original {
-    /// A thread that never followed was written where it is.
-    fn read(row: &rusqlite::Row<'_>) -> rusqlite::Result<Option<Self>> {
-        let Some(oid) = row.get("from_oid")? else {
-            return Ok(None);
-        };
-
-        Ok(Some(Self {
-            oid,
-            start: row.get("from_start")?,
-            end: row.get("from_end")?,
-        }))
-    }
-}
-
-/// One thread's move, with the anchor it was read at, so a concurrent writer that
-/// moved it first wins.
-struct Move {
-    id: String,
-    from_oid: String,
-    from: Option<(u32, u32)>,
-    to_oid: String,
-    to: Option<(u32, u32)>,
-    code_changed: bool,
 }
 
 fn by_commit(threads: Vec<AnchoredThread>) -> BTreeMap<Oid, Vec<AnchoredThread>> {
@@ -265,323 +201,6 @@ fn readable(repo: &Repository, oid: Oid) -> Result<Option<Commit<'_>>, TrunkErro
     }
 }
 
-/// The one captured commit that replaced `left`: the same author, the same
-/// author time and the same subject. A reword changes the subject, so when no
-/// commit matches all three, the one same-author, same-second commit whose
-/// changes have `left`'s patch-id takes its place. Any other outcome is no
-/// replacement, because a dropped commit's sibling authored in the same second
-/// must never take its review.
-fn replacement<S: BuildHasher>(
-    repo: &Repository,
-    left: &Commit<'_>,
-    captured: &HashMap<Oid, Arc<CommitFacts>, S>,
-) -> Result<Option<Oid>, TrunkError> {
-    let author = left.author();
-    let email = author.email().unwrap_or("");
-    let time = author.when().seconds();
-    let subject = left.summary().ok().flatten().unwrap_or("");
-    let same_second: Vec<(Oid, &CommitFacts)> = captured
-        .iter()
-        .filter(|(_, facts)| facts.author_email == email && facts.author_timestamp == time)
-        .map(|(oid, facts)| (*oid, &**facts))
-        .collect();
-
-    let same_subject: Vec<Oid> = same_second
-        .iter()
-        .filter(|(_, facts)| facts.summary == subject)
-        .map(|(oid, _)| *oid)
-        .collect();
-    if !same_subject.is_empty() {
-        return Ok(single(same_subject));
-    }
-
-    if same_second.is_empty() {
-        return Ok(None);
-    }
-
-    let wanted = patch_id(repo, left)?;
-    let mut same_changes = Vec::new();
-    for (oid, _) in same_second {
-        if patch_id(repo, &repo.find_commit(oid)?)? == wanted {
-            same_changes.push(oid);
-        }
-    }
-
-    Ok(single(same_changes))
-}
-
-fn single(oids: Vec<Oid>) -> Option<Oid> {
-    match oids.as_slice() {
-        [only] => Some(*only),
-        _ => None,
-    }
-}
-
-/// The commit's patch-id against its first parent, `git patch-id --stable`'s.
-fn patch_id(repo: &Repository, commit: &Commit<'_>) -> Result<Oid, TrunkError> {
-    let parent = first_parent_tree(commit)?;
-    let diff = repo.diff_tree_to_tree(parent.as_ref(), Some(&commit.tree()?), None)?;
-
-    Ok(diff.patchid(None)?)
-}
-
-fn first_parent_tree<'r>(commit: &Commit<'r>) -> Result<Option<Tree<'r>>, TrunkError> {
-    if commit.parent_count() == 0 {
-        return Ok(None);
-    }
-
-    Ok(Some(commit.parent(0)?.tree()?))
-}
-
-/// The tree a thread's side reads: the commit's own, or its first parent's.
-fn side_tree<'r>(commit: &Commit<'r>, side: &Side) -> Result<Option<Tree<'r>>, TrunkError> {
-    match side {
-        Side::New => Ok(Some(commit.tree()?)),
-        Side::Old => first_parent_tree(commit),
-    }
-}
-
-/// The move that takes `thread` from `left` to `replacement`, deciding whether
-/// its code changed against the commit it was written on.
-fn carry(
-    repo: &Repository,
-    left: &Commit<'_>,
-    replacement: &Commit<'_>,
-    thread: AnchoredThread,
-) -> Result<Move, TrunkError> {
-    let from = thread.lines.as_ref().map(|lines| (lines.start, lines.end));
-
-    let Some(lines) = thread.lines else {
-        return Ok(Move {
-            id: thread.id,
-            from_oid: thread.commit_oid,
-            from: None,
-            to_oid: replacement.id().to_string(),
-            to: None,
-            code_changed: false,
-        });
-    };
-
-    let original = match &thread.written_on {
-        None => Some((left.clone(), lines.start, lines.end)),
-        Some(written_on) => readable(repo, Oid::from_str(&written_on.oid)?)?.map(|commit| {
-            (
-                commit,
-                written_on.start.unwrap_or(lines.start),
-                written_on.end.unwrap_or(lines.end),
-            )
-        }),
-    };
-    // A thread whose original commit was collected can only be compared against
-    // the commit it sits on now, and keeps any change found before.
-    let (basis, start, end, carried_change) = match original {
-        Some((commit, start, end)) => (commit, start, end, false),
-        None => (left.clone(), lines.start, lines.end, thread.code_changed),
-    };
-    let basis_lines = Lines {
-        start,
-        end,
-        ..lines
-    };
-
-    let (to, changed) = translate(repo, &basis, replacement, &basis_lines)?;
-
-    Ok(Move {
-        id: thread.id,
-        from_oid: thread.commit_oid,
-        from,
-        to_oid: replacement.id().to_string(),
-        to: Some(to),
-        code_changed: changed || carried_change,
-    })
-}
-
-/// A diff hunk with no context, in the 1-based numbering libgit2 reports.
-struct Hunk {
-    old_start: u32,
-    old_lines: u32,
-    new_start: u32,
-    new_lines: u32,
-}
-
-/// Carry `lines` from `basis` to `replacement`, returning the new range and
-/// whether any of the thread's own lines changed.
-fn translate(
-    repo: &Repository,
-    basis: &Commit<'_>,
-    replacement: &Commit<'_>,
-    lines: &Lines,
-) -> Result<((u32, u32), bool), TrunkError> {
-    let before = side_tree(basis, &lines.side)?;
-    let after = side_tree(replacement, &lines.side)?;
-    let path = Path::new(&lines.file_path);
-    let kept = (lines.start, lines.end);
-
-    let Some(after_blob) = blob_at(repo, after.as_ref(), path)? else {
-        return Ok((kept, true));
-    };
-
-    if lines.whole_file {
-        let before_blob = blob_at(repo, before.as_ref(), path)?.map(|blob| blob.id());
-        return Ok((kept, before_blob != Some(after_blob.id())));
-    }
-
-    let hunks = hunks(repo, before.as_ref(), after.as_ref(), &lines.file_path)?;
-    let changed = hunks
-        .iter()
-        .any(|hunk| overlaps(hunk, lines.start, lines.end));
-    let length = line_count(after_blob.content());
-    let start = clamp(map_line(&hunks, lines.start, End::Start), 1, length);
-    let end = clamp(
-        map_line(&hunks, lines.end, End::End),
-        start,
-        length.max(start),
-    );
-
-    Ok(((start, end), changed))
-}
-
-/// The file at `path` in `tree`, or none where the tree holds no file there,
-/// including a submodule, whose commit the repository need not hold.
-fn blob_at<'r>(
-    repo: &'r Repository,
-    tree: Option<&Tree<'r>>,
-    path: &Path,
-) -> Result<Option<git2::Blob<'r>>, TrunkError> {
-    let Some(tree) = tree else {
-        return Ok(None);
-    };
-
-    match tree.get_path(path) {
-        Ok(entry) if entry.kind() == Some(git2::ObjectType::Blob) => {
-            Ok(Some(repo.find_blob(entry.id())?))
-        }
-        Ok(_) => Ok(None),
-        Err(absent) if absent.code() == git2::ErrorCode::NotFound => Ok(None),
-        Err(unreadable) => Err(unreadable.into()),
-    }
-}
-
-fn hunks(
-    repo: &Repository,
-    before: Option<&Tree<'_>>,
-    after: Option<&Tree<'_>>,
-    file_path: &str,
-) -> Result<Vec<Hunk>, TrunkError> {
-    let mut options = git2::DiffOptions::new();
-    options
-        .pathspec(file_path)
-        .disable_pathspec_match(true)
-        .context_lines(0);
-    let diff = repo.diff_tree_to_tree(before, after, Some(&mut options))?;
-    let mut hunks = Vec::new();
-
-    for index in 0..diff.deltas().len() {
-        let Some(patch) = git2::Patch::from_diff(&diff, index)? else {
-            continue;
-        };
-
-        for hunk in 0..patch.num_hunks() {
-            let (header, _) = patch.hunk(hunk)?;
-            hunks.push(Hunk {
-                old_start: header.old_start(),
-                old_lines: header.old_lines(),
-                new_start: header.new_start(),
-                new_lines: header.new_lines(),
-            });
-        }
-    }
-
-    Ok(hunks)
-}
-
-/// Whether a hunk touches the range. An insertion between two of its lines
-/// does; one at either boundary does not.
-const fn overlaps(hunk: &Hunk, start: u32, end: u32) -> bool {
-    if hunk.old_lines == 0 {
-        return start <= hunk.old_start && hunk.old_start < end;
-    }
-
-    hunk.old_start <= end && hunk.old_start + hunk.old_lines > start
-}
-
-#[derive(Clone, Copy)]
-enum End {
-    Start,
-    End,
-}
-
-/// Where one end of a range lands. A line no hunk touches shifts by the lines
-/// the hunks above it added. A line inside a hunk lands on the matching end of
-/// the hunk's new span, or, for a pure deletion, on the line after the gap.
-fn map_line(hunks: &[Hunk], line: u32, end: End) -> u32 {
-    let mut shift = i64::from(line);
-    for hunk in hunks {
-        if hunk.old_lines == 0 {
-            if line <= hunk.old_start {
-                break;
-            }
-            shift += i64::from(hunk.new_lines);
-            continue;
-        }
-
-        if line < hunk.old_start {
-            break;
-        }
-
-        if line < hunk.old_start + hunk.old_lines {
-            return match (hunk.new_lines, end) {
-                (0, _) => hunk.new_start + 1,
-                (_, End::Start) => hunk.new_start,
-                (added, End::End) => hunk.new_start + added - 1,
-            };
-        }
-
-        shift += i64::from(hunk.new_lines) - i64::from(hunk.old_lines);
-    }
-
-    u32::try_from(shift).unwrap_or(1)
-}
-
-fn line_count(content: &[u8]) -> u32 {
-    let text = String::from_utf8_lossy(content);
-
-    u32::try_from(text.lines().count()).unwrap_or(u32::MAX)
-}
-
-fn clamp(line: u32, low: u32, high: u32) -> u32 {
-    line.max(low).min(high.max(low))
-}
-
-fn anchored_threads(
-    conn: &Connection,
-    repo_path: &Path,
-) -> Result<Vec<AnchoredThread>, TrunkError> {
-    conn.all(
-        "SELECT t.id, t.anchor_kind, t.commit_oid, t.file_path, t.side,
-                    t.start_line, t.end_line, t.whole_file, t.code_changed,
-                    f.from_oid, f.from_start, f.from_end
-             FROM threads t
-             LEFT JOIN thread_follows f ON f.rowid =
-                 (SELECT rowid FROM thread_follows WHERE thread_id = t.id
-                  ORDER BY rowid LIMIT 1)
-             WHERE t.review_id IN (SELECT id FROM reviews WHERE repo_path = ?1)
-               AND t.anchor_kind IN ('diff', 'commit')
-               AND t.commit_oid IS NOT NULL
-               AND t.pin_block IS NULL",
-        [repo_key(repo_path)],
-        |row| {
-            Ok(AnchoredThread {
-                id: row.get("id")?,
-                commit_oid: row.get("commit_oid")?,
-                lines: Lines::read(row)?,
-                code_changed: row.get("code_changed")?,
-                written_on: Original::read(row)?,
-            })
-        },
-    )
-}
-
 /// The commits the repository's commit sets hold and its fix claims name.
 fn members_and_fixes(conn: &Connection, repo_path: &Path) -> Result<Vec<String>, TrunkError> {
     let mut oids = commits::in_repo(conn, repo_path)?;
@@ -610,100 +229,3 @@ fn rewrite_references(
 
     Ok(changed)
 }
-
-/// Write each move whose thread still sits where it was read, and record it.
-/// The thread's commit is present, so it is stale exactly when its code changed.
-fn apply(conn: &Connection, moves: &[Move], now: i64) -> Result<usize, TrunkError> {
-    let mut applied = 0;
-    for change in moves {
-        let updated = conn.run(
-            "UPDATE threads
-                 SET commit_oid = ?2, start_line = ?3, end_line = ?4,
-                     code_changed = ?5, stale = ?5
-                 WHERE id = ?1 AND commit_oid = ?6
-                   AND start_line IS ?7 AND end_line IS ?8",
-            rusqlite::params![
-                change.id,
-                change.to_oid,
-                change.to.map(|(start, _)| start),
-                change.to.map(|(_, end)| end),
-                change.code_changed,
-                change.from_oid,
-                change.from.map(|(start, _)| start),
-                change.from.map(|(_, end)| end),
-            ],
-        )?;
-        if updated == 0 {
-            continue;
-        }
-
-        conn.run(
-            "INSERT INTO thread_follows (thread_id, from_oid, to_oid, from_start, from_end,
-                                         to_start, to_end, code_changed, created_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
-            rusqlite::params![
-                change.id,
-                change.from_oid,
-                change.to_oid,
-                change.from.map(|(start, _)| start),
-                change.from.map(|(_, end)| end),
-                change.to.map(|(start, _)| start),
-                change.to.map(|(_, end)| end),
-                change.code_changed,
-                now,
-            ],
-        )?;
-        applied += 1;
-    }
-
-    Ok(applied)
-}
-
-/// One follow as a thread's timeline shows it: the commit it left, the copy it
-/// moved to, and when.
-#[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
-#[ts(rename = "ThreadFollow")]
-pub struct Followed {
-    pub from: String,
-    pub to: String,
-    pub created_at: i64,
-}
-
-/// The follows of each thread named, oldest first. A thread that never
-/// followed has no entry.
-///
-/// # Errors
-///
-/// Returns the `SQLite` error when the read fails.
-pub fn list_for_threads(
-    conn: &Connection,
-    thread_ids: &[String],
-) -> Result<HashMap<String, Vec<Followed>>, TrunkError> {
-    if thread_ids.is_empty() {
-        return Ok(HashMap::new());
-    }
-
-    let rows = conn.all(
-        &format!(
-            "SELECT thread_id, from_oid, to_oid, created_at FROM thread_follows
-             WHERE thread_id IN ({}) ORDER BY created_at, rowid",
-            placeholders(thread_ids.len())
-        ),
-        rusqlite::params_from_iter(thread_ids),
-        |row| {
-            Ok((
-                row.get("thread_id")?,
-                Followed {
-                    from: row.get("from_oid")?,
-                    to: row.get("to_oid")?,
-                    created_at: row.get("created_at")?,
-                },
-            ))
-        },
-    )?;
-
-    Ok(by_id(rows))
-}
-
-#[cfg(test)]
-mod tests;
