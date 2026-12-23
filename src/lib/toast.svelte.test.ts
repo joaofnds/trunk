@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
 	_resetToasts,
 	clearErrorsSaying,
@@ -8,16 +8,8 @@ import {
 } from "./toast.svelte.js";
 
 describe("toast store", () => {
-	beforeEach(() => {
-		_resetToasts();
-		vi.useFakeTimers();
-	});
+	beforeEach(_resetToasts);
 
-	afterEach(() => {
-		vi.useRealTimers();
-	});
-
-	// Test A: showToast adds an item with correct message and kind
 	it("showToast adds an item with message and kind=success", () => {
 		showToast("hello", "success");
 		const items = toasts.items;
@@ -28,7 +20,6 @@ describe("toast store", () => {
 		expect(found).toBeDefined();
 	});
 
-	// Test B: showToast assigns unique incrementing ids
 	it("showToast assigns unique incrementing ids to each toast", () => {
 		showToast("first", "success");
 		showToast("second", "success");
@@ -38,40 +29,10 @@ describe("toast store", () => {
 		expect(uniqueIds.size).toBe(ids.length);
 	});
 
-	// Test C: after two showToast calls, items has length 2
 	it("after two showToast calls, items has length 2", () => {
 		showToast("msg1", "success");
 		showToast("msg2", "success");
 		expect(toasts.items).toHaveLength(2);
-	});
-
-	// Test D: after configured duration elapses, toast is removed
-	it("toast is removed after duration elapses", () => {
-		showToast("temporary", "success", 3000);
-		expect(toasts.items.find((t) => t.message === "temporary")).toBeDefined();
-
-		vi.advanceTimersByTime(3000);
-
-		expect(toasts.items.find((t) => t.message === "temporary")).toBeUndefined();
-	});
-
-	it("a dismissal pending from before a reset does not remove a later toast", () => {
-		showToast("stale", "success", 3000);
-		vi.advanceTimersByTime(2999);
-
-		_resetToasts();
-		showToast("live", "success", 3000);
-		vi.advanceTimersByTime(1);
-
-		expect(toasts.items.map((t) => t.message)).toEqual(["live"]);
-	});
-
-	it("keeps an error toast until it is dismissed", () => {
-		showToast("refused", "error");
-
-		vi.runAllTimers();
-
-		expect(toasts.items.map((t) => t.message)).toEqual(["refused"]);
 	});
 
 	it("shows an error that is already on screen once", () => {
@@ -166,7 +127,6 @@ describe("toast store", () => {
 		expect(toasts.items.map((t) => t.message)).toEqual([message]);
 	});
 
-	// Test E: showToast with kind='error' adds item with kind='error'
 	it("showToast('err', 'error') adds an item with kind='error'", () => {
 		showToast("err", "error");
 		const found = toasts.items.find(

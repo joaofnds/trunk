@@ -1,16 +1,45 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { tick } from "svelte";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
+import { SCHEDULER } from "../lib/scheduler.js";
 import { _resetToasts, showToast, toasts } from "../lib/toast.svelte.js";
 import Toast from "./Toast.svelte";
 
+function showToasts(): FakeScheduler {
+	const scheduler = new FakeScheduler();
+	render(Toast, { context: new Map([[SCHEDULER, scheduler]]) });
+
+	return scheduler;
+}
+
+function messages(): string[] {
+	return toasts.items.map((toast) => toast.message);
+}
+
 describe("Toast", () => {
-	beforeEach(() => {
-		_resetToasts();
-		vi.useFakeTimers();
+	beforeEach(_resetToasts);
+
+	it("takes a success down three seconds after it was shown", async () => {
+		const scheduler = showToasts();
+		showToast("Checked out feature", "success");
+		await tick();
+
+		scheduler.advanceBy(2_999);
+		const before = messages();
+		scheduler.advanceBy(1);
+
+		expect([before, messages()]).toEqual([["Checked out feature"], []]);
 	});
 
-	afterEach(() => {
-		vi.useRealTimers();
+	it("keeps an error up until it is dismissed", async () => {
+		const scheduler = showToasts();
+		showToast("refused", "error");
+		await tick();
+
+		scheduler.flush();
+
+		expect(messages()).toEqual(["refused"]);
 	});
 
 	it("renders nothing when no toasts", () => {

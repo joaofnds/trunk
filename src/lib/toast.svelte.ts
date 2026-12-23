@@ -26,30 +26,24 @@ export function _resetToasts(): void {
 const MAX_ERRORS = 3;
 
 /**
- * Shows `message`. A success closes itself after `ms`, and clears the errors on
- * screen, since the user has moved on and an old reason would read as current.
- * An error says why something the user asked for did not happen, so it stays
- * until clicked. An error already on screen is not shown twice, and past
- * `MAX_ERRORS` the oldest goes.
+ * Shows `message`. A success clears the errors on screen, since the user has
+ * moved on and an old reason would read as current, and `Toast.svelte` takes it
+ * down after a while. An error says why something the user asked for did not
+ * happen, so it stays until clicked. An error already on screen is not shown
+ * twice, and past `MAX_ERRORS` the oldest goes.
  */
-export function showToast(
-	message: string,
-	kind: ToastKind = "success",
-	ms = 3000,
-): void {
+export function showToast(message: string, kind: ToastKind = "success"): void {
 	const shown = flattenedKeepingLineBreaks(message);
 	if (kind === "success") {
-		showSuccess(shown, ms);
+		showSuccess(shown);
 	} else {
 		showError(shown);
 	}
 }
 
-function showSuccess(message: string, ms: number): void {
-	const id = _nextId++;
+function showSuccess(message: string): void {
 	clearErrorToasts();
-	_toasts = [..._toasts, { id, message, kind: "success" }];
-	setTimeout(() => dismissToast(id), ms);
+	_toasts = [..._toasts, { id: _nextId++, message, kind: "success" }];
 }
 
 /** Clears the errors on screen, as a success toast does, for an action whose

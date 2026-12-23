@@ -1,7 +1,14 @@
 <script lang="ts">
+import type { Attachment } from "svelte/attachments";
 import { fly } from "svelte/transition";
 import { motionDuration } from "../lib/motion-duration.js";
-import { dismissToast, type ToastKind, toasts } from "../lib/toast.svelte.js";
+import { getScheduler } from "../lib/scheduler.js";
+import {
+	dismissToast,
+	type Toast,
+	type ToastKind,
+	toasts,
+} from "../lib/toast.svelte.js";
 import Button from "../lib/ui/Button.svelte";
 import ToastCard, { type ToastTone } from "../lib/ui/ToastCard.svelte";
 
@@ -9,6 +16,10 @@ const TONE: Record<ToastKind, ToastTone> = {
 	success: "neutral",
 	error: "danger",
 };
+
+const SUCCESS_SHOWN_MS = 3000;
+
+const scheduler = getScheduler();
 
 let viewport = $state<HTMLDivElement>();
 let list = $state<HTMLDivElement>();
@@ -31,6 +42,19 @@ $effect(() => {
 	observer.observe(viewport);
 	return () => observer.disconnect();
 });
+
+function closesItself({ id, kind }: Toast): Attachment | undefined {
+	if (kind === "error") return undefined;
+
+	return () => {
+		const closing = scheduler.setTimeout(
+			() => dismissToast(id),
+			SUCCESS_SHOWN_MS,
+			{ background: true },
+		);
+		return () => scheduler.clearTimeout(closing);
+	};
+}
 
 function revealEnd() {
 	const card = earlier ? list?.firstElementChild : list?.lastElementChild;
@@ -63,6 +87,7 @@ function revealEnd() {
 				<div
 					role="status"
 					class="pointer-events-auto"
+					{@attach closesItself(toast)}
 					transition:fly={{ y: 8, duration: motionDuration(150) }}
 				>
 					<ToastCard
