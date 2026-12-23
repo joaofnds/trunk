@@ -17,7 +17,7 @@ export function stagingPanelProps(
 		repoPath: "/repo",
 		mergePicks: new MergePicksStore(),
 		commitFormSession: new CommitFormSession(),
-		reviewComments: { snapshots: NO_SNAPSHOTS },
+		snapshots: NO_SNAPSHOTS,
 		treeViewEnabled: false,
 		selected: null,
 		onfileselect: () => {},

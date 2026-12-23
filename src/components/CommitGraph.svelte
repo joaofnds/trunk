@@ -22,7 +22,7 @@ import { GraphSearch } from "../lib/graph-search.svelte.js";
 import { focusInEditable, keyChord } from "../lib/keyboard.js";
 import type { RefPointer } from "../lib/ref-menu.js";
 import type { RemoteState } from "../lib/remote-state.svelte.js";
-import type { ReviewCommentsManager } from "../lib/review-comments.svelte.js";
+import type { ReviewComments } from "../lib/review-comments.svelte.js";
 import { getScheduler } from "../lib/scheduler.js";
 import { createHorizontalScrollSync } from "../lib/scroll-sync.js";
 import { measureTextWidth } from "../lib/text-measure.js";
@@ -91,7 +91,7 @@ interface Props {
 	 *  the WIP row's oid. Hidden threads count nothing. */
 	commentTallies: TallyMap;
 	/** Shared comments store; supplies the commented oids and the active review. */
-	reviewComments?: ReviewCommentsManager;
+	reviewComments?: ReviewComments;
 	/** Whether BranchSidebar's stored-visibility read for this repo has resolved
 	 *  (and, if it hid anything, pushed to the backend). The first page load
 	 *  waits on this so it never paints against the backend's unfiltered

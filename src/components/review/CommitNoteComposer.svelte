@@ -2,14 +2,14 @@
 import GitCommitHorizontal from "@lucide/svelte/icons/git-commit-horizontal";
 import { copyText } from "../../lib/clipboard.js";
 import type { CommitNote } from "../../lib/commit-note.svelte.js";
-import type { ReviewCommentsManager } from "../../lib/review-comments.svelte.js";
+import type { ReviewComments } from "../../lib/review-comments.svelte.js";
 import ComposerFrame from "./ComposerFrame.svelte";
 
 interface Props {
 	note: CommitNote;
 	/** The commit the note is on, as the user reads it. */
 	commit: string;
-	reviewComments: ReviewCommentsManager;
+	reviewComments: ReviewComments;
 }
 
 const { note, commit, reviewComments }: Props = $props();

@@ -101,7 +101,7 @@ function advanceFrom(path: string, kind: StagingFile["kind"]) {
 					treeViewEnabled={workspace.treeView}
 					ontreeviewtoggle={workspace.toggleTreeView}
 					{onopenmessageeditor}
-					reviewComments={review.comments}
+					snapshots={review.comments.snapshots}
 					commentTallies={review.tallies.byFile}
 					onfilehistory={workspace.openFileHistory}
 				/>

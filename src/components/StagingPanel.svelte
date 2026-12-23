@@ -2,14 +2,16 @@
 import Trash2 from "@lucide/svelte/icons/trash-2";
 import { untrack } from "svelte";
 import type { OpenMessageEditor } from "../lib/branch-menu.js";
-import type { WorkingTreeStatus } from "../lib/command-replies.js";
+import type {
+	ReviewSnapshots,
+	WorkingTreeStatus,
+} from "../lib/command-replies.js";
 import type { TallyMap } from "../lib/comment-tallies.js";
 import type { CommitFormSession } from "../lib/commit-form-session.svelte.js";
 import { ConflictedFiles } from "../lib/conflicted-files.js";
 import { combinedExpansion } from "../lib/file-tree-expansion.svelte.js";
 import { filterShortcut } from "../lib/filter-shortcut.js";
 import type { MergePicksStore } from "../lib/merge-picks.js";
-import type { ReviewCommentsManager } from "../lib/review-comments.svelte.js";
 import type { ShownFile } from "../lib/shown-file.js";
 import { StagingActions } from "../lib/staging-actions.svelte.js";
 import { StagingLists } from "../lib/staging-lists.svelte.js";
@@ -43,7 +45,7 @@ interface Props {
 	/** The file whose diff is open, whichever list it was opened from. */
 	selected: StagingFile | null;
 	treeViewEnabled: boolean;
-	reviewComments: Pick<ReviewCommentsManager, "snapshots">;
+	snapshots: ReviewSnapshots;
 	commentTallies: TallyMap;
 	onfileselect: (path: string, section: Section) => void;
 	/** Told that an action takes a file off the list it was in. */
@@ -63,7 +65,7 @@ const {
 	commitFormSession,
 	selected,
 	treeViewEnabled,
-	reviewComments,
+	snapshots,
 	commentTallies,
 	onfileselect,
 	onfileadvance,
@@ -212,7 +214,7 @@ function setFoldersExpanded(expanded: boolean) {
 			selected,
 			menus,
 			commentTallies,
-			snapshots: reviewComments.snapshots,
+			snapshots,
 			onselect: onfileselect,
 		}}
 		<StagingHeader

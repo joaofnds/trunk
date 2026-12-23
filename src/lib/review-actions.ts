@@ -1,6 +1,6 @@
 import { errorMessage } from "./error-report.js";
 import { safeInvoke } from "./invoke.js";
-import type { ReviewCommentsManager } from "./review-comments.svelte.js";
+import type { ReviewComments } from "./review-comments.svelte.js";
 import { showToast } from "./toast.svelte.js";
 
 // What the reviews list and the shown review's header both do to a review. A
@@ -19,7 +19,7 @@ export async function activateReview(
 
 export async function startNewReview(
 	repoPath: string,
-	reviewComments: ReviewCommentsManager,
+	reviewComments: ReviewComments,
 ): Promise<void> {
 	try {
 		const id = await safeInvoke("create_review", {

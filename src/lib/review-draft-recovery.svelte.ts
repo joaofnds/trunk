@@ -1,7 +1,7 @@
 import { tick } from "svelte";
 import { errorMessage, reportErrorToast } from "./error-report.js";
 import { getDraft } from "./review-comment-actions.js";
-import type { ReviewCommentsManager } from "./review-comments.svelte.js";
+import type { ReviewComments } from "./review-comments.svelte.js";
 import {
 	isDraftOn,
 	type ReviewComposerTarget,
@@ -16,7 +16,7 @@ import {
 interface ReviewDraftRecoveryView {
 	/** The repository on show, or null once its view is gone. */
 	readonly repository: () => string | null;
-	readonly comments: ReviewCommentsManager;
+	readonly comments: ReviewComments;
 	readonly editors: ReviewEditorStore;
 	/** Shows the file the draft was being written on. */
 	readonly open: (target: ReviewComposerTarget) => Promise<void>;

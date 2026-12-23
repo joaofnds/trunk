@@ -37,91 +37,65 @@ interface SelectionAtStart {
 	readonly request: SelectedReviewRequest | null;
 }
 
-/**
- * The single reactive source of truth for reviews and their threads, lifted to
- * RepoView and consumed by every surface (ReviewPanel, DiffPanel/diff views,
- * CommitDetail).
- *
- * Threads are a property of the code, not of which pane is open, so they live in
- * one place: one `reviews-changed` subscription, one re-fetch on change.
- */
-export interface ReviewCommentsManager {
-	/** Threads of the active review, where new comments land. */
-	readonly threads: Thread[];
-	/** Every review for this repo, with its derived state and thread count. */
+/** What the last read of the store found, which every reader of it shares. */
+interface StoreContents {
 	readonly reviews: Review[];
 	readonly activeReviewId: string | null;
+	readonly snapshots: ReviewSnapshots;
+	readonly threads: Thread[];
+	readonly threadsAuthoritative: boolean;
+	readonly commits: SessionCommit[];
+	readonly readState: ReviewReadState;
+	readonly failure: ReadFailure | null;
+}
+
+const UNREAD_STORE: StoreContents = {
+	reviews: [],
+	activeReviewId: null,
+	snapshots: NO_SNAPSHOTS,
+	threads: [],
+	threadsAuthoritative: false,
+	commits: [],
+	readState: "pending",
+	failure: null,
+};
+
+/**
+ * A repository's reviews and their threads, held once for every surface that
+ * shows them. Threads are a property of the code, not of which pane is open, so
+ * one `reviews-changed` subscription and one read serve them all.
+ */
+export class ReviewComments {
+	#store = $state.raw(UNREAD_STORE);
+	#selectedReviewId = $state<string | null>(null);
+	#revision = $state(0);
+	#revisionScope = $state<RefreshScope>("full");
+
+	/** Threads of the active review, where new comments land. */
+	readonly threads = $derived(this.#store.threads);
+	/** True when the thread read completed with a non-ambiguous active-review batch. */
+	readonly threadsAuthoritative = $derived(this.#store.threadsAuthoritative);
+	/** Every review for this repo, with its derived state and thread count. */
+	readonly reviews = $derived(this.#store.reviews);
+	readonly activeReviewId = $derived(this.#store.activeReviewId);
 	/** The review new comments land in, or null while the list lacks it. */
-	readonly activeReview: Review | null;
+	readonly activeReview = $derived(this.#find(this.activeReviewId));
+	readonly snapshots = $derived(this.#store.snapshots);
+	/** The commits in the active review, in the order the backend returned them. */
+	readonly commits = $derived(this.#store.commits);
+	/** Oids of the commits someone added, which drive the graph's in-review rail. */
+	readonly oids: ReadonlySet<string> = $derived(
+		new Set(this.commits.filter(({ picked }) => picked).map(({ oid }) => oid)),
+	);
 	/**
 	 * The review the panel shows: the last selection until a list read begun
 	 * with that selection proves it gone, else the active one. Selecting never
 	 * moves where new comments land.
 	 */
-	readonly shownReviewId: string | null;
-	readonly shownReview: Review | null;
-	readonly shownThreads: Thread[];
-	readonly shownCommits: SessionCommit[];
-	/**
-	 * Where the read behind shownThreads and shownCommits stands. Both are
-	 * empty until it is ready.
-	 */
-	readonly shownReadState: ReviewReadState;
-	/**
-	 * The threads the review-mode diff draws: a picked review's once read, and
-	 * the active review's even when another of its reads failed. An unresolved
-	 * pick never draws another review's threads.
-	 */
-	readonly diffThreads: Thread[];
-	readonly snapshots: ReviewSnapshots;
-	/** True when this repo has threads to show. */
-	readonly hasThreads: boolean;
-	/** The commits in the active review, in the order the backend returned them. */
-	readonly commits: SessionCommit[];
-	/** Oids of the commits someone added, which drive the graph's in-review rail. */
-	readonly oids: ReadonlySet<string>;
-	/** Advances once per refresh that lands its reads, so consumers can follow. */
-	readonly revision: number;
-	/** Which repository inputs the accepted refresh changed. */
-	readonly revisionScope: "full" | "refs";
-	/** True when the thread read completed with a non-ambiguous active-review batch. */
-	readonly threadsAuthoritative: boolean;
-	/**
-	 * A read failure worth showing, else null. Nothing here toasts it, because
-	 * every open tab keeps one of these and would announce failures for tabs
-	 * nobody is looking at. Whoever is on screen decides.
-	 */
-	readonly lastError: string | null;
-	readonly totalCount: number;
-	select(reviewId: string): Promise<void>;
-	refresh(): Promise<void>;
-	setActive(active: boolean): void;
-	destroy(): void;
-}
-
-export class ReviewComments implements ReviewCommentsManager {
-	threads = $state.raw<Thread[]>([]);
-	reviews = $state.raw<Review[]>([]);
-	activeReviewId = $state<string | null>(null);
-	snapshots = $state.raw<ReviewSnapshots>(NO_SNAPSHOTS);
-	commits = $state.raw<SessionCommit[]>([]);
-	revision = $state(0);
-	revisionScope = $state<RefreshScope>("full");
-	threadsAuthoritative = $state(false);
-	#selectedReviewId = $state<string | null>(null);
-	#activeReadState = $state<ReviewReadState>("pending");
-	#refreshFailure = $state.raw<ReadFailure | null>(null);
-
-	readonly hasThreads = $derived(this.threads.length > 0);
-	readonly totalCount = $derived(this.threads.length);
-	readonly activeReview = $derived(this.#find(this.activeReviewId));
 	readonly shownReviewId = $derived(
 		this.#selectedReviewId ?? this.activeReviewId,
 	);
 	readonly shownReview = $derived(this.#find(this.shownReviewId));
-	readonly oids: ReadonlySet<string> = $derived(
-		new Set(this.commits.filter(({ picked }) => picked).map(({ oid }) => oid)),
-	);
 	readonly #selected: SelectedReview;
 	readonly #shown = $derived.by(() => this.#shownRead());
 
@@ -165,18 +139,40 @@ export class ReviewComments implements ReviewCommentsManager {
 		return this.#shown.commits;
 	}
 
+	/** Where the read behind shownThreads and shownCommits stands. Both are empty
+	 *  until it is ready. */
 	get shownReadState(): ReviewReadState {
 		return this.#shown.readState;
 	}
 
+	/**
+	 * The threads the review-mode diff draws: a picked review's once read, and
+	 * the active review's even when another of its reads failed. An unresolved
+	 * pick never draws another review's threads.
+	 */
 	get diffThreads(): Thread[] {
 		return this.shownReviewId === this.activeReviewId
 			? this.threads
 			: this.#shown.threads;
 	}
 
+	/** Advances once per refresh that lands its reads, so consumers can follow. */
+	get revision(): number {
+		return this.#revision;
+	}
+
+	/** Which repository inputs the accepted refresh changed. */
+	get revisionScope(): RefreshScope {
+		return this.#revisionScope;
+	}
+
+	/**
+	 * A read failure worth showing, else null. Nothing here toasts it, because
+	 * every open tab keeps one of these and would announce failures for tabs
+	 * nobody is looking at. Whoever is on screen decides.
+	 */
 	get lastError(): string | null {
-		const failure = this.#refreshFailure ?? this.#selected.failure;
+		const failure = this.#store.failure ?? this.#selected.failure;
 
 		return failure?.worthShowing ? failure.message : null;
 	}
@@ -223,9 +219,9 @@ export class ReviewComments implements ReviewCommentsManager {
 				? selected
 				: unread(selected?.readState ?? "pending");
 
-		return this.#activeReadState === "ready"
+		return this.#store.readState === "ready"
 			? { readState: "ready", threads: this.threads, commits: this.commits }
-			: unread(this.#activeReadState);
+			: unread(this.#store.readState);
 	}
 
 	/** A foreign commit the store poll cannot attribute comes without a path. An
@@ -266,7 +262,7 @@ export class ReviewComments implements ReviewCommentsManager {
 		this.#selectedReviewId = reviewId;
 		if (
 			reselected ||
-			this.#refreshFailure !== null ||
+			this.#store.failure !== null ||
 			this.#canonicalPath === null ||
 			this.#find(reviewId) === null
 		)
@@ -274,7 +270,7 @@ export class ReviewComments implements ReviewCommentsManager {
 
 		if (reviewId !== this.activeReviewId) return this.#loadSelected(reviewId);
 
-		return this.#activeReadState === "ready" && this.threadsAuthoritative
+		return this.#store.readState === "ready" && this.threadsAuthoritative
 			? Promise.resolve()
 			: this.refresh();
 	}
@@ -288,7 +284,8 @@ export class ReviewComments implements ReviewCommentsManager {
 			request: this.#selected.latestRequest,
 		};
 		this.#selected.retry();
-		if (this.#activeReadState === "failed") this.#activeReadState = "pending";
+		if (this.#store.readState === "failed")
+			this.#store = { ...this.#store, readState: "pending" };
 
 		await this.#learnCanonicalPath();
 		if (this.#closed) return;
@@ -301,8 +298,8 @@ export class ReviewComments implements ReviewCommentsManager {
 		await this.#settleSelection(read, start, previousActiveId);
 		if (this.#closed) return;
 
-		this.revisionScope = scope;
-		this.revision += 1;
+		this.#revisionScope = scope;
+		this.#revision += 1;
 		this.#runningScope = null;
 	}
 
@@ -321,14 +318,16 @@ export class ReviewComments implements ReviewCommentsManager {
 	}
 
 	#show(read: ReviewStoreRead): void {
-		if (read.reviews !== null) this.reviews = read.reviews;
-		this.activeReviewId = read.activeReviewId;
-		this.snapshots = read.snapshots;
-		this.threads = read.threads;
-		this.threadsAuthoritative = read.threadsAuthoritative;
-		this.commits = read.commits;
-		this.#activeReadState = read.activeReviewFailed ? "failed" : "ready";
-		this.#refreshFailure = read.failure;
+		this.#store = {
+			reviews: read.reviews ?? this.reviews,
+			activeReviewId: read.activeReviewId,
+			snapshots: read.snapshots,
+			threads: read.threads,
+			threadsAuthoritative: read.threadsAuthoritative,
+			commits: read.commits,
+			readState: read.activeReviewFailed ? "failed" : "ready",
+			failure: read.failure,
+		};
 	}
 
 	/** Keeps the selection true to what the store now holds. */
@@ -349,7 +348,7 @@ export class ReviewComments implements ReviewCommentsManager {
 		}
 
 		if (sameChoice && reviews === null) {
-			this.#selected.fail(pick, this.#refreshFailure);
+			this.#selected.fail(pick, this.#store.failure);
 			return;
 		}
 
@@ -390,10 +389,13 @@ export class ReviewComments implements ReviewCommentsManager {
 		if (read?.readState !== "ready" || read.reviewId !== this.activeReviewId)
 			return;
 
-		this.threads = read.threads;
-		this.threadsAuthoritative = true;
-		this.commits = read.commits;
-		this.#activeReadState = "ready";
+		this.#store = {
+			...this.#store,
+			threads: read.threads,
+			threadsAuthoritative: true,
+			commits: read.commits,
+			readState: "ready",
+		};
 	}
 }
 

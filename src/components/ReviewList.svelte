@@ -18,7 +18,7 @@ import {
 	renameReview,
 	startNewReview,
 } from "../lib/review-actions.js";
-import type { ReviewCommentsManager } from "../lib/review-comments.svelte.js";
+import type { ReviewComments } from "../lib/review-comments.svelte.js";
 import { reviewTitle } from "../lib/review-title.js";
 import { selectOnOpen } from "../lib/select-on-open.js";
 import { singleClick } from "../lib/single-click.js";
@@ -35,7 +35,7 @@ import StatePill from "./review/StatePill.svelte";
 
 interface Props {
 	repoPath: string;
-	reviewComments: ReviewCommentsManager;
+	reviewComments: ReviewComments;
 }
 
 let { repoPath, reviewComments }: Props = $props();

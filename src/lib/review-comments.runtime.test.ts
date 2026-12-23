@@ -3,13 +3,10 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import type { Review } from "./command-replies.js";
-import {
-	ReviewComments,
-	type ReviewCommentsManager,
-} from "./review-comments.svelte.js";
+import { ReviewComments } from "./review-comments.svelte.js";
 
 let host: RepositoryReadHost;
-let manager: ReviewCommentsManager;
+let manager: ReviewComments;
 let clock: FakeScheduler;
 const review: Review = {
 	id: "review",

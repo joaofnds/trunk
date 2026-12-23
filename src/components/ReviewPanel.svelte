@@ -13,7 +13,7 @@ import {
 	editThread,
 	setThreadState,
 } from "../lib/review-comment-actions.js";
-import type { ReviewCommentsManager } from "../lib/review-comments.svelte.js";
+import type { ReviewComments } from "../lib/review-comments.svelte.js";
 import { ReviewCursor } from "../lib/review-cursor.svelte.js";
 import type {
 	ReviewNoteEditorSession,
@@ -44,7 +44,7 @@ interface Props {
 	repoPath: string;
 	session: ReviewSessionManager;
 	/** The reviews and their threads, which outlive the panel. */
-	reviewComments: ReviewCommentsManager;
+	reviewComments: ReviewComments;
 	onJump: (thread: Thread) => void;
 	/** Shows a commit in the graph, which leaves the review. */
 	onJumpToCommit: (commitOid: string) => void;

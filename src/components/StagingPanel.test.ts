@@ -94,11 +94,9 @@ describe(StagingPanel, () => {
 
 	it("counts the comments on each side of a file beside it, in their tone", async () => {
 		await host.open({
-			reviewComments: {
-				snapshots: {
-					working_tree_snapshot: "working-tree",
-					index_snapshot: "index",
-				},
+			snapshots: {
+				working_tree_snapshot: "working-tree",
+				index_snapshot: "index",
 			},
 			commentTallies: new Map<string, ReviewTally>([
 				["working-tree\0README.md", { addressed: 2 }],

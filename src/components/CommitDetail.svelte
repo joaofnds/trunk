@@ -16,7 +16,7 @@ import type { Draft } from "../lib/draft.svelte.js";
 import { findScope } from "../lib/find-scope.js";
 import { onMac } from "../lib/keyboard.js";
 import { RememberedScroll } from "../lib/remembered-scroll.svelte.js";
-import type { ReviewCommentsManager } from "../lib/review-comments.svelte.js";
+import type { ReviewComments } from "../lib/review-comments.svelte.js";
 import type { ThreadEditorSession } from "../lib/review-editors.svelte.js";
 import { shortOid } from "../lib/short-oid.js";
 import type { CommitNav, ReviewFilter } from "../lib/types.js";
@@ -56,7 +56,7 @@ interface Props {
 	pagerKeys?: boolean;
 	// The shared comments store, threaded from RepoView so the commit-notes block
 	// reads one source of truth.
-	reviewComments?: ReviewCommentsManager;
+	reviewComments?: ReviewComments;
 	// Which threads the commit-notes block shows.
 	reviewFilter: ReviewFilter;
 	commentTallies: TallyMap;

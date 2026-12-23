@@ -7,7 +7,7 @@ import type { CommitNote } from "../../lib/commit-note.svelte.js";
 import { currentMinute } from "../../lib/now.svelte.js";
 import { plural } from "../../lib/plural.js";
 import { exactLabel, relativeLabel } from "../../lib/relative-time.js";
-import type { ReviewCommentsManager } from "../../lib/review-comments.svelte.js";
+import type { ReviewComments } from "../../lib/review-comments.svelte.js";
 import type { ReviewFile, ReviewGroup } from "../../lib/review-sections.js";
 import type { ShownThreads } from "../../lib/shown-threads.svelte.js";
 import Badge from "../../lib/ui/Badge.svelte";
@@ -22,7 +22,7 @@ interface Props {
 	group: ReviewGroup;
 	threads: ShownThreads;
 	note: CommitNote;
-	reviewComments: ReviewCommentsManager;
+	reviewComments: ReviewComments;
 	card: Snippet<[Thread]>;
 	onopencommit: (oid: string) => void;
 	onopenfile: (group: ReviewGroup, file: ReviewFile) => void;

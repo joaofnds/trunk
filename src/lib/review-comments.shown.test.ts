@@ -12,7 +12,7 @@ import {
 } from "../__tests__/helpers/reviewed-repo.js";
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
 import type { Review, Thread } from "./command-replies";
-import type { ReviewCommentsManager } from "./review-comments.svelte.js";
+import type { ReviewComments } from "./review-comments.svelte.js";
 
 let repo: ReviewedRepo;
 
@@ -20,7 +20,7 @@ beforeEach(() => {
 	repo = new ReviewedRepo();
 });
 
-describe("createReviewComments — the shown review", () => {
+describe("the review that ReviewComments shows", () => {
 	beforeEach(() => {
 		repo.holdsTwoReviews();
 	});
@@ -374,8 +374,8 @@ describe("createReviewComments — the shown review", () => {
 		});
 
 		it.each([
-			["picked again", (m: ReviewCommentsManager) => m.select(other.id)],
-			["refreshed", (m: ReviewCommentsManager) => m.refresh()],
+			["picked again", (m: ReviewComments) => m.select(other.id)],
+			["refreshed", (m: ReviewComments) => m.refresh()],
 		])(
 			"stays ready with the previous threads while a loaded pick is %s",
 			async (_, reread) => {
@@ -461,8 +461,8 @@ describe("createReviewComments — the shown review", () => {
 			}
 
 			it.each([
-				["picked again", (m: ReviewCommentsManager) => m.select(other.id)],
-				["refreshed", (m: ReviewCommentsManager) => m.refresh()],
+				["picked again", (m: ReviewComments) => m.select(other.id)],
+				["refreshed", (m: ReviewComments) => m.refresh()],
 			])("is pending again while it is %s", async (_, reread) => {
 				const { manager } = await aStoreAfterAFailedPick();
 
@@ -486,8 +486,8 @@ describe("createReviewComments — the shown review", () => {
 			});
 
 			it.each([
-				["picked again", (m: ReviewCommentsManager) => m.select(other.id)],
-				["refreshed", (m: ReviewCommentsManager) => m.refresh()],
+				["picked again", (m: ReviewComments) => m.select(other.id)],
+				["refreshed", (m: ReviewComments) => m.refresh()],
 			])("is ready with the threads once it is %s", async (_, reread) => {
 				const { manager, read } = await aStoreAfterAFailedPick();
 

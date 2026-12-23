@@ -2,10 +2,7 @@ import { onDestroy, tick, untrack } from "svelte";
 import { onAppEvent } from "./app-event.js";
 import type { Thread } from "./command-replies.js";
 import { buildCommentTallies } from "./comment-tallies.js";
-import {
-	ReviewComments,
-	type ReviewCommentsManager,
-} from "./review-comments.svelte.js";
+import { ReviewComments } from "./review-comments.svelte.js";
 import type { ReviewComposerTarget } from "./review-composer.svelte.js";
 import {
 	type ReviewEditorHost,
@@ -42,7 +39,7 @@ export class RepoReview {
 	#asked: boolean | null = null;
 	/** Every view of the tab reads its comments here, so one change reaches them
 	 *  all. */
-	readonly comments: ReviewCommentsManager;
+	readonly comments: ReviewComments;
 	readonly editors = new ReviewEditorStore();
 	readonly panelEditor = this.#editorsIn("review-panel");
 	readonly commitNoteEditor = this.#editorsIn("commit-notes");

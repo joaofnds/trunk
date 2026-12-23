@@ -5,10 +5,10 @@ import type {
 	Thread,
 } from "./command-replies.js";
 import { safeInvoke } from "./invoke.js";
-import type { ReviewCommentsManager } from "./review-comments.svelte.js";
+import type { ReviewComments } from "./review-comments.svelte.js";
 
 interface ThreadResolutionsView {
-	readonly comments: ReviewCommentsManager;
+	readonly comments: ReviewComments;
 	repoPath(): string;
 	/** Whether the panel is on screen. Finding the code reads a blob per
 	 *  thread, so a hidden panel waits. */
