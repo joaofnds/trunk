@@ -17,7 +17,8 @@ import type { DiffPreferences } from "../diff/diff-preferences.svelte.js";
 import type { ReadingAnchor } from "../diff/diff-reading-place.svelte.js";
 import { pathKey } from "../files/file-status.js";
 import type { ShownFile } from "../files/shown-file.js";
-import type { GraphPlace } from "../graph-scroller.svelte.js";
+import type { GraphPlace } from "../graph/graph-scroller.svelte.js";
+import type { UncommittedCounts } from "../graph/wip-row.js";
 import { GitFileHistories } from "../history/file-history.js";
 import { FileHistoryVisit } from "../history/file-history-visit.svelte.js";
 import {
@@ -36,7 +37,6 @@ import { treeViewPreference } from "../settings/shared-settings.js";
 import { StagingSelection } from "../staging/staging-selection.svelte.js";
 import { showToast } from "../toast.svelte.js";
 import type { ContentMode, ReviewFilter, ThreadFilter } from "../types.js";
-import type { UncommittedCounts } from "../wip-row.js";
 import { CenterView, type FindRoute } from "./center-view.svelte.js";
 import { CommitNavigation } from "./commit-navigation.svelte.js";
 import { CommitSelection } from "./commit-selection.svelte.js";

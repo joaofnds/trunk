@@ -12,7 +12,7 @@ import {
 } from "../../__tests__/helpers/repo-view-selection.js";
 import { recordScrolls } from "../../__tests__/helpers/scroll-recorder.js";
 import { aSessionCommit } from "../../__tests__/helpers/session-commit-fixture.js";
-import { TYPING_PAUSE_MS } from "../../lib/graph-search.svelte.js";
+import { TYPING_PAUSE_MS } from "../../lib/graph/graph-search.svelte.js";
 
 let host: RepoViewSelection;
 

@@ -15,8 +15,8 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { buildGraphData } from "../src/lib/active-lanes.js";
 import type { GraphCommit, GraphResponse } from "../src/lib/command-replies.js";
+import { buildGraphData } from "../src/lib/graph/active-lanes.js";
 import {
 	DASH,
 	DOT_RADIUS,
@@ -24,10 +24,13 @@ import {
 	LANE_WIDTH,
 	MERGE_STROKE,
 	ROW_HEIGHT,
-} from "../src/lib/graph-constants.js";
-import { buildOverlayPaths, wipMarkerPath } from "../src/lib/overlay-paths.js";
+} from "../src/lib/graph/graph-constants.js";
+import {
+	buildOverlayPaths,
+	wipMarkerPath,
+} from "../src/lib/graph/overlay-paths.js";
+import { withWipRow } from "../src/lib/graph/wip-row.js";
 import type { OverlayNode } from "../src/lib/types.js";
-import { withWipRow } from "../src/lib/wip-row.js";
 import { TOKENS } from "./graph-connector-render.js";
 
 const EXPORTS_DIR = "src-tauri/tests/goldens/exports";

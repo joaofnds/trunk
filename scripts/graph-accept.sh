@@ -57,7 +57,7 @@ TRUNK_ACCEPT_GRAPH_GOLDENS=1 \
 (
 	cd "$ROOT"
 	TRUNK_ACCEPT_GRAPH_GOLDENS=1 \
-		bun run test -- --run src/components/CommitGraph.render.test.ts
+		bun run test -- --run src/components/graph/CommitGraph.render.test.ts
 )
 
 if [ "$BEFORE" = "$(fingerprint)" ]; then

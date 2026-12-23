@@ -2,7 +2,7 @@ import { setImmediate } from "node:timers/promises";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakePreferences } from "../../__tests__/helpers/fake-preferences.js";
 import type { RefVisibility } from "../command-arguments.js";
-import { EVERYTHING_VISIBLE } from "../ref-visibility.js";
+import { EVERYTHING_VISIBLE } from "./ref-visibility.js";
 import { getRefVisibility, setRefVisibility } from "./saved-ref-visibility.js";
 
 let preferences: FakePreferences;

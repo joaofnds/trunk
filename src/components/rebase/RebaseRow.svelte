@@ -3,7 +3,7 @@ import ArrowDown from "@lucide/svelte/icons/arrow-down";
 import { copySha } from "../../lib/clipboard.js";
 import type { RebaseAction } from "../../lib/command-arguments.js";
 import { exactDate } from "../../lib/exact-date.js";
-import { COLUMN_PADDING_X } from "../../lib/graph-constants.js";
+import { COLUMN_PADDING_X } from "../../lib/graph/graph-constants.js";
 import { currentMinute } from "../../lib/now.svelte.js";
 import type { RebaseColumns } from "../../lib/rebase/rebase-columns.svelte.js";
 import type { PlanMatch } from "../../lib/rebase/rebase-find.js";

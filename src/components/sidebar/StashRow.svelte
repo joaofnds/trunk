@@ -2,8 +2,8 @@
 import Archive from "@lucide/svelte/icons/archive";
 import type { StashEntry } from "../../lib/command-replies.js";
 import { popupMenu } from "../../lib/native-menu.js";
-import { visibilityVerb } from "../../lib/ref-visibility.js";
 import type { HiddenRefs } from "../../lib/refs/hidden-refs.svelte.js";
+import { visibilityVerb } from "../../lib/refs/ref-visibility.js";
 import {
 	applyStash,
 	dropStash,

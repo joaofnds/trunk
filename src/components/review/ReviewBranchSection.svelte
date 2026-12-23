@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import { laneColor } from "../../lib/lanes.js";
+import { laneColor } from "../../lib/graph/lanes.js";
 import { plural } from "../../lib/plural.js";
 import type {
 	ReviewGroup,

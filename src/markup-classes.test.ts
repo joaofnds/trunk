@@ -728,10 +728,10 @@ describe("markup classes", () => {
 	/** Glyphs off the icon scale that hold another role, by file. */
 	const OFF_SCALE_ROLES: Record<string, readonly string[]> = {
 		// The graph's ref pill sets its label at the caption step and lays out
-		// its width from ICON_WIDTH in src/lib/graph-constants.ts, so its glyph
+		// its width from ICON_WIDTH in src/lib/graph/graph-constants.ts, so its glyph
 		// moves with that layout, not with the scale.
-		"components/RefPillFullName.svelte": ["<RefIcon size={10}>"],
-		"components/RefPillList.svelte": ["<RefIcon size={10}>"],
+		"components/graph/RefPillFullName.svelte": ["<RefIcon size={10}>"],
+		"components/graph/RefPillList.svelte": ["<RefIcon size={10}>"],
 	};
 
 	it.each(components)(

@@ -150,7 +150,7 @@
 	initial-value: 0;
 }
 
-/* ── Commit list: the measured width of each sized column (src/lib/column-widths.ts) ── */
+/* ── Commit list: the measured width of each sized column (src/lib/graph/column-widths.ts) ── */
 @property --column-ref-width {
 	syntax: "*";
 	inherits: true;

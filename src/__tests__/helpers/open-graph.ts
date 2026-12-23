@@ -1,6 +1,6 @@
 import { render } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
-import CommitGraph from "../../components/CommitGraph.svelte";
+import CommitGraph from "../../components/graph/CommitGraph.svelte";
 import { createRemoteState } from "../../lib/remote/remote-state.svelte.js";
 import {
 	realScheduler,

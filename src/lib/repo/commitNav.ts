@@ -1,6 +1,6 @@
 import type { GraphCommit } from "../command-replies.js";
+import { isWipRow, WIP_OID } from "../graph/wip-row.js";
 import type { CommitNav } from "../types.js";
-import { isWipRow, WIP_OID } from "../wip-row.js";
 
 /** Derive the selected commit's pager position and topology neighbors from the
  * loaded graph list (newest-first). Returns null when nothing real is selected

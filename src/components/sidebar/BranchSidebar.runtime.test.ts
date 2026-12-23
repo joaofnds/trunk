@@ -20,7 +20,7 @@ import type {
 	GraphResponse,
 	RefsResponse,
 } from "../../lib/command-replies.js";
-import { EVERYTHING_VISIBLE } from "../../lib/ref-visibility.js";
+import { EVERYTHING_VISIBLE } from "../../lib/refs/ref-visibility.js";
 import { visibilityJobsSettled } from "../../lib/refs/ref-visibility-jobs.js";
 import { createRemoteState } from "../../lib/remote/remote-state.svelte.js";
 import { SCHEDULER } from "../../lib/scheduler.js";

@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/svelte";
 import { createRawSnippet } from "svelte";
 import { describe, expect, it } from "vitest";
-import type { GroupState } from "../../lib/ref-visibility.js";
+import type { GroupState } from "../../lib/refs/ref-visibility.js";
 import RemoteGroup from "./RemoteGroup.svelte";
 
 function renderGroup(groupState: GroupState, filtered = false) {

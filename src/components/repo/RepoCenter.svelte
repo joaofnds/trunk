@@ -6,7 +6,7 @@ import type { OpenMessageEditor } from "../../lib/refs/branch-menu.js";
 import type { RemoteState } from "../../lib/remote/remote-state.svelte.js";
 import type { RepoWorkspace } from "../../lib/repo/repo-workspace.svelte.js";
 import type { ThreadFilter } from "../../lib/types.js";
-import CommitGraph from "../CommitGraph.svelte";
+import CommitGraph from "../graph/CommitGraph.svelte";
 import LazyView from "../LazyView.svelte";
 import OpenFile from "./OpenFile.svelte";
 import type { DiffContext } from "./pane-context.js";

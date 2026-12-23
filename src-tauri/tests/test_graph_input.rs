@@ -788,7 +788,7 @@ fn an_empty_visibility_changes_nothing() {
 
 /// The value the frontend sends is the value the filter reads. `RefVisibility` crosses the
 /// `set_ref_visibility` boundary whole, so its serialized field names are a contract with
-/// `src/lib/ref-visibility.ts` — a rename on either side silently stops hiding anything.
+/// `src/lib/refs/ref-visibility.ts` — a rename on either side silently stops hiding anything.
 #[test]
 fn the_wire_form_matches_the_frontends_field_names() {
     let mut visibility = RefVisibility::default();

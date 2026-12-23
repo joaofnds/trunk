@@ -10,31 +10,11 @@ paths:
   - "src-tauri/git/src/status.rs"
   - "src-tauri/git/src/types.rs"
   - "src/lib/types.ts"
-  - "src/lib/active-lanes.ts"
-  - "src/lib/wip-row.ts"
-  - "src/lib/overlay-paths.ts"
-  - "src/lib/overlay-visible.ts"
-  - "src/lib/lane-ref.ts"
-  - "src/lib/lane-ref.test.ts"
-  - "src/lib/ref-visibility.ts"
-  - "src/lib/ref-visibility.test.ts"
+  - "src/lib/graph/**"
+  - "src/lib/refs/ref-visibility.ts"
+  - "src/lib/refs/ref-visibility.test.ts"
   - "src/lib/chrome-heights.ts"
-  - "src/lib/graph-constants.ts"
-  - "src/components/CommitGraph.svelte"
-  - "src/components/GraphOverlay.svelte"
-  - "src/components/GraphLanes.svelte"
-  - "src/components/GraphDot.svelte"
-  - "src/components/RefPill.svelte"
-  - "src/components/RefPillFullName.svelte"
-  - "src/components/RefPillList.svelte"
-  - "src/components/GraphHeader.svelte"
-  - "src/lib/graph-band.ts"
-  - "src/lib/graph-columns.svelte.ts"
-  - "src/lib/column-pans.svelte.ts"
-  - "src/lib/graph-pages.svelte.ts"
-  - "src/lib/graph-scroller.svelte.ts"
-  - "src/lib/graph-search.svelte.ts"
-  - "src/lib/graph-diff-stats.svelte.ts"
+  - "src/components/graph/**"
   - "src-tauri/tests/test_graph.rs"
   - "src-tauri/tests/test_graph_capture.rs"
   - "src-tauri/tests/common/graph_shapes.rs"
@@ -57,12 +37,10 @@ paths:
   - "src/__tests__/helpers/virtual-list-layout.test.ts"
   - "src/__tests__/helpers/layout-stub.ts"
   - "src/__tests__/helpers/layout-stub.test.ts"
-  - "src/components/CommitGraph.*.test.ts"
   - "src-tauri/examples/graph_capture.rs"
   - "scripts/graph-mutation-sweep.py"
   - "scripts/graph-fixture-render.ts"
   - "scripts/graph-connector-render.ts"
-  - "src/components/CommitGraph.test.ts"
   - "src/__tests__/helpers/graph-refresh-harness.svelte"
   - "tests/visual/graph.test.ts"
   - "tests/visual/harness.ts"
@@ -128,7 +106,8 @@ then mirror the same edit into the changelog.
   the data through, plus the suites that pin them. `paths:` decides what loads this rule, so it
   also covers the committed artifacts, the acceptance and capture doors, the test helpers and the
   capture binary, the corpus and sweep scripts, the justfile and the doc mirrors.
-  **Adding or removing a pipeline stage or a graph test suite means editing both.** Every other
+  **Adding or removing a pipeline stage or a graph test suite means editing both**, except that a
+  file under a folder `paths:` lists with `**` needs no entry of its own there. Every other
   file that should load this rule when opened means editing `paths:` only — do not grow the File
   Map to match it (ruling 2026-08-12, when `paths:` grew past the File Map's file set).
   `AGENTS.md` §Rules, the doc's own §File Map, and the memory note
@@ -139,7 +118,7 @@ then mirror the same edit into the changelog.
   `placement.rs`, `graph_input.rs`, `status.rs`, `types.rs`, `layout_dump.rs`, `types.ts`,
   `wip-row.ts`, `active-lanes.ts`, `overlay-paths.ts`, `overlay-visible.ts`,
   `graph-constants.ts`, `CommitGraph.svelte` and `GraphOverlay.svelte`, with the modules under
-  `graph/`, `placement/` and `graph_input/` — or with the graph test suites, the code
+  `graph/`, `placement/` and `graph_input/` in `src-tauri/git/src/` — or with the graph test suites, the code
   wins; correct the doc in the same change.
   The binding rules in *this* file do not yield that way: code that violates one is a bug in
   the code, not a rule to rewrite. Amend a rule's **substance** only when the user directs it,

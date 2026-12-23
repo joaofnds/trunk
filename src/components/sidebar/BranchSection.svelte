@@ -1,7 +1,10 @@
 <script lang="ts">
 import Plus from "@lucide/svelte/icons/plus";
 import type { Snippet } from "svelte";
-import { type GroupState, visibilityVerb } from "../../lib/ref-visibility.js";
+import {
+	type GroupState,
+	visibilityVerb,
+} from "../../lib/refs/ref-visibility.js";
 import FoldChevron from "../../lib/ui/FoldChevron.svelte";
 import Row from "../../lib/ui/Row.svelte";
 import RowAction from "../../lib/ui/RowAction.svelte";

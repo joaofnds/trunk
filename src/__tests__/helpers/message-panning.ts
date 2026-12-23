@@ -1,5 +1,5 @@
-import { MESSAGE_FLOOR } from "../../lib/column-widths.js";
 import type { GraphCommit } from "../../lib/command-replies.js";
+import { MESSAGE_FLOOR } from "../../lib/graph/column-widths.js";
 import { makeCommit } from "./factories.js";
 import { columnHeader } from "./graph-columns.js";
 import { listViewport } from "./graph-panning.js";

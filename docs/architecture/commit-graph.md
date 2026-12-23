@@ -720,30 +720,30 @@ Key test cases to maintain (in `src-tauri/tests/test_graph.rs` unless a bullet n
 | `src-tauri/git/src/status.rs` | The one definition of worktree dirtiness, shared with the dirty counters |
 | `src-tauri/git/src/types.rs` | Rust types: `GraphCommit`, `GraphEdge`, `EdgeType` |
 | `src/lib/types.ts` | Overlay types (`OverlayNode`, `OverlayConnection`, `OverlayPath`) |
-| `src/lib/wip-row.ts` | `withWipRow()` — prepends the WIP row at index 0 while the worktree is dirty |
-| `src/lib/active-lanes.ts` | `buildGraphData()` — per-parent connections, off-page lane continuation, WIP sentinel |
-| `src/lib/overlay-paths.ts` | `buildOverlayPaths()` — SVG path generation; `wipMarkerPath()` — the WIP marker's ring |
-| `src/lib/overlay-visible.ts` | Viewport culling of paths, dots and pills before render |
-| `src/lib/lane-ref.ts` | `laneRefForRow()` — reads a row's `lane_ref`, the ref that opened its lane, for the hover pill |
-| `src/lib/ref-visibility.ts` | The frontend's `RefVisibility`, mirroring the Rust value object field for field; which refs the user hid, and the predicates the sidebar reads |
-| `src/lib/graph-constants.ts` | `DEFAULT_GRAPH_SETTINGS` (rowHeight, laneWidth, dotRadius, etc.) |
-| `src/lib/graph-band.ts` | Where dots are held and rails fade once lanes run past an edge of the Graph column |
-| `src/components/CommitGraph.svelte` | Lays out the rows of the pages `src/lib/graph-pages.svelte.ts` reads, and places the overlay over them |
-| `src/components/GraphOverlay.svelte` | Runs layers 2 and 3 over the rows and draws what is on screen, the hovered row's lane label included |
-| `src/components/GraphLanes.svelte`, `src/components/GraphDot.svelte` | The rails and the dot shapes |
-| `src/components/RefPill.svelte` | A ref pill, its badge and its connector to the dot |
+| `src/lib/graph/wip-row.ts` | `withWipRow()` — prepends the WIP row at index 0 while the worktree is dirty |
+| `src/lib/graph/active-lanes.ts` | `buildGraphData()` — per-parent connections, off-page lane continuation, WIP sentinel |
+| `src/lib/graph/overlay-paths.ts` | `buildOverlayPaths()` — SVG path generation; `wipMarkerPath()` — the WIP marker's ring |
+| `src/lib/graph/overlay-visible.ts` | Viewport culling of paths, dots and pills before render |
+| `src/lib/graph/lane-ref.ts` | `laneRefForRow()` — reads a row's `lane_ref`, the ref that opened its lane, for the hover pill |
+| `src/lib/refs/ref-visibility.ts` | The frontend's `RefVisibility`, mirroring the Rust value object field for field; which refs the user hid, and the predicates the sidebar reads |
+| `src/lib/graph/graph-constants.ts` | `DEFAULT_GRAPH_SETTINGS` (rowHeight, laneWidth, dotRadius, etc.) |
+| `src/lib/graph/graph-band.ts` | Where dots are held and rails fade once lanes run past an edge of the Graph column |
+| `src/components/graph/CommitGraph.svelte` | Lays out the rows of the pages `src/lib/graph/graph-pages.svelte.ts` reads, and places the overlay over them |
+| `src/components/graph/GraphOverlay.svelte` | Runs layers 2 and 3 over the rows and draws what is on screen, the hovered row's lane label included |
+| `src/components/graph/GraphLanes.svelte`, `src/components/graph/GraphDot.svelte` | The rails and the dot shapes |
+| `src/components/graph/RefPill.svelte` | A ref pill, its badge and its connector to the dot |
 | `src-tauri/tests/test_graph.rs` | Owns the named-rule layout assertions, read from `tests/rule-inputs/`; the set that still builds a repository is enumerated in `.claude/rules/commit-graph.md`, split into the tests bound to stay and the ones merely not yet migrated |
 | `src-tauri/tests/test_graph_capture.rs` | Captures every named-rule shape into `tests/rule-inputs/`, and holds the fidelity check `just graph-fidelity` runs |
 | `src-tauri/tests/common/graph_shapes.rs` | The one copy of each repository shape, shared by the capture binary and the repository tests that remain |
 | `src-tauri/tests/test_placement.rs` | Pins `assign_lanes()` from literals: the missing-parent contract and the descent rules |
 | `src-tauri/tests/test_graph_input.rs` | Pins `layout()`'s page slice, row hydration and the committed input format |
 | `src-tauri/tests/test_graph_goldens.rs` | Drives every captured input against its committed golden and export, including the hidden-ref variant |
-| `src/components/CommitGraph.render.test.ts` | Pins the rendered SVG against `src/__tests__/goldens/graph-render/`: node shapes, dashed flags, connector geometry |
-| `src/components/CommitGraph.scrolled.test.ts` | Pins the overlay behind a viewport shorter than the fixture: the culled window, its row height, and that it moves on scroll. The render goldens all mount unscrolled and cannot see any of it |
-| `src/components/CommitGraph.*.test.ts` | Pin the component behaviour no golden covers, one file per thing the user does: the rows and keys (`test`, `keys`), the menus and what they run (`menu`, `operations`, `checkout`, `refs`), the columns (`columns`, `column-fit`, `column-widths`), sideways pans (`graph-panning`, `message-panning`), the search (`search`, `search-rebuild`, `search-jump`) and two graphs in one document (`side-by-side`) |
-| `src/components/CommitGraph.paging.test.ts`, `page-depth`, `rebuild` and `refresh` beside it | Pin which rows the list holds as pages, rebuilds, cached revisions and refreshes land in any order, and that a refresh is consumed once across pane remounts |
-| `src/components/CommitGraph.autofetch.test.ts` | Pins initial/revised graph reads, graph_changed recovery, retained OID statistics, and refs-only replacement at the loaded depth with selection and viewport preserved |
-| `src/components/CommitGraph.stats.test.ts` | Pins bounded, active-tab stats reads for the virtual list's rendered range |
+| `src/components/graph/CommitGraph.render.test.ts` | Pins the rendered SVG against `src/__tests__/goldens/graph-render/`: node shapes, dashed flags, connector geometry |
+| `src/components/graph/CommitGraph.scrolled.test.ts` | Pins the overlay behind a viewport shorter than the fixture: the culled window, its row height, and that it moves on scroll. The render goldens all mount unscrolled and cannot see any of it |
+| `src/components/graph/CommitGraph.*.test.ts` | Pin the component behaviour no golden covers, one file per thing the user does: the rows and keys (`test`, `keys`), the menus and what they run (`menu`, `operations`, `checkout`, `refs`), the columns (`columns`, `column-fit`, `column-widths`), sideways pans (`graph-panning`, `message-panning`), the search (`search`, `search-rebuild`, `search-jump`) and two graphs in one document (`side-by-side`) |
+| `src/components/graph/CommitGraph.paging.test.ts`, `page-depth`, `rebuild` and `refresh` beside it | Pin which rows the list holds as pages, rebuilds, cached revisions and refreshes land in any order, and that a refresh is consumed once across pane remounts |
+| `src/components/graph/CommitGraph.autofetch.test.ts` | Pins initial/revised graph reads, graph_changed recovery, retained OID statistics, and refs-only replacement at the loaded depth with selection and viewport preserved |
+| `src/components/graph/CommitGraph.stats.test.ts` | Pins bounded, active-tab stats reads for the virtual list's rendered range |
 | `tests/visual/graph.test.ts` | Screenshots the real app's graph column in Playwright's WebKit for every `graph-lanes`, `graph-merges`, `stash-lanes` and `kitchen-sink` repository, and one narrowed column, unpanned and panned sideways, and compares each with its committed baseline in `tests/visual/baselines/`. It is the only suite that sees paint. The render goldens compare markup, in which an erased rail and a drawn one are identical, so a green render golden is not evidence the graph draws (`docs/visual-regression.md`) |
 
 This table and the `paths:` list in `.claude/rules/commit-graph.md` are **no longer the same
@@ -751,7 +751,8 @@ set**, and that is deliberate. This table explains the pipeline: the stages a re
 data through, plus the suites that pin them. `paths:` decides which files load the rule, so it
 also covers the committed artifacts, the acceptance and capture doors, the test helpers and the
 capture binary, the corpus and sweep scripts, the justfile and the doc mirrors. Adding **or
-removing** a pipeline stage or a graph test suite means editing both. Every other file that
+removing** a pipeline stage or a graph test suite means editing both, except that a file under a
+folder `paths:` lists with `**` needs no entry of its own there. Every other file that
 should load the rule when opened means editing `paths:` only; do not grow this table to match it
 (ruling 2026-08-12). Neither side states an entry count — the counts drift and nothing checks
 them.

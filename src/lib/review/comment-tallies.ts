@@ -1,6 +1,6 @@
 import type { ReviewSnapshots, Thread } from "../command-replies.js";
+import { WIP_OID } from "../graph/wip-row.js";
 import type { ReviewFilter, ReviewTally, ReviewTone } from "../types.js";
-import { WIP_OID } from "../wip-row.js";
 import { ALL_THREADS, badgeToneForThread, tallyWith } from "./review-filter.js";
 
 export type TallyMap = ReadonlyMap<string, ReviewTally>;

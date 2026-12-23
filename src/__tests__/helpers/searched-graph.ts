@@ -1,7 +1,7 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import type { GraphCommit } from "../../lib/command-replies.js";
-import { TYPING_PAUSE_MS } from "../../lib/graph-search.svelte.js";
+import { TYPING_PAUSE_MS } from "../../lib/graph/graph-search.svelte.js";
 import { makeCommit } from "./factories.js";
 import { graphOf } from "./graph-commits.js";
 import { openGraph } from "./open-graph.js";

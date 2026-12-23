@@ -1,8 +1,8 @@
 import { render } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
-import CommitRow from "../../components/CommitRow.svelte";
-import type { ColumnVisibility } from "../../lib/column-visibility.js";
+import CommitRow from "../../components/graph/CommitRow.svelte";
 import type { GraphCommit } from "../../lib/command-replies.js";
+import type { ColumnVisibility } from "../../lib/graph/column-visibility.js";
 import { makeCommit } from "./factories.js";
 
 const EVERY_COLUMN: ColumnVisibility = {

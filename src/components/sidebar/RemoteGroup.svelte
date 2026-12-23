@@ -1,6 +1,9 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import { type GroupState, visibilityVerb } from "../../lib/ref-visibility.js";
+import {
+	type GroupState,
+	visibilityVerb,
+} from "../../lib/refs/ref-visibility.js";
 import RowAction from "../../lib/ui/RowAction.svelte";
 import VisibilityIcon from "./VisibilityIcon.svelte";
 

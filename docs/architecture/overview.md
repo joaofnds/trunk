@@ -60,7 +60,7 @@
 | `RepositoryTabs` | Active-first restoration, preparation queue and visited-view lifetime | `src/lib/tabs/repository-tabs.svelte.ts` |
 | `LazyView.svelte` | Optional module loading, readiness, retry and cancellation | `src/components/LazyView.svelte` |
 | `RepoView.svelte` | Per-repo orchestration: commit selection, staging selection, diff state, `refreshSignal`, repo-changed listener | `src/components/repo/RepoView.svelte` |
-| `CommitGraph.svelte` | Renders the 4-layer graph pipeline. Paging, change counts, search, scrolling and the menus are in `src/lib/graph-pages.svelte.ts`, `graph-diff-stats.svelte.ts`, `graph-search.svelte.ts`, `graph-scroller.svelte.ts` and `graph-menus.svelte.ts` | `src/components/CommitGraph.svelte` |
+| `CommitGraph.svelte` | Renders the 4-layer graph pipeline. Paging, change counts, search, scrolling and the menus are in `src/lib/graph/graph-pages.svelte.ts`, `graph-diff-stats.svelte.ts`, `graph-search.svelte.ts`, `graph-scroller.svelte.ts` and `graph-menus.svelte.ts` | `src/components/graph/CommitGraph.svelte` |
 | `BranchSidebar.svelte` | Lists local/remote branches, tags, stashes, one component per section in `src/components/sidebar/`. Reading the refs, hiding them and acting on them are in `src/lib/refs/sidebar-refs.svelte.ts`, `hidden-refs.svelte.ts` and `sidebar-ref-actions.svelte.ts` | `src/components/sidebar/BranchSidebar.svelte` |
 | `StagingPanel.svelte` | Shows working tree status, stage/unstage/discard per file and hunk | `src/components/staging/StagingPanel.svelte` |
 | `DiffPanel.svelte` | Orchestrates diff view mode (inline/split, hunk/full) | `src/components/diff/DiffPanel.svelte` |
@@ -147,10 +147,10 @@
 
 **Commit Graph Pipeline (TypeScript, 4 layers):**
 - Layer 1 (Rust): `graph::snapshot()` assigns columns, colors, edge types → `GraphCommit[]`
-- Layer 2 (TS): `buildGraphData()` in `src/lib/active-lanes.ts` → `OverlayGraphData` (nodes + connections)
-- Layer 3 (TS): `buildOverlayPaths()` in `src/lib/overlay-paths.ts` → SVG path strings; `wipMarkerPath()` there draws the WIP marker's ring
-- Culling (TS): `getVisibleOverlayElements()` in `src/lib/overlay-visible.ts` drops off-screen paths, dots and pills
-- Hover naming (TS): `laneRefForRow()` in `src/lib/lane-ref.ts` reads the hovered row's `lane_ref` — the ref that opened its lane, recorded by placement — drawn as a dimmed ref pill
+- Layer 2 (TS): `buildGraphData()` in `src/lib/graph/active-lanes.ts` → `OverlayGraphData` (nodes + connections)
+- Layer 3 (TS): `buildOverlayPaths()` in `src/lib/graph/overlay-paths.ts` → SVG path strings; `wipMarkerPath()` there draws the WIP marker's ring
+- Culling (TS): `getVisibleOverlayElements()` in `src/lib/graph/overlay-visible.ts` drops off-screen paths, dots and pills
+- Hover naming (TS): `laneRefForRow()` in `src/lib/graph/lane-ref.ts` reads the hovered row's `lane_ref` — the ref that opened its lane, recorded by placement — drawn as a dimmed ref pill
 - Layer 4 (Svelte): `GraphOverlay.svelte` renders SVG dots, paths, ref pills, placed over the rows by `VirtualList.svelte`
 - Binding rules for this pipeline: `.claude/rules/commit-graph.md`
 

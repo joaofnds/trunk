@@ -2,7 +2,7 @@ import { fireEvent } from "@testing-library/svelte";
 import {
 	type ColumnVisibility,
 	EVERY_COLUMN_SHOWN,
-} from "../../lib/column-visibility.js";
+} from "../../lib/graph/column-visibility.js";
 import { reportWidthOf } from "./fake-resize-observer.js";
 import { repliesShown } from "./replies-shown.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";

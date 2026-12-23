@@ -1,6 +1,6 @@
 import { onMount } from "svelte";
-import { MESSAGE_FLOOR } from "../column-widths.js";
-import { COLUMN_PADDING_X } from "../graph-constants.js";
+import { MESSAGE_FLOOR } from "../graph/column-widths.js";
+import { COLUMN_PADDING_X } from "../graph/graph-constants.js";
 import { popupMenu } from "../native-menu.js";
 import { followDrag } from "../pointer-drag.js";
 import { LoadedPreference } from "../settings/loaded-preference.svelte.js";

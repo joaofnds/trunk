@@ -299,7 +299,7 @@ list's root, `--column-<name>-width`: the root's `style:` directives in
 row cell to follow, so a cell that takes a width of its own fails it.
 
 The widths themselves are the state of `GraphColumns`
-(`src/lib/graph-columns.svelte.ts`), and the properties
+(`src/lib/graph/graph-columns.svelte.ts`), and the properties
 are how the cells receive it. Script reads the state directly wherever it needs a
 number: the graph overlay's geometry, the header's choice between its word and its
 icon, and the Graph and Message pans' hit tests; Message's own width is read from the

@@ -1,5 +1,5 @@
 <script lang="ts">
-import { COLUMN_PADDING_X } from "../../lib/graph-constants.js";
+import { COLUMN_PADDING_X } from "../../lib/graph/graph-constants.js";
 import type { RebaseColumns } from "../../lib/rebase/rebase-columns.svelte.js";
 import Splitter from "../../lib/ui/Splitter.svelte";
 

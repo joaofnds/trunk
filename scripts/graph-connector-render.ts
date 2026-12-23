@@ -19,8 +19,11 @@ import {
 	LANE_WIDTH,
 	MERGE_STROKE,
 	ROW_HEIGHT,
-} from "../src/lib/graph-constants.js";
-import { buildOverlayPaths, wipMarkerPath } from "../src/lib/overlay-paths.js";
+} from "../src/lib/graph/graph-constants.js";
+import {
+	buildOverlayPaths,
+	wipMarkerPath,
+} from "../src/lib/graph/overlay-paths.js";
 import type { OverlayConnection, OverlayNode } from "../src/lib/types.js";
 
 /** Mirrors the :root block in src/tokens.css — the only place these values are authored. */

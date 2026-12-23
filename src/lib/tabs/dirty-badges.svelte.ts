@@ -1,13 +1,13 @@
 import { onDestroy, untrack } from "svelte";
 import { onAppEvent } from "../app-event.js";
 import { CoalescedTask } from "../coalesced-task.js";
+import { type UncommittedCounts, uncommittedCount } from "../graph/wip-row.js";
 import { safeInvoke } from "../invoke.js";
 import {
 	type RepoChanged,
 	requestRepoChange,
 } from "../repo/repo-change-subscription.js";
 import type { Scheduler } from "../scheduler.js";
-import { type UncommittedCounts, uncommittedCount } from "../wip-row.js";
 import type { TabInfo } from "./tab-types.js";
 
 interface DirtyBadgesView {

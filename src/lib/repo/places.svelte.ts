@@ -1,5 +1,5 @@
 import type { ReadingAnchor } from "../diff/diff-reading-place.svelte.js";
-import type { GraphPlace } from "../graph-scroller.svelte.js";
+import type { GraphPlace } from "../graph/graph-scroller.svelte.js";
 import type {
 	FileHistoryVisit,
 	KeptHistory,

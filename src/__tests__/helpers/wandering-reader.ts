@@ -1,6 +1,6 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { outsideInert } from "../../../tests/app/drivers/dom.js";
-import { TYPING_PAUSE_MS } from "../../lib/graph-search.svelte.js";
+import { TYPING_PAUSE_MS } from "../../lib/graph/graph-search.svelte.js";
 import { followScrolls } from "./graph-window.js";
 import { repliesShown } from "./replies-shown.js";
 import {

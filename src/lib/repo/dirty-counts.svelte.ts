@@ -1,8 +1,8 @@
 import { CoalescedTask } from "../coalesced-task.js";
+import { type UncommittedCounts, uncommittedCount } from "../graph/wip-row.js";
 import { safeInvoke } from "../invoke.js";
 import type { Scheduler } from "../scheduler.js";
 import type { WipStats } from "../types.js";
-import { type UncommittedCounts, uncommittedCount } from "../wip-row.js";
 
 type Counts = UncommittedCounts & WipStats;
 
