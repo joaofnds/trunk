@@ -20,7 +20,7 @@ mod timeline;
 pub use timeline::{Followed, list_for_threads};
 
 use super::commits::Rewrite;
-use super::minted::Provenance;
+use super::minted::{Provenance, Records};
 use super::statements::Statements;
 use super::{Store, commits, history, repo_key};
 use git2::{Oid, Repository};
@@ -164,7 +164,10 @@ impl Snapshots {
 
     fn provenance(&self, oid: Oid) -> Provenance {
         let oid = oid.to_string();
-        Provenance::of(self.minted.contains(&oid), self.legacy.contains(&oid))
+        Provenance::from(Records {
+            minted: self.minted.contains(&oid),
+            legacy: self.legacy.contains(&oid),
+        })
     }
 }
 

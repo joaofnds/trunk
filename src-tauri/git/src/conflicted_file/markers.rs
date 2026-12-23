@@ -10,26 +10,29 @@ impl Markers {
     }
 
     pub(super) fn opens(&self, line: &str) -> bool {
-        self.is_marker(line, '<', true)
+        self.after_marker(line, '<').is_some_and(ends_or_labels)
     }
 
     pub(super) fn starts_base(&self, line: &str) -> bool {
-        self.is_marker(line, '|', true)
+        self.after_marker(line, '|').is_some_and(ends_or_labels)
     }
 
     pub(super) fn separates(&self, line: &str) -> bool {
-        self.is_marker(line, '=', false)
+        self.after_marker(line, '=').is_some_and(str::is_empty)
     }
 
     pub(super) fn closes(&self, line: &str) -> bool {
-        self.is_marker(line, '>', true)
+        self.after_marker(line, '>').is_some_and(ends_or_labels)
     }
 
-    fn is_marker(&self, line: &str, marker: char, labelled: bool) -> bool {
+    fn after_marker<'line>(&self, line: &'line str, marker: char) -> Option<&'line str> {
         let line = line.strip_suffix('\r').unwrap_or(line);
         let run = line.chars().take_while(|&c| c == marker).count();
-        let rest = &line[run..];
 
-        run == self.size && (rest.is_empty() || (labelled && rest.starts_with(' ')))
+        (run == self.size).then(|| &line[run..])
     }
+}
+
+fn ends_or_labels(rest: &str) -> bool {
+    rest.is_empty() || rest.starts_with(' ')
 }

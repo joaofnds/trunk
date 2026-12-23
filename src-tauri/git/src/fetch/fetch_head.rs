@@ -5,10 +5,7 @@ use git2::{Config, Direction, Repository};
 
 use crate::error::{Code, TrunkError};
 
-pub(super) fn fetch_head_prefix(gitdir: &Path, append: bool) -> Result<Vec<u8>, TrunkError> {
-    if !append {
-        return Ok(Vec::new());
-    }
+pub(super) fn read_fetch_head(gitdir: &Path) -> Result<Vec<u8>, TrunkError> {
     match std::fs::read(gitdir.join("FETCH_HEAD")) {
         Ok(contents) => Ok(contents),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
@@ -20,7 +17,8 @@ pub(super) fn append_fetch_head(gitdir: &Path, prefix: &[u8]) -> Result<(), Trun
     if prefix.is_empty() {
         return Ok(());
     }
-    let fetched = fetch_head_prefix(gitdir, true)?;
+
+    let fetched = read_fetch_head(gitdir)?;
     write_fetch_head(gitdir, &[prefix, &fetched].concat())
 }
 

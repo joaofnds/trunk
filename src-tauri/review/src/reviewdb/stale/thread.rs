@@ -2,7 +2,7 @@
 
 use super::generation::Looked;
 use crate::reviewdb::anchor;
-use crate::reviewdb::minted::Provenance;
+use crate::reviewdb::minted::{Provenance, Records};
 use crate::reviewdb::repo_key;
 use crate::reviewdb::statements::Statements;
 use crate::target::Target;
@@ -51,7 +51,10 @@ pub(super) fn read(conn: &Connection, repo_path: &Path) -> Result<Vec<Marked>, T
             Ok(Marked {
                 id: row.get("id")?,
                 target: anchor::from_row(row)?,
-                provenance: Provenance::of(row.get("minted")?, row.get("legacy")?),
+                provenance: Provenance::from(Records {
+                    minted: row.get("minted")?,
+                    legacy: row.get("legacy")?,
+                }),
                 was_stale: row.get("stale")?,
                 resolved_start_line: row.get("resolved_start_line")?,
                 code_changed: row.get("code_changed")?,

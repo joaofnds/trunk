@@ -13,6 +13,13 @@ pub(super) use address::SshAddress;
 /// What `ssh -G` prints: each keyword in lower case, with every value it was given.
 type SshConfiguration = BTreeMap<String, Vec<String>>;
 
+/// The SSH configuration files `ssh -G` reads before it answers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SshFiles {
+    Users,
+    Ignored,
+}
+
 #[derive(Debug)]
 pub(super) struct SshSettings {
     pub(super) url: String,
@@ -37,8 +44,8 @@ pub(super) fn resolve_ssh(
     {
         return Err(unsupported("custom SSH commands require a manual fetch"));
     }
-    let effective = ssh_configuration(address, false)?;
-    let defaults = ssh_configuration(address, true)?;
+    let effective = ssh_configuration(address, SshFiles::Users)?;
+    let defaults = ssh_configuration(address, SshFiles::Ignored)?;
     let home =
         std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from);
     ssh_settings(address, &effective, &defaults, home.as_deref())
@@ -193,13 +200,16 @@ fn effective_url(
     Ok(format!("ssh://{username}@{host}:{port}{}", address.path))
 }
 
-fn ssh_configuration(address: &SshAddress, defaults: bool) -> Result<SshConfiguration, TrunkError> {
+fn ssh_configuration(
+    address: &SshAddress,
+    files: SshFiles,
+) -> Result<SshConfiguration, TrunkError> {
     let mut command = crate::child::command("ssh");
     command
         .args(["-G", "-oBatchMode=yes"])
         .stdin(Stdio::null())
         .stderr(Stdio::null());
-    if defaults {
+    if files == SshFiles::Ignored {
         command.args(["-F", "none"]);
     }
     if let Some(username) = &address.username {

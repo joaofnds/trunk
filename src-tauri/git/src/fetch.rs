@@ -17,8 +17,8 @@ use crate::error::{Code, TrunkError};
 use configuration::validate_configuration;
 use destinations::reject_checked_out_destinations;
 use fetch_head::{
-    append_fetch_head, clear_fetch_head, fetch_head_prefix, has_fetch_head,
-    normalize_fetch_head_merge,
+    append_fetch_head, clear_fetch_head, has_fetch_head, normalize_fetch_head_merge,
+    read_fetch_head,
 };
 use git2::{AutotagOption, Config, Remote, RemoteUpdateFlags, Repository};
 use http::RemoteProxy;
@@ -139,7 +139,11 @@ fn execute_repository(
     };
     let mut downloaded = attempt.download()?;
 
-    let earlier = fetch_head_prefix(repo.path(), request.append_fetch_head)?;
+    let earlier = if request.append_fetch_head {
+        read_fetch_head(repo.path())?
+    } else {
+        Vec::new()
+    };
     clear_fetch_head(repo.path())?;
     let (updated, metadata_written) = attempt.update_refs(&mut downloaded);
     // Native update_tips truncates FETCH_HEAD even on the path where writing is

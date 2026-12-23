@@ -9,7 +9,10 @@ use super::destination::Destination;
 use super::directories::{descend, working_tree};
 use super::same_file::stable_during_diff;
 #[cfg(unix)]
-use super::{checkout, entry::Entry};
+use super::{
+    checkout::{self, ExecutableBit},
+    entry::Entry,
+};
 use crate::error::{Code, TrunkError};
 use crate::git_path::git_path;
 
@@ -96,17 +99,13 @@ impl<'a> DiscardBatch<'a> {
 
         #[cfg(unix)]
         {
-            let track_mode = self
-                .repo
-                .config()?
-                .get_bool("core.filemode")
-                .unwrap_or(true);
+            let executable_bit = ExecutableBit::configured(&self.repo.config()?);
             checkout::restore(
                 self.repo,
                 &self.root,
                 &mut self.index,
                 destinations,
-                track_mode,
+                executable_bit,
             )
             .map_err(|error| TrunkError::new(Code::IoError, error.message))
         }

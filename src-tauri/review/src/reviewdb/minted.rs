@@ -29,20 +29,29 @@ pub enum Provenance {
     Unrecorded,
 }
 
-impl Provenance {
-    /// The provenance the store's two records give a commit: a mint record, and a
-    /// thread or draft that named it before mints were recorded.
-    #[must_use]
-    pub const fn of(minted: bool, legacy: bool) -> Self {
-        if minted {
-            Self::Minted
-        } else if legacy {
-            Self::Legacy
-        } else {
-            Self::Unrecorded
+/// Which of the store's two records name a commit.
+#[derive(Debug, Clone, Copy)]
+pub struct Records {
+    /// The mint record.
+    pub minted: bool,
+    /// A thread or draft from before mints were recorded.
+    pub legacy: bool,
+}
+
+impl From<Records> for Provenance {
+    fn from(records: Records) -> Self {
+        match records {
+            Records { minted: true, .. } => Self::Minted,
+            Records { legacy: true, .. } => Self::Legacy,
+            Records {
+                minted: false,
+                legacy: false,
+            } => Self::Unrecorded,
         }
     }
+}
 
+impl Provenance {
     /// Whether `commit`, the commit this provenance was read for, is a review
     /// snapshot.
     #[must_use]
@@ -89,7 +98,7 @@ pub fn provenance_of(
         |row| row.get(0),
     )?;
 
-    Ok(Provenance::of(minted, legacy))
+    Ok(Provenance::from(Records { minted, legacy }))
 }
 
 /// Whether Trunk minted `oid` as a snapshot for this repo.

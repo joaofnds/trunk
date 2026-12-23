@@ -39,7 +39,11 @@ pub(super) async fn look(system: &impl System, places: &Places) -> Seen {
     let admitted = Secret::read(&places.secret).map(|secret| secret.target(TARGET));
 
     Seen {
-        squatter: squatter(listener, trunks_listener),
+        squatter: if trunks_listener {
+            None
+        } else {
+            squatter(listener)
+        },
         trunks_mapping: mapping.as_deref().is_some_and(agent::is_the_listener),
         mapped_to_admitted: mapping.is_some() && mapping == admitted,
         reasons,
@@ -185,11 +189,11 @@ fn is_trunks(listener: &Listener, places: &Places, named: Option<&Path>) -> bool
     }
 }
 
-/// What holds the listener's port when it is not Trunk's listener.
-fn squatter(listener: Listener, trunks_listener: bool) -> Option<String> {
+/// What holds the listener's port, given that Trunk's listener does not.
+fn squatter(listener: Listener) -> Option<String> {
     match listener {
-        Listener::Program(program) if !trunks_listener => Some(program.display().to_string()),
+        Listener::Program(program) => Some(program.display().to_string()),
         Listener::Unseen(what) => Some(what),
-        Listener::Program(_) | Listener::Nobody => None,
+        Listener::Nobody => None,
     }
 }

@@ -4,7 +4,7 @@ use std::path::Path;
 
 use cap_fs_ext::DirExt;
 use cap_std::fs::{Dir, MetadataExt};
-use git2::{Index, Repository, build::CheckoutBuilder};
+use git2::{Config, Index, Repository, build::CheckoutBuilder};
 
 use super::destination::Destination;
 use super::directories::{descend, working_tree};
@@ -13,6 +13,26 @@ use super::failed;
 use super::same_file::{open_regular, stable_during_diff};
 use crate::error::{Code, TrunkError};
 use crate::staging::lines::stale_hunk;
+
+/// Which executable bit a file rewritten by a discard ends with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum ExecutableBit {
+    /// The one Git has for it.
+    Restored,
+    /// The one it had on disk.
+    Kept,
+}
+
+impl ExecutableBit {
+    /// What `core.fileMode` asks for, which Git takes as true where it is unset.
+    pub(super) fn configured(config: &Config) -> Self {
+        if config.get_bool("core.filemode").unwrap_or(true) {
+            Self::Restored
+        } else {
+            Self::Kept
+        }
+    }
+}
 
 pub(super) fn apply_selection(
     repo: &Repository,
@@ -47,7 +67,13 @@ pub(super) fn apply_selection(
         .apply_to_tree(&tree, change, None)
         .map_err(|error| TrunkError::new(Code::LineApplyFailed, error.message()))?;
 
-    publish(&work, root, &mut edited, &[destination], false)
+    publish(
+        &work,
+        root,
+        &mut edited,
+        &[destination],
+        ExecutableBit::Kept,
+    )
 }
 
 pub(super) fn restore(
@@ -55,7 +81,7 @@ pub(super) fn restore(
     root: &Dir,
     index: &mut Index,
     destinations: Vec<Destination<'_>>,
-    track_mode: bool,
+    executable_bit: ExecutableBit,
 ) -> Result<(), TrunkError> {
     // Git reads checkout filters from the working tree. Restore the rules
     // from outer directories first so they govern their children.
@@ -66,10 +92,10 @@ pub(super) fn restore(
     });
     rules.sort_by_key(|item| item.path.components().count());
     for rule in rules {
-        publish(repo, root, index, &[rule], track_mode)?;
+        publish(repo, root, index, &[rule], executable_bit)?;
     }
 
-    publish(repo, root, index, &files, track_mode)
+    publish(repo, root, index, &files, executable_bit)
 }
 
 // A forced checkout can unlink a new save between inspecting a path and
@@ -79,7 +105,7 @@ fn publish(
     root: &Dir,
     index: &mut Index,
     destinations: &[Destination<'_>],
-    track_mode: bool,
+    executable_bit: ExecutableBit,
 ) -> Result<(), TrunkError> {
     if destinations.is_empty() {
         return Ok(());
@@ -88,7 +114,7 @@ fn publish(
     let (scratch, prepared) = prepare(repo, root, index, destinations).map_err(failed)?;
     for destination in destinations {
         destination
-            .install(repo, root, &prepared, track_mode)
+            .install(repo, root, &prepared, executable_bit)
             .map_err(|mut error| {
                 error.message = format!(
                     "Cannot restore {}: {}",
@@ -152,7 +178,7 @@ impl Destination<'_> {
         repo: &Repository,
         root: &Dir,
         prepared: &Dir,
-        track_mode: bool,
+        executable_bit: ExecutableBit,
     ) -> Result<(), TrunkError> {
         let stale = || stale_hunk(self.path.as_os_str().as_encoded_bytes());
         let name = self.path.file_name().ok_or_else(stale)?;
@@ -186,7 +212,9 @@ impl Destination<'_> {
             before: before.clone(),
         };
         if before.is_file() {
-            entry.preserve_access(&source, track_mode).map_err(failed)?;
+            entry
+                .preserve_access(&source, executable_bit)
+                .map_err(failed)?;
         }
 
         entry.discard_with(repo, self.digest, || {
@@ -196,7 +224,7 @@ impl Destination<'_> {
 }
 
 impl Entry<'_> {
-    fn preserve_access(&self, source: &Dir, track_mode: bool) -> io::Result<()> {
+    fn preserve_access(&self, source: &Dir, executable_bit: ExecutableBit) -> io::Result<()> {
         use std::os::unix::fs::MetadataExt;
         let prepared = source.symlink_metadata(self.name)?;
         if !prepared.is_file() {
@@ -216,7 +244,7 @@ impl Entry<'_> {
         #[cfg(not(target_os = "macos"))]
         replacement.set_permissions(original.metadata()?.permissions())?;
 
-        if track_mode && executable != (old_mode & 0o100 != 0) {
+        if executable_bit == ExecutableBit::Restored && executable != (old_mode & 0o100 != 0) {
             let mode = if executable {
                 (old_mode & 0o777) | ((old_mode & 0o444) >> 2)
             } else {

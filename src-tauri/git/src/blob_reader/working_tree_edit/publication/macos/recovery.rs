@@ -81,12 +81,12 @@ pub(super) fn store_name() -> String {
 }
 
 fn open_store(parent: &Dir) -> io::Result<Dir> {
-    let created = match parent.create_dir_with(store_name(), DirBuilder::new().mode(0o700)) {
-        Ok(()) => true,
-        Err(e) if e.kind() == io::ErrorKind::AlreadyExists => false,
-        Err(e) => return Err(e),
-    };
-    open_private_dir(parent, &store_name(), created)
+    let name = store_name();
+    match parent.create_dir_with(&name, DirBuilder::new().mode(0o700)) {
+        Ok(()) => open_new_private_dir(parent, &name),
+        Err(e) if e.kind() == io::ErrorKind::AlreadyExists => open_private_dir(parent, &name),
+        Err(e) => Err(e),
+    }
 }
 
 fn create_entry(store: &Dir) -> io::Result<(String, Dir)> {
@@ -96,7 +96,7 @@ fn create_entry(store: &Dir) -> io::Result<(String, Dir)> {
         let id = format!("{high:08x}{low:08x}");
         match store.create_dir_with(&id, DirBuilder::new().mode(0o700)) {
             Ok(()) => {
-                let dir = open_private_dir(store, &id, true)?;
+                let dir = open_new_private_dir(store, &id)?;
                 return Ok((id, dir));
             }
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists => (),
@@ -105,12 +105,16 @@ fn create_entry(store: &Dir) -> io::Result<(String, Dir)> {
     }
 }
 
-fn open_private_dir(parent: &Dir, name: &str, created: bool) -> io::Result<Dir> {
+fn open_new_private_dir(parent: &Dir, name: &str) -> io::Result<Dir> {
     let file = parent.open_dir_nofollow(name)?.into_std_file();
-    if created {
-        privatize_new_directory(&file)?;
-    } else {
-        verify_private_directory(&file)?;
-    }
+    privatize_new_directory(&file)?;
+
+    Ok(Dir::from_std_file(file))
+}
+
+fn open_private_dir(parent: &Dir, name: &str) -> io::Result<Dir> {
+    let file = parent.open_dir_nofollow(name)?.into_std_file();
+    verify_private_directory(&file)?;
+
     Ok(Dir::from_std_file(file))
 }
