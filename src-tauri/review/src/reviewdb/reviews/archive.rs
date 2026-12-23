@@ -1,3 +1,4 @@
+use super::super::ids::ReviewId;
 use super::belongs_to;
 use crate::reviewdb::repo_key;
 use crate::reviewdb::statements::Statements;
@@ -13,7 +14,12 @@ use trunk_git::error::TrunkError;
 ///
 /// Returns `not_found` when `id` names no review in `repo_path`, and the
 /// `SQLite` error when a query or the write fails.
-pub fn archive(conn: &Connection, repo_path: &Path, id: &str, now: i64) -> Result<(), TrunkError> {
+pub fn archive(
+    conn: &Connection,
+    repo_path: &Path,
+    id: &ReviewId,
+    now: i64,
+) -> Result<(), TrunkError> {
     set_archived(conn, repo_path, id, true, now)?;
 
     conn.run(
@@ -33,7 +39,7 @@ pub fn archive(conn: &Connection, repo_path: &Path, id: &str, now: i64) -> Resul
 pub fn unarchive(
     conn: &Connection,
     repo_path: &Path,
-    id: &str,
+    id: &ReviewId,
     now: i64,
 ) -> Result<(), TrunkError> {
     set_archived(conn, repo_path, id, false, now)
@@ -42,7 +48,7 @@ pub fn unarchive(
 fn set_archived(
     conn: &Connection,
     repo_path: &Path,
-    id: &str,
+    id: &ReviewId,
     archived: bool,
     now: i64,
 ) -> Result<(), TrunkError> {

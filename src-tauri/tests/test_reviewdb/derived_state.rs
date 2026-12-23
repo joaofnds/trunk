@@ -2,6 +2,7 @@ use trunk_review::channel::Channel;
 use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb;
 use trunk_review::reviewdb::Store;
+use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
 use trunk_review::reviewdb::reviews::ReviewState;
 use trunk_review::submission::submit;
 use trunk_review::target::Target;
@@ -14,7 +15,7 @@ use crate::fixtures::stored::only_review;
 
 /// Marks a thread as pointing at code that is gone. The real pass needs the
 /// repository to move, which is not what these tests are about.
-fn mark_stale(store: &Store, thread_id: &str) {
+fn mark_stale(store: &Store, thread_id: &ThreadId) {
     store
         .write(|tx| {
             tx.execute("UPDATE threads SET stale = 1 WHERE id = ?1", [thread_id])
@@ -23,7 +24,7 @@ fn mark_stale(store: &Store, thread_id: &str) {
         .unwrap();
 }
 
-fn add_thread(store: &Store, review_id: &str, text: &str, delivery: Delivery) -> String {
+fn add_thread(store: &Store, review_id: &ReviewId, text: &str, delivery: Delivery) -> ThreadId {
     store
         .write(|tx| {
             reviewdb::threads::insert(

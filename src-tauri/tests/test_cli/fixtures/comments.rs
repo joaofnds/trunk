@@ -2,13 +2,14 @@ use std::ops::RangeInclusive;
 use trunk_review::anchor::{Anchor, Side, Source};
 use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb;
+use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
 use trunk_review::reviewdb::threads::{self, NewThread};
 use trunk_review::target::{Scope, Target};
 
 use crate::common::context::TestContext;
 
 /// Save `comment` in `review` at the Unix time `at` and return its thread's id.
-pub fn add_comment(ctx: &TestContext, review: &str, comment: NewThread, at: i64) -> String {
+pub fn add_comment(ctx: &TestContext, review: &ReviewId, comment: NewThread, at: i64) -> ThreadId {
     reviewdb::open(ctx.data_dir())
         .unwrap()
         .write(|tx| threads::insert(tx, review, comment, at))

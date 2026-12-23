@@ -1,4 +1,5 @@
 use std::path::Path;
+use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
 
 use tauri::{AppHandle, Runtime, State};
 use trunk_git::error::TrunkError;
@@ -17,7 +18,7 @@ use crate::state::SweptRepos;
 pub async fn list_threads<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    review_id: Option<String>,
+    review_id: Option<ReviewId>,
     swept: State<'_, SweptRepos>,
     app: AppHandle<R>,
 ) -> Result<Vec<RenderedThread>, TrunkError> {
@@ -27,7 +28,7 @@ pub async fn list_threads<R: Runtime>(
         .await?
         .run(move |store, repo| {
             sweep_once(store, repo, &swept_repos);
-            rendered_threads(store, repo, review_id.as_deref())
+            rendered_threads(store, repo, review_id.as_ref())
         })
         .await
 }
@@ -44,14 +45,14 @@ pub async fn list_threads<R: Runtime>(
 pub fn rendered_threads(
     store: &Store,
     canonical: &Path,
-    review_id: Option<&str>,
+    review_id: Option<&ReviewId>,
 ) -> Result<Vec<RenderedThread>, TrunkError> {
     store.read(|conn| {
         let Some(review_id) = reviews::requested_or_active(conn, canonical, review_id)? else {
             return Ok(vec![]);
         };
         let listed = threads::list_with_replies(conn, &review_id, Channel::Human)?;
-        let ids: Vec<String> = listed.iter().map(|(t, _)| t.id.clone()).collect();
+        let ids: Vec<ThreadId> = listed.iter().map(|(t, _)| t.id.clone()).collect();
         let mut histories = history::list_for_threads(conn, &ids)?;
         let mut follows = follow::list_for_threads(conn, &ids)?;
         let batch_held = reviews::holds_batch(conn, &review_id)?;

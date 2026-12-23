@@ -2,6 +2,7 @@ use trunk_git::error::Code;
 use trunk_review::channel::Channel;
 use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb;
+use trunk_review::reviewdb::ids::ThreadId;
 use trunk_review::submission::submit;
 use trunk_review::thread_state::ThreadState;
 
@@ -113,7 +114,15 @@ fn editing_an_unknown_thread_is_not_found() {
     submit(&store, &canonical, submission("untouched"), 1_000).unwrap();
 
     let err = store
-        .write(|tx| reviewdb::threads::edit(tx, &canonical, "no-such-id", "ignored", 2_000))
+        .write(|tx| {
+            reviewdb::threads::edit(
+                tx,
+                &canonical,
+                &ThreadId::from("no-such-id"),
+                "ignored",
+                2_000,
+            )
+        })
         .unwrap_err();
 
     assert_eq!(err.code, Code::NotFound);

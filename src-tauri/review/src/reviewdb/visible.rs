@@ -29,7 +29,7 @@ pub fn thread(conn: &Connection, canonical: &Path, raw: &str) -> Result<Thread, 
         candidates.extend(threads::list_for_review(conn, &review.id, Channel::Agent)?);
     }
 
-    resolve_unique(candidates, |t| &t.id, raw, "thread")
+    resolve_unique(candidates, |t| t.id.as_str(), raw, "thread")
 }
 
 /// The review `raw` names among those the agent may read in this repo.
@@ -38,7 +38,12 @@ pub fn thread(conn: &Connection, canonical: &Path, raw: &str) -> Result<Thread, 
 ///
 /// As [`thread`].
 pub fn review(conn: &Connection, canonical: &Path, raw: &str) -> Result<Review, TrunkError> {
-    resolve_unique(visible_reviews(conn, canonical)?, |r| &r.id, raw, "review")
+    resolve_unique(
+        visible_reviews(conn, canonical)?,
+        |r| r.id.as_str(),
+        raw,
+        "review",
+    )
 }
 
 fn visible_reviews(conn: &Connection, canonical: &Path) -> Result<Vec<Review>, TrunkError> {

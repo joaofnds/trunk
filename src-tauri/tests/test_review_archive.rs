@@ -7,6 +7,7 @@ use common::context::TestContext;
 use std::path::{Path, PathBuf};
 use trunk_git::error::Code;
 use trunk_review::delivery::Delivery;
+use trunk_review::reviewdb::ids::ReviewId;
 use trunk_review::reviewdb::{self, Store, reviews, threads};
 use trunk_review::target::Target;
 
@@ -17,13 +18,13 @@ fn setup() -> (TestContext, Store, PathBuf) {
     (ctx, store, canonical)
 }
 
-fn a_review(store: &Store, canonical: &Path) -> String {
+fn a_review(store: &Store, canonical: &Path) -> ReviewId {
     store
         .write(|tx| reviews::create(tx, canonical, Some("a review"), 1_000))
         .unwrap()
 }
 
-fn archived(store: &Store, id: &str) -> bool {
+fn archived(store: &Store, id: &ReviewId) -> bool {
     store
         .read(|c| reviews::get(c, id))
         .unwrap()

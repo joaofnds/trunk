@@ -1,5 +1,6 @@
 //! Moving one thread to the commit that replaced its own.
 
+use super::super::ids::ThreadId;
 use super::lines::{self, LineRange, Lines};
 use crate::reviewdb::anchor;
 use crate::reviewdb::repo_key;
@@ -12,7 +13,7 @@ use trunk_git::error::TrunkError;
 
 /// A thread that names a commit, as the follow step needs it.
 pub(super) struct AnchoredThread {
-    id: String,
+    id: ThreadId,
     pub(super) commit_oid: String,
     lines: Option<Lines>,
     code_changed: bool,
@@ -46,7 +47,7 @@ impl Original {
 /// One thread's move, with the anchor it was read at, so a concurrent writer that
 /// moved it first wins.
 pub(super) struct Move {
-    id: String,
+    id: ThreadId,
     from_oid: String,
     from: Option<LineRange>,
     to_oid: String,

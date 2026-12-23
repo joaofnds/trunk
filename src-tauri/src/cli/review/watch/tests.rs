@@ -1,6 +1,7 @@
 use super::change::WatchChange;
 use std::path::Path;
 use trunk_review::channel::Channel;
+use trunk_review::reviewdb::ids::{ReplyId, ReviewId, ThreadId};
 use trunk_review::reviewdb::reviews::ReviewState;
 use trunk_review::thread_state::ThreadState;
 
@@ -10,7 +11,7 @@ fn event_name(change: &WatchChange) -> String {
 }
 
 fn changes_that_ask_for_an_answer() -> [WatchChange; 6] {
-    let (review, thread, reply) = ("R".to_string(), "T".to_string(), "P".to_string());
+    let (review, thread, reply) = (ReviewId::from("R"), ThreadId::from("T"), ReplyId::from("P"));
 
     [
         WatchChange::ReviewAdded {

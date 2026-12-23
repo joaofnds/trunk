@@ -5,6 +5,7 @@ mod common;
 
 use common::context::TestContext;
 use trunk_review::anchor::{Anchor, Side, Source};
+use trunk_review::reviewdb::ids::ReplyId;
 
 fn anchor() -> Anchor {
     Anchor {
@@ -52,7 +53,7 @@ fn add_reply_fires_reviews_changed() {
     assert!(fired, "reviews-changed did not fire for add_reply");
 }
 
-fn thread_with_agent_reply(driver: &common::drivers::review::ReviewDriver<'_>) -> String {
+fn thread_with_agent_reply(driver: &common::drivers::review::ReviewDriver<'_>) -> ReplyId {
     driver
         .add_thread("a comment", anchor(), "")
         .expect("add_thread should write the thread");

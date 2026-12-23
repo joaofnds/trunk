@@ -3,6 +3,7 @@
 use super::change::WatchChange;
 use super::snapshot::{ReviewSnap, Snapshot, ThreadSnap};
 use crate::cli::review::json::PinJson;
+use trunk_review::reviewdb::ids::ReviewId;
 use trunk_review::reviewdb::replies::Reply;
 
 /// Every change from `old` to `new`, ordered by review id, then threads, then
@@ -30,9 +31,9 @@ pub(super) fn compare(old: &Snapshot, new: &Snapshot) -> Vec<WatchChange> {
     changes
 }
 
-fn review_added(changes: &mut Vec<WatchChange>, id: &str, review: &ReviewSnap) {
+fn review_added(changes: &mut Vec<WatchChange>, id: &ReviewId, review: &ReviewSnap) {
     changes.push(WatchChange::ReviewAdded {
-        review: id.to_owned(),
+        review: id.clone(),
         title: review.title.clone(),
         state: review.state,
     });
@@ -44,20 +45,20 @@ fn review_added(changes: &mut Vec<WatchChange>, id: &str, review: &ReviewSnap) {
 
 fn review_changed(
     changes: &mut Vec<WatchChange>,
-    id: &str,
+    id: &ReviewId,
     before: &ReviewSnap,
     after: &ReviewSnap,
 ) {
     if after.title != before.title {
         changes.push(WatchChange::ReviewRetitled {
-            review: id.to_owned(),
+            review: id.clone(),
             title: after.title.clone(),
         });
     }
 
     if after.state != before.state {
         changes.push(WatchChange::ReviewStateChanged {
-            review: id.to_owned(),
+            review: id.clone(),
             from: before.state,
             to: after.state,
         });
@@ -76,7 +77,7 @@ fn review_changed(
     for thread_id in before.threads.keys() {
         if !after.threads.contains_key(thread_id) {
             changes.push(WatchChange::ThreadDeleted {
-                review: id.to_owned(),
+                review: id.clone(),
                 thread: thread_id.clone(),
             });
         }

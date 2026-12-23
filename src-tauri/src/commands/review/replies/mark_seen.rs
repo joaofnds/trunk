@@ -1,5 +1,6 @@
 use tauri::{AppHandle, Runtime};
 use trunk_git::error::TrunkError;
+use trunk_review::reviewdb::ids::ReplyId;
 use trunk_review::reviewdb::replies;
 
 use crate::commands::review::repo_reviews::RepoReviews;
@@ -17,7 +18,7 @@ use crate::commands::review::repo_reviews::RepoReviews;
 pub async fn mark_replies_seen<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    ids: Vec<String>,
+    ids: Vec<ReplyId>,
     app: AppHandle<R>,
 ) -> Result<usize, TrunkError> {
     let repo_reviews = RepoReviews::open(&activity, &app, &path).await?;

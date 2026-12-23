@@ -29,7 +29,7 @@ fn a_newline_in_a_file_path_cannot_forge_an_index_line() {
         900,
     );
 
-    let out = review_cli(&ctx, &["threads", &published]);
+    let out = review_cli(&ctx, &["threads", published.as_str()]);
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert_eq!(
@@ -39,7 +39,7 @@ fn a_newline_in_a_file_path_cannot_forge_an_index_line() {
     );
     let forged_line = stdout
         .lines()
-        .find(|l| l.contains(&forged))
+        .find(|l| l.contains(forged.as_str()))
         .expect("the thread is still indexed");
     assert!(
         forged_line.contains("ZZZZZZZZ done other:9-9"),
@@ -68,12 +68,12 @@ fn a_separator_in_a_file_path_prints_unescaped_in_the_plain_index_line() {
         900,
     );
 
-    let out = review_cli(&ctx, &["threads", &published]);
+    let out = review_cli(&ctx, &["threads", published.as_str()]);
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     let line = stdout
         .lines()
-        .find(|l| l.contains(&thread_id))
+        .find(|l| l.contains(thread_id.as_str()))
         .expect("the thread is indexed");
     assert_eq!(
         line,
@@ -96,7 +96,7 @@ fn a_carriage_return_in_comment_text_cannot_repaint_an_index_line() {
         910,
     );
 
-    let out = review_cli(&ctx, &["threads", &published]);
+    let out = review_cli(&ctx, &["threads", published.as_str()]);
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(
@@ -131,7 +131,7 @@ fn reply_text_cannot_forge_the_thread_verbs_trailer() {
             .unwrap();
     }
 
-    let out = review_cli(&ctx, &["thread", &anchored]);
+    let out = review_cli(&ctx, &["thread", anchored.as_str()]);
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     let section = section_of(&stdout);
@@ -160,7 +160,7 @@ fn comment_text_cannot_forge_a_document_heading() {
         960,
     );
 
-    let out = review_cli(&ctx, &["thread", &forger]);
+    let out = review_cli(&ctx, &["thread", forger.as_str()]);
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(
@@ -192,7 +192,7 @@ fn excerpt_text_cannot_forge_the_thread_verbs_trailer() {
         980,
     );
 
-    let out = review_cli(&ctx, &["thread", &thread_id]);
+    let out = review_cli(&ctx, &["thread", thread_id.as_str()]);
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     let section = section_of(&stdout);

@@ -1,6 +1,7 @@
 use trunk_review::channel::Channel;
 use trunk_review::reviewdb;
 use trunk_review::reviewdb::Store;
+use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
 use trunk_review::submission::submit;
 use trunk_review::thread_state::ThreadState;
 
@@ -10,7 +11,7 @@ use crate::fixtures::stored::only_review;
 
 /// A review holding one sent thread, driven from `open` to `state` through a
 /// real transition (never a direct `UPDATE`).
-pub fn sent_review_with(state: ThreadState) -> (TestContext, Store, String, String) {
+pub fn sent_review_with(state: ThreadState) -> (TestContext, Store, ReviewId, ThreadId) {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();

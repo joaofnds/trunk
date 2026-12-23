@@ -24,6 +24,7 @@ pub(crate) use rules::{
 };
 pub use thread_section::stale_marker;
 
+use crate::reviewdb::ids::{ReviewId, ThreadId};
 use instructions::emit_header;
 use thread_section::{emit_thread_section, render_thread_section};
 
@@ -43,21 +44,21 @@ pub enum Shown<'a> {
     /// Every thread the reader may see: the agent's document through the CLI.
     Every,
     /// Only the threads with these ids: the app copies what its panel shows.
-    Only(&'a [String]),
+    Only(&'a [ThreadId]),
 }
 
 impl Shown<'_> {
-    fn holds(&self, thread_id: &str) -> bool {
+    fn holds(&self, thread_id: &ThreadId) -> bool {
         match self {
             Self::Every => true,
-            Self::Only(ids) => ids.iter().any(|id| id == thread_id),
+            Self::Only(ids) => ids.contains(thread_id),
         }
     }
 }
 
 /// Which review the document is of, and who reads it.
 pub struct ReviewDoc<'a> {
-    pub review_id: &'a str,
+    pub review_id: &'a ReviewId,
     pub reader: Channel,
     pub shown: Shown<'a>,
 }

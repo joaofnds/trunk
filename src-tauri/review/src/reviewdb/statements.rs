@@ -1,6 +1,7 @@
 //! Running one statement against the store, with a driver failure already translated.
 
 use std::collections::HashMap;
+use std::hash::Hash;
 
 use rusqlite::{Connection, OptionalExtension, Params, Row};
 use trunk_git::error::TrunkError;
@@ -86,8 +87,8 @@ pub fn placeholders(count: usize) -> String {
 }
 
 /// Rows read with the id each belongs to, gathered by it in the order they came.
-pub fn by_id<T>(rows: Vec<(String, T)>) -> HashMap<String, Vec<T>> {
-    let mut gathered: HashMap<String, Vec<T>> = HashMap::new();
+pub fn by_id<Id: Eq + Hash, T>(rows: Vec<(Id, T)>) -> HashMap<Id, Vec<T>> {
+    let mut gathered: HashMap<Id, Vec<T>> = HashMap::new();
     for (id, row) in rows {
         gathered.entry(id).or_default().push(row);
     }

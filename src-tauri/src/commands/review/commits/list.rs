@@ -1,6 +1,7 @@
 use tauri::{AppHandle, Runtime, State};
 use trunk_git::error::{Code, TrunkError};
 use trunk_review::commit_set::{CommitSet, SessionCommit};
+use trunk_review::reviewdb::ids::ReviewId;
 
 use crate::commands::review::repo_reviews::RepoReviews;
 use crate::state::CommitCache;
@@ -18,7 +19,7 @@ use crate::state::CommitCache;
 pub async fn list_session_commits<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    review_id: Option<String>,
+    review_id: Option<ReviewId>,
     cache: State<'_, CommitCache>,
     app: AppHandle<R>,
 ) -> Result<Vec<SessionCommit>, TrunkError> {
@@ -29,7 +30,7 @@ pub async fn list_session_commits<R: Runtime>(
 
     repo_reviews
         .run(move |store, repo| {
-            let set = store.read(|conn| CommitSet::read(conn, repo, review_id.as_deref()))?;
+            let set = store.read(|conn| CommitSet::read(conn, repo, review_id.as_ref()))?;
             let graph = graph.select(set.oids().filter_map(|oid| git2::Oid::from_str(oid).ok()));
 
             set.in_graph_order(&graph, &git2::Repository::open(&path)?)

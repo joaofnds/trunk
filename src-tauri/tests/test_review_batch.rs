@@ -3,13 +3,13 @@
 //! hands every held comment over at once.
 
 mod common;
-
 use common::context::TestContext;
 use std::path::{Path, PathBuf};
 use trunk_git::error::Code;
 use trunk_lib::commands::review::rendered_threads;
 use trunk_review::channel::Channel;
 use trunk_review::delivery::Delivery;
+use trunk_review::reviewdb::ids::{ReplyId, ReviewId, ThreadId};
 use trunk_review::reviewdb::{self, Store, replies, reviews, threads};
 use trunk_review::target::Target;
 
@@ -20,13 +20,13 @@ fn setup() -> (TestContext, Store, PathBuf) {
     (ctx, store, canonical)
 }
 
-fn a_review(store: &Store, canonical: &Path) -> String {
+fn a_review(store: &Store, canonical: &Path) -> ReviewId {
     store
         .write(|tx| reviews::create(tx, canonical, Some("a review"), 1_000))
         .unwrap()
 }
 
-fn comment(store: &Store, review: &str, delivery: Delivery) -> String {
+fn comment(store: &Store, review: &ReviewId, delivery: Delivery) -> ThreadId {
     store
         .write(|tx| {
             threads::insert(
@@ -47,16 +47,16 @@ fn comment(store: &Store, review: &str, delivery: Delivery) -> String {
 fn reply(
     store: &Store,
     canonical: &Path,
-    thread: &str,
+    thread: &ThreadId,
     channel: Channel,
     delivery: Delivery,
-) -> String {
+) -> ReplyId {
     store
         .write(|tx| replies::add(tx, canonical, thread, "a reply", channel, delivery, 1_000))
         .unwrap()
 }
 
-fn thread_ids(store: &Store, review: &str, reader: Channel) -> Vec<String> {
+fn thread_ids(store: &Store, review: &ReviewId, reader: Channel) -> Vec<ThreadId> {
     store
         .read(|c| threads::list_for_review(c, review, reader))
         .unwrap()
@@ -65,9 +65,9 @@ fn thread_ids(store: &Store, review: &str, reader: Channel) -> Vec<String> {
         .collect()
 }
 
-fn reply_ids(store: &Store, thread: &str, reader: Channel) -> Vec<String> {
+fn reply_ids(store: &Store, thread: &ThreadId, reader: Channel) -> Vec<ReplyId> {
     store
-        .read(|c| replies::list_for_threads(c, &[thread.to_string()], reader))
+        .read(|c| replies::list_for_threads(c, std::slice::from_ref(thread), reader))
         .unwrap()
         .remove(thread)
         .unwrap_or_default()
@@ -76,11 +76,11 @@ fn reply_ids(store: &Store, thread: &str, reader: Channel) -> Vec<String> {
         .collect()
 }
 
-fn review(store: &Store, id: &str) -> reviews::Review {
+fn review(store: &Store, id: &ReviewId) -> reviews::Review {
     store.read(|c| reviews::get(c, id)).unwrap().unwrap()
 }
 
-fn send(store: &Store, canonical: &Path, review: &str) {
+fn send(store: &Store, canonical: &Path, review: &ReviewId) {
     store
         .write(|tx| reviews::send_batch(tx, canonical, review, 2_000))
         .unwrap();
@@ -105,7 +105,7 @@ fn a_held_comment_is_hidden_from_the_agent_and_shown_to_the_reviewer() {
 
     assert_eq!(
         thread_ids(&store, &review, Channel::Agent),
-        [] as [std::string::String; 0]
+        [] as [ThreadId; 0]
     );
     assert_eq!(thread_ids(&store, &review, Channel::Human), vec![thread]);
 }
@@ -120,7 +120,7 @@ fn a_sent_comment_joins_a_batch_the_review_already_holds() {
 
     assert_eq!(
         thread_ids(&store, &review, Channel::Agent),
-        [] as [std::string::String; 0]
+        [] as [ThreadId; 0]
     );
 }
 
@@ -146,7 +146,7 @@ fn a_held_reply_on_a_sent_thread_is_hidden_from_the_agent() {
 
     assert_eq!(
         reply_ids(&store, &thread, Channel::Agent),
-        [] as [std::string::String; 0]
+        [] as [ReplyId; 0]
     );
     assert_eq!(reply_ids(&store, &thread, Channel::Human), vec![held]);
 }
@@ -162,7 +162,7 @@ fn a_sent_reply_joins_a_batch_the_review_already_holds() {
 
     assert_eq!(
         reply_ids(&store, &thread, Channel::Agent),
-        [] as [std::string::String; 0]
+        [] as [ReplyId; 0]
     );
 }
 
@@ -207,7 +207,7 @@ fn sending_one_review_leaves_another_reviews_batch_held() {
 
     assert_eq!(
         thread_ids(&store, &kept, Channel::Agent),
-        [] as [std::string::String; 0]
+        [] as [ThreadId; 0]
     );
 }
 
@@ -260,7 +260,7 @@ fn sending_a_review_from_another_repo_answers_not_found() {
     assert_eq!(review(&store, &id).pending_count, 1, "the batch stays held");
 }
 
-fn listed_batch_held(store: &Store, canonical: &Path, review: &str) -> Vec<bool> {
+fn listed_batch_held(store: &Store, canonical: &Path, review: &ReviewId) -> Vec<bool> {
     rendered_threads(store, canonical, Some(review))
         .unwrap()
         .into_iter()
@@ -305,7 +305,7 @@ mod migrating_from_v11 {
 
     /// A v11 store holding one unpublished review and one published review,
     /// each with a thread carrying a human reply.
-    fn a_v11_store(ctx: &TestContext, canonical: &Path) -> (String, String) {
+    fn a_v11_store(ctx: &TestContext, canonical: &Path) -> (ReviewId, ReviewId) {
         let store = reviewdb::open(ctx.data_dir()).unwrap();
         let unpublished = a_review(&store, canonical);
         let published = a_review(&store, canonical);
@@ -338,7 +338,7 @@ mod migrating_from_v11 {
 
         assert_eq!(
             thread_ids(&store, &unpublished, Channel::Agent),
-            [] as [std::string::String; 0]
+            [] as [ThreadId; 0]
         );
         assert_eq!(review(&store, &unpublished).pending_count, 2);
     }

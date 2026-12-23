@@ -1,5 +1,6 @@
 //! The commits a review is about, as its panel lists them and the graph marks them.
 
+use crate::reviewdb::ids::ReviewId;
 use std::collections::HashSet;
 use std::path::Path;
 
@@ -52,7 +53,7 @@ impl CommitSet {
     pub fn read(
         conn: &Connection,
         repo_path: &Path,
-        review_id: Option<&str>,
+        review_id: Option<&ReviewId>,
     ) -> Result<Self, TrunkError> {
         let Some(review) = reviews::requested_or_active(conn, repo_path, review_id)? else {
             return Ok(Self::default());

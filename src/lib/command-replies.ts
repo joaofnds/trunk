@@ -41,7 +41,7 @@ pull_safety_copy?: string,
  */
 pull_safety_copy_refused?: string, working_revision?: string, };
 
-export type CommentResolution = { id: string, resolvable: boolean, reason: OrphanReason | null, };
+export type CommentResolution = { id: ThreadId, resolvable: boolean, reason: OrphanReason | null, };
 
 export type CommitDetail = { oid: string, short_oid: string, summary: string, body: string | null, 
 /**
@@ -404,7 +404,9 @@ export type RemoteName = string;
 
 export type RemovalRisk = { "kind": "changes" } | { "kind": "unchecked" } | { "kind": "locked", reason: string | null, } | { "kind": "submodules" };
 
-export type Reply = { id: string, text: string, text_html: Markup, channel: Channel, created_at: number, pending: boolean, seen: boolean, };
+export type Reply = { id: ReplyId, text: string, text_html: Markup, channel: Channel, created_at: number, pending: boolean, seen: boolean, };
+
+export type ReplyId = string;
 
 export type RepositoryThere = { 
 /**
@@ -418,7 +420,7 @@ path: string, };
 
 export type RevertBeginResult = { message: string | null, };
 
-export type Review = { id: string, title: string, state: ReviewState, 
+export type Review = { id: ReviewId, title: string, state: ReviewState, 
 /**
  * Whether the agent may read this review through the CLI and watch: a
  * review that was sent a thread and that the user has not put away.
@@ -437,6 +439,8 @@ unresolved_count: number,
  * the batch.
  */
 pending_count: number, created_at: number, };
+
+export type ReviewId = string;
 
 export type ReviewSnapshots = { working_tree_snapshot: string | null, index_snapshot: string | null, };
 
@@ -524,7 +528,7 @@ commit: string | null, created_at: number, };
 
 export type TabSession = { writer: number, tabs: unknown, tabGroups: unknown, activeTabId: unknown, };
 
-export type Thread = { id: string, review_id: string, text: string, anchor: Anchor | null, cached_excerpt: string | null, commit_oid: string | null, content_pin: ContentPin | null, 
+export type Thread = { id: ThreadId, review_id: ReviewId, text: string, anchor: Anchor | null, cached_excerpt: string | null, commit_oid: string | null, content_pin: ContentPin | null, 
 /**
  * Where the backend most recently found the pinned block. The frontend
  * renders at this line and performs no occurrence search of its own, so
@@ -569,6 +573,8 @@ follows: Array<ThreadFollow>,
 created_at: number, };
 
 export type ThreadFollow = { from: string, to: string, created_at: number, };
+
+export type ThreadId = string;
 
 export type ThreadState = "open" | "addressed" | "done" | "dismissed";
 
@@ -632,7 +638,7 @@ export interface CommandReplies {
 	compare_stat: DiffStat;
 	create_branch: void;
 	create_commit: void;
-	create_review: string;
+	create_review: ReviewId;
 	create_tag: void;
 	delete_branch: DeletedBranch;
 	delete_draft: void;
@@ -661,7 +667,7 @@ export interface CommandReplies {
 	file_version: Array<FileDiff>;
 	force_close_repo: void;
 	generate_review_doc: string;
-	get_active_review: string | null;
+	get_active_review: ReviewId | null;
 	get_commit_detail: CommitDetail;
 	get_commit_graph: GraphResponse | null;
 	get_commit_stats: { [key in CommitId]: DiffStat };

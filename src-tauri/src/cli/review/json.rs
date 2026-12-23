@@ -4,6 +4,7 @@ use serde::Serialize;
 use trunk_git::error::{Code, TrunkError};
 use trunk_review::anchor::Anchor;
 use trunk_review::content_pin::ContentPin;
+use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
 use trunk_review::reviewdb::threads::Thread;
 use trunk_review::target::{Scope, Target};
 use trunk_review::thread_state::ThreadState;
@@ -22,8 +23,8 @@ pub(super) fn line(value: &impl Serialize) -> Result<String, TrunkError> {
 /// null would read as an anchor.
 #[derive(Serialize)]
 pub(super) struct ThreadLine<'a> {
-    review: &'a str,
-    thread: &'a str,
+    review: &'a ReviewId,
+    thread: &'a ThreadId,
     state: ThreadState,
     stale: bool,
     text: &'a str,
@@ -38,7 +39,7 @@ pub(super) struct ThreadLine<'a> {
 }
 
 impl<'a> ThreadLine<'a> {
-    pub(super) fn of(review: &'a str, thread: &'a Thread) -> Self {
+    pub(super) fn of(review: &'a ReviewId, thread: &'a Thread) -> Self {
         ThreadLine {
             review,
             thread: &thread.id,

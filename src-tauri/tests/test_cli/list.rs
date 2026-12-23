@@ -1,4 +1,5 @@
 use trunk_review::channel::Channel;
+use trunk_review::reviewdb::ids::ReviewId;
 use trunk_review::reviewdb::{self, threads};
 use trunk_review::thread_state::ThreadState;
 
@@ -6,12 +7,12 @@ use crate::common::context::TestContext;
 use crate::fixtures::binary::review_cli;
 use crate::fixtures::store::{published_thread_id, repo_with_one_file, seed_reviews};
 
-fn list_line(ctx: &TestContext, review: &str) -> String {
+fn list_line(ctx: &TestContext, review: &ReviewId) -> String {
     let out = review_cli(ctx, &["list"]);
     assert!(out.status.success());
     String::from_utf8_lossy(&out.stdout)
         .lines()
-        .find(|line| line.contains(review))
+        .find(|line| line.contains(review.as_str()))
         .unwrap_or_else(|| panic!("{review} is not listed"))
         .to_string()
 }
@@ -35,7 +36,7 @@ fn cli_lists_only_published_reviews() {
         "the published review must be listed with state and title, got {stdout:?}",
     );
     assert!(
-        !stdout.contains(&unsent) && !stdout.contains("draft in progress"),
+        !stdout.contains(unsent.as_str()) && !stdout.contains("draft in progress"),
         "an unsent review must not leak through the CLI, got {stdout:?}",
     );
 }

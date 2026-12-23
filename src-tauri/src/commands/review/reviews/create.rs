@@ -1,5 +1,6 @@
 use tauri::{AppHandle, Runtime};
 use trunk_git::error::TrunkError;
+use trunk_review::reviewdb::ids::ReviewId;
 use trunk_review::reviewdb::{now_secs, reviews};
 
 use crate::commands::review::repo_reviews::RepoReviews;
@@ -13,7 +14,7 @@ pub async fn create_review<R: Runtime>(
     path: String,
     title: Option<String>,
     app: AppHandle<R>,
-) -> Result<String, TrunkError> {
+) -> Result<ReviewId, TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
         .change(move |store, repo| {

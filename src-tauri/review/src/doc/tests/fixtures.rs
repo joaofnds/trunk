@@ -3,6 +3,7 @@ use crate::channel::Channel;
 use crate::content_pin::ContentPin;
 use crate::doc::{CommitLabels, DocThread, RenderInput};
 use crate::reviewdb::commits::ReviewCommit;
+use crate::reviewdb::ids::{ReviewId, ThreadId};
 use crate::reviewdb::snapshots::RepoSnapshots;
 use crate::target::{Scope, Target};
 use crate::thread_state::ThreadState;
@@ -14,7 +15,7 @@ pub const EDIT: &str = "2222222222222222222222222222222222222222";
 /// An unsent review of `BASE` and `EDIT` in the working tree at `/work/pager`.
 pub fn review(threads: Vec<DocThread>) -> RenderInput {
     RenderInput {
-        review_id: "3F7K2QAB".to_string(),
+        review_id: ReviewId::from("3F7K2QAB"),
         title: "Paging from the end".to_string(),
         cli_binary: None,
         workdir: Some(PathBuf::from("/work/pager")),
@@ -51,7 +52,7 @@ pub fn labels() -> CommitLabels {
 /// An open comment of the reviewer's about nothing in particular.
 pub fn on_nothing(id: &str) -> DocThread {
     DocThread {
-        id: id.to_string(),
+        id: ThreadId::from(id),
         text: "Please look again.".to_string(),
         state: ThreadState::Open,
         stale: false,

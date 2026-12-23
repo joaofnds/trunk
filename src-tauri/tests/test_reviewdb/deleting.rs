@@ -1,6 +1,7 @@
 use trunk_review::channel::Channel;
 use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb;
+use trunk_review::reviewdb::ids::{ReplyId, ThreadId};
 use trunk_review::submission::submit;
 use trunk_review::thread_state::ThreadState;
 
@@ -94,7 +95,7 @@ fn deleting_an_unknown_reply_is_an_idempotent_no_op() {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
     store
-        .write(|tx| reviewdb::replies::delete(tx, &canonical, "MISSING1"))
+        .write(|tx| reviewdb::replies::delete(tx, &canonical, &ReplyId::from("MISSING1")))
         .unwrap();
 }
 
@@ -107,7 +108,7 @@ fn deleting_an_unknown_thread_is_an_idempotent_no_op() {
     let id = only_review(&store, &canonical).id;
 
     store
-        .write(|tx| reviewdb::threads::delete(tx, &canonical, "no-such-id"))
+        .write(|tx| reviewdb::threads::delete(tx, &canonical, &ThreadId::from("no-such-id")))
         .unwrap();
 
     assert_eq!(

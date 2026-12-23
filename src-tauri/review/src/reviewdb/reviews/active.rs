@@ -1,5 +1,6 @@
 //! Which review a repository's next comment lands in.
 
+use super::super::ids::ReviewId;
 use super::{belongs_to, create, get};
 use crate::reviewdb::repo_key;
 use crate::reviewdb::statements::Statements;
@@ -12,7 +13,7 @@ use trunk_git::error::{Code, TrunkError};
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
-pub fn active(conn: &Connection, repo_path: &Path) -> Result<Option<String>, TrunkError> {
+pub fn active(conn: &Connection, repo_path: &Path) -> Result<Option<ReviewId>, TrunkError> {
     conn.first(
         "SELECT review_id FROM active_review WHERE repo_path = ?1",
         [repo_key(repo_path)],
@@ -29,15 +30,15 @@ pub fn active(conn: &Connection, repo_path: &Path) -> Result<Option<String>, Tru
 pub fn requested_or_active(
     conn: &Connection,
     repo_path: &Path,
-    requested: Option<&str>,
-) -> Result<Option<String>, TrunkError> {
+    requested: Option<&ReviewId>,
+) -> Result<Option<ReviewId>, TrunkError> {
     let Some(id) = requested else {
         return active(conn, repo_path);
     };
 
     belongs_to(conn, repo_path, id)?;
 
-    Ok(Some(id.to_string()))
+    Ok(Some(id.clone()))
 }
 
 /// Point the repo at `review_id` without checking that it belongs there.
@@ -45,7 +46,11 @@ pub fn requested_or_active(
 /// # Errors
 ///
 /// Returns the `SQLite` error when the write fails.
-pub fn set_active(conn: &Connection, repo_path: &Path, review_id: &str) -> Result<(), TrunkError> {
+pub fn set_active(
+    conn: &Connection,
+    repo_path: &Path,
+    review_id: &ReviewId,
+) -> Result<(), TrunkError> {
     conn.run(
         "INSERT INTO active_review (repo_path, review_id) VALUES (?1, ?2)
          ON CONFLICT(repo_path) DO UPDATE SET review_id = excluded.review_id",
@@ -64,7 +69,11 @@ pub fn set_active(conn: &Connection, repo_path: &Path, review_id: &str) -> Resul
 ///
 /// Returns the `SQLite` error when reading the pointer, creating the review, or
 /// writing the pointer back fails.
-pub fn ensure_active(conn: &Connection, repo_path: &Path, now: i64) -> Result<String, TrunkError> {
+pub fn ensure_active(
+    conn: &Connection,
+    repo_path: &Path,
+    now: i64,
+) -> Result<ReviewId, TrunkError> {
     if let Some(id) = active(conn, repo_path)? {
         return Ok(id);
     }
@@ -86,7 +95,7 @@ pub fn ensure_active(conn: &Connection, repo_path: &Path, now: i64) -> Result<St
 pub fn set_active_checked(
     conn: &Connection,
     repo_path: &Path,
-    review_id: &str,
+    review_id: &ReviewId,
 ) -> Result<(), TrunkError> {
     belongs_to(conn, repo_path, review_id)?;
     if get(conn, review_id)?.is_some_and(|review| review.archived) {

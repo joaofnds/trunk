@@ -10,7 +10,7 @@ pub mod drafts;
 pub mod events;
 pub mod follow;
 pub mod history;
-mod ids;
+pub mod ids;
 pub mod minted;
 mod opening;
 pub mod pins;

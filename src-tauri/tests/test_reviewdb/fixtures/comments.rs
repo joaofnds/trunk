@@ -3,6 +3,7 @@ use trunk_review::channel::Channel;
 use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb;
 use trunk_review::reviewdb::drafts::Draft;
+use trunk_review::reviewdb::ids::{ReplyId, ThreadId};
 use trunk_review::reviewdb::threads::NewThread;
 use trunk_review::target::{Scope, Target};
 
@@ -76,9 +77,9 @@ pub fn full_file_submission(
 pub fn reply_from(
     store: &reviewdb::Store,
     repo: &std::path::Path,
-    thread_id: &str,
+    thread_id: &ThreadId,
     channel: Channel,
-) -> String {
+) -> ReplyId {
     store
         .write(|tx| {
             reviewdb::replies::add(
@@ -98,9 +99,9 @@ pub fn reply_from(
 pub fn human_reply(
     store: &reviewdb::Store,
     repo: &std::path::Path,
-    thread_id: &str,
+    thread_id: &ThreadId,
     text: &str,
-) -> String {
+) -> ReplyId {
     let (channel, delivery) = (Channel::Human, Delivery::Send);
     store
         .write(|tx| reviewdb::replies::add(tx, repo, thread_id, text, channel, delivery, 1_001))

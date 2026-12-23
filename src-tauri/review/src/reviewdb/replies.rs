@@ -1,4 +1,4 @@
-use super::ids::{self, IdKind};
+use super::ids::{ReplyId, ReviewId, ThreadId};
 use super::statements::{Statements, by_id, placeholders};
 use super::{repo_key, reviews};
 use crate::channel::Channel;
@@ -11,8 +11,8 @@ use trunk_git::error::{Code, TrunkError};
 
 #[derive(Debug, Serialize, Clone)]
 pub struct Reply {
-    pub id: String,
-    pub thread_id: String,
+    pub id: ReplyId,
+    pub thread_id: ThreadId,
     pub text: String,
     pub channel: Channel,
     pub created_at: i64,
@@ -37,13 +37,13 @@ pub struct Reply {
 pub fn add(
     conn: &Connection,
     repo_path: &Path,
-    thread_id: &str,
+    thread_id: &ThreadId,
     body: &str,
     channel: Channel,
     delivery: Delivery,
     now: i64,
-) -> Result<String, TrunkError> {
-    let review_id: Option<String> = conn.first(
+) -> Result<ReplyId, TrunkError> {
+    let review_id: Option<ReviewId> = conn.first(
         "SELECT review_id FROM threads
              WHERE id = ?1 AND review_id IN (SELECT id FROM reviews WHERE repo_path = ?2)",
         rusqlite::params![thread_id, repo_key(repo_path)],
@@ -60,7 +60,7 @@ pub fn add(
     let pending = channel == Channel::Human
         && (delivery == Delivery::Hold || reviews::holds_batch(conn, &review_id)?);
     let seen = channel == Channel::Human;
-    let id = ids::mint_unique(conn, IdKind::Reply)?;
+    let id = ReplyId::mint(conn)?;
 
     conn.run(
         "INSERT INTO replies (id, thread_id, body, channel, created_at, updated_at, pending, seen)
@@ -85,7 +85,7 @@ pub fn add(
 pub fn edit(
     conn: &Connection,
     repo_path: &Path,
-    id: &str,
+    id: &ReplyId,
     text: &str,
     now: i64,
 ) -> Result<(), TrunkError> {
@@ -123,7 +123,7 @@ pub fn edit(
 /// # Errors
 ///
 /// Returns the `SQLite` error when the delete fails.
-pub fn delete(conn: &Connection, repo_path: &Path, id: &str) -> Result<(), TrunkError> {
+pub fn delete(conn: &Connection, repo_path: &Path, id: &ReplyId) -> Result<(), TrunkError> {
     conn.run(
         "DELETE FROM replies WHERE id = ?1
          AND thread_id IN (
@@ -145,7 +145,11 @@ pub fn delete(conn: &Connection, repo_path: &Path, id: &str) -> Result<(), Trunk
 /// # Errors
 ///
 /// Returns the `SQLite` error when the update fails.
-pub fn mark_seen(conn: &Connection, repo_path: &Path, ids: &[String]) -> Result<usize, TrunkError> {
+pub fn mark_seen(
+    conn: &Connection,
+    repo_path: &Path,
+    ids: &[ReplyId],
+) -> Result<usize, TrunkError> {
     let sql = format!(
         "UPDATE replies SET seen = 1
          WHERE id IN ({}) AND seen = 0 AND channel = 'agent'
@@ -181,9 +185,9 @@ pub fn mark_seen(conn: &Connection, repo_path: &Path, ids: &[String]) -> Result<
 /// Returns the `SQLite` error when the query fails.
 pub fn list_for_threads(
     conn: &Connection,
-    thread_ids: &[String],
+    thread_ids: &[ThreadId],
     reader: Channel,
-) -> Result<HashMap<String, Vec<Reply>>, TrunkError> {
+) -> Result<HashMap<ThreadId, Vec<Reply>>, TrunkError> {
     if thread_ids.is_empty() {
         return Ok(HashMap::new());
     }

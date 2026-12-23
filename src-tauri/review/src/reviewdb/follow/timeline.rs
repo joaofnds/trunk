@@ -1,5 +1,6 @@
 //! The follows a thread's timeline shows.
 
+use super::super::ids::ThreadId;
 use crate::reviewdb::statements::{Statements, by_id, placeholders};
 use rusqlite::Connection;
 use serde::Serialize;
@@ -25,8 +26,8 @@ pub struct Followed {
 /// Returns the `SQLite` error when the read fails.
 pub fn list_for_threads(
     conn: &Connection,
-    thread_ids: &[String],
-) -> Result<HashMap<String, Vec<Followed>>, TrunkError> {
+    thread_ids: &[ThreadId],
+) -> Result<HashMap<ThreadId, Vec<Followed>>, TrunkError> {
     if thread_ids.is_empty() {
         return Ok(HashMap::new());
     }

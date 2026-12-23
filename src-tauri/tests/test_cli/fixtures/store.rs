@@ -1,4 +1,5 @@
 use trunk_review::channel::Channel;
+use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
 use trunk_review::reviewdb::{self, reviews, threads};
 
 use crate::common::context::TestContext;
@@ -15,7 +16,7 @@ pub fn repo_with_one_file() -> TestContext {
 /// "draft in progress") and one published review (title "ready for reading")
 /// with a single thread, both keyed by the repo's canonical path. Returns the
 /// two review ids `(unsent, published)`.
-pub fn seed_reviews(ctx: &TestContext) -> (String, String) {
+pub fn seed_reviews(ctx: &TestContext) -> (ReviewId, ReviewId) {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
@@ -30,7 +31,7 @@ pub fn seed_reviews(ctx: &TestContext) -> (String, String) {
     (unsent, published)
 }
 
-pub fn archive(ctx: &TestContext, review: &str) {
+pub fn archive(ctx: &TestContext, review: &ReviewId) {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     reviewdb::open(ctx.data_dir())
         .unwrap()
@@ -39,7 +40,7 @@ pub fn archive(ctx: &TestContext, review: &str) {
 }
 
 /// The thread living in the published review seeded by `seed_reviews`.
-pub fn published_thread_id(ctx: &TestContext, published: &str) -> String {
+pub fn published_thread_id(ctx: &TestContext, published: &ReviewId) -> ThreadId {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     store
         .read(|c| threads::list_for_review(c, published, Channel::Human))

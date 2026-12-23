@@ -1,6 +1,7 @@
 use tauri::{AppHandle, Runtime};
 use trunk_git::error::TrunkError;
 use trunk_review::resolution::{self, CommentResolution};
+use trunk_review::reviewdb::ids::ReviewId;
 
 use crate::commands::review::repo_reviews::RepoReviews;
 
@@ -14,11 +15,11 @@ use crate::commands::review::repo_reviews::RepoReviews;
 pub async fn resolve_threads<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    review_id: Option<String>,
+    review_id: Option<ReviewId>,
     app: AppHandle<R>,
 ) -> Result<Vec<CommentResolution>, TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
-        .run(move |store, repo| resolution::of_review(store, repo, review_id.as_deref()))
+        .run(move |store, repo| resolution::of_review(store, repo, review_id.as_ref()))
         .await
 }

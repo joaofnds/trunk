@@ -3,6 +3,7 @@ use trunk_lib::commands::review::rendered_threads;
 use trunk_review::channel::Channel;
 use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb;
+use trunk_review::reviewdb::ids::ThreadId;
 use trunk_review::submission::submit;
 
 use crate::common::context::TestContext;
@@ -95,7 +96,7 @@ fn each_thread_gets_only_its_own_replies() {
         .read(|c| reviewdb::replies::list_for_threads(c, &[a.clone(), b.clone()], Channel::Human))
         .unwrap();
 
-    let texts = |thread: &str| -> Vec<&str> {
+    let texts = |thread: &ThreadId| -> Vec<&str> {
         by_thread[thread]
             .iter()
             .map(|reply| reply.text.as_str())

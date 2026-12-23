@@ -1,3 +1,4 @@
+use super::super::ids::ThreadId;
 use super::not_found;
 use crate::channel::Channel;
 use crate::reviewdb::statements::Statements;
@@ -21,7 +22,7 @@ use trunk_git::error::TrunkError;
 pub fn set_state(
     conn: &Connection,
     repo_path: &Path,
-    id: &str,
+    id: &ThreadId,
     next: ThreadState,
     channel: Channel,
     now: i64,
@@ -38,7 +39,7 @@ pub fn set_state(
 pub fn set_state_at_commit(
     conn: &Connection,
     repo_path: &Path,
-    id: &str,
+    id: &ThreadId,
     next: ThreadState,
     channel: Channel,
     commit: Option<&str>,
@@ -78,7 +79,7 @@ pub fn set_state_at_commit(
 ///
 /// Returns `not_found` when `id` names no thread, and the `SQLite` error when
 /// the read fails.
-pub fn last_action(conn: &Connection, id: &str) -> Result<Channel, TrunkError> {
+pub fn last_action(conn: &Connection, id: &ThreadId) -> Result<Channel, TrunkError> {
     let channel: Option<Channel> = conn
         .first(
             "SELECT channel FROM (

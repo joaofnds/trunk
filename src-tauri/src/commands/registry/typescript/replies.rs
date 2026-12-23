@@ -49,6 +49,7 @@ use trunk_git::worktree::BranchHold;
 use trunk_review::commit_set::SessionCommit;
 use trunk_review::resolution::CommentResolution;
 use trunk_review::reviewdb::drafts::Draft;
+use trunk_review::reviewdb::ids::ReviewId;
 use trunk_review::reviewdb::reviews::Review;
 use trunk_review::reviewdb::snapshots::RepoSnapshots;
 use trunk_review::thread_state::ThreadState;
@@ -109,6 +110,7 @@ const REPLIES: &[(&str, Add)] = by_signature![
         Option<FetchReport>,
         Option<GraphResponse>,
         Option<MergeLineSpans>,
+        Option<ReviewId>,
         Option<String>,
         PushTarget,
         RebaseStartResult,
@@ -117,6 +119,7 @@ const REPLIES: &[(&str, Add)] = by_signature![
         RefsResponse,
         RepoSnapshots,
         RevertBeginResult,
+        ReviewId,
         State,
         String,
         Style,

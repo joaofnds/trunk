@@ -1,4 +1,5 @@
 use trunk_review::channel::Channel;
+use trunk_review::reviewdb::ids::{ReplyId, ReviewId, ThreadId};
 use trunk_review::reviewdb::{self, threads};
 use trunk_review::target::Target;
 use trunk_review::thread_state::ThreadState;
@@ -15,8 +16,8 @@ fn cli_thread_json_speaks_the_watch_field_vocabulary() {
     let (_, published) = seed_reviews(&ctx);
     let anchored = seed_anchored_thread(&ctx, &published);
 
-    let threads = review_cli(&ctx, &["threads", &published, "--json"]);
-    let one = review_cli(&ctx, &["thread", &anchored, "--json"]);
+    let threads = review_cli(&ctx, &["threads", published.as_str(), "--json"]);
+    let one = review_cli(&ctx, &["thread", anchored.as_str(), "--json"]);
 
     let indexed: serde_json::Value = String::from_utf8_lossy(&threads.stdout)
         .lines()
@@ -48,7 +49,7 @@ fn cli_thread_json_names_whose_action_came_last() {
     let (_, published) = seed_reviews(&ctx);
     let anchored = seed_anchored_thread(&ctx, &published);
     let last_action = || {
-        let out = review_cli(&ctx, &["thread", &anchored, "--json"]);
+        let out = review_cli(&ctx, &["thread", anchored.as_str(), "--json"]);
         let chain: serde_json::Value =
             serde_json::from_str(String::from_utf8_lossy(&out.stdout).trim()).unwrap();
         chain["last_action"].clone()
@@ -89,12 +90,12 @@ mod json_names_only_the_location_a_thread_has {
             .collect()
     }
 
-    fn indexed(ctx: &TestContext, review: &str, thread: &str) -> serde_json::Value {
-        let index = review_cli(ctx, &["threads", review, "--json"]);
+    fn indexed(ctx: &TestContext, review: &ReviewId, thread: &ThreadId) -> serde_json::Value {
+        let index = review_cli(ctx, &["threads", review.as_str(), "--json"]);
         String::from_utf8_lossy(&index.stdout)
             .lines()
             .map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap())
-            .find(|indexed| indexed["thread"] == thread)
+            .find(|indexed| indexed["thread"] == thread.as_str())
             .expect("the thread is indexed")
     }
 
@@ -138,10 +139,10 @@ mod json_names_only_the_location_a_thread_has {
         let (_, published) = seed_reviews(&ctx);
         let untargeted = published_thread_id(&ctx, &published);
 
-        let one = review_cli(&ctx, &["thread", &untargeted, "--json"]);
+        let one = review_cli(&ctx, &["thread", untargeted.as_str(), "--json"]);
 
         let thread: serde_json::Value = serde_json::from_slice(&one.stdout).unwrap();
-        assert_eq!(thread["thread"], untargeted);
+        assert_eq!(thread["thread"], untargeted.as_str());
         assert_eq!(location_keys(&thread), [] as [&str; 0]);
     }
 }
@@ -152,11 +153,11 @@ fn thread_json_reads_the_same_once_the_app_has_shown_its_reply() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let (_, published) = seed_reviews(&ctx);
     let thread_id = published_thread_id(&ctx, &published);
-    review_cli(&ctx, &["reply", &thread_id, "an answer"]);
-    let read = || review_cli(&ctx, &["thread", &thread_id, "--json"]);
+    review_cli(&ctx, &["reply", thread_id.as_str(), "an answer"]);
+    let read = || review_cli(&ctx, &["thread", thread_id.as_str(), "--json"]);
     let before = read();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let reply_ids: Vec<String> = store
+    let reply_ids: Vec<ReplyId> = store
         .read(|c| {
             reviewdb::replies::list_for_threads(c, std::slice::from_ref(&thread_id), Channel::Human)
         })

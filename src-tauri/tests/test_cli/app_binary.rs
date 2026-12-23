@@ -71,7 +71,7 @@ fn cli_show_names_the_appimage_file_the_binary_runs_from() {
 
     let out = trunk_with_env(
         ctx.repo_path(),
-        &["review", "show", &published],
+        &["review", "show", published.as_str()],
         ctx.data_dir(),
         &[("APPIMAGE", &image), ("APPDIR", &mount)],
     );

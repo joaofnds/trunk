@@ -15,7 +15,10 @@ fn cli_reply_posts_an_agent_attributed_reply() {
     let (_, published) = seed_reviews(&ctx);
     let thread_id = published_thread_id(&ctx, &published);
 
-    let out = review_cli(&ctx, &["reply", &thread_id, "done, see the new commit"]);
+    let out = review_cli(
+        &ctx,
+        &["reply", thread_id.as_str(), "done, see the new commit"],
+    );
 
     assert_eq!(
         out.status.code(),
@@ -49,7 +52,7 @@ fn cli_reply_reads_the_text_from_stdin() {
     let thread_id = published_thread_id(&ctx, &published);
 
     let mut child = Command::new(env!("CARGO_BIN_EXE_trunk"))
-        .args(["review", "reply", &thread_id, "--stdin"])
+        .args(["review", "reply", thread_id.as_str(), "--stdin"])
         .current_dir(ctx.repo_path())
         .env("TRUNK_DATA_DIR", ctx.data_dir())
         .stdin(Stdio::piped())
@@ -94,7 +97,7 @@ fn two_concurrent_cli_replies_both_land() {
 
     let spawn = |text: &str| {
         Command::new(env!("CARGO_BIN_EXE_trunk"))
-            .args(["review", "reply", &thread_id, text])
+            .args(["review", "reply", thread_id.as_str(), text])
             .current_dir(ctx.repo_path())
             .env("TRUNK_DATA_DIR", ctx.data_dir())
             .stdin(Stdio::null())
@@ -142,12 +145,12 @@ fn cli_reply_to_a_unsent_thread_answers_as_missing() {
         600,
     );
 
-    let of_unsent = review_cli(&ctx, &["reply", &unsent_thread, "hello"]);
+    let of_unsent = review_cli(&ctx, &["reply", unsent_thread.as_str(), "hello"]);
     let of_missing = review_cli(&ctx, &["reply", "ZZZZZZZZ", "hello"]);
 
     assert_ne!(of_unsent.status.code(), Some(0));
     assert_eq!(
-        String::from_utf8_lossy(&of_unsent.stderr).replace(&unsent_thread, "ZZZZZZZZ"),
+        String::from_utf8_lossy(&of_unsent.stderr).replace(unsent_thread.as_str(), "ZZZZZZZZ"),
         String::from_utf8_lossy(&of_missing.stderr),
         "an unpublished review must not leak through reply either",
     );

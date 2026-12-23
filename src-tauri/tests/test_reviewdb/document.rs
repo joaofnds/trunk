@@ -5,6 +5,7 @@ use trunk_review::channel::Channel;
 use trunk_review::doc::{CheckoutPaths, ReviewDoc, Shown, render_review_doc};
 use trunk_review::reviewdb;
 use trunk_review::reviewdb::Store;
+use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
 use trunk_review::reviewdb::threads::NewThread;
 use trunk_review::submission::submit;
 
@@ -16,8 +17,8 @@ use crate::fixtures::stored::only_review;
 fn panel_doc(
     ctx: &TestContext,
     store: &reviewdb::Store,
-    review_id: &str,
-    shown: &[String],
+    review_id: &ReviewId,
+    shown: &[ThreadId],
 ) -> Result<String, TrunkError> {
     let doc = ReviewDoc {
         review_id,
@@ -34,7 +35,7 @@ fn panel_doc(
     )
 }
 
-fn every_thread(store: &Store, review_id: &str) -> Vec<String> {
+fn every_thread(store: &Store, review_id: &ReviewId) -> Vec<ThreadId> {
     store
         .read(|c| reviewdb::threads::list_for_review(c, review_id, Channel::Human))
         .unwrap()
@@ -47,7 +48,7 @@ mod of_a_review_the_agent_was_not_sent {
     use super::*;
 
     /// The document of an unsent review holding two notes and the commit they are on.
-    fn rendered(head: &str, ctx: &TestContext) -> (String, String) {
+    fn rendered(head: &str, ctx: &TestContext) -> (ReviewId, String) {
         let canonical = ctx.repo_path().canonicalize().unwrap();
         let store = reviewdb::open(ctx.data_dir()).unwrap();
         submit(&store, &canonical, note("first note", head), 1_000).unwrap();
@@ -90,7 +91,7 @@ mod of_a_review_the_agent_was_not_sent {
 
         let (review, doc) = rendered(&head, &ctx);
 
-        assert!(doc.contains(&review), "{doc}");
+        assert!(doc.contains(review.as_str()), "{doc}");
         assert!(doc.contains("first note"), "{doc}");
         assert!(doc.contains("second note"), "{doc}");
         assert!(doc.contains("## Commits"), "{doc}");

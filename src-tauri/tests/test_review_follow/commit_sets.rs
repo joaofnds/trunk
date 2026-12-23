@@ -2,13 +2,14 @@ use std::path::Path;
 use trunk_review::channel::Channel;
 use trunk_review::reviewdb;
 use trunk_review::reviewdb::Store;
+use trunk_review::reviewdb::ids::ReviewId;
 use trunk_review::thread_state::ThreadState;
 
 use crate::fixtures::clones::{behind_upstream, git, same_second_pair};
 use crate::fixtures::comments::{comment_on, review_of, thread};
 use crate::fixtures::rechecks::follow;
 
-fn add_members(store: &Store, review: &str, members: &[(&str, &str)]) {
+fn add_members(store: &Store, review: &ReviewId, members: &[(&str, &str)]) {
     store
         .write(|tx| {
             for (oid, subject) in members {
@@ -19,7 +20,7 @@ fn add_members(store: &Store, review: &str, members: &[(&str, &str)]) {
         .unwrap();
 }
 
-fn members(store: &Store, review: &str) -> Vec<(String, String)> {
+fn members(store: &Store, review: &ReviewId) -> Vec<(String, String)> {
     store
         .read(|conn| reviewdb::commits::list(conn, review))
         .unwrap()

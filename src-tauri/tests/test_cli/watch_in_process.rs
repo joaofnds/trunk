@@ -72,7 +72,7 @@ fn watch_can_be_driven_to_completion_through_its_sink_with_no_process() {
     let thread_id = published_thread_id(&ctx, &published);
     let watch = WatchThread::spawn(&ctx, &canonical, Format::Text);
 
-    review_cli(&ctx, &["reply", &thread_id, "waking the watcher"]);
+    review_cli(&ctx, &["reply", thread_id.as_str(), "waking the watcher"]);
 
     assert_eq!(
         watch.next_line(Duration::from_secs(10)).as_deref(),
@@ -98,7 +98,7 @@ fn watch_ends_at_the_first_change_nobody_is_left_to_read() {
     std::io::BufRead::read_line(&mut reader, &mut String::new()).unwrap();
     drop(reader);
 
-    review_cli(&ctx, &["reply", &thread_id, "is anyone there"]);
+    review_cli(&ctx, &["reply", thread_id.as_str(), "is anyone there"]);
 
     assert_eq!(
         outcome.recv_timeout(Duration::from_secs(10)),

@@ -8,12 +8,13 @@ use std::path::Path;
 use trunk_git::error::TrunkError;
 use trunk_review::channel::Channel;
 use trunk_review::reviewdb::Store;
+use trunk_review::reviewdb::ids::{ReplyId, ReviewId, ThreadId};
 use trunk_review::reviewdb::replies::Reply;
 use trunk_review::reviewdb::reviews::{self, Review, ReviewState};
 use trunk_review::reviewdb::threads::{self, Thread};
 
 /// By review id.
-pub(super) type Snapshot = BTreeMap<String, ReviewSnap>;
+pub(super) type Snapshot = BTreeMap<ReviewId, ReviewSnap>;
 
 pub(super) struct ReviewSnap {
     /// An archived review is kept as a bare marker with no content, so
@@ -21,12 +22,12 @@ pub(super) struct ReviewSnap {
     pub(super) archived: bool,
     pub(super) title: String,
     pub(super) state: ReviewState,
-    pub(super) threads: BTreeMap<String, ThreadSnap>,
+    pub(super) threads: BTreeMap<ThreadId, ThreadSnap>,
 }
 
 pub(super) struct ThreadSnap {
     pub(super) thread: Thread,
-    pub(super) replies: BTreeMap<String, Reply>,
+    pub(super) replies: BTreeMap<ReplyId, Reply>,
 }
 
 /// The reviews the agent was sent in this repository. An unsent one is left

@@ -10,6 +10,7 @@
 //! thread's deletion cascades to its history.
 
 use super::commits::Rewrite;
+use super::ids::ThreadId;
 use super::repo_key;
 use super::statements::{Statements, by_id, placeholders};
 use crate::channel::Channel;
@@ -37,7 +38,7 @@ pub struct StateChange {
 /// Returns the `SQLite` error when the insert fails.
 pub fn record(
     conn: &Connection,
-    thread_id: &str,
+    thread_id: &ThreadId,
     state: ThreadState,
     channel: Channel,
     commit: Option<&str>,
@@ -60,8 +61,8 @@ pub fn record(
 /// this build does not know.
 pub fn list_for_threads(
     conn: &Connection,
-    thread_ids: &[String],
-) -> Result<HashMap<String, Vec<StateChange>>, TrunkError> {
+    thread_ids: &[ThreadId],
+) -> Result<HashMap<ThreadId, Vec<StateChange>>, TrunkError> {
     if thread_ids.is_empty() {
         return Ok(HashMap::new());
     }

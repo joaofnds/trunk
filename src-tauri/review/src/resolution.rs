@@ -8,6 +8,7 @@
 use crate::anchor::{Anchor, Side};
 use crate::channel::Channel;
 use crate::content_pin::{self, ContentPin};
+use crate::reviewdb::ids::{ReviewId, ThreadId};
 use crate::reviewdb::{Store, reviews, threads};
 use crate::target::{Scope, Target};
 use serde::Serialize;
@@ -43,7 +44,7 @@ pub enum OrphanReason {
 /// `skip_serializing_if` `reason`, the TS side expects the field present-and-null.
 #[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
 pub struct CommentResolution {
-    pub id: String,
+    pub id: ThreadId,
     pub resolvable: bool,
     pub reason: Option<OrphanReason>,
 }
@@ -58,7 +59,7 @@ pub struct CommentResolution {
 pub fn of_review(
     store: &Store,
     repo_path: &Path,
-    review_id: Option<&str>,
+    review_id: Option<&ReviewId>,
 ) -> Result<Vec<CommentResolution>, TrunkError> {
     let threads = targets(store, repo_path, review_id)?;
     let repo = git2::Repository::open(repo_path)?;
@@ -75,7 +76,7 @@ pub fn of_review(
 pub fn of_commit_threads(
     store: &Store,
     repo_path: &Path,
-    review_id: Option<&str>,
+    review_id: Option<&ReviewId>,
 ) -> Result<Vec<CommentResolution>, TrunkError> {
     let threads = targets(store, repo_path, review_id)?;
     let repo = git2::Repository::open(repo_path)?;
@@ -89,8 +90,8 @@ pub fn of_commit_threads(
 fn targets(
     store: &Store,
     repo_path: &Path,
-    review_id: Option<&str>,
-) -> Result<Vec<(String, Target)>, TrunkError> {
+    review_id: Option<&ReviewId>,
+) -> Result<Vec<(ThreadId, Target)>, TrunkError> {
     let threads = store.read(|conn| {
         let Some(review_id) = reviews::requested_or_active(conn, repo_path, review_id)? else {
             return Ok(Vec::new());
@@ -108,7 +109,7 @@ fn targets(
 /// Resolve every thread, given as its id and what it is about, against the repo: exactly
 /// one `CommentResolution` for each, never dropping one or panicking.
 fn resolve_all(
-    threads: impl IntoIterator<Item = (String, Target)>,
+    threads: impl IntoIterator<Item = (ThreadId, Target)>,
     repo: &git2::Repository,
 ) -> Vec<CommentResolution> {
     threads

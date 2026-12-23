@@ -18,7 +18,7 @@ fn discovery_from_a_subdirectory_and_a_symlink_matches_the_app() {
     let subdir = ctx.repo_path().join("nested");
     let from_subdir = trunk_review_in(&subdir, &["list"], ctx.data_dir());
     assert!(
-        String::from_utf8_lossy(&from_subdir.stdout).contains(&published),
+        String::from_utf8_lossy(&from_subdir.stdout).contains(published.as_str()),
         "discovery from a subdirectory must land on the app's repo key",
     );
 
@@ -27,7 +27,7 @@ fn discovery_from_a_subdirectory_and_a_symlink_matches_the_app() {
     std::os::unix::fs::symlink(ctx.repo_path(), &link_path).unwrap();
     let via_symlink = review_cli(&ctx, &["list", "--repo", link_path.to_str().unwrap()]);
     assert!(
-        String::from_utf8_lossy(&via_symlink.stdout).contains(&published),
+        String::from_utf8_lossy(&via_symlink.stdout).contains(published.as_str()),
         "a symlinked --repo must canonicalize onto the app's repo key",
     );
 }
@@ -46,7 +46,7 @@ fn cli_show_prints_threads_states_and_excerpts() {
         500,
     );
 
-    let out = review_cli(&ctx, &["show", &published]);
+    let out = review_cli(&ctx, &["show", published.as_str()]);
 
     assert_eq!(
         out.status.code(),
@@ -71,7 +71,7 @@ fn cli_show_names_the_file_of_a_current_file_thread() {
     let (_, published) = seed_reviews(&ctx);
     seed_current_file_thread(&ctx, &published);
 
-    let out = review_cli(&ctx, &["show", &published]);
+    let out = review_cli(&ctx, &["show", published.as_str()]);
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(
@@ -91,7 +91,7 @@ fn cli_show_prints_stale_markers() {
     let thread = seed_current_file_thread(&ctx, &published);
     mark_stale(&ctx, &thread);
 
-    let out = review_cli(&ctx, &["show", &published]);
+    let out = review_cli(&ctx, &["show", published.as_str()]);
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(
@@ -108,7 +108,7 @@ fn a_thread_added_after_publish_shows_in_cli_show() {
     let (_, published) = seed_reviews(&ctx);
     add_comment(&ctx, &published, comment("LATE_THREAD_TOKEN"), 9_000);
 
-    let out = review_cli(&ctx, &["show", &published]);
+    let out = review_cli(&ctx, &["show", published.as_str()]);
 
     assert!(
         String::from_utf8_lossy(&out.stdout).contains("LATE_THREAD_TOKEN"),
@@ -121,7 +121,7 @@ fn cli_show_answers_a_unsent_review_exactly_as_missing() {
     let ctx = repo_with_one_file();
     let (unsent, _) = seed_reviews(&ctx);
 
-    let of_unsent = review_cli(&ctx, &["show", &unsent]);
+    let of_unsent = review_cli(&ctx, &["show", unsent.as_str()]);
     let of_missing = review_cli(&ctx, &["show", "ZZZZZZZZ"]);
 
     assert_eq!(
@@ -131,7 +131,7 @@ fn cli_show_answers_a_unsent_review_exactly_as_missing() {
     );
     assert_ne!(of_unsent.status.code(), Some(0));
     assert_eq!(
-        String::from_utf8_lossy(&of_unsent.stderr).replace(&unsent, "ZZZZZZZZ"),
+        String::from_utf8_lossy(&of_unsent.stderr).replace(unsent.as_str(), "ZZZZZZZZ"),
         String::from_utf8_lossy(&of_missing.stderr),
         "an unsent review must be indistinguishable from a missing one",
     );

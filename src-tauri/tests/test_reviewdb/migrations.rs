@@ -2,6 +2,7 @@ use trunk_git::error::Code;
 use trunk_lib::commands::review::rendered_threads;
 use trunk_review::channel::Channel;
 use trunk_review::delivery::Delivery;
+use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
 use trunk_review::reviewdb::{drafts, stale};
 use trunk_review::snapshot::SnapshotKind;
 use trunk_review::submission::submit;
@@ -229,7 +230,7 @@ mod from_v1 {
             .unwrap();
 
         assert_eq!(reviews.len(), 1);
-        assert_eq!(reviews[0].id, "REVIEW01");
+        assert_eq!(reviews[0].id, ReviewId::from("REVIEW01"));
     }
 
     #[test]
@@ -237,7 +238,7 @@ mod from_v1 {
         let (_dir, store) = migrated();
 
         let commits = store
-            .read(|c| reviewdb::commits::list(c, "REVIEW01"))
+            .read(|c| reviewdb::commits::list(c, &ReviewId::from("REVIEW01")))
             .unwrap();
 
         assert_eq!(commits, [member("oldoid", "")]);
@@ -247,16 +248,20 @@ mod from_v1 {
     fn a_thread_takes_replies() {
         let (_dir, store) = migrated();
 
-        let reply = human_reply(&store, Path::new(REPO), "THREAD01", "a v2 reply");
+        let thread = ThreadId::from("THREAD01");
+        let reply = human_reply(&store, Path::new(REPO), &thread, "a v2 reply");
 
         let replies = store
             .read(|c| {
-                let thread = ["THREAD01".to_string()];
-                reviewdb::replies::list_for_threads(c, &thread, Channel::Human)
+                reviewdb::replies::list_for_threads(
+                    c,
+                    std::slice::from_ref(&thread),
+                    Channel::Human,
+                )
             })
             .unwrap();
-        assert_eq!(replies["THREAD01"].len(), 1);
-        assert_eq!(replies["THREAD01"][0].id, reply);
+        assert_eq!(replies[&thread].len(), 1);
+        assert_eq!(replies[&thread][0].id, reply);
     }
 }
 

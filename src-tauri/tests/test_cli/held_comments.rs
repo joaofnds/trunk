@@ -1,5 +1,6 @@
 use trunk_review::channel::Channel;
 use trunk_review::delivery::Delivery;
+use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
 use trunk_review::reviewdb::threads::NewThread;
 use trunk_review::reviewdb::{self, reviews};
 
@@ -10,7 +11,7 @@ use crate::fixtures::store::{published_thread_id, seed_reviews};
 use crate::fixtures::watch_child::WatchChild;
 
 /// Hold a comment in `review`'s batch, as the app's "Add to batch" does.
-fn hold_thread(ctx: &TestContext, review: &str, text: &str) -> String {
+fn hold_thread(ctx: &TestContext, review: &ReviewId, text: &str) -> ThreadId {
     let held = NewThread {
         delivery: Delivery::Hold,
         ..comment(text)
@@ -18,7 +19,7 @@ fn hold_thread(ctx: &TestContext, review: &str, text: &str) -> String {
     add_comment(ctx, review, held, 600)
 }
 
-fn hold_reply(ctx: &TestContext, thread_id: &str, text: &str) {
+fn hold_reply(ctx: &TestContext, thread_id: &ThreadId, text: &str) {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     reviewdb::open(ctx.data_dir())
         .unwrap()
@@ -58,12 +59,12 @@ fn cli_thread_on_a_held_comment_answers_as_missing() {
     let (_, published) = seed_reviews(&ctx);
     let held = hold_thread(&ctx, &published, "not sent yet");
 
-    let of_held = review_cli(&ctx, &["thread", &held]);
+    let of_held = review_cli(&ctx, &["thread", held.as_str()]);
     let of_missing = review_cli(&ctx, &["thread", "ZZZZZZZZ"]);
 
     assert_ne!(of_held.status.code(), Some(0));
     assert_eq!(
-        String::from_utf8_lossy(&of_held.stderr).replace(&held, "ZZZZZZZZ"),
+        String::from_utf8_lossy(&of_held.stderr).replace(held.as_str(), "ZZZZZZZZ"),
         String::from_utf8_lossy(&of_missing.stderr),
     );
 }
@@ -74,12 +75,12 @@ fn cli_threads_leaves_out_a_held_thread() {
     let (_, published) = seed_reviews(&ctx);
     let held = hold_thread(&ctx, &published, "HELD_THREAD_BODY");
 
-    let out = review_cli(&ctx, &["threads", &published]);
+    let out = review_cli(&ctx, &["threads", published.as_str()]);
 
     assert!(out.status.success());
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(stdout.contains("a note"), "{stdout}");
-    assert!(!stdout.contains(&held) && !stdout.contains("HELD_THREAD_BODY"));
+    assert!(!stdout.contains(held.as_str()) && !stdout.contains("HELD_THREAD_BODY"));
 }
 
 #[test]
@@ -89,7 +90,7 @@ fn cli_thread_leaves_out_a_held_reply() {
     let thread_id = published_thread_id(&ctx, &published);
     hold_reply(&ctx, &thread_id, "HELD_REPLY_BODY");
 
-    let out = review_cli(&ctx, &["thread", &thread_id]);
+    let out = review_cli(&ctx, &["thread", thread_id.as_str()]);
 
     assert!(out.status.success());
     let stdout = String::from_utf8_lossy(&out.stdout);
@@ -104,7 +105,7 @@ fn cli_show_leaves_out_a_held_reply() {
     let thread_id = published_thread_id(&ctx, &published);
     hold_reply(&ctx, &thread_id, "HELD_REPLY_BODY");
 
-    let out = review_cli(&ctx, &["show", &published]);
+    let out = review_cli(&ctx, &["show", published.as_str()]);
 
     assert!(out.status.success());
     assert!(!String::from_utf8_lossy(&out.stdout).contains("HELD_REPLY_BODY"));
@@ -142,7 +143,7 @@ fn watch_json_reports_a_held_comment_only_once_its_batch_is_sent() {
     let watch = WatchChild::spawn_json(&ctx);
 
     let held = hold_thread(&ctx, &published, "not sent yet");
-    let barrier = review_cli(&ctx, &["reply", &thread_id, "seen"]);
+    let barrier = review_cli(&ctx, &["reply", thread_id.as_str(), "seen"]);
     let while_held = watch.next_event();
     reviewdb::open(ctx.data_dir())
         .unwrap()

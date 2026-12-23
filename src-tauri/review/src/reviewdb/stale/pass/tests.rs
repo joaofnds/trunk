@@ -1,6 +1,7 @@
 use super::{over_everything, over_the_refs};
 use crate::anchor::{Anchor, Side, Source};
 use crate::delivery::Delivery;
+use crate::reviewdb::ids::ThreadId;
 use crate::reviewdb::minted::Provenance;
 use crate::reviewdb::stale::checkout::SnapshotStanding;
 use crate::reviewdb::statements::Statements;
@@ -26,7 +27,7 @@ fn repo_path() -> PathBuf {
     PathBuf::from(REPO)
 }
 
-fn thread_anchored_to(store: &Store, oid: &str) -> String {
+fn thread_anchored_to(store: &Store, oid: &str) -> ThreadId {
     store
         .write(|tx| {
             let review_id = reviews::ensure_active(tx, &repo_path(), 0)?;
@@ -65,7 +66,7 @@ fn no_file(_: &str) -> Result<Option<String>, TrunkError> {
     Ok(None)
 }
 
-fn staleness_of(store: &Store, id: &str) -> bool {
+fn staleness_of(store: &Store, id: &ThreadId) -> bool {
     store
         .read(|conn| {
             conn.one("SELECT stale FROM threads WHERE id = ?1", [id], |row| {

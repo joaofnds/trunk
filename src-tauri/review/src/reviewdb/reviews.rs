@@ -13,7 +13,7 @@ pub use archive::{archive, unarchive};
 pub use batch::{holds_batch, send_batch};
 use title::default_title;
 
-use super::ids::{self, IdKind};
+use super::ids::ReviewId;
 use super::repo_key;
 use super::statements::Statements;
 use rusqlite::Connection;
@@ -49,7 +49,7 @@ impl ReviewState {
 
 #[derive(Debug, Serialize, Clone, TS)]
 pub struct Review {
-    pub id: String,
+    pub id: ReviewId,
     pub title: String,
     pub state: ReviewState,
     /// Whether the agent may read this review through the CLI and watch: a
@@ -103,8 +103,8 @@ pub fn create(
     repo_path: &Path,
     title: Option<&str>,
     now: i64,
-) -> Result<String, TrunkError> {
-    let id = ids::mint_unique(conn, IdKind::Review)?;
+) -> Result<ReviewId, TrunkError> {
+    let id = ReviewId::mint(conn)?;
     let title = title.map_or_else(|| default_title(now), ToString::to_string);
 
     conn.run(
@@ -132,7 +132,7 @@ pub fn list(conn: &Connection, repo_path: &Path) -> Result<Vec<Review>, TrunkErr
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
-pub fn get(conn: &Connection, id: &str) -> Result<Option<Review>, TrunkError> {
+pub fn get(conn: &Connection, id: &ReviewId) -> Result<Option<Review>, TrunkError> {
     let sql = format!("{SELECT} FROM reviews r WHERE r.id = ?1");
 
     conn.first(&sql, [id], read_review)
@@ -166,7 +166,7 @@ fn read_review(row: &rusqlite::Row<'_>) -> rusqlite::Result<Review> {
 pub fn rename(
     conn: &Connection,
     repo_path: &Path,
-    id: &str,
+    id: &ReviewId,
     title: &str,
     now: i64,
 ) -> Result<(), TrunkError> {
@@ -184,11 +184,11 @@ pub fn rename(
 
 /// The repo a review belongs to is part of its address, not just a filter: a
 /// command authorized for one repo must not reach a review in another.
-fn not_found(id: &str) -> TrunkError {
+fn not_found(id: &ReviewId) -> TrunkError {
     TrunkError::new(Code::NotFound, format!("no review with id {id}"))
 }
 
-fn belongs_to(conn: &Connection, repo_path: &Path, id: &str) -> Result<(), TrunkError> {
+fn belongs_to(conn: &Connection, repo_path: &Path, id: &ReviewId) -> Result<(), TrunkError> {
     let found: bool = conn.one(
         "SELECT EXISTS (SELECT 1 FROM reviews WHERE id = ?1 AND repo_path = ?2)",
         rusqlite::params![id, repo_key(repo_path)],
@@ -212,7 +212,7 @@ fn belongs_to(conn: &Connection, repo_path: &Path, id: &str) -> Result<(), Trunk
 ///
 /// Returns the `SQLite` error when the delete fails. Deleting a review that is
 /// not there is not an error.
-pub fn delete(conn: &Connection, repo_path: &Path, id: &str) -> Result<(), TrunkError> {
+pub fn delete(conn: &Connection, repo_path: &Path, id: &ReviewId) -> Result<(), TrunkError> {
     conn.run(
         "DELETE FROM reviews WHERE id = ?1 AND repo_path = ?2",
         rusqlite::params![id, repo_key(repo_path)],

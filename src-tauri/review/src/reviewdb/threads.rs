@@ -7,7 +7,7 @@ mod state;
 pub use state::{last_action, set_state, set_state_at_commit};
 
 use super::anchor::{self, Columns};
-use super::ids::{self, IdKind};
+use super::ids::{ReviewId, ThreadId};
 use super::replies::{self, Reply};
 use super::statements::Statements;
 use super::{repo_key, reviews};
@@ -23,8 +23,8 @@ use trunk_git::error::{Code, TrunkError};
 
 #[derive(Debug, Clone)]
 pub struct Thread {
-    pub id: String,
-    pub review_id: String,
+    pub id: ThreadId,
+    pub review_id: ReviewId,
     pub text: String,
     pub target: Target,
     pub cached_excerpt: Option<String>,
@@ -66,12 +66,12 @@ const SELECT: &str = "
 /// Returns the `SQLite` error when minting the id or inserting the row fails.
 pub fn insert(
     conn: &Connection,
-    review_id: &str,
+    review_id: &ReviewId,
     new: NewThread,
     now: i64,
-) -> Result<String, TrunkError> {
+) -> Result<ThreadId, TrunkError> {
     let pending = new.delivery == Delivery::Hold || reviews::holds_batch(conn, review_id)?;
-    let id = ids::mint_unique(conn, IdKind::Thread)?;
+    let id = ThreadId::mint(conn)?;
     let cols = Columns::of(&new.target);
     let pin = new.target.content_pin();
     let whole_file = new.target.is_whole_file();
@@ -120,7 +120,7 @@ pub fn insert(
 /// one this build knows.
 pub fn list_for_review(
     conn: &Connection,
-    review_id: &str,
+    review_id: &ReviewId,
     reader: Channel,
 ) -> Result<Vec<Thread>, TrunkError> {
     let visible = match reader {
@@ -140,11 +140,11 @@ pub fn list_for_review(
 /// Returns whatever reading the threads or their replies returns.
 pub fn list_with_replies(
     conn: &Connection,
-    review_id: &str,
+    review_id: &ReviewId,
     reader: Channel,
 ) -> Result<Vec<(Thread, Vec<Reply>)>, TrunkError> {
     let threads = list_for_review(conn, review_id, reader)?;
-    let thread_ids: Vec<String> = threads.iter().map(|t| t.id.clone()).collect();
+    let thread_ids: Vec<ThreadId> = threads.iter().map(|t| t.id.clone()).collect();
     let mut replies_by_thread = replies::list_for_threads(conn, &thread_ids, reader)?;
 
     Ok(threads
@@ -218,7 +218,7 @@ pub fn anchored_oids(conn: &Connection, repo_path: &Path) -> Result<HashSet<Stri
 pub fn edit(
     conn: &Connection,
     repo_path: &Path,
-    id: &str,
+    id: &ThreadId,
     text: &str,
     now: i64,
 ) -> Result<(), TrunkError> {
@@ -248,7 +248,7 @@ pub fn edit(
 /// # Errors
 ///
 /// Returns the `SQLite` error when the delete fails.
-pub fn delete(conn: &Connection, repo_path: &Path, id: &str) -> Result<(), TrunkError> {
+pub fn delete(conn: &Connection, repo_path: &Path, id: &ThreadId) -> Result<(), TrunkError> {
     conn.run(
         "DELETE FROM threads WHERE id = ?1
          AND review_id IN (SELECT id FROM reviews WHERE repo_path = ?2)",
@@ -258,6 +258,6 @@ pub fn delete(conn: &Connection, repo_path: &Path, id: &str) -> Result<(), Trunk
     Ok(())
 }
 
-fn not_found(id: &str) -> TrunkError {
+fn not_found(id: &ThreadId) -> TrunkError {
     TrunkError::new(Code::NotFound, format!("no thread with id {id}"))
 }

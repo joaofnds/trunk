@@ -88,7 +88,7 @@ fn line_comment(
     side: Side,
     start_line: u32,
     end_line: u32,
-) -> (String, Target) {
+) -> (ThreadId, Target) {
     let anchor = Anchor {
         commit_oid: commit_oid.to_string(),
         file_path: file_path.to_string(),
@@ -99,7 +99,7 @@ fn line_comment(
     };
 
     (
-        id.to_string(),
+        ThreadId::from(id),
         Target::Diff {
             anchor,
             scope: Scope::Lines,
@@ -107,14 +107,14 @@ fn line_comment(
     )
 }
 
-fn commit_comment(id: &str, commit_oid: &str) -> (String, Target) {
-    (id.to_string(), Target::Commit(commit_oid.to_string()))
+fn commit_comment(id: &str, commit_oid: &str) -> (ThreadId, Target) {
+    (ThreadId::from(id), Target::Commit(commit_oid.to_string()))
 }
 
 fn find(resolutions: &[CommentResolution], id: &str) -> CommentResolution {
     resolutions
         .iter()
-        .find(|r| r.id == id)
+        .find(|r| r.id.as_str() == id)
         .cloned()
         .unwrap_or_else(|| panic!("no resolution for id {id}"))
 }
@@ -160,7 +160,7 @@ fn resolve_all_classifies_resolvable_line_anchor() {
     assert_eq!(
         find(&out, "ok"),
         CommentResolution {
-            id: "ok".to_string(),
+            id: ThreadId::from("ok"),
             resolvable: true,
             reason: None,
         }

@@ -1,6 +1,7 @@
 use std::process::Command;
 use trunk_review::anchor::Anchor;
 use trunk_review::channel::Channel;
+use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
 use trunk_review::reviewdb::threads::{self, NewThread};
 use trunk_review::reviewdb::{self, stale};
 use trunk_review::snapshot::SnapshotKind;
@@ -14,7 +15,7 @@ use crate::fixtures::watch_child::WatchChild;
 
 /// A published review holding one thread anchored to a fresh workdir snapshot
 /// of an edited `a.txt`. Returns the review id and the snapshot oid.
-fn a_published_thread_on_uncommitted_work(ctx: &TestContext) -> (String, String) {
+fn a_published_thread_on_uncommitted_work(ctx: &TestContext) -> (ReviewId, String) {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let (_, published) = seed_reviews(ctx);
     let store = reviewdb::open(ctx.data_dir()).unwrap();
@@ -101,7 +102,7 @@ fn watch_json_reports_a_review_going_stale_with_its_last_open_thread() {
     );
 }
 
-fn settle_the_seeded_thread(ctx: &TestContext, published: &str) -> String {
+fn settle_the_seeded_thread(ctx: &TestContext, published: &ReviewId) -> ThreadId {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let thread = published_thread_id(ctx, published);
     let settled = ThreadState::Done;
@@ -116,7 +117,7 @@ mod after_the_commented_commit_is_rewritten {
     use super::*;
 
     /// Comment on line 4 of `a.txt` as HEAD has it.
-    fn comment_on_the_fourth_line(ctx: &TestContext, review: &str) -> String {
+    fn comment_on_the_fourth_line(ctx: &TestContext, review: &ReviewId) -> ThreadId {
         let anchor = Anchor {
             commit_oid: head_of(ctx),
             ..lines_of("a.txt", 4..=4)

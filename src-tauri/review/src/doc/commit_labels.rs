@@ -1,6 +1,7 @@
 //! What the document calls each commit a comment names.
 
 use crate::reviewdb::commits::{self, ReviewCommit};
+use crate::reviewdb::ids::ReviewId;
 use crate::reviewdb::snapshots::{self, RepoSnapshots};
 use rusqlite::Connection;
 use std::path::Path;
@@ -18,7 +19,7 @@ impl CommitLabels {
     pub(super) fn read(
         conn: &Connection,
         repo_path: &Path,
-        review_id: &str,
+        review_id: &ReviewId,
     ) -> Result<Self, TrunkError> {
         Ok(Self {
             commits: commits::list(conn, review_id)?,

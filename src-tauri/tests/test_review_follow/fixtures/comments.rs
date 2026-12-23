@@ -3,13 +3,14 @@ use trunk_review::anchor::{Anchor, Side, Source};
 use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb;
 use trunk_review::reviewdb::Store;
+use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
 use trunk_review::reviewdb::threads::NewThread;
 use trunk_review::submission::submit;
 use trunk_review::target::{Scope, Target};
 
 use crate::common::context::TestContext;
 
-pub fn comment_on(store: &Store, ctx: &TestContext, oid: &str, line: u32) -> String {
+pub fn comment_on(store: &Store, ctx: &TestContext, oid: &str, line: u32) -> ThreadId {
     comment_with(store, ctx, oid, Side::New, (line, line), Scope::Lines)
 }
 
@@ -20,7 +21,7 @@ pub fn comment_with(
     side: Side,
     (start_line, end_line): (u32, u32),
     scope: Scope,
-) -> String {
+) -> ThreadId {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let request = NewThread {
         text: "why four?".to_string(),
@@ -42,17 +43,17 @@ pub fn comment_with(
     submit(store, &canonical, request, 1_000).unwrap()
 }
 
-pub fn thread(store: &Store, ctx: &TestContext, id: &str) -> RenderedThread {
+pub fn thread(store: &Store, ctx: &TestContext, id: &ThreadId) -> RenderedThread {
     let canonical = ctx.repo_path().canonicalize().unwrap();
 
     rendered_threads(store, &canonical, None)
         .unwrap()
         .into_iter()
-        .find(|thread| thread.id == id)
+        .find(|thread| thread.id == *id)
         .unwrap()
 }
 
-pub fn review_of(store: &Store, ctx: &TestContext) -> String {
+pub fn review_of(store: &Store, ctx: &TestContext) -> ReviewId {
     let canonical = ctx.repo_path().canonicalize().unwrap();
 
     store

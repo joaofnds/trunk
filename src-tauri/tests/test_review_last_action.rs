@@ -3,11 +3,11 @@
 //! this instead of guessing from the order of the replies.
 
 mod common;
-
 use common::context::TestContext;
 use std::path::{Path, PathBuf};
 use trunk_review::channel::Channel;
 use trunk_review::delivery::Delivery;
+use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
 use trunk_review::reviewdb::{self, Store, replies, reviews, threads};
 use trunk_review::target::Target;
 use trunk_review::thread_state::ThreadState;
@@ -19,7 +19,7 @@ fn setup() -> (TestContext, Store, PathBuf) {
     (ctx, store, canonical)
 }
 
-fn a_comment(store: &Store, canonical: &Path) -> (String, String) {
+fn a_comment(store: &Store, canonical: &Path) -> (ReviewId, ThreadId) {
     store
         .write(|tx| {
             let review = reviews::create(tx, canonical, Some("a review"), 1_000)?;
@@ -42,7 +42,7 @@ fn a_comment(store: &Store, canonical: &Path) -> (String, String) {
 fn reply(
     store: &Store,
     canonical: &Path,
-    thread: &str,
+    thread: &ThreadId,
     channel: Channel,
     delivery: Delivery,
     now: i64,
@@ -55,7 +55,7 @@ fn reply(
 fn set_state(
     store: &Store,
     canonical: &Path,
-    thread: &str,
+    thread: &ThreadId,
     state: ThreadState,
     channel: Channel,
     now: i64,
@@ -65,7 +65,7 @@ fn set_state(
         .unwrap();
 }
 
-fn last_action(store: &Store, thread: &str) -> Channel {
+fn last_action(store: &Store, thread: &ThreadId) -> Channel {
     store.read(|c| threads::last_action(c, thread)).unwrap()
 }
 

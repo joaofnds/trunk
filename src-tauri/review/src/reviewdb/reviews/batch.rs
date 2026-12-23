@@ -1,3 +1,4 @@
+use super::super::ids::ReviewId;
 use super::belongs_to;
 use crate::reviewdb::statements::Statements;
 use rusqlite::Connection;
@@ -13,7 +14,7 @@ use trunk_git::error::TrunkError;
 pub fn send_batch(
     conn: &Connection,
     repo_path: &Path,
-    id: &str,
+    id: &ReviewId,
     now: i64,
 ) -> Result<(), TrunkError> {
     belongs_to(conn, repo_path, id)?;
@@ -41,7 +42,7 @@ pub fn send_batch(
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
-pub fn holds_batch(conn: &Connection, id: &str) -> Result<bool, TrunkError> {
+pub fn holds_batch(conn: &Connection, id: &ReviewId) -> Result<bool, TrunkError> {
     conn.one(
         "SELECT EXISTS (SELECT 1 FROM threads WHERE review_id = ?1 AND pending = 1)
              OR EXISTS (SELECT 1 FROM replies p JOIN threads t ON t.id = p.thread_id

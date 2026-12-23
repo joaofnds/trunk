@@ -57,11 +57,7 @@ fn regenerates_on_unique_conflict() {
     let mut candidates = ["TAKENID1", "TAKENID1", "FREEID22"].into_iter();
 
     let id = store
-        .read(|conn| {
-            mint_unique_with(conn, IdKind::Review, || {
-                candidates.next().unwrap().to_string()
-            })
-        })
+        .read(|conn| mint_unique_with(conn, "reviews", || candidates.next().unwrap().to_string()))
         .unwrap();
 
     assert_eq!(

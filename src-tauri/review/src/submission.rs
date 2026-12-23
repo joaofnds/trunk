@@ -1,5 +1,6 @@
 //! Submitting a comment into the review a repository has active.
 
+use crate::reviewdb::ids::ThreadId;
 use std::path::Path;
 
 use trunk_git::error::TrunkError;
@@ -25,7 +26,7 @@ pub fn submit(
     repo_path: &Path,
     new: NewThread,
     now: i64,
-) -> Result<String, TrunkError> {
+) -> Result<ThreadId, TrunkError> {
     let landed = store.write(|conn| {
         let review_id = reviews::ensure_active(conn, repo_path, now)?;
         let unpinned = take_snapshot(conn, repo_path, &new.target, now)?;
@@ -54,7 +55,7 @@ pub fn submit(
 }
 
 struct Landed {
-    thread_id: String,
+    thread_id: ThreadId,
     /// The snapshot the thread is on, when a sweep reclaimed its pin before this submit.
     unpinned: Option<String>,
 }
@@ -118,7 +119,7 @@ pub fn submit_on_current_file(
     repo_path: &Path,
     comment: CurrentFileComment,
     now: i64,
-) -> Result<String, TrunkError> {
+) -> Result<ThreadId, TrunkError> {
     let repo = git2::Repository::open(repo_path)?;
     let pin = content_pin::of_tracked_file(&repo, &comment.file_path, comment.selection)?;
     let new = NewThread {

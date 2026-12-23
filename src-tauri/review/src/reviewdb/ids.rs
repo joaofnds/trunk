@@ -1,9 +1,13 @@
-//! Short ids: 8-char random Crockford base32, uppercase-canonical, resolved by
-//! unambiguous prefix. One scheme for reviews and threads.
+//! The ids of reviews, threads and replies: 8-char random Crockford base32,
+//! uppercase-canonical, resolved by unambiguous prefix.
 
 use super::statements::Statements;
 use rusqlite::Connection;
+use rusqlite::types::{FromSql, FromSqlResult, ToSql, ToSqlOutput, ValueRef};
+use serde::{Deserialize, Serialize};
+use std::fmt;
 use trunk_git::error::TrunkError;
+use ts_rs::TS;
 
 /// Crockford base32: the digits plus the letters, minus `I`, `L`, `O` and `U`.
 /// `I`/`L` read as `1` and `O` as `0`, which is what `normalize` folds; `U` is
@@ -12,23 +16,55 @@ const ALPHABET: &[u8] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
 const ID_LEN: usize = 8;
 
-/// Which table an id is minted for. One id scheme, three populations.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum IdKind {
-    Review,
-    Thread,
-    Reply,
+/// An id type of its own per table, so a thread's id cannot stand in for its review's.
+macro_rules! id {
+    ($name:ident, $table:literal) => {
+        #[derive(
+            Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, TS,
+        )]
+        #[ts(type = "string")]
+        pub struct $name(String);
+
+        impl $name {
+            pub(crate) fn mint(conn: &Connection) -> Result<Self, TrunkError> {
+                mint_unique_with(conn, $table, mint).map(Self)
+            }
+
+            #[must_use]
+            pub fn as_str(&self) -> &str {
+                &self.0
+            }
+        }
+
+        impl From<&str> for $name {
+            fn from(written: &str) -> Self {
+                Self(written.to_owned())
+            }
+        }
+
+        impl fmt::Display for $name {
+            fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+                formatter.write_str(&self.0)
+            }
+        }
+
+        impl ToSql for $name {
+            fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
+                self.0.to_sql()
+            }
+        }
+
+        impl FromSql for $name {
+            fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {
+                String::column_result(value).map(Self)
+            }
+        }
+    };
 }
 
-impl IdKind {
-    const fn table(self) -> &'static str {
-        match self {
-            Self::Review => "reviews",
-            Self::Thread => "threads",
-            Self::Reply => "replies",
-        }
-    }
-}
+id!(ReviewId, "reviews");
+id!(ThreadId, "threads");
+id!(ReplyId, "replies");
 
 /// A fresh random id.
 ///
@@ -64,27 +100,18 @@ pub(crate) fn normalize(raw: &str) -> String {
         .collect()
 }
 
-/// Mint an id that is free in `kind`'s table, regenerating on conflict.
-///
-/// # Errors
-///
-/// Returns the `SQLite` error when the query fails.
-pub(crate) fn mint_unique(conn: &Connection, kind: IdKind) -> Result<String, TrunkError> {
-    mint_unique_with(conn, kind, mint)
-}
-
-/// The seam `mint_unique` is built on: `next` supplies candidates so a test can
-/// force the conflict a random source reaches once in 32^8 tries.
+/// Take candidates from `next` until one is free in `table`, so a test can force the
+/// conflict a random source reaches once in 32^8 tries.
 ///
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
 fn mint_unique_with(
     conn: &Connection,
-    kind: IdKind,
+    table: &'static str,
     mut next: impl FnMut() -> String,
 ) -> Result<String, TrunkError> {
-    let sql = format!("SELECT 1 FROM {} WHERE id = ?1", kind.table());
+    let sql = format!("SELECT 1 FROM {table} WHERE id = ?1");
 
     loop {
         let candidate = next();

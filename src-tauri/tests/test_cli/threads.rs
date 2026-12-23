@@ -12,14 +12,14 @@ fn cli_threads_locates_a_current_file_thread_by_its_file() {
     let (_, published) = seed_reviews(&ctx);
     seed_current_file_thread(&ctx, &published);
 
-    let out = review_cli(&ctx, &["threads", &published]);
+    let out = review_cli(&ctx, &["threads", published.as_str()]);
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(
         stdout.contains("a.txt:1-1"),
         "the index must locate a current-file thread, not print 'no target':\n{stdout}",
     );
 
-    let json = review_cli(&ctx, &["threads", &published, "--json"]);
+    let json = review_cli(&ctx, &["threads", published.as_str(), "--json"]);
     let json_out = String::from_utf8_lossy(&json.stdout);
     assert!(
         json_out.contains("content_pin") && json_out.contains("a.txt"),
@@ -34,7 +34,7 @@ fn cli_threads_marks_a_stale_thread_in_the_index() {
     let thread = seed_current_file_thread(&ctx, &published);
     mark_stale(&ctx, &thread);
 
-    let out = review_cli(&ctx, &["threads", &published]);
+    let out = review_cli(&ctx, &["threads", published.as_str()]);
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(
@@ -51,7 +51,7 @@ fn cli_threads_indexes_a_published_reviews_threads() {
     let anchored = seed_anchored_thread(&ctx, &published);
     let plain = published_thread_id(&ctx, &published);
 
-    let out = review_cli(&ctx, &["threads", &published]);
+    let out = review_cli(&ctx, &["threads", published.as_str()]);
 
     assert_eq!(
         out.status.code(),
@@ -62,7 +62,7 @@ fn cli_threads_indexes_a_published_reviews_threads() {
     let stdout = String::from_utf8_lossy(&out.stdout);
     let anchored_line = stdout
         .lines()
-        .find(|l| l.contains(&anchored))
+        .find(|l| l.contains(anchored.as_str()))
         .unwrap_or_else(|| panic!("the anchored thread must be indexed, got {stdout:?}"));
     assert_eq!(
         parts_missing_from(anchored_line, &["open", "a.txt:3-5", "please rename this"]),
@@ -74,7 +74,7 @@ fn cli_threads_indexes_a_published_reviews_threads() {
         "one thread is one line, got {anchored_line:?}",
     );
     assert!(
-        stdout.lines().any(|l| l.contains(&plain)),
+        stdout.lines().any(|l| l.contains(plain.as_str())),
         "every thread of the review is indexed, got {stdout:?}",
     );
 }
@@ -98,7 +98,7 @@ fn cli_threads_names_each_thread_shapes_location() {
         800,
     );
 
-    let out = review_cli(&ctx, &["threads", &published]);
+    let out = review_cli(&ctx, &["threads", published.as_str()]);
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     let line_for = |id: &str| {
@@ -108,13 +108,13 @@ fn cli_threads_names_each_thread_shapes_location() {
             .unwrap_or_else(|| panic!("{id} must be indexed, got {stdout:?}"))
             .to_string()
     };
-    assert!(line_for(&anchored).contains("a.txt:3-5"));
-    let commit_line = line_for(&commit_level);
+    assert!(line_for(anchored.as_str()).contains("a.txt:3-5"));
+    let commit_line = line_for(commit_level.as_str());
     assert!(
         commit_line.contains("abc123d") && !commit_line.contains("abc123def4567890"),
         "a commit-level thread shows the short oid, got {commit_line:?}",
     );
-    assert!(line_for(&untargeted).contains("no target"));
+    assert!(line_for(untargeted.as_str()).contains("no target"));
 }
 
 #[test]
@@ -123,13 +123,16 @@ fn cli_threads_filters_by_state() {
     let (_, published) = seed_reviews(&ctx);
     let anchored = seed_anchored_thread(&ctx, &published);
     let still_open = published_thread_id(&ctx, &published);
-    review_cli(&ctx, &["address", &anchored]);
+    review_cli(&ctx, &["address", anchored.as_str()]);
 
-    let out = review_cli(&ctx, &["threads", &published, "--state", "addressed"]);
+    let out = review_cli(
+        &ctx,
+        &["threads", published.as_str(), "--state", "addressed"],
+    );
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(
-        stdout.contains(&anchored) && !stdout.contains(&still_open),
+        stdout.contains(anchored.as_str()) && !stdout.contains(still_open.as_str()),
         "--state must keep only the threads in that state, got {stdout:?}",
     );
 }
@@ -139,7 +142,7 @@ fn cli_threads_answers_a_unsent_review_exactly_as_missing() {
     let ctx = repo_with_one_file();
     let (unsent, _) = seed_reviews(&ctx);
 
-    let of_unsent = review_cli(&ctx, &["threads", &unsent]);
+    let of_unsent = review_cli(&ctx, &["threads", unsent.as_str()]);
     let of_missing = review_cli(&ctx, &["threads", "ZZZZZZZZ"]);
 
     assert_eq!(
@@ -150,7 +153,7 @@ fn cli_threads_answers_a_unsent_review_exactly_as_missing() {
     );
     assert_eq!(of_unsent.status.code(), of_missing.status.code());
     assert_eq!(
-        String::from_utf8_lossy(&of_unsent.stderr).replace(&unsent, "ZZZZZZZZ"),
+        String::from_utf8_lossy(&of_unsent.stderr).replace(unsent.as_str(), "ZZZZZZZZ"),
         String::from_utf8_lossy(&of_missing.stderr),
         "an unsent review must be indistinguishable from a missing one",
     );

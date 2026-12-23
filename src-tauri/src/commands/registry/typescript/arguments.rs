@@ -27,6 +27,7 @@ use trunk_git::tag_name::TagName;
 use trunk_git::worktree::WorktreeRemoval;
 use trunk_review::anchor::Anchor;
 use trunk_review::delivery::Delivery;
+use trunk_review::reviewdb::ids::{ReplyId, ReviewId, ThreadId};
 use trunk_review::snapshot::SnapshotKind;
 use trunk_review::thread_state::ThreadState;
 use ts_rs::TS;
@@ -57,6 +58,7 @@ const ARGUMENTS: &[(&str, Add)] = by_signature![
     Option<MergeReadPurpose>,
     Option<NewMessage>,
     Option<PullStrategy>,
+    Option<ReviewId>,
     Option<String>,
     Option<WorktreeRemoval>,
     Option<u64>,
@@ -65,18 +67,23 @@ const ARGUMENTS: &[(&str, Add)] = by_signature![
     RebaseSource,
     RefVisibility,
     RemoteName,
+    ReplyId,
     ResetMode,
     RevSpec,
+    ReviewId,
     ShownHunk,
     SnapshotKind,
     String,
     TagName,
+    ThreadId,
     ThreadState,
     UpdatePermit,
     Vec<ConfirmedFile>,
     Vec<GitPath>,
     Vec<RebaseTodoAction>,
+    Vec<ReplyId>,
     Vec<String>,
+    Vec<ThreadId>,
     Vec<u32>,
     bool,
     f64,

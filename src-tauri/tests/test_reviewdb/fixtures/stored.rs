@@ -1,6 +1,7 @@
 use trunk_review::channel::Channel;
 use trunk_review::reviewdb;
 use trunk_review::reviewdb::Store;
+use trunk_review::reviewdb::ids::{ReplyId, ThreadId};
 
 pub fn only_review(
     store: &Store,
@@ -37,14 +38,16 @@ pub fn thread_count(store: &reviewdb::Store, canonical: &std::path::Path) -> usi
         .unwrap()
 }
 
-pub fn seen(store: &reviewdb::Store, thread_id: &str, reply_id: &str) -> bool {
+pub fn seen(store: &reviewdb::Store, thread_id: &ThreadId, reply_id: &ReplyId) -> bool {
     let by_thread = store
-        .read(|c| reviewdb::replies::list_for_threads(c, &[thread_id.to_string()], Channel::Human))
+        .read(|c| {
+            reviewdb::replies::list_for_threads(c, std::slice::from_ref(thread_id), Channel::Human)
+        })
         .unwrap();
 
     by_thread[thread_id]
         .iter()
-        .find(|r| r.id == reply_id)
+        .find(|r| r.id == *reply_id)
         .unwrap()
         .seen
 }

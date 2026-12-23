@@ -1,7 +1,7 @@
 // Written by `just command-types` from the parameters the Rust commands declare. Change
 // the Rust command and run it again.
 
-import type { Anchor, BranchName, CommitId, ConfirmedFile, LineSpan, RebaseSource, RemoteName, ThreadState, UpdatePermit } from "./command-replies.js";
+import type { Anchor, BranchName, CommitId, ConfirmedFile, LineSpan, RebaseSource, RemoteName, ReplyId, ReviewId, ThreadId, ThreadState, UpdatePermit } from "./command-replies.js";
 
 export type Delivery = "send" | "hold";
 
@@ -64,11 +64,11 @@ export type WorktreeRemoval = { name: string, path: string, go_ahead: boolean, }
 export interface CommandArguments {
 	add_commit_thread: { path: string; commitOid: CommitId; text: string; delivery: Delivery };
 	add_current_file_thread: { path: string; filePath: string; startLine: number; endLine: number; text: string; delivery: Delivery; wholeFile: boolean };
-	add_reply: { path: string; threadId: string; text: string; delivery: Delivery };
+	add_reply: { path: string; threadId: ThreadId; text: string; delivery: Delivery };
 	add_review_commit: { path: string; oid: CommitId };
 	add_thread: { path: string; text: string; anchor: Anchor; cachedExcerpt: string; delivery: Delivery; wholeFile: boolean };
 	amend_commit: { path: string; message?: NewMessage | null; expectedHeadOid: CommitId };
-	archive_review: { path: string; reviewId: string };
+	archive_review: { path: string; reviewId: ReviewId };
 	branch_hold: { path: string; branchName: BranchName };
 	cancel_remote_op: { path: string };
 	canonical_repo_path: { path: string };
@@ -91,10 +91,10 @@ export interface CommandArguments {
 	delete_draft: { path: string };
 	delete_remote_branch: { path: string; branchName: string };
 	delete_remote_tag: { path: string; remote: RemoteName; tagName: TagName };
-	delete_reply: { path: string; id: string };
-	delete_review: { path: string; reviewId: string };
+	delete_reply: { path: string; id: ReplyId };
+	delete_review: { path: string; reviewId: ReviewId };
 	delete_tag: { path: string; tagName: TagName };
-	delete_thread: { path: string; id: string };
+	delete_thread: { path: string; id: ThreadId };
 	diff_commit_file: { path: string; oid: CommitId; filePath: GitPath; options: DiffRequestOptions };
 	diff_compare_file: { path: string; baseOid?: CommitId | null; targetOid: CommitId; filePath: GitPath; options: DiffRequestOptions };
 	diff_staged: { path: string; filePath: string; options: DiffRequestOptions };
@@ -104,8 +104,8 @@ export interface CommandArguments {
 	discard_files: { path: string; filePaths: ReadonlyArray<GitPath> };
 	discard_hunk: { path: string; filePath: string; hunk: ShownHunk; options?: DiffRequestOptions | null };
 	discard_lines: { path: string; filePath: string; hunk: ShownHunk; lineIndices: ReadonlyArray<number>; options?: DiffRequestOptions | null };
-	edit_reply: { path: string; id: string; text: string };
-	edit_thread: { path: string; id: string; text: string };
+	edit_reply: { path: string; id: ReplyId; text: string };
+	edit_thread: { path: string; id: ThreadId; text: string };
 	enclosing_repository: { path: string };
 	ensure_review_snapshot: { path: string; kind: SnapshotKind };
 	fast_forward_to: { path: string; targetOid: CommitId };
@@ -113,7 +113,7 @@ export interface CommandArguments {
 	file_history_starts: { path: string; side: RevSpec; filePath: GitPath };
 	file_version: { path: string; oid: CommitId; filePath: GitPath; options: DiffRequestOptions };
 	force_close_repo: { path: string };
-	generate_review_doc: { path: string; reviewId: string; threadIds: ReadonlyArray<string> };
+	generate_review_doc: { path: string; reviewId: ReviewId; threadIds: ReadonlyArray<ThreadId> };
 	get_active_review: { path: string };
 	get_commit_detail: { path: string; oid: CommitId };
 	get_commit_graph: { path: string; offset: number; loaded?: number | null; through?: CommitId | null; revision?: number | null };
@@ -147,14 +147,14 @@ export interface CommandArguments {
 	list_refs: { path: string };
 	list_remotes: { path: string };
 	list_reviews: { path: string };
-	list_session_commits: { path: string; reviewId?: string | null };
+	list_session_commits: { path: string; reviewId?: ReviewId | null };
 	list_stashes: { path: string };
-	list_threads: { path: string; reviewId?: string | null };
+	list_threads: { path: string; reviewId?: ReviewId | null };
 	list_tracked_files: { path: string };
 	machine_folder: { machine: string; folder?: string | null };
 	machine_recent_repositories: { machine: string };
 	mark_conflicts_resolved: { path: string; files: ReadonlyArray<ConfirmedFile> };
-	mark_replies_seen: { path: string; ids: ReadonlyArray<string> };
+	mark_replies_seen: { path: string; ids: ReadonlyArray<ReplyId> };
 	merge_abort: { path: string };
 	merge_branch_begin: { path: string; branch: string };
 	merge_continue: { path: string; message?: string | null };
@@ -180,14 +180,14 @@ export interface CommandArguments {
 	refresh_thread_staleness: { path: string };
 	remove_review_commit: { path: string; oid: CommitId };
 	rename_branch: { path: string; oldName: BranchName; newName: string };
-	rename_review: { path: string; reviewId: string; title: string };
+	rename_review: { path: string; reviewId: ReviewId; title: string };
 	render_comment_preview: { text: string };
 	render_markdown_diff: { path: string; assetRepo: string; filePath: string; oldPath?: string | null; beforeRev: RevSpec; afterRev: RevSpec; ignoreWhitespace: boolean; contextLines: number };
 	reset_to_commit: { path: string; oid: CommitId; mode: ResetMode };
 	resolve_commit_hashes: { path: string; hashes: ReadonlyArray<string> };
 	resolve_ref: { path: string; refName: string };
-	resolve_thread_refs: { path: string; reviewId?: string | null };
-	resolve_threads: { path: string; reviewId?: string | null };
+	resolve_thread_refs: { path: string; reviewId?: ReviewId | null };
+	resolve_threads: { path: string; reviewId?: ReviewId | null };
 	restore_branch: { path: string; deletion: number; seenHeadOid?: CommitId | null };
 	revert_abort: { path: string };
 	revert_commit_begin: { path: string; oid: CommitId };
@@ -196,10 +196,10 @@ export interface CommandArguments {
 	save_merge_result: { path: string; filePath: string; content: string; expectedRevision: string };
 	search_commits: { path: string; query: string; revision: number };
 	seed_review_range: { path: string; baseOid: CommitId; tipOid: CommitId };
-	send_review: { path: string; reviewId: string };
-	set_active_review: { path: string; reviewId: string };
+	send_review: { path: string; reviewId: ReviewId };
+	set_active_review: { path: string; reviewId: ReviewId };
 	set_ref_visibility: { path: string; visibility: RefVisibility; loaded: number };
-	set_thread_state: { path: string; id: string; next: ThreadState };
+	set_thread_state: { path: string; id: ThreadId; next: ThreadState };
 	set_traffic_light_zoom: { zoom: number };
 	stage_all: { path: string };
 	stage_file: { path: string; filePath: GitPath };
@@ -211,7 +211,7 @@ export interface CommandArguments {
 	stash_drop: { path: string; oid: CommitId };
 	stash_pop: { path: string; oid: CommitId };
 	stash_save: { path: string; message: string };
-	unarchive_review: { path: string; reviewId: string };
+	unarchive_review: { path: string; reviewId: ReviewId };
 	undo_commit: { path: string; expectedHeadOid: CommitId };
 	unstage_all: { path: string };
 	unstage_file: { path: string; filePath: GitPath };

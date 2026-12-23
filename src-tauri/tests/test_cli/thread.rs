@@ -14,7 +14,7 @@ fn cli_thread_prints_the_chain_from_one_thread() {
     let (_, published) = seed_reviews(&ctx);
     let anchored = seed_anchored_thread(&ctx, &published);
 
-    let out = review_cli(&ctx, &["thread", &anchored]);
+    let out = review_cli(&ctx, &["thread", anchored.as_str()]);
 
     assert_eq!(
         out.status.code(),
@@ -48,8 +48,8 @@ fn cli_thread_markdown_matches_the_documents_section() {
     let (_, published) = seed_reviews(&ctx);
     let anchored = seed_anchored_thread(&ctx, &published);
 
-    let one = review_cli(&ctx, &["thread", &anchored]);
-    let doc = review_cli(&ctx, &["show", &published]);
+    let one = review_cli(&ctx, &["thread", anchored.as_str()]);
+    let doc = review_cli(&ctx, &["show", published.as_str()]);
 
     assert_eq!(
         one.status.code(),
@@ -84,7 +84,7 @@ fn cli_thread_answers_a_unsent_thread_exactly_as_missing() {
         600,
     );
 
-    let of_unsent = review_cli(&ctx, &["thread", &unsent_thread]);
+    let of_unsent = review_cli(&ctx, &["thread", unsent_thread.as_str()]);
     let of_missing = review_cli(&ctx, &["thread", "ZZZZZZZZ"]);
 
     assert_eq!(
@@ -95,7 +95,7 @@ fn cli_thread_answers_a_unsent_thread_exactly_as_missing() {
     );
     assert_eq!(of_unsent.status.code(), of_missing.status.code());
     assert_eq!(
-        String::from_utf8_lossy(&of_unsent.stderr).replace(&unsent_thread, "ZZZZZZZZ"),
+        String::from_utf8_lossy(&of_unsent.stderr).replace(unsent_thread.as_str(), "ZZZZZZZZ"),
         String::from_utf8_lossy(&of_missing.stderr),
         "an unpublished review's thread must not leak through the thread verb",
     );
@@ -117,7 +117,7 @@ mod cli_thread_prints_the_comment_of {
         let text = comment.text.clone();
         let thread = add_comment(&ctx, &published, comment, 960);
 
-        let out = review_cli(&ctx, &["thread", &thread]);
+        let out = review_cli(&ctx, &["thread", thread.as_str()]);
 
         let stdout = String::from_utf8_lossy(&out.stdout);
         let section = section_of(&stdout);

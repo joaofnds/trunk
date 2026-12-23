@@ -1,5 +1,6 @@
 //! Reading what decides a thread's staleness, and writing the verdict back.
 
+use super::super::ids::ThreadId;
 use super::generation::Looked;
 use crate::reviewdb::anchor;
 use crate::reviewdb::minted::{Provenance, Records};
@@ -12,7 +13,7 @@ use trunk_git::error::TrunkError;
 
 /// A thread's staleness inputs.
 pub(super) struct Marked {
-    pub(super) id: String,
+    pub(super) id: ThreadId,
     pub(super) target: Target,
     pub(super) provenance: Provenance,
     pub(super) was_stale: bool,
@@ -26,7 +27,7 @@ pub(super) struct Marked {
 /// the write optimistic: a newer concurrent decision wins instead of being
 /// silently replaced.
 pub(super) struct Change {
-    pub(super) id: String,
+    pub(super) id: ThreadId,
     pub(super) is_stale: bool,
     pub(super) resolved_start_line: Option<u32>,
     pub(super) was_stale: bool,

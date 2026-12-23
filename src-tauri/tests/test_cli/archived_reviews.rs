@@ -2,9 +2,10 @@ use crate::common::context::TestContext;
 use crate::fixtures::binary::review_cli;
 use crate::fixtures::comments::{add_comment, comment};
 use crate::fixtures::store::{archive, published_thread_id, repo_with_one_file, seed_reviews};
+use trunk_review::reviewdb::ids::ReviewId;
 
 /// Send a thread into `review`, which hands it to the agent.
-fn send_thread(ctx: &TestContext, review: &str) {
+fn send_thread(ctx: &TestContext, review: &ReviewId) {
     add_comment(ctx, review, comment("sent"), 400);
 }
 
@@ -17,7 +18,7 @@ fn refuses_to_write_to_an_archived_reviews_thread(verb: &[&str]) {
         unreachable!("each case names its verb")
     };
 
-    let refused = review_cli(&ctx, &[&[*verb, &thread_id], rest].concat());
+    let refused = review_cli(&ctx, &[&[*verb, thread_id.as_str()], rest].concat());
 
     assert_ne!(refused.status.code(), Some(0));
     assert!(
@@ -40,7 +41,7 @@ fn cli_list_leaves_out_an_archived_review() {
     assert_eq!(out.status.code(), Some(0));
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(
-        stdout.contains(&other) && !stdout.contains(&published),
+        stdout.contains(other.as_str()) && !stdout.contains(published.as_str()),
         "only the archived review is put away from the agent, got {stdout:?}",
     );
 }
@@ -51,13 +52,13 @@ fn cli_answers_an_archived_review_exactly_as_missing() {
     let (_, published) = seed_reviews(&ctx);
     archive(&ctx, &published);
 
-    let of_archived = review_cli(&ctx, &["show", &published]);
+    let of_archived = review_cli(&ctx, &["show", published.as_str()]);
     let of_missing = review_cli(&ctx, &["show", "ZZZZZZZZ"]);
 
     assert_ne!(of_archived.status.code(), Some(0));
     assert_eq!(of_archived.status.code(), of_missing.status.code());
     assert_eq!(
-        String::from_utf8_lossy(&of_archived.stderr).replace(&published, "ZZZZZZZZ"),
+        String::from_utf8_lossy(&of_archived.stderr).replace(published.as_str(), "ZZZZZZZZ"),
         String::from_utf8_lossy(&of_missing.stderr),
     );
 }
@@ -69,13 +70,13 @@ fn cli_answers_an_archived_reviews_thread_exactly_as_missing() {
     let thread_id = published_thread_id(&ctx, &published);
     archive(&ctx, &published);
 
-    let of_archived = review_cli(&ctx, &["thread", &thread_id]);
+    let of_archived = review_cli(&ctx, &["thread", thread_id.as_str()]);
     let of_missing = review_cli(&ctx, &["thread", "ZZZZZZZZ"]);
 
     assert_ne!(of_archived.status.code(), Some(0));
     assert_eq!(of_archived.status.code(), of_missing.status.code());
     assert_eq!(
-        String::from_utf8_lossy(&of_archived.stderr).replace(&thread_id, "ZZZZZZZZ"),
+        String::from_utf8_lossy(&of_archived.stderr).replace(thread_id.as_str(), "ZZZZZZZZ"),
         String::from_utf8_lossy(&of_missing.stderr),
     );
 }

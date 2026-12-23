@@ -4,6 +4,7 @@ use crate::cli::review::json::PinJson;
 use serde::Serialize;
 use trunk_review::anchor::Anchor;
 use trunk_review::channel::Channel;
+use trunk_review::reviewdb::ids::{ReplyId, ReviewId, ThreadId};
 use trunk_review::reviewdb::reviews::ReviewState;
 use trunk_review::thread_state::ThreadState;
 
@@ -14,28 +15,28 @@ use trunk_review::thread_state::ThreadState;
 #[serde(tag = "event", rename_all = "snake_case")]
 pub(super) enum WatchChange {
     ReviewAdded {
-        review: String,
+        review: ReviewId,
         title: String,
         state: ReviewState,
     },
     ReviewRetitled {
-        review: String,
+        review: ReviewId,
         title: String,
     },
     ReviewStateChanged {
-        review: String,
+        review: ReviewId,
         from: ReviewState,
         to: ReviewState,
     },
     ReviewDeleted {
-        review: String,
+        review: ReviewId,
     },
     ReviewArchived {
-        review: String,
+        review: ReviewId,
     },
     ThreadAdded {
-        review: String,
-        thread: String,
+        review: ReviewId,
+        thread: ThreadId,
         state: ThreadState,
         text: String,
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -48,26 +49,26 @@ pub(super) enum WatchChange {
         whole_file: bool,
     },
     ThreadEdited {
-        review: String,
-        thread: String,
+        review: ReviewId,
+        thread: ThreadId,
         text: String,
     },
     ThreadStateChanged {
-        review: String,
-        thread: String,
+        review: ReviewId,
+        thread: ThreadId,
         from: ThreadState,
         to: ThreadState,
     },
     ThreadStaleChanged {
-        review: String,
-        thread: String,
+        review: ReviewId,
+        thread: ThreadId,
         stale: bool,
     },
     /// The thread's commit was rewritten and the thread moved to the copy,
     /// at the lines its code now sits on when it has lines.
     ThreadFollowed {
-        review: String,
-        thread: String,
+        review: ReviewId,
+        thread: ThreadId,
         from: String,
         to: String,
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -76,31 +77,31 @@ pub(super) enum WatchChange {
         end_line: Option<u32>,
     },
     ThreadDeleted {
-        review: String,
-        thread: String,
+        review: ReviewId,
+        thread: ThreadId,
     },
     ReplyAdded {
-        review: String,
-        thread: String,
-        reply: String,
+        review: ReviewId,
+        thread: ThreadId,
+        reply: ReplyId,
         channel: Channel,
         text: String,
     },
     ReplyEdited {
-        review: String,
-        thread: String,
-        reply: String,
+        review: ReviewId,
+        thread: ThreadId,
+        reply: ReplyId,
         text: String,
     },
     ReplyDeleted {
-        review: String,
-        thread: String,
-        reply: String,
+        review: ReviewId,
+        thread: ThreadId,
+        reply: ReplyId,
     },
 }
 
 impl WatchChange {
-    pub(super) fn review(&self) -> &str {
+    pub(super) const fn review(&self) -> &ReviewId {
         match self {
             Self::ReviewAdded { review, .. }
             | Self::ReviewRetitled { review, .. }

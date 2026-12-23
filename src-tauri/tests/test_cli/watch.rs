@@ -1,5 +1,6 @@
 use std::time::Duration;
 use trunk_review::delivery::Delivery;
+use trunk_review::reviewdb::ids::ReplyId;
 use trunk_review::reviewdb::threads::{self, NewThread};
 use trunk_review::reviewdb::{self, reviews};
 
@@ -16,7 +17,7 @@ fn watch_emits_the_review_id_when_a_published_review_changes() {
     let thread_id = published_thread_id(&ctx, &published);
     let watch = WatchChild::spawn(&ctx);
 
-    let reply = review_cli(&ctx, &["reply", &thread_id, "waking the watcher"]);
+    let reply = review_cli(&ctx, &["reply", thread_id.as_str(), "waking the watcher"]);
     assert_eq!(reply.status.code(), Some(0));
 
     assert_eq!(
@@ -62,11 +63,12 @@ fn watch_stays_silent_for_unsent_changes_and_drafts() {
     // could print lands before the first reply's line, or in the same diff and
     // so before the second's.
     let printed = ["now a real one", "and another"].map(|text| {
-        let reply = review_cli(&ctx, &["reply", &thread_id, text]);
+        let reply = review_cli(&ctx, &["reply", thread_id.as_str(), text]);
         assert!(reply.status.success());
         watch.next_line(Duration::from_secs(10))
     });
-    assert_eq!(printed, [Some(published.clone()), Some(published)]);
+    let told = Some(published.to_string());
+    assert_eq!(printed, [told.clone(), told]);
 }
 
 /// Unread is the app's own bookkeeping, so marking a reply seen rings the
@@ -78,9 +80,9 @@ fn watch_stays_silent_when_the_app_marks_a_reply_seen() {
     let (_, published) = seed_reviews(&ctx);
     let thread_id = published_thread_id(&ctx, &published);
     let watch = WatchChild::spawn_json(&ctx);
-    review_cli(&ctx, &["reply", &thread_id, "an answer"]);
+    review_cli(&ctx, &["reply", thread_id.as_str(), "an answer"]);
     let answered = watch.next_event();
-    let answer_id = answered["reply"].as_str().unwrap().to_string();
+    let answer_id = ReplyId::from(answered["reply"].as_str().unwrap());
 
     let marked = reviewdb::open(ctx.data_dir())
         .unwrap()
@@ -94,7 +96,7 @@ fn watch_stays_silent_when_the_app_marks_a_reply_seen() {
     // Two barriers, as for held edits: a line the mark printed lands before
     // the first barrier's line, or in the same diff and so before the second's.
     let printed = ["the barrier", "and another"].map(|barrier| {
-        review_cli(&ctx, &["reply", &thread_id, barrier]);
+        review_cli(&ctx, &["reply", thread_id.as_str(), barrier]);
         let next = watch.next_event();
         serde_json::json!([next["event"], next["text"]])
     });
@@ -154,7 +156,7 @@ mod watch_json_streams_the_full_data_of {
         let thread_id = published_thread_id(&ctx, &published);
         let watch = WatchChild::spawn_json(&ctx);
 
-        review_cli(&ctx, &["reply", &thread_id, "here is what I did"]);
+        review_cli(&ctx, &["reply", thread_id.as_str(), "here is what I did"]);
 
         let event = watch.next_event();
         assert_eq!(event["event"], "reply_added");
@@ -171,7 +173,7 @@ mod watch_json_streams_the_full_data_of {
         let thread_id = published_thread_id(&ctx, &published);
         let watch = WatchChild::spawn_json(&ctx);
 
-        review_cli(&ctx, &["address", &thread_id]);
+        review_cli(&ctx, &["address", thread_id.as_str()]);
 
         let event = watch.next_event();
         assert_eq!(event["event"], "thread_state_changed");

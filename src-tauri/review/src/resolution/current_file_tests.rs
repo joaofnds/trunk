@@ -11,7 +11,7 @@ fn a_repo_holding(path: &str, contents: &str) -> (TempDir, git2::Repository) {
     (dir, repo)
 }
 
-fn a_thread_on(file_path: &str, block: &str, scope: Scope) -> (String, Target) {
+fn a_thread_on(file_path: &str, block: &str, scope: Scope) -> (ThreadId, Target) {
     let pin = ContentPin {
         file_path: file_path.to_string(),
         block: block.to_string(),
@@ -20,14 +20,14 @@ fn a_thread_on(file_path: &str, block: &str, scope: Scope) -> (String, Target) {
         end_line: 1,
     };
 
-    ("t1".to_string(), Target::CurrentFile { pin, scope })
+    (ThreadId::from("t1"), Target::CurrentFile { pin, scope })
 }
 
-fn a_thread_pinned_to(file_path: &str, block: &str) -> (String, Target) {
+fn a_thread_pinned_to(file_path: &str, block: &str) -> (ThreadId, Target) {
     a_thread_on(file_path, block, Scope::Lines)
 }
 
-fn a_thread_about_the_whole_of(file_path: &str, contents: &str) -> (String, Target) {
+fn a_thread_about_the_whole_of(file_path: &str, contents: &str) -> (ThreadId, Target) {
     a_thread_on(file_path, contents, Scope::WholeFile)
 }
 

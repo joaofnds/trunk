@@ -1,4 +1,5 @@
 use trunk_review::delivery::Delivery;
+use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
 use trunk_review::reviewdb::{self, threads};
 use trunk_review::target::{Scope, Target};
 
@@ -9,7 +10,7 @@ use crate::fixtures::threads::seed_whole_file_thread;
 
 /// A whole-file thread on a commit, the shape Comment File makes outside the
 /// current-file view: located by its anchor, with no pin.
-fn seed_anchored_whole_file_thread(ctx: &TestContext, review: &str) -> String {
+fn seed_anchored_whole_file_thread(ctx: &TestContext, review: &ReviewId) -> ThreadId {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
 
     store
@@ -48,7 +49,7 @@ fn cli_threads_locates_a_whole_file_thread_by_its_file_alone() {
     let (_, published) = seed_reviews(&ctx);
     seed_whole_file_thread(&ctx, &published);
 
-    let out = review_cli(&ctx, &["threads", &published]);
+    let out = review_cli(&ctx, &["threads", published.as_str()]);
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(stdout.contains("a.txt (whole file)"), "{stdout}");
@@ -66,7 +67,7 @@ fn cli_threads_json_marks_a_whole_file_thread_and_leaves_out_the_file() {
     let (_, published) = seed_reviews(&ctx);
     let thread_id = seed_whole_file_thread(&ctx, &published);
 
-    let out = review_cli(&ctx, &["threads", &published, "--json"]);
+    let out = review_cli(&ctx, &["threads", published.as_str(), "--json"]);
 
     let line = String::from_utf8_lossy(&out.stdout)
         .lines()
@@ -99,7 +100,7 @@ fn cli_thread_on_a_whole_file_thread_names_the_file_and_prints_no_code() {
     let (_, published) = seed_reviews(&ctx);
     let thread_id = seed_whole_file_thread(&ctx, &published);
 
-    let out = review_cli(&ctx, &["thread", &thread_id]);
+    let out = review_cli(&ctx, &["thread", thread_id.as_str()]);
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(
@@ -120,7 +121,7 @@ fn cli_threads_locates_a_whole_file_thread_on_a_commit_by_its_file_alone() {
     let (_, published) = seed_reviews(&ctx);
     seed_anchored_whole_file_thread(&ctx, &published);
 
-    let out = review_cli(&ctx, &["threads", &published]);
+    let out = review_cli(&ctx, &["threads", published.as_str()]);
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(stdout.contains("a.txt (whole file)"), "{stdout}");
@@ -136,7 +137,7 @@ fn cli_thread_on_a_whole_file_thread_on_a_commit_names_the_file_and_prints_no_co
     let (_, published) = seed_reviews(&ctx);
     let thread_id = seed_anchored_whole_file_thread(&ctx, &published);
 
-    let out = review_cli(&ctx, &["thread", &thread_id]);
+    let out = review_cli(&ctx, &["thread", thread_id.as_str()]);
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(stdout.contains("a.txt (whole file, abc123d"), "{stdout}");

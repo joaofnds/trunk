@@ -18,6 +18,7 @@ use trunk_review::anchor::Anchor;
 use trunk_review::channel::Channel;
 use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb;
+use trunk_review::reviewdb::ids::{ReplyId, ReviewId, ThreadId};
 
 /// Drives review commands against a real `mock_app`, the only seam that reaches
 /// `add_thread`'s and `add_reply`'s emit: it lives in `RepoReviews::change`,
@@ -81,35 +82,35 @@ impl ReviewDriver<'_> {
         ))
     }
 
-    pub fn add_reply(&self, thread_id: &str, text: &str) -> Result<(), TrunkError> {
+    pub fn add_reply(&self, thread_id: &ThreadId, text: &str) -> Result<(), TrunkError> {
         tauri::async_runtime::block_on(add_reply(
             self.app
                 .state::<trunk_lib::activity::ActivityState>()
                 .acquire()
                 .unwrap(),
             self.ctx.path().to_string(),
-            thread_id.to_string(),
+            thread_id.clone(),
             text.to_string(),
             Delivery::Send,
             self.app.handle().clone(),
         ))
     }
 
-    pub fn delete_review(&self, review_id: &str) -> Result<(), TrunkError> {
+    pub fn delete_review(&self, review_id: &ReviewId) -> Result<(), TrunkError> {
         tauri::async_runtime::block_on(delete_review(
             self.app
                 .state::<trunk_lib::activity::ActivityState>()
                 .acquire()
                 .unwrap(),
             self.ctx.path().to_string(),
-            review_id.to_string(),
+            review_id.clone(),
             self.app.handle().clone(),
         ))
     }
 
     /// Writes an agent reply straight to the store, the way the CLI does from
     /// another process, so the app has emitted nothing for it.
-    pub fn agent_reply(&self, thread_id: &str, text: &str) -> String {
+    pub fn agent_reply(&self, thread_id: &ThreadId, text: &str) -> ReplyId {
         let canonical = self.ctx.repo_path().canonicalize().unwrap();
         let store = reviewdb::open(self.ctx.data_dir()).unwrap();
 
@@ -128,7 +129,7 @@ impl ReviewDriver<'_> {
             .unwrap()
     }
 
-    pub fn mark_replies_seen(&self, ids: &[String]) -> Result<usize, TrunkError> {
+    pub fn mark_replies_seen(&self, ids: &[ReplyId]) -> Result<usize, TrunkError> {
         tauri::async_runtime::block_on(mark_replies_seen(
             self.app
                 .state::<trunk_lib::activity::ActivityState>()

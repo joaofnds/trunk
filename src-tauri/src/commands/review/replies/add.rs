@@ -2,6 +2,7 @@ use tauri::{AppHandle, Runtime};
 use trunk_git::error::TrunkError;
 use trunk_review::channel::Channel;
 use trunk_review::delivery::Delivery;
+use trunk_review::reviewdb::ids::ThreadId;
 use trunk_review::reviewdb::{now_secs, replies};
 
 use crate::commands::review::repo_reviews::RepoReviews;
@@ -16,7 +17,7 @@ use crate::commands::review::repo_reviews::RepoReviews;
 pub async fn add_reply<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    thread_id: String,
+    thread_id: ThreadId,
     text: String,
     delivery: Delivery,
     app: AppHandle<R>,

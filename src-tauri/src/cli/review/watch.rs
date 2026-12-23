@@ -17,6 +17,8 @@ use std::io::Write;
 use std::path::Path;
 use trunk_git::error::{Code, TrunkError};
 use trunk_review::reviewdb::Store;
+#[cfg(unix)]
+use trunk_review::reviewdb::ids::ReviewId;
 
 /// Wait on the store's doorbell and report changes to the reviews visible to the agent.
 ///
@@ -67,10 +69,13 @@ fn report(changes: &[WatchChange], format: Format) -> Result<String, TrunkError>
     match format {
         Format::Json => changes.iter().map(super::json::line).collect(),
         Format::Text => {
-            let mut reviews: Vec<&str> = changes.iter().map(WatchChange::review).collect();
+            let mut reviews: Vec<&ReviewId> = changes.iter().map(WatchChange::review).collect();
             reviews.dedup();
 
-            Ok(reviews.into_iter().flat_map(|id| [id, "\n"]).collect())
+            Ok(reviews
+                .into_iter()
+                .flat_map(|id| [id.as_str(), "\n"])
+                .collect())
         }
     }
 }

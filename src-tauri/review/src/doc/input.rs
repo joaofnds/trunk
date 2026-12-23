@@ -2,6 +2,7 @@
 
 use super::commit_labels::CommitLabels;
 use crate::channel::Channel;
+use crate::reviewdb::ids::{ReviewId, ThreadId};
 use crate::reviewdb::replies::Reply;
 use crate::reviewdb::threads::Thread;
 use crate::target::Target;
@@ -11,7 +12,7 @@ use std::path::PathBuf;
 /// What the renderer needs from one review. The window and the CLI both fill it without the
 /// renderer opening the repository.
 pub struct RenderInput {
-    pub review_id: String,
+    pub review_id: ReviewId,
     pub title: String,
     /// The binary the agent answers the review through, for a review it can reach. The CLI
     /// cannot serve an unsent or archived one.
@@ -26,7 +27,7 @@ pub struct RenderInput {
 
 /// One thread as the renderer wants it.
 pub struct DocThread {
-    pub id: String,
+    pub id: ThreadId,
     pub text: String,
     pub state: ThreadState,
     pub stale: bool,

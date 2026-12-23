@@ -5,6 +5,7 @@
 //! gc later collects keeps the label it was added under.
 //! A member a rebase or amend rewrites takes its copy's oid and subject.
 
+use super::ids::ReviewId;
 use super::repo_key;
 use super::statements::Statements;
 use rusqlite::Connection;
@@ -29,7 +30,7 @@ pub struct ReviewCommit {
 /// Returns the `SQLite` error when the write fails.
 pub fn seed(
     conn: &Connection,
-    review_id: &str,
+    review_id: &ReviewId,
     members: &[ReviewCommit],
 ) -> Result<(), TrunkError> {
     let mut next = next_position(conn, review_id)?;
@@ -53,7 +54,12 @@ pub fn seed(
 /// # Errors
 ///
 /// Returns the `SQLite` error when the write fails.
-pub fn add(conn: &Connection, review_id: &str, oid: &str, subject: &str) -> Result<(), TrunkError> {
+pub fn add(
+    conn: &Connection,
+    review_id: &ReviewId,
+    oid: &str,
+    subject: &str,
+) -> Result<(), TrunkError> {
     seed(
         conn,
         review_id,
@@ -69,7 +75,7 @@ pub fn add(conn: &Connection, review_id: &str, oid: &str, subject: &str) -> Resu
 /// # Errors
 ///
 /// Returns the `SQLite` error when the write fails.
-pub fn remove(conn: &Connection, review_id: &str, oid: &str) -> Result<(), TrunkError> {
+pub fn remove(conn: &Connection, review_id: &ReviewId, oid: &str) -> Result<(), TrunkError> {
     conn.run(
         "DELETE FROM review_commits WHERE review_id = ?1 AND oid = ?2",
         rusqlite::params![review_id, oid],
@@ -83,7 +89,7 @@ pub fn remove(conn: &Connection, review_id: &str, oid: &str) -> Result<(), Trunk
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
-pub fn list(conn: &Connection, review_id: &str) -> Result<Vec<ReviewCommit>, TrunkError> {
+pub fn list(conn: &Connection, review_id: &ReviewId) -> Result<Vec<ReviewCommit>, TrunkError> {
     conn.all(
         "SELECT oid, subject FROM review_commits WHERE review_id = ?1 ORDER BY position",
         [review_id],
@@ -102,7 +108,7 @@ pub fn list(conn: &Connection, review_id: &str) -> Result<Vec<ReviewCommit>, Tru
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
-pub fn threaded(conn: &Connection, review_id: &str) -> Result<Vec<String>, TrunkError> {
+pub fn threaded(conn: &Connection, review_id: &ReviewId) -> Result<Vec<String>, TrunkError> {
     conn.all(
         "SELECT commit_oid FROM threads
              WHERE review_id = ?1 AND commit_oid IS NOT NULL
@@ -113,7 +119,7 @@ pub fn threaded(conn: &Connection, review_id: &str) -> Result<Vec<String>, Trunk
     )
 }
 
-fn next_position(conn: &Connection, review_id: &str) -> Result<i64, TrunkError> {
+fn next_position(conn: &Connection, review_id: &ReviewId) -> Result<i64, TrunkError> {
     conn.one(
         "SELECT COALESCE(MAX(position), -1) + 1 FROM review_commits WHERE review_id = ?1",
         [review_id],

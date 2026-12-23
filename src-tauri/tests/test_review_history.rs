@@ -9,6 +9,7 @@ use trunk_lib::commands::review::rendered_threads;
 use trunk_review::anchor::{Anchor, Side, Source};
 use trunk_review::channel::Channel;
 use trunk_review::delivery::Delivery;
+use trunk_review::reviewdb::ids::ThreadId;
 use trunk_review::reviewdb::threads::NewThread;
 use trunk_review::reviewdb::{self, Store, history::StateChange};
 use trunk_review::submission::submit;
@@ -34,15 +35,15 @@ fn submission() -> NewThread {
     }
 }
 
-fn history(store: &Store, thread: &str) -> Vec<StateChange> {
+fn history(store: &Store, thread: &ThreadId) -> Vec<StateChange> {
     store
-        .read(|c| reviewdb::history::list_for_threads(c, &[thread.to_string()]))
+        .read(|c| reviewdb::history::list_for_threads(c, std::slice::from_ref(thread)))
         .unwrap()
         .remove(thread)
         .unwrap_or_default()
 }
 
-fn setup() -> (TestContext, Store, std::path::PathBuf, String) {
+fn setup() -> (TestContext, Store, std::path::PathBuf, ThreadId) {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
