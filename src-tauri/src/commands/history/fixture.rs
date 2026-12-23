@@ -1,12 +1,13 @@
 //! A repository's published history, built without a repository.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::ops::Range;
 use std::sync::{Arc, Mutex};
 
 use tauri::{App, Manager};
 use trunk_git::commit_id::CommitId;
 use trunk_git::graph_input::{CommitFacts, GraphSnapshot, GraphSource, RefVisibility};
+use trunk_git::oid_map::{OidMap, OidSet};
 use trunk_git::placement::PlacementInput;
 use trunk_git::types::{RefLabel, RefType};
 
@@ -27,13 +28,13 @@ pub(super) fn source() -> GraphSource {
     GraphSource {
         placement: PlacementInput {
             oids: vec![oid],
-            parents: HashMap::from([(oid, vec![])]),
-            stashes: HashSet::new(),
+            parents: OidMap::from_iter([(oid, vec![])]),
+            stashes: OidSet::default(),
             head_tip: Some(oid),
             tracked_upstream: None,
             worktree_dirty: false,
         },
-        commits: HashMap::from([(
+        commits: OidMap::from_iter([(
             oid,
             Arc::new(CommitFacts {
                 summary: "one".into(),
@@ -43,7 +44,7 @@ pub(super) fn source() -> GraphSource {
                 author_timestamp: 1000,
             }),
         )]),
-        refs: HashMap::from([(
+        refs: OidMap::from_iter([(
             oid,
             vec![RefLabel {
                 name: "refs/heads/main".into(),

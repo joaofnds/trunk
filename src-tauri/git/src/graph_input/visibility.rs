@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use git2::Oid;
@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::GraphSource;
+use crate::oid_map::{OidMap, OidSet};
 use crate::placement::PlacementInput;
 use crate::types::RefLabel;
 
@@ -93,11 +94,8 @@ pub fn apply_visibility(source: &GraphSource, visibility: &RefVisibility) -> Gra
 }
 
 /// The labels `visibility` leaves, less every commit it leaves none on.
-fn visible_refs(
-    refs: &HashMap<Oid, Vec<RefLabel>>,
-    visibility: &RefVisibility,
-) -> HashMap<Oid, Vec<RefLabel>> {
-    let mut visible = HashMap::new();
+fn visible_refs(refs: &OidMap<Vec<RefLabel>>, visibility: &RefVisibility) -> OidMap<Vec<RefLabel>> {
+    let mut visible = OidMap::default();
     for (&oid, labels) in refs {
         let kept: Vec<RefLabel> = labels
             .iter()
@@ -115,7 +113,7 @@ fn visible_refs(
 /// `placement` with the rows in `reachable` alone. It keeps every parent list the capture
 /// carried, the chains above `head_tip` and `tracked_upstream` past the walk's own edge
 /// included, because `head_lane_extension` follows the upstream chain beyond the rows.
-fn narrowed_to(placement: &PlacementInput, reachable: &HashSet<Oid>) -> PlacementInput {
+fn narrowed_to(placement: &PlacementInput, reachable: &OidSet) -> PlacementInput {
     let kept = |oid: &&Oid| reachable.contains(*oid);
 
     PlacementInput {
@@ -134,8 +132,8 @@ fn narrowed_to(placement: &PlacementInput, reachable: &HashSet<Oid>) -> Placemen
 /// first-parent chains above `head_tip` and `tracked_upstream` past the walk, and every
 /// other list stops at whatever the walk reached. Descending into one and keeping it is what
 /// preserves those chains for the head lane's extension.
-fn reachable_from(placement: &PlacementInput, roots: &[Oid]) -> HashSet<Oid> {
-    let mut seen: HashSet<Oid> = HashSet::new();
+fn reachable_from(placement: &PlacementInput, roots: &[Oid]) -> OidSet {
+    let mut seen = OidSet::default();
     let mut stack: Vec<Oid> = Vec::new();
 
     for &root in roots {

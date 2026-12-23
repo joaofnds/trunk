@@ -1,6 +1,6 @@
-use std::collections::HashSet;
-
 use git2::{Oid, Repository};
+
+use crate::oid_map::OidSet;
 
 /// The stashes a capture found.
 pub(super) struct Stashes {
@@ -13,7 +13,7 @@ pub(super) struct Stashes {
     /// The walkable stashes' parents past the first, which are the index tree, and the
     /// untracked tree when it was stashed with `INCLUDE_UNTRACKED`. The walk reaches them
     /// through the stash, and they are no rows of their own.
-    pub(super) internals: HashSet<Oid>,
+    pub(super) internals: OidSet,
 }
 
 impl Stashes {
@@ -27,7 +27,7 @@ impl Stashes {
         });
 
         let mut walkable = Vec::new();
-        let mut internals = HashSet::new();
+        let mut internals = OidSet::default();
         for &stash in &all {
             let Ok(commit) = objects.find_commit(stash) else {
                 continue;

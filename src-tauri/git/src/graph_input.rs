@@ -10,7 +10,6 @@ mod hydration;
 mod snapshot;
 mod visibility;
 
-use std::collections::HashMap;
 use std::sync::Arc;
 
 use git2::Oid;
@@ -21,6 +20,7 @@ pub use hydration::layout;
 pub use snapshot::GraphSnapshot;
 pub use visibility::{RefVisibility, apply_visibility};
 
+use crate::oid_map::OidMap;
 use crate::placement::PlacementInput;
 use crate::types::RefLabel;
 
@@ -42,7 +42,7 @@ pub struct CommitFacts {
 #[derive(Debug, Clone, Default)]
 pub struct GraphSource {
     pub placement: PlacementInput,
-    pub commits: HashMap<Oid, Arc<CommitFacts>>,
-    pub refs: HashMap<Oid, Vec<RefLabel>>,
+    pub commits: OidMap<Arc<CommitFacts>>,
+    pub refs: OidMap<Vec<RefLabel>>,
     pub stash_order: Vec<Oid>,
 }

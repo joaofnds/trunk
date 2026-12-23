@@ -1,4 +1,3 @@
-use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use git2::Oid;
@@ -7,6 +6,7 @@ use super::grafts::Grafts;
 use crate::commit::{Signature, body, summary};
 use crate::error::TrunkError;
 use crate::graph_input::CommitFacts;
+use crate::oid_map::OidMap;
 
 /// What one open repository's captures have read, so each reads only what the last did not.
 ///
@@ -55,7 +55,7 @@ pub(super) struct Walk {
     pub(super) commits: WalkedCommits,
 }
 
-pub(super) type WalkedCommits = HashMap<Oid, Arc<WalkedCommit>>;
+pub(super) type WalkedCommits = OidMap<Arc<WalkedCommit>>;
 
 /// Everything a capture reads from one commit. A commit never changes, so what one
 /// capture read answers every later capture of the same repository, for as long as the

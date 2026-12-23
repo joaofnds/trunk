@@ -1,10 +1,11 @@
-use std::collections::{BTreeMap, HashSet};
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use git2::Oid;
 use serde::{Deserialize, Serialize};
 
 use super::{CommitFacts, GraphSource};
+use crate::oid_map::OidSet;
 use crate::placement::PlacementInput;
 use crate::types::RefLabel;
 
@@ -74,7 +75,7 @@ impl CapturedGraph {
                     .iter()
                     .map(|(oid, ps)| (parse_oid(oid), ps.iter().map(|p| parse_oid(p)).collect()))
                     .collect(),
-                stashes: stash_order.iter().copied().collect::<HashSet<Oid>>(),
+                stashes: stash_order.iter().copied().collect::<OidSet>(),
                 head_tip: self.head_tip.as_deref().map(parse_oid),
                 tracked_upstream: self.tracked_upstream.as_deref().map(parse_oid),
                 worktree_dirty: self.worktree_dirty,

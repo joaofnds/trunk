@@ -1,8 +1,7 @@
-use std::collections::HashMap;
-
 use git2::Oid;
 
 use crate::error::TrunkError;
+use crate::oid_map::OidMap;
 
 /// The commits reachable from `tips`, children before parents and newer before older
 /// among the rest, in exactly the order libgit2 1.9's `TOPOLOGICAL | TIME` revwalk gives.
@@ -30,7 +29,7 @@ pub(super) fn walk_order(
 #[derive(Default)]
 struct History {
     nodes: Vec<WalkNode>,
-    places: HashMap<Oid, usize>,
+    places: OidMap<usize>,
 }
 
 /// One commit as the walk sees it.

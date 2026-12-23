@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use git2::Oid;
@@ -6,6 +6,7 @@ use trunk_git::graph_input::{
     CapturedGraph, CommitFacts, GraphSnapshot, GraphSource, RefVisibility, apply_visibility, layout,
 };
 use trunk_git::layout_dump;
+use trunk_git::oid_map::{OidMap, OidSet};
 use trunk_git::placement::PlacementInput;
 use trunk_git::types::{RefLabel, RefType};
 
@@ -29,14 +30,14 @@ fn a_page_row_carries_the_captured_facts_and_refs() {
     let source = GraphSource {
         placement: PlacementInput {
             oids: vec![tip, root],
-            parents: HashMap::from([(tip, vec![root]), (root, vec![])]),
-            stashes: HashSet::new(),
+            parents: OidMap::from_iter([(tip, vec![root]), (root, vec![])]),
+            stashes: OidSet::default(),
             head_tip: Some(tip),
             tracked_upstream: None,
             worktree_dirty: false,
         },
-        commits: HashMap::from([(tip, facts("Add lib")), (root, facts("Init"))]),
-        refs: HashMap::from([(
+        commits: OidMap::from_iter([(tip, facts("Add lib")), (root, facts("Init"))]),
+        refs: OidMap::from_iter([(
             tip,
             vec![RefLabel {
                 name: "refs/heads/main".to_owned(),
@@ -66,14 +67,14 @@ fn a_stash_row_exposes_only_its_first_parent() {
     let source = GraphSource {
         placement: PlacementInput {
             oids: vec![stash, tip],
-            parents: HashMap::from([(stash, vec![tip, index, untracked]), (tip, vec![])]),
-            stashes: HashSet::from([stash]),
+            parents: OidMap::from_iter([(stash, vec![tip, index, untracked]), (tip, vec![])]),
+            stashes: OidSet::from_iter([stash]),
             head_tip: Some(tip),
             tracked_upstream: None,
             worktree_dirty: false,
         },
-        commits: HashMap::from([(stash, facts("WIP on main")), (tip, facts("Init"))]),
-        refs: HashMap::new(),
+        commits: OidMap::from_iter([(stash, facts("WIP on main")), (tip, facts("Init"))]),
+        refs: OidMap::default(),
         stash_order: vec![stash],
     };
 
@@ -90,18 +91,18 @@ fn a_page_renders_only_the_requested_rows() {
     let source = GraphSource {
         placement: PlacementInput {
             oids: vec![tip, mid, root],
-            parents: HashMap::from([(tip, vec![mid]), (mid, vec![root]), (root, vec![])]),
-            stashes: HashSet::new(),
+            parents: OidMap::from_iter([(tip, vec![mid]), (mid, vec![root]), (root, vec![])]),
+            stashes: OidSet::default(),
             head_tip: Some(tip),
             tracked_upstream: None,
             worktree_dirty: false,
         },
-        commits: HashMap::from([
+        commits: OidMap::from_iter([
             (tip, facts("Third")),
             (mid, facts("Second")),
             (root, facts("Init")),
         ]),
-        refs: HashMap::new(),
+        refs: OidMap::default(),
         stash_order: Vec::new(),
     };
 
@@ -119,18 +120,18 @@ fn source_using_every_captured_field() -> GraphSource {
     GraphSource {
         placement: PlacementInput {
             oids: vec![newer_stash, older_stash, tip, root],
-            parents: HashMap::from([
+            parents: OidMap::from_iter([
                 (newer_stash, vec![tip, oid(9)]),
                 (older_stash, vec![root]),
                 (tip, vec![root]),
                 (root, vec![]),
             ]),
-            stashes: HashSet::from([newer_stash, older_stash]),
+            stashes: OidSet::from_iter([newer_stash, older_stash]),
             head_tip: Some(tip),
             tracked_upstream: Some(root),
             worktree_dirty: true,
         },
-        commits: HashMap::from([
+        commits: OidMap::from_iter([
             (newer_stash, facts("WIP on main")),
             (older_stash, facts("WIP on topic")),
             (
@@ -142,7 +143,7 @@ fn source_using_every_captured_field() -> GraphSource {
             ),
             (root, facts("Init")),
         ]),
-        refs: HashMap::from([(
+        refs: OidMap::from_iter([(
             tip,
             vec![RefLabel {
                 name: "refs/heads/main".to_owned(),
@@ -215,18 +216,18 @@ fn every_row_of_a_lane_names_the_ref_that_claimed_it() {
     let source = GraphSource {
         placement: PlacementInput {
             oids: vec![tip, mid, root],
-            parents: HashMap::from([(tip, vec![mid]), (mid, vec![root]), (root, vec![])]),
-            stashes: HashSet::new(),
+            parents: OidMap::from_iter([(tip, vec![mid]), (mid, vec![root]), (root, vec![])]),
+            stashes: OidSet::default(),
             head_tip: Some(tip),
             tracked_upstream: None,
             worktree_dirty: false,
         },
-        commits: HashMap::from([
+        commits: OidMap::from_iter([
             (tip, facts("Tip")),
             (mid, facts("Mid")),
             (root, facts("Init")),
         ]),
-        refs: HashMap::from([(
+        refs: OidMap::from_iter([(
             tip,
             vec![ref_label("refs/heads/main", "main", RefType::LocalBranch)],
         )]),
@@ -251,18 +252,18 @@ fn a_tag_inside_a_branchs_lane_does_not_name_it() {
     let source = GraphSource {
         placement: PlacementInput {
             oids: vec![tip, tagged, root],
-            parents: HashMap::from([(tip, vec![tagged]), (tagged, vec![root]), (root, vec![])]),
-            stashes: HashSet::new(),
+            parents: OidMap::from_iter([(tip, vec![tagged]), (tagged, vec![root]), (root, vec![])]),
+            stashes: OidSet::default(),
             head_tip: Some(tip),
             tracked_upstream: None,
             worktree_dirty: false,
         },
-        commits: HashMap::from([
+        commits: OidMap::from_iter([
             (tip, facts("Tip")),
             (tagged, facts("Tagged")),
             (root, facts("Init")),
         ]),
-        refs: HashMap::from([
+        refs: OidMap::from_iter([
             (
                 tip,
                 vec![ref_label("refs/heads/main", "main", RefType::LocalBranch)],
@@ -293,18 +294,18 @@ fn a_lane_only_a_tag_holds_is_named_by_that_tag() {
     let source = GraphSource {
         placement: PlacementInput {
             oids: vec![head, tagged, root],
-            parents: HashMap::from([(head, vec![root]), (tagged, vec![root]), (root, vec![])]),
-            stashes: HashSet::new(),
+            parents: OidMap::from_iter([(head, vec![root]), (tagged, vec![root]), (root, vec![])]),
+            stashes: OidSet::default(),
             head_tip: Some(head),
             tracked_upstream: None,
             worktree_dirty: false,
         },
-        commits: HashMap::from([
+        commits: OidMap::from_iter([
             (head, facts("Head")),
             (tagged, facts("Tagged")),
             (root, facts("Init")),
         ]),
-        refs: HashMap::from([
+        refs: OidMap::from_iter([
             (
                 head,
                 vec![ref_label("refs/heads/main", "main", RefType::LocalBranch)],
@@ -336,18 +337,18 @@ fn a_lane_whose_claiming_ref_is_beyond_the_page_still_names_it() {
     let source = GraphSource {
         placement: PlacementInput {
             oids: vec![tip, mid, root],
-            parents: HashMap::from([(tip, vec![mid]), (mid, vec![root]), (root, vec![])]),
-            stashes: HashSet::new(),
+            parents: OidMap::from_iter([(tip, vec![mid]), (mid, vec![root]), (root, vec![])]),
+            stashes: OidSet::default(),
             head_tip: Some(tip),
             tracked_upstream: None,
             worktree_dirty: false,
         },
-        commits: HashMap::from([
+        commits: OidMap::from_iter([
             (tip, facts("Tip")),
             (mid, facts("Mid")),
             (root, facts("Init")),
         ]),
-        refs: HashMap::from([(
+        refs: OidMap::from_iter([(
             tip,
             vec![ref_label("refs/heads/main", "main", RefType::LocalBranch)],
         )]),
@@ -374,18 +375,18 @@ fn a_lane_ref_carries_the_lanes_own_colour() {
     let source = GraphSource {
         placement: PlacementInput {
             oids: vec![tip, mid, root],
-            parents: HashMap::from([(tip, vec![root]), (mid, vec![root]), (root, vec![])]),
-            stashes: HashSet::new(),
+            parents: OidMap::from_iter([(tip, vec![root]), (mid, vec![root]), (root, vec![])]),
+            stashes: OidSet::default(),
             head_tip: Some(root),
             tracked_upstream: None,
             worktree_dirty: false,
         },
-        commits: HashMap::from([
+        commits: OidMap::from_iter([
             (tip, facts("Tip")),
             (mid, facts("Mid")),
             (root, facts("Init")),
         ]),
-        refs: HashMap::from([(
+        refs: OidMap::from_iter([(
             tip,
             vec![RefLabel {
                 name: "refs/heads/topic".to_owned(),
@@ -421,24 +422,24 @@ fn a_merged_branch_with_no_ref_left_on_its_tip_draws_no_pill() {
     let source = GraphSource {
         placement: PlacementInput {
             oids: vec![merge, side, base, root],
-            parents: HashMap::from([
+            parents: OidMap::from_iter([
                 (merge, vec![base, side]),
                 (side, vec![root]),
                 (base, vec![root]),
                 (root, vec![]),
             ]),
-            stashes: HashSet::new(),
+            stashes: OidSet::default(),
             head_tip: Some(merge),
             tracked_upstream: None,
             worktree_dirty: false,
         },
-        commits: HashMap::from([
+        commits: OidMap::from_iter([
             (merge, facts("Merge")),
             (side, facts("Side")),
             (base, facts("Base")),
             (root, facts("Init")),
         ]),
-        refs: HashMap::from([(
+        refs: OidMap::from_iter([(
             merge,
             vec![ref_label("refs/heads/main", "main", RefType::LocalBranch)],
         )]),
@@ -460,14 +461,14 @@ fn a_lane_claim_carrying_several_refs_names_the_local_branch_over_the_tag() {
     let source = GraphSource {
         placement: PlacementInput {
             oids: vec![tip, root],
-            parents: HashMap::from([(tip, vec![root]), (root, vec![])]),
-            stashes: HashSet::new(),
+            parents: OidMap::from_iter([(tip, vec![root]), (root, vec![])]),
+            stashes: OidSet::default(),
             head_tip: Some(tip),
             tracked_upstream: None,
             worktree_dirty: false,
         },
-        commits: HashMap::from([(tip, facts("Tip")), (root, facts("Init"))]),
-        refs: HashMap::from([(
+        commits: OidMap::from_iter([(tip, facts("Tip")), (root, facts("Init"))]),
+        refs: OidMap::from_iter([(
             tip,
             vec![
                 ref_label("refs/tags/v1.0.0", "v1.0.0", RefType::Tag),
@@ -500,18 +501,18 @@ fn a_hidden_ref_drops_its_pill_and_the_commits_only_it_reaches() {
     let source = GraphSource {
         placement: PlacementInput {
             oids: vec![topic, tip, root],
-            parents: HashMap::from([(topic, vec![root]), (tip, vec![root]), (root, vec![])]),
-            stashes: HashSet::new(),
+            parents: OidMap::from_iter([(topic, vec![root]), (tip, vec![root]), (root, vec![])]),
+            stashes: OidSet::default(),
             head_tip: Some(tip),
             tracked_upstream: None,
             worktree_dirty: false,
         },
-        commits: HashMap::from([
+        commits: OidMap::from_iter([
             (topic, facts("Topic")),
             (tip, facts("Tip")),
             (root, facts("Init")),
         ]),
-        refs: HashMap::from([
+        refs: OidMap::from_iter([
             (
                 tip,
                 vec![RefLabel {
@@ -564,14 +565,14 @@ fn tip_with_local_and_remote_main() -> GraphSource {
     GraphSource {
         placement: PlacementInput {
             oids: vec![tip, root],
-            parents: HashMap::from([(tip, vec![root]), (root, vec![])]),
-            stashes: HashSet::new(),
+            parents: OidMap::from_iter([(tip, vec![root]), (root, vec![])]),
+            stashes: OidSet::default(),
             head_tip: None,
             tracked_upstream: None,
             worktree_dirty: false,
         },
-        commits: HashMap::from([(tip, facts("Tip")), (root, facts("Init"))]),
-        refs: HashMap::from([(
+        commits: OidMap::from_iter([(tip, facts("Tip")), (root, facts("Init"))]),
+        refs: OidMap::from_iter([(
             tip,
             vec![
                 ref_label("refs/heads/main", "main", RefType::LocalBranch),
@@ -642,14 +643,14 @@ fn heads_own_branch_survives_hiding_the_whole_local_section() {
     let source = GraphSource {
         placement: PlacementInput {
             oids: vec![tip, root],
-            parents: HashMap::from([(tip, vec![root]), (root, vec![])]),
-            stashes: HashSet::new(),
+            parents: OidMap::from_iter([(tip, vec![root]), (root, vec![])]),
+            stashes: OidSet::default(),
             head_tip: Some(tip),
             tracked_upstream: None,
             worktree_dirty: false,
         },
-        commits: HashMap::from([(tip, facts("Tip")), (root, facts("Init"))]),
-        refs: HashMap::from([(
+        commits: OidMap::from_iter([(tip, facts("Tip")), (root, facts("Init"))]),
+        refs: OidMap::from_iter([(
             tip,
             vec![
                 RefLabel {
@@ -690,22 +691,22 @@ fn hiding_a_remote_takes_only_its_own_branches() {
     let source = GraphSource {
         placement: PlacementInput {
             oids: vec![origin_topic, fork_topic, root],
-            parents: HashMap::from([
+            parents: OidMap::from_iter([
                 (origin_topic, vec![root]),
                 (fork_topic, vec![root]),
                 (root, vec![]),
             ]),
-            stashes: HashSet::new(),
+            stashes: OidSet::default(),
             head_tip: Some(root),
             tracked_upstream: None,
             worktree_dirty: false,
         },
-        commits: HashMap::from([
+        commits: OidMap::from_iter([
             (origin_topic, facts("Origin topic")),
             (fork_topic, facts("Fork topic")),
             (root, facts("Init")),
         ]),
-        refs: HashMap::from([
+        refs: OidMap::from_iter([
             (
                 origin_topic,
                 vec![ref_label(
@@ -747,14 +748,14 @@ fn a_hidden_stash_leaves_the_walk() {
     let source = GraphSource {
         placement: PlacementInput {
             oids: vec![stash, tip],
-            parents: HashMap::from([(stash, vec![tip]), (tip, vec![])]),
-            stashes: HashSet::from([stash]),
+            parents: OidMap::from_iter([(stash, vec![tip]), (tip, vec![])]),
+            stashes: OidSet::from_iter([stash]),
             head_tip: Some(tip),
             tracked_upstream: None,
             worktree_dirty: false,
         },
-        commits: HashMap::from([(stash, facts("WIP on main")), (tip, facts("Init"))]),
-        refs: HashMap::new(),
+        commits: OidMap::from_iter([(stash, facts("WIP on main")), (tip, facts("Init"))]),
+        refs: OidMap::default(),
         stash_order: vec![stash],
     };
 
@@ -890,18 +891,18 @@ fn tip_with_a_commit_above_it(worktree_dirty: bool) -> GraphSource {
     GraphSource {
         placement: PlacementInput {
             oids: vec![above, tip, root],
-            parents: HashMap::from([(above, vec![tip]), (tip, vec![root]), (root, vec![])]),
-            stashes: HashSet::new(),
+            parents: OidMap::from_iter([(above, vec![tip]), (tip, vec![root]), (root, vec![])]),
+            stashes: OidSet::default(),
             head_tip: Some(tip),
             tracked_upstream: None,
             worktree_dirty,
         },
-        commits: HashMap::from([
+        commits: OidMap::from_iter([
             (above, facts("Above")),
             (tip, facts("Tip")),
             (root, facts("Init")),
         ]),
-        refs: HashMap::new(),
+        refs: OidMap::default(),
         stash_order: Vec::new(),
     }
 }

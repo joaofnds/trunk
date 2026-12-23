@@ -1,16 +1,15 @@
 //! The line of history column 0 belongs to: HEAD's own ancestry and what continues it.
 
-use std::collections::{HashMap, HashSet};
-
 use git2::Oid;
 
 use super::PlacementInput;
+use crate::oid_map::{OidMap, OidSet};
 
 /// HEAD's own first-parent ancestry, newest first. The descent stops at a commit the map
 /// does not describe, keeping the oid it stopped on — a shallow boundary and a root both
 /// end the walk that way, and both belong to the chain.
-pub(super) fn head_chain(input: &PlacementInput) -> HashSet<Oid> {
-    let mut chain: HashSet<Oid> = HashSet::new();
+pub(super) fn head_chain(input: &PlacementInput) -> OidSet {
+    let mut chain = OidSet::default();
 
     let Some(head_tip) = input.head_tip else {
         return chain;
@@ -60,7 +59,7 @@ pub(super) fn head_lane_extension(input: &PlacementInput) -> (Vec<Oid>, bool) {
         return (path, true);
     }
 
-    let mut first_parent_children: HashMap<Oid, Vec<Oid>> = HashMap::new();
+    let mut first_parent_children: OidMap<Vec<Oid>> = OidMap::default();
     // A stash hangs off its parent by first parent too, and it is not a continuation of that
     // branch — it has its own placement rules and must never take the lane.
     for &oid in rows_above(input, head_tip)
@@ -102,11 +101,7 @@ fn rows_above(input: &PlacementInput, head_tip: Oid) -> &[Oid] {
 
 /// The first-parent commits between `from` and `target`, newest first, or `None` when
 /// `from` does not reach `target` by first parent at all.
-fn first_parent_path_to(
-    parents: &HashMap<Oid, Vec<Oid>>,
-    from: Oid,
-    target: Oid,
-) -> Option<Vec<Oid>> {
+fn first_parent_path_to(parents: &OidMap<Vec<Oid>>, from: Oid, target: Oid) -> Option<Vec<Oid>> {
     let mut path = Vec::new();
     let mut current = from;
     let mut steps = 0usize;

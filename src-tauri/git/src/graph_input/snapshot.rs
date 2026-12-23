@@ -1,4 +1,3 @@
-use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 
 use git2::Oid;
@@ -6,6 +5,7 @@ use serde::Serialize;
 
 use super::hydration::{commit_facts, hydrate, page_oids};
 use super::{CommitFacts, GraphSource, RefVisibility, apply_visibility};
+use crate::oid_map::OidMap;
 use crate::placement;
 use crate::types::{GraphResult, RefLabel};
 
@@ -19,7 +19,7 @@ pub struct GraphSnapshot {
     capture: Arc<GraphSource>,
     visible: Arc<GraphSource>,
     layouts: Arc<[OnceLock<placement::Layout>; 2]>,
-    positions: Arc<HashMap<Oid, usize>>,
+    positions: Arc<OidMap<usize>>,
     visibility: RefVisibility,
     worktree_dirty: bool,
 }
@@ -81,7 +81,7 @@ impl GraphSnapshot {
     /// Every captured commit's facts, hidden refs' commits included, for a reader
     /// that must tell a rewritten commit from a hidden one.
     #[must_use]
-    pub fn captured_commits(&self) -> &HashMap<Oid, Arc<CommitFacts>> {
+    pub fn captured_commits(&self) -> &OidMap<Arc<CommitFacts>> {
         &self.capture.commits
     }
 

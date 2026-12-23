@@ -175,18 +175,18 @@ MUTATIONS = [
      "    if !head.is_branch() {",
      "    if head.is_branch() {"),
     (41, G, "parent_map",
-     ") -> HashMap<git2::Oid, Vec<git2::Oid>> {",
-     ") -> HashMap<git2::Oid, Vec<git2::Oid>> {\n"
-     "    if true {\n        return HashMap::new();\n    }"),
+     ") -> OidMap<Vec<git2::Oid>> {",
+     ") -> OidMap<Vec<git2::Oid>> {\n"
+     "    if true {\n        return OidMap::default();\n    }"),
     (42, G, "parent_map",
-     ") -> HashMap<git2::Oid, Vec<git2::Oid>> {",
-     ") -> HashMap<git2::Oid, Vec<git2::Oid>> {\n"
-     "    if true {\n        return HashMap::from_iter([(Default::default(), vec![])]);\n    }"),
+     ") -> OidMap<Vec<git2::Oid>> {",
+     ") -> OidMap<Vec<git2::Oid>> {\n"
+     "    if true {\n        return OidMap::from_iter([(Default::default(), vec![])]);\n    }"),
     (43, G, "parent_map",
-     ") -> HashMap<git2::Oid, Vec<git2::Oid>> {",
-     ") -> HashMap<git2::Oid, Vec<git2::Oid>> {\n"
+     ") -> OidMap<Vec<git2::Oid>> {",
+     ") -> OidMap<Vec<git2::Oid>> {\n"
      "    if true {\n"
-     "        return HashMap::from_iter([(\n"
+     "        return OidMap::from_iter([(\n"
      "            Default::default(),\n"
      "            vec![Default::default()],\n"
      "        )]);\n    }"),

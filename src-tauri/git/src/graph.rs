@@ -5,7 +5,6 @@ mod grafts;
 mod stashes;
 mod walk_order;
 
-use std::collections::HashMap;
 use std::sync::Arc;
 
 pub use commit_memo::CommitMemo;
@@ -16,6 +15,7 @@ use walk_order::walk_order;
 
 use crate::error::TrunkError;
 use crate::graph_input::{CommitFacts, GraphSnapshot, GraphSource, RefVisibility};
+use crate::oid_map::OidMap;
 use crate::placement::PlacementInput;
 use crate::ref_map;
 use crate::status;
@@ -114,7 +114,7 @@ fn capture_with_worktree_reader(
     let tracked_upstream = tracked_upstream_oid(repo);
     let parents = parent_map(&objects, &members, [head_tip, tracked_upstream]);
 
-    let commits: HashMap<git2::Oid, Arc<CommitFacts>> = members
+    let commits: OidMap<Arc<CommitFacts>> = members
         .iter()
         .map(|(oid, commit)| (*oid, Arc::clone(&commit.facts)))
         .collect();
@@ -188,7 +188,7 @@ fn walk_reading(
     tips: &[git2::Oid],
     previous: Option<&Walk>,
 ) -> Result<(Vec<git2::Oid>, WalkedCommits), TrunkError> {
-    let mut walked = WalkedCommits::new();
+    let mut walked = WalkedCommits::default();
     let order = walk_order(tips, |oid| {
         let commit = match previous.and_then(|walk| walk.commits.get(&oid)) {
             Some(commit) => Arc::clone(commit),
@@ -218,8 +218,8 @@ fn parent_map(
     repo: &git2::Repository,
     walked: &[(git2::Oid, Arc<WalkedCommit>)],
     seeds: [Option<git2::Oid>; 2],
-) -> HashMap<git2::Oid, Vec<git2::Oid>> {
-    let mut parents: HashMap<git2::Oid, Vec<git2::Oid>> = walked
+) -> OidMap<Vec<git2::Oid>> {
+    let mut parents: OidMap<Vec<git2::Oid>> = walked
         .iter()
         .map(|(oid, commit)| (*oid, commit.parents.clone()))
         .collect();

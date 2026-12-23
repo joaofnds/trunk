@@ -1,6 +1,5 @@
-use std::collections::{HashMap, HashSet};
-
 use git2::Oid;
+use trunk_git::oid_map::{OidMap, OidSet};
 use trunk_git::placement::{Layout, PlacementInput, assign_lanes};
 
 fn oid(n: u8) -> Oid {
@@ -14,8 +13,8 @@ fn head_tip_with_one_commit_above() -> PlacementInput {
 
     PlacementInput {
         oids: vec![above, tip],
-        parents: HashMap::from([(above, vec![tip]), (tip, vec![])]),
-        stashes: HashSet::new(),
+        parents: OidMap::from_iter([(above, vec![tip]), (tip, vec![])]),
+        stashes: OidSet::default(),
         head_tip: Some(tip),
         tracked_upstream: None,
         worktree_dirty: false,
@@ -44,8 +43,8 @@ fn a_linear_history_stacks_in_the_head_lane() {
     let (tip, mid, root) = (oid(1), oid(2), oid(3));
     let input = PlacementInput {
         oids: vec![tip, mid, root],
-        parents: HashMap::from([(tip, vec![mid]), (mid, vec![root]), (root, vec![])]),
-        stashes: HashSet::new(),
+        parents: OidMap::from_iter([(tip, vec![mid]), (mid, vec![root]), (root, vec![])]),
+        stashes: OidSet::default(),
         head_tip: Some(tip),
         tracked_upstream: None,
         worktree_dirty: false,
@@ -70,8 +69,8 @@ fn the_head_chain_keeps_the_commit_whose_parents_are_unknown() {
     let (tip, boundary) = (oid(1), oid(2));
     let input = PlacementInput {
         oids: vec![tip],
-        parents: HashMap::from([(tip, vec![boundary])]),
-        stashes: HashSet::new(),
+        parents: OidMap::from_iter([(tip, vec![boundary])]),
+        stashes: OidSet::default(),
         head_tip: Some(tip),
         tracked_upstream: None,
         worktree_dirty: false,
@@ -79,7 +78,7 @@ fn the_head_chain_keeps_the_commit_whose_parents_are_unknown() {
 
     let layout = assign_lanes(&input);
 
-    assert_eq!(layout.head_chain, HashSet::from([tip, boundary]));
+    assert_eq!(layout.head_chain, OidSet::from_iter([tip, boundary]));
 }
 
 #[test]
@@ -87,8 +86,8 @@ fn the_head_chain_keeps_the_root_commit() {
     let (tip, root) = (oid(1), oid(2));
     let input = PlacementInput {
         oids: vec![tip, root],
-        parents: HashMap::from([(tip, vec![root]), (root, vec![])]),
-        stashes: HashSet::new(),
+        parents: OidMap::from_iter([(tip, vec![root]), (root, vec![])]),
+        stashes: OidSet::default(),
         head_tip: Some(tip),
         tracked_upstream: None,
         worktree_dirty: false,
@@ -96,7 +95,7 @@ fn the_head_chain_keeps_the_root_commit() {
 
     let layout = assign_lanes(&input);
 
-    assert_eq!(layout.head_chain, HashSet::from([tip, root]));
+    assert_eq!(layout.head_chain, OidSet::from_iter([tip, root]));
 }
 
 #[test]
@@ -128,8 +127,8 @@ fn a_stash_never_extends_the_head_lane() {
     let (stash, tip) = (oid(1), oid(2));
     let input = PlacementInput {
         oids: vec![stash, tip],
-        parents: HashMap::from([(stash, vec![tip]), (tip, vec![])]),
-        stashes: HashSet::from([stash]),
+        parents: OidMap::from_iter([(stash, vec![tip]), (tip, vec![])]),
+        stashes: OidSet::from_iter([stash]),
         head_tip: Some(tip),
         tracked_upstream: None,
         worktree_dirty: false,
@@ -147,8 +146,8 @@ fn a_commit_continuing_a_head_tip_that_is_no_row_extends_the_head_lane() {
     let (above, tip) = (oid(1), oid(2));
     let input = PlacementInput {
         oids: vec![above],
-        parents: HashMap::from([(above, vec![tip]), (tip, vec![])]),
-        stashes: HashSet::new(),
+        parents: OidMap::from_iter([(above, vec![tip]), (tip, vec![])]),
+        stashes: OidSet::default(),
         head_tip: Some(tip),
         tracked_upstream: None,
         worktree_dirty: false,
@@ -164,8 +163,8 @@ fn a_stash_on_the_tracked_upstream_path_blocks_the_head_lane_extension() {
     let (above, stash, tip) = (oid(1), oid(2), oid(3));
     let input = PlacementInput {
         oids: vec![above, stash, tip],
-        parents: HashMap::from([(above, vec![stash]), (stash, vec![tip]), (tip, vec![])]),
-        stashes: HashSet::from([stash]),
+        parents: OidMap::from_iter([(above, vec![stash]), (stash, vec![tip]), (tip, vec![])]),
+        stashes: OidSet::from_iter([stash]),
         head_tip: Some(tip),
         tracked_upstream: Some(above),
         worktree_dirty: false,
@@ -199,7 +198,7 @@ fn a_merge_secondary_parent_never_takes_the_head_lane() {
             head,
             root,
         ],
-        parents: HashMap::from([
+        parents: OidMap::from_iter([
             (above_merge, vec![merge]),
             (other_tip, vec![other_mid]),
             (merge, vec![first_parent, second_parent]),
@@ -209,7 +208,7 @@ fn a_merge_secondary_parent_never_takes_the_head_lane() {
             (head, vec![root]),
             (root, vec![]),
         ]),
-        stashes: HashSet::new(),
+        stashes: OidSet::default(),
         head_tip: Some(head),
         tracked_upstream: None,
         worktree_dirty: false,
@@ -241,7 +240,7 @@ fn a_parent_below_a_still_open_higher_lane_is_not_a_branch_tip() {
     );
     let input = PlacementInput {
         oids: vec![t1, t2, p1, p2, q1, q2, h, hr],
-        parents: HashMap::from([
+        parents: OidMap::from_iter([
             (t1, vec![p1]),
             (t2, vec![p2]),
             (p1, vec![q1]),
@@ -251,7 +250,7 @@ fn a_parent_below_a_still_open_higher_lane_is_not_a_branch_tip() {
             (h, vec![hr]),
             (hr, vec![]),
         ]),
-        stashes: HashSet::new(),
+        stashes: OidSet::default(),
         head_tip: Some(h),
         tracked_upstream: None,
         worktree_dirty: false,
@@ -275,14 +274,14 @@ fn an_inline_stash_keeps_a_live_lanes_pass_through_rail() {
     let (t1, stash, ht, p1, hr) = (oid(1), oid(2), oid(3), oid(4), oid(5));
     let input = PlacementInput {
         oids: vec![t1, stash, ht, p1, hr],
-        parents: HashMap::from([
+        parents: OidMap::from_iter([
             (t1, vec![p1]),
             (stash, vec![ht]),
             (ht, vec![hr]),
             (p1, vec![hr]),
             (hr, vec![]),
         ]),
-        stashes: HashSet::from([stash]),
+        stashes: OidSet::from_iter([stash]),
         head_tip: Some(ht),
         tracked_upstream: None,
         worktree_dirty: false,
@@ -301,13 +300,13 @@ fn a_stash_below_the_head_tip_branches_out_of_the_head_lane() {
     let (stash, tip, mid, root) = (oid(1), oid(2), oid(3), oid(4));
     let input = PlacementInput {
         oids: vec![stash, tip, mid, root],
-        parents: HashMap::from([
+        parents: OidMap::from_iter([
             (stash, vec![mid]),
             (tip, vec![mid]),
             (mid, vec![root]),
             (root, vec![]),
         ]),
-        stashes: HashSet::from([stash]),
+        stashes: OidSet::from_iter([stash]),
         head_tip: Some(tip),
         tracked_upstream: None,
         worktree_dirty: false,
@@ -323,7 +322,7 @@ fn a_stash_on_the_upstream_extension_tip_inlines_into_the_head_lane() {
     let (stash, up5, up4, up3, base2, base1) = (oid(1), oid(2), oid(3), oid(4), oid(5), oid(6));
     let input = PlacementInput {
         oids: vec![stash, up5, up4, up3, base2, base1],
-        parents: HashMap::from([
+        parents: OidMap::from_iter([
             (stash, vec![up5]),
             (up5, vec![up4]),
             (up4, vec![up3]),
@@ -331,7 +330,7 @@ fn a_stash_on_the_upstream_extension_tip_inlines_into_the_head_lane() {
             (base2, vec![base1]),
             (base1, vec![]),
         ]),
-        stashes: HashSet::from([stash]),
+        stashes: OidSet::from_iter([stash]),
         head_tip: Some(base2),
         tracked_upstream: Some(up5),
         worktree_dirty: false,
@@ -349,7 +348,7 @@ fn a_stash_on_the_tiebreak_extension_tip_inlines_into_the_head_lane() {
     let (stash, up5, up4, up3, base2, base1) = (oid(1), oid(2), oid(3), oid(4), oid(5), oid(6));
     let input = PlacementInput {
         oids: vec![stash, up5, up4, up3, base2, base1],
-        parents: HashMap::from([
+        parents: OidMap::from_iter([
             (stash, vec![up5]),
             (up5, vec![up4]),
             (up4, vec![up3]),
@@ -357,7 +356,7 @@ fn a_stash_on_the_tiebreak_extension_tip_inlines_into_the_head_lane() {
             (base2, vec![base1]),
             (base1, vec![]),
         ]),
-        stashes: HashSet::from([stash]),
+        stashes: OidSet::from_iter([stash]),
         head_tip: Some(base2),
         tracked_upstream: None,
         worktree_dirty: false,
@@ -374,7 +373,7 @@ fn a_stash_inside_the_head_lane_extension_branches_right() {
     let (stash, up5, up4, up3, base2, base1) = (oid(1), oid(2), oid(3), oid(4), oid(5), oid(6));
     let input = PlacementInput {
         oids: vec![stash, up5, up4, up3, base2, base1],
-        parents: HashMap::from([
+        parents: OidMap::from_iter([
             (stash, vec![up4]),
             (up5, vec![up4]),
             (up4, vec![up3]),
@@ -382,7 +381,7 @@ fn a_stash_inside_the_head_lane_extension_branches_right() {
             (base2, vec![base1]),
             (base1, vec![]),
         ]),
-        stashes: HashSet::from([stash]),
+        stashes: OidSet::from_iter([stash]),
         head_tip: Some(base2),
         tracked_upstream: Some(up5),
         worktree_dirty: false,
@@ -398,12 +397,12 @@ fn a_merge_edge_back_to_the_merges_own_column_stays_straight() {
     let (merge, first, second) = (oid(1), oid(2), oid(3));
     let input = PlacementInput {
         oids: vec![merge, first, second],
-        parents: HashMap::from([
+        parents: OidMap::from_iter([
             (merge, vec![first, second]),
             (first, vec![second]),
             (second, vec![]),
         ]),
-        stashes: HashSet::new(),
+        stashes: OidSet::default(),
         head_tip: Some(merge),
         tracked_upstream: None,
         worktree_dirty: false,
@@ -423,8 +422,8 @@ fn a_walk_member_the_parent_map_does_not_describe_is_fatal() {
     let tip = oid(1);
     let input = PlacementInput {
         oids: vec![tip],
-        parents: HashMap::new(),
-        stashes: HashSet::new(),
+        parents: OidMap::default(),
+        stashes: OidSet::default(),
         head_tip: Some(tip),
         tracked_upstream: None,
         worktree_dirty: false,
@@ -439,8 +438,8 @@ fn a_cycle_below_the_head_tip_is_fatal() {
     let (tip, ancestor) = (oid(1), oid(2));
     let input = PlacementInput {
         oids: vec![tip, ancestor],
-        parents: HashMap::from([(tip, vec![ancestor]), (ancestor, vec![tip])]),
-        stashes: HashSet::new(),
+        parents: OidMap::from_iter([(tip, vec![ancestor]), (ancestor, vec![tip])]),
+        stashes: OidSet::default(),
         head_tip: Some(tip),
         tracked_upstream: None,
         worktree_dirty: false,
@@ -455,12 +454,12 @@ fn a_cycle_above_the_tracked_upstream_is_fatal() {
     let (tip, upstream, ancestor) = (oid(1), oid(2), oid(3));
     let input = PlacementInput {
         oids: vec![tip],
-        parents: HashMap::from([
+        parents: OidMap::from_iter([
             (tip, vec![]),
             (upstream, vec![ancestor]),
             (ancestor, vec![upstream]),
         ]),
-        stashes: HashSet::new(),
+        stashes: OidSet::default(),
         head_tip: Some(tip),
         tracked_upstream: Some(upstream),
         worktree_dirty: false,
@@ -479,8 +478,8 @@ fn a_commit_names_the_tip_that_claimed_its_lane() {
     let (tip, mid, root) = (oid(1), oid(2), oid(3));
     let input = PlacementInput {
         oids: vec![tip, mid, root],
-        parents: HashMap::from([(tip, vec![mid]), (mid, vec![root]), (root, vec![])]),
-        stashes: HashSet::new(),
+        parents: OidMap::from_iter([(tip, vec![mid]), (mid, vec![root]), (root, vec![])]),
+        stashes: OidSet::default(),
         head_tip: Some(tip),
         tracked_upstream: None,
         worktree_dirty: false,
@@ -504,7 +503,7 @@ fn a_reused_column_names_the_tip_that_claimed_it_this_time() {
         (oid(1), oid(2), oid(3), oid(4), oid(5), oid(6), oid(7));
     let input = PlacementInput {
         oids: vec![main3, branch_b, main2, merge, branch_a, main1, root],
-        parents: HashMap::from([
+        parents: OidMap::from_iter([
             (main3, vec![main2]),
             (branch_b, vec![main2]),
             (main2, vec![merge]),
@@ -513,7 +512,7 @@ fn a_reused_column_names_the_tip_that_claimed_it_this_time() {
             (main1, vec![root]),
             (root, vec![]),
         ]),
-        stashes: HashSet::new(),
+        stashes: OidSet::default(),
         head_tip: Some(main3),
         tracked_upstream: None,
         worktree_dirty: false,
@@ -537,13 +536,13 @@ fn a_merged_branch_keeps_naming_itself_below_the_merge() {
     let (merge, side, base, root) = (oid(1), oid(2), oid(3), oid(4));
     let input = PlacementInput {
         oids: vec![merge, side, base, root],
-        parents: HashMap::from([
+        parents: OidMap::from_iter([
             (merge, vec![base, side]),
             (side, vec![root]),
             (base, vec![root]),
             (root, vec![]),
         ]),
-        stashes: HashSet::new(),
+        stashes: OidSet::default(),
         head_tip: Some(merge),
         tracked_upstream: None,
         worktree_dirty: false,
@@ -564,8 +563,8 @@ fn a_head_tip_behind_its_upstream_names_itself_not_the_upstream() {
     let (above, tip, root) = (oid(1), oid(2), oid(3));
     let input = PlacementInput {
         oids: vec![above, tip, root],
-        parents: HashMap::from([(above, vec![tip]), (tip, vec![root]), (root, vec![])]),
-        stashes: HashSet::new(),
+        parents: OidMap::from_iter([(above, vec![tip]), (tip, vec![root]), (root, vec![])]),
+        stashes: OidSet::default(),
         head_tip: Some(tip),
         tracked_upstream: Some(above),
         worktree_dirty: false,
@@ -585,8 +584,8 @@ fn a_stash_never_claims_the_lane_it_inlines_into() {
     let (stash, tip, root) = (oid(1), oid(2), oid(3));
     let input = PlacementInput {
         oids: vec![stash, tip, root],
-        parents: HashMap::from([(stash, vec![tip]), (tip, vec![root]), (root, vec![])]),
-        stashes: HashSet::from([stash]),
+        parents: OidMap::from_iter([(stash, vec![tip]), (tip, vec![root]), (root, vec![])]),
+        stashes: OidSet::from_iter([stash]),
         head_tip: Some(tip),
         tracked_upstream: None,
         worktree_dirty: false,
@@ -612,13 +611,13 @@ fn a_tip_taking_a_freed_column_claims_it_from_the_previous_holder() {
     let (head, orphan, delta, root) = (oid(1), oid(2), oid(3), oid(4));
     let input = PlacementInput {
         oids: vec![head, orphan, delta, root],
-        parents: HashMap::from([
+        parents: OidMap::from_iter([
             (head, vec![root]),
             (orphan, vec![]),
             (delta, vec![root]),
             (root, vec![]),
         ]),
-        stashes: HashSet::new(),
+        stashes: OidSet::default(),
         head_tip: Some(head),
         tracked_upstream: None,
         worktree_dirty: false,
@@ -648,14 +647,14 @@ fn a_stash_taking_a_freed_column_clears_the_previous_holders_claim() {
     let (head, orphan, stash, below_stash, root) = (oid(1), oid(2), oid(3), oid(4), oid(5));
     let input = PlacementInput {
         oids: vec![head, orphan, stash, below_stash, root],
-        parents: HashMap::from([
+        parents: OidMap::from_iter([
             (head, vec![root]),
             (orphan, vec![]),
             (stash, vec![below_stash]),
             (below_stash, vec![root]),
             (root, vec![]),
         ]),
-        stashes: HashSet::from([stash]),
+        stashes: OidSet::from_iter([stash]),
         head_tip: Some(head),
         tracked_upstream: None,
         worktree_dirty: false,

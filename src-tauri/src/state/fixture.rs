@@ -1,11 +1,11 @@
 //! Graphs and repositories the state's tests build their cases from.
 
-use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, mpsc};
 
 use trunk_git::error::TrunkError;
 use trunk_git::graph::CommitMemo;
 use trunk_git::graph_input::{CommitFacts, GraphSnapshot, GraphSource, RefVisibility};
+use trunk_git::oid_map::{OidMap, OidSet};
 use trunk_git::placement::PlacementInput;
 use trunk_git::types::{RefLabel, RefType};
 
@@ -62,17 +62,17 @@ pub(super) fn two_root_source_with_topic_tip() -> GraphSource {
     GraphSource {
         placement: PlacementInput {
             oids: vec![main_tip, topic_tip],
-            parents: HashMap::from([(main_tip, vec![]), (topic_tip, vec![])]),
-            stashes: HashSet::new(),
+            parents: OidMap::from_iter([(main_tip, vec![]), (topic_tip, vec![])]),
+            stashes: OidSet::default(),
             head_tip: Some(main_tip),
             tracked_upstream: None,
             worktree_dirty: false,
         },
-        commits: HashMap::from([
+        commits: OidMap::from_iter([
             (main_tip, facts("Main tip")),
             (topic_tip, facts("Topic tip")),
         ]),
-        refs: HashMap::from([
+        refs: OidMap::from_iter([
             (
                 main_tip,
                 vec![RefLabel {

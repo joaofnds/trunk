@@ -4,11 +4,11 @@
 //! set, and returns a column, a colour and edges per commit. `graph.rs` gathers those
 //! values from git2; a test can write them as a literal.
 
-use std::collections::HashMap;
-use std::collections::HashSet;
+use std::hash::BuildHasherDefault;
 
 use git2::Oid;
 
+use crate::oid_map::{OidMap, OidSet};
 use crate::types::{EdgeType, GraphEdge};
 
 mod head_lane;
@@ -27,8 +27,8 @@ use lanes::Lanes;
 #[derive(Debug, Clone, Default)]
 pub struct PlacementInput {
     pub oids: Vec<Oid>,
-    pub parents: HashMap<Oid, Vec<Oid>>,
-    pub stashes: HashSet<Oid>,
+    pub parents: OidMap<Vec<Oid>>,
+    pub stashes: OidSet,
     pub head_tip: Option<Oid>,
     pub tracked_upstream: Option<Oid>,
     pub worktree_dirty: bool,
@@ -53,8 +53,8 @@ pub struct Placement {
 
 #[derive(Debug, Clone)]
 pub struct Layout {
-    pub placements: HashMap<Oid, Placement>,
-    pub head_chain: HashSet<Oid>,
+    pub placements: OidMap<Placement>,
+    pub head_chain: OidSet,
     pub max_columns: usize,
 }
 
@@ -81,13 +81,13 @@ pub fn assign_lanes(input: &PlacementInput) -> Layout {
 
 struct LaneWalk<'a> {
     input: &'a PlacementInput,
-    head_chain: HashSet<Oid>,
+    head_chain: OidSet,
     /// The commits above HEAD's tip that share its lane, newest first.
     head_lane_ext: Vec<Oid>,
     lanes: Lanes,
     /// The column a child already reserved for each commit the walk has yet to reach.
-    pending_parents: HashMap<Oid, usize>,
-    placements: HashMap<Oid, Placement>,
+    pending_parents: OidMap<usize>,
+    placements: OidMap<Placement>,
 }
 
 impl<'a> LaneWalk<'a> {
@@ -96,7 +96,7 @@ impl<'a> LaneWalk<'a> {
         let (head_lane_ext, ext_is_upstream) = head_lane_extension(input);
 
         let mut lanes = Lanes::new();
-        let mut pending_parents = HashMap::new();
+        let mut pending_parents = OidMap::default();
         if !head_chain.is_empty() {
             lanes.reserve_head_lane();
             for &hc_oid in &head_chain {
@@ -118,7 +118,10 @@ impl<'a> LaneWalk<'a> {
             head_lane_ext,
             lanes,
             pending_parents,
-            placements: HashMap::with_capacity(input.oids.len()),
+            placements: OidMap::with_capacity_and_hasher(
+                input.oids.len(),
+                BuildHasherDefault::new(),
+            ),
         }
     }
 
@@ -311,7 +314,7 @@ const fn parent_edge_type(is_merge: bool, col: usize, parent_col: usize) -> Edge
 /// The parent list recorded for `oid`. An oid the walk lists with no entry here is a
 /// malformed input, not a repository state, so it fails loudly rather than laying out as a
 /// root.
-fn parent_list(parents: &HashMap<Oid, Vec<Oid>>, oid: Oid) -> &[Oid] {
+fn parent_list(parents: &OidMap<Vec<Oid>>, oid: Oid) -> &[Oid] {
     parents
         .get(&oid)
         .unwrap_or_else(|| panic!("placement: no parent list for {oid}"))

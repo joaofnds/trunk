@@ -1,9 +1,8 @@
-use std::collections::HashMap;
-
+use crate::oid_map::OidMap;
 use crate::types::{RefLabel, RefType};
 
-pub fn build_ref_map(repo: &mut git2::Repository) -> HashMap<git2::Oid, Vec<RefLabel>> {
-    let mut map: HashMap<git2::Oid, Vec<RefLabel>> = HashMap::new();
+pub fn build_ref_map(repo: &mut git2::Repository) -> OidMap<Vec<RefLabel>> {
+    let mut map: OidMap<Vec<RefLabel>> = OidMap::default();
 
     // Use the symbolic HEAD ref name (e.g. "refs/heads/main") to identify the
     // checked-out branch. OID comparison alone is wrong when multiple branches
