@@ -8,6 +8,8 @@ describe("initials", () => {
 		{ name: "alice", expected: "A" },
 		{ name: "a b c", expected: "AC" },
 		{ name: "dependabot[bot]", expected: "D" },
+		{ name: "🦀 Crab", expected: "🦀C" },
+		{ name: "𐐨da 𐐩ovelace", expected: "𐐀𐐁" },
 	])("derives $expected from $name", ({ name, expected }) => {
 		expect(initials(name)).toBe(expected);
 	});

@@ -3,6 +3,14 @@
 export function initials(name: string): string {
 	const words = name.trim().split(/\s+/).filter(Boolean);
 	if (words.length === 0) return "";
-	if (words.length === 1) return words[0][0].toUpperCase();
-	return (words[0][0] + words[words.length - 1][0]).toUpperCase();
+
+	const initialed =
+		words.length === 1 ? words : [words[0], words[words.length - 1]];
+
+	return initialed.map(firstCharacter).join("").toUpperCase();
+}
+
+/** An index would take half of an emoji or a letter stored as two code units. */
+function firstCharacter(word: string): string {
+	return [...word][0];
 }
