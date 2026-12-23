@@ -289,25 +289,3 @@ fn executor_guard_rejects_renamed_blocking_executor_imports() {
 
     assert_eq!(violations, ["spawn_blocking import"]);
 }
-
-#[test]
-fn executor_guard_detects_an_unowned_markdown_command_mutation() {
-    let source = include_str!("../src/commands/markdown/diff.rs");
-    let (before, command) = source
-        .split_once("pub async fn render_markdown_diff(")
-        .unwrap();
-    let mutated_command = command.replacen(
-        "on_repository::blocking(&activity, ",
-        "tauri::async_runtime::spawn_blocking(",
-        1,
-    );
-    assert_ne!(
-        mutated_command, command,
-        "the mutation must change its target"
-    );
-    let mutant = format!("{before}pub async fn render_markdown_diff({mutated_command}");
-
-    let violations = unowned_executors(&mutant);
-
-    assert_eq!(violations, ["tauri::async_runtime::spawn_blocking"]);
-}

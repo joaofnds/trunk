@@ -8,7 +8,6 @@ use super::tokens::{Token, VOID_TAGS, tokenize};
 use super::word_merge::{html_token_merge, is_balanced, strip_asset_rev};
 use super::*;
 use crate::markup::Markup;
-use crate::state::OpenRepos;
 use crate::syntax;
 use legibility::{illegible_rows, marks};
 use std::fmt::Write;
@@ -83,6 +82,12 @@ fn asking_in(
         ignore_whitespace: false,
         context_lines: DEFAULT_CONTEXT_LINES,
     }
+}
+
+fn file_rows(request: &MarkdownDiffRequest) -> Vec<DiffRow> {
+    let repo = git2::Repository::open(&request.repo_path).unwrap();
+
+    diff_markdown_file(&repo, request).unwrap().rows
 }
 
 fn diff_md_context(
@@ -1419,29 +1424,25 @@ fn absent_side_renders_all_added_or_all_removed() {
     // new.md exists only in the working tree — absent at HEAD.
     fs::write(dir.path().join("new.md"), b"# added\n\nbody para").unwrap();
 
-    let state_map = OpenRepos::from_iter([(
-        dir.path().to_string_lossy().to_string(),
-        dir.path().to_path_buf(),
-    )]);
     let repo_str = dir.path().to_string_lossy().to_string();
 
-    let added = render_markdown_diff_from_state(
-        &asking_in(&repo_str, "new.md", RevSpec::Head, RevSpec::WorkingTree),
-        &state_map,
-    )
-    .unwrap()
-    .rows;
+    let added = file_rows(&asking_in(
+        &repo_str,
+        "new.md",
+        RevSpec::Head,
+        RevSpec::WorkingTree,
+    ));
     assert!(
         !added.is_empty() && added.iter().all(|r| matches!(r, DiffRow::Added { .. })),
         "absent before → every block added: {added:?}"
     );
 
-    let removed = render_markdown_diff_from_state(
-        &asking_in(&repo_str, "new.md", RevSpec::WorkingTree, RevSpec::Head),
-        &state_map,
-    )
-    .unwrap()
-    .rows;
+    let removed = file_rows(&asking_in(
+        &repo_str,
+        "new.md",
+        RevSpec::WorkingTree,
+        RevSpec::Head,
+    ));
     assert!(
         !removed.is_empty() && removed.iter().all(|r| matches!(r, DiffRow::Removed { .. })),
         "absent after → every block removed: {removed:?}"
@@ -1458,22 +1459,13 @@ fn staged_diff_before_the_first_commit_renders_every_block_added() {
         idx.add_path(Path::new("new.md")).unwrap();
         idx.write().unwrap();
     }
-    let state_map = OpenRepos::from_iter([(
-        dir.path().to_string_lossy().to_string(),
-        dir.path().to_path_buf(),
-    )]);
 
-    let rows = render_markdown_diff_from_state(
-        &asking_in(
-            &dir.path().to_string_lossy(),
-            "new.md",
-            RevSpec::Head,
-            RevSpec::Index,
-        ),
-        &state_map,
-    )
-    .expect("an unborn HEAD is an absent before side, not a failure")
-    .rows;
+    let rows = file_rows(&asking_in(
+        &dir.path().to_string_lossy(),
+        "new.md",
+        RevSpec::Head,
+        RevSpec::Index,
+    ));
 
     assert!(
         !rows.is_empty() && rows.iter().all(|r| matches!(r, DiffRow::Added { .. })),
@@ -1481,11 +1473,9 @@ fn staged_diff_before_the_first_commit_renders_every_block_added() {
     );
 }
 
-/// The whole command path, not just the block diff: an image-only paragraph
-/// must reach the split columns as an `<img>` pointing at the asset URL the
+/// An image-only paragraph must reach the split columns as an `<img>` pointing at the asset URL the
 /// protocol handler serves, on both sides of the diff.
 #[test]
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn an_image_only_block_reaches_both_split_columns_as_an_image() {
     let dir = TempDir::new().unwrap();
     let repo = git2::Repository::init(dir.path()).unwrap();
@@ -1507,19 +1497,13 @@ fn an_image_only_block_reaches_both_split_columns_as_an_image() {
     let before = commit(&repo, "# T\n\n![first](one.svg)\n", &[]);
     let after = commit(&repo, "# T\n\n![second](two.svg)\n", &[before]);
     let repo_str = dir.path().to_string_lossy().to_string();
-    let state_map = OpenRepos::from_iter([(repo_str.clone(), dir.path().to_path_buf())]);
 
-    let rows = render_markdown_diff_from_state(
-        &asking_in(
-            &repo_str,
-            "page.md",
-            RevSpec::Commit { oid: before.into() },
-            RevSpec::Commit { oid: after.into() },
-        ),
-        &state_map,
-    )
-    .unwrap()
-    .rows;
+    let rows = file_rows(&asking_in(
+        &repo_str,
+        "page.md",
+        RevSpec::Commit { oid: before.into() },
+        RevSpec::Commit { oid: after.into() },
+    ));
 
     let DiffRow::Changed {
         before_html,
@@ -1548,18 +1532,14 @@ fn index_to_workdir_diff_shows_only_the_unstaged_edit() {
     // file diffs "staged"→"workdir". Any fallback to HEAD would re-show the
     // already-staged edit ("committed"→…) as if it were unstaged.
     let (dir, _repo, _oid) = with_three_revs();
-    let state_map = OpenRepos::from_iter([(
-        dir.path().to_string_lossy().to_string(),
-        dir.path().to_path_buf(),
-    )]);
     let repo_str = dir.path().to_string_lossy().to_string();
 
-    let rows = render_markdown_diff_from_state(
-        &asking_in(&repo_str, "doc.md", RevSpec::Index, RevSpec::WorkingTree),
-        &state_map,
-    )
-    .unwrap()
-    .rows;
+    let rows = file_rows(&asking_in(
+        &repo_str,
+        "doc.md",
+        RevSpec::Index,
+        RevSpec::WorkingTree,
+    ));
 
     let dump = rows.iter().fold(String::new(), |mut out, r| {
         let _ = write!(out, "{r:?}");
@@ -1581,18 +1561,14 @@ fn empty_before_rev_renders_all_added_even_when_head_has_the_file() {
     // HEAD. `doc.md` exists at HEAD here, so any fallback to HEAD would
     // produce Unchanged/Changed rows instead of a pure all-added diff.
     let (dir, _repo, _oid) = with_three_revs();
-    let state_map = OpenRepos::from_iter([(
-        dir.path().to_string_lossy().to_string(),
-        dir.path().to_path_buf(),
-    )]);
     let repo_str = dir.path().to_string_lossy().to_string();
 
-    let rows = render_markdown_diff_from_state(
-        &asking_in(&repo_str, "doc.md", RevSpec::Empty, RevSpec::WorkingTree),
-        &state_map,
-    )
-    .unwrap()
-    .rows;
+    let rows = file_rows(&asking_in(
+        &repo_str,
+        "doc.md",
+        RevSpec::Empty,
+        RevSpec::WorkingTree,
+    ));
 
     assert!(
         !rows.is_empty() && rows.iter().all(|r| matches!(r, DiffRow::Added { .. })),
@@ -1642,22 +1618,16 @@ fn renamed_markdown_repo(edit: bool) -> (TempDir, git2::Oid, git2::Oid) {
 fn renamed_and_edited_file_keeps_its_unchanged_blocks() {
     let (dir, first, second) = renamed_markdown_repo(true);
     let repo_str = dir.path().to_string_lossy().to_string();
-    let state_map = OpenRepos::from_iter([(repo_str.clone(), dir.path().to_path_buf())]);
 
-    let rows = render_markdown_diff_from_state(
-        &MarkdownDiffRequest {
-            old_path: Some("old.md".into()),
-            ..asking_in(
-                &repo_str,
-                "new.md",
-                RevSpec::Commit { oid: first.into() },
-                RevSpec::Commit { oid: second.into() },
-            )
-        },
-        &state_map,
-    )
-    .unwrap()
-    .rows;
+    let rows = file_rows(&MarkdownDiffRequest {
+        old_path: Some("old.md".into()),
+        ..asking_in(
+            &repo_str,
+            "new.md",
+            RevSpec::Commit { oid: first.into() },
+            RevSpec::Commit { oid: second.into() },
+        )
+    });
 
     assert_eq!(kinds(&rows), "UUUC");
 }
@@ -1666,22 +1636,16 @@ fn renamed_and_edited_file_keeps_its_unchanged_blocks() {
 fn pure_rename_renders_every_block_unchanged() {
     let (dir, first, second) = renamed_markdown_repo(false);
     let repo_str = dir.path().to_string_lossy().to_string();
-    let state_map = OpenRepos::from_iter([(repo_str.clone(), dir.path().to_path_buf())]);
 
-    let rows = render_markdown_diff_from_state(
-        &MarkdownDiffRequest {
-            old_path: Some("old.md".into()),
-            ..asking_in(
-                &repo_str,
-                "new.md",
-                RevSpec::Commit { oid: first.into() },
-                RevSpec::Commit { oid: second.into() },
-            )
-        },
-        &state_map,
-    )
-    .unwrap()
-    .rows;
+    let rows = file_rows(&MarkdownDiffRequest {
+        old_path: Some("old.md".into()),
+        ..asking_in(
+            &repo_str,
+            "new.md",
+            RevSpec::Commit { oid: first.into() },
+            RevSpec::Commit { oid: second.into() },
+        )
+    });
 
     assert_eq!(kinds(&rows), "UUUU");
 }
@@ -1713,17 +1677,11 @@ fn staged_rename_reads_the_before_side_from_head_by_the_old_path() {
         idx.write().unwrap();
     }
     let repo_str = dir.path().to_string_lossy().to_string();
-    let state_map = OpenRepos::from_iter([(repo_str.clone(), dir.path().to_path_buf())]);
 
-    let rows = render_markdown_diff_from_state(
-        &MarkdownDiffRequest {
-            old_path: Some("old.md".into()),
-            ..asking_in(&repo_str, "new.md", RevSpec::Head, RevSpec::Index)
-        },
-        &state_map,
-    )
-    .unwrap()
-    .rows;
+    let rows = file_rows(&MarkdownDiffRequest {
+        old_path: Some("old.md".into()),
+        ..asking_in(&repo_str, "new.md", RevSpec::Head, RevSpec::Index)
+    });
 
     assert_eq!(kinds(&rows), "UUC");
 }
@@ -3761,17 +3719,11 @@ fn a_rendered_image_names_its_repository_as_the_window_does() {
     git2::Repository::init(dir.path()).unwrap();
     fs::write(dir.path().join("doc.md"), b"![logo](logo.png)\n").unwrap();
     let here = dir.path().to_string_lossy().to_string();
-    let open = OpenRepos::from_iter([(here.clone(), dir.path().to_path_buf())]);
 
-    let rows = render_markdown_diff_from_state(
-        &MarkdownDiffRequest {
-            asset_repo: "tailnet://delta/r".into(),
-            ..asking_in(&here, "doc.md", RevSpec::Index, RevSpec::WorkingTree)
-        },
-        &open,
-    )
-    .unwrap()
-    .rows;
+    let rows = file_rows(&MarkdownDiffRequest {
+        asset_repo: "tailnet://delta/r".into(),
+        ..asking_in(&here, "doc.md", RevSpec::Index, RevSpec::WorkingTree)
+    });
 
     let [DiffRow::Added { html, .. }] = rows.as_slice() else {
         panic!("one added row: {rows:?}");

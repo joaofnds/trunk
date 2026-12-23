@@ -5,6 +5,7 @@
 //! too, in `src/lib/binary-file.ts`.
 
 mod protocol;
+mod read;
 
 use std::collections::HashMap;
 use std::fmt::Write;
@@ -12,6 +13,7 @@ use std::path::Path;
 use std::sync::LazyLock;
 
 pub use protocol::serve_trunk_asset;
+pub(crate) use read::read;
 use trunk_git::blob_reader::RevSpec;
 use trunk_git::error::{Code, TrunkError};
 

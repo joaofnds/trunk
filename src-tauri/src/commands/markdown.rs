@@ -9,7 +9,6 @@ mod comments;
 mod diff;
 mod diff_cache;
 mod diff_request;
-mod files;
 mod front_matter;
 mod legibility;
 mod rendering;
@@ -21,7 +20,6 @@ pub use comments::*;
 pub use diff::*;
 pub use diff_cache::MarkdownDiffCache;
 pub use diff_request::MarkdownDiffRequest;
-pub use files::{read_file_at_from_state, resolve_trunk_asset};
 
 #[cfg(test)]
 mod tests;

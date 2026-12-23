@@ -6,7 +6,8 @@ use tauri::http::header::{CONTENT_SECURITY_POLICY, CONTENT_TYPE, X_CONTENT_TYPE_
 use tauri::http::{Response, StatusCode};
 use tauri::{AppHandle, Runtime};
 
-use crate::{commands, machines};
+use super::read;
+use crate::machines;
 
 /// Serve a `trunk-asset://` request from the repository the URL names.
 ///
@@ -22,12 +23,9 @@ pub fn serve_trunk_asset<R: Runtime>(
     app: &AppHandle<R>,
     uri: &str,
 ) -> Response<Cow<'static, [u8]>> {
-    let read = machines::asset(app, uri).map_or_else(
-        || commands::markdown::resolve_trunk_asset(app, uri).ok(),
-        Result::ok,
-    );
+    let found = machines::asset(app, uri).map_or_else(|| read(app, uri).ok(), Result::ok);
 
-    match read {
+    match found {
         Some((bytes, mime)) => Response::builder()
             .status(StatusCode::OK)
             .header(CONTENT_TYPE, mime)

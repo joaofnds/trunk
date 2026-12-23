@@ -2,10 +2,10 @@ use super::super::on_repository;
 use super::block_diff::{MarkdownDiff, diff_markdown_blocks};
 use super::diff_cache::MarkdownDiffCache;
 use super::diff_request::MarkdownDiffRequest;
-use super::files::read_file_at_from_state;
-use crate::state::{OpenRepos, RepoState};
+use crate::state::RepoState;
+use git2::Repository;
 use tauri::State;
-use trunk_git::blob_reader::RevSpec;
+use trunk_git::blob_reader::{RevSpec, read_file_at};
 use trunk_git::error::{Code, TrunkError};
 
 /// # Errors
@@ -43,10 +43,9 @@ pub async fn render_markdown_diff(
         return Ok(kept);
     }
 
-    let state_map = state.snapshot();
     let asked = request.clone();
-    let diff = on_repository::blocking(&activity, move || {
-        render_markdown_diff_from_state(&asked, &state_map)
+    let diff = on_repository::run(&activity, &state, request.repo_path.clone(), move |repo| {
+        diff_markdown_file(repo, &asked)
     })
     .await?;
     cache.keep(request, &diff);
@@ -59,18 +58,12 @@ pub async fn render_markdown_diff(
 ///
 /// # Errors
 ///
-/// Returns `not_open` when the request names no open repository, and whatever
-/// reading either side at its revision returns.
-pub fn render_markdown_diff_from_state(
+/// Returns whatever reading either side at its revision returns.
+pub fn diff_markdown_file(
+    repo: &Repository,
     request: &MarkdownDiffRequest,
-    state_map: &OpenRepos,
 ) -> Result<MarkdownDiff, TrunkError> {
-    let read = |file_path: &str, rev: &RevSpec| match read_file_at_from_state(
-        &request.repo_path,
-        file_path,
-        rev,
-        state_map,
-    ) {
+    let read = |file_path: &str, rev: &RevSpec| match read_file_at(repo, file_path, rev) {
         Ok(bytes) => Ok(String::from_utf8_lossy(&bytes).into_owned()),
         Err(error) if error.code == Code::NotFound => Ok(String::new()),
         Err(error) => Err(error),

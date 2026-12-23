@@ -10,7 +10,7 @@ use tauri::ipc::{InvokeBody, InvokeResponseBody};
 use trunk_git::error::TrunkError;
 
 use super::{Boot, Start};
-use crate::commands::markdown::resolve_trunk_asset;
+use crate::asset;
 use crate::events;
 use crate::headless::{Answer, Headless};
 use crate::serve::gate::{Gate, NotAdmitted, Place};
@@ -86,7 +86,7 @@ impl<R: Read> Reader<R> {
                 return self.start(application, id, |headless, pending| {
                     let app = headless.app().handle().clone();
                     tauri::async_runtime::spawn_blocking(move || {
-                        pending.asset(resolve_trunk_asset(&app, &url));
+                        pending.asset(asset::read(&app, &url));
                     });
                 });
             }
