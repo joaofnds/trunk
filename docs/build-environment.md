@@ -148,14 +148,18 @@ Fix (both were needed on 2026-08-30):
 2. Reboot if `syspolicyd` shows hours of CPU time — it degrades and stays slow
    even for exempted processes until restarted.
 
-## `src-tauri/target` grows without bound, and slows every build
+## `src-tauri/target` keeps superseded output, and slows every build
 
 Cargo keys each artifact by a build hash and leaves superseded output behind.
-Its automatic cache cleanup covers downloads, not build artifacts. Builds can
-accumulate output for compiler versions and configurations no longer in use.
+Its automatic cache cleanup covers downloads, not build artifacts. Every recipe
+that builds first runs `just target-sweep`, which removes output no build has read
+for two days and the incremental caches older than the last change to
+`src-tauri/Cargo.lock`. A release bump or a dependency change gives a crate a new
+hash, so its older caches are never read again. A crate the change left alone
+compiles once without its cache. A bare `cargo` command does not sweep.
 
-Use Cargo's built-in workspace cleanup to reclaim the project's debug output
-without discarding third-party dependency builds. Preview first:
+Use Cargo's built-in workspace cleanup to reclaim the rest of the project's debug
+output without discarding third-party dependency builds. Preview first:
 
 ```bash
 mise exec -- just prune-cache
@@ -172,7 +176,7 @@ The recipe delegates artifact selection and locking to
 It removes debug output for workspace members, including their incremental caches.
 **Trunk's own crates rebuild afterward.** Third-party dependencies and release
 output remain cached. Cargo follows the configured target and build directories.
-Neither mode builds Trunk or runs its tests, and nothing runs automatically.
+Neither mode builds Trunk or runs its tests, and nothing runs `prune-cache` for you.
 Run `--apply` between test runs; Cargo's build lock does not cover tests that have
 already started.
 Let `--apply` finish; it runs `cargo clean`.

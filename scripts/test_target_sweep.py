@@ -44,6 +44,14 @@ def fingerprint_files(directory, *, built, read):
     os.utime(hash_file, (read, built))
 
 
+def incremental(profile, crate, *, written):
+    directory = profile / 'incremental' / crate
+    session = write(directory / 's-session' / 'query-cache.bin', at=written).parent
+    for path in [session, directory]:
+        os.utime(path, (NOW, written))
+    return directory
+
+
 def artifacts(profile, crate, digest):
     return [write(profile / 'deps' / f'lib{crate}-{digest}.rlib', at=NOW - 30 * DAY),
             write(profile / 'deps' / f'{crate}-{digest}.d', at=NOW - 30 * DAY),
@@ -56,14 +64,15 @@ class TargetSweep(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.target = Path(temporary.name)
+        self.target = Path(temporary.name) / 'target'
+        self.lockfile = write(Path(temporary.name) / 'Cargo.lock', at=NOW - 30 * DAY)
         self.profile = profile(self.target / 'debug')
 
     def test_removes_a_unit_no_build_has_read_for_two_days(self):
         unit = fingerprint(self.profile, f'trunk-{HASH}', built=NOW - 30 * DAY, read=NOW - 3 * DAY)
         files = artifacts(self.profile, 'trunk_lib', HASH)
 
-        sweep(self.target, now=NOW)
+        sweep(self.target, lockfile=self.lockfile, now=NOW)
 
         self.assertFalse(unit.exists())
         self.assertEqual([path for path in files if path.exists()], [])
@@ -72,7 +81,7 @@ class TargetSweep(unittest.TestCase):
         unit = fingerprint(self.profile, f'trunk-{HASH}', built=NOW - 30 * DAY, read=NOW - DAY)
         files = artifacts(self.profile, 'trunk_lib', HASH)
 
-        sweep(self.target, now=NOW)
+        sweep(self.target, lockfile=self.lockfile, now=NOW)
 
         self.assertTrue(unit.exists())
         self.assertEqual([path for path in files if not path.exists()], [])
@@ -80,7 +89,7 @@ class TargetSweep(unittest.TestCase):
     def test_keeps_a_unit_built_within_two_days(self):
         unit = fingerprint(self.profile, f'trunk-{HASH}', built=NOW - DAY, read=NOW - DAY)
 
-        sweep(self.target, now=NOW)
+        sweep(self.target, lockfile=self.lockfile, now=NOW)
 
         self.assertTrue(unit.exists())
 
@@ -89,7 +98,7 @@ class TargetSweep(unittest.TestCase):
         description = unit / 'lib-trunk_lib.json'
         os.utime(description, (NOW, NOW - 30 * DAY))
 
-        sweep(self.target, now=NOW)
+        sweep(self.target, lockfile=self.lockfile, now=NOW)
 
         self.assertFalse(unit.exists())
 
@@ -97,7 +106,7 @@ class TargetSweep(unittest.TestCase):
         fingerprint(self.profile, f'trunk-{HASH}', built=NOW, read=NOW)
         orphans = artifacts(self.profile, 'trunk_lib', OTHER)
 
-        sweep(self.target, now=NOW)
+        sweep(self.target, lockfile=self.lockfile, now=NOW)
 
         self.assertEqual([path for path in orphans if path.exists()], [])
 
@@ -106,29 +115,42 @@ class TargetSweep(unittest.TestCase):
                   write(self.profile / 'libtrunk_lib.rlib', at=NOW - 30 * DAY),
                   write(self.profile / 'examples' / 'app_host', at=NOW - 30 * DAY)]
 
-        sweep(self.target, now=NOW)
+        sweep(self.target, lockfile=self.lockfile, now=NOW)
 
         self.assertEqual([path for path in copies if not path.exists()], [])
 
     def test_removes_incremental_state_not_written_for_two_days(self):
-        stale = write(self.profile / 'incremental' / 'trunk_lib-004ehrv3ezmer' / 's-old' / 'query-cache.bin',
-                      at=NOW - 3 * DAY)
-        fresh = write(self.profile / 'incremental' / 'trunk_lib-02e8k8omfmofq' / 's-new' / 'query-cache.bin',
-                      at=NOW - DAY)
-        for path in [stale, fresh]:
-            os.utime(path.parent, (NOW, path.stat().st_mtime))
-            os.utime(path.parent.parent, (NOW, path.stat().st_mtime))
+        stale = incremental(self.profile, 'trunk_lib-004ehrv3ezmer', written=NOW - 3 * DAY)
+        fresh = incremental(self.profile, 'trunk_lib-02e8k8omfmofq', written=NOW - DAY)
 
-        sweep(self.target, now=NOW)
+        sweep(self.target, lockfile=self.lockfile, now=NOW)
 
-        self.assertFalse(stale.parent.parent.exists())
+        self.assertFalse(stale.exists())
         self.assertTrue(fresh.exists())
+
+    def test_removes_incremental_state_written_before_the_lockfile_last_changed(self):
+        superseded = incremental(self.profile, 'trunk_lib-004ehrv3ezmer', written=NOW - 200)
+        current = incremental(self.profile, 'trunk_lib-02e8k8omfmofq', written=NOW - 50)
+        write(self.lockfile, at=NOW - 100)
+
+        sweep(self.target, lockfile=self.lockfile, now=NOW)
+
+        self.assertFalse(superseded.exists())
+        self.assertTrue(current.exists())
+
+    def test_keeps_a_unit_a_build_read_before_the_lockfile_last_changed(self):
+        unit = fingerprint(self.profile, f'trunk-{HASH}', built=NOW - 200, read=NOW - 200)
+        write(self.lockfile, at=NOW - 100)
+
+        sweep(self.target, lockfile=self.lockfile, now=NOW)
+
+        self.assertTrue(unit.exists())
 
     def test_sweeps_every_profile_directory_under_the_target(self):
         nested = profile(self.target / 'drive-build' / 'debug')
         unit = fingerprint(nested, f'trunk-{HASH}', built=NOW - 30 * DAY, read=NOW - 3 * DAY)
 
-        sweep(self.target, now=NOW)
+        sweep(self.target, lockfile=self.lockfile, now=NOW)
 
         self.assertFalse(unit.exists())
 
@@ -136,7 +158,7 @@ class TargetSweep(unittest.TestCase):
         nested = profile(self.target / 'windows-build' / 'x86_64-pc-windows-msvc' / 'debug')
         unit = fingerprint(nested, f'trunk-{HASH}', built=NOW - 30 * DAY, read=NOW - 3 * DAY)
 
-        sweep(self.target, now=NOW)
+        sweep(self.target, lockfile=self.lockfile, now=NOW)
 
         self.assertFalse(unit.exists())
 
@@ -144,14 +166,14 @@ class TargetSweep(unittest.TestCase):
         release = profile(self.target / 'release')
         unit = unit_directory(release, built=NOW - 30 * DAY, read=NOW - 3 * DAY)
 
-        sweep(self.target, now=NOW)
+        sweep(self.target, lockfile=self.lockfile, now=NOW)
 
         self.assertFalse(unit.exists())
 
     def test_keeps_a_unit_cargo_1_100_keeps_in_a_directory_of_its_own_while_a_build_reads_it(self):
         unit = unit_directory(self.profile, built=NOW - 30 * DAY, read=NOW - DAY)
 
-        sweep(self.target, now=NOW)
+        sweep(self.target, lockfile=self.lockfile, now=NOW)
 
         self.assertTrue((unit / 'out' / 'libtrunk_lib.rlib').exists())
 
@@ -160,7 +182,7 @@ class TargetSweep(unittest.TestCase):
         written = write(self.profile / 'build' / f'trunk_lib-{HASH}' / 'out' / 'fingerprint' / 'lib-trunk_lib',
                         at=NOW - 30 * DAY)
 
-        sweep(self.target, now=NOW)
+        sweep(self.target, lockfile=self.lockfile, now=NOW)
 
         self.assertTrue(written.exists())
 
@@ -168,7 +190,7 @@ class TargetSweep(unittest.TestCase):
         files = [write(self.target / '.rustc_info.json', at=NOW - 30 * DAY),
                  write(self.target / 'tmp' / 'scratch', at=NOW - 30 * DAY)]
 
-        sweep(self.target, now=NOW)
+        sweep(self.target, lockfile=self.lockfile, now=NOW)
 
         self.assertEqual([path for path in files if not path.exists()], [])
 
@@ -178,7 +200,7 @@ class TargetSweep(unittest.TestCase):
         self.addCleanup(lock.close)
         fcntl.flock(lock, fcntl.LOCK_EX)
 
-        report = sweep(self.target, now=NOW)
+        report = sweep(self.target, lockfile=self.lockfile, now=NOW)
 
         self.assertTrue(unit.exists())
         self.assertEqual(report.busy, [self.profile])

@@ -94,9 +94,9 @@ prototype:
 build: target-sweep
     bun run tauri build
 
-# Remove build output no build has read for two days, since Cargo keeps every superseded build and each release bump supersedes the whole workspace (milliseconds)
+# Remove build output no build has read for two days, and the compiler's incremental caches from before Cargo.lock last changed, since Cargo keeps every superseded build and each release bump supersedes the app (milliseconds)
 target-sweep:
-    python3 scripts/target_sweep.py "{{target}}"
+    python3 scripts/target_sweep.py "{{target}}" src-tauri/Cargo.lock
 
 # Preview Cargo's workspace debug cleanup; --apply removes it and rebuilds our crates next time
 [positional-arguments]

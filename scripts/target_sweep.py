@@ -21,8 +21,11 @@ class Report:
     busy: list = field(default_factory=list)
 
 
-def sweep(target, *, now, unused_for=UNUSED_FOR):
+def sweep(target, *, lockfile, now):
     report = Report()
+    cutoff = now - UNUSED_FOR
+    superseded = max(cutoff, lockfile.stat().st_mtime)
+
     for profile in profiles(target):
         locks = acquire(profile)
         if locks is None:
@@ -30,7 +33,7 @@ def sweep(target, *, now, unused_for=UNUSED_FOR):
             continue
 
         try:
-            report.removed += sweep_profile(profile, cutoff=now - unused_for)
+            report.removed += sweep_profile(profile, cutoff=cutoff, superseded=superseded)
         finally:
             for lock in locks:
                 lock.close()
@@ -61,7 +64,7 @@ def acquire(profile):
     return held
 
 
-def sweep_profile(profile, *, cutoff):
+def sweep_profile(profile, *, cutoff, superseded):
     last_use = {}
     for unit in entries(profile / '.fingerprint'):
         last_use[unit] = last_read(unit)
@@ -79,7 +82,7 @@ def sweep_profile(profile, *, cutoff):
     for package in entries(profile / 'build'):
         removed += sweep_package(package, cutoff=cutoff)
     for crate in entries(profile / 'incremental'):
-        if last_write(crate) < cutoff:
+        if last_write(crate) < superseded:
             removed += remove(crate)
 
     return removed
@@ -129,11 +132,11 @@ def main():
     target = Path(sys.argv[1])
     free = shutil.disk_usage(target).free if target.is_dir() else 0
 
-    report = sweep(target, now=time.time())
+    report = sweep(target, lockfile=Path(sys.argv[2]), now=time.time())
 
     if report.removed:
         freed = shutil.disk_usage(target).free - free
-        print(f'target-sweep: freed {freed / 1e9:.1f} GB of build output no build used for two days')
+        print(f'target-sweep: freed {freed / 1e9:.1f} GB of build output no build uses')
     for profile in report.busy:
         print(f'target-sweep: left {profile} alone, a build holds it')
 
