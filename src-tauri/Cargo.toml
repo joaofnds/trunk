@@ -90,6 +90,11 @@ rustls-platform-verifier = "0.7"
 httparse = { version = "1", default-features = false }
 futures-util = { version = "0.3", default-features = false, features = ["sink"] }
 
+[target.'cfg(unix)'.dependencies]
+# Already in the tree through tokio, whose own signals say that one came only once a
+# task has run.
+signal-hook-registry = "1"
+
 [target.'cfg(windows)'.dependencies]
 # AttachConsole for the `trunk review` argv branch: the release binary is
 # windows_subsystem = "windows", so an interactive invocation has no console

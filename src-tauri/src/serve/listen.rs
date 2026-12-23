@@ -130,9 +130,15 @@ async fn listen(
     drop(arrivals);
     sessions.end_each();
     tokio::select! {
-        () = wind_down(&ended, &sessions, &deadlines) => Ok(ended),
-        () = signals.next() => Ok(Ended::ToldAgain),
+        () = wind_down(&ended, &sessions, &deadlines) => {}
+        () = signals.next() => return Ok(Ended::ToldAgain),
     }
+
+    if matches!(ended, Ended::Replaced) && signals.let_go() {
+        return Ok(Ended::Told);
+    }
+
+    Ok(ended)
 }
 
 /// Returns once every session has ended. One that outlasts its deadline does not keep
