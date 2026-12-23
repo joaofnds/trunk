@@ -1,0 +1,158 @@
+use super::fixtures::{FetchFixture, refusal, request_in};
+use crate::error::Code;
+use std::fs;
+
+/// A fetch by force into `branch`, which a worktree holds, with a new commit to bring.
+fn fetching_into(fixture: &FetchFixture, branch: &str) {
+    fixture.fetch_only(&format!("+refs/heads/main:refs/heads/{branch}"));
+    fixture.advance();
+}
+
+#[track_caller]
+fn assert_refused(fixture: &FetchFixture, branch: &str) {
+    assert_eq!(fixture.refusal(), Code::FetchDestinationCheckedOut);
+    assert_eq!(
+        fixture.local_ref(&format!("refs/heads/{branch}")),
+        Some(fixture.first)
+    );
+}
+
+#[test]
+fn the_branch_checked_out_here_is_refused_before_anything_is_written() {
+    let fixture = FetchFixture::fetched();
+    fixture.set_local_ref("refs/heads/main", fixture.first);
+    fixture.local.set_head("refs/heads/main").unwrap();
+    fetching_into(&fixture, "main");
+    let metadata = fixture.metadata();
+
+    assert_refused(&fixture, "main");
+
+    assert_eq!(fixture.metadata(), metadata);
+}
+
+mod the_branch_of_a_linked_worktree {
+    use super::*;
+
+    #[test]
+    fn is_refused() {
+        let fixture = FetchFixture::fetched();
+        fixture.linked("held");
+        fetching_into(&fixture, "held");
+
+        assert_refused(&fixture, "held");
+    }
+
+    #[test]
+    fn is_refused_when_the_folder_of_the_worktree_is_gone() {
+        let fixture = FetchFixture::fetched();
+        let linked = fixture.linked("held");
+        fs::remove_dir_all(linked.workdir().unwrap()).unwrap();
+        fetching_into(&fixture, "held");
+
+        assert_refused(&fixture, "held");
+    }
+
+    #[test]
+    fn is_refused_when_its_head_has_no_space_after_the_colon() {
+        let fixture = FetchFixture::fetched();
+        let linked = fixture.linked("held");
+        fs::write(linked.path().join("HEAD"), "ref:refs/heads/held\n").unwrap();
+        fetching_into(&fixture, "held");
+
+        assert_refused(&fixture, "held");
+    }
+}
+
+/// A step that rewrites a branch detaches HEAD and moves the branch when it is done.
+mod a_branch_being_worked_on {
+    use super::*;
+    use std::path::Path;
+
+    fn detach(git_dir: &Path, fixture: &FetchFixture) {
+        fs::write(git_dir.join("HEAD"), format!("{}\n", fixture.first)).unwrap();
+    }
+
+    fn start_rebasing(git_dir: &Path, backend: &str, branch: &str) {
+        let state = git_dir.join(backend);
+        fs::create_dir(&state).unwrap();
+        fs::write(state.join("head-name"), format!("refs/heads/{branch}\n")).unwrap();
+    }
+
+    #[test]
+    fn is_refused_while_a_linked_worktree_rebases_it() {
+        let fixture = FetchFixture::fetched();
+        let linked = fixture.linked("held");
+        detach(linked.path(), &fixture);
+        start_rebasing(linked.path(), "rebase-merge", "held");
+        fetching_into(&fixture, "held");
+
+        assert_refused(&fixture, "held");
+    }
+
+    #[test]
+    fn is_refused_while_a_linked_worktree_rebases_it_with_the_apply_backend() {
+        let fixture = FetchFixture::fetched();
+        let linked = fixture.linked("held");
+        detach(linked.path(), &fixture);
+        start_rebasing(linked.path(), "rebase-apply", "held");
+        fetching_into(&fixture, "held");
+
+        assert_refused(&fixture, "held");
+    }
+
+    #[test]
+    fn is_refused_while_a_linked_worktree_bisects_it() {
+        let fixture = FetchFixture::fetched();
+        let linked = fixture.linked("held");
+        detach(linked.path(), &fixture);
+        fs::write(linked.path().join("BISECT_START"), "held\n").unwrap();
+        fetching_into(&fixture, "held");
+
+        assert_refused(&fixture, "held");
+    }
+
+    #[test]
+    fn is_refused_from_a_linked_worktree_while_the_main_one_rebases_it() {
+        let fixture = FetchFixture::fetched();
+        let linked = fixture.linked("linked");
+        fixture.set_local_ref("refs/heads/held", fixture.first);
+        detach(fixture.local.path(), &fixture);
+        start_rebasing(fixture.local.path(), "rebase-merge", "held");
+        fetching_into(&fixture, "held");
+
+        let refusal = refusal(&request_in(&linked));
+
+        assert_eq!(refusal, Code::FetchDestinationCheckedOut);
+        assert_eq!(fixture.local_ref("refs/heads/held"), Some(fixture.first));
+    }
+}
+
+mod another_branch_is_fetched {
+    use super::*;
+
+    #[test]
+    fn while_the_folder_of_a_linked_worktree_is_gone() {
+        let fixture = FetchFixture::fetched();
+        let linked = fixture.linked("gone");
+        fs::remove_dir_all(linked.workdir().unwrap()).unwrap();
+        let second = fixture.advance();
+
+        fixture.fetch().unwrap();
+
+        assert_eq!(fixture.fetched_main(), Some(second));
+    }
+
+    #[test]
+    fn while_the_head_of_a_linked_worktree_cannot_be_read() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let fixture = FetchFixture::fetched();
+        let head = fixture.linked("sealed").path().join("HEAD");
+        fs::set_permissions(&head, fs::Permissions::from_mode(0o000)).unwrap();
+        let second = fixture.advance();
+
+        fixture.fetch().unwrap();
+
+        assert_eq!(fixture.fetched_main(), Some(second));
+    }
+}
