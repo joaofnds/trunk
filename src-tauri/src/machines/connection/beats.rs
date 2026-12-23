@@ -24,11 +24,7 @@ pub(super) fn every(
 /// nothing else from ending the connection at its silence limit.
 pub(super) fn keep_alive(link: &Mutex<Link>, due: impl Iterator<Item = ()>) {
     for () in due {
-        let written = link
-            .lock()
-            .unwrap()
-            .input
-            .write_all(format!("{}\n", wire::BEAT).as_bytes());
+        let written = link.lock().unwrap().write(&format!("{}\n", wire::BEAT));
         if written.is_err() {
             break;
         }

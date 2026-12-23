@@ -13,7 +13,8 @@ pub(super) struct Link {
     pub(super) input: Box<dyn Write + Send>,
     pub(super) next_id: u64,
     pub(super) unanswered: HashMap<u64, Waiting>,
-    /// Set once the server's output has ended, after which nothing is answered.
+    /// Set once the server's output has ended, after which nothing is answered, and
+    /// once a line could not be written, after which the server hears nothing.
     pub(super) ended: Arc<AtomicBool>,
 }
 
@@ -25,6 +26,17 @@ impl Link {
             unanswered: HashMap::new(),
             ended: Arc::default(),
         }
+    }
+
+    /// Write `line` to the server. The connection has ended when that fails, though
+    /// its output may be read for a while yet, so the next request is not sent on it.
+    pub(super) fn write(&mut self, line: &str) -> std::io::Result<()> {
+        let written = self.input.write_all(line.as_bytes());
+        if written.is_err() {
+            self.ended.store(true, Ordering::SeqCst);
+        }
+
+        written
     }
 }
 

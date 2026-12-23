@@ -1,6 +1,6 @@
 use std::io::Write;
 
-use super::fixture::Written;
+use super::fixture::{Closed, Written};
 use super::*;
 
 /// What takes nothing written to it until the test lets it, as a stream to a
@@ -71,6 +71,15 @@ fn a_request_sent_after_the_connection_ended_is_rejected_where_it_is_sent() {
     drop(connection);
 
     assert_eq!(answers.recv(), Ok(Err(json!("ended"))));
+}
+
+#[test]
+fn a_connection_a_request_cannot_be_written_on_has_ended() {
+    let connection = Connection::over(Link::over(Closed), json!("ended"), usize::MAX);
+
+    connection.send("get_status", Map::new(), Box::new(|_| {}));
+
+    assert!(connection.has_ended());
 }
 
 #[test]

@@ -159,7 +159,8 @@ impl Connection {
             .map(drop)
     }
 
-    /// Whether the server's output has ended, so that a request needs a new connection.
+    /// Whether the server's output has ended, or its input could not be written to, so that a
+    /// request needs a new connection.
     #[must_use]
     pub fn has_ended(&self) -> bool {
         self.over.load(Ordering::SeqCst)
@@ -235,7 +236,7 @@ impl Connection {
         }
 
         encoded.push('\n');
-        if link.input.write_all(encoded.as_bytes()).is_err() {
+        if link.write(&encoded).is_err() {
             drop(link);
             waiting.answer(Err(self.ended.clone()));
             return;
