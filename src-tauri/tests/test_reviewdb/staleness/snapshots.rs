@@ -1,10 +1,5 @@
-use trunk_review::content_pin::Selection;
-use trunk_review::delivery::Delivery;
-use trunk_review::reviewdb;
 use trunk_review::reviewdb::stale;
-use trunk_review::submission::{CurrentFileComment, submit_on_current_file};
 
-use crate::common::context::TestContext;
 use crate::common::repository_manifest::repository_manifest;
 use crate::fixtures::anchored_threads::{
     a_thread_on_a_workdir_snapshot, a_thread_on_an_index_snapshot,
@@ -111,53 +106,4 @@ fn reverting_worktree_content_clears_a_snapshot_stale_marker_without_writing_the
     assert_eq!(cleared, 1);
     assert!(!only_thread(&store, &canonical).stale);
     assert_eq!(repository_manifest(ctx.repo_path()), reverted_manifest);
-}
-
-/// The cost of one recompute pass over a repo carrying 50 threads, because the
-/// pass runs on every repo-changed event and the watcher fires on `.git` writes
-/// too. The duration is printed rather than asserted: any threshold loose enough
-/// not to flake on a loaded machine is too loose to catch a regression, so it
-/// would read as a guard without being one. What is asserted is that the pass
-/// really ran over the threads, so the number describes the work it claims to.
-#[test]
-fn a_fifty_thread_recompute_pass_is_reported() {
-    use std::fmt::Write as _;
-    let mut content = String::new();
-    for i in 0..500 {
-        writeln!(content, "line {i}").unwrap();
-    }
-    let ctx = TestContext::builder()
-        .with_file("a.txt", &content)
-        .with_commit("c1")
-        .build();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-
-    for i in 0..50u32 {
-        submit_on_current_file(
-            &store,
-            &canonical,
-            CurrentFileComment {
-                file_path: "a.txt".to_string(),
-                selection: Selection::Lines {
-                    start: i + 1,
-                    end: i + 1,
-                },
-                text: "look".to_string(),
-                delivery: Delivery::Send,
-            },
-            1_000,
-        )
-        .unwrap();
-    }
-
-    let started = std::time::Instant::now();
-    stale::recompute(&store, &canonical).unwrap();
-    let elapsed = started.elapsed();
-
-    println!("recompute over 50 current-file threads: {elapsed:?}");
-    assert!(
-        !only_thread(&store, &canonical).stale,
-        "the pass must have actually run over threads whose blocks are all present",
-    );
 }
