@@ -4,8 +4,12 @@ import {
 	holdTooltips,
 	tooltipOver,
 } from "../../__tests__/helpers/hovered-tooltip.js";
+import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
+import {
+	errorsShown,
+	toastsShown,
+} from "../../__tests__/helpers/shown-toasts.js";
 import {
 	showUndoButtons,
 	undoButtonsHost,
@@ -127,6 +131,33 @@ describe("undo of a branch delete", () => {
 		expect(host.sent("restore_branch")).toEqual([
 			{ path: "/test/repo", deletion: 7, seenHeadOid: null },
 		]);
+	});
+
+	it.each(["check_undo_available", "head_oid"] as const)(
+		"takes nothing back and says why when %s fails as it is pressed",
+		async (read) => {
+			recordDeletion("/test/repo", { ...TOPIC, head_oid: "before-the-commit" });
+			backend();
+			const { undo } = await showButtons();
+			host.refuses(read, { code: "io_error", message: "disk not ready" });
+
+			await fireEvent.click(undo);
+
+			await waitFor(() => expect(errorsShown()).toEqual(["disk not ready"]));
+			expect(host.sent("restore_branch")).toEqual([]);
+			expect(host.sent("undo_commit")).toEqual([]);
+		},
+	);
+
+	it("offers nothing while where HEAD is cannot be read", async () => {
+		recordDeletion("/test/repo", TOPIC);
+		backend();
+		host.refuses("head_oid", { code: "io_error", message: "disk not ready" });
+
+		showUndoButtons({ shownHeadOid: "head-commit" });
+		await repliesShown();
+
+		expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
 	});
 
 	it("names the branch Undo will put back", async () => {

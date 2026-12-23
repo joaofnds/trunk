@@ -61,16 +61,21 @@ interface UndoState {
 export class RepoUndo {
 	/** Read again whenever the repository changes. A pending redo names the
 	 *  position it belongs on, and offering it anywhere else would move the branch
-	 *  off history the user made since. */
-	#state = $state.raw<UndoState>({ canUndoCommit: false, headOid: null });
+	 *  off history the user made since. Null while where HEAD is is not known, when
+	 *  nothing is offered. */
+	#state = $state.raw<UndoState | null>(null);
 	/** Each repository is held on its own, since the view follows the active
 	 *  tab. */
 	readonly #movingHeadIn = new SvelteSet<string>();
 
 	readonly #deletion = $derived.by(() =>
-		deletionToUndo(this.view.repoPath(), this.#state),
+		this.#state === null
+			? null
+			: deletionToUndo(this.view.repoPath(), this.#state),
 	);
 	readonly #redo = $derived.by(() => {
+		if (this.#state === null) return null;
+
 		const next = pendingRedo(this.view.repoPath());
 		return next?.headOid === this.#state.headOid ? next : null;
 	});
@@ -79,7 +84,8 @@ export class RepoUndo {
 		() =>
 			!this.#moving &&
 			(this.#deletion !== null ||
-				(this.#state.canUndoCommit && this.view.shownHeadOid() !== null)),
+				(this.#state?.canUndoCommit === true &&
+					this.view.shownHeadOid() !== null)),
 	);
 	readonly canRedo = $derived.by(() => !this.#moving && this.#redo !== null);
 
@@ -110,13 +116,11 @@ export class RepoUndo {
 		const path = this.view.repoPath();
 		const shownHeadOid = this.view.shownHeadOid();
 		await this.#movingHead(path, async () => {
-			const now = await readUndoState(path);
-			this.#show(path, now);
-
-			if (deletionToUndo(path, now) !== null)
-				await undoDeletion(path, now.headOid);
-			else if (now.canUndoCommit && shownHeadOid !== null)
-				await this.#undoCommit(path, shownHeadOid);
+			try {
+				await this.#undoLatest(path, shownHeadOid);
+			} catch (e) {
+				reportErrorToast(e, "Undo failed");
+			}
 		});
 	}
 
@@ -137,6 +141,16 @@ export class RepoUndo {
 		});
 	}
 
+	async #undoLatest(path: string, shownHeadOid: string | null): Promise<void> {
+		const now = await readUndoState(path);
+		this.#show(path, now);
+
+		if (deletionToUndo(path, now) !== null)
+			await undoDeletion(path, now.headOid);
+		else if (now.canUndoCommit && shownHeadOid !== null)
+			await this.#undoCommit(path, shownHeadOid);
+	}
+
 	get #moving(): boolean {
 		return this.#movingHeadIn.has(this.view.repoPath());
 	}
@@ -153,10 +167,12 @@ export class RepoUndo {
 	/** Reads the state of the repository at `path` now and at each change to it,
 	 *  until the returned stop is called. */
 	#follow(path: string): () => void {
-		const refresh = new CoalescedTask(this.scheduler, async () =>
-			this.#show(path, await readUndoState(path)),
+		const refresh = new CoalescedTask(
+			this.scheduler,
+			async () => this.#show(path, await readUndoState(path)),
+			{ onError: () => this.#show(path, null) },
 		);
-		void refresh.run();
+		refresh.request();
 		const unsubscribe = subscribeToRepoChanges(path, refresh);
 
 		return () => {
@@ -165,7 +181,7 @@ export class RepoUndo {
 		};
 	}
 
-	#show(path: string, state: UndoState): void {
+	#show(path: string, state: UndoState | null): void {
 		if (path === this.view.repoPath()) this.#state = state;
 	}
 
@@ -173,29 +189,25 @@ export class RepoUndo {
 	 *  or the terminal made, which the graph has not shown yet, is never taken
 	 *  back. */
 	async #undoCommit(path: string, expectedHeadOid: string): Promise<void> {
-		try {
-			const { undone_oid, head_oid } = await safeInvoke("undo_commit", {
-				path,
-				expectedHeadOid,
-			});
-			pushRedo({
-				kind: "commit",
-				undoneOid: undone_oid,
-				headOid: head_oid,
-				repoPath: path,
-			});
-			this.#show(path, { ...this.#state, headOid: head_oid });
-			clearErrorToasts();
-		} catch (e) {
-			reportErrorToast(e, "Undo failed");
-		}
+		const { undone_oid, head_oid } = await safeInvoke("undo_commit", {
+			path,
+			expectedHeadOid,
+		});
+		pushRedo({
+			kind: "commit",
+			undoneOid: undone_oid,
+			headOid: head_oid,
+			repoPath: path,
+		});
+		this.#show(path, { canUndoCommit: true, headOid: head_oid });
+		clearErrorToasts();
 	}
 }
 
 async function readUndoState(path: string): Promise<UndoState> {
 	const [canUndoCommit, headOid] = await Promise.all([
-		safeInvoke("check_undo_available", { path }).catch(() => false),
-		safeInvoke("head_oid", { path }).catch(() => null),
+		safeInvoke("check_undo_available", { path }),
+		safeInvoke("head_oid", { path }),
 	]);
 	return { canUndoCommit, headOid };
 }
@@ -217,7 +229,7 @@ async function undoDeletion(
 		showToast(`Restored branch ${named(deleted)}`);
 	} catch (e) {
 		if (!refusedFor(UNDO_NEVER_LANDS, e)) reofferDeletion(path, deleted);
-		reportErrorToast(e, "Undo failed");
+		throw e;
 	}
 }
 
