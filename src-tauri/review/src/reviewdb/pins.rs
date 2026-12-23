@@ -15,8 +15,9 @@
 //! handed out again, which protects it afresh. Snapshot oids are derived from
 //! the tree, so reverting the working tree does hand the same oid out twice.
 
-use super::{repo_key, sqlite_error};
-use rusqlite::{Connection, OptionalExtension};
+use super::repo_key;
+use super::statements::Statements;
+use rusqlite::Connection;
 use std::collections::HashSet;
 use std::path::Path;
 use trunk_git::error::TrunkError;
@@ -40,15 +41,14 @@ pub fn mark_minted(
     oid: &str,
     now: i64,
 ) -> Result<(), TrunkError> {
-    conn.execute(
+    conn.run(
         "INSERT INTO snapshot_pins (repo_path, oid, anchored, minted_at)
          VALUES (?1, ?2, 0, ?3)
          ON CONFLICT(repo_path, oid) DO UPDATE SET
              anchored = 0,
              minted_at = excluded.minted_at",
         rusqlite::params![repo_key(repo_path), oid, now],
-    )
-    .map_err(sqlite_error)?;
+    )?;
 
     Ok(())
 }
@@ -71,22 +71,19 @@ pub fn mark_anchored(
     oid: &str,
     now: i64,
 ) -> Result<Anchored, TrunkError> {
-    let updated = conn
-        .execute(
-            "UPDATE snapshot_pins SET anchored = 1 WHERE repo_path = ?1 AND oid = ?2",
-            rusqlite::params![repo_key(repo_path), oid],
-        )
-        .map_err(sqlite_error)?;
+    let updated = conn.run(
+        "UPDATE snapshot_pins SET anchored = 1 WHERE repo_path = ?1 AND oid = ?2",
+        rusqlite::params![repo_key(repo_path), oid],
+    )?;
     if updated > 0 {
         return Ok(Anchored::Marked);
     }
 
-    conn.execute(
+    conn.run(
         "INSERT INTO snapshot_pins (repo_path, oid, anchored, minted_at)
          VALUES (?1, ?2, 1, ?3)",
         rusqlite::params![repo_key(repo_path), oid, now],
-    )
-    .map_err(sqlite_error)?;
+    )?;
 
     Ok(Anchored::Restored)
 }
@@ -122,21 +119,14 @@ pub fn reclaimable(
     repo_path: &Path,
     now: i64,
 ) -> Result<HashSet<String>, TrunkError> {
-    let mut stmt = conn
-        .prepare(
-            "SELECT oid FROM snapshot_pins
+    let oids = conn.all(
+        "SELECT oid FROM snapshot_pins
              WHERE repo_path = ?1 AND (anchored = 1 OR minted_at < ?2)",
-        )
-        .map_err(sqlite_error)?;
-    let rows = stmt
-        .query_map(
-            rusqlite::params![repo_key(repo_path), now - IN_FLIGHT_GRACE_SECS],
-            |row| row.get::<_, String>(0),
-        )
-        .map_err(sqlite_error)?;
+        rusqlite::params![repo_key(repo_path), now - IN_FLIGHT_GRACE_SECS],
+        |row| row.get(0),
+    )?;
 
-    rows.collect::<Result<HashSet<String>, _>>()
-        .map_err(sqlite_error)
+    Ok(oids.into_iter().collect())
 }
 
 /// Bring the record into line with the refs that actually exist.
@@ -165,14 +155,14 @@ pub fn reconcile(
     let key = repo_key(repo_path);
     let refs: HashSet<&str> = on_disk.iter().map(String::as_str).collect();
 
-    let mut stmt = conn
-        .prepare("SELECT oid FROM snapshot_pins WHERE repo_path = ?1")
-        .map_err(sqlite_error)?;
-    let recorded: HashSet<String> = stmt
-        .query_map([&key], |row| row.get::<_, String>(0))
-        .map_err(sqlite_error)?
-        .collect::<Result<HashSet<String>, _>>()
-        .map_err(sqlite_error)?;
+    let recorded: HashSet<String> = conn
+        .all(
+            "SELECT oid FROM snapshot_pins WHERE repo_path = ?1",
+            [&key],
+            |row| row.get(0),
+        )?
+        .into_iter()
+        .collect();
 
     for oid in refs.iter().filter(|oid| !recorded.contains(**oid)) {
         mark_minted(conn, repo_path, oid, now)?;
@@ -201,14 +191,11 @@ fn minted_since(
     oid: &str,
     since: i64,
 ) -> Result<bool, TrunkError> {
-    let minted: Option<i64> = conn
-        .query_row(
-            "SELECT minted_at FROM snapshot_pins WHERE repo_path = ?1 AND oid = ?2",
-            rusqlite::params![repo_key(repo_path), oid],
-            |row| row.get(0),
-        )
-        .optional()
-        .map_err(sqlite_error)?;
+    let minted: Option<i64> = conn.first(
+        "SELECT minted_at FROM snapshot_pins WHERE repo_path = ?1 AND oid = ?2",
+        rusqlite::params![repo_key(repo_path), oid],
+        |row| row.get(0),
+    )?;
 
     Ok(minted.is_some_and(|m| m >= since))
 }
@@ -219,12 +206,11 @@ fn minted_since(
 ///
 /// Returns the `SQLite` error when the query fails.
 pub fn recorded(conn: &Connection, repo_path: &Path, oid: &str) -> Result<bool, TrunkError> {
-    conn.query_row(
+    conn.one(
         "SELECT EXISTS(SELECT 1 FROM snapshot_pins WHERE repo_path = ?1 AND oid = ?2)",
         rusqlite::params![repo_key(repo_path), oid],
         |row| row.get(0),
     )
-    .map_err(sqlite_error)
 }
 
 /// Drop this repo's records for `oids`, the pins that have been reclaimed.
@@ -237,12 +223,11 @@ pub fn recorded(conn: &Connection, repo_path: &Path, oid: &str) -> Result<bool, 
 pub fn forget(conn: &Connection, repo_path: &Path, oids: &[String]) -> Result<(), TrunkError> {
     let key = repo_key(repo_path);
 
-    let mut stmt = conn
-        .prepare("DELETE FROM snapshot_pins WHERE repo_path = ?1 AND oid = ?2")
-        .map_err(sqlite_error)?;
     for oid in oids {
-        stmt.execute(rusqlite::params![&key, oid])
-            .map_err(sqlite_error)?;
+        conn.run(
+            "DELETE FROM snapshot_pins WHERE repo_path = ?1 AND oid = ?2",
+            rusqlite::params![&key, oid],
+        )?;
     }
 
     Ok(())

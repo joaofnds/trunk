@@ -9,7 +9,8 @@
 //! keepalive namespace, and a mirror clone or a `+refs/*:refs/*` fetch can put
 //! one there.
 
-use super::{repo_key, sqlite_error};
+use super::repo_key;
+use super::statements::Statements;
 use crate::snapshot::carries_snapshot_author;
 use rusqlite::Connection;
 use std::path::Path;
@@ -61,11 +62,10 @@ impl Provenance {
 ///
 /// Returns the `SQLite` error when the write fails.
 pub fn record(conn: &Connection, repo_path: &Path, oid: &str) -> Result<(), TrunkError> {
-    conn.execute(
+    conn.run(
         "INSERT OR IGNORE INTO minted_snapshots (repo_path, oid) VALUES (?1, ?2)",
         rusqlite::params![repo_key(repo_path), oid],
-    )
-    .map_err(sqlite_error)?;
+    )?;
 
     Ok(())
 }
@@ -82,14 +82,12 @@ pub fn provenance_of(
     oid: &str,
 ) -> Result<Provenance, TrunkError> {
     let minted = was_minted(conn, repo_path, oid)?;
-    let legacy: bool = conn
-        .query_row(
-            "SELECT EXISTS(SELECT 1 FROM legacy_snapshot_candidates \
+    let legacy: bool = conn.one(
+        "SELECT EXISTS(SELECT 1 FROM legacy_snapshot_candidates \
              WHERE repo_path = ?1 AND oid = ?2)",
-            rusqlite::params![repo_key(repo_path), oid],
-            |row| row.get(0),
-        )
-        .map_err(sqlite_error)?;
+        rusqlite::params![repo_key(repo_path), oid],
+        |row| row.get(0),
+    )?;
 
     Ok(Provenance::of(minted, legacy))
 }
@@ -100,12 +98,11 @@ pub fn provenance_of(
 ///
 /// Returns the `SQLite` error when the query fails.
 pub fn was_minted(conn: &Connection, repo_path: &Path, oid: &str) -> Result<bool, TrunkError> {
-    conn.query_row(
+    conn.one(
         "SELECT EXISTS(SELECT 1 FROM minted_snapshots WHERE repo_path = ?1 AND oid = ?2)",
         rusqlite::params![repo_key(repo_path), oid],
         |row| row.get(0),
     )
-    .map_err(sqlite_error)
 }
 
 #[cfg(test)]

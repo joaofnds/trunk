@@ -83,23 +83,6 @@ impl ThreadState {
     }
 }
 
-impl std::str::FromStr for ThreadState {
-    type Err = TrunkError;
-
-    fn from_str(raw: &str) -> Result<Self, TrunkError> {
-        match raw {
-            "open" => Ok(Self::Open),
-            "addressed" => Ok(Self::Addressed),
-            "done" => Ok(Self::Done),
-            "dismissed" => Ok(Self::Dismissed),
-            other => Err(TrunkError::new(
-                Code::Store,
-                format!("corrupt thread row: unknown state {other:?}"),
-            )),
-        }
-    }
-}
-
 /// Who wrote a thread or reply: a UI write records `Human`, a CLI write records
 /// `Agent` — attribution by channel, not by identity (spec §2).
 #[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq, TS)]
@@ -115,21 +98,6 @@ impl Channel {
         match self {
             Self::Human => "human",
             Self::Agent => "agent",
-        }
-    }
-}
-
-impl std::str::FromStr for Channel {
-    type Err = TrunkError;
-
-    fn from_str(raw: &str) -> Result<Self, TrunkError> {
-        match raw {
-            "human" => Ok(Self::Human),
-            "agent" => Ok(Self::Agent),
-            other => Err(TrunkError::new(
-                Code::Store,
-                format!("corrupt row: unknown channel {other:?}"),
-            )),
         }
     }
 }

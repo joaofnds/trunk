@@ -14,7 +14,8 @@
 
 use super::commits::Rewrite;
 use super::minted::Provenance;
-use super::{Store, commits, history, repo_key, sqlite_error};
+use super::statements::{Statements, by_id, placeholders};
+use super::{Store, commits, history, repo_key};
 use crate::types::Side;
 use git2::{Commit, Oid, Repository, Tree};
 use rusqlite::Connection;
@@ -179,11 +180,44 @@ struct Lines {
     end: u32,
 }
 
+impl Lines {
+    /// A thread on a commit as a whole has none.
+    fn read(row: &rusqlite::Row<'_>) -> rusqlite::Result<Option<Self>> {
+        let kind: String = row.get("anchor_kind")?;
+        if kind != super::anchor::DIFF {
+            return Ok(None);
+        }
+
+        Ok(Some(Self {
+            file_path: row.get("file_path")?,
+            side: row.get("side")?,
+            whole_file: row.get("whole_file")?,
+            start: row.get("start_line")?,
+            end: row.get("end_line")?,
+        }))
+    }
+}
+
 /// The commit and lines a thread was written on, from its first follow.
 struct Original {
     oid: String,
     start: Option<u32>,
     end: Option<u32>,
+}
+
+impl Original {
+    /// A thread that never followed was written where it is.
+    fn read(row: &rusqlite::Row<'_>) -> rusqlite::Result<Option<Self>> {
+        let Some(oid) = row.get("from_oid")? else {
+            return Ok(None);
+        };
+
+        Ok(Some(Self {
+            oid,
+            start: row.get("from_start")?,
+            end: row.get("from_end")?,
+        }))
+    }
 }
 
 /// One thread's move, with the anchor it was read at, so a concurrent writer that
@@ -519,14 +553,12 @@ fn clamp(line: u32, low: u32, high: u32) -> u32 {
     line.max(low).min(high.max(low))
 }
 
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn anchored_threads(
     conn: &Connection,
     repo_path: &Path,
 ) -> Result<Vec<AnchoredThread>, TrunkError> {
-    let mut stmt = conn
-        .prepare(
-            "SELECT t.id, t.anchor_kind, t.commit_oid, t.file_path, t.side,
+    conn.all(
+        "SELECT t.id, t.anchor_kind, t.commit_oid, t.file_path, t.side,
                     t.start_line, t.end_line, t.whole_file, t.code_changed,
                     f.from_oid, f.from_start, f.from_end
              FROM threads t
@@ -537,47 +569,17 @@ fn anchored_threads(
                AND t.anchor_kind IN ('diff', 'commit')
                AND t.commit_oid IS NOT NULL
                AND t.pin_block IS NULL",
-        )
-        .map_err(sqlite_error)?;
-    let rows = stmt
-        .query_map([repo_key(repo_path)], |row| {
-            let kind: String = row.get(1)?;
-            let side: Option<String> = row.get(4)?;
-            let start: Option<u32> = row.get(5)?;
-            let end: Option<u32> = row.get(6)?;
-            let lines = match (kind.as_str(), row.get::<_, Option<String>>(3)?, start, end) {
-                (super::anchor::DIFF, Some(file_path), Some(start), Some(end)) => Some(Lines {
-                    file_path,
-                    side: if side.as_deref() == Some("Old") {
-                        Side::Old
-                    } else {
-                        Side::New
-                    },
-                    whole_file: row.get(7)?,
-                    start,
-                    end,
-                }),
-                _ => None,
-            };
-            let written_start: Option<u32> = row.get(10)?;
-            let written_end: Option<u32> = row.get(11)?;
-            let written_on = row.get::<_, Option<String>>(9)?.map(|oid| Original {
-                oid,
-                start: written_start,
-                end: written_end,
-            });
-
+        [repo_key(repo_path)],
+        |row| {
             Ok(AnchoredThread {
-                id: row.get(0)?,
-                commit_oid: row.get(2)?,
-                lines,
-                code_changed: row.get(8)?,
-                written_on,
+                id: row.get("id")?,
+                commit_oid: row.get("commit_oid")?,
+                lines: Lines::read(row)?,
+                code_changed: row.get("code_changed")?,
+                written_on: Original::read(row)?,
             })
-        })
-        .map_err(sqlite_error)?;
-
-    rows.collect::<Result<Vec<_>, _>>().map_err(sqlite_error)
+        },
+    )
 }
 
 /// The commits the repository's commit sets hold and its fix claims name.
@@ -589,13 +591,9 @@ fn members_and_fixes(conn: &Connection, repo_path: &Path) -> Result<Vec<String>,
 }
 
 fn oids(conn: &Connection, sql: &str, repo_path: &Path) -> Result<HashSet<String>, TrunkError> {
-    let mut stmt = conn.prepare(sql).map_err(sqlite_error)?;
-    let rows = stmt
-        .query_map([repo_key(repo_path)], |row| row.get(0))
-        .map_err(sqlite_error)?;
+    let oids = conn.all(sql, [repo_key(repo_path)], |row| row.get(0))?;
 
-    rows.collect::<Result<HashSet<_>, _>>()
-        .map_err(sqlite_error)
+    Ok(oids.into_iter().collect())
 }
 
 /// Point each commit set and fix claim at the copy.
@@ -618,30 +616,28 @@ fn rewrite_references(
 fn apply(conn: &Connection, moves: &[Move], now: i64) -> Result<usize, TrunkError> {
     let mut applied = 0;
     for change in moves {
-        let updated = conn
-            .execute(
-                "UPDATE threads
+        let updated = conn.run(
+            "UPDATE threads
                  SET commit_oid = ?2, start_line = ?3, end_line = ?4,
                      code_changed = ?5, stale = ?5
                  WHERE id = ?1 AND commit_oid = ?6
                    AND start_line IS ?7 AND end_line IS ?8",
-                rusqlite::params![
-                    change.id,
-                    change.to_oid,
-                    change.to.map(|(start, _)| start),
-                    change.to.map(|(_, end)| end),
-                    change.code_changed,
-                    change.from_oid,
-                    change.from.map(|(start, _)| start),
-                    change.from.map(|(_, end)| end),
-                ],
-            )
-            .map_err(sqlite_error)?;
+            rusqlite::params![
+                change.id,
+                change.to_oid,
+                change.to.map(|(start, _)| start),
+                change.to.map(|(_, end)| end),
+                change.code_changed,
+                change.from_oid,
+                change.from.map(|(start, _)| start),
+                change.from.map(|(_, end)| end),
+            ],
+        )?;
         if updated == 0 {
             continue;
         }
 
-        conn.execute(
+        conn.run(
             "INSERT INTO thread_follows (thread_id, from_oid, to_oid, from_start, from_end,
                                          to_start, to_end, code_changed, created_at)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
@@ -656,8 +652,7 @@ fn apply(conn: &Connection, moves: &[Move], now: i64) -> Result<usize, TrunkErro
                 change.code_changed,
                 now,
             ],
-        )
-        .map_err(sqlite_error)?;
+        )?;
         applied += 1;
     }
 
@@ -688,32 +683,26 @@ pub fn list_for_threads(
         return Ok(HashMap::new());
     }
 
-    let placeholders = vec!["?"; thread_ids.len()].join(",");
-    let sql = format!(
-        "SELECT thread_id, from_oid, to_oid, created_at FROM thread_follows
-         WHERE thread_id IN ({placeholders}) ORDER BY created_at, rowid"
-    );
-    let mut stmt = conn.prepare(&sql).map_err(sqlite_error)?;
-    let rows = stmt
-        .query_map(rusqlite::params_from_iter(thread_ids), |row| {
+    let rows = conn.all(
+        &format!(
+            "SELECT thread_id, from_oid, to_oid, created_at FROM thread_follows
+             WHERE thread_id IN ({}) ORDER BY created_at, rowid",
+            placeholders(thread_ids.len())
+        ),
+        rusqlite::params_from_iter(thread_ids),
+        |row| {
             Ok((
-                row.get::<_, String>(0)?,
+                row.get("thread_id")?,
                 Followed {
-                    from: row.get(1)?,
-                    to: row.get(2)?,
-                    created_at: row.get(3)?,
+                    from: row.get("from_oid")?,
+                    to: row.get("to_oid")?,
+                    created_at: row.get("created_at")?,
                 },
             ))
-        })
-        .map_err(sqlite_error)?;
+        },
+    )?;
 
-    let mut by_thread: HashMap<String, Vec<Followed>> = HashMap::new();
-    for row in rows {
-        let (thread_id, followed) = row.map_err(sqlite_error)?;
-        by_thread.entry(thread_id).or_default().push(followed);
-    }
-
-    Ok(by_thread)
+    Ok(by_id(rows))
 }
 
 #[cfg(test)]

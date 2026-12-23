@@ -7,13 +7,13 @@
 
 use super::ids::{self, IdKind};
 use super::replies::{self, Reply};
-use super::{anchor, repo_key, reviews, sqlite_error};
+use super::statements::Statements;
+use super::{anchor, repo_key, reviews};
 use crate::types::{Anchor, Channel, ContentPin, Delivery, Source, ThreadState};
-use rusqlite::{Connection, OptionalExtension};
+use rusqlite::Connection;
 use serde::Serialize;
 use std::collections::HashSet;
 use std::path::Path;
-use std::str::FromStr;
 use trunk_git::error::{Code, TrunkError};
 
 #[derive(Debug, Serialize, Clone)]
@@ -59,9 +59,6 @@ const SELECT: &str = "
            whole_file
     FROM threads";
 
-const ANCHOR_FIRST_COLUMN: usize = 7;
-const PIN_FIRST_COLUMN: usize = 14;
-
 /// Add a thread to a review and return its id.
 ///
 /// # Errors
@@ -86,7 +83,7 @@ pub fn insert(
         new.cached_excerpt
     };
 
-    conn.execute(
+    conn.run(
         &format!(
             "INSERT INTO threads (id, review_id, body, channel, state, stale, excerpt,
                                   {}, pin_block, pin_ordinal, resolved_start_line,
@@ -99,7 +96,7 @@ pub fn insert(
             &id,
             review_id,
             &new.text,
-            Channel::Human.as_str(),
+            Channel::Human,
             excerpt,
             cols.kind,
             cols.commit_oid,
@@ -109,14 +106,13 @@ pub fn insert(
             cols.start_line,
             cols.end_line,
             new.content_pin.as_ref().map(|p| p.block.clone()),
-            new.content_pin.as_ref().map(|p| i64::from(p.ordinal)),
-            new.content_pin.as_ref().map(|p| i64::from(p.start_line)),
+            new.content_pin.as_ref().map(|p| p.ordinal),
+            new.content_pin.as_ref().map(|p| p.start_line),
             now,
             pending,
             new.whole_file,
         ],
-    )
-    .map_err(sqlite_error)?;
+    )?;
 
     Ok(id)
 }
@@ -126,8 +122,8 @@ pub fn insert(
 ///
 /// # Errors
 ///
-/// Returns the `SQLite` error when the query fails, and the stored value when a
-/// row's state or channel is not one this build knows.
+/// Returns the `SQLite` error when the query fails or a row's state or channel is not
+/// one this build knows.
 pub fn list_for_review(
     conn: &Connection,
     review_id: &str,
@@ -140,14 +136,7 @@ pub fn list_for_review(
     // rowid, never id: ids are random, so two threads inside one second would
     // sort by a coin flip — permanently, since the order is deterministic.
     let sql = format!("{SELECT} WHERE review_id = ?1 {visible} ORDER BY created_at, rowid");
-    let mut stmt = conn.prepare(&sql).map_err(sqlite_error)?;
-    let rows = stmt
-        .query_map([review_id], |row| Ok(read_thread(row)))
-        .map_err(sqlite_error)?
-        .collect::<Result<Vec<Result<Thread, TrunkError>>, _>>()
-        .map_err(sqlite_error)?;
-
-    rows.into_iter().collect()
+    conn.all(&sql, [review_id], read_thread)
 }
 
 /// Each of the review's threads paired with its replies, fetched in one query.
@@ -235,77 +224,48 @@ fn undouble_full_file(excerpt: String, anchor: &Anchor) -> String {
     }
 }
 
-fn read_thread(row: &rusqlite::Row) -> Result<Thread, TrunkError> {
-    let (anchor, commit_oid) = anchor::from_row(row, ANCHOR_FIRST_COLUMN)?;
-    let content_pin = read_pin(row)?;
-    let stored_excerpt: Option<String> = row.get(3).map_err(sqlite_error)?;
-    let cached_excerpt = match &anchor {
-        Some(a) if a.source == Source::Diff => stored_excerpt.map(drop_empty_lines),
-        Some(a) => stored_excerpt.map(|excerpt| undouble_full_file(excerpt, a)),
-        _ => stored_excerpt,
+fn read_thread(row: &rusqlite::Row<'_>) -> rusqlite::Result<Thread> {
+    let place = anchor::from_row(row)?;
+    let stored_excerpt: Option<String> = row.get("excerpt")?;
+    let cached_excerpt = match &place.anchor {
+        Some(anchor) if anchor.source == Source::Diff => stored_excerpt.map(drop_empty_lines),
+        Some(anchor) => stored_excerpt.map(|excerpt| undouble_full_file(excerpt, anchor)),
+        None => stored_excerpt,
     };
-    let state: String = row.get(4).map_err(sqlite_error)?;
-    let channel: String = row.get(6).map_err(sqlite_error)?;
 
     Ok(Thread {
-        id: row.get(0).map_err(sqlite_error)?,
-        review_id: row.get(1).map_err(sqlite_error)?,
-        text: row.get(2).map_err(sqlite_error)?,
+        id: row.get("id")?,
+        review_id: row.get("review_id")?,
+        text: row.get("body")?,
         cached_excerpt,
-        state: ThreadState::from_str(&state)?,
-        stale: row.get::<_, i64>(5).map_err(sqlite_error)? != 0,
-        channel: Channel::from_str(&channel)?,
-        anchor,
-        commit_oid,
-        content_pin,
-        resolved_start_line: optional_line(row, PIN_FIRST_COLUMN + 2)?,
-        created_at: row.get(PIN_FIRST_COLUMN + 3).map_err(sqlite_error)?,
-        pending: row
-            .get::<_, i64>(PIN_FIRST_COLUMN + 4)
-            .map_err(sqlite_error)?
-            != 0,
-        whole_file: row
-            .get::<_, i64>(PIN_FIRST_COLUMN + 5)
-            .map_err(sqlite_error)?
-            != 0,
+        state: row.get("state")?,
+        stale: row.get("stale")?,
+        channel: row.get("channel")?,
+        anchor: place.anchor,
+        commit_oid: place.commit_oid,
+        content_pin: read_pin(row)?,
+        resolved_start_line: row.get("resolved_start_line")?,
+        created_at: row.get("created_at")?,
+        pending: row.get("pending")?,
+        whole_file: row.get("whole_file")?,
     })
 }
 
 /// The content pin, present exactly when the row carries a pinned block. The
 /// file path and display range live in the shared anchor columns, so a
 /// current-file row reads its path from there.
-fn read_pin(row: &rusqlite::Row) -> Result<Option<ContentPin>, TrunkError> {
-    let Some(block): Option<String> = row.get(PIN_FIRST_COLUMN).map_err(sqlite_error)? else {
+fn read_pin(row: &rusqlite::Row<'_>) -> rusqlite::Result<Option<ContentPin>> {
+    let Some(block) = row.get("pin_block")? else {
         return Ok(None);
     };
 
     Ok(Some(ContentPin {
-        file_path: row
-            .get::<_, Option<String>>(ANCHOR_FIRST_COLUMN + 2)
-            .map_err(sqlite_error)?
-            .ok_or_else(|| {
-                TrunkError::new(Code::Store, "corrupt anchor row: a pin with no file path")
-            })?,
+        file_path: row.get("file_path")?,
         block,
-        ordinal: optional_line(row, PIN_FIRST_COLUMN + 1)?.unwrap_or(0),
-        start_line: optional_line(row, ANCHOR_FIRST_COLUMN + 5)?.unwrap_or(0),
-        end_line: optional_line(row, ANCHOR_FIRST_COLUMN + 6)?.unwrap_or(0),
+        ordinal: row.get::<_, Option<u32>>("pin_ordinal")?.unwrap_or(0),
+        start_line: row.get::<_, Option<u32>>("start_line")?.unwrap_or(0),
+        end_line: row.get::<_, Option<u32>>("end_line")?.unwrap_or(0),
     }))
-}
-
-/// A nullable line-ish column, refusing a value no line number can hold rather
-/// than wrapping it into one.
-fn optional_line(row: &rusqlite::Row, column: usize) -> Result<Option<u32>, TrunkError> {
-    let Some(stored): Option<i64> = row.get(column).map_err(sqlite_error)? else {
-        return Ok(None);
-    };
-
-    u32::try_from(stored).map(Some).map_err(|_| {
-        TrunkError::new(
-            Code::Store,
-            format!("corrupt anchor row: line out of range: {stored}"),
-        )
-    })
 }
 
 /// Every distinct commit oid the repo's threads anchor to, across every review.
@@ -319,19 +279,15 @@ fn optional_line(row: &rusqlite::Row, column: usize) -> Result<Option<u32>, Trun
 ///
 /// Returns the `SQLite` error when the query fails.
 pub fn anchored_oids(conn: &Connection, repo_path: &Path) -> Result<HashSet<String>, TrunkError> {
-    let mut stmt = conn
-        .prepare(
-            "SELECT DISTINCT commit_oid FROM threads
+    let oids = conn.all(
+        "SELECT DISTINCT commit_oid FROM threads
              WHERE commit_oid IS NOT NULL
                AND review_id IN (SELECT id FROM reviews WHERE repo_path = ?1)",
-        )
-        .map_err(sqlite_error)?;
-    let rows = stmt
-        .query_map([repo_key(repo_path)], |row| row.get::<_, String>(0))
-        .map_err(sqlite_error)?;
+        [repo_key(repo_path)],
+        |row| row.get(0),
+    )?;
 
-    rows.collect::<Result<HashSet<String>, _>>()
-        .map_err(sqlite_error)
+    Ok(oids.into_iter().collect())
 }
 
 /// Move a thread's state, enforcing `ThreadState::transition` inside the same
@@ -371,15 +327,12 @@ pub fn set_state_at_commit(
     commit: Option<&str>,
     now: i64,
 ) -> Result<(), TrunkError> {
-    let current: Option<String> = conn
-        .query_row(
-            "SELECT state FROM threads
+    let current: Option<ThreadState> = conn.first(
+        "SELECT state FROM threads
              WHERE id = ?1 AND review_id IN (SELECT id FROM reviews WHERE repo_path = ?2)",
-            rusqlite::params![id, repo_key(repo_path)],
-            |row| row.get(0),
-        )
-        .optional()
-        .map_err(sqlite_error)?;
+        rusqlite::params![id, repo_key(repo_path)],
+        |row| row.get(0),
+    )?;
 
     let Some(current) = current else {
         return Err(TrunkError::new(
@@ -388,13 +341,12 @@ pub fn set_state_at_commit(
         ));
     };
 
-    let next = ThreadState::from_str(&current)?.transition(next, channel)?;
+    let next = current.transition(next, channel)?;
 
-    conn.execute(
+    conn.run(
         "UPDATE threads SET state = ?2, updated_at = ?3 WHERE id = ?1",
-        rusqlite::params![id, next.as_str(), now],
-    )
-    .map_err(sqlite_error)?;
+        rusqlite::params![id, next, now],
+    )?;
     super::history::record(conn, id, next, channel, commit, now)?;
 
     Ok(())
@@ -413,8 +365,8 @@ pub fn set_state_at_commit(
 /// Returns `not_found` when `id` names no thread, and the `SQLite` error when
 /// the read fails.
 pub fn last_action(conn: &Connection, id: &str) -> Result<Channel, TrunkError> {
-    let channel: Option<String> = conn
-        .query_row(
+    let channel: Option<Channel> = conn
+        .first(
             "SELECT channel FROM (
                  SELECT channel, created_at AS at FROM threads WHERE id = ?1
                  UNION ALL
@@ -430,9 +382,7 @@ pub fn last_action(conn: &Connection, id: &str) -> Result<Channel, TrunkError> {
              LIMIT 1",
             [id],
             |row| row.get(0),
-        )
-        .optional()
-        .map_err(sqlite_error)?;
+        )?;
 
     let Some(channel) = channel else {
         return Err(TrunkError::new(
@@ -441,7 +391,7 @@ pub fn last_action(conn: &Connection, id: &str) -> Result<Channel, TrunkError> {
         ));
     };
 
-    Channel::from_str(&channel)
+    Ok(channel)
 }
 
 /// Human-authored text is editable at any time, in any review, sent or held.
@@ -462,25 +412,21 @@ pub fn edit(
     text: &str,
     now: i64,
 ) -> Result<(), TrunkError> {
-    let channel: Option<String> = conn
-        .query_row(
-            "SELECT channel FROM threads
+    let channel: Option<Channel> = conn.first(
+        "SELECT channel FROM threads
              WHERE id = ?1 AND review_id IN (SELECT id FROM reviews WHERE repo_path = ?2)",
-            rusqlite::params![id, repo_key(repo_path)],
-            |row| row.get(0),
-        )
-        .optional()
-        .map_err(sqlite_error)?;
+        rusqlite::params![id, repo_key(repo_path)],
+        |row| row.get(0),
+    )?;
 
     super::require_human(channel, || {
         TrunkError::new(Code::NotFound, format!("no thread with id {id}"))
     })?;
 
-    conn.execute(
+    conn.run(
         "UPDATE threads SET body = ?2, updated_at = ?3 WHERE id = ?1",
         rusqlite::params![id, text, now],
-    )
-    .map_err(sqlite_error)?;
+    )?;
 
     Ok(())
 }
@@ -492,12 +438,11 @@ pub fn edit(
 ///
 /// Returns the `SQLite` error when the delete fails.
 pub fn delete(conn: &Connection, repo_path: &Path, id: &str) -> Result<(), TrunkError> {
-    conn.execute(
+    conn.run(
         "DELETE FROM threads WHERE id = ?1
          AND review_id IN (SELECT id FROM reviews WHERE repo_path = ?2)",
         rusqlite::params![id, repo_key(repo_path)],
-    )
-    .map_err(sqlite_error)?;
+    )?;
 
     Ok(())
 }

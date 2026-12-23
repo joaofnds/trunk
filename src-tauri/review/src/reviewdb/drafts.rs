@@ -5,7 +5,8 @@
 //! submit, so a cancelled composer strands nothing. An earlier regression is
 //! why this cannot be solved by moving auto-creation back to composer open.
 
-use super::{anchor, repo_key, sqlite_error};
+use super::statements::Statements;
+use super::{anchor, repo_key};
 use crate::types::Anchor;
 use rusqlite::Connection;
 use serde::Serialize;
@@ -35,7 +36,7 @@ pub fn save(
 ) -> Result<(), TrunkError> {
     let cols = anchor::to_columns(&anchor::target_of(target, None));
 
-    conn.execute(
+    conn.run(
         &format!(
             "INSERT INTO drafts (repo_path, body, {}, updated_at, whole_file)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
@@ -65,8 +66,7 @@ pub fn save(
             now,
             whole_file,
         ],
-    )
-    .map_err(sqlite_error)?;
+    )?;
 
     Ok(())
 }
@@ -77,34 +77,20 @@ pub fn save(
 ///
 /// Returns the `SQLite` error when the query fails.
 pub fn get(conn: &Connection, repo_path: &Path) -> Result<Option<Draft>, TrunkError> {
-    let mut stmt = conn
-        .prepare(&format!(
+    conn.first(
+        &format!(
             "SELECT body, whole_file, {} FROM drafts WHERE repo_path = ?1",
             anchor::COLUMNS
-        ))
-        .map_err(sqlite_error)?;
-    let mut rows = stmt
-        .query_map([repo_key(repo_path)], |row| {
-            Ok((
-                row.get::<_, String>(0),
-                row.get::<_, bool>(1),
-                anchor::from_row(row, 2),
-            ))
-        })
-        .map_err(sqlite_error)?;
-
-    match rows.next() {
-        None => Ok(None),
-        Some(row) => {
-            let (text, whole_file, target) = row.map_err(sqlite_error)?;
-            let (anchor, _) = target?;
-            Ok(Some(Draft {
-                text: text.map_err(sqlite_error)?,
-                anchor,
-                whole_file: whole_file.map_err(sqlite_error)?,
-            }))
-        }
-    }
+        ),
+        [repo_key(repo_path)],
+        |row| {
+            Ok(Draft {
+                text: row.get("body")?,
+                anchor: anchor::from_row(row)?.anchor,
+                whole_file: row.get("whole_file")?,
+            })
+        },
+    )
 }
 
 /// Discard the repo's draft. A repo with none is not an error.
@@ -113,11 +99,10 @@ pub fn get(conn: &Connection, repo_path: &Path) -> Result<Option<Draft>, TrunkEr
 ///
 /// Returns the `SQLite` error when the write fails.
 pub fn delete(conn: &Connection, repo_path: &Path) -> Result<(), TrunkError> {
-    conn.execute(
+    conn.run(
         "DELETE FROM drafts WHERE repo_path = ?1",
         [repo_key(repo_path)],
-    )
-    .map_err(sqlite_error)?;
+    )?;
 
     Ok(())
 }

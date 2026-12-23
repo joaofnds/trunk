@@ -1,7 +1,8 @@
 //! Short ids: 8-char random Crockford base32, uppercase-canonical, resolved by
 //! unambiguous prefix (D12). One scheme for reviews and threads.
 
-use super::{Store, sqlite_error};
+use super::Store;
+use super::statements::Statements;
 use rusqlite::Connection;
 use trunk_git::error::{Code, TrunkError};
 
@@ -112,10 +113,7 @@ pub fn mint_unique_with(
 
     loop {
         let candidate = next();
-        let taken = conn
-            .query_row(&sql, [&candidate], |_| Ok(()))
-            .optional_row()?;
-        if !taken {
+        if conn.first(&sql, [&candidate], |_| Ok(()))?.is_none() {
             return Ok(candidate);
         }
     }
@@ -144,18 +142,14 @@ pub fn resolve_prefix(store: &Store, kind: IdKind, raw: &str) -> Result<String, 
 
     let matches = store
         .read(|conn| {
-            let mut stmt = conn
-                .prepare(&format!(
+            conn.all(
+                &format!(
                     "SELECT id FROM {} WHERE id LIKE ?1 || '%' ORDER BY id",
                     kind.table()
-                ))
-                .map_err(sqlite_error)?;
-            let rows = stmt
-                .query_map([&needle], |row| row.get::<_, String>(0))
-                .map_err(sqlite_error)?
-                .collect::<Result<Vec<String>, _>>()
-                .map_err(sqlite_error)?;
-            Ok(rows)
+                ),
+                [&needle],
+                |row| row.get::<_, String>(0),
+            )
         })
         .map_err(ResolveError::Store)?;
 
@@ -163,22 +157,6 @@ pub fn resolve_prefix(store: &Store, kind: IdKind, raw: &str) -> Result<String, 
         0 => Err(ResolveError::NotFound),
         1 => Ok(matches.into_iter().next().unwrap()),
         _ => Err(ResolveError::Ambiguous(matches)),
-    }
-}
-
-/// `query_row` returns `QueryReturnedNoRows` for a miss; this reads that as
-/// "absent" and leaves every other failure an error.
-trait OptionalRow {
-    fn optional_row(self) -> Result<bool, TrunkError>;
-}
-
-impl OptionalRow for Result<(), rusqlite::Error> {
-    fn optional_row(self) -> Result<bool, TrunkError> {
-        match self {
-            Ok(()) => Ok(true),
-            Err(rusqlite::Error::QueryReturnedNoRows) => Ok(false),
-            Err(e) => Err(sqlite_error(e)),
-        }
     }
 }
 

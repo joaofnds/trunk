@@ -10,7 +10,8 @@
 //! gc later collects keeps the label it was added under (ruling 2026-08-31).
 //! A member a rebase or amend rewrites takes its copy's oid and subject.
 
-use super::{repo_key, sqlite_error};
+use super::repo_key;
+use super::statements::Statements;
 use rusqlite::Connection;
 use std::path::Path;
 use trunk_git::error::TrunkError;
@@ -39,13 +40,11 @@ pub fn seed(
     let mut next = next_position(conn, review_id)?;
 
     for member in members {
-        let inserted = conn
-            .execute(
-                "INSERT OR IGNORE INTO review_commits (review_id, oid, position, subject)
+        let inserted = conn.run(
+            "INSERT OR IGNORE INTO review_commits (review_id, oid, position, subject)
                  VALUES (?1, ?2, ?3, ?4)",
-                rusqlite::params![review_id, member.oid, next, member.subject],
-            )
-            .map_err(sqlite_error)?;
+            rusqlite::params![review_id, member.oid, next, member.subject],
+        )?;
         if inserted > 0 {
             next += 1;
         }
@@ -76,11 +75,10 @@ pub fn add(conn: &Connection, review_id: &str, oid: &str, subject: &str) -> Resu
 ///
 /// Returns the `SQLite` error when the write fails.
 pub fn remove(conn: &Connection, review_id: &str, oid: &str) -> Result<(), TrunkError> {
-    conn.execute(
+    conn.run(
         "DELETE FROM review_commits WHERE review_id = ?1 AND oid = ?2",
         rusqlite::params![review_id, oid],
-    )
-    .map_err(sqlite_error)?;
+    )?;
 
     Ok(())
 }
@@ -91,21 +89,16 @@ pub fn remove(conn: &Connection, review_id: &str, oid: &str) -> Result<(), Trunk
 ///
 /// Returns the `SQLite` error when the query fails.
 pub fn list(conn: &Connection, review_id: &str) -> Result<Vec<ReviewCommit>, TrunkError> {
-    let mut stmt = conn
-        .prepare("SELECT oid, subject FROM review_commits WHERE review_id = ?1 ORDER BY position")
-        .map_err(sqlite_error)?;
-    let rows = stmt
-        .query_map([review_id], |row| {
+    conn.all(
+        "SELECT oid, subject FROM review_commits WHERE review_id = ?1 ORDER BY position",
+        [review_id],
+        |row| {
             Ok(ReviewCommit {
                 oid: row.get(0)?,
                 subject: row.get(1)?,
             })
-        })
-        .map_err(sqlite_error)?
-        .collect::<Result<Vec<ReviewCommit>, _>>()
-        .map_err(sqlite_error)?;
-
-    Ok(rows)
+        },
+    )
 }
 
 /// The commits the review's threads sit on, whether or not anyone added them to
@@ -115,30 +108,22 @@ pub fn list(conn: &Connection, review_id: &str) -> Result<Vec<ReviewCommit>, Tru
 ///
 /// Returns the `SQLite` error when the query fails.
 pub fn threaded(conn: &Connection, review_id: &str) -> Result<Vec<String>, TrunkError> {
-    let mut stmt = conn
-        .prepare(
-            "SELECT commit_oid FROM threads
+    conn.all(
+        "SELECT commit_oid FROM threads
              WHERE review_id = ?1 AND commit_oid IS NOT NULL
              GROUP BY commit_oid
              ORDER BY MIN(created_at), MIN(rowid)",
-        )
-        .map_err(sqlite_error)?;
-    let rows = stmt
-        .query_map([review_id], |row| row.get(0))
-        .map_err(sqlite_error)?
-        .collect::<Result<Vec<String>, _>>()
-        .map_err(sqlite_error)?;
-
-    Ok(rows)
+        [review_id],
+        |row| row.get(0),
+    )
 }
 
 fn next_position(conn: &Connection, review_id: &str) -> Result<i64, TrunkError> {
-    conn.query_row(
+    conn.one(
         "SELECT COALESCE(MAX(position), -1) + 1 FROM review_commits WHERE review_id = ?1",
         [review_id],
         |row| row.get(0),
     )
-    .map_err(sqlite_error)
 }
 
 /// A commit a rebase or amend replaced, and the copy that replaced it.
@@ -154,17 +139,12 @@ pub struct Rewrite {
 ///
 /// Returns the `SQLite` error when the query fails.
 pub fn in_repo(conn: &Connection, repo_path: &Path) -> Result<Vec<String>, TrunkError> {
-    let mut stmt = conn
-        .prepare(
-            "SELECT DISTINCT oid FROM review_commits
+    conn.all(
+        "SELECT DISTINCT oid FROM review_commits
              WHERE review_id IN (SELECT id FROM reviews WHERE repo_path = ?1)",
-        )
-        .map_err(sqlite_error)?;
-    let rows = stmt
-        .query_map([repo_key(repo_path)], |row| row.get(0))
-        .map_err(sqlite_error)?;
-
-    rows.collect::<Result<Vec<_>, _>>().map_err(sqlite_error)
+        [repo_key(repo_path)],
+        |row| row.get(0),
+    )
 }
 
 /// Put the copy in the place of the commit it replaced in each of the
@@ -182,23 +162,19 @@ pub fn replace_in_repo(
     rewrite: &Rewrite,
 ) -> Result<usize, TrunkError> {
     let repo = repo_key(repo_path);
-    let dropped = conn
-        .execute(
-            "DELETE FROM review_commits
+    let dropped = conn.run(
+        "DELETE FROM review_commits
              WHERE oid = ?2
                AND review_id IN (SELECT id FROM reviews WHERE repo_path = ?1)
                AND review_id IN (SELECT review_id FROM review_commits WHERE oid = ?3)",
-            rusqlite::params![repo, rewrite.from, rewrite.to],
-        )
-        .map_err(sqlite_error)?;
-    let replaced = conn
-        .execute(
-            "UPDATE review_commits SET oid = ?3, subject = ?4
+        rusqlite::params![repo, rewrite.from, rewrite.to],
+    )?;
+    let replaced = conn.run(
+        "UPDATE review_commits SET oid = ?3, subject = ?4
              WHERE oid = ?2
                AND review_id IN (SELECT id FROM reviews WHERE repo_path = ?1)",
-            rusqlite::params![repo, rewrite.from, rewrite.to, rewrite.subject],
-        )
-        .map_err(sqlite_error)?;
+        rusqlite::params![repo, rewrite.from, rewrite.to, rewrite.subject],
+    )?;
 
     Ok(dropped + replaced)
 }

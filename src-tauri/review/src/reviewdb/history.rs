@@ -10,13 +10,13 @@
 //! thread's deletion cascades to its history.
 
 use super::commits::Rewrite;
-use super::{repo_key, sqlite_error};
+use super::repo_key;
+use super::statements::{Statements, by_id, placeholders};
 use crate::types::{Channel, ThreadState};
 use rusqlite::Connection;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::path::Path;
-use std::str::FromStr;
 use trunk_git::error::TrunkError;
 use ts_rs::TS;
 
@@ -42,12 +42,11 @@ pub fn record(
     commit: Option<&str>,
     now: i64,
 ) -> Result<(), TrunkError> {
-    conn.execute(
+    conn.run(
         "INSERT INTO thread_history (thread_id, state, channel, commit_oid, created_at)
          VALUES (?1, ?2, ?3, ?4, ?5)",
-        rusqlite::params![thread_id, state.as_str(), channel.as_str(), commit, now],
-    )
-    .map_err(sqlite_error)?;
+        rusqlite::params![thread_id, state, channel, commit, now],
+    )?;
     Ok(())
 }
 
@@ -56,8 +55,8 @@ pub fn record(
 ///
 /// # Errors
 ///
-/// Returns the `SQLite` error when the read fails, and a parse error when a
-/// stored state or channel is one this build does not know.
+/// Returns the `SQLite` error when the read fails or a stored state or channel is one
+/// this build does not know.
 pub fn list_for_threads(
     conn: &Connection,
     thread_ids: &[String],
@@ -66,30 +65,27 @@ pub fn list_for_threads(
         return Ok(HashMap::new());
     }
 
-    let placeholders = vec!["?"; thread_ids.len()].join(",");
-    let sql = format!(
-        "SELECT thread_id, state, channel, commit_oid, created_at FROM thread_history
-         WHERE thread_id IN ({placeholders}) ORDER BY created_at, rowid"
-    );
-    let mut stmt = conn.prepare(&sql).map_err(sqlite_error)?;
-    let mut rows = stmt
-        .query(rusqlite::params_from_iter(thread_ids))
-        .map_err(sqlite_error)?;
+    let rows = conn.all(
+        &format!(
+            "SELECT thread_id, state, channel, commit_oid, created_at FROM thread_history
+             WHERE thread_id IN ({}) ORDER BY created_at, rowid",
+            placeholders(thread_ids.len())
+        ),
+        rusqlite::params_from_iter(thread_ids),
+        |row| {
+            Ok((
+                row.get("thread_id")?,
+                StateChange {
+                    state: row.get("state")?,
+                    channel: row.get("channel")?,
+                    commit: row.get("commit_oid")?,
+                    created_at: row.get("created_at")?,
+                },
+            ))
+        },
+    )?;
 
-    let mut by_thread: HashMap<String, Vec<StateChange>> = HashMap::new();
-    while let Some(row) = rows.next().map_err(sqlite_error)? {
-        let thread_id: String = row.get(0).map_err(sqlite_error)?;
-        let state: String = row.get(1).map_err(sqlite_error)?;
-        let channel: String = row.get(2).map_err(sqlite_error)?;
-        by_thread.entry(thread_id).or_default().push(StateChange {
-            state: ThreadState::from_str(&state)?,
-            channel: Channel::from_str(&channel)?,
-            commit: row.get(3).map_err(sqlite_error)?,
-            created_at: row.get(4).map_err(sqlite_error)?,
-        });
-    }
-
-    Ok(by_thread)
+    Ok(by_id(rows))
 }
 
 /// Every commit a fix claim in the repository names, archived reviews included.
@@ -98,18 +94,13 @@ pub fn list_for_threads(
 ///
 /// Returns the `SQLite` error when the query fails.
 pub fn fix_commits_in_repo(conn: &Connection, repo_path: &Path) -> Result<Vec<String>, TrunkError> {
-    let mut stmt = conn
-        .prepare(
-            "SELECT DISTINCT h.commit_oid FROM thread_history h JOIN threads t ON t.id = h.thread_id
+    conn.all(
+        "SELECT DISTINCT h.commit_oid FROM thread_history h JOIN threads t ON t.id = h.thread_id
              WHERE t.review_id IN (SELECT id FROM reviews WHERE repo_path = ?1)
                AND h.commit_oid IS NOT NULL",
-        )
-        .map_err(sqlite_error)?;
-    let rows = stmt
-        .query_map([repo_key(repo_path)], |row| row.get(0))
-        .map_err(sqlite_error)?;
-
-    rows.collect::<Result<Vec<_>, _>>().map_err(sqlite_error)
+        [repo_key(repo_path)],
+        |row| row.get(0),
+    )
 }
 
 /// Point each fix claim in the repository that names the replaced commit at
@@ -123,12 +114,11 @@ pub fn replace_fix_commit(
     repo_path: &Path,
     rewrite: &Rewrite,
 ) -> Result<usize, TrunkError> {
-    conn.execute(
+    conn.run(
         "UPDATE thread_history SET commit_oid = ?3
          WHERE commit_oid = ?2
            AND thread_id IN (SELECT id FROM threads WHERE review_id IN
                (SELECT id FROM reviews WHERE repo_path = ?1))",
         rusqlite::params![repo_key(repo_path), rewrite.from, rewrite.to],
     )
-    .map_err(sqlite_error)
 }

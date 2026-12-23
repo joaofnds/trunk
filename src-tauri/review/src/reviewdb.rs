@@ -23,16 +23,18 @@ pub mod reviews;
 pub mod schema;
 pub mod snapshots;
 pub mod stale;
+mod statements;
 pub mod threads;
+mod words;
 
 use crate::types::Channel;
 use rusqlite::{Connection, Transaction, TransactionBehavior};
 use std::path::{Path, PathBuf};
-use std::str::FromStr;
 use std::sync::Mutex;
 use trunk_git::error::{Code, TrunkError};
 
 pub use data_dir::data_dir_for;
+use statements::Statements;
 
 const BUSY_TIMEOUT_MS: u32 = 5000;
 
@@ -94,13 +96,11 @@ pub fn verify_readable(data_dir: &Path) -> Result<(), TrunkError> {
         .map_err(sqlite_error)?;
     schema::version_guard(&tx)?;
     if schema::user_version(&tx)? == 0 {
-        let empty: bool = tx
-            .query_row(
-                "SELECT NOT EXISTS (SELECT 1 FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*')",
-                [],
-                |row| row.get(0),
-            )
-            .map_err(sqlite_error)?;
+        let empty: bool = tx.one(
+            "SELECT NOT EXISTS (SELECT 1 FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*')",
+            [],
+            |row| row.get(0),
+        )?;
         if !empty {
             return Err(TrunkError::new(
                 Code::StoreIncomplete,
@@ -252,8 +252,7 @@ impl Store {
         let value = f(&tx)?;
         let bump = announce(&value);
         if bump {
-            tx.execute("UPDATE store_meta SET revision = revision + 1", [])
-                .map_err(sqlite_error)?;
+            tx.run("UPDATE store_meta SET revision = revision + 1", [])?;
         }
         tx.commit().map_err(sqlite_error)?;
         // The ring needs no connection, and holding the lock through it would
@@ -308,8 +307,7 @@ impl Store {
 ///
 /// Returns the `SQLite` error when the query fails.
 pub fn revision(conn: &Connection) -> Result<i64, TrunkError> {
-    conn.query_row("SELECT revision FROM store_meta", [], |row| row.get(0))
-        .map_err(sqlite_error)
+    conn.one("SELECT revision FROM store_meta", [], |row| row.get(0))
 }
 
 /// Translate a driver failure into a stable port error, keeping the one
@@ -353,13 +351,13 @@ pub fn repo_key(repo_path: &Path) -> String {
 /// Returns whatever `missing` builds when `channel` is `None`, and
 /// `not_editable` when the text is agent-attributed.
 pub fn require_human(
-    channel: Option<String>,
+    channel: Option<Channel>,
     missing: impl FnOnce() -> TrunkError,
 ) -> Result<(), TrunkError> {
     let Some(channel) = channel else {
         return Err(missing());
     };
-    if Channel::from_str(&channel)? != Channel::Human {
+    if channel != Channel::Human {
         return Err(TrunkError::new(
             Code::NotEditable,
             "agent-attributed text is not editable from the UI",

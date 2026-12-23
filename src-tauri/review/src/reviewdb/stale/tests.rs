@@ -58,13 +58,11 @@ fn no_file(_: &str) -> Option<String> {
 fn staleness_of(store: &Store, id: &str) -> bool {
     store
         .read(|conn| {
-            conn.query_row("SELECT stale FROM threads WHERE id = ?1", [id], |row| {
-                row.get::<_, i64>(0)
+            conn.one("SELECT stale FROM threads WHERE id = ?1", [id], |row| {
+                row.get(0)
             })
-            .map_err(sqlite_error)
         })
         .unwrap()
-        != 0
 }
 
 /// The caller's verdict, as a table pairing each oid with where it stands.

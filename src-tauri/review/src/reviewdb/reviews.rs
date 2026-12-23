@@ -5,7 +5,8 @@
 //! from the threads, never stored, so no code path can desynchronise them.
 
 use super::ids::{self, IdKind};
-use super::{repo_key, sqlite_error};
+use super::repo_key;
+use super::statements::Statements;
 use rusqlite::Connection;
 use serde::Serialize;
 use std::path::Path;
@@ -46,21 +47,22 @@ pub struct Review {
     pub created_at: i64,
 }
 
-/// Every column `read_review` reads, in its order. A review reaches the agent
+/// Every column `read_review` reads. A review reaches the agent
 /// once any thread is sent, and its state is derived from the sent threads
 /// alone, since a held one waits on nobody until it is sent.
 const SELECT: &str = "
     SELECT r.id, r.title,
-           (SELECT COUNT(*) FROM threads t WHERE t.review_id = r.id AND t.pending = 0),
+           (SELECT COUNT(*) FROM threads t WHERE t.review_id = r.id AND t.pending = 0)
+               AS sent_thread_count,
            r.created_at,
-           (SELECT COUNT(*) FROM threads t WHERE t.review_id = r.id),
+           (SELECT COUNT(*) FROM threads t WHERE t.review_id = r.id) AS thread_count,
            (SELECT COUNT(*) FROM threads t
             WHERE t.review_id = r.id AND t.pending = 0
-              AND t.state IN ('open', 'addressed')),
+              AND t.state IN ('open', 'addressed')) AS unresolved_count,
            r.archived,
            (SELECT COUNT(*) FROM threads t WHERE t.review_id = r.id AND t.pending = 1)
              + (SELECT COUNT(*) FROM replies p JOIN threads t ON t.id = p.thread_id
-                WHERE t.review_id = r.id AND p.pending = 1),
+                WHERE t.review_id = r.id AND p.pending = 1) AS pending_count,
            CASE
                WHEN NOT EXISTS (
                    SELECT 1 FROM threads t
@@ -73,7 +75,7 @@ const SELECT: &str = "
                      AND t.state IN ('open', 'addressed') AND t.stale = 0
                ) THEN 'open'
                ELSE 'stale'
-           END";
+           END AS state";
 
 /// Create an empty review for `repo_path` and return its id.
 ///
@@ -89,12 +91,11 @@ pub fn create(
     let id = ids::mint_unique(conn, IdKind::Review)?;
     let title = title.map_or_else(|| default_title(now), ToString::to_string);
 
-    conn.execute(
+    conn.run(
         "INSERT INTO reviews (id, repo_path, title, created_at, updated_at)
          VALUES (?1, ?2, ?3, ?4, ?4)",
         rusqlite::params![&id, repo_key(repo_path), &title, now],
-    )
-    .map_err(sqlite_error)?;
+    )?;
 
     Ok(id)
 }
@@ -114,14 +115,7 @@ pub fn default_title(now: i64) -> String {
 pub fn list(conn: &Connection, repo_path: &Path) -> Result<Vec<Review>, TrunkError> {
     let sql =
         format!("{SELECT} FROM reviews r WHERE r.repo_path = ?1 ORDER BY r.created_at, r.rowid");
-    let mut stmt = conn.prepare(&sql).map_err(sqlite_error)?;
-    let rows = stmt
-        .query_map([repo_key(repo_path)], read_review)
-        .map_err(sqlite_error)?
-        .collect::<Result<Vec<Review>, _>>()
-        .map_err(sqlite_error)?;
-
-    Ok(rows)
+    conn.all(&sql, [repo_key(repo_path)], read_review)
 }
 
 /// The review with `id`, or `None` when no review has it.
@@ -131,35 +125,25 @@ pub fn list(conn: &Connection, repo_path: &Path) -> Result<Vec<Review>, TrunkErr
 /// Returns the `SQLite` error when the query fails.
 pub fn get(conn: &Connection, id: &str) -> Result<Option<Review>, TrunkError> {
     let sql = format!("{SELECT} FROM reviews r WHERE r.id = ?1");
-    let mut stmt = conn.prepare(&sql).map_err(sqlite_error)?;
-    let mut rows = stmt.query_map([id], read_review).map_err(sqlite_error)?;
 
-    match rows.next() {
-        None => Ok(None),
-        Some(row) => Ok(Some(row.map_err(sqlite_error)?)),
-    }
+    conn.first(&sql, [id], read_review)
 }
 
-fn read_review(row: &rusqlite::Row) -> rusqlite::Result<Review> {
-    let state: String = row.get(8)?;
-    let sent_thread_count: i64 = row.get(2)?;
-    let archived = row.get::<_, i64>(6)? != 0;
+fn read_review(row: &rusqlite::Row<'_>) -> rusqlite::Result<Review> {
+    let sent_thread_count = row.get("sent_thread_count")?;
+    let archived: bool = row.get("archived")?;
 
     Ok(Review {
-        id: row.get(0)?,
-        title: row.get(1)?,
+        id: row.get("id")?,
+        title: row.get("title")?,
+        state: row.get("state")?,
         visible_to_agent: sent_thread_count > 0 && !archived,
-        created_at: row.get(3)?,
-        thread_count: row.get(4)?,
-        sent_thread_count,
-        unresolved_count: row.get(5)?,
         archived,
-        pending_count: row.get(7)?,
-        state: match state.as_str() {
-            "open" => ReviewState::Open,
-            "stale" => ReviewState::Stale,
-            _ => ReviewState::Settled,
-        },
+        thread_count: row.get("thread_count")?,
+        sent_thread_count,
+        unresolved_count: row.get("unresolved_count")?,
+        pending_count: row.get("pending_count")?,
+        created_at: row.get("created_at")?,
     })
 }
 
@@ -171,17 +155,11 @@ fn read_review(row: &rusqlite::Row) -> rusqlite::Result<Review> {
 ///
 /// Returns the `SQLite` error when the query fails.
 pub fn active(conn: &Connection, repo_path: &Path) -> Result<Option<String>, TrunkError> {
-    let mut stmt = conn
-        .prepare("SELECT review_id FROM active_review WHERE repo_path = ?1")
-        .map_err(sqlite_error)?;
-    let mut rows = stmt
-        .query_map([repo_key(repo_path)], |row| row.get::<_, String>(0))
-        .map_err(sqlite_error)?;
-
-    match rows.next() {
-        None => Ok(None),
-        Some(row) => Ok(Some(row.map_err(sqlite_error)?)),
-    }
+    conn.first(
+        "SELECT review_id FROM active_review WHERE repo_path = ?1",
+        [repo_key(repo_path)],
+        |row| row.get(0),
+    )
 }
 
 /// The review a read asked for by id, or the active one when it named none.
@@ -210,12 +188,11 @@ pub fn requested_or_active(
 ///
 /// Returns the `SQLite` error when the write fails.
 pub fn set_active(conn: &Connection, repo_path: &Path, review_id: &str) -> Result<(), TrunkError> {
-    conn.execute(
+    conn.run(
         "INSERT INTO active_review (repo_path, review_id) VALUES (?1, ?2)
          ON CONFLICT(repo_path) DO UPDATE SET review_id = excluded.review_id",
         rusqlite::params![repo_key(repo_path), review_id],
-    )
-    .map_err(sqlite_error)?;
+    )?;
 
     Ok(())
 }
@@ -253,12 +230,10 @@ pub fn rename(
     title: &str,
     now: i64,
 ) -> Result<(), TrunkError> {
-    let changed = conn
-        .execute(
-            "UPDATE reviews SET title = ?2, updated_at = ?3 WHERE id = ?1 AND repo_path = ?4",
-            rusqlite::params![id, title, now, repo_key(repo_path)],
-        )
-        .map_err(sqlite_error)?;
+    let changed = conn.run(
+        "UPDATE reviews SET title = ?2, updated_at = ?3 WHERE id = ?1 AND repo_path = ?4",
+        rusqlite::params![id, title, now, repo_key(repo_path)],
+    )?;
 
     if changed == 0 {
         return Err(not_found(id));
@@ -274,15 +249,13 @@ fn not_found(id: &str) -> TrunkError {
 }
 
 fn belongs_to(conn: &Connection, repo_path: &Path, id: &str) -> Result<(), TrunkError> {
-    let found: i64 = conn
-        .query_row(
-            "SELECT COUNT(*) FROM reviews WHERE id = ?1 AND repo_path = ?2",
-            rusqlite::params![id, repo_key(repo_path)],
-            |row| row.get(0),
-        )
-        .map_err(sqlite_error)?;
+    let found: bool = conn.one(
+        "SELECT EXISTS (SELECT 1 FROM reviews WHERE id = ?1 AND repo_path = ?2)",
+        rusqlite::params![id, repo_key(repo_path)],
+        |row| row.get(0),
+    )?;
 
-    if found == 0 {
+    if !found {
         return Err(not_found(id));
     }
 
@@ -303,22 +276,19 @@ pub fn send_batch(
 ) -> Result<(), TrunkError> {
     belongs_to(conn, repo_path, id)?;
 
-    conn.execute(
+    conn.run(
         "UPDATE replies SET pending = 0, updated_at = ?2
          WHERE pending = 1 AND thread_id IN (SELECT id FROM threads WHERE review_id = ?1)",
         rusqlite::params![id, now],
-    )
-    .map_err(sqlite_error)?;
-    conn.execute(
+    )?;
+    conn.run(
         "UPDATE threads SET pending = 0, updated_at = ?2 WHERE pending = 1 AND review_id = ?1",
         rusqlite::params![id, now],
-    )
-    .map_err(sqlite_error)?;
-    conn.execute(
+    )?;
+    conn.run(
         "UPDATE reviews SET updated_at = ?2 WHERE id = ?1",
         rusqlite::params![id, now],
-    )
-    .map_err(sqlite_error)?;
+    )?;
 
     Ok(())
 }
@@ -330,14 +300,13 @@ pub fn send_batch(
 ///
 /// Returns the `SQLite` error when the query fails.
 pub fn holds_batch(conn: &Connection, id: &str) -> Result<bool, TrunkError> {
-    conn.query_row(
+    conn.one(
         "SELECT EXISTS (SELECT 1 FROM threads WHERE review_id = ?1 AND pending = 1)
              OR EXISTS (SELECT 1 FROM replies p JOIN threads t ON t.id = p.thread_id
                         WHERE t.review_id = ?1 AND p.pending = 1)",
         [id],
         |row| row.get(0),
     )
-    .map_err(sqlite_error)
 }
 
 /// Put a review away. Archiving the active review clears the repo's pointer,
@@ -351,11 +320,10 @@ pub fn holds_batch(conn: &Connection, id: &str) -> Result<bool, TrunkError> {
 pub fn archive(conn: &Connection, repo_path: &Path, id: &str, now: i64) -> Result<(), TrunkError> {
     set_archived(conn, repo_path, id, true, now)?;
 
-    conn.execute(
+    conn.run(
         "DELETE FROM active_review WHERE repo_path = ?1 AND review_id = ?2",
         rusqlite::params![repo_key(repo_path), id],
-    )
-    .map_err(sqlite_error)?;
+    )?;
 
     Ok(())
 }
@@ -384,11 +352,10 @@ fn set_archived(
 ) -> Result<(), TrunkError> {
     belongs_to(conn, repo_path, id)?;
 
-    conn.execute(
+    conn.run(
         "UPDATE reviews SET archived = ?2, updated_at = ?3 WHERE id = ?1",
         rusqlite::params![id, archived, now],
-    )
-    .map_err(sqlite_error)?;
+    )?;
 
     Ok(())
 }
@@ -404,11 +371,10 @@ fn set_archived(
 /// Returns the `SQLite` error when the delete fails. Deleting a review that is
 /// not there is not an error.
 pub fn delete(conn: &Connection, repo_path: &Path, id: &str) -> Result<(), TrunkError> {
-    conn.execute(
+    conn.run(
         "DELETE FROM reviews WHERE id = ?1 AND repo_path = ?2",
         rusqlite::params![id, repo_key(repo_path)],
-    )
-    .map_err(sqlite_error)?;
+    )?;
 
     Ok(())
 }

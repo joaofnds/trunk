@@ -1,4 +1,5 @@
 use super::{End, Hunk, Move, apply, map_line, overlaps};
+use crate::reviewdb::statements::Statements;
 use std::path::Path;
 
 const fn hunk(old_start: u32, old_lines: u32, new_start: u32, new_lines: u32) -> Hunk {
@@ -154,12 +155,11 @@ fn a_move_another_follow_already_wrote_is_neither_written_nor_recorded_again() {
 
     let recorded: i64 = store
         .read(|conn| {
-            conn.query_row(
+            conn.one(
                 "SELECT count(*) FROM thread_follows WHERE thread_id = ?1",
                 [&id],
                 |row| row.get(0),
             )
-            .map_err(super::sqlite_error)
         })
         .unwrap();
     assert_eq!((first, second, recorded), (1, 0, 1));

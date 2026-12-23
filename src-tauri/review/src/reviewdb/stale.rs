@@ -27,7 +27,8 @@
 //! superseded.
 
 use super::minted::Provenance;
-use super::{Store, repo_key, sqlite_error};
+use super::statements::Statements;
+use super::{Store, repo_key};
 use crate::types::ContentPin;
 use rusqlite::Connection;
 use std::collections::HashMap;
@@ -267,20 +268,18 @@ fn plan(
 fn apply(conn: &Connection, changes: &[StaleChange]) -> Result<usize, TrunkError> {
     let mut applied = 0;
     for change in changes {
-        applied += conn
-            .execute(
-                "UPDATE threads
+        applied += conn.run(
+            "UPDATE threads
                  SET stale = ?2, resolved_start_line = ?3
                  WHERE id = ?1 AND stale = ?4 AND resolved_start_line IS ?5",
-                rusqlite::params![
-                    change.id,
-                    i64::from(change.is_stale),
-                    change.resolved_start_line.map(i64::from),
-                    i64::from(change.was_stale),
-                    change.was_resolved_start_line.map(i64::from),
-                ],
-            )
-            .map_err(sqlite_error)?;
+            rusqlite::params![
+                change.id,
+                change.is_stale,
+                change.resolved_start_line,
+                change.was_stale,
+                change.was_resolved_start_line,
+            ],
+        )?;
     }
 
     Ok(applied)
@@ -477,46 +476,39 @@ fn normalize_endings(text: &str) -> String {
 }
 
 fn rows(conn: &Connection, repo_path: &Path) -> Result<Vec<StaleRow>, TrunkError> {
-    let mut stmt = conn
-        .prepare(
-            "SELECT id, commit_oid, stale, file_path, pin_block, pin_ordinal,
+    conn.all(
+        "SELECT id, commit_oid, stale, file_path, pin_block, pin_ordinal,
                     resolved_start_line,
                     EXISTS(SELECT 1 FROM minted_snapshots
-                           WHERE repo_path = ?1 AND oid = threads.commit_oid),
+                           WHERE repo_path = ?1 AND oid = threads.commit_oid) AS minted,
                     EXISTS(SELECT 1 FROM legacy_snapshot_candidates
-                           WHERE repo_path = ?1 AND oid = threads.commit_oid),
+                           WHERE repo_path = ?1 AND oid = threads.commit_oid) AS legacy,
                     whole_file, code_changed
              FROM threads
              WHERE review_id IN (SELECT id FROM reviews WHERE repo_path = ?1)",
-        )
-        .map_err(sqlite_error)?;
-    let rows = stmt
-        .query_map([repo_key(repo_path)], |row| {
-            let file_path: Option<String> = row.get(3)?;
-            let block: Option<String> = row.get(4)?;
-            let ordinal: Option<i64> = row.get(5)?;
-            let resolved: Option<i64> = row.get(6)?;
-            let whole_file: bool = row.get(9)?;
-            let provenance = Provenance::of(row.get(7)?, row.get(8)?);
+        [repo_key(repo_path)],
+        |row| {
+            let file_path: Option<String> = row.get("file_path")?;
+            let block: Option<String> = row.get("pin_block")?;
+            let ordinal: Option<u32> = row.get("pin_ordinal")?;
+            let whole_file: bool = row.get("whole_file")?;
 
             Ok(StaleRow {
-                id: row.get(0)?,
-                commit_oid: row.get(1)?,
-                provenance,
+                id: row.get("id")?,
+                commit_oid: row.get("commit_oid")?,
+                provenance: Provenance::of(row.get("minted")?, row.get("legacy")?),
                 pin: block.zip(file_path).map(|(block, file_path)| PinRef {
                     file_path,
                     block,
-                    ordinal: ordinal.and_then(|o| u32::try_from(o).ok()).unwrap_or(0),
+                    ordinal: ordinal.unwrap_or(0),
                     whole_file,
                 }),
-                was_stale: row.get::<_, i64>(2)? != 0,
-                resolved_start_line: resolved.and_then(|r| u32::try_from(r).ok()),
-                code_changed: row.get(10)?,
+                was_stale: row.get("stale")?,
+                resolved_start_line: row.get("resolved_start_line")?,
+                code_changed: row.get("code_changed")?,
             })
-        })
-        .map_err(sqlite_error)?;
-
-    rows.collect::<Result<Vec<_>, _>>().map_err(sqlite_error)
+        },
+    )
 }
 
 #[cfg(test)]
