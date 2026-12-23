@@ -2,19 +2,19 @@
 //! Retain the displaced inode in this worktree's Git directory and publish the
 //! approved bytes on a separate inode. A late writer then updates the original.
 
+mod prepared_resolution;
 mod recovery;
 
 use super::super::super::without_links::{no_link_open_options, open_parent};
 use super::super::WorkingTreeEdit;
 use super::write_error;
 use crate::error::{Code, TrunkError};
-use crate::macos_metadata::{FileAccess, FileAttributes, withhold_access};
 use cap_std::fs::{Dir, MetadataExt};
-use recovery::{ORIGINAL, Recovery, new_file};
+use prepared_resolution::PreparedResolution;
+use recovery::{ORIGINAL, Recovery};
 use rustix::fs::{RenameFlags, renameat_with};
 use std::ffi::OsStr;
-use std::io::{self, Write};
-use std::os::fd::AsRawFd;
+use std::io;
 
 /// The name in the recovery entry of an edit that was taken back.
 const WITHDRAWN: &str = "withdrawn";
@@ -74,7 +74,8 @@ impl WorkingTreeEdit<'_> {
         exchange: impl FnOnce(&Dir, &Dir, &OsStr) -> io::Result<()>,
     ) -> Result<PreparedResolution, TrunkError> {
         recovery.record_path(self.path.input).map_err(write_error)?;
-        let resolution = prepare_resolution(&recovery.entry, source, bytes).map_err(write_error)?;
+        let resolution =
+            PreparedResolution::write(&recovery.entry, source, bytes).map_err(write_error)?;
         // Reopen the user's path after preparation. Ancestor directories can
         // move while the output and its metadata are being written.
         let current = Self::open(repo, self.path.input)?;
@@ -172,11 +173,10 @@ impl WorkingTreeEdit<'_> {
                 .map(|found| Inode::of(&found))
         };
 
-        let withdrawn = Inode::of_open(resolution).map_err(retained)?;
-        let mut expected = withdrawn;
+        let mut expected = Inode::of_open(resolution).map_err(retained)?;
         // A second exchange is needed only if a different file arrived inside
         // the first exchange. Stop if the names continue to change.
-        for _ in 0..2 {
+        for is_second in [false, true] {
             if at_working_path().map_err(retained)? != expected {
                 return Err(retained(io::Error::other("a later replacement was kept")));
             }
@@ -188,12 +188,13 @@ impl WorkingTreeEdit<'_> {
                 continue;
             }
 
-            if expected != withdrawn {
+            if is_second {
                 return Err(retained(io::Error::other(
                     "a later replacement was restored",
                 )));
             }
 
+            // An editor may already have opened the withdrawn resolution, so it is kept.
             entry.rename(ORIGINAL, entry, WITHDRAWN).map_err(retained)?;
             return Err(restored(reason, &recovery, resolution));
         }
@@ -207,9 +208,8 @@ impl WorkingTreeEdit<'_> {
 /// The failure of an edit whose original is back in its place.
 fn restored(reason: TrunkError, recovery: &Recovery, withdrawn: &std::fs::File) -> TrunkError {
     use std::os::unix::fs::PermissionsExt;
-    // An editor may already have opened the withdrawn resolution, and validation may
-    // have failed before the working permissions were installed. The withdrawn file
-    // is private again.
+    // Whether or not validation got as far as installing the working permissions, the
+    // withdrawn file is private again.
     if let Err(error) = withdrawn.set_permissions(std::fs::Permissions::from_mode(0o600)) {
         return write_error(error);
     }
@@ -252,71 +252,6 @@ impl Inode {
             number: metadata.ino(),
         })
     }
-}
-
-struct PreparedResolution {
-    file: std::fs::File,
-    access: FileAccess,
-    attributes: FileAttributes,
-}
-
-impl PreparedResolution {
-    /// Give the resolution the access rules `source` has, unless they or its other
-    /// metadata changed since they were read.
-    fn take_access_of(&self, source: &std::fs::File) -> Result<(), TrunkError> {
-        let is_unchanged = FileAttributes::capture(source).map_err(write_error)? == self.attributes
-            && self.access.matches(source).map_err(write_error)?;
-        if !is_unchanged {
-            return Err(WorkingTreeEdit::changed());
-        }
-
-        // This is the access-policy handoff. The verified ACL and mode
-        // take effect together, on the resolution inode we still hold.
-        self.access.apply(&self.file).map_err(write_error)?;
-        let is_handed_over = self.access.matches(&self.file).map_err(write_error)?
-            && self.access.matches(source).map_err(write_error)?;
-        if !is_handed_over {
-            return Err(WorkingTreeEdit::changed());
-        }
-
-        Ok(())
-    }
-}
-
-fn prepare_resolution(
-    entry: &Dir,
-    source: &std::fs::File,
-    bytes: &[u8],
-) -> io::Result<PreparedResolution> {
-    let access = FileAccess::capture(source)?;
-    let mut output = new_file(entry, ORIGINAL)?.into_std();
-    // Darwin's copyfile omits inherited ACL entries. Copy stat data and xattrs
-    // here. Its saved access rules are installed only after the exchange.
-    if unsafe {
-        libc::fcopyfile(
-            source.as_raw_fd(),
-            output.as_raw_fd(),
-            std::ptr::null_mut(),
-            libc::COPYFILE_STAT | libc::COPYFILE_XATTR,
-        )
-    } != 0
-    {
-        return Err(io::Error::last_os_error());
-    }
-    output.write_all(bytes)?;
-    let attributes = FileAttributes::capture(&output)?;
-    if FileAttributes::capture(source)? != attributes || !access.matches(source)? {
-        return Err(io::Error::other(
-            "Could not preserve the working file's metadata.",
-        ));
-    }
-    withhold_access(&output)?;
-    output.sync_all()?;
-    Ok(PreparedResolution {
-        file: output,
-        access,
-        attributes,
-    })
 }
 
 #[cfg(test)]

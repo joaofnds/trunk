@@ -1,7 +1,9 @@
-use super::recovery::store_name;
+use super::recovery::{new_file, store_name};
 use super::*;
 use crate::blob_reader::test_repo::with_three_revs;
+use crate::macos_metadata::FileAttributes;
 use std::fs;
+use std::io::Write;
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::Path;
 
