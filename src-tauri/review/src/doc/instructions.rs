@@ -4,23 +4,27 @@ use super::RenderInput;
 use super::markdown::{emit_fence, inline_code, sanitize_heading_text};
 use super::rules::{
     COMMIT_OVERRIDE, EDIT_THE_WORKING_TREE, FIND_THE_CODE, FRESHNESS_RULE, GIT_READ_RULE,
-    GIT_WRITE_BAN, NOTHING_TO_CHECK, PREFER_THE_CLI, PROVENANCE_RULE, REPORT_FORMAT, RUN_THE_CHECK,
-    UNCOMMITTED_DIFF, VERBATIM_TEXT, WATCH_STALE_DELAY, WHAT_THE_COMMANDS_DO,
+    GIT_WRITE_BAN, LEAVE_SETTLED_COMMENTS, NOTHING_TO_CHECK, PREFER_THE_CLI, PROVENANCE_RULE,
+    REPORT_FORMAT, RUN_THE_CHECK, UNCOMMITTED_DIFF, VERBATIM_TEXT, WATCH_STALE_DELAY,
+    WHAT_THE_COMMANDS_DO,
 };
 
 /// The instruction half of the document: what the agent is asked to do, where, and what it
 /// must not touch. Nothing wraps the document on its way to the agent, so this is all it is
 /// told.
 pub(super) fn emit_header(out: &mut String, session: &RenderInput) {
-    // A settled thread is still shown below, and asks for nothing.
-    let count = session
+    let settled = session
         .threads
         .iter()
-        .filter(|thread| !thread.state.is_settled())
+        .filter(|thread| thread.state.is_settled())
         .count();
+    let count = session.threads.len() - settled;
 
     emit_title(out, session);
     emit_task(out, count);
+    if settled > 0 {
+        emit_paragraph(out, LEAVE_SETTLED_COMMENTS);
+    }
     match &session.workdir {
         Some(root) => emit_working_tree(out, root),
         None => emit_bare_repository(out, &session.repo_dir),

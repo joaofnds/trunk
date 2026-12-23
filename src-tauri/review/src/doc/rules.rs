@@ -20,6 +20,8 @@ pub const UNCOMMITTED_DIFF: &str = "The reviewer reads your changes as an uncomm
 
 pub const GIT_READ_RULE: &str = "Reading git history is fine, but prefix every read-only git command with `--no-optional-locks` (for example `git --no-optional-locks log`) so it cannot refresh `.git/index`, because the reviewer's app watches the repository directory and reloads its view on any write there.";
 
+pub(super) const LEAVE_SETTLED_COMMENTS: &str = "A comment whose heading says `done` or `dismissed` is one the reviewer has settled. Read it as context, change nothing for it, and leave it out of your report.";
+
 pub(super) const EDIT_THE_WORKING_TREE: &str =
     "Edit files in the working tree and leave your changes uncommitted.";
 

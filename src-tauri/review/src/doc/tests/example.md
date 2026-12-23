@@ -4,6 +4,8 @@ Review `3F7K2QAB`: Paging from the end
 
 This review contains 4 comments. For each one, either make the change it asks for, answer it if it asks a question or you disagree with it, say what stopped you if you could not act on it, or say so if it doesn't ask for anything. Read anything you need, but change only what a comment asks for; list any other file you had to touch in the `touched:` line below.
 
+A comment whose heading says `done` or `dismissed` is one the reviewer has settled. Read it as context, change nothing for it, and leave it out of your report.
+
 Edit files in the working tree and leave your changes uncommitted.
 
 File paths in the headings below are relative to `/work/pager`. If that directory does not exist here, stop and say so rather than guessing at a path.

@@ -11,6 +11,13 @@ fn header(review: &RenderInput) -> String {
     out
 }
 
+fn in_state(state: ThreadState) -> DocThread {
+    DocThread {
+        state,
+        ..on_nothing("a")
+    }
+}
+
 #[track_caller]
 fn assert_says(header: &str, part: &str) {
     assert!(header.contains(part), "expected {part:?} in:\n{header}");
@@ -43,11 +50,6 @@ mod the_count_of_comments {
 
     #[test]
     fn leaves_out_the_comments_the_user_settled() {
-        let in_state = |state| DocThread {
-            state,
-            ..on_nothing("a")
-        };
-
         let header = header(&review(vec![
             in_state(ThreadState::Open),
             in_state(ThreadState::Addressed),
@@ -57,6 +59,42 @@ mod the_count_of_comments {
 
         assert_says(&header, "This review contains 2 comments.");
         assert_says(&header, "End your reply with exactly 2 lines,");
+    }
+}
+
+mod a_comment_the_user_settled {
+    use super::*;
+
+    const LEAVE_IT: &str = "leave it out of your report";
+
+    #[test]
+    fn asks_for_nothing_once_done() {
+        let header = header(&review(vec![
+            in_state(ThreadState::Open),
+            in_state(ThreadState::Done),
+        ]));
+
+        assert_says(&header, LEAVE_IT);
+    }
+
+    #[test]
+    fn asks_for_nothing_once_dismissed() {
+        let header = header(&review(vec![
+            in_state(ThreadState::Open),
+            in_state(ThreadState::Dismissed),
+        ]));
+
+        assert_says(&header, LEAVE_IT);
+    }
+
+    #[test]
+    fn is_not_mentioned_when_there_is_none() {
+        let header = header(&review(vec![
+            in_state(ThreadState::Open),
+            in_state(ThreadState::Addressed),
+        ]));
+
+        assert_leaves_out(&header, LEAVE_IT);
     }
 }
 
