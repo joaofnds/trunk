@@ -135,8 +135,9 @@ export class VisualHarness {
 
 	/** Opens `scene` on a page of its own and runs `act` with what drives it.
 	 *
-	 *  vitest drops whatever a test throws after its timeout. The note records
-	 *  what the host still owed the page when vitest abandoned the test. */
+	 *  vitest drops whatever a test throws after its timeout, so the step it was on
+	 *  goes to the error output. The note records what the host still owed the page
+	 *  when vitest abandoned the test. */
 	async open<S, T>(
 		test: CaptureTest,
 		scene: Scene<S>,
@@ -153,6 +154,9 @@ export class VisualHarness {
 		try {
 			await page.resetWindow();
 			return await act(await scene(page, test.signal));
+		} catch (error) {
+			if (test.signal.aborted) sayWhereItStopped(error);
+			throw error;
 		} finally {
 			test.signal.removeEventListener("abort", report);
 			this.giveBack(page);
@@ -179,6 +183,11 @@ export class VisualHarness {
 		if (next) next(page);
 		else this.idle.push(page);
 	}
+}
+
+function sayWhereItStopped(error: unknown): void {
+	const step = error instanceof Error ? error.stack : String(error);
+	process.stderr.write(`the test was abandoned at:\n${step}\n`);
 }
 
 /**
