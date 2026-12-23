@@ -342,7 +342,6 @@
 		"tests/visual/tab-strip-group-drag.test.ts": 1,
 		"tests/visual/tab-strip-look.test.ts": 1,
 		"tests/visual/tab-strip-tab-drag.test.ts": 2,
-		"tests/visual/text-selection.test.ts": 1,
 		"tests/visual/way-back.test.ts": 2
 	}
 }
