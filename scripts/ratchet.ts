@@ -16,12 +16,12 @@ interface Rule {
 
 const RULES: readonly Rule[] = [
 	{
-		name: "own-module-mocks",
-		why: "A test that replaces one of Trunk's own modules keeps passing after that module changes. Mount the component on RepositoryReadHost instead, which fakes only what is behind Tauri.",
+		name: "module-mocks",
+		why: "A test that replaces a module keeps passing after that module changes. Run on RepositoryReadHost instead, which fakes only what is behind Tauri.",
 		covers: (path) =>
 			/^(src|tests|scripts)\/.*\.ts$/.test(path) &&
 			path !== "scripts/ratchet.test.ts",
-		count: ownModuleMocksIn,
+		count: moduleMocksIn,
 	},
 	{
 		name: "comment-citations",
@@ -44,8 +44,7 @@ const RULES: readonly Rule[] = [
 	},
 ];
 
-const MOCK_OF_OWN_MODULE =
-	/\bvi\s*\.\s*(?:doMock|mock)\(\s*(?:import\(\s*)?["'`](?:\.|\$lib)/g;
+const MODULE_MOCK = /\bvi\s*\.\s*(?:doMock|mock)\(/g;
 const COMMENTS = /<!--[\s\S]*?-->|\/\*[\s\S]*?\*\/|(?<!:)\/\/.*/g;
 const CITATIONS =
 	/\bTRUNK-\d+|(?<![\w/])\/tmp\/|\b[\w-]+\.(?:rs|ts|svelte|css|md):\d+/g;
@@ -54,8 +53,8 @@ const GUESSED_WAIT =
 	/\bawait\s+Promise\.resolve\(\)|\bnew Promise(?:<\w+>)?\(\s*\((\w+)\)\s*=>\s*setTimeout\(\1(?:,\s*[\d_]+)?\)/g;
 const RUST_UNIT_TESTS = /#\[cfg\(test\)\]\s*mod tests \{[\s\S]*/;
 
-export function ownModuleMocksIn(source: string): number {
-	return source.match(MOCK_OF_OWN_MODULE)?.length ?? 0;
+export function moduleMocksIn(source: string): number {
+	return source.match(MODULE_MOCK)?.length ?? 0;
 }
 
 export function citationsIn(source: string): number {

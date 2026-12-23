@@ -6,36 +6,26 @@ import {
 	guessedWaitsIn,
 	isProduction,
 	isTestCode,
-	ownModuleMocksIn,
+	moduleMocksIn,
 } from "./ratchet.js";
 
-describe("ownModuleMocksIn", () => {
-	it("counts each mock of a relative module", () => {
+describe("moduleMocksIn", () => {
+	it("counts each module a test replaces, its own or a package's", () => {
 		const source = `
 			vi.mock("../lib/invoke.js", async () => ({}));
-			vi.doMock("./toast.svelte.js");
+			vi.doMock(import("$lib/toast.svelte.js"));
+			vi.mock("@tauri-apps/api/core", () => ({}));
 		`;
 
-		expect(ownModuleMocksIn(source)).toBe(2);
+		expect(moduleMocksIn(source)).toBe(3);
 	});
 
 	it("counts a mock whose module is on the next line", () => {
-		expect(ownModuleMocksIn('vi.mock(\n\t"../lib/invoke.js",\n)')).toBe(1);
+		expect(moduleMocksIn('vi.mock(\n\t"../lib/invoke.js",\n)')).toBe(1);
 	});
 
-	it("counts a mock that names its module by import or by alias", () => {
-		const source = `
-			vi.mock(import("../lib/invoke.js"));
-			vi.mock("$lib/invoke.js");
-		`;
-
-		expect(ownModuleMocksIn(source)).toBe(2);
-	});
-
-	it("leaves out a mock of a package", () => {
-		expect(
-			ownModuleMocksIn('vi.mock("@tauri-apps/api/core", () => ({}))'),
-		).toBe(0);
+	it("leaves out a clock or a function a test controls", () => {
+		expect(moduleMocksIn("vi.useFakeTimers(); vi.mocked(open);")).toBe(0);
 	});
 });
 

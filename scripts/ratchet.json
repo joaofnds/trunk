@@ -1,5 +1,5 @@
 {
-	"own-module-mocks": {
+	"module-mocks": {
 		"src/components/diff/FullFileView.test.ts": 1,
 		"src/components/diff/HunkView.test.ts": 1,
 		"src/components/diff/SplitView.test.ts": 1

@@ -13,15 +13,6 @@ if (typeof Element.prototype.scrollIntoView === "undefined") {
 	Element.prototype.scrollIntoView = () => {};
 }
 
-vi.mock("sortablejs", () => {
-	const mockInstance = { destroy: vi.fn(), option: vi.fn() };
-	const MockSortable = vi.fn().mockImplementation(() => mockInstance);
-	(MockSortable as unknown as Record<string, unknown>).create = vi
-		.fn()
-		.mockReturnValue(mockInstance);
-	return { default: MockSortable };
-});
-
 const REPO_A = "/repo/A";
 const REPO_B = "/repo/B";
 
