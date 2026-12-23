@@ -11,13 +11,8 @@
 
 use std::path::Path;
 
-use super::Case;
+use super::{Case, FIXTURE};
 use crate::repo::{Identity, Repo};
-
-const FIXTURE: Identity = Identity {
-    name: "Trunk Fixture",
-    email: "fixture@trunk.test",
-};
 
 /// The author Trunk's minted snapshots carry, claimed here by a commit Trunk never
 /// minted.
@@ -25,8 +20,6 @@ const CLAIMED: Identity = Identity {
     name: "Trunk",
     email: "review@trunk.local",
 };
-const STAMP_SECS: i64 = 1_767_225_600;
-const DAY_SECS: i64 = 86_400;
 
 pub const CASE: Case = Case {
     name: "13-snapshot-impostor",
@@ -78,7 +71,7 @@ fn build(out: &Path) {
     repo.write("SCENARIO.md", SCENARIO);
     repo.add_all();
     repo.commit(
-        FIXTURE.at(STAMP_SECS),
+        FIXTURE.on_day(0),
         "feat: the base the impostor branches from",
     );
 
@@ -91,5 +84,5 @@ fn build(out: &Path) {
 
     repo.write("a.txt", "one\ntwo\nthree\nfour\n");
     repo.add(&["a.txt"]);
-    repo.commit(FIXTURE.at(STAMP_SECS + DAY_SECS), "feat: main moves on");
+    repo.commit(FIXTURE.on_day(1), "feat: main moves on");
 }

@@ -4,15 +4,8 @@
 
 use std::path::{Path, PathBuf};
 
-use super::Case;
-use crate::repo::{Identity, Repo, Signature, init_bare};
-
-const QA: Identity = Identity {
-    name: "QA Fixture",
-    email: "qa@trunk.test",
-};
-const BASE_SECS: i64 = 1_767_225_600;
-const DAY_SECS: i64 = 86_400;
+use super::{Case, QA_FIXTURE};
+use crate::repo::{Repo, init_bare};
 
 pub const CASE: Case = Case {
     name: "04-graph-lanes",
@@ -44,10 +37,6 @@ pub const CASE: Case = Case {
     build,
 };
 
-const fn day(n: i64) -> Signature {
-    QA.at(BASE_SECS + n * DAY_SECS)
-}
-
 /// One repository under `graph-lanes/`, with its name kept for the remotes it adds.
 struct Lane {
     repo: Repo,
@@ -56,7 +45,7 @@ struct Lane {
 }
 
 fn init_repo(out: &Path, name: &str) -> Lane {
-    let mut repo = Repo::init(&out.join("graph-lanes").join(name), "main", QA);
+    let mut repo = Repo::init(&out.join("graph-lanes").join(name), "main", QA_FIXTURE);
     repo.config("commit.gpgsign", "false");
 
     Lane {
@@ -77,7 +66,7 @@ impl Lane {
         self.repo
             .write(&format!("{}.txt", slug(msg)), &format!("{msg}\n"));
         self.repo.add_all();
-        self.repo.commit(day(on), msg);
+        self.repo.commit(QA_FIXTURE.on_day(on), msg);
     }
 
     /// `commit_split <repo> <author-day> <committer-day> <message>`.
@@ -85,13 +74,16 @@ impl Lane {
         self.repo
             .write(&format!("{}.txt", slug(msg)), &format!("{msg}\n"));
         self.repo.add_all();
-        self.repo
-            .commit_split(day(author_day), day(committer_day), msg);
+        self.repo.commit_split(
+            QA_FIXTURE.on_day(author_day),
+            QA_FIXTURE.on_day(committer_day),
+            msg,
+        );
     }
 
     /// `stash <repo> <day> <message>`.
     fn stash(&mut self, on: i64, msg: &str) {
-        self.repo.stash(day(on), msg, false);
+        self.repo.stash(QA_FIXTURE.on_day(on), msg);
     }
 
     /// `add_remote <repo> <remote-name>`: a bare repository at
@@ -112,11 +104,11 @@ fn build_01(out: &Path) {
     lane.add_remote("origin");
     lane.commit(1, "base one");
     lane.commit(2, "base two");
-    lane.repo.push("origin", "main", true);
+    lane.repo.push_tracking("origin", "main");
     lane.commit(3, "upstream three");
     lane.commit(4, "upstream four");
     lane.commit(5, "upstream five");
-    lane.repo.push("origin", "main", false);
+    lane.repo.push("origin", "main");
     lane.repo.reset_hard("HEAD~3");
     lane.repo.fetch("origin");
 }
@@ -147,11 +139,11 @@ fn build_04(out: &Path) {
     lane.add_remote("origin");
     lane.commit(1, "base one");
     lane.commit(2, "base two");
-    lane.repo.push("origin", "main", true);
+    lane.repo.push_tracking("origin", "main");
     lane.commit(3, "upstream three");
     lane.commit(4, "upstream four");
     lane.commit(5, "upstream five");
-    lane.repo.push("origin", "main", false);
+    lane.repo.push("origin", "main");
     lane.repo.reset_hard("HEAD~3");
     lane.repo.branch("topic");
     lane.repo.checkout("topic");
@@ -166,10 +158,10 @@ fn build_05(out: &Path) {
     lane.add_remote("origin");
     lane.commit(1, "base one");
     lane.commit(2, "base two");
-    lane.repo.push("origin", "main", true);
+    lane.repo.push_tracking("origin", "main");
     lane.commit(3, "upstream three");
     lane.commit(4, "upstream four");
-    lane.repo.push("origin", "main", false);
+    lane.repo.push("origin", "main");
     lane.repo.reset_hard("HEAD~2");
     lane.commit(5, "local five");
     lane.commit(6, "local six");
@@ -194,11 +186,11 @@ fn build_07(out: &Path) {
     lane.add_remote("origin");
     lane.commit(1, "base one");
     lane.commit(2, "base two");
-    lane.repo.push("origin", "main", true);
+    lane.repo.push_tracking("origin", "main");
     lane.commit(3, "upstream three");
     lane.commit(4, "upstream four");
     lane.repo.tag("v2.0.0", "HEAD~1");
-    lane.repo.push("origin", "main", false);
+    lane.repo.push("origin", "main");
     lane.repo.reset_hard("HEAD~2");
     lane.repo.fetch("origin");
 }
@@ -208,10 +200,10 @@ fn build_08(out: &Path) {
     lane.add_remote("origin");
     lane.commit(1, "base one");
     lane.commit(2, "base two");
-    lane.repo.push("origin", "main", true);
+    lane.repo.push_tracking("origin", "main");
     lane.commit(3, "upstream three");
     lane.commit(4, "upstream four");
-    lane.repo.push("origin", "main", false);
+    lane.repo.push("origin", "main");
     lane.repo.reset_hard("HEAD~2");
     lane.repo
         .write(&format!("{}.txt", slug("base two")), "half-finished\n");
@@ -224,16 +216,16 @@ fn build_09(out: &Path) {
     lane.add_remote("origin");
     lane.commit(1, "base one");
     lane.commit(2, "base two");
-    lane.repo.push("origin", "main", true);
+    lane.repo.push_tracking("origin", "main");
     lane.repo.branch("feature");
     lane.repo.checkout("feature");
     lane.commit(3, "feature one");
     lane.commit(4, "feature two");
-    lane.repo.push("origin", "feature", true);
+    lane.repo.push_tracking("origin", "feature");
     lane.repo.checkout("main");
     lane.commit(5, "upstream five");
     lane.commit(6, "upstream six");
-    lane.repo.push("origin", "main", false);
+    lane.repo.push("origin", "main");
     lane.repo.reset_hard("HEAD~2");
     lane.repo.fetch("origin");
 }
@@ -244,12 +236,12 @@ fn build_10(out: &Path) {
     lane.add_remote("upstream");
     lane.commit(1, "base one");
     lane.commit(2, "base two");
-    lane.repo.push("origin", "main", true);
-    lane.repo.push("upstream", "main", false);
+    lane.repo.push_tracking("origin", "main");
+    lane.repo.push("upstream", "main");
     lane.commit(3, "shared three");
     lane.commit(4, "shared four");
-    lane.repo.push("origin", "main", false);
-    lane.repo.push("upstream", "main", false);
+    lane.repo.push("origin", "main");
+    lane.repo.push("upstream", "main");
     lane.repo.reset_hard("HEAD~2");
     lane.repo.fetch("origin");
     lane.repo.fetch("upstream");
@@ -264,11 +256,12 @@ fn build_11(out: &Path) {
     lane.commit(2, "side one");
     lane.repo.checkout("main");
     lane.commit(3, "main two");
-    lane.repo.merge(day(4), "merge side into main", &["side"]);
-    lane.repo.push("origin", "main", true);
+    lane.repo
+        .merge(QA_FIXTURE.on_day(4), "merge side into main", &["side"]);
+    lane.repo.push_tracking("origin", "main");
     lane.commit(5, "upstream five");
     lane.commit(6, "upstream six");
-    lane.repo.push("origin", "main", false);
+    lane.repo.push("origin", "main");
     lane.repo.reset_hard("HEAD~2");
     lane.repo.fetch("origin");
 }

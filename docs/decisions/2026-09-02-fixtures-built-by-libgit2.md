@@ -27,7 +27,7 @@ program whose only dependency is git2, and a crate boundary keeps it that way
 ## What makes the bytes match
 
 git2 writes the same object bytes as the git binary for every verb the corpus uses, with
-these rules. Each is pinned by `src-tauri/fixtures/tests/parity.rs`, whose scenarios are
+these rules. Each is pinned by `src-tauri/fixtures/tests/parity/`, whose scenarios are
 built through `Repo` and through `git` and compared by fingerprint.
 
 - **Messages.** `git commit -m`, `git merge -m` and `git tag -a -m` store the message
@@ -101,7 +101,7 @@ Every command runs from the repository root with `mise exec --` and
 `--manifest-path src-tauri/Cargo.toml`, as `CLAUDE.md` says.
 
 - Parity of a verb: `cargo nextest run --manifest-path src-tauri/Cargo.toml -p trunk-fixtures --test parity`;
-  the scenarios in `tests/parity.rs` are the record of what has been proven.
+  the scenarios in `tests/parity/scenarios.rs` are the record of what has been proven.
 - Isolation: the same with `--test isolation`, and remove the `isolate()` call from
   `main.rs` to watch kitchen-sink's stash ref and 04's remote HEADs move.
 - The corpus against its oracle: the same with `--test oracle`.

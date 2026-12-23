@@ -6,15 +6,8 @@
 
 use std::path::Path;
 
-use super::Case;
-use crate::repo::{Identity, Repo, Signature};
-
-const FIXTURE: Identity = Identity {
-    name: "Trunk Fixture",
-    email: "fixture@trunk.test",
-};
-const BASE_SECS: i64 = 1_767_225_600;
-const DAY_SECS: i64 = 86_400;
+use super::{Case, FIXTURE};
+use crate::repo::{Repo, Signature};
 
 pub const CASE: Case = Case {
     name: "09-kitchen-sink",
@@ -23,7 +16,7 @@ pub const CASE: Case = Case {
     build,
 };
 
-/// The repository and the script's `day` counter.
+/// The repository, and the day of its next commit.
 struct Sink {
     repo: Repo,
     day: i64,
@@ -31,10 +24,10 @@ struct Sink {
 
 impl Sink {
     const fn now(&self) -> Signature {
-        FIXTURE.at(BASE_SECS + self.day * DAY_SECS)
+        FIXTURE.on_day(self.day)
     }
 
-    /// `commit <file> <content> <message>`: `fixture_write`, then a commit of that path.
+    /// Commits `file` with one line, `content`, in it.
     fn commit(&mut self, file: &str, content: &str, msg: &str) {
         self.repo.write(file, &format!("{content}\n"));
         self.repo.add(&[file]);
@@ -43,21 +36,24 @@ impl Sink {
         self.day += 1;
     }
 
-    /// `merge <branch> <message>`: always --no-ff.
     fn merge(&mut self, branch: &str, msg: &str) {
         let when = self.now();
         self.repo.merge(when, msg, &[branch]);
         self.day += 1;
     }
 
-    /// `stash_push [-u] -m <message>`.
-    fn stash(&mut self, msg: &str, include_untracked: bool) {
+    fn stash(&mut self, msg: &str) {
         let when = self.now();
-        self.repo.stash(when, msg, include_untracked);
+        self.repo.stash(when, msg);
         self.day += 1;
     }
 
-    /// `GIT_COMMITTER_DATE="$(fixture_date $day)" g tag -a <name> -m <message>`.
+    fn stash_with_untracked(&mut self, msg: &str) {
+        let when = self.now();
+        self.repo.stash_with_untracked(when, msg);
+        self.day += 1;
+    }
+
     fn tag_annotated(&mut self, name: &str, msg: &str) {
         let when = self.now();
         self.repo.tag_annotated(name, when, msg);
@@ -69,12 +65,29 @@ impl Sink {
     }
 }
 
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn build(out: &Path) {
     let mut repo = Repo::init(&out.join("kitchen-sink"), "main", FIXTURE);
     repo.config("commit.gpgsign", "false");
     let mut s = Sink { repo, day: 0 };
 
+    first_commits(&mut s);
+    a_branch_merged_back(&mut s);
+    three_branches_at_once(&mut s);
+    a_branch_merged_while_main_moves(&mut s);
+    a_branch_off_a_branch(&mut s);
+    three_stashes(&mut s);
+    a_hotfix(&mut s);
+    an_orphan_root(&mut s);
+    branches_left_behind_main(&mut s);
+    a_release(&mut s);
+    a_long_chain(&mut s);
+    a_criss_cross_merge(&mut s);
+    a_fast_forward(&mut s);
+    main_merged_into_a_branch(&mut s);
+    a_dirty_worktree(&mut s);
+}
+
+fn first_commits(s: &mut Sink) {
     s.commit("README.md", "# Test repository", "Initial commit");
 
     s.commit(
@@ -89,7 +102,9 @@ fn build(out: &Path) {
     );
     s.repo.tag("v0.1.0", "HEAD");
     s.tag_annotated("v0.2.0", "Annotated tag for v0.2.0");
+}
 
+fn a_branch_merged_back(s: &mut Sink) {
     s.checkout_new("feature/auth");
     s.commit(
         "src/auth.ts",
@@ -108,7 +123,9 @@ fn build(out: &Path) {
         "feat: add config",
     );
     s.merge("feature/auth", "Merge branch 'feature/auth' into main");
+}
 
+fn three_branches_at_once(s: &mut Sink) {
     s.checkout_new("feature/api");
     s.commit(
         "src/api.ts",
@@ -144,7 +161,9 @@ fn build(out: &Path) {
     s.merge("feature/ui", "Merge branch 'feature/ui' into main");
     s.merge("feature/db", "Merge branch 'feature/db' into main");
     s.repo.tag("v0.3.0", "HEAD");
+}
 
+fn a_branch_merged_while_main_moves(s: &mut Sink) {
     s.checkout_new("develop");
     s.commit(
         "src/logger.ts",
@@ -169,7 +188,9 @@ fn build(out: &Path) {
     );
     s.commit("docs/api.md", "# API Docs", "docs: add API documentation");
     s.merge("develop", "Merge branch 'develop' into main");
+}
 
+fn a_branch_off_a_branch(s: &mut Sink) {
     s.checkout_new("feature/notifications");
     s.commit(
         "src/notify.ts",
@@ -202,17 +223,21 @@ fn build(out: &Path) {
         "feature/notifications",
         "Merge branch 'feature/notifications' into main",
     );
+}
 
+fn three_stashes(s: &mut Sink) {
     s.repo.write("src/wip1.ts", "work in progress 1\n");
     s.repo.add(&["src/wip1.ts"]);
-    s.stash("WIP: experimental feature", false);
+    s.stash("WIP: experimental feature");
     s.repo.write("src/wip2.ts", "work in progress 2\n");
     s.repo.add(&["src/wip2.ts"]);
-    s.stash("WIP: another experiment", false);
+    s.stash("WIP: another experiment");
     s.repo.write("src/wip3.ts", "unstaged changes\n");
     append(&mut s.repo, "src/main.ts", "modified\n");
-    s.stash("WIP: mixed staged and untracked", true);
+    s.stash_with_untracked("WIP: mixed staged and untracked");
+}
 
+fn a_hotfix(s: &mut Sink) {
     s.checkout_new("hotfix/typo");
     s.commit(
         "docs/README.md",
@@ -221,7 +246,9 @@ fn build(out: &Path) {
     );
     s.repo.checkout("main");
     s.merge("hotfix/typo", "Merge branch 'hotfix/typo' into main");
+}
 
+fn an_orphan_root(s: &mut Sink) {
     s.repo.checkout_orphan("gh-pages");
     s.commit(
         "index.html",
@@ -231,6 +258,9 @@ fn build(out: &Path) {
     s.commit("style.css", "body { margin: 0 }", "Add styles");
 
     s.repo.checkout("main");
+}
+
+fn branches_left_behind_main(s: &mut Sink) {
     s.checkout_new("feature/search");
     s.commit(
         "src/search.ts",
@@ -259,6 +289,9 @@ fn build(out: &Path) {
     s.commit("src/utils.ts", "// fixed leak", "fix: memory leak in utils");
 
     s.repo.checkout("main");
+}
+
+fn a_release(s: &mut Sink) {
     s.commit("CHANGELOG.md", "# Changelog", "docs: add changelog");
     s.commit(
         "package.json",
@@ -266,7 +299,9 @@ fn build(out: &Path) {
         "chore: bump version",
     );
     s.repo.tag("v0.4.0", "HEAD");
+}
 
+fn a_long_chain(s: &mut Sink) {
     s.checkout_new("feature/refactor");
     for i in 1..=8 {
         s.commit(
@@ -277,6 +312,9 @@ fn build(out: &Path) {
     }
 
     s.repo.checkout("main");
+}
+
+fn a_criss_cross_merge(s: &mut Sink) {
     s.checkout_new("branch-a");
     s.commit("src/a1.ts", "// a1", "feat: branch-a commit 1");
     s.repo.checkout("main");
@@ -290,12 +328,16 @@ fn build(out: &Path) {
     s.merge("branch-a", "Merge branch-a (criss-cross) into main");
 
     s.tag_annotated("v0.5.0-rc1", "Release candidate 1");
+}
 
+fn a_fast_forward(s: &mut Sink) {
     s.checkout_new("feature/quick-fix");
     s.commit("src/fix.ts", "// quick fix", "fix: quick patch");
     s.repo.checkout("main");
     s.repo.merge_ff("feature/quick-fix");
+}
 
+fn main_merged_into_a_branch(s: &mut Sink) {
     s.checkout_new("feature/long-lived");
     s.commit("src/ll1.ts", "// ll1", "feat: long-lived work 1");
     s.repo.checkout("main");
@@ -305,6 +347,9 @@ fn build(out: &Path) {
     s.commit("src/ll2.ts", "// ll2", "feat: long-lived work 2");
 
     s.repo.checkout("main");
+}
+
+fn a_dirty_worktree(s: &mut Sink) {
     s.repo
         .write("src/uncommitted.ts", "// uncommitted new file\n");
     append(&mut s.repo, "CHANGELOG.md", "// modified\n");
@@ -313,14 +358,12 @@ fn build(out: &Path) {
     s.repo.write("SCENARIO.md", &format!("{SCENARIO}\n"));
 }
 
-/// `printf '…' >>"$REPO/<rel>"`.
 fn append(repo: &mut Repo, rel: &str, text: &str) {
     let mut content = std::fs::read_to_string(repo.path().join(rel)).expect("read the file");
     content.push_str(text);
     repo.write(rel, &content);
 }
 
-/// The scenario, verbatim from the script; `fixture_scenario` adds the final newline.
 const SCENARIO: &str = r"# Kitchen sink — every graph shape in one repository
 
 The widest fixture in the corpus. Open it to look at lane allocation, edge

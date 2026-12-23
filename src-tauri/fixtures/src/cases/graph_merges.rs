@@ -3,15 +3,8 @@
 
 use std::path::Path;
 
-use super::Case;
-use crate::repo::{Identity, Repo, Signature};
-
-const QA: Identity = Identity {
-    name: "QA Fixture",
-    email: "qa@trunk.test",
-};
-const BASE_SECS: i64 = 1_767_225_600;
-const DAY_SECS: i64 = 86_400;
+use super::{Case, QA_FIXTURE};
+use crate::repo::Repo;
 
 pub const CASE: Case = Case {
     name: "05-graph-merges",
@@ -35,12 +28,8 @@ pub const CASE: Case = Case {
     build,
 };
 
-const fn day(n: i64) -> Signature {
-    QA.at(BASE_SECS + n * DAY_SECS)
-}
-
 fn init_repo(out: &Path, name: &str) -> Repo {
-    let mut repo = Repo::init(&out.join("graph-merges").join(name), "main", QA);
+    let mut repo = Repo::init(&out.join("graph-merges").join(name), "main", QA_FIXTURE);
     repo.config("commit.gpgsign", "false");
 
     repo
@@ -53,7 +42,7 @@ fn commit(repo: &mut Repo, on: i64, msg: &str) {
         &format!("{msg}\n"),
     );
     repo.add_all();
-    repo.commit(day(on), msg);
+    repo.commit(QA_FIXTURE.on_day(on), msg);
 }
 
 /// `git checkout -b <name> [<start>]`.
@@ -67,7 +56,7 @@ fn checkout_new(repo: &mut Repo, name: &str, start: Option<&str>) {
 
 /// `merge <repo> <day> <message> <committish...>`: always --no-ff.
 fn merge(repo: &mut Repo, on: i64, msg: &str, heads: &[&str]) {
-    repo.merge(day(on), msg, heads);
+    repo.merge(QA_FIXTURE.on_day(on), msg, heads);
 }
 
 fn build_01(out: &Path) {

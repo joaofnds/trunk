@@ -5,15 +5,8 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
-use super::Case;
-use crate::repo::{Identity, Repo, Signature};
-
-const FIXTURE: Identity = Identity {
-    name: "Trunk Fixture",
-    email: "fixture@trunk.test",
-};
-const BASE_SECS: i64 = 1_767_225_600;
-const DAY_SECS: i64 = 86_400;
+use super::{Case, FIXTURE};
+use crate::repo::Repo;
 
 pub const CASE: Case = Case {
     name: "03-staging-ignore-ws",
@@ -28,10 +21,6 @@ pub const CASE: Case = Case {
     ],
     build,
 };
-
-const fn day(n: i64) -> Signature {
-    FIXTURE.at(BASE_SECS + n * DAY_SECS)
-}
 
 /// The committed file: forty plain numbered lines.
 fn base() -> String {
@@ -55,28 +44,25 @@ fn edits() -> String {
         .collect()
 }
 
-/// `build_case <dir> <scenario-body> [stage_all]`.
-fn build_case(out: &Path, name: &str, body: &str, stage_all: bool) {
-    let mut repo = Repo::init(&out.join(name), "main", FIXTURE);
-    repo.config("commit.gpgsign", "false");
-    repo.write("notes.txt", &base());
-    repo.add(&["notes.txt"]);
-    repo.commit(day(0), "add notes.txt");
-    repo.write("notes.txt", &edits());
-    repo.write("SCENARIO.md", &format!("{body}\n"));
-    repo.add(&["SCENARIO.md"]);
-    repo.commit(day(1), "add scenario notes");
-    if stage_all {
-        repo.add(&["notes.txt"]);
-    }
+/// A copy of the repository, for one thing to try in it.
+struct Scenario {
+    repo: &'static str,
+    notes: Notes,
+    document: &'static str,
 }
 
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
-fn build(out: &Path) {
-    build_case(
-        out,
-        "7a-stage-hunk-ignore-ws",
-        "# 7a — Stage Hunk under ignore-whitespace
+/// Where the edits to `notes.txt` are when the repository is opened.
+#[derive(PartialEq, Eq)]
+enum Notes {
+    Unstaged,
+    Staged,
+}
+
+const SCENARIOS: &[Scenario] = &[
+    Scenario {
+        repo: "7a-stage-hunk-ignore-ws",
+        notes: Notes::Unstaged,
+        document: "# 7a — Stage Hunk under ignore-whitespace
 
 Open notes.txt in UNSTAGED. Turn ON 'Ignore whitespace'.
 
@@ -87,13 +73,11 @@ Open notes.txt in UNSTAGED. Turn ON 'Ignore whitespace'.
 
 FAIL if the staged side shows the line 2 change instead: that is the old bug,
 staging a line the view deliberately hid.",
-        false,
-    );
-
-    build_case(
-        out,
-        "7b-stage-lines-ignore-ws",
-        "# 7b — Stage Lines under ignore-whitespace
+    },
+    Scenario {
+        repo: "7b-stage-lines-ignore-ws",
+        notes: Notes::Unstaged,
+        document: "# 7b — Stage Lines under ignore-whitespace
 
 Open notes.txt in UNSTAGED. Turn ON 'Ignore whitespace'.
 
@@ -101,13 +85,11 @@ Select the '+ REAL line 21' line inside the first hunk (drag from the line-numbe
 gutter) and press Stage Lines.
 
 The staged diff must show REAL line 21 and nothing about line 2.",
-        false,
-    );
-
-    build_case(
-        out,
-        "7c-unstage-hunk-ignore-ws",
-        "# 7c — Unstage Hunk under ignore-whitespace
+    },
+    Scenario {
+        repo: "7c-unstage-hunk-ignore-ws",
+        notes: Notes::Staged,
+        document: "# 7c — Unstage Hunk under ignore-whitespace
 
 notes.txt is ALREADY STAGED here. Open it in the STAGED list and turn ON
 'Ignore whitespace'.
@@ -116,13 +98,11 @@ You should see TWO hunks. Unstage the FIRST one.
 
 REAL line 21 must move back to unstaged, and the line 2 whitespace change must
 stay staged.",
-        true,
-    );
-
-    build_case(
-        out,
-        "7d-unstage-lines-ignore-ws",
-        "# 7d — Unstage Lines under ignore-whitespace
+    },
+    Scenario {
+        repo: "7d-unstage-lines-ignore-ws",
+        notes: Notes::Staged,
+        document: "# 7d — Unstage Lines under ignore-whitespace
 
 notes.txt is ALREADY STAGED here. Open it in the STAGED list and turn ON
 'Ignore whitespace'.
@@ -130,13 +110,11 @@ notes.txt is ALREADY STAGED here. Open it in the STAGED list and turn ON
 Select the '+ REAL line 21' line in the first hunk and press Unstage Lines.
 
 Only that line comes back to unstaged.",
-        true,
-    );
-
-    build_case(
-        out,
-        "7e-discard-hunk-ignore-ws",
-        "# 7e — Discard Hunk under ignore-whitespace (DESTRUCTIVE)
+    },
+    Scenario {
+        repo: "7e-discard-hunk-ignore-ws",
+        notes: Notes::Unstaged,
+        document: "# 7e — Discard Hunk under ignore-whitespace (DESTRUCTIVE)
 
 Open notes.txt in UNSTAGED. Turn ON 'Ignore whitespace'.
 
@@ -148,13 +126,11 @@ because the view never showed that change. Check with:
     git -C . diff | cat -A | grep 'line 2'
 
 This case is destructive, which is why it has its own repo.",
-        false,
-    );
-
-    build_case(
-        out,
-        "7f-no-regression-plain",
-        "# 7f — No regression with ignore-whitespace OFF
+    },
+    Scenario {
+        repo: "7f-no-regression-plain",
+        notes: Notes::Unstaged,
+        document: "# 7f — No regression with ignore-whitespace OFF
 
 Open notes.txt in UNSTAGED. Leave 'Ignore whitespace' OFF.
 
@@ -162,6 +138,28 @@ You should see THREE hunks now, the first being the line 2 whitespace change.
 Stage each one individually and confirm each stages exactly what it displays.
 
 This is the path that already worked; it must still work.",
-        false,
-    );
+    },
+];
+
+fn build(out: &Path) {
+    for scenario in SCENARIOS {
+        scenario.build(out);
+    }
+}
+
+impl Scenario {
+    fn build(&self, out: &Path) {
+        let mut repo = Repo::init(&out.join(self.repo), "main", FIXTURE);
+        repo.config("commit.gpgsign", "false");
+        repo.write("notes.txt", &base());
+        repo.add(&["notes.txt"]);
+        repo.commit(FIXTURE.on_day(0), "add notes.txt");
+        repo.write("notes.txt", &edits());
+        repo.write("SCENARIO.md", &format!("{}\n", self.document));
+        repo.add(&["SCENARIO.md"]);
+        repo.commit(FIXTURE.on_day(1), "add scenario notes");
+        if self.notes == Notes::Staged {
+            repo.add(&["notes.txt"]);
+        }
+    }
 }

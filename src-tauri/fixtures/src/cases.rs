@@ -1,5 +1,7 @@
 use std::path::{Path, PathBuf};
 
+use crate::repo::Identity;
+
 pub mod commit_message;
 pub mod deep_history;
 pub mod diff_scenarios;
@@ -14,6 +16,20 @@ pub mod rendered_markdown;
 pub mod snapshot_impostor;
 pub mod staging_ignore_ws;
 pub mod stash_lanes;
+
+/// The authors of the cases that need no one in particular.
+const FIXTURE: Identity = Identity {
+    name: "Trunk Fixture",
+    email: "fixture@trunk.test",
+};
+const QA_FIXTURE: Identity = Identity {
+    name: "QA Fixture",
+    email: "qa@trunk.test",
+};
+const TRUNK_QA: Identity = Identity {
+    name: "Trunk QA",
+    email: "qa@example.invalid",
+};
 
 /// One case of the corpus: the repositories it builds under the output root, and the
 /// function that builds them.

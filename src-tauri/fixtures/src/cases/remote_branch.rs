@@ -6,13 +6,9 @@
 
 use std::path::Path;
 
-use super::Case;
-use crate::repo::{Identity, Repo, init_bare};
+use super::{Case, TRUNK_QA};
+use crate::repo::{Repo, init_bare};
 
-const QA: Identity = Identity {
-    name: "Trunk QA",
-    email: "qa@example.invalid",
-};
 const STAMP_SECS: i64 = 1_750_000_000;
 const HOUR_SECS: i64 = 3_600;
 
@@ -33,7 +29,7 @@ impl Walk {
     /// `commit <message>`: the stamp advances an hour, everything is already staged.
     fn commit(&mut self, msg: &str) {
         self.stamp += HOUR_SECS;
-        self.repo.commit(QA.at(self.stamp), msg);
+        self.repo.commit(TRUNK_QA.at(self.stamp), msg);
     }
 
     /// `printf ... >>"$WORK/<rel>"`.
@@ -49,7 +45,7 @@ fn build(out: &Path) {
     let dest = out.join("remote-branch");
     let origin = dest.join("origin.git");
     drop(init_bare(&origin, Some("main")));
-    let mut repo = Repo::init(&dest.join("repo"), "main", QA);
+    let mut repo = Repo::init(&dest.join("repo"), "main", TRUNK_QA);
     repo.remote_add("origin", &origin);
     let mut walk = Walk {
         repo,
@@ -78,12 +74,12 @@ fn build(out: &Path) {
         walk.append("version.ts", &format!("export const {constant} = true;\n"));
         walk.repo.add_all();
         walk.commit(&format!("Work on {branch}"));
-        walk.repo.push("origin", branch, false);
+        walk.repo.push("origin", branch);
         walk.repo.checkout("main");
         walk.repo.delete_branch(branch);
     }
 
-    walk.repo.push("origin", "main", true);
+    walk.repo.push_tracking("origin", "main");
 
     walk.append(
         "README.md",

@@ -3,15 +3,8 @@
 
 use std::path::Path;
 
-use super::Case;
-use crate::repo::{Identity, Repo, Signature};
-
-const FIXTURE: Identity = Identity {
-    name: "Trunk Fixture",
-    email: "fixture@trunk.test",
-};
-const BASE_SECS: i64 = 1_767_225_600;
-const DAY_SECS: i64 = 86_400;
+use super::{Case, FIXTURE};
+use crate::repo::Repo;
 
 pub const CASE: Case = Case {
     name: "01-commit-message",
@@ -25,10 +18,6 @@ pub const CASE: Case = Case {
     ],
     build,
 };
-
-const fn day(n: i64) -> Signature {
-    FIXTURE.at(BASE_SECS + n * DAY_SECS)
-}
 
 /// `fixture_repo <name>`.
 fn fixture_repo(out: &Path, name: &str) -> Repo {
@@ -51,7 +40,7 @@ fn fixture_scenario(repo: &mut Repo, text: &str) {
 /// `fixture_commit <repo> <day> <message>` with no paths: stage everything.
 fn fixture_commit(repo: &mut Repo, on: i64, msg: &str) {
     repo.add_all();
-    repo.commit(day(on), msg);
+    repo.commit(FIXTURE.on_day(on), msg);
 }
 
 fn build_01_nonff_merge(out: &Path) {

@@ -27,7 +27,7 @@ That rule is the whole design, and it is not arbitrary:
 - **A committed repository is unreviewable.** A change to a fixture would arrive as
   binary pack churn. A change to a case module arrives as a diff you can read.
 - **Determinism has to be enforced somewhere.** The `Repo` verbs in
-  `src-tauri/fixtures/src/repo.rs` are that place.
+  `src-tauri/fixtures/src/repo.rs` and `src-tauri/fixtures/src/repo/` are that place.
 
 ## What every case gets
 

@@ -13,13 +13,8 @@
 
 use std::path::Path;
 
-use super::Case;
+use super::{Case, TRUNK_QA};
 use crate::repo::{Identity, Repo, Signature};
-
-const QA: Identity = Identity {
-    name: "Trunk QA",
-    email: "qa@example.invalid",
-};
 
 /// A name far wider than `Trunk QA`, on commits that sit below the first page. The
 /// author column auto-fits to the widest name loaded, so this one sets the column's
@@ -122,7 +117,7 @@ page you had scrolled through was thrown away.
 
 fn build(out: &Path) {
     let dest = out.join("deep-history");
-    let mut repo = Repo::init(&dest, "main", QA);
+    let mut repo = Repo::init(&dest, "main", TRUNK_QA);
     repo.in_one_pack(history);
 }
 
@@ -149,7 +144,7 @@ fn history(repo: &mut Repo) {
         } else {
             format!("commit {i}")
         };
-        repo.commit(QA.at(stamp), &msg);
+        repo.commit(TRUNK_QA.at(stamp), &msg);
 
         // A branch rooted deep in the past, carrying a commit of its own so it owns a
         // lane rather than sitting as a pill on main's line. Its author's name is far
@@ -162,14 +157,17 @@ fn history(repo: &mut Repo) {
         // A branch whose tip renders inside the first page, so hiding it rebuilds the
         // graph without removing anything the user had to scroll for.
         if i == RECENT_ROOT {
-            spur(repo, "recent", "recent.txt", QA.at(stamp + HALF_HOUR));
+            spur(repo, "recent", "recent.txt", TRUNK_QA.at(stamp + HALF_HOUR));
         }
     }
 
     repo.write("SCENARIO.md", SCENARIO);
     repo.add(&["SCENARIO.md"]);
     stamp += HOUR_SECS;
-    repo.commit(QA.at(stamp), "docs: what to look at in this repository");
+    repo.commit(
+        TRUNK_QA.at(stamp),
+        "docs: what to look at in this repository",
+    );
 }
 
 /// Branches at HEAD, puts one commit of its own on the branch, and returns to `main`.

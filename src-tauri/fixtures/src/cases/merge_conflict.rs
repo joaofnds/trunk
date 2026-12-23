@@ -6,13 +6,9 @@
 
 use std::path::Path;
 
-use super::Case;
-use crate::repo::{Identity, Repo};
+use super::{Case, TRUNK_QA};
+use crate::repo::Repo;
 
-const QA: Identity = Identity {
-    name: "Trunk QA",
-    email: "qa@example.invalid",
-};
 const STAMP_SECS: i64 = 1_750_000_000;
 const HOUR_SECS: i64 = 3_600;
 
@@ -93,11 +89,11 @@ fn retune(
 
 fn build(out: &Path) {
     let work = out.join("merge-conflict").join("repo");
-    let mut repo = Repo::init(&work, "main", QA);
+    let mut repo = Repo::init(&work, "main", TRUNK_QA);
     let mut stamp = STAMP_SECS;
     let mut commit = |repo: &mut Repo, msg: &str| {
         stamp += HOUR_SECS;
-        repo.commit(QA.at(stamp), msg);
+        repo.commit(TRUNK_QA.at(stamp), msg);
     };
 
     repo.write("settings.ts", BASE);

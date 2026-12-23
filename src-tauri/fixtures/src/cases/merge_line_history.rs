@@ -21,8 +21,6 @@ const ANA: Identity = Identity {
     name: "Ana Ribeiro",
     email: "ana@example.invalid",
 };
-const STAMP_SECS: i64 = 1_767_225_600;
-const DAY_SECS: i64 = 86_400;
 
 pub const CASE: Case = Case {
     name: "14-merge-line-history",
@@ -74,7 +72,7 @@ fn build(out: &Path) {
         repo.write("retry.ts", &(settings.join("\n") + "\n"));
         repo.add_all();
         day += 1;
-        repo.commit(author.at(STAMP_SECS + day * DAY_SECS), msg);
+        repo.commit(author.on_day(day), msg);
     };
 
     commit(&mut repo, MIA, &SETTINGS, "Add the retry settings");

@@ -3,15 +3,8 @@
 
 use std::path::Path;
 
-use super::Case;
-use crate::repo::{Identity, Repo, Signature, clone_bare};
-
-const QA: Identity = Identity {
-    name: "QA Fixture",
-    email: "qa@trunk.test",
-};
-const BASE_SECS: i64 = 1_767_225_600;
-const DAY_SECS: i64 = 86_400;
+use super::{Case, QA_FIXTURE};
+use crate::repo::{Repo, clone_bare};
 
 pub const CASE: Case = Case {
     name: "06-stash-lanes",
@@ -42,12 +35,8 @@ pub const CASE: Case = Case {
     build,
 };
 
-const fn day(n: i64) -> Signature {
-    QA.at(BASE_SECS + n * DAY_SECS)
-}
-
 fn init_repo(out: &Path, name: &str) -> Repo {
-    let mut repo = Repo::init(&out.join("stash-lanes").join(name), "main", QA);
+    let mut repo = Repo::init(&out.join("stash-lanes").join(name), "main", QA_FIXTURE);
     repo.config("commit.gpgsign", "false");
 
     repo
@@ -69,12 +58,12 @@ fn append(repo: &mut Repo, rel: &str, text: &str) {
 /// `commit <repo> <day> <message>`: stage everything, commit at the pinned day.
 fn commit(repo: &mut Repo, on: i64, msg: &str) {
     repo.add_all();
-    repo.commit(day(on), msg);
+    repo.commit(QA_FIXTURE.on_day(on), msg);
 }
 
 /// `stash <repo> <day> <message>`.
 fn stash(repo: &mut Repo, on: i64, msg: &str) {
-    repo.stash(day(on), msg, false);
+    repo.stash(QA_FIXTURE.on_day(on), msg);
 }
 
 /// Three commits on main, then one stash taken against the tip.
@@ -226,7 +215,7 @@ fn build_14_merge_tip(out: &Path) {
     repo.checkout("main");
     echo(&mut repo, "app.txt", "app v1");
     commit(&mut repo, 3, "Add app");
-    repo.merge(day(4), "Merge branch 'feat'", &["feat"]);
+    repo.merge(QA_FIXTURE.on_day(4), "Merge branch 'feat'", &["feat"]);
     echo(&mut repo, "notes.txt", "notes v2 — stashed");
     stash(&mut repo, 10, "half-finished notes");
 }
@@ -246,7 +235,7 @@ fn build_16_bare_repo(out: &Path) {
     if source.exists() {
         std::fs::remove_dir_all(&source).expect("remove a previous run's clone source");
     }
-    let mut repo = Repo::init(&source, "main", QA);
+    let mut repo = Repo::init(&source, "main", QA_FIXTURE);
     repo.config("commit.gpgsign", "false");
     echo(&mut repo, "notes.txt", "notes v1");
     commit(&mut repo, 1, "Add notes");
