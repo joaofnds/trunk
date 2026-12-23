@@ -25,7 +25,7 @@ export interface RangeBase {
 	set(oid: string | null): void;
 }
 
-interface CommitMenuView {
+export interface CommitMenuView {
 	readonly repoPath: string;
 	readonly commits: readonly GraphCommit[];
 	/** The branch checked out, or undefined while HEAD is detached. */

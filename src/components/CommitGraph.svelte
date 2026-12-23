@@ -6,30 +6,23 @@ import { authorShowsName } from "../lib/column-widths.js";
 import type { RebasePreviewTarget } from "../lib/command-arguments.js";
 import type { GraphCommit, GraphResponse } from "../lib/command-replies.js";
 import type { TallyMap } from "../lib/comment-tallies.js";
-import { showCommitMenu, showStashMenu } from "../lib/commit-menu.js";
 import type { SelectModifiers } from "../lib/compare-select.js";
-import type { FormRequest } from "../lib/form-request.js";
 import { GraphColumns } from "../lib/graph-columns.svelte.js";
 import { TABLE_INSET_X } from "../lib/graph-constants.js";
 import { GraphDiffStats } from "../lib/graph-diff-stats.svelte.js";
 import { graphKeyTarget, isGraphKey } from "../lib/graph-keys.js";
+import { GraphMenus } from "../lib/graph-menus.svelte.js";
 import { GraphPages } from "../lib/graph-pages.svelte.js";
 import { type GraphList, GraphScroller } from "../lib/graph-scroller.svelte.js";
 import { GraphSearch } from "../lib/graph-search.svelte.js";
-import { safeInvoke } from "../lib/invoke.js";
 import { focusInEditable, keyChord } from "../lib/keyboard.js";
-import {
-	checkOutRef,
-	type GraphRef,
-	type RefPointer,
-	showRefMenu,
-} from "../lib/ref-menu.js";
+import type { RefPointer } from "../lib/ref-menu.js";
 import type { RemoteState } from "../lib/remote-state.svelte.js";
 import type { ReviewCommentsManager } from "../lib/review-comments.svelte.js";
 import { getScheduler } from "../lib/scheduler.js";
 import { createHorizontalScrollSync } from "../lib/scroll-sync.js";
 import { measureTextWidth } from "../lib/text-measure.js";
-import type { ReviewTally, WipStats } from "../lib/types.js";
+import type { WipStats } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
 import { isWipRow, WIP_OID, withWipRow } from "../lib/wip-row.js";
 import CommitRow from "./CommitRow.svelte";
@@ -88,7 +81,8 @@ interface Props {
 	) => Promise<string | null>;
 	/** Whether this graph owns the active tab's center pane. */
 	tabActive: boolean;
-	/** Filtered per-commit badge projection from RepoView. */
+	/** How many comments each commit's badge counts, the uncommitted changes under
+	 *  the WIP row's oid. Hidden threads count nothing. */
 	commentTallies: TallyMap;
 	/** Shared comments store; supplies the commented oids and the active review. */
 	reviewComments?: ReviewCommentsManager;
@@ -153,13 +147,6 @@ const uncommittedChangesShown = $derived(
 	!navigationCommitOid && compareOids.size === 0,
 );
 
-// Per-row comment badge count, from counts already built under the thread
-// filter, so hidden threads count nothing. Threads on uncommitted changes count
-// under the WIP row's oid.
-function commentTallyFor(oid: string): ReviewTally | null {
-	return commentTallies.get(oid) ?? null;
-}
-
 /** Stand-ins for the rows of the first page, and under the loaded rows for the
  *  ones of the next. */
 const SKELETON_COUNT = 10;
@@ -211,7 +198,7 @@ const pages: GraphPages = new GraphPages({
 	notification: () => refreshSignal ?? 0,
 	notificationAnswered: (generation) => onrefreshconsumed?.(generation),
 	readWorktree: (): Promise<unknown> =>
-		Promise.all([stats.readWorktree(), stashMapRefresh.run()]),
+		Promise.all([stats.readWorktree(), menus.stashes.run()]),
 	appended: (commits) => columns.measure(commits),
 	replaced(commits) {
 		columns.remeasure(commits);
@@ -298,107 +285,29 @@ const search = new GraphSearch(scheduler, {
 });
 let searchOpen = $state(false);
 
-let stashOids = $state<ReadonlySet<string>>(new Set());
-
-// Review selection state. The shared rune owns the reviews: one reviews-changed
-// subscription, one membership Set for every surface. There is no session state
-// any more — the rail follows the ACTIVE REVIEW's commit set, and the review
-// gestures are always available because a gesture with no active review creates
-// one (this is NOT the panel-open flag, A1).
+/** The commits of the active review, which the rail follows. */
 const reviewOids = $derived(reviewComments?.oids ?? EMPTY_OIDS);
-// Transient range base, set by "Set as review base", cleared after the
-// range is added or cancelled, and whenever the active review changes.
-let pendingBase = $state<string | null>(null);
 
-async function loadStashMap() {
-	const path = repoPath;
-	try {
-		const stashes = await safeInvoke("list_stashes", {
-			path,
-		});
-		if (!mounted || path !== repoPath) return;
-		stashOids = new Set(stashes.map((stash) => stash.oid));
-	} catch {
-		if (mounted && path === repoPath) stashOids = new Set();
-	}
-}
-
-const stashMapRefresh = new CoalescedTask(scheduler, loadStashMap);
-
-let form = $state.raw<FormRequest | null>(null);
-
-const loadedHead = $derived(pages.commits.find((c) => c.is_head));
-const checkedOutBranch = $derived(
-	loadedHead === undefined
-		? headBranch
-		: loadedHead.refs.find((r) => r.ref_type === "LocalBranch" && r.is_head)
-				?.short_name,
-);
-
-function handleRowContextMenu(e: MouseEvent, commit: GraphCommit) {
-	e.preventDefault();
-	if (commit.is_stash) {
-		if (stashOids.has(commit.oid)) void showStashMenu(repoPath, commit);
-		return;
-	}
-
-	void showCommitMenu(commit, {
-		repoPath,
-		commits: pages.commits,
-		head: checkedOutBranch,
-		selected: selectedCommitOid ?? null,
-		inReview: (oid) => reviewOids.has(oid),
-		rangeBase: {
-			oid: pendingBase,
-			set: (oid) => {
-				pendingBase = oid;
-			},
-		},
-		compare: (base, target) => {
-			scroller.claim();
-			oncomparecommits?.(base, target);
-		},
-		openMessageEditor: onopenmessageeditor,
-		openRebaseEditor: onopenrebaseeditor,
-		ask: openForm,
-	});
-}
-
-function handleRefContextMenu(e: MouseEvent, ref: GraphRef) {
-	e.preventDefault();
-	e.stopPropagation();
-	void showRefMenu(ref, {
-		repoPath,
-		head: checkedOutBranch,
-		remoteState,
-		openMessageEditor: onopenmessageeditor,
-		openRebaseEditor: onopenrebaseeditor,
-		ask: openForm,
-		checkOut: (ref) => checkOutRef(repoPath, ref),
-		onScreen: () => mounted,
-	});
-}
-
-function handleRefDoubleClick(e: MouseEvent, ref: GraphRef) {
-	e.preventDefault();
-	e.stopPropagation();
-	void checkOutRef(repoPath, ref);
-}
-
+const menus = new GraphMenus(scheduler, {
+	repository: () => repoPath,
+	remoteState: () => remoteState,
+	commits: () => pages.commits,
+	headBranch: () => headBranch,
+	selected: () => selectedCommitOid ?? null,
+	inReview: (oid) => reviewOids.has(oid),
+	activeReview: () => reviewComments?.activeReviewId ?? null,
+	compare(base, target) {
+		scroller.claim();
+		oncomparecommits?.(base, target);
+	},
+	messageEditor: () => onopenmessageeditor,
+	rebaseEditor: () => onopenrebaseeditor,
+});
 const refPointer: RefPointer = {
-	openMenu: handleRefContextMenu,
-	checkOut: handleRefDoubleClick,
+	openMenu: menus.ofRef,
+	checkOut: menus.checkOut,
 	onfocus: keepFocusOnList,
 };
-
-function openForm(request: FormRequest) {
-	form = request;
-}
-
-function submitForm({ onsubmit }: FormRequest, values: Record<string, string>) {
-	form = null;
-	void onsubmit(values);
-}
 
 // Reports the rows and whether more follow, so the parent can work out where
 // Next and Previous lead.
@@ -416,8 +325,6 @@ let hoveredRow = $state<number | null>(null);
 function keepFocusOnList() {
 	containerRef?.focus();
 }
-
-onDestroy(() => stashMapRefresh.dispose());
 
 /** Shows a commit's row, loading history until it is there. */
 export function scrollToOid(
@@ -459,7 +366,7 @@ $effect(() => {
 	if (wipRefreshSignal !== undefined && wipRefreshSignal > 0) {
 		untrack(() => {
 			stats.requestWorktree();
-			requestRead(stashMapRefresh);
+			requestRead(menus.stashes);
 		});
 	}
 });
@@ -469,7 +376,7 @@ $effect(() => {
 
 	untrack(async () => {
 		await pages.loadNext();
-		await stashMapRefresh.run();
+		await menus.stashes.run();
 	});
 });
 
@@ -482,13 +389,6 @@ $effect(() => {
 			if (mounted) onready?.();
 		});
 	});
-});
-
-// Clear the transient range base whenever the active review changes — the base
-// names a commit in one review's set and means nothing in another's.
-$effect(() => {
-	void reviewComments?.activeReviewId;
-	pendingBase = null;
 });
 
 // A refresh signalled before the stored ref visibility is known waits for it, since
@@ -659,7 +559,7 @@ $effect(() => {
 					<CommitRow
 						{commit}
 						onselect={handleRowSelect}
-						oncontextmenu={handleRowContextMenu}
+						oncontextmenu={menus.ofCommit}
 						onenter={() => (hoveredRow = index)}
 						onleave={() => (hoveredRow = null)}
 						onfocus={keepFocusOnList}
@@ -672,8 +572,8 @@ $effect(() => {
 						isCurrentMatch={commit.oid === search.currentMatch}
 						isSearchActive={search.matches.size > 0}
 						inSession={reviewOids.has(commit.oid)}
-						isPendingBase={pendingBase === commit.oid}
-						commentTally={commentTallyFor(commit.oid)}
+						isPendingBase={menus.rangeBase === commit.oid}
+						commentTally={commentTallies.get(commit.oid) ?? null}
 						wipStats={isWipRow(commit) ? wipStats : undefined}
 						onfocusdraftsummary={isWipRow(commit)
 							? onFocusDraftSummary
@@ -701,14 +601,14 @@ $effect(() => {
 	</div>
 </div>
 
-{#if form}
-	{@const request = form}
+{#if menus.form}
+	{@const { title, confirmLabel, fields } = menus.form}
 	<InputDialog
-		title={request.title}
-		confirmLabel={request.confirmLabel}
-		fields={request.fields}
-		onsubmit={(values) => submitForm(request, values)}
-		oncancel={() => (form = null)}
+		{title}
+		{confirmLabel}
+		{fields}
+		onsubmit={(values) => menus.submitForm(values)}
+		oncancel={menus.closeForm}
 	/>
 {/if}
 
