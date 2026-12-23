@@ -8,34 +8,23 @@ use crate::target::Target;
 use crate::thread_state::ThreadState;
 use std::path::PathBuf;
 
-/// What the renderer needs from one review.
-///
-/// Store-shaped: the command layer and the CLI both fill it from `reviews`, `threads`
-/// and `replies` rows plus the repo paths they already hold, and neither opens the
-/// repository for it.
+/// What the renderer needs from one review. The window and the CLI both fill it without the
+/// renderer opening the repository.
 pub struct RenderInput {
     pub review_id: String,
     pub title: String,
-    /// The binary answering the review verbs: [`answering_binary`] at
-    /// generation time, `Some` only for a review visible to the agent.
-    /// The CLI cannot serve an unsent or archived one, so its doc omits the instructions.
-    /// The path is the caller's fact, like the two below:
-    /// the renderer stays pure.
+    /// The binary the agent answers the review through, for a review it can reach. The CLI
+    /// cannot serve an unsent or archived one.
     pub cli_binary: Option<PathBuf>,
-    /// The worktree root, `None` for a bare repository, which changes the
-    /// header's editing instructions.
+    /// The root of the worktree, `None` for a bare repository.
     pub workdir: Option<PathBuf>,
-    /// The repository directory itself (a bare repo's own path); names the
-    /// repo when there is no worktree.
+    /// The Git folder.
     pub repo_dir: PathBuf,
     pub commits: CommitLabels,
     pub threads: Vec<DocThread>,
 }
 
 /// One thread as the renderer wants it.
-///
-/// Every excerpt comes from `excerpt`; no repository lookup decides which section a
-/// thread renders in.
 pub struct DocThread {
     pub id: String,
     pub text: String,
@@ -69,8 +58,7 @@ impl DocThread {
     }
 }
 
-/// A thread's reply as the renderer wants it. It has no anchor and no state, since
-/// both belong to the thread.
+/// A thread's reply as the renderer wants it.
 pub struct DocReply {
     pub text: String,
     pub channel: Channel,

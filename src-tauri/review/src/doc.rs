@@ -10,16 +10,18 @@ mod commit_labels;
 mod input;
 mod instructions;
 mod markdown;
+mod rules;
 mod thread_section;
 
 pub use answering_binary::answering_binary;
 pub use commit_labels::CommitLabels;
 pub use input::{DocReply, DocThread, RenderInput};
-pub(crate) use instructions::{
-    COMMIT_OVERRIDE, FRESHNESS_RULE, GIT_READ_RULE, GIT_WRITE_BAN, PROVENANCE_RULE,
-    UNCOMMITTED_DIFF, WATCH_STALE_DELAY, shell_word,
-};
+pub(crate) use instructions::shell_word;
 pub use markdown::sanitize_heading_text;
+pub(crate) use rules::{
+    COMMIT_OVERRIDE, FRESHNESS_RULE, GIT_READ_RULE, GIT_WRITE_BAN, PROVENANCE_RULE,
+    UNCOMMITTED_DIFF, WATCH_STALE_DELAY,
+};
 pub use thread_section::stale_marker;
 
 use instructions::emit_header;
@@ -77,30 +79,18 @@ impl<'a> CheckoutPaths<'a> {
     }
 }
 
-/// Panic-free 7-char short SHA: returns at most the first 7 chars, never
-/// panicking on a shorter input.
+/// The first seven characters of a commit id.
 #[must_use]
 pub fn short_sha(oid: &str) -> &str {
     oid.get(..7).unwrap_or(oid)
 }
 
-/// Render a review's doc from stored rows, holding what `doc.reader` may see and
-/// `doc.shown` selects.
-///
-/// The CLI renders every thread for the agent, which never reads a held
-/// comment, and the app renders the threads its panel shows.
-///
-/// The zero-thread gate lives here, not in `render`: that pure renderer
-/// assumes >= 1 and has no defensive branch.
-///
-/// Markdown injection in thread text is a DELIBERATE non-mitigation. The
-/// recipient is an AI coding agent; escaping a user's fence or heading would
-/// hide signal the reviewer intentionally put there. Do not add escaping.
+/// The document of a review, from its stored rows.
 ///
 /// # Errors
 ///
-/// Returns `not_found` when `doc` names no review, and whatever the
-/// store returns when the read fails.
+/// Returns `not_found` when `doc` names no review, `no_threads` when it would show none, and
+/// whatever the store returns when the read fails.
 pub fn render_review_doc(
     store: &Store,
     canonical: &Path,
@@ -164,11 +154,7 @@ pub fn render_thread_doc(
     ))
 }
 
-/// Top-level pure renderer.
-///
-/// Returns a single `String` containing the full markdown document; never panics. The
-/// caller checks there is at least one thread. With none, this produces a doc with
-/// empty sections.
+/// The whole document, as markdown.
 #[must_use]
 pub fn render(session: &RenderInput) -> String {
     let threads = session.threads.iter();

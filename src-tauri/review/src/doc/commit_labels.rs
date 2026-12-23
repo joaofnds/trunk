@@ -46,3 +46,6 @@ impl CommitLabels {
             .unwrap_or("(no subject)")
     }
 }
+
+#[cfg(test)]
+mod tests;
