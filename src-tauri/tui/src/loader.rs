@@ -151,11 +151,11 @@ impl Repo {
     /// when they want one. A read that fails is shown as its error.
     pub fn show_wanted(&self, app: &mut App) {
         if let Some(selection) = app.detail_wanted() {
-            let read = detail::read(&self.handle, &selection).map_err(|error| error.message);
+            let read = detail::read(&self.handle, &selection);
             app.show_detail(selection, read);
         }
         if let Some((changeset, path)) = app.diff_wanted() {
-            let read = diff::read(&self.handle, &changeset, &path).map_err(|error| error.message);
+            let read = diff::read(&self.handle, &changeset, &path);
             app.show_diff(changeset, path, read);
         }
     }

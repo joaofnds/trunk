@@ -2,6 +2,7 @@
 //! catalogue, `fixtures fingerprint --root DIR PATH...` prints the fingerprint of each
 //! repository at PATH under DIR.
 
+use std::fmt;
 use std::path::{Path, PathBuf};
 
 use trunk_fixtures::cases::{CASES, Case, default_out};
@@ -10,6 +11,28 @@ use trunk_fixtures::fingerprint;
 const USAGE: &str = "usage: fixtures build [CASE...] [--out DIR]
        fixtures list
        fixtures fingerprint --root DIR PATH...";
+
+enum Failure {
+    Usage,
+    NoCase(String),
+    NotRemoved(PathBuf, std::io::Error),
+    NotBuilt(Vec<&'static str>),
+    Unreadable(git2::Error),
+}
+
+impl fmt::Display for Failure {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Usage => f.write_str(USAGE),
+            Self::NoCase(wanted) => {
+                write!(f, "no case matches '{wanted}'; run `fixtures list`")
+            }
+            Self::NotRemoved(path, source) => write!(f, "remove {}: {source}", path.display()),
+            Self::NotBuilt(cases) => write!(f, "fixtures build: failed: {}", cases.join(", ")),
+            Self::Unreadable(source) => f.write_str(source.message()),
+        }
+    }
+}
 
 fn main() {
     trunk_fixtures::isolate();
@@ -22,11 +45,11 @@ fn main() {
             Ok(())
         }
         Some("build") => build(&args[1..]),
-        _ => Err(USAGE.to_owned()),
+        _ => Err(Failure::Usage),
     };
 
-    if let Err(message) = outcome {
-        eprintln!("{message}");
+    if let Err(failure) = outcome {
+        eprintln!("{failure}");
         std::process::exit(1);
     }
 }
@@ -35,13 +58,13 @@ fn main() {
 /// argument. A repository already under DIR is removed first, as the shell generators
 /// did; initialising over one would parent the new history on the old. Every selected
 /// case is attempted, and the run fails naming each case that did not build.
-fn build(args: &[String]) -> Result<(), String> {
+fn build(args: &[String]) -> Result<(), Failure> {
     let mut out = None;
     let mut wanted = Vec::new();
     let mut args = args.iter();
     while let Some(arg) = args.next() {
         if arg == "--out" {
-            out = Some(PathBuf::from(args.next().ok_or_else(|| USAGE.to_owned())?));
+            out = Some(PathBuf::from(args.next().ok_or(Failure::Usage)?));
         } else {
             wanted.push(arg.as_str());
         }
@@ -64,7 +87,7 @@ fn build(args: &[String]) -> Result<(), String> {
     }
     println!("repositories in {}", out.display());
     if !failed.is_empty() {
-        return Err(format!("fixtures build: failed: {}", failed.join(", ")));
+        return Err(Failure::NotBuilt(failed));
     }
 
     Ok(())
@@ -72,13 +95,13 @@ fn build(args: &[String]) -> Result<(), String> {
 
 /// The cases whose name contains any of `wanted`, in catalogue order; every case when
 /// nothing is wanted.
-fn select_cases(wanted: &[&str]) -> Result<Vec<&'static Case>, String> {
+fn select_cases(wanted: &[&str]) -> Result<Vec<&'static Case>, Failure> {
     if wanted.is_empty() {
         return Ok(CASES.iter().collect());
     }
     for want in wanted {
         if !CASES.iter().any(|case| case.name.contains(want)) {
-            return Err(format!("no case matches '{want}'; run `fixtures list`"));
+            return Err(Failure::NoCase((*want).to_owned()));
         }
     }
 
@@ -89,7 +112,7 @@ fn select_cases(wanted: &[&str]) -> Result<Vec<&'static Case>, String> {
 }
 
 /// `rm -rf` of whatever a previous run left at a repository's path.
-fn remove_stale(path: &Path) -> Result<(), String> {
+fn remove_stale(path: &Path) -> Result<(), Failure> {
     let removal = if path.is_dir() {
         std::fs::remove_dir_all(path)
     } else if path.exists() {
@@ -98,7 +121,7 @@ fn remove_stale(path: &Path) -> Result<(), String> {
         return Ok(());
     };
 
-    removal.map_err(|e| format!("remove {}: {e}", path.display()))
+    removal.map_err(|source| Failure::NotRemoved(path.to_owned(), source))
 }
 
 /// Whether the case built. A verb panics when a fixture cannot be built, and the panic
@@ -113,15 +136,15 @@ fn list() {
     }
 }
 
-fn print_fingerprint(args: &[String]) -> Result<(), String> {
+fn print_fingerprint(args: &[String]) -> Result<(), Failure> {
     let (root, paths) = match args {
         [flag, root, paths @ ..] if flag == "--root" && !paths.is_empty() => {
             (PathBuf::from(root), paths)
         }
-        _ => return Err(USAGE.to_owned()),
+        _ => return Err(Failure::Usage),
     };
     let paths: Vec<&str> = paths.iter().map(String::as_str).collect();
-    let text = fingerprint::fingerprint(&root, &paths).map_err(|e| e.message().to_owned())?;
+    let text = fingerprint::fingerprint(&root, &paths).map_err(Failure::Unreadable)?;
     print!("{text}");
 
     Ok(())

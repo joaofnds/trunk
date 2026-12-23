@@ -10,6 +10,7 @@ mod panes;
 mod shown;
 mod sidebar;
 
+use trunk_git::error::TrunkError;
 use trunk_git::refs::{Head, Refs};
 use trunk_git::search::Query;
 use trunk_git::types::GraphCommit;
@@ -177,7 +178,7 @@ impl App {
 
     /// Shows `read` as the detail of `selection`, and closes the diff when the file it is
     /// of is no longer the selected one.
-    pub fn show_detail(&mut self, selection: Selection, read: Result<Detail, String>) {
+    pub fn show_detail(&mut self, selection: Selection, read: Result<Detail, TrunkError>) {
         if !self.detail.show(selection, self.revision, read) {
             self.panes.close_diff();
         }
@@ -196,7 +197,7 @@ impl App {
         &mut self,
         changeset: Changeset,
         path: RepoPath,
-        read: Result<FileDiff, String>,
+        read: Result<FileDiff, TrunkError>,
     ) {
         self.diff.show((changeset, path), self.revision, read);
     }

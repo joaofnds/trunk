@@ -1,6 +1,7 @@
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use trunk_git::commit::{Commit, Signature};
+use trunk_git::error::{Code, TrunkError};
 use trunk_git::refs::{Head, LocalBranch, Refs};
 use trunk_git::types::{GraphCommit, RefLabel, RefType};
 
@@ -735,7 +736,7 @@ fn detail_changes() -> Changes {
 }
 
 /// The app with its detail pane shown, holding `read` for the selected commit `c`.
-fn detail_app(read: Result<Detail, String>) -> App {
+fn detail_app(read: Result<Detail, TrunkError>) -> App {
     let mut app = app();
     app.apply(Action::ToggleDetail, 1);
     app.show_detail(Selection::Commit("c".to_owned()), read);
@@ -1042,7 +1043,7 @@ fn the_selected_wip_file_is_highlighted_under_its_section_below_a_conflict() {
 
 #[test]
 fn a_detail_that_would_not_read_shows_why() {
-    let mut app = detail_app(Err("object not found".to_owned()));
+    let mut app = detail_app(Err(TrunkError::new(Code::NotFound, "object not found")));
 
     let pane = detail_pane(&mut app, 30).join("\n");
 
@@ -1110,7 +1111,7 @@ fn a_hidden_detail_pane_leaves_the_graph_its_width() {
 
 #[test]
 fn the_graph_stops_a_cell_short_of_the_detail_pane() {
-    let mut app = detail_app(Err("unread".to_owned()));
+    let mut app = detail_app(Err(TrunkError::new(Code::NotFound, "unread")));
 
     let screen = cells(&mut app, 160, 10);
 
@@ -1163,7 +1164,7 @@ fn sample_diff() -> FileDiff {
 
 /// The app with the detail of [`detail_changes`] shown and the diff of its first
 /// file, `src/app.rs`, open and focused.
-fn diff_app(read: Result<FileDiff, String>) -> App {
+fn diff_app(read: Result<FileDiff, TrunkError>) -> App {
     let mut app = detail_app(Ok(Detail::of_commit(detail_commit(), detail_changes())));
     app.apply(Action::NextPane, 1);
     app.apply(Action::Open, 1);

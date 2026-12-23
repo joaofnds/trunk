@@ -7,6 +7,7 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 use trunk_git::commit::Commit;
+use trunk_git::error::TrunkError;
 
 use super::changed_file::file_line;
 use super::fit::{cells, clipped, text_lines, truncate};
@@ -29,16 +30,7 @@ pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions) {
         Some(Ok(Detail::Uncommitted(uncommitted))) => {
             ("WIP".to_owned(), uncommitted_lines(uncommitted, width))
         }
-        Some(Err(error)) => {
-            let mut lines = text_lines(
-                "Could not read the detail",
-                width,
-                Style::new().fg(theme::DANGER).add_modifier(Modifier::BOLD),
-            );
-            lines.push(Line::default());
-            lines.extend(text_lines(error, width, Style::new().fg(theme::TEXT_MUTED)));
-            (String::new(), Listing::of(lines))
-        }
+        Some(Err(error)) => (String::new(), Listing::of(failure_lines(error, width))),
     };
 
     let title_colour = if app.focus() == Focus::Detail {
@@ -72,6 +64,22 @@ pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions) {
         })
         .collect();
     frame.render_widget(Paragraph::new(shown), regions.detail_rows);
+}
+
+fn failure_lines(error: &TrunkError, width: usize) -> Vec<Line<'static>> {
+    let mut lines = text_lines(
+        "Could not read the detail",
+        width,
+        Style::new().fg(theme::DANGER).add_modifier(Modifier::BOLD),
+    );
+    lines.push(Line::default());
+    lines.extend(text_lines(
+        &error.message,
+        width,
+        Style::new().fg(theme::TEXT_MUTED),
+    ));
+
+    lines
 }
 
 const fn strong() -> Style {

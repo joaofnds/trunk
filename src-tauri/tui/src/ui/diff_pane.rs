@@ -29,7 +29,11 @@ pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions) {
                 width,
                 Style::new().fg(theme::DANGER).add_modifier(Modifier::BOLD),
             );
-            lines.extend(text_lines(error, width, Style::new().fg(theme::TEXT_MUTED)));
+            lines.extend(text_lines(
+                &error.message,
+                width,
+                Style::new().fg(theme::TEXT_MUTED),
+            ));
             lines
         }
     };

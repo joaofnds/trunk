@@ -1,6 +1,8 @@
 //! The diff shown in the graph's place: the file's diff as last read, and the line the
 //! cursor is on.
 
+use trunk_git::error::TrunkError;
+
 use super::Motion;
 use super::motion::Direction;
 use super::shown::Shown;
@@ -20,7 +22,7 @@ pub struct DiffView {
 impl DiffView {
     /// The diff last shown, or the error that reading it failed with.
     #[must_use]
-    pub fn read(&self) -> Option<&Result<FileDiff, String>> {
+    pub fn read(&self) -> Option<&Result<FileDiff, TrunkError>> {
         self.shown.as_ref().map(|shown| &shown.read)
     }
 
@@ -50,7 +52,7 @@ impl DiffView {
         &mut self,
         change: (Changeset, RepoPath),
         revision: u64,
-        read: Result<FileDiff, String>,
+        read: Result<FileDiff, TrunkError>,
     ) {
         if self.shown.as_ref().is_none_or(|shown| shown.of != change) {
             self.row = 0;

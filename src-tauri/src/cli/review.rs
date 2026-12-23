@@ -91,9 +91,12 @@ pub enum ReviewCmd {
 /// `--state`'s values, read through `ThreadState`'s own parser so the CLI and
 /// the store cannot disagree on the set. The domain type stays free of a UI
 /// framework: this is what keeps `ThreadState` from gaining a clap derive.
-fn parse_state(raw: &str) -> Result<ThreadState, String> {
+fn parse_state(raw: &str) -> Result<ThreadState, TrunkError> {
     raw.parse().map_err(|_: TrunkError| {
-        format!("expected open, addressed, done or dismissed, not `{raw}`")
+        TrunkError::new(
+            Code::BadRequest,
+            format!("expected open, addressed, done or dismissed, not `{raw}`"),
+        )
     })
 }
 

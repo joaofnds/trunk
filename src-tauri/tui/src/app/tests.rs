@@ -1,3 +1,4 @@
+use trunk_git::error::{Code, TrunkError};
 use trunk_git::refs::{Head, LocalBranch, Refs, RemoteTrackingBranch, Stash, Tag};
 use trunk_git::types::{GraphCommit, RefLabel, RefType};
 
@@ -12,6 +13,10 @@ use crate::diff::FileDiff;
 use crate::fake_editor::exited_with;
 use crate::fixture::{blank_commit, diff_line, graph_commit, hunk, oid};
 use crate::staging::{Part, Staging};
+
+fn unread() -> TrunkError {
+    TrunkError::new(Code::NotFound, "unread")
+}
 
 fn commit(oid: &str, parents: &[&str]) -> GraphCommit {
     GraphCommit {
@@ -659,7 +664,7 @@ fn the_selected_commit_wants_its_detail_until_it_is_shown() {
     let mut app = app();
 
     let wanted = app.detail_wanted();
-    app.show_detail(Selection::Commit("c".to_owned()), Err("unread".to_owned()));
+    app.show_detail(Selection::Commit("c".to_owned()), Err(unread()));
     let after_showing = app.detail_wanted();
     app.apply(Action::Move(Motion::Down), 10);
 
@@ -934,7 +939,7 @@ fn a_new_detail_starts_at_its_top_and_its_first_file() {
     app.detail.offset = 3;
     app.apply(Action::Move(Motion::Down), 4);
 
-    app.show_detail(Selection::Commit("b".to_owned()), Err("unread".to_owned()));
+    app.show_detail(Selection::Commit("b".to_owned()), Err(unread()));
 
     assert_eq!((app.detail.offset, app.detail.file()), (0, 0));
 }

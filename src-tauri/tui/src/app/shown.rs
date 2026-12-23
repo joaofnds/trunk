@@ -1,10 +1,12 @@
+use trunk_git::error::TrunkError;
+
 /// A read shown in a pane: what it was read for, the revision of the repository it was
 /// read from, and the read, which holds the error to show in its place when it failed.
 #[derive(Debug)]
 pub(super) struct Shown<Key, Read> {
     pub(super) of: Key,
     pub(super) revision: u64,
-    pub(super) read: Result<Read, String>,
+    pub(super) read: Result<Read, TrunkError>,
 }
 
 impl<Key: PartialEq, Read> Shown<Key, Read> {

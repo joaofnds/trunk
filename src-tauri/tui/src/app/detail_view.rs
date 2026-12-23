@@ -1,6 +1,8 @@
 //! The detail pane: the selected row's detail as last read, and which of its files is
 //! selected.
 
+use trunk_git::error::TrunkError;
+
 use super::Motion;
 use super::shown::Shown;
 use crate::detail::{Changeset, Detail, Listed, RepoPath, Selection};
@@ -17,7 +19,7 @@ pub struct DetailView {
 impl DetailView {
     /// The detail last shown, or the error that reading it failed with.
     #[must_use]
-    pub fn read(&self) -> Option<&Result<Detail, String>> {
+    pub fn read(&self) -> Option<&Result<Detail, TrunkError>> {
         self.shown.as_ref().map(|shown| &shown.read)
     }
 
@@ -63,7 +65,7 @@ impl DetailView {
         &mut self,
         selection: Selection,
         revision: u64,
-        read: Result<Detail, String>,
+        read: Result<Detail, TrunkError>,
     ) -> bool {
         let same_row = self
             .shown
