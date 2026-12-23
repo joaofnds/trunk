@@ -1,5 +1,6 @@
 use super::*;
 use std::fs;
+use std::sync::Arc;
 use tempfile::TempDir;
 use trunk_git::error::Code;
 
