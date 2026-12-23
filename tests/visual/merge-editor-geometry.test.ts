@@ -1,5 +1,7 @@
+import type { Locator } from "playwright";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
+import type { Scene } from "./scene.js";
 
 describe("merge editor at the minimum window size", () => {
 	const suite = new SuiteHarness();
@@ -11,12 +13,13 @@ describe("merge editor at the minimum window size", () => {
 	afterAll(() => suite.teardown());
 
 	test("fits the file controls above aligned sources and leaves Output visible", async (context) => {
-		const geometry = await harness.inspectMergeEditor(
-			"nested-conflict",
-			"src/services/auth/permissions.ts",
-			{ width: 720, height: 480 },
+		const geometry = await harness.open(
 			context,
-			measureLayout,
+			mergeEditor("nested-conflict", "src/services/auth/permissions.ts", {
+				width: 720,
+				height: 480,
+			}),
+			(editor) => editor.evaluate(measureLayout),
 		);
 
 		expect(geometry.controls).toEqual([
@@ -36,6 +39,32 @@ describe("merge editor at the minimum window size", () => {
 		expect(geometry.visibleOutputHeight).toBeGreaterThan(0);
 	});
 });
+
+/** The merge editor open on `file`, once the window has shrunk to `size`. */
+function mergeEditor(
+	repository: string,
+	file: string,
+	size: { width: number; height: number },
+): Scene<Locator> {
+	return async (app, signal) => {
+		await app.openRepository(repository, signal);
+		await app.page
+			.getByTestId("staging-file")
+			.getByTitle(file, { exact: true })
+			.click({ signal });
+		const editor = app.page.getByRole("region", {
+			name: "Merge editor",
+			exact: true,
+		});
+		await editor
+			.getByRole("textbox", { name: "Merge output" })
+			.waitFor({ signal });
+		await app.resize(size.width, size.height);
+		await app.idle(signal);
+
+		return editor;
+	};
+}
 
 function measureLayout(editor: Element) {
 	function rect(selector: string) {

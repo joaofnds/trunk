@@ -1,11 +1,32 @@
 import type { Page } from "playwright";
 import type { Thread } from "../../src/lib/command-replies.js";
+import type { RepoSpec } from "../app/harness/host-client.js";
 import { type ProseSelection, selectProse } from "./prose-selection.js";
+import type { Scene } from "./scene.js";
+import { openUnstagedFile } from "./unstaged-file.js";
 
 const MARKDOWN = ".rendered-diff";
 const EDITOR = '.comment-composer textarea[aria-label="Comment"]';
 const COMMENT_PREVIEW = ".comment-editor-preview";
 const COMPOSER_FOOTER = ".composer-footer";
+
+/** The diff of the unstaged Markdown `file`. */
+export function markdownDiff(
+	repo: RepoSpec,
+	file: string,
+): Scene<MarkdownCommentDriver> {
+	return async (app, signal) => {
+		await app.resize(1200, 800);
+		const path = await app.openRepository(repo, signal);
+		await openUnstagedFile(app.page, file, signal);
+
+		return new MarkdownCommentDriver(
+			app.page,
+			() => app.invoke<Thread[]>("list_threads", { path }),
+			signal,
+		);
+	};
+}
 
 export class MarkdownCommentDriver {
 	constructor(

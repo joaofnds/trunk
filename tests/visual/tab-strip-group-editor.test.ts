@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
 import { extentOf } from "./measure-element.js";
+import { tabStrip } from "./tab-strip-driver.js";
 import { workGroup } from "./work-group.js";
 
 const suite = new SuiteHarness();
@@ -16,12 +17,12 @@ test.for([
 ])(
 	"preserves the $state state when Enter accepts a group name",
 	({ folded }, context) =>
-		harness.readTabStrip(
-			{
+		harness.open(
+			context,
+			tabStrip({
 				groups: [workGroup({ folded, members: ["blank"] })],
 				blanks: ["blank"],
-			},
-			context,
+			}),
 			async (strip) => {
 				await strip.rename("work", "release");
 				await strip.holdKey("Enter");
@@ -41,12 +42,12 @@ test("keeps the selected tab and the group editor in place while renaming", (con
 	const leading = Array.from({ length: 20 }, (_, index) => `tab-${index}`);
 	const trailing = ["first", "second", "third", "fourth"];
 
-	return harness.readTabStrip(
-		{
+	return harness.open(
+		context,
+		tabStrip({
 			groups: [workGroup({ members: ["member"] })],
 			blanks: [...leading, "member", ...trailing, "after"],
-		},
-		context,
+		}),
 		async (strip) => {
 			const after = strip.tab("after");
 			await after.click();

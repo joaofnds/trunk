@@ -1,5 +1,5 @@
 import type { TabGroup } from "../../src/lib/tab-strip.js";
-import { RESTORED_TAB_ID } from "./harness.js";
+import { RESTORED_TAB_ID } from "./app-page.js";
 
 /** An open group named "work" that holds the restored tab. */
 export function workGroup(changes: Partial<TabGroup> = {}): TabGroup {

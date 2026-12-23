@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import type { RepoSpec } from "../app/harness/host-client.js";
+import { diffText } from "./diff-text-views.js";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
 
 const FILE = "src/sample.ts";
@@ -73,11 +74,9 @@ describe("the author's name of the line pointed at", () => {
 	] as const)(
 		"sits inside that line in a $view diff $side",
 		async ({ view, side }, context) => {
-			const holding = await harness.readDiffText(
-				EDITED,
-				FILE,
-				view,
+			const holding = await harness.open(
 				context,
+				diffText(EDITED, FILE, view),
 				async (diff) => {
 					await diff.pointAt(FIRST, side);
 					await diff.pointAt(LAST, side);
@@ -90,11 +89,9 @@ describe("the author's name of the line pointed at", () => {
 	);
 
 	test("stays inside its line while the code scrolls", async (context) => {
-		const holding = await harness.readDiffText(
-			LONG,
-			FILE,
-			"inline",
+		const holding = await harness.open(
 			context,
+			diffText(LONG, FILE, "inline"),
 			async (diff) => {
 				await diff.pointAt("const line9 = 9;");
 				await diff.wheel(90);
@@ -106,11 +103,9 @@ describe("the author's name of the line pointed at", () => {
 	});
 
 	test("stays inside its line when the code above it wraps", async (context) => {
-		const holding = await harness.readDiffText(
-			WIDE,
-			FILE,
-			"inline",
+		const holding = await harness.open(
 			context,
+			diffText(WIDE, FILE, "inline"),
 			async (diff) => {
 				await diff.pointAt("under();");
 				await diff.leaveSideways("under();");
@@ -125,11 +120,9 @@ describe("the author's name of the line pointed at", () => {
 	test.for(["inline", "split", "file"] as const)(
 		"moves from line to line of a %s diff on one layer",
 		async (view, context) => {
-			const oneLayer = await harness.readDiffText(
-				EDITED,
-				FILE,
-				view,
+			const oneLayer = await harness.open(
 				context,
+				diffText(EDITED, FILE, view),
 				(diff) => diff.namesFromOneLayer(FIRST, LAST),
 			);
 
@@ -145,11 +138,9 @@ describe("the author's name of the line pointed at", () => {
 	] as const)(
 		"lets a drag over it select that line's text alone in a $view diff $side",
 		async ({ view, side }, context) => {
-			const selected = await harness.readDiffText(
-				EDITED,
-				FILE,
-				view,
+			const selected = await harness.open(
 				context,
+				diffText(EDITED, FILE, view),
 				(diff) => diff.dragOntoAuthor(FIRST, side),
 			);
 
@@ -160,11 +151,9 @@ describe("the author's name of the line pointed at", () => {
 	test.for(["inline", "file"] as const)(
 		"lets lines dragged in a %s diff be taken back past it",
 		async (view, context) => {
-			const action = await harness.readDiffText(
-				ADDED,
-				FILE,
-				view,
+			const action = await harness.open(
 				context,
+				diffText(ADDED, FILE, view),
 				async (diff) => {
 					await diff.dragLinesBackOntoAuthor("two();", "four();");
 					return diff.commentActions();
@@ -188,11 +177,9 @@ describe("the line the pointer leaves the code from", () => {
 	test.for(["inline", "split", "file"] as const)(
 		"keeps the author's name on the last line of a %s diff after a flick to the space below",
 		async (view, context) => {
-			const line = await harness.readDiffText(
-				EDITED,
-				FILE,
-				view,
+			const line = await harness.open(
 				context,
+				diffText(EDITED, FILE, view),
 				(diff) => diff.flickOut(FIRST, "below"),
 			);
 
@@ -203,11 +190,9 @@ describe("the line the pointer leaves the code from", () => {
 	test.for(["inline", "split", "file"] as const)(
 		"keeps the author's name on the first line of a %s diff after a flick out of the pane above",
 		async (view, context) => {
-			const line = await harness.readDiffText(
-				EDITED,
-				FILE,
-				view,
+			const line = await harness.open(
 				context,
+				diffText(EDITED, FILE, view),
 				(diff) => diff.flickOut(LAST, "above"),
 			);
 

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
+import { inlineReview } from "./inline-review-driver.js";
 
 const FILE = "src/review.txt";
 const ILLUSTRATION = "https://trunk-review.test.invalid/history.svg";
@@ -55,11 +56,9 @@ describe.concurrent("inline review history", () => {
 	afterAll(() => suite.teardown());
 
 	test("joins the line range directly to the comment in both layouts", async (context) => {
-		await harness.readInlineReview(
-			SHORT_RANGE,
-			FILE,
-			[],
+		await harness.open(
 			context,
+			inlineReview(SHORT_RANGE, FILE, []),
 			async (review) => {
 				expect(
 					await review.rangeEdgeMeetsCard(4, "Comment on after lines 3–6"),
@@ -110,11 +109,9 @@ describe.concurrent("inline review history", () => {
 				},
 			];
 
-			await harness.readInlineReview(
-				SHORT_RANGE,
-				FILE,
-				[],
+			await harness.open(
 				context,
+				inlineReview(SHORT_RANGE, FILE, []),
 				async (review) => {
 					await review.switchToUnified();
 					await review.addRange(5, end, "Check the application paths.");
@@ -179,11 +176,9 @@ describe.concurrent("inline review history", () => {
 			],
 		};
 
-		await harness.readInlineReview(
-			longRange,
-			FILE,
-			[],
+		await harness.open(
 			context,
+			inlineReview(longRange, FILE, []),
 			async (review) => {
 				await review.scrollToEnd();
 
@@ -207,11 +202,15 @@ describe.concurrent("inline review history", () => {
 				olderParagraphs.splice(1, 0, `![Illustration](${ILLUSTRATION})`);
 			const oldest = olderParagraphs.join("\n\n");
 
-			await harness.readInlineReview(
-				EDITED,
-				FILE,
-				[oldest, "Reply 2", "Reply 3", "Reply 4", "Reply 5"],
+			await harness.open(
 				context,
+				inlineReview(EDITED, FILE, [
+					oldest,
+					"Reply 2",
+					"Reply 3",
+					"Reply 4",
+					"Reply 5",
+				]),
 				async (review) => {
 					const showImage = scrollable
 						? await review.delayIllustration(ILLUSTRATION)

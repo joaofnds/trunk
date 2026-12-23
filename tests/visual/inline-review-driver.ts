@@ -1,0 +1,398 @@
+import type { Locator, Page, Route } from "playwright";
+import type { Thread } from "../../src/lib/command-replies.js";
+import type { RepoSpec } from "../app/harness/host-client.js";
+import type { AppPage } from "./app-page.js";
+import "./page/bindings.js";
+import type { Scene } from "./scene.js";
+import { painted } from "./settle.js";
+import { openUnstagedFile } from "./unstaged-file.js";
+
+/** The first hunk of `file` side by side, with a comment on it that has
+ *  `replies`. */
+export function inlineReview(
+	repo: RepoSpec,
+	file: string,
+	replies: readonly string[],
+): Scene<InlineReviewDriver> {
+	return async (app, signal) => {
+		const { page } = app;
+		await app.resize(1200, 800);
+		const path = await app.openRepository(repo, signal);
+		await page
+			.getByTestId("commit-row")
+			.filter({ hasText: "// WIP" })
+			.click({ signal });
+		await openUnstagedFile(page, file, signal);
+		await page.getByTitle("Side-by-side view").click({ signal });
+		const viewport = page.locator(".split-view .exact-virtual-viewport");
+		await commentOnHunk(viewport, "Root comment", signal);
+		await sendReplies(app, path, replies);
+
+		return new InlineReviewDriver(
+			page,
+			page.locator(".exact-virtual-viewport"),
+			signal,
+		);
+	};
+}
+
+/** Comments on the first hunk in `viewport` and waits for the comment to show. */
+export async function commentOnHunk(
+	viewport: Locator,
+	text: string,
+	signal: AbortSignal,
+): Promise<void> {
+	const exact = true;
+	await viewport
+		.getByRole("button", { name: "Comment Hunk", exact })
+		.click({ signal });
+	await viewport
+		.getByRole("textbox", { name: "Comment", exact })
+		.fill(text, { signal });
+	await viewport
+		.getByRole("button", { name: "Add comment", exact })
+		.click({ signal });
+	await viewport.getByText(text, { exact }).waitFor({ signal });
+}
+
+/** Adds `replies` to the one thread of the repository at `path`. */
+async function sendReplies(
+	app: AppPage,
+	path: string,
+	replies: readonly string[],
+): Promise<void> {
+	const [thread] = await app.invoke<Pick<Thread, "id">[]>("list_threads", {
+		path,
+	});
+	if (!thread) throw new Error("the submitted inline comment has no thread");
+
+	for (const text of replies)
+		await app.invoke("add_reply", {
+			path,
+			threadId: thread.id,
+			text,
+			delivery: "send",
+		});
+}
+
+export class InlineReviewDriver {
+	constructor(
+		private readonly page: Page,
+		private readonly viewport: Locator,
+		private readonly signal: AbortSignal,
+	) {}
+
+	private rangeCard(scope?: string): Locator {
+		return this.viewport.getByRole("article", {
+			name: scope ?? /^Comment on (?:(?:before|after) )?lines /,
+			exact: scope !== undefined,
+		});
+	}
+
+	async addRange(start: number, end: number, text: string): Promise<void> {
+		const options = { signal: this.signal };
+		const grip = (line: number) =>
+			this.viewport.getByRole("button", {
+				name: new RegExp(`^Select (?:added )?line ${line}$`),
+			});
+
+		await grip(start).press("Enter", options);
+		await grip(end).press("Shift+Enter", options);
+		await this.viewport
+			.getByRole("button", {
+				name: `Comment on ${end - start + 1} lines`,
+				exact: true,
+			})
+			.click(options);
+		await this.viewport
+			.getByRole("textbox", { name: "Comment", exact: true })
+			.fill(text, options);
+		await this.viewport
+			.getByRole("button", { name: "Add comment", exact: true })
+			.click(options);
+		await this.viewport.getByText(text, { exact: true }).waitFor(options);
+		// Move off the composer and its replacement card before reading rest paint.
+		await this.page.getByTestId("diff-path").hover(options);
+		await painted(this.page);
+	}
+
+	async hoverRange(scope: string, moveWithin = false): Promise<void> {
+		const card = this.rangeCard(scope);
+		const target = moveWithin
+			? card.getByRole("button", { name: "Collapse thread" })
+			: card;
+		await target.hover({ signal: this.signal });
+		await painted(this.page);
+	}
+
+	async tabBetweenRanges(from: string, to: string): Promise<boolean> {
+		const options = { signal: this.signal };
+		const hovered = this.rangeCard(from);
+		await hovered.focus(options);
+		const card = this.rangeCard(to);
+		for (let step = 0; step < 12; step++) {
+			await this.page.keyboard.press("Tab");
+			const focused = await card.evaluate(
+				(element) =>
+					element !== document.activeElement &&
+					element.contains(document.activeElement),
+				undefined,
+				options,
+			);
+			if (focused) {
+				await painted(this.page);
+				return hovered.evaluate(
+					(element) => element.matches(":hover"),
+					undefined,
+					options,
+				);
+			}
+		}
+		return false;
+	}
+
+	async cancelRangeEdit(scope: string): Promise<void> {
+		const options = { signal: this.signal };
+		const card = this.rangeCard(scope);
+		await card.getByRole("button", { name: "Edit comment" }).click(options);
+		const editor = card.getByRole("textbox", { name: "Edit comment" });
+		await this.page.getByTestId("diff-path").hover(options);
+		await editor.press("Escape", options);
+		await editor.waitFor({ ...options, state: "hidden" });
+		await painted(this.page);
+	}
+
+	paintedRanges() {
+		return this.viewport.evaluate(
+			(viewport) => window.__trunkReviewCards.read(viewport),
+			undefined,
+			{ signal: this.signal },
+		);
+	}
+
+	/** Whether the range's edge runs down its `lines` rows without a break and
+	 *  goes on as one rail beside the card, the same color and column, from
+	 *  the card's top to its bottom. The card draws no border on that side, so
+	 *  its top border has no corner to join the rail at. */
+	rangeEdgeMeetsCard(lines: number, scope: string): Promise<boolean> {
+		return this.rangeCard(scope).evaluate(
+			(card, lines) => window.__trunkReviewCards.edgeMeets(card, lines),
+			lines,
+			{ signal: this.signal },
+		);
+	}
+
+	async foldRange(scope?: string): Promise<void> {
+		await this.rangeCard(scope)
+			.getByRole("button", { name: "Collapse thread" })
+			.click({ signal: this.signal });
+		await painted(this.page);
+	}
+
+	async rangePresentation(
+		scope: string,
+	): Promise<{ staticScope: boolean; returnControl: boolean }> {
+		const label = this.rangeCard(scope).getByText(scope, { exact: true });
+		// The code around the card is itself one keyboard stop where the reader's
+		// line can be moved, so only a control inside the card makes the label one.
+		const staticScope =
+			(await label.isVisible()) &&
+			(await label.evaluate(
+				(element) => {
+					const control = element.closest(
+						"button, a, [role=button], [tabindex]:not([tabindex='-1'])",
+					);
+					const card = element.closest("article, [role=article]");
+					return control === null || card === null || !card.contains(control);
+				},
+				undefined,
+				{ signal: this.signal },
+			));
+		const returnControl = await this.page
+			.getByRole("button", {
+				name: "Back to comment",
+				exact: true,
+			})
+			.isVisible();
+		return { staticScope, returnControl };
+	}
+
+	private get showEarlier(): Locator {
+		return this.viewport.getByRole("button", {
+			name: /^Show \d+ (?:more|earlier) replies$/,
+		});
+	}
+
+	async expandEarlierReplies(firstReplyLine: string): Promise<void> {
+		await this.showEarlier.click({ signal: this.signal });
+		await this.viewport
+			.getByText(firstReplyLine, { exact: true })
+			.waitFor({ signal: this.signal });
+		await painted(this.page);
+	}
+
+	async collapseEarlierRepliesFromKeyboard(): Promise<void> {
+		await this.page.keyboard.press("Enter");
+		await this.showEarlier.waitFor({ signal: this.signal });
+	}
+
+	earlierRepliesToggleHasFocus(): Promise<boolean> {
+		return this.showEarlier.evaluate(
+			(button) => button === document.activeElement,
+		);
+	}
+
+	async readFromParagraph(text: string, offset: number): Promise<void> {
+		await this.viewport.getByText(text, { exact: true }).evaluate(
+			(paragraph, y) => {
+				const viewport = paragraph.closest<HTMLElement>(
+					".exact-virtual-viewport",
+				);
+				if (!viewport)
+					throw new Error("the paragraph is outside the diff viewport");
+
+				const from = viewport.scrollTop;
+				const handled = new Promise<void>((resolve) =>
+					viewport.addEventListener("scroll", () => resolve(), { once: true }),
+				);
+
+				viewport.scrollTop +=
+					paragraph.getBoundingClientRect().top -
+					viewport.getBoundingClientRect().top -
+					y;
+				if (viewport.scrollTop !== from) return handled;
+			},
+			offset,
+			{ signal: this.signal },
+		);
+		await painted(this.page);
+	}
+
+	async delayIllustration(url: string): Promise<() => Promise<void>> {
+		const request = Promise.withResolvers<Route>();
+		await this.page.route(url, (route) => request.resolve(route));
+
+		return async () => {
+			const route = await request.promise;
+			await route.fulfill({
+				contentType: "image/svg+xml",
+				body: '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="160"/>',
+			});
+			await this.page.waitForFunction(
+				(src) =>
+					Array.from(document.images).some(
+						(image) => image.src === src && image.naturalHeight > 0,
+					),
+				url,
+				{ signal: this.signal },
+			);
+			await painted(this.page);
+			await this.page.unroute(url);
+		};
+	}
+
+	/** Resolves once the viewport holding `text` scrolls further than `limit`,
+	 *  which it does when the rows above it have grown and been measured. The
+	 *  measure reaches the viewport through the row's resize observer, so the
+	 *  frame it lands in is the browser's to choose. */
+	async scrollLimitGrows(text: string, limit: number): Promise<void> {
+		const paragraph = await this.viewport
+			.getByText(text, { exact: true })
+			.elementHandle({ timeout: 0 });
+		await this.page.waitForFunction(
+			({ paragraph, limit }) => {
+				const viewport = paragraph?.closest(".exact-virtual-viewport");
+				if (!viewport)
+					throw new Error("the paragraph is outside the diff viewport");
+
+				return viewport.scrollHeight - viewport.clientHeight > limit;
+			},
+			{ paragraph, limit },
+			{ signal: this.signal },
+		);
+	}
+
+	paragraphPosition(text: string) {
+		return this.viewport
+			.getByText(text, { exact: true })
+			.evaluate((paragraph) => {
+				const viewport = paragraph.closest(".exact-virtual-viewport");
+				if (!viewport)
+					throw new Error("the paragraph is outside the diff viewport");
+
+				return {
+					offset:
+						paragraph.getBoundingClientRect().top -
+						viewport.getBoundingClientRect().top,
+					scrollTop: viewport.scrollTop,
+					scrollLimit: viewport.scrollHeight - viewport.clientHeight,
+				};
+			});
+	}
+
+	async switchToUnified(): Promise<void> {
+		const options = { signal: this.signal };
+		await this.page.getByTitle("Inline view").click(options);
+		await this.page
+			.locator(".hunk-view .exact-virtual-viewport")
+			.waitFor(options);
+		await painted(this.page);
+	}
+
+	async showFullFile(): Promise<void> {
+		const options = { signal: this.signal };
+		await this.page.getByTitle("Show full file").click(options);
+		await this.page
+			.locator(".full-file .exact-virtual-viewport")
+			.waitFor(options);
+		await painted(this.page);
+	}
+
+	async scrollToEnd(): Promise<void> {
+		await this.viewport.evaluate(
+			(element) => {
+				const from = element.scrollTop;
+				const handled = new Promise<void>((resolve) =>
+					element.addEventListener("scroll", () => resolve(), { once: true }),
+				);
+
+				element.scrollTop = element.scrollHeight;
+				if (element.scrollTop !== from) return handled;
+			},
+			undefined,
+			{ signal: this.signal },
+		);
+		await painted(this.page);
+	}
+
+	async backToRecentReplies(): Promise<void> {
+		await this.viewport
+			.getByRole("button", { name: "Back to recent replies", exact: true })
+			.click({ signal: this.signal });
+		await this.showEarlier.waitFor({ signal: this.signal });
+		await painted(this.page);
+	}
+
+	async replyTexts(): Promise<string[]> {
+		const texts = await this.viewport
+			.locator(".thread-reply-text")
+			.allTextContents();
+		return texts.map((text) => text.trim());
+	}
+
+	focusedReply(): Promise<string | null> {
+		return this.viewport
+			.locator("[data-thread-entry]:focus [data-thread-reply-body]")
+			.evaluateAll((elements) => elements[0]?.textContent?.trim() ?? null);
+	}
+
+	/** What of the end of the history the reader can reach, once `latest` is its
+	 *  newest reply. */
+	tail(latest: string) {
+		return this.viewport.evaluate(
+			(viewport, latest) => window.__trunkReviewCards.tail(viewport, latest),
+			latest,
+			{ signal: this.signal },
+		);
+	}
+}

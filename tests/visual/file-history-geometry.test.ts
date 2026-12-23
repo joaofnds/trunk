@@ -1,6 +1,9 @@
+import type { Locator } from "playwright";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
+import type { Scene } from "./scene.js";
+import { openUnstagedFile } from "./unstaged-file.js";
 
 const FILE = "src/retry.ts";
 
@@ -52,24 +55,18 @@ describe("file history listed in the sidebar's place", () => {
 	afterAll(() => suite.teardown());
 
 	test("lists the history left of the diff it was opened from", async (context) => {
-		const gap = await harness.inspectFileHistory(
-			DRAFTED,
-			FILE,
-			{ width: 1440, height: 900 },
-			context,
-			measureGapToDiff,
+		const gap = await harness.open(context, fileHistory(DRAFTED), (history) =>
+			history.evaluate(measureGapToDiff),
 		);
 
 		expect(gap).toBeGreaterThanOrEqual(0);
 	});
 
 	test("sets each version's author and date on one line under its subject", async (context) => {
-		const layout = await harness.inspectFileHistory(
-			DRAFTED,
-			FILE,
-			{ width: 1440, height: 900 },
+		const layout = await harness.open(
 			context,
-			measureLines,
+			fileHistory(DRAFTED),
+			(history) => history.evaluate(measureLines),
 		);
 
 		expect(layout).toEqual({
@@ -83,12 +80,8 @@ describe("file history listed in the sidebar's place", () => {
 	});
 
 	test("leaves a renamed version's subject whole, over the name it had", async (context) => {
-		const subject = await harness.inspectFileHistory(
-			MOVED,
-			FILE,
-			{ width: 1440, height: 900 },
-			context,
-			measureRenamed,
+		const subject = await harness.open(context, fileHistory(MOVED), (history) =>
+			history.evaluate(measureRenamed),
 		);
 
 		expect(subject).toEqual({
@@ -98,6 +91,27 @@ describe("file history listed in the sidebar's place", () => {
 		});
 	});
 });
+
+/** The history of FILE opened from its draft in the working tree, which lists it
+ *  left of the code. */
+function fileHistory(repo: RepoSpec): Scene<Locator> {
+	return async (app, signal) => {
+		await app.resize(1440, 900);
+		await app.openRepository(repo, signal);
+		await openUnstagedFile(app.page, FILE, signal);
+		await app.page
+			.getByRole("button", { name: "File history", exact: true })
+			.click({ signal });
+		const history = app.page.getByRole("region", {
+			name: "File history",
+			exact: true,
+		});
+		await history.getByRole("option").first().waitFor({ signal });
+		await app.idle(signal);
+
+		return history;
+	};
+}
 
 /** The renamed version's subject, how much of it is cut off, and whether the
  *  rename is named under it. */

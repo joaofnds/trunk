@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { mismatch } from "./baseline.js";
-import { CatalogHarness } from "./harness.js";
+import { CatalogHarness } from "./catalog-harness.js";
 
 describe("design catalog", () => {
 	let harness: CatalogHarness;

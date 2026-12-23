@@ -1,6 +1,16 @@
 import type { Page } from "playwright";
+import type { RepoSpec } from "../app/harness/host-client.js";
 import { chooseFromMore } from "./more-menu.js";
+import type { Scene } from "./scene.js";
 import { openUnstagedFile } from "./unstaged-file.js";
+
+export function fontSettings(repo: RepoSpec): Scene<FontSettingsDriver> {
+	return async (app, signal) => {
+		await app.openRepository(repo, signal);
+
+		return new FontSettingsDriver(app.page, signal);
+	};
+}
 
 /** Chooses fonts in Settings while views are open under it, and reads how well
  *  those views fit the text they then draw. */

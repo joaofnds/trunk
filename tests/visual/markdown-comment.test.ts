@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
 import type { MarkdownCommentDriver } from "./markdown-comment-driver.js";
+import { markdownDiff } from "./markdown-comment-driver.js";
 
 const FILE = "README.md";
 const PARAGRAPHS = Array.from(
@@ -84,10 +85,9 @@ describe("comments on rendered Markdown", () => {
 	test.for(["File", "Hunk"] as const)(
 		"leaves room around the %s actions",
 		async (scope, context) => {
-			await harness.readMarkdownDiff(
-				EDITED_GUIDE,
-				FILE,
+			await harness.open(
 				context,
+				markdownDiff(EDITED_GUIDE, FILE),
 				async (diff) => {
 					const layout = await diff.actionGroupLayout(scope);
 
@@ -109,10 +109,9 @@ describe("comments on rendered Markdown", () => {
 	);
 
 	test("keeps Close beside the File actions on desktop", async (context) => {
-		await harness.readMarkdownDiff(
-			EDITED_GUIDE,
-			FILE,
+		await harness.open(
 			context,
+			markdownDiff(EDITED_GUIDE, FILE),
 			async (diff) => {
 				expect((await diff.actionGroupLayout("File")).closeBesideActions).toBe(
 					true,
@@ -122,22 +121,25 @@ describe("comments on rendered Markdown", () => {
 	});
 
 	test("keeps each block level with its counterpart side by side", async (context) => {
-		await harness.readMarkdownDiff(GROWN_LIST, FILE, context, async (diff) => {
-			await diff.showRendered("See the runbook.");
-			await diff.showSplit();
+		await harness.open(
+			context,
+			markdownDiff(GROWN_LIST, FILE),
+			async (diff) => {
+				await diff.showRendered("See the runbook.");
+				await diff.showSplit();
 
-			const { left, right } = await diff.splitRows();
+				const { left, right } = await diff.splitRows();
 
-			expect(left).toHaveLength(3);
-			expect(left).toEqual(right);
-		});
+				expect(left).toHaveLength(3);
+				expect(left).toEqual(right);
+			},
+		);
 	});
 
 	test("keeps the actions clear of the right edge in a narrow split diff", async (context) => {
-		await harness.readMarkdownDiff(
-			EDITED_GUIDE,
-			FILE,
+		await harness.open(
 			context,
+			markdownDiff(EDITED_GUIDE, FILE),
 			async (diff) => {
 				await diff.showSplit();
 				await diff.narrowDiffPane(320);
@@ -163,10 +165,9 @@ describe("comments on rendered Markdown", () => {
 	])(
 		"keeps a hunk draft by its change in $layout Rendered",
 		async ({ layout, setLayout }, context) => {
-			await harness.readMarkdownDiff(
-				EDITED_GUIDE,
-				FILE,
+			await harness.open(
 				context,
+				markdownDiff(EDITED_GUIDE, FILE),
 				async (diff) => {
 					await setLayout(diff);
 					const range = await diff.commentOnHunk();
@@ -187,10 +188,9 @@ describe("comments on rendered Markdown", () => {
 	);
 
 	test("places the hunk draft below its change after YAML front matter", async (context) => {
-		await harness.readMarkdownDiff(
-			EDITED_FRONT_MATTER_GUIDE,
-			FILE,
+		await harness.open(
 			context,
+			markdownDiff(EDITED_FRONT_MATTER_GUIDE, FILE),
 			async (diff) => {
 				await diff.commentOnHunk();
 				await diff.showRendered("Resources");
@@ -201,7 +201,7 @@ describe("comments on rendered Markdown", () => {
 	});
 
 	test("opens a multiline composer beside independently scrollable Markdown", async (context) => {
-		await harness.readMarkdownDiff(REPO, FILE, context, async (diff) => {
+		await harness.open(context, markdownDiff(REPO, FILE), async (diff) => {
 			await diff.showRendered("Paragraph 64.");
 
 			await diff.commentOnFile();
@@ -215,7 +215,7 @@ describe("comments on rendered Markdown", () => {
 	});
 
 	test("keeps a long draft and its actions reachable in a short split preview", async (context) => {
-		await harness.readMarkdownDiff(REPO, FILE, context, async (diff) => {
+		await harness.open(context, markdownDiff(REPO, FILE), async (diff) => {
 			await diff.showSplit();
 			await diff.showRendered("Paragraph 64.");
 			expect(await diff.showsSplit()).toBe(true);
@@ -257,7 +257,7 @@ describe("comments on rendered Markdown", () => {
 	});
 
 	test("cancels a typed draft without closing the rendered file or storing a comment", async (context) => {
-		await harness.readMarkdownDiff(REPO, FILE, context, async (diff) => {
+		await harness.open(context, markdownDiff(REPO, FILE), async (diff) => {
 			await diff.showRendered("Paragraph 64.");
 
 			await diff.commentOnFile();

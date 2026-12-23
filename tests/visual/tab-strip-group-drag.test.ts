@@ -1,9 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import {
-	RESTORED_TAB_ID,
-	SuiteHarness,
-	type VisualHarness,
-} from "./harness.js";
+import { RESTORED_TAB_ID } from "./app-page.js";
+import { SuiteHarness, type VisualHarness } from "./harness.js";
 import {
 	centerOf,
 	distanceFromCenter,
@@ -11,6 +8,7 @@ import {
 	paintOf,
 } from "./measure-element.js";
 import type { Place } from "./tab-strip-driver.js";
+import { tabStrip } from "./tab-strip-driver.js";
 import { workGroup } from "./work-group.js";
 
 const suite = new SuiteHarness();
@@ -27,9 +25,9 @@ const FOLDED = {
 };
 
 test("continues the group rail to the right of its chip after dragging it in place", (context) =>
-	harness.readTabStrip(
-		{ ...FOLDED, blanks: ["outside", "member"] },
+	harness.open(
 		context,
+		tabStrip({ ...FOLDED, blanks: ["outside", "member"] }),
 		async (strip) => {
 			const { x, y } = await centerOf(strip.chip("work"));
 			await strip.whilePressed({ x, y }, async () => {
@@ -60,12 +58,12 @@ test.for([
 ])(
 	"$action a group when the mouse moves slightly during a click",
 	({ folded }, context) =>
-		harness.readTabStrip(
-			{
+		harness.open(
+			context,
+			tabStrip({
 				groups: [workGroup({ folded, members: ["member"] })],
 				blanks: ["member"],
-			},
-			context,
+			}),
 			async (strip) => {
 				const chip = strip.chip("work");
 				const { x, y } = await centerOf(chip);
@@ -92,9 +90,9 @@ describe("dragging a group before the selected tab", () => {
 	])(
 		"keeps the selected tab in view when the group is $state",
 		({ folded, order }, context) =>
-			harness.readTabStrip(
-				{ groups: [workGroup({ members, folded })], blanks: members },
+			harness.open(
 				context,
+				tabStrip({ groups: [workGroup({ members, folded })], blanks: members }),
 				async (strip) => {
 					const from = await centerOf(strip.chip("work"));
 					const { left } = await extentOf(strip.selectedTab);
@@ -110,9 +108,12 @@ describe("dragging a group before the selected tab", () => {
 	);
 
 	test("moves every tab of a folded group", (context) =>
-		harness.readTabStrip(
-			{ groups: [workGroup({ members, folded: true })], blanks: members },
+		harness.open(
 			context,
+			tabStrip({
+				groups: [workGroup({ members, folded: true })],
+				blanks: members,
+			}),
 			async (strip) => {
 				const from = await centerOf(strip.chip("work"));
 				const { left } = await extentOf(strip.selectedTab);
@@ -132,7 +133,7 @@ describe("dragging a group before the selected tab", () => {
 });
 
 test("moves a folded group when the webview reports no buttons during the drag", (context) =>
-	harness.readTabStrip(FOLDED, context, async (strip) => {
+	harness.open(context, tabStrip(FOLDED), async (strip) => {
 		const { x, y } = await centerOf(strip.chip("work"));
 		const { left } = await extentOf(strip.selectedTab);
 
@@ -158,8 +159,9 @@ test("moves a folded group when the webview reports no buttons during the drag",
 test("keeps groups contiguous when another group opens during a drag", (context) => {
 	const order = [RESTORED_TAB_ID, "run", "runner", "live", "after"];
 
-	return harness.readTabStrip(
-		{
+	return harness.open(
+		context,
+		tabStrip({
 			groups: [
 				workGroup({
 					id: "run",
@@ -175,8 +177,7 @@ test("keeps groups contiguous when another group opens during a drag", (context)
 				}),
 			],
 			blanks: ["runner", "api", "after"],
-		},
-		context,
+		}),
 		async (strip) => {
 			const held = strip.chip("LiveFire");
 			const after = strip.slot("after");
@@ -203,9 +204,9 @@ test("keeps groups contiguous when another group opens during a drag", (context)
 });
 
 test("drops the group without restoring a tab closed during the drag", (context) =>
-	harness.readTabStrip(
-		{ ...FOLDED, blanks: ["member", "after"] },
+	harness.open(
 		context,
+		tabStrip({ ...FOLDED, blanks: ["member", "after"] }),
 		async (strip) => {
 			const { x, y } = await centerOf(strip.chip("work"));
 
@@ -223,7 +224,7 @@ test("drops the group without restoring a tab closed during the drag", (context)
 	));
 
 test("cancels a group drag on Escape and accepts the next click", (context) =>
-	harness.readTabStrip(FOLDED, context, async (strip) => {
+	harness.open(context, tabStrip(FOLDED), async (strip) => {
 		const chip = strip.chip("work");
 		const from = await centerOf(chip);
 		const x = (await extentOf(strip.selectedTab)).left + 2;
@@ -241,9 +242,9 @@ test("cancels a group drag on Escape and accepts the next click", (context) =>
 test("keeps a held group under the pointer while scrolling to the last drop position", (context) => {
 	const following = Array.from({ length: 16 }, (_, index) => `tab-${index}`);
 
-	return harness.readTabStrip(
-		{ ...FOLDED, blanks: ["member", ...following] },
+	return harness.open(
 		context,
+		tabStrip({ ...FOLDED, blanks: ["member", ...following] }),
 		async (strip) => {
 			const chip = strip.chip("work");
 			const from = await centerOf(chip);
@@ -269,15 +270,15 @@ test("keeps a held group under the pointer while scrolling to the last drop posi
 });
 
 test("keeps space between group rails while the groups trade places", (context) =>
-	harness.readTabStrip(
-		{
+	harness.open(
+		context,
+		tabStrip({
 			groups: [
 				workGroup(),
 				workGroup({ id: "site", name: "site", color: 0, members: ["blank"] }),
 			],
 			blanks: ["blank"],
-		},
-		context,
+		}),
 		async (strip) => {
 			const lastOfSite = strip.slot("blank");
 			const from = await centerOf(strip.chip("site"));

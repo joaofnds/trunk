@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { mismatch } from "./baseline.js";
+import { commitGraph } from "./commit-graph-driver.js";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
 
 const GRAPH_REPOSITORIES = [
@@ -85,19 +86,26 @@ describe.concurrent("commit graph", () => {
 	});
 
 	test("the full diff cell receives pointer input around a small change bar", async (context) => {
-		expect(
-			await harness.inspectDiffCell("graph-lanes/01-behind-only", context),
-		).toEqual({
+		const pressed = await harness.open(
+			context,
+			commitGraph("graph-lanes/01-behind-only"),
+			(graph) => graph.pressDiffCellCorner("upstream five"),
+		);
+
+		expect(pressed).toEqual({
 			cornersHit: true,
 			label: "+1 −0, 1 file changed",
-			selected: true,
 		});
 	});
 
 	test.for(GRAPH_REPOSITORIES)(
 		"draws %s as its baseline shows",
 		async (repository, context) => {
-			const capture = await harness.captureGraph(repository, context);
+			const capture = await harness.open(
+				context,
+				commitGraph(repository),
+				(graph) => graph.capture(),
+			);
 
 			await expectBaseline(repository.replace("/", "__"), capture);
 		},
@@ -105,12 +113,12 @@ describe.concurrent("commit graph", () => {
 
 	describe("when the graph column is narrower than its lanes", () => {
 		test("draws the overflowing rails as the baseline shows", async (context) => {
-			const capture = await harness.captureGraph(
-				"graph-merges/09-column-saturation",
+			const capture = await harness.open(
 				context,
-				{
+				commitGraph("graph-merges/09-column-saturation", {
 					graphColumnWidth: OVERFLOWING_GRAPH_COLUMN,
-				},
+				}),
+				(graph) => graph.capture(),
 			);
 
 			await expectBaseline(
@@ -120,13 +128,13 @@ describe.concurrent("commit graph", () => {
 		});
 
 		test("draws the rails of a column panned partway as the baseline shows", async (context) => {
-			const capture = await harness.captureGraph(
-				"graph-merges/09-column-saturation",
+			const capture = await harness.open(
 				context,
-				{
+				commitGraph("graph-merges/09-column-saturation", {
 					graphColumnWidth: OVERFLOWING_GRAPH_COLUMN,
 					pan: PANNED_PARTWAY,
-				},
+				}),
+				(graph) => graph.capture(),
 			);
 
 			await expectBaseline(

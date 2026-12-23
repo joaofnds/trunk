@@ -1,11 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import {
-	RESTORED_TAB_ID,
-	SuiteHarness,
-	type VisualHarness,
-} from "./harness.js";
+import { RESTORED_TAB_ID } from "./app-page.js";
+import { SuiteHarness, type VisualHarness } from "./harness.js";
 import { extentOf } from "./measure-element.js";
 import type { TabStripDriver } from "./tab-strip-driver.js";
+import { tabStrip } from "./tab-strip-driver.js";
 import { workGroup } from "./work-group.js";
 
 const suite = new SuiteHarness();
@@ -23,9 +21,9 @@ const DIRECTIONS = [
 test.for(["no-preference", "reduce"] as const)(
 	"keeps a group chip the width of its name while toggling with motion set to %s",
 	(motion, context) =>
-		harness.readTabStrip(
-			{ groups: [workGroup()], blanks: ["after"] },
+		harness.open(
 			context,
+			tabStrip({ groups: [workGroup()], blanks: ["after"] }),
 			async (strip) => {
 				await strip.useMotion(motion);
 				const chip = strip.chip("work");
@@ -82,7 +80,7 @@ describe.for([
 	};
 
 	test("slides the next tab without resizing it or the chip", (context) =>
-		harness.readTabStrip(view, context, async (strip) => {
+		harness.open(context, tabStrip(view), async (strip) => {
 			const toggled = await toggle(strip, "no-preference");
 
 			const { resting, settled, samples } = toggled;
@@ -108,7 +106,7 @@ describe.for([
 		}));
 
 	test("keeps the rail joined and ends within 200 milliseconds", (context) =>
-		harness.readTabStrip(view, context, async (strip) => {
+		harness.open(context, tabStrip(view), async (strip) => {
 			const toggled = await toggle(strip, "no-preference");
 
 			expect(toggled.animated).toBe(true);
@@ -117,7 +115,7 @@ describe.for([
 		}));
 
 	test("reveals repository names through a soft edge", (context) =>
-		harness.readTabStrip(view, context, async (strip) => {
+		harness.open(context, tabStrip(view), async (strip) => {
 			const { samples, openLabels } = await toggle(strip, "no-preference");
 
 			const drawn = samples.flatMap(({ labels }) => labels);
@@ -134,7 +132,7 @@ describe.for([
 		}));
 
 	test("moves the next tab at once with reduced motion", (context) =>
-		harness.readTabStrip(view, context, async (strip) => {
+		harness.open(context, tabStrip(view), async (strip) => {
 			const toggled = await toggle(strip, "reduce");
 
 			const { resting, settled, openLabels } = toggled;
@@ -184,7 +182,7 @@ describe.for(DIRECTIONS)(
 		test.for([1400, 900])(
 			"fits the distinguishing folders in a %s px window",
 			(width, context) =>
-				harness.readTabStrip(view, context, async (strip) => {
+				harness.open(context, tabStrip(view), async (strip) => {
 					const { openLabels } = await toggleAt(strip, width);
 
 					expect(openLabels).toHaveLength(members.length);
@@ -202,7 +200,7 @@ describe.for(DIRECTIONS)(
 		test.for([1400, 900])(
 			"moves the next tab one way and keeps the chip beside its preceding tab in a %s px window",
 			(width, context) =>
-				harness.readTabStrip(view, context, async (strip) => {
+				harness.open(context, tabStrip(view), async (strip) => {
 					const { resting, settled, samples } = await toggleAt(strip, width);
 
 					const traveled = [...samples, settled].map(
@@ -227,7 +225,7 @@ describe.for(DIRECTIONS)(
 		);
 
 		test("holds the chip still in a window with room to spare", (context) =>
-			harness.readTabStrip(view, context, async (strip) => {
+			harness.open(context, tabStrip(view), async (strip) => {
 				const { resting, settled } = await toggleAt(strip, 1400);
 
 				expect(settled.anchor).toBeCloseTo(resting.anchor, 0);
@@ -250,7 +248,7 @@ describe.for(DIRECTIONS)("$action a group in a crowded strip", ({ folded }) => {
 	};
 
 	test("resizes the neighboring tabs along the way", (context) =>
-		harness.readTabStrip(view, context, async (strip) => {
+		harness.open(context, tabStrip(view), async (strip) => {
 			const { resting, settled, samples } = await toggle(strip);
 
 			const ends = [resting.neighborWidth, settled.neighborWidth];
@@ -263,7 +261,7 @@ describe.for(DIRECTIONS)("$action a group in a crowded strip", ({ folded }) => {
 		}));
 
 	test("holds the next tab still under a press and when the pointer leaves", (context) =>
-		harness.readTabStrip(view, context, async (strip) => {
+		harness.open(context, tabStrip(view), async (strip) => {
 			const { midway, pressed, settled } = await toggle(strip);
 			await strip.leave();
 
@@ -278,12 +276,12 @@ test("keeps the viewed group still when the selected tab is scrolled out of view
 	const before = Array.from({ length: 10 }, (_, index) => `before-${index}`);
 	const after = Array.from({ length: 10 }, (_, index) => `after-${index}`);
 
-	return harness.readTabStrip(
-		{
+	return harness.open(
+		context,
+		tabStrip({
 			groups: [workGroup({ folded: true, members })],
 			blanks: [...before, ...members, ...after],
-		},
-		context,
+		}),
 		async (strip) => {
 			await strip.scrollToStart(strip.chip("work"), 48);
 			const selected = await extentOf(strip.selectedTab);
@@ -307,12 +305,12 @@ test("keeps the viewed group still when the selected tab is scrolled out of view
 test("keeps the selected tab in view when a group before it expands", (context) => {
 	const members = Array.from({ length: 20 }, (_, index) => `member-${index}`);
 
-	return harness.readTabStrip(
-		{
+	return harness.open(
+		context,
+		tabStrip({
 			groups: [workGroup({ folded: true, members })],
 			blanks: [...members, "after"],
-		},
-		context,
+		}),
 		async (strip) => {
 			const after = strip.tab("after");
 			await after.click();
@@ -333,12 +331,12 @@ test("keeps the selected tab in view when a group before it expands", (context) 
 });
 
 test("clears the group chip when its only tab closes during expansion", (context) =>
-	harness.readTabStrip(
-		{
+	harness.open(
+		context,
+		tabStrip({
 			groups: [workGroup({ folded: true, members: ["only"] })],
 			blanks: ["only"],
-		},
-		context,
+		}),
 		async (strip) => {
 			await strip.toggleAndHoldHalfway("work", 1);
 
@@ -351,9 +349,12 @@ test("clears the group chip when its only tab closes during expansion", (context
 test("fits the expanded group on keyboard activation without a pointer exit", (context) => {
 	const members = ["a", "b", "c"];
 
-	return harness.readTabStrip(
-		{ groups: [workGroup({ folded: true, members })], blanks: members },
+	return harness.open(
 		context,
+		tabStrip({
+			groups: [workGroup({ folded: true, members })],
+			blanks: members,
+		}),
 		async (strip) => {
 			await strip.resizeStrip(580);
 

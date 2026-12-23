@@ -1,9 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
-import {
-	RESTORED_TAB_ID,
-	SuiteHarness,
-	type VisualHarness,
-} from "./harness.js";
+import { RESTORED_TAB_ID } from "./app-page.js";
+import { SuiteHarness, type VisualHarness } from "./harness.js";
 import {
 	centerOf,
 	distanceFromCenter,
@@ -11,6 +8,7 @@ import {
 	paintOf,
 } from "./measure-element.js";
 import type { TabStripDriver } from "./tab-strip-driver.js";
+import { tabStrip } from "./tab-strip-driver.js";
 import { workGroup } from "./work-group.js";
 
 const suite = new SuiteHarness();
@@ -47,7 +45,7 @@ test.for([
 ])(
 	"paints one uninterrupted rail past the selected tab while $action",
 	({ prepare }, context) =>
-		harness.readTabStrip(ADJOINING, context, async (strip) => {
+		harness.open(context, tabStrip(ADJOINING), async (strip) => {
 			await prepare(strip);
 			await strip.useMotion("no-preference");
 
@@ -75,7 +73,7 @@ test.for([
 );
 
 test("trades the retained tab for another group's tab without jumping", (context) =>
-	harness.readTabStrip(ADJOINING, context, async (strip) => {
+	harness.open(context, tabStrip(ADJOINING), async (strip) => {
 		await strip.fold("work");
 		await strip.useMotion("no-preference");
 		const start = await extentOf(strip.slot("site"));
@@ -90,7 +88,7 @@ test("trades the retained tab for another group's tab without jumping", (context
 	}));
 
 test("paints no close button over the names of tabs trading places", (context) =>
-	harness.readTabStrip(ADJOINING, context, async (strip) => {
+	harness.open(context, tabStrip(ADJOINING), async (strip) => {
 		await strip.fold("work");
 		await strip.useMotion("no-preference");
 
@@ -102,12 +100,12 @@ test("paints no close button over the names of tabs trading places", (context) =
 test("keeps a short right drag outside the group expanding to its left", (context) => {
 	const members = ["api", "front", "jobs"];
 
-	return harness.readTabStrip(
-		{
+	return harness.open(
+		context,
+		tabStrip({
 			groups: [workGroup({ members, folded: true })],
 			blanks: [...members, "after"],
-		},
-		context,
+		}),
 		async (strip) => {
 			const after = strip.slot("after");
 			await strip.tab("after").click();
@@ -138,7 +136,7 @@ test("keeps a short right drag outside the group expanding to its left", (contex
 });
 
 test("keeps the selected member joined to its chip when a drag interrupts a fold", (context) =>
-	harness.readTabStrip(ADJOINING, context, async (strip) => {
+	harness.open(context, tabStrip(ADJOINING), async (strip) => {
 		await strip.tab("front").click();
 		await strip.useMotion("no-preference");
 		await strip.toggleAndHoldHalfway("work", 1);

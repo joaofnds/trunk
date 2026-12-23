@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
 import { extentOf } from "./measure-element.js";
 import type { TabStripDriver } from "./tab-strip-driver.js";
+import { tabStrip } from "./tab-strip-driver.js";
 import { workGroup } from "./work-group.js";
 
 const suite = new SuiteHarness();
@@ -23,7 +24,7 @@ describe.for([
 	};
 
 	test("keeps the next close under the pointer until it leaves", (context) =>
-		harness.readTabStrip(view, context, async (strip) => {
+		harness.open(context, tabStrip(view), async (strip) => {
 			await crowd(strip);
 			const start = await strip.closeButtonLeft("first");
 
@@ -38,7 +39,7 @@ describe.for([
 		}));
 
 	test("grows the tabs once the pointer leaves, and holds them at the next close", (context) =>
-		harness.readTabStrip(view, context, async (strip) => {
+		harness.open(context, tabStrip(view), async (strip) => {
 			await crowd(strip);
 			await strip.clickClose("first");
 			await strip.clickClose("second", 2);
@@ -60,9 +61,9 @@ describe.for([
 });
 
 test("keeps the scrolled end in place through a middle click on a background tab", (context) =>
-	harness.readTabStrip(
-		{ blanks: Array.from({ length: 14 }, (_, i) => String(i)) },
+	harness.open(
 		context,
+		tabStrip({ blanks: Array.from({ length: 14 }, (_, i) => String(i)) }),
 		async (strip) => {
 			await strip.useMotion("no-preference");
 			await strip.scrollToEnd();
@@ -94,7 +95,7 @@ test("keeps the scrolled end in place through a middle click on a background tab
 	));
 
 test("keeps the new tab button in place when closing the last blank repeatedly", (context) =>
-	harness.readTabStrip({}, context, async (strip) => {
+	harness.open(context, tabStrip({}), async (strip) => {
 		const closeOnlyTab = async () => {
 			const [only] = await strip.order();
 			await strip.clickClose(only);
@@ -109,7 +110,7 @@ test("keeps the new tab button in place when closing the last blank repeatedly",
 	}));
 
 test("grows a new tab into its place", (context) =>
-	harness.readTabStrip({}, context, async (strip) => {
+	harness.open(context, tabStrip({}), async (strip) => {
 		await strip.useMotion("no-preference");
 
 		const opened = await strip.openTabAndHoldHalfway();
@@ -123,7 +124,7 @@ test("grows a new tab into its place", (context) =>
 	}));
 
 test("opens a new tab at its full width with reduced motion", (context) =>
-	harness.readTabStrip({}, context, async (strip) => {
+	harness.open(context, tabStrip({}), async (strip) => {
 		await strip.useMotion("reduce");
 
 		const opened = await strip.openTab();

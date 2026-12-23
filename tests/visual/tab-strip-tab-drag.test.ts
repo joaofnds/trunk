@@ -1,11 +1,9 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
-import {
-	RESTORED_TAB_ID,
-	SuiteHarness,
-	type VisualHarness,
-} from "./harness.js";
+import { RESTORED_TAB_ID } from "./app-page.js";
+import { SuiteHarness, type VisualHarness } from "./harness.js";
 import { centerOf, extentOf, type Point, paintOf } from "./measure-element.js";
 import type { TabStripDriver } from "./tab-strip-driver.js";
+import { tabStrip } from "./tab-strip-driver.js";
 import { workGroup } from "./work-group.js";
 
 const suite = new SuiteHarness();
@@ -16,9 +14,9 @@ beforeAll(async () => {
 afterAll(() => suite.teardown());
 
 test("moves a held tab with the pointer as its neighbor slides aside", (context) =>
-	harness.readTabStrip(
-		{ blanks: ["neighbor", "after"] },
+	harness.open(
 		context,
+		tabStrip({ blanks: ["neighbor", "after"] }),
 		async (strip) => {
 			const held = strip.slot(RESTORED_TAB_ID);
 			const neighbor = strip.slot("neighbor");
@@ -52,12 +50,12 @@ test("moves a held tab with the pointer as its neighbor slides aside", (context)
 	));
 
 test("lifts a tab by its edge and leaves the group rail on the strip", (context) =>
-	harness.readTabStrip(
-		{
+	harness.open(
+		context,
+		tabStrip({
 			groups: [workGroup({ members: ["member"] })],
 			blanks: ["member", "neighbor", "after"],
-		},
-		context,
+		}),
 		async (strip) => {
 			const held = strip.slot("member");
 			const neighbor = strip.slot("neighbor");
@@ -101,12 +99,12 @@ test.for([
 ])(
 	"$action a group according to where a tab is dropped",
 	({ source, destination, order, members }, context) =>
-		harness.readTabStrip(
-			{
+		harness.open(
+			context,
+			tabStrip({
 				groups: [workGroup({ members: ["first", "second"] })],
 				blanks: ["first", "second", "outside"],
-			},
-			context,
+			}),
 			async (strip) => {
 				const from = await centerOf(strip.slot(source));
 
@@ -157,12 +155,12 @@ test.for([
 ])(
 	"extends the group rail under a tab held at the $position",
 	({ source, grabbedAt, member, heldAt, order }, context) =>
-		harness.readTabStrip(
-			{
+		harness.open(
+			context,
+			tabStrip({
 				groups: [workGroup({ members: ["first", "second"] })],
 				blanks: ["first", "second", "outside", "after"],
-			},
-			context,
+			}),
 			async (strip) => {
 				const groupRail = (await paintOf(strip.slot("work"))).rail.image;
 				const tab = await extentOf(strip.slot(source));
@@ -196,12 +194,12 @@ test.for([
 );
 
 test("reaches the head of a group with a wide tab dragged across an ungrouped tab", (context) =>
-	harness.readTabStrip(
-		{
+	harness.open(
+		context,
+		tabStrip({
 			groups: [workGroup({ members: ["member"] })],
 			blanks: ["before", "member", "after"],
-		},
-		context,
+		}),
 		async (strip) => {
 			await strip.widenTab(RESTORED_TAB_ID, 200);
 			const { left } = await extentOf(strip.slot(RESTORED_TAB_ID));
@@ -236,12 +234,12 @@ test.for([
 		retreat: (strip: TabStripDriver) => strip.press("Escape"),
 	},
 ])("retracts the group rail when $gesture", ({ source, retreat }, context) =>
-	harness.readTabStrip(
-		{
+	harness.open(
+		context,
+		tabStrip({
 			groups: [workGroup({ members: ["member"] })],
 			blanks: ["member", "outside", "after"],
-		},
-		context,
+		}),
 		async (strip) => {
 			const from = await centerOf(strip.slot(source));
 			const member = await extentOf(strip.slot("member"));
@@ -260,12 +258,12 @@ test.for([
 );
 
 test("keeps a group member in place after a small drag at the trailing edge", (context) =>
-	harness.readTabStrip(
-		{
+	harness.open(
+		context,
+		tabStrip({
 			groups: [workGroup({ members: ["first", "last"] })],
 			blanks: ["first", "last", "after"],
-		},
-		context,
+		}),
 		async (strip) => {
 			const { x, y } = await centerOf(strip.slot("last"));
 

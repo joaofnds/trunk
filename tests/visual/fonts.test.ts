@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import type { RepoSpec } from "../app/harness/host-client.js";
-import { CODE, INTERFACE, TEXT } from "./font-driver.js";
+import { CODE, fonts, INTERFACE, TEXT } from "./font-driver.js";
+import { fontSettings } from "./font-settings-driver.js";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
 
 const SUBJECT = "Explain the release";
@@ -39,7 +40,7 @@ describe("the text font", () => {
 	afterAll(() => suite.teardown());
 
 	test("sets a commit's message", async (context) => {
-		const families = await harness.readFonts(REPO, context, (app) =>
+		const families = await harness.open(context, fonts(REPO), (app) =>
 			app.commit(SUBJECT),
 		);
 
@@ -47,7 +48,7 @@ describe("the text font", () => {
 	});
 
 	test("sets the message being written, and not the button under it", async (context) => {
-		const families = await harness.readFonts(REPO, context, (app) =>
+		const families = await harness.open(context, fonts(REPO), (app) =>
 			app.commitForm(),
 		);
 
@@ -59,7 +60,7 @@ describe("the text font", () => {
 	});
 
 	test("sets a review's comments and the replies being written", async (context) => {
-		const families = await harness.readFonts(REPO, context, (app) =>
+		const families = await harness.open(context, fonts(REPO), (app) =>
 			app.review(FILE, "Is this right?", "It is."),
 		);
 
@@ -73,7 +74,7 @@ describe("the text font", () => {
 	});
 
 	test("sets rendered Markdown, and leaves its code in the monospace font", async (context) => {
-		const families = await harness.readFonts(REPO, context, (app) =>
+		const families = await harness.open(context, fonts(REPO), (app) =>
 			app.renderedMarkdown(GUIDE, "Run the script.", "just dev"),
 		);
 
@@ -92,11 +93,15 @@ describe("a font chosen in Settings", () => {
 	afterAll(() => suite.teardown());
 
 	test("resizes the graph's open branch labels to their text", async (context) => {
-		const room = await harness.changeFonts(FITTED, context, async (app) => {
-			await app.choose("Interface", "Courier New");
+		const room = await harness.open(
+			context,
+			fontSettings(FITTED),
+			async (app) => {
+				await app.choose("Interface", "Courier New");
 
-			return app.labelRoom();
-		});
+				return app.labelRoom();
+			},
+		);
 
 		expect(room).toEqual([
 			{ label: "main", spare: 0 },
@@ -105,13 +110,17 @@ describe("a font chosen in Settings", () => {
 	});
 
 	test("moves the end of the open diff with its last wrapped line", async (context) => {
-		const room = await harness.changeFonts(FITTED, context, async (app) => {
-			await app.openWrapped(LONG);
-			const before = await app.roomPastLastLine();
-			await app.choose("Monospace", "Arial");
+		const room = await harness.open(
+			context,
+			fontSettings(FITTED),
+			async (app) => {
+				await app.openWrapped(LONG);
+				const before = await app.roomPastLastLine();
+				await app.choose("Monospace", "Arial");
 
-			return { before, after: await app.roomPastLastLine() };
-		});
+				return { before, after: await app.roomPastLastLine() };
+			},
+		);
 
 		expect(room.after).toBe(room.before);
 	});

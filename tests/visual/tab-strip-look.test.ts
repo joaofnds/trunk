@@ -1,10 +1,8 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
-import {
-	RESTORED_TAB_ID,
-	SuiteHarness,
-	type VisualHarness,
-} from "./harness.js";
+import { RESTORED_TAB_ID } from "./app-page.js";
+import { SuiteHarness, type VisualHarness } from "./harness.js";
 import { extentOf, isCutShort, styleOf } from "./measure-element.js";
+import { tabStrip } from "./tab-strip-driver.js";
 import { workGroup } from "./work-group.js";
 
 const suite = new SuiteHarness();
@@ -18,9 +16,9 @@ test("truncates the group's long name without clipping the group control", (cont
 	const name =
 		"December release and integration repositories for staging verification";
 
-	return harness.readTabStrip(
-		{ groups: [workGroup({ name })] },
+	return harness.open(
 		context,
+		tabStrip({ groups: [workGroup({ name })] }),
 		async (strip) => {
 			const chip = strip.chip(name);
 			const label = chip.getByText(name);
@@ -34,9 +32,9 @@ test("truncates the group's long name without clipping the group control", (cont
 });
 
 test("leaves no room beside a short group chip before the group's first tab", (context) =>
-	harness.readTabStrip(
-		{ groups: [workGroup({ name: "" })] },
+	harness.open(
 		context,
+		tabStrip({ groups: [workGroup({ name: "" })] }),
 		async (strip) => {
 			const slot = await extentOf(strip.groupHead);
 			const chip = await extentOf(strip.groupHead.getByRole("button"));
@@ -50,7 +48,7 @@ test("leaves no room beside a short group chip before the group's first tab", (c
 	));
 
 test("keeps a group chip's slot level with its tabs", (context) =>
-	harness.readTabStrip({ groups: [workGroup()] }, context, async (strip) => {
+	harness.open(context, tabStrip({ groups: [workGroup()] }), async (strip) => {
 		const chip = await extentOf(strip.groupHead);
 		const tab = await extentOf(strip.slot(RESTORED_TAB_ID));
 
@@ -58,7 +56,7 @@ test("keeps a group chip's slot level with its tabs", (context) =>
 	}));
 
 test("deepens a group chip's tint under the pointer", (context) =>
-	harness.readTabStrip({ groups: [workGroup()] }, context, async (strip) => {
+	harness.open(context, tabStrip({ groups: [workGroup()] }), async (strip) => {
 		const chip = strip.chip("work");
 		const resting = await styleOf(chip, "background-color");
 
@@ -68,9 +66,9 @@ test("deepens a group chip's tint under the pointer", (context) =>
 	}));
 
 test("draws a flat selected tab inside and outside a group", (context) =>
-	harness.readTabStrip(
-		{ groups: [workGroup({ color: 1 })] },
+	harness.open(
 		context,
+		tabStrip({ groups: [workGroup({ color: 1 })] }),
 		async (strip) => {
 			const tab = strip.slot(RESTORED_TAB_ID).locator(".tab-item");
 			const look = async () => ({
@@ -88,7 +86,7 @@ test("draws a flat selected tab inside and outside a group", (context) =>
 	));
 
 test("centers title bar controls in the visible space above the divider", (context) =>
-	harness.readTabStrip({}, context, async (strip) => {
+	harness.open(context, tabStrip({}), async (strip) => {
 		const band = await extentOf(strip.header);
 		const selected = await extentOf(strip.selectedTab);
 		const newTab = await extentOf(strip.newTab);
@@ -114,7 +112,7 @@ test("centers title bar controls in the visible space above the divider", (conte
 	}));
 
 test("paints two pixels of clear space above the selected tab's group rail", (context) =>
-	harness.readTabStrip({ groups: [workGroup()] }, context, async (strip) => {
+	harness.open(context, tabStrip({ groups: [workGroup()] }), async (strip) => {
 		const selected = await extentOf(strip.selectedTab);
 
 		const [gapTop, gapBottom, railTop, railBottom, backdrop] =

@@ -1,6 +1,6 @@
 /**
  * Mounts the real application in the suite's browser, with `invoke` carried to
- * the host by the bindings `tests/visual/harness.ts` exposes on the page. The
+ * the host by the bindings `tests/visual/app-page.ts` exposes on the page. The
  * host never listens on a port, so nothing but this page can reach its command
  * set, the destructive commands included.
  */
@@ -21,6 +21,7 @@ import {
 } from "../../app/harness/internals.js";
 import "./bindings.js";
 import { clickAndHoldTabs, measureGroupToggle } from "./group-toggle.js";
+import { edgeMeetsCard, readRangeCards, readTail } from "./review-cards.js";
 
 type EventHandler = (event: string, payload: unknown) => void;
 
@@ -51,6 +52,11 @@ window.__trunkMenu = new FakeMenu(internals);
 window.__trunkGroupToggle = {
 	measure: measureGroupToggle,
 	clickAndHoldTabs,
+};
+window.__trunkReviewCards = {
+	read: readRangeCards,
+	edgeMeets: edgeMeetsCard,
+	tail: readTail,
 };
 internals.route([
 	new FakeWindow(),

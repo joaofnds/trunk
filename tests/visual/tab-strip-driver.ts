@@ -1,7 +1,39 @@
 import type { JSHandle, Locator, Page } from "playwright";
+import type { TabGroup } from "../../src/lib/tab-strip.js";
+import type { RepoSpec } from "../app/harness/host-client.js";
+import type { RestoredWindow } from "./app-page.js";
 import { type Clip, captureColorLine } from "./color-line.js";
 import { extentOf, type Point } from "./measure-element.js";
 import "./page/bindings.js";
+import type { Scene } from "./scene.js";
+
+/** The repository behind a strip of tabs, whose contents the strip never shows. */
+const ONE_COMMIT: RepoSpec = {
+	steps: [
+		{ step: "file", path: "readme.md", content: "readme" },
+		{ step: "commit", message: "Add readme" },
+	],
+};
+
+/** The tabs beside the repository's own, and how all of them are grouped. */
+export interface TabStripView extends Omit<RestoredWindow, "prefs"> {
+	groups?: readonly TabGroup[];
+}
+
+/** The strip of a small repository with the tabs and groups of `view`. */
+export function tabStrip({
+	groups = [],
+	...tabs
+}: TabStripView): Scene<TabStripDriver> {
+	return async (app, signal) => {
+		await app.openRepository(ONE_COMMIT, signal, {
+			prefs: { tab_groups: { groups } },
+			...tabs,
+		});
+
+		return new TabStripDriver(app.page, signal);
+	};
+}
 
 export interface Place {
 	id: string;

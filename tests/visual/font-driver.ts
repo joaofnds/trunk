@@ -1,4 +1,6 @@
 import type { Locator, Page } from "playwright";
+import type { RepoSpec } from "../app/harness/host-client.js";
+import type { Scene } from "./scene.js";
 import { openUnstagedFile } from "./unstaged-file.js";
 
 /** The names the driver gives the app's three fonts, so an element's computed
@@ -13,22 +15,27 @@ const TOKENS = {
 	"--font-mono": CODE,
 };
 
-/** Opens each surface that holds text a person wrote and reads the font every
- *  part of it follows. */
-export class FontDriver {
-	private constructor(
-		private readonly page: Page,
-		private readonly signal: AbortSignal,
-	) {}
-
-	static async open(page: Page, signal: AbortSignal): Promise<FontDriver> {
-		await page.evaluate((tokens) => {
+/** The window of `repo` with each of the app's fonts named apart from the
+ *  others. */
+export function fonts(repo: RepoSpec): Scene<FontDriver> {
+	return async (app, signal) => {
+		await app.openRepository(repo, signal);
+		await app.page.evaluate((tokens) => {
 			for (const [token, family] of Object.entries(tokens))
 				document.documentElement.style.setProperty(token, family);
 		}, TOKENS);
 
-		return new FontDriver(page, signal);
-	}
+		return new FontDriver(app.page, signal);
+	};
+}
+
+/** Opens each surface that holds text a person wrote and reads the font every
+ *  part of it follows. */
+export class FontDriver {
+	constructor(
+		private readonly page: Page,
+		private readonly signal: AbortSignal,
+	) {}
 
 	async commit(subject: string) {
 		await this.page

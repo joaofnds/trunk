@@ -7,6 +7,7 @@ import {
 	styleOf,
 	widthOfText,
 } from "./measure-element.js";
+import { tabStrip } from "./tab-strip-driver.js";
 import { workGroup } from "./work-group.js";
 
 const suite = new SuiteHarness();
@@ -24,13 +25,13 @@ test.for(["WWWWW", "🍀🍀🍀🍀🍀"])(
 			`ops/${prefix}arehouse-WWWWWWW`,
 		];
 
-		return harness.readTabStrip(
-			{
+		return harness.open(
+			context,
+			tabStrip({
 				groups: [workGroup({ members: copies })],
 				copies,
 				blanks: Array.from({ length: 12 }, (_, i) => String(i)),
-			},
-			context,
+			}),
 			async (strip) => {
 				const label = strip.slot(copies[0]).locator(".tab-label");
 				const name = label.locator("> .tab-text");
@@ -52,9 +53,13 @@ test.for(["WWWWW", "🍀🍀🍀🍀🍀"])(
 test("shares space equally across grouped, ungrouped and blank tabs before scrolling", (context) => {
 	const copies = ["a", "checkout-with-a-long-name"];
 
-	return harness.readTabStrip(
-		{ groups: [workGroup({ members: copies })], copies, blanks: ["blank"] },
+	return harness.open(
 		context,
+		tabStrip({
+			groups: [workGroup({ members: copies })],
+			copies,
+			blanks: ["blank"],
+		}),
 		async (strip) => {
 			const wide = await strip.tabWidths();
 			await strip.resizeStrip(480);
@@ -73,9 +78,9 @@ test("shares space equally across grouped, ungrouped and blank tabs before scrol
 });
 
 test("uses spare space beside a short folder to show the full repository name", (context) =>
-	harness.readTabStrip(
-		{ copies: ["apps/notifications-ui", "ops/notifications-ui"] },
+	harness.open(
 		context,
+		tabStrip({ copies: ["apps/notifications-ui", "ops/notifications-ui"] }),
 		async (strip) => {
 			const name = strip.strip.locator(".qualified .tab-text").first();
 
@@ -84,9 +89,9 @@ test("uses spare space beside a short folder to show the full repository name", 
 	));
 
 test("keeps the end of a long name visible when using a middle ellipsis", (context) =>
-	harness.readTabStrip(
-		{ copies: ["WWWWWarehouse-WWWWWWW"] },
+	harness.open(
 		context,
+		tabStrip({ copies: ["WWWWWarehouse-WWWWWWW"] }),
 		async (strip) => {
 			const ending = strip.strip.locator(".suffix").first();
 

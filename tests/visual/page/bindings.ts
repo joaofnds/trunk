@@ -1,5 +1,11 @@
 import type { FakeMenu } from "../../app/fakes/menu.js";
+import type { browserRings, FocusWalk } from "./focus-walk.js";
 import type { clickAndHoldTabs, measureGroupToggle } from "./group-toggle.js";
+import type {
+	edgeMeetsCard,
+	readRangeCards,
+	readTail,
+} from "./review-cards.js";
 
 /** What the harness puts on the page before any of the page's own scripts run. */
 export interface PageBindings {
@@ -19,14 +25,28 @@ export interface PageFakes {
 	__trunkMenu: FakeMenu;
 }
 
-/** What the page puts on itself for a driver whose steps fall between two frames. */
+/** What the page puts on itself for a driver to read more than one element, or
+ *  between two frames. */
 export interface PageProbes {
 	__trunkGroupToggle: {
 		measure: typeof measureGroupToggle;
 		clickAndHoldTabs: typeof clickAndHoldTabs;
 	};
+	__trunkReviewCards: {
+		read: typeof readRangeCards;
+		edgeMeets: typeof edgeMeetsCard;
+		tail: typeof readTail;
+	};
+}
+
+/** What the catalog's page puts on itself. */
+export interface CatalogProbes {
+	__trunkFocus: {
+		browserRings: typeof browserRings;
+		watch: typeof FocusWalk.start;
+	};
 }
 
 declare global {
-	interface Window extends PageBindings, PageFakes, PageProbes {}
+	interface Window extends PageBindings, PageFakes, PageProbes, CatalogProbes {}
 }
