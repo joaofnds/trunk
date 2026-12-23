@@ -3,7 +3,7 @@
 use super::on_repository;
 use crate::syntax;
 use crate::types::{LinePairing, MergeLineSpans, MergePartners, MergePresentation, WordSpan};
-use crate::word_spans;
+use crate::word_spans::{self, WordDiffDeadline};
 use std::time::Instant;
 use syntect::easy::HighlightLines;
 use trunk_git::conflicted_file::MergeRegion;
@@ -114,7 +114,8 @@ pub(super) fn sides(file_path: &str, regions: &[MergeRegion]) -> MergePresentati
                 theirs_lines,
             } => {
                 let start = Instant::now();
-                let words = word_spans::for_conflict(ours_lines, theirs_lines, start + remaining);
+                let deadline = WordDiffDeadline::at(start + remaining);
+                let words = word_spans::for_conflict(ours_lines, theirs_lines, &deadline);
                 remaining = remaining.saturating_sub(start.elapsed());
                 let spans = words.as_ref().map_or(&[][..], |diff| diff.spans.as_slice());
                 let (old, new) = spans.split_at(ours_lines.len().min(spans.len()));

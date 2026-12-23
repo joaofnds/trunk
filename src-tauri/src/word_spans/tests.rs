@@ -1,4 +1,5 @@
 use super::*;
+use std::time::Instant;
 
 fn del(content: &str) -> DiffLine {
     DiffLine {
@@ -58,7 +59,7 @@ fn emphasizes_only_the_changed_word() {
         add("expect(cat.permissions.length).toBe(63);\n"),
     ];
 
-    let spans = compute_word_spans_for_hunk(&lines, word_diff_budget()).spans;
+    let spans = compute_word_spans_for_hunk(&lines, &WordDiffDeadline::for_a_file()).spans;
 
     assert_eq!(emphasized(&lines[0], &spans[0]), vec!["64"]);
     assert_eq!(emphasized(&lines[1], &spans[1]), vec!["63"]);
@@ -70,7 +71,7 @@ fn a_carriage_return_inside_a_line_keeps_the_visible_word_offsets() {
         del("first\rchange old value\n"),
         add("first\rchange new value\n"),
     ];
-    let spans = compute_word_spans_for_hunk(&lines, word_diff_budget()).spans;
+    let spans = compute_word_spans_for_hunk(&lines, &WordDiffDeadline::for_a_file()).spans;
     assert_eq!(emphasized(&lines[0], &spans[0]), ["old"]);
     assert_eq!(emphasized(&lines[1], &spans[1]), ["new"]);
 }
@@ -79,7 +80,7 @@ fn a_carriage_return_inside_a_line_keeps_the_visible_word_offsets() {
 fn emphasizes_changed_words_on_both_sides() {
     let lines = vec![del("const a = foo(1);\n"), add("const b = foo(2);\n")];
 
-    let spans = compute_word_spans_for_hunk(&lines, word_diff_budget()).spans;
+    let spans = compute_word_spans_for_hunk(&lines, &WordDiffDeadline::for_a_file()).spans;
 
     assert_eq!(emphasized(&lines[0], &spans[0]), vec!["a", "1"]);
     assert_eq!(emphasized(&lines[1], &spans[1]), vec!["b", "2"]);
@@ -108,7 +109,7 @@ fn reflowed_prose_emphasizes_only_the_removed_sentence() {
         add("  seems to differ from it.\n"),
     ];
 
-    let spans = compute_word_spans_for_hunk(&lines, word_diff_budget()).spans;
+    let spans = compute_word_spans_for_hunk(&lines, &WordDiffDeadline::for_a_file()).spans;
 
     for (i, line) in lines.iter().enumerate().skip(3) {
         assert_eq!(
@@ -150,7 +151,7 @@ fn whitespace_only_emphasis_does_not_survive() {
         add("  seems to differ from it.\n"),
     ];
 
-    let spans = compute_word_spans_for_hunk(&lines, word_diff_budget()).spans;
+    let spans = compute_word_spans_for_hunk(&lines, &WordDiffDeadline::for_a_file()).spans;
 
     for (line, line_spans) in lines.iter().zip(spans.iter()) {
         for text in emphasized(line, line_spans) {
@@ -181,7 +182,7 @@ fn an_edited_run_emphasizes_its_fully_added_middle_lines() {
         add("  subject answers better, are both gaps observed here, judged under Import.\n"),
     ];
 
-    let spans = compute_word_spans_for_hunk(&lines, word_diff_budget()).spans;
+    let spans = compute_word_spans_for_hunk(&lines, &WordDiffDeadline::for_a_file()).spans;
 
     let added = [
         (4, "citation against the worst case the mechanism guarded"),
@@ -205,7 +206,7 @@ fn a_rewrite_dominated_run_drops_its_small_edits_too() {
         add("Metrics are flushed every thirty seconds unless the buffer fills.\n"),
     ];
 
-    let spans = compute_word_spans_for_hunk(&lines, word_diff_budget()).spans;
+    let spans = compute_word_spans_for_hunk(&lines, &WordDiffDeadline::for_a_file()).spans;
 
     assert_eq!(
         all_emphasized(&lines, &spans),
@@ -223,7 +224,7 @@ fn dense_rewrite_gets_plain_coloring_without_emphasis() {
         add("Retry budgets cap exponential backoff so queues drain before clients give up.\n"),
     ];
 
-    let spans = compute_word_spans_for_hunk(&lines, word_diff_budget()).spans;
+    let spans = compute_word_spans_for_hunk(&lines, &WordDiffDeadline::for_a_file()).spans;
 
     assert_eq!(
         all_emphasized(&lines, &spans),
@@ -232,7 +233,7 @@ fn dense_rewrite_gets_plain_coloring_without_emphasis() {
     );
 }
 
-fn pairings(lines: &[DiffLine], deadline: Instant) -> Vec<LinePairing> {
+fn pairings(lines: &[DiffLine], deadline: &WordDiffDeadline) -> Vec<LinePairing> {
     compute_word_spans_for_hunk(lines, deadline).pairing
 }
 
@@ -247,7 +248,7 @@ fn an_inserted_field_leaves_the_following_edits_aligned() {
         add("const email = user.primaryEmail;\n"),
     ];
 
-    let pairs = pairings(&lines, word_diff_budget());
+    let pairs = pairings(&lines, &WordDiffDeadline::for_a_file());
 
     assert_eq!(
         pairs,
@@ -271,7 +272,7 @@ fn a_new_field_gets_a_plain_line_and_renamed_members_keep_their_receiver() {
         add("const email = user.primaryEmail;\n"),
     ];
 
-    let diff = compute_word_spans_for_hunk(&lines, word_diff_budget());
+    let diff = compute_word_spans_for_hunk(&lines, &WordDiffDeadline::for_a_file());
 
     assert_eq!(
         all_emphasized(&lines, &diff.spans),
@@ -294,7 +295,7 @@ fn a_longer_member_rename_stays_aligned_before_a_short_insertion() {
         add("const id = user.id;\n"),
     ];
 
-    let pairs = pairings(&lines, word_diff_budget());
+    let pairs = pairings(&lines, &WordDiffDeadline::for_a_file());
 
     assert_eq!(pairs, [Partner { line: 1 }, Partner { line: 0 }, Alone]);
 }
@@ -308,7 +309,7 @@ fn a_longer_member_rename_stays_aligned_after_a_short_insertion() {
         add("const email = user.primaryNotificationEmail;\n"),
     ];
 
-    let pairs = pairings(&lines, word_diff_budget());
+    let pairs = pairings(&lines, &WordDiffDeadline::for_a_file());
 
     assert_eq!(pairs, [Partner { line: 2 }, Alone, Partner { line: 0 }]);
 }
@@ -324,7 +325,7 @@ fn a_removed_field_stays_alone_even_if_the_next_field_grows_longer() {
         add("const email = user.primaryNotificationEmail;\n"),
     ];
 
-    let pairs = pairings(&lines, word_diff_budget());
+    let pairs = pairings(&lines, &WordDiffDeadline::for_a_file());
 
     assert_eq!(
         pairs,
@@ -345,7 +346,7 @@ fn an_operator_change_remains_visible_after_reindentation() {
         add("    return value > limit;\n"),
     ];
 
-    let diff = compute_word_spans_for_hunk(&lines, word_diff_budget());
+    let diff = compute_word_spans_for_hunk(&lines, &WordDiffDeadline::for_a_file());
 
     assert_eq!(all_emphasized(&lines, &diff.spans), [vec!["<"], vec![">"]]);
 }
@@ -354,7 +355,7 @@ fn an_operator_change_remains_visible_after_reindentation() {
 fn a_member_rename_at_eof_keeps_the_receiver_quiet_without_a_final_newline() {
     let lines = [del("user.name"), eofnl(), add("user.fullName"), eofnl()];
 
-    let diff = compute_word_spans_for_hunk(&lines, word_diff_budget());
+    let diff = compute_word_spans_for_hunk(&lines, &WordDiffDeadline::for_a_file());
 
     assert_eq!(
         all_emphasized(&lines, &diff.spans),
@@ -366,7 +367,7 @@ fn a_member_rename_at_eof_keeps_the_receiver_quiet_without_a_final_newline() {
 fn a_changed_member_keeps_its_common_path_on_both_sides() {
     let lines = [del("user.home.city\n"), add("user.work.city\n")];
 
-    let diff = compute_word_spans_for_hunk(&lines, word_diff_budget());
+    let diff = compute_word_spans_for_hunk(&lines, &WordDiffDeadline::for_a_file());
 
     assert_eq!(
         all_emphasized(&lines, &diff.spans),
@@ -394,7 +395,7 @@ fn reflowed_prose_pairs_each_line_with_its_reflowed_counterpart() {
     ];
 
     assert_eq!(
-        pairings(&lines, word_diff_budget()),
+        pairings(&lines, &WordDiffDeadline::for_a_file()),
         vec![
             LinePairing::Partner { line: 3 },
             LinePairing::Partner { line: 4 },
@@ -415,7 +416,7 @@ fn a_no_newline_marker_does_not_split_the_run_it_sits_in() {
     ];
 
     assert_eq!(
-        pairings(&lines, word_diff_budget()),
+        pairings(&lines, &WordDiffDeadline::for_a_file()),
         vec![
             LinePairing::Partner { line: 2 },
             LinePairing::Unknown,
@@ -435,7 +436,7 @@ fn a_marker_on_each_side_still_leaves_one_replacement() {
     ];
 
     assert_eq!(
-        pairings(&lines, word_diff_budget()),
+        pairings(&lines, &WordDiffDeadline::for_a_file()),
         vec![
             LinePairing::Partner { line: 2 },
             LinePairing::Unknown,
@@ -457,7 +458,7 @@ fn dense_rewrite_lines_stay_alone() {
     ];
 
     assert_eq!(
-        pairings(&lines, word_diff_budget()),
+        pairings(&lines, &WordDiffDeadline::for_a_file()),
         vec![LinePairing::Alone; 4]
     );
 }
@@ -475,7 +476,7 @@ fn a_rewrite_dominated_run_does_not_vouch_for_its_similar_pair() {
     ];
 
     assert_eq!(
-        pairings(&lines, word_diff_budget()),
+        pairings(&lines, &WordDiffDeadline::for_a_file()),
         vec![LinePairing::Alone; 4]
     );
 }
@@ -490,7 +491,7 @@ fn an_unrelated_line_inside_an_accepted_replace_stays_alone() {
     ];
 
     assert_eq!(
-        pairings(&lines, word_diff_budget()),
+        pairings(&lines, &WordDiffDeadline::for_a_file()),
         vec![
             LinePairing::Partner { line: 2 },
             LinePairing::Alone,
@@ -509,7 +510,7 @@ fn a_line_whose_twin_sits_elsewhere_does_not_pair_with_a_stranger() {
         add("aaa bbb ccc extra\n"),
     ];
 
-    let pairing = pairings(&lines, word_diff_budget());
+    let pairing = pairings(&lines, &WordDiffDeadline::for_a_file());
 
     assert_ne!(
         pairing[0],
@@ -526,7 +527,7 @@ fn an_inserted_line_does_not_displace_the_edited_line_it_precedes() {
         add("const shortcut = 'Ctrl+K';\n"),
     ];
 
-    let pairing = pairings(&lines, word_diff_budget());
+    let pairing = pairings(&lines, &WordDiffDeadline::for_a_file());
 
     assert_eq!(
         pairing,
@@ -543,7 +544,7 @@ fn a_one_sided_run_is_alone() {
     let lines = vec![del("gone\n"), del("also gone\n")];
 
     assert_eq!(
-        pairings(&lines, word_diff_budget()),
+        pairings(&lines, &WordDiffDeadline::for_a_file()),
         vec![LinePairing::Alone; 2]
     );
 }
@@ -554,7 +555,7 @@ fn a_guarded_run_leaves_pairing_unknown() {
     let lines = vec![del(&long), add(&long.replace('x', "y"))];
 
     assert_eq!(
-        pairings(&lines, word_diff_budget()),
+        pairings(&lines, &WordDiffDeadline::for_a_file()),
         vec![LinePairing::Unknown; 2]
     );
 }
@@ -568,7 +569,7 @@ fn leftover_lines_of_an_uneven_replace_stay_alone() {
     ];
 
     assert_eq!(
-        pairings(&lines, word_diff_budget()),
+        pairings(&lines, &WordDiffDeadline::for_a_file()),
         vec![
             LinePairing::Partner { line: 2 },
             LinePairing::Alone,
@@ -584,7 +585,7 @@ fn a_spent_budget_yields_plain_coloring_instead_of_late_emphasis() {
         add("expect(cat.permissions.length).toBe(63);\n"),
     ];
 
-    let spans = compute_word_spans_for_hunk(&lines, Instant::now()).spans;
+    let spans = compute_word_spans_for_hunk(&lines, &WordDiffDeadline::at(Instant::now())).spans;
 
     assert_eq!(
         all_emphasized(&lines, &spans),
@@ -597,7 +598,7 @@ fn a_spent_budget_yields_plain_coloring_instead_of_late_emphasis() {
 fn unpaired_runs_get_no_emphasis() {
     let lines = vec![del("gone\n"), del("also gone\n")];
 
-    let spans = compute_word_spans_for_hunk(&lines, word_diff_budget()).spans;
+    let spans = compute_word_spans_for_hunk(&lines, &WordDiffDeadline::for_a_file()).spans;
 
     assert_eq!(
         all_emphasized(&lines, &spans),

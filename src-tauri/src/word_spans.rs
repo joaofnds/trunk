@@ -4,38 +4,22 @@
 //! texts (the way git --word-diff, delta, and VS Code do), so an edit that
 //! reflows lines still emphasizes only the words that changed.
 
+mod alignment;
+mod deadline;
+mod edit;
+mod refinement;
+
 use crate::types::{DiffLine, DiffOrigin, LinePairing, WordSpan};
-use similar::{ChangeTag, DiffTag};
-use std::time::{Duration, Instant};
+pub(crate) use deadline::WORD_DIFF_BUDGET;
+pub use deadline::WordDiffDeadline;
+use refinement::Replacement;
+use std::ops::Range;
 
 /// A run's worth of old or new text may not be word-diffed past these bounds:
 /// beyond them the content is a rewrite or generated text, where emphasis is
 /// noise and the diff cost is unbounded.
-const WORD_DIFF_RUN_BYTES_MAX: usize = 100_000;
-const WORD_DIFF_LINE_BYTES_MAX: usize = 500;
-/// Past this share of an op's changed lines emphasized, the op reads as
-/// rewritten, not edited: plain add/delete coloring says that better than
-/// near-total marks. One verdict per op — judging lines one by one left the
-/// most-changed lines as the only unmarked ones.
-///
-/// A fraction rather than a float so the comparison is exact integer
-/// arithmetic: the counters it weighs are character counts.
-const WORD_DIFF_COVERAGE_MAX: (u64, u64) = (7, 10);
-/// An unemphasized whitespace gap this short between two emphasized spans is
-/// visual confetti; bridging it yields fewer, larger spans.
-const WORD_DIFF_GAP_BRIDGE_MAX: u32 = 2;
-
-/// The refinement budget one file shares across all its hunks.
-///
-/// A file whose budget runs out finishes with plain coloring on the remaining runs
-/// rather than arriving seconds late: runs bound their own cost per run, so without a
-/// shared budget a many-run file stacks them into seconds.
-pub(crate) const WORD_DIFF_BUDGET: Duration = Duration::from_millis(500);
-
-#[must_use]
-pub fn word_diff_budget() -> Instant {
-    Instant::now() + WORD_DIFF_BUDGET
-}
+const RUN_BYTES_MAX: usize = 100_000;
+const LINE_BYTES_MAX: usize = 500;
 
 /// What the run-level word diff learned about a hunk: the emphasized spans
 /// per line, and how the split view should seat each line (`LinePairing`).
@@ -44,457 +28,125 @@ pub struct HunkWordDiff {
     pub pairing: Vec<LinePairing>,
 }
 
+impl HunkWordDiff {
+    fn of_plain_lines(count: usize) -> Self {
+        Self {
+            spans: vec![Vec::new(); count],
+            pairing: vec![LinePairing::Unknown; count],
+        }
+    }
+}
+
 /// Word-diff all Delete/Add runs within a hunk, spending no refinement time past
 /// `deadline`.
 ///
-/// Both result Vecs are parallel to `lines`. Each delete run and the add run that
-/// follows it are diffed as two whole texts (the way git --word-diff, delta, and VS
-/// Code do), so an edit that reflows lines still emphasizes only the words that
-/// changed. The same diff decides the pairing; positional per-line pairing emphasized
-/// nearly everything on reflowed prose and seated unrelated lines side by side.
+/// Both result Vecs are parallel to `lines`. The diff that marks the words also
+/// decides the pairing. Positional per-line pairing emphasized nearly everything on
+/// reflowed prose and seated unrelated lines side by side.
 #[must_use]
-pub fn compute_word_spans_for_hunk(lines: &[DiffLine], deadline: Instant) -> HunkWordDiff {
-    let mut result = HunkWordDiff {
-        spans: vec![Vec::new(); lines.len()],
-        pairing: vec![LinePairing::Unknown; lines.len()],
-    };
-    let mut i = 0;
+pub fn compute_word_spans_for_hunk(
+    lines: &[DiffLine],
+    deadline: &WordDiffDeadline,
+) -> HunkWordDiff {
+    let mut result = HunkWordDiff::of_plain_lines(lines.len());
+    let mut at = 0;
 
-    while i < lines.len() {
-        if matches!(lines[i].origin, DiffOrigin::Context | DiffOrigin::NoNewline) {
-            i += 1;
-            continue;
-        }
-
-        let del_start = i;
-        while i < lines.len() && matches!(lines[i].origin, DiffOrigin::Delete) {
-            i += 1;
-        }
-        let del_end = i;
+    while at < lines.len() {
+        let deleted = run_of(DiffOrigin::Delete, lines, at);
         // The marker annotates the delete above it, so it sits between the two
-        // runs of a replacement. Stepping over it keeps the add run attached to
-        // its deletes; leaving it in would end the run and strand both sides.
-        if del_end > del_start && i < lines.len() && lines[i].origin == DiffOrigin::NoNewline {
-            i += 1;
-        }
-        let add_start = i;
-        while i < lines.len() && matches!(lines[i].origin, DiffOrigin::Add) {
-            i += 1;
-        }
-
-        if del_start == del_end || add_start == i {
-            for (offset, pairing) in result.pairing[del_start..i].iter_mut().enumerate() {
-                if lines[del_start + offset].origin != DiffOrigin::NoNewline {
-                    *pairing = LinePairing::Alone;
-                }
-            }
-            continue;
-        }
-        emphasize_run(
+        // runs of a replacement. Ending the run at it would strand both sides.
+        let marker = lines
+            .get(deleted.end)
+            .filter(|line| !deleted.is_empty() && line.origin == DiffOrigin::NoNewline);
+        let added = run_of(
+            DiffOrigin::Add,
             lines,
-            del_start..del_end,
-            add_start..i,
-            deadline,
-            &mut result,
+            deleted.end + usize::from(marker.is_some()),
         );
+        at = added.end.max(at + 1);
+
+        if deleted.is_empty() || added.is_empty() {
+            result.pairing[deleted].fill(LinePairing::Alone);
+            result.pairing[added].fill(LinePairing::Alone);
+        } else {
+            emphasize(lines, deleted, added, deadline, &mut result);
+        }
     }
 
     result
 }
 
-fn run_fits(lengths: impl Iterator<Item = usize>) -> bool {
-    let mut bytes = 0;
-    for len in lengths {
-        if len > WORD_DIFF_LINE_BYTES_MAX || len > WORD_DIFF_RUN_BYTES_MAX - bytes {
-            return false;
-        }
-        bytes += len;
-    }
-    true
+/// The lines of one origin that follow each other from `start` on.
+fn run_of(origin: DiffOrigin, lines: &[DiffLine], start: usize) -> Range<usize> {
+    let length = lines[start..]
+        .iter()
+        .take_while(|line| line.origin == origin)
+        .count();
+
+    start..start + length
 }
 
-/// Refine the two line sequences the merge editor actually displays.
+fn emphasize(
+    lines: &[DiffLine],
+    deleted: Range<usize>,
+    added: Range<usize>,
+    deadline: &WordDiffDeadline,
+    result: &mut HunkWordDiff,
+) {
+    let contents = |run: Range<usize>| -> Vec<&str> {
+        lines[run]
+            .iter()
+            .map(|line| line.content.as_str())
+            .collect()
+    };
+    let replacement = Replacement {
+        old_start: deleted.start,
+        new_start: added.start,
+        old: contents(deleted),
+        new: contents(added),
+    };
+    let lengths = replacement.lines().map(str::len);
+    if deadline.is_past() || !worth_refining(lengths) {
+        return;
+    }
+
+    replacement.refine(deadline, result);
+}
+
+/// Refine the two line sequences the merge editor actually displays, which carry no
+/// line endings.
 pub(crate) fn for_conflict(
     ours: &[String],
     theirs: &[String],
-    deadline: Instant,
+    deadline: &WordDiffDeadline,
 ) -> Option<HunkWordDiff> {
-    if ours.is_empty()
-        || theirs.is_empty()
-        || deadline <= Instant::now()
-        || !run_fits(ours.iter().chain(theirs).map(|line| line.len() + 1))
-    {
+    let replacement = Replacement {
+        old_start: 0,
+        new_start: ours.len(),
+        old: ours.iter().map(String::as_str).collect(),
+        new: theirs.iter().map(String::as_str).collect(),
+    };
+    let lengths = replacement.lines().map(|line| line.len() + 1);
+    if ours.is_empty() || theirs.is_empty() || deadline.is_past() || !worth_refining(lengths) {
         return None;
     }
-    let old: Vec<_> = ours.iter().map(String::as_str).collect();
-    let new: Vec<_> = theirs.iter().map(String::as_str).collect();
-    let len = old.len() + new.len();
-    let mut result = HunkWordDiff {
-        spans: vec![Vec::new(); len],
-        pairing: vec![LinePairing::Unknown; len],
-    };
-    refine_run(&old, &new, (0, old.len()), deadline, &mut result);
+
+    let mut result = HunkWordDiff::of_plain_lines(ours.len() + theirs.len());
+    replacement.refine(deadline, &mut result);
+
     Some(result)
 }
 
-/// Word-diff one delete run against the add run that follows it and write the
-/// emphasized spans for each line the refinement touched.
-fn emphasize_run(
-    lines: &[DiffLine],
-    del: std::ops::Range<usize>,
-    add: std::ops::Range<usize>,
-    deadline: Instant,
-    result: &mut HunkWordDiff,
-) {
-    let lengths = lines[del.clone()]
-        .iter()
-        .chain(&lines[add.clone()])
-        .map(|line| line.content.len());
-    if deadline <= Instant::now() || !run_fits(lengths) {
-        return;
-    }
-
-    let old: Vec<_> = lines[del.clone()]
-        .iter()
-        .map(|line| line.content.as_str())
-        .collect();
-    let new: Vec<_> = lines[add.clone()]
-        .iter()
-        .map(|line| line.content.as_str())
-        .collect();
-    refine_run(&old, &new, (del.start, add.start), deadline, result);
-}
-
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
-fn refine_run(
-    old: &[&str],
-    new: &[&str],
-    starts: (usize, usize),
-    deadline: Instant,
-    result: &mut HunkWordDiff,
-) {
-    let diff = similar::TextDiffConfig::default()
-        .deadline(deadline)
-        .diff_slices(old, new);
-    let mut retained = vec![0; starts.1 + new.len() - starts.0];
-    for op in diff.ops() {
-        if Instant::now() >= deadline {
-            break;
-        }
-
-        let mut refined = false;
-        let mut changed_bytes = 0;
-        let before = op.old_range().map(|i| starts.0 + i);
-        let after = op.new_range().map(|i| starts.1 + i);
-        let mut options = similar::InlineChangeOptions::new();
-        options.semantic_cleanup(true);
-        if before.len() == 1 && after.len() == 1 {
-            // A dotted path may be a single Unicode word. Judge the edit
-            // after narrowing its members, even with no other tokens in common.
-            options.min_ratio(0.0);
-        }
-
-        for change in diff.iter_inline_changes_with_options_deadline(op, options, Some(deadline)) {
-            let (line_idx, line) = match change.tag() {
-                ChangeTag::Delete => {
-                    let Some(index) = change.old_index() else {
-                        continue;
-                    };
-                    (starts.0 + index, old[index])
-                }
-                ChangeTag::Insert => {
-                    let Some(index) = change.new_index() else {
-                        continue;
-                    };
-                    (starts.1 + index, new[index])
-                }
-                ChangeTag::Equal => continue,
-            };
-            changed_bytes += line.trim_end_matches(['\n', '\r']).len();
-            let mut spans = Vec::new();
-            let mut offset: u32 = 0;
-            for (emphasized, segment) in change.values() {
-                let len = u32::try_from(segment.len()).unwrap_or(u32::MAX);
-                if *emphasized && len > 0 {
-                    refined = true;
-                    spans.push(WordSpan {
-                        start: offset,
-                        end: offset + len,
-                        emphasized: true,
-                    });
-                } else {
-                    retained[line_idx - starts.0] += segment.trim().len();
-                }
-                offset += len;
-            }
-
-            result.spans[line_idx] = polish_spans(spans, line);
-        }
-
-        pair_op_lines(op, refined, old, new, starts, deadline, &mut result.pairing);
-        if !refined {
-            continue;
-        }
-
-        // The run-level diff can carry unchanged words across a line break.
-        // Narrow marks only when every pair retains its own share of the text.
-        let indices = before.clone().chain(after);
-        let aligned = indices.clone().all(|index| {
-            let kept = retained[index - starts.0];
-            match result.pairing[index] {
-                LinePairing::Partner { line } => kept == retained[line as usize - starts.0],
-                _ => kept == 0,
-            }
-        });
-        if aligned {
-            for index in before {
-                if let LinePairing::Partner { line } = result.pairing[index] {
-                    let partner = line as usize;
-                    let (left, right) = result.spans.split_at_mut(partner);
-                    narrow_members(
-                        old[index - starts.0],
-                        new[partner - starts.1],
-                        &mut left[index],
-                        &mut right[0],
-                    );
-                }
-            }
-        }
-
-        let marked = indices.clone().flat_map(|i| &result.spans[i]);
-        let accepted = emphasis_within(marked, changed_bytes);
-        for index in indices {
-            if !accepted {
-                result.pairing[index] = LinePairing::Alone;
-            }
-            if !accepted || aligned && result.pairing[index] == LinePairing::Alone {
-                result.spans[index].clear();
-            }
-        }
-    }
-    if deadline <= Instant::now() {
-        // A deadline-cut verdict depends on machine timing. Use positional rows.
-        result.pairing[starts.0..starts.0 + old.len()].fill(LinePairing::Unknown);
-        result.pairing[starts.1..starts.1 + new.len()].fill(LinePairing::Unknown);
-    }
-}
-
-// Unicode word boundaries keep dotted paths together. Within an aligned
-// edit, leave matching path components in the ordinary syntax color.
-fn narrow_members(old: &str, new: &str, left: &mut Vec<WordSpan>, right: &mut Vec<WordSpan>) {
-    if left.len() != right.len() {
-        return;
-    }
-
-    let (mut i, mut j) = (0, 0);
-    for (a, b) in left.iter_mut().zip(right.iter_mut()) {
-        if old[i..a.start as usize] != new[j..b.start as usize] {
-            break;
-        }
-
-        (i, j) = (a.end as usize, b.end as usize);
-        let mut x = &old[a.start as usize..i];
-        let mut y = &new[b.start as usize..j];
-        while let (Some((l, tail)), Some((r, rest))) = (x.split_once('.'), y.split_once('.'))
-            && l == r
-        {
-            let len = u32::try_from(l.len() + 1).expect("line fits in 500 bytes");
-            a.start += len;
-            b.start += len;
-            (x, y) = (tail, rest);
-        }
-        while let (Some((head, l)), Some((base, r))) = (x.rsplit_once('.'), y.rsplit_once('.'))
-            && l == r
-        {
-            let len = u32::try_from(l.len() + 1).expect("line fits in 500 bytes");
-            a.end -= len;
-            b.end -= len;
-            (x, y) = (head, base);
-        }
-    }
-    left.retain(|span| span.start < span.end);
-    right.retain(|span| span.start < span.end);
-}
-
-/// Keep the strongest set of pairs that preserves source order. The first
-/// plausible line can be an insertion sharing the same boilerplate.
-fn pair_op_lines(
-    op: &similar::DiffOp,
-    refined: bool,
-    old_lines: &[&str],
-    new_lines: &[&str],
-    starts: (usize, usize),
-    deadline: Instant,
-    pairing: &mut [LinePairing],
-) {
-    let old = op.old_range();
-    let new = op.new_range();
-    pairing[starts.0 + old.start..starts.0 + old.end].fill(LinePairing::Alone);
-    pairing[starts.1 + new.start..starts.1 + new.end].fill(LinePairing::Alone);
-
-    let mut pair = |i: usize, j: usize| {
-        let o = starts.0 + i;
-        let n = starts.1 + j;
-        pairing[o] = LinePairing::Partner {
-            line: u32::try_from(n).unwrap_or(u32::MAX),
-        };
-        pairing[n] = LinePairing::Partner {
-            line: u32::try_from(o).unwrap_or(u32::MAX),
-        };
-    };
-    if op.tag() == DiffTag::Equal {
-        for (i, j) in old.zip(new) {
-            pair(i, j);
-        }
-    } else if refined {
-        align(
-            &old_lines[old.clone()],
-            &new_lines[new.clone()],
-            deadline,
-            |i, j| {
-                pair(old.start + i, new.start + j);
-            },
-        );
-    }
-}
-
-fn align(old: &[&str], new: &[&str], deadline: Instant, mut pair: impl FnMut(usize, usize)) {
-    // Limit the score table to 64 KiB. Larger replacements keep the
-    // linear scan, skipping the surplus side first on a mismatch.
-    let width = new.len() + 1;
-    let cells = (old.len() + 1) * width;
-    if cells > 16_384 || (old.len() == 1 && new.len() == 1) {
-        let (mut i, mut j) = (0, 0);
-        while i < old.len() && j < new.len() && Instant::now() < deadline {
-            if similarity(&word_multiset(old[i]), &word_multiset(new[j])) > 0 {
-                pair(i, j);
-                i += 1;
-                j += 1;
-            } else {
-                let order = (old.len() - i).cmp(&(new.len() - j));
-                i += usize::from(!order.is_lt());
-                j += usize::from(!order.is_gt());
-            }
-        }
-        return;
-    }
-
-    let before: Vec<_> = old.iter().map(|line| word_multiset(line)).collect();
-    let after: Vec<_> = new.iter().map(|line| word_multiset(line)).collect();
-    let mut scores = vec![0; cells];
-    for (i, left) in before.iter().enumerate().rev() {
-        if Instant::now() >= deadline {
-            return;
-        }
-
-        for (j, right) in after.iter().enumerate().rev() {
-            let at = i * width + j;
-            let matched = similarity(left, right) + scores[at + width + 1];
-            scores[at] = matched.max(scores[at + width]).max(scores[at + 1]);
+fn worth_refining(lengths: impl Iterator<Item = usize>) -> bool {
+    let mut bytes = 0;
+    for length in lengths {
+        bytes += length;
+        if length > LINE_BYTES_MAX || bytes > RUN_BYTES_MAX {
+            return false;
         }
     }
 
-    let (mut i, mut j) = (0, 0);
-    while i < old.len() && j < new.len() {
-        let at = i * width + j;
-        if scores[at] == scores[at + width] {
-            i += 1;
-        } else if scores[at] == scores[at + 1] {
-            j += 1;
-        } else {
-            pair(i, j);
-            i += 1;
-            j += 1;
-        }
-    }
-}
-
-type Words<'a> = std::collections::HashMap<&'a str, u32>;
-
-/// Require 40% word overlap with the smaller side. Rank by shared word
-/// bytes first, then by proportion. Proportion alone lets a short insertion
-/// beat a field whose value grew longer.
-fn similarity(old_words: &Words<'_>, new_words: &Words<'_>) -> u32 {
-    let old_total = word_bytes(old_words);
-    let new_total = word_bytes(new_words);
-    if old_total == 0 && new_total == 0 {
-        return 1;
-    }
-
-    let shared: usize = old_words
-        .iter()
-        .filter_map(|(word, count)| {
-            let both = (*count).min(*new_words.get(word)?);
-            Some(both as usize * word.len())
-        })
-        .sum();
-
-    if shared * 5 < old_total.min(new_total) * 2 {
-        return 0;
-    }
-
-    let proportion = 1_000 * shared / (old_total + new_total);
-    u32::try_from(1_000 * shared + proportion).expect("line fits in 500 bytes")
-}
-
-fn word_multiset(content: &str) -> Words<'_> {
-    let mut words = Words::new();
-    for word in content
-        .split(|c: char| !c.is_alphanumeric())
-        .filter(|w| !w.is_empty())
-    {
-        *words.entry(word).or_insert(0) += 1;
-    }
-    words
-}
-
-fn word_bytes(words: &Words<'_>) -> usize {
-    words
-        .iter()
-        .map(|(word, count)| word.len() * *count as usize)
-        .sum()
-}
-
-/// Whether the op's polished spans emphasize at most `max` of its changed
-/// lines, `max` being a fraction.
-///
-/// The edit-vs-rewrite verdict asks this once per op, so a run keeps either
-/// coherent emphasis on every changed region or plain coloring throughout,
-/// never marked lines beside unmarked more-changed ones.
-fn emphasis_within<'a>(spans: impl Iterator<Item = &'a WordSpan>, changed: usize) -> bool {
-    let emphasized: u32 = spans.map(|s| s.end - s.start).sum();
-
-    if changed == 0 {
-        return true;
-    }
-
-    // emphasized / changed <= num / den, cross-multiplied so nothing rounds.
-    let (num, den) = WORD_DIFF_COVERAGE_MAX;
-    u64::from(emphasized) * den <= changed as u64 * num
-}
-
-/// Apply the readability rules to one line's emphasized spans: bridge tiny
-/// whitespace gaps into fewer larger spans and drop whitespace-only slivers.
-fn polish_spans(spans: Vec<WordSpan>, content: &str) -> Vec<WordSpan> {
-    let mut merged: Vec<WordSpan> = Vec::with_capacity(spans.len());
-    for span in spans {
-        match merged.last_mut() {
-            Some(last) if bridgeable(last.end, span.start, content) => last.end = span.end,
-            _ => merged.push(span),
-        }
-    }
-    merged.retain(|s| !content[s.start as usize..s.end as usize].trim().is_empty());
-
-    merged
-}
-
-/// A gap between two emphasized spans is bridged when it is whitespace-only
-/// and at most `WORD_DIFF_GAP_BRIDGE_MAX` bytes.
-fn bridgeable(gap_start: u32, gap_end: u32, content: &str) -> bool {
-    gap_end - gap_start <= WORD_DIFF_GAP_BRIDGE_MAX
-        && content[gap_start as usize..gap_end as usize]
-            .trim()
-            .is_empty()
+    true
 }
 
 #[cfg(test)]

@@ -4,7 +4,7 @@ use std::collections::{BTreeSet, HashMap};
 use self::opening::Source;
 use super::side_content::SideContent;
 use crate::types::{DiffHunk, DiffLine, DiffOrigin, FileDiff, SyntaxToken};
-use crate::word_spans::{compute_word_spans_for_hunk, word_diff_budget};
+use crate::word_spans::{WordDiffDeadline, compute_word_spans_for_hunk};
 use crate::{parallel, syntax};
 
 mod opening;
@@ -40,9 +40,9 @@ fn enrich(file: &mut FileDiff, side: &SideContent) {
     let sources = Sources { old, new };
     let lines = sources.highlight(&file.hunks, syntax::extension_from_path(&file.path));
 
-    let word_diff_deadline = word_diff_budget();
+    let deadline = WordDiffDeadline::for_a_file();
     for hunk in &mut file.hunks {
-        let word_diff = compute_word_spans_for_hunk(&hunk.lines, word_diff_deadline);
+        let word_diff = compute_word_spans_for_hunk(&hunk.lines, &deadline);
         for (i, line) in hunk.lines.iter_mut().enumerate() {
             line.pairing = word_diff.pairing[i];
             let words = &word_diff.spans[i];
