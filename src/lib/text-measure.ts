@@ -1,4 +1,4 @@
-import { pageFonts } from "./page-fonts.svelte.js";
+import { pageFonts } from "./settings/page-fonts.svelte.js";
 
 /** What text is drawn in: one of the page's families, at a weight and a size. */
 export interface TextFont {

@@ -12,7 +12,7 @@ import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { showSideBySide } from "../../__tests__/helpers/shown-hunks.js";
 import { halvesOf } from "../../__tests__/helpers/split-halves.js";
-import type { LineSide } from "../../lib/shown-file.js";
+import type { LineSide } from "../../lib/files/shown-file.js";
 import SplitView from "./SplitView.svelte";
 
 /** The unchanged line as one half shows it. */

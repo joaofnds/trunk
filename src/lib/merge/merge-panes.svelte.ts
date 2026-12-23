@@ -1,7 +1,7 @@
 import { onDestroy, tick, untrack } from "svelte";
 import type { Attachment } from "svelte/attachments";
 import type { MergeSides } from "../command-replies.js";
-import { createHorizontalScrollSync } from "../scroll-sync.js";
+import { createHorizontalScrollSync } from "../scroll/scroll-sync.js";
 import { windowFor } from "../virtual-window.js";
 import { MERGE_LINE_HEIGHT } from "./merge-line-height.js";
 import type { MergePosition } from "./merge-picks.js";

@@ -15,7 +15,7 @@ import {
 	pressKey,
 	showFileList,
 } from "../__tests__/helpers/shown-file-list.js";
-import { FileTreeExpansion } from "../lib/file-tree-expansion.svelte.js";
+import { FileTreeExpansion } from "../lib/files/file-tree-expansion.svelte.js";
 import TreeFileList from "./TreeFileList.svelte";
 
 const ROW = 28;

@@ -1,7 +1,7 @@
+import type { ShownFile } from "../../lib/files/shown-file.js";
 import type { FileAtCommit } from "../../lib/history/file-history.js";
 import { FileHistoryVisit } from "../../lib/history/file-history-visit.svelte.js";
 import type { LineAuthor } from "../../lib/history/line-author.js";
-import type { ShownFile } from "../../lib/shown-file.js";
 import {
 	aChangedFile,
 	aFileChange,

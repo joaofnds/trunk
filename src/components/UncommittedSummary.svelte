@@ -1,6 +1,6 @@
 <script lang="ts">
 import Pencil from "@lucide/svelte/icons/pencil";
-import { STATUS_BADGES, WIP_BADGE_ORDER } from "../lib/status-badges.js";
+import { STATUS_BADGES, WIP_BADGE_ORDER } from "../lib/files/status-badges.js";
 import type { WipStats } from "../lib/types.js";
 import HitArea from "../lib/ui/HitArea.svelte";
 import ConventionalSummary from "./ConventionalSummary.svelte";

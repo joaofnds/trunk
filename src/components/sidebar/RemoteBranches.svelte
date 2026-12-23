@@ -1,7 +1,7 @@
 <script lang="ts">
-import type { HiddenRefs } from "../../lib/hidden-refs.svelte.js";
-import { byRemote, type RemoteBranch } from "../../lib/ref-list.js";
-import type { SidebarRefActions } from "../../lib/sidebar-ref-actions.svelte.js";
+import type { HiddenRefs } from "../../lib/refs/hidden-refs.svelte.js";
+import { byRemote, type RemoteBranch } from "../../lib/refs/ref-list.js";
+import type { SidebarRefActions } from "../../lib/refs/sidebar-ref-actions.svelte.js";
 import BranchSection from "./BranchSection.svelte";
 import RefRow from "./RefRow.svelte";
 import RemoteGroup from "./RemoteGroup.svelte";

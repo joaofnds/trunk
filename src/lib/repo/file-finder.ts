@@ -1,5 +1,5 @@
 import type { TrackedFile } from "../command-replies.js";
-import { createPathFilter } from "../path-filter.js";
+import { createPathFilter } from "../files/path-filter.js";
 
 /** What picking a file in the finder opens: a comment on it, in a review, or
  *  its history. */

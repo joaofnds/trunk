@@ -1,6 +1,6 @@
 <script lang="ts">
 import BranchSidebar from "../../components/BranchSidebar.svelte";
-import { createRemoteState } from "../../lib/remote-state.svelte.js";
+import { createRemoteState } from "../../lib/remote/remote-state.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 
 const remoteState = createRemoteState();

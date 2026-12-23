@@ -1,6 +1,6 @@
 import { onMount } from "svelte";
-import { LoadedPreference } from "../loaded-preference.svelte.js";
-import type { Preference } from "../preferences.js";
+import { LoadedPreference } from "../settings/loaded-preference.svelte.js";
+import type { Preference } from "../settings/preferences.js";
 import {
 	DEFAULT_LEFT_PANE_WIDTH,
 	DEFAULT_RIGHT_PANE_WIDTH,

@@ -1,6 +1,6 @@
 import type { OriginRefusal } from "../command-replies.js";
 import { errorMessage } from "../error-report.js";
-import type { ShownFile, ShownLines } from "../shown-file.js";
+import type { ShownFile, ShownLines } from "../files/shown-file.js";
 import type {
 	FileHistories,
 	FileStart,

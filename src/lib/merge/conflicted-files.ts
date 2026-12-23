@@ -1,6 +1,6 @@
 import { ask } from "../dialog.js";
 import { reportErrorToast } from "../error-report.js";
-import { displayPath } from "../file-status.js";
+import { displayPath } from "../files/file-status.js";
 import { isTrunkError, safeInvoke } from "../invoke.js";
 import { showToast } from "../toast.svelte.js";
 import { computeOutput, takeAll } from "./merge-parser.js";

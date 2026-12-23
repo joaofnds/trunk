@@ -17,7 +17,7 @@ import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js
 import { noReviewCounts } from "../__tests__/helpers/review-props.js";
 import { ROW_HEIGHT } from "../lib/chrome-heights.js";
 import type { GraphResponse } from "../lib/command-replies.js";
-import { createRemoteState } from "../lib/remote-state.svelte.js";
+import { createRemoteState } from "../lib/remote/remote-state.svelte.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import CommitGraph from "./CommitGraph.svelte";
 

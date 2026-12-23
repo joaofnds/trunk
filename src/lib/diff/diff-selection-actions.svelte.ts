@@ -1,8 +1,8 @@
 import type { DiffLine, FileDiff } from "../command-replies.js";
+import { selectedLines } from "../files/shown-file.js";
 import type { PressTarget } from "../history/history-press.svelte.js";
 import type { PanelDiffKind } from "../review/comment-matching.js";
 import type { DiffCommenting } from "../review/diff-commenting.svelte.js";
-import { selectedLines } from "../shown-file.js";
 import { resolveSide, sourceLineRange } from "./diff-anchor.js";
 import { isChange, takesNewComment } from "./diff-line.js";
 import type { DiffSides } from "./diff-sides.js";

@@ -1,7 +1,7 @@
 import type { DiffRequestOptions } from "../command-arguments.js";
 import type { CommitDetail, FileDiff } from "../command-replies.js";
 import { errorMessage } from "../error-report.js";
-import { gitPathArgument } from "../file-status.js";
+import { gitPathArgument } from "../files/file-status.js";
 import { safeInvoke } from "../invoke.js";
 import type { ContentMode } from "../types.js";
 import type { FileAtCommit } from "./file-history.js";

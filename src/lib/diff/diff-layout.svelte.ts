@@ -1,5 +1,6 @@
 import type { FileDiff, Thread } from "../command-replies.js";
 import { TAB_SIZE } from "../display-columns.js";
+import { inlineSide, type LineSide } from "../files/shown-file.js";
 import {
 	type BlameCell,
 	type BlameColumn,
@@ -15,7 +16,6 @@ import type { PanelDiffKind } from "../review/comment-matching.js";
 import type { DiffComposer } from "../review/composer-place.js";
 import type { ThreadEditorSession } from "../review/review-editors.svelte.js";
 import type { ThreadFolds } from "../review/thread-folds.svelte.js";
-import { inlineSide, type LineSide } from "../shown-file.js";
 import type { ContentMode, ReviewFilter } from "../types.js";
 import {
 	buildInlineRows,

@@ -1,5 +1,5 @@
 import type { Detection } from "../command-arguments.js";
-import { fileMenuPosition } from "../file-menu.js";
+import { fileMenuPosition } from "../files/file-menu.js";
 import { detectionEntries } from "../history/blame-options.js";
 import { type MenuGroup, popupMenu } from "../native-menu.js";
 import type { DiffPreferences } from "./diff-preferences.svelte.js";

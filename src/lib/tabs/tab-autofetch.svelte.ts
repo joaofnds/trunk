@@ -1,9 +1,9 @@
 import { onDestroy, onMount, untrack } from "svelte";
-import { AutofetchScheduler } from "../autofetch.js";
-import type { AutofetchReport } from "../autofetch-status.js";
-import { fetchIntervalPreference } from "../fetch-interval.js";
 import { safeInvoke } from "../invoke.js";
 import { perfEnabled, record } from "../perf.js";
+import { AutofetchScheduler } from "../remote/autofetch.js";
+import type { AutofetchReport } from "../remote/autofetch-status.js";
+import { fetchIntervalPreference } from "../remote/fetch-interval.js";
 import type { Scheduler } from "../scheduler.js";
 import type { WindowTabs } from "./window-tabs.svelte.js";
 

@@ -1,5 +1,5 @@
 import { TABLE_INSET_X } from "../../lib/graph-constants.js";
-import { THUMB_CLASS } from "../../lib/scrollbar-thumb.js";
+import { THUMB_CLASS } from "../../lib/scroll/scrollbar-thumb.js";
 
 export function listViewport(container: HTMLElement): HTMLElement {
 	return container.querySelector(".virtual-list-viewport") as HTMLElement;

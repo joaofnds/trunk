@@ -14,7 +14,7 @@ import {
 	TIP,
 	visitFrom,
 } from "../../__tests__/helpers/retry-histories.js";
-import type { ShownLines } from "../shown-file.js";
+import type { ShownLines } from "../files/shown-file.js";
 import type {
 	HistoryScope,
 	Pressed,

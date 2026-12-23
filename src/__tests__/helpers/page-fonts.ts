@@ -6,7 +6,7 @@ import {
 	type PageFonts,
 	pageFonts,
 	setPageFonts,
-} from "../../lib/page-fonts.svelte.js";
+} from "../../lib/settings/page-fonts.svelte.js";
 
 const TOKENS = readFileSync(resolve(process.cwd(), "src/tokens.css"), "utf8");
 

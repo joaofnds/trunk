@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
-import { FILE_LABEL_STYLE } from "../lib/file-label-style.svelte.js";
+import { FILE_LABEL_STYLE } from "../lib/files/file-label-style.svelte.js";
 import FilePathLabel from "./FilePathLabel.svelte";
 
 function renderFullPath(props: {

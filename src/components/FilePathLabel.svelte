@@ -1,7 +1,7 @@
 <script lang="ts">
-import { getFileLabelStyle } from "../lib/file-label-style.svelte.js";
-import { splitFilePath } from "../lib/file-path.js";
-import type { PathMatch } from "../lib/path-filter.js";
+import { getFileLabelStyle } from "../lib/files/file-label-style.svelte.js";
+import { splitFilePath } from "../lib/files/file-path.js";
+import type { PathMatch } from "../lib/files/path-filter.js";
 import PathMatchText from "./PathMatchText.svelte";
 
 interface Props {

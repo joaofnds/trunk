@@ -1,4 +1,4 @@
-import { displayPath } from "../file-status.js";
+import { displayPath } from "../files/file-status.js";
 import type { HistoryScope, LineSpan } from "./file-history.js";
 import type { FileHistoryVisit } from "./file-history-visit.svelte.js";
 import type { PressTarget } from "./history-press.svelte.js";

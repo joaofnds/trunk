@@ -17,8 +17,8 @@ import {
 	showCommitDiff,
 } from "../__tests__/helpers/shown-diff.js";
 import type { CommitDetail, FileDiff } from "../lib/command-replies.js";
+import type { ShownFile } from "../lib/files/shown-file.js";
 import type { PressTarget } from "../lib/history/history-press.svelte.js";
-import type { ShownFile } from "../lib/shown-file.js";
 
 let host: RepositoryReadHost;
 

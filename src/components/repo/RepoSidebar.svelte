@@ -1,7 +1,7 @@
 <script lang="ts">
-import type { OpenMessageEditor } from "../../lib/branch-menu.js";
 import { inertWhile } from "../../lib/inert-while.js";
-import type { RemoteState } from "../../lib/remote-state.svelte.js";
+import type { OpenMessageEditor } from "../../lib/refs/branch-menu.js";
+import type { RemoteState } from "../../lib/remote/remote-state.svelte.js";
 import type { RepoWorkspace } from "../../lib/repo/repo-workspace.svelte.js";
 import type { DrawnPane } from "../../lib/repo/side-panes.svelte.js";
 import Splitter from "../../lib/ui/Splitter.svelte";

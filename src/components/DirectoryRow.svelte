@@ -1,10 +1,10 @@
 <script lang="ts">
 import Minus from "@lucide/svelte/icons/minus";
 import Plus from "@lucide/svelte/icons/plus";
-import type { DirectoryNode } from "../lib/build-tree.js";
-import { countFiles, tallyInSubtree } from "../lib/build-tree.js";
 import { treeIndent } from "../lib/chrome-heights.js";
-import { displayPath } from "../lib/file-status.js";
+import type { DirectoryNode } from "../lib/files/build-tree.js";
+import { countFiles, tallyInSubtree } from "../lib/files/build-tree.js";
+import { displayPath } from "../lib/files/file-status.js";
 import type { TallyMap } from "../lib/review/comment-tallies.js";
 import { singleClick } from "../lib/single-click.js";
 import FoldChevron from "../lib/ui/FoldChevron.svelte";

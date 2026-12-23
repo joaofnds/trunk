@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
-import { pageFonts, setPageFonts } from "../lib/page-fonts.svelte.js";
+import { pageFonts, setPageFonts } from "../lib/settings/page-fonts.svelte.js";
 import { toasts } from "../lib/toast.svelte.js";
 import FontsSection from "./FontsSection.svelte";
 

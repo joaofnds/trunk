@@ -1,6 +1,6 @@
 import type { DiffRequestOptions } from "../command-arguments.js";
 import type { GraphCommit } from "../command-replies.js";
-import { atEitherPath, fileKey } from "../file-status.js";
+import { atEitherPath, fileKey } from "../files/file-status.js";
 import { safeInvoke } from "../invoke.js";
 import type { CommitNav } from "../types.js";
 import { isWipRow } from "../wip-row.js";

@@ -5,7 +5,7 @@ import { openFocusedFind } from "../lib/find-scope.js";
 import { inertWhile } from "../lib/inert-while.js";
 import { onMenuCommand } from "../lib/menu-command.js";
 import { mergeDraftBlocker } from "../lib/merge/merge-picks.js";
-import type { RemoteState } from "../lib/remote-state.svelte.js";
+import type { RemoteState } from "../lib/remote/remote-state.svelte.js";
 import {
 	leftPaneWidthPreference,
 	rightPaneWidthPreference,

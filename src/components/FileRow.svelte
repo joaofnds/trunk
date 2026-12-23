@@ -2,10 +2,13 @@
 import Minus from "@lucide/svelte/icons/minus";
 import Plus from "@lucide/svelte/icons/plus";
 import { treeIndent } from "../lib/chrome-heights.js";
-import { filePathText } from "../lib/file-path.js";
-import type { FilteredFile } from "../lib/path-filter.js";
+import { filePathText } from "../lib/files/file-path.js";
+import type { FilteredFile } from "../lib/files/path-filter.js";
+import {
+	STATUS_BADGES,
+	UNKNOWN_STATUS_BADGE,
+} from "../lib/files/status-badges.js";
 import { singleClick } from "../lib/single-click.js";
-import { STATUS_BADGES, UNKNOWN_STATUS_BADGE } from "../lib/status-badges.js";
 import type { ReviewTally } from "../lib/types.js";
 import Row, { type RowRole } from "../lib/ui/Row.svelte";
 import RowAction from "../lib/ui/RowAction.svelte";

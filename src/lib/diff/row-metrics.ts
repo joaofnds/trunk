@@ -1,4 +1,4 @@
-import { pageFonts } from "../page-fonts.svelte.js";
+import { pageFonts } from "../settings/page-fonts.svelte.js";
 
 export interface RowMetrics {
 	charWidthPx: number;

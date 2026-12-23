@@ -7,8 +7,8 @@ import {
 } from "../__tests__/helpers/hovered-tooltip.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../__tests__/helpers/shown-toasts.js";
-import { CHECKOUT_CONFLICT_MESSAGE } from "../lib/checkout.js";
-import { createRemoteState } from "../lib/remote-state.svelte.js";
+import { CHECKOUT_CONFLICT_MESSAGE } from "../lib/refs/checkout.js";
+import { createRemoteState } from "../lib/remote/remote-state.svelte.js";
 import { saveStash } from "../lib/staging/stash-actions.js";
 import Toolbar from "./Toolbar.svelte";
 

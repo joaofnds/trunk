@@ -1,6 +1,6 @@
 import { invokeForUpdate, safeInvoke } from "../invoke.js";
 import { isLaneColor } from "../lane-color.js";
-import { savedRecord, savedStrings } from "../preferences.js";
+import { savedRecord, savedStrings } from "../settings/preferences.js";
 import {
 	type MachineGroup,
 	type MachineMemory,

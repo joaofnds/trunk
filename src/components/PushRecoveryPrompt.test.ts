@@ -5,11 +5,11 @@ import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import { reactiveProps } from "../__tests__/helpers/reactive-props.svelte.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import type { TrunkError } from "../lib/invoke.js";
-import { runRemoteOp, whileRemoteRuns } from "../lib/remote-op.js";
+import { runRemoteOp, whileRemoteRuns } from "../lib/remote/remote-op.js";
 import {
 	createRemoteState,
 	type RemoteState,
-} from "../lib/remote-state.svelte.js";
+} from "../lib/remote/remote-state.svelte.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import { toasts } from "../lib/toast.svelte.js";
 import PushRecoveryPrompt from "./PushRecoveryPrompt.svelte";

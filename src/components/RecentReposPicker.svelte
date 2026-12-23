@@ -5,7 +5,7 @@ import EyeOff from "@lucide/svelte/icons/eye-off";
 import { RecentPicker } from "../lib/picker/recent-picker.svelte.js";
 import { pickerKeyAction } from "../lib/picker/recent-picker-keys.js";
 import type { RecentRepo } from "../lib/picker/recent-repos.js";
-import { hiddenFoldersPreference } from "../lib/shared-settings.js";
+import { hiddenFoldersPreference } from "../lib/settings/shared-settings.js";
 import { showToast } from "../lib/toast.svelte.js";
 import Button from "../lib/ui/Button.svelte";
 import Dialog from "../lib/ui/Dialog.svelte";

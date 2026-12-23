@@ -1,4 +1,4 @@
-import type { ShownLines } from "../shown-file.js";
+import type { ShownLines } from "../files/shown-file.js";
 import type { Credits, LineAuthors } from "./line-author.js";
 
 /** Remembers the authors of the lines it read, so the line credit and the blame

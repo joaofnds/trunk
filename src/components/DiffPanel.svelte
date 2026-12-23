@@ -23,6 +23,7 @@ import { LineSelection } from "../lib/diff/line-selection.svelte.js";
 import { SourceJump } from "../lib/diff/source-jump.svelte.js";
 import { UnfoldedDiff } from "../lib/diff/unfolded-diff.svelte.js";
 import { reportErrorToast } from "../lib/error-report.js";
+import type { ShownFile } from "../lib/files/shown-file.js";
 import { findScope } from "../lib/find-scope.js";
 import { DiffAuthors } from "../lib/history/diff-authors.svelte.js";
 import type { FileHistoryToggle } from "../lib/history/file-history-toggle.js";
@@ -50,7 +51,6 @@ import type { ThreadEditorSession } from "../lib/review/review-editors.svelte.js
 import { tallyBadgeThreads } from "../lib/review/review-filter.js";
 import { ThreadFolds } from "../lib/review/thread-folds.svelte.js";
 import { threadLocation } from "../lib/review/thread-location.js";
-import type { ShownFile } from "../lib/shown-file.js";
 import type {
 	ContentMode,
 	LayoutMode,

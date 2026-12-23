@@ -16,8 +16,8 @@ import {
 	itemOf,
 	ShownTabStrip,
 } from "../__tests__/helpers/shown-tab-strip.js";
-import { trackScrollActivity } from "../lib/scrollbar-activity.js";
-import { THUMB_CLASS } from "../lib/scrollbar-thumb.js";
+import { trackScrollActivity } from "../lib/scroll/scrollbar-activity.js";
+import { THUMB_CLASS } from "../lib/scroll/scrollbar-thumb.js";
 import TabBar from "./TabBar.svelte";
 
 const tabs = [aTab("trunk"), aTab("other")];

@@ -1,7 +1,11 @@
 import type { DiffRequestOptions } from "../command-arguments.js";
 import type { FileDiff } from "../command-replies.js";
 import { errorMessage, reportErrorToast } from "../error-report.js";
-import { atEitherPath, fileKey, gitPathArgument } from "../file-status.js";
+import {
+	atEitherPath,
+	fileKey,
+	gitPathArgument,
+} from "../files/file-status.js";
 import { safeInvoke } from "../invoke.js";
 import { type ComparePair, swapCompare } from "./compare-select.js";
 import {

@@ -5,9 +5,9 @@ import type { PushTarget } from "../lib/command-replies.js";
 import { ask } from "../lib/dialog.js";
 import { forDisplay } from "../lib/display-text.js";
 import { safeInvoke, type TrunkError } from "../lib/invoke.js";
-import { remoteErrorMessage } from "../lib/remote-error.js";
-import { runRemoteOp } from "../lib/remote-op.js";
-import type { RemoteState } from "../lib/remote-state.svelte.js";
+import { remoteErrorMessage } from "../lib/remote/remote-error.js";
+import { runRemoteOp } from "../lib/remote/remote-op.js";
+import type { RemoteState } from "../lib/remote/remote-state.svelte.js";
 import { getScheduler } from "../lib/scheduler.js";
 import Button from "../lib/ui/Button.svelte";
 

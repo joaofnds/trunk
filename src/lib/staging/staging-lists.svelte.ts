@@ -1,7 +1,7 @@
 import type { FileStatus } from "../command-replies.js";
-import { filesUnder } from "../file-status.js";
-import { FileTreeExpansion } from "../file-tree-expansion.svelte.js";
-import { createPathFilter, type FilteredFile } from "../path-filter.js";
+import { filesUnder } from "../files/file-status.js";
+import { FileTreeExpansion } from "../files/file-tree-expansion.svelte.js";
+import { createPathFilter, type FilteredFile } from "../files/path-filter.js";
 import type { WorkingTree } from "../repo/working-tree.svelte.js";
 import type { StagingSection } from "../repo/working-tree-file.js";
 

@@ -3,9 +3,9 @@ import Archive from "@lucide/svelte/icons/archive";
 import ArchiveRestore from "@lucide/svelte/icons/archive-restore";
 import ArrowUp from "@lucide/svelte/icons/arrow-up";
 import GitBranch from "@lucide/svelte/icons/git-branch";
-import { createBranch } from "../lib/checkout.js";
-import { pullCheckedOut, pushCheckedOut } from "../lib/remote-op.js";
-import type { RemoteState } from "../lib/remote-state.svelte.js";
+import { createBranch } from "../lib/refs/checkout.js";
+import { pullCheckedOut, pushCheckedOut } from "../lib/remote/remote-op.js";
+import type { RemoteState } from "../lib/remote/remote-state.svelte.js";
 import {
 	isPopping,
 	isStashing,

@@ -1,6 +1,6 @@
 import type { FileStatus } from "../command-replies.js";
 import { ask } from "../dialog.js";
-import { displayPath, fileKey, gitPathArgument } from "../file-status.js";
+import { displayPath, fileKey, gitPathArgument } from "../files/file-status.js";
 import { safeInvoke } from "../invoke.js";
 import {
 	DISCARD,

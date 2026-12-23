@@ -6,7 +6,7 @@ import type {
 	WorkingTreeStatus,
 } from "../command-replies.js";
 import { reportErrorToast } from "../error-report.js";
-import { fileKey } from "../file-status.js";
+import { fileKey } from "../files/file-status.js";
 import { isTrunkError, safeInvoke } from "../invoke.js";
 import { failedForNoConnection } from "../machines/machine-connections.svelte.js";
 import { getScheduler } from "../scheduler.js";

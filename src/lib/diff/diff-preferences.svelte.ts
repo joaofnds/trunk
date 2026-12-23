@@ -11,7 +11,7 @@ import {
 	savedBoolean,
 	savedOption,
 	savePreference,
-} from "../preferences.js";
+} from "../settings/preferences.js";
 import { showToast } from "../toast.svelte.js";
 import type { ContentMode, LayoutMode, RenderMode } from "../types.js";
 import { layoutModePreference } from "./diff-mode-preferences.js";

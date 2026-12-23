@@ -21,8 +21,8 @@ import type {
 	RefsResponse,
 } from "../lib/command-replies.js";
 import { EVERYTHING_VISIBLE } from "../lib/ref-visibility.js";
-import { visibilityJobsSettled } from "../lib/ref-visibility-jobs.js";
-import { createRemoteState } from "../lib/remote-state.svelte.js";
+import { visibilityJobsSettled } from "../lib/refs/ref-visibility-jobs.js";
+import { createRemoteState } from "../lib/remote/remote-state.svelte.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import { isStashing } from "../lib/staging/stash-actions.js";
 import BranchSidebar from "./BranchSidebar.svelte";

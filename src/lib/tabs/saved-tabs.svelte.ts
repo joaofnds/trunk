@@ -2,8 +2,8 @@ import { errorMessage } from "../error-report.js";
 import {
 	flushPreferencesForUpdate,
 	preferenceGeneration,
-} from "../preferences.js";
-import { savedMachineGrouping } from "../shared-settings.js";
+} from "../settings/preferences.js";
+import { savedMachineGrouping } from "../settings/shared-settings.js";
 import { showToast } from "../toast.svelte.js";
 import type { UpdateCapture } from "../updates/updates-lifecycle.js";
 import { type RestoredTabs, restoredTabs } from "./restored-tabs.js";

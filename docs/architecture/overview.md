@@ -61,16 +61,16 @@
 | `LazyView.svelte` | Optional module loading, readiness, retry and cancellation | `src/components/LazyView.svelte` |
 | `RepoView.svelte` | Per-repo orchestration: commit selection, staging selection, diff state, `refreshSignal`, repo-changed listener | `src/components/RepoView.svelte` |
 | `CommitGraph.svelte` | Renders the 4-layer graph pipeline. Paging, change counts, search, scrolling and the menus are in `src/lib/graph-pages.svelte.ts`, `graph-diff-stats.svelte.ts`, `graph-search.svelte.ts`, `graph-scroller.svelte.ts` and `graph-menus.svelte.ts` | `src/components/CommitGraph.svelte` |
-| `BranchSidebar.svelte` | Lists local/remote branches, tags, stashes, one component per section in `src/components/sidebar/`. Reading the refs, hiding them and acting on them are in `src/lib/sidebar-refs.svelte.ts`, `hidden-refs.svelte.ts` and `sidebar-ref-actions.svelte.ts` | `src/components/BranchSidebar.svelte` |
+| `BranchSidebar.svelte` | Lists local/remote branches, tags, stashes, one component per section in `src/components/sidebar/`. Reading the refs, hiding them and acting on them are in `src/lib/refs/sidebar-refs.svelte.ts`, `hidden-refs.svelte.ts` and `sidebar-ref-actions.svelte.ts` | `src/components/BranchSidebar.svelte` |
 | `StagingPanel.svelte` | Shows working tree status, stage/unstage/discard per file and hunk | `src/components/StagingPanel.svelte` |
 | `DiffPanel.svelte` | Orchestrates diff view mode (inline/split, hunk/full) | `src/components/DiffPanel.svelte` |
 | `Toolbar.svelte` | Fetch/pull/push buttons, undo/redo buttons | `src/components/Toolbar.svelte` |
 | `RebaseEditor.svelte` | Interactive rebase todo list UI | `src/components/RebaseEditor.svelte` |
 | `MergeEditor.svelte` | Three-way merge conflict editor | `src/components/MergeEditor.svelte` |
 | `invoke.ts` | Wraps `@tauri-apps/api/core invoke`, parses JSON error strings into `TrunkError` | `src/lib/invoke.ts` |
-| `preferences.ts` | Reads and saves one preference by its key, and saves the latest of each again before an update restarts the app. Each setting is declared beside the code that uses it, with the check its saved value passes when read | `src/lib/preferences.ts` |
+| `preferences.ts` | Reads and saves one preference by its key, and saves the latest of each again before an update restarts the app. Each setting is declared beside the code that uses it, with the check its saved value passes when read | `src/lib/settings/preferences.ts` |
 | `toast.svelte.ts` | Global toast notification state using module-level `$state` | `src/lib/toast.svelte.ts` |
-| `remote-state.svelte.ts` | Per-tab remote operation state (`isRunning`, `error`) | `src/lib/remote-state.svelte.ts` |
+| `remote-state.svelte.ts` | Per-tab remote operation state (`isRunning`, `error`) | `src/lib/remote/remote-state.svelte.ts` |
 | `undo-redo.svelte.ts` | Undo and redo history for each repository, shared by every tab on it: the branches deleted in Trunk, newest first, and the steps Redo can take again, each naming where HEAD was left. Decides whether Undo puts back a delete or takes back a commit. The backend keeps each delete's settings under the number the history holds | `src/lib/repo/undo-redo.svelte.ts` |
 | `commands/repo/` | `open_repo`, `close_repo`, `force_close_repo` — loads cache, starts watcher | `src-tauri/src/commands/repo/` |
 | `commands/history/` | `get_commit_graph`, `refresh_commit_graph`, `search_commits` — reads from `CommitCache` | `src-tauri/src/commands/history/` |
@@ -371,7 +371,7 @@ store revision.
 - `RepoView.svelte` owns: per-repo selection state (selected commit OID, selected file, dirty counts, head branch) — all `$state`
 - `App.svelte` creates a per-tab `RemoteState` through a factory function and passes it as a prop to `RepoView` and `Toolbar`
 - `toast.svelte.ts` keeps module-level `$state` as a lightweight global store, and `undo-redo.svelte.ts` keeps module-level `SvelteMap`s holding one history for each repository path
-- Preferences are saved in `trunk-prefs.json` through `src/lib/preferences.ts`
+- Preferences are saved in `trunk-prefs.json` through `src/lib/settings/preferences.ts`
 
 ## Key Abstractions
 
@@ -476,7 +476,7 @@ argument does not compile. The events Trunk emits are still typed by hand on eac
 **Logging:** No structured logging framework — Rust uses `eprintln!` sparingly; frontend uses `console.error` for non-fatal catch blocks.
 **Validation:** Input validation in Rust commands (repo path must be in `RepoState`, OIDs parsed via `git2::Oid::from_str()`). No frontend validation layer.
 **Authentication:** No app-level auth. Foreground Git subprocesses use the user's existing authentication configuration. The background libgit2 worker supports the documented SSH policies and unauthenticated HTTP(S); HTTP(S) authentication challenges return a capability result for manual Fetch.
-**Persistence:** `trunk-prefs.json` via `src/lib/preferences.ts` and the `prefs_get` and `prefs_set` commands. Covers: recent repos, open tabs, zoom level, pane sizes, column visibility/widths, diff preferences, fetch interval.
+**Persistence:** `trunk-prefs.json` via `src/lib/settings/preferences.ts` and the `prefs_get` and `prefs_set` commands. Covers: recent repos, open tabs, zoom level, pane sizes, column visibility/widths, diff preferences, fetch interval.
 
 ---
 

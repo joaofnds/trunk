@@ -33,7 +33,7 @@ import {
 	LANE_WIDTH,
 	TABLE_INSET_X,
 } from "../lib/graph-constants.js";
-import { trackScrollActivity } from "../lib/scrollbar-activity.js";
+import { trackScrollActivity } from "../lib/scroll/scrollbar-activity.js";
 
 // 50 narrow glyphs measure 300px in the stubbed font and 20 measure 120.
 const LONG = "a".repeat(50);

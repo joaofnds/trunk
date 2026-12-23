@@ -1,8 +1,8 @@
 import { Fzf, type FzfResultItem } from "fzf";
 import type { EntryThere, FolderThere } from "../command-replies.js";
+import { displayPositions } from "../files/path-filter.js";
 import { leftOut } from "../machines/mac-standing.js";
 import { folderName } from "../path.js";
-import { displayPositions } from "../path-filter.js";
 import { plural } from "../plural.js";
 import type { PickerItem } from "./recent-picker-items.js";
 

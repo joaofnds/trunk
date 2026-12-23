@@ -1,5 +1,5 @@
 import type { Anchor } from "../command-replies.js";
-import { savedOption } from "../preferences.js";
+import { savedOption } from "../settings/preferences.js";
 import type {
 	ReviewComposerTarget,
 	ReviewUpdateComposer,

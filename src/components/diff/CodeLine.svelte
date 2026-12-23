@@ -29,7 +29,7 @@ import type { LineGrip } from "../../lib/diff/line-grip.js";
 import type { LineMark } from "../../lib/diff/line-mark.js";
 import type { LineMarker } from "../../lib/diff/line-marker.js";
 import type { HunkPlace } from "../../lib/diff/line-selection.svelte.js";
-import type { LineSide } from "../../lib/shown-file.js";
+import type { LineSide } from "../../lib/files/shown-file.js";
 import GutterGrip from "../../lib/ui/GutterGrip.svelte";
 import { diffLineText } from "./DiffLineText.svelte";
 import ThreadMarker from "./ThreadMarker.svelte";

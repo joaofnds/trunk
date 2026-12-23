@@ -13,7 +13,7 @@ import {
 } from "../__tests__/helpers/review-panel-host.js";
 import { aSessionCommit } from "../__tests__/helpers/session-commit-fixture.js";
 import { aLineThread } from "../__tests__/helpers/thread-fixture.js";
-import { FILE_LABEL_STYLE } from "../lib/file-label-style.svelte.js";
+import { FILE_LABEL_STYLE } from "../lib/files/file-label-style.svelte.js";
 
 let host: ReviewPanelHost;
 

@@ -1,10 +1,10 @@
 import { onMount } from "svelte";
-import { LoadedPreference } from "../loaded-preference.svelte.js";
+import { LoadedPreference } from "../settings/loaded-preference.svelte.js";
 import {
 	type Preference,
 	readPreference,
 	savePreference,
-} from "../preferences.js";
+} from "../settings/preferences.js";
 import { showToast } from "../toast.svelte.js";
 import type { ThreadFilter } from "../types.js";
 import { ALL_THREADS } from "./review-filter.js";

@@ -13,7 +13,7 @@ import {
 } from "../__tests__/helpers/shown-diff.js";
 import { textsOf } from "../__tests__/helpers/texts-of.js";
 import type { FileDiff } from "../lib/command-replies.js";
-import { FILE_LABEL_STYLE } from "../lib/file-label-style.svelte.js";
+import { FILE_LABEL_STYLE } from "../lib/files/file-label-style.svelte.js";
 
 let host: RepositoryReadHost;
 

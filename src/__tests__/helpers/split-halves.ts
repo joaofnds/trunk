@@ -1,5 +1,5 @@
 import { screen } from "@testing-library/svelte";
-import type { LineSide } from "../../lib/shown-file.js";
+import type { LineSide } from "../../lib/files/shown-file.js";
 
 /** The two halves of the row showing an unchanged line, by the side each
  *  shows. */

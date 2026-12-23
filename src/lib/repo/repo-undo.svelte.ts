@@ -1,11 +1,11 @@
 import { untrack } from "svelte";
 import { SvelteSet } from "svelte/reactivity";
-import { deletedReport } from "../branch-delete.js";
 import { CoalescedTask } from "../coalesced-task.js";
 import type { DeletedBranch } from "../command-replies.js";
 import { forDisplay, MAX_PATH_CHARS } from "../display-text.js";
 import { reportErrorToast } from "../error-report.js";
 import { isTrunkError, safeInvoke, type TrunkError } from "../invoke.js";
+import { deletedReport } from "../refs/branch-delete.js";
 import type { Scheduler } from "../scheduler.js";
 import { clearErrorToasts, showToast } from "../toast.svelte.js";
 import { subscribeToRepoChanges } from "./repo-change-subscription.js";

@@ -95,7 +95,7 @@ The list's own viewport is the sideways scroller. VirtualList takes the table's 
 `minContentWidth`, lays its content out at least that wide and lets its viewport scroll
 on `x`, so momentum and the horizontal wheel come from the engine, and the graph overlay,
 drawn inside that content, moves with the rows with no offset of its own. The column
-header mirrors the viewport's `scrollLeft` through `src/lib/scroll-sync.ts`. Its cells
+header mirrors the viewport's `scrollLeft` through `src/lib/scroll/scroll-sync.ts`. Its cells
 sit in a scroller inside the header's padding, as the rows sit inside the list's, so the
 two have one client width and one scroll range. The first build of this (bc13040a,
 reverted with the rest at 409d34b3) offset every row, the header and the overlay by one

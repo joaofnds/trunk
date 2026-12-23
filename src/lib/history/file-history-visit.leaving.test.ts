@@ -16,7 +16,7 @@ import {
 	TIP,
 	visitFrom,
 } from "../../__tests__/helpers/retry-histories.js";
-import type { ShownFile } from "../shown-file.js";
+import type { ShownFile } from "../files/shown-file.js";
 import {
 	FileHistoryVisit,
 	type KeptHistory,

@@ -3,7 +3,7 @@ import FoldVertical from "@lucide/svelte/icons/fold-vertical";
 import UnfoldVertical from "@lucide/svelte/icons/unfold-vertical";
 import { DiffPreferences } from "../lib/diff/diff-preferences.svelte.js";
 import { reportErrorToast } from "../lib/error-report.js";
-import { showFilePathMenu } from "../lib/file-menu.js";
+import { showFilePathMenu } from "../lib/files/file-menu.js";
 import { onMac } from "../lib/keyboard.js";
 import { MergeBase } from "../lib/merge/merge-base.svelte.js";
 import { MergeFile } from "../lib/merge/merge-file.svelte.js";

@@ -15,7 +15,7 @@ import type { BlockSource } from "../../lib/markdown.js";
 import type { DiffComposer } from "../../lib/review/composer-place.js";
 import { FLASH_DURATION } from "../../lib/row-flash.svelte.js";
 import { getScheduler } from "../../lib/scheduler.js";
-import { createHorizontalScrollSync } from "../../lib/scroll-sync.js";
+import { createHorizontalScrollSync } from "../../lib/scroll/scroll-sync.js";
 import type { ContentMode } from "../../lib/types.js";
 import RenderedBlock from "./RenderedBlock.svelte";
 import RenderedSeparator from "./RenderedSeparator.svelte";

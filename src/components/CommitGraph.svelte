@@ -18,13 +18,13 @@ import {
 } from "../lib/graph-scroller.svelte.js";
 import { GraphSearch } from "../lib/graph-search.svelte.js";
 import { focusInEditable, keyChord } from "../lib/keyboard.js";
-import type { RefPointer } from "../lib/ref-menu.js";
-import type { RemoteState } from "../lib/remote-state.svelte.js";
+import type { RefPointer } from "../lib/refs/ref-menu.js";
+import type { RemoteState } from "../lib/remote/remote-state.svelte.js";
 import type { SelectModifiers } from "../lib/repo/compare-select.js";
 import type { TallyMap } from "../lib/review/comment-tallies.js";
 import type { ReviewComments } from "../lib/review/review-comments.svelte.js";
 import { getScheduler } from "../lib/scheduler.js";
-import { createHorizontalScrollSync } from "../lib/scroll-sync.js";
+import { createHorizontalScrollSync } from "../lib/scroll/scroll-sync.js";
 import { measureTextWidth } from "../lib/text-measure.js";
 import type { WipStats } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";

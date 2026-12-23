@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import type { Detection, IgnoreLists } from "../command-arguments.js";
-import { pathKey } from "../file-status.js";
+import { pathKey } from "../files/file-status.js";
+import type { ShownLines } from "../files/shown-file.js";
 import type { TrunkError } from "../invoke.js";
-import type { ShownLines } from "../shown-file.js";
 import {
 	type BlameOptions,
 	type Credits,

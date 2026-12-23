@@ -4,11 +4,11 @@ import {
 	copyEntry,
 	fileMenuPosition,
 	pathMenuEntriesOf,
-} from "../file-menu.js";
-import { displayPath, fileKey } from "../file-status.js";
+} from "../files/file-menu.js";
+import { displayPath, fileKey } from "../files/file-status.js";
+import { type ShownFile, shownFileOf } from "../files/shown-file.js";
 import { type MenuGroup, popupMenu } from "../native-menu.js";
 import type { StagingSection, StagingSide } from "../repo/working-tree-file.js";
-import { type ShownFile, shownFileOf } from "../shown-file.js";
 import type { StagingActions } from "./staging-actions.svelte.js";
 import type { StagingLists } from "./staging-lists.svelte.js";
 

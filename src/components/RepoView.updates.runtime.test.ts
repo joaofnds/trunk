@@ -11,7 +11,7 @@ import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js
 import RepoView from "../__tests__/helpers/update-repo-view-harness.svelte";
 import type { Anchor, Draft, FileDiff } from "../lib/command-replies.js";
 import type { CommandName } from "../lib/invoke.js";
-import { createRemoteState } from "../lib/remote-state.svelte.js";
+import { createRemoteState } from "../lib/remote/remote-state.svelte.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import {
 	setUpdateFrozen,

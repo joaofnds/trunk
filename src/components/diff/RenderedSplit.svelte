@@ -2,7 +2,7 @@
 import type { SplitRow } from "../../lib/diff/rendered-blocks.js";
 import type { RenderedChanges } from "../../lib/diff/rendered-changes.svelte.js";
 import type { BlockSource } from "../../lib/markdown.js";
-import type { createHorizontalScrollSync } from "../../lib/scroll-sync.js";
+import type { createHorizontalScrollSync } from "../../lib/scroll/scroll-sync.js";
 import RenderedBlock from "./RenderedBlock.svelte";
 
 interface Props {

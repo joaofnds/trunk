@@ -19,9 +19,9 @@ import {
 } from "./column-widths.js";
 import type { GraphCommit } from "./command-replies.js";
 import { LANE_WIDTH } from "./graph-constants.js";
-import { pageFonts } from "./page-fonts.svelte.js";
 import { followDrag } from "./pointer-drag.js";
 import { loadUserWidths, saveUserWidths } from "./saved-column-widths.js";
+import { pageFonts } from "./settings/page-fonts.svelte.js";
 import { measureTextWidth } from "./text-measure.js";
 import { showToast } from "./toast.svelte.js";
 

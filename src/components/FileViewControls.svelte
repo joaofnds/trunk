@@ -3,7 +3,7 @@ import ChevronsDownUp from "@lucide/svelte/icons/chevrons-down-up";
 import ChevronsUpDown from "@lucide/svelte/icons/chevrons-up-down";
 import FolderTree from "@lucide/svelte/icons/folder-tree";
 import List from "@lucide/svelte/icons/list";
-import type { DirectoryExpansion } from "../lib/file-tree-expansion.svelte.js";
+import type { DirectoryExpansion } from "../lib/files/file-tree-expansion.svelte.js";
 import Button from "../lib/ui/Button.svelte";
 
 let {

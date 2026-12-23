@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { hunkOf } from "../../__tests__/helpers/hunk-of.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { pathKey } from "../file-status.js";
+import { pathKey } from "../files/file-status.js";
 import { changeEvent, GitFileHistories } from "./file-history.js";
 
 const TIP = "c0ffee0000000000000000000000000000000000";

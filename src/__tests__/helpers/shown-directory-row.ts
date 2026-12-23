@@ -1,7 +1,7 @@
 import { render } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import DirectoryRow from "../../components/DirectoryRow.svelte";
-import type { DirectoryNode } from "../../lib/build-tree.js";
+import type { DirectoryNode } from "../../lib/files/build-tree.js";
 import { makeFile } from "./factories.js";
 
 /** A directory holding `count` files. */

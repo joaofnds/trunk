@@ -12,7 +12,7 @@ import {
 } from "../../lib/diff/hunk-layout.js";
 import { hunkLineGrip } from "../../lib/diff/line-grip.js";
 import { lineMark } from "../../lib/diff/line-mark.js";
-import type { LineSide } from "../../lib/shown-file.js";
+import type { LineSide } from "../../lib/files/shown-file.js";
 import type { ContentMode } from "../../lib/types.js";
 import BlameCell from "./BlameCell.svelte";
 import CodeLine from "./CodeLine.svelte";

@@ -1,5 +1,9 @@
-import { preference, savedBoolean, savedRecord } from "./preferences.js";
-import { SharedPreference } from "./shared-preference.js";
+import {
+	preference,
+	savedBoolean,
+	savedRecord,
+} from "./settings/preferences.js";
+import { SharedPreference } from "./settings/shared-preference.js";
 
 /** The graph's columns, each shown or hidden. */
 export interface ColumnVisibility {

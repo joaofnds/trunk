@@ -1,5 +1,5 @@
 import type { FileDiff } from "../command-replies.js";
-import { fileKey } from "../file-status.js";
+import { fileKey } from "../files/file-status.js";
 import { CommitFiles, type FilesRead } from "../repo/commit-files.svelte.js";
 import type { FileHistories } from "./file-history.js";
 

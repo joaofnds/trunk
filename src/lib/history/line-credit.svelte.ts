@@ -1,13 +1,13 @@
 import type { DiffLine, FileDiff } from "../command-replies.js";
 import type { DiffSides } from "../diff/diff-sides.js";
-import { exactLabel } from "../relative-time.js";
 import {
 	creditedLine,
 	type LineSide,
 	type ShownLines,
 	shownSpans,
 	versionKey,
-} from "../shown-file.js";
+} from "../files/shown-file.js";
+import { exactLabel } from "../relative-time.js";
 import {
 	type LastChange,
 	type LineAuthor,

@@ -1,13 +1,13 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import { buildTree } from "../../lib/build-tree.js";
 import type { FileStatus, ReviewSnapshots } from "../../lib/command-replies.js";
+import { buildTree } from "../../lib/files/build-tree.js";
 import {
 	type DirectoryExpansion,
 	describeExpansion,
 	type FileTreeExpansion,
-} from "../../lib/file-tree-expansion.svelte.js";
-import { collectDirPaths } from "../../lib/flatten-tree.js";
+} from "../../lib/files/file-tree-expansion.svelte.js";
+import { collectDirPaths } from "../../lib/files/flatten-tree.js";
 import { plural } from "../../lib/plural.js";
 import type {
 	StagingFile,

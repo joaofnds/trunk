@@ -5,7 +5,7 @@ import {
 } from "../../__tests__/helpers/fake-file-versions.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import type { DiffRequestOptions } from "../command-arguments.js";
-import { pathKey } from "../file-status.js";
+import { pathKey } from "../files/file-status.js";
 import { GitFileVersions, VersionRead } from "./file-version.svelte.js";
 
 const RETRY = {

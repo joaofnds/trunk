@@ -1,15 +1,15 @@
 import { onMount } from "svelte";
 import { MESSAGE_FLOOR } from "../column-widths.js";
 import { COLUMN_PADDING_X } from "../graph-constants.js";
-import { LoadedPreference } from "../loaded-preference.svelte.js";
 import { popupMenu } from "../native-menu.js";
 import { followDrag } from "../pointer-drag.js";
+import { LoadedPreference } from "../settings/loaded-preference.svelte.js";
 import {
 	preference,
 	savedBoolean,
 	savedNumber,
 	savedRecord,
-} from "../preferences.js";
+} from "../settings/preferences.js";
 import { measureTextWidth, type TextFont } from "../text-measure.js";
 import { showToast } from "../toast.svelte.js";
 

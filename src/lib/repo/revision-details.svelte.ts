@@ -1,5 +1,5 @@
 import type { CommitDetail, DiffStat, FileDiff } from "../command-replies.js";
-import { gitPathArgument } from "../file-status.js";
+import { gitPathArgument } from "../files/file-status.js";
 import { safeInvoke } from "../invoke.js";
 import type { ComparePair } from "./compare-select.js";
 import type { RevisionFileRequest } from "./revision-diff.svelte.js";

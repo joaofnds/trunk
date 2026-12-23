@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import FileFinder from "../../components/FileFinder.svelte";
 import type { FileLabelStyle, TrackedFile } from "../../lib/command-replies.js";
-import { FILE_LABEL_STYLE } from "../../lib/file-label-style.svelte.js";
+import { FILE_LABEL_STYLE } from "../../lib/files/file-label-style.svelte.js";
 
 const THREE_FILES: TrackedFile[] = [
 	{ path: "src/alpha.ts", changed: false },

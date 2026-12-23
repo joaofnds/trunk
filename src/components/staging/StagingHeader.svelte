@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { DirectoryExpansion } from "../../lib/file-tree-expansion.svelte.js";
+import type { DirectoryExpansion } from "../../lib/files/file-tree-expansion.svelte.js";
 import { plural } from "../../lib/plural.js";
 import type { StagingLists } from "../../lib/staging/staging-lists.svelte.js";
 import BranchChip from "../BranchChip.svelte";

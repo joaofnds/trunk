@@ -7,11 +7,11 @@ import type {
 	OriginRefusal,
 	UncommittedChangeKind,
 } from "../command-replies.js";
-import { displayPath, gitPathArgument, pathKey } from "../file-status.js";
+import { displayPath, gitPathArgument, pathKey } from "../files/file-status.js";
+import type { ShownLines } from "../files/shown-file.js";
 import { isTrunkError, safeInvoke } from "../invoke.js";
 import { exactLabel, relativeLabel } from "../relative-time.js";
 import { shortOid } from "../short-oid.js";
-import type { ShownLines } from "../shown-file.js";
 import type { FileAtCommit } from "./file-history.js";
 
 /** The commit that last changed one line, who wrote it and when, and where the

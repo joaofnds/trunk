@@ -5,7 +5,7 @@ import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../__tests__/helpers/shown-toasts.js";
 import { Sidebar } from "../__tests__/helpers/sidebar.js";
-import { CHECKOUT_CONFLICT_MESSAGE } from "../lib/checkout.js";
+import { CHECKOUT_CONFLICT_MESSAGE } from "../lib/refs/checkout.js";
 
 const CONFLICT = {
 	code: "dirty_workdir",

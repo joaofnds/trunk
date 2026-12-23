@@ -9,13 +9,13 @@ re-derive wrongly.
 | File | Holds |
 |---|---|
 | `src/app.css` | `::-webkit-scrollbar { display: none }`, applied to everything, and the `.scrollbar-overlay-thumb` class the tracker paints. |
-| `src/lib/scrollbar-activity.ts` | The tracker. One capture-phase `scroll` listener covers every scroller in the app and decides which thumbs a pane shows. A second catches the pans components announce with `announcePan`. |
-| `src/lib/pane-thumbs.ts` | The thumbs one pane shows and the linger they share. |
-| `src/lib/scrollbar-thumb.ts` | One thumb: its element, its place and its drag. |
-| `src/lib/scroll-axis.ts` | How far a thumb sits along its track and where dragging it leaves the content, and how each axis of a pane is read and moved. |
-| `src/lib/scroll-pan.ts` | `Pan` and `announcePan`, for an offset a component keeps itself. |
+| `src/lib/scroll/scrollbar-activity.ts` | The tracker. One capture-phase `scroll` listener covers every scroller in the app and decides which thumbs a pane shows. A second catches the pans components announce with `announcePan`. |
+| `src/lib/scroll/pane-thumbs.ts` | The thumbs one pane shows and the linger they share. |
+| `src/lib/scroll/scrollbar-thumb.ts` | One thumb: its element, its place and its drag. |
+| `src/lib/scroll/scroll-axis.ts` | How far a thumb sits along its track and where dragging it leaves the content, and how each axis of a pane is read and moved. |
+| `src/lib/scroll/scroll-pan.ts` | `Pan` and `announcePan`, for an offset a component keeps itself. |
 | `src/lib/app-services.ts` | Wires the tracker once, at startup. |
-| `src/lib/scroll-sync.ts` | Mirrors one scroller's `scrollLeft` onto others: the commit list's header follows its rows through it, and the rendered diff's split columns pan as one. |
+| `src/lib/scroll/scroll-sync.ts` | Mirrors one scroller's `scrollLeft` onto others: the commit list's header follows its rows through it, and the rendered diff's split columns pan as one. |
 | `src/components/VirtualList.svelte` | Sizes a virtual list's content, which decides whether a pane has anything to scroll at all. |
 
 ## Why the native scrollbar is hidden

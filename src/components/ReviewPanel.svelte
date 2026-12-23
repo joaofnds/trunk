@@ -6,7 +6,6 @@ import { errorMessage } from "../lib/error-report.js";
 import { filterShortcut } from "../lib/filter-shortcut.js";
 import { failedForNoConnection } from "../lib/machines/machine-connections.svelte.js";
 import { plural } from "../lib/plural.js";
-import { RememberedScroll } from "../lib/remembered-scroll.svelte.js";
 import { CommitNote } from "../lib/repo/commit-note.svelte.js";
 import {
 	deleteThread,
@@ -30,6 +29,7 @@ import {
 import { ShownThreads } from "../lib/review/shown-threads.svelte.js";
 import { ThreadResolutions } from "../lib/review/thread-resolutions.svelte.js";
 import { UnreadReplies } from "../lib/review/unread-replies.svelte.js";
+import { RememberedScroll } from "../lib/scroll/remembered-scroll.svelte.js";
 import { showToast } from "../lib/toast.svelte.js";
 import type { ThreadFilter } from "../lib/types.js";
 import Keycap from "../lib/ui/Keycap.svelte";

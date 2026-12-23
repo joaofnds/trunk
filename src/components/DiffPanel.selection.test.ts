@@ -20,7 +20,7 @@ import {
 	showDiff,
 } from "../__tests__/helpers/shown-diff.js";
 import type { FileDiff } from "../lib/command-replies.js";
-import { createRemoteState } from "../lib/remote-state.svelte.js";
+import { createRemoteState } from "../lib/remote/remote-state.svelte.js";
 import PullDropdown from "./PullDropdown.svelte";
 
 let host: RepositoryReadHost;

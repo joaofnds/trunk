@@ -7,6 +7,7 @@ import {
 	RETRY,
 	visitFrom,
 } from "../__tests__/helpers/retry-histories.js";
+import type { ShownLines } from "../lib/files/shown-file.js";
 import type {
 	HistoryScope,
 	Pressed,
@@ -15,7 +16,6 @@ import type {
 } from "../lib/history/file-history.js";
 import type { FileHistoryVisit } from "../lib/history/file-history-visit.svelte.js";
 import type { PressTarget } from "../lib/history/history-press.svelte.js";
-import type { ShownLines } from "../lib/shown-file.js";
 
 describe("FileHistoryPanel on a press", () => {
 	const histories = new FakeFileHistories();

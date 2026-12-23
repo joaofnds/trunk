@@ -13,8 +13,8 @@ import {
 	recordReveals,
 	restoreReveals,
 } from "../__tests__/helpers/reveal-recorder.js";
+import type { ShownFile } from "../lib/files/shown-file.js";
 import type { FileHistoryVisit } from "../lib/history/file-history-visit.svelte.js";
-import type { ShownFile } from "../lib/shown-file.js";
 
 const NEWEST = aFileChange(TIP, { summary: "Retry with jitter" });
 const RENAME = aFileChange("5eed000000000000000000000000000000000000", {

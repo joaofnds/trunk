@@ -1,5 +1,4 @@
 import { onDestroy } from "svelte";
-import type { OpenMessageEditor } from "./branch-menu.js";
 import { CoalescedTask } from "./coalesced-task.js";
 import type { RebasePreviewTarget } from "./command-arguments.js";
 import type { GraphCommit } from "./command-replies.js";
@@ -10,8 +9,9 @@ import {
 } from "./commit-menu.js";
 import type { FormRequest } from "./form-request.js";
 import { safeInvoke } from "./invoke.js";
-import { checkOutRef, type GraphRef, showRefMenu } from "./ref-menu.js";
-import type { RemoteState } from "./remote-state.svelte.js";
+import type { OpenMessageEditor } from "./refs/branch-menu.js";
+import { checkOutRef, type GraphRef, showRefMenu } from "./refs/ref-menu.js";
+import type { RemoteState } from "./remote/remote-state.svelte.js";
 import type { Scheduler } from "./scheduler.js";
 
 interface GraphMenusView {

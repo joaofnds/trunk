@@ -1,5 +1,5 @@
 import { extendedMatch, Fzf, type FzfResultItem } from "fzf";
-import { displayPositions } from "../path-filter.js";
+import { displayPositions } from "../files/path-filter.js";
 
 /** A recent repository the search matched, with where the search's letters
  *  are in the path it shows. */

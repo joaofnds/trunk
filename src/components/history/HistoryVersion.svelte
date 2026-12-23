@@ -1,6 +1,6 @@
 <script lang="ts">
 import { copySha } from "../../lib/clipboard.js";
-import { displayPath } from "../../lib/file-status.js";
+import { displayPath } from "../../lib/files/file-status.js";
 import type { FileChange } from "../../lib/history/file-history.js";
 import { popupMenu } from "../../lib/native-menu.js";
 import { currentMinute } from "../../lib/now.svelte.js";

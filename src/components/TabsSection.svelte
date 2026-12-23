@@ -1,5 +1,5 @@
 <script lang="ts">
-import { machineGroupingPreference } from "../lib/shared-settings.js";
+import { machineGroupingPreference } from "../lib/settings/shared-settings.js";
 import { showToast } from "../lib/toast.svelte.js";
 import SettingRow from "../lib/ui/SettingRow.svelte";
 import SettingsGroup from "../lib/ui/SettingsGroup.svelte";

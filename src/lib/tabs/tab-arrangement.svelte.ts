@@ -1,5 +1,5 @@
 import { onMount, untrack } from "svelte";
-import { machineGroupingPreference } from "../shared-settings.js";
+import { machineGroupingPreference } from "../settings/shared-settings.js";
 import {
 	type MachineMemory,
 	machinePlacement,

@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { CommitDetail } from "../lib/command-replies.js";
-import { fileKey } from "../lib/file-status.js";
+import { fileKey } from "../lib/files/file-status.js";
 import type { FileHistoryVisit } from "../lib/history/file-history-visit.svelte.js";
 import Button from "../lib/ui/Button.svelte";
 import StatusLine from "../lib/ui/StatusLine.svelte";

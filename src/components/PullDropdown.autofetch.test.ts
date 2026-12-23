@@ -1,9 +1,9 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AutofetchReport } from "../lib/autofetch-status.js";
 import type { FetchReport } from "../lib/command-replies.js";
-import { createRemoteState } from "../lib/remote-state.svelte.js";
+import type { AutofetchReport } from "../lib/remote/autofetch-status.js";
+import { createRemoteState } from "../lib/remote/remote-state.svelte.js";
 import { SHOW_DELAY_MS } from "../lib/tooltip.js";
 import PullDropdown from "./PullDropdown.svelte";
 

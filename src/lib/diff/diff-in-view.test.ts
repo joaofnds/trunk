@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { listedFile } from "../../__tests__/helpers/listed-file.js";
-import { fileKey } from "../file-status.js";
+import { fileKey } from "../files/file-status.js";
 import { resolveDiffTarget } from "./diff-in-view.js";
 
 describe("resolveDiffTarget", () => {

@@ -1,6 +1,6 @@
-import { buildTree, collectFilePaths } from "../build-tree.js";
 import type { FileStatus, WorkingTreeStatus } from "../command-replies.js";
-import { displayPath, fileKey, listsSameFiles } from "../file-status.js";
+import { buildTree, collectFilePaths } from "../files/build-tree.js";
+import { displayPath, fileKey, listsSameFiles } from "../files/file-status.js";
 import type { MergePicksStore } from "../merge/merge-picks.js";
 import type { LiveFileDiff } from "../repo/live-file-diff.svelte.js";
 import type {

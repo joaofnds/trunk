@@ -2,7 +2,7 @@ import {
 	finishBeforeUpdate,
 	readPreference,
 	savePreference,
-} from "../preferences.js";
+} from "../settings/preferences.js";
 import { WorkQueue } from "../work-queue.js";
 
 export interface RecentRepo {

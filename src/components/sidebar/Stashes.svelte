@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { StashEntry } from "../../lib/command-replies.js";
-import type { HiddenRefs } from "../../lib/hidden-refs.svelte.js";
+import type { HiddenRefs } from "../../lib/refs/hidden-refs.svelte.js";
 import { isStashing, saveStash } from "../../lib/staging/stash-actions.js";
 import Button from "../../lib/ui/Button.svelte";
 import TextField from "../../lib/ui/TextField.svelte";

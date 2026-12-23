@@ -3,6 +3,7 @@ import type {
 	DiffStatus,
 	FileDiff,
 } from "../../lib/command-replies.js";
+import type { ShownFile, ShownLines } from "../../lib/files/shown-file.js";
 import type {
 	FileAtCommit,
 	FileChange,
@@ -12,7 +13,6 @@ import type {
 	HistoryScope,
 	Pressed,
 } from "../../lib/history/file-history.js";
-import type { ShownFile, ShownLines } from "../../lib/shown-file.js";
 
 interface Asked {
 	readonly file: HistoryScope;

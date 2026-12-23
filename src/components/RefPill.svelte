@@ -14,9 +14,9 @@ import {
 	PILL_STROKE,
 } from "../lib/graph-constants.js";
 import { laneColor } from "../lib/lanes.js";
-import { REF_ICONS } from "../lib/ref-icons.js";
-import { checksOut, type RefPointer, refOfPill } from "../lib/ref-menu.js";
 import { overflowBadgeWidth } from "../lib/ref-pill-data.js";
+import { REF_ICONS } from "../lib/refs/ref-icons.js";
+import { checksOut, type RefPointer, refOfPill } from "../lib/refs/ref-menu.js";
 import type { OverlayRefPill } from "../lib/types.js";
 import HitArea from "../lib/ui/HitArea.svelte";
 

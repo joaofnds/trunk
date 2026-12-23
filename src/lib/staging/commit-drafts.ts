@@ -4,7 +4,7 @@ import {
 	savedRecord,
 	savePreferenceForUpdate,
 	writePreference,
-} from "../preferences.js";
+} from "../settings/preferences.js";
 import { WorkQueue } from "../work-queue.js";
 
 /** A commit message being written. */

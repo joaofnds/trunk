@@ -1,7 +1,7 @@
 import type { RevSpec } from "./command-arguments.js";
 import type { MarkdownDiff } from "./command-replies.js";
+import type { LineSide } from "./files/shown-file.js";
 import { safeInvoke } from "./invoke.js";
-import type { LineSide } from "./shown-file.js";
 
 // Extension-only markdown detection (grill §5). Case-insensitive; `.mdx` is
 // deliberately excluded — it's JSX-in-markdown, which comrak won't render as

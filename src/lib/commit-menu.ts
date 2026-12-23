@@ -1,4 +1,3 @@
-import { integrationEntries, type OpenMessageEditor } from "./branch-menu.js";
 import { copySha } from "./clipboard.js";
 import type { RebasePreviewTarget, ResetMode } from "./command-arguments.js";
 import type { GraphCommit } from "./command-replies.js";
@@ -13,10 +12,14 @@ import {
 	revertCommit,
 } from "./commit-actions.js";
 import { reportErrorToast } from "./error-report.js";
-import { canFastForward } from "./fast-forward.js";
 import type { FormRequest } from "./form-request.js";
 import { safeInvoke } from "./invoke.js";
 import { type MenuGroup, popupMenu } from "./native-menu.js";
+import {
+	integrationEntries,
+	type OpenMessageEditor,
+} from "./refs/branch-menu.js";
+import { canFastForward } from "./refs/fast-forward.js";
 import { applyStash, dropStash, popStash } from "./staging/stash-actions.js";
 
 /** The base of the range of commits the user is choosing for the review. */

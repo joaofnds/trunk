@@ -1,4 +1,8 @@
-import { preference, savedBoolean, savedNumber } from "../preferences.js";
+import {
+	preference,
+	savedBoolean,
+	savedNumber,
+} from "../settings/preferences.js";
 
 export const DEFAULT_LEFT_PANE_WIDTH = 220;
 export const DEFAULT_RIGHT_PANE_WIDTH = 280;

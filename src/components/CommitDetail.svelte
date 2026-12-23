@@ -14,13 +14,13 @@ import {
 import type { Draft } from "../lib/draft.svelte.js";
 import { findScope } from "../lib/find-scope.js";
 import { onMac } from "../lib/keyboard.js";
-import { RememberedScroll } from "../lib/remembered-scroll.svelte.js";
 import {
 	fileTalliesForOid,
 	type TallyMap,
 } from "../lib/review/comment-tallies.js";
 import type { ReviewComments } from "../lib/review/review-comments.svelte.js";
 import type { ThreadEditorSession } from "../lib/review/review-editors.svelte.js";
+import { RememberedScroll } from "../lib/scroll/remembered-scroll.svelte.js";
 import { shortOid } from "../lib/short-oid.js";
 import type { CommitNav, ReviewFilter } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";

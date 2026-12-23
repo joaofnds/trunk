@@ -1,5 +1,3 @@
-import type { OpenMessageEditor } from "./branch-menu.js";
-import { checkOutDetached, createBranch } from "./checkout.js";
 import { copyText } from "./clipboard.js";
 import type { ResetMode } from "./command-arguments.js";
 import type { GraphCommit } from "./command-replies.js";
@@ -8,6 +6,8 @@ import { forDisplay } from "./display-text.js";
 import { reportErrorToast } from "./error-report.js";
 import type { FormRequest } from "./form-request.js";
 import { isTrunkError, safeInvoke } from "./invoke.js";
+import type { OpenMessageEditor } from "./refs/branch-menu.js";
+import { checkOutDetached, createBranch } from "./refs/checkout.js";
 import { showToast } from "./toast.svelte.js";
 
 type Commit = Pick<GraphCommit, "oid" | "short_oid" | "summary">;

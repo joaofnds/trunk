@@ -5,9 +5,9 @@ import {
 	LANE_WIDTH,
 	TABLE_INSET_X,
 } from "./graph-constants.js";
-import { announcePan, type Pan } from "./scroll-pan.js";
+import { announcePan, type Pan } from "./scroll/scroll-pan.js";
+import { isSideways } from "./scroll/wheel.js";
 import { textOverrun } from "./text-overrun.js";
-import { isSideways } from "./wheel.js";
 
 /** A column whose content pans sideways inside it. */
 interface ColumnPan extends Pan {

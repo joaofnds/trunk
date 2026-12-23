@@ -1,15 +1,16 @@
 <script lang="ts">
 import Trash2 from "@lucide/svelte/icons/trash-2";
 import { untrack } from "svelte";
-import type { OpenMessageEditor } from "../lib/branch-menu.js";
 import type {
 	ReviewSnapshots,
 	WorkingTreeStatus,
 } from "../lib/command-replies.js";
-import { combinedExpansion } from "../lib/file-tree-expansion.svelte.js";
+import { combinedExpansion } from "../lib/files/file-tree-expansion.svelte.js";
+import type { ShownFile } from "../lib/files/shown-file.js";
 import { filterShortcut } from "../lib/filter-shortcut.js";
 import { ConflictedFiles } from "../lib/merge/conflicted-files.js";
 import type { MergePicksStore } from "../lib/merge/merge-picks.js";
+import type { OpenMessageEditor } from "../lib/refs/branch-menu.js";
 import { StoppedOperation } from "../lib/repo/stopped-operation.svelte.js";
 import { WorkingTree } from "../lib/repo/working-tree.svelte.js";
 import type {
@@ -18,7 +19,6 @@ import type {
 	StagingFile,
 } from "../lib/repo/working-tree-file.js";
 import type { TallyMap } from "../lib/review/comment-tallies.js";
-import type { ShownFile } from "../lib/shown-file.js";
 import type { CommitFormSession } from "../lib/staging/commit-form-session.svelte.js";
 import { StagingActions } from "../lib/staging/staging-actions.svelte.js";
 import { StagingLists } from "../lib/staging/staging-lists.svelte.js";

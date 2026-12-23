@@ -6,9 +6,9 @@ import type {
 	FileChange as WireChange,
 	LineChange as WireLineChange,
 } from "../command-replies.js";
-import { displayPath, gitPathArgument, pathKey } from "../file-status.js";
+import { displayPath, gitPathArgument, pathKey } from "../files/file-status.js";
+import type { ShownFile, ShownLines } from "../files/shown-file.js";
 import { safeInvoke } from "../invoke.js";
-import type { ShownFile, ShownLines } from "../shown-file.js";
 
 /** A file as one commit holds it. */
 export interface FileAtCommit {

@@ -2,8 +2,8 @@ import { render, screen } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import FileRow from "../../components/FileRow.svelte";
 import type { FileLabelStyle } from "../../lib/command-replies.js";
-import { FILE_LABEL_STYLE } from "../../lib/file-label-style.svelte.js";
-import type { FilteredFile } from "../../lib/path-filter.js";
+import { FILE_LABEL_STYLE } from "../../lib/files/file-label-style.svelte.js";
+import type { FilteredFile } from "../../lib/files/path-filter.js";
 import { makeFile } from "./factories.js";
 
 /** The row of an unstaged `README.md` in a flat list, and what it asked for. */

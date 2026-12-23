@@ -1,7 +1,7 @@
 import type { DiffRequestOptions } from "../command-arguments.js";
 import type { FileDiff } from "../command-replies.js";
 import { errorMessage } from "../error-report.js";
-import { fileKey } from "../file-status.js";
+import { fileKey } from "../files/file-status.js";
 import { sameData } from "../same-data.js";
 import {
 	type LoadedDiff,

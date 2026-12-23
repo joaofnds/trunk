@@ -1,5 +1,5 @@
 <script lang="ts">
-import { displayPath } from "../lib/file-status.js";
+import { displayPath } from "../lib/files/file-status.js";
 import type { FileHistoryVisit } from "../lib/history/file-history-visit.svelte.js";
 import { historyNames } from "../lib/history/history-naming.js";
 import { isReading } from "../lib/history/history-notice.js";

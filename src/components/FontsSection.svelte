@@ -2,14 +2,14 @@
 import Check from "@lucide/svelte/icons/check";
 import ChevronsUpDown from "@lucide/svelte/icons/chevrons-up-down";
 import type { FontFamily } from "../lib/command-replies.js";
-import { createFontFinder, fontChoice } from "../lib/font-finder.js";
-import { chooseFont } from "../lib/font-settings.js";
-import { listFonts } from "../lib/installed-fonts.js";
+import { createFontFinder, fontChoice } from "../lib/settings/font-finder.js";
+import { chooseFont } from "../lib/settings/font-settings.js";
+import { listFonts } from "../lib/settings/installed-fonts.js";
 import {
 	type FontRole,
 	fontStack,
 	pageFonts,
-} from "../lib/page-fonts.svelte.js";
+} from "../lib/settings/page-fonts.svelte.js";
 import { showToast } from "../lib/toast.svelte.js";
 import Button from "../lib/ui/Button.svelte";
 import SettingRow from "../lib/ui/SettingRow.svelte";

@@ -3,7 +3,7 @@ import type { ComponentProps } from "svelte";
 import type { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import BranchSidebar from "../../components/BranchSidebar.svelte";
 import type { RefsResponse } from "../../lib/command-replies.js";
-import { createRemoteState } from "../../lib/remote-state.svelte.js";
+import { createRemoteState } from "../../lib/remote/remote-state.svelte.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
 

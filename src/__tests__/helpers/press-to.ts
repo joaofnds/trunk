@@ -1,6 +1,6 @@
+import type { ShownFile } from "../../lib/files/shown-file.js";
 import type { HistoryScope } from "../../lib/history/file-history.js";
 import type { PressTarget } from "../../lib/history/history-press.svelte.js";
-import type { ShownFile } from "../../lib/shown-file.js";
 import type { FakeFileHistories } from "./fake-file-histories.js";
 
 /** A press on the side of the commit `scope` starts from, which reaches the

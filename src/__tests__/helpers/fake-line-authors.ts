@@ -1,5 +1,6 @@
 import type { RevSpec } from "../../lib/command-arguments.js";
 import type { OriginRefusal } from "../../lib/command-replies.js";
+import type { ShownLines } from "../../lib/files/shown-file.js";
 import type { FileAtCommit } from "../../lib/history/file-history.js";
 import {
 	type Credits,
@@ -8,7 +9,6 @@ import {
 	type LineAuthor,
 	type LineAuthors,
 } from "../../lib/history/line-author.js";
-import type { ShownLines } from "../../lib/shown-file.js";
 
 /** Changes it was seeded with, by line number alone or by side and line, the
  *  sides it refuses, and every span it was asked about. A line nobody seeded is

@@ -1,5 +1,5 @@
 <script lang="ts">
-import { pageFonts } from "../../lib/page-fonts.svelte.js";
+import { pageFonts } from "../../lib/settings/page-fonts.svelte.js";
 import type { TabLabel } from "../../lib/tabs/strip-labels.js";
 
 interface Props {

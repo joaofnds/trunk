@@ -3,7 +3,7 @@ import {
 	aLineAuthor,
 	FakeLineAuthors,
 } from "../../__tests__/helpers/fake-line-authors.js";
-import type { ShownLines } from "../shown-file.js";
+import type { ShownLines } from "../files/shown-file.js";
 import type { Credits } from "./line-author.js";
 import { RememberedLineAuthors } from "./remembered-line-authors.js";
 

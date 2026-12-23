@@ -9,7 +9,7 @@ import {
 	type ShownLines,
 	shownSpans,
 	versionKey,
-} from "../shown-file.js";
+} from "../files/shown-file.js";
 import { authorColors } from "./author-colors.js";
 import {
 	type Credits,

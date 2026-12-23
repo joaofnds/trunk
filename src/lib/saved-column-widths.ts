@@ -11,7 +11,7 @@ import {
 	finishBeforeUpdate,
 	readPreference,
 	savePreference,
-} from "./preferences.js";
+} from "./settings/preferences.js";
 import { WorkQueue } from "./work-queue.js";
 
 const COPIED_KEY = "column_user_widths_copied";

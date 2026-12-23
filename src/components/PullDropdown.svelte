@@ -1,10 +1,10 @@
 <script lang="ts">
 import ArrowDown from "@lucide/svelte/icons/arrow-down";
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
-import { autofetchSummary } from "../lib/autofetch-status.js";
 import { focusInEditable } from "../lib/keyboard.js";
-import { runRemoteOp } from "../lib/remote-op.js";
-import type { RemoteState } from "../lib/remote-state.svelte.js";
+import { autofetchSummary } from "../lib/remote/autofetch-status.js";
+import { runRemoteOp } from "../lib/remote/remote-op.js";
+import type { RemoteState } from "../lib/remote/remote-state.svelte.js";
 import Button from "../lib/ui/Button.svelte";
 import ButtonGroup from "../lib/ui/ButtonGroup.svelte";
 import ListOption from "../lib/ui/ListOption.svelte";

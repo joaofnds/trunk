@@ -24,7 +24,7 @@ import {
 	LANE_WIDTH,
 	TABLE_INSET_X,
 } from "../lib/graph-constants.js";
-import { trackScrollActivity } from "../lib/scrollbar-activity.js";
+import { trackScrollActivity } from "../lib/scroll/scrollbar-activity.js";
 
 /** The width of a Graph column that shows one lane. */
 const ONE_LANE = LANE_WIDTH + 2 * COLUMN_PADDING_X;
