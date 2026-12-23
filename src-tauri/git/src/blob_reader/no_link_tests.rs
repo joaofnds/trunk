@@ -1,4 +1,6 @@
+use super::without_links::no_link_open_options;
 use super::*;
+use cap_std::fs::Dir;
 use std::fs;
 use std::os::fd::AsRawFd;
 use std::os::unix::fs::PermissionsExt;

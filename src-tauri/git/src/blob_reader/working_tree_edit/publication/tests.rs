@@ -1,10 +1,14 @@
 use super::*;
+#[cfg(not(target_os = "macos"))]
+use cap_fs_ext::DirExt;
+#[cfg(not(target_os = "macos"))]
+use std::ffi::OsStr;
 use xattr::FileExt;
 
 #[test]
 fn an_edit_preserves_extended_attributes_and_file_permissions() {
     use std::os::unix::fs::PermissionsExt;
-    let (root, repo, _) = super::super::test_repo::with_three_revs();
+    let (root, repo, _) = crate::blob_reader::test_repo::with_three_revs();
     let path = root.path().join("doc.md");
     let before = std::fs::File::open(&path).unwrap();
     before.set_xattr("user.trunk-merge", b"kept").unwrap();
@@ -37,7 +41,7 @@ fn an_edit_preserves_extended_attributes_and_file_permissions() {
 #[cfg(not(target_os = "macos"))]
 #[test]
 fn a_failed_byte_rollback_keeps_the_verified_backup_when_the_name_can_be_restored() {
-    let (root, repo, _) = super::super::test_repo::with_three_revs();
+    let (root, repo, _) = crate::blob_reader::test_repo::with_three_revs();
     let edit = WorkingTreeEdit::open(&repo, "doc.md").unwrap();
     edit.directory.create_dir("parked").unwrap();
     let parked = edit.directory.open_dir_nofollow("parked").unwrap();
@@ -47,7 +51,7 @@ fn a_failed_byte_rollback_keeps_the_verified_backup_when_the_name_can_be_restore
     parked.write("before", b"complete original").unwrap();
     parked.write("original", b"partial").unwrap();
 
-    let error = restore_after_failure(
+    let error = unix::restore_after_failure(
         parked,
         &edit.directory,
         OsStr::new("doc.md"),
@@ -70,7 +74,7 @@ fn a_failed_byte_rollback_keeps_the_verified_backup_when_the_name_can_be_restore
 #[cfg(not(target_os = "macos"))]
 #[test]
 fn a_new_destination_wins_and_the_displaced_contents_remain_recoverable() {
-    let (root, repo, _) = super::super::test_repo::with_three_revs();
+    let (root, repo, _) = crate::blob_reader::test_repo::with_three_revs();
     let edit = WorkingTreeEdit::open(&repo, "doc.md").unwrap();
     let original = edit.bytes.clone();
     edit.directory.create_dir("parked").unwrap();

@@ -1,7 +1,9 @@
+use super::recovery::store_name;
 use super::*;
 use crate::blob_reader::test_repo::with_three_revs;
 use std::fs;
 use std::os::unix::fs::{PermissionsExt, symlink};
+use std::path::Path;
 
 #[test]
 fn a_writer_with_the_old_file_open_changes_the_recoverable_original() {
@@ -15,7 +17,7 @@ fn a_writer_with_the_old_file_open_changes_the_recoverable_original() {
     writer.write_all(b"later external edit").unwrap();
 
     assert_eq!(fs::read(path).unwrap(), b"resolved");
-    let recovery = fs::read_dir(repo.path().join(recovery_name()))
+    let recovery = fs::read_dir(repo.path().join(store_name()))
         .unwrap()
         .next()
         .unwrap()
@@ -43,16 +45,14 @@ fn check_replacement_during_rollback(replace_inside_exchange: bool) {
     let edit = WorkingTreeEdit::open(&repo, "doc.md").unwrap();
     let original = edit.bytes.clone();
     let path = root.path().join("doc.md");
-    let git = Dir::open_ambient_dir(repo.path(), cap_std::ambient_authority()).unwrap();
-    let store = recovery_root(&git).unwrap();
-    let (id, entry) = create_entry(&store).unwrap();
-    let backup = repo.path().join(recovery_name()).join(id).join("original");
-    let resolution = new_file(&entry, "original").unwrap().into_std();
+    let recovery = Recovery::create(&repo, &edit.directory).unwrap();
+    let backup = recovery.original.clone();
+    let resolution = new_file(&recovery.entry, ORIGINAL).unwrap().into_std();
     renameat_with(
         &edit.directory,
         "doc.md",
-        &entry,
-        "original",
+        &recovery.entry,
+        ORIGINAL,
         RenameFlags::EXCHANGE,
     )
     .unwrap();
@@ -65,9 +65,8 @@ fn check_replacement_during_rollback(replace_inside_exchange: bool) {
 
     let error = edit
         .undo_exchange(
-            entry,
+            recovery,
             &resolution,
-            &backup,
             WorkingTreeEdit::changed(),
             |entry, dir, name| {
                 if let Some(file) = contender.take() {
@@ -93,7 +92,7 @@ fn a_directory_moved_during_exchange_keeps_its_original_and_the_new_path_is_unto
     let edit = WorkingTreeEdit::open(&repo, "source/code").unwrap();
     let error = edit
         .publish_with_exchange(&repo, b"my resolution", |entry, directory, name| {
-            renameat_with(entry, "original", directory, name, RenameFlags::EXCHANGE)?;
+            renameat_with(entry, ORIGINAL, directory, name, RenameFlags::EXCHANGE)?;
             fs::rename(&dir, root.path().join("archive"))?;
             fs::create_dir(&dir)?;
             fs::write(dir.join("code"), b"different file")
@@ -106,7 +105,7 @@ fn a_directory_moved_during_exchange_keeps_its_original_and_the_new_path_is_unto
         fs::read(root.path().join("archive/code")).unwrap(),
         b"original"
     );
-    let folder = fs::read_dir(repo.path().join(recovery_name()))
+    let folder = fs::read_dir(repo.path().join(store_name()))
         .unwrap()
         .next()
         .unwrap()
@@ -131,7 +130,7 @@ fn a_metadata_change_during_publication_restores_the_original_file_and_its_new_t
     let error = edit
         .publish_with_exchange(&repo, b"resolution", |entry, directory, name| {
             writer.set_xattr(tag, b"new tag")?;
-            renameat_with(entry, "original", directory, name, RenameFlags::EXCHANGE)
+            renameat_with(entry, ORIGINAL, directory, name, RenameFlags::EXCHANGE)
                 .map_err(Into::into)
         })
         .unwrap_err();
@@ -161,7 +160,7 @@ fn each_replacement_keeps_its_own_original_and_an_identical_retry_keeps_no_extra
             .unwrap();
     }
 
-    let store = repo.path().join(recovery_name());
+    let store = repo.path().join(store_name());
     let protected_mode = |p: &Path| fs::metadata(p).unwrap().permissions().mode() & 0o777;
     assert_eq!(protected_mode(&store), 0o700);
     let mut originals: Vec<_> = fs::read_dir(store)
@@ -184,7 +183,7 @@ fn a_linked_or_public_recovery_directory_leaves_the_working_file_untouched() {
     let (root, repo, _) = with_three_revs();
     let original = fs::read(root.path().join("doc.md")).unwrap();
     let destination = tempfile::tempdir().unwrap();
-    let store = repo.path().join(recovery_name());
+    let store = repo.path().join(store_name());
     let attempt = || {
         WorkingTreeEdit::open(&repo, "doc.md")
             .unwrap()
@@ -297,7 +296,7 @@ fn the_resolution_stays_private_while_a_new_restriction_is_being_validated() {
                     .status()?
                     .success()
             );
-            renameat_with(entry, "original", directory, name, RenameFlags::EXCHANGE)?;
+            renameat_with(entry, ORIGINAL, directory, name, RenameFlags::EXCHANGE)?;
             visible_access = Some((
                 fs::metadata(&path)?.permissions().mode() & 0o777,
                 acl_entries()?,
