@@ -4,11 +4,10 @@ import type { CommitSelection } from "./commit-selection.svelte.js";
 import type { Comparison } from "./comparison.svelte.js";
 import type { FileHistoryVisit } from "./file-history-visit.svelte.js";
 import { focusInEditable, keyChord, keyInDialog, onMac } from "./keyboard.js";
-import type { LeftHistory } from "./left-history.svelte.js";
-import type { LeftReview } from "./left-review.svelte.js";
 import type { OpenDiffs } from "./open-diffs.svelte.js";
 import type { RebasePreview } from "./rebase-preview.svelte.js";
 import { isUpdateFrozen } from "./updates-lifecycle.js";
+import type { WayBack } from "./way-back.js";
 
 const MOUSE_BACK = 3;
 const MOUSE_FORWARD = 4;
@@ -22,10 +21,9 @@ interface RepoKeysView {
 	readonly comparison: Comparison;
 	readonly diffs: OpenDiffs;
 	readonly history: FileHistoryVisit;
-	readonly leftHistory: LeftHistory;
-	readonly leftReview: LeftReview;
 	readonly navigation: CommitNavigation;
 	readonly rebase: RebasePreview;
+	readonly wayBack: WayBack;
 	/** Closes the diff on show, and the history read from it. */
 	readonly closeDiff: () => void;
 }
@@ -55,7 +53,6 @@ export class RepoKeys {
 
 	readonly releaseMouse = (event: MouseEvent): void => {
 		if (!this.view.tabActive() || isUpdateFrozen() || keyInDialog()) return;
-		if (this.view.center.showsRebase) return;
 
 		const run = this.#mouseButton(event.button);
 		if (run === null) return;
@@ -66,7 +63,7 @@ export class RepoKeys {
 
 	/** What an Escape closes, the topmost thing over the graph first. */
 	#closedByEscape(): (() => void) | null {
-		const { center, commit, comparison, diffs, history, navigation, rebase } =
+		const { center, commit, comparison, diffs, history, navigation } =
 			this.view;
 		// A file's history, and a version of the file it lays over the code, end
 		// in one step on the code the reader opened the history from.
@@ -76,8 +73,7 @@ export class RepoKeys {
 		if (center.showsReview) return null;
 		// The plan the rebase editor holds is lost when it closes, so Escape only
 		// closes the diff open over it.
-		if (center.showsRebase)
-			return rebase.diff.path === null ? null : () => rebase.diff.close();
+		if (center.showsRebase) return this.#rebaseDiffClosed();
 		if (diffs.open) return this.view.closeDiff;
 		if (comparison.requested !== null)
 			return () => navigation.closeComparison();
@@ -89,11 +85,10 @@ export class RepoKeys {
 	 *  working. */
 	#chordKey(chord: string): (() => void) | null {
 		const { center, history } = this.view;
-		if (center.showsRebase) return null;
 		if (chord === (onMac() ? "Meta+[" : "Alt+ArrowLeft")) return this.#back();
 		if (chord === (onMac() ? "Meta+]" : "Alt+ArrowRight"))
 			return this.#forward();
-		if (!history.shown) return null;
+		if (center.showsRebase || !history.shown) return null;
 		if (chord === "Ctrl+n") return () => void history.older();
 		if (chord === "Ctrl+p") return () => void history.newer();
 
@@ -107,21 +102,21 @@ export class RepoKeys {
 		return null;
 	}
 
-	/** Leaves what lies on top first: a version, then a diff over the review.
-	 *  From the graph it returns to the history or the review the reader left. */
+	/** The rebase editor lies over every place, and going back from it would lose
+	 *  its plan, so there Back only closes the diff open over the plan. */
 	#back(): (() => void) | null {
-		const { history, leftHistory, leftReview } = this.view;
-		if (leftReview.covered && history.version === null)
-			return () => leftReview.goBack();
-		if (leftHistory.canGoBack) return () => leftHistory.goBack();
-
-		return leftReview.canGoBack ? () => leftReview.goBack() : null;
+		return this.view.center.showsRebase
+			? this.#rebaseDiffClosed()
+			: this.view.wayBack.back();
 	}
 
 	#forward(): (() => void) | null {
-		const { center, leftReview } = this.view;
-		if (center.showsVersion || !leftReview.canGoForward) return null;
+		return this.view.center.showsRebase ? null : this.view.wayBack.forward();
+	}
 
-		return () => leftReview.goForward();
+	#rebaseDiffClosed(): (() => void) | null {
+		const { diff } = this.view.rebase;
+
+		return diff.path === null ? null : () => diff.close();
 	}
 }

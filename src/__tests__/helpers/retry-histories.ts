@@ -72,7 +72,6 @@ export const LINES_CUT = aFileChange(MIDDLE.commit, {
 });
 export const LINES_JOINED = aFileChange(OLDEST.commit, { lines: [] });
 
-export const NOTHING_TO_REOPEN = () => Promise.resolve();
 export const COMMIT_DIFF = "retry.ts in c0ffee0";
 export const SHOWN_AT_TIP: ShownFile = {
 	side: { type: "commit", oid: TIP },

@@ -34,6 +34,8 @@ interface CommitNavigationView {
 	readonly onselect: () => void;
 	/** Brings a comparison's pane into view. */
 	readonly oncompare: () => void;
+	/** Told that a link or a list is about to lead to another commit. */
+	readonly onjump: () => void;
 }
 
 const FULL_OID = /^[0-9a-f]{40}$/i;
@@ -119,6 +121,13 @@ export class CommitNavigation {
 		await graph()?.scrollToOid(oid, isCurrent);
 	}
 
+	/** Goes to the commit a link names, which the reader can go back from. */
+	async jumpTo(oid: string) {
+		if (oid !== this.view.commit.requestedOid) this.view.onjump();
+
+		await this.goTo(oid);
+	}
+
 	/** Goes to the commit a ref or a full oid, as a stash gives, names. */
 	async goToRef(name: string) {
 		const path = this.view.repository();
@@ -133,7 +142,7 @@ export class CommitNavigation {
 				);
 		if (oid === null || !isCurrent()) return;
 
-		await this.goTo(oid);
+		await this.jumpTo(oid);
 	}
 
 	/** A click on a row: alone it selects the commit and ends any comparison, and
@@ -203,6 +212,15 @@ export class CommitNavigation {
 		return this.view.comparison.diff.open(path, this.view.options());
 	}
 
+	/** Shows `selection`, then the file `path` of its comparison. */
+	async showComparedFile(selection: SelectionState, path: string) {
+		const shown = this.show(selection);
+		const isCurrent = this.intent();
+
+		await shown;
+		if (isCurrent()) await this.openComparedFile(path);
+	}
+
 	async openFile(path: string) {
 		this.cancelPress();
 		await this.view.commit.openFile(path);
@@ -211,17 +229,14 @@ export class CommitNavigation {
 	/** Opens the file `path` names in the commit on show, on either side of a
 	 *  rename, and closes the diff when the commit has none. */
 	async openFileAt(path: string) {
-		const { commit, graph } = this.view;
+		const { commit } = this.view;
 		const file = atEitherPath(commit.details.files, path);
 		if (!file || commit.oid === null) {
 			commit.closeFile();
 			return;
 		}
 
-		await Promise.all([
-			commit.openFile(fileKey(file)),
-			graph()?.scrollToOid(commit.oid, this.intent()),
-		]);
+		await commit.openFile(fileKey(file));
 	}
 
 	#compare(pair: ComparePair | null) {

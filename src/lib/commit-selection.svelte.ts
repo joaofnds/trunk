@@ -62,6 +62,8 @@ interface CommitSelectionView<DetailPanel> {
 export class CommitSelection<DetailPanel> {
 	readonly details = new RevisionDetails();
 	readonly diff: RevisionDiff<string>;
+	/** How far down the details of each commit were left. */
+	readonly scrollTops = new Map<string, number>();
 	#oid = $state<string | null>(null);
 	#requestedOid = $state<string | null>(null);
 	// What draws the details. A press reads it along with them, so the pane has

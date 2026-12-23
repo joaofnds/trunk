@@ -15,7 +15,7 @@ import { DiffCommenting } from "../lib/diff-commenting.svelte.js";
 import { onDiffKeys } from "../lib/diff-keys.js";
 import type { DiffNav } from "../lib/diff-nav.js";
 import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
-import type { ReadingLine } from "../lib/diff-row-lookup.js";
+import type { ReadingAnchor } from "../lib/diff-reading-place.svelte.js";
 import { DiffSelectionActions } from "../lib/diff-selection-actions.svelte.js";
 import { DiffStaging } from "../lib/diff-staging.svelte.js";
 import { showDiffViewMenu, type ViewToggle } from "../lib/diff-view-menu.js";
@@ -64,8 +64,8 @@ interface Props {
 	/** What a comparison starts from, undefined outside one. */
 	compareBaseOid?: string | null;
 	selectedPath?: string | null;
-	/** The line another file or commit opens at, in place of its top. */
-	openAt?: ReadingLine | null;
+	/** Where another file or commit opens, in place of its top. */
+	openAt?: ReadingAnchor | null;
 	onclose: () => void;
 	/** Names the view the diff covers, where closing it returns to. */
 	backLabel?: string | null;
@@ -341,10 +341,14 @@ export function openFind() {
 	find?.openFind();
 }
 
-/** The line at the top of the source view, where a panel that shows the same
- *  diff again opens. */
-export function readingLine(): ReadingLine | null {
-	return nav?.readingLine() ?? null;
+/** Where the reader is, for a panel that shows the same diff again to open
+ *  there. */
+export function readingPlace(): ReadingAnchor {
+	return {
+		line: nav?.readingLine() ?? null,
+		thread: nav?.readingThread(),
+		renderedTop: renderedView?.scrollTop() ?? null,
+	};
 }
 
 /** Scrolls to a thread and opens it, since the reader asked to read it. */

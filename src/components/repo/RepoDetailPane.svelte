@@ -115,6 +115,7 @@ function advanceFrom(path: string, kind: StagingFile["kind"]) {
 				history={workspace.history}
 				{panels}
 				{detailContext}
+				onjump={workspace.followCommit}
 			/>
 		</div>
 	{/if}

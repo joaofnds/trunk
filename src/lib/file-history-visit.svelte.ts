@@ -43,14 +43,13 @@ interface ListedBefore {
 
 /** What the history showed when the reader left it to look at a commit
  *  elsewhere, for the reader to come back to as they left it. */
-interface KeptHistory {
+export interface KeptHistory {
 	/** The history listed, or null where the press listed none. */
 	readonly listed: ListedHistory | null;
 	readonly version: FileVersion | null;
 	readonly listedBefore: ListedBefore | null;
 	readonly press: Press | null;
 	readonly diff: PressedDiff | null;
-	readonly reopen: () => Promise<void>;
 }
 
 /**
@@ -65,7 +64,6 @@ export class FileHistoryVisit {
 	readonly #press: HistoryPress;
 	readonly #reading: VersionOnShow;
 	#diff = $state.raw<PressedDiff | null>(null);
-	#kept = $state.raw<KeptHistory | null>(null);
 	/** What Back to diff lists again. */
 	#listedBefore: ListedBefore | null = null;
 	/** Counts the asks for the version before a change, so the answer to one
@@ -354,46 +352,24 @@ export class FileHistoryVisit {
 		this.#diff = null;
 	}
 
-	/** Closes the history and keeps what it showed, for `returnToHistory` to
-	 *  bring back over what `reopen` opens again: the diff it lay over, which the
-	 *  reader closes on the way out. */
-	leave(reopen: () => Promise<void>): void {
-		if (!this.shown) return;
+	/** What the history shows, for `resume` to show again, or null while it is
+	 *  closed. */
+	get kept(): KeptHistory | null {
+		if (!this.shown && this.version === null) return null;
 
-		const kept: KeptHistory = {
+		return {
 			listed: this.#listing.listed,
 			version: this.version,
 			listedBefore: this.#listedBefore,
 			press: this.pressed,
 			diff: this.#diff,
-			reopen,
 		};
-		this.close();
-		this.#kept = kept;
 	}
 
-	/** Whether the reader left a history that `returnToHistory` shows again. */
-	get canReturn(): boolean {
-		return this.#kept !== null;
-	}
-
-	/** Drops the history the reader left, once they came to the graph from
-	 *  somewhere else since. */
-	forgetLeft(): void {
-		this.#kept = null;
-	}
-
-	/** Opens again what the history lay over, then shows what the history
-	 *  showed when the reader left it, with the pages they had read, reading the
-	 *  history again only where it had not been read, and pressing again where
-	 *  the reader left a press under way. */
-	async returnToHistory(): Promise<void> {
-		const kept = this.#kept;
-		if (kept === null) return;
-
-		this.#kept = null;
-		await kept.reopen();
-
+	/** Shows what the history showed when `kept` was read from it, with the pages
+	 *  the reader had read, reading the history again only where it had not been
+	 *  read, and pressing again where the reader left a press under way. */
+	async resume(kept: KeptHistory): Promise<void> {
 		const files =
 			kept.version === null ? undefined : this.#reading.show(kept.version);
 		this.#listedBefore = kept.listedBefore;
@@ -443,7 +419,6 @@ export class FileHistoryVisit {
 		change: string | null,
 	): Promise<Press | null> {
 		this.#listing.clear();
-		this.#kept = null;
 		this.#diff = null;
 		const answered = await this.#press.make(target);
 		if (answered === null) return null;

@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
-import type { ReadingLine } from "../lib/diff-row-lookup.js";
+import type { ReadingAnchor } from "../lib/diff-reading-place.svelte.js";
 import type { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
 import { displayPath } from "../lib/file-status.js";
 import type { VersionRead } from "../lib/file-version.svelte.js";
@@ -17,7 +17,7 @@ interface Props {
 	oncontentmodechange: (mode: ContentMode) => void;
 	/** Where the reader was in the version when they left it, for it to open
 	 *  there again rather than at the line the version was opened for. */
-	resumeAt: ReadingLine | null;
+	resumeAt: ReadingAnchor | null;
 	reviewFilter: ReviewFilter;
 	keysActive: boolean;
 }
@@ -36,13 +36,13 @@ let {
 
 let panel = $state<DiffPanel | null>(null);
 const files = $derived(read.content ? [...read.content.files] : []);
-const openAt = $derived.by((): ReadingLine | null => {
+const openAt = $derived.by((): ReadingAnchor | null => {
 	const version = visit.version;
 	if (resumeAt !== null || version === null) return resumeAt;
 	if (version.line === null) return null;
 
 	const path = displayPath(version.path);
-	return { path, oldLine: null, newLine: version.line };
+	return { line: { path, oldLine: null, newLine: version.line } };
 });
 
 $effect(() => {
@@ -57,8 +57,8 @@ export function openFind() {
 	panel?.openFind();
 }
 
-export function readingLine(): ReadingLine | null {
-	return panel?.readingLine() ?? null;
+export function readingPlace(): ReadingAnchor | null {
+	return panel?.readingPlace() ?? null;
 }
 </script>
 

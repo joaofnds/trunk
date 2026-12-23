@@ -88,7 +88,7 @@ const { review, signals, history } = $derived(workspace);
 		<FileHistoryPanel
 			visit={history}
 			uncommittedLabel={workspace.diffs.uncommittedLabel}
-			onshowcommit={workspace.showVersionInGraph}
+			onshowcommit={workspace.showInGraph}
 		/>
 	</div>
 {/if}

@@ -19,6 +19,14 @@ export interface GraphList {
 	reveal(index: number): void;
 }
 
+/** How far down the list is, by the row at its top, which other rows can come to
+ *  stand above. */
+export interface GraphPlace {
+	readonly oid: string;
+	readonly index: number;
+	readonly top: number;
+}
+
 interface GraphScrollerView {
 	readonly pages: GraphPages;
 	/** The rows the list shows, the uncommitted changes included. */
@@ -98,25 +106,45 @@ export class GraphScroller {
 		else this.view.list()?.reveal(index);
 	}
 
+	/** Where the list is scrolled, or null while it has no rows. */
+	place(): GraphPlace | null {
+		const viewport = this.view.viewport();
+		if (!viewport) return null;
+
+		const top = viewport.scrollTop;
+		const index = Math.floor(top / this.rowHeight);
+		const oid = this.view.rows()[index]?.oid;
+
+		return oid === undefined ? null : { oid, index, top };
+	}
+
+	/** Scrolls at once to where `place` was read, wherever its row is now. */
+	showPlace({ oid, index, top }: GraphPlace): void {
+		this.claim();
+		const found = this.#indexOf(oid);
+		const moved = found < 0 ? 0 : found - index;
+
+		this.view.viewport()?.scrollTo({ top: top + moved * this.rowHeight });
+	}
+
 	/** Remembers the row at the top of the list. What it returns scrolls back to
 	 *  that row when the rows changed under it, unless the user moved meanwhile. */
 	holdPlace(): (isCurrent: () => boolean) => Promise<void> {
 		const viewport = this.view.viewport();
-		const top = viewport?.scrollTop ?? 0;
-		const index = Math.floor(top / this.rowHeight);
-		const held = this.view.rows()[index]?.oid;
+		const held = this.place();
 		const isUnmoved = this.watch();
 
 		return async (isCurrent) => {
-			if (!viewport || held === undefined || top === 0) return;
+			if (!viewport || held === null || held.top === 0) return;
 
-			const newIndex = this.#indexOf(held);
-			if (newIndex < 0 || newIndex === index) return;
+			const newIndex = this.#indexOf(held.oid);
+			if (newIndex < 0 || newIndex === held.index) return;
 
 			await tick();
-			if (!isCurrent() || !isUnmoved() || viewport.scrollTop !== top) return;
+			if (!isCurrent() || !isUnmoved() || viewport.scrollTop !== held.top)
+				return;
 
-			viewport.scrollTo({ top: top + (newIndex - index) * this.rowHeight });
+			this.showPlace(held);
 		};
 	}
 

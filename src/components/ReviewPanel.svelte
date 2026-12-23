@@ -7,6 +7,7 @@ import { errorMessage } from "../lib/error-report.js";
 import { filterShortcut } from "../lib/filter-shortcut.js";
 import { failedForNoConnection } from "../lib/machine-connections.svelte.js";
 import { plural } from "../lib/plural.js";
+import { RememberedScroll } from "../lib/remembered-scroll.svelte.js";
 import {
 	deleteThread,
 	editThread,
@@ -118,6 +119,12 @@ const cursor = new ReviewCursor({
 	threads: () => threads.inOrder,
 	body: () => body,
 	visible: () => visible,
+});
+const scroll = new RememberedScroll({
+	shown: () => reviewId,
+	ready: () => shown && reviewComments.shownReadState === "ready",
+	scroller: () => body,
+	tops: new Map(),
 });
 const note = new CommitNote({
 	repoPath: () => repoPath,
@@ -316,6 +323,7 @@ async function copyThreads() {
 	/>
 	<div
 		bind:this={body}
+		onscroll={scroll.onscroll}
 		class="review-body flex flex-col flex-1 min-h-0 overflow-auto pb-6 bg-bg text-text text-callout leading-normal"
 	>
 		{#if all.length === 0}

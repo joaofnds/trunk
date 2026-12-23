@@ -94,7 +94,7 @@ describe(CommitDetail, () => {
 
 			await press("parent1");
 
-			expect(pane.navigated).toEqual(["parent1abc"]);
+			expect(pane.followed).toEqual(["parent1abc"]);
 		});
 
 		it("goes to its child", async () => {
@@ -104,7 +104,7 @@ describe(CommitDetail, () => {
 
 			await press("childOi");
 
-			expect(pane.navigated).toEqual(["childOid789"]);
+			expect(pane.followed).toEqual(["childOid789"]);
 		});
 	});
 });

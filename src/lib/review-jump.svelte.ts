@@ -1,4 +1,3 @@
-import { tick } from "svelte";
 import type { Side, Thread } from "./command-replies.js";
 import type { CommitNavigation } from "./commit-navigation.svelte.js";
 import type { CommitSelection } from "./commit-selection.svelte.js";
@@ -24,7 +23,7 @@ interface ReviewJumpsView {
 	/** Whether the review `thread` belongs to is on show. */
 	readonly reviewShown: (thread: Thread) => boolean;
 	/** Leaves review mode, which hides the graph. */
-	readonly leaveReview: () => void;
+	readonly leaveReview: () => Promise<void>;
 }
 
 interface Landing {
@@ -68,8 +67,7 @@ export class ReviewJumps {
 		navigation.cancelPress();
 		const isCurrent = navigation.intent();
 		commit.expect(oid);
-		this.view.leaveReview();
-		await tick();
+		await this.view.leaveReview();
 		if (!isCurrent()) return;
 
 		await navigation.goTo(oid);

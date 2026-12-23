@@ -114,7 +114,7 @@ describe(DiffViewer, () => {
 
 			await reader.given({
 				subject: "bbbb",
-				openAt: { path: hunks.path, oldLine: null, newLine: 3003 },
+				openAt: { line: { path: hunks.path, oldLine: null, newLine: 3003 } },
 			});
 
 			expect(reader.top).toBe(line3003InHunks);

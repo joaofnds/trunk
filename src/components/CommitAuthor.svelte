@@ -16,7 +16,7 @@ interface Props {
 	parentOids: string[];
 	/** Empty when the commit is a tip, or when nav has not loaded. */
 	childOids: string[];
-	onnavigate?: (oid: string) => void;
+	onjump?: (oid: string) => void;
 }
 
 let {
@@ -25,7 +25,7 @@ let {
 	authorTimestamp,
 	parentOids,
 	childOids,
-	onnavigate,
+	onjump,
 }: Props = $props();
 
 let authorDate = $derived(dateTimeLabel(authorTimestamp));
@@ -53,7 +53,7 @@ let authorDate = $derived(dateTimeLabel(authorTimestamp));
 								0,
 								7,
 							)} (right-click to copy SHA)"
-							onclick={() => onnavigate?.(childOid)}
+							onclick={() => onjump?.(childOid)}
 							oncontextmenu={(e) => showCopyShaMenu(e, childOid)}
 							><ArrowUp size={12} />{shortOid(childOid)}</Chip
 						>
@@ -72,7 +72,7 @@ let authorDate = $derived(dateTimeLabel(authorTimestamp));
 								0,
 								7,
 							)} (right-click to copy SHA)"
-							onclick={() => onnavigate?.(parentOid)}
+							onclick={() => onjump?.(parentOid)}
 							oncontextmenu={(e) => showCopyShaMenu(e, parentOid)}
 							><ArrowDown size={12} />{shortOid(parentOid)}</Chip
 						>

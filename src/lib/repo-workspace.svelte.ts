@@ -21,7 +21,7 @@ import { CommitNavigation } from "./commit-navigation.svelte.js";
 import { CommitSelection } from "./commit-selection.svelte.js";
 import { Comparison } from "./comparison.svelte.js";
 import type { DiffPreferences } from "./diff-preferences.svelte.js";
-import type { ReadingLine } from "./diff-row-lookup.js";
+import type { ReadingAnchor } from "./diff-reading-place.svelte.js";
 import { DirtyCounts } from "./dirty-counts.svelte.js";
 import { keepDraftsThroughUpdate } from "./drafts-for-update.js";
 import type { FinderPurpose } from "./file-finder.js";
@@ -31,13 +31,13 @@ import { FileHistoryVisit } from "./file-history-visit.svelte.js";
 import { FileOpening } from "./file-opening.js";
 import { GitFileVersions, VersionRead } from "./file-version.svelte.js";
 import { FindRequest } from "./find-request.svelte.js";
+import type { GraphPlace } from "./graph-scroller.svelte.js";
 import type { PressTarget } from "./history-press.svelte.js";
 import { safeInvoke } from "./invoke.js";
-import { LeftHistory } from "./left-history.svelte.js";
-import { LeftReview } from "./left-review.svelte.js";
 import { LiveFileDiff } from "./live-file-diff.svelte.js";
 import type { MergePicksStore } from "./merge-picks.js";
 import { OpenDiffs } from "./open-diffs.svelte.js";
+import { Places } from "./places.svelte.js";
 import { RebasePreview } from "./rebase-preview.svelte.js";
 import { RefreshSignals } from "./refresh-signals.svelte.js";
 import { RepoKeys } from "./repo-keys.js";
@@ -54,6 +54,7 @@ import { StagingSelection } from "./staging-selection.svelte.js";
 import { diffTakesComments } from "./takes-comments.js";
 import { showToast } from "./toast.svelte.js";
 import type { ContentMode, ReviewFilter, ThreadFilter } from "./types.js";
+import { WayBack } from "./way-back.js";
 import type { UncommittedCounts } from "./wip-row.js";
 import {
 	altersOpenFiles,
@@ -93,6 +94,8 @@ export interface RepoWorkspaceView {
 interface GraphView {
 	openFind(): void;
 	scrollToOid(oid: string, isStillRequested?: () => boolean): Promise<void>;
+	place(): GraphPlace | null;
+	showPlace(place: GraphPlace): void;
 	showGraph(graph: GraphResponse): void;
 	loadedRows(): number;
 	forgetRevision(): void;
@@ -100,7 +103,7 @@ interface GraphView {
 
 interface DiffView {
 	openFind(): void;
-	readingLine(): ReadingLine | null;
+	readingPlace(): ReadingAnchor;
 	jumpToThread(thread: Thread, line: number, side: Side): void;
 }
 
@@ -165,8 +168,8 @@ export class RepoWorkspace {
 	readonly history: FileHistoryVisit;
 	/** The version of a file the reader stepped to in its history. */
 	readonly version: VersionRead;
-	readonly leftHistory: LeftHistory;
-	readonly leftReview: LeftReview;
+	readonly places: Places;
+	readonly wayBack: WayBack;
 	/** The commit chosen in the graph. */
 	readonly commit: CommitSelection<CommitDetailPanel>;
 	readonly comparison: Comparison;
@@ -201,6 +204,14 @@ export class RepoWorkspace {
 			tabActive: () => view.tabActive,
 			windowReviews: () => view.reviewActive,
 			filter: () => this.reviewFilter,
+			review: (open) => {
+				if (open) view.onenterreview();
+				else view.onleavereview();
+			},
+			ontoggle: (open) => {
+				if (open) this.wayBack.leave({ intoReview: true });
+				else this.wayBack.reviewClosed();
+			},
 		});
 		this.signals = this.#followRepository();
 		this.dirtyCounts = new DirtyCounts({
@@ -227,12 +238,6 @@ export class RepoWorkspace {
 				untrack(() => {
 					if (!this.review.open) this.#openDetailPane();
 				});
-		});
-		this.leftHistory = new LeftHistory({
-			history: () => this.history,
-			diff: () => this.diffs.name,
-			versionLine: () => this.versionView?.readingLine() ?? null,
-			diffLine: () => this.diffView?.readingLine() ?? null,
 		});
 		this.commit = this.#commitSelection();
 		this.comparison = new Comparison(this.#repository, this.diffOptions);
@@ -264,7 +269,13 @@ export class RepoWorkspace {
 			diffs: this.diffs,
 			versionOpen: () => this.history.version !== null,
 		});
-		this.leftReview = this.#wayBackToReview();
+		this.places = this.#readerPlaces();
+		this.wayBack = new WayBack({
+			here: this.places.here,
+			goTo: this.places.goTo,
+			uncover: this.places.uncover,
+			watch: () => this.navigation.intent(),
+		});
 		this.reviewJumps = this.#jumpsFromReview();
 		this.keys = new RepoKeys({
 			tabActive: () => view.tabActive,
@@ -273,8 +284,7 @@ export class RepoWorkspace {
 			comparison: this.comparison,
 			diffs: this.diffs,
 			history: this.history,
-			leftHistory: this.leftHistory,
-			leftReview: this.leftReview,
+			wayBack: this.wayBack,
 			navigation: this.navigation,
 			rebase: this.rebase,
 			closeDiff: this.closeDiff,
@@ -326,6 +336,7 @@ export class RepoWorkspace {
 	}
 
 	openFoundFile(path: string, purpose: FinderPurpose): void {
+		if (this.diffs.open && !this.center.showsReview) this.wayBack.leave();
 		if (purpose === "history")
 			this.openFileHistory({ side: { type: "workingTree" }, path });
 		void this.files.current(path);
@@ -348,26 +359,28 @@ export class RepoWorkspace {
 	readonly showsHistoryOf = (shown: ShownFile): boolean =>
 		this.history.presses({ kind: "file", shown });
 
-	/** Leaves the history for a version's commit in the graph. */
-	readonly showVersionInGraph = (commit: string): void => {
-		const diff = this.diffs.shown;
-		this.leftHistory.leave(() =>
-			diff === null ? Promise.resolve() : this.files.again(diff),
-		);
-		this.#closeDiffAlone();
-		this.#goToCommit(commit);
+	/** Shows a commit in the graph, from a view that would go on covering it. */
+	readonly showInGraph = (oid: string): void => {
+		this.wayBack.leave();
+		this.navigation.cancelPress();
+		this.files.closeAll();
+		this.history.close();
+		if (this.review.open) void this.reviewJumps.toCommit(oid);
+		else void this.navigation.goTo(oid);
 	};
 
-	/** Follows a link to a commit from a comment or the review panel. */
+	/** Follows a link to a commit from a comment, the review panel or a version's
+	 *  commit. From a diff outside the review, the diff follows to that commit. */
 	readonly followCommit = (oid: string): void => {
-		// Going back leads to the review, not to a history left before it.
-		if (this.review.open) this.history.forgetLeft();
-		this.#goToCommit(oid);
+		if (this.review.open || this.history.version !== null)
+			this.showInGraph(oid);
+		else void this.navigation.jumpTo(oid);
 	};
 
 	/** Closes the diff on show, and the history read from it. */
 	readonly closeDiff = (): void => {
-		this.#closeDiffAlone();
+		this.navigation.cancelPress();
+		this.diffs.close();
 		this.history.close();
 	};
 
@@ -401,19 +414,9 @@ export class RepoWorkspace {
 		return oid && details.detail ? this.review.notesOn(details.detail.oid) : [];
 	}
 
-	#closeDiffAlone(): void {
-		this.navigation.cancelPress();
-		this.diffs.close();
-	}
-
 	#openDetailPane(): void {
 		if (this.view.rightPaneCollapsed)
 			this.view.onrightpanecollapsedchange(false);
-	}
-
-	#goToCommit(oid: string): void {
-		if (this.review.open) void this.reviewJumps.toCommit(oid);
-		else void this.navigation.goTo(oid);
 	}
 
 	#followRepository(): RefreshSignals {
@@ -541,6 +544,7 @@ export class RepoWorkspace {
 				else this.#openDetailPane();
 			},
 			oncompare: () => this.#openDetailPane(),
+			onjump: () => this.wayBack.leave(),
 		});
 	}
 
@@ -598,24 +602,24 @@ export class RepoWorkspace {
 				this.view.reviewActive &&
 				review.open &&
 				review.comments.shownReviewId === thread.review_id,
-			leaveReview: () => this.leftReview.leaveForCommit(),
+			leaveReview: () => review.show(false),
 		});
 	}
 
-	#wayBackToReview(): LeftReview {
-		const { session } = this.review;
-		return new LeftReview({
-			open: () => this.review.open,
-			panelShown: () => this.center.showsReview,
-			diffOpen: () => this.diffs.open,
-			showPanel: () => session.showPanel(),
-			showDiff: () => session.showDiff(),
-			enter: () => {
-				// A commit still being read would open its diff over the review.
-				this.navigation.cancelPress();
-				this.view.onenterreview();
-			},
-			leave: () => this.view.onleavereview(),
+	#readerPlaces(): Places {
+		return new Places({
+			navigation: this.navigation,
+			commit: this.commit,
+			comparison: this.comparison,
+			diffs: this.diffs,
+			history: this.history,
+			files: this.files,
+			review: this.review,
+			showsReview: () => this.center.showsReview,
+			graph: () => this.graph,
+			diff: () => this.diffView,
+			version: () => this.versionView,
+			closeDiff: this.closeDiff,
 		});
 	}
 

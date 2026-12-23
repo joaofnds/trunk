@@ -1,4 +1,4 @@
-import { onDestroy, untrack } from "svelte";
+import { onDestroy, tick, untrack } from "svelte";
 import { onAppEvent } from "./app-event.js";
 import type { Thread } from "./command-replies.js";
 import { buildCommentTallies } from "./comment-tallies.js";
@@ -24,6 +24,11 @@ interface RepoReviewView {
 	readonly windowReviews: () => boolean;
 	/** What the graph and the diff show of the review. */
 	readonly filter: () => ReviewFilter;
+	/** Puts the window in review mode, or out of it. */
+	readonly review: (open: boolean) => void;
+	/** Told that the reader is about to open the review here, or closed it, from
+	 *  the toolbar or the menu. */
+	readonly ontoggle: (open: boolean) => void;
 }
 
 /** The review of one repository: its comments, what the user is writing in it,
@@ -31,6 +36,10 @@ interface RepoReviewView {
 export class RepoReview {
 	readonly session = createReviewSession();
 	#entered = $state(false);
+	/** Whether the window was last seen in review mode. */
+	#windowReviewed: boolean;
+	/** The mode this tab asked the window for. */
+	#asked: boolean | null = null;
 	/** Every view of the tab reads its comments here, so one change reaches them
 	 *  all. */
 	readonly comments: ReviewCommentsManager;
@@ -53,6 +62,7 @@ export class RepoReview {
 		scheduler: Scheduler,
 		private readonly view: RepoReviewView,
 	) {
+		this.#windowReviewed = view.windowReviews();
 		this.comments = new ReviewComments(repo, scheduler);
 		provideSigningReviewer(repo);
 		onDestroy(() => this.comments.destroy());
@@ -81,6 +91,16 @@ export class RepoReview {
 	 *  so outside it a diff shows the active review's. */
 	get diffThreads(): Thread[] {
 		return this.open ? this.comments.diffThreads : this.comments.threads;
+	}
+
+	/** Puts the window in review mode or out of it, as a step of the reader's
+	 *  that leads there. */
+	async show(open: boolean): Promise<void> {
+		if (this.open === open) return;
+
+		this.#asked = open;
+		this.view.review(open);
+		await tick();
 	}
 
 	composerFor(target: ReviewComposerTarget) {
@@ -112,9 +132,14 @@ export class RepoReview {
 	 *  review under the other tab, and ending review ends it in every tab. */
 	#followWindow() {
 		const reviews = this.view.windowReviews();
+		const toggled = reviews !== this.#windowReviewed;
+		const asked = this.#asked === reviews;
+		this.#windowReviewed = reviews;
+		this.#asked = null;
 		if (reviews && !this.view.tabActive()) return;
 
 		untrack(() => {
+			if (toggled && !asked) this.view.ontoggle(reviews);
 			if (this.open !== reviews) this.session.setReviewActive(reviews);
 			this.#entered ||= reviews;
 		});

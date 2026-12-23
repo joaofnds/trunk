@@ -13,7 +13,11 @@ import { GraphDiffStats } from "../lib/graph-diff-stats.svelte.js";
 import { graphKeyTarget, isGraphKey } from "../lib/graph-keys.js";
 import { GraphMenus } from "../lib/graph-menus.svelte.js";
 import { GraphPages } from "../lib/graph-pages.svelte.js";
-import { type GraphList, GraphScroller } from "../lib/graph-scroller.svelte.js";
+import {
+	type GraphList,
+	type GraphPlace,
+	GraphScroller,
+} from "../lib/graph-scroller.svelte.js";
 import { GraphSearch } from "../lib/graph-search.svelte.js";
 import { focusInEditable, keyChord } from "../lib/keyboard.js";
 import type { RefPointer } from "../lib/ref-menu.js";
@@ -45,6 +49,8 @@ interface Props {
 	oncommitselect?: (oid: string, mods?: SelectModifiers) => void;
 	oncomparecommits?: (baseOid: string, targetOid: string) => void;
 	oncommitnavigate?: (oid: string) => void;
+	/** Told that a search is about to lead away from where the user started it. */
+	onsearchleave?: () => void;
 	/** Captures parent navigation, including a ref lookup whose OID is still unknown. */
 	snapshotNavigationIntent?: () => () => boolean;
 	// Reports the WIP-inclusive display list + pagination state whenever they
@@ -108,6 +114,7 @@ let {
 	oncommitselect,
 	oncomparecommits,
 	oncommitnavigate,
+	onsearchleave,
 	snapshotNavigationIntent,
 	oncommitschange,
 	wipCount = 0,
@@ -274,6 +281,8 @@ const search = new GraphSearch(scheduler, {
 		return () => isUnmoved() && (isParentCurrent?.() ?? true);
 	},
 	select(oid, isWanted) {
+		if (!searchLed) onsearchleave?.();
+		searchLed = true;
 		(oncommitnavigate ?? oncommitselect)?.(oid);
 		const isParentCurrent = snapshotNavigationIntent?.();
 
@@ -284,6 +293,9 @@ const search = new GraphSearch(scheduler, {
 	},
 });
 let searchOpen = $state(false);
+/** Whether the open search already led to a match, so all its matches are one
+ *  step to go back from. */
+let searchLed = false;
 
 /** The commits of the active review, which the rail follows. */
 const reviewOids = $derived(reviewComments?.oids ?? EMPTY_OIDS);
@@ -332,6 +344,16 @@ export function scrollToOid(
 	isStillRequested?: () => boolean,
 ): Promise<void> {
 	return scroller.toCommit(oid, isStillRequested);
+}
+
+/** Where the list is scrolled, or null while it has no rows. */
+export function place(): GraphPlace | null {
+	return scroller.place();
+}
+
+/** Scrolls back to where `left` was read. */
+export function showPlace(left: GraphPlace): void {
+	scroller.showPlace(left);
 }
 
 /** How many rows are loaded, so a rebuild can answer with the same depth rather
@@ -406,8 +428,13 @@ let searchBar = $state<SearchBar | null>(null);
 export function openFind() {
 	if (!tabActive) return;
 
-	if (searchOpen) searchBar?.focusQuery();
-	else searchOpen = true;
+	if (searchOpen) {
+		searchBar?.focusQuery();
+		return;
+	}
+
+	searchLed = false;
+	searchOpen = true;
 }
 
 function handleSearchClose() {

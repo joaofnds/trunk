@@ -187,7 +187,7 @@ describe("FileVersionView", () => {
 				diffPreferences: DiffPreferences.defaults(),
 				contentMode: "full",
 				oncontentmodechange: () => {},
-				resumeAt: { path: RETRY.path, oldLine: null, newLine: 2500 },
+				resumeAt: { line: { path: RETRY.path, oldLine: null, newLine: 2500 } },
 				reviewFilter: "none",
 				keysActive: true,
 			},

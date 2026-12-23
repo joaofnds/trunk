@@ -35,6 +35,18 @@ describe(RenderedDiff, () => {
 		expect(await screen.findByText("README.md is binary")).toBeVisible();
 	});
 
+	it("opens as far down as it is asked to, once it is read", async () => {
+		host.seedResponse(READ, documentReading("alpha"));
+
+		mountRendered({ startAt: { line: null, renderedTop: 240 } });
+		await repliesShown();
+
+		const viewport = screen
+			.getByText("alpha")
+			.closest<HTMLElement>(".rendered-diff");
+		expect(viewport?.scrollTop).toBe(240);
+	});
+
 	it("reads nothing again for another way to lay the document out", async () => {
 		const { rerender } = await showRendered(host, documentReading("alpha"));
 

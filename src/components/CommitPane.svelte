@@ -125,9 +125,11 @@ function pressHistory(shown: ShownFile | null) {
 		oncompareparent={(parentOid) =>
 			navigation.compareParent(commitDetail.oid, parentOid)}
 		onclose={() => navigation.clear()}
+		scrollTops={commit.scrollTops}
 		nav={navigation.pager}
 		navigationNav={navigation.requestedPager}
 		onnavigate={(oid) => navigation.goTo(oid)}
+		onjump={(oid) => navigation.jumpTo(oid)}
 		{pagerKeys}
 	/>
 {:else}

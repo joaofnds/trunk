@@ -8,7 +8,6 @@ import {
 	EARLIER,
 	MIDDLE,
 	NEWEST,
-	NOTHING_TO_REOPEN,
 	OLDEST,
 	RENAME,
 	RETRY,
@@ -17,7 +16,10 @@ import {
 	TIP,
 	visitFrom,
 } from "../__tests__/helpers/retry-histories.js";
-import { FileHistoryVisit } from "./file-history-visit.svelte.js";
+import {
+	FileHistoryVisit,
+	type KeptHistory,
+} from "./file-history-visit.svelte.js";
 import type { PressTarget } from "./history-press.svelte.js";
 import type { ShownFile } from "./shown-file.js";
 
@@ -163,76 +165,43 @@ describe("leaving a file's history", () => {
 		});
 	});
 
-	describe("leave", () => {
-		it("closes the history while the reader looks at a commit elsewhere", async () => {
-			const visit = visitFrom(histories, COMMIT_DIFF);
-			await visit.press(pressTo(histories, RETRY));
-			void visit.show(MIDDLE);
+	it("keeps nothing of a closed history", () => {
+		const visit = visitFrom(histories, COMMIT_DIFF);
 
-			visit.leave(NOTHING_TO_REOPEN);
-
-			expect(visit.shown).toBe(false);
-			expect(visit.version).toBeNull();
-			expect(visit.canReturn).toBe(true);
-		});
-
-		it("has nothing to return to from a closed history", () => {
-			const visit = visitFrom(histories, COMMIT_DIFF);
-
-			visit.leave(NOTHING_TO_REOPEN);
-
-			expect(visit.canReturn).toBe(false);
-		});
-
-		it("forgets the history left once the reader presses for another", async () => {
-			const visit = visitFrom(histories, COMMIT_DIFF);
-			await visit.press(pressTo(histories, RETRY));
-			visit.leave(NOTHING_TO_REOPEN);
-
-			await visit.press({ kind: "file", shown: SHOWN_AT_TIP });
-
-			expect(visit.canReturn).toBe(false);
-		});
+		expect(visit.kept).toBeNull();
 	});
 
-	describe("returnToHistory", () => {
+	describe("resume", () => {
+		function leave(visit: FileHistoryVisit): KeptHistory {
+			const { kept } = visit;
+			if (kept === null) throw new Error("no history is open to leave");
+
+			visit.close();
+
+			return kept;
+		}
+
 		it("brings back the history and the version", async () => {
 			const visit = visitFrom(histories, COMMIT_DIFF);
 			await visit.press(pressTo(histories, RETRY));
 			void visit.show(MIDDLE);
-			visit.leave(NOTHING_TO_REOPEN);
+			const kept = leave(visit);
 
-			await visit.returnToHistory();
+			await visit.resume(kept);
 
 			expect(visit.file).toEqual(RETRY);
 			expect(visit.changes).toEqual([NEWEST, MIDDLE, OLDEST]);
 			expect(visit.version?.commit).toBe(MIDDLE.commit);
-			expect(visit.canReturn).toBe(false);
 		});
 
 		it("marks the change the diff makes again", async () => {
 			const visit = visitFrom(histories, COMMIT_DIFF);
 			await visit.press({ kind: "file", shown: SHOWN_AT_TIP });
-			visit.leave(NOTHING_TO_REOPEN);
+			const kept = leave(visit);
 
-			await visit.returnToHistory();
+			await visit.resume(kept);
 
 			expect(visit.chosen).toBe(0);
-		});
-
-		it("brings the history back over what it lay over, once that is open again", async () => {
-			const visit = visitFrom(histories, COMMIT_DIFF);
-			await visit.press(pressTo(histories, RETRY));
-			const reopening = Promise.withResolvers<void>();
-			visit.leave(() => reopening.promise);
-			const returning = visit.returnToHistory();
-			const beforeReopened = visit.file;
-
-			reopening.resolve();
-			await returning;
-
-			expect(beforeReopened).toBeNull();
-			expect(visit.file).toEqual(RETRY);
 		});
 
 		it("keeps the older pages the reader had read", async () => {
@@ -240,10 +209,10 @@ describe("leaving a file's history", () => {
 			const visit = visitFrom(histories, COMMIT_DIFF);
 			await visit.press(pressTo(histories, RETRY));
 			await visit.loadOlder();
-			visit.leave(NOTHING_TO_REOPEN);
+			const kept = leave(visit);
 			histories.reset();
 
-			await visit.returnToHistory();
+			await visit.resume(kept);
 
 			expect(visit.changes).toEqual([NEWEST, MIDDLE, OLDEST]);
 			expect(visit.more).toBe(false);
@@ -252,9 +221,9 @@ describe("leaving a file's history", () => {
 		it("reads again a history the reader left before it was read", async () => {
 			const visit = visitFrom(histories, COMMIT_DIFF);
 			void visit.press(pressTo(histories, RETRY));
-			visit.leave(NOTHING_TO_REOPEN);
+			const kept = leave(visit);
 
-			await visit.returnToHistory();
+			await visit.resume(kept);
 
 			expect(visit.status?.status).toBe("ready");
 			expect(visit.changes).toEqual([NEWEST, MIDDLE, OLDEST]);
@@ -264,11 +233,11 @@ describe("leaving a file's history", () => {
 			histories.hold();
 			const visit = visitFrom(histories, COMMIT_DIFF);
 			const pressing = visit.press({ kind: "file", shown: SHOWN_AT_TIP });
-			visit.leave(NOTHING_TO_REOPEN);
+			const kept = leave(visit);
 			histories.release();
 			await pressing;
 
-			await visit.returnToHistory();
+			await visit.resume(kept);
 
 			expect(visit.file).toEqual(RETRY);
 		});

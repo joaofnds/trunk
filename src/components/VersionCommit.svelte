@@ -14,9 +14,12 @@ interface Props {
 	history: FileHistoryVisit;
 	panels: typeof repoPanels;
 	detailContext: CommitDetailContext;
+	/** Follows a link to a parent, which leaves the version. */
+	onjump: (oid: string) => void;
 }
 
-const { commitDetail, history, panels, detailContext }: Props = $props();
+const { commitDetail, history, panels, detailContext, onjump }: Props =
+	$props();
 
 const listed = $derived(history.changedFiles);
 const files = $derived(listed?.status === "ready" ? [...listed.files] : []);
@@ -45,6 +48,7 @@ const files = $derived(listed?.status === "ready" ? [...listed.files] : []);
 				onfileselect={(path) => void history.showFile(path)}
 				onclose={() => void history.backToDiff()}
 				onfilehistory={(file) => void history.followFile(fileKey(file))}
+				{onjump}
 				pagerKeys={false}
 			/>
 		{/snippet}

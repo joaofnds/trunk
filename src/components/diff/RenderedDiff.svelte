@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import type { DiffComposer } from "../../lib/composer-place.js";
+import type { ReadingAnchor } from "../../lib/diff-reading-place.svelte.js";
 import type { DiffSides } from "../../lib/diff-sides.js";
 import type { BlockSource } from "../../lib/markdown.js";
 import { inlineRow, splitSegments } from "../../lib/rendered-blocks.js";
@@ -31,6 +32,8 @@ interface Props {
 	contextLines: number;
 	ignoreWhitespace: boolean;
 	wordWrap: boolean;
+	/** Where the document opens. Applied once per value. */
+	startAt?: ReadingAnchor | null;
 	/** Changes whenever the repository did. The rebase editor's diff passes
 	 *  none, since the commits it shows never change. */
 	refreshToken?: number;
@@ -51,6 +54,7 @@ let {
 	contextLines,
 	ignoreWhitespace,
 	wordWrap,
+	startAt = null,
 	refreshToken = 0,
 	composer = null,
 	onblockcontextmenu,
@@ -103,6 +107,19 @@ $effect.pre(() => {
 	void wordWrap;
 	changes.reset();
 });
+
+let opened: ReadingAnchor | null = null;
+$effect(() => {
+	if (diff === null || startAt === null || startAt === opened) return;
+
+	opened = startAt;
+	if (changes.viewport && startAt.renderedTop != null)
+		changes.viewport.scrollTop = startAt.renderedTop;
+});
+
+export function scrollTop(): number {
+	return changes.viewport?.scrollTop ?? 0;
+}
 
 export function step(direction: 1 | -1) {
 	changes.step(direction);

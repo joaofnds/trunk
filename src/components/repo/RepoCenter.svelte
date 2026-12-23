@@ -115,6 +115,7 @@ const { center, dirtyCounts, navigation, review, reviewJumps, signals } =
 				oncomparecommits={(base, target) =>
 					navigation.compareCommits(base, target)}
 				oncommitnavigate={(oid) => navigation.select(oid)}
+				onsearchleave={() => workspace.wayBack.leave()}
 				snapshotNavigationIntent={() => navigation.intent()}
 				oncommitschange={(rows, hasMore) => navigation.showRows(rows, hasMore)}
 				wipCount={dirtyCounts.total}
@@ -154,7 +155,7 @@ const { center, dirtyCounts, navigation, review, reviewJumps, signals } =
 						{diffPreferences}
 						{contentMode}
 						{oncontentmodechange}
-						resumeAt={workspace.leftHistory.versionLine}
+						resumeAt={workspace.places.versionAt}
 						reviewFilter={diffContext.reviewFilter}
 						keysActive={tabActive}
 					/>

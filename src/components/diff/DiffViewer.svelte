@@ -20,7 +20,7 @@ import {
 	paneOf,
 	selectedFile,
 } from "../../lib/diff-pane.js";
-import type { ReadingLine } from "../../lib/diff-row-lookup.js";
+import type { ReadingAnchor } from "../../lib/diff-reading-place.svelte.js";
 import type { DiffSides } from "../../lib/diff-sides.js";
 import type { HunkCommands } from "../../lib/hunk-commands.js";
 import type { HunkContext } from "../../lib/hunk-context.svelte.js";
@@ -64,8 +64,8 @@ interface Props {
 	 *  top. */
 	subject: string;
 	selectedPath: string | null;
-	/** The line another file or commit opens at, in place of its top. */
-	openAt?: ReadingLine | null;
+	/** Where another file or commit opens, in place of its top. */
+	openAt?: ReadingAnchor | null;
 	diffKind: PanelDiffKind;
 	emptyCommit?: boolean;
 	loading: boolean;
@@ -273,6 +273,7 @@ const inlineComposer = $derived(
 				{contextLines}
 				{ignoreWhitespace}
 				{wordWrap}
+				{startAt}
 				{refreshToken}
 				composer={composer ? { ...composer, footer: composerFooter } : null}
 				{onblockcontextmenu}

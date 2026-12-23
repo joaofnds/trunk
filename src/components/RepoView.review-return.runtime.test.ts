@@ -81,6 +81,15 @@ describe("going back from a commit the review led to", () => {
 		expect(reader.onReview).toBe(true);
 	});
 
+	it("leaves the file opened from the review behind for the graph", async () => {
+		await reader.openCode();
+		await reader.pressMouse("back");
+
+		await reader.followCommit();
+
+		expect(screen.queryByText("first file content")).not.toBeInTheDocument();
+	});
+
 	it("does nothing once the reader closed the review", async () => {
 		await reader.followCommit();
 		await reader.toggleReview(true);

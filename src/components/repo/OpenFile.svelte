@@ -82,7 +82,7 @@ function close() {
 				onstagingaction={(path, side) => staging.beginAction(path, side)}
 				onclose={close}
 				backLabel={review.open ? "Review" : null}
-				openAt={workspace.leftHistory.diffLine}
+				openAt={workspace.places.diffAt}
 				onopencredit={(author, shown) =>
 					void history.showLastChange(author, shown)}
 				onopenbefore={(author, shown) =>

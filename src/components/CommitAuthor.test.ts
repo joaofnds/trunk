@@ -14,7 +14,7 @@ function renderAuthor(lineage: { parentOids: string[]; childOids: string[] }) {
 			authorName: "Ada",
 			authorEmail: "ada@example.com",
 			authorTimestamp: 1_700_000_000,
-			onnavigate: (oid) => visited.push(oid),
+			onjump: (oid) => visited.push(oid),
 			...lineage,
 		},
 	});

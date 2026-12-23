@@ -275,6 +275,20 @@ export class RepoDriver {
 		);
 	}
 
+	/** Follows the link the commit pane on screen gives to the first parent. */
+	async followParent(): Promise<void> {
+		const link = await waitFor(
+			"the link to the commit's parent",
+			() =>
+				[
+					...document.querySelectorAll<HTMLElement>(
+						'[data-testid="commit-detail"] [title^="Go to parent"]',
+					),
+				].find(outsideInert) ?? null,
+		);
+		link.click();
+	}
+
 	async stepToNewerCommit(): Promise<void> {
 		const button = await waitFor("the newer commit in the pager", () =>
 			document.querySelector<HTMLButtonElement>(

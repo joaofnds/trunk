@@ -1,5 +1,6 @@
 import type { CommitNavigation } from "./commit-navigation.svelte.js";
 import type { CommitSelection } from "./commit-selection.svelte.js";
+import type { SelectionState } from "./compare-select.js";
 import type { Comparison } from "./comparison.svelte.js";
 import type { LiveFileDiff } from "./live-file-diff.svelte.js";
 import type { ShownDiff } from "./open-diffs.svelte.js";
@@ -26,25 +27,31 @@ export class FileOpening {
 
 	/** Opens `path` as the working tree holds it. */
 	readonly current = async (path: string): Promise<void> => {
-		const { navigation, commit, comparison, stagingDiff, session } = this.view;
+		const { navigation, session } = this.view;
 		navigation.cancelPress();
 		this.view.onopencurrent();
 		const read = this.view.current.open({ path });
-		stagingDiff.close();
-		commit.closeFile();
-		comparison.diff.close();
+		this.#closeDiffsOverCurrent();
 		if (session.state.reviewActive) session.showDiff();
 
 		await read;
 	};
 
-	/** Opens a diff the reader left, with the commit or comparison it was of. */
-	async again(diff: ShownDiff): Promise<void> {
+	/** Opens a diff the reader left, with the commit or comparison selected then,
+	 *  or that selection alone where no diff was open. */
+	async again(
+		diff: ShownDiff | null,
+		selection: SelectionState,
+	): Promise<void> {
 		const { navigation, staging } = this.view;
+		if (diff === null) {
+			await this.#showAlone(selection);
+			return;
+		}
+
 		switch (diff.kind) {
 			case "comparison":
-				await navigation.show(diff.selection);
-				await navigation.openComparedFile(diff.path);
+				await navigation.showComparedFile(selection, diff.path);
 				return;
 			case "commit":
 				await navigation.select(diff.commit, {
@@ -52,11 +59,18 @@ export class FileOpening {
 				});
 				return;
 			case "working tree":
-				await staging.open(diff.selection.path, diff.selection.kind);
+				if (await this.#showAlone(selection))
+					await staging.open(diff.selection.path, diff.selection.kind);
 				return;
 			case "current file":
-				await this.current(diff.path);
+				if (await this.#showAlone(selection)) await this.current(diff.path);
 		}
+	}
+
+	/** Closes every open diff, so none shows from under another. */
+	closeAll(): void {
+		this.#closeDiffsOverCurrent();
+		this.view.current.close();
 	}
 
 	/** Opens the file a saved comment was being written on. */
@@ -74,4 +88,23 @@ export class FileOpening {
 			await this.current(filePath);
 		}
 	};
+
+	/** Selects what `selection` holds with no diff open, and answers whether
+	 *  nothing else was pressed meanwhile. */
+	async #showAlone(selection: SelectionState): Promise<boolean> {
+		const { navigation } = this.view;
+		this.closeAll();
+		const shown = navigation.show(selection);
+		const isCurrent = navigation.intent();
+		await shown;
+
+		return isCurrent();
+	}
+
+	#closeDiffsOverCurrent(): void {
+		const { commit, comparison, stagingDiff } = this.view;
+		stagingDiff.close();
+		commit.closeFile();
+		comparison.diff.close();
+	}
 }

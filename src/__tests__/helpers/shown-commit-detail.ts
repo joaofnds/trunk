@@ -33,6 +33,7 @@ export function aCommitDetail(
  *  changes two files unless a test says otherwise. */
 export class ShownCommitDetail {
 	readonly navigated: string[] = [];
+	readonly followed: string[] = [];
 	readonly compared: string[] = [];
 	closes = 0;
 	readonly #view;
@@ -53,6 +54,7 @@ export class ShownCommitDetail {
 					this.closes += 1;
 				},
 				onnavigate: (oid) => this.navigated.push(oid),
+				onjump: (oid) => this.followed.push(oid),
 				oncompareparent: (oid) => this.compared.push(oid),
 				...props,
 			},

@@ -15,6 +15,7 @@ import {
 import type { Draft } from "../lib/draft.svelte.js";
 import { findScope } from "../lib/find-scope.js";
 import { onMac } from "../lib/keyboard.js";
+import { RememberedScroll } from "../lib/remembered-scroll.svelte.js";
 import type { ReviewCommentsManager } from "../lib/review-comments.svelte.js";
 import type { ThreadEditorSession } from "../lib/review-editors.svelte.js";
 import { shortOid } from "../lib/short-oid.js";
@@ -41,11 +42,16 @@ interface Props {
 	/** Shows how a merge changed its files against one of its parents other
 	 *  than the first. */
 	oncompareparent?: (parentOid: string) => void;
+	/** How far down the details of each commit were left. */
+	scrollTops?: Map<string, number>;
 	treeViewEnabled?: boolean;
 	ontreeviewtoggle?: () => void;
 	nav?: CommitNav | null;
 	navigationNav?: CommitNav | null;
+	/** Steps to the commit before or after this one. */
 	onnavigate?: (oid: string) => void;
+	/** Follows a link to a parent or a child. */
+	onjump?: (oid: string) => void;
 	/** False while the review panel holds the center, whose J and K move between threads. */
 	pagerKeys?: boolean;
 	// The shared comments store, threaded from RepoView so the commit-notes block
@@ -73,11 +79,13 @@ let {
 	repoPath = "",
 	onfilehistory,
 	oncompareparent,
+	scrollTops = new Map(),
 	treeViewEnabled = false,
 	ontreeviewtoggle,
 	nav = null,
 	navigationNav = nav,
 	onnavigate,
+	onjump,
 	pagerKeys = true,
 	reviewComments,
 	reviewFilter,
@@ -89,6 +97,15 @@ let {
 
 let message = $state<CommitMessage>();
 let messageFind = $state<ReturnType<typeof PaneFind<MessageMatch>>>();
+
+let scroller = $state<HTMLElement>();
+const scroll = new RememberedScroll({
+	shown: () => commitDetail.oid,
+	ready: () => true,
+	scroller: () => scroller,
+	// svelte-ignore state_referenced_locally
+	tops: scrollTops,
+});
 
 function openMessageFind() {
 	messageFind?.openFind();
@@ -174,7 +191,11 @@ const laterParents = $derived(
 	{/key}
 
 	<!-- Scrollable content -->
-	<div class="flex-1 overflow-y-auto min-h-0">
+	<div
+		bind:this={scroller}
+		onscroll={scroll.onscroll}
+		class="flex-1 overflow-y-auto min-h-0"
+	>
 		<!-- Commit message -->
 		<CommitMessage
 			bind:this={message}
@@ -193,7 +214,7 @@ const laterParents = $derived(
 			authorTimestamp={commitDetail.author_timestamp}
 			parentOids={commitDetail.parent_oids}
 			childOids={nav?.childOids ?? []}
-			{onnavigate}
+			{onjump}
 		/>
 
 		<!-- Commit-level notes (whole-commit, anchor === null) -->
