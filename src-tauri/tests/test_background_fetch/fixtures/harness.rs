@@ -1,10 +1,13 @@
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
+use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex};
 use tauri::{App, Listener, Manager};
+use trunk_lib::background_fetch::BackgroundFetch;
 use trunk_lib::headless::{self, Caller, Headless};
 use trunk_lib::state::{CommitCache, GraphRebuild, RefVisibilityState};
 use trunk_lib::watcher::{RepoChanged, WatcherState};
+use trunk_watch::changes::Paths;
 
 use crate::common::application::{ApplicationHarness, invoke};
 
@@ -86,12 +89,45 @@ impl Harness {
         self.app().unlisten(listener);
     }
 
+    /// Hear when the window is told that `file` changed.
+    pub fn told_of(&self, file: &'static str) -> Receiver<()> {
+        let (told, heard) = std::sync::mpsc::channel();
+        self.app().listen_any("repo-changed", move |event| {
+            let change: RepoChanged = serde_json::from_str(event.payload()).unwrap();
+            if change.paths.iter().any(|path| path == file) {
+                let _ = told.send(());
+            }
+        });
+        heard
+    }
+
+    pub fn close(&self, path: &Path) {
+        self.invoke("close_repo", json!({ "path": path.to_str().unwrap() }))
+            .unwrap();
+    }
+
+    /// Hand the watcher the repository files it would have seen change.
+    pub fn deliver_change(&self, path: &Path, file: &str) {
+        let changed = path.canonicalize().unwrap().join(file);
+        tauri::async_runtime::block_on(self.app().state::<WatcherState>().deliver_changes(
+            path,
+            Paths::of([changed]).unwrap(),
+            self.app().handle(),
+        ))
+        .unwrap();
+    }
+
     pub fn fetch(&self, path: &Path) -> Value {
         self.invoke(
             "git_fetch_background",
             json!({ "path": path.to_str().unwrap() }),
         )
         .unwrap()
+    }
+
+    /// Set the clock the background fetches read.
+    pub fn set_time_ms(&self, now: u64) {
+        self.app().state::<BackgroundFetch>().set_time_ms(now);
     }
 
     pub fn graph(&self, path: &Path) -> Value {

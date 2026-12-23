@@ -1,251 +1,185 @@
-use serde_json::json;
-use std::sync::mpsc;
-use std::thread;
 use tauri::Manager;
 use trunk_git::error::Code;
-use trunk_lib::state::{CommitCache, RunningOp};
-use trunk_lib::watcher::WatcherState;
+use trunk_lib::activity::ActivityState;
 
-use crate::common::application::invoke;
-use crate::fixtures::blocked_worker::{BlockedWorker, FetchEvent};
-use crate::fixtures::graph::head_oid;
+use crate::fixtures::blocked_fetch::BlockedFetch;
 use crate::fixtures::harness::Harness;
-use crate::fixtures::remotes::{RemoteFixture, remote_outcome};
+use crate::fixtures::remotes::RemoteFixture;
 
-#[test]
-fn cancellation_covers_a_worker_blocked_in_login_shell_initialization() {
-    let fixture = RemoteFixture::new();
-    let (events, observations) = mpsc::channel();
-    let worker = BlockedWorker::shell_setup(events.clone());
-    let mut harness = Harness::with_worker(WatcherState::disabled(), worker.executable.clone());
-    harness.open(fixture.clone.path());
-    let path = fixture.clone.path().to_str().unwrap().to_owned();
-    let caller = harness.caller();
-    let worker_path = path.clone();
-    let job = thread::spawn(move || {
-        let report = invoke(
-            &caller,
-            "git_fetch_background",
-            json!({"path": worker_path}),
-        )
-        .unwrap();
-        let _ = events.send(FetchEvent::Finished(report.clone()));
-        report
-    });
-    BlockedWorker::wait_for_request(&observations);
-    let activity = harness.app().state::<trunk_lib::activity::ActivityState>();
-    assert_eq!(activity.begin_prepare().unwrap_err().code, Code::UpdateBusy);
-
-    harness
-        .invoke("cancel_remote_op", json!({"path": path}))
-        .unwrap();
-    let report = job.join().unwrap();
-    BlockedWorker::wait_for_exit(&observations);
-
-    let token = activity.begin_prepare().unwrap();
+fn prepare_an_update(harness: &Harness) -> Result<(), Code> {
+    let activity = harness.app().state::<ActivityState>();
+    let token = activity.begin_prepare().map_err(|refused| refused.code)?;
     activity.cancel_prepare(&token).unwrap();
-
-    assert_eq!(report["outcome"], "cancelled");
-    assert!(
-        !harness
-            .app()
-            .state::<RunningOp>()
-            .0
-            .lock()
-            .unwrap()
-            .busy(&path)
-    );
+    Ok(())
 }
 
-#[test]
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
-fn closing_a_blocked_fetch_cannot_publish_or_freshen_the_reopened_session() {
-    let fixture = RemoteFixture::new();
-    let repo = fixture.clone();
-    repo.remote("blocked", fixture.remote.path().to_str().unwrap())
-        .unwrap();
-    let (events, observations) = mpsc::channel();
-    let worker = BlockedWorker::setup(events.clone());
-    let mut harness = Harness::with_worker(WatcherState::disabled(), worker.executable.clone());
-    harness.open(fixture.clone.path());
-    let path = fixture.clone.path().to_str().unwrap().to_owned();
-    let old_session = harness
-        .app()
-        .state::<CommitCache>()
-        .session_id(&path)
-        .unwrap();
-    let caller = harness.caller();
-    let worker_path = path.clone();
-    let job = thread::spawn(move || {
-        let report = invoke(
-            &caller,
-            "git_fetch_background",
-            json!({"path": worker_path}),
-        )
-        .unwrap();
-        let _ = events.send(FetchEvent::Finished(report.clone()));
-        report
-    });
-    BlockedWorker::wait_for_request(&observations);
+mod while_the_worker_waits_in_the_login_shell {
+    use super::*;
 
-    harness.invoke("close_repo", json!({"path": path})).unwrap();
-    harness.open(fixture.clone.path());
-    let reopened = harness.snapshot(fixture.clone.path());
-    let reopened_session = harness
-        .app()
-        .state::<CommitCache>()
-        .session_id(&path)
-        .unwrap();
-    let cancelled = job.join().unwrap();
-    BlockedWorker::wait_for_exit(&observations);
-    repo.remote_delete("blocked").unwrap();
-    let checked = harness.fetch(fixture.clone.path());
+    #[test]
+    fn the_fetch_holds_off_an_app_update() {
+        let blocked = BlockedFetch::in_the_login_shell(RemoteFixture::new());
 
-    assert_ne!(old_session, reopened_session);
-    assert_eq!(cancelled["outcome"], "cancelled");
-    assert_eq!(cancelled["graph_rebuilds"], 0);
-    assert_eq!(remote_outcome(&checked, "origin")["outcome"], "unchanged");
-    assert!(remote_outcome(&checked, "origin")["last_success_ms"].is_u64());
-    assert!(
-        harness
-            .changes()
+        assert_eq!(prepare_an_update(&blocked.harness), Err(Code::UpdateBusy));
+    }
+
+    #[test]
+    fn cancelling_ends_the_fetch() {
+        let mut blocked = BlockedFetch::in_the_login_shell(RemoteFixture::new());
+
+        let report = blocked.cancel();
+
+        assert_eq!(report["outcome"], "cancelled");
+        assert!(!blocked.holds_the_repository());
+        assert_eq!(prepare_an_update(&blocked.harness), Ok(()));
+    }
+}
+
+mod while_the_worker_waits_on_a_remote {
+    use super::*;
+
+    #[test]
+    fn another_background_fetch_of_the_repository_is_skipped() {
+        let blocked = BlockedFetch::at_a_remote(RemoteFixture::with_a_blocked_remote());
+
+        let second = blocked.harness.fetch(blocked.fixture.clone.path());
+
+        assert!(blocked.holds_the_repository());
+        assert_eq!(second["outcome"], "skipped_busy");
+    }
+
+    #[test]
+    fn a_background_fetch_of_another_repository_is_skipped() {
+        let other = RemoteFixture::new();
+        let mut blocked = BlockedFetch::at_a_remote(RemoteFixture::with_a_blocked_remote());
+        blocked.harness.open(other.clone.path());
+
+        let second = blocked.harness.fetch(other.clone.path());
+
+        assert_eq!(second["outcome"], "skipped_busy");
+    }
+
+    #[test]
+    fn cancelling_ends_the_worker_and_its_descendant() {
+        let mut blocked = BlockedFetch::at_a_remote(RemoteFixture::with_a_blocked_remote());
+
+        let report = blocked.cancel();
+
+        assert_eq!(report["outcome"], "cancelled");
+        assert_eq!(report["remotes"][0]["outcome"], "cancelled");
+        assert!(!blocked.holds_the_repository());
+    }
+
+    #[test]
+    fn the_fetch_after_a_cancelled_one_checks_every_remote_again() {
+        let mut blocked = BlockedFetch::at_a_remote(RemoteFixture::with_a_blocked_remote());
+        blocked.cancel();
+        blocked.fixture.clone().remote_delete("blocked").unwrap();
+
+        let next = blocked.harness.fetch(blocked.fixture.clone.path());
+
+        assert_eq!(
+            next["outcome"], "changed",
+            "removing the blocked remote invalidates the captured fetch mappings"
+        );
+        assert_eq!(next["remotes"][0]["outcome"], "unchanged");
+        assert!(next["remotes"][0]["last_success_ms"].is_u64());
+    }
+}
+
+mod when_fetch_head_cannot_be_repaired {
+    use super::*;
+
+    fn between_two_remotes() -> BlockedFetch {
+        let fixture = RemoteFixture::new();
+        fixture.clone().remote_delete("origin").unwrap();
+        fixture.add_remote("aaa");
+        fixture.add_remote("blocked");
+        fixture.add_remote("zzz");
+        let blocked = BlockedFetch::at_a_remote(fixture);
+        let fetch_head = blocked.fixture.fetch_head();
+        assert_ne!(std::fs::read(&fetch_head).unwrap(), [] as [u8; 0]);
+        std::fs::remove_file(&fetch_head).unwrap();
+        std::fs::create_dir(&fetch_head).unwrap();
+        blocked
+    }
+
+    #[test]
+    fn cancelling_leaves_the_last_remote_unstarted() {
+        let mut blocked = between_two_remotes();
+
+        let report = blocked.cancel();
+
+        let started: Vec<_> = report["remotes"]
+            .as_array()
+            .unwrap()
             .iter()
-            .all(|change| change.graph_revision.is_some())
-    );
-    assert!(reopened_session > old_session);
-    assert_eq!(
-        head_oid(&serde_json::to_value(&reopened).unwrap()),
-        fixture.root.to_string()
-    );
+            .map(|remote| &remote["remote"])
+            .collect();
+        assert_eq!(report["outcome"], "cancelled");
+        assert_eq!(started, ["aaa", "blocked"]);
+        assert!(!blocked.holds_the_repository());
+    }
+
+    #[test]
+    fn the_cancelled_remote_reports_the_failed_repair_too() {
+        let mut blocked = between_two_remotes();
+
+        let report = blocked.cancel();
+
+        let cancelled = &report["remotes"][1];
+        assert_eq!(cancelled["outcome"], "cancelled");
+        assert_eq!(cancelled["error_code"], "cancelled");
+        assert_eq!(cancelled["metadata_error_code"], "fetch_head_error");
+        assert!(cancelled["metadata_error_message"].is_string());
+    }
 }
 
-#[test]
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
-fn cancellation_survives_a_fetch_metadata_repair_failure() {
-    let fixture = RemoteFixture::new();
-    let repo = fixture.clone();
-    repo.remote_delete("origin").unwrap();
-    repo.remote("aaa", fixture.remote.path().to_str().unwrap())
-        .unwrap();
-    repo.remote("blocked", fixture.remote.path().to_str().unwrap())
-        .unwrap();
-    repo.remote("zzz", fixture.remote.path().to_str().unwrap())
-        .unwrap();
-    let (events, observations) = mpsc::channel();
-    let worker = BlockedWorker::setup(events.clone());
-    let mut harness = Harness::with_worker(WatcherState::disabled(), worker.executable.clone());
-    harness.open(fixture.clone.path());
-    let path = fixture.clone.path().to_str().unwrap().to_owned();
-    let caller = harness.caller();
-    let worker_path = path.clone();
-    let job = thread::spawn(move || {
-        let report = invoke(
-            &caller,
-            "git_fetch_background",
-            json!({ "path": worker_path }),
-        )
-        .unwrap();
-        let _ = events.send(FetchEvent::Finished(report.clone()));
-        report
-    });
-    BlockedWorker::wait_for_request(&observations);
-    let metadata = repo.path().join("FETCH_HEAD");
-    assert_ne!(std::fs::read(&metadata).unwrap(), [] as [u8; 0]);
-    std::fs::remove_file(&metadata).unwrap();
-    std::fs::create_dir(&metadata).unwrap();
-    harness
-        .invoke("cancel_remote_op", json!({ "path": path }))
-        .unwrap();
-    let report = job.join().unwrap();
-    BlockedWorker::wait_for_exit(&observations);
+mod when_the_repository_is_closed_and_opened_again {
+    use trunk_lib::state::CommitCache;
 
-    assert_eq!(report["outcome"], "cancelled");
-    let remotes = report["remotes"].as_array().unwrap();
-    assert_eq!(
-        remotes.len(),
-        2,
-        "cancellation must not start the last remote"
-    );
-    assert_eq!(remotes[1]["remote"], "blocked");
-    assert_eq!(remotes[1]["outcome"], "cancelled");
-    assert_eq!(remotes[1]["error_code"], "cancelled");
-    assert_eq!(remotes[1]["metadata_error_code"], "fetch_head_error");
-    assert!(remotes[1]["metadata_error_message"].is_string());
-    assert!(
-        !harness
-            .app()
-            .state::<RunningOp>()
-            .0
-            .lock()
-            .unwrap()
-            .busy(&path)
-    );
-}
+    use super::*;
+    use crate::fixtures::graph::head_oid;
+    use crate::fixtures::remotes::remote_outcome;
 
-#[test]
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
-fn cancellation_joins_a_blocked_worker_and_its_descendant_before_the_next_job() {
-    let fixture = RemoteFixture::new();
-    let other = RemoteFixture::new();
-    let repo = fixture.clone();
-    repo.remote("blocked", fixture.remote.path().to_str().unwrap())
-        .unwrap();
-    let (events, observations) = mpsc::channel();
-    let worker = BlockedWorker::setup(events.clone());
-    let mut harness = Harness::with_worker(WatcherState::disabled(), worker.executable.clone());
-    harness.open(fixture.clone.path());
-    harness.open(other.clone.path());
-    let path = fixture.clone.path().to_str().unwrap().to_owned();
-    let worker_caller = harness.caller();
-    let worker_path = path.clone();
-    let job = thread::spawn(move || {
-        let report = invoke(
-            &worker_caller,
-            "git_fetch_background",
-            json!({ "path": worker_path }),
-        )
-        .unwrap();
-        let _ = events.send(FetchEvent::Finished(report.clone()));
-        report
-    });
-    BlockedWorker::wait_for_request(&observations);
-    assert!(
-        harness
-            .app()
-            .state::<RunningOp>()
-            .0
-            .lock()
-            .unwrap()
-            .busy(&path)
-    );
+    #[test]
+    fn the_blocked_fetch_ends_without_a_rebuild() {
+        let mut blocked = BlockedFetch::at_a_remote(RemoteFixture::with_a_blocked_remote());
 
-    let busy = harness.fetch(fixture.clone.path());
-    let other_busy = harness.fetch(other.clone.path());
-    harness
-        .invoke("cancel_remote_op", json!({ "path": path }))
-        .unwrap();
-    let cancelled = job.join().unwrap();
-    BlockedWorker::wait_for_exit(&observations);
-    repo.remote_delete("blocked").unwrap();
-    let next = harness.fetch(fixture.clone.path());
+        let report = blocked.reopen_repository();
 
-    assert_eq!(busy["outcome"], "skipped_busy");
-    assert_eq!(other_busy["outcome"], "skipped_busy");
-    assert_eq!(cancelled["outcome"], "cancelled");
-    assert_eq!(cancelled["remotes"][0]["outcome"], "cancelled");
-    assert!(
-        !harness
-            .app()
-            .state::<RunningOp>()
-            .0
-            .lock()
-            .unwrap()
-            .busy(&path)
-    );
-    assert_eq!(
-        next["outcome"], "changed",
-        "removing the blocked remote invalidates the captured fetch mappings"
-    );
-    assert_eq!(next["remotes"][0]["outcome"], "unchanged");
-    assert!(next["remotes"][0]["last_success_ms"].is_u64());
+        assert_eq!(report["outcome"], "cancelled");
+        assert_eq!(report["graph_rebuilds"], 0);
+    }
+
+    #[test]
+    fn the_blocked_fetch_publishes_nothing_into_the_new_session() {
+        let mut blocked = BlockedFetch::at_a_remote(RemoteFixture::with_a_blocked_remote());
+        let path = blocked.path().to_owned();
+        let session = |blocked: &BlockedFetch| {
+            let cache = blocked.harness.app().state::<CommitCache>();
+            cache.session_id(&path).unwrap()
+        };
+        let closed = session(&blocked);
+
+        blocked.reopen_repository();
+
+        let graph = blocked.harness.graph(blocked.fixture.clone.path());
+        assert!(session(&blocked) > closed);
+        assert_eq!(blocked.harness.changes(), []);
+        assert_eq!(head_oid(&graph), blocked.fixture.root.to_string());
+    }
+
+    #[test]
+    fn the_new_session_checks_the_remotes_itself() {
+        let mut blocked = BlockedFetch::at_a_remote(RemoteFixture::with_a_blocked_remote());
+        blocked.reopen_repository();
+        blocked.fixture.clone().remote_delete("blocked").unwrap();
+
+        let checked = blocked.harness.fetch(blocked.fixture.clone.path());
+
+        let origin = remote_outcome(&checked, "origin");
+        assert_eq!(origin["outcome"], "unchanged");
+        assert!(origin["last_success_ms"].is_u64());
+    }
 }

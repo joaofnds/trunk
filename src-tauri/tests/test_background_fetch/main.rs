@@ -5,6 +5,7 @@
 mod beside_a_user_fetch;
 #[cfg(unix)]
 mod beside_local_changes;
+mod beside_user_operations;
 #[cfg(unix)]
 mod cancelling;
 #[path = "../common/mod.rs"]

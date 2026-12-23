@@ -7,20 +7,9 @@ use common::application::{ApplicationHarness, invoke};
 use common::context::TestContext;
 use serde_json::{Value, json};
 use tauri::{App, Listener, Manager};
-use trunk_lib::headless::{self, Caller, Headless};
+use trunk_lib::headless::{self, Headless};
 use trunk_lib::state::{CommitCache, RepoState};
 use trunk_lib::watcher::WatcherState;
-
-struct CloseRepoOnDrop<'a> {
-    caller: &'a Caller,
-    path: &'a str,
-}
-
-impl Drop for CloseRepoOnDrop<'_> {
-    fn drop(&mut self) {
-        let _ = invoke(self.caller, "close_repo", json!({ "path": self.path }));
-    }
-}
 
 fn boot(watcher: WatcherState) -> Headless {
     ApplicationHarness::setup(env!("CARGO_BIN_EXE_trunk"))
@@ -73,91 +62,6 @@ fn the_real_handler_list_registers_on_a_mock_runtime() {
             .unwrap()
             .is_open(ctx.path()),
         "open_repo should register the repository in RepoState"
-    );
-}
-
-#[test]
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
-fn an_unchanged_background_fetch_preserves_the_cached_capture() {
-    let source = TestContext::builder()
-        .with_file("README.md", "hello")
-        .with_commit("Initial commit")
-        .build();
-    let remote_dir = tempfile::tempdir().unwrap();
-    git2::Repository::init_bare(remote_dir.path()).unwrap();
-    source
-        .repo()
-        .remote_anonymous(remote_dir.path().to_str().unwrap())
-        .unwrap()
-        .push(&["refs/heads/main:refs/heads/main"], None)
-        .unwrap();
-    let clone_dir = tempfile::tempdir().unwrap();
-    git2::Repository::clone(remote_dir.path().to_str().unwrap(), clone_dir.path()).unwrap();
-    let path = clone_dir.path().to_str().unwrap();
-    let host = boot(WatcherState::default());
-    let (app, caller) = (host.app(), host.caller());
-    let (watching, live) = std::sync::mpsc::channel();
-    let watching = std::sync::Mutex::new(Some(watching));
-    let (sentinel, drained) = std::sync::mpsc::channel();
-    let changes = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
-    let recorded = std::sync::Arc::clone(&changes);
-    let watched = path.to_owned();
-    app.listen_any("repo-changed", move |event| {
-        let change: trunk_lib::watcher::RepoChanged =
-            serde_json::from_str(event.payload()).unwrap();
-        if change == trunk_lib::watcher::RepoChanged::whole_repo(watched.clone())
-            && let Some(watching) = watching.lock().unwrap().take()
-        {
-            let _ = watching.send(());
-            return;
-        }
-        let is_sentinel = change
-            .paths
-            .iter()
-            .any(|path| path == "watcher-drain-marker");
-        recorded.lock().unwrap().push(change);
-        if is_sentinel {
-            sentinel.send(()).unwrap();
-        }
-    });
-    trunk_watch::settled::file_events_settled();
-    invoke(caller, "open_repo", json!({ "path": path })).unwrap();
-    let _close = CloseRepoOnDrop { caller, path };
-    // Registering the watch waits on fseventsd, which takes tens of seconds while it is
-    // busy. The timeout only bounds a stalled test.
-    live.recv_timeout(std::time::Duration::from_secs(90))
-        .expect("the watch reports the whole repository once it is live");
-    // That report clears the capture's ref inputs, and the first fetch afterwards
-    // recaptures. Only a fetch after that one can show that an unchanged fetch keeps it.
-    invoke(caller, "git_fetch_background", json!({ "path": path })).unwrap();
-    changes.lock().unwrap().clear();
-    let before = app.state::<CommitCache>().snapshot(path).unwrap();
-
-    let outcome = invoke(caller, "git_fetch_background", json!({ "path": path })).unwrap();
-    assert_eq!(outcome["outcome"], "unchanged");
-    assert!(outcome["remotes"][0]["last_success_ms"].is_u64());
-    // Observe the watcher's delivery after the fetch writes, rather than sleeping
-    // longer than its debounce. The marker itself is an intentional local change.
-    std::fs::write(clone_dir.path().join("watcher-drain-marker"), "marker").unwrap();
-    drained
-        .recv_timeout(std::time::Duration::from_secs(10))
-        .expect("watcher must deliver the marker; timeout only bounds a stalled test");
-    assert_eq!(
-        *changes.lock().unwrap(),
-        vec![trunk_lib::watcher::RepoChanged {
-            repo: path.to_owned(),
-            paths: vec!["watcher-drain-marker".to_owned()],
-            graph_revision: None,
-            refs_only: false,
-            command_completed: false,
-        }],
-        "unchanged fetch bookkeeping must leave only the deliberate watcher marker"
-    );
-
-    let after = app.state::<CommitCache>().snapshot(path).unwrap();
-    assert!(
-        after.same_capture_as(&before),
-        "an unchanged fetch must not recapture or lay out repository history"
     );
 }
 
@@ -386,80 +290,102 @@ fn search_rejects_the_revision_from_before_a_branch_was_hidden() {
     assert_eq!(search(&replacement["revision"]), Ok(json!([])));
 }
 
-/// The compare surface end to end over IPC: camelCase args map onto
-/// the commands, the file listing crosses divergent branches with no ancestry,
-/// and the single-file diff carries hunks in Base → Target direction.
-#[test]
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
-fn compare_commands_answer_over_ipc() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one\n")
-        .with_commit_at("root", 1_700_000_000)
-        .with_branch("feature")
-        .checkout("feature")
-        .with_file("f.txt", "feat\n")
-        .with_commit_at("feature adds f.txt", 1_700_086_400)
-        .checkout("main")
-        .with_file("a.txt", "two\n")
-        .with_commit_at("main edits a.txt", 1_700_172_800)
-        .build();
-    let (main_tip, feature_tip) = {
-        let repo = ctx.repo();
-        let tip = |name: &str| {
-            repo.revparse_single(name)
-                .unwrap()
-                .peel_to_commit()
-                .unwrap()
-                .id()
-                .to_string()
-        };
-        (tip("main"), tip("feature"))
-    };
-    let host = boot(WatcherState::disabled());
-    let caller = host.caller();
-    invoke(caller, "open_repo", json!({ "path": ctx.path() })).expect("open the repository");
+mod comparing_two_branches {
+    use super::*;
 
-    let files = invoke(
-        caller,
-        "list_compare_files",
-        json!({ "path": ctx.path(), "baseOid": main_tip, "targetOid": feature_tip }),
-    )
-    .expect("list the compare files");
-    let mut paths: Vec<&str> = files
-        .as_array()
-        .expect("files is an array")
-        .iter()
-        .map(|f| f["path"].as_str().expect("a path"))
-        .collect();
-    paths.sort_unstable();
-    assert_eq!(paths, vec!["a.txt", "f.txt"]);
+    /// Two branches that each changed a file of their own, open in the app.
+    struct Diverged {
+        ctx: TestContext,
+        host: Headless,
+        main: String,
+        feature: String,
+    }
 
-    let diff = invoke(
-        caller,
-        "diff_compare_file",
-        json!({
-            "path": ctx.path(),
-            "baseOid": main_tip,
-            "targetOid": feature_tip,
-            "filePath": "a.txt",
-            "options": { "contextLines": 3, "ignoreWhitespace": false, "showFullFile": false },
-        }),
-    )
-    .expect("diff one compared file");
-    let lines = &diff[0]["hunks"][0]["lines"];
-    let contents: Vec<(&str, &str)> = lines
-        .as_array()
-        .expect("lines is an array")
-        .iter()
-        .map(|l| {
-            (
-                l["origin"].as_str().expect("an origin"),
-                l["content"].as_str().expect("content"),
-            )
-        })
-        .collect();
-    assert!(contents.contains(&("Delete", "two\n")), "{contents:?}");
-    assert!(contents.contains(&("Add", "one\n")), "{contents:?}");
+    fn diverged() -> Diverged {
+        let ctx = TestContext::builder()
+            .with_file("a.txt", "one\n")
+            .with_commit_at("root", 1_700_000_000)
+            .with_branch("feature")
+            .checkout("feature")
+            .with_file("f.txt", "feat\n")
+            .with_commit_at("feature adds f.txt", 1_700_086_400)
+            .checkout("main")
+            .with_file("a.txt", "two\n")
+            .with_commit_at("main edits a.txt", 1_700_172_800)
+            .build();
+        let main = ctx.resolve_ref("main").unwrap();
+        let feature = ctx.resolve_ref("feature").unwrap();
+        let host = boot(WatcherState::disabled());
+        invoke(host.caller(), "open_repo", json!({ "path": ctx.path() })).unwrap();
+        Diverged {
+            ctx,
+            host,
+            main,
+            feature,
+        }
+    }
+
+    #[test]
+    fn lists_the_files_either_branch_changed() {
+        let Diverged {
+            ctx,
+            host,
+            main,
+            feature,
+        } = diverged();
+
+        let files = invoke(
+            host.caller(),
+            "list_compare_files",
+            json!({ "path": ctx.path(), "baseOid": main, "targetOid": feature }),
+        )
+        .unwrap();
+
+        let paths: Vec<_> = files
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|file| &file["path"])
+            .collect();
+        assert_eq!(paths, ["a.txt", "f.txt"]);
+    }
+
+    #[test]
+    fn diffs_a_file_from_the_base_to_the_target() {
+        let Diverged {
+            ctx,
+            host,
+            main,
+            feature,
+        } = diverged();
+
+        let diff = invoke(
+            host.caller(),
+            "diff_compare_file",
+            json!({
+                "path": ctx.path(),
+                "baseOid": main,
+                "targetOid": feature,
+                "filePath": "a.txt",
+                "options": { "contextLines": 3, "ignoreWhitespace": false, "showFullFile": false },
+            }),
+        )
+        .unwrap();
+
+        let lines: Vec<_> = diff[0]["hunks"][0]["lines"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|line| (&line["origin"], &line["content"]))
+            .collect();
+        assert_eq!(
+            lines,
+            [
+                (&json!("Delete"), &json!("two\n")),
+                (&json!("Add"), &json!("one\n")),
+            ]
+        );
+    }
 }
 
 #[test]

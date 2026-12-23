@@ -1,5 +1,6 @@
 use git2::{Oid, Repository};
 use serde_json::Value;
+use std::path::PathBuf;
 
 use crate::common::context::TestContext;
 use crate::common::graph_shapes::{raw_commit, sig_at};
@@ -51,6 +52,47 @@ impl RemoteFixture {
         }
     }
 
+    /// A clone with a second remote, which a `BlockedFetch` never hears back from.
+    pub fn with_a_blocked_remote() -> Self {
+        let fixture = Self::new();
+        fixture.add_remote("blocked");
+        fixture
+    }
+
+    /// Give the clone another remote at the same address as its origin.
+    pub fn add_remote(&self, name: &str) {
+        self.clone().remote(name, self.address()).unwrap();
+    }
+
+    /// Give the clone a remote whose address holds no repository.
+    pub fn add_missing_remote(&self, name: &str) {
+        self.clone().remote(name, &self.missing_address()).unwrap();
+    }
+
+    pub fn address(&self) -> &str {
+        self.remote.path().to_str().unwrap()
+    }
+
+    pub fn missing_address(&self) -> String {
+        format!("{}/missing.git", self.address())
+    }
+
+    pub fn path(&self) -> &str {
+        self.clone.path().to_str().unwrap()
+    }
+
+    pub fn fetch_head(&self) -> PathBuf {
+        self.clone().path().join("FETCH_HEAD")
+    }
+
+    /// The commit the clone last saw on origin's main branch.
+    pub fn seen_main(&self) -> Option<Oid> {
+        self.clone()
+            .find_reference("refs/remotes/origin/main")
+            .unwrap()
+            .target()
+    }
+
     pub fn remote(&self) -> Repository {
         Repository::open_bare(self.remote.path()).unwrap()
     }
@@ -71,7 +113,7 @@ impl RemoteFixture {
             "new",
             &[&parent],
         );
-        repo.remote_anonymous(self.remote.path().to_str().unwrap())
+        repo.remote_anonymous(self.address())
             .unwrap()
             .push(&["refs/heads/main:refs/heads/main"], None)
             .unwrap();

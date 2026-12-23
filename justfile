@@ -23,7 +23,7 @@ target := env("CARGO_TARGET_DIR", justfile_directory() / "src-tauri/target")
 # or up to two minutes after it, can receive nothing for longer than a test waits. A
 # stream already running keeps getting events, so it is the watches a test starts
 # that go silent. A test that starts a watch belongs in one of these.
-file_event_tests := "binary(test_integ_watcher) | binary(test_integ_host) | binary(test_serve) | binary(test_background_fetch) | (package(trunk-tui) & test(/^watch::/))"
+file_event_tests := "binary(test_integ_watcher) | binary(test_serve) | binary(test_background_fetch) | (package(trunk-tui) & test(/^watch::/))"
 file_event_app_tests := "tests/app/remote-changes.test.ts"
 
 # List available recipes
