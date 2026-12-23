@@ -166,7 +166,9 @@ export class TabStripDriver {
 		await this.page.keyboard.up(key);
 	}
 
-	/** Presses the pointer at `from`, runs `act`, and lets go. */
+	/** Presses the pointer at `from`, runs `act`, lets go and waits for the strip
+	 *  to come to rest. A slot still sliding out of the way is drawn over the one
+	 *  that was dropped, so an order read before that can name them either way. */
 	async whilePressed(from: Point, act: () => Promise<void>): Promise<void> {
 		await this.movePointer(from);
 		await this.page.mouse.down();
@@ -175,6 +177,7 @@ export class TabStripDriver {
 		} finally {
 			await this.page.mouse.up();
 		}
+		await this.settle();
 	}
 
 	/** Reports no pressed buttons to the strip until the pointer is let go, as some
@@ -326,14 +329,18 @@ export class TabStripDriver {
 		});
 	}
 
-	/** Resolves once no motion in the strip is left to run. */
+	/** Resolves once no motion runs in the strip. One a test holds halfway stays
+	 *  where it is. */
 	settle(): Promise<void> {
 		return this.strip.evaluate(async (strip) => {
 			await new Promise<void>((resolve) =>
 				requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
 			);
 			await Promise.allSettled(
-				strip.getAnimations({ subtree: true }).map(({ finished }) => finished),
+				strip
+					.getAnimations({ subtree: true })
+					.filter(({ playState }) => playState === "running")
+					.map(({ finished }) => finished),
 			);
 		});
 	}
