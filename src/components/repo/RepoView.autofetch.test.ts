@@ -12,7 +12,7 @@ import {
 	installDomPolyfills,
 	restoreDomPolyfills,
 } from "../../../tests/app/harness/dom.js";
-import { makeCommit } from "../../__tests__/helpers/factories.js";
+import { makeBranch, makeCommit } from "../../__tests__/helpers/factories.js";
 import { repoViewProps } from "../../__tests__/helpers/repo-view-props.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import type { RefsResponse } from "../../lib/command-replies.js";
@@ -51,15 +51,7 @@ afterEach(() => {
 
 function refs(head: string, names: string[]): RefsResponse {
 	return {
-		local: names.map((name) => ({
-			name,
-			is_head: name === head,
-			upstream: null,
-			ahead: 0,
-			behind: 0,
-			last_commit_timestamp: 0,
-			remote: null,
-		})),
+		local: names.map((name) => makeBranch(name, { is_head: name === head })),
 		remote: [],
 		tags: [],
 		stashes: [],

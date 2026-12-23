@@ -1,3 +1,5 @@
+mod remote_branches;
+
 use std::path::Path;
 
 use git2::{BranchType, Oid, Repository, Signature, StashFlags};

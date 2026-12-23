@@ -1,6 +1,6 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
-import { makeCommit } from "./__tests__/helpers/factories.js";
+import { makeBranch, makeCommit } from "./__tests__/helpers/factories.js";
 import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
 import { UpdatingApp } from "./__tests__/helpers/updating-app.js";
 import type { RefsResponse } from "./lib/command-replies.js";
@@ -9,17 +9,7 @@ const first = { id: "first", repoPath: "/first", repoName: "first" };
 const second = { id: "second", repoPath: "/second", repoName: "second" };
 const hiddenTopic = { hiddenRefs: ["refs/heads/topic"], hiddenStashes: [] };
 const topicRefs: RefsResponse = {
-	local: [
-		{
-			name: "topic",
-			is_head: false,
-			upstream: null,
-			ahead: 0,
-			behind: 0,
-			last_commit_timestamp: 1,
-			remote: null,
-		},
-	],
+	local: [makeBranch("topic")],
 	remote: [],
 	tags: [],
 	stashes: [],

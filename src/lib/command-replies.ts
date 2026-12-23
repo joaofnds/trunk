@@ -14,12 +14,7 @@ boundary: boolean, };
 
 export type BranchHold = { "kind": "not_held" } | { "kind": "offer", name: string, path: string, } | { "kind": "warn", name: string, path: string, reasons: Array<RemovalRisk>, } | { "kind": "refuse", paths: Array<string>, reason: HoldRefusal, };
 
-export type BranchInfo = { name: string, is_head: boolean, upstream: string | null, ahead: number, behind: number, last_commit_timestamp: number, 
-/**
- * The remote a remote-tracking branch belongs to, which may itself hold a "/".
- * None for a local branch, and for a remote branch whose remote git2 cannot name.
- */
-remote: string | null, };
+export type BranchInfo = { name: string, is_head: boolean, upstream: string | null, ahead: number, behind: number, last_commit_timestamp: number, };
 
 export type BranchName = string;
 
@@ -396,7 +391,13 @@ export type RefLabel = { name: string, short_name: string, ref_type: RefType, is
 
 export type RefType = "LocalBranch" | "RemoteBranch" | "Tag" | "Stash";
 
-export type RefsResponse = { local: Array<BranchInfo>, remote: Array<BranchInfo>, tags: Array<RefLabel>, stashes: Array<StashEntry>, };
+export type RefsResponse = { local: Array<BranchInfo>, remote: Array<RemoteBranchInfo>, tags: Array<RefLabel>, stashes: Array<StashEntry>, };
+
+export type RemoteBranchInfo = { name: string, 
+/**
+ * The remote it is listed under, or "" when its name holds none.
+ */
+remote: string, name_in_remote: string, };
 
 export type RemoteFetchOutcome = { remote: string, outcome: FetchOutcome, last_attempt_ms: number | null, last_success_ms: number | null, retry_at_ms: number | null, error_code: ErrorCode | null, error_message: string | null, metadata_error_code: ErrorCode | null, metadata_error_message: string | null, };
 

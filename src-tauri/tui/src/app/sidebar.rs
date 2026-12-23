@@ -232,7 +232,7 @@ fn stash_entry(stash: &Stash) -> Entry {
 fn remote_entries(branches: &[RemoteTrackingBranch]) -> Vec<Entry> {
     let mut by_remote: BTreeMap<&str, Vec<(&str, &RemoteTrackingBranch)>> = BTreeMap::new();
     for branch in branches {
-        let (remote, label) = remote_and_label(branch);
+        let (remote, label) = branch.remote_and_name();
         by_remote.entry(remote).or_default().push((label, branch));
     }
 
@@ -250,22 +250,6 @@ fn remote_entries(branches: &[RemoteTrackingBranch]) -> Vec<Entry> {
     }
 
     lines
-}
-
-/// The remote a branch is listed under, and its name there. The remote is the one
-/// whose fetch writes the branch, which may hold a "/", and otherwise the name up to
-/// its first "/", as for a fetch into a namespace no remote is named after.
-fn remote_and_label(branch: &RemoteTrackingBranch) -> (&str, &str) {
-    if let Some(remote) = branch.remote.as_deref()
-        && let Some(label) = branch
-            .name
-            .strip_prefix(remote)
-            .and_then(|rest| rest.strip_prefix('/'))
-    {
-        return (remote, label);
-    }
-
-    branch.name.split_once('/').unwrap_or(("", &branch.name))
 }
 
 fn first_ref(entries: &[Entry]) -> usize {

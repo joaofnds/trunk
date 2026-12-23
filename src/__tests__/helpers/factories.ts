@@ -7,6 +7,7 @@ import type {
 	MergeRegion,
 	MergeSides,
 	RefLabel,
+	RemoteBranchInfo,
 	StashEntry,
 } from "$lib/command-replies";
 import type { DiffRow } from "$lib/diff/diff-rows";
@@ -95,8 +96,20 @@ export function makeBranch(
 		ahead: 0,
 		behind: 0,
 		last_commit_timestamp: 1700000000,
-		remote: null,
 		...overrides,
+	};
+}
+
+/** `nameInRemote` as the remote-tracking branch of `remote`, which is "" for a
+ *  branch whose name holds no remote. */
+export function makeRemoteBranch(
+	remote: string,
+	nameInRemote: string,
+): RemoteBranchInfo {
+	return {
+		name: remote ? `${remote}/${nameInRemote}` : nameInRemote,
+		remote,
+		name_in_remote: nameInRemote,
 	};
 }
 

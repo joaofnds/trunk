@@ -2,6 +2,7 @@ import type {
 	BranchInfo,
 	RefLabel,
 	RefsResponse,
+	RemoteBranchInfo,
 	StashEntry,
 } from "../command-replies.js";
 
@@ -90,25 +91,15 @@ function localBranch(branch: BranchInfo): LocalBranch {
 	};
 }
 
-function remoteBranch(branch: BranchInfo): RemoteBranch {
-	const slash = remoteEnd(branch);
-
+function remoteBranch(branch: RemoteBranchInfo): RemoteBranch {
 	return {
 		refName: `refs/remotes/${branch.name}`,
 		shown: branch.name,
 		refType: "RemoteBranch",
 		isHead: false,
-		remote: slash < 0 ? "" : branch.name.slice(0, slash),
-		nameInRemote: branch.name.slice(slash + 1),
+		remote: branch.remote,
+		nameInRemote: branch.name_in_remote,
 	};
-}
-
-// A remote can fetch into a namespace not named after it, and then only the
-// first "/" says where its branches start.
-function remoteEnd({ name, remote }: BranchInfo): number {
-	return remote && name.startsWith(`${remote}/`)
-		? remote.length
-		: name.indexOf("/");
 }
 
 function tag({ name, short_name }: RefLabel): ListedRef {

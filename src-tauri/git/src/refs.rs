@@ -39,6 +39,25 @@ pub struct RemoteTrackingBranch {
     pub tip: Option<String>,
 }
 
+impl RemoteTrackingBranch {
+    /// The remote it is listed under and its name there. A branch outside its remote's
+    /// name, as a fetch into another namespace leaves it, or of no known remote is
+    /// listed under its name up to the first "/", and one with no "/" under "".
+    #[must_use]
+    pub fn remote_and_name(&self) -> (&str, &str) {
+        if let Some(remote) = self.remote.as_deref()
+            && let Some(name) = self
+                .name
+                .strip_prefix(remote)
+                .and_then(|rest| rest.strip_prefix('/'))
+        {
+            return (remote, name);
+        }
+
+        self.name.split_once('/').unwrap_or(("", &self.name))
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Tag {
     /// The tag's full ref name, such as `refs/tags/v1`.

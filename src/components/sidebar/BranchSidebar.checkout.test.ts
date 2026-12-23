@@ -1,6 +1,9 @@
 import { screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { makeBranch } from "../../__tests__/helpers/factories.js";
+import {
+	makeBranch,
+	makeRemoteBranch,
+} from "../../__tests__/helpers/factories.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
@@ -14,7 +17,7 @@ const CONFLICT = {
 const main = makeBranch("main", { is_head: true });
 const refs = {
 	local: [main, makeBranch("feature")],
-	remote: [makeBranch("origin/topic", { remote: "origin" })],
+	remote: [makeRemoteBranch("origin", "topic")],
 };
 
 let host: RepositoryReadHost;
@@ -80,18 +83,17 @@ describe("BranchSidebar", () => {
 			);
 		});
 
-		// A remote's own name can hold a "/", and a remote can fetch into a namespace
-		// not named after it, so only the full ref says which branch is meant.
+		// A remote's own name can hold a "/", so only the full ref says which branch
+		// is meant.
 		it.each([
 			{ remote: "origin", name: "origin/topic" },
 			{ remote: "my/fork", name: "my/fork/topic" },
-			{ remote: "up", name: "upstream/topic" },
 		])(
 			"asks for $name of $remote by its full ref",
 			async ({ remote, name }) => {
 				host.seedResponse("checkout_remote_branch", "topic");
 				const sidebar = new Sidebar(host, {
-					refs: { local: [main], remote: [makeBranch(name, { remote })] },
+					refs: { local: [main], remote: [makeRemoteBranch(remote, "topic")] },
 				});
 				await sidebar.openSection("Remote (1)");
 
@@ -108,7 +110,7 @@ describe("BranchSidebar", () => {
 		it("lists the branch under its remote's whole name", async () => {
 			const sidebar = new Sidebar(host, {
 				refs: {
-					remote: [makeBranch("my/fork/topic", { remote: "my/fork" })],
+					remote: [makeRemoteBranch("my/fork", "topic")],
 				},
 			});
 

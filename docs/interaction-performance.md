@@ -2351,7 +2351,7 @@ refs. Point the symbolic `refs/remotes/origin/HEAD` at `refs/remotes/origin/main
 Open the repository and expand the remote branches. At `345af69e`, the sidebar
 listed only **main** under **origin**. At `26889b95` it also showed
 **release/HEAD**. Clicking that row selected the parent commit. The symbolic
-default-branch alias stayed out of the list. [Branch listing tests](../src-tauri/tests/suite/branches/listing_remote_branches.rs)
+default-branch alias stayed out of the list. [Branch listing tests](../src-tauri/git/src/refs/tests/remote_branches.rs)
 
 The steps above can be repeated from the named commits. The original drive
 scripts and receipts are local artifacts under `.boris/trunk440-sixth/`

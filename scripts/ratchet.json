@@ -161,7 +161,7 @@
 		"src/components/settings/SharingSection.test.ts": 4,
 		"src/components/sidebar/BranchRow.test.ts": 2,
 		"src/components/sidebar/BranchSidebar.menus.test.ts": 1,
-		"src/components/sidebar/BranchSidebar.runtime.test.ts": 6,
+		"src/components/sidebar/BranchSidebar.runtime.test.ts": 5,
 		"src/components/sidebar/RemoteGroup.test.ts": 1,
 		"src/components/staging/CommitForm.amend.test.ts": 1,
 		"src/components/staging/CommitForm.connection-ended.test.ts": 1,

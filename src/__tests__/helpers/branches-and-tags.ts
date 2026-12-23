@@ -1,4 +1,9 @@
-import { makeCommit, makeRef } from "./factories.js";
+import {
+	makeBranch,
+	makeCommit,
+	makeRef,
+	makeRemoteBranch,
+} from "./factories.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
 
 const V1 = makeRef({ short_name: "v1", name: "refs/tags/v1", ref_type: "Tag" });
@@ -37,22 +42,10 @@ export function seedBranchesAndTags(host: RepositoryReadHost): void {
 		revision: 1,
 	});
 	host.seedResponse("list_refs", {
-		local: [branch("main", true), branch("feature", false)],
-		remote: [{ ...branch("origin/fix", false), remote: "origin" }],
+		local: [makeBranch("main", { is_head: true }), makeBranch("feature")],
+		remote: [makeRemoteBranch("origin", "fix")],
 		tags: [V1],
 		stashes: [],
 	});
 	host.seedResponse("list_remotes", ["origin"]);
-}
-
-function branch(name: string, is_head: boolean) {
-	return {
-		name,
-		is_head,
-		upstream: null,
-		ahead: 0,
-		behind: 0,
-		last_commit_timestamp: 0,
-		remote: null,
-	};
 }

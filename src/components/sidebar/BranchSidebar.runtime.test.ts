@@ -12,17 +12,17 @@ import {
 	installDomPolyfills,
 	restoreDomPolyfills,
 } from "../../../tests/app/harness/dom.js";
+import {
+	makeBranch,
+	makeRemoteBranch,
+} from "../../__tests__/helpers/factories.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import { sidebarOf } from "../../__tests__/helpers/sidebar-props.js";
 import SidebarRefreshHarness from "../../__tests__/helpers/sidebar-refresh-harness.svelte";
 import type { RebasePreviewTarget } from "../../lib/command-arguments.js";
-import type {
-	BranchInfo,
-	GraphResponse,
-	RefsResponse,
-} from "../../lib/command-replies.js";
+import type { GraphResponse, RefsResponse } from "../../lib/command-replies.js";
 import { EVERYTHING_VISIBLE } from "../../lib/refs/ref-visibility.js";
 import { visibilityJobsSettled } from "../../lib/refs/ref-visibility-jobs.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
@@ -44,21 +44,9 @@ afterEach(() => {
 	restoreDomPolyfills();
 });
 
-function branch(name: string, remote: string | null = null): BranchInfo {
-	return {
-		name,
-		is_head: false,
-		upstream: null,
-		ahead: 0,
-		behind: 0,
-		last_commit_timestamp: 1,
-		remote,
-	};
-}
-
 function refs(name: string): RefsResponse {
 	return {
-		local: [{ ...branch(name), is_head: true }],
+		local: [makeBranch(name, { is_head: true })],
 		remote: [],
 		tags: [],
 		stashes: [],
@@ -188,7 +176,7 @@ describe("BranchSidebar remote grouping", () => {
 		async (remote) => {
 			host.seedResponse("list_refs", {
 				...refs("main"),
-				remote: [branch(`${remote}/team/topic`, remote)],
+				remote: [makeRemoteBranch(remote, "team/topic")],
 			});
 			host.seedResponse("checkout_remote_branch", "team/topic");
 			render(BranchSidebar, {
@@ -215,7 +203,7 @@ describe("BranchSidebar remote grouping", () => {
 	it("focuses the filter with slash and reveals the matching remote until cleared", async () => {
 		host.seedResponse("list_refs", {
 			...refs("main"),
-			remote: [branch("origin/topic", "origin")],
+			remote: [makeRemoteBranch("origin", "topic")],
 		});
 		render(BranchSidebar, {
 			props: sidebarOf("/repo"),
@@ -238,8 +226,8 @@ describe("BranchSidebar remote grouping", () => {
 		host.seedResponse("list_refs", {
 			...refs("main"),
 			remote: [
-				branch("origin/main", "origin"),
-				branch("origin/topic", "origin"),
+				makeRemoteBranch("origin", "main"),
+				makeRemoteBranch("origin", "topic"),
 			],
 		});
 		host.seedResponse("set_ref_visibility", graphAtRevision(1));
@@ -270,10 +258,10 @@ describe("BranchSidebar remote grouping", () => {
 		host.seedResponse("list_refs", {
 			...refs("main"),
 			remote: [
-				branch("10/topic", "10"),
-				branch("origin/main", "origin"),
-				branch("2/topic", "2"),
-				branch("backup/main", "backup"),
+				makeRemoteBranch("10", "topic"),
+				makeRemoteBranch("origin", "main"),
+				makeRemoteBranch("2", "topic"),
+				makeRemoteBranch("backup", "main"),
 			],
 		});
 		render(BranchSidebar, {
@@ -301,8 +289,11 @@ describe("BranchSidebar ref navigation", () => {
 	])("selects the %s ref displayed as %s", async (section, name, refName) => {
 		const navigated: string[] = [];
 		const listedRefs: RefsResponse = {
-			local: [branch("release"), branch("upstream/release")],
-			remote: [branch("upstream/release", "up"), branch("standalone")],
+			local: [makeBranch("release"), makeBranch("upstream/release")],
+			remote: [
+				makeRemoteBranch("upstream", "release"),
+				makeRemoteBranch("", "standalone"),
+			],
 			tags: [
 				{
 					name: "refs/tags/release",
@@ -349,7 +340,10 @@ describe("BranchSidebar actions on colliding remote labels", () => {
 		previews.length = 0;
 		host.seedResponse("list_refs", {
 			...refs("main"),
-			remote: [branch("standalone"), branch("unknown/standalone", "unknown")],
+			remote: [
+				makeRemoteBranch("", "standalone"),
+				makeRemoteBranch("unknown", "standalone"),
+			],
 		});
 		host.seedResponse("checkout_remote_branch", "standalone");
 		host.seedResponse("set_ref_visibility", nextGraph);
@@ -453,8 +447,8 @@ describe("BranchSidebar ref menus", () => {
 	beforeEach(() => {
 		host.seedResponse("list_refs", {
 			...refs("main"),
-			local: [...refs("main").local, branch("topic")],
-			remote: [branch("origin/topic", "origin")],
+			local: [...refs("main").local, makeBranch("topic")],
+			remote: [makeRemoteBranch("origin", "topic")],
 		});
 		host.seedResponse("list_remotes", ["origin"]);
 		host.seedResponse("checkout_remote_branch", "topic");
@@ -526,7 +520,7 @@ describe("BranchSidebar ref visibility", () => {
 	beforeEach(() => {
 		host.seedResponse("list_refs", {
 			...refs("main"),
-			local: [...refs("main").local, branch("topic")],
+			local: [...refs("main").local, makeBranch("topic")],
 		});
 	});
 

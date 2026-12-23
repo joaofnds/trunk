@@ -27,7 +27,7 @@ import {
 import { SCHEDULER } from "../../lib/scheduler.js";
 import type { ContentMode } from "../../lib/types.js";
 import { added, changedFile, hunkWith } from "./changed-file.js";
-import { makeCommit } from "./factories.js";
+import { makeBranch, makeCommit } from "./factories.js";
 import { listedFile } from "./listed-file.js";
 import { repoViewProps } from "./repo-view-props.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
@@ -108,17 +108,7 @@ export class RepoViewHost extends RepositoryReadHost {
 
 	seedBranch(): void {
 		this.seedResponse("list_refs", {
-			local: [
-				{
-					name: "topic",
-					is_head: false,
-					upstream: null,
-					ahead: 0,
-					behind: 0,
-					last_commit_timestamp: 0,
-					remote: null,
-				},
-			],
+			local: [makeBranch("topic")],
 			remote: [],
 			tags: [],
 			stashes: [],
