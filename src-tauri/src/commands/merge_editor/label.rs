@@ -41,8 +41,7 @@ pub(super) fn incoming_label(repo: &git2::Repository, side: &git2::IndexEntry) -
     }
     if state == RepositoryState::Merge {
         let message = repo.message().ok();
-        if let Some(name) =
-            crate::commands::operation_state::extract_merge_source(message.as_deref())
+        if let Some(name) = crate::operation::in_progress::extract_merge_source(message.as_deref())
             && repo
                 .resolve_reference_from_short_name(&name)
                 .and_then(|reference| reference.peel_to_commit())

@@ -1,62 +1,38 @@
 use std::path::{Path, PathBuf};
 use std::process::Output;
-use ts_rs::TS;
 
 use serde::Serialize;
-use tauri::{AppHandle, Runtime};
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::write_gate;
+use ts_rs::TS;
 
 use super::action::RebaseTodoAction;
 use super::messages::{EditedMessages, io_error};
-use super::on_repository;
 use super::range::ensure_todo_lists_the_range;
 use super::source::{RebaseSource, ensure_rebase_source};
-use crate::state::OpenRepos;
 use crate::user_git::{UserGit, refusal};
-
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
-#[tauri::command]
-pub async fn start_interactive_rebase<R: Runtime>(
-    activity: crate::activity::Activity,
-    path: String,
-    source: RebaseSource,
-    base_oid: Option<CommitId>,
-    todo_items: Vec<RebaseTodoAction>,
-    app: AppHandle<R>,
-) -> Result<RebaseStartResult, TrunkError> {
-    let session = new_session_dir()?;
-    let session_dir = session.path().to_path_buf();
-
-    on_repository::change_among_open(&activity, &app, path, move |repos, path| {
-        start_interactive_rebase_blocking(path, &source, base_oid, &todo_items, &session_dir, repos)
-    })
-    .await
-}
 
 /// Run an interactive rebase from a prepared todo list.
 ///
 /// # Errors
 ///
-/// Returns `not_open` when `path` names no open repository, the git error when the range
-/// walk fails, `rebase_has_merge` when the range holds a merge commit,
-/// `rebase_todo_stale` when the source ref or tip changed or the todo does not list the
-/// range, `io_error` when the todo file will not write, and `rebase_error` carrying git's
-/// own message when `git` will not run or the rebase fails.
-pub fn start_interactive_rebase_blocking(
-    path: &str,
+/// Returns the git error when the range walk fails, `rebase_has_merge` when the range holds
+/// a merge commit, `rebase_todo_stale` when the source ref or tip changed or the todo does
+/// not list the range, `io_error` when the todo file will not write, and `rebase_error`
+/// carrying git's own message when `git` will not run or the rebase fails.
+pub fn start(
+    repo: &git2::Repository,
     expected_source: &RebaseSource,
     base_oid: Option<CommitId>,
     todo_items: &[RebaseTodoAction],
-    session_dir: &Path,
-    state_map: &OpenRepos,
 ) -> Result<RebaseStartResult, TrunkError> {
-    state_map.hold_for_git(path, |repo| {
+    let scratch = scratch_dir()?;
+
+    write_gate::hold_for_git(repo, |repo| {
         let source_oid = ensure_rebase_source(repo, expected_source)?;
         ensure_todo_lists_the_range(repo, source_oid, base_oid, todo_items)?;
-        run_interactive_rebase(repo, expected_source, base_oid, todo_items, session_dir)
+        run(repo, expected_source, base_oid, todo_items, scratch.path())
     })
 }
 
@@ -72,24 +48,18 @@ pub enum RebaseStartResult {
     Stopped,
 }
 
-fn run_interactive_rebase(
+fn run(
     repo: &git2::Repository,
     expected_source: &RebaseSource,
     base_oid: Option<CommitId>,
     todo_items: &[RebaseTodoAction],
-    session_dir: &Path,
+    scratch: &Path,
 ) -> Result<RebaseStartResult, TrunkError> {
-    let work_tree = repo.workdir().ok_or_else(|| {
-        TrunkError::new(
-            Code::RebaseError,
-            "A bare repository has no work tree to rebase",
-        )
-    })?;
-    let sequence_editor = write_sequence_editor(session_dir, todo_items)?;
+    let sequence_editor = write_sequence_editor(scratch, todo_items)?;
     let messages = EditedMessages::write(repo, todo_items)?;
     let editor = trunk_git::editor::keyed_rebase_editor()?;
 
-    let mut rebase = UserGit::in_dir(work_tree);
+    let mut rebase = UserGit::in_repository(repo);
     rebase
         .args(["rebase", "-i"])
         .env("GIT_SEQUENCE_EDITOR", sequence_editor)
@@ -109,19 +79,19 @@ fn run_interactive_rebase(
         .output()
         .map_err(|e| TrunkError::new(Code::RebaseError, e.to_string()))?;
 
-    conclude(repo, work_tree, &messages, &output)
+    conclude(repo, &messages, &output)
 }
 
 /// The script git runs in place of an editor for the todo, which puts `todo_items` there.
 fn write_sequence_editor(
-    session_dir: &Path,
+    scratch: &Path,
     todo_items: &[RebaseTodoAction],
 ) -> Result<PathBuf, TrunkError> {
-    let todo = session_dir.join("trunk-rebase-todo");
+    let todo = scratch.join("trunk-rebase-todo");
     let lines: String = todo_items.iter().map(RebaseTodoAction::todo_line).collect();
     std::fs::write(&todo, lines).map_err(io_error)?;
 
-    let script = session_dir.join("trunk-seq-editor.sh");
+    let script = scratch.join("trunk-seq-editor.sh");
     let copy_todo = format!(
         "#!/bin/sh\ncp {} \"$1\"\n",
         trunk_git::editor::shell_single_quote(&todo.display().to_string()),
@@ -142,7 +112,6 @@ fn write_sequence_editor(
 /// directory alone would report a refusal as a benign pause.
 fn conclude(
     repo: &git2::Repository,
-    work_tree: &Path,
     messages: &EditedMessages,
     output: &Output,
 ) -> Result<RebaseStartResult, TrunkError> {
@@ -161,14 +130,14 @@ fn conclude(
     let refused = refusal(output);
     let applied_nothing = !rebase_dir.join("done").exists();
     if rebase_dir.exists() && applied_nothing {
-        undo_unstarted_rebase(work_tree, &refused)?;
+        undo_unstarted_rebase(repo, &refused)?;
         messages.clear();
     }
     Err(TrunkError::new(Code::RebaseError, refused))
 }
 
-fn undo_unstarted_rebase(work_tree: &Path, refused: &str) -> Result<(), TrunkError> {
-    UserGit::in_dir(work_tree)
+fn undo_unstarted_rebase(repo: &git2::Repository, refused: &str) -> Result<(), TrunkError> {
+    UserGit::in_repository(repo)
         .args(["rebase", "--abort"])
         .run(Code::RebaseError)
         .map_err(|abort| {
@@ -190,7 +159,7 @@ fn undo_unstarted_rebase(work_tree: &Path, refused: &str) -> Result<(), TrunkErr
 /// first deleted the other's editor scripts mid-run. Dropping rather than an
 /// explicit remove also covers the early returns, which leaked an executable
 /// script directory at a guessable path.
-pub(super) fn new_session_dir() -> Result<tempfile::TempDir, TrunkError> {
+pub(super) fn scratch_dir() -> Result<tempfile::TempDir, TrunkError> {
     tempfile::Builder::new()
         .prefix("trunk-rebase-")
         .tempdir()

@@ -1,17 +1,14 @@
 use std::cell::OnceCell;
-use ts_rs::TS;
 
 use serde::{Deserialize, Serialize};
-use tauri::State;
 use trunk_git::commit::{Signature, summary};
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::remote_tracking::{Remotes, is_remote_head_alias};
+use ts_rs::TS;
 
-use super::on_repository;
 use super::range::replayable_range;
 use super::source::{RebaseSource, read_rebase_source};
-use crate::state::{OpenRepos, RepoState};
 
 #[derive(Debug, Serialize, Clone, TS)]
 pub struct RebaseTodoItem {
@@ -20,75 +17,6 @@ pub struct RebaseTodoItem {
     pub summary: String,
     pub author_name: String,
     pub author_timestamp: i64,
-}
-
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
-#[tauri::command]
-pub async fn get_rebase_todo(
-    activity: crate::activity::Activity,
-    path: String,
-    target: RebasePreviewTarget,
-    state: State<'_, RepoState>,
-) -> Result<RebaseTodo, TrunkError> {
-    on_repository::read(&activity, &state, move |repos| {
-        get_rebase_todo_inner(&path, &target, repos)
-    })
-    .await
-}
-
-/// The commits an interactive rebase from a commit or a branch's fork point would replay.
-///
-/// # Errors
-///
-/// Returns `not_open` when `path` names no open repository, `fork_point_error` when the
-/// branch shares no history with HEAD or does not resolve, `rebase_has_merge` when the
-/// range holds a merge commit, and the git error when HEAD cannot be read or the walk
-/// fails.
-pub fn get_rebase_todo_inner(
-    path: &str,
-    target: &RebasePreviewTarget,
-    state_map: &OpenRepos,
-) -> Result<RebaseTodo, TrunkError> {
-    let repo = state_map.open(path)?;
-    let (source, source_oid) = read_rebase_source(&repo)?;
-
-    let resolved_base = match target {
-        RebasePreviewTarget::Commit { oid } => {
-            let commit = repo.find_commit(oid.oid())?;
-            if commit.parent_count() == 0 {
-                None
-            } else {
-                Some(commit.parent_id(0)?)
-            }
-        }
-        RebasePreviewTarget::Branch { ref_name } => Some(fork_point(&repo, ref_name, source_oid)?),
-    };
-
-    let items: Vec<RebaseTodoItem> = replayable_range(&repo, source_oid, resolved_base)?
-        .iter()
-        .rev()
-        .map(|commit| {
-            let id = CommitId::from(commit.id());
-            RebaseTodoItem {
-                short_oid: id.short(),
-                oid: id.to_string(),
-                summary: summary(commit),
-                author_name: Signature::of(&commit.author()).name,
-                author_timestamp: commit.time().seconds(),
-            }
-        })
-        .collect();
-
-    Ok(RebaseTodo {
-        source,
-        base_oid: resolved_base.map(|oid| oid.to_string()),
-        base_branch: resolved_base
-            .filter(|_| !items.is_empty())
-            .and_then(|oid| branch_name_at(&repo, oid)),
-        items,
-    })
 }
 
 #[derive(Debug, Deserialize, TS)]
@@ -113,6 +41,57 @@ pub struct RebaseTodo {
     /// The branch pointing to the resolved base, when there is a plan to show.
     pub base_branch: Option<String>,
     pub items: Vec<RebaseTodoItem>,
+}
+
+impl RebaseTodo {
+    /// The commits an interactive rebase from a commit or a branch's fork point would replay.
+    ///
+    /// # Errors
+    ///
+    /// Returns `fork_point_error` when the branch shares no history with HEAD or does not
+    /// resolve, `rebase_has_merge` when the range holds a merge commit, and the git error
+    /// when HEAD cannot be read or the walk fails.
+    pub fn read(repo: &git2::Repository, target: &RebasePreviewTarget) -> Result<Self, TrunkError> {
+        let (source, source_oid) = read_rebase_source(repo)?;
+
+        let resolved_base = match target {
+            RebasePreviewTarget::Commit { oid } => {
+                let commit = repo.find_commit(oid.oid())?;
+                if commit.parent_count() == 0 {
+                    None
+                } else {
+                    Some(commit.parent_id(0)?)
+                }
+            }
+            RebasePreviewTarget::Branch { ref_name } => {
+                Some(fork_point(repo, ref_name, source_oid)?)
+            }
+        };
+
+        let items: Vec<RebaseTodoItem> = replayable_range(repo, source_oid, resolved_base)?
+            .iter()
+            .rev()
+            .map(|commit| {
+                let id = CommitId::from(commit.id());
+                RebaseTodoItem {
+                    short_oid: id.short(),
+                    oid: id.to_string(),
+                    summary: summary(commit),
+                    author_name: Signature::of(&commit.author()).name,
+                    author_timestamp: commit.time().seconds(),
+                }
+            })
+            .collect();
+
+        Ok(Self {
+            source,
+            base_oid: resolved_base.map(|oid| oid.to_string()),
+            base_branch: resolved_base
+                .filter(|_| !items.is_empty())
+                .and_then(|oid| branch_name_at(repo, oid)),
+            items,
+        })
+    }
 }
 
 fn fork_point(

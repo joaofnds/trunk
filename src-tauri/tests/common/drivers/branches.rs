@@ -4,6 +4,7 @@ use trunk_git::error::TrunkError;
 use trunk_git::worktree::{BranchHold, WorktreeRemoval};
 use trunk_lib::commands::branches;
 use trunk_lib::commands::branches::{DeletedBranch, RefsResponse};
+use trunk_lib::operation::merge;
 
 impl TestContext {
     /// List all refs (branches, tags, stashes) in the test repo
@@ -172,7 +173,7 @@ impl TestContext {
 
     /// Fast-forward merge to a target OID
     pub fn fast_forward_to(&self, target_oid: &str) -> Result<(), TrunkError> {
-        branches::fast_forward_to_inner(&self.path, target_oid.parse()?, &self.state_map)
+        merge::fast_forward(&self.repo(), target_oid.parse()?)
     }
 
     /// Create a new branch, optionally from a specific OID

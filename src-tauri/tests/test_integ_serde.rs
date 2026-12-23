@@ -567,7 +567,7 @@ fn operation_info_serializes_correctly() {
         .with_commit("Initial commit")
         .build();
 
-    let result = ctx.get_operation_state().unwrap();
+    let result = ctx.get_operation_state();
     let json = serde_json::to_value(&result).expect("OperationInfo serialization failed");
 
     assert!(json.is_object(), "OperationInfo should be an object");

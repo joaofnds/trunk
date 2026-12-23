@@ -2,8 +2,8 @@ use super::*;
 
 #[test]
 fn each_rebase_gets_its_own_scratch_directory() {
-    let first = new_session_dir().unwrap();
-    let second = new_session_dir().unwrap();
+    let first = scratch_dir().unwrap();
+    let second = scratch_dir().unwrap();
 
     assert_ne!(first.path(), second.path());
 }
@@ -11,7 +11,7 @@ fn each_rebase_gets_its_own_scratch_directory() {
 #[test]
 fn the_scratch_directory_goes_away_when_the_rebase_ends() {
     let path = {
-        let session = new_session_dir().unwrap();
+        let session = scratch_dir().unwrap();
         assert!(session.path().exists());
         session.path().to_path_buf()
     };

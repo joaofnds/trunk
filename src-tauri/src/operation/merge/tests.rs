@@ -1,66 +1,10 @@
-use super::*;
-use git2::{Repository, Signature};
 use std::path::PathBuf;
+
+use git2::Repository;
 use tempfile::TempDir;
 
-// Temp-repo harness (mirrors review/src/doc.rs make_repo). Real git2 +
-// tempfile, no mocks (classical TDD). The code-under-test shells out to
-// `git`, so the repo config must carry a committer identity — git2
-// Signatures do not satisfy the subprocess `git commit`.
-
-fn make_repo() -> (TempDir, Repository) {
-    let dir = TempDir::new().unwrap();
-    let repo = Repository::init(dir.path()).unwrap();
-    {
-        let mut config = repo.config().unwrap();
-        config.set_str("user.name", "Test").unwrap();
-        config.set_str("user.email", "test@example.com").unwrap();
-    }
-    (dir, repo)
-}
-
-fn sig() -> Signature<'static> {
-    Signature::new("Test", "test@example.com", &git2::Time::new(0, 0)).unwrap()
-}
-
-/// Path string used to key the `state_map` (what `open_repo` looks up).
-fn path_str(dir: &TempDir) -> String {
-    dir.path().to_str().unwrap().to_string()
-}
-
-fn state_map_for(dir: &TempDir) -> OpenRepos {
-    OpenRepos::from_iter([(path_str(dir), dir.path().to_path_buf())])
-}
-
-/// Commit `file`=`content` onto `parents`, carrying the first parent's tree
-/// forward so existing files persist (a faithful linear history, not an
-/// implicit delete of every other path).
-fn commit_file(
-    repo: &Repository,
-    message: &str,
-    parents: &[git2::Oid],
-    file: &str,
-    content: &[u8],
-) -> git2::Oid {
-    let blob_oid = repo.blob(content).unwrap();
-    // Seed the treebuilder from the first parent's tree so prior files remain.
-    let base_tree = parents
-        .first()
-        .map(|oid| repo.find_commit(*oid).unwrap().tree().unwrap());
-    let mut builder = repo.treebuilder(base_tree.as_ref()).unwrap();
-    builder
-        .insert(file, blob_oid, git2::FileMode::Blob.into())
-        .unwrap();
-    let tree = repo.find_tree(builder.write().unwrap()).unwrap();
-    let parent_commits: Vec<_> = parents
-        .iter()
-        .map(|oid| repo.find_commit(*oid).unwrap())
-        .collect();
-    let parent_refs: Vec<&git2::Commit> = parent_commits.iter().collect();
-    let s = sig();
-    repo.commit(Some("HEAD"), &s, &s, message, &tree, &parent_refs)
-        .unwrap()
-}
+use super::super::test_repo::{commit_file, make_repo};
+use super::*;
 
 /// Point `branch` at `oid` (creating it) without moving HEAD.
 fn set_branch(repo: &Repository, branch: &str, oid: git2::Oid) {
@@ -174,9 +118,8 @@ fn kind_of(outcome: &MergeBeginResult) -> &'static str {
 
 #[test]
 fn merge_branch_begin_fast_forwards_without_editor() {
-    let (dir, _repo) = ff_repo();
-    let map = state_map_for(&dir);
-    let outcome = merge_branch_begin_inner(&path_str(&dir), "feature", &map).unwrap();
+    let (dir, repo) = ff_repo();
+    let outcome = start(&repo, "feature").unwrap();
     assert_eq!(kind_of(&outcome), "fast_forwarded");
     assert!(
         !merge_head_path(&dir).exists(),
@@ -186,9 +129,8 @@ fn merge_branch_begin_fast_forwards_without_editor() {
 
 #[test]
 fn merge_branch_begin_non_ff_clean_returns_ready_with_verbatim_message() {
-    let (dir, _repo) = clean_divergent_repo();
-    let map = state_map_for(&dir);
-    let outcome = merge_branch_begin_inner(&path_str(&dir), "feature", &map).unwrap();
+    let (dir, repo) = clean_divergent_repo();
+    let outcome = start(&repo, "feature").unwrap();
     assert_eq!(kind_of(&outcome), "ready");
     let message = match outcome {
         MergeBeginResult::Ready { message } => message,
@@ -211,10 +153,9 @@ fn merge_branch_begin_non_ff_clean_returns_ready_with_verbatim_message() {
 
 #[test]
 fn merging_a_full_branch_ref_names_the_branch_as_a_user_types_it() {
-    let (dir, _repo) = clean_divergent_repo();
-    let map = state_map_for(&dir);
+    let (dir, repo) = clean_divergent_repo();
 
-    merge_branch_begin_inner(&path_str(&dir), "refs/heads/feature", &map).unwrap();
+    start(&repo, "refs/heads/feature").unwrap();
 
     assert!(
         read_merge_msg(&dir).starts_with("Merge branch 'feature'"),
@@ -230,9 +171,8 @@ fn merging_a_branch_a_tag_of_its_name_shadows_merges_the_branch() {
     let main_tip = repo.head().unwrap().target().unwrap();
     repo.reference("refs/tags/feature", main_tip, false, "shadow")
         .unwrap();
-    let map = state_map_for(&dir);
 
-    merge_branch_begin_inner(&path_str(&dir), "refs/heads/feature", &map).unwrap();
+    start(&repo, "refs/heads/feature").unwrap();
 
     let merge_head = std::fs::read_to_string(merge_head_path(&dir)).unwrap();
     assert_eq!(merge_head.trim(), feature_tip.to_string());
@@ -252,9 +192,8 @@ fn merging_a_branch_named_like_a_commit_id_merges_the_branch() {
     let hex_branch = format!("refs/heads/{base}");
     repo.reference(&hex_branch, feature_tip, false, "hex name")
         .unwrap();
-    let map = state_map_for(&dir);
 
-    merge_branch_begin_inner(&path_str(&dir), &hex_branch, &map).unwrap();
+    start(&repo, &hex_branch).unwrap();
 
     let merge_head = std::fs::read_to_string(merge_head_path(&dir)).ok();
     assert_eq!(
@@ -269,9 +208,8 @@ fn merging_a_branch_named_dash_merges_the_branch() {
     let feature_tip = repo.refname_to_id("refs/heads/feature").unwrap();
     repo.reference("refs/heads/-", feature_tip, false, "dash name")
         .unwrap();
-    let map = state_map_for(&dir);
 
-    let begun = merge_branch_begin_inner(&path_str(&dir), "refs/heads/-", &map);
+    let begun = start(&repo, "refs/heads/-");
 
     let merge_head = std::fs::read_to_string(merge_head_path(&dir)).ok();
     assert!(begun.is_ok(), "got: {:?}", begun.err());
@@ -283,13 +221,12 @@ fn merging_a_branch_named_dash_merges_the_branch() {
 
 #[test]
 fn merge_branch_begin_into_non_default_branch_has_into_suffix() {
-    let (dir, repo) = clean_divergent_repo();
+    let (_dir, repo) = clean_divergent_repo();
     // Re-point HEAD onto a non-default branch `devel` at the current tip.
     let head_oid = repo.head().unwrap().target().unwrap();
     set_branch(&repo, "devel", head_oid);
     repo.set_head("refs/heads/devel").unwrap();
-    let map = state_map_for(&dir);
-    let outcome = merge_branch_begin_inner(&path_str(&dir), "feature", &map).unwrap();
+    let outcome = start(&repo, "feature").unwrap();
     let message = match outcome {
         MergeBeginResult::Ready { message } => message,
         other => panic!("expected Ready, got {:?}", kind_of(&other)),
@@ -302,9 +239,8 @@ fn merge_branch_begin_into_non_default_branch_has_into_suffix() {
 
 #[test]
 fn merge_branch_begin_conflict_returns_conflicts_not_err() {
-    let (dir, _repo) = conflict_divergent_repo();
-    let map = state_map_for(&dir);
-    let outcome = merge_branch_begin_inner(&path_str(&dir), "feature", &map).unwrap();
+    let (dir, repo) = conflict_divergent_repo();
+    let outcome = start(&repo, "feature").unwrap();
     assert_eq!(kind_of(&outcome), "conflicts");
     assert!(
         merge_head_path(&dir).exists(),
@@ -314,7 +250,7 @@ fn merge_branch_begin_conflict_returns_conflicts_not_err() {
 
 #[test]
 fn get_merge_message_returns_merge_msg_verbatim() {
-    let (dir, _repo) = conflict_divergent_repo();
+    let (dir, repo) = conflict_divergent_repo();
     // Start a conflicted merge so MERGE_MSG carries a `# Conflicts:` block.
     let _ = UserGit::in_dir(dir.path())
         .args(["merge", "--no-commit", "feature"])
@@ -325,8 +261,7 @@ fn get_merge_message_returns_merge_msg_verbatim() {
         raw.contains("# Conflicts:"),
         "setup precondition: conflicted MERGE_MSG should carry the comment block; got: {raw:?}"
     );
-    let map = state_map_for(&dir);
-    let got = get_merge_message_inner(&path_str(&dir), &map).unwrap();
+    let got = message(&repo);
     assert_eq!(
         got,
         Some(raw),
@@ -337,30 +272,11 @@ fn get_merge_message_returns_merge_msg_verbatim() {
 #[test]
 fn merge_continue_strips_conflict_comment_block_from_commit_body() {
     let (dir, repo) = conflict_divergent_repo();
-    let map = state_map_for(&dir);
     // Begin the conflicted merge so MERGE_HEAD + `# Conflicts:` MERGE_MSG exist.
-    let outcome = merge_branch_begin_inner(&path_str(&dir), "feature", &map).unwrap();
+    let outcome = start(&repo, "feature").unwrap();
     assert_eq!(kind_of(&outcome), "conflicts");
     // Resolve the conflict by staging a fixed version of the file.
-    let blob = repo.blob(b"resolved\n").unwrap();
-    let mut index = repo.index().unwrap();
-    index
-        .add(&git2::IndexEntry {
-            ctime: git2::IndexTime::new(0, 0),
-            mtime: git2::IndexTime::new(0, 0),
-            dev: 0,
-            ino: 0,
-            mode: 0o100_644,
-            uid: 0,
-            gid: 0,
-            file_size: 0,
-            id: blob,
-            flags: 0,
-            flags_extended: 0,
-            path: b"f.txt".to_vec(),
-        })
-        .unwrap();
-    index.write().unwrap();
+    trunk_git::test_repo::stage(&repo, &[("f.txt", "resolved\n")]);
 
     // The default MERGE_MSG carries the `# Conflicts:` block; finish with it.
     let raw_msg = read_merge_msg(&dir);
@@ -368,7 +284,7 @@ fn merge_continue_strips_conflict_comment_block_from_commit_body() {
         raw_msg.contains("# Conflicts:"),
         "precondition: {raw_msg:?}"
     );
-    merge_continue_inner(&path_str(&dir), Some(&raw_msg), &map).unwrap();
+    conclude(&repo, &raw_msg).unwrap();
 
     // HEAD body must NOT contain any `#`-leading line (--cleanup=strip).
     let head_msg = repo

@@ -672,7 +672,7 @@ fn a_stopped_revert_names_the_commit_it_undoes() {
     let (ctx, _first_oid, second_oid) = build_two_commit_ctx();
     ctx.revert_commit_begin(&second_oid).unwrap();
 
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
 
     let commit = info.commit.expect("a revert names its commit");
     assert_eq!(commit.oid, second_oid);
@@ -828,7 +828,7 @@ fn revert_abort_restores_the_reverted_file() {
 /// was a terminal.
 mod cherry_pick_lifecycle {
     use super::*;
-    use trunk_lib::commands::operation_state::OperationType;
+    use trunk_lib::operation::in_progress::OperationType;
 
     /// Two commits changing the same file from a shared base, so cherry-picking
     /// the one that is not on HEAD's line conflicts.
@@ -881,7 +881,7 @@ mod cherry_pick_lifecycle {
             !cherry_pick_head_exists(&ctx),
             "the commit must clear CHERRY_PICK_HEAD, not strand the repository"
         );
-        let info = ctx.get_operation_state().unwrap();
+        let info = ctx.get_operation_state();
         assert!(matches!(info.op_type, OperationType::None));
     }
 
@@ -890,7 +890,7 @@ mod cherry_pick_lifecycle {
         let (ctx, side_oid) = conflicting_cherry_pick_ctx();
         ctx.cherry_pick(&side_oid).unwrap_err();
 
-        let info = ctx.get_operation_state().unwrap();
+        let info = ctx.get_operation_state();
 
         let commit = info.commit.expect("a cherry-pick names its commit");
         assert_eq!(commit.oid, side_oid);
@@ -1035,7 +1035,7 @@ mod cherry_pick_lifecycle {
 
         assert_eq!(err.code, Code::ConflictState);
         assert_eq!(summaries_from_head(&ctx, 1), ["Pick the side change"]);
-        let stopped_on = ctx.get_operation_state().unwrap().commit.unwrap();
+        let stopped_on = ctx.get_operation_state().commit.unwrap();
         assert_eq!(stopped_on.summary, "Side change again");
     }
 
@@ -1081,7 +1081,7 @@ mod cherry_pick_lifecycle {
         ctx.cherry_pick_abort().unwrap();
 
         assert!(!cherry_pick_head_exists(&ctx));
-        let info = ctx.get_operation_state().unwrap();
+        let info = ctx.get_operation_state();
         assert!(matches!(info.op_type, OperationType::None));
         assert_eq!(
             std::fs::read_to_string(ctx.repo_path().join("f.txt")).unwrap(),

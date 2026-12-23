@@ -1,12 +1,7 @@
 use std::path::PathBuf;
 
-use tauri::State;
-use trunk_git::commit::summary;
-use trunk_git::error::TrunkError;
-
-use super::on_repository;
-use crate::state::{OpenRepos, RepoState};
 use serde::Serialize;
+use trunk_git::commit::summary;
 use ts_rs::TS;
 
 #[derive(Debug, Serialize, Clone, TS)]
@@ -38,50 +33,26 @@ pub struct OperationCommit {
     pub summary: String,
 }
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
-#[tauri::command]
-pub async fn get_operation_state(
-    activity: crate::activity::Activity,
-    path: String,
-    state: State<'_, RepoState>,
-) -> Result<OperationInfo, TrunkError> {
-    on_repository::read(&activity, &state, move |repos| {
-        get_operation_state_inner(&path, repos)
-    })
-    .await
-}
-
-/// Which operation the repository is in the middle of, if any.
-///
-/// # Errors
-///
-/// Returns `not_open` when `path` names no open repository, and the git error when the
-/// repository state or its refs will not read.
-pub fn get_operation_state_inner(
-    path: &str,
-    state_map: &OpenRepos,
-) -> Result<OperationInfo, TrunkError> {
-    let repo = state_map.open(path)?;
-
-    Ok(match repo.state() {
-        git2::RepositoryState::Merge => merge_in_progress(&repo),
-        git2::RepositoryState::Rebase
-        | git2::RepositoryState::RebaseInteractive
-        | git2::RepositoryState::RebaseMerge => rebase_in_progress(&repo),
-        git2::RepositoryState::CherryPick | git2::RepositoryState::CherryPickSequence => {
-            OperationInfo {
-                commit: operation_commit(&repo, "CHERRY_PICK_HEAD"),
+impl OperationInfo {
+    /// Which operation the repository is in the middle of, if any.
+    #[must_use]
+    pub fn read(repo: &git2::Repository) -> Self {
+        match repo.state() {
+            git2::RepositoryState::Merge => merge_in_progress(repo),
+            git2::RepositoryState::Rebase
+            | git2::RepositoryState::RebaseInteractive
+            | git2::RepositoryState::RebaseMerge => rebase_in_progress(repo),
+            git2::RepositoryState::CherryPick | git2::RepositoryState::CherryPickSequence => Self {
+                commit: operation_commit(repo, "CHERRY_PICK_HEAD"),
                 ..operation(OperationType::CherryPick)
-            }
+            },
+            git2::RepositoryState::Revert | git2::RepositoryState::RevertSequence => Self {
+                commit: operation_commit(repo, "REVERT_HEAD"),
+                ..operation(OperationType::Revert)
+            },
+            _ => operation(OperationType::None),
         }
-        git2::RepositoryState::Revert | git2::RepositoryState::RevertSequence => OperationInfo {
-            commit: operation_commit(&repo, "REVERT_HEAD"),
-            ..operation(OperationType::Revert)
-        },
-        _ => operation(OperationType::None),
-    })
+    }
 }
 
 /// `op_type` with nothing yet known about it.
@@ -98,7 +69,7 @@ const fn operation(op_type: OperationType) -> OperationInfo {
 }
 
 fn merge_in_progress(repo: &git2::Repository) -> OperationInfo {
-    let message = std::fs::read_to_string(repo.path().join("MERGE_MSG")).ok();
+    let message = super::merge::message(repo);
 
     OperationInfo {
         source_branch: extract_merge_source(message.as_deref()).or_else(|| merge_head_branch(repo)),
@@ -184,7 +155,7 @@ fn resolve_oid_to_branch(repo: &git2::Repository, oid_str: &str) -> Option<Strin
 
 /// The name git's own merge message records for what it merges, in the forms
 /// `git fmt-merge-msg` writes for a single branch, remote-tracking branch or tag.
-pub(in crate::commands) fn extract_merge_source(merge_msg: Option<&str>) -> Option<String> {
+pub(crate) fn extract_merge_source(merge_msg: Option<&str>) -> Option<String> {
     let msg = merge_msg?.lines().next()?;
     [
         "Merge branch '",

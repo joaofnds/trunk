@@ -1,6 +1,6 @@
 use crate::common::context::TestContext;
 use trunk_git::error::TrunkError;
-use trunk_lib::commands::interactive_rebase::{
+use trunk_lib::operation::interactive_rebase::{
     self, RebasePreviewTarget, RebaseSource, RebaseStartResult, RebaseTodo, RebaseTodoAction,
 };
 
@@ -11,12 +11,11 @@ impl TestContext {
         inclusive: bool,
     ) -> Result<RebaseTodo, TrunkError> {
         if inclusive {
-            interactive_rebase::get_rebase_todo_inner(
-                self.path(),
+            RebaseTodo::read(
+                &self.repo(),
                 &RebasePreviewTarget::Commit {
                     oid: base_oid.parse()?,
                 },
-                self.state_map(),
             )
         } else {
             self.rebase_todo_from_branch(base_oid)
@@ -24,17 +23,15 @@ impl TestContext {
     }
 
     pub fn rebase_todo_from_branch(&self, branch: &str) -> Result<RebaseTodo, TrunkError> {
-        interactive_rebase::get_rebase_todo_inner(
-            self.path(),
+        RebaseTodo::read(
+            &self.repo(),
             &RebasePreviewTarget::Branch {
                 ref_name: branch.to_owned(),
             },
-            self.state_map(),
         )
     }
 
-    /// Runs the real `git rebase -i`, editor scripts and all. The session dir drops
-    /// when this returns, as it does in `start_interactive_rebase`.
+    /// Runs the real `git rebase -i`, editor scripts and all.
     pub fn start_interactive_rebase(
         &self,
         base_oid: Option<&str>,
@@ -63,14 +60,11 @@ impl TestContext {
         base_oid: Option<&str>,
         todo_items: &[RebaseTodoAction],
     ) -> Result<RebaseStartResult, TrunkError> {
-        let session = tempfile::tempdir().expect("failed to create rebase session dir");
-        interactive_rebase::start_interactive_rebase_blocking(
-            self.path(),
+        interactive_rebase::start(
+            &self.repo(),
             source,
             base_oid.map(str::parse).transpose()?,
             todo_items,
-            session.path(),
-            self.state_map(),
         )
     }
 }

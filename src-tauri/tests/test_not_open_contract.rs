@@ -2,7 +2,6 @@
 //! they all owe the frontend the same `not_open` code. This suite pins the
 //! contract at each seam, where the frontend actually meets it.
 
-use std::path::Path;
 use std::sync::Mutex;
 use tauri::Manager;
 use tauri::async_runtime::block_on;
@@ -14,17 +13,10 @@ use trunk_git::remote_name::RemoteName;
 use trunk_lib::activity::Activity;
 use trunk_lib::commands::branches::{
     Deletions, branch_hold_inner, checkout_branch_inner, checkout_remote_branch_inner,
-    commits_only_on_branch_inner, create_branch_inner, delete_branch_inner, fast_forward_to_inner,
+    commits_only_on_branch_inner, create_branch_inner, delete_branch_inner,
     redo_branch_delete_inner, rename_branch_inner, restore_branch_inner,
 };
 use trunk_lib::commands::history::refresh_commit_graph;
-use trunk_lib::commands::interactive_rebase::{
-    RebasePreviewTarget, RebaseSource, get_rebase_todo_inner, start_interactive_rebase_blocking,
-};
-use trunk_lib::commands::operation_state::{
-    merge_abort_inner, merge_branch_begin_inner, merge_continue_inner, rebase_abort_inner,
-    rebase_branch_inner, rebase_continue_inner, rebase_skip_inner,
-};
 use trunk_lib::commands::remote::{
     ConfirmedPush, git_pull_inner, git_push_force_inner, git_push_inner,
 };
@@ -52,24 +44,6 @@ macro_rules! not_open_contract {
 }
 
 not_open_contract! {
-    merge_continue_reports_not_open_for_an_unregistered_repo =>
-        |path, state| merge_continue_inner(path, None, state);
-    merge_abort_reports_not_open_for_an_unregistered_repo =>
-        merge_abort_inner;
-    merge_branch_begin_reports_not_open_for_an_unregistered_repo =>
-        |path, state| merge_branch_begin_inner(path, "main", state);
-    rebase_continue_reports_not_open_for_an_unregistered_repo =>
-        |path, state| rebase_continue_inner(path, None, state);
-    rebase_skip_reports_not_open_for_an_unregistered_repo =>
-        rebase_skip_inner;
-    rebase_abort_reports_not_open_for_an_unregistered_repo =>
-        rebase_abort_inner;
-    rebase_branch_reports_not_open_for_an_unregistered_repo =>
-        |path, state| rebase_branch_inner(path, "main", state);
-    fast_forward_to_reports_not_open_for_an_unregistered_repo =>
-        |path, state| fast_forward_to_inner(path, a_commit(), state);
-    get_rebase_todo_reports_not_open_for_an_unregistered_repo =>
-        |path, state| get_rebase_todo_inner(path, &RebasePreviewTarget::Branch { ref_name: "refs/heads/main".into() }, state);
     delete_branch_reports_not_open_for_an_unregistered_repo =>
         |path, state| delete_branch_inner(path, &a_branch(), None, &Deletions::default(), state);
     restore_branch_reports_not_open_for_an_unregistered_repo =>
@@ -88,15 +62,6 @@ not_open_contract! {
         |path, state| create_branch_inner(path, "feature", None, state);
     checkout_remote_branch_reports_not_open_for_an_unregistered_repo =>
         |path, state| checkout_remote_branch_inner(path, "refs/remotes/origin/feature", state);
-    start_interactive_rebase_reports_not_open_for_an_unregistered_repo =>
-        |path, state| start_interactive_rebase_blocking(
-            path,
-            &RebaseSource { ref_name: "refs/heads/main".into(), tip_oid: a_commit() },
-            None,
-            &[],
-            Path::new("/tmp"),
-            state,
-        );
 }
 
 /// Any commit, since a repository that is not open is refused before it is looked for.

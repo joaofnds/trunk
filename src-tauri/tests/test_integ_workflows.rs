@@ -4,8 +4,8 @@
 
 mod common;
 use common::context::TestContext;
-use trunk_lib::commands::operation_state::MergeBeginResult;
-use trunk_lib::commands::operation_state::OperationType;
+use trunk_lib::operation::in_progress::OperationType;
+use trunk_lib::operation::merge::MergeBeginResult;
 
 // -- Workflow tests --
 
@@ -65,7 +65,7 @@ fn workflow_branch_commit_merge() {
         MergeBeginResult::Ready { message, .. } => message,
         other => panic!("expected Ready for a clean non-ff merge, got {other:?}"),
     };
-    ctx.merge_continue(Some(&message)).unwrap();
+    ctx.merge_continue(&message).unwrap();
 
     // Verify: feature file exists on main
     ctx.assert_file_content("feature.txt", "feature work");
@@ -330,7 +330,7 @@ fn state_transition_merge_conflict_resolve_commit() {
     drop(repo);
 
     // State: Merge in progress
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
     assert!(
         matches!(info.op_type, OperationType::Merge),
         "expected Merge, got {:?}",
@@ -342,10 +342,10 @@ fn state_transition_merge_conflict_resolve_commit() {
     ctx.mark_resolved("shared.txt").unwrap();
 
     // Continue the merge
-    ctx.merge_continue(Some("Merge commit")).unwrap();
+    ctx.merge_continue("Merge commit").unwrap();
 
     // State: back to None
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
     assert!(
         matches!(info.op_type, OperationType::None),
         "expected None after merge continue, got {:?}",
@@ -370,7 +370,7 @@ fn state_transition_merge_conflict_abort() {
         .build();
 
     // State: Merge in progress
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
     assert!(
         matches!(info.op_type, OperationType::Merge),
         "expected Merge, got {:?}",
@@ -381,7 +381,7 @@ fn state_transition_merge_conflict_abort() {
     ctx.merge_abort().unwrap();
 
     // State: back to None
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
     assert!(
         matches!(info.op_type, OperationType::None),
         "expected None after merge abort, got {:?}",
@@ -410,7 +410,7 @@ fn state_transition_rebase_conflict_skip() {
         .build();
 
     // Initial state: no operation
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
     assert!(
         matches!(info.op_type, OperationType::None),
         "expected None, got {:?}",
@@ -425,7 +425,7 @@ fn state_transition_rebase_conflict_skip() {
     );
 
     // State: Rebase in progress
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
     assert!(
         matches!(info.op_type, OperationType::Rebase),
         "expected Rebase, got {:?}",
@@ -436,7 +436,7 @@ fn state_transition_rebase_conflict_skip() {
     ctx.rebase_skip().unwrap();
 
     // State: back to None (rebase complete after skip)
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
     assert!(
         matches!(info.op_type, OperationType::None),
         "expected None after rebase skip, got {:?}",
@@ -463,7 +463,7 @@ fn state_transition_rebase_conflict_abort() {
     ctx.rebase_branch("main").unwrap();
 
     // State: Rebase in progress
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
     assert!(
         matches!(info.op_type, OperationType::Rebase),
         "expected Rebase, got {:?}",
@@ -474,7 +474,7 @@ fn state_transition_rebase_conflict_abort() {
     ctx.rebase_abort().unwrap();
 
     // State: back to None
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
     assert!(
         matches!(info.op_type, OperationType::None),
         "expected None after rebase abort, got {:?}",
@@ -506,7 +506,7 @@ fn state_transition_cherry_pick_conflict() {
     let _ = result;
 
     // State: CherryPick in progress
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
     assert!(
         matches!(info.op_type, OperationType::CherryPick),
         "expected CherryPick, got {:?}",
@@ -532,7 +532,7 @@ fn state_transition_fast_forward_merge() {
     ctx.checkout_branch("main").unwrap();
 
     // State before merge: None
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
     assert!(
         matches!(info.op_type, OperationType::None),
         "expected None before ff merge, got {:?}",
@@ -547,7 +547,7 @@ fn state_transition_fast_forward_merge() {
     );
 
     // State after merge: still None (no merge state for ff)
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
     assert!(
         matches!(info.op_type, OperationType::None),
         "expected None after ff merge, got {:?}",

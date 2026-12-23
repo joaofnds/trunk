@@ -2,7 +2,7 @@ mod common;
 
 use common::context::TestContext;
 use trunk_git::error::Code;
-use trunk_lib::commands::interactive_rebase::{RebaseAction, RebaseStartResult, RebaseTodoAction};
+use trunk_lib::operation::interactive_rebase::{RebaseAction, RebaseStartResult, RebaseTodoAction};
 
 /// Helper to create a repo with 3 linear commits and return the OIDs.
 fn make_three_commit_ctx() -> (TestContext, Vec<git2::Oid>) {

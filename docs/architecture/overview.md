@@ -83,8 +83,8 @@
 | `commands/commit/` | `create_commit`, `amend_commit`, `get_head_commit_message`, `get_user_name` | `src-tauri/src/commands/commit/` |
 | `commands/commit_actions/` | `checkout_commit`, `create_tag`, `delete_tag`, `cherry_pick`, `revert_commit_begin`, `cherry_pick_continue/abort`, `revert_continue/abort`, `reset_to_commit`, `undo_commit`, `redo_commit`, `check_undo_available`, `head_oid`. What runs the user's git is in `operation/` | `src-tauri/src/commands/commit_actions/` |
 | `commands/stash/` | `list_stashes`, `stash_save`, `stash_pop`, `stash_apply`, `stash_drop` | `src-tauri/src/commands/stash/` |
-| `commands/operation_state/` | `get_operation_state`, `merge_continue/abort`, `rebase_continue/skip/abort`, `merge_branch`, `rebase_branch` | `src-tauri/src/commands/operation_state/` |
-| `commands/interactive_rebase/` | `get_rebase_todo`, `get_fork_point`, `start_interactive_rebase` | `src-tauri/src/commands/interactive_rebase/` |
+| `commands/operation_state/` | `get_operation_state`, `get_merge_message`, `merge_branch_begin`, `merge_continue/abort`, `rebase_branch`, `rebase_continue/skip/abort` | `src-tauri/src/commands/operation_state/` |
+| `commands/interactive_rebase/` | `get_rebase_todo`, `start_interactive_rebase` | `src-tauri/src/commands/interactive_rebase/` |
 | `commands/merge_editor/` | `get_merge_sides`, `save_merge_result` | `src-tauri/src/commands/merge_editor/` |
 | `git/graph.rs` | `snapshot()` captures the repository, filters hidden refs/stashes and lays out the observed worktree state's placement in a `GraphSnapshot`. The file holds commit ordering and every git2 read the pipeline makes | `src-tauri/git/src/graph.rs` |
 | `git/placement.rs` | `assign_lanes()` — the pure lane assignment algorithm, columns, colours and edges | `src-tauri/git/src/placement.rs` |
@@ -108,7 +108,7 @@
 | `remote_ops.rs` | Labeled worktree/common-directory targets, operation identities and process ownership | `src-tauri/src/remote_ops.rs` |
 | `git/types.rs` | The commit graph's DTOs (`GraphCommit`, `GraphEdge`, `RefLabel`), owned, with no git2 types | `src-tauri/git/src/types.rs` |
 | `file_diff/` | A file's diff as the views receive it, built for a commit, the working tree, a current file or a `Comparison` of any two commits (no ancestry required; no base means an empty tree). Highlighting parses a bounded window above each cluster of displayed lines, with no cache and no warming | `src-tauri/src/file_diff/` |
-| `operation/` | What moves a repository's history by running the user's own git: commit and amend, cherry-pick and revert with their continue and abort, reset, undo and redo. Each waits for its turn at the repository | `src-tauri/src/operation/` |
+| `operation/` | What moves a repository's history by running the user's own git: commit and amend, cherry-pick and revert with their continue and abort, merge, rebase and interactive rebase, reset, undo and redo, and reading which of them is in progress. Each change waits for its turn at the repository | `src-tauri/src/operation/` |
 | `diff_stat.rs`, `shown_hunk.rs`, `git_path.rs` | What several commands send or take: a change's size, the hunk a view showed and a path as git holds it. A reply only one command builds is declared beside that command | `src-tauri/src/` |
 | `state/` | `RepoState` (open paths, each with the commit memo its graph captures reuse), `CommitCache` (versioned worktree graphs), `RunningOp` (shared-repository reservations); `GraphRebuild` owns checked capture and publication under current visibility | `src-tauri/src/state/` |
 | `watcher/` | `watch_in_background` / `stop_watcher`: a `notify` watch whose changes a pacer releases as `"repo-changed"` events; `RepoChanged` carries changed paths, an optional checked graph revision, a refs-only marker and a completed-command marker; `WatcherState::disabled()` turns the watch off | `src-tauri/src/watcher/` |

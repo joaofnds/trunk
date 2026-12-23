@@ -1,15 +1,9 @@
-//! Rewriting a range of commits from a list the user edits, as `git rebase -i` does.
+//! The commands that list the commits an interactive rebase would replay, and replay them.
 
-mod action;
-mod messages;
-mod range;
-mod source;
-mod start;
-mod todo;
+mod get_rebase_todo;
+mod start_interactive_rebase;
 
 use super::on_repository;
 
-pub use action::*;
-pub use source::RebaseSource;
-pub use start::*;
-pub use todo::*;
+pub use get_rebase_todo::*;
+pub use start_interactive_rebase::*;

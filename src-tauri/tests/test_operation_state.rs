@@ -6,10 +6,8 @@ use std::path::Path;
 use trunk_git::error::Code;
 
 use common::context::TestContext;
-use trunk_lib::commands::operation_state::OperationType;
-use trunk_lib::commands::operation_state::{
-    MergeBeginResult, merge_branch_begin_inner, rebase_branch_inner,
-};
+use trunk_lib::operation::in_progress::OperationType;
+use trunk_lib::operation::merge::MergeBeginResult;
 
 #[test]
 fn clean_repo_returns_none_operation_type() {
@@ -18,7 +16,7 @@ fn clean_repo_returns_none_operation_type() {
         .with_commit("Initial commit")
         .build();
 
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
     assert!(matches!(info.op_type, OperationType::None));
     assert!(info.source_branch.is_none());
     assert!(info.target_branch.is_none());
@@ -47,7 +45,7 @@ fn merge_in_progress_reports_merge_state() {
     let git_dir = repo.path();
     std::fs::write(git_dir.join("MERGE_MSG"), "Merge branch 'feature'\n").unwrap();
 
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
     assert!(matches!(info.op_type, OperationType::Merge));
     assert_eq!(info.source_branch, Some("feature".to_string()));
     assert_eq!(info.target_branch, Some("main".to_string()));
@@ -78,7 +76,7 @@ fn a_merge_whose_message_names_no_branch_names_the_branch_it_merges() {
     )
     .unwrap();
 
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
 
     assert_eq!(info.source_branch.as_deref(), Some("feature"));
 }
@@ -93,7 +91,7 @@ fn a_merge_of_a_commit_no_branch_points_at_names_no_source() {
         .delete()
         .unwrap();
 
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
 
     assert_eq!(info.source_branch, None);
 }
@@ -108,7 +106,7 @@ fn a_fetched_branch_keeps_its_name_in_the_merge_banner() {
     .unwrap();
 
     assert_eq!(
-        ctx.get_operation_state().unwrap().source_branch.as_deref(),
+        ctx.get_operation_state().source_branch.as_deref(),
         Some("topic")
     );
 }
@@ -118,7 +116,7 @@ fn a_tag_merge_names_the_tag() {
     let ctx = merging_feature_with_a_conflict();
     std::fs::write(ctx.repo().path().join("MERGE_MSG"), "Merge tag 'v1'\n").unwrap();
 
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
 
     assert_eq!(info.source_branch.as_deref(), Some("v1"));
 }
@@ -138,7 +136,7 @@ fn a_merge_of_a_tip_two_branches_share_names_no_source() {
         repo.branch(name, &feature_tip, false).unwrap();
     }
 
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
 
     assert_eq!(
         info.source_branch, None,
@@ -168,14 +166,14 @@ fn merge_branch_begin_non_conflicting_then_continue_creates_merge_commit() {
         other => panic!("expected Ready for a clean non-ff merge, got {other:?}"),
     };
     // Begin staged without committing: still mid-merge with MERGE_HEAD set.
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
     assert!(matches!(info.op_type, OperationType::Merge));
 
     // Finalize with the default message.
-    ctx.merge_continue(Some(&message)).unwrap();
+    ctx.merge_continue(&message).unwrap();
 
     // After continue, repo is clean and HEAD is a 2-parent merge commit.
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
     assert!(matches!(info.op_type, OperationType::None));
     let repo = ctx.repo();
     let head = repo.head().unwrap().peel_to_commit().unwrap();
@@ -228,7 +226,7 @@ fn merge_branch_begin_with_conflict_returns_conflicts() {
         matches!(result, MergeBeginResult::Conflicts),
         "expected Conflicts, got {result:?}"
     );
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
     assert!(matches!(info.op_type, OperationType::Merge));
 }
 
@@ -249,14 +247,14 @@ fn merge_abort_clears_merge_state() {
         .build();
 
     // Repo is now in merge state (from with_conflict)
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
     assert!(matches!(info.op_type, OperationType::Merge));
 
     // Abort the merge
     let result = ctx.merge_abort();
     assert!(result.is_ok(), "merge_abort should succeed: {result:?}");
 
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
     assert!(matches!(info.op_type, OperationType::None));
 }
 
@@ -278,7 +276,7 @@ fn rebase_branch_with_no_conflicts_completes() {
     let result = ctx.rebase_branch("main");
     assert!(result.is_ok(), "rebase_branch should succeed: {result:?}");
 
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
     assert!(matches!(info.op_type, OperationType::None));
 }
 
@@ -304,7 +302,7 @@ fn rebase_abort_clears_rebase_state() {
     let result = ctx.rebase_abort();
     assert!(result.is_ok(), "rebase_abort should succeed: {result:?}");
 
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
     assert!(matches!(info.op_type, OperationType::None));
 }
 
@@ -339,7 +337,7 @@ fn rebase_continue_after_resolving_conflict_completes() {
 
     // Conflicting rebase leaves the repo mid-rebase on the conflicted commit.
     let _ = ctx.rebase_branch("main");
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
     assert!(
         matches!(info.op_type, OperationType::Rebase),
         "expected a paused rebase, got {:?}",
@@ -356,7 +354,7 @@ fn rebase_continue_after_resolving_conflict_completes() {
         result.is_ok(),
         "rebase_continue should complete after resolution: {result:?}"
     );
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
     assert!(
         matches!(info.op_type, OperationType::None),
         "rebase should be finished, got {:?}",
@@ -412,7 +410,7 @@ fn rebase_skip_with_a_later_reword_completes() {
         .output()
         .unwrap();
 
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
     assert!(
         matches!(info.op_type, OperationType::Rebase),
         "expected a paused rebase, got {:?}",
@@ -425,7 +423,7 @@ fn rebase_skip_with_a_later_reword_completes() {
         result.is_ok(),
         "rebase_skip should complete through the reword step: {result:?}"
     );
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
     assert!(
         matches!(info.op_type, OperationType::None),
         "rebase should be finished, got {:?}",
@@ -451,7 +449,7 @@ fn merge_resolves_an_option_shaped_branch_name_as_a_ref() {
         .build();
     plant_ref(&ctx, "refs/heads/--no-ff", "HEAD");
 
-    let result = merge_branch_begin_inner(ctx.path(), "--no-ff", ctx.state_map());
+    let result = ctx.merge_branch_begin("--no-ff");
 
     assert!(
         matches!(result, Ok(MergeBeginResult::FastForwarded)),
@@ -471,7 +469,7 @@ fn rebase_resolves_an_option_shaped_branch_name_as_a_ref() {
         .build();
     plant_ref(&ctx, "refs/heads/--exec=/bin/false", "feature");
 
-    let result = rebase_branch_inner(ctx.path(), "--exec=/bin/false", ctx.state_map());
+    let result = ctx.rebase_branch("--exec=/bin/false");
 
     assert!(
         result.is_ok(),
@@ -501,7 +499,7 @@ fn a_paused_rebase_names_the_branch_it_rebases_onto() {
     let ctx = diverged_on_one_file();
 
     let _ = ctx.rebase_branch("main");
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
 
     assert_eq!(info.source_branch.as_deref(), Some("feature"));
     assert_eq!(info.target_branch.as_deref(), Some("main"));
@@ -522,7 +520,7 @@ fn a_paused_rebase_onto_a_commit_no_branch_points_at_names_the_commit_not_a_bran
         )
         .unwrap();
 
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
 
     assert!(matches!(info.op_type, OperationType::Rebase));
     assert_eq!(info.target_branch, None);
@@ -542,7 +540,7 @@ fn a_paused_rebase_onto_a_tip_two_branches_share_names_the_commit_not_a_guess() 
     let onto = onto.id();
 
     let _ = ctx.rebase_branch("main");
-    let info = ctx.get_operation_state().unwrap();
+    let info = ctx.get_operation_state();
 
     assert_eq!(info.target_branch, None);
     assert_eq!(info.onto_oid, Some(onto.to_string()));
@@ -634,7 +632,7 @@ mod a_failed_merge_or_rebase {
         ctx.merge_branch_begin("main").unwrap();
         write(&ctx, "file.txt", "resolved");
         ctx.mark_resolved("file.txt").unwrap();
-        ctx.merge_continue(Some("Merge main")).unwrap();
+        ctx.merge_continue("Merge main").unwrap();
         let repo = ctx.repo();
         let before_merge = repo.revparse_single("HEAD~1").unwrap();
         repo.reset(&before_merge, git2::ResetType::Hard, None)
@@ -792,7 +790,7 @@ mod when_another_writer_runs_meanwhile {
         resolve(&ctx);
 
         ctx.act_while_another_writer_stages("a.txt", |ctx| {
-            ctx.merge_continue(Some("Merge feature")).map(drop)
+            ctx.merge_continue("Merge feature").map(drop)
         })
         .expect("merge_continue failed");
 
