@@ -2,6 +2,7 @@ mod common;
 
 use common::context::TestContext;
 use trunk_git::commit_id::CommitId;
+use trunk_git::error::Code;
 use trunk_git::graph_input::RefVisibility;
 use trunk_git::search::MatchType;
 use trunk_git::test_repo::leave_out;
@@ -317,9 +318,23 @@ fn a_commit_that_cannot_be_read_leaves_the_others_their_stats() {
     let held = CommitId::from(repo.head().unwrap().target().unwrap());
     let missing = CommitId::from(git2::Oid::ZERO_SHA1);
 
-    let stats = ctx.commit_stats_batch(&[held, missing]);
+    let stats = ctx.commit_stats_batch(&[held, missing]).unwrap();
 
     assert_eq!(stats.keys().collect::<Vec<_>>(), [&held]);
+}
+
+#[test]
+fn a_repository_that_will_not_open_has_unknown_stats_and_never_none() {
+    let ctx = TestContext::builder()
+        .with_file("a.txt", "one\n")
+        .with_commit("init")
+        .build();
+    let head = CommitId::from(ctx.repo().head().unwrap().target().unwrap());
+    std::fs::remove_file(ctx.repo_path().join(".git/HEAD")).unwrap();
+
+    let stats = ctx.commit_stats_batch(&[head]);
+
+    assert_eq!(stats.unwrap_err().code, Code::GitNotFound);
 }
 
 #[test]
@@ -337,7 +352,7 @@ fn a_page_of_commits_gives_each_its_own_stats() {
     walk.push_head().unwrap();
     let oids: Vec<CommitId> = walk.map(|oid| oid.unwrap().into()).collect();
 
-    let stats = ctx.commit_stats_batch(&oids);
+    let stats = ctx.commit_stats_batch(&oids).unwrap();
 
     let insertions: Vec<_> = oids.iter().map(|oid| stats[oid].insertions).collect();
     assert_eq!(insertions, commits.rev().collect::<Vec<_>>());

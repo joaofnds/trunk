@@ -21,7 +21,10 @@ impl TestContext {
         DiffStat::of_commit(&self.repo(), oid.parse()?)
     }
 
-    pub fn commit_stats_batch(&self, oids: &[CommitId]) -> HashMap<CommitId, DiffStat> {
+    pub fn commit_stats_batch(
+        &self,
+        oids: &[CommitId],
+    ) -> Result<HashMap<CommitId, DiffStat>, TrunkError> {
         history::stats_of_commits(self.state_map().repository(self.path()).unwrap(), oids)
     }
 

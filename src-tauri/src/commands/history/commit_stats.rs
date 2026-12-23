@@ -42,7 +42,7 @@ pub async fn get_commit_stats(
         |uncached| async {
             let repository = state.snapshot().repository(&path)?.clone();
             computation_activity
-                .run_blocking(move || Ok(stats_of_commits(&repository, &uncached)))
+                .run_blocking(move || stats_of_commits(&repository, &uncached))
                 .await
         },
     )
@@ -111,26 +111,36 @@ where
 
 /// How much each commit changes. One that cannot be read has no entry, since one bad commit
 /// must not leave a whole page without its stats.
-#[must_use]
-pub fn stats_of_commits(repository: &OpenRepo, oids: &[CommitId]) -> HashMap<CommitId, DiffStat> {
+///
+/// # Errors
+///
+/// Returns the git error when the repository will not open.
+pub fn stats_of_commits(
+    repository: &OpenRepo,
+    oids: &[CommitId],
+) -> Result<HashMap<CommitId, DiffStat>, TrunkError> {
     // A repository handle stays on one thread, and opening one costs about what one small
     // commit's stats do, so each serves a run of commits.
     let runs: Vec<_> = oids.chunks(COMMITS_PER_HANDLE).collect();
 
-    parallel::map(&runs, |oids| stats_of_run(repository, oids))
-        .into_iter()
-        .flatten()
-        .collect()
+    let mut stats = HashMap::with_capacity(oids.len());
+    for run in parallel::map(&runs, |oids| stats_of_run(repository, oids)) {
+        stats.extend(run?);
+    }
+
+    Ok(stats)
 }
 
-fn stats_of_run(repository: &OpenRepo, oids: &[CommitId]) -> Vec<(CommitId, DiffStat)> {
-    let Ok(repo) = git2::Repository::open(repository.location()) else {
-        return Vec::new();
-    };
+fn stats_of_run(
+    repository: &OpenRepo,
+    oids: &[CommitId],
+) -> Result<Vec<(CommitId, DiffStat)>, TrunkError> {
+    let repo = git2::Repository::open(repository.location())?;
 
-    oids.iter()
+    Ok(oids
+        .iter()
         .filter_map(|oid| Some((*oid, DiffStat::of_commit(&repo, *oid).ok()?)))
-        .collect()
+        .collect())
 }
 
 const COMMITS_PER_HANDLE: usize = 10;
