@@ -4,6 +4,7 @@ import ArrowUp from "@lucide/svelte/icons/arrow-up";
 import { showCopyShaMenu } from "../lib/clipboard.js";
 import { exactDate } from "../lib/exact-date.js";
 import { dateTimeLabel } from "../lib/relative-time.js";
+import { shortOid } from "../lib/short-oid.js";
 import Chip from "../lib/ui/Chip.svelte";
 import Avatar from "./Avatar.svelte";
 
@@ -54,7 +55,7 @@ let authorDate = $derived(dateTimeLabel(authorTimestamp));
 							)} (right-click to copy SHA)"
 							onclick={() => onnavigate?.(childOid)}
 							oncontextmenu={(e) => showCopyShaMenu(e, childOid)}
-							><ArrowUp size={12} />{childOid.slice(0, 7)}</Chip
+							><ArrowUp size={12} />{shortOid(childOid)}</Chip
 						>
 					{/each}
 				</div>
@@ -73,7 +74,7 @@ let authorDate = $derived(dateTimeLabel(authorTimestamp));
 							)} (right-click to copy SHA)"
 							onclick={() => onnavigate?.(parentOid)}
 							oncontextmenu={(e) => showCopyShaMenu(e, parentOid)}
-							><ArrowDown size={12} />{parentOid.slice(0, 7)}</Chip
+							><ArrowDown size={12} />{shortOid(parentOid)}</Chip
 						>
 					{/each}
 				</div>

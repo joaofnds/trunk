@@ -11,6 +11,7 @@ import type { FileAtCommit } from "./file-history.js";
 import { displayPath, gitPathArgument, pathKey } from "./file-status.js";
 import { isTrunkError, safeInvoke } from "./invoke.js";
 import { exactLabel, relativeLabel } from "./relative-time.js";
+import { shortOid } from "./short-oid.js";
 import type { ShownLines } from "./shown-file.js";
 
 /** The commit that last changed one line, who wrote it and when, and where the
@@ -81,7 +82,7 @@ export function creditDetail(
 ): string {
 	const lines = [
 		`${author.name}, ${exactLabel(author.time, zone)}`,
-		`${author.commit.slice(0, 7)} ${author.summary}`,
+		`${shortOid(author.commit)} ${author.summary}`,
 		`${displayPath(author.sourcePath)}, line ${author.sourceLine}`,
 	];
 

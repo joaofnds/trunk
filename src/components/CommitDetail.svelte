@@ -17,6 +17,7 @@ import { findScope } from "../lib/find-scope.js";
 import { onMac } from "../lib/keyboard.js";
 import type { ReviewCommentsManager } from "../lib/review-comments.svelte.js";
 import type { ThreadEditorSession } from "../lib/review-editors.svelte.js";
+import { shortOid } from "../lib/short-oid.js";
 import type { CommitNav, ReviewFilter } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
 import ChangedFileList from "./ChangedFileList.svelte";
@@ -124,13 +125,13 @@ const laterParents = $derived(
 	>
 		<p>
 			Changes against the first parent,
-			<span class="font-mono">{commitDetail.parent_oids[0]?.slice(0, 7)}</span>
+			<span class="font-mono">{shortOid(commitDetail.parent_oids[0])}</span>
 		</p>
 		{#if oncompareparent}
 			{#each laterParents as parentOid (parentOid)}
 				<Button size="xs" onclick={() => oncompareparent(parentOid)}
 					>Compare with
-					<span class="font-mono">{parentOid.slice(0, 7)}</span></Button
+					<span class="font-mono">{shortOid(parentOid)}</span></Button
 				>
 			{/each}
 		{/if}

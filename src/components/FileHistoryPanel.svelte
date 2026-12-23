@@ -15,6 +15,7 @@ import { refusalDetail } from "../lib/line-author.js";
 import { popupMenu } from "../lib/native-menu.js";
 import { currentMinute } from "../lib/now.svelte.js";
 import { exactLabel, relativeLabel } from "../lib/relative-time.js";
+import { shortOid } from "../lib/short-oid.js";
 import Button from "../lib/ui/Button.svelte";
 import LinkButton from "../lib/ui/LinkButton.svelte";
 import Row from "../lib/ui/Row.svelte";
@@ -91,7 +92,7 @@ const title = $derived(words.title);
 const versionsOf = $derived(versionsNamed(followed, path));
 const named = $derived(splitFilePath(path));
 const start = $derived(visit.file?.commit ?? "");
-const startShort = $derived(start.slice(0, 7));
+const startShort = $derived(shortOid(start));
 const press = $derived(visit.pressed?.state);
 /** Whether the history waits on a press or on a page of its changes. */
 const loading = $derived(
@@ -369,7 +370,7 @@ function keyed(event: KeyboardEvent) {
 						>
 					{/if}
 					{#each visit.changes as change, at (change.commit)}
-						{@const short = change.commit.slice(0, 7)}
+						{@const short = shortOid(change.commit)}
 						<Row
 							variant="entry"
 							role="option"

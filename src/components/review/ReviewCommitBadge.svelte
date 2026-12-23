@@ -3,6 +3,7 @@ import {
 	linkCommitReferences,
 	reviewCommitLinks,
 } from "../../lib/review-commit-links.svelte.js";
+import { shortOid } from "../../lib/short-oid.js";
 import Badge from "../../lib/ui/Badge.svelte";
 
 interface Props {
@@ -10,7 +11,7 @@ interface Props {
 }
 
 let { hash }: Props = $props();
-const shown = $derived(hash.slice(0, 7));
+const shown = $derived(shortOid(hash));
 const commitLinks = reviewCommitLinks();
 </script>
 

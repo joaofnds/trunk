@@ -1,5 +1,6 @@
 import type { SessionCommit, Thread } from "./command-replies.js";
 import { commitOidForComment } from "./comment-tallies.js";
+import { shortOid } from "./short-oid.js";
 import { threadLocation } from "./thread-location.js";
 
 export interface ReviewFile {
@@ -167,7 +168,7 @@ class SectionsBeingBuilt {
 function outsideTheReview(oid: string): SessionCommit {
 	return {
 		oid,
-		short_oid: oid.slice(0, 7),
+		short_oid: shortOid(oid),
 		summary: "",
 		is_snapshot: false,
 		lane_ref: null,

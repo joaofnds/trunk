@@ -11,6 +11,7 @@ import {
 	MAX_PATH_CHARS,
 } from "./display-text.js";
 import { isTrunkError, safeInvoke, type TrunkError } from "./invoke.js";
+import { shortOid } from "./short-oid.js";
 import { recordDeletion } from "./undo-redo.svelte.js";
 
 export type DeletePrompt =
@@ -101,7 +102,7 @@ async function askThenDelete(
 }
 
 export function deletedReport(deleted: DeletedBranch): string {
-	return `Deleted branch ${forDisplay(deleted.name, MAX_PATH_CHARS)} (was ${deleted.tip.slice(0, 7)})`;
+	return `Deleted branch ${forDisplay(deleted.name, MAX_PATH_CHARS)} (was ${shortOid(deleted.tip)})`;
 }
 
 /** `lost` counts the commits no other branch, tag or HEAD contains, which the
