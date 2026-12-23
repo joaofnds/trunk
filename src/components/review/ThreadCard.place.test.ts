@@ -1,0 +1,241 @@
+import { screen } from "@testing-library/svelte";
+import { describe, expect, it } from "vitest";
+import { press } from "../../__tests__/helpers/press-button.js";
+import {
+	aLineComment,
+	linesTenAndEleven,
+	showThread,
+} from "../../__tests__/helpers/thread-card.js";
+import { aThread } from "../../__tests__/helpers/thread-fixture.js";
+import type { Thread } from "../../lib/command-replies.js";
+import ThreadCard from "./ThreadCard.svelte";
+
+const onThePinnedLine = aThread({
+	id: "c2",
+	cached_excerpt: "const answer = 42;",
+	content_pin: {
+		file_path: "src/untouched.ts",
+		block: "const answer = 42;",
+		ordinal: 0,
+		start_line: 1,
+		end_line: 1,
+	},
+});
+const onTheFile = aLineComment({
+	whole_file: true,
+	anchor: {
+		...linesTenAndEleven,
+		source: "FullFile",
+		start_line: 1,
+		end_line: 609,
+	},
+	cached_excerpt: null,
+});
+const onTheCommit = aLineComment({ anchor: null, cached_excerpt: null });
+
+describe(ThreadCard, () => {
+	describe("in the review panel", () => {
+		it.each([
+			{
+				place: "the lines a diff comment is on",
+				thread: aLineComment(),
+				named: "src/foo.ts:L10-L11",
+			},
+			{
+				place: "the lines a comment on a file's text was pinned to",
+				thread: onThePinnedLine,
+				named: "src/untouched.ts:L1-L1",
+			},
+			{
+				place: "the lines that text is on now",
+				thread: { ...onThePinnedLine, resolved_start_line: 7 },
+				named: "src/untouched.ts:L7-L7",
+			},
+			{
+				place: "a file with no lines for a comment on all of it",
+				thread: onTheFile,
+				named: "src/foo.ts",
+			},
+		])("names $place", ({ thread, named }) => {
+			const { container } = showThread(thread);
+
+			expect(
+				container.querySelector(".comment-card-fileref")?.textContent,
+			).toBe(named);
+		});
+	});
+
+	describe("under its file in the panel", () => {
+		it.each([
+			{
+				place: "the lines",
+				thread: aLineComment(),
+				named: "Lines 10–11",
+			},
+			{
+				place: "a single line",
+				thread: aLineComment({
+					anchor: { ...linesTenAndEleven, end_line: 10 },
+				}),
+				named: "Line 10",
+			},
+			{ place: "the whole file", thread: onTheFile, named: "Whole file" },
+			{ place: "the whole commit", thread: onTheCommit, named: "Whole commit" },
+		])("names $place without the file", ({ thread, named }) => {
+			const { container } = showThread(thread, { scoped: true });
+
+			expect(container.querySelector(".comment-card-scope")).toHaveTextContent(
+				named,
+			);
+			expect(screen.queryByText("src/foo.ts")).not.toBeInTheDocument();
+		});
+
+		it("titles its lines with the file and the lines they open", () => {
+			showThread(aLineComment(), {
+				scoped: true,
+				jumpable: true,
+				onjump: () => {},
+			});
+
+			expect(screen.getByTitle("src/foo.ts:L10-L11")).toHaveTextContent(
+				"Lines 10–11",
+			);
+		});
+
+		it("titles the whole file with the file it opens", () => {
+			showThread(onTheFile, { scoped: true, onjump: () => {} });
+
+			expect(screen.getByTitle("src/foo.ts")).toHaveTextContent("Whole file");
+		});
+
+		it.each([
+			{
+				place: "lines pinned to a file's text",
+				name: "Line 1",
+				thread: onThePinnedLine,
+			},
+			{ place: "the whole file", name: "Whole file", thread: onTheFile },
+		])("opens the code of $place", async ({ name, thread }) => {
+			const jumped: Thread[] = [];
+			showThread(thread, {
+				scoped: true,
+				jumpable: true,
+				onjump: (to) => jumped.push(to),
+			});
+
+			await press(name);
+
+			expect(jumped).toEqual([thread]);
+		});
+
+		it("refuses to open code that is gone", () => {
+			showThread(aLineComment(), {
+				scoped: true,
+				jumpable: true,
+				onjump: () => {},
+				orphaned: true,
+				orphanLabel: "commit gone",
+			});
+
+			expect(
+				screen.getByRole("button", { name: "Lines 10–11" }),
+			).toBeDisabled();
+		});
+	});
+
+	describe("inside the diff", () => {
+		it("names its lines and its review, since the diff shows the file", () => {
+			const comment = aLineComment();
+
+			showThread(comment, { variant: "inline" });
+
+			const header = screen.getByRole("banner");
+			expect(screen.getByTitle("src/foo.ts:L10-L11")).toHaveTextContent(
+				"Comment on lines 10–11",
+			);
+			expect(header).toHaveTextContent(comment.review_id);
+			expect(header).not.toHaveTextContent("src/foo.ts");
+		});
+
+		it("names the whole file", () => {
+			showThread(onTheFile, { variant: "inline" });
+
+			expect(screen.getByTitle("src/foo.ts")).toHaveTextContent("Whole file");
+		});
+
+		it("sets its review quieter than its lines, as plain text", () => {
+			const comment = aLineComment();
+
+			showThread(comment, { variant: "inline" });
+
+			const review = screen.getByTitle(`Review ${comment.review_id}`);
+			expect(review).toHaveClass("text-text-subtle");
+			expect(review.tagName).toBe("SPAN");
+			expect(review).not.toHaveClass("border");
+		});
+
+		// The fold bar lets a press through to its background unless an element
+		// opts back in, and the pointer that never reaches a title shows no tooltip.
+		it("lets the pointer reach the tooltips on its lines and its review", () => {
+			const comment = aLineComment();
+
+			showThread(comment, { variant: "inline" });
+
+			expect(screen.getByTitle("src/foo.ts:L10-L11")).toHaveClass(
+				"pointer-events-auto",
+			);
+			expect(screen.getByTitle(`Review ${comment.review_id}`)).toHaveClass(
+				"pointer-events-auto",
+			);
+		});
+
+		it("leaves out the excerpt, since the code sits right above it", () => {
+			showThread(aLineComment(), { variant: "inline" });
+
+			expect(screen.queryByText("const x = 2;")).not.toBeInTheDocument();
+		});
+	});
+
+	describe("when its code moved on", () => {
+		it("says why the code cannot be opened", () => {
+			showThread(aLineComment(), {
+				orphaned: true,
+				orphanLabel: "commit gone",
+			});
+
+			expect(screen.getByText("Commit gone")).toBeVisible();
+		});
+
+		it("still shows the code it was written on", () => {
+			showThread(
+				{ ...onThePinnedLine, stale: true },
+				{ orphaned: true, orphanLabel: "code gone" },
+			);
+
+			expect(screen.getByText("const answer = 42;")).toBeInTheDocument();
+		});
+
+		it("dims the code it was written on", () => {
+			const { container } = showThread(aLineComment({ stale: true }));
+
+			expect(container.querySelector(".comment-card-diff")).toHaveClass(
+				"comment-card-diff-dim",
+			);
+		});
+
+		it.each(["open", "addressed", "done", "dismissed"] as const)(
+			"marks a stale %s thread",
+			(state) => {
+				showThread(aLineComment({ state, stale: true }));
+
+				expect(screen.getByText("Stale")).toBeInTheDocument();
+			},
+		);
+
+		it("marks no thread whose code is where it was", () => {
+			showThread(aLineComment({ stale: false }));
+
+			expect(screen.queryByText("Stale")).not.toBeInTheDocument();
+		});
+	});
+});

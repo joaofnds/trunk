@@ -1,0 +1,178 @@
+import { fireEvent, screen } from "@testing-library/svelte";
+import { beforeEach, describe, expect, it } from "vitest";
+import { press } from "../../__tests__/helpers/press-button.js";
+import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import {
+	aDoneComment,
+	aLineComment,
+	linesTenAndEleven,
+	showThread,
+} from "../../__tests__/helpers/thread-card.js";
+import {
+	aReply,
+	aStateChange,
+} from "../../__tests__/helpers/thread-fixture.js";
+import { ThreadFolds } from "../../lib/thread-folds.svelte.js";
+import ThreadCard from "./ThreadCard.svelte";
+
+let host: RepositoryReadHost;
+
+beforeEach(() => {
+	host = RepositoryReadHost.untilTestEnds();
+});
+
+/** The header's background, which folds the card under the pointer. The
+ *  chevron is the keyboard's way to the same, so this is hidden from the tree. */
+function headerBackground(): Element {
+	const background = document.querySelector("[data-fold-hit-area]");
+	if (!background) throw new Error("no header folds the card");
+
+	return background;
+}
+
+function expectFolded() {
+	expect(screen.getByRole("button", { name: "Expand thread" })).toHaveAttribute(
+		"aria-expanded",
+		"false",
+	);
+	expect(
+		screen.queryByRole("textbox", { name: "Reply" }),
+	).not.toBeInTheDocument();
+}
+
+describe(ThreadCard, () => {
+	describe("folding", () => {
+		describe.each(["panel", "inline"] as const)("in the %s", (variant) => {
+			it("folds to its header", async () => {
+				showThread(aLineComment(), { variant });
+
+				await press("Collapse thread");
+
+				expectFolded();
+			});
+
+			it.each(["done", "dismissed"] as const)(
+				"starts a %s thread folded",
+				(state) => {
+					showThread(aDoneComment({ state }), { variant });
+
+					expectFolded();
+				},
+			);
+		});
+
+		it("folds from a press anywhere on its header", async () => {
+			showThread(aLineComment());
+
+			await fireEvent.click(headerBackground());
+
+			expectFolded();
+		});
+
+		it("opens from a press anywhere on its header", async () => {
+			showThread(aDoneComment());
+
+			await fireEvent.click(headerBackground());
+
+			expect(
+				screen.getByRole("textbox", { name: "Reply" }),
+			).toBeInTheDocument();
+		});
+
+		it("stays open under a press on its header's actions", async () => {
+			host.accepts("set_thread_state");
+			showThread(aLineComment());
+
+			await press("Dismiss");
+
+			expect(
+				screen.getByRole("textbox", { name: "Reply" }),
+			).toBeInTheDocument();
+		});
+
+		it("folds once the thread is settled", async () => {
+			const { rerender } = showThread(aLineComment());
+
+			await rerender({ thread: aDoneComment() });
+
+			expectFolded();
+		});
+
+		it("folds with every card that shares its folds", async () => {
+			const folds = new ThreadFolds();
+			showThread(aLineComment(), { variant: "inline", folds });
+			showThread(aLineComment(), { variant: "inline", folds });
+			const [first] = screen.getAllByRole("button", {
+				name: "Collapse thread",
+			});
+
+			await fireEvent.click(first);
+
+			expect(
+				screen.getAllByRole("button", { name: "Expand thread" }),
+			).toHaveLength(2);
+		});
+
+		it("keeps a long excerpt open across a fold", async () => {
+			showThread(
+				aLineComment({
+					anchor: { ...linesTenAndEleven, start_line: 1, end_line: 11 },
+					cached_excerpt: "+line\n".repeat(11).trimEnd(),
+				}),
+			);
+			await press("Show 1 more line");
+
+			await press("Collapse thread");
+			await press("Expand thread");
+
+			expect(
+				screen.getByRole("button", { name: "Show fewer lines" }),
+			).toBeInTheDocument();
+		});
+	});
+
+	describe("what its header says", () => {
+		it("peeks at the comment's plain text while folded", () => {
+			showThread(aDoneComment({ text: "needs a `null` check\n\nhere" }));
+
+			expect(screen.getByRole("banner")).toHaveTextContent(
+				"needs a null check here",
+			);
+		});
+
+		it("counts the replies while folded", () => {
+			showThread(
+				aDoneComment({
+					replies: [aReply({ id: "r1" }), aReply({ id: "r2" })],
+				}),
+			);
+
+			expect(screen.getByRole("banner")).toHaveTextContent("2 replies");
+		});
+
+		const claimedTwice = {
+			replies: [aReply({ id: "r1" })],
+			history: [
+				aStateChange({ state: "addressed", channel: "agent" }),
+				aStateChange({ state: "open", channel: "human" }),
+				aStateChange({ state: "addressed", channel: "agent" }),
+			],
+		};
+
+		it("sums up the latest state change while open", () => {
+			showThread(aLineComment(claimedTwice));
+
+			expect(screen.getByRole("banner")).toHaveTextContent(
+				/Agent marked addressed · /,
+			);
+		});
+
+		it("sums up the latest state change in place of the replies while folded", () => {
+			showThread(aDoneComment(claimedTwice));
+
+			const header = screen.getByRole("banner");
+			expect(header).toHaveTextContent(/Agent marked addressed · /);
+			expect(header).not.toHaveTextContent("1 reply");
+		});
+	});
+});

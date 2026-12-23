@@ -1,0 +1,195 @@
+import { screen } from "@testing-library/svelte";
+import { beforeEach, describe, expect, it } from "vitest";
+import { aMarkup } from "../../__tests__/helpers/markup.js";
+import { press } from "../../__tests__/helpers/press-button.js";
+import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import {
+	aLineComment,
+	showThread,
+} from "../../__tests__/helpers/thread-card.js";
+import {
+	aReply,
+	aStateChange,
+} from "../../__tests__/helpers/thread-fixture.js";
+import { shownEntries } from "../../__tests__/helpers/thread-replies.js";
+import { fieldNamed, writeIn } from "../../__tests__/helpers/write-in.js";
+import { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
+import ThreadCard from "./ThreadCard.svelte";
+
+const answeredByYou = aLineComment({
+	replies: [aReply({ id: "r1", text: "original", channel: "human" })],
+});
+const answeredByTheAgent = aLineComment({
+	replies: [
+		aReply({
+			id: "r1",
+			text: "fixed",
+			text_html: aMarkup("fixed"),
+			channel: "agent",
+		}),
+	],
+});
+
+let host: RepositoryReadHost;
+
+beforeEach(() => {
+	host = RepositoryReadHost.untilTestEnds();
+	host.accepts("edit_reply", "delete_reply");
+});
+
+describe(ThreadCard, () => {
+	it("draws each reply under its author", () => {
+		const { container } = showThread(answeredByTheAgent);
+
+		expect(shownEntries(container)).toEqual([
+			expect.stringMatching(/Agent via trunk CLI .* fixed$/),
+		]);
+	});
+
+	it("tells its state changes and the commits it followed among the replies", () => {
+		const { container } = showThread(
+			aLineComment({
+				history: [
+					aStateChange({ state: "done", channel: "human", created_at: 100 }),
+				],
+				follows: [
+					{
+						from: "d6348df0b8d4f6a9c1e2b3d4f5a6b7c8d9e0f1a2",
+						to: "1c0540b0b8d4f6a9c1e2b3d4f5a6b7c8d9e0f1a2",
+						created_at: 200,
+					},
+				],
+			}),
+		);
+
+		expect(shownEntries(container)).toEqual([
+			expect.stringMatching(/^You marked done · /),
+			expect.stringMatching(/^Followed its commit from d6348df to 1c0540b · /),
+		]);
+	});
+
+	it("marks only the replies the agent cannot read yet as pending", () => {
+		const { container } = showThread(
+			aLineComment({
+				batch_held: true,
+				replies: [
+					aReply({ id: "r1", text_html: aMarkup("sent"), pending: false }),
+					aReply({ id: "r2", text_html: aMarkup("held"), pending: true }),
+				],
+			}),
+		);
+
+		expect(shownEntries(container)).toEqual([
+			expect.not.stringContaining("Pending"),
+			expect.stringMatching(/Pending.*held$/),
+		]);
+	});
+
+	describe("editing a reply", () => {
+		it("starts from what it says", async () => {
+			showThread(answeredByYou);
+
+			await press("Edit reply");
+
+			expect(fieldNamed("Edit reply")).toHaveValue("original");
+		});
+
+		it("saves the new text", async () => {
+			showThread(answeredByYou);
+			await press("Edit reply");
+			await writeIn("Edit reply", "corrected");
+
+			await press("Save");
+
+			expect(host.sent("edit_reply")).toEqual([
+				{ path: "/repo", id: "r1", text: "corrected" },
+			]);
+		});
+
+		it("keeps the text when the save is refused", async () => {
+			host.refuses("edit_reply", { code: "store", message: "locked" });
+			showThread(answeredByYou);
+			await press("Edit reply");
+			await writeIn("Edit reply", "keep this edit");
+
+			await press("Save");
+
+			expect(fieldNamed("Edit reply")).toHaveValue("keep this edit");
+		});
+
+		it("keeps the text when the card comes back", async () => {
+			const editorSession = new ThreadEditorSession();
+			const first = showThread(answeredByYou, { editorSession });
+			await press("Edit reply");
+			await writeIn("Edit reply", "unfinished edit");
+			first.unmount();
+
+			showThread(answeredByYou, { editorSession });
+
+			expect(fieldNamed("Edit reply")).toHaveValue("unfinished edit");
+		});
+
+		it("is not offered for the agent's words", () => {
+			showThread(answeredByTheAgent);
+
+			expect(
+				screen.queryByRole("button", { name: "Edit reply" }),
+			).not.toBeInTheDocument();
+		});
+	});
+
+	describe("the focus of an editor in a list that drops cards out of view", () => {
+		const inAList = () => ({
+			editorSession: new ThreadEditorSession(),
+			variant: "inline" as const,
+			virtualized: true,
+		});
+
+		it.each(["Edit comment", "Edit reply"])(
+			"goes to %s once asked for",
+			async (name) => {
+				showThread(answeredByYou, inAList());
+
+				await press(name);
+
+				expect(fieldNamed(name)).toHaveFocus();
+			},
+		);
+
+		it.each(["Edit comment", "Edit reply"])(
+			"is left where it is when %s comes back into view",
+			async (name) => {
+				const props = inAList();
+				const first = showThread(answeredByYou, props);
+				await press(name);
+				first.unmount();
+
+				showThread(answeredByYou, props);
+
+				expect(fieldNamed(name)).not.toHaveFocus();
+			},
+		);
+	});
+
+	describe("deleting a reply", () => {
+		it("deletes one of the agent's once confirmed", async () => {
+			host.dialog.confirms();
+			showThread(answeredByTheAgent);
+
+			await press("Delete reply");
+
+			expect(host.dialog.questions).toHaveLength(1);
+			expect(host.sent("delete_reply")).toEqual([{ path: "/repo", id: "r1" }]);
+		});
+
+		it("keeps it once cancelled", async () => {
+			host.dialog.dismisses();
+			showThread(answeredByTheAgent);
+
+			await press("Delete reply");
+
+			expect(host.dialog.questions).toHaveLength(1);
+			expect(host.commands).not.toContain("delete_reply");
+		});
+	});
+});
