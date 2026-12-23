@@ -1,28 +1,22 @@
 use std::time::Duration;
 use trunk_review::delivery::Delivery;
-use trunk_review::reviewdb::{self, reviews, threads};
-use trunk_review::target::{Scope, Target};
+use trunk_review::reviewdb::threads::{self, NewThread};
+use trunk_review::reviewdb::{self, reviews};
 
 use crate::common::context::TestContext;
-use crate::fixtures::binary::trunk_review_in;
-use crate::fixtures::store::{published_thread_id, seed_reviews};
+use crate::fixtures::binary::review_cli;
+use crate::fixtures::comments::{add_comment, comment, comment_on, lines_of, on_lines};
+use crate::fixtures::store::{published_thread_id, repo_with_one_file, seed_reviews};
 use crate::fixtures::watch_child::WatchChild;
 
 #[test]
 fn watch_emits_the_review_id_when_a_published_review_changes() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (_, published) = seed_reviews(&ctx);
     let thread_id = published_thread_id(&ctx, &published);
     let watch = WatchChild::spawn(&ctx);
 
-    let reply = trunk_review_in(
-        ctx.repo_path(),
-        &["reply", &thread_id, "waking the watcher"],
-        ctx.data_dir(),
-    );
+    let reply = review_cli(&ctx, &["reply", &thread_id, "waking the watcher"]);
     assert_eq!(reply.status.code(), Some(0));
 
     assert_eq!(
@@ -34,10 +28,7 @@ fn watch_emits_the_review_id_when_a_published_review_changes() {
 
 #[test]
 fn watch_stays_silent_for_unsent_changes_and_drafts() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let (unsent, published) = seed_reviews(&ctx);
     let thread_id = published_thread_id(&ctx, &published);
@@ -45,21 +36,15 @@ fn watch_stays_silent_for_unsent_changes_and_drafts() {
 
     {
         let store = reviewdb::open(ctx.data_dir()).unwrap();
-        store
-            .write(|tx| {
-                threads::insert(
-                    tx,
-                    &unsent,
-                    threads::NewThread {
-                        text: "unpublished edit".to_string(),
-                        target: Target::None,
-                        cached_excerpt: None,
-                        delivery: Delivery::Hold,
-                    },
-                    600,
-                )
-            })
-            .unwrap();
+        add_comment(
+            &ctx,
+            &unsent,
+            NewThread {
+                delivery: Delivery::Hold,
+                ..comment("unpublished edit")
+            },
+            600,
+        );
         trunk_review::reviewdb::drafts::autosave(
             &store,
             &canonical,
@@ -77,11 +62,7 @@ fn watch_stays_silent_for_unsent_changes_and_drafts() {
     // could print lands before the first reply's line, or in the same diff and
     // so before the second's.
     for text in ["now a real one", "and another"] {
-        let reply = trunk_review_in(
-            ctx.repo_path(),
-            &["reply", &thread_id, text],
-            ctx.data_dir(),
-        );
+        let reply = review_cli(&ctx, &["reply", &thread_id, text]);
         assert!(reply.status.success());
         assert_eq!(
             watch.next_line(Duration::from_secs(10)).as_deref(),
@@ -100,11 +81,7 @@ fn watch_stays_silent_when_the_app_marks_a_reply_seen() {
     let (_, published) = seed_reviews(&ctx);
     let thread_id = published_thread_id(&ctx, &published);
     let watch = WatchChild::spawn_json(&ctx);
-    trunk_review_in(
-        ctx.repo_path(),
-        &["reply", &thread_id, "an answer"],
-        ctx.data_dir(),
-    );
+    review_cli(&ctx, &["reply", &thread_id, "an answer"]);
     let answered = watch.next_event();
     let answer_id = answered["reply"].as_str().unwrap().to_string();
 
@@ -120,11 +97,7 @@ fn watch_stays_silent_when_the_app_marks_a_reply_seen() {
     // Two barriers, as for held edits: a line the mark printed lands before
     // the first barrier's line, or in the same diff and so before the second's.
     for barrier in ["the barrier", "and another"] {
-        trunk_review_in(
-            ctx.repo_path(),
-            &["reply", &thread_id, barrier],
-            ctx.data_dir(),
-        );
+        review_cli(&ctx, &["reply", &thread_id, barrier]);
         let next = watch.next_event();
         assert_eq!(
             (&next["event"], &next["text"]),
@@ -174,71 +147,66 @@ fn watch_json_reports_a_retitle_before_the_thread_change_written_with_it() {
 
 /// `--json` exists so a harness never refetches and rediffs: each line is one
 /// self-contained event carrying the change's full data.
-#[test]
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
-fn watch_json_streams_the_events_full_data() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
-    let (_, published) = seed_reviews(&ctx);
-    let thread_id = published_thread_id(&ctx, &published);
-    let watch = WatchChild::spawn_json(&ctx);
+mod watch_json_streams_the_full_data_of {
+    use super::*;
 
-    trunk_review_in(
-        ctx.repo_path(),
-        &["reply", &thread_id, "here is what I did"],
-        ctx.data_dir(),
-    );
-    let event = watch.next_event();
-    assert_eq!(event["event"], "reply_added");
-    assert_eq!(event["review"], published.as_str());
-    assert_eq!(event["thread"], thread_id.as_str());
-    assert_eq!(event["channel"], "agent");
-    assert_eq!(event["text"], "here is what I did");
+    #[test]
+    fn a_reply() {
+        let ctx = repo_with_one_file();
+        let (_, published) = seed_reviews(&ctx);
+        let thread_id = published_thread_id(&ctx, &published);
+        let watch = WatchChild::spawn_json(&ctx);
 
-    trunk_review_in(ctx.repo_path(), &["address", &thread_id], ctx.data_dir());
-    let event = watch.next_event();
-    assert_eq!(event["event"], "thread_state_changed");
-    assert_eq!(event["thread"], thread_id.as_str());
-    assert_eq!(event["from"], "open");
-    assert_eq!(event["to"], "addressed");
+        review_cli(&ctx, &["reply", &thread_id, "here is what I did"]);
 
-    {
-        let store = reviewdb::open(ctx.data_dir()).unwrap();
-        store
-            .write(|tx| {
-                threads::insert(
-                    tx,
-                    &published,
-                    threads::NewThread {
-                        text: "new comment on a line".to_string(),
-                        target: Target::Diff {
-                            anchor: trunk_review::anchor::Anchor {
-                                commit_oid: "abc123def456".to_string(),
-                                file_path: "src/deep/file.rs".to_string(),
-                                source: trunk_review::anchor::Source::Diff,
-                                side: trunk_review::anchor::Side::New,
-                                start_line: 4,
-                                end_line: 9,
-                            },
-                            scope: Scope::Lines,
-                        },
-                        cached_excerpt: None,
-                        delivery: Delivery::Send,
-                    },
-                    5_000,
-                )
-            })
-            .unwrap();
+        let event = watch.next_event();
+        assert_eq!(event["event"], "reply_added");
+        assert_eq!(event["review"], published.as_str());
+        assert_eq!(event["thread"], thread_id.as_str());
+        assert_eq!(event["channel"], "agent");
+        assert_eq!(event["text"], "here is what I did");
     }
-    let event = watch.next_event();
-    assert_eq!(event["event"], "thread_added");
-    assert_eq!(event["review"], published.as_str());
-    assert_eq!(event["text"], "new comment on a line");
-    assert_eq!(event["state"], "open");
-    assert_eq!(event["anchor"]["file_path"], "src/deep/file.rs");
-    assert_eq!(event["anchor"]["start_line"], 4);
-    assert_eq!(event["anchor"]["end_line"], 9);
-    assert!(event.get("content_pin").is_none(), "{event:?}");
+
+    #[test]
+    fn an_addressed_thread() {
+        let ctx = repo_with_one_file();
+        let (_, published) = seed_reviews(&ctx);
+        let thread_id = published_thread_id(&ctx, &published);
+        let watch = WatchChild::spawn_json(&ctx);
+
+        review_cli(&ctx, &["address", &thread_id]);
+
+        let event = watch.next_event();
+        assert_eq!(event["event"], "thread_state_changed");
+        assert_eq!(event["thread"], thread_id.as_str());
+        assert_eq!(event["from"], "open");
+        assert_eq!(event["to"], "addressed");
+    }
+
+    #[test]
+    fn a_new_comment() {
+        let ctx = repo_with_one_file();
+        let (_, published) = seed_reviews(&ctx);
+        let watch = WatchChild::spawn_json(&ctx);
+
+        add_comment(
+            &ctx,
+            &published,
+            comment_on(
+                "new comment on a line",
+                on_lines(lines_of("src/deep/file.rs", 4..=9)),
+            ),
+            5_000,
+        );
+
+        let event = watch.next_event();
+        assert_eq!(event["event"], "thread_added");
+        assert_eq!(event["review"], published.as_str());
+        assert_eq!(event["text"], "new comment on a line");
+        assert_eq!(event["state"], "open");
+        assert_eq!(event["anchor"]["file_path"], "src/deep/file.rs");
+        assert_eq!(event["anchor"]["start_line"], 4);
+        assert_eq!(event["anchor"]["end_line"], 9);
+        assert!(event.get("content_pin").is_none(), "{event:?}");
+    }
 }

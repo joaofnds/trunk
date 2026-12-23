@@ -1,33 +1,22 @@
 use trunk_review::channel::Channel;
-use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb::{self, threads};
 use trunk_review::target::Target;
 use trunk_review::thread_state::ThreadState;
 
 use crate::common::context::TestContext;
-use crate::fixtures::binary::trunk_review_in;
-use crate::fixtures::store::{published_thread_id, seed_reviews};
+use crate::fixtures::binary::review_cli;
+use crate::fixtures::comments::{add_comment, comment_on};
+use crate::fixtures::store::{published_thread_id, repo_with_one_file, seed_reviews};
 use crate::fixtures::threads::seed_anchored_thread;
 
 #[test]
 fn cli_thread_json_speaks_the_watch_field_vocabulary() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (_, published) = seed_reviews(&ctx);
     let anchored = seed_anchored_thread(&ctx, &published);
 
-    let threads = trunk_review_in(
-        ctx.repo_path(),
-        &["threads", &published, "--json"],
-        ctx.data_dir(),
-    );
-    let one = trunk_review_in(
-        ctx.repo_path(),
-        &["thread", &anchored, "--json"],
-        ctx.data_dir(),
-    );
+    let threads = review_cli(&ctx, &["threads", &published, "--json"]);
+    let one = review_cli(&ctx, &["thread", &anchored, "--json"]);
 
     let indexed: serde_json::Value = String::from_utf8_lossy(&threads.stdout)
         .lines()
@@ -55,18 +44,11 @@ fn cli_thread_json_speaks_the_watch_field_vocabulary() {
 
 #[test]
 fn cli_thread_json_names_whose_action_came_last() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (_, published) = seed_reviews(&ctx);
     let anchored = seed_anchored_thread(&ctx, &published);
     let last_action = || {
-        let out = trunk_review_in(
-            ctx.repo_path(),
-            &["thread", &anchored, "--json"],
-            ctx.data_dir(),
-        );
+        let out = review_cli(&ctx, &["thread", &anchored, "--json"]);
         let chain: serde_json::Value =
             serde_json::from_str(String::from_utf8_lossy(&out.stdout).trim()).unwrap();
         chain["last_action"].clone()
@@ -97,80 +79,71 @@ fn cli_thread_json_names_whose_action_came_last() {
 /// so a reader tells a thread's shape by which key is present. The docs
 /// promise one reader parses both streams, which only holds if these verbs
 /// omit them too.
-#[test]
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
-fn json_omits_absent_anchor_and_commit_keys_like_watch_does() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
-    let (_, published) = seed_reviews(&ctx);
-    let anchored = seed_anchored_thread(&ctx, &published);
-    let untargeted = published_thread_id(&ctx, &published);
-    let commit_level = {
-        let store = reviewdb::open(ctx.data_dir()).unwrap();
-        store
-            .write(|tx| {
-                threads::insert(
-                    tx,
-                    &published,
-                    threads::NewThread {
-                        text: "commit note".to_string(),
-                        target: Target::Commit("deadbeefcafebabe1234".to_string()),
-                        cached_excerpt: None,
-                        delivery: Delivery::Send,
-                    },
-                    970,
-                )
-            })
-            .unwrap()
-    };
+mod json_names_only_the_location_a_thread_has {
+    use super::*;
 
-    let index = trunk_review_in(
-        ctx.repo_path(),
-        &["threads", &published, "--json"],
-        ctx.data_dir(),
-    );
+    fn location_keys(thread: &serde_json::Value) -> Vec<&str> {
+        ["anchor", "commit_oid"]
+            .into_iter()
+            .filter(|key| thread.get(key).is_some())
+            .collect()
+    }
 
-    let stdout = String::from_utf8_lossy(&index.stdout);
-    let object_for = |id: &str| -> serde_json::Map<String, serde_json::Value> {
-        stdout
+    fn indexed(ctx: &TestContext, review: &str, thread: &str) -> serde_json::Value {
+        let index = review_cli(ctx, &["threads", review, "--json"]);
+        String::from_utf8_lossy(&index.stdout)
             .lines()
-            .map(|l| serde_json::from_str::<serde_json::Value>(l).expect("one object per line"))
-            .find(|v| v["thread"] == id)
+            .map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap())
+            .find(|indexed| indexed["thread"] == thread)
             .expect("the thread is indexed")
-            .as_object()
-            .expect("each line is an object")
-            .clone()
-    };
-    let anchored_json = object_for(&anchored);
-    assert!(
-        anchored_json.contains_key("anchor") && !anchored_json.contains_key("commit_oid"),
-        "an anchored thread carries anchor alone, got {anchored_json:?}",
-    );
-    let commit_json = object_for(&commit_level);
-    assert!(
-        commit_json.contains_key("commit_oid") && !commit_json.contains_key("anchor"),
-        "a commit-level thread carries commit_oid alone, got {commit_json:?}",
-    );
-    let untargeted_json = object_for(&untargeted);
-    assert!(
-        !untargeted_json.contains_key("anchor") && !untargeted_json.contains_key("commit_oid"),
-        "a thread with no target carries neither, got {untargeted_json:?}",
-    );
+    }
 
-    let one = trunk_review_in(
-        ctx.repo_path(),
-        &["thread", &untargeted, "--json"],
-        ctx.data_dir(),
-    );
-    let chain: serde_json::Value =
-        serde_json::from_str(String::from_utf8_lossy(&one.stdout).trim()).unwrap();
-    let chain = chain.as_object().unwrap();
-    assert!(
-        !chain.contains_key("anchor") && !chain.contains_key("commit_oid"),
-        "the thread verb must omit them too, got {chain:?}",
-    );
+    #[test]
+    fn on_an_anchored_thread_in_the_index() {
+        let ctx = repo_with_one_file();
+        let (_, published) = seed_reviews(&ctx);
+        let anchored = seed_anchored_thread(&ctx, &published);
+
+        let thread = indexed(&ctx, &published, &anchored);
+
+        assert_eq!(location_keys(&thread), ["anchor"]);
+    }
+
+    #[test]
+    fn on_a_commit_level_thread_in_the_index() {
+        let ctx = repo_with_one_file();
+        let (_, published) = seed_reviews(&ctx);
+        let commit = Target::Commit("deadbeefcafebabe1234".to_string());
+        let commit_level = add_comment(&ctx, &published, comment_on("commit note", commit), 970);
+
+        let thread = indexed(&ctx, &published, &commit_level);
+
+        assert_eq!(location_keys(&thread), ["commit_oid"]);
+    }
+
+    #[test]
+    fn on_a_thread_with_no_target_in_the_index() {
+        let ctx = repo_with_one_file();
+        let (_, published) = seed_reviews(&ctx);
+        let untargeted = published_thread_id(&ctx, &published);
+
+        let thread = indexed(&ctx, &published, &untargeted);
+
+        assert_eq!(location_keys(&thread), [] as [&str; 0]);
+    }
+
+    #[test]
+    fn on_a_thread_with_no_target_printed_alone() {
+        let ctx = repo_with_one_file();
+        let (_, published) = seed_reviews(&ctx);
+        let untargeted = published_thread_id(&ctx, &published);
+
+        let one = review_cli(&ctx, &["thread", &untargeted, "--json"]);
+
+        let thread: serde_json::Value = serde_json::from_slice(&one.stdout).unwrap();
+        assert_eq!(thread["thread"], untargeted);
+        assert_eq!(location_keys(&thread), [] as [&str; 0]);
+    }
 }
 
 #[test]
@@ -179,18 +152,8 @@ fn thread_json_reads_the_same_once_the_app_has_shown_its_reply() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let (_, published) = seed_reviews(&ctx);
     let thread_id = published_thread_id(&ctx, &published);
-    trunk_review_in(
-        ctx.repo_path(),
-        &["reply", &thread_id, "an answer"],
-        ctx.data_dir(),
-    );
-    let read = || {
-        trunk_review_in(
-            ctx.repo_path(),
-            &["thread", &thread_id, "--json"],
-            ctx.data_dir(),
-        )
-    };
+    review_cli(&ctx, &["reply", &thread_id, "an answer"]);
+    let read = || review_cli(&ctx, &["thread", &thread_id, "--json"]);
     let before = read();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let reply_ids: Vec<String> = store

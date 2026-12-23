@@ -1,9 +1,8 @@
 use std::path::Path;
 use trunk_git::environment::Environment;
 
-use crate::common::context::TestContext;
 use crate::fixtures::binary::{trunk, trunk_with_env};
-use crate::fixtures::store::seed_reviews;
+use crate::fixtures::store::{repo_with_one_file, seed_reviews};
 
 /// An `AppImage` file beside a scratch dir, and the environment its runtime
 /// gives a binary running from the mount this test binary's directory stands
@@ -66,10 +65,7 @@ fn cli_guide_names_the_appimage_file_the_binary_runs_from() {
 
 #[test]
 fn cli_show_names_the_appimage_file_the_binary_runs_from() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (_, published) = seed_reviews(&ctx);
     let (image, mount) = appimage(ctx.data_dir());
 

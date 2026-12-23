@@ -1,66 +1,47 @@
 use std::process::Command;
+use trunk_review::anchor::Anchor;
 use trunk_review::channel::Channel;
-use trunk_review::delivery::Delivery;
-use trunk_review::reviewdb::{self, threads};
-use trunk_review::target::{Scope, Target};
+use trunk_review::reviewdb::threads::{self, NewThread};
+use trunk_review::reviewdb::{self, stale};
+use trunk_review::snapshot::SnapshotKind;
+use trunk_review::snapshot_pins;
 use trunk_review::thread_state::ThreadState;
 
 use crate::common::context::TestContext;
-use crate::fixtures::store::{published_thread_id, seed_reviews};
+use crate::fixtures::comments::{add_comment, comment_on, lines_of, on_lines};
+use crate::fixtures::store::{published_thread_id, repo_with_one_file, seed_reviews};
 use crate::fixtures::watch_child::WatchChild;
 
 /// A published review holding one thread anchored to a fresh workdir snapshot
 /// of an edited `a.txt`. Returns the review id and the snapshot oid.
 fn a_published_thread_on_uncommitted_work(ctx: &TestContext) -> (String, String) {
-    use trunk_review::snapshot::SnapshotKind;
-    use trunk_review::snapshot_pins;
-
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let (_, published) = seed_reviews(ctx);
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let snapshot = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 500).unwrap();
 
-    store
-        .write(|tx| {
-            threads::insert(
-                tx,
-                &published,
-                threads::NewThread {
-                    text: "this uncommitted line is wrong".to_string(),
-                    target: Target::Diff {
-                        anchor: trunk_review::anchor::Anchor {
-                            commit_oid: snapshot.clone(),
-                            file_path: "a.txt".to_string(),
-                            source: trunk_review::anchor::Source::Diff,
-                            side: trunk_review::anchor::Side::New,
-                            start_line: 1,
-                            end_line: 1,
-                        },
-                        scope: Scope::Lines,
-                    },
-                    cached_excerpt: Some("edited".to_string()),
-                    delivery: Delivery::Send,
-                },
-                600,
+    add_comment(
+        ctx,
+        &published,
+        NewThread {
+            cached_excerpt: Some("edited".to_string()),
+            ..comment_on(
+                "this uncommitted line is wrong",
+                on_lines(Anchor {
+                    commit_oid: snapshot.clone(),
+                    ..lines_of("a.txt", 1..=1)
+                }),
             )
-        })
-        .unwrap();
+        },
+        600,
+    );
 
     (published, snapshot)
 }
 
-/// The `thread_stale_changed` event was unreachable until something computed
-/// the flag: nothing wrote `stale`, so no poll could ever see it differ.
 #[test]
 fn watch_json_reports_a_thread_going_stale() {
-    use trunk_review::reviewdb::stale;
-    use trunk_review::snapshot::SnapshotKind;
-    use trunk_review::snapshot_pins;
-
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let (published, snapshot) = a_published_thread_on_uncommitted_work(&ctx);
@@ -81,38 +62,18 @@ fn watch_json_reports_a_thread_going_stale() {
 }
 
 #[test]
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn watch_json_reports_a_review_going_stale_with_its_last_open_thread() {
-    use trunk_review::reviewdb::stale;
-    use trunk_review::snapshot::SnapshotKind;
-    use trunk_review::snapshot_pins;
-
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let (published, _) = a_published_thread_on_uncommitted_work(&ctx);
-    let note = published_thread_id(&ctx, &published);
+    let settled = settle_the_seeded_thread(&ctx, &published);
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    store
-        .write(|tx| {
-            threads::set_state(
-                tx,
-                &canonical,
-                &note,
-                ThreadState::Done,
-                Channel::Human,
-                650,
-            )
-        })
-        .unwrap();
     let open_thread = store
         .read(|c| threads::list_for_review(c, &published, Channel::Human))
         .unwrap()
         .into_iter()
-        .find(|thread| thread.id != note)
+        .find(|thread| thread.id != settled)
         .expect("the published review has its anchored thread")
         .id;
     let watch = WatchChild::spawn_json(&ctx);
@@ -120,10 +81,9 @@ fn watch_json_reports_a_review_going_stale_with_its_last_open_thread() {
     std::fs::write(ctx.repo_path().join("a.txt"), "edited again").unwrap();
     snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 700).unwrap();
     stale::recompute(&store, &canonical).unwrap();
-    let events = [watch.next_event(), watch.next_event()];
 
     assert_eq!(
-        events,
+        [watch.next_event(), watch.next_event()],
         [
             serde_json::json!({
                 "event": "review_state_changed",
@@ -141,140 +101,115 @@ fn watch_json_reports_a_review_going_stale_with_its_last_open_thread() {
     );
 }
 
-#[test]
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
-fn watch_json_reports_a_thread_following_its_rewritten_commit() {
-    use trunk_review::anchor::{Anchor, Side, Source};
-
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one\ntwo\nthree\n")
-        .with_commit("base")
-        .with_remote("origin")
-        .with_pushed("origin", "main")
-        .with_tracking("origin", "main")
-        .with_remote_commit(
-            "origin",
-            "main",
-            "a.txt",
-            "zero\none\ntwo\nthree\n",
-            "upstream adds zero",
-        )
-        .with_file("a.txt", "one\ntwo\nthree\nfour\n")
-        .with_commit("local adds four")
-        .build();
+fn settle_the_seeded_thread(ctx: &TestContext, published: &str) -> String {
     let canonical = ctx.repo_path().canonicalize().unwrap();
-    let written_on = ctx.repo().head().unwrap().target().unwrap().to_string();
-    let (_, published) = seed_reviews(&ctx);
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread = store
-        .write(|tx| {
-            threads::insert(
-                tx,
-                &published,
-                threads::NewThread {
-                    text: "why four?".to_string(),
-                    target: Target::Diff {
-                        anchor: Anchor {
-                            commit_oid: written_on.clone(),
-                            file_path: "a.txt".to_string(),
-                            source: Source::Diff,
-                            side: Side::New,
-                            start_line: 4,
-                            end_line: 4,
-                        },
-                        scope: Scope::Lines,
-                    },
-                    cached_excerpt: None,
-                    delivery: Delivery::Send,
-                },
-                400,
-            )
-        })
+    let thread = published_thread_id(ctx, published);
+    let settled = ThreadState::Done;
+    reviewdb::open(ctx.data_dir())
+        .unwrap()
+        .write(|tx| threads::set_state(tx, &canonical, &thread, settled, Channel::Human, 650))
         .unwrap();
-    let watch = WatchChild::spawn_json(&ctx);
-    let pulled = Command::new("git")
-        .args(["pull", "--rebase", "--quiet"])
-        .current_dir(ctx.repo_path())
-        .status()
-        .unwrap();
-    assert!(pulled.success());
-    let mut repo = ctx.repo();
-    let replayed = repo.head().unwrap().target().unwrap().to_string();
-    let captured = trunk_git::graph::capture(&mut repo).unwrap();
-
-    reviewdb::follow::follow(&store, &canonical, &repo, &captured.commits, 500).unwrap();
-
-    assert_eq!(
-        watch.next_event(),
-        serde_json::json!({
-            "event": "thread_followed",
-            "review": published,
-            "thread": thread,
-            "from": written_on,
-            "to": replayed,
-            "start_line": 5,
-            "end_line": 5,
-        })
-    );
+    thread
 }
 
-#[test]
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
-fn watch_json_reports_a_follow_that_changed_the_threads_lines_before_its_stale_marker() {
-    use trunk_review::anchor::{Anchor, Side, Source};
+mod after_the_commented_commit_is_rewritten {
+    use super::*;
 
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one\ntwo\nthree\nfour\n")
-        .with_commit("local adds four")
-        .build();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let written_on = ctx.repo().head().unwrap().target().unwrap().to_string();
-    let (_, published) = seed_reviews(&ctx);
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread = store
-        .write(|tx| {
-            threads::insert(
-                tx,
-                &published,
-                threads::NewThread {
-                    text: "why four?".to_string(),
-                    target: Target::Diff {
-                        anchor: Anchor {
-                            commit_oid: written_on.clone(),
-                            file_path: "a.txt".to_string(),
-                            source: Source::Diff,
-                            side: Side::New,
-                            start_line: 4,
-                            end_line: 4,
-                        },
-                        scope: Scope::Lines,
-                    },
-                    cached_excerpt: None,
-                    delivery: Delivery::Send,
-                },
-                400,
+    /// Comment on line 4 of `a.txt` as HEAD has it.
+    fn comment_on_the_fourth_line(ctx: &TestContext, review: &str) -> String {
+        let anchor = Anchor {
+            commit_oid: head_of(ctx),
+            ..lines_of("a.txt", 4..=4)
+        };
+        add_comment(ctx, review, comment_on("why four?", on_lines(anchor)), 400)
+    }
+
+    fn head_of(ctx: &TestContext) -> String {
+        ctx.repo().head().unwrap().target().unwrap().to_string()
+    }
+
+    fn git(ctx: &TestContext, args: &[&str]) {
+        let ran = Command::new("git")
+            .args(args)
+            .current_dir(ctx.repo_path())
+            .status()
+            .unwrap();
+        assert!(ran.success());
+    }
+
+    /// Move the threads of rewritten commits, as the app does when it reads the graph.
+    fn follow_rewrites(ctx: &TestContext) {
+        let canonical = ctx.repo_path().canonicalize().unwrap();
+        let store = reviewdb::open(ctx.data_dir()).unwrap();
+        let mut repo = ctx.repo();
+        let captured = trunk_git::graph::capture(&mut repo).unwrap();
+        reviewdb::follow::follow(&store, &canonical, &repo, &captured.commits, 500).unwrap();
+    }
+
+    #[test]
+    fn watch_json_reports_the_thread_following_it() {
+        let ctx = TestContext::builder()
+            .with_file("a.txt", "one\ntwo\nthree\n")
+            .with_commit("base")
+            .with_remote("origin")
+            .with_pushed("origin", "main")
+            .with_tracking("origin", "main")
+            .with_remote_commit(
+                "origin",
+                "main",
+                "a.txt",
+                "zero\none\ntwo\nthree\n",
+                "upstream adds zero",
             )
-        })
-        .unwrap();
-    let watch = WatchChild::spawn_json(&ctx);
-    std::fs::write(ctx.repo_path().join("a.txt"), "one\ntwo\nthree\nFOUR\n").unwrap();
-    let amended = Command::new("git")
-        .args(["commit", "--quiet", "--all", "--amend", "--no-edit"])
-        .current_dir(ctx.repo_path())
-        .status()
-        .unwrap();
-    assert!(amended.success());
-    let mut repo = ctx.repo();
-    let captured = trunk_git::graph::capture(&mut repo).unwrap();
+            .with_file("a.txt", "one\ntwo\nthree\nfour\n")
+            .with_commit("local adds four")
+            .build();
+        let (_, published) = seed_reviews(&ctx);
+        let thread = comment_on_the_fourth_line(&ctx, &published);
+        let written_on = head_of(&ctx);
+        let watch = WatchChild::spawn_json(&ctx);
+        git(&ctx, &["pull", "--rebase", "--quiet"]);
 
-    reviewdb::follow::follow(&store, &canonical, &repo, &captured.commits, 500).unwrap();
+        follow_rewrites(&ctx);
 
-    let thread_events: Vec<String> = std::iter::repeat_with(|| watch.next_event())
-        .filter(|event| event["thread"] == thread.as_str())
-        .take(2)
-        .map(|event| event["event"].as_str().unwrap().to_owned())
-        .collect();
-    assert_eq!(thread_events, ["thread_followed", "thread_stale_changed"]);
+        assert_eq!(
+            watch.next_event(),
+            serde_json::json!({
+                "event": "thread_followed",
+                "review": published,
+                "thread": thread,
+                "from": written_on,
+                "to": head_of(&ctx),
+                "start_line": 5,
+                "end_line": 5,
+            })
+        );
+    }
+
+    #[test]
+    fn watch_json_reports_changed_lines_as_followed_before_stale() {
+        let ctx = TestContext::builder()
+            .with_file("a.txt", "one\ntwo\nthree\nfour\n")
+            .with_commit("local adds four")
+            .build();
+        let (_, published) = seed_reviews(&ctx);
+        let thread = comment_on_the_fourth_line(&ctx, &published);
+        let watch = WatchChild::spawn_json(&ctx);
+        std::fs::write(ctx.repo_path().join("a.txt"), "one\ntwo\nthree\nFOUR\n").unwrap();
+        git(
+            &ctx,
+            &["commit", "--quiet", "--all", "--amend", "--no-edit"],
+        );
+
+        follow_rewrites(&ctx);
+
+        let thread_events: Vec<String> = std::iter::repeat_with(|| watch.next_event())
+            .filter(|event| event["thread"] == thread.as_str())
+            .take(2)
+            .map(|event| event["event"].as_str().unwrap().to_owned())
+            .collect();
+        assert_eq!(thread_events, ["thread_followed", "thread_stale_changed"]);
+    }
 }
 
 /// A collected anchor is the one staleness case that can never clear: the code
@@ -283,12 +218,7 @@ fn watch_json_reports_a_follow_that_changed_the_threads_lines_before_its_stale_m
 /// duration, which would decide pass or fail on a wait.
 #[test]
 fn watch_json_reports_a_collected_anchor_stale_and_keeps_it_stale() {
-    use trunk_review::reviewdb::stale;
-
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let (published, snapshot) = a_published_thread_on_uncommitted_work(&ctx);

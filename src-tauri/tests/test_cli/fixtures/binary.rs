@@ -2,6 +2,8 @@ use std::path::Path;
 use std::process::{Child, Command, Output, Stdio};
 use std::time::{Duration, Instant};
 
+use crate::common::context::TestContext;
+
 /// Wait for the child with a Rust-side deadline (macOS ships no `timeout`
 /// binary). A hang here means the argv branch fell through to the GUI, which
 /// would block forever — kill it and fail loudly rather than wedge the suite.
@@ -22,6 +24,11 @@ pub fn wait_or_kill(mut child: Child, deadline: Duration) -> Output {
 
 pub fn trunk_review(args: &[&str], data_dir: &Path) -> Output {
     trunk_review_in(data_dir, args, data_dir)
+}
+
+/// Run `trunk review …` inside the context's repository.
+pub fn review_cli(ctx: &TestContext, args: &[&str]) -> Output {
+    trunk_review_in(ctx.repo_path(), args, ctx.data_dir())
 }
 
 /// Run `trunk review …` with `cwd` as the working directory — repo discovery

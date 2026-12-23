@@ -3,7 +3,7 @@ use trunk_review::reviewdb::{self, threads};
 use trunk_review::target::{Scope, Target};
 
 use crate::common::context::TestContext;
-use crate::fixtures::binary::trunk_review_in;
+use crate::fixtures::binary::review_cli;
 use crate::fixtures::store::seed_reviews;
 use crate::fixtures::threads::seed_whole_file_thread;
 
@@ -48,7 +48,7 @@ fn cli_threads_locates_a_whole_file_thread_by_its_file_alone() {
     let (_, published) = seed_reviews(&ctx);
     seed_whole_file_thread(&ctx, &published);
 
-    let out = trunk_review_in(ctx.repo_path(), &["threads", &published], ctx.data_dir());
+    let out = review_cli(&ctx, &["threads", &published]);
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(stdout.contains("a.txt (whole file)"), "{stdout}");
@@ -66,11 +66,7 @@ fn cli_threads_json_marks_a_whole_file_thread_and_leaves_out_the_file() {
     let (_, published) = seed_reviews(&ctx);
     let thread_id = seed_whole_file_thread(&ctx, &published);
 
-    let out = trunk_review_in(
-        ctx.repo_path(),
-        &["threads", &published, "--json"],
-        ctx.data_dir(),
-    );
+    let out = review_cli(&ctx, &["threads", &published, "--json"]);
 
     let line = String::from_utf8_lossy(&out.stdout)
         .lines()
@@ -103,7 +99,7 @@ fn cli_thread_on_a_whole_file_thread_names_the_file_and_prints_no_code() {
     let (_, published) = seed_reviews(&ctx);
     let thread_id = seed_whole_file_thread(&ctx, &published);
 
-    let out = trunk_review_in(ctx.repo_path(), &["thread", &thread_id], ctx.data_dir());
+    let out = review_cli(&ctx, &["thread", &thread_id]);
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(
@@ -124,7 +120,7 @@ fn cli_threads_locates_a_whole_file_thread_on_a_commit_by_its_file_alone() {
     let (_, published) = seed_reviews(&ctx);
     seed_anchored_whole_file_thread(&ctx, &published);
 
-    let out = trunk_review_in(ctx.repo_path(), &["threads", &published], ctx.data_dir());
+    let out = review_cli(&ctx, &["threads", &published]);
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(stdout.contains("a.txt (whole file)"), "{stdout}");
@@ -140,7 +136,7 @@ fn cli_thread_on_a_whole_file_thread_on_a_commit_names_the_file_and_prints_no_co
     let (_, published) = seed_reviews(&ctx);
     let thread_id = seed_anchored_whole_file_thread(&ctx, &published);
 
-    let out = trunk_review_in(ctx.repo_path(), &["thread", &thread_id], ctx.data_dir());
+    let out = review_cli(&ctx, &["thread", &thread_id]);
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(stdout.contains("a.txt (whole file, abc123d"), "{stdout}");

@@ -1,12 +1,11 @@
 use trunk_review::channel::Channel;
-use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb::{self, reviews, threads};
-use trunk_review::target::Target;
 use trunk_review::thread_state::ThreadState;
 
 use crate::common::context::TestContext;
-use crate::fixtures::binary::{trunk_review, trunk_review_in};
-use crate::fixtures::store::{published_thread_id, seed_reviews};
+use crate::fixtures::binary::{review_cli, trunk_review};
+use crate::fixtures::comments::{add_comment, comment};
+use crate::fixtures::store::{published_thread_id, repo_with_one_file, seed_reviews};
 
 fn thread_state(ctx: &TestContext, review_id: &str, thread_id: &str) -> ThreadState {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
@@ -33,14 +32,11 @@ fn named_commits(ctx: &TestContext, thread_id: &str) -> Vec<Option<String>> {
 
 #[test]
 fn cli_address_moves_open_to_addressed() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (_, published) = seed_reviews(&ctx);
     let thread_id = published_thread_id(&ctx, &published);
 
-    let out = trunk_review_in(ctx.repo_path(), &["address", &thread_id], ctx.data_dir());
+    let out = review_cli(&ctx, &["address", &thread_id]);
 
     assert_eq!(
         out.status.code(),
@@ -56,10 +52,7 @@ fn cli_address_moves_open_to_addressed() {
 
 #[test]
 fn cli_address_keeps_the_commit_it_names_as_the_fix() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (_, published) = seed_reviews(&ctx);
     let thread_id = published_thread_id(&ctx, &published);
     let head = ctx
@@ -71,11 +64,7 @@ fn cli_address_keeps_the_commit_it_names_as_the_fix() {
         .id()
         .to_string();
 
-    let out = trunk_review_in(
-        ctx.repo_path(),
-        &["address", &thread_id, "--commit", &head[..7]],
-        ctx.data_dir(),
-    );
+    let out = review_cli(&ctx, &["address", &thread_id, "--commit", &head[..7]]);
 
     assert_eq!(
         out.status.code(),
@@ -88,18 +77,11 @@ fn cli_address_keeps_the_commit_it_names_as_the_fix() {
 
 #[test]
 fn cli_address_refuses_a_commit_the_repo_lacks_and_writes_nothing() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (_, published) = seed_reviews(&ctx);
     let thread_id = published_thread_id(&ctx, &published);
 
-    let out = trunk_review_in(
-        ctx.repo_path(),
-        &["address", &thread_id, "--commit", "0badc0de"],
-        ctx.data_dir(),
-    );
+    let out = review_cli(&ctx, &["address", &thread_id, "--commit", "0badc0de"]);
 
     assert_eq!(out.status.code(), Some(1));
     assert!(
@@ -119,15 +101,12 @@ fn cli_address_refuses_a_commit_the_repo_lacks_and_writes_nothing() {
 
 #[test]
 fn cli_illegal_transition_names_the_current_state_and_writes_nothing() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (_, published) = seed_reviews(&ctx);
     let thread_id = published_thread_id(&ctx, &published);
-    trunk_review_in(ctx.repo_path(), &["address", &thread_id], ctx.data_dir());
+    review_cli(&ctx, &["address", &thread_id]);
 
-    let second = trunk_review_in(ctx.repo_path(), &["address", &thread_id], ctx.data_dir());
+    let second = review_cli(&ctx, &["address", &thread_id]);
 
     assert_eq!(second.status.code(), Some(1), "a second claim must fail");
     assert!(
@@ -161,10 +140,7 @@ fn cli_has_no_verb_for_done_or_reopen() {
 /// CLI-printed content unchanged, byte for byte.
 #[test]
 fn mutating_one_review_leaves_anothers_cli_output_byte_identical() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let (_, published_a) = seed_reviews(&ctx);
     let published_b = {
@@ -172,34 +148,16 @@ fn mutating_one_review_leaves_anothers_cli_output_byte_identical() {
         let b = store
             .write(|tx| reviews::create(tx, &canonical, Some("the other review"), 700))
             .unwrap();
-        store
-            .write(|tx| {
-                threads::insert(
-                    tx,
-                    &b,
-                    threads::NewThread {
-                        text: "b's thread".to_string(),
-                        target: Target::None,
-                        cached_excerpt: None,
-                        delivery: Delivery::Send,
-                    },
-                    800,
-                )
-            })
-            .unwrap();
+        add_comment(&ctx, &b, comment("b's thread"), 800);
         b
     };
-    let before = trunk_review_in(ctx.repo_path(), &["show", &published_a], ctx.data_dir());
+    let before = review_cli(&ctx, &["show", &published_a]);
 
     let b_thread = published_thread_id(&ctx, &published_b);
-    trunk_review_in(
-        ctx.repo_path(),
-        &["reply", &b_thread, "mutating B"],
-        ctx.data_dir(),
-    );
-    trunk_review_in(ctx.repo_path(), &["address", &b_thread], ctx.data_dir());
+    review_cli(&ctx, &["reply", &b_thread, "mutating B"]);
+    review_cli(&ctx, &["address", &b_thread]);
 
-    let after = trunk_review_in(ctx.repo_path(), &["show", &published_a], ctx.data_dir());
+    let after = review_cli(&ctx, &["show", &published_a]);
     assert_eq!(
         String::from_utf8_lossy(&before.stdout),
         String::from_utf8_lossy(&after.stdout),

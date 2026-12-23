@@ -2,27 +2,20 @@ use std::process::{Command, Stdio};
 use std::time::Duration;
 use trunk_review::channel::Channel;
 use trunk_review::delivery::Delivery;
-use trunk_review::reviewdb::{self, threads};
-use trunk_review::target::Target;
+use trunk_review::reviewdb;
+use trunk_review::reviewdb::threads::NewThread;
 
-use crate::common::context::TestContext;
-use crate::fixtures::binary::{trunk_review_in, wait_or_kill};
-use crate::fixtures::store::{published_thread_id, seed_reviews};
+use crate::fixtures::binary::{review_cli, wait_or_kill};
+use crate::fixtures::comments::{add_comment, comment};
+use crate::fixtures::store::{published_thread_id, repo_with_one_file, seed_reviews};
 
 #[test]
 fn cli_reply_posts_an_agent_attributed_reply() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (_, published) = seed_reviews(&ctx);
     let thread_id = published_thread_id(&ctx, &published);
 
-    let out = trunk_review_in(
-        ctx.repo_path(),
-        &["reply", &thread_id, "done, see the new commit"],
-        ctx.data_dir(),
-    );
+    let out = review_cli(&ctx, &["reply", &thread_id, "done, see the new commit"]);
 
     assert_eq!(
         out.status.code(),
@@ -51,10 +44,7 @@ fn cli_reply_posts_an_agent_attributed_reply() {
 
 #[test]
 fn cli_reply_reads_the_text_from_stdin() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (_, published) = seed_reviews(&ctx);
     let thread_id = published_thread_id(&ctx, &published);
 
@@ -98,10 +88,7 @@ fn cli_reply_reads_the_text_from_stdin() {
 
 #[test]
 fn two_concurrent_cli_replies_both_land() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (_, published) = seed_reviews(&ctx);
     let thread_id = published_thread_id(&ctx, &published);
 
@@ -143,40 +130,20 @@ fn two_concurrent_cli_replies_both_land() {
 
 #[test]
 fn cli_reply_to_a_unsent_thread_answers_as_missing() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (unsent, _) = seed_reviews(&ctx);
-    let unsent_thread = {
-        let store = reviewdb::open(ctx.data_dir()).unwrap();
-        store
-            .write(|tx| {
-                threads::insert(
-                    tx,
-                    &unsent,
-                    threads::NewThread {
-                        text: "unpublished".to_string(),
-                        target: Target::None,
-                        cached_excerpt: None,
-                        delivery: Delivery::Hold,
-                    },
-                    600,
-                )
-            })
-            .unwrap()
-    };
+    let unsent_thread = add_comment(
+        &ctx,
+        &unsent,
+        NewThread {
+            delivery: Delivery::Hold,
+            ..comment("unpublished")
+        },
+        600,
+    );
 
-    let of_unsent = trunk_review_in(
-        ctx.repo_path(),
-        &["reply", &unsent_thread, "hello"],
-        ctx.data_dir(),
-    );
-    let of_missing = trunk_review_in(
-        ctx.repo_path(),
-        &["reply", "ZZZZZZZZ", "hello"],
-        ctx.data_dir(),
-    );
+    let of_unsent = review_cli(&ctx, &["reply", &unsent_thread, "hello"]);
+    let of_missing = review_cli(&ctx, &["reply", "ZZZZZZZZ", "hello"]);
 
     assert_ne!(of_unsent.status.code(), Some(0));
     assert_eq!(

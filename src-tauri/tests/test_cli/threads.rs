@@ -1,33 +1,24 @@
-use trunk_review::delivery::Delivery;
-use trunk_review::reviewdb::{self, threads};
 use trunk_review::target::Target;
 
-use crate::common::context::TestContext;
-use crate::fixtures::binary::trunk_review_in;
-use crate::fixtures::store::{published_thread_id, seed_reviews};
-use crate::fixtures::threads::{seed_anchored_thread, seed_current_file_thread};
+use crate::fixtures::binary::review_cli;
+use crate::fixtures::comments::{add_comment, comment_on};
+use crate::fixtures::store::{published_thread_id, repo_with_one_file, seed_reviews};
+use crate::fixtures::threads::{mark_stale, seed_anchored_thread, seed_current_file_thread};
 
 #[test]
 fn cli_threads_locates_a_current_file_thread_by_its_file() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (_, published) = seed_reviews(&ctx);
-    seed_current_file_thread(&ctx, &published, false);
+    seed_current_file_thread(&ctx, &published);
 
-    let out = trunk_review_in(ctx.repo_path(), &["threads", &published], ctx.data_dir());
+    let out = review_cli(&ctx, &["threads", &published]);
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(
         stdout.contains("a.txt:1-1"),
         "the index must locate a current-file thread, not print 'no target':\n{stdout}",
     );
 
-    let json = trunk_review_in(
-        ctx.repo_path(),
-        &["threads", &published, "--json"],
-        ctx.data_dir(),
-    );
+    let json = review_cli(&ctx, &["threads", &published, "--json"]);
     let json_out = String::from_utf8_lossy(&json.stdout);
     assert!(
         json_out.contains("content_pin") && json_out.contains("a.txt"),
@@ -37,14 +28,12 @@ fn cli_threads_locates_a_current_file_thread_by_its_file() {
 
 #[test]
 fn cli_threads_marks_a_stale_thread_in_the_index() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (_, published) = seed_reviews(&ctx);
-    seed_current_file_thread(&ctx, &published, true);
+    let thread = seed_current_file_thread(&ctx, &published);
+    mark_stale(&ctx, &thread);
 
-    let out = trunk_review_in(ctx.repo_path(), &["threads", &published], ctx.data_dir());
+    let out = review_cli(&ctx, &["threads", &published]);
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(
@@ -56,15 +45,12 @@ fn cli_threads_marks_a_stale_thread_in_the_index() {
 
 #[test]
 fn cli_threads_indexes_a_published_reviews_threads() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (_, published) = seed_reviews(&ctx);
     let anchored = seed_anchored_thread(&ctx, &published);
     let plain = published_thread_id(&ctx, &published);
 
-    let out = trunk_review_in(ctx.repo_path(), &["threads", &published], ctx.data_dir());
+    let out = review_cli(&ctx, &["threads", &published]);
 
     assert_eq!(
         out.status.code(),
@@ -98,33 +84,21 @@ fn cli_threads_indexes_a_published_reviews_threads() {
 /// for a commit-level note, `no target` for neither.
 #[test]
 fn cli_threads_names_each_thread_shapes_location() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (_, published) = seed_reviews(&ctx);
     let anchored = seed_anchored_thread(&ctx, &published);
     let untargeted = published_thread_id(&ctx, &published);
-    let commit_level = {
-        let store = reviewdb::open(ctx.data_dir()).unwrap();
-        store
-            .write(|tx| {
-                threads::insert(
-                    tx,
-                    &published,
-                    threads::NewThread {
-                        text: "this commit needs a why".to_string(),
-                        target: Target::Commit("abc123def4567890".to_string()),
-                        cached_excerpt: None,
-                        delivery: Delivery::Send,
-                    },
-                    800,
-                )
-            })
-            .unwrap()
-    };
+    let commit_level = add_comment(
+        &ctx,
+        &published,
+        comment_on(
+            "this commit needs a why",
+            Target::Commit("abc123def4567890".to_string()),
+        ),
+        800,
+    );
 
-    let out = trunk_review_in(ctx.repo_path(), &["threads", &published], ctx.data_dir());
+    let out = review_cli(&ctx, &["threads", &published]);
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     let line_for = |id: &str| {
@@ -145,20 +119,13 @@ fn cli_threads_names_each_thread_shapes_location() {
 
 #[test]
 fn cli_threads_filters_by_state() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (_, published) = seed_reviews(&ctx);
     let anchored = seed_anchored_thread(&ctx, &published);
     let still_open = published_thread_id(&ctx, &published);
-    trunk_review_in(ctx.repo_path(), &["address", &anchored], ctx.data_dir());
+    review_cli(&ctx, &["address", &anchored]);
 
-    let out = trunk_review_in(
-        ctx.repo_path(),
-        &["threads", &published, "--state", "addressed"],
-        ctx.data_dir(),
-    );
+    let out = review_cli(&ctx, &["threads", &published, "--state", "addressed"]);
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(
@@ -169,14 +136,11 @@ fn cli_threads_filters_by_state() {
 
 #[test]
 fn cli_threads_answers_a_unsent_review_exactly_as_missing() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (unsent, _) = seed_reviews(&ctx);
 
-    let of_unsent = trunk_review_in(ctx.repo_path(), &["threads", &unsent], ctx.data_dir());
-    let of_missing = trunk_review_in(ctx.repo_path(), &["threads", "ZZZZZZZZ"], ctx.data_dir());
+    let of_unsent = review_cli(&ctx, &["threads", &unsent]);
+    let of_missing = review_cli(&ctx, &["threads", "ZZZZZZZZ"]);
 
     assert_eq!(
         of_unsent.status.code(),

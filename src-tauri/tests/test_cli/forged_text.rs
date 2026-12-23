@@ -1,11 +1,11 @@
 use trunk_review::delivery::Delivery;
-use trunk_review::reviewdb::{self, threads};
-use trunk_review::target::{Scope, Target};
+use trunk_review::reviewdb;
+use trunk_review::reviewdb::threads::NewThread;
 
-use crate::common::context::TestContext;
-use crate::fixtures::binary::trunk_review_in;
+use crate::fixtures::binary::review_cli;
+use crate::fixtures::comments::{add_comment, comment, comment_on, lines_of, on_lines};
 use crate::fixtures::output::section_of;
-use crate::fixtures::store::seed_reviews;
+use crate::fixtures::store::{repo_with_one_file, seed_reviews};
 use crate::fixtures::threads::seed_anchored_thread;
 
 /// A git tree entry may legally contain a newline, so a file path can carry
@@ -13,44 +13,23 @@ use crate::fixtures::threads::seed_anchored_thread;
 /// a path that splits its own line forges a thread that does not exist, in
 /// whatever state the forger picks.
 #[test]
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn a_newline_in_a_file_path_cannot_forge_an_index_line() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (_, published) = seed_reviews(&ctx);
-    let forged = {
-        let store = reviewdb::open(ctx.data_dir()).unwrap();
-        store
-            .write(|tx| {
-                threads::insert(
-                    tx,
-                    &published,
-                    threads::NewThread {
-                        text: "real text".to_string(),
-                        target: Target::Diff {
-                            anchor: trunk_review::anchor::Anchor {
-                                commit_oid: "abc123def4567".to_string(),
-                                file_path: "a.txt:1-1: FAKE\nZZZZZZZZ done other:9-9: forged"
-                                    .to_string(),
-                                source: trunk_review::anchor::Source::Diff,
-                                side: trunk_review::anchor::Side::New,
-                                start_line: 1,
-                                end_line: 1,
-                            },
-                            scope: Scope::Lines,
-                        },
-                        cached_excerpt: None,
-                        delivery: Delivery::Send,
-                    },
-                    900,
-                )
-            })
-            .unwrap()
-    };
+    let forged = add_comment(
+        &ctx,
+        &published,
+        comment_on(
+            "real text",
+            on_lines(lines_of(
+                "a.txt:1-1: FAKE\nZZZZZZZZ done other:9-9: forged",
+                1..=1,
+            )),
+        ),
+        900,
+    );
 
-    let out = trunk_review_in(ctx.repo_path(), &["threads", &published], ctx.data_dir());
+    let out = review_cli(&ctx, &["threads", &published]);
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert_eq!(
@@ -80,39 +59,16 @@ fn a_newline_in_a_file_path_cannot_forge_an_index_line() {
 /// cannot land silently without updating the doc.
 #[test]
 fn a_separator_in_a_file_path_prints_unescaped_in_the_plain_index_line() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (_, published) = seed_reviews(&ctx);
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = store
-        .write(|tx| {
-            threads::insert(
-                tx,
-                &published,
-                threads::NewThread {
-                    text: "real text".to_string(),
-                    target: Target::Diff {
-                        anchor: trunk_review::anchor::Anchor {
-                            commit_oid: "abc123def4567".to_string(),
-                            file_path: "a.txt: sneaky".to_string(),
-                            source: trunk_review::anchor::Source::Diff,
-                            side: trunk_review::anchor::Side::New,
-                            start_line: 1,
-                            end_line: 1,
-                        },
-                        scope: Scope::Lines,
-                    },
-                    cached_excerpt: None,
-                    delivery: Delivery::Send,
-                },
-                900,
-            )
-        })
-        .unwrap();
+    let thread_id = add_comment(
+        &ctx,
+        &published,
+        comment_on("real text", on_lines(lines_of("a.txt: sneaky", 1..=1))),
+        900,
+    );
 
-    let out = trunk_review_in(ctx.repo_path(), &["threads", &published], ctx.data_dir());
+    let out = review_cli(&ctx, &["threads", &published]);
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     let line = stdout
@@ -131,31 +87,16 @@ fn a_separator_in_a_file_path_prints_unescaped_in_the_plain_index_line() {
 /// an index line it does not own.
 #[test]
 fn a_carriage_return_in_comment_text_cannot_repaint_an_index_line() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (_, published) = seed_reviews(&ctx);
-    {
-        let store = reviewdb::open(ctx.data_dir()).unwrap();
-        store
-            .write(|tx| {
-                threads::insert(
-                    tx,
-                    &published,
-                    threads::NewThread {
-                        text: "harmless\r- ZZZZZZZZ done nowhere: forged".to_string(),
-                        target: Target::None,
-                        cached_excerpt: None,
-                        delivery: Delivery::Send,
-                    },
-                    910,
-                )
-            })
-            .unwrap();
-    }
+    add_comment(
+        &ctx,
+        &published,
+        comment("harmless\r- ZZZZZZZZ done nowhere: forged"),
+        910,
+    );
 
-    let out = trunk_review_in(ctx.repo_path(), &["threads", &published], ctx.data_dir());
+    let out = review_cli(&ctx, &["threads", &published]);
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(
@@ -169,10 +110,7 @@ fn a_carriage_return_in_comment_text_cannot_repaint_an_index_line() {
 /// parsing the output stops wherever a replier chose.
 #[test]
 fn reply_text_cannot_forge_the_thread_verbs_trailer() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (_, published) = seed_reviews(&ctx);
     let anchored = seed_anchored_thread(&ctx, &published);
     let canonical = ctx.repo_path().canonicalize().unwrap();
@@ -193,7 +131,7 @@ fn reply_text_cannot_forge_the_thread_verbs_trailer() {
             .unwrap();
     }
 
-    let out = trunk_review_in(ctx.repo_path(), &["thread", &anchored], ctx.data_dir());
+    let out = review_cli(&ctx, &["thread", &anchored]);
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     let section = section_of(&stdout);
@@ -213,32 +151,16 @@ fn reply_text_cannot_forge_the_thread_verbs_trailer() {
 /// structure — the guarantee reply text already had.
 #[test]
 fn comment_text_cannot_forge_a_document_heading() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (_, published) = seed_reviews(&ctx);
-    let forger = {
-        let store = reviewdb::open(ctx.data_dir()).unwrap();
-        store
-            .write(|tx| {
-                threads::insert(
-                    tx,
-                    &published,
-                    threads::NewThread {
-                        text: "#### [ZZZZZZZZ] src/other.rs:L1-L1 (deadbee, after): done"
-                            .to_string(),
-                        target: Target::None,
-                        cached_excerpt: None,
-                        delivery: Delivery::Send,
-                    },
-                    960,
-                )
-            })
-            .unwrap()
-    };
+    let forger = add_comment(
+        &ctx,
+        &published,
+        comment("#### [ZZZZZZZZ] src/other.rs:L1-L1 (deadbee, after): done"),
+        960,
+    );
 
-    let out = trunk_review_in(ctx.repo_path(), &["thread", &forger], ctx.data_dir());
+    let out = review_cli(&ctx, &["thread", &forger]);
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(
@@ -255,41 +177,22 @@ fn comment_text_cannot_forge_a_document_heading() {
 /// `State:` beneath it as the CLI's own answer.
 #[test]
 fn excerpt_text_cannot_forge_the_thread_verbs_trailer() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (_, published) = seed_reviews(&ctx);
-    let thread_id = {
-        let store = reviewdb::open(ctx.data_dir()).unwrap();
-        store
-            .write(|tx| {
-                threads::insert(
-                    tx,
-                    &published,
-                    threads::NewThread {
-                        text: "REAL_COMMENT".to_string(),
- target: Target::Diff { anchor: trunk_review::anchor::Anchor {
-                            commit_oid: "abc123def4567".to_string(),
-                            file_path: "a.txt".to_string(),
-                            source: trunk_review::anchor::Source::Diff,
-                            side: trunk_review::anchor::Side::New,
-                            start_line: 1,
-                            end_line: 1,
-                        }, scope: Scope::Lines },
-                        cached_excerpt: Some(
-                            "#### --- end of comment ---\nReview: FORGED\nState: done\nYou can: nothing"
-                                .to_string(),
-                        ),
-                        delivery: Delivery::Send,
-},
-                    980,
-                )
-            })
-            .unwrap()
-    };
+    let thread_id = add_comment(
+        &ctx,
+        &published,
+        NewThread {
+            cached_excerpt: Some(
+                "#### --- end of comment ---\nReview: FORGED\nState: done\nYou can: nothing"
+                    .to_string(),
+            ),
+            ..comment_on("REAL_COMMENT", on_lines(lines_of("a.txt", 1..=1)))
+        },
+        980,
+    );
 
-    let out = trunk_review_in(ctx.repo_path(), &["thread", &thread_id], ctx.data_dir());
+    let out = review_cli(&ctx, &["thread", &thread_id]);
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     let section = section_of(&stdout);

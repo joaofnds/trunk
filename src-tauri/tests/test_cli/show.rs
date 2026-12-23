@@ -1,11 +1,10 @@
-use trunk_review::delivery::Delivery;
-use trunk_review::reviewdb::{self, threads};
-use trunk_review::target::{Scope, Target};
+use trunk_review::reviewdb::threads::NewThread;
 
 use crate::common::context::TestContext;
-use crate::fixtures::binary::trunk_review_in;
-use crate::fixtures::store::seed_reviews;
-use crate::fixtures::threads::seed_current_file_thread;
+use crate::fixtures::binary::{review_cli, trunk_review_in};
+use crate::fixtures::comments::{add_comment, comment, comment_on, lines_of, on_lines};
+use crate::fixtures::store::{repo_with_one_file, seed_reviews};
+use crate::fixtures::threads::{mark_stale, seed_current_file_thread};
 
 #[test]
 fn discovery_from_a_subdirectory_and_a_symlink_matches_the_app() {
@@ -25,11 +24,7 @@ fn discovery_from_a_subdirectory_and_a_symlink_matches_the_app() {
     let link = tempfile::TempDir::new().unwrap();
     let link_path = link.path().join("repo-link");
     std::os::unix::fs::symlink(ctx.repo_path(), &link_path).unwrap();
-    let via_symlink = trunk_review_in(
-        ctx.repo_path(),
-        &["list", "--repo", link_path.to_str().unwrap()],
-        ctx.data_dir(),
-    );
+    let via_symlink = review_cli(&ctx, &["list", "--repo", link_path.to_str().unwrap()]);
     assert!(
         String::from_utf8_lossy(&via_symlink.stdout).contains(&published),
         "a symlinked --repo must canonicalize onto the app's repo key",
@@ -38,41 +33,19 @@ fn discovery_from_a_subdirectory_and_a_symlink_matches_the_app() {
 
 #[test]
 fn cli_show_prints_threads_states_and_excerpts() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (_, published) = seed_reviews(&ctx);
-    {
-        let store = reviewdb::open(ctx.data_dir()).unwrap();
-        store
-            .write(|tx| {
-                threads::insert(
-                    tx,
-                    &published,
-                    threads::NewThread {
-                        text: "please rename this".to_string(),
-                        target: Target::Diff {
-                            anchor: trunk_review::anchor::Anchor {
-                                commit_oid: "abc123def456".to_string(),
-                                file_path: "a.txt".to_string(),
-                                source: trunk_review::anchor::Source::Diff,
-                                side: trunk_review::anchor::Side::New,
-                                start_line: 1,
-                                end_line: 1,
-                            },
-                            scope: Scope::Lines,
-                        },
-                        cached_excerpt: Some("EXCERPT_TOKEN line".to_string()),
-                        delivery: Delivery::Send,
-                    },
-                    500,
-                )
-            })
-            .unwrap();
-    }
+    add_comment(
+        &ctx,
+        &published,
+        NewThread {
+            cached_excerpt: Some("EXCERPT_TOKEN line".to_string()),
+            ..comment_on("please rename this", on_lines(lines_of("a.txt", 1..=1)))
+        },
+        500,
+    );
 
-    let out = trunk_review_in(ctx.repo_path(), &["show", &published], ctx.data_dir());
+    let out = review_cli(&ctx, &["show", &published]);
 
     assert_eq!(
         out.status.code(),
@@ -91,14 +64,11 @@ fn cli_show_prints_threads_states_and_excerpts() {
 
 #[test]
 fn cli_show_names_the_file_of_a_current_file_thread() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (_, published) = seed_reviews(&ctx);
-    seed_current_file_thread(&ctx, &published, false);
+    seed_current_file_thread(&ctx, &published);
 
-    let out = trunk_review_in(ctx.repo_path(), &["show", &published], ctx.data_dir());
+    let out = review_cli(&ctx, &["show", &published]);
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(
@@ -113,44 +83,12 @@ fn cli_show_names_the_file_of_a_current_file_thread() {
 
 #[test]
 fn cli_show_prints_stale_markers() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (_, published) = seed_reviews(&ctx);
-    {
-        let store = reviewdb::open(ctx.data_dir()).unwrap();
-        store
-            .write(|tx| {
-                let id = threads::insert(
-                    tx,
-                    &published,
-                    threads::NewThread {
-                        text: "this code has moved on".to_string(),
-                        target: Target::Diff {
-                            anchor: trunk_review::anchor::Anchor {
-                                commit_oid: "abc123def456".to_string(),
-                                file_path: "a.txt".to_string(),
-                                source: trunk_review::anchor::Source::Diff,
-                                side: trunk_review::anchor::Side::New,
-                                start_line: 1,
-                                end_line: 1,
-                            },
-                            scope: Scope::Lines,
-                        },
-                        cached_excerpt: Some("one".to_string()),
-                        delivery: Delivery::Send,
-                    },
-                    500,
-                )?;
-                tx.execute("UPDATE threads SET stale = 1 WHERE id = ?1", [&id])
-                    .unwrap();
-                Ok(())
-            })
-            .unwrap();
-    }
+    let thread = seed_current_file_thread(&ctx, &published);
+    mark_stale(&ctx, &thread);
 
-    let out = trunk_review_in(ctx.repo_path(), &["show", &published], ctx.data_dir());
+    let out = review_cli(&ctx, &["show", &published]);
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(
@@ -163,31 +101,11 @@ fn cli_show_prints_stale_markers() {
 
 #[test]
 fn a_thread_added_after_publish_shows_in_cli_show() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (_, published) = seed_reviews(&ctx);
-    {
-        let store = reviewdb::open(ctx.data_dir()).unwrap();
-        store
-            .write(|tx| {
-                threads::insert(
-                    tx,
-                    &published,
-                    threads::NewThread {
-                        text: "LATE_THREAD_TOKEN".to_string(),
-                        target: Target::None,
-                        cached_excerpt: None,
-                        delivery: Delivery::Send,
-                    },
-                    9_000,
-                )
-            })
-            .unwrap();
-    }
+    add_comment(&ctx, &published, comment("LATE_THREAD_TOKEN"), 9_000);
 
-    let out = trunk_review_in(ctx.repo_path(), &["show", &published], ctx.data_dir());
+    let out = review_cli(&ctx, &["show", &published]);
 
     assert!(
         String::from_utf8_lossy(&out.stdout).contains("LATE_THREAD_TOKEN"),
@@ -197,14 +115,11 @@ fn a_thread_added_after_publish_shows_in_cli_show() {
 
 #[test]
 fn cli_show_answers_a_unsent_review_exactly_as_missing() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (unsent, _) = seed_reviews(&ctx);
 
-    let of_unsent = trunk_review_in(ctx.repo_path(), &["show", &unsent], ctx.data_dir());
-    let of_missing = trunk_review_in(ctx.repo_path(), &["show", "ZZZZZZZZ"], ctx.data_dir());
+    let of_unsent = review_cli(&ctx, &["show", &unsent]);
+    let of_missing = review_cli(&ctx, &["show", "ZZZZZZZZ"]);
 
     assert_eq!(
         of_unsent.status.code(),

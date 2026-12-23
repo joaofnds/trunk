@@ -1,9 +1,15 @@
 use trunk_review::channel::Channel;
-use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb::{self, reviews, threads};
-use trunk_review::target::Target;
 
 use crate::common::context::TestContext;
+use crate::fixtures::comments::{add_comment, comment};
+
+pub fn repo_with_one_file() -> TestContext {
+    TestContext::builder()
+        .with_file("a.txt", "one")
+        .with_commit("c1")
+        .build()
+}
 
 /// A store seeded the way the app would seed it: one unsent review (title
 /// "draft in progress") and one published review (title "ready for reading")
@@ -19,21 +25,7 @@ pub fn seed_reviews(ctx: &TestContext) -> (String, String) {
     let published = store
         .write(|tx| reviews::create(tx, &canonical, Some("ready for reading"), 200))
         .unwrap();
-    store
-        .write(|tx| {
-            threads::insert(
-                tx,
-                &published,
-                threads::NewThread {
-                    text: "a note".to_string(),
-                    target: Target::None,
-                    cached_excerpt: None,
-                    delivery: Delivery::Send,
-                },
-                300,
-            )
-        })
-        .unwrap();
+    add_comment(ctx, &published, comment("a note"), 300);
 
     (unsent, published)
 }

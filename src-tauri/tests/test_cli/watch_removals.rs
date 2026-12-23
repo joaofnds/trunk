@@ -2,17 +2,13 @@ use trunk_review::channel::Channel;
 use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb::{self, reviews, threads};
 
-use crate::common::context::TestContext;
-use crate::fixtures::store::{published_thread_id, seed_reviews};
+use crate::fixtures::store::{published_thread_id, repo_with_one_file, seed_reviews};
 use crate::fixtures::threads::seed_anchored_thread;
 use crate::fixtures::watch_child::WatchChild;
 
 #[test]
 fn watch_json_reports_a_deleted_reply_and_thread() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (_, published) = seed_reviews(&ctx);
     let thread_id = published_thread_id(&ctx, &published);
     seed_anchored_thread(&ctx, &published);
@@ -63,10 +59,7 @@ fn watch_json_reports_a_deleted_reply_and_thread() {
 
 #[test]
 fn watch_json_reports_a_review_gone_once_its_last_sent_thread_is_deleted() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (_, published) = seed_reviews(&ctx);
     let thread_id = published_thread_id(&ctx, &published);
     let canonical = ctx.repo_path().canonicalize().unwrap();
@@ -86,10 +79,7 @@ fn watch_json_reports_a_review_gone_once_its_last_sent_thread_is_deleted() {
 
 #[test]
 fn watch_json_reports_an_archived_review_and_unrolls_it_once_unarchived() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (_, published) = seed_reviews(&ctx);
     let thread_id = published_thread_id(&ctx, &published);
     let canonical = ctx.repo_path().canonicalize().unwrap();

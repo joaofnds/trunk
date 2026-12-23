@@ -1,23 +1,20 @@
 use trunk_review::delivery::Delivery;
-use trunk_review::reviewdb::{self, threads};
+use trunk_review::reviewdb::threads::NewThread;
 use trunk_review::target::Target;
 
-use crate::common::context::TestContext;
-use crate::fixtures::binary::trunk_review_in;
+use crate::fixtures::binary::review_cli;
+use crate::fixtures::comments::{add_comment, comment, comment_on};
 use crate::fixtures::output::section_of;
-use crate::fixtures::store::seed_reviews;
+use crate::fixtures::store::{repo_with_one_file, seed_reviews};
 use crate::fixtures::threads::seed_anchored_thread;
 
 #[test]
 fn cli_thread_prints_the_chain_from_one_thread() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (_, published) = seed_reviews(&ctx);
     let anchored = seed_anchored_thread(&ctx, &published);
 
-    let out = trunk_review_in(ctx.repo_path(), &["thread", &anchored], ctx.data_dir());
+    let out = review_cli(&ctx, &["thread", &anchored]);
 
     assert_eq!(
         out.status.code(),
@@ -48,15 +45,12 @@ fn cli_thread_prints_the_chain_from_one_thread() {
 /// thread sees exactly the section it would have read in the document.
 #[test]
 fn cli_thread_markdown_matches_the_documents_section() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (_, published) = seed_reviews(&ctx);
     let anchored = seed_anchored_thread(&ctx, &published);
 
-    let one = trunk_review_in(ctx.repo_path(), &["thread", &anchored], ctx.data_dir());
-    let doc = trunk_review_in(ctx.repo_path(), &["show", &published], ctx.data_dir());
+    let one = review_cli(&ctx, &["thread", &anchored]);
+    let doc = review_cli(&ctx, &["show", &published]);
 
     assert_eq!(
         one.status.code(),
@@ -79,32 +73,20 @@ fn cli_thread_markdown_matches_the_documents_section() {
 
 #[test]
 fn cli_thread_answers_a_unsent_thread_exactly_as_missing() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (unsent, _) = seed_reviews(&ctx);
-    let unsent_thread = {
-        let store = reviewdb::open(ctx.data_dir()).unwrap();
-        store
-            .write(|tx| {
-                threads::insert(
-                    tx,
-                    &unsent,
-                    threads::NewThread {
-                        text: "unpublished".to_string(),
-                        target: Target::None,
-                        cached_excerpt: None,
-                        delivery: Delivery::Hold,
-                    },
-                    600,
-                )
-            })
-            .unwrap()
-    };
+    let unsent_thread = add_comment(
+        &ctx,
+        &unsent,
+        NewThread {
+            delivery: Delivery::Hold,
+            ..comment("unpublished")
+        },
+        600,
+    );
 
-    let of_unsent = trunk_review_in(ctx.repo_path(), &["thread", &unsent_thread], ctx.data_dir());
-    let of_missing = trunk_review_in(ctx.repo_path(), &["thread", "ZZZZZZZZ"], ctx.data_dir());
+    let of_unsent = review_cli(&ctx, &["thread", &unsent_thread]);
+    let of_missing = review_cli(&ctx, &["thread", "ZZZZZZZZ"]);
 
     assert_eq!(
         of_unsent.status.code(),
@@ -125,61 +107,35 @@ fn cli_thread_answers_a_unsent_thread_exactly_as_missing() {
 /// two shapes reach the verb only through `--json`. A commit-level or
 /// no-target thread losing its comment body would print a heading and a
 /// trailer with nothing between them, and no test would notice.
-#[test]
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
-fn cli_thread_prints_the_comment_for_every_thread_shape() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
-    let (_, published) = seed_reviews(&ctx);
+mod cli_thread_prints_the_comment_of {
+    use trunk_review::reviewdb::threads::NewThread;
 
-    let (commit_level, no_target) = {
-        let store = reviewdb::open(ctx.data_dir()).unwrap();
-        let commit_level = store
-            .write(|tx| {
-                threads::insert(
-                    tx,
-                    &published,
-                    threads::NewThread {
-                        text: "COMMIT_LEVEL_BODY".to_string(),
-                        target: Target::Commit("b918e53abcdef0123456789".to_string()),
-                        cached_excerpt: None,
-                        delivery: Delivery::Send,
-                    },
-                    960,
-                )
-            })
-            .unwrap();
-        let no_target = store
-            .write(|tx| {
-                threads::insert(
-                    tx,
-                    &published,
-                    threads::NewThread {
-                        text: "NO_TARGET_BODY".to_string(),
-                        target: Target::None,
-                        cached_excerpt: None,
-                        delivery: Delivery::Send,
-                    },
-                    970,
-                )
-            })
-            .unwrap();
-        (commit_level, no_target)
-    };
+    use super::*;
 
-    for (id, body) in [
-        (&commit_level, "COMMIT_LEVEL_BODY"),
-        (&no_target, "NO_TARGET_BODY"),
-    ] {
-        let out = trunk_review_in(ctx.repo_path(), &["thread", id], ctx.data_dir());
+    fn prints_its_text(comment: NewThread) {
+        let ctx = repo_with_one_file();
+        let (_, published) = seed_reviews(&ctx);
+        let text = comment.text.clone();
+        let thread = add_comment(&ctx, &published, comment, 960);
+
+        let out = review_cli(&ctx, &["thread", &thread]);
+
         let stdout = String::from_utf8_lossy(&out.stdout);
         let section = section_of(&stdout);
-
         assert!(
-            section.contains("**Reviewer:**") && section.contains(body),
-            "the section for {id} must carry its comment, got {section:?}",
+            section.contains("**Reviewer:**") && section.contains(&text),
+            "the section must carry its comment, got {section:?}",
         );
+    }
+
+    #[test]
+    fn a_commit_level_thread() {
+        let commit = Target::Commit("b918e53abcdef0123456789".to_string());
+        prints_its_text(comment_on("COMMIT_LEVEL_BODY", commit));
+    }
+
+    #[test]
+    fn a_thread_with_no_target() {
+        prints_its_text(comment("NO_TARGET_BODY"));
     }
 }

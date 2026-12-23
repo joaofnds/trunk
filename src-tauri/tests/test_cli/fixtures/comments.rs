@@ -1,0 +1,50 @@
+use std::ops::RangeInclusive;
+use trunk_review::anchor::{Anchor, Side, Source};
+use trunk_review::delivery::Delivery;
+use trunk_review::reviewdb;
+use trunk_review::reviewdb::threads::{self, NewThread};
+use trunk_review::target::{Scope, Target};
+
+use crate::common::context::TestContext;
+
+/// Save `comment` in `review` at the Unix time `at` and return its thread's id.
+pub fn add_comment(ctx: &TestContext, review: &str, comment: NewThread, at: i64) -> String {
+    reviewdb::open(ctx.data_dir())
+        .unwrap()
+        .write(|tx| threads::insert(tx, review, comment, at))
+        .unwrap()
+}
+
+/// A sent comment about the review as a whole.
+pub fn comment(text: &str) -> NewThread {
+    comment_on(text, Target::None)
+}
+
+/// A sent comment that saved no excerpt.
+pub fn comment_on(text: &str, target: Target) -> NewThread {
+    NewThread {
+        text: text.to_string(),
+        target,
+        cached_excerpt: None,
+        delivery: Delivery::Send,
+    }
+}
+
+pub const fn on_lines(anchor: Anchor) -> Target {
+    Target::Diff {
+        anchor,
+        scope: Scope::Lines,
+    }
+}
+
+/// Lines of `file` as they read after a commit no test looks up.
+pub fn lines_of(file: &str, lines: RangeInclusive<u32>) -> Anchor {
+    Anchor {
+        commit_oid: "abc123def4567".to_string(),
+        file_path: file.to_string(),
+        source: Source::Diff,
+        side: Side::New,
+        start_line: *lines.start(),
+        end_line: *lines.end(),
+    }
+}

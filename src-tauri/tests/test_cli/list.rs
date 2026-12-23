@@ -3,11 +3,11 @@ use trunk_review::reviewdb::{self, threads};
 use trunk_review::thread_state::ThreadState;
 
 use crate::common::context::TestContext;
-use crate::fixtures::binary::trunk_review_in;
-use crate::fixtures::store::{published_thread_id, seed_reviews};
+use crate::fixtures::binary::review_cli;
+use crate::fixtures::store::{published_thread_id, repo_with_one_file, seed_reviews};
 
 fn list_line(ctx: &TestContext, review: &str) -> String {
-    let out = trunk_review_in(ctx.repo_path(), &["list"], ctx.data_dir());
+    let out = review_cli(ctx, &["list"]);
     assert!(out.status.success());
     String::from_utf8_lossy(&out.stdout)
         .lines()
@@ -18,13 +18,10 @@ fn list_line(ctx: &TestContext, review: &str) -> String {
 
 #[test]
 fn cli_lists_only_published_reviews() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let (unsent, published) = seed_reviews(&ctx);
 
-    let out = trunk_review_in(ctx.repo_path(), &["list"], ctx.data_dir());
+    let out = review_cli(&ctx, &["list"]);
 
     assert_eq!(
         out.status.code(),

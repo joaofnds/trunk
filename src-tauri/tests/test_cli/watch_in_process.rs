@@ -5,8 +5,8 @@ use trunk_lib::cli::review::watch;
 use trunk_review::reviewdb;
 
 use crate::common::context::TestContext;
-use crate::fixtures::binary::trunk_review_in;
-use crate::fixtures::store::{published_thread_id, seed_reviews};
+use crate::fixtures::binary::review_cli;
+use crate::fixtures::store::{published_thread_id, repo_with_one_file, seed_reviews};
 
 /// `watch` driven straight through `run`'s sink on a background thread, with
 /// no child process.
@@ -66,20 +66,13 @@ impl Drop for WatchThread {
 
 #[test]
 fn watch_can_be_driven_to_completion_through_its_sink_with_no_process() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let (_, published) = seed_reviews(&ctx);
     let thread_id = published_thread_id(&ctx, &published);
     let watch = WatchThread::spawn(&ctx, &canonical, Format::Text);
 
-    trunk_review_in(
-        ctx.repo_path(),
-        &["reply", &thread_id, "waking the watcher"],
-        ctx.data_dir(),
-    );
+    review_cli(&ctx, &["reply", &thread_id, "waking the watcher"]);
 
     assert_eq!(
         watch.next_line(Duration::from_secs(10)).as_deref(),
@@ -90,10 +83,7 @@ fn watch_can_be_driven_to_completion_through_its_sink_with_no_process() {
 
 #[test]
 fn watch_ends_at_the_first_change_nobody_is_left_to_read() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
+    let ctx = repo_with_one_file();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let (_, published) = seed_reviews(&ctx);
     let thread_id = published_thread_id(&ctx, &published);
@@ -108,11 +98,7 @@ fn watch_ends_at_the_first_change_nobody_is_left_to_read() {
     std::io::BufRead::read_line(&mut reader, &mut String::new()).unwrap();
     drop(reader);
 
-    trunk_review_in(
-        ctx.repo_path(),
-        &["reply", &thread_id, "is anyone there"],
-        ctx.data_dir(),
-    );
+    review_cli(&ctx, &["reply", &thread_id, "is anyone there"]);
 
     assert_eq!(
         outcome.recv_timeout(Duration::from_secs(10)),
