@@ -1,13 +1,12 @@
 use tauri::State;
 use trunk_git::blob_reader::WorkingTreeFile;
-use trunk_git::conflicted_file;
+use trunk_git::conflicted_file::{self, ShownConflict};
 use trunk_git::error::{Code, TrunkError};
 use ts_rs::TS;
 
+use super::conflict::{conflict_entry, conflict_marker_size, read_working_file};
 use super::on_repository;
 use crate::state::{OpenRepos, RepoState};
-
-use super::conflict::{conflict_entry, conflict_marker_size, read_working_file};
 
 /// Read the selected conflict's merge base.
 ///
@@ -87,9 +86,11 @@ pub fn get_merge_base_inner(
         && let Some(excerpt) = conflicted_file::marked_ancestor(
             working,
             conflict_marker_size(&repo, file_path)?,
-            selected.ordinal,
-            &selected.ours,
-            &selected.theirs,
+            ShownConflict {
+                ordinal: selected.ordinal,
+                ours: &selected.ours,
+                theirs: &selected.theirs,
+            },
             base,
         )
     {
