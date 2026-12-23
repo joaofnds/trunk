@@ -1,18 +1,25 @@
 //! The Sharing section's commands: how sharing stands on this Mac, and turning it
 //! on and off.
 
+mod sharing_open_login_items;
+mod sharing_state;
+mod sharing_turn_off;
+mod sharing_turn_on;
+
 use std::time::Duration;
 
 use tauri::{AppHandle, Manager, Runtime};
 use tokio::time::Sleep;
 use trunk_git::environment::Environment;
-use trunk_git::error::{Code, TrunkError};
+use trunk_git::error::TrunkError;
 
-use crate::serve::secret::Secret;
 use crate::sharing::agent::TIME_TO_STOP;
-use crate::sharing::{
-    self, Host, Mac, State, TurnedOff, Wait, Waits, one_at_a_time, read, turn_off, turn_on,
-};
+use crate::sharing::{self, Host, Mac, Wait, Waits};
+
+pub use sharing_open_login_items::*;
+pub use sharing_state::*;
+pub use sharing_turn_off::*;
+pub use sharing_turn_on::*;
 
 /// How long a listener launchd started is given to answer. It binds its port in
 /// milliseconds, once dscl has listed the accounts.
@@ -48,87 +55,4 @@ fn mac<R: Runtime>(app: &AppHandle<R>) -> Mac {
     let environment = app.state::<Environment>();
 
     Mac::from_environment(|name| environment.text(name))
-}
-
-/// How sharing stands on this Mac.
-///
-/// # Errors
-///
-/// Returns why when this Trunk cannot tell where it runs from.
-#[tauri::command]
-pub async fn sharing_state<R: Runtime>(
-    _activity: crate::activity::Activity,
-    app: AppHandle<R>,
-) -> Result<State, TrunkError> {
-    let host = host(&app)?;
-    Ok(read(&mac(&app), &host).await)
-}
-
-/// Turn sharing on, and say how it stands then.
-///
-/// # Errors
-///
-/// Returns why sharing is not on, in words a user is shown.
-#[tauri::command]
-pub async fn sharing_turn_on<R: Runtime>(
-    _activity: crate::activity::Activity,
-    app: AppHandle<R>,
-) -> Result<State, TrunkError> {
-    let host = host(&app)?;
-    let secret = Secret::fresh().map_err(|error| {
-        TrunkError::new(
-            Code::IoError,
-            format!("A secret for the listener could not be made: {error}"),
-        )
-    })?;
-    let mac = mac(&app);
-    let waits = waits();
-    let step = Box::pin(turn_on(&mac, &host, &secret, &waits));
-
-    one_at_a_time(step).await
-}
-
-/// Turn sharing off, and say how it stands then and what was left.
-///
-/// # Errors
-///
-/// Returns why when this Trunk cannot tell where it runs from.
-#[tauri::command]
-pub async fn sharing_turn_off<R: Runtime>(
-    _activity: crate::activity::Activity,
-    app: AppHandle<R>,
-) -> Result<TurnedOff, TrunkError> {
-    let host = host(&app)?;
-    let mac = mac(&app);
-    let waits = waits();
-    let step = Box::pin(turn_off(&mac, &host, &waits));
-
-    Ok(one_at_a_time(step).await)
-}
-
-/// Open System Settings at Login Items, where the user turned the listener off.
-///
-/// # Errors
-///
-/// Returns why System Settings could not be opened.
-#[tauri::command]
-pub async fn sharing_open_login_items(
-    _activity: crate::activity::Activity,
-) -> Result<(), TrunkError> {
-    let unopened = |why: String| {
-        TrunkError::new(
-            Code::SettingsNotOpened,
-            format!("System Settings could not be opened: {why}"),
-        )
-    };
-    let status = tokio::process::Command::from(trunk_git::child::command("/usr/bin/open"))
-        .arg("x-apple.systempreferences:com.apple.LoginItems-Settings.extension")
-        .status()
-        .await
-        .map_err(|error| unopened(error.to_string()))?;
-    if !status.success() {
-        return Err(unopened(status.to_string()));
-    }
-
-    Ok(())
 }

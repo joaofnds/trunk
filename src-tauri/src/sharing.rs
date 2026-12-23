@@ -7,6 +7,7 @@
 pub mod agent;
 mod folders;
 mod host;
+mod login_items;
 mod look;
 mod mac;
 mod one_at_a_time;
@@ -23,6 +24,7 @@ mod fixture;
 
 pub use folders::folders;
 pub use host::{Host, host, places};
+pub(crate) use login_items::open_login_items;
 pub use mac::Mac;
 pub(crate) use one_at_a_time::one_at_a_time;
 pub use repair::repair;

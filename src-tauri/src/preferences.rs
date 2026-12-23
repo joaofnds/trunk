@@ -9,6 +9,7 @@
 //! refuses to start without a `TRUNK_DATA_DIR`, and its launcher gives each instance a
 //! directory of its own.
 
+mod recent_repositories;
 mod tab_session;
 
 use std::collections::HashMap;
@@ -21,6 +22,7 @@ use trunk_git::error::{Code, TrunkError};
 
 use crate::storage::{atomic_write_json, quarantine_corrupt};
 
+pub(crate) use recent_repositories::recent_repositories;
 pub(crate) use tab_session::TabSave;
 pub use tab_session::TabSession;
 use tab_session::TabWriters;

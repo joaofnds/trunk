@@ -1,161 +1,47 @@
-use super::on_repository;
-use crate::state::{CommitCache, CommitStatsCache, RepoState, RunningOp};
+//! The commands that open a repository in the window and close it again.
+
+mod close_repo;
+mod enclosing_repository;
+mod force_close_repo;
+mod open_repo;
+
+use tauri::{AppHandle, Manager, Runtime};
+
+use crate::background_fetch::BackgroundFetch;
+use crate::state::{CommitCache, CommitStatsCache, RefVisibilityState, RepoState, RunningOp};
 use crate::watcher::{self, WatcherState};
-use tauri::{AppHandle, Emitter, Runtime, State};
-use trunk_git::error::{Code, TrunkError};
-use trunk_git::repository;
 
-/// The repository a chosen folder lies inside, when the folder is not its root, so
-/// the user can be offered the repository instead of a refusal.
-///
-/// # Errors
-///
-/// Returns `spawn_error` when the blocking task cannot be joined.
-#[tauri::command]
-pub async fn enclosing_repository(
-    activity: crate::activity::Activity,
-    path: String,
-) -> Result<Option<String>, TrunkError> {
-    on_repository::blocking(&activity, move || {
-        let root = repository::enclosing_repository(std::path::Path::new(&path));
-        Ok(root.map(|root| root.display().to_string()))
-    })
-    .await
-}
+pub use close_repo::*;
+pub use enclosing_repository::*;
+pub use force_close_repo::*;
+pub use open_repo::*;
 
-/// Open a repository, cache its first graph, and start watching it. It returns
-/// without waiting for the watch, which reports its own failure.
-///
-/// # Errors
-///
-/// Returns `spawn_error` when the blocking task cannot be joined, and
-/// the git error when the path is not a repository this app can open.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
-#[tauri::command]
-pub async fn open_repo<R: Runtime>(
-    activity: crate::activity::Activity,
-    path: String,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
-    app: AppHandle<R>,
-) -> Result<(), TrunkError> {
-    // Nothing has pushed a visibility for a repo being opened, so this first graph shows
-    // every ref. The frontend loads the stored set from prefs, pushes it, and refreshes.
-    cache.open_session(&path);
-    let opening_session = cache.session_id(&path);
-    let rebuild = crate::state::GraphRebuild::new(activity.clone(), &cache, &ref_visibility);
-    let path_buf = std::path::PathBuf::from(&path);
-    // The repository is registered with the memo its first capture filled, so the next
-    // capture reads only what changed.
-    let entry = crate::state::OpenRepo::new(path_buf.clone());
-    let opening = entry.clone();
-    rebuild
-        .rebuild(
-            path.clone(),
-            move || -> Result<crate::state::GraphRead, TrunkError> {
-                repository::validate_and_open(opening.location())?;
-                opening.read_graph()
-            },
-        )
-        .await?;
-
+/// Forget the repository open as `path`, cancel its background fetch, and stop
+/// watching it. The open repositories stay locked throughout, so one opened again
+/// meanwhile starts from nothing this leaves.
+fn close<R: Runtime>(app: &AppHandle<R>, path: &str) {
+    let state = app.state::<RepoState>();
     let mut repositories = state.0.lock().unwrap();
-    if cache.session_id(&path) != opening_session {
-        return Err(TrunkError::new(
-            Code::NotOpen,
-            "Repository session was closed",
-        ));
+
+    app.state::<CommitCache>()
+        .forget_with_visibility(path, &app.state::<RefVisibilityState>());
+    repositories.forget(path);
+    let fetching = app
+        .state::<RunningOp>()
+        .0
+        .lock()
+        .unwrap()
+        .cancel_background(path);
+    if let Some(fetching) = fetching {
+        fetching.stop();
     }
-    repositories.register(path.clone(), entry);
-    let watching = watcher::watch_in_background(path_buf, app.clone());
+    app.state::<BackgroundFetch>().forget(path);
+    app.state::<CommitStatsCache>()
+        .0
+        .lock()
+        .unwrap()
+        .forget(path);
+    watcher::stop_watcher(path, &app.state::<WatcherState>());
+
     drop(repositories);
-
-    if let Err(error) = watching {
-        eprintln!("{path} is not watched: {error}");
-        let _ = app.emit(
-            watcher::WATCH_UNAVAILABLE,
-            watcher::WatchUnavailable { repo: path },
-        );
-    }
-
-    Ok(())
-}
-
-/// Forget a repository, cancel its background fetch, and stop watching it. A remote
-/// operation the user started runs on to its end.
-///
-/// # Errors
-///
-/// Never returns an error. The `Result` is the shape every command shares.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
-#[tauri::command]
-pub async fn close_repo(
-    _activity: crate::activity::Activity,
-    path: String,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    commit_stats: State<'_, CommitStatsCache>,
-    watcher_state: State<'_, WatcherState>,
-    running: State<'_, RunningOp>,
-    background: State<'_, crate::background_fetch::BackgroundFetch>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
-) -> Result<(), TrunkError> {
-    let mut repositories = state.0.lock().unwrap();
-    cache.forget_with_visibility(&path, &ref_visibility);
-    repositories.forget(&path);
-    let process = running.0.lock().unwrap().cancel_background(&path);
-    if let Some(process) = process {
-        process.stop();
-    }
-    background.forget(&path);
-    commit_stats.0.lock().unwrap().forget(&path);
-    watcher::stop_watcher(&path, &watcher_state);
-    drop(repositories);
-    Ok(())
-}
-
-/// Close a repository, killing any remote operation still running on it.
-///
-/// # Errors
-///
-/// Never returns an error. The `Result` is the shape every command shares.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
-#[tauri::command]
-pub async fn force_close_repo(
-    activity: crate::activity::Activity,
-    path: String,
-    state: State<'_, RepoState>,
-    cache: State<'_, CommitCache>,
-    commit_stats: State<'_, CommitStatsCache>,
-    watcher_state: State<'_, WatcherState>,
-    running: State<'_, RunningOp>,
-    background: State<'_, crate::background_fetch::BackgroundFetch>,
-    ref_visibility: State<'_, crate::state::RefVisibilityState>,
-) -> Result<(), TrunkError> {
-    let process = running.0.lock().unwrap().cancel(&path);
-    if let Some(process) = process {
-        process.stop();
-    }
-    close_repo(
-        activity,
-        path,
-        state,
-        cache,
-        commit_stats,
-        watcher_state,
-        running,
-        background,
-        ref_visibility,
-    )
-    .await
 }

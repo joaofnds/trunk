@@ -20,7 +20,7 @@ fn appending_creates_the_directory_and_writes_one_line_each() {
 
     assert!(!path.parent().unwrap().exists());
 
-    append_samples(&path, &[r#"{"a":1}"#.into(), r#"{"a":2}"#.into()]).unwrap();
+    append(&path, &[r#"{"a":1}"#.into(), r#"{"a":2}"#.into()]).unwrap();
 
     let written = std::fs::read_to_string(&path).unwrap();
     assert_eq!(written, "{\"a\":1}\n{\"a\":2}\n");
@@ -29,9 +29,9 @@ fn appending_creates_the_directory_and_writes_one_line_each() {
 #[test]
 fn appending_keeps_what_is_already_there() {
     let (_dir, path) = scratch();
-    append_samples(&path, &[r#"{"a":1}"#.into()]).unwrap();
+    append(&path, &[r#"{"a":1}"#.into()]).unwrap();
 
-    append_samples(&path, &[r#"{"a":2}"#.into()]).unwrap();
+    append(&path, &[r#"{"a":2}"#.into()]).unwrap();
 
     let written = std::fs::read_to_string(&path).unwrap();
     assert_eq!(written, "{\"a\":1}\n{\"a\":2}\n");
@@ -40,9 +40,9 @@ fn appending_keeps_what_is_already_there() {
 #[test]
 fn truncating_empties_the_file_without_removing_it() {
     let (_dir, path) = scratch();
-    append_samples(&path, &[r#"{"a":1}"#.into()]).unwrap();
+    append(&path, &[r#"{"a":1}"#.into()]).unwrap();
 
-    truncate_samples(&path).unwrap();
+    start_over(&path).unwrap();
 
     assert_eq!(std::fs::read_to_string(&path).unwrap(), "");
 }
@@ -51,7 +51,7 @@ fn truncating_empties_the_file_without_removing_it() {
 fn truncating_a_file_that_was_never_written_is_not_an_error() {
     let (_dir, path) = scratch();
 
-    truncate_samples(&path).unwrap();
+    start_over(&path).unwrap();
 
     assert_eq!(std::fs::read_to_string(&path).unwrap(), "");
 }

@@ -72,7 +72,7 @@
 | `toast.svelte.ts` | Global toast notification state using module-level `$state` | `src/lib/toast.svelte.ts` |
 | `remote-state.svelte.ts` | Per-tab remote operation state (`isRunning`, `error`) | `src/lib/remote-state.svelte.ts` |
 | `undo-redo.svelte.ts` | Undo and redo history for each repository, shared by every tab on it: the branches deleted in Trunk, newest first, and the steps Redo can take again, each naming where HEAD was left. Decides whether Undo puts back a delete or takes back a commit. The backend keeps each delete's settings under the number the history holds | `src/lib/undo-redo.svelte.ts` |
-| `commands/repo.rs` | `open_repo`, `close_repo`, `force_close_repo` — loads cache, starts watcher | `src-tauri/src/commands/repo.rs` |
+| `commands/repo/` | `open_repo`, `close_repo`, `force_close_repo` — loads cache, starts watcher | `src-tauri/src/commands/repo/` |
 | `commands/history/` | `get_commit_graph`, `refresh_commit_graph`, `search_commits` — reads from `CommitCache` | `src-tauri/src/commands/history/` |
 | `commands/staging/` | Full staging surface: status, stage/unstage/discard file/hunk/lines | `src-tauri/src/commands/staging/` |
 | `commands/diff/` | `diff_unstaged`, `diff_staged`, `diff_commit_file`, `file_version`, `list_commit_files`, `list_compare_files`, `diff_compare_file`, `compare_stat`, `get_commit_detail`, `list_tracked_files`, `open_current_file`. Each reads through `file_diff/` | `src-tauri/src/commands/diff/` |
@@ -191,7 +191,7 @@
 ### Primary Request Path: Open Repository
 
 1. `WelcomeScreen.svelte` calls its `onopen` → `App.svelte`'s `openRepository` asks for a folder through `tauri-plugin-dialog`, or takes the path of the recent repository the user clicked, and opens it with `safeInvoke("open_repo", { path })` (`safeInvoke` in `src/lib/invoke.ts`)
-2. Rust `open_repo` (`src-tauri/src/commands/repo.rs`) captures the graph through `GraphRebuild::rebuild`, whose closure runs `repository::validate_and_open()` and `OpenRepo::read_graph()` on a blocking thread through `Activity::spawn_blocking`
+2. Rust `open_repo` (`src-tauri/src/commands/repo/open_repo.rs`) captures the graph through `GraphRebuild::rebuild`, whose closure runs `repository::validate_and_open()` and `OpenRepo::read_graph()` on a blocking thread through `Activity::spawn_blocking`
 3. Graph result cached in `CommitCache`, repo path registered in `RepoState`, then `watch_in_background()` starts the watch on a thread of its own and `open_repo` returns without waiting for it, because registering an FSEvents stream waits on fseventsd and has taken 20 to 36 s while it was busy. It starts under the lock that registers the repository, and `close_repo` stops it under the same lock, so a watch is recorded only if no close or later open of that path came after its start. It registers the worktree and any Git directory outside it with one stream start, reports the whole repository as changed once it is live (it misses anything earlier), and emits `"watch-unavailable"` if it cannot register, which `App.svelte` shows as an error toast while the repository stays open
 4. Frontend receives `Ok(())`, updates `tabs` state in `App.svelte`, renders `RepoView.svelte`
 5. `RepoView` → `CommitGraph` calls `safeInvoke("get_commit_graph", { path, offset: 0 })` → returns first 200 `GraphCommit` rows from cache
