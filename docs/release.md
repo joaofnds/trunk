@@ -57,6 +57,17 @@ failure. When a run fails some other way, re-run
 its failed jobs (`gh run rerun <run-id> --failed`). `publish` waits for every build, and
 tauri-action replaces an asset already on the draft release, so the re-run is safe.
 
+## Nothing publishes until CI passes
+
+`ci-passed` waits for the CI run of the tagged commit, and `publish` waits for `ci-passed`,
+so a release whose checks failed stays a draft no user is offered. CI takes less time than
+the builds, so a release whose checks pass is not held up by it.
+
+When CI on that commit failed or was cancelled, as a push to main made right after the
+release cancels it, re-run it with `gh run rerun <ci-run-id> --failed`, wait for it to pass,
+and re-run the release's failed jobs. A commit that only its tag pushed, and no push to
+main ended on, never gets a CI run, and `ci-passed` gives up on it after an hour.
+
 ## Build cache
 
 A tag build restores compiled dependencies from a cache it cannot save, because GitHub

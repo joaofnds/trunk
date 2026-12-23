@@ -239,8 +239,26 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 scripts/updater-release.py finalize
 
+  # The tag's own runs build and never test, so nothing else keeps a commit whose
+  # checks failed from reaching users.
+  ci-passed:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Wait for the tagged commit's CI to succeed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: scripts/await-ci.sh "$(git rev-parse HEAD)" 30
+
   publish:
-    needs: [build, finalize-updater]
+    needs: [build, finalize-updater, ci-passed]
     runs-on: ubuntu-latest
     permissions:
       contents: write
