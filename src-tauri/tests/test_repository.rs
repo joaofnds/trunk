@@ -1,5 +1,6 @@
 mod common;
 
+use common::conflicts::conflicted_file_txt;
 use common::context::TestContext;
 use trunk_git::mid_operation::has_unmerged_paths;
 use trunk_git::ref_map::build_ref_map;
@@ -126,18 +127,7 @@ fn ref_map_tells_apart_two_branches_whose_names_differ_only_in_bytes_that_are_no
 
 #[test]
 fn detects_unmerged_paths_in_a_conflicted_worktree() {
-    let ctx = TestContext::builder()
-        .with_file("file.txt", "hello")
-        .with_commit("Initial commit")
-        .with_branch("feature")
-        .checkout("feature")
-        .with_file("file.txt", "feature content")
-        .with_commit("Feature commit")
-        .checkout("main")
-        .with_file("file.txt", "main content")
-        .with_commit("Main commit")
-        .with_conflict("feature")
-        .build();
+    let ctx = conflicted_file_txt();
 
     assert!(has_unmerged_paths(&ctx.repo()).unwrap());
 }

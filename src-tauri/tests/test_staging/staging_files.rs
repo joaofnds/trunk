@@ -3,6 +3,7 @@ use trunk_git::error::Code;
 use trunk_git::test_repo::leave_out;
 use trunk_lib::commands::staging::FileStatusType;
 
+use crate::common::conflicts::conflicted_file_txt;
 use crate::common::context::TestContext;
 use crate::fixtures::index::{staged_paths, staged_rows};
 
@@ -127,18 +128,7 @@ fn stage_all_keeps_a_file_a_sparse_checkout_leaves_out() {
 /// mark it resolved behind that check.
 #[test]
 fn stage_all_leaves_a_conflicted_file_unresolved() {
-    let ctx = TestContext::builder()
-        .with_file("file.txt", "hello")
-        .with_commit("Initial commit")
-        .with_branch("feature")
-        .checkout("feature")
-        .with_file("file.txt", "feature content")
-        .with_commit("Feature commit")
-        .checkout("main")
-        .with_file("file.txt", "main content")
-        .with_commit("Main commit")
-        .with_conflict("feature")
-        .build();
+    let ctx = conflicted_file_txt();
     std::fs::write(ctx.repo_path().join("notes.txt"), "new").unwrap();
 
     ctx.stage_all().unwrap();

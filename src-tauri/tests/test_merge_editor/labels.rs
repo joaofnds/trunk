@@ -1,5 +1,5 @@
+use crate::common::conflicts::conflicted_file_txt;
 use crate::common::context::TestContext;
-use crate::fixtures::conflicts::conflicted_file_txt;
 
 #[test]
 fn edited_marker_lines_lose_only_their_own_revision_label() {

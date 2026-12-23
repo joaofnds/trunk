@@ -1,6 +1,7 @@
 use trunk_lib::operation::in_progress::OperationType;
 use trunk_lib::operation::merge::MergeBeginResult;
 
+use crate::common::conflicts::conflicted_file_txt;
 use crate::common::context::TestContext;
 
 #[test]
@@ -55,19 +56,7 @@ fn merge_branch_begin_with_conflict_returns_conflicts() {
 
 #[test]
 fn merge_abort_clears_merge_state() {
-    // Use with_conflict builder to set up merge state reliably
-    let ctx = TestContext::builder()
-        .with_file("file.txt", "hello")
-        .with_commit("Initial commit")
-        .with_branch("feature")
-        .checkout("feature")
-        .with_file("file.txt", "feature content")
-        .with_commit("Feature commit")
-        .checkout("main")
-        .with_file("file.txt", "main content")
-        .with_commit("Main commit")
-        .with_conflict("feature")
-        .build();
+    let ctx = conflicted_file_txt();
 
     // Repo is now in merge state (from with_conflict)
     let info = ctx.get_operation_state();

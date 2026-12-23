@@ -2,8 +2,9 @@
 use trunk_git::error::Code;
 
 #[cfg(unix)]
+use crate::common::conflicts::conflicted_file_txt;
 use crate::common::context::TestContext;
-use crate::fixtures::conflicts::{conflicted_file_txt, record_both_sides_as};
+use crate::fixtures::conflicts::record_both_sides_as;
 
 #[test]
 fn the_approved_working_text_uses_the_paths_git_clean_conversion_when_staged() {

@@ -1,6 +1,6 @@
 use trunk_git::error::Code;
 
-use crate::fixtures::conflicts::conflicted_file_txt;
+use crate::common::conflicts::conflicted_file_txt;
 
 #[test]
 fn a_marker_attribute_change_invalidates_picks_built_for_the_old_regions() {

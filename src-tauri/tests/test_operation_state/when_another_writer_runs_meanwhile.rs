@@ -3,23 +3,9 @@
 
 use trunk_git::error::Code;
 
+use crate::common::conflicts::conflicted_file_txt;
 use crate::common::context::TestContext;
 use crate::fixtures::diverged::diverged_on_one_file;
-
-fn merge_stopped_on_a_conflict() -> TestContext {
-    TestContext::builder()
-        .with_file("file.txt", "hello")
-        .with_commit("Initial commit")
-        .with_branch("feature")
-        .checkout("feature")
-        .with_file("file.txt", "feature content")
-        .with_commit("Feature commit")
-        .checkout("main")
-        .with_file("file.txt", "main content")
-        .with_commit("Main commit")
-        .with_conflict("feature")
-        .build()
-}
 
 fn rebase_stopped_on_a_conflict() -> TestContext {
     let ctx = diverged_on_one_file();
@@ -43,7 +29,7 @@ fn has_conflicts(ctx: &TestContext) -> bool {
 
 #[test]
 fn merge_continue_commits_the_file_the_other_writer_staged_first() {
-    let mut ctx = merge_stopped_on_a_conflict();
+    let mut ctx = conflicted_file_txt();
     resolve(&ctx);
 
     ctx.act_while_another_writer_stages("a.txt", |ctx| {
@@ -57,7 +43,7 @@ fn merge_continue_commits_the_file_the_other_writer_staged_first() {
 
 #[test]
 fn merge_abort_leaves_no_conflict_behind() {
-    let mut ctx = merge_stopped_on_a_conflict();
+    let mut ctx = conflicted_file_txt();
 
     ctx.act_while_another_writer_stages("a.txt", |ctx| ctx.merge_abort().map(drop))
         .expect("merge_abort failed");

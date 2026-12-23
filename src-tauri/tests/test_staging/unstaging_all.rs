@@ -1,3 +1,4 @@
+use crate::common::conflicts::conflicted_file_txt;
 use crate::common::context::TestContext;
 use crate::fixtures::index::staged_rows;
 use crate::fixtures::renames::staged_rename_with_one_edit;
@@ -42,18 +43,7 @@ fn unstaging_everything_unstages_a_file_whose_name_is_not_utf8() {
 
 #[test]
 fn unstaging_everything_keeps_a_conflict_for_the_user_to_resolve() {
-    let ctx = TestContext::builder()
-        .with_file("file.txt", "hello")
-        .with_commit("Initial commit")
-        .with_branch("feature")
-        .checkout("feature")
-        .with_file("file.txt", "feature content")
-        .with_commit("Feature commit")
-        .checkout("main")
-        .with_file("file.txt", "main content")
-        .with_commit("Main commit")
-        .with_conflict("feature")
-        .build();
+    let ctx = conflicted_file_txt();
     std::fs::write(ctx.repo_path().join("plain.md"), "plain").unwrap();
     ctx.stage_file("plain.md").unwrap();
 

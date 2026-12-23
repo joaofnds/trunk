@@ -4,21 +4,6 @@ pub fn lines(text: &str) -> Vec<String> {
     text.split('\n').map(str::to_owned).collect()
 }
 
-pub fn conflicted_file_txt() -> TestContext {
-    TestContext::builder()
-        .with_file("file.txt", "hello")
-        .with_commit("Initial commit")
-        .with_branch("feature")
-        .checkout("feature")
-        .with_file("file.txt", "feature content")
-        .with_commit("Feature commit")
-        .checkout("main")
-        .with_file("file.txt", "main content")
-        .with_commit("Main commit")
-        .with_conflict("feature")
-        .build()
-}
-
 /// Rewrites the conflict's two sides in the index as `mode`, standing in for a
 /// merge of two branches that each hold a symbolic link or a submodule there.
 pub fn record_both_sides_as(ctx: &TestContext, file_path: &str, mode: u32) {

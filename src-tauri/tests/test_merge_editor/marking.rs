@@ -1,10 +1,11 @@
 use trunk_git::error::Code;
 use trunk_lib::merge_editor::{self, MarkConfirmation};
 
+use crate::common::conflicts::conflicted_file_txt;
 use crate::common::context::TestContext;
+use crate::fixtures::conflicts::conflicted_file;
 #[cfg(unix)]
 use crate::fixtures::conflicts::record_both_sides_as;
-use crate::fixtures::conflicts::{conflicted_file, conflicted_file_txt};
 
 fn prepare_mark(ctx: &TestContext, paths: &[&str]) -> MarkConfirmation {
     MarkConfirmation::read(

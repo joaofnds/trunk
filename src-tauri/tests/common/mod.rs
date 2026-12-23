@@ -6,6 +6,7 @@ pub mod application;
 pub mod assertions;
 pub mod builder;
 pub mod calls;
+pub mod conflicts;
 pub mod context;
 pub mod deadlines;
 pub mod drivers;

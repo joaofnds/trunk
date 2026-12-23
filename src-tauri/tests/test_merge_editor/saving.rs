@@ -1,7 +1,8 @@
 use trunk_git::error::Code;
 
+use crate::common::conflicts::{conflicted_file_txt, conflicted_on};
 use crate::common::context::TestContext;
-use crate::fixtures::conflicts::{conflicted_file, conflicted_file_txt, record_both_sides_as};
+use crate::fixtures::conflicts::{conflicted_file, record_both_sides_as};
 
 #[test]
 fn an_index_lock_keeps_the_working_copy_and_allows_an_edited_retry() {
@@ -116,18 +117,7 @@ fn save_merge_result_refuses_a_conflict_between_two_links() {
 
 #[test]
 fn save_merge_result_writes_and_stages() {
-    let ctx = TestContext::builder()
-        .with_file("file.txt", "hello")
-        .with_commit("Initial commit")
-        .with_branch("feature")
-        .checkout("feature")
-        .with_file("file.txt", "feature content")
-        .with_commit("Feature commit")
-        .checkout("main")
-        .with_file("file.txt", "main content")
-        .with_commit("Main commit")
-        .with_conflict("feature")
-        .build();
+    let ctx = conflicted_file_txt();
 
     let result = ctx.save_merge_result("file.txt", "resolved content");
     assert!(result.is_ok(), "expected Ok, got: {result:?}");
@@ -173,18 +163,7 @@ fn save_merge_result_preserves_a_link_that_replaced_the_working_copy() {
 #[cfg(unix)]
 #[test]
 fn save_merge_result_refuses_a_file_inside_a_linked_directory() {
-    let ctx = TestContext::builder()
-        .with_file("dir/file.txt", "hello")
-        .with_commit("Initial commit")
-        .with_branch("feature")
-        .checkout("feature")
-        .with_file("dir/file.txt", "feature content")
-        .with_commit("Feature commit")
-        .checkout("main")
-        .with_file("dir/file.txt", "main content")
-        .with_commit("Main commit")
-        .with_conflict("feature")
-        .build();
+    let ctx = conflicted_on("dir/file.txt");
     let revision = ctx.get_merge_sides("dir/file.txt").unwrap().revision;
     let outside = tempfile::tempdir().unwrap();
     std::fs::write(outside.path().join("file.txt"), "secret").unwrap();
@@ -242,18 +221,7 @@ fn save_merge_result_refuses_a_conflict_where_one_side_deleted_the_file() {
 /// committed and cannot be recovered from the repository.
 #[test]
 fn save_merge_result_refuses_once_the_conflict_is_gone() {
-    let ctx = TestContext::builder()
-        .with_file("file.txt", "hello")
-        .with_commit("Initial commit")
-        .with_branch("feature")
-        .checkout("feature")
-        .with_file("file.txt", "feature content")
-        .with_commit("Feature commit")
-        .checkout("main")
-        .with_file("file.txt", "main content")
-        .with_commit("Main commit")
-        .with_conflict("feature")
-        .build();
+    let ctx = conflicted_file_txt();
 
     ctx.merge_abort().unwrap();
 

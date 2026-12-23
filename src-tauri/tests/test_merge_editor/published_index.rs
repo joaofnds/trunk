@@ -1,6 +1,6 @@
 use trunk_lib::merge_editor::{self, Draft, MergeReadPurpose, MergeSides};
 
-use crate::fixtures::conflicts::conflicted_file_txt;
+use crate::common::conflicts::conflicted_file_txt;
 
 const RESOLUTION: &str = "linked resolution";
 

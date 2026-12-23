@@ -1,27 +1,13 @@
 use trunk_lib::operation::in_progress::OperationType;
 use trunk_lib::operation::merge::MergeBeginResult;
 
+use crate::common::conflicts::conflicted_file_txt;
 use crate::common::context::TestContext;
 use crate::fixtures::diverged::diverged_on_one_file;
 
-fn merging_feature_with_a_conflict() -> TestContext {
-    TestContext::builder()
-        .with_file("file.txt", "hello")
-        .with_commit("Initial commit")
-        .with_branch("feature")
-        .checkout("feature")
-        .with_file("file.txt", "feature content")
-        .with_commit("Feature commit")
-        .checkout("main")
-        .with_file("file.txt", "main content")
-        .with_commit("Main commit")
-        .with_conflict("feature")
-        .build()
-}
-
 #[test]
 fn a_merge_whose_message_names_no_branch_names_the_branch_it_merges() {
-    let ctx = merging_feature_with_a_conflict();
+    let ctx = conflicted_file_txt();
     std::fs::write(
         ctx.repo().path().join("MERGE_MSG"),
         "Bring in the feature work\n",
@@ -35,7 +21,7 @@ fn a_merge_whose_message_names_no_branch_names_the_branch_it_merges() {
 
 #[test]
 fn a_merge_of_a_commit_no_branch_points_at_names_no_source() {
-    let ctx = merging_feature_with_a_conflict();
+    let ctx = conflicted_file_txt();
     let repo = ctx.repo();
     std::fs::write(repo.path().join("MERGE_MSG"), "Merge commit 'abc1234'\n").unwrap();
     repo.find_branch("feature", git2::BranchType::Local)
@@ -50,7 +36,7 @@ fn a_merge_of_a_commit_no_branch_points_at_names_no_source() {
 
 #[test]
 fn a_fetched_branch_keeps_its_name_in_the_merge_banner() {
-    let ctx = merging_feature_with_a_conflict();
+    let ctx = conflicted_file_txt();
     std::fs::write(
         ctx.repo().path().join("MERGE_MSG"),
         "Merge branch 'topic' of https://example.invalid/remote into main\n",
@@ -65,7 +51,7 @@ fn a_fetched_branch_keeps_its_name_in_the_merge_banner() {
 
 #[test]
 fn a_tag_merge_names_the_tag() {
-    let ctx = merging_feature_with_a_conflict();
+    let ctx = conflicted_file_txt();
     std::fs::write(ctx.repo().path().join("MERGE_MSG"), "Merge tag 'v1'\n").unwrap();
 
     let info = ctx.get_operation_state();
@@ -75,7 +61,7 @@ fn a_tag_merge_names_the_tag() {
 
 #[test]
 fn a_merge_of_a_tip_two_branches_share_names_no_source() {
-    let ctx = merging_feature_with_a_conflict();
+    let ctx = conflicted_file_txt();
     let repo = ctx.repo();
     std::fs::write(repo.path().join("MERGE_MSG"), "Merge commit 'abc1234'\n").unwrap();
     let feature_tip = repo
