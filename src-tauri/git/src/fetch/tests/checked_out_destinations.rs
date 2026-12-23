@@ -101,6 +101,24 @@ mod a_branch_being_worked_on {
     }
 
     #[test]
+    fn is_refused_while_the_rebase_of_another_branch_will_move_it() {
+        let fixture = FetchFixture::fetched();
+        let linked = fixture.linked("top");
+        fixture.set_local_ref("refs/heads/held", fixture.first);
+        detach(linked.path(), &fixture);
+        start_rebasing(linked.path(), "rebase-merge", "top");
+        let unmoved = git2::Oid::ZERO_SHA1;
+        fs::write(
+            linked.path().join("rebase-merge/update-refs"),
+            format!("refs/heads/held\n{}\n{unmoved}\n", fixture.first),
+        )
+        .unwrap();
+        fetching_into(&fixture, "held");
+
+        assert_refused(&fixture, "held");
+    }
+
+    #[test]
     fn is_refused_while_a_linked_worktree_bisects_it() {
         let fixture = FetchFixture::fetched();
         let linked = fixture.linked("held");

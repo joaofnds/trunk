@@ -5,7 +5,7 @@ use git2::{Direction, Repository};
 
 use super::{fetch_error, unsupported};
 use crate::error::{Code, TrunkError};
-use crate::worktree::{BranchUse, branches_used};
+use crate::worktree::branches_used;
 
 pub(super) fn reject_checked_out_destinations(
     repo: &Repository,
@@ -43,13 +43,7 @@ pub(super) fn reject_checked_out_destinations(
 }
 
 fn collect_held_branches(admin: &Path, branches: &mut BTreeSet<String>) {
-    for (how, branch) in branches_used(admin) {
-        match how {
-            BranchUse::CheckedOut | BranchUse::Rebasing | BranchUse::Bisecting => {
-                branches.insert(String::from_utf8_lossy(&branch).into_owned());
-            }
-            // git fetch refuses this destination too, and Trunk's fetch does not yet.
-            BranchUse::MovedByRebase => {}
-        }
+    for (_, branch) in branches_used(admin) {
+        branches.insert(String::from_utf8_lossy(&branch).into_owned());
     }
 }

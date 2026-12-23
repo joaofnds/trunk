@@ -13,8 +13,8 @@ use ts_rs::TS;
 pub use removal::{WorktreeRemoval, remove};
 pub use risk::RemovalRisk;
 use risk::risks;
-pub(crate) use uses::{BranchUse, branches_used};
-use uses::{LinkedWorktree, User, Worktree, points_back, users};
+pub(crate) use uses::branches_used;
+use uses::{BranchUse, LinkedWorktree, User, Worktree, points_back, users};
 
 use crate::branch_name::BranchName;
 use crate::error::{Code, TrunkError};
