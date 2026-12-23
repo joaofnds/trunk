@@ -4,7 +4,7 @@
 //! window the repository events and nothing else, so an event that belongs to the app
 //! cannot arrive from a server
 //! (`docs/decisions/2026-12-02-a-repository-on-another-machine-is-served-by-trunk-beside-it.md`).
-//! `tests/test_classification` fails on an emitted name that is not in exactly one
+//! `tests/suite/classification/` fails on an emitted name that is not in exactly one
 //! of the two sets.
 
 /// Events about a repository: its history, its working tree and its reviews.

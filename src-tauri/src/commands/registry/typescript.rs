@@ -4,6 +4,10 @@
 
 mod arguments;
 #[path = "../../../tests/common/commands.rs"]
+#[expect(
+    dead_code,
+    reason = "the tests that place each command read where it is declared"
+)]
 mod commands;
 mod left_out;
 mod replies;

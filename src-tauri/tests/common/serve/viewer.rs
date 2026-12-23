@@ -114,11 +114,6 @@ impl Viewer {
         self.next_where(|message| message.is_event(name)).line["payload"].take()
     }
 
-    /// Wait for the next beat.
-    pub fn beat(&mut self) {
-        self.next_where(|message| message.line.get("beat").is_some());
-    }
-
     /// The next message not yet taken, as its line, or `None` once the server's
     /// output has ended.
     pub fn next(&mut self) -> Option<Value> {

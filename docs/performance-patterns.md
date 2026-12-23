@@ -136,7 +136,7 @@ Recorded so they aren't re-tried:
   from scratch; the tree's only fenced doc block is an ```ignore example, which no runner
   executes. With the lib rlib-only, `cargo test --doc` after nextest compiles nothing
   and its rustdoc pass takes 8s (measured 2026-09-23), still for no test. The omission
-  is guarded by `test_doctest_guard.rs`, which scans both crates' sources in 17ms and
+  is guarded by `doctest_guard.rs`, which scans both crates' sources in 17ms and
   fails with the file and line the moment a runnable example appears.
   The general shape: a step that exists for a case the codebase does not yet have is
   worth replacing with a check that the case has not arrived.
@@ -144,6 +144,23 @@ Recorded so they aren't re-tried:
   (clippy → clippy-shipped → cargo-test → app-test) concurrently with the frontend chain
   measured 41.6 s post-edit against 49.4 s serial — about 8 s, for a wrapper script,
   buffered logs, and failure reporting the serial gate gets for free.
+
+## Every test program links the whole app again (2026-12-23)
+
+The app had 36 programs under `src-tauri/tests/`, 29 of them compiling a copy of
+`tests/common` each. Joining 34 of them into `tests/suite` took the build after an edit from
+the first column to the second, on an M5 Pro with `cargo test --workspace --no-run`:
+
+| Edited | 36 programs | 3 programs |
+|---|---|---|
+| `src/lib.rs` | 9.0 s, 84 s of processor time | 5.1 s, 20 s of processor time |
+| a file in `tests/common` | 4.8 s | 2.2 s |
+| one test | 0.9 s | 1.8 s |
+
+The last row is the cost, since an edit to one test now compiles every test beside it.
+nextest gives each test a process of its own, so what isolates them did not change.
+
+**Rule:** a new subject is a module of `tests/suite`, never a file directly under `tests/`.
 
 ## `Diff::foreach` costs the whole diff, whatever the callbacks return (2026-09-01)
 

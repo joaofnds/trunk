@@ -11,6 +11,10 @@
 //! which dereferences a dangling `NSView*` under `MockRuntime` on macOS.
 
 #[path = "../../tests/common/mod.rs"]
+#[expect(
+    dead_code,
+    reason = "the host takes the context and the clock its tests drive"
+)]
 mod common;
 mod input;
 mod protocol;

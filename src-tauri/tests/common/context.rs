@@ -62,10 +62,6 @@ impl TestContext {
     pub const fn state_map(&self) -> &OpenRepos {
         &self.state_map
     }
-
-    pub const fn cache_map(&mut self) -> &mut GraphCache {
-        &mut self.cache_map
-    }
 }
 
 impl From<tempfile::TempDir> for TestContext {

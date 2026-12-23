@@ -200,7 +200,7 @@ describe("isTestCode", () => {
 	it.each([
 		"src/lib/invoke.ts",
 		"scripts/ratchet.test.ts",
-		"src-tauri/tests/test_remote/main.rs",
+		"src-tauri/tests/suite/remote.rs",
 	])("leaves out %s", (path) => {
 		expect(isTestCode(path)).toBe(false);
 	});
@@ -219,7 +219,7 @@ describe("isProduction", () => {
 	it.each([
 		"src/App.test.ts",
 		"src/__tests__/helpers/factories.ts",
-		"src-tauri/tests/test_remote/main.rs",
+		"src-tauri/tests/suite/remote.rs",
 		"src-tauri/src/serve/arrivals/tests.rs",
 		"scripts/ratchet.ts",
 	])("leaves out %s", (path) => {

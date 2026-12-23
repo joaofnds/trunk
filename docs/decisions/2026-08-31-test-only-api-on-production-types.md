@@ -90,7 +90,7 @@ warns about members nothing reads.
 
 ## Verifying a gate, and the trap in it
 
-Two guards hold the gate. `src-tauri/tests/test_crate_layering.rs` fails when a
+Two guards hold the gate. `src-tauri/tests/suite/crate_layering.rs` fails when a
 manifest turns `test-util` on in a normal or build dependency, or through another
 feature. The release workflow runs `scripts/shipped-gate.sh` on each binary it
 built and leaves the release a draft when one reads the environment's trust root.

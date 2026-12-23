@@ -400,7 +400,7 @@ for that machine, with `path` replaced by the path on that machine, and the repl
 or `err` answers the window's call. Every repository command names its repository in
 `path`. `redo_commit` names the repository its undo ran in a second time, in
 `expectedRepoPath`, and that argument is replaced the same way when it carries the same
-name as `path`. `tests/test_classification` fails a repository command that takes no
+name as `path`. `tests/suite/classification/` fails a repository command that takes no
 `path`, or that takes another parameter naming a place which the viewing side would
 send on as the window wrote it. The first such command for a machine dials
 
@@ -458,7 +458,7 @@ Two variables of the `test-util` feature move the dial for the tests:
 and port, and `TRUNK_TAILNET_ROOT` names a PEM root trusted beside the system's. The app
 tests reach a stand-in for Serve that way. `Settings::program` under the same feature runs
 a program with the machine's name in place of dialing, its standard streams carrying the
-stream, which is how `tests/test_machines/` plays a server with a script. A release
+stream, which is how `tests/suite/machines/` plays a server with a script. A release
 build has neither ([the gate](../decisions/2026-08-31-test-only-api-on-production-types.md)).
 
 A try at connecting is given ten seconds to read the first message. One that has not
@@ -715,6 +715,6 @@ a file read on the viewing machine has none either.
 
 ## Trying it
 
-The tests are `src-tauri/tests/test_serve/main.rs`, which drives the built binary on its
-standard streams and through `--port`, and `src-tauri/tests/test_serve_session.rs`, which
+The tests are `src-tauri/tests/suite/serve.rs`, which drives the built binary on its
+standard streams and through `--port`, and `src-tauri/tests/suite/serve_session.rs`, which
 runs one session inside the test with a clock the test drives.

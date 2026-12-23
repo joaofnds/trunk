@@ -2,11 +2,6 @@
 //!
 //! The scan reads tokens, because a syntax visitor does not enter a macro's body.
 
-#![allow(
-    dead_code,
-    reason = "each suite that includes this file uses a part of it"
-)]
-
 #[path = "sources.rs"]
 pub mod sources;
 

@@ -88,7 +88,7 @@ environment on a Mac with the Homebrew cask, whose `trunk` is a link to that pat
 
 The agent on that machine answers review threads with that same installed binary, so
 the server and `trunk review` always agree about the review store. Run against the
-built binary (`src-tauri/tests/test_serve.rs`): a comment written through the server
+built binary (`src-tauri/tests/suite/serve.rs`): a comment written through the server
 is listed by `trunk review threads`, a reply made with `trunk review reply` is pushed
 to the viewer as `reviews-changed`, and each of two servers on one repository and one
 store hears and lists a comment written through the other. Uploading the
