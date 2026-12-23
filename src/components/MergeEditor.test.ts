@@ -21,7 +21,7 @@ import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js
 import type { MergeRegion, MergeSides } from "../lib/command-replies.js";
 import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import type { TrunkError } from "../lib/invoke.js";
-import { createMergePicks } from "../lib/merge-picks.js";
+import { MergePicksStore } from "../lib/merge-picks.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import MergeEditor from "./MergeEditor.svelte";
 
@@ -1154,7 +1154,7 @@ describe("MergeEditor", () => {
 		});
 
 		it("keeps the lines taken in a file after the editor closes on it", async () => {
-			const picks = createMergePicks();
+			const picks = new MergePicksStore();
 			const first = render(MergeEditor, { props: { ...props, picks } });
 			await output();
 			await fireEvent.click(line("theirs two"));
@@ -1168,7 +1168,7 @@ describe("MergeEditor", () => {
 		});
 
 		it("forgets the lines taken in a file once it is resolved", async () => {
-			const picks = createMergePicks();
+			const picks = new MergePicksStore();
 			const first = render(MergeEditor, { props: { ...props, picks } });
 			await output();
 			await fireEvent.click(line("theirs two"));
@@ -1830,11 +1830,15 @@ describe("MergeEditor", () => {
 		it.each<TrunkError["code"]>(["missing_file", "unclosed_conflict"])(
 			"keeps the draft available through a %s error and retry",
 			async (code) => {
-				const picks = createMergePicks();
-				picks.set("/test/repo", "logo.png", MERGE_SIDES.revision, {
-					taken: new Set(),
-					typed: "my unsaved output",
-				});
+				const picks = new MergePicksStore();
+				picks.set(
+					{ repo: "/test/repo", path: "logo.png" },
+					MERGE_SIDES.revision,
+					{
+						taken: new Set(),
+						typed: "my unsaved output",
+					},
+				);
 				failLoad(code, "Working file cannot be read");
 				render(MergeEditor, { props: { ...props(), picks } });
 				expect(

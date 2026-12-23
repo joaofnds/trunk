@@ -3,7 +3,7 @@ import { reportErrorToast } from "./error-report.js";
 import { displayPath } from "./file-status.js";
 import { isTrunkError, safeInvoke } from "./invoke.js";
 import { computeOutput, takeAll } from "./merge-parser.js";
-import type { MergePicksStore } from "./merge-picks.js";
+import type { FilePlace, MergePicksStore } from "./merge-picks.js";
 import type { MergeSide } from "./merge-side-rows.js";
 import { showToast } from "./toast.svelte.js";
 
@@ -45,7 +45,7 @@ export class ConflictedFiles {
 			if (!agreed) return false;
 
 			await safeInvoke("mark_conflicts_resolved", { path: this.repo, files });
-			for (const path of paths) this.picks.forget(this.repo, path);
+			for (const path of paths) this.picks.forget(this.#placeOf(path));
 			return true;
 		});
 	}
@@ -74,7 +74,7 @@ export class ConflictedFiles {
 					filePath: path,
 					content: saved.content,
 				});
-				this.picks.forget(this.repo, path);
+				this.picks.forget(this.#placeOf(path));
 				return true;
 			} catch (e) {
 				this.#reportUnsaved(path, saved, e);
@@ -89,10 +89,10 @@ export class ConflictedFiles {
 		paths: readonly string[],
 		work: () => Promise<boolean>,
 	): Promise<boolean> {
-		const { picks, repo } = this;
-		if (paths.some((path) => picks.isSaving(repo, path))) return false;
+		const places = paths.map((path) => this.#placeOf(path));
+		if (places.some((place) => this.picks.isSaving(place))) return false;
 
-		const finish = paths.map((path) => picks.startSave(repo, path));
+		const finish = places.map((place) => this.picks.startSave(place));
 		try {
 			return await work();
 		} finally {
@@ -145,7 +145,11 @@ export class ConflictedFiles {
 	}
 
 	#hasDraft(path: string): boolean {
-		return this.picks.draftText(this.repo, path) !== undefined;
+		return this.picks.draftText(this.#placeOf(path)) !== undefined;
+	}
+
+	#placeOf(path: string): FilePlace {
+		return { repo: this.repo, path };
 	}
 
 	#reportUnsaved(path: string, saved: Saved | undefined, e: unknown): void {
@@ -166,11 +170,9 @@ export class ConflictedFiles {
 	}
 
 	#keepAsDraft(path: string, { revision, content }: Saved, reason: string) {
-		this.picks.set(this.repo, path, revision, {
-			taken: new Set(),
-			typed: content,
-		});
-		this.picks.refused(this.repo, path, revision, content, reason);
+		const place = this.#placeOf(path);
+		this.picks.set(place, revision, { taken: new Set(), typed: content });
+		this.picks.refused(place, { revision, text: content, reason });
 	}
 }
 

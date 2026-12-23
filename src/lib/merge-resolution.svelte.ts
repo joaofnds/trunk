@@ -1,8 +1,8 @@
 import type { MergeRegion } from "./command-replies.js";
 import { ask } from "./dialog.js";
+import { MergeEditHistory, type OutputEdit } from "./merge-edit-history.js";
 import {
 	countUnresolved,
-	createMergeEditHistory,
 	getConflictIndices,
 	isUnresolved,
 	lineEndingOf,
@@ -26,10 +26,7 @@ interface MergeResolutionView {
 }
 
 /** An edit the user typed, as the output's own field reports it. */
-interface TypedEdit {
-	readonly value: string;
-	/** The range the edit replaced, when the field knows it. */
-	readonly range?: { readonly start: number; readonly end: number };
+interface TypedEdit extends Pick<OutputEdit, "value" | "range"> {
 	readonly inputType: string;
 }
 
@@ -41,7 +38,7 @@ export class MergeResolution {
 	#typed = $state<string | null>(null);
 	/** The line a shift-press takes its run from. */
 	#lastPressed: string | null = null;
-	#readEdit = createMergeEditHistory();
+	#edits = new MergeEditHistory();
 
 	/** The index of each conflict among the file's regions. */
 	readonly conflicts: readonly number[] = $derived.by(() =>
@@ -112,7 +109,7 @@ export class MergeResolution {
 		this.#taken = new Set(kept?.taken);
 		this.#typed = kept?.typed ?? null;
 		this.#lastPressed = null;
-		this.#readEdit = createMergeEditHistory();
+		this.#edits = new MergeEditHistory();
 	}
 
 	/** Goes on from text as if the user had typed it. */
@@ -123,11 +120,8 @@ export class MergeResolution {
 	type({ value, range, inputType }: TypedEdit): void {
 		if (this.view.held()) return;
 
-		this.#typed = this.#readEdit(
-			this.output,
-			value,
-			this.#ending,
-			range,
+		this.#typed = this.#edits.read(
+			{ previous: this.output, value, ending: this.#ending, range },
 			inputType,
 		);
 	}

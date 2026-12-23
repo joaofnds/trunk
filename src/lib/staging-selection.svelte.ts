@@ -184,12 +184,12 @@ export class StagingSelection {
 
 	#holdsDraft(path: string): boolean {
 		const { mergePicks } = this.view;
-		const repository = this.view.repository();
-		if (repository === null) return false;
+		const repo = this.view.repository();
+		if (repo === null) return false;
 
+		const place = { repo, path };
 		return (
-			mergePicks.draftText(repository, path) !== undefined ||
-			mergePicks.isSaving(repository, path)
+			mergePicks.draftText(place) !== undefined || mergePicks.isSaving(place)
 		);
 	}
 
@@ -216,18 +216,17 @@ export class StagingSelection {
 	}
 
 	#unlistedDrafts(): string[] {
-		const repository = this.view.repository();
-		if (repository === null || this.#status === null) return [];
+		const repo = this.view.repository();
+		if (repo === null || this.#status === null) return [];
 
 		const { mergePicks } = this.view;
 		const conflicted = new Set(
 			this.#status.conflicted.map((file) => file.path),
 		);
 		return mergePicks
-			.draftPaths(repository)
+			.draftPaths(repo)
 			.filter(
-				(path) =>
-					!conflicted.has(path) && !mergePicks.isSaving(repository, path),
+				(path) => !conflicted.has(path) && !mergePicks.isSaving({ repo, path }),
 			);
 	}
 }

@@ -22,37 +22,118 @@ export interface MergePicks {
 	readonly position?: MergePosition;
 }
 
+/** A conflicted file in one of the open repositories. */
+export interface FilePlace {
+	readonly repo: string;
+	readonly path: string;
+}
+
 interface FileDraft {
+	/** What the file's sides read as when the picks were made. */
 	readonly revision: string;
 	readonly refusalReason?: string;
-	picks: MergePicks;
+	readonly picks: MergePicks;
+}
+
+/** Output that could not be saved, and why. */
+interface RefusedOutput {
+	readonly revision: string;
+	readonly text: string;
+	readonly reason: string;
 }
 
 /**
  * The picks made in each conflicted file, kept while the user looks at another
  * file and for only as long as the file's sides read as they did.
  */
-export interface MergePicksStore {
-	get(repo: string, path: string): FileDraft | undefined;
-	draftText(repo: string, path: string): string | undefined;
-	draftPaths(repo: string): string[];
-	isSaving(repo: string, path: string): boolean;
-	startSave(repo: string, path: string): (() => void) | undefined;
-	refused(
-		repo: string,
-		path: string,
-		revision: string,
-		text: string,
-		reason: string,
-	): void;
-	set(repo: string, path: string, sides: string, picks: MergePicks): void;
+export class MergePicksStore {
+	readonly #kept = new Map<string, FileDraft>();
+	readonly #drafts = new SvelteSet<string>();
+	readonly #saving = new SvelteSet<string>();
+
+	get(place: FilePlace): FileDraft | undefined {
+		return this.#kept.get(keyOf(place));
+	}
+
+	/** The output an unsaved draft of the file would write. */
+	draftText(place: FilePlace): string | undefined {
+		const picks = this.get(place)?.picks;
+		return picks?.typed ?? picks?.selectedOutput;
+	}
+
+	draftPaths(repo: string): string[] {
+		const prefix = keyOf({ repo, path: "" });
+		return [...this.#drafts]
+			.filter((key) => key.startsWith(prefix))
+			.map((key) => key.slice(prefix.length));
+	}
+
+	isSaving(place: FilePlace): boolean {
+		return this.#saving.has(keyOf(place));
+	}
+
+	/** Holds the file until the function it returns is called, or returns
+	 *  nothing when a save already holds it. */
+	startSave(place: FilePlace): (() => void) | undefined {
+		const key = keyOf(place);
+		if (this.#saving.has(key)) return undefined;
+
+		this.#saving.add(key);
+		return () => {
+			this.#saving.delete(key);
+		};
+	}
+
+	/** Keeps output that was refused as a draft, unless the file moved on. */
+	refused(place: FilePlace, { revision, text, reason }: RefusedOutput): void {
+		const key = keyOf(place);
+		const entry = this.#kept.get(key);
+		if (entry?.revision !== revision) return;
+
+		this.#drafts.add(key);
+		this.#kept.set(key, {
+			revision,
+			refusalReason: reason,
+			picks: { ...entry.picks, typed: text },
+		});
+	}
+
+	set(place: FilePlace, revision: string, picks: MergePicks): void {
+		const key = keyOf(place);
+		const previous = this.#kept.get(key);
+		const position =
+			previous?.revision === revision ? previous.picks.position : undefined;
+		this.#kept.set(key, { revision, picks: { ...picks, position } });
+
+		if (picks.typed !== null || picks.selectedOutput !== undefined) {
+			this.#drafts.add(key);
+		} else {
+			this.#drafts.delete(key);
+		}
+	}
+
 	rememberPosition(
-		repo: string,
-		path: string,
-		sides: string,
+		place: FilePlace,
+		revision: string,
 		position: MergePosition,
-	): void;
-	forget(repo: string, path: string): void;
+	): void {
+		const key = keyOf(place);
+		const entry = this.#kept.get(key);
+		if (entry?.revision !== revision) return;
+
+		this.#kept.set(key, { ...entry, picks: { ...entry.picks, position } });
+	}
+
+	forget(place: FilePlace): void {
+		const key = keyOf(place);
+		this.#kept.delete(key);
+		this.#drafts.delete(key);
+	}
+}
+
+/** Neither a repository's path nor a file's can hold a NUL. */
+function keyOf({ repo, path }: FilePlace): string {
+	return `${repo}\0${path}`;
 }
 
 export function mergeDraftBlocker(
@@ -64,70 +145,4 @@ export function mergeDraftBlocker(
 	return paths.length
 		? `Save or discard edited Output for ${paths.map(flattened).join(", ")} in ${flattened(repo)} before ${action}.`
 		: null;
-}
-
-export function createMergePicks(): MergePicksStore {
-	const kept = new Map<string, FileDraft>();
-	const drafts = new SvelteSet<string>();
-	const saving = new SvelteSet<string>();
-	const keyOf = (repo: string, path: string) => `${repo}\0${path}`;
-
-	return {
-		get(repo, path) {
-			return kept.get(keyOf(repo, path));
-		},
-		draftText(repo, path) {
-			const picks = kept.get(keyOf(repo, path))?.picks;
-			return picks?.typed ?? picks?.selectedOutput;
-		},
-		draftPaths(repo) {
-			const prefix = `${repo}\0`;
-			return [...drafts]
-				.filter((key) => key.startsWith(prefix))
-				.map((key) => key.slice(prefix.length));
-		},
-		isSaving(repo, path) {
-			return saving.has(keyOf(repo, path));
-		},
-		startSave(repo, path) {
-			const key = keyOf(repo, path);
-			if (saving.has(key)) return;
-
-			saving.add(key);
-			return () => {
-				saving.delete(key);
-			};
-		},
-		refused(repo, path, revision, text, reason) {
-			const key = keyOf(repo, path);
-			const entry = kept.get(key);
-			if (entry?.revision !== revision) return;
-
-			drafts.add(key);
-			kept.set(key, {
-				...entry,
-				refusalReason: reason,
-				picks: { ...entry.picks, typed: text },
-			});
-		},
-		set(repo, path, sides, picks) {
-			const key = keyOf(repo, path);
-			const previous = kept.get(key);
-			const position =
-				previous?.revision === sides ? previous.picks.position : undefined;
-			kept.set(key, { revision: sides, picks: { ...picks, position } });
-			if (picks.typed !== null || picks.selectedOutput !== undefined)
-				drafts.add(key);
-			else drafts.delete(key);
-		},
-		rememberPosition(repo, path, sides, position) {
-			const entry = kept.get(keyOf(repo, path));
-			if (entry?.revision === sides) entry.picks = { ...entry.picks, position };
-		},
-		forget(repo, path) {
-			const key = keyOf(repo, path);
-			kept.delete(key);
-			drafts.delete(key);
-		},
-	};
 }

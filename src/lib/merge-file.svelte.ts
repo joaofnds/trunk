@@ -4,7 +4,11 @@ import { ask } from "./dialog.js";
 import { flattened } from "./display-text.js";
 import { errorMessage, reportErrorToast } from "./error-report.js";
 import { isTrunkError, safeInvoke } from "./invoke.js";
-import type { MergePicksStore, MergePosition } from "./merge-picks.js";
+import type {
+	FilePlace,
+	MergePicksStore,
+	MergePosition,
+} from "./merge-picks.js";
 import type { MergeResolution } from "./merge-resolution.svelte.js";
 
 interface MergeFileView {
@@ -24,11 +28,6 @@ interface MergeFileView {
 	/** Hears that there is nothing left to resolve in the file. */
 	onclose(): void;
 	onresolved(): void;
-}
-
-interface FilePlace {
-	readonly repo: string;
-	readonly path: string;
 }
 
 interface OpenConflict extends FilePlace {
@@ -85,9 +84,7 @@ export class MergeFile {
 	);
 
 	readonly saving: boolean = $derived.by(
-		() =>
-			this.open !== null &&
-			this.view.picks().isSaving(this.open.repo, this.open.path),
+		() => this.open !== null && this.view.picks().isSaving(this.open),
 	);
 
 	constructor(private readonly view: MergeFileView) {
@@ -102,9 +99,7 @@ export class MergeFile {
 			if (!open || this.#loading) return;
 
 			const { resolution } = this.view;
-			this.view
-				.picks()
-				.set(open.repo, open.path, open.revision, resolution.picks);
+			this.view.picks().set(open, open.revision, resolution.picks);
 		});
 
 		onDestroy(() => {
@@ -134,7 +129,7 @@ export class MergeFile {
 	 *  when it still has conflicts. */
 	discardDraft(draft: KeptDraft): void {
 		const gone = this.#unlisted;
-		this.view.picks().forget(draft.repo, draft.path);
+		this.view.picks().forget(draft);
 		if (gone) this.view.onclose();
 		else void this.#read(draft);
 	}
@@ -146,7 +141,7 @@ export class MergeFile {
 		if (!open || this.held || !resolution.settled) return;
 
 		const picks = this.view.picks();
-		const finish = picks.startSave(open.repo, open.path);
+		const finish = picks.startSave(open);
 		if (!finish) return;
 
 		const load = this.#load;
@@ -162,7 +157,7 @@ export class MergeFile {
 				expectedRevision: open.revision,
 				content: output,
 			});
-			picks.forget(open.repo, open.path);
+			picks.forget(open);
 			if (load === this.#load) this.view.onresolved();
 		} catch (error) {
 			this.#keepUnsaved(open, output, error);
@@ -173,9 +168,7 @@ export class MergeFile {
 	}
 
 	#start(place: FilePlace, unlisted: boolean): void {
-		const draft = unlisted
-			? this.view.picks().draftText(place.repo, place.path)
-			: undefined;
+		const draft = unlisted ? this.view.picks().draftText(place) : undefined;
 		if (draft === undefined) {
 			void this.#read(place);
 			return;
@@ -214,8 +207,8 @@ export class MergeFile {
 
 	#show(place: FilePlace, sides: MergeSides): void {
 		const picks = this.view.picks();
-		const kept = picks.get(place.repo, place.path);
-		const text = picks.draftText(place.repo, place.path);
+		const kept = picks.get(place);
+		const text = picks.draftText(place);
 		const fits =
 			kept?.refusalReason === undefined && kept?.revision === sides.revision;
 		if (kept && text !== undefined && !fits) {
@@ -245,7 +238,7 @@ export class MergeFile {
 		const code = isTrunkError(error) ? error.code : null;
 		const settled = code === "not_conflicted";
 		const retryable = code === null || !UNRESOLVABLE_HERE.has(code);
-		const text = this.view.picks().draftText(place.repo, place.path);
+		const text = this.view.picks().draftText(place);
 		if (text !== undefined) {
 			this.#offerDraft(place, {
 				text,
@@ -305,10 +298,9 @@ export class MergeFile {
 		if (!isTrunkError(error)) return;
 
 		const picks = this.view.picks();
-		const { repo, path } = saved;
 		const written = error.working_revision;
 		if (typeof written === "string") {
-			picks.set(repo, path, written, { taken: new Set(), typed: output });
+			picks.set(saved, written, { taken: new Set(), typed: output });
 			if (!this.#stillShows(saved)) return;
 
 			this.#shown = { ...saved, revision: written };
@@ -322,9 +314,10 @@ export class MergeFile {
 		)
 			return;
 
-		picks.refused(repo, path, saved.revision, output, error.message);
+		const refusal = { text: output, reason: error.message };
+		picks.refused(saved, { revision: saved.revision, ...refusal });
 		if (!this.#loading && this.#stillShows(saved))
-			this.#offerDraft(saved, { text: output, reason: error.message });
+			this.#offerDraft(saved, refusal);
 	}
 
 	#stillShows({ repo, path, revision }: OpenConflict): boolean {
@@ -339,8 +332,6 @@ export class MergeFile {
 		const position = this.view.position();
 		if (!open || !position) return;
 
-		this.view
-			.picks()
-			.rememberPosition(open.repo, open.path, open.revision, position);
+		this.view.picks().rememberPosition(open, open.revision, position);
 	}
 }

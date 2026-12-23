@@ -30,7 +30,7 @@ import {
 	STAGING,
 	UNSTAGING,
 } from "../lib/machine-connections.svelte.js";
-import { createMergePicks } from "../lib/merge-picks.js";
+import { MergePicksStore } from "../lib/merge-picks.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
 import type { ReviewTally } from "../lib/types.js";
@@ -970,8 +970,8 @@ describe("StagingPanel merge-continue", () => {
 		});
 
 		it("keeps Output when the working file changes during the marker warning", async () => {
-			const mergePicks = createMergePicks();
-			mergePicks.set("/repo", "src/a.ts", "original", {
+			const mergePicks = new MergePicksStore();
+			mergePicks.set({ repo: "/repo", path: "src/a.ts" }, "original", {
 				taken: new Set(),
 				typed: "keep my output",
 			});
@@ -997,7 +997,9 @@ describe("StagingPanel merge-continue", () => {
 					{ path: "/repo", files: resolutions("src/a.ts") },
 				],
 			]);
-			expect(mergePicks.draftText("/repo", "src/a.ts")).toBe("keep my output");
+			expect(mergePicks.draftText({ repo: "/repo", path: "src/a.ts" })).toBe(
+				"keep my output",
+			);
 			expect(
 				toasts.items.some((toast) => toast.message === "Working file changed"),
 			).toBe(true);
@@ -1139,8 +1141,8 @@ describe("StagingPanel merge-continue", () => {
 		});
 
 		it("keeps edited Output when sidebar replacement is declined", async () => {
-			const mergePicks = createMergePicks();
-			mergePicks.set("/repo", "draft.ts", "snapshot", {
+			const mergePicks = new MergePicksStore();
+			mergePicks.set({ repo: "/repo", path: "draft.ts" }, "snapshot", {
 				taken: new Set(),
 				typed: "my edit",
 			});
@@ -1167,7 +1169,9 @@ describe("StagingPanel merge-continue", () => {
 					expect.stringContaining("draft.ts"),
 				]),
 			);
-			expect(mergePicks.get("/repo", "draft.ts")?.picks.typed).toBe("my edit");
+			expect(
+				mergePicks.get({ repo: "/repo", path: "draft.ts" })?.picks.typed,
+			).toBe("my edit");
 			expect(host.commands).not.toContain("save_merge_result");
 		});
 
@@ -1207,7 +1211,7 @@ describe("StagingPanel merge-continue", () => {
 
 		async function takeIncomingWithSaveError(error: TrunkError) {
 			const path = "src/a.ts";
-			const mergePicks = createMergePicks();
+			const mergePicks = new MergePicksStore();
 			seedMergeState([
 				{ path, status: "Conflicted", is_binary: false, can_take_sides: true },
 			]);
@@ -1230,12 +1234,12 @@ describe("StagingPanel merge-continue", () => {
 				code: "merge_recovery_volume",
 				message: "Different volumes.",
 			});
-			expect(picks.draftText("/repo", "src/a.ts")).toBe(
+			expect(picks.draftText({ repo: "/repo", path: "src/a.ts" })).toBe(
 				"a\nB-theirs\nc\nd-ours\ne\nf-theirs\n",
 			);
-			expect(picks.get("/repo", "src/a.ts")?.refusalReason).toBe(
-				"Different volumes.",
-			);
+			expect(
+				picks.get({ repo: "/repo", path: "src/a.ts" })?.refusalReason,
+			).toBe("Different volumes.");
 			expect(toasts.items.at(-1)?.message).toContain(
 				"Open src/a.ts in the merge editor and choose Copy draft.",
 			);
@@ -1313,8 +1317,8 @@ describe("StagingPanel merge-continue", () => {
 		});
 
 		it("leaves the manual draft and conflict intact when staging the working file is declined", async () => {
-			const mergePicks = createMergePicks();
-			mergePicks.set("/repo", "src/b.ts", "snapshot", {
+			const mergePicks = new MergePicksStore();
+			mergePicks.set({ repo: "/repo", path: "src/b.ts" }, "snapshot", {
 				taken: new Set(),
 				typed: "unsaved",
 			});
@@ -1332,7 +1336,9 @@ describe("StagingPanel merge-continue", () => {
 			);
 			expect(host.dialog.confirmButtons).toEqual(["Stage Working Files"]);
 			expect(host.commands).not.toContain("mark_conflicts_resolved");
-			expect(mergePicks.get("/repo", "src/b.ts")?.picks.typed).toBe("unsaved");
+			expect(
+				mergePicks.get({ repo: "/repo", path: "src/b.ts" })?.picks.typed,
+			).toBe("unsaved");
 		});
 		it("marks every conflicted file resolved in one index update", async () => {
 			render(StagingPanel, {

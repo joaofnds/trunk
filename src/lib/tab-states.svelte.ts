@@ -1,5 +1,5 @@
 import { SvelteMap } from "svelte/reactivity";
-import { createMergePicks } from "./merge-picks.js";
+import { MergePicksStore } from "./merge-picks.js";
 import { createRemoteState, type RemoteState } from "./remote-state.svelte.js";
 import { repositoryPathKey } from "./repository-tabs.svelte.js";
 import type { TabInfo } from "./tab-types.js";
@@ -23,7 +23,7 @@ const NO_COMMENTS: CommentCounts = {
 /** What the window keeps for a tab beside the repository view it draws, which
  *  is gone while the tab has none. */
 export class TabState {
-	readonly mergePicks = createMergePicks();
+	readonly mergePicks = new MergePicksStore();
 	/** The commit the tab's graph shows as HEAD, which the toolbar aims Undo at. */
 	shownHead = $state<string | null>(null);
 	/** Why the repository chosen on the welcome screen did not open. */

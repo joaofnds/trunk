@@ -1,7 +1,7 @@
 import type { ComponentProps } from "svelte";
 import type RepoView from "../../components/RepoView.svelte";
 import { DiffPreferences } from "../../lib/diff-preferences.svelte.js";
-import { createMergePicks } from "../../lib/merge-picks.js";
+import { MergePicksStore } from "../../lib/merge-picks.js";
 import { createRemoteState } from "../../lib/remote-state.svelte.js";
 import { ALL_THREADS } from "../../lib/review-filter.js";
 
@@ -16,7 +16,7 @@ export function repoViewProps(
 ): RepoViewProps {
 	return {
 		repoPath: "/repo",
-		mergePicks: createMergePicks(),
+		mergePicks: new MergePicksStore(),
 		remoteState: createRemoteState(),
 		leftPaneWidth: 200,
 		leftPaneCollapsed: false,

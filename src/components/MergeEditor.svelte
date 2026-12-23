@@ -9,7 +9,7 @@ import { MergeBase } from "../lib/merge-base.svelte.js";
 import { MergeFile } from "../lib/merge-file.svelte.js";
 import { onMergeKeys } from "../lib/merge-keys.js";
 import { MergePanes } from "../lib/merge-panes.svelte.js";
-import { createMergePicks, type MergePicksStore } from "../lib/merge-picks.js";
+import { MergePicksStore } from "../lib/merge-picks.js";
 import { MergeResolution } from "../lib/merge-resolution.svelte.js";
 import { MergeRows } from "../lib/merge-rows.svelte.js";
 import Button from "../lib/ui/Button.svelte";
@@ -42,7 +42,7 @@ let {
 	unlistedDraft = false,
 	onclose,
 	onresolved,
-	picks = createMergePicks(),
+	picks = new MergePicksStore(),
 }: Props = $props();
 
 let editor = $state<HTMLElement>();
