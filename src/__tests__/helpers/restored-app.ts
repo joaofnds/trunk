@@ -4,9 +4,9 @@ import { REPO_CHANGE_DELAY_MS } from "../../lib/coalesced-task.js";
 import { setPageFonts } from "../../lib/page-fonts.svelte.js";
 import type { PersistedTab } from "../../lib/tab-types.js";
 import { _resetToasts } from "../../lib/toast.svelte.js";
+import type { HeldReply } from "./next-replies.js";
 import { OneFileCommits, openDiffOf } from "./one-file-commits.js";
 import { repliesShown } from "./replies-shown.js";
-import type { HeldReply } from "./repository-read-host.js";
 import { StartupHarness } from "./startup-harness.js";
 import { StoredReviews } from "./stored-reviews.js";
 

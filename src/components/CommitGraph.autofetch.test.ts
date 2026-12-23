@@ -225,8 +225,8 @@ describe("CommitGraph automatic ref updates", () => {
 						{ files_changed: 1, insertions: 11, deletions: 0 },
 					]),
 			);
-		host.seedGraph({ commits, max_columns: 1, revision: 1, checked: true });
-		host.seedResponse("get_commit_stats", stats(0, 200));
+		const history = { commits, max_columns: 1, revision: 1, checked: true };
+		host.seedGraph(history, stats(0, 200));
 		const view = mountGraph(1);
 		await screen.findByText("commit 0");
 		await waitFor(() =>
@@ -247,7 +247,7 @@ describe("CommitGraph automatic ref updates", () => {
 		expect(requestedStats.revision).toBe(1);
 		expect(Number(requestedStats.count)).toBeLessThanOrEqual(32);
 		expect(Number(requestedStats.offset)).toBeGreaterThanOrEqual(200);
-		host.seedResponse("get_commit_stats", stats(200, 400));
+		host.seedGraph(history, stats(200, 400));
 		secondStats.release(
 			stats(
 				Number(requestedStats.offset),
@@ -310,8 +310,7 @@ describe("CommitGraph automatic ref updates", () => {
 		host.seedGraph(graph(1));
 		mountGraph(1);
 		await oldStats.entered;
-		host.seedGraph(graph(2));
-		host.seedResponse("get_commit_stats", {
+		host.seedGraph(graph(2), {
 			head: { files_changed: 1, insertions: 0, deletions: 22 },
 		});
 
@@ -402,8 +401,7 @@ describe("CommitGraph automatic ref updates", () => {
 				}),
 			],
 		};
-		host.seedGraph(replacement);
-		host.seedResponse("get_commit_stats", {
+		host.seedGraph(replacement, {
 			"target-oid": { files_changed: 1, insertions: 0, deletions: 22 },
 		});
 		const before = host.count("get_commit_stats");

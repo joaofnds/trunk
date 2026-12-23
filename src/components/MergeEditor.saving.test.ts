@@ -21,9 +21,9 @@ import {
 	THREE_INCOMING,
 	THREE_LINES,
 } from "../__tests__/helpers/merge-sides.js";
+import type { HeldReply } from "../__tests__/helpers/next-replies.js";
 import { press } from "../__tests__/helpers/press-button.js";
 import { repliesShown } from "../__tests__/helpers/replies-shown.js";
-import type { HeldReply } from "../__tests__/helpers/repository-read-host.js";
 import { runOnPlatform } from "../__tests__/helpers/run-on-platform.js";
 import MergeEditor from "./MergeEditor.svelte";
 

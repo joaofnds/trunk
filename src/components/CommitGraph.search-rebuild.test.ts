@@ -1,11 +1,9 @@
 import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { layOutWindow } from "../__tests__/helpers/graph-window.js";
+import type { HeldReply } from "../__tests__/helpers/next-replies.js";
 import { repliesShown } from "../__tests__/helpers/replies-shown.js";
-import {
-	type HeldReply,
-	RepositoryReadHost,
-} from "../__tests__/helpers/repository-read-host.js";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import {
 	changesAt,
 	matches,

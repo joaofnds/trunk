@@ -8,11 +8,9 @@ import {
 	pageFrom,
 } from "../__tests__/helpers/graph-pages.js";
 import { centreOf, layOutWindow } from "../__tests__/helpers/graph-window.js";
+import type { HeldReply } from "../__tests__/helpers/next-replies.js";
 import { repliesShown } from "../__tests__/helpers/replies-shown.js";
-import {
-	type HeldReply,
-	RepositoryReadHost,
-} from "../__tests__/helpers/repository-read-host.js";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { recordScrolls } from "../__tests__/helpers/scroll-recorder.js";
 import {
 	changeNamed,

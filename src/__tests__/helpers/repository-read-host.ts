@@ -17,56 +17,27 @@ import {
 	type SentCommand,
 	TauriInternals,
 } from "../../../tests/app/harness/internals.js";
-import type {
-	GraphResponse,
-	Macs,
-	PushTarget,
-	SharingState,
-} from "../../lib/command-replies.js";
+import type { DiffStat, GraphResponse } from "../../lib/command-replies.js";
 import type { TrunkError } from "../../lib/invoke.js";
 import type { RepoChanged } from "../../lib/repo-change-subscription.js";
 import { creditsReply } from "./credits-reply.js";
-import { NO_UPDATES } from "./no-updates.js";
+import { EMPTY_REPOSITORY } from "./empty-repository.js";
+import { type HeldReply, NextReplies } from "./next-replies.js";
+import { PreferenceFile } from "./preference-file.js";
 import { repliesShown } from "./replies-shown.js";
-
-const GRAPH_PAGE = 200;
-
-const SHARING_OFF: SharingState = {
-	kind: "off",
-	reasons: [],
-	mapping: null,
-	squatter: null,
-	stopped: null,
-	canTurnOn: true,
-	canTurnOff: false,
-	machine: null,
-	cutAfterSeconds: 60,
-};
+import { SeededGraph } from "./seeded-graph.js";
 
 type Answer = (args: Record<string, unknown>) => unknown;
 
-export interface HeldReply {
-	entered: Promise<Record<string, unknown>>;
-	release(value: unknown): void;
-	reject(error: TrunkError | string): void;
-}
-
-interface ReplyBarrier {
-	matches(args: Record<string, unknown>): boolean;
-	wait(args: Record<string, unknown>): Promise<unknown>;
-}
-
 export class RepositoryReadHost implements HostChannel {
-	readonly preferences = new Map<string, unknown>();
+	readonly preferences = new PreferenceFile();
 	readonly requests: Array<{
 		cmd: SentCommand;
 		args: Record<string, unknown>;
 	}> = [];
-	private readonly responses = new Map<SentCommand, unknown>();
 	private readonly answerers = new Map<SentCommand, Answer>();
+	private readonly nextReplies = new NextReplies();
 	private readonly unanswered = new Set<SentCommand>();
-	private graph: GraphResponse | undefined;
-	private readonly barriers = new Map<SentCommand, ReplyBarrier[]>();
 	private readonly eventHandlers: EventHandler[] = [];
 	private readonly registrations = new Map<string, number[]>();
 	private nextListener = 1;
@@ -112,10 +83,8 @@ export class RepositoryReadHost implements HostChannel {
 
 	reset(): void {
 		this.preferences.clear();
-		this.responses.clear();
 		this.answerers.clear();
-		this.graph = undefined;
-		this.barriers.clear();
+		this.nextReplies.clear();
 		this.registrations.clear();
 		this.requests.length = 0;
 		this.dialog.reset();
@@ -128,13 +97,21 @@ export class RepositoryReadHost implements HostChannel {
 		return this.transport.holdCommand(command);
 	}
 
-	seedGraph(response: GraphResponse): void {
-		this.graph = response;
+	/** Has the graph read `response` a page at a time, and the stats of its
+	 *  commits with it. */
+	seedGraph(
+		response: GraphResponse,
+		stats: Readonly<Record<string, DiffStat>> = {},
+	): void {
+		const graph = new SeededGraph(response);
+
+		this.answers("get_commit_graph", (args) => graph.page(args));
+		this.answers("refresh_commit_graph", (args) => graph.page(args));
+		this.answers("get_commit_stats", (args) => graph.statsPage(stats, args));
 	}
 
 	seedResponse(command: SentCommand, response: unknown): void {
-		this.answerers.delete(command);
-		this.responses.set(command, response);
+		this.answers(command, () => response);
 	}
 
 	/** Has each command succeed with nothing to say. */
@@ -151,9 +128,7 @@ export class RepositoryReadHost implements HostChannel {
 
 	/** Only the next call of `command` fails with `error`. */
 	refusesNext(command: SentCommand, error: TrunkError): void {
-		const queued = this.barriers.get(command) ?? [];
-		queued.push({ matches: () => true, wait: () => Promise.reject(error) });
-		this.barriers.set(command, queued);
+		this.nextReplies.refuse(command, error);
 	}
 
 	/** Works out the answer to each call of `command` from now on. */
@@ -181,33 +156,9 @@ export class RepositoryReadHost implements HostChannel {
 	/** Leaves the next call of `command` running until the test settles it. */
 	holdNextReply(
 		command: SentCommand,
-		matches: ReplyBarrier["matches"] = () => true,
+		matches: (args: Record<string, unknown>) => boolean = () => true,
 	): HeldReply {
-		let entered!: (args: Record<string, unknown>) => void;
-		let release!: (value: unknown) => void;
-		let reject!: HeldReply["reject"];
-		const observed = new Promise<Record<string, unknown>>((resolve) => {
-			entered = resolve;
-		});
-		const answer = new Promise<unknown>((resolve, fail) => {
-			release = resolve;
-			reject = fail;
-		});
-		const queued = this.barriers.get(command) ?? [];
-		queued.push({
-			matches,
-			wait: (args) => {
-				entered(args);
-				return answer;
-			},
-		});
-		this.barriers.set(command, queued);
-
-		return {
-			entered: observed,
-			release,
-			reject,
-		};
+		return this.nextReplies.hold(command, matches);
 	}
 
 	/** Right-clicks `element`. */
@@ -256,12 +207,6 @@ export class RepositoryReadHost implements HostChannel {
 		const input = args as Record<string, unknown>;
 		this.requests.push({ cmd, args: input });
 		const answer = await this.answer(cmd, input);
-		if (cmd === "plugin:event|listen" && typeof answer === "number") {
-			const event = String(input.event);
-			const ids = this.registrations.get(event) ?? [];
-			ids.push(answer);
-			this.registrations.set(event, ids);
-		}
 		onReply?.(answer as T);
 
 		return answer as T;
@@ -271,63 +216,27 @@ export class RepositoryReadHost implements HostChannel {
 		cmd: SentCommand,
 		args: Record<string, unknown>,
 	): Promise<unknown> {
-		const queued = this.barriers.get(cmd);
-		if (queued) {
-			const index = queued.findIndex((barrier) => barrier.matches(args));
-			if (index !== -1) {
-				const [barrier] = queued.splice(index, 1);
-				return barrier.wait(args);
-			}
-		}
+		const next = this.nextReplies.take(cmd, args);
+		if (next) return next;
+
 		const answerer = this.answerers.get(cmd);
 		if (answerer) return answerer(args);
 
-		if (
-			(cmd === "get_commit_graph" || cmd === "refresh_commit_graph") &&
-			this.graph &&
-			!this.responses.has(cmd)
-		) {
-			const { loaded, revision, shownRevision, through } = args;
-			if (shownRevision === this.graph.revision) return null;
-			if (typeof revision === "number" && revision !== this.graph.revision) {
-				throw {
-					code: "graph_changed",
-					message: "The graph revision changed",
-				} satisfies TrunkError;
-			}
+		if (Object.hasOwn(EMPTY_REPOSITORY, cmd))
+			return EMPTY_REPOSITORY[cmd as keyof typeof EMPTY_REPOSITORY];
 
-			let offset = Number(args.offset ?? 0);
-			let count = GRAPH_PAGE;
-			if (typeof loaded === "number") {
-				offset = 0;
-				count = Math.max(loaded, GRAPH_PAGE);
-			} else if (typeof through === "string") {
-				const row = this.graph.commits.findIndex(({ oid }) => oid === through);
-				if (row < 0) return null;
+		return this.machineAnswer(cmd, args);
+	}
 
-				count = Math.max(GRAPH_PAGE, row + GRAPH_PAGE - offset);
-			}
-			return {
-				...this.graph,
-				commits: this.graph.commits.slice(offset, offset + count),
-			};
-		}
-		if (cmd === "get_commit_stats" && this.graph && this.responses.has(cmd)) {
-			const stats = this.responses.get(cmd) as Record<string, unknown>;
-			const offset = Number(args.offset ?? 0);
-			const count = Math.min(200, Number(args.count ?? 200));
-			return Object.fromEntries(
-				this.graph.commits
-					.slice(offset, offset + count)
-					.filter(({ oid }) => oid in stats)
-					.map(({ oid }) => [oid, stats[oid]]),
-			);
-		}
-		if (this.responses.has(cmd)) return this.responses.get(cmd);
-
+	/** What the window hears of its own events, its preferences and the paths and
+	 *  lines it names, over whatever the repository holds. */
+	private async machineAnswer(
+		cmd: SentCommand,
+		args: Record<string, unknown>,
+	): Promise<unknown> {
 		switch (cmd) {
 			case "plugin:event|listen":
-				return this.nextListener++;
+				return this.register(String(args.event));
 			case "plugin:event|unlisten":
 				return null;
 			case "plugin:event|emit":
@@ -341,85 +250,32 @@ export class RepositoryReadHost implements HostChannel {
 				this.preferences.set(String(args.key), args.value);
 				return null;
 			case "prefs_open_tabs":
-				return {
-					writer: 1,
-					tabs: this.preferences.get("open_tabs") ?? null,
-					tabGroups: this.preferences.get("tab_groups") ?? null,
-					activeTabId: this.preferences.get("active_tab_id") ?? null,
-				};
+				return this.preferences.tabSession;
 			case "prefs_set_tabs":
-				this.preferences.set("open_tabs", args.tabs);
-				this.preferences.set("tab_groups", args.tabGroups);
-				this.preferences.set("active_tab_id", args.activeTabId);
+				this.preferences.saveTabs(args);
 				return null;
 			case "canonical_repo_path":
 				return args.path;
-			case "open_repo":
-			case "close_repo":
-			case "set_traffic_light_zoom":
-			case "updates_drained":
-			case "updates_resume":
-			case "get_user_name":
-			case "head_oid":
-			case "highlight_merge_output":
-				return null;
-			case "check_undo_available":
-				return false;
-			case "get_push_target":
-				return { remote: null, branch: null } satisfies PushTarget;
-			case "sharing_state":
-				return SHARING_OFF;
-			case "list_macs":
-				return { kind: "no_tailscale" } satisfies Macs;
-			case "updates_status":
-			case "updates_ready":
-			case "updates_check":
-			case "updates_abort":
-				return NO_UPDATES;
-			case "refresh_thread_staleness":
-			case "refresh_thread_ref_staleness":
-				return 0;
-			case "get_commit_graph":
-				return { commits: [], max_columns: 0, revision: 1, checked: true };
-			case "get_commit_stats":
-				return {};
-			case "get_wip_diff_stats":
-				return { files_changed: 0, insertions: 0, deletions: 0 };
-			case "list_refs":
-				return { local: [], remote: [], tags: [], stashes: [] };
-			case "list_stashes":
-			case "list_reviews":
-			case "list_threads":
-			case "list_session_commits":
-			case "resolve_threads":
-			case "diff_unstaged":
-				return [];
-			case "get_active_review":
-				return null;
-			case "get_review_snapshots":
-				return { working_tree_snapshot: null, index_snapshot: null };
 			case "line_credits":
 				return creditsReply(args, null);
-			case "get_status":
-				return { unstaged: [], staged: [], conflicted: [] };
-			case "get_dirty_counts":
-				return { staged: 0, unstaged: 0, conflicted: 0 };
-			case "get_operation_state":
-				return {
-					op_type: "None",
-					source_branch: null,
-					target_branch: null,
-					onto_oid: null,
-					progress: null,
-					rebase_message: null,
-					commit: null,
-				};
 			default:
-				this.unanswered.add(cmd);
-				throw {
-					code: "unknown_error",
-					message: `No answer is seeded for ${cmd}`,
-				} satisfies TrunkError;
+				return this.refuseUnanswered(cmd);
 		}
+	}
+
+	private register(event: string): number {
+		const id = this.nextListener++;
+		this.registrations.set(event, [...this.listenerIds(event), id]);
+
+		return id;
+	}
+
+	private refuseUnanswered(cmd: SentCommand): never {
+		this.unanswered.add(cmd);
+
+		throw {
+			code: "unknown_error",
+			message: `No answer is seeded for ${cmd}`,
+		} satisfies TrunkError;
 	}
 }

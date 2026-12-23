@@ -11,9 +11,9 @@ import {
 } from "../__tests__/helpers/merge-editor.js";
 import { MergeEditorHost } from "../__tests__/helpers/merge-editor-host.js";
 import { sidesOf } from "../__tests__/helpers/merge-sides.js";
+import type { HeldReply } from "../__tests__/helpers/next-replies.js";
 import { press } from "../__tests__/helpers/press-button.js";
 import { repliesShown } from "../__tests__/helpers/replies-shown.js";
-import type { HeldReply } from "../__tests__/helpers/repository-read-host.js";
 import type { TrunkError } from "../lib/invoke.js";
 import MergeEditor from "./MergeEditor.svelte";
 

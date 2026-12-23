@@ -127,8 +127,7 @@ describe("the numbers of a history longer than the window", () => {
 	beforeEach(() => {
 		clock = new FakeScheduler();
 		host = RepositoryReadHost.untilTestEnds();
-		host.seedGraph(graphOf(HISTORY));
-		host.seedResponse("get_commit_stats", statsOf(HISTORY));
+		host.seedGraph(graphOf(HISTORY), statsOf(HISTORY));
 	});
 
 	function additionsOn(row: number): Element | null | undefined {
@@ -175,7 +174,7 @@ describe("the numbers of a history longer than the window", () => {
 
 	it("are read for the mounted rows alone, a batch at a time, past a batch that has none", async () => {
 		layOutWindow({ viewportHeight: 1400 });
-		host.seedResponse("get_commit_stats", statsOf(HISTORY.slice(BATCH)));
+		host.seedGraph(graphOf(HISTORY), statsOf(HISTORY.slice(BATCH)));
 		const { container } = openGraph({}, { scheduler: clock });
 		await numbersShownOn(2 * BATCH);
 		clock.advanceBy(200);
@@ -210,7 +209,7 @@ describe("the numbers of a history longer than the window", () => {
 		layOutWindow();
 		const nextFrame = drawFramesByHand();
 		const bare = 55;
-		host.seedResponse("get_commit_stats", statsOf(HISTORY.toSpliced(bare, 1)));
+		host.seedGraph(graphOf(HISTORY), statsOf(HISTORY.toSpliced(bare, 1)));
 		const { container } = openGraph({}, { scheduler: clock });
 		await screen.findAllByTestId("diff-stat-bar");
 		await nextFrame();

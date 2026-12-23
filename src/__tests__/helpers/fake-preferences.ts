@@ -1,5 +1,6 @@
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { onTestFinished } from "vitest";
+import { PreferenceFile } from "./preference-file.js";
 
 interface HeldWrite {
 	/** Settles once the write reaches the file. */
@@ -7,18 +8,9 @@ interface HeldWrite {
 	release(): void;
 }
 
-function barrier() {
-	let release = () => {};
-	const opened = new Promise<void>((resolve) => {
-		release = resolve;
-	});
-
-	return { opened, release };
-}
-
 /** The preferences file as the backend answers for it. */
 export class FakePreferences {
-	readonly saved = new Map<string, unknown>();
+	readonly saved = new PreferenceFile();
 	readonly calls: { command: string; permit: unknown }[] = [];
 	#beforeWrite: ((key: string) => Promise<void>) | null = null;
 	#beforeRead: Promise<void> | null = null;
@@ -50,16 +42,9 @@ export class FakePreferences {
 				this.saved.set(key, args.value);
 				return null;
 			case "prefs_open_tabs":
-				return {
-					writer: 1,
-					tabs: this.saved.get("open_tabs") ?? null,
-					tabGroups: this.saved.get("tab_groups") ?? null,
-					activeTabId: this.saved.get("active_tab_id") ?? null,
-				};
+				return this.saved.tabSession;
 			case "prefs_set_tabs":
-				this.saved.set("open_tabs", args.tabs);
-				this.saved.set("tab_groups", args.tabGroups);
-				this.saved.set("active_tab_id", args.activeTabId);
+				this.saved.saveTabs(args);
 				return null;
 			default:
 				throw new Error(`no preference command is called ${command}`);
@@ -68,23 +53,23 @@ export class FakePreferences {
 
 	/** Keeps the next write from landing, and lets the ones after it land. */
 	holdNextWrite(): HeldWrite {
-		const entered = barrier();
-		const held = barrier();
+		const entered = Promise.withResolvers<void>();
+		const held = Promise.withResolvers<void>();
 		this.#beforeWrite = async () => {
 			this.#beforeWrite = null;
-			entered.release();
-			await held.opened;
+			entered.resolve();
+			await held.promise;
 		};
 
-		return { entered: entered.opened, release: held.release };
+		return { entered: entered.promise, release: held.resolve };
 	}
 
 	/** Keeps every read from answering until the returned release is called. */
 	holdReads(): () => void {
-		const held = barrier();
-		this.#beforeRead = held.opened;
+		const held = Promise.withResolvers<void>();
+		this.#beforeRead = held.promise;
 
-		return held.release;
+		return held.resolve;
 	}
 
 	/** Refuses the next write to `key`. */

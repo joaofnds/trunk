@@ -3,9 +3,9 @@ import { tick } from "svelte";
 import { onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import type { TrunkError } from "../../lib/invoke.js";
+import type { HeldReply } from "./next-replies.js";
 import { repliesShown } from "./replies-shown.js";
 import { clickCommit, detailFor, RepoViewHost } from "./repo-view-host.js";
-import type { HeldReply } from "./repository-read-host.js";
 
 interface Selection {
 	/** The row the graph shows as selected, `uncommitted` for the changes in the
