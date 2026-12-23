@@ -1,15 +1,11 @@
-//! A conflicted cherry-pick leaves `CHERRY_PICK_HEAD` set. Until this module the
-//! app had no command that clears it: the banner rendered a label and no
-//! buttons, `is_mid_operation` stayed true so force-push refused and background
-//! fetch skipped every poll, and committing through the normal form used git2's
-//! plumbing commit, which does not conclude a sequencer operation. The only exit
-//! was a terminal.
+//! A cherry-pick that stops on a conflict stays under way until something concludes it, and
+//! while it does a force push is refused and the background fetch waits.
 
 use trunk_git::error::Code;
 use trunk_lib::operation::Conclusion;
+use trunk_lib::operation::in_progress::OperationType;
 
 use crate::common::context::TestContext;
-use trunk_lib::operation::in_progress::OperationType;
 
 /// Two commits changing the same file from a shared base, so cherry-picking
 /// the one that is not on HEAD's line conflicts.

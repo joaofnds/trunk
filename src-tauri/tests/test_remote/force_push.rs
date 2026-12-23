@@ -8,11 +8,29 @@ use crate::fixtures::remote::{
 };
 use crate::fixtures::repo::{checkout_branch, set_config};
 
-// --- FORCE_PUSH_ARGS tests ---
+/// On `main`, beside a `release` branch, in a repository whose configuration has a bare push
+/// send every branch, whichever one is checked out.
+fn on_main_with_a_push_of_every_branch() -> TestContext {
+    let ctx = TestContext::builder()
+        .with_file("file.txt", "hello")
+        .with_commit("Initial commit")
+        .with_branch("release")
+        .checkout("release")
+        .with_file("release.txt", "release work")
+        .with_commit("Release commit")
+        .checkout("main")
+        .with_file("main.txt", "main work")
+        .with_commit("Main commit")
+        .with_remote("origin")
+        .build();
+    track_upstream(&ctx, "origin", "main");
+    set_config(&ctx, &[("remote.origin.push", "refs/heads/*:refs/heads/*")]);
+
+    ctx
+}
 
 #[test]
 fn force_push_never_issues_bare_force() {
-    // Criterion 11: Trunk never issues a bare `--force`.
     assert!(!FORCE_PUSH_ARGS.contains(&"--force"));
 }
 
@@ -56,26 +74,7 @@ fn force_push_to_a_differently_named_upstream_is_refused_as_from_the_terminal() 
 
 #[test]
 fn force_push_targets_only_the_current_branch() {
-    let ctx = TestContext::builder()
-        .with_file("file.txt", "hello")
-        .with_commit("Initial commit")
-        .with_branch("release")
-        .checkout("release")
-        .with_file("release.txt", "release work")
-        .with_commit("Release commit")
-        .checkout("main")
-        .with_file("main.txt", "main work")
-        .with_commit("Main commit")
-        .with_remote("origin")
-        .build();
-    track_upstream(&ctx, "origin", "main");
-    // Exactly the fan-out trigger finding 1 reproduces: git derives the ref set from
-    // config, not from the branch the confirmation named.
-    ctx.repo()
-        .config()
-        .unwrap()
-        .set_str("remote.origin.push", "refs/heads/*:refs/heads/*")
-        .unwrap();
+    let ctx = on_main_with_a_push_of_every_branch();
     let remote = ctx.remote();
     remote.push().unwrap();
     let bare = bare_remote(&ctx, "origin");
@@ -99,24 +98,7 @@ fn force_push_targets_only_the_current_branch() {
 
 #[test]
 fn force_push_refuses_when_the_repo_left_the_confirmed_branch() {
-    let ctx = TestContext::builder()
-        .with_file("file.txt", "hello")
-        .with_commit("Initial commit")
-        .with_branch("release")
-        .checkout("release")
-        .with_file("release.txt", "release work")
-        .with_commit("Release commit")
-        .checkout("main")
-        .with_file("main.txt", "main work")
-        .with_commit("Main commit")
-        .with_remote("origin")
-        .build();
-    track_upstream(&ctx, "origin", "main");
-    ctx.repo()
-        .config()
-        .unwrap()
-        .set_str("remote.origin.push", "refs/heads/*:refs/heads/*")
-        .unwrap();
+    let ctx = on_main_with_a_push_of_every_branch();
     let remote = ctx.remote();
     remote.push().unwrap();
     let bare = bare_remote(&ctx, "origin");
