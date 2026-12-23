@@ -1,0 +1,134 @@
+import { fireEvent, render, screen } from "@testing-library/svelte";
+import type { ComponentProps } from "svelte";
+import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
+import CommentComposer from "../../components/diff/CommentComposer.svelte";
+import type { Anchor } from "../../lib/command-replies.js";
+import {
+	type ReviewComposerCapture,
+	ReviewComposerSession,
+} from "../../lib/review-composer.svelte.js";
+import { SCHEDULER } from "../../lib/scheduler.js";
+import { PATH } from "./diff-row-fixture.js";
+import { press } from "./press-button.js";
+import { repliesShown } from "./replies-shown.js";
+import { RepositoryReadHost } from "./repository-read-host.js";
+
+type ComposerProps = ComponentProps<typeof CommentComposer>;
+
+/** A backend holding no draft that takes every comment and draft it is sent. */
+export function composerHost(): RepositoryReadHost {
+	const host = RepositoryReadHost.untilTestEnds();
+	host.accepts(
+		"get_draft",
+		"save_draft",
+		"delete_draft",
+		"add_thread",
+		"add_current_file_thread",
+	);
+
+	return host;
+}
+
+/** What a comment on the new file's lines `first` to `last` is about. */
+export function linesTaken(first: number, last = first): ReviewComposerCapture {
+	return {
+		anchor: anchorOn(first, last),
+		cachedExcerpt: "+added one\n+added two",
+		wholeFile: false,
+	};
+}
+
+/** What a comment on the whole of a three-line file is about. */
+export function wholeFileTaken(): ReviewComposerCapture {
+	return { anchor: anchorOn(1, 3), cachedExcerpt: "", wholeFile: true };
+}
+
+function anchorOn(first: number, last: number): Anchor {
+	return {
+		commit_oid: "abc123",
+		file_path: PATH,
+		source: "Diff",
+		side: "New",
+		start_line: first,
+		end_line: last,
+	};
+}
+
+/** The composer for a comment on lines 11 and 12 of `PATH`, save what a test
+ *  names, and how often it asked to close. */
+export class ShownComposer {
+	closes = 0;
+	readonly #scheduler = new FakeScheduler();
+	readonly #props: ComposerProps;
+	#view: ReturnType<typeof render>;
+
+	private constructor(overrides: Partial<ComposerProps>) {
+		this.#props = {
+			captured: linesTaken(11, 12),
+			repoPath: "/repo",
+			composerSession: new ReviewComposerSession(),
+			onclose: () => {
+				this.closes += 1;
+			},
+			...overrides,
+		};
+		this.#view = this.#mount();
+	}
+
+	static async show(
+		overrides: Partial<ComposerProps> = {},
+	): Promise<ShownComposer> {
+		const composer = new ShownComposer(overrides);
+		await repliesShown();
+
+		return composer;
+	}
+
+	get field(): HTMLTextAreaElement {
+		return screen.getByRole("textbox");
+	}
+
+	async write(text: string): Promise<void> {
+		await fireEvent.input(this.field, { target: { value: text } });
+	}
+
+	/** Presses Enter in the field, with whatever `modifier` is held. */
+	async pressEnter(modifier: KeyboardEventInit = {}): Promise<void> {
+		await fireEvent.keyDown(this.field, { key: "Enter", ...modifier });
+		await repliesShown();
+	}
+
+	/** Writes `text` and sends it at once. */
+	async submit(text: string): Promise<void> {
+		await this.write(text);
+		await press("Add comment");
+	}
+
+	/** Lets the pause after which the draft is saved pass. */
+	async pauseTyping(): Promise<void> {
+		this.#scheduler.flush();
+		await repliesShown();
+	}
+
+	async given(props: Partial<ComposerProps>): Promise<void> {
+		await this.#view.rerender(props);
+	}
+
+	/** Takes the composer off the page, as a diff that draws other rows does. */
+	leave(): void {
+		this.#view.unmount();
+	}
+
+	/** Puts it back over the same draft. */
+	async comeBack(): Promise<void> {
+		this.#view = this.#mount();
+		await repliesShown();
+	}
+
+	#mount(): ReturnType<typeof render> {
+		return render(CommentComposer, {
+			props: this.#props,
+			context: new Map([[SCHEDULER, this.#scheduler]]),
+		});
+	}
+}
