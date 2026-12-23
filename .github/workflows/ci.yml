@@ -143,10 +143,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Every recipe in `just check` has a CI job
         run: |
-          mirrored=$(printf '%s\n' app-test biome cargo-test clippy clippy-shipped contrast crate-parity dev-conf-parity fmt graph-sweep-check machine-hygiene mise-parity ratchet svelte-check toolchain-parity vitest visual | sort)
+          ran=$(sed -nE 's/^ *(- )?run: just ([a-z-]+)$/\2/p' .github/workflows/ci.yml | sed 's/-cov$//' | sort -u)
           recipes=$(sed -n 's/^check: *//p' justfile | tr ' ' '\n' | sort)
-          if ! diff <(echo "$mirrored") <(echo "$recipes"); then
-            echo "::error::just check and this workflow disagree; add or remove the CI job, then update the mirrored list in ci.yml"
+          missing=$(comm -13 <(echo "$ran") <(echo "$recipes"))
+          if [ -z "$recipes" ] || [ -n "$missing" ]; then
+            echo "::error::just check runs these and no job here does:" $missing
             exit 1
           fi
 
