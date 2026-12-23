@@ -33,9 +33,17 @@ pub struct FileStart {
 #[derive(Debug, PartialEq, Eq)]
 pub struct Below {
     commits: Commits,
-    /// The file on HEAD, where the side shows an older commit's.
-    at_head: Option<HistoryStart>,
-    of_commit: bool,
+    of: Of,
+}
+
+/// Whose file the side shows.
+#[derive(Debug, PartialEq, Eq)]
+enum Of {
+    /// A commit's, with the file on HEAD where that commit is an older one.
+    Commit {
+        at_head: Option<HistoryStart>,
+    },
+    NoCommit,
 }
 
 /// The starts of a shown file's lines in the line origin's chain, or, where none
@@ -67,16 +75,14 @@ pub fn below(dir: &Path, shown: ShownFile, path: &[u8]) -> Result<Below, TrunkEr
     } else {
         Commits::Starts(starts)
     };
-    let at_head = match shown {
-        ShownFile::Commit(commit) => at_head(&repo, commit, path)?,
-        _ => None,
+    let of = match shown {
+        ShownFile::Commit(commit) => Of::Commit {
+            at_head: at_head(&repo, commit, path)?,
+        },
+        _ => Of::NoCommit,
     };
 
-    Ok(Below {
-        commits,
-        at_head,
-        of_commit: matches!(shown, ShownFile::Commit(_)),
-    })
+    Ok(Below { commits, of })
 }
 
 /// The starts File history reads from.
@@ -96,14 +102,14 @@ pub async fn file_starts(dir: &Path, below: Below) -> Result<Vec<FileStart>, Tru
         Commits::Starts(starts) => starts,
         Commits::Candidates(candidates) => touched(dir, candidates).await?,
     };
-    if !below.of_commit {
+    let Of::Commit { at_head } = below.of else {
         return Ok(kept.into_iter().map(|at| file_start(at, None)).collect());
-    }
+    };
 
     let mut starts = Vec::new();
     for start in kept {
         let change = newest_change(dir, &start).await?;
-        let at = match (&change, below.at_head.clone()) {
+        let at = match (&change, at_head.clone()) {
             (Some(change), Some(head)) if lists(dir, &head, *change).await => head,
             _ => start,
         };
