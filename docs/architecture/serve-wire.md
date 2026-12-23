@@ -400,7 +400,7 @@ for that machine, with `path` replaced by the path on that machine, and the repl
 or `err` answers the window's call. Every repository command names its repository in
 `path`. `redo_commit` names the repository its undo ran in a second time, in
 `expectedRepoPath`, and that argument is replaced the same way when it carries the same
-name as `path`. `tests/test_classification.rs` fails a repository command that takes no
+name as `path`. `tests/test_classification` fails a repository command that takes no
 `path`, or that takes another parameter naming a place which the viewing side would
 send on as the window wrote it. The first such command for a machine dials
 

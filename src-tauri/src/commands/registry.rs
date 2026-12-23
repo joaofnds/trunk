@@ -6,7 +6,7 @@
 //! on another machine answers the repository set and nothing else
 //! (`docs/decisions/2026-12-02-a-repository-on-another-machine-is-served-by-trunk-beside-it.md`).
 //!
-//! `tests/test_classification.rs` holds every `#[tauri::command]` to exactly one set,
+//! `tests/test_classification` holds every `#[tauri::command]` to exactly one set,
 //! every repository command to `async fn` and to naming its repository in the arguments
 //! `machines::REPOSITORY_ARGUMENTS` lists, and every `invoke_handler` to a handler from
 //! this module.
