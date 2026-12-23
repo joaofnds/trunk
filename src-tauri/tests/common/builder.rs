@@ -1,5 +1,8 @@
-use crate::common::context::TestContext;
+use std::path::Path;
+
 use trunk_lib::state::OpenRepos;
+
+use crate::common::context::TestContext;
 
 pub struct TestContextBuilder {
     steps: Vec<BuildStep>,
@@ -15,10 +18,6 @@ enum PendingChange {
 
 enum BuildStep {
     WriteFile {
-        path: String,
-        content: Vec<u8>,
-    },
-    WriteBinaryFile {
         path: String,
         content: Vec<u8>,
     },
@@ -62,13 +61,15 @@ enum BuildStep {
         remote: String,
         branch: String,
     },
-    RemoteCommit {
-        remote: String,
-        branch: String,
-        path: String,
-        content: String,
-        message: String,
-    },
+    RemoteCommit(RemoteCommit),
+}
+
+struct RemoteCommit {
+    remote: String,
+    branch: String,
+    path: String,
+    content: String,
+    message: String,
 }
 
 impl BuildStep {
@@ -77,10 +78,7 @@ impl BuildStep {
     /// leave the branch alone.
     const fn needs_branch_written(&self) -> bool {
         match self {
-            Self::WriteFile { .. }
-            | Self::WriteBinaryFile { .. }
-            | Self::RemoveFile { .. }
-            | Self::Commit { .. } => false,
+            Self::WriteFile { .. } | Self::RemoveFile { .. } | Self::Commit { .. } => false,
             #[cfg(unix)]
             Self::MakeExecutable { .. } => false,
             _ => true,
@@ -100,6 +98,28 @@ fn pinned_signature(secs: i64) -> git2::Signature<'static> {
         .expect("build a pinned signature")
 }
 
+/// Where every step that writes a commit takes its day from. `repo.signature()` reads the wall
+/// clock, under which two builds of one shape have different OIDs and the graph's
+/// `TOPOLOGICAL | TIME` sort resolves by tie-break.
+struct Clock {
+    secs: i64,
+}
+
+impl Clock {
+    const fn new() -> Self {
+        Self {
+            secs: FIXTURE_BASE_SECS,
+        }
+    }
+
+    fn next_day(&mut self) -> git2::Signature<'static> {
+        let signature = pinned_signature(self.secs);
+        self.secs += FIXTURE_DAY_SECS;
+
+        signature
+    }
+}
+
 impl TestContextBuilder {
     pub const fn new() -> Self {
         Self {
@@ -116,15 +136,11 @@ impl TestContextBuilder {
     }
 
     pub fn with_file(&mut self, path: &str, content: &str) -> &mut Self {
-        self.steps.push(BuildStep::WriteFile {
-            path: path.to_string(),
-            content: content.as_bytes().to_vec(),
-        });
-        self
+        self.with_binary_file(path, content.as_bytes())
     }
 
     pub fn with_binary_file(&mut self, path: &str, content: &[u8]) -> &mut Self {
-        self.steps.push(BuildStep::WriteBinaryFile {
+        self.steps.push(BuildStep::WriteFile {
             path: path.to_string(),
             content: content.to_vec(),
         });
@@ -248,17 +264,16 @@ impl TestContextBuilder {
         content: &str,
         message: &str,
     ) -> &mut Self {
-        self.steps.push(BuildStep::RemoteCommit {
+        self.steps.push(BuildStep::RemoteCommit(RemoteCommit {
             remote: remote.to_string(),
             branch: branch.to_string(),
             path: path.to_string(),
             content: content.to_string(),
             message: message.to_string(),
-        });
+        }));
         self
     }
 
-    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     pub fn build(&self) -> TestContext {
         let holds_conflict = self
             .steps
@@ -270,89 +285,16 @@ impl TestContextBuilder {
         );
 
         let dir = tempfile::tempdir().expect("failed to create tempdir");
-        let mut repo = git2::Repository::init(dir.path()).expect("failed to init repo");
+        let mut build = Build::start(dir.path());
         let memory_odb = self.packed.then(|| git2::Odb::new().unwrap());
         let mempack = memory_odb
             .as_ref()
-            .map(|odb| keep_new_objects_in_memory(&repo, odb));
-
-        // Every commit-producing step takes the next day off this clock. `repo.signature()`
-        // reads the wall clock, which made two builds of one shape produce different OIDs and
-        // left the graph's TOPOLOGICAL | TIME sort resolving by tie-break at machine speed.
-        let mut clock = FIXTURE_BASE_SECS;
-
-        let mut cfg = repo.config().expect("failed to get config");
-        cfg.set_str("user.name", "Test User").unwrap();
-        cfg.set_str("user.email", "test@example.com").unwrap();
-        drop(cfg);
-
-        repo.set_head("refs/heads/main").unwrap();
-
-        // Index edits waiting for the next Commit, in declaration order: a step
-        // rewriting a path the same commit removed must land as the caller wrote
-        // it, not be cancelled by a removal replayed afterwards.
-        let mut pending: Vec<PendingChange> = Vec::new();
-        let mut stash_counter: usize = 0;
-
-        // Moving the branch on every commit instead rewrites its loose ref and two
-        // reflogs per commit, which holds the deep app-suite seeds past the stall alarm.
-        let mut unwritten_tip: Option<git2::Oid> = None;
+            .map(|odb| keep_new_objects_in_memory(&build.repo, odb));
 
         for step in &self.steps {
-            if step.needs_branch_written()
-                && let Some(tip) = unwritten_tip.take()
-            {
-                write_branch(&repo, tip);
-            }
-            match step {
-                BuildStep::WriteFile { path, content }
-                | BuildStep::WriteBinaryFile { path, content } => {
-                    write_file(dir.path(), path, content, &mut pending);
-                }
-                BuildStep::RemoveFile { path } => {
-                    remove_file(dir.path(), path, &mut pending);
-                }
-                #[cfg(unix)]
-                BuildStep::MakeExecutable { path } => make_executable(&dir.path().join(path)),
-                BuildStep::Commit { message, secs } => {
-                    let parent = unwritten_tip.map_or_else(
-                        || head_commit(&repo),
-                        |tip| Some(repo.find_commit(tip).unwrap()),
-                    );
-                    unwritten_tip = Some(commit(
-                        &repo,
-                        parent.as_ref(),
-                        message,
-                        *secs,
-                        &mut clock,
-                        &mut pending,
-                    ));
-                }
-                BuildStep::Branch { name } => branch(&repo, name),
-                BuildStep::Checkout { name } => checkout(&repo, name),
-                BuildStep::Merge { branch } => merge(&repo, branch, &mut clock),
-                BuildStep::Conflict { branch } => conflict(&repo, branch),
-                BuildStep::Tag { name } => tag(&repo, name),
-                BuildStep::Stash { message } => stash(
-                    &mut repo,
-                    dir.path(),
-                    message.as_deref(),
-                    &mut clock,
-                    &mut stash_counter,
-                ),
-                BuildStep::Remote { name } => remote(&repo, dir.path(), name),
-                BuildStep::Tracking { remote, branch } => tracking(&repo, remote, branch),
-                BuildStep::Pushed { remote, branch } => pushed(&repo, remote, branch),
-                step @ BuildStep::RemoteCommit { .. } => {
-                    remote_commit(dir.path(), step, &mut clock);
-                }
-            }
+            build.run(step);
         }
-        if let Some(tip) = unwritten_tip {
-            write_branch(&repo, tip);
-        }
-
-        repo.index().unwrap().write().unwrap();
+        let repo = build.finish();
 
         match mempack {
             Some(mempack) => write_as_one_pack(repo, dir.path(), &mempack),
@@ -363,6 +305,189 @@ impl TestContextBuilder {
         let state_map = OpenRepos::from_iter([(path.clone(), dir.path().to_path_buf())]);
 
         TestContext::from_parts(dir, path, state_map)
+    }
+}
+
+/// A repository partway through a builder's steps.
+struct Build<'a> {
+    repo: git2::Repository,
+    root: &'a Path,
+    clock: Clock,
+    /// Index edits waiting for the next commit, in declaration order: a step rewriting a path
+    /// the same commit removed must land as the caller wrote it, not be cancelled by a removal
+    /// replayed afterwards.
+    pending: Vec<PendingChange>,
+    stashes: usize,
+    /// The newest commit, until the branch is moved to it. Moving the branch on every commit
+    /// instead rewrites its loose ref and two reflogs per commit, which holds the deep
+    /// app-suite seeds past the stall alarm.
+    unwritten_tip: Option<git2::Oid>,
+}
+
+impl<'a> Build<'a> {
+    fn start(root: &'a Path) -> Self {
+        let repo = git2::Repository::init(root).expect("failed to init repo");
+        let mut cfg = repo.config().expect("failed to get config");
+        cfg.set_str("user.name", "Test User").unwrap();
+        cfg.set_str("user.email", "test@example.com").unwrap();
+        repo.set_head("refs/heads/main").unwrap();
+
+        Self {
+            repo,
+            root,
+            clock: Clock::new(),
+            pending: Vec::new(),
+            stashes: 0,
+            unwritten_tip: None,
+        }
+    }
+
+    fn run(&mut self, step: &BuildStep) {
+        if step.needs_branch_written() {
+            self.write_unwritten_tip();
+        }
+
+        match step {
+            BuildStep::WriteFile { path, content } => self.write_file(path, content),
+            BuildStep::RemoveFile { path } => self.remove_file(path),
+            #[cfg(unix)]
+            BuildStep::MakeExecutable { path } => make_executable(&self.root.join(path)),
+            BuildStep::Commit { message, secs } => self.commit(message, *secs),
+            BuildStep::Branch { name } => branch(&self.repo, name),
+            BuildStep::Checkout { name } => checkout(&self.repo, name),
+            BuildStep::Merge { branch } => self.merge(branch),
+            BuildStep::Conflict { branch } => conflict(&self.repo, branch),
+            BuildStep::Tag { name } => tag(&self.repo, name),
+            BuildStep::Stash { message } => self.stash(message.as_deref()),
+            BuildStep::Remote { name } => remote(&self.repo, self.root, name),
+            BuildStep::Tracking { remote, branch } => tracking(&self.repo, remote, branch),
+            BuildStep::Pushed { remote, branch } => pushed(&self.repo, remote, branch),
+            BuildStep::RemoteCommit(commit) => self.remote_commit(commit),
+        }
+    }
+
+    fn finish(mut self) -> git2::Repository {
+        self.write_unwritten_tip();
+        self.repo.index().unwrap().write().unwrap();
+
+        self.repo
+    }
+
+    fn write_unwritten_tip(&mut self) {
+        if let Some(tip) = self.unwritten_tip.take() {
+            write_branch(&self.repo, tip);
+        }
+    }
+
+    /// Write a file into the working tree and queue it for the next commit.
+    fn write_file(&mut self, path: &str, content: &[u8]) {
+        let full_path = self.root.join(path);
+        if let Some(parent) = full_path.parent() {
+            std::fs::create_dir_all(parent).unwrap();
+        }
+        std::fs::write(&full_path, content).unwrap();
+        self.pending.push(PendingChange::Add(path.to_string()));
+    }
+
+    /// Delete a file from the working tree and queue its removal.
+    fn remove_file(&mut self, path: &str) {
+        std::fs::remove_file(self.root.join(path)).unwrap();
+        self.pending.push(PendingChange::Remove(path.to_string()));
+    }
+
+    /// Commit every queued change, taking the next day off the clock unless pinned.
+    fn commit(&mut self, message: &str, secs: Option<i64>) {
+        let sig = secs.map_or_else(|| self.clock.next_day(), pinned_signature);
+        let mut index = self.repo.index().unwrap();
+        for change in self.pending.drain(..) {
+            match change {
+                PendingChange::Add(file) => index.add_path(Path::new(&file)).unwrap(),
+                PendingChange::Remove(file) => index.remove_path(Path::new(&file)).unwrap(),
+            }
+        }
+
+        let parent = self.unwritten_tip.map_or_else(
+            || head_commit(&self.repo),
+            |tip| Some(self.repo.find_commit(tip).unwrap()),
+        );
+        let tip = commit_index(&self.repo, &mut index, &sig, message, parent.as_ref());
+
+        self.unwritten_tip = Some(tip);
+    }
+
+    /// Merge a branch into HEAD, committing the result.
+    fn merge(&mut self, branch: &str) {
+        let sig = self.clock.next_day();
+        let repo = &self.repo;
+        let branch_ref = repo.find_branch(branch, git2::BranchType::Local).unwrap();
+        let theirs = branch_ref.get().peel_to_commit().unwrap();
+        let ours = repo.head().unwrap().peel_to_commit().unwrap();
+
+        let base = repo.merge_base(ours.id(), theirs.id()).unwrap();
+        let base = repo.find_commit(base).unwrap().tree().unwrap();
+        let mut merged = repo
+            .merge_trees(&base, &ours.tree().unwrap(), &theirs.tree().unwrap(), None)
+            .unwrap();
+        let tree = repo.find_tree(merged.write_tree_to(repo).unwrap()).unwrap();
+
+        let message = format!("Merge branch '{branch}'");
+        repo.commit(Some("HEAD"), &sig, &sig, &message, &tree, &[&ours, &theirs])
+            .unwrap();
+    }
+
+    /// Stash a modification, committing a marker file the first time so there is
+    /// something tracked to stash.
+    fn stash(&mut self, message: Option<&str>) {
+        let sig = self.clock.next_day();
+        let marker = self.root.join(".stash_marker");
+        if !marker.exists() {
+            self.commit_stash_marker(&marker, &sig);
+        }
+
+        std::fs::write(&marker, format!("modified-{}", self.stashes)).unwrap();
+        self.stashes += 1;
+        self.repo
+            .stash_save(&sig, message.unwrap_or("stash"), None)
+            .unwrap();
+    }
+
+    fn commit_stash_marker(&self, marker: &Path, sig: &git2::Signature<'_>) {
+        std::fs::write(marker, "initial").unwrap();
+        let mut index = self.repo.index().unwrap();
+        index.add_path(Path::new(".stash_marker")).unwrap();
+        index.write().unwrap();
+
+        let parent = head_commit(&self.repo);
+        let commit = commit_index(
+            &self.repo,
+            &mut index,
+            sig,
+            "Add stash marker",
+            parent.as_ref(),
+        );
+        write_branch(&self.repo, commit);
+    }
+
+    /// Commit directly into the bare remote, so the local branch falls behind.
+    fn remote_commit(&mut self, commit: &RemoteCommit) {
+        let sig = self.clock.next_day();
+        let bare =
+            git2::Repository::open(self.root.join(format!("{}.git", commit.remote))).unwrap();
+        let refname = format!("refs/heads/{}", commit.branch);
+        let tip = bare
+            .find_reference(&refname)
+            .unwrap()
+            .peel_to_commit()
+            .unwrap();
+
+        let blob = bare.blob(commit.content.as_bytes()).unwrap();
+        let mut tree = bare.treebuilder(Some(&tip.tree().unwrap())).unwrap();
+        tree.insert(&commit.path, blob, git2::FileMode::Blob.into())
+            .unwrap();
+        let tree = bare.find_tree(tree.write().unwrap()).unwrap();
+
+        bare.commit(Some(&refname), &sig, &sig, &commit.message, &tree, &[&tip])
+            .unwrap();
     }
 }
 
@@ -377,7 +502,7 @@ fn keep_new_objects_in_memory<'odb>(
 }
 
 /// Write every object a commit reaches from memory to the repository's disk as one pack.
-fn write_as_one_pack(repo: git2::Repository, root: &std::path::Path, mempack: &git2::Mempack<'_>) {
+fn write_as_one_pack(repo: git2::Repository, root: &Path, mempack: &git2::Mempack<'_>) {
     use std::io::Write;
 
     let mut pack = git2::Buf::new();
@@ -391,70 +516,12 @@ fn write_as_one_pack(repo: git2::Repository, root: &std::path::Path, mempack: &g
     writer.commit().unwrap();
 }
 
-/// Write a file into the working tree and queue it for the next commit.
-fn write_file(
-    root: &std::path::Path,
-    path: &str,
-    content: &[u8],
-    pending: &mut Vec<PendingChange>,
-) {
-    let full_path = root.join(path);
-    if let Some(parent) = full_path.parent() {
-        std::fs::create_dir_all(parent).unwrap();
-    }
-    std::fs::write(&full_path, content).unwrap();
-    pending.push(PendingChange::Add(path.to_string()));
-}
-
 /// Set a file's executable bits, which `add_path` then records as mode 100755.
 #[cfg(unix)]
-pub fn make_executable(path: &std::path::Path) {
+pub fn make_executable(path: &Path) {
     use std::os::unix::fs::PermissionsExt as _;
 
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
-}
-
-/// Delete a file from the working tree and queue its removal.
-fn remove_file(root: &std::path::Path, path: &str, pending: &mut Vec<PendingChange>) {
-    std::fs::remove_file(root.join(path)).unwrap();
-    pending.push(PendingChange::Remove(path.to_string()));
-}
-
-/// Commit every queued change onto `parent`, taking the next day off the clock
-/// unless pinned.
-fn commit(
-    repo: &git2::Repository,
-    parent: Option<&git2::Commit<'_>>,
-    message: &str,
-    secs: Option<i64>,
-    clock: &mut i64,
-    pending: &mut Vec<PendingChange>,
-) -> git2::Oid {
-    let sig = secs.map_or_else(
-        || {
-            let sig = pinned_signature(*clock);
-            *clock += FIXTURE_DAY_SECS;
-            sig
-        },
-        pinned_signature,
-    );
-    let mut index = repo.index().unwrap();
-
-    for change in pending.iter() {
-        match change {
-            PendingChange::Add(file) => {
-                index.add_path(std::path::Path::new(file.as_str())).unwrap();
-            }
-            PendingChange::Remove(file) => {
-                index
-                    .remove_path(std::path::Path::new(file.as_str()))
-                    .unwrap();
-            }
-        }
-    }
-    pending.clear();
-
-    commit_index(repo, &mut index, &sig, message, parent)
 }
 
 /// The commit HEAD names, or none while its branch is unborn.
@@ -540,45 +607,6 @@ fn checkout(repo: &git2::Repository, name: &str) {
         .unwrap();
 }
 
-/// Merge a branch into HEAD, committing the result.
-fn merge(repo: &git2::Repository, branch: &str, clock: &mut i64) {
-    let sig = pinned_signature(*clock);
-    *clock += FIXTURE_DAY_SECS;
-
-    // Find the branch tip
-    let branch_ref = repo.find_branch(branch, git2::BranchType::Local).unwrap();
-    let their_commit = branch_ref.get().peel_to_commit().unwrap();
-
-    // Get current HEAD
-    let our_commit = repo.head().unwrap().peel_to_commit().unwrap();
-
-    // Merge the two trees
-    let ancestor = repo
-        .find_commit(repo.merge_base(our_commit.id(), their_commit.id()).unwrap())
-        .unwrap();
-    let ancestor_tree = ancestor.tree().unwrap();
-    let our_tree = our_commit.tree().unwrap();
-    let their_tree = their_commit.tree().unwrap();
-
-    let mut merge_index = repo
-        .merge_trees(&ancestor_tree, &our_tree, &their_tree, None)
-        .unwrap();
-
-    let tree_oid = merge_index.write_tree_to(repo).unwrap();
-    let tree = repo.find_tree(tree_oid).unwrap();
-
-    let msg = format!("Merge branch '{branch}'");
-    repo.commit(
-        Some("HEAD"),
-        &sig,
-        &sig,
-        &msg,
-        &tree,
-        &[&our_commit, &their_commit],
-    )
-    .unwrap();
-}
-
 /// Start a merge and leave the repository in its conflicted state.
 fn conflict(repo: &git2::Repository, branch: &str) {
     let branch_ref = repo.find_branch(branch, git2::BranchType::Local).unwrap();
@@ -596,44 +624,8 @@ fn tag(repo: &git2::Repository, name: &str) {
     repo.tag_lightweight(name, obj, false).unwrap();
 }
 
-/// Stash a modification, committing a marker file the first time so there is
-/// something tracked to stash.
-fn stash(
-    repo: &mut git2::Repository,
-    root: &std::path::Path,
-    message: Option<&str>,
-    clock: &mut i64,
-    stash_counter: &mut usize,
-) {
-    let sig = pinned_signature(*clock);
-    *clock += FIXTURE_DAY_SECS;
-
-    // Need a tracked file that is modified to create a stash
-    let stash_marker = root.join(".stash_marker");
-    if !stash_marker.exists() {
-        // Create and commit the marker file first
-        std::fs::write(&stash_marker, "initial").unwrap();
-        let mut index = repo.index().unwrap();
-        index
-            .add_path(std::path::Path::new(".stash_marker"))
-            .unwrap();
-        index.write().unwrap();
-
-        let parent = head_commit(repo);
-        let marker = commit_index(repo, &mut index, &sig, "Add stash marker", parent.as_ref());
-        write_branch(repo, marker);
-    }
-
-    // Modify the tracked file to create something to stash
-    std::fs::write(&stash_marker, format!("modified-{}", *stash_counter)).unwrap();
-    *stash_counter += 1;
-
-    repo.stash_save(&sig, message.unwrap_or("stash"), None)
-        .unwrap();
-}
-
 /// Add a bare repository alongside the working one and register it as a remote.
-fn remote(repo: &git2::Repository, root: &std::path::Path, name: &str) {
+fn remote(repo: &git2::Repository, root: &Path, name: &str) {
     // Create a bare repo as the remote
     let bare_path = root.join(format!("{name}.git"));
     git2::Repository::init_bare(&bare_path).unwrap();
@@ -675,47 +667,6 @@ fn pushed(repo: &git2::Repository, remote: &str, branch: &str) {
         tip.id(),
         true,
         "seed the tracking ref",
-    )
-    .unwrap();
-}
-
-/// Commit directly into the bare remote, so the local branch falls behind.
-fn remote_commit(root: &std::path::Path, step: &BuildStep, clock: &mut i64) {
-    let BuildStep::RemoteCommit {
-        remote,
-        branch,
-        path,
-        content,
-        message,
-    } = step
-    else {
-        unreachable!("remote_commit is only reached for a RemoteCommit step")
-    };
-
-    let sig = pinned_signature(*clock);
-    *clock += FIXTURE_DAY_SECS;
-
-    let bare_path = root.join(format!("{remote}.git"));
-    let bare = git2::Repository::open(&bare_path).unwrap();
-    let tip = bare
-        .find_reference(&format!("refs/heads/{branch}"))
-        .unwrap()
-        .peel_to_commit()
-        .unwrap();
-
-    let blob = bare.blob(content.as_bytes()).unwrap();
-    let mut tree = bare.treebuilder(Some(&tip.tree().unwrap())).unwrap();
-    tree.insert(path, blob, git2::FileMode::Blob.into())
-        .unwrap();
-    let tree = bare.find_tree(tree.write().unwrap()).unwrap();
-
-    bare.commit(
-        Some(&format!("refs/heads/{branch}")),
-        &sig,
-        &sig,
-        message,
-        &tree,
-        &[&tip],
     )
     .unwrap();
 }
