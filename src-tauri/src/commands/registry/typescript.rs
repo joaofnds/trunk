@@ -59,12 +59,13 @@ impl Types {
 
     fn add<T: TS + 'static>(&mut self, written: &str) {
         self.visit::<T>();
-        self.names
-            .insert(written.replace(' ', ""), T::name(&self.config));
+        let written = unqualified(&written.replace(' ', ""));
+        let taken = self.names.insert(written, T::name(&self.config));
+        assert!(taken.is_none(), "{}", shared_name(&T::name(&self.config)));
     }
 
     fn name_of(&self, written: &str, command: &str) -> &str {
-        self.names.get(written).unwrap_or_else(|| {
+        self.names.get(&unqualified(written)).unwrap_or_else(|| {
             panic!("{command} is written with `{written}`, which the list of its file leaves out")
         })
     }
@@ -88,6 +89,22 @@ impl Types {
         self.imported.insert(name);
         true
     }
+}
+
+/// `written` with each type under its own name alone, so that a command may import a type
+/// or write its path.
+fn unqualified(written: &str) -> String {
+    let mut names = String::new();
+    let mut rest = written;
+    while let Some((path, after)) = rest.split_once("::") {
+        let start = path
+            .rfind(|letter: char| !letter.is_alphanumeric() && letter != '_')
+            .map_or(0, |before| before + 1);
+        names.push_str(&path[..start]);
+        rest = after;
+    }
+
+    names + rest
 }
 
 fn shared_name(name: &str) -> String {
@@ -158,5 +175,13 @@ fn assert_holds(file: &str, written: &str) {
     assert!(
         std::fs::read_to_string(&path).unwrap() == written,
         "src/lib/{file} no longer matches the Rust types: run `just command-types` and fix what stops compiling"
+    );
+}
+
+#[test]
+fn a_type_is_named_alike_by_its_path_and_by_its_name() {
+    assert_eq!(
+        unqualified("HashMap<String,trunk_review::anchor::Anchor>"),
+        "HashMap<String,Anchor>"
     );
 }

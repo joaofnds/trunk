@@ -22,9 +22,13 @@ use trunk_git::blob_reader::RevSpec;
 use trunk_git::branch_name::BranchName;
 use trunk_git::commit_id::CommitId;
 use trunk_git::diff::DiffRequestOptions;
+use trunk_git::graph_input::RefVisibility;
 use trunk_git::remote_name::RemoteName;
 use trunk_git::tag_name::TagName;
 use trunk_git::worktree::WorktreeRemoval;
+use trunk_review::anchor::Anchor;
+use trunk_review::delivery::Delivery;
+use trunk_review::thread_state::ThreadState;
 use ts_rs::TS;
 
 const HEADER: &str = "\
@@ -37,13 +41,16 @@ const FILLED_IN: [&str; 4] = ["Activity", "AppHandle", "State", "WebviewWindow"]
 
 /// Every type a command a window can send takes from it.
 const ARGUMENTS: &[(&str, Add)] = by_signature![
+    Anchor,
     BranchName,
     CommitId,
+    Delivery,
     Detection,
     DiffRequestOptions,
     GitPath,
     IgnoreLists,
     LineSpan,
+    Option<Anchor>,
     Option<CommitId>,
     Option<DiffRequestOptions>,
     Option<MergeBaseSelection>,
@@ -52,17 +59,18 @@ const ARGUMENTS: &[(&str, Add)] = by_signature![
     Option<PullStrategy>,
     Option<String>,
     Option<WorktreeRemoval>,
-    Option<trunk_review::anchor::Anchor>,
     Option<u64>,
     Option<usize>,
     RebasePreviewTarget,
     RebaseSource,
+    RefVisibility,
     RemoteName,
     ResetMode,
     RevSpec,
     ShownHunk,
     String,
     TagName,
+    ThreadState,
     UpdatePermit,
     Vec<ConfirmedFile>,
     Vec<GitPath>,
@@ -71,10 +79,6 @@ const ARGUMENTS: &[(&str, Add)] = by_signature![
     Vec<u32>,
     bool,
     f64,
-    trunk_git::graph_input::RefVisibility,
-    trunk_review::anchor::Anchor,
-    trunk_review::delivery::Delivery,
-    trunk_review::thread_state::ThreadState,
     u32,
     u64,
     usize,
