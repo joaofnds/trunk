@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "./fakes/scheduler.js";
 import { HostClient } from "./harness/host-client.js";
 import { describeTimeout, driveWaitsWith, waitFor } from "./harness/wait.js";
+import { describeWindow } from "./harness/window-text.js";
 
 const NEVER = () => null;
 
@@ -50,6 +51,27 @@ describe("a wait that times out", () => {
 		const expired = waitFor("the graph", NEVER, 0);
 
 		await expect(expired).rejects.toThrow("the graph");
+	});
+});
+
+describe("what a wait that times out says of the window", () => {
+	afterEach(() => {
+		document.body.replaceChildren();
+	});
+
+	it("quotes each notice on show", () => {
+		document.body.innerHTML =
+			'<div role="status">Not connected to delta.</div><p role="alert">Could not load\n  commit details</p>';
+
+		expect(describeWindow()).toBe(
+			"the window says:\n  Not connected to delta.\n  Could not load commit details",
+		);
+	});
+
+	it("says so when no notice is on show", () => {
+		document.body.innerHTML = '<div role="status"></div>';
+
+		expect(describeWindow()).toBe("the window says nothing of a failure");
 	});
 });
 

@@ -1,0 +1,14 @@
+const SAID = '[role="status"], [role="alert"]';
+
+/** What the window says of itself, its toasts, bands and notices, for a wait
+ *  that expired. A command the host answered with a failure leaves nothing
+ *  outstanding, so only the window tells what became of it. */
+export function describeWindow(): string {
+	const said = [...document.querySelectorAll<HTMLElement>(SAID)]
+		.map((element) => element.textContent?.replace(/\s+/g, " ").trim() ?? "")
+		.filter((text) => text !== "");
+
+	return said.length
+		? `the window says:\n${said.map((text) => `  ${text}`).join("\n")}`
+		: "the window says nothing of a failure";
+}

@@ -20,6 +20,7 @@ import { HostClient, type RepoSpec } from "./host-client.js";
 import { TauriInternals } from "./internals.js";
 import type { ReachedAs } from "./tailnet.js";
 import { describeTimeout, driveWaitsWith } from "./wait.js";
+import { describeWindow } from "./window-text.js";
 
 export type { RepoSpec, SpecStep } from "./host-client.js";
 
@@ -80,7 +81,7 @@ export async function setup(options: SetupOptions = {}): Promise<AppDriver> {
 			value: options.fetchIntervalMs ?? 0,
 		});
 		// A wait can distinguish a pending host command from a reply the UI ignored.
-		describeTimeout(() => host.describeOutstanding());
+		describeTimeout(() => `${host.describeOutstanding()}\n${describeWindow()}`);
 		const repoPath = options.repo ? await host.seedRepo(options.repo) : "";
 		if (repoPath) await offerInRecents(host, repoPath);
 
