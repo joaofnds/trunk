@@ -3157,6 +3157,38 @@ fn watch_can_be_driven_to_completion_through_its_sink_with_no_process() {
 }
 
 #[test]
+fn watch_ends_at_the_first_change_nobody_is_left_to_read() {
+    let ctx = TestContext::builder()
+        .with_file("a.txt", "one")
+        .with_commit("c1")
+        .build();
+    let canonical = ctx.repo_path().canonicalize().unwrap();
+    let (_, published) = seed_reviews(&ctx);
+    let thread_id = published_thread_id(&ctx, &published);
+    let store = reviewdb::open(ctx.data_dir()).unwrap();
+    let (reader, mut writer) = std::io::pipe().unwrap();
+    let (ended, outcome) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let watched = watch::watch(&store, &canonical, Format::Text, &mut writer);
+        ended.send(watched.map_err(|error| error.code)).unwrap();
+    });
+    let mut reader = std::io::BufReader::new(reader);
+    std::io::BufRead::read_line(&mut reader, &mut String::new()).unwrap();
+    drop(reader);
+
+    trunk_review_in(
+        ctx.repo_path(),
+        &["reply", &thread_id, "is anyone there"],
+        ctx.data_dir(),
+    );
+
+    assert_eq!(
+        outcome.recv_timeout(Duration::from_secs(10)),
+        Ok(Err(trunk_git::error::Code::Io)),
+    );
+}
+
+#[test]
 fn the_review_subcommand_exits_without_a_window() {
     let scratch = tempfile::TempDir::new().unwrap();
 

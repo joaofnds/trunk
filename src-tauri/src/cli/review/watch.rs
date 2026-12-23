@@ -9,6 +9,10 @@ mod compare;
 mod snapshot;
 
 use super::output::Format;
+#[cfg(unix)]
+use super::output::print;
+#[cfg(unix)]
+use change::WatchChange;
 use std::io::Write;
 use std::path::Path;
 use trunk_git::error::{Code, TrunkError};
@@ -22,8 +26,8 @@ use trunk_review::reviewdb::Store;
 ///
 /// # Errors
 ///
-/// Returns `store_newer` when a newer Trunk has migrated the store, and
-/// whatever reading a snapshot off the store returns.
+/// Returns `store_newer` when a newer Trunk has migrated the store, `io` once
+/// nobody reads what it writes, and whatever reading the store returns.
 #[cfg(unix)]
 pub fn watch(
     store: &Store,
@@ -40,8 +44,7 @@ pub fn watch(
 
     // The readiness line: a harness (and the tests) must know the doorbell
     // is bound before mutating, or the change precedes the watch.
-    writeln!(out, "# watching {}", canonical.display()).ok();
-    out.flush().ok();
+    print(out, &format!("# watching {}\n", canonical.display()))?;
 
     while let Some(event) = events.recv() {
         if event == StoreEvent::Refused {
@@ -52,7 +55,7 @@ pub fn watch(
         }
 
         let current = snapshot::read(store, canonical)?;
-        report(&compare::compare(&seen, &current), format, out)?;
+        print(out, &report(&compare::compare(&seen, &current), format)?)?;
         seen = current;
     }
 
@@ -60,28 +63,16 @@ pub fn watch(
 }
 
 #[cfg(unix)]
-fn report(
-    changes: &[change::WatchChange],
-    format: Format,
-    out: &mut dyn Write,
-) -> Result<(), TrunkError> {
+fn report(changes: &[WatchChange], format: Format) -> Result<String, TrunkError> {
     match format {
-        Format::Json => {
-            for change in changes {
-                write!(out, "{}", super::json::line(change)?).ok();
-            }
-        }
+        Format::Json => changes.iter().map(super::json::line).collect(),
         Format::Text => {
-            let mut reviews: Vec<&str> = changes.iter().map(change::WatchChange::review).collect();
+            let mut reviews: Vec<&str> = changes.iter().map(WatchChange::review).collect();
             reviews.dedup();
-            for id in reviews {
-                writeln!(out, "{id}").ok();
-            }
+
+            Ok(reviews.into_iter().flat_map(|id| [id, "\n"]).collect())
         }
     }
-    out.flush().ok();
-
-    Ok(())
 }
 
 /// # Errors

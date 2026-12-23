@@ -19,5 +19,6 @@ impl Format {
 
 pub(super) fn print(out: &mut dyn Write, text: &str) -> Result<(), TrunkError> {
     out.write_all(text.as_bytes())
+        .and_then(|()| out.flush())
         .map_err(|e| TrunkError::new(Code::Io, e.to_string()))
 }
