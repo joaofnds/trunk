@@ -1,6 +1,8 @@
 //! Repositories tests build, each in a directory removed when it drops. The crates that
 //! depend on this one share them through the `test-util` feature.
 
+mod builder;
+
 use std::fs;
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt as _;
@@ -9,6 +11,8 @@ use std::path::Path;
 use git2::build::CheckoutBuilder;
 use git2::{IndexEntry, IndexEntryExtendedFlag, Oid, Repository, Signature, Time};
 use tempfile::TempDir;
+
+pub use builder::RepositoryBuilder;
 
 use crate::status::{Change, ChangedFile};
 
@@ -81,6 +85,16 @@ pub fn by(name: &str, seconds: i64) -> Signature<'static> {
         &Time::new(seconds, 0),
     )
     .unwrap()
+}
+
+/// Set a file's executable bits, which `add_path` then records as mode 100755.
+///
+/// # Panics
+///
+/// When the file is missing or its permissions will not change.
+#[cfg(unix)]
+pub fn make_executable(path: &Path) {
+    fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
 }
 
 /// The commit HEAD points at.

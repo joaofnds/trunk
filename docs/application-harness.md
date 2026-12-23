@@ -380,7 +380,7 @@ await app.repo.open();
 expect(app.repo.commitRows()).toEqual(["First"]);
 ```
 
-The spec's steps map onto `TestContextBuilder` in `src-tauri/tests/common/builder.rs`; add a
+The spec's steps map onto `RepositoryBuilder` in `src-tauri/git/src/test_repo/builder.rs`; add a
 variant on both sides to reach a shape it cannot build yet. Commits are day-spaced unless a
 step pins `at`, because the graph sorts `TOPOLOGICAL | TIME` and same-second commits sort
 arbitrarily.

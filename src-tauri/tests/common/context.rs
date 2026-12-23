@@ -1,5 +1,6 @@
 use std::path::Path;
 use trunk_git::branch::Deletions;
+use trunk_git::test_repo::RepositoryBuilder;
 use trunk_lib::state::{GraphCache, OpenRepos};
 
 pub struct TestContext {
@@ -15,14 +16,13 @@ pub struct TestContext {
 
 impl TestContext {
     /// Entry point for building test fixtures
-    pub const fn builder() -> crate::common::builder::TestContextBuilder {
-        crate::common::builder::TestContextBuilder::new()
+    pub const fn builder() -> RepositoryBuilder<Self> {
+        RepositoryBuilder::new()
     }
 
     /// Create a minimal context with an empty git repo (no commits)
     pub fn new_empty() -> Self {
         let dir = tempfile::tempdir().expect("failed to create tempdir");
-        let data_dir = tempfile::tempdir().expect("failed to create data_dir tempdir");
         let repo = git2::Repository::init(dir.path()).expect("failed to init repo");
 
         let mut cfg = repo.config().expect("failed to get config");
@@ -31,18 +31,7 @@ impl TestContext {
         drop(cfg);
         drop(repo);
 
-        let path = dir.path().display().to_string();
-        let state_map = OpenRepos::from_iter([(path.clone(), dir.path().to_path_buf())]);
-
-        Self {
-            dir,
-            data_dir,
-            worktrees_dir: tempfile::tempdir().expect("failed to create worktrees tempdir"),
-            path,
-            state_map,
-            cache_map: GraphCache::default(),
-            deletions: Deletions::default(),
-        }
+        Self::from(dir)
     }
 
     /// The key the repository is open under.
@@ -77,13 +66,16 @@ impl TestContext {
     pub const fn cache_map(&mut self) -> &mut GraphCache {
         &mut self.cache_map
     }
+}
 
-    /// Internal constructor used by the builder
-    pub(crate) fn from_parts(dir: tempfile::TempDir, path: String, state_map: OpenRepos) -> Self {
-        let data_dir = tempfile::tempdir().expect("failed to create data_dir tempdir");
+impl From<tempfile::TempDir> for TestContext {
+    fn from(dir: tempfile::TempDir) -> Self {
+        let path = dir.path().display().to_string();
+        let state_map = OpenRepos::from_iter([(path.clone(), dir.path().to_path_buf())]);
+
         Self {
             dir,
-            data_dir,
+            data_dir: tempfile::tempdir().expect("failed to create data_dir tempdir"),
             worktrees_dir: tempfile::tempdir().expect("failed to create worktrees tempdir"),
             path,
             state_map,

@@ -33,7 +33,7 @@ import { isWipRow, withWipRow } from "../src/lib/graph/wip-row.js";
 import type { OverlayNode } from "../src/lib/types.js";
 import { TOKENS } from "./graph-connector-render.js";
 
-const EXPORTS_DIR = "src-tauri/tests/goldens/exports";
+const EXPORTS_DIR = "src-tauri/git/graph-corpus/goldens/exports";
 const SUMMARY_X = 24;
 const PADDING = 16;
 

@@ -1,9 +1,9 @@
 use git2::{Oid, Repository};
 use serde_json::Value;
 use std::path::PathBuf;
+use trunk_git::test_repo::{by, commit_files_as, head_commit};
 
 use crate::common::context::TestContext;
-use crate::common::graph_shapes::{Branch, MAIN};
 
 pub struct RemoteFixture {
     pub source: TestContext,
@@ -103,21 +103,18 @@ impl RemoteFixture {
 
     pub fn advance_main(&self) -> Oid {
         let repo = self.source.repo();
-        let main = Branch {
-            repo: &repo,
-            refname: MAIN,
-        };
-        let oid = main.commit(
-            1_700_172_800,
+        commit_files_as(
+            &repo,
+            &[("new.txt", Some("new"))],
+            &by("T", 1_700_172_800),
             "Remote update",
-            ("new.txt", "new"),
-            &[self.existing],
         );
         repo.remote_anonymous(self.address())
             .unwrap()
             .push(&["refs/heads/main:refs/heads/main"], None)
             .unwrap();
-        oid
+
+        head_commit(&repo)
     }
 }
 

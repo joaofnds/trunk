@@ -5,20 +5,20 @@
 #   scripts/graph-capture.sh
 #
 # Builds the three graph corpora from the trunk-fixtures crate into a throwaway
-# directory and writes one `src-tauri/tests/inputs/<corpus>-<name>.json` per repository.
+# directory and writes one `src-tauri/git/graph-corpus/inputs/<corpus>-<name>.json` per repository.
 # The golden suite reads those files, so no graph suite builds a git repository any
 # more — which is what makes a hand-applied mutation cycle cheap enough to sweep
 # (`just graph-sweep`).
 #
-# Then rebuilds the named-rule shapes — the repositories `test_graph.rs`'s placement tests
-# used to build inline — and writes `src-tauri/tests/rule-inputs/<shape>.json`. Those inputs
-# are deliberately outside the golden corpus: they feed hand-asserted rule tests, not
-# goldens, and `test_graph_goldens.rs` demands a golden and an export for everything in
-# `tests/inputs/`.
+# Then rebuilds the named-rule shapes, the repositories the graph tests in
+# `src-tauri/git/src/graph/tests/` would otherwise build inline, and writes
+# `src-tauri/git/graph-corpus/rule-inputs/<shape>.json`. Those inputs are deliberately outside
+# the golden corpus: they feed hand-asserted rule tests, not goldens, and the golden corpus
+# tests demand a golden and an export for everything in `graph-corpus/inputs/`.
 #
 # Rerun this after editing a graph case in `src-tauri/fixtures/src/cases/` (`graph_lanes.rs`,
 # `graph_merges.rs`, `stash_lanes.rs`), or any shape in
-# `src-tauri/tests/common/graph_shapes.rs` or `src-tauri/tests/test_graph_capture.rs`.
+# `src-tauri/git/src/graph/tests/shapes/` or in `fidelity.rs` beside it.
 # Nothing else notices such an edit: the inputs are committed, and the goldens are computed
 # from the inputs. `just graph-fidelity` is the check that a rule input still equals a fresh
 # capture of its repository.
@@ -29,7 +29,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-OUT="$ROOT/src-tauri/tests/inputs"
+OUT="$ROOT/src-tauri/git/graph-corpus/inputs"
 MANIFEST="$ROOT/src-tauri/Cargo.toml"
 TARGET="${CARGO_TARGET_DIR:-$ROOT/src-tauri/target}"
 
@@ -55,7 +55,8 @@ trap 'rm -rf "$CORPUS" "$EMPTY_HOME"' EXIT
 "${SCRUB[@]}" cargo run --quiet --manifest-path "$MANIFEST" -p trunk-fixtures -- \
 	build 04-graph-lanes 05-graph-merges 06-stash-lanes --out "$CORPUS" >/dev/null
 
-"${SCRUB[@]}" cargo build --quiet --workspace --manifest-path "$MANIFEST" --example graph_capture
+"${SCRUB[@]}" cargo build --quiet --package trunk-git --manifest-path "$MANIFEST" \
+	--target-dir "$TARGET/graph-build" --example graph_capture
 
 mkdir -p "$OUT"
 written=0
@@ -69,7 +70,7 @@ for entry in "${CORPORA[@]}"; do
 		[ -d "$repo/.git" ] || [ -f "$repo/HEAD" ] || continue
 
 		name="$(basename "$repo")"
-		"${ISOLATED[@]}" HOME="$EMPTY_HOME" "$TARGET/debug/examples/graph_capture" "$repo" >"$OUT/$prefix-$name.json"
+		"${ISOLATED[@]}" HOME="$EMPTY_HOME" "$TARGET/graph-build/debug/examples/graph_capture" "$repo" >"$OUT/$prefix-$name.json"
 		written=$((written + 1))
 	done
 done
@@ -83,10 +84,7 @@ fi
 
 printf 'captured %d fixture inputs into %s\n' "$written" "${OUT#"$ROOT"/}"
 
-# The named-rule shapes are built by `TestContext::builder` and raw git2, not by a fixture
-# case, so a test binary writes them: `tests/common` is not part of the library an example
-# links against.
-TRUNK_CAPTURE_GRAPH_INPUTS=1 cargo test --quiet \
-	--workspace --manifest-path "$MANIFEST" --test test_graph_capture -- --ignored >/dev/null
+# The named-rule shapes are test code, not a fixture case, so a test writes them.
+TRUNK_CAPTURE_GRAPH_INPUTS=1 "$ROOT/scripts/graph-tests.sh" --ignored fidelity >/dev/null
 
-printf 'captured the named-rule inputs into %s\n' "src-tauri/tests/rule-inputs"
+printf 'captured the named-rule inputs into %s\n' "src-tauri/git/graph-corpus/rule-inputs"

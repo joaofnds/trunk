@@ -18,7 +18,7 @@ import { type ReachedAs, Tailnet } from "./tailnet.js";
 /** Names what the path of each home in a run of the suite starts with. */
 export const HOME_PREFIX = "TRUNK_APP_HOME_PREFIX";
 
-/** One `TestContextBuilder` verb, as the host protocol carries it. */
+/** One `RepositoryBuilder` verb, as the host protocol carries it. */
 export type SpecStep =
 	| { step: "file"; path: string; content: string }
 	| { step: "binaryFile"; path: string; bytes: number[] }

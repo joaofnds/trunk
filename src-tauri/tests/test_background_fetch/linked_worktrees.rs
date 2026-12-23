@@ -1,9 +1,9 @@
 use git2::{Oid, Repository};
 use serde_json::{Value, json};
 use std::path::PathBuf;
+use trunk_git::test_repo::by;
 use trunk_lib::watcher::RepoChanged;
 
-use crate::common::graph_shapes::sig_at;
 use crate::fixtures::graph::{has_ref, has_stash, head_oid};
 use crate::fixtures::harness::Harness;
 use crate::fixtures::remotes::RemoteFixture;
@@ -158,7 +158,7 @@ mod when_one_worktree_fetches_an_update_to_a_shared_ref {
         std::fs::write(clone.clone.path().join("README.md"), "saved change").unwrap();
         clone
             .clone()
-            .stash_save(&sig_at(1_700_100_000), "Saved change", None)
+            .stash_save(&by("T", 1_700_100_000), "Saved change", None)
             .unwrap()
     }
 

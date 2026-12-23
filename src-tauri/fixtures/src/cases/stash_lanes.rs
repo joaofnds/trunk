@@ -477,7 +477,7 @@ scripts/qa-stash-probe.sh /tmp/qa-after
 ```
 
 which dumps each row's column, colour, flags and edges to one file per repo — the
-same shape the integration tests in `src-tauri/tests/test_graph.rs` assert on.
+same shape the tests in `src-tauri/git/src/graph/tests/` assert on.
 Capture a run before a change and one after, then `diff -r` the two directories to
 see exactly which fixtures moved.
 "#;

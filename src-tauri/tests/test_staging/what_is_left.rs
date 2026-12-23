@@ -1,6 +1,7 @@
 use trunk_git::diff::DiffRequestOptions;
+#[cfg(unix)]
+use trunk_git::test_repo::make_executable;
 
-use crate::common::builder::make_executable;
 use crate::common::context::TestContext;
 use crate::fixtures::diffs::changed_lines;
 use crate::fixtures::files::{joined, numbered_lines, two_rewrites};

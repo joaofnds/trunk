@@ -155,3 +155,6 @@ fn reachable_from(placement: &PlacementInput, roots: &[Oid]) -> OidSet {
 
     seen
 }
+
+#[cfg(test)]
+mod tests;

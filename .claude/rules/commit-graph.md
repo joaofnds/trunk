@@ -15,29 +15,20 @@ paths:
   - "src/lib/refs/ref-visibility.test.ts"
   - "src/lib/chrome-heights.ts"
   - "src/components/graph/**"
-  - "src-tauri/tests/test_graph.rs"
-  - "src-tauri/tests/test_graph_capture.rs"
-  - "src-tauri/tests/common/graph_shapes.rs"
-  - "src-tauri/tests/test_placement.rs"
-  - "src-tauri/tests/test_graph_input.rs"
-  - "src-tauri/tests/test_graph_goldens.rs"
-  - "src-tauri/tests/inputs"
-  - "src-tauri/tests/rule-inputs"
-  - "src-tauri/tests/goldens"
+  - "src-tauri/git/graph-corpus"
   - "src-tauri/fixtures"
   - "src/__tests__/goldens/graph-render"
   - "scripts/graph-accept.sh"
   - "scripts/graph-capture.sh"
-  - "src-tauri/tests/common/goldens.rs"
-  - "src-tauri/tests/common/builder.rs"
-  - "src-tauri/tests/common/rule_inputs.rs"
-  - "src-tauri/tests/common/exports.rs"
+  - "scripts/graph-tests.sh"
+  - "src-tauri/git/src/test_repo/builder.rs"
+  - "src-tauri/git/src/test_repo/builder/**"
   - "src/__tests__/helpers/graph-render.ts"
   - "src/__tests__/helpers/virtual-list-layout.ts"
   - "src/__tests__/helpers/virtual-list-layout.test.ts"
   - "src/__tests__/helpers/layout-stub.ts"
   - "src/__tests__/helpers/layout-stub.test.ts"
-  - "src-tauri/examples/graph_capture.rs"
+  - "src-tauri/git/examples/graph_capture.rs"
   - "scripts/graph-mutation-sweep.py"
   - "scripts/graph-fixture-render.ts"
   - "scripts/graph-connector-render.ts"
@@ -204,15 +195,15 @@ then mirror the same edit into the changelog.
   where it takes the lane in a fresh colour without `can_inline` ever running.
   `stash_inline_on_head_tip` catches the revwalk-order filter only — its shape has no tracked
   upstream, so it cannot reach the other arm. The tracked-upstream filter is pinned by
-  `a_stash_on_the_tracked_upstream_path_blocks_the_head_lane_extension` in `test_placement.rs`
+  `a_stash_on_the_tracked_upstream_path_blocks_the_head_lane_extension` in `placement/tests.rs`
   (corrected 2026-08-11: this bullet claimed one test caught both, and deleting the upstream
   filter left it green). A dirty worktree returns from `head_lane_extension` before either
   filter runs, so a test probing either needs a clean worktree: `worktree_dirty: false` in a
-  `test_placement.rs` literal, or a clean working tree in the shape behind a captured rule
+  `placement/tests.rs` literal, or a clean working tree in the shape behind a captured rule
   input (added 2026-08-28 with the suppression)
 - Any change on the dirty path must assert a **non-stash** branch's column *and* colour in
-  `src-tauri/tests/test_graph.rs` — flipping clean↔dirty re-lays-out and re-colours unrelated
-  branches. Two churn classes are accepted, each with its own pinned pair. Stash placement:
+  `src-tauri/git/src/graph/tests/dirtiness.rs` — flipping clean↔dirty re-lays-out and
+  re-colours unrelated branches. Two churn classes are accepted, each with its own pinned pair. Stash placement:
   `dirtiness_relayouts_unrelated_branches` and
   `dirtiness_recolors_branches_below_the_stash_parent`. The HEAD lane's upward extension,
   which a dirty worktree suppresses outright, so every continuation above `head_tip` moves
@@ -226,15 +217,16 @@ then mirror the same edit into the changelog.
   `docs/commit-graph-changelog.md` — never set `TRUNK_ACCEPT_GRAPH_GOLDENS` by hand, and
   never accept a change without the user's explicit direction. Regenerating destroys the only
   evidence these artifacts exist to produce. `just graph-capture` sits upstream of all three,
-  rewriting the captured inputs in `src-tauri/tests/inputs/` that the goldens are computed
-  from, and the named-rule inputs in `src-tauri/tests/rule-inputs/` that `test_graph.rs`
-  reads — it never writes a golden. A capture therefore turns the suite red with no code
-  change, and that redness is a suspected defect like any other: investigate the input diff
+  rewriting the captured inputs in `src-tauri/git/graph-corpus/inputs/` that the goldens are
+  computed from, and the named-rule inputs in `src-tauri/git/graph-corpus/rule-inputs/` that
+  the tests in `src-tauri/git/src/graph/tests/` read — it never writes a golden. A capture
+  therefore turns the suite red with no code change, and that redness is a suspected defect like any other: investigate the input diff
   before accepting. Whether capture should demand a reason of its own is open; decide it the
   next time a capture turns the suite red, and record the ruling here. The same discipline is
   restated in `scripts/graph-accept.sh`, both `ACCEPT_HINT` strings
-  (`src-tauri/tests/common/goldens.rs`, `src/__tests__/helpers/graph-render.ts`), `DRIFT_HINT`
-  in `src-tauri/tests/test_graph_capture.rs`, and
+  (`src-tauri/git/src/graph_input/tests/golden_corpus/goldens.rs`,
+  `src/__tests__/helpers/graph-render.ts`), `DRIFT_HINT` in
+  `src-tauri/git/src/graph/tests/fidelity.rs`, and
   `docs/architecture/commit-graph.md` §"Golden corpus"; `scripts/graph-capture.sh`'s header
   states the upstream half only. A red visual baseline in `tests/visual/baselines/` is a
   suspected defect too. Accept one only at the user's explicit direction, and only with
@@ -251,29 +243,30 @@ then mirror the same edit into the changelog.
   nearest policy was `docs/architecture/commit-graph.md`, which the "code wins" bullet above
   subordinates to the pipeline source. Visual baselines added 2026-09-26 at the user's
   direction, TRUNK-100)
-- Every test in `test_graph.rs` outside the repository-built sets (a) and (b) in the
+- Every test under `src-tauri/git/src/graph/tests/` outside `walk.rs`, `recapture.rs`,
+  `fidelity.rs` and the repository-built sets (a) and (b) in the
   "Two kinds of test" bullet below reads a committed capture; it never rebuilds the repository
   inside the test. Its data comes
-  from `graph::capture` run over a shape in `tests/common/graph_shapes.rs`, or one of the two
-  local shapes in `test_graph_capture.rs`, and committed to `tests/rule-inputs/` — a repository
-  rebuilt
+  from `graph::capture` run over a shape in `graph/tests/shapes/`, or one of the two
+  local shapes in `graph/tests/fidelity.rs`, and committed to `graph-corpus/rule-inputs/` — a
+  repository rebuilt
   in the test body is the executing agent's reconstruction of one, and a wrong reconstruction
-  pins the wrong graph while staying green. **This does not reach `test_placement.rs` or
-  `test_graph_input.rs`**: both drive `assign_lanes` / `layout` from hand-written
+  pins the wrong graph while staying green. **This does not reach `placement/tests.rs` or
+  the `tests.rs` of `graph_input/`'s `captured`, `hydration`, `snapshot` and `visibility`**: both drive `assign_lanes` / `layout` from hand-written
   `PlacementInput` literals by design, where the literal is the unit's input rather than a
   stand-in for a repository, and is the only way to state an input `capture()` cannot produce
   — the missing-parent and cycle contracts among them
 - `just graph-fidelity` is the only thing standing behind "a rule input is what the repository
   produces", and **nothing runs it for you**: the check is `#[ignore]`d and sits in neither
-  `just check` nor CI. Run it in the same change as any edit to a shape in `graph_shapes.rs`,
-  to any shape builder in `test_graph_capture.rs` — `shapes()` and the two local ones — to
-  `TestContext::builder` in `tests/common/builder.rs`, whose pinned clock builds eight of the
-  captured inputs, to `capture` in `graph.rs`, or to the dirtiness definition in `status.rs` — a
+  `just check` nor CI. Run it in the same change as any edit to `graph/tests/shapes.rs` or
+  a shape under `graph/tests/shapes/`, to any shape builder in `graph/tests/fidelity.rs` — `SHAPES` and the two local ones — to
+  `RepositoryBuilder` in `src-tauri/git/src/test_repo/builder.rs` or the files under `builder/`,
+  whose pinned clock builds eight of the captured inputs, to `capture` in `graph.rs`, or to the dirtiness definition in `status.rs` — a
   rule input freezes `worktree_dirty` as a bool
   (`graph_input/captured.rs`, `CapturedGraph`), so a narrowed predicate leaves the
   stash-dirtiness tests green on data the repository no longer produces — and after any `just graph-capture`. A drift
   it reports is a suspected defect, never a stale artifact
-- Two kinds of test in `test_graph.rs` stay repository-built. **(a) Binding** — a test whose
+- Two kinds of test in `graph/tests.rs` and under `graph/tests/` stay repository-built. **(a) Binding** — a test whose
   subject is git2 itself: the five `graph_and_dirty_counts_agree_when_*` — they read the live
   `status::worktree_dirty`, which a capture freezes, and are what still catches a narrowed
   `DIRTY_BITS` (measured 2026-08-11: dropping `STAGED_BITS` failed
@@ -281,26 +274,26 @@ then mirror the same edit into the changelog.
   `stash_branches_right_when_only_staged` before the dirtiness migration, and only the first
   after it — still caught, with the redundancy gone);
   `snapshot_on_bare_repo_does_not_error`, the two `unreadable_stash_*`, and
-  `tagged_stash_is_not_duplicated`; plus, measured 2026-12-23, the only two tests in the four
-  suites `just rust` runs (`test_graph.rs`, `test_placement.rs`, `test_graph_input.rs`,
-  `test_graph_goldens.rs`) that fail when `TimeHeap::below` in `graph/walk_order.rs` orders the
-  walk oldest first — `two_backdated_stashes_on_one_parent` and
+  `tagged_stash_is_not_duplicated`; plus, measured 2026-12-23, the only two tests
+  outside `walk.rs`, of those `scripts/graph-tests.sh` runs, that fail when `TimeHeap::below` in
+  `graph/walk_order.rs` orders the walk oldest first — `two_backdated_stashes_on_one_parent` and
   `dirtiness_relayouts_unrelated_branches`. A
   capture freezes walk order, so migrating either deletes that coverage rather than moving it;
   re-measure that pair before migrating anything under it, and record the date here and in
-  `topic_layout_clean_then_dirty`'s doc comment in `test_graph.rs`, which states the same
-  count. The sweep's row 47 makes that change, and these two tests are all that kills it. **(b) Not yet migrated, and free to migrate** —
-  `detached_head_marks_first_parent_chain`, and every test under the "HEAD lane follows linear
-  continuations" heading that still builds its repository in the body rather than reading a
+  `topic_layout_clean_then_dirty`'s doc comment in `graph/tests/dirtiness.rs`, which states the same
+  count. The sweep's row 47 makes that change, and outside `walk.rs` these two tests are all
+  that kills it. **(b) Not yet migrated, and free to migrate** —
+  `detached_head_marks_first_parent_chain`, and every other test in `graph/tests/head_lane.rs`
+  that still builds its repository in the body rather than reading a
   capture through `rule_inputs`. The set only shrinks: a new test rebuilds a repository under
   (a) or not at all
-- Pin every commit timestamp in a graph shape, spaced, never same-second. `TestContext::builder`
+- Pin every commit timestamp in a graph shape, spaced, never same-second. `RepositoryBuilder`
   pins its own clock (`FIXTURE_BASE_SECS`, day-spaced); a raw-git2 shape must call
-  `graph_shapes::sig_at` with spaced values rather than declare a local signature helper.
+  `shapes::sig_at` with spaced values rather than declare a local signature helper.
   `git2::Signature::now` is disqualified outright: two builds give different OIDs, so the shape
   cannot be captured at all, and same-second commits sort arbitrarily under
-  `TOPOLOGICAL | TIME`. `graph_shapes.rs`'s module doc and the "HEAD lane follows linear
-  continuations" comment in `test_graph.rs` are this rule's mirrors
+  `TOPOLOGICAL | TIME`. The module docs of `graph/tests/shapes.rs` and
+  `graph/tests/head_lane.rs` are this rule's mirrors
 - Changing a file `SOURCES` lists in `scripts/graph-mutation-sweep.py` re-opens the mutation
   sweep. The script carries one exact-string anchor per measured mutation into those files, and
   `just graph-sweep-check` fails inside `just check` the moment one stops matching exactly once. That failure is the alarm working, not a broken script: a measured site
@@ -322,13 +315,13 @@ then mirror the same edit into the changelog.
   which `justfile`'s `graph-sweep` comment restates. (Added 2026-08-12: milestone 4's
   behaviour-preserving extraction moved every measured site while every golden stayed green,
   which is the failure this anchor set exists to catch)
-- Tests: `just rust` (Rust — builds every graph suite: `src-tauri/tests/test_graph.rs` owns
-  the named-rule assertions — over `tests/rule-inputs/`, plus the repository-built set the
-  "Two kinds of test" bullet enumerates — and pins the accepted dirtiness churn, `test_placement.rs`
-  the pure lane algorithm, `test_graph_input.rs` page hydration, `test_graph_goldens.rs` the
-  committed fixture corpus; plain `cargo test --lib` runs none of them, and `just` runs them
-  the way CI does), `just front` (TypeScript), and `just visual`, the only suite that sees
-  paint, which neither tier above runs (`docs/visual-regression.md`)
+- Tests: `just rust` (Rust — runs every graph suite, the way CI does: `graph/tests/` owns
+  the named-rule assertions — over `graph-corpus/rule-inputs/`, plus the repository-built set the
+  "Two kinds of test" bullet enumerates — and pins the accepted dirtiness churn, `placement/tests.rs`
+  the pure lane algorithm, the `tests.rs` beside each `graph_input/` module page hydration, and
+  `graph_input/tests/golden_corpus.rs` the committed fixture corpus), `just front` (TypeScript),
+  and `just visual`, the only suite that sees paint, which neither tier above runs
+  (`docs/visual-regression.md`)
 
 ## Reference
 

@@ -23,7 +23,10 @@ export interface LayoutExport {
 	layout: Omit<GraphResponse, "revision" | "checked">;
 }
 
-const EXPORTS_DIR = join(process.cwd(), "src-tauri/tests/goldens/exports");
+const EXPORTS_DIR = join(
+	process.cwd(),
+	"src-tauri/git/graph-corpus/goldens/exports",
+);
 
 export function exportNames(): string[] {
 	return readdirSync(EXPORTS_DIR)

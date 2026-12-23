@@ -1,7 +1,8 @@
 #[cfg(target_os = "macos")]
 use trunk_git::error::Code;
+#[cfg(unix)]
+use trunk_git::test_repo::make_executable;
 
-use crate::common::builder::make_executable;
 #[cfg(target_os = "macos")]
 use crate::fixtures::editor::{open_draft, save_again};
 use crate::fixtures::files::committed;

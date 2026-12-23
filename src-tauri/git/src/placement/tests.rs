@@ -1,10 +1,8 @@
-mod common;
-
 use git2::Oid;
-use trunk_git::oid_map::OidSet;
-use trunk_git::placement::{Layout, assign_lanes};
 
-use common::walk::{Walk, commit_ids};
+use super::*;
+use crate::graph_input::hand_walk::{Walk, commit_ids};
+use crate::oid_map::OidSet;
 
 /// The column and the colour a commit is drawn in.
 fn lane_of(layout: &Layout, commit: Oid) -> (usize, usize) {

@@ -1,12 +1,15 @@
-mod common;
+//! Every fixture repository's captured input, laid out and compared with what is committed.
+
+mod exports;
+mod goldens;
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use common::{exports, goldens};
-use trunk_git::graph_input::{self, FixtureInput};
-use trunk_git::layout_dump;
-use trunk_git::types::GraphResult;
+use super::super::{FixtureInput, apply_visibility, layout};
+use crate::graph_input::hand_walk::hiding;
+use crate::layout_dump;
+use crate::types::GraphResult;
 
 /// Fixtures that pin a paginated slice as well as the full walk, and the skip and
 /// limit that cuts a fork and a merge mid-shape. `layout` lays out the whole
@@ -20,14 +23,8 @@ const PAGED: [(&str, usize, usize); 1] = [("merge-12-pagination-boundary", 1, 4)
 /// laid out as before. Each entry is (fixture, full ref name to hide).
 const HIDDEN: [(&str, &str); 1] = [("lane-05-diverged", "refs/remotes/origin/main")];
 
-fn hiding(ref_name: &str) -> graph_input::RefVisibility {
-    let mut visibility = graph_input::RefVisibility::default();
-    visibility.hidden_refs.insert(ref_name.to_owned());
-    visibility
-}
-
 fn inputs_dir() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/inputs")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("graph-corpus/inputs")
 }
 
 /// Every committed fixture input, as (name, input), sorted by name. Written by
@@ -65,7 +62,7 @@ fn fixture(name: &str) -> FixtureInput {
 }
 
 fn walk(input: &FixtureInput, offset: usize, limit: usize) -> GraphResult {
-    graph_input::layout(&input.capture.to_source(), offset, limit)
+    layout(&input.capture.to_source(), offset, limit)
 }
 
 fn layout_of(name: &str) -> String {
@@ -85,41 +82,36 @@ fn committed_names(dir: &Path, suffix: &str) -> BTreeSet<String> {
         .collect()
 }
 
-/// Lay every fixture out and compare one rendering of the result against what is
-/// committed, or overwrite it when `just graph-accept` asked for that.
-fn corpus_drift(
-    artifact: fn(&str) -> PathBuf,
-    render: impl Fn(&GraphResult, usize) -> String,
-) -> Vec<String> {
-    let mut drifted = Vec::new();
+/// The artifacts whose committed contents are not what the corpus renders now.
+#[derive(Default)]
+struct Drift(Vec<String>);
 
-    for (name, input) in fixtures() {
-        let result = walk(&input, 0, usize::MAX);
-        let rendered = render(&result, input.wip_count);
-        let committed = artifact(&name);
-
+impl Drift {
+    /// Compares `rendered` with what is committed at `artifact`, or overwrites it when
+    /// `just graph-accept` asked for that.
+    fn check(&mut self, name: &str, artifact: &Path, rendered: &str) {
         if goldens::update_requested() {
-            goldens::write(&committed, &rendered);
-            continue;
+            goldens::write(artifact, rendered);
+            return;
         }
-        match std::fs::read_to_string(&committed) {
-            Ok(found) if found == rendered => {}
-            Ok(_) => drifted.push(format!("{name}: changed")),
-            Err(_) => drifted.push(format!("{name}: nothing committed")),
+
+        match std::fs::read_to_string(artifact) {
+            Ok(committed) if committed == rendered => {}
+            Ok(_) => self.0.push(format!("{name}: changed")),
+            Err(_) => self.0.push(format!("{name}: nothing committed")),
         }
     }
 
-    drifted
-}
-
-fn assert_no_drift(artifact: &str, drifted: &[String]) {
-    assert!(
-        drifted.is_empty(),
-        "{} fixture(s) drifted from their committed {artifact}:\n  {}\n\n{}",
-        drifted.len(),
-        drifted.join("\n  "),
-        goldens::ACCEPT_HINT,
-    );
+    fn assert_none(self, artifact: &str) {
+        let Self(drifted) = self;
+        assert!(
+            drifted.is_empty(),
+            "{} fixture(s) drifted from their committed {artifact}:\n  {}\n\n{}",
+            drifted.len(),
+            drifted.join("\n  "),
+            goldens::ACCEPT_HINT,
+        );
+    }
 }
 
 #[test]
@@ -178,54 +170,58 @@ fn every_committed_input_has_a_golden_and_an_export() {
 
 #[test]
 fn every_fixture_matches_its_committed_layout() {
-    let drifted = corpus_drift(goldens::path, |result, _| layout_dump::render(result));
+    let mut drift = Drift::default();
 
-    assert_no_drift("layout", &drifted);
+    for (name, input) in fixtures() {
+        let result = walk(&input, 0, usize::MAX);
+
+        drift.check(&name, &goldens::path(&name), &layout_dump::render(&result));
+    }
+
+    drift.assert_none("layout");
 }
 
 #[test]
 fn every_fixture_matches_its_committed_export() {
-    let drifted = corpus_drift(exports::path, exports::render);
+    let mut drift = Drift::default();
 
-    assert_no_drift("export", &drifted);
+    for (name, input) in fixtures() {
+        let result = walk(&input, 0, usize::MAX);
+        let export = exports::render(&result, input.wip_count);
+
+        drift.check(&name, &exports::path(&name), &export);
+    }
+
+    drift.assert_none("export");
 }
 
 /// Acceptance #3: hiding a ref drops its pill and every commit only it reaches, and the
-/// remaining rows keep a valid layout — which is what the committed golden pins.
+/// remaining rows keep a valid layout, which is what the committed golden pins.
+///
+/// The layout text and the export move together: the export is what the render goldens mount,
+/// and `exportNames()` picks this variant up by its file name.
 #[test]
 fn every_hidden_ref_variant_matches_its_committed_layout() {
-    let mut drifted = Vec::new();
+    let mut drift = Drift::default();
 
     for (name, ref_name) in HIDDEN {
         let source = fixture(name).capture.to_source();
-        let filtered = graph_input::apply_visibility(&source, &hiding(ref_name));
-        let result = graph_input::layout(&filtered, 0, usize::MAX);
+        let result = layout(
+            &apply_visibility(&source, &hiding([ref_name])),
+            0,
+            usize::MAX,
+        );
+        let variant = format!("{name}.hidden");
 
-        // The layout text and the export move together: the export is what the render
-        // goldens mount, and `exportNames()` picks this variant up by its file name.
-        for (committed, rendered) in [
-            (
-                goldens::path(&format!("{name}.hidden")),
-                layout_dump::render(&result),
-            ),
-            (
-                exports::path(&format!("{name}.hidden")),
-                exports::render(&result, 0),
-            ),
-        ] {
-            if goldens::update_requested() {
-                goldens::write(&committed, &rendered);
-                continue;
-            }
-            match std::fs::read_to_string(&committed) {
-                Ok(found) if found == rendered => {}
-                Ok(_) => drifted.push(format!("{name}: changed")),
-                Err(_) => drifted.push(format!("{name}: nothing committed")),
-            }
-        }
+        drift.check(
+            name,
+            &goldens::path(&variant),
+            &layout_dump::render(&result),
+        );
+        drift.check(name, &exports::path(&variant), &exports::render(&result, 0));
     }
 
-    assert_no_drift("hidden-ref layout", &drifted);
+    drift.assert_none("hidden-ref layout");
 }
 
 /// The golden above only pins bytes. This states what those bytes have to mean, so a wrong
@@ -235,9 +231,9 @@ fn hiding_a_ref_drops_the_rows_only_it_reached() {
     let (name, ref_name) = HIDDEN[0];
     let source = fixture(name).capture.to_source();
 
-    let all = layout_dump::render(&graph_input::layout(&source, 0, usize::MAX));
-    let filtered = graph_input::apply_visibility(&source, &hiding(ref_name));
-    let hidden = layout_dump::render(&graph_input::layout(&filtered, 0, usize::MAX));
+    let all = layout_dump::render(&layout(&source, 0, usize::MAX));
+    let filtered = apply_visibility(&source, &hiding([ref_name]));
+    let hidden = layout_dump::render(&layout(&filtered, 0, usize::MAX));
 
     assert!(all.contains("upstream four"), "fixture changed:\n{all}");
     assert!(
@@ -265,22 +261,14 @@ fn a_paged_walk_renders_only_the_requested_rows() {
 
 #[test]
 fn every_paged_fixture_matches_its_committed_slice() {
-    let mut drifted = Vec::new();
+    let mut drift = Drift::default();
 
     for (name, skip, limit) in PAGED {
-        let rendered = layout_dump::render(&walk(&fixture(name), skip, limit));
+        let page = layout_dump::render(&walk(&fixture(name), skip, limit));
         let committed = goldens::path(&format!("{name}.rows-{skip}-{limit}"));
 
-        if goldens::update_requested() {
-            goldens::write(&committed, &rendered);
-            continue;
-        }
-        match std::fs::read_to_string(&committed) {
-            Ok(found) if found == rendered => {}
-            Ok(_) => drifted.push(format!("{name}: changed")),
-            Err(_) => drifted.push(format!("{name}: nothing committed")),
-        }
+        drift.check(name, &committed, &page);
     }
 
-    assert_no_drift("paginated layout", &drifted);
+    drift.assert_none("paginated layout");
 }

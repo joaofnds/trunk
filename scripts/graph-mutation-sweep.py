@@ -7,7 +7,7 @@ build, no test run — and is what `just check` runs: an anchor that stops match
 measured site was reworded, re-indented, deleted or moved, and the recorded verdict for it no
 longer describes the code.
 
-`--run` applies each mutation in turn, builds, runs the four graph suites, restores from a
+`--run` applies each mutation in turn, builds, runs the graph suites, restores from a
 pristine copy taken before the sweep, and prints the verdict table on stdout. Progress goes
 to stderr, so the stdout table can be diffed against the committed ledger.
 
@@ -224,16 +224,9 @@ MUTATIONS = [
      "            &commit_parents[..commit_parents.len().min(2)]"),
 ]
 
-# The four graph suites. Never `just check`: ~4s against
-# ~4 minutes, and no other suite asserts a placement.
-TEST_CMD = [
-    "cargo", "test", "--quiet", "--no-fail-fast", "--workspace",
-    "--manifest-path", str(ROOT / "src-tauri" / "Cargo.toml"),
-    "--test", "test_graph",
-    "--test", "test_graph_goldens",
-    "--test", "test_placement",
-    "--test", "test_graph_input",
-]
+# The graph suites alone. Never `just check`: seconds against minutes, and no other suite
+# asserts a placement.
+TEST_CMD = [str(ROOT / "scripts" / "graph-tests.sh")]
 
 
 def anchor_failures():
@@ -251,7 +244,7 @@ def mutated_sources_are_dirty():
 
     Scoped to those files, not the whole tree: verifying a new test means running
     `--only` with the test present and again with it absent, and both states dirty
-    `test_placement.rs`. The guard exists to stop a stale mutation compounding, and only
+    `placement/tests.rs`. The guard exists to stop a stale mutation compounding, and only
     these files can carry one.
     """
     paths = [str(p.relative_to(ROOT)) for p in SOURCES.values()]

@@ -123,3 +123,6 @@ fn ref_rank(label: &RefLabel) -> (u8, u8) {
 
     (u8::from(!label.is_head), by_type)
 }
+
+#[cfg(test)]
+mod tests;

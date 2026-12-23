@@ -282,7 +282,7 @@ same column — so without it the stash square sits on the WIP line. The cost is
 accepted churn: because the inline path consumes neither lane nor colour and stashes are
 placed before branch tips, toggling clean↔dirty can shift an unrelated branch's colour, and
 its column too when that branch sorts between the stash and the stash's parent. Both shapes
-are pinned in `src-tauri/tests/test_graph.rs` (`dirtiness_relayouts_unrelated_branches`,
+are pinned in `src-tauri/git/src/graph/tests/dirtiness.rs` (`dirtiness_relayouts_unrelated_branches`,
 `dirtiness_recolors_branches_below_the_stash_parent`).
 
 #### Phase 2: Pass-through and fork-in detection
@@ -627,15 +627,16 @@ bun run scripts/graph-connector-render.ts > connectors.svg
 
 ### Golden corpus
 
-`src-tauri/tests/test_graph_goldens.rs` lays out every fixture and compares the result
-against a committed golden under `src-tauri/tests/goldens/graph/`, plus a JSON export under
-`src-tauri/tests/goldens/exports/` that the TypeScript render suite consumes.
+`src-tauri/git/src/graph_input/tests/golden_corpus.rs` lays out every fixture and compares the
+result against a committed golden under `src-tauri/git/graph-corpus/goldens/graph/`, plus a
+JSON export under `src-tauri/git/graph-corpus/goldens/exports/` that the TypeScript render
+suite consumes.
 
 The suite builds no git repository. It reads one committed **captured input** per fixture
-from `src-tauri/tests/inputs/`, a `FixtureInput` holding everything `graph::snapshot` reads
+from `src-tauri/git/graph-corpus/inputs/`, a `FixtureInput` holding everything `graph::snapshot` reads
 from a repository plus the `wipCount` the app would pass, and drives `graph_input::layout`
 over it. That is what makes a mutation cycle cheap enough to run by hand: `just graph-sweep`
-applies one mutation, runs the four graph suites and restores, and no cycle pays for building
+applies one mutation, runs the graph suites and restores, and no cycle pays for building
 a git repository. `cargo mutants` is not used for this suite — see
 `docs/commit-graph-mutation-ledger.md` for the measurement and why it is a dated audit rather
 than a gate.
@@ -643,8 +644,8 @@ than a gate.
 **Editing a graph case in `src-tauri/fixtures/src/cases/` therefore changes nothing until
 someone runs `just graph-capture`**, which rebuilds the corpus into a throwaway directory
 and rewrites every input. The same recipe then rebuilds the named-rule shapes in
-`src-tauri/tests/common/graph_shapes.rs` and rewrites `src-tauri/tests/rule-inputs/`, which
-the hand-asserted tests in `test_graph.rs` read. `just graph-fidelity` is the check that those
+`src-tauri/git/src/graph/tests/shapes/` and rewrites `src-tauri/git/graph-corpus/rule-inputs/`,
+which the hand-asserted tests in `src-tauri/git/src/graph/tests/` read. `just graph-fidelity` is the check that those
 rule inputs still equal a fresh capture of their repository. Two consecutive runs must produce identical files; that reproducibility check
 replaced the one the suite used to make on every run. `graph-capture` is upstream of the
 goldens and is not `graph-accept` — a capture that moves a layout turns the suite red, and
@@ -691,14 +692,14 @@ orphan branch's root, then allocate against a target of column 2. In 13 column 3
 so the search falls back leftward to column 1. In 14 nothing holds column 3, so the search
 extends rightward instead. Only the pair distinguishes a rightward step from a leftward one.
 
-Key test cases to maintain (in `src-tauri/tests/test_graph.rs` unless a bullet names another file):
+Key test cases to maintain (in `src-tauri/git/src/graph/tests/` unless a bullet names another file):
 - `stash_inline_on_head_tip` — clean tree, stash on the HEAD tip: parent's column, parent's colour
 - `an_inline_stash_is_the_only_dashed_line_in_its_lane` — the same shape: dashed Straight, no ForkRight
 - `stash_inline_with_topic_branch` — inline still holds with another branch present
 - `stash_stays_inline_when_worktree_clean` / `stash_branches_right_when_worktree_dirty` — the paired control for the dirtiness clause
 - `stash_branches_right_when_only_untracked` / `..._only_staged` — pins `include_untracked(true)` and the `INDEX_*` bits
 - `multiple_stashes_on_same_parent` — the newest inlines, the older branches right
-- `stash_branches_right_when_head_chain_occupies_lane` — asserts the branch-right shape; it does not pin the off-chain disjunct (row 11 survived it — see the ledger's AC-7 findings). The disjunct is pinned by the ext-tip inline tests in `src-tauri/tests/test_placement.rs` (`a_stash_on_the_upstream_extension_tip_inlines_into_the_head_lane` and its tiebreak twin — the admitted parent satisfies only the off-chain arm) alongside `a_stash_below_the_head_tip_branches_out_of_the_head_lane`, which is what first flipped row 11 to `killed`
+- `stash_branches_right_when_head_chain_occupies_lane` — asserts the branch-right shape; it does not pin the off-chain disjunct (row 11 survived it — see the ledger's AC-7 findings). The disjunct is pinned by the ext-tip inline tests in `src-tauri/git/src/placement/tests.rs` (`a_stash_on_the_upstream_extension_tip_inlines_into_the_head_lane` and its tiebreak twin — the admitted parent satisfies only the off-chain arm) alongside `a_stash_below_the_head_tip_branches_out_of_the_head_lane`, which is what first flipped row 11 to `killed`
 - `a_stash_on_the_upstream_extension_tip_inlines_end_to_end` — the tracked-upstream arm's end-to-end witness: a stash parented on the extension tip inlines at column 0 through the real pipeline (`stash-on-upstream-extension-tip` rule input)
 - `dirtiness_relayouts_unrelated_branches` / `dirtiness_recolors_branches_below_the_stash_parent` — the accepted churn
 - `graph_and_dirty_counts_agree_when_*` — the graph and `get_dirty_counts` never disagree about dirtiness
@@ -733,12 +734,12 @@ Key test cases to maintain (in `src-tauri/tests/test_graph.rs` unless a bullet n
 | `src/components/graph/GraphOverlay.svelte` | Runs layers 2 and 3 over the rows and draws what is on screen, the hovered row's lane label included |
 | `src/components/graph/GraphLanes.svelte`, `src/components/graph/GraphDot.svelte` | The rails and the dot shapes |
 | `src/components/graph/RefPill.svelte` | A ref pill, its badge and its connector to the dot |
-| `src-tauri/tests/test_graph.rs` | Owns the named-rule layout assertions, read from `tests/rule-inputs/`; the set that still builds a repository is enumerated in `.claude/rules/commit-graph.md`, split into the tests bound to stay and the ones merely not yet migrated |
-| `src-tauri/tests/test_graph_capture.rs` | Captures every named-rule shape into `tests/rule-inputs/`, and holds the fidelity check `just graph-fidelity` runs |
-| `src-tauri/tests/common/graph_shapes.rs` | The one copy of each repository shape, shared by the capture binary and the repository tests that remain |
-| `src-tauri/tests/test_placement.rs` | Pins `assign_lanes()` from hand-written walks: the missing-parent contract and the descent rules |
-| `src-tauri/tests/test_graph_input.rs` | Pins `layout()`'s page slice, row hydration and the committed input format |
-| `src-tauri/tests/test_graph_goldens.rs` | Drives every captured input against its committed golden and export, including the hidden-ref variant |
+| `src-tauri/git/src/graph/tests/` | Owns the named-rule layout assertions, read from `graph-corpus/rule-inputs/`, one file per subject: `merges`, `colors`, `paging`, `head_lane`, `stash_lanes`, `stash_rows`, `unreadable_stashes` and `dirtiness`; the set that still builds a repository is enumerated in `.claude/rules/commit-graph.md`, split into the tests bound to stay and the ones merely not yet migrated |
+| `src-tauri/git/src/graph/tests/fidelity.rs` | Captures every named-rule shape into `graph-corpus/rule-inputs/`, and holds the fidelity check `just graph-fidelity` runs |
+| `src-tauri/git/src/graph/tests/shapes/` | The one copy of each repository shape, shared by the capture and the repository tests that remain |
+| `src-tauri/git/src/placement/tests.rs` | Pins `assign_lanes()` from hand-written walks: the missing-parent contract and the descent rules |
+| `src-tauri/git/src/graph_input/hydration/tests.rs`, `captured/tests.rs`, `visibility/tests.rs` and `snapshot/tests.rs` beside it | Pin `layout()`'s page slice and row hydration, the committed input format, what hiding a ref drops, and the shared history's cached layouts |
+| `src-tauri/git/src/graph_input/tests/golden_corpus.rs` | Drives every captured input against its committed golden and export, including the hidden-ref variant |
 | `src/components/graph/CommitGraph.render.test.ts` | Pins the rendered SVG against `src/__tests__/goldens/graph-render/`: node shapes, dashed flags, connector geometry |
 | `src/components/graph/CommitGraph.scrolled.test.ts` | Pins the overlay behind a viewport shorter than the fixture: the culled window, its row height, and that it moves on scroll. The render goldens all mount unscrolled and cannot see any of it |
 | `src/components/graph/CommitGraph.*.test.ts` | Pin the component behaviour no golden covers, one file per thing the user does: the rows and keys (`test`, `keys`), the menus and what they run (`menu`, `operations`, `checkout`, `refs`), the columns (`columns`, `column-fit`, `column-widths`), sideways pans (`graph-panning`, `message-panning`), the search (`search`, `search-rebuild`, `search-jump`) and two graphs in one document (`side-by-side`) |

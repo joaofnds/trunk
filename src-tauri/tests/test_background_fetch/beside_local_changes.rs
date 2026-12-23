@@ -1,8 +1,8 @@
 use serde_json::{Value, json};
 use std::path::Path;
+use trunk_git::test_repo::by;
 use trunk_lib::watcher::RepoChanged;
 
-use crate::common::graph_shapes::sig_at;
 use crate::fixtures::blocked_fetch::BlockedFetch;
 use crate::fixtures::graph::{has_stash, refs, row, rows};
 use crate::fixtures::remotes::RemoteFixture;
@@ -110,7 +110,7 @@ fn a_dropped_stash_is_reported() {
     edit_readme(&fixture);
     let stash = fixture
         .clone()
-        .stash_save(&sig_at(1_700_100_000), "Saved before fetch", None)
+        .stash_save(&by("T", 1_700_100_000), "Saved before fetch", None)
         .unwrap();
     let blocked = BlockedFetch::at_a_remote_while_watched(fixture);
     let before = blocked.harness.graph(blocked.fixture.clone.path());

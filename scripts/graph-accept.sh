@@ -34,7 +34,7 @@ fi
 
 # The layout the backend computes, and the render the frontend paints from it.
 # Both halves of the guarantee move together, so both are accepted under one reason.
-GOLDEN_DIRS=("src-tauri/tests/goldens" "src/__tests__/goldens/graph-render")
+GOLDEN_DIRS=("src-tauri/git/graph-corpus/goldens" "src/__tests__/goldens/graph-render")
 
 # Content, not `git status`: a brand-new golden is untracked, so counting status
 # lines reports a change on every run and records a reason for nothing.
@@ -49,9 +49,7 @@ fingerprint() {
 
 BEFORE="$(fingerprint)"
 
-TRUNK_ACCEPT_GRAPH_GOLDENS=1 \
-	cargo test --quiet --workspace --manifest-path "$ROOT/src-tauri/Cargo.toml" \
-	--test test_graph_goldens matches_its_committed
+TRUNK_ACCEPT_GRAPH_GOLDENS=1 "$ROOT/scripts/graph-tests.sh" matches_its_committed
 
 # After the exports, never before: the render goldens are taken from them.
 (

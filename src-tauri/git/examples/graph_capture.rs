@@ -4,23 +4,23 @@
 //!
 //! Driven by `scripts/graph-capture.sh`, which builds the three graph cases of the fixture
 //! corpus (`docs/fixtures.md`) into a throwaway directory, runs this over each repository and
-//! writes `src-tauri/tests/inputs/`. The golden suite reads those files instead of building
+//! writes `src-tauri/git/graph-corpus/inputs/`. The golden suite reads those files instead of building
 //! repositories, so this is the only place a built fixture still reaches the graph suites.
 
 use trunk_git::graph::capture;
 use trunk_git::graph_input::{CapturedGraph, FixtureInput};
 
 /// The count `RepoView.svelte` passes as `wipCount`. A bare repository has no worktree, so
-/// Counting them fails `EBAREREPO` rather than returning zero.
+/// counting them fails `EBAREREPO` rather than returning zero.
 fn wip_count(repo_path: &str) -> usize {
     let repo = git2::Repository::open(repo_path).expect("open repository");
     if repo.is_bare() {
         return 0;
     }
 
-    let counts = trunk_lib::commands::staging::DirtyCounts::read(&repo).expect("count dirty files");
+    let tree = trunk_git::status::working_tree(&repo).expect("read the changed files");
 
-    counts.staged + counts.unstaged + counts.conflicted
+    tree.staged.len() + tree.unstaged.len() + tree.conflicted.len()
 }
 
 fn main() {

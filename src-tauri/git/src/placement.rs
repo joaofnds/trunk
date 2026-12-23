@@ -296,3 +296,6 @@ fn parent_list(parents: &OidMap<Vec<Oid>>, oid: Oid) -> &[Oid] {
         .get(&oid)
         .unwrap_or_else(|| panic!("placement: no parent list for {oid}"))
 }
+
+#[cfg(test)]
+mod tests;

@@ -29,10 +29,10 @@ guards this.
 `placement/` modules (19 from Appendix A of the milestone-5 grill, plus rows 65 to 67), all 13 of
 `graph.rs` and `graph/`, and all 15 of `graph_input/`. The 2026-08-12 enumeration found 75 more,
 all in `placement.rs`, which are covered by inference, caught or unviable at `0112f0a` against
-an unchanged `test_graph.rs`, except the sites the milestone-4 extraction introduced, which
+the named-rule tests as they then stood, except the sites the milestone-4 extraction introduced, which
 §"Extraction-introduced sites" below enumerates.
 
-**"Survives" means survives the four graph suites**, not `just check`. The `0112f0a` baseline was
+**"Survives" means survives the graph suites**, not `just check`. The `0112f0a` baseline was
 taken against the whole suite, so a survivor here could in principle be caught elsewhere. Kills
 are sound either way.
 
@@ -199,7 +199,7 @@ depends on `head_chain` being called before `head_lane_extension`. It also
 depends on `head_chain` keeping its own guard. Reordering those two calls revives the gap
 silently. Since 2026-08-28 (TRUNK-42) `head_lane_extension` also returns early on a dirty
 worktree, before this arm runs at all, which narrows reachability further and changes nothing
-above: every `PlacementInput` literal in `test_placement.rs` sets `worktree_dirty: false`.
+above: every `PlacementInput` literal in `placement/tests.rs` sets `worktree_dirty: false`.
 
 **Do not close this with a `#[should_panic]` test.** All three cycle guards raise the identical
 message, and `head_chain`'s fires first. Such a test passes under the mutation. It is false
@@ -272,8 +272,7 @@ that the old `walk_commits` carried.
 | `graph.rs::capture`'s whole-function return | 1 | `graph.rs`, `capture` | Same reachability caveat as `parent_map`. Measured as row 46 |
 | `graph_input.rs`, whole file | 15 | row hydration and paging | Measured as rows 50 to 64 |
 
-**`test_graph.rs` is the only suite that reaches `capture`.** All 49 `graph::snapshot` calls live
-there. `test_graph_goldens.rs` reads committed inputs and calls `graph_input::layout` directly, so
-it never runs the git2 half of the pipeline. Every mutant in `graph.rs` and `graph/`, including Appendix A row
-7, is therefore measurable only while `test_graph.rs` stays in the sweep's command. Dropping that
-suite would record all 13 as false survivors.
+**Only the tests under `graph/tests/` reach `capture`.** The golden corpus tests read committed
+inputs and call `graph_input::layout` directly, so they never run the git2 half of the pipeline. Every mutant in `graph.rs` and `graph/`, including Appendix A row
+7, is therefore measurable only while `graph::` stays in the sweep's command. Dropping those
+tests would record all 13 as false survivors.

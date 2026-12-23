@@ -6,6 +6,10 @@
 //! same `layout`, so a golden stays evidence about production for that half of the pipeline.
 
 mod captured;
+#[cfg(test)]
+mod drawn_rows;
+#[cfg(test)]
+pub(crate) mod hand_walk;
 mod hydration;
 mod snapshot;
 mod visibility;
@@ -46,3 +50,6 @@ pub struct GraphSource {
     pub refs: OidMap<Vec<RefLabel>>,
     pub stash_order: Vec<Oid>,
 }
+
+#[cfg(test)]
+mod tests;

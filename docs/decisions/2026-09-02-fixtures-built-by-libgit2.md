@@ -14,7 +14,7 @@ before the port.
 ## The problem
 
 Trunk built test repositories in three places: two git2 builders
-(`tests/common/builder.rs`, `tests/common/graph_shapes.rs`) and the shell corpus, driving
+(one for the app's tests, one for the graph's shapes) and the shell corpus, driving
 the `git` binary, that `scripts/graph-capture.sh` reached into a sibling checkout for. The
 shell corpus carried its own toolchain (bash, python, bats, shellcheck, shfmt, ruff,
 mise, CI) for one purpose. One builder, one language, one gate.
@@ -106,4 +106,4 @@ Every command runs from the repository root with `mise exec --` and
   `main.rs` to watch kitchen-sink's stash ref and 04's remote HEADs move.
 - The corpus against its oracle: the same with `--test oracle`.
 - The graph inputs against the corpus: `just graph-capture` must leave
-  `src-tauri/tests/inputs/` unchanged.
+  `src-tauri/git/graph-corpus/inputs/` unchanged.

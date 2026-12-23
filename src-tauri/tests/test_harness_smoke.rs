@@ -1,7 +1,7 @@
 mod common;
 
-use common::builder::TestContextBuilder;
 use common::context::TestContext;
+use trunk_git::test_repo::RepositoryBuilder;
 
 #[test]
 fn builder_creates_repo_with_initial_commit() {
@@ -156,7 +156,9 @@ fn a_pinned_commit_leaves_day_spacing_untouched() {
 }
 
 /// A history with a branch, a merge, a push and a stash.
-fn every_seed_step(builder: &mut TestContextBuilder) -> &mut TestContextBuilder {
+fn every_seed_step(
+    builder: &mut RepositoryBuilder<TestContext>,
+) -> &mut RepositoryBuilder<TestContext> {
     builder
         .with_file("README.md", "hello")
         .with_commit("Initial commit")
@@ -280,7 +282,7 @@ fn a_packed_build_with_no_commits_succeeds() {
 #[test]
 #[should_panic(expected = "a packed build cannot hold a conflict")]
 fn a_packed_build_refuses_a_conflict() {
-    TestContext::builder()
+    let _refused = TestContext::builder()
         .packed()
         .with_conflict("feature")
         .build();

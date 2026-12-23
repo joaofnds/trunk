@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use trunk_git::types::GraphResult;
+use crate::types::GraphResult;
 
 /// One fixture's layout, plus the `wipCount`
 /// `RepoView` derives alongside it. The TypeScript render goldens mount the
@@ -14,7 +14,7 @@ struct LayoutExport<'a> {
     layout: &'a GraphResult,
 }
 
-pub fn render(result: &GraphResult, wip_count: usize) -> String {
+pub(super) fn render(result: &GraphResult, wip_count: usize) -> String {
     let export = LayoutExport {
         wip_count,
         layout: result,
@@ -25,10 +25,10 @@ pub fn render(result: &GraphResult, wip_count: usize) -> String {
     json
 }
 
-pub fn dir() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/goldens/exports")
+pub(super) fn dir() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("graph-corpus/goldens/exports")
 }
 
-pub fn path(name: &str) -> PathBuf {
+pub(super) fn path(name: &str) -> PathBuf {
     dir().join(format!("{name}.json"))
 }

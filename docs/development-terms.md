@@ -137,14 +137,14 @@ fixture repository (the walk order, full unfiltered parent lists, the stash set,
 these instead of building repositories, so the corpus scripts leave the test loop and only
 `just graph-capture` reaches them.
 
-Two directories, by audience. `src-tauri/tests/inputs/` holds one per **fixture corpus**
-repository, feeding the golden suites. `src-tauri/tests/rule-inputs/` holds one per shape a
+Two directories, by audience. `src-tauri/git/graph-corpus/inputs/` holds one per **fixture corpus**
+repository, feeding the golden suites. `src-tauri/git/graph-corpus/rule-inputs/` holds one per shape a
 
-**named-rule test** reads, captured from `tests/common/graph_shapes.rs` by
-`tests/test_graph_capture.rs`. They stay apart because `test_graph_goldens.rs` demands a
-golden and an export for everything under `tests/inputs/`, and a rule input has neither.
+**named-rule test** reads, captured from `src-tauri/git/src/graph/tests/shapes/` by
+`fidelity.rs` beside it. They stay apart because the golden corpus tests demand a
+golden and an export for everything under `inputs/`, and a rule input has neither.
 
-Both sit deliberately outside `src-tauri/tests/goldens/`: an input is a fixture change, not a
+Both sit deliberately outside `src-tauri/git/graph-corpus/goldens/`: an input is a fixture change, not a
 golden acceptance, and `scripts/graph-accept.sh` fingerprints that directory whole.
 
 **Fidelity check**: `just graph-fidelity`: rebuilds every named-rule shape, re-runs

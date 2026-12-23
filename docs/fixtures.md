@@ -79,7 +79,7 @@ table says what each case is for. `tests/catalogue.rs` fails when a case is miss
 
 Cases 04, 05 and 06 are also the corpus Trunk's committed graph inputs are captured
 from, via `just graph-capture`, which builds them into a throwaway directory and must
-leave `src-tauri/tests/inputs/` unchanged.
+leave `src-tauri/git/graph-corpus/inputs/` unchanged.
 
 Each built repository carries a `SCENARIO.md` saying what to look at and what would count
 as wrong; read it when you open the repo. Three cases document themselves differently:

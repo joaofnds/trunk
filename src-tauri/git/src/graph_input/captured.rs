@@ -106,3 +106,6 @@ fn parse_oid(hex: &str) -> Oid {
 fn hex(oid: &Oid) -> String {
     oid.to_string()
 }
+
+#[cfg(test)]
+mod tests;

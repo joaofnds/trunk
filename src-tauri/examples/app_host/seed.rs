@@ -5,7 +5,8 @@ use std::path::PathBuf;
 
 use serde::Deserialize;
 
-use crate::common::builder::TestContextBuilder;
+use trunk_git::test_repo::RepositoryBuilder;
+
 use crate::common::context::TestContext;
 
 #[derive(Deserialize)]
@@ -14,7 +15,7 @@ pub struct RepoSpec {
 }
 
 /// The builder vocabulary the protocol exposes, one variant per
-/// `TestContextBuilder` verb the suite needs.
+/// `RepositoryBuilder` verb the suite needs.
 #[derive(Deserialize)]
 #[serde(tag = "step", rename_all = "camelCase")]
 pub enum SpecStep {
@@ -119,7 +120,7 @@ pub fn seed(spec: RepoSpec) -> TestContext {
     ctx
 }
 
-fn take(step: SpecStep, builder: &mut TestContextBuilder) {
+fn take(step: SpecStep, builder: &mut RepositoryBuilder<TestContext>) {
     match step {
         SpecStep::File { path, content } => builder.with_file(&path, &content),
         SpecStep::BinaryFile { path, bytes } => builder.with_binary_file(&path, &bytes),

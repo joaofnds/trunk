@@ -89,7 +89,7 @@ them, which is where GitKraken puts it.
 
 ## Test fixtures
 
-The test repository builder (`src-tauri/tests/common/builder.rs`) moves a branch
+The test repository builder (`src-tauri/git/src/test_repo/builder.rs`) moves a branch
 once per run of commits, for speed. It rewrites that one move in HEAD's reflog as
 one `commit: <summary>` entry per commit, as git writes them, so fixtures exercise
 this rule as a real repository would.
