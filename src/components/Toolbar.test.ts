@@ -1,13 +1,16 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { type ComponentProps, tick } from "svelte";
-import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
+import {
+	holdTooltips,
+	tooltipOver,
+} from "../__tests__/helpers/hovered-tooltip.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../__tests__/helpers/shown-toasts.js";
 import { CHECKOUT_CONFLICT_MESSAGE } from "../lib/checkout.js";
 import { createRemoteState } from "../lib/remote-state.svelte.js";
 import { saveStash } from "../lib/stash-actions.js";
 import { _resetToasts } from "../lib/toast.svelte.js";
-import { SHOW_DELAY_MS } from "../lib/tooltip.js";
 import Toolbar from "./Toolbar.svelte";
 
 let host: RepositoryReadHost;
@@ -74,20 +77,14 @@ describe("Toolbar", () => {
 	] as const)(
 		"names a running %s in its button's tooltip",
 		async (op, button, tooltip) => {
-			vi.useFakeTimers();
-			onTestFinished(() => {
-				document.querySelector(".tooltip-pop")?.remove();
-				vi.useRealTimers();
-			});
+			holdTooltips();
 			const remoteState = createRemoteState();
 			remoteState.isRunning = true;
 			remoteState.lastOp = op;
 			showToolbar({ remoteState });
 
-			await fireEvent.mouseEnter(screen.getByRole("button", { name: button }));
-			vi.advanceTimersByTime(SHOW_DELAY_MS);
-
-			expect(document.querySelector(".tooltip-pop")).toHaveTextContent(tooltip);
+			const trigger = screen.getByRole("button", { name: button });
+			expect(await tooltipOver(trigger)).toBe(tooltip);
 		},
 	);
 

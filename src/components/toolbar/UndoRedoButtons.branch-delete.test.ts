@@ -1,5 +1,9 @@
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
-import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import {
+	holdTooltips,
+	tooltipOver,
+} from "../../__tests__/helpers/hovered-tooltip.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
 import {
@@ -8,7 +12,6 @@ import {
 } from "../../__tests__/helpers/undo-buttons.js";
 import type { DeletedBranch } from "../../lib/command-replies.js";
 import type { TrunkError } from "../../lib/invoke.js";
-import { SHOW_DELAY_MS } from "../../lib/tooltip.js";
 import {
 	lastDeletion,
 	pendingRedo,
@@ -59,17 +62,6 @@ describe("undo of a branch delete", () => {
 		await waitFor(() => expect(redo).toBeEnabled());
 		await fireEvent.click(redo);
 		return { undo, redo };
-	}
-
-	function tooltipOn(button: HTMLElement): string | null {
-		vi.useFakeTimers();
-		onTestFinished(() => {
-			document.querySelector(".tooltip-pop")?.remove();
-			vi.useRealTimers();
-		});
-		button.dispatchEvent(new MouseEvent("mouseenter"));
-		vi.advanceTimersByTime(SHOW_DELAY_MS);
-		return document.querySelector(".tooltip-pop")?.textContent ?? null;
 	}
 
 	it("puts a deleted branch back on Undo while HEAD has not moved since", async () => {
@@ -142,7 +134,8 @@ describe("undo of a branch delete", () => {
 		backend();
 		const { undo } = await showButtons();
 
-		expect(tooltipOn(undo)).toBe("Undo delete of branch topic");
+		holdTooltips();
+		expect(await tooltipOver(undo)).toBe("Undo delete of branch topic");
 	});
 
 	it("names the branch Redo will delete again", async () => {
@@ -152,7 +145,8 @@ describe("undo of a branch delete", () => {
 		await fireEvent.click(undo);
 		await waitFor(() => expect(redo).toBeEnabled());
 
-		expect(tooltipOn(redo)).toBe("Redo delete of branch topic");
+		holdTooltips();
+		expect(await tooltipOver(redo)).toBe("Redo delete of branch topic");
 	});
 
 	it("puts the branch back once when Undo is pressed twice", async () => {

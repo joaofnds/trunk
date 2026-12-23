@@ -1,14 +1,15 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { createRawSnippet } from "svelte";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { SHOW_DELAY_MS } from "../tooltip.js";
+import { describe, expect, it } from "vitest";
+import {
+	holdTooltips,
+	tooltipOver,
+} from "../../__tests__/helpers/hovered-tooltip.js";
 import Button from "./Button.svelte";
 
 const label = createRawSnippet(() => ({ render: () => "<span>Save</span>" }));
 
 describe("Button", () => {
-	afterEach(() => vi.useRealTimers());
-
 	it("is a button that submits nothing unless told to", () => {
 		render(Button, { props: { children: label } });
 
@@ -262,12 +263,9 @@ describe("Button", () => {
 	});
 
 	it("shows its tooltip after the hover delay", async () => {
-		vi.useFakeTimers();
+		holdTooltips();
 		render(Button, { props: { tooltip: "Undo", children: label } });
 
-		await fireEvent.mouseEnter(screen.getByRole("button"));
-		vi.advanceTimersByTime(SHOW_DELAY_MS);
-
-		expect(document.querySelector(".tooltip-pop")).toHaveTextContent("Undo");
+		expect(await tooltipOver(screen.getByRole("button"))).toBe("Undo");
 	});
 });

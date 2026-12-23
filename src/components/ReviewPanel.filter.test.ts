@@ -1,5 +1,9 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import {
+	holdTooltips,
+	tooltipOver,
+} from "../__tests__/helpers/hovered-tooltip.js";
 import {
 	COMMIT_B,
 	commitThread,
@@ -9,7 +13,6 @@ import {
 	SETTLED,
 } from "../__tests__/helpers/review-panel-host.js";
 import { ALL_THREADS } from "../lib/review-filter.js";
-import { SHOW_DELAY_MS } from "../lib/tooltip.js";
 import type { ThreadFilter } from "../lib/types.js";
 
 /** One thread in each state a review shows but dismissed, and a stale open one. */
@@ -48,10 +51,6 @@ function pressed(buttons: HTMLElement[]): [string, boolean][] {
 }
 
 describe("the counts of each state", () => {
-	afterEach(() => {
-		vi.useRealTimers();
-	});
-
 	function counts(): HTMLElement[] {
 		return within(
 			screen.getByRole("list", { name: "Show threads by state" }),
@@ -118,12 +117,9 @@ describe("the counts of each state", () => {
 
 	it("say what they count and what a press does", async () => {
 		await openUnder(NEEDS_ME);
-		vi.useFakeTimers();
+		holdTooltips();
 
-		await fireEvent.mouseEnter(count("Done"));
-		vi.advanceTimersByTime(SHOW_DELAY_MS);
-
-		expect(document.querySelector(".tooltip-pop")).toHaveTextContent(
+		expect(await tooltipOver(count("Done"))).toBe(
 			"Done: 1 thread. Click to show.",
 		);
 	});

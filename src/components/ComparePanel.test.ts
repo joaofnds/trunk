@@ -1,10 +1,13 @@
 import { fireEvent, screen } from "@testing-library/svelte";
-import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import {
+	holdTooltips,
+	tooltipOver,
+} from "../__tests__/helpers/hovered-tooltip.js";
 import { press } from "../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { base, showComparison } from "../__tests__/helpers/shown-comparison.js";
 import { exactLabel } from "../lib/relative-time.js";
-import { SHOW_DELAY_MS } from "../lib/tooltip.js";
 import ComparePanel from "./ComparePanel.svelte";
 
 describe(ComparePanel, () => {
@@ -88,22 +91,17 @@ describe(ComparePanel, () => {
 			expect(host.clipboard.text).toBe(base.oid);
 		});
 
-		it("names its exact date, and shows it on hover", () => {
-			vi.useFakeTimers();
-			onTestFinished(() => {
-				document.querySelector(".tooltip-pop")?.remove();
-				vi.useRealTimers();
-			});
+		it("names its exact date, and shows it on hover", async () => {
+			holdTooltips();
 			showComparison();
 			const exact = exactLabel(base.author_timestamp);
 			const [age] = screen.getAllByText(/ago$/);
 
-			age.dispatchEvent(new MouseEvent("mouseenter"));
-			vi.advanceTimersByTime(SHOW_DELAY_MS);
+			const tooltip = await tooltipOver(age);
 
 			expect(age).toHaveAttribute("aria-label", exact);
 			expect(age).not.toHaveAttribute("title");
-			expect(document.querySelector(".tooltip-pop")).toHaveTextContent(exact);
+			expect(tooltip).toBe(exact);
 		});
 	});
 

@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { tooltipOver } from "../__tests__/helpers/hovered-tooltip.js";
 import { drawPageIn } from "../__tests__/helpers/page-fonts.js";
 import { LOGIN, OpenRebaseEditor } from "../__tests__/helpers/rebase-editor.js";
 import { repliesShown } from "../__tests__/helpers/replies-shown.js";
@@ -8,7 +9,6 @@ import { toastsShown } from "../__tests__/helpers/shown-toasts.js";
 import { INSTALLED_FAMILY } from "../__tests__/helpers/text-canvas.js";
 import { exactLabel } from "../lib/relative-time.js";
 import { _resetToasts } from "../lib/toast.svelte.js";
-import { SHOW_DELAY_MS } from "../lib/tooltip.js";
 
 const WIDTHS = "rebase_column_widths";
 const VISIBILITY = "rebase_column_visibility";
@@ -395,15 +395,14 @@ describe("RebaseEditor date column", () => {
 		expect(date).toHaveTextContent("2h ago");
 	});
 
-	it("names the exact date and shows it on hover", () => {
+	it("names the exact date and shows it on hover", async () => {
 		openAgedDays(0);
 		const date = screen.getByText("just now");
 
-		date.dispatchEvent(new MouseEvent("mouseenter"));
-		vi.advanceTimersByTime(SHOW_DELAY_MS);
+		const tooltip = await tooltipOver(date);
 
 		const exact = exactLabel(nowInSeconds);
-		expect(document.querySelector(".tooltip-pop")?.textContent).toBe(exact);
+		expect(tooltip).toBe(exact);
 		expect(date).toHaveAttribute("aria-label", exact);
 		expect(date).not.toHaveAttribute("title");
 	});
