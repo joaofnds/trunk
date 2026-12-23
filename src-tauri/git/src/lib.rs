@@ -14,6 +14,7 @@ pub mod environment;
 pub mod error;
 pub mod fetch;
 mod filter_list;
+pub mod git_path;
 pub mod graph;
 pub mod graph_input;
 pub mod history_start;

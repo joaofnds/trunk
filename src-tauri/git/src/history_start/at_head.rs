@@ -3,9 +3,9 @@ use git2::{Delta, Oid, Repository};
 use super::HistoryStart;
 use crate::diff::DiffRequestOptions;
 use crate::error::TrunkError;
+use crate::git_path::git_path;
 use crate::renames::{Sides, paired_diff};
 use crate::shown_file::under_index::head_commit;
-use crate::staging::git_path;
 
 /// HEAD, with the path the file `commit` holds at `path` has there, or `None` where
 /// HEAD is `commit` or names none.

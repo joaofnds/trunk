@@ -115,7 +115,7 @@ const COMMITS_LOOKED_AT: usize = 256;
 /// It follows git, which passes a file whole to the first parent that holds the same
 /// text, so blaming the file at either commit credits the same lines.
 fn last_change(repo: &Repository, start: &HistoryStart) -> Result<CommitId, TrunkError> {
-    let path = trunk_git::staging::git_path(&start.path)?;
+    let path = trunk_git::git_path::git_path(&start.path)?;
     let text = |commit: &Commit<'_>| Some(commit.tree().ok()?.get_path(path).ok()?.id());
 
     let mut commit = repo.find_commit(start.commit.oid())?;

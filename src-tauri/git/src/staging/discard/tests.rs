@@ -2,7 +2,7 @@ use super::{DiscardBatch, EmptyParent};
 use crate::error::Code;
 use crate::test_repo::{commit_files, fixture};
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
+use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::Path;
 
 fn select<'a>(repo: &'a git2::Repository, paths: &[&'a str]) -> DiscardBatch<'a> {
@@ -217,4 +217,20 @@ fn restores_a_missing_directory_with_filtered_executable_content() {
 
     assert_eq!(fs::read(&tool).unwrap(), b"run\r\n");
     assert_ne!(fs::metadata(tool).unwrap().permissions().mode() & 0o100, 0);
+}
+
+#[test]
+fn discarding_a_file_never_follows_a_parent_replaced_by_a_symlink() {
+    let (dir, repo) = fixture();
+    let outside = tempfile::tempdir().unwrap();
+    let draft = outside.path().join("draft");
+    fs::write(&draft, "keep").unwrap();
+    symlink(outside.path(), dir.path().join("folder")).unwrap();
+
+    let selected = std::path::Path::new("folder/draft");
+    let mut batch = DiscardBatch::inspect(&repo, [selected]).unwrap();
+    let result = batch.remove_untracked(selected, EmptyParent::Remove);
+
+    assert!(result.is_err());
+    assert_eq!(fs::read(draft).unwrap(), b"keep");
 }

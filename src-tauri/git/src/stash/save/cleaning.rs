@@ -3,8 +3,8 @@ use std::path::Path;
 
 use super::step::Step;
 use crate::error::{Code, TrunkError};
+use crate::git_path::git_path;
 use crate::repository::display_git_path;
-use crate::staging::git_path;
 use crate::status;
 
 /// Works out how to take the staged changes out of the working tree, touching nothing.

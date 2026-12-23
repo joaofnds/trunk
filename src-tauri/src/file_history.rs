@@ -37,7 +37,7 @@ pub struct FileHistoryQuery {
 /// when its output breaks the format Trunk asked for. In a partial clone, returns
 /// what [`Boundary::refusal_of`] names.
 pub async fn file_history(dir: &Path, query: &FileHistoryQuery) -> Result<FileHistory, TrunkError> {
-    let path = trunk_git::staging::git_path(&query.start.path)?;
+    let path = trunk_git::git_path::git_path(&query.start.path)?;
     let boundary = Boundary::reading(dir, &query.start)?;
     let mut git = boundary.git();
     // A signature printed into the log, or a first commit shown without its change,

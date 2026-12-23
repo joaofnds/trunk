@@ -1,14 +1,18 @@
-use super::{
-    Destination, Entry, descend, failed, move_without_replacing, open_regular, stable_during_diff,
-    stale_hunk, working_tree,
-};
-use crate::error::{Code, TrunkError};
-use cap_fs_ext::DirExt;
-use cap_std::fs::{Dir, MetadataExt};
-use git2::{Index, Repository, build::CheckoutBuilder};
 use std::io;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
+
+use cap_fs_ext::DirExt;
+use cap_std::fs::{Dir, MetadataExt};
+use git2::{Index, Repository, build::CheckoutBuilder};
+
+use super::destination::Destination;
+use super::directories::{descend, working_tree};
+use super::entry::{Entry, move_without_replacing};
+use super::failed;
+use super::same_file::{open_regular, stable_during_diff};
+use crate::error::{Code, TrunkError};
+use crate::staging::lines::stale_hunk;
 
 pub(super) fn apply_selection(
     repo: &Repository,
@@ -94,6 +98,7 @@ fn publish(
                 error
             })?;
     }
+
     scratch.close().map_err(failed)
 }
 
@@ -168,6 +173,7 @@ impl Destination<'_> {
         if !stable_during_diff(before, &current) {
             return Err(stale());
         }
+
         if before.is_dir() {
             // A checked-out submodule owns its own working tree.
             return Ok(());
@@ -203,6 +209,7 @@ impl Entry<'_> {
         if old_mode & 0o6000 != 0 {
             return Err(io::Error::other("Cannot replace a setuid or setgid file"));
         }
+
         let executable = replacement.metadata()?.mode() & 0o100 != 0;
         #[cfg(target_os = "macos")]
         crate::macos_metadata::copy_file_access(&original, &replacement)?;
@@ -217,6 +224,7 @@ impl Entry<'_> {
             };
             replacement.set_permissions(std::fs::Permissions::from_mode(mode))?;
         }
+
         Ok(())
     }
 }
@@ -233,5 +241,6 @@ fn create_parent(root: &Dir, path: &Path) -> io::Result<Dir> {
         }
         parent = parent.open_dir_nofollow(part)?;
     }
+
     Ok(parent)
 }

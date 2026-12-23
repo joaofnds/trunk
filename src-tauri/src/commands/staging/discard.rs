@@ -4,9 +4,8 @@ use std::path::Path;
 use git2::{Status, StatusOptions};
 use tauri::State;
 use trunk_git::error::{Code, TrunkError};
-use trunk_git::staging::{
-    DiscardBatch, EmptyParent, ensure_no_conflicts, git_path, selected_paths,
-};
+use trunk_git::git_path::{git_path, selected_paths};
+use trunk_git::staging::{DiscardBatch, EmptyParent, ensure_no_conflicts};
 
 use super::on_repository;
 use crate::state::{OpenRepos, RepoState};

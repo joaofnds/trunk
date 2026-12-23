@@ -107,7 +107,7 @@ impl Boundary {
             let entry = repo
                 .find_commit(self.start.commit.oid())?
                 .tree()?
-                .get_path(trunk_git::staging::git_path(&self.start.path)?)?;
+                .get_path(trunk_git::git_path::git_path(&self.start.path)?)?;
             Ok(entry.kind() == Some(git2::ObjectType::Blob) && !repo.odb()?.exists(entry.id()))
         };
         lookup().unwrap_or(false)

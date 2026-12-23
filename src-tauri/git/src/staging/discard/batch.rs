@@ -1,12 +1,17 @@
-use super::{Destination, EmptyParent, descend, git_path, stable_during_diff, working_tree};
-#[cfg(unix)]
-use super::{Entry, checkout};
-use crate::error::{Code, TrunkError};
-use cap_std::fs::Dir;
-use git2::{Index, Repository};
 use std::collections::HashMap;
 use std::io;
 use std::path::Path;
+
+use cap_std::fs::Dir;
+use git2::{Index, Repository};
+
+use super::destination::Destination;
+use super::directories::{descend, working_tree};
+use super::same_file::stable_during_diff;
+#[cfg(unix)]
+use super::{checkout, entry::Entry};
+use crate::error::{Code, TrunkError};
+use crate::git_path::git_path;
 
 /// A snapshot of the selected paths before Git classifies them.
 ///
@@ -45,6 +50,7 @@ impl<'a> DiscardBatch<'a> {
             let mode = index.get_path(path, 0).map(|entry| entry.mode);
             selected.insert(path, Destination::inspect(&root, path, mode));
         }
+
         Ok(Self {
             repo,
             root,
@@ -69,6 +75,7 @@ impl<'a> DiscardBatch<'a> {
         if paths.is_empty() {
             return Ok(());
         }
+
         let mut destinations = Vec::with_capacity(paths.len());
         for path in paths {
             let path = path.as_ref();
@@ -152,6 +159,13 @@ impl<'a> DiscardBatch<'a> {
         if matches!(empty, EmptyParent::Remove) && path.components().count() > 1 {
             let _ = parent.remove_open_dir();
         }
+
         Ok(())
     }
+}
+
+/// What to do with the file's own directory if the discard empties it.
+pub enum EmptyParent {
+    Keep,
+    Remove,
 }

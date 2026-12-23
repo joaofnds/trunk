@@ -8,12 +8,12 @@ use ts_rs::TS;
 use serde::{Deserialize, Serialize};
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::git_path::git_path;
 use trunk_git::history_start::{HistoryStart, at_head, commits_below, file_history_starts};
 use trunk_git::line_origin::{Refusal, UncommittedChange};
 use trunk_git::press::{Press, PressStart, press};
 use trunk_git::repository::display_git_path;
 use trunk_git::shown_file::{ShownFile, version_of};
-use trunk_git::staging::git_path;
 
 use crate::boundary::Boundary;
 use crate::file_history::{FileHistoryQuery, file_history, run_log};

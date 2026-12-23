@@ -41,7 +41,7 @@ pub struct LineHistoryQuery {
 /// past its deadline, and `file_history_output` when its output breaks the format
 /// Trunk asked for. In a partial clone, returns what [`Boundary::refusal_of`] names.
 pub async fn line_history(dir: &Path, query: &LineHistoryQuery) -> Result<LineHistory, TrunkError> {
-    let path = trunk_git::staging::git_path(&query.start.path)?;
+    let path = trunk_git::git_path::git_path(&query.start.path)?;
     let boundary = Boundary::reading(dir, &query.start)?;
     let mut git = boundary.git();
     // A signature printed into the log, or paths without the a/ and b/ the user's

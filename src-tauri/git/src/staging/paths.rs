@@ -1,0 +1,240 @@
+use std::collections::HashSet;
+use std::hash::BuildHasher;
+use std::path::Path;
+
+use git2::{Delta, Diff, Index, Repository};
+
+use crate::diff::{DiffRequestOptions, head_tree};
+use crate::error::{Code, TrunkError};
+use crate::git_path::selected_paths;
+use crate::renames::{Sides, paired_diff};
+use crate::repository::{display_git_path, index_entry};
+
+/// Stages each path in `file_paths` as the working tree holds it, or its deletion when
+/// the working tree holds nothing there, in one index write.
+///
+/// # Errors
+///
+/// Returns `bare_repo` for a repository with no working tree, `invalid_path` for a path
+/// that names no repository file, `file_conflicted` for a path with a conflict,
+/// `io_error` for a path that will not stat, `index_conflict` when staging would drop a
+/// path outside the selection from the index, and the git error when the index will not
+/// update.
+pub fn stage_paths(repo: &Repository, file_paths: &[impl AsRef<[u8]>]) -> Result<(), TrunkError> {
+    let workdir = repo
+        .workdir()
+        .ok_or_else(|| TrunkError::new(Code::BareRepo, "Cannot stage in a bare repository"))?;
+    let paths = selected_paths(file_paths)?;
+
+    change_index(repo, |index| {
+        ensure_no_conflicts(index, &paths)?;
+        let outside = entries_outside_selection(index, &paths);
+        for path in &paths {
+            if !present_in_workdir(&workdir.join(path))? {
+                index.remove_path(path)?;
+                continue;
+            }
+            // An ordinary directory in place of a tracked file is that
+            // file's deletion. libgit2 stages a Git submodule at a directory.
+            match index.add_path(path) {
+                Err(error) if error.code() == git2::ErrorCode::Directory => {
+                    index.remove_path(path)?;
+                }
+                result => result?,
+            }
+        }
+        if entries_outside_selection(index, &paths) != outside {
+            return Err(index_path_conflict());
+        }
+
+        Ok(())
+    })
+}
+
+/// Puts back in the index what HEAD holds for each path in `file_paths`, or leaves the
+/// path out on a branch with no commit yet, in one index write.
+///
+/// # Errors
+///
+/// Returns `invalid_path` for a path that names no repository file, `file_conflicted`
+/// for a path with a conflict, `index_conflict` when restoring would drop another path
+/// from the index, and the git error when HEAD or the index will not read or update.
+pub fn unstage_paths(repo: &Repository, file_paths: &[impl AsRef<[u8]>]) -> Result<(), TrunkError> {
+    let paths = selected_paths(file_paths)?;
+    let head = head_tree(repo)?;
+
+    change_index(repo, |index| {
+        ensure_no_conflicts(index, &paths)?;
+        let Some(head) = &head else {
+            for path in &paths {
+                index.remove_path(path)?;
+            }
+            return Ok(());
+        };
+
+        let sides = Sides::Index {
+            head: Some(head),
+            index,
+        };
+        let staged = paired_diff(repo, sides, &DiffRequestOptions::default())?;
+        restore_staged_paths(index, &staged, &paths)
+    })
+}
+
+/// Puts back in the index what HEAD holds for every staged path, or leaves each out on a
+/// branch with no commit yet, in one index write. A conflicted path stays conflicted.
+///
+/// # Errors
+///
+/// Returns `index_conflict` when restoring would drop a conflicted path from the index,
+/// and the git error when HEAD or the index will not read or update.
+pub fn unstage_all(repo: &Repository) -> Result<(), TrunkError> {
+    let head = head_tree(repo)?;
+
+    change_index(repo, |index| {
+        let staged = repo.diff_tree_to_index(head.as_ref(), Some(index), None)?;
+        let paths = staged
+            .deltas()
+            .filter(|delta| delta.status() != Delta::Conflicted)
+            .filter_map(|delta| delta.new_file().path())
+            .collect();
+
+        restore_staged_paths(index, &staged, &paths)
+    })
+}
+
+/// Runs `change` on the index as it is on disk now, so what another git staged since the
+/// repository last read it is kept, and writes what it made. A change refused, or not
+/// written, leaves the repository's copy of the index as the file on disk is.
+fn change_index(
+    repo: &Repository,
+    change: impl FnOnce(&mut Index) -> Result<(), TrunkError>,
+) -> Result<(), TrunkError> {
+    let mut index = repo.index()?;
+    index.read(true)?;
+
+    let changed = change(&mut index).and_then(|()| Ok(index.write()?));
+    if changed.is_err() {
+        index.read(true)?;
+    }
+
+    changed
+}
+
+/// Stage and unstage operate on ordinary changes. A conflict which appeared
+/// since the list was read goes through the explicit resolution workflow.
+///
+/// # Errors
+///
+/// Returns `file_conflicted` naming the first path with a conflict.
+pub fn ensure_no_conflicts<S: BuildHasher>(
+    index: &Index,
+    paths: &HashSet<&Path, S>,
+) -> Result<(), TrunkError> {
+    for path in paths {
+        if (1..=3).any(|stage| index.get_path(path, stage).is_some()) {
+            return Err(TrunkError::new(
+                Code::FileConflicted,
+                format!(
+                    "{} now has a conflict. Resolve it from Conflicted files.",
+                    display_git_path(path.as_os_str().as_encoded_bytes()).0
+                ),
+            ));
+        }
+    }
+
+    Ok(())
+}
+
+/// Adding a file can implicitly evict an ancestor or its descendants from the
+/// index. Other entries can only disappear during this operation. Count the
+/// selection on either side to detect an eviction without walking the index.
+fn entries_outside_selection(index: &Index, paths: &HashSet<&Path>) -> usize {
+    let selected = paths
+        .iter()
+        .filter(|path| {
+            index
+                .get_path(path, 0)
+                .is_some_and(|entry| entry.path.as_slice() == path.as_os_str().as_encoded_bytes())
+        })
+        .count();
+
+    index.len() - selected
+}
+
+pub(super) fn index_path_conflict() -> TrunkError {
+    TrunkError::new(
+        Code::IndexConflict,
+        "Include both the file and its conflicting paths in the selection.",
+    )
+}
+
+/// Whether staging should record the path rather than remove it. `Path::exists()`
+/// follows symlinks, so a link whose target is gone reads as deleted and the whole
+/// link is dropped from the index; `symlink_metadata` stats the link itself. Only a
+/// path that is gone reads as absent: one that will not stat is still there.
+fn present_in_workdir(abs_path: &Path) -> Result<bool, TrunkError> {
+    match abs_path.symlink_metadata() {
+        Ok(_) => Ok(true),
+        Err(error)
+            if matches!(
+                error.kind(),
+                std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory
+            ) =>
+        {
+            Ok(false)
+        }
+        Err(error) => Err(TrunkError::new(
+            Code::IoError,
+            format!("Cannot read {}: {error}", abs_path.display()),
+        )),
+    }
+}
+
+/// The index takes literal paths. A rename is displayed as the destination, so
+/// selecting it also restores the source. Removing all selected entries before
+/// restoring HEAD lets a file and a directory at the same path trade places.
+fn restore_staged_paths(
+    index: &mut Index,
+    diff: &Diff<'_>,
+    paths: &HashSet<&Path>,
+) -> Result<(), TrunkError> {
+    let mut restore = Vec::new();
+    for delta in diff.deltas() {
+        let destination = delta.new_file().path().filter(|path| paths.contains(path));
+        if let Some(path) = destination {
+            index.remove_path(path)?;
+        }
+
+        let head = delta.old_file();
+        if let Some(path) = head
+            .path()
+            .filter(|path| head.exists() && (destination.is_some() || paths.contains(path)))
+        {
+            if destination != Some(path) {
+                index.remove_path(path)?;
+            }
+            restore.push(index_entry(
+                path.as_os_str().as_encoded_bytes(),
+                head.id(),
+                head.mode().into(),
+            ));
+        }
+    }
+
+    for entry in restore {
+        let before = index.len();
+        index.add(&entry)?;
+        // libgit2 evicts a file's ancestors or descendants if they collide.
+        // Every selected path was removed above, so an eviction here would
+        // silently unstage a different row. Leave the on-disk index untouched.
+        if index.len() != before + 1 {
+            return Err(index_path_conflict());
+        }
+    }
+
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests;

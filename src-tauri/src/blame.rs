@@ -80,7 +80,7 @@ fn root_list(dir: &Path) -> Result<Option<PathBuf>, TrunkError> {
 /// refuses otherwise, `blame_timeout` when git runs past its deadline, and
 /// `blame_output` when its output breaks the porcelain format.
 pub async fn blame(dir: &Path, query: &BlameQuery) -> Result<Blame, TrunkError> {
-    let path = trunk_git::staging::git_path(&query.start.path)?;
+    let path = trunk_git::git_path::git_path(&query.start.path)?;
     let boundary = Boundary::reading(dir, &query.start)?;
 
     let output = run(dir, &boundary, query, path, query.ignore_lists).await?;
