@@ -1,5 +1,5 @@
 import { onDestroy, untrack } from "svelte";
-import { type CoalescedTask, createCoalescedTask } from "./coalesced-task.js";
+import { CoalescedTask } from "./coalesced-task.js";
 import type { RefsResponse } from "./command-replies.js";
 import { safeInvoke } from "./invoke.js";
 import { NO_REFS, type RefList, refListOf } from "./ref-list.js";
@@ -25,7 +25,7 @@ export class SidebarRefs {
 	constructor(path: string, scheduler: Scheduler, view: SidebarRefsView) {
 		this.#path = path;
 		this.#view = view;
-		this.#reading = createCoalescedTask(scheduler, () => this.#read());
+		this.#reading = new CoalescedTask(scheduler, () => this.#read());
 		onDestroy(() => {
 			this.#closed = true;
 			this.#reading.dispose();

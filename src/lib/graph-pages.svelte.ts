@@ -1,6 +1,5 @@
 import { onDestroy } from "svelte";
-import type { CoalescedTask } from "./coalesced-task.js";
-import { createCoalescedTask } from "./coalesced-task.js";
+import { CoalescedTask } from "./coalesced-task.js";
 import type { GraphCommit, GraphResponse } from "./command-replies.js";
 import { errorMessage } from "./error-report.js";
 import { isTrunkError, safeInvoke } from "./invoke.js";
@@ -71,10 +70,10 @@ export class GraphPages {
 	#sequence = 0;
 	#recovery: DepthRecovery | undefined;
 
-	readonly #refresh = createCoalescedTask(getScheduler(), () =>
+	readonly #refresh = new CoalescedTask(getScheduler(), () =>
 		this.#readRefreshed(),
 	);
-	readonly #catchUp = createCoalescedTask(getScheduler(), () =>
+	readonly #catchUp = new CoalescedTask(getScheduler(), () =>
 		this.#readCached(),
 	);
 

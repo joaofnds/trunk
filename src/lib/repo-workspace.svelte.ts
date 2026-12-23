@@ -12,7 +12,7 @@ import type InteractiveRebase from "../components/InteractiveRebase.svelte";
 import type { repoPanels } from "../components/repo-panels.js";
 import type StagingPanel from "../components/StagingPanel.svelte";
 import { CenterView, type FindRoute } from "./center-view.svelte.js";
-import { type CoalescedTask, createCoalescedTask } from "./coalesced-task.js";
+import { CoalescedTask } from "./coalesced-task.js";
 import type { DiffRequestOptions } from "./command-arguments.js";
 import type { GraphResponse, Side, Thread } from "./command-replies.js";
 import { CommitFormSession } from "./commit-form-session.svelte.js";
@@ -192,7 +192,7 @@ export class RepoWorkspace {
 		private readonly panels: Pick<typeof repoPanels, "CommitDetail">,
 	) {
 		const repo = view.repoPath;
-		this.#rendered = createCoalescedTask(this.#scheduler, async () => {
+		this.#rendered = new CoalescedTask(this.#scheduler, async () => {
 			this.#renderedReads += 1;
 		});
 		this.review = new RepoReview(repo, this.#scheduler, {

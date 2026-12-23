@@ -1,6 +1,6 @@
 <script lang="ts">
 import { onDestroy } from "svelte";
-import { createCoalescedTask } from "../lib/coalesced-task.js";
+import { CoalescedTask } from "../lib/coalesced-task.js";
 import type { PushTarget } from "../lib/command-replies.js";
 import { ask } from "../lib/dialog.js";
 import { forDisplay } from "../lib/display-text.js";
@@ -100,7 +100,7 @@ async function readRepoOperation() {
 	}
 }
 
-const operationRefresh = createCoalescedTask(scheduler, readRepoOperation);
+const operationRefresh = new CoalescedTask(scheduler, readRepoOperation);
 onDestroy(() => {
 	active = false;
 	operationRefresh.dispose();

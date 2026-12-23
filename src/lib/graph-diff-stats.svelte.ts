@@ -1,6 +1,5 @@
 import { onDestroy, untrack } from "svelte";
-import type { CoalescedTask } from "./coalesced-task.js";
-import { createCoalescedTask } from "./coalesced-task.js";
+import { CoalescedTask } from "./coalesced-task.js";
 import type { DiffStat, GraphCommit } from "./command-replies.js";
 import type { GraphColumns } from "./graph-columns.svelte.js";
 import type { GraphPages } from "./graph-pages.svelte.js";
@@ -35,10 +34,10 @@ export class GraphDiffStats {
 	#mounted = true;
 	#wasShown = false;
 
-	readonly #commitsRead = createCoalescedTask(getScheduler(), () =>
+	readonly #commitsRead = new CoalescedTask(getScheduler(), () =>
 		this.#readRendered(),
 	);
-	readonly #worktreeRead = createCoalescedTask(getScheduler(), () =>
+	readonly #worktreeRead = new CoalescedTask(getScheduler(), () =>
 		this.#readWorktree(),
 	);
 

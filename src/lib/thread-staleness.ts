@@ -1,4 +1,4 @@
-import { type CoalescedTask, createCoalescedTask } from "./coalesced-task.js";
+import { CoalescedTask } from "./coalesced-task.js";
 import { safeInvoke } from "./invoke.js";
 import type { RepoChanged } from "./repo-change-subscription.js";
 import type { Scheduler } from "./scheduler.js";
@@ -17,8 +17,8 @@ export class ThreadStaleness {
 		scheduler: Scheduler,
 		private readonly onRefsChecked: () => void,
 	) {
-		this.#treeCheck = createCoalescedTask(scheduler, () => this.#checkTree());
-		this.#refCheck = createCoalescedTask(scheduler, () => this.#checkRefs());
+		this.#treeCheck = new CoalescedTask(scheduler, () => this.#checkTree());
+		this.#refCheck = new CoalescedTask(scheduler, () => this.#checkRefs());
 	}
 
 	/** Checks now, for a change the user is waiting on. */

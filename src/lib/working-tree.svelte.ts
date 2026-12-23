@@ -1,5 +1,5 @@
 import { onDestroy } from "svelte";
-import { createCoalescedTask } from "./coalesced-task.js";
+import { CoalescedTask } from "./coalesced-task.js";
 import type {
 	FileStatus,
 	OperationInfo,
@@ -31,7 +31,7 @@ export class WorkingTree {
 	 *  them does not put an older one back. */
 	#changes = 0;
 	#open = true;
-	readonly #reads = createCoalescedTask(getScheduler(), () => this.#read());
+	readonly #reads = new CoalescedTask(getScheduler(), () => this.#read());
 
 	constructor(
 		private readonly repo: string,

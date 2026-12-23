@@ -11,7 +11,7 @@ import { emit } from "@tauri-apps/api/event";
 import { SvelteSet } from "svelte/reactivity";
 import { deletedReport } from "../lib/branch-delete.js";
 import { createBranch } from "../lib/checkout.js";
-import { createCoalescedTask } from "../lib/coalesced-task.js";
+import { CoalescedTask } from "../lib/coalesced-task.js";
 import type { DeletedBranch } from "../lib/command-replies.js";
 import { forDisplay, MAX_PATH_CHARS } from "../lib/display-text.js";
 import { reportErrorToast } from "../lib/error-report.js";
@@ -153,7 +153,7 @@ async function readUndoState(path: string) {
 $effect(() => {
 	const path = repoPath;
 	let active = true;
-	const refresh = createCoalescedTask(scheduler, async () => {
+	const refresh = new CoalescedTask(scheduler, async () => {
 		const next = await readUndoState(path);
 		if (!active) return;
 		canUndo = next.canUndoCommit;

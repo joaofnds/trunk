@@ -7,20 +7,9 @@ interface Waiter {
 	readonly reject: (reason: unknown) => void;
 }
 
-export interface CoalescedTask {
-	/** Starts work now when the delay has passed since the last run finished,
-	 *  otherwise once it has, and never moves that deadline. */
-	invalidate(): void;
-	/** Starts notification work now, retaining only one pending rerun while busy. */
-	request(): void;
-	/** Runs immediately when idle, or as soon as active work finishes. */
-	run(): Promise<void>;
-	dispose(): void;
-}
-
 interface CoalescedTaskOptions {
-	delayMs?: number;
-	onError?: (error: unknown) => void;
+	readonly delayMs?: number;
+	readonly onError?: (error: unknown) => void;
 }
 
 /**
@@ -29,112 +18,130 @@ interface CoalescedTaskOptions {
  * reader at once, and a burst keeps the deadline the delay sets after each run
  * instead of postponing it until the producer becomes quiet.
  */
-export function createCoalescedTask(
-	scheduler: Scheduler,
-	work: () => Promise<void>,
-	options: CoalescedTaskOptions = {},
-): CoalescedTask {
-	const { delayMs = REPO_CHANGE_DELAY_MS } = options;
-	const onError =
-		options.onError ??
-		((error: unknown) => console.error("Coalesced task failed", error));
-	let scheduled: number | null = null;
-	let finishedAt: number | null = null;
-	let running = false;
-	let rerunPending = false;
-	let disposed = false;
-	let waiters: Waiter[] = [];
-	let activeWaiters: Waiter[] = [];
+export class CoalescedTask {
+	readonly #delayMs: number;
+	readonly #onError: (error: unknown) => void;
+	#scheduled: number | null = null;
+	#finishedAt: number | null = null;
+	#running = false;
+	#rerunPending = false;
+	#disposed = false;
+	/** Those who wait for a run that has yet to start. */
+	#waiting: Waiter[] = [];
+	/** Those who wait for the run under way. */
+	#served: Waiter[] = [];
 
-	function schedule(): void {
-		if (disposed || running || scheduled !== null) return;
-
-		const waitMs =
-			finishedAt === null
-				? 0
-				: finishedAt + delayMs - scheduler.currentTimeMs();
-
-		if (waitMs <= 0) {
-			void start();
-			return;
-		}
-
-		scheduled = scheduler.setTimeout(() => {
-			scheduled = null;
-			void start();
-		}, waitMs);
+	constructor(
+		private readonly scheduler: Scheduler,
+		private readonly work: () => Promise<void>,
+		options: CoalescedTaskOptions = {},
+	) {
+		this.#delayMs = options.delayMs ?? REPO_CHANGE_DELAY_MS;
+		this.#onError =
+			options.onError ??
+			((error) => console.error("Coalesced task failed", error));
 	}
 
-	async function start(): Promise<void> {
-		if (disposed || running) return;
-		running = true;
-		rerunPending = false;
-		activeWaiters = waiters;
-		waiters = [];
+	/** Starts work now when the delay has passed since the last run finished,
+	 *  otherwise once it has, and never moves that deadline. */
+	invalidate(): void {
+		if (this.#disposed) return;
 
-		try {
-			await work();
-			for (const waiter of activeWaiters) waiter.resolve();
-		} catch (error) {
-			if (activeWaiters.length > 0) {
-				for (const waiter of activeWaiters) waiter.reject(error);
-			} else if (!disposed) {
-				onError(error);
-			}
-		} finally {
-			activeWaiters = [];
-			finishedAt = scheduler.currentTimeMs();
-			running = false;
-			if (!disposed && waiters.length > 0) void start();
-			else if (!disposed && rerunPending) schedule();
-		}
+		this.#rerunPending = true;
+		this.#schedule();
 	}
 
-	function invalidate(): void {
-		if (disposed) return;
-		rerunPending = true;
-		schedule();
+	/** Starts notification work now, retaining only one pending rerun while busy. */
+	request(): void {
+		if (this.#disposed) return;
+
+		this.#rerunPending = true;
+		this.#startNow();
 	}
 
-	function request(): void {
-		if (disposed) return;
-		rerunPending = true;
-		if (running) return;
-		if (scheduled !== null) {
-			scheduler.clearTimeout(scheduled);
-			scheduled = null;
-		}
-		void start();
-	}
+	/** Runs immediately when idle, or as soon as active work finishes. */
+	run(): Promise<void> {
+		if (this.#disposed) return Promise.resolve();
 
-	function run(): Promise<void> {
-		if (disposed) return Promise.resolve();
-		rerunPending = true;
+		this.#rerunPending = true;
 		const completion = new Promise<void>((resolve, reject) => {
-			waiters.push({ resolve, reject });
+			this.#waiting.push({ resolve, reject });
 		});
-
-		if (!running) {
-			if (scheduled !== null) {
-				scheduler.clearTimeout(scheduled);
-				scheduled = null;
-			}
-			void start();
-		}
-
+		this.#startNow();
 		return completion;
 	}
 
-	function dispose(): void {
-		disposed = true;
-		rerunPending = false;
-		if (scheduled !== null) scheduler.clearTimeout(scheduled);
-		scheduled = null;
-		for (const waiter of activeWaiters) waiter.resolve();
-		activeWaiters = [];
-		for (const waiter of waiters) waiter.resolve();
-		waiters = [];
+	dispose(): void {
+		this.#disposed = true;
+		this.#rerunPending = false;
+		this.#unschedule();
+		for (const waiter of [...this.#served, ...this.#waiting]) waiter.resolve();
+		this.#served = [];
+		this.#waiting = [];
 	}
 
-	return { invalidate, request, run, dispose };
+	#schedule(): void {
+		if (this.#running || this.#scheduled !== null) return;
+
+		const waitMs = this.#waitMs();
+		if (waitMs <= 0) {
+			void this.#start();
+			return;
+		}
+
+		this.#scheduled = this.scheduler.setTimeout(() => {
+			this.#scheduled = null;
+			void this.#start();
+		}, waitMs);
+	}
+
+	#waitMs(): number {
+		if (this.#finishedAt === null) return 0;
+
+		return this.#finishedAt + this.#delayMs - this.scheduler.currentTimeMs();
+	}
+
+	#unschedule(): void {
+		if (this.#scheduled !== null) this.scheduler.clearTimeout(this.#scheduled);
+		this.#scheduled = null;
+	}
+
+	#startNow(): void {
+		if (this.#running) return;
+
+		this.#unschedule();
+		void this.#start();
+	}
+
+	async #start(): Promise<void> {
+		this.#running = true;
+		this.#rerunPending = false;
+		this.#served = this.#waiting;
+		this.#waiting = [];
+
+		try {
+			await this.work();
+			for (const waiter of this.#served) waiter.resolve();
+		} catch (error) {
+			this.#fail(error);
+		} finally {
+			this.#served = [];
+			this.#finishedAt = this.scheduler.currentTimeMs();
+			this.#running = false;
+			this.#continue();
+		}
+	}
+
+	#fail(error: unknown): void {
+		if (this.#served.length > 0)
+			for (const waiter of this.#served) waiter.reject(error);
+		else if (!this.#disposed) this.#onError(error);
+	}
+
+	#continue(): void {
+		if (this.#disposed) return;
+
+		if (this.#waiting.length > 0) void this.#start();
+		else if (this.#rerunPending) this.#schedule();
+	}
 }

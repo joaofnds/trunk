@@ -1,4 +1,4 @@
-import { type CoalescedTask, createCoalescedTask } from "./coalesced-task.js";
+import { CoalescedTask } from "./coalesced-task.js";
 import type { DiffRequestOptions } from "./command-arguments.js";
 import type { FileDiff } from "./command-replies.js";
 import { errorMessage, reportErrorToast } from "./error-report.js";
@@ -59,7 +59,7 @@ export class LiveFileDiff<File extends LiveFile> {
 	readonly #reading: CoalescedTask;
 
 	constructor(private readonly view: LiveFileView<File>) {
-		this.#reading = createCoalescedTask(view.scheduler, () => this.#read());
+		this.#reading = new CoalescedTask(view.scheduler, () => this.#read());
 	}
 
 	get selected() {

@@ -1,5 +1,5 @@
 import { onDestroy, untrack } from "svelte";
-import { createCoalescedTask } from "./coalesced-task.js";
+import { CoalescedTask } from "./coalesced-task.js";
 import type { RevSpec } from "./command-arguments.js";
 import type { MarkdownDiff } from "./command-replies.js";
 import { isTrunkError } from "./invoke.js";
@@ -32,7 +32,7 @@ export class RenderedDiffLoad {
 		this.#request = $derived(view.request());
 		this.#key = $derived(JSON.stringify(this.#request));
 
-		const reads = createCoalescedTask(scheduler, () => this.#read());
+		const reads = new CoalescedTask(scheduler, () => this.#read());
 		onDestroy(() => reads.dispose());
 
 		$effect(() => {

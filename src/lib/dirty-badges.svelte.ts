@@ -1,6 +1,6 @@
 import { onDestroy, untrack } from "svelte";
 import { onAppEvent } from "./app-event.js";
-import { type CoalescedTask, createCoalescedTask } from "./coalesced-task.js";
+import { CoalescedTask } from "./coalesced-task.js";
 import { safeInvoke } from "./invoke.js";
 import {
 	type RepoChanged,
@@ -59,7 +59,7 @@ export class DirtyBadges {
 		const known = this.#refreshes.get(path);
 		if (known) return known;
 
-		const refresh = createCoalescedTask(this.view.scheduler, () =>
+		const refresh = new CoalescedTask(this.view.scheduler, () =>
 			this.read(path),
 		);
 		this.#refreshes.set(path, refresh);

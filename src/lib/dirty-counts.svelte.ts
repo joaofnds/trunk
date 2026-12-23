@@ -1,4 +1,4 @@
-import { type CoalescedTask, createCoalescedTask } from "./coalesced-task.js";
+import { CoalescedTask } from "./coalesced-task.js";
 import { safeInvoke } from "./invoke.js";
 import type { Scheduler } from "./scheduler.js";
 import type { WipStats } from "./types.js";
@@ -32,7 +32,7 @@ export class DirtyCounts {
 	#generation = 0;
 
 	constructor(private readonly view: DirtyCountsView) {
-		this.refresh = createCoalescedTask(view.scheduler, () => this.#read());
+		this.refresh = new CoalescedTask(view.scheduler, () => this.#read());
 		$effect(() => {
 			if (view.repository() !== null) void this.refresh.run();
 		});

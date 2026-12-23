@@ -1,5 +1,5 @@
 import { untrack } from "svelte";
-import { type CoalescedTask, createCoalescedTask } from "./coalesced-task.js";
+import { CoalescedTask } from "./coalesced-task.js";
 import {
 	type RepoChanged,
 	requestRepoChange,
@@ -39,7 +39,7 @@ export class RefreshSignals {
 	readonly #everything: CoalescedTask;
 
 	constructor(private readonly view: RefreshSignalsView) {
-		this.#everything = createCoalescedTask(view.scheduler, async () =>
+		this.#everything = new CoalescedTask(view.scheduler, async () =>
 			this.refreshAll(),
 		);
 		$effect(() =>

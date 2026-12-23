@@ -1,10 +1,7 @@
 <script lang="ts">
 import { onDestroy, tick, untrack } from "svelte";
 import { ROW_HEIGHT } from "../lib/chrome-heights.js";
-import {
-	type CoalescedTask,
-	createCoalescedTask,
-} from "../lib/coalesced-task.js";
+import { CoalescedTask } from "../lib/coalesced-task.js";
 import { ColumnPans } from "../lib/column-pans.svelte.js";
 import { authorShowsName } from "../lib/column-widths.js";
 import type { RebasePreviewTarget } from "../lib/command-arguments.js";
@@ -332,7 +329,7 @@ async function loadStashMap() {
 	}
 }
 
-const stashMapRefresh = createCoalescedTask(scheduler, loadStashMap);
+const stashMapRefresh = new CoalescedTask(scheduler, loadStashMap);
 
 let form = $state.raw<FormRequest | null>(null);
 

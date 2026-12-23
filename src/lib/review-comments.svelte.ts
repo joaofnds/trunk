@@ -1,5 +1,5 @@
 import { type AppEventSubscription, subscribeToAppEvent } from "./app-event.js";
-import { type CoalescedTask, createCoalescedTask } from "./coalesced-task.js";
+import { CoalescedTask } from "./coalesced-task.js";
 import type {
 	Review,
 	ReviewSnapshots,
@@ -143,7 +143,7 @@ export class ReviewComments implements ReviewCommentsManager {
 		scheduler: Scheduler,
 	) {
 		this.#selected = new SelectedReview(repoPath);
-		this.#refresh = createCoalescedTask(scheduler, () => this.#readStore());
+		this.#refresh = new CoalescedTask(scheduler, () => this.#readStore());
 		this.#staleness = new ThreadStaleness(repoPath, scheduler, () => {
 			this.#fullRefreshPending ||= this.#runningScope === "full";
 			this.#refresh.invalidate();

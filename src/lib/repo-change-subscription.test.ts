@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
-import { createCoalescedTask } from "./coalesced-task.js";
+import { CoalescedTask } from "./coalesced-task.js";
 import {
 	type RepoChanged,
 	subscribeToRepoChanges,
@@ -38,7 +38,7 @@ describe("subscribeToRepoChanges", () => {
 	it("refreshes a completed command before the watcher deadline", async () => {
 		const scheduler = new FakeScheduler();
 		let status = "staged";
-		const refresh = createCoalescedTask(scheduler, async () => {
+		const refresh = new CoalescedTask(scheduler, async () => {
 			status = "clean";
 		});
 		const dispose = subscribeToRepoChanges("/repo", refresh);
@@ -59,7 +59,7 @@ describe("subscribeToRepoChanges", () => {
 		const scheduler = new FakeScheduler();
 		const first = Promise.withResolvers<void>();
 		let reads = 0;
-		const refresh = createCoalescedTask(scheduler, async () => {
+		const refresh = new CoalescedTask(scheduler, async () => {
 			reads += 1;
 			if (reads === 1) await first.promise;
 		});

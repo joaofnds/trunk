@@ -1,7 +1,7 @@
 import { setImmediate } from "node:timers/promises";
 import { describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
-import { createCoalescedTask, REPO_CHANGE_DELAY_MS } from "./coalesced-task.js";
+import { CoalescedTask, REPO_CHANGE_DELAY_MS } from "./coalesced-task.js";
 
 function controlled(): {
 	readonly promise: Promise<void>;
@@ -17,11 +17,11 @@ function controlled(): {
 	return { promise, resolve, reject };
 }
 
-describe("createCoalescedTask", () => {
+describe(CoalescedTask, () => {
 	it("starts an idle task's work at once", () => {
 		const scheduler = new FakeScheduler();
 		let runs = 0;
-		const task = createCoalescedTask(scheduler, async () => {
+		const task = new CoalescedTask(scheduler, async () => {
 			runs += 1;
 		});
 
@@ -33,7 +33,7 @@ describe("createCoalescedTask", () => {
 	it("runs once for one invalidation", async () => {
 		const scheduler = new FakeScheduler();
 		let runs = 0;
-		const task = createCoalescedTask(scheduler, async () => {
+		const task = new CoalescedTask(scheduler, async () => {
 			runs += 1;
 		});
 
@@ -47,7 +47,7 @@ describe("createCoalescedTask", () => {
 	it("keeps the deadline after a run while invalidations continue", async () => {
 		const scheduler = new FakeScheduler();
 		let runs = 0;
-		const task = createCoalescedTask(scheduler, async () => {
+		const task = new CoalescedTask(scheduler, async () => {
 			runs += 1;
 		});
 		task.invalidate();
@@ -67,7 +67,7 @@ describe("createCoalescedTask", () => {
 		const scheduler = new FakeScheduler();
 		const first = controlled();
 		let runs = 0;
-		const task = createCoalescedTask(scheduler, () => {
+		const task = new CoalescedTask(scheduler, () => {
 			runs += 1;
 			return runs === 1 ? first.promise : Promise.resolve();
 		});
@@ -91,7 +91,7 @@ describe("createCoalescedTask", () => {
 		const scheduler = new FakeScheduler();
 		const first = controlled();
 		let runs = 0;
-		const task = createCoalescedTask(scheduler, () => {
+		const task = new CoalescedTask(scheduler, () => {
 			runs += 1;
 			return runs === 1 ? first.promise : Promise.resolve();
 		});
@@ -111,7 +111,7 @@ describe("createCoalescedTask", () => {
 		const first = controlled();
 		const second = controlled();
 		let runs = 0;
-		const task = createCoalescedTask(scheduler, () => {
+		const task = new CoalescedTask(scheduler, () => {
 			runs += 1;
 			return runs === 1 ? first.promise : second.promise;
 		});
@@ -136,7 +136,7 @@ describe("createCoalescedTask", () => {
 		const first = controlled();
 		let runs = 0;
 		const errors: unknown[] = [];
-		const task = createCoalescedTask(
+		const task = new CoalescedTask(
 			scheduler,
 			() => {
 				runs += 1;
@@ -160,7 +160,7 @@ describe("createCoalescedTask", () => {
 		const scheduler = new FakeScheduler();
 		const first = controlled();
 		let runs = 0;
-		const task = createCoalescedTask(scheduler, () => {
+		const task = new CoalescedTask(scheduler, () => {
 			runs += 1;
 			return first.promise;
 		});

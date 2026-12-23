@@ -18,7 +18,7 @@ export function chooserOffset(pane: {
 import ChevronLeft from "@lucide/svelte/icons/chevron-left";
 import ChevronRight from "@lucide/svelte/icons/chevron-right";
 import { onDestroy, type Snippet, untrack } from "svelte";
-import { createCoalescedTask } from "../../lib/coalesced-task.js";
+import { CoalescedTask } from "../../lib/coalesced-task.js";
 import type { MergedSpan } from "../../lib/command-replies.js";
 import { trailingWhitespaceStart } from "../../lib/diff-utils.js";
 import { safeInvoke } from "../../lib/invoke.js";
@@ -148,7 +148,7 @@ let chooserTop = $derived.by(() => {
 		paneHeight,
 	});
 });
-const refresh = createCoalescedTask(getScheduler(), async () => {
+const refresh = new CoalescedTask(getScheduler(), async () => {
 	const path = filePath;
 	const value = displayText;
 	const sourceLines = lines;
@@ -175,7 +175,7 @@ const refresh = createCoalescedTask(getScheduler(), async () => {
 $effect(() => {
 	void filePath;
 	void displayText;
-	untrack(refresh.invalidate);
+	untrack(() => refresh.invalidate());
 });
 onDestroy(() => {
 	disposed = true;
