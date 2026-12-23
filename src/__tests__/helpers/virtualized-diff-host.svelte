@@ -1,14 +1,21 @@
 <script lang="ts">
-import type { FileDiff, Thread } from "../command-replies.js";
-import { TAB_SIZE } from "../display-columns.js";
-import { ALL_THREADS } from "../review/review-filter.js";
 // The pane and metrics probe around the model the diff views build. The
 // suite reads the view through onready.
-import { buildInlineRows, buildSplitRows } from "./build-diff-rows.js";
-import type { DiffListHandle } from "./diff-list-handle.js";
-import { InlineRowGeometry, SplitRowGeometry } from "./diff-row-geometry.js";
-import { DIFF_ROW_FONT } from "./row-metrics.js";
-import { VirtualizedDiff } from "./virtualized-diff.svelte.js";
+import { untrack } from "svelte";
+import type { FileDiff, Thread } from "../../lib/command-replies.js";
+import {
+	buildInlineRows,
+	buildSplitRows,
+} from "../../lib/diff/build-diff-rows.js";
+import type { DiffListHandle } from "../../lib/diff/diff-list-handle.js";
+import {
+	InlineRowGeometry,
+	SplitRowGeometry,
+} from "../../lib/diff/diff-row-geometry.js";
+import { DIFF_ROW_FONT } from "../../lib/diff/row-metrics.js";
+import { VirtualizedDiff } from "../../lib/diff/virtualized-diff.svelte.js";
+import { TAB_SIZE } from "../../lib/display-columns.js";
+import { ALL_THREADS } from "../../lib/review/review-filter.js";
 
 interface Props {
 	layout: "inline" | "split";
@@ -65,8 +72,7 @@ const vd = new VirtualizedDiff({
 	content: () => buildOptions.content,
 });
 
-// svelte-ignore state_referenced_locally
-onready(vd);
+untrack(() => onready(vd));
 </script>
 
 <div bind:this={vd.pane.element}>

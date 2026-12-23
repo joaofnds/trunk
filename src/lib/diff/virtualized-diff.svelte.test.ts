@@ -11,9 +11,9 @@ import { restoreLayout, stubLayout } from "../../__tests__/helpers/layout-stub";
 import { measurementsOf } from "../../__tests__/helpers/measurements-of.js";
 import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture";
+import VirtualizedDiffHost from "../../__tests__/helpers/virtualized-diff-host.svelte";
 import type { FileDiff, Thread } from "../command-replies.js";
 import type { DiffListHandle } from "./diff-list-handle.js";
-import VirtualizedDiffHost from "./VirtualizedDiffHost.svelte";
 import type { VirtualizedDiff } from "./virtualized-diff.svelte.js";
 
 // jsdom reports a zero box for every element, so nothing measures. Every case

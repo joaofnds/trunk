@@ -8,7 +8,7 @@ import { safeInvoke } from "../invoke.js";
 import type { ReviewComments } from "./review-comments.svelte.js";
 
 interface ThreadResolutionsView {
-	readonly comments: ReviewComments;
+	comments(): ReviewComments;
 	repoPath(): string;
 	/** Whether the panel is on screen. Finding the code reads a blob per
 	 *  thread, so a hidden panel waits. */
@@ -73,8 +73,8 @@ export class ThreadResolutions {
 	}
 
 	#follow(): void {
-		const { revision, revisionScope } = this.view.comments;
-		const reviewId = this.view.comments.shownReviewId;
+		const { revision, revisionScope } = this.view.comments();
+		const reviewId = this.view.comments().shownReviewId;
 		const before = this.#asked?.reviewId === reviewId ? this.#asked : null;
 		if (before?.revision === revision) {
 			if (this.#refsOwed) void this.#readRefs(reviewId);
@@ -143,7 +143,7 @@ export class ThreadResolutions {
 	/** Reads the refs that moved while everything was being read, unless the
 	 *  panel has since gone on to ask something else. */
 	#settleRefs(reviewId: string | null): void {
-		const { shownReviewId, revision } = this.view.comments;
+		const { shownReviewId, revision } = this.view.comments();
 		const current =
 			reviewId === shownReviewId && this.#asked?.revision === revision;
 		if (this.#refsOwed && this.view.visible() && current)

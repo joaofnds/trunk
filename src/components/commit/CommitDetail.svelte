@@ -107,8 +107,7 @@ const scroll = new RememberedScroll({
 	shown: () => commitDetail.oid,
 	ready: () => true,
 	scroller: () => scroller,
-	// svelte-ignore state_referenced_locally
-	tops: scrollTops,
+	tops: () => scrollTops,
 });
 
 function openMessageFind() {

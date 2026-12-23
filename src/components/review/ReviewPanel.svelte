@@ -126,11 +126,12 @@ const cursor = new ReviewCursor({
 	body: () => body,
 	visible: () => visible,
 });
+const scrollTops = new Map<string, number>();
 const scroll = new RememberedScroll({
 	shown: () => reviewId,
 	ready: () => shown && reviewComments.shownReadState === "ready",
 	scroller: () => body,
-	tops: new Map(),
+	tops: () => scrollTops,
 });
 const note = new CommitNote({
 	repoPath: () => repoPath,
@@ -160,9 +161,8 @@ const focus = new ReviewFocus({
 });
 
 refreshOnEntry();
-// svelte-ignore state_referenced_locally
 const resolutions = new ThreadResolutions({
-	comments: reviewComments,
+	comments: () => reviewComments,
 	repoPath: () => repoPath,
 	visible: () => visible,
 	onfailure: reportReadFailure,
