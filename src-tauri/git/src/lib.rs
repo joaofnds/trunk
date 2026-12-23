@@ -16,6 +16,7 @@ pub mod fetch;
 mod filter_list;
 pub mod graph;
 pub mod graph_input;
+#[cfg(any(test, feature = "test-util"))]
 pub mod layout_dump;
 pub mod line_origin;
 #[cfg(target_os = "macos")]

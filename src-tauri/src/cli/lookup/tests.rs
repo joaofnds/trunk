@@ -15,6 +15,11 @@ fn an_id_resolves_from_an_unambiguous_prefix() {
 }
 
 #[test]
+fn a_prefix_typed_in_lower_case_resolves() {
+    assert_eq!(resolve(&["3F7K2QAB"], "3f7").unwrap(), "3F7K2QAB");
+}
+
+#[test]
 fn an_exact_id_wins_over_a_longer_candidate_it_prefixes() {
     // `3F7K` is a whole id AND a prefix of `3F7K2QAB`. Without the exact
     // check the pair reads as ambiguous and neither resolves.

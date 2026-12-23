@@ -1,3 +1,4 @@
+use super::super::Store;
 use super::*;
 use std::collections::HashSet;
 use tempfile::TempDir;
@@ -66,55 +67,5 @@ fn regenerates_on_unique_conflict() {
     assert_eq!(
         id, "FREEID22",
         "a candidate already in the table must be discarded, not returned",
-    );
-}
-
-#[test]
-fn an_unambiguous_prefix_resolves_to_the_full_id() {
-    let (_dir, store) = store_with_reviews(&["3F7K2QAB", "9WXYZ123"]);
-
-    assert_eq!(
-        resolve_prefix(&store, IdKind::Review, "3f7").unwrap(),
-        "3F7K2QAB",
-        "a prefix is typed casually and folds to canonical before matching",
-    );
-}
-
-#[test]
-fn prefix_resolution_reports_ambiguity() {
-    let (_dir, store) = store_with_reviews(&["3F7K2QAB", "3F7ZZZZZ"]);
-
-    let err = resolve_prefix(&store, IdKind::Review, "3F7").unwrap_err();
-
-    assert_eq!(
-        err,
-        ResolveError::Ambiguous(vec!["3F7K2QAB".to_string(), "3F7ZZZZZ".to_string()]),
-        "an ambiguous prefix must name the candidates, never pick one",
-    );
-}
-
-#[test]
-fn prefix_resolution_reports_a_miss_apart_from_ambiguity() {
-    let (_dir, store) = store_with_reviews(&["3F7K2QAB"]);
-
-    assert_eq!(
-        resolve_prefix(&store, IdKind::Review, "ZZZ").unwrap_err(),
-        ResolveError::NotFound,
-    );
-    assert_eq!(
-        resolve_prefix(&store, IdKind::Review, "").unwrap_err(),
-        ResolveError::NotFound,
-        "an empty prefix must not match every row",
-    );
-}
-
-#[test]
-fn threads_and_reviews_resolve_against_their_own_population() {
-    let (_dir, store) = store_with_reviews(&["3F7K2QAB"]);
-
-    assert_eq!(
-        resolve_prefix(&store, IdKind::Thread, "3F7").unwrap_err(),
-        ResolveError::NotFound,
-        "a review id must not resolve as a thread id",
     );
 }

@@ -74,11 +74,8 @@ pub(crate) fn visible_review(
     resolve_unique(visible, |r| &r.id, raw, "review")
 }
 
-/// Exact id, or a prefix matching exactly one candidate (Crockford
-/// normalization, like the app's `ids::resolve_prefix`). The candidate list
-/// is already scoped and filtered by the caller, so ambiguity and misses are
-/// judged only over what the CLI may serve. That scoping is what keeps a
-/// hidden review from leaking even through a prefix collision.
+/// Exact id, or a prefix matching exactly one candidate. The caller passes only the
+/// candidates the CLI may serve, so an ambiguous prefix never names a hidden one.
 pub(crate) fn resolve_unique<T>(
     candidates: Vec<T>,
     id_of: impl Fn(&T) -> &str,

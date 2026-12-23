@@ -1829,22 +1829,13 @@ fn the_poll_baseline_is_read_on_the_calling_thread() {
         .with_commit("c1")
         .build();
     reviewdb::open(ctx.data_dir()).unwrap();
-    let calling_thread = std::thread::current().id();
-    let (baseline_thread_tx, baseline_thread_rx) = std::sync::mpsc::channel();
-    let (ticker, _driver) = reviewdb::poll::ManualTicker::new();
+    let (ticker, driver) = reviewdb::poll::ManualTicker::new();
 
-    let _poll = reviewdb::poll::spawn_ticked_observing_baseline_thread(
-        ctx.data_dir(),
-        ticker,
-        || {},
-        move |thread| {
-            let _ = baseline_thread_tx.send(thread);
-        },
-    );
+    let _poll = reviewdb::poll::spawn_ticked(ctx.data_dir(), ticker, || {});
 
-    let baseline_read_thread = baseline_thread_rx.recv().expect("the hook must fire");
     assert_eq!(
-        baseline_read_thread, calling_thread,
+        driver.baseline_thread(),
+        Some(std::thread::current().id()),
         "the baseline must be read on the calling thread, not the spawned one",
     );
 }
@@ -3934,23 +3925,6 @@ fn a_review_id_from_another_repo_is_not_found() {
         Code::NotFound,
         "the repo a review belongs to is part of its address, not just a filter",
     );
-}
-
-#[test]
-fn a_prefix_holding_a_sql_wildcard_matches_nothing() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit_thread_inner(&store, &canonical, submission("x"), 1_000).unwrap();
-
-    for wildcard in ["%", "_", "3%"] {
-        assert_eq!(
-            reviewdb::ids::resolve_prefix(&store, reviewdb::ids::IdKind::Review, wildcard)
-                .unwrap_err(),
-            reviewdb::ids::ResolveError::NotFound,
-            "{wildcard:?} reaches a LIKE pattern and must not act as a wildcard",
-        );
-    }
 }
 
 // ── TRUNK-61: pins are reclaimed by a sweep, never pruned at supersession ────
