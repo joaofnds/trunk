@@ -1,17 +1,20 @@
 name: Security
 
-# Advisories land independently of our commits, so this runs on a schedule
-# rather than per-PR — a new CVE should not turn an unrelated pull request red.
+# Advisories land independently of our commits, so this runs on a schedule and on a
+# change to what we depend on: a new CVE should not turn an unrelated change red.
 on:
   schedule:
     - cron: '0 6 * * 1'
   workflow_dispatch:
-  pull_request:
-    paths:
+  push:
+    branches: [main]
+    paths: &dependencies
       - 'package.json'
       - 'bun.lock'
-      - 'src-tauri/Cargo.toml'
+      - 'src-tauri/**/Cargo.toml'
       - 'src-tauri/Cargo.lock'
+  pull_request:
+    paths: *dependencies
 
 concurrency:
   group: security-${{ github.ref }}
