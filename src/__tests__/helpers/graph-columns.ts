@@ -1,5 +1,4 @@
 import { fireEvent } from "@testing-library/svelte";
-import { onTestFinished, vi } from "vitest";
 import {
 	type ColumnVisibility,
 	EVERY_COLUMN_SHOWN,
@@ -35,9 +34,6 @@ export function observeListAt(width: number) {
 		(target) => target.getAttribute("role") === "listbox",
 		width,
 	);
-	onTestFinished(() => {
-		vi.unstubAllGlobals();
-	});
 
 	return {
 		resize: async (next: number) => {

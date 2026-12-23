@@ -425,10 +425,6 @@ describe("DiffToolbar file staging", () => {
 });
 
 describe("DiffToolbar in a narrow pane", () => {
-	afterEach(() => {
-		vi.unstubAllGlobals();
-	});
-
 	async function renderAt(
 		width: number,
 		props: Partial<ComponentProps<typeof DiffToolbar>>,

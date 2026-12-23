@@ -1,14 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { createRawSnippet, tick } from "svelte";
-import {
-	afterEach,
-	beforeEach,
-	describe,
-	expect,
-	it,
-	onTestFinished,
-	vi,
-} from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
 	added,
 	changedFile,
@@ -77,7 +69,6 @@ function resizablePane() {
 		(target) => target.matches(".list-area, [data-measured-row]"),
 		900,
 	);
-	onTestFinished(() => void vi.unstubAllGlobals());
 
 	return {
 		async narrowTo(width: number, threadHeight = 0): Promise<void> {

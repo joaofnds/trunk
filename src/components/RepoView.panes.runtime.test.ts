@@ -21,7 +21,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-	vi.unstubAllGlobals();
 	host.dispose();
 });
 

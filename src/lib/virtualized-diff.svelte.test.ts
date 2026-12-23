@@ -1,5 +1,5 @@
 import { render } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub";
 import { measurementsOf } from "../__tests__/helpers/measurements-of.js";
 import { drawPageIn, isChosen } from "../__tests__/helpers/page-fonts.js";
@@ -14,10 +14,7 @@ import type { VirtualizedDiff } from "./virtualized-diff.svelte.js";
 // probe's "i", "W" and "0" runs measure equal, which reports a 9px monospace
 // character — the same numbers the view suites lean on.
 beforeEach(() => stubLayout({ width: 900, height: 400 }));
-afterEach(() => {
-	restoreLayout();
-	vi.unstubAllGlobals();
-});
+afterEach(restoreLayout);
 
 // One hunk, five lines, widest content 14 columns ("context before"), line
 // numbers up to two digits — so gutterChars is 3 and columns[0] is 14.
