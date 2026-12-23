@@ -331,7 +331,7 @@ file-events: cargo-test-file-events app-test-file-events
 # Run Rust tests with coverage. Through nextest for the same reason as
 # `cargo-test`; coverage is identical either way.
 cargo-test-cov:
-    cargo llvm-cov nextest --workspace --manifest-path {{manifest}} --html --output-dir rust-coverage-html --fail-under-lines 65
+    cargo llvm-cov nextest --workspace --manifest-path {{manifest}} --html --output-dir rust-coverage-html --fail-under-lines 86
 
 # Run frontend tests
 vitest:
