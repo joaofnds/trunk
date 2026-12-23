@@ -31,7 +31,7 @@ const RULES: readonly Rule[] = [
 	},
 	{
 		name: "comment-citations",
-		why: "A comment that cites a card, a /tmp path or a line number sends its reader to something they cannot open or that has moved. Say what the citation would have told them.",
+		why: "A comment that cites a card, a decision or a milestone by number, a /tmp path or a line number sends its reader to something they cannot open or that has moved. Say what the citation would have told them.",
 		covers: isProduction,
 		count: citationsIn,
 	},
@@ -54,7 +54,7 @@ const MODULE_MOCK = /\bvi\s*\.\s*(?:doMock|mock)\(/g;
 const MOCK_FUNCTION = /\bvi\s*\.\s*fn\b/g;
 const COMMENTS = /<!--[\s\S]*?-->|\/\*[\s\S]*?\*\/|(?<!:)\/\/.*/g;
 const CITATIONS =
-	/\bTRUNK-\d+|(?<![\w/])\/tmp\/|\b[\w-]+\.(?:rs|ts|svelte|css|md):\d+/g;
+	/\bTRUNK-\d+|\bD\d+\b|\bmilestone \d+|(?<![\w/])\/tmp\/|\b[\w-]+\.(?:rs|ts|svelte|css|md):\d+/g;
 const CLOCK_READ = /\b(?:Instant::now|SystemTime::now|thread::sleep)\b/g;
 const GUESSED_WAIT =
 	/\bawait\s+Promise\.resolve\(\)|\bnew Promise(?:<\w+>)?\(\s*\((\w+)\)\s*=>\s*setTimeout\(\1(?:,\s*[\d_]+)?\)/g;

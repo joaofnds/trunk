@@ -63,10 +63,6 @@ fn editing_an_agent_thread_is_refused() {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let thread_id = submit(&store, &canonical, submission("x"), 1_000).unwrap();
 
-    // A thread can only be agent-authored through a hand-edited row today (the
-    // CLI, milestone 3's only agent writer, does not exist yet) — probe the
-    // same refusal directly against the schema, matching the store's own
-    // CHECK-rejection tests.
     store
         .write(|tx| {
             tx.execute(

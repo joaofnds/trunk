@@ -1,11 +1,4 @@
 <script lang="ts">
-// The changed-first fuzzy file finder (D11, plan §3). It is how a user reaches a
-// file no pending change touches, which is the entry point Trunk has never had.
-//
-// The source list is the backend's tracked-file enumeration, so untracked and
-// ignored files cannot appear here at all. The finder never reads the filesystem
-// itself; picking a row reports the path and the host opens it.
-
 import type { TrackedFile } from "../../lib/command-replies.js";
 import { plural } from "../../lib/plural.js";
 import {
@@ -25,8 +18,7 @@ import FilePathLabel from "./FilePathLabel.svelte";
 interface Props {
 	files: TrackedFile[] | null;
 	purpose: FinderPurpose;
-	// How many current-file comments each path already carries, so a user sees
-	// where the discussion already is before opening anything.
+	/** The current-file comments each path already carries. */
 	commentTallies?: TallyMap;
 	onselect: (path: string) => void;
 	onclose: () => void;

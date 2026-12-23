@@ -55,12 +55,12 @@ stored_as_word!(Side {
     New => "New",
 });
 
-#[cfg(test)]
-mod tests;
-
 stored_as_word!(Kind {
     Diff => "diff",
     Commit => "commit",
     CurrentFile => "current_file",
     None => "none",
 });
+
+#[cfg(test)]
+mod tests;

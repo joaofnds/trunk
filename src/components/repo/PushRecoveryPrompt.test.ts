@@ -113,7 +113,7 @@ describe("PushRecoveryPrompt", () => {
 		await waitFor(() => {
 			expect(screen.getByText("Cancel")).toBeInTheDocument();
 		});
-		// Force Push would be a guaranteed no-op here, so it must not be offered (D7).
+		// Force Push would be a guaranteed no-op here, so it must not be offered.
 		expect(
 			screen.getAllByRole("button").map((button) => button.textContent?.trim()),
 		).toEqual(["Pull", "Cancel"]);
@@ -600,7 +600,7 @@ describe("PushRecoveryPrompt when the operation-state probe fails", () => {
 	});
 });
 
-describe("PushRecoveryPrompt defensive gate (D6)", () => {
+describe("PushRecoveryPrompt defensive gate", () => {
 	it("shows a message, not recovery actions, when a diverged push fails mid-operation", async () => {
 		const rs = stateWith(err("non_fast_forward"));
 		host.seedResponse("get_operation_state", REBASE_OP);

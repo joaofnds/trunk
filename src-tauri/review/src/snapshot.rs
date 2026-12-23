@@ -1,11 +1,5 @@
-//! Capture the current working tree as a REAL but DANGLING commit so it can be reviewed
-//! exactly like a hand-picked commit.
-//!
-//! The snapshot commit's own tree is the working tree (staged + unstaged +
-//! untracked-not-ignored); its parent is HEAD. The existing review pipeline then
-//! resolves `Side::Old` against the parent tree (= HEAD) and `Side::New` against the
-//! snapshot tree (= working tree) — precisely "before vs after" for uncommitted work,
-//! with no new Source/Side variant.
+//! The uncommitted changes as a commit no branch reaches, so a review reads them the way
+//! it reads any commit: HEAD is its parent and the old side, its own tree the new one.
 
 use crate::working_files;
 use serde::Deserialize;
@@ -36,13 +30,7 @@ pub fn index_holds(
     Ok(diff.deltas().len() == 0)
 }
 
-/// Build the STAGED (index) tree and write it to the ODB, returning its Oid.
-///
-/// Unlike `working_files::write_tree` this captures ONLY what's staged (HEAD→index): a
-/// staged-diff comment's New side is the *index*, so it must anchor against the
-/// index tree (not the working tree — for a partially-staged file those line
-/// numbers diverge). `repo.index().write_tree()` writes a tree object from the
-/// current on-disk index WITHOUT modifying the index file.
+/// The tree of what is staged. The index file stays as it is.
 ///
 /// # Errors
 ///
@@ -52,8 +40,8 @@ pub fn index_tree_oid(repo: &git2::Repository) -> Result<git2::Oid, TrunkError> 
     Ok(repo.index()?.write_tree()?)
 }
 
-/// Which tree a review snapshot captures. `Workdir` = HEAD→working tree (the
-/// unstaged diff's New side); `Index` = HEAD→index (the staged diff's New side).
+/// Which uncommitted changes a snapshot holds: the working tree's, or the staged ones
+/// alone, whose lines sit elsewhere in a file staged in part.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum SnapshotKind {
@@ -100,42 +88,24 @@ pub fn current(
     snapshot(repo, kind)
 }
 
-/// Snapshot the tree for `kind` into a dangling commit (parent = HEAD) and return
-/// its Oid. Builds the tree via the kind's tree fn (neither persists the real
-/// `.git/index`) then commits it parent = HEAD.
+/// A new commit of the tree for `kind`, on top of HEAD when there is one. No ref holds it
+/// until [`keep_snapshot_ref`] does.
 ///
 /// # Errors
 ///
 /// Returns the git error when the tree will not build, HEAD will not read, or
 /// the commit will not write.
 pub fn snapshot(repo: &git2::Repository, kind: SnapshotKind) -> Result<git2::Oid, TrunkError> {
-    // 1–3. Build the target tree (no idx.write(), real index untouched).
     let tree = repo.find_tree(kind.tree_oid(repo)?)?;
-
-    // 4. Resolve the parent: HEAD's commit, or none when HEAD is unborn (a fresh
-    //    repo with zero commits still snapshots fine — a parent-less commit).
     let head = head::commit(repo)?;
     let parents: Vec<&git2::Commit> = head.iter().collect();
+    let author = snapshot_signature()?;
 
-    // 5. Descriptive message only — the snapshot is tracked by OID in the session
-    //    field, never by parsing this string. The signature time is fixed, not the
-    //    clock: the pin design (reviewdb::pins) relies on a reverted tree handing
-    //    out the same oid again, so the oid must be a function of tree, parent,
-    //    and kind alone. A wall-clock signature broke that at every second
-    //    boundary.
-    let sig = snapshot_signature()?;
-    let msg = kind.label();
-
-    // 6. `None` target ref => the commit is created dangling. The session command
-    //    (ensure_review_snapshot) then pins it via keep_snapshot_ref so gc can't
-    //    prune a snapshot that still has comments anchored to it.
-    let oid = repo.commit(None, &sig, &sig, msg, &tree, &parents)?;
-    Ok(oid)
+    Ok(repo.commit(None, &author, &author, kind.label(), &tree, &parents)?)
 }
 
-/// The author every snapshot commit carries. Fixed, never the clock, for the
-/// reason `snapshot` gives: the oid must be a function of tree, parent and kind
-/// alone.
+/// The author every snapshot commit carries. Its time is fixed, since the pins rely on
+/// the same tree, parent and kind giving the same oid again.
 fn snapshot_signature() -> Result<git2::Signature<'static>, TrunkError> {
     Ok(git2::Signature::new(
         SNAPSHOT_AUTHOR_NAME,
@@ -164,16 +134,11 @@ pub(crate) fn carries_snapshot_author(commit: &git2::Commit<'_>) -> bool {
         && author.when().seconds() == 0
 }
 
-/// Ref namespace that pins working-tree review snapshots so `git gc` can't prune them.
-/// Deliberately NOT under refs/heads|remotes|tags, so these keepalive refs stay out of
-/// the branch/commit graph.
+/// Where the refs that keep snapshots from `git gc` are. It is outside the heads, remotes
+/// and tags, so the graph never draws them.
 pub const SNAPSHOT_REF_PREFIX: &str = "refs/trunk/review-snapshots/";
 
-/// Pin a snapshot commit with a keepalive ref.
-///
-/// Without it the snapshot is a dangling commit that gc prunes, silently orphaning
-/// every comment anchored to it. Named by the oid so re-pinning a reused snapshot is
-/// idempotent; `force = true` tolerates an already-present ref.
+/// Keeps a snapshot, and the comments anchored to it, from `git gc`.
 ///
 /// # Errors
 ///
@@ -184,11 +149,7 @@ pub fn keep_snapshot_ref(repo: &git2::Repository, oid: git2::Oid) -> Result<(), 
     Ok(())
 }
 
-/// Every snapshot oid this repo currently pins.
-///
-/// Read from each ref's target, not parsed out of its name. The two agree by
-/// `keep_snapshot_ref`'s construction, but nothing enforces that, and a name
-/// that is not a valid oid would otherwise have to be parsed and could fail.
+/// Every snapshot this repository keeps.
 ///
 /// # Errors
 ///
@@ -206,27 +167,18 @@ pub fn pinned_snapshot_oids(repo: &git2::Repository) -> Result<Vec<git2::Oid>, T
     Ok(oids)
 }
 
-/// Drop the keepalive ref for one specific superseded snapshot oid (D8).
-///
-/// Named pruning, not glob-based: `refs/trunk/review-snapshots/` holds the
-/// two CURRENT pins, one per kind, plus superseded pins threads still anchor
-/// to, so deleting only the ref this call names is what leaves every other
-/// pin untouched. The caller decides whether a superseded pin may go — this
-/// function must never be reached for a snapshot a thread still anchors to
-/// (`keep_snapshot_ref`'s contract; the gate lives at the call site, which
-/// holds the review store). A missing ref is not an error — pruning is
-/// idempotent, same as `keep_snapshot_ref`.
+/// Lets `git gc` take a snapshot no thread anchors to any more, which the caller has made
+/// sure of.
 ///
 /// # Errors
 ///
-/// Returns the git error when the ref exists but will not delete. A missing ref
-/// is not an error.
+/// Returns the git error when the ref will not read or delete. A missing ref is no error.
 pub fn prune_snapshot_ref(repo: &git2::Repository, oid: git2::Oid) -> Result<(), TrunkError> {
-    let name = format!("{SNAPSHOT_REF_PREFIX}{oid}");
-    if let Ok(mut reference) = repo.find_reference(&name) {
-        reference.delete()?;
+    match repo.find_reference(&format!("{SNAPSHOT_REF_PREFIX}{oid}")) {
+        Ok(mut kept) => Ok(kept.delete()?),
+        Err(absent) if absent.code() == git2::ErrorCode::NotFound => Ok(()),
+        Err(unread) => Err(unread.into()),
     }
-    Ok(())
 }
 
 #[cfg(test)]

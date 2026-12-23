@@ -1,5 +1,5 @@
 //! Short ids: 8-char random Crockford base32, uppercase-canonical, resolved by
-//! unambiguous prefix (D12). One scheme for reviews and threads.
+//! unambiguous prefix. One scheme for reviews and threads.
 
 use super::statements::Statements;
 use rusqlite::Connection;

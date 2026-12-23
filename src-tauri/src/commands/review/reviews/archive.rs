@@ -9,9 +9,6 @@ use crate::commands::review::repo_reviews::RepoReviews;
 /// Nothing is removed and the snapshot keepalive refs stay. Archiving the active
 /// review clears the pointer, so the next comment opens a fresh review.
 ///
-/// Pruning superseded refs is milestone 2's, deliberately paired with the renderer's
-/// excerpt-source flip.
-///
 /// # Errors
 ///
 /// Returns the failure, whose code the frontend branches on.

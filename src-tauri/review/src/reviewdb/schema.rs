@@ -1,8 +1,7 @@
 //! Schema DDL and the `user_version` migration ladder.
 //!
-//! The version guard runs on every store access path — open, read and write —
-//! never open-time only: a still-running old process whose poll fires after a
-//! newer build migrated the store must refuse that operation too (D4).
+//! The version guard runs on every open, read and write, never at open alone, since an
+//! old process still running after a newer build migrated the store has to refuse too.
 
 use super::sqlite_error;
 use super::statements::Statements;

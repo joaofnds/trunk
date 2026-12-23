@@ -1,11 +1,8 @@
-//! The per-repo working-tree and index snapshot OIDs.
+//! The snapshot commits a repository's working tree and index are pinned at, shared by
+//! every review of it.
 //!
-//! Per repo, not per review (D8 makes the pins repo-level). Load-bearing on
-//! three existing paths: `ensure_review_snapshot` passes them to
-//! `snapshot::current` as `prior` — with no `prior`, get-or-create degenerates and
-//! every submit mints a fresh snapshot commit — `read_snapshots` returns them,
-//! and the frontend's `resolveViewOid` matches unstaged and staged views against
-//! them, which is how any working-tree comment renders at all.
+//! Each new snapshot is compared with the one pinned here, and the same content keeps its
+//! commit. The frontend finds a comment on uncommitted work by these oids.
 
 use super::repo_key;
 use super::statements::Statements;

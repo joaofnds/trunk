@@ -57,6 +57,15 @@ describe("citationsIn", () => {
 		expect(citationsIn(source)).toBe(3);
 	});
 
+	it("counts a decision or a milestone named by its number", () => {
+		const source = `
+			// The pins are the repository's (D8).
+			// Pruning is milestone 2's.
+		`;
+
+		expect(citationsIn(source)).toBe(2);
+	});
+
 	it("counts a comment in markup", () => {
 		expect(citationsIn("<!-- keeps\n\tTRUNK-45 fixed -->")).toBe(1);
 	});

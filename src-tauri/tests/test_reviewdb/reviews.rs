@@ -178,7 +178,7 @@ fn publishing_keeps_threads_and_refs() {
     assert_eq!(
         pins.len(),
         1,
-        "End Review no longer clears the snapshot keepalive refs — pruning is milestone 2's",
+        "ending a review keeps the refs that keep its snapshots",
     );
 }
 

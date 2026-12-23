@@ -80,7 +80,7 @@ fn main() {
 }
 
 /// The real application on `MockRuntime`, with the watcher off: `open_repo` runs
-/// unchanged while no filesystem watch is created (D2). A try at connecting to
+/// unchanged while no filesystem watch is created. A try at connecting to
 /// another machine is out of grace, and has had its time, and a link to one is cut
 /// for its silence, when `connecting` says so, and never by the clock.
 #[expect(clippy::disallowed_methods, reason = "the test host starts here")]
@@ -188,7 +188,7 @@ fn asset(host: &Headless, url: &str) -> Value {
 
 /// Tauri delivers an event to a webview by evaluating a script the harness
 /// cannot observe, so the host mirrors each listened-to event onto stdout and the
-/// harness dispatches from its own id map (D5). The registration itself stays
+/// harness dispatches from its own id map. The registration itself stays
 /// real: `plugin:event|listen` still reaches the command.
 fn forward_event(
     host: &Headless,

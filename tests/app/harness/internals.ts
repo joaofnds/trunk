@@ -187,9 +187,8 @@ export class TauriInternals {
 
 	/**
 	 * A `plugin:` command with no Fake and no host route rejects, naming itself.
-	 * Nine commands answered `undefined` over the mocked transport during
-	 * milestone 1 with nothing noticing: a silent `undefined` from a clipboard
-	 * write reads as a copy that copied nothing.
+	 * A silent `undefined` from a clipboard write would read as a copy that
+	 * copied nothing.
 	 */
 	private fake(cmd: SentCommand): TauriFake {
 		const fake = this.fakes.get(pluginOf(cmd));

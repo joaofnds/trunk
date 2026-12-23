@@ -1,13 +1,8 @@
 //! The per-review commit set.
 //!
-//! The spec is silent on it, but it drives four shipped surfaces — the graph's
-//! Add/Remove-from-review menu, the member-row rail, the panel's commit list and
-//! the review doc's Commits section — so it stays, per review (user ruling
-//! 2026-08-12).
-//!
 //! Each member row stores the commit's subject at add time: the doc renders
 //! from stored rows with no repository open, and a snapshot commit that
-//! gc later collects keeps the label it was added under (ruling 2026-08-31).
+//! gc later collects keeps the label it was added under.
 //! A member a rebase or amend rewrites takes its copy's oid and subject.
 
 use super::repo_key;
