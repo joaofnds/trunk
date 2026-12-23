@@ -64,7 +64,7 @@ table says what each case is for. `tests/catalogue.rs` fails when a case is miss
 |---|---|---|
 | `01-commit-message` | 5 | Whether an editor opens at all, what it is pre-filled with, and what an empty message does: non-ff merge, fast-forward, conflict, revert, abort. |
 | `02-diff-scenarios` | 1 | One diff-rendering scenario per commit, 36 of them: word emphasis, split pairing, hunk boundaries, markdown, renames, binaries, CRLF, submodules. |
-| `03-staging-ignore-ws` | 6 | Staging must act on the hunks the view shows, not the ones it hid (TRUNK-73). One repo per gesture, because 7e is destructive. |
+| `03-staging-ignore-ws` | 6 | Staging must act on the hunks the view shows, not the ones it hid. One repo per gesture, because 7e is destructive. |
 | `04-graph-lanes` | 13 + 9 bare remotes | HEAD-lane placement: behind, ahead, diverged, detached, tag-only chains, two remotes. |
 | `05-graph-merges` | 14 | Merge, multi-branch, ordering and column-pressure shapes, including octopus and criss-cross. |
 | `06-stash-lanes` | 21 | Stash-vs-WIP lane placement across every flavour of dirtiness, plus orphan, detached, bare and backdated stashes. |
@@ -73,8 +73,8 @@ table says what each case is for. `tests/catalogue.rs` fails when a case is miss
 | `09-kitchen-sink` | 1 | Every graph shape at once: 18 branches, 5 tags of both kinds, 3 stashes, an orphan root, a criss-cross merge, a dirty worktree. |
 | `10-nested-conflict` | 1 | A stopped merge across four directory levels, plus one file git calls resolved that still contains conflict markers. |
 | `11-rendered-markdown` | 1 | The rendered markdown diff, one commit pair per defect or design case: an unchanged image beside changed words, a markup-only edit, the fold inside a list and inside a blockquote and a table, a quote that stops being a container, a task list, the row-level fold's distance-to-changed-line rule, the heading-stays-as-context exception, two gaps surviving between far-apart changes, and a block that is only an image. |
-| `12-deep-history` | 1 | History several pages deep, for the jumps that must page commits in before they can land: a branch tip and a search hit that both sit below the first 200-row page (TRUNK-137). |
-| `13-snapshot-impostor` | 1 | A branch tip authored as `Trunk <review@trunk.local>` at the Unix epoch, the author review snapshots carry, on a commit Trunk never minted: a comment on it must never go stale or pin it, while the scenario's control comment on uncommitted work does go stale (TRUNK-193). |
+| `12-deep-history` | 1 | History several pages deep, for the jumps that must page commits in before they can land: a branch tip and a search hit that both sit below the first 200-row page. |
+| `13-snapshot-impostor` | 1 | A branch tip authored as `Trunk <review@trunk.local>` at the Unix epoch, the author review snapshots carry, on a commit Trunk never minted: a comment on it must never go stale or pin it, while the scenario's control comment on uncommitted work does go stale. |
 | `14-merge-line-history` | 1 | Line history during a merge under way. The merged branch deleted a line between lines the current branch keeps, so a press across the file reaches both sides and lists neither, while a press on the current branch's lines alone lists its history. |
 
 Cases 04, 05 and 06 are also the corpus Trunk's committed graph inputs are captured
@@ -134,7 +134,7 @@ that make parity hold are in
 ## Provenance
 
 The corpus was a repository of shell and python generators, `joaofnds/trunk-test-cases`,
-retired when this crate replaced it (TRUNK-108; its GitHub archival is TRUNK-108.22).
+retired when this crate replaced it.
 Every case was ported byte for byte:
 the oracle files were captured from that repository's build before the port, and each
 case's test still compares against them. Its history is the provenance of two cases that

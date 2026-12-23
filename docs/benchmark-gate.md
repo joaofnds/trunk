@@ -76,8 +76,7 @@ is the signal that the number is not a duration.
    the pushed commit's checkout. Each side runs `mise install` and `cargo bench --bench '*'`
    from its own tree, so it benches the targets its own `Cargo.toml` declares and is meant
    to build with the toolchain its own `mise.toml` pins, which would measure a toolchain bump
-   as part of the push. A toolchain bump inside a range has not been observed in CI yet;
-   TRUNK-47 records the runs.
+   as part of the push. A toolchain bump inside a range has not been observed in CI yet.
 
    Both sides use one cargo target directory, so a registry dependency that is identical on
    both sides is reused rather than rebuilt. The workspace's own crates must never be
@@ -106,8 +105,7 @@ Every push compares its own range of commits, so runs share no state and none is
 cancelled by a later push. A real regression shows red on the run of the push that
 introduced it, and only there. The next push compares against the regressed commit, so it
 passes unless its own range adds a regression. A red nobody acts on becomes the baseline,
-and nothing else tracks it. Whether a red should instead stay red until it is fixed or
-accepted is an open decision on TRUNK-47.
+and nothing else tracks it.
 
 A benchmark whose body changes inside the range compares two different workloads. Rename
 it, so it starts a fresh series on the pushed side and goes ungated for that push. A
@@ -167,5 +165,4 @@ miss the confirmed 1.306x regression.
 
 All of those runs compared separate jobs, so none of them measures the noise between two
 passes of one job. That noise is unmeasured, and 130% stays provisional until it is.
-TRUNK-47 holds the re-derivation, which reads it from Benchmarks runs whose range changes
-no benchmarked code.
+Benchmarks runs whose range changes no benchmarked code would show it.

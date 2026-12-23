@@ -27,12 +27,11 @@ export default defineConfig({
 		// nothing out, but it does cascade declared values, and a scroll container
 		// is a declared value.
 		css: { include: [/\.svelte/, /src\/app\.css$/] },
-		// Every worker compiles the whole Svelte tree, and that compile is most of
-		// the suite's wall time. Threads share it where the default forks pool does
-		// not: dropping back to forks costs 1.8 s of the 10 s ceiling.
+		// Threads share the compile of the whole Svelte tree between files, which
+		// each worker of the default forks pool repeats.
 		pool: "threads",
-		// Booting the real application costs far more than a component mount, and
-		// the 5 000 ms default silently killed a round of the grill's measurements.
+		// Booting the real application costs far more than a component mount, so
+		// the default of 5 s is too short on a busy machine.
 		testTimeout: 20_000,
 		hookTimeout: 20_000,
 	},

@@ -1,14 +1,9 @@
 # Measured slow patterns
 
-Patterns that made `just app-test` (and with it `just check` and `just dev` startup) slow,
-each caught by measurement during TRUNK-63/65/66, plus the Rust-gate patterns from
-TRUNK-12. Review new code against them; when one seems worth violating, bring a
-measurement. `docs/application-harness.md` §Budget holds the frontend numbers and the cost
-model those rules fall out of; TRUNK-12's implementation notes hold the Rust-gate
-measurements in full. The runtime sections cover startup, as well as
-a libgit2 diff walk, measured in a release build, a style write on the commit list's
-root, measured in headless WebKit, and reactive state over the commit list's rows,
-measured in the drive app.
+Patterns that measurement showed to be slow, in the checks and in the running app, each with
+the rule it earned. Review new code against them, and bring a measurement when one seems worth
+violating. `docs/application-harness.md` §Budget holds what the application suite costs and
+where its time goes.
 
 ## Module startup in the macOS WebView (2026-10-12)
 
@@ -55,26 +50,23 @@ only. For a new large package, the same question at review time.
 
 ## Scenario files that accumulate serial tests
 
-Tests inside one file run serially; files run in parallel across cores. With cores to
-spare, the suite's wall clock is the import floor plus the *slowest file*, so a workflow
-file that collects scenarios becomes the critical path. `interactive-rebase.test.ts` at
-5.3 s of serial tests cost the suite about 1 s of wall against splitting it (10.2 s →
-9.2 s).
+Tests inside one file run serially, and files run in parallel across cores. So a file that
+collects scenarios decides the suite's wall time once it outlasts everything else, and until
+then the suite's total work decides it. Each file also starts the application's module graph
+again, so a split has a cost of its own (`docs/application-harness.md` §Budget).
 
-**Rule:** one workflow per file in `tests/app/`. A file whose tests exceed roughly 2–3 s
-gets split before the next scenario lands in it.
+**Rule:** one workflow per file in `tests/app/`. Split a file when it holds more than one, and
+for speed only when it is the last one running.
 
-**Review check:** the per-file durations in the vitest output; the new-file cost is near
-zero, so when in doubt, split.
+**Review check:** the per-file durations in the vitest output, against the suite's wall time.
 
 ## Deciding from a priced model instead of a measurement
 
-The budget's original model priced a scenario at 300–500 ms; measurement showed 0.05 s.
-The corrected model priced by app boots; measurement showed the critical path is the
-slowest file. Each wrong model was believed long enough to almost force a wrong decision
-(raising the ceiling, trimming a workflow). Separately, `isolate: false` looks like an
-obvious win and measures *slower* (12.5 s against 9.4 s): the shared module graph buys
-nothing when each file already has its own core.
+A model of what the suite costs goes out of date as the suite grows. While it was small, each
+file had a core to itself and the slowest file decided the wall time. At 131 files the total
+work decides it, and splitting the slowest file moved the median by less than the spread
+between runs. A model believed past that point leads to the wrong work. `isolate: false` looks
+like an obvious win too, and measured slower, 12.5 s against 9.4 s.
 
 **Rule:** before acting on the budget — and before rejecting an optimization as not worth
 it — measure the actual term with `hyperfine` (serial runs, note the load average). Record
@@ -83,17 +75,16 @@ re-try them.
 
 ## Wall-clock waits inside scenarios
 
-The app harness used to offer `settle()`, a 250 ms quiet window sized to outlast RepoView's
-former 200 ms `repo-changed` debounce. It cost that window on every call, and nothing tied the two
-numbers together: raising the delay would have made every caller assert early. TRUNK-110
-replaced it with a frozen scheduler the tests advance themselves (`docs/application-harness.md`
+A wait sized to outlast a delay in the app costs that window on every call, and nothing ties
+the two numbers together, so raising the delay makes every caller assert early. The app harness
+freezes the scheduler and the tests advance it themselves (`docs/application-harness.md`
 §Writing a scenario), so scheduled refresh work costs a flush instead of a window.
 
 **Rule:** wait on observable state, never on a duration. Where the state comes from a
 scheduled delay, advance the scheduler rather than sizing a window against it. (The testing skill's
 sleep-based-waits ban is the general form; this is its cost in this suite.)
 
-## Freshly linked binaries pay a first-exec scan (TRUNK-12, 2026-08-31)
+## Freshly linked binaries pay a first-exec scan (2026-08-31)
 
 macOS scans every new executable on its first exec. Measured on this machine: a fresh
 test binary (2.4 MB) took 1.03 s on first exec at 0% CPU and 5 ms on the second; a fresh
@@ -116,7 +107,7 @@ both numbers — the first-run number is the scan, not the workload. Don't split
 binaries further without pricing the extra ~1 s+ scan each new binary adds to every
 post-edit gate run.
 
-## Rust-gate levers measured and refuted (TRUNK-12, 2026-08-31)
+## Rust-gate levers measured and refuted (2026-08-31)
 
 Recorded so they aren't re-tried:
 
@@ -130,7 +121,7 @@ Recorded so they aren't re-tried:
   behind a 3.7 s `trunk_lib` compile, 10 s wall total; a leaf-crate edit still rebuilds
   `trunk_lib` and still relinks every test binary, so the split moves ~2 s inside a 10 s
   parallel phase and leaves the dominant relink-and-scan cost intact.
-- **`cargo nextest`** (adopted, TRUNK-67): runs test binaries in parallel where
+- **`cargo nextest`** (adopted): runs test binaries in parallel where
   `cargo test` runs them serially — warm `just cargo-test` went 17 s → 9.5 s (7.2 s
   nextest + 1.6 s `cargo test --doc`, six consecutive clean runs), post-edit `just check`
   62 s → 49 s. The 8-minute hang of
@@ -139,7 +130,7 @@ Recorded so they aren't re-tried:
   reviewdb race fix. nextest cannot run doctests, so the recipe ran `cargo test --doc`
   after it; the union was verified name-by-name against `cargo test -- --list`, which
   differs only by the one doctest.
-- **Dropping `cargo test --doc`** (adopted, TRUNK-139): that second invocation cost 30s
+- **Dropping `cargo test --doc`** (adopted): that second invocation cost 30s
   of compile in CI and ran nothing. `--doc` needed the `staticlib` and `cdylib` crate
   types the package declared then, which nextest never builds, so it relinked the crate
   from scratch; the tree's only fenced doc block is an ```ignore example, which no runner
@@ -152,12 +143,9 @@ Recorded so they aren't re-tried:
 - **Two-lane `just check`** (measured, not adopted): running the Rust chain
   (clippy → clippy-shipped → cargo-test → app-test) concurrently with the frontend chain
   measured 41.6 s post-edit against 49.4 s serial — about 8 s, for a wrapper script,
-  buffered logs, and failure reporting the serial gate gets for free. Decision open.
-- **Already fixed before TRUNK-12 ran**: `biome ci` traversal (25–84 s in the 2026-08-26
-  note) now 0.12 s after the `files.includes` exclusions; `test_integ_watcher.rs`
-  (21.6 s in the card) now 1.67 s.
+  buffered logs, and failure reporting the serial gate gets for free.
 
-## `Diff::foreach` costs the whole diff, whatever the callbacks return (TRUNK-82, 2026-09-01)
+## `Diff::foreach` costs the whole diff, whatever the callbacks return (2026-09-01)
 
 Reading one file out of a commit's diff must not go through `Diff::foreach`.
 libgit2 generates each delta's patch text before it calls any callback, so a
@@ -202,7 +190,7 @@ five in a release build on an M5 Pro, on files of forty lines, before and after:
 The last row is the comparison git makes too, up to `diff.renameLimit` files a side. The
 edited row is spent reading the 2,000 versions.
 
-## A custom property changed on the commit list's root costs 11 to 12ms (TRUNK-254.6, 2026-09-24)
+## A custom property changed on the commit list's root costs 11 to 12ms (2026-09-24)
 
 A custom property changed on the commit list's root cost 11 to 12ms whether or not a
 rule reads it, and so did an edit to one stylesheet rule the summaries match. That the
@@ -235,13 +223,12 @@ row within 7% of these. A whole Message pan step, the wheel handler's measures a
 thumb included, cost 13.0 to 13.3ms in the first build and 1.1 to 1.3ms with the
 margins, over three runs each, and the margins draw the same pixels as the indent at
 every offset compared, on summaries with a conventional-commit prefix and without one; a
-stash's italic summary was not compared. TRUNK-254.6's notes name the probes and their
-raw results.
+stash's italic summary was not compared.
 
 **Rule:** a value that changes on every frame of a scroll or a pan goes on the elements
 that use it, as a property they do not pass on to their children, never on an element
 every row sits under. A drag is the case this has not measured: the column widths live
-on the same root, and a divider drag rewrites them on every pointer move (TRUNK-279).
+on the same root, and a divider drag rewrites them on every pointer move.
 
 **Review check:** for anything written on every frame of a scroll or a pan, ask which
 element it lands on and how many elements sit under it; for a drag, measure first. The
@@ -250,7 +237,7 @@ component test "writes to nothing but the summaries' text as it pans" in
 list, other than on a summary's text box, fails it. To measure frames in the running
 app, `docs/performance-instrumentation.md` has `just perf`.
 
-## Rows the backend sent, held in deep `$state`, tax every walk over them (TRUNK-440, 2026-11-18)
+## Rows the backend sent, held in deep `$state`, tax every walk over them (2026-11-18)
 
 A list of rows that arrive complete and are only ever replaced must be held in
 `$state.raw`, never `$state`. Deep state wraps each row, and each object inside it, in a

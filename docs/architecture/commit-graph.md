@@ -110,7 +110,7 @@ refresh makes the result retryable rather than acknowledging stale worktree stat
 
 Each publication of a new capture also reaches the review follow, which moves threads off commits the
 new capture no longer holds onto their rewritten copies (`follow_on_publication` in
-`src-tauri/src/commands/review.rs`). Responses carry a revision and whether that
+`src-tauri/src/commands/review/rewrites.rs`). Responses carry a revision and whether that
 publication is still checked; stale graph pages and commit-stat requests fail with
 `graph_changed`. A revision orders the graphs of one backend process and no others. When
 the server of a repository on another machine is replaced, its `repo-changed` says so
@@ -208,8 +208,7 @@ ever produced.
 1. The working tree, whenever it is dirty. It has no commits to place — the frontend draws it
    as the WIP row above HEAD's tip — so it wins by yielding no extension at all, and every
    real continuation forks right under a colour of its own. Without this the WIP row sits
-   above an extension commit in the same lane and reads as that commit's child (TRUNK-42,
-   2026-08-28).
+   above an extension commit in the same lane and reads as that commit's child.
 2. HEAD's tracked upstream, when its first-parent path reaches HEAD's tip. This is the only
    case that keeps HEAD's colour.
 3. Otherwise the first-parent child that the walk emitted earliest, walked upward as far
@@ -456,7 +455,7 @@ partially-visible connector instead of clipping it.
 The WIP marker's dashed ring, drawn as one solid arc per dash rather than as a circle with
 `stroke-dasharray`. A dasher places dashes by its own measure of a curve, and CI's runner
 measured the ring about 1.5% short where a local Mac measured it 0.5% short, which moved
-dashes a pixel and failed the visual baselines (TRUNK-293). The arcs run clockwise from the
+dashes a pixel and failed the visual baselines. The arcs run clockwise from the
 ring's rightmost point, with each dash and each gap stretched or shrunk alike from `DASH` so a
 whole number of them goes round. A ring that ends partway through a dash would otherwise leave
 that dash touching the first, which reads as one dash twice as long. Each coordinate is

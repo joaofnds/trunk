@@ -45,8 +45,8 @@ sometimes it doesn't" was. A body-level div has none of that problem.
 ## When the thumb appears
 
 Only while a pane is scrolling, and for 900ms after it stops. This is a settled product
-decision, not an accident: TRUNK-24 shipped an always-on thumb and then a hover-reveal
-thumb, and both were rejected on how they looked.
+decision, not an accident: an always-on thumb and a hover-reveal thumb were both built, and
+both were rejected on how they looked.
 
 Treat it as load-bearing. Anything that makes the thumb visible more often, a hover reveal,
 an always-on mode, a longer linger, has to be measured on a repository whose commits fit on
@@ -210,10 +210,9 @@ scroll.
 
 So a pane that refetches must not blank itself while the replacement is in flight. Swapping
 the content for a loading placeholder empties the scroller, and the reader is returned to
-the top of the document. TRUNK-127 was this in the rendered markdown diff, where an
-unconditional `state = { kind: "loading" }` on every fetch meant any write under the
-repository sent a scrolled reader back to the top, once a minute, because Trunk's own
-background fetch rewrites `FETCH_HEAD` on that timer.
+the top of the document. A pane that does so on every
+fetch returns a scrolled reader to the top once a minute, because Trunk's own background
+fetch rewrites `FETCH_HEAD` on that timer.
 
 The fix is to keep the current content on screen until the replacement arrives, and show a
 placeholder only when there is nothing to show yet. Restoring `scrollTop` after the blank
@@ -230,7 +229,7 @@ scroller: the virtual lists, and `.rendered-diff` for rendered markdown. The wra
 therefore `overflow: clip`, never `auto` and never `hidden`. Two scrollers on one axis give
 the wheel two places to go: when the inner one reaches its end the scroll chains to the
 outer, and the whole pane slides up out of the window behind a second scrollbar, with the
-wrapper's background showing beneath it. That is what TRUNK-127 looked like on screen.
+wrapper's background showing beneath it.
 
 `hidden` is not enough. A hidden overflow is still a scroll container, which `scrollIntoView`
 and scroll chaining can move, and WebKit hands it a phantom scroll range: measured in the

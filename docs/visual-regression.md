@@ -8,8 +8,8 @@ stopped merge, both below. It is part of `just check` and has its own CI job, `V
 Baselines`, on `macos-latest`.
 
 It exists because every other graph suite runs without a layout engine. The render goldens
-compare SVG markup, in which an erased rail and a drawn one are identical, and TRUNK-255 ran
-six sessions of green checks against a graph that was empty on screen (revert `409d34b3`).
+compare SVG markup, in which an erased rail and a drawn one are identical, and every
+one of them stayed green over a graph that was empty on screen (reverted in `409d34b3`).
 A green render golden is not evidence the graph draws. This suite is the one that looks.
 
 Why it is built this way, what gets a baseline, and why a pixel may drift 24 levels before
@@ -35,7 +35,7 @@ Each test file captures on as many pages at once as vitest runs its tests at onc
 than the machine's cores, and at most five (`tests/visual/captures.ts`). `TRUNK_VISUAL_PAGES`
 sets the number for both. On GitHub's macOS runner, with five captures at once in each, the
 graph and footer tests took about eleven times as long as on this Mac, while the files that
-capture one at a time took two to three times as long (joaofnds/boards#483).
+capture one at a time took two to three times as long.
 
 One Vite server, started in the run's global setup (`tests/visual/global-setup.ts`), serves
 every test file's pages from the project's own `vite.config.ts`, so a change to how the app is
@@ -92,7 +92,7 @@ stopped rebase (Continue Rebase, Skip and Abort) and the one it draws under a st
 (Commit merge and Abort Merge), each with the detail pane stored at its 200 px floor, where
 their buttons have least room. jsdom lays nothing out, so this is the one check that sees a
 button run past its cell or out of the panel, which both footers did at that width before
-TRUNK-362.
+they were given room to wrap.
 
 The merge capture opens `nested-conflict`, which `10-nested-conflict` builds stopped
 mid-merge. The fixture crate has no verb that stops a rebase, so the rebase capture opens
@@ -109,7 +109,7 @@ The file sets up its own harness, which builds only those two cases and `kitchen
 and captures on a page for each test vitest runs at once. It warms the pages up as the
 graph file does, because without it the five pages it then had took their first capture at once
 inside the tests' 20-second timeouts, and on two runners all of them crossed it (runs
-48769787953 and 48776055651, joaofnds/boards#483). vitest runs it beside the graph file.
+48769787953 and 48776055651). vitest runs it beside the graph file.
 
 ## A capture differs
 
@@ -130,7 +130,7 @@ Look at the difference image first. If the change is not intended, it is a defec
 code, not the baseline.
 
 A capture sets no deadline of its own, because how long a runner takes to draw says nothing
-about what it draws (TRUNK-304). Each of its waits ends when the page shows what it waits for,
+about what it draws. Each of its waits ends when the page shows what it waits for,
 or when vitest abandons the test at its 20-second timeout, which stays as the guard against a
 page that never draws. That failure carries a note listing the commands the host still owed
 the page. A runner that takes over 20 s on one capture still fails. The slowest test capture
@@ -257,7 +257,7 @@ Alternatives not taken:
   and one context loading a first page before the others 3.99 to 4.11 s. Each page loads the
   app once, before the first capture, so a shared cache has only that load to save.
 - Mounting `CommitGraph.svelte` alone on the committed layout exports measured 3.99 s for 49
-  fixtures during shaping (doc-149), but it bypasses the real app and its commands, so it is
+  fixtures, but it bypasses the real app and its commands, so it is
   not the end-to-end render the suite is for.
 
 ## What it does not cover
@@ -272,16 +272,16 @@ Alternatives not taken:
   and GitHub's `macos-latest` runner draws text up to 36 levels away from this Mac. The
   catalog capture masks its text and the footer captures draw theirs transparent for the same
   reason, so a type step that changes only its glyphs passes.
-- Ref pills, which sit in the Branch/Tag column (TRUNK-290). The line joining each pill to
+- Ref pills, which sit in the Branch/Tag column. The line joining each pill to
   its dot is captured where it crosses into the graph column.
 - A graph pan other than the one captured, `09-column-saturation` at 56 px panned 20 px. A
   break that shows only at another offset, or in another repository, passes.
-- The diff pane (TRUNK-288).
+- The diff pane.
 - The rest of the staging panel, and its footers at any width but the detail pane's floor.
 - A page zoom other than 1. Playwright cannot set a page's zoom the way the webview's own
   zoom does, and CSS `zoom` on the root is no stand-in: WebKit then reports every box in
   zoomed pixels, so the row height the graph measures grows with the zoom and the whole
-  overlay is laid out at the wrong scale, which the app never does (TRUNK-421). The drive
+  overlay is laid out at the wrong scale, which the app never does. The drive
   route (`docs/build-environment.md`) zooms the real webview with `key Meta+=`. The one zoom
   defect found so far, HTML inside the graph's svg painted in a layer of its own, is guarded
   in `src/markup-classes.test.ts` instead.

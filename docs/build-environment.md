@@ -244,10 +244,10 @@ block on and can simply be re-run.
 
 Two things this is *not*. It is not the cargo build lock: that costs 34.4s and
 only when two builds overlap, where this is paid by every build. And it is not
-fixed by giving each session its own target dir (TRUNK-139, dropped) — a fresh
-dir is fast because it is empty, not because it is private, and seeding one by
-cloning is worse than useless: `cp -c` is a per-inode operation, so cloning the
-accumulated tree measured 525s against building it from empty in 46s.
+fixed by giving each session its own target dir. A fresh dir is fast because it
+is empty, not because it is private, and seeding one by cloning is worse than
+useless: `cp -c` is a per-inode operation, so cloning the accumulated tree
+measured 525s against building it from empty in 46s.
 
 ## An agent checks the running app through the drive route
 
@@ -388,17 +388,16 @@ Message dialogs are the real ones, shown as a sheet on the drive window.
 a log of application activations that no instance became active. They launch
 apps, so `just check` does not run them. Run them after a change to the route.
 
-## `just dev` cannot be driven by an agent's screen tools
+## `just dev` has no window the system can find
 
-Agents no longer drive the app this way, and use the drive route above instead.
-The rest of this section records how the screen tools behave, for João's own use
-and for the history of the cards that used them.
+Agents drive the app through the drive route above, never through screen tools. This
+section is for looking at the running app yourself.
 
 `just dev` runs `target/debug/trunk` directly. A bare Mach-O executable has no
 `.app` around it, so macOS registers no bundle identity for it: LaunchServices
 never lists it, and the accessibility APIs that a session's screenshot and click
 tools go through return no window for it. The process runs and draws on screen,
-and a session cannot see or reach it.
+but a screen recorder or an accessibility tool cannot reach it.
 
 The identifier is not what is missing. `tauri.dev.conf.json` already overrides it
 to `com.joaofnds.trunk.dev`, and that override is real — it is what keeps dev
@@ -414,8 +413,7 @@ just dev-app
 
 The result is named `Trunk Dev` and addressable as `com.joaofnds.trunk.dev`,
 distinct from the installed `/Applications/Trunk.app` (`Trunk`,
-`com.joaofnds.trunk`), so the two running apps are easy to tell apart and a
-session can drive its own copy while the developer's stays untouched. It embeds
+`com.joaofnds.trunk`), so the two running apps are easy to tell apart. It embeds
 the built frontend rather than pointing at Vite, so it needs no dev server and
 does not hot-reload: rebuild to see a change. A rebuild replaces the bundle
 on disk under a running copy, and that copy keeps drawing the frontend it
@@ -423,16 +421,10 @@ loaded at launch, so quit it and open the bundle again before observing.
 `ps -axo lstart,command | grep "Trunk Dev.app"` gives the running copy's start
 time to compare with the commit you mean to observe.
 
-Screenshots of the dev window work from the background as they are. Clicks
-need one more thing: WebKit drops a mouse event aimed at a window that is not
-key, so a background click is delivered and nothing happens. The overlay sets
-`acceptFirstMouse` on the window, which lets a click on an inactive window
-reach the webview, so clicks land without bringing the app forward and the
-developer keeps working in whatever is in front. The shipped app keeps the
-default, which is the GitKraken behaviour, so the setting lives only in the
-overlay. The click tool still activates the app for an instant and refuses
-while the developer is typing; wait a few seconds and retry rather than
-escalating to full-screen control.
+WebKit drops a mouse event aimed at a window that is not key. The overlay sets
+`acceptFirstMouse` on the window, so the first click on an inactive dev window
+reaches the webview. The shipped app keeps the default, where that click only
+brings the window forward.
 
 The overlay merges as an RFC 7396 patch, and a patch replaces an array whole:
 the dev config must carry the entire window object, not just the extra key.
@@ -440,8 +432,7 @@ the dev config must carry the entire window object, not just the extra key.
 but that key, so a change to the shipped window that is not copied into the
 overlay cannot silently vanish from the dev build.
 
-Two things the recipe encodes, both of which cost a session an hour on
-2026-09-05:
+Two things the recipe encodes:
 
 - **`--no-bundle` is the wrong flag.** It skips producing the `.app`, which is
   the only part that matters here. The recipe passes `-b app` to get the bundle
@@ -451,100 +442,6 @@ Two things the recipe encodes, both of which cost a session an hour on
   build fails at the bundling step with `failed to run xattr`. The recipe puts
   the system paths first. Prefixing `PATH` outside `mise exec` does not survive:
   mise re-resolves it, so the override has to be inside.
-
-The computer-use tools are `list_granted_applications`, which reports which
-applications the session may reach, `request_access`, which asks for one,
-`app_list_windows`, which returns each window's `window_id`, title and bounds,
-`app_screenshot`, which captures one of those windows, and `app_click`,
-`app_type`, `app_key`, `app_scroll` and `app_drag`, which drive it.
-`app_ax_find` searches the captured accessibility elements, `app_batch` runs a
-predictable sequence in one call, and `app_release` drops the background lock.
-Ask for `com.joaofnds.trunk.dev`, the dev bundle. A registry search finds them
-under the `mcp__computer-use__` namespace rather than bare, so search on that
-prefix or on a fragment like `granted` before concluding the tools are absent.
-Several sessions have held none of them at all, so a session that finds nothing
-has learned its own capability rather than a fact about the machine.
-
-The working order is `list_granted_applications`, then `request_access` if the
-list is empty, then `app_list_windows` for the `window_id`, then
-`app_screenshot`. Verified end to end on 2026-09-15: empty allowlist to real
-window content in four calls, with the grant returning tier `full`. If the app
-is not running, `open_application` starts it in the background without taking
-the developer's focus, so it does not have to be open before you begin.
-
-Typing needs a focusing click first. The webview exposes no positional text
-element, so an `app_type` aimed straight at a field's coordinate fails with
-"there is no text field at this point" — which reads like a permission problem
-and is not one. Click the field and type in the same `app_batch`. Two related
-traps, both measured on 2026-09-15: `overwrite_existing: true` is refused here
-because it blocks the raw-keystroke fallback, so clear a field with
-`mode: "replace"` or with backspaces; and `key` with `repeat: N` delivered one
-keystroke rather than N, so send individual actions when you need several.
-
-Clicking and typing were confirmed to land on 2026-09-15: a click switched the
-active repo tab and the graph changed with it, and typed text appeared in the
-commit summary field. That session needed no separate Accessibility grant, which
-means the host process was already trusted — not that the grant is irrelevant.
-Where `AXIsProcessTrusted()` is 0, clicks are dropped while capture still works,
-which is exactly what TRUNK-154.1 hit.
-
-Prefer element indices to coordinates. `app_screenshot` returns an
-accessibility summary beside the image, each line carrying an `[N]` index, a
-role, a title and bounds; passing that `N` as `element_index` to `app_click` or
-`app_type` targets the element directly and sidesteps the coordinate frame,
-which is the full-resolution one even when the image was scaled down. The dev
-window reported 58 elements, 33 of them actionable.
-
-The approval is granted per session and does not carry over. Every session that
-has checked found `list_granted_applications` empty at the start, and an empty
-list means the approval has not been given yet rather than that it was refused.
-`request_access` raises a dialog that has to reach João before the session can
-capture anything, and returns `user_denied` when he does not approve it. One
-recorded `user_denied` came from the dialog never reaching him rather than from
-a refusal, so treat it as a wait on João. A session on 2026-09-15 confirmed both
-halves: the list was empty at the start despite five earlier sessions on the same
-card, and the dialog reached him and returned a grant. Re-check these names when the
-computer-use server is upgraded, since a rename leaves the old ones reading as
-absent.
-
-Accessibility in System Settings is a separate approval from the computer-use
-one, and it matters for a different thing. It is not what unblocks window
-capture: asking for it to fix a black or missing screenshot was the wrong ask on
-TRUNK-154 and its three children, across three sessions, before TRUNK-190
-recorded the right one. It IS what unblocks clicking and typing. TRUNK-190:43,
-on João's call, reads "either grant Screen Recording (and Accessibility, if
-clicking is wanted)", and TRUNK-154.1:166 records a dispatched agent that could
-screenshot the app but could not click, with `AXIsProcessTrusted()=0` verified
-there by a compiled probe (TRUNK-154.1:190). So a genuine Accessibility denial
-is real and blocks input; it is simply not the fix for a capture failure.
-
-A dispatched agent usually holds no screen tools at all. This is the common
-case, not an anomaly: agents spawned here have reported holding only `Read` and
-`Bash`, with no computer-use tool and no `ToolSearch` with which to find one
-(TRUNK-232.1:53 and TRUNK-232.2:61, "the computer-use MCP tools are not
-available inside a subagent in this session, and ToolSearch is disabled there";
-TRUNK-232.2 records a session that held the tools while the agent it dispatched
-did not). So a session that holds the tools cannot pass that capability on by
-dispatching, and a no-tools report from an agent is the expected outcome rather
-than something to retry.
-
-Two narrower failures are also recorded, for agents that did hold tools: a
-`getApp` call that hung and needed interrupting (TRUNK-210:143), and an
-Accessibility denial that allowed screenshots but no clicks (TRUNK-154.3).
-
-Granting the app to the parent does not change this. Probed on 2026-09-15 from a
-session holding `com.joaofnds.trunk.dev` at tier `full`, with `app_screenshot`
-already returning real window content: the agent it spawned reported `Read` and
-`Bash` only. The tools themselves do not cross the spawn, so there is no grant to
-inherit. Dispatch for a CLI or a written record, which needs no screen tool;
-observe the window from a session that holds them.
-
-`screencapture -l <window_id>` returns real window content too, and captures a
-different moment than `app_screenshot` does. Hover-revealed UI present in an
-`app_screenshot` was missing from a `screencapture` taken seconds later, so
-capture anything that depends on hover through `app_screenshot`, in the same
-batch as the pointer action that reveals it. Re-check that divergence after a
-macOS or computer-use server upgrade.
 
 ## Scanners must not walk `src-tauri/target`
 

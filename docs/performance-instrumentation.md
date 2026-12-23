@@ -113,7 +113,7 @@ app runs. Two things about that measurement are easy to get wrong:
   `MutationObserver` on the scroller, which lays out at the moment the content changes.
 
 The app can drive itself when the desktop cannot be controlled from the session: a probe
-effect in `RepoView` may call `selectCommitIdempotent` and `selectCommitFileIdempotent`, set
+effect in `RepoView` may open a commit and one of its files, set
 `scrollTop` once the rows arrive, and a `touch` under the repository from the shell is the
 repo-changed event. Remove every probe before committing; tag them with one prefix so the
 cleanup is a single grep.
@@ -121,6 +121,6 @@ cleanup is a single grep.
 ## Adding a span
 
 Wrap the operation, don't sprinkle timers. A good span name is the user-visible operation
-(`diff.openCommitFile`), not the function (`selectCommitFileIdempotent`) — the report is read
+(`diff.openCommitFile`), not the function behind it, since the report is read
 to answer "what is slow for the user", and a frame gap attributed to a private function name
 does not answer it.
