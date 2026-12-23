@@ -3,11 +3,11 @@ mod common;
 use common::context::TestContext;
 use common::repository_manifest::repository_manifest;
 use std::path::Path;
-use trunk_review::snapshot::{in_memory_workdir_tree_oid, tree_matches_index, workdir_tree_oid};
+use trunk_git::test_repo::skip_worktree;
+use trunk_review::snapshot::index_holds;
+use trunk_review::working_files;
 
 const REGULAR_FILE: i32 = 0o100_644;
-#[cfg(unix)]
-const EXECUTABLE_FILE: i32 = 0o100_755;
 #[cfg(unix)]
 const SYMLINK: i32 = 0o120_000;
 const TREE: i32 = 0o040_000;
@@ -21,18 +21,18 @@ fn write_tree(repo: &git2::Repository, entries: &[(&str, git2::Oid, i32)]) -> gi
     tree.write().unwrap()
 }
 
-fn assert_in_memory_capture_matches_persistent_capture(ctx: &TestContext) -> git2::Oid {
-    let capture_repo = ctx.repo();
-    let expected = workdir_tree_oid(&capture_repo).unwrap();
-    drop(capture_repo);
+/// The tree of the working files, once the capture in memory is known to hold the same
+/// and to have left the repository alone.
+fn captured_tree(ctx: &TestContext) -> git2::Oid {
+    let repo = ctx.repo();
+    let written = working_files::write_tree(&repo).unwrap();
     let before = repository_manifest(ctx.repo_path());
 
-    let first = in_memory_workdir_tree_oid(ctx.repo_path()).unwrap();
-    let second = in_memory_workdir_tree_oid(ctx.repo_path()).unwrap();
+    let in_memory = working_files::in_memory(ctx.repo_path()).unwrap();
 
-    assert_eq!((first, second), (expected, expected));
     assert_eq!(repository_manifest(ctx.repo_path()), before);
-    first
+    assert!(index_holds(&repo, &in_memory, &repo.find_tree(written).unwrap()).unwrap());
+    written
 }
 
 #[test]
@@ -59,7 +59,7 @@ fn in_memory_capture_matches_file_changes_deletions_and_nested_untracked_paths()
     );
     drop(repo);
 
-    let captured = assert_in_memory_capture_matches_persistent_capture(&ctx);
+    let captured = captured_tree(&ctx);
 
     assert_eq!(captured, expected);
 }
@@ -71,14 +71,14 @@ fn in_memory_capture_observes_a_new_ignore_rule() {
         .with_commit("base")
         .build();
     std::fs::write(ctx.repo_path().join("candidate.txt"), "candidate").unwrap();
-    let before_ignore = workdir_tree_oid(&ctx.repo()).unwrap();
+    let before_ignore = working_files::write_tree(&ctx.repo()).unwrap();
     std::fs::write(ctx.repo_path().join(".git/info/exclude"), "candidate.txt\n").unwrap();
     let repo = ctx.repo();
     let tracked = repo.blob(b"tracked").unwrap();
     let expected = write_tree(&repo, &[("tracked.txt", tracked, REGULAR_FILE)]);
     drop(repo);
 
-    let after_ignore = assert_in_memory_capture_matches_persistent_capture(&ctx);
+    let after_ignore = captured_tree(&ctx);
 
     assert_ne!(after_ignore, before_ignore);
     assert_eq!(after_ignore, expected);
@@ -86,7 +86,7 @@ fn in_memory_capture_observes_a_new_ignore_rule() {
 
 #[cfg(unix)]
 #[test]
-fn in_memory_capture_keeps_executable_modes_when_filemode_is_disabled() {
+fn in_memory_capture_keeps_the_staged_mode_when_filemode_is_disabled() {
     use std::os::unix::fs::PermissionsExt as _;
 
     let ctx = TestContext::builder()
@@ -105,10 +105,10 @@ fn in_memory_capture_keeps_executable_modes_when_filemode_is_disabled() {
     .unwrap();
     let repo = ctx.repo();
     let script = repo.blob(b"echo hello\n").unwrap();
-    let expected = write_tree(&repo, &[("script.sh", script, EXECUTABLE_FILE)]);
+    let expected = write_tree(&repo, &[("script.sh", script, REGULAR_FILE)]);
     drop(repo);
 
-    let captured = assert_in_memory_capture_matches_persistent_capture(&ctx);
+    let captured = captured_tree(&ctx);
 
     assert_eq!(captured, expected);
 }
@@ -135,7 +135,7 @@ fn in_memory_capture_matches_a_regular_file_replaced_by_a_symlink() {
     );
     drop(repo);
 
-    let captured = assert_in_memory_capture_matches_persistent_capture(&ctx);
+    let captured = captured_tree(&ctx);
 
     assert_eq!(captured, expected);
 }
@@ -166,7 +166,7 @@ fn in_memory_capture_matches_attribute_driven_crlf_normalization() {
     );
     drop(repo);
 
-    let captured = assert_in_memory_capture_matches_persistent_capture(&ctx);
+    let captured = captured_tree(&ctx);
 
     assert_eq!(captured, expected);
 }
@@ -190,9 +190,9 @@ fn index_comparison_observes_a_staged_mode_change_when_filemode_is_disabled() {
     index.add(&entry).unwrap();
     index.write().unwrap();
 
-    let matches = tree_matches_index(&repo, &head_tree).unwrap();
+    let holds = index_holds(&repo, &repo.index().unwrap(), &head_tree).unwrap();
 
-    assert!(!matches);
+    assert!(!holds);
 }
 
 #[test]
@@ -212,8 +212,50 @@ fn index_comparison_refuses_a_conflicted_index() {
     let repo = ctx.repo();
     let tree = repo.head().unwrap().peel_to_tree().unwrap();
 
-    let matches = tree_matches_index(&repo, &tree).unwrap();
+    let holds = index_holds(&repo, &repo.index().unwrap(), &tree).unwrap();
 
     assert!(repo.index().unwrap().has_conflicts());
-    assert!(!matches);
+    assert!(!holds);
+}
+
+#[test]
+fn a_conflicted_file_is_captured_as_the_working_tree_holds_it() {
+    let ctx = TestContext::builder()
+        .with_file("a.txt", "base")
+        .with_commit("base")
+        .with_branch("topic")
+        .with_file("a.txt", "main")
+        .with_commit("main")
+        .checkout("topic")
+        .with_file("a.txt", "topic")
+        .with_commit("topic")
+        .checkout("main")
+        .with_conflict("topic")
+        .build();
+    std::fs::write(ctx.repo_path().join("a.txt"), "half resolved").unwrap();
+    let repo = ctx.repo();
+    let half_resolved = repo.blob(b"half resolved").unwrap();
+    let expected = write_tree(&repo, &[("a.txt", half_resolved, REGULAR_FILE)]);
+    drop(repo);
+
+    let captured = captured_tree(&ctx);
+
+    assert_eq!(captured, expected);
+}
+
+#[test]
+fn a_file_left_out_by_a_sparse_checkout_is_captured_as_staged() {
+    let ctx = TestContext::builder()
+        .with_file("a.txt", "kept")
+        .with_file("left-out.txt", "left out")
+        .with_commit("base")
+        .build();
+    let repo = ctx.repo();
+    skip_worktree(&repo, "left-out.txt");
+    std::fs::remove_file(ctx.repo_path().join("left-out.txt")).unwrap();
+    let head_tree = repo.head().unwrap().peel_to_tree().unwrap().id();
+
+    let captured = captured_tree(&ctx);
+
+    assert_eq!(captured, head_tree);
 }

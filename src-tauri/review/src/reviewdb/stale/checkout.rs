@@ -1,7 +1,8 @@
 //! What the repository as it stands during one pass says about an anchor.
 
 use crate::reviewdb::minted::Provenance;
-use crate::snapshot::{in_memory_workdir_tree_oid, tree_matches_index};
+use crate::snapshot::index_holds;
+use crate::working_files;
 use std::cell::OnceCell;
 use std::path::Path;
 use trunk_git::blob_reader::{WorkingTreeFile, read_working_tree_file_without_links};
@@ -33,7 +34,7 @@ pub(super) enum SnapshotStanding {
 pub(super) struct Checkout<'a> {
     repo: git2::Repository,
     path: &'a Path,
-    workdir_tree: OnceCell<git2::Oid>,
+    working_files: OnceCell<git2::Index>,
 }
 
 enum Anchor<'repo> {
@@ -47,7 +48,7 @@ impl<'a> Checkout<'a> {
         Ok(Self {
             repo: git2::Repository::open(path)?,
             path,
-            workdir_tree: OnceCell::new(),
+            working_files: OnceCell::new(),
         })
     }
 
@@ -64,7 +65,9 @@ impl<'a> Checkout<'a> {
         };
 
         let tree = snapshot.tree()?;
-        if tree_matches_index(&self.repo, &tree)? || tree.id() == self.workdir_tree()? {
+        if index_holds(&self.repo, &self.repo.index()?, &tree)?
+            || index_holds(&self.repo, self.working_files()?, &tree)?
+        {
             return Ok(SnapshotStanding::Current);
         }
 
@@ -106,14 +109,13 @@ impl<'a> Checkout<'a> {
         })
     }
 
-    /// The tree the working files would make, built once for the pass because it
-    /// hashes them.
-    fn workdir_tree(&self) -> Result<git2::Oid, TrunkError> {
-        if let Some(tree) = self.workdir_tree.get() {
-            return Ok(*tree);
+    /// Read once for the pass, since it looks at every working file.
+    fn working_files(&self) -> Result<&git2::Index, TrunkError> {
+        if let Some(index) = self.working_files.get() {
+            return Ok(index);
         }
 
-        let tree = in_memory_workdir_tree_oid(self.path)?;
-        Ok(*self.workdir_tree.get_or_init(|| tree))
+        let index = working_files::in_memory(self.path)?;
+        Ok(self.working_files.get_or_init(|| index))
     }
 }

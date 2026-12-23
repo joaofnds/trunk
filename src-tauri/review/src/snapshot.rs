@@ -7,98 +7,38 @@
 //! snapshot tree (= working tree) — precisely "before vs after" for uncommitted work,
 //! with no new Source/Side variant.
 
-use std::path::Path;
-
+use crate::working_files;
 use serde::Deserialize;
 use trunk_git::commit;
 use trunk_git::diff::is_head_unborn;
 use trunk_git::error::TrunkError;
 use ts_rs::TS;
 
-/// Build the current working-tree TREE (staged + unstaged + untracked-not-ignored)
-/// and write it to the ODB, returning its Oid — WITHOUT creating a commit and
-/// WITHOUT persisting the on-disk `.git/index`.
-///
-/// No-clobber rationale: the working tree is captured through a THROWAWAY index
-/// built with `git2::Index::new()` + `repo.set_index(..)`. `set_index` only
-/// associates the in-memory index with the repo so `add_all` can resolve the
-/// workdir; `write_tree_to` only writes tree objects to the ODB. Neither calls
-/// `index.write()` — the ONLY call that persists `.git/index` to disk. We never
-/// call `index.write()`, so the user's real index is byte-for-byte untouched.
-///
-/// Deterministic by construction: two calls on an unchanged workdir produce the
-/// same tree content → the same Oid. This is what lets `current` reuse a
-/// prior snapshot whose commit tree equals the current workdir tree.
-///
-/// # Errors
-///
-/// Returns the git error when the in-memory index will not build or the tree
-/// will not write to the object database.
-pub fn workdir_tree_oid(repo: &git2::Repository) -> Result<git2::Oid, TrunkError> {
-    // 1. Associate an EMPTY in-memory index with the repo. Starting from empty +
-    //    add_all("*") captures the full current workdir (staged + unstaged +
-    //    untracked-not-ignored) in one shot, independent of what is staged.
-    let mut idx = git2::Index::new()?;
-    repo.set_index(&mut idx)?;
-
-    // 2. Re-fetch the now-associated index and add the whole workdir.
-    //    IndexAddOption::DEFAULT respects .gitignore: it includes
-    //    untracked-but-not-ignored files and excludes ignored ones (identical to
-    //    the shipped call in `commands::staging::stage_all_inner`). NEVER call idx.write().
-    let mut idx = repo.index()?;
-    idx.add_all(std::iter::once(&"*"), git2::IndexAddOption::DEFAULT, None)?;
-
-    // 3. Write the tree objects to the ODB (does NOT persist the on-disk index).
-    Ok(idx.write_tree_to(repo)?)
-}
-
-/// Build the current working-tree tree without writing or freshening objects
-/// in the repository's on-disk object database.
-///
-/// A dedicated repository handle is required because `set_odb` replaces that
-/// handle's object database. The replacement contains only a memory pack: a
-/// disk backend or alternate would let libgit2 freshen objects on disk while
-/// answering this read.
-///
-/// # Errors
-///
-/// Returns the git error when the repository, memory object database, index, or
-/// tree cannot be prepared.
-pub fn in_memory_workdir_tree_oid(repo_path: &Path) -> Result<git2::Oid, TrunkError> {
-    let repo = git2::Repository::open(repo_path)?;
-    let odb = git2::Odb::new()?;
-    let _memory = odb.add_new_mempack_backend(1_000)?;
-    repo.set_odb(&odb)?;
-
-    workdir_tree_oid(&repo)
-}
-
-/// Whether the real on-disk index has the same entries as `tree`.
+/// Whether `index` has the same entries as `tree`.
 ///
 /// The comparison itself writes no tree object. A conflicted index cannot
 /// establish equality even if its stage-zero entries happen to match.
 ///
 /// # Errors
 ///
-/// Returns the git error when the index or diff cannot be read.
-pub fn tree_matches_index(
+/// Returns the git error when the diff cannot be read.
+pub fn index_holds(
     repo: &git2::Repository,
+    index: &git2::Index,
     tree: &git2::Tree<'_>,
 ) -> Result<bool, TrunkError> {
-    let index = repo.index()?;
     if index.has_conflicts() {
         return Ok(false);
     }
 
-    let mut options = git2::DiffOptions::new();
-    let diff = repo.diff_tree_to_index(Some(tree), Some(&index), Some(&mut options))?;
+    let diff = repo.diff_tree_to_index(Some(tree), Some(index), None)?;
 
     Ok(diff.deltas().len() == 0)
 }
 
 /// Build the STAGED (index) tree and write it to the ODB, returning its Oid.
 ///
-/// Unlike `workdir_tree_oid` this captures ONLY what's staged (HEAD→index): a
+/// Unlike `working_files::write_tree` this captures ONLY what's staged (HEAD→index): a
 /// staged-diff comment's New side is the *index*, so it must anchor against the
 /// index tree (not the working tree — for a partially-staged file those line
 /// numbers diverge). `repo.index().write_tree()` writes a tree object from the
@@ -124,7 +64,7 @@ pub enum SnapshotKind {
 impl SnapshotKind {
     fn tree_oid(self, repo: &git2::Repository) -> Result<git2::Oid, TrunkError> {
         match self {
-            Self::Workdir => workdir_tree_oid(repo),
+            Self::Workdir => working_files::write_tree(repo),
             Self::Index => index_tree_oid(repo),
         }
     }

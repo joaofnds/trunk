@@ -35,6 +35,7 @@ pub mod renames;
 pub mod repository;
 pub mod search;
 pub mod shown_file;
+pub mod sparse_checkout;
 pub mod staging;
 pub mod stash;
 pub mod status;

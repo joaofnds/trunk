@@ -118,6 +118,41 @@ fn ignored_file_is_excluded_from_snapshot() {
     );
 }
 
+#[test]
+fn a_tracked_file_that_matches_an_ignore_rule_is_captured() {
+    let (dir, repo) = repo_with_initial_commit();
+    fs::write(dir.path().join(".gitignore"), b"committed.txt\n").unwrap();
+    fs::write(dir.path().join("committed.txt"), b"changed\n").unwrap();
+
+    let oid = snapshot(&repo, SnapshotKind::Workdir).unwrap();
+
+    assert_eq!(blob_at(&repo, oid, "committed.txt"), b"changed\n");
+}
+
+#[test]
+fn a_capture_leaves_the_callers_index_as_it_was() {
+    let (dir, repo) = repo_with_initial_commit();
+    fs::write(dir.path().join("committed.txt"), b"workdir\n").unwrap();
+    snapshot(&repo, SnapshotKind::Workdir).unwrap();
+
+    let staged = snapshot(&repo, SnapshotKind::Index).unwrap();
+
+    assert_eq!(blob_at(&repo, staged, "committed.txt"), b"original\n");
+}
+
+#[test]
+fn a_linked_worktree_captures_its_own_files() {
+    let (dir, repo) = repo_with_initial_commit();
+    let linked_path = dir.path().join("linked");
+    let linked = repo.worktree("linked", &linked_path, None).unwrap();
+    fs::write(linked_path.join("committed.txt"), b"in the worktree\n").unwrap();
+    let linked = git2::Repository::open_from_worktree(&linked).unwrap();
+
+    let oid = snapshot(&linked, SnapshotKind::Workdir).unwrap();
+
+    assert_eq!(blob_at(&linked, oid, "committed.txt"), b"in the worktree\n");
+}
+
 // Test C: the user's real .git/index is byte-for-byte unchanged by the call.
 #[test]
 fn real_index_is_untouched() {
@@ -137,15 +172,15 @@ fn real_index_is_untouched() {
     );
 }
 
-// workdir_tree_oid: two calls on an UNCHANGED workdir return the SAME oid,
+// working_files::write_tree: two calls on an UNCHANGED workdir return the SAME oid,
 // and it equals the tree of a snapshot commit (deterministic).
 #[test]
-fn workdir_tree_oid_is_stable_and_matches_snapshot_tree() {
+fn the_working_files_tree_is_stable_and_matches_snapshot_tree() {
     let (dir, repo) = repo_with_initial_commit();
     fs::write(dir.path().join("new.txt"), b"uncommitted\n").unwrap();
 
-    let first = workdir_tree_oid(&repo).unwrap();
-    let second = workdir_tree_oid(&repo).unwrap();
+    let first = working_files::write_tree(&repo).unwrap();
+    let second = working_files::write_tree(&repo).unwrap();
     assert_eq!(
         first, second,
         "two calls on an unchanged workdir must return the same tree oid"
@@ -155,7 +190,7 @@ fn workdir_tree_oid_is_stable_and_matches_snapshot_tree() {
     let snap_tree = repo.find_commit(snap).unwrap().tree_id();
     assert_eq!(
         first, snap_tree,
-        "workdir_tree_oid must equal the snapshot commit's tree id"
+        "the working files' tree must equal the snapshot commit's tree id"
     );
 }
 
@@ -223,9 +258,7 @@ fn blob_at(repo: &git2::Repository, commit_oid: git2::Oid, path: &str) -> Vec<u8
 
 // The INDEX snapshot captures staged content, NOT the working tree.
 // For a partially-staged file the two diverge — this is exactly why staged comments
-// anchor to the index snapshot, not the workdir one. Capture the index snapshot
-// FIRST: workdir_tree_oid swaps a throwaway index into the repo handle, after which
-// repo.index() would no longer reflect the on-disk staged index.
+// anchor to the index snapshot, not the workdir one.
 #[test]
 fn index_snapshot_captures_staged_not_workdir() {
     let (dir, repo) = repo_with_initial_commit(); // committed.txt = "original\n"

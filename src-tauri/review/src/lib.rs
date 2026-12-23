@@ -19,3 +19,4 @@ pub mod target;
 #[cfg(test)]
 mod test_history;
 pub mod thread_state;
+pub mod working_files;

@@ -8,6 +8,8 @@ use ts_rs::TS;
 
 use super::read_lossy;
 use super::uses::LinkedWorktree;
+use crate::git_path::git_path;
+use crate::sparse_checkout;
 
 /// Why removing a linked worktree may lose work.
 #[derive(Debug, Clone, Serialize, PartialEq, Eq, TS)]
@@ -76,15 +78,9 @@ fn status_risk(worktree: &Repository) -> Option<RemovalRisk> {
         .then_some(RemovalRisk::Changes)
 }
 
-/// libgit2 reports a file a sparse checkout left out of the worktree as deleted, though
-/// its content is in the commit and removing the worktree loses nothing of it.
 fn outside_the_sparse_cone(index: &git2::Index, entry: &git2::StatusEntry) -> bool {
-    const SKIP_WORKTREE: u16 = 0x4000;
-
     entry.status() == git2::Status::WT_DELETED
-        && index
-            .get_path(Path::new(&*String::from_utf8_lossy(entry.path_bytes())), 0)
-            .is_some_and(|indexed| indexed.flags_extended & SKIP_WORKTREE != 0)
+        && git_path(entry.path_bytes()).is_ok_and(|path| sparse_checkout::leaves_out(index, path))
 }
 
 /// A gitlink whose directory holds a `.git` keeps commits status reports as clean. An

@@ -2041,10 +2041,6 @@ fn the_sweep_leaves_the_untouched_kinds_pin_alone() {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let repo = git2::Repository::open(ctx.path()).unwrap();
 
-    // Stage the index kind's snapshot first — workdir_tree_oid swaps a
-    // throwaway index into snapshot_pins::ensure's own repo handle,
-    // but that handle is fresh per call, so ordering here is only about
-    // which snapshot exists to compare the pin against, not contamination.
     std::fs::write(ctx.repo_path().join("a.txt"), "staged edit").unwrap();
     {
         let mut idx = repo.index().unwrap();
