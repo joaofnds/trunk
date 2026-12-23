@@ -421,7 +421,7 @@ graph-svg fixture="":
     echo "$out" >&2
     open "$out"
 
-# Measure mutation coverage: apply each anchor, run the four graph suites, restore (26-32 min)
+# Measure mutation coverage: apply each anchor, run the four graph suites, restore (about 5 min)
 graph-sweep *args="--run":
     python3 scripts/graph-mutation-sweep.py {{args}}
 

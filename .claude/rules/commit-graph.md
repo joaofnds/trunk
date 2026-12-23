@@ -318,7 +318,7 @@ then mirror the same edit into the changelog.
   longer carries, so that section is the verdict's only surviving record. Never delete an anchor
   to silence the alarm, and never
   edit a pipeline source to kill a mutant. The alarm and the measurement are different things
-  and only the alarm is in `just check`; the full sweep is 26-32 minutes and stays on demand,
+  and only the alarm is in `just check`; the full sweep is about 5 minutes and stays on demand,
   which `justfile`'s `graph-sweep` comment restates. (Added 2026-08-12: milestone 4's
   behaviour-preserving extraction moved every measured site while every golden stayed green,
   which is the failure this anchor set exists to catch)

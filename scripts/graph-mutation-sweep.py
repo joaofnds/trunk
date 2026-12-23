@@ -32,8 +32,8 @@ SOURCES = {
     name: ROOT / "src-tauri" / "git" / "src" / name for name in (P, L, E, G, W, C, H)
 }
 
-# The measured ceiling is 82s (grill §3.5, mean ~24s). A timeout that fires on an honest
-# cycle writes a false `killed` into the ledger, so this sits far above it.
+# A timeout that fires on an honest cycle writes a false `killed` into the ledger, so this
+# sits far above the slowest one measured, 82s.
 DEFAULT_TIMEOUT = 600
 
 # Rows 1-37 are Appendix A of
@@ -272,7 +272,7 @@ MUTATIONS = [
      "            &commit_parents[..commit_parents.len().min(2)]"),
 ]
 
-# The four graph suites. Never `just check`: ~24s against
+# The four graph suites. Never `just check`: ~4s against
 # ~4 minutes, and no other suite asserts a placement.
 TEST_CMD = [
     "cargo", "test", "--quiet", "--no-fail-fast", "--workspace",
