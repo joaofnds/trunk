@@ -124,7 +124,7 @@ edited to make a test pass.
 **Byte parity**: the property that a verb of the fixture builder writes the same object bytes
 `git` writes for the same inputs, so a repository built with git2 has the same OIDs as one
 built with the CLI. Proven per verb by a test that builds the same scenario both ways and
-compares fingerprints (`src-tauri/fixtures/tests/parity.rs`). The rules that make it hold
+compares fingerprints (`src-tauri/fixtures/tests/parity/main.rs`). The rules that make it hold
 (message newlines, stash helper commits, reflog identity, merge labels, the spelled-out bare
 clone) are in `docs/decisions/2026-09-02-fixtures-built-by-libgit2.md`.
 

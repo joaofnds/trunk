@@ -100,7 +100,7 @@ jobs:
       - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
         with:
           version: 2026.11.5
-      # Pure arithmetic over src/app.css under the pinned bun: no bun install, no cargo invocation.
+      # Pure arithmetic over src/tokens.css under the pinned bun: no bun install, no cargo invocation.
       - run: just contrast
 
   machine-hygiene:

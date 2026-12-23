@@ -33,7 +33,7 @@
 │                          Rust Backend (Tauri 2)                       │
 │                                                                      │
 │  src-tauri/src/application.rs: plugins, window hooks, state, setup   │
-│  src-tauri/src/commands/ — one file per domain (12 command modules)  │
+│  src-tauri/src/commands/ — one file per command, in a folder by noun │
 │  src-tauri/git/src/ — git2-based logic (graph, repository, types)    │
 │  src-tauri/review/src/ — review store, document, comment resolution  │
 │  src-tauri/watch/src/ — what a changed path is to the repository     │
@@ -157,7 +157,7 @@
 **Tauri Command Layer:**
 - Purpose: Receive IPC calls, validate state, dispatch to git layer
 - Location: `src-tauri/src/commands/`
-- Contains: 12 command modules, each a thin coordinator (open repo from state, call git fn, update cache, emit events)
+- Contains: one file per command in a folder named for its noun, each a thin coordinator (open repo from state, call git fn, update cache, emit events)
 - Depends on: `src-tauri/git/src/`, `src-tauri/review/src/`, `src-tauri/src/state/`
 - Used by: Frontend via `invoke()`
 
@@ -269,14 +269,14 @@ them, and the frontend bound limits the rest. No build-time CPU target is establ
 ### Staging a File
 
 1. User clicks stage button in `StagingPanel.svelte` → calls `safeInvoke("stage_file", { path, filePath })`
-2. Rust `stage_file` (`src-tauri/src/commands/staging/stage.rs`) takes the repository through `OpenRepos::hold_for_writing` and calls `trunk_git::staging::stage_paths`, which writes the index
+2. Rust `stage_file` (`src-tauri/src/commands/staging/stage_file.rs`) opens the repository on a blocking thread (`on_repository::run`) and calls `trunk_git::staging::stage_paths`, which writes the index
 3. Returns `Ok(())` → the watcher emits `repo-changed` naming the written path (or the frontend refreshes directly)
 4. `StagingPanel` re-fetches status; `DiffPanel` re-fetches diff
 
 ### Remote Operation (Fetch/Pull/Push) Path
 
 1. User clicks Fetch in `Toolbar.svelte` → `safeInvoke("git_fetch", { path })`
-2. Rust `git_fetch` (`src-tauri/src/commands/remote/fetch.rs`) runs through `RemoteCommand` (`remote/command.rs`), which takes the repository's remote slot and spawns `git fetch --all` subprocess
+2. Rust `git_fetch` (`src-tauri/src/commands/remote/git_fetch.rs`) runs through `RemoteCommand` (`remote/command.rs`), which takes the repository's remote slot and spawns `git fetch --all` subprocess
 3. The command reserves the shared repository before spawning; `RunningOp` attaches its owned process group for cancellation. The reservation lasts through exit and graph refresh. Git's stderr goes to a file, read once git exits, for the error message.
 4. On subprocess exit: cache refreshed via `refresh_graph()`, `"repo-changed"` event emitted
 5. Frontend graph auto-refreshes via step 3-5 of Filesystem Change Path

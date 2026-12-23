@@ -715,6 +715,6 @@ a file read on the viewing machine has none either.
 
 ## Trying it
 
-The tests are `src-tauri/tests/test_serve.rs`, which drives the built binary on its
+The tests are `src-tauri/tests/test_serve/main.rs`, which drives the built binary on its
 standard streams and through `--port`, and `src-tauri/tests/test_serve_session.rs`, which
 runs one session inside the test with a clock the test drives.

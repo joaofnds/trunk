@@ -111,7 +111,6 @@ onAppEvent<{ repo: string }>("watch-unavailable", ({ repo }) => {
 </script>
 
 <div class="flex flex-col h-screen bg-bg" inert={updates.frozen}>
-	<!-- LAYOUT-02: unified title bar + toolbar -->
 	<header
 		data-tauri-drag-region
 		class="flex items-center flex-shrink-0 box-content h-topbar border-b border-border bg-surface"
