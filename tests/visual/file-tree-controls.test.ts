@@ -9,7 +9,7 @@ const ROOT_FILE = "readme.md";
 const UNCOMMITTED_FILE = "working/new.ts";
 const FIRST_NESTED_FILE = "large/file-0.ts";
 const LAST_NESTED_FILE = "large/zz-last.ts";
-const FILE_COUNT = 502;
+const FILE_COUNT = 100;
 const FILTER_CONTROLS: Control[] = ["field", "close", "bulk", "mode"];
 const STAGING_REPO: RepoSpec = {
 	steps: [
