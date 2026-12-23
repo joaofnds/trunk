@@ -1,13 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DiffLine } from "./command-replies.js";
-import {
-	codeLine,
-	gripLabel,
-	pairLines,
-	splitInvisibles,
-	takesNewComment,
-	trailingWhitespaceStart,
-} from "./diff-utils.js";
+import { pairLines } from "./line-pairs.js";
 
 function line(
 	origin: DiffLine["origin"],
@@ -239,111 +232,5 @@ describe("pairLines", () => {
 			expect(rows[0].left?.line.content).toBe("old last");
 			expect(rows[0].right?.line.content).toBe("new last");
 		});
-	});
-});
-
-describe("gripLabel", () => {
-	it.each([
-		{
-			name: "an added line by its new number",
-			given: line("Add", "a", null, 12),
-			label: "Select added line 12",
-		},
-		{
-			name: "a removed line by its old number",
-			given: line("Delete", "a", 7, null),
-			label: "Select removed line 7",
-		},
-		{
-			name: "an unchanged line by its new number",
-			given: line("Context", "a", 44, 45),
-			label: "Select line 45",
-		},
-	])("names $name", ({ given, label }) => {
-		expect(gripLabel(given)).toBe(label);
-	});
-});
-
-describe("takesNewComment", () => {
-	it.each([
-		{ kind: "commit", given: line("Add", "a", null, 12), takes: true },
-		{ kind: "commit", given: line("Delete", "a", 7, null), takes: true },
-		{ kind: "commit", given: line("Context", "a", 44, 45), takes: true },
-		{ kind: "unstaged", given: line("Context", "a", 44, 45), takes: true },
-		{ kind: "unstaged", given: line("Add", "a", null, 12), takes: true },
-		{ kind: "unstaged", given: line("Delete", "a", 7, null), takes: false },
-		{ kind: "staged", given: line("Delete", "a", 7, null), takes: true },
-		{ kind: "commit", given: noNewlineMarker(), takes: false },
-	] as const)(
-		"on a $given.origin line of a $kind diff is $takes",
-		({ kind, given, takes }) => {
-			expect(takesNewComment(kind, given)).toBe(takes);
-		},
-	);
-});
-
-describe(codeLine, () => {
-	it.each([
-		{ ending: "LF", content: "let a = 1;\n" },
-		{ ending: "CRLF", content: "let a = 1;\r\n" },
-		{ ending: "none", content: "let a = 1;" },
-	])("leaves out the line's break ($ending)", ({ content }) => {
-		expect(codeLine(line("Context", content, 1, 1))).toBe("let a = 1;");
-	});
-});
-
-describe("splitInvisibles", () => {
-	const letter = (text: string) => ({
-		text,
-		glyph: "",
-		isInvisible: false,
-		isTrailing: false,
-	});
-	const blank = (text: string, glyph: string, isTrailing = false) => ({
-		text,
-		glyph,
-		isInvisible: true,
-		isTrailing,
-	});
-
-	it.each([
-		{
-			name: "a space as a middle dot",
-			text: "a b",
-			shown: blank(" ", "\u00B7"),
-		},
-		{ name: "a tab as an arrow", text: "a\tb", shown: blank("\t", "\u2192") },
-		{
-			name: "a run of spaces and tabs as one segment",
-			text: "a \tb",
-			shown: blank(" \t", "\u00B7\u2192"),
-		},
-	])("shows $name and keeps the real characters", ({ text, shown }) => {
-		expect(splitInvisibles(text, false)).toEqual([
-			letter("a"),
-			shown,
-			letter("b"),
-		]);
-	});
-
-	it("marks the blanks that trail the line", () => {
-		expect(splitInvisibles("  ", true)).toEqual([
-			blank("  ", "\u00B7\u00B7", true),
-		]);
-	});
-
-	it("splits nothing out of empty text", () => {
-		expect(splitInvisibles("", false)).toEqual([]);
-	});
-});
-
-describe("trailingWhitespaceStart", () => {
-	it.each([
-		{ name: "where trailing spaces begin", text: "hello   ", start: 5 },
-		{ name: "where a trailing tab begins", text: "hello\t", start: 5 },
-		{ name: "the end of text with no trailing blank", text: "hello", start: 5 },
-		{ name: "the start of text that is all blank", text: "   ", start: 0 },
-	])("is $name", ({ text, start }) => {
-		expect(trailingWhitespaceStart(text)).toBe(start);
 	});
 });

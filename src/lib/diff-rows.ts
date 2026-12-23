@@ -4,8 +4,8 @@
  */
 
 import type { DiffLine, Side, Thread } from "./command-replies.js";
-import type { PairedRow } from "./diff-utils.js";
 import type { LineMarker } from "./line-marker.js";
+import type { PairedRow } from "./line-pairs.js";
 
 export type DiffRow =
 	| {

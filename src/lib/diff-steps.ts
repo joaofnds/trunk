@@ -1,5 +1,5 @@
+import { isChange } from "./diff-line.js";
 import type { DiffRow, DiffRowModel } from "./diff-rows.js";
-import { isChange } from "./diff-utils.js";
 import type { ContentMode } from "./types.js";
 
 /**

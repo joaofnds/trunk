@@ -20,7 +20,7 @@ import ChevronRight from "@lucide/svelte/icons/chevron-right";
 import { onDestroy, type Snippet, untrack } from "svelte";
 import { CoalescedTask } from "../../lib/coalesced-task.js";
 import type { MergedSpan } from "../../lib/command-replies.js";
-import { trailingWhitespaceStart } from "../../lib/diff-utils.js";
+import { trailingWhitespaceStart } from "../../lib/invisibles.js";
 import { safeInvoke } from "../../lib/invoke.js";
 import { mergeLineHeight } from "../../lib/merge-line-height.js";
 import {

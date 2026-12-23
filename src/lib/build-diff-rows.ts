@@ -21,9 +21,9 @@ import type {
 	HunkNavEntry,
 	LineNumbers,
 } from "./diff-rows.js";
-import { pairLines } from "./diff-utils.js";
 import { displayColumns } from "./display-columns.js";
 import { MARKER_CHARS, markerFor } from "./line-marker.js";
+import { pairLines } from "./line-pairs.js";
 import type { ContentMode, ReviewFilter } from "./types.js";
 
 export interface BuildOptions {
@@ -82,72 +82,89 @@ interface HunkSpot {
 	readonly options: BuildOptions;
 }
 
-function buildRows(
-	files: readonly FileDiff[],
-	options: BuildOptions,
-	{ columnCount, drawHunk }: CodeLayout,
-): DiffRowModel {
-	const rows: DiffRow[] = [];
-	const hunkNav: HunkNavEntry[] = [];
-	const widest = new Array<number>(columnCount).fill(0);
-	const comments = threadsByFile(options.comments, options.reviewFilter);
+/** A diff's rows as they are laid down, file after file. */
+class RowsBeingBuilt {
+	readonly #rows: DiffRow[] = [];
+	readonly #hunkNav: HunkNavEntry[] = [];
+	readonly #widest: number[];
 
-	for (const file of files) {
+	constructor(
+		private readonly options: BuildOptions,
+		private readonly layout: CodeLayout,
+	) {
+		this.#widest = new Array<number>(layout.columnCount).fill(0);
+	}
+
+	addFile(file: FileDiff, comments: Thread[]): void {
 		const { path, hunks } = file;
-		const collapsed = options.collapsed.has(path);
-
-		if (options.fileHeaders) {
-			rows.push({
-				kind: "file-header",
-				path,
-				oldPath: file.old_path,
-				collapsed,
-			});
+		const collapsed = this.options.collapsed.has(path);
+		if (this.options.fileHeaders) {
+			const oldPath = file.old_path;
+			this.#rows.push({ kind: "file-header", path, oldPath, collapsed });
 		}
-		if (collapsed) continue;
+		if (collapsed) return;
 
 		if (file.is_binary) {
-			rows.push({ kind: "binary", path, text: binarySummary(file) });
-			continue;
+			this.#rows.push({ kind: "binary", path, text: binarySummary(file) });
+			return;
 		}
 
-		const threads = indexFileThreads(comments.get(path) ?? [], hunks);
-		rows.push(...rowsAboveFile(file, threads.wholeFile, options.composer));
+		const threads = indexFileThreads(comments, hunks);
+		this.#rows.push(
+			...rowsAboveFile(file, threads.wholeFile, this.options.composer),
+		);
+		this.#addHunks(file, threads);
+		this.#rows.push(...gapRows(path, hunks.length, threads.gaps));
+	}
 
+	model(gutterChars: number): DiffRowModel {
+		return {
+			rows: this.#rows,
+			hunkNav: this.#hunkNav,
+			gutterChars,
+			markerChars: MARKER_CHARS,
+			columns: this.#widest,
+			rangeEdges: new Map(),
+			rangeAttachments: new Map(),
+		};
+	}
+
+	#addHunks({ path, hunks }: FileDiff, threads: FileThreads): void {
 		let linesBefore = 0;
 		for (const [hunkIndex, hunk] of hunks.entries()) {
-			rows.push(...gapRows(path, hunkIndex, threads.gaps));
-			hunkNav.push({ path, hunkIndex, rowIndex: rows.length });
-
-			if (options.content === "hunk") {
+			this.#rows.push(...gapRows(path, hunkIndex, threads.gaps));
+			this.#hunkNav.push({ path, hunkIndex, rowIndex: this.#rows.length });
+			if (this.options.content === "hunk") {
 				const { header } = hunk;
-				rows.push({ kind: "hunk-header", path, hunkIndex, header });
+				this.#rows.push({ kind: "hunk-header", path, hunkIndex, header });
 			}
 
-			drawHunk(hunk, {
-				rows,
-				widest,
+			this.layout.drawHunk(hunk, {
+				rows: this.#rows,
+				widest: this.#widest,
 				path,
 				hunkIndex,
 				linesBefore,
 				threads,
-				options,
+				options: this.options,
 			});
 			linesBefore += hunk.lines.length;
 		}
+	}
+}
 
-		rows.push(...gapRows(path, hunks.length, threads.gaps));
+function buildRows(
+	files: readonly FileDiff[],
+	options: BuildOptions,
+	layout: CodeLayout,
+): DiffRowModel {
+	const comments = threadsByFile(options.comments, options.reviewFilter);
+	const built = new RowsBeingBuilt(options, layout);
+	for (const file of files) {
+		built.addFile(file, comments.get(file.path) ?? []);
 	}
 
-	return {
-		rows,
-		hunkNav,
-		gutterChars: String(largestLineNumber(files, options)).length + 1,
-		markerChars: MARKER_CHARS,
-		columns: widest,
-		rangeEdges: new Map(),
-		rangeAttachments: new Map(),
-	};
+	return built.model(String(largestLineNumber(files, options)).length + 1);
 }
 
 function drawLines(hunk: DiffHunk, at: HunkSpot): void {

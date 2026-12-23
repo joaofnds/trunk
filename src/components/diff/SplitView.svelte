@@ -2,9 +2,9 @@
 import { untrack } from "svelte";
 import type { Side } from "../../lib/command-replies.js";
 import { SplitDiff } from "../../lib/diff-layout.svelte.js";
+import { splitSide } from "../../lib/diff-line.js";
 import type { DiffNav } from "../../lib/diff-nav.js";
 import type { DiffRow } from "../../lib/diff-rows.js";
-import { splitSide } from "../../lib/diff-utils.js";
 import {
 	type HunkLayoutProps,
 	hunkLayoutRows,

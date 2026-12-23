@@ -7,7 +7,7 @@ import {
 	hunkSelectableIndices,
 	resolveSide,
 } from "./diff-anchor.js";
-import { takesNewComment } from "./diff-utils.js";
+import { takesNewComment } from "./diff-line.js";
 import { reportErrorToast } from "./error-report.js";
 import {
 	buildFullFileAnchor,

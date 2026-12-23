@@ -2,7 +2,7 @@
 import {
 	splitInvisibles,
 	trailingWhitespaceStart,
-} from "../../lib/diff-utils.js";
+} from "../../lib/invisibles.js";
 
 import MergeWhitespaceWindow, {
 	MARKER_CHUNK,

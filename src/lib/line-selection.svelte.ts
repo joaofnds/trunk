@@ -1,6 +1,6 @@
 import { onMount } from "svelte";
 import type { DiffLine, FileDiff, Side } from "./command-replies.js";
-import { isChange, splitSide } from "./diff-utils.js";
+import { isChange, splitSide } from "./diff-line.js";
 
 /** One hunk of a diff, by its place in its file. */
 export interface HunkPlace {

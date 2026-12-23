@@ -12,9 +12,9 @@ import {
 	splitCreditKeys,
 } from "../../lib/code-keys.js";
 import type { DiffLayout } from "../../lib/diff-layout.svelte.js";
+import { codeLine } from "../../lib/diff-line.js";
 import { FIXED_ROW_HEIGHT_VARS } from "../../lib/diff-row-heights.js";
 import type { DiffRow } from "../../lib/diff-rows.js";
-import { codeLine } from "../../lib/diff-utils.js";
 import { FLASH_DURATION } from "../../lib/row-flash.svelte.js";
 import { DIFF_ROW_FONT } from "../../lib/row-metrics.js";
 import DiffThreadRow from "./DiffThreadRow.svelte";

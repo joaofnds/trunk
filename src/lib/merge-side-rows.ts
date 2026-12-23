@@ -1,6 +1,6 @@
 import { BAR_HEIGHT } from "./chrome-heights.js";
 import type { MergeRegion, MergeSides } from "./command-replies.js";
-import { pairedIndices } from "./diff-utils.js";
+import { pairedIndices } from "./line-pairs.js";
 import { MERGE_LINE_HEIGHT, mergeLineHeight } from "./merge-line-height.js";
 import { pickKey } from "./merge-parser.js";
 import { buildOffsets } from "./virtual-window.js";
