@@ -1,9 +1,6 @@
-import {
-	createPaneSizing,
-	type FittedPane,
-	fitPanes,
-	type PaneSizing,
-} from "./pane-sizing.js";
+import type { Attachment } from "svelte/attachments";
+import { type FittedPane, fitPanes, type PaneFit } from "./pane-fit.js";
+import { PaneSizing } from "./pane-sizing.js";
 import { showToast } from "./toast.svelte.js";
 
 const SIDEBAR = { floor: 80, ceiling: 600 };
@@ -48,52 +45,114 @@ export function reportPaneLayoutUnread(): void {
 }
 
 /** A side pane as the layout draws it, with the splitter controls that resize it. */
-export interface DrawnPane {
-	readonly width: number;
-	readonly max: number;
-	step(delta: number): void;
-	toggle(): void;
-	startResize(e: MouseEvent): void;
+export class DrawnPane {
+	constructor(
+		private readonly sizing: PaneSizing,
+		private readonly fitted: () => FittedPane,
+	) {}
+
+	get width(): number {
+		return this.fitted().drawn;
+	}
+
+	get max(): number {
+		return this.fitted().max;
+	}
+
+	step(delta: number): void {
+		this.sizing.step(delta);
+	}
+
+	toggle(): void {
+		this.sizing.toggle();
+	}
+
+	startResize(press: MouseEvent): void {
+		this.sizing.startResize(press);
+	}
 }
 
-export interface SidePanes {
-	/** Attaches to the row the panes and the center share, to fit them to its width. */
-	observeRow(row: HTMLElement): () => void;
+interface SidePanesView {
+	view(): SidePaneView;
+	/** Whether the sidebar lists a file's history in place of what it holds,
+	 *  which opens it while the history is listed. */
+	listsHistory(): boolean;
+	readonly sidebar: SidePane;
+	readonly detailPane: SidePane;
+}
+
+/** The panes either side of the center. The main view stays laid out under the
+ *  rebase editor, so it keeps a fit of its own and leaving the editor returns to
+ *  the panes as they were drawn. */
+export class SidePanes {
+	// Unmeasured until the observer first reports, so nothing narrows the panes.
+	#rowWidth = $state(Number.POSITIVE_INFINITY);
+
+	readonly #mainFit = $derived.by(() =>
+		this.#fit({ sidebar: true, detailPane: this.view.view() !== "review" }),
+	);
+	readonly #rebaseFit = $derived.by(() =>
+		this.#fit({ sidebar: false, detailPane: true }),
+	);
+	readonly #shownFit = $derived.by(() =>
+		this.view.view() === "rebase" ? this.#rebaseFit : this.#mainFit,
+	);
+
+	readonly #sidebarSizing: PaneSizing;
+	readonly #detailSizing: PaneSizing;
 	readonly sidebar: DrawnPane;
 	readonly detailPane: DrawnPane;
 	/** The detail pane beside the rebase editor. */
 	readonly rebaseDetailPane: DrawnPane;
-}
 
-// The main view stays laid out under the rebase editor, so it keeps a fit of
-// its own and leaving the editor returns to the panes as they were drawn.
-export function createSidePanes(options: {
-	view: () => SidePaneView;
-	/** Whether the sidebar lists a file's history in place of what it holds,
-	 *  which opens it while the history is listed. */
-	listsHistory: () => boolean;
-	sidebar: SidePane;
-	detailPane: SidePane;
-}): SidePanes {
-	const { sidebar, detailPane } = options;
-	// Unmeasured until the observer first reports, so nothing narrows the panes.
-	let rowWidth = $state(Number.POSITIVE_INFINITY);
-
-	function sidebarFloor() {
-		if (options.listsHistory()) return HISTORY_LIST_FLOOR;
-
-		return options.view() === "review" ? REVIEW_LIST_FLOOR : SIDEBAR.floor;
+	constructor(private readonly view: SidePanesView) {
+		this.#sidebarSizing = new PaneSizing({
+			...view.sidebar,
+			splitterEdge: "right",
+			floor: () => this.#sidebarFloor(),
+			max: () => this.#mainFit.left.max,
+			drawn: () => this.#mainFit.left.drawn,
+			beforeresize: () => this.#adoptDrawnWidths(),
+		});
+		this.#detailSizing = new PaneSizing({
+			...view.detailPane,
+			splitterEdge: "left",
+			floor: () => DETAIL_PANE.floor,
+			max: () => this.#shownFit.right.max,
+			drawn: () => this.#shownFit.right.drawn,
+			beforeresize: () => this.#adoptDrawnWidths(),
+		});
+		this.sidebar = new DrawnPane(this.#sidebarSizing, () => this.#mainFit.left);
+		this.detailPane = new DrawnPane(
+			this.#detailSizing,
+			() => this.#mainFit.right,
+		);
+		this.rebaseDetailPane = new DrawnPane(
+			this.#detailSizing,
+			() => this.#rebaseFit.right,
+		);
 	}
 
-	function fitShown(shows: { sidebar: boolean; detailPane: boolean }) {
+	/** Fits the panes to the width of the row they and the center share. */
+	readonly observeRow: Attachment<HTMLElement> = (row) => {
+		const observer = new ResizeObserver((entries) => {
+			for (const entry of entries) this.#rowWidth = entry.contentRect.width;
+		});
+		observer.observe(row);
+		return () => observer.disconnect();
+	};
+
+	#fit(shows: { sidebar: boolean; detailPane: boolean }): PaneFit {
+		const { sidebar, detailPane } = this.view;
+		const sidebarOpen = this.view.listsHistory() || !sidebar.collapsed();
 		return fitPanes({
-			rowWidth,
+			rowWidth: this.#rowWidth,
 			centerFloor: CENTER_FLOOR,
 			left: {
 				width: sidebar.width(),
-				floor: sidebarFloor(),
+				floor: this.#sidebarFloor(),
 				ceiling: SIDEBAR.ceiling,
-				open: shows.sidebar && (options.listsHistory() || !sidebar.collapsed()),
+				open: shows.sidebar && sidebarOpen,
 			},
 			right: {
 				width: detailPane.width(),
@@ -104,73 +163,18 @@ export function createSidePanes(options: {
 		});
 	}
 
-	const mainFit = $derived(
-		fitShown({ sidebar: true, detailPane: options.view() !== "review" }),
-	);
-	const rebaseFit = $derived(fitShown({ sidebar: false, detailPane: true }));
-	const shownFit = $derived(options.view() === "rebase" ? rebaseFit : mainFit);
+	#sidebarFloor(): number {
+		if (this.view.listsHistory()) return HISTORY_LIST_FLOOR;
+
+		return this.view.view() === "review" ? REVIEW_LIST_FLOOR : SIDEBAR.floor;
+	}
 
 	// Both panes adopt their drawn widths from one fit, read before either
 	// adopts, since adopting one re-fits the other.
-	function adoptDrawnWidths() {
-		const { left, right } = shownFit;
-		const view = options.view();
-
-		if (view !== "rebase") sidebarSizing.adopt(left.drawn);
-		if (view !== "review") detailSizing.adopt(right.drawn);
+	#adoptDrawnWidths(): void {
+		const { left, right } = this.#shownFit;
+		const view = this.view.view();
+		if (view !== "rebase") this.#sidebarSizing.adopt(left.drawn);
+		if (view !== "review") this.#detailSizing.adopt(right.drawn);
 	}
-
-	const sidebarSizing = createPaneSizing({
-		splitterEdge: "right",
-		floor: sidebarFloor,
-		max: () => mainFit.left.max,
-		width: sidebar.width,
-		drawn: () => mainFit.left.drawn,
-		collapsed: sidebar.collapsed,
-		beforeresize: adoptDrawnWidths,
-		onwidthchange: sidebar.onwidthchange,
-		oncollapsedchange: sidebar.oncollapsedchange,
-		store: sidebar.store,
-	});
-	const detailSizing = createPaneSizing({
-		splitterEdge: "left",
-		floor: () => DETAIL_PANE.floor,
-		max: () => shownFit.right.max,
-		width: detailPane.width,
-		drawn: () => shownFit.right.drawn,
-		collapsed: detailPane.collapsed,
-		beforeresize: adoptDrawnWidths,
-		onwidthchange: detailPane.onwidthchange,
-		oncollapsedchange: detailPane.oncollapsedchange,
-		store: detailPane.store,
-	});
-
-	function observeRow(row: HTMLElement) {
-		const observer = new ResizeObserver((entries) => {
-			for (const entry of entries) rowWidth = entry.contentRect.width;
-		});
-		observer.observe(row);
-		return () => observer.disconnect();
-	}
-
-	return {
-		observeRow,
-		sidebar: drawnPane(sidebarSizing, () => mainFit.left),
-		detailPane: drawnPane(detailSizing, () => mainFit.right),
-		rebaseDetailPane: drawnPane(detailSizing, () => rebaseFit.right),
-	};
-}
-
-function drawnPane(sizing: PaneSizing, fitted: () => FittedPane): DrawnPane {
-	return {
-		get width() {
-			return fitted().drawn;
-		},
-		get max() {
-			return fitted().max;
-		},
-		step: sizing.step,
-		toggle: sizing.toggle,
-		startResize: sizing.startResize,
-	};
 }

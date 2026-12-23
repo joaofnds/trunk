@@ -16,8 +16,8 @@ import {
 } from "../lib/repo-workspace.svelte.js";
 import { badgeFor } from "../lib/review-filter.js";
 import {
-	createSidePanes,
 	reportPaneLayoutUnsaved,
+	SidePanes,
 } from "../lib/side-panes.svelte.js";
 import { clearErrorsSaying } from "../lib/toast.svelte.js";
 import type { ContentMode, ReviewTone, ThreadFilter } from "../lib/types.js";
@@ -81,7 +81,7 @@ let messageEditor: MessageEditor;
 let messageTitle = $state("");
 let draftSummaryFocused = $state(false);
 
-const sidePanes = createSidePanes({
+const sidePanes = new SidePanes({
 	view: () => {
 		if (center.showsRebase) return "rebase";
 		return review.open ? "review" : "main";

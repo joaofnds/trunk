@@ -58,9 +58,9 @@ function advanceFrom(path: string, kind: StagingFile["kind"]) {
 	min={0}
 	max={pane.max}
 	hidden={review.open}
-	onstep={pane.step}
-	ontoggle={pane.toggle}
-	onmousedown={pane.startResize}
+	onstep={(delta) => pane.step(delta)}
+	ontoggle={() => pane.toggle()}
+	onmousedown={(e) => pane.startResize(e)}
 />
 <div
 	class="relative shrink-0 overflow-hidden flex flex-col"

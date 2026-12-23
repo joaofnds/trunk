@@ -1,7 +1,7 @@
 import { tick } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { reportWidthOf } from "../__tests__/helpers/fake-resize-observer.js";
-import { createSidePanes, type SidePaneView } from "./side-panes.svelte.js";
+import { SidePanes, type SidePaneView } from "./side-panes.svelte.js";
 
 interface Panes {
 	view: SidePaneView;
@@ -33,7 +33,7 @@ async function sidePanesIn(panes: Panes) {
 		store: () => {},
 	});
 	const shown = $state({ view: panes.view, history: false });
-	const sidePanes = createSidePanes({
+	const sidePanes = new SidePanes({
 		view: () => shown.view,
 		listsHistory: () => shown.history,
 		sidebar: pane("sidebar"),
@@ -58,7 +58,7 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-describe("createSidePanes", () => {
+describe("SidePanes", () => {
 	it("gives the sidebar the detail pane's room in review mode", async () => {
 		const { sidePanes } = await sidePanesIn({
 			view: "review",

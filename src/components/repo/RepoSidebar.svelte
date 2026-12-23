@@ -98,7 +98,7 @@ const { review, signals, history } = $derived(workspace);
 	value={pane.width}
 	min={0}
 	max={pane.max}
-	onstep={pane.step}
-	ontoggle={pane.toggle}
-	onmousedown={pane.startResize}
+	onstep={(delta) => pane.step(delta)}
+	ontoggle={() => pane.toggle()}
+	onmousedown={(e) => pane.startResize(e)}
 />
