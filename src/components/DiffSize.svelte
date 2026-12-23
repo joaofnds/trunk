@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { DiffStat } from "../lib/command-replies.js";
-import { diffBarFractions } from "../lib/diff-stat.js";
+import { diffBarFractions } from "../lib/diff/diff-stat.js";
 import { COLUMN_PADDING_X } from "../lib/graph-constants.js";
 import { plural } from "../lib/plural.js";
 import { tooltip } from "../lib/tooltip.js";

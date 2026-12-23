@@ -6,8 +6,8 @@ import {
 	restoreReveals,
 } from "../../__tests__/helpers/reveal-recorder.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
-import { copiedCode } from "../../lib/code-copy.js";
 import type { Anchor, Thread } from "../../lib/command-replies.js";
+import { copiedCode } from "../../lib/diff/code-copy.js";
 import ThreadExcerpt from "./ThreadExcerpt.svelte";
 
 const anchor: Anchor = {

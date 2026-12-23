@@ -2,8 +2,11 @@
 import type { Snippet } from "svelte";
 import { laneColor } from "../../lib/lanes.js";
 import { plural } from "../../lib/plural.js";
-import type { ReviewGroup, ReviewSection } from "../../lib/review-sections.js";
-import type { ShownThreads } from "../../lib/shown-threads.svelte.js";
+import type {
+	ReviewGroup,
+	ReviewSection,
+} from "../../lib/review/review-sections.js";
+import type { ShownThreads } from "../../lib/review/shown-threads.svelte.js";
 import BranchChip from "../BranchChip.svelte";
 import ReviewMeta from "./ReviewMeta.svelte";
 

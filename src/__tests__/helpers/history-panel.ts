@@ -1,6 +1,6 @@
 import { render } from "@testing-library/svelte";
 import FileHistoryPanel from "../../components/FileHistoryPanel.svelte";
-import type { FileHistoryVisit } from "../../lib/file-history-visit.svelte.js";
+import type { FileHistoryVisit } from "../../lib/history/file-history-visit.svelte.js";
 
 /** Draws the history `visit` is on, and answers the commits the reader then
  *  asks to see in the graph. */

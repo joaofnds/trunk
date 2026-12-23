@@ -13,7 +13,7 @@ import { aPinnedThread, aThread } from "../__tests__/helpers/thread-fixture.js";
 import { REPO_CHANGE_DELAY_MS } from "../lib/coalesced-task.js";
 import type { CommentResolution, Review } from "../lib/command-replies.js";
 import { invokesSettled, type TrunkError } from "../lib/invoke.js";
-import { ReviewComments } from "../lib/review-comments.svelte.js";
+import { ReviewComments } from "../lib/review/review-comments.svelte.js";
 import { realScheduler, SCHEDULER } from "../lib/scheduler.js";
 import { toasts } from "../lib/toast.svelte.js";
 import ReviewPanel from "./ReviewPanel.svelte";

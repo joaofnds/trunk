@@ -7,7 +7,6 @@ import type {
 	FileStatus,
 	Thread,
 } from "../lib/command-replies.js";
-import { fileTalliesForOid, type TallyMap } from "../lib/comment-tallies.js";
 import {
 	type MessageMatch,
 	messageMatches,
@@ -16,8 +15,12 @@ import type { Draft } from "../lib/draft.svelte.js";
 import { findScope } from "../lib/find-scope.js";
 import { onMac } from "../lib/keyboard.js";
 import { RememberedScroll } from "../lib/remembered-scroll.svelte.js";
-import type { ReviewComments } from "../lib/review-comments.svelte.js";
-import type { ThreadEditorSession } from "../lib/review-editors.svelte.js";
+import {
+	fileTalliesForOid,
+	type TallyMap,
+} from "../lib/review/comment-tallies.js";
+import type { ReviewComments } from "../lib/review/review-comments.svelte.js";
+import type { ThreadEditorSession } from "../lib/review/review-editors.svelte.js";
 import { shortOid } from "../lib/short-oid.js";
 import type { CommitNav, ReviewFilter } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";

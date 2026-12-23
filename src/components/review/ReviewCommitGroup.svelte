@@ -7,9 +7,12 @@ import type { CommitNote } from "../../lib/commit-note.svelte.js";
 import { currentMinute } from "../../lib/now.svelte.js";
 import { plural } from "../../lib/plural.js";
 import { exactLabel, relativeLabel } from "../../lib/relative-time.js";
-import type { ReviewComments } from "../../lib/review-comments.svelte.js";
-import type { ReviewFile, ReviewGroup } from "../../lib/review-sections.js";
-import type { ShownThreads } from "../../lib/shown-threads.svelte.js";
+import type { ReviewComments } from "../../lib/review/review-comments.svelte.js";
+import type {
+	ReviewFile,
+	ReviewGroup,
+} from "../../lib/review/review-sections.js";
+import type { ShownThreads } from "../../lib/review/shown-threads.svelte.js";
 import Badge from "../../lib/ui/Badge.svelte";
 import Button from "../../lib/ui/Button.svelte";
 import LinkButton from "../../lib/ui/LinkButton.svelte";

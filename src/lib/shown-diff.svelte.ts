@@ -1,7 +1,7 @@
 import type { CommitDetail, FileDiff } from "./command-replies.js";
-import type { PanelDiffKind } from "./comment-matching.js";
-import { type DiffSides, sidesOf } from "./diff-sides.js";
+import { type DiffSides, sidesOf } from "./diff/diff-sides.js";
 import { displayPath, fileKey } from "./file-status.js";
+import type { PanelDiffKind } from "./review/comment-matching.js";
 import { shownFileOf } from "./shown-file.js";
 
 interface ShownDiffView {

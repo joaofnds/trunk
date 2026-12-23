@@ -2,7 +2,7 @@
 import {
 	linkCommitReferences,
 	reviewCommitLinks,
-} from "../../lib/review-commit-links.svelte.js";
+} from "../../lib/review/review-commit-links.svelte.js";
 import { shortOid } from "../../lib/short-oid.js";
 import Badge from "../../lib/ui/Badge.svelte";
 

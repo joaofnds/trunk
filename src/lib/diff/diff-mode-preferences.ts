@@ -1,0 +1,37 @@
+import {
+	type Preference,
+	readPreference,
+	savedOption,
+	savePreference,
+} from "../preferences.js";
+import type { ContentMode, LayoutMode } from "../types.js";
+
+export const contentModePreference = diffMode<ContentMode>(
+	"diff_content_mode",
+	["hunk", "full"],
+	"hunk",
+);
+
+export const layoutModePreference = diffMode<LayoutMode>(
+	"diff_layout_mode",
+	["inline", "split"],
+	"inline",
+);
+
+/** One of the two modes that a single setting held before they were apart. */
+function diffMode<T extends string>(
+	key: string,
+	modes: readonly T[],
+	fallback: T,
+): Preference<T> {
+	return {
+		async read() {
+			const saved = savedOption(await readPreference(key), modes);
+			if (saved) return saved;
+
+			const together = await readPreference("diff_view_mode");
+			return savedOption(together, modes) ?? fallback;
+		},
+		save: (mode) => savePreference(key, mode),
+	};
+}

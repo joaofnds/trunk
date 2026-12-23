@@ -11,7 +11,7 @@ import {
 	recordReveals,
 	restoreReveals,
 } from "../__tests__/helpers/reveal-recorder.js";
-import type { LineSpan } from "../lib/file-history.js";
+import type { LineSpan } from "../lib/history/file-history.js";
 
 describe("FileHistoryPanel on a run of the file's lines", () => {
 	const histories = new FakeFileHistories();

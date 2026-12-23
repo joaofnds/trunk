@@ -1,6 +1,6 @@
 import type { OpenDiffs } from "./open-diffs.svelte.js";
 import type { RebasePreview } from "./rebase/rebase-preview.svelte.js";
-import type { RepoReview } from "./repo-review.svelte.js";
+import type { RepoReview } from "./review/repo-review.svelte.js";
 
 /** A view the Find command searches, named apart from its component so a Find
  *  pressed while that component's code still loads can wait for it. */

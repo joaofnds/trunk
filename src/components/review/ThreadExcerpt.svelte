@@ -1,9 +1,9 @@
 <script lang="ts">
 import { tick } from "svelte";
-import { type CodeText, codeText } from "../../lib/code-copy.js";
 import type { Thread } from "../../lib/command-replies.js";
+import { type CodeText, codeText } from "../../lib/diff/code-copy.js";
 import { plural } from "../../lib/plural.js";
-import { rowsHolding, threadExcerpt } from "../../lib/thread-excerpt.js";
+import { rowsHolding, threadExcerpt } from "../../lib/review/thread-excerpt.js";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
 
 interface Props {

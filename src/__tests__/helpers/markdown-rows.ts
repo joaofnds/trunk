@@ -1,5 +1,5 @@
 import type { DiffRow } from "../../lib/command-replies.js";
-import type { RenderedRow } from "../../lib/rendered-rows.js";
+import type { RenderedRow } from "../../lib/diff/rendered-rows.js";
 import { aMarkup } from "./markup.js";
 
 type UnchangedRow = Extract<DiffRow, { kind: "unchanged" }>;

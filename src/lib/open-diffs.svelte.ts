@@ -1,11 +1,14 @@
 import type { DiffRequestOptions } from "./command-arguments.js";
 import type { FileDiff, ReviewSnapshots, Thread } from "./command-replies.js";
-import { commentsForView, type PanelDiffKind } from "./comment-matching.js";
 import type { CommitSelection } from "./commit-selection.svelte.js";
 import type { SelectionState } from "./compare-select.js";
 import type { Comparison } from "./comparison.svelte.js";
 import type { OpenWorkingFiles } from "./open-working-files.svelte.js";
-import type { ReviewComposerTarget } from "./review-composer.svelte.js";
+import {
+	commentsForView,
+	type PanelDiffKind,
+} from "./review/comment-matching.js";
+import type { ReviewComposerTarget } from "./review/review-composer.svelte.js";
 import type { ContentMode } from "./types.js";
 import type { StagingFile } from "./working-tree-file.js";
 

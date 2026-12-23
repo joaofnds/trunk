@@ -13,7 +13,7 @@ import {
 import { halvesOf } from "../../__tests__/helpers/split-halves.js";
 import { markerOn } from "../../__tests__/helpers/thread-markers.js";
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
-import { FIXED_ROW_HEIGHTS } from "../../lib/diff-row-heights.js";
+import { FIXED_ROW_HEIGHTS } from "../../lib/diff/diff-row-heights.js";
 import SplitView from "./SplitView.svelte";
 
 describe(SplitView, () => {

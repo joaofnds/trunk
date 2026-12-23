@@ -1,7 +1,7 @@
 <script lang="ts">
 import { fromAction } from "svelte/attachments";
 import { plural } from "../../lib/plural.js";
-import type { ShownThreads } from "../../lib/shown-threads.svelte.js";
+import type { ShownThreads } from "../../lib/review/shown-threads.svelte.js";
 import { tooltip } from "../../lib/tooltip.js";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
 import StateGlyph from "./StateGlyph.svelte";

@@ -1,5 +1,5 @@
 import type { FileStatus } from "./command-replies.js";
-import { sidesOf } from "./diff-sides.js";
+import { sidesOf } from "./diff/diff-sides.js";
 import { copyEntry, fileMenuPosition, pathMenuEntriesOf } from "./file-menu.js";
 import { displayPath, fileKey } from "./file-status.js";
 import { type MenuGroup, popupMenu } from "./native-menu.js";

@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { FileDiff, Thread } from "../../lib/command-replies.js";
-import type { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
-import type { ThreadFolds } from "../../lib/thread-folds.svelte.js";
+import type { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
+import type { ThreadFolds } from "../../lib/review/thread-folds.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 import ReviewEmpty from "../review/ReviewEmpty.svelte";
 import InlineThread from "./InlineThread.svelte";

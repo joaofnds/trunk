@@ -1,7 +1,7 @@
 import type { Attachment } from "svelte/attachments";
 import type { MergeRegion, MergeSides } from "../command-replies.js";
+import { measureRowMetrics, type RowMetrics } from "../diff/row-metrics.js";
 import { displayColumns } from "../display-columns.js";
-import { measureRowMetrics, type RowMetrics } from "../row-metrics.js";
 import {
 	buildMergeSideRows,
 	CONFLICT_HEADER_HEIGHT,

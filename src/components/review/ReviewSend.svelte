@@ -2,7 +2,7 @@
 import Send from "@lucide/svelte/icons/send";
 import type { Review } from "../../lib/command-replies.js";
 import { plural } from "../../lib/plural.js";
-import { sendReview } from "../../lib/review-actions.js";
+import { sendReview } from "../../lib/review/review-actions.js";
 import Button from "../../lib/ui/Button.svelte";
 import Dialog from "../../lib/ui/Dialog.svelte";
 

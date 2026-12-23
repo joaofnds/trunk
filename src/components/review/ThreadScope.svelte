@@ -5,8 +5,8 @@
 import FileText from "@lucide/svelte/icons/file-text";
 import GitCommitHorizontal from "@lucide/svelte/icons/git-commit-horizontal";
 import type { Thread } from "../../lib/command-replies.js";
-import { fullLocation, linesInWords } from "../../lib/thread-labels.js";
-import { threadLocation } from "../../lib/thread-location.js";
+import { fullLocation, linesInWords } from "../../lib/review/thread-labels.js";
+import { threadLocation } from "../../lib/review/thread-location.js";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
 
 interface Props {

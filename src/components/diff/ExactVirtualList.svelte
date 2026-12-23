@@ -1,16 +1,16 @@
 <script lang="ts" generics="TItem">
 import type { Snippet } from "svelte";
-import { ActiveRange } from "../../lib/active-range.svelte.js";
+import { ActiveRange } from "../../lib/diff/active-range.svelte.js";
 import {
 	DiffListHeights,
 	type RowHeight,
-} from "../../lib/diff-list-heights.svelte.js";
-import { DiffListJumps } from "../../lib/diff-list-jumps.svelte.js";
-import { DiffListPlace } from "../../lib/diff-list-place.svelte.js";
-import { DiffListViewport } from "../../lib/diff-list-viewport.svelte.js";
-import type { RangeEdge } from "../../lib/diff-rows.js";
-import type { ThreadReadingPosition } from "../../lib/diff-thread-position.js";
-import { HeldRows } from "../../lib/held-rows.svelte.js";
+} from "../../lib/diff/diff-list-heights.svelte.js";
+import { DiffListJumps } from "../../lib/diff/diff-list-jumps.svelte.js";
+import { DiffListPlace } from "../../lib/diff/diff-list-place.svelte.js";
+import { DiffListViewport } from "../../lib/diff/diff-list-viewport.svelte.js";
+import type { RangeEdge } from "../../lib/diff/diff-rows.js";
+import { HeldRows } from "../../lib/diff/held-rows.svelte.js";
+import type { ThreadReadingPosition } from "../../lib/review/diff-thread-position.js";
 import {
 	mountedRuns,
 	type RowRun,

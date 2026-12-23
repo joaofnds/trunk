@@ -1,8 +1,8 @@
-import type { TallyMap } from "./comment-tallies.js";
 import { decodeGitName, filePathText, splitFilePath } from "./file-path.js";
 import { fileKey, pathKey } from "./file-status.js";
 import type { FilteredFile } from "./path-filter.js";
-import { sumTallies } from "./review-filter.js";
+import type { TallyMap } from "./review/comment-tallies.js";
+import { sumTallies } from "./review/review-filter.js";
 import type { ReviewTally } from "./types.js";
 
 export interface DirectoryNode {

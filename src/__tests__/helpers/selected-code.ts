@@ -1,4 +1,4 @@
-import { codeText } from "../../lib/code-copy.js";
+import { codeText } from "../../lib/diff/code-copy.js";
 
 /** A code surface's markup and the text of its rows. */
 export interface CodeSurfaceFixture {

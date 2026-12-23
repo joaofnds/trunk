@@ -1,6 +1,6 @@
 <script lang="ts">
 // A review's title as text, with each date held on one line.
-import { titleRuns } from "../../lib/review-title.js";
+import { titleRuns } from "../../lib/review/review-title.js";
 
 interface Props {
 	title: string;

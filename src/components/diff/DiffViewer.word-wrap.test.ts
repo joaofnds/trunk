@@ -4,7 +4,7 @@ import { DiffReader } from "../../__tests__/helpers/diff-reader.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { fortyHunks } from "../../__tests__/helpers/long-diff.js";
 import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
-import { FIXED_ROW_HEIGHTS } from "../../lib/diff-row-heights.js";
+import { FIXED_ROW_HEIGHTS } from "../../lib/diff/diff-row-heights.js";
 import DiffViewer from "./DiffViewer.svelte";
 
 const HEADER = FIXED_ROW_HEIGHTS.hunkHeader;

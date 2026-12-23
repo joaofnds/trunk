@@ -1,7 +1,7 @@
 import { CommitHashLookups } from "./commit-hash-lookups.js";
 import { safeInvoke } from "./invoke.js";
 import type { RefreshSignals } from "./refresh-signals.svelte.js";
-import { provideReviewCommitLinks } from "./review-commit-links.svelte.js";
+import { provideReviewCommitLinks } from "./review/review-commit-links.svelte.js";
 
 interface RepoCommitLinksView {
 	readonly repoPath: string;

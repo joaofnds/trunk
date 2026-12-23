@@ -10,10 +10,10 @@ import type {
 	ReviewSnapshots,
 	Thread,
 } from "../command-replies.js";
-import { commentsForView } from "../comment-matching.js";
 import { reportErrorToast } from "../error-report.js";
 import { isTrunkError, safeInvoke } from "../invoke.js";
-import type { ReviewComposerTarget } from "../review-composer.svelte.js";
+import { commentsForView } from "../review/comment-matching.js";
+import type { ReviewComposerTarget } from "../review/review-composer.svelte.js";
 import {
 	RevisionDetails,
 	readCommitDetails,

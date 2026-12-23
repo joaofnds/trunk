@@ -1,12 +1,12 @@
 <script lang="ts">
 import type { Thread } from "../../lib/command-replies.js";
 import type { Draft, SendAction } from "../../lib/draft.svelte.js";
-import { addReply } from "../../lib/review-comment-actions.js";
+import { addReply } from "../../lib/review/review-comment-actions.js";
 import {
 	type KeysActOn,
 	REVIEW_KEYS,
 	shortcutHint,
-} from "../../lib/review-shortcuts.js";
+} from "../../lib/review/review-shortcuts.js";
 import CommentEditor from "./CommentEditor.svelte";
 
 interface Props {

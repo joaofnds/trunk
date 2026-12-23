@@ -7,7 +7,7 @@ import type { Thread } from "../../lib/command-replies.js";
 import {
 	provideReviewVisibility,
 	type ReviewVisibility,
-} from "../../lib/review-visibility.svelte.js";
+} from "../../lib/review/review-visibility.svelte.js";
 
 interface Props {
 	visibility: ReviewVisibility;

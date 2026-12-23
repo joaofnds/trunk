@@ -4,7 +4,7 @@ import { type ComponentProps, tick } from "svelte";
 import {
 	DiffPreferences,
 	type DiffSettings,
-} from "../../lib/diff-preferences.svelte.js";
+} from "../../lib/diff/diff-preferences.svelte.js";
 import DiffPanel from "./controlled-diff-panel.svelte";
 import { nonMergeCommit, testDiff } from "./diff-panel-files.js";
 import { commentingDiff } from "./review-props.js";

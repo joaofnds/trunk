@@ -1,14 +1,14 @@
 <script lang="ts">
 import Check from "@lucide/svelte/icons/check";
 import type { Thread, ThreadState } from "../../lib/command-replies.js";
-import { setThreadState } from "../../lib/review-comment-actions.js";
-import { isSettled } from "../../lib/review-filter.js";
+import { setThreadState } from "../../lib/review/review-comment-actions.js";
+import { isSettled } from "../../lib/review/review-filter.js";
 import {
 	type KeysActOn,
 	REVIEW_KEYS,
 	type ReviewKey,
 	shortcutHint,
-} from "../../lib/review-shortcuts.js";
+} from "../../lib/review/review-shortcuts.js";
 import { singleClick } from "../../lib/single-click.js";
 import Button, { type ButtonVariant } from "../../lib/ui/Button.svelte";
 

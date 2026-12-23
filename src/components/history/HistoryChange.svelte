@@ -1,5 +1,8 @@
 <script lang="ts">
-import { changeEvent, type FileChange } from "../../lib/file-history.js";
+import {
+	changeEvent,
+	type FileChange,
+} from "../../lib/history/file-history.js";
 import { plural } from "../../lib/plural.js";
 
 interface Props {

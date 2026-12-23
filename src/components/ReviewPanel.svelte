@@ -12,28 +12,28 @@ import {
 	deleteThread,
 	editThread,
 	setThreadState,
-} from "../lib/review-comment-actions.js";
-import type { ReviewComments } from "../lib/review-comments.svelte.js";
-import { ReviewCursor } from "../lib/review-cursor.svelte.js";
+} from "../lib/review/review-comment-actions.js";
+import type { ReviewComments } from "../lib/review/review-comments.svelte.js";
+import { ReviewCursor } from "../lib/review/review-cursor.svelte.js";
 import type {
 	ReviewNoteEditorSession,
 	ThreadEditorSession,
-} from "../lib/review-editors.svelte.js";
-import { ReviewFocus } from "../lib/review-focus.svelte.js";
-import { onReviewKeys, REVIEW_KEY_LEGEND } from "../lib/review-keys.js";
-import type { ReviewFile, ReviewGroup } from "../lib/review-sections.js";
-import type { ReviewSessionManager } from "../lib/review-session.svelte.js";
+} from "../lib/review/review-editors.svelte.js";
+import { ReviewFocus } from "../lib/review/review-focus.svelte.js";
+import { onReviewKeys, REVIEW_KEY_LEGEND } from "../lib/review/review-keys.js";
+import type { ReviewFile, ReviewGroup } from "../lib/review/review-sections.js";
+import type { ReviewSessionManager } from "../lib/review/review-session.svelte.js";
 import {
 	provideReviewVisibility,
 	ReviewVisibility,
-} from "../lib/review-visibility.svelte.js";
-import { ShownThreads } from "../lib/shown-threads.svelte.js";
-import { ThreadResolutions } from "../lib/thread-resolutions.svelte.js";
+} from "../lib/review/review-visibility.svelte.js";
+import { ShownThreads } from "../lib/review/shown-threads.svelte.js";
+import { ThreadResolutions } from "../lib/review/thread-resolutions.svelte.js";
+import { UnreadReplies } from "../lib/review/unread-replies.svelte.js";
 import { showToast } from "../lib/toast.svelte.js";
 import type { ThreadFilter } from "../lib/types.js";
 import Keycap from "../lib/ui/Keycap.svelte";
 import LinkButton from "../lib/ui/LinkButton.svelte";
-import { UnreadReplies } from "../lib/unread-replies.svelte.js";
 import ReviewBranchSection from "./review/ReviewBranchSection.svelte";
 import ReviewCommitGroup from "./review/ReviewCommitGroup.svelte";
 import ReviewHeader from "./review/ReviewHeader.svelte";
@@ -266,9 +266,9 @@ async function copyThreads() {
 		bind:this={
 			() => cards.get(thread.id),
 			(mounted) => {
-				if (mounted) cards.set(thread.id, mounted);
-				else cards.delete(thread.id);
-			}
+	if (mounted) cards.set(thread.id, mounted);
+	else cards.delete(thread.id);
+}
 		}
 		scoped
 		focused={cursor.isOn(thread)}

@@ -11,7 +11,7 @@ import { press } from "../__tests__/helpers/press-button.js";
 import type { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { diffProps } from "../__tests__/helpers/shown-diff.js";
 import type { FileDiff } from "../lib/command-replies.js";
-import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
+import { DiffPreferences } from "../lib/diff/diff-preferences.svelte.js";
 
 let host: RepositoryReadHost;
 

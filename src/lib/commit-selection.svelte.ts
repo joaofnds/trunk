@@ -1,6 +1,6 @@
 import { untrack } from "svelte";
 import type { DiffRequestOptions } from "./command-arguments.js";
-import { resolveDiffTarget } from "./diff-in-view.js";
+import { resolveDiffTarget } from "./diff/diff-in-view.js";
 import { reportErrorToast } from "./error-report.js";
 import { isTrunkError } from "./invoke.js";
 import type { LoadedDiff } from "./loaded-diffs.js";

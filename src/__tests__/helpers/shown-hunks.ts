@@ -2,8 +2,8 @@ import { fireEvent, render } from "@testing-library/svelte";
 import { onTestFinished } from "vitest";
 import HunkView from "../../components/diff/HunkView.svelte";
 import SplitView from "../../components/diff/SplitView.svelte";
-import type { HunkLayoutProps } from "../../lib/hunk-layout.js";
-import { ThreadFolds } from "../../lib/thread-folds.svelte.js";
+import type { HunkLayoutProps } from "../../lib/diff/hunk-layout.js";
+import { ThreadFolds } from "../../lib/review/thread-folds.svelte.js";
 import type { ContentMode } from "../../lib/types.js";
 import { viewportOf } from "./diff-lines.js";
 import {

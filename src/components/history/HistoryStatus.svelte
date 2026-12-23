@@ -1,7 +1,7 @@
 <script lang="ts">
-import type { FileHistoryVisit } from "../../lib/file-history-visit.svelte.js";
-import type { HistoryWords } from "../../lib/history-naming.js";
-import { historyNotice } from "../../lib/history-notice.js";
+import type { FileHistoryVisit } from "../../lib/history/file-history-visit.svelte.js";
+import type { HistoryWords } from "../../lib/history/history-naming.js";
+import { historyNotice } from "../../lib/history/history-notice.js";
 import Button from "../../lib/ui/Button.svelte";
 import StatusLine from "../../lib/ui/StatusLine.svelte";
 

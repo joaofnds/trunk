@@ -1,15 +1,15 @@
 <script lang="ts">
 import { untrack } from "svelte";
-import { InlineDiff } from "../../lib/diff-layout.svelte.js";
-import type { DiffNav } from "../../lib/diff-nav.js";
-import type { DiffRow } from "../../lib/diff-rows.js";
+import { InlineDiff } from "../../lib/diff/diff-layout.svelte.js";
+import type { DiffNav } from "../../lib/diff/diff-nav.js";
+import type { DiffRow } from "../../lib/diff/diff-rows.js";
 import {
 	type HunkLayoutProps,
 	hunkLayoutRows,
 	hunkLinePlace,
-} from "../../lib/hunk-layout.js";
-import { hunkLineGrip } from "../../lib/line-grip.js";
-import { lineMark } from "../../lib/line-mark.js";
+} from "../../lib/diff/hunk-layout.js";
+import { hunkLineGrip } from "../../lib/diff/line-grip.js";
+import { lineMark } from "../../lib/diff/line-mark.js";
 import DiffHeaderRow from "./DiffHeaderRow.svelte";
 import DiffSurface from "./DiffSurface.svelte";
 import InlineCodeRow from "./InlineCodeRow.svelte";

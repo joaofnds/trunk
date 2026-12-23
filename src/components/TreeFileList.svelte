@@ -2,7 +2,6 @@
 import { tick } from "svelte";
 import type { DirectoryNode } from "../lib/build-tree.js";
 import type { FileStatus } from "../lib/command-replies.js";
-import type { TallyMap } from "../lib/comment-tallies.js";
 import { FileListCursor } from "../lib/file-list-cursor.svelte.js";
 import { FileListRows } from "../lib/file-list-rows.svelte.js";
 import { FileListWindow } from "../lib/file-list-window.svelte.js";
@@ -12,6 +11,7 @@ import {
 } from "../lib/file-tree-expansion.svelte.js";
 import type { FlatRow } from "../lib/flatten-tree.js";
 import type { FilteredFile } from "../lib/path-filter.js";
+import type { TallyMap } from "../lib/review/comment-tallies.js";
 import DirectoryRow from "./DirectoryRow.svelte";
 import FileRow from "./FileRow.svelte";
 

@@ -5,7 +5,7 @@
 import type { StateChange } from "../../lib/command-replies.js";
 import { currentMinute } from "../../lib/now.svelte.js";
 import { compactLabel, exactLabel } from "../../lib/relative-time.js";
-import { CHANGE_TEXT } from "../../lib/thread-timeline.js";
+import { CHANGE_TEXT } from "../../lib/review/thread-timeline.js";
 import ReviewCommitBadge from "./ReviewCommitBadge.svelte";
 import StateGlyph from "./StateGlyph.svelte";
 

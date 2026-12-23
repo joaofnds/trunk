@@ -1,4 +1,3 @@
-import type { BuildOptions } from "../../lib/build-diff-rows.js";
 import type {
 	DiffHunk,
 	DiffLine,
@@ -7,8 +6,9 @@ import type {
 	Side,
 	Thread,
 } from "../../lib/command-replies.js";
-import type { DiffRow, DiffRowModel } from "../../lib/diff-rows.js";
-import { ALL_THREADS } from "../../lib/review-filter.js";
+import type { BuildOptions } from "../../lib/diff/build-diff-rows.js";
+import type { DiffRow, DiffRowModel } from "../../lib/diff/diff-rows.js";
+import { ALL_THREADS } from "../../lib/review/review-filter.js";
 import { hunkOf } from "./hunk-of.js";
 import { aThread } from "./thread-fixture.js";
 

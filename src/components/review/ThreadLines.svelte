@@ -3,8 +3,8 @@
 // card names its lines and the review it belongs to.
 
 import type { Thread } from "../../lib/command-replies.js";
-import { diffLabel, fullLocation } from "../../lib/thread-labels.js";
-import { threadLocation } from "../../lib/thread-location.js";
+import { diffLabel, fullLocation } from "../../lib/review/thread-labels.js";
+import { threadLocation } from "../../lib/review/thread-location.js";
 
 interface Props {
 	thread: Thread;

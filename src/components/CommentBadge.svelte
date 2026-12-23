@@ -11,7 +11,7 @@ import {
 	tallyBreakdown,
 	tallyEntries,
 	tallyTotal,
-} from "../lib/review-filter.js";
+} from "../lib/review/review-filter.js";
 import type { ReviewTally } from "../lib/types.js";
 
 interface Props {

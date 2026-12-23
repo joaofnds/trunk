@@ -3,8 +3,8 @@
 // The directory recedes so the name and the lines carry the location.
 
 import type { Thread } from "../../lib/command-replies.js";
-import { lineSuffix, splitPath } from "../../lib/thread-labels.js";
-import type { ThreadLocation } from "../../lib/thread-location.js";
+import { lineSuffix, splitPath } from "../../lib/review/thread-labels.js";
+import type { ThreadLocation } from "../../lib/review/thread-location.js";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
 
 interface Props {

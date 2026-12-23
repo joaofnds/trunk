@@ -1,8 +1,8 @@
 <script lang="ts">
 import UsersRound from "@lucide/svelte/icons/users-round";
 import { fromAction } from "svelte/attachments";
-import type { BlameColumn } from "../../lib/blame-column.svelte.js";
-import { retryOffer } from "../../lib/blame-options.js";
+import type { BlameColumn } from "../../lib/history/blame-column.svelte.js";
+import { retryOffer } from "../../lib/history/blame-options.js";
 import { tooltip } from "../../lib/tooltip.js";
 import Button from "../../lib/ui/Button.svelte";
 import LinkButton from "../../lib/ui/LinkButton.svelte";

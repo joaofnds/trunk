@@ -1,7 +1,7 @@
 <script lang="ts">
-import type { LineAuthor } from "../../lib/line-author.js";
-import type { LineCredit } from "../../lib/line-credit.svelte.js";
-import { DIFF_ROW_FONT } from "../../lib/row-metrics.js";
+import { DIFF_ROW_FONT } from "../../lib/diff/row-metrics.js";
+import type { LineAuthor } from "../../lib/history/line-author.js";
+import type { LineCredit } from "../../lib/history/line-credit.svelte.js";
 import CreditLink from "./CreditLink.svelte";
 
 interface Props {

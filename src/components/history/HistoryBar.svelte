@@ -1,7 +1,7 @@
 <script lang="ts">
 import X from "@lucide/svelte/icons/x";
 import { splitFilePath } from "../../lib/file-path.js";
-import type { HistoryNames } from "../../lib/history-naming.js";
+import type { HistoryNames } from "../../lib/history/history-naming.js";
 import { shortOid } from "../../lib/short-oid.js";
 import Button from "../../lib/ui/Button.svelte";
 

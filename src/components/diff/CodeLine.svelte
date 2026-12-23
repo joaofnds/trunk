@@ -20,12 +20,15 @@ const RAIL: Record<DiffOrigin, string> = {
 // numbers are the grip a press selects the line from, where it can be selected.
 import type { Snippet } from "svelte";
 import type { DiffLine } from "../../lib/command-replies.js";
-import { type DiffLayout, isCredited } from "../../lib/diff-layout.svelte.js";
-import { gripLabel } from "../../lib/diff-line.js";
-import type { LineGrip } from "../../lib/line-grip.js";
-import type { LineMark } from "../../lib/line-mark.js";
-import type { LineMarker } from "../../lib/line-marker.js";
-import type { HunkPlace } from "../../lib/line-selection.svelte.js";
+import {
+	type DiffLayout,
+	isCredited,
+} from "../../lib/diff/diff-layout.svelte.js";
+import { gripLabel } from "../../lib/diff/diff-line.js";
+import type { LineGrip } from "../../lib/diff/line-grip.js";
+import type { LineMark } from "../../lib/diff/line-mark.js";
+import type { LineMarker } from "../../lib/diff/line-marker.js";
+import type { HunkPlace } from "../../lib/diff/line-selection.svelte.js";
 import type { LineSide } from "../../lib/shown-file.js";
 import GutterGrip from "../../lib/ui/GutterGrip.svelte";
 import { diffLineText } from "./DiffLineText.svelte";

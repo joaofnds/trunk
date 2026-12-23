@@ -1,6 +1,6 @@
 import { onMount } from "svelte";
-import { contentModePreference } from "./diff-mode-preferences.js";
-import { DiffPreferences } from "./diff-preferences.svelte.js";
+import { contentModePreference } from "./diff/diff-mode-preferences.js";
+import { DiffPreferences } from "./diff/diff-preferences.svelte.js";
 import { loadFonts } from "./font-settings.js";
 import { showToast } from "./toast.svelte.js";
 import type { ContentMode } from "./types.js";

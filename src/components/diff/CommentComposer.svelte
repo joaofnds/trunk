@@ -4,10 +4,10 @@ import { untrack } from "svelte";
 import { copyText } from "../../lib/clipboard.js";
 import type { Delivery } from "../../lib/command-arguments.js";
 import type { Review } from "../../lib/command-replies.js";
-import type { ComposerPlacement } from "../../lib/composer-place.js";
 import type { SendAction } from "../../lib/draft.svelte.js";
 import { reportErrorToast } from "../../lib/error-report.js";
 import { createOwnedTimer } from "../../lib/owned-timer.js";
+import type { ComposerPlacement } from "../../lib/review/composer-place.js";
 import {
 	addCurrentFileThread,
 	addThread,
@@ -15,12 +15,12 @@ import {
 	deleteDraft,
 	getDraft,
 	saveDraft,
-} from "../../lib/review-comment-actions.js";
+} from "../../lib/review/review-comment-actions.js";
 import {
 	isDraftOn,
 	type ReviewComposerCapture,
 	type ReviewComposerSession,
-} from "../../lib/review-composer.svelte.js";
+} from "../../lib/review/review-composer.svelte.js";
 import { registerUpdateBlocker } from "../../lib/updates-context.js";
 import ComposerFrame from "../review/ComposerFrame.svelte";
 

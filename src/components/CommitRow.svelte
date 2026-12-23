@@ -9,7 +9,7 @@ import { exactDate } from "../lib/exact-date.js";
 import { COLUMN_PADDING_X, TABLE_INSET_X } from "../lib/graph-constants.js";
 import { currentMinute } from "../lib/now.svelte.js";
 import { relativeLabel } from "../lib/relative-time.js";
-import { tallyTotal } from "../lib/review-filter.js";
+import { tallyTotal } from "../lib/review/review-filter.js";
 import { cutTooltip, tooltip } from "../lib/tooltip.js";
 import type { ReviewTally, WipStats } from "../lib/types.js";
 import LinkButton from "../lib/ui/LinkButton.svelte";

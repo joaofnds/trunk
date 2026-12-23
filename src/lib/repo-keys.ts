@@ -2,7 +2,7 @@ import type { CenterView } from "./center-view.svelte.js";
 import type { CommitNavigation } from "./commit-navigation.svelte.js";
 import type { CommitSelection } from "./commit-selection.svelte.js";
 import type { Comparison } from "./comparison.svelte.js";
-import type { FileHistoryVisit } from "./file-history-visit.svelte.js";
+import type { FileHistoryVisit } from "./history/file-history-visit.svelte.js";
 import { focusInEditable, keyChord, keyInDialog, onMac } from "./keyboard.js";
 import type { OpenDiffs } from "./open-diffs.svelte.js";
 import type { RebasePreview } from "./rebase/rebase-preview.svelte.js";

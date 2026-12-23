@@ -6,7 +6,7 @@ import {
 	COMMIT_A,
 	ReviewPanelHost,
 } from "../__tests__/helpers/review-panel-host.js";
-import { ReviewEditorStore } from "../lib/review-editors.svelte.js";
+import { ReviewEditorStore } from "../lib/review/review-editors.svelte.js";
 
 let host: ReviewPanelHost;
 

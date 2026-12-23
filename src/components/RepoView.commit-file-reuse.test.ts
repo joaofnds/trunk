@@ -15,7 +15,7 @@ import { makeCommit } from "../__tests__/helpers/factories.js";
 import { repoViewProps } from "../__tests__/helpers/repo-view-props.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import type { CommitDetail, FileDiff } from "../lib/command-replies.js";
-import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
+import { DiffPreferences } from "../lib/diff/diff-preferences.svelte.js";
 import {
 	disablePerf,
 	enablePerf,

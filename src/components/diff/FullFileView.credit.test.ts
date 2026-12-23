@@ -19,9 +19,9 @@ import {
 	drawTextAt,
 	forgetTextBoxes,
 } from "../../__tests__/helpers/text-layout.js";
-import { BlameColumn } from "../../lib/blame-column.svelte.js";
-import type { DiffSides } from "../../lib/diff-sides.js";
-import type { LineAuthor } from "../../lib/line-author.js";
+import type { DiffSides } from "../../lib/diff/diff-sides.js";
+import { BlameColumn } from "../../lib/history/blame-column.svelte.js";
+import type { LineAuthor } from "../../lib/history/line-author.js";
 import FullFileView from "./FullFileView.svelte";
 
 beforeEach(() => stubLayout({ width: 900, height: 400 }));

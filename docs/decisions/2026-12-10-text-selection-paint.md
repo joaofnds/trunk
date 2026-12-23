@@ -32,12 +32,12 @@ The selection is WebKit's own, and nothing paints over it.
 - The page shows exactly the drawn text, one UTF-16 unit for one, and each
   line ends in a break mark: a tab, hidden from assistive tech, whose tab stop
   is the larger of 2000 columns and the surface's widest line plus one
-  (`src/lib/line-end.ts`, read through `--code-tab-stop`), so that the view's
+  (`src/lib/diff/line-end.ts`, read through `--code-tab-stop`), so that the view's
   clip cuts it at the code's right edge. A selection that covers a line's break
   fills the rest of the row, a blank line all the way across (7c40ea12,
   ae38f4d3, 248dc43b).
 - A selection that starts and ends in one code surface copies the rows' source
-  text from the model, not the page (`src/lib/code-copy.ts`, c70f8ca0). The
+  text from the model, not the page (`src/lib/diff/code-copy.ts`, c70f8ca0). The
   glyphs and break marks stay off the clipboard, and rows the list has not
   mounted between the two ends are copied too. Any other selection, one that
   starts outside code or runs into prose or another surface, is the page's own
@@ -63,7 +63,7 @@ The selection is WebKit's own, and nothing paints over it.
 - In the split view a selection stays on the side it starts in. The two columns
   interleave row by row in the page, so a native range from one old line to
   another also covers the new lines between them. A press in a code cell names
-  its side on the surface (`src/lib/selection-side.ts`), and `user-select: none`
+  its side on the surface (`src/lib/diff/selection-side.ts`), and `user-select: none`
   takes the other side's cells out of the selection, so WebKit neither paints
   them nor lets the drag land in them. A shift press, a secondary press and a
   control press keep the side, since the first extends the selection already

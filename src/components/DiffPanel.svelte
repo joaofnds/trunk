@@ -1,6 +1,5 @@
 <script lang="ts">
 import { flushSync, type Snippet } from "svelte";
-import { showBlockSourceMenu } from "../lib/block-source-menu.js";
 import type {
 	CommitDetail,
 	FileDiff,
@@ -8,44 +7,51 @@ import type {
 	Side,
 	Thread,
 } from "../lib/command-replies.js";
-import type { PanelDiffKind } from "../lib/comment-matching.js";
-import type { ComposerPlacement, DiffComposer } from "../lib/composer-place.js";
-import { DiffAuthors } from "../lib/diff-authors.svelte.js";
-import { DiffCommenting } from "../lib/diff-commenting.svelte.js";
-import { onDiffKeys } from "../lib/diff-keys.js";
-import type { DiffNav } from "../lib/diff-nav.js";
-import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
-import type { ReadingAnchor } from "../lib/diff-reading-place.svelte.js";
-import { DiffSelectionActions } from "../lib/diff-selection-actions.svelte.js";
-import { DiffStaging } from "../lib/diff-staging.svelte.js";
-import { showDiffViewMenu, type ViewToggle } from "../lib/diff-view-menu.js";
+import { showBlockSourceMenu } from "../lib/diff/block-source-menu.js";
+import { onDiffKeys } from "../lib/diff/diff-keys.js";
+import type { DiffNav } from "../lib/diff/diff-nav.js";
+import type { DiffPreferences } from "../lib/diff/diff-preferences.svelte.js";
+import type { ReadingAnchor } from "../lib/diff/diff-reading-place.svelte.js";
+import { DiffSelectionActions } from "../lib/diff/diff-selection-actions.svelte.js";
+import { DiffStaging } from "../lib/diff/diff-staging.svelte.js";
+import {
+	showDiffViewMenu,
+	type ViewToggle,
+} from "../lib/diff/diff-view-menu.js";
+import type { HunkCommands } from "../lib/diff/hunk-commands.js";
+import { LineSelection } from "../lib/diff/line-selection.svelte.js";
+import { SourceJump } from "../lib/diff/source-jump.svelte.js";
+import { UnfoldedDiff } from "../lib/diff/unfolded-diff.svelte.js";
 import { reportErrorToast } from "../lib/error-report.js";
-import type { FileHistoryToggle } from "../lib/file-history-toggle.js";
 import { findScope } from "../lib/find-scope.js";
-import type { PressTarget } from "../lib/history-press.svelte.js";
-import type { HunkCommands } from "../lib/hunk-commands.js";
-import type { LineAuthor } from "../lib/line-author.js";
-import { LineSelection } from "../lib/line-selection.svelte.js";
+import { DiffAuthors } from "../lib/history/diff-authors.svelte.js";
+import type { FileHistoryToggle } from "../lib/history/file-history-toggle.js";
+import type { PressTarget } from "../lib/history/history-press.svelte.js";
+import type { LineAuthor } from "../lib/history/line-author.js";
 import { machineConnections } from "../lib/machine-connections.svelte.js";
 import { type BlockSource, isMarkdownPath } from "../lib/markdown.js";
+import type { PanelDiffKind } from "../lib/review/comment-matching.js";
+import type {
+	ComposerPlacement,
+	DiffComposer,
+} from "../lib/review/composer-place.js";
+import { DiffCommenting } from "../lib/review/diff-commenting.svelte.js";
 import type {
 	ReviewComposerSession,
 	ReviewComposerTarget,
-} from "../lib/review-composer.svelte.js";
-import type { ThreadEditorSession } from "../lib/review-editors.svelte.js";
-import { tallyBadgeThreads } from "../lib/review-filter.js";
+} from "../lib/review/review-composer.svelte.js";
+import type { ThreadEditorSession } from "../lib/review/review-editors.svelte.js";
+import { tallyBadgeThreads } from "../lib/review/review-filter.js";
+import { ThreadFolds } from "../lib/review/thread-folds.svelte.js";
+import { threadLocation } from "../lib/review/thread-location.js";
 import { ShownDiff } from "../lib/shown-diff.svelte.js";
 import type { ShownFile } from "../lib/shown-file.js";
-import { SourceJump } from "../lib/source-jump.svelte.js";
-import { ThreadFolds } from "../lib/thread-folds.svelte.js";
-import { threadLocation } from "../lib/thread-location.js";
 import type {
 	ContentMode,
 	LayoutMode,
 	RenderMode,
 	ReviewFilter,
 } from "../lib/types.js";
-import { UnfoldedDiff } from "../lib/unfolded-diff.svelte.js";
 import type {
 	StagingAction,
 	StagingActionCompletion,

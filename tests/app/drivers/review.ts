@@ -2,7 +2,7 @@ import { FakeIntersectionObserver } from "../../../src/__tests__/helpers/fake-in
 import {
 	THREAD_PRESETS,
 	type ThreadPreset,
-} from "../../../src/lib/review-filter.js";
+} from "../../../src/lib/review/review-filter.js";
 import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
 import {

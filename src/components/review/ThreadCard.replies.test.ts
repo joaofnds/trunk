@@ -13,7 +13,7 @@ import {
 } from "../../__tests__/helpers/thread-fixture.js";
 import { shownEntries } from "../../__tests__/helpers/thread-replies.js";
 import { fieldNamed, writeIn } from "../../__tests__/helpers/write-in.js";
-import { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
+import { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
 import ThreadCard from "./ThreadCard.svelte";
 
 const answeredByYou = aLineComment({

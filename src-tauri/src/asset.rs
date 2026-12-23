@@ -2,7 +2,7 @@
 //!
 //! An image a rendered Markdown file refers to is written as one, and the
 //! `trunk-asset://` protocol and `trunk serve` read one. The frontend writes them
-//! too, in `src/lib/binary-file.ts`.
+//! too, in `src/lib/diff/binary-file.ts`.
 
 mod protocol;
 mod read;

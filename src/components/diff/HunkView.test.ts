@@ -12,7 +12,7 @@ import { selecting, showInline } from "../../__tests__/helpers/shown-hunks.js";
 import { textsOf } from "../../__tests__/helpers/texts-of.js";
 import { markerOn } from "../../__tests__/helpers/thread-markers.js";
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
-import { FIXED_ROW_HEIGHTS } from "../../lib/diff-row-heights.js";
+import { FIXED_ROW_HEIGHTS } from "../../lib/diff/diff-row-heights.js";
 import HunkView from "./HunkView.svelte";
 
 describe(HunkView, () => {

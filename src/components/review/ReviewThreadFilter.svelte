@@ -1,6 +1,6 @@
 <script lang="ts">
-import { THREAD_PRESETS } from "../../lib/review-filter.js";
-import type { ShownThreads } from "../../lib/shown-threads.svelte.js";
+import { THREAD_PRESETS } from "../../lib/review/review-filter.js";
+import type { ShownThreads } from "../../lib/review/shown-threads.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 import ButtonGroup from "../../lib/ui/ButtonGroup.svelte";
 import ListFilter from "../ListFilter.svelte";

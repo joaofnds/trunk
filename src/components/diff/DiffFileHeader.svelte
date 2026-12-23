@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { DiffRow } from "../../lib/diff-rows.js";
+import type { DiffRow } from "../../lib/diff/diff-rows.js";
 import FoldChevron from "../../lib/ui/FoldChevron.svelte";
 import Row from "../../lib/ui/Row.svelte";
 import FilePathLabel from "../FilePathLabel.svelte";

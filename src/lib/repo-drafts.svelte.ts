@@ -1,9 +1,9 @@
 import { CommitFormSession } from "./commit-form-session.svelte.js";
 import { keepDraftsThroughUpdate } from "./drafts-for-update.js";
 import type { MergePicksStore } from "./merge/merge-picks.js";
-import type { RepoReview } from "./repo-review.svelte.js";
-import type { ReviewComposerTarget } from "./review-composer.svelte.js";
-import { ReviewDraftRecovery } from "./review-draft-recovery.svelte.js";
+import type { RepoReview } from "./review/repo-review.svelte.js";
+import type { ReviewComposerTarget } from "./review/review-composer.svelte.js";
+import { ReviewDraftRecovery } from "./review/review-draft-recovery.svelte.js";
 import { SavedCommitDraft } from "./saved-commit-draft.svelte.js";
 
 interface RepoDraftsView {

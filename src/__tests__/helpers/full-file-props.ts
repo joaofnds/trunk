@@ -1,6 +1,6 @@
 import type { ComponentProps } from "svelte";
 import type FullFileView from "../../components/diff/FullFileView.svelte";
-import { ThreadFolds } from "../../lib/thread-folds.svelte.js";
+import { ThreadFolds } from "../../lib/review/thread-folds.svelte.js";
 import {
 	added,
 	changedFile,

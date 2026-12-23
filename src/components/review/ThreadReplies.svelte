@@ -12,13 +12,13 @@ import { markup } from "../../lib/markup.js";
 import {
 	linkCommitReferences,
 	reviewCommitLinks,
-} from "../../lib/review-commit-links.svelte.js";
-import { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
-import type { ReviewVisibility } from "../../lib/review-visibility.svelte.js";
-import { threadTimeline } from "../../lib/thread-timeline.js";
+} from "../../lib/review/review-commit-links.svelte.js";
+import { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
+import type { ReviewVisibility } from "../../lib/review/review-visibility.svelte.js";
+import { threadTimeline } from "../../lib/review/thread-timeline.js";
+import { isUnseenAgentReply } from "../../lib/review/unread.js";
 import Row from "../../lib/ui/Row.svelte";
 import RowAction from "../../lib/ui/RowAction.svelte";
-import { isUnseenAgentReply } from "../../lib/unread.js";
 import CommentEditor from "./CommentEditor.svelte";
 import MessageAvatar from "./MessageAvatar.svelte";
 import ThreadEvent from "./ThreadEvent.svelte";

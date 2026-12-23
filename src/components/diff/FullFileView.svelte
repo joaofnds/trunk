@@ -3,13 +3,13 @@ import { untrack } from "svelte";
 import {
 	type DiffLayoutProps,
 	InlineDiff,
-} from "../../lib/diff-layout.svelte.js";
-import type { DiffNav } from "../../lib/diff-nav.js";
-import type { DiffRow } from "../../lib/diff-rows.js";
-import { FullFileSelection } from "../../lib/full-file-selection.svelte.js";
+} from "../../lib/diff/diff-layout.svelte.js";
+import type { DiffNav } from "../../lib/diff/diff-nav.js";
+import type { DiffRow } from "../../lib/diff/diff-rows.js";
+import { FullFileSelection } from "../../lib/diff/full-file-selection.svelte.js";
+import type { LineGrip } from "../../lib/diff/line-grip.js";
+import { lineMark } from "../../lib/diff/line-mark.js";
 import { focusInEditable, keyChord } from "../../lib/keyboard.js";
-import type { LineGrip } from "../../lib/line-grip.js";
-import { lineMark } from "../../lib/line-mark.js";
 import DiffSurface from "./DiffSurface.svelte";
 import InlineCodeRow from "./InlineCodeRow.svelte";
 import SelectionActions, { type LinesHistory } from "./SelectionActions.svelte";

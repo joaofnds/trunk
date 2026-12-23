@@ -9,8 +9,8 @@ import {
 	activateReview,
 	archiveReview,
 	unarchiveReview,
-} from "../../lib/review-actions.js";
-import type { ShownThreads } from "../../lib/shown-threads.svelte.js";
+} from "../../lib/review/review-actions.js";
+import type { ShownThreads } from "../../lib/review/shown-threads.svelte.js";
 import Badge from "../../lib/ui/Badge.svelte";
 import Button from "../../lib/ui/Button.svelte";
 import Radio from "../../lib/ui/Radio.svelte";

@@ -14,7 +14,7 @@ import {
 	sendWithKeys,
 	writeIn,
 } from "../../__tests__/helpers/write-in.js";
-import { REVIEWER } from "../../lib/reviewer.svelte.js";
+import { REVIEWER } from "../../lib/review/reviewer.svelte.js";
 import ThreadCard from "./ThreadCard.svelte";
 
 const DELETE_WARNING =

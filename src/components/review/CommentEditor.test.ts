@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { runOnPlatform } from "../../__tests__/helpers/run-on-platform.js";
-import type { CommentAction } from "../../lib/review-composer.svelte.js";
+import type { CommentAction } from "../../lib/review/review-composer.svelte.js";
 import CommentEditor from "./CommentEditor.svelte";
 
 let host: RepositoryReadHost;

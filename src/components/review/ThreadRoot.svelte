@@ -11,7 +11,7 @@ import { markup } from "../../lib/markup.js";
 import {
 	linkCommitReferences,
 	reviewCommitLinks,
-} from "../../lib/review-commit-links.svelte.js";
+} from "../../lib/review/review-commit-links.svelte.js";
 import RowAction from "../../lib/ui/RowAction.svelte";
 import CommentEditor from "./CommentEditor.svelte";
 import ThreadMessage from "./ThreadMessage.svelte";

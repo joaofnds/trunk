@@ -14,7 +14,7 @@ import {
 import { fieldNamed, writeIn } from "../../__tests__/helpers/write-in.js";
 import type { ThreadFollow } from "../../lib/command-replies.js";
 import type { Markup } from "../../lib/markup.js";
-import { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
+import { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
 import ThreadReplies from "./ThreadReplies.svelte";
 
 const oneReply = [aReply({ id: "r1", text: "original", channel: "human" })];

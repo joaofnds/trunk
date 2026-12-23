@@ -16,7 +16,7 @@ import {
 	THREE_LINES,
 } from "../__tests__/helpers/merge-sides.js";
 import { press } from "../__tests__/helpers/press-button.js";
-import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
+import { DiffPreferences } from "../lib/diff/diff-preferences.svelte.js";
 import MergeEditor from "./MergeEditor.svelte";
 
 let host: MergeEditorHost;

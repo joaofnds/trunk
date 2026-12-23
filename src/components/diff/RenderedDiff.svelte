@@ -1,18 +1,18 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import type { DiffComposer } from "../../lib/composer-place.js";
-import type { ReadingAnchor } from "../../lib/diff-reading-place.svelte.js";
-import type { DiffSides } from "../../lib/diff-sides.js";
-import type { BlockSource } from "../../lib/markdown.js";
-import { inlineRow, splitSegments } from "../../lib/rendered-blocks.js";
-import { RenderedChanges } from "../../lib/rendered-changes.svelte.js";
-import { RenderedDiffLoad } from "../../lib/rendered-diff-load.svelte.js";
-import { rowUnderComment } from "../../lib/rendered-place.js";
+import type { ReadingAnchor } from "../../lib/diff/diff-reading-place.svelte.js";
+import type { DiffSides } from "../../lib/diff/diff-sides.js";
+import { inlineRow, splitSegments } from "../../lib/diff/rendered-blocks.js";
+import { RenderedChanges } from "../../lib/diff/rendered-changes.svelte.js";
+import { RenderedDiffLoad } from "../../lib/diff/rendered-diff-load.svelte.js";
+import { rowUnderComment } from "../../lib/diff/rendered-place.js";
 import {
 	absentSide,
 	hasChanges,
 	renderedRows,
-} from "../../lib/rendered-rows.js";
+} from "../../lib/diff/rendered-rows.js";
+import type { BlockSource } from "../../lib/markdown.js";
+import type { DiffComposer } from "../../lib/review/composer-place.js";
 import { FLASH_DURATION } from "../../lib/row-flash.svelte.js";
 import { getScheduler } from "../../lib/scheduler.js";
 import { createHorizontalScrollSync } from "../../lib/scroll-sync.js";

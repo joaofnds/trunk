@@ -2,7 +2,7 @@ import { render } from "@testing-library/svelte";
 import { type ComponentProps, mount, unmount } from "svelte";
 import { onTestFinished } from "vitest";
 import type { UncommittedChangeKind } from "../../lib/command-replies.js";
-import { DiffPreferences } from "../../lib/diff-preferences.svelte.js";
+import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import DiffPanel from "./controlled-diff-panel.svelte";
 import { creditsReply } from "./credits-reply.js";
 import { nonMergeCommit } from "./diff-panel-files.js";

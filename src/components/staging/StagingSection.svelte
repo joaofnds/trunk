@@ -2,8 +2,6 @@
 import type { Snippet } from "svelte";
 import { buildTree } from "../../lib/build-tree.js";
 import type { FileStatus, ReviewSnapshots } from "../../lib/command-replies.js";
-import { resolveViewOid } from "../../lib/comment-matching.js";
-import { fileTalliesForOid, type TallyMap } from "../../lib/comment-tallies.js";
 import {
 	type DirectoryExpansion,
 	describeExpansion,
@@ -11,6 +9,11 @@ import {
 } from "../../lib/file-tree-expansion.svelte.js";
 import { collectDirPaths } from "../../lib/flatten-tree.js";
 import { plural } from "../../lib/plural.js";
+import { resolveViewOid } from "../../lib/review/comment-matching.js";
+import {
+	fileTalliesForOid,
+	type TallyMap,
+} from "../../lib/review/comment-tallies.js";
 import type { StagingList } from "../../lib/staging-lists.svelte.js";
 import type { StagingMenus } from "../../lib/staging-menus.js";
 import Badge from "../../lib/ui/Badge.svelte";

@@ -1,7 +1,7 @@
 <script lang="ts">
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import ChevronUp from "@lucide/svelte/icons/chevron-up";
-import type { DiffNav, StopPosition } from "../../lib/diff-nav.js";
+import type { DiffNav, StopPosition } from "../../lib/diff/diff-nav.js";
 import type { ContentMode } from "../../lib/types.js";
 import Button from "../../lib/ui/Button.svelte";
 

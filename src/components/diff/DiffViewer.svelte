@@ -1,39 +1,39 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import type { BlameColumn } from "../../lib/blame-column.svelte.js";
 import type {
 	CommitDetail,
 	FileDiff,
 	Thread,
 } from "../../lib/command-replies.js";
-import type { PanelDiffKind } from "../../lib/comment-matching.js";
-import {
-	type DiffComposer,
-	diffHoldsComposer,
-} from "../../lib/composer-place.js";
-import type { DiffMatch } from "../../lib/diff-find.js";
-import type { DiffNav } from "../../lib/diff-nav.js";
+import type { DiffMatch } from "../../lib/diff/diff-find.js";
+import type { DiffNav } from "../../lib/diff/diff-nav.js";
 import {
 	type HeldDiff,
 	holdsContent,
 	isSourcePane,
 	paneOf,
 	selectedFile,
-} from "../../lib/diff-pane.js";
-import type { ReadingAnchor } from "../../lib/diff-reading-place.svelte.js";
-import type { DiffSides } from "../../lib/diff-sides.js";
-import type { HunkCommands } from "../../lib/hunk-commands.js";
-import type { HunkContext } from "../../lib/hunk-context.svelte.js";
-import type { SelectionActionsPlace } from "../../lib/hunk-layout.js";
-import type { LineAuthor } from "../../lib/line-author.js";
-import type { LineCredit } from "../../lib/line-credit.svelte.js";
-import type { SelectedLines } from "../../lib/line-selection.svelte.js";
+} from "../../lib/diff/diff-pane.js";
+import type { ReadingAnchor } from "../../lib/diff/diff-reading-place.svelte.js";
+import type { DiffSides } from "../../lib/diff/diff-sides.js";
+import type { HunkCommands } from "../../lib/diff/hunk-commands.js";
+import type { HunkContext } from "../../lib/diff/hunk-context.svelte.js";
+import type { SelectionActionsPlace } from "../../lib/diff/hunk-layout.js";
+import type { SelectedLines } from "../../lib/diff/line-selection.svelte.js";
+import { ReadingHandoff } from "../../lib/diff/reading-handoff.svelte.js";
+import type { BlameColumn } from "../../lib/history/blame-column.svelte.js";
+import type { LineAuthor } from "../../lib/history/line-author.js";
+import type { LineCredit } from "../../lib/history/line-credit.svelte.js";
 import type { BlockSource } from "../../lib/markdown.js";
-import { ReadingHandoff } from "../../lib/reading-handoff.svelte.js";
-import type { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
-import { filterThreads } from "../../lib/review-filter.js";
-import type { ThreadFolds } from "../../lib/thread-folds.svelte.js";
-import { threadLocation } from "../../lib/thread-location.js";
+import type { PanelDiffKind } from "../../lib/review/comment-matching.js";
+import {
+	type DiffComposer,
+	diffHoldsComposer,
+} from "../../lib/review/composer-place.js";
+import type { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
+import { filterThreads } from "../../lib/review/review-filter.js";
+import type { ThreadFolds } from "../../lib/review/thread-folds.svelte.js";
+import { threadLocation } from "../../lib/review/thread-location.js";
 import type {
 	ContentMode,
 	LayoutMode,

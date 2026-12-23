@@ -1,12 +1,12 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import type { DiffStat, FileDiff, FileStatus } from "../lib/command-replies.js";
-import type { TallyMap } from "../lib/comment-tallies.js";
 import { showFilePathMenu } from "../lib/file-menu.js";
 import { toFileStatusList } from "../lib/file-status.js";
 import { filterShortcut } from "../lib/filter-shortcut.js";
 import { createPathFilter } from "../lib/path-filter.js";
 import { plural } from "../lib/plural.js";
+import type { TallyMap } from "../lib/review/comment-tallies.js";
 import FileViewControls from "./FileViewControls.svelte";
 import ListFilter from "./ListFilter.svelte";
 import TreeFileList from "./TreeFileList.svelte";

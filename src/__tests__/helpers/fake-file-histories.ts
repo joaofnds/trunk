@@ -11,7 +11,7 @@ import type {
 	FileStart,
 	HistoryScope,
 	Pressed,
-} from "../../lib/file-history.js";
+} from "../../lib/history/file-history.js";
 import type { ShownFile, ShownLines } from "../../lib/shown-file.js";
 
 interface Asked {

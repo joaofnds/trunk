@@ -8,7 +8,7 @@ import {
 	SETTLED,
 } from "../__tests__/helpers/review-panel-host.js";
 import { aReply } from "../__tests__/helpers/thread-fixture.js";
-import { ReviewEditorStore } from "../lib/review-editors.svelte.js";
+import { ReviewEditorStore } from "../lib/review/review-editors.svelte.js";
 
 let host: ReviewPanelHost;
 

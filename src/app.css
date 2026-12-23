@@ -42,7 +42,7 @@ body {
 
 /* A selection that starts in one side of a split diff stays on that side,
    since the two columns interleave row by row in the page.
-   src/lib/selection-side.ts names the side. docs/decisions/2026-12-10-text-selection-paint.md */
+   src/lib/diff/selection-side.ts names the side. docs/decisions/2026-12-10-text-selection-paint.md */
 [data-selecting-side="old"] [data-code-line="new"],
 [data-selecting-side="new"] [data-code-line="old"] {
 	-webkit-user-select: none;

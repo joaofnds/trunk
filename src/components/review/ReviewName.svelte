@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { Review } from "../../lib/command-replies.js";
-import { renameReview } from "../../lib/review-actions.js";
-import { reviewTitle } from "../../lib/review-title.js";
+import { renameReview } from "../../lib/review/review-actions.js";
+import { reviewTitle } from "../../lib/review/review-title.js";
 import { selectOnOpen } from "../../lib/select-on-open.js";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
 import TextField from "../../lib/ui/TextField.svelte";

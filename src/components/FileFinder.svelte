@@ -7,14 +7,14 @@
 // itself; picking a row reports the path and the host opens it.
 
 import type { TrackedFile } from "../lib/command-replies.js";
-import type { TallyMap } from "../lib/comment-tallies.js";
 import { createFileFinder, type FinderPurpose } from "../lib/file-finder.js";
 import { plural } from "../lib/plural.js";
+import type { TallyMap } from "../lib/review/comment-tallies.js";
 import {
 	tallyBreakdown,
 	tallyEntries,
 	tallyTotal,
-} from "../lib/review-filter.js";
+} from "../lib/review/review-filter.js";
 import CommentBadge from "./CommentBadge.svelte";
 import FilePathLabel from "./FilePathLabel.svelte";
 import FindPalette from "./FindPalette.svelte";

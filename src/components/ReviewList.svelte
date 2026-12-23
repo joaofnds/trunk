@@ -17,9 +17,9 @@ import {
 	activateReview,
 	renameReview,
 	startNewReview,
-} from "../lib/review-actions.js";
-import type { ReviewComments } from "../lib/review-comments.svelte.js";
-import { reviewTitle } from "../lib/review-title.js";
+} from "../lib/review/review-actions.js";
+import type { ReviewComments } from "../lib/review/review-comments.svelte.js";
+import { reviewTitle } from "../lib/review/review-title.js";
 import { selectOnOpen } from "../lib/select-on-open.js";
 import { singleClick } from "../lib/single-click.js";
 import { showToast } from "../lib/toast.svelte.js";

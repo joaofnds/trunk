@@ -1,0 +1,457 @@
+import { describe, expect, it } from "vitest";
+import {
+	aPinnedThread,
+	aThread,
+} from "../../__tests__/helpers/thread-fixture.js";
+import type {
+	Anchor,
+	ReviewSnapshots,
+	Side,
+	Thread,
+} from "../command-replies.js";
+import {
+	commentsForView,
+	indexFileThreads,
+	resolveViewOid,
+	type ViewDescriptor,
+} from "./comment-matching.js";
+
+const EMPTY_SNAPSHOTS: ReviewSnapshots = {
+	working_tree_snapshot: null,
+	index_snapshot: null,
+};
+
+function anchor(props: {
+	commitOid: string;
+	filePath: string;
+	side: Side;
+	startLine: number;
+	endLine: number;
+}): Anchor {
+	return {
+		commit_oid: props.commitOid,
+		file_path: props.filePath,
+		source: "Diff",
+		side: props.side,
+		start_line: props.startLine,
+		end_line: props.endLine,
+	};
+}
+
+function lineComment(id: string, a: Anchor): Thread {
+	return aThread({ id, text: `comment ${id}`, anchor: a });
+}
+
+function commitNote(id: string): Thread {
+	return aThread({ id, text: `note ${id}` });
+}
+
+describe("resolveViewOid", () => {
+	it("resolves a commit view to its commitOid", () => {
+		const view: ViewDescriptor = {
+			kind: "commit",
+			commitOid: "deadbeef",
+			snapshots: EMPTY_SNAPSHOTS,
+		};
+
+		expect(resolveViewOid(view)).toBe("deadbeef");
+	});
+
+	it("resolves an unstaged view to the working_tree_snapshot", () => {
+		const view: ViewDescriptor = {
+			kind: "unstaged",
+			commitOid: null,
+			snapshots: { working_tree_snapshot: "wt-oid", index_snapshot: "idx-oid" },
+		};
+
+		expect(resolveViewOid(view)).toBe("wt-oid");
+	});
+
+	it("resolves a staged view to the index_snapshot", () => {
+		const view: ViewDescriptor = {
+			kind: "staged",
+			commitOid: null,
+			snapshots: { working_tree_snapshot: "wt-oid", index_snapshot: "idx-oid" },
+		};
+
+		expect(resolveViewOid(view)).toBe("idx-oid");
+	});
+
+	it("resolves a conflicted view to null", () => {
+		const view: ViewDescriptor = {
+			kind: "conflicted",
+			commitOid: "deadbeef",
+			snapshots: { working_tree_snapshot: "wt-oid", index_snapshot: "idx-oid" },
+		};
+
+		expect(resolveViewOid(view)).toBeNull();
+	});
+
+	it("resolves an unstaged view to null when the snapshot is absent", () => {
+		const view: ViewDescriptor = {
+			kind: "unstaged",
+			commitOid: null,
+			snapshots: EMPTY_SNAPSHOTS,
+		};
+
+		expect(resolveViewOid(view)).toBeNull();
+	});
+});
+
+describe("commentsForView", () => {
+	const FILE = "src/main.ts";
+
+	function commitView(commitOid: string): ViewDescriptor {
+		return { kind: "commit", commitOid, snapshots: EMPTY_SNAPSHOTS };
+	}
+
+	it("returns a comment whose anchor OID and file_path match the commit view", () => {
+		const c = lineComment(
+			"c1",
+			anchor({
+				commitOid: "deadbeef",
+				filePath: FILE,
+				side: "New",
+				startLine: 10,
+				endLine: 10,
+			}),
+		);
+
+		expect(commentsForView([c], commitView("deadbeef"), FILE)).toEqual([c]);
+	});
+
+	it("excludes a comment anchored to a different commit OID", () => {
+		const c = lineComment(
+			"c1",
+			anchor({
+				commitOid: "other-oid",
+				filePath: FILE,
+				side: "New",
+				startLine: 10,
+				endLine: 10,
+			}),
+		);
+
+		expect(commentsForView([c], commitView("deadbeef"), FILE)).toEqual([]);
+	});
+
+	it("matches an unstaged comment against the working_tree_snapshot", () => {
+		const view: ViewDescriptor = {
+			kind: "unstaged",
+			commitOid: null,
+			snapshots: { working_tree_snapshot: "wt-oid", index_snapshot: "idx-oid" },
+		};
+		const c = lineComment(
+			"c1",
+			anchor({
+				commitOid: "wt-oid",
+				filePath: FILE,
+				side: "New",
+				startLine: 3,
+				endLine: 3,
+			}),
+		);
+
+		expect(commentsForView([c], view, FILE)).toEqual([c]);
+	});
+
+	it("does not match an index-anchored comment in the unstaged view", () => {
+		const view: ViewDescriptor = {
+			kind: "unstaged",
+			commitOid: null,
+			snapshots: { working_tree_snapshot: "wt-oid", index_snapshot: "idx-oid" },
+		};
+		const c = lineComment(
+			"c1",
+			anchor({
+				commitOid: "idx-oid",
+				filePath: FILE,
+				side: "New",
+				startLine: 3,
+				endLine: 3,
+			}),
+		);
+
+		expect(commentsForView([c], view, FILE)).toEqual([]);
+	});
+
+	it("matches a staged comment against the index_snapshot", () => {
+		const view: ViewDescriptor = {
+			kind: "staged",
+			commitOid: null,
+			snapshots: { working_tree_snapshot: "wt-oid", index_snapshot: "idx-oid" },
+		};
+		const c = lineComment(
+			"c1",
+			anchor({
+				commitOid: "idx-oid",
+				filePath: FILE,
+				side: "New",
+				startLine: 5,
+				endLine: 5,
+			}),
+		);
+
+		expect(commentsForView([c], view, FILE)).toEqual([c]);
+	});
+
+	it("returns [] for a conflicted view even with an OID-bearing anchor", () => {
+		const view: ViewDescriptor = {
+			kind: "conflicted",
+			commitOid: "deadbeef",
+			snapshots: EMPTY_SNAPSHOTS,
+		};
+		const c = lineComment(
+			"c1",
+			anchor({
+				commitOid: "deadbeef",
+				filePath: FILE,
+				side: "New",
+				startLine: 5,
+				endLine: 5,
+			}),
+		);
+
+		expect(commentsForView([c], view, FILE)).toEqual([]);
+	});
+
+	it("returns [] when the resolved OID is null", () => {
+		const view: ViewDescriptor = {
+			kind: "unstaged",
+			commitOid: null,
+			snapshots: EMPTY_SNAPSHOTS,
+		};
+		const c = lineComment(
+			"c1",
+			anchor({
+				commitOid: "wt-oid",
+				filePath: FILE,
+				side: "New",
+				startLine: 3,
+				endLine: 3,
+			}),
+		);
+
+		expect(commentsForView([c], view, FILE)).toEqual([]);
+	});
+
+	it("excludes a comment anchored to a different file path", () => {
+		const c = lineComment(
+			"c1",
+			anchor({
+				commitOid: "deadbeef",
+				filePath: "src/other.ts",
+				side: "New",
+				startLine: 10,
+				endLine: 10,
+			}),
+		);
+
+		expect(commentsForView([c], commitView("deadbeef"), FILE)).toEqual([]);
+	});
+
+	it("excludes commit-level notes (anchor null)", () => {
+		const note = commitNote("n1");
+
+		expect(commentsForView([note], commitView("deadbeef"), FILE)).toEqual([]);
+	});
+
+	it("keeps only the matching comments out of a mixed list", () => {
+		const match = lineComment(
+			"match",
+			anchor({
+				commitOid: "deadbeef",
+				filePath: FILE,
+				side: "New",
+				startLine: 10,
+				endLine: 10,
+			}),
+		);
+		const wrongOid = lineComment(
+			"wrongOid",
+			anchor({
+				commitOid: "other",
+				filePath: FILE,
+				side: "New",
+				startLine: 10,
+				endLine: 10,
+			}),
+		);
+		const wrongFile = lineComment(
+			"wrongFile",
+			anchor({
+				commitOid: "deadbeef",
+				filePath: "src/other.ts",
+				side: "New",
+				startLine: 10,
+				endLine: 10,
+			}),
+		);
+		const note = commitNote("note");
+
+		expect(
+			commentsForView(
+				[match, wrongOid, wrongFile, note],
+				commitView("deadbeef"),
+				FILE,
+			),
+		).toEqual([match]);
+	});
+
+	describe("when the view is the file's own content", () => {
+		function currentFileView(): ViewDescriptor {
+			return {
+				kind: "current_file",
+				commitOid: null,
+				snapshots: EMPTY_SNAPSHOTS,
+			};
+		}
+
+		it("returns a thread pinned to the file being viewed", () => {
+			const c = aPinnedThread({
+				id: "p1",
+				filePath: FILE,
+				startLine: 3,
+				endLine: 3,
+				resolvedStartLine: 3,
+			});
+
+			expect(commentsForView([c], currentFileView(), FILE)).toEqual([c]);
+		});
+
+		it("excludes a thread pinned to another file", () => {
+			const c = aPinnedThread({
+				id: "p1",
+				filePath: "src/other.ts",
+				startLine: 3,
+				endLine: 3,
+				resolvedStartLine: 3,
+			});
+
+			expect(commentsForView([c], currentFileView(), FILE)).toEqual([]);
+		});
+
+		it("excludes a thread whose pinned block the file no longer holds", () => {
+			const c = aPinnedThread({
+				id: "p1",
+				filePath: FILE,
+				startLine: 3,
+				endLine: 3,
+				resolvedStartLine: null,
+			});
+
+			expect(commentsForView([c], currentFileView(), FILE)).toEqual([]);
+		});
+
+		it("excludes an anchored thread on the same file", () => {
+			const c = lineComment(
+				"c1",
+				anchor({
+					commitOid: "deadbeef",
+					filePath: FILE,
+					side: "New",
+					startLine: 10,
+					endLine: 10,
+				}),
+			);
+
+			expect(commentsForView([c], currentFileView(), FILE)).toEqual([]);
+		});
+	});
+
+	it("keeps a pinned thread out of a commit diff of the same file", () => {
+		const c = aPinnedThread({
+			id: "p1",
+			filePath: FILE,
+			startLine: 3,
+			endLine: 3,
+			resolvedStartLine: 3,
+		});
+
+		expect(commentsForView([c], commitView("deadbeef"), FILE)).toEqual([]);
+	});
+});
+
+describe("indexFileThreads", () => {
+	const location = { commitOid: "oid", filePath: "src/main.ts" };
+
+	it("marks the start of a range and hangs its comment only on the last line", () => {
+		const block = lineComment(
+			"range",
+			anchor({
+				...location,
+				side: "New",
+				startLine: 10,
+				endLine: 13,
+			}),
+		);
+
+		const { starts, ends } = indexFileThreads([block], []);
+
+		expect(starts.on("New", 10)).toEqual([block]);
+		expect(starts.on("New", 13)).toEqual([]);
+		expect(starts.on("Old", 10)).toEqual([]);
+		expect(ends.on("New", 10)).toEqual([]);
+		expect(ends.on("New", 12)).toEqual([]);
+		expect(ends.on("New", 13)).toEqual([block]);
+		expect(ends.on("Old", 13)).toEqual([]);
+	});
+
+	it("keeps the two sides separate and shows the new side first on a shared row", () => {
+		const point = { ...location, startLine: 42, endLine: 42 };
+		const old = lineComment("old", anchor({ ...point, side: "Old" }));
+		const added = lineComment("new", anchor({ ...point, side: "New" }));
+
+		const { starts, ends } = indexFileThreads([old, added], []);
+
+		expect(starts.on("Old", 42)).toEqual([old]);
+		expect(ends.on("Old", 42)).toEqual([old]);
+		expect(ends.on("New", 42)).toEqual([added]);
+		expect(ends.across({ oldLine: 42, newLine: 42 })).toEqual([added, old]);
+	});
+
+	it("finds no thread on a side with no line", () => {
+		const note = lineComment(
+			"new",
+			anchor({ ...location, side: "New", startLine: 42, endLine: 42 }),
+		);
+
+		const { starts, ends } = indexFileThreads([note], []);
+
+		expect(starts.on("New", null)).toEqual([]);
+		expect(ends.on("New", null)).toEqual([]);
+	});
+
+	it("places a pin once at its resolved range in the current file", () => {
+		const pin = aPinnedThread({
+			id: "pin",
+			filePath: location.filePath,
+			startLine: 10,
+			endLine: 12,
+			resolvedStartLine: 20,
+		});
+
+		const { starts, ends } = indexFileThreads([pin], []);
+
+		expect(starts.on("New", 20)).toEqual([pin]);
+		expect(ends.on("New", 22)).toEqual([pin]);
+		expect(ends.on("New", 20)).toEqual([]);
+		expect(ends.on("New", 12)).toEqual([]);
+		expect(ends.on("Old", 22)).toEqual([]);
+	});
+
+	it("leaves an unresolved pin out of both the lines and the gaps", () => {
+		const lost = aPinnedThread({
+			id: "lost",
+			filePath: location.filePath,
+			startLine: 10,
+			endLine: 12,
+			resolvedStartLine: null,
+		});
+
+		const { ends, gaps } = indexFileThreads([lost], []);
+
+		expect(ends.on("New", 12)).toEqual([]);
+		expect(gaps.size).toBe(0);
+	});
+});

@@ -6,7 +6,7 @@ import type { Anchor } from "../../lib/command-replies.js";
 import {
 	type ReviewComposerCapture,
 	ReviewComposerSession,
-} from "../../lib/review-composer.svelte.js";
+} from "../../lib/review/review-composer.svelte.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
 import { PATH } from "./diff-row-fixture.js";
 import { press } from "./press-button.js";

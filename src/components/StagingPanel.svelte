@@ -6,12 +6,12 @@ import type {
 	ReviewSnapshots,
 	WorkingTreeStatus,
 } from "../lib/command-replies.js";
-import type { TallyMap } from "../lib/comment-tallies.js";
 import type { CommitFormSession } from "../lib/commit-form-session.svelte.js";
 import { combinedExpansion } from "../lib/file-tree-expansion.svelte.js";
 import { filterShortcut } from "../lib/filter-shortcut.js";
 import { ConflictedFiles } from "../lib/merge/conflicted-files.js";
 import type { MergePicksStore } from "../lib/merge/merge-picks.js";
+import type { TallyMap } from "../lib/review/comment-tallies.js";
 import type { ShownFile } from "../lib/shown-file.js";
 import { StagingActions } from "../lib/staging-actions.svelte.js";
 import { StagingLists } from "../lib/staging-lists.svelte.js";

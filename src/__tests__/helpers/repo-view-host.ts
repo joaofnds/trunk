@@ -19,7 +19,7 @@ import type {
 	GraphCommit,
 	WorkingTreeStatus,
 } from "../../lib/command-replies.js";
-import { DiffPreferences } from "../../lib/diff-preferences.svelte.js";
+import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import {
 	MACHINE_CONNECTIONS,
 	MachineConnections,

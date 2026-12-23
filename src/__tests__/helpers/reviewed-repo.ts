@@ -2,7 +2,7 @@ import { setImmediate } from "node:timers/promises";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import type { Review, SessionCommit, Thread } from "../../lib/command-replies";
 import type { CommandName } from "../../lib/invoke.js";
-import type { ReviewComments } from "../../lib/review-comments.svelte.js";
+import type { ReviewComments } from "../../lib/review/review-comments.svelte.js";
 import { openReviewComments } from "./open-review-comments.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
 import { aSessionCommit } from "./session-commit-fixture.js";

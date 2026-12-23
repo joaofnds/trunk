@@ -1,0 +1,497 @@
+import { describe, expect, it } from "vitest";
+import { aReply, aThread } from "../../__tests__/helpers/thread-fixture.js";
+import type { Anchor } from "../command-replies.js";
+import { restoreReviewUpdateComposer } from "../updates-review.js";
+import type {
+	ReviewComposerSession,
+	ReviewComposerTarget,
+} from "./review-composer.svelte.js";
+import { ReviewEditorStore } from "./review-editors.svelte.js";
+import { readReviewUpdateSnapshot } from "./saved-review-composer.js";
+
+const unsettled = () => new Promise<boolean>(() => {});
+
+describe("review editor store", () => {
+	const diffTarget = {
+		context: "normal",
+		kind: "commit",
+		commitOid: "commit-1",
+		compareBaseOid: null,
+		filePath: "src/main.ts",
+	} satisfies ReviewComposerTarget;
+
+	it("keeps thread editor state stable across remounts and filters", () => {
+		const store = new ReviewEditorStore();
+		const first = store.thread("review-a", "review-panel", "thread-1");
+
+		first.rootEdit.open("unfinished root edit");
+		first.reply.open("unfinished reply");
+		first.editReply("reply-1", "unfinished reply edit");
+		first.repliesExpanded = true;
+
+		const remounted = store.thread("review-a", "review-panel", "thread-1");
+		expect(remounted).toBe(first);
+		expect(remounted.rootEdit.text).toBe("unfinished root edit");
+		expect(remounted.reply.text).toBe("unfinished reply");
+		expect(remounted.replyEdit.text).toBe("unfinished reply edit");
+		expect(remounted.editingReplyId).toBe("reply-1");
+		expect(remounted.repliesExpanded).toBe(true);
+
+		expect(store.thread("review-b", "review-panel", "thread-1")).not.toBe(
+			first,
+		);
+	});
+
+	it("keeps the same thread independent between review hosts", () => {
+		const store = new ReviewEditorStore();
+		const panel = store.thread("review-a", "review-panel", "thread-1");
+		const commitNotes = store.thread("review-a", "commit-notes", "thread-1");
+		const diff = store.thread("review-a", "diff", "thread-1");
+
+		panel.rootEdit.open("panel-only edit");
+		panel.repliesExpanded = true;
+
+		expect(commitNotes).not.toBe(panel);
+		expect(commitNotes.rootEdit.editing).toBe(false);
+		expect(diff.repliesExpanded).toBe(false);
+	});
+
+	it("scopes add-note drafts by review, surface, and target", () => {
+		const store = new ReviewEditorStore();
+		const first = store.draft("review-a", "commit-note", "commit-1");
+		first.open("unfinished note");
+
+		expect(store.draft("review-a", "commit-note", "commit-1")).toBe(first);
+		expect(store.draft("review-a", "commit-note", "commit-2")).not.toBe(first);
+		expect(store.draft("review-b", "commit-note", "commit-1")).not.toBe(first);
+		expect(store.draft("review-a", "review-note", "commit-1")).not.toBe(first);
+	});
+
+	it("keeps an add-note target and text across panel remounts", () => {
+		const store = new ReviewEditorStore();
+		const first = store.note("review-a", "review-note");
+
+		first.open("commit-1");
+		first.draft.text = "unfinished note";
+
+		const remounted = store.note("review-a", "review-note");
+		expect(remounted).toBe(first);
+		expect(remounted.target).toBe("commit-1");
+		expect(remounted.draft.text).toBe("unfinished note");
+		expect(remounted.draft.editing).toBe(true);
+	});
+
+	it("keeps the note a panel is saving across its remounts", () => {
+		const store = new ReviewEditorStore();
+		const note = store.note("review-a", "review-note");
+		note.open("commit-1");
+		note.draft.text = "a note";
+		void note.draft.send("hold", unsettled);
+
+		const remounted = store.note("review-a", "review-note");
+
+		expect(remounted.target).toBe("commit-1");
+		expect(remounted.draft.sending).toBe("hold");
+	});
+
+	it("ends an add-note once its note is saved", async () => {
+		const store = new ReviewEditorStore();
+		const note = store.note("review-a", "review-note");
+		note.open("commit-1");
+		note.draft.text = "a note";
+
+		await note.draft.send("submit", async () => true);
+
+		expect(note.target).toBeNull();
+	});
+
+	it("keeps each commit's unfinished note when another is opened", () => {
+		const store = new ReviewEditorStore();
+		const note = store.note("review-a", "review-note");
+		note.open("commit-1");
+		note.draft.text = "first note";
+
+		note.open("commit-2");
+		note.open("commit-1");
+
+		expect(note.target).toBe("commit-1");
+		expect(note.draft.text).toBe("first note");
+	});
+
+	it("holds a reply on the edit it is saving", () => {
+		const store = new ReviewEditorStore();
+		const session = store.thread("review-a", "review-panel", "thread-1");
+		session.editReply("reply-1", "first edit");
+		void session.replyEdit.send("submit", unsettled);
+
+		session.editReply("reply-2", "second edit");
+
+		expect(session.editingReplyId).toBe("reply-1");
+		expect(session.replyEdit.text).toBe("first edit");
+	});
+
+	it("drops sessions for threads removed from the raw review data", () => {
+		const store = new ReviewEditorStore();
+		const session = store.thread("review-a", "review-panel", "thread-1");
+		session.rootEdit.open("unfinished root edit");
+		session.reply.open("unfinished reply");
+		session.editReply("reply-1", "unfinished reply edit");
+
+		store.reconcile({
+			reviewId: "review-a",
+			threads: [],
+			authoritative: true,
+		});
+
+		const remounted = store.thread("review-a", "review-panel", "thread-1");
+		expect(remounted).not.toBe(session);
+		expect(remounted.rootEdit.editing).toBe(false);
+		expect(remounted.reply.editing).toBe(false);
+		expect(remounted.replyEdit.editing).toBe(false);
+		expect(remounted.editingReplyId).toBeNull();
+	});
+
+	it("clears a reply editor when the raw thread no longer has that reply", () => {
+		const store = new ReviewEditorStore();
+		const session = store.thread("review-a", "diff", "thread-1");
+		session.editReply("reply-1", "unfinished reply edit");
+		const thread = aThread({
+			id: "thread-1",
+			review_id: "review-a",
+			replies: [aReply({ id: "reply-1" })],
+		});
+
+		store.reconcile({
+			reviewId: "review-a",
+			threads: [thread],
+			authoritative: true,
+		});
+		expect(session.editingReplyId).toBe("reply-1");
+
+		store.reconcile({
+			reviewId: "review-a",
+			threads: [{ ...thread, replies: [] }],
+			authoritative: true,
+		});
+		expect(session.editingReplyId).toBeNull();
+		expect(session.replyEdit.editing).toBe(false);
+	});
+
+	it("preserves sessions from inactive reviews and failed reads", () => {
+		const store = new ReviewEditorStore();
+		const session = store.thread("review-a", "review-panel", "thread-1");
+		session.rootEdit.open("unfinished root edit");
+
+		store.reconcile({
+			reviewId: "review-b",
+			threads: [],
+			authoritative: true,
+		});
+		store.reconcile({
+			reviewId: "review-a",
+			threads: [],
+			authoritative: false,
+		});
+
+		expect(store.thread("review-a", "review-panel", "thread-1")).toBe(session);
+		expect(session.rootEdit.text).toBe("unfinished root edit");
+	});
+
+	it("keeps a diff composer capture and draft across panel remounts", () => {
+		const store = new ReviewEditorStore();
+		const capture = {
+			anchor: {
+				commit_oid: "commit-1",
+				file_path: "src/main.ts",
+				source: "FullFile",
+				side: "New",
+				start_line: 1,
+				end_line: 1,
+			} satisfies Anchor,
+			cachedExcerpt: "+ kept line",
+			wholeFile: false,
+		};
+		const first = store.composer();
+
+		first.openFullFile("src/main.ts", capture, "review-a", diffTarget);
+		first.draft.text = "unfinished diff comment";
+
+		const remounted = store.composer();
+		expect(remounted).toBe(first);
+		expect(remounted.mode).toBe("full-file");
+		expect(remounted.filePath).toBe("src/main.ts");
+		expect(remounted.captured).toEqual(capture);
+		expect(remounted.originatingReviewId).toBe("review-a");
+		expect(remounted.draft.text).toBe("unfinished diff comment");
+	});
+
+	it("does not retarget a dirty diff composer", () => {
+		const store = new ReviewEditorStore();
+		const session = store.composer();
+		const capture = {
+			anchor: {
+				commit_oid: "commit-1",
+				file_path: "src/main.ts",
+				source: "Diff",
+				side: "New",
+				start_line: 1,
+				end_line: 1,
+			} satisfies Anchor,
+			cachedExcerpt: "+ original line",
+			wholeFile: false,
+		};
+
+		session.openDiff(capture, "review-a", diffTarget);
+		session.draft.text = "unfinished comment";
+
+		const opened = session.openDiff(
+			{
+				...capture,
+				anchor: { ...capture.anchor, commit_oid: "commit-2" },
+			},
+			"review-a",
+			{ ...diffTarget, commitOid: "commit-2" },
+		);
+
+		expect(opened).toBe(false);
+		expect(session.captured).toEqual(capture);
+		expect(session.draft.text).toBe("unfinished comment");
+	});
+
+	it("scopes diff composers by navigation target", () => {
+		const store = new ReviewEditorStore();
+		const first = store.composer(diffTarget);
+		first.openDiff(
+			{
+				anchor: {
+					commit_oid: "commit-1",
+					file_path: "src/main.ts",
+					source: "Diff",
+					side: "New",
+					start_line: 1,
+					end_line: 1,
+				},
+				cachedExcerpt: "+ kept line",
+				wholeFile: false,
+			},
+			"review-a",
+			diffTarget,
+		);
+		const second = store.composer({
+			...diffTarget,
+			commitOid: "commit-2",
+		});
+
+		expect(second).not.toBe(first);
+		expect(store.composer(diffTarget)).toBe(first);
+	});
+
+	it.each([
+		{
+			action: "cancelling",
+			end: (session: ReviewComposerSession) => session.cancel(async () => {}),
+		},
+		{
+			action: "a successful submission",
+			end: (session: ReviewComposerSession) =>
+				session.draft.send("submit", async () => true),
+		},
+	])(
+		"keeps a draft reopened after $action across navigation",
+		async ({ end }) => {
+			const store = new ReviewEditorStore();
+			const first = store.composer(diffTarget);
+			const capture = {
+				anchor: {
+					commit_oid: "commit-1",
+					file_path: "src/main.ts",
+					source: "Diff",
+					side: "New",
+					start_line: 1,
+					end_line: 1,
+				} satisfies Anchor,
+				cachedExcerpt: "+ kept line",
+				wholeFile: false,
+			};
+			first.openDiff(capture, "review-a", diffTarget);
+			first.draft.text = "original comment";
+			await end(first);
+			first.close();
+
+			first.openDiff(capture, "review-a", diffTarget);
+			first.draft.text = "reopened comment";
+			store.composer({ ...diffTarget, commitOid: "commit-2" });
+			const returned = store.composer(diffTarget);
+
+			expect(returned.draft.text).toBe("reopened comment");
+			expect(returned.mode).toBe("diff");
+			expect(returned.captured).toEqual(capture);
+		},
+	);
+
+	it("keeps a composer that is submitting while the user navigates", () => {
+		const store = new ReviewEditorStore();
+		const first = store.composer(diffTarget);
+		first.draft.text = "a comment";
+		void first.draft.send("hold", unsettled);
+
+		store.composer({ ...diffTarget, commitOid: "commit-2" });
+
+		expect(store.composer(diffTarget)).toBe(first);
+		expect(first.busy).toBe("hold");
+	});
+
+	it("keeps independent drafts for reviews on the same target", () => {
+		const store = new ReviewEditorStore();
+		const first = store.composer(diffTarget, "review-a");
+		first.draft.open("review A comment");
+
+		const second = store.composer(diffTarget, "review-b");
+		second.draft.open("review B comment");
+
+		expect(store.composer(diffTarget, "review-a").draft.text).toBe(
+			"review A comment",
+		);
+		expect(store.composer(diffTarget, "review-b").draft.text).toBe(
+			"review B comment",
+		);
+	});
+
+	it("evicts unopened composer targets while navigating", () => {
+		const store = new ReviewEditorStore();
+		const first = store.composer(diffTarget);
+
+		store.composer({ ...diffTarget, commitOid: "commit-2" });
+
+		expect(store.composer(diffTarget)).not.toBe(first);
+	});
+});
+
+describe("review update capture", () => {
+	it("blocks hidden unfinished replies", () => {
+		const editors = new ReviewEditorStore();
+		editors.thread("review-a", "diff", "hidden-thread").reply.text =
+			"keep this";
+
+		expect(editors.captureUpdate().blocker).toContain("reply");
+	});
+
+	it.each(["rootEdit", "reply", "replyEdit"] as const)(
+		"waits for a thread's %s while it saves",
+		(editor) => {
+			const editors = new ReviewEditorStore();
+			const draft = editors.thread("review-a", "review-panel", "thread-1")[
+				editor
+			];
+			draft.open("a thought");
+			void draft.send("submit", unsettled);
+
+			expect(editors.captureUpdate().blocker).toContain(
+				"Wait for the review save",
+			);
+		},
+	);
+
+	it("waits for a note while it saves", () => {
+		const editors = new ReviewEditorStore();
+		const draft = editors.draft("review-a", "commit-note", "commit-1");
+		draft.open("a note");
+		void draft.send("hold", unsettled);
+
+		expect(editors.captureUpdate().blocker).toContain(
+			"Wait for the review save",
+		);
+	});
+
+	it("captures one normal composer with its generation and location", () => {
+		const editors = new ReviewEditorStore();
+		const target = {
+			context: "normal",
+			kind: "commit",
+			commitOid: "abc",
+			compareBaseOid: null,
+			filePath: "a.ts",
+		} as const;
+		const session = editors.composer(target, "review-a");
+		const captured = {
+			anchor: {
+				commit_oid: "abc",
+				file_path: "a.ts",
+				source: "Diff",
+				side: "New",
+				start_line: 1,
+				end_line: 2,
+			} as const,
+			cachedExcerpt: "text",
+			wholeFile: false,
+		};
+		session.openDiff(captured, "review-a", target);
+		session.draft.text = "keep this comment";
+
+		const snapshot = editors.captureUpdate();
+
+		expect(snapshot.blocker).toBeNull();
+		expect(snapshot.composer).toEqual({
+			target,
+			captured,
+			mode: "diff",
+			reviewId: "review-a",
+			text: "keep this comment",
+		});
+		session.draft.text = "changed";
+		expect(editors.captureUpdate().generation).not.toBe(snapshot.generation);
+	});
+
+	it("blocks multiple retained composers instead of overwriting one draft row", () => {
+		const editors = new ReviewEditorStore();
+		editors.composer().draft.open("first");
+		editors.composer(undefined, "another-review").draft.open("second");
+
+		expect(editors.captureUpdate().blocker).toContain("multiple");
+	});
+});
+
+describe("review update recovery", () => {
+	it("restores the captured text into the same target after a new store is created", async () => {
+		const oldEditors = new ReviewEditorStore();
+		const target = {
+			context: "normal",
+			kind: "commit",
+			commitOid: "abc",
+			compareBaseOid: null,
+			filePath: "a.ts",
+		} as const;
+		const oldSession = oldEditors.composer(target, "review-a");
+		oldSession.openDiff(
+			{
+				anchor: {
+					commit_oid: "abc",
+					file_path: "a.ts",
+					source: "Diff",
+					side: "New",
+					start_line: 1,
+					end_line: 2,
+				},
+				cachedExcerpt: "text",
+				wholeFile: false,
+			},
+			"review-a",
+			target,
+		);
+		oldSession.draft.text = "unfinished comment";
+		const saved = readReviewUpdateSnapshot(
+			JSON.parse(JSON.stringify(oldEditors.captureUpdate().composer)),
+		);
+		expect(saved).not.toBeNull();
+		if (!saved) throw new Error("fixture snapshot missing");
+		const newEditors = new ReviewEditorStore();
+
+		await restoreReviewUpdateComposer(newEditors, saved);
+
+		const restored = newEditors.composer(target, "review-a");
+		expect(restored.draft.text).toBe("unfinished comment");
+		expect(restored.captured).toEqual(oldSession.captured);
+		expect(restored.restoreSettled).toBe(true);
+		expect(newEditors.captureUpdate().composer).toEqual(saved);
+	});
+});

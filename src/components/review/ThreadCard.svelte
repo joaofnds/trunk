@@ -6,14 +6,17 @@
 import { flushSync } from "svelte";
 import type { Thread } from "../../lib/command-replies.js";
 import { ask } from "../../lib/dialog.js";
-import { deleteReply, editReply } from "../../lib/review-comment-actions.js";
-import { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
-import { isSettled } from "../../lib/review-filter.js";
-import type { KeysActOn } from "../../lib/review-shortcuts.js";
-import { reviewVisibility } from "../../lib/review-visibility.svelte.js";
-import { ThreadFolds } from "../../lib/thread-folds.svelte.js";
-import { diffLabel } from "../../lib/thread-labels.js";
-import { threadLocation } from "../../lib/thread-location.js";
+import {
+	deleteReply,
+	editReply,
+} from "../../lib/review/review-comment-actions.js";
+import { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
+import { isSettled } from "../../lib/review/review-filter.js";
+import type { KeysActOn } from "../../lib/review/review-shortcuts.js";
+import { reviewVisibility } from "../../lib/review/review-visibility.svelte.js";
+import { ThreadFolds } from "../../lib/review/thread-folds.svelte.js";
+import { diffLabel } from "../../lib/review/thread-labels.js";
+import { threadLocation } from "../../lib/review/thread-location.js";
 import FoldBar from "./FoldBar.svelte";
 import StatePill from "./StatePill.svelte";
 import ThreadActions from "./ThreadActions.svelte";

@@ -9,7 +9,7 @@ import {
 	ShownComposer,
 	wholeFileTaken,
 } from "../../__tests__/helpers/shown-composer.js";
-import type { ReviewComposerCapture } from "../../lib/review-composer.svelte.js";
+import type { ReviewComposerCapture } from "../../lib/review/review-composer.svelte.js";
 import CommentComposer from "./CommentComposer.svelte";
 
 function draftOn({ anchor, wholeFile }: ReviewComposerCapture) {

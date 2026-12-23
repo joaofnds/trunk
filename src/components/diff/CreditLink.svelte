@@ -2,15 +2,15 @@
 import EyeOff from "@lucide/svelte/icons/eye-off";
 import StepBack from "@lucide/svelte/icons/step-back";
 import { fromAction } from "svelte/attachments";
-import { retryOffer } from "../../lib/blame-options.js";
+import { retryOffer } from "../../lib/history/blame-options.js";
 import {
 	creditDetail,
 	creditLabel,
 	type LineAuthor,
 	refusalDetail,
 	refusalLabel,
-} from "../../lib/line-author.js";
-import type { CreditAnswer } from "../../lib/line-credit.svelte.js";
+} from "../../lib/history/line-author.js";
+import type { CreditAnswer } from "../../lib/history/line-credit.svelte.js";
 import { currentMinute } from "../../lib/now.svelte.js";
 import { tooltip } from "../../lib/tooltip.js";
 import LinkButton from "../../lib/ui/LinkButton.svelte";

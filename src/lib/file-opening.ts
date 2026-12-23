@@ -4,8 +4,8 @@ import type { SelectionState } from "./compare-select.js";
 import type { Comparison } from "./comparison.svelte.js";
 import type { ShownDiff } from "./open-diffs.svelte.js";
 import type { OpenWorkingFiles } from "./open-working-files.svelte.js";
-import type { ReviewComposerTarget } from "./review-composer.svelte.js";
-import type { ReviewSessionManager } from "./review-session.svelte.js";
+import type { ReviewComposerTarget } from "./review/review-composer.svelte.js";
+import type { ReviewSessionManager } from "./review/review-session.svelte.js";
 import type { StagingSelection } from "./staging-selection.svelte.js";
 
 interface FileOpeningView {

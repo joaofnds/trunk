@@ -14,7 +14,7 @@ import {
 	RepoWorkspace,
 	type RepoWorkspaceView,
 } from "../lib/repo-workspace.svelte.js";
-import { badgeFor } from "../lib/review-filter.js";
+import { badgeFor } from "../lib/review/review-filter.js";
 import {
 	reportPaneLayoutUnsaved,
 	SidePanes,

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
-import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
+import { DiffPreferences } from "../lib/diff/diff-preferences.svelte.js";
 import DiffSection from "./DiffSection.svelte";
 
 const LINE_CREDIT = "Show who changed the line you're on";

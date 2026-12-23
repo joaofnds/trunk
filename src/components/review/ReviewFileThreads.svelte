@@ -3,8 +3,11 @@ import File from "@lucide/svelte/icons/file";
 import type { Snippet } from "svelte";
 import type { Thread } from "../../lib/command-replies.js";
 import { plural } from "../../lib/plural.js";
-import type { ReviewFile, ReviewGroup } from "../../lib/review-sections.js";
-import type { ShownThreads } from "../../lib/shown-threads.svelte.js";
+import type {
+	ReviewFile,
+	ReviewGroup,
+} from "../../lib/review/review-sections.js";
+import type { ShownThreads } from "../../lib/review/shown-threads.svelte.js";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
 import FilePathLabel from "../FilePathLabel.svelte";
 import FoldBar from "./FoldBar.svelte";

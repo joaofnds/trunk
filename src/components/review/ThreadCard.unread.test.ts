@@ -5,7 +5,7 @@ import { answerOn } from "../../__tests__/helpers/replies-in-view.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import ReviewVisibilityHost from "../../__tests__/helpers/review-visibility-host.svelte";
 import { answered } from "../../__tests__/helpers/unread-answers.js";
-import { ReviewVisibility } from "../../lib/review-visibility.svelte.js";
+import { ReviewVisibility } from "../../lib/review/review-visibility.svelte.js";
 import ThreadCard from "./ThreadCard.svelte";
 
 describe(ThreadCard, () => {

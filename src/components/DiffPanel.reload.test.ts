@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub.js";
 import { listedFile } from "../__tests__/helpers/listed-file.js";
 import { commentingDiff } from "../__tests__/helpers/review-props.js";
-import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
+import { DiffPreferences } from "../lib/diff/diff-preferences.svelte.js";
 import {
 	disablePerf,
 	enablePerf,

@@ -1,14 +1,14 @@
 <script lang="ts">
 import { flushSync, type Snippet } from "svelte";
 import type { HTMLTextareaAttributes } from "svelte/elements";
+import { externalLinks } from "../../lib/external-links.js";
+import { markup } from "../../lib/markup.js";
 import {
 	onCommentKeys,
 	onCommentPaste,
-} from "../../lib/comment-editor-keys.js";
-import { CommentPreview } from "../../lib/comment-preview.svelte.js";
-import { externalLinks } from "../../lib/external-links.js";
-import { markup } from "../../lib/markup.js";
-import type { CommentAction } from "../../lib/review-composer.svelte.js";
+} from "../../lib/review/comment-editor-keys.js";
+import { CommentPreview } from "../../lib/review/comment-preview.svelte.js";
+import type { CommentAction } from "../../lib/review/review-composer.svelte.js";
 import TextArea from "../../lib/ui/TextArea.svelte";
 import CommentEditorActions, {
 	type CommentEditorVariant,

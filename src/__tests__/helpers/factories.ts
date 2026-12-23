@@ -9,7 +9,7 @@ import type {
 	RefLabel,
 	StashEntry,
 } from "$lib/command-replies";
-import type { DiffRow } from "$lib/diff-rows";
+import type { DiffRow } from "$lib/diff/diff-rows";
 
 export function makeCommit(
 	overrides: Partial<GraphCommit> & { oid: string },

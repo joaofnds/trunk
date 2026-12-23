@@ -1,7 +1,7 @@
 <script lang="ts">
 import ArrowUpFromLine from "@lucide/svelte/icons/arrow-up-from-line";
 import FoldVertical from "@lucide/svelte/icons/fold-vertical";
-import type { HunkContext } from "../../lib/hunk-context.svelte.js";
+import type { HunkContext } from "../../lib/diff/hunk-context.svelte.js";
 import { plural } from "../../lib/plural.js";
 import Button from "../../lib/ui/Button.svelte";
 

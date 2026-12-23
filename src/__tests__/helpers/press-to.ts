@@ -1,5 +1,5 @@
-import type { HistoryScope } from "../../lib/file-history.js";
-import type { PressTarget } from "../../lib/history-press.svelte.js";
+import type { HistoryScope } from "../../lib/history/file-history.js";
+import type { PressTarget } from "../../lib/history/history-press.svelte.js";
 import type { ShownFile } from "../../lib/shown-file.js";
 import type { FakeFileHistories } from "./fake-file-histories.js";
 

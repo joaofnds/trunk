@@ -6,7 +6,7 @@
 
 import User from "@lucide/svelte/icons/user";
 import type { Channel } from "../../lib/command-replies.js";
-import { reviewer } from "../../lib/reviewer.svelte.js";
+import { reviewer } from "../../lib/review/reviewer.svelte.js";
 
 interface Props {
 	channel: Channel;

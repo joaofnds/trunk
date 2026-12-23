@@ -1,14 +1,14 @@
 <script lang="ts">
-// Only an in-flight operation disables a staging button. Staging rebuilds the
-// diff with the view options the hunk was rendered under, so it finds the hunk
-// the view showed, even with whitespace ignored.
-import type { PanelDiffKind } from "../../lib/comment-matching.js";
-import type { HunkCommands, HunkPart } from "../../lib/hunk-commands.js";
+import type { HunkCommands, HunkPart } from "../../lib/diff/hunk-commands.js";
 import type {
 	HunkPlace,
 	SelectedLines,
-} from "../../lib/line-selection.svelte.js";
+} from "../../lib/diff/line-selection.svelte.js";
 import { plural } from "../../lib/plural.js";
+// Only an in-flight operation disables a staging button. Staging rebuilds the
+// diff with the view options the hunk was rendered under, so it finds the hunk
+// the view showed, even with whitespace ignored.
+import type { PanelDiffKind } from "../../lib/review/comment-matching.js";
 import { singleClick } from "../../lib/single-click.js";
 import DiffActionButton from "./DiffActionButton.svelte";
 import DiffActionGroup from "./DiffActionGroup.svelte";

@@ -13,7 +13,7 @@ import {
 	showRendered,
 } from "../../__tests__/helpers/rendered-diff.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import type { DiffComposer } from "../../lib/composer-place.js";
+import type { DiffComposer } from "../../lib/review/composer-place.js";
 import RenderedDiff from "./RenderedDiff.svelte";
 
 const card = createRawSnippet<Parameters<DiffComposer["card"]>>(

@@ -1,7 +1,7 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { onTestFinished } from "vitest";
-import type { LineAuthor } from "../../lib/line-author.js";
-import { LineCredit } from "../../lib/line-credit.svelte.js";
+import type { LineAuthor } from "../../lib/history/line-author.js";
+import { LineCredit } from "../../lib/history/line-credit.svelte.js";
 import type { LineSide } from "../../lib/shown-file.js";
 import { COMMIT_SIDES } from "./credited-reader.js";
 import { FakeLineAuthors } from "./fake-line-authors.js";

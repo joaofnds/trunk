@@ -1,11 +1,11 @@
 <script lang="ts" module>
 import type { DiffLine } from "../../lib/command-replies.js";
-import type { DiffMatch } from "../../lib/diff-find.js";
-import { codeLine } from "../../lib/diff-line.js";
+import type { DiffMatch } from "../../lib/diff/diff-find.js";
+import { codeLine } from "../../lib/diff/diff-line.js";
 import {
 	splitInvisibles,
 	trailingWhitespaceStart,
-} from "../../lib/invisibles.js";
+} from "../../lib/diff/invisibles.js";
 
 export { diffLineText };
 </script>

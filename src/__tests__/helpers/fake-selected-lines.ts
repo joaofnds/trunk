@@ -3,7 +3,7 @@ import type {
 	HunkLinePlace,
 	HunkPlace,
 	SelectedLines,
-} from "../../lib/line-selection.svelte.js";
+} from "../../lib/diff/line-selection.svelte.js";
 
 /** The lines of one hunk the test selected, and every line pressed since. */
 export class FakeSelectedLines implements SelectedLines {

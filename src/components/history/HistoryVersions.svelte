@@ -1,6 +1,6 @@
 <script lang="ts">
-import type { FileHistoryVisit } from "../../lib/file-history-visit.svelte.js";
-import { onHistoryKeys } from "../../lib/history-keys.js";
+import type { FileHistoryVisit } from "../../lib/history/file-history-visit.svelte.js";
+import { onHistoryKeys } from "../../lib/history/history-keys.js";
 import Row from "../../lib/ui/Row.svelte";
 import HistoryVersion from "./HistoryVersion.svelte";
 

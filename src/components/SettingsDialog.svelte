@@ -6,7 +6,7 @@ import Type from "@lucide/svelte/icons/type";
 import { onMount } from "svelte";
 import { copyText } from "../lib/clipboard.js";
 import type { SharingState } from "../lib/command-replies.js";
-import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
+import type { DiffPreferences } from "../lib/diff/diff-preferences.svelte.js";
 import { errorMessage } from "../lib/error-report.js";
 import { keyChord } from "../lib/keyboard.js";
 import { type SharingStep, sharing, type Trouble } from "../lib/sharing.js";

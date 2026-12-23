@@ -1,8 +1,8 @@
 import type { ComponentProps } from "svelte";
 import type ReviewPanel from "../../components/ReviewPanel.svelte";
-import { ReviewEditorStore } from "../../lib/review-editors.svelte.js";
-import { ALL_THREADS } from "../../lib/review-filter.js";
-import { createReviewSession } from "../../lib/review-session.svelte.js";
+import { ReviewEditorStore } from "../../lib/review/review-editors.svelte.js";
+import { ALL_THREADS } from "../../lib/review/review-filter.js";
+import { createReviewSession } from "../../lib/review/review-session.svelte.js";
 
 /** A diff leaf that takes a new comment and shows every thread. */
 export const commentingLeaf = {

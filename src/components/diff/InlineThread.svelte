@@ -1,8 +1,11 @@
 <script lang="ts">
 import type { Thread } from "../../lib/command-replies.js";
-import { deleteThread, editThread } from "../../lib/review-comment-actions.js";
-import type { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
-import type { ThreadFolds } from "../../lib/thread-folds.svelte.js";
+import {
+	deleteThread,
+	editThread,
+} from "../../lib/review/review-comment-actions.js";
+import type { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
+import type { ThreadFolds } from "../../lib/review/thread-folds.svelte.js";
 import ThreadCard from "../review/ThreadCard.svelte";
 
 // A thread as every diff view draws it among the lines, and under the note of a

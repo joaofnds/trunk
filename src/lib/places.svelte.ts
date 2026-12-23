@@ -2,15 +2,15 @@ import type { CommitNavigation } from "./commit-navigation.svelte.js";
 import type { CommitSelection } from "./commit-selection.svelte.js";
 import type { SelectionState } from "./compare-select.js";
 import type { Comparison } from "./comparison.svelte.js";
-import type { ReadingAnchor } from "./diff-reading-place.svelte.js";
+import type { ReadingAnchor } from "./diff/diff-reading-place.svelte.js";
+import type { FileOpening } from "./file-opening.js";
+import type { GraphPlace } from "./graph-scroller.svelte.js";
 import type {
 	FileHistoryVisit,
 	KeptHistory,
-} from "./file-history-visit.svelte.js";
-import type { FileOpening } from "./file-opening.js";
-import type { GraphPlace } from "./graph-scroller.svelte.js";
+} from "./history/file-history-visit.svelte.js";
 import type { OpenDiffs, ShownDiff } from "./open-diffs.svelte.js";
-import type { RepoReview } from "./repo-review.svelte.js";
+import type { RepoReview } from "./review/repo-review.svelte.js";
 
 /** What lies over the commit on show, topmost first: a version of a file, a
  *  file's diff, or a comparison. The review panel lies over all of them. */

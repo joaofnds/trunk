@@ -1,8 +1,8 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import type { Review } from "../../lib/command-replies.js";
-import type { CommentAction } from "../../lib/review-composer.svelte.js";
-import { reviewTitle } from "../../lib/review-title.js";
+import type { CommentAction } from "../../lib/review/review-composer.svelte.js";
+import { reviewTitle } from "../../lib/review/review-title.js";
 import Badge from "../../lib/ui/Badge.svelte";
 import Keycap from "../../lib/ui/Keycap.svelte";
 import CommentEditor from "./CommentEditor.svelte";

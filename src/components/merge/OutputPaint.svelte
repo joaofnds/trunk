@@ -1,5 +1,5 @@
 <script lang="ts">
-import { trailingWhitespaceStart } from "../../lib/invisibles.js";
+import { trailingWhitespaceStart } from "../../lib/diff/invisibles.js";
 import type { LineSpans } from "../../lib/merge/merge-output-syntax.svelte.js";
 import MergeText from "./MergeText.svelte";
 import MergeWhitespaceWindow from "./MergeWhitespaceWindow.svelte";

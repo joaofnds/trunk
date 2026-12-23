@@ -1,7 +1,7 @@
 <script lang="ts">
 import { untrack } from "svelte";
-import { findDiffMatches } from "../../lib/diff-find.js";
-import type { DiffNav } from "../../lib/diff-nav.js";
+import { findDiffMatches } from "../../lib/diff/diff-find.js";
+import type { DiffNav } from "../../lib/diff/diff-nav.js";
 import SearchBar from "../SearchBar.svelte";
 
 interface Props {

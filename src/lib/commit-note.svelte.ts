@@ -1,7 +1,7 @@
 import type { Review } from "./command-replies.js";
 import type { SendAction } from "./draft.svelte.js";
-import { addCommitThread } from "./review-comment-actions.js";
-import type { ReviewNoteEditorSession } from "./review-editors.svelte.js";
+import { addCommitThread } from "./review/review-comment-actions.js";
+import type { ReviewNoteEditorSession } from "./review/review-editors.svelte.js";
 
 interface CommitNoteView {
 	repoPath(): string;

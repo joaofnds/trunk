@@ -27,8 +27,8 @@ import type {
 	CommitDetail,
 	DiffRow as MarkdownRow,
 } from "../lib/command-replies.js";
-import { FIXED_ROW_HEIGHTS } from "../lib/diff-row-heights.js";
-import type { PressTarget } from "../lib/history-press.svelte.js";
+import { FIXED_ROW_HEIGHTS } from "../lib/diff/diff-row-heights.js";
+import type { PressTarget } from "../lib/history/history-press.svelte.js";
 
 let host: RepositoryReadHost;
 

@@ -12,7 +12,7 @@ import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host
 import type {
 	ComposerPlacement,
 	DiffComposer,
-} from "../../lib/composer-place.js";
+} from "../../lib/review/composer-place.js";
 import DiffViewer from "./DiffViewer.svelte";
 
 const card = createRawSnippet<[ComposerPlacement]>((placement) => ({

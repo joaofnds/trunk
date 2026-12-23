@@ -3,20 +3,20 @@
 // comments and the composer between them, and the clicks, hovers and keys that
 // move the reader's credit from line to line.
 import type { Snippet } from "svelte";
-import { codeClicks } from "../../lib/code-click.js";
-import { type CodeText, codeText } from "../../lib/code-copy.js";
-import { codeHovers } from "../../lib/code-hover.js";
+import { codeClicks } from "../../lib/diff/code-click.js";
+import { type CodeText, codeText } from "../../lib/diff/code-copy.js";
+import { codeHovers } from "../../lib/diff/code-hover.js";
 import {
 	codeKeys,
 	inlineCreditKeys,
 	splitCreditKeys,
-} from "../../lib/code-keys.js";
-import type { DiffLayout } from "../../lib/diff-layout.svelte.js";
-import { codeLine } from "../../lib/diff-line.js";
-import { FIXED_ROW_HEIGHT_VARS } from "../../lib/diff-row-heights.js";
-import type { DiffRow } from "../../lib/diff-rows.js";
+} from "../../lib/diff/code-keys.js";
+import type { DiffLayout } from "../../lib/diff/diff-layout.svelte.js";
+import { codeLine } from "../../lib/diff/diff-line.js";
+import { FIXED_ROW_HEIGHT_VARS } from "../../lib/diff/diff-row-heights.js";
+import type { DiffRow } from "../../lib/diff/diff-rows.js";
+import { DIFF_ROW_FONT } from "../../lib/diff/row-metrics.js";
 import { FLASH_DURATION } from "../../lib/row-flash.svelte.js";
-import { DIFF_ROW_FONT } from "../../lib/row-metrics.js";
 import DiffThreadRow from "./DiffThreadRow.svelte";
 import ExactVirtualList from "./ExactVirtualList.svelte";
 import RowCredit from "./RowCredit.svelte";

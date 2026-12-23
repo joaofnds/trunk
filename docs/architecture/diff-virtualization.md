@@ -8,29 +8,29 @@ record for navigation.
 
 | File | Holds |
 |---|---|
-| `src/lib/diff-rows.ts` | The row model: the kinds of row a diff flattens into, and the list of them the views draw. |
-| `src/lib/build-diff-rows.ts` | `buildInlineRows` and `buildSplitRows`, which make the rows from a diff. They share everything but how a hunk's lines become rows. Pure, no DOM. |
-| `src/lib/diff-row-heights.ts` | The height of each row: computed for code and chrome, or a key the list measures a comment row by. |
-| `src/lib/diff-row-lookup.ts`, `src/lib/diff-steps.ts` | Which row draws a line or a thread, and which rows `]` and `[` stop at. |
-| `src/lib/diff-ranges.ts` | The edge drawn beside a thread's lines, from its first down to its comment. |
-| `src/lib/row-metrics.ts` | Character width and line height, measured from a probe element carrying the row's own font, and again when the page's fonts change. |
-| `src/lib/virtualized-diff.svelte.ts` | `VirtualizedDiff`, what every layout draws its rows with: their heights and widths in the pane, whether the pane is measured yet, and the `DiffNav` its host jumps through. |
-| `src/lib/measured-pane.svelte.ts` | The pane's width and the row font's size, and when each is measured again. |
-| `src/lib/diff-row-geometry.ts` | The width arithmetic of each layout: the columns a line holds before it wraps, the inline content width, and the split halves' pan ceilings. Pure, no DOM. |
-| `src/lib/diff-reading-place.svelte.ts` | Where the reader is, kept when another view or another wrap replaces the rows. |
-| `src/lib/diff-stepper.svelte.ts` | What `]` and `[` do: the step the reader is on, the next one, and the flash on it. |
-| `src/lib/diff-list-handle.ts` | What the mounted list lets the view around it ask for. |
-| `src/lib/diff-layout.svelte.ts` | `InlineDiff` and `SplitDiff`: the rows each layout makes of a diff, the line under a row, and what the blame column shows beside it. The hunk and full-file views share `InlineDiff`. |
+| `src/lib/diff/diff-rows.ts` | The row model: the kinds of row a diff flattens into, and the list of them the views draw. |
+| `src/lib/diff/build-diff-rows.ts` | `buildInlineRows` and `buildSplitRows`, which make the rows from a diff. They share everything but how a hunk's lines become rows. Pure, no DOM. |
+| `src/lib/diff/diff-row-heights.ts` | The height of each row: computed for code and chrome, or a key the list measures a comment row by. |
+| `src/lib/diff/diff-row-lookup.ts`, `src/lib/diff/diff-steps.ts` | Which row draws a line or a thread, and which rows `]` and `[` stop at. |
+| `src/lib/diff/diff-ranges.ts` | The edge drawn beside a thread's lines, from its first down to its comment. |
+| `src/lib/diff/row-metrics.ts` | Character width and line height, measured from a probe element carrying the row's own font, and again when the page's fonts change. |
+| `src/lib/diff/virtualized-diff.svelte.ts` | `VirtualizedDiff`, what every layout draws its rows with: their heights and widths in the pane, whether the pane is measured yet, and the `DiffNav` its host jumps through. |
+| `src/lib/diff/measured-pane.svelte.ts` | The pane's width and the row font's size, and when each is measured again. |
+| `src/lib/diff/diff-row-geometry.ts` | The width arithmetic of each layout: the columns a line holds before it wraps, the inline content width, and the split halves' pan ceilings. Pure, no DOM. |
+| `src/lib/diff/diff-reading-place.svelte.ts` | Where the reader is, kept when another view or another wrap replaces the rows. |
+| `src/lib/diff/diff-stepper.svelte.ts` | What `]` and `[` do: the step the reader is on, the next one, and the flash on it. |
+| `src/lib/diff/diff-list-handle.ts` | What the mounted list lets the view around it ask for. |
+| `src/lib/diff/diff-layout.svelte.ts` | `InlineDiff` and `SplitDiff`: the rows each layout makes of a diff, the line under a row, and what the blame column shows beside it. The hunk and full-file views share `InlineDiff`. |
 | `src/components/diff/DiffSurface.svelte` | What the three views draw alike: the list, the comments and composer between its rows, and the clicks, hovers and keys on the code. Each view hands it a snippet for its code and header rows. |
 | `src/components/diff/CodeLine.svelte` | One line: its marker, numbers and code, or one half of a split row. Its font, colors and column widths come from CSS and from properties `DiffSurface` sets once, since an inline style on every line slows each screen of rows scrolled in. |
 | `src/components/diff/ExactVirtualList.svelte` | The list: the rows on screen and the room of the ones that are not, wired to the six modules below. |
-| `src/lib/diff-list-heights.svelte.ts` | Where each row starts, with live comment rows measured as they change. |
-| `src/lib/diff-list-viewport.svelte.ts` | Where the list is scrolled to, the code rows that window shows, and the sideways scroll published as `--pan-x`. |
-| `src/lib/diff-list-place.svelte.ts` | Keeps the part of a conversation being read, or the control with the focus, in place while rows change height. |
-| `src/lib/diff-list-jumps.svelte.ts` | Scrolls to a row once every height is known. |
-| `src/lib/active-range.svelte.ts` | Which conversation's lines the diff marks, from the pointer and the focus. |
-| `src/lib/held-rows.svelte.ts` | The rows a text selection starts and ends in, kept on the page. |
-| `src/lib/diff-nav.ts` | `DiffNav`, the handle a virtualized view publishes so the host can jump to a hunk or a line by row index. |
+| `src/lib/diff/diff-list-heights.svelte.ts` | Where each row starts, with live comment rows measured as they change. |
+| `src/lib/diff/diff-list-viewport.svelte.ts` | Where the list is scrolled to, the code rows that window shows, and the sideways scroll published as `--pan-x`. |
+| `src/lib/diff/diff-list-place.svelte.ts` | Keeps the part of a conversation being read, or the control with the focus, in place while rows change height. |
+| `src/lib/diff/diff-list-jumps.svelte.ts` | Scrolls to a row once every height is known. |
+| `src/lib/diff/active-range.svelte.ts` | Which conversation's lines the diff marks, from the pointer and the focus. |
+| `src/lib/diff/held-rows.svelte.ts` | The rows a text selection starts and ends in, kept on the page. |
+| `src/lib/diff/diff-nav.ts` | `DiffNav`, the handle a virtualized view publishes so the host can jump to a hunk or a line by row index. |
 
 Code heights come from column counts and font metrics. A windowed code row cannot
 supply a reliable measurement for the document. Comment rows have intrinsic height:

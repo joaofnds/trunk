@@ -2,10 +2,10 @@
 // A line of a layout with one column, beside who last changed it where the
 // blame column shows.
 import type { Snippet } from "svelte";
-import type { InlineDiff } from "../../lib/diff-layout.svelte.js";
-import type { DiffRow } from "../../lib/diff-rows.js";
-import type { LineGrip } from "../../lib/line-grip.js";
-import type { LineMark } from "../../lib/line-mark.js";
+import type { InlineDiff } from "../../lib/diff/diff-layout.svelte.js";
+import type { DiffRow } from "../../lib/diff/diff-rows.js";
+import type { LineGrip } from "../../lib/diff/line-grip.js";
+import type { LineMark } from "../../lib/diff/line-mark.js";
 import BlameCell from "./BlameCell.svelte";
 import CodeLine, { type LineNumber } from "./CodeLine.svelte";
 

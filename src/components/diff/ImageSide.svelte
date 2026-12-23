@@ -1,5 +1,5 @@
 <script lang="ts">
-import { formatSize } from "../../lib/binary-file.js";
+import { formatSize } from "../../lib/diff/binary-file.js";
 
 interface Props {
 	label: string;

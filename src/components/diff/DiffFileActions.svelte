@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PanelDiffKind } from "../../lib/comment-matching.js";
+import type { PanelDiffKind } from "../../lib/review/comment-matching.js";
 import type { ShownDiff } from "../../lib/shown-diff.svelte.js";
 import { singleClick } from "../../lib/single-click.js";
 import type { StagingAction } from "../../lib/working-tree-file.js";

@@ -7,7 +7,7 @@ export type CommentEditorVariant = "framed" | "flush" | "fill" | "footer";
 
 <script lang="ts">
 import type { Snippet } from "svelte";
-import type { CommentAction } from "../../lib/review-composer.svelte.js";
+import type { CommentAction } from "../../lib/review/review-composer.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 import Keycap from "../../lib/ui/Keycap.svelte";
 

@@ -17,7 +17,7 @@ import type { Thread } from "../../lib/command-replies.js";
 import {
 	ReviewEditorStore,
 	ThreadEditorSession,
-} from "../../lib/review-editors.svelte.js";
+} from "../../lib/review/review-editors.svelte.js";
 import ThreadCard from "./ThreadCard.svelte";
 
 let host: RepositoryReadHost;

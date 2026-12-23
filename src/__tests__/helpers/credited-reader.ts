@@ -1,5 +1,5 @@
-import type { DiffSides } from "../../lib/diff-sides.js";
-import { LineCredit } from "../../lib/line-credit.svelte.js";
+import type { DiffSides } from "../../lib/diff/diff-sides.js";
+import { LineCredit } from "../../lib/history/line-credit.svelte.js";
 import type { ShownLines } from "../../lib/shown-file.js";
 import { FakeLineAuthors } from "./fake-line-authors.js";
 

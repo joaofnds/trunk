@@ -22,7 +22,7 @@ import {
 	showInline,
 } from "../../__tests__/helpers/shown-hunks.js";
 import { drawTextAt } from "../../__tests__/helpers/text-layout.js";
-import { FIXED_ROW_HEIGHTS } from "../../lib/diff-row-heights.js";
+import { FIXED_ROW_HEIGHTS } from "../../lib/diff/diff-row-heights.js";
 import HunkView from "./HunkView.svelte";
 
 const oneAdded = changedFile([

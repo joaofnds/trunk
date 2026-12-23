@@ -15,7 +15,7 @@ import {
 	showDiff,
 } from "../__tests__/helpers/shown-diff.js";
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
-import { ReviewEditorStore } from "../lib/review-editors.svelte.js";
+import { ReviewEditorStore } from "../lib/review/review-editors.svelte.js";
 
 let host: RepositoryReadHost;
 

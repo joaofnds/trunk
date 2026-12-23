@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
+import type { DiffPreferences } from "../lib/diff/diff-preferences.svelte.js";
 import SettingRow from "../lib/ui/SettingRow.svelte";
 import SettingsGroup from "../lib/ui/SettingsGroup.svelte";
 import Switch from "../lib/ui/Switch.svelte";

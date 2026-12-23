@@ -10,7 +10,7 @@ import {
 } from "../__tests__/helpers/diff-panel-host.js";
 import type { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { diffProps, showDiff } from "../__tests__/helpers/shown-diff.js";
-import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
+import { DiffPreferences } from "../lib/diff/diff-preferences.svelte.js";
 
 let host: RepositoryReadHost;
 

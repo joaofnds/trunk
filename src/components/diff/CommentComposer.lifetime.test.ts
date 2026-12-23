@@ -25,7 +25,7 @@ import type {
 	FileDiff,
 } from "../../lib/command-replies.js";
 import type { CommandName } from "../../lib/invoke.js";
-import { ReviewComposerSession } from "../../lib/review-composer.svelte.js";
+import { ReviewComposerSession } from "../../lib/review/review-composer.svelte.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
 import CommentComposer from "./CommentComposer.svelte";
 

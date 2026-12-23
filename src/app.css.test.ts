@@ -8,7 +8,7 @@ import {
 	treeIndent,
 	UNIT,
 } from "./lib/chrome-heights";
-import { FIXED_ROW_HEIGHTS } from "./lib/diff-row-heights";
+import { FIXED_ROW_HEIGHTS } from "./lib/diff/diff-row-heights";
 import { CONFLICT_HEADER_HEIGHT } from "./lib/merge/merge-side-rows";
 import { THUMB_CLASS } from "./lib/scrollbar-thumb.js";
 

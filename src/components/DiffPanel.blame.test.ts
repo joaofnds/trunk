@@ -40,8 +40,8 @@ import {
 	forgetTextBoxes,
 } from "../__tests__/helpers/text-layout.js";
 import type { CommitDetail, FileDiff } from "../lib/command-replies.js";
-import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
-import type { FileAtCommit } from "../lib/file-history.js";
+import { DiffPreferences } from "../lib/diff/diff-preferences.svelte.js";
+import type { FileAtCommit } from "../lib/history/file-history.js";
 import type { TrunkError } from "../lib/invoke.js";
 
 let host: RepositoryReadHost;

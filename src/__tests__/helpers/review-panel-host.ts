@@ -8,8 +8,8 @@ import type {
 	SessionCommit,
 	Thread,
 } from "../../lib/command-replies.js";
-import type { ReviewComments } from "../../lib/review-comments.svelte.js";
-import { THREAD_PRESETS } from "../../lib/review-filter.js";
+import type { ReviewComments } from "../../lib/review/review-comments.svelte.js";
+import { THREAD_PRESETS } from "../../lib/review/review-filter.js";
 import { makeRef } from "./factories.js";
 import { aMarkup } from "./markup.js";
 import { openReviewComments } from "./open-review-comments.js";

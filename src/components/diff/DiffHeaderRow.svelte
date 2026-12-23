@@ -1,8 +1,8 @@
 <script lang="ts">
 // The bar over a file or over one of its hunks. It stays put while a wide file
 // pans sideways, so its buttons never scroll out of reach.
-import type { DiffRow } from "../../lib/diff-rows.js";
-import type { HunkLayoutProps } from "../../lib/hunk-layout.js";
+import type { DiffRow } from "../../lib/diff/diff-rows.js";
+import type { HunkLayoutProps } from "../../lib/diff/hunk-layout.js";
 import DiffFileHeader from "./DiffFileHeader.svelte";
 import HunkActions from "./HunkActions.svelte";
 import HunkHeading from "./HunkHeading.svelte";

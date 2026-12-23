@@ -12,7 +12,7 @@ import {
 	aReply,
 	aStateChange,
 } from "../../__tests__/helpers/thread-fixture.js";
-import { ThreadFolds } from "../../lib/thread-folds.svelte.js";
+import { ThreadFolds } from "../../lib/review/thread-folds.svelte.js";
 import ThreadCard from "./ThreadCard.svelte";
 
 let host: RepositoryReadHost;

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { binaryFile } from "../../__tests__/helpers/diff-row-fixture.js";
 import { showDiffViewer } from "../../__tests__/helpers/diff-viewer.js";
 import type { FileDiff } from "../../lib/command-replies.js";
-import { sidesOf } from "../../lib/diff-sides.js";
+import { sidesOf } from "../../lib/diff/diff-sides.js";
 import DiffViewer from "./DiffViewer.svelte";
 
 const logo: FileDiff = { ...binaryFile(), old_size: 1200, new_size: 3400 };

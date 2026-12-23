@@ -4,8 +4,8 @@ import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
-import { ReviewEditorStore } from "../lib/review-editors.svelte.js";
-import { ALL_THREADS } from "../lib/review-filter.js";
+import { ReviewEditorStore } from "../lib/review/review-editors.svelte.js";
+import { ALL_THREADS } from "../lib/review/review-filter.js";
 import { toasts } from "../lib/toast.svelte.js";
 import CommitNotes from "./CommitNotes.svelte";
 

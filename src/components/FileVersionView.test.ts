@@ -13,9 +13,9 @@ import { aLineAuthor } from "../__tests__/helpers/fake-line-authors.js";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub";
 import { pressTo } from "../__tests__/helpers/press-to.js";
 import type { DiffLine } from "../lib/command-replies.js";
-import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
-import { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
-import { VersionRead } from "../lib/file-version.svelte.js";
+import { DiffPreferences } from "../lib/diff/diff-preferences.svelte.js";
+import { FileHistoryVisit } from "../lib/history/file-history-visit.svelte.js";
+import { VersionRead } from "../lib/history/file-version.svelte.js";
 import FileVersionView from "./FileVersionView.svelte";
 
 const COMMIT = "7ab1e00000000000000000000000000000000000";

@@ -1,14 +1,14 @@
 <script lang="ts">
 import ChevronLeft from "@lucide/svelte/icons/chevron-left";
 import X from "@lucide/svelte/icons/x";
-import type { BlameColumn } from "../../lib/blame-column.svelte.js";
-import type { PanelDiffKind } from "../../lib/comment-matching.js";
-import type { DiffNav } from "../../lib/diff-nav.js";
-import type { DiffPreferences } from "../../lib/diff-preferences.svelte.js";
-import type { ViewToggle } from "../../lib/diff-view-menu.js";
-import type { FileHistoryToggle } from "../../lib/file-history-toggle.js";
+import type { DiffNav } from "../../lib/diff/diff-nav.js";
+import type { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
+import type { ViewToggle } from "../../lib/diff/diff-view-menu.js";
 import { fileStatusOf } from "../../lib/file-status.js";
+import type { BlameColumn } from "../../lib/history/blame-column.svelte.js";
+import type { FileHistoryToggle } from "../../lib/history/file-history-toggle.js";
 import { isMarkdownPath } from "../../lib/markdown.js";
+import type { PanelDiffKind } from "../../lib/review/comment-matching.js";
 import type { ShownDiff } from "../../lib/shown-diff.svelte.js";
 import {
 	STATUS_BADGES,

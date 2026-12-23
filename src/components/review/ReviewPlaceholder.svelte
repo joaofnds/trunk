@@ -2,8 +2,8 @@
 import ClipboardCheck from "@lucide/svelte/icons/clipboard-check";
 import MessageSquare from "@lucide/svelte/icons/message-square";
 import Plus from "@lucide/svelte/icons/plus";
-import { startNewReview } from "../../lib/review-actions.js";
-import type { ReviewComments } from "../../lib/review-comments.svelte.js";
+import { startNewReview } from "../../lib/review/review-actions.js";
+import type { ReviewComments } from "../../lib/review/review-comments.svelte.js";
 import { singleClick } from "../../lib/single-click.js";
 import Button from "../../lib/ui/Button.svelte";
 import ReviewEmpty from "./ReviewEmpty.svelte";

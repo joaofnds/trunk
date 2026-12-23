@@ -1,13 +1,13 @@
 import type { RevSpec } from "../../lib/command-arguments.js";
 import type { OriginRefusal } from "../../lib/command-replies.js";
-import type { FileAtCommit } from "../../lib/file-history.js";
+import type { FileAtCommit } from "../../lib/history/file-history.js";
 import {
 	type Credits,
 	IgnoreListRefused,
 	type LastChange,
 	type LineAuthor,
 	type LineAuthors,
-} from "../../lib/line-author.js";
+} from "../../lib/history/line-author.js";
 import type { ShownLines } from "../../lib/shown-file.js";
 
 /** Changes it was seeded with, by line number alone or by side and line, the

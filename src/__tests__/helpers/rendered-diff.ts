@@ -3,7 +3,7 @@ import { type ComponentProps, flushSync, mount, unmount } from "svelte";
 import { onTestFinished } from "vitest";
 import RenderedDiff from "../../components/diff/RenderedDiff.svelte";
 import type { DiffRow, MarkdownDiff } from "../../lib/command-replies.js";
-import type { DiffSides } from "../../lib/diff-sides.js";
+import type { DiffSides } from "../../lib/diff/diff-sides.js";
 import { SCHEDULER, type Scheduler } from "../../lib/scheduler.js";
 import { reactiveProps } from "./reactive-props.svelte.js";
 import { repliesShown } from "./replies-shown.js";

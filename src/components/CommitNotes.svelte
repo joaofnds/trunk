@@ -8,9 +8,12 @@ import {
 	addCommitThread,
 	deleteThread,
 	editThread,
-} from "../lib/review-comment-actions.js";
-import type { ThreadEditorSession } from "../lib/review-editors.svelte.js";
-import { filterThreads, threadMatchesFilter } from "../lib/review-filter.js";
+} from "../lib/review/review-comment-actions.js";
+import type { ThreadEditorSession } from "../lib/review/review-editors.svelte.js";
+import {
+	filterThreads,
+	threadMatchesFilter,
+} from "../lib/review/review-filter.js";
 import type { ReviewFilter } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
 import ComposerFrame from "./review/ComposerFrame.svelte";

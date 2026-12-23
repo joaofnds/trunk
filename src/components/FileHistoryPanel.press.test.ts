@@ -12,9 +12,9 @@ import type {
 	Pressed,
 	PressStart,
 	PressStep,
-} from "../lib/file-history.js";
-import type { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
-import type { PressTarget } from "../lib/history-press.svelte.js";
+} from "../lib/history/file-history.js";
+import type { FileHistoryVisit } from "../lib/history/file-history-visit.svelte.js";
+import type { PressTarget } from "../lib/history/history-press.svelte.js";
 import type { ShownLines } from "../lib/shown-file.js";
 
 describe("FileHistoryPanel on a press", () => {

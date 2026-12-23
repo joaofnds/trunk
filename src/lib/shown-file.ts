@@ -5,9 +5,9 @@ import type {
 	FileDiff,
 	FileStatusType,
 } from "./command-replies.js";
-import type { DiffSides } from "./diff-sides.js";
-import type { LineSpan } from "./file-history.js";
+import type { DiffSides } from "./diff/diff-sides.js";
 import { fileKey, pathKey } from "./file-status.js";
+import type { LineSpan } from "./history/file-history.js";
 
 /** The file one side of a view shows, by its path key there. */
 export interface ShownFile {

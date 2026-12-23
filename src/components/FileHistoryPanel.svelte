@@ -1,8 +1,8 @@
 <script lang="ts">
-import type { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
 import { displayPath } from "../lib/file-status.js";
-import { historyNames } from "../lib/history-naming.js";
-import { isReading } from "../lib/history-notice.js";
+import type { FileHistoryVisit } from "../lib/history/file-history-visit.svelte.js";
+import { historyNames } from "../lib/history/history-naming.js";
+import { isReading } from "../lib/history/history-notice.js";
 import Button from "../lib/ui/Button.svelte";
 import HistoryBar from "./history/HistoryBar.svelte";
 import HistoryStatus from "./history/HistoryStatus.svelte";
