@@ -239,7 +239,7 @@ running app, the wrapper reported a `scrollHeight` of the rendered pane's conten
 overflow. Toggling the wrapper's `position` made the phantom range vanish and it did not
 return, so it is stale overflow the engine never recomputed. `clip` removes the scroll
 container altogether, so nothing can act on that range whether or not it exists.
-`DiffViewer.test.ts` pins the value.
+`DiffViewer.rendered.test.ts` pins the value.
 
 ## Testing it
 
