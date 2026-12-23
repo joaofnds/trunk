@@ -350,7 +350,7 @@ Transforms `GraphCommit[]` into the overlay coordinate system.
 - `x` = swimlane (column) index
 - `y` = row index (0 = top)
 
-**WIP sentinel** (`commit.oid === '__wip__'`): handled specially.
+**WIP sentinel** (`isWipRow(commit)`): handled specially.
 - Emits a node at `(commit.column, y)`.
 - Finds the anchor row by scanning downward for the first `in_head_chain` commit —
   the topmost displayed commit of HEAD's first-parent chain. Unlike `is_head`
@@ -506,8 +506,8 @@ Consequences of naming the lane's opener:
   accepted, and the lane rule stays a lookup rather than a containment query
   (João, 2026-09-02).
 
-The pill itself is built by `buildRefPillData` from the hovered row with that ref
-substituted, so it renders through the ordinary pill path and differs only in opacity.
+The pill itself is built by `refPill`, as every ref's pill is, from the hovered row's
+node and that ref, so it renders through the ordinary pill path and differs only in opacity.
 It takes no pointer events: it names a lane, not a ref on that row.
 
 This depends on the hovered row alone and needs no viewport state. Two earlier attempts

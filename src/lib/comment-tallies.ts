@@ -1,14 +1,7 @@
 import type { ReviewSnapshots, Thread } from "./command-replies.js";
 import { ALL_THREADS, badgeToneForThread, tallyWith } from "./review-filter.js";
 import type { ReviewFilter, ReviewTally, ReviewTone } from "./types.js";
-
-/**
- * The synthetic graph row for uncommitted code has oid "__wip__" — not a
- * snapshot OID. Comments on uncommitted code anchor to the working-tree/index
- * snapshot OIDs, which are not graph rows, so their counts are folded under
- * this bucket so the WIP row can show them.
- */
-export const WIP_OID = "__wip__";
+import { WIP_OID } from "./wip-row.js";
 
 export type TallyMap = ReadonlyMap<string, ReviewTally>;
 
@@ -52,6 +45,7 @@ export function buildCommentTallies(
 		const oid = commitOidForComment(comment);
 		if (content_pin) count(byCurrentFile, content_pin.file_path, tone);
 		if (oid !== "") count(byCommit, oid, tone);
+		// A thread on uncommitted changes sits on a snapshot, which has no row.
 		if (isSnapshot(oid, snapshots)) count(byCommit, WIP_OID, tone);
 		if (anchor) count(byFile, fileTallyKey(oid, anchor.file_path), tone);
 	}

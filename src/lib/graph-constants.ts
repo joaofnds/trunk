@@ -14,7 +14,7 @@ export const PILL_STROKE = 1;
 /** The length of each dash, and of each gap, in the graph's dashed strokes. */
 export const DASH = 3;
 
-/** Default graph display settings. Pass to buildOverlayPaths / buildRefPillData.
+/** Default graph display settings. Pass to buildOverlayPaths / buildRefPills.
  *  When a settings page is added, load user prefs and spread over these defaults. */
 export const DEFAULT_GRAPH_SETTINGS: GraphDisplaySettings = {
 	rowHeight: ROW_HEIGHT,

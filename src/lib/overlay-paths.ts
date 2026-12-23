@@ -7,8 +7,6 @@ import type {
 	OverlayPath,
 } from "./types.js";
 
-// ─── Coordinate context ───────────────────────────────────────────────────────
-
 /** Pre-computed coordinate helpers derived from display settings. */
 export interface PathContext {
 	cx: (col: number) => number;
@@ -28,24 +26,70 @@ export function makePathContext(s: GraphDisplaySettings): PathContext {
 	};
 }
 
-// ─── Constants ────────────────────────────────────────────────────────────────
-
 /**
- * Kappa constant for cubic bezier quarter-circle approximation.
- * κ = 4(√2−1)/3 ≈ 0.5522847498
- * Control point offset = R * κ
+ * Control point offset, as a share of the radius, that makes a cubic bezier a
+ * quarter circle: 4(√2−1)/3.
  */
 const KAPPA = (4 * (Math.SQRT2 - 1)) / 3;
 
 /** Gap between path end and marker edge, one gap of the dashed strokes */
 const DASH_GAP = DASH;
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+export function buildOverlayPaths(
+	data: OverlayGraphData,
+	settings: GraphDisplaySettings = DEFAULT_GRAPH_SETTINGS,
+): OverlayPath[] {
+	const ctx = makePathContext(settings);
+	const nodeByRow = new Map(data.nodes.map((node) => [node.y, node]));
 
-/** A stash square and the WIP ring are unfilled, so a rail run to their centre shows through them. */
-function stopsShortOfMarker(node: OverlayNode | undefined): boolean {
-	if (!node) return false;
-	return node.isStash || node.isWip || (node.isBranchTip && node.isMerge);
+	return data.connections.map((conn) => ({
+		d: pathOf(conn, nodeByRow, ctx),
+		colorIndex: conn.colorIndex,
+		dashed: conn.dashed,
+		minRow: Math.min(conn.childY, conn.parentY),
+		maxRow: Math.max(conn.childY, conn.parentY),
+	}));
+}
+
+/** A connection's two ends in pixels, and how to turn between them. */
+interface Route {
+	readonly childX: number;
+	readonly childY: number;
+	readonly parentX: number;
+	readonly parentY: number;
+	/** Which way the parent lies from the child: 1 for right and down. */
+	readonly columnSign: number;
+	readonly rowSign: number;
+	/** How far short of each centre the path stops. */
+	readonly childGap: number;
+	readonly parentGap: number;
+	/** The radius of the turn. */
+	readonly R: number;
+}
+
+function pathOf(
+	conn: OverlayConnection,
+	nodeByRow: ReadonlyMap<number, OverlayNode>,
+	{ cx, cy, R, dotRadius }: PathContext,
+): string {
+	const child = nodeAt(nodeByRow, conn.childX, conn.childY);
+	const parent = nodeAt(nodeByRow, conn.parentX, conn.parentY);
+	const markerGap = dotRadius + DASH_GAP;
+	const route: Route = {
+		childX: cx(conn.childX),
+		childY: cy(conn.childY),
+		parentX: cx(conn.parentX),
+		parentY: cy(conn.parentY),
+		columnSign: Math.sign(conn.parentX - conn.childX),
+		rowSign: Math.sign(conn.parentY - conn.childY),
+		childGap: stopsShortOfMarker(child) ? markerGap : 0,
+		parentGap: stopsShortOfMarker(parent) ? markerGap : 0,
+		R,
+	};
+
+	if (conn.childX === conn.parentX) return straightPath(route);
+
+	return child?.isMerge ? mergePath(route) : forkPath(route);
 }
 
 /** The node a connection ends on, or undefined where it runs off the loaded page
@@ -59,121 +103,52 @@ function nodeAt(
 	return node?.x === column ? node : undefined;
 }
 
-// ─── Path builder ─────────────────────────────────────────────────────────────
+/** A stash square and the WIP ring are unfilled, so a rail run to their centre shows through them. */
+function stopsShortOfMarker(node: OverlayNode | undefined): boolean {
+	if (!node) return false;
 
-function buildPath(
-	conn: OverlayConnection,
-	nodeByRow: ReadonlyMap<number, OverlayNode>,
-	ctx: PathContext,
-): OverlayPath {
-	const { cx, cy, R, dotRadius } = ctx;
-
-	const childNode = nodeAt(nodeByRow, conn.childX, conn.childY);
-	const parentNode = nodeAt(nodeByRow, conn.parentX, conn.parentY);
-
-	/** Direction of travel from the child row to the parent row */
-	const rowSign = Math.sign(conn.parentY - conn.childY);
-	const minRow = Math.min(conn.childY, conn.parentY);
-	const maxRow = Math.max(conn.childY, conn.parentY);
-
-	const childStartY = stopsShortOfMarker(childNode)
-		? cy(conn.childY) + rowSign * (dotRadius + DASH_GAP)
-		: cy(conn.childY);
-	const parentEndY = stopsShortOfMarker(parentNode)
-		? cy(conn.parentY) - rowSign * (dotRadius + DASH_GAP)
-		: cy(conn.parentY);
-
-	if (conn.childX === conn.parentX) {
-		// ── Same column: vertical line ──
-		const col = conn.childX;
-
-		return {
-			d: `M ${cx(col)} ${childStartY} V ${parentEndY}`,
-			colorIndex: conn.colorIndex,
-			dashed: conn.dashed,
-			minRow,
-			maxRow,
-		};
-	} else if (childNode?.isMerge) {
-		// ── Merge: horizontal → bezier curve → vertical ──
-		// Path: H from merge commit to parent's column, curve, V to parent
-		const goingRight = conn.parentX > conn.childX;
-		const hSign = goingRight ? 1 : -1;
-
-		const startX = cx(conn.childX);
-		const startY = cy(conn.childY);
-
-		// Horizontal segment stops R before parent column
-		const hTarget = cx(conn.parentX) - hSign * R;
-		// Corner point: at parent column, R from the child row toward the parent
-		const cornerX = cx(conn.parentX);
-		const cornerY = cy(conn.childY) + rowSign * R;
-
-		// Bezier control points for 90° quarter-circle
-		const cp1x = cx(conn.parentX) - hSign * (1 - KAPPA) * R;
-		const cp1y = cy(conn.childY);
-		const cp2x = cx(conn.parentX);
-		const cp2y = cy(conn.childY) + rowSign * KAPPA * R;
-
-		const d = `M ${startX} ${startY} H ${hTarget} C ${cp1x} ${cp1y} ${cp2x} ${cp2y} ${cornerX} ${cornerY} V ${parentEndY}`;
-
-		return {
-			d,
-			colorIndex: conn.colorIndex,
-			dashed: conn.dashed,
-			minRow,
-			maxRow,
-		};
-	} else {
-		// ── Fork/normal: vertical → bezier curve → horizontal ──
-		// Path: V along child's column to parent's row, curve, H to parent
-		const goingRight = conn.parentX > conn.childX;
-		const hSign = goingRight ? 1 : -1;
-
-		// Vertical segment stops R short of parent row center
-		const vTarget = cy(conn.parentY) - rowSign * R;
-		// Corner point: where curve ends, at parent row center in child's column
-		const cornerX = cx(conn.childX);
-		const cornerY = cy(conn.parentY);
-		// Horizontal end: parent position
-		const endX = stopsShortOfMarker(parentNode)
-			? cx(conn.parentX) - hSign * (dotRadius + DASH_GAP)
-			: cx(conn.parentX);
-
-		// Bezier control points for 90° quarter-circle
-		const cp1x = cx(conn.childX);
-		const cp1y = cornerY - rowSign * (1 - KAPPA) * R;
-		const cp2x = cx(conn.childX) + hSign * KAPPA * R;
-		const cp2y = cornerY;
-
-		// After curve, horizontal target: R into the turn from child's column
-		const hStart = cx(conn.childX) + hSign * R;
-
-		const d = `M ${cornerX} ${childStartY} V ${vTarget} C ${cp1x} ${cp1y} ${cp2x} ${cp2y} ${hStart} ${cornerY} H ${endX}`;
-
-		return {
-			d,
-			colorIndex: conn.colorIndex,
-			dashed: conn.dashed,
-			minRow,
-			maxRow,
-		};
-	}
+	return node.isStash || node.isWip || (node.isBranchTip && node.isMerge);
 }
 
-// ─── Main entry point ─────────────────────────────────────────────────────────
-
-export function buildOverlayPaths(
-	data: OverlayGraphData,
-	settings: GraphDisplaySettings = DEFAULT_GRAPH_SETTINGS,
-): OverlayPath[] {
-	const ctx = makePathContext(settings);
-	const nodeByRow = new Map(data.nodes.map((node) => [node.y, node]));
-
-	return data.connections.map((conn) => buildPath(conn, nodeByRow, ctx));
+function straightPath(route: Route): string {
+	const { childX, childY, parentY, rowSign, childGap, parentGap } = route;
+	return `M ${childX} ${childY + rowSign * childGap} V ${parentY - rowSign * parentGap}`;
 }
 
-// ─── WIP marker ───────────────────────────────────────────────────────────────
+/** Across to the parent's column, then along it to the parent. */
+function mergePath(route: Route): string {
+	const {
+		childX,
+		childY,
+		parentX,
+		parentY,
+		columnSign,
+		rowSign,
+		parentGap,
+		R,
+	} = route;
+	return [
+		`M ${childX} ${childY}`,
+		`H ${parentX - columnSign * R}`,
+		`C ${parentX - columnSign * (1 - KAPPA) * R} ${childY}`,
+		`${parentX} ${childY + rowSign * KAPPA * R}`,
+		`${parentX} ${childY + rowSign * R}`,
+		`V ${parentY - rowSign * parentGap}`,
+	].join(" ");
+}
+
+/** Along the child's own column to the parent's row, then across to the parent. */
+function forkPath(route: Route): string {
+	const { childX, childY, parentX, parentY, columnSign, rowSign, R } = route;
+	return [
+		`M ${childX} ${childY + rowSign * route.childGap}`,
+		`V ${parentY - rowSign * R}`,
+		`C ${childX} ${parentY - rowSign * (1 - KAPPA) * R}`,
+		`${childX + columnSign * KAPPA * R} ${parentY}`,
+		`${childX + columnSign * R} ${parentY}`,
+		`H ${parentX - columnSign * route.parentGap}`,
+	].join(" ");
+}
 
 /**
  * The WIP marker's dashed ring as one arc per dash, from its rightmost point,

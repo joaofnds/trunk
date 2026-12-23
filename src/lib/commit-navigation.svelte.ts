@@ -17,6 +17,7 @@ import type { Comparison } from "./comparison.svelte.js";
 import { atEitherPath, fileKey } from "./file-status.js";
 import { safeInvoke } from "./invoke.js";
 import type { CommitNav } from "./types.js";
+import { isWipRow } from "./wip-row.js";
 
 interface CommitGraphView {
 	scrollToOid(oid: string, isStillRequested?: () => boolean): Promise<void>;
@@ -239,9 +240,7 @@ export class CommitNavigation {
 	}
 
 	#commitOids(): string[] {
-		return this.#rows
-			.filter((row) => row.oid !== "__wip__")
-			.map((row) => row.oid);
+		return this.#rows.filter((row) => !isWipRow(row)).map((row) => row.oid);
 	}
 
 	#firstParentOf(oid: string): string | null {

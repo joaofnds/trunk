@@ -23,10 +23,11 @@ import {
 import type { GraphCommit } from "./command-replies.js";
 import {
 	COLUMN_PADDING_X,
+	DEFAULT_GRAPH_SETTINGS,
 	LANE_WIDTH,
 	PILL_FONT_BOLD,
 } from "./graph-constants.js";
-import { buildRefPillData } from "./ref-pill-data.js";
+import { buildRefPills } from "./ref-pill-data.js";
 import { relativeLabel } from "./relative-time.js";
 import type { TextFont } from "./text-measure.js";
 
@@ -59,9 +60,11 @@ function pillLabels(commits: GraphCommit[], width: number): string[] {
 		isWip: false,
 	}));
 
-	return buildRefPillData(nodes, commits, width, measureByFont).map(
-		(pill) => pill.truncatedLabel,
-	);
+	return buildRefPills(nodes, commits, {
+		width,
+		measure: measureByFont,
+		settings: DEFAULT_GRAPH_SETTINGS,
+	}).map((pill) => pill.truncatedLabel);
 }
 
 describe("authorContentWidth", () => {

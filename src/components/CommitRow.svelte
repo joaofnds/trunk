@@ -18,6 +18,7 @@ import { cutTooltip, tooltip } from "../lib/tooltip.js";
 import type { ReviewTally, WipStats } from "../lib/types.js";
 import HitArea from "../lib/ui/HitArea.svelte";
 import LinkButton from "../lib/ui/LinkButton.svelte";
+import { isWipRow } from "../lib/wip-row.js";
 import Avatar from "./Avatar.svelte";
 import CommentBadge from "./CommentBadge.svelte";
 
@@ -83,7 +84,7 @@ const dateLabel = $derived(
 	relativeLabel(commit.author_timestamp, currentMinute()),
 );
 
-const isWip = $derived(commit.oid === "__wip__");
+const isWip = $derived(isWipRow(commit));
 const isStash = $derived(commit.is_stash);
 const parsed = $derived(parseSummary(commit.summary));
 

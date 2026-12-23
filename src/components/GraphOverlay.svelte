@@ -16,7 +16,7 @@ import { buildOverlayPaths, makePathContext } from "../lib/overlay-paths.js";
 import { getVisibleOverlayElements } from "../lib/overlay-visible.js";
 import { createOwnedTimer } from "../lib/owned-timer.js";
 import type { RefPointer } from "../lib/ref-menu.js";
-import { buildRefPillData } from "../lib/ref-pill-data.js";
+import { buildRefPills, refPill } from "../lib/ref-pill-data.js";
 import { measureTextWidth } from "../lib/text-measure.js";
 import type { OverlayRefPill } from "../lib/types.js";
 import GraphLanes from "./GraphLanes.svelte";
@@ -71,15 +71,12 @@ const settings = $derived({ ...DEFAULT_GRAPH_SETTINGS, rowHeight });
 const geometry = $derived(makePathContext(settings));
 const graph = $derived(buildGraphData(rows, laneCount));
 const paths = $derived(buildOverlayPaths(graph, settings));
-const pills = $derived(
-	buildRefPillData(
-		graph.nodes,
-		rows,
-		columns.refWidth,
-		measureTextWidth,
-		settings,
-	),
-);
+const pillColumn = $derived({
+	width: columns.refWidth,
+	measure: measureTextWidth,
+	settings,
+});
+const pills = $derived(buildRefPills(graph.nodes, rows, pillColumn));
 const visible = $derived(
 	getVisibleOverlayElements(paths, graph.nodes, firstRow, lastRow, pills),
 );
@@ -94,8 +91,7 @@ const band = $derived(
 const bandX = $derived(columns.graphStart + COLUMN_PADDING_X);
 
 /** The hovered row's lane name, as a real ref pill so it renders through the
- *  pill path rather than a second lookalike. Built from a copy of the hovered
- *  commit carrying that ref, which is what a pill is: a ref on a row. */
+ *  pill path rather than a second lookalike. */
 const ghostPill = $derived.by(() => {
 	if (hoveredRow === null) return undefined;
 
@@ -104,16 +100,7 @@ const ghostPill = $derived.by(() => {
 	const laneRef = laneRefForRow(rows, hoveredRow);
 	if (!laneRef || !commit || commit.refs.length > 0 || !node) return undefined;
 
-	// The pills index the rows by the node's own, so they need the whole list
-	// with the hovered row carrying the ref: a list of that row alone finds none.
-	const [pill] = buildRefPillData(
-		[node],
-		rows.with(hoveredRow, { ...commit, refs: [laneRef] }),
-		columns.refWidth,
-		measureTextWidth,
-		settings,
-	);
-	return pill ? { ...pill, rowIndex: hoveredRow, isGhost: true } : undefined;
+	return { ...refPill(node, [laneRef], pillColumn), isGhost: true };
 });
 const shownPills = $derived(
 	ghostPill ? [...visible.pills, ghostPill] : visible.pills,

@@ -1,9 +1,6 @@
 import type { GraphCommit } from "./command-replies.js";
 import type { CommitNav } from "./types.js";
-
-// Sentinel oid of the synthetic working-tree row prepended to the graph list.
-// Mirrors the value CommitGraph uses; excluded from every nav computation.
-const WIP_OID = "__wip__";
+import { isWipRow, WIP_OID } from "./wip-row.js";
 
 /** Derive the selected commit's pager position and topology neighbors from the
  * loaded graph list (newest-first). Returns null when nothing real is selected
@@ -19,7 +16,7 @@ export function computeCommitNav(
 ): CommitNav | null {
 	if (selectedOid === null || selectedOid === WIP_OID) return null;
 
-	const real = items.filter((c) => c.oid !== WIP_OID);
+	const real = items.filter((c) => !isWipRow(c));
 	const index = real.findIndex((c) => c.oid === selectedOid);
 	if (index === -1) return null;
 

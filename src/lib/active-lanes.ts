@@ -4,156 +4,146 @@ import type {
 	OverlayGraphData,
 	OverlayNode,
 } from "./types.js";
+import { isWipRow } from "./wip-row.js";
+
+/** The commits loaded so far, which a parent may sit beyond. */
+interface LoadedPage {
+	readonly nodeByOid: ReadonlyMap<string, OverlayNode>;
+	readonly lastRow: number;
+}
 
 export function buildGraphData(
-	commits: GraphCommit[],
+	commits: readonly GraphCommit[],
 	maxColumns: number,
 ): OverlayGraphData {
-	const nodes: OverlayNode[] = [];
-	const connections: OverlayConnection[] = [];
+	const nodes = commits.map(nodeOf);
+	const page: LoadedPage = {
+		nodeByOid: new Map(nodes.map((node) => [node.oid, node])),
+		lastRow: commits.length - 1,
+	};
 
-	// --- Stage 1: Build nodes ---
-	for (let y = 0; y < commits.length; y++) {
-		const commit = commits[y];
-		nodes.push({
-			oid: commit.oid,
-			x: commit.column,
-			y,
-			colorIndex: commit.color_index,
-			isMerge: commit.oid === "__wip__" ? false : commit.is_merge,
-			isBranchTip: commit.oid === "__wip__" ? false : commit.is_branch_tip,
-			isStash: commit.oid === "__wip__" ? false : commit.is_stash,
-			isWip: commit.oid === "__wip__",
+	const connections = commits.flatMap((commit, row) =>
+		isWipRow(commit)
+			? wipConnections(commits, row)
+			: parentConnections(commit, row, page),
+	);
+
+	return { nodes, connections, maxColumns };
+}
+
+function nodeOf(commit: GraphCommit, row: number): OverlayNode {
+	return {
+		oid: commit.oid,
+		x: commit.column,
+		y: row,
+		colorIndex: commit.color_index,
+		isMerge: commit.is_merge,
+		isBranchTip: commit.is_branch_tip,
+		isStash: commit.is_stash,
+		isWip: isWipRow(commit),
+	};
+}
+
+/**
+ * The dashed line from the WIP row down to the topmost head-chain row, which
+ * exists even while HEAD is detached mid-rebase, unlike `is_head`. No line
+ * where that row is not loaded.
+ *
+ * The line breaks at every row in its column, so the dashes never cross a
+ * commit's dot. A stash still inline and the unpulled commits of a branch
+ * behind its upstream both sit there for a moment: when a clean worktree turns
+ * dirty, the counts that add the WIP row land before the refreshed graph that
+ * moves those rows aside.
+ */
+function wipConnections(
+	commits: readonly GraphCommit[],
+	wipRow: number,
+): OverlayConnection[] {
+	const headRow = commits.findIndex(
+		(commit, row) => row > wipRow && commit.in_head_chain,
+	);
+	if (headRow === -1) return [];
+
+	const { column, color_index } = commits[wipRow];
+	const stops: number[] = [];
+	for (let row = wipRow + 1; row < headRow; row++) {
+		if (commits[row].column === column) stops.push(row);
+	}
+	stops.push(headRow);
+
+	return stops.map((stop, i) => ({
+		childX: column,
+		childY: i === 0 ? wipRow : stops[i - 1],
+		parentX: column,
+		parentY: stop,
+		colorIndex: color_index,
+		dashed: true,
+	}));
+}
+
+function parentConnections(
+	commit: GraphCommit,
+	row: number,
+	{ nodeByOid, lastRow }: LoadedPage,
+): OverlayConnection[] {
+	const connections: OverlayConnection[] = [];
+	for (const parentOid of commit.parent_oids) {
+		const parent = nodeByOid.get(parentOid);
+		const end = parent
+			? {
+					parentX: parent.x,
+					parentY: parent.y,
+					colorIndex: connectionColor(commit, parent),
+				}
+			: offPageEnd(commit, lastRow);
+		if (!end) continue;
+
+		connections.push({
+			childX: commit.column,
+			childY: row,
+			dashed: commit.is_stash,
+			...end,
 		});
 	}
 
-	// --- Build OID→Node map ---
-	const nodeByOid = new Map<string, OverlayNode>();
-	for (const node of nodes) {
-		nodeByOid.set(node.oid, node);
+	return connections;
+}
+
+/**
+ * Where the lane of a commit ends when its parent sits beyond the loaded page.
+ * Placement holds the commit's column down to that parent, which its straight
+ * edge says, so the lane runs to the last loaded row. Without it the commit
+ * would be a dot with nothing leaving it, as if history started there.
+ */
+function offPageEnd(
+	commit: GraphCommit,
+	lastRow: number,
+): Pick<OverlayConnection, "parentX" | "parentY" | "colorIndex"> | undefined {
+	const lane = straightEdge(commit);
+	return (
+		lane && {
+			parentX: commit.column,
+			parentY: lastRow,
+			colorIndex: lane.color_index,
+		}
+	);
+}
+
+/** A line down its own lane takes the lane's color, one a merge brings in takes
+ *  the merged branch's, and one that forks off takes the new branch's. */
+function connectionColor(commit: GraphCommit, parent: OverlayNode): number {
+	if (parent.x === commit.column) {
+		return straightEdge(commit)?.color_index ?? commit.color_index;
 	}
 
-	// --- Stage 2: Build connections ---
-	for (let y = 0; y < commits.length; y++) {
-		const commit = commits[y];
+	return commit.is_merge ? parent.colorIndex : commit.color_index;
+}
 
-		// --- WIP sentinel ---
-		if (commit.oid === "__wip__") {
-			// Anchor on the topmost head-chain row — exists even when HEAD is
-			// detached (mid-rebase), unlike is_head. No anchor → no line.
-			let headRow = -1;
-			for (let r = y + 1; r < commits.length; r++) {
-				if (commits[r].in_head_chain) {
-					headRow = r;
-					break;
-				}
-			}
-
-			// Dashed connections from WIP to HEAD, split around every row already
-			// occupying the WIP column, so the dashes never cross a commit dot.
-			// Two shapes land here, both only in an unsettled frame: a stash still
-			// inline, and the unpulled commits of a branch behind its upstream. On a
-			// clean->dirty edit get_dirty_counts resolves ~40ms before
-			// refresh_commit_graph (RepoView dispatches loadDirtyCounts synchronously
-			// while the graph fetch waits a microtask for CommitGraph's $effect), so the
-			// WIP row is drawn over the previous clean layout, where both still hold this
-			// column. Structural ordering, not a race — the window grows with history
-			// size.
-			if (headRow > y) {
-				const wipCol = commit.column;
-				const breakRows: number[] = [];
-				for (let r = y + 1; r < headRow; r++) {
-					if (commits[r].column === wipCol) {
-						breakRows.push(r);
-					}
-				}
-
-				if (breakRows.length === 0) {
-					connections.push({
-						childX: wipCol,
-						childY: y,
-						parentX: wipCol,
-						parentY: headRow,
-						colorIndex: commit.color_index,
-						dashed: true,
-					});
-				} else {
-					const breakpoints = [y, ...breakRows, headRow];
-					for (let i = 0; i < breakpoints.length - 1; i++) {
-						connections.push({
-							childX: wipCol,
-							childY: breakpoints[i],
-							parentX: wipCol,
-							parentY: breakpoints[i + 1],
-							colorIndex: commit.color_index,
-							dashed: true,
-						});
-					}
-				}
-			}
-
-			continue; // Skip normal connection processing
-		}
-
-		// --- Per-parent connections ---
-		for (const parentOid of commit.parent_oids) {
-			const parentNode = nodeByOid.get(parentOid);
-
-			// The parent is real but sits beyond the loaded page. Placement already
-			// decided this commit holds its column all the way down to that parent —
-			// the straight-through edge below says so — so the lane continues to the
-			// last loaded row. Dropping it instead renders the commit as a dot with
-			// nothing leaving it, which reads as history that starts nowhere
-			// (TRUNK-87: a branch far behind its upstream, whose parent is hundreds
-			// of rows down). Once the parent's page loads it becomes a node and the
-			// branch below takes over, so no seam is left at the join.
-			if (!parentNode) {
-				const straightEdge = commit.edges.find(
-					(e) =>
-						e.from_column === commit.column && e.to_column === commit.column,
-				);
-				if (!straightEdge) continue;
-
-				connections.push({
-					childX: commit.column,
-					childY: y,
-					parentX: commit.column,
-					parentY: commits.length - 1,
-					colorIndex: straightEdge.color_index,
-					dashed: commit.is_stash,
-				});
-				continue;
-			}
-
-			// Color selection:
-			// Same-column: use the straight edge in the child's own column (lane color).
-			// Cross-column merge: parent's color (the branch being merged in).
-			// Cross-column fork: child's color (the new branch).
-			const sameColumn = commit.column === parentNode.x;
-			let colorIndex: number;
-			if (sameColumn) {
-				const straightEdge = commit.edges.find(
-					(e) =>
-						e.from_column === commit.column && e.to_column === commit.column,
-				);
-				colorIndex = straightEdge?.color_index ?? commit.color_index;
-			} else if (commit.is_merge) {
-				colorIndex = parentNode.colorIndex;
-			} else {
-				colorIndex = commit.color_index;
-			}
-			const dashed = commit.is_stash;
-
-			connections.push({
-				childX: commit.column,
-				childY: y,
-				parentX: parentNode.x,
-				parentY: parentNode.y,
-				colorIndex,
-				dashed,
-			});
-		}
-	}
-
-	return { nodes, connections, maxColumns };
+function straightEdge(
+	commit: GraphCommit,
+): GraphCommit["edges"][number] | undefined {
+	return commit.edges.find(
+		({ from_column, to_column }) =>
+			from_column === commit.column && to_column === commit.column,
+	);
 }

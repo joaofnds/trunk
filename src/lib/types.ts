@@ -86,7 +86,6 @@ export interface OverlayRefPill {
 	colorIndex: number; // for laneColor() fill
 	isHead: boolean; // full brightness, bold text
 	isRemoteOnly: boolean; // 65-70% opacity dimming
-	isNonHead: boolean; // brightness(0.75)
 	overflowCount: number; // 0 = no badge, >0 = "+N" badge
 	/** The hovered row's lane name: a real pill, drawn dimmed. */
 	isGhost?: boolean;
@@ -95,7 +94,7 @@ export interface OverlayRefPill {
 	dotCy: number; // target commit dot Y coordinate
 	commitColorIndex: number; // commit's lane color for connector line
 	rowIndex: number; // for virtualization filtering
-	isHollow: boolean; // true for merge/stash/WIP dots, drawn as an outline
+	isHollow: boolean; // a merge's dot, drawn as an outline
 }
 
 // What an interactive rebase replays its commits onto: the branch that points

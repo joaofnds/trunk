@@ -184,7 +184,6 @@ describe("getVisibleOverlayElements", () => {
 				colorIndex: 0,
 				isHead: true,
 				isRemoteOnly: false,
-				isNonHead: false,
 				overflowCount: 0,
 				allRefs: [] as RefLabel[],
 				dotCx: 8,

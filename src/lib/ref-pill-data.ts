@@ -1,4 +1,4 @@
-import type { GraphCommit, RefLabel } from "./command-replies.js";
+import type { GraphCommit, RefLabel, RefType } from "./command-replies.js";
 import {
 	BADGE_FONT_SIZE,
 	COLUMN_PADDING_X,
@@ -23,34 +23,27 @@ import type {
 	OverlayRefPill,
 } from "./types.js";
 
-/** Type priority for sorting: lower = higher priority */
-const TYPE_ORDER: Record<string, number> = {
+/** Which type of ref a row names first: lower comes first. */
+const TYPE_ORDER: Record<RefType, number> = {
 	LocalBranch: 0,
 	Tag: 1,
 	Stash: 2,
 	RemoteBranch: 3,
 };
 
-/**
- * Sort refs by priority: HEAD first, then by type order
- * (LocalBranch > Tag > Stash > RemoteBranch).
- */
-export function sortRefs(refs: RefLabel[]): RefLabel[] {
-	return refs.toSorted((a, b) => {
-		// HEAD always first
-		if (a.is_head && !b.is_head) return -1;
-		if (!a.is_head && b.is_head) return 1;
-		// Then by type order
-		return (TYPE_ORDER[a.ref_type] ?? 99) - (TYPE_ORDER[b.ref_type] ?? 99);
-	});
+/** HEAD's branch first, then local branches, tags, stashes and remote ones. */
+export function sortRefs(refs: readonly RefLabel[]): RefLabel[] {
+	return refs.toSorted(
+		(a, b) =>
+			Number(b.is_head) - Number(a.is_head) ||
+			TYPE_ORDER[a.ref_type] - TYPE_ORDER[b.ref_type],
+	);
 }
 
-/**
- * Checks if a ref is "remote only" — it's a RemoteBranch with no sibling
- * LocalBranch or Tag on the same commit.
- */
-export function isRemoteOnlyRef(ref: RefLabel, allRefs: RefLabel[]): boolean {
+/** Whether a ref is a remote branch on a commit with no local branch or tag. */
+function isRemoteOnlyRef(ref: RefLabel, allRefs: readonly RefLabel[]): boolean {
 	if (ref.ref_type !== "RemoteBranch") return false;
+
 	return !allRefs.some(
 		(r) => r !== ref && (r.ref_type === "LocalBranch" || r.ref_type === "Tag"),
 	);
@@ -71,7 +64,7 @@ export function overflowBadgeWidth(count: number): number {
  * The pill a row draws: its highest-priority ref, in the font that ref renders
  * in, with the rest folded into its badge.
  */
-export function rowPill(refs: RefLabel[]): {
+export function rowPill(refs: readonly RefLabel[]): {
 	sorted: RefLabel[];
 	primary: RefLabel;
 	font: TextFont;
@@ -110,82 +103,71 @@ export function refRowChrome(
 	);
 }
 
-/**
- * Build ref pill data from overlay nodes and graph commits.
- *
- * Pure function that transforms overlay graph data into positioned, sized,
- * styled ref pill data ready for SVG rendering.
- *
- * @param nodes - OverlayNode[] from buildGraphData
- * @param commits - GraphCommit[] from API (same indexing as displayItems)
- * @param refColumnWidth - Available width for the ref pill column
- * @param measureFn - Text measurement function (injectable for testing)
- * @param settings - Display settings controlling row/lane dimensions. Defaults to
- *   DEFAULT_GRAPH_SETTINGS. Pass reactive settings from a future user preferences
- *   store to make pill positions update without code changes.
- */
-export function buildRefPillData(
-	nodes: OverlayNode[],
-	commits: GraphCommit[],
-	refColumnWidth: number,
-	measureFn: MeasureText,
-	settings: GraphDisplaySettings = DEFAULT_GRAPH_SETTINGS,
+/** The column the ref pills sit in. */
+export interface PillColumn {
+	readonly width: number;
+	readonly measure: MeasureText;
+	readonly settings: GraphDisplaySettings;
+}
+
+/** The pill of every loaded commit that carries refs. Each node's row is its
+ *  commit's place in `commits`. */
+export function buildRefPills(
+	nodes: readonly OverlayNode[],
+	commits: readonly GraphCommit[],
+	column: PillColumn,
 ): OverlayRefPill[] {
+	return nodes.flatMap((node) => {
+		const refs = commits[node.y].refs;
+		if (node.isWip || node.isStash || refs.length === 0) return [];
+
+		return [refPill(node, refs, column)];
+	});
+}
+
+/** The pill that names `refs` on a node's row, joined to its dot. */
+export function refPill(
+	node: OverlayNode,
+	refs: readonly RefLabel[],
+	{ width, measure, settings }: PillColumn,
+): OverlayRefPill {
 	const { cx, cy } = makePathContext(settings);
-	const pills: OverlayRefPill[] = [];
+	const { sorted, primary, font } = rowPill(refs);
+	const overflowCount = sorted.length - 1;
+	const { text: truncatedLabel, width: textWidth } = truncateMiddle(
+		primary.short_name,
+		width - refRowChrome(overflowCount, settings),
+		font,
+		measure,
+	);
 
-	for (const node of nodes) {
-		// Skip WIP and stash nodes
-		if (node.isWip || node.isStash) continue;
+	return {
+		x: COLUMN_PADDING_X,
+		y: cy(node.y),
+		width: pillWidth(truncatedLabel, textWidth),
+		textWidth,
+		height: PILL_HEIGHT,
+		name: primary.name,
+		label: primary.short_name,
+		truncatedLabel,
+		refType: primary.ref_type,
+		colorIndex: primary.color_index,
+		isHead: primary.is_head,
+		isRemoteOnly: isRemoteOnlyRef(primary, sorted),
+		overflowCount,
+		allRefs: sorted,
+		dotCx: cx(node.x),
+		dotCy: cy(node.y),
+		commitColorIndex: node.colorIndex,
+		rowIndex: node.y,
+		isHollow: node.isMerge,
+	};
+}
 
-		// Look up commit at this row
-		const commit = commits[node.y];
-		if (!commit || commit.refs.length === 0) continue;
+/** A label's box is rounded up so sub-pixel text leaves no gap, and one with no
+ *  room for even an ellipsis leaves the capsule to its icon. */
+function pillWidth(label: string, textWidth: number): number {
+	const labelWidth = label === "" ? 0 : ICON_GAP + Math.ceil(textWidth);
 
-		const { sorted, primary, font } = rowPill(commit.refs);
-		const overflowCount = sorted.length - 1;
-
-		const maxTextWidth = refColumnWidth - refRowChrome(overflowCount, settings);
-
-		// Measure and truncate text
-		const { text: truncatedLabel, width: textWidth } = truncateMiddle(
-			primary.short_name,
-			maxTextWidth,
-			font,
-			measureFn,
-		);
-
-		// Every ref type draws an icon (Laptop for local, Globe for remote, Tag for
-		// tag, Archive for stash). The label's box is rounded up so sub-pixel text
-		// leaves no gap, and a label with no room for even an ellipsis leaves the
-		// capsule to its icon.
-		const labelWidth =
-			truncatedLabel === "" ? 0 : ICON_GAP + Math.ceil(textWidth);
-		const pillWidth = PILL_PADDING_X * 2 + ICON_WIDTH + labelWidth;
-
-		pills.push({
-			x: COLUMN_PADDING_X,
-			y: cy(node.y),
-			width: pillWidth,
-			textWidth,
-			height: PILL_HEIGHT,
-			name: primary.name,
-			label: primary.short_name,
-			truncatedLabel,
-			refType: primary.ref_type,
-			colorIndex: primary.color_index,
-			isHead: primary.is_head,
-			isRemoteOnly: isRemoteOnlyRef(primary, sorted),
-			isNonHead: !primary.is_head,
-			overflowCount,
-			allRefs: sorted,
-			dotCx: cx(node.x),
-			dotCy: cy(node.y),
-			commitColorIndex: node.colorIndex,
-			rowIndex: node.y,
-			isHollow: node.isMerge || node.isStash || node.isWip,
-		});
-	}
-
-	return pills;
+	return PILL_PADDING_X * 2 + ICON_WIDTH + labelWidth;
 }

@@ -10,6 +10,7 @@ import { refRowChrome, rowPill } from "./ref-pill-data.js";
 import { WIDEST_LABELS } from "./relative-time.js";
 import type { MeasureText, TextFont } from "./text-measure.js";
 import type { GraphDisplaySettings } from "./types.js";
+import { isWipRow } from "./wip-row.js";
 
 export interface ColumnWidths {
 	ref: number;
@@ -169,7 +170,7 @@ export function authorContentWidth(
 ): number {
 	let widest = 0;
 	for (const commit of commits) {
-		if (commit.oid === "__wip__" || commit.is_stash) continue;
+		if (isWipRow(commit) || commit.is_stash) continue;
 		const width =
 			Math.ceil(measure(commit.author_name, AUTHOR_CONTENT_FONT)) +
 			CELL_PAD +
@@ -206,7 +207,7 @@ export function graphTargetWidth(
 /**
  * Width the ref column needs to show this page's widest pill in full, or 0 when
  * the page carries no refs: the widest label plus the row chrome
- * `buildRefPillData` subtracts from the column, so a column at this width
+ * `refPill` subtracts from the column, so a column at this width
  * truncates nothing. Callers keep the running maximum across pages, as the author column does.
  */
 export function refContentWidth(
@@ -216,7 +217,7 @@ export function refContentWidth(
 ): number {
 	let widest = 0;
 	for (const commit of commits) {
-		if (commit.oid === "__wip__" || commit.is_stash) continue;
+		if (isWipRow(commit) || commit.is_stash) continue;
 		if (commit.refs.length === 0) continue;
 
 		const { primary, font } = rowPill(commit.refs);

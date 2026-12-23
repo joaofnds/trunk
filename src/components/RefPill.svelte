@@ -64,7 +64,7 @@ const isBranch = $derived(checksOut(pill.refType));
 		stroke={laneColor(pill.commitColorIndex)}
 		stroke-width={pill.isHead ? PILL_STROKE * 2 : PILL_STROKE}
 		opacity={pill.isGhost ? 0.45 : pill.isRemoteOnly ? 0.67 : 1}
-		class:non-head={pill.isNonHead && !pill.isRemoteOnly}
+		class:non-head={!pill.isHead && !pill.isRemoteOnly}
 	/>
 {/snippet}
 

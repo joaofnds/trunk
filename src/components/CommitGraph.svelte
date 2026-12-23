@@ -31,7 +31,7 @@ import { createHorizontalScrollSync } from "../lib/scroll-sync.js";
 import { measureTextWidth } from "../lib/text-measure.js";
 import type { ReviewTally, WipStats } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
-import { withWipRow } from "../lib/wip-row.js";
+import { isWipRow, WIP_OID, withWipRow } from "../lib/wip-row.js";
 import CommitRow from "./CommitRow.svelte";
 import GraphHeader from "./GraphHeader.svelte";
 import GraphOverlay from "./GraphOverlay.svelte";
@@ -154,8 +154,8 @@ const uncommittedChangesShown = $derived(
 );
 
 // Per-row comment badge count, from counts already built under the thread
-// filter, so hidden threads count nothing. The WIP row's oid is the literal
-// "__wip__" key the store folds snapshot counts into.
+// filter, so hidden threads count nothing. Threads on uncommitted changes count
+// under the WIP row's oid.
 function commentTallyFor(oid: string): ReviewTally | null {
 	return commentTallies.get(oid) ?? null;
 }
@@ -518,7 +518,7 @@ function handleSearchClose() {
 
 function handleRowSelect(oid: string, mods?: SelectModifiers) {
 	scroller.claim();
-	if (oid === "__wip__") onWipClick?.();
+	if (oid === WIP_OID) onWipClick?.();
 	else oncommitselect?.(oid, mods);
 }
 
@@ -534,7 +534,7 @@ function handleKeydown(e: KeyboardEvent) {
 
 	// With no commit selected the staging panel shows the uncommitted changes, so
 	// their row, which leads the list, is where the keys start from.
-	const wipLeads = items[0]?.oid === "__wip__";
+	const wipLeads = isWipRow(items[0]);
 	const currentIdx =
 		!navigationCommitOid && wipLeads
 			? 0
@@ -550,7 +550,7 @@ function handleKeydown(e: KeyboardEvent) {
 
 	const commit = items[nextIdx];
 	const isLatest = scroller.claim();
-	if (commit.oid === "__wip__") {
+	if (isWipRow(commit)) {
 		onWipClick?.();
 	} else {
 		(oncommitnavigate ?? oncommitselect)?.(commit.oid);
@@ -664,7 +664,7 @@ $effect(() => {
 						onleave={() => (hoveredRow = null)}
 						onfocus={keepFocusOnList}
 						columnVisibility={columns.visible}
-						selected={commit.oid === "__wip__"
+						selected={isWipRow(commit)
 							? uncommittedChangesShown
 							: commit.oid === navigationCommitOid ||
 								compareOids.has(commit.oid)}
@@ -674,15 +674,12 @@ $effect(() => {
 						inSession={reviewOids.has(commit.oid)}
 						isPendingBase={pendingBase === commit.oid}
 						commentTally={commentTallyFor(commit.oid)}
-						wipStats={commit.oid === "__wip__" ? wipStats : undefined}
-						onfocusdraftsummary={commit.oid === "__wip__"
+						wipStats={isWipRow(commit) ? wipStats : undefined}
+						onfocusdraftsummary={isWipRow(commit)
 							? onFocusDraftSummary
 							: undefined}
-						draftSummaryFocused={commit.oid === "__wip__" &&
-							draftSummaryFocused}
-						diffStat={commit.oid === "__wip__"
-							? stats.worktree
-							: stats.of(commit.oid)}
+						draftSummaryFocused={isWipRow(commit) && draftSummaryFocused}
+						diffStat={isWipRow(commit) ? stats.worktree : stats.of(commit.oid)}
 						messageScrollX={pans.messageOffset}
 					/>
 				{/snippet}

@@ -1,5 +1,13 @@
 import type { EdgeType, GraphCommit } from "./command-replies.js";
 
+/** The oid of the row that stands for the uncommitted changes, which no commit
+ *  has. */
+export const WIP_OID = "__wip__";
+
+export function isWipRow(row: { readonly oid: string }): boolean {
+	return row.oid === WIP_OID;
+}
+
 /** A repository's uncommitted paths, by the part of the status they sit in. */
 export interface UncommittedCounts {
 	staged: number;
@@ -14,7 +22,7 @@ export function uncommittedCount(counts: UncommittedCounts): number {
 
 function makeWipItem(msg: string, col: number, colorIdx: number): GraphCommit {
 	return {
-		oid: "__wip__",
+		oid: WIP_OID,
 		short_oid: "",
 		summary: msg,
 		body: null,
