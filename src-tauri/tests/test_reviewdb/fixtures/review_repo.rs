@@ -1,0 +1,181 @@
+use std::path::PathBuf;
+
+use trunk_git::error::TrunkError;
+use trunk_review::content_pin::Selection;
+use trunk_review::delivery::Delivery;
+use trunk_review::reviewdb::ids::ThreadId;
+use trunk_review::reviewdb::threads::Thread;
+use trunk_review::snapshot::{SnapshotKind, pinned_snapshot_oids};
+use trunk_review::submission::{CurrentFileComment, submit, submit_on_current_file};
+use trunk_review::{reviewdb, snapshot_pins};
+
+use crate::common::context::TestContext;
+use crate::fixtures::anchored_threads::a_diff_thread_on;
+use crate::fixtures::earlier_schema::upgraded_from_v8;
+use crate::fixtures::stored::{only_review, only_thread};
+
+pub const NO_PINS: [&str; 0] = [];
+
+/// A repository with one committed file, `a.txt`, beside the store holding its reviews.
+pub struct ReviewRepo {
+    pub ctx: TestContext,
+    pub store: reviewdb::Store,
+    pub canonical: PathBuf,
+}
+
+impl ReviewRepo {
+    pub fn new() -> Self {
+        Self::holding("one")
+    }
+
+    /// A repository whose committed `a.txt` reads `content`.
+    pub fn holding(content: &str) -> Self {
+        Self::over(
+            TestContext::builder()
+                .with_file("a.txt", content)
+                .with_commit("c1")
+                .build(),
+        )
+    }
+
+    pub fn over(ctx: TestContext) -> Self {
+        let store = reviewdb::open(ctx.data_dir()).unwrap();
+        let canonical = ctx.repo_path().canonicalize().unwrap();
+
+        Self {
+            ctx,
+            store,
+            canonical,
+        }
+    }
+
+    pub fn edit(&self, content: &str) {
+        std::fs::write(self.ctx.repo_path().join("a.txt"), content).unwrap();
+    }
+
+    pub fn stage(&self) {
+        let repo = self.ctx.repo();
+        let mut index = repo.index().unwrap();
+        index.add_path(std::path::Path::new("a.txt")).unwrap();
+        index.write().unwrap();
+    }
+
+    /// Edit the file to `content` and snapshot the working tree, superseding the snapshot
+    /// before it.
+    pub fn snapshot(&self, content: &str, now: i64) -> String {
+        self.edit(content);
+        self.snapshot_kind(SnapshotKind::Workdir, now)
+    }
+
+    pub fn snapshot_kind(&self, kind: SnapshotKind, now: i64) -> String {
+        snapshot_pins::ensure(&self.store, &self.canonical, kind, now).unwrap()
+    }
+
+    pub fn comment_on(&self, oid: &str, now: i64) -> ThreadId {
+        submit(&self.store, &self.canonical, a_diff_thread_on(oid), now).unwrap()
+    }
+
+    /// Comment on lines `start` to `end` of the file as it reads now.
+    pub fn comment_on_current_lines(&self, start: u32, end: u32) {
+        let comment = CurrentFileComment {
+            file_path: "a.txt".to_owned(),
+            selection: Selection::Lines { start, end },
+            text: "look at this".to_owned(),
+            delivery: Delivery::Send,
+        };
+
+        submit_on_current_file(&self.store, &self.canonical, comment, 1_000).unwrap();
+    }
+
+    pub fn only_thread(&self) -> Thread {
+        only_thread(&self.store, &self.canonical)
+    }
+
+    /// Bring every thread's stale marker up to date, and return how many threads changed.
+    pub fn recompute_stale(&self) -> usize {
+        reviewdb::stale::recompute(&self.store, &self.canonical).unwrap()
+    }
+
+    /// Wind the store back to what a v8 build left and open it as this build does.
+    pub fn upgraded_from_v8(self) -> Self {
+        let store = upgraded_from_v8(&self.ctx, self.store);
+
+        Self { store, ..self }
+    }
+
+    pub fn delete_thread(&self, id: &ThreadId) {
+        self.store
+            .write(|tx| reviewdb::threads::delete(tx, &self.canonical, id))
+            .unwrap();
+    }
+
+    pub fn delete_review(&self) {
+        let id = only_review(&self.store, &self.canonical).id;
+        self.store
+            .write(|tx| reviewdb::reviews::delete(tx, &self.canonical, &id))
+            .unwrap();
+    }
+
+    /// A snapshot that carried a thread and carries none now, so a sweep may reclaim it
+    /// without waiting out the grace window.
+    pub fn snapshot_with_a_deleted_thread(&self, content: &str, now: i64) -> String {
+        let oid = self.snapshot(content, now);
+        let thread = self.comment_on(&oid, now);
+        self.delete_thread(&thread);
+        oid
+    }
+
+    pub fn sweep(&self, now: i64) -> usize {
+        self.try_sweep(now).unwrap()
+    }
+
+    pub fn try_sweep(&self, now: i64) -> Result<usize, TrunkError> {
+        snapshot_pins::sweep(&self.store, &self.canonical, now)
+    }
+
+    /// The snapshots holding a keepalive ref, as git lists them.
+    pub fn pins(&self) -> Vec<String> {
+        pinned_snapshot_oids(&self.ctx.repo())
+            .unwrap()
+            .iter()
+            .map(git2::Oid::to_string)
+            .collect()
+    }
+
+    pub fn is_pinned(&self, oid: &str) -> bool {
+        self.pins().iter().any(|pinned| pinned == oid)
+    }
+
+    /// Delete the keepalive ref and leave its record, as another tool would.
+    pub fn delete_ref(&self, oid: &str) {
+        let oid = git2::Oid::from_str(oid).unwrap();
+        trunk_review::snapshot::prune_snapshot_ref(&self.ctx.repo(), oid).unwrap();
+    }
+
+    /// Delete the record and leave its ref, as a build older than the record would.
+    pub fn forget(&self, oid: &str) {
+        self.store
+            .write(|tx| reviewdb::pins::forget(tx, &self.canonical, &[oid.to_owned()]))
+            .unwrap();
+    }
+
+    pub fn is_recorded(&self, oid: &str) -> bool {
+        self.store
+            .read(|conn| reviewdb::pins::recorded(conn, &self.canonical, oid))
+            .unwrap()
+    }
+
+    pub fn collect_garbage(&self) {
+        let gc = std::process::Command::new("git")
+            .args(["gc", "--prune=now", "--aggressive"])
+            .current_dir(self.ctx.repo_path())
+            .output()
+            .unwrap();
+        assert!(gc.status.success(), "git gc failed: {gc:?}");
+    }
+
+    pub fn has_commit(&self, oid: &str) -> bool {
+        let oid = git2::Oid::from_str(oid).unwrap();
+        self.ctx.repo().find_commit(oid).is_ok()
+    }
+}
