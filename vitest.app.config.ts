@@ -20,6 +20,7 @@ export default defineConfig({
 	},
 	test: {
 		include: ["tests/app/**/*.test.ts"],
+		globalSetup: ["tests/app/global-setup.ts"],
 		environment: "jsdom",
 		// Inject every component's stylesheet, and the app sheet that carries the
 		// utilities, so getComputedStyle can answer which elements scroll. jsdom lays

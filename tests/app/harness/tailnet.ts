@@ -63,6 +63,8 @@ const USER_IDS: Record<ReachedAs, number> = {
 /** The machines on the tailnet besides this one, each signed in as the owner. */
 const OTHER_MACHINES = ["delta", "gamma", "unreachable"];
 const TAILSCALE_STAND_IN = "tests/support/tailscale-stand-in";
+/** Ends each Trunk it runs once this process no longer holds its input open. */
+const ATTENDED = "tests/support/while-input-stays-open";
 const LOGIN_HEADER = "tailscale-user-login";
 const SOURCE_HEADER = "x-forwarded-for";
 /** The tailnet address of this machine, which Serve on another machine names as
@@ -231,14 +233,14 @@ export class Tailnet {
 					else listener.once("exit", () => resolve());
 				}),
 		);
-		for (const listener of this.started) listener.kill("SIGTERM");
+		for (const listener of this.started) requireStream(listener.stdin).end();
 
 		await Promise.all(exited);
 	}
 
-	/** Ends each Trunk on another machine at once, for a runner that is exiting. */
+	/** Tells each Trunk on another machine to end, for a runner that is exiting. */
 	kill(): void {
-		for (const listener of this.started) listener.kill("SIGKILL");
+		for (const listener of this.started) listener.stdin?.destroy();
 	}
 
 	private port(): number {
@@ -369,14 +371,14 @@ export class Tailnet {
 		const store = String(this.otherMachine.TRUNK_DATA_DIR);
 		mkdirSync(store, { recursive: true });
 		writeFileSync(join(store, "sharing-secret"), SECRET, { mode: 0o600 });
-		const listener = spawn(cliBinary(), ["serve", "--port", "0"], {
+		const listener = spawn(ATTENDED, [cliBinary(), "serve", "--port", "0"], {
 			env: {
 				...this.otherMachine,
 				TRUNK_TAILSCALE: join(process.cwd(), TAILSCALE_STAND_IN),
 				TAILSCALE_STAND_IN_STATUS: this.status(machine, "the owner"),
 				TRUNK_ACCOUNTS: this.accounts(),
 			},
-			stdio: ["ignore", "pipe", "pipe"],
+			stdio: ["pipe", "pipe", "pipe"],
 		});
 		this.started.push(listener);
 		listener.stderr?.on("data", (chunk: Buffer) => {
@@ -557,6 +559,6 @@ function certified(directory: string): tls.SecureContext {
 }
 
 function requireStream<T>(stream: T | null): T {
-	if (!stream) throw new Error("the Trunk was spawned without piped output");
+	if (!stream) throw new Error("the Trunk was spawned without piped stdio");
 	return stream;
 }

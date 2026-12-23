@@ -21,6 +21,9 @@ import { removeStaleStallReports, stallReportPath } from "./stall-reports.js";
 import { type ReachedAs, Tailnet } from "./tailnet.js";
 import { waitFor } from "./wait.js";
 
+/** Names what the path of each home in a run of the suite starts with. */
+export const HOME_PREFIX = "TRUNK_APP_HOME_PREFIX";
+
 /** One `TestContextBuilder` verb, as the host protocol carries it. */
 export type SpecStep =
 	| { step: "file"; path: string; content: string }
@@ -165,7 +168,9 @@ export class HostClient {
 	}
 
 	static async spawn(options: HostOptions = {}): Promise<HostClient> {
-		const home = mkdtempSync(join(tmpdir(), "trunk-app-host-"));
+		const home = mkdtempSync(
+			process.env[HOME_PREFIX] ?? join(tmpdir(), "trunk-app-host-"),
+		);
 		const tailnet = options.otherMachines
 			? await Tailnet.start(
 					join(home, "tailnet"),

@@ -1,0 +1,20 @@
+#!/bin/sh
+# Runs a command until this script's standard input closes, then asks it to end and
+# waits. A test process holds the input open, so one that is killed, and so runs no
+# teardown, still ends what it started.
+set -u
+
+exec 3<&0
+"$@" </dev/null 3<&- &
+command=$!
+{
+	while read -r _; do :; done
+	kill -TERM "$command"
+} <&3 >/dev/null 2>&1 &
+watcher=$!
+exec 3<&-
+
+wait "$command"
+status=$?
+kill "$watcher" 2>/dev/null
+exit "$status"
