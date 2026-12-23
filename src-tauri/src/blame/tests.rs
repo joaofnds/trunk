@@ -21,8 +21,7 @@ const PLAIN: Detection = Detection {
 /// holds no borrowed repository across the wait.
 async fn blame_at_head(dir: &Path, path: &str, lines: RangeInclusive<u32>) -> Blame {
     let query = BlameQuery {
-        commit: head_commit(&Repository::open(dir).unwrap()),
-        path: path.as_bytes(),
+        start: HistoryStart::new(head_commit(&Repository::open(dir).unwrap()), path),
         lines: vec![lines],
         ignore_lists: IgnoreLists::Applied,
         detection: PLAIN,
@@ -66,8 +65,7 @@ fn configure_list(repo: &Repository, name: &str) {
 /// with the repository's ignore lists or without them.
 async fn blame_line_two(dir: &Path, ignore_lists: IgnoreLists) -> Result<Blame, TrunkError> {
     let query = BlameQuery {
-        commit: head_commit(&Repository::open(dir).unwrap()),
-        path: b"retry.ts",
+        start: HistoryStart::new(head_commit(&Repository::open(dir).unwrap()), "retry.ts"),
         lines: std::iter::once(2..=2).collect(),
         ignore_lists,
         detection: PLAIN,
@@ -99,8 +97,7 @@ async fn blame_detecting(
     detection: Detection,
 ) -> Blame {
     let query = BlameQuery {
-        commit: head_commit(&Repository::open(dir).unwrap()),
-        path: path.as_bytes(),
+        start: HistoryStart::new(head_commit(&Repository::open(dir).unwrap()), path),
         lines: vec![lines],
         ignore_lists: IgnoreLists::Applied,
         detection,
@@ -498,8 +495,7 @@ async fn a_path_the_commit_lacks_is_refused_in_gits_words() {
         "Retry",
     );
     let query = BlameQuery {
-        commit: head_commit(&repo),
-        path: b"gone.ts",
+        start: HistoryStart::new(head_commit(&repo), "gone.ts"),
         lines: std::iter::once(1..=1).collect(),
         ignore_lists: IgnoreLists::Applied,
         detection: PLAIN,
@@ -538,8 +534,7 @@ async fn blames_the_text_as_stored_where_a_replace_ref_stands_in_for_it() {
     .unwrap();
 
     let query = BlameQuery {
-        commit: head_commit(&repo),
-        path: b"retry.ts",
+        start: HistoryStart::new(head_commit(&repo), "retry.ts"),
         lines: std::iter::once(3..=3).collect(),
         ignore_lists: IgnoreLists::Applied,
         detection: PLAIN,
@@ -571,8 +566,10 @@ async fn a_partial_clone_blames_without_fetching_what_it_lacks() {
     // The checkout fetched HEAD's file, so only the older text is missing.
     let blob = crate::boundary::testing::missing_blob(clone.path(), "HEAD~1", "retry.ts");
     let query = BlameQuery {
-        commit: head_commit(&Repository::open(clone.path()).unwrap()),
-        path: b"retry.ts",
+        start: HistoryStart::new(
+            head_commit(&Repository::open(clone.path()).unwrap()),
+            "retry.ts",
+        ),
         lines: std::iter::once(1..=1).collect(),
         ignore_lists: IgnoreLists::Applied,
         detection: PLAIN,
@@ -611,8 +608,7 @@ async fn a_partial_clone_names_an_older_file_it_has_not_downloaded() {
         .unwrap()
         .id();
     let query = BlameQuery {
-        commit: older,
-        path: b"retry.ts",
+        start: HistoryStart::new(older, "retry.ts"),
         lines: std::iter::once(1..=1).collect(),
         ignore_lists: IgnoreLists::Applied,
         detection: PLAIN,
@@ -643,8 +639,7 @@ async fn blames_the_text_as_stored_where_a_textconv_would_rewrite_it() {
         .set_str("diff.twice.textconv", "sed p")
         .unwrap();
     let query = BlameQuery {
-        commit: head_commit(&repo),
-        path: b"retry.ts",
+        start: HistoryStart::new(head_commit(&repo), "retry.ts"),
         lines: std::iter::once(3..=3).collect(),
         ignore_lists: IgnoreLists::Applied,
         detection: PLAIN,

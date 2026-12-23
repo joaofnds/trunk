@@ -1,62 +1,18 @@
-use git2::Oid;
-
-use super::{
-    HistoryStart, LineOrigin, OriginOptions, UncommittedChange, UncommittedVersion, Version,
-    line_origins,
+use super::{LineOrigin, UncommittedChange, line_origins};
+use crate::test_versions::{
+    EXACT, HEAD, IGNORING_WHITESPACE, MERGE_HEAD, head, index, merge_head, start_at, working_tree,
 };
-
-const EXACT: OriginOptions = OriginOptions {
-    ignore_whitespace: false,
-};
-
-fn head(text: &str) -> Version {
-    Version::Start(HistoryStart {
-        commit: Oid::from_str("1111111111111111111111111111111111111111").unwrap(),
-        path: "f".to_owned(),
-        text: text.as_bytes().to_vec(),
-    })
-}
-
-fn working_tree(text: &str, below: Vec<Version>) -> Version {
-    Version::Uncommitted(UncommittedVersion {
-        text: text.as_bytes().to_vec(),
-        change: UncommittedChange::Unstaged,
-        below,
-    })
-}
-
-const IGNORING_WHITESPACE: OriginOptions = OriginOptions {
-    ignore_whitespace: true,
-};
-
-fn merge_head(text: &str) -> Version {
-    Version::Start(HistoryStart {
-        commit: Oid::from_str("2222222222222222222222222222222222222222").unwrap(),
-        path: "f".to_owned(),
-        text: text.as_bytes().to_vec(),
-    })
-}
-
-fn index(text: &str, below: Vec<Version>) -> Version {
-    Version::Uncommitted(UncommittedVersion {
-        text: text.as_bytes().to_vec(),
-        change: UncommittedChange::Staged,
-        below,
-    })
-}
 
 fn held_by_head(line: u32) -> LineOrigin {
     LineOrigin::Held {
-        commit: Oid::from_str("1111111111111111111111111111111111111111").unwrap(),
-        path: "f".to_owned(),
+        start: start_at(HEAD),
         line,
     }
 }
 
 fn held_by_merge_head(line: u32) -> LineOrigin {
     LineOrigin::Held {
-        commit: Oid::from_str("2222222222222222222222222222222222222222").unwrap(),
-        path: "f".to_owned(),
+        start: start_at(MERGE_HEAD),
         line,
     }
 }

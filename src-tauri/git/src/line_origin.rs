@@ -5,6 +5,7 @@ use ts_rs::TS;
 
 use crate::diff::new_diff_options;
 use crate::error::TrunkError;
+use crate::history_start::HistoryStart;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -18,9 +19,8 @@ pub enum UncommittedChange {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct HistoryStart {
-    pub(crate) commit: Oid,
-    pub(crate) path: String,
+pub struct StartVersion {
+    pub(crate) start: HistoryStart,
     pub(crate) text: Vec<u8>,
 }
 
@@ -34,7 +34,7 @@ pub struct UncommittedVersion {
 /// A version of a file: a history start, or a version an uncommitted change made.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Version {
-    Start(HistoryStart),
+    Start(StartVersion),
     Uncommitted(UncommittedVersion),
 }
 
@@ -92,11 +92,7 @@ pub struct OriginOptions {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LineOrigin {
-    Held {
-        commit: Oid,
-        path: String,
-        line: u32,
-    },
+    Held { start: HistoryStart, line: u32 },
     Written(UncommittedChange),
 }
 
@@ -104,7 +100,7 @@ pub enum LineOrigin {
 /// history start's commit and path are kept once and lines point at them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LineOrigins {
-    starts: Vec<(Oid, String)>,
+    starts: Vec<HistoryStart>,
     lines: Vec<Origin>,
 }
 
@@ -128,16 +124,25 @@ impl LineOrigins {
     /// Each line's origin, first line first.
     pub fn iter(&self) -> impl Iterator<Item = LineOrigin> + '_ {
         self.lines.iter().map(|origin| match *origin {
-            Origin::Held { start, line } => {
-                let (commit, path) = &self.starts[start as usize];
-                LineOrigin::Held {
-                    commit: *commit,
-                    path: path.clone(),
-                    line,
-                }
-            }
+            Origin::Held { start, line } => LineOrigin::Held {
+                start: self.starts[start as usize].clone(),
+                line,
+            },
             Origin::Written(change) => LineOrigin::Written(change),
         })
+    }
+
+    /// Each history start that holds a line, in the order the lines first reach it.
+    pub(crate) fn into_holding(self) -> Vec<HistoryStart> {
+        let mut starts: Vec<Option<HistoryStart>> = self.starts.into_iter().map(Some).collect();
+
+        self.lines
+            .iter()
+            .filter_map(|origin| match origin {
+                Origin::Held { start, .. } => starts[*start as usize].take(),
+                Origin::Written(_) => None,
+            })
+            .collect()
     }
 }
 
@@ -162,16 +167,25 @@ impl Version {
     #[must_use]
     pub fn text(&self) -> &[u8] {
         match self {
-            Self::Start(start) => &start.text,
+            Self::Start(version) => &version.text,
             Self::Uncommitted(version) => &version.text,
         }
     }
 
+    /// Whether `test` holds for the text of this version or of any below it.
+    pub(crate) fn any(&self, test: &impl Fn(&[u8]) -> bool) -> bool {
+        test(self.text())
+            || match self {
+                Self::Start(_) => false,
+                Self::Uncommitted(version) => version.below.iter().any(|below| below.any(test)),
+            }
+    }
+
     fn origins(&self, options: OriginOptions) -> Result<LineOrigins, TrunkError> {
         match self {
-            Self::Start(start) => Ok(LineOrigins {
-                starts: vec![(start.commit, start.path.clone())],
-                lines: (1..=line_count(&start.text))
+            Self::Start(version) => Ok(LineOrigins {
+                starts: vec![version.start.clone()],
+                lines: (1..=line_count(&version.text))
                     .map(|line| Origin::Held { start: 0, line })
                     .collect(),
             }),

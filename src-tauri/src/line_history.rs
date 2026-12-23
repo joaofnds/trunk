@@ -12,6 +12,7 @@ use ts_rs::TS;
 
 use serde::Serialize;
 use trunk_git::error::TrunkError;
+use trunk_git::history_start::HistoryStart;
 
 use crate::boundary::Boundary;
 use crate::file_history::{
@@ -22,9 +23,8 @@ use patch::Patch;
 
 /// The changes to a block of one file's lines from a commit back, newest first, a
 /// page at a time.
-pub struct LineHistoryQuery<'a> {
-    pub commit: git2::Oid,
-    pub path: &'a [u8],
+pub struct LineHistoryQuery {
+    pub start: HistoryStart,
     /// The lines followed, numbered from 1, the last part of them. One block, since
     /// git up to 2.51.0 drops or misattributes commits where several `-L` ranges'
     /// histories meet.
@@ -40,12 +40,9 @@ pub struct LineHistoryQuery<'a> {
 /// as it does for a range past the file's end, `file_history_timeout` when git runs
 /// past its deadline, and `file_history_output` when its output breaks the format
 /// Trunk asked for. In a partial clone, returns what [`Boundary::refusal_of`] names.
-pub async fn line_history(
-    dir: &Path,
-    query: &LineHistoryQuery<'_>,
-) -> Result<LineHistory, TrunkError> {
-    let path = trunk_git::staging::git_path(query.path)?;
-    let boundary = Boundary::reading(dir, query.commit, query.path)?;
+pub async fn line_history(dir: &Path, query: &LineHistoryQuery) -> Result<LineHistory, TrunkError> {
+    let path = trunk_git::staging::git_path(&query.start.path)?;
+    let boundary = Boundary::reading(dir, &query.start)?;
     let mut git = boundary.git();
     // A signature printed into the log, or paths without the a/ and b/ the user's
     // config can drop, would break the records Trunk reads.
@@ -58,11 +55,11 @@ pub async fn line_history(
     let mut range = OsString::from(format!("-L{},{}:", lines.start(), lines.end()));
     range.push(path);
     git.arg(range);
-    git.arg(query.commit.to_string());
+    git.arg(query.start.commit.to_string());
 
     let output = run_log(git, &boundary).await?;
 
-    let (changes, more) = query.page.of(parse_line_log(&output, query.path)?);
+    let (changes, more) = query.page.of(parse_line_log(&output, &query.start.path)?);
     Ok(LineHistory { changes, more })
 }
 

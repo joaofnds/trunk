@@ -7,6 +7,7 @@ use std::process::Output;
 use std::time::Duration;
 
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::history_start::HistoryStart;
 
 use crate::user_git::{UserGit, refusal};
 
@@ -17,17 +18,16 @@ pub struct Boundary {
     /// A partial clone, where git would fetch a missing object and must not.
     partial_clone: bool,
     /// The commit and path the run reads first.
-    start: (git2::Oid, Vec<u8>),
+    start: HistoryStart,
 }
 
 impl Boundary {
-    /// The boundary for a run in the repository at `dir` that starts from `path`
-    /// in `commit`.
+    /// The boundary for a run in the repository at `dir` that starts from `start`.
     ///
     /// # Errors
     ///
     /// When libgit2 cannot open the repository at `dir` or read its config.
-    pub fn reading(dir: &Path, commit: git2::Oid, path: &[u8]) -> Result<Self, TrunkError> {
+    pub fn reading(dir: &Path, start: &HistoryStart) -> Result<Self, TrunkError> {
         let config = git2::Repository::open(dir)?.config()?.snapshot()?;
         // Git marks each remote a partial clone fetches from as a promisor. libgit2
         // will not open a repository that also names `extensions.partialClone`.
@@ -41,7 +41,7 @@ impl Boundary {
         Ok(Self {
             dir: dir.to_path_buf(),
             partial_clone,
-            start: (commit, path.to_vec()),
+            start: start.clone(),
         })
     }
 
@@ -102,13 +102,12 @@ impl Boundary {
     /// Whether the start's file is a blob this repository does not hold. A start
     /// libgit2 cannot look up says nothing either way, and git's reason stands.
     fn lacks_start(&self) -> bool {
-        let (commit, path) = &self.start;
         let lookup = || -> Result<bool, TrunkError> {
             let repo = git2::Repository::open(&self.dir)?;
             let entry = repo
-                .find_commit(*commit)?
+                .find_commit(self.start.commit.oid())?
                 .tree()?
-                .get_path(trunk_git::staging::git_path(path)?)?;
+                .get_path(trunk_git::staging::git_path(&self.start.path)?)?;
             Ok(entry.kind() == Some(git2::ObjectType::Blob) && !repo.odb()?.exists(entry.id()))
         };
         lookup().unwrap_or(false)

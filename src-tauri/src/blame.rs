@@ -9,23 +9,25 @@ use ts_rs::TS;
 use serde::{Deserialize, Serialize};
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::history_start::HistoryStart;
 
 use crate::boundary::{Boundary, ReadCommand};
 use crate::user_git::refusal;
 
 mod porcelain;
+mod ranges;
 mod remembered;
 mod runs;
 mod settings;
 
+pub use ranges::ranges;
 pub use remembered::RememberedBlames;
 pub use runs::{Blame, BlameCommit, BlameRun, Credit, FileAtCommit};
 
 /// Lines of a file as one commit holds it, numbered from 1, each range with both
 /// ends included.
-pub struct BlameQuery<'a> {
-    pub commit: git2::Oid,
-    pub path: &'a [u8],
+pub struct BlameQuery {
+    pub start: HistoryStart,
     pub lines: Vec<RangeInclusive<u32>>,
     pub ignore_lists: IgnoreLists,
     pub detection: Detection,
@@ -77,9 +79,9 @@ fn root_list(dir: &Path) -> Result<Option<PathBuf>, TrunkError> {
 /// `blame_error` with git's reason when git will not start or
 /// refuses otherwise, `blame_timeout` when git runs past its deadline, and
 /// `blame_output` when its output breaks the porcelain format.
-pub async fn blame(dir: &Path, query: &BlameQuery<'_>) -> Result<Blame, TrunkError> {
-    let path = trunk_git::staging::git_path(query.path)?;
-    let boundary = Boundary::reading(dir, query.commit, query.path)?;
+pub async fn blame(dir: &Path, query: &BlameQuery) -> Result<Blame, TrunkError> {
+    let path = trunk_git::staging::git_path(&query.start.path)?;
+    let boundary = Boundary::reading(dir, &query.start)?;
 
     let output = run(dir, &boundary, query, path, query.ignore_lists).await?;
     if output.status.success() {
@@ -119,7 +121,7 @@ fn shallow_edges(dir: &Path) -> Result<Vec<CommitId>, TrunkError> {
 async fn run(
     dir: &Path,
     boundary: &Boundary,
-    query: &BlameQuery<'_>,
+    query: &BlameQuery,
     path: &Path,
     ignore_lists: IgnoreLists,
 ) -> Result<std::process::Output, TrunkError> {
@@ -151,7 +153,7 @@ async fn run(
             git.arg("--no-ignore-revs-file");
         }
     }
-    git.arg(query.commit.to_string()).arg("--").arg(path);
+    git.arg(query.start.commit.to_string()).arg("--").arg(path);
 
     BLAME.run(git).await
 }

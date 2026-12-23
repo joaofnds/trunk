@@ -3,8 +3,8 @@
 use super::indexed_diff::IndexedDiff;
 use super::{Press, PressStart, PressStep};
 use crate::error::TrunkError;
-use crate::line_origin::{HistoryStart, Hunk, OriginOptions, UncommittedVersion, Version, hunks};
-use git2::Oid;
+use crate::history_start::HistoryStart;
+use crate::line_origin::{Hunk, OriginOptions, UncommittedVersion, Version, hunks};
 use std::collections::BTreeSet;
 use std::ops::RangeInclusive;
 
@@ -57,8 +57,7 @@ impl Carried {
 
 /// A start the walk reached, with the lines it was reached through.
 struct Reached {
-    commit: Oid,
-    path: String,
+    start: HistoryStart,
     lines: BTreeSet<u32>,
 }
 
@@ -84,8 +83,7 @@ impl Walk {
                 .starts
                 .into_iter()
                 .map(|reached| PressStart {
-                    commit: reached.commit,
-                    path: reached.path,
+                    start: reached.start,
                     lines: reached
                         .lines
                         .first()
@@ -99,8 +97,8 @@ impl Walk {
     /// Carries `carried` into `version`.
     pub(super) fn visit(&mut self, version: &Version, carried: Carried) -> Result<(), TrunkError> {
         match version {
-            Version::Start(start) => {
-                self.reach(start, carried);
+            Version::Start(version) => {
+                self.reach(&version.start, carried);
                 Ok(())
             }
             Version::Uncommitted(uncommitted) => self.step(uncommitted, carried),
@@ -111,8 +109,7 @@ impl Walk {
     /// start sits below one version, so the walk reaches it once.
     fn reach(&mut self, start: &HistoryStart, carried: Carried) {
         self.starts.push(Reached {
-            commit: start.commit,
-            path: start.path.clone(),
+            start: start.clone(),
             lines: carried.lines,
         });
     }

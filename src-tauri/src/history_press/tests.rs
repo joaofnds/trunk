@@ -1,6 +1,6 @@
 use super::*;
 use git2::build::CheckoutBuilder;
-use git2::{Repository, Signature, Time};
+use git2::{Oid, Repository, Signature, Time};
 use std::ops::RangeInclusive;
 use trunk_git::line_origin::OriginOptions;
 use trunk_git::repository::index_entry;
@@ -40,8 +40,7 @@ fn changes(steps: &[ShownStep]) -> Vec<UncommittedChange> {
 
 fn start(commit: Oid, path: &str, lines: Option<RangeInclusive<u32>>) -> ShownStart {
     ShownStart::from(PressStart {
-        commit,
-        path: path.to_owned(),
+        start: HistoryStart::new(commit, path),
         lines,
     })
 }

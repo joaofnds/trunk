@@ -3,6 +3,7 @@ use std::ops::RangeInclusive;
 use tauri::State;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::history_start::HistoryStart;
 
 use super::PAGE;
 use crate::history_page::Page;
@@ -33,8 +34,7 @@ pub async fn line_history(
     let lines = followed(lines)?;
     let dir = state.snapshot().path_for(&path)?.to_path_buf();
     let query = LineHistoryQuery {
-        commit: commit.oid(),
-        path: file_path.as_ref(),
+        start: HistoryStart::new(commit, file_path.as_ref()),
         lines,
         page: Page { skip, limit: PAGE },
     };

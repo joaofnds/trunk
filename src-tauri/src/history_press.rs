@@ -5,14 +5,14 @@
 use std::path::Path;
 use ts_rs::TS;
 
-use git2::Oid;
 use serde::{Deserialize, Serialize};
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::history_start::{HistoryStart, at_head, commits_below, file_history_starts};
 use trunk_git::line_origin::{Refusal, UncommittedChange};
 use trunk_git::press::{Press, PressStart, press};
 use trunk_git::repository::display_git_path;
-use trunk_git::shown_file::{ShownFile, commits_below, file_at_head, version_of};
+use trunk_git::shown_file::{ShownFile, version_of};
 use trunk_git::staging::git_path;
 
 use crate::boundary::Boundary;
@@ -52,8 +52,8 @@ pub struct ShownStart {
 impl From<PressStart> for ShownStart {
     fn from(start: PressStart) -> Self {
         Self {
-            commit: start.commit.into(),
-            path: start.path,
+            commit: start.start.commit,
+            path: display_git_path(&start.start.path).0,
             lines: start.lines.map(|lines| LineSpan {
                 first: *lines.start(),
                 last: *lines.end(),
@@ -116,7 +116,7 @@ pub struct FileStart {
 pub struct Below {
     commits: Commits,
     /// The file on HEAD, where the side shows an older commit's.
-    at_head: Option<(Oid, Vec<u8>)>,
+    at_head: Option<HistoryStart>,
     of_commit: bool,
 }
 
@@ -124,8 +124,8 @@ pub struct Below {
 /// holds a line, the commits it sits on, each at the path the file pairs with there.
 #[derive(Debug, PartialEq, Eq)]
 enum Commits {
-    Starts(Vec<(Oid, Vec<u8>)>),
-    Candidates(Vec<(Oid, Vec<u8>)>),
+    Starts(Vec<HistoryStart>),
+    Candidates(Vec<HistoryStart>),
 }
 
 /// What File history of `path`, as `shown` shows it, reads from. A path that is not
@@ -140,22 +140,17 @@ pub fn below(dir: &Path, shown: ShownFile, path: &[u8]) -> Result<Below, TrunkEr
     let repo = git2::Repository::open(dir)?;
 
     let starts = match std::str::from_utf8(path).map(|path| version_of(&repo, shown, path)) {
-        Ok(Ok(Ok(version))) => trunk_git::press::file_history_starts(&version)?,
+        Ok(Ok(Ok(version))) => file_history_starts(&version)?,
         Ok(Err(error)) if error.code != Code::NotFound => return Err(error),
         _ => Vec::new(),
     };
     let commits = if starts.is_empty() {
         Commits::Candidates(commits_below(&repo, shown, path)?)
     } else {
-        Commits::Starts(
-            starts
-                .into_iter()
-                .map(|(commit, path)| (commit, path.into_bytes()))
-                .collect(),
-        )
+        Commits::Starts(starts)
     };
     let at_head = match shown {
-        ShownFile::Commit(commit) => file_at_head(&repo, commit, path)?,
+        ShownFile::Commit(commit) => at_head(&repo, commit, path)?,
         _ => None,
     };
 
@@ -188,26 +183,22 @@ pub async fn file_starts(dir: &Path, below: Below) -> Result<Vec<FileStart>, Tru
     }
 
     let mut starts = Vec::new();
-    for (commit, path) in kept {
-        let change = newest_change(dir, commit, &path).await?;
+    for start in kept {
+        let change = newest_change(dir, &start).await?;
         let at = match (&change, below.at_head.clone()) {
             (Some(change), Some(head)) if lists(dir, &head, *change).await => head,
-            _ => (commit, path),
+            _ => start,
         };
         starts.push(file_start(at, change));
     }
+
     Ok(starts)
 }
 
-/// The newest change File history of `path` lists from `commit` back.
-async fn newest_change(
-    dir: &Path,
-    commit: Oid,
-    path: &[u8],
-) -> Result<Option<CommitId>, TrunkError> {
+/// The newest change File history lists from `start` back.
+async fn newest_change(dir: &Path, start: &HistoryStart) -> Result<Option<CommitId>, TrunkError> {
     let query = FileHistoryQuery {
-        commit,
-        path,
+        start: start.clone(),
         since: None,
         page: Page { skip: 0, limit: 1 },
     };
@@ -218,11 +209,10 @@ async fn newest_change(
 
 /// Whether File history from `head` lists `change`. A history git will not read that
 /// far back lists nothing, so the caller reads from the shown commit instead.
-async fn lists(dir: &Path, (head, path): &(Oid, Vec<u8>), change: CommitId) -> bool {
+async fn lists(dir: &Path, head: &HistoryStart, change: CommitId) -> bool {
     let query = FileHistoryQuery {
-        commit: *head,
-        path,
-        since: Some(change.oid()),
+        start: head.clone(),
+        since: Some(change),
         page: Page {
             skip: 0,
             limit: MOST_LISTED,
@@ -241,28 +231,30 @@ const MOST_LISTED: u32 = 1000;
 /// Each candidate where the user's git names a commit that touched the path.
 async fn touched(
     dir: &Path,
-    candidates: Vec<(Oid, Vec<u8>)>,
-) -> Result<Vec<(Oid, Vec<u8>)>, TrunkError> {
+    candidates: Vec<HistoryStart>,
+) -> Result<Vec<HistoryStart>, TrunkError> {
     let mut kept = Vec::new();
-    for (commit, path) in candidates {
-        let boundary = Boundary::reading(dir, commit, &path)?;
+    for start in candidates {
+        let boundary = Boundary::reading(dir, &start)?;
         let mut git = boundary.git();
         git.args(["-c", "log.showSignature=false"])
             .args(["log", "-1", "--format=%H"])
-            .arg(commit.to_string())
+            .arg(start.commit.to_string())
             .arg("--")
-            .arg(git_path(&path)?);
+            .arg(git_path(&start.path)?);
         if !run_log(git, &boundary).await?.trim_ascii().is_empty() {
-            kept.push((commit, path));
+            kept.push(start);
         }
     }
+
     Ok(kept)
 }
 
-fn file_start((commit, path): (Oid, Vec<u8>), change: Option<CommitId>) -> FileStart {
-    let (path, path_bytes) = display_git_path(&path);
+fn file_start(start: HistoryStart, change: Option<CommitId>) -> FileStart {
+    let (path, path_bytes) = display_git_path(&start.path);
+
     FileStart {
-        commit: commit.into(),
+        commit: start.commit,
         path,
         path_bytes,
         change,

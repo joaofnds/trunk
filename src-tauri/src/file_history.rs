@@ -10,6 +10,7 @@ use ts_rs::TS;
 use serde::Serialize;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::history_start::HistoryStart;
 use trunk_git::repository::display_git_path;
 
 use crate::boundary::{Boundary, ReadCommand};
@@ -20,11 +21,10 @@ use log_records::parse_log;
 pub(crate) use log_records::{CommitFields, FORMAT, malformed, read_fields};
 
 /// The changes to one file from a commit back, newest first, a page at a time.
-pub struct FileHistoryQuery<'a> {
-    pub commit: git2::Oid,
-    pub path: &'a [u8],
+pub struct FileHistoryQuery {
+    pub start: HistoryStart,
     /// The oldest commit to read back to, or none to read to the file's first.
-    pub since: Option<git2::Oid>,
+    pub since: Option<CommitId>,
     pub page: Page,
 }
 
@@ -36,12 +36,9 @@ pub struct FileHistoryQuery<'a> {
 /// `file_history_timeout` when git runs past its deadline, and `file_history_output`
 /// when its output breaks the format Trunk asked for. In a partial clone, returns
 /// what [`Boundary::refusal_of`] names.
-pub async fn file_history(
-    dir: &Path,
-    query: &FileHistoryQuery<'_>,
-) -> Result<FileHistory, TrunkError> {
-    let path = trunk_git::staging::git_path(query.path)?;
-    let boundary = Boundary::reading(dir, query.commit, query.path)?;
+pub async fn file_history(dir: &Path, query: &FileHistoryQuery) -> Result<FileHistory, TrunkError> {
+    let path = trunk_git::staging::git_path(&query.start.path)?;
+    let boundary = Boundary::reading(dir, &query.start)?;
     let mut git = boundary.git();
     // A signature printed into the log, or a first commit shown without its change,
     // would break the records Trunk reads.
@@ -59,7 +56,7 @@ pub async fn file_history(
         // `--skip` under `--follow` also counts the commits it walks and does not
         // show, so the earlier pages are read again and dropped here.
         .arg(format!("--max-count={}", query.page.read_to()))
-        .arg(query.commit.to_string())
+        .arg(query.start.commit.to_string())
         .args(query.since.map(|oldest| format!("^{oldest}^@")))
         .arg("--")
         .arg(path);

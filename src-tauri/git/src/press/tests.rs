@@ -1,54 +1,10 @@
-use crate::error::Code;
-use std::collections::BTreeSet;
 use std::ops::RangeInclusive;
 
-use git2::Oid;
-
-use super::{MAX_RANGES, Press, press, ranges};
-use crate::line_origin::{
-    HistoryStart, OriginOptions, UncommittedChange, UncommittedVersion, Version,
+use super::*;
+use crate::test_versions::{
+    EXACT, HEAD, IGNORING_WHITESPACE, MERGE_HEAD, head, index, merge_head, uncommitted,
+    working_tree,
 };
-
-const EXACT: OriginOptions = OriginOptions {
-    ignore_whitespace: false,
-};
-const IGNORING_WHITESPACE: OriginOptions = OriginOptions {
-    ignore_whitespace: true,
-};
-const HEAD: &str = "1111111111111111111111111111111111111111";
-const MERGE_HEAD: &str = "2222222222222222222222222222222222222222";
-
-fn start(commit: &str, text: &str) -> Version {
-    Version::Start(HistoryStart {
-        commit: Oid::from_str(commit).unwrap(),
-        path: "f".to_owned(),
-        text: text.as_bytes().to_vec(),
-    })
-}
-
-fn head(text: &str) -> Version {
-    start(HEAD, text)
-}
-
-fn merge_head(text: &str) -> Version {
-    start(MERGE_HEAD, text)
-}
-
-fn uncommitted(change: UncommittedChange, text: &str, below: Vec<Version>) -> Version {
-    Version::Uncommitted(UncommittedVersion {
-        text: text.as_bytes().to_vec(),
-        change,
-        below,
-    })
-}
-
-fn index(text: &str, below: Vec<Version>) -> Version {
-    uncommitted(UncommittedChange::Staged, text, below)
-}
-
-fn working_tree(text: &str, below: Vec<Version>) -> Version {
-    uncommitted(UncommittedChange::Unstaged, text, below)
-}
 
 fn steps(press: &Press) -> Vec<UncommittedChange> {
     press.steps.iter().map(|step| step.change).collect()
@@ -58,7 +14,7 @@ fn starts(press: &Press) -> Vec<(String, Option<RangeInclusive<u32>>)> {
     press
         .starts
         .iter()
-        .map(|start| (start.commit.to_string(), start.lines.clone()))
+        .map(|reached| (reached.start.commit.to_string(), reached.lines.clone()))
         .collect()
 }
 
@@ -278,71 +234,28 @@ fn follows_a_reindented_line_to_its_commit_when_whitespace_is_ignored() {
     assert_eq!(starts(&press), [at(HEAD, Some(1..=1))]);
 }
 
-#[test]
-fn consecutive_lines_join_into_one_range() {
-    let lines = BTreeSet::from([1, 2, 3, 7, 9, 10]);
-
-    assert_eq!(ranges(&lines), [1..=3, 7..=7, 9..=10]);
-}
-
-#[test]
-fn too_many_ranges_join_into_one_span() {
-    let max = u32::try_from(MAX_RANGES).unwrap();
-    let lines: BTreeSet<u32> = (0..=max).map(|n| n * 2 + 1).collect();
-
-    let joined: Vec<_> = std::iter::once(1..=max * 2 + 1).collect();
-    assert_eq!(ranges(&lines), joined);
-}
-
-mod file_history_starts {
-    use super::super::file_history_starts;
+mod when_the_lines_are_no_range_of_the_version {
     use super::*;
 
-    fn starts_of(version: &Version) -> Vec<String> {
-        file_history_starts(version)
-            .unwrap()
-            .into_iter()
-            .map(|(commit, _)| commit.to_string())
-            .collect()
+    #[test]
+    fn refuses_a_range_from_line_zero() {
+        assert_eq!(refusal_of(0..=1), Code::InvalidRange);
     }
 
     #[test]
-    fn starts_from_a_shown_commit() {
-        assert_eq!(starts_of(&head("a\n")), [HEAD]);
+    fn refuses_a_range_that_ends_before_it_starts() {
+        assert_eq!(refusal_of(RangeInclusive::new(2, 1)), Code::InvalidRange);
     }
 
     #[test]
-    fn starts_only_from_the_commits_that_hold_a_line() {
-        let merged = index("a\nb\n", vec![head("a\nb\n"), merge_head("x\n")]);
-
-        assert_eq!(starts_of(&working_tree("a\nb\n", vec![merged])), [HEAD]);
+    fn refuses_a_range_past_the_last_line() {
+        assert_eq!(refusal_of(1..=3), Code::InvalidRange);
     }
 
-    #[test]
-    fn starts_from_every_commit_below_a_file_no_commit_holds_a_line_of() {
-        let merged = index("x\n", vec![head("a\n"), merge_head("b\n")]);
+    fn refusal_of(lines: RangeInclusive<u32>) -> Code {
+        let two_lines = working_tree("a\nb\n", vec![head("a\n")]);
 
-        assert_eq!(
-            starts_of(&working_tree("y\n", vec![merged])),
-            [HEAD, MERGE_HEAD]
-        );
-    }
-
-    #[test]
-    fn starts_from_nothing_below_an_untracked_file() {
-        let shown = uncommitted(UncommittedChange::Untracked, "a\n", Vec::new());
-
-        assert_eq!(starts_of(&shown), Vec::<String>::new());
-    }
-}
-
-#[test]
-fn refuses_lines_that_are_no_range_of_the_version() {
-    let shown = working_tree("a\nb\n", vec![head("a\n")]);
-
-    for lines in [0..=1, RangeInclusive::new(2, 1), 1..=3] {
-        let error = press(&shown, lines, EXACT).unwrap_err();
-        assert_eq!(error.code, Code::InvalidRange);
+        press(&two_lines, lines, EXACT).unwrap_err().code
     }
 }
 

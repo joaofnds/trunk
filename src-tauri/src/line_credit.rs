@@ -8,16 +8,15 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use ts_rs::TS;
 
-use git2::Oid;
 use serde::Serialize;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::history_start::HistoryStart;
 use trunk_git::line_origin::{LineOrigin, Refusal, UncommittedChange};
-use trunk_git::press::ranges;
 
 use crate::blame::{
     BlameCommit, BlameQuery, BlameRun, Credit, Detection, FileAtCommit, IgnoreLists,
-    RememberedBlames,
+    RememberedBlames, ranges,
 };
 use crate::shown_lines::ShownLines;
 
@@ -120,13 +119,11 @@ pub async fn credit(
     let mut commits = BTreeMap::new();
     let mut answers = BTreeMap::new();
     for (start, lines) in held_lines(&origins) {
-        let (commit, path) = &start;
         let blamed = remembered
             .blame(
                 dir,
                 &BlameQuery {
-                    commit: *commit,
-                    path: path.as_bytes(),
+                    start: start.clone(),
                     lines: ranges(&lines),
                     ignore_lists: query.ignore_lists,
                     detection: query.detection,
@@ -145,19 +142,15 @@ pub async fn credit(
     Ok(LineCredits::Credited { runs, commits })
 }
 
-/// A commit and the path in it that lines are blamed from.
-type HistoryStart = (Oid, String);
-
 /// The lines each history start holds.
 fn held_lines(origins: &[LineOrigin]) -> BTreeMap<HistoryStart, BTreeSet<u32>> {
     let mut held: BTreeMap<HistoryStart, BTreeSet<u32>> = BTreeMap::new();
     for origin in origins {
-        if let LineOrigin::Held { commit, path, line } = origin {
-            held.entry((*commit, path.clone()))
-                .or_default()
-                .insert(*line);
+        if let LineOrigin::Held { start, line } = origin {
+            held.entry(start.clone()).or_default().insert(*line);
         }
     }
+
     held
 }
 
@@ -166,21 +159,18 @@ fn source_of(
     origin: LineOrigin,
     answers: &BTreeMap<HistoryStart, Vec<BlameRun>>,
 ) -> Result<RunSource, TrunkError> {
-    let (commit, path, line) = match origin {
+    let (start, line) = match origin {
         LineOrigin::Written(change) => return Ok(RunSource::Uncommitted { change }),
-        LineOrigin::Held { commit, path, line } => (commit, path, line),
+        LineOrigin::Held { start, line } => (start, line),
     };
 
     let run = answers
-        .get(&(commit, path))
+        .get(&start)
         .and_then(|runs| run_holding(runs, line))
         .ok_or_else(|| {
             TrunkError::new(
                 Code::BlameOutput,
-                format!(
-                    "git blamed no line {line} at {}",
-                    CommitId::from(commit).short()
-                ),
+                format!("git blamed no line {line} at {}", start.commit.short()),
             )
         })?;
 

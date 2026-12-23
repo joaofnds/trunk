@@ -6,7 +6,7 @@ fn a_git_without_the_flag_that_stops_fetching_is_named() {
     let boundary = Boundary {
         dir: PathBuf::from("/nonexistent"),
         partial_clone: true,
-        start: (git2::Oid::ZERO_SHA1, b"retry.ts".to_vec()),
+        start: HistoryStart::new(git2::Oid::ZERO_SHA1, "retry.ts"),
     };
     let output = std::process::Output {
         status: std::os::unix::process::ExitStatusExt::from_raw(129 << 8),
@@ -26,7 +26,7 @@ fn any_other_refusal_keeps_the_callers_code() {
     let boundary = Boundary {
         dir: PathBuf::from("/nonexistent"),
         partial_clone: true,
-        start: (git2::Oid::ZERO_SHA1, b"retry.ts".to_vec()),
+        start: HistoryStart::new(git2::Oid::ZERO_SHA1, "retry.ts"),
     };
     let output = std::process::Output {
         status: std::os::unix::process::ExitStatusExt::from_raw(128 << 8),

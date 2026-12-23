@@ -16,6 +16,7 @@ pub mod fetch;
 mod filter_list;
 pub mod graph;
 pub mod graph_input;
+pub mod history_start;
 #[cfg(any(test, feature = "test-util"))]
 pub mod layout_dump;
 pub mod line_origin;
@@ -39,6 +40,8 @@ pub mod status;
 pub mod tag_name;
 #[cfg(any(test, feature = "test-util"))]
 pub mod test_repo;
+#[cfg(test)]
+mod test_versions;
 pub mod tracked_files;
 pub mod types;
 pub mod undo;

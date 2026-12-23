@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 
 use git2::{Oid, Repository, Signature, Time};
 use trunk_git::error::TrunkError;
+use trunk_git::history_start::HistoryStart;
 use trunk_git::test_repo::{commit_files_as, fixture, head_commit};
 
 use super::RememberedBlames;
@@ -32,10 +33,9 @@ fn mia_then_leo(repo: &Repository) {
     commit_files_as(repo, &[("retry.ts", Some("a\nB\nc\n"))], &leo, "Wait");
 }
 
-fn query(commit: Oid, path: &str, lines: RangeInclusive<u32>) -> BlameQuery<'_> {
+fn query(commit: Oid, path: &str, lines: RangeInclusive<u32>) -> BlameQuery {
     BlameQuery {
-        commit,
-        path: path.as_bytes(),
+        start: HistoryStart::new(commit, path),
         lines: vec![lines],
         ignore_lists: IgnoreLists::Applied,
         detection: PLAIN,
@@ -72,7 +72,7 @@ fn lose_text(repo: &Repository, revision: &str, path: &str) -> PathBuf {
 async fn authors_of(
     blames: &RememberedBlames,
     dir: &Path,
-    query: &BlameQuery<'_>,
+    query: &BlameQuery,
 ) -> Result<Vec<(u32, u32, String)>, TrunkError> {
     let blame = blames.blame(dir, query).await?;
 

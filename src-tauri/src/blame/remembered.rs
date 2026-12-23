@@ -2,8 +2,10 @@ use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use git2::{Commit, Oid, Repository};
+use git2::{Commit, Repository};
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::history_start::HistoryStart;
 
 use super::settings::BlameSettings;
 use super::{Blame, BlameQuery, Detection, IgnoreLists, blame};
@@ -50,15 +52,14 @@ impl RememberedBlames {
     /// # Panics
     ///
     /// When a panic left the lock on the kept blames poisoned.
-    pub async fn blame(&self, dir: &Path, query: &BlameQuery<'_>) -> Result<Blame, TrunkError> {
+    pub async fn blame(&self, dir: &Path, query: &BlameQuery) -> Result<Blame, TrunkError> {
         let version = Version::read(dir, query).await?;
         let mut held = self.kept.lock().unwrap().recall(&version);
 
         let unread = held.unread(&query.lines);
         if !unread.is_empty() {
             let read = BlameQuery {
-                commit: version.commit,
-                path: query.path,
+                start: version.start.clone(),
                 lines: unread,
                 ignore_lists: query.ignore_lists,
                 detection: query.detection,
@@ -76,26 +77,24 @@ impl RememberedBlames {
 #[derive(PartialEq, Eq)]
 struct Version {
     dir: PathBuf,
-    /// The commit that last changed the file, or the nearest one looked at.
-    commit: Oid,
-    path: Vec<u8>,
+    /// At the commit that last changed the file, or the nearest one looked at.
+    start: HistoryStart,
     ignore_lists: IgnoreLists,
     detection: Detection,
     settings: BlameSettings,
 }
 
 impl Version {
-    async fn read(dir: &Path, query: &BlameQuery<'_>) -> Result<Self, TrunkError> {
-        let (dir, start, path) = (dir.to_path_buf(), query.commit, query.path.to_vec());
+    async fn read(dir: &Path, query: &BlameQuery) -> Result<Self, TrunkError> {
+        let (dir, start) = (dir.to_path_buf(), query.start.clone());
         let (ignore_lists, detection) = (query.ignore_lists, query.detection);
 
         tauri::async_runtime::spawn_blocking(move || {
             let settings = BlameSettings::read(&dir)?;
-            let commit = last_change(&Repository::open(&dir)?, start, &path)?;
+            let commit = last_change(&Repository::open(&dir)?, &start)?;
             Ok(Self {
                 dir,
-                commit,
-                path,
+                start: HistoryStart { commit, ..start },
                 ignore_lists,
                 detection,
                 settings,
@@ -110,28 +109,29 @@ impl Version {
 /// untouched for years costs no more than a blame of it.
 const COMMITS_LOOKED_AT: usize = 256;
 
-/// The commit that last changed `path` as `start` shows it, or `start` where none of
-/// the commits looked at did.
+/// The commit that last changed the file as `start` shows it, or `start`'s own where
+/// none of the commits looked at did.
 ///
 /// It follows git, which passes a file whole to the first parent that holds the same
 /// text, so blaming the file at either commit credits the same lines.
-fn last_change(repo: &Repository, start: Oid, path: &[u8]) -> Result<Oid, TrunkError> {
-    let path = trunk_git::staging::git_path(path)?;
+fn last_change(repo: &Repository, start: &HistoryStart) -> Result<CommitId, TrunkError> {
+    let path = trunk_git::staging::git_path(&start.path)?;
     let text = |commit: &Commit<'_>| Some(commit.tree().ok()?.get_path(path).ok()?.id());
 
-    let mut commit = repo.find_commit(start)?;
+    let mut commit = repo.find_commit(start.commit.oid())?;
     let shown = text(&commit);
     if shown.is_none() {
-        return Ok(start);
+        return Ok(start.commit);
     }
 
     for _ in 0..COMMITS_LOOKED_AT {
         let Some(same) = commit.parents().find(|parent| text(parent) == shown) else {
-            return Ok(commit.id());
+            return Ok(commit.id().into());
         };
         commit = same;
     }
-    Ok(start)
+
+    Ok(start.commit)
 }
 
 /// Each version's blame, the one asked for longest ago first.

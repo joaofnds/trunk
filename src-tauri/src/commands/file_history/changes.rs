@@ -1,6 +1,7 @@
 use tauri::State;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
+use trunk_git::history_start::HistoryStart;
 
 use super::PAGE;
 use crate::file_history::{FileHistory, FileHistoryQuery};
@@ -26,8 +27,7 @@ pub async fn file_history(
 ) -> Result<FileHistory, TrunkError> {
     let dir = state.snapshot().path_for(&path)?.to_path_buf();
     let query = FileHistoryQuery {
-        commit: commit.oid(),
-        path: file_path.as_ref(),
+        start: HistoryStart::new(commit, file_path.as_ref()),
         since: None,
         page: Page { skip, limit: PAGE },
     };

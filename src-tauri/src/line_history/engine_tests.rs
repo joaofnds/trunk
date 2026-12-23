@@ -31,8 +31,7 @@ async fn history_at_head_result(
     last: u32,
 ) -> Result<LineHistory, TrunkError> {
     let query = LineHistoryQuery {
-        commit: head_commit(&Repository::open(dir).unwrap()),
-        path: path.as_bytes(),
+        start: HistoryStart::new(head_commit(&Repository::open(dir).unwrap()), path),
         lines: first..=last,
         page: Page { skip: 0, limit: 50 },
     };
@@ -217,8 +216,7 @@ async fn a_page_stops_at_its_limit_and_the_next_page_counts_only_changes_to_the_
         );
     }
     let page = |skip| LineHistoryQuery {
-        commit: head_commit(&repo),
-        path: b"retry.ts",
+        start: HistoryStart::new(head_commit(&repo), "retry.ts"),
         lines: 1..=1,
         page: Page { skip, limit: 2 },
     };
@@ -302,8 +300,7 @@ async fn lines_past_the_end_of_the_file_are_refused_with_gits_reason() {
         "Retry",
     );
     let query = LineHistoryQuery {
-        commit: head_commit(&repo),
-        path: b"retry.ts",
+        start: HistoryStart::new(head_commit(&repo), "retry.ts"),
         lines: 5..=6,
         page: Page { skip: 0, limit: 50 },
     };
@@ -339,8 +336,7 @@ async fn reads_the_text_as_stored_where_a_replace_ref_stands_in_for_it() {
     )
     .unwrap();
     let query = LineHistoryQuery {
-        commit: head_commit(&repo),
-        path: b"retry.ts",
+        start: HistoryStart::new(head_commit(&repo), "retry.ts"),
         lines: 3..=3,
         page: Page { skip: 0, limit: 50 },
     };
@@ -427,8 +423,7 @@ async fn a_user_who_shows_signatures_in_their_log_still_gets_the_history() {
     );
     commit_files_as(&repo, &[("retry.ts", Some("b\n"))], &by("Leo", 200), "Wait");
     let query = LineHistoryQuery {
-        commit: signed_head_shown_in_log(&repo),
-        path: b"retry.ts",
+        start: HistoryStart::new(signed_head_shown_in_log(&repo), "retry.ts"),
         lines: 1..=1,
         page: Page { skip: 0, limit: 50 },
     };
