@@ -130,11 +130,11 @@ still match. The ordering, placement and hydration stages remain the ones below.
 ### Commit ordering
 
 1. Stash OIDs are collected via `repo.stash_foreach()`. A stash joins the walk only if it
-   and every one of its parents read back from the object store (`graph.rs`, the walkable-stash pre-flight in `capture`); an
+   and every one of its parents read back from the object store (`Stashes` in `graph/stashes.rs`); an
    unreadable one is skipped, so a corrupt object costs that stash its row instead of
    failing the walk for the whole repo.
 2. A walk from every ref under `refs/heads`, `refs/remotes` and `refs/tags` **plus every
-   walkable stash OID** (`walk_tips` in `graph.rs`), ordered by `walk_order`, which gives
+   walkable stash OID** (`walk_tips` in `graph.rs`), ordered by `walk_order` in `graph/walk_order.rs`, which gives
    exactly the order libgit2 1.9's `TOPOLOGICAL | TIME` revwalk gives, same-second ties
    included. A commit goes out once all its children have, and the newest such commit goes
    first. So a stash sorts above its parent whatever its committer time says, and a stash
@@ -156,7 +156,7 @@ still match. The ordering, placement and hydration stages remain the ones below.
    capture, after the repository reopens, reports it. With a fresh repository handle per
    command, a rebuild otherwise re-read the whole history: 93 ms of capture at 30,000
    commits, against 8 ms with the memo, of which opening the second handle is 0.1 ms
-   (release build, 2026-11-18). The differential tests in `graph.rs` hold the
+   (release build, 2026-11-18). The differential tests in `graph/tests/walk.rs` hold the
    port to libgit2's walk over generated histories with merges, same-second and backdated
    commits, tags on trees and blobs, symbolic refs, stashes and a shallow boundary.
 3. Pushing a stash makes its parents 1.. reachable — the index tree, and the untracked
@@ -710,7 +710,7 @@ Key test cases to maintain (in `src-tauri/tests/test_graph.rs` unless a bullet n
 
 | File | Role |
 |---|---|
-| `src-tauri/git/src/graph.rs` | `capture()` — every git2 read the pipeline makes, into the algorithm's inputs |
+| `src-tauri/git/src/graph.rs` | `capture()` — every git2 read the pipeline makes, into the algorithm's inputs. Under `graph/`: the walk's order, the stashes that join it, and the memo of commits already read |
 | `src-tauri/git/src/placement.rs` | `assign_lanes()` — the pure lane algorithm, all column/color/edge computation |
 | `src-tauri/git/src/graph_input.rs` | `GraphSource`, `RefVisibility`, `apply_visibility()`, `layout()`, the committed input format the golden suite reads, and `GraphSnapshot`, shared history plus clean/dirty lane placements laid out on first use and bounded hydration; visibility changes lay out without a walk |
 | `src-tauri/git/src/layout_dump.rs` | Renders a `GraphResult` as the deterministic text the committed layout text goldens (`goldens/graph/*.txt`) are pinned against; the JSON exports and the frontend render goldens have their own renderers |

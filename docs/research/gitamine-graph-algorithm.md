@@ -50,7 +50,7 @@ Properties:
 > **The divergence described below was closed on 2026-08-03.** Trunk pushes stash OIDs
 > into the revwalk itself, so it now does exactly what this section recommends. The
 > comparison is kept as the record of why. Since 2026-11-18 the walk is `walk_order` in
-> `graph.rs`, a port that gives the revwalk's exact order, so `capture` can answer it from
+> `graph/walk_order.rs`, a port that gives the revwalk's exact order, so `capture` can answer it from
 > commits it has already read.
 
 Trunk uses `git2::Revwalk` with `TOPOLOGICAL | TIME` sort flags, which does
@@ -397,7 +397,7 @@ Process B: only branchChild is S at col 0 → replace → B at col 0
 
 > **STALE as of 2026-08-03.** Two premises below no longer hold: stashes are tips of the
 > walk and ordered topologically, not "interleaved before parent" and not merged by
-> committer timestamp (`graph.rs`, `capture` Step 2), and a stash on a clean worktree's HEAD tip is
+> committer timestamp (`walk_tips` in `graph.rs`), and a stash on a clean worktree's HEAD tip is
 > placed inline at column 0 rather than far right (`can_inline`). `5b29894` ("compact stash
 > placement via temporal sort and proximity search") already addressed the far-right
 > complaint this section describes.

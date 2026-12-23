@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Hand-applied mutation coverage for the commit-graph placement pipeline.
 
-Each row below is an exact string replacement in `placement.rs`, `graph.rs` or
-`graph_input.rs`, asserted to match its file exactly once. `--check` verifies only that — no
+Each row below is an exact string replacement in one of the files `SOURCES` lists, asserted
+to match its file exactly once. `--check` verifies only that — no
 build, no test run — and is what `just check` runs: an anchor that stops matching means a
 measured site was reworded, re-indented, deleted or moved, and the recorded verdict for it no
 longer describes the code.
@@ -25,9 +25,9 @@ import tempfile
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-P, G, I = "placement.rs", "graph.rs", "graph_input.rs"
+P, G, W, I = "placement.rs", "graph.rs", "graph/walk_order.rs", "graph_input.rs"
 SOURCES = {
-    name: ROOT / "src-tauri" / "git" / "src" / name for name in (P, G, I)
+    name: ROOT / "src-tauri" / "git" / "src" / name for name in (P, G, W, I)
 }
 
 # The measured ceiling is 82s (grill §3.5, mean ~24s). A timeout that fires on an honest
@@ -68,7 +68,7 @@ MUTATIONS = [
     (6, P, "find_free_column_near",
      "if left >= min_col && active_lanes[left].is_none() {",
      "if left >= min_col || active_lanes[left].is_none() {"),
-    (7, G, "TimeHeap::below",
+    (7, W, "TimeHeap::below",
      "        nodes[a].committer_time < nodes[b].committer_time",
      "        nodes[a].committer_time <= nodes[b].committer_time"),
     (8, P, "assign_lanes/head-ext colour",
@@ -198,12 +198,12 @@ MUTATIONS = [
      "pub fn capture(repo: &mut git2::Repository) -> Result<GraphSource, TrunkError> {",
      "pub fn capture(repo: &mut git2::Repository) -> Result<GraphSource, TrunkError> {\n"
      "    if true {\n        return Ok(Default::default());\n    }"),
-    (47, G, "TimeHeap::below",
+    (47, W, "TimeHeap::below",
      "        nodes[a].committer_time < nodes[b].committer_time",
      "        nodes[a].committer_time > nodes[b].committer_time"),
     (48, G, "capture",
-     "    oids.retain(|oid| !stash_internals.contains(oid));",
-     "    oids.retain(|oid| stash_internals.contains(oid));"),
+     "    oids.retain(|oid| !stashes.internals.contains(oid));",
+     "    oids.retain(|oid| stashes.internals.contains(oid));"),
     (49, G, "snapshot",
      "    Ok(GraphSnapshot::new(capture(repo)?, visibility.clone()))",
      "    Ok(GraphSnapshot::new(GraphSource::default(), visibility.clone()))"),
@@ -293,12 +293,12 @@ def anchor_failures():
 
 
 def mutated_sources_are_dirty():
-    """Whether git reports a modification to any of the three files the sweep rewrites.
+    """Whether git reports a modification to any of the files the sweep rewrites.
 
-    Scoped to those three files, not the whole tree: verifying a new test means running
+    Scoped to those files, not the whole tree: verifying a new test means running
     `--only` with the test present and again with it absent, and both states dirty
     `test_placement.rs`. The guard exists to stop a stale mutation compounding, and only
-    these three files can carry one.
+    these files can carry one.
     """
     paths = [str(p.relative_to(ROOT)) for p in SOURCES.values()]
     result = subprocess.run(
@@ -309,7 +309,7 @@ def mutated_sources_are_dirty():
 
 
 def restore(pristine):
-    """Put both sources back from the copies taken before the first mutation."""
+    """Put every source back from the copies taken before the first mutation."""
     for name, path in SOURCES.items():
         shutil.copy(pristine[name], path)
 
@@ -358,6 +358,7 @@ def sweep(rows, timeout):
     with tempfile.TemporaryDirectory(prefix="graph-mutation-sweep.") as tmp:
         pristine = {name: pathlib.Path(tmp) / name for name in SOURCES}
         for name, path in SOURCES.items():
+            pristine[name].parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(path, pristine[name])
         restore(pristine)
 

@@ -214,12 +214,12 @@ carry the verdict.
 
 ### Row 7: `<` and `<=` in the walk's time comparison differ only between same-second commits
 
-`TimeHeap::below` in `graph.rs` orders the heap `walk_order` drains, and `<` and `<=` give
+`TimeHeap::below` in `graph/walk_order.rs` orders the heap `walk_order` drains, and `<` and `<=` give
 different answers only when two commits share a committer second. No input the four suites
 read can hold such a pair: every graph shape pins spaced timestamps by rule
 (`.claude/rules/commit-graph.md`, the timestamp bullet), and the goldens read frozen captures.
-The tie order is pinned outside the sweep, by the differential tests in `graph.rs`'s own test
-module, which compare `walk_order` with libgit2's revwalk over generated histories full of
+The tie order is pinned outside the sweep, by the differential tests in
+`graph/tests/walk.rs`, which compare `walk_order` with libgit2's revwalk over generated histories full of
 same-second commits. Changing `<` to `<=` fails them, measured 2026-11-18.
 
 ### Row 10 — `is_merge`'s `&&` and `||` agree wherever the value is read
