@@ -1,0 +1,52 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { aParagraph } from "../../__tests__/helpers/markdown-rows.js";
+import {
+	aDocument,
+	showRendered,
+} from "../../__tests__/helpers/rendered-diff.js";
+import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import RenderedDiff from "./RenderedDiff.svelte";
+
+const document = aDocument(aParagraph("long line", 1));
+
+let host: RepositoryReadHost;
+
+beforeEach(() => {
+	host = RepositoryReadHost.untilTestEnds();
+});
+
+/** jsdom lays nothing out, so the width is read off the utilities. */
+describe(RenderedDiff, () => {
+	it("holds a wrapped document to the width of the panel", async () => {
+		const { container } = await showRendered(host, document, {
+			wordWrap: true,
+		});
+
+		expect(container.querySelector(".rendered-diff")).toHaveClass("wrap");
+		expect(container.querySelector(".rendered-content")).toHaveClass("w-full");
+	});
+
+	it("widens an unwrapped document to its longest line", async () => {
+		const { container } = await showRendered(host, document, {
+			wordWrap: false,
+		});
+
+		expect(container.querySelector(".rendered-diff")).not.toHaveClass("wrap");
+		expect(container.querySelector(".rendered-content")).toHaveClass(
+			"w-max",
+			"min-w-full",
+		);
+	});
+
+	it("widens each column of its own inside the panel side by side", async () => {
+		const { container } = await showRendered(host, document, {
+			layoutMode: "split",
+			wordWrap: false,
+		});
+
+		const [before, after] = container.querySelectorAll(".split-col-content");
+		expect(container.querySelector(".rendered-content")).toHaveClass("w-full");
+		expect(before).toHaveClass("w-max", "min-w-full");
+		expect(after).toHaveClass("w-max", "min-w-full");
+	});
+});

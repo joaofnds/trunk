@@ -5,13 +5,17 @@ import { aMarkup } from "./markup.js";
 type UnchangedRow = Extract<DiffRow, { kind: "unchanged" }>;
 type ChangedRow = Extract<DiffRow, { kind: "changed" }>;
 
-export function aParagraph(text: string, line: number): UnchangedRow {
+export function aParagraph(
+	text: string,
+	first: number,
+	last = first,
+): UnchangedRow {
 	return {
 		kind: "unchanged",
 		blockKind: "paragraph",
 		html: aMarkup(text),
-		afterStart: line,
-		afterEnd: line,
+		afterStart: first,
+		afterEnd: last,
 	};
 }
 
@@ -30,13 +34,13 @@ export function aChange(text: string, first: number, last = first): ChangedRow {
 	};
 }
 
-/** A block added on `line`. */
-export function anAddition(text: string, line: number): DiffRow {
+/** A block added on the lines from `first` to `last`. */
+export function anAddition(text: string, first: number, last = first): DiffRow {
 	return {
 		kind: "added",
 		html: aMarkup(text),
-		afterStart: line,
-		afterEnd: line,
+		afterStart: first,
+		afterEnd: last,
 	};
 }
 

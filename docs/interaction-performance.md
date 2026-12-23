@@ -1669,7 +1669,7 @@ the ordinary gestures and do not establish those reply orderings.
 [graph search](../src/components/CommitGraph.search-rebuild.test.ts),
 [graph pages](../src/components/CommitGraph.page-depth.test.ts),
 [selection](../src/components/RepoView.selection.runtime.test.ts),
-[rendering](../src/components/diff/RenderedDiff.test.ts),
+[rendering](../src/components/diff/RenderedDiff.reading.test.ts),
 [sidebar](../src/components/BranchSidebar.runtime.test.ts),
 [saved ref visibility](../src/lib/saved-ref-visibility.test.ts) and
 [mounted preferences](../src/components/RepoView.preferences.runtime.test.ts) record the cases.
