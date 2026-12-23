@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeCommit, makeEdge } from "../../__tests__/helpers/factories.js";
+import { linkCases } from "../../__tests__/helpers/link-cases.js";
 import { buildGraphData } from "./active-lanes.js";
 
 describe("buildGraphData", () => {
@@ -84,6 +85,10 @@ describe("buildGraphData", () => {
 		});
 	});
 
+	it.each(linkCases)("links the rows when $when", ({ rows, connections }) => {
+		expect(buildGraphData(rows, 2).connections).toEqual(connections);
+	});
+
 	describe("connections (per-parent)", () => {
 		it("linear chain: one connection per parent link", () => {
 			// A → B → C (each has one parent)
@@ -122,90 +127,6 @@ describe("buildGraphData", () => {
 				parentX: 0,
 				parentY: 2,
 				colorIndex: 0,
-				dashed: false,
-			});
-		});
-
-		it("merge commit produces two connections with correct colors", () => {
-			// M (col 0) merges B (col 1) into A (col 0)
-			const commits = [
-				makeCommit({
-					oid: "M",
-					column: 0,
-					color_index: 0,
-					is_merge: true,
-					parent_oids: ["A", "B"],
-					edges: [
-						makeEdge({
-							edge_type: "Straight",
-							from_column: 0,
-							to_column: 0,
-							color_index: 0,
-						}),
-						makeEdge({
-							edge_type: "MergeRight",
-							from_column: 0,
-							to_column: 1,
-							color_index: 1,
-						}),
-					],
-				}),
-				makeCommit({ oid: "A", column: 0, color_index: 0 }),
-				makeCommit({ oid: "B", column: 1, color_index: 1 }),
-			];
-			const result = buildGraphData(commits, 2);
-
-			expect(result.connections).toHaveLength(2);
-			// M→A: same column, color 0
-			expect(result.connections).toContainEqual({
-				childX: 0,
-				childY: 0,
-				parentX: 0,
-				parentY: 1,
-				colorIndex: 0,
-				dashed: false,
-			});
-			// M→B: cross column, color 1
-			expect(result.connections).toContainEqual({
-				childX: 0,
-				childY: 0,
-				parentX: 1,
-				parentY: 2,
-				colorIndex: 1,
-				dashed: false,
-			});
-		});
-
-		it("fork: cross-column connection uses commit color_index as fallback", () => {
-			// B0 (col 1) is a fork child, parent P (col 0)
-			// B0 only has Straight(1→1), no edge with to_column=0 → fallback to commit color
-			const commits = [
-				makeCommit({
-					oid: "B0",
-					column: 1,
-					color_index: 2,
-					is_branch_tip: true,
-					parent_oids: ["P"],
-					edges: [
-						makeEdge({
-							edge_type: "Straight",
-							from_column: 1,
-							to_column: 1,
-							color_index: 2,
-						}),
-					],
-				}),
-				makeCommit({ oid: "P", column: 0, color_index: 0 }),
-			];
-			const result = buildGraphData(commits, 2);
-
-			expect(result.connections).toHaveLength(1);
-			expect(result.connections[0]).toEqual({
-				childX: 1,
-				childY: 0,
-				parentX: 0,
-				parentY: 1,
-				colorIndex: 2,
 				dashed: false,
 			});
 		});

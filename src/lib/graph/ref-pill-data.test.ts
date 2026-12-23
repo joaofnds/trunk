@@ -12,6 +12,7 @@ import {
 	PILL_PADDING_X,
 	ROW_HEIGHT,
 } from "./graph-constants.js";
+import REF_ORDER_CASES from "./ref-order-cases.json";
 import { buildRefPills, type PillColumn, sortRefs } from "./ref-pill-data.js";
 
 /** Mock measure: each char = 7px */
@@ -81,29 +82,29 @@ function makeRef(
 }
 
 describe("sortRefs", () => {
-	it("HEAD branch comes first", () => {
-		const refs: RefLabel[] = [
-			makeRef({ short_name: "feature", ref_type: "LocalBranch" }),
-			makeRef({ short_name: "main", ref_type: "LocalBranch", is_head: true }),
-		];
-		const sorted = sortRefs(refs);
-		expect(sorted[0].short_name).toBe("main");
-		expect(sorted[0].is_head).toBe(true);
+	it.each(REF_ORDER_CASES)("orders the refs when $when", ({ refs, order }) => {
+		const labels = refs.map(({ name, type, isHead }) =>
+			makeRef({
+				short_name: name,
+				ref_type: type as RefLabel["ref_type"],
+				is_head: isHead,
+			}),
+		);
+
+		expect(sortRefs(labels).map((ref) => ref.short_name)).toEqual(order);
 	});
 
-	it("sorts by type: LocalBranch > Tag > Stash > RemoteBranch", () => {
-		const refs: RefLabel[] = [
+	it("puts a stash after a tag and before a remote branch", () => {
+		const labels = [
 			makeRef({ short_name: "origin/main", ref_type: "RemoteBranch" }),
-			makeRef({ short_name: "v1.0", ref_type: "Tag" }),
 			makeRef({ short_name: "stash@{0}", ref_type: "Stash" }),
-			makeRef({ short_name: "main", ref_type: "LocalBranch" }),
+			makeRef({ short_name: "v1.0", ref_type: "Tag" }),
 		];
-		const sorted = sortRefs(refs);
-		expect(sorted.map((r) => r.ref_type)).toEqual([
-			"LocalBranch",
-			"Tag",
-			"Stash",
-			"RemoteBranch",
+
+		expect(sortRefs(labels).map((ref) => ref.short_name)).toEqual([
+			"v1.0",
+			"stash@{0}",
+			"origin/main",
 		]);
 	});
 });

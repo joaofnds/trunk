@@ -141,7 +141,7 @@ fn author_spans(name: &str, width: usize) -> Vec<Span<'static>> {
     spans
 }
 
-/// The ref the GUI's `sortRefs` puts first (`src/lib/ref-pill-data.ts` at 259699f): the
+/// The ref the GUI's `sortRefs` puts first (`src/lib/graph/ref-pill-data.ts`): the
 /// checked-out branch, then a local branch, a tag, a remote branch, keeping the row's
 /// order among equals. A stash's own ref is not shown: its row already reads as a stash.
 fn shown_ref(commit: &GraphCommit) -> Option<&RefLabel> {

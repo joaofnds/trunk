@@ -1,0 +1,32 @@
+{
+	"New": {
+		"letter": "A",
+		"color": "var(--color-status-new)",
+		"title": "Added"
+	},
+	"Modified": {
+		"letter": "M",
+		"color": "var(--color-status-modified)",
+		"title": "Modified"
+	},
+	"Deleted": {
+		"letter": "D",
+		"color": "var(--color-status-deleted)",
+		"title": "Deleted"
+	},
+	"Renamed": {
+		"letter": "R",
+		"color": "var(--color-status-renamed)",
+		"title": "Renamed"
+	},
+	"Typechange": {
+		"letter": "T",
+		"color": "var(--color-status-typechange)",
+		"title": "Typechange"
+	},
+	"Conflicted": {
+		"letter": "C",
+		"color": "var(--color-status-conflicted)",
+		"title": "Conflicted"
+	}
+}

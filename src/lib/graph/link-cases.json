@@ -1,0 +1,55 @@
+[
+	{
+		"when": "a link stays in its lane",
+		"dirty": false,
+		"commits": [
+			{ "oid": "b", "column": 0, "color": 2, "laneColor": 4, "parents": ["a"] },
+			{ "oid": "a", "column": 0, "color": 4 }
+		],
+		"links": [{ "from": 0, "to": 1, "color": 4, "dashed": false }]
+	},
+	{
+		"when": "a merge brings in a branch that forks off below",
+		"dirty": false,
+		"commits": [
+			{ "oid": "m", "column": 0, "color": 0, "parents": ["a", "f"] },
+			{ "oid": "f", "column": 1, "color": 1, "parents": ["a"] },
+			{ "oid": "a", "column": 0, "color": 0 }
+		],
+		"links": [
+			{ "from": 0, "to": 2, "color": 0, "dashed": false },
+			{ "from": 0, "to": 1, "color": 1, "dashed": false },
+			{ "from": 1, "to": 2, "color": 1, "dashed": false }
+		]
+	},
+	{
+		"when": "a stash hangs off its commit",
+		"dirty": false,
+		"commits": [
+			{
+				"oid": "s",
+				"column": 1,
+				"color": 3,
+				"parents": ["a"],
+				"isStash": true
+			},
+			{ "oid": "a", "column": 0, "color": 0 }
+		],
+		"links": [{ "from": 0, "to": 1, "color": 3, "dashed": true }]
+	},
+	{
+		"when": "uncommitted work sits above another branch and the checked-out one",
+		"dirty": true,
+		"commits": [
+			{ "oid": "t", "column": 0, "color": 0 },
+			{ "oid": "h", "column": 1, "color": 5, "inHeadChain": true }
+		],
+		"links": [{ "from": 0, "to": 2, "color": 5, "dashed": true }]
+	},
+	{
+		"when": "uncommitted work has no checked-out commit loaded",
+		"dirty": true,
+		"commits": [{ "oid": "t", "column": 2, "color": 3 }],
+		"links": []
+	}
+]

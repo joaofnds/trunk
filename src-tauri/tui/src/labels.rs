@@ -1,7 +1,7 @@
 //! Short labels the graph's columns and the detail pane show.
 //!
-//! They read and word them as the GUI does (`src/lib/relative-time.ts`, `src/lib/initials.ts` and `src/lib/staging/commit-prefix.ts` in
-//! the trunk repository at 259699f).
+//! They word them as the GUI does in `src/lib/relative-time.ts`, `src/lib/initials.ts` and
+//! `src/lib/staging/commit-prefix.ts`, whose cases the tests here read too.
 
 use trunk_git::calendar::CivilDate;
 

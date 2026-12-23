@@ -1,6 +1,8 @@
+use serde::Deserialize;
 use trunk_git::types::{EdgeType, GraphCommit, GraphEdge};
 
 use super::nodes;
+use crate::gui_cases::assert_each;
 use crate::rails::{Link, Marker, Node};
 
 fn commit(oid: &str, column: usize, color: usize, parents: &[&str]) -> GraphCommit {
@@ -44,31 +46,80 @@ fn link(parent_row: usize, color: usize) -> Link {
     }
 }
 
-#[test]
-fn a_same_lane_link_takes_the_colour_of_the_lane_leaving_the_commit() {
-    let tip = GraphCommit {
-        edges: vec![straight(0, 4)],
-        ..commit("b", 0, 2, &["a"])
-    };
-    let commits = [tip, commit("a", 0, 4, &[])];
+/// A repository's rows and the links between them, as `link-cases.json` states them for
+/// both apps.
+#[derive(Debug, Deserialize)]
+struct LinkCase {
+    dirty: bool,
+    commits: Vec<CaseCommit>,
+    links: Vec<CaseLink>,
+}
 
-    let nodes = nodes(&commits, false);
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CaseCommit {
+    oid: String,
+    column: usize,
+    color: usize,
+    /// The colour of the lane that leaves the commit, when it is not its own.
+    lane_color: Option<usize>,
+    #[serde(default)]
+    parents: Vec<String>,
+    #[serde(default)]
+    is_stash: bool,
+    #[serde(default)]
+    in_head_chain: bool,
+}
 
-    assert_eq!(nodes[0].links, [link(1, 4)]);
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+struct CaseLink {
+    from: usize,
+    to: usize,
+    color: usize,
+    dashed: bool,
+}
+
+impl CaseCommit {
+    fn commit(&self) -> GraphCommit {
+        let parents: Vec<&str> = self.parents.iter().map(String::as_str).collect();
+
+        GraphCommit {
+            edges: self
+                .lane_color
+                .map(|color| straight(self.column, color))
+                .into_iter()
+                .collect(),
+            is_stash: self.is_stash,
+            in_head_chain: self.in_head_chain,
+            ..commit(&self.oid, self.column, self.color, &parents)
+        }
+    }
+}
+
+fn links(nodes: &[Node]) -> Vec<CaseLink> {
+    nodes
+        .iter()
+        .enumerate()
+        .flat_map(|(from, node)| {
+            node.links.iter().map(move |link| CaseLink {
+                from,
+                to: link.parent_row,
+                color: link.color,
+                dashed: link.dashed,
+            })
+        })
+        .collect()
 }
 
 #[test]
-fn a_merge_link_takes_the_parents_colour_and_a_fork_link_the_childs() {
-    let commits = [
-        commit("m", 0, 0, &["a", "f"]),
-        commit("f", 1, 1, &["a"]),
-        commit("a", 0, 0, &[]),
-    ];
+fn rows_are_linked_as_in_the_gui() {
+    let cases: Vec<LinkCase> =
+        serde_json::from_str(include_str!("../../../../src/lib/graph/link-cases.json")).unwrap();
 
-    let nodes = nodes(&commits, false);
-
-    assert_eq!(nodes[0].links, [link(2, 0), link(1, 1)]);
-    assert_eq!(nodes[1].links, [link(2, 1)]);
+    assert_each(&cases, |case| {
+        let commits: Vec<GraphCommit> = case.commits.iter().map(CaseCommit::commit).collect();
+        (links(&nodes(&commits, case.dirty)), case.links.clone())
+    });
 }
 
 #[test]

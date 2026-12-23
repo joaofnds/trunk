@@ -21,6 +21,8 @@ futures-core = { version = "0.3", default-features = false }
 trunk-git = { path = "../git", features = ["test-util"] }
 trunk-watch = { path = "../watch", features = ["test-util"] }
 tempfile = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
 pty-process = "0.5"
 rustix = { version = "1", features = ["process", "termios"] }
 

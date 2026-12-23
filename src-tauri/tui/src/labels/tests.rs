@@ -1,30 +1,65 @@
+use serde::Deserialize;
+
 use super::{conventional, date_time, initials, relative};
+use crate::gui_cases::assert_each;
 
 const NOW_MINUTE: i64 = 1_000_000;
 
-macro_rules! relative_cases {
-        ($($name:ident: $minutes_ago:expr => $label:expr,)*) => {$(
-            #[test]
-            fn $name() {
-                let timestamp = (NOW_MINUTE - $minutes_ago) * 60;
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct TimeCases {
+    relative: Vec<RelativeCase>,
+    date_time: Vec<DateTimeCase>,
+}
 
-                assert_eq!(relative(timestamp, NOW_MINUTE), $label);
-            }
-        )*};
-    }
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RelativeCase {
+    seconds_ago: i64,
+    label: String,
+}
 
-relative_cases! {
-    the_current_minute_is_just_now: 0 => "just now",
-    under_an_hour_counts_minutes: 59 => "59m ago",
-    under_a_day_counts_hours: 60 * 23 + 59 => "23h ago",
-    under_thirty_days_counts_days: 60 * 24 * 29 => "29d ago",
-    under_a_year_counts_months: 60 * 24 * 30 * 3 => "3mo ago",
-    a_year_or_more_counts_years: 525_600 * 2 => "2y ago",
-    a_future_timestamp_is_just_now: -5 => "just now",
-    an_hour_is_an_hour: 60 => "1h ago",
-    a_day_is_a_day: 1_440 => "1d ago",
-    thirty_days_are_a_month: 43_200 => "1mo ago",
-    three_hundred_sixty_five_days_are_a_year: 525_600 => "1y ago",
+#[derive(Debug, Deserialize)]
+struct DateTimeCase {
+    timestamp: i64,
+    label: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct InitialsCase {
+    name: String,
+    initials: String,
+}
+
+#[derive(Deserialize)]
+struct PrefixCases {
+    summaries: Vec<SummaryCase>,
+}
+
+#[derive(Debug, Deserialize)]
+struct SummaryCase {
+    summary: String,
+    parsed: Option<ParsedSummary>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ParsedSummary {
+    prefix: String,
+    scope: String,
+    bang: String,
+    rest: String,
+}
+
+fn time_cases() -> TimeCases {
+    serde_json::from_str(include_str!("../../../../src/lib/relative-time-cases.json")).unwrap()
+}
+
+#[test]
+fn an_age_reads_as_in_the_gui() {
+    assert_each(&time_cases().relative, |case| {
+        let timestamp = NOW_MINUTE * 60 - case.seconds_ago;
+        (relative(timestamp, NOW_MINUTE), case.label.clone())
+    });
 }
 
 #[test]
@@ -33,48 +68,10 @@ fn a_zero_timestamp_has_no_label() {
 }
 
 #[test]
-fn initials_take_the_first_and_last_words() {
-    assert_eq!(initials("  João  Fernandes "), "JF");
-}
-
-#[test]
-fn a_single_word_gives_one_initial() {
-    assert_eq!(initials("ada"), "A");
-}
-
-macro_rules! conventional_cases {
-        ($($name:ident: $summary:expr => $parsed:expr,)*) => {$(
-            #[test]
-            fn $name() {
-                assert_eq!(conventional($summary), $parsed);
-            }
-        )*};
-    }
-
-conventional_cases! {
-    a_bare_type_splits_off_its_text: "feat: add search" => Some(("feat", "feat", "add search")),
-    a_scope_stays_in_the_header: "fix(ui): grab the thumb" => Some(("fix", "fix(ui)", "grab the thumb")),
-    a_breaking_mark_stays_in_the_header: "feat(api)!: drop v1" => Some(("feat", "feat(api)!", "drop v1")),
-    a_summary_without_a_colon_is_not_conventional: "Merge branch 'x' into main" => None,
-    words_before_the_colon_are_not_a_type: "On main: WIP" => None,
-    an_empty_scope_is_not_a_scope: "feat(): nothing" => None,
-    a_colon_inside_the_scope_stays_in_the_header: "feat(a:b): x" => Some(("feat", "feat(a:b)", "x")),
-    a_type_is_ascii_word_characters_only: "ação: x" => None,
-}
-
-#[test]
 fn a_date_and_time_read_as_the_gui_words_them_in_english() {
-    assert_eq!(date_time(1_796_343_240, 0), "Dec 4, 2026, 12:14 AM");
-}
-
-#[test]
-fn an_afternoon_time_counts_from_one_pm() {
-    assert_eq!(date_time(1_782_911_100, 0), "Jul 1, 2026, 1:05 PM");
-}
-
-#[test]
-fn noon_is_twelve_pm_on_a_leap_day() {
-    assert_eq!(date_time(951_825_600, 0), "Feb 29, 2000, 12:00 PM");
+    assert_each(&time_cases().date_time, |case| {
+        (date_time(case.timestamp, 0), case.label.clone())
+    });
 }
 
 #[test]
@@ -83,11 +80,27 @@ fn the_offset_moves_the_clock_and_the_day() {
 }
 
 #[test]
-fn a_time_before_the_epoch_reads_back_to_its_day() {
-    assert_eq!(date_time(-60, 0), "Dec 31, 1969, 11:59 PM");
+fn a_persons_initials_are_the_guis() {
+    let cases: Vec<InitialsCase> =
+        serde_json::from_str(include_str!("../../../../src/lib/initials-cases.json")).unwrap();
+
+    assert_each(&cases, |case| (initials(&case.name), case.initials.clone()));
 }
 
 #[test]
-fn a_zero_timestamp_has_no_date() {
-    assert_eq!(date_time(0, 0), "");
+fn a_summary_splits_where_the_gui_splits_it() {
+    let PrefixCases { summaries } = serde_json::from_str(include_str!(
+        "../../../../src/lib/staging/commit-prefix-cases.json"
+    ))
+    .unwrap();
+
+    assert_each(&summaries, |case| {
+        let split = conventional(&case.summary)
+            .map(|(kind, header, rest)| (kind.to_owned(), header.to_owned(), rest.to_owned()));
+        let expected = case.parsed.as_ref().map(|parsed| {
+            let header = format!("{}{}{}", parsed.prefix, parsed.scope, parsed.bang);
+            (parsed.prefix.clone(), header, parsed.rest.clone())
+        });
+        (split, expected)
+    });
 }

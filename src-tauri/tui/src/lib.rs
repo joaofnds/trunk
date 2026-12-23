@@ -9,6 +9,10 @@ mod fake_editor;
 #[cfg(test)]
 mod fixture;
 #[cfg(test)]
+mod gui_cases;
+#[cfg(test)]
+mod gui_colors;
+#[cfg(test)]
 mod journeys;
 #[cfg(test)]
 mod keyboard;

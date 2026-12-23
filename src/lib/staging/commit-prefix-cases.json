@@ -1,0 +1,74 @@
+{
+	"summaries": [
+		{
+			"summary": "fix: bug",
+			"parsed": { "prefix": "fix", "scope": "", "bang": "", "rest": "bug" }
+		},
+		{
+			"summary": "feat(api): add sort",
+			"parsed": {
+				"prefix": "feat",
+				"scope": "(api)",
+				"bang": "",
+				"rest": "add sort"
+			}
+		},
+		{
+			"summary": "refactor(core)!: drop legacy path",
+			"parsed": {
+				"prefix": "refactor",
+				"scope": "(core)",
+				"bang": "!",
+				"rest": "drop legacy path"
+			}
+		},
+		{
+			"summary": "feat!: drop v1",
+			"parsed": {
+				"prefix": "feat",
+				"scope": "",
+				"bang": "!",
+				"rest": "drop v1"
+			}
+		},
+		{
+			"summary": "feat(a:b): x",
+			"parsed": {
+				"prefix": "feat",
+				"scope": "(a:b)",
+				"bang": "",
+				"rest": "x"
+			}
+		},
+		{
+			"summary": "fix:bug",
+			"parsed": { "prefix": "fix", "scope": "", "bang": "", "rest": "bug" }
+		},
+		{ "summary": "Merge branch 'hotfix/typo' into main", "parsed": null },
+		{ "summary": "On main: WIP", "parsed": null },
+		{ "summary": "Initial commit", "parsed": null },
+		{ "summary": "WIP", "parsed": null },
+		{ "summary": ": nothing before the colon", "parsed": null },
+		{ "summary": "feat(): nothing in the scope", "parsed": null },
+		{ "summary": "feat(ui: a scope left open", "parsed": null },
+		{ "summary": "ação: a type outside ASCII", "parsed": null }
+	],
+	"tones": [
+		{ "prefix": "feat", "tone": "var(--color-success)" },
+		{ "prefix": "perf", "tone": "var(--color-success)" },
+		{ "prefix": "fix", "tone": "var(--color-warning)" },
+		{ "prefix": "revert", "tone": "var(--color-danger)" },
+		{ "prefix": "docs", "tone": "var(--color-info)" },
+		{ "prefix": "refactor", "tone": "var(--lane-3)" },
+		{ "prefix": "refine", "tone": "var(--lane-2)" },
+		{ "prefix": "test", "tone": "var(--lane-5)" },
+		{ "prefix": "style", "tone": "var(--lane-6)" },
+		{ "prefix": "chore", "tone": "var(--lane-1)" },
+		{ "prefix": "build", "tone": "var(--lane-1)" },
+		{ "prefix": "ci", "tone": "var(--lane-1)" },
+		{ "prefix": "wip", "tone": "var(--lane-2)" },
+		{ "prefix": "hotfix", "tone": "var(--lane-1)" },
+		{ "prefix": "merge", "tone": "var(--lane-1)" },
+		{ "prefix": "infrastructure", "tone": "var(--lane-2)" }
+	]
+}

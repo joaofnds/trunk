@@ -1,5 +1,6 @@
 import type { FileStatusType } from "../command-replies.js";
 import type { WipStats } from "../types.js";
+import BADGES from "./status-badges.json";
 
 export interface StatusBadge {
 	letter: string;
@@ -7,37 +8,8 @@ export interface StatusBadge {
 	title: string;
 }
 
-// Single source of truth for the status→letter→color→title mapping, shared by
-// FileRow (per-file badge) and CommitRow (per-status WIP-row counts). Change a
-// letter or color here and both surfaces stay in sync.
-export const STATUS_BADGES: Record<FileStatusType, StatusBadge> = {
-	New: { letter: "A", color: "var(--color-status-new)", title: "Added" },
-	Modified: {
-		letter: "M",
-		color: "var(--color-status-modified)",
-		title: "Modified",
-	},
-	Deleted: {
-		letter: "D",
-		color: "var(--color-status-deleted)",
-		title: "Deleted",
-	},
-	Renamed: {
-		letter: "R",
-		color: "var(--color-status-renamed)",
-		title: "Renamed",
-	},
-	Typechange: {
-		letter: "T",
-		color: "var(--color-status-typechange)",
-		title: "Typechange",
-	},
-	Conflicted: {
-		letter: "C",
-		color: "var(--color-status-conflicted)",
-		title: "Conflicted",
-	},
-};
+// The terminal app's tests read the same table, so both apps mark a status alike.
+export const STATUS_BADGES: Record<FileStatusType, StatusBadge> = BADGES;
 
 // Display order for the WIP-row badges, pairing each WipStats count with its
 // status type. Ordered most-common-first for readability — note this is the

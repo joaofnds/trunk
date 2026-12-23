@@ -1,5 +1,5 @@
 //! Draws the open diff in the graph's place, as the GUI's `HunkView.svelte` draws its
-//! inline layout (in the trunk repository at 259699f).
+//! inline layout.
 
 use ratatui::Frame;
 use ratatui::style::{Color, Modifier, Style};

@@ -1,4 +1,5 @@
 mod apps;
+mod changed_file;
 mod detail_pane;
 mod diff_pane;
 mod drawing;

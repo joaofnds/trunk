@@ -1,0 +1,35 @@
+[
+	{
+		"when": "a branch is checked out",
+		"refs": [
+			{ "name": "feature", "type": "LocalBranch", "isHead": false },
+			{ "name": "main", "type": "LocalBranch", "isHead": true }
+		],
+		"order": ["main", "feature"]
+	},
+	{
+		"when": "each kind of ref is there",
+		"refs": [
+			{ "name": "origin/main", "type": "RemoteBranch", "isHead": false },
+			{ "name": "v1.0", "type": "Tag", "isHead": false },
+			{ "name": "main", "type": "LocalBranch", "isHead": false }
+		],
+		"order": ["main", "v1.0", "origin/main"]
+	},
+	{
+		"when": "only a tag and a remote branch are there",
+		"refs": [
+			{ "name": "origin/main", "type": "RemoteBranch", "isHead": false },
+			{ "name": "v1.0", "type": "Tag", "isHead": false }
+		],
+		"order": ["v1.0", "origin/main"]
+	},
+	{
+		"when": "two refs are of one kind",
+		"refs": [
+			{ "name": "zeta", "type": "LocalBranch", "isHead": false },
+			{ "name": "alpha", "type": "LocalBranch", "isHead": false }
+		],
+		"order": ["zeta", "alpha"]
+	}
+]

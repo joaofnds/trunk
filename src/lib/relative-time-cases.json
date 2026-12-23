@@ -1,0 +1,61 @@
+{
+	"relative": [
+		{ "when": "the current minute", "secondsAgo": 0, "label": "just now" },
+		{
+			"when": "later in the current minute",
+			"secondsAgo": -59,
+			"label": "just now"
+		},
+		{ "when": "the future", "secondsAgo": -5400, "label": "just now" },
+		{
+			"when": "one second into the previous minute",
+			"secondsAgo": 1,
+			"label": "1m ago"
+		},
+		{ "when": "one minute", "secondsAgo": 60, "label": "1m ago" },
+		{ "when": "the last whole minute", "secondsAgo": 3540, "label": "59m ago" },
+		{ "when": "the first whole hour", "secondsAgo": 3600, "label": "1h ago" },
+		{ "when": "the last whole hour", "secondsAgo": 86340, "label": "23h ago" },
+		{ "when": "the first whole day", "secondsAgo": 86400, "label": "1d ago" },
+		{ "when": "the last whole day", "secondsAgo": 2591940, "label": "29d ago" },
+		{
+			"when": "the first whole month",
+			"secondsAgo": 2592000,
+			"label": "1mo ago"
+		},
+		{
+			"when": "the last whole month",
+			"secondsAgo": 31535940,
+			"label": "12mo ago"
+		},
+		{
+			"when": "the first whole year",
+			"secondsAgo": 31536000,
+			"label": "1y ago"
+		},
+		{ "when": "two years", "secondsAgo": 63072000, "label": "2y ago" }
+	],
+	"dateTime": [
+		{
+			"when": "just past midnight",
+			"timestamp": 1796343240,
+			"label": "Dec 4, 2026, 12:14 AM"
+		},
+		{
+			"when": "an afternoon",
+			"timestamp": 1782911100,
+			"label": "Jul 1, 2026, 1:05 PM"
+		},
+		{
+			"when": "noon on a leap day",
+			"timestamp": 951825600,
+			"label": "Feb 29, 2000, 12:00 PM"
+		},
+		{
+			"when": "a minute before the epoch",
+			"timestamp": -60,
+			"label": "Dec 31, 1969, 11:59 PM"
+		},
+		{ "when": "no date", "timestamp": 0, "label": "" }
+	]
+}

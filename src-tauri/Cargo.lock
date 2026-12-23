@@ -6597,6 +6597,8 @@ dependencies = [
  "pty-process",
  "ratatui",
  "rustix",
+ "serde",
+ "serde_json",
  "signal-hook",
  "tempfile",
  "trunk-git",

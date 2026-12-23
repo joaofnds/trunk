@@ -1,0 +1,10 @@
+[
+	{ "name": "João Fernandes", "initials": "JF" },
+	{ "name": "  João  Fernandes ", "initials": "JF" },
+	{ "name": "alice", "initials": "A" },
+	{ "name": "a b c", "initials": "AC" },
+	{ "name": "dependabot[bot]", "initials": "D" },
+	{ "name": "🦀 Crab", "initials": "🦀C" },
+	{ "name": "𐐨da 𐐩ovelace", "initials": "𐐀𐐁" },
+	{ "name": "   ", "initials": "" }
+]

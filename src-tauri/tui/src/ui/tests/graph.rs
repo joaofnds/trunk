@@ -1,7 +1,9 @@
+use serde::Deserialize;
 use trunk_git::refs::{LocalBranch, Refs};
 use trunk_git::types::{GraphCommit, RefLabel, RefType};
 
 use crate::app::{Action, App, Motion};
+use crate::gui_cases::assert_each;
 use crate::theme;
 use crate::ui::tests::apps::{app, app_of, commit};
 use crate::ui::tests::drawing::{cells, line_with, screen, style_of};
@@ -14,6 +16,20 @@ fn label(short_name: &str, ref_type: RefType) -> RefLabel {
         is_head: false,
         color_index: 0,
     }
+}
+
+#[derive(Debug, Deserialize)]
+struct RefOrderCase {
+    refs: Vec<CaseRef>,
+    order: Vec<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CaseRef {
+    name: String,
+    r#type: RefType,
+    is_head: bool,
 }
 
 /// The cell the date starts in on the row whose message is `summary`.
@@ -46,6 +62,36 @@ fn the_graph_scrolls_to_keep_the_selection_on_screen() {
 
     assert!(screen.contains("commit number 19"), "{screen}");
     assert!(!screen.contains("commit number 0 "), "{screen}");
+}
+
+#[test]
+fn a_row_names_the_ref_the_gui_orders_first() {
+    let cases: Vec<RefOrderCase> = serde_json::from_str(include_str!(
+        "../../../../../src/lib/graph/ref-order-cases.json"
+    ))
+    .unwrap();
+
+    assert_each(&cases, |case| {
+        let mut commit = commit();
+        commit.refs = case
+            .refs
+            .iter()
+            .map(|shown| RefLabel {
+                is_head: shown.is_head,
+                ..label(&shown.name, shown.r#type.clone())
+            })
+            .collect();
+        let screen = screen(&mut app_of(commit), 120, 10);
+        let row = line_with(&screen, "add search");
+        let named = case
+            .refs
+            .iter()
+            .find(|shown| row.contains(&format!(" {} +", shown.name)));
+        (
+            named.map(|shown| shown.name.clone()),
+            case.order.first().cloned(),
+        )
+    });
 }
 
 #[test]
@@ -158,20 +204,6 @@ fn a_row_names_the_checked_out_branch_before_another_branch() {
     let screen = screen(&mut app, 120, 10);
 
     assert!(!line_with(&screen, "feat: add search").contains("feature"));
-}
-
-#[test]
-fn a_row_names_a_tag_before_a_remote_branch_as_the_gui_does() {
-    let mut commit = commit();
-    commit.refs = vec![
-        label("origin/main", RefType::RemoteBranch),
-        label("v1", RefType::Tag),
-    ];
-    let mut app = app_of(commit);
-
-    let screen = screen(&mut app, 120, 10);
-
-    assert!(line_with(&screen, "feat: add search").contains("◇ v1"));
 }
 
 #[test]
