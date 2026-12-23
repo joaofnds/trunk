@@ -29,7 +29,7 @@ import {
 	viewLabels,
 } from "../lib/machines-picker.js";
 import { currentMinute } from "../lib/now.svelte.js";
-import { displayPath, folderName, repositoryName } from "../lib/path.js";
+import { folderName, pathFromHome, repositoryName } from "../lib/path.js";
 import {
 	clampHighlightedIdx,
 	completesTo,
@@ -269,7 +269,7 @@ function nameThere(repo: RepositoryThere): string {
 $effect(() => {
 	for (const repo of recents) {
 		if (!(repo.path in resolvedPaths)) {
-			displayPath(repo.path).then((p) => {
+			pathFromHome(repo.path).then((p) => {
 				resolvedPaths[repo.path] = p;
 			});
 		}

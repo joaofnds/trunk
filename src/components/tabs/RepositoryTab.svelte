@@ -1,7 +1,7 @@
 <script lang="ts">
 import X from "@lucide/svelte/icons/x";
 import { machineConnections } from "../../lib/machine-connections.svelte.js";
-import { displayPath, machineOf } from "../../lib/path.js";
+import { machineOf, pathFromHome } from "../../lib/path.js";
 import type { TabLabel } from "../../lib/strip-labels.js";
 import type { TabInfo } from "../../lib/tab-types.js";
 import Button from "../../lib/ui/Button.svelte";
@@ -73,7 +73,7 @@ const named = $derived.by(() => {
 $effect(() => {
 	const of = tab.repoPath;
 	if (of)
-		displayPath(of).then((shown) => {
+		pathFromHome(of).then((shown) => {
 			displayed = { of, path: shown };
 		});
 });

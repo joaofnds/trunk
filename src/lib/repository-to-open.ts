@@ -1,7 +1,7 @@
 import { ask } from "./dialog.js";
 import { forDisplay, MAX_PATH_CHARS } from "./display-text.js";
 import { safeInvoke } from "./invoke.js";
-import { displayPath } from "./path.js";
+import { pathFromHome } from "./path.js";
 
 /** The repository to open for a folder the user chose: the folder itself, or the
  *  repository it lies inside once the user agrees to open that instead, or null
@@ -27,5 +27,5 @@ export async function repositoryToOpen(
 }
 
 async function shownPath(path: string): Promise<string> {
-	return forDisplay(await displayPath(path), MAX_PATH_CHARS);
+	return forDisplay(await pathFromHome(path), MAX_PATH_CHARS);
 }

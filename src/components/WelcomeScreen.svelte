@@ -1,6 +1,6 @@
 <script lang="ts">
 import X from "@lucide/svelte/icons/x";
-import { displayPath, repositoryName, repositoryParent } from "../lib/path.js";
+import { pathFromHome, repositoryName, repositoryParent } from "../lib/path.js";
 import {
 	getRecentRepos,
 	type RecentRepo,
@@ -45,7 +45,7 @@ $effect(() => {
 $effect(() => {
 	for (const repo of recentRepos) {
 		if (!(repo.path in resolvedPaths)) {
-			displayPath(repo.path).then((p) => {
+			pathFromHome(repo.path).then((p) => {
 				resolvedPaths[repo.path] = p;
 			});
 		}

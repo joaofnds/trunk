@@ -1,7 +1,5 @@
-import "../__tests__/helpers/tauri-mock";
-import { homeDir } from "@tauri-apps/api/path";
-import { describe, expect, it, vi } from "vitest";
-import { displayPath, machineOf, repositoryName } from "./path.js";
+import { describe, expect, it } from "vitest";
+import { machineOf, repositoryName, writtenFrom } from "./path.js";
 
 describe("machineOf", () => {
 	it.each([
@@ -28,8 +26,11 @@ describe("repositoryName", () => {
 	});
 });
 
-describe("displayPath", () => {
+describe("writtenFrom", () => {
 	it.each([
+		["/Users/test", "/Users/test", "~/"],
+		["/Users/test", "/Users/test/code/trunk", "~/code/trunk"],
+		["/Users/test", "/Users/test-tools/code", "/Users/test-tools/code"],
 		["C:\\Users\\test\\", "C:\\Users\\test\\code\\trunk", "~\\code\\trunk"],
 		["\\\\home\\team", "\\\\home\\team\\trunk", "~\\trunk"],
 		[
@@ -37,21 +38,8 @@ describe("displayPath", () => {
 			"C:\\Users\\test-tools\\code",
 			"C:\\Users\\test-tools\\code",
 		],
-	])(
-		"abbreviates paths under %s at a directory boundary",
-		async (home, path, label) => {
-			vi.resetModules();
-			vi.mocked(homeDir).mockResolvedValueOnce(home);
-			const { displayPath } = await import("./path.js");
-			expect(await displayPath(path)).toBe(label);
-		},
-	);
-
-	it.each([
-		["/Users/test", "~/"],
-		["/Users/test/code/trunk", "~/code/trunk"],
-		["/Users/test-tools/code", "/Users/test-tools/code"],
-	])("shows %s as %s", async (path, label) => {
-		expect(await displayPath(path)).toBe(label);
+		["", "/Users/test/code/trunk", "/Users/test/code/trunk"],
+	])("from the home %j writes %s as %s", (home, path, written) => {
+		expect(writtenFrom({ home, path })).toBe(written);
 	});
 });

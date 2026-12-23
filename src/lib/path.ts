@@ -61,13 +61,25 @@ function parentFolder(path: string, displayed: string): string {
 	return displayed.slice(0, last);
 }
 
-export async function displayPath(path: string): Promise<string> {
-	const h = await getHome();
-	if (!h) return path;
+/** The path as the user reads it: under their home folder it starts at `~`. */
+export async function pathFromHome(path: string): Promise<string> {
+	return writtenFrom({ home: await getHome(), path });
+}
+
+export function writtenFrom({
+	home,
+	path,
+}: {
+	readonly home: string;
+	readonly path: string;
+}): string {
+	if (!home) return path;
+
 	const separator = repositorySeparator(path);
 	const normalized = forwardSlashes(path, separator);
-	const homePath = forwardSlashes(h, separator).replace(/\/+$/, "");
+	const homePath = forwardSlashes(home, separator).replace(/\/+$/, "");
 	if (normalized === homePath) return `~${separator}`;
+
 	const prefix = `${homePath}/`;
 	return normalized.startsWith(prefix)
 		? `~${separator}${path.slice(prefix.length)}`
