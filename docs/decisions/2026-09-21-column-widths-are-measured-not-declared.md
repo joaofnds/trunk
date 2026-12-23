@@ -295,7 +295,7 @@ Each sized column's width reaches the cells through one custom property on the
 list's root, `--column-<name>-width`: the root's `style:` directives in
 `CommitGraph.svelte` declare all six, and one rule per column in that component's
 `<style>` gives every header cell and row cell its width from it. A test in
-`CommitGraph.test.ts` sets the property on the root and expects a header cell and a
+`CommitGraph.columns.test.ts` sets the property on the root and expects a header cell and a
 row cell to follow, so a cell that takes a width of its own fails it.
 
 The widths themselves are the state of `GraphColumns`

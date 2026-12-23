@@ -1666,7 +1666,8 @@ graph and saved state after clicking it during a pending Hide, and honoring
 column or eye clicks while saved preferences load. The native checks exercise
 the ordinary gestures and do not establish those reply orderings.
 [Search](../tests/app/history-search.test.ts),
-[graph](../src/components/CommitGraph.runtime.test.ts),
+[graph search](../src/components/CommitGraph.search-rebuild.test.ts),
+[graph pages](../src/components/CommitGraph.page-depth.test.ts),
 [selection](../src/components/RepoView.selection.runtime.test.ts),
 [rendering](../src/components/diff/RenderedDiff.test.ts),
 [sidebar](../src/components/BranchSidebar.runtime.test.ts),

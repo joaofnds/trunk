@@ -9,6 +9,7 @@ import {
 	onTestFinished,
 	vi,
 } from "vitest";
+import type { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import { makeMergeSides } from "../__tests__/helpers/factories.js";
 import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import {
@@ -21,6 +22,7 @@ import {
 import { aSessionCommit } from "../__tests__/helpers/session-commit-fixture.js";
 import { getCommitDraft } from "../lib/commit-drafts.js";
 import { COMMIT_READ_MOMENT_MS } from "../lib/commit-selection.svelte.js";
+import { TYPING_PAUSE_MS } from "../lib/graph-search.svelte.js";
 import type { TrunkError } from "../lib/invoke.js";
 import { toasts } from "../lib/toast.svelte.js";
 
@@ -149,10 +151,10 @@ describe("RepoView commit selection", () => {
 
 	it("keeps a ref navigation that is still resolving when the search answers", async () => {
 		host.seedBranch();
-		await host.openRepository();
+		const { scheduler } = await host.openRepository();
 		const searchReply = host.holdNextReply("search_commits");
 		const ref = host.holdNextReply("resolve_ref");
-		await startSearch("change");
+		await startSearch("change", scheduler);
 		await searchReply.entered;
 
 		await fireEvent.click(screen.getByText("topic"));
@@ -169,11 +171,11 @@ describe("RepoView commit selection", () => {
 	});
 
 	it("keeps the detail pane cleared when a search answers after Escape", async () => {
-		await host.openRepository();
+		const { scheduler } = await host.openRepository();
 		await host.selectCommit("first");
 		await screen.findByText("first.txt");
 		const searchReply = host.holdNextReply("search_commits");
-		await startSearch("change");
+		await startSearch("change", scheduler);
 		await searchReply.entered;
 		host.seedCommit("second");
 
@@ -189,15 +191,10 @@ describe("RepoView commit selection", () => {
 	it.each(["Next match", "Enter"])(
 		"keeps the sole search result selected after $0",
 		async (gesture) => {
-			await host.openRepository();
+			const { scheduler } = await host.openRepository();
 			host.seedCommit("first");
 			host.seedResponse("search_commits", [{ oid: "first" }]);
-			await host.emit("search-toggle", null);
-			const search = await screen.findByPlaceholderText("Search commits…");
-			vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-			await fireEvent.input(search, { target: { value: "first" } });
-			await vi.advanceTimersByTimeAsync(200);
-			vi.useRealTimers();
+			const search = await startSearch("first", scheduler);
 			await screen.findByText("first.txt");
 
 			if (gesture === "Enter")
@@ -1466,13 +1463,16 @@ describe("RepoView commit selection", () => {
 	});
 });
 
-async function startSearch(query: string): Promise<void> {
+async function startSearch(
+	query: string,
+	scheduler: FakeScheduler,
+): Promise<HTMLElement> {
 	await host.emit("search-toggle", null);
 	const search = await screen.findByPlaceholderText("Search commits…");
-	vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 	await fireEvent.input(search, { target: { value: query } });
-	await vi.advanceTimersByTimeAsync(200);
-	vi.useRealTimers();
+	scheduler.advanceBy(TYPING_PAUSE_MS);
+
+	return search;
 }
 
 function recordGraphScrolls(container: HTMLElement): number[] {

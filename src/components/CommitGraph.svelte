@@ -274,7 +274,7 @@ const scroller = new GraphScroller({
 	mountedRow: (index) =>
 		containerRef?.querySelector(`[data-original-index="${index}"]`) ?? null,
 });
-const search = new GraphSearch({
+const search = new GraphSearch(scheduler, {
 	repository: () => repoPath,
 	pages,
 	tabActive: () => tabActive,

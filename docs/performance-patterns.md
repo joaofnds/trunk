@@ -246,7 +246,7 @@ on the same root, and a divider drag rewrites them on every pointer move (TRUNK-
 **Review check:** for anything written on every frame of a scroll or a pan, ask which
 element it lands on and how many elements sit under it; for a drag, measure first. The
 component test "writes to nothing but the summaries' text as it pans" in
-`CommitGraph.test.ts` pins it for the Message pan: any attribute a pan writes under the
+`CommitGraph.message-panning.test.ts` pins it for the Message pan: any attribute a pan writes under the
 list, other than on a summary's text box, fails it. To measure frames in the running
 app, `docs/performance-instrumentation.md` has `just perf`.
 
@@ -277,8 +277,8 @@ response) goes in `$state.raw`, and a change assigns a new array. Keep deep `$st
 state the component edits in place.
 
 **Review check:** for a `$state` holding backend data, ask whether anything mutates it in
-place. If nothing does, it is raw. The component test "hands on the rows the backend
-sent, not copies of them" in `CommitGraph.test.ts` pins the commit list.
+place. If nothing does, it is raw. The component test "are the rows the backend
+sent, not copies of them" in `CommitGraph.paging.test.ts` pins the commit list.
 
 ## Where a warm `just check` spends its time, and levers refuted (2026-12-09)
 

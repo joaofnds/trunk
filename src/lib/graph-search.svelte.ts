@@ -3,9 +3,10 @@ import type { SearchResult } from "./command-replies.js";
 import { reportErrorToast } from "./error-report.js";
 import type { GraphPages } from "./graph-pages.svelte.js";
 import { isTrunkError, safeInvoke } from "./invoke.js";
+import type { Scheduler } from "./scheduler.js";
 
 /** How long typing pauses before the search runs. */
-const TYPING_PAUSE_MS = 200;
+export const TYPING_PAUSE_MS = 200;
 
 interface SearchQuery {
 	readonly path: string;
@@ -89,7 +90,10 @@ export class GraphSearch {
 	readonly matchCount = $derived(this.#steppable?.length ?? 0);
 	readonly searching = $derived(this.#results === undefined);
 
-	constructor(private readonly view: GraphSearchView) {
+	constructor(
+		private readonly scheduler: Scheduler,
+		private readonly view: GraphSearchView,
+	) {
 		$effect(() => this.#activate());
 		$effect(() => this.#read());
 		onDestroy(() => {
@@ -143,11 +147,11 @@ export class GraphSearch {
 		};
 		const timer = untrack(() => this.#lastAnswer)
 			? undefined
-			: setTimeout(activate, TYPING_PAUSE_MS);
+			: this.scheduler.setTimeout(activate, TYPING_PAUSE_MS);
 		if (timer === undefined) activate();
 
 		return () => {
-			clearTimeout(timer);
+			if (timer !== undefined) this.scheduler.clearTimeout(timer);
 			this.#activation = undefined;
 			this.#step = undefined;
 		};

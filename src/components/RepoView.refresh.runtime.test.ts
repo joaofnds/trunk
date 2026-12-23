@@ -189,6 +189,24 @@ describe("RepoView repository refresh", () => {
 
 	const file = loadedFile("notes", "initial content");
 
+	it("does not read the graph again when a diff that covered it closes", async () => {
+		const { scheduler } = await host.openRepository();
+		host.seedResponse("refresh_commit_graph", null);
+		await host.emitRepoChanged({ repo: "/repo", paths: ["first.txt"] });
+		await repliesShown();
+		scheduler.flush();
+		await repliesShown();
+		const refreshes = host.count("refresh_commit_graph");
+		await host.openFileOf("first");
+
+		await fireEvent.click(screen.getByRole("button", { name: "Close diff" }));
+		await screen.findAllByTestId("commit-row");
+		await repliesShown();
+
+		expect(refreshes).toBe(1);
+		expect(host.count("refresh_commit_graph")).toBe(1);
+	});
+
 	it("leaves the open diff alone when another file is written", async () => {
 		const { scheduler } = await host.openUnstagedFile(file);
 		const reads = host.count("diff_unstaged");
