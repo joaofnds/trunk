@@ -33,16 +33,7 @@
 
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import {
-	callHook,
-	commitRows,
-	evaluate,
-	instanceAt,
-	invoke,
-	launch,
-	request,
-	until,
-} from "./client.js";
+import { type DriveRequest, Instance } from "./client.js";
 import {
 	type CommandLine,
 	hookArguments,
@@ -50,6 +41,7 @@ import {
 	repository,
 	UsageError,
 } from "./command-line.js";
+import { launch } from "./launch.js";
 
 const DEADLINE_MS = 60_000;
 
@@ -61,9 +53,9 @@ try {
 	console.error(error.message);
 	process.exit(2);
 }
-const { verb, words: rest } = line;
+const { verb, words } = line;
 
-function instance() {
+function instance(): Instance {
 	const dir = process.env.TRUNK_DRIVE_DIR;
 	if (!dir)
 		throw new UsageError("set TRUNK_DRIVE_DIR to the directory launch printed");
@@ -71,97 +63,76 @@ function instance() {
 		throw new UsageError(
 			`${dir} is gone: an instance removes it when it quits, and it quits after 15 minutes without a request`,
 		);
-	return instanceAt(dir);
+
+	return new Instance(dir, DEADLINE_MS);
 }
 
-function hook(
-	name: keyof Window["__trunkDrive"],
-	count: number,
-): Promise<unknown> {
-	return callHook(instance(), name, hookArguments(line, count), DEADLINE_MS);
+/** A verb that calls the page's hook `name` with exactly `count` words. */
+function hook(name: keyof Window["__trunkDrive"], count: number): Verb {
+	return () => instance().hook(name, ...hookArguments(line, count));
 }
+
+/** A verb that sends the instance what `body` makes of its words. */
+function request(body: () => DriveRequest): Verb {
+	return () => instance().request(body());
+}
+
+type Verb = () => Promise<unknown>;
+
+const VERBS: Readonly<Record<string, Verb>> = {
+	launch: async () => {
+		const [binary, repo] = words;
+		const launched = await launch(
+			resolve(binary),
+			repository(repo),
+			DEADLINE_MS,
+		);
+
+		return launched.dir;
+	},
+	ping: async () => {
+		const started = performance.now();
+		await instance().request({ op: "ping" });
+
+		return `${(performance.now() - started).toFixed(2)}ms`;
+	},
+	rows: () => instance().commitRows(),
+	eval: () => instance().evaluate(words.join(" ")),
+	until: () => instance().until(words.join(" ")),
+	invoke: () => instance().invoke(words[0], JSON.parse(words[1] ?? "{}")),
+	click: hook("click", 2),
+	context: hook("context", 2),
+	type: hook("type", 3),
+	key: hook("key", 1),
+	list: hook("list", 1),
+	snapshot: request(() => ({ op: "snapshot", path: resolve(words[0]) })),
+	alert: request(() => ({ op: "alert" })),
+	drawing: request(() => ({ op: "drawing" })),
+	press: request(() => ({ op: "press", button: words.join(" ") })),
+	menu: hook("menu", 0),
+	choose: () => instance().hook("choose", ...words),
+	"menu-bar": request(() => ({ op: "menu-bar", path: words })),
+	chord: request(() => ({ op: "chord", chord: words[0] })),
+	picker: hook("picker", 0),
+	pick: () => {
+		if (words.length !== 1) {
+			throw new UsageError("pick takes 1 argument, the path to answer with");
+		}
+
+		return instance().hook("pick", repository(words[0]));
+	},
+	"dismiss-picker": hook("dismissPicker", 0),
+	quit: request(() => ({ op: "quit", discard: true })),
+};
 
 async function run(): Promise<unknown> {
-	switch (verb) {
-		case "launch": {
-			const [binary, repo] = rest;
-			const launched = await launch(
-				resolve(binary),
-				repository(repo),
-				DEADLINE_MS,
-			);
-			return launched.dir;
-		}
-		case "ping": {
-			const started = performance.now();
-			await request(instance(), { op: "ping" }, DEADLINE_MS);
-			return `${(performance.now() - started).toFixed(2)}ms`;
-		}
-		case "rows":
-			return commitRows(instance(), DEADLINE_MS);
-		case "eval":
-			return evaluate(instance(), rest.join(" "), DEADLINE_MS);
-		case "until":
-			return until(instance(), rest.join(" "), DEADLINE_MS);
-		case "invoke":
-			return invoke(
-				instance(),
-				rest[0],
-				JSON.parse(rest[1] ?? "{}"),
-				DEADLINE_MS,
-			);
-		case "click":
-			return hook("click", 2);
-		case "context":
-			return hook("context", 2);
-		case "type":
-			return hook("type", 3);
-		case "key":
-			return hook("key", 1);
-		case "list":
-			return hook("list", 1);
-		case "snapshot":
-			return request(
-				instance(),
-				{ op: "snapshot", path: resolve(rest[0]) },
-				DEADLINE_MS,
-			);
-		case "alert":
-			return request(instance(), { op: "alert" }, DEADLINE_MS);
-		case "drawing":
-			return request(instance(), { op: "drawing" }, DEADLINE_MS);
-		case "press":
-			return request(
-				instance(),
-				{ op: "press", button: rest.join(" ") },
-				DEADLINE_MS,
-			);
-		case "menu":
-			return hook("menu", 0);
-		case "choose":
-			return callHook(instance(), "choose", rest, DEADLINE_MS);
-		case "menu-bar":
-			return request(instance(), { op: "menu-bar", path: rest }, DEADLINE_MS);
-		case "chord":
-			return request(instance(), { op: "chord", chord: rest[0] }, DEADLINE_MS);
-		case "picker":
-			return hook("picker", 0);
-		case "pick": {
-			if (rest.length !== 1) {
-				throw new UsageError("pick takes 1 argument, the path to answer with");
-			}
-
-			return callHook(instance(), "pick", [repository(rest[0])], DEADLINE_MS);
-		}
-		case "dismiss-picker":
-			return hook("dismissPicker", 0);
-		case "quit":
-			return request(instance(), { op: "quit", discard: true }, DEADLINE_MS);
-		default:
-			throw new UsageError(
-				"usage: drive.ts launch|ping|rows|eval|until|invoke|click|context|type|key|list|snapshot|alert|drawing|press|menu|choose|menu-bar|chord|picker|pick|dismiss-picker|quit",
-			);
+	const asked =
+		verb !== undefined && Object.hasOwn(VERBS, verb) ? VERBS[verb] : undefined;
+	if (!asked) {
+		throw new UsageError(`usage: drive.ts ${Object.keys(VERBS).join("|")}`);
 	}
+
+	return asked();
 }
 
 /** Page text can hold a commit summary's escape bytes, C0 and C1 alike, which

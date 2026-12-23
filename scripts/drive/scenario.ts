@@ -7,7 +7,8 @@
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { type Instance, launch, request } from "./client.js";
+import type { Instance } from "./client.js";
+import { launch } from "./launch.js";
 
 interface Run {
 	/** The activation logger (activations.swift). */
@@ -47,9 +48,7 @@ export async function driveScenario(
 	} finally {
 		quitting = Date.now() / 1000;
 		const quits = await Promise.allSettled(
-			instances.map((instance) =>
-				request(instance, { op: "quit" }, deadlineMs),
-			),
+			instances.map((instance) => instance.request({ op: "quit" })),
 		);
 		activations.process.kill();
 		for (const [i, quit] of quits.entries()) {

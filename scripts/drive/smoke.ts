@@ -14,25 +14,11 @@
  * Usage: bun scripts/drive/smoke.ts <drive binary> <fixture repository> <activation logger>
  */
 
-import { createHash } from "node:crypto";
-import {
-	cpSync,
-	mkdtempSync,
-	readdirSync,
-	readFileSync,
-	writeFileSync,
-} from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
-import { inflateSync } from "node:zlib";
-import {
-	callHook,
-	commitRows,
-	evaluate,
-	type Instance,
-	request,
-	until,
-} from "./client.js";
+import { join } from "node:path";
+import type { Instance } from "./client.js";
+import { changedBetween, fingerprint } from "./fingerprint.js";
 import { check, driveScenario, gitLog } from "./scenario.js";
 
 const DEADLINE_MS = 60_000;
@@ -63,13 +49,13 @@ await driveScenario(
 		const committer = await launch(binary, committing);
 		const watcher = await launch(binary, bystander);
 
-		const shown = (await commitRows(watcher, DEADLINE_MS)).sort();
+		const shown = (await watcher.commitRows()).sort();
 		check(
 			JSON.stringify(shown) === JSON.stringify(expected),
 			`the graph shows ${shown.length} commits`,
 			`expected ${JSON.stringify(expected)}\nshown    ${JSON.stringify(shown)}`,
 		);
-		await commitRows(committer, DEADLINE_MS);
+		await committer.commitRows();
 		const before = fingerprint(bystander, join(watcher.dir, "data"));
 		const ownBefore = fingerprint(join(committer.dir, "data"));
 
@@ -110,28 +96,14 @@ await driveScenario(
  *  the typed summary as its draft, so only a row ending in a short sha is the
  *  commit. */
 async function commitThroughTheForm(instance: Instance): Promise<void> {
-	await callHook(
-		instance,
-		"click",
-		["button", "Stage all changes"],
-		DEADLINE_MS,
-	);
-	await until(
-		instance,
+	await instance.hook("click", "button", "Stage all changes");
+	await instance.until(
 		`window.__trunkDrive.list("button").includes("Staged files 1") || null`,
-		DEADLINE_MS,
 	);
-	await callHook(
-		instance,
-		"type",
-		["textbox", "Summary (required)", SUMMARY],
-		DEADLINE_MS,
-	);
-	await callHook(instance, "click", ["button", "Commit"], DEADLINE_MS);
-	await until(
-		instance,
+	await instance.hook("type", "textbox", "Summary (required)", SUMMARY);
+	await instance.hook("click", "button", "Commit");
+	await instance.until(
 		`window.__trunkDrive.list("option").some((name) => name.startsWith(${JSON.stringify(SUMMARY)}) && / [0-9a-f]{7}$/.test(name)) || null`,
-		DEADLINE_MS,
 	);
 }
 
@@ -141,7 +113,7 @@ async function commitThroughTheForm(instance: Instance): Promise<void> {
  *  running says something about a covered page only when the window is covered
  *  now, which depends on the user's windows, so the run says which it saw. */
 async function drawsWhileCovered(instance: Instance): Promise<void> {
-	const drawing = await request(instance, { op: "drawing" }, DEADLINE_MS);
+	const drawing = await instance.request({ op: "drawing" });
 	if (!isDrawing(drawing)) {
 		throw new Error(`drawing answered ${JSON.stringify(drawing)}`);
 	}
@@ -151,14 +123,14 @@ async function drawsWhileCovered(instance: Instance): Promise<void> {
 		`the page stops drawing while covered, so transitions stall (${instance.dir}/app.log says why)`,
 	);
 
-	const framed = await evaluate(
-		instance,
-		`new Promise((drawn) => requestAnimationFrame(() => drawn("drawn")))`,
-		DEADLINE_MS,
-	).then(
-		() => true,
-		() => false,
-	);
+	const framed = await instance
+		.evaluate(
+			`new Promise((drawn) => requestAnimationFrame(() => drawn("drawn")))`,
+		)
+		.then(
+			() => true,
+			() => false,
+		);
 	const where = drawing.covered
 		? "while other windows cover it"
 		: "while part of it shows, which says nothing about a covered page";
@@ -187,8 +159,8 @@ function isDrawing(
  *  gives, cannot: an interface with text draws many colours. */
 async function showsTheUi(instance: Instance): Promise<void> {
 	const path = join(instance.dir, "window.png");
-	await request(instance, { op: "snapshot", path }, DEADLINE_MS);
-	const colours = distinctColours(readFileSync(path));
+	await instance.request({ op: "snapshot", path });
+	const colours = await coloursIn(instance, readFileSync(path));
 	check(
 		colours >= 16,
 		`the snapshot shows the interface (${colours} colours)`,
@@ -196,82 +168,17 @@ async function showsTheUi(instance: Instance): Promise<void> {
 	);
 }
 
-/** The number of distinct colours in an 8-bit, non-interlaced RGB or RGBA PNG,
- *  the kind AppKit writes. */
-function distinctColours(png: Buffer): number {
-	let width = 0;
-	let channels = 0;
-	const data: Buffer[] = [];
-	for (let at = 8; at < png.length; ) {
-		const length = png.readUInt32BE(at);
-		const type = png.toString("latin1", at + 4, at + 8);
-		const body = png.subarray(at + 8, at + 8 + length);
-		if (type === "IHDR") {
-			width = body.readUInt32BE(0);
-			const [depth, colour, , , interlace] = body.subarray(8, 13);
-			channels = { 2: 3, 6: 4 }[colour] ?? 0;
-			if (depth !== 8 || !channels || interlace !== 0) {
-				throw new Error(
-					`cannot read a PNG of depth ${depth}, colour ${colour}`,
-				);
-			}
-		}
-		if (type === "IDAT") data.push(body);
-		at += 12 + length;
-	}
+/** How many colours `png` holds, as the page decodes it. */
+async function coloursIn(instance: Instance, png: Buffer): Promise<number> {
+	const colours = await instance.evaluate(`(async () => {
+		const bytes = Uint8Array.from(atob("${png.toString("base64")}"), (char) => char.charCodeAt(0));
+		const image = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+		const canvas = new OffscreenCanvas(image.width, image.height);
+		const drawing = canvas.getContext("2d");
+		drawing.drawImage(image, 0, 0);
+		const { data } = drawing.getImageData(0, 0, image.width, image.height);
+		return new Set(new Uint32Array(data.buffer)).size;
+	})()`);
 
-	const raw = inflateSync(Buffer.concat(data));
-	const stride = width * channels;
-	const previous = Buffer.alloc(stride);
-	const row = Buffer.alloc(stride);
-	const colours = new Set<number>();
-	for (let at = 0; at < raw.length; at += stride + 1) {
-		const filter = raw[at];
-		for (let x = 0; x < stride; x++) {
-			const a = x >= channels ? row[x - channels] : 0;
-			const b = previous[x];
-			const c = x >= channels ? previous[x - channels] : 0;
-			const predicted = [0, a, b, (a + b) >> 1, paeth(a, b, c)][filter];
-			row[x] = (raw[at + 1 + x] + predicted) & 0xff;
-		}
-		for (let x = 0; x < stride; x += channels) {
-			colours.add((row[x] << 16) | (row[x + 1] << 8) | row[x + 2]);
-		}
-		row.copy(previous);
-	}
-	return colours.size;
-}
-
-function paeth(a: number, b: number, c: number): number {
-	const p = a + b - c;
-	const [pa, pb, pc] = [Math.abs(p - a), Math.abs(p - b), Math.abs(p - c)];
-	if (pa <= pb && pa <= pc) return a;
-	return pb <= pc ? b : c;
-}
-
-/** The paths whose hash differs between two fingerprints, or that only one has. */
-function changedBetween(
-	before: Map<string, string>,
-	after: Map<string, string>,
-): string[] {
-	return [...new Set([...before.keys(), ...after.keys()])].filter(
-		(path) => before.get(path) !== after.get(path),
-	);
-}
-
-/** The sha256 of every file under the given directories, by path. */
-function fingerprint(...dirs: string[]): Map<string, string> {
-	const hashes = new Map<string, string>();
-	for (const dir of dirs) {
-		for (const entry of readdirSync(dir, {
-			recursive: true,
-			withFileTypes: true,
-		})) {
-			if (!entry.isFile()) continue;
-			const path = join(entry.parentPath, entry.name);
-			const hash = createHash("sha256").update(readFileSync(path));
-			hashes.set(`${dir}:${relative(dir, path)}`, hash.digest("hex"));
-		}
-	}
-	return hashes;
+	return Number(colours);
 }
