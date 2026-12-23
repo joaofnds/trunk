@@ -1,0 +1,319 @@
+import { screen } from "@testing-library/svelte";
+import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
+import { BrowsedMac, folders, home } from "../__tests__/helpers/browsed-mac.js";
+import { press } from "../__tests__/helpers/press-button.js";
+import { repliesShown } from "../__tests__/helpers/replies-shown.js";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
+import {
+	recordReveals,
+	restoreReveals,
+} from "../__tests__/helpers/reveal-recorder.js";
+import {
+	keyIn,
+	markedIn,
+	pick,
+	searchNamed,
+} from "../__tests__/helpers/shown-repository-picker.js";
+import { errorsShown } from "../__tests__/helpers/shown-toasts.js";
+import { _resetToasts } from "../lib/toast.svelte.js";
+import RecentReposPicker from "./RecentReposPicker.svelte";
+
+const optionNamed = (name: string | RegExp) =>
+	screen.getByRole("option", { name });
+
+const wt = { name: "wt on m5p", path: "tailnet://m5p/Users/ada/.t3/wt" };
+
+describe(RecentReposPicker, () => {
+	describe("browsing a Mac's folders", () => {
+		let host: RepositoryReadHost;
+		let mac: BrowsedMac;
+
+		beforeEach(() => {
+			_resetToasts();
+			recordReveals();
+			onTestFinished(restoreReveals);
+			host = RepositoryReadHost.untilTestEnds();
+			mac = new BrowsedMac(host);
+		});
+
+		it("starts at home, with its path in the field", async () => {
+			await mac.browse();
+
+			expect(mac.asked).toEqual(["~"]);
+			expect(mac.field).toHaveValue("~/");
+		});
+
+		it("lists the folder a written path names, filtered by what follows its last slash", async () => {
+			await mac.browse();
+
+			await mac.write("~/.t3/w");
+
+			expect(optionNamed(/^wt/)).toBeInTheDocument();
+			expect(mac.asked).toEqual(["~", "~/.t3"]);
+		});
+
+		it("marks the letters the filter matches in each folder's name", async () => {
+			await mac.browse();
+
+			await mac.write("~/cd");
+
+			expect(markedIn(/code/)).toEqual(["c", "d"]);
+		});
+
+		it("names a repository among the folders as one, for those who cannot see its icon", async () => {
+			await mac.browse();
+
+			await mac.write("~/.t3/");
+
+			expect(optionNamed(/^wt Repository/)).toBeInTheDocument();
+		});
+
+		it("names no plain folder a repository", async () => {
+			await mac.browse();
+
+			expect(optionNamed(/code/)).not.toHaveTextContent("Repository");
+		});
+
+		it("names the keys the highlighted folder answers to", async () => {
+			await mac.browse();
+
+			const keys = screen.getByRole("note", { name: "Keyboard shortcuts" });
+			expect(keys).toHaveTextContent("↵ enter folder");
+			expect(keys).toHaveTextContent("⇥ complete");
+		});
+
+		describe("going into a folder", () => {
+			it("goes into the first one on Tab, putting its path in the field", async () => {
+				await mac.browse();
+
+				await mac.key("Tab");
+
+				expect(mac.field).toHaveValue("~/code/");
+				expect(screen.getByText("No folders here")).toBeInTheDocument();
+			});
+
+			it("goes into the highlighted one on Return", async () => {
+				await mac.browse();
+
+				await mac.key("Enter");
+
+				expect(mac.field).toHaveValue("~/code/");
+			});
+		});
+
+		describe("going up", () => {
+			it("goes from the way up the arrow keys reach", async () => {
+				await mac.browse();
+
+				await mac.key("ArrowUp");
+				await mac.key("Enter");
+
+				expect(mac.field).toHaveValue("/Users/");
+			});
+
+			it("goes from a click on the way up", async () => {
+				await mac.browse();
+				await mac.key("Enter");
+
+				await pick(/Up to the enclosing folder/);
+
+				expect(mac.field).toHaveValue("~/");
+			});
+
+			it("goes when the slash after a folder is deleted", async () => {
+				await mac.browse();
+				await mac.key("Enter");
+
+				await mac.write("~/code");
+
+				expect(optionNamed(/code/)).toBeInTheDocument();
+				expect(mac.asked).toEqual(["~", "~/code", "~"]);
+			});
+
+			it("goes back to the Mac on Backspace in an empty field, and stays open", async () => {
+				const picker = await mac.browse();
+				await mac.write("");
+
+				await mac.key("Backspace");
+
+				expect(searchNamed("Search m5p")).toBeInTheDocument();
+				expect(picker.closes).toBe(0);
+			});
+		});
+
+		describe("opening a repository", () => {
+			it("completes its name on Tab without opening it", async () => {
+				const picker = await mac.browse();
+				await mac.write("~/.t3/w");
+
+				await mac.key("Tab");
+
+				expect(mac.field).toHaveValue("~/.t3/wt");
+				expect(picker.picked).toEqual([]);
+			});
+
+			it("opens the completed name on Return", async () => {
+				const picker = await mac.browse();
+				await mac.write("~/.t3/w");
+				await mac.key("Tab");
+
+				await mac.key("Enter");
+
+				expect(picker.picked).toEqual([wt]);
+			});
+
+			it("opens one in a hidden folder that Trunk there never opened", async () => {
+				const picker = await mac.browse();
+				await mac.key(">", { metaKey: true, shiftKey: true });
+				await pick(/\.t3/);
+
+				await pick(/wt/);
+
+				expect(picker.picked).toEqual([wt]);
+			});
+		});
+
+		describe("the hidden folders", () => {
+			const TOGGLE = "Show hidden folders";
+			const toggle = () => screen.getByRole("button", { name: TOGGLE });
+
+			it("are left out", async () => {
+				await mac.browse();
+
+				expect(screen.queryByRole("option", { name: /\.t3/ })).toBeNull();
+			});
+
+			it("show once the filter starts with a dot", async () => {
+				await mac.browse();
+
+				await mac.write("~/.");
+
+				expect(optionNamed(/\.t3/)).toBeInTheDocument();
+			});
+
+			it("show while their toggle is pressed", async () => {
+				await mac.browse();
+
+				await press(TOGGLE);
+
+				expect(toggle()).toHaveAttribute("aria-pressed", "true");
+				expect(optionNamed(/\.t3/)).toBeInTheDocument();
+			});
+
+			it("are saved as the user's choice", async () => {
+				await mac.browse();
+
+				await press(TOGGLE);
+
+				expect(host.preferences.get("picker_hidden_folders")).toBe(true);
+			});
+
+			it("show from the start where the user last showed them", async () => {
+				host.preferences.set("picker_hidden_folders", true);
+
+				await mac.browse();
+
+				expect(optionNamed(/\.t3/)).toBeInTheDocument();
+			});
+
+			it("still show when the picker opens again", async () => {
+				const picker = await mac.browse();
+				await press(TOGGLE);
+				picker.remove();
+
+				await mac.browse();
+
+				expect(optionNamed(/\.t3/)).toBeInTheDocument();
+			});
+
+			it("say so when the choice cannot be saved", async () => {
+				host.refuses("prefs_set", { code: "io", message: "disk full" });
+				await mac.browse();
+
+				await press(TOGGLE);
+
+				expect(errorsShown()).toEqual([
+					"Could not save the hidden folders setting",
+				]);
+			});
+
+			it("tell assistive tech the shortcut that shows them", async () => {
+				await mac.browse();
+
+				expect(toggle()).toHaveAttribute(
+					"aria-keyshortcuts",
+					"Meta+Shift+Period",
+				);
+			});
+		});
+
+		describe("when a folder cannot be listed", () => {
+			it("says why", async () => {
+				await mac.browse();
+
+				await mac.write("/gone/");
+
+				expect(screen.getByRole("status")).toHaveTextContent(
+					"/gone does not exist",
+				);
+				expect(screen.queryByText("No matches")).toBeNull();
+			});
+
+			it("stops saying why once the field names no folder", async () => {
+				await mac.browse();
+				await mac.write("/gone/");
+
+				await mac.write("");
+
+				expect(screen.getByRole("status")).not.toHaveTextContent(
+					"/gone does not exist",
+				);
+			});
+
+			it("offers to reconnect to a Mac it lost, once the user goes back to it", async () => {
+				mac.answerFolders({ ...folders, "/gone": { kind: "not_connected" } });
+				await mac.browse();
+				await mac.write("/gone/");
+				await mac.write("");
+
+				await mac.key("Backspace");
+				await keyIn("Search m5p", "Backspace");
+
+				expect(optionNamed(/m5p.*Not connected/)).toBeInTheDocument();
+			});
+		});
+
+		describe("when a folder answers after the user went on", () => {
+			it("still learns from home how to write its paths", async () => {
+				const late = Promise.withResolvers<unknown>();
+				mac.answerFolders({
+					...folders,
+					"~": late.promise,
+					"/Users/ada": home,
+				});
+				await mac.browse();
+				await mac.write("/Users/ada/");
+				late.resolve(home);
+				await repliesShown();
+
+				await mac.key("Enter");
+
+				expect(mac.field).toHaveValue("~/code/");
+			});
+
+			it("keeps the folder they went on to", async () => {
+				const late = Promise.withResolvers<unknown>();
+				mac.answerFolders({ ...folders, "~/code": late.promise });
+				await mac.browse();
+				await mac.key("Enter");
+				await mac.write("~/code/trunk/");
+
+				late.resolve(folders["~/.t3"]);
+				await repliesShown();
+
+				expect(optionNamed("Open trunk on m5p")).toBeInTheDocument();
+				expect(screen.queryByRole("option", { name: /wt/ })).toBeNull();
+			});
+		});
+	});
+});

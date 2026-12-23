@@ -1,36 +1,25 @@
-import { fireEvent, render, screen } from "@testing-library/svelte";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { screen } from "@testing-library/svelte";
+import { beforeEach, describe, expect, it } from "vitest";
+import { press } from "../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
+import { showWelcomeScreen } from "../__tests__/helpers/shown-welcome-screen.js";
 import WelcomeScreen from "./WelcomeScreen.svelte";
 
-describe("WelcomeScreen", () => {
+const trunk = { name: "trunk", path: "/Users/test/code/trunk" };
+const other = { name: "other", path: "/Users/test/code/other" };
+
+describe(WelcomeScreen, () => {
 	let host: RepositoryReadHost;
+
 	beforeEach(() => {
 		host = RepositoryReadHost.untilTestEnds();
 	});
 
-	// Renders with one recent repo seeded and returns its clickable row.
-	async function renderWithRecentRepo(onopen = vi.fn()) {
-		host.preferences.set("recent_repos", [
-			{ name: "trunk", path: "/Users/test/code/trunk" },
-		]);
+	const recent = (...repositories: { name: string; path: string }[]) =>
+		host.preferences.set("recent_repos", repositories);
 
-		render(WelcomeScreen, { props: { onopen } });
-		const row = (await screen.findByText("trunk")).closest("button");
-
-		expect(row).toBeTruthy();
-		return { row: row as Element, onopen };
-	}
-
-	it("renders 'Open Repository' button", () => {
-		render(WelcomeScreen, {
-			props: { onopen: vi.fn() },
-		});
-		expect(screen.getByText("Open Repository")).toBeInTheDocument();
-	});
-
-	it("draws Open Repository as the large primary action", () => {
-		render(WelcomeScreen, { props: { onopen: vi.fn() } });
+	it("draws Open Repository as the large primary action", async () => {
+		await showWelcomeScreen();
 
 		expect(screen.getByText("Open Repository")).toHaveClass(
 			"bg-accent",
@@ -38,105 +27,112 @@ describe("WelcomeScreen", () => {
 		);
 	});
 
-	it("keeps the remove control a small ghost icon that shows under the pointer", async () => {
-		await renderWithRecentRepo();
+	it("asks for a folder choice at Open Repository", async () => {
+		const asked = await showWelcomeScreen();
 
-		const remove = screen.getByLabelText("Remove from recent");
-		expect(remove).toHaveClass("w-control-sm", "bg-transparent");
-		expect(remove.parentElement).toHaveClass("group-hover:opacity-100");
+		await press("Open Repository");
+
+		expect(asked).toEqual(["choose"]);
 	});
 
-	it("identifies a recent repository by its name first and retains its full path", async () => {
-		const { row } = await renderWithRecentRepo();
-		expect(row.textContent?.trim()).toMatch(/^trunk\s*~?\//);
-		expect(row).toHaveAttribute("title", "/Users/test/code/trunk");
+	describe("the recent repositories", () => {
+		it("are listed under a Recent heading", async () => {
+			recent(trunk, other);
+
+			await showWelcomeScreen();
+
+			expect(screen.getByText("Recent")).toBeInTheDocument();
+			expect(screen.getByText("trunk")).toBeInTheDocument();
+			expect(screen.getByText("other")).toBeInTheDocument();
+		});
+
+		it("are named first, and keep their full path", async () => {
+			recent(trunk);
+
+			await showWelcomeScreen();
+
+			const row = screen.getByTitle(trunk.path);
+			expect(row.textContent?.trim()).toMatch(/^trunk\s*~?\//);
+		});
+
+		it("name the folder and network parent of a Windows checkout", async () => {
+			const path = "\\\\build\\repos\\trunk\\";
+			recent({ name: "old", path });
+
+			await showWelcomeScreen();
+
+			expect(screen.getByText("trunk")).toBeVisible();
+			expect(screen.getByText("\\\\build\\repos")).toBeVisible();
+			expect(
+				screen.getByRole("button", { name: `trunk, ${path}` }),
+			).toHaveAttribute("title", path);
+		});
+
+		it("name the folder one on another machine sits in there", async () => {
+			recent({ name: "atlas", path: "tailnet://delta/Users/ada/code/atlas" });
+
+			await showWelcomeScreen();
+
+			expect(screen.getByText("atlas on delta")).toBeVisible();
+			expect(screen.getByText("/Users/ada/code")).toBeVisible();
+		});
+
+		it("open on a click", async () => {
+			recent(trunk);
+			const asked = await showWelcomeScreen();
+
+			await press(/^trunk/);
+
+			expect(asked).toEqual([trunk]);
+		});
+
+		it("are removed without being opened", async () => {
+			recent(trunk);
+			const asked = await showWelcomeScreen();
+
+			await press("Remove from recent");
+
+			expect(screen.queryByText("trunk")).toBeNull();
+			expect(host.preferences.get("recent_repos")).toEqual([]);
+			expect(asked).toEqual([]);
+		});
+
+		it("show their remove control, a small ghost icon, under the pointer", async () => {
+			recent(trunk);
+
+			await showWelcomeScreen();
+
+			const remove = screen.getByLabelText("Remove from recent");
+			expect(remove).toHaveClass("w-control-sm", "bg-transparent");
+			expect(remove.parentElement).toHaveClass("group-hover:opacity-100");
+		});
 	});
 
-	it("lists every recent repo under a Recent heading", async () => {
-		host.preferences.set("recent_repos", [
-			{ name: "trunk", path: "/Users/test/code/trunk" },
-			{ name: "other", path: "/Users/test/code/other" },
-		]);
-
-		render(WelcomeScreen, { props: { onopen: vi.fn() } });
-
-		expect(await screen.findByText("Recent")).toBeInTheDocument();
-		expect(screen.getByText("trunk")).toBeInTheDocument();
-		expect(screen.getByText("other")).toBeInTheDocument();
-	});
-
-	it("shows the folder and network parent of a recent Windows checkout", async () => {
-		const path = "\\\\build\\repos\\trunk\\";
-		host.preferences.set("recent_repos", [{ name: "old", path }]);
-		render(WelcomeScreen, { props: { onopen: vi.fn() } });
-
-		expect(await screen.findByText("trunk")).toBeVisible();
-		expect(screen.getByText("\\\\build\\repos")).toBeVisible();
-		expect(
-			screen.getByRole("button", { name: `trunk, ${path}` }),
-		).toHaveAttribute("title", path);
-	});
-
-	it("shows the folder a recent repository on another machine sits in there", async () => {
-		const path = "tailnet://delta/Users/ada/code/atlas";
-		host.preferences.set("recent_repos", [{ name: "atlas", path }]);
-		render(WelcomeScreen, { props: { onopen: vi.fn() } });
-
-		expect(await screen.findByText("atlas on delta")).toBeVisible();
-		expect(screen.getByText("/Users/ada/code")).toBeVisible();
-	});
-
-	it("opens the repo the operator clicked", async () => {
-		const { row, onopen } = await renderWithRecentRepo();
-
-		await fireEvent.click(row);
-
-		await vi.waitFor(() => {
-			expect(onopen).toHaveBeenCalledWith({
-				path: "/Users/test/code/trunk",
-				name: "trunk",
+	describe("while opening a repository", () => {
+		it("says so, and still offers to choose another folder", async () => {
+			const asked = await showWelcomeScreen({
+				opening: { machine: null, cancel: () => {} },
 			});
-		});
-	});
 
-	it("removes a recent repo without opening it", async () => {
-		const onopen = vi.fn();
-		host.preferences.set("recent_repos", [
-			{ name: "trunk", path: "/Users/test/code/trunk" },
-		]);
-		render(WelcomeScreen, { props: { onopen } });
-		await screen.findByText("trunk");
+			await press("Open Repository");
 
-		await fireEvent.click(screen.getByLabelText("Remove from recent"));
-
-		await vi.waitFor(() => {
-			expect(screen.queryByText("trunk")).not.toBeInTheDocument();
-		});
-		expect(host.preferences.get("recent_repos")).toEqual([]);
-		expect(onopen).not.toHaveBeenCalled();
-	});
-
-	it("offers to choose another folder while opening a repository", async () => {
-		const onopen = vi.fn();
-		render(WelcomeScreen, {
-			props: { onopen, opening: { machine: null, cancel: () => {} } },
+			expect(asked).toEqual(["choose"]);
+			expect(screen.getByRole("status")).toHaveTextContent(
+				"Opening repository…",
+			);
 		});
 
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Open Repository" }),
-		);
+		it("offers no Cancel", async () => {
+			await showWelcomeScreen({ opening: { machine: null, cancel: () => {} } });
 
-		expect(onopen).toHaveBeenCalledWith();
-		expect(screen.getByRole("status")).toHaveTextContent("Opening repository…");
+			expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+		});
 	});
 
 	describe("while opening a repository on another machine", () => {
-		it("says it is connecting to that machine", () => {
-			render(WelcomeScreen, {
-				props: {
-					onopen: () => {},
-					opening: { machine: "delta", cancel: () => {} },
-				},
+		it("says it is connecting to that machine", async () => {
+			await showWelcomeScreen({
+				opening: { machine: "delta", cancel: () => {} },
 			});
 
 			expect(screen.getByRole("status")).toHaveTextContent(
@@ -145,45 +141,27 @@ describe("WelcomeScreen", () => {
 		});
 
 		it("cancels the open at Cancel", async () => {
-			let cancelled = 0;
-			render(WelcomeScreen, {
-				props: {
-					onopen: () => {},
-					opening: { machine: "delta", cancel: () => cancelled++ },
-				},
+			const cancelled: string[] = [];
+			await showWelcomeScreen({
+				opening: { machine: "delta", cancel: () => cancelled.push("delta") },
 			});
 
-			await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+			await press("Cancel");
 
-			expect(cancelled).toBe(1);
+			expect(cancelled).toEqual(["delta"]);
 		});
 
 		it("hands the keys to Open Repository once cancelled", async () => {
-			render(WelcomeScreen, {
-				props: {
-					onopen: () => {},
-					opening: { machine: "delta", cancel: () => {} },
-				},
+			await showWelcomeScreen({
+				opening: { machine: "delta", cancel: () => {} },
 			});
-			const cancel = screen.getByRole("button", { name: "Cancel" });
-			cancel.focus();
+			screen.getByRole("button", { name: "Cancel" }).focus();
 
-			await fireEvent.click(cancel);
+			await press("Cancel");
 
 			expect(
 				screen.getByRole("button", { name: "Open Repository" }),
 			).toHaveFocus();
-		});
-
-		it("offers no Cancel for a repository on this machine", () => {
-			render(WelcomeScreen, {
-				props: {
-					onopen: () => {},
-					opening: { machine: null, cancel: () => {} },
-				},
-			});
-
-			expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
 		});
 	});
 });
