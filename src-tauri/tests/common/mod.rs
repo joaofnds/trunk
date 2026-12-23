@@ -21,7 +21,9 @@ pub mod hooks;
 pub mod program;
 pub mod repository_manifest;
 pub mod review_schema;
+pub mod rows;
 pub mod rule_inputs;
 #[cfg(unix)]
 pub mod serve;
 pub mod snapshots;
+pub mod walk;

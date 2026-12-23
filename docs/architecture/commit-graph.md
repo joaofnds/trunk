@@ -736,7 +736,7 @@ Key test cases to maintain (in `src-tauri/tests/test_graph.rs` unless a bullet n
 | `src-tauri/tests/test_graph.rs` | Owns the named-rule layout assertions, read from `tests/rule-inputs/`; the set that still builds a repository is enumerated in `.claude/rules/commit-graph.md`, split into the tests bound to stay and the ones merely not yet migrated |
 | `src-tauri/tests/test_graph_capture.rs` | Captures every named-rule shape into `tests/rule-inputs/`, and holds the fidelity check `just graph-fidelity` runs |
 | `src-tauri/tests/common/graph_shapes.rs` | The one copy of each repository shape, shared by the capture binary and the repository tests that remain |
-| `src-tauri/tests/test_placement.rs` | Pins `assign_lanes()` from literals: the missing-parent contract and the descent rules |
+| `src-tauri/tests/test_placement.rs` | Pins `assign_lanes()` from hand-written walks: the missing-parent contract and the descent rules |
 | `src-tauri/tests/test_graph_input.rs` | Pins `layout()`'s page slice, row hydration and the committed input format |
 | `src-tauri/tests/test_graph_goldens.rs` | Drives every captured input against its committed golden and export, including the hidden-ref variant |
 | `src/components/graph/CommitGraph.render.test.ts` | Pins the rendered SVG against `src/__tests__/goldens/graph-render/`: node shapes, dashed flags, connector geometry |
