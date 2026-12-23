@@ -1,6 +1,9 @@
 use super::*;
-use crate::types::{Side, Source};
+use crate::reviewdb::commits::ReviewCommit;
+use crate::reviewdb::snapshots::RepoSnapshots;
+use crate::types::{Anchor, ContentPin, Side, Source, ThreadState};
 use git2::{Oid, Repository, Signature};
+use std::path::PathBuf;
 use tempfile::TempDir;
 
 fn sig() -> Signature<'static> {
@@ -184,16 +187,17 @@ fn make_session(repo: &Repository, commits: Vec<String>, threads: Vec<DocThread>
         cli_binary: None,
         workdir: repo.workdir().map(std::path::Path::to_path_buf),
         repo_dir: repo.path().to_path_buf(),
-        commits: commits
-            .into_iter()
-            .map(|oid| DocCommit {
-                subject: subject_of(repo, &oid),
-                oid,
-            })
-            .collect(),
+        commits: CommitLabels {
+            commits: commits
+                .into_iter()
+                .map(|oid| ReviewCommit {
+                    subject: subject_of(repo, &oid),
+                    oid,
+                })
+                .collect(),
+            snapshots: RepoSnapshots::default(),
+        },
         threads,
-        working_tree_snapshot: None,
-        index_snapshot: None,
     }
 }
 
@@ -717,7 +721,7 @@ fn a_current_file_thread_names_its_file_and_shows_its_code() {
     let repo = Repository::init(dir.path()).unwrap();
     let session = make_session(&repo, vec![], vec![thread]);
 
-    let section = render_thread_section(&session, &session.threads[0]);
+    let section = render_thread_section(&session.commits, &session.threads[0]);
 
     assert!(
         section.contains("src/untouched.ts:L4-L4"),
@@ -754,7 +758,7 @@ fn a_stale_current_file_thread_marks_its_heading() {
     let repo = Repository::init(dir.path()).unwrap();
     let session = make_session(&repo, vec![], vec![thread]);
 
-    let section = render_thread_section(&session, &session.threads[0]);
+    let section = render_thread_section(&session.commits, &session.threads[0]);
 
     assert!(
         section.contains("(stale)"),
@@ -1848,12 +1852,12 @@ fn a_gone_commits_bullet_keeps_its_stored_subject() {
     let gone = "0".repeat(40);
     let unlabeled = "1".repeat(40);
     let mut session = make_session(&repo, vec![], vec![commit_level_comment("c1", "note", b)]);
-    session.commits = vec![
-        DocCommit {
+    session.commits.commits = vec![
+        ReviewCommit {
             oid: gone,
             subject: "Uncommitted changes".to_string(),
         },
-        DocCommit {
+        ReviewCommit {
             oid: unlabeled,
             subject: String::new(),
         },
@@ -2046,7 +2050,7 @@ fn commits_list_labels_the_working_tree_snapshot() {
         vec![b.to_string()],
         vec![commit_level_comment("c1", "note", b)],
     );
-    session.working_tree_snapshot = Some(b.to_string());
+    session.commits.snapshots.working_tree_snapshot = Some(b.to_string());
 
     let md = render(&session);
 
@@ -2121,7 +2125,7 @@ fn each_docs_thread_section_is_the_shared_per_thread_renderer() {
     let md = render(&session);
 
     for thread in &session.threads {
-        let section = render_thread_section(&session, thread);
+        let section = render_thread_section(&session.commits, thread);
         assert!(
             md.contains(&section),
             "the doc's section for {} must be the shared renderer's output verbatim;\nsection: {section}\ndoc: {md}",

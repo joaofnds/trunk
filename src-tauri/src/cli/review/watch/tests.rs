@@ -1,4 +1,4 @@
-use super::WatchChange;
+use super::change::WatchChange;
 use std::path::Path;
 use trunk_review::reviewdb::reviews::ReviewState;
 use trunk_review::types::{Channel, ThreadState};

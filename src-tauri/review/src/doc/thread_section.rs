@@ -3,7 +3,7 @@ use std::fmt::Write;
 use super::markdown::{
     emit_fence, fence_language, neutralize_leading_hashes, sanitize_heading_text,
 };
-use super::{DocReply, DocThread, RenderInput, commit_subject, short_sha};
+use super::{CommitLabels, DocReply, DocThread, short_sha};
 use crate::types::{Anchor, Channel, ContentPin, Side, Source};
 
 /// Which tree an anchor's line range and excerpt come from — rendered in
@@ -124,10 +124,9 @@ pub(super) fn classify(thread: &DocThread) -> ThreadTarget<'_> {
 /// the comment text, and the replies. The CLI's `thread` verb serves this same
 /// string, so an agent reading one thread and an agent reading the whole
 /// document see one format.
-#[must_use]
-pub fn render_thread_section(session: &RenderInput, thread: &DocThread) -> String {
+pub(super) fn render_thread_section(commits: &CommitLabels, thread: &DocThread) -> String {
     let mut out = String::new();
-    emit_thread_section(&mut out, session, &classify(thread));
+    emit_thread_section(&mut out, commits, &classify(thread));
 
     out
 }
@@ -171,7 +170,7 @@ fn heading_scope(thread: &DocThread, start: u32, end: u32) -> (String, &'static 
 /// verb emit. Heading depth is the section's, not a parameter: an anchored
 /// thread sits under its `### file (sha)` group heading, the other two shapes
 /// under their `##` section.
-pub(super) fn emit_thread_section(out: &mut String, session: &RenderInput, target: &ThreadTarget) {
+pub(super) fn emit_thread_section(out: &mut String, commits: &CommitLabels, target: &ThreadTarget) {
     let thread = match target {
         ThreadTarget::Anchored {
             anchor,
@@ -184,7 +183,7 @@ pub(super) fn emit_thread_section(out: &mut String, session: &RenderInput, targe
         }
         ThreadTarget::CommitLevel { thread, commit_oid } => {
             let short = short_sha(commit_oid);
-            let subject = sanitize_heading_text(&commit_subject(session, commit_oid));
+            let subject = sanitize_heading_text(commits.subject(commit_oid));
             emit_heading(out, "###", thread, &format!("{short} -- {subject}"));
             thread
         }

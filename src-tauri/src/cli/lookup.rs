@@ -1,30 +1,10 @@
 //! Repository discovery and id resolution for the review verbs.
 //!
 //! Finds the canonical repo root the store keys by, and resolves a user-typed
-//! id against the rows the CLI may serve, those visible to the agent (§5.1).
+//! id against the rows the CLI may serve, those visible to the agent.
 
 use std::path::PathBuf;
 use trunk_git::error::{Code, TrunkError};
-
-/// The renderer's two path facts, derived from the canonical workdir the
-/// store keys by. Deriving them at each render site let the CLI's answer for
-/// one thread disagree with its answer for the whole document, which is the
-/// one thing the `thread` verb exists to rule out.
-pub(crate) struct RepoPaths {
-    pub workdir: Option<PathBuf>,
-    pub repo_dir: PathBuf,
-}
-
-impl RepoPaths {
-    /// `discover_repo` rejects a bare repository before any render, so the
-    /// workdir the CLI renders against is always present.
-    pub(crate) fn of(canonical: &std::path::Path) -> Self {
-        Self {
-            workdir: Some(canonical.to_path_buf()),
-            repo_dir: canonical.join(".git"),
-        }
-    }
-}
 
 /// The canonical repo path the store keys by: `--repo` or the working
 /// directory, resolved to the repo's workdir root through the same
@@ -79,7 +59,7 @@ pub(crate) fn visible_thread(
 /// prefix matching exactly one. Anything else, whether missing, unsent, archived,
 /// or another repo's, answers with one identical `not_found`, and ambiguity is
 /// judged after the visibility filter, so a hidden review's existence
-/// never leaks, not even through a prefix collision (§5.1).
+/// never leaks, not even through a prefix collision.
 pub(crate) fn visible_review(
     store: &trunk_review::reviewdb::Store,
     canonical: &std::path::Path,
@@ -97,7 +77,7 @@ pub(crate) fn visible_review(
 /// Exact id, or a prefix matching exactly one candidate (Crockford
 /// normalization, like the app's `ids::resolve_prefix`). The candidate list
 /// is already scoped and filtered by the caller, so ambiguity and misses are
-/// judged only over what the CLI may serve — that scoping is what keeps an
+/// judged only over what the CLI may serve. That scoping is what keeps a
 /// hidden review from leaking even through a prefix collision.
 pub(crate) fn resolve_unique<T>(
     candidates: Vec<T>,

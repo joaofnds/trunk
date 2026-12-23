@@ -12,6 +12,8 @@ use std::path::Path;
 use std::process::{Child, Command, Output, Stdio};
 use std::time::{Duration, Instant};
 use trunk_git::environment::Environment;
+use trunk_lib::cli::review::output::Format;
+use trunk_lib::cli::review::watch;
 use trunk_review::reviewdb::{self, reviews, threads};
 use trunk_review::types::{Channel, Delivery, ThreadState};
 
@@ -3082,13 +3084,13 @@ struct WatchThread {
 }
 
 impl WatchThread {
-    fn spawn(ctx: &TestContext, canonical: &Path, json: bool) -> Self {
+    fn spawn(ctx: &TestContext, canonical: &Path, format: Format) -> Self {
         let (reader, mut writer) = std::io::pipe().unwrap();
         let store = reviewdb::open(ctx.data_dir()).unwrap();
         let canonical = canonical.to_path_buf();
 
         let handle = std::thread::spawn(move || {
-            let _ = trunk_lib::cli::watch::watch(&store, &canonical, json, &mut writer);
+            let _ = watch::watch(&store, &canonical, format, &mut writer);
         });
 
         let (sender, lines) = std::sync::mpsc::channel();
@@ -3139,7 +3141,7 @@ fn watch_can_be_driven_to_completion_through_its_sink_with_no_process() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let (_, published) = seed_reviews(&ctx);
     let thread_id = published_thread_id(&ctx, &published);
-    let watch = WatchThread::spawn(&ctx, &canonical, false);
+    let watch = WatchThread::spawn(&ctx, &canonical, Format::Text);
 
     trunk_review_in(
         ctx.repo_path(),

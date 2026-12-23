@@ -41,8 +41,6 @@
 		"src-tauri/review/src/reviewdb/events.rs": 4,
 		"src-tauri/review/src/reviewdb/minted.rs": 1,
 		"src-tauri/review/src/reviewdb/pins.rs": 1,
-		"src-tauri/src/cli/render.rs": 1,
-		"src-tauri/src/cli/review.rs": 2,
 		"src/components/DiffPanel.svelte": 1,
 		"src/components/VirtualList.svelte": 2,
 		"src/components/diff/DiffViewer.svelte": 4,
