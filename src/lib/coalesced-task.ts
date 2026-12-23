@@ -139,8 +139,6 @@ export class CoalescedTask {
 	}
 
 	#continue(): void {
-		if (this.#disposed) return;
-
 		if (this.#waiting.length > 0) void this.#start();
 		else if (this.#rerunPending) this.#schedule();
 	}

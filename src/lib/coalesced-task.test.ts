@@ -1,179 +1,225 @@
-import { setImmediate } from "node:timers/promises";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
-import { CoalescedTask, REPO_CHANGE_DELAY_MS } from "./coalesced-task.js";
+import { HeldRuns } from "../__tests__/helpers/held-runs.js";
+import { CoalescedTask } from "./coalesced-task.js";
 
-function controlled(): {
-	readonly promise: Promise<void>;
-	readonly resolve: () => void;
-	readonly reject: (reason: unknown) => void;
-} {
-	let resolve = () => {};
-	let reject = (_reason: unknown) => {};
-	const promise = new Promise<void>((done, fail) => {
-		resolve = done;
-		reject = fail;
-	});
-	return { promise, resolve, reject };
-}
+const DELAY_MS = 200;
 
 describe(CoalescedTask, () => {
-	it("starts an idle task's work at once", () => {
-		const scheduler = new FakeScheduler();
-		let runs = 0;
-		const task = new CoalescedTask(scheduler, async () => {
-			runs += 1;
+	let scheduler: FakeScheduler;
+	let runs: HeldRuns;
+	let errors: unknown[];
+	let task: CoalescedTask;
+
+	beforeEach(() => {
+		scheduler = new FakeScheduler();
+		runs = new HeldRuns(scheduler);
+		errors = [];
+		task = new CoalescedTask(scheduler, runs.work, {
+			delayMs: DELAY_MS,
+			onError: (error) => errors.push(error),
 		});
-
-		task.invalidate();
-
-		expect(runs).toBe(1);
 	});
 
-	it("runs once for one invalidation", async () => {
-		const scheduler = new FakeScheduler();
-		let runs = 0;
-		const task = new CoalescedTask(scheduler, async () => {
-			runs += 1;
+	describe("invalidate", () => {
+		it("starts an idle task's work at once", () => {
+			task.invalidate();
+
+			expect(runs.startedAt).toEqual([0]);
 		});
 
-		task.invalidate();
-		await setImmediate();
-		scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
+		it("runs once for one invalidation", async () => {
+			task.invalidate();
+			await runs.finish();
+			scheduler.advanceBy(DELAY_MS);
 
-		expect(runs).toBe(1);
+			expect(runs.startedAt).toEqual([0]);
+		});
+
+		it("keeps the deadline after a run while invalidations continue", async () => {
+			task.invalidate();
+			await runs.finish();
+
+			scheduler.advanceBy(150);
+			task.invalidate();
+			scheduler.advanceBy(49);
+			task.invalidate();
+			scheduler.advanceBy(DELAY_MS);
+
+			expect(runs.startedAt).toEqual([0, DELAY_MS]);
+		});
+
+		it("runs again at each deadline while invalidations continue", async () => {
+			task.invalidate();
+			await runs.finish();
+			task.invalidate();
+			scheduler.advanceBy(DELAY_MS);
+			await runs.finish();
+			task.invalidate();
+			scheduler.advanceBy(DELAY_MS);
+
+			expect(runs.startedAt).toEqual([0, DELAY_MS, 2 * DELAY_MS]);
+		});
+
+		it("admits one catch-up run, the delay after a long run finishes", async () => {
+			task.invalidate();
+			scheduler.advanceBy(500);
+			task.invalidate();
+			task.invalidate();
+
+			await runs.finish();
+			scheduler.advanceBy(DELAY_MS);
+			await runs.finish();
+			scheduler.advanceBy(DELAY_MS);
+
+			expect(runs.startedAt).toEqual([0, 500 + DELAY_MS]);
+		});
 	});
 
-	it("keeps the deadline after a run while invalidations continue", async () => {
-		const scheduler = new FakeScheduler();
-		let runs = 0;
-		const task = new CoalescedTask(scheduler, async () => {
-			runs += 1;
+	describe("request", () => {
+		it("starts at once, without waiting out the delay after a run", async () => {
+			task.request();
+			await runs.finish();
+			scheduler.advanceBy(50);
+
+			task.request();
+
+			expect(runs.startedAt).toEqual([0, 50]);
 		});
-		task.invalidate();
-		await setImmediate();
 
-		scheduler.advanceBy(150);
-		task.invalidate();
-		scheduler.advanceBy(49);
-		task.invalidate();
-		expect(runs).toBe(1);
+		it("takes the place of a run that waits for its deadline", async () => {
+			task.invalidate();
+			await runs.finish();
+			task.invalidate();
+			scheduler.advanceBy(50);
 
-		scheduler.advanceBy(1);
-		expect(runs).toBe(2);
+			task.request();
+			scheduler.advanceBy(DELAY_MS);
+
+			expect(runs.startedAt).toEqual([0, 50]);
+		});
+
+		it("admits one catch-up run for the requests made during a run", async () => {
+			task.request();
+			task.request();
+			task.request();
+
+			await runs.finish();
+			scheduler.advanceBy(DELAY_MS);
+			await runs.finish();
+			scheduler.advanceBy(DELAY_MS);
+
+			expect(runs.startedAt).toEqual([0, DELAY_MS]);
+		});
 	});
 
-	it("admits one catch-up run, the delay after a long run finishes", async () => {
-		const scheduler = new FakeScheduler();
-		const first = controlled();
-		let runs = 0;
-		const task = new CoalescedTask(scheduler, () => {
-			runs += 1;
-			return runs === 1 ? first.promise : Promise.resolve();
+	describe("run", () => {
+		it("starts as soon as active work finishes", async () => {
+			task.invalidate();
+			void task.run();
+			scheduler.advanceBy(50);
+
+			await runs.finish();
+
+			expect(runs.startedAt).toEqual([0, 50]);
 		});
-		const longRunMs = REPO_CHANGE_DELAY_MS * 2;
 
-		task.invalidate();
-		scheduler.advanceBy(longRunMs);
-		for (let index = 0; index < 10; index += 1) task.invalidate();
-		expect(runs).toBe(1);
+		it("finishes with the run that started after it was asked for", async () => {
+			const finished: string[] = [];
+			void task.run().then(() => finished.push("first"));
+			void task.run().then(() => finished.push("second"));
 
-		first.resolve();
-		await setImmediate();
-		scheduler.advanceBy(199);
-		expect(runs).toBe(1);
+			await runs.finish();
+			expect(finished).toEqual(["first"]);
 
-		scheduler.advanceBy(1);
-		expect(runs).toBe(2);
+			await runs.finish();
+			expect(finished).toEqual(["first", "second"]);
+		});
+
+		it("rejects with the failure of its work", async () => {
+			const failure = new Error("read failed");
+			const refused = expect(task.run()).rejects.toBe(failure);
+
+			await runs.fail(failure);
+
+			await refused;
+		});
 	});
 
-	it("retains one notification rerun without allocating completion work", async () => {
-		const scheduler = new FakeScheduler();
-		const first = controlled();
-		let runs = 0;
-		const task = new CoalescedTask(scheduler, () => {
-			runs += 1;
-			return runs === 1 ? first.promise : Promise.resolve();
+	describe("when the work fails", () => {
+		const failure = new Error("read failed");
+
+		it("reports the failure nobody waits for", async () => {
+			task.invalidate();
+
+			await runs.fail(failure);
+
+			expect(errors).toEqual([failure]);
 		});
 
-		task.request();
-		for (let index = 0; index < 1_000; index += 1) task.request();
-		expect(runs).toBe(1);
+		it("still catches up", async () => {
+			task.invalidate();
+			task.invalidate();
 
-		first.resolve();
-		await setImmediate();
-		scheduler.advanceBy(200);
-		expect(runs).toBe(2);
+			await runs.fail(failure);
+			scheduler.advanceBy(DELAY_MS);
+
+			expect(runs.startedAt).toEqual([0, DELAY_MS]);
+		});
 	});
 
-	it("starts an explicit request's run as soon as active work finishes", async () => {
-		const scheduler = new FakeScheduler();
-		const first = controlled();
-		const second = controlled();
-		let runs = 0;
-		const task = new CoalescedTask(scheduler, () => {
-			runs += 1;
-			return runs === 1 ? first.promise : second.promise;
+	describe("dispose", () => {
+		it("drops a run that waits for its deadline", async () => {
+			task.invalidate();
+			await runs.finish();
+			task.invalidate();
+
+			task.dispose();
+			scheduler.advanceBy(DELAY_MS);
+
+			expect(runs.startedAt).toEqual([0]);
 		});
 
-		const initial = task.run();
-		let postActionFinished = false;
-		const postAction = task.run().then(() => {
-			postActionFinished = true;
-		});
-		first.resolve();
-		await initial;
-		expect(postActionFinished).toBe(false);
-		expect(runs).toBe(2);
+		it("drops the catch-up run of active work", async () => {
+			task.invalidate();
+			task.invalidate();
 
-		second.resolve();
-		await postAction;
-		expect(postActionFinished).toBe(true);
-	});
+			task.dispose();
+			await runs.finish();
+			scheduler.advanceBy(DELAY_MS);
 
-	it("releases the running slot after a failure and catches up", async () => {
-		const scheduler = new FakeScheduler();
-		const first = controlled();
-		let runs = 0;
-		const errors: unknown[] = [];
-		const task = new CoalescedTask(
-			scheduler,
-			() => {
-				runs += 1;
-				return runs === 1 ? first.promise : Promise.resolve();
-			},
-			{ onError: (error) => errors.push(error) },
-		);
-
-		task.invalidate();
-		scheduler.advanceBy(200);
-		task.invalidate();
-		first.reject(new Error("read failed"));
-		await setImmediate();
-		scheduler.advanceBy(200);
-
-		expect(runs).toBe(2);
-		expect(errors).toHaveLength(1);
-	});
-
-	it("drops scheduled and catch-up work when disposed", async () => {
-		const scheduler = new FakeScheduler();
-		const first = controlled();
-		let runs = 0;
-		const task = new CoalescedTask(scheduler, () => {
-			runs += 1;
-			return first.promise;
+			expect(runs.startedAt).toEqual([0]);
 		});
 
-		task.invalidate();
-		scheduler.advanceBy(200);
-		task.invalidate();
-		task.dispose();
-		first.resolve();
-		await setImmediate();
-		scheduler.advanceBy(200);
+		it("releases those who wait for a run", async () => {
+			const active = task.run();
+			const next = task.run();
 
-		expect(runs).toBe(1);
-		await expect(task.run()).resolves.toBeUndefined();
+			task.dispose();
+
+			await expect(Promise.all([active, next])).resolves.toEqual([
+				undefined,
+				undefined,
+			]);
+		});
+
+		it("starts nothing asked for afterwards", async () => {
+			task.dispose();
+
+			await task.run();
+			task.request();
+			task.invalidate();
+
+			expect(runs.startedAt).toEqual([]);
+		});
+
+		it("reports no failure of the work it left behind", async () => {
+			task.invalidate();
+			task.dispose();
+
+			await runs.fail(new Error("read failed"));
+
+			expect(errors).toEqual([]);
+		});
 	});
 });
