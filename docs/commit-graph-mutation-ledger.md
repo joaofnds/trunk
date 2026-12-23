@@ -63,7 +63,7 @@ run's stdout. Row 25 is dated 2026-09-02 and row 49 is dated 2026-09-03. Rows 7,
 46–48 and 55 carry the 2026-10-11 `--only` re-measure. Rows 7, 41–43 and 47 carry the 2026-11-18 `--only` re-measure after
 `walk_order` replaced the revwalk and `parent_map` lost its `Result`. Rows 59–64 carry the
 2026-11-01 re-measure after `c2af4fd9` moved bounded slicing into `page_oids` and
-row construction into `hydrate`; all five viable mutants were killed, with row 59
+row construction into `hydrate`, now `row`; all five viable mutants were killed, with row 59
 still unviable. Placement rules and goldens did not change. Rows 66 and 67 are dated
 2026-11-18, measured killed by an `--only` run after `68c7e75d` introduced their sites.
 
@@ -230,7 +230,7 @@ the `else` arm of `if idx == 0`, so it runs only when `idx >= 1`. Reaching `idx 
 `parents.len() >= 2`. For a stash, the `parents` binding keeps only `commit_parents.first()`, so a
 stash never reaches it. For a non-stash, `parents` is the full list, so `commit_parents.len() >= 2`
 holds. Both conjuncts are therefore true wherever `is_merge` is read, and `&&` and `||` agree.
-`graph_input.rs` recomputes the flag that the goldens print, independently of this value.
+`graph_input/hydration.rs` recomputes the flag that the goldens print, independently of this value.
 
 ### Rows 30 to 35 — the non-merge fork ladder is unreachable
 

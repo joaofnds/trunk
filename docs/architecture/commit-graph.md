@@ -493,7 +493,7 @@ Consequences of naming the lane's opener:
   starts from `refs/tags` alongside `refs/heads`, so this needs no rule of its own.
 - A merged topic branch keeps naming itself below the merge, matching the colour already
   drawn there.
-- Where the claiming commit carries several refs, `ref_rank` in `graph_input.rs` mirrors
+- Where the claiming commit carries several refs, `ref_rank` in `graph_input/hydration.rs` mirrors
   `sortRefs`, so a lane's name and the pill on its tip are the same ref.
 - A stash claims nothing. It names a state rather than a line of history, and a clean
   worktree inlines it at the top of the lane it hangs off, where claiming would rename
@@ -712,7 +712,7 @@ Key test cases to maintain (in `src-tauri/tests/test_graph.rs` unless a bullet n
 |---|---|
 | `src-tauri/git/src/graph.rs` | `capture()` — every git2 read the pipeline makes, into the algorithm's inputs. Under `graph/`: the walk's order, the stashes that join it, and the memo of commits already read |
 | `src-tauri/git/src/placement.rs` | `assign_lanes()` — the pure lane algorithm, all column/color/edge computation |
-| `src-tauri/git/src/graph_input.rs` | `GraphSource`, `RefVisibility`, `apply_visibility()`, `layout()`, the committed input format the golden suite reads, and `GraphSnapshot`, shared history plus clean/dirty lane placements laid out on first use and bounded hydration; visibility changes lay out without a walk |
+| `src-tauri/git/src/graph_input.rs` | `GraphSource`, `RefVisibility`, `apply_visibility()`, `layout()`, the committed input format the golden suite reads, and `GraphSnapshot`, shared history plus clean/dirty lane placements laid out on first use and bounded hydration; visibility changes lay out without a walk. Under `graph_input/`: each of the three, and the committed format |
 | `src-tauri/git/src/layout_dump.rs` | Renders a `GraphResult` as the deterministic text the committed layout text goldens (`goldens/graph/*.txt`) are pinned against; the JSON exports and the frontend render goldens have their own renderers |
 | `src-tauri/git/src/status.rs` | The one definition of worktree dirtiness, shared with the dirty counters |
 | `src-tauri/git/src/types.rs` | Rust types: `GraphCommit`, `GraphEdge`, `EdgeType` |

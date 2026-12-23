@@ -25,9 +25,10 @@ import tempfile
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-P, G, W, I = "placement.rs", "graph.rs", "graph/walk_order.rs", "graph_input.rs"
+P, G, W = "placement.rs", "graph.rs", "graph/walk_order.rs"
+C, H = "graph_input/captured.rs", "graph_input/hydration.rs"
 SOURCES = {
-    name: ROOT / "src-tauri" / "git" / "src" / name for name in (P, G, W, I)
+    name: ROOT / "src-tauri" / "git" / "src" / name for name in (P, G, W, C, H)
 }
 
 # The measured ceiling is 82s (grill §3.5, mean ~24s). A timeout that fires on an honest
@@ -207,58 +208,58 @@ MUTATIONS = [
     (49, G, "snapshot",
      "    Ok(GraphSnapshot::new(capture(repo)?, visibility.clone()))",
      "    Ok(GraphSnapshot::new(GraphSource::default(), visibility.clone()))"),
-    (50, I, "parse_oid",
+    (50, C, "parse_oid",
      "fn parse_oid(hex: &str) -> Oid {",
      "fn parse_oid(hex: &str) -> Oid {\n"
      "    if true {\n        return Default::default();\n    }"),
-    (51, I, "parse_oid",
+    (51, C, "parse_oid",
      "    assert_eq!(hex.len(), 40, \"graph_input: malformed oid {hex}\");",
      "    assert_ne!(hex.len(), 40, \"graph_input: malformed oid {hex}\");"),
-    (52, I, "hex",
+    (52, C, "hex",
      "fn hex(oid: &Oid) -> String {\n    oid.to_string()\n}",
      "fn hex(oid: &Oid) -> String {\n    let _ = oid;\n    String::new()\n}"),
-    (53, I, "hex",
+    (53, C, "hex",
      "fn hex(oid: &Oid) -> String {\n    oid.to_string()\n}",
      "fn hex(oid: &Oid) -> String {\n    let _ = oid;\n    \"xyzzy\".into()\n}"),
-    (54, I, "CapturedGraph::from_source",
+    (54, C, "CapturedGraph::from_source",
      "    pub fn from_source(source: &GraphSource) -> Self {",
      "    pub fn from_source(source: &GraphSource) -> Self {\n"
      "        if true {\n            return Default::default();\n        }"),
-    (55, I, "CapturedGraph::to_source",
+    (55, C, "CapturedGraph::to_source",
      "    pub fn to_source(&self) -> GraphSource {",
      "    pub fn to_source(&self) -> GraphSource {\n"
      "        if true {\n            return Default::default();\n        }"),
-    (56, I, "commit_facts",
+    (56, H, "commit_facts",
      "fn commit_facts(source: &GraphSource, oid: Oid) -> &CommitFacts {",
      "fn commit_facts(source: &GraphSource, oid: Oid) -> &CommitFacts {\n"
      "    if true {\n        return Box::leak(Box::new(Default::default()));\n    }"),
-    (57, I, "parent_list",
+    (57, H, "parent_list",
      "fn parent_list(source: &GraphSource, oid: Oid) -> &[Oid] {",
      "fn parent_list(source: &GraphSource, oid: Oid) -> &[Oid] {\n"
      "    if true {\n        return Vec::leak(Vec::new());\n    }"),
-    (58, I, "parent_list",
+    (58, H, "parent_list",
      "fn parent_list(source: &GraphSource, oid: Oid) -> &[Oid] {",
      "fn parent_list(source: &GraphSource, oid: Oid) -> &[Oid] {\n"
      "    if true {\n        return Vec::leak(vec![Default::default()]);\n    }"),
-    (59, I, "layout",
+    (59, H, "layout",
      "pub fn layout(source: &GraphSource, offset: usize, limit: usize) -> GraphResult {",
      "pub fn layout(source: &GraphSource, offset: usize, limit: usize) -> GraphResult {\n"
      "    if true {\n        return Default::default();\n    }"),
-    (60, I, "page_oids",
+    (60, H, "page_oids",
      "    &oids[offset.min(oids.len())..offset.saturating_add(limit).min(oids.len())]",
      "    &oids[offset.min(oids.len())..offset.saturating_sub(limit).min(oids.len())]"),
-    (61, I, "page_oids",
+    (61, H, "page_oids",
      "    &oids[offset.min(oids.len())..offset.saturating_add(limit).min(oids.len())]",
      "    &oids[offset.min(oids.len())..offset.saturating_mul(limit).min(oids.len())]"),
-    (62, I, "hydrate/is_merge",
-     "        let is_merge = !is_stash && parents.len() >= 2;",
-     "        let is_merge = !is_stash || parents.len() >= 2;"),
-    (63, I, "hydrate/is_merge",
-     "        let is_merge = !is_stash && parents.len() >= 2;",
-     "        let is_merge = is_stash && parents.len() >= 2;"),
-    (64, I, "hydrate/is_merge",
-     "        let is_merge = !is_stash && parents.len() >= 2;",
-     "        let is_merge = !is_stash && parents.len() < 2;"),
+    (62, H, "row/is_merge",
+     "    let is_merge = !is_stash && parents.len() >= 2;",
+     "    let is_merge = !is_stash || parents.len() >= 2;"),
+    (63, H, "row/is_merge",
+     "    let is_merge = !is_stash && parents.len() >= 2;",
+     "    let is_merge = is_stash && parents.len() >= 2;"),
+    (64, H, "row/is_merge",
+     "    let is_merge = !is_stash && parents.len() >= 2;",
+     "    let is_merge = !is_stash && parents.len() < 2;"),
     (65, P, "can_inline ext tip",
      "            let ext_tip = head_lane_ext.first().copied();",
      "            let ext_tip = head_lane_ext.last().copied();"),
