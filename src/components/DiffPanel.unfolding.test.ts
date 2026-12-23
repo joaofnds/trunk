@@ -1,0 +1,273 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import DiffPanel from "../__tests__/helpers/controlled-diff-panel.svelte";
+import { pressLine } from "../__tests__/helpers/diff-lines.js";
+import {
+	shiftDiffLines,
+	testDiff,
+} from "../__tests__/helpers/diff-panel-files.js";
+import { diffPanelHost } from "../__tests__/helpers/diff-panel-host.js";
+import type { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
+import { diffProps } from "../__tests__/helpers/shown-diff.js";
+import type { FileDiff } from "../lib/command-replies.js";
+import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
+
+let host: RepositoryReadHost;
+
+beforeEach(() => {
+	host = diffPanelHost();
+});
+
+describe("DiffPanel lines unfolded above a hunk", () => {
+	const file = shiftDiffLines(testDiff, 2);
+
+	file.hunks[0].header = "@@ -3,3 +3,4 @@";
+
+	const full = {
+		...testDiff,
+		hunks: [
+			{
+				...testDiff.hunks[0],
+				old_lines: 5,
+				new_lines: 6,
+				lines: [
+					{
+						origin: "Context",
+						old_lineno: 1,
+						new_lineno: 1,
+						content: "first",
+						spans: [],
+						pairing: { kind: "unknown" },
+					},
+					{
+						origin: "Context",
+						old_lineno: 2,
+						new_lineno: 2,
+						content: "second",
+						spans: [],
+						pairing: { kind: "unknown" },
+					},
+					...file.hunks[0].lines,
+				],
+			},
+		],
+	} satisfies FileDiff;
+
+	function open(
+		load: () => Promise<FileDiff>,
+		layout: "inline" | "split" = "inline",
+		source = file,
+	) {
+		const diffPreferences = DiffPreferences.defaults();
+		diffPreferences.changeLayoutMode(layout);
+		return render(DiffPanel, {
+			props: diffProps({
+				diffPreferences,
+				fileDiffs: [source],
+				selectedPath: source.path,
+				diffKind: "unstaged",
+				repoPath: "/repo",
+				onloadfullfile: load,
+			}),
+		});
+	}
+
+	function expand() {
+		return fireEvent.click(
+			screen.getByRole("button", { name: "Show 2 unchanged lines above" }),
+		);
+	}
+
+	it.each(["inline", "split"] as const)(
+		"reveals and folds context on demand in %s",
+		async (layout) => {
+			const load = vi.fn(async () => full);
+			open(load, layout);
+			expect(load).not.toHaveBeenCalled();
+			expect(screen.getByText("@@ -3,3 +3,4 @@")).toBeVisible();
+
+			await expand();
+			expect(screen.getByText("@@ -1,5 +1,6 @@")).toBeVisible();
+			expect(screen.getAllByText("second")).toHaveLength(
+				layout === "split" ? 2 : 1,
+			);
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Collapse unchanged lines" }),
+			);
+			expect(screen.queryByText("second")).toBeNull();
+
+			await expand();
+			expect(load).toHaveBeenCalledTimes(1);
+		},
+	);
+
+	it("pages only the gap between hunks and keeps split partners together", async () => {
+		const gap = Array.from({ length: 21 }, (_, i) => ({
+			origin: "Context" as const,
+			old_lineno: i + 4,
+			new_lineno: i + 5,
+			content: `gap ${i + 1}`,
+			spans: [],
+			pairing: { kind: "unknown" as const },
+		}));
+		const second = {
+			header: "@@ -25 +26,2 @@",
+			fingerprint: "second",
+			old_start: 25,
+			old_lines: 1,
+			new_start: 26,
+			new_lines: 2,
+			lines: [
+				{
+					origin: "Delete",
+					old_lineno: 25,
+					new_lineno: null,
+					content: "user.name",
+					spans: [],
+					pairing: { kind: "partner", line: 2 },
+				},
+				{
+					origin: "Add",
+					old_lineno: null,
+					new_lineno: 26,
+					content: "user.id",
+					spans: [],
+					pairing: { kind: "alone" },
+				},
+				{
+					origin: "Add",
+					old_lineno: null,
+					new_lineno: 27,
+					content: "user.fullName",
+					spans: [],
+					pairing: { kind: "partner", line: 0 },
+				},
+			],
+		} satisfies FileDiff["hunks"][number];
+		const first = testDiff.hunks[0];
+		const source = { ...testDiff, hunks: [first, second] };
+		const whole = {
+			...testDiff,
+			hunks: [
+				{
+					...first,
+					old_lines: 25,
+					new_lines: 27,
+					lines: [...first.lines, ...gap, ...second.lines],
+				},
+			],
+		};
+		open(async () => whole, "split", source);
+
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Show 20 unchanged lines above" }),
+		);
+		expect(screen.queryByText("gap 1")).toBeNull();
+		expect(screen.getAllByText("gap 2")).toHaveLength(2);
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Show 1 unchanged line above" }),
+		);
+
+		expect(screen.getByText("@@ -4,22 +5,23 @@")).toBeVisible();
+		expect(screen.getAllByText("gap 1")).toHaveLength(2);
+		expect(
+			screen.getByText("user.name").closest(".split-row"),
+		).toHaveTextContent("user.fullName");
+		expect(
+			screen.queryByRole("button", { name: /Show .* unchanged/ }),
+		).toBeNull();
+	});
+
+	it("keeps keyboard focus while fetching and after showing the last lines", async () => {
+		const read = Promise.withResolvers<FileDiff>();
+		open(() => read.promise);
+		const button = screen.getByRole("button", {
+			name: "Show 2 unchanged lines above",
+		});
+		button.focus();
+
+		await expand();
+		expect(button).toBeEnabled();
+		expect(button).toHaveAttribute("aria-busy", "true");
+		read.resolve(full);
+
+		await waitFor(() =>
+			expect(
+				screen.getByRole("button", { name: "Collapse unchanged lines" }),
+			).toHaveFocus(),
+		);
+	});
+
+	it("reveals nearby lines when the full diff omits the beginning of a large file", async () => {
+		open(
+			async () => shiftDiffLines(full, 120000),
+			"inline",
+			shiftDiffLines(file, 120000),
+		);
+
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Show 20 unchanged lines above" }),
+		);
+
+		expect(screen.getByText("second")).toBeVisible();
+		expect(
+			screen.getByRole("button", { name: "Collapse unchanged lines" }),
+		).toBeEnabled();
+	});
+
+	it("keeps the selection on the changed line while unfolding above it", async () => {
+		open(async () => full);
+		await pressLine("const x = 2;");
+
+		await expand();
+
+		expect(screen.getByText("const x = 2;").closest(".diff-line")).toHaveClass(
+			"in-selection",
+		);
+	});
+
+	it("drops expanded indices when another tab switches the content mode", async () => {
+		const { rerender } = open(async () => full);
+		await expand();
+		await pressLine("const y = 3;");
+		expect(
+			screen.getByRole("button", { name: "Stage Lines (1)" }),
+		).toBeEnabled();
+		await fireEvent.click(
+			screen.getByRole("button", { name: /^Comment Lines \(/ }),
+		);
+
+		await rerender({ contentMode: "full", payloadStale: true });
+		await rerender({ contentMode: "hunk", payloadStale: false });
+
+		expect(
+			screen.queryByRole("button", { name: "Stage Lines (1)" }),
+		).toBeNull();
+		expect(screen.getByRole("button", { name: "Stage Hunk" })).toBeEnabled();
+	});
+
+	it("stages the original line index and fingerprint after expansion", async () => {
+		open(async () => full);
+		await expand();
+		await pressLine("const x = 2;");
+
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Stage Lines (1)" }),
+		);
+
+		expect(host.sent("stage_lines")).toContainEqual(
+			expect.objectContaining({
+				hunk: { old_start: 3, fingerprint: "main" },
+				lineIndices: [2],
+			}),
+		);
+	});
+
+	it("keeps context from a different revision out of the view", async () => {
+		open(async () => ({ ...full, new_id: "different" }));
+
+		await expand();
+
+		expect(screen.queryByText("first")).toBeNull();
+	});
+});
