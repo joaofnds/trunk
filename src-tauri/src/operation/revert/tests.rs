@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use git2::Repository;
 use tempfile::TempDir;
 
-use super::super::test_repo::{commit_file, make_repo, path_str, state_map_for};
+use super::super::test_repo::{commit_file, make_repo};
 use super::*;
 
 fn revert_head_path(dir: &TempDir) -> PathBuf {
@@ -47,24 +47,16 @@ fn conflicting_revert_repo() -> (TempDir, Repository, git2::Oid) {
 
 #[test]
 fn revert_commit_begin_returns_default_message_with_full_oid() {
-    let (dir, _repo, oid) = two_commit_repo();
-    let oid_str = oid.to_string();
-    let map = state_map_for(&dir);
-    let message =
-        revert_commit_begin_inner(&path_str(&dir), oid_str.parse().unwrap(), &map).unwrap();
+    let (dir, repo, oid) = two_commit_repo();
+    let message = start(&repo, oid.into()).unwrap();
     let message = message.expect("clean revert must carry a message");
     assert!(
         message.starts_with("Revert \"change to v2\""),
         "got: {message:?}"
     );
     assert!(
-        message.contains(&format!("This reverts commit {oid_str}.")),
+        message.contains(&format!("This reverts commit {oid}.")),
         "message must carry the FULL 40-char OID, not a short OID; got: {message:?}"
-    );
-    assert_eq!(
-        oid_str.len(),
-        40,
-        "OID under test must be the full 40-char form"
     );
     assert!(
         revert_head_path(&dir).exists(),
@@ -75,12 +67,10 @@ fn revert_commit_begin_returns_default_message_with_full_oid() {
 #[test]
 fn revert_continue_clears_revert_head_and_commits_edited_body() {
     let (dir, repo, oid) = two_commit_repo();
-    let oid_str = oid.to_string();
-    let map = state_map_for(&dir);
-    revert_commit_begin_inner(&path_str(&dir), oid_str.parse().unwrap(), &map).unwrap();
+    start(&repo, oid.into()).unwrap();
 
     let edited = "Revert \"change to v2\"\n\nedited body";
-    revert_continue_inner(&path_str(&dir), Some(edited), &map).unwrap();
+    Sequencer::Revert.conclude(&repo, Some(edited)).unwrap();
 
     assert!(
         !revert_head_path(&dir).exists(),
@@ -101,10 +91,8 @@ fn revert_continue_clears_revert_head_and_commits_edited_body() {
 
 #[test]
 fn revert_commit_begin_conflict_returns_conflict_state_err() {
-    let (dir, _repo, oid) = conflicting_revert_repo();
-    let oid_str = oid.to_string();
-    let map = state_map_for(&dir);
-    let err = revert_commit_begin_inner(&path_str(&dir), oid_str.parse().unwrap(), &map)
+    let (_dir, repo, oid) = conflicting_revert_repo();
+    let err = start(&repo, oid.into())
         .expect_err("conflicted revert must return Err, never open the editor");
     assert_eq!(err.code, Code::ConflictState);
 }
@@ -112,15 +100,13 @@ fn revert_commit_begin_conflict_returns_conflict_state_err() {
 #[test]
 fn revert_abort_recovers_clean_tree() {
     let (dir, repo, oid) = two_commit_repo();
-    let oid_str = oid.to_string();
-    let map = state_map_for(&dir);
-    revert_commit_begin_inner(&path_str(&dir), oid_str.parse().unwrap(), &map).unwrap();
+    start(&repo, oid.into()).unwrap();
     assert!(
         revert_head_path(&dir).exists(),
         "precondition: begin set REVERT_HEAD"
     );
 
-    revert_abort_inner(&path_str(&dir), &map).unwrap();
+    Sequencer::Revert.abort(&repo).unwrap();
 
     assert!(
         !revert_head_path(&dir).exists(),
@@ -134,34 +120,14 @@ fn revert_abort_recovers_clean_tree() {
 
 #[test]
 fn revert_continue_strips_conflict_comment_block_from_commit_body() {
-    let (dir, repo, oid) = conflicting_revert_repo();
-    let oid_str = oid.to_string();
-    let map = state_map_for(&dir);
+    let (_dir, repo, oid) = conflicting_revert_repo();
     // Conflicted begin leaves REVERT_HEAD set; resolve by staging a fix.
-    let _ = revert_commit_begin_inner(&path_str(&dir), oid_str.parse().unwrap(), &map);
-    let blob = repo.blob(b"resolved\n").unwrap();
-    let mut index = repo.index().unwrap();
-    index
-        .add(&git2::IndexEntry {
-            ctime: git2::IndexTime::new(0, 0),
-            mtime: git2::IndexTime::new(0, 0),
-            dev: 0,
-            ino: 0,
-            mode: 0o100_644,
-            uid: 0,
-            gid: 0,
-            file_size: 0,
-            id: blob,
-            flags: 0,
-            flags_extended: 0,
-            path: b"f.txt".to_vec(),
-        })
-        .unwrap();
-    index.write().unwrap();
+    let _ = start(&repo, oid.into());
+    trunk_git::test_repo::stage(&repo, &[("f.txt", "resolved\n")]);
 
     // Finish with a message that carries a trailing `# Conflicts:` block.
     let msg = "Revert \"mid change to v2\"\n\n# Conflicts:\n#\tf.txt";
-    revert_continue_inner(&path_str(&dir), Some(msg), &map).unwrap();
+    Sequencer::Revert.conclude(&repo, Some(msg)).unwrap();
 
     let body = head_body(&repo);
     assert!(

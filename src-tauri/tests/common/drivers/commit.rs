@@ -1,11 +1,12 @@
 use crate::common::context::TestContext;
 use trunk_git::error::TrunkError;
-use trunk_lib::commands::commit;
+use trunk_git::repository::user_name;
 use trunk_lib::commands::commit::HeadCommitMessage;
+use trunk_lib::operation::commit::{self, AmendMessage, NewMessage};
 
 impl TestContext {
     pub fn create_commit(&self, subject: &str, body: Option<&str>) -> Result<(), TrunkError> {
-        commit::create_commit_inner(self.path(), subject, body, self.state_map())
+        commit::create(&self.repo(), &message(subject, body))
     }
 
     /// Amend HEAD as it is when called, as a user who sees it and clicks Amend.
@@ -21,13 +22,10 @@ impl TestContext {
         subject: &str,
         body: Option<&str>,
     ) -> Result<(), TrunkError> {
-        commit::amend_commit_inner(
-            self.path(),
-            &commit::AmendRequest {
-                message: commit::AmendMessage::Replace { subject, body },
-                expected_head_oid: expected_head.parse()?,
-            },
-            self.state_map(),
+        commit::amend(
+            &self.repo(),
+            expected_head.parse()?,
+            &AmendMessage::Replace(message(subject, body)),
         )
     }
 
@@ -35,22 +33,22 @@ impl TestContext {
     /// amend's message untouched.
     pub fn amend_commit_keeping_message(&self) -> Result<(), TrunkError> {
         let head = self.resolve_ref("HEAD").expect("HEAD did not resolve");
-        commit::amend_commit_inner(
-            self.path(),
-            &commit::AmendRequest {
-                message: commit::AmendMessage::Keep,
-                expected_head_oid: head.parse()?,
-            },
-            self.state_map(),
-        )
+        commit::amend(&self.repo(), head.parse()?, &AmendMessage::Keep)
     }
 
     pub fn get_head_commit_message(&self) -> Result<HeadCommitMessage, TrunkError> {
-        commit::get_head_commit_message_inner(self.path(), self.state_map())
+        HeadCommitMessage::read(&self.repo())
     }
 
     pub fn get_user_name(&self) -> Result<Option<String>, TrunkError> {
-        commit::get_user_name_inner(self.path(), self.state_map())
+        user_name(&self.repo())
+    }
+}
+
+fn message(subject: &str, body: Option<&str>) -> NewMessage {
+    NewMessage {
+        subject: subject.to_owned(),
+        body: body.map(str::to_owned),
     }
 }
 

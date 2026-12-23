@@ -9,8 +9,8 @@ use crate::activity::UpdatePermit;
 use crate::background_fetch::FetchReport;
 use crate::commands::branches::{DeletedBranch, RefsResponse};
 use crate::commands::commit::HeadCommitMessage;
+use crate::commands::commit_actions::RevertBeginResult;
 use crate::commands::commit_actions::UndoResult;
-use crate::commands::commit_actions::{Conclusion, RevertBeginResult};
 use crate::commands::diff::CommitDetail;
 use crate::commands::fonts::FontFamily;
 use crate::commands::history::GraphResponse;
@@ -35,6 +35,7 @@ use crate::line_credit::LineCredits;
 use crate::line_history::LineHistory;
 use crate::machines::{Folder, Macs, Recent};
 use crate::markup::Markup;
+use crate::operation::Conclusion;
 use crate::sharing::{State, TurnedOff};
 use crate::updates::UpdateStatus;
 use trunk_git::branch_name::BranchName;
@@ -101,6 +102,7 @@ const REPLIES: &[(&str, Add)] = by_signature![
         MergeBeginResult,
         MergeSides,
         OperationInfo,
+        Option<CommitId>,
         Option<Draft>,
         Option<FetchReport>,
         Option<GraphResponse>,

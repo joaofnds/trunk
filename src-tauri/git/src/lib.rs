@@ -39,6 +39,7 @@ pub mod sparse_checkout;
 pub mod staging;
 pub mod stash;
 pub mod status;
+pub mod tag;
 pub mod tag_name;
 #[cfg(any(test, feature = "test-util"))]
 pub mod test_repo;

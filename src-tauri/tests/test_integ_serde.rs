@@ -2,9 +2,10 @@ mod common;
 
 use common::context::TestContext;
 use trunk_git::conflicted_file::MergeRegion;
-use trunk_lib::commands::commit_actions::Conclusion;
+use trunk_lib::commands::commit_actions::UndoResult;
 use trunk_lib::commands::merge_editor::{MergePresentation, MergeSides};
 use trunk_lib::commands::stash::StashEntry;
+use trunk_lib::operation::Conclusion;
 use trunk_lib::syntax::MergedSpan;
 
 // ── GraphResult ─────────────────────────────────────────────────────────────
@@ -618,22 +619,15 @@ fn undo_result_serializes_correctly() {
         .with_commit("Second commit")
         .build();
 
-    let result = ctx.undo_commit().unwrap();
-    let json = serde_json::to_value(&result).expect("UndoResult serialization failed");
+    let undone = ctx.resolve_ref("HEAD").unwrap();
+    let parent = ctx.resolve_ref("HEAD~1").unwrap();
+
+    let result = UndoResult::from(ctx.undo_commit().unwrap());
 
     // The frontend reads these two keys by name and hands them back to redo.
     assert_eq!(
-        json,
-        serde_json::json!({
-            "head_oid": result.head_oid,
-            "undone_oid": result.undone_oid,
-        })
-    );
-    assert_eq!(
-        result.undone_oid.len(),
-        40,
-        "a full oid: {}",
-        result.undone_oid
+        serde_json::to_value(&result).unwrap(),
+        serde_json::json!({ "head_oid": parent, "undone_oid": undone })
     );
 }
 

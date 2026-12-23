@@ -587,12 +587,12 @@ export type UndoResult = {
  * commit it would move the branch off that history, so the caller carries
  * this to tell the two apart.
  */
-head_oid: string, 
+head_oid: CommitId, 
 /**
  * The commit the undo took back. Redo moves the branch back to it, so the
  * same commit returns rather than a new one built from today's index.
  */
-undone_oid: string, };
+undone_oid: CommitId, };
 
 export type Unreached = "not_sharing" | "no_answer" | "other_version" | "full" | "busy" | "not_serving" | "broken_sharing" | "other";
 
@@ -685,7 +685,7 @@ export interface CommandReplies {
 	git_push: void;
 	git_push_force: void;
 	git_push_publish: void;
-	head_oid: string | null;
+	head_oid: CommitId | null;
 	highlight_merge_output: { [key in number]: Array<MergedSpan> } | null;
 	history_press: HistoryPress;
 	line_credits: LineCredits;

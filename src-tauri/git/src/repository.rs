@@ -66,6 +66,35 @@ pub fn head_if_still(
     Ok((head.id() == expected.oid()).then_some(head))
 }
 
+/// The name the repository's commits are signed with, `user.name` read
+/// through its whole config chain, or `None` when no level sets it. The review
+/// shows the reviewer's initials from it.
+///
+/// # Errors
+///
+/// Returns the git error when the config will not load.
+pub fn user_name(repo: &git2::Repository) -> Result<Option<String>, TrunkError> {
+    let config = repo.config()?.snapshot()?;
+    match config.get_str("user.name") {
+        Ok(name) => Ok(Some(name.to_owned())),
+        Err(error) if error.code() == git2::ErrorCode::NotFound => Ok(None),
+        Err(error) => Err(error.into()),
+    }
+}
+
+/// HEAD's commit as a full id, or `None` when HEAD cannot be read as a commit, an unborn
+/// one included.
+///
+/// A pending redo names the position it belongs on. Comparing it against this is
+/// what stops the redo being replayed onto history it does not describe.
+#[must_use]
+pub fn head_commit(repo: &git2::Repository) -> Option<CommitId> {
+    repo.head()
+        .and_then(|head| head.peel_to_commit())
+        .ok()
+        .map(|commit| commit.id().into())
+}
+
 /// Whether the repository is mid-operation for the purposes of a guard that must not
 /// let history be rewritten underneath it.
 ///

@@ -1,12 +1,7 @@
 use git2::{Repository, Signature};
 use tempfile::TempDir;
 
-use crate::state::OpenRepos;
-
-// Temp-repo harness (mirrors operation_state.rs tests / review/src/doc.rs).
-// Real git2 + tempfile, no mocks (classical TDD). The code-under-test shells
-// out to `git`, so the repo config must carry a committer identity.
-
+/// A repository whose config carries the committer identity the user's git needs.
 pub(super) fn make_repo() -> (TempDir, Repository) {
     let dir = TempDir::new().unwrap();
     let repo = Repository::init(dir.path()).unwrap();
@@ -20,14 +15,6 @@ pub(super) fn make_repo() -> (TempDir, Repository) {
 
 pub(super) fn sig() -> Signature<'static> {
     Signature::new("Test", "test@example.com", &git2::Time::new(0, 0)).unwrap()
-}
-
-pub(super) fn path_str(dir: &TempDir) -> String {
-    dir.path().to_str().unwrap().to_string()
-}
-
-pub(super) fn state_map_for(dir: &TempDir) -> OpenRepos {
-    OpenRepos::from_iter([(path_str(dir), dir.path().to_path_buf())])
 }
 
 /// Commit `file`=`content` onto `parents`, carrying the first parent's tree

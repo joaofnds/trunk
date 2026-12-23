@@ -4,7 +4,6 @@ use trunk_git::error::TrunkError;
 
 use super::on_repository;
 use crate::commands::branches::checkout_safely;
-use crate::state::OpenRepos;
 
 /// # Errors
 ///
@@ -16,8 +15,8 @@ pub async fn checkout_commit<R: Runtime>(
     oid: CommitId,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
-    on_repository::change_among_open(&activity, &app, path, move |repos, path| {
-        checkout_commit_inner(path, oid, repos)
+    on_repository::change(&activity, &app, path, move |repo| {
+        check_out_commit(repo, oid)
     })
     .await
 }
@@ -27,16 +26,10 @@ pub async fn checkout_commit<R: Runtime>(
 ///
 /// # Errors
 ///
-/// Returns `not_open` when `path` names no open repository, `dirty_workdir` when the
-/// checkout would overwrite an uncommitted change, and the git error when `oid` is
-/// missing or the checkout fails.
-pub fn checkout_commit_inner(
-    path: &str,
-    oid: CommitId,
-    state_map: &OpenRepos,
-) -> Result<(), TrunkError> {
-    let repo = state_map.open(path)?;
+/// Returns `dirty_workdir` when the checkout would overwrite an uncommitted change, and
+/// the git error when `oid` is missing or the checkout fails.
+pub fn check_out_commit(repo: &git2::Repository, oid: CommitId) -> Result<(), TrunkError> {
     let commit = repo.find_object(oid.oid(), Some(git2::ObjectType::Commit))?;
 
-    checkout_safely(&repo, &commit, || Ok(repo.set_head_detached(commit.id())?))
+    checkout_safely(repo, &commit, || Ok(repo.set_head_detached(commit.id())?))
 }

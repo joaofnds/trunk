@@ -3,7 +3,7 @@ use trunk_git::error::{Code, TrunkError};
 use ts_rs::TS;
 
 use super::on_repository;
-use crate::commands::commit::conclude_with_message;
+use crate::operation::commit;
 use crate::state::{OpenRepos, RepoState};
 use crate::user_git::{UserGit, refusal};
 
@@ -186,15 +186,14 @@ pub fn merge_continue_inner(
     message: Option<&str>,
     state_map: &OpenRepos,
 ) -> Result<(), TrunkError> {
-    let path_buf = state_map.path_for(path)?;
-    state_map.hold_for_git(path, |_| {
+    state_map.hold_for_git(path, |repo| {
         // The editor flow always supplies a message (frontend aborts on null and
         // never invokes). --cleanup=strip drops git's `# Conflicts:` comment block
         // so conflicted-merge bodies stay clean.
         let msg = message.ok_or_else(|| {
             TrunkError::new(Code::MergeError, "merge_continue requires a commit message")
         })?;
-        conclude_with_message(path_buf, msg, Code::MergeError)
+        commit::conclude(repo, msg, Code::MergeError)
     })
 }
 

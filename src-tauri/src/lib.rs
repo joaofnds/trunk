@@ -34,6 +34,7 @@ mod macos_webview;
 mod markup;
 mod menu;
 mod navigation;
+pub mod operation;
 mod parallel;
 mod press_turn;
 pub mod remote_ops;

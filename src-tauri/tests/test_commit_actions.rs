@@ -2,8 +2,9 @@ mod common;
 
 use common::context::TestContext;
 use trunk_git::error::Code;
-use trunk_lib::commands::commit_actions::{Conclusion, ResetMode};
 use trunk_lib::commands::remote::PullStrategy;
+use trunk_lib::operation::Conclusion;
+use trunk_lib::operation::reset::ResetMode;
 
 /// Build a context with two commits for checkout/cherry-pick/revert/reset tests.
 /// Returns (ctx, `first_oid`, `second_oid`).
@@ -340,8 +341,8 @@ fn undo_commit_captures_message() {
     ctx.assert_head_message("Initial commit");
     let repo = ctx.repo();
     let head = repo.head().unwrap().target().unwrap();
-    assert_eq!(undo.head_oid, head.to_string());
-    let undone = repo.find_commit(undo.undone_oid.parse().unwrap()).unwrap();
+    assert_eq!(undo.lands_on.oid(), head);
+    let undone = repo.find_commit(undo.undone.oid()).unwrap();
     assert_eq!(undone.summary().ok().flatten(), Some("Undo test subject"));
     assert_eq!(undone.parent_id(0).unwrap(), head);
 }
@@ -631,7 +632,7 @@ fn undo_is_offered_again_once_a_redo_restored_the_commit() {
     let (ctx, _, _) = build_two_commit_ctx();
     let undo = ctx.undo_commit().unwrap();
 
-    ctx.redo_commit(&undo).unwrap();
+    ctx.redo_commit(undo).unwrap();
 
     assert!(ctx.check_undo_available().unwrap());
 }
@@ -646,7 +647,7 @@ fn revert_commit_begin_stages_removal_and_carries_default_message() {
     let begin = result.expect("clean revert begin should succeed");
 
     // The default message git wrote to MERGE_MSG, including the full OID.
-    let message = begin.message.expect("clean revert carries a message");
+    let message = begin.expect("clean revert carries a message");
     assert!(
         message.starts_with("Revert \"Second commit\""),
         "got: {message:?}"
@@ -1253,7 +1254,7 @@ mod when_another_writer_runs_meanwhile {
             .act_while_another_writer(
                 |_| (),
                 |repo, ()| commit_what_is_staged(repo),
-                |ctx| ctx.redo_commit(&undo),
+                |ctx| ctx.redo_commit(undo),
             )
             .expect_err("redo_commit moved the branch off the commit made meanwhile");
 

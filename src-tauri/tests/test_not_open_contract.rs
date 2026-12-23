@@ -11,17 +11,11 @@ use trunk_git::branch_name::BranchName;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::remote_name::RemoteName;
-use trunk_git::tag_name::TagName;
 use trunk_lib::activity::Activity;
 use trunk_lib::commands::branches::{
     Deletions, branch_hold_inner, checkout_branch_inner, checkout_remote_branch_inner,
     commits_only_on_branch_inner, create_branch_inner, delete_branch_inner, fast_forward_to_inner,
     redo_branch_delete_inner, rename_branch_inner, restore_branch_inner,
-};
-use trunk_lib::commands::commit_actions::{
-    ResetMode, checkout_commit_inner, cherry_pick_inner, create_tag_inner, delete_tag_inner,
-    reset_to_commit_inner, revert_abort_inner, revert_commit_begin_inner, revert_continue_inner,
-    undo_commit_inner,
 };
 use trunk_lib::commands::history::refresh_commit_graph;
 use trunk_lib::commands::interactive_rebase::{
@@ -72,16 +66,6 @@ not_open_contract! {
         rebase_abort_inner;
     rebase_branch_reports_not_open_for_an_unregistered_repo =>
         |path, state| rebase_branch_inner(path, "main", state);
-    cherry_pick_reports_not_open_for_an_unregistered_repo =>
-        |path, state| cherry_pick_inner(path, a_commit(), state);
-    revert_commit_begin_reports_not_open_for_an_unregistered_repo =>
-        |path, state| revert_commit_begin_inner(path, a_commit(), state);
-    revert_continue_reports_not_open_for_an_unregistered_repo =>
-        |path, state| revert_continue_inner(path, Some("a message"), state);
-    revert_abort_reports_not_open_for_an_unregistered_repo =>
-        revert_abort_inner;
-    reset_to_commit_reports_not_open_for_an_unregistered_repo =>
-        |path, state| reset_to_commit_inner(path, a_commit(), ResetMode::Hard, state);
     fast_forward_to_reports_not_open_for_an_unregistered_repo =>
         |path, state| fast_forward_to_inner(path, a_commit(), state);
     get_rebase_todo_reports_not_open_for_an_unregistered_repo =>
@@ -104,14 +88,6 @@ not_open_contract! {
         |path, state| create_branch_inner(path, "feature", None, state);
     checkout_remote_branch_reports_not_open_for_an_unregistered_repo =>
         |path, state| checkout_remote_branch_inner(path, "refs/remotes/origin/feature", state);
-    checkout_commit_reports_not_open_for_an_unregistered_repo =>
-        |path, state| checkout_commit_inner(path, a_commit(), state);
-    create_tag_reports_not_open_for_an_unregistered_repo =>
-        |path, state| create_tag_inner(path, a_commit(), &a_tag(), "a message", state);
-    delete_tag_reports_not_open_for_an_unregistered_repo =>
-        |path, state| delete_tag_inner(path, &a_tag(), state);
-    undo_commit_reports_not_open_for_an_unregistered_repo =>
-        |path, state| undo_commit_inner(path, a_commit(), state);
     start_interactive_rebase_reports_not_open_for_an_unregistered_repo =>
         |path, state| start_interactive_rebase_blocking(
             path,
@@ -130,10 +106,6 @@ fn a_commit() -> CommitId {
 
 fn a_branch() -> BranchName {
     "feature".parse().unwrap()
-}
-
-fn a_tag() -> TagName {
-    "v1".parse().unwrap()
 }
 
 fn app_with_no_open_repository() -> tauri::App<MockRuntime> {

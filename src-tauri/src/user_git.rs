@@ -22,6 +22,17 @@ impl UserGit {
         Self(git)
     }
 
+    /// Runs where git finds `repo` on its own, which its working tree is not when
+    /// `core.worktree` puts that elsewhere, and a bare repository has none.
+    #[must_use]
+    pub fn in_repository(repo: &git2::Repository) -> Self {
+        let checkout = repo
+            .workdir()
+            .filter(|workdir| workdir.join(".git").exists());
+
+        Self::in_dir(checkout.unwrap_or_else(|| repo.path()))
+    }
+
     pub fn arg(&mut self, arg: impl AsRef<OsStr>) -> &mut Self {
         self.0.arg(arg);
         self
