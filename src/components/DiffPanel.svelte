@@ -20,6 +20,7 @@ import { DiffSelectionActions } from "../lib/diff-selection-actions.svelte.js";
 import { DiffStaging } from "../lib/diff-staging.svelte.js";
 import { showDiffViewMenu, type ViewToggle } from "../lib/diff-view-menu.js";
 import { reportErrorToast } from "../lib/error-report.js";
+import type { FileHistoryToggle } from "../lib/file-history-toggle.js";
 import { findScope } from "../lib/find-scope.js";
 import type { PressTarget } from "../lib/history-press.svelte.js";
 import type { HunkCommands } from "../lib/hunk-commands.js";
@@ -306,6 +307,19 @@ const selectedFileTally = $derived(
 				reviewFilter,
 			),
 );
+const fileHistory = $derived.by((): FileHistoryToggle | null => {
+	if (!onfilehistory) return null;
+
+	const { version } = shown;
+	return {
+		open: version !== null && fileHistoryOpen(version),
+		pending: version === null,
+		press: () => {
+			if (version) onfilehistory(version);
+		},
+	};
+});
+
 onDiffKeys({
 	active: () => keysActive,
 	letGo,
@@ -351,10 +365,6 @@ function openCredit(author: LineAuthor) {
 
 function openBefore(author: LineAuthor) {
 	if (shown.version) onopenbefore?.(author, shown.version);
-}
-
-function pressFileHistory() {
-	if (shown.version) onfilehistory?.(shown.version);
 }
 
 /** Shows the More menu: the view's `toggles`, and the blame options where the
@@ -483,47 +493,25 @@ function changeFile(action: StagingAction) {
 >
 	<DiffToolbar
 		navigation={diffKind === "current_file" ? null : nav}
+		{shown}
+		{diffKind}
+		preferences={diffPreferences}
 		{contentMode}
-		layoutMode={diffPreferences.layoutMode}
 		{renderMode}
 		oncontentmodechange={changeContentMode}
 		onlayoutmodechange={changeLayoutMode}
 		onrendermodechange={changeRenderMode}
-		selectedPath={shown.path}
-		selectedStatus={shown.status}
-		selectedOldPath={shown.file?.old_path ?? null}
-		{diffKind}
-		hunkOperationInFlight={staging.busy}
-		ignoreWhitespace={diffPreferences.ignoreWhitespace}
-		showInvisibles={diffPreferences.showInvisibles}
-		wordWrap={diffPreferences.wordWrap}
 		takesComments={reviewAllowsComments}
-		byteEscapedPath={shown.byteEscaped}
 		commentTally={selectedFileTally}
-		onignorewhitespacechange={(ignore) =>
-			diffPreferences.changeIgnoreWhitespace(ignore)}
-		onshowinvisibleschange={(show) =>
-			diffPreferences.changeShowInvisibles(show)}
-		onwordwrapchange={(wrap) => diffPreferences.changeWordWrap(wrap)}
-		onstagefile={() => changeFile("stage")}
-		onunstagefile={() => changeFile("unstage")}
-		ondiscardfile={() => changeFile("discard")}
+		blame={authors.blame}
+		onblameretry={() => authors.retryBlame()}
+		{fileHistory}
+		onmore={(anchor, toggles) => void showMore(anchor, toggles)}
+		staging={staging.busy}
+		onstaging={changeFile}
 		oncommentfile={commentOnFile}
 		{onclose}
-		onfilehistory={onfilehistory && pressFileHistory}
-		fileHistoryPending={shown.version === null}
-		fileHistoryOpen={shown.version !== null && fileHistoryOpen(shown.version)}
 		{backLabel}
-		showsLines={!shown.file?.is_binary}
-		offersBlame={authors.blame !== null}
-		blameOpen={authors.blame?.file != null}
-		blameBusy={authors.blame?.status.kind === "loading"}
-		blameFailure={authors.blame?.status.kind === "failed"
-			? authors.blame.status
-			: null}
-		onblamechange={(open) => diffPreferences.changeBlameColumn(open)}
-		onblameretry={() => authors.retryBlame()}
-		onmore={(anchor, toggles) => void showMore(anchor, toggles)}
 	/>
 	{#if authors.credit}
 		<span class="sr-only" aria-live="polite">{authors.credit.news}</span>

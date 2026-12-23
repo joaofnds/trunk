@@ -1,5 +1,6 @@
 import { detectionEntries } from "./blame-options.js";
 import type { Detection } from "./command-arguments.js";
+import type { DiffPreferences } from "./diff-preferences.svelte.js";
 import { fileMenuPosition } from "./file-menu.js";
 import { type MenuGroup, popupMenu } from "./native-menu.js";
 
@@ -11,40 +12,47 @@ export interface ViewToggle {
 	readonly change: (on: boolean) => void;
 }
 
-/** How the diff shows its lines, and which of those ways it can show them in. */
-export interface DiffView {
-	readonly wordWrap: boolean;
+type ToggledSettings = Pick<
+	DiffPreferences,
+	| "wordWrap"
+	| "showInvisibles"
+	| "ignoreWhitespace"
+	| "changeWordWrap"
+	| "changeShowInvisibles"
+	| "changeIgnoreWhitespace"
+>;
+
+/** Which of the settings the view on screen can follow. */
+export interface ViewAbilities {
 	/** Wrapped rows need a font whose every glyph is as wide as the next. */
-	readonly wrapAvailable: boolean;
-	readonly showInvisibles: boolean;
+	readonly wraps: boolean;
 	/** Rendered Markdown draws no invisible characters. */
-	readonly invisiblesAvailable: boolean;
-	readonly ignoreWhitespace: boolean;
-	onwordwrapchange(wrap: boolean): void;
-	onshowinvisibleschange(show: boolean): void;
-	onignorewhitespacechange(ignore: boolean): void;
+	readonly drawsInvisibles: boolean;
 }
 
-/** The toggles the More menu offers for `view`, each at its current state. */
-export function viewToggles(view: DiffView): ViewToggle[] {
+/** The toggles the More menu offers, each at its setting's current state. */
+export function viewToggles(
+	settings: ToggledSettings,
+	{ wraps, drawsInvisibles }: ViewAbilities,
+): ViewToggle[] {
 	return [
 		{
 			text: "Wrap lines",
-			checked: view.wordWrap && view.wrapAvailable,
-			enabled: view.wrapAvailable,
-			change: (on) => view.onwordwrapchange(on),
+			checked: settings.wordWrap && wraps,
+			enabled: wraps,
+			change: (on) => settings.changeWordWrap(on),
 		},
 		{
 			text: "Show invisible characters",
-			checked: view.showInvisibles,
-			enabled: view.invisiblesAvailable,
-			change: (on) => view.onshowinvisibleschange(on),
+			checked: settings.showInvisibles,
+			enabled: drawsInvisibles,
+			change: (on) => settings.changeShowInvisibles(on),
 		},
 		{
 			text: "Ignore whitespace changes",
-			checked: view.ignoreWhitespace,
+			checked: settings.ignoreWhitespace,
 			enabled: true,
-			change: (on) => view.onignorewhitespacechange(on),
+			change: (on) => settings.changeIgnoreWhitespace(on),
 		},
 	];
 }

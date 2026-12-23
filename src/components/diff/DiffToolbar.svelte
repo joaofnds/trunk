@@ -1,33 +1,19 @@
 <script lang="ts">
-import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import ChevronLeft from "@lucide/svelte/icons/chevron-left";
-import ChevronUp from "@lucide/svelte/icons/chevron-up";
-import Code2 from "@lucide/svelte/icons/code-2";
-import Columns2 from "@lucide/svelte/icons/columns-2";
-import Ellipsis from "@lucide/svelte/icons/ellipsis";
-import Eye from "@lucide/svelte/icons/eye";
-import FoldVertical from "@lucide/svelte/icons/fold-vertical";
-import History from "@lucide/svelte/icons/history";
-import Rows2 from "@lucide/svelte/icons/rows-2";
-import UnfoldVertical from "@lucide/svelte/icons/unfold-vertical";
-import UsersRound from "@lucide/svelte/icons/users-round";
 import X from "@lucide/svelte/icons/x";
-import { fromAction } from "svelte/attachments";
-import type { BlameFailure } from "../../lib/blame-column.svelte.js";
-import { retryOffer } from "../../lib/blame-options.js";
-import type { DiffStatus } from "../../lib/command-replies.js";
+import type { BlameColumn } from "../../lib/blame-column.svelte.js";
 import type { PanelDiffKind } from "../../lib/comment-matching.js";
 import type { DiffNav } from "../../lib/diff-nav.js";
-import { type ViewToggle, viewToggles } from "../../lib/diff-view-menu.js";
+import type { DiffPreferences } from "../../lib/diff-preferences.svelte.js";
+import type { ViewToggle } from "../../lib/diff-view-menu.js";
+import type { FileHistoryToggle } from "../../lib/file-history-toggle.js";
 import { fileStatusOf } from "../../lib/file-status.js";
 import { isMarkdownPath } from "../../lib/markdown.js";
-import { DIFF_ROW_FONT, measureRowMetrics } from "../../lib/row-metrics.js";
-import { singleClick } from "../../lib/single-click.js";
+import type { ShownDiff } from "../../lib/shown-diff.svelte.js";
 import {
 	STATUS_BADGES,
 	UNKNOWN_STATUS_BADGE,
 } from "../../lib/status-badges.js";
-import { tooltip } from "../../lib/tooltip.js";
 import type {
 	ContentMode,
 	LayoutMode,
@@ -35,144 +21,88 @@ import type {
 	ReviewTally,
 } from "../../lib/types.js";
 import Button from "../../lib/ui/Button.svelte";
-import LinkButton from "../../lib/ui/LinkButton.svelte";
+import type { StagingAction } from "../../lib/working-tree-file.js";
 import CommentBadge from "../CommentBadge.svelte";
 import FilePathLabel from "../FilePathLabel.svelte";
-import DiffActionButton from "./DiffActionButton.svelte";
-import DiffActionGroup from "./DiffActionGroup.svelte";
+import DiffFileActions from "./DiffFileActions.svelte";
+import DiffPager from "./DiffPager.svelte";
+import DiffViewControls from "./DiffViewControls.svelte";
 
 interface Props {
 	navigation?: Pick<DiffNav, "position" | "step"> | null;
+	shown: Pick<ShownDiff, "path" | "file" | "status" | "byteEscaped">;
+	diffKind: PanelDiffKind;
+	preferences: DiffPreferences;
 	contentMode: ContentMode;
-	layoutMode: LayoutMode;
 	renderMode: RenderMode;
 	oncontentmodechange: (mode: ContentMode) => void;
 	onlayoutmodechange: (mode: LayoutMode) => void;
 	onrendermodechange: (mode: RenderMode) => void;
-	selectedPath: string | null;
-	selectedStatus?: DiffStatus | null;
-	selectedOldPath?: string | null;
-	diffKind: PanelDiffKind;
-	hunkOperationInFlight: boolean;
-	ignoreWhitespace: boolean;
-	showInvisibles: boolean;
-	wordWrap: boolean;
 	takesComments: boolean;
-	byteEscapedPath?: boolean;
 	/** The selected file's threads the badge counts, by state. */
 	commentTally?: ReviewTally | null;
-	onignorewhitespacechange: (value: boolean) => void;
-	onshowinvisibleschange: (value: boolean) => void;
-	onwordwrapchange: (value: boolean) => void;
-	/** Whether this diff can show who last changed each line beside its numbers. */
-	offersBlame?: boolean;
-	/** Whether the blame column shows. */
-	blameOpen?: boolean;
-	/** Whether the column is reading who changed the lines. */
-	blameBusy?: boolean;
-	/** Why the column could not read who changed the lines, if it could not. */
-	blameFailure?: BlameFailure | null;
-	onblamechange?: (open: boolean) => void;
+	/** Who last changed each line, or null where the diff cannot show it. */
+	blame?: Pick<BlameColumn, "file" | "status"> | null;
 	onblameretry?: () => void;
+	fileHistory?: FileHistoryToggle | null;
 	/** Offers `toggles` and the blame options in the More menu below
 	 *  `anchor`, the button's box. */
 	onmore?: (anchor: DOMRect, toggles: ViewToggle[]) => void;
-	onstagefile: () => void;
-	onunstagefile: () => void;
-	ondiscardfile: () => void;
+	/** Whether a staging action is under way. */
+	staging: boolean;
+	onstaging: (action: StagingAction) => void;
 	oncommentfile: () => void;
 	onclose: () => void;
-	/** Opens the file's history from the revision shown back, through its
-	 *  renames, or closes it while it is open. Without it the toolbar offers no
-	 *  history. */
-	onfilehistory?: () => void;
-	/** Whether the file the history lists is still being read. */
-	fileHistoryPending?: boolean;
-	/** Whether the history open is this file's. */
-	fileHistoryOpen?: boolean;
 	/** Names the view the diff covers, where closing it returns to. */
 	backLabel?: string | null;
-	showsLines?: boolean;
 }
 
 let {
 	navigation = null,
+	shown,
+	diffKind,
+	preferences,
 	contentMode,
-	layoutMode,
 	renderMode,
 	oncontentmodechange,
 	onlayoutmodechange,
 	onrendermodechange,
-	selectedPath,
-	selectedStatus = null,
-	selectedOldPath = null,
-	diffKind,
-	hunkOperationInFlight,
-	ignoreWhitespace,
-	showInvisibles,
-	wordWrap,
 	takesComments,
-	byteEscapedPath = false,
 	commentTally = null,
-	onignorewhitespacechange,
-	onshowinvisibleschange,
-	onwordwrapchange,
-	offersBlame = false,
-	blameOpen = false,
-	blameBusy = false,
-	blameFailure = null,
-	onblamechange = () => {},
+	blame = null,
 	onblameretry = () => {},
+	fileHistory = null,
 	onmore = () => {},
-	onstagefile,
-	onunstagefile,
-	ondiscardfile,
+	staging,
+	onstaging,
 	oncommentfile,
 	onclose,
-	onfilehistory,
-	fileHistoryPending = false,
-	fileHistoryOpen = false,
 	backLabel = null,
-	showsLines = true,
 }: Props = $props();
 
-// Rendered prose collapses whitespace by nature, so the invisibles toggle
-// cannot mean anything while the preview is the active view (renderMode only
-// takes effect for markdown files — DiffViewer's routing gate).
-// Wrapped-row heights are derived from a column count, which only describes the
-// layout when every glyph advances the same width. A toggle that reads as on
-// while its effect is off is a lie the UI tells, so the toggle goes away
-// instead (P-8).
-let fontProbe = $state<HTMLSpanElement | null>(null);
-let fixedPitch = $state(true);
-
-$effect(() => {
-	if (fontProbe) fixedPitch = measureRowMetrics(fontProbe).monospace;
-});
-
 const badge = $derived(
-	selectedStatus === null
+	shown.status === null
 		? null
-		: (STATUS_BADGES[fileStatusOf(selectedStatus)] ?? UNKNOWN_STATUS_BADGE),
+		: (STATUS_BADGES[fileStatusOf(shown.status)] ?? UNKNOWN_STATUS_BADGE),
 );
+const markdown = $derived(shown.path !== null && isMarkdownPath(shown.path));
+const showsLines = $derived(!shown.file?.is_binary);
 
-const stagingBlocked = $derived(
-	ignoreWhitespace && showsLines
-		? "Staging is disabled while whitespace changes are ignored"
-		: undefined,
-);
 const commentsOnFile = $derived(takesComments && diffKind !== "current_file");
 const hasFileActions = $derived(
 	commentsOnFile || diffKind === "unstaged" || diffKind === "staged",
 );
-const markdownFile = $derived(
-	selectedPath !== null && isMarkdownPath(selectedPath),
-);
 
-const renderedActive = $derived(renderMode === "rendered" && markdownFile);
+const position = $derived(navigation?.position() ?? null);
+/** One hunk is already on screen, while the file shown whole can hold its only
+ *  change out of sight. */
+const paged = $derived(
+	position !== null && position.total >= (contentMode === "hunk" ? 2 : 1),
+);
 
 // Keep the back label until the observer reports a narrow pane.
 let toolbarWidth = $state(Number.POSITIVE_INFINITY);
+const compactBack = $derived(toolbarWidth < 488);
 
 function observeToolbarWidth(toolbar: HTMLElement) {
 	const observer = new ResizeObserver((entries) => {
@@ -181,30 +111,11 @@ function observeToolbarWidth(toolbar: HTMLElement) {
 	observer.observe(toolbar);
 	return () => observer.disconnect();
 }
-
-const compactBack = $derived(toolbarWidth < 488);
-const position = $derived(navigation?.position());
-
-/** The view's toggles as they stand when the More menu opens. */
-function toggles(): ViewToggle[] {
-	return viewToggles({
-		wordWrap,
-		wrapAvailable: fixedPitch,
-		showInvisibles,
-		invisiblesAvailable: !renderedActive,
-		ignoreWhitespace,
-		onwordwrapchange,
-		onshowinvisibleschange,
-		onignorewhitespacechange,
-	});
-}
-const minimumStops = $derived(contentMode === "hunk" ? 2 : 1);
-const unit = $derived(contentMode === "hunk" ? "hunk" : "change");
 </script>
 
 <div class="toolbar-container">
 	<div
-		class="toolbar"
+		class={["toolbar", paged && "paged"]}
 		{@attach backLabel !== null ? observeToolbarWidth : undefined}
 	>
 		<div class="file-identity">
@@ -237,216 +148,59 @@ const unit = $derived(contentMode === "hunk" ? "hunk" : "change");
 			{/if}
 
 			<span class="filename">
-				{#if selectedPath !== null}
+				{#if shown.path !== null}
 					<span
 						class="flex min-w-0"
 						data-testid="diff-path"
-						data-path={selectedPath}
+						data-path={shown.path}
 					>
-						<FilePathLabel path={selectedPath} oldPath={selectedOldPath} />
+						<FilePathLabel
+							path={shown.path}
+							oldPath={shown.file?.old_path ?? null}
+						/>
 					</span>
 				{/if}
 				<CommentBadge tally={commentTally} />
 			</span>
-			{#if position && position.total >= minimumStops}
-				<fieldset
-					class="pager inline-flex shrink-0 items-center"
-					aria-label="Diff navigation"
-				>
-					<Button
-						icon
-						size="sm"
-						variant="ghost"
-						aria-label="Previous {unit}"
-						aria-keyshortcuts="["
-						tooltip="Previous {unit}  ["
-						aria-disabled={position.previous < 0}
-						onclick={() => navigation?.step(-1)}
-					>
-						<ChevronUp size={14} aria-hidden="true" />
-					</Button>
-					<span
-						role="status"
-						aria-label={contentMode === "hunk" ? "Hunk" : "Change"}
-						class="pager-position text-caption text-text-muted tabular-nums"
-						><span>{position.current}</span> /
-						<span>{position.total}</span></span
-					>
-					<Button
-						icon
-						size="sm"
-						variant="ghost"
-						aria-label="Next {unit}"
-						aria-keyshortcuts="]"
-						tooltip="Next {unit}  ]"
-						aria-disabled={position.next < 0}
-						onclick={() => navigation?.step(1)}
-					>
-						<ChevronDown size={14} aria-hidden="true" />
-					</Button>
-				</fieldset>
+			{#if navigation && position && paged}
+				<DiffPager
+					{position}
+					{contentMode}
+					onstep={(direction) => navigation.step(direction)}
+				/>
 			{/if}
 		</div>
-		{#if markdownFile || showsLines}
-			<fieldset class="view-controls" aria-label="Diff view controls">
-				{#if markdownFile}
-					<Button
-						icon
-						size="sm"
-						variant="ghost"
-						disabled={byteEscapedPath}
-						title={byteEscapedPath
-							? "Markdown previews require a UTF-8 file path"
-							: renderMode === "source"
-								? "Show rendered markdown"
-								: "Show source"}
-						onclick={() =>
-							onrendermodechange(
-								renderMode === "source" ? "rendered" : "source",
-							)}
-					>
-						{#if renderMode === "source"}
-							<Eye size={14} />
-						{:else}
-							<Code2 size={14} />
-						{/if}
-					</Button>
-				{/if}
-
-				{#if showsLines}
-					{#if diffKind !== "current_file"}
-						<Button
-							icon
-							size="sm"
-							variant="ghost"
-							title={contentMode === "hunk" ? "Show full file" : "Show hunks"}
-							onclick={() =>
-								oncontentmodechange(contentMode === "hunk" ? "full" : "hunk")}
-						>
-							{#if contentMode === "hunk"}
-								<UnfoldVertical size={14} />
-							{:else}
-								<FoldVertical size={14} />
-							{/if}
-						</Button>
-					{/if}
-
-					<Button
-						icon
-						size="sm"
-						variant="ghost"
-						title={layoutMode === "inline"
-							? "Side-by-side view"
-							: "Inline view"}
-						onclick={() =>
-							onlayoutmodechange(layoutMode === "inline" ? "split" : "inline")}
-					>
-						{#if layoutMode === "inline"}
-							<Columns2 size={14} />
-						{:else}
-							<Rows2 size={14} />
-						{/if}
-					</Button>
-
-					{#if offersBlame}
-						<Button
-							icon
-							size="sm"
-							variant="ghost"
-							aria-label="Show who last changed each line"
-							aria-pressed={blameOpen}
-							busy={blameBusy}
-							tooltip="Show who last changed each line"
-							onclick={() => onblamechange(!blameOpen)}
-						>
-							<UsersRound size={14} aria-hidden="true" />
-						</Button>
-						{#if blameFailure}
-							{@const failure = blameFailure}
-							{@const offer = retryOffer(failure.listRefused)}
-							<LinkButton
-								tone="muted"
-								aria-label="Could not read who last changed these lines: {failure.message}. {offer.action}."
-								onclick={onblameretry}
-								{@attach fromAction(
-									tooltip,
-									() => `${failure.message}\n${offer.hint}`,
-								)}
-								>{failure.listRefused
-									? "Ignore list unreadable"
-									: "Authors unknown"}</LinkButton
-							>
-						{/if}
-					{/if}
-				{/if}
-				{#if onfilehistory}
-					<Button
-						icon
-						size="sm"
-						variant="ghost"
-						aria-label="File history"
-						aria-pressed={fileHistoryOpen}
-						tooltip="File history"
-						disabled={fileHistoryPending}
-						onclick={onfilehistory}
-					>
-						<History size={14} aria-hidden="true" />
-					</Button>
-				{/if}
-				{#if showsLines}
-					<Button
-						icon
-						size="sm"
-						variant="ghost"
-						aria-label="More view options"
-						aria-haspopup="menu"
-						tooltip="More view options"
-						onclick={(event) =>
-							onmore(event.currentTarget.getBoundingClientRect(), toggles())}
-					>
-						<Ellipsis size={14} aria-hidden="true" />
-					</Button>
-				{/if}
-			</fieldset>
+		{#if markdown || showsLines}
+			<div class="view-controls">
+				<DiffViewControls
+					{shown}
+					{diffKind}
+					{markdown}
+					{showsLines}
+					{contentMode}
+					{renderMode}
+					{preferences}
+					{oncontentmodechange}
+					{onlayoutmodechange}
+					{onrendermodechange}
+					{blame}
+					{onblameretry}
+					{fileHistory}
+					{onmore}
+				/>
+			</div>
 		{/if}
 		{#if hasFileActions}
 			<div class="file-actions">
-				<DiffActionGroup label="File" header>
-					{#if commentsOnFile}
-						<DiffActionButton
-							action="comment"
-							label="Comment File"
-							disabled={byteEscapedPath}
-							disabledReason={byteEscapedPath
-								? "Comments require a UTF-8 file path"
-								: undefined}
-							onclick={oncommentfile}
-						/>
-					{/if}
-					{#if diffKind === "unstaged"}
-						<DiffActionButton
-							action="discard"
-							label="Discard File"
-							disabled={hunkOperationInFlight}
-							onclick={ondiscardfile}
-						/>
-						<DiffActionButton
-							action="stage"
-							label="Stage File"
-							disabled={hunkOperationInFlight || stagingBlocked !== undefined}
-							disabledReason={stagingBlocked}
-							onclick={(event) => singleClick(event, onstagefile)}
-						/>
-					{:else if diffKind === "staged"}
-						<DiffActionButton
-							action="unstage"
-							label="Unstage File"
-							disabled={hunkOperationInFlight || stagingBlocked !== undefined}
-							disabledReason={stagingBlocked}
-							onclick={(event) => singleClick(event, onunstagefile)}
-						/>
-					{/if}
-				</DiffActionGroup>
+				<DiffFileActions
+					{shown}
+					{diffKind}
+					takesComments={commentsOnFile}
+					ignoreWhitespace={preferences.ignoreWhitespace}
+					{staging}
+					{onstaging}
+					oncomment={oncommentfile}
+				/>
 			</div>
 		{/if}
 
@@ -462,23 +216,10 @@ const unit = $derived(contentMode === "hunk" ? "hunk" : "change");
 				<X size={14} />
 			</Button>
 		</div>
-		<span
-			class="font-probe"
-			bind:this={fontProbe}
-			style:font-family={DIFF_ROW_FONT.fontFamily}
-			style:font-size={DIFF_ROW_FONT.fontSize}
-			style:line-height={DIFF_ROW_FONT.lineHeight}
-		></span>
 	</div>
 </div>
 
 <style>
-.font-probe {
-	position: absolute;
-	visibility: hidden;
-	pointer-events: none;
-}
-
 .toolbar-container {
 	container: diff-toolbar / inline-size;
 	flex-shrink: 0;
@@ -503,18 +244,8 @@ const unit = $derived(contentMode === "hunk" ? "hunk" : "change");
 	min-width: 0;
 }
 
-.pager-position {
-	display: grid;
-	grid-template-columns: 1fr auto 1fr;
-	column-gap: var(--space-1);
-	text-align: end;
-}
-
 .view-controls {
 	grid-area: view;
-	display: flex;
-	align-items: center;
-	gap: var(--space-1);
 	min-inline-size: 0;
 }
 
@@ -542,9 +273,6 @@ const unit = $derived(contentMode === "hunk" ? "hunk" : "change");
 			"identity close"
 			"view actions";
 	}
-	.view-controls {
-		flex-wrap: wrap;
-	}
 	.view-controls:has(+ .file-actions) {
 		padding-inline-end: 0;
 		border-inline-end: 0;
@@ -552,7 +280,7 @@ const unit = $derived(contentMode === "hunk" ? "hunk" : "change");
 }
 
 @container diff-toolbar (min-width: 272px) and (max-width: 552px) {
-	.toolbar:has(.pager) {
+	.toolbar.paged {
 		grid-template-columns: minmax(0, 1fr) auto var(--control-sm-h);
 		grid-template-areas:
 			"identity identity close"
@@ -567,7 +295,7 @@ const unit = $derived(contentMode === "hunk" ? "hunk" : "change");
 		overflow-x: auto;
 		scrollbar-width: thin;
 	}
-	.toolbar:has(.pager) {
+	.toolbar.paged {
 		grid-template-columns: minmax(16em, 1fr) repeat(3, auto);
 		grid-template-areas: "identity view actions close";
 	}

@@ -387,7 +387,7 @@ function toolbars(): HTMLElement[] {
 }
 
 /**
- * The toolbar's action, or null while it is disabled. `hunkOperationInFlight`
+ * The toolbar's action, or null while it is disabled. A staging action under way
  * disables every staging button for the length of a call, and jsdom dispatches
  * no click on a disabled button: a gesture issued early does nothing, quietly.
  */

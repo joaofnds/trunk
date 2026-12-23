@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
+import { preferencesWith } from "../__tests__/helpers/shown-diff.js";
 import { PLAIN_DETECTION } from "./blame-options.js";
 import type { Detection } from "./command-arguments.js";
 import {
-	type DiffView,
 	showDiffViewMenu,
 	type ViewToggle,
 	viewToggles,
@@ -11,19 +11,7 @@ import {
 
 const ANCHOR = new DOMRect(10, 20, 30, 40);
 
-function view(overrides: Partial<DiffView> = {}): DiffView {
-	return {
-		wordWrap: false,
-		wrapAvailable: true,
-		showInvisibles: false,
-		invisiblesAvailable: true,
-		ignoreWhitespace: false,
-		onwordwrapchange: () => {},
-		onshowinvisibleschange: () => {},
-		onignorewhitespacechange: () => {},
-		...overrides,
-	};
-}
+const EVERYTHING = { wraps: true, drawsInvisibles: true };
 
 function shown(toggles: ViewToggle[]) {
 	return toggles.map(({ text, checked, enabled }) => ({
@@ -33,13 +21,20 @@ function shown(toggles: ViewToggle[]) {
 	}));
 }
 
-describe("viewToggles", () => {
-	it("offers wrap, invisibles and whitespace at their current state", () => {
-		const toggles = viewToggles(
-			view({ wordWrap: true, showInvisibles: false, ignoreWhitespace: true }),
-		);
+let host: RepositoryReadHost;
+beforeEach(() => {
+	host = RepositoryReadHost.untilTestEnds();
+});
 
-		expect(shown(toggles)).toEqual([
+describe(viewToggles, () => {
+	it("offers wrap, invisibles and whitespace at their current state", () => {
+		const settings = preferencesWith({
+			wordWrap: true,
+			showInvisibles: false,
+			ignoreWhitespace: true,
+		});
+
+		expect(shown(viewToggles(settings, EVERYTHING))).toEqual([
 			{ text: "Wrap lines", checked: true, enabled: true },
 			{ text: "Show invisible characters", checked: false, enabled: true },
 			{ text: "Ignore whitespace changes", checked: true, enabled: true },
@@ -47,62 +42,56 @@ describe("viewToggles", () => {
 	});
 
 	it("shows wrap off and unavailable in a font that is not fixed-pitch", () => {
-		const [wrap] = viewToggles(view({ wordWrap: true, wrapAvailable: false }));
+		const [wrap] = viewToggles(preferencesWith({ wordWrap: true }), {
+			...EVERYTHING,
+			wraps: false,
+		});
 
 		expect([wrap.checked, wrap.enabled]).toEqual([false, false]);
 	});
 
 	it("offers no invisible characters where the diff draws none", () => {
-		const invisibles = viewToggles(view({ invisiblesAvailable: false }))[1];
+		const [, invisibles] = viewToggles(preferencesWith({}), {
+			...EVERYTHING,
+			drawsInvisibles: false,
+		});
 
 		expect(invisibles.enabled).toBe(false);
 	});
 
-	it("hands each change to the setting it names", () => {
-		const changes: string[] = [];
-		const toggles = viewToggles(
-			view({
-				onwordwrapchange: (on) => changes.push(`wrap ${on}`),
-				onshowinvisibleschange: (on) => changes.push(`invisibles ${on}`),
-				onignorewhitespacechange: (on) => changes.push(`whitespace ${on}`),
-			}),
-		);
+	it.each([
+		{ text: "Wrap lines", setting: "wordWrap" },
+		{ text: "Show invisible characters", setting: "showInvisibles" },
+		{ text: "Ignore whitespace changes", setting: "ignoreWhitespace" },
+	] as const)("$text changes $setting", ({ text, setting }) => {
+		const settings = preferencesWith({});
 
-		for (const toggle of toggles) toggle.change(true);
+		viewToggles(settings, EVERYTHING)
+			.find((toggle) => toggle.text === text)
+			?.change(true);
 
-		expect(changes).toEqual([
-			"wrap true",
-			"invisibles true",
-			"whitespace true",
-		]);
+		expect(settings[setting]).toBe(true);
 	});
 });
 
-describe("showDiffViewMenu", () => {
-	let host: RepositoryReadHost;
-	beforeEach(() => {
-		host = RepositoryReadHost.untilTestEnds();
-	});
-
+describe(showDiffViewMenu, () => {
 	it("turns a toggle to the state opposite the one it shows", async () => {
-		const wraps: boolean[] = [];
+		const settings = preferencesWith({ wordWrap: true });
 		await showDiffViewMenu({
 			anchor: ANCHOR,
-			toggles: viewToggles(
-				view({ wordWrap: true, onwordwrapchange: (on) => wraps.push(on) }),
-			),
+			toggles: viewToggles(settings, EVERYTHING),
 			blame: null,
 		});
 
 		host.contextMenu.choose("Wrap lines");
 
-		expect(wraps).toEqual([false]);
+		expect(settings.wordWrap).toBe(false);
 	});
 
 	it("offers no blame options where the diff cannot blame", async () => {
 		await showDiffViewMenu({
 			anchor: ANCHOR,
-			toggles: viewToggles(view()),
+			toggles: viewToggles(preferencesWith({}), EVERYTHING),
 			blame: null,
 		});
 
@@ -114,7 +103,7 @@ describe("showDiffViewMenu", () => {
 			const detections: Detection[] = [];
 			await showDiffViewMenu({
 				anchor: ANCHOR,
-				toggles: viewToggles(view()),
+				toggles: viewToggles(preferencesWith({}), EVERYTHING),
 				blame: {
 					detection: PLAIN_DETECTION,
 					onchange: (detection) => detections.push(detection),
