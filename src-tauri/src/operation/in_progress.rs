@@ -4,7 +4,7 @@ use serde::Serialize;
 use trunk_git::commit::summary;
 use ts_rs::TS;
 
-#[derive(Debug, Serialize, Clone, TS)]
+#[derive(Debug, PartialEq, Eq, Serialize, Clone, TS)]
 pub enum OperationType {
     None,
     Merge,
