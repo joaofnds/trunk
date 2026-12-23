@@ -1,4 +1,4 @@
-import { errorMessage } from "../error-report.js";
+import { errorMessage, reportErrorToast } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
 import { showToast } from "../toast.svelte.js";
 import type { ReviewComments } from "./review-comments.svelte.js";
@@ -13,7 +13,7 @@ export async function activateReview(
 	try {
 		await safeInvoke("set_active_review", { path: repoPath, reviewId });
 	} catch (e) {
-		showToast(errorMessage(e, "Failed to switch review"), "error");
+		reportErrorToast(e, "Failed to switch review");
 	}
 }
 
@@ -28,7 +28,7 @@ export async function startNewReview(
 		});
 		await reviewComments.select(id);
 	} catch (e) {
-		showToast(errorMessage(e, "Failed to create review"), "error");
+		reportErrorToast(e, "Failed to create review");
 	}
 }
 
@@ -39,7 +39,7 @@ export async function archiveReview(
 	try {
 		await safeInvoke("archive_review", { path: repoPath, reviewId });
 	} catch (e) {
-		showToast(errorMessage(e, "Failed to archive review"), "error");
+		reportErrorToast(e, "Failed to archive review");
 	}
 }
 
@@ -50,7 +50,18 @@ export async function unarchiveReview(
 	try {
 		await safeInvoke("unarchive_review", { path: repoPath, reviewId });
 	} catch (e) {
-		showToast(errorMessage(e, "Failed to unarchive review"), "error");
+		reportErrorToast(e, "Failed to unarchive review");
+	}
+}
+
+export async function deleteReview(
+	repoPath: string,
+	reviewId: string,
+): Promise<void> {
+	try {
+		await safeInvoke("delete_review", { path: repoPath, reviewId });
+	} catch (e) {
+		reportErrorToast(e, "Failed to delete review");
 	}
 }
 
@@ -65,7 +76,7 @@ export async function renameReview(
 	try {
 		await safeInvoke("rename_review", { path: repoPath, reviewId, title });
 	} catch (e) {
-		showToast(errorMessage(e, "Failed to rename review"), "error");
+		reportErrorToast(e, "Failed to rename review");
 	}
 }
 

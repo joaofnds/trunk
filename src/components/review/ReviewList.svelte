@@ -1,5 +1,4 @@
 <script lang="ts">
-import { registerUpdateBlocker } from "../../lib/updates/updates-context.js";
 // The repo's reviews, one row each, in the left pane while review mode holds the
 // window. Pressing a row shows that review; the radio beside it makes it the
 // active one, where new comments land. Archived reviews fold under their own
@@ -10,11 +9,10 @@ import Pencil from "@lucide/svelte/icons/pencil";
 import Plus from "@lucide/svelte/icons/plus";
 import Trash2 from "@lucide/svelte/icons/trash-2";
 import type { Review } from "../../lib/command-replies.js";
-import { errorMessage } from "../../lib/error-report.js";
-import { safeInvoke } from "../../lib/invoke.js";
 import { plural } from "../../lib/plural.js";
 import {
 	activateReview,
+	deleteReview,
 	renameReview,
 	startNewReview,
 } from "../../lib/review/review-actions.js";
@@ -22,7 +20,6 @@ import type { ReviewComments } from "../../lib/review/review-comments.svelte.js"
 import { reviewTitle } from "../../lib/review/review-title.js";
 import { selectOnOpen } from "../../lib/select-on-open.js";
 import { singleClick } from "../../lib/single-click.js";
-import { showToast } from "../../lib/toast.svelte.js";
 import Badge from "../../lib/ui/Badge.svelte";
 import Button from "../../lib/ui/Button.svelte";
 import FoldChevron from "../../lib/ui/FoldChevron.svelte";
@@ -30,6 +27,7 @@ import Radio from "../../lib/ui/Radio.svelte";
 import Row from "../../lib/ui/Row.svelte";
 import RowAction from "../../lib/ui/RowAction.svelte";
 import TextField from "../../lib/ui/TextField.svelte";
+import { registerUpdateBlocker } from "../../lib/updates/updates-context.js";
 import ReviewTitle from "./ReviewTitle.svelte";
 import StatePill from "./StatePill.svelte";
 
@@ -74,13 +72,9 @@ function commitRename() {
 
 let deleteConfirmingId = $state<string | null>(null);
 
-async function deleteReview(id: string) {
+function confirmDelete(id: string) {
 	deleteConfirmingId = null;
-	try {
-		await safeInvoke("delete_review", { path: repoPath, reviewId: id });
-	} catch (e) {
-		showToast(errorMessage(e, "Failed to delete review"), "error");
-	}
+	void deleteReview(repoPath, id);
 }
 
 function deletePrompt(review: Review): string {
@@ -91,6 +85,7 @@ function deletePrompt(review: Review): string {
 	const agent = review.visible_to_agent ? " The agent loses access to it." : "";
 	return `${threads}?${agent} This can’t be undone.`;
 }
+
 registerUpdateBlocker(() =>
 	renamingId !== null ? "Finish renaming the review before restarting." : null,
 );
@@ -213,7 +208,7 @@ registerUpdateBlocker(() =>
 					<Button
 						size="sm"
 						variant="danger"
-						onclick={() => deleteReview(review.id)}
+						onclick={() => confirmDelete(review.id)}
 						>Delete review</Button
 					>
 				</div>
