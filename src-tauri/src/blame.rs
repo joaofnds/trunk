@@ -14,6 +14,7 @@ use trunk_git::history_start::HistoryStart;
 use crate::boundary::{Boundary, ReadCommand};
 use crate::user_git::refusal;
 
+pub mod line_credit;
 mod porcelain;
 mod ranges;
 mod remembered;

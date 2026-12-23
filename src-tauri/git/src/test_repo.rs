@@ -68,6 +68,21 @@ pub fn commit_files_as(
         .unwrap();
 }
 
+/// The signature of `name`, `seconds` after the epoch.
+///
+/// # Panics
+///
+/// When `name` holds a character git refuses in a signature.
+#[must_use]
+pub fn by(name: &str, seconds: i64) -> Signature<'static> {
+    Signature::new(
+        name,
+        &format!("{name}@example.invalid"),
+        &Time::new(seconds, 0),
+    )
+    .unwrap()
+}
+
 /// The commit HEAD points at.
 ///
 /// # Panics
@@ -76,6 +91,52 @@ pub fn commit_files_as(
 #[must_use]
 pub fn head_commit(repo: &Repository) -> Oid {
     repo.head().unwrap().peel_to_commit().unwrap().id()
+}
+
+/// A merge in progress where ours renamed `f` to `g` and theirs changed line 5 of
+/// `f`, so the index holds theirs's line in `g`. Returns ours, then theirs.
+///
+/// # Panics
+///
+/// When a commit or the merge fails.
+#[must_use]
+pub fn merging_into_a_rename(repo: &Repository) -> (Oid, Oid) {
+    commit_files_as(
+        repo,
+        &[("f", Some("1\n2\n3\n4\n5\n6\n"))],
+        &by("Mia", 100),
+        "One",
+    );
+    let base = head_commit(repo);
+    commit_files_as(
+        repo,
+        &[("f", Some("1\n2\n3\n4\nTHEIRS\n6\n"))],
+        &by("Leo", 200),
+        "Theirs",
+    );
+    let theirs = head_commit(repo);
+    repo.reset(
+        repo.find_commit(base).unwrap().as_object(),
+        git2::ResetType::Hard,
+        None,
+    )
+    .unwrap();
+    commit_files_as(
+        repo,
+        &[("f", None), ("g", Some("1\n2\n3\n4\n5\n6\n"))],
+        &by("Mia", 300),
+        "Rename",
+    );
+    let ours = head_commit(repo);
+    let theirs_commit = repo.find_annotated_commit(theirs).unwrap();
+    repo.merge(
+        &[&theirs_commit],
+        None,
+        Some(CheckoutBuilder::new().force()),
+    )
+    .unwrap();
+
+    (ours, theirs)
 }
 
 /// A signed copy of the commit HEAD points at, which no ref names, in a repository set

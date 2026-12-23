@@ -15,10 +15,10 @@ use trunk_git::error::TrunkError;
 use trunk_git::history_start::HistoryStart;
 
 use crate::boundary::Boundary;
+use crate::file_history::page::Page;
 use crate::file_history::{
     CameFrom, Change, CommitFields, FORMAT, FileChange, read_fields, run_log,
 };
-use crate::history_page::Page;
 use patch::Patch;
 
 /// The changes to a block of one file's lines from a commit back, newest first, a

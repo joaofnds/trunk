@@ -1,18 +1,9 @@
 use super::*;
-use git2::{Repository, Signature, Time};
+use git2::Repository;
 use std::ops::RangeInclusive;
 use trunk_git::line_origin::OriginOptions;
 use trunk_git::shown_file::ShownFile;
-use trunk_git::test_repo::{commit_files_as, fixture, head_commit, stage, stage_move};
-
-fn by(name: &str, seconds: i64) -> Signature<'static> {
-    Signature::new(
-        name,
-        &format!("{name}@example.invalid"),
-        &Time::new(seconds, 0),
-    )
-    .unwrap()
-}
+use trunk_git::test_repo::{by, commit_files_as, fixture, head_commit, stage, stage_move};
 
 fn query(shown: ShownFile, path: &str, lines: RangeInclusive<u32>) -> CreditQuery {
     CreditQuery {

@@ -2,7 +2,11 @@
 //! as `git log --follow` does in their terminal
 //! (`docs/decisions/2026-12-18-blame-runs-the-git-binary.md`).
 
+pub mod line_history;
 mod log_records;
+pub mod page;
+pub mod press;
+pub mod starts;
 
 use std::path::Path;
 use ts_rs::TS;
@@ -14,9 +18,9 @@ use trunk_git::history_start::HistoryStart;
 use trunk_git::repository::display_git_path;
 
 use crate::boundary::{Boundary, ReadCommand};
-use crate::history_page::Page;
 use crate::user_git::UserGit;
 use log_records::parse_log;
+use page::Page;
 
 pub(crate) use log_records::{CommitFields, FORMAT, malformed, read_fields};
 

@@ -1,19 +1,10 @@
 use std::fmt::Write as _;
 
 use super::*;
-use git2::{Repository, Signature, Time};
+use git2::Repository;
 #[cfg(unix)]
 use trunk_git::test_repo::signed_head_shown_in_log;
-use trunk_git::test_repo::{commit_files_as, fixture, head_commit};
-
-fn by(name: &str, seconds: i64) -> Signature<'static> {
-    Signature::new(
-        name,
-        &format!("{name}@example.invalid"),
-        &Time::new(seconds, 0),
-    )
-    .unwrap()
-}
+use trunk_git::test_repo::{by, commit_files_as, fixture, head_commit};
 
 /// The history of `path` from HEAD of the repository in `dir`, opened here so the
 /// future holds no borrowed repository across the wait.

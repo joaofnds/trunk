@@ -1,15 +1,6 @@
 use super::*;
-use git2::{Repository, Signature, Time};
-use trunk_git::test_repo::{commit_files_as, fixture, head_commit};
-
-fn by(name: &str, seconds: i64) -> Signature<'static> {
-    Signature::new(
-        name,
-        &format!("{name}@example.invalid"),
-        &Time::new(seconds, 0),
-    )
-    .unwrap()
-}
+use git2::Repository;
+use trunk_git::test_repo::{by, commit_files_as, fixture, head_commit};
 
 const PLAIN: Detection = Detection {
     ignore_whitespace: false,

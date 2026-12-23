@@ -6,10 +6,10 @@ use trunk_git::error::{Code, TrunkError};
 use trunk_git::history_start::HistoryStart;
 
 use super::PAGE;
+use crate::file_history::line_history::{LineHistory, LineHistoryQuery};
+use crate::file_history::page::Page;
+use crate::file_history::press::LineSpan;
 use crate::git_path::GitPath;
-use crate::history_page::Page;
-use crate::history_press::LineSpan;
-use crate::line_history::{LineHistory, LineHistoryQuery};
 use crate::state::RepoState;
 
 /// One page of the changes to the block of `file_path`'s `lines`, numbered from 1 in
@@ -20,7 +20,7 @@ use crate::state::RepoState;
 ///
 /// Returns `not_open` when `path` names no open repository, `invalid_range` when `lines`
 /// starts at 0 or ends before it starts, and otherwise what
-/// [`crate::line_history::line_history`] returns.
+/// [`crate::file_history::line_history::line_history`] returns.
 #[tauri::command]
 pub async fn line_history(
     _activity: crate::activity::Activity,
@@ -39,7 +39,7 @@ pub async fn line_history(
         page: Page { skip, limit: PAGE },
     };
 
-    crate::line_history::line_history(&dir, &query).await
+    crate::file_history::line_history::line_history(&dir, &query).await
 }
 
 fn followed(span: LineSpan) -> Result<RangeInclusive<u32>, TrunkError> {

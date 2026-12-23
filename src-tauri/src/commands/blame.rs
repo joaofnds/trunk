@@ -5,9 +5,9 @@ use trunk_git::line_origin::{OriginOptions, Refusal};
 
 use super::on_repository::blocking;
 use super::shown_side::{shown_id_of, shown_of};
+use crate::blame::line_credit::{CreditQuery, LineCredits, credit};
 use crate::blame::{Detection, IgnoreLists, RememberedBlames};
 use crate::git_path::GitPath;
-use crate::line_credit::{CreditQuery, LineCredits, credit};
 use crate::press_turn::in_turn;
 use crate::shown_lines::ShownLines;
 use crate::shown_side::Side;

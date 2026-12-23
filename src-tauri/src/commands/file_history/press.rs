@@ -5,8 +5,8 @@ use trunk_git::line_origin::{OriginOptions, Refusal};
 
 use crate::commands::on_repository::blocking;
 use crate::commands::shown_side::{shown_id_of, shown_of};
+use crate::file_history::press::{HistoryPress, press_of};
 use crate::git_path::GitPath;
-use crate::history_press::{HistoryPress, press_of};
 use crate::press_turn::in_turn;
 use crate::shown_lines::ShownLines;
 use crate::shown_side::Side;
@@ -25,7 +25,7 @@ use crate::state::RepoState;
 /// `shown_id` is not an object id, `blame_rev` when `side` shows no file,
 /// `blame_timeout` when the press runs past the deadline of [`in_turn`],
 /// `spawn_error` when the blocking task cannot be joined, and otherwise what
-/// [`crate::history_press::press_of`] returns. Presses on one repository run one at
+/// [`crate::file_history::press::press_of`] returns. Presses on one repository run one at
 /// a time.
 #[tauri::command]
 pub async fn history_press<R: Runtime>(

@@ -1,10 +1,10 @@
 use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
 
-use git2::{Oid, Repository, Signature, Time};
+use git2::{Oid, Repository};
 use trunk_git::error::TrunkError;
 use trunk_git::history_start::HistoryStart;
-use trunk_git::test_repo::{commit_files_as, fixture, head_commit};
+use trunk_git::test_repo::{by, commit_files_as, fixture, head_commit};
 
 use super::RememberedBlames;
 use crate::blame::{Blame, BlameQuery, Detection, IgnoreLists, blame};
@@ -16,15 +16,6 @@ const PLAIN: Detection = Detection {
 };
 
 const ROOM: usize = 100;
-
-fn by(name: &str, seconds: i64) -> Signature<'static> {
-    Signature::new(
-        name,
-        &format!("{name}@example.invalid"),
-        &Time::new(seconds, 0),
-    )
-    .unwrap()
-}
 
 /// Commits Mia's `retry.ts`, then Leo's change to its second line.
 fn mia_then_leo(repo: &Repository) {

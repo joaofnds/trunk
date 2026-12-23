@@ -1,101 +1,20 @@
-//! What a press on a view's lines follows: the uncommitted changes the line origin
-//! walks above the newest commit, and the history starts below it that the user's
-//! git reads from.
+//! The commits a shown file's history reads back from, as the user's git finds them.
 
 use std::path::Path;
 use ts_rs::TS;
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::git_path::git_path;
 use trunk_git::history_start::{HistoryStart, at_head, commits_below, file_history_starts};
-use trunk_git::line_origin::{Refusal, UncommittedChange};
-use trunk_git::press::{Press, PressStart, press};
 use trunk_git::repository::display_git_path;
 use trunk_git::shown_file::{ShownFile, version_of};
 
+use super::page::Page;
+use super::{FileHistoryQuery, file_history, run_log};
 use crate::boundary::Boundary;
-use crate::file_history::{FileHistoryQuery, file_history, run_log};
-use crate::history_page::Page;
-use crate::shown_lines::{ShownLines, refuse_git_dir};
-
-/// What a press follows, or why the file's lines have no origin Trunk can name.
-#[derive(Debug, Serialize, PartialEq, Eq, TS)]
-#[serde(tag = "status", rename_all = "snake_case")]
-pub enum HistoryPress {
-    Pressed {
-        steps: Vec<ShownStep>,
-        starts: Vec<ShownStart>,
-    },
-    Refused {
-        reason: Refusal,
-    },
-}
-
-/// A change a press passed through. The view names it and lists none of its hunks,
-/// since the change's own diff shows them.
-#[derive(Debug, Serialize, PartialEq, Eq, TS)]
-pub struct ShownStep {
-    pub change: UncommittedChange,
-}
-
-/// A commit's file a press reached, with the block of its lines the press follows, or
-/// none where it was reached only between two lines.
-#[derive(Debug, Serialize, PartialEq, Eq, TS)]
-pub struct ShownStart {
-    pub commit: CommitId,
-    pub path: String,
-    pub lines: Option<LineSpan>,
-}
-
-impl From<PressStart> for ShownStart {
-    fn from(start: PressStart) -> Self {
-        Self {
-            commit: start.start.commit,
-            path: display_git_path(&start.start.path).0,
-            lines: start.lines.map(|lines| LineSpan {
-                first: *lines.start(),
-                last: *lines.end(),
-            }),
-        }
-    }
-}
-
-/// A run of a file's lines, numbered from 1, the first and the last included.
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, TS)]
-pub struct LineSpan {
-    pub first: u32,
-    pub last: u32,
-}
-
-/// The press on `shown` in the repository at `dir`.
-///
-/// # Errors
-///
-/// Returns what [`ShownLines::version`] and [`press`] return.
-pub fn press_of(dir: &Path, shown: &ShownLines) -> Result<HistoryPress, TrunkError> {
-    match shown.version(dir)? {
-        Ok(version) => {
-            let press = press(&version, shown.lines.clone(), shown.origin)?;
-            Ok(pressed(press))
-        }
-        Err(reason) => Ok(HistoryPress::Refused { reason }),
-    }
-}
-
-fn pressed(press: Press) -> HistoryPress {
-    HistoryPress::Pressed {
-        steps: press
-            .steps
-            .into_iter()
-            .map(|step| ShownStep {
-                change: step.change,
-            })
-            .collect(),
-        starts: press.starts.into_iter().map(Into::into).collect(),
-    }
-}
+use crate::shown_lines::refuse_git_dir;
 
 /// A commit's file File history reads from.
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]

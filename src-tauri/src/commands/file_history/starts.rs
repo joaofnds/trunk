@@ -4,8 +4,8 @@ use trunk_git::error::TrunkError;
 
 use crate::commands::on_repository::blocking;
 use crate::commands::shown_side::shown_of;
+use crate::file_history::starts::{FileStart, below, file_starts};
 use crate::git_path::GitPath;
-use crate::history_press::{FileStart, below, file_starts};
 use crate::press_turn::in_turn;
 use crate::shown_side::Side;
 use crate::state::RepoState;
@@ -20,7 +20,7 @@ use crate::state::RepoState;
 /// shows no file, `invalid_path` for a path inside Git's own directory, `blame_timeout` when reading runs past
 /// the deadline of [`in_turn`], `spawn_error` when the blocking task
 /// cannot be joined, and otherwise what
-/// [`crate::history_press::below`] and [`crate::history_press::file_starts`] return.
+/// [`crate::file_history::starts::below`] and [`crate::file_history::starts::file_starts`] return.
 #[tauri::command]
 pub async fn file_history_starts<R: Runtime>(
     activity: crate::activity::Activity,

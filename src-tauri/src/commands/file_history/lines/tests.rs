@@ -1,5 +1,5 @@
 use super::followed;
-use crate::history_press::LineSpan;
+use crate::file_history::press::LineSpan;
 use trunk_git::error::Code;
 
 const fn span(first: u32, last: u32) -> LineSpan {
