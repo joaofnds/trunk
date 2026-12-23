@@ -3318,7 +3318,7 @@ describe("CommitGraph", () => {
 			await openMenuOn(rows[1]);
 
 			host.contextMenu.choose("Hard");
-			await flush();
+			await waitFor(() => expect(host.dialog.questions).toHaveLength(1));
 
 			expect(host.dialog.questions).toEqual([
 				expect.stringMatching(/^Reset main to bbb222b "older work"\?/),
@@ -3334,7 +3334,7 @@ describe("CommitGraph", () => {
 			await openMenuOn(rows[1]);
 
 			host.contextMenu.choose("Hard");
-			await flush();
+			await waitFor(() => expect(host.dialog.questions).toHaveLength(1));
 
 			expect(host.dialog.questions).toEqual([
 				expect.stringContaining(
@@ -3350,7 +3350,7 @@ describe("CommitGraph", () => {
 			await openMenuOn(rows[1]);
 
 			host.contextMenu.choose("Hard");
-			await flush();
+			await waitFor(() => expect(host.dialog.questions).toHaveLength(1));
 
 			expect(host.dialog.questions).toEqual([
 				expect.stringContaining(
@@ -3373,7 +3373,7 @@ describe("CommitGraph", () => {
 			await openMenuOn(rows[1]);
 
 			host.contextMenu.choose("Mixed");
-			await flush();
+			await waitFor(() => expect(host.dialog.questions).toHaveLength(1));
 
 			expect(host.dialog.questions).toEqual([
 				expect.stringMatching(/^Reset main to bbb222b "older work"\?/),
@@ -3392,7 +3392,7 @@ describe("CommitGraph", () => {
 			await openMenuOn(rows[1]);
 
 			host.contextMenu.choose("Soft");
-			await flush();
+			await waitFor(() => expect(host.dialog.questions).toHaveLength(1));
 
 			expect(host.dialog.questions).toEqual([
 				expect.stringMatching(/^Reset HEAD to bbb222b "older work"\?/),
@@ -3411,7 +3411,7 @@ describe("CommitGraph", () => {
 			await openMenuOn(rows[1]);
 
 			host.contextMenu.choose("Mixed");
-			await flush();
+			await waitFor(() => expect(host.dialog.questions).toHaveLength(1));
 
 			return host.dialog.questions[0];
 		}
@@ -3462,7 +3462,7 @@ describe("CommitGraph", () => {
 			await openMenuOn(rows[1]);
 
 			host.contextMenu.choose("Soft");
-			await flush();
+			await waitFor(() => expect(host.dialog.questions).toHaveLength(1));
 
 			expect(host.dialog.questions).toEqual([
 				expect.stringContaining(
