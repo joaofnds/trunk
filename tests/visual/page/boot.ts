@@ -20,6 +20,7 @@ import {
 	TauriInternals,
 } from "../../app/harness/internals.js";
 import "./bindings.js";
+import { clickAndHoldTabs, measureGroupToggle } from "./group-toggle.js";
 
 type EventHandler = (event: string, payload: unknown) => void;
 
@@ -47,6 +48,10 @@ class BindingHost implements HostChannel {
 
 const internals = new TauriInternals(new BindingHost());
 window.__trunkMenu = new FakeMenu(internals);
+window.__trunkGroupToggle = {
+	measure: measureGroupToggle,
+	clickAndHoldTabs,
+};
 internals.route([
 	new FakeWindow(),
 	new FakeWebview(),

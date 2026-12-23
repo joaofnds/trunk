@@ -1,4 +1,5 @@
 import type { FakeMenu } from "../../app/fakes/menu.js";
+import type { clickAndHoldTabs, measureGroupToggle } from "./group-toggle.js";
 
 /** What the harness puts on the page before any of the page's own scripts run. */
 export interface PageBindings {
@@ -18,6 +19,14 @@ export interface PageFakes {
 	__trunkMenu: FakeMenu;
 }
 
+/** What the page puts on itself for a driver whose steps fall between two frames. */
+export interface PageProbes {
+	__trunkGroupToggle: {
+		measure: typeof measureGroupToggle;
+		clickAndHoldTabs: typeof clickAndHoldTabs;
+	};
+}
+
 declare global {
-	interface Window extends PageBindings, PageFakes {}
+	interface Window extends PageBindings, PageFakes, PageProbes {}
 }

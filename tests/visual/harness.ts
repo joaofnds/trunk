@@ -21,6 +21,7 @@ import { FontSettingsDriver } from "./font-settings-driver.js";
 import { MarkdownCommentDriver } from "./markdown-comment-driver.js";
 import "./page/bindings.js";
 import { CATALOG_PAGE, PAGE, ROOT } from "./server.js";
+import { TabStripDriver } from "./tab-strip-driver.js";
 import { openUnstagedFile } from "./unstaged-file.js";
 
 const DEFAULT_FIXTURES = "src-tauri/target/debug/fixtures";
@@ -37,6 +38,14 @@ const GRAPH_CASES = [
  *  without scrolling, and the day its relative dates count from. */
 const VIEWPORT = { width: 1200, height: 1800 };
 const NOW = new Date("2026-09-01T00:00:00Z");
+
+/** The repository behind a strip of tabs, whose contents the strip never shows. */
+const ONE_COMMIT: RepoSpec = {
+	steps: [
+		{ step: "file", path: "readme.md", content: "readme" },
+		{ step: "commit", message: "Add readme" },
+	],
+};
 
 /** How many levels of 255 a pixel's channel may move before the pixel differs.
  *  GitHub's macOS runner draws a diagonal rail up to 12 levels away from this
@@ -84,7 +93,7 @@ export const RESTORED_TAB_ID = "visual";
 /** The restored repository, then copies under the host's home, then blank tabs.
  *  Each copy's relative path is also its tab id. */
 export interface TabStripView {
-	groups: readonly TabGroup[];
+	groups?: readonly TabGroup[];
 	copies?: readonly string[];
 	blanks?: readonly string[];
 }
@@ -313,15 +322,14 @@ export class VisualHarness {
 		);
 	}
 
-	/** Opens `repo` with the requested tabs and groups and reads the page. */
-	inspectTabStrip<T>(
-		repo: RepoSpec,
-		strip: TabStripView,
+	/** Opens a small repository with the tabs and groups of `view`. */
+	readTabStrip<T>(
+		view: TabStripView,
 		test: CaptureTest,
-		read: (page: Page) => Promise<T>,
+		read: (strip: TabStripDriver) => Promise<T>,
 	): Promise<T> {
-		return this.onPage(test, async (page) =>
-			read(await page.openTabStrip(repo, strip, test.signal)),
+		return this.onPage(test, (page) =>
+			page.readTabStrip(view, test.signal, read),
 		);
 	}
 
@@ -853,18 +861,23 @@ class AppPage {
 		}
 	}
 
-	async openTabStrip(
-		repo: RepoSpec,
-		{ groups, ...tabs }: TabStripView,
+	async readTabStrip<T>(
+		{ groups = [], ...tabs }: TabStripView,
 		abandoned: AbortSignal,
-	): Promise<Page> {
+		read: (strip: TabStripDriver) => Promise<T>,
+	): Promise<T> {
 		await this.openRepository(
-			repo,
+			ONE_COMMIT,
 			{ tab_groups: { groups } },
 			abandoned,
 			tabs,
 		);
-		return this.page;
+		try {
+			return await read(new TabStripDriver(this.page, abandoned));
+		} finally {
+			await this.page.emulateMedia({ reducedMotion: null });
+			await this.page.setViewportSize(VIEWPORT);
+		}
 	}
 
 	async openDiffText(
