@@ -13,14 +13,16 @@ use crate::state::CommitCache;
 /// Panics when one of the shared state locks it takes is poisoned.
 #[tauri::command]
 pub async fn search_commits(
-    _activity: crate::activity::Activity,
+    activity: crate::activity::Activity,
     path: String,
     query: String,
     revision: u64,
     cache: State<'_, CommitCache>,
 ) -> Result<Vec<SearchResult>, TrunkError> {
     let graph = cache.read_versioned(&path, Some(revision), |graph, _| graph.clone())?;
-    let results = search(&graph, &query);
+    let results = activity
+        .run_blocking(move || Ok(search(&graph, &query)))
+        .await?;
     cache.require_revision(&path, revision)?;
 
     Ok(results)
