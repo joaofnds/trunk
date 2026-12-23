@@ -1,16 +1,15 @@
 use trunk_git::environment::Environment;
 use trunk_git::error::{Code, TrunkError};
+use trunk_review::anchor::Anchor;
 use trunk_review::channel::Channel;
-use trunk_review::delivery::Delivery;
 use trunk_review::doc::{CheckoutPaths, ReviewDoc, Shown, render_review_doc};
 use trunk_review::reviewdb;
 use trunk_review::reviewdb::Store;
 use trunk_review::reviewdb::threads::NewThread;
 use trunk_review::submission::submit;
-use trunk_review::target::{Scope, Target};
 
 use crate::common::context::TestContext;
-use crate::fixtures::comments::{diff_anchor, held, submission};
+use crate::fixtures::comments::{diff_anchor, held, on_lines, submission};
 use crate::fixtures::stored::only_review;
 
 /// The document the panel copies while it shows the threads `shown` names.
@@ -44,70 +43,67 @@ fn every_thread(store: &Store, review_id: &str) -> Vec<String> {
         .collect()
 }
 
-#[test]
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
-fn renders_a_stored_review() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "alpha\nbeta\ngamma\n")
-        .with_commit("c1")
-        .build();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let head = ctx
-        .repo()
-        .head()
-        .unwrap()
-        .peel_to_commit()
-        .unwrap()
-        .id()
-        .to_string();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
+mod of_a_review_the_agent_was_not_sent {
+    use super::*;
 
-    for (text, excerpt) in [("first note", "alpha"), ("second note", "beta")] {
-        let mut anchor = diff_anchor();
-        anchor.commit_oid = head.clone();
-        anchor.file_path = "a.txt".to_string();
-        anchor.start_line = 1;
-        anchor.end_line = 1;
-        submit(
-            &store,
-            &canonical,
-            NewThread {
-                text: text.to_string(),
-                target: Target::Diff {
-                    anchor,
-                    scope: Scope::Lines,
-                },
-                cached_excerpt: Some(excerpt.to_string()),
-                delivery: Delivery::Hold,
-            },
-            1_000,
-        )
-        .unwrap();
+    /// The document of an unsent review holding two notes and the commit they are on.
+    fn rendered(head: &str, ctx: &TestContext) -> (String, String) {
+        let canonical = ctx.repo_path().canonicalize().unwrap();
+        let store = reviewdb::open(ctx.data_dir()).unwrap();
+        submit(&store, &canonical, note("first note", head), 1_000).unwrap();
+        submit(&store, &canonical, note("second note", head), 1_000).unwrap();
+        let review = only_review(&store, &canonical).id;
+        store
+            .write(|tx| reviewdb::commits::add(tx, &review, head, "head subject"))
+            .unwrap();
+
+        let doc = panel_doc(ctx, &store, &review, &every_thread(&store, &review)).unwrap();
+        (review, doc)
     }
-    let review = only_review(&store, &canonical);
-    store
-        .write(|tx| reviewdb::commits::add(tx, &review.id, &head, "head subject"))
-        .unwrap();
 
-    let doc = panel_doc(&ctx, &store, &review.id, &every_thread(&store, &review.id)).unwrap();
+    fn note(text: &str, commit_oid: &str) -> NewThread {
+        let anchor = Anchor {
+            commit_oid: commit_oid.to_string(),
+            file_path: "a.txt".to_string(),
+            start_line: 1,
+            end_line: 1,
+            ..diff_anchor()
+        };
+        NewThread {
+            target: on_lines(anchor),
+            ..held(text)
+        }
+    }
 
-    assert!(
-        doc.contains("first note"),
-        "both thread bodies must reach the doc"
-    );
-    assert!(
-        !doc.contains("review reply"),
-        "an unsent review's doc must omit the CLI instructions (criterion 11)",
-    );
-    assert!(doc.contains("second note"));
-    assert!(
-        doc.contains(&review.id),
-        "the doc must name the review's short id — it is how the CLI addresses it",
-    );
-    assert!(
-        doc.contains("## Commits"),
-        "the commit set still feeds the Commits section"
-    );
+    fn repo_with_a_commit() -> (TestContext, String) {
+        let ctx = TestContext::builder()
+            .with_file("a.txt", "alpha\nbeta\ngamma\n")
+            .with_commit("c1")
+            .build();
+        let head = ctx.repo().head().unwrap().target().unwrap().to_string();
+        (ctx, head)
+    }
+
+    #[test]
+    fn prints_the_id_the_notes_and_the_commits() {
+        let (ctx, head) = repo_with_a_commit();
+
+        let (review, doc) = rendered(&head, &ctx);
+
+        assert!(doc.contains(&review), "{doc}");
+        assert!(doc.contains("first note"), "{doc}");
+        assert!(doc.contains("second note"), "{doc}");
+        assert!(doc.contains("## Commits"), "{doc}");
+    }
+
+    #[test]
+    fn leaves_out_the_agents_instructions() {
+        let (ctx, head) = repo_with_a_commit();
+
+        let (_, doc) = rendered(&head, &ctx);
+
+        assert!(!doc.contains("review reply"), "{doc}");
+    }
 }
 
 #[test]

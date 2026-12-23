@@ -158,78 +158,77 @@ fn reconciliation_never_reclaims_a_current_pin() {
     );
 }
 
-/// A ref that will not delete — locked by a concurrent gc, or a permission
-/// problem — must not strand the rest of the batch. Those would keep their refs
+/// A ref that will not delete, locked by a concurrent gc or by a permission
+/// problem, must not strand the rest of the batch. Those would keep their refs
 /// with no record, needing another reconciliation pass to be seen again.
-#[test]
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
-fn one_undeletable_ref_does_not_strand_the_rest_of_the_batch() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let repo = git2::Repository::open(ctx.path()).unwrap();
+#[cfg(unix)]
+mod when_no_ref_can_be_deleted {
+    use std::fs::Permissions;
+    use std::os::unix::fs::PermissionsExt;
 
-    // Three superseded pins, none anchored: all three are garbage.
-    let mut garbage = Vec::new();
-    for (i, content) in ["one", "two", "three"].iter().enumerate() {
-        std::fs::write(ctx.repo_path().join("a.txt"), content).unwrap();
-        garbage.push(
-            snapshot_pins::ensure(
-                &store,
-                &canonical,
-                SnapshotKind::Workdir,
-                1_000 + i64::try_from(i).expect("the loop counter fits"),
-            )
-            .unwrap(),
-        );
-    }
-    std::fs::write(ctx.repo_path().join("a.txt"), "current").unwrap();
-    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_003).unwrap();
+    use super::*;
 
-    // Pack the refs, then make the loose-ref directory unwritable: deleting a
-    // packed ref rewrites packed-refs and needs a lock file in that directory,
-    // so every deletion in this batch fails.
-    std::process::Command::new("git")
-        .args(["pack-refs", "--all"])
-        .current_dir(ctx.repo_path())
-        .output()
-        .unwrap();
-    let refs_dir = ctx.repo_path().join(".git");
-    let original = std::fs::metadata(&refs_dir).unwrap().permissions();
-    let mut locked = original.clone();
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        locked.set_mode(0o500);
-    }
-    std::fs::set_permissions(&refs_dir, locked).unwrap();
-
-    let swept = snapshot_pins::sweep(&store, &canonical, SWEEP_NOW);
-
-    std::fs::set_permissions(&refs_dir, original).unwrap();
-
-    assert!(
-        swept.is_ok(),
-        "a batch of failing deletions must not fail the sweep: {swept:?}",
-    );
-    for oid in &garbage {
-        assert!(
-            pin_refs(&repo).contains(oid),
-            "every ref survives when none could be deleted",
-        );
+    /// A repo with three snapshots nothing anchors to and one that is current.
+    fn repo_with_three_unused_pins() -> (TestContext, reviewdb::Store, [String; 3]) {
+        let ctx = TestContext::builder()
+            .with_file("a.txt", "committed")
+            .with_commit("c1")
+            .build();
+        let canonical = ctx.repo_path().canonicalize().unwrap();
+        let store = reviewdb::open(ctx.data_dir()).unwrap();
+        let pin = |content: &str, now: i64| {
+            std::fs::write(ctx.repo_path().join("a.txt"), content).unwrap();
+            snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, now).unwrap()
+        };
+        let unused = [pin("one", 1_000), pin("two", 1_001), pin("three", 1_002)];
+        pin("current", 1_003);
+        (ctx, store, unused)
     }
 
-    // With the directory writable again, the next sweep clears all three: none
-    // was stranded without a record.
-    snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();
-    for oid in &garbage {
-        assert!(
-            !pin_refs(&repo).contains(oid),
-            "a later sweep must reclaim what an earlier one could not",
-        );
+    /// Sweep while git's folder is read-only. Deleting a packed ref rewrites
+    /// packed-refs and needs a lock file in that folder, so every deletion fails.
+    fn sweep_a_locked_repo(
+        ctx: &TestContext,
+        store: &reviewdb::Store,
+    ) -> Result<usize, trunk_git::error::TrunkError> {
+        let packed = std::process::Command::new("git")
+            .args(["pack-refs", "--all"])
+            .current_dir(ctx.repo_path())
+            .status()
+            .unwrap();
+        assert!(packed.success());
+        let git_dir = ctx.repo_path().join(".git");
+        let writable = std::fs::metadata(&git_dir).unwrap().permissions();
+        std::fs::set_permissions(&git_dir, Permissions::from_mode(0o500)).unwrap();
+
+        let canonical = ctx.repo_path().canonicalize().unwrap();
+        let swept = snapshot_pins::sweep(store, &canonical, SWEEP_NOW);
+
+        std::fs::set_permissions(&git_dir, writable).unwrap();
+        swept
+    }
+
+    #[test]
+    fn the_sweep_succeeds_and_leaves_every_ref() {
+        let (ctx, store, unused) = repo_with_three_unused_pins();
+
+        let swept = sweep_a_locked_repo(&ctx, &store);
+
+        let left = pin_refs(&ctx.repo());
+        assert!(swept.is_ok(), "{swept:?}");
+        assert!(unused.iter().all(|oid| left.contains(oid)));
+    }
+
+    #[test]
+    fn a_later_sweep_deletes_them_all() {
+        let (ctx, store, unused) = repo_with_three_unused_pins();
+        let canonical = ctx.repo_path().canonicalize().unwrap();
+        sweep_a_locked_repo(&ctx, &store).unwrap();
+
+        snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();
+
+        let left = pin_refs(&ctx.repo());
+        assert!(!unused.iter().any(|oid| left.contains(oid)));
     }
 }
 

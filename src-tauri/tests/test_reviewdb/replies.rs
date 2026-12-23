@@ -6,7 +6,7 @@ use trunk_review::reviewdb;
 use trunk_review::submission::submit;
 
 use crate::common::context::TestContext;
-use crate::fixtures::comments::{held, reply_from, submission};
+use crate::fixtures::comments::{held, human_reply, reply_from, submission};
 use crate::fixtures::stored::{only_review, seen};
 
 #[test]
@@ -82,68 +82,27 @@ fn deleting_a_held_thread_cascades_to_replies() {
 }
 
 #[test]
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn each_thread_gets_only_its_own_replies() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_a = submit(&store, &canonical, submission("thread a"), 1_000).unwrap();
-    let thread_b = submit(&store, &canonical, submission("thread b"), 1_001).unwrap();
-    store
-        .write(|tx| {
-            reviewdb::replies::add(
-                tx,
-                &canonical,
-                &thread_a,
-                "reply on a",
-                Channel::Human,
-                Delivery::Send,
-                1_002,
-            )
-        })
-        .unwrap();
-    store
-        .write(|tx| {
-            reviewdb::replies::add(
-                tx,
-                &canonical,
-                &thread_b,
-                "reply on b",
-                Channel::Human,
-                Delivery::Send,
-                1_003,
-            )
-        })
-        .unwrap();
+    let a = submit(&store, &canonical, submission("thread a"), 1_000).unwrap();
+    let b = submit(&store, &canonical, submission("thread b"), 1_001).unwrap();
+    human_reply(&store, &canonical, &a, "reply on a");
+    human_reply(&store, &canonical, &b, "reply on b");
 
     let by_thread = store
-        .read(|c| {
-            reviewdb::replies::list_for_threads(
-                c,
-                &[thread_a.clone(), thread_b.clone()],
-                Channel::Human,
-            )
-        })
+        .read(|c| reviewdb::replies::list_for_threads(c, &[a.clone(), b.clone()], Channel::Human))
         .unwrap();
 
-    let texts_a: Vec<&str> = by_thread[&thread_a]
-        .iter()
-        .map(|r| r.text.as_str())
-        .collect();
-    let texts_b: Vec<&str> = by_thread[&thread_b]
-        .iter()
-        .map(|r| r.text.as_str())
-        .collect();
-    assert_eq!(
-        texts_a,
-        vec!["reply on a"],
-        "thread a must not see thread b's reply"
-    );
-    assert_eq!(
-        texts_b,
-        vec!["reply on b"],
-        "thread b must not see thread a's reply"
-    );
+    let texts = |thread: &str| -> Vec<&str> {
+        by_thread[thread]
+            .iter()
+            .map(|reply| reply.text.as_str())
+            .collect()
+    };
+    assert_eq!(texts(&a), ["reply on a"]);
+    assert_eq!(texts(&b), ["reply on b"]);
 }
 
 #[test]
@@ -153,23 +112,9 @@ fn replies_keep_their_insertion_order_within_one_second() {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let thread_id = submit(&store, &canonical, submission("root"), 1_000).unwrap();
 
-    // The same pinned timestamp for all three: ordering must not fall through to
-    // the random id, which would sort them by a coin flip.
-    for text in ["first", "second", "third"] {
-        store
-            .write(|tx| {
-                reviewdb::replies::add(
-                    tx,
-                    &canonical,
-                    &thread_id,
-                    text,
-                    Channel::Human,
-                    Delivery::Send,
-                    1_001,
-                )
-            })
-            .unwrap();
-    }
+    human_reply(&store, &canonical, &thread_id, "first");
+    human_reply(&store, &canonical, &thread_id, "second");
+    human_reply(&store, &canonical, &thread_id, "third");
 
     let by_thread = store
         .read(|c| {

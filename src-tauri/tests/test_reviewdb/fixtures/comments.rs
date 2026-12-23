@@ -94,6 +94,19 @@ pub fn reply_from(
         .unwrap()
 }
 
+/// Store the reviewer's reply `text`, at the same time whatever the text.
+pub fn human_reply(
+    store: &reviewdb::Store,
+    repo: &std::path::Path,
+    thread_id: &str,
+    text: &str,
+) -> String {
+    let (channel, delivery) = (Channel::Human, Delivery::Send);
+    store
+        .write(|tx| reviewdb::replies::add(tx, repo, thread_id, text, channel, delivery, 1_001))
+        .unwrap()
+}
+
 /// A commit-set member with the subject a test stores it under.
 pub fn member(oid: &str, subject: &str) -> reviewdb::commits::ReviewCommit {
     reviewdb::commits::ReviewCommit {

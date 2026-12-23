@@ -183,75 +183,81 @@ fn a_thread_saved_before_whole_file_comments_reads_back_as_about_its_lines() {
     assert!(!threads[0].whole_file);
 }
 
-#[test]
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
-fn migrates_v1_to_v2_additively() {
-    let dir = tempfile::tempdir().unwrap();
-    {
-        let conn = rusqlite::Connection::open(dir.path().join(reviewdb::DB_FILE)).unwrap();
-        conn.execute_batch(V1_SNAPSHOT).unwrap();
-        conn.execute(
+mod from_v1 {
+    use std::path::Path;
+
+    use super::*;
+    use crate::fixtures::comments::human_reply;
+
+    const REPO: &str = "/repo";
+
+    /// A v1 store holding a review of one thread and one commit, opened by this build.
+    fn migrated() -> (tempfile::TempDir, reviewdb::Store) {
+        let dir = tempfile::tempdir().unwrap();
+        let v1 = rusqlite::Connection::open(dir.path().join(reviewdb::DB_FILE)).unwrap();
+        v1.execute_batch(V1_SNAPSHOT).unwrap();
+        v1.execute_batch(
             "INSERT INTO reviews (id, repo_path, title, published, created_at, updated_at)
-             VALUES ('REVIEW01', '/repo', 'title', 0, 1000, 1000)",
-            [],
+             VALUES ('REVIEW01', '/repo', 'title', 0, 1000, 1000);
+             INSERT INTO threads (id, review_id, body, channel, anchor_kind, created_at, updated_at)
+             VALUES ('THREAD01', 'REVIEW01', 'pre-existing', 'human', 'none', 1000, 1000);
+             INSERT INTO review_commits (review_id, oid, position)
+             VALUES ('REVIEW01', 'oldoid', 0);",
         )
         .unwrap();
-        conn.execute(
-            "INSERT INTO threads (id, review_id, body, channel, anchor_kind, created_at, updated_at)
-             VALUES ('THREAD01', 'REVIEW01', 'pre-existing', 'human', 'none', 1000, 1000)",
-            [],
-        )
-        .unwrap();
-        conn.execute(
-            "INSERT INTO review_commits (review_id, oid, position)
-             VALUES ('REVIEW01', 'oldoid', 0)",
-            [],
-        )
-        .unwrap();
+        drop(v1);
+
+        let store = reviewdb::open(dir.path()).unwrap();
+        (dir, store)
     }
 
-    let store = reviewdb::open(dir.path()).unwrap();
+    #[test]
+    fn the_store_reaches_the_current_version() {
+        let (_dir, store) = migrated();
 
-    let version = store.read(reviewdb::schema::user_version).unwrap();
-    assert_eq!(version, reviewdb::schema::CURRENT_VERSION);
+        let version = store.read(reviewdb::schema::user_version).unwrap();
 
-    let reviews = store
-        .read(|c| reviewdb::reviews::list(c, std::path::Path::new("/repo")))
-        .unwrap();
-    assert_eq!(reviews.len(), 1, "a v1 review must survive the migration");
+        assert_eq!(version, reviewdb::schema::CURRENT_VERSION);
+    }
 
-    assert_eq!(
-        store
+    #[test]
+    fn a_review_survives() {
+        let (_dir, store) = migrated();
+
+        let reviews = store
+            .read(|c| reviewdb::reviews::list(c, Path::new(REPO)))
+            .unwrap();
+
+        assert_eq!(reviews.len(), 1);
+        assert_eq!(reviews[0].id, "REVIEW01");
+    }
+
+    #[test]
+    fn a_commit_survives_without_a_subject() {
+        let (_dir, store) = migrated();
+
+        let commits = store
             .read(|c| reviewdb::commits::list(c, "REVIEW01"))
-            .unwrap(),
-        vec![member("oldoid", "")],
-        "a pre-v3 commit row survives with an empty stored subject",
-    );
+            .unwrap();
 
-    let reply_id = store
-        .write(|tx| {
-            reviewdb::replies::add(
-                tx,
-                std::path::Path::new("/repo"),
-                "THREAD01",
-                "a v2 reply",
-                Channel::Human,
-                Delivery::Send,
-                1_001,
-            )
-        })
-        .unwrap();
-    let replies = store
-        .read(|c| reviewdb::replies::list_for_threads(c, &["THREAD01".to_string()], Channel::Human))
-        .unwrap();
-    assert_eq!(
-        replies
-            .get("THREAD01")
-            .map(|rs| rs.iter().map(|r| &r.id).collect::<Vec<_>>())
-            .unwrap_or_default(),
-        vec![&reply_id],
-        "the new replies table must be usable against a pre-existing thread",
-    );
+        assert_eq!(commits, [member("oldoid", "")]);
+    }
+
+    #[test]
+    fn a_thread_takes_replies() {
+        let (_dir, store) = migrated();
+
+        let reply = human_reply(&store, Path::new(REPO), "THREAD01", "a v2 reply");
+
+        let replies = store
+            .read(|c| {
+                let thread = ["THREAD01".to_string()];
+                reviewdb::replies::list_for_threads(c, &thread, Channel::Human)
+            })
+            .unwrap();
+        assert_eq!(replies["THREAD01"].len(), 1);
+        assert_eq!(replies["THREAD01"][0].id, reply);
+    }
 }
 
 #[test]
