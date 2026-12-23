@@ -305,7 +305,8 @@ stylesheet rule, as the commit list's six column widths are in `CommitGraph.svel
 `<style>`, and the same test demands the registration of every property a `style:--`
 directive hands off.
 
-`src/markup-classes.test.ts` guards the markup. It parses every component with
+`src/markup-classes.test.ts` guards the markup, with each guard's code in a file of
+its own under `src/__tests__/helpers/markup-guards/`. It parses every component with
 Svelte's compiler, loads `theme.css` into Tailwind's design system, and fails a
 class attribute or class directive on any word nothing vouches for. A word is
 vouched for when Tailwind generates CSS for it under the reset, when a stylesheet
