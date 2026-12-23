@@ -1,5 +1,6 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { press } from "../__tests__/helpers/press-button.js";
 import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import {
 	aReview,
@@ -9,6 +10,7 @@ import {
 	commitThread,
 	ReviewPanelHost,
 } from "../__tests__/helpers/review-panel-host.js";
+import { toastsShown } from "../__tests__/helpers/shown-toasts.js";
 import type { Review } from "../lib/command-replies.js";
 
 const THREADS = [commitThread("t1", "a note")];
@@ -120,7 +122,7 @@ describe("renaming a review from its title", () => {
 async function show(review: Review): Promise<void> {
 	host.holds({ threads: THREADS, reviews: [aReview(), review] });
 	await host.open();
-	await host.show(review.id);
+	await host.pick(review.id);
 }
 
 describe("the header of a review that is not the active one", () => {
@@ -128,6 +130,15 @@ describe("the header of a review that is not the active one", () => {
 
 	it("says the agent sees it", () => {
 		expect(header()).toHaveTextContent("Visible to the agent");
+	});
+
+	it("copies its id from its badge", async () => {
+		await press(OTHER.id);
+
+		expect(host.clipboard.text).toBe(OTHER.id);
+		expect(toastsShown()).toEqual([
+			{ message: `Copied ${OTHER.id}`, kind: "success" },
+		]);
 	});
 
 	it("offers nothing to send while it holds no batch", () => {

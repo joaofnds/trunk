@@ -2,7 +2,7 @@ import type { ComponentProps } from "svelte";
 import type StagingPanel from "../../components/StagingPanel.svelte";
 import { CommitFormSession } from "../../lib/commit-form-session.svelte.js";
 import { MergePicksStore } from "../../lib/merge-picks.js";
-import { createFakeReviewComments } from "./fake-review-comments.svelte.js";
+import { NO_SNAPSHOTS } from "../../lib/review-store-read.js";
 import { noReviewCounts } from "./review-props.js";
 
 export type StagingPanelProps = ComponentProps<typeof StagingPanel>;
@@ -17,7 +17,7 @@ export function stagingPanelProps(
 		repoPath: "/repo",
 		mergePicks: new MergePicksStore(),
 		commitFormSession: new CommitFormSession(),
-		reviewComments: createFakeReviewComments(),
+		reviewComments: { snapshots: NO_SNAPSHOTS },
 		treeViewEnabled: false,
 		selected: null,
 		onfileselect: () => {},

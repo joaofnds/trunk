@@ -1,14 +1,16 @@
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { makeCommit, makeRef } from "../__tests__/helpers/factories.js";
-import { createFakeReviewComments } from "../__tests__/helpers/fake-review-comments.svelte.js";
 import { hideColumns } from "../__tests__/helpers/graph-columns.js";
 import { MAIN_TIP, TWO_COMMITS } from "../__tests__/helpers/graph-commits.js";
 import { GraphHost } from "../__tests__/helpers/graph-host.js";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub.js";
 import { openGraph } from "../__tests__/helpers/open-graph.js";
+import { openReviewComments } from "../__tests__/helpers/open-review-comments.js";
 import { repliesShown } from "../__tests__/helpers/replies-shown.js";
+import { aReview } from "../__tests__/helpers/review-fixture.js";
 import { recordScrolls } from "../__tests__/helpers/scroll-recorder.js";
+import { StoredReviews } from "../__tests__/helpers/stored-reviews.js";
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
 
 const [FIRST, SECOND] = TWO_COMMITS;
@@ -21,12 +23,13 @@ beforeEach(() => {
 
 describe("the badges that count a commit's comments", () => {
 	it("are absent when the filter leaves none, though the review holds some", async () => {
-		const reviewComments = createFakeReviewComments();
-		reviewComments.seed({
+		new StoredReviews(host).seed("/test/repo", {
+			review: aReview(),
 			threads: [aThread({ commit_oid: FIRST.oid })],
-			activeReviewId: "REVIEW01",
+			commits: [],
 		});
-		await reviewComments.refresh();
+		const reviewComments = openReviewComments("/test/repo");
+		await repliesShown();
 
 		const { container } = openGraph({
 			reviewComments,

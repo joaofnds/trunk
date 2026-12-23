@@ -151,7 +151,8 @@ describe("a thread that leaves the view once the keys settle it", () => {
 		host.holds({ commits: ONE_ON_MAIN, threads: NOTES });
 		await host.open({ threadFilter: NEEDS_ME });
 		await press(...keys);
-		host.comments.seed({
+		host.holds({
+			commits: ONE_ON_MAIN,
 			threads: NOTES.map((note) => (note.id === id ? done(note) : note)),
 		});
 		await host.refresh();

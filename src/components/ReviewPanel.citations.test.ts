@@ -115,14 +115,13 @@ describe("a comment whose code is gone", () => {
 		expect(screen.getByText("File gone")).toBeVisible();
 	});
 
-	// resolve_threads walks a blob for each comment, so it is the read most likely to
-	// answer out of order.
+	// The panel looks for the code as it opens, and again once it has read the review
+	// afresh. Looking walks a blob for each comment, so the first can answer last.
 	it("is told from the newest read when an older one answers last", async () => {
 		host.holds({ threads: [lineThread("c1", "stale note")] });
 		const older = host.holdNextReply("resolve_threads");
 		const newer = host.holdNextReply("resolve_threads");
 		await host.open();
-		await host.refresh();
 		newer.release([resolutionOf("c1", "FileGone")]);
 		await repliesShown();
 

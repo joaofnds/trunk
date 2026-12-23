@@ -29,12 +29,15 @@ describe("a review that could not be read", () => {
 	});
 
 	async function failToRead(): Promise<void> {
-		host.comments.seed({ lastError: "Repository is not open" });
+		host.store.refuseToList({
+			code: "store",
+			message: "Repository is not open",
+		});
 		await host.refresh();
 	}
 
 	async function read(): Promise<void> {
-		host.comments.seed({ lastError: null });
+		host.store.listAgain();
 		await host.refresh();
 	}
 
@@ -79,7 +82,7 @@ it("reads the review again each time the panel opens", async () => {
 	host.holds();
 	const first = await host.open();
 	first.unmount();
-	host.comments.seed({
+	host.holds({
 		commits: [aSessionCommit({ oid: COMMIT_B, summary: "amended commit" })],
 	});
 
@@ -92,12 +95,7 @@ it("reads the review again each time the panel opens", async () => {
 it("empties when the review is deleted in another tab", async () => {
 	host.holds({ threads: [lineThread("c1", "a note")] });
 	await host.open();
-	host.comments.seed({
-		commits: [],
-		threads: [],
-		reviews: [],
-		activeReviewId: null,
-	});
+	host.holdsNoReview();
 
 	await host.refresh();
 
@@ -123,7 +121,7 @@ describe("a review picked in the reviews list", () => {
 			},
 		});
 		await host.open();
-		await host.show(PICKED.id);
+		await host.pick(PICKED.id);
 	});
 
 	it("shows its own threads, not the active review's", () => {

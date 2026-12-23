@@ -3,6 +3,7 @@ import type {
 	SessionCommit,
 	Thread,
 } from "../../lib/command-replies.js";
+import type { TrunkError } from "../../lib/invoke.js";
 import { aMarkup } from "./markup.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
 import { aReview } from "./review-fixture.js";
@@ -17,7 +18,7 @@ export interface StoredReview {
 
 interface RepositoryReviews {
 	readonly reviews: readonly StoredReview[];
-	activeReviewId: string;
+	activeReviewId: string | null;
 }
 
 /** "open review", which holds one open thread unless a test says otherwise. */
@@ -37,11 +38,10 @@ export function doneReview(
 /** Each repository's reviews, answered to the window as the backend's store does. */
 export class StoredReviews {
 	private readonly byPath = new Map<string, RepositoryReviews>();
+	private refusal: TrunkError | null = null;
 
 	constructor(private readonly host: RepositoryReadHost) {
-		host.answers("list_reviews", ({ path }) =>
-			this.reviewsIn(path).map(({ review }) => review),
-		);
+		host.answers("list_reviews", ({ path }) => this.list(path));
 		host.answers(
 			"get_active_review",
 			({ path }) => this.byPath.get(String(path))?.activeReviewId ?? null,
@@ -58,7 +58,31 @@ export class StoredReviews {
 
 	/** Puts `reviews` in the repository at `path`, the first of them active. */
 	seed(path: string, ...reviews: readonly StoredReview[]): void {
-		this.byPath.set(path, { reviews, activeReviewId: reviews[0].review.id });
+		this.hold(path, reviews, reviews[0].review.id);
+	}
+
+	/** Puts `reviews` in the repository at `path` in place of what it held. */
+	hold(
+		path: string,
+		reviews: readonly StoredReview[],
+		activeReviewId: string | null,
+	): void {
+		this.byPath.set(path, { reviews: reviews.map(owned), activeReviewId });
+	}
+
+	/** Has every listing fail with `error` until the store is told to answer. */
+	refuseToList(error: TrunkError): void {
+		this.refusal = error;
+	}
+
+	listAgain(): void {
+		this.refusal = null;
+	}
+
+	private list(path: unknown): readonly Review[] {
+		if (this.refusal !== null) throw this.refusal;
+
+		return this.reviewsIn(path).map(({ review }) => review);
 	}
 
 	private reviewsIn(path: unknown): readonly StoredReview[] {
@@ -86,6 +110,16 @@ export class StoredReviews {
 	}
 }
 
+/** `stored` with each thread naming the review it is in. */
+function owned(stored: StoredReview): StoredReview {
+	const review_id = stored.review.id;
+
+	return {
+		...stored,
+		threads: stored.threads.map((thread) => ({ ...thread, review_id })),
+	};
+}
+
 function storedReview(
 	state: "open" | "done",
 	threads: readonly Thread[],
@@ -100,7 +134,7 @@ function storedReview(
 			unresolved_count: threads.filter((thread) => thread.state === "open")
 				.length,
 		}),
-		threads: threads.map((thread) => ({ ...thread, review_id: id })),
+		threads,
 		commits: [
 			aSessionCommit({
 				oid: "commit-1",

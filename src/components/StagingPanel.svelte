@@ -43,7 +43,7 @@ interface Props {
 	/** The file whose diff is open, whichever list it was opened from. */
 	selected: StagingFile | null;
 	treeViewEnabled: boolean;
-	reviewComments: ReviewCommentsManager;
+	reviewComments: Pick<ReviewCommentsManager, "snapshots">;
 	commentTallies: TallyMap;
 	onfileselect: (path: string, section: Section) => void;
 	/** Told that an action takes a file off the list it was in. */

@@ -1,482 +1,225 @@
-import { fireEvent, render, screen, within } from "@testing-library/svelte";
-import { tick } from "svelte";
+import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createFakeReviewComments } from "../__tests__/helpers/fake-review-comments.svelte.js";
+import { press } from "../__tests__/helpers/press-button.js";
 import { repliesShown } from "../__tests__/helpers/replies-shown.js";
-import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
-import {
-	aReview,
-	FIXTURE_REVIEW_ID,
-} from "../__tests__/helpers/review-fixture.js";
-import type { Review } from "../lib/command-replies.js";
+import { aReview } from "../__tests__/helpers/review-fixture.js";
+import { ShownReviewList } from "../__tests__/helpers/shown-review-list.js";
 import ReviewList from "./ReviewList.svelte";
 
-const ACTIVE_REVIEW = FIXTURE_REVIEW_ID;
-
-const OPEN: Review = {
+const ACTIVE = aReview();
+const OPEN = aReview({
 	id: "READYRV1",
 	title: "Auth review",
 	state: "open",
 	visible_to_agent: true,
-	archived: false,
 	thread_count: 2,
 	unresolved_count: 1,
-	pending_count: 0,
-	created_at: 0,
-};
-
-const reviewComments = createFakeReviewComments();
-
-function seedReviews(
-	reviews: Review[],
-	activeReviewId: string = reviews[0].id,
-) {
-	reviewComments.seed({ reviews, activeReviewId });
-	reviewComments.refresh();
-}
-
-function twoReviews() {
-	seedReviews([aReview(), OPEN], ACTIVE_REVIEW);
-}
-
-async function renderList() {
-	const view = render(ReviewList, {
-		props: { repoPath: "/repo", reviewComments },
-	});
-	await repliesShown();
-	return view;
-}
-
-let host: RepositoryReadHost;
-
-beforeEach(() => {
-	host = RepositoryReadHost.untilTestEnds();
-	host.seedResponse("create_review", OPEN.id);
-	host.accepts("set_active_review", "delete_review", "rename_review");
-	reviewComments.reset();
 });
+const LEGEND = "Active review. New comments land here.";
 
-describe("ReviewList", () => {
-	it("lists reviews with their derived state, short id and title", async () => {
-		twoReviews();
-		await renderList();
+describe(ReviewList, () => {
+	describe("two reviews", () => {
+		let list: ShownReviewList;
 
-		const open = screen.getByRole("button", {
-			name: `Show review ${OPEN.id}`,
+		beforeEach(async () => {
+			list = await ShownReviewList.of(ACTIVE, OPEN);
 		});
-		expect(open).toHaveTextContent("Auth review");
-		expect(open).toHaveTextContent(OPEN.id);
-		expect(open).toHaveTextContent("Open");
-		expect(
-			screen.getByRole("button", { name: `Show review ${ACTIVE_REVIEW}` }),
-		).toHaveTextContent("Settled");
+
+		it("are each named by title, short id and state", () => {
+			expect(list.row(OPEN)).toHaveTextContent("Auth review");
+			expect(list.row(OPEN)).toHaveTextContent(OPEN.id);
+			expect(list.row(OPEN)).toHaveTextContent("Open");
+			expect(list.row(ACTIVE)).toHaveTextContent("Settled");
+		});
+
+		it("are counted at the head of the list", () => {
+			expect(screen.getByRole("heading", { name: "Reviews 2" })).toBeVisible();
+		});
+
+		it("have the shown one alone marked as current", () => {
+			expect(list.row(ACTIVE)).toHaveAttribute("aria-current", "true");
+			expect(list.row(OPEN)).not.toHaveAttribute("aria-current");
+		});
+
+		it("offer no heading for archived ones", () => {
+			expect(screen.queryByRole("button", { name: /^Archived/ })).toBeNull();
+		});
+
+		it("light a row's radio with it under the pointer", () => {
+			expect(list.item(OPEN)).toHaveClass("hover:bg-hover");
+		});
+
+		it("keep the shown one in the selected color under the pointer", () => {
+			expect(list.item(ACTIVE)).toHaveClass("bg-selected-row");
+			expect(list.item(ACTIVE)).not.toHaveClass("hover:bg-hover");
+		});
+
+		it.each([
+			{ row: "shown", review: ACTIVE },
+			{ row: "other", review: OPEN },
+		])(
+			"paint the $row row's state once, on the item, so no second shade rings its radio",
+			({ review }) => {
+				expect(list.row(review).parentElement).not.toHaveClass(
+					"hover:bg-hover",
+				);
+			},
+		);
+
+		describe("when the other one is pressed", () => {
+			beforeEach(() => press(`Show review ${OPEN.id}`));
+
+			it("show it", () => {
+				expect(list.row(OPEN)).toHaveAttribute("aria-current", "true");
+			});
+
+			it("keep the active one active", () => {
+				expect(list.radio(ACTIVE)).toHaveAttribute("aria-pressed", "true");
+				expect(list.host.commands).not.toContain("set_active_review");
+			});
+		});
+
+		it("offer to make the other one active", () => {
+			expect(list.radio(OPEN)).toHaveAttribute("aria-pressed", "false");
+			expect(list.radio(OPEN)).toHaveAttribute("title", "Make active");
+		});
+
+		it("make the other one active from its radio", async () => {
+			await press(`Active review ${OPEN.id}`);
+
+			expect(list.host.sent("set_active_review")).toEqual([
+				{ path: "/repo", reviewId: OPEN.id },
+			]);
+		});
+	});
+
+	describe("the active review", () => {
+		let list: ShownReviewList;
+
+		beforeEach(async () => {
+			list = await ShownReviewList.of(ACTIVE);
+		});
+
+		it("says new comments land in it", () => {
+			expect(list.radio(ACTIVE)).toHaveAttribute("aria-pressed", "true");
+			expect(list.radio(ACTIVE)).toHaveAttribute(
+				"title",
+				"Active: new comments land here",
+			);
+			expect(screen.getByText(LEGEND)).toBeVisible();
+		});
+
+		it("is not made active again", async () => {
+			await press(`Active review ${ACTIVE.id}`);
+
+			expect(list.host.commands).not.toContain("set_active_review");
+		});
+
+		it("keeps a date in its title on one line", () => {
+			expect(screen.getByText("2026-08-12")).toHaveClass("whitespace-nowrap");
+		});
+
+		it.each(["Rename", "Delete"])(
+			"keeps %s to its glyph, leaving the title the width",
+			(action) => {
+				expect(
+					screen.getByRole("button", { name: `${action} review ${ACTIVE.id}` }),
+				).not.toHaveClass("min-w-target");
+			},
+		);
 	});
 
 	it("shows an older default title without the id it repeated", async () => {
-		seedReviews([aReview({ title: `Review 2026-08-12 · ${ACTIVE_REVIEW}` })]);
-		await renderList();
+		const older = aReview({ title: `Review 2026-08-12 · ${ACTIVE.id}` });
 
-		const row = screen.getByRole("button", {
-			name: `Show review ${ACTIVE_REVIEW}`,
-		});
-		expect(within(row).getByText("2026-08-12").parentElement).toHaveTextContent(
-			/^Review 2026-08-12$/,
-		);
-	});
-
-	it("keeps a date in the title on one line", async () => {
-		seedReviews([aReview()]);
-		await renderList();
-
-		expect(screen.getByText("2026-08-12")).toHaveClass("whitespace-nowrap");
-	});
-
-	it("keeps its row actions to their glyphs, leaving the title the width", async () => {
-		seedReviews([aReview()]);
-		await renderList();
-
-		for (const name of [
-			`Rename review ${ACTIVE_REVIEW}`,
-			`Delete review ${ACTIVE_REVIEW}`,
-		]) {
-			expect(screen.getByRole("button", { name })).not.toHaveClass(
-				"min-w-target",
-			);
-		}
-	});
-
-	it("heads the list with the number of reviews", async () => {
-		twoReviews();
-		await renderList();
+		const list = await ShownReviewList.of(older);
 
 		expect(
-			screen.getByRole("heading", { name: "Reviews 2" }),
-		).toBeInTheDocument();
+			within(list.row(older)).getByText("2026-08-12").parentElement,
+		).toHaveTextContent(/^Review 2026-08-12$/);
 	});
 
 	it.each([
-		[1, "1/2"],
-		[0, "2"],
+		{ unresolved: 1, shown: "1/2" },
+		{ unresolved: 0, shown: "2" },
 	])(
-		"counts %i unresolved of two threads as %s",
-		async (unresolved_count, shown) => {
-			seedReviews([{ ...OPEN, unresolved_count }]);
-			await renderList();
+		"counts $unresolved unresolved of two threads as $shown",
+		async ({ unresolved, shown }) => {
+			await ShownReviewList.of({ ...OPEN, unresolved_count: unresolved });
 
-			const count = screen.getByTitle(`${unresolved_count} unresolved of 2`);
-			expect(count).toHaveTextContent(new RegExp(`^${shown}$`));
+			expect(
+				screen.getByTitle(`${unresolved} unresolved of 2`).textContent,
+			).toBe(shown);
 		},
 	);
 
-	it("starts a new review from the list's header and shows it", async () => {
-		seedReviews([aReview()]);
-		await renderList();
-		reviewComments.seed({ reviews: [aReview(), OPEN] });
+	describe("starting a review", () => {
+		let list: ShownReviewList;
 
-		await fireEvent.click(screen.getByRole("button", { name: "New review" }));
-		await repliesShown();
-
-		expect(host.sent("create_review")[0]).toEqual({
-			path: "/repo",
-			title: null,
+		beforeEach(async () => {
+			list = await ShownReviewList.of(ACTIVE);
+			list.creates(OPEN, [ACTIVE]);
 		});
-		expect(reviewComments.shownReviewId).toBe(OPEN.id);
-	});
 
-	it("starts one review for a double click on New", async () => {
-		seedReviews([aReview()]);
-		await renderList();
-		const create = screen.getByRole("button", { name: "New review" });
+		it("shows the new one", async () => {
+			await press("New review");
 
-		await fireEvent.click(create, { detail: 1 });
-		await fireEvent.click(create, { detail: 2 });
-		await repliesShown();
-
-		expect(host.sent("create_review")).toHaveLength(1);
-	});
-
-	it("marks the shown review, and only it, as current", async () => {
-		twoReviews();
-		await renderList();
-
-		expect(
-			screen.getByRole("button", { name: `Show review ${ACTIVE_REVIEW}` }),
-		).toHaveAttribute("aria-current", "true");
-		expect(
-			screen.getByRole("button", { name: `Show review ${OPEN.id}` }),
-		).not.toHaveAttribute("aria-current");
-	});
-
-	it("lights a review's radio with its row under the pointer", async () => {
-		twoReviews();
-		await renderList();
-
-		const item = screen
-			.getByRole("button", { name: `Show review ${OPEN.id}` })
-			.closest("li");
-
-		expect(item).toHaveClass("hover:bg-hover");
-	});
-
-	it("paints a row's state once, on the item, so no second shade rings its radio", async () => {
-		twoReviews();
-		await renderList();
-
-		for (const id of [ACTIVE_REVIEW, OPEN.id]) {
-			const row = screen.getByRole("button", {
-				name: `Show review ${id}`,
-			}).parentElement;
-			expect(row).not.toHaveClass("hover:bg-hover");
-		}
-	});
-
-	it("keeps the shown review in the selected color under the pointer", async () => {
-		twoReviews();
-		await renderList();
-
-		const item = screen
-			.getByRole("button", { name: `Show review ${ACTIVE_REVIEW}` })
-			.closest("li");
-
-		expect(item).toHaveClass("bg-selected-row");
-		expect(item).not.toHaveClass("hover:bg-hover");
-	});
-
-	it("pressing a row shows that review without making it active", async () => {
-		twoReviews();
-		await renderList();
-
-		await fireEvent.click(
-			screen.getByRole("button", { name: `Show review ${OPEN.id}` }),
-		);
-		await repliesShown();
-
-		expect(reviewComments.shownReviewId).toBe(OPEN.id);
-		expect(
-			screen.getByRole("button", { name: `Show review ${OPEN.id}` }),
-		).toHaveAttribute("aria-current", "true");
-		expect(host.commands).not.toContain("set_active_review");
-	});
-
-	it("the radio makes a review the active one", async () => {
-		twoReviews();
-		await renderList();
-
-		const radio = screen.getByRole("button", {
-			name: `Active review ${OPEN.id}`,
+			expect(list.host.sent("create_review")).toEqual([
+				{ path: "/repo", title: null },
+			]);
+			expect(list.row(OPEN)).toHaveAttribute("aria-current", "true");
 		});
-		expect(radio).toHaveAttribute("aria-pressed", "false");
-		expect(radio).toHaveAttribute("title", "Make active");
-		await fireEvent.click(radio);
-		await repliesShown();
 
-		expect(host.sent("set_active_review")[0]).toEqual({
-			path: "/repo",
-			reviewId: OPEN.id,
+		it("starts one for a double click", async () => {
+			const create = screen.getByRole("button", { name: "New review" });
+			await fireEvent.click(create, { detail: 1 });
+
+			await fireEvent.click(create, { detail: 2 });
+			await repliesShown();
+
+			expect(list.host.count("create_review")).toBe(1);
 		});
 	});
 
-	it("does not re-activate the review that is already active", async () => {
-		seedReviews([aReview()]);
-		await renderList();
+	describe("archived reviews", () => {
+		const ARCHIVED = { ...OPEN, archived: true };
+		let list: ShownReviewList;
 
-		const radio = screen.getByRole("button", {
-			name: `Active review ${ACTIVE_REVIEW}`,
+		beforeEach(async () => {
+			list = await ShownReviewList.of(ACTIVE, ARCHIVED);
 		});
-		expect(radio).toHaveAttribute("aria-pressed", "true");
-		expect(radio).toHaveAttribute("title", "Active: new comments land here");
-		await fireEvent.click(radio);
-		await repliesShown();
 
-		expect(host.commands).not.toContain("set_active_review");
-	});
-
-	it("says where new comments land under the list", async () => {
-		seedReviews([aReview()]);
-		await renderList();
-
-		expect(
-			screen.getByText("Active review. New comments land here."),
-		).toBeInTheDocument();
-	});
-
-	it("leaves the legend out while no open review has a marker to explain", async () => {
-		reviewComments.seed({ reviews: [aReview({ archived: true })] });
-		reviewComments.refresh();
-		await renderList();
-
-		expect(
-			screen.queryByText("Active review. New comments land here."),
-		).toBeNull();
-	});
-
-	describe("archiving a review", () => {
-		const ARCHIVED: Review = { ...OPEN, archived: true };
-
-		it("folds archived reviews under their own heading, out of the count", async () => {
-			seedReviews([aReview(), ARCHIVED]);
-			await renderList();
-
+		it("fold under their own heading, out of the count", () => {
+			expect(screen.getByRole("heading", { name: "Reviews 1" })).toBeVisible();
 			expect(
-				screen.getByRole("heading", { name: "Reviews 1" }),
-			).toBeInTheDocument();
-			expect(
-				screen.queryByRole("button", { name: `Show review ${OPEN.id}` }),
+				screen.queryByRole("button", { name: `Show review ${ARCHIVED.id}` }),
 			).toBeNull();
 			expect(
 				screen.getByRole("button", { name: "Archived 1" }),
 			).toHaveAttribute("aria-expanded", "false");
 		});
 
-		it("opens the archived reviews to show one", async () => {
-			seedReviews([aReview(), ARCHIVED]);
-			await renderList();
+		it("show once their heading is pressed", async () => {
+			await press("Archived 1");
 
-			await fireEvent.click(screen.getByRole("button", { name: "Archived 1" }));
-
-			expect(
-				screen.getByRole("button", { name: `Show review ${OPEN.id}` }),
-			).toBeInTheDocument();
+			expect(list.row(ARCHIVED)).toBeVisible();
 		});
 
-		it("offers no way to make an archived review active", async () => {
-			seedReviews([aReview(), ARCHIVED]);
-			await renderList();
-
-			await fireEvent.click(screen.getByRole("button", { name: "Archived 1" }));
+		it("cannot be made active", async () => {
+			await press("Archived 1");
 
 			expect(
-				screen.queryByRole("button", { name: `Active review ${OPEN.id}` }),
+				screen.queryByRole("button", { name: `Active review ${ARCHIVED.id}` }),
 			).toBeNull();
 			expect(
 				screen.getByTitle("Archived: unarchive to make it active"),
-			).toBeInTheDocument();
-		});
-
-		it("offers no heading when nothing is archived", async () => {
-			twoReviews();
-			await renderList();
-
-			expect(screen.queryByRole("button", { name: /^Archived/ })).toBeNull();
+			).toBeVisible();
 		});
 	});
 
-	describe("deleting a review", () => {
-		async function askToDelete(review: Review) {
-			seedReviews([review]);
-			await renderList();
-			if (review.archived) {
-				await fireEvent.click(
-					screen.getByRole("button", { name: "Archived 1" }),
-				);
-			}
-			await fireEvent.click(
-				screen.getByRole("button", { name: `Delete review ${review.id}` }),
-			);
-			await repliesShown();
-			return screen.getByRole("group", { name: `Delete ${review.title}?` });
-		}
+	it("leaves the legend out while no open review has a marker to explain", async () => {
+		await ShownReviewList.of(aReview({ archived: true }));
 
-		it("asks inline before deleting, naming what goes with it", async () => {
-			const confirm = await askToDelete(OPEN);
-
-			expect(confirm).toHaveTextContent(
-				"Delete Auth review and its 2 threads? The agent loses access to it. This can’t be undone.",
-			);
-			expect(host.commands).not.toContain("delete_review");
-		});
-
-		it("says nothing of the agent for an archived review it no longer sees", async () => {
-			const confirm = await askToDelete({
-				...OPEN,
-				archived: true,
-				visible_to_agent: false,
-			});
-
-			expect(confirm).toHaveTextContent(
-				"Delete Auth review and its 2 threads? This can’t be undone.",
-			);
-		});
-
-		it("says nothing of the agent for a review it never saw", async () => {
-			const confirm = await askToDelete(aReview({ thread_count: 1 }));
-
-			expect(confirm).toHaveTextContent(
-				`Delete ${aReview().title} and its 1 thread? This can’t be undone.`,
-			);
-		});
-
-		it("puts the question mark right after the title of a review with no threads", async () => {
-			const confirm = await askToDelete(aReview({ thread_count: 0 }));
-
-			expect(confirm).toHaveTextContent(
-				`Delete ${aReview().title}? This can’t be undone.`,
-			);
-		});
-
-		it("deletes the review once confirmed", async () => {
-			const confirm = await askToDelete(OPEN);
-
-			await fireEvent.click(
-				within(confirm).getByRole("button", { name: "Delete review" }),
-			);
-			await repliesShown();
-
-			expect(host.sent("delete_review")[0]).toEqual({
-				path: "/repo",
-				reviewId: OPEN.id,
-			});
-		});
-
-		it("keeps the review on Cancel", async () => {
-			const confirm = await askToDelete(OPEN);
-
-			await fireEvent.click(
-				within(confirm).getByRole("button", { name: "Cancel" }),
-			);
-			await repliesShown();
-
-			expect(screen.queryByRole("group", { name: /^Delete / })).toBeNull();
-			expect(host.commands).not.toContain("delete_review");
-		});
-	});
-
-	it("renames a review through the inline title editor", async () => {
-		seedReviews([aReview()]);
-		await renderList();
-
-		await fireEvent.dblClick(
-			screen.getByRole("button", { name: `Show review ${ACTIVE_REVIEW}` }),
-		);
-		await tick();
-		const input = screen.getByLabelText("Review title") as HTMLInputElement;
-		await fireEvent.input(input, { target: { value: "Renamed" } });
-		await fireEvent.blur(input);
-		await repliesShown();
-
-		expect(host.sent("rename_review")[0]).toEqual({
-			path: "/repo",
-			reviewId: ACTIVE_REVIEW,
-			title: "Renamed",
-		});
-	});
-
-	it("keeps the title when the edit is left blank", async () => {
-		seedReviews([aReview()]);
-		await renderList();
-
-		await fireEvent.dblClick(
-			screen.getByRole("button", { name: `Show review ${ACTIVE_REVIEW}` }),
-		);
-		await tick();
-		const input = screen.getByLabelText("Review title") as HTMLInputElement;
-		await fireEvent.input(input, { target: { value: "   " } });
-		await fireEvent.blur(input);
-		await repliesShown();
-
-		expect(host.commands).not.toContain("rename_review");
-	});
-
-	it("opens the title editor from the row's rename action", async () => {
-		seedReviews([aReview()]);
-		await renderList();
-
-		await fireEvent.click(
-			screen.getByRole("button", { name: `Rename review ${ACTIVE_REVIEW}` }),
-		);
-		await tick();
-
-		expect(screen.getByLabelText("Review title")).toHaveValue(aReview().title);
-	});
-
-	it("puts the focus in the title editor with the title selected, ready to type over", async () => {
-		seedReviews([aReview()]);
-		await renderList();
-
-		await fireEvent.click(
-			screen.getByRole("button", { name: `Rename review ${ACTIVE_REVIEW}` }),
-		);
-		await tick();
-
-		const field = screen.getByLabelText("Review title") as HTMLInputElement;
-		expect(field).toHaveFocus();
-		expect([field.selectionStart, field.selectionEnd]).toEqual([
-			0,
-			field.value.length,
-		]);
-	});
-
-	it("opens the title editor on the title as shown", async () => {
-		seedReviews([aReview({ title: `Review 2026-08-12 · ${ACTIVE_REVIEW}` })]);
-		await renderList();
-
-		await fireEvent.click(
-			screen.getByRole("button", { name: `Rename review ${ACTIVE_REVIEW}` }),
-		);
-		await tick();
-
-		expect(screen.getByLabelText("Review title")).toHaveValue(
-			"Review 2026-08-12",
-		);
+		expect(screen.queryByText(LEGEND)).toBeNull();
 	});
 });

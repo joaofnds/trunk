@@ -1,20 +1,18 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { repliesShown } from "../__tests__/helpers/replies-shown.js";
-import {
-	aReview,
-	FIXTURE_REVIEW_ID,
-} from "../__tests__/helpers/review-fixture.js";
+import { press } from "../__tests__/helpers/press-button.js";
+import { aReview } from "../__tests__/helpers/review-fixture.js";
 import {
 	commitThread,
 	ReviewPanelHost,
 } from "../__tests__/helpers/review-panel-host.js";
 import type { Review } from "../lib/command-replies.js";
-import type { ReviewReadState } from "../lib/review-comments.svelte.js";
+import type { TrunkError } from "../lib/invoke.js";
 
 const NO_REVIEWS = "No reviews in this repository";
 const NO_COMMENTS = "No comments in this review";
 const OTHER = aReview({ id: "OTHER001", title: "Other review" });
+const LOCKED: TrunkError = { code: "store", message: "database is locked" };
 
 let host: ReviewPanelHost;
 
@@ -116,7 +114,7 @@ describe("another review without comments", () => {
 	async function show(review: Review): Promise<void> {
 		host.holds({ reviews: [aReview(), review] });
 		await host.open();
-		await host.show(review.id);
+		await host.pick(review.id);
 	}
 
 	it("collects none until it is made active", async () => {
@@ -148,36 +146,11 @@ it("says the next comment starts a review when none is active or shown", async (
 	).toBeInTheDocument();
 });
 
-describe("a review whose threads are not here yet", () => {
-	async function showOther(readState: ReviewReadState): Promise<void> {
-		host.holds({ reviews: [aReview(), OTHER] });
-		host.comments.seed({ shownReadState: readState });
-		await host.open();
-		await host.show(OTHER.id);
-	}
-
-	it("is being read, not empty", async () => {
-		await showOther("pending");
-
-		expect(screen.getByRole("status")).toHaveTextContent(
-			"Reading this review…",
-		);
-		expect(headline(NO_COMMENTS)).toBeNull();
-	});
-
-	it("could not be read, and is not empty", async () => {
-		await showOther("failed");
-
-		expect(screen.getByRole("alert")).toHaveTextContent(
-			"This review's threads could not be read.",
-		);
-		expect(headline(NO_COMMENTS)).toBeNull();
-	});
-
-	it("shows them once Retry reads them", async () => {
-		await showOther("failed");
-		host.comments.seed({
-			shownReadState: "ready",
+describe("a picked review whose threads are not here yet", () => {
+	beforeEach(async () => {
+		host.holds({
+			reviews: [aReview(), OTHER],
+			threads: [commitThread("old", "Old review note")],
 			otherReviews: {
 				[OTHER.id]: {
 					threads: [commitThread("theirs", "read at last")],
@@ -185,54 +158,102 @@ describe("a review whose threads are not here yet", () => {
 				},
 			},
 		});
+		await host.open();
+	});
 
-		await fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-		await repliesShown();
+	function holdTheirThreads(): void {
+		host.holdNextReply("list_threads", ({ reviewId }) => reviewId === OTHER.id);
+	}
 
-		expect(screen.getByText("read at last")).toBeInTheDocument();
+	it("is being read, not empty", async () => {
+		holdTheirThreads();
+
+		await host.pick(OTHER.id);
+
+		expect(screen.getByRole("status")).toHaveTextContent(
+			"Reading this review…",
+		);
+		expect(headline(NO_COMMENTS)).toBeNull();
 	});
 
 	it("shows nothing of the review shown before it", async () => {
-		host.holds({ threads: [commitThread("old", "Old review note")] });
-		await host.open();
-		host.comments.seed({ shownReadState: "pending" });
+		holdTheirThreads();
 
-		await host.show(OTHER.id);
+		await host.pick(OTHER.id);
 
-		expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+		expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+			OTHER.title,
+		);
 		expect(screen.queryByText("Old review note")).toBeNull();
 		expect(
 			screen.getByRole("button", { name: /^Copy \d+ (?:shown )?threads?$/ }),
 		).toBeDisabled();
 	});
+
+	describe("because they could not be read", () => {
+		beforeEach(async () => {
+			host.refusesNext("list_threads", LOCKED);
+			await host.pick(OTHER.id);
+		});
+
+		it("says so, and is not empty", () => {
+			expect(screen.getByRole("alert")).toHaveTextContent(
+				"This review's threads could not be read.",
+			);
+			expect(headline(NO_COMMENTS)).toBeNull();
+		});
+
+		it("shows them once Retry reads them", async () => {
+			await press("Retry");
+
+			expect(screen.getByText("read at last")).toBeInTheDocument();
+		});
+	});
 });
 
-describe.each([
-	{ known: "nothing", activeReviewId: null },
-	{ known: "only the active review", activeReviewId: FIXTURE_REVIEW_ID },
-])("reviews not here yet while $known is known", ({ activeReviewId }) => {
-	async function open(readState: ReviewReadState): Promise<void> {
-		host.holds({ commits: [], reviews: [], activeReviewId });
-		host.comments.seed({ shownReadState: readState });
-		await host.comments.refresh();
+describe("a repository whose reviews are not here yet", () => {
+	const READING = "Reading this repository's reviews…";
+	const UNREAD = "This repository's review store could not be read.";
+
+	beforeEach(() => host.holds());
+
+	it("is being read, not without reviews", async () => {
+		host.holdNextReply("list_reviews");
+
 		await host.open();
-	}
 
-	it("are being read, not absent", async () => {
-		await open("pending");
-
-		expect(screen.getByRole("status")).toHaveTextContent(
-			"Reading this repository's reviews…",
-		);
+		expect(screen.getByRole("status")).toHaveTextContent(READING);
 		expect(headline(NO_REVIEWS)).toBeNull();
 	});
 
-	it("could not be read, and are not absent", async () => {
-		await open("failed");
+	it("could not be read, and is not without reviews", async () => {
+		host.store.refuseToList(LOCKED);
+		host.refuses("get_active_review", LOCKED);
 
-		expect(screen.getByRole("alert")).toHaveTextContent(
-			"This repository's review store could not be read.",
-		);
+		await host.open();
+
+		expect(screen.getByRole("alert")).toHaveTextContent(UNREAD);
 		expect(headline(NO_REVIEWS)).toBeNull();
+	});
+
+	describe("though which one is active is known", () => {
+		beforeEach(async () => {
+			host.store.refuseToList(LOCKED);
+			await host.open();
+		});
+
+		it("could not be read, and is not without reviews", () => {
+			expect(screen.getByRole("alert")).toHaveTextContent(UNREAD);
+			expect(headline(NO_REVIEWS)).toBeNull();
+		});
+
+		it("is being read once Retry asks again", async () => {
+			host.holdNextReply("list_reviews");
+
+			await press("Retry");
+
+			expect(screen.getByRole("status")).toHaveTextContent(READING);
+			expect(headline(NO_REVIEWS)).toBeNull();
+		});
 	});
 });

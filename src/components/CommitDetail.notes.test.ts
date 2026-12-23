@@ -1,12 +1,15 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createFakeReviewComments } from "../__tests__/helpers/fake-review-comments.svelte.js";
+import { openReviewComments } from "../__tests__/helpers/open-review-comments.js";
 import { press } from "../__tests__/helpers/press-button.js";
+import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
+import { aReview } from "../__tests__/helpers/review-fixture.js";
 import {
 	aCommitDetail,
 	ShownCommitDetail,
 } from "../__tests__/helpers/shown-commit-detail.js";
+import { StoredReviews } from "../__tests__/helpers/stored-reviews.js";
 import { aReply, aThread } from "../__tests__/helpers/thread-fixture.js";
 import { sendWithKeys, writeIn } from "../__tests__/helpers/write-in.js";
 import type { Thread } from "../lib/command-replies.js";
@@ -23,19 +26,27 @@ const answered = {
 	replies: [aReply({ id: "reply-1", text: "original" })],
 };
 
+let host: RepositoryReadHost;
+
+beforeEach(() => {
+	host = RepositoryReadHost.untilTestEnds();
+});
+
 async function commentsHolding(...threads: Thread[]) {
-	const comments = createFakeReviewComments();
-	comments.seed({ threads });
-	await comments.refresh();
+	new StoredReviews(host).seed("/repo", {
+		review: aReview(),
+		threads,
+		commits: [],
+	});
+	const comments = openReviewComments();
+	await repliesShown();
+
 	return comments;
 }
 
 describe(CommitDetail, () => {
 	describe("notes on the whole commit", () => {
-		let host: RepositoryReadHost;
-
 		beforeEach(() => {
-			host = RepositoryReadHost.untilTestEnds();
 			host.accepts(
 				"add_commit_thread",
 				"add_reply",

@@ -1,12 +1,9 @@
 import { setImmediate } from "node:timers/promises";
-import { onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import type { Review, SessionCommit, Thread } from "../../lib/command-replies";
 import type { CommandName } from "../../lib/invoke.js";
-import {
-	ReviewComments,
-	type ReviewCommentsManager,
-} from "../../lib/review-comments.svelte.js";
+import type { ReviewComments } from "../../lib/review-comments.svelte.js";
+import { openReviewComments } from "./open-review-comments.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
 import { aSessionCommit } from "./session-commit-fixture.js";
 import { aThread } from "./thread-fixture.js";
@@ -130,9 +127,8 @@ export class ReviewedRepo {
 	}
 
 	/** Opens the repository's reviews and reads them. */
-	async open(path = "/repo"): Promise<ReviewCommentsManager> {
-		const manager = new ReviewComments(path, this.#scheduler);
-		onTestFinished(() => manager.destroy());
+	async open(path = "/repo"): Promise<ReviewComments> {
+		const manager = openReviewComments(path, this.#scheduler);
 		await this.settle();
 
 		return manager;

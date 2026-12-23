@@ -1,7 +1,6 @@
 import { screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { makeFile } from "../__tests__/helpers/factories.js";
-import { createFakeReviewComments } from "../__tests__/helpers/fake-review-comments.svelte.js";
 import { press } from "../__tests__/helpers/press-button.js";
 import { StagingHost } from "../__tests__/helpers/staging-host.js";
 import { filesListed, sectionOf } from "../__tests__/helpers/staging-panel.js";
@@ -94,18 +93,13 @@ describe(StagingPanel, () => {
 	);
 
 	it("counts the comments on each side of a file beside it, in their tone", async () => {
-		const reviewComments = createFakeReviewComments();
-		reviewComments.seed({
-			threads: [],
-			snapshots: {
-				working_tree_snapshot: "working-tree",
-				index_snapshot: "index",
-			},
-		});
-		await reviewComments.refresh();
-
 		await host.open({
-			reviewComments,
+			reviewComments: {
+				snapshots: {
+					working_tree_snapshot: "working-tree",
+					index_snapshot: "index",
+				},
+			},
 			commentTallies: new Map<string, ReviewTally>([
 				["working-tree\0README.md", { addressed: 2 }],
 				["index\0src/main.ts", { done: 1 }],

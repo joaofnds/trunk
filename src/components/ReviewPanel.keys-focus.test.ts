@@ -134,6 +134,7 @@ describe("a tab that comes back", () => {
 				commitThread("second", "second replacement note"),
 			],
 		});
+		await host.refresh();
 		await view.rerender(BACK);
 
 		await press("j");

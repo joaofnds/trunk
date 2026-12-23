@@ -8,16 +8,18 @@ import type {
 	SessionCommit,
 	Thread,
 } from "../../lib/command-replies.js";
+import type { ReviewComments } from "../../lib/review-comments.svelte.js";
 import { THREAD_PRESETS } from "../../lib/review-filter.js";
 import { _resetToasts } from "../../lib/toast.svelte.js";
 import { makeRef } from "./factories.js";
-import { createFakeReviewComments } from "./fake-review-comments.svelte.js";
 import { aMarkup } from "./markup.js";
+import { openReviewComments } from "./open-review-comments.js";
 import { repliesShown } from "./replies-shown.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
 import { aReview, FIXTURE_REVIEW_ID } from "./review-fixture.js";
 import { reviewPanelProps } from "./review-props.js";
 import { aSessionCommit } from "./session-commit-fixture.js";
+import { StoredReviews } from "./stored-reviews.js";
 import { aThread } from "./thread-fixture.js";
 
 // jsdom lays nothing out, so it has no scrollIntoView for the panel to call.
@@ -89,7 +91,7 @@ export function done(thread: Thread): Thread {
 	return { ...thread, state: "done", allowed_transitions: ["open"] };
 }
 
-interface StoredReview {
+interface PanelReviews {
 	readonly commits?: SessionCommit[];
 	readonly threads?: Thread[];
 	readonly reviews?: Review[];
@@ -106,7 +108,8 @@ type Props = Partial<ComponentProps<typeof ReviewPanel>>;
 
 /** The machine a review panel runs on, and the review the panel reads there. */
 export class ReviewPanelHost extends RepositoryReadHost {
-	readonly comments = createFakeReviewComments();
+	readonly store = new StoredReviews(this);
+	#comments: ReviewComments | undefined;
 
 	static override untilTestEnds(): ReviewPanelHost {
 		_resetToasts();
@@ -127,7 +130,6 @@ export class ReviewPanelHost extends RepositoryReadHost {
 			"mark_replies_seen",
 			"rename_review",
 			"send_review",
-			"set_active_review",
 			"set_thread_state",
 			"unarchive_review",
 		);
@@ -137,29 +139,41 @@ export class ReviewPanelHost extends RepositoryReadHost {
 
 	/** Puts a review in the store, active, its two commits without a comment and
 	 *  every comment held back unless `stored` says otherwise. */
-	holds(stored: StoredReview = {}): void {
-		const threads = stored.threads ?? [];
-		this.comments.seed({
-			commits: stored.commits ?? TWO_COMMITS,
-			threads,
-			otherReviews: stored.otherReviews ?? {},
-			reviews: stored.reviews ?? [
+	holds(stored: PanelReviews = {}): void {
+		const {
+			commits = TWO_COMMITS,
+			threads = [],
+			otherReviews = {},
+			activeReviewId = FIXTURE_REVIEW_ID,
+			reviews = [
 				aReview({
 					thread_count: threads.length,
 					pending_count: threads.length,
 				}),
 			],
-			activeReviewId:
-				stored.activeReviewId === undefined
-					? FIXTURE_REVIEW_ID
-					: stored.activeReviewId,
-		});
-		this.comments.refresh();
+		} = stored;
+		this.store.hold(
+			"/repo",
+			reviews.map((review) => ({
+				review,
+				...(review.id === activeReviewId
+					? { threads, commits }
+					: (otherReviews[review.id] ?? { threads: [], commits: [] })),
+			})),
+			activeReviewId,
+		);
 
 		this.seedResponse(
 			"resolve_threads",
 			threads.map(({ id }) => resolutionOf(id, stored.lost?.[id] ?? null)),
 		);
+	}
+
+	/** The reviews the panel shows, first read when a test asks for them. */
+	get comments(): ReviewComments {
+		this.#comments ??= openReviewComments();
+
+		return this.#comments;
 	}
 
 	holdsNoReview(): void {
@@ -176,16 +190,19 @@ export class ReviewPanelHost extends RepositoryReadHost {
 		});
 	}
 
+	/** Opens the panel once the tab has read its reviews, as far as they answer. */
 	async open(props: Props = {}, context = new Map<symbol, unknown>()) {
-		const view = render(ReviewPanel, { props: this.propsWith(props), context });
+		const given = this.propsWith(props);
+		await repliesShown();
+		const view = render(ReviewPanel, { props: given, context });
 		await repliesShown();
 
 		return view;
 	}
 
-	/** Shows the review `reviewId`, as picking it in the reviews list does. */
-	async show(reviewId: string): Promise<void> {
-		await this.comments.select(reviewId);
+	/** Picks the review `reviewId`, as the reviews list does. */
+	async pick(reviewId: string): Promise<void> {
+		void this.comments.select(reviewId);
 		await repliesShown();
 	}
 
