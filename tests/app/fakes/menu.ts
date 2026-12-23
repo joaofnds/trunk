@@ -21,7 +21,10 @@ export interface MenuEntry {
 
 interface OpenMenu {
 	readonly items: readonly MenuItem[];
+	readonly groups: readonly (readonly string[])[];
 }
+
+const NO_MENU: OpenMenu = { items: [], groups: [] };
 
 interface MenuItem {
 	readonly id: string;
@@ -53,7 +56,7 @@ export class FakeMenu implements TauriFake {
 	readonly plugin = "menu";
 	private readonly resources = new Map<number, OpenMenu>();
 	private nextRid = 1;
-	private showing: readonly MenuItem[] = [];
+	private showing = NO_MENU;
 	private place: unknown = null;
 	readonly resourceHandles: TauriFake = {
 		plugin: "resources",
@@ -71,10 +74,22 @@ export class FakeMenu implements TauriFake {
 	/** Every item of the menu the application popped up, separators dropped, or
 	 *  an empty list while no menu is showing. */
 	items(): MenuEntry[] {
-		return this.showing.map((item) => ({
+		return this.showing.items.map((item) => ({
 			label: item.text,
 			enabled: item.enabled,
 		}));
+	}
+
+	/** The labels of the menu on screen, as the lines between them divide it. The
+	 *  system's own entries read as the names it knows them by. */
+	groups(): readonly (readonly string[])[] {
+		return this.showing.groups;
+	}
+
+	/** Whether the menu on screen has an item labelled `label`, in a submenu or
+	 *  out of one. */
+	offers(label: string): boolean {
+		return this.find(label) !== undefined;
 	}
 
 	/** Where the menu on screen opened, or null for one at the pointer. */
@@ -83,15 +98,13 @@ export class FakeMenu implements TauriFake {
 	}
 
 	checked(label: string): boolean | undefined {
-		return this.showing.find((item) => item.text === label)?.checked;
+		return this.find(label)?.checked;
 	}
 
 	/** Picks an item the way a user does: by the label they read on it, in a
 	 *  submenu or out of one. */
 	choose(label: string): void {
-		const item = this.showing
-			.flatMap((entry) => [entry, ...entry.submenu])
-			.find((entry) => entry.text === label);
+		const item = this.find(label);
 
 		if (!item) {
 			throw new Error(
@@ -105,7 +118,7 @@ export class FakeMenu implements TauriFake {
 			throw new Error(`the menu item labelled "${label}" carries no action`);
 		}
 
-		this.showing = [];
+		this.showing = NO_MENU;
 		this.callbacks.runCallback(item.channel, {
 			index: item.fired++,
 			message: item.id,
@@ -114,20 +127,20 @@ export class FakeMenu implements TauriFake {
 
 	/** Closes the menu on screen without choosing, as a click outside it does. */
 	dismiss(): void {
-		this.showing = [];
+		this.showing = NO_MENU;
 	}
 
 	reset(): void {
 		this.resources.clear();
 		this.nextRid = 1;
-		this.showing = [];
+		this.showing = NO_MENU;
 		this.place = null;
 	}
 
 	answer(command: string, args: Record<string, unknown>): unknown {
 		if (command === "new") return this.create(onTheWire(args));
 		if (command === "popup") {
-			this.showing = this.resources.get(Number(args.rid))?.items ?? [];
+			this.showing = this.resources.get(Number(args.rid)) ?? NO_MENU;
 			this.place = onTheWire(args).at ?? null;
 			return null;
 		}
@@ -138,16 +151,35 @@ export class FakeMenu implements TauriFake {
 	private create(wire: Record<string, unknown>): [number, string] {
 		const options = (wire.options ?? {}) as { items?: WireEntry[] };
 		const rid = this.nextRid++;
-		const items = menuItems(options.items ?? [], `menu-${rid}`);
-		this.resources.set(rid, { items });
+		const entries = options.items ?? [];
+		this.resources.set(rid, {
+			items: menuItems(entries, `menu-${rid}`),
+			groups: menuGroups(entries),
+		});
 
 		return [rid, `menu-${rid}`];
+	}
+
+	private find(label: string): MenuItem | undefined {
+		return this.showing.items
+			.flatMap((entry) => [entry, ...entry.submenu])
+			.find((entry) => entry.text === label);
 	}
 
 	private labels(): string {
 		const labels = this.items().map((entry) => entry.label);
 		return labels.length === 0 ? "no menu" : labels.join(", ");
 	}
+}
+
+function menuGroups(entries: readonly WireEntry[]): string[][] {
+	const groups: string[][] = [[]];
+	for (const entry of entries) {
+		if (entry.item === "Separator") groups.push([]);
+		else groups.at(-1)?.push(entry.text ?? entry.item ?? "");
+	}
+
+	return groups;
 }
 
 function menuItems(entries: readonly WireEntry[], menu: string): MenuItem[] {

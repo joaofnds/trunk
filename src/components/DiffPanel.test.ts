@@ -6,7 +6,7 @@ import {
 	waitFor,
 	within,
 } from "@testing-library/svelte";
-import { type ComponentProps, mount, tick, unmount } from "svelte";
+import { type ComponentProps, flushSync, mount, tick, unmount } from "svelte";
 import {
 	afterEach,
 	beforeEach,
@@ -17,15 +17,13 @@ import {
 	vi,
 } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
-import { mockedBackend } from "../__tests__/helpers/backend-call.js";
 import DiffPanel from "../__tests__/helpers/controlled-diff-panel.svelte";
 import { creditsReply } from "../__tests__/helpers/credits-reply.js";
-// Shared Tauri mock
-import { FakePreferences } from "../__tests__/helpers/fake-preferences.js";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub";
 import { aMarkup } from "../__tests__/helpers/markup.js";
-import { nativeMenus } from "../__tests__/helpers/native-menu-fake.js";
 import { reactiveProps } from "../__tests__/helpers/reactive-props.svelte.js";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
+import { commentingDiff } from "../__tests__/helpers/review-props.js";
 import {
 	drawTextAt,
 	forgetTextBoxes,
@@ -49,8 +47,7 @@ import {
 import type { FileAtCommit } from "../lib/file-history.js";
 import type { PressTarget } from "../lib/file-history-visit.svelte.js";
 import { FILE_LABEL_STYLE } from "../lib/file-label-style.svelte.js";
-import type { CommandName } from "../lib/invoke.js";
-import { safeInvoke } from "../lib/invoke.js";
+import type { CommandName, TrunkError } from "../lib/invoke.js";
 import type { LineAuthor } from "../lib/line-author.js";
 import {
 	DISCARD,
@@ -62,9 +59,8 @@ import {
 import { createRemoteState } from "../lib/remote-state.svelte.js";
 import { ReviewEditorStore } from "../lib/review-editors.svelte.js";
 import type { ShownFile } from "../lib/shown-file.js";
+import { _resetToasts, toasts } from "../lib/toast.svelte.js";
 import type { ReviewFilter } from "../lib/types.js";
-import "../__tests__/helpers/tauri-mock";
-import { commentingDiff } from "../__tests__/helpers/review-props.js";
 import type { StagingAction } from "../lib/working-tree-file.js";
 import PullDropdown from "./PullDropdown.svelte";
 
@@ -73,6 +69,30 @@ import PullDropdown from "./PullDropdown.svelte";
 // fixture line and tall enough that a two-hunk file mounts both toolbars.
 beforeEach(() => stubLayout({ width: 900, height: 400 }));
 afterEach(restoreLayout);
+
+const LINE_ACTIONS = [
+	"stage_hunk",
+	"unstage_hunk",
+	"discard_hunk",
+	"stage_lines",
+	"unstage_lines",
+	"discard_lines",
+] as const;
+
+let host: RepositoryReadHost;
+
+beforeEach(() => {
+	_resetToasts();
+	host = RepositoryReadHost.untilTestEnds();
+	for (const action of LINE_ACTIONS)
+		host.seedResponse(action, { file_still_changed: true });
+	host.accepts("get_draft", "save_draft", "delete_draft");
+	host.seedResponse("add_thread", "added");
+});
+
+function toastsShown(): { message: string; kind: string }[] {
+	return toasts.items.map(({ message, kind }) => ({ message, kind }));
+}
 
 // The test host mounts the panel only once the saved settings are read, the way
 // App waits for them.
@@ -83,22 +103,22 @@ async function flushPrefs() {
 
 /** Opens the More menu of the diff inside `scope`. */
 async function openMore(scope: HTMLElement = document.body) {
-	nativeMenus.reset();
+	host.contextMenu.dismiss();
 	await fireEvent.click(
 		within(scope).getByRole("button", { name: "More view options" }),
 	);
 }
 
-/** The entry the More menu opened last offers as `text`. */
-async function moreItem(text: string) {
-	return waitFor(() => nativeMenus.entry(text));
+/** Settles once the menu on screen offers `text`. */
+async function menuOffers(text: string) {
+	await waitFor(() => expect(host.contextMenu.offers(text)).toBe(true));
 }
 
 /** Chooses `text` from the More menu of the diff inside `scope`. */
 async function chooseFromMore(text: string, scope?: HTMLElement) {
 	await openMore(scope);
-	await moreItem(text);
-	nativeMenus.press(text);
+	await menuOffers(text);
+	host.contextMenu.choose(text);
 	await flushPrefs();
 }
 
@@ -128,50 +148,6 @@ function fullFileGutterOf(text: string): HTMLElement {
 	if (!grip) throw new Error(`no full-file gutter grip for "${text}"`);
 	return grip;
 }
-
-// Mock invoke and toast for hunk staging operations. Every command resolves to
-// undefined; tests that need a return value override safeInvoke per case.
-const LINE_ACTIONS = new Set([
-	"stage_hunk",
-	"unstage_hunk",
-	"discard_hunk",
-	"stage_lines",
-	"unstage_lines",
-	"discard_lines",
-]);
-const preferences = new FakePreferences();
-beforeEach(() => {
-	preferences.saved.clear();
-	mockedBackend(safeInvoke).mockImplementation(backendReply);
-});
-
-function backendReply(
-	command: CommandName,
-	args: Record<string, unknown> = {},
-): Promise<unknown> {
-	if (command.startsWith("prefs_")) return preferences.answer(command, args);
-
-	return Promise.resolve(
-		LINE_ACTIONS.has(command) ? { file_still_changed: true } : undefined,
-	);
-}
-
-vi.mock("../lib/invoke.js", async () => {
-	const actual =
-		await vi.importActual<typeof import("../lib/invoke.js")>(
-			"../lib/invoke.js",
-		);
-	return {
-		...actual,
-		safeInvoke: vi.fn((command: CommandName, args?: Record<string, unknown>) =>
-			backendReply(command, args),
-		),
-	};
-});
-
-vi.mock("../lib/toast.svelte.js", () => ({
-	showToast: vi.fn(),
-}));
 
 const testDiff: FileDiff = {
 	path: "src/main.ts",
@@ -616,8 +592,7 @@ describe("unchanged lines above a hunk", () => {
 			screen.getByRole("button", { name: "Stage Lines (1)" }),
 		);
 
-		expect(safeInvoke).toHaveBeenCalledWith(
-			"stage_lines",
+		expect(host.sent("stage_lines")).toContainEqual(
 			expect.objectContaining({
 				hunk: { old_start: 3, fingerprint: "main" },
 				lineIndices: [2],
@@ -1227,17 +1202,13 @@ describe("DiffPanel", () => {
 		const submit = screen.getByRole("button", { name: "Add comment" });
 		expect(submit).toBeDisabled();
 		await fireEvent.click(submit);
-		expect(
-			mockedBackend(safeInvoke).mock.calls.map((call) => call[0]),
-		).not.toContain("add_thread");
+		expect(host.commands).not.toContain("add_thread");
 
 		await view.rerender({ ...baseProps, activeReviewId: "review-a" });
 		expect(screen.getByRole("button", { name: "Add comment" })).toBeEnabled();
 		await fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
 		await flushPrefs();
-		expect(
-			mockedBackend(safeInvoke).mock.calls.map((call) => call[0]),
-		).toContain("add_thread");
+		expect(host.commands).toContain("add_thread");
 	});
 
 	it("blocks a retained full-file composer when comments are unavailable", async () => {
@@ -1288,13 +1259,10 @@ describe("DiffPanel", () => {
 			target: { value: "comment on a compare" },
 		});
 		const submit = screen.getByRole("button", { name: "Add comment" });
-		mockedBackend(safeInvoke).mockClear();
 		await fireEvent.click(submit);
 
 		expect(submit).toBeDisabled();
-		expect(
-			mockedBackend(safeInvoke).mock.calls.map((call) => call[0]),
-		).not.toContain("add_thread");
+		expect(host.commands).not.toContain("add_thread");
 	});
 
 	it("hides a retained composer after the diff target changes", async () => {
@@ -1340,14 +1308,7 @@ describe("DiffPanel", () => {
 		const targetB = { ...targetA, commitOid: "other-commit" };
 		const sessionA = editorStore.composer(targetA);
 		const sessionB = editorStore.composer(targetB);
-		let releaseSubmit!: () => void;
-		mockedBackend(safeInvoke).mockImplementation((command) =>
-			command === "add_thread"
-				? new Promise<void>((resolve) => {
-						releaseSubmit = resolve;
-					})
-				: Promise.resolve(undefined),
-		);
+		const submit = host.holdNextReply("add_thread");
 		const baseProps = {
 			...commentingDiff,
 			fileDiffs: [testDiff],
@@ -1395,7 +1356,7 @@ describe("DiffPanel", () => {
 		await flushPrefs();
 
 		expect(screen.getByRole("textbox")).toHaveValue("draft for target B");
-		releaseSubmit();
+		submit.release(null);
 		await flushPrefs();
 
 		expect(screen.getByRole("textbox")).toHaveValue("draft for target B");
@@ -1867,7 +1828,7 @@ describe("VIEW-04: a large full-file payload", () => {
 
 describe("TRUNK-73: staging carries the view's diff options", () => {
 	async function renderWithIgnoreWhitespace() {
-		preferences.saved.set("diff_ignore_whitespace", true);
+		host.preferences.set("diff_ignore_whitespace", true);
 
 		render(DiffPanel, {
 			props: {
@@ -1898,10 +1859,7 @@ describe("TRUNK-73: staging carries the view's diff options", () => {
 		await fireEvent.click(screen.getByRole("button", { name: "Stage Hunk" }));
 		await flushPrefs();
 
-		const call = mockedBackend(safeInvoke).mock.calls.find(
-			([cmd]) => cmd === "stage_hunk",
-		);
-		expect(call?.[1]).toMatchObject({
+		expect(host.sent("stage_hunk")[0]).toMatchObject({
 			options: expect.objectContaining({ ignoreWhitespace: true }),
 		});
 	});
@@ -1927,18 +1885,20 @@ describe("DISP-02: Word wrap toggle", () => {
 
 		await chooseFromMore("Wrap lines");
 
-		expect(preferences.saved.get("diff_word_wrap")).toBe(true);
+		expect(host.preferences.get("diff_word_wrap")).toBe(true);
 	});
 
 	it("shows word wrap checked once the reader turns it on", async () => {
 		await renderUnwrapped();
 		await openMore();
-		expect((await moreItem("Wrap lines")).checked).toBe(false);
+		await menuOffers("Wrap lines");
+		expect(host.contextMenu.checked("Wrap lines")).toBe(false);
 
 		await chooseFromMore("Wrap lines");
 
 		await openMore();
-		expect((await moreItem("Wrap lines")).checked).toBe(true);
+		await menuOffers("Wrap lines");
+		expect(host.contextMenu.checked("Wrap lines")).toBe(true);
 	});
 });
 
@@ -2190,7 +2150,7 @@ describe("pairLines", () => {
 
 describe("VIEW-02: Split view layout", () => {
 	it("folds a file's rows away when its header is clicked", async () => {
-		preferences.saved.set("diff_layout_mode", "split");
+		host.preferences.set("diff_layout_mode", "split");
 		const { container } = render(DiffPanel, {
 			props: {
 				...commentingDiff,
@@ -2211,7 +2171,7 @@ describe("VIEW-02: Split view layout", () => {
 	});
 
 	it("renders split view with paired rows when layout mode is split", async () => {
-		preferences.saved.set("diff_layout_mode", "split");
+		host.preferences.set("diff_layout_mode", "split");
 
 		const { container } = render(DiffPanel, {
 			props: {
@@ -2232,7 +2192,7 @@ describe("VIEW-02: Split view layout", () => {
 	});
 
 	it("shows old line numbers only in left cell, new only in right", async () => {
-		preferences.saved.set("diff_layout_mode", "split");
+		host.preferences.set("diff_layout_mode", "split");
 
 		const { container } = render(DiffPanel, {
 			props: {
@@ -2266,7 +2226,7 @@ describe("VIEW-02: Split view layout", () => {
 	});
 
 	it("does not show origin symbols in split view", async () => {
-		preferences.saved.set("diff_layout_mode", "split");
+		host.preferences.set("diff_layout_mode", "split");
 
 		const { container } = render(DiffPanel, {
 			props: {
@@ -2292,7 +2252,7 @@ describe("VIEW-02: Split view layout", () => {
 
 describe("VIEW-05: Staging in split view", () => {
 	it("shows Stage Hunk button in split view for unstaged diffs", async () => {
-		preferences.saved.set("diff_layout_mode", "split");
+		host.preferences.set("diff_layout_mode", "split");
 
 		render(DiffPanel, {
 			props: {
@@ -2315,7 +2275,7 @@ describe("VIEW-05: Staging in split view", () => {
 	});
 
 	it("shows Unstage Hunk button in split view for staged diffs", async () => {
-		preferences.saved.set("diff_layout_mode", "split");
+		host.preferences.set("diff_layout_mode", "split");
 
 		render(DiffPanel, {
 			props: {
@@ -2335,7 +2295,7 @@ describe("VIEW-05: Staging in split view", () => {
 	});
 
 	it("does not show staging buttons in split view for commit diffs", async () => {
-		preferences.saved.set("diff_layout_mode", "split");
+		host.preferences.set("diff_layout_mode", "split");
 
 		render(DiffPanel, {
 			props: {
@@ -2354,8 +2314,8 @@ describe("VIEW-05: Staging in split view", () => {
 	});
 
 	it("keeps staging buttons usable when whitespace ignore is active in split view", async () => {
-		preferences.saved.set("diff_layout_mode", "split");
-		preferences.saved.set("diff_ignore_whitespace", true);
+		host.preferences.set("diff_layout_mode", "split");
+		host.preferences.set("diff_ignore_whitespace", true);
 
 		render(DiffPanel, {
 			props: {
@@ -2377,8 +2337,8 @@ describe("VIEW-05: Staging in split view", () => {
 	});
 
 	it("does not show staging buttons in split+full mode", async () => {
-		preferences.saved.set("diff_content_mode", "full");
-		preferences.saved.set("diff_layout_mode", "split");
+		host.preferences.set("diff_content_mode", "full");
+		host.preferences.set("diff_layout_mode", "split");
 
 		render(DiffPanel, {
 			props: {
@@ -2628,7 +2588,7 @@ const hunksOfDifferentLengths: FileDiff = {
 
 describe("DiffPanel drag-to-select", () => {
 	async function renderCommitInSplitLayout() {
-		preferences.saved.set("diff_layout_mode", "split");
+		host.preferences.set("diff_layout_mode", "split");
 		await renderCommit();
 	}
 
@@ -3021,12 +2981,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		expect(commentBtn.disabled).toBe(false);
 	});
 
-	it("confirms via plugin-dialog ask before switching to a new range with a dirty composer; cancel keeps the selection", async () => {
-		const { ask } = await import("@tauri-apps/plugin-dialog");
-		const askMock = vi.mocked(ask);
-		askMock.mockClear();
-		askMock.mockResolvedValue(false);
-
+	it("asks before switching a dirty comment to a new range, and keeps the comment when the user cancels", async () => {
 		render(DiffPanel, {
 			props: {
 				...commentingDiff,
@@ -3052,22 +3007,14 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		await fireEvent.input(textarea, { target: { value: "unsaved note" } });
 		await tick();
 
-		// Attempt to switch to a different range -> ask must fire; false blocks it.
-		// The press asks before it paints, so it has not settled yet.
 		await fireEvent.mouseDown(gutterOf("const y = 3;"));
-		await waitFor(() => expect(askMock).toHaveBeenCalledTimes(1));
 
-		expect(askMock).toHaveBeenCalledTimes(1);
-		// Composer stays open because the switch was cancelled.
-		expect(screen.getByRole("textbox")).toBeTruthy();
-		expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe(
-			"unsaved note",
-		);
+		await waitFor(() => expect(host.dialog.questions).toHaveLength(1));
+		expect(screen.getByRole("textbox")).toHaveValue("unsaved note");
 	});
 
 	it("deletes the saved draft of a comment the user discards for another range", async () => {
-		const { ask } = await import("@tauri-apps/plugin-dialog");
-		vi.mocked(ask).mockResolvedValueOnce(true);
+		host.dialog.confirms();
 		render(DiffPanel, {
 			props: {
 				...commentingDiff,
@@ -3090,7 +3037,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		await fireEvent.mouseDown(gutterOf("const y = 3;"));
 
 		await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
-		expect(safeInvoke).toHaveBeenCalledWith("delete_draft", { path: "/repo" });
+		expect(host.sent("delete_draft")).toContainEqual({ path: "/repo" });
 	});
 
 	it("keeps an open comment's draft while review threads are hidden", async () => {
@@ -3119,9 +3066,6 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 	});
 
 	it("extends the comment's range on a shift-press, keeping the text", async () => {
-		const { ask } = await import("@tauri-apps/plugin-dialog");
-		const askMock = vi.mocked(ask);
-		askMock.mockClear();
 		render(DiffPanel, {
 			props: {
 				...commentingDiff,
@@ -3147,7 +3091,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 
 		expect(await screen.findByText("Comments on lines 2-3")).toBeTruthy();
 		expect(screen.getByRole("textbox")).toHaveValue("keep me");
-		expect(askMock).not.toHaveBeenCalled();
+		expect(host.dialog.questions).toEqual([]);
 	});
 
 	it("offers the shift extension only on a comment opened from selected lines", async () => {
@@ -3487,8 +3431,6 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 	});
 
 	it("extends the comment's range onto a context line on a shift-press, keeping the text", async () => {
-		const { ask } = await import("@tauri-apps/plugin-dialog");
-		vi.mocked(ask).mockClear();
 		renderPanel();
 		await flushPrefs();
 		await selectLines("const x = 2;", "const x = 2;");
@@ -3502,7 +3444,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 
 		expect(await screen.findByText("Comments on lines 2-4")).toBeTruthy();
 		expect(screen.getByRole("textbox")).toHaveValue("keep me");
-		expect(ask).not.toHaveBeenCalled();
+		expect(host.dialog.questions).toEqual([]);
 	});
 
 	it("shrinks the comment's range on a shift-press of a line inside it, keeping the text", async () => {
@@ -3523,7 +3465,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 
 	describe("in the split layout", () => {
 		beforeEach(() => {
-			preferences.saved.set("diff_layout_mode", "split");
+			host.preferences.set("diff_layout_mode", "split");
 		});
 
 		function cellsOf(text: string): HTMLElement[] {
@@ -3660,10 +3602,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		}
 
 		function sentLines(command: CommandName): number[] | undefined {
-			const call = mockedBackend(safeInvoke).mock.calls.find(
-				(c) => c[0] === command,
-			);
-			return (call?.[1] as { lineIndices?: number[] } | undefined)?.lineIndices;
+			return host.sent(command)[0]?.lineIndices as number[] | undefined;
 		}
 
 		it("draws no comment action when its changed lines are all removed ones on the working tree", async () => {
@@ -3692,7 +3631,6 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		it("stages only the changed lines", async () => {
 			await renderWorkingDiff("unstaged");
 			await selectLines("const x = 2;", "export { x };");
-			mockedBackend(safeInvoke).mockClear();
 
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Stage Lines (2)" }),
@@ -3702,30 +3640,21 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		});
 
 		it("discards only the changed lines", async () => {
-			const { ask } = await import("@tauri-apps/plugin-dialog");
-			vi.mocked(ask).mockClear();
-			vi.mocked(ask).mockResolvedValue(true);
-			onTestFinished(() => {
-				vi.mocked(ask).mockResolvedValue(false);
-			});
+			host.dialog.confirms();
 			await renderWorkingDiff("unstaged");
 			await selectLines("const x = 2;", "export { x };");
-			mockedBackend(safeInvoke).mockClear();
 
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Discard Lines (2)" }),
 			);
 
 			await waitFor(() => expect(sentLines("discard_lines")).toEqual([2, 3]));
-			expect(ask).toHaveBeenCalledWith(
+			expect(host.dialog.questions).toEqual([
 				"Discard 2 selected lines? This cannot be undone.",
-				expect.anything(),
-			);
+			]);
 		});
 
 		it("names one discarded line in the singular", async () => {
-			const { ask } = await import("@tauri-apps/plugin-dialog");
-			vi.mocked(ask).mockClear();
 			await renderWorkingDiff("unstaged");
 			await selectLines("const x = 2;", "const x = 2;");
 
@@ -3734,18 +3663,14 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 			);
 
 			await waitFor(() =>
-				expect(ask).toHaveBeenCalledWith(
+				expect(host.dialog.questions).toEqual([
 					"Discard 1 selected line? This cannot be undone.",
-					expect.anything(),
-				),
+				]),
 			);
 		});
 
 		it("reports one discarded line in the singular", async () => {
-			const { ask } = await import("@tauri-apps/plugin-dialog");
-			const { showToast } = await import("../lib/toast.svelte.js");
-			vi.mocked(ask).mockResolvedValueOnce(true);
-			vi.mocked(showToast).mockClear();
+			host.dialog.confirms();
 			await renderWorkingDiff("unstaged");
 			await selectLines("const x = 2;", "const x = 2;");
 
@@ -3754,14 +3679,15 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 			);
 
 			await waitFor(() =>
-				expect(showToast).toHaveBeenCalledWith("Discarded 1 line", "success"),
+				expect(toastsShown()).toEqual([
+					{ message: "Discarded 1 line", kind: "success" },
+				]),
 			);
 		});
 
 		it("unstages only the changed lines", async () => {
 			await renderWorkingDiff("staged");
 			await selectLines("const x = 2;", "export { x };");
-			mockedBackend(safeInvoke).mockClear();
 
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Unstage Lines (2)" }),
@@ -3778,15 +3704,10 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 			async ({ diffKind, action, command }) => {
 				await renderWorkingDiff(diffKind);
 				await selectLines("export { x };", "export { x };");
-				mockedBackend(safeInvoke).mockClear();
 
 				await fireEvent.click(screen.getByRole("button", { name: action }));
 
-				await waitFor(() =>
-					expect(
-						mockedBackend(safeInvoke).mock.calls.map((c) => c[0]),
-					).toContain(command),
-				);
+				await waitFor(() => expect(host.commands).toContain(command));
 			},
 		);
 
@@ -3806,23 +3727,14 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		] as const)(
 			"holds $command as unconfirmed over its repository, with no toast, when its connection ended",
 			async ({ diffKind, action, command, write }) => {
-				const { showToast } = await import("../lib/toast.svelte.js");
-				vi.mocked(showToast).mockClear();
 				const onDelta = "tailnet://delta/home/me/atlas";
 				const connections = new MachineConnections(
 					new FakeScheduler(),
 					() => new Promise(() => {}),
 				);
-				mockedBackend(safeInvoke).mockImplementation((sent) =>
-					sent === command
-						? Promise.reject({
-								code: "connection_ended",
-								message: "The connection to delta ended before it answered.",
-							})
-						: backendReply(sent),
-				);
-				onTestFinished(() => {
-					mockedBackend(safeInvoke).mockImplementation(backendReply);
+				host.refuses(command, {
+					code: "connection_ended",
+					message: "The connection to delta ended before it answered.",
 				});
 				render(DiffPanel, {
 					props: {
@@ -3845,30 +3757,20 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 				await waitFor(() =>
 					expect(connections.unconfirmedWrite(onDelta)).toBe(write),
 				);
-				expect(showToast).not.toHaveBeenCalled();
+				expect(toastsShown()).toEqual([]);
 			},
 		);
 
 		it("holds a discarded hunk as unconfirmed under its own name when its connection ended", async () => {
-			const { showToast } = await import("../lib/toast.svelte.js");
-			const { ask } = await import("@tauri-apps/plugin-dialog");
-			vi.mocked(showToast).mockClear();
-			vi.mocked(ask).mockResolvedValueOnce(true);
+			host.dialog.confirms();
 			const onDelta = "tailnet://delta/home/me/atlas";
 			const connections = new MachineConnections(
 				new FakeScheduler(),
 				() => new Promise(() => {}),
 			);
-			mockedBackend(safeInvoke).mockImplementation((sent) =>
-				sent === "discard_hunk"
-					? Promise.reject({
-							code: "connection_ended",
-							message: "The connection to delta ended before it answered.",
-						})
-					: backendReply(sent),
-			);
-			onTestFinished(() => {
-				mockedBackend(safeInvoke).mockImplementation(backendReply);
+			host.refuses("discard_hunk", {
+				code: "connection_ended",
+				message: "The connection to delta ended before it answered.",
 			});
 			render(DiffPanel, {
 				props: {
@@ -3890,7 +3792,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 			await waitFor(() =>
 				expect(connections.unconfirmedWrite(onDelta)).toBe(DISCARD),
 			);
-			expect(showToast).not.toHaveBeenCalled();
+			expect(toastsShown()).toEqual([]);
 		});
 
 		it("draws no line number control on a context line where neither comments nor history are taken", async () => {
@@ -3903,13 +3805,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 	});
 
 	it("does not paint after a release that arrived while the discard prompt was open", async () => {
-		const { ask } = await import("@tauri-apps/plugin-dialog");
-		const askMock = vi.mocked(ask);
-		askMock.mockClear();
-		let answer: (discard: boolean) => void = () => {};
-		askMock.mockImplementation(
-			() => new Promise<boolean>((resolve) => (answer = resolve)),
-		);
+		host.dialog.confirms();
 		render(DiffPanel, {
 			props: {
 				...commentingDiff,
@@ -3930,10 +3826,8 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 			target: { value: "unsaved note" },
 		});
 
+		host.dialog.whileAsking(() => void fireEvent.mouseUp(window));
 		await fireEvent.mouseDown(gutterOf("const x = 2;"));
-		await waitFor(() => expect(askMock).toHaveBeenCalledTimes(1));
-		await fireEvent.mouseUp(window);
-		answer(true);
 		await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
 		await fireEvent.mouseOver(screen.getByText("const y = 3;"), { buttons: 1 });
 		await tick();
@@ -3943,18 +3837,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 			.getAttribute("aria-label")
 			?.match(/\((\d+)\)/)?.[1];
 		expect(count).toBe("2");
-		askMock.mockResolvedValue(false);
 	});
-
-	// Opening the composer establishes NOTHING. The draft row has no review
-	// foreign key, so autosave always has a home, and the review is created at
-	// SUBMIT — which is what makes a cancelled composer strand nothing.
-	function mockStoreCommands() {
-		mockedBackend(safeInvoke).mockClear();
-		mockedBackend(safeInvoke).mockImplementation(() =>
-			Promise.resolve(undefined),
-		);
-	}
 
 	async function openComposerOnAddLine() {
 		await fireEvent.mouseDown(gutterOf("const x = 2;"));
@@ -3965,17 +3848,12 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		await tick();
 	}
 
-	// Submit the open composer and settle the async resolve -> snapshot -> add_thread chain.
 	async function submitComposer(note: string) {
 		const textarea = screen.getByRole("textbox") as HTMLTextAreaElement;
 		await fireEvent.input(textarea, { target: { value: note } });
 		await tick();
 		await fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
 		await flushPrefs();
-	}
-
-	function calledCommands(): string[] {
-		return mockedBackend(safeInvoke).mock.calls.map((c) => c[0] as string);
 	}
 
 	function renderPanel(
@@ -3994,15 +3872,14 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		});
 	}
 
-	it("opening the composer invokes no review-creating command", async () => {
-		mockStoreCommands();
+	it("creates no review when the composer opens", async () => {
 		renderPanel();
 		await flushPrefs();
 
 		await openComposerOnAddLine();
 
 		expect(screen.getByRole("textbox")).toBeTruthy();
-		expect(calledCommands()).toEqual(
+		expect(host.commands).toEqual(
 			expect.not.arrayContaining([
 				"create_review",
 				"add_thread",
@@ -4011,26 +3888,24 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		);
 	});
 
-	it("submitting reaches add_thread, which is what creates the review", async () => {
-		mockStoreCommands();
+	it("creates the review by submitting the comment", async () => {
 		renderPanel();
 		await flushPrefs();
 		await openComposerOnAddLine();
 
 		await submitComposer("first note");
 
-		expect(calledCommands()).toContain("add_thread");
+		expect(host.commands).toContain("add_thread");
 	});
 
 	it("submits a comment while review threads are hidden", async () => {
-		mockStoreCommands();
 		renderPanel({ reviewFilter: "none" });
 		await flushPrefs();
 		await openComposerOnAddLine();
 
 		await submitComposer("note while hidden");
 
-		expect(calledCommands()).toContain("add_thread");
+		expect(host.commands).toContain("add_thread");
 	});
 });
 
@@ -4328,7 +4203,7 @@ describe("DiffPanel line history of selected lines", () => {
 
 	describe("in the split layout", () => {
 		beforeEach(() => {
-			preferences.saved.set("diff_layout_mode", "split");
+			host.preferences.set("diff_layout_mode", "split");
 		});
 
 		it("presses the lines removed on the old side as the parent holds them", async () => {
@@ -4454,17 +4329,15 @@ describe("DiffPanel source menu of a rendered block", () => {
 
 	afterEach(() => {
 		window.getSelection()?.removeAllRanges();
-		mockedBackend(safeInvoke).mockReset();
-		mockedBackend(safeInvoke).mockImplementation(backendReply);
 	});
 
 	/** Answers the rendered read of the document with `rows`. */
 	function renderedRows(...rows: MarkdownRow[]) {
-		mockedBackend(safeInvoke).mockImplementation((command) =>
-			command === "render_markdown_diff"
-				? Promise.resolve({ rows, whitespaceOnly: false, changedLines: [] })
-				: backendReply(command),
-		);
+		host.seedResponse("render_markdown_diff", {
+			rows,
+			whitespaceOnly: false,
+			changedLines: [],
+		});
 	}
 
 	async function renderDocument(overrides: Record<string, unknown> = {}) {
@@ -4495,17 +4368,17 @@ describe("DiffPanel source menu of a rendered block", () => {
 	}
 
 	async function openMenuOn(text: string) {
-		nativeMenus.reset();
+		host.contextMenu.dismiss();
 		await fireEvent.contextMenu(await screen.findByText(text));
 	}
 
 	async function menuShown() {
-		await waitFor(() => expect(nativeMenus.openedCount).toBe(1));
+		await waitFor(() => expect(host.contextMenu.items()).not.toEqual([]));
 	}
 
 	async function choose(text: string) {
 		await menuShown();
-		nativeMenus.press(text);
+		host.contextMenu.choose(text);
 		await tick();
 	}
 
@@ -4533,7 +4406,7 @@ describe("DiffPanel source menu of a rendered block", () => {
 		await openMenuOn("new prose");
 
 		await menuShown();
-		expect(nativeMenus.groups()).toEqual([["Show in source"]]);
+		expect(host.contextMenu.groups()).toEqual([["Show in source"]]);
 		await choose("Show in source");
 
 		expect(await screen.findByText("const y = 3;")).toBeInTheDocument();
@@ -4549,7 +4422,7 @@ describe("DiffPanel source menu of a rendered block", () => {
 		await openMenuOn("new prose");
 
 		await menuShown();
-		expect(nativeMenus.groups()).toEqual([["Copy"], ["Show in source"]]);
+		expect(host.contextMenu.groups()).toEqual([["Copy"], ["Show in source"]]);
 	});
 
 	it("offers no Copy where the reader selected no text", async () => {
@@ -4560,17 +4433,12 @@ describe("DiffPanel source menu of a rendered block", () => {
 		await openMenuOn("new prose");
 
 		await menuShown();
-		expect(nativeMenus.labels()).not.toContain("Copy");
+		expect(host.contextMenu.groups()).toEqual([["Show in source"]]);
 	});
 });
 
 describe("Discard File button", () => {
-	// Without this reset, a discard flow that outlives its test steals the next
-	// test's safeInvoke override and flakes it under load.
-	afterEach(() => {
-		mockedBackend(safeInvoke).mockReset();
-		mockedBackend(safeInvoke).mockImplementation(backendReply);
-	});
+	beforeEach(() => host.accepts("discard_file"));
 
 	it("shows the Discard File button for unstaged diffs", async () => {
 		render(DiffPanel, {
@@ -4626,9 +4494,7 @@ describe("Discard File button", () => {
 	});
 
 	it("discards the file after the user confirms", async () => {
-		const { ask } = await import("@tauri-apps/plugin-dialog");
-		vi.mocked(ask).mockResolvedValueOnce(true);
-		mockedBackend(safeInvoke).mockClear();
+		host.dialog.confirms();
 		const completed = vi.fn(async () => {});
 
 		render(DiffPanel, {
@@ -4646,25 +4512,16 @@ describe("Discard File button", () => {
 		await flushPrefs();
 
 		await fireEvent.click(screen.getByRole("button", { name: "Discard File" }));
-		await waitFor(() =>
-			expect(mockedBackend(safeInvoke)).toHaveBeenCalledWith("discard_file", {
-				path: "/test/repo",
-				filePath: "src/main.ts",
-			}),
-		);
 
-		expect(mockedBackend(safeInvoke)).toHaveBeenCalledWith("discard_file", {
-			path: "/test/repo",
-			filePath: "src/main.ts",
-		});
+		await waitFor(() =>
+			expect(host.sent("discard_file")).toEqual([
+				{ path: "/test/repo", filePath: "src/main.ts" },
+			]),
+		);
 		expect(completed).toHaveBeenCalledWith("discard");
 	});
 
 	it("keeps the file when the user cancels the confirmation", async () => {
-		const { ask } = await import("@tauri-apps/plugin-dialog");
-		vi.mocked(ask).mockClear();
-		vi.mocked(ask).mockResolvedValueOnce(false);
-		mockedBackend(safeInvoke).mockClear();
 		const completed = vi.fn(async () => {});
 
 		render(DiffPanel, {
@@ -4682,12 +4539,9 @@ describe("Discard File button", () => {
 		await flushPrefs();
 
 		await fireEvent.click(screen.getByRole("button", { name: "Discard File" }));
-		await waitFor(() => expect(vi.mocked(ask)).toHaveBeenCalledTimes(1));
+		await waitFor(() => expect(host.dialog.questions).toHaveLength(1));
 
-		expect(mockedBackend(safeInvoke)).not.toHaveBeenCalledWith(
-			"discard_file",
-			expect.anything(),
-		);
+		expect(host.sent("discard_file")).toEqual([]);
 		expect(completed).not.toHaveBeenCalled();
 	});
 
@@ -4714,9 +4568,6 @@ describe("Discard File button", () => {
 	});
 
 	it("warns the file will be permanently removed when it is untracked", async () => {
-		const { ask } = await import("@tauri-apps/plugin-dialog");
-		vi.mocked(ask).mockClear();
-
 		render(DiffPanel, {
 			props: {
 				...commentingDiff,
@@ -4731,23 +4582,16 @@ describe("Discard File button", () => {
 		await flushPrefs();
 
 		await fireEvent.click(screen.getByRole("button", { name: "Discard File" }));
+
 		await waitFor(() =>
-			expect(vi.mocked(ask)).toHaveBeenCalledWith(
+			expect(host.dialog.questions).toEqual([
 				expect.stringContaining("untracked and will be permanently removed"),
-				{
-					title: "Delete File",
-					kind: "warning",
-					okLabel: "Delete",
-					cancelLabel: "Cancel",
-				},
-			),
+			]),
 		);
+		expect(host.dialog.confirmButtons).toEqual(["Delete"]);
 	});
 
 	it("warns changes will be discarded when the file is tracked", async () => {
-		const { ask } = await import("@tauri-apps/plugin-dialog");
-		vi.mocked(ask).mockClear();
-
 		render(DiffPanel, {
 			props: {
 				...commentingDiff,
@@ -4762,30 +4606,21 @@ describe("Discard File button", () => {
 		await flushPrefs();
 
 		await fireEvent.click(screen.getByRole("button", { name: "Discard File" }));
+
 		await waitFor(() =>
-			expect(vi.mocked(ask)).toHaveBeenCalledWith(
+			expect(host.dialog.questions).toEqual([
 				expect.stringContaining("Discard changes to src/main.ts"),
-				{
-					title: "Discard Changes",
-					kind: "warning",
-					okLabel: "Discard",
-					cancelLabel: "Cancel",
-				},
-			),
+			]),
 		);
+		expect(host.dialog.confirmButtons).toEqual(["Discard"]);
 	});
 
 	it("reports an error and keeps the file when the discard fails", async () => {
-		const { ask } = await import("@tauri-apps/plugin-dialog");
-		const { showToast } = await import("../lib/toast.svelte.js");
-		vi.mocked(ask).mockResolvedValueOnce(true);
-		vi.mocked(showToast).mockClear();
-		// Command-scoped, not mockImplementationOnce: a leaked flow must not consume it.
-		mockedBackend(safeInvoke).mockImplementation((cmd) =>
-			cmd === "discard_file"
-				? Promise.reject({ code: "git_error", message: "discard exploded" })
-				: Promise.resolve(undefined),
-		);
+		host.dialog.confirms();
+		host.refuses("discard_file", {
+			code: "git_error",
+			message: "discard exploded",
+		});
 		const completed = vi.fn(async () => {});
 
 		render(DiffPanel, {
@@ -4803,16 +4638,11 @@ describe("Discard File button", () => {
 		await flushPrefs();
 
 		await fireEvent.click(screen.getByRole("button", { name: "Discard File" }));
-		await waitFor(() =>
-			expect(vi.mocked(showToast)).toHaveBeenCalledWith(
-				"discard exploded",
-				"error",
-			),
-		);
 
-		expect(vi.mocked(showToast)).toHaveBeenCalledWith(
-			"discard exploded",
-			"error",
+		await waitFor(() =>
+			expect(toastsShown()).toEqual([
+				{ message: "discard exploded", kind: "error" },
+			]),
 		);
 		expect(completed).not.toHaveBeenCalled();
 	});
@@ -4872,9 +4702,7 @@ describe("Discard File button", () => {
 		};
 
 		function stageHunkCalls() {
-			return mockedBackend(safeInvoke).mock.calls.filter(
-				([cmd]) => cmd === "stage_hunk",
-			).length;
+			return host.sent("stage_hunk").length;
 		}
 
 		it("stays closed until the refetch completes", async () => {
@@ -4930,10 +4758,9 @@ describe("Discard File button", () => {
 		] as const)(
 			"$label sends its own hunk and stays closed until the refetch completes",
 			async ({ diffKind, label, cmd }) => {
-				const { ask } = await import("@tauri-apps/plugin-dialog");
-				vi.mocked(ask).mockResolvedValue(true);
+				host.dialog.confirms();
 				onTestFinished(() => {
-					vi.mocked(ask).mockResolvedValue(false);
+					host.dialog.dismisses();
 				});
 				let releaseRefetch: () => void = () => {};
 				const reload = vi.fn(
@@ -4955,25 +4782,21 @@ describe("Discard File button", () => {
 					},
 				});
 				await flushPrefs();
-				const calls = () =>
-					mockedBackend(safeInvoke).mock.calls.filter(([c]) => c === cmd);
+				const calls = () => host.sent(cmd);
 
 				await fireEvent.click(
 					screen.getAllByRole("button", { name: label })[1],
 				);
 				await waitFor(() => expect(calls()).toHaveLength(1));
 				expect(calls()).toEqual([
-					[
-						cmd,
-						expect.objectContaining({
-							path: "/test/repo",
-							filePath: "src/main.ts",
-							hunk: {
-								old_start: 20,
-								fingerprint: "second",
-							},
-						}),
-					],
+					expect.objectContaining({
+						path: "/test/repo",
+						filePath: "src/main.ts",
+						hunk: {
+							old_start: 20,
+							fingerprint: "second",
+						},
+					}),
 				]);
 
 				await fireEvent.click(
@@ -4993,10 +4816,7 @@ describe("Discard File button", () => {
 // ---- Hunk actions on a file that changed after its diff was shown ----
 
 describe("DiffPanel hunk actions on a changed file", () => {
-	afterEach(() => {
-		mockedBackend(safeInvoke).mockReset();
-		mockedBackend(safeInvoke).mockImplementation(backendReply);
-	});
+	afterEach(() => {});
 
 	const rewrite = {
 		header: "@@ -20,1 +20,1 @@",
@@ -5071,9 +4891,7 @@ describe("DiffPanel hunk actions on a changed file", () => {
 	};
 
 	function sent(command: CommandName) {
-		return mockedBackend(safeInvoke).mock.calls.find(
-			([cmd]) => cmd === command,
-		)?.[1];
+		return host.sent(command)[0];
 	}
 
 	async function renderShown({
@@ -5098,30 +4916,15 @@ describe("DiffPanel hunk actions on a changed file", () => {
 		return { view, props };
 	}
 
-	async function pendingConfirmation() {
-		const { ask } = await import("@tauri-apps/plugin-dialog");
-		let opened: () => void = () => {};
-		const entered = new Promise<void>((resolve) => {
-			opened = resolve;
-		});
-		let confirm: (yes: boolean) => void = () => {};
-		vi.mocked(ask).mockImplementationOnce(() => {
-			opened();
-			return new Promise<boolean>((resolve) => {
-				confirm = resolve;
-			});
-		});
-		return { entered, confirm: (yes: boolean) => confirm(yes) };
-	}
-
 	it("discards the hunk it showed when the diff reloads during the confirmation", async () => {
-		const pending = await pendingConfirmation();
+		host.dialog.confirms();
 		const { view, props } = await renderShown();
+		host.dialog.whileAsking(() => {
+			void view.rerender({ ...props, fileDiffs: [reloadedDiff] });
+			flushSync();
+		});
 
 		await fireEvent.click(screen.getByRole("button", { name: "Discard Hunk" }));
-		await pending.entered;
-		await view.rerender({ ...props, fileDiffs: [reloadedDiff] });
-		pending.confirm(true);
 
 		await waitFor(() =>
 			expect(sent("discard_hunk")).toMatchObject({ hunk: shownHunk }),
@@ -5129,26 +4932,25 @@ describe("DiffPanel hunk actions on a changed file", () => {
 	});
 
 	it("discards the lines it counted when the diff reloads during the confirmation", async () => {
-		const pending = await pendingConfirmation();
+		host.dialog.confirms();
+		host.seedResponse("discard_lines", { file_still_changed: false });
 		const discarded = vi.fn(async () => {});
 		const onstagingaction = vi.fn(() => stagingCompletion(discarded));
 		const { view, props } = await renderShown({ onstagingaction });
 		await fireEvent.mouseDown(gutterOf("new twenty"));
 		await fireEvent.mouseUp(window);
+		host.dialog.whileAsking(() => {
+			void view.rerender({
+				...props,
+				diffKind: "staged",
+				fileDiffs: [reloadedDiff],
+			});
+			flushSync();
+		});
 
 		await fireEvent.click(
 			screen.getByRole("button", { name: "Discard Lines (1)" }),
 		);
-		await pending.entered;
-		await view.rerender({
-			...props,
-			diffKind: "staged",
-			fileDiffs: [reloadedDiff],
-		});
-		mockedBackend(safeInvoke).mockResolvedValueOnce({
-			file_still_changed: false,
-		});
-		pending.confirm(true);
 
 		await waitFor(() => expect(discarded).toHaveBeenCalledWith("discard"));
 		expect(onstagingaction).toHaveBeenCalledExactlyOnceWith(
@@ -5162,22 +4964,10 @@ describe("DiffPanel hunk actions on a changed file", () => {
 	});
 
 	describe("after an action on the only hunk shown", () => {
-		beforeEach(async () => {
-			const { ask } = await import("@tauri-apps/plugin-dialog");
-			vi.mocked(ask).mockResolvedValue(true);
-		});
-
-		afterEach(async () => {
-			const { ask } = await import("@tauri-apps/plugin-dialog");
-			vi.mocked(ask).mockResolvedValue(false);
-		});
+		beforeEach(() => host.dialog.confirms());
 
 		function reply(command: CommandName, fileStillChanged: boolean) {
-			mockedBackend(safeInvoke).mockImplementation((cmd) =>
-				cmd === command
-					? Promise.resolve({ file_still_changed: fileStillChanged })
-					: Promise.resolve(undefined),
-			);
+			host.seedResponse(command, { file_still_changed: fileStillChanged });
 		}
 
 		async function pressHunkAction(name: string) {
@@ -5270,24 +5060,10 @@ describe("DiffPanel hunk actions on a changed file", () => {
 		const staleToast =
 			"src/main.ts changed since its diff was shown, so nothing was done. The diff now shows the file as it is.";
 
-		beforeEach(async () => {
-			const { ask } = await import("@tauri-apps/plugin-dialog");
-			vi.mocked(ask).mockResolvedValue(true);
-			const { showToast } = await import("../lib/toast.svelte.js");
-			vi.mocked(showToast).mockClear();
-		});
-
-		afterEach(async () => {
-			const { ask } = await import("@tauri-apps/plugin-dialog");
-			vi.mocked(ask).mockResolvedValue(false);
-		});
+		beforeEach(() => host.dialog.confirms());
 
 		function refuseAsStale(command: CommandName) {
-			mockedBackend(safeInvoke).mockImplementation((cmd) =>
-				cmd === command
-					? Promise.reject({ code: "stale_hunk", message: "stale" })
-					: Promise.resolve(undefined),
-			);
+			host.refuses(command, { code: "stale_hunk", message: "stale" });
 		}
 
 		function awaitReload() {
@@ -5309,7 +5085,6 @@ describe("DiffPanel hunk actions on a changed file", () => {
 		] as const)(
 			"reloads the diff and says nothing was done after $action",
 			async ({ action, command, diffKind }) => {
-				const { showToast } = await import("../lib/toast.svelte.js");
 				refuseAsStale(command);
 				const reloads = awaitReload();
 				await renderShown({
@@ -5320,7 +5095,7 @@ describe("DiffPanel hunk actions on a changed file", () => {
 				await fireEvent.click(screen.getByRole("button", { name: action }));
 
 				expect(await reloads.reload).toBe("src/main.ts");
-				expect(vi.mocked(showToast)).toHaveBeenCalledWith(staleToast, "error");
+				expect(toastsShown()).toEqual([{ message: staleToast, kind: "error" }]);
 			},
 		);
 
@@ -5343,7 +5118,6 @@ describe("DiffPanel hunk actions on a changed file", () => {
 		] as const)(
 			"reloads the diff and says nothing was done after $action",
 			async ({ action, command, diffKind }) => {
-				const { showToast } = await import("../lib/toast.svelte.js");
 				refuseAsStale(command);
 				const reloads = awaitReload();
 				await renderShown({
@@ -5356,22 +5130,14 @@ describe("DiffPanel hunk actions on a changed file", () => {
 				await fireEvent.click(screen.getByRole("button", { name: action }));
 
 				expect(await reloads.reload).toBe("src/main.ts");
-				expect(vi.mocked(showToast)).toHaveBeenCalledWith(staleToast, "error");
+				expect(toastsShown()).toEqual([{ message: staleToast, kind: "error" }]);
 				expect(screen.queryByRole("button", { name: action })).toBeNull();
 			},
 		);
 	});
 
 	describe("when a line action lands", () => {
-		beforeEach(async () => {
-			const { ask } = await import("@tauri-apps/plugin-dialog");
-			vi.mocked(ask).mockResolvedValue(true);
-		});
-
-		afterEach(async () => {
-			const { ask } = await import("@tauri-apps/plugin-dialog");
-			vi.mocked(ask).mockResolvedValue(false);
-		});
+		beforeEach(() => host.dialog.confirms());
 
 		it.each([
 			{ action: "Stage Lines (1)", diffKind: "unstaged" },
@@ -5399,17 +5165,7 @@ describe("DiffPanel hunk actions on a changed file", () => {
 	});
 
 	describe("when a line action fails", () => {
-		beforeEach(async () => {
-			const { ask } = await import("@tauri-apps/plugin-dialog");
-			vi.mocked(ask).mockResolvedValue(true);
-			const { showToast } = await import("../lib/toast.svelte.js");
-			vi.mocked(showToast).mockClear();
-		});
-
-		afterEach(async () => {
-			const { ask } = await import("@tauri-apps/plugin-dialog");
-			vi.mocked(ask).mockResolvedValue(false);
-		});
+		beforeEach(() => host.dialog.confirms());
 
 		it.each([
 			{
@@ -5430,12 +5186,10 @@ describe("DiffPanel hunk actions on a changed file", () => {
 		] as const)(
 			"keeps the lines selected for another try after $action",
 			async ({ action, command, diffKind }) => {
-				const { showToast } = await import("../lib/toast.svelte.js");
-				mockedBackend(safeInvoke).mockImplementation((cmd) =>
-					cmd === command
-						? Promise.reject(new Error("index.lock exists"))
-						: Promise.resolve(undefined),
-				);
+				host.refuses(command, {
+					code: "git_error",
+					message: "index.lock exists",
+				});
 				await renderShown({ diffKind });
 				await fireEvent.mouseDown(gutterOf("new twenty"));
 				await fireEvent.mouseUp(window);
@@ -5443,10 +5197,9 @@ describe("DiffPanel hunk actions on a changed file", () => {
 				await fireEvent.click(screen.getByRole("button", { name: action }));
 
 				await waitFor(() =>
-					expect(vi.mocked(showToast)).toHaveBeenCalledWith(
-						"index.lock exists",
-						"error",
-					),
+					expect(toastsShown()).toEqual([
+						{ message: "index.lock exists", kind: "error" },
+					]),
 				);
 				expect(screen.getByRole("button", { name: action })).toBeTruthy();
 			},
@@ -5686,7 +5439,7 @@ describe("DiffPanel hunk navigation", () => {
 	// 0's lines are Context, so they pair one-to-one and the second hunk's header
 	// lands at the same offset as in the inline view.
 	it("scrolls the split list to the next hunk's row on ]", async () => {
-		preferences.saved.set("diff_layout_mode", "split");
+		host.preferences.set("diff_layout_mode", "split");
 		const { container, ready } = renderNav();
 		await ready;
 
@@ -5861,7 +5614,7 @@ describe("DiffPanel hunk navigation", () => {
 	// changed lines: here delta and epsilon, the fourth and fifth rows.
 	describe("with the whole file shown", () => {
 		async function renderWhole(layout: "inline" | "split") {
-			preferences.saved.set("diff_layout_mode", layout);
+			host.preferences.set("diff_layout_mode", layout);
 			const result = render(DiffPanel, {
 				props: {
 					...commentingDiff,
@@ -5999,7 +5752,7 @@ describe("DiffPanel hunk navigation", () => {
 	});
 
 	it("scrolls the split list to a thread drawn between the hunks", async () => {
-		preferences.saved.set("diff_layout_mode", "split");
+		host.preferences.set("diff_layout_mode", "split");
 		const between = aThread({
 			id: "t-between",
 			anchor: {
@@ -6095,7 +5848,7 @@ describe("DiffPanel hunk navigation", () => {
 		block: string,
 		geometry = { contentHeight: renderedContentHeight, viewportHeight: 100 },
 	) {
-		mockedBackend(safeInvoke).mockResolvedValue({
+		host.seedResponse("render_markdown_diff", {
 			rows,
 			whitespaceOnly: false,
 			changedLines: changeLines,
@@ -6252,7 +6005,7 @@ describe("DiffPanel hunk navigation", () => {
 	);
 
 	it("scrolls to a later review anchor when rendered markdown was open", async () => {
-		mockedBackend(safeInvoke).mockResolvedValue({
+		host.seedResponse("render_markdown_diff", {
 			rows: inlineChanges,
 			whitespaceOnly: false,
 			changedLines: changeLines,
@@ -6310,23 +6063,19 @@ describe("DiffPanel hunk navigation", () => {
 	});
 
 	it("shows a rendered block in the source at the first of its lines the hunks show", async () => {
-		mockedBackend(safeInvoke).mockImplementation((command) =>
-			command === "render_markdown_diff"
-				? Promise.resolve({
-						rows: [
-							{
-								kind: "unchanged",
-								blockKind: "paragraph",
-								html: aMarkup("<p>long paragraph</p>"),
-								afterStart: 6,
-								afterEnd: 10,
-							},
-						],
-						whitespaceOnly: false,
-						changedLines: [],
-					})
-				: Promise.resolve(undefined),
-		);
+		host.seedResponse("render_markdown_diff", {
+			rows: [
+				{
+					kind: "unchanged",
+					blockKind: "paragraph",
+					html: aMarkup("<p>long paragraph</p>"),
+					afterStart: 6,
+					afterEnd: 10,
+				},
+			],
+			whitespaceOnly: false,
+			changedLines: [],
+		});
 		const { container } = render(DiffPanel, {
 			props: {
 				...commentingDiff,
@@ -6350,8 +6099,8 @@ describe("DiffPanel hunk navigation", () => {
 			},
 		});
 		await fireEvent.contextMenu(await screen.findByText("long paragraph"));
-		await waitFor(() => expect(nativeMenus.openedCount).toBe(1));
-		nativeMenus.press("Show in source");
+		await menuOffers("Show in source");
+		host.contextMenu.choose("Show in source");
 		await tick();
 
 		expect(viewportOf(container).scrollTop).toBe(
@@ -6360,23 +6109,19 @@ describe("DiffPanel hunk navigation", () => {
 	});
 
 	it("shows a removed block in the source on the side before the change", async () => {
-		mockedBackend(safeInvoke).mockImplementation((command) =>
-			command === "render_markdown_diff"
-				? Promise.resolve({
-						rows: [
-							{
-								kind: "removed",
-								html: aMarkup("<p>gone paragraph</p>"),
-								beforeStart: 11,
-								beforeEnd: 11,
-								afterAnchor: 11,
-							},
-						],
-						whitespaceOnly: false,
-						changedLines: [],
-					})
-				: Promise.resolve(undefined),
-		);
+		host.seedResponse("render_markdown_diff", {
+			rows: [
+				{
+					kind: "removed",
+					html: aMarkup("<p>gone paragraph</p>"),
+					beforeStart: 11,
+					beforeEnd: 11,
+					afterAnchor: 11,
+				},
+			],
+			whitespaceOnly: false,
+			changedLines: [],
+		});
 		const { container } = render(DiffPanel, {
 			props: {
 				...commentingDiff,
@@ -6400,8 +6145,8 @@ describe("DiffPanel hunk navigation", () => {
 			},
 		});
 		await fireEvent.contextMenu(await screen.findByText("gone paragraph"));
-		await waitFor(() => expect(nativeMenus.openedCount).toBe(1));
-		nativeMenus.press("Show in source");
+		await menuOffers("Show in source");
+		host.contextMenu.choose("Show in source");
 		await tick();
 
 		expect(viewportOf(container).scrollTop).toBe(
@@ -6410,27 +6155,23 @@ describe("DiffPanel hunk navigation", () => {
 	});
 
 	it("reprojects rendered markdown immediately while Source is loading", async () => {
-		preferences.saved.set("render_mode", "rendered");
-		mockedBackend(safeInvoke).mockImplementation((cmd, args) =>
-			cmd === "render_markdown_diff"
-				? Promise.resolve({
-						rows: [
-							{
-								kind: "changed",
-								beforeHtml: aMarkup("<p>before</p>"),
-								afterHtml: aMarkup("<p>after</p>"),
-								mergedHtml: aMarkup("<p>full projection</p>"),
-								hunkMergedHtml: aMarkup("<p>prior hunk projection</p>"),
-								beforeSpan: [1, 1],
-								afterStart: 1,
-								afterEnd: 1,
-							},
-						],
-						whitespaceOnly: false,
-						changedLines: [1],
-					})
-				: backendReply(cmd, args),
-		);
+		host.preferences.set("render_mode", "rendered");
+		host.seedResponse("render_markdown_diff", {
+			rows: [
+				{
+					kind: "changed",
+					beforeHtml: aMarkup("<p>before</p>"),
+					afterHtml: aMarkup("<p>after</p>"),
+					mergedHtml: aMarkup("<p>full projection</p>"),
+					hunkMergedHtml: aMarkup("<p>prior hunk projection</p>"),
+					beforeSpan: [1, 1],
+					afterStart: 1,
+					afterEnd: 1,
+				},
+			],
+			whitespaceOnly: false,
+			changedLines: [1],
+		});
 		const props = {
 			...commentingDiff,
 			fileDiffs: [{ ...navDiff, path: "README.md" }],
@@ -6457,27 +6198,23 @@ describe("DiffPanel hunk navigation", () => {
 	});
 
 	it("keeps rendered markdown visible while the source reload has failed", async () => {
-		preferences.saved.set("render_mode", "rendered");
-		mockedBackend(safeInvoke).mockImplementation((cmd, args) =>
-			cmd === "render_markdown_diff"
-				? Promise.resolve({
-						rows: [
-							{
-								kind: "changed",
-								beforeHtml: aMarkup("<p>before</p>"),
-								afterHtml: aMarkup("<p>rendered full stays</p>"),
-								mergedHtml: aMarkup("<p>rendered full stays</p>"),
-								hunkMergedHtml: aMarkup("<p>stale hunk projection</p>"),
-								beforeSpan: [1, 1],
-								afterStart: 1,
-								afterEnd: 1,
-							},
-						],
-						whitespaceOnly: false,
-						changedLines: [1],
-					})
-				: backendReply(cmd, args),
-		);
+		host.preferences.set("render_mode", "rendered");
+		host.seedResponse("render_markdown_diff", {
+			rows: [
+				{
+					kind: "changed",
+					beforeHtml: aMarkup("<p>before</p>"),
+					afterHtml: aMarkup("<p>rendered full stays</p>"),
+					mergedHtml: aMarkup("<p>rendered full stays</p>"),
+					hunkMergedHtml: aMarkup("<p>stale hunk projection</p>"),
+					beforeSpan: [1, 1],
+					afterStart: 1,
+					afterEnd: 1,
+				},
+			],
+			whitespaceOnly: false,
+			changedLines: [1],
+		});
 		render(DiffPanel, {
 			props: {
 				...commentingDiff,
@@ -6506,24 +6243,20 @@ describe("DiffPanel hunk navigation", () => {
 	// target's first parent — otherwise a rename earlier in the range reads a
 	// path that's already gone there (TRUNK-163).
 	it("reads the rendered before side at the compare base oid, not the commit's parent", async () => {
-		preferences.saved.set("render_mode", "rendered");
-		mockedBackend(safeInvoke).mockImplementation((cmd, args) =>
-			cmd === "render_markdown_diff"
-				? Promise.resolve({
-						rows: [
-							{
-								kind: "unchanged",
-								blockKind: "paragraph",
-								html: aMarkup("<p>alpha</p>"),
-								afterStart: 1,
-								afterEnd: 1,
-							},
-						],
-						whitespaceOnly: false,
-						changedLines: [],
-					})
-				: backendReply(cmd, args),
-		);
+		host.preferences.set("render_mode", "rendered");
+		host.seedResponse("render_markdown_diff", {
+			rows: [
+				{
+					kind: "unchanged",
+					blockKind: "paragraph",
+					html: aMarkup("<p>alpha</p>"),
+					afterStart: 1,
+					afterEnd: 1,
+				},
+			],
+			whitespaceOnly: false,
+			changedLines: [],
+		});
 
 		render(DiffPanel, {
 			props: {
@@ -6543,8 +6276,7 @@ describe("DiffPanel hunk navigation", () => {
 		await flushPrefs();
 		await screen.findByText("alpha");
 
-		expect(safeInvoke).toHaveBeenCalledWith(
-			"render_markdown_diff",
+		expect(host.sent("render_markdown_diff")).toContainEqual(
 			expect.objectContaining({
 				beforeRev: { type: "commit", oid: "compareBase" },
 			}),
@@ -6596,7 +6328,7 @@ describe("DiffPanel hunk navigation", () => {
 			contentMode: "hunk" | "full";
 			fileDiff: FileDiff;
 		}) {
-			preferences.saved.set("diff_layout_mode", props.layout);
+			host.preferences.set("diff_layout_mode", props.layout);
 			const result = render(DiffPanel, {
 				props: {
 					...commentingDiff,
@@ -6703,7 +6435,8 @@ describe("DiffPanel diff settings", () => {
 			await chooseFromMore(toggle, changed.container);
 
 			await openMore(other.container);
-			expect((await moreItem(toggle)).checked).toBe(true);
+			await menuOffers(toggle);
+			expect(host.contextMenu.checked(toggle)).toBe(true);
 		},
 	);
 
@@ -6720,11 +6453,11 @@ describe("DiffPanel diff settings", () => {
 	});
 
 	it("shows the markdown view chosen in one open diff in every other diff open at once", async () => {
-		mockedBackend(safeInvoke).mockImplementation((cmd, args) =>
-			cmd === "render_markdown_diff"
-				? Promise.resolve({ rows: [], whitespaceOnly: false, changedLines: [] })
-				: backendReply(cmd, args),
-		);
+		host.seedResponse("render_markdown_diff", {
+			rows: [],
+			whitespaceOnly: false,
+			changedLines: [],
+		});
 		const diffPreferences = DiffPreferences.defaults();
 		const changed = renderSharing(diffPreferences, "README.md");
 		const other = renderSharing(diffPreferences, "README.md");
@@ -6750,12 +6483,7 @@ describe("line credit", () => {
 	/** Has git answer every read of lines with one run over all of them, by a
 	 *  commit `author` wrote, or by no commit where `author` is null. */
 	function answerBlame(author: string | null) {
-		mockedBackend(safeInvoke).mockImplementation(
-			(command, args?: Record<string, unknown>) =>
-				command === "line_credits"
-					? Promise.resolve(creditsReply(args, author))
-					: backendReply(command),
-		);
+		host.answers("line_credits", (args) => creditsReply(args, author));
 	}
 
 	beforeEach(() => {
@@ -6763,7 +6491,6 @@ describe("line credit", () => {
 		drawTextAt([]);
 	});
 	afterEach(() => {
-		mockedBackend(safeInvoke).mockImplementation(backendReply);
 		forgetTextBoxes();
 	});
 
@@ -6830,33 +6557,22 @@ describe("line credit", () => {
 	}
 
 	function blameReads(): number {
-		return mockedBackend(safeInvoke).mock.calls.filter(
-			([command]) => command === "line_credits",
-		).length;
+		return host.sent("line_credits").length;
 	}
 
 	function unstagedReads(): number {
-		return mockedBackend(safeInvoke).mock.calls.filter(
-			([command]) => command === "diff_unstaged",
-		).length;
+		return host.sent("diff_unstaged").length;
 	}
 
 	/** Has the backend credit every line it reads to the uncommitted
 	 *  `change`. */
 	function answerUncommitted(change: UncommittedChangeKind) {
-		mockedBackend(safeInvoke).mockImplementation(
-			(command, args?: Record<string, unknown>) =>
-				command === "line_credits"
-					? Promise.resolve(creditsReply(args, null, change))
-					: backendReply(command),
-		);
+		host.answers("line_credits", (args) => creditsReply(args, null, change));
 	}
 
 	/** The `side` of each credit read asked so far, in order. */
 	function sidesRead(): unknown[] {
-		return mockedBackend(safeInvoke)
-			.mock.calls.filter(([command]) => command === "line_credits")
-			.map(([, args]) => args?.side);
+		return host.sent("line_credits").map(({ side }) => side);
 	}
 
 	describe("of a review snapshot", () => {
@@ -6920,11 +6636,10 @@ describe("line credit", () => {
 
 	describe("where no line of the file can be credited", () => {
 		beforeEach(() => {
-			mockedBackend(safeInvoke).mockImplementation((command) =>
-				command === "line_credits"
-					? Promise.resolve({ status: "refused", reason: "filterDriver" })
-					: backendReply(command),
-			);
+			host.seedResponse("line_credits", {
+				status: "refused",
+				reason: "filterDriver",
+			});
 		});
 
 		it("says why in place of the line's credit", async () => {
@@ -6956,9 +6671,7 @@ describe("line credit", () => {
 		await screen.findByRole("button", { name: CREDIT });
 
 		expect(
-			mockedBackend(safeInvoke)
-				.mock.calls.filter(([command]) => command === "line_credits")
-				.map(([, args]) => args?.ignoreWhitespace),
+			host.sent("line_credits").map(({ ignoreWhitespace }) => ignoreWhitespace),
 		).toEqual([true, true]);
 	});
 
@@ -7078,11 +6791,10 @@ describe("line credit", () => {
 	});
 
 	it("offers to try again when it cannot read who changed the lines", async () => {
-		mockedBackend(safeInvoke).mockImplementation((command) =>
-			command === "line_credits"
-				? Promise.reject(new Error("git is missing"))
-				: backendReply(command),
-		);
+		host.refuses("line_credits", {
+			code: "git_error",
+			message: "git is missing",
+		});
 		renderCommit();
 
 		await fireEvent.click(screen.getByRole("button", { name: BLAME }));
@@ -7098,20 +6810,19 @@ describe("line credit", () => {
 		const REFUSAL = "fatal: could not open object name list: missing-revs";
 
 		beforeEach(() => {
-			mockedBackend(safeInvoke).mockImplementation(
-				(command, args?: Record<string, unknown>) =>
-					command === "line_credits"
-						? refusingAList(args)
-						: backendReply(command),
-			);
+			host.answers("line_credits", (args) => refusingAList(args));
 		});
 
 		/** Refuses a read that applies the ignore lists, and answers one that leaves
 		 *  them out. */
-		function refusingAList(args?: Record<string, unknown>) {
-			return args?.ignoreLists === "applied"
-				? Promise.reject({ code: "blame_ignore_list", message: REFUSAL })
-				: Promise.resolve(creditsReply(args, "Ana Lima"));
+		function refusingAList(args: Record<string, unknown>) {
+			if (args.ignoreLists === "applied")
+				throw {
+					code: "blame_ignore_list",
+					message: REFUSAL,
+				} satisfies TrunkError;
+
+			return creditsReply(args, "Ana Lima");
 		}
 
 		it("offers the column a blame without ignore lists", async () => {
@@ -7171,19 +6882,12 @@ describe("line credit", () => {
 
 	describe("blame options", () => {
 		beforeEach(() => {
-			mockedBackend(safeInvoke).mockImplementation(
-				(command, args?: Record<string, unknown>) =>
-					command === "line_credits"
-						? Promise.resolve(creditsReply(args, "Ana Lima"))
-						: backendReply(command),
-			);
+			host.answers("line_credits", (args) => creditsReply(args, "Ana Lima"));
 		});
 
 		/** What each blame read asked so far looks past, in order. */
 		function detectionsRead(): unknown[] {
-			return mockedBackend(safeInvoke)
-				.mock.calls.filter(([command]) => command === "line_credits")
-				.map(([, args]) => args?.detection);
+			return host.sent("line_credits").map(({ detection }) => detection);
 		}
 
 		/** Opens More with the blame column open, so a choice shows in its reads. */
@@ -7194,8 +6898,8 @@ describe("line credit", () => {
 		}
 
 		async function chooseOption(text: string) {
-			await moreItem(text);
-			nativeMenus.press(text);
+			await menuOffers(text);
+			host.contextMenu.choose(text);
 		}
 
 		it("are offered in More with the blame column closed", async () => {
@@ -7203,9 +6907,7 @@ describe("line credit", () => {
 
 			await openMore();
 
-			await waitFor(() =>
-				expect(nativeMenus.labels()).toContain("Blame options"),
-			);
+			await menuOffers("Blame options");
 			expect(screen.getByRole("button", { name: BLAME })).toHaveAttribute(
 				"aria-pressed",
 				"false",
@@ -7215,7 +6917,6 @@ describe("line credit", () => {
 		it("look past whitespace once the reader turns that on", async () => {
 			renderCommit();
 			await openOptions();
-			mockedBackend(safeInvoke).mockClear();
 
 			await chooseOption("Ignore whitespace");
 
@@ -7265,9 +6966,7 @@ describe("line credit", () => {
 		renderCommit({ diffPreferences: preferences });
 		await screen.findAllByRole("button", { name: RUN });
 
-		const reads = mockedBackend(safeInvoke)
-			.mock.calls.filter(([command]) => command === "line_credits")
-			.map(([, args]) => JSON.stringify(args));
+		const reads = host.sent("line_credits").map((args) => JSON.stringify(args));
 		expect(reads).toEqual([...new Set(reads)]);
 	});
 
@@ -7277,11 +6976,8 @@ describe("line credit", () => {
 		/** Opens the column over lines Bo Chen wrote before the change and Ana
 		 *  Lima after it. */
 		async function openBetweenHalves() {
-			mockedBackend(safeInvoke).mockImplementation(
-				(command, args?: Record<string, unknown>) =>
-					command === "line_credits"
-						? Promise.resolve(creditsReply(args, authorAt(args?.side)))
-						: backendReply(command),
+			host.answers("line_credits", (args) =>
+				creditsReply(args, authorAt(args?.side)),
 			);
 			const diffPreferences = DiffPreferences.defaults();
 			diffPreferences.changeLayoutMode("split");
@@ -7360,8 +7056,8 @@ describe("line credit", () => {
 		await fireEvent.contextMenu(
 			(await screen.findAllByRole("button", { name: RUN }))[0],
 		);
-		await waitFor(() => expect(nativeMenus.openedCount).toBe(1));
-		nativeMenus.press("Show File Before This Change");
+		await menuOffers("Show File Before This Change");
+		host.contextMenu.choose("Show File Before This Change");
 
 		expect(shown).toEqual([{ commit: "fade", path: "src/main.ts" }]);
 	});
@@ -7443,11 +7139,10 @@ describe("line credit", () => {
 	});
 
 	it("tells a screen reader when it cannot read who changed the line", async () => {
-		mockedBackend(safeInvoke).mockImplementation((command) =>
-			command === "line_credits"
-				? Promise.reject(new Error("git is missing"))
-				: backendReply(command),
-		);
+		host.refuses("line_credits", {
+			code: "git_error",
+			message: "git is missing",
+		});
 		renderCommit();
 
 		await fireEvent.click(screen.getByText("const x = 2;"));
@@ -7544,13 +7239,9 @@ describe("line credit", () => {
 		 *  tree adds it, which the unstaged change wrote. */
 		function answerWhole(unstaged: FileDiff | null) {
 			const changes = unstaged === null ? [] : [unstaged];
-			mockedBackend(safeInvoke).mockImplementation(
-				(command, args?: Record<string, unknown>) => {
-					if (command === "diff_unstaged") return Promise.resolve(changes);
-					if (command === "line_credits")
-						return Promise.resolve(wholeReply(args, unstaged !== null));
-					return backendReply(command);
-				},
+			host.seedResponse("diff_unstaged", changes);
+			host.answers("line_credits", (args) =>
+				wholeReply(args, unstaged !== null),
 			);
 		}
 
@@ -7694,22 +7385,8 @@ describe("line credit", () => {
 		});
 
 		it("keeps a newer read of the change over an older one that lands late", async () => {
-			let landOlder: (changes: FileDiff[]) => void = () => {};
-			const reads: Promise<FileDiff[]>[] = [
-				new Promise((resolve) => {
-					landOlder = resolve;
-				}),
-				Promise.resolve([]),
-			];
-			mockedBackend(safeInvoke).mockImplementation(
-				(command, args?: Record<string, unknown>) => {
-					if (command === "diff_unstaged")
-						return reads.shift() ?? Promise.resolve([]);
-					if (command === "line_credits")
-						return Promise.resolve(creditsReply(args, "Ana Lima"));
-					return backendReply(command);
-				},
-			);
+			const older = host.holdNextReply("diff_unstaged");
+			host.answers("line_credits", (args) => creditsReply(args, "Ana Lima"));
 			const props = mountWhole();
 			await flushPrefs();
 			props.refreshToken = 1;
@@ -7718,55 +7395,38 @@ describe("line credit", () => {
 			);
 			await screen.findByRole("button", { name: CREDIT });
 
-			landOlder([ADDS_TOP]);
+			older.release([ADDS_TOP]);
 			await flushPrefs();
 
 			expect(screen.getByRole("button", { name: CREDIT })).toBeInTheDocument();
 		});
 
 		it("says why when what the working tree changes cannot be read", async () => {
-			const { showToast } = await import("../lib/toast.svelte.js");
-			vi.mocked(showToast).mockClear();
-			mockedBackend(safeInvoke).mockImplementation((command) =>
-				command === "diff_unstaged"
-					? Promise.reject({ code: "git_error", message: "index locked" })
-					: backendReply(command),
-			);
+			host.refuses("diff_unstaged", {
+				code: "git_error",
+				message: "index locked",
+			});
 
 			render(DiffPanel, { props: wholeProps() });
 
 			await waitFor(() =>
-				expect(vi.mocked(showToast)).toHaveBeenCalledWith(
-					"index locked",
-					"error",
-				),
+				expect(toastsShown()).toEqual([
+					{ message: "index locked", kind: "error" },
+				]),
 			);
 		});
 
 		it("says nothing of an older read that fails after a newer one", async () => {
-			const { showToast } = await import("../lib/toast.svelte.js");
-			vi.mocked(showToast).mockClear();
-			let failOlder: (error: unknown) => void = () => {};
-			const reads: Promise<FileDiff[]>[] = [
-				new Promise((_, reject) => {
-					failOlder = reject;
-				}),
-				Promise.resolve([]),
-			];
-			mockedBackend(safeInvoke).mockImplementation((command) =>
-				command === "diff_unstaged"
-					? (reads.shift() ?? Promise.resolve([]))
-					: backendReply(command),
-			);
+			const older = host.holdNextReply("diff_unstaged");
 			const props = mountWhole();
 			await flushPrefs();
 			props.refreshToken = 1;
 			await flushPrefs();
 
-			failOlder({ code: "git_error", message: "index locked" });
+			older.reject({ code: "git_error", message: "index locked" });
 			await flushPrefs();
 
-			expect(vi.mocked(showToast)).not.toHaveBeenCalled();
+			expect(toastsShown()).toEqual([]);
 		});
 
 		it("lets the keys move the credit through its code", () => {
