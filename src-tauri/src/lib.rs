@@ -19,6 +19,7 @@ pub mod events;
 pub mod fetch_worker;
 mod file_labels;
 pub mod headless;
+pub mod history_page;
 pub mod history_press;
 mod idle;
 pub mod launch;

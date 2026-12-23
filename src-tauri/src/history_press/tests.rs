@@ -48,7 +48,7 @@ fn start(commit: Oid, path: &str, lines: Option<RangeInclusive<u32>>) -> ShownSt
 
 fn file_start(commit: Oid, path: &str) -> FileStart {
     FileStart {
-        commit: commit.to_string(),
+        commit: commit.into(),
         path: path.to_owned(),
         path_bytes: None,
         change: None,
@@ -58,7 +58,7 @@ fn file_start(commit: Oid, path: &str) -> FileStart {
 /// The start at `commit` that lists `change`, for a file a commit shows.
 fn start_listing(commit: Oid, path: &str, change: Oid) -> FileStart {
     FileStart {
-        change: Some(change.to_string()),
+        change: Some(change.into()),
         ..file_start(commit, path)
     }
 }
@@ -430,7 +430,7 @@ mod file_history_starts {
         assert_eq!(
             history_starts(dir.path(), ShownFile::Index, b"cafe.txt").await,
             [FileStart {
-                commit: commit.to_string(),
+                commit: commit.into(),
                 path: "caf\\xe9.txt".to_owned(),
                 path_bytes: Some(b"caf\xe9.txt".to_vec()),
                 change: None,

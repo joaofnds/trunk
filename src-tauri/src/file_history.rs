@@ -2,15 +2,22 @@
 //! as `git log --follow` does in their terminal
 //! (`docs/decisions/2026-12-18-blame-runs-the-git-binary.md`).
 
+mod log_records;
+
 use std::path::Path;
 use ts_rs::TS;
 
 use serde::Serialize;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::repository::display_git_path;
 
 use crate::boundary::{Boundary, ReadCommand};
+use crate::history_page::Page;
 use crate::user_git::UserGit;
+use log_records::parse_log;
+
+pub(crate) use log_records::{CommitFields, FORMAT, malformed, read_fields};
 
 /// The changes to one file from a commit back, newest first, a page at a time.
 pub struct FileHistoryQuery<'a> {
@@ -18,9 +25,7 @@ pub struct FileHistoryQuery<'a> {
     pub path: &'a [u8],
     /// The oldest commit to read back to, or none to read to the file's first.
     pub since: Option<git2::Oid>,
-    /// How many of the newest changes an earlier page already showed.
-    pub skip: u32,
-    pub limit: u32,
+    pub page: Page,
 }
 
 /// Reads the history `query` asks for in the repository at `dir` with the user's git.
@@ -53,10 +58,7 @@ pub async fn file_history(
         .arg(format!("--format={FORMAT}"))
         // `--skip` under `--follow` also counts the commits it walks and does not
         // show, so the earlier pages are read again and dropped here.
-        .arg(format!(
-            "--max-count={}",
-            u64::from(query.skip) + u64::from(query.limit) + 1
-        ))
+        .arg(format!("--max-count={}", query.page.read_to()))
         .arg(query.commit.to_string())
         .args(query.since.map(|oldest| format!("^{oldest}^@")))
         .arg("--")
@@ -64,12 +66,7 @@ pub async fn file_history(
 
     let output = run_log(git, &boundary).await?;
 
-    let skip = usize::try_from(query.skip).unwrap_or(usize::MAX);
-    let limit = usize::try_from(query.limit).unwrap_or(usize::MAX);
-    let mut changes: Vec<FileChange> = parse_log(&output)?.into_iter().skip(skip).collect();
-
-    let more = changes.len() > limit;
-    changes.truncate(limit);
+    let (changes, more) = query.page.of(parse_log(&output)?);
     Ok(FileHistory { changes, more })
 }
 
@@ -96,33 +93,6 @@ const LOG: ReadCommand = ReadCommand {
     timed_out: Code::FileHistoryTimeout,
 };
 
-/// Each commit opens with a record separator and lists its fields apart by NULs, so
-/// no name or subject can be read as the start of the next. [`read_fields`] reads
-/// them back.
-pub const FORMAT: &str = "%x1e%H%x00%P%x00%aN%x00%aE%x00%at%x00%cN%x00%cE%x00%ct%x00%s";
-
-/// The fields [`FORMAT`] prints for one commit, in its order.
-pub type CommitFields<'a> = [&'a [u8]; 9];
-
-/// The fields of the commit `record` starts with, after its record separator, and
-/// what follows them.
-///
-/// # Errors
-///
-/// Returns `file_history_output` when `record` does not start a commit or a field
-/// has no end.
-pub fn read_fields(record: &[u8]) -> Result<(CommitFields<'_>, &[u8]), TrunkError> {
-    let mut rest = record
-        .strip_prefix(b"\x1e")
-        .ok_or_else(|| malformed("a commit does not start where the last one ended"))?;
-    let mut fields: CommitFields<'_> = [&[]; 9];
-    for field in &mut fields {
-        (*field, rest) = until_nul(rest)?;
-    }
-
-    Ok((fields, rest))
-}
-
 /// One page of a file's history.
 #[derive(Debug, Default, Serialize, PartialEq, Eq, TS)]
 pub struct FileHistory {
@@ -134,8 +104,8 @@ pub struct FileHistory {
 /// One commit's change to the file.
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
 pub struct FileChange {
-    pub commit: String,
-    pub parents: Vec<String>,
+    pub commit: CommitId,
+    pub parents: Vec<CommitId>,
     pub summary: String,
     pub author_name: String,
     pub author_email: String,
@@ -161,220 +131,37 @@ pub enum Change {
     /// Only the file's mode changed, as when it was made executable.
     ModeChanged,
     Deleted,
-    /// The file moved here from `old_path`, and `edited` says whether its text changed
-    /// in the same commit.
-    Renamed {
-        old_path: String,
-        #[serde(skip_serializing_if = "Option::is_none")]
-        #[ts(optional)]
-        old_path_bytes: Option<Vec<u8>>,
-        edited: bool,
-    },
-    /// The file began as a copy of `old_path`, which stayed where it was.
-    Copied {
-        old_path: String,
-        #[serde(skip_serializing_if = "Option::is_none")]
-        #[ts(optional)]
-        old_path_bytes: Option<Vec<u8>>,
-        edited: bool,
-    },
+    /// The file moved here from another path.
+    Renamed(CameFrom),
+    /// The file began as a copy of another, which stayed where it was.
+    Copied(CameFrom),
     /// The file became a symlink or a submodule, or stopped being one.
     TypeChanged,
 }
 
-/// Reads the records `git log --raw -z` prints for [`FORMAT`].
-///
-/// After its fields and git's NUL, each commit holds one line of `--raw` output for the
-/// followed file: its modes, blobs and status, then the path, or the old and new
-/// paths of a rename or copy, each ended by a NUL.
-///
-/// # Errors
-///
-/// Returns `file_history_output` when the output breaks that format.
-pub fn parse_log(output: &[u8]) -> Result<Vec<FileChange>, TrunkError> {
-    let mut changes = Vec::new();
-    let mut rest = output;
-
-    while !rest.is_empty() {
-        let fields;
-        (fields, rest) = read_fields(rest)?;
-        rest = rest
-            .strip_prefix(b"\n:")
-            .ok_or_else(|| malformed("a commit names no change to the file"))?;
-        let (raw, after) = until_nul(rest)?;
-        let (path, after) = until_nul(after)?;
-        rest = after;
-
-        let raw = Raw::parse(raw)?;
-        let old_path = if matches!(raw.status, b'R' | b'C') {
-            let (new_path, after) = until_nul(rest)?;
-            rest = after;
-            Some((path, new_path))
-        } else {
-            None
-        };
-        let (path, change) = change(&raw, path, old_path)?;
-        changes.push(FileChange::new(fields, path, change)?);
-    }
-
-    Ok(changes)
+/// The path a renamed or copied file came from.
+#[derive(Debug, Serialize, PartialEq, Eq, TS)]
+pub struct CameFrom {
+    pub old_path: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub old_path_bytes: Option<Vec<u8>>,
+    /// Whether the file's text changed in the same commit.
+    pub edited: bool,
 }
 
-fn until_nul(bytes: &[u8]) -> Result<(&[u8], &[u8]), TrunkError> {
-    let end = bytes
-        .iter()
-        .position(|byte| *byte == 0)
-        .ok_or_else(|| malformed("a field has no end"))?;
-    Ok((&bytes[..end], &bytes[end + 1..]))
-}
+impl CameFrom {
+    #[must_use]
+    pub fn path(old: &[u8], edited: bool) -> Self {
+        let (old_path, old_path_bytes) = display_git_path(old);
 
-/// The `--raw` line before the paths: the file's mode and blob on each side, and what
-/// the commit did to it.
-struct Raw<'a> {
-    old_blob: &'a [u8],
-    new_blob: &'a [u8],
-    status: u8,
-}
-
-impl<'a> Raw<'a> {
-    fn parse(line: &'a [u8]) -> Result<Self, TrunkError> {
-        let parts: Vec<&[u8]> = line.split(|byte| *byte == b' ').collect();
-        let [_old_mode, _new_mode, old_blob, new_blob, status] = parts[..] else {
-            return Err(malformed("a change line does not hold five parts"));
-        };
-        let status = *status
-            .first()
-            .ok_or_else(|| malformed("a change line names no status"))?;
-
-        Ok(Self {
-            old_blob,
-            new_blob,
-            status,
-        })
-    }
-
-    fn edited(&self) -> bool {
-        self.old_blob != self.new_blob
-    }
-}
-
-/// What the `--raw` line says the commit did, and the file's path after it.
-fn change<'a>(
-    raw: &Raw<'_>,
-    path: &'a [u8],
-    renamed: Option<(&'a [u8], &'a [u8])>,
-) -> Result<(&'a [u8], Change), TrunkError> {
-    let (path, change) = match (raw.status, renamed) {
-        (b'A', None) => (path, Change::Added),
-        (b'M', None) if raw.edited() => (path, Change::Edited),
-        (b'M', None) => (path, Change::ModeChanged),
-        (b'D', None) => (path, Change::Deleted),
-        (b'T', None) => (path, Change::TypeChanged),
-        (b'R', Some((old, new))) => {
-            let (old_path, old_path_bytes) = display_git_path(old);
-            let edited = raw.edited();
-            (
-                new,
-                Change::Renamed {
-                    old_path,
-                    old_path_bytes,
-                    edited,
-                },
-            )
+        Self {
+            old_path,
+            old_path_bytes,
+            edited,
         }
-        (b'C', Some((old, new))) => {
-            let (old_path, old_path_bytes) = display_git_path(old);
-            let edited = raw.edited();
-            (
-                new,
-                Change::Copied {
-                    old_path,
-                    old_path_bytes,
-                    edited,
-                },
-            )
-        }
-        (status, _) => {
-            return Err(malformed(&format!(
-                "a change has the unknown status {}",
-                char::from(status)
-            )));
-        }
-    };
-
-    Ok((path, change))
-}
-
-impl FileChange {
-    /// The change a commit made to the file at `path`, from the commit's fields as
-    /// [`FORMAT`] printed them.
-    ///
-    /// # Errors
-    ///
-    /// Returns `file_history_output` when a time is not a number.
-    pub fn new(
-        [
-            commit,
-            parents,
-            author_name,
-            author_email,
-            author_time,
-            committer_name,
-            committer_email,
-            committer_time,
-            summary,
-        ]: CommitFields<'_>,
-        path: &[u8],
-        change: Change,
-    ) -> Result<Self, TrunkError> {
-        let text = |field: &[u8]| String::from_utf8_lossy(field).into_owned();
-        let (path, path_bytes) = display_git_path(path);
-
-        Ok(Self {
-            commit: text(commit),
-            parents: parents
-                .split(|byte| *byte == b' ')
-                .filter(|parent| !parent.is_empty())
-                .map(text)
-                .collect(),
-            summary: text(summary),
-            author_name: text(author_name),
-            author_email: text(author_email),
-            author_timestamp: timestamp(author_time)?,
-            committer_name: text(committer_name),
-            committer_email: text(committer_email),
-            committer_timestamp: timestamp(committer_time)?,
-            path,
-            path_bytes,
-            change,
-        })
     }
-}
-
-fn timestamp(field: &[u8]) -> Result<i64, TrunkError> {
-    std::str::from_utf8(field)
-        .ok()
-        .and_then(|text| text.parse().ok())
-        .ok_or_else(|| {
-            malformed(&format!(
-                "a time is not a number: {}",
-                String::from_utf8_lossy(field)
-            ))
-        })
-}
-
-/// The error for `git log` output that breaks the format Trunk asked for, saying
-/// `what` broke it.
-#[must_use]
-pub fn malformed(what: &str) -> TrunkError {
-    TrunkError::new(
-        Code::FileHistoryOutput,
-        format!("git log printed output Trunk cannot read: {what}."),
-    )
 }
 
 #[cfg(test)]
 mod engine_tests;
-
-#[cfg(test)]
-mod tests;

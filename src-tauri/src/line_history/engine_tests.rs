@@ -34,8 +34,7 @@ async fn history_at_head_result(
         commit: head_commit(&Repository::open(dir).unwrap()),
         path: path.as_bytes(),
         lines: first..=last,
-        skip: 0,
-        limit: 50,
+        page: Page { skip: 0, limit: 50 },
     };
 
     line_history(dir, &query).await
@@ -194,11 +193,11 @@ async fn a_rename_that_also_changed_the_lines_names_the_old_path() {
         (
             "Leo",
             "Move and shout",
-            &Change::Renamed {
+            &Change::Renamed(CameFrom {
                 old_path: "backoff.ts".to_owned(),
                 old_path_bytes: None,
                 edited: true,
-            }
+            })
         )
     );
 }
@@ -221,8 +220,7 @@ async fn a_page_stops_at_its_limit_and_the_next_page_counts_only_changes_to_the_
         commit: head_commit(&repo),
         path: b"retry.ts",
         lines: 1..=1,
-        skip,
-        limit: 2,
+        page: Page { skip, limit: 2 },
     };
 
     let first = line_history(dir.path(), &page(0)).await.unwrap();
@@ -307,8 +305,7 @@ async fn lines_past_the_end_of_the_file_are_refused_with_gits_reason() {
         commit: head_commit(&repo),
         path: b"retry.ts",
         lines: 5..=6,
-        skip: 0,
-        limit: 50,
+        page: Page { skip: 0, limit: 50 },
     };
 
     let error = line_history(dir.path(), &query).await.unwrap_err();
@@ -345,8 +342,7 @@ async fn reads_the_text_as_stored_where_a_replace_ref_stands_in_for_it() {
         commit: head_commit(&repo),
         path: b"retry.ts",
         lines: 3..=3,
-        skip: 0,
-        limit: 50,
+        page: Page { skip: 0, limit: 50 },
     };
 
     // The stand-in has a third line, the stored text does not.
@@ -434,8 +430,7 @@ async fn a_user_who_shows_signatures_in_their_log_still_gets_the_history() {
         commit: signed_head_shown_in_log(&repo),
         path: b"retry.ts",
         lines: 1..=1,
-        skip: 0,
-        limit: 50,
+        page: Page { skip: 0, limit: 50 },
     };
 
     let history = line_history(dir.path(), &query).await.unwrap();

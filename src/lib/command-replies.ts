@@ -23,6 +23,12 @@ remote: string | null, };
 
 export type BranchName = string;
 
+export type CameFrom = { old_path: string, old_path_bytes?: Array<number>, 
+/**
+ * Whether the file's text changed in the same commit.
+ */
+edited: boolean, };
+
 export type Channel = "human" | "agent";
 
 export type CommandError = { code: ErrorCode, message: string, 
@@ -175,11 +181,11 @@ export type FetchReport = { outcome: FetchOutcome, remotes: Array<RemoteFetchOut
 
 export type FileAtCommit = { commit: CommitId, path: string, path_bytes?: Array<number>, };
 
-export type FileChange = { commit: string, parents: Array<string>, summary: string, author_name: string, author_email: string, author_timestamp: number, committer_name: string, committer_email: string, committer_timestamp: number, 
+export type FileChange = { commit: CommitId, parents: Array<CommitId>, summary: string, author_name: string, author_email: string, author_timestamp: number, committer_name: string, committer_email: string, committer_timestamp: number, 
 /**
  * The file's path after the change, or the path a deletion removed.
  */
-path: string, path_bytes?: Array<number>, } & ({ "kind": "added" } | { "kind": "edited" } | { "kind": "mode_changed" } | { "kind": "deleted" } | { "kind": "renamed", old_path: string, old_path_bytes?: Array<number>, edited: boolean, } | { "kind": "copied", old_path: string, old_path_bytes?: Array<number>, edited: boolean, } | { "kind": "type_changed" });
+path: string, path_bytes?: Array<number>, } & ({ "kind": "added" } | { "kind": "edited" } | { "kind": "mode_changed" } | { "kind": "deleted" } | { "kind": "renamed" } & CameFrom | { "kind": "copied" } & CameFrom | { "kind": "type_changed" });
 
 export type FileDiff = { path: string, old_path: string | null, 
 /**
@@ -207,7 +213,7 @@ more: boolean, };
 
 export type FileLabelStyle = "filename-first" | "full-path";
 
-export type FileStart = { commit: string, path: string, 
+export type FileStart = { commit: CommitId, path: string, 
 /**
  * The path as git holds it, where it is not UTF-8.
  */
@@ -216,7 +222,7 @@ path_bytes?: Array<number>,
  * The change of that history the shown commit made, or the newest one below a
  * commit that left the file alone. None where the side shows no commit's file.
  */
-change: string | null, };
+change: CommitId | null, };
 
 export type FileStatus = { path: string, old_path: string | null, path_bytes?: Array<number>, old_path_bytes?: Array<number>, status: FileStatusType, is_binary: boolean, can_take_sides?: boolean, };
 
@@ -274,11 +280,11 @@ export type LineChange = {
  * in the file's order. None for a merge that changed them while joining its
  * parents, for which git prints no patch.
  */
-ranges: Array<LineRange>, commit: string, parents: Array<string>, summary: string, author_name: string, author_email: string, author_timestamp: number, committer_name: string, committer_email: string, committer_timestamp: number, 
+ranges: Array<LineRange>, commit: CommitId, parents: Array<CommitId>, summary: string, author_name: string, author_email: string, author_timestamp: number, committer_name: string, committer_email: string, committer_timestamp: number, 
 /**
  * The file's path after the change, or the path a deletion removed.
  */
-path: string, path_bytes?: Array<number>, } & ({ "kind": "added" } | { "kind": "edited" } | { "kind": "mode_changed" } | { "kind": "deleted" } | { "kind": "renamed", old_path: string, old_path_bytes?: Array<number>, edited: boolean, } | { "kind": "copied", old_path: string, old_path_bytes?: Array<number>, edited: boolean, } | { "kind": "type_changed" });
+path: string, path_bytes?: Array<number>, } & ({ "kind": "added" } | { "kind": "edited" } | { "kind": "mode_changed" } | { "kind": "deleted" } | { "kind": "renamed" } & CameFrom | { "kind": "copied" } & CameFrom | { "kind": "type_changed" });
 
 export type LineCredits = { "status": "credited", runs: Array<CreditRun>, 
 /**
@@ -501,7 +507,7 @@ cutAfterSeconds: number, };
 
 export type SharingTurnedOff = { state: SharingState, left: Array<string>, };
 
-export type ShownStart = { commit: string, path: string, lines: LineSpan | null, };
+export type ShownStart = { commit: CommitId, path: string, lines: LineSpan | null, };
 
 export type ShownStep = { change: UncommittedChangeKind, };
 

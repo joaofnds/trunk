@@ -7,6 +7,7 @@ use ts_rs::TS;
 
 use git2::Oid;
 use serde::{Deserialize, Serialize};
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::line_origin::{Refusal, UncommittedChange};
 use trunk_git::press::{Press, PressStart, press};
@@ -16,6 +17,7 @@ use trunk_git::staging::git_path;
 
 use crate::boundary::Boundary;
 use crate::file_history::{FileHistoryQuery, file_history, run_log};
+use crate::history_page::Page;
 use crate::shown_lines::{ShownLines, refuse_git_dir};
 
 /// What a press follows, or why the file's lines have no origin Trunk can name.
@@ -42,7 +44,7 @@ pub struct ShownStep {
 /// none where it was reached only between two lines.
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
 pub struct ShownStart {
-    pub commit: String,
+    pub commit: CommitId,
     pub path: String,
     pub lines: Option<LineSpan>,
 }
@@ -50,7 +52,7 @@ pub struct ShownStart {
 impl From<PressStart> for ShownStart {
     fn from(start: PressStart) -> Self {
         Self {
-            commit: start.commit.to_string(),
+            commit: start.commit.into(),
             path: start.path,
             lines: start.lines.map(|lines| LineSpan {
                 first: *lines.start(),
@@ -98,7 +100,7 @@ fn pressed(press: Press) -> HistoryPress {
 /// A commit's file File history reads from.
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
 pub struct FileStart {
-    pub commit: String,
+    pub commit: CommitId,
     pub path: String,
     /// The path as git holds it, where it is not UTF-8.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -106,7 +108,7 @@ pub struct FileStart {
     pub path_bytes: Option<Vec<u8>>,
     /// The change of that history the shown commit made, or the newest one below a
     /// commit that left the file alone. None where the side shows no commit's file.
-    pub change: Option<String>,
+    pub change: Option<CommitId>,
 }
 
 /// What a shown file sits on, for the user's git to check.
@@ -198,34 +200,34 @@ pub async fn file_starts(dir: &Path, below: Below) -> Result<Vec<FileStart>, Tru
 }
 
 /// The newest change File history of `path` lists from `commit` back.
-async fn newest_change(dir: &Path, commit: Oid, path: &[u8]) -> Result<Option<Oid>, TrunkError> {
+async fn newest_change(
+    dir: &Path,
+    commit: Oid,
+    path: &[u8],
+) -> Result<Option<CommitId>, TrunkError> {
     let query = FileHistoryQuery {
         commit,
         path,
         since: None,
-        skip: 0,
-        limit: 1,
+        page: Page { skip: 0, limit: 1 },
     };
     let history = file_history(dir, &query).await?;
 
-    history
-        .changes
-        .first()
-        .map(|change| Oid::from_str(&change.commit).map_err(TrunkError::from))
-        .transpose()
+    Ok(history.changes.first().map(|change| change.commit))
 }
 
 /// Whether File history from `head` lists `change`. A history git will not read that
 /// far back lists nothing, so the caller reads from the shown commit instead.
-async fn lists(dir: &Path, (head, path): &(Oid, Vec<u8>), change: Oid) -> bool {
+async fn lists(dir: &Path, (head, path): &(Oid, Vec<u8>), change: CommitId) -> bool {
     let query = FileHistoryQuery {
         commit: *head,
         path,
-        since: Some(change),
-        skip: 0,
-        limit: MOST_LISTED,
+        since: Some(change.oid()),
+        page: Page {
+            skip: 0,
+            limit: MOST_LISTED,
+        },
     };
-    let change = change.to_string();
 
     file_history(dir, &query)
         .await
@@ -257,13 +259,13 @@ async fn touched(
     Ok(kept)
 }
 
-fn file_start((commit, path): (Oid, Vec<u8>), change: Option<Oid>) -> FileStart {
+fn file_start((commit, path): (Oid, Vec<u8>), change: Option<CommitId>) -> FileStart {
     let (path, path_bytes) = display_git_path(&path);
     FileStart {
-        commit: commit.to_string(),
+        commit: commit.into(),
         path,
         path_bytes,
-        change: change.map(|change| change.to_string()),
+        change,
     }
 }
 

@@ -5,6 +5,7 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 
 use super::PAGE;
+use crate::history_page::Page;
 use crate::history_press::LineSpan;
 use crate::line_history::{LineHistory, LineHistoryQuery};
 use crate::state::RepoState;
@@ -35,8 +36,7 @@ pub async fn line_history(
         commit: commit.oid(),
         path: file_path.as_ref(),
         lines,
-        skip,
-        limit: PAGE,
+        page: Page { skip, limit: PAGE },
     };
 
     crate::line_history::line_history(&dir, &query).await

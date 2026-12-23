@@ -4,6 +4,7 @@ use trunk_git::error::TrunkError;
 
 use super::PAGE;
 use crate::file_history::{FileHistory, FileHistoryQuery};
+use crate::history_page::Page;
 use crate::state::RepoState;
 use crate::types::GitPath;
 
@@ -28,8 +29,7 @@ pub async fn file_history(
         commit: commit.oid(),
         path: file_path.as_ref(),
         since: None,
-        skip,
-        limit: PAGE,
+        page: Page { skip, limit: PAGE },
     };
 
     crate::file_history::file_history(&dir, &query).await

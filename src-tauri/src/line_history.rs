@@ -14,7 +14,10 @@ use serde::Serialize;
 use trunk_git::error::TrunkError;
 
 use crate::boundary::Boundary;
-use crate::file_history::{Change, CommitFields, FORMAT, FileChange, read_fields, run_log};
+use crate::file_history::{
+    CameFrom, Change, CommitFields, FORMAT, FileChange, read_fields, run_log,
+};
+use crate::history_page::Page;
 use patch::Patch;
 
 /// The changes to a block of one file's lines from a commit back, newest first, a
@@ -26,9 +29,7 @@ pub struct LineHistoryQuery<'a> {
     /// git up to 2.51.0 drops or misattributes commits where several `-L` ranges'
     /// histories meet.
     pub lines: RangeInclusive<u32>,
-    /// How many of the newest changes an earlier page already showed.
-    pub skip: u32,
-    pub limit: u32,
+    pub page: Page,
 }
 
 /// Reads the history `query` asks for in the repository at `dir` with the user's git.
@@ -52,10 +53,7 @@ pub async fn line_history(
         .args(["log", "--no-color", "--encoding=UTF-8", "--no-textconv"])
         .args(["--src-prefix=a/", "--dst-prefix=b/"])
         .arg(format!("--format={FORMAT}%x00"))
-        .arg(format!(
-            "--max-count={}",
-            u64::from(query.skip) + u64::from(query.limit) + 1
-        ));
+        .arg(format!("--max-count={}", query.page.read_to()));
     let lines = &query.lines;
     let mut range = OsString::from(format!("-L{},{}:", lines.start(), lines.end()));
     range.push(path);
@@ -64,15 +62,7 @@ pub async fn line_history(
 
     let output = run_log(git, &boundary).await?;
 
-    let skip = usize::try_from(query.skip).unwrap_or(usize::MAX);
-    let limit = usize::try_from(query.limit).unwrap_or(usize::MAX);
-    let mut changes: Vec<LineChange> = parse_line_log(&output, query.path)?
-        .into_iter()
-        .skip(skip)
-        .collect();
-
-    let more = changes.len() > limit;
-    changes.truncate(limit);
+    let (changes, more) = query.page.of(parse_line_log(&output, query.path)?);
     Ok(LineHistory { changes, more })
 }
 
@@ -172,14 +162,7 @@ fn line_change(
     let change = match &patch.old_path {
         None => Change::Added,
         Some(old) if *old == patch.new_path => Change::Edited,
-        Some(old) => {
-            let (old_path, old_path_bytes) = trunk_git::repository::display_git_path(old);
-            Change::Renamed {
-                old_path,
-                old_path_bytes,
-                edited: true,
-            }
-        }
+        Some(old) => Change::Renamed(CameFrom::path(old, true)),
     };
     let file = FileChange::new(fields, &patch.new_path, change)?;
 

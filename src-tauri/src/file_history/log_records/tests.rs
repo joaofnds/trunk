@@ -28,7 +28,7 @@ fn a_change_carries_the_commit_and_its_author_and_committer_as_git_printed_them(
     assert_eq!(
         changes,
         [FileChange {
-            commit: LEO.to_owned(),
+            commit: LEO.parse().unwrap(),
             parents: vec![],
             summary: "Wait".to_owned(),
             author_name: "Leo".to_owned(),
@@ -56,11 +56,11 @@ fn a_copy_names_the_file_it_began_as() {
     assert_eq!(changes[0].path, "backoff.ts");
     assert_eq!(
         changes[0].change,
-        Change::Copied {
+        Change::Copied(CameFrom {
             old_path: "retry.ts".to_owned(),
             old_path_bytes: None,
             edited: false,
-        }
+        })
     );
 }
 
@@ -105,10 +105,13 @@ fn a_root_commit_has_no_parents_and_a_merge_has_each_of_its_own() {
 
     let changes = parse_log(&output).unwrap();
 
-    let parents: Vec<&[String]> = changes.iter().map(|c| c.parents.as_slice()).collect();
+    let parents: Vec<&[CommitId]> = changes.iter().map(|c| c.parents.as_slice()).collect();
     assert_eq!(
         parents,
-        [&[BLOB_A.to_owned(), BLOB_B.to_owned()][..], &[][..]]
+        [
+            &[BLOB_A.parse().unwrap(), BLOB_B.parse().unwrap()][..],
+            &[][..]
+        ]
     );
 }
 
@@ -129,6 +132,19 @@ fn a_commit_without_its_change_is_refused() {
     let output = format!(
         "\x1e{LEO}\0\0Leo\0leo@example.invalid\x00200\0Ci\0ci@example.invalid\x00300\0Wait\0"
     );
+
+    let error = parse_log(output.as_bytes()).unwrap_err();
+
+    assert_eq!(error.code, Code::FileHistoryOutput);
+}
+
+#[test]
+fn a_commit_named_by_no_id_is_refused() {
+    let output = record(
+        &format!("100644 100644 {BLOB_A} {BLOB_B} M"),
+        &[b"retry.ts"],
+    );
+    let output = String::from_utf8(output).unwrap().replacen(LEO, "main", 1);
 
     let error = parse_log(output.as_bytes()).unwrap_err();
 

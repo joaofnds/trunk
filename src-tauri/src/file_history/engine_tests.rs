@@ -22,8 +22,7 @@ async fn history_at_head(dir: &Path, path: &str) -> FileHistory {
         commit: head_commit(&Repository::open(dir).unwrap()),
         path: path.as_bytes(),
         since: None,
-        skip: 0,
-        limit: 50,
+        page: Page { skip: 0, limit: 50 },
     };
 
     file_history(dir, &query).await.unwrap()
@@ -35,8 +34,7 @@ async fn history_result(dir: &Path, path: &str) -> Result<FileHistory, TrunkErro
         commit: head_commit(&Repository::open(dir).unwrap()),
         path: path.as_bytes(),
         since: None,
-        skip: 0,
-        limit: 50,
+        page: Page { skip: 0, limit: 50 },
     };
 
     file_history(dir, &query).await
@@ -178,11 +176,11 @@ async fn a_rename_is_its_own_event_and_the_history_goes_on_under_the_old_name() 
             (
                 "Leo",
                 "Rename",
-                &Change::Renamed {
+                &Change::Renamed(CameFrom {
                     old_path: "retry.ts".to_owned(),
                     old_path_bytes: None,
                     edited: false,
-                }
+                })
             ),
             ("Mia", "Retry", &Change::Added),
         ]
@@ -214,7 +212,7 @@ async fn a_rename_that_also_changed_the_text_says_so() {
 
     assert!(matches!(
         history.changes[0].change,
-        Change::Renamed { edited: true, .. }
+        Change::Renamed(CameFrom { edited: true, .. })
     ));
 }
 
@@ -281,8 +279,7 @@ async fn commits_newer_than_the_shown_one_are_left_out() {
         commit: shown,
         path: b"retry.ts",
         since: None,
-        skip: 0,
-        limit: 50,
+        page: Page { skip: 0, limit: 50 },
     };
 
     let history = file_history(dir.path(), &query).await.unwrap();
@@ -305,8 +302,7 @@ async fn a_page_stops_at_its_limit_and_the_next_page_goes_on_from_there() {
         commit: head_commit(&repo),
         path: b"retry.ts",
         since: None,
-        skip,
-        limit: 2,
+        page: Page { skip, limit: 2 },
     };
 
     let first = file_history(dir.path(), &page(0)).await.unwrap();
@@ -341,8 +337,7 @@ async fn the_next_page_counts_only_the_commits_that_changed_the_file() {
         commit: head_commit(&repo),
         path: b"retry.ts",
         since: None,
-        skip: 2,
-        limit: 2,
+        page: Page { skip: 2, limit: 2 },
     };
 
     let history = file_history(dir.path(), &second_page).await.unwrap();
@@ -401,8 +396,7 @@ async fn a_user_who_shows_signatures_in_their_log_still_gets_the_history() {
         commit: signed,
         path: b"retry.ts",
         since: None,
-        skip: 0,
-        limit: 50,
+        page: Page { skip: 0, limit: 50 },
     };
 
     let history = file_history(dir.path(), &query).await.unwrap();
