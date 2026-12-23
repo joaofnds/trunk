@@ -162,7 +162,7 @@ fn serve(
             .app()
             .state::<trunk_lib::activity::ActivityState>()
             .begin_drain()
-            .map(Value::from)
+            .map(|permit| json!(permit))
             .map_err(|refused| json!(refused))),
 
         Request::Shutdown { .. } => Ok(Ok(Value::Null)),

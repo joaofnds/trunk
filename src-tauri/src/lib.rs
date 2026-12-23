@@ -56,7 +56,7 @@ pub mod word_spans;
 pub use application::{Backend, configure};
 pub use asset::serve_trunk_asset;
 pub use trunk_git::ref_state;
-pub use updates::ReleaseSource;
+pub use updates::{ReleaseSource, resume_after_update};
 
 use trunk_git::environment::Environment;
 

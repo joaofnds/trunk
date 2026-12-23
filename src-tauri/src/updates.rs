@@ -9,6 +9,7 @@ mod network;
 mod readiness;
 mod record;
 mod releases;
+mod resume;
 mod startup;
 
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -23,12 +24,15 @@ pub use download::download;
 pub use install::{abort, drained, install, prepare};
 pub use readiness::ready;
 pub use releases::ReleaseSource;
+pub use resume::resume_after_update;
 pub use startup::initialize;
 
 use feed::Candidate;
 use installation::Installation;
 use network::Cancellation;
 use record::Record;
+
+use crate::activity::UpdatePermit;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, TS)]
 #[ts(rename = "UpdatePhase")]
@@ -141,7 +145,7 @@ struct Coordinator {
     release: Option<releases::Release>,
     bytes: Option<Arc<Vec<u8>>>,
     cancellation: Option<Cancellation>,
-    preparation: Option<String>,
+    preparation: Option<UpdatePermit>,
     startup_error: Option<TrunkError>,
 }
 

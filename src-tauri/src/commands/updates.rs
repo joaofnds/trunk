@@ -2,12 +2,13 @@
 use tauri::{AppHandle, Runtime};
 use trunk_git::error::{Code, TrunkError};
 
+use crate::activity::UpdatePermit;
 use crate::updates::{self, UpdateStatus};
 
 #[tauri::command]
 pub async fn updates_resume<R: Runtime>(app: AppHandle<R>) -> Result<(), TrunkError> {
     tauri::async_runtime::spawn_blocking(move || {
-        crate::activity::resume_after_update(&app).map_err(TrunkError::from)
+        updates::resume_after_update(&app).map_err(TrunkError::from)
     })
     .await
     .map_err(|_| stopped("Repositories could not be refreshed after the update was deferred"))?
@@ -55,14 +56,14 @@ pub fn updates_cancel<R: Runtime>(app: AppHandle<R>) -> UpdateStatus {
 pub fn updates_prepare<R: Runtime>(
     app: AppHandle<R>,
     version: String,
-) -> Result<String, TrunkError> {
+) -> Result<UpdatePermit, TrunkError> {
     updates::prepare(&app, &version)
 }
 
 #[tauri::command]
 pub async fn updates_drained<R: Runtime>(
     app: AppHandle<R>,
-    token: String,
+    token: UpdatePermit,
 ) -> Result<(), TrunkError> {
     tauri::async_runtime::spawn_blocking(move || updates::drained(&app, &token))
         .await
@@ -72,7 +73,7 @@ pub async fn updates_drained<R: Runtime>(
 #[tauri::command]
 pub fn updates_abort<R: Runtime>(
     app: AppHandle<R>,
-    token: String,
+    token: UpdatePermit,
 ) -> Result<UpdateStatus, TrunkError> {
     updates::abort(&app, &token)
 }
@@ -81,7 +82,7 @@ pub fn updates_abort<R: Runtime>(
 pub async fn updates_install<R: Runtime>(
     app: AppHandle<R>,
     version: String,
-    token: String,
+    token: UpdatePermit,
 ) -> Result<(), TrunkError> {
     tauri::async_runtime::spawn_blocking(move || updates::install(&app, &version, &token))
         .await

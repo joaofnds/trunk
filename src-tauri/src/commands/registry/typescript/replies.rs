@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
 
 use super::{Add, Types, assert_holds, by_signature, declared, names_a_window_sends};
+use crate::activity::UpdatePermit;
 use crate::background_fetch::FetchReport;
 use crate::commands::branches::{DeletedBranch, RefsResponse};
 use crate::commands::commit::HeadCommitMessage;
@@ -117,6 +118,7 @@ const REPLIES: &[(&str, Add)] = by_signature![
         TabSession,
         TurnedOff,
         UndoResult,
+        UpdatePermit,
         UpdateStatus,
         Vec<CommentResolution>,
         Vec<FileDiff>,

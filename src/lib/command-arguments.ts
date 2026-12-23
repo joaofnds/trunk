@@ -1,7 +1,7 @@
 // Written by `just command-types` from the parameters the Rust commands declare. Change
 // the Rust command and run it again.
 
-import type { Anchor, BranchName, CommitId, ConfirmedFile, LineSpan, RebaseSource, RemoteName, ThreadState } from "./command-replies.js";
+import type { Anchor, BranchName, CommitId, ConfirmedFile, LineSpan, RebaseSource, RemoteName, ThreadState, UpdatePermit } from "./command-replies.js";
 
 export type Delivery = "send" | "hold";
 
@@ -216,10 +216,10 @@ export interface CommandArguments {
 	unstage_files: { path: string; filePaths: ReadonlyArray<GitPath> };
 	unstage_hunk: { path: string; filePath: string; hunk: ShownHunk; options?: DiffRequestOptions | null };
 	unstage_lines: { path: string; filePath: string; hunk: ShownHunk; lineIndices: ReadonlyArray<number>; options?: DiffRequestOptions | null };
-	updates_abort: { token: string };
+	updates_abort: { token: UpdatePermit };
 	updates_download: { version: string };
-	updates_drained: { token: string };
+	updates_drained: { token: UpdatePermit };
 	updates_enable: { enabled: boolean };
-	updates_install: { version: string; token: string };
+	updates_install: { version: string; token: UpdatePermit };
 	updates_prepare: { version: string };
 }

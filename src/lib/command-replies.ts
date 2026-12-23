@@ -596,6 +596,8 @@ undone_oid: string, };
 
 export type Unreached = "not_sharing" | "no_answer" | "other_version" | "full" | "busy" | "not_serving" | "broken_sharing" | "other";
 
+export type UpdatePermit = string;
+
 export type UpdatePhase = "manual" | "idle" | "checking" | "available" | "downloading" | "ready" | "preparing" | "installing" | "recovery";
 
 export type UpdateStatus = { phase: UpdatePhase, current_version: string, version: string | null, notes: string | null, message: string | null, downloaded: number, total: number | null, eligible: boolean, adopted: boolean, };
@@ -779,7 +781,7 @@ export interface CommandReplies {
 	updates_drained: void;
 	updates_enable: UpdateStatus;
 	updates_install: void;
-	updates_prepare: string;
+	updates_prepare: UpdatePermit;
 	updates_ready: UpdateStatus;
 	updates_resume: void;
 	updates_status: UpdateStatus;

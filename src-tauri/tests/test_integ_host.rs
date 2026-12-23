@@ -556,9 +556,9 @@ fn reopening_after_preparation_invalidates_graphs_and_refreshes_reviews() {
         review_events.send(()).unwrap();
     });
 
-    assert!(trunk_lib::activity::resume_after_update(app.handle()).is_err());
+    assert!(trunk_lib::resume_after_update(app.handle()).is_err());
     activity.cancel_prepare(&token).unwrap();
-    trunk_lib::activity::resume_after_update(app.handle()).unwrap();
+    trunk_lib::resume_after_update(app.handle()).unwrap();
 
     assert_eq!(
         trunk_lib::watcher::RepoChanged::completed(ctx.path(), &cache).graph_revision,

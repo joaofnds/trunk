@@ -6,6 +6,7 @@ use std::fmt::Write as _;
 use super::commands::{Parameter, as_the_window_writes};
 use super::replies::replies;
 use super::{Add, Types, assert_holds, by_signature, declared, names_a_window_sends};
+use crate::activity::UpdatePermit;
 use crate::blame::{Detection, IgnoreLists};
 use crate::commands::commit::NewMessage;
 use crate::commands::commit_actions::ResetMode;
@@ -62,6 +63,7 @@ const ARGUMENTS: &[(&str, Add)] = by_signature![
     ShownHunk,
     String,
     TagName,
+    UpdatePermit,
     Vec<ConfirmedFile>,
     Vec<GitPath>,
     Vec<RebaseTodoAction>,

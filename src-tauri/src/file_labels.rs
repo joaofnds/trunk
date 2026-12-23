@@ -195,7 +195,7 @@ pub fn submenu<R: Runtime>(app: &App<R>) -> tauri::Result<Submenu<R>> {
             return;
         };
         let labels = app.state::<FileLabels>();
-        let Ok(lease) = app.state::<ActivityState>().acquire_preference_save() else {
+        let Ok(lease) = app.state::<ActivityState>().acquire_menu_save() else {
             // Undo the native item's automatic toggle when a quit or update has frozen changes.
             let current = labels.0.lock().unwrap().current;
             choices.mark(current);

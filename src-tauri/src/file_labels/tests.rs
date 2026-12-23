@@ -18,7 +18,7 @@ fn full_path_round_trips_through_the_preferences_file() {
 #[test]
 fn only_the_latest_choice_waits_behind_an_active_save() {
     let gate = ActivityState::default();
-    let lease = || gate.acquire_preference_save().unwrap();
+    let lease = || gate.acquire_menu_save().unwrap();
     let mut labels = Selection::default();
 
     let active = labels.choose(Style::FullPath, lease()).unwrap();

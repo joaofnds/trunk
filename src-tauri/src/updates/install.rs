@@ -3,14 +3,15 @@ use std::sync::Arc;
 use tauri::{AppHandle, Manager, Runtime};
 use trunk_git::error::{Code, TrunkError};
 
+use super::resume_after_update;
 use super::{
     Phase, UpdateState, UpdateStatus,
     feed::{Candidate, untrusted},
     record::{self, Intent},
 };
-use crate::activity::{ActivityState, resume_after_update};
+use crate::activity::{ActivityState, UpdatePermit};
 
-pub fn prepare<R: Runtime>(app: &AppHandle<R>, version: &str) -> Result<String, TrunkError> {
+pub fn prepare<R: Runtime>(app: &AppHandle<R>, version: &str) -> Result<UpdatePermit, TrunkError> {
     let mut coordinator = UpdateState::of(app);
     if coordinator.status.phase != Phase::Ready
         || coordinator.status.version.as_deref() != Some(version)
@@ -19,32 +20,35 @@ pub fn prepare<R: Runtime>(app: &AppHandle<R>, version: &str) -> Result<String, 
         return Err(stale("The downloaded update is no longer ready"));
     }
 
-    let token = app.state::<ActivityState>().begin_drain()?;
-    coordinator.preparation = Some(token.clone());
+    let permit = app.state::<ActivityState>().begin_drain()?;
+    coordinator.preparation = Some(permit.clone());
     coordinator.status.phase = Phase::Preparing;
     coordinator.status.message = None;
     coordinator.emit(app);
     drop(coordinator);
 
-    Ok(token)
+    Ok(permit)
 }
 
 /// Wait until the work admitted before preparation began has settled.
 /// # Errors
 /// Returns an error once preparation was aborted or Trunk began to exit.
-pub fn drained<R: Runtime>(app: &AppHandle<R>, token: &str) -> Result<(), TrunkError> {
-    app.state::<ActivityState>().wait_for_preparation(token)?;
+pub fn drained<R: Runtime>(app: &AppHandle<R>, permit: &UpdatePermit) -> Result<(), TrunkError> {
+    app.state::<ActivityState>().wait_for_preparation(permit)?;
 
     Ok(())
 }
 
-pub fn abort<R: Runtime>(app: &AppHandle<R>, token: &str) -> Result<UpdateStatus, TrunkError> {
+pub fn abort<R: Runtime>(
+    app: &AppHandle<R>,
+    permit: &UpdatePermit,
+) -> Result<UpdateStatus, TrunkError> {
     let mut coordinator = UpdateState::of(app);
-    if coordinator.preparation.as_deref() != Some(token) {
+    if coordinator.preparation.as_ref() != Some(permit) {
         return Err(stale("Update preparation is no longer current"));
     }
 
-    app.state::<ActivityState>().cancel_prepare(token)?;
+    app.state::<ActivityState>().cancel_prepare(permit)?;
     coordinator.preparation = None;
     coordinator.settle(None);
     let status = coordinator.emit(app);
@@ -57,12 +61,12 @@ pub fn abort<R: Runtime>(app: &AppHandle<R>, token: &str) -> Result<UpdateStatus
 pub fn install<R: Runtime>(
     app: &AppHandle<R>,
     version: &str,
-    token: &str,
+    permit: &UpdatePermit,
 ) -> Result<(), TrunkError> {
-    let (candidate, bytes) = begin(app, version, token)?;
+    let (candidate, bytes) = begin(app, version, permit)?;
 
     if let Err(error) = preflight(app, &candidate, &bytes) {
-        reopen(app, token, &error)?;
+        reopen(app, permit, &error)?;
         return Err(error);
     }
 
@@ -83,19 +87,19 @@ pub fn install<R: Runtime>(
 fn begin<R: Runtime>(
     app: &AppHandle<R>,
     version: &str,
-    token: &str,
+    permit: &UpdatePermit,
 ) -> Result<(Candidate, Arc<Vec<u8>>), TrunkError> {
     let mut coordinator = UpdateState::of(app);
     let downloaded = coordinator.candidate.clone().zip(coordinator.bytes.clone());
     let Some(downloaded) = downloaded.filter(|_| {
         coordinator.status.phase == Phase::Preparing
-            && coordinator.preparation.as_deref() == Some(token)
+            && coordinator.preparation.as_ref() == Some(permit)
             && coordinator.status.version.as_deref() == Some(version)
     }) else {
         return Err(stale("Update preparation is no longer current"));
     };
 
-    app.state::<ActivityState>().finish_prepare(token)?;
+    app.state::<ActivityState>().finish_prepare(permit)?;
     coordinator.status.phase = Phase::Installing;
     coordinator.emit(app);
     drop(coordinator);
@@ -155,11 +159,11 @@ fn record_intent<R: Runtime>(app: &AppHandle<R>, candidate: &Candidate) -> Resul
 
 fn reopen<R: Runtime>(
     app: &AppHandle<R>,
-    token: &str,
+    permit: &UpdatePermit,
     error: &TrunkError,
 ) -> Result<(), TrunkError> {
     let mut coordinator = UpdateState::of(app);
-    app.state::<ActivityState>().recover_install(token)?;
+    app.state::<ActivityState>().recover_install(permit)?;
     coordinator.preparation = None;
     coordinator.settle(Some(error.message.clone()));
     coordinator.emit(app);
