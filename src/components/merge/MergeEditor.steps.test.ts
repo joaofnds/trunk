@@ -84,6 +84,20 @@ describe(MergeEditor, () => {
 		});
 	});
 
+	it("returns to the conflict the user left for a draft that is no longer conflicted", async () => {
+		host.picks.set({ repo: "/repo", path: "src/other.ts" }, "snapshot", {
+			taken: new Set(),
+			typed: "my unsaved output",
+		});
+		await host.open();
+		await press(NEXT);
+
+		await host.update({ filePath: "src/other.ts", unlistedDraft: true });
+		await host.update({ filePath: "src/main.ts", unlistedDraft: false });
+
+		expect(screen.getByText("2/3")).toBeVisible();
+	});
+
 	describe("stepping with the bracket keys", () => {
 		beforeEach(() => {
 			host.holds(

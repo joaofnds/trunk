@@ -175,23 +175,28 @@ export class MergeFile {
 			return;
 		}
 
-		this.#load++;
-		this.view.onleave();
+		this.#leave();
 		this.#offerDraft(place, {
 			text: draft,
 			reason: "This file is no longer conflicted.",
 		});
 	}
 
-	async #read(place: FilePlace): Promise<void> {
+	/** Makes way for another file, and gives the number of its load. */
+	#leave(): number {
 		if (!this.#loading) this.#keepPosition();
-		const load = ++this.#load;
+		this.view.onleave();
+
+		return ++this.#load;
+	}
+
+	async #read(place: FilePlace): Promise<void> {
+		const load = this.#leave();
 		const stale = () =>
 			load !== this.#load ||
 			place.path !== this.#path ||
 			place.repo !== this.#repo;
 
-		this.view.onleave();
 		this.#loading = true;
 		if (this.#shown?.repo !== place.repo) this.#shown = null;
 
