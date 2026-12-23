@@ -5,7 +5,7 @@ import {
 	hunkWith,
 	removed,
 	unchanged,
-} from "../../__tests__/helpers/diff-row-fixture.js";
+} from "../../__tests__/helpers/changed-file.js";
 import { gapAbove, gapsOf, prepend } from "./hunk-gaps.js";
 
 const second = hunkWith("@@ -2 +2 @@", [removed("two", 2), added("TWO", 2)]);
@@ -130,14 +130,9 @@ describe(prepend, () => {
 	const lines = [unchanged("three", 3), unchanged("four", 4)];
 
 	it("starts the hunk at the first of the lines", () => {
-		expect(prepend(fifth, lines)).toEqual({
-			header: "@@ -3,3 +3,3 @@",
-			old_start: 3,
-			old_lines: 3,
-			new_start: 3,
-			new_lines: 3,
-			lines: [...lines, ...fifth.lines],
-		});
+		expect(prepend(fifth, lines)).toEqual(
+			hunkWith("@@ -3,3 +3,3 @@", [...lines, ...fifth.lines]),
+		);
 	});
 
 	it("keeps each line paired with the line it was paired with", () => {

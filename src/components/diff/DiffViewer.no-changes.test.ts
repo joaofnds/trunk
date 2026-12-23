@@ -1,11 +1,8 @@
 import { screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import { changedFile, PATH } from "../../__tests__/helpers/changed-file.js";
 import { nonMergeCommit } from "../../__tests__/helpers/diff-panel-files.js";
-import {
-	changedFile,
-	PATH,
-	threadOn,
-} from "../../__tests__/helpers/diff-row-fixture.js";
+import { threadOn } from "../../__tests__/helpers/diff-row-fixture.js";
 import { showDiffViewer } from "../../__tests__/helpers/diff-viewer.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import type { FileDiff } from "../../lib/command-replies.js";

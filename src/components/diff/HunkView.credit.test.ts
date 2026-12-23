@@ -1,19 +1,19 @@
 import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+	added,
+	changedFile,
+	hunkWith,
+	removed,
+	unchanged,
+} from "../../__tests__/helpers/changed-file.js";
+import {
 	CreditedCode,
 	clickCode,
 	creditTo,
 	pressInCode,
 } from "../../__tests__/helpers/credited-code.js";
 import { COMMIT_SIDES } from "../../__tests__/helpers/credited-reader.js";
-import {
-	added,
-	changedFile,
-	hunkWith,
-	removed,
-	unchanged,
-} from "../../__tests__/helpers/diff-row-fixture.js";
 import { aLineAuthor } from "../../__tests__/helpers/fake-line-authors.js";
 import { numberedHunk } from "../../__tests__/helpers/long-diff.js";
 import {

@@ -11,6 +11,11 @@ import {
 	installDomPolyfills,
 	restoreDomPolyfills,
 } from "../../../tests/app/harness/dom.js";
+import {
+	added,
+	changedFile,
+	hunkWith,
+} from "../../__tests__/helpers/changed-file.js";
 import { makeCommit } from "../../__tests__/helpers/factories.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { repoViewProps } from "../../__tests__/helpers/repo-view-props.js";
@@ -23,38 +28,10 @@ import RepoView from "./RepoView.svelte";
 let host: RepositoryReadHost;
 
 function file(path: string, content?: string): FileDiff {
-	return {
+	return changedFile(
+		content === undefined ? [] : [hunkWith("@@ -1 +1 @@", [added(content, 1)])],
 		path,
-		old_path: null,
-		status: "Modified",
-		is_binary: false,
-		old_size: null,
-		new_size: null,
-		old_id: null,
-		new_id: null,
-		hunks:
-			content === undefined
-				? []
-				: [
-						{
-							header: "@@ -1 +1 @@",
-							old_start: 1,
-							old_lines: 1,
-							new_start: 1,
-							new_lines: 1,
-							lines: [
-								{
-									origin: "Add",
-									content,
-									old_lineno: null,
-									new_lineno: 1,
-									spans: [],
-									pairing: { kind: "unknown" },
-								},
-							],
-						},
-					],
-	};
+	);
 }
 
 function detail(oid: string): CommitDetail {

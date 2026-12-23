@@ -1,11 +1,11 @@
 import { screen } from "@testing-library/svelte";
 import { flushSync } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { added, removed } from "../../__tests__/helpers/changed-file.js";
 import { pressLine } from "../../__tests__/helpers/diff-lines.js";
 import { DiffOwner } from "../../__tests__/helpers/diff-owner.js";
 import { testDiff } from "../../__tests__/helpers/diff-panel-files.js";
 import { diffPanelHost } from "../../__tests__/helpers/diff-panel-host.js";
-import { added, removed } from "../../__tests__/helpers/diff-row-fixture.js";
 import { hunkOf } from "../../__tests__/helpers/hunk-of.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";

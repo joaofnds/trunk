@@ -1,12 +1,12 @@
 import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { nonMergeCommit } from "../../__tests__/helpers/diff-panel-files.js";
 import {
 	added,
-	binaryFile,
 	changedFile,
 	hunkWith,
-} from "../../__tests__/helpers/diff-row-fixture.js";
+} from "../../__tests__/helpers/changed-file.js";
+import { nonMergeCommit } from "../../__tests__/helpers/diff-panel-files.js";
+import { binaryFile } from "../../__tests__/helpers/diff-row-fixture.js";
 import {
 	type DiffViewerProps,
 	showDiffViewer,

@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { aChangedFile } from "../../__tests__/helpers/changed-file.js";
 import {
-	aChangedFile,
 	aFileChange,
 	FakeFileHistories,
 } from "../../__tests__/helpers/fake-file-histories.js";

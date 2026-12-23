@@ -1,6 +1,6 @@
 import { createRawSnippet } from "svelte";
 import type { DiffComposer } from "../../lib/review/composer-place.js";
-import { PATH } from "./diff-row-fixture.js";
+import { PATH } from "./changed-file.js";
 
 export const COMPOSER_TEXT = "the composer card";
 

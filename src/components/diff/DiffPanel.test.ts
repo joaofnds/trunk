@@ -1,5 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import {
+	changedFile,
+	hunkWith,
+	unchanged,
+} from "../../__tests__/helpers/changed-file.js";
 import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
 import { lineOf, numbersBeside } from "../../__tests__/helpers/diff-lines.js";
 import { testDiff } from "../../__tests__/helpers/diff-panel-files.js";
@@ -34,59 +39,45 @@ const binaryDiff: FileDiff = {
 	hunks: [],
 };
 
-const replacedWord: FileDiff = {
-	path: "src/main.rs",
-	old_path: null,
-	status: "Modified",
-	is_binary: false,
-	old_size: null,
-	new_size: null,
-	old_id: null,
-	new_id: null,
-	hunks: [
-		{
-			header: "@@ -1,1 +1,1 @@",
-			old_start: 1,
-			old_lines: 1,
-			new_start: 1,
-			new_lines: 1,
-			lines: [
-				{
-					origin: "Delete",
-					content: "hello world",
-					old_lineno: 1,
-					new_lineno: null,
-					spans: [
-						{
-							start: 0,
-							end: 6,
-							syntax_class: "syn-keyword",
-							emphasized: false,
-						},
-						{ start: 6, end: 11, syntax_class: "syn-string", emphasized: true },
-					],
-					pairing: { kind: "unknown" },
-				},
-				{
-					origin: "Add",
-					content: "hello mars",
-					old_lineno: null,
-					new_lineno: 1,
-					spans: [
-						{
-							start: 0,
-							end: 6,
-							syntax_class: "syn-keyword",
-							emphasized: false,
-						},
-						{ start: 6, end: 10, syntax_class: "syn-string", emphasized: true },
-					],
-					pairing: { kind: "unknown" },
-				},
-			],
-		},
+const replacedWord: FileDiff = changedFile(
+	[
+		hunkWith("@@ -1,1 +1,1 @@", [
+			{
+				origin: "Delete",
+				content: "hello world",
+				old_lineno: 1,
+				new_lineno: null,
+				spans: [
+					{
+						start: 0,
+						end: 6,
+						syntax_class: "syn-keyword",
+						emphasized: false,
+					},
+					{ start: 6, end: 11, syntax_class: "syn-string", emphasized: true },
+				],
+				pairing: { kind: "unknown" },
+			},
+			{
+				origin: "Add",
+				content: "hello mars",
+				old_lineno: null,
+				new_lineno: 1,
+				spans: [
+					{
+						start: 0,
+						end: 6,
+						syntax_class: "syn-keyword",
+						emphasized: false,
+					},
+					{ start: 6, end: 10, syntax_class: "syn-string", emphasized: true },
+				],
+				pairing: { kind: "unknown" },
+			},
+		]),
 	],
-};
+	"src/main.rs",
+);
 
 describe("DiffPanel", () => {
 	it("heads a hunk with the lines it covers", async () => {
@@ -272,21 +263,12 @@ describe("DiffPanel showing a whole file", () => {
 		const longFile: FileDiff = {
 			...testDiff,
 			hunks: [
-				{
-					header: "@@ -1,5000 +1,5000 @@",
-					old_start: 1,
-					old_lines: 5000,
-					new_start: 1,
-					new_lines: 5000,
-					lines: Array.from({ length: 5000 }, (_, index) => ({
-						origin: "Context" as const,
-						content: `line ${index}`,
-						old_lineno: index + 1,
-						new_lineno: index + 1,
-						spans: [],
-						pairing: { kind: "unknown" as const },
-					})),
-				},
+				hunkWith(
+					"@@ -1,5000 +1,5000 @@",
+					Array.from({ length: 5000 }, (_, index) =>
+						unchanged(`line ${index}`, index + 1),
+					),
+				),
 			],
 		};
 

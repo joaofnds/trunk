@@ -1,14 +1,14 @@
 import { screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import {
-	CreditedCode,
-	clickCode,
-} from "../../__tests__/helpers/credited-code.js";
-import {
 	added,
 	changedFile,
 	hunkWith,
-} from "../../__tests__/helpers/diff-row-fixture.js";
+} from "../../__tests__/helpers/changed-file.js";
+import {
+	CreditedCode,
+	clickCode,
+} from "../../__tests__/helpers/credited-code.js";
 import { showDiffViewer } from "../../__tests__/helpers/diff-viewer.js";
 import { aLineAuthor } from "../../__tests__/helpers/fake-line-authors.js";
 import { press } from "../../__tests__/helpers/press-button.js";

@@ -2,10 +2,10 @@ import { screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import {
 	added,
-	binaryFile,
 	changedFile,
 	hunkWith,
-} from "../../__tests__/helpers/diff-row-fixture.js";
+} from "../../__tests__/helpers/changed-file.js";
+import { binaryFile } from "../../__tests__/helpers/diff-row-fixture.js";
 import { ShownCommitDetail } from "../../__tests__/helpers/shown-commit-detail.js";
 import CommitDetail from "./CommitDetail.svelte";
 

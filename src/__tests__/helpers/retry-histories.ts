@@ -3,11 +3,8 @@ import type { ShownFile } from "../../lib/files/shown-file.js";
 import type { FileAtCommit } from "../../lib/history/file-history.js";
 import { FileHistoryVisit } from "../../lib/history/file-history-visit.svelte.js";
 import type { LineAuthor } from "../../lib/history/line-author.js";
-import {
-	aChangedFile,
-	aFileChange,
-	FakeFileHistories,
-} from "./fake-file-histories.js";
+import { aChangedFile } from "./changed-file.js";
+import { aFileChange, FakeFileHistories } from "./fake-file-histories.js";
 
 export const TIP = "c0ffee0000000000000000000000000000000000";
 export const RETRY = { commit: TIP, path: pathKey("src/retry.ts") };

@@ -2,6 +2,7 @@ import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { FileDiff } from "../../lib/command-replies.js";
 import { pathKey } from "../../lib/files/file-status.js";
+import { added, changedFile, hunkWith, unchanged } from "./changed-file.js";
 import {
 	CreditedCode,
 	clickCode,
@@ -9,7 +10,6 @@ import {
 	focusableCode,
 	pressInCode,
 } from "./credited-code.js";
-import { added, changedFile, hunkWith, unchanged } from "./diff-row-fixture.js";
 import { aLineAuthor } from "./fake-line-authors.js";
 import { press } from "./press-button.js";
 import { repliesShown } from "./replies-shown.js";

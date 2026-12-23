@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { aChangedFile } from "../../__tests__/helpers/changed-file.js";
 import type {
 	FileDiff,
 	FileStatus,
@@ -10,38 +11,26 @@ import {
 	toFileStatusList,
 } from "./file-status.js";
 
-function fd(path: string, status: FileDiff["status"] = "Modified"): FileDiff {
-	return {
-		path,
-		old_path: null,
-		status,
-		is_binary: false,
-		old_size: null,
-		new_size: null,
-		old_id: null,
-		new_id: null,
-		hunks: [],
-	};
-}
-
 describe("toFileStatusList", () => {
 	it("maps git2 delta statuses onto the staging vocabulary", () => {
 		const list = toFileStatusList([
-			fd("a.ts", "Added"),
-			fd("b.ts", "Deleted"),
-			fd("c.ts", "Copied"),
+			aChangedFile("a.ts", "Added"),
+			aChangedFile("b.ts", "Deleted"),
+			aChangedFile("c.ts", "Copied"),
 		]);
 		expect(list.map((f) => f.status)).toEqual(["New", "Deleted", "Modified"]);
 	});
 
 	it("falls back to Modified for a status it does not know", () => {
-		const list = toFileStatusList([fd("a.ts", "Typechange" as never)]);
+		const list = toFileStatusList([
+			aChangedFile("a.ts", "Typechange" as never),
+		]);
 		expect(list[0].status).toBe("Modified");
 	});
 
 	it("carries a rename's old path through to the file list", () => {
 		const renamed: FileDiff = {
-			...fd("math-util.ts", "Renamed"),
+			...aChangedFile("math-util.ts", "Renamed"),
 			old_path: "util.ts",
 		};
 		expect(toFileStatusList([renamed])[0]).toEqual({
@@ -53,7 +42,7 @@ describe("toFileStatusList", () => {
 	});
 
 	it("leaves old_path null for a file that was not renamed", () => {
-		expect(toFileStatusList([fd("a.ts")])[0].old_path).toBeNull();
+		expect(toFileStatusList([aChangedFile("a.ts")])[0].old_path).toBeNull();
 	});
 });
 

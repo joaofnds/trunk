@@ -1,4 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import {
+	added,
+	changedFile,
+	hunkWith,
+	removed,
+	unchanged,
+} from "../../__tests__/helpers/changed-file.js";
 import { makeLineRow } from "../../__tests__/helpers/factories.js";
 import {
 	aLineAuthor,
@@ -21,74 +28,24 @@ const COMMIT_DIFF: DiffSides = {
 	after: { type: "commit", oid: SHOWN },
 };
 
-const CONTEXT_BEFORE: DiffLine = {
-	origin: "Context",
-	content: "const attempts = 3;",
-	old_lineno: 10,
-	new_lineno: 10,
-	spans: [],
-	pairing: { kind: "unknown" },
-};
-const REMOVED: DiffLine = {
-	origin: "Delete",
-	content: "retry(1000)",
-	old_lineno: 11,
-	new_lineno: null,
-	spans: [],
-	pairing: { kind: "unknown" },
-};
-const ADDED: DiffLine = {
-	origin: "Add",
-	content: "retry(2500)",
-	old_lineno: null,
-	new_lineno: 11,
-	spans: [],
-	pairing: { kind: "unknown" },
-};
-const ADDED_NEXT: DiffLine = {
-	origin: "Add",
-	content: "backOff()",
-	old_lineno: null,
-	new_lineno: 12,
-	spans: [],
-	pairing: { kind: "unknown" },
-};
-const CONTEXT_AFTER: DiffLine = {
-	origin: "Context",
-	content: "return result;",
-	old_lineno: 12,
-	new_lineno: 13,
-	spans: [],
-	pairing: { kind: "unknown" },
-};
-const CONTEXT_FURTHER_ON: DiffLine = {
-	origin: "Context",
-	content: "export { retry };",
-	old_lineno: 40,
-	new_lineno: 41,
-	spans: [],
-	pairing: { kind: "unknown" },
-};
-const FILE: FileDiff = {
-	path: "src/backoff.ts",
-	old_path: null,
-	status: "Modified",
-	is_binary: false,
-	old_size: null,
-	new_size: null,
-	old_id: null,
-	new_id: null,
-	hunks: [
-		{
-			header: "@@ -10,3 +10,4 @@",
-			old_start: 10,
-			old_lines: 3,
-			new_start: 10,
-			new_lines: 4,
-			lines: [CONTEXT_BEFORE, REMOVED, ADDED, ADDED_NEXT, CONTEXT_AFTER],
-		},
+const CONTEXT_BEFORE: DiffLine = unchanged("const attempts = 3;", 10);
+const REMOVED: DiffLine = removed("retry(1000)", 11);
+const ADDED: DiffLine = added("retry(2500)", 11);
+const ADDED_NEXT: DiffLine = added("backOff()", 12);
+const CONTEXT_AFTER: DiffLine = unchanged("return result;", 12, 13);
+const CONTEXT_FURTHER_ON: DiffLine = unchanged("export { retry };", 40, 41);
+const FILE: FileDiff = changedFile(
+	[
+		hunkWith("@@ -10,3 +10,4 @@", [
+			CONTEXT_BEFORE,
+			REMOVED,
+			ADDED,
+			ADDED_NEXT,
+			CONTEXT_AFTER,
+		]),
 	],
-};
+	"src/backoff.ts",
+);
 
 const ANA = { ...aLineAuthor("Ana Lima"), commit: SHOWN };
 const BO = {
@@ -599,27 +556,11 @@ describe("BlameColumn", () => {
 		const BOTTOM = shownWhole(3);
 		const WHOLE: FileDiff = {
 			...FILE,
-			hunks: [
-				{
-					header: "@@ -1,3 +1,3 @@",
-					old_start: 1,
-					old_lines: 3,
-					new_start: 1,
-					new_lines: 3,
-					lines: [TOP, MIDDLE, BOTTOM],
-				},
-			],
+			hunks: [hunkWith("@@ -1,3 +1,3 @@", [TOP, MIDDLE, BOTTOM])],
 		};
 
 		function shownWhole(line: number): DiffLine {
-			return {
-				origin: "Context",
-				content: "retry(2500)",
-				old_lineno: line,
-				new_lineno: line,
-				spans: [],
-				pairing: { kind: "unknown" },
-			};
+			return unchanged("retry(2500)", line);
 		}
 
 		beforeEach(() => {

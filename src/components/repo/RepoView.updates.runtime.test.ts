@@ -7,6 +7,11 @@ import {
 	installDomPolyfills,
 	restoreDomPolyfills,
 } from "../../../tests/app/harness/dom.js";
+import {
+	added,
+	changedFile,
+	hunkWith,
+} from "../../__tests__/helpers/changed-file.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import RepoView from "../../__tests__/helpers/update-repo-view-harness.svelte";
 import type { Anchor, Draft, FileDiff } from "../../lib/command-replies.js";
@@ -132,35 +137,10 @@ class UpdateRepositoryHarness {
 	}
 	async open() {
 		this.host.install();
-		const file: FileDiff = {
-			path: "draft.txt",
-			old_path: null,
-			status: "Modified",
-			is_binary: false,
-			old_size: null,
-			new_size: null,
-			old_id: null,
-			new_id: null,
-			hunks: [
-				{
-					header: "@@ -0,0 +1,1 @@",
-					old_start: 0,
-					old_lines: 0,
-					new_start: 1,
-					new_lines: 1,
-					lines: [
-						{
-							origin: "Add",
-							content: "review this line",
-							old_lineno: null,
-							new_lineno: 1,
-							spans: [],
-							pairing: { kind: "unknown" },
-						},
-					],
-				},
-			],
-		};
+		const file: FileDiff = changedFile(
+			[hunkWith("@@ -0,0 +1,1 @@", [added("review this line", 1)])],
+			"draft.txt",
+		);
 		this.host.seedResponse("get_status", {
 			unstaged: [{ path: "draft.txt", status: "Modified", is_binary: false }],
 			staged: [],

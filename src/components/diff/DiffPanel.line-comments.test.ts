@@ -2,6 +2,11 @@ import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+	added,
+	changedFile,
+	hunkWith,
+} from "../../__tests__/helpers/changed-file.js";
+import {
 	fullFileGutterOf,
 	gutterOf,
 	pressLine,
@@ -26,41 +31,16 @@ beforeEach(() => {
 });
 
 const addedFileDiff: FileDiff = {
-	path: "src/new-file.ts",
-	old_path: null,
+	...changedFile(
+		[
+			hunkWith("@@ -0,0 +1,2 @@", [
+				added("export const a = 1;", 1),
+				added("export const b = 2;", 2),
+			]),
+		],
+		"src/new-file.ts",
+	),
 	status: "Added",
-	is_binary: false,
-	old_size: null,
-	new_size: null,
-	old_id: null,
-	new_id: null,
-	hunks: [
-		{
-			header: "@@ -0,0 +1,2 @@",
-			old_start: 0,
-			old_lines: 0,
-			new_start: 1,
-			new_lines: 2,
-			lines: [
-				{
-					origin: "Add",
-					content: "export const a = 1;",
-					old_lineno: null,
-					new_lineno: 1,
-					spans: [],
-					pairing: { kind: "unknown" },
-				},
-				{
-					origin: "Add",
-					content: "export const b = 2;",
-					old_lineno: null,
-					new_lineno: 2,
-					spans: [],
-					pairing: { kind: "unknown" },
-				},
-			],
-		},
-	],
 };
 
 describe("DiffPanel comments on lines", () => {

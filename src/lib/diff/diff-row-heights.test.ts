@@ -1,16 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
 	added,
-	binaryFile,
 	changedFile,
 	hunkWith,
 	PATH,
-	pairable,
 	removed,
+	unchanged,
+} from "../../__tests__/helpers/changed-file.js";
+import {
+	binaryFile,
+	pairable,
 	rowOptions,
 	threadOn,
 	twoHunks,
-	unchanged,
 } from "../../__tests__/helpers/diff-row-fixture.js";
 import { buildInlineRows, buildSplitRows } from "./build-diff-rows.js";
 import {

@@ -1,6 +1,11 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+	added,
+	hunkWith,
+	unchanged,
+} from "../../__tests__/helpers/changed-file.js";
 import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
 import {
 	answerBlame,
@@ -59,24 +64,12 @@ describe("DiffPanel blame of the working tree", () => {
 			...testDiff,
 			hunks: [
 				{
-					header: "@@ -1,3 +1,3 @@",
+					...hunkWith("@@ -1,3 +1,3 @@", [
+						unchanged("import { foo } from 'bar';", 1),
+						unchanged("const x = 2;", 2),
+						unchanged("export { x };", 3),
+					]),
 					fingerprint: "whole",
-					old_start: 1,
-					old_lines: 3,
-					new_start: 1,
-					new_lines: 3,
-					lines: [
-						"import { foo } from 'bar';",
-						"const x = 2;",
-						"export { x };",
-					].map((content, index) => ({
-						origin: "Context",
-						content,
-						old_lineno: index + 1,
-						new_lineno: index + 1,
-						spans: [],
-						pairing: { kind: "unknown" },
-					})),
 				},
 			],
 		};
@@ -85,22 +78,10 @@ describe("DiffPanel blame of the working tree", () => {
 			...WHOLE,
 			hunks: [
 				{
-					header: "@@ -0,0 +1 @@",
+					...hunkWith("@@ -0,0 +1 @@", [
+						added("import { foo } from 'bar';", 1),
+					]),
 					fingerprint: "top",
-					old_start: 0,
-					old_lines: 0,
-					new_start: 1,
-					new_lines: 1,
-					lines: [
-						{
-							origin: "Add",
-							content: "import { foo } from 'bar';",
-							old_lineno: null,
-							new_lineno: 1,
-							spans: [],
-							pairing: { kind: "unknown" },
-						},
-					],
 				},
 			],
 		};

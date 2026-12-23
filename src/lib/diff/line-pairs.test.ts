@@ -1,28 +1,12 @@
 import { describe, expect, it } from "vitest";
+import {
+	added,
+	noNewlineMarker,
+	removed,
+	unchanged,
+} from "../../__tests__/helpers/changed-file.js";
 import type { DiffLine } from "../command-replies.js";
 import { pairLines } from "./line-pairs.js";
-
-function line(
-	origin: DiffLine["origin"],
-	content: string,
-	oldLineno: number | null,
-	newLineno: number | null,
-): DiffLine {
-	return {
-		origin,
-		content,
-		old_lineno: oldLineno,
-		new_lineno: newLineno,
-		spans: [],
-		pairing: { kind: "unknown" },
-	};
-}
-
-/** git's "\ No newline at end of file", as libgit2 hands it back: a line of the
- *  hunk, with the newline that closes the annotated line still attached. */
-function noNewlineMarker(): DiffLine {
-	return line("NoNewline", "\n\\ No newline at end of file\n", null, null);
-}
 
 /** The content each row seats on its old and new side, null where a side is
  *  empty. */
@@ -35,26 +19,17 @@ function seats(lines: DiffLine[]): [string | null, string | null][] {
 
 describe("pairLines", () => {
 	it("seats a context line on both sides", () => {
-		expect(seats([line("Context", "hello", 1, 1)])).toEqual([
-			["hello", "hello"],
-		]);
+		expect(seats([unchanged("hello", 1)])).toEqual([["hello", "hello"]]);
 	});
 
 	it("seats a removed line beside the line added in its place", () => {
-		const replacement = [
-			line("Delete", "old", 1, null),
-			line("Add", "new", null, 1),
-		];
+		const replacement = [removed("old", 1), added("new", 1)];
 
 		expect(seats(replacement)).toEqual([["old", "new"]]);
 	});
 
 	it("leaves the new side empty where more lines were removed than added", () => {
-		const lines = [
-			line("Delete", "a", 1, null),
-			line("Delete", "b", 2, null),
-			line("Add", "c", null, 1),
-		];
+		const lines = [removed("a", 1), removed("b", 2), added("c", 1)];
 
 		expect(seats(lines)).toEqual([
 			["a", "c"],
@@ -63,11 +38,7 @@ describe("pairLines", () => {
 	});
 
 	it("leaves the old side empty where more lines were added than removed", () => {
-		const lines = [
-			line("Delete", "a", 1, null),
-			line("Add", "b", null, 1),
-			line("Add", "c", null, 2),
-		];
+		const lines = [removed("a", 1), added("b", 1), added("c", 2)];
 
 		expect(seats(lines)).toEqual([
 			["a", "b"],
@@ -76,7 +47,7 @@ describe("pairLines", () => {
 	});
 
 	it("leaves the old side empty where lines were only added", () => {
-		const lines = [line("Add", "a", null, 1), line("Add", "b", null, 2)];
+		const lines = [added("a", 1), added("b", 2)];
 
 		expect(seats(lines)).toEqual([
 			[null, "a"],
@@ -85,11 +56,7 @@ describe("pairLines", () => {
 	});
 
 	it("keeps each line's index in its hunk", () => {
-		const lines = [
-			line("Context", "x", 1, 1),
-			line("Delete", "y", 2, null),
-			line("Add", "z", null, 2),
-		];
+		const lines = [unchanged("x", 1), removed("y", 2), added("z", 2)];
 
 		const rows = pairLines(lines);
 
@@ -103,13 +70,13 @@ describe("pairLines", () => {
 
 	it("seats each line beside the partner the word diff gave it", () => {
 		const lines: DiffLine[] = [
-			{ ...line("Delete", "intro", 1, null), pairing: { kind: "alone" } },
+			{ ...removed("intro", 1), pairing: { kind: "alone" } },
 			{
-				...line("Delete", "sum(values)", 2, null),
+				...removed("sum(values)", 2),
 				pairing: { kind: "partner", line: 2 },
 			},
 			{
-				...line("Add", "sum(values) + 1", null, 1),
+				...added("sum(values) + 1", 1),
 				pairing: { kind: "partner", line: 1 },
 			},
 		];
@@ -122,8 +89,8 @@ describe("pairLines", () => {
 
 	it("seats lines the word diff left alone in rows of their own", () => {
 		const lines: DiffLine[] = [
-			{ ...line("Delete", "old prose", 1, null), pairing: { kind: "alone" } },
-			{ ...line("Add", "new prose", null, 1), pairing: { kind: "alone" } },
+			{ ...removed("old prose", 1), pairing: { kind: "alone" } },
+			{ ...added("new prose", 1), pairing: { kind: "alone" } },
 		];
 
 		expect(seats(lines)).toEqual([
@@ -141,9 +108,9 @@ describe("pairLines", () => {
 	describe("when git's no-newline marker sits inside a run", () => {
 		it("seats the replacement it splits in a single row", () => {
 			const lines = [
-				line("Delete", "last line", 4, null),
+				removed("last line", 4),
 				noNewlineMarker(),
-				line("Add", "last line\n", null, 4),
+				added("last line\n", 4),
 			];
 
 			const rows = pairLines(lines);
@@ -155,9 +122,9 @@ describe("pairLines", () => {
 
 		it("keeps each side's lineIndex pointing at its own line", () => {
 			const lines = [
-				line("Delete", "last line", 4, null),
+				removed("last line", 4),
 				noNewlineMarker(),
-				line("Add", "last line\n", null, 4),
+				added("last line\n", 4),
 			];
 
 			const rows = pairLines(lines);
@@ -169,10 +136,10 @@ describe("pairLines", () => {
 
 		it("gives the marker no row of its own", () => {
 			const lines = [
-				line("Context", "a\n", 1, 1),
-				line("Delete", "last line", 2, null),
+				unchanged("a\n", 1),
+				removed("last line", 2),
 				noNewlineMarker(),
-				line("Add", "last line\n", null, 2),
+				added("last line\n", 2),
 			];
 
 			const rows = pairLines(lines);
@@ -188,11 +155,7 @@ describe("pairLines", () => {
 
 	describe("when the marker closes a run", () => {
 		it("occupies no row after a trailing add", () => {
-			const lines = [
-				line("Delete", "old\n", 1, null),
-				line("Add", "new", null, 1),
-				noNewlineMarker(),
-			];
+			const lines = [removed("old\n", 1), added("new", 1), noNewlineMarker()];
 
 			const rows = pairLines(lines);
 
@@ -203,9 +166,9 @@ describe("pairLines", () => {
 
 		it("occupies no row after a trailing context line", () => {
 			const lines = [
-				line("Delete", "x\n", 1, null),
-				line("Add", "CHANGED\n", null, 1),
-				line("Context", "last", 2, 2),
+				removed("x\n", 1),
+				added("CHANGED\n", 1),
+				unchanged("last", 2),
 				noNewlineMarker(),
 			];
 
@@ -220,9 +183,9 @@ describe("pairLines", () => {
 	describe("when both sides lack the final newline", () => {
 		it("seats the replacement in one row despite a marker on each side", () => {
 			const lines = [
-				line("Delete", "old last", 2, null),
+				removed("old last", 2),
 				noNewlineMarker(),
-				line("Add", "new last", null, 2),
+				added("new last", 2),
 				noNewlineMarker(),
 			];
 

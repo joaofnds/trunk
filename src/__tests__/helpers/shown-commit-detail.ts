@@ -2,7 +2,7 @@ import { render } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import CommitDetailPane from "../../components/commit/CommitDetail.svelte";
 import type { CommitDetail } from "../../lib/command-replies.js";
-import { changedFile } from "./diff-row-fixture.js";
+import { changedFile } from "./changed-file.js";
 import { repliesShown } from "./replies-shown.js";
 import { uncountedReview } from "./review-props.js";
 

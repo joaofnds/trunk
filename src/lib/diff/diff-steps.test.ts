@@ -4,10 +4,12 @@ import {
 	changedFile,
 	hunkWith,
 	removed,
+	unchanged,
+} from "../../__tests__/helpers/changed-file.js";
+import {
 	rowOptions,
 	threadOn,
 	twoHunks,
-	unchanged,
 } from "../../__tests__/helpers/diff-row-fixture.js";
 import { buildInlineRows, buildSplitRows } from "./build-diff-rows.js";
 import { changeRunEnd, stepRows } from "./diff-steps.js";

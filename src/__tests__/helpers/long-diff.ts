@@ -1,5 +1,5 @@
 import type { DiffHunk, FileDiff } from "../../lib/command-replies.js";
-import { changedFile, hunkWith, unchanged } from "./diff-row-fixture.js";
+import { changedFile, hunkWith, unchanged } from "./changed-file.js";
 
 /** A hunk of the unchanged lines `from` to `to`, each reading its number. */
 export function numberedHunk(from: number, to: number, tail = ""): DiffHunk {

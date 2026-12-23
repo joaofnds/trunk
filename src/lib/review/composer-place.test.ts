@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { PATH } from "../../__tests__/helpers/changed-file.js";
 import {
 	binaryFile,
 	otherFile,
-	PATH,
 	twoHunks,
 } from "../../__tests__/helpers/diff-row-fixture.js";
 import { type ComposerPlace, diffHoldsComposer } from "./composer-place.js";

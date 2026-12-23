@@ -8,7 +8,7 @@ import {
 	ReviewComposerSession,
 } from "../../lib/review/review-composer.svelte.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
-import { PATH } from "./diff-row-fixture.js";
+import { PATH } from "./changed-file.js";
 import { press } from "./press-button.js";
 import { repliesShown } from "./replies-shown.js";
 import { RepositoryReadHost } from "./repository-read-host.js";

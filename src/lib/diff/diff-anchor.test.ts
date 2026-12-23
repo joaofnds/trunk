@@ -1,82 +1,23 @@
 import { describe, expect, it } from "vitest";
-import type {
-	DiffHunk,
-	DiffLine,
-	DiffStatus,
-	FileDiff,
-} from "../command-replies.js";
+import {
+	added,
+	fileOfLines,
+	hunkOfLines,
+	removed,
+	unchanged,
+} from "../../__tests__/helpers/changed-file.js";
 import { buildDiffAnchor, hunkSelectableIndices } from "./diff-anchor.js";
-
-function addLine(newLineno: number, content: string): DiffLine {
-	return {
-		origin: "Add",
-		content,
-		old_lineno: null,
-		new_lineno: newLineno,
-		spans: [],
-		pairing: { kind: "unknown" },
-	};
-}
-
-function deleteLine(oldLineno: number, content: string): DiffLine {
-	return {
-		origin: "Delete",
-		content,
-		old_lineno: oldLineno,
-		new_lineno: null,
-		spans: [],
-		pairing: { kind: "unknown" },
-	};
-}
-
-function contextLine(
-	oldLineno: number,
-	newLineno: number,
-	content: string,
-): DiffLine {
-	return {
-		origin: "Context",
-		content,
-		old_lineno: oldLineno,
-		new_lineno: newLineno,
-		spans: [],
-		pairing: { kind: "unknown" },
-	};
-}
-
-function file(status: DiffStatus, path: string, lines: DiffLine[]): FileDiff {
-	return {
-		path,
-		old_path: null,
-		status,
-		is_binary: false,
-		old_size: null,
-		new_size: null,
-		old_id: null,
-		new_id: null,
-		hunks: [
-			{
-				header: "@@ -1,4 +1,4 @@",
-				old_start: 1,
-				old_lines: lines.length,
-				new_start: 1,
-				new_lines: lines.length,
-				lines,
-			},
-		],
-	};
-}
 
 const OID = "abc123";
 
 describe("buildDiffAnchor", () => {
 	it("resolves a pure-Add selection on a Modified file to the New side over new_lineno", () => {
 		const lines = [
-			contextLine(40, 40, "ctx"),
-			addLine(41, "first"),
-			addLine(42, "second"),
+			unchanged("ctx", 40),
+			added("first", 41),
+			added("second", 42),
 		];
-		const f = file("Modified", "src/a.ts", lines);
+		const f = fileOfLines(lines, { path: "src/a.ts" });
 
 		const { anchor } = buildDiffAnchor(OID, f, 0, new Set([1, 2]));
 
@@ -87,11 +28,11 @@ describe("buildDiffAnchor", () => {
 
 	it("resolves a pure-Delete selection to the Old side over old_lineno", () => {
 		const lines = [
-			contextLine(15, 15, "ctx"),
-			deleteLine(16, "gone-one"),
-			deleteLine(17, "gone-two"),
+			unchanged("ctx", 15),
+			removed("gone-one", 16),
+			removed("gone-two", 17),
 		];
-		const f = file("Modified", "src/b.ts", lines);
+		const f = fileOfLines(lines, { path: "src/b.ts" });
 
 		const { anchor } = buildDiffAnchor(OID, f, 0, new Set([1, 2]));
 
@@ -102,11 +43,11 @@ describe("buildDiffAnchor", () => {
 
 	it("anchors a range of unchanged lines alone to the New side over new_lineno", () => {
 		const lines = [
-			contextLine(7, 9, "ctx-one"),
-			contextLine(8, 10, "ctx-two"),
-			addLine(11, "added"),
+			unchanged("ctx-one", 7, 9),
+			unchanged("ctx-two", 8, 10),
+			added("added", 11),
 		];
-		const f = file("Modified", "src/c.ts", lines);
+		const f = fileOfLines(lines, { path: "src/c.ts" });
 
 		const { anchor } = buildDiffAnchor(OID, f, 0, new Set([0, 1]));
 
@@ -117,11 +58,11 @@ describe("buildDiffAnchor", () => {
 
 	it("anchors removed lines with the unchanged line after them to the Old side over old_lineno", () => {
 		const lines = [
-			deleteLine(16, "gone"),
-			contextLine(17, 15, "ctx"),
-			addLine(16, "added"),
+			removed("gone", 16),
+			unchanged("ctx", 17, 15),
+			added("added", 16),
 		];
-		const f = file("Modified", "src/d.ts", lines);
+		const f = fileOfLines(lines, { path: "src/d.ts" });
 
 		const { anchor } = buildDiffAnchor(OID, f, 0, new Set([0, 1]));
 
@@ -134,11 +75,11 @@ describe("buildDiffAnchor", () => {
 		// Delete's old_lineno (99) sits OUTSIDE the Add range so a buggy impl that
 		// folded it in (e.g. new_lineno ?? old_lineno) would widen the range to 16..99.
 		const lines = [
-			deleteLine(99, "old-line"),
-			addLine(16, "new-line-a"),
-			addLine(17, "new-line-b"),
+			removed("old-line", 99),
+			added("new-line-a", 16),
+			added("new-line-b", 17),
 		];
-		const f = file("Modified", "src/c.ts", lines);
+		const f = fileOfLines(lines, { path: "src/c.ts" });
 
 		const { anchor, cachedExcerpt } = buildDiffAnchor(
 			OID,
@@ -159,13 +100,13 @@ describe("buildDiffAnchor", () => {
 
 	it("collapses a non-contiguous selection to min..max of the chosen side without rejection", () => {
 		const lines = [
-			addLine(10, "ten"),
-			contextLine(11, 11, "eleven-ctx"),
-			addLine(12, "twelve"),
-			contextLine(13, 13, "thirteen-ctx"),
-			addLine(14, "fourteen"),
+			added("ten", 10),
+			unchanged("eleven-ctx", 11),
+			added("twelve", 12),
+			unchanged("thirteen-ctx", 13),
+			added("fourteen", 14),
 		];
-		const f = file("Modified", "src/d.ts", lines);
+		const f = fileOfLines(lines, { path: "src/d.ts" });
 
 		// Gap: select indices 0 and 4 only.
 		const { anchor, cachedExcerpt } = buildDiffAnchor(
@@ -184,8 +125,8 @@ describe("buildDiffAnchor", () => {
 	});
 
 	it("forces side New for an Added file regardless of selected origins", () => {
-		const lines = [addLine(1, "brand-new")];
-		const f = file("Added", "src/new.ts", lines);
+		const lines = [added("brand-new", 1)];
+		const f = fileOfLines(lines, { path: "src/new.ts", status: "Added" });
 
 		const { anchor } = buildDiffAnchor(OID, f, 0, new Set([0]));
 
@@ -195,8 +136,8 @@ describe("buildDiffAnchor", () => {
 	});
 
 	it("forces side Old for a Deleted file", () => {
-		const lines = [deleteLine(1, "removed-one"), deleteLine(2, "removed-two")];
-		const f = file("Deleted", "src/old.ts", lines);
+		const lines = [removed("removed-one", 1), removed("removed-two", 2)];
+		const f = fileOfLines(lines, { path: "src/old.ts", status: "Deleted" });
 
 		const { anchor } = buildDiffAnchor(OID, f, 0, new Set([0, 1]));
 
@@ -206,8 +147,11 @@ describe("buildDiffAnchor", () => {
 	});
 
 	it("forces side New and stores the new path for a Renamed file", () => {
-		const lines = [addLine(5, "renamed-content")];
-		const f = file("Renamed", "src/renamed-new-path.ts", lines);
+		const lines = [added("renamed-content", 5)];
+		const f = fileOfLines(lines, {
+			path: "src/renamed-new-path.ts",
+			status: "Renamed",
+		});
 
 		const { anchor } = buildDiffAnchor(OID, f, 0, new Set([0]));
 
@@ -216,8 +160,11 @@ describe("buildDiffAnchor", () => {
 	});
 
 	it("treats a Copied file like Renamed: side New and the new path", () => {
-		const lines = [addLine(3, "copied-content")];
-		const f = file("Copied", "src/copied-new-path.ts", lines);
+		const lines = [added("copied-content", 3)];
+		const f = fileOfLines(lines, {
+			path: "src/copied-new-path.ts",
+			status: "Copied",
+		});
 
 		const { anchor } = buildDiffAnchor(OID, f, 0, new Set([0]));
 
@@ -226,8 +173,11 @@ describe("buildDiffAnchor", () => {
 	});
 
 	it("treats an Untracked file like Modified — side derived from selected origins", () => {
-		const lines = [deleteLine(8, "del")];
-		const f = file("Untracked", "src/untracked.ts", lines);
+		const lines = [removed("del", 8)];
+		const f = fileOfLines(lines, {
+			path: "src/untracked.ts",
+			status: "Untracked",
+		});
 
 		const { anchor } = buildDiffAnchor(OID, f, 0, new Set([0]));
 
@@ -235,8 +185,8 @@ describe("buildDiffAnchor", () => {
 	});
 
 	it("treats an Unknown file like Modified — side derived from selected origins", () => {
-		const lines = [addLine(9, "add")];
-		const f = file("Unknown", "src/unknown.ts", lines);
+		const lines = [added("add", 9)];
+		const f = fileOfLines(lines, { path: "src/unknown.ts", status: "Unknown" });
 
 		const { anchor } = buildDiffAnchor(OID, f, 0, new Set([0]));
 
@@ -245,12 +195,12 @@ describe("buildDiffAnchor", () => {
 
 	it("assembles cachedExcerpt as origin-prefixed diff-format lines over the contiguous index span", () => {
 		const lines = [
-			contextLine(40, 40, "before"),
-			deleteLine(41, "removed"),
-			addLine(41, "added"),
-			contextLine(42, 42, "after"),
+			unchanged("before", 40),
+			removed("removed", 41),
+			added("added", 41),
+			unchanged("after", 42),
 		];
-		const f = file("Modified", "src/e.ts", lines);
+		const f = fileOfLines(lines, { path: "src/e.ts" });
 
 		const { cachedExcerpt } = buildDiffAnchor(OID, f, 0, new Set([1, 2]));
 
@@ -260,8 +210,8 @@ describe("buildDiffAnchor", () => {
 
 	it("separates excerpt lines by one newline when each line carries its own", () => {
 		// libgit2 hands every diff line over with its terminating newline.
-		const lines = [deleteLine(41, "removed\n"), addLine(41, "added\n")];
-		const f = file("Modified", "src/e.ts", lines);
+		const lines = [removed("removed\n", 41), added("added\n", 41)];
+		const f = fileOfLines(lines, { path: "src/e.ts" });
 
 		const { cachedExcerpt } = buildDiffAnchor(OID, f, 0, new Set([0, 1]));
 
@@ -269,8 +219,8 @@ describe("buildDiffAnchor", () => {
 	});
 
 	it("produces an anchor with exactly the six schema fields and no array-index metadata", () => {
-		const lines = [addLine(1, "x")];
-		const f = file("Modified", "src/f.ts", lines);
+		const lines = [added("x", 1)];
+		const f = fileOfLines(lines, { path: "src/f.ts" });
 
 		const { anchor } = buildDiffAnchor(OID, f, 0, new Set([0]));
 
@@ -287,43 +237,32 @@ describe("buildDiffAnchor", () => {
 	});
 });
 
-function hunk(lines: DiffLine[]): DiffHunk {
-	return {
-		header: "@@ -1,1 +1,1 @@",
-		old_start: 1,
-		old_lines: lines.length,
-		new_start: 1,
-		new_lines: lines.length,
-		lines,
-	};
-}
-
 describe("hunkSelectableIndices", () => {
 	it("returns only the non-context indices of a mixed Add/Delete/Context hunk", () => {
-		const h = hunk([
-			contextLine(40, 40, "ctx"),
-			deleteLine(41, "gone"),
-			addLine(41, "new"),
-			contextLine(42, 42, "ctx"),
+		const h = hunkOfLines([
+			unchanged("ctx", 40),
+			removed("gone", 41),
+			added("new", 41),
+			unchanged("ctx", 42),
 		]);
 
 		expect(hunkSelectableIndices(h)).toEqual(new Set([1, 2]));
 	});
 
 	it("returns every index of a pure-Add hunk", () => {
-		const h = hunk([addLine(1, "a"), addLine(2, "b")]);
+		const h = hunkOfLines([added("a", 1), added("b", 2)]);
 
 		expect(hunkSelectableIndices(h)).toEqual(new Set([0, 1]));
 	});
 
 	it("returns every index of a pure-Delete hunk", () => {
-		const h = hunk([deleteLine(1, "a"), deleteLine(2, "b")]);
+		const h = hunkOfLines([removed("a", 1), removed("b", 2)]);
 
 		expect(hunkSelectableIndices(h)).toEqual(new Set([0, 1]));
 	});
 
 	it("returns an empty set for a pure-context hunk", () => {
-		const h = hunk([contextLine(1, 1, "a"), contextLine(2, 2, "b")]);
+		const h = hunkOfLines([unchanged("a", 1), unchanged("b", 2)]);
 
 		expect(hunkSelectableIndices(h)).toEqual(new Set());
 	});

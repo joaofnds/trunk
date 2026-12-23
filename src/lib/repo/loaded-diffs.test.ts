@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { changedFile, hunkWith } from "../../__tests__/helpers/changed-file.js";
 import { listedFile } from "../../__tests__/helpers/listed-file.js";
 import { pathKey } from "../files/file-status.js";
 import {
@@ -12,19 +13,7 @@ import {
 
 function loadedFor(path: string, showFullFile = false): LoadedDiff {
 	return {
-		diff: {
-			...listedFile(path),
-			hunks: [
-				{
-					header: "@@ -1 +1 @@",
-					old_start: 1,
-					old_lines: 1,
-					new_start: 1,
-					new_lines: 1,
-					lines: [],
-				},
-			],
-		},
+		diff: changedFile([hunkWith("@@ -1 +1 @@", [])], path),
 		options: { contextLines: 3, ignoreWhitespace: false, showFullFile },
 	};
 }

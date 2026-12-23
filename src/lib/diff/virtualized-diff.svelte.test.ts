@@ -1,5 +1,12 @@
 import { render } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+	added,
+	changedFile,
+	hunkWith,
+	removed,
+	unchanged,
+} from "../../__tests__/helpers/changed-file.js";
 import { restoreLayout, stubLayout } from "../../__tests__/helpers/layout-stub";
 import { measurementsOf } from "../../__tests__/helpers/measurements-of.js";
 import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
@@ -18,67 +25,15 @@ afterEach(restoreLayout);
 
 // One hunk, five lines, widest content 14 columns ("context before"), line
 // numbers up to two digits — so gutterChars is 3 and columns[0] is 14.
-const modifiedFile: FileDiff = {
-	path: "src/main.ts",
-	old_path: null,
-	status: "Modified",
-	is_binary: false,
-	old_size: null,
-	new_size: null,
-	old_id: null,
-	new_id: null,
-	hunks: [
-		{
-			header: "@@ -10,4 +10,4 @@",
-			old_start: 10,
-			old_lines: 4,
-			new_start: 10,
-			new_lines: 4,
-			lines: [
-				{
-					origin: "Context",
-					content: "context before",
-					old_lineno: 10,
-					new_lineno: 10,
-					spans: [],
-					pairing: { kind: "unknown" },
-				},
-				{
-					origin: "Add",
-					content: "added one",
-					old_lineno: null,
-					new_lineno: 11,
-					spans: [],
-					pairing: { kind: "unknown" },
-				},
-				{
-					origin: "Delete",
-					content: "removed",
-					old_lineno: 11,
-					new_lineno: null,
-					spans: [],
-					pairing: { kind: "unknown" },
-				},
-				{
-					origin: "Context",
-					content: "after",
-					old_lineno: 12,
-					new_lineno: 12,
-					spans: [],
-					pairing: { kind: "unknown" },
-				},
-				{
-					origin: "Context",
-					content: "last",
-					old_lineno: 13,
-					new_lineno: 13,
-					spans: [],
-					pairing: { kind: "unknown" },
-				},
-			],
-		},
-	],
-};
+const modifiedFile: FileDiff = changedFile([
+	hunkWith("@@ -10,4 +10,4 @@", [
+		unchanged("context before", 10),
+		added("added one", 11),
+		removed("removed", 11),
+		unchanged("after", 12),
+		unchanged("last", 13),
+	]),
+]);
 
 function anchoredThread(): Thread {
 	return aThread({

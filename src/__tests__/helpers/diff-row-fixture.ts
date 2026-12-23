@@ -1,68 +1,16 @@
-import type {
-	DiffHunk,
-	DiffLine,
-	DiffOrigin,
-	FileDiff,
-	Side,
-	Thread,
-} from "../../lib/command-replies.js";
+import type { FileDiff, Side, Thread } from "../../lib/command-replies.js";
 import type { BuildOptions } from "../../lib/diff/build-diff-rows.js";
 import type { DiffRow, DiffRowModel } from "../../lib/diff/diff-rows.js";
 import { ALL_THREADS } from "../../lib/review/review-filter.js";
-import { hunkOf } from "./hunk-of.js";
+import {
+	added,
+	changedFile,
+	hunkWith,
+	PATH,
+	removed,
+	unchanged,
+} from "./changed-file.js";
 import { aThread } from "./thread-fixture.js";
-
-export const PATH = "src/main.ts";
-
-export function added(content: string, newLine: number): DiffLine {
-	return lineAt("Add", content, { oldLine: null, newLine });
-}
-
-export function removed(content: string, oldLine: number): DiffLine {
-	return lineAt("Delete", content, { oldLine, newLine: null });
-}
-
-export function unchanged(
-	content: string,
-	oldLine: number,
-	newLine = oldLine,
-): DiffLine {
-	return lineAt("Context", content, { oldLine, newLine });
-}
-
-function lineAt(
-	origin: DiffOrigin,
-	content: string,
-	{ oldLine, newLine }: { oldLine: number | null; newLine: number | null },
-): DiffLine {
-	return {
-		origin,
-		content,
-		old_lineno: oldLine,
-		new_lineno: newLine,
-		spans: [],
-		pairing: { kind: "unknown" },
-	};
-}
-
-export function hunkWith(header: string, lines: DiffLine[]): DiffHunk {
-	return { ...hunkOf(header), lines };
-}
-
-/** The diff of the file at `path`, which is `PATH` unless a test compares two. */
-export function changedFile(hunks: DiffHunk[], path = PATH): FileDiff {
-	return {
-		path,
-		old_path: null,
-		status: "Modified",
-		is_binary: false,
-		old_size: null,
-		new_size: null,
-		old_id: null,
-		new_id: null,
-		hunks,
-	};
-}
 
 export function binaryFile(): FileDiff {
 	return {

@@ -5,7 +5,6 @@ import SplitView from "../../components/diff/SplitView.svelte";
 import type { HunkLayoutProps } from "../../lib/diff/hunk-layout.js";
 import { ThreadFolds } from "../../lib/review/thread-folds.svelte.js";
 import type { ContentMode } from "../../lib/types.js";
-import { viewportOf } from "./diff-lines.js";
 import {
 	added,
 	changedFile,
@@ -13,7 +12,8 @@ import {
 	PATH,
 	removed,
 	unchanged,
-} from "./diff-row-fixture.js";
+} from "./changed-file.js";
+import { viewportOf } from "./diff-lines.js";
 import { FakeHunkCommands } from "./fake-hunk-commands.js";
 import { FakeSelectedLines } from "./fake-selected-lines.js";
 import { restoreLayout, stubLayout } from "./layout-stub.js";

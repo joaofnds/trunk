@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { changedFile } from "../../__tests__/helpers/changed-file.js";
 import type { DiffLine, FileDiff } from "../command-replies.js";
 import { pathKey } from "./file-status.js";
 import {
@@ -30,18 +31,7 @@ const CURRENT_FILE = {
 } as const;
 
 function file(overrides: Partial<FileDiff> = {}): FileDiff {
-	return {
-		path: "src/backoff.ts",
-		old_path: null,
-		status: "Modified",
-		is_binary: false,
-		old_size: null,
-		new_size: null,
-		old_id: null,
-		new_id: null,
-		hunks: [],
-		...overrides,
-	};
+	return { ...changedFile([], "src/backoff.ts"), ...overrides };
 }
 
 function line(

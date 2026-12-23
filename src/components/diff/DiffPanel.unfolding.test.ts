@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { unchanged } from "../../__tests__/helpers/changed-file.js";
 import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
 import { pressLine } from "../../__tests__/helpers/diff-lines.js";
 import {
@@ -33,22 +34,8 @@ describe("DiffPanel lines unfolded above a hunk", () => {
 				old_lines: 5,
 				new_lines: 6,
 				lines: [
-					{
-						origin: "Context",
-						old_lineno: 1,
-						new_lineno: 1,
-						content: "first",
-						spans: [],
-						pairing: { kind: "unknown" },
-					},
-					{
-						origin: "Context",
-						old_lineno: 2,
-						new_lineno: 2,
-						content: "second",
-						spans: [],
-						pairing: { kind: "unknown" },
-					},
+					unchanged("first", 1),
+					unchanged("second", 2),
 					...file.hunks[0].lines,
 				],
 			},

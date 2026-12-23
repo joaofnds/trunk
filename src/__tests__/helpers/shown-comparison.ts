@@ -1,7 +1,7 @@
 import { render } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import ComparePanel from "../../components/commit/ComparePanel.svelte";
-import { changedFile } from "./diff-row-fixture.js";
+import { changedFile } from "./changed-file.js";
 import { aCommitDetail } from "./shown-commit-detail.js";
 
 export const base = aCommitDetail({

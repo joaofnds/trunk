@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import ChangedFileList from "../../components/files/ChangedFileList.svelte";
 import type { FileDiff } from "../../lib/command-replies.js";
-import { changedFile } from "./diff-row-fixture.js";
+import { changedFile } from "./changed-file.js";
 
 type ListProps = ComponentProps<typeof ChangedFileList>;
 

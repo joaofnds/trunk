@@ -4,13 +4,15 @@ import {
 	changedFile,
 	hunkWith,
 	PATH,
+	unchanged,
+} from "../../__tests__/helpers/changed-file.js";
+import {
 	pairable,
 	rowOptions,
 	rowsOf,
 	shapesOf,
 	threadOn,
 	twoHunks,
-	unchanged,
 } from "../../__tests__/helpers/diff-row-fixture.js";
 import { aPinnedThread } from "../../__tests__/helpers/thread-fixture.js";
 import type { Thread } from "../command-replies.js";

@@ -1,7 +1,7 @@
 import type { ComponentProps } from "svelte";
 import type DiffToolbar from "../../components/diff/DiffToolbar.svelte";
 import type { FileDiff } from "../../lib/command-replies.js";
-import { changedFile } from "./diff-row-fixture.js";
+import { changedFile } from "./changed-file.js";
 
 type ShownFileHeader = ComponentProps<typeof DiffToolbar>["shown"];
 

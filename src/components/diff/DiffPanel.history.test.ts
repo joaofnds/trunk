@@ -1,6 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { hunkWith, unchanged } from "../../__tests__/helpers/changed-file.js";
 import {
 	fullFileGutterOf,
 	selectLines,
@@ -31,26 +32,15 @@ beforeEach(() => {
 const testFileShownWhole: FileDiff = {
 	...testDiff,
 	hunks: [
-		{
-			header: "@@ -1,4 +1,4 @@",
-			old_start: 1,
-			old_lines: 4,
-			new_start: 1,
-			new_lines: 4,
-			lines: [
+		hunkWith(
+			"@@ -1,4 +1,4 @@",
+			[
 				"import { foo } from 'bar';",
 				"const x = 1;",
 				"const x = 2;",
 				"export { x };",
-			].map((content, index) => ({
-				origin: "Context",
-				content,
-				old_lineno: index + 1,
-				new_lineno: index + 1,
-				spans: [],
-				pairing: { kind: "unknown" },
-			})),
-		},
+			].map((content, index) => unchanged(content, index + 1)),
+		),
 	],
 };
 

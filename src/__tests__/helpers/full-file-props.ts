@@ -7,7 +7,7 @@ import {
 	hunkWith,
 	removed,
 	unchanged,
-} from "./diff-row-fixture.js";
+} from "./changed-file.js";
 import { plainLayout } from "./plain-layout.js";
 import { commentingDiff } from "./review-props.js";
 

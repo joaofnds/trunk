@@ -1,12 +1,12 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
-import { gutterOf } from "../../__tests__/helpers/diff-lines.js";
 import {
 	added,
 	changedFile,
 	hunkWith,
-	threadOn,
-} from "../../__tests__/helpers/diff-row-fixture.js";
+} from "../../__tests__/helpers/changed-file.js";
+import { gutterOf } from "../../__tests__/helpers/diff-lines.js";
+import { threadOn } from "../../__tests__/helpers/diff-row-fixture.js";
 import { FakeHunkCommands } from "../../__tests__/helpers/fake-hunk-commands.js";
 import { FakeSelectedLines } from "../../__tests__/helpers/fake-selected-lines.js";
 import { describeInlineThread } from "../../__tests__/helpers/inline-thread-behavior.js";

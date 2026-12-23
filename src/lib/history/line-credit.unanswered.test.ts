@@ -1,12 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { added, changedFile } from "../../__tests__/helpers/changed-file.js";
 import {
 	COMMIT_SIDES,
 	CreditedReader,
 } from "../../__tests__/helpers/credited-reader.js";
-import {
-	added,
-	changedFile,
-} from "../../__tests__/helpers/diff-row-fixture.js";
 import { LineCredit } from "./line-credit.svelte.js";
 
 const file = changedFile([]);

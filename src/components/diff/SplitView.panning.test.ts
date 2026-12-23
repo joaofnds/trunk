@@ -5,7 +5,7 @@ import {
 	changedFile,
 	hunkWith,
 	unchanged,
-} from "../../__tests__/helpers/diff-row-fixture.js";
+} from "../../__tests__/helpers/changed-file.js";
 import { setLayout } from "../../__tests__/helpers/layout-stub.js";
 import { showSideBySide } from "../../__tests__/helpers/shown-hunks.js";
 import { textsOf } from "../../__tests__/helpers/texts-of.js";

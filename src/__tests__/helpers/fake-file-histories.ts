@@ -1,8 +1,4 @@
-import type {
-	DiffHunk,
-	DiffStatus,
-	FileDiff,
-} from "../../lib/command-replies.js";
+import type { DiffHunk, FileDiff } from "../../lib/command-replies.js";
 import { pathKey } from "../../lib/files/file-status.js";
 import type { ShownFile, ShownLines } from "../../lib/files/shown-file.js";
 import type {
@@ -234,24 +230,5 @@ export function aFileChange(
 		change: { kind: "edited" },
 		lines: null,
 		...overrides,
-	};
-}
-
-/** A file a commit changed, as a commit's file list holds it, with no content
- *  read, so a test names only its path and what the commit did to it. */
-export function aChangedFile(
-	path: string,
-	status: DiffStatus = "Modified",
-): FileDiff {
-	return {
-		path,
-		old_path: null,
-		status,
-		is_binary: false,
-		old_size: null,
-		new_size: null,
-		old_id: null,
-		new_id: null,
-		hunks: [],
 	};
 }

@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-	COMMIT_SIDES,
-	CreditedReader,
-} from "../../__tests__/helpers/credited-reader.js";
-import {
 	added,
 	changedFile,
 	hunkWith,
 	removed,
-} from "../../__tests__/helpers/diff-row-fixture.js";
+} from "../../__tests__/helpers/changed-file.js";
+import {
+	COMMIT_SIDES,
+	CreditedReader,
+} from "../../__tests__/helpers/credited-reader.js";
 import { aLineAuthor } from "../../__tests__/helpers/fake-line-authors.js";
 import { LineCredit } from "./line-credit.svelte.js";
 

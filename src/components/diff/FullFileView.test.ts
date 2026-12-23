@@ -5,9 +5,9 @@ import {
 	added,
 	changedFile,
 	hunkWith,
-	threadOn,
 	unchanged,
-} from "../../__tests__/helpers/diff-row-fixture.js";
+} from "../../__tests__/helpers/changed-file.js";
+import { threadOn } from "../../__tests__/helpers/diff-row-fixture.js";
 import { reportWidthOf } from "../../__tests__/helpers/fake-resize-observer.js";
 import { fullFileProps } from "../../__tests__/helpers/full-file-props.js";
 import { describeInlineThread } from "../../__tests__/helpers/inline-thread-behavior.js";

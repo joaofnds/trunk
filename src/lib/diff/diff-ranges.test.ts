@@ -4,11 +4,13 @@ import {
 	changedFile,
 	hunkWith,
 	removed,
+	unchanged,
+} from "../../__tests__/helpers/changed-file.js";
+import {
 	rowOptions,
 	rowsOf,
 	shapesOf,
 	threadOn,
-	unchanged,
 } from "../../__tests__/helpers/diff-row-fixture.js";
 import type { Thread } from "../command-replies.js";
 import { buildInlineRows, buildSplitRows } from "./build-diff-rows.js";

@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { CreditedReader } from "../../__tests__/helpers/credited-reader.js";
 import {
 	added,
 	changedFile,
 	removed,
 	unchanged,
-} from "../../__tests__/helpers/diff-row-fixture.js";
+} from "../../__tests__/helpers/changed-file.js";
+import { CreditedReader } from "../../__tests__/helpers/credited-reader.js";
 import { aLineAuthor } from "../../__tests__/helpers/fake-line-authors.js";
 import type { DiffLine } from "../command-replies.js";
 import { LineCredit } from "./line-credit.svelte.js";

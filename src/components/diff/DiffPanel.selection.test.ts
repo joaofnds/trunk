@@ -2,6 +2,12 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+	added,
+	changedFile,
+	hunkWith,
+	unchanged,
+} from "../../__tests__/helpers/changed-file.js";
+import {
 	gutterOf,
 	pressLine,
 	rowOf,
@@ -29,68 +35,16 @@ beforeEach(() => {
 	host = diffPanelHost();
 });
 
-const hunksOfDifferentLengths: FileDiff = {
-	path: "src/main.ts",
-	old_path: null,
-	status: "Modified",
-	is_binary: false,
-	old_size: null,
-	new_size: null,
-	old_id: null,
-	new_id: null,
-	hunks: [
-		{
-			header: "@@ -1,0 +1,2 @@",
-			old_start: 1,
-			old_lines: 0,
-			new_start: 1,
-			new_lines: 2,
-			lines: [
-				{
-					origin: "Add",
-					content: "first hunk, pressed",
-					old_lineno: null,
-					new_lineno: 1,
-					spans: [],
-					pairing: { kind: "unknown" },
-				},
-				{
-					origin: "Add",
-					content: "first hunk, below it",
-					old_lineno: null,
-					new_lineno: 2,
-					spans: [],
-					pairing: { kind: "unknown" },
-				},
-			],
-		},
-		{
-			header: "@@ -20,1 +22,2 @@",
-			old_start: 20,
-			old_lines: 1,
-			new_start: 22,
-			new_lines: 2,
-			lines: [
-				{
-					origin: "Context",
-					content: "second hunk, unchanged",
-					old_lineno: 20,
-					new_lineno: 22,
-					spans: [],
-					pairing: { kind: "unknown" },
-				},
-				{
-					origin: "Add",
-					content: "second hunk, added",
-					old_lineno: null,
-					new_lineno: 23,
-					spans: [],
-					pairing: { kind: "unknown" },
-				},
-			],
-		},
-	],
-};
+const hunksOfDifferentLengths: FileDiff = changedFile([
+	hunkWith("@@ -1,0 +1,2 @@", [
+		added("first hunk, pressed", 1),
+		added("first hunk, below it", 2),
+	]),
+	hunkWith("@@ -20,1 +22,2 @@", [
+		unchanged("second hunk, unchanged", 20, 22),
+		added("second hunk, added", 23),
+	]),
+]);
 
 describe("DiffPanel line selection", () => {
 	async function renderCommitInSplitLayout() {
@@ -262,26 +216,10 @@ describe("DiffPanel line selection", () => {
 			spans: [],
 			pairing: { kind: "unknown" as const },
 		}));
-		const long: FileDiff = {
-			path: "src/long.ts",
-			old_path: null,
-			status: "Modified",
-			is_binary: false,
-			old_size: null,
-			new_size: null,
-			old_id: null,
-			new_id: null,
-			hunks: [
-				{
-					header: "@@ -1,3000 +1,3000 @@",
-					old_start: 1,
-					old_lines: 3000,
-					new_start: 1,
-					new_lines: 3000,
-					lines,
-				},
-			],
-		};
+		const long: FileDiff = changedFile(
+			[hunkWith("@@ -1,3000 +1,3000 @@", lines)],
+			"src/long.ts",
+		);
 		const { container } = await showCommitDiff({
 			fileDiffs: [long],
 		});

@@ -26,6 +26,7 @@ import {
 } from "../../lib/machines/machine-connections.svelte.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
 import type { ContentMode } from "../../lib/types.js";
+import { added, changedFile, hunkWith } from "./changed-file.js";
 import { makeCommit } from "./factories.js";
 import { listedFile } from "./listed-file.js";
 import { repoViewProps } from "./repo-view-props.js";
@@ -200,29 +201,12 @@ export function fileDiff(oid: string): FileDiff {
 }
 
 export function loadedFile(name: string, content: string): FileDiff {
-	return {
-		...hunkless(name),
-		hunks: [
-			{
-				header: "@@ -0,0 +1,1 @@",
-				fingerprint: "edit",
-				old_start: 0,
-				old_lines: 0,
-				new_start: 1,
-				new_lines: 1,
-				lines: [
-					{
-						origin: "Add",
-						content,
-						old_lineno: null,
-						new_lineno: 1,
-						spans: [],
-						pairing: { kind: "unknown" },
-					},
-				],
-			},
-		],
+	const hunk = {
+		...hunkWith("@@ -0,0 +1,1 @@", [added(content, 1)]),
+		fingerprint: "edit",
 	};
+
+	return changedFile([hunk], `${name}.txt`);
 }
 
 export function hunkless(name: string): FileDiff {

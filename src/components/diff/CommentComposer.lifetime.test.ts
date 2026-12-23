@@ -11,6 +11,11 @@ import {
 	type HostChannel,
 	TauriInternals,
 } from "../../../tests/app/harness/internals.js";
+import {
+	added,
+	changedFile,
+	hunkWith,
+} from "../../__tests__/helpers/changed-file.js";
 import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
 import {
 	restoreLayout,
@@ -307,33 +312,8 @@ describe("composer operation lifetime", () => {
 
 	it("submits to the captured commit when navigation occurs during autosave", async () => {
 		const file: FileDiff = {
-			path: "a.ts",
-			old_path: null,
+			...changedFile([hunkWith("@@ -0,0 +1 @@", [added("a", 1)])], "a.ts"),
 			status: "Added",
-			is_binary: false,
-			old_size: null,
-			new_size: null,
-			old_id: null,
-			new_id: null,
-			hunks: [
-				{
-					header: "@@ -0,0 +1 @@",
-					old_start: 0,
-					old_lines: 0,
-					new_start: 1,
-					new_lines: 1,
-					lines: [
-						{
-							origin: "Add",
-							content: "a",
-							old_lineno: null,
-							new_lineno: 1,
-							spans: [],
-							pairing: { kind: "unknown" },
-						},
-					],
-				},
-			],
 		};
 		const commit: CommitDetail = {
 			oid: "commit-a",

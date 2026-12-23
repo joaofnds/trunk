@@ -5,7 +5,7 @@ import {
 	changedFile,
 	hunkWith,
 	unchanged,
-} from "../../__tests__/helpers/diff-row-fixture.js";
+} from "../../__tests__/helpers/changed-file.js";
 import { showDiffViewer } from "../../__tests__/helpers/diff-viewer.js";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";

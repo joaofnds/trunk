@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import { changedFile } from "../../__tests__/helpers/changed-file.js";
 import { DiffReader } from "../../__tests__/helpers/diff-reader.js";
-import { changedFile } from "../../__tests__/helpers/diff-row-fixture.js";
 import { fortyHunks, numberedHunk } from "../../__tests__/helpers/long-diff.js";
 import { FIXED_ROW_HEIGHTS } from "../../lib/diff/diff-row-heights.js";
 import DiffViewer from "./DiffViewer.svelte";

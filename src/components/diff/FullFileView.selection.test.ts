@@ -4,7 +4,7 @@ import {
 	changedFile,
 	hunkWith,
 	unchanged,
-} from "../../__tests__/helpers/diff-row-fixture.js";
+} from "../../__tests__/helpers/changed-file.js";
 import { fullFileProps } from "../../__tests__/helpers/full-file-props.js";
 import { restoreLayout, stubLayout } from "../../__tests__/helpers/layout-stub";
 import { composerOn } from "../../__tests__/helpers/open-composer.js";

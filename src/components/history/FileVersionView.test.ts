@@ -2,6 +2,10 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
 	aChangedFile,
+	added,
+	hunkWith,
+} from "../../__tests__/helpers/changed-file.js";
+import {
 	aFileChange,
 	FakeFileHistories,
 } from "../../__tests__/helpers/fake-file-histories.js";
@@ -12,7 +16,6 @@ import {
 import { aLineAuthor } from "../../__tests__/helpers/fake-line-authors.js";
 import { restoreLayout, stubLayout } from "../../__tests__/helpers/layout-stub";
 import { pressTo } from "../../__tests__/helpers/press-to.js";
-import type { DiffLine } from "../../lib/command-replies.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import { pathKey } from "../../lib/files/file-status.js";
 import { FileHistoryVisit } from "../../lib/history/file-history-visit.svelte.js";
@@ -69,23 +72,12 @@ function viewOf(visit: FileHistoryVisit, versions: FakeFileVersions) {
 
 function aTableOf(rows: number) {
 	const content = aVersionContent(TABLE);
-	const lines: DiffLine[] = Array.from({ length: rows }, (_, i) => ({
-		origin: "Add",
-		content: `row ${i + 1}`,
-		old_lineno: null,
-		new_lineno: i + 1,
-		spans: [],
-		pairing: { kind: "unknown" },
-	}));
+	const lines = Array.from({ length: rows }, (_, i) =>
+		added(`row ${i + 1}`, i + 1),
+	);
 	const [file] = content.files;
-	const hunk = {
-		header: `@@ -0,0 +1,${rows} @@`,
-		old_start: 0,
-		old_lines: 0,
-		new_start: 1,
-		new_lines: rows,
-		lines,
-	};
+	const hunk = hunkWith(`@@ -0,0 +1,${rows} @@`, lines);
+
 	return {
 		...content,
 		files: [{ ...file, status: "Added" as const, hunks: [hunk] }],

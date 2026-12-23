@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { PATH } from "../../__tests__/helpers/changed-file.js";
 import {
-	PATH,
 	pairable,
 	rowOptions,
 	shapesOf,
