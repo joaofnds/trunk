@@ -42,9 +42,10 @@ impl Folder {
 
         let home = home.canonicalize().unwrap_or_else(|_| home.to_path_buf());
         let asked_about: Vec<_> = ASKED_ABOUT.iter().map(|name| home.join(name)).collect();
-        let entries = read
-            .filter_map(Result::ok)
-            .filter_map(|found| entry(&found, &folder, &asked_about))
+        let found: Vec<_> = read.collect::<Result<_, _>>().map_err(unread)?;
+        let entries = found
+            .iter()
+            .filter_map(|found| entry(found, &folder, &asked_about))
             .collect();
 
         Ok(Self {
