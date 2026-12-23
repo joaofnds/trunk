@@ -10,6 +10,7 @@ mod working_tree;
 
 use serde::{Deserialize, Serialize};
 use trunk_git::diff::Origin;
+use trunk_git::status::Change;
 use ts_rs::TS;
 
 use crate::syntax::MergedSpan;
@@ -95,9 +96,30 @@ pub enum DiffStatus {
     Deleted,
     Modified,
     Renamed,
-    Copied,
+    /// New to git as well as to the diff, so discarding it deletes the only copy.
     Untracked,
+    Typechange,
+    Conflicted,
+    /// No change, as in a file shown whole.
     Unknown,
+}
+
+impl DiffStatus {
+    fn of(delta: git2::Delta) -> Self {
+        if delta == git2::Delta::Untracked {
+            return Self::Untracked;
+        }
+
+        match Change::of(delta) {
+            Some(Change::New) => Self::Added,
+            Some(Change::Modified) => Self::Modified,
+            Some(Change::Deleted) => Self::Deleted,
+            Some(Change::Renamed) => Self::Renamed,
+            Some(Change::Typechange) => Self::Typechange,
+            Some(Change::Conflicted) => Self::Conflicted,
+            None => Self::Unknown,
+        }
+    }
 }
 
 /// One file's place in a diff.

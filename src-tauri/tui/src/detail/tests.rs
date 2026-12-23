@@ -1,18 +1,18 @@
 use std::fs;
 
+use trunk_git::status::Change;
 use trunk_git::test_repo::{conflict, fixture, stage, stage_move};
 
 use super::{
-    ChangedFile, Changes, Detail, RepoPath, Selection, Status, Uncommitted, commit, read,
-    uncommitted,
+    ChangedFile, Changes, Detail, RepoPath, Selection, Uncommitted, commit, read, uncommitted,
 };
 use crate::fixture::commit_files;
 
-fn file(path: &str, status: Status) -> ChangedFile {
+fn file(path: &str, change: Change) -> ChangedFile {
     ChangedFile {
         path: path.into(),
         old_path: None,
-        status,
+        change,
     }
 }
 
@@ -45,9 +45,9 @@ fn a_commit_lists_the_files_it_changed_against_its_first_parent_with_line_counts
         changes,
         Changes {
             files: vec![
-                file("gone", Status::Deleted),
-                file("kept", Status::Modified),
-                file("new", Status::Added),
+                file("gone", Change::Deleted),
+                file("kept", Change::Modified),
+                file("new", Change::New),
             ],
             insertions: 3,
             deletions: 1,
@@ -62,7 +62,7 @@ fn a_root_commit_lists_its_files_as_added() {
 
     let (_, changes) = commit(&repo, root).unwrap();
 
-    assert_eq!(changes.files, [file("a", Status::Added)]);
+    assert_eq!(changes.files, [file("a", Change::New)]);
 }
 
 #[test]
@@ -79,7 +79,7 @@ fn a_renamed_file_is_listed_once_naming_both_paths() {
         [ChangedFile {
             path: "new".into(),
             old_path: Some("old".into()),
-            status: Status::Renamed,
+            change: Change::Renamed,
         }]
     );
 }
@@ -108,13 +108,13 @@ fn uncommitted_changes_list_each_file_on_the_side_it_changed_on() {
         Uncommitted {
             conflicted: Vec::new(),
             unstaged: vec![
-                file("both", Status::Modified),
-                file("edited", Status::Modified),
-                file("untracked", Status::Added),
+                file("both", Change::Modified),
+                file("edited", Change::Modified),
+                file("untracked", Change::New),
             ],
             staged: vec![
-                file("both", Status::Modified),
-                file("staged", Status::Modified)
+                file("both", Change::Modified),
+                file("staged", Change::Modified)
             ],
         }
     );
@@ -129,7 +129,7 @@ fn a_file_replaced_by_a_link_is_listed_as_a_typechange() {
 
     let uncommitted = uncommitted(&repo).unwrap();
 
-    assert_eq!(uncommitted.unstaged, [file("a", Status::Typechange)]);
+    assert_eq!(uncommitted.unstaged, [file("a", Change::Typechange)]);
 }
 
 #[test]
@@ -146,7 +146,7 @@ fn a_staged_rename_is_listed_once_among_the_staged_files_naming_both_paths() {
         [ChangedFile {
             path: "new".into(),
             old_path: Some("old".into()),
-            status: Status::Renamed,
+            change: Change::Renamed,
         }]
     );
 }
@@ -161,7 +161,7 @@ fn a_conflicted_file_is_listed_only_among_the_conflicts() {
     assert_eq!(
         uncommitted,
         Uncommitted {
-            conflicted: vec![file("a", Status::Conflicted)],
+            conflicted: vec![file("a", Change::Conflicted)],
             ..Uncommitted::default()
         }
     );

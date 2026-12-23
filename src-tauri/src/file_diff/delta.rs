@@ -7,14 +7,12 @@ use super::side_content::{SideContent, highlighting_sources};
 use super::{DiffHunk, DiffLine, DiffStatus, FileDiff, LinePairing};
 use crate::shown_hunk::hunk_fingerprint;
 
-/// The delta → hunkless `FileDiff` mapping every diff walk starts from. It is
-/// the one place a `git2::Delta` becomes a `DiffStatus`, so rename detection
-/// reaches the file list, the hunk views, and the metadata-only listings from a
-/// single definition rather than three that can drift.
+/// The delta → hunkless `FileDiff` mapping every diff walk starts from, so the
+/// file list, the hunk views and the metadata-only listings describe a file alike.
 ///
 /// `path` is the new-side path, falling back to the old side for a deletion.
 /// `old_path` is set only when the two sides name different paths, which is
-/// exactly the renamed and copied deltas `paired_diff` pairs.
+/// exactly the renamed deltas `paired_diff` pairs.
 pub(super) fn file_diff_of(delta: &git2::DiffDelta<'_>) -> FileDiff {
     let old = delta.old_file().path_bytes();
     let new = delta.new_file().path_bytes();
@@ -25,22 +23,12 @@ pub(super) fn file_diff_of(delta: &git2::DiffDelta<'_>) -> FileDiff {
         (Some(label), raw)
     });
 
-    let status = match delta.status() {
-        git2::Delta::Added => DiffStatus::Added,
-        git2::Delta::Deleted => DiffStatus::Deleted,
-        git2::Delta::Modified => DiffStatus::Modified,
-        git2::Delta::Renamed => DiffStatus::Renamed,
-        git2::Delta::Copied => DiffStatus::Copied,
-        git2::Delta::Untracked => DiffStatus::Untracked,
-        _ => DiffStatus::Unknown,
-    };
-
     FileDiff {
         path,
         path_bytes,
         old_path,
         old_path_bytes,
-        status,
+        status: DiffStatus::of(delta.status()),
         is_binary: delta.old_file().is_binary() || delta.new_file().is_binary(),
         old_size: None,
         new_size: None,

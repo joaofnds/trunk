@@ -3,9 +3,10 @@ use ratatui::backend::TestBackend;
 use ratatui::style::Style;
 use trunk_git::commit::Commit;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::status::Change;
 
 use crate::app::{Action, App, Motion};
-use crate::detail::{Changes, Detail, Status};
+use crate::detail::{Changes, Detail};
 use crate::fixture::oid;
 use crate::theme;
 use crate::ui::draw;
@@ -95,7 +96,7 @@ fn each_changed_file_shows_its_status_then_its_name_then_its_folder() {
 #[test]
 fn a_file_moved_between_folders_names_both() {
     let changes = Changes {
-        files: vec![changed("src/a.rs", Some("lib/a.rs"), Status::Renamed)],
+        files: vec![changed("src/a.rs", Some("lib/a.rs"), Change::Renamed)],
         ..Changes::default()
     };
     let mut app = detail_app(Ok(Detail::of_commit(detail_commit(), changes)));
@@ -150,7 +151,7 @@ fn a_single_parent_and_a_single_file_are_named_in_the_singular() {
         ..detail_commit()
     };
     let changes = Changes {
-        files: vec![changed("a", None, Status::Modified)],
+        files: vec![changed("a", None, Change::Modified)],
         insertions: 1,
         deletions: 0,
     };
@@ -200,13 +201,13 @@ macro_rules! badge_cases {
     }
 
 badge_cases! {
-    an_added_file_is_marked_a_as_the_gui_marks_it: Status::Added => "A", theme::SUCCESS,
-    a_modified_file_is_marked_m_as_the_gui_marks_it: Status::Modified => "M", theme::WARNING,
-    a_deleted_file_is_marked_d_as_the_gui_marks_it: Status::Deleted => "D", theme::DANGER,
-    a_renamed_file_is_marked_r_as_the_gui_marks_it: Status::Renamed => "R", theme::INFO,
-    a_typechange_is_marked_t_as_the_gui_marks_it: Status::Typechange => "T", theme::lane(3),
+    an_added_file_is_marked_a_as_the_gui_marks_it: Change::New => "A", theme::SUCCESS,
+    a_modified_file_is_marked_m_as_the_gui_marks_it: Change::Modified => "M", theme::WARNING,
+    a_deleted_file_is_marked_d_as_the_gui_marks_it: Change::Deleted => "D", theme::DANGER,
+    a_renamed_file_is_marked_r_as_the_gui_marks_it: Change::Renamed => "R", theme::INFO,
+    a_typechange_is_marked_t_as_the_gui_marks_it: Change::Typechange => "T", theme::lane(3),
     a_conflicted_file_is_marked_c_as_the_gui_marks_it:
-        Status::Conflicted => "C", theme::WARNING,
+        Change::Conflicted => "C", theme::WARNING,
 }
 
 #[test]

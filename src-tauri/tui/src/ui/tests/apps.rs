@@ -2,12 +2,11 @@ use trunk_git::commit::{Commit, Signature};
 use trunk_git::diff::Origin;
 use trunk_git::error::TrunkError;
 use trunk_git::refs::{Head, LocalBranch, Refs};
+use trunk_git::status::Change;
 use trunk_git::types::{GraphCommit, RefLabel, RefType};
 
 use crate::app::{Action, App};
-use crate::detail::{
-    ChangedFile, Changes, Changeset, Detail, RepoPath, Selection, Status, Uncommitted,
-};
+use crate::detail::{ChangedFile, Changes, Changeset, Detail, RepoPath, Selection, Uncommitted};
 use crate::diff::FileDiff;
 use crate::fixture::{blank_commit, diff_line, hunk, oid};
 use crate::ui::tests::drawing::{NOW_MINUTE, cells};
@@ -82,20 +81,20 @@ pub fn detail_commit() -> Commit {
     }
 }
 
-pub fn changed(path: &str, old_path: Option<&str>, status: Status) -> ChangedFile {
+pub fn changed(path: &str, old_path: Option<&str>, change: Change) -> ChangedFile {
     ChangedFile {
         path: path.into(),
         old_path: old_path.map(RepoPath::from),
-        status,
+        change,
     }
 }
 
 pub fn detail_changes() -> Changes {
     Changes {
         files: vec![
-            changed("src/app.rs", None, Status::Modified),
-            changed("src/new.rs", Some("src/old.rs"), Status::Renamed),
-            changed("README.md", None, Status::Added),
+            changed("src/app.rs", None, Change::Modified),
+            changed("src/new.rs", Some("src/old.rs"), Change::Renamed),
+            changed("README.md", None, Change::New),
         ],
         insertions: 12,
         deletions: 4,
@@ -131,10 +130,10 @@ pub fn uncommitted(conflicted: Vec<ChangedFile>) -> Uncommitted {
     Uncommitted {
         conflicted,
         unstaged: vec![
-            changed("a.rs", None, Status::Modified),
-            changed("new.rs", None, Status::Added),
+            changed("a.rs", None, Change::Modified),
+            changed("new.rs", None, Change::New),
         ],
-        staged: vec![changed("a.rs", None, Status::Modified)],
+        staged: vec![changed("a.rs", None, Change::Modified)],
     }
 }
 

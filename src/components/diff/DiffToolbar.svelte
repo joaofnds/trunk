@@ -5,10 +5,7 @@ import type { DiffNav } from "../../lib/diff/diff-nav.js";
 import type { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import type { ViewToggle } from "../../lib/diff/diff-view-menu.js";
 import { fileStatusOf } from "../../lib/files/file-status.js";
-import {
-	STATUS_BADGES,
-	UNKNOWN_STATUS_BADGE,
-} from "../../lib/files/status-badges.js";
+import { STATUS_BADGES } from "../../lib/files/status-badges.js";
 import type { BlameColumn } from "../../lib/history/blame-column.svelte.js";
 import type { FileHistoryToggle } from "../../lib/history/file-history-toggle.js";
 import { isMarkdownPath } from "../../lib/markdown.js";
@@ -81,9 +78,7 @@ let {
 }: Props = $props();
 
 const badge = $derived(
-	shown.status === null
-		? null
-		: (STATUS_BADGES[fileStatusOf(shown.status)] ?? UNKNOWN_STATUS_BADGE),
+	shown.status === null ? null : STATUS_BADGES[fileStatusOf(shown.status)],
 );
 const markdown = $derived(shown.path !== null && isMarkdownPath(shown.path));
 const showsLines = $derived(!shown.file?.is_binary);

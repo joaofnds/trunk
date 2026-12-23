@@ -3,9 +3,10 @@
 use std::path::{Path, PathBuf};
 
 use git2::Repository;
+use trunk_git::status::Change;
 
 use crate::app::Row;
-use crate::detail::{Detail, Status};
+use crate::detail::Detail;
 use crate::journeys::session::Session;
 use crate::journeys::two_files::{lines_with, two_files_changed};
 
@@ -71,7 +72,7 @@ fn a_deepened_shallow_clone_shows_the_parent_its_boundary_commit_gained() {
             session.app.detail.read(),
             Some(Ok(Detail::Commit(_, changes)))
                 if !changes.files.is_empty()
-                    && changes.files.iter().all(|file| file.status == Status::Modified)
+                    && changes.files.iter().all(|file| file.change == Change::Modified)
         ),
         "{:?}",
         session.app.detail.read()

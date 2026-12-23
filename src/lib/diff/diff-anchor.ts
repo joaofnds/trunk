@@ -30,8 +30,8 @@ export interface DiffAnchorResult {
 
 /**
  * Resolve the anchor side. File status wins over the selected origins:
- * Added -> New, Deleted -> Old, Renamed/Copied -> New (the new path).
- * For Modified/Untracked/Unknown, derive from origins: any Add -> New,
+ * Added -> New, Deleted -> Old, Renamed -> New (the new path).
+ * For every other status, derive from origins: any Add -> New,
  * else any Delete -> Old, else New, where a range of unchanged lines anchors.
  */
 export function resolveSide(
@@ -41,7 +41,6 @@ export function resolveSide(
 	if (status === "Added") return "New";
 	if (status === "Deleted") return "Old";
 	if (status === "Renamed") return "New";
-	if (status === "Copied") return "New";
 
 	const hasAdd = selected.some((l) => l.origin === "Add");
 	if (hasAdd) return "New";

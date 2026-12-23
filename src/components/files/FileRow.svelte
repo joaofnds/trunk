@@ -4,10 +4,7 @@ import Plus from "@lucide/svelte/icons/plus";
 import { treeIndent } from "../../lib/chrome-heights.js";
 import { filePathText } from "../../lib/files/file-path.js";
 import type { FilteredFile } from "../../lib/files/path-filter.js";
-import {
-	STATUS_BADGES,
-	UNKNOWN_STATUS_BADGE,
-} from "../../lib/files/status-badges.js";
+import { STATUS_BADGES } from "../../lib/files/status-badges.js";
 import { singleClick } from "../../lib/single-click.js";
 import type { ReviewTally } from "../../lib/types.js";
 import Row, { type RowRole } from "../../lib/ui/Row.svelte";
@@ -45,7 +42,7 @@ let {
 	commentTally,
 }: Props = $props();
 
-let badge = $derived(STATUS_BADGES[file.status] ?? UNKNOWN_STATUS_BADGE);
+let badge = $derived(STATUS_BADGES[file.status]);
 
 let badgeBg = $derived(
 	isLoading

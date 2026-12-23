@@ -6,20 +6,20 @@ import type {
 	WorkingTreeStatus,
 } from "../command-replies.js";
 
-// Diff deltas speak git2's vocabulary; the file lists speak the staging
-// panel's. One mapping, shared by every changed-file list.
-const DIFF_STATUS_MAP: Record<string, FileStatusType> = {
+const LISTED_AS: Record<DiffStatus, FileStatusType> = {
 	Added: "New",
 	Deleted: "Deleted",
 	Modified: "Modified",
 	Renamed: "Renamed",
-	Copied: "Modified",
 	Untracked: "New",
+	Typechange: "Typechange",
+	Conflicted: "Conflicted",
 	Unknown: "Modified",
 };
 
+/** The status a file list shows for `status`, a diff's own. */
 export function fileStatusOf(status: DiffStatus): FileStatusType {
-	return DIFF_STATUS_MAP[status] ?? "Modified";
+	return LISTED_AS[status];
 }
 
 declare const keyed: unique symbol;

@@ -1,9 +1,10 @@
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::layout::Position;
+use trunk_git::status::Change;
 
 use crate::app::{Action, App, Motion, Notice};
-use crate::detail::{Changeset, Detail, Status};
+use crate::detail::{Changeset, Detail};
 use crate::keymap;
 use crate::ui::footer::hints;
 use crate::ui::tests::apps::{
@@ -193,7 +194,7 @@ wip_files_footer_cases! {
         Vec::new(), [Action::Move(Motion::Down), Action::Move(Motion::Down)]
         => " ? keys   j/k file   enter diff   u unstage   e edit   esc back   h/l pane ",
     the_footer_on_a_conflicted_file_offers_no_staging:
-        vec![changed("c.rs", None, Status::Conflicted)], []
+        vec![changed("c.rs", None, Change::Conflicted)], []
         => " ? keys   j/k file   enter diff   e edit   esc back   h/l pane ",
 }
 

@@ -73,13 +73,47 @@ pub enum Change {
     Conflicted,
 }
 
-/// A file the working tree or the index holds changed, by the path git holds it under.
+impl Change {
+    /// What `delta` says became of its file, or `None` where the file is as it was or
+    /// cannot be read.
+    #[must_use]
+    pub const fn of(delta: Delta) -> Option<Self> {
+        match delta {
+            Delta::Added | Delta::Untracked | Delta::Copied => Some(Self::New),
+            Delta::Modified => Some(Self::Modified),
+            Delta::Deleted => Some(Self::Deleted),
+            Delta::Renamed => Some(Self::Renamed),
+            Delta::Typechange => Some(Self::Typechange),
+            Delta::Conflicted => Some(Self::Conflicted),
+            Delta::Unmodified | Delta::Ignored | Delta::Unreadable => None,
+        }
+    }
+}
+
+/// A file one side of the repository holds changed, by the path git holds it under.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChangedFile {
     pub path: Vec<u8>,
     /// Where a renamed file came from.
     pub old_path: Option<Vec<u8>>,
     pub change: Change,
+}
+
+impl ChangedFile {
+    /// The file `delta` names, which for a rename is the path it moved to, or `None` where
+    /// the file is as it was or cannot be read.
+    #[must_use]
+    pub fn of(delta: &DiffDelta<'_>) -> Option<Self> {
+        let change = Change::of(delta.status())?;
+        let old = delta.old_file().path_bytes();
+        let path = delta.new_file().path_bytes().or(old)?;
+
+        Some(Self {
+            path: path.to_vec(),
+            old_path: old.filter(|old| *old != path).map(<[u8]>::to_vec),
+            change,
+        })
+    }
 }
 
 /// Every changed file, on the side it changed on: the index against HEAD is staged, the
@@ -100,7 +134,7 @@ pub fn working_tree(repo: &Repository) -> Result<WorkingTree, TrunkError> {
     let staged_diff = staged_diff(repo, &DiffRequestOptions::default())?;
     let mut staged: Vec<_> = staged_diff
         .deltas()
-        .filter_map(|delta| changed_file(&delta))
+        .filter_map(|delta| ChangedFile::of(&delta))
         .filter(|file| file.change != Change::Conflicted)
         .collect();
     staged.sort_by(|a, b| a.path.cmp(&b.path));
@@ -108,35 +142,13 @@ pub fn working_tree(repo: &Repository) -> Result<WorkingTree, TrunkError> {
     let entries = Entries::read(repo, dirty_status_options().show(StatusShow::Workdir))?;
     let (conflicted, unstaged) = entries
         .iter()
-        .filter_map(|entry| changed_file(&entry.unstaged()?))
+        .filter_map(|entry| ChangedFile::of(&entry.unstaged()?))
         .partition(|file| file.change == Change::Conflicted);
 
     Ok(WorkingTree {
         staged,
         unstaged,
         conflicted,
-    })
-}
-
-/// The file `delta` names, which for a rename is the path it moved to, or `None` where the
-/// file is as it was or cannot be read.
-fn changed_file(delta: &DiffDelta<'_>) -> Option<ChangedFile> {
-    let change = match delta.status() {
-        Delta::Added | Delta::Untracked | Delta::Copied => Change::New,
-        Delta::Modified => Change::Modified,
-        Delta::Deleted => Change::Deleted,
-        Delta::Renamed => Change::Renamed,
-        Delta::Typechange => Change::Typechange,
-        Delta::Conflicted => Change::Conflicted,
-        Delta::Unmodified | Delta::Ignored | Delta::Unreadable => return None,
-    };
-    let old = delta.old_file().path_bytes();
-    let path = delta.new_file().path_bytes().or(old)?;
-
-    Some(ChangedFile {
-        path: path.to_vec(),
-        old_path: old.filter(|old| *old != path).map(<[u8]>::to_vec),
-        change,
     })
 }
 

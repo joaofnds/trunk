@@ -2,22 +2,23 @@
 
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
+use trunk_git::status::Change;
 
 use super::fit::clipped;
-use crate::detail::{ChangedFile, Status};
+use crate::detail::ChangedFile;
 use crate::theme;
 
 /// A changed file in the GUI's default "filename first" style: its status letter, its
 /// name, then its folder muted. A rename names the old file before the new one, and a
 /// move names both folders.
 pub(super) fn file_line(file: &ChangedFile, width: usize) -> Line<'static> {
-    let (letter, colour) = match file.status {
-        Status::Added => ('A', theme::SUCCESS),
-        Status::Modified => ('M', theme::WARNING),
-        Status::Deleted => ('D', theme::DANGER),
-        Status::Renamed => ('R', theme::INFO),
-        Status::Typechange => ('T', theme::lane(3)),
-        Status::Conflicted => ('C', theme::WARNING),
+    let (letter, colour) = match file.change {
+        Change::New => ('A', theme::SUCCESS),
+        Change::Modified => ('M', theme::WARNING),
+        Change::Deleted => ('D', theme::DANGER),
+        Change::Renamed => ('R', theme::INFO),
+        Change::Typechange => ('T', theme::lane(3)),
+        Change::Conflicted => ('C', theme::WARNING),
     };
     let path = file.path.to_string();
     let old_path = file.old_path.as_ref().map(ToString::to_string);

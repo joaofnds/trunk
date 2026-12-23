@@ -143,7 +143,7 @@ hunkBeforeHtml?: Markup, hunkAfterHtml?: Markup, afterStart: number, afterEnd: n
 
 export type DiffStat = { insertions: number, deletions: number, files_changed: number, };
 
-export type DiffStatus = "Added" | "Deleted" | "Modified" | "Renamed" | "Copied" | "Untracked" | "Unknown";
+export type DiffStatus = "Added" | "Deleted" | "Modified" | "Renamed" | "Untracked" | "Typechange" | "Conflicted" | "Unknown";
 
 export type DirtyCounts = { staged: number, unstaged: number, conflicted: number, modified: number, new: number, deleted: number, renamed: number, typechange: number, };
 

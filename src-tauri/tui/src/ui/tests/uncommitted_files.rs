@@ -1,5 +1,6 @@
+use trunk_git::status::Change;
+
 use crate::app::{Action, Motion};
-use crate::detail::Status;
 use crate::theme;
 use crate::ui::tests::apps::{changed, detail_pane, uncommitted, wip_app};
 use crate::ui::tests::drawing::{line_with, style_of};
@@ -45,7 +46,7 @@ fn the_wip_row_with_nothing_staged_still_lists_the_staged_files() {
 
 #[test]
 fn the_wip_row_lists_its_conflicts_first() {
-    let conflicts = vec![changed("both.rs", None, Status::Conflicted)];
+    let conflicts = vec![changed("both.rs", None, Change::Conflicted)];
     let mut app = wip_app(uncommitted(conflicts));
 
     let pane = detail_pane(&mut app, 30);
@@ -64,7 +65,7 @@ fn the_wip_row_lists_its_conflicts_first() {
 
 #[test]
 fn the_wip_row_leaves_out_an_empty_unstaged_list_beside_its_conflicts() {
-    let conflicts = vec![changed("both.rs", None, Status::Conflicted)];
+    let conflicts = vec![changed("both.rs", None, Change::Conflicted)];
     let mut beside_conflicts = uncommitted(conflicts);
     beside_conflicts.unstaged.clear();
     let mut app = wip_app(beside_conflicts);
@@ -86,7 +87,7 @@ fn the_selected_wip_file_is_highlighted_under_its_section() {
 
 #[test]
 fn the_selected_wip_file_is_highlighted_under_its_section_below_a_conflict() {
-    let conflict = changed("both.rs", None, Status::Modified);
+    let conflict = changed("both.rs", None, Change::Modified);
     let mut app = wip_app(uncommitted(vec![conflict]));
     app.apply(Action::NextPane, 1);
 

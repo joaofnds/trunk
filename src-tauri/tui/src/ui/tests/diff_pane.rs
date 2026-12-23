@@ -2,9 +2,10 @@ use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::style::Style;
 use trunk_git::diff::Origin;
+use trunk_git::status::Change;
 
 use crate::app::{Action, App, Motion};
-use crate::detail::{Changes, Detail, Status};
+use crate::detail::{Changes, Detail};
 use crate::diff::FileDiff;
 use crate::fixture::{diff_line, hunk};
 use crate::theme;
@@ -143,7 +144,7 @@ fn a_file_name_too_long_for_the_diff_title_ends_before_its_position() {
             files: vec![changed(
                 &format!("{}/name.rs", "directory".repeat(8)),
                 None,
-                Status::Modified,
+                Change::Modified,
             )],
             insertions: 1,
             deletions: 0,

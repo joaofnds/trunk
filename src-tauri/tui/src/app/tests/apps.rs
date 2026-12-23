@@ -1,10 +1,11 @@
 use trunk_git::diff::Origin;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::refs::{Head, LocalBranch, Refs, RemoteTrackingBranch, Tag};
+use trunk_git::status::Change;
 use trunk_git::types::GraphCommit;
 
 use crate::app::{Action, App, Entry};
-use crate::detail::{ChangedFile, Changes, Changeset, Detail, Selection, Status, Uncommitted};
+use crate::detail::{ChangedFile, Changes, Changeset, Detail, Selection, Uncommitted};
 use crate::diff::FileDiff;
 use crate::fixture::{blank_commit, diff_line, hunk, oid};
 
@@ -113,7 +114,7 @@ pub fn file(path: &str) -> ChangedFile {
     ChangedFile {
         path: path.into(),
         old_path: None,
-        status: Status::Modified,
+        change: Change::Modified,
     }
 }
 

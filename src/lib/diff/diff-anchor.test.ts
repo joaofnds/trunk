@@ -159,19 +159,6 @@ describe("buildDiffAnchor", () => {
 		expect(anchor.file_path).toBe("src/renamed-new-path.ts");
 	});
 
-	it("treats a Copied file like Renamed: side New and the new path", () => {
-		const lines = [added("copied-content", 3)];
-		const f = fileOfLines(lines, {
-			path: "src/copied-new-path.ts",
-			status: "Copied",
-		});
-
-		const { anchor } = buildDiffAnchor(OID, f, 0, new Set([0]));
-
-		expect(anchor.side).toBe("New");
-		expect(anchor.file_path).toBe("src/copied-new-path.ts");
-	});
-
 	it("treats an Untracked file like Modified — side derived from selected origins", () => {
 		const lines = [removed("del", 8)];
 		const f = fileOfLines(lines, {

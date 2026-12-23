@@ -4,10 +4,11 @@ use std::path::Path;
 use git2::Repository;
 use trunk_git::diff::Hunk;
 use trunk_git::staging::stage_paths;
+use trunk_git::status::Change;
 use trunk_git::test_repo::{conflict, fixture, replace_with_a_directory, stage};
 
 use super::{Part, Refusal, Staging};
-use crate::detail::{ChangedFile, Changeset, Status, Uncommitted, uncommitted};
+use crate::detail::{ChangedFile, Changeset, Uncommitted, uncommitted};
 use crate::diff;
 use crate::fixture::commit_files;
 
@@ -41,11 +42,11 @@ fn staged_text(repo: &Repository, path: &str) -> String {
     String::from_utf8(repo.find_blob(entry.id).unwrap().content().to_vec()).unwrap()
 }
 
-fn file(path: &str, status: Status) -> ChangedFile {
+fn file(path: &str, change: Change) -> ChangedFile {
     ChangedFile {
         path: path.into(),
         old_path: None,
-        status,
+        change,
     }
 }
 
@@ -60,7 +61,7 @@ fn staging_a_file_moves_its_change_to_the_staged_side() {
     assert_eq!(
         uncommitted(&repo).unwrap(),
         Uncommitted {
-            staged: vec![file("a", Status::Modified)],
+            staged: vec![file("a", Change::Modified)],
             ..Uncommitted::default()
         }
     );
@@ -77,7 +78,7 @@ fn unstaging_a_file_moves_its_change_back_to_the_unstaged_side() {
     assert_eq!(
         uncommitted(&repo).unwrap(),
         Uncommitted {
-            unstaged: vec![file("a", Status::Modified)],
+            unstaged: vec![file("a", Change::Modified)],
             ..Uncommitted::default()
         }
     );

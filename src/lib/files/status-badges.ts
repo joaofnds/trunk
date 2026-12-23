@@ -39,12 +39,6 @@ export const STATUS_BADGES: Record<FileStatusType, StatusBadge> = {
 	},
 };
 
-export const UNKNOWN_STATUS_BADGE: StatusBadge = {
-	letter: "?",
-	color: "var(--color-text)",
-	title: "Unknown",
-};
-
 // Display order for the WIP-row badges, pairing each WipStats count with its
 // status type. Ordered most-common-first for readability — note this is the
 // reverse of the bucket priority in the Rust get_dirty_counts (which ranks

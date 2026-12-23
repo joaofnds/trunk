@@ -5,7 +5,7 @@ use std::fmt;
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
-use git2::{Delta, Diff, DiffDelta, Oid, Repository};
+use git2::{Diff, Oid, Repository};
 use trunk_git::commit::Commit;
 use trunk_git::diff::{DiffRequestOptions, commit_diff};
 use trunk_git::error::TrunkError;
@@ -156,7 +156,7 @@ pub struct ChangedFile {
     pub path: RepoPath,
     /// Where a renamed file's content came from.
     pub old_path: Option<RepoPath>,
-    pub status: Status,
+    pub change: Change,
 }
 
 /// A path from the repository's root as git holds it, bytes that need not be UTF-8, so
@@ -195,17 +195,6 @@ impl fmt::Display for RepoPath {
     }
 }
 
-/// A file's change in the GUI's file lists, which fold git's other kinds into these.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Status {
-    Added,
-    Modified,
-    Deleted,
-    Renamed,
-    Typechange,
-    Conflicted,
-}
-
 /// The commit `oid` and its changes against its first parent, or against nothing for a
 /// root commit.
 ///
@@ -241,14 +230,7 @@ impl From<status::ChangedFile> for ChangedFile {
         Self {
             path: RepoPath(file.path),
             old_path: file.old_path.map(RepoPath),
-            status: match file.change {
-                Change::New => Status::Added,
-                Change::Modified => Status::Modified,
-                Change::Deleted => Status::Deleted,
-                Change::Renamed => Status::Renamed,
-                Change::Typechange => Status::Typechange,
-                Change::Conflicted => Status::Conflicted,
-            },
+            change: file.change,
         }
     }
 }
@@ -256,7 +238,11 @@ impl From<status::ChangedFile> for ChangedFile {
 /// The diff's files and the lines it added and removed.
 fn changes(diff: &Diff<'_>) -> Result<Changes, git2::Error> {
     let totals = diff.stats()?;
-    let mut files: Vec<_> = diff.deltas().map(|delta| changed_file(&delta)).collect();
+    let mut files: Vec<_> = diff
+        .deltas()
+        .filter_map(|delta| status::ChangedFile::of(&delta))
+        .map(ChangedFile::from)
+        .collect();
     files.sort_by(|a, b| a.path.as_bytes().cmp(b.path.as_bytes()));
 
     Ok(Changes {
@@ -264,24 +250,6 @@ fn changes(diff: &Diff<'_>) -> Result<Changes, git2::Error> {
         insertions: totals.insertions(),
         deletions: totals.deletions(),
     })
-}
-
-/// The file a diff's `delta` changed, in the one mapping every file list shares.
-fn changed_file(delta: &DiffDelta<'_>) -> ChangedFile {
-    let status = match delta.status() {
-        Delta::Added | Delta::Untracked => Status::Added,
-        Delta::Deleted => Status::Deleted,
-        Delta::Renamed => Status::Renamed,
-        Delta::Typechange => Status::Typechange,
-        _ => Status::Modified,
-    };
-    let path = |file: git2::DiffFile<'_>| RepoPath::from(file.path_bytes().unwrap_or_default());
-
-    ChangedFile {
-        path: path(delta.new_file()),
-        old_path: (status == Status::Renamed).then(|| path(delta.old_file())),
-        status,
-    }
 }
 
 #[cfg(test)]

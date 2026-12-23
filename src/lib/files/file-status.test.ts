@@ -12,20 +12,12 @@ import {
 } from "./file-status.js";
 
 describe("toFileStatusList", () => {
-	it("maps git2 delta statuses onto the staging vocabulary", () => {
+	it("names each status as the staging lists do", () => {
 		const list = toFileStatusList([
 			aChangedFile("a.ts", "Added"),
 			aChangedFile("b.ts", "Deleted"),
-			aChangedFile("c.ts", "Copied"),
 		]);
-		expect(list.map((f) => f.status)).toEqual(["New", "Deleted", "Modified"]);
-	});
-
-	it("falls back to Modified for a status it does not know", () => {
-		const list = toFileStatusList([
-			aChangedFile("a.ts", "Typechange" as never),
-		]);
-		expect(list[0].status).toBe("Modified");
+		expect(list.map((f) => f.status)).toEqual(["New", "Deleted"]);
 	});
 
 	it("carries a rename's old path through to the file list", () => {
@@ -47,14 +39,15 @@ describe("toFileStatusList", () => {
 });
 
 describe("fileStatusOf", () => {
-	it("maps one git2 delta status onto the staging vocabulary", () => {
-		expect(fileStatusOf("Added")).toBe("New");
-		expect(fileStatusOf("Untracked")).toBe("New");
-		expect(fileStatusOf("Renamed")).toBe("Renamed");
-	});
-
-	it("falls back to Modified for a status it does not know", () => {
-		expect(fileStatusOf("Typechange" as never)).toBe("Modified");
+	it.each([
+		["Added", "New"],
+		["Untracked", "New"],
+		["Renamed", "Renamed"],
+		["Typechange", "Typechange"],
+		["Conflicted", "Conflicted"],
+		["Unknown", "Modified"],
+	] as const)("lists a diff's %s file as %s", (status, listed) => {
+		expect(fileStatusOf(status)).toBe(listed);
 	});
 });
 
