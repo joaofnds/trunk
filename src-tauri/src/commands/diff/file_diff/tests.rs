@@ -1,7 +1,7 @@
 use super::*;
 use crate::commands::diff::diff_unstaged_inner;
+use crate::file_diff::DiffOrigin;
 use crate::state::OpenRepos;
-use crate::types::DiffOrigin;
 use std::fs;
 use tempfile::TempDir;
 use trunk_git::diff::DiffRequestOptions;

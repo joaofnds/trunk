@@ -5,8 +5,8 @@ use trunk_git::error::{Code, TrunkError};
 use ts_rs::TS;
 
 use super::on_repository;
+use crate::commands::merge_editor::MergePresentation;
 use crate::state::{OpenRepos, RepoState};
-use crate::types::{MergePresentation, MergeSides};
 
 use super::conflict::{
     binary_conflict, conflict_entry, conflict_marker_size, git_merges_text, merge_revision,
@@ -14,6 +14,18 @@ use super::conflict::{
 };
 use super::highlighting;
 use super::label::{current_label, incoming_label, is_whole_side};
+use serde::Serialize;
+
+#[derive(Debug, Serialize, Clone, TS)]
+pub struct MergeSides {
+    #[serde(flatten)]
+    pub presentation: MergePresentation,
+    pub revision: String,
+    pub base_oid: Option<String>,
+    pub current_label: Option<String>,
+    pub incoming_label: Option<String>,
+    pub regions: Vec<trunk_git::conflicted_file::MergeRegion>,
+}
 
 /// # Errors
 ///

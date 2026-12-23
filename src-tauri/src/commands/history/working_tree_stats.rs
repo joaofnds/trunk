@@ -4,8 +4,8 @@ use trunk_git::error::TrunkError;
 use trunk_git::working_tree_diff::index_to_working_tree;
 
 use super::on_repository;
+use crate::diff_stat::DiffStat;
 use crate::state::{OpenRepos, RepoState};
-use crate::types::DiffStat;
 
 /// Uncached diff-stat for the synthetic WIP row. Recomputed on every refresh,
 /// gated on column visibility by the caller.

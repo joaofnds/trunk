@@ -6,7 +6,20 @@ use trunk_git::undo::{self, UNDO_ACTION, Undo};
 use super::on_repository;
 use super::reflogged_reset::run_reflogged_reset;
 use crate::state::{OpenRepos, RepoState};
-use crate::types::UndoResult;
+use serde::Serialize;
+use ts_rs::TS;
+
+#[derive(Debug, Serialize, Clone, TS)]
+pub struct UndoResult {
+    /// Where the undo left HEAD. A redo restores the undone commit onto this
+    /// position and nowhere else: replayed after a checkout, a reset or a new
+    /// commit it would move the branch off that history, so the caller carries
+    /// this to tell the two apart.
+    pub head_oid: String,
+    /// The commit the undo took back. Redo moves the branch back to it, so the
+    /// same commit returns rather than a new one built from today's index.
+    pub undone_oid: String,
+}
 
 /// # Errors
 ///

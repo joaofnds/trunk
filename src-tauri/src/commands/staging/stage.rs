@@ -6,8 +6,8 @@ use trunk_git::error::TrunkError;
 use trunk_git::staging::stage_paths;
 
 use super::on_repository;
+use crate::git_path::GitPath;
 use crate::state::{OpenRepos, RepoState};
-use crate::types::GitPath;
 
 /// # Errors
 ///

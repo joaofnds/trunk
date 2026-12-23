@@ -6,11 +6,11 @@ use trunk_git::error::{Code, TrunkError};
 use trunk_git::history_start::HistoryStart;
 
 use super::PAGE;
+use crate::git_path::GitPath;
 use crate::history_page::Page;
 use crate::history_press::LineSpan;
 use crate::line_history::{LineHistory, LineHistoryQuery};
 use crate::state::RepoState;
-use crate::types::GitPath;
 
 /// One page of the changes to the block of `file_path`'s `lines`, numbered from 1 in
 /// `commit`, from `commit` back through the file's renames, after the `skip` newest

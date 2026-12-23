@@ -1,7 +1,7 @@
 use crate::common::context::TestContext;
 use trunk_git::error::TrunkError;
 use trunk_lib::commands::merge_editor;
-use trunk_lib::types::MergeSides;
+use trunk_lib::commands::merge_editor::MergeSides;
 
 impl TestContext {
     pub fn mark_resolved(&self, file: &str) -> Result<(), TrunkError> {

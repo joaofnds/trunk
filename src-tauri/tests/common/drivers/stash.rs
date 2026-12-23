@@ -1,8 +1,8 @@
 use crate::common::context::TestContext;
 use trunk_git::error::TrunkError;
 use trunk_git::stash;
+use trunk_lib::commands::stash::StashEntry;
 use trunk_lib::commands::stash::list_stashes_inner;
-use trunk_lib::types::StashEntry;
 
 impl TestContext {
     pub fn list_stashes(&self) -> Result<Vec<StashEntry>, TrunkError> {

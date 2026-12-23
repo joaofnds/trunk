@@ -4,8 +4,31 @@ use trunk_git::refs::{self, LocalBranch, RemoteTrackingBranch, Tag};
 use trunk_git::types::{RefLabel, RefType};
 
 use super::on_repository;
+use crate::commands::stash::StashEntry;
 use crate::state::{OpenRepos, RepoState};
-use crate::types::{BranchInfo, RefsResponse, StashEntry};
+use serde::Serialize;
+use ts_rs::TS;
+
+#[derive(Debug, Serialize, Clone, TS)]
+pub struct BranchInfo {
+    pub name: String,
+    pub is_head: bool,
+    pub upstream: Option<String>,
+    pub ahead: usize,
+    pub behind: usize,
+    pub last_commit_timestamp: i64,
+    /// The remote a remote-tracking branch belongs to, which may itself hold a "/".
+    /// None for a local branch, and for a remote branch whose remote git2 cannot name.
+    pub remote: Option<String>,
+}
+
+#[derive(Debug, Serialize, Clone, TS)]
+pub struct RefsResponse {
+    pub local: Vec<BranchInfo>,
+    pub remote: Vec<BranchInfo>,
+    pub tags: Vec<RefLabel>,
+    pub stashes: Vec<StashEntry>,
+}
 
 /// # Errors
 ///

@@ -2,8 +2,10 @@ use crate::common::context::TestContext;
 use trunk_git::diff::DiffRequestOptions;
 use trunk_git::error::TrunkError;
 use trunk_git::staging::LineSelection;
+use trunk_lib::commands::staging::WorkingTreeStatus;
 use trunk_lib::commands::staging::{self, LineActionOutcome};
-use trunk_lib::types::{FileDiff, ShownHunk, WorkingTreeStatus};
+use trunk_lib::file_diff::FileDiff;
+use trunk_lib::shown_hunk::ShownHunk;
 
 impl TestContext {
     pub fn get_status(&self) -> Result<WorkingTreeStatus, TrunkError> {

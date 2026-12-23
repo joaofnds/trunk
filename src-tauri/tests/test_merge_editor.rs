@@ -54,7 +54,7 @@ fn merge_sides_highlight_the_displayed_code_and_the_changed_shortcut() {
         (incoming, &sides.presentation.theirs_spans[&1], "K"),
     ] {
         let units: Vec<_> = line.encode_utf16().collect();
-        let text = |span: &trunk_lib::types::MergedSpan| {
+        let text = |span: &trunk_lib::syntax::MergedSpan| {
             String::from_utf16(&units[span.start as usize..span.end as usize]).unwrap()
         };
         let emphasis: String = spans.iter().filter(|s| s.emphasized).map(text).collect();

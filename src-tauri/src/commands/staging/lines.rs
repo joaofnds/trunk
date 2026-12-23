@@ -5,8 +5,8 @@ use trunk_git::staging::LineSelection;
 use ts_rs::TS;
 
 use super::on_repository;
+use crate::shown_hunk::ShownHunk;
 use crate::state::{OpenRepos, RepoState};
-use crate::types::ShownHunk;
 
 /// # Errors
 ///

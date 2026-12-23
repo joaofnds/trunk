@@ -12,7 +12,15 @@ use super::on_repository;
 use super::range::replayable_range;
 use super::source::{RebaseSource, read_rebase_source};
 use crate::state::{OpenRepos, RepoState};
-use crate::types::RebaseTodoItem;
+
+#[derive(Debug, Serialize, Clone, TS)]
+pub struct RebaseTodoItem {
+    pub oid: String,
+    pub short_oid: String,
+    pub summary: String,
+    pub author_name: String,
+    pub author_timestamp: i64,
+}
 
 /// # Errors
 ///

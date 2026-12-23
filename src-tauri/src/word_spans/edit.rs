@@ -2,7 +2,7 @@
 
 use super::alignment::align;
 use super::deadline::WordDiffDeadline;
-use crate::types::WordSpan;
+use crate::word_spans::WordSpan;
 use similar::{ChangeTag, DiffOp, InlineChangeOptions, TextDiff};
 
 /// Past this share of an edit's changed lines emphasized, the edit reads as a

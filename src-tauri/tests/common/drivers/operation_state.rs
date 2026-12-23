@@ -2,7 +2,7 @@ use crate::common::context::TestContext;
 use trunk_git::error::TrunkError;
 use trunk_lib::commands::operation_state;
 use trunk_lib::commands::operation_state::MergeBeginResult;
-use trunk_lib::types::OperationInfo;
+use trunk_lib::commands::operation_state::OperationInfo;
 
 impl TestContext {
     pub fn get_operation_state(&self) -> Result<OperationInfo, TrunkError> {

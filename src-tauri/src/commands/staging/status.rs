@@ -5,7 +5,46 @@ use trunk_git::status::{Change, ChangedFile, working_tree};
 use super::on_repository;
 use crate::commands::merge_editor::check_text_sides;
 use crate::state::{OpenRepos, RepoState};
-use crate::types::{FileStatus, FileStatusType, WorkingTreeStatus, display_git_path};
+use serde::Serialize;
+use trunk_git::repository::display_git_path;
+use ts_rs::TS;
+
+#[derive(Debug, Serialize, Clone, TS)]
+pub enum FileStatusType {
+    New,
+    Modified,
+    Deleted,
+    Renamed,
+    Typechange,
+    Conflicted,
+}
+
+/// One file in the working-tree status. `old_path` names where a renamed file
+/// came from and is `None` for every other status, mirroring `FileDiff` — the
+/// file lists render both from the same shape.
+#[derive(Debug, Serialize, Clone, TS)]
+pub struct FileStatus {
+    pub path: String,
+    pub old_path: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub path_bytes: Option<Vec<u8>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub old_path_bytes: Option<Vec<u8>>,
+    pub status: FileStatusType,
+    pub is_binary: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub can_take_sides: Option<bool>,
+}
+
+#[derive(Debug, Serialize, Clone, TS)]
+pub struct WorkingTreeStatus {
+    pub unstaged: Vec<FileStatus>,
+    pub staged: Vec<FileStatus>,
+    pub conflicted: Vec<FileStatus>,
+}
 
 /// # Errors
 ///

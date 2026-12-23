@@ -6,7 +6,37 @@ use trunk_git::error::TrunkError;
 
 use super::on_repository;
 use crate::state::{OpenRepos, RepoState};
-use crate::types::{OperationCommit, OperationInfo, OperationType};
+use serde::Serialize;
+use ts_rs::TS;
+
+#[derive(Debug, Serialize, Clone, TS)]
+pub enum OperationType {
+    None,
+    Merge,
+    Rebase,
+    CherryPick,
+    Revert,
+}
+
+#[derive(Debug, Serialize, Clone, TS)]
+pub struct OperationInfo {
+    pub op_type: OperationType,
+    pub source_branch: Option<String>,
+    pub target_branch: Option<String>,
+    /// The full oid a rebase replays onto, whether or not a branch names it.
+    pub onto_oid: Option<String>,
+    pub progress: Option<String>,
+    pub rebase_message: Option<String>,
+    /// The commit a cherry-pick applies or a revert undoes. None for a merge or a rebase.
+    pub commit: Option<OperationCommit>,
+}
+
+/// A commit an operation in progress is applying, as its banner names it.
+#[derive(Debug, Serialize, Clone, TS)]
+pub struct OperationCommit {
+    pub oid: String,
+    pub summary: String,
+}
 
 /// # Errors
 ///

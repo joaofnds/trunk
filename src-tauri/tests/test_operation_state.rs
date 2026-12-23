@@ -6,10 +6,10 @@ use std::path::Path;
 use trunk_git::error::Code;
 
 use common::context::TestContext;
+use trunk_lib::commands::operation_state::OperationType;
 use trunk_lib::commands::operation_state::{
     MergeBeginResult, merge_branch_begin_inner, rebase_branch_inner,
 };
-use trunk_lib::types::OperationType;
 
 #[test]
 fn clean_repo_returns_none_operation_type() {

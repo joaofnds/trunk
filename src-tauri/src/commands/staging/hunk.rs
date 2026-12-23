@@ -7,8 +7,8 @@ use super::lines::{
     LineActionOutcome, discard_lines_inner, stage_lines_inner, unstage_lines_inner,
 };
 use super::on_repository;
+use crate::shown_hunk::ShownHunk;
 use crate::state::{OpenRepos, RepoState};
-use crate::types::ShownHunk;
 
 /// # Errors
 ///

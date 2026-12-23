@@ -1,5 +1,6 @@
 use super::{binary_current_file_diff, build_current_file_diff, working_tree_id};
-use crate::types::{DiffHunk, DiffLine, FileDiff, MergedSpan};
+use crate::file_diff::{DiffHunk, DiffLine, FileDiff};
+use crate::syntax::MergedSpan;
 use std::mem::size_of;
 use std::sync::{Arc, Mutex, MutexGuard};
 use trunk_git::blob_reader::{WorkingTreeFile, read_tracked_working_tree_file};

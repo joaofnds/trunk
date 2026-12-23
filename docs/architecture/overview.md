@@ -107,7 +107,7 @@
 | `fetch_worker.rs` | Private executable entry point and serialized native fetch receipt | `src-tauri/src/fetch_worker.rs` |
 | `remote_ops.rs` | Labeled worktree/common-directory targets, operation identities and process ownership | `src-tauri/src/remote_ops.rs` |
 | `git/types.rs` | The commit graph's DTOs (`GraphCommit`, `GraphEdge`, `RefLabel`), owned, with no git2 types | `src-tauri/git/src/types.rs` |
-| `types.rs` | The app's other IPC DTOs (`FileDiff`, `WorkingTreeStatus`, etc.), owned, with no git2 types | `src-tauri/src/types.rs` |
+| `file_diff.rs`, `diff_stat.rs`, `shown_hunk.rs`, `git_path.rs` | What several commands send or take: a file's diff, a change's size, the hunk a view showed and a path as git holds it. A reply only one command builds is declared beside that command | `src-tauri/src/` |
 | `state/` | `RepoState` (open paths, each with the commit memo its graph captures reuse), `CommitCache` (versioned worktree graphs), `RunningOp` (shared-repository reservations); `GraphRebuild` owns checked capture and publication under current visibility | `src-tauri/src/state/` |
 | `watcher/` | `watch_in_background` / `stop_watcher`: a `notify` watch whose changes a pacer releases as `"repo-changed"` events; `RepoChanged` carries changed paths, an optional checked graph revision, a refs-only marker and a completed-command marker; `WatcherState::disabled()` turns the watch off | `src-tauri/src/watcher/` |
 
@@ -157,7 +157,7 @@
 **Git Abstraction Layer:**
 - Purpose: All git2-based logic — pure functions operating on `git2::Repository`
 - Location: `src-tauri/git/src/`, the `trunk-git` crate
-- Contains: `graph.rs` (the repository read), `placement.rs` (the pure lane algorithm), `graph_input.rs` (page hydration), `repository.rs` (shared helpers), `commit.rs` (a commit read as text), `diff.rs` (how diffs are built), `renames.rs` (deleted and added files paired into renames), `status.rs` (the working tree's changed files), `staging.rs` (stage and unstage a file or lines of a hunk), `patch.rs` (the patch for chosen lines), `refs.rs` (the ref listing), `remote_tracking.rs` (remote-tracking refs), `search.rs` (history search), `types.rs` (the commit graph's DTOs), `error.rs` (`TrunkError`)
+- Contains: `graph.rs` (the repository read), `placement.rs` (the pure lane algorithm), `graph_input.rs` (page hydration), `repository.rs` (shared helpers), `commit.rs` (a commit read as text), `diff.rs` (how diffs are built), `renames.rs` (deleted and added files paired into renames), `status.rs` (the working tree's changed files), `staging.rs` (stage and unstage a file or lines of a hunk), `git_path.rs` (a path checked to name a file of the repository), `patch.rs` (the patch for chosen lines), `refs.rs` (the ref listing), `remote_tracking.rs` (remote-tracking refs), `search.rs` (history search), `types.rs` (the commit graph's DTOs), `error.rs` (`TrunkError`)
 - Depends on: `git2` crate. Not on Tauri or the review domain, which its manifest does not list
 - Used by: `src-tauri/src/commands/`, `src-tauri/review/src/`
 

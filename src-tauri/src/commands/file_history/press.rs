@@ -5,12 +5,12 @@ use trunk_git::line_origin::{OriginOptions, Refusal};
 
 use crate::commands::on_repository::blocking;
 use crate::commands::shown_side::{shown_id_of, shown_of};
+use crate::git_path::GitPath;
 use crate::history_press::{HistoryPress, press_of};
 use crate::press_turn::in_turn;
 use crate::shown_lines::ShownLines;
 use crate::shown_side::Side;
 use crate::state::RepoState;
-use crate::types::GitPath;
 
 /// What a press on lines `first` to `last` of `file_path` follows, as the view's
 /// `side` shows it.

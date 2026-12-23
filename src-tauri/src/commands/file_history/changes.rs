@@ -5,9 +5,9 @@ use trunk_git::history_start::HistoryStart;
 
 use super::PAGE;
 use crate::file_history::{FileHistory, FileHistoryQuery};
+use crate::git_path::GitPath;
 use crate::history_page::Page;
 use crate::state::RepoState;
-use crate::types::GitPath;
 
 /// One page of `file_path`'s changes from `commit` back, following its renames, after
 /// the `skip` newest changes that earlier pages showed.

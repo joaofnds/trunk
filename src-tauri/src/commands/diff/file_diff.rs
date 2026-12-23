@@ -3,9 +3,9 @@ use trunk_git::error::TrunkError;
 
 use super::highlighting::enrich_file_diffs;
 use super::side_content::{SideContent, highlighting_sources};
-use crate::types::{
-    DiffHunk, DiffLine, DiffStatus, FileDiff, LinePairing, display_git_path, hunk_fingerprint,
-};
+use crate::file_diff::{DiffHunk, DiffLine, DiffStatus, FileDiff, LinePairing};
+use crate::shown_hunk::hunk_fingerprint;
+use trunk_git::repository::display_git_path;
 
 /// The delta → hunkless `FileDiff` mapping every diff walk starts from. It is
 /// the one place a `git2::Delta` becomes a `DiffStatus`, so rename detection

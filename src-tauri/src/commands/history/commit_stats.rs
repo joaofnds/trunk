@@ -6,9 +6,9 @@ use trunk_git::diff::{self, DiffRequestOptions};
 use trunk_git::error::TrunkError;
 
 use super::graph::PAGE;
+use crate::diff_stat::DiffStat;
 use crate::parallel;
 use crate::state::{CommitCache, CommitStatsCache, OpenRepos, RepoState};
-use crate::types::DiffStat;
 
 /// Lazy diff-stats for a bounded range of the graph's Diff column.
 ///

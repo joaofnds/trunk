@@ -6,8 +6,8 @@ use trunk_git::error::TrunkError;
 use super::file_diff::{DiffSource, diff_at_index, diff_one_file};
 use super::highlighting::enrich_file_diffs;
 use super::side_content::SideContent;
+use crate::file_diff::FileDiff;
 use crate::state::{OpenRepos, RepoState};
-use crate::types::FileDiff;
 
 /// The unstaged diff and the source text available to its highlighter.
 ///

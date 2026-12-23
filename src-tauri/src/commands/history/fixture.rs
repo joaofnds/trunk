@@ -9,8 +9,8 @@ use trunk_git::graph_input::{CommitFacts, GraphSnapshot, GraphSource, RefVisibil
 use trunk_git::placement::PlacementInput;
 use trunk_git::types::{RefLabel, RefType};
 
+use crate::diff_stat::DiffStat;
 use crate::state::{CommitCache, CommitStatsCache, GraphCache, OpenRepos, RepoState, StatsCache};
-use crate::types::DiffStat;
 
 pub(super) fn activity() -> crate::activity::Activity {
     crate::activity::ActivityState::default().acquire().unwrap()

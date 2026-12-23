@@ -7,9 +7,16 @@ use std::sync::LazyLock;
 use syntect::easy::HighlightLines;
 use syntect::parsing::{SyntaxReference, SyntaxSet};
 
-pub use self::merged_spans::{merge_spans, merged_spans_to_utf16};
+pub use self::merged_spans::{MergedSpan, merge_spans, merged_spans_to_utf16};
 use self::theme::{THEME, color_to_css_class};
-use crate::types::SyntaxToken;
+use serde::Serialize;
+
+#[derive(Debug, Serialize, Clone, Default, PartialEq, Eq)]
+pub struct SyntaxToken {
+    pub start: u32,
+    pub end: u32,
+    pub scope: &'static str,
+}
 
 static SYNTAX_SET: LazyLock<SyntaxSet> = LazyLock::new(two_face::syntax::extra_newlines);
 

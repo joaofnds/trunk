@@ -3,7 +3,7 @@
 use super::HunkWordDiff;
 use super::deadline::WordDiffDeadline;
 use super::edit::{Edit, EditedLine};
-use crate::types::LinePairing;
+use crate::file_diff::LinePairing;
 use similar::{DiffOp, DiffTag, TextDiff};
 
 /// A run of deleted lines and the run of added lines that replaced it.

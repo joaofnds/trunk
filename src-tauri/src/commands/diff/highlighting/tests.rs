@@ -1,5 +1,5 @@
 use super::*;
-use crate::types::{DiffStatus, LinePairing};
+use crate::file_diff::{DiffStatus, LinePairing};
 
 const LET_LINE: &str = "let total = 1;";
 

@@ -1,8 +1,8 @@
 use crate::common::context::TestContext;
 use trunk_git::error::TrunkError;
 use trunk_git::undo::Undo;
+use trunk_lib::commands::commit_actions::UndoResult;
 use trunk_lib::commands::commit_actions::{self, Conclusion, ResetMode, RevertBeginResult};
-use trunk_lib::types::UndoResult;
 
 impl TestContext {
     /// Checkout (detach HEAD to) a specific commit by OID

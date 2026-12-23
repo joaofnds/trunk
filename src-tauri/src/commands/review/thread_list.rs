@@ -79,7 +79,7 @@ pub struct RenderedThread {
     /// Syntax spans for each line of `cached_excerpt`, over the line's code
     /// past the gutter a diff excerpt carries, in the UTF-16 offsets the card
     /// slices by. Empty when there is no excerpt.
-    pub excerpt_spans: Vec<Vec<crate::types::MergedSpan>>,
+    pub excerpt_spans: Vec<Vec<crate::syntax::MergedSpan>>,
     pub replies: Vec<RenderedReply>,
     /// Each state change the thread went through, oldest first, which the
     /// card draws among the replies by time.
@@ -97,7 +97,7 @@ pub struct RenderedThread {
 /// with the gutter character the card strips, so the spans start past it; a
 /// current-file excerpt is the file's own lines. A language Trunk cannot
 /// highlight gets one uncoloured span per line.
-fn excerpt_spans(t: &threads::Thread) -> Vec<Vec<crate::types::MergedSpan>> {
+fn excerpt_spans(t: &threads::Thread) -> Vec<Vec<crate::syntax::MergedSpan>> {
     let Some(excerpt) = t.cached_excerpt.as_deref() else {
         return Vec::new();
     };

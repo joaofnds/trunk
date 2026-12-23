@@ -7,8 +7,31 @@ use trunk_git::error::{Code, TrunkError};
 
 use super::current_file::build_current_file_diff;
 use super::file_diff::{DiffSource, diff_one_file, file_metadata_list};
+use crate::file_diff::FileDiff;
+use crate::git_path::GitPath;
 use crate::state::{OpenRepos, RepoState};
-use crate::types::{CommitDetail, FileDiff, GitPath};
+use serde::Serialize;
+use ts_rs::TS;
+
+#[derive(Debug, Serialize, Clone, TS)]
+pub struct CommitDetail {
+    pub oid: String,
+    pub short_oid: String,
+    pub summary: String,
+    pub body: Option<String>,
+    /// The whole message as written, which `summary` and `body` reshape for display.
+    pub message: String,
+    pub author_name: String,
+    pub author_email: String,
+    pub author_timestamp: i64,
+    pub committer_name: String,
+    pub committer_email: String,
+    pub committer_timestamp: i64,
+    pub parent_oids: Vec<String>,
+    /// The commit is a stash entry, whose own commits record who stashed the changes
+    /// and when rather than who wrote them.
+    pub is_stash: bool,
+}
 
 /// The files a commit touched, metadata only.
 ///

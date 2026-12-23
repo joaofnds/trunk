@@ -6,18 +6,28 @@ use std::fmt::Write as _;
 
 use super::{Add, Types, assert_holds, by_signature, declared, names_a_window_sends};
 use crate::background_fetch::FetchReport;
+use crate::commands::branches::{DeletedBranch, RefsResponse};
+use crate::commands::commit::HeadCommitMessage;
+use crate::commands::commit_actions::UndoResult;
 use crate::commands::commit_actions::{Conclusion, RevertBeginResult};
+use crate::commands::diff::CommitDetail;
 use crate::commands::fonts::FontFamily;
 use crate::commands::history::GraphResponse;
 use crate::commands::interactive_rebase::{RebaseStartResult, RebaseTodo};
 use crate::commands::markdown::MarkdownDiff;
 use crate::commands::merge_editor::MergeBaseView;
 use crate::commands::merge_editor::mark::MarkConfirmation;
+use crate::commands::merge_editor::{MergeLineSpans, MergeSides};
 use crate::commands::operation_state::MergeBeginResult;
+use crate::commands::operation_state::OperationInfo;
 use crate::commands::prefs::TabSession;
 use crate::commands::remote::PushTarget;
 use crate::commands::review::RenderedThread;
+use crate::commands::staging::WorkingTreeStatus;
 use crate::commands::staging::{DirtyCounts, LineActionOutcome};
+use crate::commands::stash::StashEntry;
+use crate::diff_stat::DiffStat;
+use crate::file_diff::FileDiff;
 use crate::file_history::FileHistory;
 use crate::file_labels::Style;
 use crate::history_press::{FileStart, HistoryPress};
@@ -26,10 +36,6 @@ use crate::line_history::LineHistory;
 use crate::machines::{Folder, Macs, Recent};
 use crate::markup::Markup;
 use crate::sharing::{State, TurnedOff};
-use crate::types::{
-    CommitDetail, DeletedBranch, DiffStat, FileDiff, HeadCommitMessage, MergeLineSpans, MergeSides,
-    OperationInfo, RefsResponse, StashEntry, UndoResult, WorkingTreeStatus,
-};
 use crate::updates::UpdateStatus;
 use trunk_git::branch_name::BranchName;
 use trunk_git::error::TrunkError;

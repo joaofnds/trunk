@@ -141,7 +141,7 @@ fn make_repo_for_stage_hunk() -> (tempfile::TempDir, String, OpenRepos) {
 }
 
 /// The hunk the view shows for `make_repo_for_stage_hunk`'s one-line rewrite.
-fn readme_rewrite_hunk() -> trunk_lib::types::ShownHunk {
+fn readme_rewrite_hunk() -> trunk_lib::shown_hunk::ShownHunk {
     let (_dir, path, state_map) = make_repo_for_stage_hunk();
     let files = trunk_lib::commands::diff::diff_unstaged_inner(
         &path,
@@ -152,7 +152,7 @@ fn readme_rewrite_hunk() -> trunk_lib::types::ShownHunk {
     .unwrap();
     let hunk = &files[0].hunks[0];
 
-    trunk_lib::types::ShownHunk {
+    trunk_lib::shown_hunk::ShownHunk {
         old_start: hunk.old_start,
         fingerprint: hunk.fingerprint.clone().unwrap(),
     }

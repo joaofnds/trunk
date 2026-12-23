@@ -9,11 +9,19 @@ mod deadline;
 mod edit;
 mod refinement;
 
-use crate::types::{DiffLine, DiffOrigin, LinePairing, WordSpan};
+use crate::file_diff::{DiffLine, DiffOrigin, LinePairing};
 pub(crate) use deadline::WORD_DIFF_BUDGET;
 pub use deadline::WordDiffDeadline;
 use refinement::Replacement;
+use serde::Serialize;
 use std::ops::Range;
+
+#[derive(Debug, Serialize, Clone, Default)]
+pub struct WordSpan {
+    pub start: u32,
+    pub end: u32,
+    pub emphasized: bool,
+}
 
 /// A run's worth of old or new text may not be word-diffed past these bounds:
 /// beyond them the content is a rewrite or generated text, where emphasis is

@@ -156,7 +156,7 @@ pub struct SessionCommit {
 
 // ── Review session schema ────────────────────────────────────────────────────
 // Persisted to disk and read back, so every type derives Deserialize (unlike the
-// write-only DTOs in `trunk_git::types` and the app's `types`, and like the app's
+// write-only DTOs in `trunk_git::types`, and like the app's
 // `DiffStatus`). Enums serialize as
 // PascalCase strings with NO rename_all (like `trunk_git::types::RefType`). Struct fields
 // stay snake_case.

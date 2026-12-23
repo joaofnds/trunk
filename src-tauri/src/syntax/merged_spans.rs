@@ -1,4 +1,15 @@
-use crate::types::{MergedSpan, SyntaxToken, WordSpan};
+use crate::syntax::SyntaxToken;
+use crate::word_spans::WordSpan;
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq, Eq, TS)]
+pub struct MergedSpan {
+    pub start: u32,
+    pub end: u32,
+    pub syntax_class: String,
+    pub emphasized: bool,
+}
 
 /// Merge syntax tokens and word spans into one array that covers bytes 0 to `content_len`
 /// with no gaps. Both inputs are in order and do not overlap.

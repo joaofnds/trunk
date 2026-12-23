@@ -4,11 +4,11 @@ use trunk_git::error::TrunkError;
 
 use crate::commands::on_repository::blocking;
 use crate::commands::shown_side::shown_of;
+use crate::git_path::GitPath;
 use crate::history_press::{FileStart, below, file_starts};
 use crate::press_turn::in_turn;
 use crate::shown_side::Side;
 use crate::state::RepoState;
-use crate::types::GitPath;
 
 /// The commits and paths File history of `file_path`, as the view's `side` shows
 /// it, reads from, each with the change a commit's side shows. An empty list means

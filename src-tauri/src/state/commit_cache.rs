@@ -7,7 +7,7 @@ use trunk_git::graph_input::GraphSnapshot;
 use super::commit_stats::CommitStatsCache;
 use super::graph_cache::{GraphCache, GraphTicket};
 use super::ref_visibility::RefVisibilityState;
-use crate::types::DiffStat;
+use crate::diff_stat::DiffStat;
 
 // Caches the full commit graph per open repo path.
 // Populated on open_repo, cleared on close_repo, sliced by get_commit_graph.

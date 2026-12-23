@@ -6,8 +6,9 @@ use std::fmt::Write as _;
 use trunk_git::diff::DiffRequestOptions;
 #[cfg(unix)]
 use trunk_git::error::Code;
+use trunk_lib::commands::staging::FileStatusType;
+use trunk_lib::file_diff::DiffOrigin;
 use trunk_lib::state::OpenRepos;
-use trunk_lib::types::{DiffOrigin, FileStatusType};
 
 // -- get_status tests --
 
@@ -2771,7 +2772,7 @@ fn joined(lines: &[String]) -> String {
 }
 
 /// The indices of a hunk's changed lines, additions and deletions both.
-fn changed_lines(ctx_diff: &[trunk_lib::types::FileDiff], hunk: usize) -> Vec<u32> {
+fn changed_lines(ctx_diff: &[trunk_lib::file_diff::FileDiff], hunk: usize) -> Vec<u32> {
     ctx_diff[0].hunks[hunk]
         .lines
         .iter()

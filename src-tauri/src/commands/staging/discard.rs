@@ -8,8 +8,8 @@ use trunk_git::git_path::{git_path, selected_paths};
 use trunk_git::staging::{DiscardBatch, EmptyParent, ensure_no_conflicts};
 
 use super::on_repository;
+use crate::git_path::GitPath;
 use crate::state::{OpenRepos, RepoState};
-use crate::types::GitPath;
 
 /// # Errors
 ///

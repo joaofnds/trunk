@@ -6,8 +6,10 @@ use trunk_git::error::TrunkError;
 use trunk_git::renames::{Sides, paired_diff};
 
 use super::file_diff::{DiffSource, diff_one_file, file_metadata_list};
+use crate::diff_stat::DiffStat;
+use crate::file_diff::FileDiff;
+use crate::git_path::GitPath;
 use crate::state::{OpenRepos, RepoState};
-use crate::types::{DiffStat, FileDiff, GitPath};
 
 /// Resolve a commit OID to its tree for a compare side; `None` is the empty
 /// tree, which the range gesture needs when its oldest commit is a root.

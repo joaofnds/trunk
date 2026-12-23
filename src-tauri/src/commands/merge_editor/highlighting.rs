@@ -1,13 +1,34 @@
 //! Presentation spans for the exact lines shown in the merge editor.
 
 use super::on_repository;
-use crate::syntax;
-use crate::types::{LinePairing, MergeLineSpans, MergePartners, MergePresentation, WordSpan};
-use crate::word_spans::{self, WordDiffDeadline};
+use crate::file_diff::LinePairing;
+use crate::syntax::{self, MergedSpan};
+use crate::word_spans::{self, WordDiffDeadline, WordSpan};
+use serde::Serialize;
 use std::time::Instant;
 use syntect::easy::HighlightLines;
 use trunk_git::conflicted_file::MergeRegion;
 use trunk_git::error::TrunkError;
+use ts_rs::TS;
+
+/// Decorated merge editor lines, keyed by their one-based number in a pane.
+pub type MergeLineSpans = std::collections::BTreeMap<usize, Vec<MergedSpan>>;
+
+/// For each refined conflict, the Incoming partner of each Current line.
+pub type MergePartners = std::collections::BTreeMap<usize, Vec<Option<usize>>>;
+
+#[derive(Debug, Default, Serialize, Clone, TS)]
+pub struct MergePresentation {
+    #[serde(skip_serializing_if = "MergePartners::is_empty")]
+    #[ts(optional, as = "Option<_>")]
+    pub conflict_partners: MergePartners,
+    #[serde(skip_serializing_if = "MergeLineSpans::is_empty")]
+    #[ts(optional, as = "Option<_>")]
+    pub ours_spans: MergeLineSpans,
+    #[serde(skip_serializing_if = "MergeLineSpans::is_empty")]
+    #[ts(optional, as = "Option<_>")]
+    pub theirs_spans: MergeLineSpans,
+}
 
 /// Color the current editable result using the same bounded parser as its sources.
 /// The supplied path selects a grammar. This command does not read the file.

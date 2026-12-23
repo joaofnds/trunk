@@ -827,7 +827,7 @@ fn revert_abort_restores_the_reverted_file() {
 /// was a terminal.
 mod cherry_pick_lifecycle {
     use super::*;
-    use trunk_lib::types::OperationType;
+    use trunk_lib::commands::operation_state::OperationType;
 
     /// Two commits changing the same file from a shared base, so cherry-picking
     /// the one that is not on HEAD's line conflicts.

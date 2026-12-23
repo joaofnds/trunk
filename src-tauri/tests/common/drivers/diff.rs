@@ -3,7 +3,8 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::diff::DiffRequestOptions;
 use trunk_git::error::TrunkError;
 use trunk_lib::commands::diff;
-use trunk_lib::types::{CommitDetail, FileDiff};
+use trunk_lib::commands::diff::CommitDetail;
+use trunk_lib::file_diff::FileDiff;
 
 impl TestContext {
     pub fn diff_unstaged(&self, file_path: &str) -> Result<Vec<FileDiff>, TrunkError> {
@@ -150,7 +151,7 @@ impl TestContext {
         &self,
         base_oid: Option<&str>,
         target_oid: &str,
-    ) -> Result<trunk_lib::types::DiffStat, TrunkError> {
+    ) -> Result<trunk_lib::diff_stat::DiffStat, TrunkError> {
         diff::compare_stat_inner(
             self.path(),
             side(base_oid)?,

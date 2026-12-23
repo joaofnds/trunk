@@ -1,7 +1,7 @@
 use super::on_repository;
 use crate::state::{OpenRepos, RepoState};
-use crate::types::HeadCommitMessage;
 use crate::user_git::UserGit;
+use serde::{Deserialize, Serialize};
 use std::path::Path;
 use tauri::{AppHandle, Runtime, State};
 use trunk_git::commit::{body, summary};
@@ -9,6 +9,15 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::repository::head_if_still;
 use ts_rs::TS;
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+pub struct HeadCommitMessage {
+    /// The commit the message belongs to. An amend names it, so that the commit
+    /// replaced is the one the user was shown, not one that landed meanwhile.
+    pub oid: String,
+    pub subject: String,
+    pub body: Option<String>,
+}
 
 fn build_message(subject: &str, body: Option<&str>) -> String {
     match body {

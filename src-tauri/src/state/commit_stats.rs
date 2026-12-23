@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::sync::Mutex;
 
-use crate::types::DiffStat;
+use crate::diff_stat::DiffStat;
 
 // Lazy per-commit diff-stats for the graph's Diff column.
 pub struct CommitStatsCache(pub Mutex<StatsCache>);

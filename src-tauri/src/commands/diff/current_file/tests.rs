@@ -39,7 +39,7 @@ fn reuses_the_last_current_source_for_the_same_path_and_bytes() {
     assert!(std::sync::Arc::ptr_eq(&first, &second));
     assert_ne!(
         first.hunks[0].lines[0].spans,
-        [] as [crate::types::MergedSpan; 0]
+        [] as [crate::syntax::MergedSpan; 0]
     );
 }
 
@@ -61,7 +61,7 @@ fn different_paths_with_identical_bytes_build_separate_current_sources() {
     assert_eq!(text.path, "notes.nolang");
     assert_eq!(
         text.hunks[0].lines[0].spans,
-        [] as [crate::types::MergedSpan; 0]
+        [] as [crate::syntax::MergedSpan; 0]
     );
     assert!(!Arc::ptr_eq(&rust, &text));
     assert!(!Arc::ptr_eq(&rust, &rust_again));
@@ -241,7 +241,7 @@ fn a_binary_transition_replaces_a_cached_text_view() {
     let text_after = cache.current_file_diff(&repo, "notes.txt").unwrap();
 
     assert!(binary.is_binary);
-    assert_eq!(binary.hunks, [] as [crate::types::DiffHunk; 0]);
+    assert_eq!(binary.hunks, [] as [crate::file_diff::DiffHunk; 0]);
     assert_eq!(contents(&text_after), vec!["one\n"]);
     assert!(!Arc::ptr_eq(&text_before, &text_after));
 }
@@ -346,7 +346,7 @@ fn an_empty_file_has_no_hunks() {
 
     let fd = current_file_diff(&repo, "empty.txt").unwrap();
 
-    assert_eq!(fd.hunks, [] as [crate::types::DiffHunk; 0]);
+    assert_eq!(fd.hunks, [] as [crate::file_diff::DiffHunk; 0]);
 }
 
 #[test]
@@ -362,7 +362,7 @@ fn a_binary_file_is_flagged_and_carries_no_lines() {
     let fd = current_file_diff(&repo, "blob.bin").unwrap();
 
     assert!(fd.is_binary);
-    assert_eq!(fd.hunks, [] as [crate::types::DiffHunk; 0]);
+    assert_eq!(fd.hunks, [] as [crate::file_diff::DiffHunk; 0]);
 }
 
 #[test]

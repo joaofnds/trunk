@@ -3,7 +3,8 @@ mod common;
 use common::context::TestContext;
 use trunk_git::conflicted_file::MergeRegion;
 use trunk_lib::commands::commit_actions::Conclusion;
-use trunk_lib::types::{MergePresentation, MergeSides, MergedSpan};
+use trunk_lib::commands::merge_editor::{MergePresentation, MergeSides};
+use trunk_lib::syntax::MergedSpan;
 
 // ── GraphResult ─────────────────────────────────────────────────────────────
 
@@ -1034,7 +1035,7 @@ fn shown_hunk_deserializes_from_what_the_view_sends() {
         "fingerprint": "ab".repeat(32),
     });
 
-    let shown: trunk_lib::types::ShownHunk = serde_json::from_value(json).unwrap();
+    let shown: trunk_lib::shown_hunk::ShownHunk = serde_json::from_value(json).unwrap();
 
     assert_eq!(shown.old_start, 20);
     assert_eq!(shown.fingerprint, "ab".repeat(32));

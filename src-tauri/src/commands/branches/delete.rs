@@ -11,7 +11,20 @@ use super::on_repository;
 use super::restore::head_target;
 use super::settings_edit::{Settings, SettingsEdit};
 use crate::state::OpenRepos;
-use crate::types::DeletedBranch;
+use serde::Serialize;
+use ts_rs::TS;
+
+/// A local branch as its delete found it. An undo names the delete by `deletion`, and
+/// the backend puts the branch back with the settings it kept under that number.
+#[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
+pub struct DeletedBranch {
+    pub deletion: u64,
+    pub name: BranchName,
+    pub tip: String,
+    /// Where HEAD was when the branch went, or None on an unborn HEAD. Undo takes the
+    /// delete back before a commit only while HEAD is still here.
+    pub head_oid: Option<String>,
+}
 
 /// # Errors
 ///

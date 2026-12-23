@@ -5,7 +5,7 @@
 mod common;
 use common::context::TestContext;
 use trunk_lib::commands::operation_state::MergeBeginResult;
-use trunk_lib::types::OperationType;
+use trunk_lib::commands::operation_state::OperationType;
 
 // -- Workflow tests --
 
