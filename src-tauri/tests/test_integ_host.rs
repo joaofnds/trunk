@@ -1,5 +1,5 @@
 //! Integration tests: the real Trunk application, built on `tauri::test::MockRuntime`
-//! and driven through the IPC boundary rather than through the `_inner` seams.
+//! and driven through the IPC boundary.
 
 mod common;
 
@@ -242,9 +242,8 @@ fn set_traffic_light_zoom_survives_a_window_with_no_native_chrome() {
     assert_eq!(response, Ok(Value::Null));
 }
 
-/// `create_commit` inserts the rebuilt graph into `CommitCache` at
-/// `commit.rs:109`, outside the blocking `_inner`, and `get_commit_graph` reads
-/// only that cache. Reading the graph straight after the commit, with no
+/// `create_commit` publishes the rebuilt graph to `CommitCache`, and `get_commit_graph`
+/// reads only that cache. Reading the graph straight after the commit, with no
 /// `repo-changed` refresh in between, is the one place the insert is the only
 /// thing that could have delivered the new row.
 #[test]

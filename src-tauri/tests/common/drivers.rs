@@ -1,8 +1,3 @@
-// Each module implements TestContext methods wrapping _inner functions,
-// except review.rs, which owns a mock_app and State<T> because the emit it drives
-// lives in RepoReviews::change, which wraps the #[tauri::command] fn rather than an
-// _inner twin.
-
 pub mod branches;
 pub mod commit;
 pub mod commit_actions;

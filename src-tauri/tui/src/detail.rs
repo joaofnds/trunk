@@ -1,8 +1,4 @@
-//! What the detail pane shows for the selected row.
-//!
-//! It reads them as the GUI does (`get_commit_detail_inner`, `commit_diff` and `file_metadata_list` in
-//! `src-tauri/src/commands/diff.rs`, and `src/lib/file-status.ts`, in the trunk repository
-//! at 259699f).
+//! What the detail pane shows for the selected row, as the window's own pane shows it.
 
 use std::ffi::OsStr;
 use std::fmt;

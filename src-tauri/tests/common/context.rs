@@ -45,7 +45,7 @@ impl TestContext {
         }
     }
 
-    /// String key used by all _inner functions
+    /// The key the repository is open under.
     pub fn path(&self) -> &str {
         &self.path
     }
@@ -56,7 +56,6 @@ impl TestContext {
     }
 
     /// Temporary directory standing in for `app_data_dir` in persistence tests.
-    /// Threaded into `review_store` / review _inner functions as the `data_dir` arg.
     pub fn data_dir(&self) -> &Path {
         self.data_dir.path()
     }
@@ -71,12 +70,10 @@ impl TestContext {
         git2::Repository::open(self.dir.path()).unwrap()
     }
 
-    /// Immutable borrow of the open repositories, for `_inner` functions.
     pub const fn state_map(&self) -> &OpenRepos {
         &self.state_map
     }
 
-    /// Mutable borrow of the graph cache, for branch `_inner` functions.
     pub const fn cache_map(&mut self) -> &mut GraphCache {
         &mut self.cache_map
     }
