@@ -1,5 +1,4 @@
-import { writeText } from "@tauri-apps/plugin-clipboard-manager";
-import { ask } from "@tauri-apps/plugin-dialog";
+import { setImmediate } from "node:timers/promises";
 import {
 	fireEvent,
 	render,
@@ -8,17 +7,8 @@ import {
 	within,
 } from "@testing-library/svelte";
 import { tick } from "svelte";
-import {
-	afterEach,
-	beforeEach,
-	describe,
-	expect,
-	it,
-	onTestFinished,
-	vi,
-} from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
-import { mockedBackend } from "../__tests__/helpers/backend-call.js";
 import {
 	conflictRegion,
 	gitMergedRegion,
@@ -26,11 +16,13 @@ import {
 } from "../__tests__/helpers/factories.js";
 import { createFakeReviewComments } from "../__tests__/helpers/fake-review-comments.svelte.js";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub";
-import { nativeMenus } from "../__tests__/helpers/native-menu-fake.js";
+import {
+	type HeldReply,
+	RepositoryReadHost,
+} from "../__tests__/helpers/repository-read-host.js";
 import { stagingPanelProps } from "../__tests__/helpers/staging-props.js";
 import type { MergeSides } from "../lib/command-replies.js";
-import type { CommandName } from "../lib/invoke.js";
-import { safeInvoke } from "../lib/invoke.js";
+import type { CommandName, TrunkError } from "../lib/invoke.js";
 import {
 	DISCARD,
 	MACHINE_CONNECTIONS,
@@ -44,67 +36,7 @@ import { _resetToasts, toasts } from "../lib/toast.svelte.js";
 import type { ReviewTally } from "../lib/types.js";
 import StagingPanel from "./StagingPanel.svelte";
 
-vi.mock(
-	"@tauri-apps/api/menu",
-	() => import("../__tests__/helpers/native-menu-fake.js"),
-);
-
-// All Tauri module mocks — declared locally for proper vi.mock hoisting.
-// Patched at the wrapper the components call, not at @tauri-apps/api/core
-// beneath it, so a test states the call the component makes rather than the
-// transport under it. safeInvoke itself is replaced here, so its error
-// translation does not run in this file; invoke.test.ts owns that.
-vi.mock("../lib/invoke.js", async () => {
-	const actual =
-		await vi.importActual<typeof import("../lib/invoke.js")>(
-			"../lib/invoke.js",
-		);
-	return { ...actual, safeInvoke: vi.fn() };
-});
-
-vi.mock("@tauri-apps/plugin-dialog", () => ({
-	open: vi.fn(),
-	ask: vi.fn().mockResolvedValue(false),
-}));
-
-vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({
-	writeText: vi.fn().mockResolvedValue(undefined),
-}));
-
-vi.mock("@tauri-apps/api/path", () => ({
-	homeDir: vi.fn().mockResolvedValue("/Users/test"),
-}));
-
-const eventHandlers = vi.hoisted(
-	() => new Map<string, (event: { payload: unknown }) => void>(),
-);
-vi.mock("@tauri-apps/api/event", () => ({
-	listen: vi.fn(
-		(name: string, callback: (event: { payload: unknown }) => void) => {
-			eventHandlers.set(name, callback);
-			return Promise.resolve(() => eventHandlers.delete(name));
-		},
-	),
-}));
-
-vi.mock("@tauri-apps/api/window", () => ({
-	getCurrentWindow: vi.fn().mockReturnValue({
-		onResized: vi.fn().mockResolvedValue(() => {}),
-		onMoved: vi.fn().mockResolvedValue(() => {}),
-		isMaximized: vi.fn().mockResolvedValue(false),
-		isFullscreen: vi.fn().mockResolvedValue(false),
-	}),
-}));
-
-const mockInvoke = mockedBackend(safeInvoke);
-
-function deferred<T>() {
-	let resolve!: (value: T) => void;
-	const promise = new Promise<T>((done) => {
-		resolve = done;
-	});
-	return { promise, resolve };
-}
+let host: RepositoryReadHost;
 
 function stagingRowFor(element: Element): HTMLElement {
 	const row = element.closest<HTMLElement>('[data-testid="staging-file"]');
@@ -129,24 +61,29 @@ function folderAction(folder: RegExp): HTMLElement | null {
 }
 
 async function callsOnceRefreshed(commandPrefix: string) {
-	const matching = (command: CommandName) => command.startsWith(commandPrefix);
+	const matching = (command: string) => command.startsWith(commandPrefix);
 	await waitFor(() => {
-		const commands = mockInvoke.mock.calls.map(([command]) => command);
-		const first = commands.findIndex(matching);
+		const first = host.commands.findIndex(matching);
 		expect(first).toBeGreaterThanOrEqual(0);
-		expect(commands.slice(first)).toContain("get_status");
+		expect(host.commands.slice(first)).toContain("get_status");
 	});
-	return mockInvoke.mock.calls.filter(([command]) => matching(command));
+	return host.requests
+		.filter(({ cmd }) => matching(cmd))
+		.map(({ cmd, args }) => [cmd, args]);
+}
+
+function menuLabels(): string[] {
+	return host.contextMenu.items().map(({ label }) => label);
 }
 
 /** Opens the menu of `row` and reads the entry it offers for `text`. */
 async function openedOn(row: Element, text: RegExp): Promise<string> {
-	const earlier = nativeMenus.openedCount;
+	host.contextMenu.dismiss();
 	await fireEvent.contextMenu(row);
-	await waitFor(() => expect(nativeMenus.openedCount).toBe(earlier + 1));
-	const label = nativeMenus.labels().find((label) => text.test(label));
+	await waitFor(() => expect(menuLabels()).not.toEqual([]));
+	const label = menuLabels().find((label) => text.test(label));
 	if (label === undefined)
-		throw new Error(`the menu offers ${nativeMenus.labels().join(", ")}`);
+		throw new Error(`the menu offers ${menuLabels().join(", ")}`);
 
 	return label;
 }
@@ -154,37 +91,41 @@ async function openedOn(row: Element, text: RegExp): Promise<string> {
 async function chooseFolderMenuItem(folder: RegExp, text: RegExp) {
 	const row = await screen.findByRole("treeitem", { name: folder });
 	const label = await openedOn(row, text);
-	nativeMenus.press(label);
+	host.contextMenu.choose(label);
 }
 
 // The file lists build only the rows in view, and jsdom lays nothing out, so
 // every list is given a viewport tall enough to hold all of its rows.
-beforeEach(() => stubLayout({ width: 300, height: 4000 }));
+beforeEach(() => {
+	stubLayout({ width: 300, height: 4000 });
+	_resetToasts();
+	host = RepositoryReadHost.untilTestEnds();
+	host.accepts(
+		"discard_all",
+		"discard_file",
+		"discard_files",
+		"mark_conflicts_resolved",
+		"merge_abort",
+		"merge_continue",
+		"rebase_abort",
+		"rebase_continue",
+		"rebase_skip",
+		"save_merge_result",
+		"stage_all",
+		"stage_file",
+		"stage_files",
+		"unstage_all",
+		"unstage_file",
+		"unstage_files",
+	);
+});
 afterEach(restoreLayout);
 describe("StagingPanel", () => {
 	beforeEach(() => {
-		eventHandlers.clear();
-		mockInvoke.mockReset();
-		mockInvoke.mockImplementation((cmd) => {
-			if (cmd === "get_status")
-				return Promise.resolve({
-					unstaged: [
-						{ path: "README.md", status: "Modified", is_binary: false },
-					],
-					staged: [{ path: "src/main.ts", status: "New", is_binary: false }],
-					conflicted: [],
-				});
-			if (cmd === "get_operation_state")
-				return Promise.resolve({
-					op_type: "None",
-					source_branch: null,
-					target_branch: null,
-					onto_oid: null,
-					progress: null,
-					rebase_message: null,
-					commit: null,
-				});
-			return Promise.resolve(undefined);
+		host.seedResponse("get_status", {
+			unstaged: [{ path: "README.md", status: "Modified", is_binary: false }],
+			staged: [{ path: "src/main.ts", status: "New", is_binary: false }],
+			conflicted: [],
 		});
 	});
 
@@ -264,18 +205,15 @@ describe("StagingPanel", () => {
 	});
 
 	it("preserves the shared bulk action when a folded staging section reopens", async () => {
-		mockInvoke.mockImplementation(async (command) => {
-			if (command === "get_status")
-				return {
-					unstaged: [
-						{ path: "src/main.ts", status: "Modified", is_binary: false },
-						{ path: "src/deep/one.ts", status: "Modified", is_binary: false },
-					],
-					staged: [{ path: "docs/guide.md", status: "New", is_binary: false }],
-					conflicted: [
-						{ path: "lib/merge.ts", status: "Conflicted", is_binary: false },
-					],
-				};
+		host.seedResponse("get_status", {
+			unstaged: [
+				{ path: "src/main.ts", status: "Modified", is_binary: false },
+				{ path: "src/deep/one.ts", status: "Modified", is_binary: false },
+			],
+			staged: [{ path: "docs/guide.md", status: "New", is_binary: false }],
+			conflicted: [
+				{ path: "lib/merge.ts", status: "Conflicted", is_binary: false },
+			],
 		});
 		render(StagingPanel, {
 			props: stagingPanelProps({ treeViewEnabled: true }),
@@ -333,16 +271,11 @@ describe("StagingPanel", () => {
 	});
 
 	it("says a bare repository has no working tree, in place of the commit form", async () => {
-		_resetToasts();
-		mockInvoke.mockImplementation((cmd) =>
-			cmd === "get_status"
-				? Promise.reject({
-						code: "git_bare_repo",
-						message:
-							"cannot status. This operation is not allowed against bare repositories.",
-					})
-				: Promise.resolve(undefined),
-		);
+		host.refuses("get_status", {
+			code: "git_bare_repo",
+			message:
+				"cannot status. This operation is not allowed against bare repositories.",
+		});
 		render(StagingPanel, {
 			props: stagingPanelProps({ repoPath: "/test/repo" }),
 		});
@@ -389,19 +322,13 @@ describe("StagingPanel", () => {
 	});
 
 	it("counts each section's files in a muted badge set apart from the label's tracking", async () => {
-		mockInvoke.mockImplementation((cmd) => {
-			if (cmd === "get_status")
-				return Promise.resolve({
-					unstaged: [
-						{ path: "README.md", status: "Modified", is_binary: false },
-						{ path: "LICENSE", status: "Modified", is_binary: false },
-					],
-					staged: [{ path: "src/main.ts", status: "New", is_binary: false }],
-					conflicted: [],
-				});
-			if (cmd === "get_operation_state")
-				return Promise.resolve({ op_type: "None" });
-			return Promise.resolve(undefined);
+		host.seedResponse("get_status", {
+			unstaged: [
+				{ path: "README.md", status: "Modified", is_binary: false },
+				{ path: "LICENSE", status: "Modified", is_binary: false },
+			],
+			staged: [{ path: "src/main.ts", status: "New", is_binary: false }],
+			conflicted: [],
 		});
 		render(StagingPanel, {
 			props: stagingPanelProps({ repoPath: "/test/repo" }),
@@ -420,10 +347,10 @@ describe("StagingPanel", () => {
 		const bytes = [110, 45, 255];
 		const text = { path: String.raw`n-\xff`, status: "New", is_binary: false };
 		const raw = { ...text, path_bytes: bytes };
-		mockInvoke.mockImplementation(async (cmd) => {
-			if (cmd === "get_status")
-				return { unstaged: [text, raw], staged: [], conflicted: [] };
-			if (cmd === "get_operation_state") return { op_type: "None" };
+		host.seedResponse("get_status", {
+			unstaged: [text, raw],
+			staged: [],
+			conflicted: [],
 		});
 		render(StagingPanel, { props: stagingPanelProps() });
 		const row = stagingRowFor(await screen.findByText("Byte escapes"));
@@ -431,7 +358,7 @@ describe("StagingPanel", () => {
 		await fireEvent.click(
 			within(row.parentElement ?? document.body).getByLabelText("Stage file"),
 		);
-		expect(mockInvoke).toHaveBeenCalledWith("stage_file", {
+		expect(host.sent("stage_file")).toContainEqual({
 			path: "/repo",
 			filePath: bytes,
 		});
@@ -445,7 +372,7 @@ describe("StagingPanel", () => {
 		await fireEvent.click(
 			await screen.findByRole("button", { name: "Stage 2 matches" }),
 		);
-		expect(mockInvoke).toHaveBeenCalledWith("stage_files", {
+		expect(host.sent("stage_files")).toContainEqual({
 			path: "/repo",
 			filePaths: [text.path, bytes],
 		});
@@ -455,10 +382,10 @@ describe("StagingPanel", () => {
 		const bytes = [255, 47, 97];
 		const text = { path: String.raw`\xff/a`, status: "New", is_binary: false };
 		const raw = { ...text, path_bytes: bytes };
-		mockInvoke.mockImplementation(async (cmd) => {
-			if (cmd === "get_status")
-				return { unstaged: [text, raw], staged: [], conflicted: [] };
-			if (cmd === "get_operation_state") return { op_type: "None" };
+		host.seedResponse("get_status", {
+			unstaged: [text, raw],
+			staged: [],
+			conflicted: [],
 		});
 		render(StagingPanel, {
 			props: stagingPanelProps({ treeViewEnabled: true }),
@@ -473,7 +400,7 @@ describe("StagingPanel", () => {
 				"Stage directory",
 			),
 		);
-		expect(mockInvoke).toHaveBeenCalledWith("stage_files", {
+		expect(host.sent("stage_files")).toContainEqual({
 			path: "/repo",
 			filePaths: [bytes],
 		});
@@ -486,16 +413,17 @@ describe("StagingPanel", () => {
 			is_binary: false,
 		};
 		const hit = { ...hidden, path: "src/item.ts" };
-		let staged = false;
-		mockInvoke.mockImplementation(async (cmd) => {
-			if (cmd === "get_status")
-				return {
-					unstaged: staged ? [hidden] : [hit, hidden],
-					staged: staged ? [hidden, hit] : [hidden],
-					conflicted: [],
-				};
-			if (cmd === "get_operation_state") return { op_type: "None" };
-			if (cmd === "stage_files") staged = true;
+		host.seedResponse("get_status", {
+			unstaged: [hit, hidden],
+			staged: [hidden],
+			conflicted: [],
+		});
+		host.answers("stage_files", () => {
+			host.seedResponse("get_status", {
+				unstaged: [hidden],
+				staged: [hidden, hit],
+				conflicted: [],
+			});
 		});
 		render(StagingPanel, { props: stagingPanelProps() });
 		await fireEvent.click(
@@ -549,23 +477,15 @@ describe("StagingPanel", () => {
 		},
 	);
 
-	it.each([
+	it.each<[string, CommandName, string, string]>([
 		["Stage all changes", "stage_all", "README.md", "Stage file"],
 		["Unstage all", "unstage_all", "src/main.ts", "Unstage file"],
 		["Discard all changes", "discard_all", "README.md", "Stage file"],
 	])(
 		"holds the files %s moves busy until it finishes",
 		async (button, command, path, action) => {
-			const finished = deferred<undefined>();
-			const answer = mockInvoke.getMockImplementation();
-			if (!answer) throw new Error("the panel's reads have no stub");
-			mockInvoke.mockImplementation((cmd, args) =>
-				cmd === command ? finished.promise : answer(cmd, args),
-			);
-			vi.mocked(ask).mockResolvedValue(true);
-			onTestFinished(() => {
-				vi.mocked(ask).mockResolvedValue(false);
-			});
+			const finished = host.holdNextReply(command);
+			host.dialog.confirms();
 			render(StagingPanel, {
 				props: stagingPanelProps({ repoPath: "/test/repo" }),
 			});
@@ -574,10 +494,10 @@ describe("StagingPanel", () => {
 				await screen.findByRole("button", { name: button }),
 			);
 			await waitFor(() =>
-				expect(mockInvoke).toHaveBeenCalledWith(command, expect.anything()),
+				expect(host.sent(command)).toContainEqual(expect.anything()),
 			);
 			const whileRunning = rowAction(path, action);
-			finished.resolve(undefined);
+			finished.release(null);
 
 			expect(whileRunning).toBeNull();
 			await waitFor(() => expect(rowAction(path, action)).not.toBeNull());
@@ -585,8 +505,7 @@ describe("StagingPanel", () => {
 	);
 
 	it("names one discarded file in the singular", async () => {
-		_resetToasts();
-		vi.mocked(ask).mockResolvedValueOnce(true);
+		host.dialog.confirms();
 		render(StagingPanel, {
 			props: stagingPanelProps({ repoPath: "/test/repo" }),
 		});
@@ -615,7 +534,6 @@ describe("StagingPanel", () => {
 	});
 
 	it("copies the current branch when its chip is pressed", async () => {
-		vi.mocked(writeText).mockClear();
 		render(StagingPanel, {
 			props: stagingPanelProps({
 				repoPath: "/test/repo",
@@ -627,7 +545,7 @@ describe("StagingPanel", () => {
 			await screen.findByRole("button", { name: "feature/test" }),
 		);
 
-		expect(vi.mocked(writeText)).toHaveBeenCalledWith("feature/test");
+		await waitFor(() => expect(host.clipboard.text).toBe("feature/test"));
 	});
 
 	it("routes filtered snapshot badges and tones to both staging sections", async () => {
@@ -676,7 +594,7 @@ describe("StagingPanel", () => {
 			props: stagingPanelProps({ repoPath: "/my/repo" }),
 		});
 		await waitFor(() => {
-			expect(mockInvoke).toHaveBeenCalledWith("get_status", {
+			expect(host.sent("get_status")).toContainEqual({
 				path: "/my/repo",
 			});
 		});
@@ -694,48 +612,34 @@ describe("StagingPanel", () => {
 			staged: [{ path: "README.md", status: "Modified", is_binary: false }],
 			conflicted: [],
 		};
-		const held = deferred<typeof beforeAction>();
-		const caughtUp = deferred<typeof afterAction>();
-		let statusReads = 0;
-		mockInvoke.mockImplementation((cmd) => {
-			if (cmd === "get_status") {
-				statusReads += 1;
-				if (statusReads === 1) return Promise.resolve(beforeAction);
-				if (statusReads === 2) return held.promise;
-				return caughtUp.promise;
-			}
-			if (cmd === "get_operation_state") {
-				return Promise.resolve({ op_type: "None" });
-			}
-			return Promise.resolve(undefined);
-		});
+		host.seedResponse("get_status", beforeAction);
 
 		render(StagingPanel, {
 			props: stagingPanelProps({ repoPath: "/test/repo" }),
 			context: new Map([[SCHEDULER, scheduler]]),
 		});
 		const row = await screen.findByText("README.md");
-		eventHandlers.get("repo-changed")?.({
-			payload: { repo: "/test/repo", paths: [] },
-		});
+		const held = host.holdNextReply("get_status");
+		const caughtUp = host.holdNextReply("get_status");
+		await host.emitRepoChanged({ repo: "/test/repo", paths: [] });
+		await waitFor(() => expect(scheduler.pending).toBe(1));
 		scheduler.advanceBy(200);
-		await tick();
-		expect(statusReads).toBe(2);
+		await waitFor(() => expect(host.count("get_status")).toBe(2));
 
 		await fireEvent.mouseEnter(stagingRowFor(row));
 		await fireEvent.click(screen.getByLabelText("Stage file"));
 		await waitFor(() => {
-			expect(mockInvoke).toHaveBeenCalledWith("stage_file", {
+			expect(host.sent("stage_file")).toContainEqual({
 				path: "/test/repo",
 				filePath: "README.md",
 			});
 		});
 
-		held.resolve(beforeAction);
-		await waitFor(() => expect(statusReads).toBe(3));
+		held.release(beforeAction);
+		await waitFor(() => expect(host.count("get_status")).toBe(3));
 		expect(screen.queryByLabelText("Stage file")).toBeNull();
 
-		caughtUp.resolve(afterAction);
+		caughtUp.release(afterAction);
 		await waitFor(() => {
 			expect(screen.getByText("README.md")).toBeInTheDocument();
 		});
@@ -750,32 +654,18 @@ describe("StagingPanel", () => {
 			staged: [],
 			conflicted: [],
 		};
-		const held = deferred<typeof beforeAction>();
-		const caughtUp = deferred<typeof beforeAction>();
-		let statusReads = 0;
-		mockInvoke.mockImplementation((cmd) => {
-			if (cmd === "get_status") {
-				statusReads += 1;
-				if (statusReads === 1) return Promise.resolve(beforeAction);
-				if (statusReads === 2) return held.promise;
-				return caughtUp.promise;
-			}
-			if (cmd === "get_operation_state") {
-				return Promise.resolve({ op_type: "None" });
-			}
-			return Promise.resolve(undefined);
-		});
+		host.seedResponse("get_status", beforeAction);
 		render(StagingPanel, {
 			props: stagingPanelProps({ repoPath: "/test/repo" }),
 			context: new Map([[SCHEDULER, scheduler]]),
 		});
 		const row = await screen.findByText("README.md");
-		eventHandlers.get("repo-changed")?.({
-			payload: { repo: "/test/repo", paths: [] },
-		});
+		const held = host.holdNextReply("get_status");
+		host.holdNextReply("get_status");
+		await host.emitRepoChanged({ repo: "/test/repo", paths: [] });
+		await waitFor(() => expect(scheduler.pending).toBe(1));
 		scheduler.advanceBy(200);
-		await tick();
-		expect(statusReads).toBe(2);
+		await waitFor(() => expect(host.count("get_status")).toBe(2));
 		await fireEvent.mouseEnter(stagingRowFor(row));
 		await fireEvent.click(screen.getByLabelText("Stage file"));
 		const staged = screen.getByTestId("staging-staged-section");
@@ -783,24 +673,17 @@ describe("StagingPanel", () => {
 			expect(within(staged).getByText("README.md")).toBeInTheDocument(),
 		);
 
-		held.resolve(beforeAction);
-		await waitFor(() => expect(statusReads).toBe(3));
+		held.release(beforeAction);
+		await waitFor(() => expect(host.count("get_status")).toBe(3));
 
 		expect(within(staged).getByText("README.md")).toBeInTheDocument();
 	});
 
 	it("reports a failed stage and gives the file its stage action back", async () => {
-		_resetToasts();
-		const answer = mockInvoke.getMockImplementation();
-		if (answer === undefined) throw new Error("status is not mocked");
-		mockInvoke.mockImplementation((command, args?: Record<string, unknown>) =>
-			command === "stage_file"
-				? Promise.reject({
-						code: "git_locked",
-						message: "the index is locked",
-					})
-				: answer(command, args),
-		);
+		host.refuses("stage_file", {
+			code: "git_locked",
+			message: "the index is locked",
+		});
 		render(StagingPanel, {
 			props: stagingPanelProps(),
 		});
@@ -830,42 +713,34 @@ describe("StagingPanel merge-continue", () => {
 		return paths.map((path) => ({ path, revision: `revision of ${path}` }));
 	}
 
-	function mockMergeState(
+	function seedMergeState(
 		conflicted: unknown[] = [],
 		unstaged: unknown[] = [],
 		withMarkers: string[] = [],
 	) {
-		mockInvoke.mockReset();
-		mockInvoke.mockImplementation((cmd, args = {}) => {
-			if (cmd === "prepare_mark_resolved")
-				return Promise.resolve({
-					files: resolutions(...(args.filePaths as string[])),
-					marked: withMarkers,
-				});
-			if (cmd === "get_status")
-				return Promise.resolve({
-					unstaged,
-					staged: [{ path: "src/main.ts", status: "New", is_binary: false }],
-					conflicted,
-				});
-			if (cmd === "get_operation_state")
-				return Promise.resolve({
-					op_type: "Merge",
-					source_branch: "feature",
-					target_branch: "main",
-					onto_oid: null,
-					progress: null,
-					rebase_message: null,
-					commit: null,
-				});
-			if (cmd === "get_merge_message")
-				return Promise.resolve("Merge branch 'feature'");
-			return Promise.resolve(undefined);
+		host.answers("prepare_mark_resolved", ({ filePaths }) => ({
+			files: resolutions(...(filePaths as string[])),
+			marked: withMarkers,
+		}));
+		host.seedResponse("get_status", {
+			unstaged,
+			staged: [{ path: "src/main.ts", status: "New", is_binary: false }],
+			conflicted,
 		});
+		host.seedResponse("get_operation_state", {
+			op_type: "Merge",
+			source_branch: "feature",
+			target_branch: "main",
+			onto_oid: null,
+			progress: null,
+			rebase_message: null,
+			commit: null,
+		});
+		host.seedResponse("get_merge_message", "Merge branch 'feature'");
 	}
 
 	beforeEach(() => {
-		mockMergeState();
+		seedMergeState();
 	});
 
 	it("routes merge-commit through get_merge_message then the editor then merge_continue", async () => {
@@ -878,7 +753,7 @@ describe("StagingPanel merge-continue", () => {
 		await fireEvent.click(button);
 
 		await waitFor(() => {
-			expect(mockInvoke).toHaveBeenCalledWith("get_merge_message", {
+			expect(host.sent("get_merge_message")).toContainEqual({
 				path: "/repo",
 			});
 		});
@@ -887,7 +762,7 @@ describe("StagingPanel merge-continue", () => {
 			"Merge commit message",
 		);
 		await waitFor(() => {
-			expect(mockInvoke).toHaveBeenCalledWith("merge_continue", {
+			expect(host.sent("merge_continue")).toContainEqual({
 				path: "/repo",
 				message: "edited message",
 			});
@@ -906,10 +781,7 @@ describe("StagingPanel merge-continue", () => {
 		await waitFor(() => {
 			expect(onopenmessageeditor).toHaveBeenCalled();
 		});
-		expect(mockInvoke).not.toHaveBeenCalledWith(
-			"merge_continue",
-			expect.anything(),
-		);
+		expect(host.commands).not.toContain("merge_continue");
 	});
 
 	it("still renders the Abort Merge recovery button in merge state", async () => {
@@ -919,26 +791,19 @@ describe("StagingPanel merge-continue", () => {
 		expect(await screen.findByText("Abort Merge")).toBeInTheDocument();
 	});
 
-	describe.each([
+	describe.each<{ running: string; held: string; cmd: CommandName }>([
 		{ running: "Commit merge", held: "Abort Merge", cmd: "merge_continue" },
 		{ running: "Abort Merge", held: "Commit merge", cmd: "merge_abort" },
 	])("while $running runs", ({ running, held, cmd }) => {
-		let release = () => {};
+		let operation: HeldReply;
 
 		beforeEach(() => {
-			const answer = mockInvoke.getMockImplementation();
-			mockInvoke.mockImplementation((command, args) =>
-				command === cmd
-					? new Promise((resolve) => {
-							release = () => resolve(undefined);
-						})
-					: (answer?.(command, args) ?? Promise.resolve(undefined)),
-			);
-			if (cmd.endsWith("_abort")) vi.mocked(ask).mockResolvedValueOnce(true);
+			operation = host.holdNextReply(cmd);
+			host.dialog.confirms();
 		});
 
 		afterEach(async () => {
-			release();
+			operation.release(null);
 			await tick();
 		});
 
@@ -953,7 +818,7 @@ describe("StagingPanel merge-continue", () => {
 				await screen.findByRole("button", { name: running }),
 			);
 			await waitFor(() =>
-				expect(mockInvoke).toHaveBeenCalledWith(cmd, expect.anything()),
+				expect(host.sent(cmd)).toContainEqual(expect.anything()),
 			);
 
 			const pressed = screen.getByRole("button", { name: running });
@@ -965,7 +830,7 @@ describe("StagingPanel merge-continue", () => {
 
 	it("identifies marking conflicts resolved in a narrow pane", async () => {
 		stubLayout({ width: 200, height: 700, replace: true });
-		mockMergeState([
+		seedMergeState([
 			{
 				path: "src/a.ts",
 				status: "Conflicted",
@@ -982,7 +847,7 @@ describe("StagingPanel merge-continue", () => {
 	});
 
 	it("hides an empty unstaged list beside a merge's conflicts", async () => {
-		mockMergeState([
+		seedMergeState([
 			{
 				path: "src/a.ts",
 				status: "Conflicted",
@@ -998,7 +863,7 @@ describe("StagingPanel merge-continue", () => {
 	});
 
 	it("moves a staged conflict into the staged list before the status answers", async () => {
-		mockMergeState([
+		seedMergeState([
 			{
 				path: "src/a.ts",
 				status: "Conflicted",
@@ -1006,14 +871,6 @@ describe("StagingPanel merge-continue", () => {
 				can_take_sides: true,
 			},
 		]);
-		const answer = mockInvoke.getMockImplementation();
-		if (answer === undefined) throw new Error("merge state is not mocked");
-		const held = deferred<unknown>();
-		let refreshes = 0;
-		mockInvoke.mockImplementation((command, args?: Record<string, unknown>) => {
-			if (command === "get_status" && refreshes++ > 0) return held.promise;
-			return answer(command, args);
-		});
 		const onstatuschange = vi.fn();
 		render(StagingPanel, {
 			props: stagingPanelProps({ onstatuschange }),
@@ -1021,6 +878,7 @@ describe("StagingPanel merge-continue", () => {
 		const row = stagingRowFor(await screen.findByTitle("src/a.ts"));
 		const rowWithActions = row.parentElement;
 		if (rowWithActions === null) throw new Error("file row is detached");
+		host.holdNextReply("get_status");
 
 		await fireEvent.click(
 			within(rowWithActions).getByRole("button", { name: "Stage file" }),
@@ -1046,13 +904,12 @@ describe("StagingPanel merge-continue", () => {
 		};
 
 		beforeEach(() => {
-			mockMergeState([conflict], [], ["src/a.ts"]);
-			vi.mocked(ask).mockReset().mockResolvedValue(false);
+			seedMergeState([conflict], [], ["src/a.ts"]);
 		});
 
 		function stageCalls() {
-			return mockInvoke.mock.calls.filter(
-				([command]) =>
+			return host.commands.filter(
+				(command) =>
 					command.startsWith("stage_file") ||
 					command === "mark_conflicts_resolved",
 			);
@@ -1068,20 +925,17 @@ describe("StagingPanel merge-continue", () => {
 			);
 
 			await waitFor(() =>
-				expect(ask).toHaveBeenCalledWith(
+				expect(host.dialog.questions).toEqual([
 					expect.stringContaining("src/a.ts"),
-					expect.objectContaining({
-						okLabel: "Mark Resolved",
-						cancelLabel: "Cancel",
-					}),
-				),
+				]),
 			);
+			expect(host.dialog.confirmButtons).toEqual(["Mark Resolved"]);
 			expect(stageCalls()).toEqual([]);
 		});
 
 		it("gives each file one line, whatever its name holds", async () => {
 			const paths = ["a\nMark it resolved?.ts", "b.ts"];
-			mockMergeState(
+			seedMergeState(
 				paths.map((path) => ({ ...conflict, path })),
 				[],
 				paths,
@@ -1095,15 +949,14 @@ describe("StagingPanel merge-continue", () => {
 			);
 
 			await waitFor(() =>
-				expect(ask).toHaveBeenCalledWith(
+				expect(host.dialog.questions).toEqual([
 					"These files still hold conflict markers:\n\na�Mark it resolved?.ts\nb.ts\n\nMark them resolved anyway? The markers will be committed as content.",
-					expect.anything(),
-				),
+				]),
 			);
 		});
 
 		it("stages it once the user confirms", async () => {
-			vi.mocked(ask).mockResolvedValueOnce(true);
+			host.dialog.confirms();
 			render(StagingPanel, {
 				props: stagingPanelProps(),
 			});
@@ -1126,33 +979,22 @@ describe("StagingPanel merge-continue", () => {
 				taken: new Set(),
 				typed: "keep my output",
 			});
-			const confirmation = deferred<boolean>();
-			vi.mocked(ask)
-				.mockResolvedValueOnce(true)
-				.mockReturnValueOnce(confirmation.promise);
-			const read = mockInvoke.getMockImplementation();
-			if (!read) throw new Error("missing merge state");
-			mockInvoke.mockImplementation((command, args) =>
-				command === "mark_conflicts_resolved"
-					? Promise.reject({
-							code: "conflict_changed",
-							message: "Working file changed",
-						})
-					: read(command, args),
-			);
+			host.dialog.confirms();
+			host.refuses("mark_conflicts_resolved", {
+				code: "conflict_changed",
+				message: "Working file changed",
+			});
 			render(StagingPanel, {
 				props: stagingPanelProps({ mergePicks }),
 			});
 			await fireEvent.click(
 				await screen.findByRole("button", { name: "Mark All Resolved" }),
 			);
-			await waitFor(() => expect(ask).toHaveBeenCalledTimes(2));
-			expect(mockInvoke).toHaveBeenCalledWith("prepare_mark_resolved", {
+			await waitFor(() => expect(host.dialog.questions).toHaveLength(2));
+			expect(host.sent("prepare_mark_resolved")).toContainEqual({
 				path: "/repo",
 				filePaths: ["src/a.ts"],
 			});
-			expect(stageCalls()).toEqual([]);
-			confirmation.resolve(true);
 			expect(await callsOnceRefreshed("mark_conflicts_resolved")).toEqual([
 				[
 					"mark_conflicts_resolved",
@@ -1177,24 +1019,24 @@ describe("StagingPanel merge-continue", () => {
 				within(rowWithActions).getByRole("button", { name: "Stage file" }),
 			);
 
-			await waitFor(() => expect(ask).toHaveBeenCalled());
+			await waitFor(() => expect(host.dialog.questions).toHaveLength(1));
 			expect(stageCalls()).toEqual([]);
 		});
 
 		it("asks before a folder's Resolve All stages it", async () => {
-			mockMergeState([{ ...conflict, path: "lib/a.ts" }], [], ["lib/a.ts"]);
+			seedMergeState([{ ...conflict, path: "lib/a.ts" }], [], ["lib/a.ts"]);
 			render(StagingPanel, {
 				props: stagingPanelProps({ treeViewEnabled: true }),
 			});
 
 			await chooseFolderMenuItem(/^lib \(1\)/, /^Resolve All/);
 
-			await waitFor(() => expect(ask).toHaveBeenCalled());
+			await waitFor(() => expect(host.dialog.questions).toHaveLength(1));
 			expect(stageCalls()).toEqual([]);
 		});
 
 		it("marks a file without markers resolved without asking", async () => {
-			mockMergeState([conflict]);
+			seedMergeState([conflict]);
 			render(StagingPanel, {
 				props: stagingPanelProps(),
 			});
@@ -1204,7 +1046,7 @@ describe("StagingPanel merge-continue", () => {
 			);
 
 			await callsOnceRefreshed("mark_conflicts_resolved");
-			expect(ask).not.toHaveBeenCalled();
+			expect(host.dialog.questions).toEqual([]);
 		});
 	});
 
@@ -1217,7 +1059,7 @@ describe("StagingPanel merge-continue", () => {
 		const ownEdit = { path: "notes.md", status: "Modified", is_binary: false };
 
 		beforeEach(() => {
-			mockMergeState([conflict], [ownEdit]);
+			seedMergeState([conflict], [ownEdit]);
 		});
 
 		it("lists the conflicts and the unstaged edits", async () => {
@@ -1277,7 +1119,7 @@ describe("StagingPanel merge-continue", () => {
 		};
 
 		it("disables both text resolutions for a binary conflict", async () => {
-			mockMergeState([
+			seedMergeState([
 				{
 					path: "asset",
 					status: "Conflicted",
@@ -1292,8 +1134,12 @@ describe("StagingPanel merge-continue", () => {
 
 			await openedOn(row, /^Take All/);
 
-			for (const text of ["Take All Current", "Take All Incoming"])
-				expect(nativeMenus.entry(text).enabled).toBe(false);
+			expect(host.contextMenu.items()).toEqual(
+				expect.arrayContaining([
+					{ label: "Take All Current", enabled: false },
+					{ label: "Take All Incoming", enabled: false },
+				]),
+			);
 		});
 
 		it("keeps edited Output when sidebar replacement is declined", async () => {
@@ -1302,7 +1148,7 @@ describe("StagingPanel merge-continue", () => {
 				taken: new Set(),
 				typed: "my edit",
 			});
-			mockMergeState([
+			seedMergeState([
 				{
 					path: "draft.ts",
 					status: "Conflicted",
@@ -1310,30 +1156,23 @@ describe("StagingPanel merge-continue", () => {
 					can_take_sides: true,
 				},
 			]);
-			const read = mockInvoke.getMockImplementation();
-			if (!read) throw new Error("missing merge state");
-			mockInvoke.mockImplementation((cmd, args) =>
-				cmd === "get_merge_sides" ? Promise.resolve(sides) : read(cmd, args),
-			);
+			host.seedResponse("get_merge_sides", sides);
 			render(StagingPanel, {
 				props: stagingPanelProps({ mergePicks }),
 			});
-			vi.mocked(ask).mockResolvedValueOnce(false);
+			host.dialog.dismisses();
 			await openedOn(
 				stagingRowFor(await screen.findByTitle("draft.ts")),
 				/^Take All/,
 			);
-			nativeMenus.press("Take All Incoming");
+			host.contextMenu.choose("Take All Incoming");
 			await waitFor(() =>
-				expect(ask).toHaveBeenCalledWith(
+				expect(host.dialog.questions).toEqual([
 					expect.stringContaining("draft.ts"),
-					expect.objectContaining({ title: "Replace Edited Output" }),
-				),
+				]),
 			);
 			expect(mergePicks.get("/repo", "draft.ts")?.picks.typed).toBe("my edit");
-			expect(mockInvoke.mock.calls.map(([command]) => command)).not.toContain(
-				"save_merge_result",
-			);
+			expect(host.commands).not.toContain("save_merge_result");
 		});
 
 		it.each([
@@ -1342,7 +1181,7 @@ describe("StagingPanel merge-continue", () => {
 		])(
 			"%s takes that side of the conflict and keeps the rest as git merged it",
 			async (text, merged) => {
-				mockMergeState([
+				seedMergeState([
 					{
 						path: "src/a.ts",
 						status: "Conflicted",
@@ -1350,24 +1189,17 @@ describe("StagingPanel merge-continue", () => {
 						can_take_sides: true,
 					},
 				]);
-				const answer = mockInvoke.getMockImplementation();
-				if (answer === undefined) throw new Error("merge state is not mocked");
-				mockInvoke.mockImplementation(
-					(command, args?: Record<string, unknown>) =>
-						command === "get_merge_sides" && args?.purpose === "resolution"
-							? Promise.resolve(sides)
-							: answer(command, args),
-				);
+				host.seedResponse("get_merge_sides", sides);
 				render(StagingPanel, {
 					props: stagingPanelProps(),
 				});
 				const row = stagingRowFor(await screen.findByTitle("src/a.ts"));
 
 				await openedOn(row, /^Take All/);
-				nativeMenus.press(text);
+				host.contextMenu.choose(text);
 
 				await waitFor(() =>
-					expect(mockInvoke).toHaveBeenCalledWith("save_merge_result", {
+					expect(host.sent("save_merge_result")).toContainEqual({
 						expectedRevision: "snapshot",
 						path: "/repo",
 						filePath: "src/a.ts",
@@ -1377,23 +1209,14 @@ describe("StagingPanel merge-continue", () => {
 			},
 		);
 
-		async function takeIncomingWithSaveError(error: {
-			code: string;
-			message: string;
-			working_revision?: string;
-		}) {
+		async function takeIncomingWithSaveError(error: TrunkError) {
 			const path = "src/a.ts";
 			const mergePicks = createMergePicks();
-			mockMergeState([
+			seedMergeState([
 				{ path, status: "Conflicted", is_binary: false, can_take_sides: true },
 			]);
-			const read = mockInvoke.getMockImplementation();
-			if (!read) throw new Error("missing merge state");
-			mockInvoke.mockImplementation((command, args) => {
-				if (command === "get_merge_sides") return Promise.resolve(sides);
-				if (command === "save_merge_result") return Promise.reject(error);
-				return read(command, args);
-			});
+			host.seedResponse("get_merge_sides", sides);
+			host.refuses("save_merge_result", error);
 			render(StagingPanel, {
 				props: stagingPanelProps({ mergePicks }),
 			});
@@ -1401,7 +1224,7 @@ describe("StagingPanel merge-continue", () => {
 				stagingRowFor(await screen.findByTitle(path)),
 				/^Take All/,
 			);
-			nativeMenus.press("Take All Incoming");
+			host.contextMenu.choose("Take All Incoming");
 			await waitFor(() => expect(toasts.items.at(-1)?.kind).toBe("error"));
 			return mergePicks;
 		}
@@ -1465,7 +1288,7 @@ describe("StagingPanel merge-continue", () => {
 		}
 
 		beforeEach(() => {
-			mockMergeState(conflicted);
+			seedMergeState(conflicted);
 		});
 
 		it("resolves only matching conflicts and keeps filtered-out conflicts in the operation total", async () => {
@@ -1502,19 +1325,17 @@ describe("StagingPanel merge-continue", () => {
 			render(StagingPanel, {
 				props: stagingPanelProps({ mergePicks }),
 			});
-			vi.mocked(ask).mockResolvedValueOnce(false);
+			host.dialog.dismisses();
 			await fireEvent.click(
 				await screen.findByRole("button", { name: "Mark All Resolved" }),
 			);
 			await waitFor(() =>
-				expect(ask).toHaveBeenCalledWith(
+				expect(host.dialog.questions).toEqual([
 					expect.stringContaining("src/b.ts"),
-					expect.objectContaining({ okLabel: "Stage Working Files" }),
-				),
+				]),
 			);
-			expect(mockInvoke.mock.calls.map(([name]) => name)).not.toContain(
-				"mark_conflicts_resolved",
-			);
+			expect(host.dialog.confirmButtons).toEqual(["Stage Working Files"]);
+			expect(host.commands).not.toContain("mark_conflicts_resolved");
 			expect(mergePicks.get("/repo", "src/b.ts")?.picks.typed).toBe("unsaved");
 		});
 		it("marks every conflicted file resolved in one index update", async () => {
@@ -1552,14 +1373,7 @@ describe("StagingPanel merge-continue", () => {
 		])(
 			"holds the files %s resolves busy until it finishes",
 			async (_action, resolve) => {
-				const finished = deferred<undefined>();
-				const answer = mockInvoke.getMockImplementation();
-				if (!answer) throw new Error("the panel's reads have no stub");
-				mockInvoke.mockImplementation((cmd, args) =>
-					cmd === "mark_conflicts_resolved"
-						? finished.promise
-						: answer(cmd, args),
-				);
+				const finished = host.holdNextReply("mark_conflicts_resolved");
 				render(StagingPanel, {
 					props: stagingPanelProps({ treeViewEnabled: true }),
 				});
@@ -1567,13 +1381,12 @@ describe("StagingPanel merge-continue", () => {
 
 				await resolve();
 				await waitFor(() =>
-					expect(mockInvoke).toHaveBeenCalledWith(
-						"mark_conflicts_resolved",
+					expect(host.sent("mark_conflicts_resolved")).toContainEqual(
 						expect.anything(),
 					),
 				);
 				const whileRunning = folderAction(/^src \(2\)/);
-				finished.resolve(undefined);
+				finished.release(null);
 
 				expect(whileRunning).toBeNull();
 				await waitFor(() => expect(folderAction(/^src \(2\)/)).not.toBeNull());
@@ -1588,13 +1401,11 @@ describe("StagingPanel merge-continue", () => {
 			});
 			const row = await screen.findByRole("treeitem", { name: /^src \(2\)/ });
 			await openedOn(row, /^Resolve All/);
-			mockMergeState([...conflicted, { ...conflicted[0], path: "src/new.ts" }]);
-			eventHandlers.get("repo-changed")?.({
-				payload: { repo: "/repo", paths: [] },
-			});
+			seedMergeState([...conflicted, { ...conflicted[0], path: "src/new.ts" }]);
+			await host.emitRepoChanged({ repo: "/repo", paths: [] });
 			scheduler.advanceBy(200);
 			await screen.findByRole("treeitem", { name: /^src \(3\)/ });
-			nativeMenus.press("Resolve All (2)");
+			host.contextMenu.choose("Resolve All (2)");
 			expect(await callsOnceRefreshed("mark_conflicts_resolved")).toEqual([
 				[
 					"mark_conflicts_resolved",
@@ -1620,7 +1431,7 @@ describe("StagingPanel merge-continue", () => {
 
 		// Every file under a conflicted folder is still unresolved, so the menu has
 		// nothing to unresolve. An item that did unstaged the folder's cleanly merged
-		// files, dropping the incoming side from the merge. mockMergeState stages
+		// files, dropping the incoming side from the merge. seedMergeState stages
 		// src/main.ts beside the folder's two conflicts.
 		it("offers a conflicted folder nothing that touches its staged files", async () => {
 			render(StagingPanel, {
@@ -1629,13 +1440,15 @@ describe("StagingPanel merge-continue", () => {
 			await screen.findByRole("button", { name: "Mark All Resolved" });
 			const row = screen.getByRole("treeitem", { name: /^src \(2\)/ });
 			await openedOn(row, /^Resolve All/);
-			mockInvoke.mockClear();
 
-			for (const label of nativeMenus.labels()) nativeMenus.press(label);
+			for (const label of menuLabels()) {
+				await openedOn(row, /^Resolve All/);
+				host.contextMenu.choose(label);
+			}
 
 			await callsOnceRefreshed("mark_conflicts_resolved");
-			const touchingStaged = mockInvoke.mock.calls.filter(([, args]) =>
-				JSON.stringify(args ?? {}).includes("src/main.ts"),
+			const touchingStaged = host.requests.filter(({ args }) =>
+				JSON.stringify(args).includes("src/main.ts"),
 			);
 			expect(touchingStaged).toEqual([]);
 		});
@@ -1662,25 +1475,13 @@ describe("StagingPanel merge-continue", () => {
 		});
 
 		describe("when the index write fails", () => {
-			const lockedIndex = { code: "git_error", message: "the index is locked" };
-
-			function failCommand(failing: string) {
-				const answer = mockInvoke.getMockImplementation();
-				if (answer === undefined) throw new Error("merge state is not mocked");
-				mockInvoke.mockImplementation(
-					(command, args?: Record<string, unknown>) =>
-						command === failing
-							? Promise.reject(lockedIndex)
-							: answer(command, args),
-				);
-			}
-
-			beforeEach(() => {
-				_resetToasts();
-			});
+			const lockedIndex: TrunkError = {
+				code: "git_error",
+				message: "the index is locked",
+			};
 
 			it("reports a failed mark-all to the user", async () => {
-				failCommand("mark_conflicts_resolved");
+				host.refuses("mark_conflicts_resolved", lockedIndex);
 				render(StagingPanel, {
 					props: stagingPanelProps(),
 				});
@@ -1702,7 +1503,7 @@ describe("StagingPanel merge-continue", () => {
 			});
 
 			it("reports a failed folder resolve to the user", async () => {
-				failCommand("mark_conflicts_resolved");
+				host.refuses("mark_conflicts_resolved", lockedIndex);
 				render(StagingPanel, {
 					props: stagingPanelProps({ treeViewEnabled: true }),
 				});
@@ -1728,7 +1529,7 @@ describe("StagingPanel merge-continue", () => {
 				const markAll = await screen.findByRole("button", {
 					name: "Mark All Resolved",
 				});
-				failCommand("get_status");
+				host.refuses("get_status", lockedIndex);
 
 				await fireEvent.click(markAll);
 
@@ -1747,31 +1548,16 @@ describe("StagingPanel merge-continue", () => {
 });
 
 function withOneUntrackedFileInSrc() {
-	mockInvoke.mockReset();
-	mockInvoke.mockImplementation((cmd) => {
-		if (cmd === "get_status")
-			return Promise.resolve({
-				unstaged: [
-					{ path: "src/a.ts", status: "Modified", is_binary: false },
-					{ path: "src/b.ts", status: "New", is_binary: false },
-					{ path: "docs/c.md", status: "Modified", is_binary: false },
-				],
-				staged: [],
-				conflicted: [],
-			});
-		if (cmd === "get_operation_state")
-			return Promise.resolve({
-				op_type: "None",
-				source_branch: null,
-				target_branch: null,
-				onto_oid: null,
-				progress: null,
-				rebase_message: null,
-				commit: null,
-			});
-		return Promise.resolve(undefined);
+	host.seedResponse("get_status", {
+		unstaged: [
+			{ path: "src/a.ts", status: "Modified", is_binary: false },
+			{ path: "src/b.ts", status: "New", is_binary: false },
+			{ path: "docs/c.md", status: "Modified", is_binary: false },
+		],
+		staged: [],
+		conflicted: [],
 	});
-	vi.mocked(ask).mockReset().mockResolvedValueOnce(true);
+	host.dialog.confirms();
 }
 
 describe("StagingPanel discarding every change", () => {
@@ -1814,10 +1600,12 @@ describe("StagingPanel discarding every change", () => {
 		expect(await callsOnceRefreshed("discard_all")).toEqual([
 			["discard_all", { path: "/repo", filePaths: ["docs/c.md"] }],
 		]);
-		expect(ask).toHaveBeenCalledWith(
-			"Discard all changes to 1 file matching the filter? This cannot be undone.",
-			expect.objectContaining({ okLabel: "Discard 1 match" }),
+		await waitFor(() =>
+			expect(host.dialog.questions).toEqual([
+				"Discard all changes to 1 file matching the filter? This cannot be undone.",
+			]),
 		);
+		expect(host.dialog.confirmButtons).toEqual(["Discard 1 match"]);
 	});
 
 	it("warns that the untracked file will be deleted", async () => {
@@ -1830,11 +1618,11 @@ describe("StagingPanel discarding every change", () => {
 		);
 
 		await waitFor(() =>
-			expect(ask).toHaveBeenCalledWith(
+			expect(host.dialog.questions).toEqual([
 				"Discard all changes to 3 files? This deletes 1 untracked file and cannot be undone.",
-				expect.objectContaining({ okLabel: "Discard All" }),
-			),
+			]),
 		);
+		expect(host.dialog.confirmButtons).toEqual(["Discard All"]);
 	});
 });
 
@@ -1849,11 +1637,11 @@ describe("StagingPanel discarding a folder", () => {
 		await chooseFolderMenuItem(/^src \(2\)/, /^Discard All/);
 
 		await waitFor(() =>
-			expect(ask).toHaveBeenCalledWith(
+			expect(host.dialog.questions).toEqual([
 				"Discard all changes in src/ (2 files)? This deletes 1 untracked file and cannot be undone.",
-				expect.objectContaining({ okLabel: "Discard" }),
-			),
+			]),
 		);
+		expect(host.dialog.confirmButtons).toEqual(["Discard"]);
 	});
 
 	it("discards the folder's changes in one index update", async () => {
@@ -1869,39 +1657,27 @@ describe("StagingPanel discarding a folder", () => {
 	});
 
 	it("holds the folder's files busy until the discard finishes", async () => {
-		const finished = deferred<undefined>();
-		const answer = mockInvoke.getMockImplementation();
-		if (!answer) throw new Error("the panel's reads have no stub");
-		mockInvoke.mockImplementation((cmd, args) =>
-			cmd === "discard_files" ? finished.promise : answer(cmd, args),
-		);
+		const finished = host.holdNextReply("discard_files");
 		render(StagingPanel, {
 			props: stagingPanelProps({ treeViewEnabled: true }),
 		});
 
 		await chooseFolderMenuItem(/^src \(2\)/, /^Discard All/);
 		await waitFor(() =>
-			expect(mockInvoke).toHaveBeenCalledWith(
-				"discard_files",
-				expect.anything(),
-			),
+			expect(host.sent("discard_files")).toContainEqual(expect.anything()),
 		);
 		const whileRunning = folderAction(/^src \(2\)/);
-		finished.resolve(undefined);
+		finished.release(null);
 
 		expect(whileRunning).toBeNull();
 		await waitFor(() => expect(folderAction(/^src \(2\)/)).not.toBeNull());
 	});
 
 	it("reports a failed discard and shows what it left behind", async () => {
-		_resetToasts();
-		const answer = mockInvoke.getMockImplementation();
-		if (answer === undefined) throw new Error("status is not mocked");
-		mockInvoke.mockImplementation((command, args?: Record<string, unknown>) =>
-			command === "discard_files"
-				? Promise.reject({ code: "io_error", message: "permission denied" })
-				: answer(command, args),
-		);
+		host.refuses("discard_files", {
+			code: "io_error",
+			message: "permission denied",
+		});
 		render(StagingPanel, {
 			props: stagingPanelProps({ treeViewEnabled: true }),
 		});
@@ -1917,56 +1693,34 @@ describe("StagingPanel discarding a folder", () => {
 
 describe("StagingPanel discarding a file", () => {
 	beforeEach(() => {
-		mockInvoke.mockReset();
-		mockInvoke.mockImplementation((cmd) => {
-			if (cmd === "get_status")
-				return Promise.resolve({
-					unstaged: [
-						{ path: "README.md", status: "Modified", is_binary: false },
-					],
-					staged: [],
-					conflicted: [],
-				});
-			if (cmd === "get_operation_state")
-				return Promise.resolve({
-					op_type: "None",
-					source_branch: null,
-					target_branch: null,
-					onto_oid: null,
-					progress: null,
-					rebase_message: null,
-					commit: null,
-				});
-			return Promise.resolve(undefined);
+		host.seedResponse("get_status", {
+			unstaged: [{ path: "README.md", status: "Modified", is_binary: false }],
+			staged: [],
+			conflicted: [],
 		});
-		vi.mocked(ask).mockResolvedValueOnce(true);
+		host.dialog.confirms();
 	});
 
 	async function chooseDiscardChanges() {
 		const row = stagingRowFor(await screen.findByText("README.md"));
-		nativeMenus.press(await openedOn(row, /^Discard Changes$/));
+		host.contextMenu.choose(await openedOn(row, /^Discard Changes$/));
 	}
 
 	it("holds the file busy until the discard finishes", async () => {
-		const finished = deferred<undefined>();
-		const answer = mockInvoke.getMockImplementation();
-		if (!answer) throw new Error("the panel's reads have no stub");
-		mockInvoke.mockImplementation((cmd, args) =>
-			cmd === "discard_file" ? finished.promise : answer(cmd, args),
-		);
+		const finished = host.holdNextReply("discard_file");
 		render(StagingPanel, {
 			props: stagingPanelProps(),
 		});
 
 		await chooseDiscardChanges();
 		await waitFor(() =>
-			expect(mockInvoke).toHaveBeenCalledWith("discard_file", {
+			expect(host.sent("discard_file")).toContainEqual({
 				path: "/repo",
 				filePath: "README.md",
 			}),
 		);
 		const whileRunning = rowAction("README.md", "Stage file");
-		finished.resolve(undefined);
+		finished.release(null);
 
 		expect(whileRunning).toBeNull();
 		await waitFor(() =>
@@ -1975,14 +1729,10 @@ describe("StagingPanel discarding a file", () => {
 	});
 
 	it("reports a failed discard and shows what it left behind", async () => {
-		_resetToasts();
-		const answer = mockInvoke.getMockImplementation();
-		if (answer === undefined) throw new Error("status is not mocked");
-		mockInvoke.mockImplementation((command, args?: Record<string, unknown>) =>
-			command === "discard_file"
-				? Promise.reject({ code: "io_error", message: "permission denied" })
-				: answer(command, args),
-		);
+		host.refuses("discard_file", {
+			code: "io_error",
+			message: "permission denied",
+		});
 		render(StagingPanel, {
 			props: stagingPanelProps(),
 		});
@@ -1998,22 +1748,19 @@ describe("StagingPanel discarding a file", () => {
 
 describe("StagingPanel rebase form", () => {
 	beforeEach(() => {
-		vi.mocked(writeText).mockClear();
-		mockInvoke.mockReset();
-		mockInvoke.mockImplementation((cmd) => {
-			if (cmd === "get_status")
-				return Promise.resolve({ unstaged: [], staged: [], conflicted: [] });
-			if (cmd === "get_operation_state")
-				return Promise.resolve({
-					op_type: "Rebase",
-					source_branch: "feature",
-					target_branch: "main",
-					onto_oid: null,
-					progress: "2/5",
-					rebase_message: "reword the parser",
-					commit: null,
-				});
-			return Promise.resolve(undefined);
+		host.seedResponse("get_status", {
+			unstaged: [],
+			staged: [],
+			conflicted: [],
+		});
+		host.seedResponse("get_operation_state", {
+			op_type: "Rebase",
+			source_branch: "feature",
+			target_branch: "main",
+			onto_oid: null,
+			progress: "2/5",
+			rebase_message: "reword the parser",
+			commit: null,
 		});
 	});
 
@@ -2042,7 +1789,7 @@ describe("StagingPanel rebase form", () => {
 
 			await fireEvent.click(screen.getByRole("button", { name }));
 
-			expect(vi.mocked(writeText)).toHaveBeenCalledWith(name);
+			await waitFor(() => expect(host.clipboard.text).toBe(name));
 		},
 	);
 
@@ -2064,18 +1811,12 @@ describe("StagingPanel rebase form", () => {
 			"Commit message summary",
 		);
 		await fireEvent.input(summary, { target: { value: "reword the lexer" } });
-		mockInvoke.mockClear();
 
-		eventHandlers.get("repo-changed")?.({
-			payload: { repo: "/repo", paths: [] },
-		});
+		await host.emitRepoChanged({ repo: "/repo", paths: [] });
+		await waitFor(() => expect(scheduler.pending).toBe(1));
 		scheduler.advanceBy(200);
-		await waitFor(() =>
-			expect(mockInvoke).toHaveBeenCalledWith("get_operation_state", {
-				path: "/repo",
-			}),
-		);
-		await tick();
+		await waitFor(() => expect(host.count("get_operation_state")).toBe(2));
+		await setImmediate();
 
 		expect(summary).toHaveValue("reword the lexer");
 	});
@@ -2087,15 +1828,9 @@ describe("StagingPanel rebase form", () => {
 	});
 
 	it("reports a continue git refused in git's own words, even when they name a conflict", async () => {
-		_resetToasts();
 		const refusal =
 			"error: Your local changes to the following files would be overwritten by merge:\n\tsrc/conflict.rs";
-		const answer = mockInvoke.getMockImplementation();
-		mockInvoke.mockImplementation((command, args) =>
-			command === "rebase_continue"
-				? Promise.reject({ code: "rebase_error", message: refusal })
-				: (answer?.(command, args) ?? Promise.resolve(undefined)),
-		);
+		host.refuses("rebase_continue", { code: "rebase_error", message: refusal });
 		await renderRebaseForm();
 
 		await fireEvent.click(
@@ -2109,27 +1844,20 @@ describe("StagingPanel rebase form", () => {
 		);
 	});
 
-	describe.each([
+	describe.each<{ running: string; cmd: CommandName }>([
 		{ running: "Continue Rebase", cmd: "rebase_continue" },
 		{ running: "Skip", cmd: "rebase_skip" },
 		{ running: "Abort", cmd: "rebase_abort" },
 	])("while $running runs", ({ running, cmd }) => {
-		let release = () => {};
+		let operation: HeldReply;
 
 		beforeEach(() => {
-			const answer = mockInvoke.getMockImplementation();
-			mockInvoke.mockImplementation((command, args) =>
-				command === cmd
-					? new Promise((resolve) => {
-							release = () => resolve(undefined);
-						})
-					: (answer?.(command, args) ?? Promise.resolve(undefined)),
-			);
-			if (cmd.endsWith("_abort")) vi.mocked(ask).mockResolvedValueOnce(true);
+			operation = host.holdNextReply(cmd);
+			host.dialog.confirms();
 		});
 
 		afterEach(async () => {
-			release();
+			operation.release(null);
 			await tick();
 		});
 
@@ -2138,7 +1866,7 @@ describe("StagingPanel rebase form", () => {
 
 			await fireEvent.click(screen.getByRole("button", { name: running }));
 			await waitFor(() =>
-				expect(mockInvoke).toHaveBeenCalledWith(cmd, expect.anything()),
+				expect(host.sent(cmd)).toContainEqual(expect.anything()),
 			);
 
 			const pressed = screen.getByRole("button", { name: running });
@@ -2156,20 +1884,19 @@ describe("StagingPanel rebase form", () => {
 		const ONTO = "7d6008b2c4e1f0a9b8c7d6e5f4a3b2c1d0e9f8a7";
 
 		beforeEach(() => {
-			mockInvoke.mockImplementation((cmd) => {
-				if (cmd === "get_status")
-					return Promise.resolve({ unstaged: [], staged: [], conflicted: [] });
-				if (cmd === "get_operation_state")
-					return Promise.resolve({
-						op_type: "Rebase",
-						source_branch: "feature",
-						target_branch: null,
-						onto_oid: ONTO,
-						progress: "2/5",
-						rebase_message: null,
-						commit: null,
-					});
-				return Promise.resolve(undefined);
+			host.seedResponse("get_status", {
+				unstaged: [],
+				staged: [],
+				conflicted: [],
+			});
+			host.seedResponse("get_operation_state", {
+				op_type: "Rebase",
+				source_branch: "feature",
+				target_branch: null,
+				onto_oid: ONTO,
+				progress: "2/5",
+				rebase_message: null,
+				commit: null,
 			});
 		});
 
@@ -2178,7 +1905,7 @@ describe("StagingPanel rebase form", () => {
 
 			await fireEvent.click(screen.getByRole("button", { name: "7d6008b" }));
 
-			expect(vi.mocked(writeText)).toHaveBeenCalledWith(ONTO);
+			await waitFor(() => expect(host.clipboard.text).toBe(ONTO));
 		});
 	});
 
@@ -2238,29 +1965,23 @@ describe("StagingPanel rebase form", () => {
 });
 
 describe("StagingPanel with no rebase form", () => {
-	function mockOperation(opType: string | null, conflicted: unknown[] = []) {
-		mockInvoke.mockReset();
-		mockInvoke.mockImplementation((cmd) => {
-			if (cmd === "get_status")
-				return Promise.resolve({ unstaged: [], staged: [], conflicted });
-			if (cmd === "get_operation_state" && opType)
-				return Promise.resolve({
-					op_type: opType,
-					source_branch: "feature",
-					target_branch: "main",
-					onto_oid: null,
-					progress: null,
-					rebase_message: null,
-					commit: null,
-				});
-			return Promise.resolve(undefined);
+	function seedOperation(opType: string, conflicted: unknown[] = []) {
+		host.seedResponse("get_status", { unstaged: [], staged: [], conflicted });
+		host.seedResponse("get_operation_state", {
+			op_type: opType,
+			source_branch: "feature",
+			target_branch: "main",
+			onto_oid: null,
+			progress: null,
+			rebase_message: null,
+			commit: null,
 		});
 	}
 
 	it.each(["CherryPick", "Revert"])(
 		"keeps Continue off while a stopped %s still has a conflicted file",
 		async (opType) => {
-			mockOperation(opType, [
+			seedOperation(opType, [
 				{
 					path: "src/a.ts",
 					status: "Conflicted",
@@ -2280,12 +2001,12 @@ describe("StagingPanel with no rebase form", () => {
 	);
 
 	it.each([
-		{ state: "nothing is in progress", opType: null, shown: "Staged files" },
+		{ state: "nothing is in progress", opType: "None", shown: "Staged files" },
 		{ state: "a merge is stopped", opType: "Merge", shown: "Abort Merge" },
 	])(
 		"draws the line above the form as no control while $state",
 		async ({ opType, shown }) => {
-			mockOperation(opType);
+			seedOperation(opType);
 
 			const { container } = render(StagingPanel, {
 				props: stagingPanelProps(),
@@ -2302,34 +2023,22 @@ describe("StagingPanel when the connection that carried a change ended", () => {
 	const ON_DELTA = "tailnet://delta/home/me/atlas";
 
 	beforeEach(() => {
-		_resetToasts();
-		mockInvoke.mockReset();
-		mockInvoke.mockImplementation((cmd) => {
-			if (cmd === "get_status")
-				return Promise.resolve({
-					unstaged: [
-						{ path: "README.md", status: "Modified", is_binary: false },
-					],
-					staged: [{ path: "src/a.ts", status: "Modified", is_binary: false }],
-					conflicted: [],
-				});
-			if (cmd === "get_operation_state")
-				return Promise.resolve({ op_type: "None" });
-			if (
-				[
-					"stage_file",
-					"unstage_file",
-					"stage_all",
-					"unstage_all",
-					"discard_all",
-				].includes(cmd)
-			)
-				return Promise.reject({
-					code: "connection_ended",
-					message: "The connection to delta ended before it answered.",
-				});
-			return Promise.resolve(undefined);
+		host.seedResponse("get_status", {
+			unstaged: [{ path: "README.md", status: "Modified", is_binary: false }],
+			staged: [{ path: "src/a.ts", status: "Modified", is_binary: false }],
+			conflicted: [],
 		});
+		for (const command of [
+			"stage_file",
+			"unstage_file",
+			"stage_all",
+			"unstage_all",
+			"discard_all",
+		] as const)
+			host.refuses(command, {
+				code: "connection_ended",
+				message: "The connection to delta ended before it answered.",
+			});
 	});
 
 	function onDelta(): MachineConnections {
@@ -2371,7 +2080,7 @@ describe("StagingPanel when the connection that carried a change ended", () => {
 	});
 
 	it("holds a discard as unconfirmed under its own name", async () => {
-		vi.mocked(ask).mockReset().mockResolvedValueOnce(true);
+		host.dialog.confirms();
 		const connections = onDelta();
 
 		await fireEvent.click(
@@ -2404,28 +2113,21 @@ describe("StagingPanel when the connection that carried a change ended", () => {
 	);
 
 	it("toasts a resolution whose files could not be read first, since it sent nothing", async () => {
-		mockInvoke.mockImplementation((cmd) => {
-			if (cmd === "get_status")
-				return Promise.resolve({
-					unstaged: [],
-					staged: [],
-					conflicted: [
-						{
-							path: "src/a.ts",
-							status: "Conflicted",
-							is_binary: false,
-							can_take_sides: true,
-						},
-					],
-				});
-			if (cmd === "get_operation_state")
-				return Promise.resolve({ op_type: "None" });
-			if (cmd === "prepare_mark_resolved")
-				return Promise.reject({
-					code: "connection_ended",
-					message: "The connection to delta ended before it answered.",
-				});
-			return Promise.resolve(undefined);
+		host.seedResponse("get_status", {
+			unstaged: [],
+			staged: [],
+			conflicted: [
+				{
+					path: "src/a.ts",
+					status: "Conflicted",
+					is_binary: false,
+					can_take_sides: true,
+				},
+			],
+		});
+		host.refuses("prepare_mark_resolved", {
+			code: "connection_ended",
+			message: "The connection to delta ended before it answered.",
 		});
 		const connections = onDelta();
 

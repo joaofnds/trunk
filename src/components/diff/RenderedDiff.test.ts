@@ -1,8 +1,8 @@
+import { setImmediate } from "node:timers/promises";
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { createRawSnippet, flushSync, mount, tick, unmount } from "svelte";
-import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import type { BackendCall } from "../../__tests__/helpers/backend-call.js";
 import {
 	restoreLayout,
 	setLayout,
@@ -10,19 +10,11 @@ import {
 } from "../../__tests__/helpers/layout-stub.js";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { reactiveProps } from "../../__tests__/helpers/reactive-props.svelte.js";
+import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import type { DiffRow, MarkdownDiff } from "../../lib/command-replies.js";
 import type { DiffComposer } from "../../lib/diff-rows.js";
-import type { CommandName } from "../../lib/invoke.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
 import RenderedDiff from "./RenderedDiff.svelte";
-
-function deferred<T>() {
-	let resolve!: (value: T) => void;
-	const promise = new Promise<T>((r) => {
-		resolve = r;
-	});
-	return { promise, resolve };
-}
 
 function markdownParagraph(text: string): MarkdownDiff {
 	return {
@@ -40,15 +32,6 @@ function markdownParagraph(text: string): MarkdownDiff {
 	};
 }
 
-// Mock the shared IPC helper (not `invoke`) per the project's test convention.
-// Keep the real `isTrunkError` guard — RenderedDiff's catch depends on it.
-const safeInvoke = vi.fn<BackendCall>();
-vi.mock("../../lib/invoke.js", async (importActual) => ({
-	...(await importActual<typeof import("../../lib/invoke.js")>()),
-	safeInvoke: (cmd: CommandName, args: Record<string, unknown>) =>
-		safeInvoke(cmd, args),
-}));
-
 const baseProps = {
 	layoutMode: "inline" as const,
 	selectedPath: "README.md",
@@ -63,9 +46,11 @@ const baseProps = {
 	wordWrap: false,
 };
 
-// Isolate call counts + implementations between tests so a per-test mock can't
-// leak into the next (the re-layout test asserts an exact fetch count).
-afterEach(() => safeInvoke.mockReset());
+let host: RepositoryReadHost;
+
+beforeEach(() => {
+	host = RepositoryReadHost.untilTestEnds();
+});
 
 describe("an open comment in RenderedDiff", () => {
 	const card = createRawSnippet<Parameters<DiffComposer["card"]>>(
@@ -90,7 +75,7 @@ describe("an open comment in RenderedDiff", () => {
 	] as const)(
 		"uses $placement for a $side range over a removed block",
 		async ({ side, placement }) => {
-			safeInvoke.mockResolvedValue({
+			host.seedResponse("render_markdown_diff", {
 				rows: [
 					removed,
 					{
@@ -138,7 +123,7 @@ describe("an open comment in RenderedDiff", () => {
 	);
 
 	it("keeps the draft in the footer when its block is hidden in hunk mode", async () => {
-		safeInvoke.mockResolvedValue({
+		host.seedResponse("render_markdown_diff", {
 			rows: [
 				{
 					kind: "added",
@@ -174,7 +159,7 @@ describe("an open comment in RenderedDiff", () => {
 	});
 
 	it("uses the before span for a deletion inside a surviving block", async () => {
-		safeInvoke.mockResolvedValue({
+		host.seedResponse("render_markdown_diff", {
 			rows: [
 				{
 					kind: "changed",
@@ -257,7 +242,7 @@ describe("the source a rendered block shows", () => {
 		index = 0,
 	) {
 		const asked: unknown[] = [];
-		safeInvoke.mockResolvedValue({ rows, whitespaceOnly: false });
+		host.seedResponse("render_markdown_diff", { rows, whitespaceOnly: false });
 		render(RenderedDiff, {
 			props: {
 				...baseProps,
@@ -342,7 +327,10 @@ describe("the source a rendered block shows", () => {
 			afterEnd: first + 1,
 		});
 		const asked: unknown[] = [];
-		safeInvoke.mockResolvedValue({ rows: [kept(1)], whitespaceOnly: false });
+		host.seedResponse("render_markdown_diff", {
+			rows: [kept(1)],
+			whitespaceOnly: false,
+		});
 		const props = reactiveProps({
 			...baseProps,
 			refreshToken: 0,
@@ -356,7 +344,7 @@ describe("the source a rendered block shows", () => {
 			target.remove();
 		});
 		await screen.findByText("kept prose");
-		safeInvoke.mockResolvedValue({
+		host.seedResponse("render_markdown_diff", {
 			rows: [
 				kept(5),
 				{
@@ -404,7 +392,7 @@ describe("RenderedDiff", () => {
 				afterEnd: 1,
 			},
 		];
-		safeInvoke.mockResolvedValue({ rows, whitespaceOnly: false });
+		host.seedResponse("render_markdown_diff", { rows, whitespaceOnly: false });
 
 		const { container } = render(RenderedDiff, {
 			props: { ...baseProps, layoutMode: "inline" },
@@ -446,7 +434,7 @@ describe("RenderedDiff", () => {
 				afterEnd: 3,
 			},
 		];
-		safeInvoke.mockResolvedValue({ rows, whitespaceOnly: false });
+		host.seedResponse("render_markdown_diff", { rows, whitespaceOnly: false });
 
 		const { container } = render(RenderedDiff, {
 			props: { ...baseProps, layoutMode: "inline" as const },
@@ -482,7 +470,7 @@ describe("RenderedDiff", () => {
 				afterEnd: 1,
 			},
 		];
-		safeInvoke.mockResolvedValue({ rows, whitespaceOnly: false });
+		host.seedResponse("render_markdown_diff", { rows, whitespaceOnly: false });
 
 		const { container } = render(RenderedDiff, {
 			props: { ...baseProps, layoutMode: "split" as const },
@@ -524,7 +512,7 @@ describe("RenderedDiff", () => {
 				afterEnd: 5,
 			},
 		];
-		safeInvoke.mockResolvedValue({ rows, whitespaceOnly: false });
+		host.seedResponse("render_markdown_diff", { rows, whitespaceOnly: false });
 
 		const { container } = render(RenderedDiff, {
 			props: { ...baseProps, layoutMode: "inline" },
@@ -569,7 +557,7 @@ describe("RenderedDiff", () => {
 				afterEnd: 4,
 			},
 		];
-		safeInvoke.mockResolvedValue({ rows, whitespaceOnly: false });
+		host.seedResponse("render_markdown_diff", { rows, whitespaceOnly: false });
 
 		const { container } = render(RenderedDiff, {
 			props: { ...baseProps, layoutMode: "inline" },
@@ -613,7 +601,7 @@ describe("RenderedDiff", () => {
 				afterEnd: 3,
 			},
 		];
-		safeInvoke.mockResolvedValue({ rows, whitespaceOnly: false });
+		host.seedResponse("render_markdown_diff", { rows, whitespaceOnly: false });
 
 		const { container } = render(RenderedDiff, {
 			props: { ...baseProps, layoutMode: "split" },
@@ -669,7 +657,7 @@ describe("RenderedDiff", () => {
 				afterEnd: 5,
 			},
 		];
-		safeInvoke.mockResolvedValue({ rows, whitespaceOnly: false });
+		host.seedResponse("render_markdown_diff", { rows, whitespaceOnly: false });
 
 		const { container } = render(RenderedDiff, {
 			props: { ...baseProps, layoutMode: "split" },
@@ -713,7 +701,7 @@ describe("RenderedDiff", () => {
 	});
 
 	it("shows one placeholder for the absent before column of an added file (split)", async () => {
-		safeInvoke.mockResolvedValue({
+		host.seedResponse("render_markdown_diff", {
 			whitespaceOnly: false,
 			rows: [
 				{
@@ -747,7 +735,7 @@ describe("RenderedDiff", () => {
 	});
 
 	it("shows one placeholder for the absent after column of a deleted file (split)", async () => {
-		safeInvoke.mockResolvedValue({
+		host.seedResponse("render_markdown_diff", {
 			whitespaceOnly: false,
 			rows: [
 				{
@@ -827,7 +815,7 @@ describe("RenderedDiff", () => {
 	};
 
 	it("renders a container's folded copy in hunk mode and its full copy in full mode (inline)", async () => {
-		safeInvoke.mockResolvedValue({
+		host.seedResponse("render_markdown_diff", {
 			rows: [foldedRow],
 			whitespaceOnly: false,
 			changedLines: [2],
@@ -860,7 +848,7 @@ describe("RenderedDiff", () => {
 	});
 
 	it("renders a container's folded copy in hunk mode in split, on both columns", async () => {
-		safeInvoke.mockResolvedValue({
+		host.seedResponse("render_markdown_diff", {
 			rows: [
 				{
 					...foldedRow,
@@ -893,7 +881,7 @@ describe("RenderedDiff", () => {
 	});
 
 	it("says a rewrapped block renders identically, instead of showing it untinted", async () => {
-		safeInvoke.mockResolvedValue({
+		host.seedResponse("render_markdown_diff", {
 			rows: [
 				{
 					kind: "changed",
@@ -920,7 +908,7 @@ describe("RenderedDiff", () => {
 	});
 
 	it("keeps unchanged rows within contextLines of a change, folding the rest into a line-counted separator (inline)", async () => {
-		safeInvoke.mockResolvedValue({
+		host.seedResponse("render_markdown_diff", {
 			rows: changeSandwich(),
 			whitespaceOnly: false,
 			changedLines: [1, 12],
@@ -947,7 +935,7 @@ describe("RenderedDiff", () => {
 	});
 
 	it("collapses an interior run identically in split, splitting the column stacks at the separator", async () => {
-		safeInvoke.mockResolvedValue({
+		host.seedResponse("render_markdown_diff", {
 			rows: changeSandwich(),
 			whitespaceOnly: false,
 			changedLines: [1, 12],
@@ -973,7 +961,7 @@ describe("RenderedDiff", () => {
 	});
 
 	it("shows a No changes note in hunk mode when nothing changed, keeping the full doc", async () => {
-		safeInvoke.mockResolvedValue({
+		host.seedResponse("render_markdown_diff", {
 			whitespaceOnly: false,
 			rows: [
 				{
@@ -1009,7 +997,7 @@ describe("RenderedDiff", () => {
 	});
 
 	it("explains a whitespace-only diff instead of claiming No changes (hunk)", async () => {
-		safeInvoke.mockResolvedValue({
+		host.seedResponse("render_markdown_diff", {
 			whitespaceOnly: true,
 			rows: [
 				{
@@ -1041,7 +1029,7 @@ describe("RenderedDiff", () => {
 	});
 
 	it("shows no note in full mode when nothing changed", async () => {
-		safeInvoke.mockResolvedValue({
+		host.seedResponse("render_markdown_diff", {
 			whitespaceOnly: false,
 			rows: [
 				{
@@ -1067,7 +1055,7 @@ describe("RenderedDiff", () => {
 	});
 
 	it("re-projects the same array across layout/content toggles without varying the fetch", async () => {
-		safeInvoke.mockResolvedValue({
+		host.seedResponse("render_markdown_diff", {
 			whitespaceOnly: false,
 			changedLines: [1],
 			rows: [
@@ -1109,10 +1097,9 @@ describe("RenderedDiff", () => {
 		}
 
 		const distinctFetches = new Set(
-			safeInvoke.mock.calls.map((c) => JSON.stringify(c)),
+			host.sent("render_markdown_diff").map((args) => JSON.stringify(args)),
 		);
 		expect(distinctFetches.size).toBe(1);
-		expect(safeInvoke.mock.calls[0][0]).toBe("render_markdown_diff");
 
 		expect(container.querySelector(".rendered-content.split")).toBeNull();
 		expect(
@@ -1121,7 +1108,7 @@ describe("RenderedDiff", () => {
 	});
 
 	it("sizes one shared content wrapper by the word-wrap toggle, like Source", async () => {
-		safeInvoke.mockResolvedValue({
+		host.seedResponse("render_markdown_diff", {
 			whitespaceOnly: false,
 			rows: [
 				{
@@ -1159,7 +1146,7 @@ describe("RenderedDiff", () => {
 		// Source parity: the outer wrapper never widens in split — each half-panel
 		// column is its own (synced) horizontal scroller whose inner content grows
 		// to max-content, exactly SplitView's per-column wrappers.
-		safeInvoke.mockResolvedValue({
+		host.seedResponse("render_markdown_diff", {
 			whitespaceOnly: false,
 			rows: [
 				{
@@ -1196,7 +1183,7 @@ describe("RenderedDiff", () => {
 	// EVERY effect on every call, so it cannot prove which props the fetch
 	// effect depends on (memory: testing_library_rerender_reruns_effects).
 	it("re-invokes the fetch with identical args when refreshToken bumps", async () => {
-		safeInvoke.mockResolvedValue({
+		host.seedResponse("render_markdown_diff", {
 			whitespaceOnly: false,
 			rows: [
 				{
@@ -1214,16 +1201,16 @@ describe("RenderedDiff", () => {
 		try {
 			flushSync();
 			await screen.findByText("alpha");
-			const before = safeInvoke.mock.calls.length;
+			const before = host.count("render_markdown_diff");
 
 			props.refreshToken = 1;
 			flushSync();
 
 			// A new fetch for the SAME diff: the token itself never reaches the
 			// backend, so the re-invocation has identical args.
-			expect(safeInvoke.mock.calls.length).toBe(before + 1);
+			expect(host.count("render_markdown_diff")).toBe(before + 1);
 			const distinct = new Set(
-				safeInvoke.mock.calls.map((c) => JSON.stringify(c)),
+				host.sent("render_markdown_diff").map((args) => JSON.stringify(args)),
 			);
 			expect(distinct.size).toBe(1);
 		} finally {
@@ -1239,12 +1226,7 @@ describe("RenderedDiff", () => {
 			rows: [],
 			changedLines: [],
 		};
-		const first = deferred<MarkdownDiff>();
-		const catchUp = deferred<MarkdownDiff>();
-		safeInvoke
-			.mockResolvedValueOnce(initial)
-			.mockImplementationOnce(() => first.promise)
-			.mockImplementationOnce(() => catchUp.promise);
+		host.seedResponse("render_markdown_diff", initial);
 		const props = reactiveProps({ ...baseProps, refreshToken: 0 });
 		const target = document.body.appendChild(document.createElement("div"));
 		const app = mount(RenderedDiff, {
@@ -1253,22 +1235,20 @@ describe("RenderedDiff", () => {
 			context: new Map([[SCHEDULER, scheduler]]),
 		});
 		try {
-			await tick();
-			await Promise.resolve();
+			await setImmediate();
+			const first = host.holdNextReply("render_markdown_diff");
 			props.refreshToken = 1;
 			await tick();
 			for (let token = 2; token <= 5; token += 1) {
 				props.refreshToken = token;
 				await tick();
 			}
-			expect(safeInvoke).toHaveBeenCalledTimes(2);
+			expect(host.count("render_markdown_diff")).toBe(2);
 
-			first.resolve(initial);
-			await new Promise((resolve) => setTimeout(resolve, 0));
+			first.release(initial);
+			await vi.waitFor(() => expect(scheduler.pending).toBe(1));
 			scheduler.advanceBy(200);
-			await tick();
-			expect(safeInvoke).toHaveBeenCalledTimes(3);
-			catchUp.resolve(initial);
+			expect(host.count("render_markdown_diff")).toBe(3);
 		} finally {
 			await unmount(app);
 			target.remove();
@@ -1276,7 +1256,7 @@ describe("RenderedDiff", () => {
 	});
 
 	it("sends the old path with the fetch and refetches when it changes", async () => {
-		safeInvoke.mockResolvedValue({
+		host.seedResponse("render_markdown_diff", {
 			whitespaceOnly: false,
 			rows: [
 				{
@@ -1294,17 +1274,15 @@ describe("RenderedDiff", () => {
 		try {
 			flushSync();
 			await screen.findByText("alpha");
-			expect(safeInvoke).toHaveBeenLastCalledWith(
-				"render_markdown_diff",
+			expect(host.sent("render_markdown_diff")).toContainEqual(
 				expect.objectContaining({ filePath: "README.md", oldPath: null }),
 			);
 
 			props.oldPath = "OLD.md";
 			flushSync();
 
-			expect(safeInvoke).toHaveBeenCalledTimes(2);
-			expect(safeInvoke).toHaveBeenLastCalledWith(
-				"render_markdown_diff",
+			expect(host.count("render_markdown_diff")).toBe(2);
+			expect(host.sent("render_markdown_diff")).toContainEqual(
 				expect.objectContaining({ filePath: "README.md", oldPath: "OLD.md" }),
 			);
 		} finally {
@@ -1314,7 +1292,7 @@ describe("RenderedDiff", () => {
 	});
 
 	it("refetches with the flag in the invoke args when ignoreWhitespace toggles", async () => {
-		safeInvoke.mockResolvedValue({
+		host.seedResponse("render_markdown_diff", {
 			whitespaceOnly: false,
 			rows: [
 				{
@@ -1332,16 +1310,14 @@ describe("RenderedDiff", () => {
 		try {
 			flushSync();
 			await screen.findByText("alpha");
-			expect(safeInvoke).toHaveBeenLastCalledWith(
-				"render_markdown_diff",
+			expect(host.sent("render_markdown_diff")).toContainEqual(
 				expect.objectContaining({ ignoreWhitespace: false }),
 			);
 
 			props.ignoreWhitespace = true;
 			flushSync();
 
-			expect(safeInvoke).toHaveBeenLastCalledWith(
-				"render_markdown_diff",
+			expect(host.sent("render_markdown_diff")).toContainEqual(
 				expect.objectContaining({ ignoreWhitespace: true }),
 			);
 		} finally {
@@ -1351,8 +1327,7 @@ describe("RenderedDiff", () => {
 	});
 
 	it("keeps the rendered blocks on screen while a refresh refetch is in flight", async () => {
-		const pending: { release?: (value: unknown) => void } = {};
-		safeInvoke.mockResolvedValueOnce({
+		host.seedResponse("render_markdown_diff", {
 			whitespaceOnly: false,
 			rows: [
 				{
@@ -1371,14 +1346,7 @@ describe("RenderedDiff", () => {
 			flushSync();
 			await screen.findByText("alpha");
 
-			// The refetch never resolves, so what is on screen after this is what
-			// the reader looks at for as long as the round trip takes.
-			safeInvoke.mockImplementationOnce(
-				() =>
-					new Promise((resolve) => {
-						pending.release = resolve;
-					}),
-			);
+			host.holdNextReply("render_markdown_diff");
 			props.refreshToken = 1;
 			flushSync();
 
@@ -1386,7 +1354,6 @@ describe("RenderedDiff", () => {
 			// no content is clamped to the top (TRUNK-127).
 			expect(screen.getByText("alpha")).toBeTruthy();
 		} finally {
-			pending.release?.({ whitespaceOnly: false, rows: [] });
 			await unmount(app);
 			target.remove();
 		}
@@ -1404,12 +1371,7 @@ describe("RenderedDiff", () => {
 		async (_, change) => {
 			const previous = markdownParagraph("Previous document");
 			const replacement = markdownParagraph("Selected document");
-			const entered = deferred<void>();
-			const pending = deferred<MarkdownDiff>();
-			safeInvoke.mockResolvedValueOnce(previous).mockImplementationOnce(() => {
-				entered.resolve();
-				return pending.promise;
-			});
+			host.seedResponse("render_markdown_diff", previous);
 			const props = {
 				...baseProps,
 				diffKind: "commit" as const,
@@ -1419,49 +1381,44 @@ describe("RenderedDiff", () => {
 			const { rerender } = render(RenderedDiff, { props });
 			await screen.findByText("Previous document");
 
+			const pending = host.holdNextReply("render_markdown_diff");
 			await rerender({ ...props, ...change });
-			await entered.promise;
+			await pending.entered;
 
 			const selected = { ...props, ...change };
-			expect(safeInvoke).toHaveBeenLastCalledWith(
-				"render_markdown_diff",
+			expect(host.sent("render_markdown_diff")).toContainEqual(
 				expect.objectContaining({
 					beforeRev: { type: "commit", oid: selected.compareBaseOid },
 					afterRev: { type: "commit", oid: selected.commitOid },
 				}),
 			);
 			expect(screen.queryByText("Previous document")).toBeNull();
-			pending.resolve(replacement);
+			pending.release(replacement);
 			expect(await screen.findByText("Selected document")).toBeVisible();
 		},
 	);
 
 	it("reuses the rendered commit file after returning to it during another read", async () => {
 		const previous = markdownParagraph("Cached document");
-		const entered = deferred<void>();
-		const pending = deferred<MarkdownDiff>();
-		safeInvoke.mockResolvedValueOnce(previous).mockImplementationOnce(() => {
-			entered.resolve();
-			return pending.promise;
-		});
+		host.seedResponse("render_markdown_diff", previous);
 		const props = { ...baseProps, diffKind: "commit" as const, commitOid: "a" };
 		const { rerender } = render(RenderedDiff, { props });
 		await screen.findByText("Cached document");
+		const pending = host.holdNextReply("render_markdown_diff");
 		await rerender({ ...props, selectedPath: "OTHER.md" });
-		await entered.promise;
+		await pending.entered;
 
 		await rerender(props);
 
 		expect(screen.getByText("Cached document")).toBeVisible();
-		pending.resolve(markdownParagraph("Other document"));
-		await pending.promise;
-		await tick();
+		pending.release(markdownParagraph("Other document"));
+		await setImmediate();
 		expect(screen.getByText("Cached document")).toBeVisible();
-		expect(safeInvoke).toHaveBeenCalledTimes(2);
+		expect(host.count("render_markdown_diff")).toBe(2);
 	});
 
 	it("issues no refetch on a refresh bump when both revs are commits", async () => {
-		safeInvoke.mockResolvedValue({
+		host.seedResponse("render_markdown_diff", {
 			whitespaceOnly: false,
 			rows: [
 				{
@@ -1485,19 +1442,19 @@ describe("RenderedDiff", () => {
 		try {
 			flushSync();
 			await screen.findByText("alpha");
-			const before = safeInvoke.mock.calls.length;
+			const before = host.count("render_markdown_diff");
 
 			props.refreshToken = 1;
 			flushSync();
 
 			// Two fixed revs: no write to the repo can change this diff.
-			expect(safeInvoke.mock.calls.length).toBe(before);
+			expect(host.count("render_markdown_diff")).toBe(before);
 
 			// The reader opening another file in the same commit is a different
 			// request, and still fetches.
 			props.selectedPath = "OTHER.md";
 			flushSync();
-			expect(safeInvoke.mock.calls.length).toBe(before + 1);
+			expect(host.count("render_markdown_diff")).toBe(before + 1);
 		} finally {
 			await unmount(app);
 			target.remove();
@@ -1505,7 +1462,7 @@ describe("RenderedDiff", () => {
 	});
 
 	it("does not refetch when a layout-only prop changes and refreshToken holds", async () => {
-		safeInvoke.mockResolvedValue({
+		host.seedResponse("render_markdown_diff", {
 			whitespaceOnly: false,
 			rows: [
 				{
@@ -1523,12 +1480,12 @@ describe("RenderedDiff", () => {
 		try {
 			flushSync();
 			await screen.findByText("alpha");
-			const before = safeInvoke.mock.calls.length;
+			const before = host.count("render_markdown_diff");
 
 			props.wordWrap = true;
 			flushSync();
 
-			expect(safeInvoke.mock.calls.length).toBe(before);
+			expect(host.count("render_markdown_diff")).toBe(before);
 		} finally {
 			await unmount(app);
 			target.remove();
@@ -1536,7 +1493,7 @@ describe("RenderedDiff", () => {
 	});
 
 	it("refetches when contextLines changes, since it changes the backend's fold", async () => {
-		safeInvoke.mockResolvedValue({
+		host.seedResponse("render_markdown_diff", {
 			whitespaceOnly: false,
 			rows: [
 				{
@@ -1554,13 +1511,13 @@ describe("RenderedDiff", () => {
 		try {
 			flushSync();
 			await screen.findByText("alpha");
-			const before = safeInvoke.mock.calls.length;
+			const before = host.count("render_markdown_diff");
 
 			props.contextLines = props.contextLines + 1;
 			flushSync();
 			await screen.findByText("alpha");
 
-			expect(safeInvoke.mock.calls.length).toBe(before + 1);
+			expect(host.count("render_markdown_diff")).toBe(before + 1);
 		} finally {
 			await unmount(app);
 			target.remove();
@@ -1616,7 +1573,7 @@ describe("RenderedDiff", () => {
 				afterEnd: 9,
 			},
 		];
-		safeInvoke.mockResolvedValue({ rows, whitespaceOnly: false });
+		host.seedResponse("render_markdown_diff", { rows, whitespaceOnly: false });
 		const { component, container } = render(RenderedDiff, {
 			props: baseProps,
 		});
@@ -1664,7 +1621,7 @@ describe("RenderedDiff", () => {
 				afterEnd: 3,
 			},
 		];
-		safeInvoke.mockResolvedValue({ rows, whitespaceOnly: false });
+		host.seedResponse("render_markdown_diff", { rows, whitespaceOnly: false });
 		const { component, container, rerender } = render(RenderedDiff, {
 			props: baseProps,
 		});
@@ -1687,7 +1644,7 @@ describe("RenderedDiff", () => {
 	});
 
 	it("reads the before side at the compare base, not the target's parent, in a compare selection", async () => {
-		safeInvoke.mockResolvedValue({
+		host.seedResponse("render_markdown_diff", {
 			whitespaceOnly: false,
 			rows: [
 				{
@@ -1711,8 +1668,7 @@ describe("RenderedDiff", () => {
 		});
 		await screen.findByText("alpha");
 
-		expect(safeInvoke).toHaveBeenCalledWith(
-			"render_markdown_diff",
+		expect(host.sent("render_markdown_diff")).toContainEqual(
 			expect.objectContaining({
 				beforeRev: { type: "commit", oid: "compareBase" },
 			}),
@@ -1721,10 +1677,13 @@ describe("RenderedDiff", () => {
 
 	it("ignores a stale in-flight render when the selected file changes mid-flight", async () => {
 		const scheduler = new FakeScheduler();
-		const first = deferred<MarkdownDiff>();
-		const second = deferred<MarkdownDiff>();
-		safeInvoke.mockImplementation((_cmd, args) =>
-			args?.filePath === "A.md" ? first.promise : second.promise,
+		const first = host.holdNextReply(
+			"render_markdown_diff",
+			({ filePath }) => filePath === "A.md",
+		);
+		const second = host.holdNextReply(
+			"render_markdown_diff",
+			({ filePath }) => filePath === "B.md",
 		);
 
 		const { rerender } = render(RenderedDiff, {
@@ -1737,7 +1696,7 @@ describe("RenderedDiff", () => {
 			selectedPath: "B.md",
 		});
 
-		first.resolve({
+		first.release({
 			rows: [
 				{
 					kind: "unchanged",
@@ -1755,9 +1714,9 @@ describe("RenderedDiff", () => {
 		expect(screen.queryByText("FIRST")).toBeNull();
 
 		scheduler.advanceBy(200);
-		await vi.waitFor(() => expect(safeInvoke).toHaveBeenCalledTimes(2));
+		await vi.waitFor(() => expect(host.count("render_markdown_diff")).toBe(2));
 
-		second.resolve({
+		second.release({
 			rows: [
 				{
 					kind: "unchanged",
