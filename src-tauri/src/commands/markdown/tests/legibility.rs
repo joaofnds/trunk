@@ -1,166 +1,117 @@
+mod tests;
+
+use super::fixtures::ChangedBlock;
 use crate::commands::markdown::DiffRow;
 use crate::commands::markdown::legibility::{shows_nothing, visible};
 use crate::markup::{MD_TINT_CLASSES, MD_WORD_CLASSES};
 
-/// Whether two rendered fragments show the same visible text. Compares the
-/// text with tags stripped and whitespace runs collapsed: a rewrap changes
-/// where the line breaks fall inside the html, and HTML collapses those to one
-/// space when it displays them, so the reader sees no difference at all.
-///
-/// Deliberately text-only. A markup-only edit — unbolding a phrase, changing a
-/// link target — keeps the same text but renders visibly differently, and must
-/// not be called identical: the reader needs its wash to find it.
-/// Every changed row the reader cannot recognize as changed, as
-/// `(row index, what is wrong)`. Empty means the diff is legible.
-///
-/// This is the rendered view's acceptance criterion, written as a check. The
-/// feature is judged by what a reader sees, and a suite that asserts on fields
-/// and HTML fragments can only confirm what its author already expected; it
-/// cannot report a block that arrived on screen saying nothing. Every defect
-/// this feature has shipped to a reader has been a violation of one of the two
-/// rules below.
-///
-/// **Legibility.** A changed row must carry at least one of: a word mark, a
-/// leaf tint, a `renders_identically` declaration, or a before/after pair
-/// whose two sides visibly differ. The pair is itself a signal — the reader
-/// sees two copies and compares them — which is why a code block or a dense
-/// rewrite is legible with no marks at all.
-///
-/// **Folds keep the change.** A folded copy never empties a block that had
-/// content. Hiding unchanged leaves is the point; hiding all of them means the
-/// fold could not tell which leaf changed, and the reader is left with an
-/// empty container.
-///
-/// Test-gated: this is the suite's oracle, not a runtime check. The pipeline
-/// must satisfy it, never consult it.
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
-pub(super) fn illegible_rows(rows: &[DiffRow]) -> Vec<(usize, String)> {
-    let mut out = Vec::new();
-    for (i, row) in rows.iter().enumerate() {
-        let DiffRow::Changed {
-            before_html,
-            after_html,
-            merged_html,
-            hunk_merged_html,
-            has_tints,
-            renders_identically,
-            ..
-        } = row
-        else {
-            continue;
-        };
-
-        // What the inline view actually puts on screen: the merged copy when
-        // one exists, otherwise the before/after pair.
-        let (shown, is_pair) = merged_html.as_ref().map_or_else(
-            || (format!("{before_html}{after_html}"), true),
-            |m| (m.to_string(), false),
-        );
-        // Keyed on the whole opening tag the emission writes, never on the bare
-        // class name: a document may contain `md-word-delete` as prose, and an
-        // author's own `<del class="md-word-delete">` is sanitized to plain text
-        // (a code span escapes its brackets), so only the merge can produce this.
-        let marked = MD_WORD_CLASSES
-            .iter()
-            .any(|c| shown.contains(&format!("class=\"{c}\">")))
-            || MD_TINT_CLASSES
-                .iter()
-                .any(|c| shown.contains(&format!("class=\"{c}\"")));
-        // A blank side is not a difference the reader can read: it is the new
-        // content missing from the screen. Comparing the two texts alone called
-        // that "the sides visibly differ" and passed the row.
-        let pair_differs = is_pair
-            && visible(before_html) != visible(after_html)
-            && !shows_nothing(before_html)
-            && !shows_nothing(after_html);
-
-        // An identical-render claim only means something when there IS text
-        // that reads the same on both sides. With nothing visible on either,
-        // the claim is vacuous and the row shows the reader nothing — the same
-        // reasoning the `pair_differs` arm above already applies to a blank
-        // side.
-        let identical_and_visible = *renders_identically && !shows_nothing(after_html);
-
-        // A column with no markup at all is that side of the row missing from
-        // the split view, which has nothing else to show. `shows_nothing` is
-        // text-only and an image-only block legitimately shows no text, so this
-        // asks whether the fragment carries anything. It is reported instead of
-        // the legibility arm below, never as well: one defect, one name.
-        let empty_column = before_html.trim().is_empty() || after_html.trim().is_empty();
-        if empty_column {
-            out.push((i, "a split column is empty".to_string()));
-        }
-
-        if !empty_column && !marked && !has_tints && !identical_and_visible && !pair_differs {
-            out.push((
-                i,
-                "changed, but carries no mark, no tint, no identical-render \
-                 declaration, and no visibly differing before/after pair"
-                    .to_string(),
-            ));
-        }
-
-        // What the SPLIT view puts on screen is the pair, always. It has no
-        // merged copy to fall back on. A row the merged copy marks while
-        // neither column does sends that reader two washed blocks to compare
-        // word by word, legible as changed and unreadable as a change, which is
-        // how a whole class of paragraph edits reached the screen.
-        //
-        // Two rows are exempt. A reflow declares that no rendered word moved, so
-        // a mark would point at something the reader cannot see. And a row whose
-        // two columns share no word at all was replaced whole rather than
-        // edited, so there is nothing inside it to point at and the wash is the
-        // right signal.
-        let after_words = visible(after_html);
-        let columns_share_a_word = visible(before_html).iter().any(|w| after_words.contains(w));
-        if !is_pair
-            && marks(&shown) > 0
-            && marks(before_html) == 0
-            && marks(after_html) == 0
-            && !renders_identically
-            && columns_share_a_word
-        {
-            out.push((
-                i,
-                "the split columns carry no mark while the merged copy does".to_string(),
-            ));
-        }
-
-        if let (Some(folded), Some(full)) = (hunk_merged_html, merged_html.as_ref())
-            && shows_nothing(folded)
-            && !shows_nothing(full)
-        {
-            out.push((i, "the fold emptied a block that had content".to_string()));
-        }
-
-        // Hiding unchanged leaves is the point of the fold; hiding a leaf the
-        // unfolded copy marked is dropping the one thing the reader opened the
-        // row to see. Hunk mode is the default view, so a fold that loses the
-        // mark shows the reader exactly the unfixed defect. Counted, because a
-        // fold legitimately drops the marks of leaves it hides entirely.
-        if let (Some(folded), Some(full)) = (hunk_merged_html, merged_html.as_ref())
-            && marks(full) > 0
-            && marks(folded) == 0
-        {
-            out.push((
-                i,
-                "the fold hid every leaf the unfolded copy marked as changed".to_string(),
-            ));
-        }
-    }
-    out
+/// A way a changed block fails the reader who opened the diff to find the change.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Violation {
+    /// A column of the split view holds nothing at all.
+    EmptyColumn,
+    /// Nothing on screen says the block changed.
+    Unmarked,
+    /// The inline copy points at the change and neither split column does.
+    UnmarkedColumns,
+    /// Hunk mode hid every part of a block that had content.
+    EmptiedFold,
+    /// Hunk mode hid every part the full copy marks as changed.
+    FoldedMarks,
 }
 
-/// How many change marks a fragment carries: leaf tints and word marks, keyed
-/// on the whole opening tag for the reason `illegible_rows` is.
-pub(super) fn marks(html: &str) -> usize {
+/// Every changed row the reader cannot recognize as changed, with what is wrong. This is
+/// the rendered view's acceptance criterion written as a check. The pipeline satisfies it
+/// and never consults it.
+pub fn illegible_rows(rows: &[DiffRow]) -> Vec<(usize, Violation)> {
+    rows.iter()
+        .enumerate()
+        .filter_map(|(row, changed)| Some((row, ChangedBlock::of(changed)?)))
+        .flat_map(|(row, block)| {
+            violations(&block)
+                .into_iter()
+                .map(move |violation| (row, violation))
+        })
+        .collect()
+}
+
+pub fn violations(block: &ChangedBlock) -> Vec<Violation> {
+    let rules = [
+        (has_an_empty_column(block), Violation::EmptyColumn),
+        (says_nothing_changed(block), Violation::Unmarked),
+        (marks_only_the_merge(block), Violation::UnmarkedColumns),
+        (folds_to_nothing(block), Violation::EmptiedFold),
+        (folds_every_mark_away(block), Violation::FoldedMarks),
+    ];
+
+    rules
+        .into_iter()
+        .filter(|(broken, _)| *broken)
+        .map(|(_, violation)| violation)
+        .collect()
+}
+
+fn has_an_empty_column(block: &ChangedBlock) -> bool {
+    block.before.trim().is_empty() || block.after.trim().is_empty()
+}
+
+/// Whether the block carries no word mark, no tint, no word that its two sides render the
+/// same, and no before/after pair that visibly differs. A pair with a blank side is no
+/// difference the reader can compare, and two blank sides that render the same say nothing.
+fn says_nothing_changed(block: &ChangedBlock) -> bool {
+    let shows_a_mark = block.merged.as_deref().map_or_else(
+        || marks(&block.before) + marks(&block.after) > 0,
+        |merged| marks(merged) > 0,
+    );
+    let says_it_reads_the_same = block.renders_identically && !shows_nothing(&block.after);
+    let pair_differs = block.merged.is_none()
+        && visible(&block.before) != visible(&block.after)
+        && !shows_nothing(&block.before)
+        && !shows_nothing(&block.after);
+
+    !has_an_empty_column(block)
+        && !shows_a_mark
+        && !block.has_tints
+        && !says_it_reads_the_same
+        && !pair_differs
+}
+
+/// Whether the split view, which has no merged copy to fall back on, shows two plain columns
+/// of a block the inline view marks. A reflow is exempt, since no word of it moved, and so
+/// is a block replaced whole, since its columns share no word to read a mark against.
+fn marks_only_the_merge(block: &ChangedBlock) -> bool {
+    let after_words = visible(&block.after);
+    let columns_share_a_word = visible(&block.before)
+        .iter()
+        .any(|word| after_words.contains(word));
+
+    block.merged.as_deref().is_some_and(|m| marks(m) > 0)
+        && marks(&block.before) + marks(&block.after) == 0
+        && !block.renders_identically
+        && columns_share_a_word
+}
+
+fn folds_to_nothing(block: &ChangedBlock) -> bool {
+    folds_away(block, |html| !shows_nothing(html))
+}
+
+fn folds_every_mark_away(block: &ChangedBlock) -> bool {
+    folds_away(block, |html| marks(html) > 0)
+}
+
+fn folds_away(block: &ChangedBlock, holds: impl Fn(&str) -> bool) -> bool {
+    match (&block.folded, &block.merged) {
+        (Some(folded), Some(merged)) => holds(merged) && !holds(folded),
+        _ => false,
+    }
+}
+
+/// How many leaf tints and word marks a fragment carries. It counts the attribute the
+/// emission writes, since a document may name the classes as prose.
+pub fn marks(html: &str) -> usize {
     MD_WORD_CLASSES
         .iter()
-        .map(|c| html.matches(&format!("class=\"{c}\">")).count())
-        .chain(
-            MD_TINT_CLASSES
-                .iter()
-                .map(|c| html.matches(&format!("class=\"{c}\"")).count()),
-        )
+        .chain(MD_TINT_CLASSES)
+        .map(|class| html.matches(&format!("class=\"{class}\"")).count())
         .sum()
 }
