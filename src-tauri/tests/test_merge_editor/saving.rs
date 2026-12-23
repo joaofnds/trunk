@@ -1,6 +1,8 @@
 use trunk_git::error::Code;
 
-use crate::common::conflicts::{conflicted_file_txt, conflicted_on};
+use crate::common::conflicts::conflicted_file_txt;
+#[cfg(unix)]
+use crate::common::conflicts::conflicted_on;
 use crate::common::context::TestContext;
 use crate::fixtures::conflicts::{conflicted_file, record_both_sides_as};
 
