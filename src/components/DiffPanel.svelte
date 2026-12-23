@@ -3,7 +3,6 @@ import { flushSync, type Snippet } from "svelte";
 import { showBlockSourceMenu } from "../lib/block-source-menu.js";
 import type {
 	CommitDetail,
-	DiffLine,
 	FileDiff,
 	Review,
 	Side,
@@ -11,23 +10,19 @@ import type {
 } from "../lib/command-replies.js";
 import type { PanelDiffKind } from "../lib/comment-matching.js";
 import type { ComposerPlacement, DiffComposer } from "../lib/composer-place.js";
-import { resolveSide, sourceLineRange } from "../lib/diff-anchor.js";
 import { DiffAuthors } from "../lib/diff-authors.svelte.js";
 import { DiffCommenting } from "../lib/diff-commenting.svelte.js";
 import { onDiffKeys } from "../lib/diff-keys.js";
-import { isChange, takesNewComment } from "../lib/diff-line.js";
 import type { DiffNav } from "../lib/diff-nav.js";
 import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import type { ReadingLine } from "../lib/diff-row-lookup.js";
-import { sidesOf } from "../lib/diff-sides.js";
+import { DiffSelectionActions } from "../lib/diff-selection-actions.svelte.js";
 import { DiffStaging } from "../lib/diff-staging.svelte.js";
 import { showDiffViewMenu, type ViewToggle } from "../lib/diff-view-menu.js";
 import { reportErrorToast } from "../lib/error-report.js";
-import { displayPath, fileKey } from "../lib/file-status.js";
 import { findScope } from "../lib/find-scope.js";
 import type { PressTarget } from "../lib/history-press.svelte.js";
 import type { HunkCommands } from "../lib/hunk-commands.js";
-import { HunkContext } from "../lib/hunk-context.svelte.js";
 import type { LineAuthor } from "../lib/line-author.js";
 import { LineSelection } from "../lib/line-selection.svelte.js";
 import { machineConnections } from "../lib/machine-connections.svelte.js";
@@ -38,11 +33,8 @@ import type {
 } from "../lib/review-composer.svelte.js";
 import type { ThreadEditorSession } from "../lib/review-editors.svelte.js";
 import { tallyBadgeThreads } from "../lib/review-filter.js";
-import {
-	type ShownFile,
-	selectedLines,
-	shownFileOf,
-} from "../lib/shown-file.js";
+import { ShownDiff } from "../lib/shown-diff.svelte.js";
+import type { ShownFile } from "../lib/shown-file.js";
 import { SourceJump } from "../lib/source-jump.svelte.js";
 import { ThreadFolds } from "../lib/thread-folds.svelte.js";
 import { threadLocation } from "../lib/thread-location.js";
@@ -52,6 +44,7 @@ import type {
 	RenderMode,
 	ReviewFilter,
 } from "../lib/types.js";
+import { UnfoldedDiff } from "../lib/unfolded-diff.svelte.js";
 import type {
 	StagingAction,
 	StagingActionCompletion,
@@ -67,9 +60,7 @@ import type RenderedDiff from "./diff/RenderedDiff.svelte";
 interface Props {
 	fileDiffs: FileDiff[];
 	commitDetail: CommitDetail | null;
-	// Set only for a compare selection; overrides commitDetail's parent as the
-	// rendered view's before-side rev so it matches the rev the file list's
-	// rename pairing was computed against (TRUNK-163).
+	/** What a comparison starts from, undefined outside one. */
 	compareBaseOid?: string | null;
 	selectedPath?: string | null;
 	/** The line another file or commit opens at, in place of its top. */
@@ -189,46 +180,14 @@ let collapsedFiles = $derived.by(() => {
 	return new Set<string>();
 });
 
-// The toolbar names the selected file's status and, for a rename, where it came
-// from. Both live on the diff itself, so the header reads them from the same
-// list the viewer renders.
-const selectedPath = $derived(
-	selectedKey === null ? null : displayPath(selectedKey),
-);
-const selectedFile = $derived(
-	selectedKey === null
-		? undefined
-		: sourceFiles.find((file) => fileKey(file) === selectedKey),
-);
-// A file opened whole shows its content rather than a change, so it names no
-// status.
-const selectedStatus = $derived(
-	diffKind === "current_file" ? null : (selectedFile?.status ?? null),
-);
-// Review anchors and auxiliary previews store paths as UTF-8 text.
-const byteEscapedPath = $derived(
-	Boolean(selectedFile?.path_bytes || selectedFile?.old_path_bytes),
-);
-const sides = $derived(
-	sidesOf({ kind: diffKind, commit: commitDetail, compareBaseOid }),
-);
-const shownFile = $derived(
-	selectedFile
-		? shownFileOf(sides, selectedFile, {
-				ofCommit: diffKind === "commit" && compareBaseOid == null,
-			})
-		: null,
-);
-const sourceSubject = $derived(
-	JSON.stringify([
-		repoPath,
-		diffKind,
-		selectedKey,
-		diffKind === "commit" ? commitDetail?.oid : null,
-		{ compareBaseOid },
-	]),
-);
-
+const shown = new ShownDiff({
+	repoPath: () => repoPath,
+	kind: () => diffKind,
+	commit: () => commitDetail,
+	compareBaseOid: () => compareBaseOid,
+	files: () => sourceFiles,
+	selectedKey: () => selectedKey,
+});
 // A current-file view is the whole file by definition: there is no diff to show
 // hunks of, so the user's hunk/full preference has nothing to choose between and
 // the selection gestures full-file mode carries are the only ones that apply.
@@ -237,42 +196,26 @@ const effectiveContentMode = $derived(
 	diffKind === "current_file" ? "full" : contentMode,
 );
 
-const context = $derived.by((): HunkContext | undefined => {
-	const file = selectedFile;
-	const read = onloadfullfile;
-	if (
-		!file ||
-		!read ||
-		byteEscapedPath ||
-		contentMode !== "hunk" ||
-		file.is_binary
-	)
-		return;
-
-	const owner = new HunkContext(file, read, (hunkIndex, by) => {
-		if (context === owner) selection.shift({ path: file.path, hunkIndex }, by);
-	});
-	return owner;
+const unfolded = new UnfoldedDiff({
+	files: () => sourceFiles,
+	unfolds: () =>
+		contentMode === "hunk" &&
+		shown.file &&
+		!shown.byteEscaped &&
+		!shown.file.is_binary
+			? shown.file
+			: null,
+	readWhole: () => onloadfullfile,
+	onshift: (hunk, by) => selection.shift(hunk, by),
 });
-const fileDiffs = $derived.by(() => {
-	if (!context) return sourceFiles;
+const fileDiffs = $derived(unfolded.files);
 
-	const expanded = context.expanded;
-	return expanded === context.file
-		? sourceFiles
-		: sourceFiles.map((file) => (file === context?.file ? expanded : file));
-});
-
-const takesComments = $derived(reviewAllowsComments && !byteEscapedPath);
+const takesComments = $derived(reviewAllowsComments && !shown.byteEscaped);
 const isMerge = $derived((commitDetail?.parent_oids.length ?? 0) > 1);
-// Whether a selected line can take a new comment here, as the hunk's Comment
-// action can.
-const linesTakeComments = $derived(takesComments && !isMerge);
-
 const selection: LineSelection = new LineSelection({
-	readLoaded: () => void [sourceFiles, context],
+	readLoaded: () => void [sourceFiles, unfolded.context],
 	files: () => fileDiffs,
-	selects: selectsLine,
+	selects: (line) => actions.selects(line),
 	split: () => diffPreferences.layoutMode === "split",
 	stretchComment: (place) => comments.stretchTo(place),
 	commenting: () => comments.mode === "diff",
@@ -284,7 +227,7 @@ const comments: DiffCommenting = new DiffCommenting({
 	kind: () => diffKind,
 	commit: () => commitDetail,
 	compareBaseOid: () => compareBaseOid ?? null,
-	filePath: () => selectedPath,
+	filePath: () => shown.path,
 	files: () => fileDiffs,
 	session: () => composerSession,
 	target: () => composerTarget,
@@ -292,13 +235,22 @@ const comments: DiffCommenting = new DiffCommenting({
 	readWhole,
 	onclosed: clearSelection,
 });
+const actions = new DiffSelectionActions({
+	selection,
+	comments,
+	kind: () => diffKind,
+	sides: () => shown.sides,
+	ignoreWhitespace: () => diffPreferences.ignoreWhitespace,
+	takesComments: () => takesComments && !isMerge,
+	onlinehistory: () => onlinehistory,
+});
 const staging = new DiffStaging({
 	connections: machineConnections(),
 	selection,
 	repoPath: () => repoPath,
 	kind: () => diffKind,
 	files: () => sourceFiles,
-	context: () => context,
+	context: () => unfolded.context,
 	options: () => diffPreferences.requestOptions(contentMode),
 	onaction: (filePath, side) => onstagingaction?.(filePath, side),
 });
@@ -317,10 +269,10 @@ const authors = new DiffAuthors({
 	preferences: () => diffPreferences,
 	repoPath: () => repoPath,
 	kind: () => diffKind,
-	subject: () => sourceSubject,
+	subject: () => shown.subject,
 	files: () => sourceFiles,
-	selected: () => selectedFile,
-	sides: () => sides,
+	selected: () => shown.file,
+	sides: () => shown.sides,
 	showsChanges: () =>
 		onopencredit !== undefined &&
 		!(commitDetail?.is_stash === true && compareBaseOid == null),
@@ -328,16 +280,16 @@ const authors = new DiffAuthors({
 	refreshToken: () => refreshToken,
 });
 const jump = new SourceJump({
-	subject: () => sourceSubject,
+	subject: () => shown.subject,
 	files: () => fileDiffs,
 	nav: () => nav,
 	rendered: () =>
 		diffPreferences.renderMode === "rendered" &&
-		selectedPath !== null &&
-		isMarkdownPath(selectedPath),
+		shown.path !== null &&
+		isMarkdownPath(shown.path),
 });
 const renderMode = $derived(
-	jump.showsSource || byteEscapedPath ? "source" : diffPreferences.renderMode,
+	jump.showsSource || shown.byteEscaped ? "source" : diffPreferences.renderMode,
 );
 
 const diffComposer = $derived<DiffComposer | null>(
@@ -345,49 +297,20 @@ const diffComposer = $derived<DiffComposer | null>(
 );
 // The selected file's threads, counted by state for the badge in its header.
 const selectedFileTally = $derived(
-	selectedPath === null
+	shown.path === null
 		? null
 		: tallyBadgeThreads(
 				viewComments.filter(
-					(thread) => threadLocation(thread)?.path === selectedPath,
+					(thread) => threadLocation(thread)?.path === shown.path,
 				),
 				reviewFilter,
 			),
 );
-// Where the selection's actions sit: its last line, from the press that starts
-// the range, while no comment on lines is open. It offers a comment where one
-// would take the selected lines, and their history where a commit holds them.
-const selectionActions = $derived.by(() => {
-	const { shown } = selection;
-	if (comments.mode === "diff" || !shown || selection.lines.size === 0)
-		return null;
-
-	const { file } = shown;
-	const places = [...selection.lines];
-	const lines = places.map((i) => shown.lines[i]);
-	const commentCount =
-		linesTakeComments && comments.takesLines(file, lines)
-			? spanOf(sourceLineRange(resolveSide(file.status, lines), lines))
-			: null;
-	const history = linesHistory(file, lines);
-	if (commentCount === null && history === null) return null;
-
-	return {
-		path: shown.path,
-		hunkIndex: shown.hunkIndex,
-		lineIndex: Math.max(...places),
-		commentCount,
-		history,
-		held: selection.held,
-	};
-});
-
 onDiffKeys({
 	active: () => keysActive,
 	letGo,
 	comment: () => {
-		// The range a held press is dragging is not final until the release.
-		if (selectionActions?.commentCount == null || selection.held) return false;
+		if (!actions.canComment) return false;
 
 		commentOnSelection();
 		return true;
@@ -423,15 +346,15 @@ function focusDiff() {
 }
 
 function openCredit(author: LineAuthor) {
-	if (shownFile !== null) onopencredit?.(author, shownFile);
+	if (shown.version) onopencredit?.(author, shown.version);
 }
 
 function openBefore(author: LineAuthor) {
-	if (shownFile !== null) onopenbefore?.(author, shownFile);
+	if (shown.version) onopenbefore?.(author, shown.version);
 }
 
 function pressFileHistory() {
-	if (shownFile !== null) onfilehistory?.(shownFile);
+	if (shown.version) onfilehistory?.(shown.version);
 }
 
 /** Shows the More menu: the view's `toggles`, and the blame options where the
@@ -452,20 +375,6 @@ async function showMore(anchor: DOMRect, toggles: ViewToggle[]) {
 	}
 }
 
-/** What presses for the history of these lines, on the side of the diff they
- *  are shown on, or null where they are no lines of a file. */
-function linesHistory(
-	file: FileDiff,
-	lines: readonly DiffLine[],
-): (() => void) | null {
-	const list = onlinehistory;
-	if (list === undefined) return null;
-
-	const ignoreWhitespace = diffPreferences.ignoreWhitespace;
-	const shown = selectedLines(sides, file, lines, ignoreWhitespace);
-	return shown === null ? null : () => list({ kind: "lines", shown });
-}
-
 /** Shows the actions on the source lines a block of a rendered document
  *  shows. */
 function showBlockMenu(event: MouseEvent, source: BlockSource) {
@@ -475,21 +384,6 @@ function showBlockMenu(event: MouseEvent, source: BlockSource) {
 		show: () => jump.toBlock(source),
 		copies: !(window.getSelection()?.isCollapsed ?? true),
 	}).catch((error) => reportErrorToast(error, "Could not show the menu"));
-}
-
-function spanOf(range: { start_line: number; end_line: number }): number {
-	return range.end_line - range.start_line + 1;
-}
-
-/** A changed line selects for staging, and an unchanged one only where a
- *  comment can be left on it or its history listed, since staging has nothing
- *  to do with it. */
-function selectsLine(line: DiffLine): boolean {
-	return (
-		isChange(line) ||
-		(linesTakeComments && takesNewComment(diffKind, line)) ||
-		(line.origin === "Context" && onlinehistory !== undefined)
-	);
 }
 
 function commentOnSelection() {
@@ -555,8 +449,8 @@ function toggleFileCollapsed(path: string) {
 }
 
 function changeFile(action: StagingAction) {
-	if (selectedPath)
-		void staging.apply(action, { unit: "file", path: selectedPath });
+	if (shown.path)
+		void staging.apply(action, { unit: "file", path: shown.path });
 }
 </script>
 
@@ -595,16 +489,16 @@ function changeFile(action: StagingAction) {
 		oncontentmodechange={changeContentMode}
 		onlayoutmodechange={changeLayoutMode}
 		onrendermodechange={changeRenderMode}
-		{selectedPath}
-		{selectedStatus}
-		selectedOldPath={selectedFile?.old_path ?? null}
+		selectedPath={shown.path}
+		selectedStatus={shown.status}
+		selectedOldPath={shown.file?.old_path ?? null}
 		{diffKind}
 		hunkOperationInFlight={staging.busy}
 		ignoreWhitespace={diffPreferences.ignoreWhitespace}
 		showInvisibles={diffPreferences.showInvisibles}
 		wordWrap={diffPreferences.wordWrap}
 		takesComments={reviewAllowsComments}
-		{byteEscapedPath}
+		byteEscapedPath={shown.byteEscaped}
 		commentTally={selectedFileTally}
 		onignorewhitespacechange={(ignore) =>
 			diffPreferences.changeIgnoreWhitespace(ignore)}
@@ -617,10 +511,10 @@ function changeFile(action: StagingAction) {
 		oncommentfile={commentOnFile}
 		{onclose}
 		onfilehistory={onfilehistory && pressFileHistory}
-		fileHistoryPending={shownFile === null}
-		fileHistoryOpen={shownFile !== null && fileHistoryOpen(shownFile)}
+		fileHistoryPending={shown.version === null}
+		fileHistoryOpen={shown.version !== null && fileHistoryOpen(shown.version)}
 		{backLabel}
-		showsLines={!selectedFile?.is_binary}
+		showsLines={!shown.file?.is_binary}
 		offersBlame={authors.blame !== null}
 		blameOpen={authors.blame?.file != null}
 		blameBusy={authors.blame?.status.kind === "loading"}
@@ -645,11 +539,11 @@ function changeFile(action: StagingAction) {
 		layoutMode={diffPreferences.layoutMode}
 		{renderMode}
 		{fileDiffs}
-		{context}
+		context={unfolded.context}
 		{commitDetail}
-		{sides}
-		subject={sourceSubject}
-		{selectedPath}
+		sides={shown.sides}
+		subject={shown.subject}
+		selectedPath={shown.path}
 		{openAt}
 		{diffKind}
 		{emptyCommit}
@@ -669,8 +563,8 @@ function changeFile(action: StagingAction) {
 		{collapsedFiles}
 		bind:renderedView
 		onfilecollapsetoggle={toggleFileCollapsed}
-		{selectionActions}
-		{linesHistory}
+		selectionActions={actions.place}
+		linesHistory={actions.linesHistory}
 		onblockcontextmenu={showBlockMenu}
 		credit={authors.credit}
 		onopencredit={openCredit}
@@ -691,7 +585,7 @@ function changeFile(action: StagingAction) {
 			bind:this={find}
 			{focusDiff}
 			source={nav}
-			subject={sourceSubject}
+			subject={shown.subject}
 			enabled={keysActive &&
 				!renderedView &&
 				!emptyCommit &&

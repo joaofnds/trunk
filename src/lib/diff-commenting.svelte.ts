@@ -200,7 +200,7 @@ export class DiffCommenting {
 
 	/** Whether a comment can be left on these lines of a file, which a removed
 	 *  line of the working tree has no version to point at for. */
-	takesLines(file: FileDiff, lines: DiffLine[]): boolean {
+	takesLines(file: FileDiff, lines: readonly DiffLine[]): boolean {
 		return (
 			this.view.kind() !== "unstaged" ||
 			resolveSide(file.status, lines) !== "Old"

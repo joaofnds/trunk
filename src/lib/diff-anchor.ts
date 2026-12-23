@@ -34,7 +34,10 @@ export interface DiffAnchorResult {
  * For Modified/Untracked/Unknown, derive from origins: any Add -> New,
  * else any Delete -> Old, else New, where a range of unchanged lines anchors.
  */
-export function resolveSide(status: DiffStatus, selected: DiffLine[]): Side {
+export function resolveSide(
+	status: DiffStatus,
+	selected: readonly DiffLine[],
+): Side {
 	if (status === "Added") return "New";
 	if (status === "Deleted") return "Old";
 	if (status === "Renamed") return "New";
@@ -82,7 +85,7 @@ export function hunkSelectableIndices(hunk: DiffHunk): Set<number> {
 	return indices;
 }
 
-export function sourceLineRange(side: Side, lines: DiffLine[]) {
+export function sourceLineRange(side: Side, lines: readonly DiffLine[]) {
 	const numbers = lines
 		.map((line) => (side === "New" ? line.new_lineno : line.old_lineno))
 		.filter((number): number is number => number !== null);

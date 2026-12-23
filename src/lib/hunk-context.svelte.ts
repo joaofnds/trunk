@@ -1,118 +1,27 @@
-import type { DiffHunk, DiffLine, FileDiff } from "./command-replies.js";
+import type { DiffLine, FileDiff } from "./command-replies.js";
 import { reportErrorToast } from "./error-report.js";
+import { gapAbove, gapsOf, prepend } from "./hunk-gaps.js";
 
 const PAGE = 20;
 
-// A zero-length range names the line *before* the insertion point.
-function start(hunk: DiffHunk) {
-	return hunk.new_start + Number(hunk.new_lines === 0);
+export interface HunkContextView {
+	/** Reads the diff of the whole file, or null when it cannot be read. */
+	read(path: string): Promise<FileDiff | null>;
+	/** Hears that a hunk is about to start `by` lines higher. */
+	onshift(hunkIndex: number, by: number): void;
 }
 
-function gapAbove(file: FileDiff, index: number) {
-	const previous = file.hunks[index - 1];
-	const end = previous ? start(previous) + previous.new_lines : 1;
-
-	return Math.max(0, start(file.hunks[index]) - end);
-}
-
-// A working tree can change while its full diff is in flight. Match both
-// coordinates and the text even when Git has no new blob id to compare.
-function gapsOf(file: FileDiff, full: FileDiff) {
-	if (
-		full.path !== file.path ||
-		full.old_id !== file.old_id ||
-		full.new_id !== file.new_id
-	)
-		return null;
-
-	const lines = full.hunks.flatMap((hunk) => hunk.lines);
-	const gaps: DiffLine[][] = [];
-	let cursor = 0;
-	for (const hunk of file.hunks) {
-		// Even a full diff may skip the middle of a very large gap. Only
-		// the contiguous context immediately above this hunk can be shown.
-		const boundary = start(hunk);
-		let begin = cursor;
-		for (; cursor < lines.length; cursor++) {
-			const line = lines[cursor];
-			if (
-				line.origin !== "Context" ||
-				line.old_lineno === null ||
-				line.new_lineno === null ||
-				line.new_lineno >= boundary
-			)
-				break;
-			if (
-				cursor > begin &&
-				lines[cursor - 1].new_lineno !== line.new_lineno - 1
-			)
-				begin = cursor;
-		}
-
-		if (cursor > begin && lines[cursor - 1].new_lineno !== boundary - 1)
-			return null;
-		gaps.push(lines.slice(begin, cursor));
-		for (const line of hunk.lines) {
-			const other = lines[cursor++];
-			if (
-				!other ||
-				line.origin !== other.origin ||
-				line.old_lineno !== other.old_lineno ||
-				line.new_lineno !== other.new_lineno ||
-				line.content !== other.content
-			)
-				return null;
-		}
-	}
-	for (; cursor < lines.length; cursor++) {
-		const { origin } = lines[cursor];
-		if (origin === "Add" || origin === "Delete") return null;
-	}
-	return gaps;
-}
-
-function prepend(hunk: DiffHunk, lines: DiffLine[]): DiffHunk {
-	const first = lines[0];
-	if (!first) return hunk;
-
-	const shifted = hunk.lines.map((line) =>
-		line.pairing.kind === "partner"
-			? {
-					...line,
-					pairing: { ...line.pairing, line: line.pairing.line + lines.length },
-				}
-			: line,
-	);
-
-	const oldStart = first.old_lineno ?? hunk.old_start;
-	const newStart = first.new_lineno ?? hunk.new_start;
-	const oldLines = hunk.old_lines + lines.length;
-	const newLines = hunk.new_lines + lines.length;
-	// Git's function hint belongs to the original start, which can now
-	// be inside the visible context.
-	return {
-		...hunk,
-		header: `@@ -${oldStart},${oldLines} +${newStart},${newLines} @@`,
-		old_start: oldStart,
-		new_start: newStart,
-		old_lines: oldLines,
-		new_lines: newLines,
-		lines: [...lines, ...shifted],
-	};
-}
-
+/** The unchanged lines the reader opened above the hunks of a file. */
 export class HunkContext {
-	#shown = $state.raw<number[]>([]);
+	/** How many lines are open above each hunk. */
+	#shown = $state.raw<readonly number[]>([]);
 	#gaps: DiffLine[][] | null = null;
+	/** The hunk the whole file is being read for. */
 	#reading = $state<number | null>(null);
 
-	constructor(
-		readonly file: FileDiff,
-		private readonly read: (path: string) => Promise<FileDiff | null>,
-		private readonly shiftSelection: (index: number, by: number) => void,
-	) {}
-
-	get expanded(): FileDiff {
+	/** The file with the open lines part of its hunks, or as it was loaded while
+	 *  none are open. */
+	readonly expanded: FileDiff = $derived.by(() => {
 		if (!this.#shown.some(Boolean)) return this.file;
 
 		return {
@@ -123,59 +32,68 @@ export class HunkContext {
 				return gap && count ? prepend(hunk, gap.slice(-count)) : hunk;
 			}),
 		};
-	}
+	});
 
-	offset(index: number) {
+	constructor(
+		readonly file: FileDiff,
+		private readonly view: HunkContextView,
+	) {}
+
+	/** How far a line of hunk `index` moved down in it. */
+	offset(index: number): number {
 		return this.#shown[index] ?? 0;
 	}
 
 	controls(index: number) {
 		const shown = this.offset(index);
-		const remaining =
-			(this.#gaps?.[index].length ?? gapAbove(this.file, index)) - shown;
+		const inGap = this.#gaps?.[index].length ?? gapAbove(this.file, index);
 
 		return {
-			more: Math.min(PAGE, remaining),
+			more: Math.min(PAGE, inGap - shown),
 			shown,
 			busy: this.#reading === index,
 			disabled: this.#reading !== null,
 		};
 	}
 
-	async reveal(index: number) {
+	/** Opens the next lines above hunk `index`. */
+	async reveal(index: number): Promise<void> {
 		const { more, shown, disabled } = this.controls(index);
 		if (!more || disabled) return;
 
-		if (!this.#gaps) {
-			this.#reading = index;
-			try {
-				const full = await this.read(this.file.path);
-				if (!full) return;
+		this.#gaps ??= await this.#readGaps(index);
+		if (this.#gaps)
+			this.#show(index, Math.min(shown + more, this.#gaps[index].length));
+	}
 
-				this.#gaps = gapsOf(this.file, full);
-				if (!this.#gaps)
-					throw new Error(
-						"The file no longer matches this diff. Reload it to show context.",
-					);
-			} catch (error) {
-				reportErrorToast(error, "Could not load unchanged lines");
-				return;
-			} finally {
-				this.#reading = null;
-			}
+	collapse(index: number): void {
+		this.#show(index, 0);
+	}
+
+	async #readGaps(index: number): Promise<DiffLine[][] | null> {
+		this.#reading = index;
+		try {
+			const whole = await this.view.read(this.file.path);
+			if (!whole) return null;
+
+			const gaps = gapsOf(this.file, whole);
+			if (gaps) return gaps;
+
+			throw new Error(
+				"The file no longer matches this diff. Reload it to show context.",
+			);
+		} catch (error) {
+			reportErrorToast(error, "Could not load unchanged lines");
+			return null;
+		} finally {
+			this.#reading = null;
 		}
-
-		this.#set(index, Math.min(shown + more, this.#gaps[index].length));
 	}
 
-	collapse(index: number) {
-		this.#set(index, 0);
-	}
-
-	#set(index: number, count: number) {
+	#show(index: number, count: number): void {
 		const next = [...this.#shown];
 		next[index] = count;
-		this.shiftSelection(index, count - this.offset(index));
+		this.view.onshift(index, count - this.offset(index));
 		this.#shown = next;
 	}
 }
