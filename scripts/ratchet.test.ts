@@ -4,6 +4,7 @@ import {
 	citationsIn,
 	clockReadsIn,
 	guessedWaitsIn,
+	helpersIn,
 	isProduction,
 	isTestCode,
 	mockFunctionsIn,
@@ -149,6 +150,41 @@ describe("guessedWaitsIn", () => {
 
 	it("leaves out a wait for everything already under way", () => {
 		expect(guessedWaitsIn("await setImmediate();")).toBe(0);
+	});
+});
+
+describe("helpersIn", () => {
+	it("counts each function, class and arrow function a test file declares", () => {
+		const source = `
+class FakePan implements Pan {}
+async function mount(): Promise<void> {}
+const linesOf = (commit: number): string => "";
+const rowOf = async <T,>(id: T) => id;
+`;
+
+		expect(helpersIn(source)).toBe(4);
+	});
+
+	it("counts a function declared inside a describe", () => {
+		const source = `
+describe("a list", () => {
+	function mountList(count: number) {}
+});
+`;
+
+		expect(helpersIn(source)).toBe(1);
+	});
+
+	it("leaves out a value and a callback handed to a test", () => {
+		const source = `
+const ROW_HEIGHT = 18;
+const anchor: Anchor = { side: "New" };
+const paths = files.map((file) => file.path);
+
+afterEach(() => cleanup());
+`;
+
+		expect(helpersIn(source)).toBe(0);
 	});
 });
 

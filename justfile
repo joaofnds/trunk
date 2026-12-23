@@ -176,7 +176,7 @@ machine-hygiene:
 crate-parity:
     cd scripts && python3 -m unittest test_crate_parity
 
-# No file gains a mocked module or callback, a read of the clock or a sleep, or a comment citing a card, a scratch path or a line number; scripts/ratchet.json holds what is left (milliseconds)
+# No file gains a mocked module or callback, a read of the clock or a sleep, a helper declared among tests, or a comment citing a card, a scratch path or a line number; scripts/ratchet.json holds what is left (milliseconds)
 ratchet:
     bun scripts/ratchet.ts
 

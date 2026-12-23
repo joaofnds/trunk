@@ -48,6 +48,12 @@ const RULES: readonly Rule[] = [
 		covers: isTestCode,
 		count: guessedWaitsIn,
 	},
+	{
+		name: "test-file-helpers",
+		why: "A helper or a Fake declared in a test file hides its tests and is copied by the next file that needs it. Give it a file of its own in src/__tests__/helpers, tests/app/harness or tests/visual.",
+		covers: (path) => /^(?:src|tests)\/.*\.test\.ts$/.test(path),
+		count: helpersIn,
+	},
 ];
 
 const MODULE_MOCK = /\bvi\s*\.\s*(?:doMock|mock)\(/g;
@@ -58,6 +64,8 @@ const CITATIONS =
 const CLOCK_READ = /\b(?:Instant::now|SystemTime::now|thread::sleep)\b/g;
 const GUESSED_WAIT =
 	/\bawait\s+Promise\.resolve\(\)|\bnew Promise(?:<\w+>)?\(\s*\((\w+)\)\s*=>\s*setTimeout\(\1(?:,\s*[\d_]+)?\)/g;
+const HELPER =
+	/^\s*(?:async )?function\*? \w+|^\s*(?:abstract )?class \w+|^const \w+(?:: [^=\n]+)? = (?:async )?(?:<[^>\n]+>)?(?:\([^)]*\)(?:: [^=\n]+)?|\w+) =>/gm;
 const RUST_UNIT_TESTS = /#\[cfg\(test\)\]\s*mod tests \{[\s\S]*/;
 
 export function moduleMocksIn(source: string): number {
@@ -80,6 +88,10 @@ export function clockReadsIn(source: string): number {
 
 export function guessedWaitsIn(source: string): number {
 	return source.match(GUESSED_WAIT)?.length ?? 0;
+}
+
+export function helpersIn(source: string): number {
+	return source.match(HELPER)?.length ?? 0;
 }
 
 export function isTestCode(path: string): boolean {
