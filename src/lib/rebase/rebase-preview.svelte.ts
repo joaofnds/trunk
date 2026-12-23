@@ -162,12 +162,13 @@ export class RebasePreview {
 			this.details.show(commit);
 			this.#detailDismissed = false;
 			void this.diff.reconcile(this.view.options());
-		} catch {
+		} catch (error) {
 			if (!isCurrent()) return;
 
 			this.details.show(null);
 			// A file picked while these loaded has no commit left to be read against.
 			this.diff.close();
+			reportErrorToast(error, "Could not load commit details");
 		}
 	}
 

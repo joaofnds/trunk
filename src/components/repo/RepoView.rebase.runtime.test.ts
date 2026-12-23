@@ -10,6 +10,7 @@ import {
 	RepoViewHost,
 	selectChangedLine,
 } from "../../__tests__/helpers/repo-view-host.js";
+import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 
 let host: RepoViewHost;
 
@@ -118,6 +119,19 @@ describe("interactive rebase preview", () => {
 		await repliesShown();
 
 		expect(screen.queryByRole("button", { name: "Close diff" })).toBeNull();
+	});
+
+	it("says why the newly focused commit's details did not load", async () => {
+		const plan = await new RebasePreview(host).open();
+		await screen.findByText("first.txt");
+		host.seedCommit("second");
+		const files = host.holdNextReply("list_commit_files");
+
+		await fireEvent.click(within(plan).getByText("second change"));
+		files.reject({ code: "git_error", message: "list failed" });
+		await repliesShown();
+
+		expect(errorsShown()).toEqual(["list failed"]);
 	});
 
 	it("keeps the rebase diff visible when commit details close", async () => {
