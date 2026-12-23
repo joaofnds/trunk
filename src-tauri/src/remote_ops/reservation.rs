@@ -125,12 +125,16 @@ impl<'a> RemoteReservation<'a> {
     /// Panics when the registry lock is poisoned.
     pub fn attach(&self, process: RemoteProcess) {
         let mut running = self.running.lock().unwrap();
-        if let Some(operation) = running.operations.get_mut(&self.id) {
-            operation.process = Some(process);
-            if operation.cancelled {
-                process.stop();
-            }
-        } else {
+        let wanted = running
+            .operations
+            .get_mut(&self.id)
+            .is_some_and(|operation| {
+                operation.process = Some(process);
+                !operation.cancelled
+            });
+        drop(running);
+
+        if !wanted {
             process.stop();
         }
     }

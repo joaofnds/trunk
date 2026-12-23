@@ -17,8 +17,9 @@ pub use force_close_repo::*;
 pub use open_repo::*;
 
 /// Forget the repository open as `path`, cancel its background fetch, and stop
-/// watching it. The open repositories stay locked throughout, so one opened again
-/// meanwhile starts from nothing this leaves.
+/// watching it. The open repositories stay locked while it is forgotten, so one opened
+/// again meanwhile starts from nothing this leaves. The fetch is stopped after, since
+/// stopping it can wait on a process of its own.
 fn close<R: Runtime>(app: &AppHandle<R>, path: &str) {
     let state = app.state::<RepoState>();
     let mut repositories = state.0.lock().unwrap();
@@ -32,9 +33,6 @@ fn close<R: Runtime>(app: &AppHandle<R>, path: &str) {
         .lock()
         .unwrap()
         .cancel_background(path);
-    if let Some(fetching) = fetching {
-        fetching.stop();
-    }
     app.state::<BackgroundFetch>().forget(path);
     app.state::<CommitStatsCache>()
         .0
@@ -44,4 +42,7 @@ fn close<R: Runtime>(app: &AppHandle<R>, path: &str) {
     watcher::stop_watcher(path, &app.state::<WatcherState>());
 
     drop(repositories);
+    if let Some(fetching) = fetching {
+        fetching.stop();
+    }
 }

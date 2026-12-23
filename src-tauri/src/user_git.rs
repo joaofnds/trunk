@@ -19,6 +19,8 @@ pub use running::RunningGit;
 pub struct UserGit(Command);
 
 impl UserGit {
+    /// Git started in `dir`. The first one waits for the user's login shell to answer
+    /// with its PATH, so async code builds it off the runtime.
     #[must_use]
     pub fn in_dir(dir: impl AsRef<Path>) -> Self {
         let mut git = trunk_git::child::command("git");

@@ -112,7 +112,11 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
         args: &[&str],
         reservation: &RemoteReservation<'_>,
     ) -> Result<(), TrunkError> {
-        let mut git = UserGit::in_dir(self.location());
+        let location = self.location().to_path_buf();
+        let mut git = self
+            .activity
+            .run_blocking(move || Ok(UserGit::in_dir(location)))
+            .await?;
         git.args(args);
         let git = git
             .spawn()

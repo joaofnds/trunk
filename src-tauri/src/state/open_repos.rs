@@ -7,9 +7,6 @@ use trunk_git::graph::CommitMemo;
 
 use super::graph_read::{GraphRead, read_graph};
 
-// CRITICAL: Store PathBuf ONLY — git2::Repository is not Sync.
-// Each Tauri command opens a fresh Repository::open(path) inside spawn_blocking.
-// Storing Repository handles here would cause cargo build to fail with "not Sync".
 pub struct RepoState(pub Mutex<OpenRepos>);
 
 impl RepoState {
