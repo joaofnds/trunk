@@ -6,7 +6,7 @@ use trunk_git::error::TrunkError;
 use trunk_git::graph_input::GraphSnapshot;
 use trunk_git::remote_name::RemoteName;
 use trunk_lib::activity::Activity;
-use trunk_lib::commands::remote::{self, PullStrategy};
+use trunk_lib::remote::{self, ConfirmedPush, PullStrategy, RemoteCommand, TagOnRemote};
 use trunk_lib::state::{
     CommitCache, GraphCache, RefVisibilityState, RemoteOps, RepoState, RunningOp,
 };
@@ -39,12 +39,7 @@ impl TestContext {
 
 impl RemoteDriver<'_> {
     pub fn pull(&self, strategy: Option<PullStrategy>) -> Result<(), TrunkError> {
-        tauri::async_runtime::block_on(remote::git_pull_inner(
-            &activity(),
-            self.app.handle(),
-            self.ctx.path(),
-            strategy,
-        ))
+        self.block_on(async |command| remote::pull::run(command, strategy).await)
     }
 
     /// Pull, and once `reached` returns, cancel the pull as `cancel_remote_op` does,
@@ -58,10 +53,8 @@ impl RemoteDriver<'_> {
     ) -> Result<(), TrunkError> {
         let running = &self.app.state::<RunningOp>().0;
         let reached = tauri::async_runtime::spawn_blocking(reached);
-        tauri::async_runtime::block_on(async {
-            let activity = activity();
-            let pull =
-                remote::git_pull_inner(&activity, self.app.handle(), self.ctx.path(), strategy);
+        self.block_on(async |command| {
+            let pull = remote::pull::run(command, strategy);
             tokio::pin!(pull);
             tokio::select! {
                 pulled = &mut pull => return pulled,
@@ -76,99 +69,58 @@ impl RemoteDriver<'_> {
     }
 
     pub fn push(&self) -> Result<(), TrunkError> {
-        tauri::async_runtime::block_on(remote::git_push_inner(
-            &activity(),
-            self.app.handle(),
-            self.ctx.path(),
-        ))
+        self.block_on(async |command| remote::push::head(command).await)
     }
 
     pub fn fetch(&self) -> Result<Option<trunk_lib::background_fetch::FetchReport>, TrunkError> {
-        tauri::async_runtime::block_on(remote::git_fetch_inner(
-            &activity(),
-            self.app.handle(),
-            self.ctx.path(),
-        ))
+        self.block_on(async |command| remote::fetch::every_remote(command).await)
     }
 
     /// Delete `name`, a remote-tracking name such as `origin/feature`, from its remote.
     pub fn delete_remote_branch(&self, name: &str) -> Result<(), TrunkError> {
-        tauri::async_runtime::block_on(remote::delete_remote_branch_inner(
-            &activity(),
-            self.app.handle(),
-            self.ctx.path(),
-            name,
-        ))
+        self.block_on(async |command| remote::branch::delete(command, name).await)
     }
 
     /// Push `branch` as its menu entry first does, refusing one that tracks nothing
     pub fn push_branch(&self, branch: &str) -> Result<(), TrunkError> {
-        tauri::async_runtime::block_on(remote::push_branch_inner(
-            &activity(),
-            self.app.handle(),
-            self.ctx.path(),
-            &branch.parse()?,
-        ))
+        let branch = branch.parse()?;
+        self.block_on(async |command| remote::push::branch(command, &branch).await)
     }
 
     /// Push `branch` once the user agreed to publish it and track it
     pub fn publish_branch(&self, branch: &str) -> Result<(), TrunkError> {
-        tauri::async_runtime::block_on(remote::publish_branch_inner(
-            &activity(),
-            self.app.handle(),
-            self.ctx.path(),
-            &branch.parse()?,
-        ))
+        let branch = branch.parse()?;
+        self.block_on(async |command| remote::push::publish_branch(command, &branch).await)
     }
 
     pub fn push_tag(&self, remote: &str, tag: &str) -> Result<(), TrunkError> {
-        self.change_tag(remote::TagChange::Push, remote, tag)
+        let target = tag_on(remote, tag)?;
+        self.block_on(async |command| remote::tag::push(command, target).await)
     }
 
     pub fn delete_remote_tag(&self, remote: &str, tag: &str) -> Result<(), TrunkError> {
-        self.change_tag(remote::TagChange::Delete, remote, tag)
-    }
-
-    fn change_tag(
-        &self,
-        change: remote::TagChange,
-        remote: &str,
-        tag: &str,
-    ) -> Result<(), TrunkError> {
-        tauri::async_runtime::block_on(remote::change_remote_tag_inner(
-            &activity(),
-            self.app.handle(),
-            self.ctx.path(),
-            change,
-            &remote::TagOnRemote {
-                remote: &RemoteName(remote.to_owned()),
-                tag: &tag.parse()?,
-            },
-        ))
+        let target = tag_on(remote, tag)?;
+        self.block_on(async |command| remote::tag::delete(command, target).await)
     }
 
     pub fn push_force(&self, remote: &str, branch: &str) -> Result<(), TrunkError> {
-        tauri::async_runtime::block_on(remote::git_push_force_inner(
-            &activity(),
-            self.app.handle(),
-            self.ctx.path(),
-            remote::ConfirmedPush {
-                remote: RemoteName(remote.to_owned()),
-                branch: branch.parse()?,
-            },
-        ))
+        let confirmed = confirmed(remote, branch)?;
+        self.block_on(async |command| remote::confirmed_push::force(command, confirmed).await)
     }
 
     pub fn push_publish(&self, remote: &str, branch: &str) -> Result<(), TrunkError> {
-        tauri::async_runtime::block_on(remote::git_push_publish_inner(
-            &activity(),
-            self.app.handle(),
-            self.ctx.path(),
-            remote::ConfirmedPush {
-                remote: RemoteName(remote.to_owned()),
-                branch: branch.parse()?,
-            },
-        ))
+        let confirmed = confirmed(remote, branch)?;
+        self.block_on(async |command| remote::confirmed_push::publish(command, confirmed).await)
+    }
+
+    fn block_on<T>(
+        &self,
+        run: impl AsyncFnOnce(&RemoteCommand<'_, MockRuntime>) -> Result<T, TrunkError>,
+    ) -> Result<T, TrunkError> {
+        let activity = activity();
+        let command = RemoteCommand::on(&activity, self.app.handle(), self.ctx.path())?;
+
+        tauri::async_runtime::block_on(run(&command))
     }
 
     /// Mark `path` as having a remote op in flight, as a live `git` child would. Lets a
@@ -203,4 +155,18 @@ fn activity() -> Activity {
     trunk_lib::activity::ActivityState::default()
         .acquire()
         .unwrap()
+}
+
+fn confirmed(remote: &str, branch: &str) -> Result<ConfirmedPush, TrunkError> {
+    Ok(ConfirmedPush {
+        remote: RemoteName(remote.to_owned()),
+        branch: branch.parse()?,
+    })
+}
+
+fn tag_on(remote: &str, tag: &str) -> Result<TagOnRemote, TrunkError> {
+    Ok(TagOnRemote {
+        remote: RemoteName(remote.to_owned()),
+        tag: tag.parse()?,
+    })
 }

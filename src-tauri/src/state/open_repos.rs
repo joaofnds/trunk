@@ -112,25 +112,6 @@ impl OpenRepos {
         git2::Repository::open(self.path_for(path)?).map_err(TrunkError::from)
     }
 
-    /// Open the git repository registered for `path` and run `body`, which leaves the
-    /// writing to a git process, as this process's only writer of it, as
-    /// `trunk_git::write_gate::hold_for_git` does.
-    ///
-    /// # Errors
-    ///
-    /// As `open`, then whatever `body` returns.
-    ///
-    /// # Panics
-    ///
-    /// Panics when this thread already holds the repository, as `hold_for_git` does.
-    pub fn hold_for_git<T>(
-        &self,
-        path: &str,
-        body: impl FnOnce(&git2::Repository) -> Result<T, TrunkError>,
-    ) -> Result<T, TrunkError> {
-        trunk_git::write_gate::hold_for_git(&self.open(path)?, body)
-    }
-
     /// Whether the frontend's `path` names a repository this app has open.
     #[must_use]
     pub fn is_open(&self, path: &str) -> bool {

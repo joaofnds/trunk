@@ -2,9 +2,9 @@ mod common;
 
 use common::context::TestContext;
 use trunk_git::error::Code;
-use trunk_lib::commands::remote::PullStrategy;
 use trunk_lib::operation::Conclusion;
 use trunk_lib::operation::reset::ResetMode;
+use trunk_lib::remote::PullStrategy;
 
 /// Build a context with two commits for checkout/cherry-pick/revert/reset tests.
 /// Returns (ctx, `first_oid`, `second_oid`).

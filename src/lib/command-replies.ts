@@ -695,7 +695,7 @@ export interface CommandReplies {
 	list_fonts: Array<FontFamily>;
 	list_macs: Macs;
 	list_refs: RefsResponse;
-	list_remotes: Array<string>;
+	list_remotes: Array<RemoteName>;
 	list_reviews: Array<Review>;
 	list_session_commits: Array<SessionCommit>;
 	list_stashes: Array<StashEntry>;

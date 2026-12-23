@@ -7,10 +7,8 @@ use trunk_git::error::Code;
 use trunk_git::pull_safety::PullSafetyCopy;
 use trunk_git::remote_name::RemoteName;
 use trunk_git::repository::has_unmerged_paths;
-use trunk_lib::commands::remote::{
-    FORCE_PUSH_ARGS, PullStrategy, classify_git_error, get_push_target_inner, list_remotes_inner,
-    resolve_push_target,
-};
+use trunk_lib::remote::confirmed_push::FORCE_PUSH_ARGS;
+use trunk_lib::remote::{PullStrategy, PushTarget, classify_git_error};
 
 fn set_config(ctx: &TestContext, pairs: &[(&str, &str)]) {
     let repo = ctx.repo();
@@ -694,7 +692,7 @@ fn push_tag_refuses_a_tag_the_repository_does_not_have() {
 }
 
 #[test]
-fn list_remotes_names_every_configured_remote() {
+fn the_configured_remotes_are_named_whole() {
     let ctx = TestContext::builder()
         .with_file("file.txt", "hello")
         .with_commit("Initial commit")
@@ -702,10 +700,10 @@ fn list_remotes_names_every_configured_remote() {
         .with_remote("team/fork")
         .build();
 
-    let mut names = list_remotes_inner(ctx.path(), ctx.state_map()).unwrap();
-    names.sort();
+    let mut remotes = RemoteName::configured(&ctx.repo()).unwrap();
+    remotes.sort_by_key(ToString::to_string);
 
-    assert_eq!(names, ["origin", "team/fork"]);
+    assert_eq!(remotes, [remote_named("origin"), remote_named("team/fork")]);
 }
 
 fn has_branch(bare: &Path, branch: &str) -> bool {
@@ -1244,7 +1242,7 @@ fn force_push_refuses_a_worktree_with_unresolved_conflicts() {
     );
 }
 
-// --- resolve_push_target tests ---
+// --- PushTarget::read tests ---
 
 fn remote_named(name: &str) -> RemoteName {
     RemoteName(name.to_owned())
@@ -1276,7 +1274,7 @@ fn push_target_prefers_the_branch_push_remote() {
         ],
     );
 
-    let target = resolve_push_target(&ctx.repo()).unwrap();
+    let target = PushTarget::read(&ctx.repo()).unwrap();
 
     assert_eq!(target.remote, Some(remote_named("mirror")));
     assert_eq!(target.branch, Some(branch_named("main")));
@@ -1293,7 +1291,7 @@ fn push_target_falls_back_to_the_push_default() {
         ],
     );
 
-    let target = resolve_push_target(&ctx.repo()).unwrap();
+    let target = PushTarget::read(&ctx.repo()).unwrap();
 
     assert_eq!(target.remote, Some(remote_named("mirror")));
 }
@@ -1303,7 +1301,7 @@ fn push_target_falls_back_to_the_branch_remote() {
     let ctx = repo_on_main();
     set_config(&ctx, &[("branch.main.remote", "upstream")]);
 
-    let target = resolve_push_target(&ctx.repo()).unwrap();
+    let target = PushTarget::read(&ctx.repo()).unwrap();
 
     assert_eq!(target.remote, Some(remote_named("upstream")));
 }
@@ -1312,7 +1310,7 @@ fn push_target_falls_back_to_the_branch_remote() {
 fn push_target_falls_back_to_origin() {
     let ctx = repo_on_main();
 
-    let target = resolve_push_target(&ctx.repo()).unwrap();
+    let target = PushTarget::read(&ctx.repo()).unwrap();
 
     assert_eq!(target.remote, Some(remote_named("origin")));
 }
@@ -1326,7 +1324,7 @@ fn push_target_reports_a_config_git_cannot_read_rather_than_no_remote() {
     text.push_str("[branch \"main\"\n\tremote = origin\n");
     std::fs::write(&config, text).unwrap();
 
-    let err = resolve_push_target(&repo).unwrap_err();
+    let err = PushTarget::read(&repo).unwrap_err();
 
     assert_eq!(err.code, Code::GitError);
     assert!(err.message.contains("config"), "{}", err.message);
@@ -1340,7 +1338,7 @@ fn push_target_has_no_remote_when_none_is_named_origin() {
         .with_remote("upstream")
         .build();
 
-    let target = resolve_push_target(&ctx.repo()).unwrap();
+    let target = PushTarget::read(&ctx.repo()).unwrap();
 
     assert_eq!(
         target.remote, None,
@@ -1361,7 +1359,7 @@ fn push_target_names_the_upstream_branch_when_push_default_is_upstream() {
         ],
     );
 
-    let target = resolve_push_target(&ctx.repo()).unwrap();
+    let target = PushTarget::read(&ctx.repo()).unwrap();
 
     assert_eq!(target.remote, Some(remote_named("origin")));
     assert_eq!(target.branch, Some(branch_named("trunk")));
@@ -1380,7 +1378,7 @@ fn push_target_keeps_the_branch_name_when_pushing_to_a_remote_other_than_the_ups
         ],
     );
 
-    let target = resolve_push_target(&ctx.repo()).unwrap();
+    let target = PushTarget::read(&ctx.repo()).unwrap();
 
     assert_eq!(target.remote, Some(remote_named("mirror")));
     assert_eq!(target.branch, Some(branch_named("main")));
@@ -1397,7 +1395,7 @@ fn push_target_keeps_the_branch_name_under_the_default_push_mode() {
         ],
     );
 
-    let target = resolve_push_target(&ctx.repo()).unwrap();
+    let target = PushTarget::read(&ctx.repo()).unwrap();
 
     assert_eq!(target.branch, Some(branch_named("main")));
 }
@@ -1409,7 +1407,7 @@ fn push_target_has_no_branch_on_a_detached_head() {
     let head = repo.head().unwrap().target().unwrap();
     repo.set_head_detached(head).unwrap();
 
-    let target = resolve_push_target(&repo).unwrap();
+    let target = PushTarget::read(&repo).unwrap();
 
     assert_eq!(target.branch, None);
 }
@@ -1425,31 +1423,10 @@ fn push_target_follows_settings_git_includes_only_where_a_remote_is_configured()
     config.push_str("[includeIf \"hasconfig:remote.*.url:**\"]\n\tpath = extra.cfg\n");
     std::fs::write(git_dir.join("config"), config).unwrap();
 
-    let target = resolve_push_target(&ctx.repo()).unwrap();
+    let target = PushTarget::read(&ctx.repo()).unwrap();
 
     assert_eq!(target.remote, Some(remote_named("origin")));
     assert_eq!(target.branch, Some(branch_named("trunk")));
-}
-
-// --- get_push_target tests ---
-
-#[test]
-fn get_push_target_resolves_the_open_repo() {
-    let ctx = repo_on_main();
-
-    let target = get_push_target_inner(ctx.path(), ctx.state_map()).unwrap();
-
-    assert_eq!(target.remote, Some(remote_named("origin")));
-    assert_eq!(target.branch, Some(branch_named("main")));
-}
-
-#[test]
-fn get_push_target_reports_not_open_for_an_unregistered_repo() {
-    let ctx = repo_on_main();
-
-    let err = get_push_target_inner("/not/a/registered/repo", ctx.state_map()).unwrap_err();
-
-    assert_eq!(err.code, Code::NotOpen);
 }
 
 const COPY: Option<&str> = Some("Trunk: changes before pull");

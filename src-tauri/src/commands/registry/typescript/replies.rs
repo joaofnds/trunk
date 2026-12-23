@@ -16,7 +16,6 @@ use crate::commands::fonts::FontFamily;
 use crate::commands::history::GraphResponse;
 use crate::commands::markdown::MarkdownDiff;
 use crate::commands::prefs::TabSession;
-use crate::commands::remote::PushTarget;
 use crate::commands::review::RenderedThread;
 use crate::commands::staging::{DirtyCounts, WorkingTreeStatus};
 use crate::commands::stash::StashEntry;
@@ -34,12 +33,14 @@ use crate::operation::Conclusion;
 use crate::operation::in_progress::OperationInfo;
 use crate::operation::interactive_rebase::{RebaseStartResult, RebaseTodo};
 use crate::operation::merge::MergeBeginResult;
+use crate::remote::PushTarget;
 use crate::sharing::{State, TurnedOff};
 use crate::updates::UpdateStatus;
 use trunk_git::branch::DeletedBranch;
 use trunk_git::branch_name::BranchName;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
+use trunk_git::remote_name::RemoteName;
 use trunk_git::search::SearchResult;
 use trunk_git::staging::LineActionOutcome;
 use trunk_git::tracked_files::TrackedFile;
@@ -132,6 +133,7 @@ const REPLIES: &[(&str, Add)] = by_signature![
         Vec<SearchResult>,
         Vec<SessionCommit>,
         Vec<StashEntry>,
+        Vec<RemoteName>,
         Vec<String>,
         Vec<TrackedFile>,
         WorkingTreeStatus,

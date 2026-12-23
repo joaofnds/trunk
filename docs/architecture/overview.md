@@ -79,7 +79,7 @@
 | `commands/blame.rs` | `line_credits`: who wrote each line one side of a view shows, the uncommitted change that wrote it or the commit the user's `git blame` names, or why no line of the file can be credited | `src-tauri/src/commands/blame.rs` |
 | `commands/file_history/` | `file_history`: the commits that changed a file from a revision back, through its renames, a page at a time, read by running the user's `git log --follow`. `line_history`: the commits that changed a range of a file's lines from a revision back, through its renames, a page at a time, each with the lines as it left them, read by running the user's `git log -L`. `history_press`: what a press on lines one side of a view shows follows, the uncommitted changes that wrote or replaced them with their hunks and the commits their history starts from, or why the file's lines have no origin to follow. `file_history_starts`: the commits and paths a side's File history reads from, HEAD for a commit HEAD's history lists, each with the change that commit made. | `src-tauri/src/commands/file_history/` |
 | `commands/branches/` | `list_refs`, `resolve_ref`, `resolve_commit_hashes`, `checkout_branch`, `fast_forward_to`, `create_branch`, `checkout_remote_branch`, `branch_hold`, `commits_only_on_branch`, `delete_branch`, `restore_branch`, `redo_branch_delete`, `rename_branch` | `src-tauri/src/commands/branches/` |
-| `commands/remote.rs` | `git_fetch`, `git_fetch_background`, `git_pull`, `git_push`, `git_push_force`, `git_push_publish`, `get_push_target`, `push_branch`, `publish_branch`, `delete_remote_branch`, `list_remotes`, `push_tag`, `delete_remote_tag`, `cancel_remote_op`: foreground subprocess, background git2 worker | `src-tauri/src/commands/remote.rs` |
+| `commands/remote/` | `git_fetch`, `git_fetch_background`, `git_pull`, `git_push`, `git_push_force`, `git_push_publish`, `get_push_target`, `push_branch`, `publish_branch`, `delete_remote_branch`, `list_remotes`, `push_tag`, `delete_remote_tag`, `cancel_remote_op`: foreground subprocess, background git2 worker. What runs git against a remote is in `remote/` | `src-tauri/src/commands/remote/` |
 | `commands/commit/` | `create_commit`, `amend_commit`, `get_head_commit_message`, `get_user_name` | `src-tauri/src/commands/commit/` |
 | `commands/commit_actions/` | `checkout_commit`, `create_tag`, `delete_tag`, `cherry_pick`, `revert_commit_begin`, `cherry_pick_continue/abort`, `revert_continue/abort`, `reset_to_commit`, `undo_commit`, `redo_commit`, `check_undo_available`, `head_oid`. What runs the user's git is in `operation/` | `src-tauri/src/commands/commit_actions/` |
 | `commands/stash/` | `list_stashes`, `stash_save`, `stash_pop`, `stash_apply`, `stash_drop` | `src-tauri/src/commands/stash/` |
@@ -282,7 +282,7 @@ A pull runs the same `git pull` under the user's configuration, with a step on e
 it. Where that configuration sets neither `pull.ff` nor an autostash key, the pull adds
 `--ff` to the main button's pull and `--autostash` to every pull (`pull_args`), so a
 diverged branch merges and uncommitted changes ride across it, as in GitKraken, where git
-alone would refuse. After the reservation and before the spawn, `git_pull_inner` saves a pull safety copy
+alone would refuse. After the reservation and before the spawn, `remote::pull::run` saves a pull safety copy
 (`trunk_git::pull_safety`) of the tracked changes with `StashFlags::KEEP_ALL`, which leaves
 the index and tree as they were, and records which mid-operation markers the repository
 holds. After git exits, on every path including cancel and while the reservation is still
@@ -466,7 +466,7 @@ argument does not compile. The events Trunk emits are still typed by hand on eac
 - `TrunkError` has a `code` from one list both sides share (e.g., `"not_open"`, `"auth_failure"`, `"dirty_workdir"`) and a human-readable `message`
 - `safeInvoke` on the frontend rethrows every rejection as a `TrunkError` object
 - Components `catch` the typed error and either show a toast (`showToast(e.message, "error")`) or display inline error state
-- Remote op errors are classified by `classify_git_error()` in `src-tauri/src/commands/remote/git_error.rs`, which maps stderr substrings to error codes
+- Remote op errors are classified by `classify_git_error()` in `src-tauri/src/remote/git_error.rs`, which maps stderr substrings to error codes
 
 ## Cross-Cutting Concerns
 

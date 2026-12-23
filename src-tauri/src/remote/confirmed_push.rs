@@ -1,11 +1,10 @@
-use tauri::{AppHandle, Runtime};
+use tauri::Runtime;
 use trunk_git::branch_name::BranchName;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::remote_name::RemoteName;
 
 use super::command::RemoteCommand;
-use super::push_target::{PushTarget, resolve_push_target};
-use crate::activity::Activity;
+use super::push_target::PushTarget;
 
 /// The remote and branch the user confirmed in the force-push dialog or the publish banner.
 ///
@@ -16,39 +15,28 @@ pub struct ConfirmedPush {
     pub branch: BranchName,
 }
 
-/// # Errors
+/// Fixed prefix of the recovery force push.
 ///
-/// Returns the failure, whose code the frontend branches on.
-#[tauri::command]
-pub async fn git_push_force<R: Runtime>(
-    activity: crate::activity::Activity,
-    path: String,
-    remote: RemoteName,
-    branch: BranchName,
-    app: AppHandle<R>,
-) -> Result<(), TrunkError> {
-    let confirmed = ConfirmedPush { remote, branch };
-
-    git_push_force_inner(&activity, &app, &path, confirmed).await
-}
+/// Both lease flags are mandatory: `--force-with-lease` alone is unsafe in Trunk
+/// because the background fetch can refresh the lease, so `--force-if-includes`
+/// requires the remote tip to be in the local reflog. Never a bare `--force`.
+pub const FORCE_PUSH_ARGS: [&str; 3] = ["push", "--force-with-lease", "--force-if-includes"];
 
 /// Force-push HEAD with a lease, refusing if the remote moved unexpectedly.
 ///
 /// # Errors
 ///
-/// Returns `not_open` when `path` names no open repository, `no_upstream` when HEAD has no
-/// push target, `push_lease_refused` when the remote moved since the last
-/// fetch, `push_declined` when the remote rejects it, `auth_failure` when the
-/// remote refuses the credentials, and `remote_error` otherwise.
-pub async fn git_push_force_inner<R: Runtime>(
-    activity: &Activity,
-    app: &AppHandle<R>,
-    path: &str,
+/// Returns `op_in_progress_local` in the middle of a merge, rebase or cherry-pick,
+/// `no_push_target` when HEAD names no branch or no remote, `push_target_changed` when HEAD
+/// left the confirmed branch, `push_lease_refused` when the remote moved since the last
+/// fetch, `push_declined` when the remote rejects it, `auth_failure` when the remote
+/// refuses the credentials, and `remote_error` otherwise.
+pub async fn force<R: Runtime>(
+    command: &RemoteCommand<'_, R>,
     confirmed: ConfirmedPush,
 ) -> Result<(), TrunkError> {
-    let command = RemoteCommand::on(activity, app, path)?;
     let target = command
-        .read(|repo| {
+        .in_repository(|repo| {
             // Guarding here rather than in the caller: a frontend gate can be stale or
             // skipped, and this rewrites remote history.
             if trunk_git::repository::is_mid_operation(repo)? {
@@ -57,7 +45,8 @@ pub async fn git_push_force_inner<R: Runtime>(
                     "Finish or abort the merge, rebase or cherry-pick in progress, and resolve any conflicted files, before force pushing.",
                 ));
             }
-            resolve_push_target(repo)
+
+            PushTarget::read(repo)
         })
         .await?;
     let PushTarget {
@@ -81,48 +70,21 @@ pub async fn git_push_force_inner<R: Runtime>(
     command.run(&args).await
 }
 
-/// Fixed prefix of the recovery force push.
-///
-/// Both lease flags are mandatory: `--force-with-lease` alone is unsafe in Trunk
-/// because the background fetch can refresh the lease, so `--force-if-includes`
-/// requires the remote tip to be in the local reflog. Never a bare `--force`.
-pub const FORCE_PUSH_ARGS: [&str; 3] = ["push", "--force-with-lease", "--force-if-includes"];
-
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
-#[tauri::command]
-pub async fn git_push_publish<R: Runtime>(
-    activity: crate::activity::Activity,
-    path: String,
-    remote: RemoteName,
-    branch: BranchName,
-    app: AppHandle<R>,
-) -> Result<(), TrunkError> {
-    let confirmed = ConfirmedPush { remote, branch };
-
-    git_push_publish_inner(&activity, &app, &path, confirmed).await
-}
-
 /// Push HEAD's branch to the confirmed remote under its own name and track it there.
 ///
 /// # Errors
 ///
-/// Returns `not_open` when `path` names no open repository, `no_push_target` when HEAD names
-/// no branch or no remote, `push_target_changed` when HEAD left the confirmed branch,
-/// `push_declined` when the remote rejects it, `auth_failure` when the remote refuses the
-/// credentials, and `remote_error` otherwise.
-pub async fn git_push_publish_inner<R: Runtime>(
-    activity: &Activity,
-    app: &AppHandle<R>,
-    path: &str,
+/// Returns `no_push_target` when HEAD names no branch or no remote, `push_target_changed`
+/// when HEAD left the confirmed branch, `push_declined` when the remote rejects it,
+/// `auth_failure` when the remote refuses the credentials, and `remote_error` otherwise.
+pub async fn publish<R: Runtime>(
+    command: &RemoteCommand<'_, R>,
     confirmed: ConfirmedPush,
 ) -> Result<(), TrunkError> {
-    let command = RemoteCommand::on(activity, app, path)?;
     let PushTarget {
         remote: Some(remote),
         branch: Some(branch),
-    } = command.read(resolve_push_target).await?
+    } = command.in_repository(|repo| PushTarget::read(repo)).await?
     else {
         return Err(TrunkError::new(
             Code::NoPushTarget,

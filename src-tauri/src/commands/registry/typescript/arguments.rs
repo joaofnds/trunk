@@ -9,13 +9,13 @@ use super::{Add, Types, assert_holds, by_signature, declared, names_a_window_sen
 use crate::activity::UpdatePermit;
 use crate::blame::{Detection, IgnoreLists};
 use crate::commands::prefs::TabSave;
-use crate::commands::remote::PullStrategy;
 use crate::git_path::GitPath;
 use crate::history_press::LineSpan;
 use crate::merge_editor::{ConfirmedFile, MergeBaseSelection, MergeReadPurpose};
 use crate::operation::commit::NewMessage;
 use crate::operation::interactive_rebase::{RebasePreviewTarget, RebaseSource, RebaseTodoAction};
 use crate::operation::reset::ResetMode;
+use crate::remote::PullStrategy;
 use crate::shown_hunk::ShownHunk;
 use trunk_git::blob_reader::RevSpec;
 use trunk_git::branch_name::BranchName;

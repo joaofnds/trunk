@@ -1,17 +1,16 @@
-use std::path::Path;
-use ts_rs::TS;
+mod safety_copy;
 
 use serde::Deserialize;
-use tauri::{AppHandle, Manager, Runtime};
+use tauri::{Manager, Runtime};
 use trunk_git::conflict_stop::{ConflictStop, StoppedOperation};
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::write_gate::{self, Turn};
+use ts_rs::TS;
 
 use super::command::{RemoteCommand, Slot};
-use super::fetch::fetch_report;
-use super::safety_copy::Guard;
-use crate::activity::Activity;
-use crate::background_fetch::{BackgroundFetch, FetchReport};
+use safety_copy::Guard;
+
+use crate::background_fetch::BackgroundFetch;
 use crate::remote_ops;
 use crate::state::CommitCache;
 use crate::user_git::UserConfig;
@@ -37,45 +36,23 @@ impl PullStrategy {
     }
 }
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
-#[tauri::command]
-pub async fn git_pull<R: Runtime>(
-    activity: crate::activity::Activity,
-    path: String,
-    strategy: Option<PullStrategy>,
-    app: AppHandle<R>,
-) -> Result<Option<FetchReport>, TrunkError> {
-    git_pull_inner(&activity, &app, &path, strategy).await?;
-
-    Ok(fetch_report(&app, &path))
-}
-
 /// Pull with the chosen strategy, then rebuild the graph.
 ///
 /// # Errors
 ///
-/// Returns `not_open` when `path` names no open repository, a `git_*` code when the
-/// repository will not open, `spawn_error` when a blocking step cannot be joined,
-/// `rebase_conflict` or `merge_conflict` when the pull stops on a conflict, `autostash_conflict` when the pull finished
-/// but restoring the autostash conflicted, `cancelled` when the repository closed while
-/// git ran, `auth_failure` when the remote refuses the credentials, and `remote_error`
-/// carrying git's own message otherwise. Each carries `pull_safety_copy` when the pull
+/// Returns a `git_*` code when the repository will not open, `spawn_error` when a blocking
+/// step cannot be joined, `rebase_conflict` or `merge_conflict` when the pull stops on a
+/// conflict, `autostash_conflict` when the pull finished but restoring the autostash
+/// conflicted, `cancelled` when the repository closed while git ran, `auth_failure` when
+/// the remote refuses the credentials, and `remote_error` carrying git's own message
+/// otherwise. Each carries `pull_safety_copy` when the pull
 /// kept one, or `pull_safety_copy_refused` when it could not save one. A pull git finished
 /// returns `pull_kept_copy` or `pull_without_copy` then, so the user always hears of it.
-pub async fn git_pull_inner<R: Runtime>(
-    activity: &Activity,
-    app: &AppHandle<R>,
-    path: &str,
+pub async fn run<R: Runtime>(
+    command: &RemoteCommand<'_, R>,
     strategy: Option<PullStrategy>,
 ) -> Result<(), TrunkError> {
-    let command = RemoteCommand::on(activity, app, path)?;
-    let location = command.location().to_path_buf();
-    let dir = location.clone();
-    let config = activity
-        .run_blocking(move || PullConfig::read(&dir))
-        .await?;
+    let config = command.in_repository(|repo| PullConfig::read(repo)).await?;
     let args = pull_args(strategy, &config);
 
     let slot = command.take_slot().await?;
@@ -84,16 +61,16 @@ pub async fn git_pull_inner<R: Runtime>(
     // it. A cancel ends the pull while it still waits, and the abandoned wait frees
     // the turn the moment it takes it.
     let turn = tokio::select! {
-        turn = command.read(|repo| Ok(write_gate::wait_for_turn(repo))) => turn?,
+        turn = command.in_repository(|repo| Ok(write_gate::wait_for_turn(repo))) => turn?,
         () = slot.reservation.until_cancelled() => {
             return Err(remote_ops::operation_cancelled());
         }
     };
-    let guard = Guard::save(activity, location.clone()).await;
-    let ran = run_pull(&command, &args, &slot).await;
-    let left = guard.settle(activity, location).await;
+    let guard = Guard::save(command).await;
+    let ran = run_pull(command, &args, &slot).await;
+    let left = guard.settle(command).await;
     let finished = match ran {
-        Ok(()) => finish_pull(&command, turn, slot.session).await,
+        Ok(()) => finish_pull(command, turn, slot.session).await,
         Err(refused) => Err(refused),
     };
 
@@ -107,7 +84,9 @@ async fn run_pull<R: Runtime>(
     args: &[&str],
     slot: &Slot<'_>,
 ) -> Result<(), TrunkError> {
-    let before = command.read(ConflictStop::read).await?;
+    let before = command
+        .in_repository(|repo| ConflictStop::read(repo))
+        .await?;
 
     let Err(mut refused) = command.run_git(args, &slot.reservation).await else {
         return Ok(());
@@ -116,7 +95,9 @@ async fn run_pull<R: Runtime>(
         return Err(refused);
     }
 
-    let after = command.read(ConflictStop::read).await?;
+    let after = command
+        .in_repository(|repo| ConflictStop::read(repo))
+        .await?;
     if let Some(stop) = after.filter(|stop| Some(stop) != before.as_ref()) {
         refused.code = match stop.operation {
             StoppedOperation::Merge => Code::MergeConflict,
@@ -134,7 +115,7 @@ async fn finish_pull<R: Runtime>(
 ) -> Result<(), TrunkError> {
     mark_upstream_checked(command, session).await;
     let conflicted = command
-        .read(trunk_git::repository::has_unmerged_paths)
+        .in_repository(|repo| trunk_git::repository::has_unmerged_paths(repo))
         .await?;
 
     let cache = command.app.state::<CommitCache>();
@@ -166,7 +147,9 @@ async fn finish_pull<R: Runtime>(
 }
 
 async fn mark_upstream_checked<R: Runtime>(command: &RemoteCommand<'_, R>, session: u64) {
-    let upstream = command.read(|repo| Ok(upstream_remote(repo)?)).await;
+    let upstream = command
+        .in_repository(|repo| Ok(upstream_remote(repo)?))
+        .await;
     if let Ok(remote) = upstream
         && remote != "."
     {
@@ -199,9 +182,9 @@ struct PullConfig {
 }
 
 impl PullConfig {
-    fn read(dir: &Path) -> Result<Self, TrunkError> {
+    fn read(repo: &git2::Repository) -> Result<Self, TrunkError> {
         let config = UserConfig::read(
-            dir,
+            repo.workdir().unwrap_or_else(|| repo.path()),
             r"^(pull\.ff|rebase\.autostash|merge\.autostash)$",
             Code::RemoteError,
         )?;

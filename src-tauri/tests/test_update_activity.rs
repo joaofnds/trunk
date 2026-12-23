@@ -54,31 +54,46 @@ fn every_ordinary_ipc_command_requires_an_activity_lease() {
     );
 }
 
-#[test]
-fn production_repository_executors_cannot_spawn_unowned_blocking_work() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    let mut sources = rust_sources(&root.join("commands"));
-    sources.extend(rust_sources(&root.join("state")));
-    sources.extend(rust_sources(&root.join("watcher")));
-    sources.extend(
-        [
-            "state.rs",
-            "watcher.rs",
-            "background_fetch.rs",
-            "remote_ops.rs",
-        ]
-        .map(|name| root.join(name)),
-    );
-    sources.retain(|file| !file.ends_with("tests.rs") && !file.ends_with("fixture.rs"));
+/// The production files that start blocking work without a lease: the lease itself, the
+/// updater that waits for every lease, reads an update may cut short, and the processes
+/// that no window of this one waits on.
+const STARTS_WORK_WITHOUT_A_LEASE: [&str; 10] = [
+    "activity/lease.rs",
+    "application.rs",
+    "blame/remembered.rs",
+    "commands/updates.rs",
+    "drive/instance.rs",
+    "drive/requests.rs",
+    "file_labels.rs",
+    "machines/window.rs",
+    "serve/deadlines/told.rs",
+    "serve/session/reader.rs",
+];
 
-    for path in sources {
-        if path.file_name().is_some_and(|name| name == "updates.rs") {
-            continue;
-        }
-        let source = std::fs::read_to_string(&path).unwrap();
-        let violations = unowned_executors(&source);
-        assert!(violations.is_empty(), "{}: {violations:?}", path.display());
-    }
+#[test]
+fn only_the_named_files_start_blocking_work_without_a_lease() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut starting: Vec<_> = production_sources(&root)
+        .into_iter()
+        .filter(|path| !unowned_executors(&std::fs::read_to_string(path).unwrap()).is_empty())
+        .map(|path| path.strip_prefix(&root).unwrap().to_owned())
+        .collect();
+    starting.sort();
+
+    assert_eq!(
+        starting,
+        STARTS_WORK_WITHOUT_A_LEASE.map(std::path::PathBuf::from)
+    );
+}
+
+fn production_sources(root: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let mut sources = rust_sources(root);
+    sources.retain(|file| {
+        !file.ends_with("tests.rs")
+            && !file.ends_with("fixture.rs")
+            && !file.components().any(|part| part.as_os_str() == "tests")
+    });
+    sources
 }
 
 fn unowned_executors(source: &str) -> Vec<String> {

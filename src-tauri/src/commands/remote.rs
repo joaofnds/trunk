@@ -1,28 +1,33 @@
 //! The commands that talk to a repository's remotes.
 
-mod cancel;
-mod command;
-mod confirmed_push;
-mod delete_branch;
-mod fetch;
-mod git_error;
-mod list;
-mod pull;
-mod push;
-mod push_target;
-mod safety_copy;
-mod tag;
+mod cancel_remote_op;
+mod delete_remote_branch;
+mod delete_remote_tag;
+mod get_push_target;
+mod git_fetch;
+mod git_fetch_background;
+mod git_pull;
+mod git_push;
+mod git_push_force;
+mod git_push_publish;
+mod list_remotes;
+mod publish_branch;
+mod push_branch;
+mod push_tag;
 
 use super::on_repository;
 
-pub use git_error::classify_git_error;
-
-pub use cancel::*;
-pub use confirmed_push::*;
-pub use delete_branch::*;
-pub use fetch::*;
-pub use list::*;
-pub use pull::*;
-pub use push::*;
-pub use push_target::*;
-pub use tag::*;
+pub use cancel_remote_op::*;
+pub use delete_remote_branch::*;
+pub use delete_remote_tag::*;
+pub use get_push_target::*;
+pub use git_fetch::*;
+pub use git_fetch_background::*;
+pub use git_pull::*;
+pub use git_push::*;
+pub use git_push_force::*;
+pub use git_push_publish::*;
+pub use list_remotes::*;
+pub use publish_branch::*;
+pub use push_branch::*;
+pub use push_tag::*;

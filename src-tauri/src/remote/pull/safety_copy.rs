@@ -1,9 +1,8 @@
-use std::path::PathBuf;
-
+use tauri::Runtime;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::pull_safety::{MESSAGE, PullSafetyCopy};
 
-use crate::activity::Activity;
+use crate::remote::RemoteCommand;
 
 /// What stands between a pull and the user's uncommitted changes while git runs.
 pub(super) enum Guard {
@@ -22,13 +21,8 @@ pub(super) enum Left {
 impl Guard {
     /// A copy that cannot be saved leaves the pull to run unguarded, as git alone would
     /// run it.
-    pub(super) async fn save(activity: &Activity, location: PathBuf) -> Self {
-        let saved = activity
-            .run_blocking(move || {
-                let mut repo = git2::Repository::open(location)?;
-                PullSafetyCopy::save(&mut repo)
-            })
-            .await;
+    pub(super) async fn save<R: Runtime>(command: &RemoteCommand<'_, R>) -> Self {
+        let saved = command.in_repository(PullSafetyCopy::save).await;
 
         match saved {
             Ok(None) => Self::NothingToSave,
@@ -38,19 +32,18 @@ impl Guard {
     }
 
     /// A copy that cannot be settled stays in the stash list, and is reported as kept.
-    pub(super) async fn settle(self, activity: &Activity, location: PathBuf) -> Left {
+    pub(super) async fn settle<R: Runtime>(self, command: &RemoteCommand<'_, R>) -> Left {
         let copy = match self {
             Self::NothingToSave => return Left::Nothing,
             Self::Refused(error) => return Left::NoCopy(error),
             Self::Saved(copy) => copy,
         };
 
-        let kept = activity
-            .spawn_blocking(move || {
-                git2::Repository::open(location).map_or(true, |mut repo| copy.settle(&mut repo))
-            })
+        let kept = command
+            .in_repository(move |repo| Ok(copy.settle(repo)))
             .await
             .unwrap_or(true);
+
         if kept { Left::Copy } else { Left::Nothing }
     }
 }

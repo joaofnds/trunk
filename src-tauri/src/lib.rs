@@ -38,6 +38,7 @@ mod navigation;
 pub mod operation;
 mod parallel;
 mod press_turn;
+pub mod remote;
 pub mod remote_ops;
 pub mod serve;
 pub mod sharing;

@@ -11,7 +11,7 @@ use crate::user_git::{UserGit, refusal};
 use crate::watcher::RepoChanged;
 
 /// A command the user started against the remotes of the repository open as `path`.
-pub(super) struct RemoteCommand<'a, R: Runtime> {
+pub struct RemoteCommand<'a, R: Runtime> {
     pub(super) activity: &'a Activity,
     pub(super) app: &'a AppHandle<R>,
     pub(super) path: &'a str,
@@ -29,7 +29,7 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
     /// # Errors
     ///
     /// Returns `not_open` when `path` names no open repository.
-    pub(super) fn on(
+    pub fn on(
         activity: &'a Activity,
         app: &'a AppHandle<R>,
         path: &'a str,
@@ -48,18 +48,18 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
         })
     }
 
-    pub(super) fn location(&self) -> &Path {
+    fn location(&self) -> &Path {
         self.repository.location()
     }
 
-    /// Reads from the repository off the async runtime.
-    pub(super) async fn read<T: Send + 'static>(
+    /// Runs `work` on the repository off the async runtime.
+    pub(super) async fn in_repository<T: Send + 'static>(
         &self,
-        read: impl FnOnce(&git2::Repository) -> Result<T, TrunkError> + Send + 'static,
+        work: impl FnOnce(&mut git2::Repository) -> Result<T, TrunkError> + Send + 'static,
     ) -> Result<T, TrunkError> {
         let location = self.location().to_path_buf();
         self.activity
-            .run_blocking(move || read(&git2::Repository::open(location)?))
+            .run_blocking(move || work(&mut git2::Repository::open(location)?))
             .await
     }
 
@@ -87,7 +87,7 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
             .session_id(self.path)
             .ok_or_else(remote_ops::session_closed)?;
         let common = self
-            .read(|repo| {
+            .in_repository(|repo| {
                 repo.commondir()
                     .canonicalize()
                     .map(|path| path.to_string_lossy().to_string())
