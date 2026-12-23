@@ -1,5 +1,6 @@
 import { onMount, tick, untrack } from "svelte";
 import type { FolderThere } from "../command-replies.js";
+import { reportErrorToast } from "../error-report.js";
 import { folderFailure } from "../machines/mac-standing.js";
 import { MachineAnswers } from "../machines/machine-answers.svelte.js";
 import { pathFromHome, repositoryName } from "../path.js";
@@ -178,14 +179,12 @@ export class RecentPicker {
 	}
 
 	async #readRecents(): Promise<void> {
-		const repos = await getRecentRepos();
-		this.#recents = await Promise.all(
-			repos.map(async (repo) => ({
-				repo,
-				name: repo.name,
-				path: await pathFromHome(repo.path),
-			})),
-		);
+		try {
+			this.#recents = await shownRecents();
+		} catch (e) {
+			this.#recents = [];
+			reportErrorToast(e, "Could not load the recent repositories");
+		}
 
 		await tick();
 		this.view.focusField();
@@ -293,4 +292,16 @@ export class RecentPicker {
 			this.choices.findIndex(({ kind }) => kind !== "up"),
 		);
 	}
+}
+
+async function shownRecents(): Promise<ShownRepository[]> {
+	const repos = await getRecentRepos();
+
+	return Promise.all(
+		repos.map(async (repo) => ({
+			repo,
+			name: repo.name,
+			path: await pathFromHome(repo.path),
+		})),
+	);
 }

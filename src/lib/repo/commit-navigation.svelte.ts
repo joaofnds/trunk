@@ -1,5 +1,6 @@
 import type { DiffRequestOptions } from "../command-arguments.js";
 import type { GraphCommit } from "../command-replies.js";
+import { reportErrorToast } from "../error-report.js";
 import { atEitherPath, type FileKey, fileKey } from "../files/file-status.js";
 import { isWipRow } from "../graph/wip-row.js";
 import { safeInvoke } from "../invoke.js";
@@ -135,12 +136,16 @@ export class CommitNavigation {
 
 		this.cancelPress();
 		const isCurrent = this.intent();
-		const oid = FULL_OID.test(name)
-			? name
-			: await safeInvoke("resolve_ref", { path, refName: name }).catch(
-					() => null,
-				);
-		if (oid === null || !isCurrent()) return;
+		let oid: string;
+		try {
+			oid = FULL_OID.test(name)
+				? name
+				: await safeInvoke("resolve_ref", { path, refName: name });
+		} catch (e) {
+			if (isCurrent()) reportErrorToast(e, `Could not go to ${name}`);
+			return;
+		}
+		if (!isCurrent()) return;
 
 		await this.jumpTo(oid);
 	}

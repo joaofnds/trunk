@@ -1,6 +1,7 @@
 <script lang="ts">
 import X from "@lucide/svelte/icons/x";
 import { onMount } from "svelte";
+import { reportErrorToast } from "../lib/error-report.js";
 import { pathFromHome, repositoryName, repositoryParent } from "../lib/path.js";
 import {
 	getRecentRepos,
@@ -41,11 +42,20 @@ let recents = $state.raw<RecentEntry[]>([]);
 // shows only the most recent few to keep the welcome screen compact.
 const DASHBOARD_RECENT_LIMIT = 10;
 
-onMount(readRecents);
+onMount(showRecents);
 
-async function readRecents(): Promise<void> {
+async function showRecents(): Promise<void> {
+	try {
+		recents = await readRecents();
+	} catch (e) {
+		reportErrorToast(e, "Could not load the recent repositories");
+	}
+}
+
+async function readRecents(): Promise<RecentEntry[]> {
 	const repos = (await getRecentRepos()).slice(0, DASHBOARD_RECENT_LIMIT);
-	recents = await Promise.all(
+
+	return Promise.all(
 		repos.map(async (repo) => ({
 			repo,
 			parent: repositoryParent(repo.path, await pathFromHome(repo.path)),
@@ -54,8 +64,14 @@ async function readRecents(): Promise<void> {
 }
 
 async function handleRemoveRecent(path: string) {
-	await removeRecentRepo(path);
-	await readRecents();
+	try {
+		await removeRecentRepo(path);
+	} catch (e) {
+		reportErrorToast(e, "Could not remove the recent repository");
+		return;
+	}
+
+	await showRecents();
 }
 </script>
 

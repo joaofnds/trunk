@@ -13,6 +13,7 @@ import {
 	searchNamed,
 	twoRecent,
 } from "../../__tests__/helpers/shown-repository-picker.js";
+import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import RecentReposPicker from "./RecentReposPicker.svelte";
 
 describe(RecentReposPicker, () => {
@@ -50,6 +51,22 @@ describe(RecentReposPicker, () => {
 		it("offers Open Repository as the primary action", async () => {
 			await ShownPicker.show();
 
+			expect(screen.getByText("Open Repository")).toHaveClass("bg-accent");
+		});
+	});
+
+	describe("when the recent repositories cannot be read", () => {
+		beforeEach(async () => {
+			host.refuses("prefs_get", { code: "io", message: "disk not ready" });
+
+			await ShownPicker.show();
+		});
+
+		it("says why", () => {
+			expect(errorsShown()).toEqual(["disk not ready"]);
+		});
+
+		it("offers Open Repository as the primary action", () => {
 			expect(screen.getByText("Open Repository")).toHaveClass("bg-accent");
 		});
 	});

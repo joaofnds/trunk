@@ -39,7 +39,8 @@ interface GraphMenusView {
 export class GraphMenus {
 	/** Reads which commits are stashes the user can still act on. */
 	readonly stashes: CoalescedTask;
-	#stashOids = $state.raw<ReadonlySet<string>>(new Set());
+	/** Null while they have not been read. */
+	#stashOids = $state.raw<ReadonlySet<string> | null>(null);
 	#form = $state.raw<FormRequest | null>(null);
 	#rangeBase = $state<string | null>(null);
 	#onScreen = true;
@@ -92,7 +93,7 @@ export class GraphMenus {
 	readonly ofCommit = (event: MouseEvent, commit: GraphCommit): void => {
 		event.preventDefault();
 		if (!commit.is_stash) void showCommitMenu(commit, this.#commitView());
-		else if (this.#stashOids.has(commit.oid))
+		else if (this.#stashOids === null || this.#stashOids.has(commit.oid))
 			void showStashMenu(this.view.repository(), commit);
 	};
 
@@ -153,12 +154,12 @@ export class GraphMenus {
 	}
 }
 
-/** The stashes of a repository, none when they cannot be read. */
-async function stashesIn(path: string): Promise<ReadonlySet<string>> {
+/** The stashes of a repository, or null when they cannot be read. */
+async function stashesIn(path: string): Promise<ReadonlySet<string> | null> {
 	try {
 		const stashes = await safeInvoke("list_stashes", { path });
 		return new Set(stashes.map((stash) => stash.oid));
 	} catch {
-		return new Set();
+		return null;
 	}
 }

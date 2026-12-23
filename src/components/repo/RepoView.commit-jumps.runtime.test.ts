@@ -12,6 +12,7 @@ import {
 } from "../../__tests__/helpers/repo-view-selection.js";
 import { recordScrolls } from "../../__tests__/helpers/scroll-recorder.js";
 import { aSessionCommit } from "../../__tests__/helpers/session-commit-fixture.js";
+import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import { TYPING_PAUSE_MS } from "../../lib/graph/graph-search.svelte.js";
 
 let host: RepoViewSelection;
@@ -50,6 +51,18 @@ describe("RepoView jumping to a branch's commit", () => {
 		await pressBranch();
 
 		expect(host.selection).toEqual({ row: "first", details: "first" });
+	});
+
+	it("says why when the branch cannot be looked up", async () => {
+		await host.openRepository();
+		host.refuses("resolve_ref", {
+			code: "invalid_ref",
+			message: "topic is gone",
+		});
+
+		await pressBranch();
+
+		expect(errorsShown()).toEqual(["topic is gone"]);
 	});
 
 	it("brings the open diff back over the review panel", async () => {

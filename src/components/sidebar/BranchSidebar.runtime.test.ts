@@ -12,7 +12,9 @@ import {
 	installDomPolyfills,
 	restoreDomPolyfills,
 } from "../../../tests/app/harness/dom.js";
+import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import SidebarRefreshHarness from "../../__tests__/helpers/sidebar-refresh-harness.svelte";
 import type { RebasePreviewTarget } from "../../lib/command-arguments.js";
 import type {
@@ -739,6 +741,33 @@ describe("BranchSidebar when its refs cannot be read", () => {
 		await next.entered;
 
 		expect(screen.getByText("main")).toBeInTheDocument();
+	});
+});
+
+describe("BranchSidebar when its refs were never read", () => {
+	it("says why they cannot be read", async () => {
+		host.refuses("list_refs", { code: "io_error", message: "disk not ready" });
+
+		render(SidebarRefreshHarness, {
+			context: new Map([[SCHEDULER, clock]]),
+		});
+		await repliesShown();
+
+		expect(errorsShown()).toEqual(["disk not ready"]);
+	});
+
+	it("leaves a lost connection to the banner that names it", async () => {
+		host.refuses("list_refs", {
+			code: "machine_not_connected",
+			message: "Not connected to delta.",
+		});
+
+		render(SidebarRefreshHarness, {
+			context: new Map([[SCHEDULER, clock]]),
+		});
+		await repliesShown();
+
+		expect(errorsShown()).toEqual([]);
 	});
 });
 

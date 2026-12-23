@@ -77,6 +77,18 @@ describe(CommitForm, () => {
 			]);
 		});
 
+		it("says why when HEAD's message cannot be read", async () => {
+			host.refuses("get_head_commit_message", {
+				code: "io_error",
+				message: "disk not ready",
+			});
+			await showCommitForm();
+
+			await openTab("Amend");
+
+			expect(errorsShown()).toEqual(["disk not ready"]);
+		});
+
 		it("returns to the commit draft", async () => {
 			const session = drafted("wip draft", "wip body");
 			await showCommitForm({ session });

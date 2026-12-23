@@ -1,5 +1,6 @@
 <script lang="ts">
 import { onDestroy, onMount, tick } from "svelte";
+import { reportErrorToast } from "../../lib/error-report.js";
 import { shortcutModifier } from "../../lib/keyboard.js";
 import { machineConnections } from "../../lib/machines/machine-connections.svelte.js";
 import { plural } from "../../lib/plural.js";
@@ -91,7 +92,7 @@ async function refreshAmend() {
 	try {
 		await session.amend.aimAtHead(repoPath);
 	} catch (e) {
-		console.error("Failed to get HEAD commit message:", e);
+		reportErrorToast(e, "Could not load the last commit's message");
 	}
 }
 

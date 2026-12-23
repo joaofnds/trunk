@@ -42,6 +42,20 @@ describe("an interactive rebase in a commit's menu", () => {
 	});
 });
 
+describe("a stash's menu", () => {
+	it("opens when the list of stashes could not be read", async () => {
+		host.refuses("list_stashes", { code: "io_error", message: "not ready" });
+		host.seedCommits([{ ...FEATURE_TIP, is_stash: true }, MAIN_TIP]);
+		openGraph();
+
+		await host.openMenuOnRow(0);
+
+		expect(host.contextMenu.items()).toContainEqual(
+			expect.objectContaining({ label: "Pop" }),
+		);
+	});
+});
+
 describe("a fast-forward in a commit's menu", () => {
 	it("is offered on a commit that descends from HEAD", async () => {
 		const child = { ...FEATURE_TIP, parent_oids: [MAIN_TIP.oid] };

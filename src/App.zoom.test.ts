@@ -44,6 +44,15 @@ describe("App zoom", () => {
 		});
 	});
 
+	it("reports a zoom the window refuses", async () => {
+		app.host.webview.refuseZoom("webview not found");
+
+		app.start();
+		await repliesShown();
+
+		expect(screen.getByText("Could not change the zoom")).toBeVisible();
+	});
+
 	describe("when the saved level cannot be read", () => {
 		beforeEach(async () => {
 			app.refusePreferenceRead("zoom_level");

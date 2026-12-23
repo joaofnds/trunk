@@ -27,7 +27,9 @@ export class WindowZoom {
 		// macOS draws the traffic lights at a fixed size, so the backend centers
 		// them again in a top bar the zoom made taller.
 		$effect(() => {
-			void getCurrentWebview().setZoom(this.level);
+			void getCurrentWebview()
+				.setZoom(this.level)
+				.catch(() => showToast("Could not change the zoom", "error"));
 			void safeInvoke("set_traffic_light_zoom", { zoom: this.level }).catch(
 				(error) =>
 					console.error(

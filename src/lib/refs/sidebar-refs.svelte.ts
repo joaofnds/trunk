@@ -1,7 +1,9 @@
 import { onDestroy, untrack } from "svelte";
 import { CoalescedTask } from "../coalesced-task.js";
 import type { RefsResponse } from "../command-replies.js";
+import { reportErrorToast } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
+import { failedForNoConnection } from "../machines/machine-connections.svelte.js";
 import type { Scheduler } from "../scheduler.js";
 import { NO_REFS, type RefList, refListOf } from "./ref-list.js";
 
@@ -67,8 +69,11 @@ export class SidebarRefs {
 
 			this.#list = refListOf(refs);
 			this.#view.onread(refs);
-		} catch {
+		} catch (e) {
 			// The refs read last stay: a read that fails says nothing about them.
+			if (this.#closed || this.known || failedForNoConnection(e)) return;
+
+			reportErrorToast(e, "Could not read the branches");
 		} finally {
 			this.#loading = false;
 		}

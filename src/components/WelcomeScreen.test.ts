@@ -2,6 +2,7 @@ import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { press } from "../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
+import { errorsShown } from "../__tests__/helpers/shown-toasts.js";
 import { showWelcomeScreen } from "../__tests__/helpers/shown-welcome-screen.js";
 import WelcomeScreen from "./WelcomeScreen.svelte";
 
@@ -95,6 +96,25 @@ describe(WelcomeScreen, () => {
 			expect(screen.queryByText("trunk")).toBeNull();
 			expect(host.preferences.get("recent_repos")).toEqual([]);
 			expect(asked).toEqual([]);
+		});
+
+		it("are reported when they cannot be read", async () => {
+			host.refuses("prefs_get", { code: "io", message: "disk not ready" });
+
+			await showWelcomeScreen();
+
+			expect(errorsShown()).toEqual(["disk not ready"]);
+		});
+
+		it("stay listed, with the reason, when one cannot be removed", async () => {
+			recent(trunk);
+			await showWelcomeScreen();
+			host.refuses("prefs_set", { code: "io", message: "disk full" });
+
+			await press("Remove from recent");
+
+			expect(errorsShown()).toEqual(["disk full"]);
+			expect(screen.getByText("trunk")).toBeInTheDocument();
 		});
 
 		it("show their remove control, a small ghost icon, under the pointer", async () => {
