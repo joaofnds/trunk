@@ -205,6 +205,44 @@ describe("RebaseEditor message editor", () => {
 		expect(editor.plan).toEqual(NOTHING_CHANGED);
 	});
 
+	it("stays closed for a commit dropped while its message was read", async () => {
+		const reading = host.holdNextReply("get_commit_detail");
+		const editor = new OpenRebaseEditor(host);
+		await fireEvent.dblClick(editor.row(0));
+		await editor.chooseAction(0, "Drop");
+
+		reading.release({ summary: README.summary, body: null });
+		await repliesShown();
+
+		expect(editor.actions).toEqual(["drop", "pick", "pick"]);
+		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+
+	it("stays closed once git runs the plan", async () => {
+		const reading = host.holdNextReply("get_commit_detail");
+		const editor = new OpenRebaseEditor(host, {
+			onstart: () => new Promise(() => {}),
+		});
+		await fireEvent.dblClick(editor.row(0));
+		await editor.start();
+
+		reading.release({ summary: README.summary, body: null });
+		await repliesShown();
+
+		expect(editor.plan).toEqual(NOTHING_CHANGED);
+		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+
+	it("leaves a commit dropped while it was open dropped once cancelled", async () => {
+		const editor = new OpenRebaseEditor(host);
+		await editor.editMessage(0);
+		await editor.chooseAction(0, "Drop");
+
+		await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+		expect(editor.actions).toEqual(["drop", "pick", "pick"]);
+	});
+
 	describe("once updated", () => {
 		let editor: OpenRebaseEditor;
 		let started: readonly RebaseStep[];

@@ -1,3 +1,4 @@
+import type { RebaseAction } from "../command-arguments.js";
 import { safeInvoke } from "../invoke.js";
 import {
 	joinMessage,
@@ -54,7 +55,8 @@ export class RebaseMessage {
 		plan.place(index);
 		const opening = ++this.#openings;
 		const given = await this.#messageOf(index);
-		if (opening !== this.#openings) return;
+		const changed = this.#actionOf(commit.oid) !== commit.action;
+		if (opening !== this.#openings || this.view.held() || changed) return;
 
 		this.#putBack();
 		this.summary = given.summary;
@@ -87,11 +89,17 @@ export class RebaseMessage {
 		this.view.onclose();
 	}
 
-	/** Leaves the commit as it was before the editor opened on it. */
+	/** Leaves the commit as it was before the editor opened on it, or as the
+	 *  user has since chosen in the plan. */
 	#putBack(): void {
 		const opened = this.#opened;
-		if (opened?.wasPick) this.view.plan.act(opened.oid, "pick");
+		if (opened?.wasPick && this.#actionOf(opened.oid) === "reword")
+			this.view.plan.act(opened.oid, "pick");
 		this.#opened = null;
+	}
+
+	#actionOf(oid: string): RebaseAction | undefined {
+		return this.view.plan.items.find((item) => item.oid === oid)?.action;
 	}
 
 	/** The message written here before, or the commit's own, with the message
