@@ -60,7 +60,7 @@ pub(super) struct RefReconciliation<R: Runtime> {
     pub(super) repo: String,
     /// The Git directory the repository shares with its worktrees, whose background fetch
     /// is waited for.
-    pub(super) common: Option<PathBuf>,
+    pub(super) common: PathBuf,
     pub(super) app: AppHandle<R>,
     pub(super) activity: Activity,
     pub(super) reconciliations: RefReconciliations,
@@ -70,10 +70,7 @@ impl<R: Runtime> RefReconciliation<R> {
     pub(super) async fn run(self) {
         let running = self.app.state::<RunningOp>();
         loop {
-            let _fetch_held_off = match &self.common {
-                Some(common) => Some(wait_background_idle(&running.0, common).await),
-                None => None,
-            };
+            let _fetch_held_off = wait_background_idle(&running.0, &self.common).await;
             self.reconciliations.read_refs_now(&self.repo);
             self.announce(self.reconcile().await);
 

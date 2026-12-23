@@ -116,7 +116,7 @@
 | `operation/` | What moves a repository's history by running the user's own git: commit and amend, cherry-pick and revert with their continue and abort, merge, rebase and interactive rebase, reset, undo and redo, and reading which of them is in progress. Each change waits for its turn at the repository | `src-tauri/src/operation/` |
 | `diff_stat.rs`, `shown_hunk.rs`, `git_path.rs` | What several commands send or take: a change's size, the hunk a view showed and a path as git holds it. A reply only one command builds is declared beside that command | `src-tauri/src/` |
 | `state/` | `RepoState` (open paths, each with the commit memo its graph captures reuse), `CommitCache` (versioned worktree graphs), `RunningOp` (shared-repository reservations); `GraphRebuild` owns checked capture and publication under current visibility | `src-tauri/src/state/` |
-| `watcher/` | `watch_in_background` / `stop_watcher`: a `notify` watch whose changes a pacer releases as `"repo-changed"` events; `RepoChanged` carries changed paths, an optional checked graph revision, a refs-only marker and a completed-command marker; `WatcherState::disabled()` turns the watch off | `src-tauri/src/watcher/` |
+| `watcher/` | `watch_in_background` / `stop_watcher`: follows each open repository with a `trunk-watch` watch and publishes its batches as `"repo-changed"` events; `RepoChanged` carries changed paths, an optional checked graph revision, a refs-only marker and a completed-command marker; `WatcherState::disabled()` turns the watch off | `src-tauri/src/watcher/` |
 
 ## Pattern Overview
 
@@ -176,11 +176,11 @@
 - Used by: `src-tauri/src/commands/review.rs`, `src-tauri/src/cli/`
 
 **Watch Layer:**
-- Purpose: What the filesystem watch needs to know about a repository, apart from how the app tells anyone, shared with trunk-tui's watch
+- Purpose: Following a repository on disk, from registering its paths to handing on paced batches of what changed, shared by the app and trunk-tui, which each decide only what a batch means to their own views
 - Location: `src-tauri/watch/src/`, the `trunk-watch` crate
-- Contains: `git_dirs.rs` (a worktree's git directories and what a changed path under them is: bookkeeping, refs, the index, or the worktree), `ignores.rs` (which worktree paths git ignores, with the index kept between batches), `roots.rs` (the paths a watch registers and the forms its reports name the worktree by), `changes.rs` (what a `notify` event changed), `pacer.rs` (when a batch of changes goes out), `writers.rs` (who is midway through writing the repository)
+- Contains: `watch.rs` (`Watch`, which registers a repository's paths and then hands its owner each batch on its own thread, and `Requests`, which asks it to catch up, to drop what a refresh covers, or to stop), `follower.rs` (which batches go out and when, with the time as an argument), `batch.rs` (what of a change a view shows, each path with its kind), `error.rs` (why a watch could not start), `git_dirs.rs` (a worktree's git directories and what a changed path under them is: refs, the index, git state, the worktree, or nothing a view shows), `ignores.rs` (which worktree paths git ignores, with the index kept between batches), `roots.rs` (the paths a watch registers and the forms its reports name the worktree by), `changes.rs` (what a `notify` event changed), `pacer.rs` (when a batch of changes goes out), `writers.rs` (who is midway through writing the repository)
 - Depends on: `git2`, `notify`, and `trunk-git` for the write gate. Not on Tauri, which its manifest does not list
-- Used by: `src-tauri/src/watcher/`, and trunk-tui's watch, which pins this repository by revision
+- Used by: `src-tauri/src/watcher/` and `src-tauri/tui/src/watch.rs`
 
 **Managed State Layer:**
 - Purpose: Cross-command shared state, Tauri-managed singletons
@@ -195,7 +195,7 @@
 
 1. `WelcomeScreen.svelte` calls its `onopen` → `App.svelte`'s `openRepository` asks for a folder through `tauri-plugin-dialog`, or takes the path of the recent repository the user clicked, and opens it with `safeInvoke("open_repo", { path })` (`safeInvoke` in `src/lib/invoke.ts`)
 2. Rust `open_repo` (`src-tauri/src/commands/repo/open_repo.rs`) captures the graph through `GraphRebuild::rebuild`, whose closure runs `repository::validate_and_open()` and `OpenRepo::read_graph()` on a blocking thread through `Activity::spawn_blocking`
-3. Graph result cached in `CommitCache`, repo path registered in `RepoState`, then `watch_in_background()` starts the watch on a thread of its own and `open_repo` returns without waiting for it, because registering an FSEvents stream waits on fseventsd and has taken 20 to 36 s while it was busy. It starts under the lock that registers the repository, and `close_repo` stops it under the same lock, so a watch is recorded only if no close or later open of that path came after its start. It registers the worktree and any Git directory outside it with one stream start, reports the whole repository as changed once it is live (it misses anything earlier), and emits `"watch-unavailable"` if it cannot register, which `App.svelte` shows as an error toast while the repository stays open
+3. Graph result cached in `CommitCache`, repo path registered in `RepoState`, then `watch_in_background()` starts the watch on a thread of its own and `open_repo` returns without waiting for it, because registering an FSEvents stream waits on fseventsd and has taken 20 to 36 s while it was busy. It starts under the lock that registers the repository, and `close_repo` stops it under the same lock, so a watch is recorded only if no close or later open of that path came after its start. It registers the worktree and any Git directory outside it with one stream start, reports the whole repository as changed once it is live (it misses anything earlier), and emits `"watch-unavailable"` if it cannot start, which `App.svelte` shows as an error toast while the repository stays open
 4. Frontend receives `Ok(())`, updates `tabs` state in `App.svelte`, renders `RepoView.svelte`
 5. `RepoView` → `CommitGraph` calls `safeInvoke("get_commit_graph", { path, offset: 0 })` → returns first 200 `GraphCommit` rows from cache
 6. `CommitGraph` runs `buildGraphData()` → `buildOverlayPaths()` → renders SVG overlay via `VirtualList`

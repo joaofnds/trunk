@@ -8,8 +8,6 @@ use git2::Repository;
 /// What a changed path is to a view of the worktree it was watched for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PathKind {
-    /// Git's own record keeping, which changes nothing a view shows.
-    Bookkeeping,
     /// The refs every worktree shares: the branches, the tags and the remote branches.
     Refs,
     /// The worktree's index, which changes which files are staged and nothing else.
@@ -57,34 +55,35 @@ impl GitDirs {
         &self.common
     }
 
-    /// What `path`, a path the file system reported, is to a view of this worktree.
+    /// What `path`, a path the file system reported, is to a view of this worktree, or
+    /// `None` for git's own record keeping, which changes nothing a view shows.
     #[must_use]
-    pub fn classify(&self, path: &Path) -> PathKind {
+    pub fn classify(&self, path: &Path) -> Option<PathKind> {
         if self.private != self.common
             && !path.starts_with(&self.private)
             && let Ok(relative) = path.strip_prefix(&self.common)
             && is_the_main_worktrees_own(relative)
         {
-            return PathKind::Bookkeeping;
+            return None;
         }
 
         let Ok(relative) = path
             .strip_prefix(&self.private)
             .or_else(|_| path.strip_prefix(&self.common))
         else {
-            return PathKind::Worktree;
+            return Some(PathKind::Worktree);
         };
 
         if is_the_stash(relative) {
-            PathKind::GitState
+            Some(PathKind::GitState)
         } else if is_bookkeeping(relative) {
-            PathKind::Bookkeeping
+            None
         } else if relative.starts_with("refs") || relative == Path::new("packed-refs") {
-            PathKind::Refs
+            Some(PathKind::Refs)
         } else if relative == Path::new("index") {
-            PathKind::Index
+            Some(PathKind::Index)
         } else {
-            PathKind::GitState
+            Some(PathKind::GitState)
         }
     }
 }

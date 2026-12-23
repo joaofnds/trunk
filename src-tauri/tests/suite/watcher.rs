@@ -138,10 +138,11 @@ fn a_moved_head_emits_a_repository_change_where_the_worktree_ignores_its_git_dir
     let root = dir.path().canonicalize().unwrap();
     git2::Repository::init_opts(
         root.join("meta"),
-        git2::RepositoryInitOptions::new().workdir_path(&root),
+        git2::RepositoryInitOptions::new()
+            .no_dotgit_dir(true)
+            .workdir_path(&root),
     )
     .unwrap();
-    std::fs::write(root.join(".git"), "gitdir: meta\n").unwrap();
     std::fs::write(root.join(".gitignore"), "meta/\n").unwrap();
     let app = watcher_app();
     let events = repo_changed_events(app.handle());

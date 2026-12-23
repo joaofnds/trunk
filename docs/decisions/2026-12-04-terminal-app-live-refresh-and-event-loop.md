@@ -69,7 +69,8 @@ add a second path to keep correct for the cost of the layout alone.
 
 ### 2. Which changes count, and how they are batched: as Trunk decides
 
-Taken from Trunk's watcher, with its reasons:
+Trunk's watcher decides them, in the `trunk-watch` crate both apps follow a repository with
+(`src-tauri/watch/src/watch.rs`), for these reasons:
 
 - An `Access` event other than a write-close is dropped (Linux inotify reports opens and
   reads while git reads metadata).
@@ -121,7 +122,8 @@ comparison tells the two apart by the file on disk.
 The batching is a state machine that takes the time as an argument, so its tests drive a
 clock rather than wait on one. A clippy `disallowed-methods` rule refuses the reads of the
 real clocks (`Instant::now` and `elapsed`, `SystemTime::now` and `elapsed`) and
-`thread::sleep` everywhere but `src/clock.rs`, which wraps them.
+`thread::sleep` everywhere but `src/clock.rs`, which wraps them, and the loop in `trunk-watch`
+that drives the state machine.
 
 ### 3. The loop waits on one channel, and crossterm's event stream reads the terminal
 

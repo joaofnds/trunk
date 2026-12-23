@@ -8,30 +8,44 @@ use tauri::{AppHandle, Runtime};
 #[cfg(feature = "test-util")]
 use trunk_git::error::{Code, TrunkError};
 #[cfg(feature = "test-util")]
-use trunk_watch::changes::Changes;
+use trunk_watch::batch::Filter;
+#[cfg(feature = "test-util")]
+use trunk_watch::changes::{Changes, Paths};
+#[cfg(feature = "test-util")]
+use trunk_watch::git_dirs::GitDirs;
+use trunk_watch::watch::Requests;
 
 use super::ref_reconciliation::RefReconciliations;
-use super::repo_watcher::RepoWatcher;
 #[cfg(feature = "test-util")]
-use super::routing::{ChangeRouter, Routed};
-#[cfg(feature = "test-util")]
-use super::start::open_for_watching;
+use super::routing::ChangeRouter;
 use super::watch_refresh::WatchRefresh;
+
+/// A live watch, which stops once this drops.
+struct LiveWatch(Requests);
+
+impl Drop for LiveWatch {
+    fn drop(&mut self) {
+        self.0.stop();
+    }
+}
 
 /// The repositories being watched, and the watch starts not yet finished.
 #[derive(Default)]
 pub struct Watches {
-    pub(super) live: HashMap<String, RepoWatcher>,
+    live: HashMap<String, LiveWatch>,
     starting: HashMap<String, u64>,
     started: u64,
 }
 
 impl Watches {
-    /// How many repositories have a live watch.
+    /// The repositories with a live watch, sorted.
     #[cfg(feature = "test-util")]
     #[must_use]
-    pub fn live_count(&self) -> usize {
-        self.live.len()
+    pub fn live_repositories(&self) -> Vec<String> {
+        let mut repositories: Vec<String> = self.live.keys().cloned().collect();
+        repositories.sort_unstable();
+
+        repositories
     }
 
     pub(super) fn begin(&mut self, repo: String) -> u64 {
@@ -51,6 +65,12 @@ impl Watches {
         }
 
         current
+    }
+
+    /// Keeps the watch of `repo` that takes `requests` going until it is stopped or
+    /// another takes its place.
+    pub(super) fn record(&mut self, repo: String, requests: Requests) {
+        self.live.insert(repo, LiveWatch(requests));
     }
 
     pub(super) fn stop(&mut self, repo: &str) {
@@ -85,11 +105,12 @@ impl WatcherState {
         cache: &crate::state::CommitCache,
         _turn: &trunk_git::write_gate::Turn,
     ) -> Option<WatchRefresh> {
-        let outbox = self.watches.lock().unwrap().live.get(repo)?.outbox.clone();
+        let watch = self.watches.lock().unwrap().live.get(repo)?.0.clone();
         if cache.session_id(repo) != Some(session) {
             return None;
         }
-        WatchRefresh::request(outbox).await
+
+        Some(WatchRefresh::request(watch).await)
     }
 
     /// A state that refuses to watch. The application test harness manages one of
@@ -102,22 +123,24 @@ impl WatcherState {
         }
     }
 
-    /// Deliver an observed batch and join its ref reconciliation without waiting on the pacer.
+    /// Deliver observed changes and join their ref reconciliation without waiting on a watch.
     /// # Errors
-    /// Returns `spawn_error` if the reconciliation task fails to join.
+    /// Returns the error when the repository at `path` cannot be read, and `spawn_error`
+    /// when the reconciliation task fails to join.
     #[cfg(feature = "test-util")]
     pub async fn deliver_changes<R: Runtime>(
         &self,
         path: &Path,
-        changed: trunk_watch::changes::Paths,
+        changed: Paths,
         app: &AppHandle<R>,
     ) -> Result<(), TrunkError> {
-        let git = open_for_watching(path).map(|(git, _)| git);
-        let routed = ChangeRouter::new(path, git, app.clone(), self.reconciliations.clone())
-            .route(Changes::Paths(changed));
+        let git = GitDirs::of(&git2::Repository::open(path)?)?;
+        let router = ChangeRouter::new(path, &git, app.clone(), self.reconciliations.clone());
+        let batch = Filter::of(path, git).batch_of(Changes::Paths(changed));
 
-        if let Routed::Published(Some(task)) = routed {
-            task.await
+        if let Some(reconciling) = batch.and_then(|batch| router.route(batch)) {
+            reconciling
+                .await
                 .map_err(|error| TrunkError::new(Code::SpawnError, error.to_string()))?;
         }
 

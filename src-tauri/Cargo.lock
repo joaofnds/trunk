@@ -6593,7 +6593,6 @@ dependencies = [
  "crossterm",
  "futures-core",
  "git2",
- "notify",
  "pty-process",
  "ratatui",
  "rustix",

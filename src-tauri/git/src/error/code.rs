@@ -209,7 +209,6 @@ pub enum Code {
     UpdateWindowState,
     VersionChanged,
     Watch,
-    WatcherUnavailable,
     WorkerFailed,
     WorkerInput,
     WorkerOutput,

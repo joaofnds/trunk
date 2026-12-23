@@ -156,7 +156,8 @@ fn serve(
                 .watches
                 .lock()
                 .unwrap()
-                .live_count();
+                .live_repositories()
+                .len();
             Ok(Ok(json!(count)))
         }
 

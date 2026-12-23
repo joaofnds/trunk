@@ -3,13 +3,10 @@ use std::path::PathBuf;
 use git2::Repository;
 use tempfile::TempDir;
 use trunk_git::test_repo::fixture;
-use trunk_watch::changes::{Changes, Paths};
-use trunk_watch::git_dirs::GitDirs;
-use trunk_watch::ignores::Ignores;
-use trunk_watch::pacer::{GATHER_WINDOW, PACING_INTERVAL};
-use trunk_watch::writers::Writers;
+use trunk_watch::batch::Batch;
+use trunk_watch::git_dirs::PathKind;
 
-use super::{Follower, Reach, reach};
+use super::Report;
 use crate::fixture::commit_files;
 
 /// A repository ignoring `target/`, with `src.rs` committed, and its canonical path.
@@ -28,85 +25,31 @@ fn ignoring_target() -> (TempDir, Repository, PathBuf) {
     (dir, repo, root)
 }
 
-/// How far a batch of `relative` paths, under the repository's canonical root,
-/// reaches into what the app shows.
-fn reach_of_batch(relative: &[&str]) -> Reach {
-    let (_dir, repo, root) = ignoring_target();
-    let paths = Paths::of(relative.iter().map(|path| root.join(path))).unwrap();
-
-    reach(
-        &GitDirs::of(&repo).unwrap(),
-        &mut Ignores::of(&root),
-        Changes::Paths(paths),
-    )
-}
-
-macro_rules! reach_cases {
-        ($($name:ident: $relative:expr => $reach:ident,)*) => {$(
-            #[test]
-            fn $name() {
-                assert_eq!(reach_of_batch(&$relative), Reach::$reach);
-            }
-        )*};
-    }
-
-reach_cases! {
-    an_edited_tracked_file_reaches_the_repository: ["src.rs"] => Repository,
-    a_moved_branch_reaches_the_repository: [".git/refs/heads/main"] => Repository,
-    one_path_reaching_the_repository_makes_the_batch_reach_it: ["target/app", "src.rs"] => Repository,
-    the_index_alone_reaches_the_index: [".git/index"] => Index,
-    the_index_with_an_edited_file_reaches_the_repository: [".git/index", "src.rs"] => Repository,
-    the_index_with_ignored_output_reaches_the_index: [".git/index", "target/app"] => Index,
-    gits_bookkeeping_alone_reaches_nothing: [".git/index.lock", ".git/objects/ab/cdef"] => Nothing,
-    build_output_git_ignores_reaches_nothing: ["target/debug/app"] => Nothing,
+fn report_of(kinds: &[PathKind]) -> Report {
+    Report::of(&Batch::Paths(
+        kinds.iter().map(|&kind| ("path".into(), kind)).collect(),
+    ))
 }
 
 #[test]
-fn a_moved_head_reaches_the_repository_where_the_worktree_ignores_its_git_directory() {
-    let dir = TempDir::new().unwrap();
-    let root = dir.path().canonicalize().unwrap();
-    let repo = Repository::init_opts(
-        root.join("meta"),
-        git2::RepositoryInitOptions::new()
-            .no_dotgit_dir(true)
-            .workdir_path(&root),
-    )
-    .unwrap();
-    commit_files(&repo, &[(".gitignore", Some("meta/\n"))], "first");
-    let head = Paths::of([root.join("meta/HEAD")]).unwrap();
+fn a_change_to_the_index_alone_is_reported_as_the_index() {
+    let report = report_of(&[PathKind::Index]);
 
-    let reached = reach(
-        &GitDirs::of(&repo).unwrap(),
-        &mut Ignores::of(&root),
-        Changes::Paths(head),
-    );
-
-    assert_eq!(reached, Reach::Repository);
+    assert!(matches!(report, Report::IndexChanged), "{report:?}");
 }
 
 #[test]
-fn ignored_output_reaches_the_repository_while_the_configuration_will_not_parse() {
-    let (_dir, repo, root) = ignoring_target();
-    let git = GitDirs::of(&repo).unwrap();
-    std::fs::write(root.join(".git/config"), "[core\n").unwrap();
-    let output = Paths::of([root.join("target/app")]).unwrap();
+fn a_change_to_the_index_and_a_file_is_reported_as_the_repository() {
+    let report = report_of(&[PathKind::Index, PathKind::Worktree]);
 
-    let reached = reach(&git, &mut Ignores::of(&root), Changes::Paths(output));
-
-    assert_eq!(reached, Reach::Repository);
+    assert!(matches!(report, Report::Changed), "{report:?}");
 }
 
 #[test]
-fn a_batch_lost_track_of_reaches_the_repository() {
-    let (_dir, repo, root) = ignoring_target();
+fn an_unscoped_change_is_reported_as_the_repository() {
+    let report = Report::of(&Batch::Unscoped);
 
-    let reached = reach(
-        &GitDirs::of(&repo).unwrap(),
-        &mut Ignores::of(&root),
-        Changes::Unscoped,
-    );
-
-    assert_eq!(reached, Reach::Repository);
+    assert!(matches!(report, Report::Changed), "{report:?}");
 }
 
 mod start {
@@ -115,8 +58,9 @@ mod start {
 
     use git2::Repository;
     use tempfile::TempDir;
+    use trunk_watch::error::WatchError;
 
-    use super::super::{Report, WatchError, start};
+    use super::super::{Report, start};
     use super::ignoring_target;
 
     /// The first `wanted` reports of a watch of `root`, which it is then told to stop.
@@ -207,134 +151,5 @@ mod start {
             ),
             "{report:?}"
         );
-    }
-}
-
-mod follower {
-    use std::path::{Path, PathBuf};
-    use std::time::Duration;
-
-    use notify::event::{DataChange, ModifyKind};
-    use notify::{Event, EventKind};
-    use tempfile::TempDir;
-
-    use super::{
-        Follower, GATHER_WINDOW, GitDirs, PACING_INTERVAL, Reach, Writers, ignoring_target,
-    };
-
-    const fn ms(millis: u64) -> Duration {
-        Duration::from_millis(millis)
-    }
-
-    /// A follower of the repository `ignoring_target` makes, and its canonical root.
-    fn follower() -> (TempDir, Follower, PathBuf) {
-        let (dir, repo, root) = ignoring_target();
-        let follower = Follower::new(&root, GitDirs::of(&repo).unwrap(), Writers::of(&repo));
-
-        (dir, follower, root)
-    }
-
-    /// The file system's report that the file at `relative`, under `root`, was written.
-    fn written(root: &Path, relative: &str) -> Event {
-        let kind = EventKind::Modify(ModifyKind::Data(DataChange::Content));
-
-        Event::new(kind).add_path(root.join(relative))
-    }
-
-    #[test]
-    fn an_edit_is_reported_once_its_batch_is_due() {
-        let (_dir, mut follower, root) = follower();
-
-        follower.notice(ms(0), Ok(written(&root, "src.rs")));
-
-        assert_eq!(follower.take_due(GATHER_WINDOW), Reach::Repository);
-    }
-
-    #[test]
-    fn a_write_to_the_index_alone_is_reported_as_the_index() {
-        let (_dir, mut follower, root) = follower();
-
-        follower.notice(ms(0), Ok(written(&root, ".git/index")));
-
-        assert_eq!(follower.take_due(GATHER_WINDOW), Reach::Index);
-    }
-
-    #[test]
-    fn a_reported_write_to_the_index_paces_the_next_batch() {
-        let (_dir, mut follower, root) = follower();
-        follower.notice(ms(0), Ok(written(&root, ".git/index")));
-        follower.take_due(ms(100));
-        follower.notice(ms(110), Ok(written(&root, "src.rs")));
-
-        let paced = follower.take_due(ms(110) + GATHER_WINDOW);
-        let due = follower.take_due(ms(100) + PACING_INTERVAL);
-
-        assert_eq!((paced, due), (Reach::Nothing, Reach::Repository));
-    }
-
-    #[test]
-    fn gits_bookkeeping_alone_is_never_reported() {
-        let (_dir, mut follower, root) = follower();
-
-        follower.notice(ms(0), Ok(written(&root, ".git/objects/ab/cdef")));
-
-        assert_eq!(follower.take_due(ms(5_000)), Reach::Nothing);
-    }
-
-    #[test]
-    fn a_batch_that_was_not_reported_does_not_pace_the_next() {
-        let (_dir, mut follower, root) = follower();
-        follower.notice(ms(0), Ok(written(&root, ".git/objects/ab/cdef")));
-        follower.take_due(ms(100));
-
-        follower.notice(ms(110), Ok(written(&root, "src.rs")));
-
-        assert_eq!(
-            follower.take_due(ms(110) + GATHER_WINDOW),
-            Reach::Repository
-        );
-    }
-
-    #[test]
-    fn a_reported_batch_paces_the_next() {
-        let (_dir, mut follower, root) = follower();
-        follower.notice(ms(0), Ok(written(&root, "src.rs")));
-        follower.take_due(ms(100));
-        follower.notice(ms(110), Ok(written(&root, "src.rs")));
-
-        let paced = follower.take_due(ms(110) + GATHER_WINDOW);
-        let due = follower.take_due(ms(100) + PACING_INTERVAL);
-
-        assert_eq!((paced, due), (Reach::Nothing, Reach::Repository));
-    }
-
-    #[test]
-    fn a_follower_holding_nothing_waits_without_a_deadline() {
-        let (_dir, follower, _root) = follower();
-
-        assert_eq!(follower.deadline(), None);
-    }
-
-    #[test]
-    fn the_catch_up_after_registering_is_reported() {
-        let (_dir, mut follower, _root) = follower();
-
-        follower.catch_up(ms(0));
-
-        assert_eq!(follower.take_due(GATHER_WINDOW), Reach::Repository);
-    }
-
-    #[test]
-    fn a_due_batch_waits_for_git_to_release_the_index_lock() {
-        let (_dir, mut follower, root) = follower();
-        let lock = root.join(".git/index.lock");
-        std::fs::write(&lock, "").unwrap();
-        follower.notice(ms(0), Ok(written(&root, "src.rs")));
-
-        let locked = follower.take_due(GATHER_WINDOW);
-        std::fs::remove_file(&lock).unwrap();
-        let released = follower.take_due(GATHER_WINDOW + ms(5));
-
-        assert_eq!((locked, released), (Reach::Nothing, Reach::Repository));
     }
 }

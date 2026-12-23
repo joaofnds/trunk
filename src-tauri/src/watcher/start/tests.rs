@@ -1,11 +1,14 @@
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{self, Sender};
+use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use trunk_watch::writers::Writer;
+use tempfile::TempDir;
 
 use super::*;
+use crate::activity::ActivityState;
+use crate::state::{CommitCache, GraphCache};
+use crate::watcher::RepoChanged;
 
 /// How long a held registration waits for its release. It bounds a stalled
 /// test and never decides a pass.
@@ -23,23 +26,37 @@ impl<F> Registration for F where
 
 fn app_with(state: WatcherState) -> tauri::App<tauri::test::MockRuntime> {
     let app = tauri::test::mock_app();
+    app.manage(ActivityState::default());
+    app.manage(CommitCache::new(GraphCache::default()));
     app.manage(state);
     app
 }
 
+/// An empty repository and the path a watch of it is asked for by.
+fn repository() -> (TempDir, String) {
+    let directory = tempfile::tempdir().unwrap();
+    git2::Repository::init(directory.path()).unwrap();
+    let path = directory.path().to_string_lossy().into_owned();
+
+    (directory, path)
+}
+
 fn recorded(app: &tauri::App<tauri::test::MockRuntime>) -> Vec<String> {
-    let mut repos: Vec<String> = app
-        .state::<WatcherState>()
+    app.state::<WatcherState>()
         .watches
         .lock()
         .unwrap()
-        .live
-        .keys()
-        .cloned()
-        .collect();
+        .live_repositories()
+}
 
-    repos.sort();
-    repos
+/// The repositories `app` tells its subscribers changed, as it tells them.
+fn changed_reports(app: &tauri::App<tauri::test::MockRuntime>) -> Receiver<RepoChanged> {
+    let (reported, reports) = mpsc::channel();
+    tauri::Listener::listen(app.handle(), "repo-changed", move |event| {
+        let _ = reported.send(serde_json::from_str(event.payload()).unwrap());
+    });
+
+    reports
 }
 
 fn unwatched_reports(
@@ -66,7 +83,17 @@ fn start(
         .unwrap()
 }
 
-fn started(app: &tauri::App<tauri::test::MockRuntime>, repo: &str, register: impl Registration) {
+/// Watches `repo` and returns once the watch is live, which it tells by reporting the
+/// whole repository as changed.
+fn watched(app: &tauri::App<tauri::test::MockRuntime>, repo: &str) {
+    let reports = changed_reports(app);
+    start(app, repo, registering()).unwrap();
+
+    assert_eq!(reports.recv().unwrap(), RepoChanged::whole_repo(repo));
+}
+
+/// Starts a watch of `repo` that comes to nothing, and returns once its thread ended.
+fn refused(app: &tauri::App<tauri::test::MockRuntime>, repo: &str, register: impl Registration) {
     start(app, repo, register).unwrap().join().unwrap();
 }
 
@@ -91,74 +118,53 @@ fn registering() -> impl Registration {
 #[test]
 fn an_enabled_start_records_the_path() {
     let app = app_with(WatcherState::default());
+    let (_directory, repo) = repository();
 
-    started(&app, "repo", registering());
+    watched(&app, &repo);
 
-    assert_eq!(recorded(&app), ["repo"]);
+    assert_eq!(recorded(&app), [repo]);
 }
 
 #[test]
 fn stopping_one_path_leaves_the_other_registered() {
     let app = app_with(WatcherState::default());
-    started(&app, "repo-one", registering());
-    started(&app, "repo-two", registering());
+    let (_one, repo_one) = repository();
+    let (_two, repo_two) = repository();
+    watched(&app, &repo_one);
+    watched(&app, &repo_two);
 
-    stop_watcher("repo-one", &app.state::<WatcherState>());
+    stop_watcher(&repo_one, &app.state::<WatcherState>());
 
-    assert_eq!(recorded(&app), ["repo-two"]);
+    assert_eq!(recorded(&app), [repo_two]);
+}
+
+#[test]
+fn stopping_a_path_ends_its_watch() {
+    let app = app_with(WatcherState::default());
+    let (_directory, repo) = repository();
+    let reports = changed_reports(&app);
+    let watching = start(&app, &repo, registering()).unwrap();
+    reports.recv().unwrap();
+
+    stop_watcher(&repo, &app.state::<WatcherState>());
+
+    assert!(watching.join().is_ok());
 }
 
 #[test]
 fn the_start_returns_before_the_registration_does() {
     let app = app_with(WatcherState::default());
+    let (_directory, repo) = repository();
+    let reports = changed_reports(&app);
     let (release, registration) = held(Ok(()));
 
-    let watching = start(&app, "repo", registration).unwrap();
+    start(&app, &repo, registration).unwrap();
     let while_registering = recorded(&app);
     release.send(()).unwrap();
-    watching.join().unwrap();
+    reports.recv().unwrap();
 
     assert_eq!(while_registering, Vec::<String>::new());
-    assert_eq!(recorded(&app), ["repo"]);
-}
-
-#[test]
-fn a_linked_worktree_registers_its_shared_git_directory_with_it_in_one_registration() {
-    let directory = tempfile::tempdir().unwrap();
-    let repo = git2::Repository::init(directory.path().join("primary")).unwrap();
-    let signature = git2::Signature::now("Fixture", "fixture@example.com").unwrap();
-    let tree_id = repo.treebuilder(None).unwrap().write().unwrap();
-    let tree = repo.find_tree(tree_id).unwrap();
-    let commit_id = repo
-        .commit(Some("HEAD"), &signature, &signature, "initial", &tree, &[])
-        .unwrap();
-    let commit = repo.find_commit(commit_id).unwrap();
-    repo.branch("linked", &commit, false).unwrap();
-    let branch = repo.find_reference("refs/heads/linked").unwrap();
-    let mut options = git2::WorktreeAddOptions::new();
-    options.reference(Some(&branch));
-    let linked = directory.path().join("linked");
-    repo.worktree("linked", &linked, Some(&options)).unwrap();
-    let app = app_with(WatcherState::default());
-    let registrations = Arc::new(Mutex::new(Vec::new()));
-    let registered = Arc::clone(&registrations);
-
-    started(&app, &linked.to_string_lossy(), move |_, paths| {
-        registered.lock().unwrap().push(paths.to_vec());
-        Ok(())
-    });
-
-    assert_eq!(
-        *registrations.lock().unwrap(),
-        [vec![
-            linked,
-            directory
-                .path()
-                .join("primary/.git")
-                .canonicalize()
-                .unwrap()
-        ]]
-    );
+    assert_eq!(recorded(&app), [repo]);
 }
 
 #[test]
@@ -180,17 +186,26 @@ fn a_disabled_state_skips_registration_and_records_nothing() {
 #[test]
 fn a_failed_registration_reports_the_repository_as_unwatched() {
     let app = app_with(WatcherState::default());
+    let (_directory, repo) = repository();
     let reports = unwatched_reports(&app);
 
-    started(&app, "repo", failing);
+    refused(&app, &repo, failing);
 
-    assert_eq!(
-        *reports.lock().unwrap(),
-        [WatchUnavailable {
-            repo: "repo".to_owned()
-        }]
-    );
+    assert_eq!(*reports.lock().unwrap(), [WatchUnavailable { repo }]);
     assert_eq!(recorded(&app), Vec::<String>::new());
+}
+
+#[test]
+fn a_repository_whose_git_directory_is_missing_is_reported_as_unwatched() {
+    let app = app_with(WatcherState::default());
+    let directory = tempfile::tempdir().unwrap();
+    std::fs::write(directory.path().join(".git"), "gitdir: gone\n").unwrap();
+    let repo = directory.path().to_string_lossy().into_owned();
+    let reports = unwatched_reports(&app);
+
+    refused(&app, &repo, registering());
+
+    assert_eq!(*reports.lock().unwrap(), [WatchUnavailable { repo }]);
 }
 
 mod when_the_repository_closes_during_the_start {
@@ -199,10 +214,11 @@ mod when_the_repository_closes_during_the_start {
     #[test]
     fn the_repository_is_never_watched() {
         let app = app_with(WatcherState::default());
+        let (_directory, repo) = repository();
         let (release, registration) = held(Ok(()));
-        let watching = start(&app, "repo", registration).unwrap();
+        let watching = start(&app, &repo, registration).unwrap();
 
-        stop_watcher("repo", &app.state::<WatcherState>());
+        stop_watcher(&repo, &app.state::<WatcherState>());
         release.send(()).unwrap();
         watching.join().unwrap();
 
@@ -212,11 +228,12 @@ mod when_the_repository_closes_during_the_start {
     #[test]
     fn a_failed_registration_reports_nothing() {
         let app = app_with(WatcherState::default());
+        let (_directory, repo) = repository();
         let reports = unwatched_reports(&app);
         let (release, registration) = held(Err(notify::Error::generic("registration failed")));
-        let watching = start(&app, "repo", registration).unwrap();
+        let watching = start(&app, &repo, registration).unwrap();
 
-        stop_watcher("repo", &app.state::<WatcherState>());
+        stop_watcher(&repo, &app.state::<WatcherState>());
         release.send(()).unwrap();
         watching.join().unwrap();
 
@@ -230,26 +247,16 @@ mod when_the_repository_opens_again_during_the_start {
     #[test]
     fn the_earlier_start_neither_reports_nor_disturbs_the_later_watch() {
         let app = app_with(WatcherState::default());
+        let (_directory, repo) = repository();
         let reports = unwatched_reports(&app);
         let (release, registration) = held(Err(notify::Error::generic("registration failed")));
-        let earlier = start(&app, "repo", registration).unwrap();
-        started(&app, "repo", registering());
+        let earlier = start(&app, &repo, registration).unwrap();
+        watched(&app, &repo);
 
         release.send(()).unwrap();
         earlier.join().unwrap();
 
         assert_eq!(*reports.lock().unwrap(), Vec::<WatchUnavailable>::new());
-        assert_eq!(recorded(&app), ["repo"]);
+        assert_eq!(recorded(&app), [repo]);
     }
-}
-
-#[test]
-fn a_watch_sees_trunk_midway_through_writing_the_repository() {
-    let directory = tempfile::tempdir().unwrap();
-    let repo = git2::Repository::init(directory.path()).unwrap();
-    let (_, writers) = open_for_watching(directory.path()).unwrap();
-
-    let _turn = trunk_git::write_gate::wait_for_turn(&repo);
-
-    assert_eq!(writers.current(), Writer::App);
 }
