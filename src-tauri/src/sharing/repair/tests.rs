@@ -65,3 +65,12 @@ fn a_trunk_that_may_not_share_rewrites_no_plist() {
     let written = std::fs::read(&places.plist).unwrap();
     assert_eq!(agent::program_of(&written), Some(gone));
 }
+
+#[test]
+fn a_plist_that_will_not_read_is_reported() {
+    let home = tempfile::tempdir().unwrap();
+    let places = installed(home.path());
+    std::fs::create_dir(&places.plist).unwrap();
+
+    assert!(repair(&places).is_err());
+}

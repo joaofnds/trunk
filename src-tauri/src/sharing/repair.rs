@@ -1,3 +1,5 @@
+use std::io::ErrorKind;
+
 use super::agent;
 use super::host::Places;
 
@@ -9,17 +11,21 @@ use super::host::Places;
 ///
 /// # Errors
 ///
-/// Returns why when the plist cannot be rewritten.
+/// Returns why when the plist cannot be read or rewritten.
 pub fn repair(places: &Places) -> std::io::Result<bool> {
     if places.cannot_share.is_some() {
         return Ok(false);
     }
-    let Ok(written) = std::fs::read(&places.plist) else {
-        return Ok(false);
+
+    let written = match std::fs::read(&places.plist) {
+        Ok(written) => written,
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(false),
+        Err(error) => return Err(error),
     };
     let Some(named) = agent::program_of(&written) else {
         return Ok(false);
     };
+
     if named.exists() || named == places.program {
         return Ok(false);
     }
