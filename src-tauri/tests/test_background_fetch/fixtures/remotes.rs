@@ -3,7 +3,7 @@ use serde_json::Value;
 use std::path::PathBuf;
 
 use crate::common::context::TestContext;
-use crate::common::graph_shapes::{raw_commit, sig_at};
+use crate::common::graph_shapes::{Branch, MAIN};
 
 pub struct RemoteFixture {
     pub source: TestContext,
@@ -103,15 +103,15 @@ impl RemoteFixture {
 
     pub fn advance_main(&self) -> Oid {
         let repo = self.source.repo();
-        let parent = repo.find_commit(self.existing).unwrap();
-        let oid = raw_commit(
-            &repo,
-            &sig_at(1_700_172_800),
-            "refs/heads/main",
+        let main = Branch {
+            repo: &repo,
+            refname: MAIN,
+        };
+        let oid = main.commit(
+            1_700_172_800,
             "Remote update",
-            "new.txt",
-            "new",
-            &[&parent],
+            ("new.txt", "new"),
+            &[self.existing],
         );
         repo.remote_anonymous(self.address())
             .unwrap()

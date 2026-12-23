@@ -495,10 +495,36 @@ fn a_lane_claim_carrying_several_refs_names_the_local_branch_over_the_tag() {
 /// A ref the user hid takes its pill and its private history out of the graph, and leaves
 /// every other row exactly where the all-visible layout put it.
 #[test]
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn a_hidden_ref_drops_its_pill_and_the_commits_only_it_reaches() {
+    let source = main_beside_a_remote_topic();
+    let mut hidden = RefVisibility::default();
+    hidden
+        .hidden_refs
+        .insert("refs/remotes/origin/topic".to_owned());
+
+    let visible = layout(&apply_visibility(&source, &hidden), 0, usize::MAX);
+
+    let summaries: Vec<&str> = visible.commits.iter().map(|c| c.summary.as_str()).collect();
+    assert_eq!(summaries, ["Tip", "Init"]);
+    assert!(
+        visible
+            .commits
+            .iter()
+            .all(|c| c.refs.iter().all(|r| r.short_name != "origin/topic"))
+    );
+
+    let all = layout(&source, 0, usize::MAX);
+    let places = |commits: &[trunk_git::types::GraphCommit]| -> Vec<(String, usize)> {
+        commits.iter().map(|c| (c.oid.clone(), c.column)).collect()
+    };
+    assert_eq!(places(&visible.commits), places(&all.commits[1..]));
+}
+
+/// `main` and `origin/topic`, one commit each off a shared root.
+fn main_beside_a_remote_topic() -> GraphSource {
     let (topic, tip, root) = (oid(1), oid(2), oid(3));
-    let source = GraphSource {
+
+    GraphSource {
         placement: PlacementInput {
             oids: vec![topic, tip, root],
             parents: OidMap::from_iter([(topic, vec![root]), (tip, vec![root]), (root, vec![])]),
@@ -533,29 +559,7 @@ fn a_hidden_ref_drops_its_pill_and_the_commits_only_it_reaches() {
             ),
         ]),
         stash_order: Vec::new(),
-    };
-
-    let mut hidden = RefVisibility::default();
-    hidden
-        .hidden_refs
-        .insert("refs/remotes/origin/topic".to_owned());
-
-    let visible = layout(&apply_visibility(&source, &hidden), 0, usize::MAX);
-
-    let summaries: Vec<&str> = visible.commits.iter().map(|c| c.summary.as_str()).collect();
-    assert_eq!(summaries, ["Tip", "Init"]);
-    assert!(
-        visible
-            .commits
-            .iter()
-            .all(|c| c.refs.iter().all(|r| r.short_name != "origin/topic"))
-    );
-
-    let all = layout(&source, 0, usize::MAX);
-    let places = |commits: &[trunk_git::types::GraphCommit]| -> Vec<(String, usize)> {
-        commits.iter().map(|c| (c.oid.clone(), c.column)).collect()
-    };
-    assert_eq!(places(&visible.commits), places(&all.commits[1..]));
+    }
 }
 
 /// Two rows, with `main` and `origin/main` both on the tip.

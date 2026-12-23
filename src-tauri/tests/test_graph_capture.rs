@@ -29,83 +29,78 @@ once you know why it moved, and only at the user's explicit direction.";
 /// A captured input's name, and the repository it is captured from.
 type Shape = (&'static str, fn() -> TestContext);
 
-/// Every repository shape a migrated placement test reads. Each builder is the one the
-/// original repository-building test used, moved rather than rewritten — a rewritten shape is
-/// a re-derivation of the repository, which is exactly what capturing exists to avoid.
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
-fn shapes() -> Vec<Shape> {
-    vec![
-        ("linear-topology", linear_topology_repo),
-        ("linear-300-commits", linear_300_commits_repo),
-        ("backdated-stash", graph_shapes::backdated_stash_repo),
-        ("branch-fork", graph_shapes::branch_fork_repo),
-        ("criss-cross-merge", graph_shapes::criss_cross_merge_repo),
-        ("freed-column-reuse", graph_shapes::freed_column_reuse_repo),
-        ("merge-feature", graph_shapes::merge_feature_repo),
-        ("orphan-stash", graph_shapes::orphan_stash_repo),
-        ("stash-on-head-tip", graph_shapes::stash_on_head_tip_repo),
-        (
-            "stash-tip-clean",
-            graph_shapes::stash_on_tip_with_ignore_repo,
-        ),
-        (
-            "stash-tip-dirty-tracked",
-            graph_shapes::stash_on_tip_dirty_tracked_repo,
-        ),
-        ("stash-tip-staged", graph_shapes::stash_on_tip_staged_repo),
-        (
-            "stash-tip-untracked",
-            graph_shapes::stash_on_tip_untracked_repo,
-        ),
-        ("topic-below-clean", graph_shapes::topic_below_clean_repo),
-        ("topic-below-dirty", graph_shapes::topic_below_dirty_repo),
-        ("stash-on-mid-chain", graph_shapes::stash_on_mid_chain_repo),
-        (
-            "stash-under-extended-head-lane",
-            graph_shapes::stash_under_extended_head_lane_repo,
-        ),
-        (
-            "stash-with-topic-branch",
-            graph_shapes::stash_with_topic_branch_repo,
-        ),
-        (
-            "two-stashes-one-parent",
-            graph_shapes::two_stashes_one_parent_repo,
-        ),
-        ("stash-on-stash", graph_shapes::stash_on_stash_repo),
-        ("tagged-stash", graph_shapes::tagged_stash_repo),
-        (
-            "two-backdated-stashes",
-            graph_shapes::two_backdated_stashes_repo,
-        ),
-        ("merge-two-parents", graph_shapes::merge_two_parents_repo),
-        (
-            "octopus-three-branches",
-            graph_shapes::octopus_three_branches_repo,
-        ),
-        (
-            "octopus-two-branches",
-            graph_shapes::octopus_two_branches_repo,
-        ),
-        (
-            "non-upstream-continuation",
-            graph_shapes::non_upstream_continuation_repo,
-        ),
-        (
-            "non-upstream-continuation-dirty",
-            graph_shapes::non_upstream_continuation_dirty_repo,
-        ),
-        ("behind-upstream", graph_shapes::behind_upstream_repo),
-        (
-            "behind-upstream-dirty",
-            graph_shapes::behind_upstream_dirty_repo,
-        ),
-        (
-            "stash-on-upstream-extension-tip",
-            graph_shapes::stash_on_upstream_extension_tip_repo,
-        ),
-    ]
-}
+/// Every repository shape a migrated placement test reads.
+const SHAPES: &[Shape] = &[
+    ("linear-topology", linear_topology_repo),
+    ("linear-300-commits", linear_300_commits_repo),
+    ("backdated-stash", graph_shapes::backdated_stash_repo),
+    ("branch-fork", graph_shapes::branch_fork_repo),
+    ("criss-cross-merge", graph_shapes::criss_cross_merge_repo),
+    ("freed-column-reuse", graph_shapes::freed_column_reuse_repo),
+    ("merge-feature", graph_shapes::merge_feature_repo),
+    ("orphan-stash", graph_shapes::orphan_stash_repo),
+    ("stash-on-head-tip", graph_shapes::stash_on_head_tip_repo),
+    (
+        "stash-tip-clean",
+        graph_shapes::stash_on_tip_with_ignore_repo,
+    ),
+    (
+        "stash-tip-dirty-tracked",
+        graph_shapes::stash_on_tip_dirty_tracked_repo,
+    ),
+    ("stash-tip-staged", graph_shapes::stash_on_tip_staged_repo),
+    (
+        "stash-tip-untracked",
+        graph_shapes::stash_on_tip_untracked_repo,
+    ),
+    ("topic-below-clean", graph_shapes::topic_below_clean_repo),
+    ("topic-below-dirty", graph_shapes::topic_below_dirty_repo),
+    ("stash-on-mid-chain", graph_shapes::stash_on_mid_chain_repo),
+    (
+        "stash-under-extended-head-lane",
+        graph_shapes::stash_under_extended_head_lane_repo,
+    ),
+    (
+        "stash-with-topic-branch",
+        graph_shapes::stash_with_topic_branch_repo,
+    ),
+    (
+        "two-stashes-one-parent",
+        graph_shapes::two_stashes_one_parent_repo,
+    ),
+    ("stash-on-stash", graph_shapes::stash_on_stash_repo),
+    ("tagged-stash", graph_shapes::tagged_stash_repo),
+    (
+        "two-backdated-stashes",
+        graph_shapes::two_backdated_stashes_repo,
+    ),
+    ("merge-two-parents", graph_shapes::merge_two_parents_repo),
+    (
+        "octopus-three-branches",
+        graph_shapes::octopus_three_branches_repo,
+    ),
+    (
+        "octopus-two-branches",
+        graph_shapes::octopus_two_branches_repo,
+    ),
+    (
+        "non-upstream-continuation",
+        graph_shapes::non_upstream_continuation_repo,
+    ),
+    (
+        "non-upstream-continuation-dirty",
+        graph_shapes::non_upstream_continuation_dirty_repo,
+    ),
+    ("behind-upstream", graph_shapes::behind_upstream_repo),
+    (
+        "behind-upstream-dirty",
+        graph_shapes::behind_upstream_dirty_repo,
+    ),
+    (
+        "stash-on-upstream-extension-tip",
+        graph_shapes::stash_on_upstream_extension_tip_repo,
+    ),
+];
 
 fn linear_topology_repo() -> TestContext {
     TestContext::builder()
@@ -159,7 +154,7 @@ fn write(path: &Path, contents: &str) {
 fn input_drift() -> Vec<String> {
     let mut drifted = Vec::new();
 
-    for (name, build) in shapes() {
+    for (name, build) in SHAPES {
         let rendered = render(&build());
         let committed = rule_inputs::path(name);
 

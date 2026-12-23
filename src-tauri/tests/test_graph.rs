@@ -2,9 +2,9 @@ mod common;
 
 use common::context::TestContext;
 use common::graph_shapes::{
-    backdated_stash_repo, behind_upstream_repo, checkout_main, context_at, identity, raw_commit,
-    sig_at, stash_on_tip_with_ignore_repo, tagged_stash_repo, topic_and_stash_repo,
-    track_origin_main, two_backdated_stashes_repo,
+    History, MAIN, TOPIC, UPSTREAM, backdated_stash_repo, behind_upstream, behind_upstream_repo,
+    stash_on_tip_with_ignore_repo, tagged_stash_repo, topic_and_stash_repo,
+    two_backdated_stashes_repo, two_base_commits,
 };
 use common::rule_inputs;
 use trunk_git::graph::snapshot;
@@ -345,79 +345,50 @@ fn ref_label_color_index() {
 }
 
 #[test]
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn stash_inline_on_head_tip() {
     let commits = rule_inputs::commits("stash-on-head-tip");
 
-    let c2 = row(&commits, "C2");
-    assert_eq!(c2.column, 0, "C2 should be at column 0");
+    let stash = only_stash(&commits);
+    let parent = row(&commits, "C2");
+    assert_eq!(
+        (stash.column, stash.color_index),
+        (parent.column, parent.color_index)
+    );
+    assert_eq!(parent.column, 0);
+}
 
-    let stash = commits
+fn only_stash(commits: &[trunk_git::types::GraphCommit]) -> &trunk_git::types::GraphCommit {
+    commits.iter().find(|c| c.is_stash).expect("no stash row")
+}
+
+#[test]
+fn a_stash_is_a_branch_tip_with_one_parent() {
+    let commits = rule_inputs::commits("stash-on-head-tip");
+
+    let stash = only_stash(&commits);
+    assert!(stash.is_branch_tip);
+    assert!(!stash.is_merge);
+    assert_eq!(stash.parent_oids.len(), 1);
+}
+
+#[test]
+fn an_inline_stash_is_the_only_dashed_line_in_its_lane() {
+    let commits = rule_inputs::commits("stash-on-head-tip");
+
+    let lines: Vec<_> = commits
         .iter()
-        .find(|c| c.is_stash)
-        .expect("no stash commit found");
-
+        .flat_map(|c| &c.edges)
+        .map(|e| (e.edge_type.clone(), e.from_column, e.to_column, e.dashed))
+        .collect();
+    let straight = |dashed| (EdgeType::Straight, 0, 0, dashed);
     assert_eq!(
-        stash.column, c2.column,
-        "stash should be inline at parent's column {}, got {}",
-        c2.column, stash.column
-    );
-    assert!(stash.is_branch_tip, "stash should be a branch tip");
-    assert!(stash.is_stash, "stash should have is_stash=true");
-    assert!(!stash.is_merge, "stash should NOT be a merge");
-    assert_eq!(
-        stash.parent_oids.len(),
-        1,
-        "stash should have exactly 1 parent_oid"
-    );
-    assert_eq!(
-        stash.color_index, c2.color_index,
-        "inline stash should inherit parent's color {}, got {}",
-        c2.color_index, stash.color_index
-    );
-
-    let stash_straight = stash.edges.iter().find(|e| {
-        matches!(e.edge_type, EdgeType::Straight)
-            && e.from_column == stash.column
-            && e.to_column == stash.column
-    });
-    assert!(
-        stash_straight.is_some(),
-        "stash should have Straight edge at its column, edges: {:?}",
-        stash.edges
-    );
-    assert!(
-        stash_straight.unwrap().dashed,
-        "inline stash Straight edge should be dashed, edges: {:?}",
-        stash.edges
-    );
-
-    let c2_fork = c2
-        .edges
-        .iter()
-        .find(|e| matches!(e.edge_type, EdgeType::ForkRight));
-    assert!(
-        c2_fork.is_none(),
-        "C2 should NOT have ForkRight for inline stash, edges: {:?}",
-        c2.edges
-    );
-
-    let c2_own_straight = c2.edges.iter().find(|e| {
-        matches!(e.edge_type, EdgeType::Straight)
-            && e.from_column == c2.column
-            && e.to_column == c2.column
-    });
-    assert!(
-        c2_own_straight.is_some() && !c2_own_straight.unwrap().dashed,
-        "C2's own Straight should not be dashed, edges: {:?}",
-        c2.edges
-    );
-
-    let c1 = row(&commits, "C1");
-    assert!(
-        c1.edges.iter().all(|e| e.from_column == 0),
-        "C1 should only have edges at column 0, edges: {:?}",
-        c1.edges
+        lines,
+        [
+            straight(true),
+            straight(false),
+            straight(false),
+            straight(false)
+        ]
     );
 }
 
@@ -776,90 +747,32 @@ fn stash_stays_inline_when_worktree_clean() {
 /// Stays repository-built rather than moving to a capture: the "Two kinds of
 /// test" rule lists this test under set (b), and migrating it reaches
 /// `just graph-capture`.
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
-fn build_detached_rebase_repo() -> tempfile::TempDir {
-    let dir = tempfile::tempdir().unwrap();
-    let repo = git2::Repository::init(dir.path()).unwrap();
-    let mut cfg = repo.config().unwrap();
-    cfg.set_str("user.name", "T").unwrap();
-    cfg.set_str("user.email", "t@t.com").unwrap();
-    drop(cfg);
-    let remote_ref = "refs/remotes/origin/main";
-    let base = raw_commit(&repo, &sig_at(1000), remote_ref, "base", "b.txt", "b", &[]);
-    let base_c = repo.find_commit(base).unwrap();
-    let r1 = raw_commit(
-        &repo,
-        &sig_at(2000),
-        remote_ref,
-        "r1",
-        "r1.txt",
-        "r1",
-        &[&base_c],
-    );
-    let r1_c = repo.find_commit(r1).unwrap();
-    let r2 = raw_commit(
-        &repo,
-        &sig_at(3000),
-        remote_ref,
-        "r2",
-        "r2.txt",
-        "r2",
-        &[&r1_c],
-    );
-    let r2_c = repo.find_commit(r2).unwrap();
-    repo.tag_lightweight("v1", r2_c.as_object(), false).unwrap();
+fn build_detached_rebase_repo() -> TestContext {
+    let history = History::new();
+    let upstream = history.on(UPSTREAM);
+    let base = upstream.commit(1000, "base", ("b.txt", "b"), &[]);
+    let r1 = upstream.commit(2000, "r1", ("r1.txt", "r1"), &[base]);
+    let r2 = upstream.commit(3000, "r2", ("r2.txt", "r2"), &[r1]);
+    let tagged = history.repo.find_object(r2, None).unwrap();
+    history.repo.tag_lightweight("v1", &tagged, false).unwrap();
+    drop(tagged);
 
-    let m1 = raw_commit(
-        &repo,
-        &sig_at(4000),
-        "refs/heads/main",
-        "m1",
-        "m1.txt",
-        "m1",
-        &[&base_c],
-    );
-    let m1_c = repo.find_commit(m1).unwrap();
-    let m2 = raw_commit(
-        &repo,
-        &sig_at(5000),
-        "refs/heads/main",
-        "m2",
-        "m2.txt",
-        "m2",
-        &[&m1_c],
-    );
-    let m2_c = repo.find_commit(m2).unwrap();
-    let _m3 = raw_commit(
-        &repo,
-        &sig_at(6000),
-        "refs/heads/main",
-        "m3",
-        "m3.txt",
-        "m3",
-        &[&m2_c],
-    );
+    let main = history.on(MAIN);
+    let m1 = main.commit(4000, "m1", ("m1.txt", "m1"), &[base]);
+    let m2 = main.commit(5000, "m2", ("m2.txt", "m2"), &[m1]);
+    main.commit(6000, "m3", ("m3.txt", "m3"), &[m2]);
 
-    // a1: applied rebase commit on r2, reachable only from detached HEAD
-    std::fs::write(dir.path().join("a1.txt"), "a1").unwrap();
-    let mut idx = repo.index().unwrap();
-    idx.add_path(std::path::Path::new("a1.txt")).unwrap();
-    idx.write().unwrap();
-    let tree_oid = idx.write_tree().unwrap();
-    let tree = repo.find_tree(tree_oid).unwrap();
-    let sig = sig_at(7000);
-    let a1 = repo
-        .commit(None, &sig, &sig, "a1", &tree, &[&r2_c])
-        .unwrap();
-    repo.set_head_detached(a1).unwrap();
+    history.repo.set_head_detached(r2).unwrap();
+    history
+        .on("HEAD")
+        .commit(7000, "a1", ("a1.txt", "a1"), &[r2]);
 
-    dir
+    history.into_context()
 }
 
 #[test]
 fn detached_head_marks_first_parent_chain() {
-    let dir = build_detached_rebase_repo();
-
-    let ctx = context_at(dir);
+    let ctx = build_detached_rebase_repo();
     let mut repo = ctx.repo();
     let result = snapshot(&mut repo, &RefVisibility::default())
         .map(|s| s.layout())
@@ -1276,55 +1189,15 @@ fn head_tip_emits_no_fork_into_its_upstream() {
 }
 
 #[test]
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn local_descendant_shares_the_lane_in_its_own_color() {
-    let dir = tempfile::tempdir().unwrap();
-    {
-        let repo = git2::Repository::init(dir.path()).unwrap();
-        identity(&repo);
-        let b1 = raw_commit(
-            &repo,
-            &sig_at(1000),
-            "refs/heads/main",
-            "base1",
-            "f.txt",
-            "1",
-            &[],
-        );
-        let b1_c = repo.find_commit(b1).unwrap();
-        let b2 = raw_commit(
-            &repo,
-            &sig_at(2000),
-            "refs/heads/main",
-            "base2",
-            "f.txt",
-            "2",
-            &[&b1_c],
-        );
-        let b2_c = repo.find_commit(b2).unwrap();
-        let n1 = raw_commit(
-            &repo,
-            &sig_at(3000),
-            "refs/heads/new",
-            "new1",
-            "f.txt",
-            "3",
-            &[&b2_c],
-        );
-        let n1_c = repo.find_commit(n1).unwrap();
-        raw_commit(
-            &repo,
-            &sig_at(4000),
-            "refs/heads/new",
-            "new2",
-            "f.txt",
-            "4",
-            &[&n1_c],
-        );
-        checkout_main(&repo);
-    }
+    let history = History::new();
+    let base2 = two_base_commits(&history);
+    let descendant = history.on("refs/heads/new");
+    let new1 = descendant.commit(3000, "new1", ("f.txt", "3"), &[base2]);
+    descendant.commit(4000, "new2", ("f.txt", "4"), &[new1]);
+    history.checkout_main();
 
-    let commits = walk(&context_at(dir));
+    let commits = walk(&history.into_context());
 
     assert_eq!(
         columns(&commits, ["new2", "new1", "base2", "base1"]),
@@ -1340,38 +1213,14 @@ fn local_descendant_shares_the_lane_in_its_own_color() {
 
 #[test]
 fn upstream_outranks_a_topic_branch_for_the_head_lane() {
-    let ctx = behind_upstream_repo();
-    {
-        let repo = ctx.repo();
-        let b2_c = repo
-            .find_reference("refs/heads/main")
-            .unwrap()
-            .peel_to_commit()
-            .unwrap();
-        let t1 = raw_commit(
-            &repo,
-            &sig_at(6000),
-            "refs/heads/topic",
-            "topic1",
-            "t.txt",
-            "t1",
-            &[&b2_c],
-        );
-        let t1_c = repo.find_commit(t1).unwrap();
-        raw_commit(
-            &repo,
-            &sig_at(7000),
-            "refs/heads/topic",
-            "topic2",
-            "t.txt",
-            "t2",
-            &[&t1_c],
-        );
-        checkout_main(&repo);
-        std::fs::remove_file(ctx.repo_path().join("t.txt")).ok();
-    }
+    let history = History::new();
+    let base2 = behind_upstream(&history);
+    let topic = history.on(TOPIC);
+    let topic1 = topic.commit(6000, "topic1", ("f.txt", "6"), &[base2]);
+    topic.commit(7000, "topic2", ("f.txt", "7"), &[topic1]);
+    history.checkout_main();
 
-    let commits = walk(&ctx);
+    let commits = walk(&history.into_context());
 
     assert_eq!(
         columns(&commits, ["up5", "up4", "up3"]),
@@ -1389,82 +1238,25 @@ fn upstream_outranks_a_topic_branch_for_the_head_lane() {
 }
 
 #[test]
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn diverged_branch_keeps_the_head_lane_and_still_forks() {
-    let dir = tempfile::tempdir().unwrap();
-    {
-        let repo = git2::Repository::init(dir.path()).unwrap();
-        identity(&repo);
-        track_origin_main(&repo);
-        let b1 = raw_commit(
-            &repo,
-            &sig_at(1000),
-            "refs/heads/main",
-            "base1",
-            "f.txt",
-            "1",
-            &[],
-        );
-        let b1_c = repo.find_commit(b1).unwrap();
-        let b2 = raw_commit(
-            &repo,
-            &sig_at(2000),
-            "refs/heads/main",
-            "base2",
-            "f.txt",
-            "2",
-            &[&b1_c],
-        );
-        let b2_c = repo.find_commit(b2).unwrap();
-        let u3 = raw_commit(
-            &repo,
-            &sig_at(3000),
-            "refs/remotes/origin/main",
-            "up3",
-            "f.txt",
-            "3",
-            &[&b2_c],
-        );
-        let u3_c = repo.find_commit(u3).unwrap();
-        raw_commit(
-            &repo,
-            &sig_at(4000),
-            "refs/remotes/origin/main",
-            "up4",
-            "f.txt",
-            "4",
-            &[&u3_c],
-        );
-        let l5 = raw_commit(
-            &repo,
-            &sig_at(5000),
-            "refs/heads/main",
-            "local5",
-            "f.txt",
-            "5",
-            &[&b2_c],
-        );
-        let l5_c = repo.find_commit(l5).unwrap();
-        raw_commit(
-            &repo,
-            &sig_at(6000),
-            "refs/heads/main",
-            "local6",
-            "f.txt",
-            "6",
-            &[&l5_c],
-        );
-        checkout_main(&repo);
-    }
+    let history = History::new();
+    history.track_origin_main();
+    let base2 = two_base_commits(&history);
+    let upstream = history.on(UPSTREAM);
+    let up3 = upstream.commit(3000, "up3", ("f.txt", "3"), &[base2]);
+    upstream.commit(4000, "up4", ("f.txt", "4"), &[up3]);
+    let main = history.on(MAIN);
+    let local5 = main.commit(5000, "local5", ("f.txt", "5"), &[base2]);
+    main.commit(6000, "local6", ("f.txt", "6"), &[local5]);
+    history.checkout_main();
 
-    let commits = walk(&context_at(dir));
+    let commits = walk(&history.into_context());
 
     assert_eq!(
-        row(&commits, "local6").column,
-        0,
+        columns(&commits, ["local6", "local5"]),
+        [0; 2],
         "HEAD keeps the leftmost lane"
     );
-    assert_eq!(row(&commits, "local5").column, 0);
     assert_ne!(row(&commits, "up4").column, 0, "a diverged upstream forks");
     assert!(
         has_fork_right(row(&commits, "base2")),
