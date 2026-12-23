@@ -1,102 +1,18 @@
+//! Which remote operations run, so two never write one repository's refs at once.
+
+mod process;
+mod reconciliation;
+mod reservation;
+
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
+
 use tokio::sync::Notify;
 use trunk_git::error::{Code, TrunkError};
 
-#[derive(Clone, Copy, Debug)]
-pub struct RemoteProcess {
-    pub pid: u32,
-    termination: Termination,
-}
-
-#[derive(Clone, Copy, Debug)]
-enum Termination {
-    Graceful,
-    Forced,
-}
-
-impl RemoteProcess {
-    #[must_use]
-    pub const fn foreground(pid: u32) -> Self {
-        Self {
-            pid,
-            termination: Termination::Graceful,
-        }
-    }
-
-    #[must_use]
-    pub const fn background(pid: u32) -> Self {
-        Self {
-            pid,
-            termination: Termination::Forced,
-        }
-    }
-
-    /// Stop the operation and its credential/transport children.
-    pub fn stop(self) {
-        #[cfg(unix)]
-        if let Ok(pid) = i32::try_from(self.pid)
-            && pid > 0
-        {
-            // SAFETY: this group is the session our child leads, so it holds only what the child started.
-            unsafe {
-                libc::kill(
-                    -pid,
-                    match self.termination {
-                        Termination::Graceful => libc::SIGTERM,
-                        Termination::Forced => libc::SIGKILL,
-                    },
-                );
-            }
-        }
-        #[cfg(windows)]
-        {
-            let _ = trunk_git::child::command("taskkill")
-                .args(["/PID", &self.pid.to_string(), "/T", "/F"])
-                .output();
-        }
-    }
-
-    fn stop_and_wait(self) {
-        #[cfg(windows)]
-        // Hold a handle before termination so exit, rather than taskkill returning,
-        // determines when an aborted executor's reservation can be released.
-        let process = unsafe {
-            windows_sys::Win32::System::Threading::OpenProcess(
-                windows_sys::Win32::System::Threading::PROCESS_SYNCHRONIZE,
-                0,
-                self.pid,
-            )
-        };
-        Self::background(self.pid).stop();
-        #[cfg(windows)]
-        if !process.is_null() {
-            // SAFETY: OpenProcess returned this owned handle with wait access.
-            unsafe {
-                windows_sys::Win32::System::Threading::WaitForSingleObject(
-                    process,
-                    windows_sys::Win32::System::Threading::INFINITE,
-                );
-                windows_sys::Win32::Foundation::CloseHandle(process);
-            }
-        }
-        #[cfg(unix)]
-        if let Ok(pid) = i32::try_from(self.pid)
-            && pid > 0
-        {
-            // SAFETY: we own the child; a null status pointer is permitted. ECHILD
-            // means tokio already reaped it. No reservation is released before exit.
-            loop {
-                let result = unsafe { libc::waitpid(pid, std::ptr::null_mut(), 0) };
-                if result >= 0
-                    || std::io::Error::last_os_error().raw_os_error() != Some(libc::EINTR)
-                {
-                    break;
-                }
-            }
-        }
-    }
-}
+pub use process::RemoteProcess;
+pub use reconciliation::wait_background_idle;
+pub use reservation::RemoteReservation;
 
 #[derive(Debug)]
 struct Operation {
@@ -318,15 +234,28 @@ impl RemoteOps {
     /// Panics when the registry lock is poisoned.
     #[cfg(any(test, feature = "test-util"))]
     pub async fn until_waiting(running: &Mutex<Self>, path: &str) {
+        Self::until(running, |registry| registry.waiting(path).then_some(())).await;
+    }
+
+    /// Returns what `settled` answers once it answers something, asking again after each
+    /// change to the registry. The registry is locked while it answers.
+    async fn until<T>(running: &Mutex<Self>, mut settled: impl FnMut(&mut Self) -> Option<T>) -> T {
         let changed = Arc::clone(&running.lock().unwrap().changed);
         loop {
             let mut notified = std::pin::pin!(changed.notified());
             notified.as_mut().enable();
-            if running.lock().unwrap().waiting(path) {
-                return;
+            let answer = settled(&mut running.lock().unwrap());
+            if let Some(answer) = answer {
+                return answer;
             }
             notified.await;
         }
+    }
+
+    fn is_cancelled(&self, id: u64) -> bool {
+        self.operations
+            .get(&id)
+            .is_none_or(|operation| operation.cancelled)
     }
 }
 
@@ -335,236 +264,6 @@ enum Admission {
     Reserved(u64),
     Queued(u64),
     StillQueued,
-}
-
-/// A user operation's place in line behind a background fetch, given up on drop.
-struct WaitingForeground<'a> {
-    running: &'a Mutex<RemoteOps>,
-    id: u64,
-}
-
-impl Drop for WaitingForeground<'_> {
-    fn drop(&mut self) {
-        self.running.lock().unwrap().stop_waiting(self.id);
-    }
-}
-
-/// The owner of one reservation. An identity, rather than a path, controls cleanup.
-pub struct RemoteReservation<'a> {
-    running: &'a Mutex<RemoteOps>,
-    id: u64,
-}
-
-impl<'a> RemoteReservation<'a> {
-    /// # Errors
-    ///
-    /// Returns `op_in_progress` when execution cannot be reserved.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the registry lock is poisoned.
-    #[cfg(any(test, feature = "test-util"))]
-    pub fn acquire_background(
-        running: &'a Mutex<RemoteOps>,
-        target: RemoteTarget<'_>,
-    ) -> Result<Self, TrunkError> {
-        let id = running.lock().unwrap().reserve_background(target)?;
-        Ok(Self { running, id })
-    }
-
-    /// Validate the repository session while cancellation and acquisition are excluded.
-    ///
-    /// # Errors
-    ///
-    /// Returns `not_open` for a closed session or `op_in_progress` for a conflicting job.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the registry lock is poisoned.
-    pub fn acquire_background_checked(
-        running: &'a Mutex<RemoteOps>,
-        target: RemoteTarget<'_>,
-        valid: impl FnOnce() -> bool,
-    ) -> Result<Self, TrunkError> {
-        let mut registry = running.lock().unwrap();
-        if !valid() {
-            return Err(session_closed());
-        }
-
-        let id = registry.reserve_background(target)?;
-        drop(registry);
-        Ok(Self { running, id })
-    }
-
-    /// Take the user's slot, waiting while a background fetch holds the repository,
-    /// since the user asked for this operation and the fetch is only housekeeping.
-    /// The fetch is never stopped for it: killing its worker during the ref update
-    /// leaves lock files behind, and marking it cancelled makes a fetch that
-    /// updated the refs restore the `FETCH_HEAD` from before it.
-    ///
-    /// # Errors
-    ///
-    /// Returns `not_open` for a closed session, `cancelled` when the user cancels
-    /// while waiting, or `op_in_progress` while another user operation runs.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the registry lock is poisoned.
-    pub async fn acquire_foreground_when_free(
-        running: &'a Mutex<RemoteOps>,
-        target: RemoteTarget<'_>,
-        valid: impl Fn() -> bool,
-    ) -> Result<Self, TrunkError> {
-        let changed = Arc::clone(&running.lock().unwrap().changed);
-        let mut place: Option<WaitingForeground<'a>> = None;
-        loop {
-            let mut notified = std::pin::pin!(changed.notified());
-            notified.as_mut().enable();
-            let queued = place.as_ref().map(|waiting| waiting.id);
-            let admission = running
-                .lock()
-                .unwrap()
-                .admit_foreground(target, queued, &valid)?;
-
-            match admission {
-                Admission::Reserved(id) => {
-                    drop(place);
-                    return Ok(Self { running, id });
-                }
-                Admission::Queued(id) => place = Some(WaitingForeground { running, id }),
-                Admission::StillQueued => {}
-            }
-            notified.await;
-        }
-    }
-
-    /// Resolve once the user cancels this operation or its reservation is gone, for an
-    /// operation that waits on something else before it starts its process.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the registry lock is poisoned.
-    pub async fn until_cancelled(&self) {
-        let changed = Arc::clone(&self.running.lock().unwrap().changed);
-        loop {
-            let mut notified = std::pin::pin!(changed.notified());
-            notified.as_mut().enable();
-            if self.cancelled() {
-                return;
-            }
-            notified.await;
-        }
-    }
-
-    /// Attach the child only while the reservation still exists. Cancellation before
-    /// spawn is remembered, so it cannot lose the newly created process.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the registry lock is poisoned.
-    pub fn attach(&self, process: RemoteProcess) {
-        let mut running = self.running.lock().unwrap();
-        if let Some(operation) = running.operations.get_mut(&self.id) {
-            operation.process = Some(process);
-            if operation.cancelled {
-                process.stop();
-            }
-        } else {
-            process.stop();
-        }
-    }
-
-    /// # Panics
-    ///
-    /// Panics when the registry lock is poisoned.
-    #[must_use]
-    pub fn cancelled(&self) -> bool {
-        self.running
-            .lock()
-            .unwrap()
-            .operations
-            .get(&self.id)
-            .is_none_or(|operation| operation.cancelled)
-    }
-
-    /// Record an observed exit while retaining exclusion for graph reconciliation.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the registry lock is poisoned.
-    pub fn exited(&self) {
-        if let Some(operation) = self.running.lock().unwrap().operations.get_mut(&self.id) {
-            operation.process = None;
-        }
-    }
-}
-
-impl Drop for RemoteReservation<'_> {
-    fn drop(&mut self) {
-        let process = self
-            .running
-            .lock()
-            .unwrap()
-            .operations
-            .get(&self.id)
-            .and_then(|operation| operation.process);
-        if let Some(process) = process {
-            process.stop_and_wait();
-        }
-        self.running.lock().unwrap().complete(self.id);
-    }
-}
-
-pub struct RefReconciliation<'a> {
-    running: &'a Mutex<RemoteOps>,
-    common: String,
-}
-
-impl Drop for RefReconciliation<'_> {
-    fn drop(&mut self) {
-        let mut running = self.running.lock().unwrap();
-        let readers = running.ref_reconciliations.get_mut(&self.common).unwrap();
-        *readers -= 1;
-        if *readers == 0 {
-            running.ref_reconciliations.remove(&self.common);
-        }
-    }
-}
-
-/// Await the executing owner and exclude a new background job through reconciliation.
-///
-/// # Panics
-///
-/// Panics when the registry lock is poisoned.
-pub async fn wait_background_idle<'a>(
-    running: &'a Mutex<RemoteOps>,
-    common: &str,
-) -> RefReconciliation<'a> {
-    let changed = Arc::clone(&running.lock().unwrap().changed);
-    loop {
-        let mut notified = std::pin::pin!(changed.notified());
-        notified.as_mut().enable();
-        let admitted = {
-            let mut registry = running.lock().unwrap();
-            let busy = registry.operations.values().any(|operation| {
-                operation.common == common && operation.kind == OperationKind::Background
-            });
-            if !busy {
-                *registry
-                    .ref_reconciliations
-                    .entry(common.to_owned())
-                    .or_default() += 1;
-            }
-            !busy
-        };
-        if admitted {
-            return RefReconciliation {
-                running,
-                common: common.to_owned(),
-            };
-        }
-        notified.await;
-    }
 }
 
 fn operation_in_progress() -> TrunkError {
