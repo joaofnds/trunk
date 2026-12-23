@@ -153,7 +153,6 @@ const uncommittedChangesShown = $derived(
  *  ones of the next. */
 const SKELETON_COUNT = 10;
 const PAGE_SKELETON_COUNT = 3;
-/** Stands in for the session membership Set when no comments rune is supplied. */
 
 let containerRef = $state<HTMLDivElement | null>(null);
 let header = $state<GraphHeader | null>(null);
@@ -380,7 +379,7 @@ $effect(() => {
 });
 
 $effect(() => {
-	if (wipRefreshSignal !== undefined && wipRefreshSignal > 0) {
+	if (wipRefreshSignal > 0) {
 		untrack(() => {
 			stats.requestWorktree();
 			requestRead(menus.stashes);
