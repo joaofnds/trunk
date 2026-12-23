@@ -511,8 +511,8 @@ describe("firstWholeIndex", () => {
 	});
 });
 
-describe("anchorTo", () => {
-	it("restores a row to the top after every height has changed", async () => {
+describe("scrollToIndex with new heights", () => {
+	it("puts a row back at the top", async () => {
 		const { container, component, rerender } = mountList(5000);
 		component.scrollToIndex(300);
 
@@ -523,7 +523,7 @@ describe("anchorTo", () => {
 			contentWidth: "1000px",
 			renderItem,
 		});
-		component.anchorTo(anchor);
+		component.scrollToIndex(anchor);
 
 		expect(viewportOf(container).scrollTop).toBe(300 * ROW_HEIGHT * 2);
 	});

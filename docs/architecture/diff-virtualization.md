@@ -23,7 +23,13 @@ record for navigation.
 | `src/lib/diff-layout.svelte.ts` | `InlineDiff` and `SplitDiff`: the rows each layout makes of a diff, the line under a row, and what the blame column shows beside it. The hunk and full-file views share `InlineDiff`. |
 | `src/components/diff/DiffSurface.svelte` | What the three views draw alike: the list, the comments and composer between its rows, and the clicks, hovers and keys on the code. Each view hands it a snippet for its code and header rows. |
 | `src/components/diff/CodeLine.svelte` | One line: its marker, numbers and code, or one half of a split row. Its font, colors and column widths come from CSS and from properties `DiffSurface` sets once, since an inline style on every line slows each screen of rows scrolled in. |
-| `src/components/diff/ExactVirtualList.svelte` | The list. Measures live comment rows, windows code rows, and publishes `--pan-x` from its scroll handler. |
+| `src/components/diff/ExactVirtualList.svelte` | The list: the rows on screen and the room of the ones that are not, wired to the six modules below. |
+| `src/lib/diff-list-heights.svelte.ts` | Where each row starts, with live comment rows measured as they change. |
+| `src/lib/diff-list-viewport.svelte.ts` | Where the list is scrolled to, the code rows that window shows, and the sideways scroll published as `--pan-x`. |
+| `src/lib/diff-list-place.svelte.ts` | Keeps the part of a conversation being read, or the control with the focus, in place while rows change height. |
+| `src/lib/diff-list-jumps.svelte.ts` | Scrolls to a row once every height is known. |
+| `src/lib/active-range.svelte.ts` | Which conversation's lines the diff marks, from the pointer and the focus. |
+| `src/lib/held-rows.svelte.ts` | The rows a text selection starts and ends in, kept on the page. |
 | `src/lib/diff-nav.ts` | `DiffNav`, the handle a virtualized view publishes so the host can jump to a hunk or a line by row index. |
 
 Code heights come from column counts and font metrics. A windowed code row cannot

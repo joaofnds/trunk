@@ -107,3 +107,32 @@ export function mountedRuns(
 
 	return runs;
 }
+
+/** A row to draw, or the room of the rows left out between two of them. */
+export type RowOrGap =
+	| { kind: "row"; key: string; row: number }
+	| { kind: "gap"; key: string; height: number };
+
+/** The rows of `runs` in order, each run after a gap as tall as the rows between
+ *  it and what comes before it, counted from row `top`. */
+export function rowsAndGaps(
+	runs: readonly RowRun[],
+	top: number,
+	offsets: ArrayLike<number>,
+): RowOrGap[] {
+	const result: RowOrGap[] = [];
+	let reached = top;
+	for (const run of runs) {
+		if (run.start > reached)
+			result.push({
+				kind: "gap",
+				key: `gap:${run.start}`,
+				height: offsets[run.start] - offsets[reached],
+			});
+		for (let row = run.start; row < run.end; row++)
+			result.push({ kind: "row", key: `row:${row}`, row });
+		reached = run.end;
+	}
+
+	return result;
+}

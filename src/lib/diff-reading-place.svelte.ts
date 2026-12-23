@@ -61,7 +61,7 @@ export class DiffReadingPlace {
 
 			const { line } = start;
 			const index = line ? rowIndexForReadingLine(this.view.model(), line) : 0;
-			if (index >= 0) list.anchorTo(index);
+			if (index >= 0) list.scrollToIndex(index);
 		});
 	}
 
@@ -76,7 +76,7 @@ export class DiffReadingPlace {
 		const drawn = this.#top;
 		if (drawn && drawn.wraps !== wraps) {
 			const restored = drawn.thread && list.restoreThread(drawn.thread);
-			if (!restored) list.anchorTo(drawn.index);
+			if (!restored) list.scrollToIndex(drawn.index);
 		}
 
 		const index = list.topIndex();

@@ -9,7 +9,6 @@ export interface DiffListHandle {
 	topIndex(): number;
 	firstWholeIndex(): number;
 	verticalScrollRevision(): number;
-	anchorTo(index: number): void;
 	revealIndex(index: number): void;
 	revealSearchRow(
 		index: number,
