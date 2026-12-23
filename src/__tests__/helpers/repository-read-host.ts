@@ -75,6 +75,7 @@ export class RepositoryReadHost implements HostChannel {
 	readonly dialog = new FakeDialog();
 	readonly clipboard = new FakeClipboard();
 	readonly opener = new FakeOpener();
+	readonly webview = new FakeWebview();
 
 	/** A host that answers every command the window sends until the test ends. */
 	static untilTestEnds(): RepositoryReadHost {
@@ -88,7 +89,7 @@ export class RepositoryReadHost implements HostChannel {
 	install(): void {
 		this.transport.route([
 			new FakeWindow(),
-			new FakeWebview(),
+			this.webview,
 			new FakePath("/test"),
 			this.contextMenu,
 			this.contextMenu.resourceHandles,
@@ -120,6 +121,7 @@ export class RepositoryReadHost implements HostChannel {
 		this.dialog.reset();
 		this.clipboard.reset();
 		this.opener.reset();
+		this.webview.reset();
 	}
 
 	holdCommand(command: SentCommand): () => void {
@@ -327,7 +329,9 @@ export class RepositoryReadHost implements HostChannel {
 			case "plugin:event|listen":
 				return this.nextListener++;
 			case "plugin:event|unlisten":
+				return null;
 			case "plugin:event|emit":
+				await this.emit(String(args.event), args.payload);
 				return null;
 			case "get_file_label_style":
 				return this.preferences.get("file_label_style") ?? "filename-first";

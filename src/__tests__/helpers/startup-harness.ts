@@ -1,5 +1,11 @@
 import { setImmediate } from "node:timers";
-import { fireEvent, render, screen, within } from "@testing-library/svelte";
+import {
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	within,
+} from "@testing-library/svelte";
 import { tick } from "svelte";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import {
@@ -142,7 +148,7 @@ export class StartupHarness {
 	}
 
 	teardown(): void {
-		this.view?.unmount();
+		cleanup();
 		this.host.dispose();
 		restoreDomPolyfills();
 	}
