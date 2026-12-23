@@ -20,6 +20,7 @@ import {
 } from "../../__tests__/helpers/rebase-editor.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import type { RebaseStep } from "../../lib/rebase/rebase-preview.svelte.js";
 
 const NOTHING_CHANGED = [
@@ -216,6 +217,21 @@ describe("RebaseEditor message editor", () => {
 
 		expect(editor.actions).toEqual(["drop", "pick", "pick"]);
 		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+
+	it("stays closed and says why when a commit's message cannot be read", async () => {
+		host.refuses("get_commit_detail", {
+			code: "io_error",
+			message: "disk not ready",
+		});
+		const editor = new OpenRebaseEditor(host);
+
+		await fireEvent.dblClick(editor.row(0));
+		await repliesShown();
+
+		expect(screen.queryByRole("dialog")).toBeNull();
+		expect(errorsShown()).toEqual(["disk not ready"]);
+		expect(editor.plan).toEqual(NOTHING_CHANGED);
 	});
 
 	it("stays closed once git runs the plan", async () => {

@@ -1,4 +1,5 @@
 import type { RebaseAction } from "../command-arguments.js";
+import { reportErrorToast } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
 import {
 	joinMessage,
@@ -54,7 +55,14 @@ export class RebaseMessage {
 
 		plan.place(index);
 		const opening = ++this.#openings;
-		const given = await this.#messageOf(index);
+		let given: MessageParts;
+		try {
+			given = await this.#messageOf(index);
+		} catch (e) {
+			if (opening === this.#openings)
+				reportErrorToast(e, "Could not load the commit's message");
+			return;
+		}
 		const changed = this.#actionOf(commit.oid) !== commit.action;
 		if (opening !== this.#openings || this.view.held() || changed) return;
 
@@ -112,15 +120,11 @@ export class RebaseMessage {
 		const older =
 			commit.action === "squash" ? plan.olderThan(index) : undefined;
 		const combined = older ? [older, commit] : [commit];
-		try {
-			const messages = await Promise.all(
-				combined.map(({ oid }) => this.#read(oid)),
-			);
-			return splitMessage(messages.join("\n\n"));
-		} catch {
-			const summaries = combined.map(({ summary }) => summary);
-			return { summary: summaries.join("\n\n"), body: "" };
-		}
+		const messages = await Promise.all(
+			combined.map(({ oid }) => this.#read(oid)),
+		);
+
+		return splitMessage(messages.join("\n\n"));
 	}
 
 	async #read(oid: string): Promise<string> {
