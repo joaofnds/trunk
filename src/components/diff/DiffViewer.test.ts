@@ -23,9 +23,9 @@ import { aThread } from "../../__tests__/helpers/thread-fixture.js";
 import type { CommitDetail, FileDiff } from "../../lib/command-replies.js";
 import type { ComposerPlacement } from "../../lib/composer-place.js";
 import { FIXED_ROW_HEIGHTS } from "../../lib/diff-row-heights.js";
+import { type DiffSides, sidesOf } from "../../lib/diff-sides.js";
 import type { LineAuthor } from "../../lib/line-author.js";
 import { LineCredit } from "../../lib/line-credit.svelte.js";
-import type { DiffSides } from "../../lib/shown-file.js";
 import { ThreadFolds } from "../../lib/thread-folds.svelte.js";
 import DiffViewer from "./DiffViewer.svelte";
 
@@ -111,7 +111,8 @@ const baseProps = {
 	selectionActions: null,
 	credit: null,
 	onopencredit: noop,
-	commitOid: "",
+	sides: sidesOf({ kind: "unstaged", commit: null }),
+	subject: "",
 	repoPath: "/repo",
 	oncommentfullfile: noop,
 	onignorewhitespacechange: noop,
@@ -381,22 +382,6 @@ describe("DiffViewer on a binary image", () => {
 		hunks: [],
 	};
 
-	const parentOf = (oid: string) => ({
-		oid: "bbb",
-		short_oid: "bbb",
-		summary: "",
-		body: null,
-		message: "",
-		author_name: "",
-		author_email: "",
-		author_timestamp: 0,
-		committer_name: "",
-		committer_email: "",
-		committer_timestamp: 0,
-		parent_oids: [oid],
-		is_stash: false,
-	});
-
 	beforeEach(() => stubLayout({ width: 900, height: 600 }));
 	afterEach(restoreLayout);
 
@@ -409,8 +394,10 @@ describe("DiffViewer on a binary image", () => {
 			props: {
 				...baseProps,
 				diffKind: "commit",
-				commitOid: "bbb",
-				commitDetail: parentOf("aaa"),
+				sides: {
+					before: { type: "commit", oid: "aaa" },
+					after: { type: "commit", oid: "bbb" },
+				},
 				selectedPath: logo.path,
 				fileDiffs: [logo],
 			},
@@ -432,6 +419,7 @@ describe("DiffViewer on a binary image", () => {
 				props: {
 					...baseProps,
 					diffKind,
+					sides: sidesOf({ kind: diffKind, commit: null }),
 					selectedPath: logo.path,
 					fileDiffs: [logo],
 					refreshToken: 2,
@@ -872,14 +860,14 @@ describe("DiffViewer when the reader switches view", () => {
 	it("opens the same file in another commit at its top", async () => {
 		const inCommit = { ...props, diffKind: "commit" as const };
 		const { container, rerender } = render(DiffViewer, {
-			props: { ...inCommit, commitOid: "aaaa" },
+			props: { ...inCommit, subject: "aaaa" },
 		});
 		await scrollToLine(container, "line 3003");
 
-		await rerender({ ...inCommit, commitOid: "bbbb", payloadStale: true });
+		await rerender({ ...inCommit, subject: "bbbb", payloadStale: true });
 		await rerender({
 			...inCommit,
-			commitOid: "bbbb",
+			subject: "bbbb",
 			payloadStale: false,
 			layoutMode: "split",
 		});
@@ -891,12 +879,12 @@ describe("DiffViewer when the reader switches view", () => {
 	it("opens another commit's file at the line it is asked to open at", async () => {
 		const inCommit = { ...props, diffKind: "commit" as const };
 		const { container, rerender } = render(DiffViewer, {
-			props: { ...inCommit, commitOid: "aaaa" },
+			props: { ...inCommit, subject: "aaaa" },
 		});
 
 		await rerender({
 			...inCommit,
-			commitOid: "bbbb",
+			subject: "bbbb",
 			openAt: { path: inCommit.selectedPath, oldLine: null, newLine: 3003 },
 		});
 
@@ -908,12 +896,13 @@ describe("DiffViewer when the reader switches view", () => {
 		const inBeta = {
 			...props,
 			diffKind: "commit" as const,
-			commitOid: "aaaa",
+			subject: "beta.txt",
 			selectedPath: "beta.txt",
 			fileDiffs: [{ ...hunks, path: "beta.txt" }],
 		};
 		const inAlpha = {
 			...inBeta,
+			subject: "alpha.txt",
 			selectedPath: "alpha.txt",
 			fileDiffs: [{ ...hunks, path: "alpha.txt" }],
 		};

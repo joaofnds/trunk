@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { isMarkdownPath, renderMarkdownDiff } from "./markdown.js";
-import { afterRev, beforeRev } from "./rev-spec.js";
 
 let host: RepositoryReadHost;
 
@@ -41,8 +40,8 @@ describe("renderMarkdownDiff", () => {
 	});
 
 	it("invokes render_markdown_diff with both revs and the whitespace flag", async () => {
-		const before = beforeRev("unstaged", null);
-		const after = afterRev("unstaged", "");
+		const before = { type: "index" } as const;
+		const after = { type: "workingTree" } as const;
 		await renderMarkdownDiff({
 			repoPath: "/repo",
 			path: "README.md",
@@ -67,8 +66,8 @@ describe("renderMarkdownDiff", () => {
 	});
 
 	it("sends a renamed file's old path so the before side is read from it", async () => {
-		const before = beforeRev("commit", "p");
-		const after = afterRev("commit", "c");
+		const before = { type: "commit", oid: "p" } as const;
+		const after = { type: "commit", oid: "c" } as const;
 		await renderMarkdownDiff({
 			repoPath: "/repo",
 			path: "docs/new.md",

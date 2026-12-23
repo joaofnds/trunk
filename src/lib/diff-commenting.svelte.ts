@@ -157,7 +157,7 @@ export class DiffCommenting {
 	}
 
 	/** The commit the diff's lines are in, or "" before one is known. */
-	get commitOid(): string {
+	get #commitOid(): string {
 		const oid =
 			this.view.kind() === "unstaged"
 				? this.#snapshotOid
@@ -312,7 +312,10 @@ export class DiffCommenting {
 
 		this.session.openFullFile(
 			path,
-			{ ...buildFullFileAnchor(this.commitOid, file, lines), wholeFile: false },
+			{
+				...buildFullFileAnchor(this.#commitOid, file, lines),
+				wholeFile: false,
+			},
 			this.view.reviewId(),
 			this.#target,
 		);
@@ -354,7 +357,7 @@ export class DiffCommenting {
 		return this.#replace((session, reviewId, target) =>
 			session.openFullFile(
 				file.path,
-				{ ...buildFullFileAnchor(this.commitOid, file, lines), wholeFile },
+				{ ...buildFullFileAnchor(this.#commitOid, file, lines), wholeFile },
 				reviewId,
 				target,
 			),

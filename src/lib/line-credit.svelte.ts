@@ -1,5 +1,6 @@
 import { SvelteMap } from "svelte/reactivity";
 import type { DiffLine, FileDiff, OriginRefusal } from "./command-replies.js";
+import type { DiffSides } from "./diff-sides.js";
 import { errorMessage } from "./error-report.js";
 import {
 	IgnoreListRefused,
@@ -13,7 +14,6 @@ import { exactLabel } from "./relative-time.js";
 import {
 	type CreditedLine,
 	creditedLine,
-	type DiffSides,
 	type LineSide,
 	type ShownLines,
 	shownSpans,

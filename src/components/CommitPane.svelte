@@ -3,8 +3,8 @@ import type { Component, ComponentProps, Snippet } from "svelte";
 import type { CommitNavigation } from "../lib/commit-navigation.svelte.js";
 import type { CommitSelection } from "../lib/commit-selection.svelte.js";
 import type { Comparison } from "../lib/comparison.svelte.js";
+import { sidesOf } from "../lib/diff-sides.js";
 import { fileKey } from "../lib/file-status.js";
-import { afterRev, beforeRev } from "../lib/rev-spec.js";
 import {
 	type ChangedFile,
 	type ShownFile,
@@ -49,14 +49,9 @@ function pressCommitFileHistory(file: ChangedFile) {
 
 	void navigation.openFile(fileKey(file));
 	pressHistory(
-		shownFileOf(
-			{
-				before: beforeRev("commit", detail.parent_oids[0] ?? null),
-				after: afterRev("commit", detail.oid),
-			},
-			file,
-			{ ofCommit: true },
-		),
+		shownFileOf(sidesOf({ kind: "commit", commit: detail }), file, {
+			ofCommit: true,
+		}),
 	);
 }
 
@@ -67,10 +62,11 @@ function pressComparedFileHistory(file: ChangedFile) {
 	void navigation.openComparedFile(fileKey(file));
 	pressHistory(
 		shownFileOf(
-			{
-				before: beforeRev("commit", null, pair?.baseOid ?? null),
-				after: afterRev("commit", target.oid),
-			},
+			sidesOf({
+				kind: "commit",
+				commit: target,
+				compareBaseOid: pair?.baseOid ?? null,
+			}),
 			file,
 			{ ofCommit: false },
 		),

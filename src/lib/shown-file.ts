@@ -5,6 +5,7 @@ import type {
 	FileDiff,
 	FileStatusType,
 } from "./command-replies.js";
+import type { DiffSides } from "./diff-sides.js";
 import type { LineSpan } from "./file-history.js";
 import { fileKey, pathKey } from "./file-status.js";
 
@@ -22,12 +23,6 @@ export interface ShownLines extends ShownFile {
 	readonly lines: LineSpan;
 	readonly shownId: string | null;
 	readonly ignoreWhitespace: boolean;
-}
-
-/** The two versions of a file a diff sets side by side. */
-export interface DiffSides {
-	readonly before: RevSpec;
-	readonly after: RevSpec;
 }
 
 /** The half of a diff a line is shown on: the version before or after it. */

@@ -1,8 +1,7 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import type { CommitDetail } from "../../lib/command-replies.js";
-import type { PanelDiffKind } from "../../lib/comment-matching.js";
 import type { DiffComposer } from "../../lib/composer-place.js";
+import type { DiffSides } from "../../lib/diff-sides.js";
 import type { BlockSource } from "../../lib/markdown.js";
 import { inlineRow, splitSegments } from "../../lib/rendered-blocks.js";
 import { RenderedChanges } from "../../lib/rendered-changes.svelte.js";
@@ -13,7 +12,6 @@ import {
 	hasChanges,
 	renderedRows,
 } from "../../lib/rendered-rows.js";
-import { afterRev, beforeRev } from "../../lib/rev-spec.js";
 import { FLASH_DURATION } from "../../lib/row-flash.svelte.js";
 import { getScheduler } from "../../lib/scheduler.js";
 import { createHorizontalScrollSync } from "../../lib/scroll-sync.js";
@@ -27,12 +25,8 @@ interface Props {
 	selectedPath: string;
 	/** What a renamed file was called, null for every other status. */
 	oldPath: string | null;
-	diffKind: PanelDiffKind;
-	commitOid: string;
+	sides: DiffSides;
 	repoPath: string;
-	commitDetail: CommitDetail | null;
-	/** What a comparison starts from, in place of the commit's parent. */
-	compareBaseOid?: string | null;
 	contentMode: ContentMode;
 	contextLines: number;
 	ignoreWhitespace: boolean;
@@ -51,11 +45,8 @@ let {
 	layoutMode,
 	selectedPath,
 	oldPath,
-	diffKind,
-	commitOid,
+	sides,
 	repoPath,
-	commitDetail,
-	compareBaseOid,
 	contentMode,
 	contextLines,
 	ignoreWhitespace,
@@ -68,15 +59,14 @@ let {
 const scheduler = getScheduler();
 const changes = new RenderedChanges(scheduler);
 const pansTogether = createHorizontalScrollSync();
-const parentOid = $derived(commitDetail?.parent_oids[0] ?? null);
 const load = new RenderedDiffLoad(
 	{
 		request: () => ({
 			repoPath,
 			path: selectedPath,
 			oldPath,
-			before: beforeRev(diffKind, parentOid, compareBaseOid),
-			after: afterRev(diffKind, commitOid),
+			before: sides.before,
+			after: sides.after,
 			ignoreWhitespace,
 			contextLines,
 		}),

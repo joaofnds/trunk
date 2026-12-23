@@ -19,6 +19,7 @@ import { isChange, takesNewComment } from "../lib/diff-line.js";
 import type { DiffNav } from "../lib/diff-nav.js";
 import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import type { ReadingLine } from "../lib/diff-row-lookup.js";
+import { sidesOf } from "../lib/diff-sides.js";
 import { DiffStaging } from "../lib/diff-staging.svelte.js";
 import { showDiffViewMenu, type ViewToggle } from "../lib/diff-view-menu.js";
 import { reportErrorToast } from "../lib/error-report.js";
@@ -31,7 +32,6 @@ import type { LineAuthor } from "../lib/line-author.js";
 import { LineSelection } from "../lib/line-selection.svelte.js";
 import { machineConnections } from "../lib/machine-connections.svelte.js";
 import { type BlockSource, isMarkdownPath } from "../lib/markdown.js";
-import { afterRev, beforeRev } from "../lib/rev-spec.js";
 import type {
 	ReviewComposerSession,
 	ReviewComposerTarget,
@@ -39,7 +39,6 @@ import type {
 import type { ThreadEditorSession } from "../lib/review-editors.svelte.js";
 import { tallyBadgeThreads } from "../lib/review-filter.js";
 import {
-	type DiffSides,
 	type ShownFile,
 	selectedLines,
 	shownFileOf,
@@ -210,9 +209,12 @@ const selectedStatus = $derived(
 const byteEscapedPath = $derived(
 	Boolean(selectedFile?.path_bytes || selectedFile?.old_path_bytes),
 );
+const sides = $derived(
+	sidesOf({ kind: diffKind, commit: commitDetail, compareBaseOid }),
+);
 const shownFile = $derived(
 	selectedFile
-		? shownFileOf(diffSides(), selectedFile, {
+		? shownFileOf(sides, selectedFile, {
 				ofCommit: diffKind === "commit" && compareBaseOid == null,
 			})
 		: null,
@@ -318,7 +320,7 @@ const authors = new DiffAuthors({
 	subject: () => sourceSubject,
 	files: () => sourceFiles,
 	selected: () => selectedFile,
-	sides: diffSides,
+	sides: () => sides,
 	showsChanges: () =>
 		onopencredit !== undefined &&
 		!(commitDetail?.is_stash === true && compareBaseOid == null),
@@ -414,20 +416,6 @@ export function jumpToThread(thread: Thread, line: number, side: Side) {
 	jump.to({ line, side, threadId: thread.id });
 }
 
-function diffSides(): DiffSides {
-	return {
-		before: beforeRev(
-			diffKind,
-			commitDetail?.parent_oids[0] ?? null,
-			compareBaseOid,
-		),
-		after:
-			diffKind === "commit" && commitDetail === null
-				? { type: "empty" }
-				: afterRev(diffKind, commitDetail?.oid ?? ""),
-	};
-}
-
 function focusDiff() {
 	panel
 		.querySelector<HTMLElement>(".exact-virtual-viewport")
@@ -474,7 +462,7 @@ function linesHistory(
 	if (list === undefined) return null;
 
 	const ignoreWhitespace = diffPreferences.ignoreWhitespace;
-	const shown = selectedLines(diffSides(), file, lines, ignoreWhitespace);
+	const shown = selectedLines(sides, file, lines, ignoreWhitespace);
 	return shown === null ? null : () => list({ kind: "lines", shown });
 }
 
@@ -659,7 +647,8 @@ function changeFile(action: StagingAction) {
 		{fileDiffs}
 		{context}
 		{commitDetail}
-		{compareBaseOid}
+		{sides}
+		subject={sourceSubject}
 		{selectedPath}
 		{openAt}
 		{diffKind}
@@ -687,7 +676,6 @@ function changeFile(action: StagingAction) {
 		onopencredit={openCredit}
 		blame={authors.blame}
 		onopenbefore={onopenbefore && openBefore}
-		commitOid={comments.commitOid}
 		{repoPath}
 		{takesComments}
 		{reviewFilter}

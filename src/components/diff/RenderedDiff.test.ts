@@ -13,6 +13,7 @@ import { reactiveProps } from "../../__tests__/helpers/reactive-props.svelte.js"
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import type { DiffRow, MarkdownDiff } from "../../lib/command-replies.js";
 import type { DiffComposer } from "../../lib/composer-place.js";
+import type { DiffSides } from "../../lib/diff-sides.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
 import RenderedDiff from "./RenderedDiff.svelte";
 
@@ -32,14 +33,24 @@ function markdownParagraph(text: string): MarkdownDiff {
 	};
 }
 
+const UNSTAGED: DiffSides = {
+	before: { type: "index" },
+	after: { type: "workingTree" },
+};
+
+function commits(before: string, after: string): DiffSides {
+	return {
+		before: { type: "commit", oid: before },
+		after: { type: "commit", oid: after },
+	};
+}
+
 const baseProps = {
 	layoutMode: "inline" as const,
 	selectedPath: "README.md",
 	oldPath: null as string | null,
-	diffKind: "unstaged" as const,
-	commitOid: "",
+	sides: UNSTAGED,
 	repoPath: "/repo",
-	commitDetail: null,
 	contentMode: "full" as const,
 	contextLines: 3,
 	ignoreWhitespace: false,
@@ -1379,9 +1390,9 @@ describe("RenderedDiff", () => {
 
 	it.each([
 		["file switch", { selectedPath: "OTHER.md" }],
-		["revision switch", { commitOid: "other" }],
-		["base revision change", { compareBaseOid: "another-base" }],
-		["comparison swap", { commitOid: "base", compareBaseOid: "target" }],
+		["revision switch", { sides: commits("base", "other") }],
+		["base revision change", { sides: commits("another-base", "target") }],
+		["comparison swap", { sides: commits("target", "base") }],
 		["rename source change", { oldPath: "OLD.md" }],
 		["whitespace filter change", { ignoreWhitespace: true }],
 	] as const)(
@@ -1392,9 +1403,7 @@ describe("RenderedDiff", () => {
 			host.seedResponse("render_markdown_diff", previous);
 			const props = {
 				...baseProps,
-				diffKind: "commit" as const,
-				commitOid: "target",
-				compareBaseOid: "base",
+				sides: commits("base", "target"),
 			};
 			const { rerender } = render(RenderedDiff, { props });
 			await screen.findByText("Previous document");
@@ -1406,8 +1415,8 @@ describe("RenderedDiff", () => {
 			const selected = { ...props, ...change };
 			expect(host.sent("render_markdown_diff")).toContainEqual(
 				expect.objectContaining({
-					beforeRev: { type: "commit", oid: selected.compareBaseOid },
-					afterRev: { type: "commit", oid: selected.commitOid },
+					beforeRev: selected.sides.before,
+					afterRev: selected.sides.after,
 				}),
 			);
 			expect(screen.queryByText("Previous document")).toBeNull();
@@ -1419,7 +1428,7 @@ describe("RenderedDiff", () => {
 	it("reuses the rendered commit file after returning to it during another read", async () => {
 		const previous = markdownParagraph("Cached document");
 		host.seedResponse("render_markdown_diff", previous);
-		const props = { ...baseProps, diffKind: "commit" as const, commitOid: "a" };
+		const props = { ...baseProps, sides: commits("parent", "a") };
 		const { rerender } = render(RenderedDiff, { props });
 		await screen.findByText("Cached document");
 		const pending = host.holdNextReply("render_markdown_diff");
@@ -1450,9 +1459,7 @@ describe("RenderedDiff", () => {
 		});
 		const props = reactiveProps({
 			...baseProps,
-			diffKind: "commit" as const,
-			commitOid: "cafe",
-			commitDetail: { parent_oids: ["babe"] } as never,
+			sides: commits("babe", "cafe"),
 			refreshToken: 0,
 		});
 		const target = document.body.appendChild(document.createElement("div"));
@@ -1659,38 +1666,6 @@ describe("RenderedDiff", () => {
 		expect(
 			container.querySelector('[data-side="right"] .hunk-highlight'),
 		).toHaveTextContent("addition");
-	});
-
-	it("reads the before side at the compare base, not the target's parent, in a compare selection", async () => {
-		host.seedResponse("render_markdown_diff", {
-			whitespaceOnly: false,
-			rows: [
-				{
-					kind: "unchanged",
-					blockKind: "paragraph",
-					html: aMarkup("<p>alpha</p>"),
-					afterStart: 1,
-					afterEnd: 1,
-				},
-			] satisfies DiffRow[],
-		});
-
-		render(RenderedDiff, {
-			props: {
-				...baseProps,
-				diffKind: "commit",
-				commitOid: "target",
-				commitDetail: { parent_oids: ["targetParent"] } as never,
-				compareBaseOid: "compareBase",
-			},
-		});
-		await screen.findByText("alpha");
-
-		expect(host.sent("render_markdown_diff")).toContainEqual(
-			expect.objectContaining({
-				beforeRev: { type: "commit", oid: "compareBase" },
-			}),
-		);
 	});
 
 	it("ignores a stale in-flight render when the selected file changes mid-flight", async () => {

@@ -1,8 +1,9 @@
 import type { FileStatus } from "./command-replies.js";
+import { sidesOf } from "./diff-sides.js";
 import { copyEntry, fileMenuPosition, pathMenuEntriesOf } from "./file-menu.js";
 import { displayPath, fileKey } from "./file-status.js";
 import { type MenuGroup, popupMenu } from "./native-menu.js";
-import { type DiffSides, type ShownFile, shownFileOf } from "./shown-file.js";
+import { type ShownFile, shownFileOf } from "./shown-file.js";
 import type { StagingActions } from "./staging-actions.svelte.js";
 import type { StagingLists } from "./staging-lists.svelte.js";
 import type { StagingSection, StagingSide } from "./working-tree-file.js";
@@ -14,13 +15,6 @@ interface StagingMenusView {
 	onselect(path: string, section: StagingSection): void;
 	onfilehistory(shown: ShownFile): void;
 }
-
-/** The versions each list's diff sets side by side, so a file's history is
- *  pressed on the side its diff would name. */
-const SIDES: Record<StagingSide, DiffSides> = {
-	unstaged: { before: { type: "index" }, after: { type: "workingTree" } },
-	staged: { before: { type: "head" }, after: { type: "index" } },
-};
 
 /** The menus of the files and folders the panel lists. */
 export class StagingMenus {
@@ -114,7 +108,8 @@ export class StagingMenus {
 	/** Offers the file's history beside its diff. A name the diff cannot show
 	 *  still lists its history. */
 	#history(section: StagingSide, file: FileStatus): MenuGroup {
-		const shown = shownFileOf(SIDES[section], file, { ofCommit: false });
+		const sides = sidesOf({ kind: section, commit: null });
+		const shown = shownFileOf(sides, file, { ofCommit: false });
 		if (shown === null) return [];
 
 		return [

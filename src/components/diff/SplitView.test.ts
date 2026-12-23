@@ -23,9 +23,9 @@ import { aThread } from "../../__tests__/helpers/thread-fixture.js";
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
 import type { DiffLine, FileDiff } from "../../lib/command-replies.js";
 import { FIXED_ROW_HEIGHTS } from "../../lib/diff-row-heights.js";
+import type { DiffSides } from "../../lib/diff-sides.js";
 import type { LineAuthor } from "../../lib/line-author.js";
 import { LineCredit } from "../../lib/line-credit.svelte.js";
-import type { DiffSides } from "../../lib/shown-file.js";
 import { ThreadFolds } from "../../lib/thread-folds.svelte.js";
 import SplitView from "./SplitView.svelte";
 

@@ -4,10 +4,10 @@ import type { Detection } from "./command-arguments.js";
 import type { FileDiff } from "./command-replies.js";
 import type { PanelDiffKind } from "./comment-matching.js";
 import type { DiffPreferences } from "./diff-preferences.svelte.js";
+import type { DiffSides } from "./diff-sides.js";
 import { GitLineAuthors } from "./line-author.js";
 import { LineCredit } from "./line-credit.svelte.js";
 import { RememberedLineAuthors } from "./remembered-line-authors.js";
-import type { DiffSides } from "./shown-file.js";
 import { UnstagedChanges } from "./unstaged-changes.svelte.js";
 
 /** How many versions of files keep who wrote their lines, for a reader

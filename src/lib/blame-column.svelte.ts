@@ -1,6 +1,7 @@
 import { authorColors } from "./author-colors.js";
 import type { DiffLine, FileDiff, OriginRefusal } from "./command-replies.js";
 import type { DiffRow } from "./diff-rows.js";
+import type { DiffSides } from "./diff-sides.js";
 import { errorMessage } from "./error-report.js";
 import {
 	type Credits,
@@ -10,7 +11,6 @@ import {
 } from "./line-author.js";
 import {
 	creditedLine,
-	type DiffSides,
 	inlineSide,
 	type LineSide,
 	type ShownLines,

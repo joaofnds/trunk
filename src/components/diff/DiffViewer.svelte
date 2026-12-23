@@ -16,6 +16,7 @@ import type { DiffMatch } from "../../lib/diff-find.js";
 import type { DiffNav } from "../../lib/diff-nav.js";
 import type { ReadingAnchor } from "../../lib/diff-reading-place.svelte.js";
 import type { ReadingLine } from "../../lib/diff-row-lookup.js";
+import type { DiffSides } from "../../lib/diff-sides.js";
 import type { HunkCommands } from "../../lib/hunk-commands.js";
 import type { HunkContext } from "../../lib/hunk-context.svelte.js";
 import type { SelectionActionsPlace } from "../../lib/hunk-layout.js";
@@ -23,7 +24,6 @@ import type { LineAuthor } from "../../lib/line-author.js";
 import type { LineCredit } from "../../lib/line-credit.svelte.js";
 import type { SelectedLines } from "../../lib/line-selection.svelte.js";
 import { type BlockSource, isMarkdownPath } from "../../lib/markdown.js";
-import { afterRev, beforeRev } from "../../lib/rev-spec.js";
 import type { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
 import { filterThreads } from "../../lib/review-filter.js";
 import type { ThreadFolds } from "../../lib/thread-folds.svelte.js";
@@ -54,10 +54,10 @@ interface Props {
 	renderMode: RenderMode;
 	fileDiffs: FileDiff[];
 	commitDetail: CommitDetail | null;
-	// Set only for a compare selection; forwarded to RenderedDiff so its before
-	// side matches the rev the file list's rename pairing was computed against
-	// (TRUNK-163).
-	compareBaseOid?: string | null;
+	sides: DiffSides;
+	/** What the diff is of, as one value. A view opens another subject at its
+	 *  top. */
+	subject: string;
 	selectedPath: string | null;
 	/** The line another file or commit opens at, in place of its top. */
 	openAt?: ReadingLine | null;
@@ -87,7 +87,6 @@ interface Props {
 	keysActive: boolean;
 	collapsedFiles: Set<string>;
 	onfilecollapsetoggle: (path: string) => void;
-	commitOid: string;
 	repoPath: string;
 	takesComments: boolean;
 	reviewFilter: ReviewFilter;
@@ -129,7 +128,8 @@ let {
 	fileDiffs,
 	context,
 	commitDetail,
-	compareBaseOid,
+	sides,
+	subject,
 	selectedPath,
 	openAt = null,
 	diffKind,
@@ -149,7 +149,6 @@ let {
 	keysActive,
 	collapsedFiles,
 	onfilecollapsetoggle,
-	commitOid,
 	repoPath,
 	takesComments,
 	reviewFilter,
@@ -247,19 +246,13 @@ let readingAnchor = $state.raw<ReadingAnchor | null>(null);
 let shownView: string | null = null;
 let shownSubject: string | null = null;
 $effect.pre(() => {
-	const subject = JSON.stringify([
-		repoPath,
-		diffKind,
-		diffKind === "commit" ? commitOid : null,
-		{ compareBaseOid },
-		selectedPath,
-	]);
+	const next = subject;
 	const view =
 		pane === "hunk" || pane === "full" || pane === "split"
 			? `${pane}:${contentMode}`
 			: null;
 	untrack(() => {
-		if (subject !== shownSubject && (shownSubject !== null || openAt)) {
+		if (next !== shownSubject && (shownSubject !== null || openAt)) {
 			readingAnchor = { line: openAt };
 		} else if (view !== shownView && shownView !== null) {
 			const outgoing = nav();
@@ -267,16 +260,10 @@ $effect.pre(() => {
 			const thread = outgoing?.readingThread();
 			readingAnchor = { line, thread };
 		}
-		shownSubject = subject;
+		shownSubject = next;
 		shownView = view;
 	});
 });
-
-const imageBefore = $derived(
-	diffKind === "current_file"
-		? null
-		: beforeRev(diffKind, commitDetail?.parent_oids[0] ?? null, compareBaseOid),
-);
 
 const startAt = $derived(hasContent ? readingAnchor : null);
 
@@ -350,11 +337,8 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				{layoutMode}
 				{selectedPath}
 				oldPath={selectedFileDiff.old_path}
-				{diffKind}
-				{commitOid}
+				{sides}
 				{repoPath}
-				{commitDetail}
-				{compareBaseOid}
 				{contentMode}
 				{contextLines}
 				{ignoreWhitespace}
@@ -367,8 +351,8 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 			<ImageDiff
 				{repoPath}
 				file={selectedFileDiff}
-				before={imageBefore}
-				after={afterRev(diffKind, commitOid)}
+				before={diffKind === "current_file" ? null : sides.before}
+				after={sides.after}
 				version={refreshToken}
 			/>
 		{:else if pane === "error"}

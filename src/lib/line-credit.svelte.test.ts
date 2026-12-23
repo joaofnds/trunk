@@ -4,8 +4,8 @@ import {
 	FakeLineAuthors,
 } from "../__tests__/helpers/fake-line-authors.js";
 import type { DiffLine, FileDiff } from "./command-replies.js";
+import type { DiffSides } from "./diff-sides.js";
 import { LineCredit } from "./line-credit.svelte.js";
-import type { DiffSides } from "./shown-file.js";
 
 const SHOWN = "c0ffee0000000000000000000000000000000000";
 const PARENT = "decade0000000000000000000000000000000000";
