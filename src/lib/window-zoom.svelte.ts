@@ -1,7 +1,7 @@
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { onMount } from "svelte";
 import { safeInvoke } from "./invoke.js";
-import { loadedPreference } from "./loaded-preference.svelte.js";
+import { LoadedPreference } from "./loaded-preference.svelte.js";
 import { preference, savedNumber } from "./preferences.js";
 import { showToast } from "./toast.svelte.js";
 
@@ -15,7 +15,7 @@ const LARGEST = 3;
 /** How large the window draws its page. Construct during component
  *  initialisation. */
 export class WindowZoom {
-	readonly #level = loadedPreference(1);
+	readonly #level = new LoadedPreference(1);
 
 	constructor() {
 		onMount(() =>

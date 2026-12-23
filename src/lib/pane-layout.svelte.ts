@@ -1,8 +1,5 @@
 import { onMount } from "svelte";
-import {
-	type LoadedPreference,
-	loadedPreference,
-} from "./loaded-preference.svelte.js";
+import { LoadedPreference } from "./loaded-preference.svelte.js";
 import {
 	DEFAULT_LEFT_PANE_WIDTH,
 	DEFAULT_RIGHT_PANE_WIDTH,
@@ -27,11 +24,11 @@ interface PaneLayoutView {
 /** The side panes every tab of the window shares: how wide each is and whether
  *  it is folded away. Construct during component initialisation. */
 export class PaneLayout {
-	readonly #leftWidth = loadedPreference(DEFAULT_LEFT_PANE_WIDTH);
-	readonly #rightWidth = loadedPreference(DEFAULT_RIGHT_PANE_WIDTH);
-	readonly #leftCollapsed = loadedPreference(false);
-	readonly #reviewLeftCollapsed = loadedPreference(false);
-	readonly #rightCollapsed = loadedPreference(false);
+	readonly #leftWidth = new LoadedPreference(DEFAULT_LEFT_PANE_WIDTH);
+	readonly #rightWidth = new LoadedPreference(DEFAULT_RIGHT_PANE_WIDTH);
+	readonly #leftCollapsed = new LoadedPreference(false);
+	readonly #reviewLeftCollapsed = new LoadedPreference(false);
+	readonly #rightCollapsed = new LoadedPreference(false);
 
 	constructor(private readonly view: PaneLayoutView) {
 		onMount(() => {

@@ -1,7 +1,7 @@
 import { onMount } from "svelte";
 import { MESSAGE_FLOOR } from "./column-widths.js";
 import { COLUMN_PADDING_X } from "./graph-constants.js";
-import { loadedPreference } from "./loaded-preference.svelte.js";
+import { LoadedPreference } from "./loaded-preference.svelte.js";
 import { popupMenu } from "./native-menu.js";
 import { followDrag } from "./pointer-drag.js";
 import {
@@ -53,8 +53,8 @@ const HEADER_FONT: TextFont = { family: "sans", weight: 400, sizePx: 11 };
 /** The rebase plan's columns, as the user left them. Construct during
  *  component initialisation. */
 export class RebaseColumns {
-	readonly #widths = loadedPreference(DEFAULT_WIDTHS);
-	readonly #visibility = loadedPreference(EVERY_COLUMN);
+	readonly #widths = new LoadedPreference(DEFAULT_WIDTHS);
+	readonly #visibility = new LoadedPreference(EVERY_COLUMN);
 	readonly #floors: Widths = $derived.by(() => ({
 		sha: headerWidth("SHA"),
 		author: headerWidth("Author"),

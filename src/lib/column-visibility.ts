@@ -1,5 +1,5 @@
 import { preference, savedBoolean, savedRecord } from "./preferences.js";
-import { sharedPreference } from "./shared-preference.js";
+import { SharedPreference } from "./shared-preference.js";
 
 /** The graph's columns, each shown or hidden. */
 export interface ColumnVisibility {
@@ -22,7 +22,7 @@ export const EVERY_COLUMN_SHOWN: ColumnVisibility = {
 	sha: true,
 };
 
-export const columnVisibilityPreference = sharedPreference(
+export const columnVisibilityPreference = new SharedPreference(
 	EVERY_COLUMN_SHOWN,
 	preference("column_visibility", savedColumnVisibility),
 );

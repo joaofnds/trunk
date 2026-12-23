@@ -1,101 +1,125 @@
-import { type Readable, writable } from "svelte/store";
+import {
+	type Readable,
+	type Subscriber,
+	type Unsubscriber,
+	type Writable,
+	writable,
+} from "svelte/store";
 import { finishBeforeUpdate, type Preference } from "./preferences.js";
 
-/** A preference several mounted views show, each of which sees a change at once. */
-export interface SharedPreference<T>
-	extends Readable<{ readonly value: T; readonly resolved: boolean }> {
-	/** Applies the user's change, and settles once it is saved. */
-	update(change: (value: T) => T): Promise<void>;
+type Change<T> = (value: T) => T;
+type ReadStatus = "loading" | "loaded" | "failed";
+
+interface Shown<T> {
+	readonly value: T;
+	readonly resolved: boolean;
 }
 
 /**
+ * A preference several mounted views show, each of which sees a change at once.
+ *
  * Until a read succeeds, changes are kept to replay over the saved value. A
  * later change or mount retries a failed read, so the default shown in the
  * meantime never becomes the basis for a write.
  */
-export function sharedPreference<T>(
-	defaultValue: T,
-	preference: Preference<T>,
-): SharedPreference<T> {
-	type Change = (value: T) => T;
-	type ReadStatus = "loading" | "loaded" | "failed";
-	let value = defaultValue;
-	let status: ReadStatus = "loading";
-	let mounted = false;
-	let changes: Change[] = [];
-	let restoring: Promise<void> | undefined;
-	let writes: Promise<unknown> | undefined;
-	const store = writable({ value: defaultValue, resolved: false }, () => {
-		mounted = true;
-		if (!restoring) {
-			publish(changes.length ? value : defaultValue, "loading");
-		}
-		void Promise.allSettled([restore()]);
-		return () => {
-			mounted = false;
-		};
-	});
+export class SharedPreference<T> implements Readable<Shown<T>> {
+	#value: T;
+	#status: ReadStatus = "loading";
+	#mounted = false;
+	#changes: Change<T>[] = [];
+	#restoring: Promise<void> | undefined;
+	#writes: Promise<unknown> | undefined;
+	readonly #shown: Writable<Shown<T>>;
 
-	function publish(next: T, nextStatus: ReadStatus): void {
-		value = next;
-		status = nextStatus;
-		store.set({ value, resolved: status !== "loading" });
+	constructor(
+		private readonly defaultValue: T,
+		private readonly preference: Preference<T>,
+	) {
+		this.#value = defaultValue;
+		this.#shown = writable({ value: defaultValue, resolved: false }, () =>
+			this.#mount(),
+		);
+		finishBeforeUpdate(() =>
+			this.#changes.length > 0
+				? Promise.allSettled([this.#restoring])
+				: this.#writes,
+		);
 	}
 
-	function enqueueWrite(next: T): Promise<void> {
-		const done = (writes ?? Promise.resolve()).then(() =>
-			preference.save(next),
+	subscribe(run: Subscriber<Shown<T>>, invalidate?: () => void): Unsubscriber {
+		return this.#shown.subscribe(run, invalidate);
+	}
+
+	/** Applies the user's change, and settles once it is saved. */
+	update(change: Change<T>): Promise<void> {
+		if (!this.#mounted) return Promise.resolve();
+
+		const next = change(this.#value);
+		const loaded = this.#status === "loaded";
+		if (!loaded) this.#changes.push(change);
+		const done = loaded ? this.#save(next) : this.#restore();
+		this.#publish(next, this.#status);
+
+		return done;
+	}
+
+	#mount(): () => void {
+		this.#mounted = true;
+		if (!this.#restoring) {
+			const changed = this.#changes.length > 0;
+			this.#publish(changed ? this.#value : this.defaultValue, "loading");
+		}
+		void Promise.allSettled([this.#restore()]);
+
+		return () => {
+			this.#mounted = false;
+		};
+	}
+
+	#publish(value: T, status: ReadStatus): void {
+		this.#value = value;
+		this.#status = status;
+		this.#shown.set({ value, resolved: status !== "loading" });
+	}
+
+	/** Reads the saved value, or waits for the read under way. */
+	#restore(): Promise<void> {
+		this.#restoring ??= this.#readSaved();
+		return this.#restoring;
+	}
+
+	async #readSaved(): Promise<void> {
+		let saved: T;
+		try {
+			if (this.#writes) await this.#writes;
+			saved = await this.preference.read();
+		} catch (error) {
+			this.#restoring = undefined;
+			this.#publish(this.#value, "failed");
+			throw error;
+		}
+
+		this.#restoring = undefined;
+		const restored = this.#changes.reduce(
+			(value, change) => change(value),
+			saved,
+		);
+		const done = this.#changes.length > 0 ? this.#save(restored) : undefined;
+		this.#changes = [];
+		this.#publish(restored, "loaded");
+		await done;
+	}
+
+	/** Saves once every write before it is through. */
+	#save(value: T): Promise<void> {
+		const done = (this.#writes ?? Promise.resolve()).then(() =>
+			this.preference.save(value),
 		);
 		const settled = Promise.allSettled([done]).finally(() => {
-			if (writes === settled) writes = undefined;
+			if (this.#writes === settled) this.#writes = undefined;
 		});
-		writes = settled;
+		this.#writes = settled;
 
 		return done;
 	}
-
-	function restore(): Promise<void> {
-		if (restoring) return restoring;
-
-		const reading = writes
-			? writes.then(() => preference.read())
-			: preference.read();
-		restoring = reading.then(
-			(saved) => {
-				restoring = undefined;
-				const restored = changes.reduce(
-					(value, change) => change(value),
-					saved,
-				);
-				const done = changes.length ? enqueueWrite(restored) : undefined;
-				changes = [];
-				publish(restored, "loaded");
-				return done;
-			},
-			(error: unknown) => {
-				restoring = undefined;
-				publish(value, "failed");
-				throw error;
-			},
-		);
-
-		return restoring;
-	}
-
-	function update(change: Change): Promise<void> {
-		if (!mounted) return Promise.resolve();
-
-		const next = change(value);
-		if (status !== "loaded") changes.push(change);
-		const done = status === "loaded" ? enqueueWrite(next) : restore();
-		publish(next, status);
-
-		return done;
-	}
-
-	finishBeforeUpdate(() =>
-		changes.length ? Promise.allSettled([restoring]) : writes,
-	);
-
-	return { subscribe: store.subscribe, update };
 }

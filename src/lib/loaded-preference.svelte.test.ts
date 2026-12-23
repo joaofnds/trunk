@@ -1,6 +1,6 @@
 import { setImmediate } from "node:timers/promises";
 import { describe, expect, it } from "vitest";
-import { loadedPreference } from "./loaded-preference.svelte.js";
+import { LoadedPreference } from "./loaded-preference.svelte.js";
 
 /** Reads that each answer in turn, the way repeated reads of a store would. */
 function reads<T>(...answers: (T | Error)[]) {
@@ -29,9 +29,9 @@ function heldRead<T>() {
 	return { read: () => read, answer, fail };
 }
 
-describe("loadedPreference", () => {
+describe("LoadedPreference", () => {
 	it("shows its initial value until the saved one is read, then the saved one", async () => {
-		const zoom = loadedPreference(1);
+		const zoom = new LoadedPreference(1);
 		const held = heldRead<number>();
 		zoom.load(held.read, () => {});
 		const beforeRead = zoom.value;
@@ -43,7 +43,7 @@ describe("loadedPreference", () => {
 	});
 
 	it("keeps a value chosen before the saved one is read", async () => {
-		const zoom = loadedPreference(1);
+		const zoom = new LoadedPreference(1);
 		const held = heldRead<number>();
 		zoom.load(held.read, () => {});
 
@@ -55,7 +55,7 @@ describe("loadedPreference", () => {
 	});
 
 	it("keeps its initial value and reports a saved value it could not read", async () => {
-		const zoom = loadedPreference(1);
+		const zoom = new LoadedPreference(1);
 		const held = heldRead<number>();
 		const unread: string[] = [];
 		zoom.load(held.read, () => unread.push("zoom"));
@@ -67,7 +67,7 @@ describe("loadedPreference", () => {
 	});
 
 	it("replays a change made before the saved value is read over that value", async () => {
-		const widths = loadedPreference({ sha: 80, author: 120 });
+		const widths = new LoadedPreference({ sha: 80, author: 120 });
 		const held = heldRead<{ sha: number; author: number }>();
 		widths.load(held.read, () => {});
 
@@ -79,7 +79,7 @@ describe("loadedPreference", () => {
 	});
 
 	it("saves its value through the write it is given", async () => {
-		const zoom = loadedPreference(1);
+		const zoom = new LoadedPreference(1);
 		const writes: number[] = [];
 		zoom.load(reads(1.3).read, () => {});
 		zoom.choose(1.1);
@@ -93,7 +93,7 @@ describe("loadedPreference", () => {
 	});
 
 	it("reads nothing again once the saved value was read", async () => {
-		const zoom = loadedPreference(1);
+		const zoom = new LoadedPreference(1);
 		const store = reads(1.3);
 		zoom.load(store.read, () => {});
 
@@ -106,7 +106,7 @@ describe("loadedPreference", () => {
 	});
 
 	it("reports a save its write could not make", async () => {
-		const zoom = loadedPreference(1);
+		const zoom = new LoadedPreference(1);
 		const unsaved: string[] = [];
 		zoom.load(reads(1.3).read, () => {});
 
@@ -120,7 +120,7 @@ describe("loadedPreference", () => {
 
 	describe("when its saved value could not be read", () => {
 		it("reads it again to save, and saves the changes made since over it", async () => {
-			const widths = loadedPreference({ sha: 80, author: 120 });
+			const widths = new LoadedPreference({ sha: 80, author: 120 });
 			const writes: { sha: number; author: number }[] = [];
 			widths.load(
 				reads(new Error("disk unreadable"), { sha: 100, author: 200 }).read,
@@ -137,7 +137,7 @@ describe("loadedPreference", () => {
 		});
 
 		it("saves nothing and reports the save when the second read fails too", async () => {
-			const widths = loadedPreference({ sha: 80, author: 120 });
+			const widths = new LoadedPreference({ sha: 80, author: 120 });
 			const writes: unknown[] = [];
 			const reported: string[] = [];
 			widths.load(

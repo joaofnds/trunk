@@ -1,5 +1,5 @@
 import { onMount } from "svelte";
-import { loadedPreference } from "./loaded-preference.svelte.js";
+import { LoadedPreference } from "./loaded-preference.svelte.js";
 import {
 	type Preference,
 	readPreference,
@@ -28,7 +28,7 @@ export class WindowReview {
 	 *  the toolbar's Review button returns to it instead of ending the review. */
 	panelShowing = $state(true);
 	threadFilter = $state.raw<ThreadFilter>(ALL_THREADS);
-	readonly #threadsHidden = loadedPreference(false);
+	readonly #threadsHidden = new LoadedPreference(false);
 
 	constructor() {
 		onMount(() =>
