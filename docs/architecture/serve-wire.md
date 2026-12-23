@@ -384,8 +384,9 @@ short.
 A second signal exits at once with status 1, for the command that will never finish.
 Nothing else bounds the wait: a hook that hangs keeps the server alive.
 
-Before it exits the server waits for the login shell it asked for the terminal's
-`PATH`, and a second signal stops that shell instead, so it is never left running.
+Before it exits, on a second signal too, the server stops the login shell it asked for
+the terminal's `PATH`, so a shell whose startup files hang neither outlives the server
+nor holds it.
 
 Exit status 1 otherwise means the server could not start or could not build its
 application, with the reason on standard error.

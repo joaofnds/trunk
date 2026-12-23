@@ -22,7 +22,7 @@ pub(super) fn serve(home: &str, environment: Environment) -> std::io::Result<i32
     )?);
     signals.end(Arc::clone(&session));
     let code = session.wait();
-    crate::shell_env::wait_for_background();
+    crate::shell_env::end_background();
 
     Ok(code)
 }

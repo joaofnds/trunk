@@ -58,10 +58,12 @@ pub fn resolve_in_background() {
     *resolving_in_background() = resolving.ok();
 }
 
-/// Wait for the lookup [`resolve_in_background`] started, when it is still running.
-/// A process that exits during the lookup leaves the login shell running, with
-/// nothing left to stop it at its deadline.
-pub fn wait_for_background() {
+/// End the lookup [`resolve_in_background`] started, for a process about to exit.
+///
+/// The lookup is waited for as well, since one that had not started its shell yet
+/// would otherwise leave it running.
+pub fn end_background() {
+    stop_background();
     let resolving = resolving_in_background().take();
     if let Some(resolving) = resolving {
         drop(resolving.join());

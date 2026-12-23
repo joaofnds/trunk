@@ -46,52 +46,95 @@ fn a_login_shell_out_of_time_gives_no_path() {
     assert_eq!(ask_login_shell(&shell, Stopper::Deadline, |_| None), None);
 }
 
+/// A login shell that never answers and started a job, both holding `alive` open for
+/// as long as they run.
+#[cfg(unix)]
+struct HungShell {
+    _directory: tempfile::TempDir,
+    path: String,
+    opening: std::thread::JoinHandle<std::fs::File>,
+}
+
+#[cfg(unix)]
+impl HungShell {
+    fn install() -> Self {
+        let (directory, path) = shell("exec 3>\"$0.alive\"\nsleep 86400 &\necho started >&3\nwait");
+        let alive = format!("{path}.alive");
+        let fifo = std::ffi::CString::new(alive.as_str()).unwrap();
+        assert_eq!(unsafe { libc::mkfifo(fifo.as_ptr(), 0o600) }, 0);
+
+        Self {
+            _directory: directory,
+            path,
+            opening: std::thread::spawn(move || std::fs::File::open(alive).unwrap()),
+        }
+    }
+
+    fn wait_until_started(self) -> StartedShell {
+        let mut alive = std::io::BufReader::new(self.opening.join().unwrap());
+        std::io::BufRead::read_line(&mut alive, &mut String::new()).unwrap();
+
+        StartedShell { alive }
+    }
+}
+
+#[cfg(unix)]
+struct StartedShell {
+    alive: std::io::BufReader<std::fs::File>,
+}
+
+#[cfg(unix)]
+impl StartedShell {
+    fn wait_until_gone_with_its_job(mut self) {
+        std::io::Read::read_to_end(&mut self.alive, &mut Vec::new()).unwrap();
+    }
+}
+
 #[cfg(unix)]
 #[test]
 fn a_login_shell_out_of_time_is_stopped_with_everything_it_started() {
-    let (_directory, shell) = shell("exec 3>\"$0.alive\"\nsleep 86400 &\necho started >&3\nwait");
-    let alive = format!("{shell}.alive");
-    let fifo = std::ffi::CString::new(alive.as_str()).unwrap();
-    assert_eq!(unsafe { libc::mkfifo(fifo.as_ptr(), 0o600) }, 0);
-    let opening = std::thread::spawn(move || std::fs::File::open(alive).unwrap());
-    let mut held = None;
+    let shell = HungShell::install();
+    let path = shell.path.clone();
+    let mut started = None;
 
-    ask_login_shell(&shell, Stopper::Deadline, |_| {
-        let mut alive = std::io::BufReader::new(opening.join().unwrap());
-        std::io::BufRead::read_line(&mut alive, &mut String::new()).unwrap();
-        held = Some(alive);
+    ask_login_shell(&path, Stopper::Deadline, |_| {
+        started = Some(shell.wait_until_started());
         None
     });
 
-    // The shell and its sleep both hold the fifo open, so it reads to its end
-    // only once both have exited.
-    let mut rest = Vec::new();
-    std::io::Read::read_to_end(&mut held.unwrap(), &mut rest).unwrap();
-    assert_eq!(rest, b"");
+    started.unwrap().wait_until_gone_with_its_job();
 }
 
 #[cfg(unix)]
 #[test]
 fn a_login_shell_still_being_asked_is_stopped_with_everything_it_started() {
-    let (_directory, shell) = shell("exec 3>\"$0.alive\"\nsleep 86400 &\necho started >&3\nwait");
-    let alive = format!("{shell}.alive");
-    let fifo = std::ffi::CString::new(alive.as_str()).unwrap();
-    assert_eq!(unsafe { libc::mkfifo(fifo.as_ptr(), 0o600) }, 0);
-    let opening = std::thread::spawn(move || std::fs::File::open(alive).unwrap());
+    let shell = HungShell::install();
+    let path = shell.path.clone();
     let asking = std::thread::spawn(move || {
-        ask_login_shell(&shell, Stopper::Deadline, |answer| answer.recv().ok())
+        ask_login_shell(&path, Stopper::Deadline, |answer| answer.recv().ok())
     });
-    let mut alive = std::io::BufReader::new(opening.join().unwrap());
-    std::io::BufRead::read_line(&mut alive, &mut String::new()).unwrap();
+    let started = shell.wait_until_started();
 
     stop_background();
 
-    // The shell and its sleep both hold the fifo open, so it reads to its end
-    // only once both have exited.
-    let mut rest = Vec::new();
-    std::io::Read::read_to_end(&mut alive, &mut rest).unwrap();
-    assert_eq!(rest, b"");
+    started.wait_until_gone_with_its_job();
     assert_eq!(asking.join().unwrap(), None);
+}
+
+#[cfg(unix)]
+#[test]
+fn ending_the_lookup_stops_a_login_shell_that_never_answers() {
+    let shell = HungShell::install();
+    let path = shell.path.clone();
+    *resolving_in_background() = Some(std::thread::spawn(move || {
+        ask_login_shell(&path, Stopper::Deadline, |answer| answer.recv().ok());
+        ""
+    }));
+    let started = shell.wait_until_started();
+
+    end_background();
+
+    started.wait_until_gone_with_its_job();
 }
 
 #[test]
