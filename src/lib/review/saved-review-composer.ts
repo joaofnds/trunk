@@ -46,13 +46,11 @@ function readTarget(target: SavedFields): ReviewComposerTarget {
 		"unstaged",
 		"current_file",
 	]);
-	target.mustBeNull("compareBaseOid");
 
-	const compareBaseOid = null;
 	if (kind === "commit" && commitOid !== null)
-		return { context, kind, commitOid, compareBaseOid, filePath };
+		return { context, kind, commitOid, filePath };
 	if (kind !== "commit" && commitOid === null)
-		return { context, kind, commitOid, compareBaseOid, filePath };
+		return { context, kind, commitOid, filePath };
 
 	throw new Error(NO_TARGET);
 }
@@ -96,10 +94,6 @@ class SavedFields {
 
 	textOrNull(name: string): string | null {
 		return this.#fields[name] === null ? null : this.text(name);
-	}
-
-	mustBeNull(name: string): void {
-		if (this.#fields[name] !== null) throw new Error(INVALID);
 	}
 
 	option<T extends string>(name: string, options: readonly T[]): T {

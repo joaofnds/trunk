@@ -14,7 +14,6 @@ interface NormalCommitComposerTarget {
 	readonly context: "normal";
 	readonly kind: "commit";
 	readonly commitOid: string | null;
-	readonly compareBaseOid: string | null;
 	readonly filePath: string | null;
 }
 
@@ -22,7 +21,6 @@ interface NormalWorkingComposerTarget {
 	readonly context: "normal";
 	readonly kind: Exclude<PanelDiffKind, "commit">;
 	readonly commitOid: null;
-	readonly compareBaseOid: null;
 	readonly filePath: string | null;
 }
 
@@ -30,7 +28,6 @@ interface RebaseCommitComposerTarget {
 	readonly context: "rebase";
 	readonly kind: "commit";
 	readonly commitOid: string | null;
-	readonly compareBaseOid: null;
 	readonly filePath: string | null;
 }
 
@@ -39,20 +36,18 @@ export type ReviewComposerTarget =
 	| NormalWorkingComposerTarget
 	| RebaseCommitComposerTarget;
 
-export function diffComposerTarget(
-	kind: PanelDiffKind,
-	filePath: string | null,
-	commits: Pick<NormalCommitComposerTarget, "commitOid" | "compareBaseOid">,
-): ReviewComposerTarget {
+export function diffComposerTarget({
+	kind,
+	commitOid,
+	filePath,
+}: {
+	readonly kind: PanelDiffKind;
+	readonly commitOid: string | null;
+	readonly filePath: string | null;
+}): ReviewComposerTarget {
 	return kind === "commit"
-		? { context: "normal", kind, ...commits, filePath }
-		: {
-				context: "normal",
-				kind,
-				commitOid: null,
-				compareBaseOid: null,
-				filePath,
-			};
+		? { context: "normal", kind, commitOid, filePath }
+		: { context: "normal", kind, commitOid: null, filePath };
 }
 
 export function reviewComposerTargetsEqual(
@@ -63,7 +58,6 @@ export function reviewComposerTargetsEqual(
 		left?.context === right?.context &&
 		left?.kind === right?.kind &&
 		left?.commitOid === right?.commitOid &&
-		left?.compareBaseOid === right?.compareBaseOid &&
 		left?.filePath === right?.filePath
 	);
 }
@@ -261,8 +255,7 @@ export class ReviewComposerSession {
 		if (
 			comment === null ||
 			comment.target.context !== "normal" ||
-			!comment.target.filePath ||
-			comment.target.compareBaseOid
+			!comment.target.filePath
 		)
 			return null;
 

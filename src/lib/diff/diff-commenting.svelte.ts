@@ -45,11 +45,10 @@ interface DiffCommentingView {
 	repoPath(): string;
 	kind(): PanelDiffKind;
 	commit(): CommitDetail | null;
-	compareBaseOid(): string | null;
 	filePath(): string | null;
 	files(): readonly FileDiff[];
 	session(): ReviewComposerSession | undefined;
-	target(): ReviewComposerTarget | undefined;
+	target(): ReviewComposerTarget | null;
 	reviewId(): ReviewId | null;
 	readWhole(path: string): Promise<FileDiff | null>;
 	onclosed(): void;
@@ -364,9 +363,10 @@ export class DiffCommenting {
 	}
 
 	#shownTarget(): ReviewComposerTarget {
-		return diffComposerTarget(this.view.kind(), this.view.filePath(), {
+		return diffComposerTarget({
+			kind: this.view.kind(),
 			commitOid: this.view.commit()?.oid ?? null,
-			compareBaseOid: this.view.compareBaseOid(),
+			filePath: this.view.filePath(),
 		});
 	}
 }

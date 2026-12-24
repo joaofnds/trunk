@@ -8,6 +8,7 @@ import {
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
+import { comparePair } from "../../__tests__/helpers/compare-pair.js";
 import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
 import {
 	answerBlame,
@@ -115,7 +116,10 @@ describe("DiffPanel blame of a commit", () => {
 
 		it("credits a line the stash saved where it is compared", async () => {
 			answerUncommitted(host, "stashed");
-			renderCreditedCommit({ commitDetail: stashDetail, compareBaseOid: HEAD });
+			renderCreditedCommit({
+				commitDetail: stashDetail,
+				comparison: comparePair({ baseOid: HEAD, targetOid: stashDetail.oid }),
+			});
 
 			await fireEvent.click(screen.getByText("const x = 2;"));
 

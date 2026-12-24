@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sidesOf } from "./diff-sides.js";
+import { comparedSides, sidesOf } from "./diff-sides.js";
 
 describe("sidesOf", () => {
 	it("compares the working tree with the index", () => {
@@ -40,24 +40,28 @@ describe("sidesOf", () => {
 				type: "empty",
 			});
 		});
-
-		it("starts a comparison from its base rather than the commit's parent", () => {
-			const sides = sidesOf({ kind: "commit", commit, compareBaseOid: "base" });
-
-			expect(sides.before).toEqual({ type: "commit", oid: "base" });
-		});
-
-		it("starts a comparison that includes the root from nothing", () => {
-			const sides = sidesOf({ kind: "commit", commit, compareBaseOid: null });
-
-			expect(sides.before).toEqual({ type: "empty" });
-		});
 	});
 
 	it("shows nothing on either side of a commit still being read", () => {
 		expect(sidesOf({ kind: "commit", commit: null })).toEqual({
 			before: { type: "empty" },
 			after: { type: "empty" },
+		});
+	});
+});
+
+describe(comparedSides, () => {
+	it("goes from the base to the target", () => {
+		expect(comparedSides({ baseOid: "base", targetOid: "target" })).toEqual({
+			before: { type: "commit", oid: "base" },
+			after: { type: "commit", oid: "target" },
+		});
+	});
+
+	it("starts a range that includes the root from nothing", () => {
+		expect(comparedSides({ baseOid: null, targetOid: "target" })).toEqual({
+			before: { type: "empty" },
+			after: { type: "commit", oid: "target" },
 		});
 	});
 });

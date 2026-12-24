@@ -21,7 +21,6 @@ describe("review editor store", () => {
 		context: "normal",
 		kind: "commit",
 		commitOid: "commit-1",
-		compareBaseOid: null,
 		filePath: "src/main.ts",
 	} satisfies ReviewComposerTarget;
 
@@ -500,7 +499,6 @@ describe("review update capture", () => {
 			context: "normal",
 			kind: "commit",
 			commitOid: "abc",
-			compareBaseOid: null,
 			filePath: "a.ts",
 		} as const;
 		const session = editors.composer(target, aReviewId("review-a"));
@@ -551,7 +549,6 @@ describe("review update recovery", () => {
 			context: "normal",
 			kind: "commit",
 			commitOid: "abc",
-			compareBaseOid: null,
 			filePath: "a.ts",
 		} as const;
 		const oldSession = oldEditors.composer(target, aReviewId("review-a"));

@@ -10,16 +10,16 @@ export interface DiffSides {
 interface DiffSource {
 	readonly kind: PanelDiffKind;
 	readonly commit: Pick<CommitDetail, "oid" | "parent_oids"> | null;
-	/** Null where a comparison starts from nothing, as a range that includes
-	 *  the root commit does. Left out, a commit is compared with its parent. */
-	readonly compareBaseOid?: string | null | undefined;
 }
 
-export function sidesOf({
-	kind,
-	commit,
-	compareBaseOid,
-}: DiffSource): DiffSides {
+interface ComparedSource {
+	/** Null where a comparison starts from nothing, as a range that includes
+	 *  the root commit does. */
+	readonly baseOid: string | null;
+	readonly targetOid: string;
+}
+
+export function sidesOf({ kind, commit }: DiffSource): DiffSides {
 	switch (kind) {
 		// A file opened whole is no change: with the same version on both sides the
 		// renderer prints it as it stands.
@@ -34,14 +34,17 @@ export function sidesOf({
 			return { before: { type: "head" }, after: { type: "index" } };
 		case "commit":
 			return {
-				before: commitOrEmpty(
-					compareBaseOid === undefined
-						? commit?.parent_oids[0]
-						: compareBaseOid,
-				),
+				before: commitOrEmpty(commit?.parent_oids[0]),
 				after: commitOrEmpty(commit?.oid),
 			};
 	}
+}
+
+export function comparedSides({
+	baseOid,
+	targetOid,
+}: ComparedSource): DiffSides {
+	return { before: commitOrEmpty(baseOid), after: commitOrEmpty(targetOid) };
 }
 
 function commitOrEmpty(oid: string | null | undefined): RevSpec {

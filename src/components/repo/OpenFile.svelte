@@ -62,7 +62,7 @@ function close() {
 				keysActive={center.diffHasKeys}
 				fileDiffs={diffs.files}
 				commitDetail={diffs.commitDetail}
-				compareBaseOid={diffs.compareBaseOid}
+				comparison={diffs.comparison}
 				selectedPath={diffs.path}
 				diffKind={diffs.kind}
 				composerSession={review.composerFor(diffs.composerTarget)}

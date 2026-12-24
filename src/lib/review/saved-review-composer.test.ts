@@ -13,7 +13,6 @@ const TARGET = {
 	context: "normal",
 	kind: "commit",
 	commitOid: "abc",
-	compareBaseOid: null,
 	filePath: "a.ts",
 };
 const CAPTURED = { anchor: ANCHOR, cachedExcerpt: "+ line", wholeFile: false };
@@ -45,6 +44,12 @@ describe(readReviewUpdateSnapshot, () => {
 		expect(read?.captured.wholeFile).toBe(false);
 	});
 
+	it("reads a comment an older version saved with the comparison it was not in", () => {
+		const target = { ...TARGET, compareBaseOid: null };
+
+		expect(readReviewUpdateSnapshot({ ...SAVED, target })).toEqual(SAVED);
+	});
+
 	it("reads nothing when nothing was saved", () => {
 		expect(readReviewUpdateSnapshot(null)).toBeNull();
 	});
@@ -54,10 +59,6 @@ describe(readReviewUpdateSnapshot, () => {
 		["is a list", [SAVED]],
 		["has a mode this version does not know", { ...SAVED, mode: "blame" }],
 		["has text that is not text", { ...SAVED, text: 7 }],
-		[
-			"compares two commits",
-			{ ...SAVED, target: { ...TARGET, compareBaseOid: "def" } },
-		],
 		[
 			"is about lines of another file",
 			{

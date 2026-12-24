@@ -74,7 +74,6 @@ export class RebasePreview {
 			context: "rebase",
 			kind: "commit",
 			commitOid: this.details.detail?.oid ?? null,
-			compareBaseOid: null,
 			filePath: this.diff.path,
 		};
 	}

@@ -3,7 +3,7 @@ import type { FileDiff, ReviewSnapshots, Thread } from "../command-replies.js";
 import { type DiffLoad, readInAnotherMode } from "../diff/diff-load.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
 import type { FileKey } from "../files/file-status.js";
-import type { SelectionState } from "../graph/compare-select.js";
+import type { ComparePair, SelectionState } from "../graph/compare-select.js";
 import { commentsForView } from "../review/comment-matching.js";
 import {
 	diffComposerTarget,
@@ -113,10 +113,8 @@ export class OpenDiffs implements DiffLoad {
 		return this.compared ? comparison.details.detail : commit.details.detail;
 	}
 
-	get compareBaseOid() {
-		return this.compared
-			? this.view.comparison.details.pair?.baseOid
-			: undefined;
+	get comparison(): ComparePair | null {
+		return this.compared ? this.view.comparison.details.pair : null;
 	}
 
 	get uncommittedLabel(): string | null {
@@ -128,20 +126,14 @@ export class OpenDiffs implements DiffLoad {
 		return null;
 	}
 
-	get composerTarget(): ReviewComposerTarget {
-		const { comparison, commit } = this.view;
-		const { pair } = comparison.details;
+	get composerTarget(): ReviewComposerTarget | null {
+		if (this.compared) return null;
 
-		return diffComposerTarget(
-			this.kind,
-			this.path,
-			this.compared
-				? {
-						commitOid: pair?.targetOid ?? null,
-						compareBaseOid: pair?.baseOid ?? null,
-					}
-				: { commitOid: commit.oid, compareBaseOid: null },
-		);
+		return diffComposerTarget({
+			kind: this.kind,
+			commitOid: this.view.commit.oid,
+			filePath: this.path,
+		});
 	}
 
 	commentsIn(

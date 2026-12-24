@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
+import { comparePair } from "../../__tests__/helpers/compare-pair.js";
 import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
 import {
 	clampScrollTop,
@@ -555,7 +556,7 @@ describe("DiffPanel navigation of rendered changes", () => {
 				oid: "target",
 				parent_oids: ["targetParent"],
 			},
-			compareBaseOid: "compareBase",
+			comparison: comparePair({ baseOid: "compareBase", targetOid: "target" }),
 			diffKind: "commit",
 			repoPath: "/repo",
 			selectedPath: pathKey("README.md"),

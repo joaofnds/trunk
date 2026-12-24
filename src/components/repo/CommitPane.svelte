@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import { sidesOf } from "../../lib/files/diff-sides.js";
+import { comparedSides, sidesOf } from "../../lib/files/diff-sides.js";
 import { fileKey } from "../../lib/files/file-status.js";
 import {
 	type ChangedFile,
@@ -53,21 +53,11 @@ function pressCommitFileHistory(file: ChangedFile) {
 }
 
 function pressComparedFileHistory(file: ChangedFile) {
-	const { detail: target, pair } = compared;
-	if (target === null) return;
+	const { pair } = compared;
+	if (pair === null) return;
 
 	void navigation.openComparedFile(fileKey(file));
-	pressHistory(
-		shownFileOf(
-			sidesOf({
-				kind: "commit",
-				commit: target,
-				compareBaseOid: pair?.baseOid ?? null,
-			}),
-			file,
-			{ ofCommit: false },
-		),
-	);
+	pressHistory(shownFileOf(comparedSides(pair), file, { ofCommit: false }));
 }
 
 function pressHistory(shown: ShownFile | null) {

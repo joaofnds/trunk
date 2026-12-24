@@ -284,7 +284,6 @@ describe("DiffPanel comments on a file", () => {
 			context: "normal" as const,
 			kind: "commit" as const,
 			commitOid: nonMergeCommit.oid,
-			compareBaseOid: "compare-base",
 			filePath: "src/main.ts",
 		};
 		const composerSession = editorStore.composer(target, aReviewId("review-a"));
@@ -306,7 +305,6 @@ describe("DiffPanel comments on a file", () => {
 			target,
 		);
 		await showCommitDiff({
-			compareBaseOid: "compare-base",
 			selectedPath: pathKey("src/main.ts"),
 			activeReviewId: aReviewId("review-a"),
 			takesComments: false,
@@ -353,7 +351,6 @@ describe("DiffPanel comments on a file", () => {
 			context: "normal" as const,
 			kind: "commit" as const,
 			commitOid: nonMergeCommit.oid,
-			compareBaseOid: null,
 			filePath: null,
 		};
 		const targetB = { ...targetA, commitOid: "other-commit" };

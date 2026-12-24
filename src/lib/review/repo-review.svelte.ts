@@ -84,7 +84,7 @@ export class RepoReview {
 		await tick();
 	}
 
-	composerFor(target: ReviewComposerTarget) {
+	composerFor(target: ReviewComposerTarget | null) {
 		return this.editors.composer(target, this.comments.activeReviewId);
 	}
 

@@ -1,26 +1,26 @@
 import type { CommitDetail, FileDiff } from "../command-replies.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
-import { type DiffSides, sidesOf } from "../files/diff-sides.js";
+import { comparedSides, type DiffSides, sidesOf } from "../files/diff-sides.js";
 import { displayPath, type FileKey, fileKey } from "../files/file-status.js";
 import { shownFileOf } from "../files/shown-file.js";
+import type { ComparePair } from "../graph/compare-select.js";
 
 interface ShownDiffView {
 	repoPath(): string;
 	kind(): PanelDiffKind;
 	commit(): CommitDetail | null;
-	compareBaseOid(): string | null | undefined;
+	comparison(): ComparePair | null;
 	files(): readonly FileDiff[];
 	selectedKey(): FileKey | null;
 }
 
 export class ShownDiff {
-	readonly sides: DiffSides = $derived.by(() =>
-		sidesOf({
-			kind: this.view.kind(),
-			commit: this.view.commit(),
-			compareBaseOid: this.view.compareBaseOid(),
-		}),
-	);
+	readonly sides: DiffSides = $derived.by(() => {
+		const comparison = this.view.comparison();
+		return comparison === null
+			? sidesOf({ kind: this.view.kind(), commit: this.view.commit() })
+			: comparedSides(comparison);
+	});
 
 	readonly path = $derived.by(() => {
 		const key = this.view.selectedKey();
@@ -49,21 +49,19 @@ export class ShownDiff {
 		this.file
 			? shownFileOf(this.sides, this.file, {
 					ofCommit:
-						this.view.kind() === "commit" && this.view.compareBaseOid() == null,
+						this.view.kind() === "commit" && this.view.comparison() === null,
 				})
 			: null,
 	);
 
-	readonly subject = $derived.by(() => {
-		const kind = this.view.kind();
-		return JSON.stringify([
+	readonly subject = $derived.by(() =>
+		JSON.stringify([
 			this.view.repoPath(),
-			kind,
+			this.view.kind(),
 			this.view.selectedKey(),
-			kind === "commit" ? this.view.commit()?.oid : null,
-			{ compareBaseOid: this.view.compareBaseOid() },
-		]);
-	});
+			this.sides,
+		]),
+	);
 
 	constructor(private readonly view: ShownDiffView) {}
 }

@@ -34,6 +34,7 @@ import type { PanelDiffKind } from "../../lib/files/diff-kind.js";
 import type { FileKey } from "../../lib/files/file-status.js";
 import type { ShownFile } from "../../lib/files/shown-file.js";
 import { findScope } from "../../lib/find-scope.js";
+import type { ComparePair } from "../../lib/graph/compare-select.js";
 import type { FileHistoryToggle } from "../../lib/history/file-history-toggle.js";
 import type { PressTarget } from "../../lib/history/history-press.svelte.js";
 import type { LineAuthor } from "../../lib/history/line-author.js";
@@ -71,7 +72,7 @@ import DiffViewer from "./DiffViewer.svelte";
 interface Props {
 	fileDiffs: readonly FileDiff[];
 	commitDetail: CommitDetail | null;
-	compareBaseOid?: string | null | undefined;
+	comparison?: ComparePair | null;
 	selectedPath: FileKey | null;
 	openAt?: ReadingAnchor | null;
 	onclose: () => void;
@@ -94,7 +95,7 @@ interface Props {
 	viewComments?: readonly Thread[];
 	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
 	composerSession?: ReviewComposerSession;
-	composerTarget?: ReviewComposerTarget;
+	composerTarget?: ReviewComposerTarget | null;
 	refreshToken?: number;
 	emptyCommit?: boolean;
 	/** Visited tabs stay mounted, so a hidden panel's window keys would act on
@@ -113,7 +114,7 @@ interface Props {
 let {
 	fileDiffs: sourceFiles,
 	commitDetail,
-	compareBaseOid,
+	comparison = null,
 	selectedPath: selectedKey,
 	openAt = null,
 	onclose,
@@ -133,7 +134,7 @@ let {
 	viewComments = [],
 	editorSessionForThread,
 	composerSession,
-	composerTarget,
+	composerTarget = null,
 	refreshToken = 0,
 	keysActive,
 	emptyCommit = false,
@@ -155,7 +156,7 @@ const shown = new ShownDiff({
 	repoPath: () => repoPath,
 	kind: () => diffKind,
 	commit: () => commitDetail,
-	compareBaseOid: () => compareBaseOid,
+	comparison: () => comparison,
 	files: () => sourceFiles,
 	selectedKey: () => selectedKey,
 });
@@ -195,7 +196,6 @@ const comments: DiffCommenting = new DiffCommenting({
 	repoPath: () => repoPath,
 	kind: () => diffKind,
 	commit: () => commitDetail,
-	compareBaseOid: () => compareBaseOid ?? null,
 	filePath: () => shown.path,
 	files: () => fileDiffs,
 	session: () => composerSession,
@@ -255,7 +255,7 @@ const authors = new DiffAuthors({
 	sides: () => shown.sides,
 	showsChanges: () =>
 		onopencredit !== undefined &&
-		!(commitDetail?.is_stash === true && compareBaseOid == null),
+		!(commitDetail?.is_stash === true && comparison === null),
 	headCommit: () => headCommit,
 	refreshToken: () => refreshToken,
 	open: openCredit,

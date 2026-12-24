@@ -2,6 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { hunkWith, unchanged } from "../../__tests__/helpers/changed-file.js";
+import { comparePair } from "../../__tests__/helpers/compare-pair.js";
 import {
 	fullFileGutterOf,
 	selectLines,
@@ -382,7 +383,10 @@ describe("DiffPanel file history from the toolbar", () => {
 		const pressed: ShownFile[] = [];
 		await renderCommit({
 			fileDiffs: [{ ...testDiff, status: "Deleted" }],
-			compareBaseOid: "ba5e",
+			comparison: comparePair({
+				baseOid: "ba5e",
+				targetOid: nonMergeCommit.oid,
+			}),
 			onfilehistory: (shown: ShownFile) => pressed.push(shown),
 		});
 

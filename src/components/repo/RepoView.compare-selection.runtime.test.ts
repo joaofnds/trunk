@@ -1,12 +1,16 @@
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { makeCommit } from "../../__tests__/helpers/factories.js";
+import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepoViewComparisons } from "../../__tests__/helpers/repo-view-comparisons.js";
 import {
 	clickCommit,
 	commitRow,
 	detailFor,
+	hunkless,
+	loadedFile,
+	selectChangedLine,
 } from "../../__tests__/helpers/repo-view-host.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { aSessionCommit } from "../../__tests__/helpers/session-commit-fixture.js";
@@ -112,6 +116,38 @@ describe("RepoView comparison selection", () => {
 		expect(host.comparedPairs).toEqual([
 			{ path: "/repo", baseOid: "first", targetOid: "third" },
 		]);
+	});
+
+	it("hides a comment being written on a commit while a range from the first commit shows the same file", async () => {
+		await host.openRepository({
+			commits: [
+				makeCommit({
+					oid: "third",
+					summary: "third change",
+					parent_oids: ["first"],
+				}),
+				makeCommit({ oid: "first", summary: "first change" }),
+			],
+		});
+		host.accepts("get_draft", "save_draft");
+		await host.openFileOf("third");
+		await selectChangedLine("third file content");
+		await press(/^Comment Lines/);
+		await fireEvent.input(screen.getByPlaceholderText(/^Leave a comment/), {
+			target: { value: "about the third change" },
+		});
+		host.seedComparison([hunkless("third")]);
+		host.seedCommitDetails("third");
+		await fireEvent.click(commitRow("first"), { shiftKey: true });
+		await screen.findByTestId("compare-header");
+
+		host.seedResponse("diff_compare_file", [
+			loadedFile("third", "everything up to third"),
+		]);
+		await fireEvent.click(screen.getByRole("option", { name: /third\.txt/ }));
+		await screen.findByText("everything up to third");
+
+		expect(screen.queryByDisplayValue("about the third change")).toBeNull();
 	});
 
 	it("keeps the comparison when shift-clicking the selection anchor", async () => {
