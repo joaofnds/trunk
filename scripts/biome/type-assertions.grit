@@ -1,0 +1,9 @@
+language js(typescript)
+
+or {
+	TsAsExpression(ty = $type) as $claim,
+	TsTypeAssertionExpression(ty = $type) as $claim
+} where {
+	$type <: not r"^(?:const|FileKey|BranchName|TagName)$",
+	register_diagnostic(span = $claim, message = "The compiler takes this claim on trust. Fix the type where the value comes from, or test the value with typeof, instanceof or a type guard. A new branded type adds its name to scripts/biome/type-assertions.grit.")
+}

@@ -43,16 +43,18 @@ function shownText(root: Element): Text[] {
 	const walker = document.createTreeWalker(
 		root,
 		NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
-		(node) => {
-			if (node instanceof Text) return NodeFilter.FILTER_ACCEPT;
-
-			const drawn = getComputedStyle(node as Element).display !== "none";
-			return drawn ? NodeFilter.FILTER_SKIP : NodeFilter.FILTER_REJECT;
-		},
+		(node) =>
+			node instanceof Element && getComputedStyle(node).display === "none"
+				? NodeFilter.FILTER_REJECT
+				: NodeFilter.FILTER_ACCEPT,
 	);
 
 	const nodes: Text[] = [];
-	while (walker.nextNode()) nodes.push(walker.currentNode as Text);
+	while (walker.nextNode()) {
+		const node = walker.currentNode;
+		if (node instanceof Text) nodes.push(node);
+	}
+
 	return nodes.filter(
 		({ parentElement }) =>
 			parentElement && getComputedStyle(parentElement).visibility !== "hidden",

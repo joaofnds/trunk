@@ -1,0 +1,8 @@
+<script lang="ts">
+	const { value }: { value: unknown } = $props();
+
+	const text = $derived(value as string);
+</script>
+
+<p>{text}</p>
+<input oninput={(e) => console.log((e.target as HTMLInputElement).value)} />

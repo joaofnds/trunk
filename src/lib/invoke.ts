@@ -57,8 +57,8 @@ export function isTrunkError(e: unknown): e is TrunkError {
 		e !== null &&
 		"code" in e &&
 		"message" in e &&
-		typeof (e as { code: unknown }).code === "string" &&
-		typeof (e as { message: unknown }).message === "string"
+		typeof e.code === "string" &&
+		typeof e.message === "string"
 	);
 }
 

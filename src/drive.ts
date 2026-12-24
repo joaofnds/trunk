@@ -90,7 +90,8 @@ declare global {
 }
 
 function compile(expression: string): () => unknown {
-	return new Function(`return (${expression});`) as () => unknown;
+	const compiled = new Function(`return (${expression});`);
+	return () => compiled();
 }
 
 async function run(id: number, expression: string): Promise<void> {

@@ -1,4 +1,4 @@
-import type { EdgeType, GraphCommit } from "../command-replies.js";
+import type { GraphCommit } from "../command-replies.js";
 
 /** The oid of the row that stands for the uncommitted changes, which no commit
  *  has. */
@@ -42,7 +42,7 @@ function makeWipItem({
 			{
 				from_column: col,
 				to_column: col,
-				edge_type: "Straight" as EdgeType,
+				edge_type: "Straight",
 				color_index: colorIdx,
 				dashed: false,
 			},
