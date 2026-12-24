@@ -26,8 +26,8 @@ pub struct GraphResponse {
 }
 
 impl GraphResponse {
-    fn cached(graph: &GraphSnapshot, offset: usize, count: usize, version: GraphVersion) -> Self {
-        let rows = graph.page(offset, count);
+    fn cached(graph: &GraphSnapshot, offset: usize, limit: usize, version: GraphVersion) -> Self {
+        let rows = graph.page(offset, limit);
         let below = offset.saturating_add(rows.commits.len());
 
         Self {

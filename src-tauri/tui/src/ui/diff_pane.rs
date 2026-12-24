@@ -112,11 +112,14 @@ fn diff_lines(diff: &FileDiff, width: usize) -> Vec<Line<'static>> {
         return vec![Line::styled(" No changes", muted)];
     }
 
-    let gutter = gutter_width(&diff.hunks);
+    let widths = Widths {
+        gutter: gutter_width(&diff.hunks),
+        row: width,
+    };
     let mut lines = Vec::new();
     for hunk in &diff.hunks {
         lines.push(hunk_header(&text(&hunk.header), width));
-        lines.extend(hunk.lines.iter().map(|line| diff_line(line, gutter, width)));
+        lines.extend(hunk.lines.iter().map(|line| diff_line(line, &widths)));
     }
 
     lines
@@ -153,15 +156,22 @@ fn hunk_header(header: &str, width: usize) -> Line<'static> {
     Line::styled(fit(header, width), bar)
 }
 
+struct Widths {
+    /// The cells each column of line numbers takes.
+    gutter: usize,
+    row: usize,
+}
+
 /// One line of a hunk: a rail coloured by its change, the old and new line numbers, then
 /// its text, the whole row tinted for an added or deleted line.
-fn diff_line(line: &DiffLine, gutter: usize, width: usize) -> Line<'static> {
+fn diff_line(line: &DiffLine, widths: &Widths) -> Line<'static> {
     let (rail, tint): (Color, Option<Color>) = match line.origin {
         Origin::Add => (theme::SUCCESS, Some(theme::over_panel(theme::SUCCESS, 11))),
         Origin::Delete => (theme::DANGER, Some(theme::over_panel(theme::DANGER, 11))),
         Origin::Context | Origin::NoNewline => (theme::LINE, None),
     };
     let number = |number: Option<u32>| number.map_or_else(String::new, |n| n.to_string());
+    let gutter = widths.gutter;
     let numbers = format!(
         " {:>gutter$} {:>gutter$}{GAP}",
         number(line.old_lineno),
@@ -172,7 +182,7 @@ fn diff_line(line: &DiffLine, gutter: usize, width: usize) -> Line<'static> {
     } else {
         theme::TEXT_STRONG
     };
-    let room = width.saturating_sub(1 + numbers.len());
+    let room = widths.row.saturating_sub(1 + numbers.len());
 
     let spans = vec![
         Span::styled("▎", Style::new().fg(rail)),
@@ -183,6 +193,7 @@ fn diff_line(line: &DiffLine, gutter: usize, width: usize) -> Line<'static> {
         ),
     ];
     let row = Line::from(spans);
+
     match tint {
         Some(tint) => row.style(Style::new().bg(tint)),
         None => row,

@@ -138,12 +138,8 @@ const fn overlaps(hunk: &Hunk, range: LineRange) -> bool {
 
 /// Where the range lands, kept inside a file of `length` lines.
 fn map_range(hunks: &[Hunk], range: LineRange, length: u32) -> LineRange {
-    let start = clamp(map_line(hunks, range.start, End::Start), 1, length);
-    let end = clamp(
-        map_line(hunks, range.end, End::End),
-        start,
-        length.max(start),
-    );
+    let start = map_line(hunks, range.start, End::Start).clamp(1, length.max(1));
+    let end = map_line(hunks, range.end, End::End).clamp(start, length.max(start));
 
     LineRange { start, end }
 }
@@ -190,10 +186,6 @@ fn line_count(content: &[u8]) -> u32 {
     let text = String::from_utf8_lossy(content);
 
     u32::try_from(text.lines().count()).unwrap_or(u32::MAX)
-}
-
-fn clamp(line: u32, low: u32, high: u32) -> u32 {
-    line.max(low).min(high.max(low))
 }
 
 #[cfg(test)]

@@ -1,3 +1,5 @@
+use std::ops::Range;
+
 use crate::syntax::SyntaxToken;
 use crate::word_spans::WordSpan;
 use serde::{Deserialize, Serialize};
@@ -32,9 +34,11 @@ pub(crate) fn merge_spans(
 
         let end = content_len
             .min(token.map_or(content_len, |token| {
-                next_edge(token.start, token.end, start)
+                next_edge(&(token.start..token.end), start)
             }))
-            .min(word.map_or(content_len, |word| next_edge(word.start, word.end, start)));
+            .min(word.map_or(content_len, |word| {
+                next_edge(&(word.start..word.end), start)
+            }));
 
         merged.push(MergedSpan {
             start,
@@ -51,10 +55,13 @@ pub(crate) fn merge_spans(
     merged
 }
 
-/// Where the range from `start` to `end`, which is not over at `position`, next begins or
-/// ends after it.
-const fn next_edge(start: u32, end: u32, position: u32) -> u32 {
-    if start > position { start } else { end }
+/// Where `range`, which is not over at `position`, next begins or ends after it.
+const fn next_edge(range: &Range<u32>, position: u32) -> u32 {
+    if range.start > position {
+        range.start
+    } else {
+        range.end
+    }
 }
 
 /// Re-express merged span offsets as UTF-16 code units, in place.

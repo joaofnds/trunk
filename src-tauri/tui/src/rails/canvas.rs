@@ -34,6 +34,28 @@ impl Joint {
     }
 }
 
+/// A cell of the canvas, by its row and how far along the row it is.
+#[derive(Clone, Copy)]
+pub(super) struct Point {
+    pub(super) row: usize,
+    pub(super) x: usize,
+}
+
+impl Point {
+    /// The edge of this cell that faces `other`, its neighbour.
+    const fn toward(self, other: Self) -> u8 {
+        if other.row < self.row {
+            UP
+        } else if other.row > self.row {
+            DOWN
+        } else if other.x < self.x {
+            LEFT
+        } else {
+            RIGHT
+        }
+    }
+}
+
 /// The nodes a link joins, each with its row.
 pub(super) struct Ends<'a> {
     pub(super) child: (usize, &'a Node),
@@ -45,9 +67,9 @@ pub(super) struct Canvas {
 }
 
 impl Canvas {
-    pub(super) fn new(rows: usize, width: usize) -> Self {
+    pub(super) fn new(width: usize, height: usize) -> Self {
         Self {
-            joints: vec![vec![Joint::default(); width]; rows],
+            joints: vec![vec![Joint::default(); width]; height],
         }
     }
 
@@ -61,18 +83,21 @@ impl Canvas {
             child_row <= parent_row,
             "a parent's row is above its child's"
         );
-        let child_x = lane_x(child_node.column);
-        let parent_x = lane_x(parent_node.column);
+        let lanes = Lanes {
+            child_x: lane_x(child_node.column),
+            parent_x: lane_x(parent_node.column),
+        };
+        let Lanes { child_x, parent_x } = lanes;
 
         let mut cells = Vec::new();
         if child_x == parent_x {
-            cells.extend((child_row..=parent_row).map(|row| (row, child_x)));
+            cells.extend((child_row..=parent_row).map(|row| Point { row, x: child_x }));
         } else if child_node.marker == Marker::Merge {
-            cells.extend(across(child_x, parent_x).map(|x| (child_row, x)));
-            cells.extend((child_row + 1..=parent_row).map(|row| (row, parent_x)));
+            cells.extend(lanes.between().map(|x| Point { row: child_row, x }));
+            cells.extend((child_row + 1..=parent_row).map(|row| Point { row, x: parent_x }));
         } else {
-            cells.extend((child_row..parent_row).map(|row| (row, child_x)));
-            cells.extend(across(child_x, parent_x).map(|x| (parent_row, x)));
+            cells.extend((child_row..parent_row).map(|row| Point { row, x: child_x }));
+            cells.extend(lanes.between().map(|x| Point { row: parent_row, x }));
         }
 
         self.path(&cells, link);
@@ -80,15 +105,14 @@ impl Canvas {
 
     /// Draws `link` through `cells`, each next to the one before. Each cell joins the edges
     /// toward its neighbours on the path; the first and last join only one.
-    fn path(&mut self, cells: &[(usize, usize)], link: &Link) {
+    fn path(&mut self, cells: &[Point], link: &Link) {
         for (index, &cell) in cells.iter().enumerate() {
             let before = index.checked_sub(1).map(|before| cells[before]);
             let after = cells.get(index + 1).copied();
-            let edges = before.map_or(0, |other| toward(cell, other))
-                | after.map_or(0, |other| toward(cell, other));
+            let edges = before.map_or(0, |other| cell.toward(other))
+                | after.map_or(0, |other| cell.toward(other));
 
-            let (row, x) = cell;
-            let joint = &mut self.joints[row][x];
+            let joint = &mut self.joints[cell.row][cell.x];
             match pair(edges) {
                 Some(pair) => joint.pairs |= pair,
                 None => joint.ends |= edges,
@@ -103,33 +127,30 @@ impl Canvas {
         self.joints[row].iter().map(|joint| joint.cell()).collect()
     }
 
-    /// The cell edges the lines drawn at `x` in `row` leave by.
-    pub(super) fn edges(&self, row: usize, x: usize) -> u8 {
-        let joint = self.joints[row][x];
+    /// The cell edges the lines drawn at `point` leave by.
+    pub(super) fn edges(&self, point: Point) -> u8 {
+        let joint = self.joints[point.row][point.x];
 
         directions(joint.pairs) | joint.ends
     }
 }
 
-/// The cells from `from` to `to` inclusive, in that order, either way.
-fn across(from: usize, to: usize) -> Box<dyn Iterator<Item = usize>> {
-    if from <= to {
-        Box::new(from..=to)
-    } else {
-        Box::new((to..=from).rev())
-    }
+/// Where the rails of a link's two nodes run.
+#[derive(Clone, Copy)]
+struct Lanes {
+    child_x: usize,
+    parent_x: usize,
 }
 
-/// The edge of `cell` that faces `other`, its neighbour.
-const fn toward(cell: (usize, usize), other: (usize, usize)) -> u8 {
-    if other.0 < cell.0 {
-        UP
-    } else if other.0 > cell.0 {
-        DOWN
-    } else if other.1 < cell.1 {
-        LEFT
-    } else {
-        RIGHT
+impl Lanes {
+    /// The cells from the child's rail to the parent's, both included, in that order.
+    fn between(self) -> Box<dyn Iterator<Item = usize>> {
+        let Self { child_x, parent_x } = self;
+        if child_x <= parent_x {
+            Box::new(child_x..=parent_x)
+        } else {
+            Box::new((parent_x..=child_x).rev())
+        }
     }
 }
 

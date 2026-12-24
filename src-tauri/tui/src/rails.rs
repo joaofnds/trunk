@@ -6,7 +6,7 @@ mod cell;
 
 pub use cell::{Cell, Glyphs, Shape};
 
-use canvas::{Canvas, Ends};
+use canvas::{Canvas, Ends, Point};
 
 /// What a row's node is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,7 +39,7 @@ pub struct Node {
 #[must_use]
 pub fn rasterize(nodes: &[Node]) -> Vec<Vec<Cell>> {
     let lanes = nodes.iter().map(|node| node.column + 1).max().unwrap_or(0);
-    let mut canvas = Canvas::new(nodes.len(), lane_x(lanes));
+    let mut canvas = Canvas::new(lane_x(lanes), nodes.len());
     for (row, node) in nodes.iter().enumerate() {
         for link in &node.links {
             let parent = &nodes[link.parent_row];
@@ -60,7 +60,7 @@ pub fn rasterize(nodes: &[Node]) -> Vec<Vec<Cell>> {
             cells[x] = Cell {
                 shape: Shape::Node {
                     marker: node.marker,
-                    edges: canvas.edges(row, x),
+                    edges: canvas.edges(Point { row, x }),
                 },
                 color: node.color,
             };

@@ -1,3 +1,4 @@
+use trunk_git::test_repo::RemoteCommit;
 use trunk_review::reviewdb::Store;
 
 use crate::common::context::TestContext;
@@ -18,7 +19,13 @@ pub(crate) fn behind_upstream() -> TestContext {
         .with_remote("origin")
         .with_pushed("origin", "main")
         .with_tracking("origin", "main")
-        .with_remote_commit("origin", "main", "a.txt", UPSTREAM, "upstream adds zero")
+        .with_remote_commit(RemoteCommit {
+            remote: "origin".into(),
+            branch: "main".into(),
+            path: "a.txt".into(),
+            content: UPSTREAM.into(),
+            message: "upstream adds zero".into(),
+        })
         .with_file("a.txt", LOCAL)
         .with_commit("local adds four")
         .build()

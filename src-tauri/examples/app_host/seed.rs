@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use serde::Deserialize;
 
-use trunk_git::test_repo::RepositoryBuilder;
+use trunk_git::test_repo::{RemoteCommit, RepositoryBuilder};
 
 use crate::common::context::TestContext;
 
@@ -143,7 +143,13 @@ fn take(step: SpecStep, builder: &mut RepositoryBuilder<TestContext>) {
             path,
             content,
             message,
-        } => builder.with_remote_commit(&remote, &branch, &path, &content, &message),
+        } => builder.with_remote_commit(RemoteCommit {
+            remote,
+            branch,
+            path,
+            content,
+            message,
+        }),
         SpecStep::Worktree { .. } | SpecStep::WorktreeFile { .. } => {
             unreachable!("the finished repository takes a worktree's steps")
         }

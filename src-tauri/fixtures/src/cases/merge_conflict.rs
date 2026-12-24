@@ -52,14 +52,22 @@ fn replace_once(repo: &mut Repo, rel: &str, old: &str, new: &str) {
     repo.write(rel, &text.replace(old, new));
 }
 
-fn retune(
-    repo: &mut Repo,
-    version: &str,
-    timeout: &str,
-    retries: &str,
-    theme: &str,
-    density: &str,
-) {
+struct Settings<'a> {
+    version: &'a str,
+    timeout: &'a str,
+    retries: &'a str,
+    theme: &'a str,
+    density: &'a str,
+}
+
+fn retune(repo: &mut Repo, settings: &Settings<'_>) {
+    let Settings {
+        version,
+        timeout,
+        retries,
+        theme,
+        density,
+    } = settings;
     let edits = [
         (
             "export const VERSION = \"1.0.0\";",
@@ -106,19 +114,26 @@ fn build(out: &Path) {
 
     repo.branch("topic");
     repo.checkout("topic");
-    retune(
-        &mut repo,
-        "2.0.0-topic",
-        "5000",
-        "10",
-        "midnight",
-        "compact",
-    );
+    let on_topic = Settings {
+        version: "2.0.0-topic",
+        timeout: "5000",
+        retries: "10",
+        theme: "midnight",
+        density: "compact",
+    };
+    retune(&mut repo, &on_topic);
     repo.add_all();
     commit(&mut repo, "Retune settings on the topic branch");
 
     repo.checkout("main");
-    retune(&mut repo, "1.1.0", "2000", "5", "slate", "cozy");
+    let on_main = Settings {
+        version: "1.1.0",
+        timeout: "2000",
+        retries: "5",
+        theme: "slate",
+        density: "cozy",
+    };
+    retune(&mut repo, &on_main);
     repo.add_all();
     commit(&mut repo, "Retune the same settings on main");
 

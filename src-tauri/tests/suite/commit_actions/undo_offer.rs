@@ -1,4 +1,5 @@
 use trunk_git::error::Code;
+use trunk_git::test_repo::RemoteCommit;
 use trunk_lib::remote::PullStrategy;
 
 use crate::commit_actions::fixtures::history::build_two_commit_ctx;
@@ -88,7 +89,13 @@ fn undo_is_not_offered_once_a_pull_moved_head() {
         .with_remote("origin")
         .with_pushed("origin", "main")
         .with_tracking("origin", "main")
-        .with_remote_commit("origin", "main", "upstream.txt", "theirs", "Remote commit")
+        .with_remote_commit(RemoteCommit {
+            remote: "origin".into(),
+            branch: "main".into(),
+            path: "upstream.txt".into(),
+            content: "theirs".into(),
+            message: "Remote commit".into(),
+        })
         .build();
 
     ctx.remote().pull(Some(PullStrategy::FfOnly)).unwrap();

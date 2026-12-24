@@ -1,4 +1,5 @@
 use serde_json::{Value, json};
+use trunk_git::test_repo::RemoteCommit;
 use trunk_lib::watcher::WatcherState;
 
 use crate::common::application::invoke;
@@ -27,7 +28,13 @@ fn behind_origin() -> TestContext {
         .with_remote("origin")
         .with_tracking("origin", "main")
         .with_pushed("origin", "main")
-        .with_remote_commit("origin", "main", "b.txt", "two", "Second")
+        .with_remote_commit(RemoteCommit {
+            remote: "origin".into(),
+            branch: "main".into(),
+            path: "b.txt".into(),
+            content: "two".into(),
+            message: "Second".into(),
+        })
         .build()
 }
 

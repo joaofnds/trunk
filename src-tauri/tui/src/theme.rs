@@ -67,21 +67,28 @@ impl Mix {
     /// `percent` of the colour mixed into the base.
     #[must_use]
     pub const fn at(self, percent: u16) -> Color {
-        const fn blend(channel: u8, base: u8, percent: u16) -> u8 {
-            let blended = (percent * channel as u16 + (100 - percent) * base as u16 + 50) / 100;
-            #[expect(clippy::cast_possible_truncation, reason = "a blend of two u8 values")]
-            let blended = blended as u8;
-            blended
-        }
-
         let (Color::Rgb(r, g, b), Color::Rgb(br, bg, bb)) = (self.color, self.base) else {
             return self.color;
         };
         Color::Rgb(
-            blend(r, br, percent),
-            blend(g, bg, percent),
-            blend(b, bb, percent),
+            Channel { color: r, base: br }.at(percent),
+            Channel { color: g, base: bg }.at(percent),
+            Channel { color: b, base: bb }.at(percent),
         )
+    }
+}
+
+struct Channel {
+    color: u8,
+    base: u8,
+}
+
+impl Channel {
+    const fn at(self, percent: u16) -> u8 {
+        let mixed = (percent * self.color as u16 + (100 - percent) * self.base as u16 + 50) / 100;
+        #[expect(clippy::cast_possible_truncation, reason = "a mix of two u8 values")]
+        let mixed = mixed as u8;
+        mixed
     }
 }
 

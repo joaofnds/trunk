@@ -12,7 +12,7 @@ use git2::build::CheckoutBuilder;
 use git2::{IndexEntry, IndexEntryExtendedFlag, Oid, Repository, Signature, Time};
 use tempfile::TempDir;
 
-pub use builder::RepositoryBuilder;
+pub use builder::{RemoteCommit, RepositoryBuilder};
 
 #[cfg(test)]
 use crate::status::{Change, ChangedFile};

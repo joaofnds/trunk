@@ -54,12 +54,13 @@ pub(super) enum BuildStep {
     RemoteCommit(RemoteCommit),
 }
 
-pub(super) struct RemoteCommit {
-    pub(super) remote: String,
-    pub(super) branch: String,
-    pub(super) path: String,
-    pub(super) content: String,
-    pub(super) message: String,
+/// A commit to `path` on a remote's `branch`.
+pub struct RemoteCommit {
+    pub remote: String,
+    pub branch: String,
+    pub path: String,
+    pub content: String,
+    pub message: String,
 }
 
 impl BuildStep {

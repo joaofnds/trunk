@@ -11,7 +11,8 @@ use std::marker::PhantomData;
 
 use tempfile::TempDir;
 
-use steps::{Build, BuildStep, RemoteCommit};
+pub use steps::RemoteCommit;
+use steps::{Build, BuildStep};
 
 /// The steps a repository is built from. `build` hands its directory over as a `T`, which is
 /// the type a suite holds its repositories in.
@@ -164,22 +165,9 @@ impl<T: From<TempDir>> RepositoryBuilder<T> {
     }
 
     /// Commits straight into the bare remote, standing in for another clone
-    /// pushing to it. `branch` must already exist there: push it first.
-    pub fn with_remote_commit(
-        &mut self,
-        remote: &str,
-        branch: &str,
-        path: &str,
-        content: &str,
-        message: &str,
-    ) -> &mut Self {
-        self.steps.push(BuildStep::RemoteCommit(RemoteCommit {
-            remote: remote.to_string(),
-            branch: branch.to_string(),
-            path: path.to_string(),
-            content: content.to_string(),
-            message: message.to_string(),
-        }));
+    /// pushing to it. Its branch must already exist there: push it first.
+    pub fn with_remote_commit(&mut self, commit: RemoteCommit) -> &mut Self {
+        self.steps.push(BuildStep::RemoteCommit(commit));
         self
     }
 
