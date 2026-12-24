@@ -112,7 +112,7 @@ honest.
 | 64 | graph_input/hydration.rs | row/is_merge | `    let is_merge = !is_stash && parents.len() >= 2;` → `    let is_merge = !is_stash && parents.len() < 2;` | killed | 2026-12-23 |
 | 65 | placement.rs | can_inline ext tip | `        let ext_tip = head_lane_ext.first().copied();` → `        let ext_tip = head_lane_ext.last().copied();` | killed | 2026-12-23 |
 | 66 | placement/head_lane.rs | rows_above absent tip | `        return &input.oids;` → `        return &[];` | killed | 2026-12-23 |
-| 67 | placement.rs | drawn_parents | `            &commit_parents[..commit_parents.len().min(1)]` → `            &commit_parents[..commit_parents.len().min(2)]` | killed | 2026-12-23 |
+| 67 | placement.rs | drawn_parents | `        &parents[..parents.len().min(1)]` → `        &parents[..parents.len().min(2)]` | killed | 2026-12-24 |
 
 ## Deleted anchors
 
