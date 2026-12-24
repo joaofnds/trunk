@@ -4,6 +4,7 @@ import { changedFile, PATH } from "../../__tests__/helpers/changed-file.js";
 import { nonMergeCommit } from "../../__tests__/helpers/diff-panel-files.js";
 import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import { threadOn } from "../../__tests__/helpers/diff-row-fixture.js";
+import { threadsWith } from "../../__tests__/helpers/diff-threads.js";
 import { showDiffViewer } from "../../__tests__/helpers/diff-viewer.js";
 import { FakePreferences } from "../../__tests__/helpers/fake-preferences.js";
 import { press } from "../../__tests__/helpers/press-button.js";
@@ -99,7 +100,9 @@ describe(DiffViewer, () => {
 		it("says the file has no diff over its threads", async () => {
 			await showDiffViewer({
 				...outsideTheCommit,
-				viewComments: [threadOn("on a dropped file", "New", 9)],
+				threads: threadsWith({
+					all: [threadOn("on a dropped file", "New", 9)],
+				}),
 			});
 
 			expect(
@@ -111,8 +114,10 @@ describe(DiffViewer, () => {
 		it("draws no thread the review filter hides", async () => {
 			await showDiffViewer({
 				...outsideTheCommit,
-				viewComments: [threadOn("on a dropped file", "New", 9)],
-				reviewFilter: "none",
+				threads: threadsWith({
+					all: [threadOn("on a dropped file", "New", 9)],
+					filter: "none",
+				}),
 			});
 
 			expect(screen.queryByText("on a dropped file")).toBeNull();

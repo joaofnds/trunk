@@ -1,6 +1,5 @@
 import type { ComponentProps } from "svelte";
 import type FullFileView from "../../components/diff/FullFileView.svelte";
-import { ThreadFolds } from "../../lib/review/thread-folds.svelte.js";
 import {
 	added,
 	changedFile,
@@ -9,8 +8,8 @@ import {
 	unchanged,
 } from "./changed-file.js";
 import { preferencesWith } from "./diff-preferences.js";
+import { threadsWith } from "./diff-threads.js";
 import { plainLayout } from "./plain-layout.js";
-import { commentingDiff } from "./review-props.js";
 
 type FullFileProps = ComponentProps<typeof FullFileView>;
 
@@ -30,9 +29,9 @@ export function fullFileProps(
 	overrides: Partial<FullFileProps> = {},
 ): FullFileProps {
 	return {
-		...commentingDiff,
+		takesComments: true,
 		...plainLayout,
-		folds: new ThreadFolds(),
+		threads: threadsWith({}),
 		fileDiffs: [modifiedFile],
 		preferences: preferencesWith({}),
 		repoPath: "/repo",

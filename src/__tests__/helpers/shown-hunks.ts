@@ -3,7 +3,6 @@ import { onTestFinished } from "vitest";
 import HunkView from "../../components/diff/HunkView.svelte";
 import SplitView from "../../components/diff/SplitView.svelte";
 import type { HunkLayoutProps } from "../../lib/diff/hunk-layout.js";
-import { ThreadFolds } from "../../lib/review/thread-folds.svelte.js";
 import type { ContentMode } from "../../lib/types.js";
 import {
 	added,
@@ -16,11 +15,11 @@ import {
 import { clockContext } from "./clock-context.js";
 import { viewportOf } from "./diff-lines.js";
 import { preferencesWith } from "./diff-preferences.js";
+import { threadsWith } from "./diff-threads.js";
 import { FakeHunkCommands } from "./fake-hunk-commands.js";
 import { FakeSelectedLines } from "./fake-selected-lines.js";
 import { restoreLayout, stubLayout } from "./layout-stub.js";
 import { plainLayout } from "./plain-layout.js";
-import { commentingLeaf } from "./review-props.js";
 
 /** An unchanged line, two removed and one added. Side by side the second
  *  removal faces an empty half. */
@@ -35,9 +34,9 @@ export const rewritten = changedFile([
 
 function hunkLayoutProps(overrides: Partial<HunkLayoutProps>): HunkLayoutProps {
 	return {
-		...commentingLeaf,
+		takesComments: true,
 		...plainLayout,
-		folds: new ThreadFolds(),
+		threads: threadsWith({}),
 		fileDiffs: [rewritten],
 		selectedPath: PATH,
 		diffKind: "unstaged",

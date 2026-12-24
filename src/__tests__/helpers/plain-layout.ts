@@ -10,7 +10,6 @@ export const noAuthors: ShownAuthors = {
  *  or blame is on show. */
 export const plainLayout = {
 	activeMatch: null,
-	viewComments: [],
 	composer: null,
 	startAt: null,
 	authors: noAuthors,

@@ -10,6 +10,7 @@ import {
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import { threadOn } from "../../__tests__/helpers/diff-row-fixture.js";
+import { threadsWith } from "../../__tests__/helpers/diff-threads.js";
 import { reportWidthOf } from "../../__tests__/helpers/fake-resize-observer.js";
 import { fullFileProps } from "../../__tests__/helpers/full-file-props.js";
 import { describeInlineThread } from "../../__tests__/helpers/inline-thread-behavior.js";
@@ -125,7 +126,7 @@ describe("FullFileView", () => {
 
 	describeInlineThread((thread) =>
 		render(FullFileView, {
-			props: fullFileProps({ viewComments: [thread] }),
+			props: fullFileProps({ threads: threadsWith({ all: [thread] }) }),
 			context: clockContext(),
 		}),
 	);
@@ -136,7 +137,9 @@ describe("FullFileView sizes", () => {
 		stubLayout({ width: 900, height: 0, replace: true });
 
 		const { component } = render(FullFileView, {
-			props: fullFileProps({ viewComments: [threadOnAddedOne] }),
+			props: fullFileProps({
+				threads: threadsWith({ all: [threadOnAddedOne] }),
+			}),
 			context: clockContext(),
 		});
 
@@ -236,7 +239,9 @@ describe("FullFileView sizes", () => {
 	it("measures a thread again when the pane narrows", async () => {
 		const pane = resizablePane();
 		render(FullFileView, {
-			props: fullFileProps({ viewComments: [threadOnAddedOne] }),
+			props: fullFileProps({
+				threads: threadsWith({ all: [threadOnAddedOne] }),
+			}),
 			context: clockContext(),
 		});
 
@@ -292,7 +297,9 @@ describe("FullFileView whitespace", () => {
 describe("FullFileView thread marker", () => {
 	it("counts the threads hanging on a line beside its numbers", () => {
 		render(FullFileView, {
-			props: fullFileProps({ viewComments: [threadOnAddedOne] }),
+			props: fullFileProps({
+				threads: threadsWith({ all: [threadOnAddedOne] }),
+			}),
 			context: clockContext(),
 		});
 
@@ -301,7 +308,9 @@ describe("FullFileView thread marker", () => {
 
 	it("keeps the column empty on a line no thread hangs on, so the code stays aligned", () => {
 		render(FullFileView, {
-			props: fullFileProps({ viewComments: [threadOnAddedOne] }),
+			props: fullFileProps({
+				threads: threadsWith({ all: [threadOnAddedOne] }),
+			}),
 			context: clockContext(),
 		});
 
@@ -310,7 +319,9 @@ describe("FullFileView thread marker", () => {
 
 	it("holds a thread's card at the pane's left edge while the code pans", () => {
 		render(FullFileView, {
-			props: fullFileProps({ viewComments: [threadOnAddedOne] }),
+			props: fullFileProps({
+				threads: threadsWith({ all: [threadOnAddedOne] }),
+			}),
 			context: clockContext(),
 		});
 
@@ -337,8 +348,7 @@ describe("FullFileView thread marker", () => {
 		render(FullFileView, {
 			props: fullFileProps({
 				diffKind: "staged",
-				viewComments: [threadOnAddedOne],
-				reviewFilter: "none",
+				threads: threadsWith({ all: [threadOnAddedOne], filter: "none" }),
 			}),
 			context: clockContext(),
 		});

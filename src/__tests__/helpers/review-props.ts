@@ -3,14 +3,11 @@ import type ReviewPanel from "../../components/review/ReviewPanel.svelte";
 import { ReviewEditorStore } from "../../lib/review/review-editors.svelte.js";
 import { ALL_THREADS } from "../../lib/review/review-filter.js";
 
-/** A diff leaf that takes a new comment and shows every thread. */
-export const commentingLeaf = {
+/** A diff panel that takes a comment now and shows every thread. */
+export const commentingDiff = {
 	takesComments: true,
 	reviewFilter: ALL_THREADS,
 };
-
-/** A diff panel that takes a comment now and shows every thread. */
-export const commentingDiff = commentingLeaf;
 
 /** A count surface with no thread counted on any commit or file. */
 export function noReviewCounts() {

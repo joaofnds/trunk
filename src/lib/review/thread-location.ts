@@ -40,3 +40,10 @@ export function threadLocation(thread: Thread): ThreadLocation | null {
 		wholeFile,
 	};
 }
+
+export function threadsOnFile(
+	threads: readonly Thread[],
+	path: string | null,
+): Thread[] {
+	return threads.filter((thread) => threadLocation(thread)?.path === path);
+}

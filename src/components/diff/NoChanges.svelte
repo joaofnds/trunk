@@ -1,7 +1,8 @@
 <script lang="ts">
-import type { FileDiff, Thread } from "../../lib/command-replies.js";
-import type { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
-import type { ThreadFolds } from "../../lib/review/thread-folds.svelte.js";
+import type { FileDiff } from "../../lib/command-replies.js";
+import type { DiffThreads } from "../../lib/diff/diff-threads.js";
+import { filterThreads } from "../../lib/review/review-filter.js";
+import { threadsOnFile } from "../../lib/review/thread-location.js";
 import Button from "../../lib/ui/Button.svelte";
 import ReviewEmpty from "../review/ReviewEmpty.svelte";
 import InlineThread from "./InlineThread.svelte";
@@ -11,22 +12,23 @@ interface Props {
 	file: FileDiff | undefined;
 	ignoreWhitespace: boolean;
 	onshowwhitespace: () => void;
-	/** The file's threads, which no line of a diff is there to hang on. */
-	threads: readonly Thread[];
+	path: string | null;
+	threads: DiffThreads;
 	repoPath: string;
-	folds: ThreadFolds;
-	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
 }
 
 let {
 	file,
 	ignoreWhitespace,
 	onshowwhitespace,
+	path,
 	threads,
 	repoPath,
-	folds,
-	editorSessionForThread,
 }: Props = $props();
+
+const onFile = $derived(
+	filterThreads(threadsOnFile(threads.all, path), threads.filter),
+);
 </script>
 
 {#snippet showWhitespace()}
@@ -58,10 +60,10 @@ let {
 			<p>This file has no diff here.</p>
 		</ReviewEmpty>
 	{/if}
-	{#if threads.length > 0}
+	{#if onFile.length > 0}
 		<div class="flex flex-col gap-2 p-2">
-			{#each threads as thread (thread.id)}
-				<InlineThread {thread} {repoPath} {folds} {editorSessionForThread} />
+			{#each onFile as thread (thread.id)}
+				<InlineThread {thread} {repoPath} {threads} />
 			{/each}
 		</div>
 	{/if}

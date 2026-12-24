@@ -1,10 +1,6 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import type {
-	CommitDetail,
-	FileDiff,
-	Thread,
-} from "../../lib/command-replies.js";
+import type { CommitDetail, FileDiff } from "../../lib/command-replies.js";
 import type { DiffMatch } from "../../lib/diff/diff-find.js";
 import type { ShownAuthors } from "../../lib/diff/diff-layout.svelte.js";
 import type { DiffNav } from "../../lib/diff/diff-nav.js";
@@ -17,6 +13,7 @@ import {
 } from "../../lib/diff/diff-pane.js";
 import type { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import type { ReadingAnchor } from "../../lib/diff/diff-reading-place.svelte.js";
+import type { DiffThreads } from "../../lib/diff/diff-threads.js";
 import type { HunkCommands } from "../../lib/diff/hunk-commands.js";
 import type { HunkContext } from "../../lib/diff/hunk-context.svelte.js";
 import type { SelectionActionsPlace } from "../../lib/diff/hunk-layout.js";
@@ -29,11 +26,7 @@ import {
 	type DiffComposer,
 	diffHoldsComposer,
 } from "../../lib/review/composer-place.js";
-import type { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
-import { filterThreads } from "../../lib/review/review-filter.js";
-import type { ThreadFolds } from "../../lib/review/thread-folds.svelte.js";
-import { threadLocation } from "../../lib/review/thread-location.js";
-import type { ContentMode, RenderMode, ReviewFilter } from "../../lib/types.js";
+import type { ContentMode, RenderMode } from "../../lib/types.js";
 import Button from "../../lib/ui/Button.svelte";
 import FullFileView from "./FullFileView.svelte";
 import HunkView from "./HunkView.svelte";
@@ -75,11 +68,8 @@ interface Props {
 	onfilecollapsetoggle: (path: string) => void;
 	repoPath: string;
 	takesComments: boolean;
-	reviewFilter: ReviewFilter;
-	viewComments: readonly Thread[];
-	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
+	threads: DiffThreads;
 	composer: DiffComposer | null;
-	folds: ThreadFolds;
 	oncommentfullfile: (
 		filePath: string,
 		selectedIndices: ReadonlySet<number>,
@@ -125,11 +115,8 @@ let {
 	onfilecollapsetoggle,
 	repoPath,
 	takesComments,
-	reviewFilter,
-	viewComments,
-	editorSessionForThread,
+	threads,
 	composer,
-	folds,
 	oncommentfullfile,
 	onextendcomment,
 	selectionActions,
@@ -176,17 +163,6 @@ const reading = new ReadingHandoff({
 	nav,
 });
 const startAt = $derived(holdsContent(held) ? reading.anchor : null);
-
-const threadsWithoutDiff = $derived(
-	pane === "no-changes"
-		? filterThreads(
-				viewComments.filter(
-					(thread) => threadLocation(thread)?.path === selectedPath,
-				),
-				reviewFilter,
-			)
-		: [],
-);
 
 const inlineComposer = $derived(
 	composer !== null &&
@@ -263,16 +239,14 @@ const inlineComposer = $derived(
 				{file}
 				ignoreWhitespace={preferences.ignoreWhitespace}
 				onshowwhitespace={() => preferences.changeIgnoreWhitespace(false)}
-				threads={threadsWithoutDiff}
+				path={selectedPath}
+				{threads}
 				{repoPath}
-				{folds}
-				{editorSessionForThread}
 			/>
 		{:else if pane === "hunk"}
 			<HunkView
 				{context}
 				{activeMatch}
-				{folds}
 				bind:this={hunkView}
 				{startAt}
 				{fileDiffs}
@@ -288,15 +262,12 @@ const inlineComposer = $derived(
 				{authors}
 				{repoPath}
 				{takesComments}
-				{reviewFilter}
-				{viewComments}
-				{editorSessionForThread}
+				{threads}
 				composer={inlineComposer}
 			/>
 		{:else if pane === "full"}
 			<FullFileView
 				{activeMatch}
-				{folds}
 				{authors}
 				bind:this={fullFileView}
 				{keysActive}
@@ -309,16 +280,13 @@ const inlineComposer = $derived(
 				{linesHistory}
 				{onextendcomment}
 				{takesComments}
-				{reviewFilter}
-				{viewComments}
-				{editorSessionForThread}
+				{threads}
 				composer={inlineComposer}
 			/>
 		{:else}
 			<SplitView
 				{context}
 				{activeMatch}
-				{folds}
 				bind:this={splitView}
 				{startAt}
 				{contentMode}
@@ -335,9 +303,7 @@ const inlineComposer = $derived(
 				{authors}
 				{repoPath}
 				{takesComments}
-				{reviewFilter}
-				{viewComments}
-				{editorSessionForThread}
+				{threads}
 				composer={inlineComposer}
 			/>
 		{/if}

@@ -73,8 +73,7 @@ function pointAtRow(index: number, half: string) {
 				{item}
 				{activeRangeThreadId}
 				repoPath={given.repoPath}
-				folds={given.folds}
-				editorSessionForThread={given.editorSessionForThread}
+				threads={given.threads}
 				split={layout.split}
 			/>
 		</div>

@@ -5,6 +5,7 @@ import {
 	binaryFile,
 	threadOn,
 } from "../../__tests__/helpers/diff-row-fixture.js";
+import { threadsWith } from "../../__tests__/helpers/diff-threads.js";
 import { FakeSelectedLines } from "../../__tests__/helpers/fake-selected-lines.js";
 import {
 	selecting,
@@ -64,7 +65,9 @@ describe(SplitView, () => {
 	describe("threads", () => {
 		it("are counted beside the numbers of their own side", () => {
 			showSideBySide({
-				viewComments: [threadOn("new", "New", 11), threadOn("old", "Old", 12)],
+				threads: threadsWith({
+					all: [threadOn("new", "New", 11), threadOn("old", "Old", 12)],
+				}),
 			});
 
 			expect(markerOn("added one")).toHaveTextContent("1");
@@ -74,7 +77,7 @@ describe(SplitView, () => {
 
 		it("sit under their row, across both halves", () => {
 			const { container } = showSideBySide({
-				viewComments: [threadOn("t1", "New", 11)],
+				threads: threadsWith({ all: [threadOn("t1", "New", 11)] }),
 			});
 
 			const thread = container.querySelector(

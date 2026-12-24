@@ -6,6 +6,7 @@ import {
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
+import { threadsWith } from "../../__tests__/helpers/diff-threads.js";
 import { fullFileProps } from "../../__tests__/helpers/full-file-props.js";
 import { restoreLayout, stubLayout } from "../../__tests__/helpers/layout-stub";
 import { composerOn } from "../../__tests__/helpers/open-composer.js";
@@ -204,7 +205,7 @@ describe("FullFileView comment on the selection", () => {
 
 	it("is offered while review threads are hidden", async () => {
 		render(FullFileView, {
-			props: fullFileProps({ reviewFilter: "none" }),
+			props: fullFileProps({ threads: threadsWith({ filter: "none" }) }),
 			context: clockContext(),
 		});
 

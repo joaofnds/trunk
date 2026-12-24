@@ -1,4 +1,4 @@
-import type { FileDiff, Thread } from "../command-replies.js";
+import type { FileDiff } from "../command-replies.js";
 import { TAB_SIZE } from "../display-columns.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
 import { inlineSide, type LineSide } from "../files/shown-file.js";
@@ -12,9 +12,7 @@ import type { LineAuthor } from "../history/line-author.js";
 import type { LineCredit } from "../history/line-credit.svelte.js";
 import { measure } from "../perf.js";
 import type { DiffComposer } from "../review/composer-place.js";
-import type { ThreadEditorSession } from "../review/review-editors.svelte.js";
-import type { ThreadFolds } from "../review/thread-folds.svelte.js";
-import type { ContentMode, ReviewFilter } from "../types.js";
+import type { ContentMode } from "../types.js";
 import {
 	buildInlineRows,
 	buildSplitRows,
@@ -28,6 +26,7 @@ import { attachRanges } from "./diff-ranges.js";
 import type { ReadingAnchor } from "./diff-reading-place.svelte.js";
 import { InlineRowGeometry, SplitRowGeometry } from "./diff-row-geometry.js";
 import type { DiffRowModel } from "./diff-rows.js";
+import type { DiffThreads } from "./diff-threads.js";
 import { inlineShownLines, splitShownLines } from "./shown-lines.js";
 import { VirtualizedDiff } from "./virtualized-diff.svelte.js";
 
@@ -45,12 +44,9 @@ export interface DiffLayoutProps {
 	readonly activeMatch: DiffMatch | null;
 	readonly preferences: Pick<DiffPreferences, "showInvisibles" | "wordWrap">;
 	readonly takesComments: boolean;
-	readonly reviewFilter: ReviewFilter;
-	readonly viewComments: readonly Thread[];
-	readonly editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
+	readonly threads: DiffThreads;
 	readonly composer: DiffComposer | null;
 	readonly startAt: ReadingAnchor | null;
-	readonly folds: ThreadFolds;
 	readonly authors: ShownAuthors;
 }
 
@@ -76,13 +72,7 @@ export interface DiffLayout {
 const NO_CELL: BlameCell = { kind: "none" };
 
 function modelOf(
-	{
-		fileDiffs,
-		viewComments,
-		reviewFilter,
-		preferences,
-		composer,
-	}: DiffLayoutProps,
+	{ fileDiffs, threads, preferences, composer }: DiffLayoutProps,
 	shown: ShownRows,
 	build: typeof buildInlineRows,
 ): DiffRowModel {
@@ -91,15 +81,15 @@ function modelOf(
 
 		return build(fileDiffs, {
 			...shown,
-			comments: viewComments,
-			reviewFilter,
+			comments: threads.all,
+			reviewFilter: threads.filter,
 			tabSize: TAB_SIZE,
 			invisibles: preferences.showInvisibles,
 			composer: composer?.place ?? null,
 		});
 	});
 
-	return viewComments.length === 0 || reviewFilter === "none"
+	return threads.all.length === 0 || threads.filter === "none"
 		? model
 		: attachRanges(model);
 }

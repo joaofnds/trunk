@@ -3,16 +3,15 @@ import type { ComponentProps } from "svelte";
 import { onTestFinished } from "vitest";
 import DiffViewer from "../../components/diff/DiffViewer.svelte";
 import { sidesOf } from "../../lib/files/diff-sides.js";
-import { ThreadFolds } from "../../lib/review/thread-folds.svelte.js";
 import { clockContext } from "./clock-context.js";
 import { preferencesWith } from "./diff-preferences.js";
+import { threadsWith } from "./diff-threads.js";
 import { FakeHunkCommands } from "./fake-hunk-commands.js";
 import { FakeSelectedLines } from "./fake-selected-lines.js";
 import { restoreLayout, stubLayout } from "./layout-stub.js";
 import { nothingDrawn } from "./nothing-drawn.js";
 import { noAuthors } from "./plain-layout.js";
 import { repliesShown } from "./replies-shown.js";
-import { commentingDiff } from "./review-props.js";
 
 export type DiffViewerProps = ComponentProps<typeof DiffViewer>;
 
@@ -22,8 +21,8 @@ function diffViewerProps(
 	overrides: Partial<DiffViewerProps> = {},
 ): DiffViewerProps {
 	return {
-		...commentingDiff,
-		folds: new ThreadFolds(),
+		takesComments: true,
+		threads: threadsWith({}),
 		contentMode: "hunk",
 		preferences: preferencesWith({}),
 		renderMode: "source",
@@ -50,7 +49,6 @@ function diffViewerProps(
 		payloadStale: false,
 		superseded: false,
 		loadError: null,
-		viewComments: [],
 		composer: null,
 		onextendcomment: () => {},
 		linesHistory: () => null,

@@ -7,6 +7,7 @@ import {
 } from "../../__tests__/helpers/changed-file.js";
 import { gutterOf } from "../../__tests__/helpers/diff-lines.js";
 import { threadOn } from "../../__tests__/helpers/diff-row-fixture.js";
+import { threadsWith } from "../../__tests__/helpers/diff-threads.js";
 import { FakeHunkCommands } from "../../__tests__/helpers/fake-hunk-commands.js";
 import { FakeSelectedLines } from "../../__tests__/helpers/fake-selected-lines.js";
 import { describeInlineThread } from "../../__tests__/helpers/inline-thread-behavior.js";
@@ -27,7 +28,9 @@ import { markerColumnOn } from "../../__tests__/helpers/thread-markers.js";
 const long = changedFile([numberedHunk(1, 3000)]);
 
 describe.each(HUNK_LAYOUTS)("hunks shown $layout", ({ show }) => {
-	describeInlineThread((thread) => show({ viewComments: [thread] }));
+	describeInlineThread((thread) =>
+		show({ threads: threadsWith({ all: [thread] }) }),
+	);
 	describeLineCredit(show);
 
 	it("mounts only the rows near the window of a long hunk", () => {
@@ -38,7 +41,7 @@ describe.each(HUNK_LAYOUTS)("hunks shown $layout", ({ show }) => {
 
 	describe("while review threads are hidden", () => {
 		it("still offers a comment on the whole hunk", () => {
-			show({ reviewFilter: "none" });
+			show({ threads: threadsWith({ filter: "none" }) });
 
 			expect(
 				screen.getByRole("button", { name: "Comment Hunk" }),
@@ -47,7 +50,7 @@ describe.each(HUNK_LAYOUTS)("hunks shown $layout", ({ show }) => {
 
 		it("still offers a comment on the selected lines", () => {
 			show({
-				reviewFilter: "none",
+				threads: threadsWith({ filter: "none" }),
 				selection: new FakeSelectedLines({ lines: [0] }),
 			});
 
@@ -129,16 +132,18 @@ describe.each(HUNK_LAYOUTS)("hunks shown $layout", ({ show }) => {
 
 	describe("the column of thread counts", () => {
 		it("stays on a line no thread hangs on, so the code stays aligned", () => {
-			show({ viewComments: [threadOn("t1", "New", 11)] });
+			show({ threads: threadsWith({ all: [threadOn("t1", "New", 11)] }) });
 
 			expect(markerColumnOn("removed one")).toBeInTheDocument();
 		});
 
 		it("stays while threads are hidden and comments withheld", () => {
 			show({
-				viewComments: [threadOn("t1", "New", 11)],
+				threads: threadsWith({
+					all: [threadOn("t1", "New", 11)],
+					filter: "none",
+				}),
 				takesComments: false,
-				reviewFilter: "none",
 			});
 
 			expect(markerColumnOn("removed one")).toBeInTheDocument();

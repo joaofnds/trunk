@@ -17,6 +17,7 @@ import type { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js"
 import type { ReadingAnchor } from "../../lib/diff/diff-reading-place.svelte.js";
 import { DiffSelectionActions } from "../../lib/diff/diff-selection-actions.svelte.js";
 import { DiffStaging } from "../../lib/diff/diff-staging.svelte.js";
+import type { DiffThreads } from "../../lib/diff/diff-threads.js";
 import {
 	showDiffViewMenu,
 	type ViewToggle,
@@ -47,7 +48,7 @@ import type {
 import type { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
 import { tallyBadgeThreads } from "../../lib/review/review-filter.js";
 import { ThreadFolds } from "../../lib/review/thread-folds.svelte.js";
-import { threadLocation } from "../../lib/review/thread-location.js";
+import { threadsOnFile } from "../../lib/review/thread-location.js";
 import type {
 	StagingAction,
 	StagingActionCompletion,
@@ -159,7 +160,6 @@ let renderedView = $state<RenderedDiff | null>(null);
 let fullFileView = $state<FullFileView | null>(null);
 const nav = $derived<DiffNav | null>(viewer?.nav() ?? null);
 
-const folds = new ThreadFolds();
 let collapsedFiles = $derived.by(() => {
 	void sourceFiles;
 	return new Set<string>();
@@ -262,6 +262,18 @@ const authors = new DiffAuthors({
 	open: openCredit,
 	openBefore: () => onopenbefore && openBefore,
 });
+const threads: DiffThreads = {
+	folds: new ThreadFolds(),
+	get all() {
+		return viewComments;
+	},
+	get filter() {
+		return reviewFilter;
+	},
+	get editorFor() {
+		return editorSessionForThread;
+	},
+};
 const jump = new SourceJump({
 	subject: () => shown.subject,
 	files: () => fileDiffs,
@@ -281,12 +293,7 @@ const diffComposer = $derived<DiffComposer | null>(
 const selectedFileTally = $derived(
 	shown.path === null
 		? null
-		: tallyBadgeThreads(
-				viewComments.filter(
-					(thread) => threadLocation(thread)?.path === shown.path,
-				),
-				reviewFilter,
-			),
+		: tallyBadgeThreads(threadsOnFile(viewComments, shown.path), reviewFilter),
 );
 const fileHistory = $derived.by((): FileHistoryToggle | null => {
 	if (!onfilehistory) return null;
@@ -331,7 +338,7 @@ export function readingPlace(): ReadingAnchor {
 }
 
 export function jumpToThread(thread: Thread, line: number, side: Side) {
-	flushSync(() => folds.open(thread));
+	flushSync(() => threads.folds.open(thread));
 	jump.to({ line, side, threadId: thread.id });
 }
 
@@ -496,7 +503,6 @@ function changeFile(action: StagingAction) {
 	<DiffViewer
 		bind:this={viewer}
 		activeMatch={find?.currentMatch()}
-		{folds}
 		{keysActive}
 		contentMode={effectiveContentMode}
 		preferences={diffPreferences}
@@ -527,9 +533,7 @@ function changeFile(action: StagingAction) {
 		{authors}
 		{repoPath}
 		{takesComments}
-		{reviewFilter}
-		{viewComments}
-		{editorSessionForThread}
+		{threads}
 		{refreshToken}
 		oncommentfullfile={(path, lines) => comments.openInWholeFile(path, lines)}
 		onextendcomment={(path, lines) => comments.stretchInWholeFile(path, lines)}

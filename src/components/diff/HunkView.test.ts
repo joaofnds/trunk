@@ -2,6 +2,7 @@ import { screen, within } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { lineOf } from "../../__tests__/helpers/diff-lines.js";
 import { threadOn } from "../../__tests__/helpers/diff-row-fixture.js";
+import { threadsWith } from "../../__tests__/helpers/diff-threads.js";
 import { FakeSelectedLines } from "../../__tests__/helpers/fake-selected-lines.js";
 import { measurementsOf } from "../../__tests__/helpers/measurements-of.js";
 import {
@@ -73,7 +74,9 @@ describe(HunkView, () => {
 	describe("threads", () => {
 		it("are counted beside the numbers of the line they hang on", () => {
 			showInline({
-				viewComments: [threadOn("t1", "New", 11), threadOn("t2", "New", 11)],
+				threads: threadsWith({
+					all: [threadOn("t1", "New", 11), threadOn("t2", "New", 11)],
+				}),
 			});
 
 			expect(markerOn("added one")).toHaveTextContent("2");
@@ -82,10 +85,12 @@ describe(HunkView, () => {
 
 		it("are counted in the most urgent of their states", () => {
 			showInline({
-				viewComments: [
-					{ ...threadOn("t1", "New", 11), state: "done" },
-					{ ...threadOn("t2", "New", 11), state: "addressed" },
-				],
+				threads: threadsWith({
+					all: [
+						{ ...threadOn("t1", "New", 11), state: "done" },
+						{ ...threadOn("t2", "New", 11), state: "addressed" },
+					],
+				}),
 			});
 
 			expect(
@@ -95,7 +100,7 @@ describe(HunkView, () => {
 
 		it("stay at the pane's left edge while the code pans", () => {
 			const { container } = showInline({
-				viewComments: [threadOn("t1", "New", 11)],
+				threads: threadsWith({ all: [threadOn("t1", "New", 11)] }),
 			});
 
 			expect(

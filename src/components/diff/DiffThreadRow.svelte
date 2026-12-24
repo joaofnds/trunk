@@ -1,27 +1,17 @@
 <script lang="ts">
-import type { Thread } from "../../lib/command-replies.js";
 import type { DiffRow } from "../../lib/diff/diff-rows.js";
-import type { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
-import type { ThreadFolds } from "../../lib/review/thread-folds.svelte.js";
+import type { DiffThreads } from "../../lib/diff/diff-threads.js";
 import InlineThread from "./InlineThread.svelte";
 
 interface Props {
 	item: Extract<DiffRow, { kind: "comment" }>;
 	repoPath: string;
-	folds: ThreadFolds;
-	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
+	threads: DiffThreads;
 	activeRangeThreadId: string | null;
 	split: boolean;
 }
 
-let {
-	item,
-	repoPath,
-	folds,
-	editorSessionForThread,
-	activeRangeThreadId,
-	split,
-}: Props = $props();
+let { item, repoPath, threads, activeRangeThreadId, split }: Props = $props();
 
 const others = $derived(
 	item.threads.filter((thread) => !item.attachedRanges?.has(thread.id)),
@@ -46,22 +36,14 @@ const others = $derived(
 			rangeAttached
 			{split}
 			{repoPath}
-			{folds}
-			{editorSessionForThread}
+			{threads}
 		/>
 	</div>
 {/each}
 {#if others.length > 0}
 	<div class="thread-row" class:after-range={item.attachedRanges !== undefined}>
 		{#each others as thread (thread.id)}
-			<InlineThread
-				virtualized
-				{thread}
-				{split}
-				{repoPath}
-				{folds}
-				{editorSessionForThread}
-			/>
+			<InlineThread virtualized {thread} {split} {repoPath} {threads} />
 		{/each}
 	</div>
 {/if}
