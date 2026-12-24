@@ -171,13 +171,9 @@ impl Verdict {
             | (SnapshotStanding::Collected, Provenance::Unrecorded) => Looked::AtTheRefs,
             _ => Looked::AtTheWorkingTree,
         };
-        let anchor_is_stale = matches!(
-            standing,
-            SnapshotStanding::Superseded | SnapshotStanding::Collected
-        );
 
         Self {
-            stale: code_changed || anchor_is_stale,
+            stale: standing.is_stale(code_changed),
             line: None,
             looked,
         }

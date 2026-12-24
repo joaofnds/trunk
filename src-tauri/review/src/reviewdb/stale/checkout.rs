@@ -11,7 +11,7 @@ use trunk_git::error::TrunkError;
 
 /// Where a thread's anchor oid stands against the repository right now.
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
-pub(super) enum SnapshotStanding {
+pub(in crate::reviewdb) enum SnapshotStanding {
     /// A snapshot capturing what the repo would capture now.
     Current,
     /// A snapshot of a state the repo has moved past.
@@ -28,6 +28,14 @@ pub(super) enum SnapshotStanding {
     /// unrecoverable code for a malformed record would point the same dangerous
     /// way `Collected` exists to fix.
     NotASnapshot,
+}
+
+impl SnapshotStanding {
+    /// Whether a thread anchored here is stale. `code_changed` says a follow left
+    /// its lines different from the ones it was written on.
+    pub(in crate::reviewdb) const fn is_stale(self, code_changed: bool) -> bool {
+        code_changed || matches!(self, Self::Superseded | Self::Collected)
+    }
 }
 
 /// The repository during one pass. Nothing here may write or freshen repository data.

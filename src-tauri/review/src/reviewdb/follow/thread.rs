@@ -4,6 +4,7 @@ use super::super::ids::ThreadId;
 use super::lines::{self, LineRange, Lines};
 use crate::reviewdb::anchor;
 use crate::reviewdb::repo_key;
+use crate::reviewdb::stale::SnapshotStanding;
 use crate::reviewdb::statements::Statements;
 use git2::{Commit, Oid, Repository};
 use rusqlite::Connection;
@@ -163,7 +164,6 @@ impl<'r> Basis<'r> {
 }
 
 /// Write each move whose thread still sits where it was read, and record it.
-/// The thread's commit is present, so it is stale exactly when its code changed.
 pub(super) fn apply(conn: &Connection, moves: &[Move], now: i64) -> Result<usize, TrunkError> {
     let mut applied = 0;
     for change in moves {
@@ -179,10 +179,11 @@ pub(super) fn apply(conn: &Connection, moves: &[Move], now: i64) -> Result<usize
 impl Move {
     /// Whether the thread was still where this move read it, and so moved.
     fn write(&self, conn: &Connection) -> Result<bool, TrunkError> {
+        let stale = SnapshotStanding::NotASnapshot.is_stale(self.code_changed);
         let updated = conn.run(
             "UPDATE threads
                  SET commit_oid = ?2, start_line = ?3, end_line = ?4,
-                     code_changed = ?5, stale = ?5
+                     code_changed = ?5, stale = ?9
                  WHERE id = ?1 AND commit_oid = ?6
                    AND start_line IS ?7 AND end_line IS ?8",
             rusqlite::params![
@@ -194,6 +195,7 @@ impl Move {
                 self.from_oid,
                 self.from.map(|range| range.start),
                 self.from.map(|range| range.end),
+                stale,
             ],
         )?;
 

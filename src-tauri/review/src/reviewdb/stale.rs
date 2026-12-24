@@ -24,6 +24,8 @@ mod generation;
 mod pass;
 mod thread;
 
+pub(super) use checkout::SnapshotStanding;
+
 use super::Store;
 use checkout::Checkout;
 use std::path::Path;
