@@ -67,7 +67,7 @@ export function fileTalliesForOid(
 }
 
 export function tallyInSubtree(
-	nodes: TreeNode[],
+	nodes: readonly TreeNode[],
 	perFileTallies: TallyMap,
 ): ReviewTally {
 	let tally: ReviewTally = {};

@@ -7,12 +7,12 @@ import { gitPathArgument } from "./file-status.js";
 import { createPathFilter, type FilteredFile } from "./path-filter.js";
 
 /** Extract names from a TreeNode[] for concise assertions */
-function getNames(nodes: TreeNode[]): string[] {
+function getNames(nodes: readonly TreeNode[]): string[] {
 	return nodes.map((n) => n.name);
 }
 
 /** Extract types from a TreeNode[] for concise assertions */
-function getTypes(nodes: TreeNode[]): string[] {
+function getTypes(nodes: readonly TreeNode[]): string[] {
 	return nodes.map((n) => n.type);
 }
 

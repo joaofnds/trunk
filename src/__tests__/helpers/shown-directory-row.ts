@@ -17,6 +17,8 @@ export function directoryOf(count: number, name = "src"): DirectoryNode {
 			path: pathKey(`${name}/file${i}.ts`),
 			file: makeFile(`${name}/file${i}.ts`),
 		})),
+		compressedParents: [],
+		positions: [],
 	};
 }
 

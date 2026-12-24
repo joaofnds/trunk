@@ -57,6 +57,8 @@ describe("flattenTree", () => {
 				name: "src",
 				path: pathKey("src"),
 				children,
+				compressedParents: [],
+				positions: [],
 			};
 
 			const rows = flattenTree([directory], new Set(["src"]));
@@ -119,12 +121,16 @@ describe("flattenTree", () => {
 				name: "b",
 				path: pathKey("a/b"),
 				children: [innerFile],
+				compressedParents: [],
+				positions: [],
 			};
 			const dirA: DirectoryNode = {
 				type: "directory",
 				name: "a",
 				path: pathKey("a"),
 				children: [dirB],
+				compressedParents: [],
+				positions: [],
 			};
 			const result = flattenTree([dirA], new Set(["a", "a/b"]));
 			// a(depth 0) -> b(depth 1) -> deep.ts(depth 2)
@@ -154,12 +160,16 @@ describe("flattenTree", () => {
 				name: "b",
 				path: pathKey("a/b"),
 				children: [innerFile],
+				compressedParents: [],
+				positions: [],
 			};
 			const dirA: DirectoryNode = {
 				type: "directory",
 				name: "a",
 				path: pathKey("a"),
 				children: [dirB],
+				compressedParents: [],
+				positions: [],
 			};
 			// Only expand 'a', not 'a/b'
 			const result = flattenTree([dirA], new Set(["a"]));

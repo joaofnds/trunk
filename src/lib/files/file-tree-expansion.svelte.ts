@@ -51,7 +51,7 @@ export class FileTreeExpansion {
 	}
 
 	expandedPaths(
-		tree: TreeNode[],
+		tree: readonly TreeNode[],
 		paths: ReadonlySet<string>,
 	): ReadonlySet<string> {
 		const { expanded, exceptions } = this.#current;
@@ -61,8 +61,7 @@ export class FileTreeExpansion {
 		const isOpen = (path: string) => expanded !== exceptions.has(path);
 		const openPaths = collectDirPaths(
 			tree,
-			(node) =>
-				isOpen(node.path) && (node.compressedParents?.every(isOpen) ?? true),
+			(node) => isOpen(node.path) && node.compressedParents.every(isOpen),
 		);
 		if (openPaths.size === paths.size) return paths;
 
@@ -79,7 +78,7 @@ export class FileTreeExpansion {
 		// Opening a compressed row reveals the chain. Closing it folds its
 		// own directory, so siblings below its ancestors stay visible.
 		const paths = expanded
-			? [...(node.compressedParents ?? []), node.path]
+			? [...node.compressedParents, node.path]
 			: [node.path];
 		for (const path of paths) {
 			if (expanded === current.expanded) exceptions.delete(path);

@@ -101,7 +101,7 @@ function openMenu(e: MouseEvent) {
 		class="overflow-hidden text-ellipsis whitespace-nowrap"
 		class:font-medium={!filtering}
 	>
-		{#if node.positions?.length}
+		{#if node.positions.length > 0}
 			<PathMatchText text={node.name} positions={node.positions} />
 		{:else}
 			{node.name}

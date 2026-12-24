@@ -7,6 +7,8 @@ export interface PathMatch {
 	oldPath: readonly number[];
 }
 
+const NO_MATCH: PathMatch = { path: [], oldPath: [] };
+
 type PathEntry = Pick<FileStatus, "path" | "path_bytes" | "old_path_bytes"> & {
 	old_path?: string | null;
 };
@@ -115,16 +117,16 @@ export function createPathFilter<T extends PathEntry>(
 		if (/^ *$/.test(query)) return files;
 
 		index ??= pathIndex(files);
-		const matched = new Map<T, T & { match: PathMatch }>();
+		const matches = new Map<T, PathMatch>();
 		for (const { item, positions } of index.find(query)) {
-			let row = matched.get(item.file);
-			if (!row) {
-				row = { ...item.file, match: { path: [], oldPath: [] } };
-				matched.set(item.file, row);
-			}
-			row.match[item.side] = displayPositions(item.path, positions);
+			const { file, side, path } = item;
+			const match = matches.get(file) ?? NO_MATCH;
+			matches.set(file, {
+				...match,
+				[side]: displayPositions(path, positions),
+			});
 		}
 
-		return [...matched.values()];
+		return [...matches].map(([file, match]) => ({ ...file, match }));
 	};
 }

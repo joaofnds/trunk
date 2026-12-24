@@ -4,23 +4,47 @@ import type { FilteredFile } from "./path-filter.js";
 
 const SLASH = 47;
 
+/** A directory, joined with each one below it that is all it holds, so that
+ *  `src/lib` takes one row rather than two. */
 export interface DirectoryNode {
-	type: "directory";
-	name: string; // Display name, may be compressed ("src/lib")
-	path: FileKey; // Full relative path prefix ("src/lib")
-	children: TreeNode[];
-	compressedParents?: string[];
-	positions?: number[];
+	readonly type: "directory";
+	readonly name: string;
+	readonly path: FileKey;
+	readonly children: readonly TreeNode[];
+	readonly compressedParents: readonly FileKey[];
+	/** The characters of `name` a filter matched. */
+	readonly positions: readonly number[];
 }
 
 export interface FileNode {
-	type: "file";
-	name: string; // Filename only ("App.svelte")
-	path: FileKey; // Full relative path ("src/App.svelte")
-	file: FilteredFile; // Original FileStatus for downstream rendering
+	readonly type: "file";
+	readonly name: string;
+	readonly path: FileKey;
+	readonly file: FilteredFile;
 }
 
 export type TreeNode = DirectoryNode | FileNode;
+
+type GrowingNode = GrowingDirectory | FileNode;
+
+class GrowingDirectory {
+	readonly type = "directory";
+	readonly children: GrowingNode[] = [];
+	readonly hits = new Set<number>();
+
+	constructor(
+		readonly name: string,
+		readonly path: FileKey,
+	) {}
+
+	get onlyDirectory(): GrowingDirectory | undefined {
+		const [child, other] = this.children;
+
+		return other === undefined && child?.type === "directory"
+			? child
+			: undefined;
+	}
+}
 
 function directoryMatches(file: FilteredFile, directory: string) {
 	const match = file.match;
@@ -37,23 +61,17 @@ function directoryMatches(file: FilteredFile, directory: string) {
 
 /** Files go in as given so each directory inherits the rank of its first
  *  matching descendant. */
-export function buildTree(files: FilteredFile[]): TreeNode[] {
+export function buildTree(files: readonly FilteredFile[]): TreeNode[] {
 	const directories = new Directories();
 	for (const file of files) directories.insert(file);
 
-	finishTree(
-		directories.roots,
-		files[0]?.match !== undefined,
-		directories.matched,
-	);
-	return directories.roots;
+	return finished(directories.roots, files[0]?.match !== undefined);
 }
 
 class Directories {
-	readonly roots: TreeNode[] = [];
-	readonly matched = new Map<DirectoryNode, Set<number>>();
-	readonly #byPath = new Map<string, DirectoryNode>();
-	readonly #above = new Map<string, DirectoryNode[]>();
+	readonly roots: GrowingNode[] = [];
+	readonly #byPath = new Map<string, GrowingDirectory>();
+	readonly #above = new Map<string, readonly GrowingDirectory[]>();
 
 	insert(file: FilteredFile): void {
 		const { directory, name } = splitFilePath(
@@ -67,7 +85,10 @@ class Directories {
 		siblings.push({ type: "file", name, path: fileKey(file), file });
 	}
 
-	#directoriesAbove(file: FilteredFile, directory: string): DirectoryNode[] {
+	#directoriesAbove(
+		file: FilteredFile,
+		directory: string,
+	): readonly GrowingDirectory[] {
 		const labels = directory ? directory.split("/") : [];
 		if (file.path_bytes)
 			return this.#chain(
@@ -83,7 +104,10 @@ class Directories {
 		return above;
 	}
 
-	#chain(labels: string[], paths: FileKey[]): DirectoryNode[] {
+	#chain(
+		labels: readonly string[],
+		paths: readonly FileKey[],
+	): GrowingDirectory[] {
 		let siblings = this.roots;
 		return labels.map((label, index) => {
 			const node = this.#directory(paths[index], label, siblings);
@@ -92,33 +116,37 @@ class Directories {
 		});
 	}
 
-	#directory(path: FileKey, name: string, siblings: TreeNode[]): DirectoryNode {
+	#directory(
+		path: FileKey,
+		name: string,
+		siblings: GrowingNode[],
+	): GrowingDirectory {
 		const known = this.#byPath.get(path);
 		if (known) return known;
 
-		const node: DirectoryNode = { type: "directory", name, path, children: [] };
+		const node = new GrowingDirectory(name, path);
 		this.#byPath.set(path, node);
 		siblings.push(node);
 		return node;
 	}
 
-	#match(above: DirectoryNode[], positions: readonly number[]): void {
+	#match(
+		above: readonly GrowingDirectory[],
+		positions: readonly number[],
+	): void {
 		let start = 0;
 		for (const node of above) {
 			const end = start + node.name.length;
 			for (const position of positions) {
-				if (position < start || position > end) continue;
-
-				const hits = this.matched.get(node) ?? new Set<number>();
-				hits.add(position - start);
-				this.matched.set(node, hits);
+				if (position >= start && position <= end)
+					node.hits.add(position - start);
 			}
 			start = end + 1;
 		}
 	}
 }
 
-function directoryPaths(labels: string[]): FileKey[] {
+function directoryPaths(labels: readonly string[]): FileKey[] {
 	let path = "";
 	return labels.map((label) => {
 		path = path ? `${path}/${label}` : label;
@@ -145,59 +173,62 @@ function rawDirectoryPaths(
 	});
 }
 
-function finishTree(
-	nodes: TreeNode[],
-	ranked: boolean,
-	matched: Map<DirectoryNode, Set<number>>,
-): void {
-	for (const node of nodes) {
-		if (node.type === "file") continue;
+function finished(nodes: readonly GrowingNode[], ranked: boolean): TreeNode[] {
+	const tree = nodes.map((node) =>
+		node.type === "file" ? node : joined(node, ranked),
+	);
 
-		const positions = joinOnlyDirectories(node, matched);
-		if (positions.length > 0) node.positions = positions.sort((a, b) => a - b);
-		finishTree(node.children, ranked, matched);
-	}
-
-	if (!ranked) sortNodes(nodes);
+	return ranked ? tree : tree.sort(directoriesFirstByName);
 }
 
-function joinOnlyDirectories(
-	node: DirectoryNode,
-	matched: Map<DirectoryNode, Set<number>>,
-): number[] {
-	const positions = [...(matched.get(node) ?? [])];
-	for (let next = onlyDirectoryIn(node); next; next = onlyDirectoryIn(next)) {
-		const start = node.name.length + 1;
-		for (const position of matched.get(next) ?? [])
-			positions.push(start + position);
+function joined(directory: GrowingDirectory, ranked: boolean): DirectoryNode {
+	const chain = chainFrom(directory);
+	const last = chain[chain.length - 1];
+	const name = chain.map((link) => link.name).join("/");
+	const positions = hitsAlong(chain);
 
-		node.compressedParents ??= [];
-		node.compressedParents.push(node.path);
-		node.name += `/${next.name}`;
-		node.path = next.path;
-		node.children = next.children;
-	}
-
-	const slash = node.name.length;
-	if (positions.includes(slash)) node.name += "/";
-	return positions;
+	return {
+		type: "directory",
+		name: positions.includes(name.length) ? `${name}/` : name,
+		path: last.path,
+		children: finished(last.children, ranked),
+		compressedParents: chain.slice(0, -1).map(({ path }) => path),
+		positions,
+	};
 }
 
-function onlyDirectoryIn(node: DirectoryNode): DirectoryNode | undefined {
-	const [child, other] = node.children;
-	return other === undefined && child?.type === "directory" ? child : undefined;
+function chainFrom(directory: GrowingDirectory): GrowingDirectory[] {
+	const chain: GrowingDirectory[] = [];
+	for (
+		let next: GrowingDirectory | undefined = directory;
+		next;
+		next = next.onlyDirectory
+	)
+		chain.push(next);
+
+	return chain;
+}
+
+function hitsAlong(chain: readonly GrowingDirectory[]): number[] {
+	let reached = 0;
+	const positions = chain.flatMap(({ name, hits }) => {
+		const start = reached;
+		reached += name.length + 1;
+		return [...hits].map((hit) => start + hit);
+	});
+
+	return positions.sort((a, b) => a - b);
 }
 
 const fileNameOrder = new Intl.Collator(undefined, { sensitivity: "base" });
 
-function sortNodes(nodes: TreeNode[]): void {
-	nodes.sort((a, b) => {
-		if (a.type !== b.type) return a.type === "directory" ? -1 : 1;
-		return fileNameOrder.compare(a.name, b.name);
-	});
+function directoriesFirstByName(a: TreeNode, b: TreeNode): number {
+	if (a.type !== b.type) return a.type === "directory" ? -1 : 1;
+
+	return fileNameOrder.compare(a.name, b.name);
 }
 
-export function countFiles(nodes: TreeNode[]): number {
+export function countFiles(nodes: readonly TreeNode[]): number {
 	let count = 0;
 	for (const node of nodes) {
 		if (node.type === "file") {
@@ -209,7 +240,7 @@ export function countFiles(nodes: TreeNode[]): number {
 	return count;
 }
 
-export function collectFilePaths(nodes: TreeNode[]): FileKey[] {
+export function collectFilePaths(nodes: readonly TreeNode[]): FileKey[] {
 	const paths: FileKey[] = [];
 	for (const node of nodes) {
 		if (node.type === "file") {
