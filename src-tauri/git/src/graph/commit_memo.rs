@@ -1,8 +1,8 @@
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::Arc;
 
 use git2::Oid;
 
-use super::grafts::Grafts;
+use super::grafts::GraftMemo;
 use crate::commit::{Signature, body, summary};
 use crate::error::TrunkError;
 use crate::graph_input::CommitFacts;
@@ -15,45 +15,8 @@ use crate::oid_map::OidMap;
 ///
 /// Whoever holds the repository open holds its memo, and dropping the memo is what frees
 /// the commits, so a capture still running when the repository closes keeps nothing alive.
-#[derive(Default)]
-pub struct CommitMemo(Mutex<Option<Arc<Walk>>>);
-
-impl std::fmt::Debug for CommitMemo {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let commits = self.lock().as_ref().map_or(0, |walk| walk.commits.len());
-        f.debug_struct("CommitMemo")
-            .field("commits", &commits)
-            .finish()
-    }
-}
-
-impl CommitMemo {
-    /// What the last capture walked, when it was read under exactly `grafts`.
-    pub(super) fn remembered(&self, grafts: &Grafts) -> Option<Arc<Walk>> {
-        self.lock()
-            .as_ref()
-            .filter(|walk| walk.grafts == *grafts)
-            .cloned()
-    }
-
-    pub(super) fn keep(&self, walk: Walk) {
-        // The guard is a temporary, so the walk this replaces is freed after the lock is
-        // released rather than under it.
-        let replaced = self.lock().replace(Arc::new(walk));
-        drop(replaced);
-    }
-
-    fn lock(&self) -> MutexGuard<'_, Option<Arc<Walk>>> {
-        // A walk is replaced whole, never edited in place, so a panic cannot leave one torn.
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
-    }
-}
-
-/// The commits one capture walked, and the graft files it read them under.
-pub(super) struct Walk {
-    pub(super) grafts: Grafts,
-    pub(super) commits: WalkedCommits,
-}
+#[derive(Debug, Default)]
+pub struct CommitMemo(pub(super) GraftMemo<WalkedCommits>);
 
 pub(super) type WalkedCommits = OidMap<Arc<WalkedCommit>>;
 

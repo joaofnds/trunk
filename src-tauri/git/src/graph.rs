@@ -1,15 +1,14 @@
 //! Every git2 read of the commit-graph pipeline, into the plain data the later stages take.
 
 mod commit_memo;
-mod grafts;
+pub(crate) mod grafts;
 mod stashes;
 mod walk_order;
 
 use std::sync::Arc;
 
 pub use commit_memo::CommitMemo;
-use commit_memo::{Walk, WalkedCommit, WalkedCommits};
-use grafts::Grafts;
+use commit_memo::{WalkedCommit, WalkedCommits};
 use stashes::Stashes;
 use walk_order::walk_order;
 
@@ -77,12 +76,9 @@ fn capture_with_worktree_reader(
     memo: &CommitMemo,
     read_worktree: impl FnOnce(&git2::Repository) -> bool,
 ) -> Result<GraphSource, TrunkError> {
-    // libgit2 reads the graft files once, as a handle opens, and parses every commit under
-    // them after, so the handle the caller opened may hold files older than these. Every
-    // commit is parsed through a handle opened after this read, which therefore parses
-    // under these files or newer ones, and the memo keeps this walk only when the files
-    // still read the same once it is done.
-    let grafts = Grafts::read(repo);
+    // The handle the caller opened may parse under older graft files than the memo recalls
+    // by, so every commit is parsed through one opened after.
+    let recalled = memo.0.recall(repo);
     let objects = git2::Repository::open(repo.path())?;
 
     let ref_map = ref_map::build_ref_map(repo);
@@ -91,22 +87,14 @@ fn capture_with_worktree_reader(
     // Stashes ride the same walk as the refs, so the topological order places each one
     // above its parent whatever its committer time says.
     let tips = walk_tips(&objects, &stashes.walkable)?;
-    let previous = grafts.as_ref().and_then(|grafts| memo.remembered(grafts));
-    let (mut oids, walked) = walk_reading(&objects, &tips, previous.as_deref())?;
+    let (mut oids, walked) = walk_reading(&objects, &tips, recalled.read())?;
     oids.retain(|oid| !stashes.internals.contains(oid));
     let members: Vec<(git2::Oid, Arc<WalkedCommit>)> = oids
         .iter()
         .map(|oid| (*oid, Arc::clone(&walked[oid])))
         .collect();
 
-    if let Some(grafts) = grafts
-        && Grafts::read(repo).as_ref() == Some(&grafts)
-    {
-        memo.keep(Walk {
-            grafts,
-            commits: walked,
-        });
-    }
+    memo.0.keep(repo, recalled, walked);
 
     // An unborn HEAD leaves `head_tip` None, which is what keeps a fresh repository laying
     // out at all.
@@ -186,11 +174,11 @@ fn walk_tips(repo: &git2::Repository, stashes: &[git2::Oid]) -> Result<Vec<git2:
 fn walk_reading(
     objects: &git2::Repository,
     tips: &[git2::Oid],
-    previous: Option<&Walk>,
+    previous: Option<&WalkedCommits>,
 ) -> Result<(Vec<git2::Oid>, WalkedCommits), TrunkError> {
     let mut walked = WalkedCommits::default();
     let order = walk_order(tips, |oid| {
-        let commit = match previous.and_then(|walk| walk.commits.get(&oid)) {
+        let commit = match previous.and_then(|walked| walked.get(&oid)) {
             Some(commit) => Arc::clone(commit),
             None => WalkedCommit::read(objects, oid)?,
         };
