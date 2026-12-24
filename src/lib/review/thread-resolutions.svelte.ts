@@ -2,6 +2,7 @@ import { onDestroy } from "svelte";
 import type {
 	CommentResolution,
 	OrphanReason,
+	ReviewId,
 	Thread,
 } from "../command-replies.js";
 import { safeInvoke } from "../invoke.js";
@@ -19,7 +20,7 @@ interface ThreadResolutionsView {
 
 /** One answer to look for: a review as one refresh left it. */
 interface Question {
-	readonly reviewId: string | null;
+	readonly reviewId: ReviewId | null;
 	readonly revision: number;
 }
 
@@ -95,7 +96,7 @@ export class ThreadResolutions {
 		void this.#readAll(reviewId);
 	}
 
-	async #readAll(reviewId: string | null): Promise<void> {
+	async #readAll(reviewId: ReviewId | null): Promise<void> {
 		const read = ++this.#read;
 		this.#readingAll = true;
 
@@ -120,7 +121,7 @@ export class ThreadResolutions {
 		}
 	}
 
-	async #readRefs(reviewId: string | null): Promise<void> {
+	async #readRefs(reviewId: ReviewId | null): Promise<void> {
 		this.#refsOwed = this.#readingAll;
 		if (this.#readingAll) return;
 
@@ -143,7 +144,7 @@ export class ThreadResolutions {
 
 	/** Reads the refs that moved while everything was being read, unless the
 	 *  panel has since gone on to ask something else. */
-	#settleRefs(reviewId: string | null): void {
+	#settleRefs(reviewId: ReviewId | null): void {
 		const { shownReviewId, revision } = this.view.comments();
 		const current =
 			reviewId === shownReviewId && this.#asked?.revision === revision;

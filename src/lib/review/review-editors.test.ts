@@ -1,4 +1,9 @@
 import { describe, expect, it } from "vitest";
+import {
+	aReplyId,
+	aReviewId,
+	aThreadId,
+} from "../../__tests__/helpers/review-ids.js";
 import { aReply, aThread } from "../../__tests__/helpers/thread-fixture.js";
 import type { Anchor } from "../command-replies.js";
 import type {
@@ -22,14 +27,22 @@ describe("review editor store", () => {
 
 	it("keeps thread editor state stable across remounts and filters", () => {
 		const store = new ReviewEditorStore();
-		const first = store.thread("review-a", "review-panel", "thread-1");
+		const first = store.thread(
+			aReviewId("review-a"),
+			"review-panel",
+			aThreadId("thread-1"),
+		);
 
 		first.rootEdit.open("unfinished root edit");
 		first.reply.open("unfinished reply");
-		first.editReply("reply-1", "unfinished reply edit");
+		first.editReply(aReplyId("reply-1"), "unfinished reply edit");
 		first.repliesExpanded = true;
 
-		const remounted = store.thread("review-a", "review-panel", "thread-1");
+		const remounted = store.thread(
+			aReviewId("review-a"),
+			"review-panel",
+			aThreadId("thread-1"),
+		);
 		expect(remounted).toBe(first);
 		expect(remounted.rootEdit.text).toBe("unfinished root edit");
 		expect(remounted.reply.text).toBe("unfinished reply");
@@ -37,16 +50,32 @@ describe("review editor store", () => {
 		expect(remounted.editingReplyId).toBe("reply-1");
 		expect(remounted.repliesExpanded).toBe(true);
 
-		expect(store.thread("review-b", "review-panel", "thread-1")).not.toBe(
-			first,
-		);
+		expect(
+			store.thread(
+				aReviewId("review-b"),
+				"review-panel",
+				aThreadId("thread-1"),
+			),
+		).not.toBe(first);
 	});
 
 	it("keeps the same thread independent between review hosts", () => {
 		const store = new ReviewEditorStore();
-		const panel = store.thread("review-a", "review-panel", "thread-1");
-		const commitNotes = store.thread("review-a", "commit-notes", "thread-1");
-		const diff = store.thread("review-a", "diff", "thread-1");
+		const panel = store.thread(
+			aReviewId("review-a"),
+			"review-panel",
+			aThreadId("thread-1"),
+		);
+		const commitNotes = store.thread(
+			aReviewId("review-a"),
+			"commit-notes",
+			aThreadId("thread-1"),
+		);
+		const diff = store.thread(
+			aReviewId("review-a"),
+			"diff",
+			aThreadId("thread-1"),
+		);
 
 		panel.rootEdit.open("panel-only edit");
 		panel.repliesExpanded = true;
@@ -58,23 +87,31 @@ describe("review editor store", () => {
 
 	it("scopes add-note drafts by review, surface, and target", () => {
 		const store = new ReviewEditorStore();
-		const first = store.draft("review-a", "commit-note", "commit-1");
+		const first = store.draft(aReviewId("review-a"), "commit-note", "commit-1");
 		first.open("unfinished note");
 
-		expect(store.draft("review-a", "commit-note", "commit-1")).toBe(first);
-		expect(store.draft("review-a", "commit-note", "commit-2")).not.toBe(first);
-		expect(store.draft("review-b", "commit-note", "commit-1")).not.toBe(first);
-		expect(store.draft("review-a", "review-note", "commit-1")).not.toBe(first);
+		expect(store.draft(aReviewId("review-a"), "commit-note", "commit-1")).toBe(
+			first,
+		);
+		expect(
+			store.draft(aReviewId("review-a"), "commit-note", "commit-2"),
+		).not.toBe(first);
+		expect(
+			store.draft(aReviewId("review-b"), "commit-note", "commit-1"),
+		).not.toBe(first);
+		expect(
+			store.draft(aReviewId("review-a"), "review-note", "commit-1"),
+		).not.toBe(first);
 	});
 
 	it("keeps an add-note target and text across panel remounts", () => {
 		const store = new ReviewEditorStore();
-		const first = store.note("review-a", "review-note");
+		const first = store.note(aReviewId("review-a"), "review-note");
 
 		first.open("commit-1");
 		first.draft.text = "unfinished note";
 
-		const remounted = store.note("review-a", "review-note");
+		const remounted = store.note(aReviewId("review-a"), "review-note");
 		expect(remounted).toBe(first);
 		expect(remounted.target).toBe("commit-1");
 		expect(remounted.draft.text).toBe("unfinished note");
@@ -83,12 +120,12 @@ describe("review editor store", () => {
 
 	it("keeps the note a panel is saving across its remounts", () => {
 		const store = new ReviewEditorStore();
-		const note = store.note("review-a", "review-note");
+		const note = store.note(aReviewId("review-a"), "review-note");
 		note.open("commit-1");
 		note.draft.text = "a note";
 		void note.draft.send("hold", unsettled);
 
-		const remounted = store.note("review-a", "review-note");
+		const remounted = store.note(aReviewId("review-a"), "review-note");
 
 		expect(remounted.target).toBe("commit-1");
 		expect(remounted.draft.sending).toBe("hold");
@@ -96,7 +133,7 @@ describe("review editor store", () => {
 
 	it("ends an add-note once its note is saved", async () => {
 		const store = new ReviewEditorStore();
-		const note = store.note("review-a", "review-note");
+		const note = store.note(aReviewId("review-a"), "review-note");
 		note.open("commit-1");
 		note.draft.text = "a note";
 
@@ -107,7 +144,7 @@ describe("review editor store", () => {
 
 	it("keeps each commit's unfinished note when another is opened", () => {
 		const store = new ReviewEditorStore();
-		const note = store.note("review-a", "review-note");
+		const note = store.note(aReviewId("review-a"), "review-note");
 		note.open("commit-1");
 		note.draft.text = "first note";
 
@@ -120,11 +157,15 @@ describe("review editor store", () => {
 
 	it("holds a reply on the edit it is saving", () => {
 		const store = new ReviewEditorStore();
-		const session = store.thread("review-a", "review-panel", "thread-1");
-		session.editReply("reply-1", "first edit");
+		const session = store.thread(
+			aReviewId("review-a"),
+			"review-panel",
+			aThreadId("thread-1"),
+		);
+		session.editReply(aReplyId("reply-1"), "first edit");
 		void session.replyEdit.send("submit", unsettled);
 
-		session.editReply("reply-2", "second edit");
+		session.editReply(aReplyId("reply-2"), "second edit");
 
 		expect(session.editingReplyId).toBe("reply-1");
 		expect(session.replyEdit.text).toBe("first edit");
@@ -132,18 +173,26 @@ describe("review editor store", () => {
 
 	it("drops sessions for threads removed from the raw review data", () => {
 		const store = new ReviewEditorStore();
-		const session = store.thread("review-a", "review-panel", "thread-1");
+		const session = store.thread(
+			aReviewId("review-a"),
+			"review-panel",
+			aThreadId("thread-1"),
+		);
 		session.rootEdit.open("unfinished root edit");
 		session.reply.open("unfinished reply");
-		session.editReply("reply-1", "unfinished reply edit");
+		session.editReply(aReplyId("reply-1"), "unfinished reply edit");
 
 		store.reconcile({
-			reviewId: "review-a",
+			reviewId: aReviewId("review-a"),
 			threads: [],
 			authoritative: true,
 		});
 
-		const remounted = store.thread("review-a", "review-panel", "thread-1");
+		const remounted = store.thread(
+			aReviewId("review-a"),
+			"review-panel",
+			aThreadId("thread-1"),
+		);
 		expect(remounted).not.toBe(session);
 		expect(remounted.rootEdit.editing).toBe(false);
 		expect(remounted.reply.editing).toBe(false);
@@ -153,23 +202,27 @@ describe("review editor store", () => {
 
 	it("clears a reply editor when the raw thread no longer has that reply", () => {
 		const store = new ReviewEditorStore();
-		const session = store.thread("review-a", "diff", "thread-1");
-		session.editReply("reply-1", "unfinished reply edit");
+		const session = store.thread(
+			aReviewId("review-a"),
+			"diff",
+			aThreadId("thread-1"),
+		);
+		session.editReply(aReplyId("reply-1"), "unfinished reply edit");
 		const thread = aThread({
-			id: "thread-1",
-			review_id: "review-a",
-			replies: [aReply({ id: "reply-1" })],
+			id: aThreadId("thread-1"),
+			review_id: aReviewId("review-a"),
+			replies: [aReply({ id: aReplyId("reply-1") })],
 		});
 
 		store.reconcile({
-			reviewId: "review-a",
+			reviewId: aReviewId("review-a"),
 			threads: [thread],
 			authoritative: true,
 		});
 		expect(session.editingReplyId).toBe("reply-1");
 
 		store.reconcile({
-			reviewId: "review-a",
+			reviewId: aReviewId("review-a"),
 			threads: [{ ...thread, replies: [] }],
 			authoritative: true,
 		});
@@ -179,21 +232,31 @@ describe("review editor store", () => {
 
 	it("preserves sessions from inactive reviews and failed reads", () => {
 		const store = new ReviewEditorStore();
-		const session = store.thread("review-a", "review-panel", "thread-1");
+		const session = store.thread(
+			aReviewId("review-a"),
+			"review-panel",
+			aThreadId("thread-1"),
+		);
 		session.rootEdit.open("unfinished root edit");
 
 		store.reconcile({
-			reviewId: "review-b",
+			reviewId: aReviewId("review-b"),
 			threads: [],
 			authoritative: true,
 		});
 		store.reconcile({
-			reviewId: "review-a",
+			reviewId: aReviewId("review-a"),
 			threads: [],
 			authoritative: false,
 		});
 
-		expect(store.thread("review-a", "review-panel", "thread-1")).toBe(session);
+		expect(
+			store.thread(
+				aReviewId("review-a"),
+				"review-panel",
+				aThreadId("thread-1"),
+			),
+		).toBe(session);
 		expect(session.rootEdit.text).toBe("unfinished root edit");
 	});
 
@@ -213,7 +276,12 @@ describe("review editor store", () => {
 		};
 		const first = store.composer();
 
-		first.openFullFile("src/main.ts", capture, "review-a", diffTarget);
+		first.openFullFile(
+			"src/main.ts",
+			capture,
+			aReviewId("review-a"),
+			diffTarget,
+		);
 		first.draft.text = "unfinished diff comment";
 
 		const remounted = store.composer();
@@ -241,7 +309,7 @@ describe("review editor store", () => {
 			wholeFile: false,
 		};
 
-		session.openDiff(capture, "review-a", diffTarget);
+		session.openDiff(capture, aReviewId("review-a"), diffTarget);
 		session.draft.text = "unfinished comment";
 
 		const opened = session.openDiff(
@@ -249,7 +317,7 @@ describe("review editor store", () => {
 				...capture,
 				anchor: { ...capture.anchor, commit_oid: "commit-2" },
 			},
-			"review-a",
+			aReviewId("review-a"),
 			{ ...diffTarget, commitOid: "commit-2" },
 		);
 
@@ -274,7 +342,7 @@ describe("review editor store", () => {
 				cachedExcerpt: "+ kept line",
 				wholeFile: false,
 			},
-			"review-a",
+			aReviewId("review-a"),
 			diffTarget,
 		);
 		const second = store.composer({
@@ -313,12 +381,12 @@ describe("review editor store", () => {
 				cachedExcerpt: "+ kept line",
 				wholeFile: false,
 			};
-			first.openDiff(capture, "review-a", diffTarget);
+			first.openDiff(capture, aReviewId("review-a"), diffTarget);
 			first.draft.text = "original comment";
 			await end(first);
 			first.close();
 
-			first.openDiff(capture, "review-a", diffTarget);
+			first.openDiff(capture, aReviewId("review-a"), diffTarget);
 			first.draft.text = "reopened comment";
 			store.composer({ ...diffTarget, commitOid: "commit-2" });
 			const returned = store.composer(diffTarget);
@@ -343,16 +411,16 @@ describe("review editor store", () => {
 
 	it("keeps independent drafts for reviews on the same target", () => {
 		const store = new ReviewEditorStore();
-		const first = store.composer(diffTarget, "review-a");
+		const first = store.composer(diffTarget, aReviewId("review-a"));
 		first.draft.open("review A comment");
 
-		const second = store.composer(diffTarget, "review-b");
+		const second = store.composer(diffTarget, aReviewId("review-b"));
 		second.draft.open("review B comment");
 
-		expect(store.composer(diffTarget, "review-a").draft.text).toBe(
+		expect(store.composer(diffTarget, aReviewId("review-a")).draft.text).toBe(
 			"review A comment",
 		);
-		expect(store.composer(diffTarget, "review-b").draft.text).toBe(
+		expect(store.composer(diffTarget, aReviewId("review-b")).draft.text).toBe(
 			"review B comment",
 		);
 	});
@@ -370,8 +438,11 @@ describe("review editor store", () => {
 describe("review update capture", () => {
 	it("blocks hidden unfinished replies", () => {
 		const editors = new ReviewEditorStore();
-		editors.thread("review-a", "diff", "hidden-thread").reply.text =
-			"keep this";
+		editors.thread(
+			aReviewId("review-a"),
+			"diff",
+			aThreadId("hidden-thread"),
+		).reply.text = "keep this";
 
 		expect(editors.captureUpdate().blocker).toContain("reply");
 	});
@@ -380,9 +451,11 @@ describe("review update capture", () => {
 		"waits for a thread's %s while it saves",
 		(editor) => {
 			const editors = new ReviewEditorStore();
-			const draft = editors.thread("review-a", "review-panel", "thread-1")[
-				editor
-			];
+			const draft = editors.thread(
+				aReviewId("review-a"),
+				"review-panel",
+				aThreadId("thread-1"),
+			)[editor];
 			draft.open("a thought");
 			void draft.send("submit", unsettled);
 
@@ -394,7 +467,11 @@ describe("review update capture", () => {
 
 	it("waits for a note while it saves", () => {
 		const editors = new ReviewEditorStore();
-		const draft = editors.draft("review-a", "commit-note", "commit-1");
+		const draft = editors.draft(
+			aReviewId("review-a"),
+			"commit-note",
+			"commit-1",
+		);
 		draft.open("a note");
 		void draft.send("hold", unsettled);
 
@@ -412,7 +489,7 @@ describe("review update capture", () => {
 			compareBaseOid: null,
 			filePath: "a.ts",
 		} as const;
-		const session = editors.composer(target, "review-a");
+		const session = editors.composer(target, aReviewId("review-a"));
 		const captured = {
 			anchor: {
 				commit_oid: "abc",
@@ -425,7 +502,7 @@ describe("review update capture", () => {
 			cachedExcerpt: "text",
 			wholeFile: false,
 		};
-		session.openDiff(captured, "review-a", target);
+		session.openDiff(captured, aReviewId("review-a"), target);
 		session.draft.text = "keep this comment";
 
 		const snapshot = editors.captureUpdate();
@@ -445,7 +522,9 @@ describe("review update capture", () => {
 	it("blocks multiple retained composers instead of overwriting one draft row", () => {
 		const editors = new ReviewEditorStore();
 		editors.composer().draft.open("first");
-		editors.composer(undefined, "another-review").draft.open("second");
+		editors
+			.composer(undefined, aReviewId("another-review"))
+			.draft.open("second");
 
 		expect(editors.captureUpdate().blocker).toContain("multiple");
 	});
@@ -461,7 +540,7 @@ describe("review update recovery", () => {
 			compareBaseOid: null,
 			filePath: "a.ts",
 		} as const;
-		const oldSession = oldEditors.composer(target, "review-a");
+		const oldSession = oldEditors.composer(target, aReviewId("review-a"));
 		oldSession.openDiff(
 			{
 				anchor: {
@@ -475,7 +554,7 @@ describe("review update recovery", () => {
 				cachedExcerpt: "text",
 				wholeFile: false,
 			},
-			"review-a",
+			aReviewId("review-a"),
 			target,
 		);
 		oldSession.draft.text = "unfinished comment";
@@ -486,9 +565,9 @@ describe("review update recovery", () => {
 		if (!saved) throw new Error("fixture snapshot missing");
 		const newEditors = new ReviewEditorStore();
 
-		await restoreReviewUpdateComposer(newEditors, saved);
+		await restoreReviewUpdateComposer(newEditors, saved, aReviewId("review-a"));
 
-		const restored = newEditors.composer(target, "review-a");
+		const restored = newEditors.composer(target, aReviewId("review-a"));
 		expect(restored.draft.text).toBe("unfinished comment");
 		expect(restored.captured).toEqual(oldSession.captured);
 		expect(restored.restoreSettled).toBe(true);

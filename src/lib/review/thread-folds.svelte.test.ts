@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { aThreadId } from "../../__tests__/helpers/review-ids.js";
 import {
 	aStateChange,
 	aThread,
@@ -35,9 +36,11 @@ describe(ThreadFolds, () => {
 	it("keeps each thread's toggle apart", () => {
 		const folds = new ThreadFolds();
 
-		folds.toggle(aThread({ id: "a", state: "open" }));
+		folds.toggle(aThread({ id: aThreadId("a"), state: "open" }));
 
-		expect(folds.isCollapsed(aThread({ id: "b", state: "open" }))).toBe(false);
+		expect(
+			folds.isCollapsed(aThread({ id: aThreadId("b"), state: "open" })),
+		).toBe(false);
 	});
 
 	it("opens a done thread a jump lands on", () => {
@@ -70,10 +73,10 @@ describe(ThreadFolds, () => {
 
 	it("leaves another thread's fold alone when a jump opens one", () => {
 		const folds = new ThreadFolds();
-		const folded = aThread({ id: "a", state: "open" });
+		const folded = aThread({ id: aThreadId("a"), state: "open" });
 		folds.toggle(folded);
 
-		folds.open(aThread({ id: "b", state: "done" }));
+		folds.open(aThread({ id: aThreadId("b"), state: "done" }));
 
 		expect(folds.isCollapsed(folded)).toBe(true);
 	});

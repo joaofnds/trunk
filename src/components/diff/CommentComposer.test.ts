@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { press } from "../../__tests__/helpers/press-button.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
+import { aReviewId } from "../../__tests__/helpers/review-ids.js";
 import {
 	composerHost,
 	linesTaken,
@@ -58,10 +59,16 @@ describe(CommentComposer, () => {
 	});
 
 	describe("the review the comment lands in", () => {
-		const activeReview = aReview({ id: "R3M9K7PW", title: "Lane colors" });
+		const activeReview = aReview({
+			id: aReviewId("R3M9K7PW"),
+			title: "Lane colors",
+		});
 
 		it("is named by its id and title", async () => {
-			await ShownComposer.show({ activeReview, activeReviewId: "R3M9K7PW" });
+			await ShownComposer.show({
+				activeReview,
+				activeReviewId: aReviewId("R3M9K7PW"),
+			});
 
 			expect(screen.getByText(/Lands in/)).toHaveTextContent(
 				"Lands in R3M9K7PW Lane colors",
@@ -73,7 +80,7 @@ describe(CommentComposer, () => {
 		it("is named by its id alone when the review list lacks it", async () => {
 			await ShownComposer.show({
 				activeReview: null,
-				activeReviewId: "R3M9K7PW",
+				activeReviewId: aReviewId("R3M9K7PW"),
 			});
 
 			expect(screen.getByText(/Lands in/)).toHaveTextContent(
@@ -95,7 +102,7 @@ describe(CommentComposer, () => {
 		])("copies its id from the badge $state", async ({ review }) => {
 			await ShownComposer.show({
 				activeReview: review,
-				activeReviewId: "R3M9K7PW",
+				activeReviewId: aReviewId("R3M9K7PW"),
 			});
 
 			await press("R3M9K7PW");

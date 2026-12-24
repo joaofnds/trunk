@@ -5,6 +5,7 @@ import ReviewPanel from "../../components/review/ReviewPanel.svelte";
 import type {
 	CommentResolution,
 	Review,
+	ReviewId,
 	SessionCommit,
 	Thread,
 } from "../../lib/command-replies.js";
@@ -16,6 +17,7 @@ import { openReviewComments } from "./open-review-comments.js";
 import { repliesShown } from "./replies-shown.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
 import { aReview, FIXTURE_REVIEW_ID } from "./review-fixture.js";
+import { aThreadId } from "./review-ids.js";
 import { reviewPanelProps } from "./review-props.js";
 import { aSessionCommit } from "./session-commit-fixture.js";
 import { StoredReviews } from "./stored-reviews.js";
@@ -47,7 +49,7 @@ export function lineThread(
 	commitOid = COMMIT_A,
 ): Thread {
 	return aThread({
-		id,
+		id: aThreadId(id),
 		text,
 		anchor: {
 			commit_oid: commitOid,
@@ -67,13 +69,13 @@ export function commitThread(
 	text: string,
 	commitOid = COMMIT_A,
 ): Thread {
-	return aThread({ id, text, commit_oid: commitOid });
+	return aThread({ id: aThreadId(id), text, commit_oid: commitOid });
 }
 
 /** A comment on line 4 of `src/untouched.ts` as it is now. */
 export function currentFileThread(id: string, text: string): Thread {
 	return aThread({
-		id,
+		id: aThreadId(id),
 		text,
 		content_pin: {
 			file_path: "src/untouched.ts",
@@ -94,7 +96,7 @@ interface PanelReviews {
 	readonly commits?: SessionCommit[];
 	readonly threads?: Thread[];
 	readonly reviews?: Review[];
-	readonly activeReviewId?: string | null;
+	readonly activeReviewId?: ReviewId | null;
 	readonly otherReviews?: Record<
 		string,
 		{ threads: Thread[]; commits: SessionCommit[] }
@@ -204,7 +206,7 @@ export class ReviewPanelHost extends RepositoryReadHost {
 	}
 
 	/** Picks the review `reviewId`, as the reviews list does. */
-	async pick(reviewId: string): Promise<void> {
+	async pick(reviewId: ReviewId): Promise<void> {
 		void this.comments.select(reviewId);
 		await repliesShown();
 	}
@@ -220,5 +222,5 @@ export function resolutionOf(
 	id: string,
 	reason: CommentResolution["reason"],
 ): CommentResolution {
-	return { id, resolvable: reason === null, reason };
+	return { id: aThreadId(id), resolvable: reason === null, reason };
 }

@@ -2,6 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
+import { aReviewId } from "../../__tests__/helpers/review-ids.js";
 import {
 	commitThread,
 	ReviewPanelHost,
@@ -11,7 +12,7 @@ import type { TrunkError } from "../../lib/invoke.js";
 
 const NO_REVIEWS = "No reviews in this repository";
 const NO_COMMENTS = "No comments in this review";
-const OTHER = aReview({ id: "OTHER001", title: "Other review" });
+const OTHER = aReview({ id: aReviewId("OTHER001"), title: "Other review" });
 const LOCKED: TrunkError = { code: "store", message: "database is locked" };
 
 let host: ReviewPanelHost;

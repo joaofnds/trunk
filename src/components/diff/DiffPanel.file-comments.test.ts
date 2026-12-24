@@ -9,6 +9,7 @@ import {
 } from "../../__tests__/helpers/diff-panel-files.js";
 import { diffPanelHost } from "../../__tests__/helpers/diff-panel-host.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { aReviewId, aThreadId } from "../../__tests__/helpers/review-ids.js";
 import {
 	flushPrefs,
 	showCommitDiff,
@@ -43,7 +44,7 @@ describe("DiffPanel comments on a file", () => {
 	it("counts the selected file's threads by state in its header", async () => {
 		const on = (id: string, path: string, state: "open" | "addressed") =>
 			aThread({
-				id,
+				id: aThreadId(id),
 				state,
 				anchor: {
 					commit_oid: "abc123",
@@ -74,7 +75,7 @@ describe("DiffPanel comments on a file", () => {
 
 	it("shows no count in the header while every thread is hidden", async () => {
 		const open = aThread({
-			id: "t1",
+			id: aThreadId("t1"),
 			state: "open",
 			anchor: {
 				commit_oid: "abc123",
@@ -246,7 +247,7 @@ describe("DiffPanel comments on a file", () => {
 	it("blocks a retained composer after the active review changes", async () => {
 		const editorStore = new ReviewEditorStore();
 		const composerSession = editorStore.composer();
-		const review = { activeReviewId: "review-a", composerSession };
+		const review = { activeReviewId: aReviewId("review-a"), composerSession };
 		let view = await showCommitDiff(review);
 		await fireEvent.mouseDown(gutterOf("const x = 2;"));
 		await tick();
@@ -262,14 +263,14 @@ describe("DiffPanel comments on a file", () => {
 		view = await showCommitDiff(review);
 		expect(screen.getByRole("textbox")).toHaveValue("comment from review A");
 
-		await view.rerender({ activeReviewId: "review-b" });
+		await view.rerender({ activeReviewId: aReviewId("review-b") });
 
 		const submit = screen.getByRole("button", { name: "Add comment" });
 		expect(submit).toBeDisabled();
 		await fireEvent.click(submit);
 		expect(host.commands).not.toContain("add_thread");
 
-		await view.rerender({ activeReviewId: "review-a" });
+		await view.rerender({ activeReviewId: aReviewId("review-a") });
 		expect(screen.getByRole("button", { name: "Add comment" })).toBeEnabled();
 		await fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
 		await flushPrefs();
@@ -285,7 +286,7 @@ describe("DiffPanel comments on a file", () => {
 			compareBaseOid: "compare-base",
 			filePath: "src/main.ts",
 		};
-		const composerSession = editorStore.composer(target, "review-a");
+		const composerSession = editorStore.composer(target, aReviewId("review-a"));
 		composerSession.openFullFile(
 			"src/main.ts",
 			{
@@ -300,13 +301,13 @@ describe("DiffPanel comments on a file", () => {
 				cachedExcerpt: "+ const x = 2;",
 				wholeFile: false,
 			},
-			"review-a",
+			aReviewId("review-a"),
 			target,
 		);
 		await showCommitDiff({
 			compareBaseOid: "compare-base",
 			selectedPath: pathKey("src/main.ts"),
-			activeReviewId: "review-a",
+			activeReviewId: aReviewId("review-a"),
 			takesComments: false,
 			contentMode: "full",
 			composerSession,
@@ -327,7 +328,7 @@ describe("DiffPanel comments on a file", () => {
 		const editorStore = new ReviewEditorStore();
 		const composerSession = editorStore.composer();
 		const view = await showCommitDiff({
-			activeReviewId: "review-a",
+			activeReviewId: aReviewId("review-a"),
 			composerSession,
 		});
 		await fireEvent.click(screen.getByRole("button", { name: "Comment Hunk" }));
@@ -359,7 +360,7 @@ describe("DiffPanel comments on a file", () => {
 		const sessionB = editorStore.composer(targetB);
 		const submit = host.holdNextReply("add_thread");
 		const view = await showCommitDiff({
-			activeReviewId: "review-a",
+			activeReviewId: aReviewId("review-a"),
 			composerSession: sessionA,
 			composerTarget: targetA,
 		});
@@ -385,7 +386,7 @@ describe("DiffPanel comments on a file", () => {
 				cachedExcerpt: "+ target B",
 				wholeFile: false,
 			},
-			"review-a",
+			aReviewId("review-a"),
 			targetB,
 		);
 		sessionB.draft.text = "draft for target B";

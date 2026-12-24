@@ -1,7 +1,7 @@
 <script lang="ts">
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { BAR_HEIGHT } from "../../lib/chrome-heights.js";
-import type { Thread } from "../../lib/command-replies.js";
+import type { ReviewId, Thread, ThreadId } from "../../lib/command-replies.js";
 import { errorMessage } from "../../lib/error-report.js";
 import { filterShortcut } from "../../lib/filter-shortcut.js";
 import { failedForNoConnection } from "../../lib/machines/machine-connections.svelte.js";
@@ -66,7 +66,7 @@ interface Props {
 	onthreadfilterchange: (filter: ThreadFilter) => void;
 	editorSessionForThread: (thread: Thread) => ThreadEditorSession;
 	editorNoteSessionFor: (
-		reviewId: string | null,
+		reviewId: ReviewId | null,
 		surface: string,
 	) => ReviewNoteEditorSession;
 	/** Whether this panel answers the keys. Every tab keeps its own mounted. */
@@ -105,7 +105,7 @@ let {
 let panel = $state<HTMLElement>();
 let body = $state<HTMLElement>();
 let header = $state<ReviewHeader>();
-const cards = new Map<string, ReturnType<typeof ThreadCard>>();
+const cards = new Map<ThreadId, ReturnType<typeof ThreadCard>>();
 
 const visible = $derived(keysActive && shown);
 const reviewId = $derived(reviewComments.shownReviewId);

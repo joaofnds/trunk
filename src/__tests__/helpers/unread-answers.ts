@@ -1,12 +1,13 @@
 import type { Reply, Thread } from "../../lib/command-replies.js";
 import { aMarkup } from "./markup.js";
+import { aReplyId, aThreadId } from "./review-ids.js";
 import { COMMIT_A } from "./review-panel-host.js";
 import { aReply, aThread } from "./thread-fixture.js";
 
 /** The agent's reply `id`, which reads `text` and nobody has seen. */
 export function anUnseenAnswer(id: string, text: string): Reply {
 	return aReply({
-		id,
+		id: aReplyId(id),
 		channel: "agent",
 		text_html: aMarkup(`<p>${text}</p>`),
 		created_at: 2_000,
@@ -17,7 +18,7 @@ export function anUnseenAnswer(id: string, text: string): Reply {
 /** A note on a commit that the agent answered, unseen, without moving its state. */
 export function answered(id: string): Thread {
 	return aThread({
-		id,
+		id: aThreadId(id),
 		text: `question ${id}`,
 		commit_oid: COMMIT_A,
 		replies: [anUnseenAnswer(`${id}-answer`, `answer on ${id}`)],

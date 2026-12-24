@@ -3,7 +3,7 @@ import MessageSquare from "@lucide/svelte/icons/message-square";
 import { untrack } from "svelte";
 import { copyText } from "../../lib/clipboard.js";
 import type { Delivery } from "../../lib/command-arguments.js";
-import type { Review } from "../../lib/command-replies.js";
+import type { Review, ReviewId } from "../../lib/command-replies.js";
 import type { SendAction } from "../../lib/draft.svelte.js";
 import { reportErrorToast } from "../../lib/error-report.js";
 import { createOwnedTimer } from "../../lib/owned-timer.js";
@@ -41,9 +41,9 @@ interface Props {
 	 *  that did stays, and cannot be submitted. */
 	canSubmit: boolean;
 	/** The review active when this composer was opened. */
-	originatingReviewId: string | null;
+	originatingReviewId: ReviewId | null;
 	/** The review currently active in the host. */
-	activeReviewId: string | null;
+	activeReviewId: ReviewId | null;
 	/** The draft and its submission, which outlive the composer. */
 	composerSession: ReviewComposerSession;
 	/** The active review's id, title and held count, null while the host has

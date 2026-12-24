@@ -1,5 +1,10 @@
 import { onDestroy } from "svelte";
-import type { CommitDetail, DiffLine, FileDiff } from "../command-replies.js";
+import type {
+	CommitDetail,
+	DiffLine,
+	FileDiff,
+	ReviewId,
+} from "../command-replies.js";
 import { reportErrorToast } from "../error-report.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
 import { safeInvoke } from "../invoke.js";
@@ -52,7 +57,7 @@ interface DiffCommentingView {
 	/** What the host's session is about. */
 	target(): ReviewComposerTarget | undefined;
 	/** The review a new comment lands in; null when submitting starts one. */
-	reviewId(): string | null;
+	reviewId(): ReviewId | null;
 	/** Reads the whole of a file, or null when it cannot be read. */
 	readWhole(path: string): Promise<FileDiff | null>;
 	/** Hears that the comment closed. */
@@ -370,7 +375,7 @@ export class DiffCommenting {
 	async #replace(
 		open: (
 			session: ReviewComposerSession,
-			reviewId: string | null,
+			reviewId: ReviewId | null,
 			target: ReviewComposerTarget,
 		) => void,
 	): Promise<void> {

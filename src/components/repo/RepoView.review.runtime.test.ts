@@ -10,6 +10,7 @@ import {
 	RepoViewHost,
 } from "../../__tests__/helpers/repo-view-host.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
+import { aReviewId } from "../../__tests__/helpers/review-ids.js";
 import { aSessionCommit } from "../../__tests__/helpers/session-commit-fixture.js";
 import {
 	reviewsRead,
@@ -41,7 +42,7 @@ const REVIEW: StoredReview = {
 	],
 };
 const ANOTHER: StoredReview = {
-	review: aReview({ id: "another", title: "Another review" }),
+	review: aReview({ id: aReviewId("another"), title: "Another review" }),
 	threads: [],
 	commits: [],
 };
@@ -324,7 +325,7 @@ describe("RepoView review jumps", () => {
 describe("review file finder", () => {
 	it("preserves the query through startup review hydration", async () => {
 		const restored = aReview({ title: "Restored review" });
-		const other = aReview({ id: "OTHER001", title: "Other review" });
+		const other = aReview({ id: aReviewId("OTHER001"), title: "Other review" });
 		const held = [restored, other].map((review) => ({
 			review,
 			threads: [],

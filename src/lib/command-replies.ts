@@ -3,6 +3,10 @@
 
 import type { Markup } from "./markup.js";
 
+/** What sets one kind of text apart from another, so that a thread's id cannot stand in
+ *  for its review's. No value in the window holds it. */
+declare const kind: unique symbol;
+
 export type Anchor = { commit_oid: string, file_path: string, source: Source, side: Side, start_line: number, end_line: number, };
 
 export type BlameCommit = { summary: string, author_name: string, author_email: string, author_timestamp: number, committer_name: string, committer_email: string, committer_timestamp: number, 
@@ -411,7 +415,7 @@ export type RemovalRisk = { "kind": "changes" } | { "kind": "unchecked" } | { "k
 
 export type Reply = { id: ReplyId, text: string, text_html: Markup, channel: Channel, created_at: number, pending: boolean, seen: boolean, };
 
-export type ReplyId = string;
+export type ReplyId = string & { readonly [kind]: "ReplyId" };
 
 export type RepositoryReviews = { reviews: Array<Review>, 
 /**
@@ -457,7 +461,7 @@ export type ReviewContents = { review_id: ReviewId, threads: Array<Thread>,
  */
 commits: Array<SessionCommit>, };
 
-export type ReviewId = string;
+export type ReviewId = string & { readonly [kind]: "ReviewId" };
 
 export type ReviewSnapshots = { working_tree_snapshot: string | null, index_snapshot: string | null, };
 
@@ -591,7 +595,7 @@ created_at: number, };
 
 export type ThreadFollow = { from: string, to: string, created_at: number, };
 
-export type ThreadId = string;
+export type ThreadId = string & { readonly [kind]: "ThreadId" };
 
 export type ThreadState = "open" | "addressed" | "done" | "dismissed";
 

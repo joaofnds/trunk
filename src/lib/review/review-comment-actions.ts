@@ -1,5 +1,11 @@
 import type { Delivery } from "../command-arguments.js";
-import type { Anchor, Draft, ThreadState } from "../command-replies.js";
+import type {
+	Anchor,
+	Draft,
+	ReplyId,
+	ThreadId,
+	ThreadState,
+} from "../command-replies.js";
 import { ask } from "../dialog.js";
 import { reportErrorToast } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
@@ -25,7 +31,7 @@ async function reportRefusal(
 
 export async function deleteThread(
 	repoPath: string,
-	threadId: string,
+	threadId: ThreadId,
 ): Promise<void> {
 	await reportRefusal(
 		() => safeInvoke("delete_thread", { path: repoPath, id: threadId }),
@@ -93,7 +99,7 @@ export function addCommitThread(
 
 export function addReply(
 	repoPath: string,
-	threadId: string,
+	threadId: ThreadId,
 	text: string,
 	delivery: Delivery,
 ): Promise<boolean> {
@@ -111,18 +117,18 @@ export function addReply(
 
 export function editThread(
 	repoPath: string,
-	commentId: string,
+	threadId: ThreadId,
 	text: string,
 ): Promise<boolean> {
 	return reportRefusal(
-		() => safeInvoke("edit_thread", { path: repoPath, id: commentId, text }),
+		() => safeInvoke("edit_thread", { path: repoPath, id: threadId, text }),
 		"Failed to edit comment",
 	);
 }
 
 export function editReply(
 	repoPath: string,
-	replyId: string,
+	replyId: ReplyId,
 	text: string,
 ): Promise<boolean> {
 	return reportRefusal(
@@ -133,7 +139,7 @@ export function editReply(
 
 export async function deleteReply(
 	repoPath: string,
-	replyId: string,
+	replyId: ReplyId,
 ): Promise<void> {
 	await reportRefusal(
 		() => safeInvoke("delete_reply", { path: repoPath, id: replyId }),
@@ -143,11 +149,12 @@ export async function deleteReply(
 
 export async function setThreadState(
 	repoPath: string,
-	id: string,
+	threadId: ThreadId,
 	next: ThreadState,
 ): Promise<void> {
 	await reportRefusal(
-		() => safeInvoke("set_thread_state", { path: repoPath, id, next }),
+		() =>
+			safeInvoke("set_thread_state", { path: repoPath, id: threadId, next }),
 		"Failed to change thread state",
 	);
 }

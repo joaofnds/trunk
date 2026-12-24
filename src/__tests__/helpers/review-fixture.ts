@@ -1,7 +1,8 @@
 import type { Review } from "../../lib/command-replies.js";
+import { aReviewId } from "./review-ids.js";
 
 /** The id of the review the fixtures belong to unless a test says otherwise. */
-export const FIXTURE_REVIEW_ID = "REVIEW01";
+export const FIXTURE_REVIEW_ID = aReviewId("REVIEW01");
 
 /**
  * A Review as the list read returns it, so a test states only what it is

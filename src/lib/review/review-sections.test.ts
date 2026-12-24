@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { aThreadId } from "../../__tests__/helpers/review-ids.js";
 import { aSessionCommit } from "../../__tests__/helpers/session-commit-fixture.js";
 import {
 	aPinnedThread,
@@ -19,7 +20,7 @@ function branch(name: string, colorIndex: number, isHead = false): RefLabel {
 
 function onLine(id: string, oid: string, path: string, line: number): Thread {
 	return aThread({
-		id,
+		id: aThreadId(id),
 		anchor: {
 			commit_oid: oid,
 			file_path: path,
@@ -32,12 +33,12 @@ function onLine(id: string, oid: string, path: string, line: number): Thread {
 }
 
 function onCommit(id: string, oid: string): Thread {
-	return aThread({ id, commit_oid: oid });
+	return aThread({ id: aThreadId(id), commit_oid: oid });
 }
 
 function onCurrentFile(id: string, path: string, line: number): Thread {
 	return aThread({
-		id,
+		id: aThreadId(id),
 		content_pin: {
 			file_path: path,
 			block: "",

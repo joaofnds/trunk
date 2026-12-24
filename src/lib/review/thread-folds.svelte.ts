@@ -1,5 +1,5 @@
 import { SvelteMap } from "svelte/reactivity";
-import type { Thread } from "../command-replies.js";
+import type { Thread, ThreadId } from "../command-replies.js";
 import { isSettled } from "./review-filter.js";
 
 interface Toggle {
@@ -15,7 +15,7 @@ interface Toggle {
  * to read it.
  */
 export class ThreadFolds {
-	readonly #toggles = new SvelteMap<string, Toggle>();
+	readonly #toggles = new SvelteMap<ThreadId, Toggle>();
 
 	isCollapsed(thread: Thread): boolean {
 		const toggle = this.#toggles.get(thread.id);

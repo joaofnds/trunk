@@ -1,4 +1,5 @@
 import { untrack } from "svelte";
+import type { ThreadId } from "../command-replies.js";
 import { measure } from "../perf.js";
 import type { ComposerPlace } from "../review/composer-place.js";
 import type { ThreadReadingPosition } from "../review/diff-thread-position.js";
@@ -148,7 +149,7 @@ export class VirtualizedDiff implements DiffNav {
 		return true;
 	}
 
-	scrollToRangeThread(threadId: string): boolean {
+	scrollToRangeThread(threadId: ThreadId): boolean {
 		const list = this.deps.list();
 		const range = this.#model.rangeAttachments.get(threadId);
 		if (!list || !range) return false;

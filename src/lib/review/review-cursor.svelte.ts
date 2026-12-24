@@ -1,8 +1,8 @@
 import { tick } from "svelte";
-import type { Thread } from "../command-replies.js";
+import type { ReviewId, Thread, ThreadId } from "../command-replies.js";
 
 interface ReviewCursorView {
-	reviewId(): string | null;
+	reviewId(): ReviewId | null;
 	/** The threads on the page, from the top down. */
 	threads(): readonly Thread[];
 	/** The part of the panel that scrolls the threads. */
@@ -12,8 +12,8 @@ interface ReviewCursorView {
 }
 
 interface Place {
-	readonly reviewId: string | null;
-	readonly id: string;
+	readonly reviewId: ReviewId | null;
+	readonly id: ThreadId;
 	/** Where the thread was among those shown. */
 	readonly at: number;
 }

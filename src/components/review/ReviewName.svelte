@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { Review } from "../../lib/command-replies.js";
+import type { Review, ReviewId } from "../../lib/command-replies.js";
 import { renameReview } from "../../lib/review/review-actions.js";
 import { reviewTitle } from "../../lib/review/review-title.js";
 import { selectOnOpen } from "../../lib/select-on-open.js";
@@ -12,7 +12,7 @@ const { repoPath, review }: { repoPath: string; review: Review } = $props();
 
 /** The review being renamed, which the field leaves with even when another
  *  review comes on show under it. */
-let renaming = $state<string | null>(null);
+let renaming = $state<ReviewId | null>(null);
 let typed = $state("");
 
 function open() {

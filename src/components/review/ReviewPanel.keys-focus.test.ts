@@ -2,6 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
+import { aReviewId } from "../../__tests__/helpers/review-ids.js";
 import {
 	commitThread,
 	ONE_ON_MAIN,
@@ -127,8 +128,8 @@ describe("a tab that comes back", () => {
 		await press("j", "j");
 		await view.rerender(HIDDEN);
 		host.holds({
-			activeReviewId: "replacement",
-			reviews: [aReview({ id: "replacement" })],
+			activeReviewId: aReviewId("replacement"),
+			reviews: [aReview({ id: aReviewId("replacement") })],
 			threads: [
 				commitThread("first", "first replacement note"),
 				commitThread("second", "second replacement note"),

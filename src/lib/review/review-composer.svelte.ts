@@ -1,4 +1,8 @@
-import type { Anchor, Draft as SavedDraft } from "../command-replies.js";
+import type {
+	Anchor,
+	ReviewId,
+	Draft as SavedDraft,
+} from "../command-replies.js";
 import { Draft, type SendAction } from "../draft.svelte.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
 
@@ -98,6 +102,7 @@ export interface ReviewUpdateComposer {
 	readonly target: ReviewComposerTarget;
 	readonly captured: ReviewComposerCapture;
 	readonly mode: ReviewComposerMode;
+	/** Text until it matches a review, since the one it names may be gone. */
 	readonly reviewId: string | null;
 	readonly text: string;
 }
@@ -106,7 +111,7 @@ interface OpenComment {
 	readonly mode: ReviewComposerMode;
 	readonly filePath: string | null;
 	readonly captured: ReviewComposerCapture;
-	readonly reviewId: string | null;
+	readonly reviewId: ReviewId | null;
 	readonly target: ReviewComposerTarget;
 }
 
@@ -133,7 +138,7 @@ export class ReviewComposerSession {
 	}
 
 	/** The review that was active when the comment was opened. */
-	get originatingReviewId(): string | null {
+	get originatingReviewId(): ReviewId | null {
 		return this.#comment?.reviewId ?? null;
 	}
 
@@ -165,7 +170,7 @@ export class ReviewComposerSession {
 	/** Says whether the comment opened, which text on another diff prevents. */
 	openDiff(
 		captured: ReviewComposerCapture,
-		reviewId: string | null,
+		reviewId: ReviewId | null,
 		target: ReviewComposerTarget,
 	): boolean {
 		return this.#open({
@@ -181,7 +186,7 @@ export class ReviewComposerSession {
 	openFullFile(
 		filePath: string,
 		captured: ReviewComposerCapture,
-		reviewId: string | null,
+		reviewId: ReviewId | null,
 		target: ReviewComposerTarget,
 	): boolean {
 		return this.#open({

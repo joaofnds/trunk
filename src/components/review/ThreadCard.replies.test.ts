@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { aReplyId } from "../../__tests__/helpers/review-ids.js";
 import {
 	aLineComment,
 	keptIn,
@@ -18,12 +19,12 @@ import { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
 import ThreadCard from "./ThreadCard.svelte";
 
 const answeredByYou = aLineComment({
-	replies: [aReply({ id: "r1", text: "original", channel: "human" })],
+	replies: [aReply({ id: aReplyId("r1"), text: "original", channel: "human" })],
 });
 const answeredByTheAgent = aLineComment({
 	replies: [
 		aReply({
-			id: "r1",
+			id: aReplyId("r1"),
 			text: "fixed",
 			text_html: aMarkup("fixed"),
 			channel: "agent",
@@ -74,8 +75,16 @@ describe(ThreadCard, () => {
 			aLineComment({
 				batch_held: true,
 				replies: [
-					aReply({ id: "r1", text_html: aMarkup("sent"), pending: false }),
-					aReply({ id: "r2", text_html: aMarkup("held"), pending: true }),
+					aReply({
+						id: aReplyId("r1"),
+						text_html: aMarkup("sent"),
+						pending: false,
+					}),
+					aReply({
+						id: aReplyId("r2"),
+						text_html: aMarkup("held"),
+						pending: true,
+					}),
 				],
 			}),
 		);

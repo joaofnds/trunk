@@ -1,22 +1,32 @@
 import { describe, expect, it } from "vitest";
+import { aReviewId } from "../../__tests__/helpers/review-ids.js";
 import { reviewTitle, titleRuns } from "./review-title.js";
 
 describe("reviewTitle", () => {
 	it("drops the short id an older default title repeated", () => {
 		expect(
-			reviewTitle({ id: "SDAA9GZS", title: "Review 2026-10-06 · SDAA9GZS" }),
+			reviewTitle({
+				id: aReviewId("SDAA9GZS"),
+				title: "Review 2026-10-06 · SDAA9GZS",
+			}),
 		).toBe("Review 2026-10-06");
 	});
 
 	it("keeps a title the reader wrote, id and all", () => {
 		expect(
-			reviewTitle({ id: "SDAA9GZS", title: "Watcher fixes · SDAA9GZS" }),
+			reviewTitle({
+				id: aReviewId("SDAA9GZS"),
+				title: "Watcher fixes · SDAA9GZS",
+			}),
 		).toBe("Watcher fixes · SDAA9GZS");
 	});
 
 	it("keeps another review's id in a default title", () => {
 		expect(
-			reviewTitle({ id: "SDAA9GZS", title: "Review 2026-10-06 · 78TYW623" }),
+			reviewTitle({
+				id: aReviewId("SDAA9GZS"),
+				title: "Review 2026-10-06 · 78TYW623",
+			}),
 		).toBe("Review 2026-10-06 · 78TYW623");
 	});
 });

@@ -7,6 +7,7 @@ import {
 	restoreDomPolyfills,
 } from "../../../tests/app/harness/dom.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { aReviewId, aThreadId } from "../../__tests__/helpers/review-ids.js";
 import { reviewPanelProps } from "../../__tests__/helpers/review-props.js";
 import { aSessionCommit } from "../../__tests__/helpers/session-commit-fixture.js";
 import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
@@ -23,7 +24,7 @@ import { realScheduler, SCHEDULER } from "../../lib/scheduler.js";
 import ReviewPanel from "./ReviewPanel.svelte";
 
 const anchor = aThread({
-	id: "anchor",
+	id: aThreadId("anchor"),
 	text: "anchored comment",
 	stale: true,
 	commit_oid: "anchor-oid",
@@ -47,7 +48,7 @@ const pin = {
 	stale: true,
 };
 const review: Review = {
-	id: "REVIEW01",
+	id: aReviewId("REVIEW01"),
 	title: "Review",
 	state: "settled",
 	visible_to_agent: false,
@@ -58,8 +59,8 @@ const review: Review = {
 	created_at: 0,
 };
 const missing: CommentResolution[] = [
-	{ id: "anchor", resolvable: false, reason: "CommitGone" },
-	{ id: "pin", resolvable: false, reason: "ContentGone" },
+	{ id: aThreadId("anchor"), resolvable: false, reason: "CommitGone" },
+	{ id: aThreadId("pin"), resolvable: false, reason: "ContentGone" },
 ];
 const goneCommit = aSessionCommit({
 	oid: "anchor-oid",

@@ -1,10 +1,10 @@
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
-import type { Thread } from "../command-replies.js";
+import type { ReviewId, Thread } from "../command-replies.js";
 import { isSettled } from "./review-filter.js";
 
 interface ReviewFoldsView {
 	/** The review whose blocks fold. */
-	reviewId(): string | null;
+	reviewId(): ReviewId | null;
 	/** The text the reader searches for, or "" while they do not. */
 	query(): string;
 }

@@ -11,6 +11,7 @@ import type {
 	SessionCommit,
 	Thread,
 } from "../command-replies";
+import type { ReviewId } from "../command-replies.js";
 import { safeInvoke } from "../invoke.js";
 import { subscribeToRepoChanges } from "../repo-change-subscription.js";
 import type { Scheduler } from "../scheduler.js";
@@ -67,7 +68,7 @@ const UNREAD_STORE: StoreContents = {
  */
 export class ReviewComments {
 	#store = $state.raw(UNREAD_STORE);
-	#selectedReviewId = $state<string | null>(null);
+	#selectedReviewId = $state<ReviewId | null>(null);
 	#revision = $state(0);
 	#revisionScope = $state<RefreshScope>("full");
 
@@ -110,7 +111,7 @@ export class ReviewComments {
 	#closed = false;
 	/** Tells a review picked again from one that stayed picked. */
 	#choice = 0;
-	#picking: { reviewId: string; done: Promise<void> } | null = null;
+	#picking: { reviewId: ReviewId; done: Promise<void> } | null = null;
 	#fullRefreshPending = true;
 	#runningScope: RefreshScope | null = null;
 
@@ -179,7 +180,7 @@ export class ReviewComments {
 		return failure?.worthShowing ? failure.message : null;
 	}
 
-	select(reviewId: string): Promise<void> {
+	select(reviewId: ReviewId): Promise<void> {
 		if (this.#picking?.reviewId === reviewId) return this.#picking.done;
 
 		const pick = { reviewId, done: this.#choose(reviewId) };
@@ -207,7 +208,7 @@ export class ReviewComments {
 		this.#stopRepoChanges();
 	}
 
-	#find(reviewId: string | null): Review | null {
+	#find(reviewId: ReviewId | null): Review | null {
 		return this.reviews.find((review) => review.id === reviewId) ?? null;
 	}
 
@@ -257,7 +258,7 @@ export class ReviewComments {
 		});
 	}
 
-	#choose(reviewId: string): Promise<void> {
+	#choose(reviewId: ReviewId): Promise<void> {
 		const reselected = reviewId === this.shownReviewId;
 		this.#choice += 1;
 		if (this.#selectedReviewId !== reviewId) this.#selected.clear();
@@ -330,7 +331,7 @@ export class ReviewComments {
 	async #settleSelection(
 		read: StoreRead<RepositoryReviews>,
 		start: SelectionAtStart,
-		previousActiveId: string | null,
+		previousActiveId: ReviewId | null,
 	): Promise<void> {
 		const failed = "failure" in read;
 		const sameChoice = start.choice === this.#choice;
@@ -373,7 +374,7 @@ export class ReviewComments {
 		this.#refresh.invalidate();
 	}
 
-	async #loadSelected(reviewId: string): Promise<void> {
+	async #loadSelected(reviewId: ReviewId): Promise<void> {
 		await this.#selected.load(reviewId);
 		this.#adoptSelectedAsActive();
 	}

@@ -19,6 +19,7 @@ import {
 import { diffPanelHost } from "../../__tests__/helpers/diff-panel-host.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { aThreadId } from "../../__tests__/helpers/review-ids.js";
 import {
 	diffProps,
 	flushPrefs,
@@ -61,12 +62,12 @@ describe("DiffPanel hunk navigation", () => {
 
 	it("shows overlapping threads together and folds each independently", async () => {
 		const first = aThread({
-			id: "range-one",
+			id: aThreadId("range-one"),
 			anchor: { ...overlappingAnchor, side: "Old" },
 			text: "First range note",
 		});
 		const second = aThread({
-			id: "range-two",
+			id: aThreadId("range-two"),
 			anchor: overlappingAnchor,
 			text: "Second range note",
 		});
@@ -105,12 +106,12 @@ describe("DiffPanel hunk navigation", () => {
 
 	it("jumps to the first line and opens the requested overlapping thread", async () => {
 		const before = aThread({
-			id: "range-one",
+			id: aThreadId("range-one"),
 			state: "done",
 			anchor: { ...overlappingAnchor, side: "Old" },
 		});
 		const after = aThread({
-			id: "range-two",
+			id: aThreadId("range-two"),
 			state: "done",
 			anchor: overlappingAnchor,
 		});
@@ -468,7 +469,7 @@ describe("DiffPanel hunk navigation", () => {
 
 	it("scrolls to a thread drawn between the hunks when no hunk covers its line", async () => {
 		const between = aThread({
-			id: "t-between",
+			id: aThreadId("t-between"),
 			anchor: {
 				commit_oid: "abc123",
 				file_path: "src/main.ts",
@@ -491,7 +492,7 @@ describe("DiffPanel hunk navigation", () => {
 	it("scrolls the split list to a thread drawn between the hunks", async () => {
 		host.preferences.set("diff_layout_mode", "split");
 		const between = aThread({
-			id: "t-between",
+			id: aThreadId("t-between"),
 			anchor: {
 				commit_oid: "abc123",
 				file_path: "src/main.ts",
@@ -551,7 +552,7 @@ describe("DiffPanel hunk navigation", () => {
 
 	describe("when a jump lands on a done thread", () => {
 		const done = aThread({
-			id: "t-done",
+			id: aThreadId("t-done"),
 			state: "done",
 			anchor: {
 				commit_oid: "abc123",

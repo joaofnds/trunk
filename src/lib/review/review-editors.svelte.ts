@@ -1,4 +1,10 @@
-import type { Reply, Thread } from "../command-replies.js";
+import type {
+	Reply,
+	ReplyId,
+	ReviewId,
+	Thread,
+	ThreadId,
+} from "../command-replies.js";
 import { Draft } from "../draft.svelte.js";
 import {
 	ReviewComposerSession,
@@ -18,13 +24,13 @@ export class ThreadEditorSession {
 		this.replyEdit,
 	];
 	repliesExpanded = $state(false);
-	#editedReply = $state<string | null>(null);
+	#editedReply = $state<ReplyId | null>(null);
 
-	get editingReplyId(): string | null {
+	get editingReplyId(): ReplyId | null {
 		return this.replyEdit.editing ? this.#editedReply : null;
 	}
 
-	editReply(id: string, text: string): void {
+	editReply(id: ReplyId, text: string): void {
 		if (this.replyEdit.sending !== null) return;
 
 		this.#editedReply = id;
@@ -72,7 +78,7 @@ export class ReviewNoteEditorSession {
 
 /** A successful or failed snapshot of one active review's thread read. */
 export interface ReviewThreadSnapshot {
-	readonly reviewId: string | null;
+	readonly reviewId: ReviewId | null;
 	readonly threads: readonly Thread[];
 	readonly authoritative: boolean;
 }
@@ -84,8 +90,8 @@ export interface ReviewUpdateCapture {
 }
 
 interface ThreadSession {
-	readonly reviewId: string | null;
-	readonly threadId: string;
+	readonly reviewId: ReviewId | null;
+	readonly threadId: ThreadId;
 	readonly editors: ThreadEditorSession;
 }
 
@@ -102,9 +108,9 @@ export class ReviewEditorStore {
 	readonly #composers = new Map<string, ReviewComposerSession>();
 
 	thread(
-		reviewId: string | null,
+		reviewId: ReviewId | null,
 		host: ReviewEditorHost,
-		threadId: string,
+		threadId: ThreadId,
 	): ThreadEditorSession {
 		return entryFor(this.#threads, [reviewId, host, threadId], () => ({
 			reviewId,
@@ -113,7 +119,7 @@ export class ReviewEditorStore {
 		})).editors;
 	}
 
-	draft(reviewId: string | null, surface: string, target: string): Draft {
+	draft(reviewId: ReviewId | null, surface: string, target: string): Draft {
 		return entryFor(
 			this.#drafts,
 			[reviewId, surface, target],
@@ -121,7 +127,7 @@ export class ReviewEditorStore {
 		);
 	}
 
-	note(reviewId: string | null, surface: string): ReviewNoteEditorSession {
+	note(reviewId: ReviewId | null, surface: string): ReviewNoteEditorSession {
 		return entryFor(
 			this.#notes,
 			[reviewId, surface],
@@ -136,7 +142,7 @@ export class ReviewEditorStore {
 	 *  it, so walking a history does not keep one for each commit passed. */
 	composer(
 		target: ReviewComposerTarget | null = null,
-		reviewId: string | null = null,
+		reviewId: ReviewId | null = null,
 	): ReviewComposerSession {
 		const wanted = [reviewId, target];
 		for (const [key, session] of this.#composers)

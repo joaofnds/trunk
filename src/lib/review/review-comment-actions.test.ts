@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { aReplyId, aThreadId } from "../../__tests__/helpers/review-ids.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import {
 	addReply,
@@ -28,7 +29,7 @@ describe("addReply", () => {
 	it.each(["send", "hold"] as const)(
 		"sends the repo path, thread id, text and %s to add_reply",
 		async (delivery) => {
-			await addReply("/repo", "thread-1", "looks good", delivery);
+			await addReply("/repo", aThreadId("thread-1"), "looks good", delivery);
 
 			expect(host.sent("add_reply")).toEqual([
 				{
@@ -48,7 +49,7 @@ describe("addReply", () => {
 		});
 
 		await expect(
-			addReply("/repo", "thread-1", "too late", "send"),
+			addReply("/repo", aThreadId("thread-1"), "too late", "send"),
 		).resolves.toBe(false);
 		expect(errorsShown()).toEqual(["database is locked"]);
 	});
@@ -56,7 +57,7 @@ describe("addReply", () => {
 
 describe("deleteThread", () => {
 	it("sends the repo path and thread id to delete_thread", async () => {
-		await deleteThread("/repo", "thread-1");
+		await deleteThread("/repo", aThreadId("thread-1"));
 
 		expect(host.sent("delete_thread")).toEqual([
 			{
@@ -72,14 +73,16 @@ describe("deleteThread", () => {
 			message: "database is locked",
 		});
 
-		await expect(deleteThread("/repo", "thread-1")).resolves.toBeUndefined();
+		await expect(
+			deleteThread("/repo", aThreadId("thread-1")),
+		).resolves.toBeUndefined();
 		expect(errorsShown()).toEqual(["database is locked"]);
 	});
 });
 
 describe("editThread", () => {
 	it("sends the repo path, comment id and text to edit_thread", async () => {
-		await editThread("/repo", "thread-1", "sharper");
+		await editThread("/repo", aThreadId("thread-1"), "sharper");
 
 		expect(host.sent("edit_thread")).toEqual([
 			{
@@ -96,16 +99,16 @@ describe("editThread", () => {
 			message: "database is locked",
 		});
 
-		await expect(editThread("/repo", "thread-1", "too late")).resolves.toBe(
-			false,
-		);
+		await expect(
+			editThread("/repo", aThreadId("thread-1"), "too late"),
+		).resolves.toBe(false);
 		expect(errorsShown()).toEqual(["database is locked"]);
 	});
 });
 
 describe("editReply", () => {
 	it("sends the repo path, reply id and text to edit_reply", async () => {
-		await editReply("/repo", "reply-1", "corrected");
+		await editReply("/repo", aReplyId("reply-1"), "corrected");
 
 		expect(host.sent("edit_reply")).toEqual([
 			{
@@ -122,16 +125,16 @@ describe("editReply", () => {
 			message: "database is locked",
 		});
 
-		await expect(editReply("/repo", "reply-1", "too late")).resolves.toBe(
-			false,
-		);
+		await expect(
+			editReply("/repo", aReplyId("reply-1"), "too late"),
+		).resolves.toBe(false);
 		expect(errorsShown()).toEqual(["database is locked"]);
 	});
 });
 
 describe("deleteReply", () => {
 	it("sends the repo path and reply id to delete_reply", async () => {
-		await deleteReply("/repo", "reply-1");
+		await deleteReply("/repo", aReplyId("reply-1"));
 
 		expect(host.sent("delete_reply")).toEqual([
 			{
@@ -147,14 +150,16 @@ describe("deleteReply", () => {
 			message: "database is locked",
 		});
 
-		await expect(deleteReply("/repo", "reply-1")).resolves.toBeUndefined();
+		await expect(
+			deleteReply("/repo", aReplyId("reply-1")),
+		).resolves.toBeUndefined();
 		expect(errorsShown()).toEqual(["database is locked"]);
 	});
 });
 
 describe("setThreadState", () => {
 	it("sends the repo path, id and target state to set_thread_state", async () => {
-		await setThreadState("/repo", "thread-1", "done");
+		await setThreadState("/repo", aThreadId("thread-1"), "done");
 
 		expect(host.sent("set_thread_state")).toEqual([
 			{
@@ -172,7 +177,7 @@ describe("setThreadState", () => {
 		});
 
 		await expect(
-			setThreadState("/repo", "thread-1", "done"),
+			setThreadState("/repo", aThreadId("thread-1"), "done"),
 		).resolves.toBeUndefined();
 		expect(errorsShown()).toEqual([
 			"addressed can only be claimed by an agent",

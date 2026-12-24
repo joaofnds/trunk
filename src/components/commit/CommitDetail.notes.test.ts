@@ -5,6 +5,7 @@ import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
+import { aReplyId, aThreadId } from "../../__tests__/helpers/review-ids.js";
 import {
 	aCommitDetail,
 	ShownCommitDetail,
@@ -17,13 +18,13 @@ import CommitDetail from "./CommitDetail.svelte";
 
 const { oid } = aCommitDetail();
 const note = aThread({
-	id: "note-1",
+	id: aThreadId("note-1"),
 	text: "left on the whole commit",
 	commit_oid: oid,
 });
 const answered = {
 	...note,
-	replies: [aReply({ id: "reply-1", text: "original" })],
+	replies: [aReply({ id: aReplyId("reply-1"), text: "original" })],
 };
 
 let host: RepositoryReadHost;
@@ -138,7 +139,7 @@ describe(CommitDetail, () => {
 		it("hides the notes still open", async () => {
 			const finished = {
 				...note,
-				id: "note-2",
+				id: aThreadId("note-2"),
 				text: "completed note",
 				state: "done",
 			} as const;

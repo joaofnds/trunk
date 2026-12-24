@@ -1,6 +1,6 @@
 import { untrack } from "svelte";
 import { SvelteSet } from "svelte/reactivity";
-import type { Thread } from "../command-replies.js";
+import type { ReplyId, Thread, ThreadId } from "../command-replies.js";
 import { errorMessage } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
 import { showToast } from "../toast.svelte.js";
@@ -25,15 +25,15 @@ interface UnreadRepliesView {
 export class UnreadReplies {
 	/** Every reply asked to be marked, so one that scrolls out and back before
 	 *  the store's refresh is not asked for twice. */
-	readonly #asked = new Set<string>();
+	readonly #asked = new Set<ReplyId>();
 	/** The threads that keep their marker while they stay on screen, or it
 	 *  would vanish as the reader reached it. */
-	readonly #held = new SvelteSet<string>();
+	readonly #held = new SvelteSet<ThreadId>();
 	/** What the last mark was refused for. A refusal is a condition, so it is
 	 *  announced when it starts and not once per refresh. */
 	#failure: string | null = null;
 
-	readonly #unread: ReadonlySet<string> = $derived.by(
+	readonly #unread: ReadonlySet<ThreadId> = $derived.by(
 		() =>
 			new Set(
 				this.view
@@ -73,7 +73,7 @@ export class UnreadReplies {
 		void this.#mark(ids);
 	}
 
-	async #mark(ids: string[]): Promise<void> {
+	async #mark(ids: readonly ReplyId[]): Promise<void> {
 		try {
 			await safeInvoke("mark_replies_seen", {
 				path: this.view.repoPath(),

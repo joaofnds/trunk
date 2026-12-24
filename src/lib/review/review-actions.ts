@@ -1,3 +1,4 @@
+import type { ReviewId } from "../command-replies.js";
 import { errorMessage, reportErrorToast } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
 import { showToast } from "../toast.svelte.js";
@@ -8,7 +9,7 @@ import type { ReviewComments } from "./review-comments.svelte.js";
 
 export async function activateReview(
 	repoPath: string,
-	reviewId: string,
+	reviewId: ReviewId,
 ): Promise<void> {
 	try {
 		await safeInvoke("set_active_review", { path: repoPath, reviewId });
@@ -34,7 +35,7 @@ export async function startNewReview(
 
 export async function archiveReview(
 	repoPath: string,
-	reviewId: string,
+	reviewId: ReviewId,
 ): Promise<void> {
 	try {
 		await safeInvoke("archive_review", { path: repoPath, reviewId });
@@ -45,7 +46,7 @@ export async function archiveReview(
 
 export async function unarchiveReview(
 	repoPath: string,
-	reviewId: string,
+	reviewId: ReviewId,
 ): Promise<void> {
 	try {
 		await safeInvoke("unarchive_review", { path: repoPath, reviewId });
@@ -56,7 +57,7 @@ export async function unarchiveReview(
 
 export async function deleteReview(
 	repoPath: string,
-	reviewId: string,
+	reviewId: ReviewId,
 ): Promise<void> {
 	try {
 		await safeInvoke("delete_review", { path: repoPath, reviewId });
@@ -68,7 +69,7 @@ export async function deleteReview(
 // A blank title keeps the one the review has.
 export async function renameReview(
 	repoPath: string,
-	reviewId: string,
+	reviewId: ReviewId,
 	typed: string,
 ): Promise<void> {
 	const title = typed.trim();
@@ -83,7 +84,7 @@ export async function renameReview(
 /** Hands the comments held in a review to the agent. */
 export async function sendReview(
 	repoPath: string,
-	reviewId: string,
+	reviewId: ReviewId,
 ): Promise<void> {
 	try {
 		await safeInvoke("send_review", { path: repoPath, reviewId });

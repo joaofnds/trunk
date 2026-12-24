@@ -4,6 +4,7 @@ import DiffPanel from "../../components/diff/DiffPanel.svelte";
 import type { Side, Thread } from "../../lib/command-replies.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import type { ContentMode } from "../../lib/types.js";
+import { aThreadId } from "./review-ids.js";
 import { aThread } from "./thread-fixture.js";
 
 type DiffPanelProps = ComponentProps<typeof DiffPanel>;
@@ -46,7 +47,7 @@ function handleContentModeChange(mode: ContentMode) {
 
 /** Jumps to a line for a thread the diff draws no card for. */
 export function scrollToLine(line: number, side: Side) {
-	jumpToThread(aThread({ id: "undrawn" }), line, side);
+	jumpToThread(aThread({ id: aThreadId("undrawn") }), line, side);
 }
 
 export function jumpToThread(thread: Thread, line: number, side: Side) {

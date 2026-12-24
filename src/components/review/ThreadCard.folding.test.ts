@@ -2,6 +2,7 @@ import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { aReplyId } from "../../__tests__/helpers/review-ids.js";
 import {
 	aDoneComment,
 	aLineComment,
@@ -143,7 +144,10 @@ describe(ThreadCard, () => {
 		it("counts the replies while folded", () => {
 			showThread(
 				aDoneComment({
-					replies: [aReply({ id: "r1" }), aReply({ id: "r2" })],
+					replies: [
+						aReply({ id: aReplyId("r1") }),
+						aReply({ id: aReplyId("r2") }),
+					],
 				}),
 			);
 
@@ -151,7 +155,7 @@ describe(ThreadCard, () => {
 		});
 
 		const claimedTwice = {
-			replies: [aReply({ id: "r1" })],
+			replies: [aReply({ id: aReplyId("r1") })],
 			history: [
 				aStateChange({ state: "addressed", channel: "agent" }),
 				aStateChange({ state: "open", channel: "human" }),

@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { FIXTURE_REVIEW_ID } from "../../__tests__/helpers/review-fixture.js";
+import { aReplyId } from "../../__tests__/helpers/review-ids.js";
 import {
 	lineThread,
 	ReviewPanelHost,
@@ -18,7 +19,7 @@ beforeEach(() => {
 		threads: [
 			{
 				...lineThread("c1", "original"),
-				replies: [aReply({ id: "r1", text: "original reply" })],
+				replies: [aReply({ id: aReplyId("r1"), text: "original reply" })],
 			},
 		],
 	});

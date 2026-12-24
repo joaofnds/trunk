@@ -1,6 +1,7 @@
 import type {
 	RepositoryReviews,
 	ReviewContents,
+	ReviewId,
 	ReviewSnapshots,
 } from "../command-replies.js";
 import { errorMessage } from "../error-report.js";
@@ -33,7 +34,7 @@ export function readReviews(
 
 export function readReview(
 	path: string,
-	reviewId: string,
+	reviewId: ReviewId,
 ): Promise<StoreRead<ReviewContents>> {
 	return outcomeOf(safeInvoke("read_review", { path, reviewId }));
 }

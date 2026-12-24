@@ -1,6 +1,6 @@
 import { onDestroy, tick, untrack } from "svelte";
 import { onAppEvent } from "../app-event.js";
-import type { Thread } from "../command-replies.js";
+import type { ReviewId, Thread } from "../command-replies.js";
 import type { Scheduler } from "../scheduler.js";
 import type { ReviewFilter } from "../types.js";
 import { isUpdateFrozen } from "../update-freeze.js";
@@ -111,11 +111,11 @@ export class RepoReview {
 		);
 	}
 
-	readonly noteEditor = (reviewId: string | null, surface: string) =>
+	readonly noteEditor = (reviewId: ReviewId | null, surface: string) =>
 		this.editors.note(reviewId, surface);
 
 	readonly draftEditor = (
-		reviewId: string | null,
+		reviewId: ReviewId | null,
 		surface: string,
 		target: string,
 	) => this.editors.draft(reviewId, surface, target);

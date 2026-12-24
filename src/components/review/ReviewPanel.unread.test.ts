@@ -8,6 +8,7 @@ import {
 	scrollOutOfView,
 } from "../../__tests__/helpers/replies-in-view.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import { aThreadId } from "../../__tests__/helpers/review-ids.js";
 import {
 	ReviewPanelHost,
 	SETTLED,
@@ -27,7 +28,7 @@ beforeEach(() => {
 });
 
 function marker(): HTMLElement | null {
-	return within(cardOf("c1")).queryByText("Unread");
+	return within(cardOf(aThreadId("c1"))).queryByText("Unread");
 }
 
 function headerCount(): string | null {
@@ -108,7 +109,7 @@ describe("a reply the user reads in the panel", () => {
 	async function readWhileInView() {
 		host.holdsOnMain(answered("c1"));
 		const view = await host.open(LOOKING);
-		await scrollIntoView(cardOf("c1"), answerOn("c1"));
+		await scrollIntoView(cardOf(aThreadId("c1")), answerOn(aThreadId("c1")));
 		host.holdsOnMain(seen(answered("c1")));
 		await host.refresh();
 
@@ -129,9 +130,9 @@ describe("a reply the user reads in the panel", () => {
 
 	it("has no marker the next time its card is shown", async () => {
 		await readWhileInView();
-		await scrollOutOfView(cardOf("c1"), answerOn("c1"));
+		await scrollOutOfView(cardOf(aThreadId("c1")), answerOn(aThreadId("c1")));
 
-		await scrollIntoView(cardOf("c1"));
+		await scrollIntoView(cardOf(aThreadId("c1")));
 
 		expect(marker()).toBeNull();
 	});

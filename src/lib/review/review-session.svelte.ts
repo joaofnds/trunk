@@ -1,4 +1,5 @@
 import type { Side, Thread } from "../command-replies";
+import type { ReviewId, ThreadId } from "../command-replies.js";
 import { safeInvoke } from "../invoke.js";
 import { threadLocation } from "./thread-location.js";
 
@@ -38,8 +39,8 @@ export interface ReviewSessionManager {
 	// result (e.g. writeText for clipboard). Rejection propagates verbatim.
 	generate(
 		repoPath: string,
-		reviewId: string,
-		threadIds: readonly string[],
+		reviewId: ReviewId,
+		threadIds: readonly ThreadId[],
 	): Promise<string>;
 }
 
@@ -61,8 +62,8 @@ export function createReviewSession(): ReviewSessionManager {
 		},
 		async generate(
 			repoPath: string,
-			reviewId: string,
-			threadIds: readonly string[],
+			reviewId: ReviewId,
+			threadIds: readonly ThreadId[],
 		): Promise<string> {
 			return await safeInvoke("generate_review_doc", {
 				path: repoPath,

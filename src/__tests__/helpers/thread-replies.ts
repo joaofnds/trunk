@@ -5,6 +5,7 @@ import type { Reply } from "../../lib/command-replies.js";
 import { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
 import { aMarkup } from "./markup.js";
 import { nothingDrawn } from "./nothing-drawn.js";
+import { aReplyId } from "./review-ids.js";
 import { aReply } from "./thread-fixture.js";
 
 type ThreadRepliesProps = ComponentProps<typeof ThreadReplies>;
@@ -35,7 +36,7 @@ export function repliesInOrder(count: number): Reply[] {
 	return Array.from({ length: count }, (_, index) => {
 		const text = `reply ${index + 1}`;
 		return aReply({
-			id: `r${index + 1}`,
+			id: aReplyId(`r${index + 1}`),
 			text,
 			text_html: aMarkup(text),
 			created_at: index + 1,

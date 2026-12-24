@@ -2,6 +2,7 @@ import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
+import { aReviewId } from "../../__tests__/helpers/review-ids.js";
 import {
 	COMMIT_B,
 	commitThread,
@@ -110,7 +111,7 @@ it("empties when the review is deleted in another tab", async () => {
 });
 
 describe("a review picked in the reviews list", () => {
-	const PICKED = aReview({ id: "READYRV1", title: "Auth review" });
+	const PICKED = aReview({ id: aReviewId("READYRV1"), title: "Auth review" });
 
 	beforeEach(async () => {
 		host.holds({

@@ -11,6 +11,7 @@ import {
 	REPO_B,
 	RestoredApp,
 } from "./__tests__/helpers/restored-app.js";
+import { aReplyId, aThreadId } from "./__tests__/helpers/review-ids.js";
 import { doneReview, openReview } from "./__tests__/helpers/stored-reviews.js";
 import { aReply, aThread } from "./__tests__/helpers/thread-fixture.js";
 
@@ -75,9 +76,21 @@ describe("App archived review after a visit to another tab", () => {
 	beforeEach(async () => {
 		const app = RestoredApp.withTwoTabs();
 		const archived = doneReview([
-			aThread({ id: "first", commit_oid: "commit-1", text: "first note" }),
-			aThread({ id: "second", commit_oid: "commit-1", text: "second note" }),
-			aThread({ id: "third", commit_oid: "commit-1", text: "third note" }),
+			aThread({
+				id: aThreadId("first"),
+				commit_oid: "commit-1",
+				text: "first note",
+			}),
+			aThread({
+				id: aThreadId("second"),
+				commit_oid: "commit-1",
+				text: "second note",
+			}),
+			aThread({
+				id: aThreadId("third"),
+				commit_oid: "commit-1",
+				text: "third note",
+			}),
 		]);
 		app.reviews.seed(REPO_A, openReview(), {
 			...archived,
@@ -146,7 +159,9 @@ describe("App review", () => {
 				aThread({
 					text: "existing thread",
 					commit_oid: "commit-1",
-					replies: [aReply({ id: "reply-1", text: "existing reply" })],
+					replies: [
+						aReply({ id: aReplyId("reply-1"), text: "existing reply" }),
+					],
 				}),
 			]),
 		);

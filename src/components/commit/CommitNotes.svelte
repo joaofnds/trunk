@@ -2,7 +2,7 @@
 import GitCommitHorizontal from "@lucide/svelte/icons/git-commit-horizontal";
 import MessageSquarePlus from "@lucide/svelte/icons/message-square-plus";
 import { copyText } from "../../lib/clipboard.js";
-import type { Thread } from "../../lib/command-replies.js";
+import type { ReviewId, Thread } from "../../lib/command-replies.js";
 import { Draft, type SendAction } from "../../lib/draft.svelte.js";
 import {
 	addCommitThread,
@@ -25,12 +25,12 @@ interface Props {
 	repoPath: string;
 	commitOid: string;
 	reviewFilter: ReviewFilter;
-	activeReviewId: string | null;
+	activeReviewId: ReviewId | null;
 	/** Whether the active review holds a batch, which a new note joins. */
 	batchHeld: boolean;
 	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
 	editorDraftFor?: (
-		reviewId: string | null,
+		reviewId: ReviewId | null,
 		surface: string,
 		target: string,
 	) => Draft;

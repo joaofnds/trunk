@@ -6,6 +6,7 @@ import {
 	aReview,
 	FIXTURE_REVIEW_ID,
 } from "../../__tests__/helpers/review-fixture.js";
+import { aReviewId } from "../../__tests__/helpers/review-ids.js";
 import {
 	commitThread,
 	ReviewPanelHost,
@@ -15,7 +16,7 @@ import type { Review } from "../../lib/command-replies.js";
 
 const THREADS = [commitThread("t1", "a note")];
 const OTHER = aReview({
-	id: "OTHERRV1",
+	id: aReviewId("OTHERRV1"),
 	title: "Other review",
 	visible_to_agent: true,
 });

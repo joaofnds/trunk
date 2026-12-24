@@ -3,6 +3,7 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import { FakeIntersectionObserver } from "../../__tests__/helpers/fake-intersection-observer.js";
 import { answerOn } from "../../__tests__/helpers/replies-in-view.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import { aThreadId } from "../../__tests__/helpers/review-ids.js";
 import ReviewVisibilityHost from "../../__tests__/helpers/review-visibility-host.svelte";
 import { answered } from "../../__tests__/helpers/unread-answers.js";
 import { ReviewVisibility } from "../../lib/review/review-visibility.svelte.js";
@@ -23,7 +24,9 @@ describe(ThreadCard, () => {
 			});
 			await repliesShown();
 
-			expect(FakeIntersectionObserver.observes(answerOn("c1"))).toBe(watched);
+			expect(FakeIntersectionObserver.observes(answerOn(aThreadId("c1")))).toBe(
+				watched,
+			);
 		},
 	);
 });

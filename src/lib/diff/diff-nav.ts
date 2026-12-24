@@ -1,3 +1,4 @@
+import type { ThreadId } from "../command-replies.js";
 import type { ThreadReadingPosition } from "../review/diff-thread-position.js";
 import type { HunkLine, ReadingLine, ThreadStart } from "./diff-row-lookup.js";
 import type { DiffRow } from "./diff-rows.js";
@@ -24,7 +25,7 @@ export interface DiffNav {
 	/** Scrolls to the comment row drawing a thread that starts there, reporting
 	 *  false when no row draws one. */
 	scrollToThread(start: ThreadStart): boolean;
-	scrollToRangeThread(threadId: string): boolean;
+	scrollToRangeThread(threadId: ThreadId): boolean;
 	/** Scrolls to the next (1) or previous (-1) step from where the reader is,
 	 *  and flashes it: a hunk while the view shows hunks, a run of changed lines
 	 *  while it shows the file whole. Stays put when there is none that way. */

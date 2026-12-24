@@ -4,6 +4,7 @@ import Trash2 from "@lucide/svelte/icons/trash-2";
 import { type Snippet, tick } from "svelte";
 import type {
 	Reply,
+	ReplyId,
 	StateChange,
 	ThreadFollow,
 } from "../../lib/command-replies.js";
@@ -31,8 +32,8 @@ interface Props {
 	history: readonly StateChange[];
 	follows: readonly ThreadFollow[];
 	/** Resolves to whether the edit was saved, which ends the editing. */
-	onreplyedit: (id: string, text: string) => Promise<boolean>;
-	onreplydelete: (id: string) => void;
+	onreplyedit: (id: ReplyId, text: string) => Promise<boolean>;
+	onreplydelete: (id: ReplyId) => void;
 	/** The thread is dismissed, so what its replies say recedes with it. */
 	dismissed: boolean;
 	editorSession: ThreadEditorSession;
@@ -162,7 +163,7 @@ async function backToRecent() {
 		firstRecent.focus({ preventScroll: virtualized });
 }
 
-async function openReplyEdit(replyId: string, text: string) {
+async function openReplyEdit(replyId: ReplyId, text: string) {
 	editorSession.editReply(replyId, text);
 	if (virtualized) {
 		await tick();

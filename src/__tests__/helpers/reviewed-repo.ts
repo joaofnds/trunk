@@ -6,6 +6,7 @@ import type { HeldReply } from "./next-replies.js";
 import { openReviewComments } from "./open-review-comments.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
 import { aReview } from "./review-fixture.js";
+import { aReviewId, aThreadId } from "./review-ids.js";
 import { aSessionCommit } from "./session-commit-fixture.js";
 import { type StoredReview, StoredReviews } from "./stored-reviews.js";
 import { aThread } from "./thread-fixture.js";
@@ -13,12 +14,12 @@ import { aThread } from "./thread-fixture.js";
 const PATH = "/repo";
 
 export const review: Review = aReview({
-	id: "REVIEW01",
+	id: aReviewId("REVIEW01"),
 	thread_count: 1,
 	unresolved_count: 1,
 });
 export const thread: Thread = aThread({
-	id: "c1",
+	id: aThreadId("c1"),
 	review_id: review.id,
 	text: "looks good",
 	anchor: {
@@ -38,10 +39,13 @@ export const stored: StoredReview = { review, threads: [thread], commits };
 
 export const other: Review = {
 	...review,
-	id: "REVIEW02",
+	id: aReviewId("REVIEW02"),
 	title: "Second pass",
 };
-export const otherThread = aThread({ id: "c2", review_id: other.id });
+export const otherThread = aThread({
+	id: aThreadId("c2"),
+	review_id: other.id,
+});
 export const otherCommits: SessionCommit[] = [
 	aSessionCommit({ oid: "def", short_oid: "def", summary: "two" }),
 ];
@@ -105,7 +109,7 @@ export class ReviewedRepo {
 
 	/** Makes the review `id` active without telling the window. */
 	movesActiveTo(id: string): void {
-		this.#store.hold(PATH, this.#held, id);
+		this.#store.hold(PATH, this.#held, aReviewId(id));
 	}
 
 	/** Opens the repository's reviews and reads them. */
@@ -119,7 +123,7 @@ export class ReviewedRepo {
 	/** Opens the repository's reviews and picks the review `id`. */
 	async openShowing(id: string): Promise<ReviewComments> {
 		const comments = await this.open();
-		await comments.select(id);
+		await comments.select(aReviewId(id));
 
 		return comments;
 	}
@@ -136,7 +140,7 @@ export class ReviewedRepo {
 		const refreshed = comments.refresh();
 		await this.settle();
 
-		return { every, one, refreshed, picked: comments.select(id) };
+		return { every, one, refreshed, picked: comments.select(aReviewId(id)) };
 	}
 
 	/** Makes `created`, which becomes active, and picks it while a refresh waits

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { aThreadId } from "../../__tests__/helpers/review-ids.js";
 import {
 	aPinnedThread,
 	aThread,
@@ -39,11 +40,11 @@ function anchor(props: {
 }
 
 function lineComment(id: string, a: Anchor): Thread {
-	return aThread({ id, text: `comment ${id}`, anchor: a });
+	return aThread({ id: aThreadId(id), text: `comment ${id}`, anchor: a });
 }
 
 function commitNote(id: string): Thread {
-	return aThread({ id, text: `note ${id}` });
+	return aThread({ id: aThreadId(id), text: `note ${id}` });
 }
 
 describe("resolveViewOid", () => {

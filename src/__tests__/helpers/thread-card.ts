@@ -3,6 +3,7 @@ import type { ComponentProps } from "svelte";
 import ThreadCard from "../../components/review/ThreadCard.svelte";
 import type { Anchor, Thread } from "../../lib/command-replies.js";
 import { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
+import { aThreadId } from "./review-ids.js";
 import { aThread } from "./thread-fixture.js";
 
 type ThreadCardProps = ComponentProps<typeof ThreadCard>;
@@ -20,7 +21,7 @@ export const linesTenAndEleven: Anchor = {
 /** The thread `c1`, a comment of the user's on `linesTenAndEleven`. */
 export function aLineComment(overrides: Partial<Thread> = {}): Thread {
 	return aThread({
-		id: "c1",
+		id: aThreadId("c1"),
 		text: "needs a null check here",
 		anchor: linesTenAndEleven,
 		cached_excerpt: "+const x = 2;\n const y = 3;",

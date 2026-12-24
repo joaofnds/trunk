@@ -4,6 +4,7 @@ import { vi } from "vitest";
 import type { Review, Thread, ThreadState } from "../../lib/command-replies.js";
 import { fileDiff, type RepoViewHost } from "./repo-view-host.js";
 import { aReview } from "./review-fixture.js";
+import { aReviewId, aThreadId } from "./review-ids.js";
 import { aSessionCommit } from "./session-commit-fixture.js";
 import { type StoredReview, StoredReviews } from "./stored-reviews.js";
 import { aThread } from "./thread-fixture.js";
@@ -23,8 +24,8 @@ export class TwoReviews {
 	) {
 		const thread = ({ id, note }: typeof ACTIVE): Thread =>
 			aThread({
-				id: `t-${id}`,
-				review_id: id,
+				id: aThreadId(`t-${id}`),
+				review_id: aReviewId(id),
 				text: note,
 				state,
 				anchor: {
@@ -43,7 +44,7 @@ export class TwoReviews {
 			review: Partial<Review> = {},
 		): StoredReview => ({
 			review: aReview({
-				id: which.id,
+				id: aReviewId(which.id),
 				title: which.title,
 				thread_count: 1,
 				unresolved_count: 1,

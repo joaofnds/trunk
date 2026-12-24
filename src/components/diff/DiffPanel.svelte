@@ -4,6 +4,7 @@ import type {
 	CommitDetail,
 	FileDiff,
 	Review,
+	ReviewId,
 	Side,
 	Thread,
 } from "../../lib/command-replies.js";
@@ -101,7 +102,7 @@ interface Props {
 	takesComments: boolean;
 	reviewFilter: ReviewFilter;
 	/** The review a new comment lands in; null when submitting starts one. */
-	activeReviewId?: string | null;
+	activeReviewId?: ReviewId | null;
 	/** The active review's id and title, for the composer to name. */
 	activeReview?: Pick<Review, "id" | "title" | "pending_count"> | null;
 	viewComments?: Thread[];

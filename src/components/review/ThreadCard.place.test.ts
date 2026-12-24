@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { press } from "../../__tests__/helpers/press-button.js";
+import { aThreadId } from "../../__tests__/helpers/review-ids.js";
 import {
 	aLineComment,
 	linesTenAndEleven,
@@ -11,7 +12,7 @@ import type { Thread } from "../../lib/command-replies.js";
 import ThreadCard from "./ThreadCard.svelte";
 
 const onThePinnedLine = aThread({
-	id: "c2",
+	id: aThreadId("c2"),
 	cached_excerpt: "const answer = 42;",
 	content_pin: {
 		file_path: "src/untouched.ts",

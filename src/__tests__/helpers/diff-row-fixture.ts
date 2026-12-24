@@ -10,6 +10,7 @@ import {
 	removed,
 	unchanged,
 } from "./changed-file.js";
+import { aReviewId, aThreadId } from "./review-ids.js";
 import { aThread } from "./thread-fixture.js";
 
 export function binaryFile(): FileDiff {
@@ -52,8 +53,8 @@ export function threadOn(
 	end = start,
 ): Thread {
 	return aThread({
-		id,
-		review_id: "review-1",
+		id: aThreadId(id),
+		review_id: aReviewId("review-1"),
 		text: id,
 		anchor: {
 			commit_oid: "oid",

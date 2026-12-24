@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { aThreadId } from "../../__tests__/helpers/review-ids.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
 import type { ReviewFilter } from "../types.js";
 import {
@@ -22,11 +23,15 @@ function preset(id: (typeof THREAD_PRESETS)[number]["id"]): ReviewFilter {
 }
 
 describe("review filter projection", () => {
-	const open = aThread({ id: "open", state: "open" });
-	const addressed = aThread({ id: "addressed", state: "addressed" });
-	const done = aThread({ id: "done", state: "done" });
-	const dismissed = aThread({ id: "dismissed", state: "dismissed" });
-	const staleDone = aThread({ id: "stale", state: "done", stale: true });
+	const open = aThread({ id: aThreadId("open"), state: "open" });
+	const addressed = aThread({ id: aThreadId("addressed"), state: "addressed" });
+	const done = aThread({ id: aThreadId("done"), state: "done" });
+	const dismissed = aThread({ id: aThreadId("dismissed"), state: "dismissed" });
+	const staleDone = aThread({
+		id: aThreadId("stale"),
+		state: "done",
+		stale: true,
+	});
 	const threads = [open, addressed, done, dismissed, staleDone];
 
 	it.each([
@@ -123,10 +128,10 @@ describe("presetOf", () => {
 
 describe("tallyBadgeThreads", () => {
 	const threads = [
-		aThread({ id: "o1", state: "open" }),
-		aThread({ id: "o2", state: "open" }),
-		aThread({ id: "a1", state: "addressed" }),
-		aThread({ id: "d1", state: "done" }),
+		aThread({ id: aThreadId("o1"), state: "open" }),
+		aThread({ id: aThreadId("o2"), state: "open" }),
+		aThread({ id: aThreadId("a1"), state: "addressed" }),
+		aThread({ id: aThreadId("d1"), state: "done" }),
 	];
 
 	it("counts the unresolved threads by state while every thread shows", () => {

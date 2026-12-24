@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { aReviewId, aThreadId } from "../../__tests__/helpers/review-ids.js";
 import {
 	LOCKED,
 	ofReview,
@@ -22,8 +23,8 @@ import { aThread } from "../../__tests__/helpers/thread-fixture.js";
 import { ReviewComments } from "./review-comments.svelte.js";
 
 const third: StoredReview = {
-	review: { ...other, id: "REVIEW03", title: "Third pass" },
-	threads: [aThread({ id: "c3", review_id: "REVIEW03" })],
+	review: { ...other, id: aReviewId("REVIEW03"), title: "Third pass" },
+	threads: [aThread({ id: aThreadId("c3"), review_id: aReviewId("REVIEW03") })],
 	commits: otherCommits,
 };
 
@@ -51,8 +52,8 @@ beforeEach(() => {
 describe(ReviewComments, () => {
 	describe("a burst of picks", () => {
 		const archives = Array.from({ length: 8 }, (_, i) => ({
-			review: { ...other, id: `archive-${i}` },
-			threads: [aThread({ id: `thread-${i}` })],
+			review: { ...other, id: aReviewId(`archive-${i}`) },
+			threads: [aThread({ id: aThreadId(`thread-${i}`) })],
 			commits: [],
 		}));
 

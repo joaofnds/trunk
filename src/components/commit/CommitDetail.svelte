@@ -5,6 +5,7 @@ import type {
 	DiffStat,
 	FileDiff,
 	FileStatus,
+	ReviewId,
 	Thread,
 } from "../../lib/command-replies.js";
 import {
@@ -64,10 +65,10 @@ interface Props {
 	// Which threads the commit-notes block shows.
 	reviewFilter: ReviewFilter;
 	commentTallies: TallyMap;
-	activeReviewId?: string | null;
+	activeReviewId?: ReviewId | null;
 	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
 	editorDraftFor?: (
-		reviewId: string | null,
+		reviewId: ReviewId | null,
 		surface: string,
 		target: string,
 	) => Draft;

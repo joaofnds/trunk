@@ -4,7 +4,7 @@
 // it names its lines and its review in place of the file and the excerpt.
 
 import { flushSync } from "svelte";
-import type { Thread } from "../../lib/command-replies.js";
+import type { ReplyId, Thread, ThreadId } from "../../lib/command-replies.js";
 import { ask } from "../../lib/dialog.js";
 import {
 	deleteReply,
@@ -34,8 +34,8 @@ import UnreadMark from "./UnreadMark.svelte";
 interface Props {
 	thread: Thread;
 	repoPath: string;
-	onedit: (id: string, text: string) => Promise<boolean>;
-	ondelete: (id: string) => void;
+	onedit: (id: ThreadId, text: string) => Promise<boolean>;
+	ondelete: (id: ThreadId) => void;
 	// When true (default) confirm before deleting (mirrors the panel); when false
 	// delete immediately (inline hosts).
 	confirmDelete: boolean;
@@ -134,7 +134,7 @@ function requestDelete() {
 	else ondelete(thread.id);
 }
 
-async function requestDeleteReply(replyId: string) {
+async function requestDeleteReply(replyId: ReplyId) {
 	const confirmed =
 		!confirmDelete ||
 		(await ask("Delete this reply? This cannot be undone.", {

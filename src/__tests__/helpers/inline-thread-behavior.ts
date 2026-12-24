@@ -3,10 +3,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { Thread } from "../../lib/command-replies.js";
 import { aMarkup } from "./markup.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
+import { aReplyId, aThreadId } from "./review-ids.js";
 import { aThread } from "./thread-fixture.js";
 
 const commented = aThread({
-	id: "t1",
+	id: aThreadId("t1"),
 	anchor: {
 		commit_oid: "abc123",
 		file_path: "src/main.ts",
@@ -17,7 +18,7 @@ const commented = aThread({
 	},
 	replies: [
 		{
-			id: "r1",
+			id: aReplyId("r1"),
 			text: "original",
 			text_html: aMarkup(""),
 			channel: "human",

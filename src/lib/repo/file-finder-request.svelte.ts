@@ -1,12 +1,12 @@
 import { untrack } from "svelte";
-import type { TrackedFile } from "../command-replies.js";
+import type { ReviewId, TrackedFile } from "../command-replies.js";
 import { reportErrorToast } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
 import type { FinderPurpose } from "./file-finder.js";
 
 interface FinderReview {
-	readonly activeReviewId: string | null;
-	readonly shownReviewId: string | null;
+	readonly activeReviewId: ReviewId | null;
+	readonly shownReviewId: ReviewId | null;
 }
 
 interface FinderRequest {

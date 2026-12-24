@@ -3,7 +3,9 @@ import type { ComponentProps } from "svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { aReviewId, aThreadId } from "../../__tests__/helpers/review-ids.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
+import type { ReviewId } from "../../lib/command-replies.js";
 import { ReviewEditorStore } from "../../lib/review/review-editors.svelte.js";
 import { ALL_THREADS } from "../../lib/review/review-filter.js";
 import { toasts } from "../../lib/toast.svelte.js";
@@ -44,8 +46,16 @@ describe("CommitNotes", () => {
 
 	it("renders each note's text and counts them in the heading", () => {
 		renderNotes([
-			aThread({ id: "note-1", text: "first note", commit_oid: commitOid }),
-			aThread({ id: "note-2", text: "second note", commit_oid: commitOid }),
+			aThread({
+				id: aThreadId("note-1"),
+				text: "first note",
+				commit_oid: commitOid,
+			}),
+			aThread({
+				id: aThreadId("note-2"),
+				text: "second note",
+				commit_oid: commitOid,
+			}),
 		]);
 
 		expect(screen.getByText("first note")).toBeInTheDocument();
@@ -58,7 +68,7 @@ describe("CommitNotes", () => {
 		(state) => {
 			renderNotes([
 				aThread({
-					id: "note-1",
+					id: aThreadId("note-1"),
 					state,
 					commit_oid: commitOid,
 					allowed_transitions: ["open"],
@@ -175,7 +185,7 @@ describe("CommitNotes", () => {
 	});
 
 	it("names the review the note lands in", async () => {
-		renderNotes([], { activeReviewId: "REVIEW01" });
+		renderNotes([], { activeReviewId: aReviewId("REVIEW01") });
 
 		await fireEvent.click(screen.getByText("Add note"));
 
@@ -233,7 +243,7 @@ describe("CommitNotes", () => {
 		host.holdNextReply("add_commit_thread");
 		const editors = new ReviewEditorStore();
 		const editorDraftFor = (
-			reviewId: string | null,
+			reviewId: ReviewId | null,
 			surface: string,
 			target: string,
 		) => editors.draft(reviewId, surface, target);
@@ -260,12 +270,12 @@ describe("CommitNotes", () => {
 		const firstSave = host.holdNextReply("add_commit_thread");
 		const editors = new ReviewEditorStore();
 		const editorDraftFor = (
-			reviewId: string | null,
+			reviewId: ReviewId | null,
 			surface: string,
 			target: string,
 		) => editors.draft(reviewId, surface, target);
 		const view = renderNotes([], {
-			activeReviewId: "review-a",
+			activeReviewId: aReviewId("review-a"),
 			editorDraftFor,
 		});
 
@@ -280,7 +290,7 @@ describe("CommitNotes", () => {
 			notes: [],
 			repoPath: "/repo",
 			commitOid: "different-commit",
-			activeReviewId: "review-a",
+			activeReviewId: aReviewId("review-a"),
 			editorDraftFor,
 		});
 		await fireEvent.click(screen.getByText("Add note"));
@@ -373,12 +383,12 @@ describe("CommitNotes", () => {
 	it("restores and saves an externally owned note after Hide all", async () => {
 		const editors = new ReviewEditorStore();
 		const editorDraftFor = (
-			reviewId: string | null,
+			reviewId: ReviewId | null,
 			surface: string,
 			target: string,
 		) => editors.draft(reviewId, surface, target);
 		const view = renderNotes([], {
-			activeReviewId: "review-a",
+			activeReviewId: aReviewId("review-a"),
 			editorDraftFor,
 			reviewFilter: ALL_THREADS,
 		});
@@ -392,7 +402,7 @@ describe("CommitNotes", () => {
 			notes: [],
 			repoPath: "/repo",
 			commitOid,
-			activeReviewId: "review-a",
+			activeReviewId: aReviewId("review-a"),
 			editorDraftFor,
 			reviewFilter: "none",
 		});
@@ -401,7 +411,7 @@ describe("CommitNotes", () => {
 		).not.toBeVisible();
 		view.unmount();
 		renderNotes([], {
-			activeReviewId: "review-a",
+			activeReviewId: aReviewId("review-a"),
 			editorDraftFor,
 			reviewFilter: ALL_THREADS,
 		});

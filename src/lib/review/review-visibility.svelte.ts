@@ -1,6 +1,7 @@
 import { getContext, setContext } from "svelte";
 import type { Attachment } from "svelte/attachments";
 import { SvelteSet } from "svelte/reactivity";
+import type { ReplyId, ThreadId } from "../command-replies.js";
 
 /** How many pixels at the top of the root the sticky bars above `element`
  *  cover. */
@@ -12,23 +13,23 @@ interface Root {
 }
 
 /** The ids of the watched elements that show some of their area in a root. */
-class InView {
-	readonly #ids = new SvelteSet<string>();
-	readonly #targets = new Map<Element, string>();
+class InView<Id extends string> {
+	readonly #ids = new SvelteSet<Id>();
+	readonly #targets = new Map<Element, Id>();
 	// One attachment per id, so a refresh that hands a component a new object
 	// for the same thread or reply keeps its element watched rather than
 	// dropping it from view until the observer next reports.
-	readonly #watches = new Map<string, Attachment<HTMLElement>>();
+	readonly #watches = new Map<Id, Attachment<HTMLElement>>();
 	// One observer per top inset, because an observer's root margin is fixed
 	// and elements under different sticky bars lose different bands of the root.
 	readonly #observers = new Map<number, IntersectionObserver>();
 	#root: Root | null = null;
 
-	has(id: string): boolean {
+	has(id: Id): boolean {
 		return this.#ids.has(id);
 	}
 
-	watch(id: string): Attachment<HTMLElement> {
+	watch(id: Id): Attachment<HTMLElement> {
 		const known = this.#watches.get(id);
 		if (known) return known;
 
@@ -104,8 +105,8 @@ class InView {
  * anywhere else, inline in a diff, is never watched and never marks a reply.
  */
 export class ReviewVisibility {
-	readonly cards = new InView();
-	readonly replies = new InView();
+	readonly cards = new InView<ThreadId>();
+	readonly replies = new InView<ReplyId>();
 
 	/** Watch inside `root`, each element below the sticky bars above it. */
 	connect(root: HTMLElement, topInsetOf: TopInset): () => void {

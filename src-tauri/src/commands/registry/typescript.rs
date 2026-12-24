@@ -78,7 +78,7 @@ impl Types {
         let name = T::ident(&self.config);
         let taken = self
             .declarations
-            .insert(name.clone(), T::decl(&self.config));
+            .insert(name.clone(), declaration::<T>(&self.config));
         assert!(taken.is_none(), "{}", shared_name(&name));
     }
 
@@ -89,10 +89,43 @@ impl Types {
             return false;
         };
 
-        assert_eq!(*declared, T::decl(&self.config), "{}", shared_name(&name));
+        assert_eq!(
+            *declared,
+            declaration::<T>(&self.config),
+            "{}",
+            shared_name(&name)
+        );
         self.imported.insert(name);
         true
     }
+}
+
+/// What sets each kind of text apart, written into every file that declares one.
+const KIND: &str = "
+/** What sets one kind of text apart from another, so that a thread's id cannot stand in
+ *  for its review's. No value in the window holds it. */
+declare const kind: unique symbol;
+";
+
+/// The kinds of text the frontend still takes for any other text.
+const STILL_ANY_TEXT: [&str; 5] = [
+    "BranchName",
+    "CommitId",
+    "RemoteName",
+    "TagName",
+    "UpdatePermit",
+];
+
+/// How TypeScript declares `T`. A Rust type over a text alone keeps the text out of the
+/// places meant for another kind there too.
+fn declaration<T: TS + ?Sized>(config: &Config) -> String {
+    let name = T::ident(config);
+    let written = T::decl(config);
+    if written != format!("type {name} = string;") || STILL_ANY_TEXT.contains(&name.as_str()) {
+        return written;
+    }
+
+    format!("type {name} = string & {{ readonly [kind]: \"{name}\" }};")
 }
 
 /// `written` with each type under its own name alone, so that a command may import a type

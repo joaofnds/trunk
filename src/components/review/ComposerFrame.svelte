@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import type { Review } from "../../lib/command-replies.js";
+import type { Review, ReviewId } from "../../lib/command-replies.js";
 import type { CommentAction } from "../../lib/review/review-composer.svelte.js";
 import { reviewTitle } from "../../lib/review/review-title.js";
 import Badge from "../../lib/ui/Badge.svelte";
@@ -12,8 +12,8 @@ interface Props {
 	heading: Snippet;
 	/** The active review's id and title, null while the host has not read them. */
 	activeReview: Pick<Review, "id" | "title"> | null;
-	activeReviewId: string | null;
-	oncopyreviewid: (id: string) => void;
+	activeReviewId: ReviewId | null;
+	oncopyreviewid: (id: ReviewId) => void;
 	/** What the landing line calls the review a comment starts when none is active. */
 	newReviewName?: string;
 	placeholder: string;

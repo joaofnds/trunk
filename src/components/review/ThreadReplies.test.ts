@@ -2,6 +2,7 @@ import { fireEvent, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import { aReplyId } from "../../__tests__/helpers/review-ids.js";
 import {
 	aReply,
 	aStateChange,
@@ -17,7 +18,9 @@ import type { Markup } from "../../lib/markup.js";
 import { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
 import ThreadReplies from "./ThreadReplies.svelte";
 
-const oneReply = [aReply({ id: "r1", text: "original", channel: "human" })];
+const oneReply = [
+	aReply({ id: aReplyId("r1"), text: "original", channel: "human" }),
+];
 
 function aFollow(createdAt: number): ThreadFollow {
 	return {
@@ -326,7 +329,10 @@ describe(ThreadReplies, () => {
 		])("injects nothing for %s", (_, arrived) => {
 			const { container } = showReplies({
 				replies: [
-					aReply({ id: "r1", text_html: arrived as unknown as Markup }),
+					aReply({
+						id: aReplyId("r1"),
+						text_html: arrived as unknown as Markup,
+					}),
 				],
 			});
 

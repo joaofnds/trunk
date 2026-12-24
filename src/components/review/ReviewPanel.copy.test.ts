@@ -2,6 +2,7 @@ import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { FIXTURE_REVIEW_ID } from "../../__tests__/helpers/review-fixture.js";
+import { aReplyId } from "../../__tests__/helpers/review-ids.js";
 import {
 	commitThread,
 	currentFileThread,
@@ -147,7 +148,7 @@ describe("a text filter over the threads", () => {
 
 		beforeEach(async () => {
 			const replies = ["checkpoints", "later", "context", "more", "latest"].map(
-				(text, i) => aReply({ id: `r${i}`, text, created_at: i }),
+				(text, i) => aReply({ id: aReplyId(`r${i}`), text, created_at: i }),
 			);
 			host.holds({
 				threads: [

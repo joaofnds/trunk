@@ -1,8 +1,9 @@
 import { screen } from "@testing-library/svelte";
+import type { ThreadId } from "../../lib/command-replies.js";
 import { FakeIntersectionObserver } from "./fake-intersection-observer.js";
 import { repliesShown } from "./replies-shown.js";
 
-export function cardOf(threadId: string): HTMLElement {
+export function cardOf(threadId: ThreadId): HTMLElement {
 	const card = document.querySelector<HTMLElement>(
 		`[data-thread-id="${threadId}"]`,
 	);
@@ -19,7 +20,7 @@ export function replyReading(text: string): HTMLElement {
 }
 
 /** The answer in the thread that `answered` made. */
-export function answerOn(threadId: string): HTMLElement {
+export function answerOn(threadId: ThreadId): HTMLElement {
 	return replyReading(`answer on ${threadId}`);
 }
 

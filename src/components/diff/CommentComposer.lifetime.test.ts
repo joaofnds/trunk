@@ -21,6 +21,7 @@ import {
 	stubLayout,
 } from "../../__tests__/helpers/layout-stub.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import { aReviewId } from "../../__tests__/helpers/review-ids.js";
 import { commentingDiff } from "../../__tests__/helpers/review-props.js";
 import type {
 	Anchor,
@@ -209,8 +210,8 @@ describe("composer operation lifetime", () => {
 	it("does not submit an old review after both review props change during autosave", async () => {
 		const p = {
 			...props(),
-			originatingReviewId: "review-a",
-			activeReviewId: "review-a",
+			originatingReviewId: aReviewId("review-a"),
+			activeReviewId: aReviewId("review-a"),
 		};
 		const view = mount(p);
 		await repliesShown();
@@ -223,8 +224,8 @@ describe("composer operation lifetime", () => {
 		await fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
 		await view.rerender({
 			...p,
-			originatingReviewId: "review-b",
-			activeReviewId: "review-b",
+			originatingReviewId: aReviewId("review-b"),
+			activeReviewId: aReviewId("review-b"),
 		});
 
 		release();
@@ -245,7 +246,7 @@ describe("composer operation lifetime", () => {
 			target: { value: "belongs outside the new review" },
 		});
 
-		await view.rerender({ ...p, activeReviewId: "review-b" });
+		await view.rerender({ ...p, activeReviewId: aReviewId("review-b") });
 		const submit = screen.getByRole("button", { name: "Add comment" });
 		expect(submit).toBeDisabled();
 		await fireEvent.click(submit);

@@ -1,4 +1,10 @@
-import type { SessionCommit, Thread, ThreadState } from "../command-replies.js";
+import type {
+	ReviewId,
+	SessionCommit,
+	Thread,
+	ThreadId,
+	ThreadState,
+} from "../command-replies.js";
 import type { ThreadFilter } from "../types.js";
 import {
 	ALL_THREADS,
@@ -19,7 +25,7 @@ import { threadLocation } from "./thread-location.js";
 
 interface ShownThreadsView {
 	/** The review on show. */
-	reviewId(): string | null;
+	reviewId(): ReviewId | null;
 	threads(): Thread[];
 	commits(): SessionCommit[];
 	/** The branch checked out, or null while none is. */
@@ -58,7 +64,7 @@ export class ShownThreads {
 		filterThreads(this.#found, this.view.filter()),
 	);
 
-	readonly #ids: ReadonlySet<string> = $derived.by(
+	readonly #ids: ReadonlySet<ThreadId> = $derived.by(
 		() => new Set(this.matching.map(({ id }) => id)),
 	);
 

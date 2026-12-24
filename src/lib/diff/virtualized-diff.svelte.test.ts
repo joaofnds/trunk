@@ -10,6 +10,7 @@ import {
 import { restoreLayout, stubLayout } from "../../__tests__/helpers/layout-stub";
 import { measurementsOf } from "../../__tests__/helpers/measurements-of.js";
 import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
+import { aThreadId } from "../../__tests__/helpers/review-ids.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture";
 import VirtualizedDiffHost from "../../__tests__/helpers/virtualized-diff-host.svelte";
 import type { FileDiff, Thread } from "../command-replies.js";
@@ -37,7 +38,7 @@ const modifiedFile: FileDiff = changedFile([
 
 function anchoredThread(): Thread {
 	return aThread({
-		id: "t1",
+		id: aThreadId("t1"),
 		anchor: {
 			commit_oid: "abc123",
 			file_path: "src/main.ts",

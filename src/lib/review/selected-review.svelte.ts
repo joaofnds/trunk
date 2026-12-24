@@ -1,4 +1,4 @@
-import type { ReviewContents } from "../command-replies.js";
+import type { ReviewContents, ReviewId } from "../command-replies.js";
 import { NewestReadSlots } from "../newest-read-slots.js";
 import {
 	type ReadFailure,
@@ -7,9 +7,9 @@ import {
 } from "./review-store-read.js";
 
 type SelectedReviewRead =
-	| { readonly reviewId: string; readonly readState: "pending" | "failed" }
+	| { readonly reviewId: ReviewId; readonly readState: "pending" | "failed" }
 	| {
-			readonly reviewId: string;
+			readonly reviewId: ReviewId;
 			readonly readState: "ready";
 			readonly contents: ReviewContents;
 	  };
@@ -17,7 +17,7 @@ type SelectedReviewRead =
 /** Which read of a selected review is the latest, compared by identity because
  *  the user can leave a review and come back to it while a read is out. */
 export interface SelectedReviewRequest {
-	readonly reviewId: string;
+	readonly reviewId: ReviewId;
 }
 
 /** The threads and commits of the review the user picked to look at, read apart
@@ -43,7 +43,7 @@ export class SelectedReview {
 	}
 
 	/** Reads the review, keeping what is shown until the answer replaces it. */
-	async load(reviewId: string): Promise<void> {
+	async load(reviewId: ReviewId): Promise<void> {
 		const request = { reviewId };
 		this.#latest = request;
 		if (this.#read?.readState !== "ready")
@@ -67,7 +67,7 @@ export class SelectedReview {
 		this.#read = { reviewId: this.#read.reviewId, readState: "pending" };
 	}
 
-	fail(reviewId: string, failure: ReadFailure): void {
+	fail(reviewId: ReviewId, failure: ReadFailure): void {
 		this.#latest = null;
 		this.#read = { reviewId, readState: "failed" };
 		this.#failure = failure;
@@ -81,7 +81,7 @@ export class SelectedReview {
 		this.#slots.turnAwayWaiting();
 	}
 
-	#show(reviewId: string, read: StoreRead<ReviewContents>): void {
+	#show(reviewId: ReviewId, read: StoreRead<ReviewContents>): void {
 		if ("failure" in read) {
 			this.#failure = read.failure;
 			this.#read = { reviewId, readState: "failed" };

@@ -1,4 +1,5 @@
 import { tick } from "svelte";
+import type { ReviewId } from "../command-replies.js";
 import { errorMessage, reportErrorToast } from "../error-report.js";
 import { getDraft } from "./review-comment-actions.js";
 import type { ReviewComments } from "./review-comments.svelte.js";
@@ -23,7 +24,7 @@ interface ReviewDraftRecoveryView {
 	/** Whether the view shows the draft written on `target`. */
 	readonly shows: (
 		target: ReviewComposerTarget,
-		reviewId: string | null,
+		reviewId: ReviewId | null,
 	) => boolean;
 }
 
@@ -79,7 +80,8 @@ async function recover(view: ReviewDraftRecoveryView): Promise<void> {
 			"The saved update draft differs from the current draft. Both have been retained for recovery.",
 		);
 	await view.comments.refresh();
-	if (view.comments.activeReviewId !== saved.reviewId)
+	const reviewId = view.comments.activeReviewId;
+	if (reviewId !== saved.reviewId)
 		throw new Error(
 			"Switch back to the draft's original review and reopen this tab to recover it. The draft has been retained.",
 		);
@@ -87,9 +89,9 @@ async function recover(view: ReviewDraftRecoveryView): Promise<void> {
 	await view.open(saved.target);
 	if (view.repository() === null) return;
 
-	await restoreReviewUpdateComposer(view.editors, saved);
+	await restoreReviewUpdateComposer(view.editors, saved, reviewId);
 	await tick();
-	if (!view.shows(saved.target, saved.reviewId))
+	if (!view.shows(saved.target, reviewId))
 		throw new Error(
 			"The saved comment view could not open. The draft has been retained for recovery.",
 		);

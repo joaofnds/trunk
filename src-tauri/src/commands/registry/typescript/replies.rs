@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
 
-use super::{Add, Types, assert_holds, by_signature, declared, names_a_window_sends};
+use super::{Add, KIND, Types, assert_holds, by_signature, declared, names_a_window_sends};
 use crate::activity::UpdatePermit;
 use crate::background_fetch::FetchReport;
 use crate::blame::line_credit::LineCredits;
@@ -169,7 +169,7 @@ fn replies_a_window_reads() -> BTreeMap<&'static str, String> {
 
 fn written_from_the_rust_types() -> String {
     let replies = replies();
-    let mut written = HEADER.to_owned();
+    let mut written = [HEADER, KIND].concat();
     let declared = replies
         .declarations
         .iter()

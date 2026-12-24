@@ -1,6 +1,7 @@
 import type { Reply, StateChange, Thread } from "../../lib/command-replies.js";
 import { aMarkup } from "./markup.js";
 import { FIXTURE_REVIEW_ID } from "./review-fixture.js";
+import { aReplyId, aThreadId } from "./review-ids.js";
 
 /**
  * A Thread with the fields every stored thread carries filled in, so a test
@@ -9,7 +10,7 @@ import { FIXTURE_REVIEW_ID } from "./review-fixture.js";
  */
 export function aThread(overrides: Partial<Thread> = {}): Thread {
 	return {
-		id: "thread-1",
+		id: aThreadId("thread-1"),
 		review_id: FIXTURE_REVIEW_ID,
 		text: "",
 		text_html: aMarkup(overrides.text ?? ""),
@@ -42,7 +43,7 @@ export function aLineThread(props: {
 	line: number;
 }): Thread {
 	return aThread({
-		id: `${props.commitOid}:${props.filePath}:${props.line}`,
+		id: aThreadId(`${props.commitOid}:${props.filePath}:${props.line}`),
 		text: `check ${props.filePath}`,
 		anchor: {
 			commit_oid: props.commitOid,
@@ -69,7 +70,7 @@ export function aPinnedThread(props: {
 	resolvedStartLine: number | null;
 }): Thread {
 	return aThread({
-		id: props.id,
+		id: aThreadId(props.id),
 		text: `pinned ${props.id}`,
 		content_pin: {
 			file_path: props.filePath,
@@ -84,7 +85,7 @@ export function aPinnedThread(props: {
 
 export function aReply(overrides: Partial<Reply> = {}): Reply {
 	return {
-		id: "reply-1",
+		id: aReplyId("reply-1"),
 		text: "",
 		text_html: aMarkup(""),
 		channel: "human",

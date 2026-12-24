@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { aReviewId, aThreadId } from "../../__tests__/helpers/review-ids.js";
 import {
 	aPinnedThread,
 	aThread,
@@ -20,7 +21,10 @@ describe("review document generation", () => {
 		host.seedResponse("generate_review_doc", "# generated markdown");
 		const review = createReviewSession();
 
-		const result = await review.generate("/repo", "REVIEW01", ["t1", "t2"]);
+		const result = await review.generate("/repo", aReviewId("REVIEW01"), [
+			aThreadId("t1"),
+			aThreadId("t2"),
+		]);
 
 		expect(host.requests).toContainEqual({
 			cmd: "generate_review_doc",
@@ -33,7 +37,7 @@ describe("review document generation", () => {
 		const reply = host.holdNextReply("generate_review_doc");
 		const review = createReviewSession();
 
-		const result = review.generate("/repo", "REVIEW01", []);
+		const result = review.generate("/repo", aReviewId("REVIEW01"), []);
 		await reply.entered;
 		reply.reject({ code: "no_threads", message: "No threads selected" });
 

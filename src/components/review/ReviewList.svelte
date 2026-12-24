@@ -8,7 +8,7 @@ import Archive from "@lucide/svelte/icons/archive";
 import Pencil from "@lucide/svelte/icons/pencil";
 import Plus from "@lucide/svelte/icons/plus";
 import Trash2 from "@lucide/svelte/icons/trash-2";
-import type { Review } from "../../lib/command-replies.js";
+import type { Review, ReviewId } from "../../lib/command-replies.js";
 import { plural } from "../../lib/plural.js";
 import {
 	activateReview,
@@ -46,12 +46,12 @@ let archivedOpen = $state(false);
 const activeReviewId = $derived(reviewComments.activeReviewId);
 const shownReviewId = $derived(reviewComments.shownReviewId);
 
-function activate(id: string) {
+function activate(id: ReviewId) {
 	if (id === activeReviewId) return;
 	void activateReview(repoPath, id);
 }
 
-let renamingId = $state<string | null>(null);
+let renamingId = $state<ReviewId | null>(null);
 let renameText = $state("");
 
 function openRename(review: Review) {
@@ -70,9 +70,9 @@ function commitRename() {
 	if (id) void renameReview(repoPath, id, renameText);
 }
 
-let deleteConfirmingId = $state<string | null>(null);
+let deleteConfirmingId = $state<ReviewId | null>(null);
 
-function confirmDelete(id: string) {
+function confirmDelete(id: ReviewId) {
 	deleteConfirmingId = null;
 	void deleteReview(repoPath, id);
 }

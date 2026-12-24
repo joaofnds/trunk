@@ -1,5 +1,5 @@
 import { untrack } from "svelte";
-import type { FileDiff, Side } from "../command-replies.js";
+import type { FileDiff, Side, ThreadId } from "../command-replies.js";
 import type { BlockSource } from "../markdown.js";
 import type { DiffNav } from "./diff-nav.js";
 
@@ -8,7 +8,7 @@ import type { DiffNav } from "./diff-nav.js";
 export interface SourceLine {
 	readonly line: number;
 	readonly side: Side;
-	readonly threadId?: string;
+	readonly threadId?: ThreadId;
 }
 
 interface SourceJumpView {

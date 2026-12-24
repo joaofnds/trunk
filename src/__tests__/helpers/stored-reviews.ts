@@ -2,6 +2,7 @@ import type {
 	RepositoryReviews,
 	Review,
 	ReviewContents,
+	ReviewId,
 	ReviewSnapshots,
 	SessionCommit,
 	Thread,
@@ -11,6 +12,7 @@ import { NO_SNAPSHOTS } from "../../lib/review/review-store-read.js";
 import { aMarkup } from "./markup.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
 import { aReview } from "./review-fixture.js";
+import { aReviewId, aThreadId } from "./review-ids.js";
 import { aSessionCommit } from "./session-commit-fixture.js";
 import { aThread } from "./thread-fixture.js";
 
@@ -22,14 +24,14 @@ export interface StoredReview {
 
 interface HeldReviews {
 	readonly reviews: readonly StoredReview[];
-	activeReviewId: string | null;
+	activeReviewId: ReviewId | null;
 }
 
 /** What the store answers while it holds `reviews`, the first of them active unless
  *  `activeReviewId` names another. */
 export function reviewsRead(
 	reviews: readonly StoredReview[],
-	activeReviewId: string | null = reviews.at(0)?.review.id ?? null,
+	activeReviewId: ReviewId | null = reviews.at(0)?.review.id ?? null,
 	snapshots: ReviewSnapshots = NO_SNAPSHOTS,
 ): RepositoryReviews {
 	const active = reviews.find(({ review }) => review.id === activeReviewId);
@@ -77,10 +79,10 @@ export class StoredReviews {
 	constructor(private readonly host: RepositoryReadHost) {
 		host.answers("read_reviews", ({ path }) => this.read(String(path)));
 		host.answers("read_review", ({ path, reviewId }) =>
-			this.readOne(String(path), String(reviewId)),
+			this.readOne(String(path), aReviewId(String(reviewId))),
 		);
 		host.answers("set_active_review", ({ path, reviewId }) =>
-			this.activate(String(path), String(reviewId)),
+			this.activate(String(path), aReviewId(String(reviewId))),
 		);
 	}
 
@@ -93,7 +95,7 @@ export class StoredReviews {
 	hold(
 		path: string,
 		reviews: readonly StoredReview[],
-		activeReviewId: string | null,
+		activeReviewId: ReviewId | null,
 	): void {
 		this.byPath.set(path, { reviews, activeReviewId });
 	}
@@ -119,7 +121,7 @@ export class StoredReviews {
 		);
 	}
 
-	private readOne(path: string, reviewId: string): ReviewContents {
+	private readOne(path: string, reviewId: ReviewId): ReviewContents {
 		const stored = this.byPath
 			.get(path)
 			?.reviews.find(({ review }) => review.id === reviewId);
@@ -128,7 +130,7 @@ export class StoredReviews {
 		return contentsOf(stored);
 	}
 
-	private async activate(path: string, reviewId: string): Promise<null> {
+	private async activate(path: string, reviewId: ReviewId): Promise<null> {
 		const stored = this.byPath.get(path);
 		if (!stored) throw new Error(`${path} holds no review`);
 
@@ -143,7 +145,7 @@ function storedReview(
 	state: "open" | "done",
 	threads: readonly Thread[],
 ): StoredReview {
-	const id = `review-${state}`;
+	const id = aReviewId(`review-${state}`);
 
 	return {
 		review: aReview({
@@ -166,7 +168,7 @@ function storedReview(
 
 function threadOf(state: "open" | "done"): Thread {
 	return aThread({
-		id: `thread-${state}`,
+		id: aThreadId(`thread-${state}`),
 		text: `${state} thread`,
 		text_html: aMarkup(`${state} thread`),
 		commit_oid: "commit-1",

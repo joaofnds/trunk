@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeFile } from "../../__tests__/helpers/factories.js";
+import { aThreadId } from "../../__tests__/helpers/review-ids.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
 import type { Anchor, ReviewSnapshots, Thread } from "../command-replies.js";
 import { buildTree } from "../files/build-tree.js";
@@ -33,11 +34,20 @@ function lineComment(
 	at: Anchor,
 	state: Thread["state"] = "open",
 ): Thread {
-	return aThread({ id, text: `comment ${id}`, state, anchor: at });
+	return aThread({
+		id: aThreadId(id),
+		text: `comment ${id}`,
+		state,
+		anchor: at,
+	});
 }
 
 function commitNote(id: string, commitOid: string): Thread {
-	return aThread({ id, text: `note ${id}`, commit_oid: commitOid });
+	return aThread({
+		id: aThreadId(id),
+		text: `note ${id}`,
+		commit_oid: commitOid,
+	});
 }
 
 function currentFileComment(
@@ -46,7 +56,7 @@ function currentFileComment(
 	state: Thread["state"] = "open",
 ): Thread {
 	return aThread({
-		id,
+		id: aThreadId(id),
 		text: `pin ${id}`,
 		state,
 		content_pin: {
@@ -71,7 +81,7 @@ describe("commitOidForComment", () => {
 	});
 
 	it("returns empty string for a note with no commit oid", () => {
-		const note = aThread({ id: "n2", text: "orphan note" });
+		const note = aThread({ id: aThreadId("n2"), text: "orphan note" });
 		expect(commitOidForComment(note)).toBe("");
 	});
 });

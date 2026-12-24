@@ -19,6 +19,7 @@ import {
 import { stubLayout } from "../../__tests__/helpers/layout-stub";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { aThreadId } from "../../__tests__/helpers/review-ids.js";
 import {
 	diffProps,
 	preferencesWith,
@@ -351,7 +352,7 @@ describe("DiffPanel navigation of rendered changes", () => {
 		});
 		const preferences = preferencesWith({ renderMode: "rendered" });
 		const thread = aThread({
-			id: "later-markdown-thread",
+			id: aThreadId("later-markdown-thread"),
 			state: "done",
 			anchor: {
 				commit_oid: "abc123",

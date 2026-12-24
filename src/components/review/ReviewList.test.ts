@@ -3,12 +3,13 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
+import { aReviewId } from "../../__tests__/helpers/review-ids.js";
 import { ShownReviewList } from "../../__tests__/helpers/shown-review-list.js";
 import ReviewList from "./ReviewList.svelte";
 
 const ACTIVE = aReview();
 const OPEN = aReview({
-	id: "READYRV1",
+	id: aReviewId("READYRV1"),
 	title: "Auth review",
 	state: "open",
 	visible_to_agent: true,

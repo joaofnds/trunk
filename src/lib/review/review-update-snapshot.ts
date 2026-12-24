@@ -1,3 +1,4 @@
+import type { ReviewId } from "../command-replies.js";
 import { invokeForUpdate, safeInvoke } from "../invoke.js";
 import {
 	readPreference,
@@ -41,19 +42,20 @@ export async function flushReviewComposerForUpdate(
 export async function restoreReviewUpdateComposer(
 	editors: ReviewEditorStore,
 	saved: ReviewUpdateComposer,
+	reviewId: ReviewId | null,
 ): Promise<void> {
 	if (!saved.target.filePath)
 		throw new Error("The saved comment file is missing.");
-	const session = editors.composer(saved.target, saved.reviewId);
+	const session = editors.composer(saved.target, reviewId);
 	const opened =
 		saved.mode === "full-file"
 			? session.openFullFile(
 					saved.target.filePath,
 					saved.captured,
-					saved.reviewId,
+					reviewId,
 					saved.target,
 				)
-			: session.openDiff(saved.captured, saved.reviewId, saved.target);
+			: session.openDiff(saved.captured, reviewId, saved.target);
 	if (!opened)
 		throw new Error(
 			"Finish the open comment before restoring the saved draft.",

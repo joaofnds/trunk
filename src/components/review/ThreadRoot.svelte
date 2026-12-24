@@ -4,7 +4,7 @@
 import Pencil from "@lucide/svelte/icons/pencil";
 import Trash2 from "@lucide/svelte/icons/trash-2";
 import { tick } from "svelte";
-import type { Thread } from "../../lib/command-replies.js";
+import type { Thread, ThreadId } from "../../lib/command-replies.js";
 import type { Draft } from "../../lib/draft.svelte.js";
 import { externalLinks } from "../../lib/external-links.js";
 import { markup } from "../../lib/markup.js";
@@ -21,7 +21,7 @@ interface Props {
 	draft: Draft;
 	virtualized: boolean;
 	/** Resolves to whether the edit was saved, which ends the editing. */
-	onedit: (id: string, text: string) => Promise<boolean>;
+	onedit: (id: ThreadId, text: string) => Promise<boolean>;
 	ondelete: () => void;
 }
 
