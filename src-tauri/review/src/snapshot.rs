@@ -78,14 +78,14 @@ pub fn current(
     kind: SnapshotKind,
     prior: Option<git2::Oid>,
 ) -> Result<git2::Oid, TrunkError> {
-    let current_tree = kind.tree_oid(repo)?;
+    let tree = kind.tree_oid(repo)?;
     if let Some(prior) = prior
-        && commit::find(repo, prior)?.is_some_and(|kept| kept.tree_id() == current_tree)
+        && commit::find(repo, prior)?.is_some_and(|kept| kept.tree_id() == tree)
     {
         return Ok(prior);
     }
 
-    snapshot(repo, kind)
+    commit_tree(repo, kind, tree)
 }
 
 /// A new commit of the tree for `kind`, on top of HEAD when there is one. No ref holds it
@@ -96,7 +96,15 @@ pub fn current(
 /// Returns the git error when the tree will not build, HEAD will not read, or
 /// the commit will not write.
 pub fn snapshot(repo: &git2::Repository, kind: SnapshotKind) -> Result<git2::Oid, TrunkError> {
-    let tree = repo.find_tree(kind.tree_oid(repo)?)?;
+    commit_tree(repo, kind, kind.tree_oid(repo)?)
+}
+
+fn commit_tree(
+    repo: &git2::Repository,
+    kind: SnapshotKind,
+    tree: git2::Oid,
+) -> Result<git2::Oid, TrunkError> {
+    let tree = repo.find_tree(tree)?;
     let head = head::commit(repo)?;
     let parents: Vec<&git2::Commit> = head.iter().collect();
     let author = snapshot_signature()?;
