@@ -93,8 +93,6 @@ pub fn position(repo: &mut Repository, oid: CommitId) -> Result<Option<usize>, g
 /// Returns `stash_not_found` when `oid` is no longer in the stash list, `conflict_state`
 /// when the apply conflicts, and the git error otherwise.
 pub fn pop(repo: &mut Repository, oid: CommitId) -> Result<(), TrunkError> {
-    // Held from finding the stash to dropping it: a stash saved in between would take
-    // the position, and the drop would throw away the stash just saved.
     write_gate::hold(repo, |repo| {
         let position = current_position(repo, oid)?;
         // Apply and drop separately rather than `stash_pop`: git2's pop drops the entry
@@ -106,8 +104,18 @@ pub fn pop(repo: &mut Repository, oid: CommitId) -> Result<(), TrunkError> {
             return Err(TrunkError::new(Code::ConflictState, POP_CONFLICT_MESSAGE));
         }
 
-        Ok(repo.stash_drop(position)?)
+        drop_applied(repo, oid)
     })
+}
+
+/// Every linked worktree and every other git shares the stash list, and one of them may
+/// have saved or dropped a stash since this one was found, so it is found again.
+fn drop_applied(repo: &mut Repository, oid: CommitId) -> Result<(), TrunkError> {
+    if let Some(position) = position(repo, oid)? {
+        repo.stash_drop(position)?;
+    }
+
+    Ok(())
 }
 
 /// Apply a stash, leaving it in the stash list.
@@ -158,3 +166,6 @@ fn changed_paths(diff: &Diff<'_>) -> Vec<PathBuf> {
         .filter_map(|delta| delta.new_file().path().map(Path::to_path_buf))
         .collect()
 }
+
+#[cfg(test)]
+mod tests;
