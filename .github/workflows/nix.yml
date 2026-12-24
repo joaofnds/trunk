@@ -1,0 +1,40 @@
+name: Nix
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: &inputs
+      - 'flake.nix'
+      - 'flake.lock'
+      - 'nix/**'
+      - 'package.json'
+      - 'bun.lock'
+      - 'patches/**'
+      - 'src-tauri/**/Cargo.toml'
+      - 'src-tauri/Cargo.lock'
+      - 'src-tauri/tauri.conf.json'
+      - '.github/workflows/nix.yml'
+  pull_request:
+    paths: *inputs
+
+concurrency:
+  group: nix-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Nix Build
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - run: nix run . --print-build-logs -- --version
+      - run: nix run .#source --print-build-logs -- --version

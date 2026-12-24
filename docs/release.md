@@ -68,6 +68,23 @@ release cancels it, re-run it with `gh run rerun <ci-run-id> --failed`, wait for
 and re-run the release's failed jobs. A commit that only its tag pushed, and no push to
 main ended on, never gets a CI run, and `ci-passed` gives up on it after an hour.
 
+## The Nix flake
+
+`nix run github:joaofnds/trunk` installs the files of the release that `nix/release.json`
+names, and `nix run github:joaofnds/trunk#source` compiles the checkout. The release has no
+file for ARM Linux, so both compile there.
+
+The hashes exist only once the release is built, so `update-flake` writes them after
+`publish`: `scripts/nix-release.sh` describes the latest release, the job runs it through
+Nix on Linux, then pushes `nix/release.json` to main. A tag therefore still names the
+release before it, and `#source` is what builds the tag itself.
+
+main takes only reviewed pull requests, which the workflow's own token cannot bypass, so the
+push uses the `NIX_FLAKE_TOKEN` secret, a token of someone who can push to main. Its commit
+says `[skip ci]`, so it neither runs CI nor cancels a run in progress. When the job fails,
+the release is already public and the flake keeps installing the one before it. Re-run it
+with `gh run rerun <run-id> --failed`.
+
 ## Build cache
 
 A tag build restores compiled dependencies from a cache it cannot save, because GitHub

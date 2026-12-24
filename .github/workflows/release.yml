@@ -305,3 +305,40 @@ jobs:
           git add "Casks/trunk.rb" "Casks/trunk@${VERSION}.rb"
           git commit -m "Update trunk to ${TAG}, and pin trunk@${VERSION}"
           git push
+
+  update-flake:
+    needs: [publish]
+    runs-on: ubuntu-latest
+    if: ${{ !contains(github.ref_name, '-') }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Point the flake at the latest release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: scripts/nix-release.sh > nix/release.json
+
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+
+      - name: Run the release through Nix
+        run: nix run . --print-build-logs -- --version
+
+      - name: Push the flake to main
+        env:
+          NIX_FLAKE_TOKEN: ${{ secrets.NIX_FLAKE_TOKEN }}
+        run: |
+          if git diff --quiet; then
+            echo "The flake already installs the latest release."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --all -m "chore(nix): install trunk $(jq -r .version nix/release.json)" -m "[skip ci]"
+          git pull --rebase origin main
+          git push "https://x-access-token:${NIX_FLAKE_TOKEN}@github.com/joaofnds/trunk.git" HEAD:main
