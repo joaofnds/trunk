@@ -3,8 +3,7 @@
 //!
 //! A named-rule test reads `graph-corpus/rule-inputs/<shape>.json` and never calls `capture()`, so
 //! without this check the claim "the committed data is what the repository produces" would be
-//! true only on the day it was captured. Ignored by default: rebuilding the repositories is
-//! the cost the migration removes from the fast loop. `just graph-fidelity` runs it.
+//! true only on the day it was captured. `just graph-fidelity` runs it alone.
 
 use std::path::Path;
 
@@ -165,7 +164,6 @@ fn input_drift() -> Vec<String> {
 }
 
 #[test]
-#[ignore = "rebuilds every fixture repository; `just graph-fidelity` runs it"]
 fn every_committed_input_matches_a_fresh_capture() {
     let drifted = input_drift();
 

@@ -645,8 +645,9 @@ than a gate.
 someone runs `just graph-capture`**, which rebuilds the corpus into a throwaway directory
 and rewrites every input. The same recipe then rebuilds the named-rule shapes in
 `src-tauri/git/src/graph/tests/shapes/` and rewrites `src-tauri/git/graph-corpus/rule-inputs/`,
-which the hand-asserted tests in `src-tauri/git/src/graph/tests/` read. `just graph-fidelity` is the check that those
-rule inputs still equal a fresh capture of their repository. Two consecutive runs must produce identical files; that reproducibility check
+which the hand-asserted tests in `src-tauri/git/src/graph/tests/` read. The fidelity check, which runs
+with the other Rust tests and alone as `just graph-fidelity`, fails when one of those rule
+inputs no longer equals a fresh capture of its repository. Two consecutive runs must produce identical files; that reproducibility check
 replaced the one the suite used to make on every run. `graph-capture` is upstream of the
 goldens and is not `graph-accept` — a capture that moves a layout turns the suite red, and
 that redness is the signal.

@@ -15,10 +15,10 @@ just dev          # Vite dev + Tauri watch (no .app bundle, so your screen tools
 just dev-app      # Debug .app you can drive and screenshot (docs/build-environment.md)
 just tui          # Run the terminal app (src-tauri/tui) on a repository, the current directory when none is named
 just build        # Production build
-just quick        # Static only: fmt, biome, svelte-check (~3s)
+just quick        # Static only: fmt, biome, svelte-check (~5s)
 just fix          # Write Biome's fixes, in place of `biome check --write`, which breaks Svelte markup
-just front        # biome, svelte-check, vitest (~14s)
-just rust         # Everything that touches Rust (~12s; longer after an edit)
+just front        # biome, svelte-check, vitest (~25s)
+just rust         # Everything that touches Rust (~30s; longer after an edit)
 just check        # Run all checks
 just audit        # Dependency advisories (cargo-audit + bun audit)
 just mutants      # Which mutations the Rust tests miss (slow, opt-in)

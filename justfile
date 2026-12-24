@@ -420,9 +420,9 @@ graph-accept reason="":
 graph-capture:
     scripts/graph-capture.sh
 
-# Prove every captured rule input still equals a fresh capture of its repository (slow)
+# Prove every captured rule input still equals a fresh capture of its repository, as the Rust tests do on every run
 graph-fidelity:
-    GIT_CONFIG_SYSTEM=/dev/null scripts/graph-tests.sh --ignored fidelity
+    GIT_CONFIG_SYSTEM=/dev/null scripts/graph-tests.sh fidelity
 
 # Verify every recorded mutation anchor still matches its source exactly once (milliseconds)
 graph-sweep-check:
@@ -437,7 +437,7 @@ graph-svg fixture="":
     echo "$out" >&2
     open "$out"
 
-# Measure mutation coverage: apply each anchor, run the graph suites, restore (about 5 min)
+# Measure mutation coverage: apply each anchor, run the graph suites, restore (about 3 min)
 graph-sweep *args="--run":
     python3 scripts/graph-mutation-sweep.py {{args}}
 

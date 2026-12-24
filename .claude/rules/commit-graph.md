@@ -256,16 +256,11 @@ then mirror the same edit into the changelog.
   `PlacementInput` literals by design, where the literal is the unit's input rather than a
   stand-in for a repository, and is the only way to state an input `capture()` cannot produce
   — the missing-parent and cycle contracts among them
-- `just graph-fidelity` is the only thing standing behind "a rule input is what the repository
-  produces", and **nothing runs it for you**: the check is `#[ignore]`d and sits in neither
-  `just check` nor CI. Run it in the same change as any edit to `graph/tests/shapes.rs` or
-  a shape under `graph/tests/shapes/`, to any shape builder in `graph/tests/fidelity.rs` — `SHAPES` and the two local ones — to
-  `RepositoryBuilder` in `src-tauri/git/src/test_repo/builder.rs` or the files under `builder/`,
-  whose pinned clock builds eight of the captured inputs, to `capture` in `graph.rs`, or to the dirtiness definition in `status.rs` — a
-  rule input freezes `worktree_dirty` as a bool
-  (`graph_input/captured.rs`, `CapturedGraph`), so a narrowed predicate leaves the
-  stash-dirtiness tests green on data the repository no longer produces — and after any `just graph-capture`. A drift
-  it reports is a suspected defect, never a stale artifact
+- The fidelity check in `graph/tests/fidelity.rs` is the only thing standing behind "a rule
+  input is what the repository produces". It runs with the Rust tests, in `just check` and in CI
+  (since 2026-12-24 at the user's direction, because it takes two seconds). Run it alone with
+  `just graph-fidelity` while you edit a shape, `RepositoryBuilder`, `capture` or the dirtiness
+  definition in `status.rs`. A drift it reports is a suspected defect, never a stale artifact
 - Two kinds of test in `graph/tests.rs` and under `graph/tests/` stay repository-built. **(a) Binding** — a test whose
   subject is git2 itself: the five `graph_and_dirty_counts_agree_when_*` — they read the live
   `status::worktree_dirty`, which a capture freezes, and are what still catches a narrowed
@@ -311,7 +306,7 @@ then mirror the same edit into the changelog.
   longer carries, so that section is the verdict's only surviving record. Never delete an anchor
   to silence the alarm, and never
   edit a pipeline source to kill a mutant. The alarm and the measurement are different things
-  and only the alarm is in `just check`; the full sweep is about 5 minutes and stays on demand,
+  and only the alarm is in `just check`; the full sweep is about 3 minutes and stays on demand,
   which `justfile`'s `graph-sweep` comment restates. (Added 2026-08-12: milestone 4's
   behaviour-preserving extraction moved every measured site while every golden stayed green,
   which is the failure this anchor set exists to catch)

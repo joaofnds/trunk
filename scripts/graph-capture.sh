@@ -6,9 +6,8 @@
 #
 # Builds the three graph corpora from the trunk-fixtures crate into a throwaway
 # directory and writes one `src-tauri/git/graph-corpus/inputs/<corpus>-<name>.json` per repository.
-# The golden suite reads those files, so no graph suite builds a git repository any
-# more — which is what makes a hand-applied mutation cycle cheap enough to sweep
-# (`just graph-sweep`).
+# The golden suite reads those files and builds no git repository, which keeps a mutation
+# cycle cheap enough to sweep (`just graph-sweep`).
 #
 # Then rebuilds the named-rule shapes, the repositories the graph tests in
 # `src-tauri/git/src/graph/tests/` would otherwise build inline, and writes
@@ -19,9 +18,9 @@
 # Rerun this after editing a graph case in `src-tauri/fixtures/src/cases/` (`graph_lanes.rs`,
 # `graph_merges.rs`, `stash_lanes.rs`), or any shape in
 # `src-tauri/git/src/graph/tests/shapes/` or in `fidelity.rs` beside it.
-# Nothing else notices such an edit: the inputs are committed, and the goldens are computed
-# from the inputs. `just graph-fidelity` is the check that a rule input still equals a fresh
-# capture of its repository.
+# The Rust tests fail when a rule input no longer equals a fresh capture of its shape
+# (`just graph-fidelity` runs that check alone). No golden notices an edited graph case: the
+# goldens are computed from the committed inputs.
 #
 # This is NOT `graph-accept`. Capturing rewrites the inputs the goldens are computed
 # from, which is upstream of the goldens themselves — so a capture that moves a layout
@@ -85,6 +84,6 @@ fi
 printf 'captured %d fixture inputs into %s\n' "$written" "${OUT#"$ROOT"/}"
 
 # The named-rule shapes are test code, not a fixture case, so a test writes them.
-TRUNK_CAPTURE_GRAPH_INPUTS=1 "$ROOT/scripts/graph-tests.sh" --ignored fidelity >/dev/null
+TRUNK_CAPTURE_GRAPH_INPUTS=1 "$ROOT/scripts/graph-tests.sh" fidelity >/dev/null
 
 printf 'captured the named-rule inputs into %s\n' "src-tauri/git/graph-corpus/rule-inputs"

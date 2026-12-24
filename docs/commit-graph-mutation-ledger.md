@@ -32,7 +32,7 @@ all in `placement.rs`, which are covered by inference, caught or unviable at `01
 the named-rule tests as they then stood, except the sites the milestone-4 extraction introduced, which
 §"Extraction-introduced sites" below enumerates.
 
-**"Survives" means survives the graph suites**, not `just check`. The `0112f0a` baseline was
+**"Survives" means survives the suites `scripts/graph-tests.sh` runs**, not `just check`. The `0112f0a` baseline was
 taken against the whole suite, so a survivor here could in principle be caught elsewhere. Kills
 are sound either way.
 

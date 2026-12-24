@@ -150,9 +150,8 @@ golden acceptance, and `scripts/graph-accept.sh` fingerprints that directory who
 **Fidelity check**: `just graph-fidelity`: rebuilds every named-rule shape, re-runs
 `graph::capture`, and byte-compares against the committed rule input. A migrated test never
 calls `capture()`, so this is the only thing standing behind the claim that its data is what
-the repository produces. Offline and `#[ignore]`d, because rebuilding the repositories is the
-cost the migration removed from the fast loop. A mismatch is a suspected defect, never a
-stale artifact.
+the repository produces. It runs with the other Rust tests, and the recipe runs it alone. A
+mismatch is a suspected defect, never a stale artifact.
 
 **Layout golden**: a committed text artifact recording the complete layout `graph::snapshot`
 produces for one fixture repository: every row's column, colour index, edges, flags, refs and
