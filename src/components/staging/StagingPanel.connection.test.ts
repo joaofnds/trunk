@@ -15,7 +15,7 @@ import {
 	DISCARD,
 	STAGING,
 	UNSTAGING,
-} from "../../lib/machines/machine-connections.svelte.js";
+} from "../../lib/machines/unconfirmed-writes.svelte.js";
 import StagingPanel from "./StagingPanel.svelte";
 
 const ON_DELTA = "tailnet://delta/home/me/atlas";
@@ -42,7 +42,7 @@ describe(StagingPanel, () => {
 
 			await pressOn(fileRow("README.md"), "Stage file");
 
-			expect(host.connections.unconfirmedWrite(ON_DELTA)).toBe(STAGING);
+			expect(host.connections.unconfirmed.of(ON_DELTA)).toBe(STAGING);
 			expect(toastsShown()).toEqual([]);
 		});
 
@@ -52,7 +52,7 @@ describe(StagingPanel, () => {
 
 			await pressOn(fileRow("src/a.ts"), "Unstage file");
 
-			expect(host.connections.unconfirmedWrite(ON_DELTA)).toBe(UNSTAGING);
+			expect(host.connections.unconfirmed.of(ON_DELTA)).toBe(UNSTAGING);
 			expect(toastsShown()).toEqual([]);
 		});
 
@@ -69,7 +69,7 @@ describe(StagingPanel, () => {
 
 				await press(action);
 
-				expect(host.connections.unconfirmedWrite(ON_DELTA)).toBe(write);
+				expect(host.connections.unconfirmed.of(ON_DELTA)).toBe(write);
 				expect(toastsShown()).toEqual([]);
 			},
 		);
@@ -83,6 +83,6 @@ describe(StagingPanel, () => {
 		await press("Mark All Resolved");
 
 		expect(errorsShown()).toEqual([ENDED.message]);
-		expect(host.connections.unconfirmedWrite(ON_DELTA)).toBeNull();
+		expect(host.connections.unconfirmed.of(ON_DELTA)).toBeNull();
 	});
 });

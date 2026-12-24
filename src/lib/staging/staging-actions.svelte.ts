@@ -7,14 +7,14 @@ import {
 	gitPathArgument,
 } from "../files/file-status.js";
 import { safeInvoke } from "../invoke.js";
+import { machineConnections } from "../machines/machine-connections.svelte.js";
 import {
 	DISCARD,
-	machineConnections,
 	reportWriteFailure,
 	STAGING,
 	UNSTAGING,
 	type Write,
-} from "../machines/machine-connections.svelte.js";
+} from "../machines/unconfirmed-writes.svelte.js";
 import type { ConflictedFiles } from "../merge/conflicted-files.js";
 import type { MergeSide } from "../merge/merge-side-rows.js";
 import { plural } from "../plural.js";
@@ -34,7 +34,7 @@ interface StagingActionsView {
  *  action on it races this one. */
 export class StagingActions {
 	#busy = $state.raw<ReadonlySet<string>>(new Set());
-	readonly #connections = machineConnections();
+	readonly #unconfirmed = machineConnections()?.unconfirmed;
 
 	constructor(
 		private readonly repo: string,
@@ -228,7 +228,7 @@ export class StagingActions {
 		try {
 			await change();
 		} catch (rejection) {
-			reportWriteFailure(this.#connections, {
+			reportWriteFailure(this.#unconfirmed, {
 				repoPath: this.repo,
 				write,
 				rejection,

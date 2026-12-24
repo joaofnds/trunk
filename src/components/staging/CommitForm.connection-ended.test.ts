@@ -14,11 +14,10 @@ import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import type { TrunkError } from "../../lib/invoke.js";
 import {
-	AMEND,
-	COMMIT,
 	MACHINE_CONNECTIONS,
 	MachineConnections,
 } from "../../lib/machines/machine-connections.svelte.js";
+import { AMEND, COMMIT } from "../../lib/machines/unconfirmed-writes.svelte.js";
 import { CommitFormSession } from "../../lib/staging/commit-form-session.svelte.js";
 import CommitForm from "./CommitForm.svelte";
 
@@ -54,7 +53,7 @@ describe(CommitForm, () => {
 
 			await press("Commit");
 
-			expect(connections.unconfirmedWrite(ON_DELTA)).toBe(COMMIT);
+			expect(connections.unconfirmed.of(ON_DELTA)).toBe(COMMIT);
 			expect(errorsShown()).toEqual([]);
 		});
 
@@ -76,7 +75,7 @@ describe(CommitForm, () => {
 
 			await press("Amend");
 
-			expect(connections.unconfirmedWrite(ON_DELTA)).toBe(AMEND);
+			expect(connections.unconfirmed.of(ON_DELTA)).toBe(AMEND);
 			expect(errorsShown()).toEqual([]);
 		});
 
@@ -89,7 +88,7 @@ describe(CommitForm, () => {
 			await press("Amend");
 
 			expect(errorsShown()).toEqual([ended.message]);
-			expect(connections.unconfirmedWrite(ON_DELTA)).toBeNull();
+			expect(connections.unconfirmed.of(ON_DELTA)).toBeNull();
 			expect(host.count("amend_commit")).toBe(0);
 		});
 	});

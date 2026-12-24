@@ -41,7 +41,7 @@ let {
 const submission = new CommitFormSubmission({
 	repository: () => repoPath,
 	session: () => session,
-	connections: machineConnections(),
+	unconfirmed: machineConnections()?.unconfirmed,
 });
 
 let subjectError = $state("");

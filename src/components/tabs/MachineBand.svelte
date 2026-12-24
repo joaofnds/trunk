@@ -1,8 +1,6 @@
 <script lang="ts">
-import {
-	machineConnections,
-	unconfirmed,
-} from "../../lib/machines/machine-connections.svelte.js";
+import { machineConnections } from "../../lib/machines/machine-connections.svelte.js";
+import { unconfirmed } from "../../lib/machines/unconfirmed-writes.svelte.js";
 import { machineOf } from "../../lib/path.js";
 import Button from "../../lib/ui/Button.svelte";
 import type { StatusDotTone } from "../../lib/ui/StatusDot.svelte";
@@ -37,7 +35,7 @@ const stands = $derived(
 	machine === null ? null : (connections?.standingOf(machine) ?? null),
 );
 const unconfirmedWrite = $derived(
-	connections?.unconfirmedWrite(repoPath) ?? null,
+	connections?.unconfirmed.of(repoPath) ?? null,
 );
 const said = $derived.by((): Said | null => {
 	if (machine === null) return null;
@@ -81,7 +79,7 @@ let region = $state<HTMLElement>();
  *  when Dismiss had them, since the button leaves with the note. */
 function dismiss() {
 	const hadKeys = region?.contains(document.activeElement) ?? false;
-	connections?.dismissUnconfirmed(repoPath);
+	connections?.unconfirmed.dismiss(repoPath);
 	if (!hadKeys || !region) return;
 
 	const band = region;

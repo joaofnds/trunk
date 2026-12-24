@@ -9,11 +9,11 @@ import type { PanelDiffKind } from "../files/diff-kind.js";
 import { isTrunkError, safeInvoke } from "../invoke.js";
 import {
 	DISCARD,
-	type MachineConnections,
 	reportWriteFailure,
 	STAGING,
 	UNSTAGING,
-} from "../machines/machine-connections.svelte.js";
+	type UnconfirmedWrites,
+} from "../machines/unconfirmed-writes.svelte.js";
 import { plural } from "../plural.js";
 import type {
 	StagingAction,
@@ -25,7 +25,7 @@ import type { HunkContext } from "./hunk-context.svelte.js";
 import type { LineSelection } from "./line-selection.svelte.js";
 
 interface DiffStagingView {
-	readonly connections: MachineConnections | undefined;
+	readonly unconfirmed: UnconfirmedWrites | undefined;
 	readonly selection: LineSelection;
 	repoPath(): string;
 	kind(): PanelDiffKind;
@@ -112,7 +112,7 @@ export class DiffStaging {
 		unit: StagingTarget["unit"],
 		rejection: unknown,
 	): void {
-		reportWriteFailure(this.view.connections, {
+		reportWriteFailure(this.view.unconfirmed, {
 			repoPath: this.view.repoPath(),
 			write: WRITES[action],
 			rejection,

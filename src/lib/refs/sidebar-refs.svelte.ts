@@ -3,7 +3,7 @@ import { CoalescedTask } from "../coalesced-task.js";
 import type { RefsResponse } from "../command-replies.js";
 import { reportErrorToast } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
-import { failedForNoConnection } from "../machines/machine-connections.svelte.js";
+import { failedForNoConnection } from "../machines/no-connection.js";
 import type { Scheduler } from "../scheduler.js";
 import { NO_REFS, type RefList, refListOf } from "./ref-list.js";
 

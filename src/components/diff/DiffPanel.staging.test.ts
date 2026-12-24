@@ -13,12 +13,14 @@ import {
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
 import type { CommandName } from "../../lib/invoke.js";
 import {
-	DISCARD,
 	MACHINE_CONNECTIONS,
 	MachineConnections,
+} from "../../lib/machines/machine-connections.svelte.js";
+import {
+	DISCARD,
 	STAGING,
 	UNSTAGING,
-} from "../../lib/machines/machine-connections.svelte.js";
+} from "../../lib/machines/unconfirmed-writes.svelte.js";
 
 let host: RepositoryReadHost;
 
@@ -237,7 +239,7 @@ describe("DiffPanel staging", () => {
 				await fireEvent.click(screen.getByRole("button", { name: action }));
 
 				await waitFor(() =>
-					expect(connections.unconfirmedWrite(onDelta)).toBe(write),
+					expect(connections.unconfirmed.of(onDelta)).toBe(write),
 				);
 				expect(toastsShown()).toEqual([]);
 			},
@@ -265,7 +267,7 @@ describe("DiffPanel staging", () => {
 			);
 
 			await waitFor(() =>
-				expect(connections.unconfirmedWrite(onDelta)).toBe(DISCARD),
+				expect(connections.unconfirmed.of(onDelta)).toBe(DISCARD),
 			);
 			expect(toastsShown()).toEqual([]);
 		});

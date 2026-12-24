@@ -3,7 +3,7 @@ import type { DiffRequestOptions } from "../command-arguments.js";
 import type { FileDiff } from "../command-replies.js";
 import { errorMessage, reportErrorToast } from "../error-report.js";
 import type { FileKey } from "../files/file-status.js";
-import { failedForNoConnection } from "../machines/machine-connections.svelte.js";
+import { failedForNoConnection } from "../machines/no-connection.js";
 import { sameData } from "../same-data.js";
 import type { Scheduler } from "../scheduler.js";
 import type { ContentMode } from "../types.js";

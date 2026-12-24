@@ -11,10 +11,8 @@ import { RevisionDiff } from "../diff/revision-diff.svelte.js";
 import { reportErrorToast } from "../error-report.js";
 import type { FileKey } from "../files/file-status.js";
 import { isTrunkError } from "../invoke.js";
-import {
-	failedForNoConnection,
-	machineConnections,
-} from "../machines/machine-connections.svelte.js";
+import { machineConnections } from "../machines/machine-connections.svelte.js";
+import { failedForNoConnection } from "../machines/no-connection.js";
 import { machineOf } from "../path.js";
 import { span } from "../perf.js";
 import type { Scheduler } from "../scheduler.js";

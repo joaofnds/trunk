@@ -3,10 +3,10 @@ import { isTrunkError, safeInvoke, type TrunkError } from "../invoke.js";
 import {
 	AMEND,
 	COMMIT,
-	type MachineConnections,
 	reportWriteFailure,
+	type UnconfirmedWrites,
 	type Write,
-} from "../machines/machine-connections.svelte.js";
+} from "../machines/unconfirmed-writes.svelte.js";
 import { clearErrorToasts } from "../toast.svelte.js";
 import type { CommitDraft } from "./commit-drafts.js";
 import type { CommitFormSession } from "./commit-form-session.svelte.js";
@@ -15,7 +15,7 @@ import { saveStash } from "./stash-actions.js";
 interface CommitFormSubmissionView {
 	repository(): string;
 	session(): CommitFormSession;
-	readonly connections: MachineConnections | undefined;
+	readonly unconfirmed: UnconfirmedWrites | undefined;
 }
 
 export class CommitFormSubmission {
@@ -119,7 +119,7 @@ export class CommitFormSubmission {
 	}
 
 	#reportFailure(write: Write, rejection: unknown, fallback: string): void {
-		reportWriteFailure(this.view.connections, {
+		reportWriteFailure(this.view.unconfirmed, {
 			repoPath: this.view.repository(),
 			write,
 			rejection,

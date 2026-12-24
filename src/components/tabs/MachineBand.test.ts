@@ -4,11 +4,13 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
-	COMMIT,
 	MACHINE_CONNECTIONS,
 	MachineConnections,
-	reportWriteFailure,
 } from "../../lib/machines/machine-connections.svelte.js";
+import {
+	COMMIT,
+	reportWriteFailure,
+} from "../../lib/machines/unconfirmed-writes.svelte.js";
 import MachineBand from "./MachineBand.svelte";
 
 const ON_DELTA = "tailnet://delta/home/me/atlas";
@@ -37,7 +39,7 @@ function band(repoPath = ON_DELTA) {
 	}
 
 	function commitEnded(onRepository = repoPath) {
-		reportWriteFailure(connections, {
+		reportWriteFailure(connections.unconfirmed, {
 			repoPath: onRepository,
 			write: COMMIT,
 			rejection: {

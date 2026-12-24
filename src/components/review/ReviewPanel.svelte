@@ -4,7 +4,7 @@ import { BAR_HEIGHT } from "../../lib/chrome-heights.js";
 import type { ReviewId, Thread, ThreadId } from "../../lib/command-replies.js";
 import { errorMessage } from "../../lib/error-report.js";
 import { filterShortcut } from "../../lib/filter-shortcut.js";
-import { failedForNoConnection } from "../../lib/machines/machine-connections.svelte.js";
+import { failedForNoConnection } from "../../lib/machines/no-connection.js";
 import { plural } from "../../lib/plural.js";
 import { CommitNote } from "../../lib/repo/commit-note.svelte.js";
 import {

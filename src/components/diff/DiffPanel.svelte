@@ -228,7 +228,7 @@ const actions = new DiffSelectionActions({
 	onlinehistory: () => onlinehistory,
 });
 const staging = new DiffStaging({
-	connections: machineConnections(),
+	unconfirmed: machineConnections()?.unconfirmed,
 	selection,
 	repoPath: () => repoPath,
 	kind: () => diffKind,
