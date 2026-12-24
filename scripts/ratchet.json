@@ -130,7 +130,7 @@
 		"src/components/repo/RepoView.uncommitted-message.runtime.test.ts": 4,
 		"src/components/repo/RepoView.way-back.runtime.test.ts": 1,
 		"src/components/repo/RepoView.worktree.runtime.test.ts": 6,
-		"src/components/review/CommentBadge.test.ts": 1,
+		"src/components/CommentBadge.test.ts": 1,
 		"src/components/review/CommentEditor.test.ts": 3,
 		"src/components/review/ReviewList.delete.test.ts": 3,
 		"src/components/review/ReviewList.rename.test.ts": 1,

@@ -1,7 +1,7 @@
 <script lang="ts" generics="Match">
-import { findScope } from "../../lib/find-scope.js";
-import type { FoundMatches } from "../../lib/literal-pattern.js";
-import SearchBar from "../SearchBar.svelte";
+import { findScope } from "../lib/find-scope.js";
+import type { FoundMatches } from "../lib/literal-pattern.js";
+import SearchBar from "./SearchBar.svelte";
 
 interface Props {
 	placeholder: string;

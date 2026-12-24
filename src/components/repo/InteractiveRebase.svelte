@@ -8,8 +8,8 @@ import type { DrawnPane } from "../../lib/repo/side-panes.svelte.js";
 import Splitter from "../../lib/ui/Splitter.svelte";
 import type DiffPanel from "../diff/DiffPanel.svelte";
 import LazyView from "../LazyView.svelte";
-import type { CommitDetailContext } from "../repo/pane-context.js";
-import type { repoPanels } from "../repo/repo-panels.js";
+import type { CommitDetailContext } from "./pane-context.js";
+import type { repoPanels } from "./repo-panels.js";
 
 type Searchable = { openFind(): void };
 

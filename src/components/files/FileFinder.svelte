@@ -11,8 +11,8 @@ import {
 	tallyEntries,
 	tallyTotal,
 } from "../../lib/review/review-filter.js";
+import CommentBadge from "../CommentBadge.svelte";
 import FindPalette from "../FindPalette.svelte";
-import CommentBadge from "../review/CommentBadge.svelte";
 import FilePathLabel from "./FilePathLabel.svelte";
 
 interface Props {

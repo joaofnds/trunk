@@ -6,13 +6,13 @@
 // so it clears AAA on a selected row as well as a resting one. Hides
 // itself when the tally counts nothing, so no parent has to.
 import MessageSquare from "@lucide/svelte/icons/message-square";
-import { plural } from "../../lib/plural.js";
+import { plural } from "../lib/plural.js";
 import {
 	tallyBreakdown,
 	tallyEntries,
 	tallyTotal,
-} from "../../lib/review/review-filter.js";
-import type { ReviewTally } from "../../lib/types.js";
+} from "../lib/review/review-filter.js";
+import type { ReviewTally } from "../lib/types.js";
 
 interface Props {
 	tally: ReviewTally | null | undefined;

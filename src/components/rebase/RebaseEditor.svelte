@@ -12,7 +12,7 @@ import { RebasePlan } from "../../lib/rebase/rebase-plan.svelte.js";
 import type { RebaseStep } from "../../lib/rebase/rebase-preview.svelte.js";
 import type { RebaseBase } from "../../lib/types.js";
 import { registerUpdateBlocker } from "../../lib/updates/updates-context.js";
-import PaneFind from "../repo/PaneFind.svelte";
+import PaneFind from "../PaneFind.svelte";
 import RebaseColumnHeader from "./RebaseColumnHeader.svelte";
 import RebaseFooter from "./RebaseFooter.svelte";
 import RebaseMessageDialog from "./RebaseMessageDialog.svelte";

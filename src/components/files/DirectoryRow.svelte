@@ -11,7 +11,7 @@ import { singleClick } from "../../lib/single-click.js";
 import FoldChevron from "../../lib/ui/FoldChevron.svelte";
 import Row from "../../lib/ui/Row.svelte";
 import RowAction from "../../lib/ui/RowAction.svelte";
-import CommentBadge from "../review/CommentBadge.svelte";
+import CommentBadge from "../CommentBadge.svelte";
 import PathMatchText from "./PathMatchText.svelte";
 
 interface Props {

@@ -18,7 +18,7 @@ import { cutTooltip, tooltip } from "../../lib/tooltip.js";
 import type { ReviewTally, WipStats } from "../../lib/types.js";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
 import Avatar from "../Avatar.svelte";
-import CommentBadge from "../review/CommentBadge.svelte";
+import CommentBadge from "../CommentBadge.svelte";
 import ConventionalSummary from "./ConventionalSummary.svelte";
 import DiffSize from "./DiffSize.svelte";
 import UncommittedSummary from "./UncommittedSummary.svelte";

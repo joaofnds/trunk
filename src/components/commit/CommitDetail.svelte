@@ -26,7 +26,7 @@ import { shortOid } from "../../lib/short-oid.js";
 import type { CommitNav, ReviewFilter } from "../../lib/types.js";
 import Button from "../../lib/ui/Button.svelte";
 import ChangedFileList from "../files/ChangedFileList.svelte";
-import PaneFind from "../repo/PaneFind.svelte";
+import PaneFind from "../PaneFind.svelte";
 import CommitAuthor from "./CommitAuthor.svelte";
 import CommitDetailToolbar from "./CommitDetailToolbar.svelte";
 import CommitMessage from "./CommitMessage.svelte";

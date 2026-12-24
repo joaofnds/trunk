@@ -12,7 +12,7 @@ import { filterShortcut } from "../../lib/filter-shortcut.js";
 import { plural } from "../../lib/plural.js";
 import type { TallyMap } from "../../lib/review/comment-tallies.js";
 import ListFilter from "../ListFilter.svelte";
-import FileViewControls from "../staging/FileViewControls.svelte";
+import FileViewControls from "./FileViewControls.svelte";
 import TreeFileList from "./TreeFileList.svelte";
 
 let {

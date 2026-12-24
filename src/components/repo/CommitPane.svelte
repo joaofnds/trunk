@@ -10,10 +10,10 @@ import {
 import type { CommitNavigation } from "../../lib/repo/commit-navigation.svelte.js";
 import type { CommitSelection } from "../../lib/repo/commit-selection.svelte.js";
 import type { Comparison } from "../../lib/repo/comparison.svelte.js";
+import CommitDetailLoading from "../commit/CommitDetailLoading.svelte";
 import LazyView from "../LazyView.svelte";
-import type { CommitDetailContext } from "../repo/pane-context.js";
-import type { CommitDetailPanel, repoPanels } from "../repo/repo-panels.js";
-import CommitDetailLoading from "./CommitDetailLoading.svelte";
+import type { CommitDetailContext } from "./pane-context.js";
+import type { CommitDetailPanel, repoPanels } from "./repo-panels.js";
 
 interface Props {
 	commit: CommitSelection<CommitDetailPanel>;

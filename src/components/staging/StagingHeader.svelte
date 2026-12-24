@@ -3,8 +3,8 @@ import type { DirectoryExpansion } from "../../lib/files/file-tree-expansion.sve
 import { plural } from "../../lib/plural.js";
 import type { StagingLists } from "../../lib/staging/staging-lists.svelte.js";
 import BranchChip from "../BranchChip.svelte";
+import FileViewControls from "../files/FileViewControls.svelte";
 import ListFilter from "../ListFilter.svelte";
-import FileViewControls from "./FileViewControls.svelte";
 
 interface Props {
 	lists: StagingLists;

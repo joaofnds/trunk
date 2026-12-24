@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
-import type { ReviewTally } from "../../lib/types.js";
+import type { ReviewTally } from "../lib/types.js";
 import CommentBadge from "./CommentBadge.svelte";
 
 function pillsOf(tally: ReviewTally): Element[] {

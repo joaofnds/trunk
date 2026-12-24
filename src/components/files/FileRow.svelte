@@ -9,7 +9,7 @@ import { singleClick } from "../../lib/single-click.js";
 import type { ReviewTally } from "../../lib/types.js";
 import Row, { type RowRole } from "../../lib/ui/Row.svelte";
 import RowAction from "../../lib/ui/RowAction.svelte";
-import CommentBadge from "../review/CommentBadge.svelte";
+import CommentBadge from "../CommentBadge.svelte";
 import FilePathLabel from "./FilePathLabel.svelte";
 
 interface Props {

@@ -5,8 +5,8 @@ import type { FileHistoryVisit } from "../../lib/history/file-history-visit.svel
 import Button from "../../lib/ui/Button.svelte";
 import StatusLine from "../../lib/ui/StatusLine.svelte";
 import LazyView from "../LazyView.svelte";
-import type { CommitDetailContext } from "../repo/pane-context.js";
-import type { repoPanels } from "../repo/repo-panels.js";
+import type { CommitDetailContext } from "./pane-context.js";
+import type { repoPanels } from "./repo-panels.js";
 
 interface Props {
 	/** The commit a file's version on show comes from, once it is read. */
