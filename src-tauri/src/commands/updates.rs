@@ -14,17 +14,17 @@ mod updates_status;
 
 use trunk_git::error::{Code, TrunkError};
 
-pub use updates_abort::*;
-pub use updates_cancel::*;
-pub use updates_check::*;
-pub use updates_download::*;
-pub use updates_drained::*;
-pub use updates_enable::*;
-pub use updates_install::*;
-pub use updates_prepare::*;
-pub use updates_ready::*;
-pub use updates_resume::*;
-pub use updates_status::*;
+pub(crate) use updates_abort::*;
+pub(crate) use updates_cancel::*;
+pub(crate) use updates_check::*;
+pub(crate) use updates_download::*;
+pub(crate) use updates_drained::*;
+pub(crate) use updates_enable::*;
+pub(crate) use updates_install::*;
+pub(crate) use updates_prepare::*;
+pub(crate) use updates_ready::*;
+pub(crate) use updates_resume::*;
+pub(crate) use updates_status::*;
 
 fn stopped(message: &str) -> TrunkError {
     TrunkError::new(Code::SpawnError, message)

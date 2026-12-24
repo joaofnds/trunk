@@ -6,11 +6,8 @@ use trunk_git::error::TrunkError;
 
 use super::on_repository;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn redo_branch_delete<R: Runtime>(
+pub(crate) async fn redo_branch_delete<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     branch_name: BranchName,

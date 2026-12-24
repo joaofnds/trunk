@@ -7,11 +7,8 @@ use trunk_review::snapshot::SnapshotKind;
 
 use crate::commands::review::repo_reviews::RepoReviews;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn add_review_commit<R: Runtime>(
+pub(crate) async fn add_review_commit<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     oid: CommitId,

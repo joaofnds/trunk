@@ -7,12 +7,8 @@ use super::super::on_repository;
 
 /// The repository a chosen folder lies inside, when the folder is not its root, so
 /// the user can be offered the repository instead of a refusal.
-///
-/// # Errors
-///
-/// Returns `spawn_error` when the blocking task cannot be joined.
 #[tauri::command]
-pub async fn enclosing_repository(
+pub(crate) async fn enclosing_repository(
     activity: crate::activity::Activity,
     path: String,
 ) -> Result<Option<String>, TrunkError> {

@@ -4,11 +4,8 @@ use trunk_git::error::TrunkError;
 use super::on_repository;
 use crate::operation::Sequencer;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn revert_abort<R: Runtime>(
+pub(crate) async fn revert_abort<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     app: AppHandle<R>,

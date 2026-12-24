@@ -5,7 +5,7 @@ use super::stopped;
 use crate::updates::{self, UpdateStatus};
 
 #[tauri::command]
-pub async fn updates_download<R: Runtime>(
+pub(crate) async fn updates_download<R: Runtime>(
     app: AppHandle<R>,
     version: String,
 ) -> Result<UpdateStatus, TrunkError> {

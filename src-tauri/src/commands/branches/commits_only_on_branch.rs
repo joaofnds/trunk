@@ -6,11 +6,8 @@ use trunk_git::error::TrunkError;
 use super::on_repository;
 use crate::state::RepoState;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn commits_only_on_branch(
+pub(crate) async fn commits_only_on_branch(
     activity: crate::activity::Activity,
     path: String,
     branch_name: BranchName,

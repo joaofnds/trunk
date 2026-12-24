@@ -4,15 +4,8 @@ use trunk_git::search::{SearchResult, search};
 
 use crate::state::CommitCache;
 
-/// # Errors
-///
-/// Rejects a query for an obsolete graph revision with `graph_changed`.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
 #[tauri::command]
-pub async fn search_commits(
+pub(crate) async fn search_commits(
     activity: crate::activity::Activity,
     path: String,
     query: String,

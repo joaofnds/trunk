@@ -5,11 +5,8 @@ use trunk_git::error::TrunkError;
 use super::on_repository;
 use crate::operation::cherry_pick;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn cherry_pick<R: Runtime>(
+pub(crate) async fn cherry_pick<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     oid: CommitId,

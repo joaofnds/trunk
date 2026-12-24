@@ -13,12 +13,12 @@ mod rebase_skip;
 
 use super::on_repository;
 
-pub use get_operation_state::*;
-pub use merge_abort::*;
-pub use merge_branch_begin::*;
-pub use merge_continue::*;
-pub use merge_message::*;
-pub use rebase_abort::*;
-pub use rebase_branch::*;
-pub use rebase_continue::*;
-pub use rebase_skip::*;
+pub(crate) use get_operation_state::*;
+pub(crate) use merge_abort::*;
+pub(crate) use merge_branch_begin::*;
+pub(crate) use merge_continue::*;
+pub(crate) use merge_message::*;
+pub(crate) use rebase_abort::*;
+pub(crate) use rebase_branch::*;
+pub(crate) use rebase_continue::*;
+pub(crate) use rebase_skip::*;

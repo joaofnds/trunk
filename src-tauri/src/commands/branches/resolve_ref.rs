@@ -6,11 +6,8 @@ use trunk_git::resolve;
 use super::on_repository;
 use crate::state::RepoState;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn resolve_ref(
+pub(crate) async fn resolve_ref(
     activity: crate::activity::Activity,
     path: String,
     ref_name: String,

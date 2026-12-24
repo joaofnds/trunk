@@ -9,12 +9,8 @@ use super::recheck::{Announce, follow_then_recompute};
 ///
 /// Rewritten commits are followed first, as in `refresh_thread_staleness`, and
 /// a follow is announced, since it moves threads the view has not asked about.
-///
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn refresh_thread_ref_staleness<R: Runtime>(
+pub(crate) async fn refresh_thread_ref_staleness<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     app: AppHandle<R>,

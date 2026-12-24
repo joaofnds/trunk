@@ -15,14 +15,8 @@ use crate::state::RepoState;
 /// One page of the changes to the block of `file_path`'s `lines`, numbered from 1 in
 /// `commit`, from `commit` back through the file's renames, after the `skip` newest
 /// changes that earlier pages showed.
-///
-/// # Errors
-///
-/// Returns `not_open` when `path` names no open repository, `invalid_range` when `lines`
-/// starts at 0 or ends before it starts, and otherwise what
-/// [`crate::file_history::line_history::line_history`] returns.
 #[tauri::command]
-pub async fn line_history(
+pub(crate) async fn line_history(
     _activity: crate::activity::Activity,
     path: String,
     commit: CommitId,

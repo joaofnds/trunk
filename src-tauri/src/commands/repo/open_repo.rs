@@ -9,17 +9,8 @@ use crate::watcher;
 
 /// Open a repository, cache its first graph, and start watching it. It returns
 /// without waiting for the watch, which reports its own failure.
-///
-/// # Errors
-///
-/// Returns `spawn_error` when the blocking task cannot be joined, and
-/// the git error when the path is not a repository this app can open.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
 #[tauri::command]
-pub async fn open_repo<R: Runtime>(
+pub(crate) async fn open_repo<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,

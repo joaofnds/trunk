@@ -10,12 +10,8 @@ use crate::state::{CommitCache, GraphRebuild, OpenRepos, RefVisibilityState, Rep
 ///
 /// Answers `None` when the caller already shows them, at `shown_revision`, since a
 /// saved file seldom changes a row and a deep graph is megabytes.
-///
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn refresh_commit_graph(
+pub(crate) async fn refresh_commit_graph(
     activity: crate::activity::Activity,
     path: String,
     loaded: usize,

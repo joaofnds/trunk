@@ -8,12 +8,8 @@ use crate::state::{CommitCache, RefVisibilityState, RepoState, RunningOp};
 
 /// Check all configured remotes without foreground dialogs.
 /// The reservation spans worker exit and change-aware graph reconciliation.
-///
-/// # Errors
-///
-/// Returns an error when the repository is closed or its fetch configuration cannot be read.
 #[tauri::command]
-pub async fn git_fetch_background<R: Runtime>(
+pub(crate) async fn git_fetch_background<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     interval_ms: Option<u64>,

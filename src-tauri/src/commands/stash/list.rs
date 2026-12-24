@@ -28,11 +28,8 @@ impl From<Stash> for StashEntry {
     }
 }
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn list_stashes(
+pub(crate) async fn list_stashes(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,

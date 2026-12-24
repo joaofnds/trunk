@@ -4,11 +4,8 @@ use trunk_git::stash;
 
 use super::on_repository;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn stash_save<R: Runtime>(
+pub(crate) async fn stash_save<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     message: String,

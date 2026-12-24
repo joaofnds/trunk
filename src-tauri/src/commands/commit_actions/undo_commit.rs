@@ -28,11 +28,8 @@ impl From<Undo> for UndoResult {
     }
 }
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn undo_commit<R: Runtime>(
+pub(crate) async fn undo_commit<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     expected_head_oid: CommitId,

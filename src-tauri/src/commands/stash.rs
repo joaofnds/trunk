@@ -8,8 +8,8 @@ mod save;
 
 use super::on_repository;
 
-pub use apply::*;
-pub use drop::*;
+pub(crate) use apply::*;
+pub(crate) use drop::*;
 pub use list::*;
-pub use pop::*;
-pub use save::*;
+pub(crate) use pop::*;
+pub(crate) use save::*;

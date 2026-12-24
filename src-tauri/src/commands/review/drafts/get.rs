@@ -4,11 +4,8 @@ use trunk_review::reviewdb::drafts::{self, Draft};
 
 use crate::commands::review::repo_reviews::RepoReviews;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn get_draft<R: Runtime>(
+pub(crate) async fn get_draft<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     app: AppHandle<R>,

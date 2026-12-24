@@ -4,11 +4,8 @@ use trunk_git::error::TrunkError;
 
 use crate::remote::{RemoteCommand, push};
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn publish_branch<R: Runtime>(
+pub(crate) async fn publish_branch<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     branch: BranchName,

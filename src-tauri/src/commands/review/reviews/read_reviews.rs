@@ -21,11 +21,8 @@ pub struct RepositoryReviews {
     pub snapshots: RepoSnapshots,
 }
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn read_reviews<R: Runtime>(
+pub(crate) async fn read_reviews<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     swept: State<'_, SweptRepos>,

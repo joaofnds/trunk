@@ -11,12 +11,8 @@ use crate::state::{CommitCache, CommitStatsCache, RepoState};
 /// Reuses `commit_stats` when the graph's Diff column (or an earlier call here)
 /// already computed this commit, and never depends on that column's
 /// page/visibility gate.
-///
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn commit_stat(
+pub(crate) async fn commit_stat(
     activity: crate::activity::Activity,
     path: String,
     oid: CommitId,

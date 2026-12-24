@@ -19,12 +19,12 @@ mod rewrites;
 mod snapshots;
 mod threads;
 
-pub use canonical_path::*;
-pub use commits::*;
+pub(crate) use canonical_path::*;
+pub(crate) use commits::*;
 pub use contents::ReviewContents;
-pub use document::*;
-pub use drafts::*;
-pub use replies::*;
+pub(crate) use document::*;
+pub(crate) use drafts::*;
+pub(crate) use replies::*;
 pub(crate) use repo_reviews::provenance;
 pub use reviews::*;
 pub use rewrites::*;

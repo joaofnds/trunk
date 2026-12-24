@@ -9,9 +9,9 @@ use ts_rs::TS;
 
 use crate::state::GraphVersion;
 
-pub use page::*;
-pub use refresh::*;
-pub use visibility::*;
+pub(crate) use page::*;
+pub(crate) use refresh::*;
+pub(crate) use visibility::*;
 
 #[derive(Debug, Serialize, Clone, TS)]
 pub struct GraphResponse {

@@ -1,5 +1,5 @@
 mod ensure;
 mod sweep;
 
-pub use ensure::*;
+pub(crate) use ensure::*;
 pub use sweep::*;

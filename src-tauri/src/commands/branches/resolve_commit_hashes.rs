@@ -8,11 +8,8 @@ use trunk_git::resolve;
 use super::on_repository;
 use crate::state::RepoState;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn resolve_commit_hashes(
+pub(crate) async fn resolve_commit_hashes(
     activity: crate::activity::Activity,
     path: String,
     hashes: Vec<String>,

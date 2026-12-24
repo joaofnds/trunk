@@ -4,11 +4,8 @@ use trunk_git::error::TrunkError;
 use crate::background_fetch::FetchReport;
 use crate::remote::{RemoteCommand, fetch};
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn git_fetch<R: Runtime>(
+pub(crate) async fn git_fetch<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     app: AppHandle<R>,

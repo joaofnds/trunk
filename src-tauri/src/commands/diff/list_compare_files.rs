@@ -6,11 +6,8 @@ use super::on_repository;
 use crate::file_diff::{Comparison, FileDiff};
 use crate::state::RepoState;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn list_compare_files(
+pub(crate) async fn list_compare_files(
     activity: crate::activity::Activity,
     path: String,
     base_oid: Option<CommitId>,

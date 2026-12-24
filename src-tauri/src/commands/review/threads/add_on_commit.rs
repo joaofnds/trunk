@@ -9,11 +9,8 @@ use trunk_review::target::Target;
 
 use crate::commands::review::repo_reviews::RepoReviews;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn add_commit_thread<R: Runtime>(
+pub(crate) async fn add_commit_thread<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     commit_oid: CommitId,

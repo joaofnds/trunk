@@ -5,11 +5,8 @@ use crate::activity::ActivityState;
 use crate::data_folder;
 use crate::preferences::{Preferences, TabSession};
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn prefs_open_tabs<R: Runtime>(
+pub(crate) async fn prefs_open_tabs<R: Runtime>(
     activity: crate::activity::Activity,
     app: AppHandle<R>,
 ) -> Result<TabSession, TrunkError> {

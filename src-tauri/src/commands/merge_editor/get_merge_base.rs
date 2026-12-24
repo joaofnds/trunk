@@ -5,11 +5,8 @@ use super::on_repository;
 use crate::merge_editor::{MergeBaseSelection, MergeBaseView, ShownBase};
 use crate::state::RepoState;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn get_merge_base(
+pub(crate) async fn get_merge_base(
     activity: crate::activity::Activity,
     path: String,
     file_path: String,

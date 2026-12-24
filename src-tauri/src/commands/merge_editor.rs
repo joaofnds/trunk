@@ -9,9 +9,9 @@ mod save_merge_result;
 
 use super::on_repository;
 
-pub use get_merge_base::*;
-pub use get_merge_sides::*;
-pub use highlight_merge_output::*;
-pub use mark_conflicts_resolved::*;
-pub use prepare_mark_resolved::*;
-pub use save_merge_result::*;
+pub(crate) use get_merge_base::*;
+pub(crate) use get_merge_sides::*;
+pub(crate) use highlight_merge_output::*;
+pub(crate) use mark_conflicts_resolved::*;
+pub(crate) use prepare_mark_resolved::*;
+pub(crate) use save_merge_result::*;

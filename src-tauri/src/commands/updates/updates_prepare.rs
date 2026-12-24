@@ -5,7 +5,7 @@ use crate::activity::UpdatePermit;
 use crate::updates;
 
 #[tauri::command]
-pub fn updates_prepare<R: Runtime>(
+pub(crate) fn updates_prepare<R: Runtime>(
     app: AppHandle<R>,
     version: String,
 ) -> Result<UpdatePermit, TrunkError> {

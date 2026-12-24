@@ -4,11 +4,8 @@ use trunk_git::error::TrunkError;
 use super::on_repository;
 use crate::operation::merge::{self, MergeBeginResult};
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn merge_branch_begin<R: Runtime>(
+pub(crate) async fn merge_branch_begin<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     branch: String,

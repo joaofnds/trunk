@@ -5,11 +5,8 @@ use trunk_git::error::TrunkError;
 
 use super::on_repository;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn checkout_commit<R: Runtime>(
+pub(crate) async fn checkout_commit<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     oid: CommitId,

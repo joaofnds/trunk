@@ -4,12 +4,8 @@ use super::on_repository;
 use crate::merge_editor::{MergeLineSpans, highlighting};
 
 /// The supplied path selects a grammar. This command does not read the file.
-///
-/// # Errors
-///
-/// Returns a spawn error if the highlighting task cannot be joined.
 #[tauri::command]
-pub async fn highlight_merge_output(
+pub(crate) async fn highlight_merge_output(
     activity: crate::activity::Activity,
     file_path: String,
     text: String,

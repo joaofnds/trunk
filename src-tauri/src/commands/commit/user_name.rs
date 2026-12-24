@@ -5,11 +5,8 @@ use trunk_git::repository::user_name;
 use super::on_repository;
 use crate::state::RepoState;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn get_user_name(
+pub(crate) async fn get_user_name(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,

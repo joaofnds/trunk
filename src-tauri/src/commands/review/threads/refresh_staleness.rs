@@ -17,12 +17,8 @@ use super::recheck::{Announce, follow_then_recompute};
 /// A thread may name a commit that left the graph without the graph changing,
 /// such as an unsent draft submitted on it, so the pass follows rewritten
 /// commits first, against the graph published now.
-///
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn refresh_thread_staleness<R: Runtime>(
+pub(crate) async fn refresh_thread_staleness<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     app: AppHandle<R>,

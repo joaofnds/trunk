@@ -19,16 +19,8 @@ use crate::state::RepoState;
 /// that wrote it. `ignore_whitespace` is the whitespace setting of the diffs the
 /// view draws, and `shown_id` the id of the version it drew, when it knows it.
 /// Presses on one repository run one at a time, each within the deadline of [`in_turn`].
-///
-/// # Errors
-///
-/// Returns `not_open` when `path` names no open repository, `invalid_oid` when
-/// `shown_id` is not an object id, `blame_rev` when `side` shows no file,
-/// `blame_timeout` when the press runs past its deadline, `spawn_error` when the
-/// blocking task cannot be joined, and otherwise what [`ShownLines::origins`] and [`credit`]
-/// return.
 #[tauri::command]
-pub async fn line_credits<R: Runtime>(
+pub(crate) async fn line_credits<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     side: RevSpec,

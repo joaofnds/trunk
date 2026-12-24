@@ -7,11 +7,8 @@ use crate::operation::interactive_rebase::{
     RebaseSource, RebaseStartResult, RebaseTodoAction, start,
 };
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn start_interactive_rebase<R: Runtime>(
+pub(crate) async fn start_interactive_rebase<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     source: RebaseSource,

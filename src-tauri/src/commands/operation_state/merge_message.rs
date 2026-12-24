@@ -5,11 +5,8 @@ use super::on_repository;
 use crate::operation::prepared_message;
 use crate::state::RepoState;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn get_merge_message(
+pub(crate) async fn get_merge_message(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,

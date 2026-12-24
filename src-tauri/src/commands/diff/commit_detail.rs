@@ -9,11 +9,8 @@ use ts_rs::TS;
 use super::on_repository;
 use crate::state::RepoState;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn get_commit_detail(
+pub(crate) async fn get_commit_detail(
     activity: crate::activity::Activity,
     path: String,
     oid: CommitId,

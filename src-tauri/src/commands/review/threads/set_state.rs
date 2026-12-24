@@ -7,11 +7,8 @@ use trunk_review::thread_state::ThreadState;
 
 use crate::commands::review::repo_reviews::RepoReviews;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn set_thread_state<R: Runtime>(
+pub(crate) async fn set_thread_state<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     id: ThreadId,

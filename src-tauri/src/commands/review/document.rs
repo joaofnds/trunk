@@ -8,12 +8,8 @@ use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
 use super::repo_reviews::RepoReviews;
 
 /// The document holding the threads the panel shows, which are the ones `thread_ids` names.
-///
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn generate_review_doc<R: Runtime>(
+pub(crate) async fn generate_review_doc<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     review_id: ReviewId,

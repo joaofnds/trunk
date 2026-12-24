@@ -7,7 +7,7 @@ mod user_name;
 
 use super::on_repository;
 
-pub use amend_commit::*;
-pub use create_commit::*;
+pub(crate) use amend_commit::*;
+pub(crate) use create_commit::*;
 pub use head_message::*;
-pub use user_name::*;
+pub(crate) use user_name::*;

@@ -7,11 +7,8 @@ use trunk_review::reviewdb::{commits, now_secs, reviews};
 
 use crate::commands::review::repo_reviews::RepoReviews;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn seed_review_range<R: Runtime>(
+pub(crate) async fn seed_review_range<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     base_oid: CommitId,

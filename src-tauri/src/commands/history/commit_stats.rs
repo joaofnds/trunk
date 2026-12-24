@@ -16,12 +16,8 @@ use crate::state::{CommitCache, CommitStatsCache, OpenRepo, RepoState};
 /// caching them immutably (a commit's diff never changes). Gated on the column
 /// being visible by the caller, so a hidden column does zero work. Omitting count
 /// preserves the original one-page request.
-///
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn get_commit_stats(
+pub(crate) async fn get_commit_stats(
     activity: crate::activity::Activity,
     path: String,
     offset: usize,

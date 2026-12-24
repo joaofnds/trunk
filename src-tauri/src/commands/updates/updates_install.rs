@@ -6,7 +6,7 @@ use crate::activity::UpdatePermit;
 use crate::updates;
 
 #[tauri::command]
-pub async fn updates_install<R: Runtime>(
+pub(crate) async fn updates_install<R: Runtime>(
     app: AppHandle<R>,
     version: String,
     token: UpdatePermit,

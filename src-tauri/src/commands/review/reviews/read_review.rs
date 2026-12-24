@@ -9,13 +9,8 @@ use crate::commands::review::repo_reviews::RepoReviews;
 use crate::state::CommitCache;
 
 /// What the review `review_id` holds, whether it is the active one or not.
-///
-/// # Errors
-///
-/// Returns `not_found` when `review_id` names no review of the repository, and whatever
-/// else failed otherwise. The frontend branches on the code.
 #[tauri::command]
-pub async fn read_review<R: Runtime>(
+pub(crate) async fn read_review<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     review_id: ReviewId,

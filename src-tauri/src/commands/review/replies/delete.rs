@@ -5,11 +5,8 @@ use trunk_review::reviewdb::replies;
 
 use crate::commands::review::repo_reviews::RepoReviews;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn delete_reply<R: Runtime>(
+pub(crate) async fn delete_reply<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     id: ReplyId,

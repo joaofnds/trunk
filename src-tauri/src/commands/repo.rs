@@ -11,10 +11,10 @@ use crate::background_fetch::BackgroundFetch;
 use crate::state::{CommitCache, CommitStatsCache, RefVisibilityState, RepoState, RunningOp};
 use crate::watcher::{self, WatcherState};
 
-pub use close_repo::*;
-pub use enclosing_repository::*;
-pub use force_close_repo::*;
-pub use open_repo::*;
+pub(crate) use close_repo::*;
+pub(crate) use enclosing_repository::*;
+pub(crate) use force_close_repo::*;
+pub(crate) use open_repo::*;
 
 /// Forget the repository open as `path`, cancel its background fetch, and stop
 /// watching it. The open repositories stay locked while it is forgotten, so one opened

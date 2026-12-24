@@ -18,17 +18,8 @@ use crate::state::RepoState;
 /// It follows the uncommitted changes that wrote or replaced them, and the history
 /// starts below the newest commit. `ignore_whitespace` and `shown_id` are
 /// as [`crate::commands::blame::line_credits`] takes them.
-///
-/// # Errors
-///
-/// Returns `not_open` when `path` names no open repository, `invalid_oid` when
-/// `shown_id` is not an object id, `blame_rev` when `side` shows no file,
-/// `blame_timeout` when the press runs past the deadline of [`in_turn`],
-/// `spawn_error` when the blocking task cannot be joined, and otherwise what
-/// [`crate::file_history::press::press_of`] returns. Presses on one repository run one at
-/// a time.
 #[tauri::command]
-pub async fn history_press<R: Runtime>(
+pub(crate) async fn history_press<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     side: RevSpec,

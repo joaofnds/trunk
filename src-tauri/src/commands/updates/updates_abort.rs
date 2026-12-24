@@ -5,7 +5,7 @@ use crate::activity::UpdatePermit;
 use crate::updates::{self, UpdateStatus};
 
 #[tauri::command]
-pub fn updates_abort<R: Runtime>(
+pub(crate) fn updates_abort<R: Runtime>(
     app: AppHandle<R>,
     token: UpdatePermit,
 ) -> Result<UpdateStatus, TrunkError> {

@@ -5,11 +5,8 @@ use trunk_review::reviewdb::{now_secs, reviews};
 
 use crate::commands::review::repo_reviews::RepoReviews;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn create_review<R: Runtime>(
+pub(crate) async fn create_review<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     title: Option<String>,

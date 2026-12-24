@@ -10,12 +10,8 @@ use crate::commands::review::repo_reviews::RepoReviews;
 /// It announces the change only when one of them was unseen, so a panel
 /// reporting the same replies again does not refresh every view of the
 /// repository.
-///
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn mark_replies_seen<R: Runtime>(
+pub(crate) async fn mark_replies_seen<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     ids: Vec<ReplyId>,

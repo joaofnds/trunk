@@ -9,12 +9,8 @@ use crate::commands::review::repo_reviews::RepoReviews;
 ///
 /// Nothing is removed and the snapshot keepalive refs stay. Archiving the active
 /// review clears the pointer, so the next comment opens a fresh review.
-///
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn archive_review<R: Runtime>(
+pub(crate) async fn archive_review<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     review_id: ReviewId,

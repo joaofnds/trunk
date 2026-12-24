@@ -16,10 +16,10 @@ use trunk_git::error::TrunkError;
 use crate::sharing::agent::TIME_TO_STOP;
 use crate::sharing::{self, Host, Mac, Wait, Waits};
 
-pub use sharing_open_login_items::*;
-pub use sharing_state::*;
-pub use sharing_turn_off::*;
-pub use sharing_turn_on::*;
+pub(crate) use sharing_open_login_items::*;
+pub(crate) use sharing_state::*;
+pub(crate) use sharing_turn_off::*;
+pub(crate) use sharing_turn_on::*;
 
 /// How long a listener launchd started is given to answer. It binds its port in
 /// milliseconds, once dscl has listed the accounts.

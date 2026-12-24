@@ -5,11 +5,8 @@ use trunk_git::tag;
 
 use super::on_repository;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn create_tag<R: Runtime>(
+pub(crate) async fn create_tag<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     oid: CommitId,

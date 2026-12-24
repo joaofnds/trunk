@@ -5,11 +5,8 @@ use trunk_git::remote_name::RemoteName;
 use super::on_repository;
 use crate::state::RepoState;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn list_remotes(
+pub(crate) async fn list_remotes(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,

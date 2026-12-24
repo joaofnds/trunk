@@ -6,13 +6,8 @@ use crate::folder::Folder;
 
 /// The folder `folder` names here, home when it names none, with its subfolders, so a
 /// window on another machine can find a repository this Trunk never opened.
-///
-/// # Errors
-///
-/// Returns why the folder could not be listed: it is no full path, it does not
-/// exist, or it can't be read.
 #[tauri::command]
-pub async fn folder_entries(
+pub(crate) async fn folder_entries(
     activity: crate::activity::Activity,
     folder: Option<String>,
     environment: State<'_, Environment>,

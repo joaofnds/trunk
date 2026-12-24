@@ -9,12 +9,8 @@ use crate::commands::review::repo_reviews::RepoReviews;
 
 /// Comment on a line range of a tracked file's current content, or on the whole of it,
 /// when the range the view sent only says how long the file was when it was opened.
-///
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn add_current_file_thread<R: Runtime>(
+pub(crate) async fn add_current_file_thread<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     file_path: String,

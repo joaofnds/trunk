@@ -13,11 +13,8 @@ pub struct RevertBeginResult {
     pub message: Option<String>,
 }
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn revert_commit_begin<R: Runtime>(
+pub(crate) async fn revert_commit_begin<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     oid: CommitId,

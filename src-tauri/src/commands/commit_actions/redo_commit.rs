@@ -6,11 +6,8 @@ use trunk_git::undo::Undo;
 use super::on_repository;
 use crate::operation::undo::redo;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn redo_commit<R: Runtime>(
+pub(crate) async fn redo_commit<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     undone_oid: CommitId,

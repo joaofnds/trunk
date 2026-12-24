@@ -7,11 +7,8 @@ use crate::diff_stat::DiffStat;
 use crate::file_diff::Comparison;
 use crate::state::RepoState;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn compare_stat(
+pub(crate) async fn compare_stat(
     activity: crate::activity::Activity,
     path: String,
     base_oid: Option<CommitId>,

@@ -6,12 +6,8 @@ use crate::serve::secret::Secret;
 use crate::sharing::{State, one_at_a_time, turn_on};
 
 /// Turn sharing on, and say how it stands then.
-///
-/// # Errors
-///
-/// Returns why sharing is not on, in words a user is shown.
 #[tauri::command]
-pub async fn sharing_turn_on<R: Runtime>(
+pub(crate) async fn sharing_turn_on<R: Runtime>(
     _activity: crate::activity::Activity,
     app: AppHandle<R>,
 ) -> Result<State, TrunkError> {

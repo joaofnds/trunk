@@ -7,12 +7,8 @@ use crate::commands::review::repo_reviews::RepoReviews;
 
 /// Whether each thread of the review still resolves against the repository, so the panel
 /// marks the orphans as it loads.
-///
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn resolve_threads<R: Runtime>(
+pub(crate) async fn resolve_threads<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     review_id: Option<ReviewId>,

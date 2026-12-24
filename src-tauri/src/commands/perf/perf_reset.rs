@@ -3,12 +3,8 @@ use trunk_git::error::{Code, TrunkError};
 use crate::perf_samples;
 
 /// Starts a fresh measurement session and answers where to read it.
-///
-/// # Errors
-///
-/// Returns the filesystem error's text when the samples file will not truncate.
 #[tauri::command]
-pub fn perf_reset(_activity: crate::activity::Activity) -> Result<String, TrunkError> {
+pub(crate) fn perf_reset(_activity: crate::activity::Activity) -> Result<String, TrunkError> {
     if !cfg!(debug_assertions) {
         return Ok(String::new());
     }

@@ -8,12 +8,8 @@ use crate::{app_identity, preferences};
 /// less the ones it opened on another machine.
 ///
 /// They are read from the Trunk the user runs here, whichever build serves.
-///
-/// # Errors
-///
-/// Returns why when the read could not be run to its end.
 #[tauri::command]
-pub async fn recent_repositories(
+pub(crate) async fn recent_repositories(
     activity: crate::activity::Activity,
     environment: State<'_, Environment>,
 ) -> Result<Vec<String>, TrunkError> {

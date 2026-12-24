@@ -6,11 +6,8 @@ use super::on_repository;
 use crate::git_path::GitPath;
 use crate::state::RepoState;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn discard_files(
+pub(crate) async fn discard_files(
     activity: crate::activity::Activity,
     path: String,
     file_paths: Vec<GitPath>,

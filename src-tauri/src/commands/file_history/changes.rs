@@ -11,13 +11,8 @@ use crate::state::RepoState;
 
 /// One page of `file_path`'s changes from `commit` back, following its renames, after
 /// the `skip` newest changes that earlier pages showed.
-///
-/// # Errors
-///
-/// Returns `not_open` when `path` names no open repository, and otherwise what
-/// [`crate::file_history::file_history`] returns.
 #[tauri::command]
-pub async fn file_history(
+pub(crate) async fn file_history(
     _activity: crate::activity::Activity,
     path: String,
     commit: CommitId,

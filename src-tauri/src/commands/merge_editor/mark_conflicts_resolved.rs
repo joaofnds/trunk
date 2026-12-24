@@ -4,11 +4,8 @@ use trunk_git::error::TrunkError;
 use super::on_repository;
 use crate::merge_editor::{ConfirmedFile, mark_resolved};
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn mark_conflicts_resolved<R: Runtime>(
+pub(crate) async fn mark_conflicts_resolved<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     files: Vec<ConfirmedFile>,

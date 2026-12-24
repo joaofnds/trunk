@@ -8,15 +8,8 @@ use tauri::State;
 use trunk_git::blob_reader::{RevSpec, read_file_at};
 use trunk_git::error::{Code, TrunkError};
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
 #[tauri::command]
-pub async fn render_markdown_diff(
+pub(crate) async fn render_markdown_diff(
     activity: crate::activity::Activity,
     path: String,
     asset_repo: String,

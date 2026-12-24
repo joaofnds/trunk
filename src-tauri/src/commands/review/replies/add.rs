@@ -9,12 +9,8 @@ use crate::commands::review::repo_reviews::RepoReviews;
 
 /// A reply sent from the window is the user's. Only the command line may record one as
 /// the agent's.
-///
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn add_reply<R: Runtime>(
+pub(crate) async fn add_reply<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     thread_id: ThreadId,

@@ -5,5 +5,5 @@ mod start_interactive_rebase;
 
 use super::on_repository;
 
-pub use get_rebase_todo::*;
-pub use start_interactive_rebase::*;
+pub(crate) use get_rebase_todo::*;
+pub(crate) use start_interactive_rebase::*;

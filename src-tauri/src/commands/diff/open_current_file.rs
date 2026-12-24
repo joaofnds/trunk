@@ -5,11 +5,8 @@ use super::on_repository;
 use crate::file_diff::{CurrentSourceCache, FileDiff};
 use crate::state::RepoState;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn open_current_file(
+pub(crate) async fn open_current_file(
     activity: crate::activity::Activity,
     path: String,
     file_path: String,

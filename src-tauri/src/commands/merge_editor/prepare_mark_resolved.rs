@@ -5,11 +5,8 @@ use super::on_repository;
 use crate::merge_editor::MarkConfirmation;
 use crate::state::RepoState;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn prepare_mark_resolved(
+pub(crate) async fn prepare_mark_resolved(
     activity: crate::activity::Activity,
     path: String,
     file_paths: Vec<String>,

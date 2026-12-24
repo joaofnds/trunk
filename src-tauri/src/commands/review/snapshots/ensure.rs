@@ -6,11 +6,8 @@ use trunk_review::snapshot_pins;
 
 use crate::commands::review::repo_reviews::RepoReviews;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn ensure_review_snapshot<R: Runtime>(
+pub(crate) async fn ensure_review_snapshot<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     kind: SnapshotKind,

@@ -7,11 +7,8 @@ use crate::git_path::GitPath;
 use crate::state::RepoState;
 use crate::user_git;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn stage_file(
+pub(crate) async fn stage_file(
     activity: crate::activity::Activity,
     path: String,
     file_path: GitPath,

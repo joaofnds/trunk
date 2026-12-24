@@ -3,7 +3,7 @@ mod delete;
 mod edit;
 mod mark_seen;
 
-pub use add::*;
-pub use delete::*;
-pub use edit::*;
-pub use mark_seen::*;
+pub(crate) use add::*;
+pub(crate) use delete::*;
+pub(crate) use edit::*;
+pub(crate) use mark_seen::*;

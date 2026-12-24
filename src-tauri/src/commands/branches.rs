@@ -16,16 +16,16 @@ mod restore_branch;
 
 use super::on_repository;
 
-pub use branch_hold::*;
-pub use checkout_branch::*;
-pub use checkout_remote_branch::*;
-pub use commits_only_on_branch::*;
-pub use create_branch::*;
-pub use delete_branch::*;
-pub use fast_forward_to::*;
+pub(crate) use branch_hold::*;
+pub(crate) use checkout_branch::*;
+pub(crate) use checkout_remote_branch::*;
+pub(crate) use commits_only_on_branch::*;
+pub(crate) use create_branch::*;
+pub(crate) use delete_branch::*;
+pub(crate) use fast_forward_to::*;
 pub use list_refs::*;
-pub use redo_branch_delete::*;
-pub use rename_branch::*;
-pub use resolve_commit_hashes::*;
-pub use resolve_ref::*;
-pub use restore_branch::*;
+pub(crate) use redo_branch_delete::*;
+pub(crate) use rename_branch::*;
+pub(crate) use resolve_commit_hashes::*;
+pub(crate) use resolve_ref::*;
+pub(crate) use restore_branch::*;

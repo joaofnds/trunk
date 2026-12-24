@@ -8,11 +8,8 @@ use crate::file_diff::{Comparison, FileDiff};
 use crate::git_path::GitPath;
 use crate::state::RepoState;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn diff_compare_file(
+pub(crate) async fn diff_compare_file(
     activity: crate::activity::Activity,
     path: String,
     base_oid: Option<CommitId>,

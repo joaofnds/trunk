@@ -9,16 +9,8 @@ use crate::state::CommitCache;
 ///
 /// A targeted page extends through a later visible row with up to `PAGE - 1`
 /// following rows. A missing target returns `None` before row hydration.
-///
-/// # Errors
-///
-/// Returns the inner error, which is what the frontend parses.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
 #[tauri::command]
-pub async fn get_commit_graph(
+pub(crate) async fn get_commit_graph(
     _activity: crate::activity::Activity,
     path: String,
     offset: usize,

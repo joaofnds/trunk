@@ -7,11 +7,8 @@ use super::on_repository;
 use crate::shown_hunk::ShownHunk;
 use crate::state::RepoState;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn stage_hunk(
+pub(crate) async fn stage_hunk(
     activity: crate::activity::Activity,
     path: String,
     file_path: String,

@@ -31,11 +31,8 @@ impl HeadCommitMessage {
     }
 }
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn get_head_commit_message(
+pub(crate) async fn get_head_commit_message(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,

@@ -5,11 +5,8 @@ use trunk_git::tag_name::TagName;
 
 use crate::remote::{RemoteCommand, TagOnRemote, tag};
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn push_tag<R: Runtime>(
+pub(crate) async fn push_tag<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     remote: RemoteName,

@@ -48,11 +48,8 @@ impl From<Refs> for RefsResponse {
     }
 }
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn list_refs(
+pub(crate) async fn list_refs(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,

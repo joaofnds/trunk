@@ -6,11 +6,8 @@ use trunk_review::reviewdb::reviews;
 use crate::commands::review::repo_reviews::RepoReviews;
 use crate::commands::review::snapshots::sweep;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn delete_review<R: Runtime>(
+pub(crate) async fn delete_review<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     review_id: ReviewId,

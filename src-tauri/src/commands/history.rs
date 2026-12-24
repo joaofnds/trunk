@@ -10,8 +10,8 @@ mod working_tree_stats;
 
 use super::on_repository;
 
-pub use commit_stat::*;
+pub(crate) use commit_stat::*;
 pub use commit_stats::*;
 pub use graph::*;
-pub use search::*;
-pub use working_tree_stats::*;
+pub(crate) use search::*;
+pub(crate) use working_tree_stats::*;

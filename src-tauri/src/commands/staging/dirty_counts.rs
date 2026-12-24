@@ -9,11 +9,8 @@ use ts_rs::TS;
 use super::on_repository;
 use crate::state::RepoState;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn get_dirty_counts(
+pub(crate) async fn get_dirty_counts(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,

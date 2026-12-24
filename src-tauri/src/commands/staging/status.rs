@@ -47,11 +47,8 @@ pub struct WorkingTreeStatus {
     pub conflicted: Vec<FileStatus>,
 }
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn get_status(
+pub(crate) async fn get_status(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,

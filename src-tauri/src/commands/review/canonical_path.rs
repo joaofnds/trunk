@@ -8,12 +8,8 @@ use crate::state::RepoState;
 ///
 /// `reviews-changed` carries that path, and the frontend, which cannot
 /// canonicalize one itself, compares the two.
-///
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn canonical_repo_path(
+pub(crate) async fn canonical_repo_path(
     _activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,

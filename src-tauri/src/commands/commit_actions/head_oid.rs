@@ -6,11 +6,8 @@ use trunk_git::head;
 use super::on_repository;
 use crate::state::RepoState;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn head_oid(
+pub(crate) async fn head_oid(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,

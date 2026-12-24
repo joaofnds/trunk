@@ -5,11 +5,8 @@ use trunk_git::tag_name::TagName;
 
 use super::on_repository;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn delete_tag<R: Runtime>(
+pub(crate) async fn delete_tag<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     tag_name: TagName,

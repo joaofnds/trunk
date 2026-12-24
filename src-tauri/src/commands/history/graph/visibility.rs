@@ -9,12 +9,8 @@ use crate::state::{CommitCache, GraphRebuild, RefVisibilityState, RepoState};
 ///
 /// The hidden set is published with the graph for this opening session, so later
 /// rebuilds keep the same refs hidden. The frontend persists it to preferences.
-///
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn set_ref_visibility(
+pub(crate) async fn set_ref_visibility(
     activity: crate::activity::Activity,
     path: String,
     visibility: RefVisibility,

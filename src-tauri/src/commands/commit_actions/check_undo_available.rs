@@ -5,11 +5,8 @@ use trunk_git::undo;
 use super::on_repository;
 use crate::state::RepoState;
 
-/// # Errors
-///
-/// Returns the failure, whose code the frontend branches on.
 #[tauri::command]
-pub async fn check_undo_available(
+pub(crate) async fn check_undo_available(
     activity: crate::activity::Activity,
     path: String,
     state: State<'_, RepoState>,

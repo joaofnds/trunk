@@ -5,7 +5,7 @@ use super::stopped;
 use crate::updates;
 
 #[tauri::command]
-pub async fn updates_resume<R: Runtime>(app: AppHandle<R>) -> Result<(), TrunkError> {
+pub(crate) async fn updates_resume<R: Runtime>(app: AppHandle<R>) -> Result<(), TrunkError> {
     tauri::async_runtime::spawn_blocking(move || {
         updates::resume_after_update(&app).map_err(TrunkError::from)
     })
