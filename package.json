@@ -1,6 +1,6 @@
 {
 	"name": "trunk",
-	"version": "0.86.3",
+	"version": "0.86.4",
 	"type": "module",
 	"scripts": {
 		"dev": "vite dev",
