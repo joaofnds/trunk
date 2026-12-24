@@ -23,7 +23,7 @@ pub async fn delete<R: Runtime>(
     let tracking = branch_name.to_owned();
     let source = command
         .in_repository(move |repo| {
-            Remotes::read(repo).source_of(&tracking).ok_or_else(|| {
+            Remotes::read(repo)?.source_of(&tracking).ok_or_else(|| {
                 TrunkError::new(
                     Code::InvalidRef,
                     format!("{tracking} is not a branch of a configured remote"),

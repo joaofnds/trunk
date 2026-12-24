@@ -1,7 +1,10 @@
 use crate::oid_map::OidMap;
 use crate::types::{RefLabel, RefType};
 
-pub fn build_ref_map(repo: &mut git2::Repository) -> OidMap<Vec<RefLabel>> {
+/// # Errors
+///
+/// Returns the git error when the repository's refs will not list.
+pub fn build_ref_map(repo: &mut git2::Repository) -> Result<OidMap<Vec<RefLabel>>, git2::Error> {
     let mut map: OidMap<Vec<RefLabel>> = OidMap::default();
 
     // Use the symbolic HEAD ref name (e.g. "refs/heads/main") to identify the
@@ -13,42 +16,39 @@ pub fn build_ref_map(repo: &mut git2::Repository) -> OidMap<Vec<RefLabel>> {
         .and_then(|h| h.resolve().ok())
         .map(|r| r.name_bytes().to_vec());
 
-    if let Ok(refs) = repo.references() {
-        for reference in refs.flatten() {
-            let Some(raw_oid) = reference.target() else {
-                continue;
-            };
+    for reference in repo.references()?.flatten() {
+        let Some(raw_oid) = reference.target() else {
+            continue;
+        };
 
-            let ref_type = if reference.is_branch() && !reference.is_remote() {
-                RefType::LocalBranch
-            } else if reference.is_remote() {
-                RefType::RemoteBranch
-            } else if reference.is_tag() {
-                RefType::Tag
-            } else {
-                continue;
-            };
+        let ref_type = if reference.is_branch() && !reference.is_remote() {
+            RefType::LocalBranch
+        } else if reference.is_remote() {
+            RefType::RemoteBranch
+        } else if reference.is_tag() {
+            RefType::Tag
+        } else {
+            continue;
+        };
 
-            // For annotated tags, peel to the underlying commit OID
-            let oid = if matches!(ref_type, RefType::Tag) {
-                reference.peel_to_commit().map_or(raw_oid, |c| c.id())
-            } else {
-                raw_oid
-            };
+        let oid = if matches!(ref_type, RefType::Tag) {
+            reference.peel_to_commit().map_or(raw_oid, |c| c.id())
+        } else {
+            raw_oid
+        };
 
-            let name = String::from_utf8_lossy(reference.name_bytes()).into_owned();
-            let short_name = String::from_utf8_lossy(reference.shorthand_bytes()).into_owned();
-            let is_head = matches!(ref_type, RefType::LocalBranch)
-                && head_ref_name.as_deref() == Some(reference.name_bytes());
+        let name = String::from_utf8_lossy(reference.name_bytes()).into_owned();
+        let short_name = String::from_utf8_lossy(reference.shorthand_bytes()).into_owned();
+        let is_head = matches!(ref_type, RefType::LocalBranch)
+            && head_ref_name.as_deref() == Some(reference.name_bytes());
 
-            map.entry(oid).or_default().push(RefLabel {
-                name,
-                short_name,
-                ref_type,
-                is_head,
-                color_index: 0,
-            });
-        }
+        map.entry(oid).or_default().push(RefLabel {
+            name,
+            short_name,
+            ref_type,
+            is_head,
+            color_index: 0,
+        });
     }
 
     let _ = repo.stash_foreach(|_idx, name, oid| {
@@ -62,5 +62,5 @@ pub fn build_ref_map(repo: &mut git2::Repository) -> OidMap<Vec<RefLabel>> {
         true
     });
 
-    map
+    Ok(map)
 }

@@ -117,7 +117,7 @@ fn fork_point(
 fn branch_name_at(repo: &git2::Repository, oid: git2::Oid) -> Option<String> {
     let remotes = OnceCell::new();
     let read_remotes =
-        || remotes.get_or_init(|| optional_base_ref(Remotes::try_read(repo)).unwrap_or_default());
+        || remotes.get_or_init(|| optional_base_ref(Remotes::read(repo)).unwrap_or_default());
 
     [git2::BranchType::Local, git2::BranchType::Remote]
         .into_iter()

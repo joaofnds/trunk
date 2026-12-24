@@ -186,7 +186,7 @@ fn uncounted_branch(
 /// Every remote-tracking branch but a remote's HEAD, and but a symbolic ref that
 /// leads nowhere, named with its remote.
 fn remote_tracking_branches(repo: &Repository) -> Result<Vec<RemoteTrackingBranch>, TrunkError> {
-    let remotes = Remotes::read(repo);
+    let remotes = Remotes::read(repo)?;
     let branches = repo
         .branches(Some(BranchType::Remote))?
         .filter_map(Result::ok)

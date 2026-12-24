@@ -41,15 +41,10 @@ pub fn is_remote_head_alias<'loaded, 'repo: 'loaded>(
 }
 
 impl<'repo> Remotes<'repo> {
-    #[must_use]
-    pub fn read(repo: &'repo git2::Repository) -> Self {
-        Self::try_read(repo).unwrap_or_default()
-    }
-
     /// # Errors
     ///
     /// Returns the git error when the repository's remotes will not list.
-    pub fn try_read(repo: &'repo git2::Repository) -> Result<Self, git2::Error> {
+    pub fn read(repo: &'repo git2::Repository) -> Result<Self, git2::Error> {
         let names = repo.remotes()?;
         let remotes = names
             .iter()

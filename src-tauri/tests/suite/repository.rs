@@ -18,7 +18,7 @@ fn ref_map_head() {
         .build();
 
     let mut repo = ctx.repo();
-    let map = build_ref_map(&mut repo);
+    let map = build_ref_map(&mut repo).unwrap();
     assert!(
         map.values().flatten().any(|r| r.is_head),
         "expected at least one ref with is_head == true"
@@ -40,7 +40,7 @@ fn ref_map_stash() {
         .build();
 
     let mut repo = ctx.repo();
-    let map = build_ref_map(&mut repo);
+    let map = build_ref_map(&mut repo).unwrap();
     assert!(
         map.values()
             .flatten()
@@ -67,6 +67,7 @@ fn pack_branches_not_utf8(repo: &git2::Repository, names: &[&[u8]]) {
 
 fn labels_named(repo: &mut git2::Repository, short_name: &str) -> Vec<RefLabel> {
     build_ref_map(repo)
+        .unwrap()
         .into_values()
         .flatten()
         .filter(|label| label.short_name == short_name)
