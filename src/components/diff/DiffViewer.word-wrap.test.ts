@@ -29,7 +29,7 @@ describe(DiffViewer, () => {
 	// Every line's number has four digits and every line is several times wider
 	// than the pane, so wrapping grows each one by the same height.
 	const wide = " wide".repeat(80);
-	const fileDiffs = [fortyHunks(1001, wide)];
+	const file = fortyHunks(1001, wide);
 
 	describe.each(["inline", "split"] as const)(
 		"in the %s view",
@@ -37,7 +37,7 @@ describe(DiffViewer, () => {
 			it("keeps the line at the top when lines wrap", async () => {
 				const reader = await DiffReader.open({
 					preferences: preferencesWith({ layoutMode }),
-					fileDiffs,
+					file,
 				});
 				const unwrapped = reader.contentHeight;
 				await reader.scrollTo(lineAt(30, 2, LINE));
@@ -50,7 +50,7 @@ describe(DiffViewer, () => {
 			it("keeps a hunk's header at the top when lines wrap", async () => {
 				const reader = await DiffReader.open({
 					preferences: preferencesWith({ layoutMode }),
-					fileDiffs,
+					file,
 				});
 				const unwrapped = reader.contentHeight;
 				await reader.scrollTo(headerAt(30, LINE));
@@ -63,7 +63,7 @@ describe(DiffViewer, () => {
 			it("keeps the line at the top when lines stop wrapping", async () => {
 				const reader = await DiffReader.open({
 					preferences: preferencesWith({ layoutMode }),
-					fileDiffs,
+					file,
 				});
 				const unwrapped = reader.contentHeight;
 				await reader.prefer({ layoutMode, wordWrap: true });
@@ -78,7 +78,7 @@ describe(DiffViewer, () => {
 			it("keeps the line at the top when a wider font wraps it again", async () => {
 				const reader = await DiffReader.open({
 					preferences: preferencesWith({ layoutMode }),
-					fileDiffs,
+					file,
 				});
 				const unwrapped = reader.contentHeight;
 				stubLayout({

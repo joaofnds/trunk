@@ -25,7 +25,7 @@ const twoAdded = changedFile([
 
 interface CreditedLayoutProps {
 	readonly authors: ShownAuthors;
-	readonly fileDiffs: readonly FileDiff[];
+	readonly file: FileDiff;
 }
 
 /** What naming the author of the reader's line does, in whichever layout shows
@@ -43,7 +43,7 @@ export function describeLineCredit(
 		beforeEach(() => {
 			code = CreditedCode.untilTestEnds();
 			code.authors.seed(11, ana);
-			show({ authors: code.shown, fileDiffs: [twoAdded] });
+			show({ authors: code.shown, file: twoAdded });
 		});
 
 		it("names who last changed the line clicked", async () => {
@@ -111,7 +111,7 @@ export function describeLineCredit(
 	});
 
 	it("gives the code no stop in the Tab order while the credit is off", () => {
-		show({ authors: CreditedCode.turnedOff().shown, fileDiffs: [twoAdded] });
+		show({ authors: CreditedCode.turnedOff().shown, file: twoAdded });
 
 		expect(focusableCode()).toBeNull();
 	});

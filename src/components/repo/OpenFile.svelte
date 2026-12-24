@@ -60,7 +60,7 @@ function close() {
 				bind:this={workspace.diffView}
 				{...diffContext}
 				keysActive={center.diffHasKeys}
-				fileDiffs={diffs.files}
+				file={diffs.file}
 				commitDetail={diffs.commitDetail}
 				comparison={diffs.comparison}
 				selectedPath={diffs.path}

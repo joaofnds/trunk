@@ -22,7 +22,7 @@ const renamedReadme: FileDiff = {
 describe(DiffViewer, () => {
 	describe("with a file that has no hunks", () => {
 		it("says there are no changes to show", async () => {
-			await showDiffViewer({ fileDiffs: [unchangedReadme] });
+			await showDiffViewer({ file: unchangedReadme });
 
 			expect(
 				screen.getByRole("region", { name: "No changes to show" }),
@@ -30,7 +30,7 @@ describe(DiffViewer, () => {
 		});
 
 		it("says a file renamed with its content unchanged was renamed", async () => {
-			await showDiffViewer({ fileDiffs: [renamedReadme] });
+			await showDiffViewer({ file: renamedReadme });
 
 			expect(
 				screen.getByRole("region", { name: "Renamed without changes" }),
@@ -38,7 +38,7 @@ describe(DiffViewer, () => {
 		});
 
 		it("offers no whitespace to show while whitespace counts", async () => {
-			await showDiffViewer({ fileDiffs: [unchangedReadme] });
+			await showDiffViewer({ file: unchangedReadme });
 
 			expect(
 				screen.queryByRole("button", { name: "Show whitespace changes" }),
@@ -48,7 +48,7 @@ describe(DiffViewer, () => {
 		it("says nothing about changes while the file loads", async () => {
 			await showDiffViewer({
 				load: loadWith({ loading: true }),
-				fileDiffs: [unchangedReadme],
+				file: unchangedReadme,
 			});
 
 			expect(screen.queryByText("No changes to show")).toBeNull();
@@ -58,7 +58,7 @@ describe(DiffViewer, () => {
 			it("says ignoring it left nothing to show", async () => {
 				await showDiffViewer({
 					preferences: preferencesWith({ ignoreWhitespace: true }),
-					fileDiffs: [unchangedReadme],
+					file: unchangedReadme,
 				});
 
 				expect(
@@ -69,7 +69,7 @@ describe(DiffViewer, () => {
 			it("says a rename matches its old content only then", async () => {
 				await showDiffViewer({
 					preferences: preferencesWith({ ignoreWhitespace: true }),
-					fileDiffs: [renamedReadme],
+					file: renamedReadme,
 				});
 
 				expect(
@@ -85,7 +85,7 @@ describe(DiffViewer, () => {
 			])("shows whitespace again from $what", async ({ file }) => {
 				FakePreferences.install();
 				const preferences = preferencesWith({ ignoreWhitespace: true });
-				await showDiffViewer({ preferences, fileDiffs: [file] });
+				await showDiffViewer({ preferences, file: file });
 
 				await press("Show whitespace changes");
 

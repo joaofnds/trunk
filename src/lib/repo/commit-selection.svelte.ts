@@ -279,13 +279,13 @@ export class CommitSelection<DetailPanel> {
 	): Promise<LoadedDiff | null> {
 		const options = this.view.options();
 		try {
-			const files = await readCommitFile({
+			const diff = await readCommitFile({
 				repository,
 				...file,
 				options,
 			});
 
-			return { diff: files[0], options };
+			return { diff, options };
 		} catch {
 			return null;
 		}

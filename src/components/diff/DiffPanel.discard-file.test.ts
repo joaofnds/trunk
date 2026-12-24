@@ -27,7 +27,7 @@ describe(DiffPanel, () => {
 		file = testDiff,
 	) =>
 		showDiff({
-			fileDiffs: [file],
+			file: file,
 			diffKind,
 			repoPath: "/test/repo",
 			selectedPath: pathKey(file.path),

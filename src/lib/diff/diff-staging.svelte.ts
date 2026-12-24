@@ -29,7 +29,7 @@ interface DiffStagingView {
 	readonly selection: LineSelection;
 	repoPath(): string;
 	kind(): PanelDiffKind;
-	files(): readonly FileDiff[];
+	file(): FileDiff | null;
 	context(): HunkContext | undefined;
 	options(): DiffRequestOptions;
 	onaction(
@@ -149,7 +149,7 @@ export class DiffStaging {
 	}
 
 	#shownHunk(path: string, hunkIndex: number): ShownHunk {
-		const hunk = this.#fileAt(path)?.hunks[hunkIndex];
+		const hunk = this.view.file()?.hunks[hunkIndex];
 		if (!hunk?.fingerprint) {
 			throw new Error(`${path} shows no actionable hunk ${hunkIndex}`);
 		}
@@ -178,7 +178,7 @@ export class DiffStaging {
 			);
 		}
 
-		if (this.#fileAt(path)?.status === "Untracked") {
+		if (this.view.file()?.status === "Untracked") {
 			return ask(
 				`Delete ${path}? This file is untracked and will be permanently removed. This cannot be undone.`,
 				{ title: "Delete File", kind: "warning", okLabel: "Delete" },
@@ -190,10 +190,6 @@ export class DiffStaging {
 			kind: "warning",
 			okLabel: "Discard",
 		});
-	}
-
-	#fileAt(path: string): FileDiff | undefined {
-		return this.view.files().find((file) => file.path === path);
 	}
 }
 

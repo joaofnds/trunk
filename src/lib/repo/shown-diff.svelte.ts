@@ -1,7 +1,7 @@
 import type { CommitDetail, FileDiff } from "../command-replies.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
 import { comparedSides, type DiffSides, sidesOf } from "../files/diff-sides.js";
-import { displayPath, type FileKey, fileKey } from "../files/file-status.js";
+import { displayPath, type FileKey } from "../files/file-status.js";
 import { shownFileOf } from "../files/shown-file.js";
 import type { ComparePair } from "../graph/compare-select.js";
 
@@ -10,7 +10,7 @@ interface ShownDiffView {
 	kind(): PanelDiffKind;
 	commit(): CommitDetail | null;
 	comparison(): ComparePair | null;
-	files(): readonly FileDiff[];
+	file(): FileDiff | null;
 	selectedKey(): FileKey | null;
 }
 
@@ -27,12 +27,7 @@ export class ShownDiff {
 		return key === null ? null : displayPath(key);
 	});
 
-	readonly file = $derived.by(() => {
-		const key = this.view.selectedKey();
-		return key === null
-			? undefined
-			: this.view.files().find((file) => fileKey(file) === key);
-	});
+	readonly file = $derived.by(() => this.view.file());
 
 	/** A file opened whole shows its content rather than a change, so it has
 	 *  none. */

@@ -68,7 +68,7 @@ function actionSide({ path, hunkIndex, row }: PairRow): Side | null {
 				: [{ column: "New", value: line.new_lineno }]}
 			grip={hunkLineGrip(
 				props.hunks.selection,
-				hunkLinePlace(props.fileDiffs, item, lineIndex),
+				hunkLinePlace(props.file, item, lineIndex),
 			)}
 			mark={lineMark(lineIndex, (place) =>
 				props.hunks.selection.has(item, place),

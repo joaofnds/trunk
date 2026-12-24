@@ -53,7 +53,7 @@ function actionsOn(item: Extract<DiffRow, { kind: "line" }>) {
 			{index}
 			grip={hunkLineGrip(
 				props.hunks.selection,
-				hunkLinePlace(props.fileDiffs, item, item.lineIndex),
+				hunkLinePlace(props.file, item, item.lineIndex),
 			)}
 			mark={lineMark(item.lineIndex, (line) =>
 				props.hunks.selection.has(item, line),

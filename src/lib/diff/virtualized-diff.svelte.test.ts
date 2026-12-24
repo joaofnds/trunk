@@ -53,7 +53,7 @@ function anchoredThread(): Thread {
 
 interface HostProps {
 	readonly layout: "inline" | "split";
-	readonly fileDiffs: readonly FileDiff[];
+	readonly file: FileDiff;
 	readonly wordWrap: boolean;
 	readonly comments?: readonly Thread[];
 	readonly list?: DiffListHandle | null;
@@ -66,7 +66,7 @@ function mount(overrides: Partial<HostProps> = {}) {
 	let vd!: VirtualizedDiff;
 	const props: HostProps = {
 		layout: "inline",
-		fileDiffs: [modifiedFile],
+		file: modifiedFile,
 		wordWrap: false,
 		onready: (created) => {
 			vd = created;

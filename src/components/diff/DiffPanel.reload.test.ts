@@ -29,7 +29,7 @@ describe("DiffPanel", () => {
 			const view = render(DiffPanel, {
 				props: {
 					...commentingDiff,
-					fileDiffs: [file],
+					file: file,
 					commitDetail: null,
 					selectedPath: pathKey(file.path),
 					diffKind: "commit",
@@ -55,7 +55,7 @@ describe("DiffPanel", () => {
 			const sink = new FakePerfSink();
 			enablePerf({ sink, scheduler: new FakeScheduler() });
 
-			await view.rerender({ fileDiffs: [{ ...file, new_size: 8 }] });
+			await view.rerender({ file: { ...file, new_size: 8 } });
 			await flushPerf();
 
 			const builds = sink.names().filter((name) => name === "diff.buildRows");

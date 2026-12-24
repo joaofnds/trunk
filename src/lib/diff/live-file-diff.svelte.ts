@@ -31,7 +31,7 @@ interface LiveFileView<File extends LiveFile> {
 		repository: string,
 		file: File,
 		options: DiffRequestOptions,
-	) => Promise<readonly FileDiff[]>;
+	) => Promise<FileDiff | null>;
 	readonly reads: (file: File) => boolean;
 	readonly couldNotOpen: (file: File) => string;
 	readonly keepsLinesOnFailure: boolean;
@@ -41,7 +41,7 @@ interface LiveFileView<File extends LiveFile> {
  *  no two reads of the same file in flight. */
 export class LiveFileDiff<File extends LiveFile> {
 	#selected = $state.raw<File | null>(null);
-	#files = $state.raw<readonly FileDiff[]>([]);
+	#file = $state.raw<FileDiff | null>(null);
 	#loading = $state(false);
 	#error = $state<string | null>(null);
 	#mode = $state<ContentMode | null>(null);
@@ -59,8 +59,8 @@ export class LiveFileDiff<File extends LiveFile> {
 		return this.#selected;
 	}
 
-	get files() {
-		return this.#files;
+	get file() {
+		return this.#file;
 	}
 
 	get loading() {
@@ -79,7 +79,7 @@ export class LiveFileDiff<File extends LiveFile> {
 		this.#generation += 1;
 		this.#pending = null;
 		this.#selected = file;
-		this.#files = [];
+		this.#file = null;
 		this.#loading = false;
 		this.#error = null;
 		this.#mode = null;
@@ -116,7 +116,6 @@ export class LiveFileDiff<File extends LiveFile> {
 
 		return fileFromCurrentRead(
 			this.view.read(repository, file, { ...options, showFullFile: true }),
-			file.path,
 			() =>
 				generation === this.#generation &&
 				repository === this.view.repository(),
@@ -156,8 +155,8 @@ export class LiveFileDiff<File extends LiveFile> {
 			repository === this.view.repository();
 
 		try {
-			const files = await this.view.read(repository, read.file, read.options);
-			if (isCurrent()) this.#show(files, read.options);
+			const file = await this.view.read(repository, read.file, read.options);
+			if (isCurrent()) this.#show(file, read.options);
 		} catch (error) {
 			if (isCurrent()) this.#fail(error, read);
 		} finally {
@@ -165,11 +164,11 @@ export class LiveFileDiff<File extends LiveFile> {
 		}
 	}
 
-	#show(files: readonly FileDiff[], options: DiffRequestOptions) {
-		// A fresh array, even of identical data, resets the pane's selection and
+	#show(file: FileDiff | null, options: DiffRequestOptions) {
+		// A fresh object, even of identical data, resets the pane's selection and
 		// folds. Every index write reads the open file again, so only a real change
 		// may replace it.
-		if (!sameData(this.#files, files)) this.#files = files;
+		if (!sameData(this.#file, file)) this.#file = file;
 		this.#mode = modeFor(options);
 		this.#error = null;
 	}
@@ -180,7 +179,7 @@ export class LiveFileDiff<File extends LiveFile> {
 		if (cause === "opened") {
 			reportErrorToast(error, this.view.couldNotOpen(file));
 		}
-		if (!this.view.keepsLinesOnFailure) this.#files = [];
+		if (!this.view.keepsLinesOnFailure) this.#file = null;
 		this.#error = errorMessage(error, "Failed to load diff");
 	}
 }

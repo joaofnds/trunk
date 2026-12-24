@@ -2,11 +2,7 @@ import type { FileDiff } from "../command-replies.js";
 import { TAB_SIZE } from "../display-columns.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
 import { inlineSide, type LineSide } from "../files/shown-file.js";
-import type {
-	BlameCell,
-	BlameColumn,
-	ShownLine,
-} from "../history/blame-column.svelte.js";
+import type { BlameCell, BlameColumn } from "../history/blame-column.svelte.js";
 import { CreditedRow } from "../history/credited-row.svelte.js";
 import type { LineAuthor } from "../history/line-author.js";
 import type { LineCredit } from "../history/line-credit.svelte.js";
@@ -38,7 +34,7 @@ export interface ShownAuthors {
 }
 
 export interface DiffLayoutProps {
-	readonly fileDiffs: readonly FileDiff[];
+	readonly file: FileDiff;
 	readonly diffKind: PanelDiffKind;
 	readonly repoPath: string;
 	readonly activeMatch: DiffMatch | null;
@@ -66,14 +62,14 @@ export interface DiffLayout {
 const NO_CELL: BlameCell = { kind: "none" };
 
 function modelOf(
-	{ fileDiffs, threads, preferences, composer }: DiffLayoutProps,
+	{ file, threads, preferences, composer }: DiffLayoutProps,
 	content: ContentMode,
 	build: typeof buildInlineRows,
 ): DiffRowModel {
 	const model = measure("diff.buildRows", (observation) => {
-		observation.attr("lines", countLines(fileDiffs));
+		observation.attr("lines", countLines(file));
 
-		return build(fileDiffs, {
+		return build(file, {
 			content,
 			comments: threads.all,
 			reviewFilter: threads.filter,
@@ -107,15 +103,6 @@ function showsBlame({ authors }: DiffLayoutProps): boolean {
 
 function topRowOf({ given, list }: DiffLayout): number {
 	return given.authors.blame?.file ? (list?.firstWholeIndex() ?? 0) : 0;
-}
-
-function inFile(
-	{ given }: DiffLayout,
-	path: string,
-	shown: ShownLine | null,
-): SideLine | undefined {
-	const file = given.fileDiffs.find((diff) => diff.path === path);
-	return shown && file ? { file, ...shown } : undefined;
 }
 
 export function isCredited(
@@ -176,10 +163,11 @@ export class InlineDiff implements DiffLayout {
 		const item = this.model.rows[row];
 		if (item?.kind !== "line") return undefined;
 
-		return inFile(this, item.path, {
+		return {
+			file: this.given.file,
 			line: item.line,
 			side: inlineSide(item.line),
-		});
+		};
 	}
 
 	blameAt(row: number): BlameCell {
@@ -243,7 +231,9 @@ export class SplitDiff implements DiffLayout {
 		if (item?.kind !== "pair") return undefined;
 
 		const cell = half === "old" ? item.row.left : item.row.right;
-		return inFile(this, item.path, cell && { line: cell.line, side: half });
+		return cell
+			? { file: this.given.file, line: cell.line, side: half }
+			: undefined;
 	}
 
 	blameAt(row: number): readonly BlameCell[] {

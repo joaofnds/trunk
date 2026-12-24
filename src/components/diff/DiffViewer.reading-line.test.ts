@@ -22,7 +22,7 @@ describe(DiffViewer, () => {
 
 	describe("when the view of a file changes", () => {
 		it("keeps the line at the top when hunks go side by side", async () => {
-			const reader = await DiffReader.open({ fileDiffs: [hunks] });
+			const reader = await DiffReader.open({ file: hunks });
 			await reader.scrollTo(line3003InHunks);
 
 			await reader.prefer({ layoutMode: "split" });
@@ -34,7 +34,7 @@ describe(DiffViewer, () => {
 		it("keeps the line at the top when the whole file goes side by side", async () => {
 			const reader = await DiffReader.open({
 				contentMode: "full",
-				fileDiffs: [wholeFile],
+				file: wholeFile,
 			});
 			await reader.scrollTo(line3003InFile);
 
@@ -51,7 +51,7 @@ describe(DiffViewer, () => {
 			async (layoutMode) => {
 				const reader = await DiffReader.open({
 					preferences: preferencesWith({ layoutMode }),
-					fileDiffs: [hunks],
+					file: hunks,
 				});
 				await reader.scrollTo(line3003InHunks);
 
@@ -59,7 +59,7 @@ describe(DiffViewer, () => {
 					contentMode: "full",
 					load: loadWith({ payloadStale: true }),
 				});
-				await reader.given({ load: loadWith({}), fileDiffs: [wholeFile] });
+				await reader.given({ load: loadWith({}), file: wholeFile });
 
 				expect(reader.top).toBe(line3003InFile);
 				expect(screen.getAllByText("line 3003")).not.toHaveLength(0);
@@ -73,23 +73,23 @@ describe(DiffViewer, () => {
 			);
 			const reader = await DiffReader.open({
 				contentMode: "full",
-				fileDiffs: [wholeFile],
+				file: wholeFile,
 			});
 			await reader.scrollTo(349 * LINE);
 
-			await reader.given({ contentMode: "hunk", fileDiffs: [changes] });
+			await reader.given({ contentMode: "hunk", file: changes });
 
 			expect(reader.top).toBe(3 * HEADER + 20 * LINE);
 		});
 	});
 
 	it("stays in place when the file's diff is read again", async () => {
-		const reader = await DiffReader.open({ fileDiffs: [hunks] });
+		const reader = await DiffReader.open({ file: hunks });
 		const { viewport } = reader;
 		await reader.scrollTo(2_400);
 
 		await reader.given({ load: loadWith({ loading: true }) });
-		await reader.given({ load: loadWith({}), fileDiffs: [{ ...hunks }] });
+		await reader.given({ load: loadWith({}), file: { ...hunks } });
 
 		expect(reader.viewport).toBe(viewport);
 		expect(reader.top).toBe(2_400);
@@ -100,7 +100,7 @@ describe(DiffViewer, () => {
 			const reader = await DiffReader.open({
 				diffKind: "commit",
 				subject: "aaaa",
-				fileDiffs: [hunks],
+				file: hunks,
 			});
 			await reader.scrollTo(line3003InHunks);
 
@@ -121,7 +121,7 @@ describe(DiffViewer, () => {
 			const reader = await DiffReader.open({
 				diffKind: "commit",
 				subject: "aaaa",
-				fileDiffs: [hunks],
+				file: hunks,
 			});
 
 			await reader.given({
@@ -140,12 +140,12 @@ describe(DiffViewer, () => {
 			const alpha = {
 				subject: "alpha.txt",
 				selectedPath: "alpha.txt",
-				fileDiffs: [{ ...hunks, path: "alpha.txt" }],
+				file: { ...hunks, path: "alpha.txt" },
 			};
 			const beta = {
 				subject: "beta.txt",
 				selectedPath: "beta.txt",
-				fileDiffs: [{ ...hunks, path: "beta.txt" }],
+				file: { ...hunks, path: "beta.txt" },
 			};
 			const reader = await DiffReader.open({ diffKind: "commit", ...beta });
 			await reader.scrollTo(4_800);

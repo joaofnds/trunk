@@ -64,7 +64,7 @@ describe("DiffPanel source menu of a rendered block", () => {
 	async function renderDocument(overrides: Record<string, unknown> = {}) {
 		await showCommitDiff({
 			diffPreferences: preferencesWith({ renderMode: "rendered" }),
-			fileDiffs: [{ ...testDiff, path: "README.md" }],
+			file: { ...testDiff, path: "README.md" },
 			selectedPath: pathKey("README.md"),
 			onlinehistory: (target: PressTarget) => asked.push(target),
 			...overrides,
@@ -241,7 +241,7 @@ describe("DiffPanel navigation of rendered changes", () => {
 					layoutMode,
 					renderMode: "rendered",
 				}),
-				fileDiffs: [{ ...navDiff, path: "README.md" }],
+				file: { ...navDiff, path: "README.md" },
 				diffKind: "unstaged",
 				repoPath: "/repo",
 				selectedPath: pathKey("README.md"),
@@ -365,7 +365,7 @@ describe("DiffPanel navigation of rendered changes", () => {
 		});
 		const { component, container, rerender } = await showCommitDiff({
 			diffPreferences: preferences,
-			fileDiffs: [{ ...navDiff, path: "README.md" }],
+			file: { ...navDiff, path: "README.md" },
 			commitDetail: { ...nonMergeCommit, oid: "abc123" },
 			selectedPath: pathKey("README.md"),
 			viewComments: [thread],
@@ -404,7 +404,7 @@ describe("DiffPanel navigation of rendered changes", () => {
 		const { container } = render(DiffPanel, {
 			props: diffProps({
 				diffPreferences: preferencesWith({ renderMode: "rendered" }),
-				fileDiffs: [{ ...navDiff, path: "README.md" }],
+				file: { ...navDiff, path: "README.md" },
 				commitDetail: { ...nonMergeCommit, oid: "abc123" },
 				diffKind: "commit",
 				repoPath: "/repo",
@@ -440,7 +440,7 @@ describe("DiffPanel navigation of rendered changes", () => {
 		const { container } = render(DiffPanel, {
 			props: diffProps({
 				diffPreferences: preferencesWith({ renderMode: "rendered" }),
-				fileDiffs: [{ ...navDiff, path: "README.md" }],
+				file: { ...navDiff, path: "README.md" },
 				commitDetail: { ...nonMergeCommit, oid: "abc123" },
 				diffKind: "commit",
 				repoPath: "/repo",
@@ -478,7 +478,7 @@ describe("DiffPanel navigation of rendered changes", () => {
 			changedLines: [1],
 		});
 		const view = await showDiff({
-			fileDiffs: [{ ...navDiff, path: "README.md" }],
+			file: { ...navDiff, path: "README.md" },
 			diffKind: "unstaged",
 			repoPath: "/repo",
 			selectedPath: pathKey("README.md"),
@@ -513,7 +513,7 @@ describe("DiffPanel navigation of rendered changes", () => {
 			changedLines: [1],
 		});
 		await showDiff({
-			fileDiffs: [{ ...navDiff, path: "README.md" }],
+			file: { ...navDiff, path: "README.md" },
 			diffKind: "unstaged",
 			repoPath: "/repo",
 			selectedPath: pathKey("README.md"),
@@ -549,7 +549,7 @@ describe("DiffPanel navigation of rendered changes", () => {
 		});
 
 		await showDiff({
-			fileDiffs: [{ ...navDiff, path: "README.md" }],
+			file: { ...navDiff, path: "README.md" },
 			commitDetail: {
 				...nonMergeCommit,
 				oid: "target",

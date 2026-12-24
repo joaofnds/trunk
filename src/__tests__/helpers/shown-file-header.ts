@@ -14,10 +14,10 @@ export function shownFile(
 	return { path, file, status: file.status, byteEscaped: false };
 }
 
-/** What a toolbar reads of a diff that shows several files. */
+/** What a toolbar reads while no file is open. */
 export const NOTHING_SHOWN: ShownFileHeader = {
 	path: null,
-	file: undefined,
+	file: null,
 	status: null,
 	byteEscaped: false,
 };

@@ -10,13 +10,14 @@ import type { LineNumbers } from "../files/shown-file.js";
 import {
 	type FileThreads,
 	indexFileThreads,
-	threadsByFile,
 } from "../review/comment-matching.js";
 import {
 	type ComposerPlace,
 	composerOpensAbove,
 	composerSitsUnder,
 } from "../review/composer-place.js";
+import { filterThreads } from "../review/review-filter.js";
+import { threadsOnFile } from "../review/thread-location.js";
 import type { ContentMode, ReviewFilter } from "../types.js";
 import { binarySummary } from "./binary-file.js";
 import type { DiffRow, DiffRowModel, HunkNavEntry } from "./diff-rows.js";
@@ -32,25 +33,21 @@ export interface BuildOptions {
 }
 
 export function buildInlineRows(
-	files: readonly FileDiff[],
+	file: FileDiff,
 	options: BuildOptions,
 ): DiffRowModel {
-	return buildRows(files, options, { columnCount: 1, rowsOf: linesOf });
+	return buildRows(file, options, { columnCount: 1, rowsOf: linesOf });
 }
 
 export function buildSplitRows(
-	files: readonly FileDiff[],
+	file: FileDiff,
 	options: BuildOptions,
 ): DiffRowModel {
-	return buildRows(files, options, { columnCount: 2, rowsOf: pairsOf });
+	return buildRows(file, options, { columnCount: 2, rowsOf: pairsOf });
 }
 
-export function countLines(files: readonly FileDiff[]): number {
-	return files.reduce(
-		(total, { hunks }) =>
-			hunks.reduce((sum, { lines }) => sum + lines.length, total),
-		0,
-	);
+export function countLines(file: FileDiff): number {
+	return file.hunks.reduce((sum, { lines }) => sum + lines.length, 0);
 }
 
 interface CodeLayout {
@@ -146,17 +143,20 @@ class RowsBeingBuilt {
 }
 
 function buildRows(
-	files: readonly FileDiff[],
+	file: FileDiff,
 	options: BuildOptions,
 	layout: CodeLayout,
 ): DiffRowModel {
-	const comments = threadsByFile(options.comments, options.reviewFilter);
 	const built = new RowsBeingBuilt(options, layout);
-	for (const file of files) {
-		built.addFile(file, comments.get(file.path) ?? []);
-	}
+	built.addFile(
+		file,
+		filterThreads(
+			threadsOnFile(options.comments, file.path),
+			options.reviewFilter,
+		),
+	);
 
-	return built.model(String(largestLineNumber(files)).length + 1);
+	return built.model(String(largestLineNumber(file)).length + 1);
 }
 
 function* linesOf(hunk: DiffHunk, at: HunkSpot): Generator<DiffRow> {
@@ -272,13 +272,11 @@ function columnsOf(line: DiffLine, options: BuildOptions): number {
 	return displayColumns(line.content, options);
 }
 
-function largestLineNumber(files: readonly FileDiff[]): number {
+function largestLineNumber(file: FileDiff): number {
 	let largest = 0;
-	for (const { hunks } of files) {
-		for (const { lines } of hunks) {
-			for (const { old_lineno, new_lineno } of lines) {
-				largest = Math.max(largest, old_lineno ?? 0, new_lineno ?? 0);
-			}
+	for (const { lines } of file.hunks) {
+		for (const { old_lineno, new_lineno } of lines) {
+			largest = Math.max(largest, old_lineno ?? 0, new_lineno ?? 0);
 		}
 	}
 

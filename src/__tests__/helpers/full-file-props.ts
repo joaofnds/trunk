@@ -32,7 +32,7 @@ export function fullFileProps(
 		takesComments: true,
 		...plainLayout,
 		threads: threadsWith({}),
-		fileDiffs: [modifiedFile],
+		file: modifiedFile,
 		preferences: preferencesWith({}),
 		repoPath: "/repo",
 		diffKind: "commit",

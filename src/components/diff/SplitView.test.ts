@@ -53,7 +53,7 @@ describe(SplitView, () => {
 
 	it("shows a binary file as one notice across both halves", () => {
 		const { container } = showSideBySide({
-			fileDiffs: [binaryFile()],
+			file: binaryFile(),
 		});
 
 		const notice = container.querySelector(".binary-row");

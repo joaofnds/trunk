@@ -153,7 +153,7 @@ describe("DiffPanel comments on a file", () => {
 	it("loads the whole file before commenting from hunk mode", async () => {
 		const hunkOnlyDiff = shiftDiffLines(testDiff, 39);
 		await showDiff({
-			fileDiffs: [hunkOnlyDiff],
+			file: hunkOnlyDiff,
 			diffKind: "unstaged",
 			repoPath: "/test/repo",
 			selectedPath: pathKey("src/main.ts"),
@@ -174,7 +174,7 @@ describe("DiffPanel comments on a file", () => {
 	it("loads the whole file while a full-mode payload is still pending", async () => {
 		const hunkOnlyDiff = shiftDiffLines(testDiff, 39);
 		await showDiff({
-			fileDiffs: [hunkOnlyDiff],
+			file: hunkOnlyDiff,
 			diffKind: "unstaged",
 			repoPath: "/test/repo",
 			selectedPath: pathKey("src/main.ts"),
@@ -220,7 +220,7 @@ describe("DiffPanel comments on a file", () => {
 		await flushPrefs();
 		expect(screen.getByText("Comments on lines 2-3")).toBeInTheDocument();
 
-		await rerender({ fileDiffs: [structuredClone(testDiff)] });
+		await rerender({ file: structuredClone(testDiff) });
 		await flushPrefs();
 
 		expect(screen.getByText("Comments on lines 2-3")).toBeInTheDocument();
@@ -238,7 +238,7 @@ describe("DiffPanel comments on a file", () => {
 		await flushPrefs();
 		expect(screen.getByTitle("Lines 1-4")).toBeInTheDocument();
 
-		await view.rerender({ fileDiffs: [reloadedFile] });
+		await view.rerender({ file: reloadedFile });
 		await flushPrefs();
 
 		expect(screen.getByTitle("Lines 1-4")).toBeInTheDocument();

@@ -21,23 +21,23 @@ describe("diffHoldsComposer", () => {
 		{ about: "a line it shows", place: onLines },
 		{ about: "a file it shows", place: onTheFile },
 	])("holds a composer about $about", ({ place }) => {
-		expect(diffHoldsComposer([twoHunks], place)).toBe(true);
+		expect(diffHoldsComposer(twoHunks, place)).toBe(true);
 	});
 
 	it("does not hold a composer about a line it leaves out", () => {
 		const place = { ...onLines, startLine: 5, endLine: 5 };
 
-		expect(diffHoldsComposer([twoHunks], place)).toBe(false);
+		expect(diffHoldsComposer(twoHunks, place)).toBe(false);
 	});
 
 	it("does not hold a composer about another file", () => {
-		expect(diffHoldsComposer([otherFile], onTheFile)).toBe(false);
+		expect(diffHoldsComposer(otherFile, onTheFile)).toBe(false);
 	});
 
 	it("does not hold a composer about a binary file", () => {
 		const binary = binaryFile();
 		const place = { ...onTheFile, path: binary.path };
 
-		expect(diffHoldsComposer([binary], place)).toBe(false);
+		expect(diffHoldsComposer(binary, place)).toBe(false);
 	});
 });

@@ -41,7 +41,7 @@ function hunkLayoutProps(overrides: Partial<HunkLayoutProps>): HunkLayoutProps {
 		takesComments: true,
 		...plainLayout,
 		threads: threadsWith({}),
-		fileDiffs: [rewritten],
+		file: rewritten,
 		diffKind: "unstaged",
 		hunks: hunksWith({}),
 		preferences: preferencesWith({}),

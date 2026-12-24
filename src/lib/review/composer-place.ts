@@ -18,12 +18,10 @@ export interface DiffComposer {
 }
 
 export function diffHoldsComposer(
-	files: readonly FileDiff[],
+	file: FileDiff,
 	place: ComposerPlace,
 ): boolean {
-	return files.some(
-		(file) => composerOpensAbove(place, file) || composerSitsIn(place, file),
-	);
+	return composerOpensAbove(place, file) || composerSitsIn(place, file);
 }
 
 export function composerOpensAbove(

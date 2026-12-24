@@ -56,7 +56,7 @@ describe("DiffPanel lines unfolded above a hunk", () => {
 		return render(DiffPanel, {
 			props: diffProps({
 				diffPreferences,
-				fileDiffs: [source],
+				file: source,
 				selectedPath: pathKey(source.path),
 				diffKind: "unstaged",
 				repoPath: "/repo",

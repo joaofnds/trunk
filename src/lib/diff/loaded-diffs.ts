@@ -4,7 +4,7 @@ import { type FileKey, fileKey } from "../files/file-status.js";
 import type { ContentMode } from "../types.js";
 
 export interface LoadedDiff {
-	readonly diff: FileDiff | undefined;
+	readonly diff: FileDiff | null;
 	readonly options: Readonly<DiffRequestOptions>;
 }
 
@@ -59,9 +59,9 @@ export function shownDiff<Source>(
 	list: readonly FileDiff[],
 	loaded: LoadedDiffs<Source>,
 	slot: DiffSlot<Source>,
-): FileDiff[] {
+): FileDiff | null {
 	const shown = loadedDiffFor(loaded, slot);
-	if (shown) return shown.diff ? [shown.diff] : [];
+	if (shown) return shown.diff;
 
-	return list.filter((file) => fileKey(file) === slot.path);
+	return list.find((file) => fileKey(file) === slot.path) ?? null;
 }

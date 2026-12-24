@@ -23,33 +23,35 @@ export async function readStagingFileDiff(
 	repository: string,
 	{ path, kind }: StagingFile,
 	options: DiffRequestOptions,
-): Promise<readonly FileDiff[]> {
+): Promise<FileDiff | null> {
 	const files = await safeInvoke(
 		kind === "unstaged" ? "diff_unstaged" : "diff_staged",
 		{ path: repository, filePath: path, options },
 	);
+	const file = files.at(0) ?? null;
 	// A new rename can land under an already-open ordinary filename.
-	if (files.some((file) => file.path_bytes || file.old_path_bytes)) {
+	if (file?.path_bytes || file?.old_path_bytes) {
 		throw new Error(
 			"Working-tree previews require UTF-8 filenames. Use the file list for whole-file changes.",
 		);
 	}
 
-	return files;
+	return file;
 }
 
 export interface CurrentFile {
 	readonly path: FileKey;
 }
 
-export function readCurrentFile(
+export async function readCurrentFile(
 	repository: string,
 	{ path }: CurrentFile,
-): Promise<readonly FileDiff[]> {
-	return safeInvoke("open_current_file", {
+): Promise<FileDiff | null> {
+	const files = await safeInvoke("open_current_file", {
 		path: repository,
 		filePath: path,
 	});
+	return files.at(0) ?? null;
 }
 
 /** A staged diff reads the index, and an operation that rewrites HEAD moves

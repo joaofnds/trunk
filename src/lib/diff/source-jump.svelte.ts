@@ -11,7 +11,7 @@ interface SourceLine {
 
 interface SourceJumpView {
 	subject(): string;
-	files(): readonly FileDiff[];
+	file(): FileDiff | null;
 	nav(): DiffNav | null;
 	rendered(): boolean;
 }
@@ -68,27 +68,28 @@ export class SourceJump {
 			return;
 		}
 
-		const drawn = this.view
-			.files()
-			.some(({ path }) => nav.scrollToThread({ path, side, startLine: line }));
+		const path = this.view.file()?.path;
+		const drawn =
+			path !== undefined && nav.scrollToThread({ path, side, startLine: line });
 		if (!drawn) nav.scrollToHunk(0);
 	}
 
 	#hunkAt(line: number, side: Side) {
-		for (const { path, hunks } of this.view.files()) {
-			for (const [hunkIndex, hunk] of hunks.entries()) {
-				const [start, count] =
-					side === "Old"
-						? [hunk.old_start, hunk.old_lines]
-						: [hunk.new_start, hunk.new_lines];
-				if (line < start || line >= start + count) continue;
+		const file = this.view.file();
+		if (file === null) return null;
 
-				const lineIndex = hunk.lines.findIndex(
-					({ old_lineno, new_lineno }) =>
-						(side === "Old" ? old_lineno : new_lineno) === line,
-				);
-				return { path, hunkIndex, lineIndex };
-			}
+		for (const [hunkIndex, hunk] of file.hunks.entries()) {
+			const [start, count] =
+				side === "Old"
+					? [hunk.old_start, hunk.old_lines]
+					: [hunk.new_start, hunk.new_lines];
+			if (line < start || line >= start + count) continue;
+
+			const lineIndex = hunk.lines.findIndex(
+				({ old_lineno, new_lineno }) =>
+					(side === "Old" ? old_lineno : new_lineno) === line,
+			);
+			return { path: file.path, hunkIndex, lineIndex };
 		}
 
 		return null;

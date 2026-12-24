@@ -162,7 +162,7 @@ describe("FullFileView line selection", () => {
 
 		it("extends a selection past the lines a scroll took off screen", async () => {
 			render(FullFileView, {
-				props: fullFileProps({ fileDiffs: [longFile] }),
+				props: fullFileProps({ file: longFile }),
 				context: clockContext(),
 			});
 
@@ -175,7 +175,7 @@ describe("FullFileView line selection", () => {
 
 		it("drags a selection past the lines a scroll took off screen", async () => {
 			render(FullFileView, {
-				props: fullFileProps({ fileDiffs: [longFile] }),
+				props: fullFileProps({ file: longFile }),
 				context: clockContext(),
 			});
 

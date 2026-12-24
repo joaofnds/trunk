@@ -117,7 +117,7 @@ export function findTarget(): Searchable | null {
 							bind:this={diffPanel}
 							{...diffContext}
 							{keysActive}
-							fileDiffs={diff.shown}
+							file={diff.file}
 							commitDetail={details.detail}
 							selectedPath={file}
 							diffKind="commit"

@@ -43,7 +43,7 @@ describe("DiffPanel hunk navigation", () => {
 		const clock = new FakeScheduler();
 		const result = render(DiffPanel, {
 			props: diffProps({
-				fileDiffs: [navDiff],
+				file: navDiff,
 				diffKind: "unstaged",
 				repoPath: "/repo",
 				selectedPath: pathKey("src/main.ts"),
@@ -347,7 +347,7 @@ describe("DiffPanel hunk navigation", () => {
 
 		await fireEvent.keyDown(window, { key: "]" });
 		await tick();
-		await rerender({ fileDiffs: [refetched] });
+		await rerender({ file: refetched });
 		await fireEvent.keyDown(window, { key: "]" });
 		await tick();
 
@@ -362,7 +362,7 @@ describe("DiffPanel hunk navigation", () => {
 			const clock = new FakeScheduler();
 			const result = await showDiff(
 				{
-					fileDiffs: [navDiff],
+					file: navDiff,
 					diffKind: "unstaged",
 					contentMode: "full",
 					repoPath: "/repo",
@@ -563,7 +563,7 @@ describe("DiffPanel hunk navigation", () => {
 		}) {
 			host.preferences.set("diff_layout_mode", props.layout);
 			const result = await showDiff({
-				fileDiffs: [props.fileDiff],
+				file: props.fileDiff,
 				diffKind: "unstaged",
 				contentMode: props.contentMode,
 				repoPath: "/repo",

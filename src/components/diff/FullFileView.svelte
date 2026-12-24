@@ -48,13 +48,8 @@ const layout = new InlineDiff(
 export const nav: DiffNav = layout.view;
 
 const selection = new FullFileSelection({
-	files: () => props.fileDiffs,
+	file: () => props.file,
 	onextend: (path, lines) => props.onextendcomment(path, lines),
-});
-
-$effect(() => {
-	void props.fileDiffs;
-	selection.clear();
 });
 
 // An allowlist, not a denylist: a diff kind the store cannot anchor a thread
@@ -67,7 +62,9 @@ const kindTakesComments = $derived(
 const commentable = $derived(props.takesComments && kindTakesComments);
 
 const history = $derived(
-	selection.file ? props.linesHistory(selection.file, selection.content) : null,
+	selection.path === null
+		? null
+		: props.linesHistory(props.file, selection.content),
 );
 
 // The line the selection's actions sit on, its last, from the press

@@ -35,7 +35,7 @@ describe(DiffViewer, () => {
 		it("keeps the diff on screen", async () => {
 			await showDiffViewer({
 				load: loadWith({ loading: true }),
-				fileDiffs: [readme],
+				file: readme,
 			});
 
 			expect(screen.getByText("Read me first")).toBeInTheDocument();
@@ -45,7 +45,7 @@ describe(DiffViewer, () => {
 		it("keeps a binary file's row on screen, which has no hunks", async () => {
 			const { container } = await showDiffViewer({
 				load: loadWith({ loading: true }),
-				fileDiffs: [{ ...binaryFile(), path: "assets/font.woff2" }],
+				file: { ...binaryFile(), path: "assets/font.woff2" },
 			});
 
 			expect(container.querySelector(".binary-row")).not.toBeNull();
@@ -56,11 +56,7 @@ describe(DiffViewer, () => {
 			{ what: "there is no file yet", props: {} },
 			{
 				what: "the file is only listed, without its hunks",
-				props: { fileDiffs: [listedReadme] },
-			},
-			{
-				what: "the diff on hand is another file's",
-				props: { fileDiffs: [readme], selectedPath: "docs/other.md" },
+				props: { file: listedReadme },
 			},
 		])("says so when $what", async ({ props }) => {
 			await showDiffViewer({ load: loadWith({ loading: true }), ...props });
@@ -77,14 +73,14 @@ describe(DiffViewer, () => {
 			error?: string;
 		}>([
 			{ what: "nothing" },
-			{ what: "a loaded diff", props: { fileDiffs: [readme] } },
+			{ what: "a loaded diff", props: { file: readme } },
 			{
 				what: "the sign of an empty commit",
 				props: { emptyCommit: true, commitDetail: nonMergeCommit },
 			},
 			{
 				what: "a rendered Markdown file",
-				props: { renderMode: "rendered", fileDiffs: [listedReadme] },
+				props: { renderMode: "rendered", file: listedReadme },
 			},
 			{ what: "a failure to load", error: "the read failed" },
 		])(

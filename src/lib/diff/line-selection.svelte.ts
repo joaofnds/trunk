@@ -19,8 +19,8 @@ interface LineSelectionView {
 	/** Reads what the selection's line numbers count in. The selection drops
 	 *  when any of it changes, since the same numbers then name other lines. */
 	readLoaded(): void;
-	/** The files as the diff shows them now. */
-	files(): readonly FileDiff[];
+	/** The file as the diff shows it now. */
+	file(): FileDiff | null;
 	/** Whether a press on a line's number selects the line. */
 	selects(line: DiffLine): boolean;
 	/** Whether each side of the change has a column of its own. */
@@ -133,7 +133,7 @@ export class LineSelection {
 		| (HunkPlace & { file: FileDiff; lines: readonly DiffLine[] })
 		| null {
 		const hunk = this.hunk;
-		const file = this.view.files().find(({ path }) => path === hunk?.path);
+		const file = this.view.file();
 		const lines = hunk && file?.hunks[hunk.hunkIndex]?.lines;
 
 		return hunk && file && lines ? { ...hunk, file, lines } : null;

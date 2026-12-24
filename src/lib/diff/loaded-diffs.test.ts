@@ -115,12 +115,12 @@ describe("shownDiff", () => {
 		};
 
 		const loaded = withLoadedDiff(noLoadedDiffs<string>(), slot, {
-			diff: undefined,
+			diff: null,
 			options,
 		});
 
 		expect(loadedModeFor(loaded, slot)).toBe("full");
-		expect(shownDiff([listedFile("a.ts")], loaded, slot)).toEqual([]);
+		expect(shownDiff([listedFile("a.ts")], loaded, slot)).toBeNull();
 	});
 
 	it("shows the loaded diff over the list's entry for that path", () => {
@@ -136,7 +136,7 @@ describe("shownDiff", () => {
 				source: "c1",
 				path: pathKey("a.ts"),
 			}),
-		).toEqual([diff.diff]);
+		).toEqual(diff.diff);
 	});
 
 	it("shows the list's entry while nothing is loaded for the path", () => {
@@ -147,7 +147,7 @@ describe("shownDiff", () => {
 				source: "c1",
 				path: pathKey("a.ts"),
 			}),
-		).toEqual([entry]);
+		).toEqual(entry);
 	});
 
 	it("shows the list's entry rather than a diff loaded for another source", () => {
@@ -160,6 +160,6 @@ describe("shownDiff", () => {
 
 		expect(
 			shownDiff([entry], loaded, { source: "c2", path: pathKey("a.ts") }),
-		).toEqual([entry]);
+		).toEqual(entry);
 	});
 });

@@ -19,19 +19,20 @@ import {
 import { type ComparePair, swapCompare } from "../graph/compare-select.js";
 import { safeInvoke } from "../invoke.js";
 
-function readFile({
+async function readFile({
 	repository,
 	source,
 	path,
 	options,
-}: RevisionFileRequest<ComparePair>) {
-	return safeInvoke("diff_compare_file", {
+}: RevisionFileRequest<ComparePair>): Promise<FileDiff | null> {
+	const files = await safeInvoke("diff_compare_file", {
 		path: repository,
 		baseOid: source.baseOid,
 		targetOid: source.targetOid,
 		filePath: gitPathArgument(path),
 		options,
 	});
+	return files.at(0) ?? null;
 }
 
 function reversedPath(files: readonly FileDiff[], path: FileKey | null) {
@@ -147,14 +148,14 @@ export class Comparison {
 	async #readReversed(loaded: LoadedComparison, path: FileKey) {
 		const options = this.options();
 		try {
-			const files = await readFile({
+			const diff = await readFile({
 				repository: loaded.path,
 				source: loaded.pair,
 				path,
 				options,
 			});
 
-			return { diff: files[0], options };
+			return { diff, options };
 		} catch (error) {
 			return { error: errorMessage(error, "Failed to load diff") };
 		}

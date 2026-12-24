@@ -46,7 +46,7 @@ interface DiffCommentingView {
 	kind(): PanelDiffKind;
 	commit(): CommitDetail | null;
 	filePath(): string | null;
-	files(): readonly FileDiff[];
+	file(): FileDiff | null;
 	session(): ReviewComposerSession | undefined;
 	target(): ReviewComposerTarget | null;
 	reviewId(): ReviewId | null;
@@ -192,10 +192,10 @@ export class DiffCommenting {
 	}
 
 	async openOnLines(
-		{ path, hunkIndex }: HunkPlace,
+		{ hunkIndex }: HunkPlace,
 		lines: ReadonlySet<number>,
 	): Promise<void> {
-		const file = this.#fileAt(path);
+		const file = this.view.file();
 		const hunk = file?.hunks[hunkIndex];
 		const merge = (this.view.commit()?.parent_oids.length ?? 0) > 1;
 		if (!file || !hunk || merge || lines.size === 0) return;
@@ -216,7 +216,7 @@ export class DiffCommenting {
 	}
 
 	async openOnHunk(place: HunkPlace): Promise<void> {
-		const hunk = this.#fileAt(place.path)?.hunks[place.hunkIndex];
+		const hunk = this.view.file()?.hunks[place.hunkIndex];
 		if (hunk) await this.openOnLines(place, hunkSelectableIndices(hunk));
 	}
 
@@ -224,7 +224,7 @@ export class DiffCommenting {
 		path: string,
 		lines: ReadonlySet<number>,
 	): Promise<void> {
-		const file = this.#fileAt(path);
+		const file = this.view.file();
 		if (!file || lines.size === 0) return;
 
 		await this.#openFullFile(path, {
@@ -255,7 +255,7 @@ export class DiffCommenting {
 
 	stretchTo(place: HunkLinePlace): boolean {
 		const selection = this.view.selection;
-		const file = this.#fileAt(place.path);
+		const file = this.view.file();
 		if (
 			!file ||
 			!this.#followsSelection ||
@@ -286,7 +286,7 @@ export class DiffCommenting {
 	}
 
 	stretchInWholeFile(path: string, lines: ReadonlySet<number>): void {
-		const file = this.#fileAt(path);
+		const file = this.view.file();
 		if (
 			!file ||
 			this.mode !== "full-file" ||
@@ -365,10 +365,6 @@ export class DiffCommenting {
 			session === this.session &&
 			reviewComposerTargetsEqual(target, this.#target) &&
 			reviewId === this.view.reviewId();
-	}
-
-	#fileAt(path: string): FileDiff | undefined {
-		return this.view.files().find((file) => file.path === path);
 	}
 
 	#shownTarget(): ReviewComposerTarget {

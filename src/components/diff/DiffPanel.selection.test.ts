@@ -95,7 +95,7 @@ describe("DiffPanel line selection", () => {
 
 	it("keeps a drag inside the hunk it started in", async () => {
 		await showCommitDiff({
-			fileDiffs: [hunksOfDifferentLengths],
+			file: hunksOfDifferentLengths,
 		});
 
 		await fireEvent.mouseDown(gutterOf("first hunk, pressed"));
@@ -221,7 +221,7 @@ describe("DiffPanel line selection", () => {
 			"src/long.ts",
 		);
 		const { container } = await showCommitDiff({
-			fileDiffs: [long],
+			file: long,
 		});
 
 		await fireEvent.mouseDown(gutterOf("line 10"));
@@ -274,7 +274,7 @@ describe("DiffPanel line selection", () => {
 			],
 		};
 
-		await view.rerender({ fileDiffs: [shorter] });
+		await view.rerender({ file: shorter });
 		await flushPrefs();
 
 		expect(screen.getByText("const x = 2;")).toBeInTheDocument();
@@ -526,7 +526,7 @@ describe("DiffPanel line selection", () => {
 			],
 		};
 		await showDiff({
-			fileDiffs: [replacement],
+			file: replacement,
 			diffKind: "unstaged",
 			repoPath: "/repo",
 			...overrides,

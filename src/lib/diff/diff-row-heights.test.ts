@@ -38,7 +38,7 @@ function oneLine(content: string) {
 
 describe("rowHeights", () => {
 	it("gives a line longer than the pane one line of height when wrap is off", () => {
-		const model = buildInlineRows([oneLine("x".repeat(200))], rowOptions());
+		const model = buildInlineRows(oneLine("x".repeat(200)), rowOptions());
 
 		expect(rowHeights(model, setting({ wrap: false }))).toEqual([LINE]);
 	});
@@ -49,14 +49,14 @@ describe("rowHeights", () => {
 		{ name: "an empty one", content: "", lines: 1 },
 		{ name: "one whose tabs run over", content: "\t\t\t", lines: 2 },
 	])("gives a wrapped line, $name, $lines of height", ({ content, lines }) => {
-		const model = buildInlineRows([oneLine(content)], rowOptions());
+		const model = buildInlineRows(oneLine(content), rowOptions());
 
 		expect(rowHeights(model, setting())).toEqual([lines * LINE]);
 	});
 
 	it("wraps the narrower tabs that shown invisibles draw", () => {
 		const model = buildInlineRows(
-			[oneLine("\t\t\t")],
+			oneLine("\t\t\t"),
 			rowOptions({ invisibles: true }),
 		);
 
@@ -64,7 +64,7 @@ describe("rowHeights", () => {
 	});
 
 	it("gives a pair one line of height when wrap is off", () => {
-		const model = buildSplitRows([pairable], rowOptions());
+		const model = buildSplitRows(pairable, rowOptions());
 
 		expect(
 			rowHeights(model, setting({ wrap: false, availableColumns: 3 })),
@@ -83,7 +83,7 @@ describe("rowHeights", () => {
 					added("y".repeat(right), 1),
 				]),
 			]);
-			const model = buildSplitRows([lopsided], rowOptions());
+			const model = buildSplitRows(lopsided, rowOptions());
 
 			expect(rowHeights(model, setting())).toEqual([3 * LINE]);
 		},
@@ -91,7 +91,7 @@ describe("rowHeights", () => {
 
 	it("gives a group of comments one key for the list to measure it by", () => {
 		const model = buildInlineRows(
-			[twoHunks],
+			twoHunks,
 			rowOptions({
 				comments: [threadOn("t1", "New", 2), threadOn("t2", "New", 2)],
 			}),
@@ -107,7 +107,7 @@ describe("rowHeights", () => {
 
 	it("gives comments in different places different keys", () => {
 		const model = buildInlineRows(
-			[twoHunks],
+			twoHunks,
 			rowOptions({
 				content: "hunk",
 				comments: [
@@ -128,7 +128,7 @@ describe("rowHeights", () => {
 
 	it("takes the height of every other row from what its style declares", () => {
 		const model = buildInlineRows(
-			[binaryFile(), oneLine("x")],
+			oneLine("x"),
 			rowOptions({
 				content: "hunk",
 				composer: {
@@ -142,10 +142,15 @@ describe("rowHeights", () => {
 		);
 
 		expect(rowHeights(model, setting())).toEqual([
-			FIXED_ROW_HEIGHTS.binary,
 			FIXED_ROW_HEIGHTS.hunkHeader,
 			LINE,
 			FIXED_ROW_HEIGHTS.composer,
 		]);
+	});
+
+	it("takes the height of a binary file's row from what its style declares", () => {
+		const model = buildInlineRows(binaryFile(), rowOptions());
+
+		expect(rowHeights(model, setting())).toEqual([FIXED_ROW_HEIGHTS.binary]);
 	});
 });

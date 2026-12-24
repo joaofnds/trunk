@@ -77,7 +77,7 @@ function resizablePane() {
 describe("FullFileView", () => {
 	it("draws no line of a file with no changes", () => {
 		render(FullFileView, {
-			props: fullFileProps({ fileDiffs: [changedFile([])] }),
+			props: fullFileProps({ file: changedFile([]) }),
 			context: clockContext(),
 		});
 
@@ -88,7 +88,7 @@ describe("FullFileView", () => {
 		render(FullFileView, {
 			props: fullFileProps({
 				diffKind: "current_file",
-				fileDiffs: [changedFile([numberedHunk(1, 2)])],
+				file: changedFile([numberedHunk(1, 2)]),
 			}),
 			context: clockContext(),
 		});
@@ -104,7 +104,7 @@ describe("FullFileView", () => {
 	it("mounts a bounded number of rows for a file far larger than the viewport", () => {
 		render(FullFileView, {
 			props: fullFileProps({
-				fileDiffs: [changedFile([numberedHunk(1, 5000)])],
+				file: changedFile([numberedHunk(1, 5000)]),
 			}),
 			context: clockContext(),
 		});
@@ -218,7 +218,7 @@ describe("FullFileView sizes", () => {
 		]);
 		render(FullFileView, {
 			props: fullFileProps({
-				fileDiffs: [tenWideLines],
+				file: tenWideLines,
 				preferences: preferencesWith({ wordWrap: true }),
 				diffKind: "staged",
 			}),
@@ -261,7 +261,7 @@ describe("FullFileView whitespace", () => {
 	it("shows whitespace as glyph text, one glyph for each character", () => {
 		render(FullFileView, {
 			props: fullFileProps({
-				fileDiffs: [oneAddedLine("\t x")],
+				file: oneAddedLine("\t x"),
 				preferences: preferencesWith({ showInvisibles: true }),
 			}),
 			context: clockContext(),
@@ -281,7 +281,7 @@ describe("FullFileView whitespace", () => {
 		({ spans }) => {
 			render(FullFileView, {
 				props: fullFileProps({
-					fileDiffs: [oneAddedLine(" a b  \n", spans)],
+					file: oneAddedLine(" a b  \n", spans),
 					preferences: preferencesWith({ showInvisibles: true }),
 				}),
 				context: clockContext(),
@@ -373,7 +373,7 @@ describe("FullFileView composer", () => {
 
 	it("scrolls a composer that opens below the viewport into view", async () => {
 		const props = fullFileProps({
-			fileDiffs: [changedFile([numberedHunk(1, 3000)])],
+			file: changedFile([numberedHunk(1, 3000)]),
 		});
 		const view = render(FullFileView, { props, context: clockContext() });
 

@@ -33,12 +33,10 @@ describe(DiffViewer, () => {
 				code.authors.seed(1, ana);
 				await showDiffViewer({
 					authors: code.shown,
-					fileDiffs: [
-						changedFile(
-							[hunkWith("@@ -0,0 +1 @@", [added("Read me first", 1)])],
-							"README.md",
-						),
-					],
+					file: changedFile(
+						[hunkWith("@@ -0,0 +1 @@", [added("Read me first", 1)])],
+						"README.md",
+					),
 					preferences: preferencesWith({ layoutMode }),
 					contentMode,
 				});

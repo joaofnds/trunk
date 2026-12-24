@@ -39,7 +39,6 @@ let {
 }: Props = $props();
 
 let panel = $state<DiffPanel | null>(null);
-const files = $derived(read.content ? read.content.files : []);
 const load = loadOf({
 	read: () => read,
 	contentMode: () => contentMode,
@@ -77,7 +76,7 @@ export function readingPlace(): ReadingAnchor | null {
 	bind:this={panel}
 	{diffPreferences}
 	{keysActive}
-	fileDiffs={files}
+	file={read.content?.file ?? null}
 	commitDetail={read.content?.detail ?? null}
 	selectedPath={read.shown?.path ?? null}
 	{openAt}

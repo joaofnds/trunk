@@ -48,7 +48,7 @@ describe(DiffViewer, () => {
 			"opens under its line inside $view",
 			async ({ layoutMode, contentMode, view }) => {
 				const { container } = await showDiffViewer({
-					fileDiffs: [oneLine],
+					file: oneLine,
 					composer: composerAt(1),
 					preferences: preferencesWith({ layoutMode }),
 					contentMode,
@@ -63,7 +63,7 @@ describe(DiffViewer, () => {
 
 		it("opens below the diff when no line in view holds it", async () => {
 			const { container } = await showDiffViewer({
-				fileDiffs: [oneLine],
+				file: oneLine,
 				composer: composerAt(40),
 			});
 
@@ -89,7 +89,7 @@ describe(DiffViewer, () => {
 
 			const { container } = await showDiffViewer({
 				renderMode: "rendered",
-				fileDiffs: [changedFile([], "README.md")],
+				file: changedFile([], "README.md"),
 				composer: composerAt(40),
 			});
 

@@ -39,17 +39,16 @@ export interface HunkLayoutProps extends DiffLayoutProps {
 	readonly hunks: DiffHunks;
 }
 
-/** A line of a hunk with the hunk's lines, as its files hold them now. */
+/** A line of a hunk with the hunk's lines, as its file holds them now. */
 export function hunkLinePlace(
-	files: readonly FileDiff[],
+	file: FileDiff,
 	{ path, hunkIndex }: HunkPlace,
 	lineIndex: number,
 ): HunkLinePlace {
-	const file = files.find((diff) => diff.path === path);
 	return {
 		path,
 		hunkIndex,
 		lineIndex,
-		lines: file?.hunks[hunkIndex]?.lines ?? [],
+		lines: file.hunks[hunkIndex]?.lines ?? [],
 	};
 }

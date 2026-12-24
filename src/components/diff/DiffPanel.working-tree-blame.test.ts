@@ -122,7 +122,7 @@ describe("DiffPanel blame of the working tree", () => {
 
 		function wholeProps(): ComponentProps<typeof DiffPanel> {
 			return creditedCommitProps({
-				fileDiffs: [WHOLE],
+				file: WHOLE,
 				commitDetail: null,
 				diffKind: "current_file",
 			});
@@ -319,7 +319,7 @@ describe("DiffPanel blame of the working tree", () => {
 			await screen.findByRole("button", { name: CREDIT });
 			answerBlame(host, "Bo Chen");
 
-			await rerender({ fileDiffs: [{ ...testDiff }] });
+			await rerender({ file: { ...testDiff } });
 			await fireEvent.click(screen.getByText("const x = 2;"));
 
 			expect(
@@ -389,7 +389,7 @@ describe("DiffPanel blame of the working tree", () => {
 			await screen.findAllByRole("button", { name: RUN });
 			answerBlame(host, "Bo Chen");
 
-			await rerender({ fileDiffs: [{ ...testDiff }] });
+			await rerender({ file: { ...testDiff } });
 
 			expect(
 				await screen.findAllByRole("button", {
@@ -398,14 +398,12 @@ describe("DiffPanel blame of the working tree", () => {
 			).toHaveLength(SHOWN_LINES);
 		});
 
-		it("closes the blame column once the reloaded diff no longer shows its file", async () => {
+		it("closes the blame column once the file has no diff left", async () => {
 			const { rerender } = renderCreditedChanges("unstaged");
 			await fireEvent.click(screen.getByRole("button", { name: BLAME }));
 			await screen.findAllByRole("button", { name: RUN });
 
-			await rerender({
-				fileDiffs: [{ ...testDiff, path: "src/other.ts" }],
-			});
+			await rerender({ file: null });
 
 			expect(screen.getByRole("button", { name: BLAME })).toHaveAttribute(
 				"aria-pressed",

@@ -25,7 +25,7 @@ describe(DiffViewer, () => {
 					before: { type: "commit", oid: "aaa" },
 					after: { type: "commit", oid: "bbb" },
 				},
-				fileDiffs: [logo],
+				file: logo,
 			});
 
 			expect(imagesShown()).toEqual({
@@ -45,7 +45,7 @@ describe(DiffViewer, () => {
 				await showDiffViewer({
 					diffKind,
 					sides: sidesOf({ kind: diffKind, commit: null }),
-					fileDiffs: [logo],
+					file: logo,
 					refreshToken: 2,
 				});
 
@@ -59,7 +59,7 @@ describe(DiffViewer, () => {
 		it("shows an opened image once, as it is on disk, with its size", async () => {
 			await showDiffViewer({
 				diffKind: "current_file",
-				fileDiffs: [{ ...logo, status: "Unknown", old_size: null }],
+				file: { ...logo, status: "Unknown", old_size: null },
 			});
 
 			expect(Object.keys(imagesShown())).toEqual(["Current"]);
@@ -71,7 +71,7 @@ describe(DiffViewer, () => {
 
 	it("shows the sizes of a binary file that is not an image", async () => {
 		const { container } = await showDiffViewer({
-			fileDiffs: [{ ...logo, path: "assets/font.woff2" }],
+			file: { ...logo, path: "assets/font.woff2" },
 		});
 
 		expect(container.querySelector(".binary-row")).toHaveTextContent(

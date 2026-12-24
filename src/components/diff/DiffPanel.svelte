@@ -69,7 +69,7 @@ import DiffToolbar from "./DiffToolbar.svelte";
 import DiffViewer from "./DiffViewer.svelte";
 
 interface Props {
-	fileDiffs: readonly FileDiff[];
+	file: FileDiff | null;
 	commitDetail: CommitDetail | null;
 	comparison?: ComparePair | null;
 	selectedPath: FileKey | null;
@@ -111,7 +111,7 @@ interface Props {
 }
 
 let {
-	fileDiffs: sourceFiles,
+	file: loadedFile,
 	commitDetail,
 	comparison = null,
 	selectedPath: selectedKey,
@@ -154,7 +154,7 @@ const shown = new ShownDiff({
 	kind: () => diffKind,
 	commit: () => commitDetail,
 	comparison: () => comparison,
-	files: () => sourceFiles,
+	file: () => loadedFile,
 	selectedKey: () => selectedKey,
 });
 // A current-file view has no hunks to choose. The stored preference is left alone, so
@@ -164,24 +164,20 @@ const effectiveContentMode = $derived(
 );
 
 const unfolded = new UnfoldedDiff({
-	files: () => sourceFiles,
+	file: () => shown.file,
 	unfolds: () =>
 		contentMode === "hunk" &&
-		shown.file &&
 		!shown.byteEscaped &&
-		!shown.file.is_binary
-			? shown.file
-			: null,
+		shown.file?.is_binary === false,
 	readWhole: () => onloadfullfile,
 	onshift: (hunk, by) => selection.shift(hunk, by),
 });
-const fileDiffs = $derived(unfolded.files);
 
 const takesComments = $derived(reviewAllowsComments && !shown.byteEscaped);
 const isMerge = $derived((commitDetail?.parent_oids.length ?? 0) > 1);
 const selection: LineSelection = new LineSelection({
-	readLoaded: () => void [sourceFiles, unfolded.context],
-	files: () => fileDiffs,
+	readLoaded: () => void [shown.file, unfolded.context],
+	file: () => unfolded.file,
 	selects: (line) => actions.selects(line),
 	split: () => diffPreferences.layoutMode === "split",
 	stretchComment: (place) => comments.stretchTo(place),
@@ -194,7 +190,7 @@ const comments: DiffCommenting = new DiffCommenting({
 	kind: () => diffKind,
 	commit: () => commitDetail,
 	filePath: () => shown.path,
-	files: () => fileDiffs,
+	file: () => unfolded.file,
 	session: () => composerSession,
 	target: () => composerTarget,
 	reviewId: () => activeReviewId,
@@ -215,7 +211,7 @@ const staging = new DiffStaging({
 	selection,
 	repoPath: () => repoPath,
 	kind: () => diffKind,
-	files: () => sourceFiles,
+	file: () => shown.file,
 	context: () => unfolded.context,
 	options: () => diffPreferences.requestOptions(contentMode),
 	onaction: (filePath, side) => onstagingaction?.(filePath, side),
@@ -247,8 +243,7 @@ const authors = new DiffAuthors({
 	repoPath: () => repoPath,
 	kind: () => diffKind,
 	subject: () => shown.subject,
-	files: () => sourceFiles,
-	selected: () => shown.file,
+	file: () => shown.file,
 	sides: () => shown.sides,
 	showsChanges: () =>
 		onopencredit !== undefined &&
@@ -272,7 +267,7 @@ const threads: DiffThreads = {
 };
 const jump = new SourceJump({
 	subject: () => shown.subject,
-	files: () => fileDiffs,
+	file: () => unfolded.file,
 	nav: () => nav,
 	rendered: () =>
 		diffPreferences.renderMode === "rendered" &&
@@ -381,7 +376,7 @@ function commentOnFile() {
 async function readWhole(filePath: string): Promise<FileDiff | null> {
 	const settled = !load.loading && !load.payloadStale && load.error === null;
 	if (contentMode === "full" && settled) {
-		return fileDiffs.find((file) => file.path === filePath) ?? null;
+		return unfolded.file;
 	}
 	if (!onloadfullfile) return null;
 
@@ -491,7 +486,7 @@ function changeFile(action: StagingAction) {
 		contentMode={effectiveContentMode}
 		preferences={diffPreferences}
 		{renderMode}
-		{fileDiffs}
+		file={unfolded.file}
 		{commitDetail}
 		sides={shown.sides}
 		subject={shown.subject}
@@ -522,7 +517,9 @@ function changeFile(action: StagingAction) {
 				!emptyCommit &&
 				load.error === null &&
 				(load.loading ||
-					fileDiffs.some((file) => !file.is_binary && file.hunks.length > 0))}
+					(shown.file !== null &&
+						!shown.file.is_binary &&
+						shown.file.hunks.length > 0))}
 		/>
 	</DiffViewer>
 </div>

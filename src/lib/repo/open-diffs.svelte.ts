@@ -67,8 +67,8 @@ export class OpenDiffs implements DiffLoad {
 		return this.path !== null || this.view.commit.fileInView !== null;
 	}
 
-	get files(): readonly FileDiff[] {
-		return this.#revision?.shown ?? this.#live.files;
+	get file(): FileDiff | null {
+		return this.#source.file;
 	}
 
 	get kind(): PanelDiffKind {

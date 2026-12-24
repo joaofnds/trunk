@@ -28,7 +28,7 @@ interface RevisionView<Source> {
 	readonly files: () => readonly FileDiff[];
 	readonly read: (
 		request: RevisionFileRequest<Source>,
-	) => Promise<readonly FileDiff[]>;
+	) => Promise<FileDiff | null>;
 	readonly onError?: (error: unknown) => void;
 }
 
@@ -62,8 +62,8 @@ export class RevisionDiff<Source> {
 		});
 	}
 
-	get shown() {
-		if (!this.#path) return [];
+	get file() {
+		if (!this.#path) return null;
 
 		return shownDiff(this.view.files(), this.#loaded, {
 			source: this.view.source(),
@@ -168,11 +168,7 @@ export class RevisionDiff<Source> {
 		const read = this.#request(path, { ...options, showFullFile: true });
 		if (!read) return null;
 
-		return fileFromCurrentRead(
-			this.view.read(read.request),
-			path,
-			read.current,
-		);
+		return fileFromCurrentRead(this.view.read(read.request), read.current);
 	}
 
 	async reload(path: FileKey, options: DiffRequestOptions) {
@@ -183,10 +179,10 @@ export class RevisionDiff<Source> {
 		this.#loading = true;
 
 		try {
-			const files = await this.view.read(read.request);
+			const diff = await this.view.read(read.request);
 			if (!read.current()) return;
 
-			const loaded = { diff: files[0], options: { ...options } };
+			const loaded = { diff, options: { ...options } };
 			this.remember(read.request, loaded);
 			this.#loading = false;
 
@@ -204,15 +200,12 @@ export class RevisionDiff<Source> {
 }
 
 export async function fileFromCurrentRead(
-	request: Promise<readonly FileDiff[]>,
-	filePath: FileKey,
+	request: Promise<FileDiff | null>,
 	requestIsCurrent: () => boolean,
 ): Promise<FileDiff | null> {
 	try {
-		const files = await request;
-		if (!requestIsCurrent()) return null;
-
-		return files.find((file) => file.path === filePath) ?? null;
+		const file = await request;
+		return requestIsCurrent() ? file : null;
 	} catch (error) {
 		if (!requestIsCurrent()) return null;
 

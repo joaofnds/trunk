@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PATH } from "../../__tests__/helpers/changed-file.js";
 import {
-	otherFile,
 	pairable,
 	rowOptions,
 	threadOn,
@@ -20,7 +19,7 @@ const HUNKS = rowOptions({ content: "hunk" });
 describe("rowIndexForLine", () => {
 	it("counts the comments its hunk carries before the line", () => {
 		const model = buildInlineRows(
-			[twoHunks],
+			twoHunks,
 			rowOptions({ content: "hunk", comments: [threadOn("t1", "New", 1)] }),
 		);
 
@@ -33,25 +32,13 @@ describe("rowIndexForLine", () => {
 		expect(model.rows[index]).toMatchObject({ line: { content: "second" } });
 	});
 
-	it("finds a line in the file named rather than in the same hunk of an earlier one", () => {
-		const model = buildInlineRows([twoHunks, otherFile], HUNKS);
-
-		const index = rowIndexForLine(model, {
-			path: otherFile.path,
-			hunkIndex: 0,
-			lineIndex: 0,
-		});
-
-		expect(model.rows[index]).toMatchObject({ line: { content: "only" } });
-	});
-
 	it.each([
 		{ side: "left", lineIndex: 2, content: "old b" },
 		{ side: "right", lineIndex: 3, content: "new a" },
 	])(
 		"finds the pair holding the line on its $side side",
 		({ side, lineIndex, content }) => {
-			const model = buildSplitRows([pairable], HUNKS);
+			const model = buildSplitRows(pairable, HUNKS);
 
 			const index = rowIndexForLine(model, {
 				path: PATH,
@@ -66,7 +53,7 @@ describe("rowIndexForLine", () => {
 	);
 
 	it("finds no row for a line its hunk does not have", () => {
-		const model = buildInlineRows([twoHunks], HUNKS);
+		const model = buildInlineRows(twoHunks, HUNKS);
 
 		expect(
 			rowIndexForLine(model, { path: PATH, hunkIndex: 0, lineIndex: 2 }),
@@ -76,7 +63,7 @@ describe("rowIndexForLine", () => {
 
 describe("readingLineAt", () => {
 	it("names the first line at or after a row by its file and numbers", () => {
-		const model = buildInlineRows([twoHunks], HUNKS);
+		const model = buildInlineRows(twoHunks, HUNKS);
 
 		expect(readingLineAt(model, 0)).toEqual({
 			path: PATH,
@@ -86,7 +73,7 @@ describe("readingLineAt", () => {
 	});
 
 	it("reads a pair's old number from its left side and its new one from its right", () => {
-		const model = buildSplitRows([pairable], HUNKS);
+		const model = buildSplitRows(pairable, HUNKS);
 
 		expect(readingLineAt(model, 2)).toEqual({
 			path: PATH,
@@ -96,7 +83,7 @@ describe("readingLineAt", () => {
 	});
 
 	it("names no line past the last one", () => {
-		const model = buildInlineRows([twoHunks], HUNKS);
+		const model = buildInlineRows(twoHunks, HUNKS);
 
 		expect(readingLineAt(model, model.rows.length)).toBeNull();
 	});
@@ -105,7 +92,7 @@ describe("readingLineAt", () => {
 describe("rowIndexForReadingLine", () => {
 	it("finds the line in another layout's rows", () => {
 		const added = { path: PATH, oldLine: null, newLine: 2 };
-		const model = buildSplitRows([pairable], HUNKS);
+		const model = buildSplitRows(pairable, HUNKS);
 
 		const index = rowIndexForReadingLine(model, added);
 
@@ -115,7 +102,7 @@ describe("rowIndexForReadingLine", () => {
 	});
 
 	it("falls forward to the next line the rows show", () => {
-		const model = buildInlineRows([twoHunks], HUNKS);
+		const model = buildInlineRows(twoHunks, HUNKS);
 
 		const index = rowIndexForReadingLine(model, {
 			path: PATH,
@@ -127,7 +114,7 @@ describe("rowIndexForReadingLine", () => {
 	});
 
 	it("finds a removed line by its old number", () => {
-		const model = buildInlineRows([pairable], HUNKS);
+		const model = buildInlineRows(pairable, HUNKS);
 
 		const index = rowIndexForReadingLine(model, {
 			path: PATH,
@@ -141,24 +128,20 @@ describe("rowIndexForReadingLine", () => {
 	it.each([
 		{ side: "new", newLine: 6, expected: 2 },
 		{ side: "old", newLine: null, expected: 3 },
-	])(
-		"uses the last line on the $side side of the reading file",
-		({ newLine, expected }) => {
-			const twin = { ...pairable, path: "src/other.ts" };
-			const model = buildSplitRows([pairable, twin], HUNKS);
+	])("uses the last line on the $side side", ({ newLine, expected }) => {
+		const model = buildSplitRows(pairable, HUNKS);
 
-			const index = rowIndexForReadingLine(model, {
-				path: PATH,
-				oldLine: 7,
-				newLine,
-			});
+		const index = rowIndexForReadingLine(model, {
+			path: PATH,
+			oldLine: 7,
+			newLine,
+		});
 
-			expect(index).toBe(expected);
-		},
-	);
+		expect(index).toBe(expected);
+	});
 
 	it("finds no row for a file the rows do not hold", () => {
-		const model = buildInlineRows([twoHunks], HUNKS);
+		const model = buildInlineRows(twoHunks, HUNKS);
 
 		expect(
 			rowIndexForReadingLine(model, {
@@ -172,7 +155,7 @@ describe("rowIndexForReadingLine", () => {
 
 describe("rowIndexForThread", () => {
 	const inTheGap = buildInlineRows(
-		[twoHunks],
+		twoHunks,
 		rowOptions({ content: "hunk", comments: [threadOn("t1", "New", 5, 6)] }),
 	);
 

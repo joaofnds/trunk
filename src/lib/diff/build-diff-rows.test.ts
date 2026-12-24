@@ -9,7 +9,6 @@ import {
 } from "../../__tests__/helpers/changed-file.js";
 import {
 	binaryFile,
-	otherFile,
 	pairable,
 	rowOptions,
 	rowsOf,
@@ -30,11 +29,11 @@ describe.each([
 	{ name: "buildSplitRows", build: buildSplitRows, code: "pair" },
 ])("$name", ({ build, code }) => {
 	it("draws every hunk's lines without headers when the file is shown whole", () => {
-		expect(shapesOf(build([twoHunks], FULL))).toEqual([code, code, code]);
+		expect(shapesOf(build(twoHunks, FULL))).toEqual([code, code, code]);
 	});
 
 	it("precedes each hunk's lines with its header when the hunks are shown", () => {
-		const model = build([twoHunks], HUNKS);
+		const model = build(twoHunks, HUNKS);
 
 		expect(shapesOf(model)).toEqual([
 			"hunk-header",
@@ -50,7 +49,7 @@ describe.each([
 	});
 
 	it("draws a binary file as its size on each side", () => {
-		const model = build([binaryFile()], HUNKS);
+		const model = build(binaryFile(), HUNKS);
 
 		expect(model.rows).toEqual([
 			{
@@ -61,18 +60,17 @@ describe.each([
 		]);
 	});
 
-	it("lists every hunk once in document order with its file", () => {
-		const { hunkNav } = build([twoHunks, otherFile], HUNKS);
+	it("lists every hunk once in document order", () => {
+		const { hunkNav } = build(twoHunks, HUNKS);
 
 		expect(hunkNav).toEqual([
 			{ path: PATH, hunkIndex: 0, rowIndex: 0 },
 			{ path: PATH, hunkIndex: 1, rowIndex: 3 },
-			{ path: "src/other.ts", hunkIndex: 0, rowIndex: 5 },
 		]);
 	});
 
 	it("points each hunk at its first line when the file is shown whole", () => {
-		const { hunkNav } = build([twoHunks], FULL);
+		const { hunkNav } = build(twoHunks, FULL);
 
 		expect(hunkNav.map(({ rowIndex }) => rowIndex)).toEqual([0, 2]);
 	});
@@ -82,21 +80,21 @@ describe.each([
 			hunkWith("@@ -998 +1000 @@", [unchanged("x", 998, 1000)]),
 		]);
 
-		expect(build([deep], FULL).gutterChars).toBe(5);
+		expect(build(deep, FULL).gutterChars).toBe(5);
 	});
 
 	it("sizes the gutter for a file with no lines at all", () => {
-		expect(build([binaryFile()], FULL).gutterChars).toBe(2);
+		expect(build(binaryFile(), FULL).gutterChars).toBe(2);
 	});
 
 	it("reserves the marker column with no thread in view, so the add control has room", () => {
-		expect(build([twoHunks], FULL).markerChars).toBe(3);
+		expect(build(twoHunks, FULL).markerChars).toBe(3);
 	});
 });
 
 describe("buildInlineRows", () => {
 	it("numbers a line by its hunk, its place in it and its place in the file", () => {
-		const model = buildInlineRows([twoHunks, otherFile], HUNKS);
+		const model = buildInlineRows(twoHunks, HUNKS);
 
 		expect(
 			rowsOf(model, "line").map((row) => [
@@ -108,7 +106,6 @@ describe("buildInlineRows", () => {
 			[0, 0, 0],
 			[0, 1, 1],
 			[1, 0, 2],
-			[0, 0, 0],
 		]);
 	});
 
@@ -120,7 +117,7 @@ describe("buildInlineRows", () => {
 			]),
 		]);
 
-		expect(buildInlineRows([wide], FULL).columns).toEqual([18]);
+		expect(buildInlineRows(wide, FULL).columns).toEqual([18]);
 	});
 
 	it.each([
@@ -133,7 +130,7 @@ describe("buildInlineRows", () => {
 				hunkWith("@@ -1 +1 @@", [unchanged("\tx", 1)]),
 			]);
 
-			const { columns } = buildInlineRows([tabbed], rowOptions({ invisibles }));
+			const { columns } = buildInlineRows(tabbed, rowOptions({ invisibles }));
 
 			expect(columns).toEqual(expected);
 		},
@@ -142,7 +139,7 @@ describe("buildInlineRows", () => {
 
 describe("buildSplitRows", () => {
 	it("draws one row per pair of lines, a line facing nothing included", () => {
-		const model = buildSplitRows([pairable], FULL);
+		const model = buildSplitRows(pairable, FULL);
 
 		expect(
 			rowsOf(model, "pair").map(({ row: { left, right } }) => [
@@ -157,7 +154,7 @@ describe("buildSplitRows", () => {
 	});
 
 	it("names the hunk each pair belongs to", () => {
-		const model = buildSplitRows([twoHunks], FULL);
+		const model = buildSplitRows(twoHunks, FULL);
 
 		expect(rowsOf(model, "pair").map(({ hunkIndex }) => hunkIndex)).toEqual([
 			0, 0, 1,
@@ -172,11 +169,11 @@ describe("buildSplitRows", () => {
 			]),
 		]);
 
-		expect(buildSplitRows([lopsided], FULL).columns).toEqual([26, 3]);
+		expect(buildSplitRows(lopsided, FULL).columns).toEqual([26, 3]);
 	});
 
 	it("measures each pair's two sides, none for a side facing nothing", () => {
-		const model = buildSplitRows([pairable], FULL);
+		const model = buildSplitRows(pairable, FULL);
 
 		expect(
 			rowsOf(model, "pair").map((row) => [row.leftColumns, row.rightColumns]),
@@ -189,7 +186,7 @@ describe("buildSplitRows", () => {
 });
 
 describe("countLines", () => {
-	it("counts the lines of every hunk of every file", () => {
-		expect(countLines([twoHunks, otherFile, binaryFile()])).toBe(4);
+	it("counts the lines of every hunk", () => {
+		expect(countLines(twoHunks)).toBe(3);
 	});
 });

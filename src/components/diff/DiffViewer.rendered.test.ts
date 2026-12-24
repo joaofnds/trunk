@@ -26,7 +26,7 @@ describe(DiffViewer, () => {
 				old_path: "docs/old.md",
 			};
 
-			await showDiffViewer({ renderMode: "rendered", fileDiffs: [renamed] });
+			await showDiffViewer({ renderMode: "rendered", file: renamed });
 
 			expect(host.sent("render_markdown_diff")).toEqual([
 				expect.objectContaining({
@@ -36,10 +36,10 @@ describe(DiffViewer, () => {
 			]);
 		});
 
-		it("waits for a file list that names the selected file", async () => {
+		it("waits for the selected file", async () => {
 			await showDiffViewer({
 				renderMode: "rendered",
-				fileDiffs: [changedFile([], "docs/other.md")],
+				file: null,
 				selectedPath: "docs/new.md",
 			});
 
@@ -53,9 +53,7 @@ describe(DiffViewer, () => {
 	describe("the pane around a view that scrolls itself", () => {
 		it("never scrolls around the source", async () => {
 			const { container } = await showDiffViewer({
-				fileDiffs: [
-					changedFile([hunkWith("@@ -0,0 +1 @@", [added("first", 1)])]),
-				],
+				file: changedFile([hunkWith("@@ -0,0 +1 @@", [added("first", 1)])]),
 			});
 
 			const source = container.querySelector(".hunk-view");
@@ -66,7 +64,7 @@ describe(DiffViewer, () => {
 		it("never scrolls around rendered Markdown", async () => {
 			const { container } = await showDiffViewer({
 				renderMode: "rendered",
-				fileDiffs: [changedFile([], "README.md")],
+				file: changedFile([], "README.md"),
 			});
 
 			const inner = container.querySelector(".rendered-diff")?.parentElement;

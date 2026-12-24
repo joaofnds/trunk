@@ -8,9 +8,6 @@ import type {
 } from "../command-replies.js";
 import type { DiffKind } from "../files/diff-kind.js";
 import type { LineNumbers } from "../files/shown-file.js";
-import type { ReviewFilter } from "../types.js";
-import { threadMatchesFilter } from "./review-filter.js";
-import { threadLocation } from "./thread-location.js";
 
 export interface ViewDescriptor {
 	readonly kind: DiffKind;
@@ -71,21 +68,6 @@ export function rangeOn(
 	if (side !== "New" || pin == null || resolved == null) return null;
 
 	return { start: resolved, end: resolved + (pin.end_line - pin.start_line) };
-}
-
-export function threadsByFile(
-	threads: readonly Thread[],
-	filter: ReviewFilter,
-) {
-	const byPath = new Map<string, Thread[]>();
-	for (const thread of threads) {
-		if (!threadMatchesFilter(thread, filter)) continue;
-
-		const path = threadLocation(thread)?.path;
-		if (path !== undefined) appendToList(byPath, path, thread);
-	}
-
-	return byPath;
 }
 
 class ThreadsByLine {

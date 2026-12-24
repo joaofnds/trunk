@@ -96,7 +96,7 @@ describe("DiffPanel comments on lines", () => {
 
 	it("offers a comment on the lines of an added file", async () => {
 		await showCommitDiff({
-			fileDiffs: [addedFileDiff],
+			file: addedFileDiff,
 		});
 
 		await fireEvent.mouseDown(gutterOf("export const a = 1;"));

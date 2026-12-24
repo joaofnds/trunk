@@ -68,7 +68,7 @@ describe(DiffPanel, () => {
 
 	const showWork = (diffKind: "unstaged" | "staged", file = oneHunk) =>
 		showDiff({
-			fileDiffs: [file],
+			file: file,
 			diffKind,
 			repoPath: "/test/repo",
 			selectedPath: pathKey(PATH),
@@ -224,7 +224,7 @@ describe(DiffPanel, () => {
 		it("discards the hunk it showed", async () => {
 			const view = await showWork("unstaged");
 			host.dialog.whileAsking(() => {
-				void view.rerender({ fileDiffs: [readAgain] });
+				void view.rerender({ file: readAgain });
 				flushSync();
 			});
 
@@ -239,7 +239,7 @@ describe(DiffPanel, () => {
 			const view = await showWork("unstaged");
 			await pressLine("new twenty");
 			host.dialog.whileAsking(() => {
-				void view.rerender({ diffKind: "staged", fileDiffs: [readAgain] });
+				void view.rerender({ diffKind: "staged", file: readAgain });
 				flushSync();
 			});
 

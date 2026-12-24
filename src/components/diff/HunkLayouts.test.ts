@@ -35,7 +35,7 @@ describe.each(HUNK_LAYOUTS)("hunks shown $layout", ({ show }) => {
 	describeLineCredit(show);
 
 	it("mounts only the rows near the window of a long hunk", () => {
-		show({ fileDiffs: [long] });
+		show({ file: long });
 
 		expect(screen.getAllByText(/^line \d+$/).length).toBeLessThan(200);
 	});
@@ -80,7 +80,7 @@ describe.each(HUNK_LAYOUTS)("hunks shown $layout", ({ show }) => {
 			);
 			const selection = new FakeSelectedLines();
 			show({
-				fileDiffs: [changedFile([hunkWith("@@ -1,3000 +1,3000 @@", lines)])],
+				file: changedFile([hunkWith("@@ -1,3000 +1,3000 @@", lines)]),
 				hunks: hunksWith({ selection }),
 			});
 			await scrollRowsTo(2500 * 18);
@@ -169,7 +169,7 @@ describe.each(HUNK_LAYOUTS)("hunks shown $layout", ({ show }) => {
 
 	describe("the open composer", () => {
 		it("scrolls into view when it opens below the window", async () => {
-			const view = show({ fileDiffs: [long] });
+			const view = show({ file: long });
 
 			await view.rerender({ composer: composerOn(2500) });
 
@@ -177,7 +177,7 @@ describe.each(HUNK_LAYOUTS)("hunks shown $layout", ({ show }) => {
 		});
 
 		it("leaves the reader where they scrolled when it is rebuilt in place", async () => {
-			const view = show({ fileDiffs: [long] });
+			const view = show({ file: long });
 			await view.rerender({ composer: composerOn(2500) });
 			await scrollRowsTo(0);
 

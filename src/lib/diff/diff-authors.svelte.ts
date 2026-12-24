@@ -7,21 +7,18 @@ import { BlameColumn } from "../history/blame-column.svelte.js";
 import { GitLineAuthors, type LineAuthor } from "../history/line-author.js";
 import { LineCredit } from "../history/line-credit.svelte.js";
 import { RememberedLineAuthors } from "../history/remembered-line-authors.js";
-import { UnstagedChanges } from "../staging/unstaged-changes.svelte.js";
+import { UnstagedChange } from "../staging/unstaged-change.svelte.js";
 import type { ShownAuthors } from "./diff-layout.svelte.js";
 import type { DiffPreferences } from "./diff-preferences.svelte.js";
 
 const VERSIONS_KEPT = 20;
-
-const NO_FILES: readonly FileDiff[] = [];
 
 interface DiffAuthorsView {
 	preferences(): DiffPreferences;
 	repoPath(): string;
 	kind(): PanelDiffKind;
 	subject(): string;
-	files(): readonly FileDiff[];
-	selected(): FileDiff | undefined;
+	file(): FileDiff | null;
 	sides(): DiffSides;
 	showsChanges(): boolean;
 	headCommit(): string | null;
@@ -43,8 +40,8 @@ export class DiffAuthors implements ShownAuthors {
 	readonly #localHead = $derived.by(() =>
 		this.view.kind() === "commit" ? null : this.view.headCommit(),
 	);
-	readonly #wholeFiles = $derived.by(() =>
-		this.view.kind() === "current_file" ? this.view.files() : NO_FILES,
+	readonly #wholeFile = $derived.by(() =>
+		this.view.kind() === "current_file" ? this.view.file() : null,
 	);
 	readonly #detection = $derived.by(() =>
 		this.view.preferences().blameDetection(this.#repo),
@@ -86,28 +83,28 @@ export class DiffAuthors implements ShownAuthors {
 	});
 
 	readonly #blamedFile = $derived.by(
-		() => this.view.selected() ?? this.credit?.chosenLine?.file,
+		() => this.view.file() ?? this.credit?.chosenLine?.file,
 	);
 
-	readonly #unstaged: UnstagedChanges;
+	readonly #unstaged: UnstagedChange;
 
 	/** A file shown whole waits for its unstaged change, since it is read again
 	 *  once that is known. */
 	readonly #fileToReadAhead = $derived.by(() => {
-		const file = this.view.selected();
+		const file = this.view.file();
 		const known =
 			this.view.kind() !== "current_file" ||
-			(file && this.#unstaged.all.has(file.path));
+			this.#unstaged.last?.path === file?.path;
 
-		return known ? file : undefined;
+		return known ? file : null;
 	});
 
 	constructor(private readonly view: DiffAuthorsView) {
 		this.#startOverOnNewSubject();
 		this.#forgetOnReload();
-		this.#unstaged = new UnstagedChanges({
+		this.#unstaged = new UnstagedChange({
 			repoPath: () => this.#repo,
-			files: () => this.#wholeFiles,
+			path: () => this.#wholeFile?.path ?? null,
 			readWrites: () => void this.#refreshes,
 		});
 		this.#rereadOnNewAuthors();
@@ -154,7 +151,7 @@ export class DiffAuthors implements ShownAuthors {
 	 *  same diff. */
 	#forgetOnReload(): void {
 		$effect(() => {
-			this.view.files();
+			this.view.file();
 			untrack(() => {
 				this.#authors.forget();
 				this.credit?.forget();
@@ -204,7 +201,7 @@ export class DiffAuthors implements ShownAuthors {
 		void this.#ignoreLists;
 		void this.view.preferences().ignoreWhitespace;
 		void this.#localHead;
-		void this.#unstaged.all;
+		void this.#unstaged.last;
 	}
 
 	#leaveListsOut(): void {

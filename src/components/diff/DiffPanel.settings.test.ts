@@ -54,7 +54,7 @@ describe("DiffPanel settings shared between open diffs", () => {
 	) {
 		return render(DiffPanel, {
 			props: diffProps({
-				fileDiffs: [{ ...testDiff, path }],
+				file: { ...testDiff, path },
 				selectedPath: pathKey(path),
 				diffPreferences,
 			}),

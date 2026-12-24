@@ -74,16 +74,15 @@ function viewOf(visit: FileHistoryVisit, versions: FakeFileVersions) {
 }
 
 function aTableOf(rows: number) {
-	const content = aVersionContent(TABLE);
+	const { detail, file } = aVersionContent(TABLE);
 	const lines = Array.from({ length: rows }, (_, i) =>
 		added(`row ${i + 1}`, i + 1),
 	);
-	const [file] = content.files;
 	const hunk = hunkWith(`@@ -0,0 +1,${rows} @@`, lines);
 
 	return {
-		...content,
-		files: [{ ...file, status: "Added" as const, hunks: [hunk] }],
+		detail,
+		file: { ...file, status: "Added" as const, hunks: [hunk] },
 	};
 }
 
@@ -173,7 +172,7 @@ describe("FileVersionView", () => {
 		const table = aTableOf(4000);
 		versions.seed(RETRY, {
 			...table,
-			files: [{ ...table.files[0], path: RETRY.path }],
+			file: { ...table.file, path: RETRY.path },
 		});
 		const read = new VersionRead({ versions });
 		await read.read(RETRY, DiffPreferences.defaults().requestOptions("full"));

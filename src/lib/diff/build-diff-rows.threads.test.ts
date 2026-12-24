@@ -31,7 +31,7 @@ const LAYOUTS = [
 
 describe.each(LAYOUTS)("a thread drawn $name", ({ build, code }) => {
 	const shapes = (options: Partial<BuildOptions>) =>
-		shapesOf(build([twoHunks], rowOptions(options)));
+		shapesOf(build(twoHunks, rowOptions(options)));
 
 	it("hangs under the last line it is about", () => {
 		expect(shapes({ comments: [threadOn("t1", "New", 1, 2)] })).toEqual([
@@ -70,7 +70,7 @@ describe.each(LAYOUTS)("a thread drawn $name", ({ build, code }) => {
 
 	it("keeps the marker column's width while every thread is hidden", () => {
 		const { markerChars } = build(
-			[twoHunks],
+			twoHunks,
 			rowOptions({
 				reviewFilter: "none",
 				comments: [threadOn("t1", "New", 2)],
@@ -80,24 +80,14 @@ describe.each(LAYOUTS)("a thread drawn $name", ({ build, code }) => {
 		expect(markerChars).toBe(3);
 	});
 
-	it("stays with its file when another has the same line numbers", () => {
+	it("is left out of another file with the same line numbers", () => {
 		const twin = { ...twoHunks, path: "src/other.ts" };
-		const model = build(
-			[twin, twoHunks],
-			rowOptions({
-				content: "hunk",
-				comments: [threadOn("shown", "New", 2), threadOn("gap", "Old", 4)],
-			}),
-		);
+		const comments = [threadOn("shown", "New", 2), threadOn("gap", "Old", 4)];
 
-		expect(
-			rowsOf(model, "comment").map(({ path, threads }) => [
-				path,
-				threads[0].id,
-			]),
-		).toEqual([
-			[PATH, "shown"],
-			[PATH, "gap"],
+		expect(shapesOf(build(twin, rowOptions({ comments })))).toEqual([
+			code,
+			code,
+			code,
 		]);
 	});
 });
@@ -105,7 +95,7 @@ describe.each(LAYOUTS)("a thread drawn $name", ({ build, code }) => {
 describe("a thread drawn inline", () => {
 	it("takes the indices of the line it hangs under", () => {
 		const model = buildInlineRows(
-			[twoHunks],
+			twoHunks,
 			rowOptions({ comments: [threadOn("t1", "New", 9)] }),
 		);
 
@@ -116,7 +106,7 @@ describe("a thread drawn inline", () => {
 
 	it("marks the line it starts on with how many start there and their most urgent state", () => {
 		const model = buildInlineRows(
-			[twoHunks],
+			twoHunks,
 			rowOptions({
 				comments: [
 					threadOn("t1", "New", 1, 2),
@@ -135,7 +125,7 @@ describe("a thread drawn inline", () => {
 
 	it("is not counted by the marker when the review filter hides it", () => {
 		const model = buildInlineRows(
-			[twoHunks],
+			twoHunks,
 			rowOptions({
 				reviewFilter: OPEN_ONLY,
 				comments: [
@@ -156,7 +146,7 @@ describe("a thread drawn inline", () => {
 describe("a thread drawn side by side", () => {
 	it("takes the indices of the new side's line in its pair", () => {
 		const model = buildSplitRows(
-			[pairable],
+			pairable,
 			rowOptions({ comments: [threadOn("t1", "New", 2)] }),
 		);
 
@@ -168,7 +158,7 @@ describe("a thread drawn side by side", () => {
 
 	it("takes the old side's indices where the pair has no new line", () => {
 		const model = buildSplitRows(
-			[pairable],
+			pairable,
 			rowOptions({ comments: [threadOn("t1", "Old", 3)] }),
 		);
 
@@ -179,7 +169,7 @@ describe("a thread drawn side by side", () => {
 
 	it("shares one row with a thread on the pair's other side", () => {
 		const model = buildSplitRows(
-			[pairable],
+			pairable,
 			rowOptions({
 				comments: [threadOn("old", "Old", 2), threadOn("new", "New", 2)],
 			}),
@@ -190,7 +180,7 @@ describe("a thread drawn side by side", () => {
 
 	it("marks the side it starts on", () => {
 		const model = buildSplitRows(
-			[pairable],
+			pairable,
 			rowOptions({
 				comments: [threadOn("new", "New", 2), threadOn("old", "Old", 3)],
 			}),
@@ -228,7 +218,7 @@ describe("a thread pinned to a file's own content", () => {
 	it.each(LAYOUTS)(
 		"is drawn once, under the line its block was found on, $name",
 		({ build, code }) => {
-			expect(shapesOf(build([wholeFile], pinned(2)))).toEqual([
+			expect(shapesOf(build(wholeFile, pinned(2)))).toEqual([
 				code,
 				code,
 				["p1"],
@@ -239,25 +229,25 @@ describe("a thread pinned to a file's own content", () => {
 	);
 
 	it("hangs under its block's last line", () => {
-		const model = buildInlineRows([wholeFile], pinned(2, 3));
+		const model = buildInlineRows(wholeFile, pinned(2, 3));
 
 		expect(shapesOf(model)).toEqual(["line", "line", "line", ["p1"], "line"]);
 	});
 
 	it("follows its block down the file", () => {
-		const model = buildInlineRows([wholeFile], pinned(4));
+		const model = buildInlineRows(wholeFile, pinned(4));
 
 		expect(shapesOf(model)).toEqual(["line", "line", "line", "line", ["p1"]]);
 	});
 
 	it("is not drawn once the file has lost its block", () => {
-		const model = buildInlineRows([wholeFile], pinned(null));
+		const model = buildInlineRows(wholeFile, pinned(null));
 
 		expect(shapesOf(model)).toEqual(["line", "line", "line", "line"]);
 	});
 
 	it("marks the first line of its block", () => {
-		const model = buildInlineRows([wholeFile], pinned(2, 3));
+		const model = buildInlineRows(wholeFile, pinned(2, 3));
 
 		expect(rowsOf(model, "line").map(({ marker }) => marker)).toMatchObject([
 			null,
@@ -268,7 +258,7 @@ describe("a thread pinned to a file's own content", () => {
 	});
 
 	it("marks only the new side of its block's first line", () => {
-		const model = buildSplitRows([wholeFile], pinned(2, 3));
+		const model = buildSplitRows(wholeFile, pinned(2, 3));
 
 		expect(rowsOf(model, "pair")[1]).toMatchObject({
 			markerLeft: null,
@@ -286,7 +276,7 @@ describe("a whole-file thread", () => {
 	it.each(LAYOUTS)(
 		"hangs above the file's first line, $name",
 		({ build, code }) => {
-			const model = build([twoHunks], rowOptions({ comments: [onTheFile] }));
+			const model = build(twoHunks, rowOptions({ comments: [onTheFile] }));
 
 			expect(shapesOf(model)).toEqual([["w1"], code, code, code]);
 		},
@@ -294,7 +284,7 @@ describe("a whole-file thread", () => {
 
 	it("marks none of the file's lines", () => {
 		const model = buildInlineRows(
-			[twoHunks],
+			twoHunks,
 			rowOptions({ comments: [onTheFile] }),
 		);
 
@@ -307,7 +297,7 @@ describe("a whole-file thread", () => {
 
 	it("is left out while every thread is hidden", () => {
 		const model = buildInlineRows(
-			[twoHunks],
+			twoHunks,
 			rowOptions({ reviewFilter: "none", comments: [onTheFile] }),
 		);
 
@@ -316,7 +306,7 @@ describe("a whole-file thread", () => {
 
 	it("is left out when the review filter does not match it", () => {
 		const model = buildInlineRows(
-			[twoHunks],
+			twoHunks,
 			rowOptions({
 				reviewFilter: OPEN_ONLY,
 				comments: [{ ...onTheFile, state: "done" }],
@@ -326,23 +316,12 @@ describe("a whole-file thread", () => {
 		expect(shapesOf(model)).toEqual(["line", "line", "line"]);
 	});
 
-	it("hangs above only the file it is about", () => {
+	it("is left out of another file", () => {
 		const twin = { ...twoHunks, path: "src/other.ts" };
 
-		const model = buildInlineRows(
-			[twin, twoHunks],
-			rowOptions({ comments: [onTheFile] }),
-		);
+		const model = buildInlineRows(twin, rowOptions({ comments: [onTheFile] }));
 
-		expect(shapesOf(model)).toEqual([
-			"line",
-			"line",
-			"line",
-			["w1"],
-			"line",
-			"line",
-			"line",
-		]);
+		expect(shapesOf(model)).toEqual(["line", "line", "line"]);
 	});
 });
 
@@ -361,8 +340,7 @@ describe("a thread on a line no hunk shows", () => {
 		const drawn = (
 			comments: readonly Thread[],
 			reviewFilter: BuildOptions["reviewFilter"] = OPEN_ONLY,
-		) =>
-			build([apart], rowOptions({ content: "hunk", comments, reviewFilter }));
+		) => build(apart, rowOptions({ content: "hunk", comments, reviewFilter }));
 
 		it("sits between the two hunks its line falls between", () => {
 			expect(shapesOf(drawn([threadOn("t1", "New", 9)]))).toEqual([
@@ -455,7 +433,7 @@ describe("a thread on a line no hunk shows", () => {
 		]);
 
 		const model = buildInlineRows(
-			[addedOnly],
+			addedOnly,
 			rowOptions({ content: "hunk", comments: [threadOn("t1", "Old", 3)] }),
 		);
 

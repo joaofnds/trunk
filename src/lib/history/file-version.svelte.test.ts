@@ -29,13 +29,13 @@ describe("GitFileVersions", () => {
 	});
 
 	it("reads the commit and what it did to the file", async () => {
-		const { detail, files } = aVersionContent(RETRY);
+		const { detail, file } = aVersionContent(RETRY);
 		host.seedResponse("get_commit_detail", detail);
-		host.seedResponse("file_version", files);
+		host.seedResponse("file_version", [file]);
 
 		const content = await new GitFileVersions("/repo").contentOf(RETRY, FULL);
 
-		expect(content).toEqual({ detail, files });
+		expect(content).toEqual({ detail, file });
 		expect(host.sent("get_commit_detail")).toEqual([
 			{
 				path: "/repo",
@@ -53,7 +53,8 @@ describe("GitFileVersions", () => {
 	});
 
 	it("asks for a file git holds as bytes by those bytes", async () => {
-		host.accepts("get_commit_detail", "file_version");
+		host.accepts("get_commit_detail");
+		host.seedResponse("file_version", []);
 		const latin1 = [99, 97, 102, 233];
 
 		await new GitFileVersions("/repo").contentOf(

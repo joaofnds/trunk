@@ -425,11 +425,11 @@ describe("DiffPanel blame of a commit", () => {
 
 	it("keeps the blame column once the diff shows another file", async () => {
 		const other: FileDiff = { ...testDiff, path: "src/other.ts" };
-		const { rerender } = renderCreditedCommit({ fileDiffs: [testDiff, other] });
+		const { rerender } = renderCreditedCommit({ file: testDiff });
 		await fireEvent.click(screen.getByRole("button", { name: BLAME }));
 		await screen.findAllByRole("button", { name: RUN });
 
-		await rerender({ selectedPath: pathKey("src/other.ts") });
+		await rerender({ file: other, selectedPath: pathKey(other.path) });
 
 		expect(screen.getByRole("button", { name: BLAME })).toHaveAttribute(
 			"aria-pressed",
@@ -588,7 +588,7 @@ describe("DiffPanel blame of a commit", () => {
 		});
 		await waitFor(() => expect(host.count("line_credits")).toBe(2));
 
-		await rerender({ fileDiffs: [{ ...testDiff }] });
+		await rerender({ file: { ...testDiff } });
 
 		await waitFor(() => expect(host.count("line_credits")).toBe(4));
 	});

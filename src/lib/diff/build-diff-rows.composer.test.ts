@@ -20,17 +20,14 @@ const onNewTwo: ComposerPlace = {
 
 describe("a composer on lines", () => {
 	it("sits under the last line the comment covers", () => {
-		const model = buildInlineRows(
-			[twoHunks],
-			rowOptions({ composer: onNewTwo }),
-		);
+		const model = buildInlineRows(twoHunks, rowOptions({ composer: onNewTwo }));
 
 		expect(shapesOf(model)).toEqual(["line", "line", "composer", "line"]);
 	});
 
 	it("sits under the threads already hanging on that line", () => {
 		const model = buildInlineRows(
-			[twoHunks],
+			twoHunks,
 			rowOptions({
 				comments: [threadOn("t1", "New", 2)],
 				composer: onNewTwo,
@@ -48,7 +45,7 @@ describe("a composer on lines", () => {
 
 	it("matches the line on the side the comment is on", () => {
 		const model = buildInlineRows(
-			[pairable],
+			pairable,
 			rowOptions({ composer: { ...onNewTwo, side: "Old" } }),
 		);
 
@@ -63,7 +60,7 @@ describe("a composer on lines", () => {
 
 	it("sits under the pair holding that line on its side", () => {
 		const model = buildSplitRows(
-			[pairable],
+			pairable,
 			rowOptions({ composer: { ...onNewTwo, side: "Old", endLine: 3 } }),
 		);
 
@@ -72,7 +69,7 @@ describe("a composer on lines", () => {
 
 	it("stays out of another file's diff", () => {
 		const model = buildInlineRows(
-			[twoHunks],
+			twoHunks,
 			rowOptions({ composer: { ...onNewTwo, path: "src/other.ts" } }),
 		);
 
@@ -87,14 +84,14 @@ describe("a composer on the whole file", () => {
 		{ name: "inline", build: buildInlineRows, code: "line" },
 		{ name: "side by side", build: buildSplitRows, code: "pair" },
 	])("opens above the file's first line, $name", ({ build, code }) => {
-		const model = build([twoHunks], rowOptions({ composer: onTheFile }));
+		const model = build(twoHunks, rowOptions({ composer: onTheFile }));
 
 		expect(shapesOf(model)).toEqual(["composer", code, code, code]);
 	});
 
 	it("opens under the threads already on the file", () => {
 		const model = buildInlineRows(
-			[twoHunks],
+			twoHunks,
 			rowOptions({
 				comments: [{ ...threadOn("w1", "New", 1, 9), whole_file: true }],
 				composer: onTheFile,

@@ -10,7 +10,6 @@ import {
 	holdsContent,
 	isSourcePane,
 	paneOf,
-	selectedFile,
 } from "../../lib/diff/diff-pane.js";
 import type { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import type { ReadingAnchor } from "../../lib/diff/diff-reading-place.svelte.js";
@@ -40,7 +39,7 @@ interface Props {
 	contentMode: ContentMode;
 	preferences: DiffPreferences;
 	renderMode: RenderMode;
-	fileDiffs: readonly FileDiff[];
+	file: FileDiff | null;
 	commitDetail: CommitDetail | null;
 	sides: DiffSides;
 	subject: string;
@@ -75,7 +74,7 @@ let {
 	contentMode,
 	preferences,
 	renderMode,
-	fileDiffs,
+	file,
 	commitDetail,
 	sides,
 	subject,
@@ -135,12 +134,11 @@ export function clearSelection() {
 }
 
 const held = $derived<HeldDiff>({
-	files: fileDiffs,
+	file,
 	ofCommit: commitDetail !== null,
 	selectedPath,
 	stale: load.payloadStale,
 });
-const file = $derived(selectedFile(held));
 const pane = $derived(
 	paneOf({
 		held,
@@ -155,6 +153,14 @@ const pane = $derived(
 	}),
 );
 
+// Svelte hands a view its new props before it takes the view down, and the
+// toolbar and the handoff read the view once more in between.
+let lastDrawn: FileDiff | null = null;
+const drawn = $derived.by(() => {
+	lastDrawn = file ?? lastDrawn;
+	return lastDrawn;
+});
+
 const reading = new ReadingHandoff({
 	subject: () => subject,
 	sourceView: () => (isSourcePane(pane) ? `${pane}:${contentMode}` : null),
@@ -165,8 +171,9 @@ const startAt = $derived(holdsContent(held) ? reading.anchor : null);
 
 const inlineComposer = $derived(
 	composer !== null &&
+		file !== null &&
 		isSourcePane(pane) &&
-		diffHoldsComposer(fileDiffs, composer.place)
+		diffHoldsComposer(file, composer.place)
 		? composer
 		: null,
 );
@@ -242,12 +249,12 @@ const inlineComposer = $derived(
 				{threads}
 				{repoPath}
 			/>
-		{:else if pane === "hunk"}
+		{:else if pane === "hunk" && drawn}
 			<HunkView
 				{activeMatch}
 				bind:this={hunkView}
 				{startAt}
-				{fileDiffs}
+				file={drawn}
 				{diffKind}
 				{preferences}
 				{hunks}
@@ -257,14 +264,14 @@ const inlineComposer = $derived(
 				{threads}
 				composer={inlineComposer}
 			/>
-		{:else if pane === "full"}
+		{:else if pane === "full" && drawn}
 			<FullFileView
 				{activeMatch}
 				{authors}
 				bind:this={fullFileView}
 				{keysActive}
 				{startAt}
-				{fileDiffs}
+				file={drawn}
 				{preferences}
 				{repoPath}
 				{diffKind}
@@ -275,13 +282,13 @@ const inlineComposer = $derived(
 				{threads}
 				composer={inlineComposer}
 			/>
-		{:else}
+		{:else if pane === "split" && drawn}
 			<SplitView
 				{activeMatch}
 				bind:this={splitView}
 				{startAt}
 				{contentMode}
-				{fileDiffs}
+				file={drawn}
 				{diffKind}
 				{preferences}
 				{hunks}

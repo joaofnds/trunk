@@ -69,7 +69,9 @@ function keyOf(file: FileAtCommit): string {
 
 /** What `file`'s commit did to it, with every field filled in, so a test names
  *  only what it reads. */
-export function aVersionContent(file: FileAtCommit): VersionContent {
+export function aVersionContent(
+	file: FileAtCommit,
+): VersionContent & { readonly file: FileDiff } {
 	const diff: FileDiff = {
 		path: file.path,
 		old_path: null,
@@ -97,6 +99,6 @@ export function aVersionContent(file: FileAtCommit): VersionContent {
 			parent_oids: [],
 			is_stash: false,
 		},
-		files: [diff],
+		file: diff,
 	};
 }

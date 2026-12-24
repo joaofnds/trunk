@@ -48,7 +48,7 @@ describe(HunkView, () => {
 		});
 
 		it("reads every line the diff shows of its commit at once", async () => {
-			showInline({ authors: code.shown, fileDiffs: [oneAdded] });
+			showInline({ authors: code.shown, file: oneAdded });
 
 			await clickCode(screen.getByText("added one"));
 
@@ -116,7 +116,7 @@ describe(HunkView, () => {
 
 		describe("from the keyboard", () => {
 			it("starts at the first line in view on Down", async () => {
-				showInline({ authors: code.shown, fileDiffs: [long] });
+				showInline({ authors: code.shown, file: long });
 				await scrollRowsTo(topOf(1000));
 
 				await pressInCode("ArrowDown");
@@ -138,7 +138,7 @@ describe(HunkView, () => {
 					numberedHunk(1, 2),
 					numberedHunk(20, 21),
 				]);
-				showInline({ authors: code.shown, fileDiffs: [twoHunks] });
+				showInline({ authors: code.shown, file: twoHunks });
 				await clickCode(screen.getByText("line 20"));
 
 				await pressInCode("ArrowUp");
@@ -153,7 +153,7 @@ describe(HunkView, () => {
 						removed("removed one", 11),
 					]),
 				]);
-				showInline({ authors: code.shown, fileDiffs: [oneRemoved] });
+				showInline({ authors: code.shown, file: oneRemoved });
 				await clickCode(screen.getByText("context before"));
 
 				await pressInCode("ArrowDown");
@@ -162,7 +162,7 @@ describe(HunkView, () => {
 			});
 
 			it("scrolls the line it moves to back into view", async () => {
-				showInline({ authors: code.shown, fileDiffs: [long] });
+				showInline({ authors: code.shown, file: long });
 				await clickCode(screen.getByText("line 1"));
 				await scrollRowsTo(topOf(2001));
 

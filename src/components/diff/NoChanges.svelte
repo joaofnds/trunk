@@ -8,8 +8,8 @@ import ReviewEmpty from "../review/ReviewEmpty.svelte";
 import InlineThread from "./InlineThread.svelte";
 
 interface Props {
-	/** The file, or undefined where the commit does not hold it. */
-	file: FileDiff | undefined;
+	/** The file, or null where the commit does not hold it. */
+	file: FileDiff | null;
 	ignoreWhitespace: boolean;
 	onshowwhitespace: () => void;
 	path: string | null;

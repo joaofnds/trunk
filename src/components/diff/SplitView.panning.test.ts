@@ -158,7 +158,7 @@ describe(SplitView, () => {
 
 			showSideBySide({
 				contentMode: "full",
-				fileDiffs: [changedFile([hunkWith("@@ -1 +1 @@", [line])])],
+				file: changedFile([hunkWith("@@ -1 +1 @@", [line])]),
 				preferences: preferencesWith({ showInvisibles: true }),
 				activeMatch: { row: 0, side: "new", start: 1, end: 6 },
 			});

@@ -27,7 +27,7 @@ const fourAdded = changedFile([
 ]);
 
 function inlineRanges(comments: readonly Thread[]): DiffRowModel {
-	return attachRanges(buildInlineRows([fourAdded], rowOptions({ comments })));
+	return attachRanges(buildInlineRows(fourAdded, rowOptions({ comments })));
 }
 
 /** The rows an edge is drawn on while `activeThread` is the active one. */
@@ -85,7 +85,7 @@ describe("attachRanges", () => {
 		const comments = [threadOn("range", "Old", 1, 2)];
 
 		const model = attachRanges(
-			buildInlineRows([twoRemoved], rowOptions({ comments })),
+			buildInlineRows(twoRemoved, rowOptions({ comments })),
 		);
 
 		expect(rangeEdgeAt(model, 0, null)).toEqual({
@@ -127,7 +127,7 @@ describe("attachRanges", () => {
 		];
 
 		const model = attachRanges(
-			buildSplitRows([threeUnchanged], rowOptions({ comments })),
+			buildSplitRows(threeUnchanged, rowOptions({ comments })),
 		);
 
 		expect(shapesOf(model)).toEqual([
@@ -151,7 +151,7 @@ describe("attachRanges", () => {
 		const comments = [threadOn("range", "New", 1, 2)];
 
 		const model = attachRanges(
-			buildInlineRows([replaced], rowOptions({ comments })),
+			buildInlineRows(replaced, rowOptions({ comments })),
 		);
 
 		expect(edgeRows(model, null)).toEqual([0, 1, 2]);
@@ -178,7 +178,7 @@ describe("attachRanges", () => {
 		const comments = [threadOn("spans the gap", "New", 1, 9)];
 
 		const model = attachRanges(
-			buildInlineRows([apart], rowOptions({ content: "hunk", comments })),
+			buildInlineRows(apart, rowOptions({ content: "hunk", comments })),
 		);
 
 		expect(shapesOf(model)).toEqual([
@@ -200,7 +200,7 @@ describe.each([
 		threadOn("first", "New", 1, 3),
 		threadOn("second", "New", 2, 4),
 	];
-	const model = attachRanges(build([fourAdded], rowOptions({ comments })));
+	const model = attachRanges(build(fourAdded, rowOptions({ comments })));
 
 	it("keep their comments at their last lines", () => {
 		expect(shapesOf(model)).toEqual([
@@ -233,18 +233,16 @@ describe("ranges on both sides of the same pairs", () => {
 	];
 	const model = attachRanges(
 		buildSplitRows(
-			[
-				changedFile([
-					hunkWith("@@ -1,3 +1,3 @@", [
-						removed("old one", 1),
-						removed("old two", 2),
-						removed("old three", 3),
-						added("new one", 1),
-						added("new two", 2),
-						added("new three", 3),
-					]),
+			changedFile([
+				hunkWith("@@ -1,3 +1,3 @@", [
+					removed("old one", 1),
+					removed("old two", 2),
+					removed("old three", 3),
+					added("new one", 1),
+					added("new two", 2),
+					added("new three", 3),
 				]),
-			],
+			]),
 			rowOptions({ comments }),
 		),
 	);

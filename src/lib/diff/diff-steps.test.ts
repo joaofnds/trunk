@@ -28,26 +28,26 @@ const twoRuns = changedFile([
 
 describe("stepRows", () => {
 	it("steps between hunks when the rows show hunks", () => {
-		const model = buildInlineRows([twoHunks], rowOptions({ content: "hunk" }));
+		const model = buildInlineRows(twoHunks, rowOptions({ content: "hunk" }));
 
 		expect(stepRows(model, "hunk")).toEqual([0, 3]);
 	});
 
 	it("steps between runs of changed lines when the rows show the file whole", () => {
-		const model = buildInlineRows([twoRuns], rowOptions());
+		const model = buildInlineRows(twoRuns, rowOptions());
 
 		expect(stepRows(model, "full")).toEqual([1, 5]);
 	});
 
 	it("counts a pair with a change on either side as changed", () => {
-		const model = buildSplitRows([twoRuns], rowOptions());
+		const model = buildSplitRows(twoRuns, rowOptions());
 
 		expect(stepRows(model, "full")).toEqual([1, 4]);
 	});
 
 	it("keeps a run whole across a comment inside it", () => {
 		const model = buildInlineRows(
-			[twoRuns],
+			twoRuns,
 			rowOptions({ comments: [threadOn("t1", "Old", 2)] }),
 		);
 
@@ -60,14 +60,14 @@ describe("changeRunEnd", () => {
 		{ where: "at the first unchanged row", start: 1, expected: 3 },
 		{ where: "with the rows", start: 5, expected: 6 },
 	])("ends the run $where", ({ start, expected }) => {
-		const model = buildInlineRows([twoRuns], rowOptions());
+		const model = buildInlineRows(twoRuns, rowOptions());
 
 		expect(changeRunEnd(model, start)).toBe(expected);
 	});
 
 	it("takes in a comment inside the run", () => {
 		const model = buildInlineRows(
-			[twoRuns],
+			twoRuns,
 			rowOptions({ comments: [threadOn("t1", "Old", 2)] }),
 		);
 

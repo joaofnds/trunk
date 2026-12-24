@@ -19,7 +19,7 @@ import { DIFF_ROW_FONT } from "../../lib/row-metrics.js";
 
 interface Props {
 	layout: "inline" | "split";
-	fileDiffs: readonly FileDiff[];
+	file: FileDiff;
 	wordWrap: boolean;
 	comments?: readonly Thread[];
 	list?: DiffListHandle | null;
@@ -30,7 +30,7 @@ interface Props {
 
 let {
 	layout,
-	fileDiffs,
+	file,
 	wordWrap,
 	comments = [],
 	list = null,
@@ -50,8 +50,8 @@ const buildOptions = $derived({
 
 const model = $derived(
 	layout === "split"
-		? buildSplitRows(fileDiffs, buildOptions)
-		: buildInlineRows(fileDiffs, buildOptions),
+		? buildSplitRows(file, buildOptions)
+		: buildInlineRows(file, buildOptions),
 );
 
 const geometry = $derived(

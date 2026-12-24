@@ -2,7 +2,9 @@ import { onMount } from "svelte";
 import type { DiffLine, FileDiff } from "../command-replies.js";
 
 interface FullFileSelectionView {
-	files(): readonly FileDiff[];
+	/** The file on show. The selection drops when it is loaded again, since the
+	 *  same places can then hold other lines. */
+	file(): FileDiff;
 	/** A shift-press stretched the selection to these lines. */
 	onextend(path: string, lines: ReadonlySet<number>): void;
 }
@@ -28,15 +30,15 @@ function linesOf(run: Run | null): Set<number> {
  *  the history of. It starts and ends on lines the new file holds. Construct
  *  during component initialisation. */
 export class FullFileSelection {
-	#run = $state.raw<Run | null>(null);
+	#run = $derived.by((): Run | null => {
+		this.view.file();
+		return null;
+	});
 	#held = $state(false);
 
 	readonly lines: ReadonlySet<number> = $derived(linesOf(this.#run));
-	readonly file = $derived.by(() =>
-		this.view.files().find(({ path }) => path === this.#run?.path),
-	);
-	readonly #fileLines = $derived(
-		this.file?.hunks.flatMap((hunk) => hunk.lines) ?? [],
+	readonly #fileLines = $derived.by(() =>
+		this.view.file().hunks.flatMap((hunk) => hunk.lines),
 	);
 	/** How many lines of the new file it covers. */
 	readonly newLineCount = $derived.by(() => {

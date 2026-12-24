@@ -5,6 +5,7 @@ import {
 	hunkWith,
 } from "../../__tests__/helpers/changed-file.js";
 import { binaryFile } from "../../__tests__/helpers/diff-row-fixture.js";
+import type { FileDiff } from "../command-replies.js";
 import {
 	type HeldDiff,
 	holdsContent,
@@ -18,13 +19,13 @@ const listed = changedFile([]);
 const image = binaryFile();
 
 function holding(
-	files: HeldDiff["files"],
+	file: FileDiff | null,
 	overrides: Partial<HeldDiff> = {},
 ): HeldDiff {
 	return {
-		files,
+		file,
 		ofCommit: true,
-		selectedPath: files[0]?.path ?? null,
+		selectedPath: file?.path ?? null,
 		stale: false,
 		...overrides,
 	};
@@ -33,7 +34,7 @@ function holding(
 /** A request for the hunks of a commit's file, save what a test names. */
 function request(overrides: Partial<PaneRequest> = {}): PaneRequest {
 	return {
-		held: holding([source]),
+		held: holding(source),
 		kind: "commit",
 		superseded: false,
 		loading: false,
@@ -46,9 +47,8 @@ function request(overrides: Partial<PaneRequest> = {}): PaneRequest {
 	};
 }
 
-const nothing = holding([], { ofCommit: false });
-const wholeCommit = holding([source], { selectedPath: null });
-const unlisted = holding([source], { selectedPath: "dropped.ts" });
+const nothing = holding(null, { ofCommit: false });
+const unlisted = holding(null, { selectedPath: "dropped.ts" });
 
 describe(paneOf, () => {
 	it.each([
@@ -66,7 +66,7 @@ describe(paneOf, () => {
 		{
 			pane: "rendered",
 			when: "a Markdown file is to be rendered",
-			asks: { held: holding([readme]), renderMode: "rendered" },
+			asks: { held: holding(readme), renderMode: "rendered" },
 		},
 		{
 			pane: "hunk",
@@ -76,12 +76,12 @@ describe(paneOf, () => {
 		{
 			pane: "image",
 			when: "the file is an image",
-			asks: { held: holding([image]) },
+			asks: { held: holding(image) },
 		},
 		{
 			pane: "hunk",
 			when: "an image's path is no UTF-8 text",
-			asks: { held: holding([{ ...image, path_bytes: [255] }]) },
+			asks: { held: holding({ ...image, path_bytes: [255] }) },
 		},
 		{
 			pane: "placeholder",
@@ -91,7 +91,7 @@ describe(paneOf, () => {
 		{
 			pane: "empty-commit",
 			when: "the commit changes nothing",
-			asks: { held: holding([]), emptyCommit: true },
+			asks: { held: holding(null), emptyCommit: true },
 		},
 		{
 			pane: "error",
@@ -101,12 +101,12 @@ describe(paneOf, () => {
 		{
 			pane: "rendered",
 			when: "a rendered file's diff failed to load",
-			asks: { held: holding([readme]), renderMode: "rendered", failed: true },
+			asks: { held: holding(readme), renderMode: "rendered", failed: true },
 		},
 		{
 			pane: "no-changes",
 			when: "the file's diff is empty",
-			asks: { held: holding([listed]) },
+			asks: { held: holding(listed) },
 		},
 		{
 			pane: "no-changes",
@@ -114,9 +114,14 @@ describe(paneOf, () => {
 			asks: { held: unlisted },
 		},
 		{
-			pane: "hunk",
-			when: "a working tree's list does not hold the file",
+			pane: "blank",
+			when: "a file has just left the working tree's list",
 			asks: { held: unlisted, kind: "unstaged" },
+		},
+		{
+			pane: "blank",
+			when: "a commit's file is still to be chosen",
+			asks: { held: holding(null) },
 		},
 	] as const)("is $pane when $when", ({ pane, asks }) => {
 		expect(paneOf(request(asks))).toBe(pane);
@@ -124,14 +129,13 @@ describe(paneOf, () => {
 
 	describe("while a diff loads", () => {
 		it.each([
-			{ pane: "hunk", held: holding([source]), what: "the file's diff" },
-			{ pane: "hunk", held: wholeCommit, what: "the whole commit" },
+			{ pane: "hunk", held: holding(source), what: "the file's diff" },
 			{
 				pane: "loading",
-				held: holding([listed]),
+				held: holding(listed),
 				what: "the file's name alone",
 			},
-			{ pane: "loading", held: unlisted, what: "another file" },
+			{ pane: "loading", held: unlisted, what: "a path without its file" },
 			{ pane: "loading", held: nothing, what: "nothing" },
 		])("is $pane when it holds $what", ({ pane, held }) => {
 			expect(paneOf(request({ held, loading: true }))).toBe(pane);
@@ -139,7 +143,7 @@ describe(paneOf, () => {
 	});
 
 	it("is loading when what is held has the shape of another content mode", () => {
-		const held = holding([source], { stale: true });
+		const held = holding(source, { stale: true });
 
 		expect(paneOf(request({ held }))).toBe("loading");
 	});
@@ -152,11 +156,7 @@ describe(paneOf, () => {
 });
 
 describe(holdsContent, () => {
-	it("counts a commit whose files are still to come", () => {
-		expect(holdsContent(holding([], { selectedPath: null }))).toBe(true);
-	});
-
 	it("counts a binary file, which has no hunks", () => {
-		expect(holdsContent(holding([image]))).toBe(true);
+		expect(holdsContent(holding(image))).toBe(true);
 	});
 });

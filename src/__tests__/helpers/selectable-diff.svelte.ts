@@ -36,7 +36,7 @@ export class SelectableDiff {
 			init: () => {
 				this.#selection = new LineSelection({
 					readLoaded: () => void this.#file,
-					files: () => [this.#file],
+					file: () => this.#file,
 					selects: (line) => this.selects(line),
 					split: () => this.split,
 					stretchComment: () => this.stretches,

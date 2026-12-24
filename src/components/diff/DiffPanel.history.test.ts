@@ -92,7 +92,7 @@ describe("DiffPanel line history of selected lines", () => {
 	});
 
 	it("presses them with the id of the version the diff drew", async () => {
-		await renderCommit({ fileDiffs: [{ ...testDiff, new_id: "b10b" }] });
+		await renderCommit({ file: { ...testDiff, new_id: "b10b" } });
 		await selectLines("const x = 2;", "const y = 3;");
 
 		await fireEvent.click(lineHistory() as HTMLElement);
@@ -303,7 +303,7 @@ describe("DiffPanel line history of selected lines", () => {
 		await renderCommit({
 			diffKind: "current_file",
 			commitDetail: null,
-			fileDiffs: [testFileShownWhole],
+			file: testFileShownWhole,
 			selectedPath: "src/main.ts",
 		});
 
@@ -365,7 +365,7 @@ describe("DiffPanel file history from the toolbar", () => {
 	it("presses a file the commit deleted on the commit itself", async () => {
 		const pressed: ShownFile[] = [];
 		await renderCommit({
-			fileDiffs: [{ ...testDiff, status: "Deleted" }],
+			file: { ...testDiff, status: "Deleted" },
 			onfilehistory: (shown: ShownFile) => pressed.push(shown),
 		});
 
@@ -382,7 +382,7 @@ describe("DiffPanel file history from the toolbar", () => {
 	it("presses a file a comparison's target lacks on the base that holds it", async () => {
 		const pressed: ShownFile[] = [];
 		await renderCommit({
-			fileDiffs: [{ ...testDiff, status: "Deleted" }],
+			file: { ...testDiff, status: "Deleted" },
 			comparison: comparePair({
 				baseOid: "ba5e",
 				targetOid: nonMergeCommit.oid,
@@ -408,7 +408,7 @@ describe("DiffPanel file history from the toolbar", () => {
 	});
 
 	it.each([
-		["the diff loads", { fileDiffs: [], load: loadWith({ loading: true }) }],
+		["the diff loads", { file: null, load: loadWith({ loading: true }) }],
 		["the commit the diff shows is unknown", { commitDetail: null }],
 	])("keeps its place, greyed, while %s", async (_, unknown) => {
 		await renderCommit({ ...unknown, onfilehistory: () => {} });

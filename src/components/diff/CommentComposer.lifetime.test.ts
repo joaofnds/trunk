@@ -282,7 +282,7 @@ describe("composer operation lifetime", () => {
 		const session = new ReviewComposerSession();
 		const p = {
 			...commentingDiff,
-			fileDiffs: [file],
+			file: file,
 			commitDetail: commit,
 			selectedPath: pathKey("a.ts"),
 			diffKind: "commit" as const,

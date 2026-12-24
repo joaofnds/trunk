@@ -10,7 +10,7 @@ import type { FileAtCommit } from "./file-history.js";
  *  line of the file where a full-file read finds no line changed. */
 export interface VersionContent {
 	readonly detail: CommitDetail;
-	readonly files: readonly FileDiff[];
+	readonly file: FileDiff | null;
 }
 
 /** Reads the version of a file a commit left. */
@@ -44,7 +44,7 @@ export class GitFileVersions implements FileVersions {
 				options,
 			}),
 		]);
-		return { detail, files };
+		return { detail, file: files.at(0) ?? null };
 	}
 }
 

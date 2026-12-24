@@ -14,10 +14,11 @@ type DiffPane =
 	| "image"
 	| "error"
 	| "loading"
-	| "no-changes";
+	| "no-changes"
+	| "blank";
 
 export interface HeldDiff {
-	readonly files: readonly FileDiff[];
+	readonly file: FileDiff | null;
 	readonly ofCommit: boolean;
 	readonly selectedPath: string | null;
 	readonly stale: boolean;
@@ -37,18 +38,21 @@ export interface PaneRequest {
 
 export function paneOf(request: PaneRequest): DiffPane {
 	const { held, loading, failed } = request;
+	const file = held.file;
 	const refreshing = loading || held.stale;
-	const file = selectedFile(held);
 	if (request.superseded) return "loading";
-	if (holdsNothing(held) && !refreshing && !failed) return "placeholder";
+	if (file === null && !held.ofCommit && !refreshing && !failed) {
+		return "placeholder";
+	}
 	if (request.emptyCommit) return "empty-commit";
 	if (request.renderMode === "rendered" && file && isMarkdownPath(file.path)) {
 		return "rendered";
 	}
 	if (failed) return "error";
 	if (refreshing && !holdsContent(held)) return "loading";
-	if (hasNoDiff(request, file)) return "no-changes";
-	if (file && drawsAsImage(file)) return "image";
+	if (hasNoDiff(request)) return "no-changes";
+	if (file === null) return "blank";
+	if (drawsAsImage(file)) return "image";
 
 	return sourcePane(request);
 }
@@ -57,35 +61,17 @@ export function paneOf(request: PaneRequest): DiffPane {
  *  the length of the fetch. A path selected before its diff arrives is a
  *  selection still in flight rather than a refresh. */
 export function holdsContent(held: HeldDiff): boolean {
-	if (held.stale) return false;
-	if (held.selectedPath === null) return !holdsNothing(held);
-
-	const file = selectedFile(held);
-	return file !== undefined && isLoaded(file);
+	return !held.stale && held.file !== null && isLoaded(held.file);
 }
 
 export function isSourcePane(pane: DiffPane): pane is SourcePane {
 	return pane === "hunk" || pane === "full" || pane === "split";
 }
 
-export function selectedFile({
-	files,
-	selectedPath,
-}: Pick<HeldDiff, "files" | "selectedPath">): FileDiff | undefined {
-	return files.find((file) => file.path === selectedPath);
-}
-
-function holdsNothing({ files, ofCommit }: HeldDiff): boolean {
-	return files.length === 0 && !ofCommit;
-}
-
 /** A thread can follow a commit through an amend that drops its file, and
  *  the jump to it then selects a file the commit's list does not hold. */
-function hasNoDiff(
-	{ held, kind }: PaneRequest,
-	file: FileDiff | undefined,
-): boolean {
-	if (file) return !isLoaded(file);
+function hasNoDiff({ held, kind }: PaneRequest): boolean {
+	if (held.file) return !isLoaded(held.file);
 
 	return kind === "commit" && held.selectedPath !== null;
 }

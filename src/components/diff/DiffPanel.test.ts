@@ -116,7 +116,7 @@ describe("DiffPanel", () => {
 	])("the %s control", (title) => {
 		function open(file: FileDiff) {
 			return showDiff({
-				fileDiffs: [file],
+				file: file,
 				selectedPath: pathKey(file.path),
 			});
 		}
@@ -145,7 +145,7 @@ describe("DiffPanel", () => {
 
 	it("names no change for a file opened whole, which shows no change", async () => {
 		await showDiff({
-			fileDiffs: [{ ...testDiff, status: "Unknown" }],
+			file: { ...testDiff, status: "Unknown" },
 			diffKind: "current_file",
 			repoPath: "/test/repo",
 			selectedPath: pathKey("src/main.ts"),
@@ -155,7 +155,7 @@ describe("DiffPanel", () => {
 	});
 
 	it("emphasizes the words a replacement changed", async () => {
-		const { container } = await showDiff({ fileDiffs: [replacedWord] });
+		const { container } = await showDiff({ file: replacedWord });
 
 		expect(textsOf(container, ".word-delete")).toEqual(["world"]);
 		expect(textsOf(container, ".word-add")).toEqual(["mars"]);
@@ -168,7 +168,7 @@ describe("DiffPanel", () => {
 	});
 
 	it("colors the code by its syntax, the emphasized words included", async () => {
-		const { container } = await showDiff({ fileDiffs: [replacedWord] });
+		const { container } = await showDiff({ file: replacedWord });
 
 		expect(textsOf(container, ".syn-keyword")).toEqual(["hello ", "hello "]);
 		expect(textsOf(container, ".syn-string")).toEqual(["world", "mars"]);
@@ -207,7 +207,7 @@ describe("DiffPanel showing a whole file", () => {
 
 		const { container } = await showDiff({
 			contentMode: "full",
-			fileDiffs: [longFile],
+			file: longFile,
 		});
 
 		expect(container.querySelectorAll(".diff-line").length).toBeLessThan(200);
