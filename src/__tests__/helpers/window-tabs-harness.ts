@@ -21,6 +21,7 @@ export class WindowTabsHarness {
 	/** Whether the window takes no input. */
 	frozen = false;
 	readonly #clock = new FakeScheduler();
+	#idsMade = 0;
 	#tabs: WindowTabs | undefined;
 	#view: ReturnType<typeof render> | undefined;
 
@@ -57,6 +58,7 @@ export class WindowTabsHarness {
 			init: () => {
 				this.#tabs = new WindowTabs({
 					scheduler: this.#clock,
+					newId: () => `new-${++this.#idsMade}`,
 					frozen: () => this.frozen,
 					drawable: () => true,
 					opening: () => false,

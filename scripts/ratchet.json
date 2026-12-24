@@ -269,7 +269,6 @@
 		"src/lib/settings/page-fonts.test.ts": 1,
 		"src/lib/settings/preferences.test.ts": 1,
 		"src/lib/tabs/machine-groups.test.ts": 6,
-		"src/lib/tabs/restored-tabs.test.ts": 2,
 		"src/lib/tabs/tab-states.test.ts": 1,
 		"src/lib/tabs/tab-strip-repair.test.ts": 1,
 		"src/lib/tabs/tab-strip-runs.test.ts": 1,

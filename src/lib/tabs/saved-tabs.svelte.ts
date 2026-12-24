@@ -21,7 +21,10 @@ export class SavedTabs {
 	#restoreError = $state<string | null>(null);
 	#disposed = false;
 
-	constructor(private readonly snapshot: () => TabSnapshot) {}
+	constructor(
+		private readonly snapshot: () => TabSnapshot,
+		private readonly newGroupId: () => string,
+	) {}
 
 	/** Whether the tabs of the last run are back. */
 	get restored(): boolean {
@@ -44,7 +47,7 @@ export class SavedTabs {
 			if (this.#disposed) return false;
 
 			this.#session = session;
-			putBack(restoredTabs(session, grouping));
+			putBack(restoredTabs(session, grouping, this.newGroupId));
 			this.#restored = true;
 
 			return true;

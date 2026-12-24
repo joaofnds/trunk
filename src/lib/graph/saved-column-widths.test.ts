@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakePreferences } from "../../__tests__/helpers/fake-preferences.js";
-import { createTabId } from "../tabs/tab-types.js";
 import { columnFloors } from "./column-widths.js";
 import {
 	copyLegacyUserWidthsOnce,
@@ -157,8 +156,8 @@ describe("user widths", () => {
 			);
 			preferences.saved.set(
 				"open_tabs",
-				open.map((repoPath) => ({
-					id: createTabId(),
+				open.map((repoPath, index) => ({
+					id: `tab-${index}`,
 					repoPath,
 					repoName: "",
 				})),

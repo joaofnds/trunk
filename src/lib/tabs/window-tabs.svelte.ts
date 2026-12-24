@@ -25,10 +25,12 @@ import { TabArrangement } from "./tab-arrangement.svelte.js";
 import { removeTab } from "./tab-groups.js";
 import { TabStates } from "./tab-states.svelte.js";
 import { groupOf, type TabStrip } from "./tab-strip.js";
-import { createTabId, type TabInfo } from "./tab-types.js";
+import type { TabInfo } from "./tab-types.js";
 
 interface WindowTabsView {
 	readonly scheduler: Scheduler;
+	/** Names a new tab or group. */
+	readonly newId: () => string;
 	frozen(): boolean;
 	drawable(): boolean;
 	opening(tabId: string): boolean;
@@ -46,15 +48,17 @@ export class WindowTabs {
 	readonly states: TabStates;
 	readonly repositories: RepositoryTabs;
 	editingGroup = $state<string | null>(null);
-	readonly #arrangement = new TabArrangement();
+	readonly #arrangement: TabArrangement;
 	readonly #backends = new RepositoryBackends();
 	readonly #failedTabs = new FailedGroupTabs();
-	readonly #saved = new SavedTabs(() => this.#arrangement.snapshot());
+	readonly #saved: SavedTabs;
 	#openedOn: string | null = null;
 	#blankRequested = false;
 	#disposed = false;
 
 	constructor(private readonly view: WindowTabsView) {
+		this.#arrangement = new TabArrangement(view.newId);
+		this.#saved = new SavedTabs(() => this.#arrangement.snapshot(), view.newId);
 		this.states = new TabStates((tabId) => {
 			const path = this.find(tabId)?.repoPath;
 			if (path) view.onfetched(path);
@@ -334,7 +338,7 @@ export class WindowTabs {
 	}
 
 	#addBlank(kind: Pick<TabInfo, "fallback">): string {
-		const id = createTabId();
+		const id = this.view.newId();
 		this.states.create(id);
 		this.#arrangement.append({
 			id,
@@ -421,7 +425,11 @@ export class WindowTabs {
 		const group = this.strip.closed.find(({ id }) => id === groupId);
 		if (!group || this.view.frozen()) return [];
 
-		const { tabs, fresh } = reopenedTabs(group, (path) => this.showing(path));
+		const { tabs, fresh } = reopenedTabs(
+			group,
+			(path) => this.showing(path),
+			this.view.newId,
+		);
 		for (const { id, repoPath } of fresh) this.states.create(id, repoPath);
 		this.#failedTabs.forget(groupId);
 		this.repositories.restore(fresh);

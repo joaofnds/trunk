@@ -1,55 +1,50 @@
 import { describe, expect, it } from "vitest";
-import { NO_MACHINES } from "./machine-groups.js";
+import {
+	restoredFrom,
+	savedTab,
+} from "../../__tests__/helpers/restored-strip.js";
 import { restoredTabs } from "./restored-tabs.js";
-import type { TabInfo } from "./tab-types.js";
-
-function saved(tabs: readonly TabInfo[], activeTabId: string | null) {
-	return { tabs, activeTabId, groups: [], closed: [], machines: NO_MACHINES };
-}
-
-function tab(id: string, repoPath: string | null): TabInfo {
-	return { id, repoPath, repoName: id };
-}
 
 describe(restoredTabs, () => {
 	it("selects the first tab when the saved selection is gone", () => {
-		const { activeId } = restoredTabs(
-			saved([tab("api", "/api"), tab("web", "/web")], "closed"),
-			true,
+		const { activeId } = restoredFrom(
+			[savedTab("api", "/api"), savedTab("web", "/web")],
+			"closed",
 		);
 
 		expect(activeId).toBe("api");
 	});
 
 	it("selects nothing when no tab was saved", () => {
-		expect(restoredTabs(saved([], null), true).activeId).toBeNull();
+		expect(restoredFrom([], null).activeId).toBeNull();
 	});
 
 	it("keeps the selected tab of a repository saved in two", () => {
-		const { strip } = restoredTabs(
-			saved([tab("first", "/api"), tab("second", "/api/")], "second"),
-			true,
+		const { strip } = restoredFrom(
+			[savedTab("first", "/api"), savedTab("second", "/api/")],
+			"second",
 		);
 
 		expect(strip.tabs.map(({ id }) => id)).toEqual(["second"]);
 	});
 
 	it("keeps the first tab of a repository saved in two when neither is selected", () => {
-		const { strip } = restoredTabs(
-			saved(
-				[tab("first", "/api"), tab("second", "/api"), tab("web", "/web")],
-				"web",
-			),
-			true,
+		const { strip } = restoredFrom(
+			[
+				savedTab("first", "/api"),
+				savedTab("second", "/api"),
+				savedTab("web", "/web"),
+			],
+			"web",
 		);
 
 		expect(strip.tabs.map(({ id }) => id)).toEqual(["first", "web"]);
 	});
 
 	it("keeps every blank tab", () => {
-		const { strip } = restoredTabs(
-			saved([tab("first", null), tab("second", null)], "first"),
-			true,
+		const { strip } = restoredFrom(
+			[savedTab("first", null), savedTab("second", null)],
+			"first",
 		);
 
 		expect(strip.tabs).toHaveLength(2);

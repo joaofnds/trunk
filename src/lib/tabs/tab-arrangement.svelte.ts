@@ -23,7 +23,7 @@ import {
 	type TabStrip,
 } from "./tab-strip.js";
 import { repair } from "./tab-strip-repair.js";
-import { createTabId, type TabInfo } from "./tab-types.js";
+import type { TabInfo } from "./tab-types.js";
 
 export class TabArrangement {
 	activeId = $state("");
@@ -40,7 +40,8 @@ export class TabArrangement {
 		repair({ tabs: this.#tabs, groups: this.#groups, closed: this.#closed }),
 	);
 
-	constructor() {
+	/** @param newId names each group it starts */
+	constructor(private readonly newId: () => string) {
 		// Subscribed for the window's life, since a store read only at an open finds
 		// no subscriber left from Settings and starts again from the default.
 		onMount(() =>
@@ -93,7 +94,7 @@ export class TabArrangement {
 	}
 
 	startGroup(tabId: string): string {
-		const groupId = createTabId();
+		const groupId = this.newId();
 		const colors = rememberedColors(this.#machines);
 		this.arrange(addToNewGroup(this.strip, tabId, groupId, colors));
 
@@ -146,7 +147,7 @@ export class TabArrangement {
 			this.#remembered,
 			tabId,
 			this.placementOf(tabId, path),
-			createTabId,
+			this.newId,
 		);
 		this.#machines = memory;
 		this.put(strip);

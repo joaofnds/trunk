@@ -7,7 +7,7 @@ import { repositoryPathKey } from "./repository-tabs.svelte.js";
 import type { TabSession } from "./tab-session.js";
 import type { TabStrip } from "./tab-strip.js";
 import { repair } from "./tab-strip-repair.js";
-import { createTabId, type TabInfo } from "./tab-types.js";
+import type { TabInfo } from "./tab-types.js";
 
 export interface RestoredTabs {
 	readonly strip: TabStrip<TabInfo>;
@@ -20,6 +20,7 @@ export interface RestoredTabs {
 export function restoredTabs(
 	saved: Omit<TabSession, "save" | "saveForUpdate">,
 	grouping: boolean,
+	newGroupId: () => string,
 ): RestoredTabs {
 	const strip = repair({
 		tabs: onePerRepository(saved.tabs, saved.activeTabId).map(
@@ -35,7 +36,7 @@ export function restoredTabs(
 	});
 	const placed =
 		saved.machines === undefined
-			? gatherMachines({ strip, memory: NO_MACHINES }, grouping, createTabId)
+			? gatherMachines({ strip, memory: NO_MACHINES }, grouping, newGroupId)
 			: { strip, memory: saved.machines };
 	const { tabs } = placed.strip;
 	const active = tabs.find(({ id }) => id === saved.activeTabId) ?? tabs[0];
