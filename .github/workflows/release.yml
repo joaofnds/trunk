@@ -15,7 +15,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # One job makes the draft, because builds that each look for it before any has
+  # made it each make their own, and publish then ships one of them.
+  draft:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    outputs:
+      release-id: ${{ steps.draft.outputs.release-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Find or create the draft release
+        id: draft
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          id=$(scripts/draft-release.sh "$GITHUB_REF_NAME")
+          echo "release-id=$id" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: [draft]
     if: github.ref_type == 'tag'
     strategy: &targets
       fail-fast: false
@@ -101,10 +121,7 @@ jobs:
         env: &tauri-env
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with: &tauri-with
-          tagName: ${{ github.ref_name }}
-          releaseName: ${{ github.ref_name }}
-          releaseDraft: true
-          prerelease: ${{ contains(github.ref_name, '-') }}
+          releaseId: ${{ needs.draft.outputs.release-id }}
           args: ${{ matrix.args }}
           tauriScript: bunx tauri
 

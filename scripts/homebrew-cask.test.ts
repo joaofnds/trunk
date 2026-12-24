@@ -8,11 +8,15 @@ const SCRIPT = join(import.meta.dirname, "homebrew-cask.sh");
 const INTEL = "a".repeat(64);
 const ARM = "b".repeat(64);
 
-async function writeCasks(tag: string, tauriVersion: string) {
+async function writeCasks(
+	tag: string,
+	tauriVersion: string,
+	{ intel = INTEL, arm = ARM } = {},
+) {
 	const casks = await mkdtemp(join(tmpdir(), "trunk-casks-"));
 	onTestFinished(() => rm(casks, { recursive: true, force: true }));
 
-	const run = spawnSync("bash", [SCRIPT, tag, tauriVersion, INTEL, ARM, casks]);
+	const run = spawnSync("bash", [SCRIPT, tag, tauriVersion, intel, arm, casks]);
 
 	return { casks, status: run.status };
 }
@@ -61,4 +65,14 @@ describe("homebrew-cask.sh", () => {
 			},
 		);
 	});
+
+	it.each([{ arm: "" }, { intel: "" }, { arm: "b".repeat(63) }])(
+		"refuses the checksum in %j and writes nothing",
+		async (checksum) => {
+			const { casks, status } = await writeCasks("v0.63.0", "0.63.0", checksum);
+
+			expect(status).not.toBe(0);
+			expect(await readdir(casks)).toEqual([]);
+		},
+	);
 });

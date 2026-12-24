@@ -20,6 +20,12 @@ if ! [[ "$version" =~ $release && "$tauri_version" =~ $release ]]; then
   exit 1
 fi
 
+sha256='^[0-9a-f]{64}$'
+if ! [[ "$intel_sha256" =~ $sha256 && "$arm_sha256" =~ $sha256 ]]; then
+  echo "::error::cask checksums must be 64 hex digits: intel '$intel_sha256', arm '$arm_sha256'" >&2
+  exit 1
+fi
+
 # The cask body is identical for both files apart from the token, so write it
 # once through a function. A versioned cask whose contents drift from the
 # unversioned one would install something different from what the same tag

@@ -57,6 +57,15 @@ failure. When a run fails some other way, re-run
 its failed jobs (`gh run rerun <run-id> --failed`). `publish` waits for every build, and
 tauri-action replaces an asset already on the draft release, so the re-run is safe.
 
+## One draft holds every build's files
+
+The `draft` job creates the release as a draft before any build starts, and hands its id to
+the builds, which upload to that id. Left to look the draft up by tag, two builds that
+finish together both find none and create one each, and `publish` ships whichever GitHub
+returns for the tag, without the other's installers. A re-run finds the draft again.
+`draft` refuses a tag whose release is published, because uploading there would replace
+files users already download.
+
 ## Nothing publishes until CI passes
 
 `ci-passed` waits for the CI run of the tagged commit, and `publish` waits for `ci-passed`,
