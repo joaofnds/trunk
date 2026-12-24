@@ -169,6 +169,16 @@
 			"plugins": ["./scripts/biome/readonly-members.grit"]
 		},
 		{
+			"includes": [
+				"src/**",
+				"scripts/**",
+				"!**/*.test.ts",
+				"!src/__tests__/**",
+				"!scripts/biome/__fixtures__/**"
+			],
+			"plugins": ["./scripts/biome/swappable-strings.grit"]
+		},
+		{
 			"includes": ["src/lib/**", "!**/*.test.ts"],
 			"plugins": ["./scripts/biome/lib-imports.grit"]
 		},

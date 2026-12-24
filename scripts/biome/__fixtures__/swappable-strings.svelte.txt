@@ -1,0 +1,11 @@
+<script lang="ts">
+function called(name: string, path: string): string {
+	return `${name} in ${path}`;
+}
+</script>
+
+{#snippet option(name: string, path: string)}
+	<span title={path}>{called(name, path)}</span>
+{/snippet}
+
+{@render option("trunk", "/repo")}
