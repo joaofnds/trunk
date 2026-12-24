@@ -1,0 +1,9 @@
+language js
+
+or {
+	`Math.random` as $chance,
+	`crypto.randomUUID` as $chance,
+	`crypto.getRandomValues` as $chance
+} where {
+	register_diagnostic(span = $chance, message = "No test can choose what the page draws at random. Take the source of random numbers or ids as an argument, and hand the real one in from src/App.svelte.")
+}

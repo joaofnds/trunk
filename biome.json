@@ -147,6 +147,24 @@
 			]
 		},
 		{
+			"includes": [
+				"src/**",
+				"!**/*.test.ts",
+				"!src/__tests__/**",
+				"!src/lib/scheduler.ts"
+			],
+			"plugins": ["./scripts/biome/page-clock.grit"]
+		},
+		{
+			"includes": [
+				"src/**",
+				"!**/*.test.ts",
+				"!src/__tests__/**",
+				"!src/App.svelte"
+			],
+			"plugins": ["./scripts/biome/page-random.grit"]
+		},
+		{
 			"includes": ["**/*.ts", "**/*.svelte", "!scripts/biome/__fixtures__/**"],
 			"plugins": ["./scripts/biome/readonly-members.grit"]
 		},

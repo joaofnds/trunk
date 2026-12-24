@@ -22,10 +22,6 @@ export interface TimerOptions {
 
 export const SCHEDULER = Symbol("scheduler");
 
-/**
- * Resolves `window` per call rather than at import, so a suite that installs
- * `vi.useFakeTimers()` after this module loads still intercepts.
- */
 export const realScheduler: Scheduler = {
 	currentTimeMs: () => performance.now(),
 	wallTimeMs: () => Date.now(),

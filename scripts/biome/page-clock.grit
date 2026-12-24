@@ -1,0 +1,16 @@
+language js
+
+or {
+	JsReferenceIdentifier() as $clock where {
+		$clock <: r"^(?:setTimeout|clearTimeout|setInterval|clearInterval|requestAnimationFrame|cancelAnimationFrame|requestIdleCallback|cancelIdleCallback)$"
+	},
+	`$page.$name` as $clock where {
+		$page <: or { `window`, `globalThis`, `self` },
+		$name <: r"^(?:setTimeout|clearTimeout|setInterval|clearInterval|requestAnimationFrame|cancelAnimationFrame|requestIdleCallback|cancelIdleCallback)$"
+	},
+	`Date.now` as $clock,
+	`new Date()` as $clock,
+	`performance.now` as $clock
+} where {
+	register_diagnostic(span = $clock, message = "No test can move the page's own clock, so whoever reads it is tested by waiting. Take a Scheduler, which src/lib/scheduler.ts declares, and count time and timers on it.")
+}

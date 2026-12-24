@@ -1,0 +1,8 @@
+<script lang="ts">
+let { remind }: { remind: () => void } = $props();
+$effect(() => {
+setTimeout(remind, 100);
+});
+</script>
+
+<button type="button" onclick={() => setTimeout(remind, 100)}>Later</button>
