@@ -1,6 +1,6 @@
 import type { Attachment } from "svelte/attachments";
 import type { MergeRegion, MergeSides } from "../command-replies.js";
-import { displayColumns } from "../display-columns.js";
+import { displayColumns, TAB_SIZE } from "../display-columns.js";
 import { measureRowMetrics, type RowMetrics } from "../row-metrics.js";
 import {
 	buildMergeSideRows,
@@ -18,6 +18,7 @@ interface MergeRowsView {
 }
 
 const PLAIN = /^[^\t\u0080-\uFFFF]*$/;
+const TABS = { tabSize: TAB_SIZE, invisibles: false };
 
 export class MergeRows {
 	#wholeFile = $state(true);
@@ -137,5 +138,5 @@ export class MergeRows {
 }
 
 function columnsOf(line: string): number {
-	return PLAIN.test(line) ? line.length : displayColumns(line, 4, false);
+	return PLAIN.test(line) ? line.length : displayColumns(line, TABS);
 }

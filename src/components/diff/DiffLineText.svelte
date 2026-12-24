@@ -17,11 +17,7 @@ export { diffLineText };
 	classes = "",
 )}
 	{#if invisibles}
-		{@const trail = Math.max(0, trailFrom)}
-		{#each [
-			...splitInvisibles(text.slice(0, trail), false),
-			...splitInvisibles(text.slice(trail), true),
-		] as segment}
+		{#each splitInvisibles(text, trailFrom) as segment}
 			<span
 				class="{classes}{segment.isInvisible
 					? " invisible-char"

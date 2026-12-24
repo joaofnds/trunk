@@ -263,11 +263,8 @@ function commentKey(...place: readonly (string | number)[]): string {
 	return `comment:${JSON.stringify(place)}`;
 }
 
-function columnsOf(
-	line: DiffLine,
-	{ tabSize, invisibles }: BuildOptions,
-): number {
-	return displayColumns(line.content, tabSize, invisibles);
+function columnsOf(line: DiffLine, options: BuildOptions): number {
+	return displayColumns(line.content, options);
 }
 
 function largestLineNumber(

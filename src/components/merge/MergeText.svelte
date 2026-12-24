@@ -23,18 +23,10 @@ function endsLine(end: number): boolean {
 	rest.lastIndex = end;
 	return rest.test(text);
 }
-
-function markedSegments(fragment: string, trailing: number) {
-	const start = Math.max(0, trailing);
-	return [
-		...splitInvisibles(fragment.slice(0, start), false),
-		...splitInvisibles(fragment.slice(start), true),
-	];
-}
 </script>
 
 {#snippet fragment(content: string, trailing: number)}
-	{#each markedSegments(content, trailing) as segment}
+	{#each splitInvisibles(content, trailing) as segment}
 		{#if segment.isInvisible}
 			{#each segment.text as whitespace, i}
 				<span

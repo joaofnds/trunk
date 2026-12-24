@@ -34,10 +34,14 @@ const LEAD_SURROGATE_END = 0xdbff;
 const TRAIL_SURROGATE_START = 0xdc00;
 const TRAIL_SURROGATE_END = 0xdfff;
 
+interface TabWidths {
+	readonly tabSize: number;
+	readonly invisibles: boolean;
+}
+
 export function displayColumns(
 	text: string,
-	tabSize: number,
-	invisibles: boolean,
+	{ tabSize, invisibles }: TabWidths,
 ): number {
 	let columns = 0;
 
@@ -62,15 +66,7 @@ export function displayColumns(
 
 export function columnsUpTo(
 	text: string,
-	{
-		limit,
-		tabSize,
-		invisibles,
-	}: {
-		readonly limit: number;
-		readonly tabSize: number;
-		readonly invisibles: boolean;
-	},
+	{ limit, tabSize, invisibles }: TabWidths & { readonly limit: number },
 ): number {
 	let columns = 0;
 	let units = 0;

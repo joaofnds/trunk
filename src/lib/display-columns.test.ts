@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { columnsUpTo, displayColumns } from "./display-columns.js";
 
+const TABS = { tabSize: 4, invisibles: false };
+
 describe("displayColumns", () => {
 	it.each([
 		["\t", 4],
@@ -8,24 +10,24 @@ describe("displayColumns", () => {
 	])(
 		"advances %j to the next tab stop, reaching column %i",
 		(text, columns) => {
-			expect(displayColumns(text, 4, false)).toBe(columns);
+			expect(displayColumns(text, TABS)).toBe(columns);
 		},
 	);
 
 	it("counts a tab as one cell when invisibles are shown", () => {
-		expect(displayColumns("\t", 4, true)).toBe(1);
+		expect(displayColumns("\t", { ...TABS, invisibles: true })).toBe(1);
 	});
 
 	it("counts an East Asian wide character as two columns", () => {
-		expect(displayColumns("漢字", 4, false)).toBe(4);
+		expect(displayColumns("漢字", TABS)).toBe(4);
 	});
 
 	it("counts a combining mark as no columns of its own", () => {
-		expect(displayColumns("e\u0301", 4, false)).toBe(1);
+		expect(displayColumns("e\u0301", TABS)).toBe(1);
 	});
 
 	it("counts an astral character once rather than per UTF-16 unit", () => {
-		expect(displayColumns("\u{1D400}", 4, false)).toBe(1);
+		expect(displayColumns("\u{1D400}", TABS)).toBe(1);
 	});
 });
 
@@ -34,7 +36,7 @@ describe("columnsUpTo", () => {
 		const text = "\tconst x = 1;";
 
 		const units = columnsUpTo(text, {
-			limit: displayColumns(text, 4, false),
+			limit: displayColumns(text, TABS),
 			tabSize: 4,
 			invisibles: false,
 		});

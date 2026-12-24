@@ -28,21 +28,30 @@ describe("splitInvisibles", () => {
 			shown: blank(" \t", "\u00B7\u2192"),
 		},
 	])("shows $name and keeps the real characters", ({ text, shown }) => {
-		expect(splitInvisibles(text, false)).toEqual([
+		expect(splitInvisibles(text, text.length)).toEqual([
 			letter("a"),
 			shown,
 			letter("b"),
 		]);
 	});
 
-	it("marks the blanks that trail the line", () => {
-		expect(splitInvisibles("  ", true)).toEqual([
+	it("marks only the blanks that trail the line", () => {
+		expect(splitInvisibles("a b  ", 3)).toEqual([
+			letter("a"),
+			blank(" ", "\u00B7"),
+			letter("b"),
+			blank("  ", "\u00B7\u00B7", true),
+		]);
+	});
+
+	it("marks every blank of a slice past where the trailing ones begin", () => {
+		expect(splitInvisibles("  ", -3)).toEqual([
 			blank("  ", "\u00B7\u00B7", true),
 		]);
 	});
 
 	it("splits nothing out of empty text", () => {
-		expect(splitInvisibles("", false)).toEqual([]);
+		expect(splitInvisibles("", 0)).toEqual([]);
 	});
 });
 

@@ -22,49 +22,25 @@ export function trailingWhitespaceStart(text: string): number {
 	return i;
 }
 
-/**
- * Splits a text segment into invisible/visible sub-segments.
- * Invisible segments keep their real characters in `text` and carry the
- * presentation glyph (space -> middle dot U+00B7, tab -> rightwards arrow
- * U+2192) in `glyph`. Only spaces and tabs are handled -- no line ending markers.
- *
- * CRITICAL: This function must be called AFTER slicing line.content by span
- * offsets. Span offsets index the whole line (UTF-16 code units), so slicing
- * a segment this function produced would misalign them.
- *
- * @param text - Already-sliced text segment
- * @param isTrailingRegion - Whether this segment falls within trailing whitespace
- */
+/** `text` in runs of blank and visible characters, where the line's trailing
+ *  whitespace begins at `trailingStart`, counted from the start of `text`. That
+ *  is before 0 or past the end where `text` is a slice of its line. Slice first
+ *  and split after, since span offsets count the line's own characters. */
 export function splitInvisibles(
 	text: string,
-	isTrailingRegion: boolean,
+	trailingStart: number,
 ): InvisibleSegment[] {
-	if (!text) return [];
+	return Array.from(text.matchAll(/[ \t]+|[^ \t]+/g), (match) => {
+		const run = match[0];
+		const isInvisible = run.startsWith(" ") || run.startsWith("\t");
 
-	const segments: InvisibleSegment[] = [];
-	let current = "";
-	let currentIsInvisible = false;
-
-	function flush() {
-		if (!current) return;
-		segments.push({
-			text: current,
-			glyph: currentIsInvisible
-				? current.replace(/ /g, "\u00B7").replace(/\t/g, "\u2192")
+		return {
+			text: run,
+			glyph: isInvisible
+				? run.replace(/ /g, "\u00B7").replace(/\t/g, "\u2192")
 				: "",
-			isInvisible: currentIsInvisible,
-			isTrailing: currentIsInvisible && isTrailingRegion,
-		});
-		current = "";
-	}
-
-	for (const ch of text) {
-		const invisible = ch === " " || ch === "\t";
-		if (invisible !== currentIsInvisible) flush();
-		current += ch;
-		currentIsInvisible = invisible;
-	}
-	flush();
-
-	return segments;
+			isInvisible,
+			isTrailing: isInvisible && match.index >= trailingStart,
+		};
+	});
 }

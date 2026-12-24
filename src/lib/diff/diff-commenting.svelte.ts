@@ -224,7 +224,12 @@ export class DiffCommenting {
 		lines: ReadonlySet<number>,
 	): Promise<void> {
 		const file = this.#fileAt(path);
-		if (file && lines.size > 0) await this.#openWhole(file, lines, false);
+		if (!file || lines.size === 0) return;
+
+		await this.#openFullFile(path, {
+			...buildFullFileAnchor(this.#commitOid, file, lines),
+			wholeFile: false,
+		});
 	}
 
 	async openOnFile(): Promise<void> {
@@ -241,7 +246,10 @@ export class DiffCommenting {
 			return;
 		}
 
-		await this.#openWhole(file, lines, true);
+		await this.#openFullFile(file.path, {
+			...buildFullFileAnchor(this.#commitOid, file, lines),
+			wholeFile: true,
+		});
 	}
 
 	stretchTo(place: HunkLinePlace): boolean {
@@ -320,18 +328,9 @@ export class DiffCommenting {
 		return discarded && isCurrent();
 	}
 
-	#openWhole(
-		file: FileDiff,
-		lines: ReadonlySet<number>,
-		wholeFile: boolean,
-	): Promise<void> {
+	#openFullFile(path: string, captured: ReviewComposerCapture): Promise<void> {
 		return this.#replace((session, reviewId, target) =>
-			session.openFullFile(
-				file.path,
-				{ ...buildFullFileAnchor(this.#commitOid, file, lines), wholeFile },
-				reviewId,
-				target,
-			),
+			session.openFullFile(path, captured, reviewId, target),
 		);
 	}
 
