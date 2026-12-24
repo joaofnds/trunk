@@ -4,6 +4,7 @@ use crate::remote_tracking::spelled_by;
 
 use super::check_out::check_out;
 use super::create::create_and_check_out;
+use super::settings_edit::SettingsEdit;
 
 /// Check out remote-tracking ref `remote_ref` as `git switch <branch>` does.
 ///
@@ -34,15 +35,17 @@ pub fn check_out_remote(
         check_out(repo, &name)?;
     } else {
         let target = repo.find_reference(remote_ref)?.peel_to_commit()?;
-        create_and_check_out(
-            repo,
-            &BranchName::for_a_new_branch(name.as_str())?,
-            &target,
-            remote_ref,
-        )?;
-        let mut config = repo.config()?;
-        config.set_str(&format!("branch.{name}.remote"), &tracking.remote)?;
-        config.set_str(&format!("branch.{name}.merge"), &tracking.merge)?;
+        let new = BranchName::for_a_new_branch(name.as_str())?;
+        let upstream = vec![
+            ("remote".to_owned(), tracking.remote),
+            ("merge".to_owned(), tracking.merge),
+        ];
+        // The upstream goes first: once the branch exists, trying again checks it out as
+        // it is, and nothing would ever set its upstream.
+        SettingsEdit::apply(repo, |edit| {
+            edit.replace(&new, &upstream)?;
+            create_and_check_out(repo, &new, &target, remote_ref)
+        })?;
     }
 
     Ok(name)

@@ -1,6 +1,7 @@
 use trunk_git::error::Code;
 
 use crate::branches::fixtures::branches::repo_where_feat_changes_a_and_b;
+use crate::branches::fixtures::locks::lock_config;
 use crate::common::context::TestContext;
 
 /// `repo_where_feat_changes_a_and_b`, with `remote` holding branch `topic` at
@@ -193,6 +194,44 @@ fn refuses_an_edit_the_remote_branch_would_overwrite_and_creates_nothing() {
         config.get_str("branch.topic.merge").unwrap_err().code(),
         git2::ErrorCode::NotFound
     );
+}
+
+#[test]
+fn creates_nothing_when_the_upstream_will_not_save() {
+    let ctx = repo_with_remote_topic("origin");
+    let branches = local_branches(&ctx);
+    let locked = lock_config(&ctx);
+
+    let refused = ctx
+        .checkout_remote_branch("refs/remotes/origin/topic")
+        .unwrap_err();
+
+    drop(locked);
+    assert_eq!(refused.code, Code::GitLocked);
+    assert_eq!(local_branches(&ctx), branches);
+    ctx.assert_head_at("main");
+}
+
+#[test]
+fn replaces_the_upstream_an_earlier_branch_of_that_name_left() {
+    let ctx = repo_with_remote_topic("origin");
+    {
+        let mut config = ctx.repo().config().unwrap();
+        config
+            .set_multivar("branch.topic.merge", "^$", "refs/heads/old")
+            .unwrap();
+        config
+            .set_multivar("branch.topic.merge", "^$", "refs/heads/older")
+            .unwrap();
+        config.set_str("branch.topic.rebase", "true").unwrap();
+    }
+
+    ctx.checkout_remote_branch("refs/remotes/origin/topic")
+        .unwrap();
+
+    assert_eq!(upstream(&ctx, "topic").as_deref(), Some("origin/topic"));
+    let config = ctx.repo().config().unwrap();
+    assert!(config.get_bool("branch.topic.rebase").unwrap());
 }
 
 #[test]

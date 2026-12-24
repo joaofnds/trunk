@@ -33,15 +33,39 @@ impl SettingsEdit {
     }
 
     /// Remove every setting of branch `name`, handing back the ones a later write can
-    /// put back. A setting written with no value means true, and one whose value is not
-    /// text is removed without being handed back.
+    /// put back.
+    pub(super) fn clear(&mut self, name: &BranchName) -> Result<Settings, TrunkError> {
+        let variables = self.variables_of(name)?;
+
+        self.remove(name, variables)
+    }
+
+    /// Set each variable `settings` names to the values given there and nothing else,
+    /// leaving branch `name`'s other settings as they are.
+    pub(super) fn replace(
+        &mut self,
+        name: &BranchName,
+        settings: &Settings,
+    ) -> Result<(), TrunkError> {
+        let mut variables = self.variables_of(name)?;
+        variables.retain(|old| settings.iter().any(|(variable, _)| *variable == old.name));
+        self.remove(name, variables)?;
+
+        self.add(name, settings)
+    }
+
+    /// Remove `variables` of branch `name`. A setting written with no value means true,
+    /// and one whose value is not text is removed without being handed back.
     ///
     /// libgit2 matches a value pattern against a setting with no value by reading a
     /// null pointer, so a variable that appears once goes by its exact name, and a
     /// repeated one that has an entry with no value is refused before anything changes.
-    pub(super) fn clear(&mut self, name: &BranchName) -> Result<Settings, TrunkError> {
-        let prefix = format!("branch.{name}.");
-        let variables = self.variables_under(&prefix)?;
+    fn remove(
+        &mut self,
+        name: &BranchName,
+        variables: Vec<Variable>,
+    ) -> Result<Settings, TrunkError> {
+        let prefix = prefix(name);
         if let Some(variable) = variables.iter().find(|v| v.entries > 1 && v.valueless) {
             return Err(TrunkError::new(
                 Code::SettingsUnsupported,
@@ -79,8 +103,9 @@ impl SettingsEdit {
             .collect())
     }
 
-    /// The variables set right under `prefix`, in the order the file first names them.
-    fn variables_under(&self, prefix: &str) -> Result<Vec<Variable>, TrunkError> {
+    /// The variables set for branch `name`, in the order the file first names them.
+    fn variables_of(&self, name: &BranchName) -> Result<Vec<Variable>, TrunkError> {
+        let prefix = prefix(name);
         let mut variables: Vec<Variable> = Vec::new();
         let mut entries = self.config.entries(None)?;
         while let Some(entry) = entries.next() {
@@ -115,7 +140,7 @@ impl SettingsEdit {
             settings
                 .iter()
                 .try_for_each(|(variable, value)| -> Result<(), git2::Error> {
-                    let key = format!("branch.{name}.{variable}");
+                    let key = format!("{}{variable}", prefix(name));
                     self.config.set_multivar(&key, "^$", value)?;
                     if !added.contains(&key) {
                         added.push(key);
@@ -157,6 +182,10 @@ impl SettingsEdit {
             ),
         }
     }
+}
+
+fn prefix(name: &BranchName) -> String {
+    format!("branch.{name}.")
 }
 
 enum Made {
