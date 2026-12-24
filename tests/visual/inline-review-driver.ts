@@ -259,7 +259,9 @@ class InlineReviewDriver {
 					paragraph.getBoundingClientRect().top -
 					viewport.getBoundingClientRect().top -
 					y;
-				if (viewport.scrollTop !== from) return handled;
+				if (viewport.scrollTop === from) return;
+
+				return handled;
 			},
 			offset,
 			{ signal: this.signal },
@@ -356,7 +358,9 @@ class InlineReviewDriver {
 				);
 
 				element.scrollTop = element.scrollHeight;
-				if (element.scrollTop !== from) return handled;
+				if (element.scrollTop === from) return;
+
+				return handled;
 			},
 			undefined,
 			{ signal: this.signal },

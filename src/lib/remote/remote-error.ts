@@ -25,6 +25,8 @@ function describeSafetyCopy(error: TrunkError): string | undefined {
 		return `Trunk also kept a copy of your changes from before the pull in the stash, named “${error.pull_safety_copy}”.`;
 	if (error.pull_safety_copy_refused !== undefined)
 		return `Trunk could not save a copy of your changes before the pull: ${withoutLooseEnd(error.pull_safety_copy_refused)}`;
+
+	return undefined;
 }
 
 /** libgit2 ends some messages with a colon and no cause after it. */

@@ -130,7 +130,9 @@ const note = new CommitNote({
 const visibility = new ReviewVisibility();
 provideReviewVisibility(visibility);
 $effect(() => {
-	if (body) return visibility.connect(body, stickyBarsAbove);
+	if (!body) return;
+
+	return visibility.connect(body, stickyBarsAbove);
 });
 const unread = new UnreadReplies({
 	repoPath: () => repoPath,

@@ -158,7 +158,9 @@ $effect(() => {
 		repoPath,
 		"closing this repository",
 	);
-	if (reason) return () => clearErrorsSaying(reason);
+	if (!reason) return;
+
+	return () => clearErrorsSaying(reason);
 });
 
 function writeMessage({

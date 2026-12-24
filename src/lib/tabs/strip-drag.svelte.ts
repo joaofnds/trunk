@@ -63,7 +63,9 @@ export class StripDrag {
 	) {
 		$effect(() => () => this.clear());
 		$effect(() => {
-			if (this.#dragging) return this.#followResizes();
+			if (!this.#dragging) return;
+
+			return this.#followResizes();
 		});
 	}
 

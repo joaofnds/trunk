@@ -197,6 +197,8 @@ export class RevisionDiff<Source> {
 			this.#loading = false;
 			this.#error = errorMessage(error, "Failed to load diff");
 			this.view.onError?.(error);
+
+			return;
 		}
 	}
 }

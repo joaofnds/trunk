@@ -133,6 +133,8 @@ export class GraphDiffStats {
 			if (!isTrunkError(error) || error.code !== "graph_changed") throw error;
 
 			this.view.pages.requestCatchUp();
+
+			return;
 		}
 	}
 
