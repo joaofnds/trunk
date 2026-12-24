@@ -8,7 +8,9 @@ import {
 	commitRow,
 	detailFor,
 } from "../../__tests__/helpers/repo-view-host.js";
+import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { aSessionCommit } from "../../__tests__/helpers/session-commit-fixture.js";
+import { StoredReviews } from "../../__tests__/helpers/stored-reviews.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
 
 let host: RepoViewComparisons;
@@ -185,13 +187,17 @@ describe("RepoView comparison selection", () => {
 	});
 
 	it("closes the comparison when a review jumps to a commit", async () => {
-		host.seedResponse("list_session_commits", [
-			aSessionCommit({
-				oid: "second",
-				short_oid: "second",
-				summary: "second change",
-			}),
-		]);
+		new StoredReviews(host).seed("/repo", {
+			review: aReview(),
+			threads: [],
+			commits: [
+				aSessionCommit({
+					oid: "second",
+					short_oid: "second",
+					summary: "second change",
+				}),
+			],
+		});
 		const view = await host.openComparison();
 		host.seedCommit("second");
 		await view.rerender({
@@ -226,10 +232,11 @@ describe("RepoView comparison selection", () => {
 	});
 
 	it("clears the commit comment badge while a comparison is open", async () => {
-		host.seedResponse("get_active_review", "r1");
-		host.seedResponse("list_threads", [
-			aThread({ review_id: "r1", text: "a note", commit_oid: "first" }),
-		]);
+		new StoredReviews(host).seed("/repo", {
+			review: aReview({ thread_count: 1 }),
+			threads: [aThread({ text: "a note", commit_oid: "first" })],
+			commits: [],
+		});
 		const view = await host.openRepository();
 		let count: number | undefined;
 		await view.rerender({

@@ -1,10 +1,11 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { vi } from "vitest";
-import type { Thread, ThreadState } from "../../lib/command-replies.js";
+import type { Review, Thread, ThreadState } from "../../lib/command-replies.js";
 import { fileDiff, type RepoViewHost } from "./repo-view-host.js";
 import { aReview } from "./review-fixture.js";
 import { aSessionCommit } from "./session-commit-fixture.js";
+import { type StoredReview, StoredReviews } from "./stored-reviews.js";
 import { aThread } from "./thread-fixture.js";
 
 export const ACTIVE = { id: "r1", title: "Active one", note: "active note" };
@@ -20,7 +21,6 @@ export class TwoReviews {
 			state = "open",
 		}: { otherArchived?: boolean; state?: ThreadState } = {},
 	) {
-		const counts = { thread_count: 1, unresolved_count: 1 };
 		const thread = ({ id, note }: typeof ACTIVE): Thread =>
 			aThread({
 				id: `t-${id}`,
@@ -38,22 +38,25 @@ export class TwoReviews {
 			});
 		host.seedCommit("first");
 		host.seedResponse("diff_commit_file", [fileDiff("first")]);
-		host.seedResponse("list_reviews", [
-			aReview({ id: ACTIVE.id, title: ACTIVE.title, ...counts }),
-			aReview({
-				id: OTHER.id,
-				title: OTHER.title,
-				archived: otherArchived,
-				...counts,
+		const reviewed = (
+			which: typeof ACTIVE,
+			review: Partial<Review> = {},
+		): StoredReview => ({
+			review: aReview({
+				id: which.id,
+				title: which.title,
+				thread_count: 1,
+				unresolved_count: 1,
+				...review,
 			}),
-		]);
-		host.seedResponse("get_active_review", ACTIVE.id);
-		host.seedResponse("list_session_commits", [
-			aSessionCommit({ oid: "first" }),
-		]);
-		host.answers("list_threads", ({ reviewId }) => [
-			thread(reviewId === OTHER.id ? OTHER : ACTIVE),
-		]);
+			threads: [thread(which)],
+			commits: [aSessionCommit({ oid: "first" })],
+		});
+		new StoredReviews(host).seed(
+			"/repo",
+			reviewed(ACTIVE),
+			reviewed(OTHER, { archived: otherArchived }),
+		);
 	}
 
 	async show({ title }: typeof ACTIVE): Promise<void> {

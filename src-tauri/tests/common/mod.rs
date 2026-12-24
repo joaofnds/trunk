@@ -11,6 +11,7 @@ pub mod fifo;
 pub mod hooks;
 #[cfg(unix)]
 pub mod program;
+pub mod rendered_threads;
 pub mod repository_manifest;
 pub mod review_schema;
 #[cfg(unix)]

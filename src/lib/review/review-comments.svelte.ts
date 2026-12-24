@@ -4,7 +4,9 @@ import {
 } from "../app-event.js";
 import { CoalescedTask } from "../coalesced-task.js";
 import type {
+	RepositoryReviews,
 	Review,
+	ReviewContents,
 	ReviewSnapshots,
 	SessionCommit,
 	Thread,
@@ -15,8 +17,8 @@ import type { Scheduler } from "../scheduler.js";
 import {
 	NO_SNAPSHOTS,
 	type ReadFailure,
-	type ReviewStoreRead,
-	readReviewStore,
+	readReviews,
+	type StoreRead,
 } from "./review-store-read.js";
 import {
 	SelectedReview,
@@ -40,25 +42,20 @@ interface SelectionAtStart {
 	readonly request: SelectedReviewRequest | null;
 }
 
-/** What the last read of the store found, which every reader of it shares. */
+/** What the store answered last, which every reader of it shares. A read that fails
+ *  says nothing about the reviews, so what an earlier one found stays. */
 interface StoreContents {
 	readonly reviews: Review[];
-	readonly activeReviewId: string | null;
+	readonly active: ReviewContents | null;
 	readonly snapshots: ReviewSnapshots;
-	readonly threads: Thread[];
-	readonly threadsAuthoritative: boolean;
-	readonly commits: SessionCommit[];
 	readonly readState: ReviewReadState;
 	readonly failure: ReadFailure | null;
 }
 
 const UNREAD_STORE: StoreContents = {
 	reviews: [],
-	activeReviewId: null,
+	active: null,
 	snapshots: NO_SNAPSHOTS,
-	threads: [],
-	threadsAuthoritative: false,
-	commits: [],
 	readState: "pending",
 	failure: null,
 };
@@ -75,17 +72,19 @@ export class ReviewComments {
 	#revisionScope = $state<RefreshScope>("full");
 
 	/** Threads of the active review, where new comments land. */
-	readonly threads = $derived(this.#store.threads);
-	/** True when the thread read completed with a non-ambiguous active-review batch. */
-	readonly threadsAuthoritative = $derived(this.#store.threadsAuthoritative);
+	readonly threads: Thread[] = $derived(this.#store.active?.threads ?? []);
+	/** Whether the store could say what `threads` are when it was last asked. */
+	readonly threadsAuthoritative = $derived(this.#store.readState === "ready");
 	/** Every review for this repo, with its derived state and thread count. */
 	readonly reviews = $derived(this.#store.reviews);
-	readonly activeReviewId = $derived(this.#store.activeReviewId);
+	readonly activeReviewId = $derived(this.#store.active?.review_id ?? null);
 	/** The review new comments land in, or null while the list lacks it. */
 	readonly activeReview = $derived(this.#find(this.activeReviewId));
 	readonly snapshots = $derived(this.#store.snapshots);
 	/** The commits in the active review, in the order the backend returned them. */
-	readonly commits = $derived(this.#store.commits);
+	readonly commits: SessionCommit[] = $derived(
+		this.#store.active?.commits ?? [],
+	);
 	/** Oids of the commits someone added, which drive the graph's in-review rail. */
 	readonly oids: ReadonlySet<string> = $derived(
 		new Set(this.commits.filter(({ picked }) => picked).map(({ oid }) => oid)),
@@ -150,7 +149,7 @@ export class ReviewComments {
 
 	/**
 	 * The threads the review-mode diff draws: a picked review's once read, and
-	 * the active review's even when another of its reads failed. An unresolved
+	 * the active review's even when the last read failed. An unresolved
 	 * pick never draws another review's threads.
 	 */
 	get diffThreads(): Thread[] {
@@ -219,7 +218,7 @@ export class ReviewComments {
 
 		if (this.shownReviewId !== this.activeReviewId)
 			return selected?.readState === "ready"
-				? selected
+				? { readState: "ready", ...selected.contents }
 				: unread(selected?.readState ?? "pending");
 
 		return this.#store.readState === "ready"
@@ -273,7 +272,7 @@ export class ReviewComments {
 
 		if (reviewId !== this.activeReviewId) return this.#loadSelected(reviewId);
 
-		return this.#store.readState === "ready" && this.threadsAuthoritative
+		return this.#store.readState === "ready"
 			? Promise.resolve()
 			: this.refresh();
 	}
@@ -293,7 +292,7 @@ export class ReviewComments {
 		await this.#learnCanonicalPath();
 		if (this.#closed) return;
 
-		const read = await readReviewStore(this.repoPath);
+		const read = await readReviews(this.repoPath);
 		if (this.#closed) return;
 
 		const previousActiveId = this.activeReviewId;
@@ -320,29 +319,23 @@ export class ReviewComments {
 		}
 	}
 
-	#show(read: ReviewStoreRead): void {
-		this.#store = {
-			reviews: read.reviews ?? this.reviews,
-			activeReviewId: read.activeReviewId,
-			snapshots: read.snapshots,
-			threads: read.threads,
-			threadsAuthoritative: read.threadsAuthoritative,
-			commits: read.commits,
-			readState: read.activeReviewFailed ? "failed" : "ready",
-			failure: read.failure,
-		};
+	#show(read: StoreRead<RepositoryReviews>): void {
+		this.#store =
+			"failure" in read
+				? { ...this.#store, readState: "failed", failure: read.failure }
+				: { ...read.found, readState: "ready", failure: null };
 	}
 
 	/** Keeps the selection true to what the store now holds. */
 	async #settleSelection(
-		{ reviews }: ReviewStoreRead,
+		read: StoreRead<RepositoryReviews>,
 		start: SelectionAtStart,
 		previousActiveId: string | null,
 	): Promise<void> {
+		const failed = "failure" in read;
 		const sameChoice = start.choice === this.#choice;
 		const listed = this.#find(this.#selectedReviewId) !== null;
-		if (sameChoice && reviews !== null && !listed)
-			this.#selectedReviewId = null;
+		if (sameChoice && !failed && !listed) this.#selectedReviewId = null;
 
 		const pick = this.#selectedReviewId;
 		if (pick === null || pick === this.activeReviewId) {
@@ -350,8 +343,8 @@ export class ReviewComments {
 			return;
 		}
 
-		if (sameChoice && reviews === null) {
-			this.#selected.fail(pick, this.#store.failure);
+		if (sameChoice && failed) {
+			this.#selected.fail(pick, read.failure);
 			return;
 		}
 
@@ -394,9 +387,7 @@ export class ReviewComments {
 
 		this.#store = {
 			...this.#store,
-			threads: read.threads,
-			threadsAuthoritative: true,
-			commits: read.commits,
+			active: read.contents,
 			readState: "ready",
 		};
 	}

@@ -10,9 +10,11 @@ import {
 	pressKey,
 	RepoViewSelection,
 } from "../../__tests__/helpers/repo-view-selection.js";
+import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { recordScrolls } from "../../__tests__/helpers/scroll-recorder.js";
 import { aSessionCommit } from "../../__tests__/helpers/session-commit-fixture.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
+import { StoredReviews } from "../../__tests__/helpers/stored-reviews.js";
 import { TYPING_PAUSE_MS } from "../../lib/graph/graph-search.svelte.js";
 
 let host: RepoViewSelection;
@@ -105,13 +107,17 @@ describe("RepoView jumping to a branch's commit", () => {
 
 describe("RepoView jumping to a commit from the review", () => {
 	it("scrolls nowhere once another commit was pressed", async () => {
-		host.seedResponse("list_session_commits", [
-			aSessionCommit({
-				oid: "first",
-				short_oid: "first",
-				summary: "first change",
-			}),
-		]);
+		new StoredReviews(host).seed("/repo", {
+			review: aReview(),
+			threads: [],
+			commits: [
+				aSessionCommit({
+					oid: "first",
+					short_oid: "first",
+					summary: "first change",
+				}),
+			],
+		});
 		const view = await host.openRepository();
 		await view.rerender({
 			reviewActive: true,

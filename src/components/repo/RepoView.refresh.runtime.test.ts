@@ -8,6 +8,8 @@ import {
 	loadedFile,
 	selectChangedLine,
 } from "../../__tests__/helpers/repo-view-host.js";
+import { aReview } from "../../__tests__/helpers/review-fixture.js";
+import { StoredReviews } from "../../__tests__/helpers/stored-reviews.js";
 import { REPO_CHANGE_DELAY_MS } from "../../lib/coalesced-task.js";
 
 let host: RepoViewFiles;
@@ -20,7 +22,7 @@ beforeEach(() => {
 afterEach(() => host.dispose());
 
 describe("RepoView repository refresh", () => {
-	it("reads the review list, active review, snapshots, threads and commits together on mount and panel refresh", async () => {
+	it("reads the reviews once on mount and once more on panel refresh", async () => {
 		const { scheduler } = await host.openRepository({ reviewActive: true });
 		await screen.findByRole("region", { name: "Review threads" });
 
@@ -28,11 +30,7 @@ describe("RepoView repository refresh", () => {
 		scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
 		await repliesShown();
 
-		expect(host.count("list_reviews")).toBe(2);
-		expect(host.count("get_active_review")).toBe(2);
-		expect(host.count("get_review_snapshots")).toBe(2);
-		expect(host.count("list_threads")).toBe(2);
-		expect(host.count("list_session_commits")).toBe(2);
+		expect(host.count("read_reviews")).toBe(2);
 	});
 
 	it("serializes a newer repository load behind the active dirty count read", async () => {
@@ -269,7 +267,11 @@ describe("RepoView repository refresh", () => {
 		});
 
 		it("keeps the selection if a file opened from the finder is unchanged", async () => {
-			host.seedResponse("get_active_review", "r1");
+			new StoredReviews(host).seed("/repo", {
+				review: aReview(),
+				threads: [],
+				commits: [],
+			});
 			const { scheduler } = await host.openRepository({ reviewActive: true });
 			await host.pickTrackedFile(file);
 			await selectChangedLine("initial content");

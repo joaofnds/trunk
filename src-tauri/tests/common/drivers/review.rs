@@ -6,9 +6,9 @@ use tauri::{Listener, Manager};
 use trunk_git::environment::Environment;
 use trunk_git::error::TrunkError;
 use trunk_lib::commands::review::{
-    RenderedThread, add_reply, add_thread, delete_review, follow_on_publication,
-    follow_rewritten_commits, list_threads, mark_replies_seen, refresh_thread_ref_staleness,
-    refresh_thread_staleness,
+    RenderedThread, RepositoryReviews, ReviewContents, add_reply, add_thread, delete_review,
+    follow_on_publication, follow_rewritten_commits, mark_replies_seen, read_review, read_reviews,
+    refresh_thread_ref_staleness, refresh_thread_staleness,
 };
 use trunk_lib::state::{
     CommitCache, GraphCache, GraphRebuild, RefVisibilityState, RepoState, ReviewStoreState,
@@ -141,15 +141,38 @@ impl ReviewDriver<'_> {
         ))
     }
 
-    pub fn list_threads(&self) -> Result<Vec<RenderedThread>, TrunkError> {
-        tauri::async_runtime::block_on(list_threads(
+    /// The threads of the active review, read as the window reads them.
+    pub fn threads(&self) -> Vec<RenderedThread> {
+        self.publish_graph();
+        let reviews = self.read_reviews().expect("the reviews did not read");
+
+        reviews
+            .active
+            .map_or_else(Vec::new, |active| active.threads)
+    }
+
+    pub fn read_reviews(&self) -> Result<RepositoryReviews, TrunkError> {
+        tauri::async_runtime::block_on(read_reviews(
             self.app
                 .state::<trunk_lib::activity::ActivityState>()
                 .acquire()
                 .unwrap(),
             self.ctx.path().to_string(),
-            None,
             self.app.state::<SweptRepos>(),
+            self.app.state::<CommitCache>(),
+            self.app.handle().clone(),
+        ))
+    }
+
+    pub fn read_review(&self, review_id: ReviewId) -> Result<ReviewContents, TrunkError> {
+        tauri::async_runtime::block_on(read_review(
+            self.app
+                .state::<trunk_lib::activity::ActivityState>()
+                .acquire()
+                .unwrap(),
+            self.ctx.path().to_string(),
+            review_id,
+            self.app.state::<CommitCache>(),
             self.app.handle().clone(),
         ))
     }

@@ -12,7 +12,7 @@ use trunk_git::error::TrunkError;
 use trunk_git::types::{GraphCommit, GraphResult, RefLabel};
 use ts_rs::TS;
 
-use crate::reviewdb::{commits, minted, reviews, snapshots};
+use crate::reviewdb::{commits, minted, snapshots};
 
 #[derive(Debug, Default)]
 pub struct CommitSet {
@@ -45,22 +45,18 @@ pub struct SessionCommit {
 }
 
 impl CommitSet {
-    /// The commits of the review `review_id` names, else of the repository's active one.
+    /// The commits of `review`, which is one of the repository's.
     ///
     /// # Errors
     ///
-    /// Returns the store's error when a read fails or `review_id` names no review.
+    /// Returns the store's error when a read fails.
     pub fn read(
         conn: &Connection,
         repo_path: &Path,
-        review_id: Option<&ReviewId>,
+        review: &ReviewId,
     ) -> Result<Self, TrunkError> {
-        let Some(review) = reviews::requested_or_active(conn, repo_path, review_id)? else {
-            return Ok(Self::default());
-        };
-
-        let picked = commits::list(conn, &review)?;
-        let threaded = commits::threaded(conn, &review)?;
+        let picked = commits::list(conn, review)?;
+        let threaded = commits::threaded(conn, review)?;
 
         // The repo holds only its current pair of snapshots, but a thread keeps an older
         // one alive, and the mint record still names it.

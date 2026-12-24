@@ -409,6 +409,12 @@ export type Reply = { id: ReplyId, text: string, text_html: Markup, channel: Cha
 
 export type ReplyId = string;
 
+export type RepositoryReviews = { reviews: Array<Review>, 
+/**
+ * What the review new comments land in holds, or null when there is none.
+ */
+active: ReviewContents | null, snapshots: ReviewSnapshots, };
+
 export type RepositoryThere = { 
 /**
  * The repository as the window names it, `tailnet://<machine><path>`.
@@ -440,6 +446,12 @@ unresolved_count: number,
  * the batch.
  */
 pending_count: number, created_at: number, };
+
+export type ReviewContents = { review_id: ReviewId, threads: Array<Thread>, 
+/**
+ * In graph order.
+ */
+commits: Array<SessionCommit>, };
 
 export type ReviewId = string;
 
@@ -668,7 +680,6 @@ export interface CommandReplies {
 	file_version: Array<FileDiff>;
 	force_close_repo: void;
 	generate_review_doc: string;
-	get_active_review: ReviewId | null;
 	get_commit_detail: CommitDetail;
 	get_commit_graph: GraphResponse | null;
 	get_commit_stats: { [key in CommitId]: DiffStat };
@@ -682,7 +693,6 @@ export interface CommandReplies {
 	get_operation_state: OperationInfo;
 	get_push_target: PushTarget;
 	get_rebase_todo: RebaseTodo;
-	get_review_snapshots: ReviewSnapshots;
 	get_status: WorkingTreeStatus;
 	get_user_name: string | null;
 	get_wip_diff_stats: DiffStat;
@@ -703,10 +713,7 @@ export interface CommandReplies {
 	list_macs: Macs;
 	list_refs: RefsResponse;
 	list_remotes: Array<RemoteName>;
-	list_reviews: Array<Review>;
-	list_session_commits: Array<SessionCommit>;
 	list_stashes: Array<StashEntry>;
-	list_threads: Array<Thread>;
 	list_tracked_files: Array<TrackedFile>;
 	machine_folder: FolderThere;
 	machine_recent_repositories: Recent;
@@ -727,6 +734,8 @@ export interface CommandReplies {
 	publish_branch: void;
 	push_branch: void;
 	push_tag: void;
+	read_review: ReviewContents;
+	read_reviews: RepositoryReviews;
 	rebase_abort: void;
 	rebase_branch: void;
 	rebase_continue: void;

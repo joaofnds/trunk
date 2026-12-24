@@ -10,7 +10,7 @@ use super::recheck::{Announce, follow_then_recompute};
 /// The frontend calls this once when it starts showing a repository, and from
 /// its own `repo-changed` handler after that. Nothing on the
 /// Rust side consumes that event, and the two existing seams are both wrong for
-/// it: `list_threads` is never reached by a filesystem change, and `sweep_once`
+/// it: `read_reviews` is never reached by a filesystem change, and `sweep_once`
 /// runs at most once per process, so a recompute built to its shape would
 /// freeze the flag at whatever it was when the app started.
 ///

@@ -1,5 +1,5 @@
 import type { Locator, Page, Route } from "playwright";
-import type { Thread } from "../../src/lib/command-replies.js";
+import type { RepositoryReviews } from "../../src/lib/command-replies.js";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import type { AppPage } from "./app-page.js";
 import "./page/bindings.js";
@@ -61,9 +61,8 @@ export async function sendReplies(
 	path: string,
 	replies: readonly string[],
 ): Promise<void> {
-	const [thread] = await app.invoke<Pick<Thread, "id">[]>("list_threads", {
-		path,
-	});
+	const reviews = await app.invoke<RepositoryReviews>("read_reviews", { path });
+	const thread = reviews.active?.threads.at(0);
 	if (!thread) throw new Error("the submitted inline comment has no thread");
 
 	for (const text of replies)

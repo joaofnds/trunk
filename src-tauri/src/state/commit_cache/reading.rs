@@ -14,6 +14,20 @@ impl CommitCache {
         self.graphs.lock().unwrap().get(path).cloned()
     }
 
+    /// The graph of the repository open as `path`.
+    ///
+    /// # Errors
+    ///
+    /// Returns `not_open` when `path` names no open repository.
+    ///
+    /// # Panics
+    ///
+    /// Panics when the lock is poisoned.
+    pub fn open_snapshot(&self, path: &str) -> Result<GraphSnapshot, TrunkError> {
+        self.snapshot(path)
+            .ok_or_else(|| TrunkError::new(Code::NotOpen, "Repository not open"))
+    }
+
     /// The page of `path`'s cached graph `render` names, or `None` when nothing has been
     /// built for `path` yet. Takes a closure rather than returning the snapshot so a caller
     /// that only needs one page never clones the whole layout.

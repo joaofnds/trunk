@@ -32,7 +32,7 @@ describe("a review that could not be read", () => {
 	});
 
 	async function failToRead(): Promise<void> {
-		host.store.refuseToList({
+		host.store.refuseToRead({
 			code: "store",
 			message: "Repository is not open",
 		});
@@ -40,7 +40,7 @@ describe("a review that could not be read", () => {
 	}
 
 	async function read(): Promise<void> {
-		host.store.listAgain();
+		host.store.readAgain();
 		await host.refresh();
 	}
 

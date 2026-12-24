@@ -61,24 +61,20 @@ export function ofReview(id: string) {
 	return ({ reviewId }: Record<string, unknown>) => reviewId === id;
 }
 
-/** Matches a read of the active review, which names none. */
-export function ofTheActiveReview({ reviewId }: Record<string, unknown>) {
-	return reviewId === undefined;
-}
-
-/** A refresh still waiting for its list when the user picked a review. */
+/** A refresh still waiting for its answer when the user picked a review. */
 export interface PickDuringRefresh {
-	readonly list: HeldReply;
-	/** The threads of the picked review. */
-	readonly threads: HeldReply;
+	/** What the refresh reads. */
+	readonly every: HeldReply;
+	/** What the pick reads. */
+	readonly one: HeldReply;
 	readonly refreshed: Promise<void>;
 	readonly picked: Promise<void>;
 }
 
-/** A refresh still waiting for its list when a review was made and picked. */
+/** A refresh still waiting for its answer when a review was made and picked. */
 interface CreationDuringRefresh {
-	readonly olderList: HeldReply;
-	readonly newerList: HeldReply;
+	readonly older: HeldReply;
+	readonly newer: HeldReply;
 	readonly refreshed: Promise<void>;
 	readonly picked: Promise<void>;
 }
@@ -92,10 +88,10 @@ export class ReviewedRepo {
 	#held: readonly StoredReview[] = [];
 
 	constructor() {
-		this.host.seedResponse("get_review_snapshots", {
+		this.#store.snapshots = {
 			working_tree_snapshot: "wt1",
 			index_snapshot: null,
-		});
+		};
 		this.host.seedResponse("refresh_thread_staleness", 0);
 		this.host.seedResponse("refresh_thread_ref_staleness", 0);
 		this.holds(stored);
@@ -129,35 +125,35 @@ export class ReviewedRepo {
 	}
 
 	/** Picks the review `id`, which another window made active, while a refresh
-	 *  waits for its list. */
+	 *  waits for its answer. */
 	async pickDuringRefresh(
 		comments: ReviewComments,
 		id: string,
 	): Promise<PickDuringRefresh> {
 		this.movesActiveTo(id);
-		const list = this.host.holdNextReply("list_reviews");
-		const threads = this.host.holdNextReply("list_threads", ofReview(id));
+		const every = this.host.holdNextReply("read_reviews");
+		const one = this.host.holdNextReply("read_review", ofReview(id));
 		const refreshed = comments.refresh();
 		await this.settle();
 
-		return { list, threads, refreshed, picked: comments.select(id) };
+		return { every, one, refreshed, picked: comments.select(id) };
 	}
 
 	/** Makes `created`, which becomes active, and picks it while a refresh waits
-	 *  for its list. */
+	 *  for its answer. */
 	async createDuringRefresh(
 		comments: ReviewComments,
 		created: StoredReview,
 	): Promise<CreationDuringRefresh> {
-		const olderList = this.host.holdNextReply("list_reviews");
-		const newerList = this.host.holdNextReply("list_reviews");
+		const older = this.host.holdNextReply("read_reviews");
+		const newer = this.host.holdNextReply("read_reviews");
 		const refreshed = comments.refresh();
 		await this.settle();
 		this.holds(created, ...this.#held);
 
 		return {
-			olderList,
-			newerList,
+			older,
+			newer,
 			refreshed,
 			picked: comments.select(created.review.id),
 		};

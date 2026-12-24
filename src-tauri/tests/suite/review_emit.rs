@@ -38,7 +38,7 @@ fn add_reply_fires_reviews_changed() {
     driver
         .add_thread("a comment", anchor(), "")
         .expect("add_thread should write the thread");
-    let threads = driver.list_threads().expect("list_threads should succeed");
+    let threads = driver.threads();
     let thread_id = &threads.first().expect("thread should exist").id;
     driver.reset_fired();
 
@@ -55,7 +55,7 @@ fn thread_with_agent_reply(driver: &crate::common::drivers::review::ReviewDriver
     driver
         .add_thread("a comment", anchor(), "")
         .expect("add_thread should write the thread");
-    let threads = driver.list_threads().expect("list_threads should succeed");
+    let threads = driver.threads();
     let thread_id = &threads.first().expect("thread should exist").id;
 
     driver.agent_reply(thread_id, "an answer")
@@ -123,12 +123,12 @@ fn a_listed_agent_reply_reads_seen_once_marked() {
     let ctx = TestContext::new_empty();
     let driver = ctx.review();
     let reply_id = thread_with_agent_reply(&driver);
-    let before = driver.list_threads().expect("list before")[0].replies[0].seen;
+    let before = driver.threads()[0].replies[0].seen;
 
     driver
         .mark_replies_seen(std::slice::from_ref(&reply_id))
         .expect("mark_replies_seen should write");
-    let after = driver.list_threads().expect("list after")[0].replies[0].seen;
+    let after = driver.threads()[0].replies[0].seen;
     drop(driver);
 
     assert_eq!((before, after), (false, true));

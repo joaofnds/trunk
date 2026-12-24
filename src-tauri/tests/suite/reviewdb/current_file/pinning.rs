@@ -1,7 +1,7 @@
 //! A thread on the current file anchors to the file's content, so it stores the lines the
 //! user selected and which occurrence of them they picked.
 
-use trunk_lib::commands::review::rendered_threads;
+use crate::common::rendered_threads::rendered_threads;
 use trunk_review::content_pin::{ContentPin, Selection};
 use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb::threads::NewThread;

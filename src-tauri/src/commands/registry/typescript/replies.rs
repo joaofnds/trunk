@@ -15,7 +15,7 @@ use crate::commands::commit_actions::UndoResult;
 use crate::commands::diff::CommitDetail;
 use crate::commands::history::GraphResponse;
 use crate::commands::markdown::MarkdownDiff;
-use crate::commands::review::RenderedThread;
+use crate::commands::review::{RepositoryReviews, ReviewContents};
 use crate::commands::staging::{DirtyCounts, WorkingTreeStatus};
 use crate::commands::stash::StashEntry;
 use crate::diff_stat::DiffStat;
@@ -46,12 +46,9 @@ use trunk_git::search::SearchResult;
 use trunk_git::staging::LineActionOutcome;
 use trunk_git::tracked_files::TrackedFile;
 use trunk_git::worktree::BranchHold;
-use trunk_review::commit_set::SessionCommit;
 use trunk_review::resolution::CommentResolution;
 use trunk_review::reviewdb::drafts::Draft;
 use trunk_review::reviewdb::ids::ReviewId;
-use trunk_review::reviewdb::reviews::Review;
-use trunk_review::reviewdb::snapshots::RepoSnapshots;
 use trunk_review::thread_state::ThreadState;
 
 const HEADER: &str = "\
@@ -110,15 +107,15 @@ const REPLIES: &[(&str, Add)] = by_signature![
         Option<FetchReport>,
         Option<GraphResponse>,
         Option<MergeLineSpans>,
-        Option<ReviewId>,
         Option<String>,
         PushTarget,
         RebaseStartResult,
         RebaseTodo,
         Recent,
         RefsResponse,
-        RepoSnapshots,
+        RepositoryReviews,
         RevertBeginResult,
+        ReviewContents,
         ReviewId,
         State,
         String,
@@ -132,10 +129,7 @@ const REPLIES: &[(&str, Add)] = by_signature![
         Vec<FileDiff>,
         Vec<FileStart>,
         Vec<FontFamily>,
-        Vec<RenderedThread>,
-        Vec<Review>,
         Vec<SearchResult>,
-        Vec<SessionCommit>,
         Vec<StashEntry>,
         Vec<RemoteName>,
         Vec<String>,

@@ -2,6 +2,7 @@ use serde::Serialize;
 use trunk_review::anchor::{Anchor, Source};
 use trunk_review::channel::Channel;
 use trunk_review::content_pin::ContentPin;
+use trunk_review::contents::StoredThread;
 use trunk_review::reviewdb::follows::Followed;
 use trunk_review::reviewdb::history::StateChange;
 use trunk_review::reviewdb::ids::{ReplyId, ReviewId, ThreadId};
@@ -83,13 +84,15 @@ pub struct RenderedReply {
 }
 
 impl RenderedThread {
-    pub(super) fn from_thread(
-        t: Thread,
-        replies: Vec<Reply>,
-        history: Vec<StateChange>,
-        follows: Vec<Followed>,
-        batch_held: bool,
-    ) -> Self {
+    /// `stored`, in a review that holds a batch or not.
+    #[must_use]
+    pub fn of(stored: StoredThread, batch_held: bool) -> Self {
+        let StoredThread {
+            thread: t,
+            replies,
+            history,
+            follows,
+        } = stored;
         let text_html = render_comment_text(&t.text);
         let excerpt_spans = excerpt_spans(&t);
         Self {

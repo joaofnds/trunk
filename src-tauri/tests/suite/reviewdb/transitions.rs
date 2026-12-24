@@ -1,5 +1,5 @@
+use crate::common::rendered_threads::rendered_threads;
 use trunk_git::error::Code;
-use trunk_lib::commands::review::rendered_threads;
 use trunk_review::channel::Channel;
 use trunk_review::reviewdb;
 use trunk_review::submission::submit;
@@ -67,7 +67,7 @@ fn the_schema_rejects_a_side_outside_the_set() {
 }
 
 #[test]
-fn list_threads_reports_a_held_thread_until_its_batch_is_sent() {
+fn a_held_thread_reads_pending_until_its_batch_is_sent() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
@@ -85,7 +85,7 @@ fn list_threads_reports_a_held_thread_until_its_batch_is_sent() {
 }
 
 #[test]
-fn list_threads_carries_the_human_allowed_transitions() {
+fn a_thread_carries_the_human_allowed_transitions() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();

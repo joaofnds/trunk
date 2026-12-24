@@ -1,4 +1,5 @@
-use trunk_lib::commands::review::{RenderedThread, rendered_threads};
+use crate::common::rendered_threads::rendered_threads;
+use trunk_lib::commands::review::RenderedThread;
 use trunk_review::anchor::{Anchor, Side, Source};
 use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb;

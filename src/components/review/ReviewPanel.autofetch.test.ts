@@ -10,6 +10,7 @@ import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host
 import { reviewPanelProps } from "../../__tests__/helpers/review-props.js";
 import { aSessionCommit } from "../../__tests__/helpers/session-commit-fixture.js";
 import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
+import { StoredReviews } from "../../__tests__/helpers/stored-reviews.js";
 import {
 	aPinnedThread,
 	aThread,
@@ -60,7 +61,13 @@ const missing: CommentResolution[] = [
 	{ id: "anchor", resolvable: false, reason: "CommitGone" },
 	{ id: "pin", resolvable: false, reason: "ContentGone" },
 ];
+const goneCommit = aSessionCommit({
+	oid: "anchor-oid",
+	summary: "anchor commit",
+	exists: false,
+});
 let host: RepositoryReadHost;
+let store: StoredReviews;
 let clock: FakeScheduler;
 let manager: ReviewComments;
 
@@ -69,16 +76,12 @@ beforeEach(() => {
 	host.install();
 	clock = new FakeScheduler();
 	installDomPolyfills();
-	host.seedResponse("list_reviews", [review]);
-	host.seedResponse("get_active_review", review.id);
-	host.seedResponse("list_threads", [anchor, pin]);
-	host.seedResponse("list_session_commits", [
-		aSessionCommit({
-			oid: "anchor-oid",
-			summary: "anchor commit",
-			exists: false,
-		}),
-	]);
+	store = new StoredReviews(host);
+	store.seed("/repo", {
+		review,
+		threads: [anchor, pin],
+		commits: [goneCommit],
+	});
 	host.seedResponse("resolve_threads", missing);
 	host.seedResponse("resolve_thread_refs", [
 		{ id: "anchor", resolvable: true, reason: null },
@@ -196,13 +199,14 @@ describe("refs-only review refresh", () => {
 	it("defers inactive publications, recovers a missing anchor on activation, and preserves file-pin state", async () => {
 		await mountPanel();
 		manager.setActive(false);
-		const reads = host.count("list_threads");
+		const reads = host.count("read_reviews");
 		const fullResolutions = host.count("resolve_threads");
 		const stalenessPasses = host.count("refresh_thread_staleness");
-		host.seedResponse("list_threads", [{ ...anchor, stale: false }, pin]);
-		host.seedResponse("list_session_commits", [
-			aSessionCommit({ oid: "anchor-oid", summary: "anchor commit" }),
-		]);
+		store.seed("/repo", {
+			review,
+			threads: [{ ...anchor, stale: false }, pin],
+			commits: [{ ...goneCommit, exists: true }],
+		});
 
 		await host.emitRepoChanged({
 			repo: "/repo",
@@ -219,7 +223,7 @@ describe("refs-only review refresh", () => {
 		clock.advanceBy(400);
 		await tick();
 		expect(host.count("refresh_thread_ref_staleness")).toBe(0);
-		expect(host.count("list_threads")).toBe(reads);
+		expect(host.count("read_reviews")).toBe(reads);
 
 		manager.setActive(true);
 		await waitFor(() =>

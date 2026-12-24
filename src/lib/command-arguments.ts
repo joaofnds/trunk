@@ -114,7 +114,6 @@ export interface CommandArguments {
 	file_version: { path: string; oid: CommitId; filePath: GitPath; options: DiffRequestOptions };
 	force_close_repo: { path: string };
 	generate_review_doc: { path: string; reviewId: ReviewId; threadIds: ReadonlyArray<ThreadId> };
-	get_active_review: { path: string };
 	get_commit_detail: { path: string; oid: CommitId };
 	get_commit_graph: { path: string; offset: number; loaded?: number | null; through?: CommitId | null; revision?: number | null };
 	get_commit_stats: { path: string; offset: number; count?: number | null; revision?: number | null };
@@ -127,7 +126,6 @@ export interface CommandArguments {
 	get_operation_state: { path: string };
 	get_push_target: { path: string };
 	get_rebase_todo: { path: string; target: RebasePreviewTarget };
-	get_review_snapshots: { path: string };
 	get_status: { path: string };
 	get_user_name: { path: string };
 	get_wip_diff_stats: { path: string };
@@ -146,10 +144,7 @@ export interface CommandArguments {
 	list_compare_files: { path: string; baseOid?: CommitId | null; targetOid: CommitId };
 	list_refs: { path: string };
 	list_remotes: { path: string };
-	list_reviews: { path: string };
-	list_session_commits: { path: string; reviewId?: ReviewId | null };
 	list_stashes: { path: string };
-	list_threads: { path: string; reviewId?: ReviewId | null };
 	list_tracked_files: { path: string };
 	machine_folder: { machine: string; folder?: string | null };
 	machine_recent_repositories: { machine: string };
@@ -168,6 +163,8 @@ export interface CommandArguments {
 	publish_branch: { path: string; branch: BranchName };
 	push_branch: { path: string; branch: BranchName };
 	push_tag: { path: string; remote: RemoteName; tagName: TagName };
+	read_review: { path: string; reviewId: ReviewId };
+	read_reviews: { path: string };
 	rebase_abort: { path: string };
 	rebase_branch: { path: string; ontoBranch: string };
 	rebase_continue: { path: string; message?: string | null };

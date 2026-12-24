@@ -3,14 +3,13 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
 	commits,
 	LOCKED,
-	ofTheActiveReview,
-	other,
 	ReviewedRepo,
 	review,
 	stored,
 	thread,
 } from "../../__tests__/helpers/reviewed-repo.js";
 import { aSessionCommit } from "../../__tests__/helpers/session-commit-fixture.js";
+import { reviewsRead } from "../../__tests__/helpers/stored-reviews.js";
 import type { TrunkError } from "../invoke.js";
 import { ReviewComments } from "./review-comments.svelte.js";
 
@@ -30,16 +29,6 @@ describe(ReviewComments, () => {
 			expect(comments.reviews).toHaveLength(1);
 			expect(comments.activeReviewId).toBe(review.id);
 			expect(comments.snapshots.working_tree_snapshot).toBe("wt1");
-		});
-
-		it("has nothing to show for a repo with reviews but no threads", async () => {
-			repo.holds({ ...stored, threads: [] });
-
-			const comments = await repo.open();
-
-			expect(comments.threads).toEqual([]);
-			expect(comments.threadsAuthoritative).toBe(false);
-			expect(comments.reviews).toHaveLength(1);
 		});
 
 		it("accepts an empty batch for an active review with no threads", async () => {
@@ -84,7 +73,7 @@ describe(ReviewComments, () => {
 		});
 
 		it("reports a read failure rather than swallowing it", async () => {
-			repo.host.refusesNext("list_threads", LOCKED);
+			repo.host.refusesNext("read_reviews", LOCKED);
 
 			const comments = await repo.open();
 
@@ -104,7 +93,7 @@ describe(ReviewComments, () => {
 		])(
 			"keeps no failure to show of a read rejected as $code",
 			async (rejection) => {
-				repo.host.refusesNext("list_threads", rejection);
+				repo.host.refusesNext("read_reviews", rejection);
 
 				const comments = await repo.open("tailnet://delta/repo");
 
@@ -121,7 +110,7 @@ describe(ReviewComments, () => {
 			});
 
 			it("is pending until the first read lands", async () => {
-				repo.host.holdNextReply("list_threads", ofTheActiveReview);
+				repo.host.holdNextReply("read_reviews");
 
 				const comments = await repo.open();
 
@@ -130,7 +119,7 @@ describe(ReviewComments, () => {
 
 			it("stays ready with its threads while a loaded review is read again", async () => {
 				const comments = await repo.open();
-				repo.host.holdNextReply("list_threads", ofTheActiveReview);
+				repo.host.holdNextReply("read_reviews");
 
 				comments.refresh();
 				await repo.settle();
@@ -139,48 +128,38 @@ describe(ReviewComments, () => {
 				expect(comments.shownThreads.map((t) => t.id)).toEqual(["c1"]);
 			});
 
-			it.each([
-				["failed", "list_reviews"],
-				["failed", "get_active_review"],
-				["failed", "list_threads"],
-				["failed", "list_session_commits"],
-				["ready", "get_review_snapshots"],
-			] as const)("is %s when %s rejects", async (expected, cmd) => {
-				repo.host.refusesNext(cmd, LOCKED);
+			it("is failed when the read rejects", async () => {
+				repo.host.refusesNext("read_reviews", LOCKED);
 
 				const comments = await repo.open();
 
-				expect(comments.shownReadState).toBe(expected);
+				expect(comments.shownReadState).toBe("failed");
 			});
 
-			it("keeps the active review's threads for its other readers when a read fails", async () => {
-				repo.host.refusesNext("list_session_commits", LOCKED);
-
+			it("keeps what it read before for its other readers when a read fails", async () => {
 				const comments = await repo.open();
+				repo.host.refusesNext("read_reviews", LOCKED);
 
+				await comments.refresh();
+
+				expect(comments.activeReviewId).toBe(review.id);
 				expect(comments.threads.map((t) => t.id)).toEqual(["c1"]);
 			});
 
-			it("draws none of the threads a failed read did get", async () => {
-				repo.host.refusesNext("list_session_commits", LOCKED);
-
+			it("draws nothing of what it read before when a read fails", async () => {
 				const comments = await repo.open();
+				repo.host.refusesNext("read_reviews", LOCKED);
+
+				await comments.refresh();
 
 				expect(comments.shownThreads).toEqual([]);
-			});
-
-			it("draws none of the commits a failed read did get", async () => {
-				repo.host.refusesNext("list_threads", LOCKED);
-
-				const comments = await repo.open();
-
 				expect(comments.shownCommits).toEqual([]);
 			});
 
 			it("is pending again while a failed read is retried", async () => {
-				repo.host.refusesNext("list_threads", LOCKED);
+				repo.host.refusesNext("read_reviews", LOCKED);
 				const comments = await repo.open();
-				repo.host.holdNextReply("list_threads", ofTheActiveReview);
+				repo.host.holdNextReply("read_reviews");
 
 				comments.refresh();
 				await repo.settle();
@@ -190,7 +169,7 @@ describe(ReviewComments, () => {
 		});
 
 		it("clears a read failure once a refresh comes back clean", async () => {
-			repo.host.refusesNext("list_threads", LOCKED);
+			repo.host.refusesNext("read_reviews", LOCKED);
 			const comments = await repo.open();
 			expect(comments.lastError).not.toBeNull();
 
@@ -198,17 +177,6 @@ describe(ReviewComments, () => {
 
 			expect(comments.lastError).toBeNull();
 			expect(comments.threadsAuthoritative).toBe(true);
-		});
-
-		it("rejects a thread batch that belongs to another active review", async () => {
-			repo.host
-				.holdNextReply("list_threads")
-				.release([{ ...thread, review_id: other.id }]);
-
-			const comments = await repo.open();
-
-			expect(comments.threads).toHaveLength(0);
-			expect(comments.threadsAuthoritative).toBe(false);
 		});
 	});
 
@@ -304,43 +272,43 @@ describe(ReviewComments, () => {
 	});
 
 	describe("refresh backpressure", () => {
-		it("reads the threads once more for the changes that arrive during a read", async () => {
+		it("reads the store once more for the changes that arrive during a read", async () => {
 			repo.host.answers("refresh_thread_staleness", () => {
 				void repo.reviewsChanged("/repo");
 
 				return 0;
 			});
-			const first = repo.host.holdNextReply("list_threads");
+			const first = repo.host.holdNextReply("read_reviews");
 			const comments = await repo.open();
 
 			await repo.filesChanged("/repo");
 			await repo.settle();
 			await repo.filesChanged("/repo");
 			await repo.settle();
-			const readsWhileBusy = repo.host.count("list_threads");
-			first.release([]);
+			const readsWhileBusy = repo.host.count("read_reviews");
+			first.release(reviewsRead([]));
 			await repo.settle();
 			await repo.settle();
 
 			expect(comments.threads).toEqual([thread]);
 			expect(readsWhileBusy).toBe(1);
-			expect(repo.host.count("list_threads")).toBe(2);
+			expect(repo.host.count("read_reviews")).toBe(2);
 		});
 
 		it("answers a refresh asked for during a read with a later one", async () => {
-			const first = repo.host.holdNextReply("list_threads");
+			const first = repo.host.holdNextReply("read_reviews");
 			const comments = await repo.open();
 
 			const later = comments.refresh();
 			await setImmediate();
-			const readsWhileBusy = repo.host.count("list_threads");
-			first.release([]);
+			const readsWhileBusy = repo.host.count("read_reviews");
+			first.release(reviewsRead([]));
 			await repo.settle();
 			await later;
 
 			expect(comments.threads).toEqual([thread]);
 			expect(readsWhileBusy).toBe(1);
-			expect(repo.host.count("list_threads")).toBe(2);
+			expect(repo.host.count("read_reviews")).toBe(2);
 		});
 	});
 });

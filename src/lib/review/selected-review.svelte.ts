@@ -1,9 +1,9 @@
-import type { SessionCommit, Thread } from "../command-replies.js";
+import type { ReviewContents } from "../command-replies.js";
 import { NewestReadSlots } from "../newest-read-slots.js";
 import {
 	type ReadFailure,
-	type ReviewDetails,
-	readReviewDetails,
+	readReview,
+	type StoreRead,
 } from "./review-store-read.js";
 
 type SelectedReviewRead =
@@ -11,8 +11,7 @@ type SelectedReviewRead =
 	| {
 			readonly reviewId: string;
 			readonly readState: "ready";
-			readonly threads: Thread[];
-			readonly commits: SessionCommit[];
+			readonly contents: ReviewContents;
 	  };
 
 /** Which read of a selected review is the latest, compared by identity because
@@ -54,8 +53,8 @@ export class SelectedReview {
 		try {
 			if (request !== this.#latest) return;
 
-			const details = await readReviewDetails(this.repoPath, reviewId);
-			if (request === this.#latest) this.#show(reviewId, details);
+			const read = await readReview(this.repoPath, reviewId);
+			if (request === this.#latest) this.#show(reviewId, read);
 		} finally {
 			this.#slots.leave();
 		}
@@ -68,7 +67,7 @@ export class SelectedReview {
 		this.#read = { reviewId: this.#read.reviewId, readState: "pending" };
 	}
 
-	fail(reviewId: string, failure: ReadFailure | null): void {
+	fail(reviewId: string, failure: ReadFailure): void {
 		this.#latest = null;
 		this.#read = { reviewId, readState: "failed" };
 		this.#failure = failure;
@@ -82,14 +81,14 @@ export class SelectedReview {
 		this.#slots.turnAwayWaiting();
 	}
 
-	#show(reviewId: string, details: ReviewDetails): void {
-		if ("failure" in details) {
-			this.#failure = details.failure;
+	#show(reviewId: string, read: StoreRead<ReviewContents>): void {
+		if ("failure" in read) {
+			this.#failure = read.failure;
 			this.#read = { reviewId, readState: "failed" };
 			return;
 		}
 
 		this.#failure = null;
-		this.#read = { reviewId, readState: "ready", ...details };
+		this.#read = { reviewId, readState: "ready", contents: read.found };
 	}
 }

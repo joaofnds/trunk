@@ -1,5 +1,5 @@
+use crate::common::rendered_threads::rendered_threads;
 use trunk_git::error::Code;
-use trunk_lib::commands::review::rendered_threads;
 use trunk_review::channel::Channel;
 use trunk_review::reviewdb::reviews::ReviewState;
 use trunk_review::snapshot::SnapshotKind;
@@ -75,20 +75,6 @@ fn gestures_land_in_the_switched_review() {
         1,
         "the review switched away from keeps exactly what it had",
     );
-}
-
-#[test]
-fn a_review_of_another_repo_is_not_found() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit(&store, &canonical, submission("private"), 1_000).unwrap();
-    let theirs = only_review(&store, &canonical).id;
-    let elsewhere = canonical.join("elsewhere");
-
-    let refused = rendered_threads(&store, &elsewhere, Some(&theirs)).unwrap_err();
-
-    assert_eq!(refused.code, Code::NotFound);
 }
 
 #[test]

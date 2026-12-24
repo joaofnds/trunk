@@ -14,6 +14,7 @@ mod fixtures;
 mod last_action;
 mod migrations;
 mod pins;
+mod reading;
 mod replies;
 mod reviews;
 mod revision;

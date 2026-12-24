@@ -6,6 +6,7 @@ import {
 } from "../../__tests__/helpers/repo-view-host.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
+import { StoredReviews } from "../../__tests__/helpers/stored-reviews.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
 import {
 	ACTIVE,
@@ -192,7 +193,7 @@ describe("RepoView in review mode", () => {
 			).toHaveAttribute("aria-expanded", "true");
 		});
 
-		describe("when part of the store cannot be read again", () => {
+		describe("when the store cannot be read again", () => {
 			const LOCKED = { code: "store", message: "database is locked" } as const;
 
 			async function changeReviews(
@@ -208,26 +209,23 @@ describe("RepoView in review mode", () => {
 				);
 			}
 
-			it.each(["list_session_commits", "list_reviews"] as const)(
-				"keeps the active review's threads when %s fails",
-				async (command) => {
-					const reviews = new TwoReviews(host);
-					const view = await host.openRepository({ reviewActive: true });
-					await reviews.openThread();
-					host.refuses(command, LOCKED);
+			it("keeps the active review's threads", async () => {
+				const reviews = new TwoReviews(host);
+				const view = await host.openRepository({ reviewActive: true });
+				await reviews.openThread();
+				host.refuses("read_reviews", LOCKED);
 
-					await changeReviews(view);
+				await changeReviews(view);
 
-					expect(await reviews.cardInTheDiff()).toHaveTextContent(ACTIVE.note);
-				},
-			);
+				expect(await reviews.cardInTheDiff()).toHaveTextContent(ACTIVE.note);
+			});
 
-			it("draws none of another review's threads when the list fails", async () => {
+			it("draws none of another review's threads", async () => {
 				const reviews = new TwoReviews(host);
 				const view = await host.openRepository({ reviewActive: true });
 				await reviews.show(OTHER);
 				await reviews.openThread();
-				host.refuses("list_reviews", LOCKED);
+				host.refuses("read_reviews", LOCKED);
 
 				await changeReviews(view);
 
@@ -240,12 +238,13 @@ describe("RepoView in review mode", () => {
 
 describe("RepoView commit notes", () => {
 	it("are hidden by the thread filter outside review mode too", async () => {
-		const review = aReview({ thread_count: 1, unresolved_count: 1 });
-		host.seedResponse("list_reviews", [review]);
-		host.seedResponse("get_active_review", review.id);
-		host.seedResponse("list_threads", [
-			aThread({ text: "done note", commit_oid: "first", state: "done" }),
-		]);
+		new StoredReviews(host).seed("/repo", {
+			review: aReview({ thread_count: 1 }),
+			threads: [
+				aThread({ text: "done note", commit_oid: "first", state: "done" }),
+			],
+			commits: [],
+		});
 		host.seedCommit("first");
 		const view = await host.openRepository();
 		await view.rerender({ threadFilter: { states: ["open"], stale: true } });

@@ -1,5 +1,8 @@
 import type { Page } from "playwright";
-import type { Thread } from "../../src/lib/command-replies.js";
+import type {
+	RepositoryReviews,
+	Thread,
+} from "../../src/lib/command-replies.js";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import { type ProseSelection, selectProse } from "./prose-selection.js";
 import type { Scene } from "./scene.js";
@@ -22,7 +25,9 @@ export function markdownDiff(
 
 		return new MarkdownCommentDriver(
 			app.page,
-			() => app.invoke<Thread[]>("list_threads", { path }),
+			async () =>
+				(await app.invoke<RepositoryReviews>("read_reviews", { path })).active
+					?.threads ?? [],
 			signal,
 		);
 	};

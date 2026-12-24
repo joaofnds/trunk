@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
 	LOCKED,
 	ofReview,
-	ofTheActiveReview,
 	other,
 	otherCommits,
 	otherStored,
@@ -13,6 +12,7 @@ import {
 	thread,
 } from "../../__tests__/helpers/reviewed-repo.js";
 import { shownContents } from "../../__tests__/helpers/shown-contents.js";
+import { contentsOf } from "../../__tests__/helpers/stored-reviews.js";
 import { ReviewComments } from "./review-comments.svelte.js";
 
 let repo: ReviewedRepo;
@@ -62,8 +62,7 @@ describe(ReviewComments, () => {
 
 			const args = { path: "/repo", reviewId: other.id };
 			expect(repo.host.requests.slice(before)).toEqual([
-				{ cmd: "list_threads", args },
-				{ cmd: "list_session_commits", args },
+				{ cmd: "read_review", args },
 			]);
 		});
 
@@ -77,21 +76,9 @@ describe(ReviewComments, () => {
 			expect(comments.revisionScope).toBe("full");
 		});
 
-		it("reads the active review again when its threads were another review's", async () => {
-			repo.host.holdNextReply("list_threads", ofTheActiveReview).release([]);
-			const comments = await repo.openShowing(other.id);
-			const authoritativeBefore = comments.threadsAuthoritative;
-
-			await comments.select(review.id);
-
-			expect(authoritativeBefore).toBe(false);
-			expect(comments.threadsAuthoritative).toBe(true);
-			expect(comments.shownThreads).toEqual([thread]);
-		});
-
-		it("falls back to the active review when a failed listing hid that the picked one is gone", async () => {
+		it("falls back to the active review when a failed read hid that the picked one is gone", async () => {
 			const comments = await repo.open();
-			repo.host.refusesNext("list_reviews", LOCKED);
+			repo.host.refusesNext("read_reviews", LOCKED);
 			await comments.refresh();
 			repo.holds(stored);
 
@@ -146,7 +133,7 @@ describe(ReviewComments, () => {
 	describe("shownReadState", () => {
 		it("is pending while a picked review's threads are read", async () => {
 			const comments = await repo.open();
-			repo.host.holdNextReply("list_threads", ofReview(other.id));
+			repo.host.holdNextReply("read_review", ofReview(other.id));
 
 			comments.select(other.id);
 			await repo.settle();
@@ -156,11 +143,11 @@ describe(ReviewComments, () => {
 
 		it("is ready once the picked review's threads are read", async () => {
 			const comments = await repo.open();
-			const read = repo.host.holdNextReply("list_threads", ofReview(other.id));
+			const read = repo.host.holdNextReply("read_review", ofReview(other.id));
 			const picked = comments.select(other.id);
 			await repo.settle();
 
-			read.release([otherThread]);
+			read.release(contentsOf(otherStored));
 			await picked;
 
 			expect(comments.shownReadState).toBe("ready");
@@ -174,7 +161,7 @@ describe(ReviewComments, () => {
 			"stays ready with the previous threads while a loaded pick is %s",
 			async (_, readAgain) => {
 				const comments = await repo.openShowing(other.id);
-				repo.host.holdNextReply("list_threads", ofReview(other.id));
+				repo.host.holdNextReply("read_review", ofReview(other.id));
 
 				readAgain(comments);
 				await repo.settle();
@@ -187,7 +174,7 @@ describe(ReviewComments, () => {
 		describe("when the read fails", () => {
 			it("is failed when the picked review's threads cannot be read", async () => {
 				const comments = await repo.open();
-				repo.host.refusesNext("list_threads", LOCKED, ofReview(other.id));
+				repo.host.refusesNext("read_review", LOCKED, ofReview(other.id));
 
 				await comments.select(other.id);
 
@@ -195,31 +182,18 @@ describe(ReviewComments, () => {
 				expect(comments.lastError).toBe(LOCKED.message);
 			});
 
-			it("is failed with no threads when only the picked review's commits cannot be read", async () => {
-				repo.host.refusesNext(
-					"list_session_commits",
-					LOCKED,
-					ofReview(other.id),
-				);
-
-				const comments = await repo.openShowing(other.id);
-
-				expect(comments.shownReadState).toBe("failed");
-				expect(comments.shownThreads).toEqual([]);
-			});
-
 			it("is failed when a loaded pick's threads cannot be read again", async () => {
 				const comments = await repo.openShowing(other.id);
-				repo.host.refusesNext("list_threads", LOCKED, ofReview(other.id));
+				repo.host.refusesNext("read_review", LOCKED, ofReview(other.id));
 
 				await comments.refresh();
 
 				expect(comments.shownReadState).toBe("failed");
 			});
 
-			it("is failed when the review list cannot be read after a pick", async () => {
+			it("is failed when the store cannot be read after a pick", async () => {
 				const comments = await repo.openShowing(other.id);
-				repo.host.refusesNext("list_reviews", LOCKED);
+				repo.host.refusesNext("read_reviews", LOCKED);
 
 				await comments.refresh();
 
@@ -231,7 +205,7 @@ describe(ReviewComments, () => {
 			let comments: ReviewComments;
 
 			beforeEach(async () => {
-				repo.host.refusesNext("list_threads", LOCKED, ofReview(other.id));
+				repo.host.refusesNext("read_review", LOCKED, ofReview(other.id));
 				comments = await repo.openShowing(other.id);
 			});
 
@@ -239,7 +213,7 @@ describe(ReviewComments, () => {
 				["picked again", () => comments.select(other.id)],
 				["refreshed", () => comments.refresh()],
 			])("is pending again while it is %s", async (_, readAgain) => {
-				repo.host.holdNextReply("list_threads", ofReview(other.id));
+				repo.host.holdNextReply("read_review", ofReview(other.id));
 
 				readAgain();
 				await repo.settle();
@@ -249,7 +223,7 @@ describe(ReviewComments, () => {
 			});
 
 			it("is pending from the start of a retry, before the picked review is read", async () => {
-				repo.host.holdNextReply("list_reviews");
+				repo.host.holdNextReply("read_reviews");
 
 				comments.refresh();
 				await repo.settle();
@@ -276,47 +250,41 @@ describe(ReviewComments, () => {
 			expect(comments.diffThreads).toEqual([otherThread]);
 		});
 
-		it.each(["list_session_commits", "list_reviews"] as const)(
-			"keep the active review's threads when its %s read fails",
-			async (command) => {
-				const comments = await repo.open();
-				repo.host.refusesNext(command, LOCKED);
+		it("keep the active review's threads when a read fails", async () => {
+			const comments = await repo.open();
+			repo.host.refusesNext("read_reviews", LOCKED);
 
-				await comments.refresh();
+			await comments.refresh();
 
-				expect(comments.shownReadState).toBe("failed");
-				expect(comments.diffThreads).toEqual([thread]);
-			},
-		);
+			expect(comments.shownReadState).toBe("failed");
+			expect(comments.diffThreads).toEqual([thread]);
+		});
 
-		it("are empty while a failed review list hides a pick", async () => {
+		it("are empty while a failed read hides a pick", async () => {
 			const comments = await repo.openShowing(other.id);
-			repo.host.refusesNext("list_reviews", LOCKED);
+			repo.host.refusesNext("read_reviews", LOCKED);
 
 			await comments.refresh();
 
 			expect(comments.diffThreads).toEqual([]);
 		});
 
-		it.each(["list_session_commits", "list_reviews"] as const)(
-			"keep the active review's threads when its %s read fails after a deleted pick",
-			async (command) => {
-				const comments = await repo.openShowing(other.id);
-				repo.holds(stored);
-				await comments.refresh();
-				repo.host.refusesNext(command, LOCKED);
+		it("keep the active review's threads when a read fails after a deleted pick", async () => {
+			const comments = await repo.openShowing(other.id);
+			repo.holds(stored);
+			await comments.refresh();
+			repo.host.refusesNext("read_reviews", LOCKED);
 
-				await comments.refresh();
+			await comments.refresh();
 
-				expect(comments.shownReadState).toBe("failed");
-				expect(comments.diffThreads).toEqual([thread]);
-			},
-		);
+			expect(comments.shownReadState).toBe("failed");
+			expect(comments.diffThreads).toEqual([thread]);
+		});
 
-		it("keep the active review's threads when its commits read fails after it is picked back", async () => {
+		it("keep the active review's threads when a read fails after it is picked back", async () => {
 			const comments = await repo.openShowing(other.id);
 			await comments.select(review.id);
-			repo.host.refusesNext("list_session_commits", LOCKED);
+			repo.host.refusesNext("read_reviews", LOCKED);
 
 			await comments.refresh();
 

@@ -1,9 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-	commits,
 	LOCKED,
 	ofReview,
-	ofTheActiveReview,
 	other,
 	otherCommits,
 	otherStored,
@@ -15,7 +13,11 @@ import {
 	thread,
 } from "../../__tests__/helpers/reviewed-repo.js";
 import { shownContents } from "../../__tests__/helpers/shown-contents.js";
-import type { StoredReview } from "../../__tests__/helpers/stored-reviews.js";
+import {
+	contentsOf,
+	reviewsRead,
+	type StoredReview,
+} from "../../__tests__/helpers/stored-reviews.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
 import { ReviewComments } from "./review-comments.svelte.js";
 
@@ -58,17 +60,17 @@ describe(ReviewComments, () => {
 			repo.holds(stored, ...archives);
 			const comments = await repo.open();
 			const first = repo.host.holdNextReply(
-				"list_threads",
+				"read_review",
 				ofReview("archive-0"),
 			);
 			const second = repo.host.holdNextReply(
-				"list_threads",
+				"read_review",
 				ofReview("archive-1"),
 			);
-			const before = repo.host.count("list_threads");
+			const before = repo.host.count("read_review");
 			const read = () =>
 				repo.host
-					.sent("list_threads")
+					.sent("read_review")
 					.slice(before)
 					.map(({ reviewId }) => reviewId);
 
@@ -76,10 +78,10 @@ describe(ReviewComments, () => {
 				comments.select(archive.review.id),
 			);
 			const atFirst = read();
-			second.release([]);
+			second.release(contentsOf(archives[1]));
 			await picks.at(-1);
 			const onceOneAnswered = read();
-			first.release([]);
+			first.release(contentsOf(archives[0]));
 			await Promise.all(picks);
 
 			expect(atFirst).toEqual(["archive-0", "archive-1"]);
@@ -93,7 +95,7 @@ describe(ReviewComments, () => {
 			await Promise.all([comments.select(other.id), comments.select(other.id)]);
 
 			expect(
-				repo.host.sent("list_threads").filter(ofReview(other.id)),
+				repo.host.sent("read_review").filter(ofReview(other.id)),
 			).toHaveLength(1);
 		});
 	});
@@ -101,7 +103,7 @@ describe(ReviewComments, () => {
 	describe("a pick left before its read answered", () => {
 		it("drops the read's failure once the user picks the same review again", async () => {
 			const comments = await repo.open();
-			const left = repo.host.holdNextReply("list_threads", ofReview(other.id));
+			const left = repo.host.holdNextReply("read_review", ofReview(other.id));
 			const firstPick = comments.select(other.id);
 			await comments.select(review.id);
 			await comments.select(other.id);
@@ -117,11 +119,11 @@ describe(ReviewComments, () => {
 			repo.holds(stored, otherStored, third);
 			const comments = await repo.open();
 			const left = await repo.pickDuringRefresh(comments, other.id);
-			left.list.release([review, other, third.review]);
+			left.every.release(reviewsRead([stored, otherStored, third], other.id));
 			await repo.settle();
 			await comments.select(third.review.id);
 
-			left.threads.reject(LOCKED);
+			left.one.reject(LOCKED);
 			await Promise.all([left.picked, left.refreshed]);
 
 			expect(comments.threads).toEqual([otherThread]);
@@ -131,58 +133,55 @@ describe(ReviewComments, () => {
 	});
 
 	describe("a pick made during a refresh", () => {
-		it("shows a listed review while the active review's threads are still read", async () => {
+		it("shows a listed review while the refresh is still read", async () => {
 			const comments = await repo.open();
-			const activeThreads = repo.host.holdNextReply(
-				"list_threads",
-				ofTheActiveReview,
-			);
+			const every = repo.host.holdNextReply("read_reviews");
 			const refreshed = comments.refresh();
-			await activeThreads.entered;
+			await every.entered;
 
 			const picked = comments.select(other.id);
 			await repo.settle();
 			const meanwhile = shownContents(comments);
-			activeThreads.release([thread]);
+			every.release(reviewsRead([stored, otherStored]));
 			await Promise.all([refreshed, picked]);
 
 			expect(meanwhile).toEqual(ready(other.id, "c2"));
 		});
 
-		it("stays shown when the refresh's list fails before its threads are read", async () => {
+		it("stays shown when the refresh fails before it is read", async () => {
 			const comments = await repo.open();
 			const pick = await repo.pickDuringRefresh(comments, other.id);
 
-			pick.list.reject(LOCKED);
+			pick.every.reject(LOCKED);
 			await repo.settle();
-			pick.threads.release([otherThread]);
+			pick.one.release(contentsOf(otherStored));
 			await Promise.all([pick.picked, pick.refreshed]);
 
 			expect(comments.shownReview).toEqual(other);
 			expect(shownContents(comments)).toEqual(ready(other.id, "c2"));
 		});
 
-		it("stays shown when the refresh's list fails after its threads are read", async () => {
+		it("stays shown when the refresh fails after it is read", async () => {
 			const comments = await repo.open();
 			const pick = await repo.pickDuringRefresh(comments, other.id);
 
-			pick.threads.release([otherThread]);
+			pick.one.release(contentsOf(otherStored));
 			await pick.picked;
-			pick.list.reject(LOCKED);
+			pick.every.reject(LOCKED);
 			await pick.refreshed;
 
 			expect(comments.shownReview).toEqual(other);
 			expect(shownContents(comments)).toEqual(ready(other.id, "c2"));
 		});
 
-		it("stays shown when the refresh's list fails and the active review stayed", async () => {
+		it("stays shown when the refresh fails and the active review stayed", async () => {
 			const comments = await repo.open();
-			const list = repo.host.holdNextReply("list_reviews");
+			const every = repo.host.holdNextReply("read_reviews");
 			const refreshed = comments.refresh();
 			await repo.settle();
 			await comments.select(other.id);
 
-			list.reject(LOCKED);
+			every.reject(LOCKED);
 			await refreshed;
 
 			expect(comments.shownReview).toEqual(other);
@@ -192,12 +191,12 @@ describe(ReviewComments, () => {
 
 		it("stays on the active review when the refresh finds another one active", async () => {
 			const comments = await repo.open();
-			const active = repo.host.holdNextReply("get_active_review");
+			const every = repo.host.holdNextReply("read_reviews");
 			const refreshed = comments.refresh();
 			await repo.settle();
 
 			const picked = comments.select(review.id);
-			active.release(other.id);
+			every.release(reviewsRead([stored, otherStored], other.id));
 			await Promise.all([refreshed, picked]);
 
 			expect(comments.shownReviewId).toBe(review.id);
@@ -207,12 +206,12 @@ describe(ReviewComments, () => {
 
 		it("stays shown when the refresh's list is older than the review", async () => {
 			const comments = await repo.open();
-			const list = repo.host.holdNextReply("list_reviews");
+			const every = repo.host.holdNextReply("read_reviews");
 			const refreshed = comments.refresh();
 			await repo.settle();
 
 			const picked = comments.select(other.id);
-			list.release([review]);
+			every.release(reviewsRead([stored]));
 			await Promise.all([refreshed, picked]);
 
 			expect(comments.shownReviewId).toBe(other.id);
@@ -220,11 +219,11 @@ describe(ReviewComments, () => {
 
 		it("reads the list again when the refresh's list lacks the picked review", async () => {
 			const comments = await repo.open();
-			const list = repo.host.holdNextReply("list_reviews");
+			const every = repo.host.holdNextReply("read_reviews");
 			const refreshed = comments.refresh();
 			await repo.settle();
 			const picked = comments.select(other.id);
-			list.release([review]);
+			every.release(reviewsRead([stored]));
 			await Promise.all([refreshed, picked]);
 
 			await repo.settle();
@@ -234,12 +233,12 @@ describe(ReviewComments, () => {
 
 		it("reads the review that was active when the refresh finds another one active", async () => {
 			const comments = await repo.openShowing(other.id);
-			const active = repo.host.holdNextReply("get_active_review");
+			const every = repo.host.holdNextReply("read_reviews");
 			const refreshed = comments.refresh();
 			await repo.settle();
 
 			const picked = comments.select(review.id);
-			active.release(other.id);
+			every.release(reviewsRead([stored, otherStored], other.id));
 			await Promise.all([refreshed, picked]);
 
 			expect(shownContents(comments)).toEqual(ready(review.id, "c1"));
@@ -247,27 +246,25 @@ describe(ReviewComments, () => {
 
 		describe("of a review the refresh finds active", () => {
 			const fresh = { ...otherThread, text: "fresh" };
+			const old = {
+				...otherStored,
+				threads: [{ ...otherThread, text: "old" }],
+			};
 
 			let comments: ReviewComments;
 			let pick: PickDuringRefresh;
 
 			beforeEach(async () => {
-				repo.holds(stored, {
-					...otherStored,
-					threads: [{ ...otherThread, text: "old" }],
-				});
+				repo.holds(stored, old);
 				comments = await repo.open();
-				repo.host
-					.holdNextReply("list_session_commits", ofTheActiveReview)
-					.release(commits);
 				pick = await repo.pickDuringRefresh(comments, other.id);
 			});
 
 			it("is pending until the pick's own read answers", async () => {
-				pick.list.release([review, other]);
+				pick.every.release(reviewsRead([stored, old], other.id));
 				await repo.settle();
 				const meanwhile = comments.shownReadState;
-				pick.threads.release([fresh]);
+				pick.one.release(contentsOf({ ...otherStored, threads: [fresh] }));
 				await Promise.all([pick.picked, pick.refreshed]);
 
 				expect(meanwhile).toBe("pending");
@@ -275,9 +272,9 @@ describe(ReviewComments, () => {
 			});
 
 			it("keeps the pick's own read when the refresh finishes before it", async () => {
-				pick.list.release([review, other]);
+				pick.every.release(reviewsRead([stored, old], other.id));
 				await repo.settle();
-				pick.threads.release([fresh]);
+				pick.one.release(contentsOf({ ...otherStored, threads: [fresh] }));
 				await Promise.all([pick.picked, pick.refreshed]);
 
 				expect(comments.activeReviewId).toBe(other.id);
@@ -287,9 +284,9 @@ describe(ReviewComments, () => {
 			});
 
 			it("keeps the pick's own read when the refresh finishes after it", async () => {
-				pick.threads.release([fresh]);
+				pick.one.release(contentsOf({ ...otherStored, threads: [fresh] }));
 				await pick.picked;
-				pick.list.release([review, other]);
+				pick.every.release(reviewsRead([stored, old], other.id));
 				await pick.refreshed;
 
 				expect(comments.activeReviewId).toBe(other.id);
@@ -307,14 +304,14 @@ describe(ReviewComments, () => {
 
 			const made = await repo.createDuringRefresh(comments, otherStored);
 			const atOnce = shownContents(comments);
-			made.olderList.release([review]);
+			made.older.release(reviewsRead([stored]));
 			await made.refreshed;
-			const afterTheOlderList = shownContents(comments);
-			made.newerList.release([review, other]);
+			const afterTheOlder = shownContents(comments);
+			made.newer.release(reviewsRead([stored, otherStored]));
 			await made.picked;
 
 			expect(atOnce).toEqual(pending(other.id));
-			expect(afterTheOlderList).toEqual(pending(other.id));
+			expect(afterTheOlder).toEqual(pending(other.id));
 			expect(shownContents(comments)).toEqual(ready(other.id, "c2"));
 		});
 
@@ -323,48 +320,32 @@ describe(ReviewComments, () => {
 			const comments = await repo.open();
 			const made = await repo.createDuringRefresh(comments, otherStored);
 
-			made.olderList.reject(LOCKED);
+			made.older.reject(LOCKED);
 			await made.refreshed;
-			const afterTheOlderList = shownContents(comments);
-			made.newerList.release([review, other]);
+			const afterTheOlder = shownContents(comments);
+			made.newer.release(reviewsRead([stored, otherStored]));
 			await made.picked;
 
-			expect(afterTheOlderList).toEqual(pending(other.id));
-			expect(shownContents(comments)).toEqual(ready(other.id, "c2"));
-		});
-
-		it("stays pending when the refresh cannot read the active review's commits", async () => {
-			repo.holds(stored);
-			const comments = await repo.open();
-			repo.host.refusesNext("list_session_commits", LOCKED);
-			const made = await repo.createDuringRefresh(comments, otherStored);
-
-			made.olderList.release([review]);
-			await made.refreshed;
-			const afterTheOlderList = shownContents(comments);
-			made.newerList.release([review, other]);
-			await made.picked;
-
-			expect(afterTheOlderList).toEqual(pending(other.id));
+			expect(afterTheOlder).toEqual(pending(other.id));
 			expect(shownContents(comments)).toEqual(ready(other.id, "c2"));
 		});
 
 		it.each([
-			["still names", [review, other]],
-			["lacks", [review]],
+			["still names", [stored, otherStored]],
+			["lacks", [stored]],
 		])(
 			"replaces an earlier pick that the refresh's list %s",
 			async (_, olderReviews) => {
 				const comments = await repo.openShowing(other.id);
 				const made = await repo.createDuringRefresh(comments, third);
 
-				made.olderList.release(olderReviews);
+				made.older.release(reviewsRead(olderReviews));
 				await made.refreshed;
-				const afterTheOlderList = shownContents(comments);
-				made.newerList.release([review, other, third.review]);
+				const afterTheOlder = shownContents(comments);
+				made.newer.release(reviewsRead([stored, otherStored, third]));
 				await made.picked;
 
-				expect(afterTheOlderList).toEqual(pending(third.review.id));
+				expect(afterTheOlder).toEqual(pending(third.review.id));
 				expect(shownContents(comments)).toEqual(ready(third.review.id, "c3"));
 			},
 		);

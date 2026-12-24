@@ -9,6 +9,7 @@
 
 mod canonical_path;
 mod commits;
+mod contents;
 mod document;
 mod drafts;
 mod replies;
@@ -20,6 +21,7 @@ mod threads;
 
 pub use canonical_path::*;
 pub use commits::*;
+pub use contents::ReviewContents;
 pub use document::*;
 pub use drafts::*;
 pub use replies::*;

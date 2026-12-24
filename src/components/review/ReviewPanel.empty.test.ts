@@ -161,12 +161,12 @@ describe("a picked review whose threads are not here yet", () => {
 		await host.open();
 	});
 
-	function holdTheirThreads(): void {
-		host.holdNextReply("list_threads", ({ reviewId }) => reviewId === OTHER.id);
+	function holdTheirReview(): void {
+		host.holdNextReply("read_review");
 	}
 
 	it("is being read, not empty", async () => {
-		holdTheirThreads();
+		holdTheirReview();
 
 		await host.pick(OTHER.id);
 
@@ -177,7 +177,7 @@ describe("a picked review whose threads are not here yet", () => {
 	});
 
 	it("shows nothing of the review shown before it", async () => {
-		holdTheirThreads();
+		holdTheirReview();
 
 		await host.pick(OTHER.id);
 
@@ -192,7 +192,7 @@ describe("a picked review whose threads are not here yet", () => {
 
 	describe("because they could not be read", () => {
 		beforeEach(async () => {
-			host.refusesNext("list_threads", LOCKED);
+			host.refusesNext("read_review", LOCKED);
 			await host.pick(OTHER.id);
 		});
 
@@ -218,7 +218,7 @@ describe("a repository whose reviews are not here yet", () => {
 	beforeEach(() => host.holds());
 
 	it("is being read, not without reviews", async () => {
-		host.holdNextReply("list_reviews");
+		host.holdNextReply("read_reviews");
 
 		await host.open();
 
@@ -226,29 +226,19 @@ describe("a repository whose reviews are not here yet", () => {
 		expect(headline(NO_REVIEWS)).toBeNull();
 	});
 
-	it("could not be read, and is not without reviews", async () => {
-		host.store.refuseToList(LOCKED);
-		host.refuses("get_active_review", LOCKED);
-
-		await host.open();
-
-		expect(screen.getByRole("alert")).toHaveTextContent(UNREAD);
-		expect(headline(NO_REVIEWS)).toBeNull();
-	});
-
-	describe("though which one is active is known", () => {
+	describe("because they could not be read", () => {
 		beforeEach(async () => {
-			host.store.refuseToList(LOCKED);
+			host.store.refuseToRead(LOCKED);
 			await host.open();
 		});
 
-		it("could not be read, and is not without reviews", () => {
+		it("says so, and is not without reviews", () => {
 			expect(screen.getByRole("alert")).toHaveTextContent(UNREAD);
 			expect(headline(NO_REVIEWS)).toBeNull();
 		});
 
 		it("is being read once Retry asks again", async () => {
-			host.holdNextReply("list_reviews");
+			host.holdNextReply("read_reviews");
 
 			await press("Retry");
 

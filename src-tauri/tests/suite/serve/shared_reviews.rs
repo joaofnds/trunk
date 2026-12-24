@@ -33,6 +33,13 @@ fn comment(viewer: &mut Viewer, repository: &TestContext, text: &str) {
     );
 }
 
+/// The threads of the active review, as a window reads them.
+fn threads_shown_by(viewer: &mut Viewer, repository: &TestContext) -> Value {
+    let reviews = viewer.call("read_reviews", json!({ "path": repository.path() }));
+
+    reviews["active"]["threads"].clone()
+}
+
 /// The id of a comment sent through a server that has since ended.
 fn a_sent_comment(harness: &ServeHarness, repository: &TestContext) -> String {
     let (mut server, mut viewer) = harness.serve();
@@ -42,7 +49,7 @@ fn a_sent_comment(harness: &ServeHarness, repository: &TestContext) -> String {
         repository,
         "why notes and not a README section?",
     );
-    let threads = viewer.call("list_threads", json!({ "path": repository.path() }));
+    let threads = threads_shown_by(&mut viewer, repository);
     viewer.close();
     server.exit();
 
@@ -80,7 +87,7 @@ fn trunk_review_on_the_same_machine_lists_a_comment_written_through_it() {
         &repository,
         "why notes and not a README section?",
     );
-    let threads = viewer.call("list_threads", json!({ "path": repository.path() }));
+    let threads = threads_shown_by(&mut viewer, &repository);
     let review = threads[0]["review_id"].as_str().unwrap();
     let listed = stdout(&harness.trunk_review(repository.repo_path(), &["threads", review]));
 
@@ -107,7 +114,7 @@ fn pushes_reviews_changed_when_trunk_review_replies_and_then_lists_the_reply() {
         &["reply", &thread, "the README is for users"],
     );
     let pushed = viewer.event("reviews-changed");
-    let threads = viewer.call("list_threads", json!({ "path": repository.path() }));
+    let threads = threads_shown_by(&mut viewer, &repository);
 
     assert!(replied.status.success(), "trunk review reply: {replied:?}");
     assert_eq!(pushed, Value::Null);
@@ -125,7 +132,7 @@ fn keeps_its_store_under_the_home_directory_where_trunk_review_reads_it() {
     viewer.call("open_repo", json!({ "path": repository.path() }));
 
     comment(&mut viewer, &repository, "kept under the home directory");
-    let threads = viewer.call("list_threads", json!({ "path": repository.path() }));
+    let threads = threads_shown_by(&mut viewer, &repository);
     let review = threads[0]["review_id"].as_str().unwrap();
     let listed = stdout(&harness.trunk_review(repository.repo_path(), &["threads", review]));
 
@@ -146,9 +153,9 @@ fn two_servers_on_one_store_each_list_a_comment_written_through_the_other() {
     second.call("open_repo", json!({ "path": repository.path() }));
 
     comment(&mut first, &repository, "written through the first");
-    let listed_by_second = second.call("list_threads", json!({ "path": repository.path() }));
+    let listed_by_second = threads_shown_by(&mut second, &repository);
     comment(&mut second, &repository, "written through the second");
-    let listed_by_first = first.call("list_threads", json!({ "path": repository.path() }));
+    let listed_by_first = threads_shown_by(&mut first, &repository);
 
     assert_eq!(
         sorted_texts(&listed_by_second),

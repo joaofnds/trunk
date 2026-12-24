@@ -12,10 +12,39 @@ import {
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { aSessionCommit } from "../../__tests__/helpers/session-commit-fixture.js";
 import {
+	reviewsRead,
+	type StoredReview,
+	StoredReviews,
+} from "../../__tests__/helpers/stored-reviews.js";
+import {
 	aLineThread,
 	aPinnedThread,
 } from "../../__tests__/helpers/thread-fixture.js";
 import { toasts } from "../../lib/toast.svelte.js";
+
+const REVIEW: StoredReview = {
+	review: aReview({ thread_count: 3, unresolved_count: 3 }),
+	threads: [
+		aLineThread({ commitOid: "first", filePath: "first.txt", line: 2 }),
+		aLineThread({ commitOid: "second", filePath: "second.txt", line: 1 }),
+		aPinnedThread({
+			id: "pin",
+			filePath: "current.txt",
+			startLine: 3,
+			endLine: 3,
+			resolvedStartLine: 3,
+		}),
+	],
+	commits: [
+		aSessionCommit({ oid: "first" }),
+		aSessionCommit({ oid: "second" }),
+	],
+};
+const ANOTHER: StoredReview = {
+	review: aReview({ id: "another", title: "Another review" }),
+	threads: [],
+	commits: [],
+};
 
 let host: RepoViewHost;
 
@@ -27,25 +56,11 @@ beforeEach(() => {
 afterEach(() => host.dispose());
 
 describe("RepoView review jumps", () => {
+	let reviews: StoredReviews;
+
 	beforeEach(() => {
-		const review = aReview({ thread_count: 3, unresolved_count: 3 });
-		host.seedResponse("list_reviews", [review]);
-		host.seedResponse("get_active_review", review.id);
-		host.seedResponse("list_session_commits", [
-			aSessionCommit({ oid: "first" }),
-			aSessionCommit({ oid: "second" }),
-		]);
-		host.seedResponse("list_threads", [
-			aLineThread({ commitOid: "first", filePath: "first.txt", line: 2 }),
-			aLineThread({ commitOid: "second", filePath: "second.txt", line: 1 }),
-			aPinnedThread({
-				id: "pin",
-				filePath: "current.txt",
-				startLine: 3,
-				endLine: 3,
-				resolvedStartLine: 3,
-			}),
-		]);
+		reviews = new StoredReviews(host);
+		reviews.seed("/repo", REVIEW);
 		host.seedResponse("open_current_file", [fileDiff("current")]);
 		host.seedResponse("resolve_threads", []);
 	});
@@ -68,9 +83,9 @@ describe("RepoView review jumps", () => {
 	});
 
 	it("opens the thread's file once its machine reconnects", async () => {
-		const view = await host.openRepository({
-			repoPath: "tailnet://delta/repo",
-		});
+		const repoPath = "tailnet://delta/repo";
+		reviews.seed(repoPath, REVIEW);
+		const view = await host.openRepository({ repoPath });
 		await view.rerender({ reviewActive: true });
 		host.seedCommit("second");
 		const detail = host.holdNextReply("get_commit_detail");
@@ -115,10 +130,7 @@ describe("RepoView review jumps", () => {
 	);
 
 	it("keeps a newly shown review on screen when the old thread's commit answers", async () => {
-		host.seedResponse("list_reviews", [
-			aReview({ thread_count: 3, unresolved_count: 3 }),
-			aReview({ id: "another", title: "Another review" }),
-		]);
+		reviews.seed("/repo", REVIEW, ANOTHER);
 		const view = await host.openRepository();
 		await view.rerender({ reviewActive: true });
 		host.seedCommit("second");
@@ -313,9 +325,13 @@ describe("review file finder", () => {
 	it("preserves the query through startup review hydration", async () => {
 		const restored = aReview({ title: "Restored review" });
 		const other = aReview({ id: "OTHER001", title: "Other review" });
-		host.seedResponse("list_reviews", [restored, other]);
-		host.seedResponse("get_active_review", restored.id);
-		const initialReview = host.holdNextReply("get_active_review");
+		const held = [restored, other].map((review) => ({
+			review,
+			threads: [],
+			commits: [],
+		}));
+		new StoredReviews(host).seed("/repo", ...held);
+		const initialReview = host.holdNextReply("read_reviews");
 		const view = await host.openRepository();
 		await initialReview.entered;
 		await view.rerender({ reviewActive: true });
@@ -325,7 +341,7 @@ describe("review file finder", () => {
 		const input = screen.getByRole("combobox", { name: /Find a tracked file/ });
 		await fireEvent.input(input, { target: { value: "second" } });
 
-		initialReview.release(restored.id);
+		initialReview.release(reviewsRead(held));
 		await repliesShown();
 		files.release([
 			{ path: "first.txt", changed: false },

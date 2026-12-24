@@ -9,8 +9,19 @@ import {
 	unchangedFile,
 } from "../../__tests__/helpers/repo-view-files.js";
 import { loadedFile } from "../../__tests__/helpers/repo-view-host.js";
+import { aReview } from "../../__tests__/helpers/review-fixture.js";
+import {
+	type StoredReview,
+	StoredReviews,
+} from "../../__tests__/helpers/stored-reviews.js";
 import { toasts } from "../../lib/toast.svelte.js";
 import { setUpdateFrozen } from "../../lib/updates/updates-lifecycle.js";
+
+const EMPTY_REVIEW: StoredReview = {
+	review: aReview(),
+	threads: [],
+	commits: [],
+};
 
 let host: RepoViewFiles;
 
@@ -22,7 +33,7 @@ beforeEach(() => {
 afterEach(() => host.dispose());
 
 describe("RepoView file finder", () => {
-	beforeEach(() => host.seedResponse("get_active_review", "r1"));
+	beforeEach(() => new StoredReviews(host).seed("/repo", EMPTY_REVIEW));
 	afterEach(() => {
 		setUpdateFrozen(false);
 		for (const dialog of document.querySelectorAll("body > dialog"))
@@ -113,7 +124,7 @@ describe("RepoView current file opened over a staging file", () => {
 		}),
 		neighbor: makeFile("src/other.txt"),
 	};
-	beforeEach(() => host.seedResponse("get_active_review", "r1"));
+	beforeEach(() => new StoredReviews(host).seed("/repo", EMPTY_REVIEW));
 
 	it("keeps the full-file view without requesting a diff when the content mode changes", async () => {
 		const { rerender } = await host.showTrackedFileOverStagingFile({

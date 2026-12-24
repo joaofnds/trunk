@@ -1,4 +1,4 @@
-use trunk_lib::commands::review::rendered_threads;
+use crate::common::rendered_threads::rendered_threads;
 use trunk_review::submission::submit;
 use trunk_review::target::Target;
 

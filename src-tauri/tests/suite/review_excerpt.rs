@@ -27,7 +27,7 @@ fn colours_each_excerpt_line_past_its_gutter() {
         )
         .expect("add_thread should write the thread");
 
-    let threads = driver.list_threads().expect("list_threads should succeed");
+    let threads = driver.threads();
     drop(driver);
     let spans = &threads[0].excerpt_spans;
 
@@ -56,7 +56,7 @@ fn leaves_an_excerpt_uncoloured_when_its_language_is_unknown() {
         .add_thread("a comment", anchor_in("notes.unknownext"), "+plain words")
         .expect("add_thread should write the thread");
 
-    let threads = driver.list_threads().expect("list_threads should succeed");
+    let threads = driver.threads();
     drop(driver);
 
     assert!(

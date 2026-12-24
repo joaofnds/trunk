@@ -49,13 +49,13 @@ export const EMPTY_REPOSITORY: {
 	get_wip_diff_stats: { files_changed: 0, insertions: 0, deletions: 0 },
 	list_refs: { local: [], remote: [], tags: [], stashes: [] },
 	list_stashes: [],
-	list_reviews: [],
-	list_threads: [],
-	list_session_commits: [],
+	read_reviews: {
+		reviews: [],
+		active: null,
+		snapshots: { working_tree_snapshot: null, index_snapshot: null },
+	},
 	resolve_threads: [],
 	diff_unstaged: [],
-	get_active_review: null,
-	get_review_snapshots: { working_tree_snapshot: null, index_snapshot: null },
 	get_status: { unstaged: [], staged: [], conflicted: [] },
 	get_dirty_counts: {
 		staged: 0,

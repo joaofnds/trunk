@@ -2,8 +2,8 @@
 //! agent names as its fix, which the card draws between the replies.
 
 use crate::common::context::TestContext;
+use crate::common::rendered_threads::rendered_threads;
 use trunk_git::error::Code;
-use trunk_lib::commands::review::rendered_threads;
 use trunk_review::anchor::{Anchor, Side, Source};
 use trunk_review::channel::Channel;
 use trunk_review::delivery::Delivery;

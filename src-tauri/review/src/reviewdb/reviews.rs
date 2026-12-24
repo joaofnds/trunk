@@ -182,13 +182,18 @@ pub fn rename(
     Ok(())
 }
 
-/// The repo a review belongs to is part of its address, not just a filter: a
-/// command authorized for one repo must not reach a review in another.
 fn not_found(id: &ReviewId) -> TrunkError {
     TrunkError::new(Code::NotFound, format!("no review with id {id}"))
 }
 
-fn belongs_to(conn: &Connection, repo_path: &Path, id: &ReviewId) -> Result<(), TrunkError> {
+/// The repo a review belongs to is part of its address, not just a filter: a
+/// command authorized for one repo must not reach a review in another.
+///
+/// # Errors
+///
+/// Returns `not_found` when `id` names no review of `repo_path`, and the `SQLite` error
+/// when the query fails.
+pub fn belongs_to(conn: &Connection, repo_path: &Path, id: &ReviewId) -> Result<(), TrunkError> {
     let found: bool = conn.one(
         "SELECT EXISTS (SELECT 1 FROM reviews WHERE id = ?1 AND repo_path = ?2)",
         rusqlite::params![id, repo_key(repo_path)],

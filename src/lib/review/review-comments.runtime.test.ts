@@ -2,30 +2,25 @@ import { waitFor } from "@testing-library/svelte";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import type { Review } from "../command-replies.js";
+import { aReview } from "../../__tests__/helpers/review-fixture.js";
+import { StoredReviews } from "../../__tests__/helpers/stored-reviews.js";
 import { ReviewComments } from "./review-comments.svelte.js";
 
 let host: RepositoryReadHost;
 let manager: ReviewComments;
 let clock: FakeScheduler;
-const review: Review = {
-	id: "review",
-	title: "before",
-	state: "settled",
-	visible_to_agent: false,
-	archived: false,
-	thread_count: 0,
-	unresolved_count: 0,
-	pending_count: 0,
-	created_at: 0,
-};
+let reviews: StoredReviews;
 
 beforeEach(async () => {
 	host = new RepositoryReadHost();
 	host.install();
 	clock = new FakeScheduler();
-	host.seedResponse("list_reviews", [review]);
-	host.seedResponse("get_active_review", review.id);
+	reviews = new StoredReviews(host);
+	reviews.seed("/repo", {
+		review: aReview({ title: "before" }),
+		threads: [],
+		commits: [],
+	});
 	host.seedResponse("refresh_thread_staleness", 0);
 	manager = new ReviewComments("/repo", clock);
 	await waitFor(() => expect(manager.activeReview?.title).toBe("before"));
@@ -43,7 +38,11 @@ it("updates review projections after a completed command without either timer", 
 		command_completed: true,
 	});
 	await stale.entered;
-	host.seedResponse("list_reviews", [{ ...review, title: "after" }]);
+	reviews.seed("/repo", {
+		review: aReview({ title: "after" }),
+		threads: [],
+		commits: [],
+	});
 	stale.release(0);
 
 	await waitFor(() => expect(manager.activeReview?.title).toBe("after"));
@@ -65,7 +64,11 @@ it("catches up a busy staleness read before projecting the completed command", a
 	});
 	first.release(0);
 	await second.entered;
-	host.seedResponse("list_reviews", [{ ...review, title: "latest" }]);
+	reviews.seed("/repo", {
+		review: aReview({ title: "latest" }),
+		threads: [],
+		commits: [],
+	});
 	second.release(0);
 
 	await waitFor(() => expect(manager.activeReview?.title).toBe("latest"));

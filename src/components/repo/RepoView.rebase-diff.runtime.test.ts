@@ -13,6 +13,7 @@ import {
 } from "../../__tests__/helpers/repo-view-host.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
+import { StoredReviews } from "../../__tests__/helpers/stored-reviews.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
 
 let host: RepoViewHost;
@@ -159,22 +160,23 @@ describe("a file's diff in the rebase preview", () => {
 	});
 
 	it("shows the review's threads on its lines", async () => {
-		host.seedResponse("list_reviews", [aReview({ id: "r1" })]);
-		host.seedResponse("get_active_review", "r1");
-		host.seedResponse("list_threads", [
-			aThread({
-				review_id: "r1",
-				text: "why this line",
-				anchor: {
-					commit_oid: OLDEST.oid,
-					file_path: "second.txt",
-					source: "Diff",
-					side: "New",
-					start_line: 1,
-					end_line: 1,
-				},
-			}),
-		]);
+		new StoredReviews(host).seed("/repo", {
+			review: aReview({ thread_count: 1 }),
+			threads: [
+				aThread({
+					text: "why this line",
+					anchor: {
+						commit_oid: OLDEST.oid,
+						file_path: "second.txt",
+						source: "Diff",
+						side: "New",
+						start_line: 1,
+						end_line: 1,
+					},
+				}),
+			],
+			commits: [],
+		});
 
 		await new RebasePreview(host).openDiff();
 
