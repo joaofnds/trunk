@@ -62,8 +62,10 @@ export interface DiffLayout {
 	readonly model: DiffRowModel;
 	readonly view: VirtualizedDiff;
 	readonly creditedRow: CreditedRow;
-	list: DiffListHandle | null;
+	/** The rendered list, or null until the code's metrics are known. */
+	readonly list: DiffListHandle | null;
 	readonly topRow: number;
+	mounted(list: DiffListHandle | null): void;
 	lineAt(row: number, half: LineSide): SideLine | undefined;
 }
 
@@ -147,7 +149,7 @@ export class InlineDiff implements DiffLayout {
 	);
 	readonly topRow: number = $derived(topRowOf(this));
 	readonly creditedRow = new CreditedRow();
-	list = $state.raw<DiffListHandle | null>(null);
+	#list = $state.raw<DiffListHandle | null>(null);
 
 	readonly #geometry = $derived.by(
 		() =>
@@ -174,6 +176,14 @@ export class InlineDiff implements DiffLayout {
 		});
 	}
 
+	get list(): DiffListHandle | null {
+		return this.#list;
+	}
+
+	mounted(list: DiffListHandle | null): void {
+		this.#list = list;
+	}
+
 	lineAt(row: number): SideLine | undefined {
 		const item = this.model.rows[row];
 		if (item?.kind !== "line") return undefined;
@@ -197,7 +207,7 @@ export class SplitDiff implements DiffLayout {
 	);
 	readonly topRow: number = $derived(topRowOf(this));
 	readonly creditedRow = new CreditedRow();
-	list = $state.raw<DiffListHandle | null>(null);
+	#list = $state.raw<DiffListHandle | null>(null);
 
 	readonly #geometry = $derived.by(
 		() => new SplitRowGeometry(this.model, showsBlame(this.given)),
@@ -230,6 +240,14 @@ export class SplitDiff implements DiffLayout {
 			...viewDeps(this, shown),
 			geometry: () => this.#geometry,
 		});
+	}
+
+	get list(): DiffListHandle | null {
+		return this.#list;
+	}
+
+	mounted(list: DiffListHandle | null): void {
+		this.#list = list;
 	}
 
 	lineAt(row: number, half: LineSide): SideLine | undefined {

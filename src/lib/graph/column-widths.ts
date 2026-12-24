@@ -22,6 +22,9 @@ export interface ColumnWidths {
 	// message is flex-1, no fixed width
 }
 
+/** The widths of some of the columns, while they are being worked out. */
+export type WidthsByColumn = Partial<Record<keyof ColumnWidths, number>>;
+
 export const DEFAULT_WIDTHS: ColumnWidths = {
 	ref: 120,
 	graph: LANE_WIDTH + 2 * COLUMN_PADDING_X,
@@ -283,7 +286,7 @@ export interface BudgetRequest {
 export function shareBudget(request: BudgetRequest): Partial<ColumnWidths> {
 	const { wanted, fitted, rowWidth, reserved, floors } = request;
 	const caps = fitCaps(rowWidth);
-	const widths: Partial<ColumnWidths> = {};
+	const widths: WidthsByColumn = {};
 
 	for (const column of fitted) {
 		widths[column] = Math.max(
@@ -301,7 +304,7 @@ export function shareBudget(request: BudgetRequest): Partial<ColumnWidths> {
 
 /** Narrows the columns toward their floors, in order, until they fit the budget. */
 function yieldWidth(
-	widths: Partial<ColumnWidths>,
+	widths: WidthsByColumn,
 	floors: ColumnFloors,
 	order: readonly (keyof ColumnWidths)[],
 	budget: number,

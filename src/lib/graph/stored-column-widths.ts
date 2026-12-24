@@ -5,6 +5,7 @@ import {
 	DEFAULT_WIDTHS,
 	isSizedColumn,
 	SIZED_COLUMNS,
+	type WidthsByColumn,
 } from "./column-widths.js";
 
 /**
@@ -38,7 +39,7 @@ export function sanitizeUserWidths(
 ): Partial<ColumnWidths> | undefined {
 	if (!isSavedRecord(stored)) return undefined;
 
-	const widths: Partial<ColumnWidths> = {};
+	const widths: WidthsByColumn = {};
 	for (const [column, value] of Object.entries(stored)) {
 		if (!isSizedColumn(column) || !isUsableWidth(value)) continue;
 		widths[column] = storedWidth(value, floors[column]);

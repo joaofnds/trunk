@@ -2,10 +2,6 @@ import type { Scheduler } from "../scheduler.js";
 
 const MAX_TIMER_DELAY_MS = 2_147_483_647;
 
-interface Entry {
-	due: number;
-}
-
 interface OpenRepositories {
 	paths: readonly string[];
 	activePath: string | null;
@@ -16,10 +12,13 @@ interface OpenRepositories {
 /** One completion-based queue for every open repository. The backend additionally
  *  owns the execution permit; this queue controls cadence and tab fairness. */
 export class AutofetchScheduler {
-	private readonly entries = new Map<string, Entry>();
+	private readonly dueAt = new Map<string, number>();
 	private interval = 0;
 	private timer: number | undefined;
 	private running = false;
+	/** The repository being fetched, until it closes: one opened again meanwhile
+	 *  is due on its own. */
+	private fetching: string | null = null;
 	private disposed = false;
 	private activePath: string | null = null;
 	private focused = false;
@@ -36,8 +35,9 @@ export class AutofetchScheduler {
 		this.interval = interval;
 		const started = this.scheduler.currentTimeMs();
 		let index = 0;
-		for (const entry of this.entries.values()) {
-			entry.due = started + (++index * interval) / this.entries.size;
+		for (const path of this.dueAt.keys()) {
+			index += 1;
+			this.dueAt.set(path, started + (index * interval) / this.dueAt.size);
 		}
 
 		this.arm();
@@ -45,15 +45,16 @@ export class AutofetchScheduler {
 
 	update(repositories: OpenRepositories): void {
 		const paths = new Set(repositories.paths);
-		for (const path of this.entries.keys()) {
-			if (!paths.has(path)) this.entries.delete(path);
+		for (const path of this.dueAt.keys()) {
+			if (!paths.has(path)) this.close(path);
 		}
-		const added = [...paths].filter((path) => !this.entries.has(path));
+		const added = [...paths].filter((path) => !this.dueAt.has(path));
 		const started = this.scheduler.currentTimeMs();
 		for (const [index, path] of added.entries()) {
-			this.entries.set(path, {
-				due: started + ((index + 1) * this.interval) / added.length,
-			});
+			this.dueAt.set(
+				path,
+				started + ((index + 1) * this.interval) / added.length,
+			);
 		}
 		this.activePath = repositories.activePath;
 		this.focused = repositories.focused;
@@ -63,15 +64,24 @@ export class AutofetchScheduler {
 
 	/** A successful manual all-remotes fetch already performed this check. */
 	checked(path: string): void {
-		const entry = this.entries.get(path);
-		if (entry) entry.due = this.scheduler.currentTimeMs() + this.interval;
+		if (this.dueAt.has(path)) this.waitAnInterval(path);
 		this.arm();
 	}
 
 	dispose(): void {
 		this.disposed = true;
-		this.entries.clear();
+		this.dueAt.clear();
+		this.fetching = null;
 		this.disarm();
+	}
+
+	private close(path: string): void {
+		this.dueAt.delete(path);
+		if (this.fetching === path) this.fetching = null;
+	}
+
+	private waitAnInterval(path: string): void {
+		this.dueAt.set(path, this.scheduler.currentTimeMs() + this.interval);
 	}
 
 	private disarm(): void {
@@ -87,12 +97,10 @@ export class AutofetchScheduler {
 			!this.focused ||
 			this.manualBusy ||
 			this.interval <= 0 ||
-			this.entries.size === 0
+			this.dueAt.size === 0
 		)
 			return;
-		const due = Math.min(
-			...[...this.entries.values()].map((entry) => entry.due),
-		);
+		const due = Math.min(...this.dueAt.values());
 		this.timer = this.scheduler.setTimeout(
 			() => {
 				this.timer = undefined;
@@ -109,9 +117,9 @@ export class AutofetchScheduler {
 		if (this.disposed || this.running || !this.focused || this.manualBusy)
 			return;
 		const now = this.scheduler.currentTimeMs();
-		const overdue = [...this.entries.entries()]
-			.filter(([, { due }]) => due <= now)
-			.sort((left, right) => left[1].due - right[1].due);
+		const overdue = [...this.dueAt]
+			.filter(([, due]) => due <= now)
+			.sort(([, left], [, right]) => left - right);
 		const oldest = overdue[0];
 		if (!oldest) {
 			this.arm();
@@ -120,18 +128,19 @@ export class AutofetchScheduler {
 		// The active tab may go first for one interval. An older overdue tab then
 		// wins, so repeated activation cannot indefinitely postpone its check.
 		const preferred =
-			now - oldest[1].due < this.interval
+			now - oldest[1] < this.interval
 				? overdue.find(([tab]) => tab === this.activePath)
 				: undefined;
-		const [path, entry] = preferred ?? oldest;
+		const [path] = preferred ?? oldest;
 		this.running = true;
+		this.fetching = path;
 		try {
 			await this.fetch(path, this.interval);
 		} catch {
 			// The adapter records errors quietly. IPC failure still releases the queue.
 		} finally {
-			if (this.entries.get(path) === entry)
-				entry.due = this.scheduler.currentTimeMs() + this.interval;
+			if (this.fetching === path) this.waitAnInterval(path);
+			this.fetching = null;
 			this.running = false;
 			this.arm();
 		}

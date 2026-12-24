@@ -100,9 +100,10 @@ export function mountedRuns(
 	const runs: RowRun[] = [];
 	for (const piece of pieces) {
 		const last = runs.at(-1);
-		if (last && piece.start <= last.end)
-			last.end = Math.max(last.end, piece.end);
-		else runs.push({ ...piece });
+		if (last && piece.start <= last.end) {
+			const end = Math.max(last.end, piece.end);
+			runs[runs.length - 1] = { start: last.start, end };
+		} else runs.push(piece);
 	}
 
 	return runs;

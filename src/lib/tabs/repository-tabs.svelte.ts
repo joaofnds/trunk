@@ -33,16 +33,32 @@ interface RepositoryLifecycle {
 	failed(tab: OpenRepositoryTab, error: unknown): void;
 }
 
-interface OpeningRepository {
-	readonly path: string;
-	readonly ready: Promise<void>;
-	users: number;
+/** One open of a repository, which every tab asking for it meanwhile shares. */
+class SharedOpen {
+	#waiting = 0;
+
+	constructor(
+		readonly path: string,
+		readonly ready: Promise<void>,
+	) {}
+
+	get wanted(): boolean {
+		return this.#waiting > 0;
+	}
+
+	join(): void {
+		this.#waiting += 1;
+	}
+
+	leave(): void {
+		this.#waiting -= 1;
+	}
 }
 
 /** Restore the foreground first; prepare other backends without mounting their views. */
 export class RepositoryTabs {
 	private readonly sessions = new SvelteMap<string, RepositorySession>();
-	private readonly requestedOpens = new Map<string, OpeningRepository>();
+	private readonly requestedOpens = new Map<string, SharedOpen>();
 	private activeId = "";
 	private backgroundRunning = false;
 	private opening?: RepositorySession;
@@ -84,18 +100,18 @@ export class RepositoryTabs {
 		const key = repositoryPathKey(path);
 		let opening = this.requestedOpens.get(key);
 		if (!opening) {
-			opening = { path, ready: this.lifecycle.open(path), users: 0 };
+			opening = new SharedOpen(path, this.lifecycle.open(path));
 			this.requestedOpens.set(key, opening);
 		}
-		opening.users += 1;
+		opening.join();
 		let ready = false;
 		try {
 			await opening.ready;
 			ready = true;
 			attach(opening.path);
 		} finally {
-			opening.users -= 1;
-			if (opening.users === 0) {
+			opening.leave();
+			if (!opening.wanted) {
 				this.requestedOpens.delete(key);
 				if (ready) void this.closeUnused(opening.path);
 			}

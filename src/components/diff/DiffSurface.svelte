@@ -141,7 +141,7 @@ function pointAtRow(index: number, half: string) {
 >
 	{#if view.ready}
 		<ExactVirtualList
-			bind:this={layout.list}
+			bind:this={() => layout.list, (list) => layout.mounted(list)}
 			items={layout.model.rows}
 			rangeEdgeAt={(index, threadId) => view.rangeEdgeAt(index, threadId)}
 			heights={view.heights}

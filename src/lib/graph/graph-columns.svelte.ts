@@ -21,6 +21,7 @@ import {
 	shaContentWidth,
 	shareBudget,
 	tableMinWidth,
+	type WidthsByColumn,
 } from "./column-widths.js";
 import { LANE_WIDTH } from "./graph-constants.js";
 import { loadUserWidths, saveUserWidths } from "./saved-column-widths.js";
@@ -254,7 +255,7 @@ export class GraphColumns {
 				return;
 			}
 
-			const widths: Partial<ColumnWidths> = {};
+			const widths: WidthsByColumn = {};
 			for (const column of this.#userSized)
 				widths[column] = this.#widths[column];
 

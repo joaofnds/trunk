@@ -15,6 +15,7 @@ import {
 	type ColumnFloors,
 	type ColumnWidths,
 	isSizedColumn,
+	type WidthsByColumn,
 } from "./column-widths.js";
 import {
 	sanitizeLegacyColumnWidths,
@@ -89,7 +90,7 @@ async function legacyUserWidths(): Promise<Partial<ColumnWidths>> {
 	const resized = await readPreference("resized_columns");
 	if (!Array.isArray(resized)) return {};
 
-	const userWidths: Partial<ColumnWidths> = {};
+	const userWidths: WidthsByColumn = {};
 	for (const column of resized.filter(isSizedColumn)) {
 		userWidths[column] = widths[column];
 	}
