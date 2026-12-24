@@ -1,6 +1,5 @@
-use trunk_lib::commands::branches::RefsResponse;
-
 use crate::common::context::TestContext;
+use crate::common::snapshots::make_the_object_unreadable;
 
 #[test]
 fn list_refs_returns_local_branches() {
@@ -71,64 +70,45 @@ fn list_refs_head_flag_tracks_current_branch() {
     assert!(!main.is_head, "expected main branch NOT to be HEAD");
 }
 
+/// `main`, tracking `origin/main`, with two commits it has not pushed.
+fn two_commits_ahead() -> TestContext {
+    TestContext::builder()
+        .with_file("a", "1")
+        .with_commit("published")
+        .with_remote("origin")
+        .with_pushed("origin", "main")
+        .with_tracking("origin", "main")
+        .with_file("a", "2")
+        .with_commit("local")
+        .with_file("a", "3")
+        .with_commit("local again")
+        .build()
+}
+
+fn main_against_its_upstream(ctx: &TestContext) -> (Option<String>, usize, usize) {
+    let main = ctx.list_refs().unwrap().local.remove(0);
+
+    (main.upstream, main.ahead, main.behind)
+}
+
 #[test]
-fn list_refs_ahead_behind_tracking() {
-    // Create a repo with a local branch ahead of its tracking remote branch
-    let remote_dir = tempfile::tempdir().unwrap();
-    let bare = git2::Repository::init_bare(remote_dir.path()).unwrap();
+fn list_refs_counts_a_branch_against_its_upstream() {
+    let ctx = two_commits_ahead();
 
-    // Create initial commit in bare repo
-    {
-        let sig = git2::Signature::now("Test", "test@example.com").unwrap();
-        let tree_oid = bare.treebuilder(None).unwrap().write().unwrap();
-        let tree = bare.find_tree(tree_oid).unwrap();
-        bare.commit(Some("refs/heads/main"), &sig, &sig, "init", &tree, &[])
-            .unwrap();
-    }
-
-    // Clone into working repo
-    let work_dir = tempfile::tempdir().unwrap();
-    let fetch_opts = git2::FetchOptions::new();
-    let repo = git2::build::RepoBuilder::new()
-        .branch("main")
-        .fetch_options(fetch_opts)
-        .clone(remote_dir.path().to_str().unwrap(), work_dir.path())
-        .unwrap();
-
-    // Make a local commit so main is ahead by 1
-    {
-        let sig = git2::Signature::now("Test", "test@example.com").unwrap();
-        std::fs::write(work_dir.path().join("file.txt"), "content").unwrap();
-        let mut index = repo.index().unwrap();
-        index.add_path(std::path::Path::new("file.txt")).unwrap();
-        index.write().unwrap();
-        let tree_oid = index.write_tree().unwrap();
-        let tree = repo.find_tree(tree_oid).unwrap();
-        let parent = repo
-            .find_commit(repo.head().unwrap().target().unwrap())
-            .unwrap();
-        repo.commit(
-            Some("refs/heads/main"),
-            &sig,
-            &sig,
-            "local",
-            &tree,
-            &[&parent],
-        )
-        .unwrap();
-    }
-
-    let refs = RefsResponse::read(&mut git2::Repository::open(work_dir.path()).unwrap()).unwrap();
-    let main = refs
-        .local
-        .iter()
-        .find(|b| b.name == "main")
-        .expect("expected main branch");
-
-    assert!(
-        main.upstream.is_some(),
-        "main should have upstream tracking"
+    assert_eq!(
+        main_against_its_upstream(&ctx),
+        (Some("origin/main".to_owned()), 2, 0)
     );
-    assert_eq!(main.ahead, 1, "main should be 1 ahead of remote");
-    assert_eq!(main.behind, 0, "main should be 0 behind remote");
+}
+
+#[test]
+fn list_refs_keeps_the_counts_of_an_open_repository_that_has_not_moved() {
+    let ctx = two_commits_ahead();
+    main_against_its_upstream(&ctx);
+    make_the_object_unreadable(&ctx, &ctx.resolve_ref("main~1").unwrap());
+
+    assert_eq!(
+        main_against_its_upstream(&ctx),
+        (Some("origin/main".to_owned()), 2, 0)
+    );
 }

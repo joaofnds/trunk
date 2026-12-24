@@ -11,7 +11,7 @@ use git2::Repository;
 use trunk_git::error::TrunkError;
 use trunk_git::graph::{self, CommitMemo};
 use trunk_git::graph_input::{GraphSnapshot, RefVisibility};
-use trunk_git::refs::{self, Refs};
+use trunk_git::refs::{self, AheadBehindMemo, Refs};
 use trunk_git::types::GraphCommit;
 
 use crate::app::{App, Notice};
@@ -45,12 +45,12 @@ impl From<TrunkError> for OpenError {
     }
 }
 
-/// The repository the app shows, and what the last capture of its history walked, so
-/// the next capture reads only the commits that are new.
+/// The repository the app shows, and what the last read of it found, so the next read
+/// takes from git only what is new.
 pub struct Repo {
     root: PathBuf,
     handle: Repository,
-    memo: CommitMemo,
+    memos: Memos,
     /// The index file the last read found, or `None` when it would not tell.
     index_read: Option<IndexFile>,
 }
@@ -65,9 +65,9 @@ pub struct Repo {
 pub fn open(path: &Path) -> Result<(App, Repo), OpenError> {
     let mut handle = Repository::discover(path)?;
     let root = handle.workdir().unwrap_or_else(|| handle.path()).to_owned();
-    let memo = CommitMemo::default();
+    let memos = Memos::default();
     let index_read = IndexFile::of(handle.path());
-    let history = History::read(&mut handle, &memo)?;
+    let history = History::read(&mut handle, &memos)?;
 
     let name = root.file_name().map_or_else(
         || root.display().to_string(),
@@ -80,7 +80,7 @@ pub fn open(path: &Path) -> Result<(App, Repo), OpenError> {
         Repo {
             root,
             handle,
-            memo,
+            memos,
             index_read,
         },
     ))
@@ -139,7 +139,7 @@ impl Repo {
     fn reload(&mut self, app: &mut App) -> Result<(), OpenError> {
         let index_read = IndexFile::of(self.handle.path());
         self.handle = Repository::open(&self.root)?;
-        let history = History::read(&mut self.handle, &self.memo)?;
+        let history = History::read(&mut self.handle, &self.memos)?;
 
         app.reload(&history.refs, history.commits, history.worktree_dirty);
         self.index_read = index_read;
@@ -185,6 +185,13 @@ impl IndexFile {
     }
 }
 
+/// The commits the last capture walked, and how far each branch was from its upstream.
+#[derive(Default)]
+struct Memos {
+    commits: CommitMemo,
+    ahead_behind: AheadBehindMemo,
+}
+
 /// The refs and the laid-out history, as the repository holds them now.
 struct History {
     refs: Refs,
@@ -193,10 +200,10 @@ struct History {
 }
 
 impl History {
-    fn read(repo: &mut Repository, memo: &CommitMemo) -> Result<Self, OpenError> {
-        let refs = refs::list(repo)?;
+    fn read(repo: &mut Repository, memos: &Memos) -> Result<Self, OpenError> {
+        let refs = refs::list(repo, &memos.ahead_behind)?;
         let snapshot = GraphSnapshot::new(
-            graph::capture_remembering(repo, memo)?,
+            graph::capture_remembering(repo, &memos.commits)?,
             RefVisibility::default(),
         );
         let worktree_dirty = snapshot.worktree_dirty();

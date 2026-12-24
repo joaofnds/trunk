@@ -2,7 +2,7 @@ use git2::{Oid, Repository};
 use tempfile::TempDir;
 
 use super::{commit_file, fixture};
-use crate::refs::{RemoteTrackingBranch, list};
+use crate::refs::{AheadBehindMemo, RemoteTrackingBranch, list};
 
 /// A repository whose remote `remote` fetches through `fetch`, with a commit at the
 /// remote-tracking ref `tracking`.
@@ -35,7 +35,7 @@ fn point(repo: &Repository, name: &str, target: &str) {
 }
 
 fn names_and_remotes(repo: &mut Repository) -> Vec<(String, Option<String>)> {
-    list(repo)
+    list(repo, &AheadBehindMemo::default())
         .unwrap()
         .remote
         .into_iter()

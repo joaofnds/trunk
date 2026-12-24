@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex};
 
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::graph::CommitMemo;
+use trunk_git::refs::{self, AheadBehindMemo, Refs};
 
 use super::graph_read::{GraphRead, read_graph};
 
@@ -99,6 +100,16 @@ impl OpenRepos {
         self.repository(path)?.read_graph()
     }
 
+    /// List the refs of the repository the frontend addresses as `path`.
+    ///
+    /// # Errors
+    ///
+    /// Returns `not_open` when `path` names no open repository, and whatever
+    /// `OpenRepo::list_refs` returns.
+    pub fn list_refs(&self, path: &str) -> Result<Refs, TrunkError> {
+        self.repository(path)?.list_refs()
+    }
+
     /// Open the git repository registered for `path`.
     ///
     /// # Errors
@@ -158,21 +169,23 @@ impl FromIterator<(String, PathBuf)> for OpenRepos {
     }
 }
 
-/// One repository the app has open: where it lives, and what its graph captures have read
-/// so far, which goes when the repository closes.
+/// One repository the app has open: where it lives, and what its graph captures and ref
+/// listings have read so far, which goes when the repository closes.
 #[derive(Clone, Debug)]
 pub struct OpenRepo {
     location: PathBuf,
     pub(super) commits: Arc<CommitMemo>,
+    ahead_behind: Arc<AheadBehindMemo>,
 }
 
 impl OpenRepo {
-    /// `location`, with nothing its graph captures have read yet.
+    /// `location`, with nothing read from it yet.
     #[must_use]
     pub fn new(location: PathBuf) -> Self {
         Self {
             location,
             commits: Arc::default(),
+            ahead_behind: Arc::default(),
         }
     }
 
@@ -189,6 +202,17 @@ impl OpenRepo {
     pub fn read_graph(&self) -> Result<GraphRead, TrunkError> {
         let mut repo = git2::Repository::open(&self.location)?;
         read_graph(&mut repo, &self.commits)
+    }
+
+    /// List this repository's refs, counting how far a branch is from its upstream only
+    /// when either has moved since the last listing.
+    ///
+    /// # Errors
+    ///
+    /// The git error when the repository will not open, and whatever `refs::list` returns.
+    pub fn list_refs(&self) -> Result<Refs, TrunkError> {
+        let mut repo = git2::Repository::open(&self.location)?;
+        refs::list(&mut repo, &self.ahead_behind)
     }
 }
 

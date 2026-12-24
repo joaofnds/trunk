@@ -12,7 +12,7 @@ use trunk_lib::operation::merge;
 impl TestContext {
     /// List all refs (branches, tags, stashes) in the test repo
     pub fn list_refs(&self) -> Result<RefsResponse, TrunkError> {
-        RefsResponse::read(&mut self.repo())
+        self.state_map.list_refs(&self.path).map(RefsResponse::from)
     }
 
     /// Resolve a ref name to its OID string

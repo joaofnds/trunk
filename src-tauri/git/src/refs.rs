@@ -1,7 +1,12 @@
 //! The refs a repository has, as its sidebar lists them: the local branches with what
 //! they track, the remote-tracking branches, the tags and the stashes.
 
-use git2::{BranchType, Repository};
+mod ahead_behind;
+
+use git2::{Branch, BranchType, Repository};
+
+pub use ahead_behind::AheadBehindMemo;
+use ahead_behind::{AheadBehind, Tips};
 
 use crate::error::TrunkError;
 use crate::remote_tracking::{Remotes, is_remote_head_alias};
@@ -76,16 +81,19 @@ pub struct Refs {
     pub stashes: Vec<Stash>,
 }
 
-/// Every ref `repo` has. A branch that will not read is left out, and one whose
-/// upstream or tip will not read is listed without it.
+/// Every ref `repo` has.
+///
+/// A branch that will not read is left out, and one whose upstream or tip will not read is
+/// listed without it. `ahead_behind` answers for the branches that have not moved since
+/// the listing before.
 ///
 /// # Errors
 ///
 /// Returns the git error when HEAD will not read, or the branches, tags or stashes
 /// will not enumerate.
-pub fn list(repo: &mut Repository) -> Result<Refs, TrunkError> {
+pub fn list(repo: &mut Repository, ahead_behind: &AheadBehindMemo) -> Result<Refs, TrunkError> {
     let checked_out = checked_out(repo)?;
-    let local = local_branches(repo, checked_out.as_deref())?;
+    let local = local_branches(repo, checked_out.as_deref(), ahead_behind)?;
     let remote = remote_tracking_branches(repo)?;
     let tags = tags(repo)?;
     let stashes = stash::list(repo)?;
@@ -117,34 +125,62 @@ fn head(checked_out: Option<&[u8]>) -> Head {
 fn local_branches(
     repo: &Repository,
     checked_out: Option<&[u8]>,
+    ahead_behind: &AheadBehindMemo,
 ) -> Result<Vec<LocalBranch>, TrunkError> {
-    let branches = repo
+    let uncounted: Vec<(LocalBranch, Option<Tips>)> = repo
         .branches(Some(BranchType::Local))?
         .filter_map(Result::ok)
-        .map(|(branch, _)| {
-            let name = branch.name_bytes().map(lossy).unwrap_or_default();
-            let upstream = branch.upstream().ok();
-            let tip = branch.get().peel_to_commit().ok();
-            let (ahead, behind) = match (&upstream, &tip) {
-                (Some(upstream), Some(tip)) => upstream.get().target().map_or((0, 0), |theirs| {
-                    repo.graph_ahead_behind(tip.id(), theirs).unwrap_or((0, 0))
-                }),
-                _ => (0, 0),
-            };
+        .map(|(branch, _)| uncounted_branch(&branch, checked_out))
+        .collect();
+    let pairs = uncounted.iter().filter_map(|(_, tips)| *tips).collect();
+    let counts = ahead_behind.count(repo, &pairs)?;
+
+    let branches = uncounted
+        .into_iter()
+        .map(|(branch, tips)| {
+            let count = tips.and_then(|tips| counts.get(&tips));
+            let AheadBehind { ahead, behind } = count.copied().unwrap_or_default();
 
             LocalBranch {
-                is_head: checked_out == Some(branch.get().name_bytes()),
-                name,
-                upstream: upstream.and_then(|upstream| upstream.name_bytes().ok().map(lossy)),
-                tip: tip.as_ref().map(|tip| tip.id().to_string()),
                 ahead,
                 behind,
-                last_commit_timestamp: tip.map_or(0, |tip| tip.author().when().seconds()),
+                ..branch
             }
         })
         .collect();
 
     Ok(branches)
+}
+
+/// `branch` as neither ahead of its upstream nor behind it, and the two commits to count
+/// between when it has both.
+fn uncounted_branch(
+    branch: &Branch<'_>,
+    checked_out: Option<&[u8]>,
+) -> (LocalBranch, Option<Tips>) {
+    let upstream = branch.upstream().ok();
+    let tip = branch.get().peel_to_commit().ok();
+    let tips = tip
+        .as_ref()
+        .zip(upstream.as_ref())
+        .and_then(|(tip, upstream)| {
+            Some(Tips {
+                branch: tip.id(),
+                upstream: upstream.get().target()?,
+            })
+        });
+
+    let listed = LocalBranch {
+        name: branch.name_bytes().map(lossy).unwrap_or_default(),
+        is_head: checked_out == Some(branch.get().name_bytes()),
+        upstream: upstream.and_then(|upstream| upstream.name_bytes().ok().map(lossy)),
+        tip: tip.as_ref().map(|tip| tip.id().to_string()),
+        ahead: 0,
+        behind: 0,
+        last_commit_timestamp: tip.map_or(0, |tip| tip.author().when().seconds()),
+    };
+
+    (listed, tips)
 }
 
 /// Every remote-tracking branch but a remote's HEAD, and but a symbolic ref that

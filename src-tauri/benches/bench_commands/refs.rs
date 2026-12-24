@@ -15,9 +15,7 @@ pub fn list(c: &mut Criterion) {
     let open_repos = OpenRepos::from_iter([(path.clone(), bench_repo.path())]);
 
     c.bench_function("list_refs_inner", |b| {
-        b.iter(|| {
-            RefsResponse::read(&mut open_repos.open(&path).unwrap()).unwrap();
-        });
+        b.iter(|| RefsResponse::from(open_repos.list_refs(&path).unwrap()));
     });
 }
 

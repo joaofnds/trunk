@@ -3,15 +3,7 @@ use super::rows::summaries;
 use super::shapes::backdated_stashes::backdated_stash_repo;
 use super::shapes::opened;
 use crate::graph_input::RefVisibility;
-
-fn delete_loose_object(repo_path: &std::path::Path, oid: git2::Oid) {
-    let hex = oid.to_string();
-    let path = repo_path
-        .join(".git/objects")
-        .join(&hex[..2])
-        .join(&hex[2..]);
-    std::fs::remove_file(&path).unwrap_or_else(|e| panic!("removing {}: {e}", path.display()));
-}
+use crate::test_repo::delete_loose_object;
 
 /// R3: pushing stashes into the walk newly exposes their objects to it. A corrupt or
 /// manually-pruned object store must cost the graph that one stash, not every row in the repo.

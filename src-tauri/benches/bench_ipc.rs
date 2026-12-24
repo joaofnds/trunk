@@ -151,10 +151,10 @@ fn bench_ipc_list_refs(c: &mut Criterion) {
     let path = bench_repo.path.display().to_string();
     let state_map = OpenRepos::from_iter([(path.clone(), bench_repo.path.clone())]);
 
-    // Measure: RefsResponse::read (compute) + serde_json::to_string (serialize)
+    // Measure: OpenRepos::list_refs (compute) + serde_json::to_string (serialize)
     group.bench_function("list_refs", |b| {
         b.iter(|| {
-            let result = RefsResponse::read(&mut state_map.open(&path).unwrap()).unwrap();
+            let result = RefsResponse::from(state_map.list_refs(&path).unwrap());
             serde_json::to_string(&result).unwrap()
         });
     });
@@ -223,7 +223,7 @@ fn bench_startup_sequence(c: &mut Criterion) {
                     .unwrap();
 
                     // 3. List refs (populates sidebar)
-                    let refs = RefsResponse::read(&mut smap.open(path).unwrap()).unwrap();
+                    let refs = RefsResponse::from(smap.list_refs(path).unwrap());
                     let _ = serde_json::to_string(&refs).unwrap();
 
                     // 4. Get status (populates staging panel)
