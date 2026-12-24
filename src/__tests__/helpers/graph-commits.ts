@@ -42,9 +42,14 @@ export const REMOTE_TIP = makeCommit({
 	],
 });
 
+/** How many commits one read of the graph answers with. */
+export const PAGE = 200;
+
+/** An answer that holds `commits`. A whole page of them has more below it unless a
+ *  test says otherwise. */
 export function graphOf(
 	commits: GraphCommit[],
-	{ max_columns = 1, revision = 1 } = {},
+	{ max_columns = 1, revision = 1, has_more = commits.length >= PAGE } = {},
 ): GraphResponse {
-	return { commits, max_columns, revision, checked: true };
+	return { commits, has_more, max_columns, revision, checked: true };
 }

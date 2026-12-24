@@ -42,6 +42,7 @@ beforeEach(() => {
 	host.seedGraph({
 		commits: [makeCommit({ oid: "restored-oid", summary: "restored commit" })],
 		max_columns: 1,
+		has_more: false,
 		checked: true,
 		revision: 1,
 	});
@@ -175,6 +176,7 @@ describe("App automatic fetch coordination", () => {
 				makeCommit({ oid: "other-oid", summary: "other repository commit" }),
 			],
 			max_columns: 1,
+			has_more: false,
 			checked: true,
 			revision: 1,
 		});

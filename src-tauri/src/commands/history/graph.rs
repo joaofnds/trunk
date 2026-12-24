@@ -16,6 +16,8 @@ pub use visibility::*;
 #[derive(Debug, Serialize, Clone, TS)]
 pub struct GraphResponse {
     pub commits: Vec<GraphCommit>,
+    /// Whether the graph holds rows below `commits`.
+    pub has_more: bool,
     pub max_columns: usize,
     pub revision: u64,
     /// False when the graph may predate a change the watcher reported, which a
@@ -26,7 +28,10 @@ pub struct GraphResponse {
 impl GraphResponse {
     fn cached(graph: &GraphSnapshot, offset: usize, count: usize, version: GraphVersion) -> Self {
         let rows = graph.page(offset, count);
+        let below = offset.saturating_add(rows.commits.len());
+
         Self {
+            has_more: below < graph.oids().len(),
             commits: rows.commits,
             max_columns: rows.max_columns,
             revision: version.revision,
@@ -35,8 +40,7 @@ impl GraphResponse {
     }
 }
 
-/// Rows per page. The frontend's own BATCH must match: it decides there whether a
-/// short response means the end of history.
+/// Rows per page.
 pub(super) const PAGE: usize = 200;
 
 #[cfg(test)]

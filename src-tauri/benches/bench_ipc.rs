@@ -136,6 +136,7 @@ fn bench_ipc_get_graph(c: &mut Criterion) {
                 max_columns: result.max_columns,
                 revision: 0,
                 checked: true,
+                has_more: true,
             };
             serde_json::to_string(&response).unwrap()
         });
@@ -219,6 +220,7 @@ fn bench_startup_sequence(c: &mut Criterion) {
                         max_columns: graph.max_columns,
                         revision: 0,
                         checked: true,
+                        has_more: true,
                     })
                     .unwrap();
 

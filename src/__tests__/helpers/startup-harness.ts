@@ -49,6 +49,7 @@ export class StartupHarness {
 		this.host.seedGraph({
 			commits: [makeCommit({ oid: "history", summary: "restored history" })],
 			max_columns: 1,
+			has_more: false,
 			checked: true,
 			revision: 1,
 		});

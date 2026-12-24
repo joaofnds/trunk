@@ -59,6 +59,7 @@ beforeEach(() => {
 	host.seedGraph({
 		commits: [makeCommit({ oid: "commit-1", summary: "first commit" })],
 		max_columns: 1,
+		has_more: false,
 		checked: true,
 		revision: 1,
 	});
@@ -180,6 +181,7 @@ describe("RepoView commit file reuse", () => {
 				makeCommit({ oid: "commit-2" }),
 			],
 			max_columns: 1,
+			has_more: false,
 			checked: true,
 			revision: 1,
 		});

@@ -9,7 +9,13 @@ describe("RepositoryReadHost graph paging", () => {
 		const commits = Array.from({ length: 201 }, (_, row) =>
 			makeCommit({ oid: `commit-${row}` }),
 		);
-		const graph = { commits, max_columns: 1, revision: 2, checked: true };
+		const graph = {
+			commits,
+			max_columns: 1,
+			has_more: false,
+			revision: 2,
+			checked: true,
+		};
 		host.seedGraph(graph);
 
 		const page = await host.invoke<GraphResponse>("get_commit_graph", {
@@ -24,7 +30,13 @@ describe("RepositoryReadHost graph paging", () => {
 
 	it("rejects an obsolete revision before looking up a target", async () => {
 		const host = new RepositoryReadHost();
-		host.seedGraph({ commits: [], max_columns: 0, revision: 2, checked: true });
+		host.seedGraph({
+			commits: [],
+			max_columns: 0,
+			has_more: false,
+			revision: 2,
+			checked: true,
+		});
 
 		const page = host.invoke("get_commit_graph", {
 			offset: 0,

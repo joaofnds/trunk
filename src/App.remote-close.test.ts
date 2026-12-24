@@ -35,6 +35,7 @@ beforeEach(() => {
 	host.seedGraph({
 		commits: [makeCommit({ oid: "head-oid", summary: "head commit" })],
 		max_columns: 1,
+		has_more: false,
 		checked: true,
 		revision: 1,
 	});

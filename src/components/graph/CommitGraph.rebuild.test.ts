@@ -3,12 +3,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { makeCommit, makeRef } from "../../__tests__/helpers/factories.js";
 import { columnWidth } from "../../__tests__/helpers/graph-columns.js";
-import { graphOf } from "../../__tests__/helpers/graph-commits.js";
+import { graphOf, PAGE } from "../../__tests__/helpers/graph-commits.js";
 import { GraphHost } from "../../__tests__/helpers/graph-host.js";
 import {
 	commitAt,
 	oidAt,
-	PAGE,
 	pageFrom,
 } from "../../__tests__/helpers/graph-pages.js";
 import { showingCommit } from "../../__tests__/helpers/graph-props.js";

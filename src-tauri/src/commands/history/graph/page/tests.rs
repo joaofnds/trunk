@@ -51,6 +51,34 @@ fn a_page_near_the_end_holds_the_rows_that_are_left() {
     assert_eq!(tail[49].oid, fixture.oids[449]);
 }
 
+/// Whether rows follow the first `loaded` of a history two pages long.
+fn more_follow(loaded: usize) -> bool {
+    let fixture = HistoryFixture::with_rows(2 * PAGE);
+
+    tauri::async_runtime::block_on(get_commit_graph(
+        activity(),
+        "/repo".into(),
+        0,
+        Some(loaded),
+        None,
+        None,
+        fixture.app.state(),
+    ))
+    .unwrap()
+    .unwrap()
+    .has_more
+}
+
+#[test]
+fn rows_follow_a_prefix_one_short_of_the_whole_history() {
+    assert!(more_follow(2 * PAGE - 1));
+}
+
+#[test]
+fn nothing_follows_a_history_that_ends_with_a_whole_page() {
+    assert!(!more_follow(2 * PAGE));
+}
+
 fn page_through(
     fixture: &HistoryFixture,
     offset: usize,

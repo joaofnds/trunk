@@ -42,6 +42,7 @@ export const EMPTY_REPOSITORY: {
 	get_commit_graph: {
 		commits: [],
 		max_columns: 0,
+		has_more: false,
 		revision: 1,
 		checked: true,
 	},

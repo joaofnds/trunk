@@ -1,11 +1,10 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { graphOf } from "../../__tests__/helpers/graph-commits.js";
+import { graphOf, PAGE } from "../../__tests__/helpers/graph-commits.js";
 import {
 	commitAt,
 	historyOf,
 	oidAt,
-	PAGE,
 } from "../../__tests__/helpers/graph-pages.js";
 import { listViewport } from "../../__tests__/helpers/graph-panning.js";
 import {

@@ -13,6 +13,7 @@ import {
 	restoreDomPolyfills,
 } from "../../../tests/app/harness/dom.js";
 import { makeCommit, makeRef } from "../../__tests__/helpers/factories.js";
+import { PAGE } from "../../__tests__/helpers/graph-commits.js";
 import { graphOf, showingCommit } from "../../__tests__/helpers/graph-props.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
@@ -47,6 +48,7 @@ function graph(revision: number): GraphResponse {
 			}),
 		],
 		max_columns: 1,
+		has_more: false,
 		checked: true,
 		revision,
 	};
@@ -216,7 +218,13 @@ describe("CommitGraph automatic ref updates", () => {
 						{ files_changed: 1, insertions: 11, deletions: 0 },
 					]),
 			);
-		const history = { commits, max_columns: 1, revision: 1, checked: true };
+		const history = {
+			commits,
+			max_columns: 1,
+			has_more: false,
+			revision: 1,
+			checked: true,
+		};
 		host.seedGraph(history, stats(0, 200));
 		const view = mountGraph(1);
 		await screen.findByText("commit 0");
@@ -272,6 +280,7 @@ describe("CommitGraph automatic ref updates", () => {
 		host.seedGraph({
 			commits: fetched,
 			max_columns: 1,
+			has_more: false,
 			revision: 2,
 			checked: true,
 		});
@@ -358,14 +367,20 @@ describe("CommitGraph automatic ref updates", () => {
 	});
 
 	it("recovers a rejected page while retaining stats for commits still in the replacement", async () => {
-		const commits = Array.from({ length: 200 }, (_, index) =>
+		const commits = Array.from({ length: PAGE + 1 }, (_, index) =>
 			makeCommit({
 				oid: `oid-${index}`,
 				summary: `commit ${index}`,
 				in_head_chain: true,
 			}),
 		);
-		host.seedGraph({ commits, max_columns: 1, revision: 1, checked: true });
+		host.seedGraph({
+			commits,
+			max_columns: 1,
+			has_more: false,
+			revision: 1,
+			checked: true,
+		});
 		host.seedResponse(
 			"get_commit_stats",
 			Object.fromEntries(

@@ -22,10 +22,9 @@ search results or graph-indexed statistics name the displayed revision. A cache
 replacement can reject an older read before its notification reaches the frontend.
 
 **Page**: one fixed-size slice of the laid-out graph the frontend fetches at a time,
-200 rows. Both sides hold that size independently, the backend in `commands/history/graph.rs` and `BATCH`
-in `graph-pages.svelte.ts`, which reads a short response as the end of history. A page is a slice
-of the layout as it stands when the request is answered, so it is only meaningful against
-the layout that produced it.
+200 rows. The backend owns that size, in `commands/history/graph.rs`, and each answer
+says whether more rows follow it. A page is a slice of the layout as it stands when the
+request is answered, so it is only meaningful against the layout that produced it.
 
 **Stale page**: a page that lands after the graph was rebuilt underneath it, describing a
 layout that no longer exists. It is dropped rather than appended, because its rows were laid

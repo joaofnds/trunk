@@ -16,6 +16,7 @@ fn a_maximum_offset_returns_no_graph_rows() {
     );
 
     assert!(page.commits.is_empty());
+    assert!(!page.has_more);
 }
 
 #[test]

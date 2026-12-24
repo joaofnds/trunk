@@ -1,7 +1,6 @@
 import type { DiffStat, GraphResponse } from "../../lib/command-replies.js";
 import type { TrunkError } from "../../lib/invoke.js";
-
-const PAGE = 200;
+import { PAGE } from "./graph-commits.js";
 
 /** A commit graph the backend reads a page at a time. */
 export class SeededGraph {
@@ -15,7 +14,13 @@ export class SeededGraph {
 
 		const span = this.span(args);
 
-		return span && { ...this.graph, commits: this.commits(span) };
+		return (
+			span && {
+				...this.graph,
+				commits: this.commits(span),
+				has_more: span.offset + span.count < this.graph.commits.length,
+			}
+		);
 	}
 
 	/** The stats of `all` that belong to the page a read names. */

@@ -6,8 +6,6 @@ import { isTrunkError, safeInvoke } from "../invoke.js";
 import { failedForNoConnection } from "../machines/machine-connections.svelte.js";
 import { getScheduler } from "../scheduler.js";
 
-const BATCH = 200;
-
 type PageResult = "appended" | "target_absent" | "failed" | "stale";
 
 interface PageRequest {
@@ -150,7 +148,7 @@ export class GraphPages {
 
 	/** Shows a graph read elsewhere, unless a newer one is already here. */
 	show(response: GraphResponse): void {
-		void this.#adopt(response, BATCH, this.#sequence);
+		void this.#adopt(response, this.#sequence);
 	}
 
 	async #readPage(through: string | undefined): Promise<PageResult> {
@@ -202,7 +200,7 @@ export class GraphPages {
 	#append(response: GraphResponse): void {
 		this.#describe(response);
 		this.#commits = this.#commits.concat(response.commits);
-		if (response.commits.length < BATCH) this.#hasMore = false;
+		this.#hasMore = response.has_more;
 		this.view.appended(response.commits);
 	}
 
@@ -260,7 +258,7 @@ export class GraphPages {
 			const response = await read(depth);
 			answered?.();
 			if (response === null) this.#keep(sequence);
-			else await this.#adopt(response, depth, sequence);
+			else await this.#adopt(response, sequence);
 		} catch (error) {
 			if (!this.#mounted || sequence !== this.#sequence) return;
 			if (failedForNoConnection(error)) return;
@@ -279,7 +277,6 @@ export class GraphPages {
 
 	#adopt(
 		response: GraphResponse,
-		requestedDepth: number,
 		readSequence: number,
 	): Promise<void> | undefined {
 		// A visibility command and a refresh can return in either order. The
@@ -294,10 +291,8 @@ export class GraphPages {
 			return;
 
 		const depth = this.#commits.length;
-		const received = response.commits.length;
-		const reachedEnd = received < Math.max(BATCH, requestedDepth);
-		if (received >= depth || reachedEnd) {
-			this.#replace(response, requestedDepth);
+		if (response.commits.length >= depth || !response.has_more) {
+			this.#replace(response);
 			return;
 		}
 
@@ -329,7 +324,7 @@ export class GraphPages {
 		} catch (error) {
 			if (isStale()) return;
 
-			this.#replace(response, BATCH);
+			this.#replace(response);
 			this.#fail(error);
 			return;
 		}
@@ -338,18 +333,18 @@ export class GraphPages {
 		// Held at installation, so a scroll or jump while either read was in flight
 		// owns the viewport.
 		const restorePlace = this.view.holdPlace();
-		this.#replace(expanded, depth);
+		this.#replace(expanded);
 		const installed = this.#sequence;
 
 		await restorePlace(() => this.#mounted && installed === this.#sequence);
 	}
 
-	#replace(response: GraphResponse, requestedDepth: number): void {
+	#replace(response: GraphResponse): void {
 		this.#recovery = undefined;
 		this.#sequence += 1;
 		this.#describe(response);
 		this.#commits = response.commits;
-		this.#hasMore = response.commits.length >= Math.max(BATCH, requestedDepth);
+		this.#hasMore = response.has_more;
 		this.#error = null;
 		this.view.replaced(response.commits);
 	}

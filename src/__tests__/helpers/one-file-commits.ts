@@ -80,7 +80,13 @@ export class OneFileCommits {
 			makeCommit({ oid, summary: `${path} commit` }),
 		);
 
-		return { commits, max_columns: commits.length, checked: true, revision: 1 };
+		return {
+			commits,
+			max_columns: commits.length,
+			has_more: false,
+			checked: true,
+			revision: 1,
+		};
 	}
 
 	private diff(path: string, file: string, options: DiffRequestOptions) {

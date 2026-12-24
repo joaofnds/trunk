@@ -69,6 +69,7 @@ export class RepoViewHost extends RepositoryReadHost {
 				makeCommit({ oid: "fourth", summary: "fourth change" }),
 			],
 			max_columns: 1,
+			has_more: false,
 			checked: true,
 			revision: 1,
 		});

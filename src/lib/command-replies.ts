@@ -244,7 +244,11 @@ lane_ref: RefLabel | null, };
 
 export type GraphEdge = { from_column: number, to_column: number, edge_type: EdgeType, color_index: number, dashed: boolean, };
 
-export type GraphResponse = { commits: Array<GraphCommit>, max_columns: number, revision: number, 
+export type GraphResponse = { commits: Array<GraphCommit>, 
+/**
+ * Whether the graph holds rows below `commits`.
+ */
+has_more: boolean, max_columns: number, revision: number, 
 /**
  * False when the graph may predate a change the watcher reported, which a
  * refresh brings in.

@@ -18,6 +18,7 @@ const DISK_FULL = { code: "io_error", message: "disk full" } as const;
 const laidOut: GraphResponse = {
 	commits: [makeCommit({ oid: "laid-out-again" })],
 	max_columns: 1,
+	has_more: false,
 	revision: 2,
 	checked: true,
 };

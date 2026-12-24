@@ -23,7 +23,13 @@ function graphPathsRequested(): unknown[] {
 }
 
 function showHistory(commits: GraphCommit[]) {
-	host.seedGraph({ commits, max_columns: 1, checked: true, revision: 1 });
+	host.seedGraph({
+		commits,
+		max_columns: 1,
+		has_more: false,
+		checked: true,
+		revision: 1,
+	});
 }
 
 // jsdom inherits custom properties but never substitutes var(), so the header

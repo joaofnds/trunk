@@ -1,10 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { graphOf } from "../../__tests__/helpers/graph-commits.js";
+import { graphOf, PAGE } from "../../__tests__/helpers/graph-commits.js";
 import {
 	commitAt,
 	historyOf,
 	oidAt,
-	PAGE,
 	pageFrom,
 } from "../../__tests__/helpers/graph-pages.js";
 import {
@@ -33,7 +32,7 @@ beforeEach(async () => {
 	search = await SearchedGraph.open(host, [
 		changeNamed("earlier"),
 		changeNamed("latest"),
-		...historyOf(PAGE - 2),
+		...historyOf(PAGE),
 	]);
 });
 

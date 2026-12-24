@@ -1,11 +1,10 @@
 import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { graphOf } from "../../__tests__/helpers/graph-commits.js";
+import { graphOf, PAGE } from "../../__tests__/helpers/graph-commits.js";
 import { GraphHost } from "../../__tests__/helpers/graph-host.js";
 import {
 	commitAt,
 	oidAt,
-	PAGE,
 	pageFrom,
 } from "../../__tests__/helpers/graph-pages.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";

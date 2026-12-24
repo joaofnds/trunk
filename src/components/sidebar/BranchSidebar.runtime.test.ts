@@ -54,7 +54,13 @@ function refs(name: string): RefsResponse {
 }
 
 function graphAtRevision(revision: number): GraphResponse {
-	return { commits: [], max_columns: 0, revision, checked: true };
+	return {
+		commits: [],
+		max_columns: 0,
+		has_more: false,
+		revision,
+		checked: true,
+	};
 }
 
 describe("BranchSidebar branch creation", () => {
@@ -330,6 +336,7 @@ describe("BranchSidebar actions on colliding remote labels", () => {
 	const nextGraph: GraphResponse = {
 		commits: [],
 		max_columns: 0,
+		has_more: false,
 		revision: 1,
 		checked: true,
 	};

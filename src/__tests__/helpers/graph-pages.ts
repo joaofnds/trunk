@@ -1,8 +1,6 @@
 import type { GraphCommit } from "../../lib/command-replies.js";
 import { makeCommit } from "./factories.js";
-
-/** How many commits one read of the graph answers with. */
-export const PAGE = 200;
+import { PAGE } from "./graph-commits.js";
 
 /** The id of the commit on `row`. A test that lays the same rows out twice names
  *  each layout with a tag, so no row of one is taken for a row of the other. */

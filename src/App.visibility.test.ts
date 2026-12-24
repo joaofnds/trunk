@@ -17,6 +17,7 @@ const topicRefs: RefsResponse = {
 const filteredGraph = {
 	commits: [makeCommit({ oid: "history", summary: "filtered history" })],
 	max_columns: 1,
+	has_more: false,
 	checked: true,
 	revision: 2,
 };

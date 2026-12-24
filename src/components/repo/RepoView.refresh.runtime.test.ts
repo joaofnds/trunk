@@ -55,6 +55,7 @@ describe("RepoView repository refresh", () => {
 		const graphAt = (revision: number) => ({
 			commits: [makeCommit({ oid: "first", summary: `revision ${revision}` })],
 			max_columns: 1,
+			has_more: false,
 			checked: true,
 			revision,
 		});

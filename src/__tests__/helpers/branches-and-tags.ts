@@ -38,6 +38,7 @@ export function seedBranchesAndTags(host: RepositoryReadHost): void {
 			makeCommit({ oid: "tag-oid", summary: "tagged v1", refs: [V1] }),
 		],
 		max_columns: 1,
+		has_more: false,
 		checked: true,
 		revision: 1,
 	});
