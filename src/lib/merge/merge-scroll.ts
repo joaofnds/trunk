@@ -1,3 +1,5 @@
+import { partitionPoint } from "../partition-point.js";
+
 /**
  * Scroll correspondence between the merge editor's two side panes and its
  * output. The sides draw every region at one aligned height; the output holds
@@ -7,15 +9,7 @@
  * A layout is the top of each region in one pane plus the bottom of the last,
  * so region `r` spans `[tops[r], tops[r + 1])`.
  */
-type RegionLayout = readonly number[];
-
-/** The tops of each region in a pane whose regions are `heights` tall. */
-export function layoutFrom(heights: readonly number[]): RegionLayout {
-	const tops = new Array<number>(heights.length + 1);
-	tops[0] = 0;
-	for (let r = 0; r < heights.length; r++) tops[r + 1] = tops[r] + heights[r];
-	return tops;
-}
+type RegionLayout = ArrayLike<number>;
 
 /**
  * The offset in `to` that shows what `y` shows in `from`: the same region, at
@@ -40,14 +34,9 @@ export function mapOffset(
 
 /** Index of the region containing y, or the final boundary beyond the document. */
 export function regionAt(from: RegionLayout, y: number): number {
-	let lo = 0;
-	let hi = from.length - 1;
-	while (lo < hi) {
-		const mid = (lo + hi + 1) >> 1;
-		if (from[mid] <= y) lo = mid;
-		else hi = mid - 1;
-	}
-	return lo;
+	const reached = partitionPoint(from.length, (region) => from[region] <= y);
+
+	return Math.max(0, reached - 1);
 }
 
 /**

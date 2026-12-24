@@ -1,15 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { conflictNearest, layoutFrom, mapOffset } from "./merge-scroll";
-
-describe("layoutFrom", () => {
-	it("stacks each region below the one before it", () => {
-		expect(layoutFrom([10, 0, 30])).toEqual([0, 10, 10, 40]);
-	});
-});
+import { buildOffsets } from "../virtual-window.js";
+import { conflictNearest, mapOffset } from "./merge-scroll.js";
 
 describe("mapOffset", () => {
-	const sides = layoutFrom([100, 50, 100]);
-	const output = layoutFrom([100, 20, 100]);
+	const sides = buildOffsets([100, 50, 100]);
+	const output = buildOffsets([100, 20, 100]);
 
 	it("keeps a region's lines lined up where both panes draw it alike", () => {
 		expect(mapOffset(sides, output, 40)).toBe(40);
@@ -28,7 +23,7 @@ describe("mapOffset", () => {
 	});
 
 	it("holds still through a region the other pane does not draw", () => {
-		const empty = layoutFrom([100, 0, 100]);
+		const empty = buildOffsets([100, 0, 100]);
 
 		expect([110, 140].map((y) => mapOffset(sides, empty, y))).toEqual([
 			100, 100,
@@ -36,7 +31,7 @@ describe("mapOffset", () => {
 	});
 
 	it("skips a region it does not draw when mapping the other way", () => {
-		const empty = layoutFrom([100, 0, 100]);
+		const empty = buildOffsets([100, 0, 100]);
 
 		expect(mapOffset(empty, sides, 100)).toBe(150);
 	});
@@ -46,7 +41,7 @@ describe("mapOffset", () => {
 	});
 
 	it("passes the offset through when there are no regions", () => {
-		expect(mapOffset(layoutFrom([]), layoutFrom([]), 12)).toBe(12);
+		expect(mapOffset(buildOffsets([]), buildOffsets([]), 12)).toBe(12);
 	});
 });
 

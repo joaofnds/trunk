@@ -1,3 +1,5 @@
+import { partitionPoint } from "./partition-point.js";
+
 interface VirtualWindow {
 	/** First row index to render, inclusive. */
 	readonly start: number;
@@ -20,24 +22,6 @@ export function buildOffsets(heights: ArrayLike<number>): Float64Array {
 	}
 
 	return offsets;
-}
-
-/** The last index whose row top passes `within`, which the first does and none
- *  after a failing one. */
-function lastIndexWhere(
-	offsets: Float64Array,
-	within: (rowTop: number) => boolean,
-): number {
-	let low = 0;
-	let high = offsets.length - 1;
-
-	while (low < high) {
-		const mid = (low + high + 1) >> 1;
-		if (within(offsets[mid])) low = mid;
-		else high = mid - 1;
-	}
-
-	return low;
 }
 
 /** The rows covering the viewport, derived rather than estimated: with exact
@@ -71,16 +55,10 @@ export function windowFor(
 		scrollTop + Math.max(0, viewportHeight) + runway,
 	);
 
-	const start = Math.min(
-		count - 1,
-		lastIndexWhere(offsets, (rowTop) => rowTop <= top),
-	);
+	const start = partitionPoint(count, (row) => offsets[row] <= top) - 1;
 	// A row whose top sits exactly on the viewport's bottom edge is not visible.
-	const last = Math.min(
-		count - 1,
-		lastIndexWhere(offsets, (rowTop) => rowTop < bottom),
-	);
-	const end = Math.min(count, Math.max(start + 1, last + 1));
+	const reached = partitionPoint(count, (row) => offsets[row] < bottom);
+	const end = Math.max(start + 1, reached);
 
 	return { start, end, offsetTop: offsets[start], totalHeight };
 }

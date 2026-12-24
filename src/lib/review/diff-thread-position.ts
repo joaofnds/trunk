@@ -1,3 +1,5 @@
+import { partitionPoint } from "../partition-point.js";
+
 export interface ThreadReadingPosition {
 	readonly threadId: string;
 	readonly entry: string | null;
@@ -13,15 +15,12 @@ const COMPOSER = "[data-thread-composer]";
 const REPLY = "[data-thread-reply-body]";
 
 function atY<T extends Element>(nodes: ArrayLike<T>, y: number): T | null {
-	let start = 0;
-	let end = nodes.length;
-	while (start < end) {
-		const middle = (start + end) >>> 1;
-		if (nodes[middle].getBoundingClientRect().bottom <= y) start = middle + 1;
-		else end = middle;
-	}
+	const above = partitionPoint(
+		nodes.length,
+		(at) => nodes[at].getBoundingClientRect().bottom <= y,
+	);
 
-	return nodes[start] ?? null;
+	return nodes[above] ?? null;
 }
 
 export function threadPositionAt(row: Element, y: number) {

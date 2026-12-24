@@ -1,4 +1,5 @@
 import type { MergeRegion } from "../command-replies.js";
+import { buildOffsets } from "../virtual-window.js";
 import { conflictScroll, placesOf } from "./merge-conflict-scroll.js";
 import { contextScroll } from "./merge-context-scroll.js";
 import {
@@ -6,7 +7,7 @@ import {
 	type RegionScroll,
 	RegionSource,
 } from "./merge-region-scroll.js";
-import { layoutFrom, regionAt } from "./merge-scroll.js";
+import { regionAt } from "./merge-scroll.js";
 import type { SideRows } from "./merge-side-rows.js";
 
 /** A pick only changes conflict geometry. Reuse folded/wrapped context until
@@ -36,7 +37,7 @@ function joined(
 	source: readonly number[],
 	maps: readonly RegionScroll[],
 ): MergeScrollLayout {
-	const output = layoutFrom(maps.map((map) => map.height));
+	const output = buildOffsets(maps.map((map) => map.height));
 	return {
 		toOutput(side, y) {
 			const i = regionAt(source, y);

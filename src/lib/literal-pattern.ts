@@ -1,3 +1,5 @@
+import { partitionPoint } from "./partition-point.js";
+
 export interface FoundMatches<Match> {
 	readonly length: number;
 	at(index: number): Match | undefined;
@@ -48,15 +50,16 @@ export function findLiteralMatches<Location extends object>(
 			if (!Number.isInteger(index) || index < 0 || index >= length)
 				return undefined;
 
-			let lower = 0;
-			let upper = checkpoints.length;
-			while (lower + 1 < upper) {
-				const mid = Math.floor((lower + upper) / 2);
-				if (checkpoints[mid].index <= index) lower = mid;
-				else upper = mid;
-			}
-
-			const { location, content, offset, index: first } = checkpoints[lower];
+			const passed = partitionPoint(
+				checkpoints.length,
+				(at) => checkpoints[at].index <= index,
+			);
+			const {
+				location,
+				content,
+				offset,
+				index: first,
+			} = checkpoints[passed - 1];
 			pattern.lastIndex = offset;
 			for (let skip = first; skip < index; skip++) pattern.test(content);
 

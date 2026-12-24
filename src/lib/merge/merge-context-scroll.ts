@@ -1,4 +1,5 @@
 import { appendToList } from "../append-to-list.js";
+import { partitionPoint } from "../partition-point.js";
 import { buildOffsets } from "../virtual-window.js";
 import { MERGE_LINE_HEIGHT, mergeLineHeight } from "./merge-line-height.js";
 import {
@@ -110,7 +111,11 @@ class OutputLines {
 
 		this.#places ??= placesByText(this.lines, this.#next, this.end);
 		const places = this.#places.get(text) ?? [];
-		return places[firstAtLeast(places, this.#next)] ?? this.end;
+		const passed = partitionPoint(
+			places.length,
+			(at) => places[at] < this.#next,
+		);
+		return places[passed] ?? this.end;
 	}
 }
 
@@ -123,15 +128,4 @@ function placesByText(
 	for (let i = start; i < end; i++) appendToList(places, lines[i], i);
 
 	return places;
-}
-
-function firstAtLeast(sorted: readonly number[], value: number): number {
-	let low = 0;
-	let high = sorted.length;
-	while (low < high) {
-		const middle = (low + high) >>> 1;
-		if (sorted[middle] < value) low = middle + 1;
-		else high = middle;
-	}
-	return low;
 }
