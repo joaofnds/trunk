@@ -108,13 +108,7 @@ declare const kind: unique symbol;
 ";
 
 /// The kinds of text the frontend still takes for any other text.
-const STILL_ANY_TEXT: [&str; 5] = [
-    "BranchName",
-    "CommitId",
-    "RemoteName",
-    "TagName",
-    "UpdatePermit",
-];
+const STILL_ANY_TEXT: [&str; 1] = ["CommitId"];
 
 /// How TypeScript declares `T`. A Rust type over a text alone keeps the text out of the
 /// places meant for another kind there too.

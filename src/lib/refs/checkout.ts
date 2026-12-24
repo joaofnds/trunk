@@ -1,6 +1,8 @@
+import type { BranchName } from "../command-replies.js";
 import { reportErrorToast } from "../error-report.js";
 import { isTrunkError, safeInvoke } from "../invoke.js";
 import { showToast } from "../toast.svelte.js";
+import type { BranchRef } from "./shown-ref.js";
 
 export const CHECKOUT_CONFLICT_MESSAGE =
 	"Checking this out would overwrite your uncommitted changes. Commit them, or stage and stash them, first.";
@@ -11,9 +13,18 @@ export type CheckoutOutcome = "checked-out" | "conflict" | "failed";
 
 // Each tells the user how it ended, so a caller only decides what to show next.
 
-export function checkOutLocalBranch(
+export function checkOutRef(
 	path: string,
-	branchName: string,
+	ref: BranchRef,
+): Promise<CheckoutOutcome> {
+	return ref.refType === "RemoteBranch"
+		? checkOutRemoteBranch(path, ref.refName)
+		: checkOutLocalBranch(path, ref.shown);
+}
+
+function checkOutLocalBranch(
+	path: string,
+	branchName: BranchName,
 ): Promise<CheckoutOutcome> {
 	return reported("Checkout failed", async () => {
 		await safeInvoke("checkout_branch", { path, branchName });
@@ -24,7 +35,7 @@ export function checkOutLocalBranch(
 
 /** Checks out the local branch that follows the remote one, creating it when
  *  there is none. */
-export function checkOutRemoteBranch(
+function checkOutRemoteBranch(
 	path: string,
 	remoteRef: string,
 ): Promise<CheckoutOutcome> {

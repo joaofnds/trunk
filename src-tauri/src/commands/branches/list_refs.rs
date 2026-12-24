@@ -1,5 +1,6 @@
 use serde::Serialize;
 use tauri::State;
+use trunk_git::branch_name::BranchName;
 use trunk_git::error::TrunkError;
 use trunk_git::refs::{LocalBranch, Refs, RemoteTrackingBranch, Tag};
 use trunk_git::types::{RefLabel, RefType};
@@ -11,6 +12,7 @@ use crate::state::RepoState;
 
 #[derive(Debug, Serialize, Clone, TS)]
 pub struct BranchInfo {
+    #[ts(as = "BranchName")]
     pub name: String,
     pub is_head: bool,
     pub upstream: Option<String>,

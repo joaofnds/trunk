@@ -2,6 +2,7 @@ import { setImmediate } from "node:timers";
 import { setImmediate as nextTurn } from "node:timers/promises";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { FakePreferences } from "../../__tests__/helpers/fake-preferences.js";
+import { anUpdatePermit } from "../../__tests__/helpers/update-permit.js";
 import { setUpdateFrozen } from "../update-freeze.js";
 import {
 	flushPreferencesForUpdate,
@@ -96,7 +97,7 @@ describe("flushPreferencesForUpdate", () => {
 		freeze();
 		older.release();
 
-		await flushPreferencesForUpdate("permit");
+		await flushPreferencesForUpdate(anUpdatePermit("permit"));
 
 		await Promise.all([earlier, later]);
 		expect(preferences.saved.get("zoom_level")).toBe(2);
@@ -111,7 +112,7 @@ describe("flushPreferencesForUpdate", () => {
 		freeze();
 		releaseReads();
 
-		await flushPreferencesForUpdate("permit");
+		await flushPreferencesForUpdate(anUpdatePermit("permit"));
 
 		await changing;
 		expect(preferences.saved.get("recent_repos")).toEqual(["/atlas"]);
@@ -138,7 +139,7 @@ describe("flushPreferencesForUpdate", () => {
 			void preference.update(() => chosen).catch(() => {});
 			freeze();
 
-			const flushed = flushPreferencesForUpdate("permit");
+			const flushed = flushPreferencesForUpdate(anUpdatePermit("permit"));
 			setImmediate(releaseReads);
 			await flushed;
 			unsubscribe();

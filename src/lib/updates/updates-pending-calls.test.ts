@@ -2,6 +2,7 @@ import { setImmediate } from "node:timers";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { afterEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
+import { anUpdatePermit } from "../../__tests__/helpers/update-permit.js";
 import { ask } from "../dialog.js";
 import { invokeForUpdate, invokesSettled, safeInvoke } from "../invoke.js";
 import { realScheduler } from "../scheduler.js";
@@ -38,7 +39,7 @@ describe("a restart to update", () => {
 		const pending = safeInvoke("git_push", { path: "/repo" });
 		let installed = false;
 		const preparation = new UpdatePreparation({
-			prepare: async () => "permit",
+			prepare: async () => anUpdatePermit("permit"),
 			drained: async () => {},
 			install: async () => {
 				installed = true;
@@ -70,7 +71,7 @@ describe("a restart to update", () => {
 		});
 		const clock = new FakeScheduler();
 		const preparation = new UpdatePreparation({
-			prepare: async () => "permit",
+			prepare: async () => anUpdatePermit("permit"),
 			drained: async () => {},
 			install: async () => {
 				calls.push("install");
@@ -111,7 +112,10 @@ describe("a restart to update", () => {
 		});
 		setUpdateFrozen(true);
 
-		await invokeForUpdate("permit", "prefs_set", { key: "zoom", value: 1 });
+		await invokeForUpdate(anUpdatePermit("permit"), "prefs_set", {
+			key: "zoom",
+			value: 1,
+		});
 
 		expect(sent).toEqual([
 			["prefs_set", { key: "zoom", value: 1, __updatePermit: "permit" }],

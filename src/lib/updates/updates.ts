@@ -1,3 +1,4 @@
+import type { UpdatePermit } from "../command-replies.js";
 import { safeInvoke } from "../invoke.js";
 
 export function releaseUrl(version: string | null): string {
@@ -15,8 +16,10 @@ export const updates = {
 	download: (version: string) => safeInvoke("updates_download", { version }),
 	cancel: () => safeInvoke("updates_cancel"),
 	prepare: (version: string) => safeInvoke("updates_prepare", { version }),
-	drained: (token: string) => safeInvoke("updates_drained", { token }),
-	abort: (token: string) => safeInvoke("updates_abort", { token }),
-	install: (version: string, token: string) =>
-		safeInvoke("updates_install", { version, token }),
+	drained: (permit: UpdatePermit) =>
+		safeInvoke("updates_drained", { token: permit }),
+	abort: (permit: UpdatePermit) =>
+		safeInvoke("updates_abort", { token: permit }),
+	install: (version: string, permit: UpdatePermit) =>
+		safeInvoke("updates_install", { version, token: permit }),
 };

@@ -1,7 +1,9 @@
+import type { UpdatePermit } from "../command-replies.js";
+
 export interface UpdateCapture {
 	readonly generation: string;
 	readonly blocker: string | null;
-	flush(permit: string): Promise<void>;
+	flush(permit: UpdatePermit): Promise<void>;
 	discard?(): Promise<void>;
 }
 
@@ -10,10 +12,10 @@ export interface UpdateParticipant {
 }
 
 export interface PreparationHost {
-	prepare(version: string): Promise<string>;
-	drained(token: string): Promise<void>;
-	install(version: string, token: string): Promise<void>;
-	abort(token: string): Promise<unknown>;
+	prepare(version: string): Promise<UpdatePermit>;
+	drained(permit: UpdatePermit): Promise<void>;
+	install(version: string, permit: UpdatePermit): Promise<void>;
+	abort(permit: UpdatePermit): Promise<unknown>;
 	freeze(frozen: boolean): void;
 	settle(): Promise<void>;
 	/** Whether the restart is still waiting on earlier work and can be called off. */
@@ -78,7 +80,7 @@ export class UpdatePreparation {
 	private async prepareAndInstall(version: string): Promise<void> {
 		this.host.freeze(true);
 		let captures: Capture[];
-		let permit: string;
+		let permit: UpdatePermit;
 		try {
 			captures = this.capture();
 			permit = await this.host.prepare(version);
@@ -115,7 +117,7 @@ export class UpdatePreparation {
 
 	private async flushAndInstall(
 		version: string,
-		permit: string,
+		permit: UpdatePermit,
 		captures: Capture[],
 	): Promise<void> {
 		const results = await Promise.allSettled(
@@ -148,11 +150,11 @@ export class UpdatePreparation {
 	/** Reopen Trunk after a preparation that will not install, and clear the
 	 *  recovery snapshots its flushes may have written. */
 	private async stop(
-		token: string,
+		permit: UpdatePermit,
 		captures: Capture[],
 		cause: unknown,
 	): Promise<void> {
-		await this.host.abort(token);
+		await this.host.abort(permit);
 		this.host.freeze(false);
 		const cleanup = await Promise.allSettled(
 			captures.map(({ capture }) =>

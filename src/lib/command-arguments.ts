@@ -3,6 +3,10 @@
 
 import type { Anchor, BranchName, CommitId, ConfirmedFile, LineSpan, RebaseSource, RemoteName, ReplyId, ReviewId, ThreadId, ThreadState, UpdatePermit } from "./command-replies.js";
 
+/** What sets one kind of text apart from another, so that a thread's id cannot stand in
+ *  for its review's. No value in the window holds it. */
+declare const kind: unique symbol;
+
 export type Delivery = "send" | "hold";
 
 export type Detection = { 
@@ -57,7 +61,7 @@ export type ShownHunk = { old_start: number, fingerprint: string, };
 
 export type SnapshotKind = "workdir" | "index";
 
-export type TagName = string;
+export type TagName = string & { readonly [kind]: "TagName" };
 
 export type WorktreeRemoval = { name: string, path: string, go_ahead: boolean, };
 

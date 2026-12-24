@@ -1,19 +1,16 @@
-import type { RebasePreviewTarget } from "../command-arguments.js";
-import type { RefLabel, RefType } from "../command-replies.js";
+import type { RebasePreviewTarget, TagName } from "../command-arguments.js";
+import type { BranchName } from "../command-replies.js";
 import { reportErrorToast } from "../error-report.js";
 import type { FormRequest } from "../form-request.js";
 import { type MenuGroup, popupMenu } from "../native-menu.js";
 import type { RemoteState } from "../remote/remote-state.svelte.js";
 import { showToast } from "../toast.svelte.js";
-import type { OverlayRefPill } from "../types.js";
 import { deleteBranch } from "./branch-delete.js";
 import {
 	integrationEntries,
 	interactiveRebaseEntry,
-	type MenuRef,
 	type OpenMessageEditor,
 } from "./branch-menu.js";
-import { checkOutLocalBranch, checkOutRemoteBranch } from "./checkout.js";
 import {
 	branchRemoteMenuGroup,
 	deleteRemoteBranch,
@@ -21,18 +18,18 @@ import {
 	renameBranch,
 	runTagAction,
 } from "./ref-actions.js";
+import type {
+	BranchRef,
+	GraphRef,
+	LocalBranchRef,
+	RemoteBranchRef,
+} from "./shown-ref.js";
 import { popupTagMenu, tagMenuEntriesOf } from "./tag-menu.js";
-
-/** A ref drawn on a commit, as the actions on it need it. */
-export interface GraphRef extends MenuRef {
-	readonly refType: RefType;
-	readonly isHead: boolean;
-}
 
 /** What the pointer does to a ref drawn in the graph. */
 export interface RefPointer {
 	readonly openMenu: (event: MouseEvent, ref: GraphRef) => void;
-	readonly checkOut: (event: MouseEvent, ref: GraphRef) => void;
+	readonly checkOut: (event: MouseEvent, ref: BranchRef) => void;
 	/** Hands back the focus a press took, since the list holds the keys. */
 	readonly onfocus: () => void;
 }
@@ -45,42 +42,11 @@ interface RefMenuView {
 	readonly openMessageEditor: OpenMessageEditor;
 	readonly openRebaseEditor: (target: RebasePreviewTarget) => void;
 	readonly ask: (form: FormRequest) => void;
-	readonly checkOut: (ref: GraphRef) => void;
+	readonly checkOut: (ref: BranchRef) => void;
 	/** Whether the view the menu opened from is still on screen. */
 	readonly onScreen: () => boolean;
 	/** Runs once an entry has changed a ref here. */
 	readonly onchanged?: () => Promise<void>;
-}
-
-export function refOfPill(pill: OverlayRefPill): GraphRef {
-	return {
-		refName: pill.name,
-		shown: pill.label,
-		refType: pill.refType,
-		isHead: pill.isHead,
-	};
-}
-
-export function refOfLabel(label: RefLabel): GraphRef {
-	return {
-		refName: label.name,
-		shown: label.short_name,
-		refType: label.ref_type,
-		isHead: label.is_head,
-	};
-}
-
-/** Whether a double-click on a ref of this type checks it out. */
-export function checksOut(refType: RefType): boolean {
-	return refType === "LocalBranch" || refType === "RemoteBranch";
-}
-
-export async function checkOutRef(path: string, ref: GraphRef): Promise<void> {
-	if (ref.isHead) return;
-
-	if (ref.refType === "RemoteBranch")
-		await checkOutRemoteBranch(path, ref.refName);
-	else await checkOutLocalBranch(path, ref.shown);
 }
 
 export async function showRefMenu(
@@ -95,7 +61,7 @@ export async function showRefMenu(
 }
 
 async function localBranchGroups(
-	ref: GraphRef,
+	ref: LocalBranchRef,
 	view: RefMenuView,
 ): Promise<MenuGroup[]> {
 	const { repoPath, remoteState } = view;
@@ -121,7 +87,10 @@ async function localBranchGroups(
 	];
 }
 
-function remoteBranchGroups(ref: GraphRef, view: RefMenuView): MenuGroup[] {
+function remoteBranchGroups(
+	ref: RemoteBranchRef,
+	view: RefMenuView,
+): MenuGroup[] {
 	return [
 		checkoutGroup(ref, view),
 		together(ref, view),
@@ -135,13 +104,13 @@ function remoteBranchGroups(ref: GraphRef, view: RefMenuView): MenuGroup[] {
 	];
 }
 
-function checkoutGroup(ref: GraphRef, view: RefMenuView): MenuGroup {
+function checkoutGroup(ref: BranchRef, view: RefMenuView): MenuGroup {
 	return [{ text: `Checkout ${ref.shown}`, action: () => view.checkOut(ref) }];
 }
 
 /** What brings the ref and the checked-out branch together, or nothing while
  *  HEAD is detached. */
-function together(ref: GraphRef, view: RefMenuView): MenuGroup {
+function together(ref: BranchRef, view: RefMenuView): MenuGroup {
 	if (view.head === undefined) return [];
 
 	return [
@@ -151,7 +120,7 @@ function together(ref: GraphRef, view: RefMenuView): MenuGroup {
 }
 
 async function showTagMenu(
-	tag: string,
+	tag: TagName,
 	{ repoPath, remoteState, onchanged }: RefMenuView,
 ): Promise<void> {
 	const remotes = await listRemotes(repoPath);
@@ -173,7 +142,7 @@ async function removeRemoteBranch(
 }
 
 async function removeBranch(
-	branch: string,
+	branch: BranchName,
 	{ repoPath, onScreen, onchanged }: RefMenuView,
 ): Promise<void> {
 	try {
@@ -190,7 +159,7 @@ async function removeBranch(
 /** Asks for a branch's new name. `onrenamed` runs once it has one. */
 function renameForm(
 	repoPath: string,
-	branch: string,
+	branch: BranchName,
 	onrenamed?: () => Promise<void>,
 ): FormRequest {
 	return {

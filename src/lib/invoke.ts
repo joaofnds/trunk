@@ -4,6 +4,7 @@ import type {
 	CommandError,
 	CommandReplies,
 	ErrorCode,
+	UpdatePermit,
 } from "./command-replies.js";
 import { span } from "./perf.js";
 import type { Scheduler } from "./scheduler.js";
@@ -97,7 +98,7 @@ export async function safeInvoke(
 
 /** Sends a save an update waits for, under the `permit` the update hands out. */
 export async function invokeForUpdate<Command extends SaveForUpdate>(
-	permit: string,
+	permit: UpdatePermit,
 	cmd: Command,
 	args: CommandArguments[Command],
 ): Promise<CommandReplies[Command]> {

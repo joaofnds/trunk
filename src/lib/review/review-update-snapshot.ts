@@ -1,4 +1,4 @@
-import type { ReviewId } from "../command-replies.js";
+import type { ReviewId, UpdatePermit } from "../command-replies.js";
 import { invokeForUpdate, safeInvoke } from "../invoke.js";
 import {
 	readPreference,
@@ -26,7 +26,7 @@ export async function clearReviewUpdateSnapshot(
 export async function flushReviewComposerForUpdate(
 	repoPath: string,
 	composer: ReviewUpdateComposer | null,
-	permit: string,
+	permit: UpdatePermit,
 ): Promise<void> {
 	if (composer) {
 		await invokeForUpdate(permit, "save_draft", {

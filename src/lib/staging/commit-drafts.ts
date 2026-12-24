@@ -1,3 +1,4 @@
+import type { UpdatePermit } from "../command-replies.js";
 import {
 	readPreference,
 	readPreferenceForUpdate,
@@ -53,7 +54,7 @@ export function clearCommitDraft(repoPath: string): Promise<void> {
 export function flushCommitDraftForUpdate(
 	repoPath: string,
 	draft: CommitDraft,
-	permit: string,
+	permit: UpdatePermit,
 ): Promise<void> {
 	return drafts.run(async () => {
 		const { [repoPath]: before, ...others } = savedRecord(

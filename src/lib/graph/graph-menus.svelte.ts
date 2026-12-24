@@ -5,7 +5,9 @@ import type { GraphCommit } from "../command-replies.js";
 import type { FormRequest } from "../form-request.js";
 import { safeInvoke } from "../invoke.js";
 import type { OpenMessageEditor } from "../refs/branch-menu.js";
-import { checkOutRef, type GraphRef, showRefMenu } from "../refs/ref-menu.js";
+import { checkOutRef } from "../refs/checkout.js";
+import { showRefMenu } from "../refs/ref-menu.js";
+import type { BranchRef, GraphRef } from "../refs/shown-ref.js";
 import type { RemoteState } from "../remote/remote-state.svelte.js";
 import type { Scheduler } from "../scheduler.js";
 import {
@@ -110,13 +112,15 @@ export class GraphMenus {
 		});
 	};
 
-	readonly checkOut = (event: MouseEvent, ref: GraphRef): void => {
+	readonly checkOut = (event: MouseEvent, ref: BranchRef): void => {
 		event.preventDefault();
 		event.stopPropagation();
 		this.#checkOut(ref);
 	};
 
-	readonly #checkOut = (ref: GraphRef): void => {
+	readonly #checkOut = (ref: BranchRef): void => {
+		if (ref.isHead) return;
+
 		void checkOutRef(this.view.repository(), ref);
 	};
 

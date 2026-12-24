@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { HiddenRefs } from "../../lib/refs/hidden-refs.svelte.js";
-import type { ListedRef } from "../../lib/refs/ref-list.js";
+import { checksOut, type ListedRef } from "../../lib/refs/shown-ref.js";
 import type { SidebarRefActions } from "../../lib/refs/sidebar-ref-actions.svelte.js";
 import BranchRow from "./BranchRow.svelte";
 
@@ -37,7 +37,7 @@ const isTag = $derived(ref.refType === "Tag");
 	{ahead}
 	{behind}
 	onclick={() => actions.goTo(ref.refName)}
-	ondblclick={isTag ? undefined : () => actions.checkOut(ref)}
+	ondblclick={checksOut(ref) ? () => actions.checkOut(ref) : undefined}
 	oncontextmenu={() => actions.openMenu(ref)}
 	hidden={hidden.isHidden(ref)}
 	ontogglevisibility={ref.isHead ? undefined : () => hidden.toggle([ref])}

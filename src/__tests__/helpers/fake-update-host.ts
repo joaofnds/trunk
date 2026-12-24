@@ -1,4 +1,6 @@
+import type { UpdatePermit } from "../../lib/command-replies.js";
 import type { PreparationHost } from "../../lib/updates/updates-lifecycle.js";
+import { anUpdatePermit } from "./update-permit.js";
 
 /** What restarts the app into an update, recording each step it is asked for. */
 export class FakeUpdateHost implements PreparationHost {
@@ -6,16 +8,16 @@ export class FakeUpdateHost implements PreparationHost {
 	frozen = false;
 	async prepare(version: string) {
 		this.calls.push(`prepare:${version}`);
-		return "permit";
+		return anUpdatePermit("permit");
 	}
-	async drained(token: string) {
-		this.calls.push(`drained:${token}`);
+	async drained(permit: UpdatePermit) {
+		this.calls.push(`drained:${permit}`);
 	}
-	async install(version: string, token: string) {
-		this.calls.push(`install:${version}:${token}`);
+	async install(version: string, permit: UpdatePermit) {
+		this.calls.push(`install:${version}:${permit}`);
 	}
-	async abort(token: string) {
-		this.calls.push(`abort:${token}`);
+	async abort(permit: UpdatePermit) {
+		this.calls.push(`abort:${permit}`);
 	}
 	freeze(value: boolean) {
 		this.frozen = value;

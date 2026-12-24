@@ -8,6 +8,7 @@ import { SCHEDULER } from "../../lib/scheduler.js";
 import { setUpdateFrozen } from "../../lib/update-freeze.js";
 import { UpdatePreparation } from "../../lib/updates/updates-lifecycle.js";
 import { added, changedFile, hunkWith } from "./changed-file.js";
+import { anUpdatePermit } from "./update-permit.js";
 import RepoView from "./update-repo-view-harness.svelte";
 import { UpdateRepositoryHost } from "./update-repository-host.js";
 
@@ -20,7 +21,7 @@ export class UpdateRepositoryHarness {
 	readonly recovered: Array<string | null> = [];
 	recovery: Promise<string | null> = Promise.resolve(null);
 	readonly preparation = new UpdatePreparation({
-		prepare: async () => "restart-permit",
+		prepare: async () => anUpdatePermit("restart-permit"),
 		drained: async () => {},
 		install: async (version) => {
 			this.installed.push(version);

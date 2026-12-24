@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { aBranchName } from "../../__tests__/helpers/git-names.js";
 import {
 	holdTooltips,
 	tooltipOver,
@@ -31,7 +32,7 @@ beforeEach(() => {
 describe("undo of a branch delete", () => {
 	const TOPIC: DeletedBranch = {
 		deletion: 7,
-		name: "topic",
+		name: aBranchName("topic"),
 		tip: "5f3c2a1b9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b",
 		head_oid: "head-commit",
 	};

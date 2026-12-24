@@ -1,3 +1,4 @@
+import type { UpdatePermit } from "../command-replies.js";
 import { invokeForUpdate, safeInvoke } from "../invoke.js";
 import { WorkQueue } from "../work-queue.js";
 
@@ -28,7 +29,7 @@ export function readPreference(key: string): Promise<unknown> {
 /** What is saved under `key`, read while an update holds every other call back. */
 export function readPreferenceForUpdate(
 	key: string,
-	permit: string,
+	permit: UpdatePermit,
 ): Promise<unknown> {
 	return invokeForUpdate(permit, "prefs_get", { key });
 }
@@ -93,7 +94,7 @@ async function write(key: string, value: unknown): Promise<void> {
 export async function savePreferenceForUpdate(
 	key: string,
 	value: unknown,
-	permit: string,
+	permit: UpdatePermit,
 ): Promise<void> {
 	await invokeForUpdate(permit, "prefs_set", { key, value });
 }
@@ -111,7 +112,9 @@ export function finishBeforeUpdate(
 	unfinished.push(settled);
 }
 
-export async function flushPreferencesForUpdate(permit: string): Promise<void> {
+export async function flushPreferencesForUpdate(
+	permit: UpdatePermit,
+): Promise<void> {
 	await Promise.all(unfinished.map((settled) => settled()));
 	await Promise.allSettled([...writing]);
 

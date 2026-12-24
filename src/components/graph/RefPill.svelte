@@ -16,11 +16,8 @@ import {
 import { laneColor } from "../../lib/graph/lanes.js";
 import { overflowBadgeWidth } from "../../lib/graph/ref-pill-data.js";
 import { REF_ICONS } from "../../lib/refs/ref-icons.js";
-import {
-	checksOut,
-	type RefPointer,
-	refOfPill,
-} from "../../lib/refs/ref-menu.js";
+import type { RefPointer } from "../../lib/refs/ref-menu.js";
+import { checksOut, refOfPill } from "../../lib/refs/shown-ref.js";
 import type { OverlayRefPill } from "../../lib/types.js";
 import HitArea from "../../lib/ui/HitArea.svelte";
 
@@ -55,7 +52,7 @@ const badgeX = $derived(right + PILL_GAP);
 const badgeTop = $derived(pill.y - BADGE_HEIGHT / 2);
 const badgeWidth = $derived(overflowBadgeWidth(pill.overflowCount));
 
-const isBranch = $derived(checksOut(pill.refType));
+const ref = $derived(refOfPill(pill));
 
 /** How strongly the pill's lines and its fill draw. */
 function strengthOf({ isGhost, isRemoteOnly }: OverlayRefPill) {
@@ -167,13 +164,13 @@ function strengthOf({ isGhost, isRemoteOnly }: OverlayRefPill) {
 			<HitArea
 				aria-label={pill.label}
 				shape="pill"
-				cursor={isBranch ? "pointer" : "context-menu"}
+				cursor={checksOut(ref) ? "pointer" : "context-menu"}
 				onfocus={pointer.onfocus}
 				onmouseenter={onenter}
 				onmouseleave={onleave}
-				oncontextmenu={(event) => pointer.openMenu(event, refOfPill(pill))}
-				ondblclick={isBranch
-					? (event: MouseEvent) => pointer.checkOut(event, refOfPill(pill))
+				oncontextmenu={(event) => pointer.openMenu(event, ref)}
+				ondblclick={checksOut(ref)
+					? (event: MouseEvent) => pointer.checkOut(event, ref)
 					: undefined}
 			/>
 		</foreignObject>

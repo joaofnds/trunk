@@ -4,7 +4,6 @@ import type { GraphResponse, StashEntry } from "../command-replies.js";
 import { reportErrorToast } from "../error-report.js";
 import { safeInvoke, trackPending } from "../invoke.js";
 import { showToast } from "../toast.svelte.js";
-import type { ListedRef } from "./ref-list.js";
 import {
 	EVERYTHING_VISIBLE,
 	type GroupState,
@@ -15,6 +14,7 @@ import {
 } from "./ref-visibility.js";
 import { enqueueVisibility } from "./ref-visibility-jobs.js";
 import { getRefVisibility, setRefVisibility } from "./saved-ref-visibility.js";
+import type { ListedRef } from "./shown-ref.js";
 
 interface HiddenRefsView {
 	/** Whether the view hears the repository change. */

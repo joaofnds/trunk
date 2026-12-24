@@ -5,7 +5,7 @@ use std::fmt::Write as _;
 
 use super::commands::{Parameter, as_the_window_writes};
 use super::replies::replies;
-use super::{Add, Types, assert_holds, by_signature, declared, names_a_window_sends};
+use super::{Add, KIND, Types, assert_holds, by_signature, declared, names_a_window_sends};
 use crate::activity::UpdatePermit;
 use crate::blame::{Detection, IgnoreLists};
 use crate::file_history::press::LineSpan;
@@ -155,6 +155,7 @@ fn written_from_the_rust_commands() -> String {
         imported.join(", ")
     )
     .unwrap();
+    written.push_str(KIND);
     for declaration in arguments.declarations.values() {
         write!(written, "\nexport {declaration}\n").unwrap();
     }

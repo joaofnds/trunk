@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import UpdateBlockerHarness from "../../__tests__/helpers/update-blocker-harness.svelte";
+import { anUpdatePermit } from "../../__tests__/helpers/update-permit.js";
 import { UpdatePreparation } from "./updates-lifecycle.js";
 
 function preparation() {
@@ -10,7 +11,7 @@ function preparation() {
 		coordinator: new UpdatePreparation({
 			prepare: async () => {
 				calls.push("prepare");
-				return "permit";
+				return anUpdatePermit("permit");
 			},
 			drained: async () => {},
 			install: async () => {

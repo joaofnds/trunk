@@ -1,3 +1,4 @@
+import type { UpdatePermit } from "../command-replies.js";
 import { invokeForUpdate, safeInvoke } from "../invoke.js";
 import type { MachineMemory } from "./machine-groups.js";
 import {
@@ -28,7 +29,7 @@ export interface TabSession {
 	readonly activeTabId: string | null;
 	save(snapshot: TabSnapshot): Promise<void>;
 	/** Saves while an update holds every other save back. */
-	saveForUpdate(snapshot: TabSnapshot, permit: string): Promise<void>;
+	saveForUpdate(snapshot: TabSnapshot, permit: UpdatePermit): Promise<void>;
 }
 
 const pendingTabSaves = new Set<Promise<void>>();

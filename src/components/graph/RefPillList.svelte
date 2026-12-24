@@ -2,11 +2,8 @@
 import type { RefLabel } from "../../lib/command-replies.js";
 import { laneColor } from "../../lib/graph/lanes.js";
 import { REF_ICONS } from "../../lib/refs/ref-icons.js";
-import {
-	checksOut,
-	type RefPointer,
-	refOfLabel,
-} from "../../lib/refs/ref-menu.js";
+import type { RefPointer } from "../../lib/refs/ref-menu.js";
+import { checksOut, refOfLabel } from "../../lib/refs/shown-ref.js";
 import HitArea from "../../lib/ui/HitArea.svelte";
 import Popover from "../../lib/ui/Popover.svelte";
 
@@ -32,7 +29,6 @@ const { refs, pointer, onenter, onleave }: Props = $props();
 	<div class="px-2">
 		{#each refs as label}
 			{@const ref = refOfLabel(label)}
-			{@const isBranch = checksOut(ref.refType)}
 			{@const RefIcon = REF_ICONS[ref.refType]}
 			<div
 				class="rounded text-small font-medium whitespace-nowrap hover:bg-hover -mx-1 h-target"
@@ -42,9 +38,9 @@ const { refs, pointer, onenter, onleave }: Props = $props();
 					role="menuitem"
 					aria-label={ref.shown}
 					shape="row"
-					cursor={isBranch ? "pointer" : "context-menu"}
+					cursor={checksOut(ref) ? "pointer" : "context-menu"}
 					oncontextmenu={(event) => pointer.openMenu(event, ref)}
-					ondblclick={isBranch
+					ondblclick={checksOut(ref)
 						? (event: MouseEvent) => pointer.checkOut(event, ref)
 						: undefined}
 				>

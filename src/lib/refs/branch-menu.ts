@@ -1,19 +1,12 @@
 import type { RebasePreviewTarget } from "../command-arguments.js";
 import type { MenuAction } from "../native-menu.js";
 import { mergeBranch, rebaseBranch } from "./branch-op.js";
+import type { MenuRef } from "./shown-ref.js";
 
 export type OpenMessageEditor = (
 	defaultValue: string,
 	title: string,
 ) => Promise<string | null>;
-
-/** The ref a menu acts on. */
-export interface MenuRef {
-	readonly shown: string;
-	/** Its full name. Git resolves a short one against the tags first, so a tag
-	 *  that shares a branch's short name would take the branch's place. */
-	readonly refName: string;
-}
 
 interface Integration {
 	readonly repoPath: string;

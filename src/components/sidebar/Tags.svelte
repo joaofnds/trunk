@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { HiddenRefs } from "../../lib/refs/hidden-refs.svelte.js";
-import type { ListedRef } from "../../lib/refs/ref-list.js";
+import type { ListedRef } from "../../lib/refs/shown-ref.js";
 import type { SidebarRefActions } from "../../lib/refs/sidebar-ref-actions.svelte.js";
 import BranchSection from "./BranchSection.svelte";
 import RefRow from "./RefRow.svelte";

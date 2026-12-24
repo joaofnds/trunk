@@ -1,7 +1,11 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { onDestroy, onMount, untrack } from "svelte";
 import { onAppEvent } from "../app-event.js";
-import type { UpdatePhase, UpdateStatus } from "../command-replies.js";
+import type {
+	UpdatePermit,
+	UpdatePhase,
+	UpdateStatus,
+} from "../command-replies.js";
 import { errorMessage } from "../error-report.js";
 import { invokesSettled } from "../invoke.js";
 import { createOwnedTimer } from "../owned-timer.js";
@@ -83,7 +87,7 @@ export class AppUpdates {
 			prepare: updates.prepare,
 			drained: updates.drained,
 			install: updates.install,
-			abort: (token) => this.#abort(token),
+			abort: (permit) => this.#abort(permit),
 			freeze: (frozen) => this.#freeze(frozen),
 			settle: () => invokesSettled(clock),
 			waiting: (waiting) => {
@@ -307,9 +311,9 @@ export class AppUpdates {
 		});
 	}
 
-	async #abort(token: string): Promise<void> {
+	async #abort(permit: UpdatePermit): Promise<void> {
 		try {
-			this.#status = await updates.abort(token);
+			this.#status = await updates.abort(permit);
 		} catch (error) {
 			this.#status = await updates.status();
 			if (!this.#isIn(AT_REST)) throw error;

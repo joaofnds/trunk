@@ -1,6 +1,7 @@
 import type { WorktreeRemoval } from "../command-arguments.js";
 import type {
 	BranchHold,
+	BranchName,
 	DeletedBranch,
 	RemovalRisk,
 } from "../command-replies.js";
@@ -45,7 +46,7 @@ const ASK_AGAIN = new Set<TrunkError["code"]>([
  */
 export async function deleteBranch(
 	repoPath: string,
-	branchName: string,
+	branchName: BranchName,
 ): Promise<DeleteOutcome> {
 	try {
 		return await askThenDelete(repoPath, branchName);
@@ -57,7 +58,7 @@ export async function deleteBranch(
 
 async function askThenDelete(
 	repoPath: string,
-	branchName: string,
+	branchName: BranchName,
 ): Promise<DeleteOutcome> {
 	const [hold, lost] = await Promise.all([
 		safeInvoke("branch_hold", { path: repoPath, branchName }),
@@ -110,7 +111,7 @@ export function deletedReport(deleted: DeletedBranch): string {
  *  delete would leave behind, or is null when they could not be counted. The count
  *  only informs the question, so the question is asked without it. */
 export function deletePrompt(
-	branchName: string,
+	branchName: BranchName,
 	hold: BranchHold,
 	lost: number | null,
 ): DeletePrompt {

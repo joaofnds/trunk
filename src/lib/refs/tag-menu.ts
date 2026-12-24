@@ -1,10 +1,11 @@
+import type { RemoteName } from "../command-replies.js";
 import { popupMenu } from "../native-menu.js";
 
 /** What a tag's context menu entry does to the tag. */
 export type TagAction =
-	| { readonly kind: "push"; readonly remote: string }
+	| { readonly kind: "push"; readonly remote: RemoteName }
 	| { readonly kind: "delete" }
-	| { readonly kind: "delete_remote"; readonly remote: string };
+	| { readonly kind: "delete_remote"; readonly remote: RemoteName };
 
 export interface TagMenuEntry {
 	readonly text: string;
@@ -20,7 +21,7 @@ export interface TagMenuEntry {
  */
 export function tagMenuEntriesOf(
 	tag: string,
-	remotes: readonly string[],
+	remotes: readonly RemoteName[],
 	remoteBusy: boolean,
 ): TagMenuEntry[][] {
 	const onRemote = (text: string, action: TagAction): TagMenuEntry => ({

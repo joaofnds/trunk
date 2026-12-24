@@ -11,6 +11,7 @@ import type {
 	StashEntry,
 } from "../../lib/command-replies.js";
 import type { DiffRow } from "../../lib/diff/diff-rows.js";
+import { aBranchName } from "./git-names.js";
 
 export function makeCommit(
 	overrides: Partial<GraphCommit> & { oid: string },
@@ -90,7 +91,7 @@ export function makeBranch(
 	overrides: Partial<BranchInfo> = {},
 ): BranchInfo {
 	return {
-		name,
+		name: aBranchName(name),
 		is_head: false,
 		upstream: null,
 		ahead: 0,

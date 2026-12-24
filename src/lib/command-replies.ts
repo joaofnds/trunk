@@ -18,9 +18,9 @@ boundary: boolean, };
 
 export type BranchHold = { "kind": "not_held" } | { "kind": "offer", name: string, path: string, } | { "kind": "warn", name: string, path: string, reasons: Array<RemovalRisk>, } | { "kind": "refuse", paths: Array<string>, reason: HoldRefusal, };
 
-export type BranchInfo = { name: string, is_head: boolean, upstream: string | null, ahead: number, behind: number, last_commit_timestamp: number, };
+export type BranchInfo = { name: BranchName, is_head: boolean, upstream: string | null, ahead: number, behind: number, last_commit_timestamp: number, };
 
-export type BranchName = string;
+export type BranchName = string & { readonly [kind]: "BranchName" };
 
 export type CameFrom = { old_path: string, old_path_bytes?: Array<number>, 
 /**
@@ -409,7 +409,7 @@ remote: string, name_in_remote: string, };
 
 export type RemoteFetchOutcome = { remote: string, outcome: FetchOutcome, last_attempt_ms: number | null, last_success_ms: number | null, retry_at_ms: number | null, error_code: ErrorCode | null, error_message: string | null, metadata_error_code: ErrorCode | null, metadata_error_message: string | null, };
 
-export type RemoteName = string;
+export type RemoteName = string & { readonly [kind]: "RemoteName" };
 
 export type RemovalRisk = { "kind": "changes" } | { "kind": "unchecked" } | { "kind": "locked", reason: string | null, } | { "kind": "submodules" };
 
@@ -623,7 +623,7 @@ undone_oid: CommitId, };
 
 export type Unreached = "not_sharing" | "no_answer" | "other_version" | "full" | "busy" | "not_serving" | "broken_sharing" | "other";
 
-export type UpdatePermit = string;
+export type UpdatePermit = string & { readonly [kind]: "UpdatePermit" };
 
 export type UpdatePhase = "manual" | "idle" | "checking" | "available" | "downloading" | "ready" | "preparing" | "installing" | "recovery";
 

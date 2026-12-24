@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { aBranchName } from "../../__tests__/helpers/git-names.js";
 import { emptyUndoHistory } from "../../__tests__/helpers/undo-history.js";
 import type { DeletedBranch } from "../command-replies.js";
 import {
@@ -13,7 +14,12 @@ import {
 } from "./undo-redo.svelte.js";
 
 function deleted(name: string, headOid: string | null = "head"): DeletedBranch {
-	return { deletion: 1, name, tip: `tip-of-${name}`, head_oid: headOid };
+	return {
+		deletion: 1,
+		name: aBranchName(name),
+		tip: `tip-of-${name}`,
+		head_oid: headOid,
+	};
 }
 
 function redo(name: string, repoPath = "/repo"): RedoEntry {

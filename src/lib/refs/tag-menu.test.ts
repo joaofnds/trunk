@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { aRemoteName } from "../../__tests__/helpers/git-names.js";
 import { tagMenuEntriesOf } from "./tag-menu.js";
 
 function texts(groups: { text: string }[][]): string[][] {
@@ -7,7 +8,11 @@ function texts(groups: { text: string }[][]): string[][] {
 
 describe("tagMenuEntriesOf", () => {
 	it("offers a push to each remote, then a delete here and on each remote", () => {
-		const groups = tagMenuEntriesOf("v1.0", ["origin", "fork"], false);
+		const groups = tagMenuEntriesOf(
+			"v1.0",
+			[aRemoteName("origin"), aRemoteName("fork")],
+			false,
+		);
 
 		expect(texts(groups)).toEqual([
 			["Push v1.0 to origin", "Push v1.0 to fork"],
@@ -31,8 +36,8 @@ describe("tagMenuEntriesOf", () => {
 	});
 
 	it("turns off what talks to a remote while a remote operation runs", () => {
-		const enabled = tagMenuEntriesOf("v1.0", ["origin"], true).map((group) =>
-			group.map((entry) => [entry.text, entry.enabled]),
+		const enabled = tagMenuEntriesOf("v1.0", [aRemoteName("origin")], true).map(
+			(group) => group.map((entry) => [entry.text, entry.enabled]),
 		);
 
 		expect(enabled).toEqual([

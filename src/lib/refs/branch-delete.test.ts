@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { aBranchName } from "../../__tests__/helpers/git-names.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { emptyUndoHistory } from "../../__tests__/helpers/undo-history.js";
 import { deleteBranch, deletePrompt } from "./branch-delete.js";
@@ -15,10 +16,12 @@ const DELETED = {
 
 describe("deletePrompt", () => {
 	it("asks the plain question when no worktree holds the branch", () => {
-		expect(deletePrompt("topic", { kind: "not_held" }, 0)).toEqual({
-			kind: "ask",
-			message: "Delete branch 'topic'?",
-		});
+		expect(deletePrompt(aBranchName("topic"), { kind: "not_held" }, 0)).toEqual(
+			{
+				kind: "ask",
+				message: "Delete branch 'topic'?",
+			},
+		);
 	});
 
 	it.each([
@@ -31,14 +34,18 @@ describe("deletePrompt", () => {
 			"Delete branch 'topic' with the 3 commits no other branch or tag contains?",
 		],
 	])("names how many commits only the branch holds (%i)", (lost, message) => {
-		expect(deletePrompt("topic", { kind: "not_held" }, lost)).toEqual({
+		expect(
+			deletePrompt(aBranchName("topic"), { kind: "not_held" }, lost),
+		).toEqual({
 			kind: "ask",
 			message,
 		});
 	});
 
 	it("says it could not count the commits only the branch holds", () => {
-		expect(deletePrompt("topic", { kind: "not_held" }, null)).toEqual({
+		expect(
+			deletePrompt(aBranchName("topic"), { kind: "not_held" }, null),
+		).toEqual({
 			kind: "ask",
 			message:
 				"Delete branch 'topic'? Trunk could not check whether another branch or tag contains its commits.",
@@ -47,8 +54,11 @@ describe("deletePrompt", () => {
 
 	it("names the commits only the branch holds when it removes the worktree too", () => {
 		expect(
-			deletePrompt("topic", { kind: "offer", name: "wt", path: PATH }, 2)
-				.message,
+			deletePrompt(
+				aBranchName("topic"),
+				{ kind: "offer", name: "wt", path: PATH },
+				2,
+			).message,
 		).toEqual([
 			"'topic' is checked out in the worktree at /work/wt.",
 			"",
@@ -58,7 +68,11 @@ describe("deletePrompt", () => {
 
 	it("offers to remove the worktree that holds it", () => {
 		expect(
-			deletePrompt("topic", { kind: "offer", name: "wt", path: PATH }, 0),
+			deletePrompt(
+				aBranchName("topic"),
+				{ kind: "offer", name: "wt", path: PATH },
+				0,
+			),
 		).toEqual({
 			kind: "remove",
 			message: [
@@ -73,7 +87,7 @@ describe("deletePrompt", () => {
 
 	it("warns with every reason before going ahead", () => {
 		const prompt = deletePrompt(
-			"topic",
+			aBranchName("topic"),
 			{
 				kind: "warn",
 				name: "wt",
@@ -109,7 +123,7 @@ describe("deletePrompt", () => {
 
 	it("flattens line breaks a branch name or a lock reason carries", () => {
 		const prompt = deletePrompt(
-			"a\u2028b",
+			aBranchName("a\u2028b"),
 			{
 				kind: "warn",
 				name: "wt",
@@ -128,12 +142,18 @@ describe("deletePrompt", () => {
 		const broken = "/work/a\u2028b";
 
 		expect(
-			deletePrompt("topic", { kind: "offer", name: "wt", path: long }, 0)
-				.message[0],
+			deletePrompt(
+				aBranchName("topic"),
+				{ kind: "offer", name: "wt", path: long },
+				0,
+			).message[0],
 		).toContain(` ${long}.`);
 		expect(
-			deletePrompt("topic", { kind: "offer", name: "wt", path: broken }, 0)
-				.message[0],
+			deletePrompt(
+				aBranchName("topic"),
+				{ kind: "offer", name: "wt", path: broken },
+				0,
+			).message[0],
 		).toContain(" /work/a�b.");
 	});
 
@@ -176,7 +196,11 @@ describe("deletePrompt", () => {
 			],
 		] as const)("explains a %s refusal", (reason, paths, message) => {
 			expect(
-				deletePrompt("topic", { kind: "refuse", paths: [...paths], reason }, 0),
+				deletePrompt(
+					aBranchName("topic"),
+					{ kind: "refuse", paths: [...paths], reason },
+					0,
+				),
 			).toEqual({ kind: "refuse", message });
 		});
 	});
@@ -197,7 +221,7 @@ describe("deleteBranch", () => {
 		host.dialog.confirms();
 		host.seedResponse("commits_only_on_branch", 1);
 
-		const outcome = await deleteBranch("/repo", "topic");
+		const outcome = await deleteBranch("/repo", aBranchName("topic"));
 
 		expect(outcome).toEqual({
 			kind: "deleted",
@@ -212,7 +236,7 @@ describe("deleteBranch", () => {
 			message: "object not found",
 		});
 
-		const outcome = await deleteBranch("/repo", "topic");
+		const outcome = await deleteBranch("/repo", aBranchName("topic"));
 
 		expect(outcome.kind).toBe("deleted");
 		expect(host.dialog.questions).toEqual([
@@ -223,7 +247,7 @@ describe("deleteBranch", () => {
 	it("leaves a plain delete for Undo to take back", async () => {
 		host.dialog.confirms();
 
-		await deleteBranch("/repo", "topic");
+		await deleteBranch("/repo", aBranchName("topic"));
 
 		expect(takeDeletion("/repo")).toEqual(DELETED);
 	});
@@ -232,7 +256,7 @@ describe("deleteBranch", () => {
 		host.dialog.confirms();
 		host.seedResponse("branch_hold", { kind: "offer", name: "wt", path: PATH });
 
-		await deleteBranch("/repo", "topic");
+		await deleteBranch("/repo", aBranchName("topic"));
 
 		expect(takeDeletion("/repo")).toBeNull();
 	});
@@ -240,7 +264,7 @@ describe("deleteBranch", () => {
 	it("deletes nothing once the user declines", async () => {
 		host.dialog.dismisses();
 
-		const outcome = await deleteBranch("/repo", "topic");
+		const outcome = await deleteBranch("/repo", aBranchName("topic"));
 
 		expect(outcome).toEqual({ kind: "declined" });
 		expect(host.sent("delete_branch")).toEqual([]);
@@ -254,7 +278,7 @@ describe("deleteBranch", () => {
 				reason: "rebasing",
 			});
 
-			const deleting = deleteBranch("/repo", "topic");
+			const deleting = deleteBranch("/repo", aBranchName("topic"));
 
 			await expect(deleting).rejects.toEqual({
 				code: "delete_refused",

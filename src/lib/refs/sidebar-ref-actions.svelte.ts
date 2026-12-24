@@ -3,14 +3,9 @@ import type { RebasePreviewTarget } from "../command-arguments.js";
 import type { FormRequest } from "../form-request.js";
 import type { RemoteState } from "../remote/remote-state.svelte.js";
 import type { OpenMessageEditor } from "./branch-menu.js";
-import {
-	type CheckoutOutcome,
-	checkOutLocalBranch,
-	checkOutRemoteBranch,
-	createBranch,
-} from "./checkout.js";
-import type { ListedRef } from "./ref-list.js";
+import { checkOutRef, createBranch } from "./checkout.js";
 import { showRefMenu } from "./ref-menu.js";
+import type { BranchRef, ListedRef } from "./shown-ref.js";
 
 interface SidebarRefActionsView {
 	readonly remoteState: RemoteState;
@@ -67,11 +62,11 @@ export class SidebarRefActions {
 		this.#view.goTo(refNameOrOid);
 	}
 
-	async checkOut(ref: ListedRef): Promise<void> {
+	async checkOut(ref: BranchRef): Promise<void> {
 		this.#refused = null;
 		this.#checkingOut = ref.refName;
 
-		const outcome = await this.#checkOut(ref);
+		const outcome = await checkOutRef(this.#path, ref);
 		if (outcome === "conflict") this.#refused = ref.refName;
 		if (outcome === "checked-out") await this.#view.onchanged();
 
@@ -100,15 +95,9 @@ export class SidebarRefActions {
 			ask: (form) => {
 				this.form = form;
 			},
-			checkOut: () => this.checkOut(ref),
+			checkOut: (branch) => this.checkOut(branch),
 			onScreen: () => !this.#closed,
 			onchanged: this.#view.onchanged,
 		});
-	}
-
-	#checkOut({ refType, refName, shown }: ListedRef): Promise<CheckoutOutcome> {
-		return refType === "RemoteBranch"
-			? checkOutRemoteBranch(this.#path, refName)
-			: checkOutLocalBranch(this.#path, shown);
 	}
 }

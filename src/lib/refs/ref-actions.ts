@@ -1,4 +1,5 @@
-import type { CommandArguments } from "../command-arguments.js";
+import type { CommandArguments, TagName } from "../command-arguments.js";
+import type { BranchName, RemoteName } from "../command-replies.js";
 import { ask } from "../dialog.js";
 import { forDisplay } from "../display-text.js";
 import { errorMessage, reportErrorToast } from "../error-report.js";
@@ -44,7 +45,7 @@ export async function deleteRemoteBranch(
 
 export async function deleteTag(
 	repoPath: string,
-	tagName: string,
+	tagName: TagName,
 ): Promise<boolean> {
 	try {
 		const confirmed = await ask(
@@ -64,7 +65,7 @@ export async function deleteTag(
 }
 
 /** The repository's remotes. When they cannot be read, says so and answers none. */
-export async function listRemotes(repoPath: string): Promise<string[]> {
+export async function listRemotes(repoPath: string): Promise<RemoteName[]> {
 	try {
 		return await safeInvoke("list_remotes", { path: repoPath });
 	} catch (e) {
@@ -79,7 +80,7 @@ export async function listRemotes(repoPath: string): Promise<string[]> {
 /** Runs a tag menu entry. Resolves whether a ref here changed. */
 export async function runTagAction(
 	repoPath: string,
-	tagName: string,
+	tagName: TagName,
 	action: TagAction,
 	remoteState: RemoteState,
 ): Promise<boolean> {
@@ -120,7 +121,7 @@ export async function runTagAction(
  */
 export async function branchRemoteMenuGroup(
 	repoPath: string,
-	branch: string,
+	branch: BranchName,
 	isHead: boolean,
 	remoteState: RemoteState,
 ): Promise<MenuGroup> {
@@ -156,7 +157,7 @@ export async function branchRemoteMenuGroup(
  */
 export async function pushBranch(
 	repoPath: string,
-	branch: string,
+	branch: BranchName,
 	remoteState: RemoteState,
 ): Promise<void> {
 	const pushed = { path: repoPath, branch };
@@ -226,7 +227,7 @@ function report(outcome: Outcome, done: string): void {
 /** Renames branch `from` to `to`, trimmed. Typing nothing new changes nothing. */
 export async function renameBranch(
 	repoPath: string,
-	rename: { from: string; to: string },
+	rename: { from: BranchName; to: string },
 ): Promise<boolean> {
 	const oldName = rename.from;
 	const newName = rename.to.trim();

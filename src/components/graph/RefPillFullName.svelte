@@ -5,11 +5,8 @@ import {
 } from "../../lib/graph/graph-constants.js";
 import { laneColor } from "../../lib/graph/lanes.js";
 import { REF_ICONS } from "../../lib/refs/ref-icons.js";
-import {
-	checksOut,
-	type RefPointer,
-	refOfPill,
-} from "../../lib/refs/ref-menu.js";
+import type { RefPointer } from "../../lib/refs/ref-menu.js";
+import { checksOut, refOfPill } from "../../lib/refs/shown-ref.js";
 import type { OverlayRefPill } from "../../lib/types.js";
 import HitArea from "../../lib/ui/HitArea.svelte";
 
@@ -29,7 +26,7 @@ const fill = $derived(
 const outline = $derived(
 	`inset 0 0 0 1px color-mix(in oklch, ${color} 50%, transparent)`,
 );
-const isBranch = $derived(checksOut(pill.refType));
+const ref = $derived(refOfPill(pill));
 const RefIcon = $derived(REF_ICONS[pill.refType]);
 </script>
 
@@ -50,10 +47,10 @@ const RefIcon = $derived(REF_ICONS[pill.refType]);
 		role="menuitem"
 		aria-label={pill.label}
 		shape="pill"
-		cursor={isBranch ? "pointer" : "context-menu"}
-		oncontextmenu={(event) => pointer.openMenu(event, refOfPill(pill))}
-		ondblclick={isBranch
-			? (event: MouseEvent) => pointer.checkOut(event, refOfPill(pill))
+		cursor={checksOut(ref) ? "pointer" : "context-menu"}
+		oncontextmenu={(event) => pointer.openMenu(event, ref)}
+		ondblclick={checksOut(ref)
+			? (event: MouseEvent) => pointer.checkOut(event, ref)
 			: undefined}
 	>
 		<span

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { FakePreferences } from "../../__tests__/helpers/fake-preferences.js";
+import { anUpdatePermit } from "../../__tests__/helpers/update-permit.js";
 import { setUpdateFrozen } from "../update-freeze.js";
 import {
 	clearCommitDraft,
@@ -72,7 +73,7 @@ describe("flushCommitDraftForUpdate", () => {
 	});
 
 	it("reads and writes with the update's permit", async () => {
-		await flushCommitDraftForUpdate("/first", first, "permit");
+		await flushCommitDraftForUpdate("/first", first, anUpdatePermit("permit"));
 
 		expect(preferences.calls).toEqual([
 			{ command: "prefs_get", permit: "permit" },
@@ -90,7 +91,7 @@ describe("flushCommitDraftForUpdate", () => {
 		await flushCommitDraftForUpdate(
 			"/first",
 			{ subject: "", body: "" },
-			"permit",
+			anUpdatePermit("permit"),
 		);
 
 		expect(preferences.saved.get("commit_drafts")).toEqual({
@@ -102,7 +103,7 @@ describe("flushCommitDraftForUpdate", () => {
 		preferences.failNextWriteTo("commit_drafts");
 
 		await expect(
-			flushCommitDraftForUpdate("/first", first, "permit"),
+			flushCommitDraftForUpdate("/first", first, anUpdatePermit("permit")),
 		).rejects.toMatchObject({ code: "io_error", message: "disk full" });
 	});
 });

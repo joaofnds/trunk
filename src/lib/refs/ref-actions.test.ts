@@ -1,4 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import {
+	aBranchName,
+	aRemoteName,
+	aTagName,
+} from "../../__tests__/helpers/git-names.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
 import type { TrunkError } from "../invoke.js";
@@ -147,7 +152,7 @@ describe("deleteRemoteBranch", () => {
 
 describe("deleteTag", () => {
 	it("deletes the tag once the user agrees and says so", async () => {
-		const changed = await deleteTag("/repo", "v1.0");
+		const changed = await deleteTag("/repo", aTagName("v1.0"));
 
 		expect(changed).toBe(true);
 		expect(host.sent("delete_tag")).toEqual([
@@ -164,7 +169,7 @@ describe("deleteTag", () => {
 	it("leaves the tag when the user declines", async () => {
 		host.dialog.dismisses();
 
-		const changed = await deleteTag("/repo", "v1.0");
+		const changed = await deleteTag("/repo", aTagName("v1.0"));
 
 		expect(changed).toBe(false);
 		expect(host.requests).toEqual([]);
@@ -172,7 +177,7 @@ describe("deleteTag", () => {
 	});
 
 	it("asks with the name flattened, so it cannot add lines to the question", async () => {
-		await deleteTag("/repo", "v1\u202E0");
+		await deleteTag("/repo", aTagName("v1\u202E0"));
 
 		expect(host.dialog.questions[0]).toBe(
 			"Delete tag 'v1\uFFFD0'? This cannot be undone.",
@@ -182,7 +187,7 @@ describe("deleteTag", () => {
 	it("reports in an error toast when the question cannot be asked", async () => {
 		host.dialog.refuses("dialog plugin unavailable");
 
-		const changed = await deleteTag("/repo", "v1.0");
+		const changed = await deleteTag("/repo", aTagName("v1.0"));
 
 		expect(changed).toBe(false);
 		expect(host.requests).toEqual([]);
@@ -197,7 +202,7 @@ describe("deleteTag", () => {
 			message: "tag not found",
 		});
 
-		const changed = await deleteTag("/repo", "v1.0");
+		const changed = await deleteTag("/repo", aTagName("v1.0"));
 
 		expect(changed).toBe(false);
 		expect(toastsShown()).toEqual([
@@ -213,7 +218,7 @@ describe("pushBranch", () => {
 	};
 
 	it("pushes a branch that tracks a remote branch without asking", async () => {
-		await pushBranch("/repo", "feature", createRemoteState());
+		await pushBranch("/repo", aBranchName("feature"), createRemoteState());
 
 		expect(host.dialog.questions).toEqual([]);
 		expect(host.sent("push_branch")).toEqual([
@@ -230,7 +235,7 @@ describe("pushBranch", () => {
 	it("asks before publishing a branch that tracks nothing", async () => {
 		host.refuses("push_branch", untracked);
 
-		await pushBranch("/repo", "feature", createRemoteState());
+		await pushBranch("/repo", aBranchName("feature"), createRemoteState());
 
 		expect(host.dialog.questions).toEqual([
 			"feature does not track a branch on origin yet. Push it there and track it?",
@@ -241,7 +246,7 @@ describe("pushBranch", () => {
 	it("publishes the branch once the user agrees", async () => {
 		host.refuses("push_branch", untracked);
 
-		await pushBranch("/repo", "feature", createRemoteState());
+		await pushBranch("/repo", aBranchName("feature"), createRemoteState());
 
 		expect(host.sent("publish_branch")).toEqual([
 			{
@@ -258,7 +263,7 @@ describe("pushBranch", () => {
 		host.refuses("push_branch", untracked);
 		host.dialog.dismisses();
 
-		await pushBranch("/repo", "feature", createRemoteState());
+		await pushBranch("/repo", aBranchName("feature"), createRemoteState());
 
 		expect(host.sent("publish_branch")).toEqual([]);
 		expect(toastsShown()).toEqual([]);
@@ -272,7 +277,7 @@ describe("pushBranch", () => {
 		};
 		remoteState.error = rejected;
 
-		await pushBranch("/repo", "feature", remoteState);
+		await pushBranch("/repo", aBranchName("feature"), remoteState);
 
 		expect(remoteState.error).toEqual(rejected);
 	});
@@ -281,7 +286,7 @@ describe("pushBranch", () => {
 describe("renameBranch", () => {
 	it("renames the branch to the trimmed name and says so", async () => {
 		const changed = await renameBranch("/repo", {
-			from: "topic",
+			from: aBranchName("topic"),
 			to: "  feature  ",
 		});
 
@@ -301,7 +306,10 @@ describe("renameBranch", () => {
 	it.each(["", "   ", "topic", "  topic  "])(
 		"changes nothing when the name typed is %j",
 		async (typed) => {
-			const changed = await renameBranch("/repo", { from: "topic", to: typed });
+			const changed = await renameBranch("/repo", {
+				from: aBranchName("topic"),
+				to: typed,
+			});
 
 			expect(changed).toBe(false);
 			expect(host.requests).toEqual([]);
@@ -315,7 +323,7 @@ describe("renameBranch", () => {
 		});
 
 		const changed = await renameBranch("/repo", {
-			from: "topic",
+			from: aBranchName("topic"),
 			to: "feature",
 		});
 
@@ -330,8 +338,8 @@ describe("runTagAction", () => {
 	function pushTag(remoteState = createRemoteState()) {
 		return runTagAction(
 			"/repo",
-			"v1.0",
-			{ kind: "push", remote: "origin" },
+			aTagName("v1.0"),
+			{ kind: "push", remote: aRemoteName("origin") },
 			remoteState,
 		);
 	}
@@ -387,8 +395,8 @@ describe("runTagAction", () => {
 
 		await runTagAction(
 			"/repo",
-			"v1.0",
-			{ kind: "push", remote: "origin" },
+			aTagName("v1.0"),
+			{ kind: "push", remote: aRemoteName("origin") },
 			createRemoteState(),
 		);
 
@@ -404,8 +412,8 @@ describe("runTagAction", () => {
 	function deleteRemoteTag() {
 		return runTagAction(
 			"/repo",
-			"v1.0",
-			{ kind: "delete_remote", remote: "origin" },
+			aTagName("v1.0"),
+			{ kind: "delete_remote", remote: aRemoteName("origin") },
 			createRemoteState(),
 		);
 	}
@@ -448,8 +456,8 @@ describe("runTagAction", () => {
 
 		await runTagAction(
 			"/repo",
-			"v1.0",
-			{ kind: "delete_remote", remote: "origin" },
+			aTagName("v1.0"),
+			{ kind: "delete_remote", remote: aRemoteName("origin") },
 			remoteState,
 		);
 
@@ -465,8 +473,8 @@ describe("runTagAction", () => {
 
 		await runTagAction(
 			"/repo",
-			"v1.0",
-			{ kind: "delete_remote", remote: "origin" },
+			aTagName("v1.0"),
+			{ kind: "delete_remote", remote: aRemoteName("origin") },
 			createRemoteState(),
 		);
 
@@ -477,7 +485,7 @@ describe("runTagAction", () => {
 	it("deletes the local tag and reports that a ref here changed", async () => {
 		const changed = await runTagAction(
 			"/repo",
-			"v1.0",
+			aTagName("v1.0"),
 			{ kind: "delete" },
 			createRemoteState(),
 		);

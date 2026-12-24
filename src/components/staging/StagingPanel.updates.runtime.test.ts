@@ -3,6 +3,7 @@ import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { anUpdatePermit } from "../../__tests__/helpers/update-permit.js";
 import UpdateStagingHarness from "../../__tests__/helpers/update-staging-harness.svelte";
 import { SCHEDULER } from "../../lib/scheduler.js";
 import { setUpdateFrozen } from "../../lib/update-freeze.js";
@@ -31,7 +32,7 @@ async function openPausedRebase(message: string) {
 	});
 	const installed: string[] = [];
 	const preparation = new UpdatePreparation({
-		prepare: async () => "permit",
+		prepare: async () => anUpdatePermit("permit"),
 		drained: async () => {},
 		install: async (version) => {
 			installed.push(version);

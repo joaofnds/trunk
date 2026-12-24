@@ -5,21 +5,19 @@ import type {
 	RemoteBranchInfo,
 	StashEntry,
 } from "../command-replies.js";
+import {
+	type LocalBranchRef,
+	type RemoteBranchRef,
+	type TagRef,
+	tagRef,
+} from "./shown-ref.js";
 
-/** A branch or tag as the sidebar lists it. */
-export interface ListedRef {
-	readonly refName: string;
-	readonly shown: string;
-	readonly refType: "LocalBranch" | "RemoteBranch" | "Tag";
-	readonly isHead: boolean;
-}
-
-export interface LocalBranch extends ListedRef {
+export interface LocalBranch extends LocalBranchRef {
 	readonly ahead: number;
 	readonly behind: number;
 }
 
-export interface RemoteBranch extends ListedRef {
+export interface RemoteBranch extends RemoteBranchRef {
 	/** The remote it is listed under, or "" when its name holds none. */
 	readonly remote: string;
 	readonly nameInRemote: string;
@@ -28,7 +26,7 @@ export interface RemoteBranch extends ListedRef {
 export interface RefList {
 	readonly local: readonly LocalBranch[];
 	readonly remote: readonly RemoteBranch[];
-	readonly tags: readonly ListedRef[];
+	readonly tags: readonly TagRef[];
 	readonly stashes: readonly StashEntry[];
 }
 
@@ -102,6 +100,6 @@ function remoteBranch(branch: RemoteBranchInfo): RemoteBranch {
 	};
 }
 
-function tag({ name, short_name }: RefLabel): ListedRef {
-	return { refName: name, shown: short_name, refType: "Tag", isHead: false };
+function tag({ name, short_name }: RefLabel): TagRef {
+	return tagRef({ refName: name, shown: short_name, isHead: false });
 }
