@@ -33,7 +33,7 @@ pub fn cleaned(
         return Ok(Err(Refusal::WorkingTreeEncoding));
     }
     let text = FilterList::load(repo, path, ALLOW_UNSAFE)?.apply(raw)?;
-    if is_set(repo, file, "ident")? && cleans_ident_differently(raw, &text) {
+    if is_set(repo, file, "ident")? && (Cleaned { raw, text: &text }).ident_differs_from_gits() {
         return Ok(Err(Refusal::IdentCleanedDifferently));
     }
     Ok(Ok(text))
@@ -45,16 +45,24 @@ pub(crate) fn needs_users_git(repo: &Repository, path: &Path) -> Result<bool, Tr
     Ok(names_a_value(repo, path, "filter")? || names_a_value(repo, path, "working-tree-encoding")?)
 }
 
-/// Whether libgit2's `ident` clean of `raw` into `text` differs from git's. libgit2
-/// may collapse a span git keeps, which only the port of its search can tell. It may
-/// also leave a span git collapses, through a branch the port lacks, such as its
-/// skipping a file it guesses is binary, so that side reads libgit2's own output.
-fn cleans_ident_differently(raw: &[u8], text: &[u8]) -> bool {
-    let git_collapses = git_ident_spans(raw);
-    libgit2_ident_spans(raw)
-        .iter()
-        .any(|span| !git_collapses.contains(span))
-        || !git_ident_spans(text).is_empty()
+/// What libgit2's filters made of a file's `raw` bytes.
+struct Cleaned<'a> {
+    raw: &'a [u8],
+    text: &'a [u8],
+}
+
+impl Cleaned<'_> {
+    /// Whether libgit2's `ident` clean differs from git's. libgit2 may collapse a span
+    /// git keeps, which only the port of its search can tell. It may also leave a span
+    /// git collapses, through a branch the port lacks, such as its skipping a file it
+    /// guesses is binary, so that side reads libgit2's own output.
+    fn ident_differs_from_gits(&self) -> bool {
+        let git_collapses = git_ident_spans(self.raw);
+        libgit2_ident_spans(self.raw)
+            .iter()
+            .any(|span| !git_collapses.contains(span))
+            || !git_ident_spans(self.text).is_empty()
+    }
 }
 
 /// Read as libgit2's filters read attributes, from the working tree, then the index.

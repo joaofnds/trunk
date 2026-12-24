@@ -73,7 +73,11 @@ pub(super) fn write_index(
             .write(true)
             .open(&shadow)
             .map_err(stage_error)?;
-        trunk_git::macos_metadata::copy_file_access(&source, &serialized).map_err(stage_error)?;
+        trunk_git::macos_metadata::copy_file_access(trunk_git::macos_metadata::AccessCopy {
+            from: &source,
+            to: &serialized,
+        })
+        .map_err(stage_error)?;
     }
     #[cfg(not(target_os = "macos"))]
     std::fs::set_permissions(&shadow, metadata.permissions()).map_err(stage_error)?;

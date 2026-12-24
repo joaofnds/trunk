@@ -21,7 +21,7 @@ pub(super) fn validate_http_headers(config: &Config, url: &str) -> Result<(), Tr
                 .strip_prefix("http.")
                 .and_then(|name| name.strip_suffix(".extraheader"))
                 .unwrap_or_default();
-            if http_scope_applies(scope, url) {
+            if HttpScope(scope).covers(url) {
                 return Err(unsupported(
                     "URL-scoped HTTP headers require a manual fetch",
                 ));
@@ -40,7 +40,7 @@ pub(super) fn validate_http_headers(config: &Config, url: &str) -> Result<(), Tr
             if let Some(scope) = name
                 .strip_prefix("http.")
                 .and_then(|name| name.strip_suffix(&format!(".{option}")))
-                && http_scope_applies(scope, url)
+                && HttpScope(scope).covers(url)
             {
                 return Err(unsupported(
                     "URL-scoped HTTP TLS configuration requires a manual fetch",
@@ -56,21 +56,26 @@ pub(super) fn validate_http_headers(config: &Config, url: &str) -> Result<(), Tr
     Ok(())
 }
 
-fn http_scope_applies(scope: &str, url: &str) -> bool {
-    let authority = |url: &str| {
-        let (scheme, rest) = url.split_once("://")?;
-        let host = rest.split('/').next()?.rsplit('@').next()?;
-        let host = match scheme {
-            "https" => host.strip_suffix(":443").unwrap_or(host),
-            "http" => host.strip_suffix(":80").unwrap_or(host),
-            _ => host,
+/// The address an `http.<url>.*` setting is for.
+struct HttpScope<'a>(&'a str);
+
+impl HttpScope<'_> {
+    fn covers(&self, url: &str) -> bool {
+        let authority = |url: &str| {
+            let (scheme, rest) = url.split_once("://")?;
+            let host = rest.split('/').next()?.rsplit('@').next()?;
+            let host = match scheme {
+                "https" => host.strip_suffix(":443").unwrap_or(host),
+                "http" => host.strip_suffix(":80").unwrap_or(host),
+                _ => host,
+            };
+            Some((scheme.to_ascii_lowercase(), host.to_ascii_lowercase()))
         };
-        Some((scheme.to_ascii_lowercase(), host.to_ascii_lowercase()))
-    };
-    // Conservatively include other paths on the same authority. Git's matching
-    // also permits omitted usernames and default ports; a prefix check misses
-    // those policies and would silently send a fetch without its required header.
-    scope.contains('*') || authority(scope).is_some_and(|scope| Some(scope) == authority(url))
+        // Conservatively include other paths on the same authority. Git's matching
+        // also permits omitted usernames and default ports; a prefix check misses
+        // those policies and would silently send a fetch without its required header.
+        self.0.contains('*') || authority(self.0).is_some_and(|scope| Some(scope) == authority(url))
+    }
 }
 
 /// What a remote's own `remote.<name>.proxy` says, which git reads before `http.proxy`
@@ -94,13 +99,13 @@ impl<'config> RemoteProxy<'config> {
 
 pub(super) fn validate_http_proxy(
     config: &Config,
-    remote: &str,
+    remote_proxy: &RemoteProxy<'_>,
     url: &str,
 ) -> Result<(), TrunkError> {
     if !url.starts_with("http://") {
         return Ok(());
     }
-    let configured = match RemoteProxy::of(config, remote) {
+    let configured = match remote_proxy {
         RemoteProxy::Through(_) => true,
         RemoteProxy::Disabled => false,
         RemoteProxy::Unset => {
@@ -115,7 +120,7 @@ pub(super) fn validate_http_proxy(
                         || name
                             .strip_prefix("http.")
                             .and_then(|name| name.strip_suffix(".proxy"))
-                            .is_some_and(|scope| http_scope_applies(scope, url)));
+                            .is_some_and(|scope| HttpScope(scope).covers(url)));
             }
             found || environment_http_proxy_applies(url)
         }

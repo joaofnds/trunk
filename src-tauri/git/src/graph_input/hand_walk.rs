@@ -85,22 +85,22 @@ impl Walk {
     pub(crate) fn checked_out(self, commit: Oid, branch: &str) -> Self {
         let label = RefLabel {
             is_head: true,
-            ..label("refs/heads/", branch, RefType::LocalBranch)
+            ..label(branch, RefType::LocalBranch)
         };
 
         self.head(commit).labelled(commit, label)
     }
 
     pub(crate) fn branch(self, commit: Oid, name: &str) -> Self {
-        self.labelled(commit, label("refs/heads/", name, RefType::LocalBranch))
+        self.labelled(commit, label(name, RefType::LocalBranch))
     }
 
     pub(crate) fn remote_branch(self, commit: Oid, name: &str) -> Self {
-        self.labelled(commit, label("refs/remotes/", name, RefType::RemoteBranch))
+        self.labelled(commit, label(name, RefType::RemoteBranch))
     }
 
     pub(crate) fn tag(self, commit: Oid, name: &str) -> Self {
-        self.labelled(commit, label("refs/tags/", name, RefType::Tag))
+        self.labelled(commit, label(name, RefType::Tag))
     }
 
     pub(crate) fn source(self) -> GraphSource {
@@ -159,7 +159,14 @@ pub(crate) fn facts(commit: Oid) -> CommitFacts {
     }
 }
 
-fn label(prefix: &str, short_name: &str, ref_type: RefType) -> RefLabel {
+fn label(short_name: &str, ref_type: RefType) -> RefLabel {
+    let prefix = match ref_type {
+        RefType::LocalBranch => "refs/heads/",
+        RefType::RemoteBranch => "refs/remotes/",
+        RefType::Tag => "refs/tags/",
+        RefType::Stash => "",
+    };
+
     RefLabel {
         name: format!("{prefix}{short_name}"),
         short_name: short_name.to_owned(),

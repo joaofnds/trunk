@@ -70,11 +70,11 @@ fn check_replacement_during_rollback(replace_inside_exchange: bool) {
             recovery,
             &resolution,
             WorkingTreeEdit::changed(),
-            |entry, dir, name| {
+            |entry, working| {
                 if let Some(file) = contender.take() {
                     fs::rename(file, &path)?;
                 }
-                exchange_original(entry, dir, name)
+                exchange_original(entry, working)
             },
         )
         .unwrap_err();
@@ -93,8 +93,8 @@ fn a_directory_moved_during_exchange_keeps_its_original_and_the_new_path_is_unto
     fs::write(dir.join("code"), b"original").unwrap();
     let edit = WorkingTreeEdit::open(&repo, "source/code").unwrap();
     let error = edit
-        .publish_with_exchange(&repo, b"my resolution", |entry, directory, name| {
-            renameat_with(entry, ORIGINAL, directory, name, RenameFlags::EXCHANGE)?;
+        .publish_with_exchange(&repo, b"my resolution", |entry, working| {
+            exchange_original(entry, working)?;
             fs::rename(&dir, root.path().join("archive"))?;
             fs::create_dir(&dir)?;
             fs::write(dir.join("code"), b"different file")
@@ -130,10 +130,9 @@ fn a_metadata_change_during_publication_restores_the_original_file_and_its_new_t
     let tag = "com.apple.metadata:_kMDItemUserTags";
 
     let error = edit
-        .publish_with_exchange(&repo, b"resolution", |entry, directory, name| {
+        .publish_with_exchange(&repo, b"resolution", |entry, working| {
             writer.set_xattr(tag, b"new tag")?;
-            renameat_with(entry, ORIGINAL, directory, name, RenameFlags::EXCHANGE)
-                .map_err(Into::into)
+            exchange_original(entry, working)
         })
         .unwrap_err();
 
@@ -290,7 +289,7 @@ fn the_resolution_stays_private_while_a_new_restriction_is_being_validated() {
     let edit = WorkingTreeEdit::open(&repo, "doc.md").unwrap();
     let mut visible_access = None;
     let error = edit
-        .publish_with_exchange(&repo, b"resolution", |entry, directory, name| {
+        .publish_with_exchange(&repo, b"resolution", |entry, working| {
             assert!(
                 Command::new("/bin/chmod")
                     .args(["=a#", "0", "user:nobody deny read"])
@@ -298,7 +297,7 @@ fn the_resolution_stays_private_while_a_new_restriction_is_being_validated() {
                     .status()?
                     .success()
             );
-            renameat_with(entry, ORIGINAL, directory, name, RenameFlags::EXCHANGE)?;
+            exchange_original(entry, working)?;
             visible_access = Some((
                 fs::metadata(&path)?.permissions().mode() & 0o777,
                 acl_entries()?,

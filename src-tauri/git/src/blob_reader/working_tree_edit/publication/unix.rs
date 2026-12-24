@@ -85,34 +85,40 @@ impl WorkingTreeEdit<'_> {
             return Err(Self::changed());
         }
 
-        displaced.back_up(private)?;
+        displaced.back_up()?;
         displaced.overwrite(bytes)?;
 
-        displaced.install(bytes, private, &self.directory, file)
+        displaced.install(bytes, &self.directory, file)
     }
 }
 
 /// The displaced original, held open for writing.
 struct Displaced<'a> {
     file: File,
+    private: &'a Dir,
     before: &'a [u8],
 }
 
 impl<'a> Displaced<'a> {
-    fn reserve(private: &Dir, before: &'a [u8]) -> Result<Self, TrunkError> {
+    fn reserve(private: &'a Dir, before: &'a [u8]) -> Result<Self, TrunkError> {
         let file = private
             .open_with(ORIGINAL, no_link_open_options().write(true))
             .map_err(write_error)?;
         #[cfg(target_os = "linux")]
         linux_exclusive(&file).map_err(write_error)?;
 
-        Ok(Self { file, before })
+        Ok(Self {
+            file,
+            private,
+            before,
+        })
     }
 
     /// Keep the original's bytes beside it, once they are still the ones the edit
     /// was opened on.
-    fn back_up(&mut self, private: &Dir) -> Result<(), TrunkError> {
-        let mut backup = private
+    fn back_up(&mut self) -> Result<(), TrunkError> {
+        let mut backup = self
+            .private
             .open_with(
                 BEFORE,
                 OpenOptions::new().write(true).create_new(true).mode(0o600),
@@ -138,14 +144,8 @@ impl<'a> Displaced<'a> {
 
     /// Give the file its name back. Where another file has taken the name, the bytes
     /// written here are taken back too, unless another program changed them.
-    fn install(
-        mut self,
-        bytes: &[u8],
-        private: &Dir,
-        directory: &Dir,
-        file: &OsStr,
-    ) -> Result<(), TrunkError> {
-        let Err(error) = install_new(private, OsStr::new(ORIGINAL), directory, file) else {
+    fn install(mut self, bytes: &[u8], directory: &Dir, file: &OsStr) -> Result<(), TrunkError> {
+        let Err(error) = install_new(self.private, OsStr::new(ORIGINAL), directory, file) else {
             return Ok(());
         };
 

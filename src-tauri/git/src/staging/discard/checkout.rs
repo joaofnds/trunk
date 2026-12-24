@@ -107,17 +107,21 @@ fn publish(
     }
 
     let (scratch, prepared) = prepare(repo, root, index, destinations).map_err(failed)?;
+    let checkout = Checkout {
+        repo,
+        root,
+        prepared: &prepared,
+        executable_bit,
+    };
     for destination in destinations {
-        destination
-            .install(repo, root, &prepared, executable_bit)
-            .map_err(|mut error| {
-                error.message = format!(
-                    "Cannot restore {}: {}",
-                    destination.path.display(),
-                    error.message
-                );
-                error
-            })?;
+        destination.install(&checkout).map_err(|mut error| {
+            error.message = format!(
+                "Cannot restore {}: {}",
+                destination.path.display(),
+                error.message
+            );
+            error
+        })?;
     }
 
     scratch.close().map_err(failed)
@@ -167,14 +171,22 @@ fn prepare(
     Ok((scratch, prepared))
 }
 
+/// Files prepared away from the working tree at `root`, on their way into it.
+struct Checkout<'a> {
+    repo: &'a Repository,
+    root: &'a Dir,
+    prepared: &'a Dir,
+    executable_bit: ExecutableBit,
+}
+
 impl Destination<'_> {
-    fn install(
-        &self,
-        repo: &Repository,
-        root: &Dir,
-        prepared: &Dir,
-        executable_bit: ExecutableBit,
-    ) -> Result<(), TrunkError> {
+    fn install(&self, checkout: &Checkout<'_>) -> Result<(), TrunkError> {
+        let Checkout {
+            repo,
+            root,
+            prepared,
+            executable_bit,
+        } = *checkout;
         let stale = || stale_hunk(self.path.as_os_str().as_encoded_bytes());
         let name = self.path.file_name().ok_or_else(stale)?;
         let source = descend(prepared.try_clone().map_err(failed)?, self.path).map_err(failed)?;
@@ -235,7 +247,10 @@ impl Entry<'_> {
 
         let executable = replacement.metadata()?.mode() & 0o100 != 0;
         #[cfg(target_os = "macos")]
-        crate::macos_metadata::copy_file_access(&original, &replacement)?;
+        crate::macos_metadata::copy_file_access(crate::macos_metadata::AccessCopy {
+            from: &original,
+            to: &replacement,
+        })?;
         #[cfg(not(target_os = "macos"))]
         replacement.set_permissions(original.metadata()?.permissions())?;
 

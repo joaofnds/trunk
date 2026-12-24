@@ -48,17 +48,31 @@ pub(super) fn resolve_ssh(
     let defaults = ssh_configuration(address, SshFiles::Ignored)?;
     let home =
         std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from);
-    ssh_settings(address, &effective, &defaults, home.as_deref())
+    ssh_settings(
+        address,
+        Answered {
+            effective: &effective,
+            defaults: &defaults,
+        },
+        home.as_deref(),
+    )
+}
+
+/// What ssh answers for an address when it reads the user's files, and when it reads none.
+#[derive(Clone, Copy)]
+struct Answered<'a> {
+    effective: &'a SshConfiguration,
+    defaults: &'a SshConfiguration,
 }
 
 fn ssh_settings(
     address: &SshAddress,
-    effective: &SshConfiguration,
-    defaults: &SshConfiguration,
+    answered: Answered<'_>,
     home: Option<&Path>,
 ) -> Result<SshSettings, TrunkError> {
+    let effective = answered.effective;
     refuse_other_routes(effective)?;
-    refuse_other_policies(effective, defaults)?;
+    refuse_other_policies(answered)?;
     refuse_more_known_hosts(effective, home)?;
     let identities = effective
         .get("identityfile")
@@ -111,8 +125,10 @@ fn refuse_other_routes(effective: &SshConfiguration) -> Result<(), TrunkError> {
 }
 
 fn refuse_other_policies(
-    effective: &SshConfiguration,
-    defaults: &SshConfiguration,
+    Answered {
+        effective,
+        defaults,
+    }: Answered<'_>,
 ) -> Result<(), TrunkError> {
     // System OpenSSH configuration can reorder the default preferences
     // without changing which algorithms it permits. Native libgit2

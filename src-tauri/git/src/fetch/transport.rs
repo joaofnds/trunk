@@ -5,6 +5,7 @@ use std::path::Path;
 use git2::{AutotagOption, Config, FetchOptions, FetchPrune, ProxyOptions, Remote, Repository};
 
 use super::configuration::validate_url;
+use super::configured::Configured;
 use super::credentials::credentials;
 use super::http::{RemoteProxy, validate_http_headers, validate_http_proxy};
 use super::ssh::{SshAddress, SshSettings, resolve_ssh};
@@ -25,12 +26,12 @@ impl<'repo> Transport<'repo> {
     pub(super) fn open(
         repo: &'repo Repository,
         config: &Config,
-        configured: &Remote<'_>,
+        configured: &Configured<'_>,
         name: &str,
     ) -> Result<Self, TrunkError> {
-        let url = configured.url().map_err(fetch_error)?;
+        let url = configured.0.url().map_err(fetch_error)?;
         validate_http_headers(config, url)?;
-        validate_http_proxy(config, name, url)?;
+        validate_http_proxy(config, &RemoteProxy::of(config, name), url)?;
         validate_url(repo, url)?;
         let ssh = SshAddress::parse(url)?
             .map(|address| resolve_ssh(config, &address))

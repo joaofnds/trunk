@@ -26,7 +26,11 @@ pub fn at_head(
         path.to_vec()
     } else {
         let then = repo.find_commit(commit)?.tree()?;
-        renamed(repo, &then, &tree, path)?.unwrap_or_else(|| path.to_vec())
+        let sides = Sides::Trees {
+            old: Some(&then),
+            new: Some(&tree),
+        };
+        renamed(repo, sides, path)?.unwrap_or_else(|| path.to_vec())
     };
 
     Ok(Some(HistoryStart::new(head.id(), path)))
@@ -34,14 +38,9 @@ pub fn at_head(
 
 fn renamed(
     repo: &Repository,
-    then: &git2::Tree<'_>,
-    now: &git2::Tree<'_>,
+    sides: Sides<'_>,
     path: &[u8],
 ) -> Result<Option<Vec<u8>>, TrunkError> {
-    let sides = Sides::Trees {
-        old: Some(then),
-        new: Some(now),
-    };
     let diff = paired_diff(repo, sides, &DiffRequestOptions::default())?;
 
     Ok(diff

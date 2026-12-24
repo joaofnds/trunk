@@ -19,6 +19,13 @@ use std::io;
 /// The name in the recovery entry of an edit that was taken back.
 const WITHDRAWN: &str = "withdrawn";
 
+/// The edited file's name in the working tree, as opposed to its recovery entry.
+#[derive(Clone, Copy)]
+struct WorkingName<'a> {
+    directory: &'a Dir,
+    name: &'a OsStr,
+}
+
 impl WorkingTreeEdit<'_> {
     pub(in super::super) fn publish_recoverable(
         self,
@@ -32,7 +39,7 @@ impl WorkingTreeEdit<'_> {
         self,
         repo: &git2::Repository,
         bytes: &[u8],
-        exchange: impl FnOnce(&Dir, &Dir, &OsStr) -> io::Result<()>,
+        exchange: impl FnOnce(&Dir, WorkingName<'_>) -> io::Result<()>,
     ) -> Result<(), TrunkError> {
         let source = self.lock_source()?;
         let recovery = Recovery::create(repo, &self.directory)?;
@@ -43,6 +50,13 @@ impl WorkingTreeEdit<'_> {
                 recovery.discard();
                 Err(error)
             }
+        }
+    }
+
+    const fn working_name(&self) -> WorkingName<'_> {
+        WorkingName {
+            directory: &self.directory,
+            name: self.path.file_name,
         }
     }
 
@@ -71,7 +85,7 @@ impl WorkingTreeEdit<'_> {
         recovery: &Recovery,
         source: &std::fs::File,
         bytes: &[u8],
-        exchange: impl FnOnce(&Dir, &Dir, &OsStr) -> io::Result<()>,
+        exchange: impl FnOnce(&Dir, WorkingName<'_>) -> io::Result<()>,
     ) -> Result<PreparedResolution, TrunkError> {
         recovery.record_path(self.path.input).map_err(write_error)?;
         let resolution =
@@ -85,7 +99,7 @@ impl WorkingTreeEdit<'_> {
 
         // The recovery name starts with the resolution. The kernel exchanges
         // both names together, so even a process exit cannot leave a hole.
-        exchange(&recovery.entry, &self.directory, self.path.file_name).map_err(|error| {
+        exchange(&recovery.entry, self.working_name()).map_err(|error| {
             write_error(format!(
                 "Could not exchange {} with {}: {error}",
                 self.path.input,
@@ -148,7 +162,7 @@ impl WorkingTreeEdit<'_> {
         recovery: Recovery,
         resolution: &std::fs::File,
         reason: TrunkError,
-        mut exchange: impl FnMut(&Dir, &Dir, &OsStr) -> io::Result<()>,
+        mut exchange: impl FnMut(&Dir, WorkingName<'_>) -> io::Result<()>,
     ) -> Result<(), TrunkError> {
         let name = self.path.file_name;
         let Recovery { entry, original } = &recovery;
@@ -182,7 +196,7 @@ impl WorkingTreeEdit<'_> {
             }
 
             let restoring = at_recovery_path().map_err(retained)?;
-            exchange(entry, &self.directory, name).map_err(retained)?;
+            exchange(entry, self.working_name()).map_err(retained)?;
             if at_recovery_path().map_err(retained)? != expected {
                 expected = restoring;
                 continue;
@@ -224,8 +238,15 @@ fn restored(reason: TrunkError, recovery: &Recovery, withdrawn: &std::fs::File) 
     )
 }
 
-fn exchange_original(entry: &Dir, directory: &Dir, name: &OsStr) -> io::Result<()> {
-    renameat_with(entry, ORIGINAL, directory, name, RenameFlags::EXCHANGE).map_err(Into::into)
+fn exchange_original(entry: &Dir, working: WorkingName<'_>) -> io::Result<()> {
+    renameat_with(
+        entry,
+        ORIGINAL,
+        working.directory,
+        working.name,
+        RenameFlags::EXCHANGE,
+    )
+    .map_err(Into::into)
 }
 
 /// Which file a name leads to.

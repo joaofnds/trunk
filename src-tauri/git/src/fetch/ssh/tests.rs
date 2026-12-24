@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use super::{SshAddress, resolve_ssh, ssh_settings};
+use super::{Answered, SshAddress, resolve_ssh, ssh_settings};
 use crate::error::Code;
 
 #[test]
@@ -19,8 +19,15 @@ fn resolved_ssh_settings_preserve_relative_paths_and_configured_identities() {
     let address = SshAddress::parse("git@fixture:relative/repo.git")
         .unwrap()
         .unwrap();
-    let settings =
-        ssh_settings(&address, &config, &BTreeMap::new(), Some(directory.path())).unwrap();
+    let settings = ssh_settings(
+        &address,
+        Answered {
+            effective: &config,
+            defaults: &BTreeMap::new(),
+        },
+        Some(directory.path()),
+    )
+    .unwrap();
     assert_eq!(settings.url, "[fetcher@127.0.0.1:2222]:relative/repo.git");
     assert_eq!(settings.username, "fetcher");
     assert_eq!(
@@ -68,14 +75,29 @@ fn resolved_ssh_policy_accepts_algorithm_reordering_and_refuses_proxyjump() {
     let address = SshAddress::parse("ssh://git@fixture/absolute/repo.git")
         .unwrap()
         .unwrap();
-    let settings = ssh_settings(&address, &effective, &defaults, Some(directory.path())).unwrap();
+    let settings = ssh_settings(
+        &address,
+        Answered {
+            effective: &effective,
+            defaults: &defaults,
+        },
+        Some(directory.path()),
+    )
+    .unwrap();
     assert_eq!(settings.url, "ssh://git@127.0.0.1:22/absolute/repo.git");
     assert!(settings.use_agent);
     effective.insert("proxyjump".into(), vec!["jump.example".into()]);
     assert_eq!(
-        ssh_settings(&address, &effective, &defaults, Some(directory.path()))
-            .unwrap_err()
-            .code,
+        ssh_settings(
+            &address,
+            Answered {
+                effective: &effective,
+                defaults: &defaults
+            },
+            Some(directory.path())
+        )
+        .unwrap_err()
+        .code,
         Code::UnsupportedTransport
     );
 }
@@ -84,7 +106,7 @@ mod with_this_ssh_configuration {
     use std::collections::BTreeMap;
     use std::path::{Path, PathBuf};
 
-    use super::super::{SshAddress, SshSettings, ssh_settings};
+    use super::super::{Answered, SshAddress, SshSettings, ssh_settings};
     use crate::error::{Code, TrunkError};
 
     const HOME: &str = "/nonexistent/home";
@@ -102,8 +124,10 @@ mod with_this_ssh_configuration {
 
         ssh_settings(
             &address,
-            &effective,
-            &BTreeMap::new(),
+            Answered {
+                effective: &effective,
+                defaults: &BTreeMap::new(),
+            },
             Some(Path::new(HOME)),
         )
     }
@@ -151,7 +175,15 @@ mod with_this_ssh_configuration {
         )]);
         let address = SshAddress::parse("ssh://host/repo.git").unwrap().unwrap();
 
-        let error = ssh_settings(&address, &known_hosts, &known_hosts, None).unwrap_err();
+        let error = ssh_settings(
+            &address,
+            Answered {
+                effective: &known_hosts,
+                defaults: &known_hosts,
+            },
+            None,
+        )
+        .unwrap_err();
 
         assert_eq!(
             error.message,

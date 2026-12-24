@@ -16,6 +16,13 @@ pub struct RemoteBranch {
     pub branch: String,
 }
 
+/// `refs/remotes/<remote>/HEAD`, and the ref it stands for.
+struct HeadAlias<'a> {
+    remote: &'a str,
+    name: &'a str,
+    destination: &'a str,
+}
+
 /// A symbolic default-branch alias points into its remote's own namespace.
 pub fn is_remote_head_alias<'loaded, 'repo: 'loaded>(
     reference: &git2::Reference<'_>,
@@ -37,7 +44,11 @@ pub fn is_remote_head_alias<'loaded, 'repo: 'loaded>(
     destination
         .strip_prefix(namespace)
         .is_some_and(|suffix| suffix.starts_with('/'))
-        && remotes().owns_default_slot(remote, name, destination)
+        && remotes().owns_default_slot(&HeadAlias {
+            remote,
+            name,
+            destination,
+        })
 }
 
 impl<'repo> Remotes<'repo> {
@@ -98,13 +109,19 @@ impl<'repo> Remotes<'repo> {
             })
     }
 
-    fn owns_default_slot(&self, owner: &str, alias: &str, destination: &str) -> bool {
+    fn owns_default_slot(&self, alias: &HeadAlias<'_>) -> bool {
         // A conventional alias can survive without its remote's config. A
         // slashful prefix needs a declared remote, even if its refspec is bad.
         let Some(names) = &self.configured_names else {
             return false;
         };
-        if owner.contains('/') && !names.iter().flatten().flatten().any(|name| name == owner) {
+        if alias.remote.contains('/')
+            && !names
+                .iter()
+                .flatten()
+                .flatten()
+                .any(|name| name == alias.remote)
+        {
             return false;
         }
 
@@ -113,9 +130,10 @@ impl<'repo> Remotes<'repo> {
                 .name()
                 .ok()
                 .flatten()
-                .is_some_and(|name| name != owner)
+                .is_some_and(|name| name != alias.remote)
                 && remote.refspecs().any(|spec| {
-                    spelled_by(&spec, alias).is_some() || spelled_by(&spec, destination).is_some()
+                    spelled_by(&spec, alias.name).is_some()
+                        || spelled_by(&spec, alias.destination).is_some()
                 })
         })
     }

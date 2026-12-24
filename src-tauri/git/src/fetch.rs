@@ -2,6 +2,7 @@
 //! The caller runs this blocking transport in an isolated process with a deadline.
 
 mod configuration;
+mod configured;
 mod credentials;
 mod destinations;
 mod fetch_head;
@@ -16,6 +17,7 @@ use std::path::{Path, PathBuf};
 use crate::error::{Code, TrunkError};
 use crate::repository::shared_directory;
 use configuration::validate_configuration;
+use configured::Configured;
 use destinations::reject_checked_out_destinations;
 use fetch_head::{
     append_fetch_head, clear_fetch_head, has_fetch_head, normalize_fetch_head_merge,
@@ -23,10 +25,7 @@ use fetch_head::{
 };
 use git2::{AutotagOption, Config, Remote, RemoteUpdateFlags, Repository};
 use http::RemoteProxy;
-use ref_updates::{
-    RefUpdates, effective_refspecs, fetches_an_object_id, prune_guarded, record_remote_head,
-    ref_updates,
-};
+use ref_updates::{RefUpdates, prune_guarded, record_remote_head, ref_updates};
 use serde::{Deserialize, Serialize};
 use transport::{Downloads, Transport, unrewritten_remote};
 
@@ -130,7 +129,7 @@ fn execute_repository(
     let attempt = Attempt {
         repo,
         name: &request.remote,
-        configured: repo.find_remote(&request.remote).map_err(fetch_error)?,
+        configured: Configured(repo.find_remote(&request.remote).map_err(fetch_error)?),
         config,
     };
     let mut downloaded = attempt.download()?;
@@ -157,7 +156,7 @@ struct Attempt<'repo> {
     repo: &'repo Repository,
     name: &'repo str,
     config: Config,
-    configured: Remote<'repo>,
+    configured: Configured<'repo>,
 }
 
 struct Downloaded<'repo> {
@@ -174,7 +173,7 @@ impl<'repo> Attempt<'repo> {
 
         let refused_http_auth = Cell::new(false);
         let mut downloads = Downloads::new(transport.ssh.as_ref(), &refused_http_auth);
-        let (specs, adjusted) = effective_refspecs(&self.configured)?;
+        let (specs, adjusted) = self.configured.effective_refspecs()?;
         let named = if transport.readdressed || adjusted {
             specs.as_slice()
         } else {
@@ -245,7 +244,7 @@ impl<'repo> Attempt<'repo> {
         } else {
             Ok(())
         };
-        let pruned = if *narrowed || fetches_an_object_id(&self.configured) {
+        let pruned = if *narrowed || self.configured.fetches_an_object_id() {
             prune_guarded(self.repo, remote, &self.configured, &updates.protected)
         } else {
             remote.prune(None).map_err(fetch_error)

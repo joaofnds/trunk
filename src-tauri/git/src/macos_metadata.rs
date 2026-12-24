@@ -176,15 +176,22 @@ pub(crate) fn withhold_access(file: &File) -> io::Result<()> {
     Ok(())
 }
 
+/// The file whose access rules are copied, and the one that gets them.
+#[derive(Clone, Copy)]
+pub struct AccessCopy<'a> {
+    pub from: &'a File,
+    pub to: &'a File,
+}
+
 /// Copy and verify owner, group, POSIX permissions and the full ACL.
 /// The file bytes and modification time belong to the caller.
 ///
 /// # Errors
 /// Returns an error if the filesystem cannot reproduce the source access rules.
-pub fn copy_file_access(source: &File, target: &File) -> io::Result<()> {
-    let access = FileAccess::capture(source)?;
-    access.apply(target)?;
-    if !access.matches(source)? || !access.matches(target)? {
+pub fn copy_file_access(AccessCopy { from, to }: AccessCopy<'_>) -> io::Result<()> {
+    let access = FileAccess::capture(from)?;
+    access.apply(to)?;
+    if !access.matches(from)? || !access.matches(to)? {
         return Err(io::Error::other(
             "Could not preserve file ownership, permissions and access control list.",
         ));

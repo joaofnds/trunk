@@ -1,15 +1,16 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use git2::{BranchType, Direction, Repository};
+use git2::{BranchType, Repository};
 
+use super::configured::Configured;
 use super::{fetch_error, unsupported};
 use crate::error::{Code, TrunkError};
 use crate::worktree::branches_used;
 
 pub(super) fn reject_checked_out_destinations(
     repo: &Repository,
-    remote: &git2::Remote<'_>,
+    configured: &Configured<'_>,
 ) -> Result<(), TrunkError> {
     if repo.state() != git2::RepositoryState::Clean {
         return Err(TrunkError::new(
@@ -29,9 +30,8 @@ pub(super) fn reject_checked_out_destinations(
         let admin = repo.commondir().join("worktrees").join(name);
         collect_held_branches(repo, &admin, &mut branches)?;
     }
-    if remote
-        .refspecs()
-        .filter(|spec| spec.direction() == Direction::Fetch)
+    if configured
+        .fetch_specs()
         .any(|spec| branches.iter().any(|branch| spec.dst_matches(branch)))
     {
         return Err(TrunkError::new(

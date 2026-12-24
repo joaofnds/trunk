@@ -16,7 +16,10 @@ pub(super) fn side_slices(
         .flat_map(|piece| piece.resolved_to(side))
         .copied()
         .collect();
-    let hunks = line_hunks(side_lines, &resolved)?;
+    let hunks = line_hunks(Compared {
+        side: side_lines,
+        resolved: &resolved,
+    })?;
 
     let mut slices = Vec::with_capacity(pieces.len());
     let mut resolved_start = 0;
@@ -39,17 +42,23 @@ pub(super) fn side_slices(
     Ok(slices)
 }
 
+/// A side's lines, and the file's with every conflict resolved to that side.
+struct Compared<'a> {
+    side: &'a [&'a str],
+    resolved: &'a [&'a str],
+}
+
 /// One change between a side and the resolved file, as line ranges in each.
 struct Hunk {
     side: Range<usize>,
     resolved: Range<usize>,
 }
 
-fn line_hunks(side: &[&str], resolved: &[&str]) -> Result<Vec<Hunk>, git2::Error> {
+fn line_hunks(compared: Compared<'_>) -> Result<Vec<Hunk>, git2::Error> {
     let mut options = git2::DiffOptions::new();
     options.context_lines(0).interhunk_lines(0).force_text(true);
-    let side = each_ending_in_a_newline(side);
-    let resolved = each_ending_in_a_newline(resolved);
+    let side = each_ending_in_a_newline(compared.side);
+    let resolved = each_ending_in_a_newline(compared.resolved);
     let patch = git2::Patch::from_buffers(&side, None, &resolved, None, Some(&mut options))?;
 
     (0..patch.num_hunks())

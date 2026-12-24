@@ -1,6 +1,6 @@
 use git2::Repository;
 
-use super::{staged_tree, unstage_what_was_stashed};
+use super::{Stashed, staged_tree, unstage_what_was_stashed};
 use crate::index_change::change_index_in_turn;
 use crate::status::{Change, working_tree};
 use crate::test_repo::{commit_files, file, fixture, stage};
@@ -12,7 +12,14 @@ fn unstage_after(repo: &Repository, another_git: impl Fn(&Repository)) {
     another_git(&Repository::open(repo.path()).unwrap());
 
     change_index_in_turn(repo, |index| {
-        unstage_what_was_stashed(repo, index, &head, &stashed)
+        unstage_what_was_stashed(
+            repo,
+            index,
+            Stashed {
+                head: &head,
+                staged: &stashed,
+            },
+        )
     })
     .unwrap();
 }

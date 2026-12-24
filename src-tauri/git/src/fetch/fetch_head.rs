@@ -1,8 +1,9 @@
 use std::io::Write;
 use std::path::Path;
 
-use git2::{Config, Direction, Repository};
+use git2::{Config, Repository};
 
+use super::configured::Configured;
 use crate::error::{Code, TrunkError};
 
 pub(super) fn read_fetch_head(gitdir: &Path) -> Result<Vec<u8>, TrunkError> {
@@ -59,7 +60,7 @@ pub(super) fn metadata_error() -> TrunkError {
 pub(super) fn normalize_fetch_head_merge(
     repo: &Repository,
     config: &Config,
-    configured: &git2::Remote<'_>,
+    configured: &Configured<'_>,
     remote: &str,
 ) -> Result<(), TrunkError> {
     // Literal specs used to exclude refused destinations are all marked as
@@ -80,9 +81,8 @@ pub(super) fn normalize_fetch_head_merge(
         fields.next().ok_or_else(metadata_error)?;
         let description = fields.next().ok_or_else(metadata_error)?;
         let name = fetched_ref_name(description).ok_or_else(metadata_error)?;
-        let merge = configured.refspecs().any(|spec| {
-            spec.direction() == Direction::Fetch
-                && spec.src_matches(&name)
+        let merge = configured.fetch_specs().any(|spec| {
+            spec.src_matches(&name)
                 && (!spec.src_bytes().contains(&b'*') || upstream == Some(name.as_str()))
         });
         writeln!(

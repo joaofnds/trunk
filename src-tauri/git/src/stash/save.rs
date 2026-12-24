@@ -50,26 +50,39 @@ fn save_what_is_staged(repo: &Repository, message: &str) -> Result<(), TrunkErro
         .carry_out()
         .and_then(|()| {
             change_index_in_turn(repo, |index| {
-                unstage_what_was_stashed(repo, index, &head_tree, &staged_tree)
+                unstage_what_was_stashed(
+                    repo,
+                    index,
+                    Stashed {
+                        head: &head_tree,
+                        staged: &staged_tree,
+                    },
+                )
             })
         })
         .map_err(|cause| TrunkError::new(Code::StashIncomplete, incomplete_message(&cause)))
+}
+
+/// The two trees a stash of what is staged was made from.
+#[derive(Clone, Copy)]
+struct Stashed<'a, 'repo> {
+    head: &'a Tree<'repo>,
+    staged: &'a Tree<'repo>,
 }
 
 /// Leaves staged what another git staged since the entry was made.
 fn unstage_what_was_stashed(
     repo: &Repository,
     index: &mut Index,
-    head_tree: &Tree,
-    stashed: &Tree,
+    stashed: Stashed<'_, '_>,
 ) -> Result<(), TrunkError> {
-    let staged = repo.diff_tree_to_index(Some(head_tree), Some(index), None)?;
+    let staged = repo.diff_tree_to_index(Some(stashed.head), Some(index), None)?;
     let paths = staged
         .deltas()
         .filter_map(|delta| {
             let now = delta.new_file();
             let path = now.path()?;
-            let stashed = stashed.get_path(path).ok();
+            let stashed = stashed.staged.get_path(path).ok();
             let unchanged = match (delta.status(), stashed) {
                 (Delta::Deleted, stashed) => stashed.is_none(),
                 (_, Some(entry)) => {
@@ -140,7 +153,13 @@ fn write_entry(
         head_commit.id().to_string(),
         summary(&head_commit)
     );
-    let title = entry_title(message, branch, &base);
+    let title = entry_title(
+        message,
+        &StashedOn {
+            branch,
+            commit: &base,
+        },
+    );
 
     let commit = |message: String, parents: &[&git2::Commit]| {
         repo.commit(None, &signature, &signature, &message, staged_tree, parents)
@@ -154,14 +173,21 @@ fn write_entry(
     Ok(())
 }
 
-fn entry_title(message: &str, branch: &str, base: &str) -> String {
+/// Where HEAD was when a stash was made, as git words it.
+struct StashedOn<'a> {
+    branch: &'a str,
+    /// The branch, and the commit's short id and summary.
+    commit: &'a str,
+}
+
+fn entry_title(message: &str, on: &StashedOn<'_>) -> String {
     let message = message.trim();
     if message.is_empty() {
-        format!("WIP on {base}")
+        format!("WIP on {}", on.commit)
     } else if message.starts_with("On ") || message.starts_with("WIP on ") {
         message.to_owned()
     } else {
-        format!("On {branch}: {message}")
+        format!("On {}: {message}", on.branch)
     }
 }
 

@@ -4,7 +4,7 @@ use std::fs::File;
 use std::io;
 use std::os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
-use trunk_git::macos_metadata::{copy_file_access, privatize_new_directory};
+use trunk_git::macos_metadata::{AccessCopy, copy_file_access, privatize_new_directory};
 
 // Until acquisition succeeds, this save owns no files in the directory.
 struct EmptyDirectory(PathBuf);
@@ -61,7 +61,11 @@ impl Workspace {
             ));
         }
         let probe = tempfile::tempfile_in(workspace.as_ref())?;
-        copy_file_access(&source, &probe).map_err(|error| {
+        copy_file_access(AccessCopy {
+            from: &source,
+            to: &probe,
+        })
+        .map_err(|error| {
             io::Error::new(error.kind(), format!("Could not preserve the Git index access rules. Ask its owner to stage the resolution or correct the index permissions before retrying. {error}"))
         })?;
         Ok(workspace)

@@ -79,8 +79,8 @@ impl PatchHeader {
 
     /// The header, newline-terminated.
     pub(super) fn text(&self) -> Vec<u8> {
-        let old_side = header_path(b"a/", &self.before.path);
-        let new_side = header_path(b"b/", &self.after.path);
+        let old_side = Spelled::Before.path(&self.before.path);
+        let new_side = Spelled::After.path(&self.after.path);
         let from = match self.change {
             FileChange::Created => b"/dev/null",
             _ => &old_side[..],
@@ -114,9 +114,9 @@ impl PatchHeader {
             FileChange::Edited => format!("{ids} {before_mode:o}\n").into_bytes(),
             FileChange::Renamed => [
                 format!("similarity index {RENAME_SIMILARITY}%\nrename from ").as_bytes(),
-                &header_path(b"", &before.path),
+                &Spelled::Bare.path(&before.path),
                 b"\nrename to ",
-                &header_path(b"", &after.path),
+                &Spelled::Bare.path(&after.path),
                 format!("\n{ids} {before_mode:o}\n").as_bytes(),
             ]
             .concat(),
@@ -129,31 +129,49 @@ impl PatchHeader {
 /// `apply.c`, libgit2 1.9.7), so any percentage does.
 const RENAME_SIMILARITY: u8 = 100;
 
-/// A path as a patch header spells it, after `prefix`, quoted as git quotes one.
-///
-/// libgit2 ends an unquoted path at whitespace, trims it at the end of a line, and
-/// decodes any path that starts with a quote, so a path holding whitespace, a quote,
-/// a backslash or a control byte goes in double quotes with its C escapes.
-fn header_path(prefix: &[u8], path: &[u8]) -> Vec<u8> {
-    let needs_quotes = path
-        .iter()
-        .any(|&byte| byte <= b' ' || byte == b'"' || byte == b'\\' || byte == 0x7f);
-    if !needs_quotes {
-        return [prefix, path].concat();
-    }
+/// Where in a patch header a path stands, which decides what goes in front of it.
+#[derive(Clone, Copy)]
+enum Spelled {
+    Before,
+    After,
+    Bare,
+}
 
-    let mut quoted = vec![b'"'];
-    quoted.extend_from_slice(prefix);
-    for &byte in path {
-        match byte {
-            b'"' | b'\\' => quoted.extend([b'\\', byte]),
-            _ if byte < b' ' || byte == 0x7f => {
-                quoted.extend(format!("\\{byte:03o}").into_bytes());
-            }
-            _ => quoted.push(byte),
+impl Spelled {
+    const fn prefix(self) -> &'static [u8] {
+        match self {
+            Self::Before => b"a/",
+            Self::After => b"b/",
+            Self::Bare => b"",
         }
     }
-    quoted.push(b'"');
 
-    quoted
+    /// `path` as git quotes one in a patch header.
+    ///
+    /// libgit2 ends an unquoted path at whitespace, trims it at the end of a line, and
+    /// decodes any path that starts with a quote, so a path holding whitespace, a quote,
+    /// a backslash or a control byte goes in double quotes with its C escapes.
+    fn path(self, path: &[u8]) -> Vec<u8> {
+        let needs_quotes = path
+            .iter()
+            .any(|&byte| byte <= b' ' || byte == b'"' || byte == b'\\' || byte == 0x7f);
+        if !needs_quotes {
+            return [self.prefix(), path].concat();
+        }
+
+        let mut quoted = vec![b'"'];
+        quoted.extend_from_slice(self.prefix());
+        for &byte in path {
+            match byte {
+                b'"' | b'\\' => quoted.extend([b'\\', byte]),
+                _ if byte < b' ' || byte == 0x7f => {
+                    quoted.extend(format!("\\{byte:03o}").into_bytes());
+                }
+                _ => quoted.push(byte),
+            }
+        }
+        quoted.push(b'"');
+
+        quoted
+    }
 }

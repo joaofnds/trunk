@@ -26,7 +26,7 @@ pub(super) fn validate_configuration(
         let name = entry.name().map_err(fetch_error)?;
         let value = entry.value().map_err(fetch_error)?;
         has_submodules |= name.starts_with("submodule.");
-        refuse_unsupported_setting(name, value, remote)?;
+        refuse_unsupported_setting(remote, Setting { name, value })?;
     }
     drop(entries);
     let recursive = config
@@ -44,7 +44,16 @@ pub(super) fn validate_configuration(
     Ok(config)
 }
 
-fn refuse_unsupported_setting(name: &str, value: &str, remote: &str) -> Result<(), TrunkError> {
+/// One line of the configuration.
+struct Setting<'a> {
+    name: &'a str,
+    value: &'a str,
+}
+
+fn refuse_unsupported_setting(
+    remote: &str,
+    Setting { name, value }: Setting<'_>,
+) -> Result<(), TrunkError> {
     if name == format!("remote.{remote}.fetch") {
         return refuse_unsupported_refspec(value);
     }
