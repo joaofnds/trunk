@@ -122,34 +122,6 @@ fn a_marker_after_a_context_line_reads_as_a_marker_too() {
     );
 }
 
-/// The status of the one file that differs between two trees holding "f" under each mode.
-fn status_between_modes(before: i32, after: i32) -> DiffStatus {
-    let (_directory, repo) = trunk_git::test_repo::fixture();
-    let content = repo.blob(b"target").unwrap();
-    let tree = |mode| {
-        let mut builder = repo.treebuilder(None).unwrap();
-        builder.insert("f", content, mode).unwrap();
-        repo.find_tree(builder.write().unwrap()).unwrap()
-    };
-    let diff = repo
-        .diff_tree_to_tree(
-            Some(&tree(before)),
-            Some(&tree(after)),
-            Some(git2::DiffOptions::new().include_typechange(true)),
-        )
-        .unwrap();
-
-    file_metadata_list(&diff)[0].status
-}
-
-#[test]
-fn a_file_turned_into_a_symlink_is_a_typechange() {
-    assert_eq!(
-        status_between_modes(0o100_644, 0o120_000),
-        DiffStatus::Typechange
-    );
-}
-
 #[test]
 fn a_file_in_conflict_is_conflicted() {
     let (_directory, repo) = trunk_git::test_repo::fixture();

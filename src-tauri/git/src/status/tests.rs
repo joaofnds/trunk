@@ -1,7 +1,9 @@
 use std::fs;
 
 use super::{Change, ChangedFile, WorkingTree, working_tree};
-use crate::test_repo::{commit_files, conflict, file, fixture, stage, stage_move};
+use crate::test_repo::{
+    commit_files, conflict, file, fixture, replace_with_a_link, stage, stage_link, stage_move,
+};
 
 fn renamed(from: &str, to: &str) -> ChangedFile {
     ChangedFile {
@@ -50,14 +52,44 @@ fn lists_each_file_on_the_side_it_changed_on() {
 
 #[test]
 fn a_file_replaced_by_a_link_is_unstaged_as_a_typechange() {
-    let (dir, repo) = fixture();
+    let (_dir, repo) = fixture();
     commit_files(&repo, &[("a", Some("1\n"))]);
-    fs::remove_file(dir.path().join("a")).unwrap();
-    std::os::unix::fs::symlink("elsewhere", dir.path().join("a")).unwrap();
+    replace_with_a_link(&repo, "a", "elsewhere");
 
     let tree = working_tree(&repo).unwrap();
 
     assert_eq!(tree.unstaged, [file("a", Change::Typechange)]);
+}
+
+#[test]
+fn a_file_staged_as_a_link_is_staged_once_as_a_typechange() {
+    let (_dir, repo) = fixture();
+    commit_files(&repo, &[("a", Some("1\n"))]);
+    stage_link(&repo, "a", "elsewhere");
+
+    let tree = working_tree(&repo).unwrap();
+
+    assert_eq!(tree.staged, [file("a", Change::Typechange)]);
+}
+
+#[test]
+fn a_link_replaced_by_a_moved_file_is_staged_once_naming_where_the_file_came_from() {
+    let (_dir, repo) = fixture();
+    let contents = "the same lines\n".repeat(20);
+    commit_files(&repo, &[("from", Some(&contents)), ("to", Some("1\n"))]);
+    stage_link(&repo, "to", "elsewhere");
+    commit_files(&repo, &[]);
+    stage_move(&repo, "from", "to");
+
+    let tree = working_tree(&repo).unwrap();
+
+    assert_eq!(
+        tree.staged,
+        [ChangedFile {
+            old_path: Some(b"from".to_vec()),
+            ..file("to", Change::Typechange)
+        }]
+    );
 }
 
 #[test]

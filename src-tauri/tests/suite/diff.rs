@@ -9,6 +9,7 @@ mod line_pairing;
 mod renames;
 mod staged;
 mod syntax_colors;
+mod type_changes;
 mod unstaged;
 mod view_options;
 mod word_emphasis;

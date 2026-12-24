@@ -151,14 +151,31 @@ pub fn unstaged_view_diff<'r>(
     index_to_working_tree(repo, &mut opts)
 }
 
+/// Where `diff` holds the file at `file_path`, looked up by the path it has now, then by
+/// the one it had.
+///
+/// libgit2 holds a file that became a link as two, one removed and one added, and sorts
+/// them either way. The removed one comes first here, as git shows it.
 #[must_use]
-pub fn file_index(diff: &git2::Diff<'_>, file_path: &[u8]) -> Option<usize> {
-    diff.deltas()
-        .position(|delta| delta.new_file().path_bytes() == Some(file_path))
-        .or_else(|| {
-            diff.deltas()
-                .position(|delta| delta.old_file().path_bytes() == Some(file_path))
-        })
+pub fn file_indices(diff: &git2::Diff<'_>, file_path: &[u8]) -> Vec<usize> {
+    let (removed, kept): (Vec<_>, Vec<_>) = diff
+        .deltas()
+        .enumerate()
+        .filter(|(_, delta)| delta.new_file().path_bytes() == Some(file_path))
+        .partition(|(_, delta)| delta.status() == git2::Delta::Deleted);
+    if removed.is_empty() && kept.is_empty() {
+        return diff
+            .deltas()
+            .position(|delta| delta.old_file().path_bytes() == Some(file_path))
+            .into_iter()
+            .collect();
+    }
+
+    removed
+        .into_iter()
+        .chain(kept)
+        .map(|(index, _)| index)
+        .collect()
 }
 
 #[cfg(test)]

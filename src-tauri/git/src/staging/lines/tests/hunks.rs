@@ -1,7 +1,7 @@
 use git2::{Patch, Repository};
 
 use crate::diff::{
-    DiffRequestOptions, Hunk, Origin, file_index, hunks_of, staged_diff, unstaged_view_diff,
+    DiffRequestOptions, Hunk, Origin, file_indices, hunks_of, staged_diff, unstaged_view_diff,
 };
 use crate::error::{Code, TrunkError};
 use crate::staging::{LineSelection, discard_lines, stage_lines, unstage_lines};
@@ -31,7 +31,7 @@ pub(super) fn unstaged_hunk(repo: &Repository, path: &str, position: usize) -> H
 /// The hunk at `position` of the file's staged diff, as a view shows it.
 pub(super) fn staged_hunk(repo: &Repository, path: &str, position: usize) -> Hunk {
     let diff = staged_diff(repo, &DiffRequestOptions::default()).unwrap();
-    let index = file_index(&diff, path.as_bytes()).unwrap();
+    let index = file_indices(&diff, path.as_bytes())[0];
     let file_patch = Patch::from_diff(&diff, index).unwrap().unwrap();
 
     hunks_of(&file_patch).unwrap().swap_remove(position)

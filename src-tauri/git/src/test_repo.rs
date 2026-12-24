@@ -305,6 +305,31 @@ pub fn replace_with_a_directory(repo: &Repository, name: &str) {
     fs::write(item.join("nested"), "new\n").unwrap();
 }
 
+/// Swaps the file `name` for a link to `target`.
+///
+/// # Panics
+///
+/// When the temporary directory or a write to it fails.
+#[cfg(unix)]
+pub fn replace_with_a_link(repo: &Repository, name: &str, target: &str) {
+    let item = repo.workdir().unwrap().join(name);
+    fs::remove_file(&item).unwrap();
+    std::os::unix::fs::symlink(target, item).unwrap();
+}
+
+/// Swaps the file `name` for a link to `target` and stages the link.
+///
+/// # Panics
+///
+/// When the temporary directory or a write to it fails.
+#[cfg(unix)]
+pub fn stage_link(repo: &Repository, name: &str, target: &str) {
+    replace_with_a_link(repo, name, target);
+    let mut index = repo.index().unwrap();
+    index.add_path(Path::new(name)).unwrap();
+    index.write().unwrap();
+}
+
 /// Holds `path` at `mode` until it drops, then gives it back `restored`, so the fixture
 /// can remove the directory whatever the test asserted.
 #[cfg(unix)]

@@ -6,6 +6,7 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::diff::{self, DiffRequestOptions};
 use trunk_git::error::TrunkError;
 use trunk_git::sparse_checkout;
+use trunk_git::status::changed_files;
 use trunk_git::working_tree_diff::index_to_working_tree;
 use ts_rs::TS;
 
@@ -41,7 +42,7 @@ impl DiffStat {
         Ok(Self {
             insertions: stats.insertions(),
             deletions: stats.deletions(),
-            files_changed: stats.files_changed(),
+            files_changed: changed_files(diff).len(),
         })
     }
 

@@ -186,6 +186,7 @@ pub enum Code {
     TagExists,
     TimedOut,
     TooManyHashes,
+    TypeChanged,
     UnbornBranch,
     UnclosedConflict,
     UndoError,

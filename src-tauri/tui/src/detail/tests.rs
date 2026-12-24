@@ -1,7 +1,7 @@
 use std::fs;
 
 use trunk_git::status::Change;
-use trunk_git::test_repo::{conflict, fixture, stage, stage_move};
+use trunk_git::test_repo::{conflict, fixture, replace_with_a_link, stage, stage_link, stage_move};
 
 use super::{
     ChangedFile, Changes, Detail, RepoPath, Selection, Uncommitted, commit, read, uncommitted,
@@ -53,6 +53,18 @@ fn a_commit_lists_the_files_it_changed_against_its_first_parent_with_line_counts
             deletions: 1,
         }
     );
+}
+
+#[test]
+fn a_commit_that_turned_a_file_into_a_link_lists_it_once_as_a_typechange() {
+    let (_dir, repo) = fixture();
+    commit_files(&repo, &[("a", Some("1\n"))], "first");
+    stage_link(&repo, "a", "elsewhere");
+    let second = commit_files(&repo, &[], "second");
+
+    let (_, changes) = commit(&repo, second).unwrap();
+
+    assert_eq!(changes.files, [file("a", Change::Typechange)]);
 }
 
 #[test]
@@ -122,10 +134,9 @@ fn uncommitted_changes_list_each_file_on_the_side_it_changed_on() {
 
 #[test]
 fn a_file_replaced_by_a_link_is_listed_as_a_typechange() {
-    let (dir, repo) = fixture();
+    let (_dir, repo) = fixture();
     commit_files(&repo, &[("a", Some("1\n"))], "first");
-    fs::remove_file(dir.path().join("a")).unwrap();
-    std::os::unix::fs::symlink("elsewhere", dir.path().join("a")).unwrap();
+    replace_with_a_link(&repo, "a", "elsewhere");
 
     let uncommitted = uncommitted(&repo).unwrap();
 

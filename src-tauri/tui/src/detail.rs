@@ -238,15 +238,12 @@ impl From<status::ChangedFile> for ChangedFile {
 /// The diff's files and the lines it added and removed.
 fn changes(diff: &Diff<'_>) -> Result<Changes, git2::Error> {
     let totals = diff.stats()?;
-    let mut files: Vec<_> = diff
-        .deltas()
-        .filter_map(|delta| status::ChangedFile::of(&delta))
-        .map(ChangedFile::from)
-        .collect();
-    files.sort_by(|a, b| a.path.as_bytes().cmp(b.path.as_bytes()));
 
     Ok(Changes {
-        files,
+        files: status::changed_files(diff)
+            .into_iter()
+            .map(ChangedFile::from)
+            .collect(),
         insertions: totals.insertions(),
         deletions: totals.deletions(),
     })

@@ -1,6 +1,7 @@
-use trunk_git::diff::{Hunk, Line, Origin, file_index};
+use trunk_git::diff::{Hunk, Line, Origin, file_indices};
 use trunk_git::error::TrunkError;
 use trunk_git::git_path::display_git_path;
+use trunk_git::status::changed_files;
 
 use super::highlighting::enrich_file_diff;
 use super::side_content::{SideContent, highlighting_sources};
@@ -8,12 +9,25 @@ use super::{DiffHunk, DiffLine, DiffStatus, FileDiff};
 use crate::shown_hunk::hunk_fingerprint;
 use crate::word_spans::LinePairing;
 
-pub(super) fn file_diff_of(delta: &git2::DiffDelta<'_>) -> FileDiff {
+fn file_diff_of(delta: &git2::DiffDelta<'_>) -> FileDiff {
     let old = delta.old_file().path_bytes();
     let new = delta.new_file().path_bytes();
-    let (path, path_bytes) = display_git_path(new.or(old).unwrap_or_default());
     let renamed_from = old.filter(|old| Some(*old) != new);
-    let (old_path, old_path_bytes) = renamed_from.map_or((None, None), |bytes| {
+
+    FileDiff {
+        is_binary: delta.old_file().is_binary() || delta.new_file().is_binary(),
+        ..unread(
+            new.or(old).unwrap_or_default(),
+            renamed_from,
+            DiffStatus::of(delta.status()),
+        )
+    }
+}
+
+/// A changed file by its name alone.
+fn unread(path: &[u8], old_path: Option<&[u8]>, status: DiffStatus) -> FileDiff {
+    let (path, path_bytes) = display_git_path(path);
+    let (old_path, old_path_bytes) = old_path.map_or((None, None), |bytes| {
         let (label, raw) = display_git_path(bytes);
         (Some(label), raw)
     });
@@ -23,8 +37,8 @@ pub(super) fn file_diff_of(delta: &git2::DiffDelta<'_>) -> FileDiff {
         path_bytes,
         old_path,
         old_path_bytes,
-        status: DiffStatus::of(delta.status()),
-        is_binary: delta.old_file().is_binary() || delta.new_file().is_binary(),
+        status,
+        is_binary: false,
         old_size: None,
         new_size: None,
         old_id: None,
@@ -36,11 +50,7 @@ pub(super) fn file_diff_of(delta: &git2::DiffDelta<'_>) -> FileDiff {
 /// libgit2 fills a delta's sizes, and a working-tree side's id, only once it
 /// has read the content, so a delta read straight from the diff's list reports
 /// 0 bytes for a file that is not empty.
-pub(super) fn read_sides(
-    file_diff: &mut FileDiff,
-    delta: &git2::DiffDelta<'_>,
-    repo: &git2::Repository,
-) {
+fn read_sides(file_diff: &mut FileDiff, delta: &git2::DiffDelta<'_>, repo: &git2::Repository) {
     file_diff.old_size = side_size(&delta.old_file(), repo);
     file_diff.new_size = side_size(&delta.new_file(), repo);
     file_diff.old_id = side_id(&delta.old_file());
@@ -95,17 +105,45 @@ pub(super) fn diff_before_highlighting(
     file_path: &[u8],
     source: DiffSource,
 ) -> Result<Option<(FileDiff, SideContent)>, TrunkError> {
-    let Some(index) = file_index(diff, file_path) else {
-        return Ok(None);
-    };
+    let read = |index| entry_before_highlighting(diff, repo, index, source);
 
+    match file_indices(diff, file_path).as_slice() {
+        [] => Ok(None),
+        [index] => read(*index).map(Some),
+        [removed, added, ..] => {
+            let (removed, before) = read(*removed)?;
+            let (added, after) = read(*added)?;
+            let file = FileDiff {
+                status: DiffStatus::Typechange,
+                is_binary: removed.is_binary || added.is_binary,
+                old_size: removed.old_size,
+                old_id: removed.old_id,
+                hunks: [removed.hunks, added.hunks].concat(),
+                ..added
+            };
+            let sides = SideContent {
+                old: before.old,
+                new: after.new,
+            };
+
+            Ok(Some((file, sides)))
+        }
+    }
+}
+
+fn entry_before_highlighting(
+    diff: &git2::Diff<'_>,
+    repo: &git2::Repository,
+    index: usize,
+    source: DiffSource,
+) -> Result<(FileDiff, SideContent), TrunkError> {
     // Loading the patch fills in binary flags, sizes and the worktree id.
     let patch = git2::Patch::from_diff(diff, index)?;
     let delta = diff.get_delta(index).expect("index in this diff");
     let mut file = file_diff_of(&delta);
     read_sides(&mut file, &delta, repo);
     let Some(patch) = patch else {
-        return Ok(Some((file, SideContent::none())));
+        return Ok((file, SideContent::none()));
     };
 
     let hunks = trunk_git::diff::hunks_of(&patch)?;
@@ -115,7 +153,7 @@ pub(super) fn diff_before_highlighting(
         .map(|hunk| diff_hunk_of(hunk, source))
         .collect();
 
-    Ok(Some((file, sides)))
+    Ok((file, sides))
 }
 
 fn diff_hunk_of(hunk: Hunk, source: DiffSource) -> DiffHunk {
@@ -165,9 +203,10 @@ fn marker_text(content: &str) -> String {
 }
 
 pub(super) fn file_metadata_list(diff: &git2::Diff) -> Vec<FileDiff> {
-    let mut files: Vec<_> = diff.deltas().map(|delta| file_diff_of(&delta)).collect();
-    files.sort_by(|a, b| a.path.cmp(&b.path));
-    files
+    changed_files(diff)
+        .into_iter()
+        .map(|file| unread(&file.path, file.old_path.as_deref(), file.change.into()))
+        .collect()
 }
 
 #[cfg(test)]

@@ -52,6 +52,30 @@ function commit(repo: string, subject: string) {
 	git(repo, ["commit", "-qm", subject]);
 }
 
+it("lists a file a commit turned into a link once, with both its contents", async () => {
+	const app = await setup({ repo: EDITED_TWICE });
+	const target = git(app.repo.path, ["hash-object", "-w", "--stdin"], {
+		input: "elsewhere.txt",
+	}).trim();
+	git(app.repo.path, [
+		"update-index",
+		"--cacheinfo",
+		`120000,${target},one.txt`,
+	]);
+	commit(app.repo.path, "point elsewhere");
+	await app.repo.open();
+
+	await app.repo.selectCommit("point elsewhere");
+	await app.repo.openCommitFile("one.txt");
+
+	await waitFor(
+		"the link's target",
+		() => app.staging.addedLines().includes("elsewhere.txt") || null,
+	);
+	expect(app.staging.removedLines()).toEqual(["after"]);
+	expect(app.repo.commitFiles()).toHaveLength(1);
+});
+
 /** Insert a path into Git directly because the checkout filesystem may reject its bytes. */
 function stagePath(repo: string, name: Buffer, text: string) {
 	const blob = git(repo, ["hash-object", "-w", "--stdin"], {

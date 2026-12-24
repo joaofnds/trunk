@@ -4,7 +4,7 @@ use std::borrow::Cow;
 
 use git2::{Diff, Patch, Repository};
 use trunk_git::diff::{
-    DiffRequestOptions, Hunk, commit_diff, file_index, hunks_of, staged_diff, unstaged_view_diff,
+    DiffRequestOptions, Hunk, commit_diff, file_indices, hunks_of, staged_diff, unstaged_view_diff,
     workdir_diff_opts,
 };
 use trunk_git::error::TrunkError;
@@ -87,28 +87,17 @@ pub fn read(
     file_path: &RepoPath,
 ) -> Result<FileDiff, TrunkError> {
     let diff = diff_of(repo, changeset, file_path)?;
-
-    patch_of(&diff, file_path)?.map_or_else(|| Ok(FileDiff::default()), |patch| file_diff(&patch))
-}
-
-/// The patch of the file at `file_path` in `diff`; none when `diff` did not change it.
-fn patch_of<'r>(diff: &Diff<'r>, file_path: &RepoPath) -> Result<Option<Patch<'r>>, TrunkError> {
-    match file_index(diff, file_path.as_bytes()) {
-        Some(index) => Ok(Patch::from_diff(diff, index)?),
-        None => Ok(None),
+    let mut file = FileDiff::default();
+    for index in file_indices(&diff, file_path.as_bytes()) {
+        if let Some(patch) = Patch::from_diff(&diff, index)? {
+            // The delta learns it is binary only once the patch has loaded its content.
+            let delta = patch.delta();
+            file.binary |= delta.old_file().is_binary() || delta.new_file().is_binary();
+            file.hunks.extend(hunks_of(&patch)?);
+        }
     }
-}
 
-/// The hunks `patch` holds, or none for a binary file.
-fn file_diff(patch: &Patch<'_>) -> Result<FileDiff, TrunkError> {
-    // The delta learns it is binary only once the patch has loaded its content.
-    let delta = patch.delta();
-    let binary = delta.old_file().is_binary() || delta.new_file().is_binary();
-
-    Ok(FileDiff {
-        binary,
-        hunks: hunks_of(patch)?,
-    })
+    Ok(file)
 }
 
 /// The options the working tree's diffs are shown with, which staging a shown hunk

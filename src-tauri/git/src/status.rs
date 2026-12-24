@@ -2,7 +2,7 @@ mod entries;
 
 pub use entries::Entries;
 
-use git2::{Delta, DiffDelta, Repository, Status, StatusOptions, StatusShow};
+use git2::{Delta, Diff, DiffDelta, Repository, Status, StatusOptions, StatusShow};
 
 use crate::diff::{DiffRequestOptions, staged_diff};
 use crate::error::TrunkError;
@@ -116,6 +116,30 @@ impl ChangedFile {
     }
 }
 
+/// The files `diff` changes, sorted by path.
+///
+/// libgit2 holds a file that became a link as two, one removed and one added at the same
+/// path, where git lists one file whose type changed.
+#[must_use]
+pub fn changed_files(diff: &Diff<'_>) -> Vec<ChangedFile> {
+    let mut files: Vec<_> = diff
+        .deltas()
+        .filter_map(|delta| ChangedFile::of(&delta))
+        .collect();
+    files.sort_by(|a, b| a.path.cmp(&b.path));
+    files.dedup_by(|other, file| {
+        let is_same_file = other.path == file.path;
+        if is_same_file {
+            file.change = Change::Typechange;
+            file.old_path = file.old_path.take().or_else(|| other.old_path.take());
+        }
+
+        is_same_file
+    });
+
+    files
+}
+
 /// Every changed file, on the side it changed on: the index against HEAD is staged, the
 /// working tree against the index is unstaged, and a conflicted file is on neither.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -131,13 +155,8 @@ pub struct WorkingTree {
 ///
 /// Returns the git error when HEAD, the index or the working tree will not read.
 pub fn working_tree(repo: &Repository) -> Result<WorkingTree, TrunkError> {
-    let staged_diff = staged_diff(repo, &DiffRequestOptions::default())?;
-    let mut staged: Vec<_> = staged_diff
-        .deltas()
-        .filter_map(|delta| ChangedFile::of(&delta))
-        .filter(|file| file.change != Change::Conflicted)
-        .collect();
-    staged.sort_by(|a, b| a.path.cmp(&b.path));
+    let mut staged = changed_files(&staged_diff(repo, &DiffRequestOptions::default())?);
+    staged.retain(|file| file.change != Change::Conflicted);
 
     let entries = Entries::read(repo, dirty_status_options().show(StatusShow::Workdir))?;
     let (conflicted, unstaged) = entries

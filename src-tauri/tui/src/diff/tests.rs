@@ -2,7 +2,7 @@ use std::fmt::Write as _;
 use std::fs;
 
 use trunk_git::diff::{Hunk, Line, Origin, PatchFile};
-use trunk_git::test_repo::{conflict, fixture, stage};
+use trunk_git::test_repo::{conflict, fixture, stage, stage_link};
 
 use super::{FileDiff, read, text};
 use crate::detail::{self, Changeset};
@@ -234,6 +234,30 @@ fn a_staged_rename_shows_only_the_lines_its_move_changed() {
         [
             &line(Origin::Delete, "line 20", Some(20), None),
             &line(Origin::Add, "line twenty", None, Some(20)),
+        ]
+    );
+}
+
+#[test]
+fn a_file_staged_as_a_link_shows_the_file_removed_then_the_link_added() {
+    let (_dir, repo) = fixture();
+    commit_files(&repo, &[("a", Some("one\n"))], "first");
+    stage_link(&repo, "a", "elsewhere");
+
+    let diff = read(&repo, &Changeset::Staged, &"a".into()).unwrap();
+
+    let lines: Vec<_> = diff
+        .hunks
+        .iter()
+        .flat_map(|hunk| &hunk.lines)
+        .filter(|line| line.origin != Origin::NoNewline)
+        .map(|line| (line.origin, text(&line.content)))
+        .collect();
+    assert_eq!(
+        lines,
+        [
+            (Origin::Delete, "one".into()),
+            (Origin::Add, "elsewhere".into())
         ]
     );
 }

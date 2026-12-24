@@ -7,7 +7,7 @@ use git2::{ApplyLocation, Delta, Diff, DiffDelta, ErrorCode, Index, Patch, Repos
 use super::paths::index_path_conflict;
 use super::{discard, user_converted};
 use crate::diff::{
-    DiffRequestOptions, Hunk, Origin, file_index, hunks_of, staged_diff, unstaged_view_diff,
+    DiffRequestOptions, Hunk, Origin, file_indices, hunks_of, staged_diff, unstaged_view_diff,
 };
 use crate::error::{Code, TrunkError};
 use crate::git_path::{display_git_path, git_path};
@@ -26,10 +26,10 @@ pub enum LineSelection<'a> {
 /// # Errors
 ///
 /// Returns `converted_by_git` when only the user's git can convert the file,
-/// `stale_hunk` when the file's unstaged diff no longer holds the hunk the view
-/// showed, `patch_parse_failed` when the rebuilt patch will not parse,
-/// `line_apply_failed` when it will not apply, and the git error when the diff will not
-/// read.
+/// `type_changed` when the file became a link or a link became the file, `stale_hunk`
+/// when the file's unstaged diff no longer holds the hunk the view showed,
+/// `patch_parse_failed` when the rebuilt patch will not parse, `line_apply_failed` when it
+/// will not apply, and the git error when the diff will not read.
 pub fn stage_lines(
     repo: &Repository,
     file_path: &[u8],
@@ -124,10 +124,7 @@ fn unstaged_patch<'r>(
     file_path: &[u8],
     options: &DiffRequestOptions,
 ) -> Result<Patch<'r>, TrunkError> {
-    let diff = unstaged_view_diff(repo, file_path, options)?;
-    let index = file_index(&diff, file_path).ok_or_else(|| stale_hunk(file_path))?;
-
-    Patch::from_diff(&diff, index)?.ok_or_else(|| stale_hunk(file_path))
+    patch_of_lines(&unstaged_view_diff(repo, file_path, options)?, file_path)
 }
 
 /// The file's staged diff, HEAD to index, as the view built it, found as the view finds
@@ -137,10 +134,23 @@ fn staged_patch<'r>(
     file_path: &[u8],
     options: &DiffRequestOptions,
 ) -> Result<Patch<'r>, TrunkError> {
-    let diff = staged_diff(repo, options)?;
-    let index = file_index(&diff, file_path).ok_or_else(|| stale_hunk(file_path))?;
+    patch_of_lines(&staged_diff(repo, options)?, file_path)
+}
 
-    Patch::from_diff(&diff, index)?.ok_or_else(|| stale_hunk(file_path))
+/// The file's change, refused where it is one of type, since a link's text is the place
+/// it points to and no line of a file belongs in it.
+fn patch_of_lines<'r>(diff: &Diff<'r>, file_path: &[u8]) -> Result<Patch<'r>, TrunkError> {
+    match file_indices(diff, file_path).as_slice() {
+        [] => Err(stale_hunk(file_path)),
+        [index] => Patch::from_diff(diff, *index)?.ok_or_else(|| stale_hunk(file_path)),
+        _ => Err(TrunkError::new(
+            Code::TypeChanged,
+            format!(
+                "{} became another type of file, such as a link, so it can only be staged, unstaged or discarded whole.",
+                display_git_path(file_path).0
+            ),
+        )),
+    }
 }
 
 fn selected_patch(

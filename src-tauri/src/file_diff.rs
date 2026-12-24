@@ -87,14 +87,19 @@ impl DiffStatus {
             return Self::Untracked;
         }
 
-        match Change::of(delta) {
-            Some(Change::New) => Self::Added,
-            Some(Change::Modified) => Self::Modified,
-            Some(Change::Deleted) => Self::Deleted,
-            Some(Change::Renamed) => Self::Renamed,
-            Some(Change::Typechange) => Self::Typechange,
-            Some(Change::Conflicted) => Self::Conflicted,
-            None => Self::Unknown,
+        Change::of(delta).map_or(Self::Unknown, Self::from)
+    }
+}
+
+impl From<Change> for DiffStatus {
+    fn from(change: Change) -> Self {
+        match change {
+            Change::New => Self::Added,
+            Change::Modified => Self::Modified,
+            Change::Deleted => Self::Deleted,
+            Change::Renamed => Self::Renamed,
+            Change::Typechange => Self::Typechange,
+            Change::Conflicted => Self::Conflicted,
         }
     }
 }
