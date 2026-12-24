@@ -257,7 +257,7 @@ const YIELD_ORDER: readonly (keyof ColumnWidths)[] = [
 	"graph",
 ];
 
-export interface BudgetRequest {
+interface BudgetRequest {
 	/** What each column's fit asks for, before its cap. */
 	readonly wanted: ColumnWidths;
 	/** The columns the app lays out: shown, and not carrying a user width. */

@@ -4,7 +4,7 @@ import { gapAbove, gapsOf, prepend } from "./hunk-gaps.js";
 
 const PAGE = 20;
 
-export interface HunkContextView {
+interface HunkContextView {
 	/** Reads the diff of the whole file, or null when it cannot be read. */
 	read(path: string): Promise<FileDiff | null>;
 	/** Hears that a hunk is about to start `by` lines higher. */

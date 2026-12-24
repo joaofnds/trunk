@@ -1,7 +1,7 @@
 <script lang="ts" module>
-export type HitAreaCursor = "pointer" | "context-menu";
-export type HitAreaShape = "pill" | "row";
-export type HitAreaRole = "menuitem";
+type HitAreaCursor = "pointer" | "context-menu";
+type HitAreaShape = "pill" | "row";
+type HitAreaRole = "menuitem";
 </script>
 
 <script lang="ts">

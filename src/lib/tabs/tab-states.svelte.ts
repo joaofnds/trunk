@@ -7,7 +7,7 @@ import { repositoryPathKey } from "./repository-tabs.svelte.js";
 import type { TabInfo } from "./tab-types.js";
 
 /** How many review comments the toolbar counts, and the most urgent of each. */
-export interface CommentCounts {
+interface CommentCounts {
 	readonly view: number;
 	readonly total: number;
 	readonly viewTone: ReviewTone | null;

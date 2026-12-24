@@ -11,7 +11,7 @@ import {
 
 export type TallyMap = ReadonlyMap<string, ReviewTally>;
 
-export interface CommentTallies {
+interface CommentTallies {
 	readonly byCommit: TallyMap;
 	readonly byFile: TallyMap;
 	readonly byCurrentFile: TallyMap;

@@ -10,7 +10,7 @@ export interface Point {
 	readonly y: number;
 }
 
-export interface SlotBounds {
+interface SlotBounds {
 	readonly left: number;
 	readonly right: number;
 	/** Where the slot is drawn while it still slides to `left`. */

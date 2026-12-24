@@ -1,7 +1,7 @@
 import type { Anchor, DiffLine, FileDiff } from "../command-replies.js";
 import { lineText, sourceLineRange } from "./diff-anchor.js";
 
-export interface FullFileAnchorResult {
+interface FullFileAnchorResult {
 	readonly anchor: Anchor;
 	readonly cachedExcerpt: string;
 }

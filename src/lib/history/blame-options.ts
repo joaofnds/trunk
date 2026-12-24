@@ -15,7 +15,7 @@ export const PLAIN_DETECTION: Detection = {
 
 /** One choice the blame options menu offers, and what it leaves blame looking
  *  past. */
-export interface DetectionEntry {
+interface DetectionEntry {
 	readonly text: string;
 	readonly checked: boolean;
 	readonly enabled: boolean;
@@ -65,7 +65,7 @@ export function detectionEntries(detection: Detection): DetectionEntry[] {
 
 /** What a failed blame offers the reader: to blame without the ignore lists
  *  where git refused one, and to read again otherwise. */
-export interface RetryOffer {
+interface RetryOffer {
 	readonly action: string;
 	readonly hint: string;
 }

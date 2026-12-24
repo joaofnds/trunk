@@ -18,7 +18,7 @@ const CENTER_FLOOR = 400;
 export type SidePaneView = "main" | "review" | "rebase";
 
 /** A side pane's width and collapse, as the user set them and as they are kept. */
-export interface SidePane {
+interface SidePane {
 	readonly width: () => number;
 	readonly collapsed: () => boolean;
 	readonly onwidthchange: (width: number) => void;

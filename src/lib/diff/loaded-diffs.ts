@@ -8,12 +8,12 @@ export interface LoadedDiff {
 	readonly options: Readonly<DiffRequestOptions>;
 }
 
-export interface LoadedDiffs<Source> {
+interface LoadedDiffs<Source> {
 	readonly source: Source | null;
 	readonly byPath: ReadonlyMap<string, LoadedDiff>;
 }
 
-export interface DiffSlot<Source> {
+interface DiffSlot<Source> {
 	readonly source: Source | null;
 	readonly path: FileKey;
 }

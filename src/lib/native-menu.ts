@@ -16,13 +16,13 @@ export interface MenuAction {
 	readonly action: () => unknown;
 }
 
-export interface MenuFold {
+interface MenuFold {
 	readonly text: string;
 	readonly groups: readonly MenuGroup[];
 }
 
 /** An entry the system names and acts on itself. */
-export interface SystemEntry {
+interface SystemEntry {
 	readonly system: "Copy";
 }
 

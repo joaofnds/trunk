@@ -18,7 +18,7 @@ interface RepositoryOpensView {
 }
 
 /** The list of recent repositories, open over the tab it opens one in. */
-export interface RepositoryPicker {
+interface RepositoryPicker {
 	readonly tabId: string;
 }
 

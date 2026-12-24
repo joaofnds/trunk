@@ -19,7 +19,7 @@ export type PressTarget =
  *  with the uncommitted changes it passed and the histories it lists: each
  *  commit's it reached below them, none where no commit holds the lines
  *  pressed. */
-export type PressState =
+type PressState =
 	| { readonly status: "pressing" }
 	| { readonly status: "failed"; readonly message: string }
 	| { readonly status: "refused"; readonly reason: OriginRefusal }
@@ -39,7 +39,7 @@ export interface Press {
 
 /** A press once answered, and the change the side pressed on shows, or null
  *  where that side shows no commit's. */
-export interface AnsweredPress {
+interface AnsweredPress {
 	readonly press: Press;
 	readonly change: string | null;
 }

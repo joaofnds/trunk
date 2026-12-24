@@ -24,7 +24,7 @@ export interface LayoutBox {
 	readonly left: number;
 }
 
-export interface LayoutStubOptions extends Partial<LayoutBox> {
+interface LayoutStubOptions extends Partial<LayoutBox> {
 	/** Per-element box, for a test that needs one element to measure
 	 *  differently from another without holding a reference to it — a probe
 	 *  span created and thrown away inside the code under test, say. */

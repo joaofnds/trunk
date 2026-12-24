@@ -7,7 +7,7 @@
  * A layout is the top of each region in one pane plus the bottom of the last,
  * so region `r` spans `[tops[r], tops[r + 1])`.
  */
-export type RegionLayout = readonly number[];
+type RegionLayout = readonly number[];
 
 /** The tops of each region in a pane whose regions are `heights` tall. */
 export function layoutFrom(heights: readonly number[]): RegionLayout {

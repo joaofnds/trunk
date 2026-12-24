@@ -12,7 +12,7 @@ export interface ScrollAxisExtent {
 }
 
 /** Where a thumb starts on screen and how long it is. */
-export interface ThumbGeometry {
+interface ThumbGeometry {
 	readonly start: number;
 	readonly length: number;
 }

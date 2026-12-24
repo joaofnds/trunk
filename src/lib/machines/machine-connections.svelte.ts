@@ -7,7 +7,7 @@ import { clearErrorsSaying } from "../toast.svelte.js";
 import { ReconnectWait } from "./reconnect-wait.js";
 import { UnconfirmedWrites } from "./unconfirmed-writes.svelte.js";
 
-export interface MachineLink {
+interface MachineLink {
 	readonly machine: string;
 	readonly connected: boolean;
 	readonly reason: string | null;

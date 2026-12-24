@@ -23,7 +23,7 @@ type ToggledSettings = Pick<
 >;
 
 /** Which of the settings the view on screen can follow. */
-export interface ViewAbilities {
+interface ViewAbilities {
 	/** Wrapped rows need a font whose every glyph is as wide as the next. */
 	readonly wraps: boolean;
 	/** Rendered Markdown draws no invisible characters. */
@@ -58,7 +58,7 @@ export function viewToggles(
 }
 
 /** The blame options the More menu offers, where the diff can blame. */
-export interface BlameChoices {
+interface BlameChoices {
 	readonly detection: Detection;
 	readonly onchange: (chosen: Detection) => void;
 }

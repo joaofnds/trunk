@@ -12,7 +12,7 @@ interface ParsedLine {
 	readonly skipped: number;
 }
 
-export interface ExcerptLine extends ParsedLine {
+interface ExcerptLine extends ParsedLine {
 	readonly spans: readonly MergedSpan[];
 	readonly number: number | null;
 }

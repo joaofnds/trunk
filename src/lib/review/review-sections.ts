@@ -14,7 +14,7 @@ export interface ReviewFile {
  * yet committed, `current` is a file's own content, which names no commit, and
  * `gone` is a commit the repository no longer has.
  */
-export type ReviewGroupKind = "commit" | "gone" | "uncommitted" | "current";
+type ReviewGroupKind = "commit" | "gone" | "uncommitted" | "current";
 
 export interface ReviewGroup {
 	readonly key: string;

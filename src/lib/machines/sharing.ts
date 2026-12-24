@@ -8,7 +8,7 @@ export const sharing = {
 	openLoginItems: () => safeInvoke("sharing_open_login_items"),
 };
 
-export type SharingTone = "on" | "off" | "attention" | "busy";
+type SharingTone = "on" | "off" | "attention" | "busy";
 
 export type SharingStep = "read" | "turn-on" | "turn-off" | "open-login-items";
 

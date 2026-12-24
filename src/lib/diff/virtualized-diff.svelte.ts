@@ -26,7 +26,7 @@ import { DiffStepper } from "./diff-stepper.svelte.js";
 import { lineEndTabStop } from "./line-end.js";
 import { MeasuredPane } from "./measured-pane.svelte.js";
 
-export interface VirtualizedDiffDeps {
+interface VirtualizedDiffDeps {
 	readonly model: () => DiffRowModel;
 	readonly geometry: () => RowGeometry;
 	readonly wordWrap: () => boolean;

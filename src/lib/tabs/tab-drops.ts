@@ -21,7 +21,7 @@ interface DropGap {
 /** Whether a tab dropped right after a group's last tab joins the group. */
 export type TrailingTabDrop = "join-group" | "outside";
 
-export interface TabDropGap extends DropGap {
+interface TabDropGap extends DropGap {
 	readonly trailing: TrailingTabDrop;
 }
 

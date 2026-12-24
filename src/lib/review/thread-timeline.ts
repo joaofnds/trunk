@@ -7,7 +7,7 @@ import type {
 
 /** One entry under a thread's root comment: a reply, a move of its state, or
  *  its move onto the rewritten copy of its commit. */
-export type TimelineEntry =
+type TimelineEntry =
 	| { readonly kind: "reply"; readonly key: string; readonly reply: Reply }
 	| {
 			readonly kind: "change";

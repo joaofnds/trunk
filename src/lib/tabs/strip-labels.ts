@@ -11,7 +11,7 @@ import type { TabInfo } from "./tab-types.js";
 const LONGEST_FOLDER = 18;
 
 /** The folders above a repository that tell it from another of its name. */
-export interface ParentLabel {
+interface ParentLabel {
 	readonly ancestor: string;
 	/** What follows the ancestor, its leading separator included. */
 	readonly tail: string;

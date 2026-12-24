@@ -1,5 +1,5 @@
 <script lang="ts" module>
-export type FoldInset = "thread" | "range" | "group" | "file";
+type FoldInset = "thread" | "range" | "group" | "file";
 </script>
 
 <script lang="ts">

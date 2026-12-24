@@ -7,7 +7,7 @@ import type {
 	Side,
 } from "../command-replies.js";
 
-export interface DiffAnchorResult {
+interface DiffAnchorResult {
 	readonly anchor: Anchor;
 	readonly cachedExcerpt: string;
 }

@@ -39,7 +39,7 @@ export function inlineSide(line: DiffLine): LineSide {
 	return line.origin === "Delete" ? "old" : "new";
 }
 
-export interface CreditedLine {
+interface CreditedLine {
 	readonly rev: Exclude<RevSpec, { readonly type: "empty" }>;
 	readonly path: FileKey;
 	readonly shownId: string | null;

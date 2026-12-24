@@ -12,13 +12,13 @@
  * a transient caller; see docs/architecture/commit-graph.md, "Direction of travel".
  */
 
+import { ROW_HEIGHT } from "../src/lib/chrome-heights.js";
 import {
 	DASH,
 	DOT_RADIUS,
 	EDGE_STROKE,
 	LANE_WIDTH,
 	MERGE_STROKE,
-	ROW_HEIGHT,
 } from "../src/lib/graph/graph-constants.js";
 import {
 	buildOverlayPaths,

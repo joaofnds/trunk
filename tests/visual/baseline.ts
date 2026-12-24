@@ -24,7 +24,7 @@ export interface Difference {
 	readonly image: Buffer;
 }
 
-export type Differ = (baseline: Buffer, capture: Buffer) => Promise<Difference>;
+type Differ = (baseline: Buffer, capture: Buffer) => Promise<Difference>;
 
 /**
  * Compares `capture` with the committed baseline called `name`, and returns why

@@ -30,7 +30,7 @@ export function commitGraph(
 	};
 }
 
-export class CommitGraphDriver {
+class CommitGraphDriver {
 	constructor(
 		private readonly app: AppPage,
 		private readonly signal: AbortSignal,

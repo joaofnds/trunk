@@ -7,7 +7,7 @@ export type RowHeight = number | string;
 
 /** A stretch of the list. Rows of a known height are drawn a window at a time,
  *  and each measured row stays on the page. */
-export type ListSection =
+type ListSection =
 	| {
 			readonly kind: "run";
 			readonly key: string;

@@ -1,7 +1,7 @@
 /** Parsed conventional-commit summary. `prefix` is null when the summary does
  *  not start with a `type(scope)?!?:` header, in which case `rest` is the whole
  *  summary unchanged. */
-export interface ParsedSummary {
+interface ParsedSummary {
 	readonly prefix: string | null;
 	readonly scope: string | null;
 	readonly bang: string | null;

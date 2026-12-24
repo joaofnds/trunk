@@ -3,7 +3,7 @@ import type { FontFamily } from "../command-replies.js";
 import type { FontRole } from "./page-fonts.svelte.js";
 
 /** A font the user can choose. One without a family is the default. */
-export interface FontChoice {
+interface FontChoice {
 	readonly label: string;
 	readonly family: string | undefined;
 }

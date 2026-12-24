@@ -14,7 +14,7 @@ export interface RepoChanged {
 	readonly server_replaced?: boolean;
 }
 
-export interface RepoChangeSubscriber {
+interface RepoChangeSubscriber {
 	readonly includeRefs?: boolean;
 	invalidate(event: RepoChanged): void;
 	run?(): Promise<void>;

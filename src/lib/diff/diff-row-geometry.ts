@@ -28,7 +28,7 @@ export interface RowGeometry {
 	blameWidthPx(metrics: RowMetrics): number;
 }
 
-export interface InlineColumns {
+interface InlineColumns {
 	readonly numberColumns: 1 | 2;
 	readonly blameColumn: boolean;
 }

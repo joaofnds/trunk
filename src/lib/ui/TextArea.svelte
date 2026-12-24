@@ -1,5 +1,5 @@
 <script lang="ts" module>
-export type TextAreaVariant = "field" | "bare" | "code";
+type TextAreaVariant = "field" | "bare" | "code";
 
 /** The inset a code area keeps from its edges. A caller that paints the area's
  *  text lays it at this inset, so the caret sits on the painted glyphs. */

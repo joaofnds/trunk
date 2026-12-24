@@ -5,7 +5,7 @@
 import { getContext, setContext } from "svelte";
 import { safeInvoke } from "../invoke.js";
 
-export interface Reviewer {
+interface Reviewer {
 	/** The first letters of the first and last words of the name, or null
 	 *  while the name is unknown or unset. */
 	readonly initials: string | null;

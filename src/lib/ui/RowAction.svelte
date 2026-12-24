@@ -7,7 +7,7 @@ export type RowActionTone =
 	| "warning"
 	| "danger"
 	| "destructive";
-export type RowActionSize = "target" | "compact";
+type RowActionSize = "target" | "compact";
 </script>
 
 <script lang="ts">

@@ -9,7 +9,7 @@ import {
 import type { Tailnet } from "./tailnet.js";
 import { waitFor } from "./wait.js";
 
-export interface OtherMachinesParts {
+interface OtherMachinesParts {
 	/** The home of the host's own machine. */
 	readonly home: string;
 	readonly cliRuns: CliRuns;

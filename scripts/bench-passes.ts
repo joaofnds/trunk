@@ -2,7 +2,7 @@ import { join } from "node:path";
 
 export type Side = "base" | "head";
 
-export interface PassFiles {
+interface PassFiles {
 	readonly build: string;
 	readonly raw: string;
 	readonly normalized: string;

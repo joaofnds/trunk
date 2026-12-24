@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeCommit, makeRef } from "../../__tests__/helpers/factories.js";
+import { ROW_HEIGHT } from "../chrome-heights.js";
 import type { GraphCommit, RefLabel } from "../command-replies.js";
 import type { OverlayNode } from "../types.js";
 import {
@@ -11,7 +12,6 @@ import {
 	LANE_WIDTH,
 	PILL_HEIGHT,
 	PILL_PADDING_X,
-	ROW_HEIGHT,
 } from "./graph-constants.js";
 import REF_ORDER_CASES from "./ref-order-cases.json";
 import { buildRefPills, type PillColumn, sortRefs } from "./ref-pill-data.js";

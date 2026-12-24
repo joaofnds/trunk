@@ -24,7 +24,7 @@ import { describeWindow } from "./window-text.js";
 
 export type { RepoSpec, SpecStep } from "./host-client.js";
 
-export interface SetupOptions {
+interface SetupOptions {
 	readonly repo?: RepoSpec;
 	/** Routine workflows disable automatic checks; scheduling scenarios opt in. */
 	readonly fetchIntervalMs?: number;

@@ -12,7 +12,7 @@ import type { Comparison } from "./comparison.svelte.js";
 import type { FileOpening } from "./file-opening.js";
 import type { OpenDiffs, ShownDiff } from "./open-diffs.svelte.js";
 
-export type Cover = "version" | "diff" | "comparison";
+type Cover = "version" | "diff" | "comparison";
 
 export interface Place {
 	readonly review: "panel" | "code" | null;

@@ -9,19 +9,10 @@ import { type TauriFake, UnknownFakeCommand } from "./index.js";
  */
 export class FakePath implements TauriFake {
 	readonly plugin = "path";
-	private home: string;
 
-	constructor(private readonly defaultHome: string) {
-		this.home = defaultHome;
-	}
+	constructor(private readonly home: string) {}
 
-	setHome(path: string): void {
-		this.home = path;
-	}
-
-	reset(): void {
-		this.home = this.defaultHome;
-	}
+	reset(): void {}
 
 	answer(command: string, args: Record<string, unknown>): unknown {
 		if (command !== "resolve_directory") {

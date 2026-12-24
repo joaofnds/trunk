@@ -5,7 +5,7 @@ import type { LineAuthor } from "../history/line-author.js";
 import type { LineCredit } from "../history/line-credit.svelte.js";
 import { keyChord } from "../keyboard.js";
 
-export interface LineKeys {
+interface LineKeys {
 	step(by: 1 | -1): void;
 	open(): void;
 	toSide?(side: LineSide): void;

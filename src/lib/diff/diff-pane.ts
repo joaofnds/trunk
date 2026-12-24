@@ -4,9 +4,9 @@ import { isMarkdownPath } from "../markdown.js";
 import type { ContentMode, LayoutMode, RenderMode } from "../types.js";
 import { isImagePath } from "./binary-file.js";
 
-export type SourcePane = "hunk" | "full" | "split";
+type SourcePane = "hunk" | "full" | "split";
 
-export type DiffPane =
+type DiffPane =
 	| SourcePane
 	| "placeholder"
 	| "empty-commit"

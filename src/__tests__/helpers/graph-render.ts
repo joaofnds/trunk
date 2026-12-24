@@ -28,7 +28,7 @@ const EXPORTS_DIR = join(
 	"src-tauri/git/graph-corpus/goldens/exports",
 );
 
-export function exportNames(): string[] {
+function exportNames(): string[] {
 	return readdirSync(EXPORTS_DIR)
 		.filter((name) => name.endsWith(".json"))
 		.map((name) => name.slice(0, -".json".length))
@@ -64,7 +64,7 @@ async function flush(): Promise<void> {
 	}
 }
 
-export interface MountedGraph {
+interface MountedGraph {
 	readonly svg: SVGSVGElement;
 	readonly unmount: () => void;
 }
@@ -179,7 +179,7 @@ export function tallFixture(
 	};
 }
 
-export interface ScrolledGraphOptions {
+interface ScrolledGraphOptions {
 	/** Shorter than the fixture's content, so the list scrolls and culls. */
 	readonly viewportHeight: number;
 	/**
@@ -195,7 +195,7 @@ export interface ScrolledGraphOptions {
 	readonly wipCount?: number;
 }
 
-export interface ScrolledGraph {
+interface ScrolledGraph {
 	readonly svg: SVGSVGElement;
 	/** The row height the overlay is painted at, read back from the gap between
 	 *  its dots. The defect this mount exists to catch drew this at the viewport
@@ -460,7 +460,7 @@ export function dashedPaths(svg: SVGSVGElement): Element[] {
  * A nested `<svg>` is a Lucide pill icon. Its class names the icon, which is the
  * part this pipeline chooses; the path data underneath belongs to the icon set.
  */
-export function serializeSvg(root: SVGSVGElement): string {
+function serializeSvg(root: SVGSVGElement): string {
 	const lines: string[] = [];
 	serializeInto(root, 0, lines, true);
 	return `${lines.join("\n")}\n`;
@@ -495,7 +495,7 @@ function serializeInto(
 }
 
 /** One fixture rendered at one `wipCount`, and the row count that render must produce. */
-export interface RenderVariant {
+interface RenderVariant {
 	readonly name: string;
 	readonly fixture: LayoutExport;
 	readonly wipCount: number;
@@ -546,7 +546,7 @@ export function renderVariants(): RenderVariant[] {
 	return [...variants, ...extra].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export interface RenderedGraph {
+interface RenderedGraph {
 	readonly dotCount: number;
 	readonly markup: string;
 }

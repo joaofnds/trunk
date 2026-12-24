@@ -6,7 +6,7 @@ import { isTrunkError } from "../invoke.js";
 import { type MarkdownDiffRequest, renderMarkdownDiff } from "../markdown.js";
 import type { Scheduler } from "../scheduler.js";
 
-export type RenderedDiffState =
+type RenderedDiffState =
 	| { readonly kind: "loading" }
 	| { readonly kind: "rows"; readonly diff: MarkdownDiff }
 	| { readonly kind: "error"; readonly message: string };

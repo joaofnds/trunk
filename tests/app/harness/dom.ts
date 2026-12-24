@@ -26,7 +26,7 @@ export function installDomPolyfills(options: DomOptions = {}): void {
 	installIntersection();
 }
 
-export interface DomOptions {
+interface DomOptions {
 	/** The scroll viewport's height. Shorter than the list's content is what
 	 *  makes it scroll and cull; the default fits every fixture unscrolled. */
 	readonly viewportHeight?: number;

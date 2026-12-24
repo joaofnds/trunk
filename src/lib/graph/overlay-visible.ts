@@ -6,7 +6,7 @@ export interface OverlayElements {
 	readonly pills: readonly OverlayRefPill[];
 }
 
-export interface RowSpan {
+interface RowSpan {
 	readonly first: number;
 	readonly last: number;
 }

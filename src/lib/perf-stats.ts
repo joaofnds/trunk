@@ -43,7 +43,7 @@ function percentile(sorted: readonly number[], p: number): number {
 	return sorted[Math.min(sorted.length - 1, Math.max(0, rank - 1))];
 }
 
-export interface PerfGroup {
+interface PerfGroup {
 	readonly name: string;
 	readonly kind: SampleKind;
 	/** Milliseconds this operation accounted for across the session. */

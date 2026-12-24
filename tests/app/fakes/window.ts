@@ -10,10 +10,6 @@ export class FakeWindow implements TauriFake {
 		this.fullscreen = true;
 	}
 
-	leaveFullscreen(): void {
-		this.fullscreen = false;
-	}
-
 	focus(): void {
 		this.focused = true;
 	}

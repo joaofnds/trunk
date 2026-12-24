@@ -1,9 +1,9 @@
 /** Counts what the codebase is getting rid of, per file, and fails when a file's
  *  count differs from the one `scripts/ratchet.json` records. A count that rose is
  *  a new case, and one that fell has to be recorded or the next case would fit. */
-import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { repositoryFiles } from "./repository-files.js";
 
 type Counts = Record<string, number>;
 
@@ -136,21 +136,11 @@ function countHeld(rule: Rule, paths: readonly string[]): Counts {
 	return held;
 }
 
-function sourcesInRepository(): string[] {
-	const listed = execFileSync(
-		"git",
-		["ls-files", "--cached", "--others", "--exclude-standard"],
-		{ encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
-	);
-
-	return listed.split("\n").filter((path) => path !== "" && existsSync(path));
-}
-
 function main(): void {
 	const recorded: Record<string, Counts> = JSON.parse(
 		readFileSync("scripts/ratchet.json", "utf8"),
 	);
-	const paths = sourcesInRepository();
+	const paths = repositoryFiles();
 	let failed = false;
 	for (const rule of RULES) {
 		const found = breaches(countHeld(rule, paths), recorded[rule.name] ?? {});

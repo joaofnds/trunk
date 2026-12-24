@@ -3,7 +3,7 @@ import type { HistoryWords } from "./history-naming.js";
 import { refusalDetail } from "./line-author.js";
 
 /** The one sentence that says how the reading of a history stands. */
-export interface HistoryNotice {
+interface HistoryNotice {
 	readonly text: string;
 	readonly tone?: "fault" | "busy";
 	/** Whether reading again may answer what this reading could not. */

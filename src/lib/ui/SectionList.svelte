@@ -1,7 +1,7 @@
 <script lang="ts" module>
 import type { Component } from "svelte";
 
-export interface ListedSection {
+interface ListedSection {
 	readonly id: string;
 	readonly name: string;
 	readonly icon: Component<{ readonly size?: number; readonly class?: string }>;

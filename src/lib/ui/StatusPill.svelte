@@ -1,5 +1,5 @@
 <script lang="ts" module>
-export type StatusTone = "done" | "lane" | "neutral";
+type StatusTone = "done" | "lane" | "neutral";
 </script>
 
 <script lang="ts">

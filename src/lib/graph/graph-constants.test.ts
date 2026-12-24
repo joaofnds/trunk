@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { UNIT } from "../chrome-heights.js";
+import { ROW_HEIGHT, UNIT } from "../chrome-heights.js";
 import {
 	DOT_RADIUS,
 	EDGE_STROKE,
 	LANE_WIDTH,
 	MERGE_STROKE,
-	ROW_HEIGHT,
 } from "./graph-constants.js";
 
 describe("graph-constants", () => {

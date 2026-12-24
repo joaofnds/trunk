@@ -3,7 +3,7 @@ import type { Attachment } from "svelte/attachments";
 import { SvelteSet } from "svelte/reactivity";
 import type { ReplyId, ThreadId } from "../command-replies.js";
 
-export type TopInset = (element: Element) => number;
+type TopInset = (element: Element) => number;
 
 interface Root {
 	readonly element: HTMLElement;

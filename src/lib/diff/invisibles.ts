@@ -3,7 +3,7 @@
  *  what shows for them, one · or → per character, and "" for visible text.
  *  The diff shows the glyph as its text; the merge editor keeps the real
  *  whitespace and floats the glyph over it. */
-export interface InvisibleSegment {
+interface InvisibleSegment {
 	readonly text: string;
 	readonly glyph: string;
 	readonly isInvisible: boolean;

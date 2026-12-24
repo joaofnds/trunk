@@ -127,7 +127,7 @@ function isRunning(pid: number): boolean {
 }
 
 /** What the launch waits on of the instance it started. */
-export type Started = EventEmitter & { kill(): boolean };
+type Started = EventEmitter & { kill(): boolean };
 
 /** Resolves once the instance started in `dir` says it accepts connections,
  *  and stops it when it has not said so in `deadlineMs`. */

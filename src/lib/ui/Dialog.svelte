@@ -1,6 +1,6 @@
 <script lang="ts" module>
-export type DialogSize = "sm" | "md";
-export type DialogVariant = "modal" | "anchored" | "palette" | "window";
+type DialogSize = "sm" | "md";
+type DialogVariant = "modal" | "anchored" | "palette" | "window";
 </script>
 
 <script lang="ts">

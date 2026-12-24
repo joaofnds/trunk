@@ -38,7 +38,7 @@ const IGNORE: PickerKeyResult = {
 	preventDefault: false,
 };
 
-export interface PickerKeyResult {
+interface PickerKeyResult {
 	readonly action: PickerAction;
 	readonly preventDefault: boolean;
 }

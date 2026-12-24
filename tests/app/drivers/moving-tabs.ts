@@ -3,7 +3,7 @@ import type { AppDriver } from "./index.js";
 import { openTabMenu } from "./tab-strip.js";
 
 /** One way the user moves a tab along the strip. */
-export type MoveTab = (app: AppDriver, name: string) => Promise<unknown>;
+type MoveTab = (app: AppDriver, name: string) => Promise<unknown>;
 
 export function choosing(item: "Move Left" | "Move Right"): MoveTab {
 	return async (app, name) => {

@@ -7,7 +7,7 @@ interface Size {
 }
 
 /** Where a tooltip goes in the window. */
-export interface TooltipPlace {
+interface TooltipPlace {
 	readonly left: number;
 	readonly top: number;
 	/** The room a tooltip too tall for the window scrolls in, or null for one

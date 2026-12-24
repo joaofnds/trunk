@@ -23,7 +23,7 @@ interface LiveFileRead<File extends LiveFile> {
 	readonly generation: number;
 }
 
-export interface LiveFileView<File extends LiveFile> {
+interface LiveFileView<File extends LiveFile> {
 	readonly scheduler: Scheduler;
 	readonly repository: () => string | null;
 	readonly options: () => DiffRequestOptions;

@@ -36,7 +36,7 @@ export const DISCARD: Write = {
 	repeatable: true,
 };
 
-export interface Unconfirmed {
+interface Unconfirmed {
 	readonly says: string;
 	readonly next: string;
 }
@@ -56,7 +56,7 @@ export function unconfirmed(
 	};
 }
 
-export interface FailedWrite {
+interface FailedWrite {
 	readonly repoPath: string;
 	readonly write: Write;
 	readonly rejection: unknown;

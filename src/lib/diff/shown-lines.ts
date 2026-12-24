@@ -14,7 +14,7 @@ export function inlineShownLines(
 	);
 }
 
-export interface SplitShownLines {
+interface SplitShownLines {
 	readonly unchanged: readonly (ShownLine | null)[];
 	readonly old: readonly (ShownLine | null)[];
 	readonly new: readonly (ShownLine | null)[];

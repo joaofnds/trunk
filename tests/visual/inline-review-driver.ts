@@ -74,7 +74,7 @@ export async function sendReplies(
 		});
 }
 
-export class InlineReviewDriver {
+class InlineReviewDriver {
 	constructor(
 		private readonly page: Page,
 		private readonly viewport: Locator,

@@ -16,7 +16,7 @@ interface OutputPlace {
 }
 
 /** Where the output shows each line taken from a conflict, in its order. */
-export interface PickPlaces {
+interface PickPlaces {
 	readonly height: number;
 	readonly byKey: ReadonlyMap<string, OutputPlace>;
 }

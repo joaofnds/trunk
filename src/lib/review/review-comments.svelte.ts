@@ -27,7 +27,7 @@ import {
 } from "./selected-review.svelte.js";
 import { ThreadStaleness } from "./thread-staleness.js";
 
-export type ReviewReadState = "ready" | "pending" | "failed";
+type ReviewReadState = "ready" | "pending" | "failed";
 
 type RefreshScope = "full" | "refs";
 

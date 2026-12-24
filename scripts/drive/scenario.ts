@@ -19,7 +19,7 @@ interface Run {
 }
 
 /** Starts the drive instances that the scenario quits and checks at its end. */
-export interface Apps {
+interface Apps {
 	launch(binary: string, repo: string): Promise<Instance>;
 	relaunch(running: Instance, binary: string): Promise<Instance>;
 }

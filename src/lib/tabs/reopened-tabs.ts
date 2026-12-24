@@ -2,7 +2,7 @@ import { repositoryPathKey } from "./repository-tabs.svelte.js";
 import type { ClosedGroup } from "./tab-strip.js";
 import { createTabId, type TabInfo } from "./tab-types.js";
 
-export interface ReopenedTabs {
+interface ReopenedTabs {
 	/** Every tab of the group, in its order. */
 	readonly tabs: readonly TabInfo[];
 	/** Those of them that were not open anywhere. */

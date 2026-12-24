@@ -9,7 +9,7 @@ const CHANNEL_PREFIX = "__CHANNEL__:";
  * to the callback that channel registered. A Fake that stores the function and
  * calls it fires nothing the application can see.
  */
-export interface CallbackDispatch {
+interface CallbackDispatch {
 	runCallback(id: number, payload: unknown): void;
 }
 

@@ -24,7 +24,7 @@ export interface HistoryScope extends FileAtCommit {
 	readonly lines?: LineSpan;
 }
 
-export interface FollowedLine {
+interface FollowedLine {
 	readonly number: number;
 	readonly text: string;
 	readonly written: boolean;

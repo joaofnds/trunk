@@ -1,4 +1,4 @@
-export interface VirtualWindow {
+interface VirtualWindow {
 	/** First row index to render, inclusive. */
 	readonly start: number;
 	/** Last row index to render, exclusive. */
@@ -110,7 +110,7 @@ export function mountedRuns(
 }
 
 /** A row to draw, or the room of the rows left out between two of them. */
-export type RowOrGap =
+type RowOrGap =
 	| { readonly kind: "row"; readonly key: string; readonly row: number }
 	| { readonly kind: "gap"; readonly key: string; readonly height: number };
 

@@ -31,12 +31,12 @@ export type BlameCell =
 	  }
 	| { readonly kind: "none" };
 
-export interface BlameFailure {
+interface BlameFailure {
 	readonly message: string;
 	readonly listRefused: boolean;
 }
 
-export type BlameColumnStatus =
+type BlameColumnStatus =
 	| { readonly kind: "closed" }
 	| { readonly kind: "loading" }
 	| { readonly kind: "ready" }

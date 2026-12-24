@@ -14,6 +14,7 @@ import {
 	shapeOf,
 } from "../../__tests__/helpers/graph-render";
 import { stubTextWidth } from "../../__tests__/helpers/text-canvas.js";
+import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
 import {
 	DEFAULT_WIDTHS,
 	FIT_CAPS,
@@ -25,7 +26,6 @@ import {
 	DOT_RADIUS,
 	EDGE_STROKE,
 	LANE_WIDTH,
-	ROW_HEIGHT,
 } from "../../lib/graph/graph-constants.js";
 import { wipMarkerPath } from "../../lib/graph/overlay-paths.js";
 

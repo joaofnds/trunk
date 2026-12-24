@@ -19,7 +19,7 @@ const DIVERGED: RepoSpec = {
 	],
 };
 
-export function showsTopic(app: AppDriver): boolean {
+function showsTopic(app: AppDriver): boolean {
 	return app.repo.commitRows().includes("Topic one");
 }
 

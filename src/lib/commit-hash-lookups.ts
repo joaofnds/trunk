@@ -1,7 +1,5 @@
 export type ResolvedHashes = Record<string, string | undefined>;
-export type ResolveHashes = (
-	hashes: readonly string[],
-) => Promise<ResolvedHashes>;
+type ResolveHashes = (hashes: readonly string[]) => Promise<ResolvedHashes>;
 
 const LOOKUP_BATCH_SIZE = 128;
 

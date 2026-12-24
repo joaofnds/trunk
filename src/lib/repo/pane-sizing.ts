@@ -1,6 +1,6 @@
 import { followDrag } from "../pointer-drag.js";
 
-export interface PaneSizingOptions {
+interface PaneSizingOptions {
 	/** Which of the pane's edges its splitter sits on, so which way widens it. */
 	readonly splitterEdge: "left" | "right";
 	/** The narrowest the pane is drawn open: narrower, it collapses. */

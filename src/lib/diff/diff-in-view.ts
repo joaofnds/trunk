@@ -6,7 +6,7 @@ import {
 	toFileStatusList,
 } from "../files/file-status.js";
 
-export type DiffTarget =
+type DiffTarget =
 	| { readonly kind: "file"; readonly path: FileKey }
 	| { readonly kind: "empty" };
 

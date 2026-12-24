@@ -31,7 +31,7 @@ export function fonts(repo: RepoSpec): Scene<FontDriver> {
 
 /** Opens each surface that holds text a person wrote and reads the font every
  *  part of it follows. */
-export class FontDriver {
+class FontDriver {
 	constructor(
 		private readonly page: Page,
 		private readonly signal: AbortSignal,

@@ -2,7 +2,7 @@ import type { FileStatusType } from "../command-replies.js";
 import type { WipStats } from "../types.js";
 import BADGES from "./status-badges.json";
 
-export interface StatusBadge {
+interface StatusBadge {
 	readonly letter: string;
 	readonly color: string;
 	readonly title: string;

@@ -1,6 +1,6 @@
 <script lang="ts" module>
-export type ListOptionLayout = "row" | "stack";
-export type ListOptionHighlight = "selection" | "hover";
+type ListOptionLayout = "row" | "stack";
+type ListOptionHighlight = "selection" | "hover";
 </script>
 
 <script lang="ts">

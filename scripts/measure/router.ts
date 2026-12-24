@@ -45,7 +45,7 @@ export class WaitingEvents {
 	}
 }
 
-export interface RouterOptions {
+interface RouterOptions {
 	readonly token: string;
 	readonly invoke: Invoker;
 	readonly context: BridgeContext;

@@ -1,5 +1,5 @@
 <script lang="ts" module>
-export type TabVariant = "strip" | "framed";
+type TabVariant = "strip" | "framed";
 </script>
 
 <script lang="ts">

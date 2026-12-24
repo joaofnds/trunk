@@ -1,5 +1,5 @@
 /** A thread as `--json` prints it, with what a scenario reads of it. */
-export interface AgentThread {
+interface AgentThread {
 	readonly thread: string;
 	readonly state: string;
 	readonly text: string;

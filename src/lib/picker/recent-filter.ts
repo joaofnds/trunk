@@ -3,7 +3,7 @@ import { displayPositions } from "../files/path-filter.js";
 
 /** A recent repository the search matched, with where the search's letters
  *  are in the path it shows. */
-export interface RecentMatch<T> {
+interface RecentMatch<T> {
 	readonly repo: T;
 	readonly marks: readonly number[];
 }

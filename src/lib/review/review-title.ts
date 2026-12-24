@@ -11,7 +11,7 @@ export function reviewTitle(review: Pick<Review, "id" | "title">): string {
 	return /^Review \d{4}-\d{2}-\d{2}$/.test(head) ? head : review.title;
 }
 
-export interface TitleRun {
+interface TitleRun {
 	readonly text: string;
 	// WebKit breaks a line after a date's hyphen, which leaves `2026-09-` on one
 	// line and `08` on the next. A whole run is drawn where no line may break.

@@ -16,7 +16,7 @@ import { plural } from "../plural.js";
 import { shortOid } from "../short-oid.js";
 import { recordDeletion } from "./undo-redo.svelte.js";
 
-export type DeletePrompt =
+type DeletePrompt =
 	| { readonly kind: "ask"; readonly message: string }
 	| {
 			readonly kind: "remove";
@@ -26,7 +26,7 @@ export type DeletePrompt =
 	  }
 	| { readonly kind: "refuse"; readonly message: string };
 
-export type DeleteOutcome =
+type DeleteOutcome =
 	| { readonly kind: "declined" }
 	| { readonly kind: "deleted"; readonly report: string };
 

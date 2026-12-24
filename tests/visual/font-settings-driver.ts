@@ -14,7 +14,7 @@ export function fontSettings(repo: RepoSpec): Scene<FontSettingsDriver> {
 
 /** Chooses fonts in Settings while views are open under it, and reads how well
  *  those views fit the text they then draw. */
-export class FontSettingsDriver {
+class FontSettingsDriver {
 	constructor(
 		private readonly page: Page,
 		private readonly signal: AbortSignal,

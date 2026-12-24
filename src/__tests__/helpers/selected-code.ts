@@ -1,7 +1,7 @@
 import { codeText } from "../../lib/diff/code-copy.js";
 
 /** A code surface's markup and the text of its rows. */
-export interface CodeSurfaceFixture {
+interface CodeSurfaceFixture {
 	/** The surface's markup. `data-start` and `data-end` mark the elements
 	 *  whose first text node holds each end of a selection made in it. */
 	readonly markup: string;
@@ -11,7 +11,7 @@ export interface CodeSurfaceFixture {
 
 /** Where a selection runs, from `start` in the `data-start` element to `end`
  *  in the `data-end` one, made from its end back where `backward`. */
-export interface MarkedSelection {
+interface MarkedSelection {
 	readonly start: number;
 	readonly end: number;
 	readonly backward?: boolean;
@@ -21,7 +21,7 @@ export interface MarkedSelection {
 export type CodeSelectionFixture = CodeSurfaceFixture & MarkedSelection;
 
 /** Mounts a code surface whose rows read from `rows`. */
-export function mountCode({ markup, rows }: CodeSurfaceFixture): HTMLElement {
+function mountCode({ markup, rows }: CodeSurfaceFixture): HTMLElement {
 	document.body.innerHTML = `<div data-code-selection>${markup}</div>`;
 	const surface = document.querySelector<HTMLElement>("[data-code-selection]");
 	if (!surface) throw new Error("Missing code surface fixture");
@@ -31,7 +31,7 @@ export function mountCode({ markup, rows }: CodeSurfaceFixture): HTMLElement {
 }
 
 /** Selects between the marked elements of the page. */
-export function selectMarked({
+function selectMarked({
 	start,
 	end,
 	backward = false,

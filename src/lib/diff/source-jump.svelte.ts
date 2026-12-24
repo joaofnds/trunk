@@ -3,7 +3,7 @@ import type { FileDiff, Side, ThreadId } from "../command-replies.js";
 import type { BlockSource } from "../markdown.js";
 import type { DiffNav } from "./diff-nav.js";
 
-export interface SourceLine {
+interface SourceLine {
 	readonly line: number;
 	readonly side: Side;
 	readonly threadId?: ThreadId;

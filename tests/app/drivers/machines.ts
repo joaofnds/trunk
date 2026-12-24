@@ -3,7 +3,7 @@ import { waitFor } from "../harness/wait.js";
 import type { AppClock } from "./app-clock.js";
 import type { ConnectionBandDriver, NotConnected } from "./connection-band.js";
 
-export interface MachinesParts {
+interface MachinesParts {
 	readonly host: HostClient;
 	/** Where the seeded repository sits, on every machine. */
 	readonly repoPath: string;

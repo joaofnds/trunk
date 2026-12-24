@@ -73,7 +73,7 @@ export interface AssetResponse {
 	readonly bytes: readonly number[];
 }
 
-export interface HostOptions {
+interface HostOptions {
 	/** Reach other machines on a tailnet whose every machine is this one, as
 	 *  `Tailnet` says. Without it the host is given no Tailscale client to run. */
 	readonly otherMachines?: boolean;

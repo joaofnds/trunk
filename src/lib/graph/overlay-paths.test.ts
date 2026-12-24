@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ROW_HEIGHT } from "../chrome-heights.js";
 import type {
 	OverlayConnection,
 	OverlayGraphData,
@@ -8,7 +9,6 @@ import {
 	DEFAULT_GRAPH_SETTINGS,
 	DOT_RADIUS,
 	LANE_WIDTH,
-	ROW_HEIGHT,
 } from "./graph-constants.js";
 import {
 	buildOverlayPaths,

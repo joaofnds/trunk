@@ -1,5 +1,5 @@
 /** The keys that move the graph's selection, as `keyChord` names them. */
-export type GraphKey =
+type GraphKey =
 	| "ArrowDown"
 	| "ArrowUp"
 	| "PageDown"

@@ -18,7 +18,7 @@ export interface RenderedBlock {
 }
 
 /** What a row draws in the single stream. */
-export interface InlineRow {
+interface InlineRow {
 	readonly blocks: readonly RenderedBlock[];
 	/** Said under the blocks when nothing in them could be marked. */
 	readonly note: string | null;
@@ -32,7 +32,7 @@ export interface SplitRow {
 }
 
 /** A stretch of the side by side view that pans as one. */
-export type SplitSegment =
+type SplitSegment =
 	| { readonly kind: "rows"; readonly rows: readonly SplitRow[] }
 	| { readonly kind: "hidden"; readonly lines: number }
 	| { readonly kind: "comment" };

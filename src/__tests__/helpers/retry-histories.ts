@@ -39,8 +39,8 @@ export const RENAME = aFileChange(TIP, {
 	change: { kind: "renamed", oldPath: pathKey("src/retry.ts"), edited: false },
 });
 
-export const IMPLEMENTATION = aChangedFile("src/retry.ts");
-export const TEST = aChangedFile("src/retry.test.ts");
+const IMPLEMENTATION = aChangedFile("src/retry.ts");
+const TEST = aChangedFile("src/retry.test.ts");
 export const NOTES = aChangedFile("docs/retry.md", "Added");
 export const FILES_AT_TIP = [NOTES, IMPLEMENTATION, TEST];
 export const FILES_EARLIER = [IMPLEMENTATION];

@@ -70,13 +70,13 @@ export class ReviewNoteEditorSession {
 	}
 }
 
-export interface ReviewThreadSnapshot {
+interface ReviewThreadSnapshot {
 	readonly reviewId: ReviewId | null;
 	readonly threads: readonly Thread[];
 	readonly authoritative: boolean;
 }
 
-export interface ReviewUpdateCapture {
+interface ReviewUpdateCapture {
 	readonly generation: string;
 	readonly blocker: string | null;
 	readonly composer: ReviewUpdateComposer | null;

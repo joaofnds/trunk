@@ -41,7 +41,7 @@ export function linkedReview(
 	};
 }
 
-export class ReviewPanelDriver {
+class ReviewPanelDriver {
 	constructor(
 		private readonly page: Page,
 		private readonly panel: Locator,

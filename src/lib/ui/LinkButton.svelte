@@ -1,5 +1,5 @@
 <script lang="ts" module>
-export type LinkButtonTone = "inherit" | "muted" | "accent" | "danger";
+type LinkButtonTone = "inherit" | "muted" | "accent" | "danger";
 </script>
 
 <script lang="ts">

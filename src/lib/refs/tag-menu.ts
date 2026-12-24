@@ -6,7 +6,7 @@ export type TagAction =
 	| { readonly kind: "delete" }
 	| { readonly kind: "delete_remote"; readonly remote: RemoteName };
 
-export interface TagMenuEntry {
+interface TagMenuEntry {
 	readonly text: string;
 	readonly action: TagAction;
 	readonly enabled: boolean;

@@ -46,7 +46,7 @@ const TOAST = '.toast-stack [role="status"]';
 const FAILED_OPEN = '[role="alert"]';
 const OPENING = '[data-testid="welcome-screen"] [role="status"]';
 
-export interface Fakes {
+interface Fakes {
 	readonly scheduler: FakeScheduler;
 	readonly window: FakeWindow;
 	readonly webview: FakeWebview;
@@ -58,7 +58,7 @@ export interface Fakes {
 }
 
 /** A command call the test holds and can wait for. */
-export interface AwaitedCall {
+interface AwaitedCall {
 	/** Waits until the application has made the call. */
 	entered(): Promise<void>;
 	release(): void;

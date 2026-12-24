@@ -25,7 +25,7 @@ export const UNSCROLLED_VIEWPORT_HEIGHT = 4000;
  *  zero, so a diff opened under a headless DOM renders no hunks at all. */
 const VIEWPORT_WIDTH = 1200;
 
-export interface VirtualListLayoutOptions {
+interface VirtualListLayoutOptions {
 	/** The scroll viewport's height. Shorter than the content means the list
 	 *  scrolls and culls, which is the state goldens cannot reach. */
 	readonly viewportHeight?: number;

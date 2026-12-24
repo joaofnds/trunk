@@ -9,7 +9,7 @@ export const CHECKOUT_CONFLICT_MESSAGE =
 
 /** A conflict is a refusal to overwrite uncommitted changes, which leaves
  *  the repository as it was. */
-export type CheckoutOutcome = "checked-out" | "conflict" | "failed";
+type CheckoutOutcome = "checked-out" | "conflict" | "failed";
 
 export function checkOutRef(
 	path: string,

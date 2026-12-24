@@ -15,7 +15,7 @@ export type DiffViewerProps = ComponentProps<typeof DiffViewer>;
 
 /** An unstaged diff in inline hunks. A test names the files, and only the other
  *  props its behavior turns on. */
-export function diffViewerProps(
+function diffViewerProps(
 	overrides: Partial<DiffViewerProps> = {},
 ): DiffViewerProps {
 	return {

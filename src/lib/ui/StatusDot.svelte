@@ -1,6 +1,6 @@
 <script lang="ts" module>
 /** A tone drawn as a flat dot of its own hue. */
-export type StatusDotPaint = "on" | "off" | "attention" | "fault";
+type StatusDotPaint = "on" | "off" | "attention" | "fault";
 export type StatusDotTone = StatusDotPaint | "busy";
 </script>
 

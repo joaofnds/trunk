@@ -10,7 +10,7 @@ import { settled } from "./settle.js";
 const CLEAR_TEXT =
 	"* { color: transparent !important; caret-color: transparent !important; } ::placeholder { color: transparent !important; }";
 
-export interface StagingPanelView {
+interface StagingPanelView {
 	/** Sizes the detail pane as a user dragging it would, in CSS pixels. */
 	readonly width: number;
 	readonly windowHeight?: number;
@@ -36,7 +36,7 @@ export function stagingPanel(
 	};
 }
 
-export class StagingPanelDriver {
+class StagingPanelDriver {
 	private readonly modes: Locator;
 	private readonly submit: Locator;
 	private readonly staged: Locator;

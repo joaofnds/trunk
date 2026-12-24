@@ -35,7 +35,7 @@ export interface PerfSink {
 	write(lines: readonly string[]): Promise<void>;
 }
 
-export interface PerfOptions {
+interface PerfOptions {
 	readonly sink: PerfSink;
 	/** Injected so a test states a duration instead of measuring the machine. */
 	readonly now?: () => number;

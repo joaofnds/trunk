@@ -4,7 +4,7 @@ import { origin, serve } from "./server.js";
 import { runUsersGitOnce } from "./users-git.js";
 
 declare module "vitest" {
-	export interface ProvidedContext {
+	interface ProvidedContext {
 		/** Where the run's one Vite server serves the pages. */
 		readonly pageOrigin: string;
 	}

@@ -23,7 +23,7 @@ export type Control = "filter" | "field" | "close" | "bulk" | "mode";
 
 /** The files of the working tree, or of the commit chosen, as trees, with the
  *  controls above them. */
-export class FileTreeDriver {
+class FileTreeDriver {
 	private readonly controls: Record<Control, Locator>;
 	private readonly expand: Locator;
 	private readonly collapse: Locator;

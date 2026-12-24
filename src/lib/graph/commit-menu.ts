@@ -23,7 +23,7 @@ import {
 } from "./commit-actions.js";
 
 /** The base of the range of commits the user is choosing for the review. */
-export interface RangeBase {
+interface RangeBase {
 	readonly oid: string | null;
 	set(oid: string | null): void;
 }

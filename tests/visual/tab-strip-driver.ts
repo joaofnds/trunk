@@ -16,7 +16,7 @@ const ONE_COMMIT: RepoSpec = {
 };
 
 /** The tabs beside the repository's own, and how all of them are grouped. */
-export interface TabStripView extends Omit<RestoredWindow, "prefs"> {
+interface TabStripView extends Omit<RestoredWindow, "prefs"> {
 	readonly groups?: readonly TabGroup[];
 }
 
@@ -404,7 +404,7 @@ export class TabStripDriver {
 }
 
 /** Motion stopped halfway, until it is finished. */
-export class HeldMotion {
+class HeldMotion {
 	constructor(
 		private readonly motions: JSHandle<readonly Animation[]>,
 		private readonly nextFrame: () => Promise<void>,

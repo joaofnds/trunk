@@ -1,13 +1,7 @@
 <script lang="ts" module>
-export type TextFieldVariant = "field" | "title" | "palette" | "bare";
-export type TextFieldSize = "sm" | "md" | "lg";
-export type TextFieldType =
-	| "text"
-	| "search"
-	| "email"
-	| "url"
-	| "tel"
-	| "password";
+type TextFieldVariant = "field" | "title" | "palette" | "bare";
+type TextFieldSize = "sm" | "md" | "lg";
+type TextFieldType = "text" | "search" | "email" | "url" | "tel" | "password";
 
 export const FIELD_FRAME = "bg-bg read-only:bg-muted-bg shadow-field rounded";
 export const FIELD_FOCUS =

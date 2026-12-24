@@ -15,6 +15,7 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { ROW_HEIGHT } from "../src/lib/chrome-heights.js";
 import type { GraphCommit, GraphResponse } from "../src/lib/command-replies.js";
 import { buildGraphData } from "../src/lib/graph/active-lanes.js";
 import {
@@ -23,7 +24,6 @@ import {
 	EDGE_STROKE,
 	LANE_WIDTH,
 	MERGE_STROKE,
-	ROW_HEIGHT,
 } from "../src/lib/graph/graph-constants.js";
 import {
 	buildOverlayPaths,
