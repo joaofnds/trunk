@@ -12,6 +12,7 @@ import {
 	buttonStates,
 	fileRow,
 	filesIn,
+	filesListed,
 	pressOn,
 } from "../../__tests__/helpers/staging-panel.js";
 import { pathKey } from "../../lib/files/file-status.js";
@@ -106,6 +107,27 @@ describe(StagingPanel, () => {
 
 			expect(filesIn("conflicted")).toEqual(["src/a.ts"]);
 			expect(screen.queryByTestId("staging-unstaged-section")).toBeNull();
+		});
+
+		it("lists no file before it can show the merge above them, so no row moves under the pointer", async () => {
+			host.holds({ conflicted: [aConflict("src/a.ts")] });
+			host.holdNextReply("get_operation_state");
+
+			await host.open();
+
+			expect(filesListed()).toEqual([]);
+		});
+
+		it("lists the files even when the merge itself cannot be read", async () => {
+			host.holds({ conflicted: [aConflict("src/a.ts")] });
+			host.refuses("get_operation_state", {
+				code: "git_error",
+				message: "unreadable",
+			});
+
+			await host.open();
+
+			expect(filesListed()).toEqual(["src/a.ts"]);
 		});
 
 		it("lists the user's own edits beside the conflicts", async () => {

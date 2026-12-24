@@ -113,22 +113,27 @@ export class WorkingTree {
 		this.view.onstatus(status);
 	}
 
+	/** Shows the status and the operation at once, since the operation's banner
+	 *  sits above the files and would move them under a pointer already on one. */
 	async #read(): Promise<void> {
 		const change = this.#changes;
-		const status = await this.#readStatus();
+		const [status, operation] = await Promise.allSettled([
+			this.#readStatus(),
+			safeInvoke("get_operation_state", { path: this.repo }),
+		]);
 		if (!this.#open) return;
+		if (status.status === "rejected") throw status.reason;
 
 		if (change === this.#changes) {
-			this.#bare = status === null;
-			if (status === null) return;
+			this.#bare = status.value === null;
+			if (status.value === null) return;
 
-			this.#show(status);
+			this.#show(status.value);
 		}
 
-		const operation = await safeInvoke("get_operation_state", {
-			path: this.repo,
-		});
-		if (this.#open) this.#operation = operation;
+		if (operation.status === "rejected") throw operation.reason;
+
+		this.#operation = operation.value;
 	}
 
 	/** The status, or null for a bare repository, which has none. */
