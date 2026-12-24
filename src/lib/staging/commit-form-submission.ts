@@ -46,26 +46,25 @@ export class CommitFormSubmission {
 	}
 
 	async #commit(session: CommitFormSession): Promise<boolean> {
-		const { subject, body } = session.draft;
+		const sent = session.draft;
 		try {
 			await safeInvoke("create_commit", {
 				path: this.view.repository(),
-				...trimmed({ subject, body }),
+				...trimmed(sent),
 			});
 		} catch (e) {
 			this.#reportFailure(COMMIT, e, "Commit failed");
 			return false;
 		}
 
-		clearSubject(session, subject);
-		if (session.draft.body === body) session.draft.body = "";
+		session.clearSent(sent);
 		return true;
 	}
 
 	async #stash(session: CommitFormSession): Promise<boolean> {
 		const { subject } = session.draft;
 		const saved = await saveStash(this.view.repository(), subject.trim());
-		if (saved) clearSubject(session, subject);
+		if (saved) session.clearSent({ subject });
 
 		return saved;
 	}
@@ -130,8 +129,4 @@ export class CommitFormSubmission {
 
 function trimmed({ subject, body }: CommitDraft) {
 	return { subject: subject.trim(), body: body.trim() || null };
-}
-
-function clearSubject({ draft }: CommitFormSession, sent: string): void {
-	if (draft.subject === sent) draft.subject = "";
 }

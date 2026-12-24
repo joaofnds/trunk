@@ -32,8 +32,7 @@ export function headCommit(
 /** A form session that holds a commit draft. */
 export function drafted(subject: string, body = ""): CommitFormSession {
 	const session = new CommitFormSession();
-	session.draft.subject = subject;
-	session.draft.body = body;
+	session.draft = { subject, body };
 	return session;
 }
 

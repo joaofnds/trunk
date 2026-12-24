@@ -1,12 +1,12 @@
 import type { HeadCommitMessage } from "../command-replies.js";
 import { safeInvoke } from "../invoke.js";
-import type { CommitDraft } from "./commit-drafts.js";
+import { type CommitDraft, NOTHING_WRITTEN } from "./commit-drafts.js";
 
 /** The message an amend is being given, and the commit it is aimed at. */
 export class AmendMessage {
-	text = $state<CommitDraft>({ subject: "", body: "" });
+	text = $state.raw(NOTHING_WRITTEN);
 	/** The message the text was filled with, to tell an edit from it. */
-	#filledWith: CommitDraft = { subject: "", body: "" };
+	#filledWith = NOTHING_WRITTEN;
 	/** The amend names this commit, and the backend refuses once HEAD is
 	 *  another, so a pull or a commit landing meanwhile is never replaced under
 	 *  this message. */
@@ -33,7 +33,8 @@ export class AmendMessage {
 		if (read !== this.#latestRead || !this.showing()) return null;
 
 		this.#aimedAt = head.oid;
-		if (!this.edited) this.#fill(head.subject, head.body ?? "");
+		if (!this.edited)
+			this.#fill({ subject: head.subject, body: head.body ?? "" });
 		return head;
 	}
 
@@ -43,13 +44,13 @@ export class AmendMessage {
 	}
 
 	clear(): void {
-		this.#fill("", "");
+		this.#fill(NOTHING_WRITTEN);
 		this.#aimedAt = null;
 	}
 
-	#fill(subject: string, body: string): void {
-		this.text = { subject, body };
-		this.#filledWith = { subject, body };
+	#fill(message: CommitDraft): void {
+		this.text = message;
+		this.#filledWith = message;
 	}
 }
 

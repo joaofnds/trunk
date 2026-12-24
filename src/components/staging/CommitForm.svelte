@@ -54,7 +54,7 @@ let reportedDraftSummaryFocus = false;
 
 function setSubject(value: string) {
 	subjectError = "";
-	session.message.subject = value;
+	session.write({ subject: value });
 }
 
 const subjectLength = $derived(session.message.subject.length);
@@ -230,7 +230,10 @@ function submitOnClick(e: MouseEvent) {
 			{#if session.mode !== "stash"}
 				<TextArea
 					fill
-					bind:value={session.message.body}
+					bind:value={
+						() => session.message.body,
+						(body) => session.write({ body })
+					}
 					onkeydown={submitOnModEnter}
 					placeholder="Description (optional)"
 				/>

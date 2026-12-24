@@ -9,9 +9,11 @@ import { savedRecord } from "../settings/saved-values.js";
 import { WorkQueue } from "../work-queue.js";
 
 export interface CommitDraft {
-	subject: string;
-	body: string;
+	readonly subject: string;
+	readonly body: string;
 }
+
+export const NOTHING_WRITTEN: CommitDraft = { subject: "", body: "" };
 
 const DRAFTS_KEY = "commit_drafts";
 
@@ -33,7 +35,7 @@ export function setCommitDraft(
 ): Promise<void> {
 	return drafts.run(async () => {
 		const saved = savedRecord(await readPreference(DRAFTS_KEY));
-		await writePreference(DRAFTS_KEY, { ...saved, [repoPath]: { ...draft } });
+		await writePreference(DRAFTS_KEY, { ...saved, [repoPath]: draft });
 	});
 }
 
@@ -62,7 +64,7 @@ export function flushCommitDraftForUpdate(
 
 		await savePreferenceForUpdate(
 			DRAFTS_KEY,
-			written ? { ...others, [repoPath]: { ...draft } } : others,
+			written ? { ...others, [repoPath]: draft } : others,
 			permit,
 		);
 	});
