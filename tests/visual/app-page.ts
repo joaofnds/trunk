@@ -4,6 +4,7 @@ import type { Browser, Page } from "playwright";
 import { HostClient, type RepoSpec } from "../app/harness/host-client.js";
 import { newPage, VIEWPORT } from "./browser.js";
 import "./page/bindings.js";
+import { PageRequests } from "./page-requests.js";
 import { painted } from "./settle.js";
 
 /** The day the relative dates on a page count from. */
@@ -29,12 +30,15 @@ export interface RestoredWindow {
  */
 export class AppPage {
 	private host: HostClient | null = null;
+	private readonly requests: PageRequests;
 
 	private constructor(
 		readonly page: Page,
 		private readonly url: string,
 		private readonly fixtures: string,
-	) {}
+	) {
+		this.requests = new PageRequests(page);
+	}
 
 	/** A page for the application at `url`, whose fixture repositories are built
 	 *  in the directory `fixtures`. */
@@ -110,9 +114,19 @@ export class AppPage {
 		await this.page.setViewportSize(VIEWPORT);
 	}
 
-	describeHost(): string {
-		if (this.host === null) return "no host attached";
-		return this.host.describeOutstanding();
+	/** What the host and the page server still owe the page. */
+	describeOwed(): string {
+		const host = this.host?.describeOutstanding() ?? "no host attached";
+		return `${host}\n${this.requests.describe()}`;
+	}
+
+	/** What the page shows, as its accessibility tree. Never throws, because it
+	 *  runs on a path that is already failing. */
+	describeShown(): Promise<string> {
+		return this.page
+			.locator("body")
+			.ariaSnapshot({ timeout: 2_000 })
+			.catch((error: unknown) => `the page would not say: ${error}`);
 	}
 
 	async close(): Promise<void> {

@@ -43,6 +43,8 @@ export interface HarnessShape {
  * capture at once, each borrowed by one capture at a time.
  */
 export class VisualHarness {
+	private readonly reports: Promise<void>[] = [];
+
 	private constructor(
 		private readonly repos: string,
 		private readonly browser: Browser,
@@ -130,19 +132,21 @@ export class VisualHarness {
 	/** Opens `scene` on a page of its own and runs `act` with what drives it.
 	 *
 	 *  vitest drops whatever a test throws after its timeout, so the step it was on
-	 *  goes to the error output. The note records what the host still owed the page
-	 *  when vitest abandoned the test. */
+	 *  and what the page showed go to the error output. The note records what the
+	 *  page was still owed when vitest abandoned the test. */
 	async open<S, T>(
 		test: CaptureTest,
 		scene: Scene<S>,
 		act: (driver: S) => Promise<T>,
 	): Promise<T> {
 		const page = this.borrow();
-		const report = () =>
+		const report = () => {
+			this.reports.push(sayWhatItShowed(page));
 			void test.annotate(
-				`what the host owed the page when the test was abandoned:\n${page.describeHost()}`,
+				`what the page was owed when the test was abandoned:\n${page.describeOwed()}`,
 				"error",
 			);
+		};
 		test.signal.addEventListener("abort", report, { once: true });
 
 		try {
@@ -165,7 +169,9 @@ export class VisualHarness {
 		);
 	}
 
+	/** Closing a page first would lose what an abandoned test's page shows. */
 	async teardown(): Promise<void> {
+		await Promise.all(this.reports);
 		await this.opened.close();
 	}
 
@@ -184,6 +190,11 @@ export class VisualHarness {
 function sayWhereItStopped(error: unknown): void {
 	const step = error instanceof Error ? error.stack : String(error);
 	process.stderr.write(`the test was abandoned at:\n${step}\n`);
+}
+
+async function sayWhatItShowed(page: AppPage): Promise<void> {
+	const shown = await page.describeShown();
+	process.stderr.write(`the abandoned test's page showed:\n${shown}\n`);
 }
 
 /**

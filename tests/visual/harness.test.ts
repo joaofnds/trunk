@@ -9,6 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { AbandonedTest, askForNever } from "./abandoned-test.js";
 import { SuiteHarness } from "./harness.js";
 
 /** A fixture build stalled on a loaded machine: it never exits on its own. */
@@ -36,6 +37,22 @@ describe(SuiteHarness, () => {
 			process.kill(Number(pid), "SIGKILL");
 		rmSync(temporary, { recursive: true, force: true });
 		rmSync(fixtures, { recursive: true, force: true });
+	});
+
+	describe("when a test is abandoned", () => {
+		const suite = new SuiteHarness();
+		afterEach(() => suite.teardown());
+
+		test("names the requests of the page that had no answer", async () => {
+			const harness = await suite.start({ cases: [], pages: 1 });
+			const abandoned = new AbandonedTest();
+
+			await harness.open(abandoned, askForNever, async () =>
+				abandoned.abandon(),
+			);
+
+			expect(abandoned.notes.join("\n")).toMatch(/GET http.*\/never-answered/);
+		});
 	});
 
 	describe("when torn down while its fixture builds run", () => {
