@@ -1,7 +1,11 @@
 import { setImmediate } from "node:timers/promises";
 import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
+import { tick } from "svelte";
+import { beforeEach, describe, expect, it } from "vitest";
+import {
+	holdTooltips,
+	tooltipOver,
+} from "../../__tests__/helpers/hovered-tooltip.js";
 import { drawPageIn } from "../../__tests__/helpers/page-fonts.js";
 import {
 	LOGIN,
@@ -364,22 +368,14 @@ describe("RebaseEditor date column", () => {
 	const now = new Date("2026-07-28T10:29:00Z");
 	const nowInSeconds = now.getTime() / 1000;
 
-	function openAgedDays(days: number): void {
-		new OpenRebaseEditor(host, {
+	function openAgedDays(days: number): OpenRebaseEditor {
+		return new OpenRebaseEditor(host, {
+			startedAt: now.getTime(),
 			commits: [
 				{ ...LOGIN, author_timestamp: nowInSeconds - days * 24 * 60 * 60 },
 			],
 		});
 	}
-
-	beforeEach(() => {
-		vi.useFakeTimers();
-		vi.setSystemTime(now);
-	});
-
-	afterEach(() => {
-		vi.useRealTimers();
-	});
 
 	it.each([
 		{ days: 0, shown: "just now" },
@@ -391,15 +387,17 @@ describe("RebaseEditor date column", () => {
 	});
 
 	it("keeps up with the clock while the editor stays open", async () => {
-		openAgedDays(0);
+		const editor = openAgedDays(0);
 		const date = screen.getByText("just now");
 
-		await vi.advanceTimersByTimeAsync(2 * 60 * 60 * 1000 + 1_000);
+		editor.clock.advanceBy(2 * 60 * 60 * 1000 + 1_000);
+		await tick();
 
 		expect(date).toHaveTextContent("2h ago");
 	});
 
 	it("names the exact date and shows it on hover", async () => {
+		holdTooltips();
 		openAgedDays(0);
 		const date = screen.getByText("just now");
 

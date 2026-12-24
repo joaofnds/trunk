@@ -339,7 +339,7 @@ describe("CommitGraph automatic ref updates", () => {
 		oldStats.release({
 			head: { files_changed: 1, insertions: 11, deletions: 0 },
 		});
-		await waitFor(() => expect(clock.pending).toBeGreaterThan(0));
+		await waitFor(() => expect(clock.pendingForeground).toBeGreaterThan(0));
 		clock.flush();
 		await newStats.entered;
 		await tick();

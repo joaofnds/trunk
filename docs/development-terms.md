@@ -66,22 +66,26 @@ the executing owner joins its process and releases it.
 
 ## Time and effects in the frontend
 
-**Scheduler**: the seam through which a component schedules a callback for later
-(`setTimeout` and `clearTimeout`). Lives in
-`src/lib/scheduler.ts`; components read it from Svelte context under an exported key and
-fall back to the real one when nothing set it, so a plain mount and the unit suites'
-`vi.useFakeTimers` keep working. It also reads monotonic time through `currentTimeMs()`
-(`performance.now()` in production), so automatic-fetch deadlines use the same driven
-clock as their timers. `now.svelte.ts` supplies wall-clock time for displayed ages.
+**Scheduler**: the seam through which a component puts work off until later, as a
+timer or as the next frame the page draws. Lives in `src/lib/scheduler.ts`. Components
+read it from Svelte context with `getScheduler()`, which throws where nothing handed one
+over, so no component runs on the page's own timers by accident. `src/mount-app.ts` hands
+the app the real one, and a test hands over the fake through `clockContext`. It also reads
+monotonic time through `currentTimeMs()` and the time of day through `wallTimeMs()`, so a
+deadline and a displayed age stand on the same driven clock as the timers.
+
+**Minute clock**: the minute of the day every label that says how long ago reads, from
+`src/lib/minute-clock.svelte.ts`. `App.svelte` provides one for the window, which runs one
+timer while any label is on screen and none otherwise.
 
 **Owned timer**: a component's single pending callback, created during initialisation
 from `src/lib/owned-timer.ts`. Arming it replaces whatever was pending, destroying the
 component cancels it, and arming after destroy does nothing, so no callback can fire
 against a component that is gone. It reads the scheduler from context, so the fake
-scheduler drives it and a plain mount uses real time. A bare `setTimeout` in a component
-outlives it.
+scheduler drives it. A bare `setTimeout` in a component outlives it.
 
-**Fake scheduler**: the harness's double for the scheduler: timers queue instead of firing.
+**Fake scheduler**: the double for the scheduler: timers and frames queue instead of firing,
+and the time of day stands where the test put it.
 Installed through `mount()`'s `context` option before the root mounts, the same shape as the
 transport seam. `flush()` fires whatever is pending now; `elapse()` waits for a timer to be
 armed and then fires it, so a test says "the debounce ran" instead of guessing a quiet

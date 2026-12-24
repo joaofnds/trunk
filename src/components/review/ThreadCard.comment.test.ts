@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
-import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
+import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
@@ -56,10 +58,14 @@ describe(ThreadCard, () => {
 		});
 
 		it("says how long ago it was written", () => {
-			vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 9, 6, 12) });
-			onTestFinished(() => void vi.useRealTimers());
+			const clock = new FakeScheduler(Date.UTC(2026, 9, 6, 12));
 
-			showThread(aLineComment({ created_at: Date.UTC(2026, 9, 4, 11) / 1000 }));
+			render(ThreadCard, {
+				props: threadCardProps(
+					aLineComment({ created_at: Date.UTC(2026, 9, 4, 11) / 1000 }),
+				),
+				context: clockContext(clock),
+			});
 
 			expect(screen.getByText("2d")).toBeInTheDocument();
 		});
@@ -134,7 +140,7 @@ describe(ThreadCard, () => {
 		it("draws your initials once the repository names you", () => {
 			render(ThreadCard, {
 				props: threadCardProps(aLineComment()),
-				context: new Map([[REVIEWER, { initials: "JF" }]]),
+				context: clockContext().set(REVIEWER, { initials: "JF" }),
 			});
 
 			expect(screen.getByTitle("You")).toHaveTextContent("JF");

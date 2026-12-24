@@ -11,7 +11,7 @@ import {
 	refusalLabel,
 } from "../../lib/history/line-author.js";
 import type { CreditAnswer } from "../../lib/history/line-credit.svelte.js";
-import { currentMinute } from "../../lib/now.svelte.js";
+import { getMinuteClock } from "../../lib/minute-clock.svelte.js";
 import { tooltip } from "../../lib/tooltip.js";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
 import RowAction from "../../lib/ui/RowAction.svelte";
@@ -27,6 +27,8 @@ interface Props {
 
 let { answer, onopen, onbefore, onretry }: Props = $props();
 
+const clock = getMinuteClock();
+
 const ACTIONS = "inline-flex min-w-0 items-center gap-1";
 </script>
 
@@ -34,7 +36,7 @@ const ACTIONS = "inline-flex min-w-0 items-center gap-1";
 	{@const change = answer.change}
 	{#if change.commit === null}
 		<span class="min-w-0 truncate text-text-muted"
-			>{creditLabel(change, currentMinute())}</span
+			>{creditLabel(change, clock.minute)}</span
 		>
 	{:else}
 		{@const detail = creditDetail(change)}
@@ -51,7 +53,7 @@ const ACTIONS = "inline-flex min-w-0 items-center gap-1";
 				)}"
 				onclick={() => onopen(change)}
 				{@attach fromAction(tooltip, () => detail)}
-				>{creditLabel(change, currentMinute())}</LinkButton
+				>{creditLabel(change, clock.minute)}</LinkButton
 			>
 			{#if onbefore && change.before !== null}
 				<RowAction

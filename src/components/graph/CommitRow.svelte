@@ -11,7 +11,7 @@ import {
 	TABLE_INSET_X,
 } from "../../lib/graph/graph-constants.js";
 import { isWipRow } from "../../lib/graph/wip-row.js";
-import { currentMinute } from "../../lib/now.svelte.js";
+import { getMinuteClock } from "../../lib/minute-clock.svelte.js";
 import { relativeLabel } from "../../lib/relative-time.js";
 import { tallyTotal } from "../../lib/review/review-filter.js";
 import { cutTooltip, tooltip } from "../../lib/tooltip.js";
@@ -70,8 +70,10 @@ let {
 	messageScrollX,
 }: Props = $props();
 
+const clock = getMinuteClock();
+
 const dateLabel = $derived(
-	relativeLabel(commit.author_timestamp, currentMinute()),
+	relativeLabel(commit.author_timestamp, clock.minute),
 );
 
 const isWip = $derived(isWipRow(commit));

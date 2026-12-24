@@ -2,6 +2,7 @@ import { render } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import ComparePanel from "../../components/commit/ComparePanel.svelte";
 import { changedFile } from "./changed-file.js";
+import { clockContext } from "./clock-context.js";
 import { aCommitDetail } from "./shown-commit-detail.js";
 
 export const base = aCommitDetail({
@@ -29,6 +30,7 @@ export function showComparison(
 			onfilehistory: (file) => asked.push(`history of ${file.path}`),
 			...props,
 		},
+		context: clockContext(),
 	});
 
 	return asked;

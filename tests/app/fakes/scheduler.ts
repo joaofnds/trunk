@@ -20,12 +20,25 @@ export class FakeScheduler implements Scheduler {
 	private nextHandle = 1;
 	private currentTime = 0;
 
+	/** @param startedAt the time of day it stands at until a test moves it */
+	constructor(private startedAt = Date.UTC(2026, 6, 28, 10, 28)) {}
+
 	get time(): number {
 		return this.currentTime;
 	}
 
 	currentTimeMs(): number {
 		return this.currentTime;
+	}
+
+	wallTimeMs(): number {
+		return this.startedAt + this.currentTime;
+	}
+
+	/** Moves the time of day on while the page stands still, as it does while
+	 *  the machine sleeps. */
+	sleep(elapsedMs: number): void {
+		this.startedAt += elapsedMs;
 	}
 
 	/** How many timers the application is currently waiting on. */

@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, screen, within } from "@testing-library/svelte";
+import { fireEvent, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import {
 	holdTooltips,
 	tooltipOver,
@@ -279,28 +280,14 @@ describe(CommitRow, () => {
 		const author_timestamp = now.getTime() / 1000;
 		const HOUR_MS = 60 * 60 * 1000;
 
-		beforeEach(() => {
-			holdTooltips();
-			vi.setSystemTime(now);
-		});
-
 		it("ages while the row stays up", async () => {
-			showCommitRow({ author_timestamp });
+			const clock = new FakeScheduler(now.getTime());
+			showCommitRow({ author_timestamp }, {}, clock);
 
-			await vi.advanceTimersByTimeAsync(2 * HOUR_MS + 1_000);
+			clock.advanceBy(2 * HOUR_MS + 1_000);
+			await tick();
 
 			expect(screen.getByTestId("commit-date")).toHaveTextContent("2h ago");
-		});
-
-		it("is current in a row that mounts after none was up", async () => {
-			showCommitRow({ author_timestamp });
-			cleanup();
-			await tick();
-			vi.setSystemTime(now.getTime() + 3 * HOUR_MS);
-
-			showCommitRow({ author_timestamp });
-
-			expect(screen.getByTestId("commit-date")).toHaveTextContent("3h ago");
 		});
 
 		it("is named by the exact date", () => {
@@ -313,6 +300,7 @@ describe(CommitRow, () => {
 		});
 
 		it("shows the exact date in a tooltip", async () => {
+			holdTooltips();
 			showCommitRow({ author_timestamp });
 
 			const tooltip = await tooltipOver(screen.getByTestId("commit-date"));

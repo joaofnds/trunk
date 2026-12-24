@@ -11,7 +11,7 @@ import type {
 } from "../../lib/command-replies.js";
 import { exactDate } from "../../lib/exact-date.js";
 import type { FileKey } from "../../lib/files/file-status.js";
-import { currentMinute } from "../../lib/now.svelte.js";
+import { getMinuteClock } from "../../lib/minute-clock.svelte.js";
 import { relativeLabel } from "../../lib/relative-time.js";
 import Badge from "../../lib/ui/Badge.svelte";
 import Button from "../../lib/ui/Button.svelte";
@@ -51,6 +51,8 @@ let {
 	treeViewEnabled = false,
 	ontreeviewtoggle,
 }: Props = $props();
+
+const clock = getMinuteClock();
 </script>
 
 {#snippet commitCard(commit: CommitDetail)}
@@ -69,7 +71,7 @@ let {
 			<span
 				class="text-text-subtle font-mono shrink-0"
 				use:exactDate={commit.author_timestamp}
-				>{relativeLabel(commit.author_timestamp, currentMinute())}</span
+				>{relativeLabel(commit.author_timestamp, clock.minute)}</span
 			>
 			<span class="flex-1"></span>
 			<Badge title="Copy SHA" onclick={() => copySha(commit.oid)}

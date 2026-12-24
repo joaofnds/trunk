@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { aReviewId, aThreadId } from "../../__tests__/helpers/review-ids.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
@@ -27,6 +28,7 @@ function renderNotes(
 			batchHeld: false,
 			...overrides,
 		},
+		context: clockContext(),
 	});
 }
 

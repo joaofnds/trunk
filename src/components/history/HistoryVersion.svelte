@@ -2,8 +2,8 @@
 import { copySha } from "../../lib/clipboard.js";
 import { displayPath } from "../../lib/files/file-status.js";
 import type { FileChange } from "../../lib/history/file-history.js";
+import { getMinuteClock } from "../../lib/minute-clock.svelte.js";
 import { popupMenu } from "../../lib/native-menu.js";
-import { currentMinute } from "../../lib/now.svelte.js";
 import { exactLabel, relativeLabel } from "../../lib/relative-time.js";
 import { shortOid } from "../../lib/short-oid.js";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
@@ -21,6 +21,8 @@ interface Props {
 }
 
 let { change, selected, onfocus, onshow, onshowcommit }: Props = $props();
+
+const clock = getMinuteClock();
 
 const ENTRY = "entry grid min-w-0 flex-1 items-center gap-x-4 gap-y-1";
 const WHO = "flex min-w-0 items-center gap-2";
@@ -71,7 +73,7 @@ async function showMenu(event: MouseEvent) {
 		<time
 			class={WHEN}
 			datetime={new Date(change.authorTime * 1000).toISOString()}
-			>{relativeLabel(change.authorTime, currentMinute())}</time
+			>{relativeLabel(change.authorTime, clock.minute)}</time
 		></span
 	>
 	{#snippet actions()}

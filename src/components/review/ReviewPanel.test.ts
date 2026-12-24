@@ -1,5 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
+import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { makeRef } from "../../__tests__/helpers/factories.js";
 import {
 	COMMIT_A,
@@ -129,14 +131,15 @@ describe("the commits of a review", () => {
 	});
 
 	it("say how long ago they were written", async () => {
-		const twoDaysAgo = Math.floor(Date.now() / 1000) - 2 * 86_400;
+		const clock = new FakeScheduler();
+		const twoDaysAgo = clock.wallTimeMs() / 1000 - 2 * 86_400;
 		host.holds({
 			commits: [
 				aSessionCommit({ oid: COMMIT_A, author_timestamp: twoDaysAgo }),
 			],
 		});
 
-		await host.open();
+		await host.open({}, clockContext(clock));
 
 		expect(within(commit("aaaaaaa")).getByText("2d ago")).toBeInTheDocument();
 	});

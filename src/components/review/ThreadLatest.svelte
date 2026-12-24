@@ -4,7 +4,7 @@
 // claimed it, or how many replies it holds.
 
 import type { Thread } from "../../lib/command-replies.js";
-import { currentMinute } from "../../lib/now.svelte.js";
+import { getMinuteClock } from "../../lib/minute-clock.svelte.js";
 import { compactLabel } from "../../lib/relative-time.js";
 import { CHANGE_TEXT } from "../../lib/review/thread-timeline.js";
 
@@ -14,6 +14,8 @@ interface Props {
 }
 
 let { thread, collapsed }: Props = $props();
+
+const clock = getMinuteClock();
 
 const firstWords = $derived(
 	thread.text
@@ -45,7 +47,7 @@ const replies = $derived(thread.replies.length);
 		>
 		{CHANGE_TEXT[lastChange.state]}
 		·
-		{compactLabel(lastChange.created_at, currentMinute())}</span
+		{compactLabel(lastChange.created_at, clock.minute)}</span
 	>
 {:else if collapsed && replies > 0}
 	<span class="shrink-0 whitespace-nowrap text-small text-text-subtle"

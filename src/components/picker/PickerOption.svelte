@@ -7,7 +7,7 @@ import FolderIcon from "@lucide/svelte/icons/folder";
 import FolderGit from "@lucide/svelte/icons/folder-git-2";
 import type { Standing } from "../../lib/machines/mac-standing.js";
 import type { MachineAnswers } from "../../lib/machines/machine-answers.svelte.js";
-import { currentMinute } from "../../lib/now.svelte.js";
+import { getMinuteClock } from "../../lib/minute-clock.svelte.js";
 import { folderName, repositoryName } from "../../lib/path.js";
 import type { PickerChoice } from "../../lib/picker/recent-picker-items.js";
 import { relativeLabel } from "../../lib/relative-time.js";
@@ -25,6 +25,8 @@ interface Props {
 }
 
 let { choice, machines, selected, onhighlight, onchoose }: Props = $props();
+
+const clock = getMinuteClock();
 
 /** Where `name` starts in `path`, which ends with it, so the marks the search
  *  left in the path also mark the name. */
@@ -89,7 +91,7 @@ function nameStart(name: string, path: string): number {
 		<span class="sr-only">Repository</span>
 	{/if}
 	<span class="ml-auto shrink-0 text-callout text-text-subtle"
-		>{relativeLabel(entry.modified, currentMinute())}</span
+		>{relativeLabel(entry.modified, clock.minute)}</span
 	>
 	{#if !entry.repository}
 		<span class="shrink-0 text-text-subtle"><ChevronRight size={14} /></span>

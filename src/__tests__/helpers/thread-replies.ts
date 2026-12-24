@@ -3,6 +3,7 @@ import type { ComponentProps } from "svelte";
 import ThreadReplies from "../../components/review/ThreadReplies.svelte";
 import type { Reply } from "../../lib/command-replies.js";
 import { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
+import { clockContext } from "./clock-context.js";
 import { aMarkup } from "./markup.js";
 import { nothingDrawn } from "./nothing-drawn.js";
 import { aReplyId } from "./review-ids.js";
@@ -27,6 +28,7 @@ export function showReplies(overrides: Partial<ThreadRepliesProps> = {}) {
 			composer: nothingDrawn,
 			...overrides,
 		},
+		context: clockContext(),
 	});
 }
 

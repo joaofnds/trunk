@@ -3,7 +3,7 @@
 // moved it, to what, the commit the agent named as its fix, and how long ago.
 
 import type { StateChange } from "../../lib/command-replies.js";
-import { currentMinute } from "../../lib/now.svelte.js";
+import { getMinuteClock } from "../../lib/minute-clock.svelte.js";
 import { compactLabel, exactLabel } from "../../lib/relative-time.js";
 import { CHANGE_TEXT } from "../../lib/review/thread-timeline.js";
 import ReviewCommitBadge from "./ReviewCommitBadge.svelte";
@@ -14,6 +14,8 @@ interface Props {
 }
 
 let { change }: Props = $props();
+
+const clock = getMinuteClock();
 </script>
 
 <div
@@ -35,6 +37,6 @@ let { change }: Props = $props();
 	<time
 		class="shrink-0 font-mono text-caption text-text-subtle"
 		title={exactLabel(change.created_at)}
-		>· {compactLabel(change.created_at, currentMinute())}</time
+		>· {compactLabel(change.created_at, clock.minute)}</time
 	>
 </div>

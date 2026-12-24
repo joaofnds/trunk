@@ -1,8 +1,10 @@
 import { render } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
+import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import CommitRow from "../../components/graph/CommitRow.svelte";
 import type { GraphCommit } from "../../lib/command-replies.js";
 import type { ColumnVisibility } from "../../lib/graph/column-visibility.js";
+import { clockContext } from "./clock-context.js";
 import { makeCommit } from "./factories.js";
 
 const EVERY_COLUMN: ColumnVisibility = {
@@ -22,33 +24,37 @@ type RowProps = Partial<Omit<ComponentProps<typeof CommitRow>, "commit">>;
 export function showCommitRow(
 	commit: Partial<GraphCommit> = {},
 	{ hidden, ...props }: RowProps & { hidden?: keyof ColumnVisibility } = {},
+	scheduler = new FakeScheduler(),
 ): readonly string[] {
 	const asked: string[] = [];
 	render(CommitRow, {
-		commit: makeCommit({ oid: "abc1234567", ...commit }),
-		columnVisibility: hidden
-			? { ...EVERY_COLUMN, [hidden]: false }
-			: EVERY_COLUMN,
-		onselect: (oid, how) => {
-			const compares = how?.compare ? " compare" : "";
-			const ranges = how?.range ? " range" : "";
-			asked.push(`select ${oid}${compares}${ranges}`);
+		props: {
+			commit: makeCommit({ oid: "abc1234567", ...commit }),
+			columnVisibility: hidden
+				? { ...EVERY_COLUMN, [hidden]: false }
+				: EVERY_COLUMN,
+			onselect: (oid, how) => {
+				const compares = how?.compare ? " compare" : "";
+				const ranges = how?.range ? " range" : "";
+				asked.push(`select ${oid}${compares}${ranges}`);
+			},
+			oncontextmenu: (_, { oid }) => asked.push(`menu ${oid}`),
+			onenter: () => asked.push("enter"),
+			onleave: () => asked.push("leave"),
+			onfocusdraftsummary: () => asked.push("edit the draft"),
+			onfocus: () => {},
+			selected: false,
+			isSearchMatch: false,
+			isCurrentMatch: false,
+			isSearchActive: false,
+			inSession: false,
+			isPendingBase: false,
+			commentTally: null,
+			draftSummaryFocused: false,
+			messageScrollX: 0,
+			...props,
 		},
-		oncontextmenu: (_, { oid }) => asked.push(`menu ${oid}`),
-		onenter: () => asked.push("enter"),
-		onleave: () => asked.push("leave"),
-		onfocusdraftsummary: () => asked.push("edit the draft"),
-		onfocus: () => {},
-		selected: false,
-		isSearchMatch: false,
-		isCurrentMatch: false,
-		isSearchActive: false,
-		inSession: false,
-		isPendingBase: false,
-		commentTally: null,
-		draftSummaryFocused: false,
-		messageScrollX: 0,
-		...props,
+		context: clockContext(scheduler),
 	});
 
 	return asked;

@@ -14,7 +14,7 @@ import {
 	refusalLabel,
 	uncommittedLabel,
 } from "../../lib/history/line-author.js";
-import { currentMinute } from "../../lib/now.svelte.js";
+import { getMinuteClock } from "../../lib/minute-clock.svelte.js";
 import { compactLabel } from "../../lib/relative-time.js";
 import { DIFF_ROW_FONT } from "../../lib/row-metrics.js";
 import { promptTooltip } from "../../lib/tooltip.js";
@@ -32,6 +32,8 @@ interface Props {
 }
 
 let { column, cell, names, atTop, width, onopen, onbefore }: Props = $props();
+
+const clock = getMinuteClock();
 
 function showMenu(event: MouseEvent, change: LineAuthor) {
 	event.preventDefault();
@@ -65,7 +67,7 @@ const named = $derived(
 				{/if}
 				{#if names === "full" || (names === "dated" && !passedOver)}
 					<span class="blame-age"
-						>{compactLabel(change.time, currentMinute())}</span
+						>{compactLabel(change.time, clock.minute)}</span
 					>
 				{/if}
 			{/if}

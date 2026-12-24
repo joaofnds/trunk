@@ -17,6 +17,7 @@ import { provideFileLabelStyle } from "./lib/files/file-label-style.svelte.js";
 import { copyLegacyUserWidthsOnce } from "./lib/graph/saved-column-widths.js";
 import { keyInDialog } from "./lib/keyboard.js";
 import { provideMachineConnections } from "./lib/machines/machine-connections.svelte.js";
+import { provideMinuteClock } from "./lib/minute-clock.svelte.js";
 import { repositoryName } from "./lib/path.js";
 import { PaneLayout } from "./lib/repo/pane-layout.svelte.js";
 import { WindowReview } from "./lib/review/window-review.svelte.js";
@@ -42,6 +43,7 @@ onMount(() => installParagraphSelection(document));
 onMount(() => void copyLegacyUserWidthsOnce());
 
 const scheduler = getScheduler();
+provideMinuteClock();
 const updates = new AppUpdates({
 	startupReady: () =>
 		tabs.restored &&

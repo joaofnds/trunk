@@ -11,6 +11,7 @@ import type {
 } from "../../lib/command-replies.js";
 import type { ReviewComments } from "../../lib/review/review-comments.svelte.js";
 import { THREAD_PRESETS } from "../../lib/review/review-filter.js";
+import { clockContext } from "./clock-context.js";
 import { makeRef } from "./factories.js";
 import { aMarkup } from "./markup.js";
 import { openReviewComments } from "./open-review-comments.js";
@@ -201,10 +202,13 @@ export class ReviewPanelHost extends RepositoryReadHost {
 	}
 
 	/** Opens the panel once the tab has read its reviews, as far as they answer. */
-	async open(props: Props = {}, context = new Map<symbol, unknown>()) {
+	async open(props: Props = {}, context: Iterable<[symbol, unknown]> = []) {
 		const given = this.propsWith(props);
 		await repliesShown();
-		const view = render(ReviewPanel, { props: given, context });
+		const view = render(ReviewPanel, {
+			props: given,
+			context: new Map([...clockContext(), ...context]),
+		});
 		await repliesShown();
 
 		return view;

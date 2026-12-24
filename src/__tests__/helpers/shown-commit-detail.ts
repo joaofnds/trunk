@@ -3,6 +3,7 @@ import type { ComponentProps } from "svelte";
 import CommitDetailPane from "../../components/commit/CommitDetail.svelte";
 import type { CommitDetail } from "../../lib/command-replies.js";
 import { changedFile } from "./changed-file.js";
+import { clockContext } from "./clock-context.js";
 import { repliesShown } from "./replies-shown.js";
 import { uncountedReview } from "./review-props.js";
 
@@ -58,6 +59,7 @@ export class ShownCommitDetail {
 				oncompareparent: (oid) => this.compared.push(oid),
 				...props,
 			},
+			context: clockContext(),
 		});
 	}
 

@@ -24,9 +24,9 @@ import {
 	MACHINE_CONNECTIONS,
 	MachineConnections,
 } from "../../lib/machines/machine-connections.svelte.js";
-import { SCHEDULER } from "../../lib/scheduler.js";
 import type { ContentMode } from "../../lib/types.js";
 import { added, changedFile, hunkWith } from "./changed-file.js";
+import { clockContext } from "./clock-context.js";
 import { makeBranch, makeCommit } from "./factories.js";
 import { listedFile } from "./listed-file.js";
 import { repoViewProps } from "./repo-view-props.js";
@@ -90,7 +90,7 @@ export class RepoViewHost extends RepositoryReadHost {
 				},
 			}),
 			context: new Map<symbol, unknown>([
-				[SCHEDULER, scheduler],
+				...clockContext(scheduler),
 				[MACHINE_CONNECTIONS, connections],
 			]),
 		});

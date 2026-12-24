@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import RecentReposPicker from "../../components/picker/RecentReposPicker.svelte";
+import { clockContext } from "./clock-context.js";
 import { repliesShown } from "./replies-shown.js";
 
 type PickerProps = ComponentProps<typeof RecentReposPicker>;
@@ -26,6 +27,7 @@ export class ShownPicker {
 				this.closes += 1;
 			},
 		},
+		context: clockContext(),
 	});
 
 	private constructor() {}

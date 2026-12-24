@@ -2,6 +2,7 @@
 import ArrowLeft from "@lucide/svelte/icons/arrow-left";
 import Eye from "@lucide/svelte/icons/eye";
 import EyeOff from "@lucide/svelte/icons/eye-off";
+import { getMinuteClock } from "../../lib/minute-clock.svelte.js";
 import { RecentPicker } from "../../lib/picker/recent-picker.svelte.js";
 import { pickerKeyAction } from "../../lib/picker/recent-picker-keys.js";
 import type { RecentRepo } from "../../lib/picker/recent-repos.js";
@@ -25,7 +26,7 @@ let field = $state<HTMLInputElement | null>(null);
 let list = $state<PickerList>();
 
 const showHidden = $derived($hiddenFoldersPreference.value);
-const picker = new RecentPicker({
+const picker = new RecentPicker(getMinuteClock(), {
 	get showHidden() {
 		return showHidden;
 	},

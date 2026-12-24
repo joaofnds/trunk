@@ -15,7 +15,7 @@ import {
 	MachineConnections,
 } from "../../lib/machines/machine-connections.svelte.js";
 import { MergePicksStore } from "../../lib/merge/merge-picks.js";
-import { SCHEDULER } from "../../lib/scheduler.js";
+import { clockContext } from "./clock-context.js";
 import { makeFile } from "./factories.js";
 import { restoreLayout, stubLayout } from "./layout-stub.js";
 import { repliesShown } from "./replies-shown.js";
@@ -156,7 +156,7 @@ export class StagingHost extends RepositoryReadHost {
 		const view = render(StagingPanel, {
 			props: stagingPanelProps({ mergePicks: this.mergePicks, ...props }),
 			context: new Map<symbol, unknown>([
-				[SCHEDULER, this.scheduler],
+				...clockContext(this.scheduler),
 				[MACHINE_CONNECTIONS, this.connections],
 			]),
 		});

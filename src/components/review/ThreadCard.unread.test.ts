@@ -1,5 +1,6 @@
 import { render } from "@testing-library/svelte";
 import { describe, expect, it, onTestFinished } from "vitest";
+import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { FakeIntersectionObserver } from "../../__tests__/helpers/fake-intersection-observer.js";
 import { answerOn } from "../../__tests__/helpers/replies-in-view.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
@@ -21,6 +22,7 @@ describe(ThreadCard, () => {
 
 			render(ReviewVisibilityHost, {
 				props: { visibility, thread: answered("c1"), variant },
+				context: clockContext(),
 			});
 			await repliesShown();
 

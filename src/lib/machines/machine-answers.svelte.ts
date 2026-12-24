@@ -1,7 +1,7 @@
 import { SvelteMap } from "svelte/reactivity";
 import type { FolderThere, Mac, Macs, Recent } from "../command-replies.js";
 import { safeInvoke } from "../invoke.js";
-import { currentMinute } from "../now.svelte.js";
+import type { MinuteClock } from "../minute-clock.svelte.js";
 import { failedWith, type Standing, standingOf } from "./mac-standing.js";
 
 /** What the user's other Macs answered: which ones there are, what each
@@ -10,6 +10,8 @@ export class MachineAnswers {
 	#macs = $state.raw<Macs | null>(null);
 	readonly #recents = new SvelteMap<string, Recent>();
 	readonly #homes = new SvelteMap<string, string>();
+
+	constructor(private readonly clock: MinuteClock) {}
 
 	/** The Macs, `null` until they are listed or where they could not be. */
 	get macs(): Macs | null {
@@ -27,7 +29,7 @@ export class MachineAnswers {
 	}
 
 	standingOf(mac: Mac): Standing {
-		return standingOf(mac, this.recentOf(mac.name), currentMinute());
+		return standingOf(mac, this.recentOf(mac.name), this.clock.minute);
 	}
 
 	/** Lists the Macs, and asks each one online for its recent repositories. */

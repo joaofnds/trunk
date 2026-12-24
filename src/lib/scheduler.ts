@@ -10,7 +10,10 @@ export interface Scheduler {
 	/** Calls back just before the page next draws, with the time it draws at. */
 	requestFrame(callback: (timeMs: number) => void): number;
 	cancelFrame(handle: number): void;
+	/** How long the page has run. Never goes back. */
 	currentTimeMs(): number;
+	/** The time of day, counted from 1970, which the user can set back. */
+	wallTimeMs(): number;
 }
 
 export interface TimerOptions {
@@ -25,6 +28,7 @@ export const SCHEDULER = Symbol("scheduler");
  */
 export const realScheduler: Scheduler = {
 	currentTimeMs: () => performance.now(),
+	wallTimeMs: () => Date.now(),
 	setTimeout: (callback, delayMs) => window.setTimeout(callback, delayMs),
 	clearTimeout: (handle) => window.clearTimeout(handle),
 	requestFrame: (callback) => window.requestAnimationFrame(callback),

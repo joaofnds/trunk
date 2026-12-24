@@ -3,6 +3,7 @@ import type { ComponentProps } from "svelte";
 import ThreadCard from "../../components/review/ThreadCard.svelte";
 import type { Anchor, Thread } from "../../lib/command-replies.js";
 import { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
+import { clockContext } from "./clock-context.js";
 import { aThreadId } from "./review-ids.js";
 import { aThread } from "./thread-fixture.js";
 
@@ -64,5 +65,8 @@ export function showThread(
 	thread: Thread,
 	overrides: Partial<ThreadCardProps> = {},
 ) {
-	return render(ThreadCard, { props: threadCardProps(thread, overrides) });
+	return render(ThreadCard, {
+		props: threadCardProps(thread, overrides),
+		context: clockContext(),
+	});
 }

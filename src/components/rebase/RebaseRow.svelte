@@ -4,7 +4,7 @@ import { copySha } from "../../lib/clipboard.js";
 import type { RebaseAction } from "../../lib/command-arguments.js";
 import { exactDate } from "../../lib/exact-date.js";
 import { COLUMN_PADDING_X } from "../../lib/graph/graph-constants.js";
-import { currentMinute } from "../../lib/now.svelte.js";
+import { getMinuteClock } from "../../lib/minute-clock.svelte.js";
 import type { RebaseColumns } from "../../lib/rebase/rebase-columns.svelte.js";
 import type { PlanMatch } from "../../lib/rebase/rebase-find.js";
 import type { PlannedCommit } from "../../lib/rebase/rebase-plan.svelte.js";
@@ -43,6 +43,8 @@ const {
 	onedit,
 	onact,
 }: Props = $props();
+
+const clock = getMinuteClock();
 
 const message = $derived(commit.newMessage ?? commit.summary);
 const dropped = $derived(commit.action === "drop");
@@ -124,7 +126,7 @@ function press(event: KeyboardEvent) {
 			style:padding="0 {COLUMN_PADDING_X}px"
 		>
 			<span class:line-through={dropped} use:exactDate={commit.authorTimestamp}
-				>{relativeLabel(commit.authorTimestamp, currentMinute())}</span
+				>{relativeLabel(commit.authorTimestamp, clock.minute)}</span
 			>
 		</div>
 	{/if}

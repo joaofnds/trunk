@@ -3,6 +3,7 @@ import type { FolderThere } from "../command-replies.js";
 import { reportErrorToast } from "../error-report.js";
 import { folderFailure } from "../machines/mac-standing.js";
 import { MachineAnswers } from "../machines/machine-answers.svelte.js";
+import type { MinuteClock } from "../minute-clock.svelte.js";
 import { pathFromHome, repositoryName } from "../path.js";
 import {
 	completion,
@@ -47,7 +48,7 @@ export class RecentPicker {
 	query = $state("");
 	/** Which of the choices the keys act on. */
 	highlighted = $state(0);
-	readonly machines = new MachineAnswers();
+	readonly machines: MachineAnswers;
 	#view = $state.raw<PickerView>({ kind: "all" });
 	#recents = $state.raw<readonly ShownRepository[] | null>(null);
 	/** The folder on show while browsing a Mac, `undefined` until it answers. */
@@ -65,7 +66,11 @@ export class RecentPicker {
 		folderKeys(this.choices[this.highlighted], this.#typedPath),
 	);
 
-	constructor(private readonly view: RecentPickerView) {
+	constructor(
+		clock: MinuteClock,
+		private readonly view: RecentPickerView,
+	) {
+		this.machines = new MachineAnswers(clock);
 		$effect(() => this.#followField());
 		$effect(() => this.#startPastTheWayUp());
 		$effect(() => {

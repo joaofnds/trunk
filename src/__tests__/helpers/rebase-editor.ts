@@ -40,6 +40,7 @@ export const README = {
 interface EditorOptions {
 	readonly commits?: readonly RebaseTodoItem[];
 	readonly base?: RebaseBase;
+	readonly startedAt?: number;
 	readonly onclose?: () => void;
 	readonly onstart?: (steps: readonly RebaseStep[]) => Promise<void>;
 }
@@ -48,7 +49,7 @@ interface EditorOptions {
  *  the newest commit. */
 export class OpenRebaseEditor {
 	readonly #host: RepositoryReadHost;
-	readonly clock = new FakeScheduler();
+	readonly clock: FakeScheduler;
 	readonly container: HTMLElement;
 
 	constructor(
@@ -56,11 +57,13 @@ export class OpenRebaseEditor {
 		{
 			commits = [LOGIN, NULL_CHECK, README],
 			base = { kind: "branch", name: "main" },
+			startedAt,
 			onclose = () => {},
 			onstart = () => Promise.resolve(),
 		}: EditorOptions = {},
 	) {
 		this.#host = host;
+		this.clock = new FakeScheduler(startedAt);
 		this.container = render(RebaseEditor, {
 			props: {
 				repoPath: "/test/repo",

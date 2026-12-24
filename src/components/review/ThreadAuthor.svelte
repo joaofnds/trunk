@@ -4,7 +4,7 @@
 // it wrote through.
 
 import type { Channel } from "../../lib/command-replies.js";
-import { currentMinute } from "../../lib/now.svelte.js";
+import { getMinuteClock } from "../../lib/minute-clock.svelte.js";
 import { compactLabel, exactLabel } from "../../lib/relative-time.js";
 
 interface Props {
@@ -13,6 +13,8 @@ interface Props {
 }
 
 let { channel, createdAt }: Props = $props();
+
+const clock = getMinuteClock();
 </script>
 
 <span class="flex min-w-0 items-baseline gap-2">
@@ -25,6 +27,6 @@ let { channel, createdAt }: Props = $props();
 	<time
 		class="font-mono text-caption text-text-subtle"
 		title={exactLabel(createdAt)}
-		>{compactLabel(createdAt, currentMinute())}</time
+		>{compactLabel(createdAt, clock.minute)}</time
 	>
 </span>

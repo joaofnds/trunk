@@ -3,7 +3,7 @@ import MessageSquareText from "@lucide/svelte/icons/message-square-text";
 import type { Snippet } from "svelte";
 import { copySha } from "../../lib/clipboard.js";
 import type { SessionCommit, Thread } from "../../lib/command-replies.js";
-import { currentMinute } from "../../lib/now.svelte.js";
+import { getMinuteClock } from "../../lib/minute-clock.svelte.js";
 import { plural } from "../../lib/plural.js";
 import { exactLabel, relativeLabel } from "../../lib/relative-time.js";
 import type { CommitNote } from "../../lib/repo/commit-note.svelte.js";
@@ -40,6 +40,8 @@ const {
 	onopencommit,
 	onopenfile,
 }: Props = $props();
+
+const clock = getMinuteClock();
 
 const FOLD_NOUNS: Record<ReviewGroup["kind"], string> = {
 	commit: "commit",
@@ -81,7 +83,7 @@ const label = $derived.by(() => {
 	{#if commit.author_timestamp !== null}
 		<span class="pointer-events-auto flex">
 			<ReviewMeta title={exactLabel(commit.author_timestamp)}
-				>{relativeLabel(commit.author_timestamp, currentMinute())}</ReviewMeta
+				>{relativeLabel(commit.author_timestamp, clock.minute)}</ReviewMeta
 			>
 		</span>
 	{/if}
