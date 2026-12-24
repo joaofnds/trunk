@@ -7,20 +7,28 @@ use ratatui::widgets::Paragraph;
 use trunk_git::types::{GraphCommit, RefLabel, RefType};
 
 use super::fit::{cells, fit, truncate};
-use super::graph_columns::{Columns, REF_WIDTH, header_line};
+use super::graph_columns::{Columns, REF_WIDTH, Widths, header_line};
 use super::regions::Regions;
-use super::{GAP, scrolled, selection};
-use crate::app::{App, Focus, Row};
+use super::{GAP, selection};
+use crate::app::{App, Focus, Row, View};
+use crate::clock::Minute;
 use crate::rails::{self, Cell, Glyphs};
 use crate::{labels, theme};
 
-pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions, now_minute: i64) {
+pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions, now: Minute) {
     let (area, header, rows) = (regions.graph, regions.graph_header, regions.graph_rows);
     let height = usize::from(rows.height);
-    app.graph.offset = scrolled(app.graph.offset, app.graph.row(), height);
+    app.graph.offset = View {
+        offset: app.graph.offset,
+        selected: app.graph.row(),
+    }
+    .offset_showing_selection(height);
 
     let rails_width = app.graph.rails_width().max("GRAPH".len());
-    let columns = Columns::sized(usize::from(area.width), rails_width);
+    let columns = Columns::sized(Widths {
+        pane: usize::from(area.width),
+        rails: rails_width,
+    });
 
     frame.render_widget(Paragraph::new(header_line(&columns)), header);
 
@@ -31,10 +39,10 @@ pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions, now_
                 app.graph.row_at(index),
                 (app.graph.rails(index), app.glyphs),
                 &columns,
-                now_minute,
+                now,
             );
             if index == app.graph.row() {
-                line.style(Style::new().bg(selection(app.focus(), Focus::Graph)))
+                line.style(Style::new().bg(selection(app, Focus::Graph)))
             } else {
                 line
             }
@@ -48,11 +56,11 @@ fn graph_line(
     row: Row<'_>,
     rails: (&[Cell], Glyphs),
     columns: &Columns,
-    now_minute: i64,
+    now: Minute,
 ) -> Line<'static> {
     let spans = match row {
         Row::Wip => wip_spans(rails, columns),
-        Row::Commit(commit) => commit_spans(commit, rails, columns, now_minute),
+        Row::Commit(commit) => commit_spans(commit, rails, columns, now),
     };
 
     Line::from(spans)
@@ -77,7 +85,7 @@ fn commit_spans(
     commit: &GraphCommit,
     rails: (&[Cell], Glyphs),
     columns: &Columns,
-    now_minute: i64,
+    now: Minute,
 ) -> Vec<Span<'static>> {
     let label = shown_ref(commit);
     let rule = label.map(|label| (commit.column, label.color_index));
@@ -90,24 +98,20 @@ fn commit_spans(
         // The GUI leaves a stash's author and date blank (`CommitRow.svelte`).
         spans.push(Span::raw(" ".repeat(columns.trailing())));
     } else {
-        spans.extend(authorship_spans(commit, columns, now_minute));
+        spans.extend(authorship_spans(commit, columns, now));
     }
 
     spans
 }
 
 /// Who wrote a commit, when, and its short hash, in the columns there is room for.
-fn authorship_spans(
-    commit: &GraphCommit,
-    columns: &Columns,
-    now_minute: i64,
-) -> Vec<Span<'static>> {
+fn authorship_spans(commit: &GraphCommit, columns: &Columns, now: Minute) -> Vec<Span<'static>> {
     let muted = Style::new().fg(theme::TEXT_MUTED);
 
     let mut spans = vec![Span::raw(GAP)];
     spans.extend(author_spans(&commit.author_name, columns.author));
     if let Some(width) = columns.date {
-        let age = labels::relative(commit.author_timestamp, now_minute);
+        let age = labels::relative(commit.author_timestamp, now);
         spans.push(Span::raw(GAP));
         spans.push(Span::styled(format!("{age:>width$}"), muted));
     }

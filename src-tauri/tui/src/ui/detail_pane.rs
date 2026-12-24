@@ -13,8 +13,8 @@ use super::changed_file::file_line;
 use super::fit::{cells, clipped, text_lines, truncate};
 use super::graph_columns::SHA_WIDTH;
 use super::regions::Regions;
-use super::{GAP, scrolled, selection};
-use crate::app::{App, Focus};
+use super::{GAP, selection};
+use crate::app::{App, Focus, View};
 use crate::detail::{ChangedFile, Changes, Detail, Group, Uncommitted};
 use crate::{labels, theme};
 
@@ -48,8 +48,14 @@ pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions) {
 
     let selected = file_rows.get(app.detail.file()).copied();
     let height = usize::from(regions.detail_rows.height);
-    app.detail.offset = selected.map_or(0, |line| scrolled(app.detail.offset, line, height));
-    let highlight = Style::new().bg(selection(app.focus(), Focus::Detail));
+    app.detail.offset = selected.map_or(0, |line| {
+        let view = View {
+            offset: app.detail.offset,
+            selected: line,
+        };
+        view.offset_showing_selection(height)
+    });
+    let highlight = Style::new().bg(selection(app, Focus::Detail));
     let shown: Vec<Line<'_>> = lines
         .into_iter()
         .enumerate()

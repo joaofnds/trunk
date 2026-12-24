@@ -1,18 +1,23 @@
+use std::time::Duration;
+
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::layout::Rect;
 use ratatui::style::Style;
 
 use crate::app::App;
+use crate::clock::Minute;
 use crate::keymap;
 use crate::ui::draw;
 
-pub const NOW_MINUTE: i64 = 30_000_000;
+pub const NOW: Duration = Duration::from_hours(500_000);
 
 /// Each screen row as the symbols of its cells, left to right.
 pub fn cells(app: &mut App, width: u16, height: u16) -> Vec<Vec<String>> {
     let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
-    terminal.draw(|frame| draw(frame, app, NOW_MINUTE)).unwrap();
+    terminal
+        .draw(|frame| draw(frame, app, Minute::of(NOW)))
+        .unwrap();
 
     let buffer = terminal.backend().buffer();
     (0..height)
@@ -48,7 +53,9 @@ pub fn typed(app: &mut App, keys: &str) {
 /// The style of the cell where `text` starts on the screen.
 pub fn style_of(app: &mut App, text: &str) -> Style {
     let mut terminal = Terminal::new(TestBackend::new(132, 30)).unwrap();
-    terminal.draw(|frame| draw(frame, app, NOW_MINUTE)).unwrap();
+    terminal
+        .draw(|frame| draw(frame, app, Minute::of(NOW)))
+        .unwrap();
     let buffer = terminal.backend().buffer();
 
     let cells = buffer.content();

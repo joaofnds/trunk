@@ -11,23 +11,6 @@ pub enum Motion {
     PageDown,
 }
 
-impl Motion {
-    /// Where this move takes the selection at `current` among `len` rows, where a page is
-    /// `page` rows.
-    pub(super) fn target(self, current: usize, len: usize, page: usize) -> usize {
-        let last = len.saturating_sub(1);
-
-        match self {
-            Self::Up => current.saturating_sub(1),
-            Self::Down => (current + 1).min(last),
-            Self::Top => 0,
-            Self::Bottom => last,
-            Self::PageUp => current.saturating_sub(page),
-            Self::PageDown => (current + page).min(last),
-        }
-    }
-}
-
 /// A way through rows or panes: forward is down the graph and right across the panes.
 #[derive(Clone, Copy)]
 pub(super) enum Direction {
@@ -35,20 +18,41 @@ pub(super) enum Direction {
     Backward,
 }
 
-impl Direction {
-    /// The position `steps` from `from` this way among `len`, wrapping round at either end.
-    pub(super) const fn wrapping(self, from: usize, steps: usize, len: usize) -> usize {
-        match self {
-            Self::Forward => (from + steps) % len,
-            Self::Backward => (from + len - steps) % len,
+/// A selection's place in a list: the item at `index` of `count`.
+#[derive(Clone, Copy)]
+pub(super) struct Place {
+    pub(super) index: usize,
+    pub(super) count: usize,
+}
+
+impl Place {
+    /// Where `motion` takes the selection, where a page is `page` rows.
+    pub(super) fn moved(self, motion: Motion, page: usize) -> usize {
+        let last = self.count.saturating_sub(1);
+
+        match motion {
+            Motion::Up => self.index.saturating_sub(1),
+            Motion::Down => (self.index + 1).min(last),
+            Motion::Top => 0,
+            Motion::Bottom => last,
+            Motion::PageUp => self.index.saturating_sub(page),
+            Motion::PageDown => (self.index + page).min(last),
         }
     }
 
-    /// The position one step from `from` this way among `len`, staying put at either end.
-    pub(super) fn stopping(self, from: usize, len: usize) -> usize {
-        match self {
-            Self::Forward => (from + 1).min(len - 1),
-            Self::Backward => from.saturating_sub(1),
+    /// The place `steps` away in `direction`, wrapping round at either end.
+    pub(super) const fn wrapping(self, direction: Direction, steps: usize) -> usize {
+        match direction {
+            Direction::Forward => (self.index + steps) % self.count,
+            Direction::Backward => (self.index + self.count - steps) % self.count,
+        }
+    }
+
+    /// The place one step away in `direction`, staying put at either end.
+    pub(super) fn beside(self, direction: Direction) -> usize {
+        match direction {
+            Direction::Forward => (self.index + 1).min(self.count - 1),
+            Direction::Backward => self.index.saturating_sub(1),
         }
     }
 }
@@ -58,13 +62,35 @@ pub(super) const fn half(page: usize) -> usize {
     if page > 1 { page / 2 } else { 1 }
 }
 
-/// Where a view that started at `offset` starts once a reload moved its selection from
-/// row `before` to row `after`. A view at its top stays there, so what arrives above
-/// shows; a scrolled one keeps the selection on its line.
-pub(super) const fn kept_offset(offset: usize, before: usize, after: usize) -> usize {
-    if offset == 0 {
-        return 0;
+/// How far a view is scrolled, and the row selected in it.
+#[derive(Clone, Copy)]
+pub struct View {
+    pub offset: usize,
+    pub selected: usize,
+}
+
+impl View {
+    /// Where the view starts so that its selection shows in `height` rows, moved no
+    /// further than that needs.
+    #[must_use]
+    pub const fn offset_showing_selection(self, height: usize) -> usize {
+        if self.selected < self.offset {
+            self.selected
+        } else if height > 0 && self.selected >= self.offset + height {
+            self.selected + 1 - height
+        } else {
+            self.offset
+        }
     }
 
-    after.saturating_sub(before.saturating_sub(offset))
+    /// Where the view starts once a reload moved its selection to `row`. A view at its
+    /// top stays there, so what arrives above shows; a scrolled one keeps the selection on
+    /// its line.
+    pub(super) const fn offset_with_selection_at(self, row: usize) -> usize {
+        if self.offset == 0 {
+            return 0;
+        }
+
+        row.saturating_sub(self.selected.saturating_sub(self.offset))
+    }
 }

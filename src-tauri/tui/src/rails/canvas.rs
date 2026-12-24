@@ -34,6 +34,12 @@ impl Joint {
     }
 }
 
+/// The nodes a link joins, each with its row.
+pub(super) struct Ends<'a> {
+    pub(super) child: (usize, &'a Node),
+    pub(super) parent: (usize, &'a Node),
+}
+
 pub(super) struct Canvas {
     joints: Vec<Vec<Joint>>,
 }
@@ -48,9 +54,9 @@ impl Canvas {
     /// The GUI's three connection shapes: a straight run down one lane; a merge, which
     /// crosses its own row to the parent's lane and turns down it; and a fork, which runs
     /// down its own lane and turns across the parent's row.
-    pub(super) fn link(&mut self, child: (usize, &Node), parent: (usize, &Node), link: &Link) {
-        let (child_row, child_node) = child;
-        let (parent_row, parent_node) = parent;
+    pub(super) fn link(&mut self, ends: &Ends<'_>, link: &Link) {
+        let (child_row, child_node) = ends.child;
+        let (parent_row, parent_node) = ends.parent;
         debug_assert!(
             child_row <= parent_row,
             "a parent's row is above its child's"

@@ -5,10 +5,12 @@
 
 use trunk_git::calendar::CivilDate;
 
-/// How long ago `timestamp` (seconds) was, as of `now_minute` (minutes since the epoch).
+use crate::clock::Minute;
+
+/// How long before `now` `timestamp`, in seconds since the epoch, was.
 /// A zero timestamp is a row with no date, such as the WIP row, and has no label.
 #[must_use]
-pub fn relative(timestamp: i64, now_minute: i64) -> String {
+pub fn relative(timestamp: i64, now: Minute) -> String {
     const HOUR: i64 = 60;
     const DAY: i64 = 1_440;
     const MONTH: i64 = 43_200;
@@ -18,7 +20,7 @@ pub fn relative(timestamp: i64, now_minute: i64) -> String {
         return String::new();
     }
 
-    let minutes_ago = now_minute - timestamp.div_euclid(60);
+    let minutes_ago = now.since(timestamp);
     if minutes_ago <= 0 {
         "just now".to_owned()
     } else if minutes_ago < HOUR {

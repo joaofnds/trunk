@@ -1,22 +1,34 @@
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
-use ratatui::style::Style;
+use ratatui::style::{Color, Style};
 use trunk_git::diff::Origin;
 use trunk_git::status::Change;
 
 use crate::app::{Action, App, Motion};
+use crate::clock::Minute;
 use crate::detail::{Changes, Detail};
 use crate::diff::FileDiff;
 use crate::fixture::{diff_line, hunk};
-use crate::theme;
+use crate::theme::{self, Mix};
 use crate::ui::draw;
 use crate::ui::tests::apps::{changed, detail_app, detail_commit, diff_app, sample_diff};
-use crate::ui::tests::drawing::{NOW_MINUTE, graph_pane, line_with, screen, style_of};
+use crate::ui::tests::drawing::{NOW, graph_pane, line_with, screen, style_of};
+
+fn hunk_header_colour() -> Color {
+    let mix = Mix {
+        color: theme::INFO,
+        base: theme::RAISED,
+    };
+
+    mix.at(6)
+}
 
 /// The style of the graph pane's last column on the row that shows `text`.
 fn style_at_the_graph_panes_edge(app: &mut App, text: &str) -> Style {
     let mut terminal = Terminal::new(TestBackend::new(132, 12)).unwrap();
-    terminal.draw(|frame| draw(frame, app, NOW_MINUTE)).unwrap();
+    terminal
+        .draw(|frame| draw(frame, app, Minute::of(NOW)))
+        .unwrap();
     let buffer = terminal.backend().buffer();
 
     let row = (0..12)
@@ -98,7 +110,7 @@ fn a_hunk_header_sits_on_the_guis_info_tinted_bar() {
 
     let header = style_of(&mut app, "@@ -9,3");
 
-    assert_eq!(header.bg, Some(theme::mix(theme::INFO, theme::RAISED, 6)));
+    assert_eq!(header.bg, Some(hunk_header_colour()));
 }
 
 #[test]
@@ -126,7 +138,7 @@ fn a_hunk_headers_bar_runs_the_width_of_the_pane() {
 
     let edge = style_at_the_graph_panes_edge(&mut app, "@@ -9,3");
 
-    assert_eq!(edge.bg, Some(theme::mix(theme::INFO, theme::RAISED, 6)));
+    assert_eq!(edge.bg, Some(hunk_header_colour()));
 }
 
 #[test]

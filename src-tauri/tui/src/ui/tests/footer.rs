@@ -4,6 +4,7 @@ use ratatui::layout::Position;
 use trunk_git::status::Change;
 
 use crate::app::{Action, App, Motion, Notice};
+use crate::clock::Minute;
 use crate::detail::{Changeset, Detail};
 use crate::keymap;
 use crate::ui::footer::hints;
@@ -11,7 +12,7 @@ use crate::ui::tests::apps::{
     app, changed, detail_app, detail_changes, detail_commit, diff_app, sample_diff, uncommitted,
     wip_app,
 };
-use crate::ui::tests::drawing::{NOW_MINUTE, screen, typed};
+use crate::ui::tests::drawing::{NOW, screen, typed};
 use crate::ui::{draw, keys};
 
 fn footer(app: &mut App) -> String {
@@ -113,7 +114,7 @@ fn the_cursor_sits_after_the_query_typed() {
     let mut terminal = Terminal::new(TestBackend::new(132, 12)).unwrap();
 
     terminal
-        .draw(|frame| draw(frame, &mut app, NOW_MINUTE))
+        .draw(|frame| draw(frame, &mut app, Minute::of(NOW)))
         .unwrap();
 
     assert_eq!(

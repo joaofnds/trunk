@@ -9,7 +9,7 @@ use crate::app::{Action, App};
 use crate::detail::{ChangedFile, Changes, Changeset, Detail, RepoPath, Selection, Uncommitted};
 use crate::diff::FileDiff;
 use crate::fixture::{blank_commit, diff_line, hunk, oid};
-use crate::ui::tests::drawing::{NOW_MINUTE, cells};
+use crate::ui::tests::drawing::{NOW, cells};
 
 pub fn commit() -> GraphCommit {
     let main = RefLabel {
@@ -26,7 +26,7 @@ pub fn commit() -> GraphCommit {
         body: None,
         author_name: "Ada Lovelace".to_owned(),
         author_email: String::new(),
-        author_timestamp: (NOW_MINUTE - 60 * 24 * 95) * 60,
+        author_timestamp: NOW.as_secs().cast_signed() - 95 * 24 * 60 * 60,
         parent_oids: Vec::new(),
         column: 0,
         color_index: 0,

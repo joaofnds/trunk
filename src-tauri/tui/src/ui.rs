@@ -19,6 +19,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Paragraph};
 
 use crate::app::{App, Focus};
+use crate::clock::Minute;
 use crate::theme;
 use regions::Regions;
 
@@ -39,8 +40,8 @@ pub fn page(area: Rect, app: &App) -> usize {
     usize::from(pane.height)
 }
 
-/// Draws `app`, dating commits relative to `now_minute` (minutes since the epoch).
-pub fn draw(frame: &mut Frame<'_>, app: &mut App, now_minute: i64) {
+/// Draws `app`, dating commits relative to `now`.
+pub fn draw(frame: &mut Frame<'_>, app: &mut App, now: Minute) {
     let area = frame.area();
     frame.render_widget(Block::new().style(Style::new().bg(theme::PANEL)), area);
     let regions = Regions::of(area, app);
@@ -53,7 +54,7 @@ pub fn draw(frame: &mut Frame<'_>, app: &mut App, now_minute: i64) {
     if app.diff_shown() {
         diff_pane::draw(frame, app, &regions);
     } else {
-        graph_pane::draw(frame, app, &regions, now_minute);
+        graph_pane::draw(frame, app, &regions, now);
     }
     if app.detail_shown() {
         draw_divider(frame, regions.detail_divider);
@@ -101,9 +102,9 @@ fn draw_divider(frame: &mut Frame<'_>, area: Rect) {
 
 /// The selected line's background in `pane`: strong while it has the focus, and in the
 /// files while the selected file's diff has it, since that is the file being read.
-const fn selection(focus: Focus, pane: Focus) -> Color {
+const fn selection(app: &App, pane: Focus) -> Color {
     if matches!(
-        (focus, pane),
+        (app.focus(), pane),
         (Focus::Graph, Focus::Graph)
             | (Focus::Sidebar, Focus::Sidebar)
             | (Focus::Detail | Focus::Diff, Focus::Detail)
@@ -112,18 +113,6 @@ const fn selection(focus: Focus, pane: Focus) -> Color {
         theme::SELECTED
     } else {
         theme::RAISED
-    }
-}
-
-/// The first row to show so that `selected` is in view, moving `offset` no further than
-/// that needs.
-const fn scrolled(offset: usize, selected: usize, height: usize) -> usize {
-    if selected < offset {
-        selected
-    } else if height > 0 && selected >= offset + height {
-        selected + 1 - height
-    } else {
-        offset
     }
 }
 

@@ -7,13 +7,17 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 
 use super::fit::{cells, fit};
-use super::{scrolled, selection};
-use crate::app::{App, Entry, Focus, Section};
+use super::selection;
+use crate::app::{App, Entry, Focus, Section, View};
 use crate::theme;
 
 pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
     let height = usize::from(area.height);
-    app.sidebar.offset = scrolled(app.sidebar.offset, app.sidebar.row(), height);
+    app.sidebar.offset = View {
+        offset: app.sidebar.offset,
+        selected: app.sidebar.row(),
+    }
+    .offset_showing_selection(height);
     let width = usize::from(area.width);
 
     let lines: Vec<Line<'_>> = app
@@ -26,7 +30,7 @@ pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
         .map(|(index, entry)| {
             let line = entry_line(entry, width);
             if index == app.sidebar.row() {
-                line.style(Style::new().bg(selection(app.focus(), Focus::Sidebar)))
+                line.style(Style::new().bg(selection(app, Focus::Sidebar)))
             } else {
                 line
             }

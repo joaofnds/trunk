@@ -1,9 +1,12 @@
+use std::time::Duration;
+
 use serde::Deserialize;
 
 use super::{conventional, date_time, initials, relative};
+use crate::clock::Minute;
 use crate::gui_cases::assert_each;
 
-const NOW_MINUTE: i64 = 1_000_000;
+const NOW: Duration = Duration::from_mins(1_000_000);
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -57,14 +60,14 @@ fn time_cases() -> TimeCases {
 #[test]
 fn an_age_reads_as_in_the_gui() {
     assert_each(&time_cases().relative, |case| {
-        let timestamp = NOW_MINUTE * 60 - case.seconds_ago;
-        (relative(timestamp, NOW_MINUTE), case.label.clone())
+        let timestamp = i64::try_from(NOW.as_secs()).unwrap() - case.seconds_ago;
+        (relative(timestamp, Minute::of(NOW)), case.label.clone())
     });
 }
 
 #[test]
 fn a_zero_timestamp_has_no_label() {
-    assert_eq!(relative(0, NOW_MINUTE), "");
+    assert_eq!(relative(0, Minute::of(NOW)), "");
 }
 
 #[test]

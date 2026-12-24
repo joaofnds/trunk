@@ -4,6 +4,7 @@
 use trunk_git::error::TrunkError;
 
 use super::Motion;
+use super::motion::Place;
 use super::shown::Shown;
 use crate::detail::{Changeset, Detail, Listed, RepoPath, Selection};
 
@@ -99,7 +100,11 @@ impl DetailView {
     }
 
     pub(super) fn move_by(&mut self, motion: Motion, page: usize) {
-        self.file = motion.target(self.file, self.files().len(), page);
+        self.file = Place {
+            index: self.file,
+            count: self.files().len(),
+        }
+        .moved(motion, page);
         if self.file == 0 {
             self.offset = 0;
         }

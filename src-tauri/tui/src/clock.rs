@@ -58,10 +58,22 @@ pub fn readable_within(fd: impl AsFd, timeout: Duration) -> io::Result<bool> {
     Ok(poll(&mut fds, Some(&timeout))? > 0)
 }
 
-/// The minute `since_epoch` falls in, counted from the epoch.
-#[must_use]
-pub fn minute_of(since_epoch: Duration) -> i64 {
-    i64::try_from(since_epoch.as_secs() / 60).unwrap_or(i64::MAX)
+/// A minute, counted from the epoch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Minute(i64);
+
+impl Minute {
+    /// The minute `since_epoch` falls in.
+    #[must_use]
+    pub fn of(since_epoch: Duration) -> Self {
+        Self(i64::try_from(since_epoch.as_secs() / 60).unwrap_or(i64::MAX))
+    }
+
+    /// How many minutes ago `timestamp`, in seconds since the epoch, was.
+    #[must_use]
+    pub const fn since(self, timestamp: i64) -> i64 {
+        self.0 - timestamp.div_euclid(60)
+    }
 }
 
 /// How long from `since_epoch` until the next minute starts.

@@ -6,7 +6,7 @@ use trunk_git::refs::{LocalBranch, Refs, RemoteTrackingBranch, Tag};
 use trunk_git::stash::Stash;
 
 use super::Motion;
-use super::motion::kept_offset;
+use super::motion::{Place, View};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Section {
@@ -48,7 +48,7 @@ impl Entry {
         }
     }
 
-    const fn plain(section: Section, id: String, label: String, tip: Option<String>) -> Self {
+    fn plain(section: Section, Named { id, label }: Named, tip: Option<String>) -> Self {
         Self::Ref {
             section,
             id,
@@ -59,6 +59,12 @@ impl Entry {
             behind: 0,
         }
     }
+}
+
+/// The two names of an [`Entry::Ref`].
+struct Named {
+    id: String,
+    label: String,
 }
 
 pub struct Sidebar {
@@ -106,7 +112,10 @@ impl Sidebar {
             .get(self.row)
             .and_then(Entry::id)
             .map(str::to_owned);
-        let row_before = self.row;
+        let view = View {
+            offset: self.offset,
+            selected: self.row,
+        };
 
         self.entries = entries(refs);
         self.row = selected
@@ -116,7 +125,7 @@ impl Sidebar {
                     .position(|entry| entry.id() == Some(id.as_str()))
             })
             .unwrap_or_else(|| first_ref(&self.entries));
-        self.offset = kept_offset(self.offset, row_before, self.row);
+        self.offset = view.offset_with_selection_at(self.row);
     }
 
     /// Moves among the refs only; a heading is never selected. A page is `page` lines,
@@ -134,24 +143,26 @@ impl Sidebar {
             return;
         };
 
+        let place = Place {
+            index: current,
+            count: refs.len(),
+        };
         let target = match motion {
             Motion::PageDown => {
                 let line = self.row + page;
                 refs.iter()
                     .rposition(|&index| index <= line)
                     .filter(|&reached| reached > current)
-                    .unwrap_or_else(|| Motion::Down.target(current, refs.len(), page))
+                    .unwrap_or_else(|| place.moved(Motion::Down, page))
             }
             Motion::PageUp => {
                 let line = self.row.saturating_sub(page);
                 refs.iter()
                     .position(|&index| index >= line)
                     .filter(|&reached| reached < current)
-                    .unwrap_or_else(|| Motion::Up.target(current, refs.len(), page))
+                    .unwrap_or_else(|| place.moved(Motion::Up, page))
             }
-            Motion::Up | Motion::Down | Motion::Top | Motion::Bottom => {
-                motion.target(current, refs.len(), page)
-            }
+            Motion::Up | Motion::Down | Motion::Top | Motion::Bottom => place.moved(motion, page),
         };
         self.row = refs[target];
     }
@@ -213,8 +224,10 @@ fn local_entry(branch: &LocalBranch) -> Entry {
 fn tag_entry(tag: &Tag) -> Entry {
     Entry::plain(
         Section::Tags,
-        tag.name.clone(),
-        tag.short_name.clone(),
+        Named {
+            id: tag.name.clone(),
+            label: tag.short_name.clone(),
+        },
         tag.tip.clone(),
     )
 }
@@ -222,8 +235,10 @@ fn tag_entry(tag: &Tag) -> Entry {
 fn stash_entry(stash: &Stash) -> Entry {
     Entry::plain(
         Section::Stashes,
-        stash.oid.to_string(),
-        format!("{} {}", stash.label(), stash.message),
+        Named {
+            id: stash.oid.to_string(),
+            label: format!("{} {}", stash.label(), stash.message),
+        },
         Some(stash.oid.to_string()),
     )
 }
@@ -242,8 +257,10 @@ fn remote_entries(branches: &[RemoteTrackingBranch]) -> Vec<Entry> {
         lines.extend(branches.into_iter().map(|(label, branch)| {
             Entry::plain(
                 Section::Remote,
-                format!("refs/remotes/{}", branch.name),
-                label.to_owned(),
+                Named {
+                    id: format!("refs/remotes/{}", branch.name),
+                    label: label.to_owned(),
+                },
                 branch.tip.clone(),
             )
         }));

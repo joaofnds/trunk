@@ -6,7 +6,7 @@ mod cell;
 
 pub use cell::{Cell, Glyphs, Shape};
 
-use canvas::Canvas;
+use canvas::{Canvas, Ends};
 
 /// What a row's node is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,7 +43,11 @@ pub fn rasterize(nodes: &[Node]) -> Vec<Vec<Cell>> {
     for (row, node) in nodes.iter().enumerate() {
         for link in &node.links {
             let parent = &nodes[link.parent_row];
-            canvas.link((row, node), (link.parent_row, parent), link);
+            let ends = Ends {
+                child: (row, node),
+                parent: (link.parent_row, parent),
+            };
+            canvas.link(&ends, link);
         }
     }
 

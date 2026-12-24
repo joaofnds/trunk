@@ -6,6 +6,7 @@ use trunk_git::error::{Code, TrunkError};
 use trunk_git::status::Change;
 
 use crate::app::{Action, App, Motion};
+use crate::clock::Minute;
 use crate::detail::{Changes, Detail};
 use crate::fixture::oid;
 use crate::theme;
@@ -13,13 +14,15 @@ use crate::ui::draw;
 use crate::ui::tests::apps::{
     changed, detail_app, detail_changes, detail_commit, detail_pane, diff_app, sample_diff,
 };
-use crate::ui::tests::drawing::{NOW_MINUTE, line_with, style_of};
+use crate::ui::tests::drawing::{NOW, line_with, style_of};
 
 /// The style `text` starts with in the detail pane, columns 92 on of a 132-cell
 /// screen.
 fn style_in_the_detail_pane(app: &mut App, text: &str) -> Style {
     let mut terminal = Terminal::new(TestBackend::new(132, 12)).unwrap();
-    terminal.draw(|frame| draw(frame, app, NOW_MINUTE)).unwrap();
+    terminal
+        .draw(|frame| draw(frame, app, Minute::of(NOW)))
+        .unwrap();
     let buffer = terminal.backend().buffer();
 
     let (x, y) = (0..12)

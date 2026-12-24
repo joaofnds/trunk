@@ -53,28 +53,36 @@ pub const fn lane_tint(index: usize) -> Color {
 /// OKLCH, and this in sRGB, which differs little this close to the panel.
 #[must_use]
 pub const fn over_panel(color: Color, percent: u16) -> Color {
-    mix(color, PANEL, percent)
+    Mix { color, base: PANEL }.at(percent)
 }
 
-/// `percent` of `color` mixed into `base`, as the GUI's `color-mix` mixes two colours,
-/// though in sRGB rather than OKLCH.
-#[must_use]
-pub const fn mix(color: Color, base: Color, percent: u16) -> Color {
-    const fn blend(channel: u8, base: u8, percent: u16) -> u8 {
-        let blended = (percent * channel as u16 + (100 - percent) * base as u16 + 50) / 100;
-        #[expect(clippy::cast_possible_truncation, reason = "a blend of two u8 values")]
-        let blended = blended as u8;
-        blended
-    }
+/// Two colours mixed as the GUI's `color-mix` mixes them, though in sRGB rather than OKLCH.
+#[derive(Clone, Copy)]
+pub struct Mix {
+    pub color: Color,
+    pub base: Color,
+}
 
-    let (Color::Rgb(r, g, b), Color::Rgb(br, bg, bb)) = (color, base) else {
-        return color;
-    };
-    Color::Rgb(
-        blend(r, br, percent),
-        blend(g, bg, percent),
-        blend(b, bb, percent),
-    )
+impl Mix {
+    /// `percent` of the colour mixed into the base.
+    #[must_use]
+    pub const fn at(self, percent: u16) -> Color {
+        const fn blend(channel: u8, base: u8, percent: u16) -> u8 {
+            let blended = (percent * channel as u16 + (100 - percent) * base as u16 + 50) / 100;
+            #[expect(clippy::cast_possible_truncation, reason = "a blend of two u8 values")]
+            let blended = blended as u8;
+            blended
+        }
+
+        let (Color::Rgb(r, g, b), Color::Rgb(br, bg, bb)) = (self.color, self.base) else {
+            return self.color;
+        };
+        Color::Rgb(
+            blend(r, br, percent),
+            blend(g, bg, percent),
+            blend(b, bb, percent),
+        )
+    }
 }
 
 /// The colour the GUI gives a conventional-commit type (`src/lib/staging/commit-prefix.ts`).

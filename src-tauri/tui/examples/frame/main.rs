@@ -15,7 +15,7 @@ use ratatui::backend::TestBackend;
 use ratatui::buffer::Buffer;
 use trunk_git::environment::Environment;
 use trunk_tui::app::{Action, App, Motion};
-use trunk_tui::clock;
+use trunk_tui::clock::{self, Minute};
 use trunk_tui::loader::Repo;
 use trunk_tui::rails::Glyphs;
 use trunk_tui::{loader, terminal, ui};
@@ -49,9 +49,9 @@ fn main() -> ExitCode {
     press(&mut app, &repository, keys, height);
 
     let mut terminal = Terminal::new(TestBackend::new(width, height)).expect("test backend");
-    let now_minute = clock::minute_of(clock::since_epoch());
+    let now = Minute::of(clock::since_epoch());
     terminal
-        .draw(|frame| ui::draw(frame, &mut app, now_minute))
+        .draw(|frame| ui::draw(frame, &mut app, now))
         .expect("test backend");
     let buffer = terminal.backend().buffer();
     if format == "html" {

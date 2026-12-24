@@ -4,7 +4,7 @@
 use trunk_git::error::TrunkError;
 
 use super::Motion;
-use super::motion::Direction;
+use super::motion::{Direction, Place};
 use super::shown::Shown;
 use crate::detail::{Changeset, RepoPath};
 use crate::diff::FileDiff;
@@ -70,8 +70,11 @@ impl DiffView {
 
     /// Moves the cursor through the diff of `change`.
     pub(super) fn move_by(&mut self, change: &(Changeset, RepoPath), motion: Motion, page: usize) {
-        let rows = self.of(change).map_or(0, FileDiff::rows);
-        self.row = motion.target(self.row, rows, page);
+        let place = Place {
+            index: self.row,
+            count: self.of(change).map_or(0, FileDiff::rows),
+        };
+        self.row = place.moved(motion, page);
     }
 
     /// Puts the cursor on the header of the next hunk of `change` in `direction`, scrolled

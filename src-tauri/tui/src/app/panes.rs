@@ -1,6 +1,6 @@
 //! Which panes are on screen, and which of them has the focus.
 
-use super::motion::Direction;
+use super::motion::{Direction, Place};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Focus {
@@ -116,18 +116,16 @@ impl Panes {
     /// Focuses the shown pane beside the focused one in `direction`, wrapping round.
     pub(super) fn focus_next(&mut self, direction: Direction) {
         let panes = self.shown_panes();
-        let current = self.focused_index(&panes);
 
-        self.focus = panes[direction.wrapping(current, 1, panes.len())];
+        self.focus = panes[self.place_among(&panes).wrapping(direction, 1)];
     }
 
     /// Focuses the shown pane beside the focused one in `direction`, staying put at
     /// either edge.
     pub(super) fn focus_beside(&mut self, direction: Direction) {
         let panes = self.shown_panes();
-        let current = self.focused_index(&panes);
 
-        self.focus = panes[direction.stopping(current, panes.len())];
+        self.focus = panes[self.place_among(&panes).beside(direction)];
     }
 
     /// The panes on screen, left to right.
@@ -143,11 +141,14 @@ impl Panes {
         .collect()
     }
 
-    fn focused_index(self, panes: &[Focus]) -> usize {
-        panes
-            .iter()
-            .position(|&pane| pane == self.focus)
-            .unwrap_or(0)
+    fn place_among(self, panes: &[Focus]) -> Place {
+        Place {
+            index: panes
+                .iter()
+                .position(|&pane| pane == self.focus)
+                .unwrap_or(0),
+            count: panes.len(),
+        }
     }
 
     /// The pane in the centre: the diff when one is open, else the graph.

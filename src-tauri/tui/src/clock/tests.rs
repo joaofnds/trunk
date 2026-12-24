@@ -1,10 +1,10 @@
 use std::time::Duration;
 
-use super::{minute_of, until_next_minute};
+use super::{Minute, until_next_minute};
 
 #[test]
 fn a_time_falls_in_the_minute_it_has_reached() {
-    assert_eq!(minute_of(Duration::from_secs(179)), 2);
+    assert_eq!(Minute::of(Duration::from_secs(179)), Minute(2));
 }
 
 #[test]

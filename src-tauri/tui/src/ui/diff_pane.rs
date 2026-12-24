@@ -10,10 +10,10 @@ use trunk_git::diff::{Hunk, Line as DiffLine, Origin};
 use super::changed_file::file_line;
 use super::fit::{fit, text_lines};
 use super::regions::Regions;
-use super::{GAP, scrolled, selection};
-use crate::app::{App, Focus};
+use super::{GAP, selection};
+use crate::app::{App, Focus, View};
 use crate::diff::{FileDiff, text};
-use crate::theme;
+use crate::theme::{self, Mix};
 
 /// The columns a tab advances to the next multiple of, as the GUI's `TAB_SIZE`.
 const TAB_SIZE: usize = 4;
@@ -48,9 +48,13 @@ pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions) {
 
     let height = usize::from(regions.graph_rows.height);
     let full = app.diff.offset.min(lines.len().saturating_sub(height));
-    app.diff.offset = scrolled(full, app.diff.row(), height);
+    app.diff.offset = View {
+        offset: full,
+        selected: app.diff.row(),
+    }
+    .offset_showing_selection(height);
 
-    let cursor = Style::new().bg(selection(app.focus(), Focus::Diff));
+    let cursor = Style::new().bg(selection(app, Focus::Diff));
     let shown: Vec<Line<'_>> = lines
         .into_iter()
         .enumerate()
@@ -135,8 +139,16 @@ fn gutter_width(hunks: &[Hunk]) -> usize {
 /// its text info at 70% into the subtle text colour.
 fn hunk_header(header: &str, width: usize) -> Line<'static> {
     let bar = Style::new()
-        .bg(theme::mix(theme::INFO, theme::RAISED, 6))
-        .fg(theme::mix(theme::INFO, theme::TEXT_SUBTLE, 70));
+        .bg(Mix {
+            color: theme::INFO,
+            base: theme::RAISED,
+        }
+        .at(6))
+        .fg(Mix {
+            color: theme::INFO,
+            base: theme::TEXT_SUBTLE,
+        }
+        .at(70));
 
     Line::styled(fit(header, width), bar)
 }

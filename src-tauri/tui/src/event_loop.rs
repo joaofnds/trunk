@@ -20,6 +20,7 @@ use ratatui::crossterm::event::Event;
 use ratatui::layout::Rect;
 
 use crate::app::{App, Edit, EditorFailure, Job, Notice};
+use crate::clock::Minute;
 use crate::watch::Report;
 use crate::{clock, keymap, loader, ui};
 
@@ -144,7 +145,7 @@ where
 
         repo.show_wanted(app);
         self.terminal
-            .draw(|frame| ui::draw(frame, app, clock::minute_of(since_epoch)))
+            .draw(|frame| ui::draw(frame, app, Minute::of(since_epoch)))
             .map_err(Fault::Screen)?;
 
         Ok(Next::WaitAtMost(clock::until_next_minute(since_epoch)))

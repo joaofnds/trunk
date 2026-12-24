@@ -32,7 +32,11 @@ pub fn nodes(commits: &[GraphCommit], worktree_dirty: bool) -> Vec<Node> {
                 let parent_commit = &commits[parent_row - wip_rows];
                 Some(Link {
                     parent_row,
-                    color: link_color(commit, parent_commit),
+                    color: Edge {
+                        child: commit,
+                        parent: parent_commit,
+                    }
+                    .color(),
                     dashed: commit.is_stash,
                 })
             })
@@ -88,19 +92,28 @@ const fn marker(commit: &GraphCommit) -> Marker {
     }
 }
 
-/// A link in one lane is that lane's colour; a merge brings in the parent's branch, so it
-/// takes the parent's colour; a fork starts the child's branch, so it takes the child's.
-fn link_color(child: &GraphCommit, parent: &GraphCommit) -> usize {
-    if child.column == parent.column {
-        child
-            .edges
-            .iter()
-            .find(|edge| edge.from_column == child.column && edge.to_column == child.column)
-            .map_or(child.color_index, |edge| edge.color_index)
-    } else if child.is_merge {
-        parent.color_index
-    } else {
-        child.color_index
+struct Edge<'a> {
+    child: &'a GraphCommit,
+    parent: &'a GraphCommit,
+}
+
+impl Edge<'_> {
+    /// An edge in one lane is that lane's colour; a merge brings in the parent's branch, so it
+    /// takes the parent's colour; a fork starts the child's branch, so it takes the child's.
+    fn color(&self) -> usize {
+        let Self { child, parent } = self;
+
+        if child.column == parent.column {
+            child
+                .edges
+                .iter()
+                .find(|edge| edge.from_column == child.column && edge.to_column == child.column)
+                .map_or(child.color_index, |edge| edge.color_index)
+        } else if child.is_merge {
+            parent.color_index
+        } else {
+            child.color_index
+        }
     }
 }
 

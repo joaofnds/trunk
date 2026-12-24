@@ -4,7 +4,7 @@ use trunk_git::search::{CommitText, Query};
 use trunk_git::types::GraphCommit;
 
 use super::Motion;
-use super::motion::{Direction, kept_offset};
+use super::motion::{Direction, Place, View};
 use crate::detail::Selection;
 use crate::rails::{self, Cell};
 use crate::rows;
@@ -89,10 +89,12 @@ impl Graph {
     /// history holds it, and else the same place among the commits.
     pub(super) fn reload(&mut self, commits: Vec<GraphCommit>, worktree_dirty: bool) {
         let selected = self.selected();
-        let row_before = self.row;
+        let view = View {
+            offset: self.offset,
+            selected: self.row,
+        };
         let place_among_commits = self.row.saturating_sub(self.first_commit_row());
 
-        let offset = self.offset;
         *self = Self::of(commits, worktree_dirty);
 
         let last_row = self.row_count().saturating_sub(1);
@@ -100,11 +102,18 @@ impl Graph {
         self.row = selected
             .and_then(|selection| self.row_of(&selection))
             .unwrap_or_else(|| same_place.min(last_row));
-        self.offset = kept_offset(offset, row_before, self.row);
+        self.offset = view.offset_with_selection_at(self.row);
+    }
+
+    const fn place(&self) -> Place {
+        Place {
+            index: self.row,
+            count: self.row_count(),
+        }
     }
 
     pub(super) fn move_by(&mut self, motion: Motion, page: usize) {
-        self.row = motion.target(self.row, self.row_count(), page);
+        self.row = self.place().moved(motion, page);
     }
 
     /// Selects the commit `oid`, and says whether the history holds it.
@@ -121,9 +130,9 @@ impl Graph {
     /// round at either end of the graph and ending at the selection itself, and says
     /// whether there is one.
     pub(super) fn select_match(&mut self, query: &Query, direction: Direction) -> bool {
-        let rows = self.row_count();
-        let found = (1..=rows)
-            .map(|steps| direction.wrapping(self.row, steps, rows))
+        let place = self.place();
+        let found = (1..=place.count)
+            .map(|steps| place.wrapping(direction, steps))
             .find(|&row| {
                 matches!(self.row_at(row), Row::Commit(commit)
                     if !query.matches(&CommitText::from(commit)).is_empty())
