@@ -6,7 +6,7 @@ use ts_rs::TS;
 use super::host::{Host, Places};
 use super::look::look;
 use super::system::System;
-use crate::serve::{TIME_FOR_SESSIONS, last_exit};
+use crate::serve::{SERVE_PORT, TIME_FOR_SESSIONS, last_exit};
 
 /// Read how sharing stands on `host`, whose pieces `system` reads.
 pub(crate) async fn read(system: &impl System, host: &Host) -> State {
@@ -15,6 +15,7 @@ pub(crate) async fn read(system: &impl System, host: &Host) -> State {
         Host::OtherSystem => State {
             kind: Kind::OtherSystem,
             reasons: Vec::new(),
+            port: SERVE_PORT,
             mapping: None,
             squatter: None,
             stopped: None,
@@ -40,6 +41,7 @@ async fn read_mac(system: &impl System, places: &Places) -> State {
         can_turn_on: matches!(kind, Kind::Off | Kind::OnNotAnswering | Kind::PartlyOn),
         can_turn_off: seen.pieces().iter().any(|piece| *piece),
         reasons: seen.reasons,
+        port: SERVE_PORT,
         mapping: seen.mapping.filter(|_| kind == Kind::BlockedByMapping),
         squatter: seen.squatter.filter(|_| kind == Kind::BlockedBySquatter),
         stopped,
@@ -56,7 +58,9 @@ pub struct State {
     pub kind: Kind,
     /// Why this Mac cannot share, one for each cause.
     pub reasons: Vec<String>,
-    /// What the sharing port maps to, when it blocks sharing.
+    /// The port other Macs reach this one at.
+    pub port: u16,
+    /// What the port maps to, when that blocks sharing.
     pub mapping: Option<String>,
     /// What holds the listener's port, when it blocks sharing.
     pub squatter: Option<String>,

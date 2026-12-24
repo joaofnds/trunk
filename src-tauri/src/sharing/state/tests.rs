@@ -293,6 +293,15 @@ async fn a_mac_with_no_name_on_a_tailnet_or_its_network_names_no_machine() {
 }
 
 #[tokio::test]
+async fn a_mac_says_the_port_its_other_macs_reach_it_at() {
+    let home = home();
+
+    let state = read(&Fake::of(sharable()), &home.host()).await;
+
+    assert_eq!(state.port, 47801);
+}
+
+#[tokio::test]
 async fn a_mac_says_how_long_a_push_is_given_once_sharing_turns_off() {
     let home = home();
 

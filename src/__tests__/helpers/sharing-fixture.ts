@@ -10,6 +10,7 @@ export function aSharingState(
 	return {
 		kind: "off",
 		reasons: [],
+		port: 47801,
 		mapping: null,
 		squatter: null,
 		stopped: null,

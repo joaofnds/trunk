@@ -1,13 +1,6 @@
 import type { SharingState } from "../command-replies.js";
 import { safeInvoke } from "../invoke.js";
 
-/** `serve::SERVE_PORT` in the backend. */
-export const SHARING_PORT = 47801;
-
-/** The port's root handler alone, since `off` without a path removes every
- *  handler the user has on the port. */
-export const UNMAP_COMMAND = `tailscale serve --https=${SHARING_PORT} --set-path=/ off`;
-
 export const sharing = {
 	state: () => safeInvoke("sharing_state"),
 	turnOn: () => safeInvoke("sharing_turn_on"),
@@ -97,14 +90,7 @@ export function standing(
 		case "turned-off-in-login-items":
 			return NOT_ALLOWED;
 		case "blocked-by-mapping":
-			return {
-				...PORT_MAPPED,
-				details: [
-					state.mapping === null
-						? `Tailscale Serve already maps port ${SHARING_PORT}.`
-						: `Tailscale Serve maps port ${SHARING_PORT} to ${state.mapping}.`,
-				],
-			};
+			return portMapped(state.port, state.mapping);
 		case "blocked-by-squatter":
 			return state.squatter === null ? PORT_TAKEN : held(state.squatter);
 		case "unavailable":
@@ -142,17 +128,30 @@ const NOT_ALLOWED: Standing = {
 	fix: { label: "Open Login Items…", runs: "open-login-items" },
 };
 
-const PORT_MAPPED: Standing = {
-	...says(
-		"attention",
-		"Another Tailscale Serve setup uses the port sharing needs.",
-	),
-	fix: {
-		label: "Copy Command",
-		runs: "copy-command",
-		command: UNMAP_COMMAND,
-	},
-};
+function portMapped(port: number, mapping: string | null): Standing {
+	return {
+		...says(
+			"attention",
+			"Another Tailscale Serve setup uses the port sharing needs.",
+		),
+		fix: {
+			label: "Copy Command",
+			runs: "copy-command",
+			command: unmapCommand(port),
+		},
+		details: [
+			mapping === null
+				? `Tailscale Serve already maps port ${port}.`
+				: `Tailscale Serve maps port ${port} to ${mapping}.`,
+		],
+	};
+}
+
+/** The port's root handler alone, since `off` without a path removes every
+ *  handler the user has on the port. */
+function unmapCommand(port: number): string {
+	return `tailscale serve --https=${port} --set-path=/ off`;
+}
 
 const PORT_TAKEN = says(
 	"attention",

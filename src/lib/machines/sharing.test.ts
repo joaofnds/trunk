@@ -1,41 +1,6 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { aSharingState as aState } from "../../__tests__/helpers/sharing-fixture.js";
-import {
-	aboutSharing,
-	failed,
-	SHARING_PORT,
-	standing,
-	UNMAP_COMMAND,
-} from "./sharing.js";
-
-/** The number a Rust source under `src-tauri/src` gives the item `pattern` matches. */
-function backend(path: string, pattern: RegExp): number {
-	const source = readFileSync(
-		resolve(process.cwd(), "src-tauri/src", path),
-		"utf8",
-	);
-	const found = source.match(pattern);
-	if (found?.[1] === undefined) throw new Error(`${pattern} not in ${path}`);
-	return Number(found[1]);
-}
-
-describe("SHARING_PORT", () => {
-	it("is the port the backend maps", () => {
-		expect(SHARING_PORT).toBe(
-			backend("serve.rs", /pub const SERVE_PORT: u16 = (\d+);/),
-		);
-	});
-});
-
-describe("UNMAP_COMMAND", () => {
-	it("removes only the sharing port's root handler, the one in Trunk's way", () => {
-		expect(UNMAP_COMMAND).toBe(
-			"tailscale serve --https=47801 --set-path=/ off",
-		);
-	});
-});
+import { aboutSharing, failed, standing } from "./sharing.js";
 
 describe("standing", () => {
 	it.each([
@@ -93,10 +58,15 @@ describe("standing", () => {
 	});
 
 	it("offers to copy the command that frees the sharing port", () => {
-		expect(standing(aState({ kind: "blocked-by-mapping" }), null).fix).toEqual({
+		const read = standing(
+			aState({ kind: "blocked-by-mapping", port: 50_123 }),
+			null,
+		);
+
+		expect(read.fix).toEqual({
 			label: "Copy Command",
 			runs: "copy-command",
-			command: UNMAP_COMMAND,
+			command: "tailscale serve --https=50123 --set-path=/ off",
 		});
 	});
 
@@ -163,7 +133,7 @@ describe("standing", () => {
 			fix: {
 				label: "Copy Command",
 				runs: "copy-command",
-				command: UNMAP_COMMAND,
+				command: "tailscale serve --https=47801 --set-path=/ off",
 			},
 			details: ["Tailscale Serve maps port 47801 to http://127.0.0.1:3000."],
 		});

@@ -2,16 +2,13 @@ import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { aSharingState } from "../../__tests__/helpers/sharing-fixture.js";
 import type { SharingState } from "../../lib/command-replies.js";
-import {
-	type SharingStep,
-	type Trouble,
-	UNMAP_COMMAND,
-} from "../../lib/machines/sharing.js";
+import type { SharingStep, Trouble } from "../../lib/machines/sharing.js";
 import SharingSection from "./SharingSection.svelte";
 
 const ON = { kind: "on", canTurnOn: false, canTurnOff: true } as const;
 const WHAT_IT_DOES =
 	"For Macs signed in to Tailscale as you. Trunk doesn't need to be open here.";
+const UNMAP_COMMAND = "tailscale serve --https=47801 --set-path=/ off";
 const PARTLY = { kind: "partly-on", canTurnOff: true } as const;
 
 /** The section over `current`, which keeps every step and copy it asks for. */

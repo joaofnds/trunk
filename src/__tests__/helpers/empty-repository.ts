@@ -1,20 +1,8 @@
-import type {
-	CommandReplies,
-	SharingState,
-} from "../../lib/command-replies.js";
+import type { CommandReplies } from "../../lib/command-replies.js";
 import { NO_UPDATES } from "./no-updates.js";
+import { aSharingState } from "./sharing-fixture.js";
 
-const SHARING_OFF: SharingState = {
-	kind: "off",
-	reasons: [],
-	mapping: null,
-	squatter: null,
-	stopped: null,
-	canTurnOn: true,
-	canTurnOff: false,
-	machine: null,
-	cutAfterSeconds: 60,
-};
+const SHARING_OFF = aSharingState({ machine: null });
 
 /** What the backend answers over a repository with no commit, change or review,
  *  on a machine that shares nothing. A command with nothing to say answers null. */

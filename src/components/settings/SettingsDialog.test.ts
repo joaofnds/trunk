@@ -8,7 +8,6 @@ import {
 	ShownSettings,
 	sharingAs,
 } from "../../__tests__/helpers/shown-settings.js";
-import { UNMAP_COMMAND } from "../../lib/machines/sharing.js";
 import SettingsDialog from "./SettingsDialog.svelte";
 
 const SHARING = "Your other Macs see this Mac as delta.";
@@ -67,7 +66,9 @@ describe(SettingsDialog, () => {
 
 		await press("Copy Command");
 
-		expect(host.clipboard.text).toBe(UNMAP_COMMAND);
+		expect(host.clipboard.text).toBe(
+			"tailscale serve --https=47801 --set-path=/ off",
+		);
 	});
 
 	it("says nothing of this Mac's repositories off macOS", async () => {

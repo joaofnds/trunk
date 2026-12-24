@@ -232,7 +232,6 @@
 		"src/lib/invoke.test.ts": 1,
 		"src/lib/machines/mac-standing.test.ts": 1,
 		"src/lib/machines/machine-connections.svelte.test.ts": 3,
-		"src/lib/machines/sharing.test.ts": 1,
 		"src/lib/merge/merge-edit-history.test.ts": 1,
 		"src/lib/native-menu.test.ts": 2,
 		"src/lib/now.svelte.test.ts": 2,

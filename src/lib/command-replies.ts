@@ -494,7 +494,11 @@ export type SharingState = { kind: SharingKind,
  */
 reasons: Array<string>, 
 /**
- * What the sharing port maps to, when it blocks sharing.
+ * The port other Macs reach this one at.
+ */
+port: number, 
+/**
+ * What the port maps to, when that blocks sharing.
  */
 mapping: string | null, 
 /**
