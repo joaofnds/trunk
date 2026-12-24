@@ -40,6 +40,23 @@ pub struct RefLabel {
     pub color_index: usize,
 }
 
+impl RefLabel {
+    /// Where the ref stands among those of one commit, lowest first. `sortRefs` in
+    /// `src/lib/graph/ref-pill-data.ts` keeps the same order, so a lane is named by the
+    /// ref the pill on its tip shows.
+    #[must_use]
+    pub const fn precedence(&self) -> (bool, u8) {
+        let by_type = match self.ref_type {
+            RefType::LocalBranch => 0,
+            RefType::Tag => 1,
+            RefType::Stash => 2,
+            RefType::RemoteBranch => 3,
+        };
+
+        (!self.is_head, by_type)
+    }
+}
+
 #[derive(Debug, Serialize, Clone, TS)]
 pub struct GraphCommit {
     pub oid: String,

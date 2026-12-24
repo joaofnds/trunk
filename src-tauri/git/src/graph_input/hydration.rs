@@ -3,7 +3,7 @@ use git2::Oid;
 use super::{CommitFacts, GraphSource};
 use crate::commit_id::CommitId;
 use crate::placement;
-use crate::types::{GraphCommit, GraphResult, RefLabel, RefType};
+use crate::types::{GraphCommit, GraphResult, RefLabel};
 
 #[must_use]
 pub fn layout(source: &GraphSource, offset: usize, limit: usize) -> GraphResult {
@@ -106,22 +106,8 @@ fn lane_ref(source: &GraphSource, claim: Option<Oid>) -> Option<RefLabel> {
         .refs
         .get(&claim?)?
         .iter()
-        .min_by_key(|label| ref_rank(label))
+        .min_by_key(|label| label.precedence())
         .cloned()
-}
-
-/// Ref precedence when one commit carries several, matching the frontend's `sortRefs` so a
-/// lane's name and the pill on its tip are always the same ref: HEAD first, then local
-/// branch, tag, stash, remote branch.
-fn ref_rank(label: &RefLabel) -> (u8, u8) {
-    let by_type = match label.ref_type {
-        RefType::LocalBranch => 0,
-        RefType::Tag => 1,
-        RefType::Stash => 2,
-        RefType::RemoteBranch => 3,
-    };
-
-    (u8::from(!label.is_head), by_type)
 }
 
 #[cfg(test)]

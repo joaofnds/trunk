@@ -141,19 +141,10 @@ fn author_spans(name: &str, width: usize) -> Vec<Span<'static>> {
     spans
 }
 
-/// The ref the GUI's `sortRefs` puts first (`src/lib/graph/ref-pill-data.ts`): the
-/// checked-out branch, then a local branch, a tag, a remote branch, keeping the row's
-/// order among equals. A stash's own ref is not shown: its row already reads as a stash.
+/// The ref the GUI shows first. A stash's own ref is not shown: its row already reads as
+/// a stash.
 fn shown_ref(commit: &GraphCommit) -> Option<&RefLabel> {
-    pill_refs(commit).min_by_key(|label| {
-        let kind = match label.ref_type {
-            RefType::LocalBranch => 0,
-            RefType::Tag => 1,
-            RefType::Stash => 2,
-            RefType::RemoteBranch => 3,
-        };
-        (!label.is_head, kind)
-    })
+    pill_refs(commit).min_by_key(|label| label.precedence())
 }
 
 fn pill_refs(commit: &GraphCommit) -> impl Iterator<Item = &RefLabel> + Clone {

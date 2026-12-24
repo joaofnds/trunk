@@ -496,7 +496,7 @@ Consequences of naming the lane's opener:
   starts from `refs/tags` alongside `refs/heads`, so this needs no rule of its own.
 - A merged topic branch keeps naming itself below the merge, matching the colour already
   drawn there.
-- Where the claiming commit carries several refs, `ref_rank` in `graph_input/hydration.rs` mirrors
+- Where the claiming commit carries several refs, `RefLabel::precedence` in `types.rs` mirrors
   `sortRefs`, so a lane's name and the pill on its tip are the same ref.
 - A stash claims nothing. It names a state rather than a line of history, and a clean
   worktree inlines it at the top of the lane it hangs off, where claiming would rename
