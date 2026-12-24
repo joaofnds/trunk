@@ -10,7 +10,6 @@ import {
 	namesOf,
 	pressKey,
 	rightClick,
-	typeInto,
 } from "./drive-gestures.js";
 
 afterEach(() => {
@@ -104,6 +103,26 @@ describe("findByRole", () => {
 			document.body.innerHTML = "<button>OK</button><button>OK</button>";
 
 			expect(() => findByRole("button", "OK")).toThrow(AmbiguousControl);
+		});
+	});
+
+	describe("when given the start of a name", () => {
+		it("finds the control whose name goes on from there", () => {
+			document.body.innerHTML =
+				'<div role="option">add total 2m ago</div><div role="option">drop total 3m ago</div>';
+
+			const found = findByRole("option", "add total", { starting: true });
+
+			expect(found?.textContent).toBe("add total 2m ago");
+		});
+
+		it("refuses to pick one of two that go on from there", () => {
+			document.body.innerHTML =
+				"<button>Stage file</button><button>Stage hunk</button>";
+
+			expect(() => findByRole("button", "Stage", { starting: true })).toThrow(
+				AmbiguousControl,
+			);
 		});
 	});
 
@@ -305,33 +324,9 @@ describe("control", () => {
 			vi.advanceTimersByTime(1_000);
 
 			await expect(waiting).rejects.toThrow(
-				'waited 1000ms for an enabled button named "Push"',
+				'waited 1000ms for the button named "Push" to show enabled',
 			);
 		});
-	});
-});
-
-describe("typeInto", () => {
-	it("appends the text and tells listeners up to the document it changed", () => {
-		document.body.innerHTML = '<input type="text" value="fix: ">';
-		const field = document.querySelector("input") as HTMLInputElement;
-		let heard = "";
-		document.addEventListener("input", () => {
-			heard = field.value;
-		});
-
-		typeInto(field, "keep the drive window back");
-
-		expect(heard).toBe("fix: keep the drive window back");
-	});
-
-	it("types into a text area too", () => {
-		document.body.innerHTML = "<textarea>body</textarea>";
-		const area = document.querySelector("textarea") as HTMLTextAreaElement;
-
-		typeInto(area, " more");
-
-		expect(area.value).toBe("body more");
 	});
 });
 

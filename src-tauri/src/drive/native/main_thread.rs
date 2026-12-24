@@ -11,7 +11,7 @@ use crate::drive::Result;
 
 /// How long a request may wait on the main thread before it is answered with a
 /// failure, which is the answer a probe needs when the main thread is stuck.
-pub(super) const MAIN_DEADLINE: Duration = Duration::from_secs(10);
+pub const MAIN_DEADLINE: Duration = Duration::from_secs(10);
 
 /// The page's `WKWebView`, as the address tauri reports. It lives as long as the
 /// main window, which the app never closes while it runs.

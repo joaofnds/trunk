@@ -56,7 +56,7 @@ pub fn run(environment: Environment) {
             app.state::<activity::ActivityState>()
                 .finish_saves_at_exit();
             #[cfg(feature = "drive")]
-            drive::discard_at_exit();
+            drive::let_go_at_exit();
         }
         _ => {}
     });
@@ -74,10 +74,11 @@ fn builder() -> tauri::Builder<tauri::Wry> {
 }
 
 /// A drive instance runs beside the user's own Trunk and every other drive
-/// instance, so it neither hands off to a running one nor ever takes focus.
+/// instance, so it neither hands off to a running one nor ever takes the user's
+/// focus, mouse or clipboard.
 #[cfg(feature = "drive")]
 fn builder() -> tauri::Builder<tauri::Wry> {
-    drive::never_activate();
+    drive::stand_apart();
 
     tauri::Builder::default().plugin(drive::plugin())
 }

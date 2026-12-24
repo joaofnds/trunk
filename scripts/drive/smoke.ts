@@ -45,7 +45,7 @@ const expected = gitLog(bystander).sort();
 
 await driveScenario(
 	{ logger, work, deadlineMs: DEADLINE_MS },
-	async (launch) => {
+	async ({ launch }) => {
 		const committer = await launch(binary, committing);
 		const watcher = await launch(binary, bystander);
 
@@ -96,12 +96,12 @@ await driveScenario(
  *  the typed summary as its draft, so only a row ending in a short sha is the
  *  commit. */
 async function commitThroughTheForm(instance: Instance): Promise<void> {
-	await instance.hook("click", "button", "Stage all changes");
+	await instance.click({ role: "button", name: "Stage all changes" });
 	await instance.until(
 		`window.__trunkDrive.list("button").includes("Staged files 1") || null`,
 	);
-	await instance.hook("type", "textbox", "Summary (required)", SUMMARY);
-	await instance.hook("click", "button", "Commit");
+	await instance.type({ role: "textbox", name: "Summary (required)" }, SUMMARY);
+	await instance.click({ role: "button", name: "Commit" });
 	await instance.until(
 		`window.__trunkDrive.list("option").some((name) => name.startsWith(${JSON.stringify(SUMMARY)}) && / [0-9a-f]{7}$/.test(name)) || null`,
 	);

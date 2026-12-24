@@ -13,7 +13,11 @@
  * on one.
  *
  * The folder picker the dialog plugin opens waits for the agent's answer the
- * same way (src/drive-dialog.ts).
+ * same way (src/drive-dialog.ts), and a link the app opens is kept to be read
+ * (src/drive-opener.ts).
+ *
+ * The mouse and the keys reach the page from AppKit. The page answers where on
+ * it to point, and tells the route when it has handled what came.
  */
 
 import { emit } from "@tauri-apps/api/event";
@@ -23,10 +27,12 @@ import { openPanel } from "./drive-dialog.js";
 import {
 	click,
 	control,
+	nameOf,
 	namesOf,
 	pressKey,
 	rightClick,
-	typeInto,
+	type Scope,
+	type Target,
 	waitFor,
 } from "./drive-gestures.js";
 import {
@@ -36,21 +42,36 @@ import {
 	type ShownItem,
 	shownAs,
 } from "./drive-menu.js";
+import { openedLinks } from "./drive-opener.js";
+import {
+	fieldOf,
+	type Point,
+	pointOver,
+	pointToDrag,
+	pointToPress,
+	selectionEnds,
+} from "./drive-points.js";
+import { settled } from "./drive-settle.js";
 
 const READY = "trunk-drive:ready";
 const REPLY = "trunk-drive:reply";
+const HEARD = "trunk-drive:heard";
 
 interface DriveHooks {
 	run(id: number, expression: string): Promise<void>;
 	until(expression: string): Promise<unknown>;
 	click(role: string, name: string, within?: string): Promise<void>;
-	context(role: string, name: string, within?: string): Promise<void>;
-	type(
-		role: string,
-		name: string,
-		text: string,
-		within?: string,
-	): Promise<void>;
+	context(target: Target): Promise<void>;
+	pointOver(target: Target): Promise<Point>;
+	pointToPress(target: Target): Promise<Point>;
+	pointToDrag(target: Target): Promise<Point>;
+	selection(
+		from: string,
+		to: string,
+		scope: Scope,
+	): Promise<{ from: Point; to: Point }>;
+	focusField(target: Target): Promise<void>;
+	links(): readonly string[];
 	key(combo: string): void;
 	list(role: string): string[];
 	menu(): Promise<readonly ShownItem[]>;
@@ -101,28 +122,24 @@ async function clickControl(
 	click(await control(role, name, WAIT_DEADLINE_MS, { within }));
 }
 
-async function rightClickControl(
-	role: string,
-	name: string,
-	within?: string,
-): Promise<void> {
-	rightClick(await control(role, name, WAIT_DEADLINE_MS, { within }));
+async function rightClickControl(target: Target): Promise<void> {
+	rightClick(await control(target.role, target.name, WAIT_DEADLINE_MS, target));
 }
 
-async function typeIntoControl(
-	role: string,
-	name: string,
-	text: string,
-	within?: string,
-): Promise<void> {
-	const field = await control(role, name, WAIT_DEADLINE_MS, { within });
-	if (
-		!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)
-	) {
-		throw new Error(`the ${role} named "${name}" takes no typed text`);
-	}
+/** Drops what is selected first, since a press on selected text starts dragging
+ *  it. */
+function selection(from: string, to: string, scope: Scope) {
+	getSelection()?.removeAllRanges();
+	return settled(() => selectionEnds(from, to, scope), WAIT_DEADLINE_MS);
+}
 
-	typeInto(field, text);
+/** Puts the caret at the end of the target's text. */
+async function focusField(target: Target): Promise<void> {
+	await settled(() => nameOf(fieldOf(target)), WAIT_DEADLINE_MS);
+
+	const field = fieldOf(target);
+	field.focus();
+	field.setSelectionRange(field.value.length, field.value.length);
 }
 
 const offered = new WeakMap<Menu, readonly RecordedItem[]>();
@@ -144,6 +161,26 @@ Menu.prototype.popup = async function record(this: Menu) {
 for (const press of ["pointerdown", "keydown", "input"]) {
 	document.addEventListener(press, () => showing.close(), { capture: true });
 }
+
+for (const event of ["keyup", "input"]) {
+	addEventListener(event, () => void emit(HEARD, event), { capture: true });
+}
+// A window's own focus and blur, which never pass through its document.
+for (const event of ["focus", "blur"]) {
+	addEventListener(event, (heard) => {
+		if (heard.target === window) void emit(HEARD, event);
+	});
+}
+// The page scrolls and draws within the next frames, which a snapshot asked for
+// right after a turn would otherwise miss.
+addEventListener(
+	"wheel",
+	() =>
+		requestAnimationFrame(() =>
+			requestAnimationFrame(() => void emit(HEARD, "wheel")),
+		),
+	{ capture: true, passive: true },
+);
 
 type AskedItem = NonNullable<MenuOptions["items"]>[number];
 type NamedItem = Extract<AskedItem, { text: string }>;
@@ -184,7 +221,13 @@ window.__trunkDrive = {
 	until,
 	click: clickControl,
 	context: rightClickControl,
-	type: typeIntoControl,
+	pointOver: (target) => settled(() => pointOver(target), WAIT_DEADLINE_MS),
+	pointToPress: (target) =>
+		settled(() => pointToPress(target), WAIT_DEADLINE_MS),
+	pointToDrag: (target) => settled(() => pointToDrag(target), WAIT_DEADLINE_MS),
+	selection,
+	focusField,
+	links: () => openedLinks,
 	key: pressKey,
 	list: namesOf,
 	menu,

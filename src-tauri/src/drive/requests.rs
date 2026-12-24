@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 use tauri::{AppHandle, Runtime};
 
 use super::instance::{DISCARD_AT_EXIT, effective_uid, hear};
+use super::native::{MouseStep, Turn};
 use super::page::{PAGE_DEADLINE, Page, evaluate, loaded_webview};
 use super::{Result, native};
 use crate::drive_socket;
@@ -34,8 +35,26 @@ enum Request {
     MenuBar {
         path: Vec<String>,
     },
-    Chord {
-        chord: String,
+    Mouse {
+        steps: Vec<MouseStep>,
+    },
+    Wheel(Turn),
+    Key {
+        combo: String,
+    },
+    InsertText {
+        text: String,
+    },
+    Clipboard,
+    SetClipboard {
+        text: String,
+    },
+    Resize {
+        width: f64,
+        height: f64,
+    },
+    Active {
+        active: bool,
     },
     Drawing,
     Quit {
@@ -111,7 +130,28 @@ fn handle<R: Runtime>(app: &AppHandle<R>, page: &Page, request: Request) -> Resu
         Request::Alert => native::alert(),
         Request::Press { button } => native::press(button),
         Request::MenuBar { path } => native::choose_menu_bar(path),
-        Request::Chord { chord } => native::chord(loaded_webview(page)?, chord),
+        Request::Mouse { steps } => native::mouse(loaded_webview(page)?, steps),
+        Request::Wheel(turn) => {
+            let webview = loaded_webview(page)?;
+            page.hearing("wheel", || native::turn_wheel(webview, turn))
+        }
+        Request::Key { combo } => {
+            let webview = loaded_webview(page)?;
+            page.hearing("keyup", || native::press_key(webview, &combo))
+        }
+        Request::InsertText { text } => {
+            let webview = loaded_webview(page)?;
+            page.hearing("input", || native::insert_text(webview, text))
+        }
+        Request::Clipboard => native::clipboard(),
+        Request::SetClipboard { text } => native::set_clipboard(text),
+        Request::Resize { width, height } => native::resize(loaded_webview(page)?, width, height),
+        Request::Active { active } if active == native::is_active() => Ok(Value::Null),
+        Request::Active { active } => {
+            let webview = loaded_webview(page)?;
+            let event = if active { "focus" } else { "blur" };
+            page.hearing(event, || native::set_active(webview, active))
+        }
         Request::Drawing => native::drawing(loaded_webview(page)?),
     }
 }

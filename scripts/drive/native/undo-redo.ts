@@ -15,7 +15,7 @@ export async function undoAndRedoFromTheKeyboard(
 	const parent = git(repo, "rev-parse", "HEAD~1");
 	await app.until(toolbarButtonEnabled("Undo"));
 
-	await app.request({ op: "chord", chord: "Meta+z" });
+	await app.key("Meta+z");
 	// The parent is a root commit, which Undo refuses, so Undo going off shows
 	// the toolbar has read where HEAD went.
 	await app.until(
@@ -28,7 +28,7 @@ export async function undoAndRedoFromTheKeyboard(
 		`after Cmd+Z HEAD is ${undone}, not the parent ${parent}`,
 	);
 
-	await app.request({ op: "chord", chord: "Meta+Shift+z" });
+	await app.key("Meta+Shift+z");
 	// Redo drops its button as it starts, and Undo returns once HEAD is back on
 	// a commit it can undo.
 	await app.until(toolbarButtonEnabled("Undo"));
@@ -43,13 +43,13 @@ export async function undoAndRedoFromTheKeyboard(
 }
 
 async function refuseQuit(app: Instance): Promise<void> {
-	const quit = await refusalOf(app.request({ op: "chord", chord: "Meta+q" }));
+	const quit = await refusalOf(app.key("Meta+q"));
 	await app.request({ op: "ping" });
 
 	check(
-		/^Trunk > Quit .+ owns that chord/.test(quit),
-		"Cmd+Q through chord is refused, since the page would pass it on to Quit, and the instance keeps answering",
-		`Cmd+Q through chord answered: ${quit}`,
+		/^Trunk > Quit .+ owns that key/.test(quit),
+		"Cmd+Q through the key path is refused, since the page would pass it on to Quit, and the instance keeps answering",
+		`Cmd+Q through the key path answered: ${quit}`,
 	);
 }
 

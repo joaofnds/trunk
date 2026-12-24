@@ -10,14 +10,18 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { Instance } from "./client.js";
 import { findInNarrowCommitPane } from "./native/commit-message-find.js";
 import { deleteBranches } from "./native/delete-branch.js";
 import { findInDiffKeepsItsViewport } from "./native/diff-find.js";
 import { findFromTheMenuBar } from "./native/history-find.js";
 import { openAnotherRepository } from "./native/open-repository.js";
+import { aimAtTheDiff, openALink } from "./native/pointer.js";
 import { seedRepositories } from "./native/repositories.js";
 import { readTheResetSubmenu } from "./native/reset-submenu.js";
+import { editTheSummary } from "./native/typing.js";
 import { undoAndRedoFromTheKeyboard } from "./native/undo-redo.js";
+import { comeBackAfterARestart, resizeAndLeave } from "./native/window.js";
 import { driveScenario } from "./scenario.js";
 
 const DEADLINE_MS = 60_000;
@@ -35,16 +39,16 @@ const repositories = seedRepositories(work, fixture);
 
 await driveScenario(
 	{ logger, work, deadlineMs: DEADLINE_MS },
-	async (launch) => {
+	async ({ launch, relaunch }) => {
 		const app = await launch(binary, repositories.repo);
 		await app.until(
 			`window.__trunkDrive.list("button").includes("Commit") || null`,
 		);
 
 		// Delete runs on the launched repository, before Open switches away from
-		// it, and Find runs last, since the search field it focuses takes the
-		// picker's Meta+R. Each step reports its own failure and the next still
-		// runs.
+		// it, and Find runs after every other step but the restart, since the search
+		// field it focuses takes the picker's Meta+R. Each step reports its own
+		// failure and the next still runs.
 		for (const step of [
 			deleteBranches,
 			undoAndRedoFromTheKeyboard,
@@ -52,7 +56,13 @@ await driveScenario(
 			findInNarrowCommitPane,
 			openAnotherRepository,
 			findInDiffKeepsItsViewport,
+			aimAtTheDiff,
+			openALink,
+			editTheSummary,
+			resizeAndLeave,
 			findFromTheMenuBar,
+			(running: Instance) =>
+				comeBackAfterARestart(repositories, () => relaunch(running, binary)),
 		]) {
 			try {
 				await step(app, repositories);

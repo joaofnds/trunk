@@ -7,6 +7,9 @@
 /** More than one shown control answers to the role and name asked for. */
 export class AmbiguousControl extends Error {}
 
+/** The page does not show what was asked for, or not yet. */
+export class NotYet extends Error {}
+
 const IMPLICIT_ROLES: Record<string, string> = {
 	BUTTON: "button",
 	TEXTAREA: "textbox",
@@ -38,7 +41,7 @@ const INPUT_ROLES: Record<string, string> = {
 	tel: "textbox",
 };
 
-function roleOf(element: Element): string | null {
+export function roleOf(element: Element): string | null {
 	const explicit = element.getAttribute("role")?.trim().split(/\s+/)[0];
 	if (explicit) return explicit;
 
@@ -131,14 +134,29 @@ function shownWithRole(role: string, root: Element = document.body): Element[] {
 
 /** Where a control is looked for. A name the page shows twice is told apart by
  *  `within`, the role of the one landmark to look inside, as `complementary`
- *  for the branch sidebar. */
+ *  for the branch sidebar. A name that ends in something that changes, such as
+ *  a commit row's age, is given up to there with `starting`. */
 export interface Scope {
 	readonly within?: string;
+	readonly starting?: boolean;
+}
+
+/** What a pointer goes to: a control by its role and name, or with the role
+ *  `text`, a stretch of text the page shows once. */
+export interface Target extends Scope {
+	readonly role: string;
+	readonly name: string;
+}
+
+export function described({ role, name, within, starting }: Target): string {
+	const how = starting ? "whose name starts" : "named";
+	const where = within ? ` within the ${within}` : "";
+	return `the ${role} ${how} "${name}"${where}`;
 }
 
 /** The one shown element with the landmark role `within`, or null while there
  *  is none. */
-function landmark(within: string): Element | null {
+export function landmark(within: string): Element | null {
 	const landmarks = shownWithRole(within);
 	if (landmarks.length > 1) {
 		throw new AmbiguousControl(
@@ -154,13 +172,13 @@ function landmark(within: string): Element | null {
 export function findByRole(
 	role: string,
 	name: string,
-	{ within }: Scope = {},
+	{ within, starting }: Scope = {},
 ): HTMLElement | null {
 	const root = within ? landmark(within) : document.body;
 	if (!root) return null;
 
-	const matches = shownWithRole(role, root).filter(
-		(element) => nameOf(element) === name,
+	const matches = shownWithRole(role, root).filter((element) =>
+		starting ? nameOf(element).startsWith(name) : nameOf(element) === name,
 	);
 
 	if (matches.length > 1) {
@@ -234,9 +252,8 @@ export function control(
 	deadlineMs: number,
 	scope: Scope = {},
 ): Promise<HTMLElement> {
-	const where = scope.within ? ` within the ${scope.within}` : "";
 	return waitFor(
-		`an enabled ${role} named "${name}"${where}`,
+		`${described({ role, name, ...scope })} to show enabled`,
 		() => {
 			const found = findByRole(role, name, scope);
 			return found && isEnabled(found) ? found : null;
@@ -245,7 +262,8 @@ export function control(
 	);
 }
 
-/** Clicks the way a pointer does, so a handler on any of the steps fires. */
+/** Sends the events of a click from inside the page, for a script that times
+ *  what they start. */
 export function click(element: HTMLElement): void {
 	const pointer = { bubbles: true, cancelable: true, button: 0 };
 
@@ -270,23 +288,6 @@ export function rightClick(element: HTMLElement): void {
 	element.dispatchEvent(new MouseEvent("mouseup", pointer));
 }
 
-/** Types `text` at the end of a field, as one input event the way a paste
- *  arrives, which is what a bound value listens for. */
-export function typeInto(
-	field: HTMLInputElement | HTMLTextAreaElement,
-	text: string,
-): void {
-	field.focus();
-	field.value += text;
-	field.dispatchEvent(
-		new InputEvent("input", {
-			bubbles: true,
-			inputType: "insertText",
-			data: text,
-		}),
-	);
-}
-
 const MODIFIERS: Record<string, "metaKey" | "ctrlKey" | "altKey" | "shiftKey"> =
 	{
 		Meta: "metaKey",
@@ -298,7 +299,8 @@ const MODIFIERS: Record<string, "metaKey" | "ctrlKey" | "altKey" | "shiftKey"> =
 		Shift: "shiftKey",
 	};
 
-/** Presses a key like "Escape" or "Meta+Enter" on the focused element. */
+/** Sends the events of a key like "Escape" or "Meta+Enter" to the focused
+ *  element from inside the page, for a script that times what they start. */
 export function pressKey(combo: string): void {
 	const [, held, key] = /^(?:(.*)\+)?(.+)$/.exec(combo) ?? [];
 	if (!key) throw new Error("name a key to press");

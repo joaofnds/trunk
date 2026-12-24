@@ -14,6 +14,8 @@ mod drive;
 mod file_history;
 #[cfg(all(feature = "drive", not(target_os = "macos")))]
 compile_error!("the drive route reaches into AppKit and builds on macOS only");
+#[cfg(any(feature = "drive", test))]
+mod drive_key;
 #[cfg(any(feature = "drive", all(test, unix)))]
 mod drive_socket;
 pub mod events;

@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Runtime};
 use trunk_git::environment::Environment;
 
-use super::Result;
+use super::{Result, native};
 use crate::idle::Idle;
 
 /// How long an instance waits for its next request before it quits. A launcher
@@ -65,9 +65,11 @@ pub(super) fn quit_when_idle<R: Runtime>(app: AppHandle<R>, idle: Arc<Mutex<Idle
     });
 }
 
-/// Removes the instance's directory after the app's last preference save, when
-/// the instance quit for idleness or its launcher asked for that.
-pub fn discard_at_exit() {
+/// Lets go of what the instance holds outside its process, after the app's last
+/// preference save: its clipboard, and its directory when it quit for idleness
+/// or its launcher asked for that.
+pub fn let_go_at_exit() {
+    native::release_clipboard();
     if !DISCARD_AT_EXIT.load(Ordering::Relaxed) {
         return;
     }

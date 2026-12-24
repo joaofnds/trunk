@@ -5,6 +5,15 @@
 
 import { createConnection } from "node:net";
 import { join } from "node:path";
+import type { Scope, Target } from "../../src/drive-gestures.js";
+import type { Point } from "../../src/drive-points.js";
+import {
+	type Click,
+	clicking,
+	dragging,
+	type Held,
+	type MouseStep,
+} from "./mouse.js";
 
 const SOCKET = "drive.sock";
 
@@ -20,7 +29,18 @@ export type DriveRequest =
 	| { readonly op: "alert" }
 	| { readonly op: "press"; readonly button: string }
 	| { readonly op: "menu-bar"; readonly path: readonly string[] }
-	| { readonly op: "chord"; readonly chord: string }
+	| { readonly op: "mouse"; readonly steps: readonly MouseStep[] }
+	| (Point & {
+			readonly op: "wheel";
+			readonly dx: number;
+			readonly dy: number;
+	  })
+	| { readonly op: "key"; readonly combo: string }
+	| { readonly op: "insert-text"; readonly text: string }
+	| { readonly op: "clipboard" }
+	| { readonly op: "set-clipboard"; readonly text: string }
+	| { readonly op: "resize"; readonly width: number; readonly height: number }
+	| { readonly op: "active"; readonly active: boolean }
 	| { readonly op: "drawing" }
 	| { readonly op: "quit"; readonly discard?: boolean };
 
@@ -64,13 +84,13 @@ export class Instance {
 	}
 
 	/**
-	 * Calls one of the page's drive hooks (src/drive.ts) with string arguments. A
+	 * Calls one of the page's drive hooks (src/drive.ts) with JSON arguments. A
 	 * failure names the call, because the server's own timeout, for a page that
 	 * never became ready, names nothing.
 	 */
 	async hook(
 		name: keyof Window["__trunkDrive"],
-		...args: readonly string[]
+		...args: readonly unknown[]
 	): Promise<unknown> {
 		const call = args.map((arg) => JSON.stringify(arg)).join(", ");
 		try {
@@ -80,6 +100,73 @@ export class Instance {
 
 			throw new DriveError(`${name}(${call}): ${error.message}`);
 		}
+	}
+
+	/** Clicks the target as the mouse does, once a user could. */
+	async click(
+		target: Target,
+		{ held, times, button }: Click = {},
+	): Promise<void> {
+		const at = await this.point("pointToPress", target);
+		await this.mouse(clicking(at, { held, times, button }));
+	}
+
+	/** Moves the pointer onto the target and leaves it there. */
+	async hover(target: Target): Promise<void> {
+		const at = await this.point("pointOver", target);
+		await this.mouse([{ act: "move", ...at }]);
+	}
+
+	/** Drags the target `dx` pixels right and `dy` down. */
+	async drag(
+		target: Target,
+		{ dx, dy, held }: { dx: number; dy: number; held?: Held },
+	): Promise<void> {
+		const from = await this.point("pointToDrag", target);
+		await this.mouse(dragging(from, { x: from.x + dx, y: from.y + dy }, held));
+	}
+
+	/** Selects the page's text from the start of `from` to the end of `to`, by
+	 *  dragging over it. */
+	async select(from: string, to: string, scope: Scope = {}): Promise<void> {
+		const ends = (await this.hook("selection", from, to, scope)) as {
+			from: Point;
+			to: Point;
+		};
+		await this.mouse(dragging(ends.from, ends.to));
+	}
+
+	/** Turns the wheel over the target until the page under it has scrolled `dx`
+	 *  pixels right and `dy` down, or as far as it goes. */
+	async scroll(
+		target: Target,
+		{ dx, dy }: { dx: number; dy: number },
+	): Promise<void> {
+		const at = await this.point("pointOver", target);
+		await this.request({ op: "wheel", ...at, dx, dy });
+	}
+
+	/** Types `text` at the end of the field. */
+	async type(target: Target, text: string): Promise<void> {
+		await this.hook("focusField", target);
+		await this.request({ op: "insert-text", text });
+	}
+
+	/** Presses a key such as `ArrowDown` or `Meta+Shift+z`, and resolves once the
+	 *  page has handled it. */
+	async key(combo: string): Promise<void> {
+		await this.request({ op: "key", combo });
+	}
+
+	private point(
+		where: "pointOver" | "pointToPress" | "pointToDrag",
+		target: Target,
+	): Promise<Point> {
+		return this.hook(where, target) as Promise<Point>;
+	}
+
+	private mouse(steps: readonly MouseStep[]): Promise<unknown> {
+		return this.request({ op: "mouse", steps });
 	}
 
 	/** Calls a Tauri command from the page, through the same IPC the UI uses. */

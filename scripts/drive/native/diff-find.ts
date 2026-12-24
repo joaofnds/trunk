@@ -23,7 +23,7 @@ export async function findInDiffKeepsItsViewport(
 		await checkTheFieldIsInTheDiff(app);
 		await checkBothMatchesShow(app);
 	} finally {
-		await app.hook("click", "button", "Close diff");
+		await app.click({ role: "button", name: "Close diff" });
 	}
 }
 
@@ -45,7 +45,7 @@ async function checkFindMovesNothing(app: Instance): Promise<void> {
 	await app.evaluate(`${VIEWPORT}.scrollTop = ${VIEWPORT}.scrollHeight`);
 	const before = await app.until(`${VIEWPORT}.scrollTop > 0 && ${geometry}`);
 
-	await app.request({ op: "chord", chord: "Meta+f" });
+	await app.key("Meta+f");
 	await app.until('document.activeElement.placeholder === "Find in diff…"');
 
 	const after = await app.evaluate(geometry);
@@ -71,9 +71,9 @@ async function checkTheFieldIsInTheDiff(app: Instance): Promise<void> {
 }
 
 async function checkBothMatchesShow(app: Instance): Promise<void> {
-	await app.hook("type", "textbox", "Find in diff…", "needle");
+	await app.type({ role: "textbox", name: "Find in diff…" }, "needle");
 	await app.until(uncoveredMatchOn("first"));
-	await app.hook("key", "Enter");
+	await app.key("Enter");
 	await app.until(uncoveredMatchOn("last"));
 
 	console.log("ok: the first and last occurrences are visible beside Find");

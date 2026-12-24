@@ -54,7 +54,11 @@ async function cancelTheSpareBranch(
 }
 
 async function chooseDelete(app: Instance, branch: string): Promise<void> {
-	await app.hook("context", "button", branch, "complementary");
+	await app.hook("context", {
+		role: "button",
+		name: branch,
+		within: "complementary",
+	});
 	await app.hook("choose", "Delete");
 }
 

@@ -18,18 +18,16 @@ export async function findInNarrowCommitPane(
 	try {
 		await moveTheSplitter(app, "ArrowRight");
 		await app.until(`${DETAIL}.clientWidth === 200`);
-		await app.hook("click", "button", "Find in commit message");
-		await app.hook(
-			"type",
-			"textbox",
-			"Find in commit message…",
+		await app.click({ role: "button", name: "Find in commit message" });
+		await app.type(
+			{ role: "textbox", name: "Find in commit message…" },
 			"reconciliation",
 		);
 
 		await checkNothingIsClipped(app);
 	} finally {
 		await moveTheSplitter(app, "ArrowLeft");
-		await app.hook("click", "button", "Close commit detail");
+		await app.click({ role: "button", name: "Close commit detail" });
 	}
 }
 
@@ -49,8 +47,7 @@ async function moveTheSplitter(
 	key: "ArrowLeft" | "ArrowRight",
 ): Promise<void> {
 	await app.evaluate(`${SPLITTER}.focus()`);
-	for (let step = 0; step < STEPS_TO_THE_FLOOR; step++)
-		await app.hook("key", key);
+	for (let step = 0; step < STEPS_TO_THE_FLOOR; step++) await app.key(key);
 }
 
 async function checkNothingIsClipped(app: Instance): Promise<void> {

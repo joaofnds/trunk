@@ -7,8 +7,12 @@ export async function openAnotherRepository(
 	app: Instance,
 	{ other }: Repositories,
 ): Promise<void> {
-	await app.hook("key", "Meta+r");
-	await app.hook("click", "button", "Open Repository", "dialog");
+	await app.key("Meta+r");
+	await app.click({
+		role: "button",
+		name: "Open Repository",
+		within: "dialog",
+	});
 	const asked = await app.hook("picker");
 	check(
 		JSON.stringify(asked) === '{"directory":true,"multiple":false}',

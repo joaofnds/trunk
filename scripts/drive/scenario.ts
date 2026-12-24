@@ -5,10 +5,9 @@
  */
 
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
-import { readFileSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { rmSync } from "node:fs";
 import type { Instance } from "./client.js";
-import { launch } from "./launch.js";
+import { launch, pidOf, relaunch } from "./launch.js";
 
 interface Run {
 	/** The activation logger (activations.swift). */
@@ -19,8 +18,11 @@ interface Run {
 	readonly deadlineMs: number;
 }
 
-/** Launches a drive instance that the scenario quits and checks at its end. */
-export type Launch = (binary: string, repo: string) => Promise<Instance>;
+/** Starts the drive instances that the scenario quits and checks at its end. */
+export interface Apps {
+	launch(binary: string, repo: string): Promise<Instance>;
+	relaunch(running: Instance, binary: string): Promise<Instance>;
+}
 
 /**
  * Runs `body`, then quits every instance it launched and checks that none
@@ -30,17 +32,26 @@ export type Launch = (binary: string, repo: string) => Promise<Instance>;
  */
 export async function driveScenario(
 	{ logger, work, deadlineMs }: Run,
-	body: (launch: Launch) => Promise<void>,
+	body: (apps: Apps) => Promise<void>,
 ): Promise<void> {
 	const activations = await activationLog(logger);
 	const launching = Date.now() / 1000;
 	let quitting = 0;
 	const instances: Instance[] = [];
+	const pids: string[] = [];
 	try {
-		await body(async (binary, repo) => {
-			const instance = await launch(binary, repo, deadlineMs);
-			instances.push(instance);
-			return instance;
+		await body({
+			launch: async (binary, repo) => {
+				const instance = await launch(binary, repo, deadlineMs);
+				instances.push(instance);
+				pids.push(pidOf(instance));
+				return instance;
+			},
+			relaunch: async (running, binary) => {
+				const instance = await relaunch(running, binary, deadlineMs);
+				pids.push(pidOf(instance));
+				return instance;
+			},
 		});
 	} catch (error) {
 		console.error(error);
@@ -58,13 +69,10 @@ export async function driveScenario(
 		}
 	}
 
-	const pids = instances.map((instance) =>
-		readFileSync(join(instance.dir, "listening"), "utf8").trim(),
-	);
 	const activated = activatedAmong(activations.lines, pids);
 	check(
-		instances.length > 0 && activated.length === 0,
-		`none of the ${instances.length} instances became active (${activations.lines.length - 1} other activations)`,
+		pids.length > 0 && activated.length === 0,
+		`none of the ${pids.length} instances became active (${activations.lines.length - 1} other activations)`,
 		`of the instances launched (pids ${pids.join(", ")}), these became active: ${activated.join("; ")}\nlaunched at ${launching}, quit sent at ${quitting}\n${activations.lines.join("\n")}`,
 	);
 

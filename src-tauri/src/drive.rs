@@ -18,9 +18,9 @@ use std::time::Instant;
 use tauri::{AppHandle, Manager, Runtime, Webview, Window};
 use trunk_git::environment::Environment;
 
-pub use instance::discard_at_exit;
+pub use instance::let_go_at_exit;
 use instance::{IDLE_LIMIT, INSTANCE_DIR};
-pub use native::never_activate;
+pub use native::stand_apart;
 use page::{Page, WEBVIEW};
 
 use crate::idle::Idle;

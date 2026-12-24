@@ -22,8 +22,9 @@ bench = false
 [features]
 test-util = []
 # The drive route an agent's commands reach the running app through
-# (src/drive/, src/drive_socket.rs for its socket file, and src/idle.rs for when it quits). Only `just drive-build` turns it on, on macOS; it never ships.
+# (src/drive/, src/drive_socket.rs for its socket file, src/drive_key.rs for the keys it presses, and src/idle.rs for when it quits). Only `just drive-build` turns it on, on macOS; it never ships.
 drive = [
+  "dep:objc2-core-graphics",
   "objc2-web-kit/block2",
   "objc2-web-kit/objc2-app-kit",
   "objc2-web-kit/WKWebView",
@@ -31,9 +32,11 @@ drive = [
   "objc2-app-kit/NSApplication",
   "objc2-app-kit/NSBitmapImageRep",
   "objc2-app-kit/NSEvent",
+  "objc2-app-kit/objc2-core-graphics",
   "objc2-app-kit/NSGraphicsContext",
   "objc2-app-kit/NSImage",
   "objc2-app-kit/NSImageRep",
+  "objc2-app-kit/NSPasteboard",
   "objc2-app-kit/NSMenu",
   "objc2-app-kit/NSMenuItem",
   "objc2-app-kit/NSTextField",
@@ -41,6 +44,7 @@ drive = [
   "objc2-foundation/NSDictionary",
   "objc2-foundation/NSGeometry",
   "objc2-foundation/NSProcessInfo",
+  "objc2-foundation/NSUndoManager",
 ]
 
 [build-dependencies]
@@ -121,6 +125,11 @@ objc2-core-foundation = { version = "0.3", default-features = false, features = 
   "CFCGTypes",
   "CFDictionary",
   "CFString",
+] }
+objc2-core-graphics = { version = "0.3", optional = true, default-features = false, features = [
+  "std",
+  "CGEvent",
+  "CGEventTypes",
 ] }
 objc2-core-text = { version = "0.3", default-features = false, features = [
   "std",

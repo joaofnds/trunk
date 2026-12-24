@@ -283,6 +283,12 @@ machine:
   there, 1280 by 800, and shows wherever the user's own windows leave a gap.
   The app refuses every change of its activation policy, which starts as the one
   that prohibits activation, so it never becomes the active application.
+  To the page it is the active window all the same, so carets, hover states and
+  focus behave as they do for a user in front of it.
+- Its pointer, its held mouse buttons and its clipboard are its own. The user's
+  pointer never moves, and nothing they copied is read or replaced.
+- A link it opens is kept for `links` to print and never reaches the user's
+  browser.
 - Single-instance is off, because every drive instance shares one identifier
   (`com.joaofnds.trunk.drive`, product name `Trunk Drive`) and the plugin would
   hand a second agent's launch to the first agent's instance.
@@ -302,11 +308,13 @@ makes later.
 `scripts/drive/drive.ts` is the client. `launch` starts an instance on a
 repository and prints its directory, and every other verb reads that directory
 from `TRUNK_DRIVE_DIR`. The usage block at the top of `drive.ts` lists every
-verb. A control is named by its role and the name a user reads on it, and a name
-the page shows twice is told apart by its landmark with `--in`. The repository
-`launch` opens and the path `pick` answers with are made absolute, except the
-name of a repository on another machine, `tailnet://<machine><absolute path>`, which
-reaches the window as typed. An instance opens such a name through the Tailscale
+verb. A control is named by its role and the name a user reads on it. A name the
+page shows twice is told apart by its landmark with `--in`, and one that ends in
+something that changes, such as a commit row's age, is given up to there with
+`--starting`. The role `text` stands for text that no control names, such as a
+line of code. The repository `launch` opens and the path `pick` answers with are
+made absolute, except the name of a repository on another machine,
+`tailnet://<machine><absolute path>`, which reaches the window as typed. An instance opens such a name through the Tailscale
 client it finds, as `docs/architecture/serve-wire.md` says under Starting it, and only
 a machine signed in with this machine's login, as it says under The viewing side. Run from the repository root. A shell variable does not outlive an
 agent's tool call, so either run a block like the one below as one script or pass
@@ -341,8 +349,20 @@ drive quit
 rm -rf "$(dirname "$REPO")"
 ```
 
-`rows` prints the commit rows the graph shows, `click` and `type` act on a
-control, `key` presses a key in the focused element, and `list <role>` reads the
+The mouse and the keys reach the page as `NSEvent`s, so it meets them as it meets
+a user's, trusted and through the same hit testing, focus and editing. `click`
+takes `--with Shift`, `--times 2` and `--middle`, and `hover`, `drag`, `scroll`
+and `select` move the pointer, drag by pixels, turn the wheel and select text by
+dragging over it. A gesture waits until its control is shown, enabled and still,
+scrolls it into view, and fails naming what covers it. `type` puts text at the
+end of a field, in any script. `key` presses a key such as `ArrowDown`, `Tab` or
+`Meta+z` in whatever holds the focus, and `menu-bar Edit Undo` and its siblings
+act there too. `clipboard` and `set-clipboard` read and write the instance's own
+clipboard.
+
+`resize` gives the page a size, `deactivate` and `activate` take the window's
+focus away and back, and `relaunch` quits the app and starts it again on what it
+saved. `rows` prints the commit rows the graph shows, and `list <role>` reads the
 names of the controls shown, disabled ones included. `snapshot <png>` writes the
 page as the webview draws it, without the title bar or a sheet in front of it.
 `drawing` says whether the page keeps drawing while other windows cover it and
@@ -356,25 +376,19 @@ after 20s, counted from when the page is ready, and the first request after
 `launch` may wait up to 25s for that. A request to the native side fails within
 10 to 20s, and the client gives up on any request after 60s.
 
-Five places where the drive instance differs from the app a user runs:
+Six places where the drive instance differs from the app a user runs:
 
-- `click`, `type` and `key` send DOM events to the page, not keystrokes to the
-  app. `type` appends to the field's value, and a shortcut the native menu owns,
-  such as Cmd+F, undo or paste, never reaches the menu. `chord Meta+z` offers a
-  modifier and a letter to the drive window as an `NSEvent` key equivalent, so
-  the page meets it as it meets a real key press. The page's web view claims
-  every key and passes one the page leaves on to the whole menu bar, so `chord`
-  refuses a key that a menu item outside the Edit menu owns, such as Cmd+Q, and
-  whether the page took a key shows only in what the page did. `menu-bar Edit
-  Find` fires Find. A text field's own undo cannot be seen through the drive
-  route. The Edit menu's Undo and Paste send their actions to the key window's
-  first responder, and a drive window is never the key window, so they do
-  nothing whether `menu-bar` chooses them or `chord` reaches them.
+- `key` refuses a key that a menu item outside the Edit menu owns, such as
+  Cmd+Q, because the page's web view passes a key the page leaves on to the whole
+  menu bar. Whether the page took a key shows only in what the page did.
 - A context menu is recorded rather than shown, because a menu with no position
-  opens under the real cursor and its tracking loop takes the user's input.
-  `menu` reads it and `choose` fires an item by its label path, as `choose
-  "Reset..." Soft`. Any click or key press drops the recorded menu, as a real
-  menu closes.
+  opens under the real cursor and its tracking loop takes the user's input. The
+  right click that opens it is the one gesture sent as DOM events, since a real
+  one could open WebKit's own menu. `menu` reads the recorded menu and `choose`
+  fires an item by its label path, as `choose "Reset..." Soft`. Any click, key
+  press or typing drops it, as a real menu closes.
+- `drag` refuses a link or an image, because macOS would show that drag under the
+  user's own pointer.
 - The folder picker is answered by a stand-in on the page (`picker`, `pick
   <path>`, `dismiss-picker`), because the real panel draws above every app's
   windows.
@@ -389,7 +403,8 @@ Five places where the drive instance differs from the app a user runs:
 Message dialogs are the real ones, shown as a sheet on the drive window.
 
 `just drive-smoke` runs two instances side by side and commits through one, and
-`just drive-native` runs the menu, dialog, picker and key-equivalent paths. Both also check from
+`just drive-native` runs the mouse, typing, menu, dialog, picker, window and
+restart paths. Both also check from
 a log of application activations that no instance became active. They launch
 apps, so `just check` does not run them. Run them after a change to the route.
 

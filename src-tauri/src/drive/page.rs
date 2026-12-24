@@ -10,10 +10,12 @@ use serde_json::Value;
 use tauri::{AppHandle, Listener, Manager, Runtime};
 
 use super::Result;
-use super::native::WebViewAddress;
+use super::native::{MAIN_DEADLINE, WebViewAddress};
 
 const READY_EVENT: &str = "trunk-drive:ready";
 const REPLY_EVENT: &str = "trunk-drive:reply";
+/// Carries the type of an event the page has handled.
+const HEARD_EVENT: &str = "trunk-drive:heard";
 /// How long an evaluation may wait, once for the page to say it is ready and once
 /// for its answer, before it is answered with a failure. Both waits together stay
 /// under the client's 60s (scripts/drive/drive.ts), so the page never runs an
@@ -31,9 +33,41 @@ pub(super) struct Page {
     became_ready: Condvar,
     pending: Mutex<HashMap<u64, mpsc::Sender<PageReply>>>,
     next_id: AtomicU64,
+    listening: Mutex<Vec<(&'static str, mpsc::Sender<()>)>>,
 }
 
 impl Page {
+    /// Does `act`, then waits until the page has handled an event of type
+    /// `event`, which the page tells of outside an evaluation, since an
+    /// evaluation never runs while a dialog the event opened is showing.
+    pub(super) fn hearing(
+        &self,
+        event: &'static str,
+        act: impl FnOnce() -> Result<Value>,
+    ) -> Result<Value> {
+        let (sender, heard) = mpsc::channel();
+        self.listening
+            .lock()
+            .expect("the listening lock")
+            .push((event, sender));
+        let value = act()?;
+
+        heard
+            .recv_timeout(MAIN_DEADLINE)
+            .map_err(|_| format!("the page heard no {event}"))?;
+        Ok(value)
+    }
+
+    fn tell(&self, event: &str) {
+        self.listening
+            .lock()
+            .expect("the listening lock")
+            .extract_if(.., |(awaited, _)| *awaited == event)
+            .for_each(|(_, heard)| {
+                let _ = heard.send(());
+            });
+    }
+
     fn mark_ready(&self) {
         *self.ready.lock().expect("the ready lock") = true;
         self.became_ready.notify_all();
@@ -86,6 +120,14 @@ impl Page {
 pub(super) fn listen_to_page<R: Runtime>(app: &AppHandle<R>, page: &Arc<Page>) {
     let ready = Arc::clone(page);
     app.listen_any(READY_EVENT, move |_| ready.mark_ready());
+
+    let hearing = Arc::clone(page);
+    app.listen_any(HEARD_EVENT, move |event| {
+        match serde_json::from_str::<String>(event.payload()) {
+            Ok(event) => hearing.tell(&event),
+            Err(e) => eprintln!("drive: the page heard something unreadable: {e}"),
+        }
+    });
 
     let replies = Arc::clone(page);
     app.listen_any(REPLY_EVENT, move |event| {

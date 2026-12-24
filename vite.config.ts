@@ -34,19 +34,23 @@ const classicStartup: Plugin = {
 	},
 };
 
-// The drive build's folder picker (src/drive-dialog.ts).
-const driveDialog = fileURLToPath(
-	new URL("./src/drive-dialog.ts", import.meta.url),
+// What the drive build runs in place of a plugin that reaches the user's screen.
+const driveStandIns = new Map(
+	[
+		["@tauri-apps/plugin-dialog", "./src/drive-dialog.ts"],
+		["@tauri-apps/plugin-opener", "./src/drive-opener.ts"],
+	].map(([plugin, standIn]) => [
+		plugin,
+		fileURLToPath(new URL(standIn, import.meta.url)),
+	]),
 );
-const driveOpenPanel: Plugin = {
-	name: "drive-open-panel",
+const standInForPlugins: Plugin = {
+	name: "drive-stand-ins",
 	apply: "build",
 	enforce: "pre",
 	resolveId(source, importer) {
-		if (source !== "@tauri-apps/plugin-dialog" || importer === driveDialog) {
-			return null;
-		}
-		return driveDialog;
+		const standIn = driveStandIns.get(source);
+		return standIn && standIn !== importer ? standIn : null;
 	},
 };
 const driveBuild = env.VITE_TRUNK_DRIVE === "1";
@@ -56,7 +60,7 @@ export default defineConfig({
 		svelte(),
 		svelteTesting(),
 		macOSBundle && classicStartup,
-		driveBuild && driveOpenPanel,
+		driveBuild && standInForPlugins,
 	],
 	build: macOSBundle
 		? {

@@ -39,10 +39,10 @@ pub fn choose_menu_bar(path: Vec<String>) -> Result<Value> {
         if item.hasSubmenu() {
             return Err(format!("{title} opens a submenu; name one of its items too").into());
         }
-        if let Some(action) = item
+        let action = item
             .action()
-            .filter(|action| ON_SCREEN.contains(&action.name()))
-        {
+            .ok_or_else(|| format!("{title} does nothing"))?;
+        if ON_SCREEN.contains(&action.name()) {
             return Err(format!(
                 "{title} acts on the screen ({}), which the drive route never does",
                 action.name().to_string_lossy()

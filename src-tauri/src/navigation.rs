@@ -1,5 +1,6 @@
 //! Where the window may go: Trunk's own pages, and nowhere else.
 
+#[cfg(not(feature = "drive"))]
 use tauri_plugin_opener::OpenerExt;
 
 /// Navigation guard: any off-origin link (a rendered-markdown `<a href>`, say) is
@@ -13,11 +14,24 @@ pub fn guard<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
                 return true;
             }
             if matches!(url.scheme(), "http" | "https" | "mailto" | "tel") {
-                let _ = webview.opener().open_url(url.to_string(), None::<&str>);
+                open_outside(webview, url);
             }
             false
         })
         .build()
+}
+
+#[cfg(not(feature = "drive"))]
+fn open_outside<R: tauri::Runtime>(webview: &tauri::Webview<R>, url: &tauri::Url) {
+    let _ = webview.opener().open_url(url.to_string(), None::<&str>);
+}
+
+/// A drive instance never reaches the user's browser. A link the page handled
+/// itself is read with the client's `links`, and one that got past it is a
+/// defect, so it says so.
+#[cfg(feature = "drive")]
+fn open_outside<R: tauri::Runtime>(_webview: &tauri::Webview<R>, url: &tauri::Url) {
+    eprintln!("drive: the page let a link to {url} navigate");
 }
 
 /// Internal origins the webview may navigate to in-app: the Tauri/IPC schemes
