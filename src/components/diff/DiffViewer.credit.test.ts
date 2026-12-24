@@ -9,6 +9,7 @@ import {
 	CreditedCode,
 	clickCode,
 } from "../../__tests__/helpers/credited-code.js";
+import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import { showDiffViewer } from "../../__tests__/helpers/diff-viewer.js";
 import { aLineAuthor } from "../../__tests__/helpers/fake-line-authors.js";
 import { press } from "../../__tests__/helpers/press-button.js";
@@ -38,7 +39,7 @@ describe(DiffViewer, () => {
 							"README.md",
 						),
 					],
-					layoutMode,
+					preferences: preferencesWith({ layoutMode }),
 					contentMode,
 				});
 				await clickCode(screen.getByText("Read me first"));

@@ -100,7 +100,11 @@ const match = $derived(
 		]}
 		data-code-line={half ?? ""}
 		data-row={row}
-		>{@render diffLineText(line, layout.given.showInvisibles, match)}</span
+		>{@render diffLineText(
+			line,
+			layout.given.preferences.showInvisibles,
+			match,
+		)}</span
 	>
 {/snippet}
 

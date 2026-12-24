@@ -15,6 +15,7 @@ import {
 } from "./changed-file.js";
 import { clockContext } from "./clock-context.js";
 import { viewportOf } from "./diff-lines.js";
+import { preferencesWith } from "./diff-preferences.js";
 import { FakeHunkCommands } from "./fake-hunk-commands.js";
 import { FakeSelectedLines } from "./fake-selected-lines.js";
 import { restoreLayout, stubLayout } from "./layout-stub.js";
@@ -41,8 +42,7 @@ function hunkLayoutProps(overrides: Partial<HunkLayoutProps>): HunkLayoutProps {
 		selectedPath: PATH,
 		diffKind: "unstaged",
 		hunkCommands: new FakeHunkCommands(),
-		showInvisibles: false,
-		wordWrap: false,
+		preferences: preferencesWith({}),
 		selection: new FakeSelectedLines(),
 		isMerge: false,
 		collapsedFiles: new Set(),

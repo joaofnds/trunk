@@ -14,6 +14,7 @@ import {
 	paneOf,
 	selectedFile,
 } from "../../lib/diff/diff-pane.js";
+import type { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import type { ReadingAnchor } from "../../lib/diff/diff-reading-place.svelte.js";
 import type { HunkCommands } from "../../lib/diff/hunk-commands.js";
 import type { HunkContext } from "../../lib/diff/hunk-context.svelte.js";
@@ -34,12 +35,7 @@ import type { ThreadEditorSession } from "../../lib/review/review-editors.svelte
 import { filterThreads } from "../../lib/review/review-filter.js";
 import type { ThreadFolds } from "../../lib/review/thread-folds.svelte.js";
 import { threadLocation } from "../../lib/review/thread-location.js";
-import type {
-	ContentMode,
-	LayoutMode,
-	RenderMode,
-	ReviewFilter,
-} from "../../lib/types.js";
+import type { ContentMode, RenderMode, ReviewFilter } from "../../lib/types.js";
 import Button from "../../lib/ui/Button.svelte";
 import FullFileView from "./FullFileView.svelte";
 import HunkView from "./HunkView.svelte";
@@ -54,8 +50,7 @@ interface Props {
 	children: Snippet;
 	activeMatch?: DiffMatch | null;
 	contentMode: ContentMode;
-	contextLines: number;
-	layoutMode: LayoutMode;
+	preferences: DiffPreferences;
 	renderMode: RenderMode;
 	fileDiffs: readonly FileDiff[];
 	commitDetail: CommitDetail | null;
@@ -75,10 +70,6 @@ interface Props {
 	loadError: string | null;
 	onretry?: () => void;
 	hunkCommands: HunkCommands;
-	ignoreWhitespace: boolean;
-	onignorewhitespacechange: (ignore: boolean) => void;
-	showInvisibles: boolean;
-	wordWrap: boolean;
 	selection: SelectedLines;
 	isMerge: boolean;
 	keysActive: boolean;
@@ -115,8 +106,7 @@ let {
 	children,
 	activeMatch = null,
 	contentMode,
-	contextLines,
-	layoutMode,
+	preferences,
 	renderMode,
 	fileDiffs,
 	context,
@@ -133,10 +123,6 @@ let {
 	loadError,
 	onretry,
 	hunkCommands,
-	ignoreWhitespace,
-	onignorewhitespacechange,
-	showInvisibles,
-	wordWrap,
 	selection,
 	isMerge,
 	keysActive,
@@ -186,7 +172,7 @@ const pane = $derived(
 		failed: Boolean(loadError),
 		emptyCommit,
 		contentMode,
-		layoutMode,
+		layoutMode: preferences.layoutMode,
 		renderMode,
 	}),
 );
@@ -246,15 +232,15 @@ const inlineComposer = $derived(
 		{:else if pane === "rendered" && file}
 			<RenderedDiff
 				bind:this={renderedView}
-				{layoutMode}
+				layoutMode={preferences.layoutMode}
 				selectedPath={file.path}
 				oldPath={file.old_path}
 				{sides}
 				{repoPath}
 				{contentMode}
-				{contextLines}
-				{ignoreWhitespace}
-				{wordWrap}
+				contextLines={preferences.contextLines}
+				ignoreWhitespace={preferences.ignoreWhitespace}
+				wordWrap={preferences.wordWrap}
 				{startAt}
 				{refreshToken}
 				composer={composer ? { ...composer, footer: composerFooter } : null}
@@ -283,8 +269,8 @@ const inlineComposer = $derived(
 		{:else if pane === "no-changes"}
 			<NoChanges
 				{file}
-				{ignoreWhitespace}
-				onshowwhitespace={() => onignorewhitespacechange(false)}
+				ignoreWhitespace={preferences.ignoreWhitespace}
+				onshowwhitespace={() => preferences.changeIgnoreWhitespace(false)}
 				threads={threadsWithoutDiff}
 				{repoPath}
 				{folds}
@@ -301,8 +287,7 @@ const inlineComposer = $derived(
 				{selectedPath}
 				{diffKind}
 				{hunkCommands}
-				{showInvisibles}
-				{wordWrap}
+				{preferences}
 				{selection}
 				{isMerge}
 				{collapsedFiles}
@@ -331,8 +316,7 @@ const inlineComposer = $derived(
 				{keysActive}
 				{startAt}
 				{fileDiffs}
-				{showInvisibles}
-				{wordWrap}
+				{preferences}
 				{repoPath}
 				{diffKind}
 				{oncommentfullfile}
@@ -356,8 +340,7 @@ const inlineComposer = $derived(
 				{selectedPath}
 				{diffKind}
 				{hunkCommands}
-				{showInvisibles}
-				{wordWrap}
+				{preferences}
 				{selection}
 				{isMerge}
 				{collapsedFiles}

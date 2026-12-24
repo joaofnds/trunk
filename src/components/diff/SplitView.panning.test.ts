@@ -6,6 +6,7 @@ import {
 	hunkWith,
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
+import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import { setLayout } from "../../__tests__/helpers/layout-stub.js";
 import { showSideBySide } from "../../__tests__/helpers/shown-hunks.js";
 import { textsOf } from "../../__tests__/helpers/texts-of.js";
@@ -89,7 +90,7 @@ describe(SplitView, () => {
 
 	describe("word wrap", () => {
 		it("breaks a line mid-word when on", () => {
-			showSideBySide({ wordWrap: true });
+			showSideBySide({ preferences: preferencesWith({ wordWrap: true }) });
 
 			expect(shown(".diff-line-content")).toHaveClass(
 				"break-all",
@@ -98,7 +99,7 @@ describe(SplitView, () => {
 		});
 
 		it("keeps a line whole when off", () => {
-			showSideBySide({ wordWrap: false });
+			showSideBySide({ preferences: preferencesWith({ wordWrap: false }) });
 
 			expect(shown(".diff-line-content")).toHaveClass(
 				"break-normal",
@@ -109,14 +110,14 @@ describe(SplitView, () => {
 		// A wrapped half as wide as its text would run past the window rather than
 		// wrap into the height its row was given.
 		it("keeps the code as wide as its window when on", () => {
-			showSideBySide({ wordWrap: true });
+			showSideBySide({ preferences: preferencesWith({ wordWrap: true }) });
 
 			expect(shown(".split-pan")).toHaveClass("w-full");
 			expect(shown(".split-pan")).not.toHaveClass("w-max");
 		});
 
 		it("lets the code be as wide as its text when off", () => {
-			showSideBySide({ wordWrap: false });
+			showSideBySide({ preferences: preferencesWith({ wordWrap: false }) });
 
 			expect(shown(".split-pan")).toHaveClass("w-max");
 		});
@@ -158,7 +159,7 @@ describe(SplitView, () => {
 			showSideBySide({
 				contentMode: "full",
 				fileDiffs: [changedFile([hunkWith("@@ -1 +1 @@", [line])])],
-				showInvisibles: true,
+				preferences: preferencesWith({ showInvisibles: true }),
 				activeMatch: { row: 0, side: "new", start: 1, end: 6 },
 			});
 

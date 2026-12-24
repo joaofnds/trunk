@@ -2,8 +2,10 @@ import { screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { changedFile, PATH } from "../../__tests__/helpers/changed-file.js";
 import { nonMergeCommit } from "../../__tests__/helpers/diff-panel-files.js";
+import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import { threadOn } from "../../__tests__/helpers/diff-row-fixture.js";
 import { showDiffViewer } from "../../__tests__/helpers/diff-viewer.js";
+import { FakePreferences } from "../../__tests__/helpers/fake-preferences.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import type { FileDiff } from "../../lib/command-replies.js";
 import DiffViewer from "./DiffViewer.svelte";
@@ -50,7 +52,7 @@ describe(DiffViewer, () => {
 		describe("when whitespace is ignored", () => {
 			it("says ignoring it left nothing to show", async () => {
 				await showDiffViewer({
-					ignoreWhitespace: true,
+					preferences: preferencesWith({ ignoreWhitespace: true }),
 					fileDiffs: [unchangedReadme],
 				});
 
@@ -61,7 +63,7 @@ describe(DiffViewer, () => {
 
 			it("says a rename matches its old content only then", async () => {
 				await showDiffViewer({
-					ignoreWhitespace: true,
+					preferences: preferencesWith({ ignoreWhitespace: true }),
 					fileDiffs: [renamedReadme],
 				});
 
@@ -76,16 +78,13 @@ describe(DiffViewer, () => {
 				{ what: "an unchanged file", file: unchangedReadme },
 				{ what: "a rename", file: renamedReadme },
 			])("shows whitespace again from $what", async ({ file }) => {
-				const ignored: boolean[] = [];
-				await showDiffViewer({
-					ignoreWhitespace: true,
-					fileDiffs: [file],
-					onignorewhitespacechange: (ignore) => ignored.push(ignore),
-				});
+				FakePreferences.install();
+				const preferences = preferencesWith({ ignoreWhitespace: true });
+				await showDiffViewer({ preferences, fileDiffs: [file] });
 
 				await press("Show whitespace changes");
 
-				expect(ignored).toEqual([false]);
+				expect(preferences.ignoreWhitespace).toBe(false);
 			});
 		});
 	});

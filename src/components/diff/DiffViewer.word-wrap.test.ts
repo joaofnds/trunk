@@ -1,5 +1,6 @@
 import { screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import { DiffReader } from "../../__tests__/helpers/diff-reader.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { fortyHunks } from "../../__tests__/helpers/long-diff.js";
@@ -34,39 +35,51 @@ describe(DiffViewer, () => {
 		"in the %s view",
 		(layoutMode) => {
 			it("keeps the line at the top when lines wrap", async () => {
-				const reader = await DiffReader.open({ layoutMode, fileDiffs });
+				const reader = await DiffReader.open({
+					preferences: preferencesWith({ layoutMode }),
+					fileDiffs,
+				});
 				const unwrapped = reader.contentHeight;
 				await reader.scrollTo(lineAt(30, 2, LINE));
 
-				await reader.given({ wordWrap: true });
+				await reader.prefer({ layoutMode, wordWrap: true });
 
 				expect(reader.top).toBe(lineAt(30, 2, wrappedLine(reader, unwrapped)));
 			});
 
 			it("keeps a hunk's header at the top when lines wrap", async () => {
-				const reader = await DiffReader.open({ layoutMode, fileDiffs });
+				const reader = await DiffReader.open({
+					preferences: preferencesWith({ layoutMode }),
+					fileDiffs,
+				});
 				const unwrapped = reader.contentHeight;
 				await reader.scrollTo(headerAt(30, LINE));
 
-				await reader.given({ wordWrap: true });
+				await reader.prefer({ layoutMode, wordWrap: true });
 
 				expect(reader.top).toBe(headerAt(30, wrappedLine(reader, unwrapped)));
 			});
 
 			it("keeps the line at the top when lines stop wrapping", async () => {
-				const reader = await DiffReader.open({ layoutMode, fileDiffs });
+				const reader = await DiffReader.open({
+					preferences: preferencesWith({ layoutMode }),
+					fileDiffs,
+				});
 				const unwrapped = reader.contentHeight;
-				await reader.given({ wordWrap: true });
+				await reader.prefer({ layoutMode, wordWrap: true });
 				await reader.scrollTo(lineAt(30, 2, wrappedLine(reader, unwrapped)));
 
-				await reader.given({ wordWrap: false });
+				await reader.prefer({ layoutMode, wordWrap: false });
 
 				expect(reader.top).toBe(lineAt(30, 2, LINE));
 				expect(screen.getAllByText(`line 4003${wide}`)).not.toHaveLength(0);
 			});
 
 			it("keeps the line at the top when a wider font wraps it again", async () => {
-				const reader = await DiffReader.open({ layoutMode, fileDiffs });
+				const reader = await DiffReader.open({
+					preferences: preferencesWith({ layoutMode }),
+					fileDiffs,
+				});
 				const unwrapped = reader.contentHeight;
 				stubLayout({
 					replace: true,
@@ -77,7 +90,7 @@ describe(DiffViewer, () => {
 							? { width: 1800 }
 							: undefined,
 				});
-				await reader.given({ wordWrap: true });
+				await reader.prefer({ layoutMode, wordWrap: true });
 				const wrapped = wrappedLine(reader, unwrapped);
 				await reader.scrollTo(lineAt(30, 2, wrapped));
 

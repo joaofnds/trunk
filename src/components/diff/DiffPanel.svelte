@@ -497,8 +497,7 @@ function changeFile(action: StagingAction) {
 		{folds}
 		{keysActive}
 		contentMode={effectiveContentMode}
-		contextLines={diffPreferences.contextLines}
-		layoutMode={diffPreferences.layoutMode}
+		preferences={diffPreferences}
 		{renderMode}
 		{fileDiffs}
 		context={unfolded.context}
@@ -515,11 +514,6 @@ function changeFile(action: StagingAction) {
 		{loadError}
 		{onretry}
 		{hunkCommands}
-		ignoreWhitespace={diffPreferences.ignoreWhitespace}
-		onignorewhitespacechange={(ignore) =>
-			diffPreferences.changeIgnoreWhitespace(ignore)}
-		showInvisibles={diffPreferences.showInvisibles}
-		wordWrap={diffPreferences.wordWrap}
 		{selection}
 		{isMerge}
 		{collapsedFiles}

@@ -12,11 +12,9 @@ import {
 	testDiff,
 } from "../../__tests__/helpers/diff-panel-files.js";
 import { diffPanelHost } from "../../__tests__/helpers/diff-panel-host.js";
+import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import {
-	preferencesWith,
-	showCommitDiff,
-} from "../../__tests__/helpers/shown-diff.js";
+import { showCommitDiff } from "../../__tests__/helpers/shown-diff.js";
 import type { CommitDetail, FileDiff } from "../../lib/command-replies.js";
 import { pathKey } from "../../lib/files/file-status.js";
 import type { ShownFile } from "../../lib/files/shown-file.js";

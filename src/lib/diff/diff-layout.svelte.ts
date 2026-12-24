@@ -23,6 +23,7 @@ import {
 import type { SideLine } from "./code-keys.js";
 import type { DiffMatch } from "./diff-find.js";
 import type { DiffListHandle } from "./diff-list-handle.js";
+import type { DiffPreferences } from "./diff-preferences.svelte.js";
 import { attachRanges } from "./diff-ranges.js";
 import type { ReadingAnchor } from "./diff-reading-place.svelte.js";
 import { InlineRowGeometry, SplitRowGeometry } from "./diff-row-geometry.js";
@@ -35,8 +36,7 @@ export interface DiffLayoutProps {
 	readonly diffKind: PanelDiffKind;
 	readonly repoPath: string;
 	readonly activeMatch: DiffMatch | null;
-	readonly showInvisibles: boolean;
-	readonly wordWrap: boolean;
+	readonly preferences: Pick<DiffPreferences, "showInvisibles" | "wordWrap">;
 	readonly takesComments: boolean;
 	readonly reviewFilter: ReviewFilter;
 	readonly viewComments: readonly Thread[];
@@ -76,7 +76,7 @@ function modelOf(
 		fileDiffs,
 		viewComments,
 		reviewFilter,
-		showInvisibles,
+		preferences,
 		composer,
 	}: DiffLayoutProps,
 	shown: ShownRows,
@@ -90,7 +90,7 @@ function modelOf(
 			comments: viewComments,
 			reviewFilter,
 			tabSize: TAB_SIZE,
-			invisibles: showInvisibles,
+			invisibles: preferences.showInvisibles,
 			composer: composer?.place ?? null,
 		});
 	});
@@ -105,7 +105,7 @@ function viewDeps(layout: DiffLayout, shown: () => ShownRows) {
 
 	return {
 		model: () => layout.model,
-		wordWrap: () => given.wordWrap,
+		wordWrap: () => given.preferences.wordWrap,
 		composer: () => given.composer?.place ?? null,
 		list: () => layout.list,
 		startAt: () => given.startAt,

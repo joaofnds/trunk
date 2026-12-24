@@ -5,6 +5,7 @@ import DiffViewer from "../../components/diff/DiffViewer.svelte";
 import { sidesOf } from "../../lib/files/diff-sides.js";
 import { ThreadFolds } from "../../lib/review/thread-folds.svelte.js";
 import { clockContext } from "./clock-context.js";
+import { preferencesWith } from "./diff-preferences.js";
 import { FakeHunkCommands } from "./fake-hunk-commands.js";
 import { FakeSelectedLines } from "./fake-selected-lines.js";
 import { restoreLayout, stubLayout } from "./layout-stub.js";
@@ -23,8 +24,7 @@ function diffViewerProps(
 		...commentingDiff,
 		folds: new ThreadFolds(),
 		contentMode: "hunk",
-		contextLines: 3,
-		layoutMode: "inline",
+		preferences: preferencesWith({}),
 		renderMode: "source",
 		fileDiffs: [],
 		commitDetail: null,
@@ -32,9 +32,6 @@ function diffViewerProps(
 		diffKind: "unstaged",
 		loading: false,
 		hunkCommands: new FakeHunkCommands(),
-		ignoreWhitespace: false,
-		showInvisibles: false,
-		wordWrap: false,
 		selection: new FakeSelectedLines(),
 		isMerge: false,
 		keysActive: true,
@@ -47,7 +44,6 @@ function diffViewerProps(
 		subject: "",
 		repoPath: "/repo",
 		oncommentfullfile: () => {},
-		onignorewhitespacechange: () => {},
 		children: nothingDrawn,
 		openAt: null,
 		emptyCommit: false,

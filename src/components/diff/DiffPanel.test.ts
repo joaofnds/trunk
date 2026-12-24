@@ -10,11 +10,11 @@ import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
 import { lineOf, numbersBeside } from "../../__tests__/helpers/diff-lines.js";
 import { testDiff } from "../../__tests__/helpers/diff-panel-files.js";
 import { diffPanelHost } from "../../__tests__/helpers/diff-panel-host.js";
+import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import {
 	diffProps,
 	flushPrefs,
-	preferencesWith,
 	showDiff,
 } from "../../__tests__/helpers/shown-diff.js";
 import { textsOf } from "../../__tests__/helpers/texts-of.js";

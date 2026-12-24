@@ -8,6 +8,7 @@ import {
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
+import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import { threadOn } from "../../__tests__/helpers/diff-row-fixture.js";
 import { reportWidthOf } from "../../__tests__/helpers/fake-resize-observer.js";
 import { fullFileProps } from "../../__tests__/helpers/full-file-props.js";
@@ -153,7 +154,9 @@ describe("FullFileView sizes", () => {
 
 	it("gives the content the pane's own width when rows wrap", () => {
 		render(FullFileView, {
-			props: fullFileProps({ wordWrap: true }),
+			props: fullFileProps({
+				preferences: preferencesWith({ wordWrap: true }),
+			}),
 			context: clockContext(),
 		});
 
@@ -172,7 +175,9 @@ describe("FullFileView sizes", () => {
 		});
 
 		render(FullFileView, {
-			props: fullFileProps({ wordWrap: true }),
+			props: fullFileProps({
+				preferences: preferencesWith({ wordWrap: true }),
+			}),
 			context: clockContext(),
 		});
 
@@ -182,7 +187,9 @@ describe("FullFileView sizes", () => {
 
 	it("breaks a wrapped row at the column limit rather than at a space", () => {
 		render(FullFileView, {
-			props: fullFileProps({ wordWrap: true }),
+			props: fullFileProps({
+				preferences: preferencesWith({ wordWrap: true }),
+			}),
 			context: clockContext(),
 		});
 
@@ -209,7 +216,7 @@ describe("FullFileView sizes", () => {
 		render(FullFileView, {
 			props: fullFileProps({
 				fileDiffs: [tenWideLines],
-				wordWrap: true,
+				preferences: preferencesWith({ wordWrap: true }),
 				diffKind: "staged",
 			}),
 			context: clockContext(),
@@ -250,7 +257,7 @@ describe("FullFileView whitespace", () => {
 		render(FullFileView, {
 			props: fullFileProps({
 				fileDiffs: [oneAddedLine("\t x")],
-				showInvisibles: true,
+				preferences: preferencesWith({ showInvisibles: true }),
 			}),
 			context: clockContext(),
 		});
@@ -270,7 +277,7 @@ describe("FullFileView whitespace", () => {
 			render(FullFileView, {
 				props: fullFileProps({
 					fileDiffs: [oneAddedLine(" a b  \n", spans)],
-					showInvisibles: true,
+					preferences: preferencesWith({ showInvisibles: true }),
 				}),
 				context: clockContext(),
 			});

@@ -8,6 +8,7 @@ import {
 	removed,
 	unchanged,
 } from "./changed-file.js";
+import { preferencesWith } from "./diff-preferences.js";
 import { plainLayout } from "./plain-layout.js";
 import { commentingDiff } from "./review-props.js";
 
@@ -33,8 +34,7 @@ export function fullFileProps(
 		...plainLayout,
 		folds: new ThreadFolds(),
 		fileDiffs: [modifiedFile],
-		showInvisibles: false,
-		wordWrap: false,
+		preferences: preferencesWith({}),
 		repoPath: "/repo",
 		diffKind: "commit",
 		keysActive: true,

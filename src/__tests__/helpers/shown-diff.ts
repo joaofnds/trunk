@@ -2,10 +2,6 @@ import { setImmediate as settled } from "node:timers/promises";
 import { render } from "@testing-library/svelte";
 import { type ComponentProps, tick } from "svelte";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import {
-	DiffPreferences,
-	type DiffSettings,
-} from "../../lib/diff/diff-preferences.svelte.js";
 import { clockContext } from "./clock-context.js";
 import DiffPanel from "./controlled-diff-panel.svelte";
 import { nonMergeCommit, testDiff } from "./diff-panel-files.js";
@@ -56,19 +52,4 @@ export function showCommitDiff(overrides: Partial<DiffPanelProps> = {}) {
 export async function flushPrefs() {
 	await settled();
 	await tick();
-}
-
-/** The default settings, save the ones a test names. */
-export function preferencesWith(changed: Partial<DiffSettings>) {
-	return new DiffPreferences({
-		layoutMode: "inline",
-		renderMode: "source",
-		contextLines: 3,
-		ignoreWhitespace: false,
-		showInvisibles: false,
-		wordWrap: false,
-		lineCredit: true,
-		blameDetections: {},
-		...changed,
-	});
 }

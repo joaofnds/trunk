@@ -1,4 +1,6 @@
 import { fireEvent } from "@testing-library/svelte";
+import type { DiffSettings } from "../../lib/diff/diff-preferences.svelte.js";
+import { preferencesWith } from "./diff-preferences.js";
 import type { DiffViewerProps } from "./diff-viewer.js";
 import { showDiffViewer } from "./diff-viewer.js";
 import { repliesShown } from "./replies-shown.js";
@@ -36,6 +38,11 @@ export class DiffReader {
 	async given(props: Partial<DiffViewerProps>): Promise<void> {
 		await this.shown.rerender(props);
 		await repliesShown();
+	}
+
+	/** Shows the diff by the default settings, save the ones named. */
+	async prefer(changed: Partial<DiffSettings>): Promise<void> {
+		await this.given({ preferences: preferencesWith(changed) });
 	}
 
 	#find(selector: string): HTMLElement {

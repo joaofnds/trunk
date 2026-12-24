@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { changedFile } from "../../__tests__/helpers/changed-file.js";
+import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import { DiffReader } from "../../__tests__/helpers/diff-reader.js";
 import { fortyHunks, numberedHunk } from "../../__tests__/helpers/long-diff.js";
 import { FIXED_ROW_HEIGHTS } from "../../lib/diff/diff-row-heights.js";
@@ -22,7 +23,7 @@ describe(DiffViewer, () => {
 			const reader = await DiffReader.open({ fileDiffs: [hunks] });
 			await reader.scrollTo(line3003InHunks);
 
-			await reader.given({ layoutMode: "split" });
+			await reader.prefer({ layoutMode: "split" });
 
 			expect(reader.top).toBe(line3003InHunks);
 			expect(screen.getAllByText("line 3003")).not.toHaveLength(0);
@@ -35,7 +36,7 @@ describe(DiffViewer, () => {
 			});
 			await reader.scrollTo(line3003InFile);
 
-			await reader.given({ layoutMode: "split" });
+			await reader.prefer({ layoutMode: "split" });
 
 			expect(reader.top).toBe(line3003InFile);
 			expect(screen.getAllByText("line 3003")).not.toHaveLength(0);
@@ -47,7 +48,7 @@ describe(DiffViewer, () => {
 			"keeps the line at the top when %s hunks give way to the whole file",
 			async (layoutMode) => {
 				const reader = await DiffReader.open({
-					layoutMode,
+					preferences: preferencesWith({ layoutMode }),
 					fileDiffs: [hunks],
 				});
 				await reader.scrollTo(line3003InHunks);
@@ -99,7 +100,10 @@ describe(DiffViewer, () => {
 			await reader.scrollTo(line3003InHunks);
 
 			await reader.given({ subject: "bbbb", payloadStale: true });
-			await reader.given({ payloadStale: false, layoutMode: "split" });
+			await reader.given({
+				payloadStale: false,
+				preferences: preferencesWith({ layoutMode: "split" }),
+			});
 
 			expect(screen.getAllByText("line 1")).not.toHaveLength(0);
 			expect(screen.queryAllByText("line 3003")).toHaveLength(0);

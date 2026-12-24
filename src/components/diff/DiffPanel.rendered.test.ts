@@ -17,13 +17,13 @@ import {
 	diffPanelHost,
 	menuOffers,
 } from "../../__tests__/helpers/diff-panel-host.js";
+import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { aThreadId } from "../../__tests__/helpers/review-ids.js";
 import {
 	diffProps,
-	preferencesWith,
 	showCommitDiff,
 	showDiff,
 } from "../../__tests__/helpers/shown-diff.js";

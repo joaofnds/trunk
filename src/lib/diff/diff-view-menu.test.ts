@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { preferencesWith } from "../../__tests__/helpers/shown-diff.js";
 import type { Detection } from "../command-arguments.js";
 import { PLAIN_DETECTION } from "../history/blame-options.js";
 import {
