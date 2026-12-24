@@ -107,6 +107,26 @@ fn stash_save_partially_staged_file_non_overlapping_preserves_unstaged_edit() {
     ctx.assert_file_unstaged("file.txt");
 }
 
+#[cfg(unix)]
+#[test]
+fn stash_save_keeps_an_unstaged_executable_bit() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let ctx = TestContext::builder()
+        .with_file("run.sh", "committed\n")
+        .with_commit("Initial commit")
+        .build();
+    let script = ctx.repo_path().join("run.sh");
+    std::fs::write(&script, "staged\n").unwrap();
+    ctx.stage_file("run.sh").unwrap();
+    trunk_git::test_repo::make_executable(&script);
+
+    ctx.stash_save("wip").unwrap();
+
+    ctx.assert_file_content("run.sh", "committed\n");
+    assert_ne!(script.metadata().unwrap().permissions().mode() & 0o111, 0);
+}
+
 #[test]
 fn stash_save_partially_staged_file_overlapping_refuses_with_cannot_separate_changes() {
     let ctx = TestContext::builder()

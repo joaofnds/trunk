@@ -12,7 +12,10 @@ pub(super) fn unlink_if_idle(parent: &Dir, name: &OsStr) -> io::Result<()> {
 
 fn discard_error(error: io::Error) -> io::Error {
     if error.kind() == io::ErrorKind::ResourceBusy {
-        return io::Error::new(error.kind(), "Close the file and try discarding it again.");
+        return io::Error::new(
+            error.kind(),
+            "Another program has the file open. Close it there, then try again.",
+        );
     }
     error
 }

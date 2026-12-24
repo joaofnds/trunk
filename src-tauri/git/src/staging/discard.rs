@@ -11,7 +11,7 @@ mod macos;
 mod paths;
 mod same_file;
 
-use batch::{DiscardBatch, EmptyParent};
+pub(crate) use batch::{DiscardBatch, EmptyParent};
 pub(super) use directories::working_tree;
 pub(super) use entry::Entry;
 pub use paths::{discard_all, discard_paths};

@@ -67,7 +67,7 @@ impl<'a> Destination<'a> {
             && target_mode.is_none_or(|mode| mode == u32::from(FileMode::Link));
         if !submodule && !link && (!metadata.is_file() || metadata.nlink() > 1) {
             return Err(io::Error::other(
-                "Move the directory or link aside before discarding.",
+                "Move the directory or link aside, then try again.",
             ));
         }
 

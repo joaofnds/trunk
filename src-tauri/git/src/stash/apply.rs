@@ -1,11 +1,15 @@
 use std::collections::HashSet;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use git2::build::CheckoutBuilder;
-use git2::{CheckoutNotificationType, Commit, Index, IndexEntry, Repository, StashApplyOptions};
+use git2::{
+    CheckoutNotificationType, Commit, Diff, Index, IndexEntry, Repository, StashApplyOptions,
+};
 
+use super::changed_paths;
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
+use crate::staging::restore_staged_paths;
 
 /// Apply a stash over whatever is staged and leave it staged, as `git stash apply` does.
 ///
@@ -54,30 +58,27 @@ fn unstage_in_memory(
         ));
     }
 
-    let staged = staged_changes(repo, index, &head_tree)?;
+    let diff = repo.diff_tree_to_index(Some(&head_tree), Some(index), None)?;
+    let staged = staged_changes(index, &diff);
     if staged.is_empty() {
         return Ok(staged);
     }
 
     refuse_overlap(&staged, &stash_paths(repo, &repo.find_commit(oid.oid())?)?)?;
-    index.read_tree(&head_tree)?;
+    let paths = staged.iter().map(|change| change.path.as_path()).collect();
+    restore_staged_paths(index, &diff, &paths)?;
 
     Ok(staged)
 }
 
-fn staged_changes(
-    repo: &Repository,
-    index: &Index,
-    head_tree: &git2::Tree,
-) -> Result<Vec<StagedChange>, git2::Error> {
-    let diff = repo.diff_tree_to_index(Some(head_tree), Some(index), None)?;
-
-    Ok(changed_paths(&diff)
+fn staged_changes(index: &Index, diff: &Diff) -> Vec<StagedChange> {
+    changed_paths(diff)
+        .into_iter()
         .map(|path| StagedChange {
             entry: index.get_path(&path, 0),
             path,
         })
-        .collect())
+        .collect()
 }
 
 /// Git would merge a staged path with the stash's change to it, and putting the staged
@@ -105,18 +106,13 @@ fn refuse_overlap(staged: &[StagedChange], written: &HashSet<PathBuf>) -> Result
 fn stash_paths(repo: &Repository, stash: &Commit) -> Result<HashSet<PathBuf>, git2::Error> {
     let base = stash.parent(0)?.tree()?;
     let tracked = repo.diff_tree_to_tree(Some(&base), Some(&stash.tree()?), None)?;
-    let mut paths: HashSet<_> = changed_paths(&tracked).collect();
+    let mut paths: HashSet<_> = changed_paths(&tracked).into_iter().collect();
     if let Ok(untracked) = stash.parent(2) {
         let untracked = repo.diff_tree_to_tree(None, Some(&untracked.tree()?), None)?;
         paths.extend(changed_paths(&untracked));
     }
 
     Ok(paths)
-}
-
-fn changed_paths<'a>(diff: &'a git2::Diff<'_>) -> impl Iterator<Item = PathBuf> + 'a {
-    diff.deltas()
-        .filter_map(|delta| delta.new_file().path().map(Path::to_path_buf))
 }
 
 /// libgit2 applies a stash that conflicts and leaves the conflicts in the index. An apply

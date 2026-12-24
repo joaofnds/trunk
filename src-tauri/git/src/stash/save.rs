@@ -1,10 +1,13 @@
 mod cleaning;
-mod step;
 
-use std::io;
+use git2::{Delta, Index, Repository, Tree};
 
+use super::changed_paths;
 use crate::commit::summary;
 use crate::error::{Code, TrunkError};
+use crate::index_change::change_index_in_turn;
+use crate::repository::writing_in_memory;
+use crate::staging::restore_staged_paths;
 use crate::write_gate;
 use cleaning::Cleaning;
 
@@ -16,9 +19,9 @@ use cleaning::Cleaning;
 /// Returns `nothing_to_stash` when the index has no staged changes and
 /// `cannot_separate_changes` when a file's staged and unstaged edits overlap, both with
 /// nothing changed. Returns `stash_incomplete` when the entry was written but the worktree
-/// could not be cleaned, and the git error when the signature is unset or the stash will
+/// or the index could not be cleaned, and the git error when the signature is unset or the stash will
 /// not write.
-pub fn save_staged(repo: &git2::Repository, message: &str) -> Result<(), TrunkError> {
+pub fn save_staged(repo: &Repository, message: &str) -> Result<(), TrunkError> {
     write_gate::hold(repo, |repo| save_what_is_staged(repo, message))
 }
 
@@ -26,33 +29,62 @@ pub fn save_staged(repo: &git2::Repository, message: &str) -> Result<(), TrunkEr
 /// the staged work in the entry as well as in the index. Writing the entry last would
 /// instead leave it only in the index, over a worktree already reverted, where one ordinary
 /// unstage destroys it.
-fn save_what_is_staged(repo: &git2::Repository, message: &str) -> Result<(), TrunkError> {
-    let workdir = repo
-        .workdir()
-        .ok_or_else(|| TrunkError::new(Code::BareRepo, "Cannot stash in a bare repository"))?;
-    let head = born_head(repo)?;
-    let head_tree = head.peel_to_tree()?;
-    let mut index = repo.index()?;
-    let staged_tree = staged_tree(repo, &mut index, &head_tree)?;
-
-    let cleaning = Cleaning {
-        repo,
-        workdir,
-        index: &index,
-        head_tree: &head_tree,
-    };
-    let steps = cleaning.plan()?;
-    write_entry(repo, &head, &staged_tree, message)?;
-    for step in steps {
-        step.carry_out(workdir)
-            .map_err(|cause| TrunkError::new(Code::StashIncomplete, incomplete_message(&cause)))?;
+fn save_what_is_staged(repo: &Repository, message: &str) -> Result<(), TrunkError> {
+    if repo.is_bare() {
+        return Err(TrunkError::new(
+            Code::BareRepo,
+            "Cannot stash in a bare repository",
+        ));
     }
 
-    index.read_tree(&head_tree)?;
-    Ok(index.write()?)
+    let head = born_head(repo)?;
+    let head_tree = head.peel_to_tree()?;
+    let staged_tree = staged_tree(repo, &head_tree)?;
+    let staged = repo.diff_tree_to_tree(Some(&head_tree), Some(&staged_tree), None)?;
+    let staged = changed_paths(&staged);
+
+    let work = writing_in_memory(repo)?;
+    let cleaning = Cleaning::plan(&work, &head_tree, &staged)?;
+    write_entry(repo, &head, &staged_tree, message)?;
+    cleaning
+        .carry_out()
+        .and_then(|()| {
+            change_index_in_turn(repo, |index| {
+                unstage_what_was_stashed(repo, index, &head_tree, &staged_tree)
+            })
+        })
+        .map_err(|cause| TrunkError::new(Code::StashIncomplete, incomplete_message(&cause)))
 }
 
-fn born_head(repo: &git2::Repository) -> Result<git2::Reference<'_>, TrunkError> {
+/// Leaves staged what another git staged since the entry was made.
+fn unstage_what_was_stashed(
+    repo: &Repository,
+    index: &mut Index,
+    head_tree: &Tree,
+    stashed: &Tree,
+) -> Result<(), TrunkError> {
+    let staged = repo.diff_tree_to_index(Some(head_tree), Some(index), None)?;
+    let paths = staged
+        .deltas()
+        .filter_map(|delta| {
+            let now = delta.new_file();
+            let path = now.path()?;
+            let stashed = stashed.get_path(path).ok();
+            let unchanged = match (delta.status(), stashed) {
+                (Delta::Deleted, stashed) => stashed.is_none(),
+                (_, Some(entry)) => {
+                    entry.id() == now.id() && entry.filemode() == i32::from(now.mode())
+                }
+                (_, None) => false,
+            };
+            unchanged.then_some(path)
+        })
+        .collect();
+
+    restore_staged_paths(index, &staged, &paths)
+}
+
+fn born_head(repo: &Repository) -> Result<git2::Reference<'_>, TrunkError> {
     repo.head().map_err(|error| {
         if error.code() == git2::ErrorCode::UnbornBranch {
             return TrunkError::new(
@@ -66,10 +98,10 @@ fn born_head(repo: &git2::Repository) -> Result<git2::Reference<'_>, TrunkError>
 }
 
 fn staged_tree<'repo>(
-    repo: &'repo git2::Repository,
-    index: &mut git2::Index,
-    head_tree: &git2::Tree,
-) -> Result<git2::Tree<'repo>, TrunkError> {
+    repo: &'repo Repository,
+    head_tree: &Tree,
+) -> Result<Tree<'repo>, TrunkError> {
+    let mut index = repo.index()?;
     if index.has_conflicts() {
         return Err(TrunkError::new(
             Code::ConflictedIndex,
@@ -91,9 +123,9 @@ fn staged_tree<'repo>(
 /// The entry git itself writes: a commit of the worktree over HEAD and a commit of the
 /// index. Both hold the staged tree, since that is all this stash takes.
 fn write_entry(
-    repo: &git2::Repository,
+    repo: &Repository,
     head: &git2::Reference,
-    staged_tree: &git2::Tree,
+    staged_tree: &Tree,
     message: &str,
 ) -> Result<(), TrunkError> {
     let head_commit = head.peel_to_commit()?;
@@ -137,8 +169,12 @@ fn entry_title(message: &str, branch: &str, base: &str) -> String {
 /// fires, earlier files in the plan may already be reverted, and their staged content
 /// then lives only in the index and this entry. Dropping the entry would put that
 /// content one unstage from loss.
-fn incomplete_message(cause: &io::Error) -> String {
+fn incomplete_message(cause: &TrunkError) -> String {
     format!(
-        "The stash was created and holds your staged changes, but the working tree could not be cleaned: {cause}. Your changes are still staged. Fix the cause, then stash again."
+        "The stash was created and holds your staged changes, but they could not all be taken out of the working tree: {}. Your changes are still staged. Fix the cause, then stash again.",
+        cause.message.trim_end_matches('.')
     )
 }
+
+#[cfg(test)]
+mod tests;

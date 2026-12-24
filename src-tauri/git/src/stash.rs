@@ -4,7 +4,9 @@
 mod apply;
 mod save;
 
-use git2::Repository;
+use std::path::{Path, PathBuf};
+
+use git2::{Diff, Repository};
 
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
@@ -149,4 +151,10 @@ fn current_position(repo: &mut Repository, oid: CommitId) -> Result<usize, Trunk
             "That stash is no longer in this repository. It was applied or dropped elsewhere.",
         )
     })
+}
+
+fn changed_paths(diff: &Diff<'_>) -> Vec<PathBuf> {
+    diff.deltas()
+        .filter_map(|delta| delta.new_file().path().map(Path::to_path_buf))
+        .collect()
 }

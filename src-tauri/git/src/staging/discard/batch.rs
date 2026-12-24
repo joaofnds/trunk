@@ -23,7 +23,6 @@ use crate::git_path::git_path;
 pub struct DiscardBatch<'a> {
     repo: &'a Repository,
     root: Dir,
-    index: Index,
     selected: HashMap<&'a Path, io::Result<Destination<'a>>>,
 }
 
@@ -56,7 +55,6 @@ impl<'a> DiscardBatch<'a> {
         Ok(Self {
             repo,
             root,
-            index,
             selected,
         })
     }
@@ -67,12 +65,44 @@ impl<'a> DiscardBatch<'a> {
             .ok_or_else(|| io::Error::other("File was not selected for discard"))?
     }
 
+    /// Refuses the selection when any of its paths cannot be replaced, naming the first by
+    /// name.
+    ///
+    /// # Errors
+    ///
+    /// Returns `io_error` for a path that is obstructed or that another program holds open.
+    pub fn refuse_blocked(&self) -> Result<(), TrunkError> {
+        let blocked = self
+            .selected
+            .iter()
+            .filter_map(|(path, found)| Some((path, found.as_ref().err()?)))
+            .min_by_key(|(path, _)| **path);
+
+        blocked.map_or(Ok(()), |(path, error)| Err(cannot_restore(path, error)))
+    }
+
     /// Restore the tracked selection, leaving the index untouched.
     ///
     /// # Errors
     ///
     /// Refuses a changed or obstructed path, or a failed checkout.
     pub fn restore_from_index(&mut self, paths: &[impl AsRef<Path>]) -> Result<(), TrunkError> {
+        let mut index = self.repo.index()?;
+
+        self.restore_from(&mut index, paths)
+    }
+
+    /// Restore `paths` to what `source` holds for them, leaving the repository's index
+    /// untouched.
+    ///
+    /// # Errors
+    ///
+    /// Refuses a changed or obstructed path, or a failed checkout.
+    pub fn restore_from(
+        &mut self,
+        source: &mut Index,
+        paths: &[impl AsRef<Path>],
+    ) -> Result<(), TrunkError> {
         // A checkout without pathspecs would restore the entire working tree.
         if paths.is_empty() {
             return Ok(());
@@ -81,43 +111,37 @@ impl<'a> DiscardBatch<'a> {
         let mut destinations = Vec::with_capacity(paths.len());
         for path in paths {
             let path = path.as_ref();
-            if self.index.get_path(path, 0).is_none() {
+            if source.get_path(path, 0).is_none() {
                 return Err(TrunkError::new(
                     Code::IoError,
                     format!("{} is no longer tracked", path.display()),
                 ));
             }
-            let destination = self.take(path).map_err(|error| {
-                TrunkError::new(
-                    Code::IoError,
-                    format!("Cannot restore {}: {error}", path.display()),
-                )
-            })?;
-            destinations.push(destination);
+            destinations.push(
+                self.take(path)
+                    .map_err(|error| cannot_restore(path, &error))?,
+            );
         }
 
         #[cfg(unix)]
         {
             let executable_bit = ExecutableBit::configured(&self.repo.config()?);
-            checkout::restore(
-                self.repo,
-                &self.root,
-                &mut self.index,
-                destinations,
-                executable_bit,
-            )
-            .map_err(|error| TrunkError::new(Code::IoError, error.message))
+            checkout::restore(self.repo, &self.root, source, destinations, executable_bit)
+                .map_err(|error| TrunkError::new(Code::IoError, error.message))
         }
         #[cfg(windows)]
         {
             let mut checkout = git2::build::CheckoutBuilder::new();
-            checkout.force().disable_pathspec_match(true);
+            checkout
+                .force()
+                .disable_pathspec_match(true)
+                .update_index(false);
             for destination in destinations {
                 destination.check_current(&self.root)?;
                 checkout.path(destination.path);
             }
             self.repo
-                .checkout_index(Some(&mut self.index), Some(&mut checkout))?;
+                .checkout_index(Some(source), Some(&mut checkout))?;
             Ok(())
         }
     }
@@ -152,15 +176,40 @@ impl<'a> DiscardBatch<'a> {
         #[cfg(windows)]
         parent.remove_file(name)?;
 
-        if matches!(empty, EmptyParent::Remove) && path.components().count() > 1 {
-            let _ = parent.remove_open_dir();
+        drop(parent);
+        if matches!(empty, EmptyParent::Remove) {
+            self.remove_emptied_folders(path);
         }
 
         Ok(())
     }
+
+    /// Stops at the first folder that still holds something, which will not go.
+    fn remove_emptied_folders(&self, path: &Path) {
+        for folder in path.ancestors().skip(1) {
+            let Some(name) = folder.file_name() else {
+                return;
+            };
+            let removed = self
+                .root
+                .try_clone()
+                .and_then(|root| descend(root, folder))
+                .and_then(|parent| parent.remove_dir(name));
+            if removed.is_err() {
+                return;
+            }
+        }
+    }
 }
 
-/// What to do with the file's own directory if the discard empties it.
+fn cannot_restore(path: &Path, error: &io::Error) -> TrunkError {
+    TrunkError::new(
+        Code::IoError,
+        format!("Cannot restore {}: {error}", path.display()),
+    )
+}
+
+/// What to do with the folders a removal leaves empty.
 pub enum EmptyParent {
     Keep,
     Remove,

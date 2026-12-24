@@ -30,6 +30,21 @@ fn stash_save_staged_deletion_reverts_file_in_worktree() {
     ctx.assert_status_clean();
 }
 
+#[test]
+fn stash_save_removes_the_folders_a_staged_new_file_leaves_empty() {
+    let ctx = TestContext::builder()
+        .with_file("file.txt", "base")
+        .with_commit("Initial commit")
+        .build();
+    std::fs::create_dir_all(ctx.repo_path().join("new/deep")).unwrap();
+    std::fs::write(ctx.repo_path().join("new/deep/file.txt"), "new").unwrap();
+    ctx.stage_file("new/deep/file.txt").unwrap();
+
+    ctx.stash_save("wip").unwrap();
+
+    assert!(!ctx.repo_path().join("new").exists());
+}
+
 /// The entry is written before the worktree is cleaned, so that a failure here leaves
 /// the staged work in the entry as well as the index. The user needs to be told that.
 #[cfg(unix)]
