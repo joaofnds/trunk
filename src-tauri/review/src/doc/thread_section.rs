@@ -1,7 +1,7 @@
 use std::fmt::Write;
 
 use super::markdown::{
-    emit_fence, fence_language, neutralize_leading_hashes, sanitize_heading_text,
+    Fence, emit_fence, fence_language, neutralize_leading_hashes, sanitize_heading_text,
 };
 use super::{CommitLabels, DocThread, short_sha};
 use crate::anchor::{Anchor, Side, Source};
@@ -17,8 +17,13 @@ const fn side_label(side: &Side) -> &'static str {
     }
 }
 
-/// A comment or a reply, under the name of who wrote it.
-fn emit_text(out: &mut String, author: &str, text: &str) {
+/// A comment or a reply.
+struct Written<'a> {
+    author: &'a str,
+    text: &'a str,
+}
+
+fn emit_text(out: &mut String, Written { author, text }: Written<'_>) {
     let text = neutralize_leading_hashes(text);
 
     let _ = writeln!(out, "**{author}:**");
@@ -46,7 +51,13 @@ fn emit_excerpt(out: &mut String, thread: &DocThread, scope: Scope, info: &str) 
     }
 
     if let Some(excerpt) = &thread.excerpt {
-        emit_fence(out, excerpt, info);
+        emit_fence(
+            out,
+            Fence {
+                info,
+                body: excerpt,
+            },
+        );
     } else {
         out.push_str("No excerpt was captured for this thread.\n\n");
     }
@@ -93,13 +104,25 @@ pub(super) fn emit_thread_section(out: &mut String, commits: &CommitLabels, thre
         Channel::Human => "Reviewer",
         Channel::Agent => "Agent reviewer",
     };
-    emit_text(out, reviewer, &thread.text);
+    emit_text(
+        out,
+        Written {
+            author: reviewer,
+            text: &thread.text,
+        },
+    );
     for reply in &thread.replies {
         let author = match reply.channel {
             Channel::Human => "Human reply",
             Channel::Agent => "Agent reply",
         };
-        emit_text(out, author, &reply.text);
+        emit_text(
+            out,
+            Written {
+                author,
+                text: &reply.text,
+            },
+        );
     }
 }
 

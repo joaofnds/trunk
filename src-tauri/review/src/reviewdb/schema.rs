@@ -48,7 +48,7 @@ pub(crate) fn accept_unreleased_v8(conn: &Connection) -> Result<(), TrunkError> 
         return Ok(());
     }
 
-    if has_column(conn, "threads", "pin_block")? {
+    if threads_pin_content(conn)? {
         return Ok(());
     }
 
@@ -58,10 +58,10 @@ pub(crate) fn accept_unreleased_v8(conn: &Connection) -> Result<(), TrunkError> 
     Ok(())
 }
 
-fn has_column(conn: &Connection, table: &str, column: &str) -> Result<bool, TrunkError> {
+fn threads_pin_content(conn: &Connection) -> Result<bool, TrunkError> {
     conn.one(
-        "SELECT EXISTS(SELECT 1 FROM pragma_table_info(?1) WHERE name = ?2)",
-        rusqlite::params![table, column],
+        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('threads') WHERE name = 'pin_block')",
+        [],
         |row| row.get(0),
     )
 }

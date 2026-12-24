@@ -20,6 +20,7 @@ use crate::reviewdb::Store;
 use crate::reviewdb::commits::Rewrite;
 use crate::reviewdb::follows::{self, AnchoredThread, References};
 use git2::{Oid, Repository};
+use lines::Replaced;
 use replacement::replacement;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::hash::BuildHasher;
@@ -75,8 +76,12 @@ pub fn follow_while<S: BuildHasher>(
         };
 
         let replacement = repo.find_commit(replacement)?;
+        let replaced = Replaced {
+            original: &commit,
+            replacement: &replacement,
+        };
         for thread in on_commit.remove(&left).unwrap_or_default() {
-            moves.push(thread::carry(repo, &commit, &replacement, thread)?);
+            moves.push(thread::carry(repo, replaced, thread)?);
         }
         rewrites.push(Rewrite {
             from: left.to_string(),

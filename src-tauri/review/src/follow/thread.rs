@@ -1,30 +1,36 @@
 //! Carrying one thread onto the commit that replaced its own.
 
-use super::lines;
+use super::lines::{self, Replaced};
 use crate::reviewdb::follows::{AnchoredThread, Landed, LineRange, Lines, Move};
 use git2::{Commit, Oid, Repository};
 use trunk_git::commit;
 use trunk_git::error::TrunkError;
 
-/// The move that takes `thread` from `left` to `replacement`, deciding whether
+/// The move that takes `thread` onto the replacement of its commit, deciding whether
 /// its code changed against the commit it was written on.
 pub(super) fn carry(
     repo: &Repository,
-    left: &Commit<'_>,
-    replacement: &Commit<'_>,
+    commits: Replaced<'_, '_>,
     thread: AnchoredThread,
 ) -> Result<Move, TrunkError> {
-    let to_oid = replacement.id().to_string();
+    let to_oid = commits.replacement.id().to_string();
     let Some(lines) = &thread.lines else {
         return Ok(thread.moved_to(to_oid, None));
     };
 
-    let basis = Basis::of(repo, left, &thread, lines.range)?;
+    let basis = Basis::of(repo, commits.original, &thread, lines.range)?;
     let written = Lines {
         range: basis.range,
         ..lines.clone()
     };
-    let carried = lines::carry(repo, &basis.commit, replacement, &written)?;
+    let carried = lines::carry(
+        repo,
+        Replaced {
+            original: &basis.commit,
+            ..commits
+        },
+        &written,
+    )?;
     let landed = Landed {
         changed: carried.changed || basis.changed_before,
         ..carried

@@ -49,27 +49,6 @@ pub fn seed(
     Ok(())
 }
 
-/// Add one commit if absent. Idempotent.
-///
-/// # Errors
-///
-/// Returns the `SQLite` error when the write fails.
-pub fn add(
-    conn: &Connection,
-    review_id: &ReviewId,
-    oid: &str,
-    subject: &str,
-) -> Result<(), TrunkError> {
-    seed(
-        conn,
-        review_id,
-        &[ReviewCommit {
-            oid: oid.to_string(),
-            subject: subject.to_string(),
-        }],
-    )
-}
-
 /// Remove one commit. A miss is a no-op.
 ///
 /// # Errors

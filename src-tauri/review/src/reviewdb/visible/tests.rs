@@ -2,8 +2,12 @@ use super::*;
 use trunk_git::error::TrunkError;
 
 fn resolve(candidates: &[&str], raw: &str) -> Result<String, TrunkError> {
-    let owned: Vec<String> = candidates.iter().map(|s| (*s).to_string()).collect();
-    resolve_unique(owned, |s| s.as_str(), raw, "review")
+    Candidates {
+        noun: "review",
+        all: candidates.iter().map(|id| (*id).to_owned()).collect(),
+        id_of: |id: &String| id.as_str(),
+    }
+    .named(raw)
 }
 
 #[test]

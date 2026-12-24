@@ -2,7 +2,8 @@ use tauri::{AppHandle, Runtime};
 use trunk_git::commit;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
-use trunk_review::reviewdb::{commits, now_secs, reviews, snapshots};
+use trunk_review::reviewdb::commits::{self, ReviewCommit};
+use trunk_review::reviewdb::{now_secs, reviews, snapshots};
 use trunk_review::snapshot::SnapshotKind;
 
 use crate::commands::review::repo_reviews::RepoReviews;
@@ -22,7 +23,12 @@ pub(crate) async fn add_review_commit<R: Runtime>(
             store.write(|tx| {
                 let review_id = reviews::ensure_active(tx, canonical, now)?;
                 let subject = member_subject(&repo, &snapshots::get(tx, canonical)?, oid)?;
-                commits::add(tx, &review_id, &oid.to_string(), &subject)
+                let member = ReviewCommit {
+                    oid: oid.to_string(),
+                    subject,
+                };
+
+                commits::seed(tx, &review_id, &[member])
             })
         })
         .await

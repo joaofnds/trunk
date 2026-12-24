@@ -1,6 +1,6 @@
 //! The run of history a review can be started on.
 
-use git2::{Commit, ErrorCode, Oid, Repository, Sort};
+use git2::{ErrorCode, Oid, Repository, Sort};
 use trunk_git::error::{Code, TrunkError};
 
 /// Every commit from `base` up to `tip`, both of them in it.
@@ -19,8 +19,8 @@ impl CommitRange {
     /// does not descend from the base, and a `git_*` code when the walk between them fails.
     pub fn commits(self, repo: &Repository) -> Result<Vec<Oid>, TrunkError> {
         let base = repo.find_commit(self.base)?;
-        let tip = repo.find_commit(self.tip)?;
-        refuse_unless_descended(repo, &base, &tip)?;
+        repo.find_commit(self.tip)?;
+        self.refuse_unless_descended(repo)?;
 
         let mut walk = repo.revwalk()?;
         walk.set_sorting(Sort::TOPOLOGICAL | Sort::TIME)?;
@@ -31,32 +31,28 @@ impl CommitRange {
 
         Ok(walk.collect::<Result<_, _>>()?)
     }
-}
 
-fn refuse_unless_descended(
-    repo: &Repository,
-    base: &Commit<'_>,
-    tip: &Commit<'_>,
-) -> Result<(), TrunkError> {
-    let shared = match repo.merge_base(base.id(), tip.id()) {
-        Ok(shared) => shared,
-        Err(none) if none.code() == ErrorCode::NotFound => {
+    fn refuse_unless_descended(self, repo: &Repository) -> Result<(), TrunkError> {
+        let shared = match repo.merge_base(self.base, self.tip) {
+            Ok(shared) => shared,
+            Err(none) if none.code() == ErrorCode::NotFound => {
+                return Err(TrunkError::new(
+                    Code::UnrelatedHistory,
+                    "These commits share no history",
+                ));
+            }
+            Err(unreadable) => return Err(unreadable.into()),
+        };
+
+        if shared != self.base {
             return Err(TrunkError::new(
-                Code::UnrelatedHistory,
-                "These commits share no history",
+                Code::BadRange,
+                "Base is not an ancestor of tip",
             ));
         }
-        Err(unreadable) => return Err(unreadable.into()),
-    };
 
-    if shared != base.id() {
-        return Err(TrunkError::new(
-            Code::BadRange,
-            "Base is not an ancestor of tip",
-        ));
+        Ok(())
     }
-
-    Ok(())
 }
 
 #[cfg(test)]

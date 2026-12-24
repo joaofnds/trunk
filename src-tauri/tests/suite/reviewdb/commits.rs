@@ -43,10 +43,10 @@ fn adding_and_removing_a_commit_is_idempotent() {
         .unwrap();
 
     store
-        .write(|tx| reviewdb::commits::add(tx, &id, "oid-a", "subject a"))
+        .write(|tx| reviewdb::commits::seed(tx, &id, &[member("oid-a", "subject a")]))
         .unwrap();
     store
-        .write(|tx| reviewdb::commits::add(tx, &id, "oid-a", "subject a"))
+        .write(|tx| reviewdb::commits::seed(tx, &id, &[member("oid-a", "subject a")]))
         .unwrap();
     assert_eq!(
         store
@@ -84,7 +84,7 @@ fn each_review_carries_its_own_commit_set() {
         .unwrap();
 
     store
-        .write(|tx| reviewdb::commits::add(tx, &first, "only-in-first", "s"))
+        .write(|tx| reviewdb::commits::seed(tx, &first, &[member("only-in-first", "s")]))
         .unwrap();
 
     assert_eq!(
@@ -105,7 +105,7 @@ fn a_range_seed_keeps_hand_picked_commits() {
         .write(|tx| reviewdb::reviews::create(tx, &canonical, None, 1_000))
         .unwrap();
     store
-        .write(|tx| reviewdb::commits::add(tx, &id, "picked", "s"))
+        .write(|tx| reviewdb::commits::seed(tx, &id, &[member("picked", "s")]))
         .unwrap();
 
     store

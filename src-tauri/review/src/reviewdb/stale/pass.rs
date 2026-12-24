@@ -4,7 +4,6 @@ use super::checkout::SnapshotStanding;
 use super::generation::{Clock, Looked};
 use super::thread::{self, Change, Marked};
 use crate::anchor::Anchor;
-use crate::content_pin;
 use crate::content_pin::ContentPin;
 use crate::reviewdb::Store;
 use crate::reviewdb::minted::Provenance;
@@ -152,7 +151,7 @@ impl Verdict {
             };
         }
 
-        let line = content_pin::find(&text, &pin.block, pin.ordinal);
+        let line = pin.line_in(&text);
 
         Self {
             stale: line.is_none(),

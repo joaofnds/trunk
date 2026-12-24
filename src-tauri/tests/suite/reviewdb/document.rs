@@ -10,7 +10,7 @@ use trunk_review::reviewdb::threads::NewThread;
 use trunk_review::submission::submit;
 
 use crate::common::context::TestContext;
-use crate::reviewdb::fixtures::comments::{diff_anchor, held, on_lines, submission};
+use crate::reviewdb::fixtures::comments::{diff_anchor, held, member, on_lines, submission};
 use crate::reviewdb::fixtures::stored::only_review;
 
 /// The document the panel copies while it shows the threads `shown` names.
@@ -55,7 +55,7 @@ mod of_a_review_the_agent_was_not_sent {
         submit(&store, &canonical, note("second note", head), 1_000).unwrap();
         let review = only_review(&store, &canonical).id;
         store
-            .write(|tx| reviewdb::commits::add(tx, &review, head, "head subject"))
+            .write(|tx| reviewdb::commits::seed(tx, &review, &[member(head, "head subject")]))
             .unwrap();
 
         let doc = panel_doc(ctx, &store, &review, &every_thread(&store, &review)).unwrap();

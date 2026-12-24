@@ -7,15 +7,21 @@ use git2::{Commit, Repository, Tree};
 use std::path::Path;
 use trunk_git::error::TrunkError;
 
-/// Carry `lines` from `basis` to `replacement`.
+/// A commit, and the copy that replaced it.
+#[derive(Clone, Copy)]
+pub(super) struct Replaced<'a, 'r> {
+    pub(super) original: &'a Commit<'r>,
+    pub(super) replacement: &'a Commit<'r>,
+}
+
+/// Carry `lines` from the original to its replacement.
 pub(super) fn carry(
     repo: &Repository,
-    basis: &Commit<'_>,
-    replacement: &Commit<'_>,
+    commits: Replaced<'_, '_>,
     lines: &Lines,
 ) -> Result<Landed, TrunkError> {
-    let before = side_tree(basis, &lines.side)?;
-    let after = side_tree(replacement, &lines.side)?;
+    let before = side_tree(commits.original, &lines.side)?;
+    let after = side_tree(commits.replacement, &lines.side)?;
     let path = Path::new(&lines.file_path);
 
     let Some(after_blob) = blob_at(repo, after.as_ref(), path)? else {

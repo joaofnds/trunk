@@ -188,7 +188,7 @@ fn classify_pin(
         .map_err(|_| OrphanReason::Unreadable)?
         .ok_or(OrphanReason::FileGone)?;
 
-    if scope == Scope::WholeFile || content_pin::occurs(&text, &pin.block) {
+    if scope == Scope::WholeFile || pin.line_in(&text).is_some() {
         Ok(())
     } else {
         Err(OrphanReason::ContentGone)

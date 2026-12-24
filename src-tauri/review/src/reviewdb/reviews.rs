@@ -35,13 +35,18 @@ pub enum ReviewState {
     Settled,
 }
 
+/// The sent threads of a review still waiting on someone.
+struct Unresolved {
+    threads: i64,
+    /// The ones pointing at code that is gone.
+    stale: i64,
+}
+
 impl ReviewState {
-    /// The state of a review with `unresolved` sent threads still waiting on someone,
-    /// `stale` of them pointing at code that is gone.
-    const fn of(unresolved: i64, stale: i64) -> Self {
-        if unresolved == 0 {
+    const fn of(unresolved: Unresolved) -> Self {
+        if unresolved.threads == 0 {
             Self::Settled
-        } else if stale == unresolved {
+        } else if unresolved.stale == unresolved.threads {
             Self::Stale
         } else {
             Self::Open
@@ -148,7 +153,10 @@ fn read_review(row: &rusqlite::Row<'_>) -> rusqlite::Result<Review> {
     Ok(Review {
         id: row.get("id")?,
         title: row.get("title")?,
-        state: ReviewState::of(unresolved_count, row.get("unresolved_stale_count")?),
+        state: ReviewState::of(Unresolved {
+            threads: unresolved_count,
+            stale: row.get("unresolved_stale_count")?,
+        }),
         visible_to_agent: sent_thread_count > 0 && !archived,
         archived,
         thread_count: row.get("thread_count")?,

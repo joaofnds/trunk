@@ -92,10 +92,19 @@ fn refuses_ends_that_share_no_history() {
 }
 
 #[test]
-fn reports_an_end_the_repository_lacks_as_missing() {
+fn reports_a_base_the_repository_lacks_as_missing() {
     let history = TestHistory::new();
 
     let refusal = refusal(&history, missing_commit(), history.main);
+
+    assert_eq!(refusal, Code::GitNotFound);
+}
+
+#[test]
+fn reports_a_tip_the_repository_lacks_as_missing() {
+    let history = TestHistory::new();
+
+    let refusal = refusal(&history, history.main, missing_commit());
 
     assert_eq!(refusal, Code::GitNotFound);
 }

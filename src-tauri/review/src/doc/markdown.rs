@@ -66,7 +66,13 @@ pub fn sanitize_heading_text(s: &str) -> String {
         .collect()
 }
 
-pub(super) fn emit_fence(out: &mut String, body: &str, info: &str) {
+/// A fenced block of code, and what its opening fence says of it.
+pub(super) struct Fence<'a> {
+    pub(super) info: &'a str,
+    pub(super) body: &'a str,
+}
+
+pub(super) fn emit_fence(out: &mut String, Fence { info, body }: Fence<'_>) {
     let fence = "`".repeat(fence_length(body));
 
     let _ = writeln!(out, "{fence}{info}");

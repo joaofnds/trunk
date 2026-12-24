@@ -174,22 +174,28 @@ pub(crate) fn render(session: &RenderInput) -> String {
     emit_section(
         &mut out,
         session,
-        "## Comments On Current File Content",
-        "Each comment below is about a file's content as it stands in the working tree, not at any commit. The line numbers are where the code sat when the comment was written; a comment marked stale pointed at code the file no longer held when the app last checked, and its excerpt is the only record of it, so read the file as it stands now. A comment about the whole file is marked stale when the app sees any edit to the file, and has no excerpt.",
+        &Opening {
+            heading: "## Comments On Current File Content",
+            explanation: "Each comment below is about a file's content as it stands in the working tree, not at any commit. The line numbers are where the code sat when the comment was written; a comment marked stale pointed at code the file no longer held when the app last checked, and its excerpt is the only record of it, so read the file as it stands now. A comment about the whole file is marked stale when the app sees any edit to the file, and has no excerpt.",
+        },
         on_current_files,
     );
     emit_section(
         &mut out,
         session,
-        "## Commit-level Comments",
-        "Each comment below is about a whole commit rather than a line. Run `git --no-optional-locks show <hash>` to read it, then act on the comment.",
+        &Opening {
+            heading: "## Commit-level Comments",
+            explanation: "Each comment below is about a whole commit rather than a line. Run `git --no-optional-locks show <hash>` to read it, then act on the comment.",
+        },
         on_commits,
     );
     emit_section(
         &mut out,
         session,
-        "## Comments With No Target",
-        "The comments below record neither a file nor a commit. Answer each from its text alone.",
+        &Opening {
+            heading: "## Comments With No Target",
+            explanation: "The comments below record neither a file nor a commit. Answer each from its text alone.",
+        },
         on_nothing,
     );
     out.push_str(
@@ -240,11 +246,16 @@ fn emit_anchored(out: &mut String, session: &RenderInput) {
     }
 }
 
+/// What a section says before its comments.
+struct Opening<'a> {
+    heading: &'a str,
+    explanation: &'a str,
+}
+
 fn emit_section<'a>(
     out: &mut String,
     session: &RenderInput,
-    heading: &str,
-    explanation: &str,
+    opening: &Opening<'_>,
     threads: impl Iterator<Item = &'a DocThread>,
 ) {
     let mut threads = threads.peekable();
@@ -252,7 +263,7 @@ fn emit_section<'a>(
         return;
     }
 
-    let _ = writeln!(out, "{heading}\n\n{explanation}\n");
+    let _ = writeln!(out, "{}\n\n{}\n", opening.heading, opening.explanation);
     for thread in threads {
         emit_thread_section(out, &session.commits, thread);
     }

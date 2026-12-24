@@ -36,9 +36,14 @@ pub(crate) fn of_tracked_file(
         WorkingTreeFile::Text(bytes) => String::from_utf8(bytes).map_err(|_| not_text())?,
     };
 
+    let file = TextFile {
+        path: file_path,
+        text: &text,
+    };
+
     match selection {
-        Selection::WholeFile => Ok(of_file(&text, file_path)),
-        Selection::Lines { start, end } => of_lines(&text, file_path, start, end),
+        Selection::WholeFile => Ok(file.pin()),
+        Selection::Lines { start, end } => file.pin_lines(start, end),
     }
 }
 
@@ -54,78 +59,81 @@ pub(crate) fn text_of(
     }
 }
 
-/// The block is the file byte for byte, so the comment goes stale on any edit, a final
-/// newline or a line ending included.
-#[must_use]
-pub(crate) fn of_file(text: &str, file_path: &str) -> ContentPin {
-    let lines = normalize_endings(text).lines().count();
+struct TextFile<'a> {
+    path: &'a str,
+    text: &'a str,
+}
 
-    ContentPin {
-        file_path: file_path.to_string(),
-        block: text.to_string(),
-        ordinal: 0,
-        start_line: 1,
-        end_line: u32::try_from(lines).unwrap_or(u32::MAX).max(1),
+impl TextFile<'_> {
+    /// The block is the file byte for byte, so the comment goes stale on any edit, a final
+    /// newline or a line ending included.
+    fn pin(&self) -> ContentPin {
+        let lines = normalize_endings(self.text).lines().count();
+
+        ContentPin {
+            file_path: self.path.to_owned(),
+            block: self.text.to_owned(),
+            ordinal: 0,
+            start_line: 1,
+            end_line: u32::try_from(lines).unwrap_or(u32::MAX).max(1),
+        }
+    }
+
+    fn pin_lines(&self, start_line: u32, end_line: u32) -> Result<ContentPin, TrunkError> {
+        let normalized = normalize_endings(self.text);
+        let lines: Vec<&str> = normalized.lines().collect();
+        let (first, last) = (start_line as usize, end_line as usize);
+        if first == 0 || first > last || last > lines.len() {
+            return Err(TrunkError::new(
+                Code::InvalidRange,
+                format!("{} has no lines {start_line}..{end_line}", self.path),
+            ));
+        }
+
+        let block = lines[first - 1..last].join("\n");
+        // A selection of nothing but blank lines has no content to find, so the thread
+        // would read stale from the moment it was written, and no edit could ever clear it.
+        if block.trim().is_empty() {
+            return Err(TrunkError::new(
+                Code::InvalidRange,
+                format!(
+                    "{} lines {start_line}..{end_line} hold nothing to pin",
+                    self.path
+                ),
+            ));
+        }
+
+        let ordinal = occurrences(&lines, &block)
+            .iter()
+            .position(|&start| start == first - 1)
+            .and_then(|i| u32::try_from(i).ok())
+            .unwrap_or(0);
+
+        Ok(ContentPin {
+            file_path: self.path.to_owned(),
+            block,
+            ordinal,
+            start_line,
+            end_line,
+        })
     }
 }
 
-pub(crate) fn of_lines(
-    text: &str,
-    file_path: &str,
-    start_line: u32,
-    end_line: u32,
-) -> Result<ContentPin, TrunkError> {
-    let normalized = normalize_endings(text);
-    let lines: Vec<&str> = normalized.lines().collect();
-    let (first, last) = (start_line as usize, end_line as usize);
-    if first == 0 || first > last || last > lines.len() {
-        return Err(TrunkError::new(
-            Code::InvalidRange,
-            format!("{file_path} has no lines {start_line}..{end_line}"),
-        ));
+impl ContentPin {
+    /// The line of `text` the block starts at.
+    ///
+    /// `None` is the whole staleness rule for a current-file thread. An occurrence
+    /// surviving anywhere keeps it fresh, since the comment still shows against text it
+    /// truthfully describes. Fewer occurrences than the ordinal renders at the last one.
+    pub(crate) fn line_in(&self, text: &str) -> Option<u32> {
+        let text = normalize_endings(text);
+        let block = normalize_endings(&self.block);
+        let lines: Vec<&str> = text.lines().collect();
+        let starts = occurrences(&lines, &block);
+        let index = (self.ordinal as usize).min(starts.len().checked_sub(1)?);
+
+        u32::try_from(starts[index] + 1).ok()
     }
-
-    let block = lines[first - 1..last].join("\n");
-    // A selection of nothing but blank lines has no content to find, so the thread
-    // would read stale from the moment it was written, and no edit could ever clear it.
-    if block.trim().is_empty() {
-        return Err(TrunkError::new(
-            Code::InvalidRange,
-            format!("{file_path} lines {start_line}..{end_line} hold nothing to pin"),
-        ));
-    }
-
-    let ordinal = occurrences(&lines, &block)
-        .iter()
-        .position(|&start| start == first - 1)
-        .and_then(|i| u32::try_from(i).ok())
-        .unwrap_or(0);
-
-    Ok(ContentPin {
-        file_path: file_path.to_string(),
-        block,
-        ordinal,
-        start_line,
-        end_line,
-    })
-}
-
-#[must_use]
-pub(crate) fn occurs(text: &str, block: &str) -> bool {
-    find(text, block, 0).is_some()
-}
-
-/// `None` is the whole staleness rule for a current-file thread. An occurrence
-/// surviving anywhere keeps it fresh, since the comment still shows against text it
-/// truthfully describes. Fewer occurrences than the ordinal renders at the last one.
-pub(crate) fn find(text: &str, block: &str, ordinal: u32) -> Option<u32> {
-    let text = normalize_endings(text);
-    let block = normalize_endings(block);
-    let lines: Vec<&str> = text.lines().collect();
-    let starts = occurrences(&lines, &block);
-    let index = (ordinal as usize).min(starts.len().checked_sub(1)?);
-
-    u32::try_from(starts[index] + 1).ok()
 }
 
 fn occurrences(lines: &[&str], block: &str) -> Vec<usize> {

@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use super::RenderInput;
-use super::markdown::{emit_fence, inline_code, sanitize_heading_text};
+use super::markdown::{Fence, emit_fence, inline_code, sanitize_heading_text};
 use super::rules::{
     COMMIT_OVERRIDE, EDIT_THE_WORKING_TREE, FIND_THE_CODE, FRESHNESS_RULE, GIT_READ_RULE,
     GIT_WRITE_BAN, LEAVE_SETTLED_COMMENTS, NOTHING_TO_CHECK, PREFER_THE_CLI, PROVENANCE_RULE,
@@ -127,7 +127,13 @@ fn emit_review_commands(out: &mut String, binary: &Path) {
     .map(|command| format!("{trunk} review {command}"));
 
     emit_paragraph(out, PREFER_THE_CLI);
-    emit_fence(out, &commands.join("\n"), "");
+    emit_fence(
+        out,
+        Fence {
+            info: "",
+            body: &commands.join("\n"),
+        },
+    );
     emit_paragraph(out, WHAT_THE_COMMANDS_DO);
     emit_paragraph(out, WATCH_STALE_DELAY);
 }
@@ -142,7 +148,13 @@ fn emit_report_format(out: &mut String, count: usize) {
             "Answer questions and explain skips in the body of your reply, one short paragraph per comment, in the order they appear below, and identify each by the id in square brackets at the start of its heading (heading depth varies; the id is always the bracketed token right after the `#`s): the heading `#### [a1b2c3d4] src/example.rs:L10-L14 (9f3c2e1, after): open` is comment `a1b2c3d4`. `changed` means you edited code for that comment; `answered`, it asked a question or you disagreed and you replied without editing; `skipped`, you could not act on it; `noted`, it asked for nothing. End your reply with exactly {count} {lines}, one per comment in the order they appear below, plus one line naming any file you touched that no comment named, and one line reporting the check command's result:"
         ),
     );
-    emit_fence(out, REPORT_FORMAT, "");
+    emit_fence(
+        out,
+        Fence {
+            info: "",
+            body: REPORT_FORMAT,
+        },
+    );
 }
 
 fn emit_paragraph(out: &mut String, text: &str) {

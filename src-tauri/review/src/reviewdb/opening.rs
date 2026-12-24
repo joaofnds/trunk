@@ -22,16 +22,15 @@ const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 /// store will not open or migrate.
 pub fn open(data_dir: &Path) -> Result<Store, TrunkError> {
     std::fs::create_dir_all(data_dir)?;
-    let path = data_dir.join(DB_FILE);
 
     // Only corruption is quarantined. Every other failure, such as a full disk or a
     // read-only volume, may pass, and moving aside the one database that holds every
     // repository's reviews looks to the user like losing them.
-    match open_at(&path, data_dir) {
+    match open_in(data_dir) {
         Ok(store) => Ok(store),
         Err(e) if e.code == Code::StoreCorrupt => {
-            quarantine_db(&path)?;
-            open_at(&path, data_dir)
+            quarantine_db(&data_dir.join(DB_FILE))?;
+            open_in(data_dir)
         }
         Err(e) => Err(e),
     }
@@ -71,8 +70,8 @@ pub fn verify_readable(data_dir: &Path) -> Result<(), TrunkError> {
     tx.commit().map_err(sqlite_error)
 }
 
-fn open_at(path: &Path, data_dir: &Path) -> Result<Store, TrunkError> {
-    let conn = Connection::open(path).map_err(sqlite_error)?;
+fn open_in(data_dir: &Path) -> Result<Store, TrunkError> {
+    let conn = Connection::open(data_dir.join(DB_FILE)).map_err(sqlite_error)?;
     conn.busy_timeout(BUSY_TIMEOUT).map_err(sqlite_error)?;
 
     // Before any pragma that writes the file: `journal_mode = WAL` rewrites the

@@ -2,6 +2,7 @@ use std::path::Path;
 use trunk_review::channel::Channel;
 use trunk_review::reviewdb;
 use trunk_review::reviewdb::Store;
+use trunk_review::reviewdb::commits::ReviewCommit;
 use trunk_review::reviewdb::ids::ReviewId;
 use trunk_review::thread_state::ThreadState;
 
@@ -10,13 +11,16 @@ use crate::review_follow::fixtures::comments::{comment_on, review_of, thread};
 use crate::review_follow::fixtures::rechecks::follow;
 
 fn add_members(store: &Store, review: &ReviewId, members: &[(&str, &str)]) {
-    store
-        .write(|tx| {
-            for (oid, subject) in members {
-                reviewdb::commits::add(tx, review, oid, subject)?;
-            }
-            Ok(())
+    let members: Vec<_> = members
+        .iter()
+        .map(|&(oid, subject)| ReviewCommit {
+            oid: oid.to_owned(),
+            subject: subject.to_owned(),
         })
+        .collect();
+
+    store
+        .write(|tx| reviewdb::commits::seed(tx, review, &members))
         .unwrap();
 }
 

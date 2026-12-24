@@ -29,7 +29,12 @@ pub fn thread(conn: &Connection, canonical: &Path, raw: &str) -> Result<Thread, 
         candidates.extend(threads::list_for_review(conn, &review.id, Channel::Agent)?);
     }
 
-    resolve_unique(candidates, |t| t.id.as_str(), raw, "thread")
+    Candidates {
+        noun: "thread",
+        all: candidates,
+        id_of: |thread: &Thread| thread.id.as_str(),
+    }
+    .named(raw)
 }
 
 /// The review `raw` names among those the agent may read in this repo.
@@ -38,12 +43,12 @@ pub fn thread(conn: &Connection, canonical: &Path, raw: &str) -> Result<Thread, 
 ///
 /// As [`thread`].
 pub fn review(conn: &Connection, canonical: &Path, raw: &str) -> Result<Review, TrunkError> {
-    resolve_unique(
-        visible_reviews(conn, canonical)?,
-        |r| r.id.as_str(),
-        raw,
-        "review",
-    )
+    Candidates {
+        noun: "review",
+        all: visible_reviews(conn, canonical)?,
+        id_of: |review: &Review| review.id.as_str(),
+    }
+    .named(raw)
 }
 
 fn visible_reviews(conn: &Connection, canonical: &Path) -> Result<Vec<Review>, TrunkError> {
@@ -53,39 +58,44 @@ fn visible_reviews(conn: &Connection, canonical: &Path) -> Result<Vec<Review>, T
     Ok(reviews)
 }
 
-fn resolve_unique<T>(
-    candidates: Vec<T>,
-    id_of: impl Fn(&T) -> &str,
-    raw: &str,
-    noun: &str,
-) -> Result<T, TrunkError> {
-    let needle = ids::normalize(raw);
+struct Candidates<T, IdOf: Fn(&T) -> &str> {
+    noun: &'static str,
+    all: Vec<T>,
+    id_of: IdOf,
+}
 
-    let mut matches: Vec<T> = candidates
-        .into_iter()
-        .filter(|c| !needle.is_empty() && id_of(c).starts_with(&needle))
-        .collect();
-    if let Some(exact) = matches.iter().position(|c| id_of(c) == needle) {
-        return Ok(matches.swap_remove(exact));
-    }
+impl<T, IdOf: Fn(&T) -> &str> Candidates<T, IdOf> {
+    /// The one candidate whose id `raw` is, or is the start of.
+    fn named(self, raw: &str) -> Result<T, TrunkError> {
+        let Self { noun, all, id_of } = self;
+        let needle = ids::normalize(raw);
 
-    match matches.len() {
-        1 => Ok(matches.pop().expect("len checked")),
-        0 => Err(TrunkError::new(
-            Code::NotFound,
-            format!("no {noun} with id {raw}"),
-        )),
-        _ => Err(TrunkError::new(
-            Code::AmbiguousId,
-            format!(
-                "id `{raw}` matches {}",
-                matches
-                    .iter()
-                    .map(|c| id_of(c).to_string())
-                    .collect::<Vec<_>>()
-                    .join(" and ")
-            ),
-        )),
+        let mut matches: Vec<T> = all
+            .into_iter()
+            .filter(|c| !needle.is_empty() && id_of(c).starts_with(&needle))
+            .collect();
+        if let Some(exact) = matches.iter().position(|c| id_of(c) == needle) {
+            return Ok(matches.swap_remove(exact));
+        }
+
+        match matches.len() {
+            1 => Ok(matches.pop().expect("len checked")),
+            0 => Err(TrunkError::new(
+                Code::NotFound,
+                format!("no {noun} with id {raw}"),
+            )),
+            _ => Err(TrunkError::new(
+                Code::AmbiguousId,
+                format!(
+                    "id `{raw}` matches {}",
+                    matches
+                        .iter()
+                        .map(|c| id_of(c).to_string())
+                        .collect::<Vec<_>>()
+                        .join(" and ")
+                ),
+            )),
+        }
     }
 }
 
