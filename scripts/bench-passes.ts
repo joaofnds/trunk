@@ -2,11 +2,11 @@ import { join } from "node:path";
 
 export type Side = "base" | "head";
 
-export type PassFiles = {
+export interface PassFiles {
 	readonly build: string;
 	readonly raw: string;
 	readonly normalized: string;
-};
+}
 
 export type Outcome =
 	| { readonly kind: "compare" }
@@ -42,15 +42,15 @@ export function outcomeOf(passes: {
 
 const WORKSPACE_SOURCE = "path+";
 
-export type WorkspaceBuild = {
+export interface WorkspaceBuild {
 	readonly compiled: readonly string[];
 	readonly reused: readonly string[];
-};
+}
 
-type Artifact = {
+interface Artifact {
 	readonly packageId: string;
 	readonly fresh: boolean;
-};
+}
 
 function artifactOf(line: string): Artifact | undefined {
 	const message: unknown = JSON.parse(line);

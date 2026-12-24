@@ -110,7 +110,7 @@ export class AutofetchScheduler {
 			return;
 		const now = this.scheduler.currentTimeMs();
 		const overdue = [...this.entries.entries()]
-			.filter(([, entry]) => entry.due <= now)
+			.filter(([, { due }]) => due <= now)
 			.sort((left, right) => left[1].due - right[1].due);
 		const oldest = overdue[0];
 		if (!oldest) {
@@ -121,7 +121,7 @@ export class AutofetchScheduler {
 		// wins, so repeated activation cannot indefinitely postpone its check.
 		const preferred =
 			now - oldest[1].due < this.interval
-				? overdue.find(([path]) => path === this.activePath)
+				? overdue.find(([tab]) => tab === this.activePath)
 				: undefined;
 		const [path, entry] = preferred ?? oldest;
 		this.running = true;

@@ -31,7 +31,7 @@ describe(reflowedSideTop, () => {
 
 	it("keeps the visible conflict in place across folding", () => {
 		const regions = [
-			mergedRegion(...Array(20).fill("abcdefgh")),
+			mergedRegion(...new Array<string>(20).fill("abcdefgh")),
 			conflictRegion(["ours"], ["theirs"]),
 		];
 		const full = sideRowsOf(regions);
@@ -50,7 +50,7 @@ describe(reflowedSideTop, () => {
 	});
 
 	it("keeps the same source row in place across wrapping", () => {
-		const regions = [mergedRegion(...Array(20).fill("abcdefgh"))];
+		const regions = [mergedRegion(...new Array<string>(20).fill("abcdefgh"))];
 		const before = sideRowsOf(regions);
 		const after = sideRowsOf(regions, { wrapColumns: 4 });
 

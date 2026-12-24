@@ -18,7 +18,7 @@ interface Showing {
 
 export class OpenPanel {
 	#showing: Showing | null = null;
-	#asked = new Signal();
+	readonly #asked = new Signal();
 
 	/** The app's request, answered once the agent answers it. */
 	ask(options: OpenDialogOptions): Promise<OpenAnswer> {

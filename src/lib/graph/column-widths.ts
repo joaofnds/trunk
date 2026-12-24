@@ -281,7 +281,7 @@ export interface BudgetRequest {
  * unmeasured list has no budget, and only the pixel caps apply.
  */
 export function shareBudget(request: BudgetRequest): Partial<ColumnWidths> {
-	const { wanted, fitted, rowWidth, reserved, messageFit, floors } = request;
+	const { wanted, fitted, rowWidth, reserved, floors } = request;
 	const caps = fitCaps(rowWidth);
 	const widths: Partial<ColumnWidths> = {};
 
@@ -293,7 +293,7 @@ export function shareBudget(request: BudgetRequest): Partial<ColumnWidths> {
 	}
 	if (rowWidth <= 0) return widths;
 
-	yieldWidth(widths, floors, ["author"], rowWidth - messageFit);
+	yieldWidth(widths, floors, ["author"], rowWidth - request.messageFit);
 	yieldWidth(widths, floors, YIELD_ORDER, rowWidth - reserved);
 
 	return widths;

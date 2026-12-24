@@ -164,9 +164,8 @@ export class CommitNavigation {
 					this.#firstParentOf(child),
 				),
 			);
-		else if (current.compare !== null)
-			await this.show(plainClick(current, oid));
-		else await this.select(oid);
+		else if (current.compare === null) await this.select(oid);
+		else await this.show(plainClick(current, oid));
 	}
 
 	async show({ selectedOid, compare }: SelectionState) {

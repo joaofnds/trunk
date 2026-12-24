@@ -104,8 +104,8 @@ async function showColumn(key: ColumnHeader["key"], shown: boolean) {
 	if (key === "message") return;
 
 	try {
-		await columnVisibilityPreference.update((columns) => ({
-			...columns,
+		await columnVisibilityPreference.update((saved) => ({
+			...saved,
 			[key]: shown,
 		}));
 	} catch {

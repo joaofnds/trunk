@@ -191,8 +191,8 @@ export class OpenDiffs {
 		if (this.#revision === comparison.diff) comparison.diff.close();
 		else if (this.#revision !== null) commit.closeFile();
 		else if (staging.selected !== null) staging.close();
-		else if (current.selected !== null) current.close();
-		else commit.closeFile();
+		else if (current.selected === null) commit.closeFile();
+		else current.close();
 	}
 
 	/** Reads the diff on show again. */

@@ -113,7 +113,7 @@ function observeToolbarWidth(toolbar: HTMLElement) {
 <div class="toolbar-container">
 	<div
 		class={["toolbar", paged && "paged"]}
-		{@attach backLabel !== null ? observeToolbarWidth : undefined}
+		{@attach backLabel === null ? undefined : observeToolbarWidth}
 	>
 		<div class="file-identity">
 			{#if backLabel !== null}

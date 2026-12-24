@@ -5,7 +5,7 @@
  */
 
 export class Signal {
-	#waiting = new Set<() => void>();
+	readonly #waiting = new Set<() => void>();
 
 	/** Resolves at the next release, or rejects with `awaited` after
 	 *  `deadlineMs`. */

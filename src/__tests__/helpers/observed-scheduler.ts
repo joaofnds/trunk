@@ -1,7 +1,7 @@
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 
 export class ObservedScheduler extends FakeScheduler {
-	private timerObservers: Array<() => void> = [];
+	private readonly timerObservers: Array<() => void> = [];
 
 	whenArmed(): Promise<void> {
 		return new Promise((resolve) => this.timerObservers.push(resolve));

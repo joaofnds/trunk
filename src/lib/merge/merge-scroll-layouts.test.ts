@@ -11,8 +11,8 @@ describe(mergeScrollLayouts, () => {
 	it("anchors repeated picked text to its source line, including both picks on a row", () => {
 		const regions = [
 			conflictRegion(
-				Array(100).fill("duplicate"),
-				Array(100).fill("duplicate"),
+				new Array<string>(100).fill("duplicate"),
+				new Array<string>(100).fill("duplicate"),
 			),
 		];
 		const model = sideRowsOf(regions);

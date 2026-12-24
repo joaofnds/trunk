@@ -8,7 +8,7 @@ export function describeWindow(): string {
 		.map((element) => element.textContent?.replace(/\s+/g, " ").trim() ?? "")
 		.filter((text) => text !== "");
 
-	return said.length
+	return said.length > 0
 		? `the window says:\n${said.map((text) => `  ${text}`).join("\n")}`
 		: "the window says nothing of a failure";
 }

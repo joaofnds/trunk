@@ -48,6 +48,7 @@ const textColor = $derived(
 const top = $derived(pill.y - PILL_HEIGHT / 2);
 const right = $derived(pill.x + pill.width);
 const outline = $derived(pill.isGhost ? 0.25 : 0.5);
+const strength = $derived(strengthOf(pill));
 const PillIcon = $derived(REF_ICONS[pill.refType]);
 
 const badgeX = $derived(right + PILL_GAP);
@@ -55,6 +56,14 @@ const badgeTop = $derived(pill.y - BADGE_HEIGHT / 2);
 const badgeWidth = $derived(overflowBadgeWidth(pill.overflowCount));
 
 const isBranch = $derived(checksOut(pill.refType));
+
+/** How strongly the pill's lines and its fill draw. */
+function strengthOf({ isGhost, isRemoteOnly }: OverlayRefPill) {
+	if (isGhost) return { line: 0.45, fill: 0.06 };
+	if (isRemoteOnly) return { line: 0.67, fill: 0.1 };
+
+	return { line: 1, fill: 0.14 };
+}
 </script>
 
 <!-- What joins the pill to its badge and to its dot. The badge sits between the
@@ -67,7 +76,7 @@ const isBranch = $derived(checksOut(pill.refType));
 		y2={toY}
 		stroke={laneColor(pill.commitColorIndex)}
 		stroke-width={pill.isHead ? PILL_STROKE * 2 : PILL_STROKE}
-		opacity={pill.isGhost ? 0.45 : pill.isRemoteOnly ? 0.67 : 1}
+		opacity={strength.line}
 		class:non-head={!pill.isHead && !pill.isRemoteOnly}
 	/>
 {/snippet}
@@ -92,7 +101,7 @@ const isBranch = $derived(checksOut(pill.refType));
 		rx={PILL_HEIGHT / 2}
 		ry={PILL_HEIGHT / 2}
 		fill={color}
-		fill-opacity={pill.isGhost ? 0.06 : pill.isRemoteOnly ? 0.1 : 0.14}
+		fill-opacity={strength.fill}
 		stroke={color}
 		stroke-opacity={outline}
 	/>

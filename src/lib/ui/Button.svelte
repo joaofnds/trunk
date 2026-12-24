@@ -110,6 +110,11 @@ const ICON_WIDTHS: Record<ButtonSize, string> = {
 
 const wrapsText = $derived(wrap && !icon && !joined);
 const unavailable = $derived(ariaDisabled === true || ariaDisabled === "true");
+const cursor = $derived.by(() => {
+	if (busy) return "cursor-progress";
+
+	return unavailable ? "cursor-default" : "cursor-pointer";
+});
 const unavailablePaint = {
 	ghost: "border-transparent bg-transparent text-text-disabled",
 	framed: "border-border bg-muted-bg text-text-disabled",
@@ -149,11 +154,7 @@ function optionalTooltip(node: HTMLElement, text: string | undefined) {
 			? "max-w-full whitespace-normal wrap-anywhere"
 			: "whitespace-nowrap",
 		icon ? ICON_WIDTHS[size] : SIZES[size],
-		busy
-			? "cursor-progress"
-			: unavailable
-				? "cursor-default"
-				: "cursor-pointer",
+		cursor,
 	]}
 	use:optionalTooltip={tooltip}
 	aria-busy={busy || undefined}

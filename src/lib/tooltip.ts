@@ -4,7 +4,10 @@ import { TooltipPopup } from "./tooltip-popup.js";
 
 export const SHOW_DELAY_MS = 300;
 
-type TooltipHandle = { update(next: string): void; destroy(): void };
+interface TooltipHandle {
+	update(next: string): void;
+	destroy(): void;
+}
 
 /** Shows a text beside an element while it is pointed at or focused, since the
  *  delay of the browser's own `title` cannot be shortened. The element's

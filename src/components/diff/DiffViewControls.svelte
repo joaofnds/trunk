@@ -54,6 +54,12 @@ let {
 	onmore,
 }: Props = $props();
 
+const renderModeTitle = $derived.by(() => {
+	if (shown.byteEscaped) return "Markdown previews require a UTF-8 file path";
+
+	return renderMode === "source" ? "Show rendered markdown" : "Show source";
+});
+
 let fontProbe = $state<HTMLSpanElement | null>(null);
 let fixedPitch = $state(true);
 
@@ -79,11 +85,7 @@ function showMore(event: MouseEvent & { currentTarget: HTMLElement }) {
 			size="sm"
 			variant="ghost"
 			disabled={shown.byteEscaped}
-			title={shown.byteEscaped
-				? "Markdown previews require a UTF-8 file path"
-				: renderMode === "source"
-					? "Show rendered markdown"
-					: "Show source"}
+			title={renderModeTitle}
 			onclick={() =>
 				onrendermodechange(renderMode === "source" ? "rendered" : "source")}
 		>

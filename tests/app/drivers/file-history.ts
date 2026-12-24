@@ -357,9 +357,9 @@ export class FileHistoryDriver {
 
 		button.click();
 		await waitFor("the File history button to take the press", () =>
-			shown(FROM_DIFF)[0]?.getAttribute("aria-pressed") !== before
-				? true
-				: null,
+			shown(FROM_DIFF)[0]?.getAttribute("aria-pressed") === before
+				? null
+				: true,
 		);
 	}
 

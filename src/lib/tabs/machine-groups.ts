@@ -188,7 +188,7 @@ function noteMoved(
 	if (memory.ungrouped.includes(machine)) return memory;
 
 	const own = memory.groups.find((entry) => entry.machine === machine);
-	const rest = memory.placed.filter((placed) => placed !== path);
+	const rest = memory.placed.filter((other) => other !== path);
 	const placed = own !== undefined && to === own.group ? rest : [...rest, path];
 
 	return { ...memory, placed };

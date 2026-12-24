@@ -52,7 +52,7 @@ export class StripFocus {
 			return;
 
 		const slots = this.view.elements.slots();
-		const index = slots.findIndex((slot) => slot.contains(target));
+		const index = slots.findIndex((each) => each.contains(target));
 		if (index < 0) return;
 
 		const next = destination(keyChord(event), slots.length, index);

@@ -128,7 +128,7 @@ function showContextMenu(
 		</div>
 	</div>
 	{@render basis?.()}
-	{#if query && !matches.length}
+	{#if query && matches.length === 0}
 		<p class="px-3 py-2 text-small text-text-muted">No matching files</p>
 	{/if}
 	<TreeFileList

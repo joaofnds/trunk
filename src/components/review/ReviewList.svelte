@@ -87,7 +87,7 @@ function deletePrompt(review: Review): string {
 }
 
 registerUpdateBlocker(() =>
-	renamingId !== null ? "Finish renaming the review before restarting." : null,
+	renamingId === null ? null : "Finish renaming the review before restarting.",
 );
 </script>
 

@@ -83,7 +83,7 @@ await driveScenario(
 			fingerprint(join(committer.dir, "data")),
 		);
 		console.log(
-			`info: the committing instance changed ${own.length} of its own data files${own.length ? `: ${own.join(", ")}` : ""}`,
+			`info: the committing instance changed ${own.length} of its own data files${own.length > 0 ? `: ${own.join(", ")}` : ""}`,
 		);
 
 		await drawsWhileCovered(committer);

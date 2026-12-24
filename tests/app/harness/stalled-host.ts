@@ -76,7 +76,7 @@ export class StalledHostSampler {
 }
 
 function describeChildren(children: string[]): string {
-	return children.length
+	return children.length > 0
 		? `processes the host started, still running (pid ppid elapsed cpu command):\n${children.map((line) => `  ${line}`).join("\n")}`
 		: "no process the host started is still running";
 }

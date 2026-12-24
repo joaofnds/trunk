@@ -51,7 +51,7 @@ describe("flattenTree", () => {
 				path: pathKey("src/file.ts"),
 				file: makeFile("src/file.ts"),
 			};
-			const children = Array<FileNode>(150_000).fill(file);
+			const children = new Array<FileNode>(150_000).fill(file);
 			const directory: DirectoryNode = {
 				type: "directory",
 				name: "src",

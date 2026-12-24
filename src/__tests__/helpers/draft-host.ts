@@ -5,7 +5,7 @@ import type { CommandName } from "../../lib/invoke.js";
 export class DraftHost implements HostChannel {
 	draft: Draft | null = null;
 	readonly threads: Record<string, unknown>[] = [];
-	private held = new Map<string, Promise<void>>();
+	private readonly held = new Map<string, Promise<void>>();
 	readonly entered = new Set<string>();
 
 	hold(command: CommandName): () => void {

@@ -20,7 +20,10 @@ export interface PreparationHost {
 	waiting(waiting: boolean): void;
 }
 
-type Capture = { participant: UpdateParticipant; capture: UpdateCapture };
+interface Capture {
+	participant: UpdateParticipant;
+	capture: UpdateCapture;
+}
 
 export class UpdatePreparation {
 	private readonly participants = new Set<UpdateParticipant>();

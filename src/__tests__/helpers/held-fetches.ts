@@ -2,7 +2,7 @@ import type { ObservedScheduler } from "./observed-scheduler.js";
 
 export class HeldFetches {
 	readonly started: string[] = [];
-	private completions: Array<() => void> = [];
+	private readonly completions: Array<() => void> = [];
 
 	fetch = (path: string): Promise<void> => {
 		this.started.push(path);

@@ -1,7 +1,7 @@
-export type Base = {
+export interface Base {
 	readonly sha: string;
 	readonly reason: string;
-};
+}
 
 const NO_COMMIT = /^0+$/;
 

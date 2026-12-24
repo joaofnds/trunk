@@ -142,7 +142,7 @@ export function mergeDraftBlocker(
 	action: "restarting" | "closing this repository",
 ): string | null {
 	const paths = picks.draftPaths(repo);
-	return paths.length
+	return paths.length > 0
 		? `Save or discard edited Output for ${paths.map(flattened).join(", ")} in ${flattened(repo)} before ${action}.`
 		: null;
 }

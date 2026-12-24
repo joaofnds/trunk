@@ -104,7 +104,8 @@ const chooserTop = $derived.by(() => {
 $effect(syncMirror);
 
 $effect(() => {
-	if (element) inset = parseFloat(getComputedStyle(element).paddingTop) || 0;
+	if (element)
+		inset = Number.parseFloat(getComputedStyle(element).paddingTop) || 0;
 });
 
 $effect(() => {

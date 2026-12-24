@@ -105,10 +105,10 @@ function installReportingResizeObserver(): void {
 	priorObserver = globalThis.ResizeObserver;
 
 	globalThis.ResizeObserver = class ReportingResizeObserver {
-		#targets = new Set<Element>();
-		#pending = new Set<Element>();
+		readonly #targets = new Set<Element>();
+		readonly #pending = new Set<Element>();
 		#scheduled = false;
-		#callback: ResizeObserverCallback;
+		readonly #callback: ResizeObserverCallback;
 
 		constructor(callback: ResizeObserverCallback) {
 			this.#callback = callback;

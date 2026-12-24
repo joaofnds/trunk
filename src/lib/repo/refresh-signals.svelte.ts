@@ -118,12 +118,14 @@ export class RefreshSignals {
 			return;
 		}
 
-		if (event.graph_revision !== undefined) {
+		if (event.graph_revision === undefined) {
+			requestRepoChange(this.#everything, event);
+		} else {
 			this.#graphRevision = newest(this.#graphRevision, event.graph_revision);
 			this.#repository += 1;
 			this.#worktree += 1;
 			this.#sidebar += 1;
-		} else requestRepoChange(this.#everything, event);
+		}
 
 		for (const read of this.view.readsAfter(event.paths))
 			requestRepoChange(read, event);

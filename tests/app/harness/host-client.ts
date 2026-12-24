@@ -185,9 +185,10 @@ export class HostClient {
 				`  request #${id} ${label}, outstanding ${now - startedAt}ms`,
 		);
 		const waiting = [...invokes, ...requests];
-		const commands = waiting.length
-			? `${waiting.length} host command(s) outstanding:\n${waiting.join("\n")}`
-			: "no host command outstanding: the host answered everything it was asked";
+		const commands =
+			waiting.length > 0
+				? `${waiting.length} host command(s) outstanding:\n${waiting.join("\n")}`
+				: "no host command outstanding: the host answered everything it was asked";
 
 		return [
 			commands,

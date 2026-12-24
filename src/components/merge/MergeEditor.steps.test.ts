@@ -17,7 +17,7 @@ import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import MergeEditor from "./MergeEditor.svelte";
 
-const CONTEXT = mergedRegion(...Array<string>(100).fill("context"));
+const CONTEXT = mergedRegion(...new Array<string>(100).fill("context"));
 const NEXT = "Next conflict";
 
 let host: MergeEditorHost;

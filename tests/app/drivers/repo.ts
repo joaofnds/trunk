@@ -211,7 +211,7 @@ export class RepoDriver {
 			new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
 		);
 		await waitFor("the detail pane to close or open", () =>
-			splitter.getAttribute("aria-valuenow") !== width ? true : null,
+			splitter.getAttribute("aria-valuenow") === width ? null : true,
 		);
 	}
 

@@ -96,12 +96,12 @@ class BridgeHost implements HostChannel {
 /* Vite serves this directory as modules, so the token is read with ?raw — a
    plain-text import — rather than fetched, which would come back transformed
    into a module with a sourcemap comment appended. */
-const token = rawToken.trim();
+const runToken = rawToken.trim();
 const { home }: BridgeContext = await fetch(`${BRIDGE}/home`, {
-	headers: { "x-bridge-token": token },
+	headers: { "x-bridge-token": runToken },
 }).then((r) => r.json());
 
-const host = new BridgeHost(token);
+const host = new BridgeHost(runToken);
 const internals = new TauriInternals(host);
 internals.route([
 	new FakeWindow(),

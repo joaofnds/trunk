@@ -51,9 +51,15 @@ export interface Standing {
 	readonly next: string;
 }
 
+function toneOf(lost: NotConnected): Standing["tone"] {
+	if (lost.trying) return "busy";
+
+	return lost.needsAChange ? "fault" : "attention";
+}
+
 export function standing(machine: string, lost: NotConnected): Standing {
 	return {
-		tone: lost.trying ? "busy" : lost.needsAChange ? "fault" : "attention",
+		tone: toneOf(lost),
 		says: lost.trying ? `Connecting to ${machine}…` : notConnectedTo(machine),
 		next: lost.needsAChange
 			? `Trunk keeps trying, but this needs a change on ${machine} or in Tailscale first.`

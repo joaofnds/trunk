@@ -51,7 +51,10 @@ export class UpdateCheckScheduler {
 	private arm(): void {
 		this.timer.cancel();
 		if (!this.enabled || this.pausedAt !== null || this.running) return;
-		const next = Math.min(this.regularAt, this.retryAt ?? Infinity);
+		const next = Math.min(
+			this.regularAt,
+			this.retryAt ?? Number.POSITIVE_INFINITY,
+		);
 		this.timer.arm(() => void this.run(), Math.max(0, next - this.now()));
 	}
 

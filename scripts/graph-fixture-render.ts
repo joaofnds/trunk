@@ -135,17 +135,17 @@ ${summaries}
 `;
 }
 
-const name = process.argv[2];
-if (!name) {
+const fixture = process.argv[2];
+if (!fixture) {
 	console.error("usage: just graph-svg <fixture>\n\nfixtures:");
-	for (const fixture of fixtureNames()) console.error(`  ${fixture}`);
+	for (const name of fixtureNames()) console.error(`  ${name}`);
 	process.exit(1);
 }
-if (!fixtureNames().includes(name)) {
+if (!fixtureNames().includes(fixture)) {
 	console.error(
-		`no export committed for ${name}. Run \`just graph-svg\` for the list.`,
+		`no export committed for ${fixture}. Run \`just graph-svg\` for the list.`,
 	);
 	process.exit(1);
 }
 
-console.log(render(name));
+console.log(render(fixture));

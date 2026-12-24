@@ -98,7 +98,9 @@ export class Instance {
 		} catch (error) {
 			if (!(error instanceof DriveError)) throw error;
 
-			throw new DriveError(`${name}(${call}): ${error.message}`);
+			throw new DriveError(`${name}(${call}): ${error.message}`, {
+				cause: error,
+			});
 		}
 	}
 

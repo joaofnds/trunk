@@ -14,10 +14,6 @@ export interface Reviewer {
 /** The context key, exported for a test that renders under a known reviewer. */
 export const REVIEWER = Symbol("reviewer");
 
-function provideReviewer(reviewer: Reviewer): void {
-	setContext(REVIEWER, reviewer);
-}
-
 /**
  * Provides the reviewer by the name `repository` signs its commits with. A
  * repository with no name set, or whose name could not be read, leaves the
@@ -34,7 +30,7 @@ export function provideSigningReviewer(repository: string): void {
 		.catch(() => {
 			name = null;
 		});
-	provideReviewer({
+	setContext<Reviewer>(REVIEWER, {
 		get initials() {
 			return name === null ? null : initials(name);
 		},

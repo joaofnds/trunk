@@ -44,14 +44,24 @@
 				}
 			},
 			"suspicious": {
+				"noDuplicateSelectors": "error",
 				"noImportCycles": {
 					"level": "error",
 					"options": { "ignoreTypes": false }
-				}
+				},
+				"noShadow": "error"
 			},
 			"style": {
 				"noHexColors": "error",
+				"noInferrableTypes": "error",
 				"noInlineStyles": "error",
+				"noNegationElse": "error",
+				"noNestedTernary": "error",
+				"useConsistentBuiltinInstantiation": "error",
+				"useConsistentTypeDefinitions": "error",
+				"useExplicitLengthCheck": "error",
+				"useNumberNamespace": "error",
+				"useReadonlyClassProperties": "error",
 				"noRestrictedImports": {
 					"level": "error",
 					"options": {
@@ -123,6 +133,9 @@
 				"rules": {
 					"complexity": {
 						"noExcessiveLinesPerFunction": "off"
+					},
+					"suspicious": {
+						"noShadow": "off"
 					}
 				}
 			}

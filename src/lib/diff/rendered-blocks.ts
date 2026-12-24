@@ -50,7 +50,12 @@ export function inlineRow(row: DiffRow, contentMode: ContentMode): InlineRow {
 		: null;
 	const merged = mergedCopy(row, contentMode);
 	if (merged) {
-		const block = { tint: null, html: merged, source: after(row), wash: true };
+		const block = {
+			tint: null,
+			html: merged,
+			source: afterLines(row),
+			wash: true,
+		};
 		return { blocks: [block], note };
 	}
 
@@ -110,9 +115,9 @@ function soleBlock(row: Exclude<DiffRow, ChangedRow>): RenderedBlock {
 	const { html } = row;
 	switch (row.kind) {
 		case "unchanged":
-			return { tint: null, html, source: after(row), wash: true };
+			return { tint: null, html, source: afterLines(row), wash: true };
 		case "added":
-			return { tint: "added", html, source: after(row), wash: true };
+			return { tint: "added", html, source: afterLines(row), wash: true };
 		case "removed":
 			return {
 				tint: "removed",
@@ -138,7 +143,7 @@ function bothCopies(row: ChangedRow, { before: was, after: is }: Copies) {
 			source: { side: "old", first, last },
 			wash,
 		},
-		after: { tint: "added", html: is, source: after(row), wash },
+		after: { tint: "added", html: is, source: afterLines(row), wash },
 	} satisfies Record<string, RenderedBlock>;
 }
 
@@ -167,6 +172,9 @@ function drawable(html: Markup | undefined): Markup | undefined {
 	return html?.markup ? html : undefined;
 }
 
-function after(row: { afterStart: number; afterEnd: number }): BlockSource {
+function afterLines(row: {
+	afterStart: number;
+	afterEnd: number;
+}): BlockSource {
 	return { side: "new", first: row.afterStart, last: row.afterEnd };
 }

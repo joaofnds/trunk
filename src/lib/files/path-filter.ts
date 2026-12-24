@@ -88,7 +88,7 @@ export function displayPositions(
 	positions: Set<number>,
 ): number[] {
 	const ordered = [...positions].sort((a, b) => a - b);
-	if (!/[^ -~]/.test(text) || !ordered.length) return ordered;
+	if (!/[^ -~]/.test(text) || ordered.length === 0) return ordered;
 
 	// fzf returns rune positions. A displayed grapheme can span several
 	// UTF-16 units in `text`, even when only one rune matched.

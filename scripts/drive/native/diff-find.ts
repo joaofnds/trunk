@@ -31,7 +31,7 @@ export async function findInDiffKeepsItsViewport(
  *  the Find field. */
 function writeLongFile(path: string): void {
 	const line = `${"x".repeat(90)}needle`;
-	const body = Array<string>(160).fill("body");
+	const body = new Array<string>(160).fill("body");
 
 	writeFileSync(path, [`first ${line}`, ...body, `last ${line}`].join("\n"));
 }

@@ -117,8 +117,8 @@ class ThreadsByLine {
 	across({ oldLine, newLine }: LineNumbers): Thread[] {
 		const right = this.on("New", newLine);
 		const left = this.on("Old", oldLine);
-		if (!right.length) return left;
-		if (!left.length) return right;
+		if (right.length === 0) return left;
+		if (left.length === 0) return right;
 
 		return right.concat(left);
 	}

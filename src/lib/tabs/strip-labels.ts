@@ -117,7 +117,7 @@ function parentLabel(
 
 	return {
 		ancestor: compactFolder(name || separator, peers),
-		tail: tail.length ? (name ? separator : "") + tail.join(separator) : "",
+		tail: tail.length > 0 ? (name ? separator : "") + tail.join(separator) : "",
 	};
 }
 

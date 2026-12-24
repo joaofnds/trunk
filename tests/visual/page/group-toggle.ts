@@ -255,7 +255,9 @@ function holdHalfway(
 
 /** A spinner's motion never ends, so nothing waits for it. */
 function ends(motion: Animation): boolean {
-	return motion.effect?.getComputedTiming().iterations !== Infinity;
+	return (
+		motion.effect?.getComputedTiming().iterations !== Number.POSITIVE_INFINITY
+	);
 }
 
 function readLabel(text: Element, strip: Element) {

@@ -165,7 +165,7 @@ async function requestDeleteReply(replyId: string) {
 >
 	<header
 		class="comment-card-header"
-		data-thread-heading={rangeLabel !== undefined ? "" : undefined}
+		data-thread-heading={rangeLabel === undefined ? undefined : ""}
 	>
 		<FoldBar
 			noun="thread"

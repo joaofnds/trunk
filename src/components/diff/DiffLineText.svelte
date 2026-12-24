@@ -44,6 +44,7 @@ export { diffLineText };
 )}
 	{#if line.spans.length}
 		{@const trail = trailingWhitespaceStart(codeLine(line))}
+		{@const changedWord = line.origin === "Add" ? "word-add" : "word-delete"}
 		{@const spans = line.spans.filter(
 			(span) => span.start < to && from < span.end,
 		)}
@@ -53,12 +54,7 @@ export { diffLineText };
 				Math.min(to, span.end),
 			)}
 			{@const classes =
-				span.syntax_class +
-				(span.emphasized
-					? line.origin === "Add"
-						? " word-add"
-						: " word-delete"
-					: "")}
+				span.syntax_class + (span.emphasized ? ` ${changedWord}` : "")}
 			{@render spanText(
 				text,
 				classes,

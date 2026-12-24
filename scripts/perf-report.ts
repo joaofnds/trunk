@@ -21,8 +21,8 @@ function arg(name: string): string | null {
 	return index === -1 ? null : (process.argv[index + 1] ?? null);
 }
 
-function readSamples(file: string): PerfSample[] {
-	return readFileSync(file, "utf8")
+function readSamples(path: string): PerfSample[] {
+	return readFileSync(path, "utf8")
 		.split("\n")
 		.filter((line) => line.trim() !== "")
 		.map((line) => JSON.parse(line) as PerfSample);

@@ -5,11 +5,11 @@ export class NormalizeError extends Error {
 	}
 }
 
-type WorkloadClass = {
+interface WorkloadClass {
 	readonly calibrationPrefix: string;
 	readonly names: readonly string[];
 	readonly prefixes: readonly string[];
-};
+}
 
 const CLASSES: readonly WorkloadClass[] = [
 	{
@@ -51,12 +51,12 @@ const BENCH_LINE =
 
 const SCALE = 1_000_000;
 
-export type Sample = {
+export interface Sample {
 	readonly name: string;
 	readonly value: number;
 	readonly unit: string;
 	readonly deviation: number;
-};
+}
 
 function digits(text: string): number {
 	return Number(text.replaceAll(",", ""));

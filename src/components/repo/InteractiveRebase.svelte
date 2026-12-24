@@ -11,7 +11,9 @@ import LazyView from "../LazyView.svelte";
 import type { CommitDetailContext } from "./pane-context.js";
 import type { repoPanels } from "./repo-panels.js";
 
-type Searchable = { openFind(): void };
+interface Searchable {
+	openFind(): void;
+}
 
 interface Props {
 	rebase: RebasePreview;

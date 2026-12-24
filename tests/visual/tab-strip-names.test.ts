@@ -67,9 +67,9 @@ test("shares space equally across grouped, ungrouped and blank tabs before scrol
 			await strip.resizeStrip(320);
 			const crowded = await strip.tabWidths();
 
-			expect(wide).toEqual(Array(4).fill(wide[0]));
-			expect(narrow).toEqual(Array(4).fill(narrow[0]));
-			expect(crowded).toEqual(Array(4).fill(crowded[0]));
+			expect(wide).toEqual(new Array<number>(4).fill(wide[0]));
+			expect(narrow).toEqual(new Array<number>(4).fill(narrow[0]));
+			expect(crowded).toEqual(new Array<number>(4).fill(crowded[0]));
 			expect(wide[0]).toBeGreaterThan(narrow[0]);
 			expect(narrow[0]).toBeGreaterThan(crowded[0]);
 			expect((await strip.scroll()).limit).toBeGreaterThan(0);

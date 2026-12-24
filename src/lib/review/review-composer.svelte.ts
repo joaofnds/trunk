@@ -8,29 +8,29 @@ export type CommentAction = SendAction | "cancel";
 
 export type ReviewComposerMode = "diff" | "full-file";
 
-type NormalCommitComposerTarget = {
+interface NormalCommitComposerTarget {
 	readonly context: "normal";
 	readonly kind: "commit";
 	readonly commitOid: string | null;
 	readonly compareBaseOid: string | null;
 	readonly filePath: string | null;
-};
+}
 
-type NormalWorkingComposerTarget = {
+interface NormalWorkingComposerTarget {
 	readonly context: "normal";
 	readonly kind: Exclude<PanelDiffKind, "commit">;
 	readonly commitOid: null;
 	readonly compareBaseOid: null;
 	readonly filePath: string | null;
-};
+}
 
-type RebaseCommitComposerTarget = {
+interface RebaseCommitComposerTarget {
 	readonly context: "rebase";
 	readonly kind: "commit";
 	readonly commitOid: string | null;
 	readonly compareBaseOid: null;
 	readonly filePath: string | null;
-};
+}
 
 /** The diff a comment is being written on. */
 export type ReviewComposerTarget =

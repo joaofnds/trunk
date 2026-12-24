@@ -70,7 +70,7 @@ export function itemAt(
  */
 export class ShowingMenu {
 	#items: readonly RecordedItem[] | null = null;
-	#recorded = new Signal();
+	readonly #recorded = new Signal();
 
 	record(items: readonly RecordedItem[]): void {
 		this.#items = items;

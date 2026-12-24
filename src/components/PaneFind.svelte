@@ -37,7 +37,7 @@ function changeQuery(value: string) {
 }
 
 function step(delta: number) {
-	if (results.length)
+	if (results.length > 0)
 		ordinal = (index + delta + results.length) % results.length;
 }
 

@@ -110,7 +110,7 @@ export class FullFileSelection {
 
 	// WebKit's hover events from scrolling report no button mid-drag, so one
 	// without a button is ignored and does not end the drag.
-	#follow = (event: MouseEvent): void => {
+	readonly #follow = (event: MouseEvent): void => {
 		if (event.buttons !== 1 || !(event.target instanceof Element)) return;
 
 		const row = event.target.closest("[data-flat-index]");

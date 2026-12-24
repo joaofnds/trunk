@@ -64,7 +64,7 @@ export class OutputLines {
 		if (starts === null) return sources;
 
 		return sources.flatMap((source, line) =>
-			Array<OutputSource>(starts[line + 1] - starts[line]).fill(source),
+			new Array<OutputSource>(starts[line + 1] - starts[line]).fill(source),
 		);
 	});
 

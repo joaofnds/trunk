@@ -1,12 +1,12 @@
 import { homeDir } from "@tauri-apps/api/path";
 
-let home: string | undefined;
+let homeFolder: string | undefined;
 
 async function getHome(): Promise<string> {
-	if (home === undefined) {
-		home = await homeDir().catch(() => "");
+	if (homeFolder === undefined) {
+		homeFolder = await homeDir().catch(() => "");
 	}
-	return home;
+	return homeFolder;
 }
 
 // Repository paths come from the native folder picker or the backend as absolute

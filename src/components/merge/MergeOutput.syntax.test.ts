@@ -114,7 +114,7 @@ describe(MergeOutput, () => {
 
 	it("colors the text in view beside its whitespace marks", async () => {
 		const line = "a \t".repeat(50);
-		const text = Array<string>(600).fill(line).join("\n");
+		const text = new Array<string>(600).fill(line).join("\n");
 		highlighted({
 			1: [syntaxSpan("comment", 0, 3), syntaxSpan("string", 3, line.length)],
 		});

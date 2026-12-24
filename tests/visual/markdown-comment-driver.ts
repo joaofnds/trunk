@@ -255,8 +255,11 @@ export class MarkdownCommentDriver {
 		return this.editor.evaluate((field) => {
 			const style = getComputedStyle(field);
 			const padding =
-				parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
-			return (field.clientHeight - padding) / parseFloat(style.lineHeight);
+				Number.parseFloat(style.paddingTop) +
+				Number.parseFloat(style.paddingBottom);
+			return (
+				(field.clientHeight - padding) / Number.parseFloat(style.lineHeight)
+			);
 		});
 	}
 

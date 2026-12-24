@@ -164,7 +164,7 @@ function finishTree(
 		if (node.type === "file") continue;
 
 		const positions = joinOnlyDirectories(node, matched);
-		if (positions.length) node.positions = positions.sort((a, b) => a - b);
+		if (positions.length > 0) node.positions = positions.sort((a, b) => a - b);
 		finishTree(node.children, ranked, matched);
 	}
 

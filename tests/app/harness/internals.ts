@@ -228,7 +228,8 @@ export class TauriInternals {
 	): Promise<unknown> {
 		this.inFlight += 1;
 		const { path: _path, ...named } = args;
-		const detail = Object.keys(named).length ? ` ${JSON.stringify(named)}` : "";
+		const detail =
+			Object.keys(named).length > 0 ? ` ${JSON.stringify(named)}` : "";
 		this.record(`sent ${cmd}${detail}`);
 		const answered = (entry: string) => {
 			this.record(entry);

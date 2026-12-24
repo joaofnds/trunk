@@ -73,9 +73,9 @@ const lineCreditPreference = preference("diff_line_credit", (saved) =>
  * tab's diff holds in every open tab at once, and is saved for the next launch.
  */
 export class DiffPreferences {
+	readonly contextLines: number;
 	#layoutMode = $state(DEFAULT_SETTINGS.layoutMode);
 	#renderMode = $state(DEFAULT_SETTINGS.renderMode);
-	#contextLines = $state(DEFAULT_SETTINGS.contextLines);
 	#ignoreWhitespace = $state(DEFAULT_SETTINGS.ignoreWhitespace);
 	#showInvisibles = $state(DEFAULT_SETTINGS.showInvisibles);
 	#wordWrap = $state(DEFAULT_SETTINGS.wordWrap);
@@ -87,7 +87,7 @@ export class DiffPreferences {
 	constructor(settings: DiffSettings) {
 		this.#layoutMode = settings.layoutMode;
 		this.#renderMode = settings.renderMode;
-		this.#contextLines = settings.contextLines;
+		this.contextLines = settings.contextLines;
 		this.#ignoreWhitespace = settings.ignoreWhitespace;
 		this.#showInvisibles = settings.showInvisibles;
 		this.#wordWrap = settings.wordWrap;
@@ -147,10 +147,6 @@ export class DiffPreferences {
 		return this.#renderMode;
 	}
 
-	get contextLines(): number {
-		return this.#contextLines;
-	}
-
 	get ignoreWhitespace(): boolean {
 		return this.#ignoreWhitespace;
 	}
@@ -188,7 +184,7 @@ export class DiffPreferences {
 	/** The options a diff read for `contentMode` is made with. */
 	requestOptions(contentMode: ContentMode): DiffRequestOptions {
 		return {
-			contextLines: this.#contextLines,
+			contextLines: this.contextLines,
 			ignoreWhitespace: this.#ignoreWhitespace,
 			showFullFile: contentMode === "full",
 		};

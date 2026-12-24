@@ -32,7 +32,7 @@ function press({ key }: KeyboardEvent) {
 }
 
 registerUpdateBlocker(() =>
-	renaming !== null ? "Finish renaming the review before restarting." : null,
+	renaming === null ? null : "Finish renaming the review before restarting.",
 );
 </script>
 

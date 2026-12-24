@@ -56,8 +56,8 @@ function stanceOf(asked: { disabled: boolean; busy: boolean }): Stance {
 }
 
 /** Which track it draws: grey where disabled, else where `checked` stands. */
-function trackOf(stance: Stance, on: boolean): keyof typeof TRACKS {
-	if (stance === "disabled") return "disabled";
+function trackOf(press: Stance, on: boolean): keyof typeof TRACKS {
+	if (press === "disabled") return "disabled";
 
 	return on ? "on" : "off";
 }
@@ -67,7 +67,7 @@ const track = $derived(trackOf(stance, checked));
 
 /** Ask for the change, and show what the caller holds until it changes it, so a
  *  change the caller asks about first or refuses never shows as made. */
-function asked(event: Event & { currentTarget: HTMLInputElement }) {
+function ask(event: Event & { currentTarget: HTMLInputElement }) {
 	const on = event.currentTarget.checked;
 	event.currentTarget.checked = checked;
 	onchange?.(on);
@@ -89,7 +89,7 @@ function asked(event: Event & { currentTarget: HTMLInputElement }) {
 		aria-checked={checked}
 		{checked}
 		disabled={disabled || busy}
-		onchange={asked}
+		onchange={ask}
 	>
 	<span class={[TRACK, TRACKS[track]]}>
 		<span

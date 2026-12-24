@@ -149,9 +149,9 @@ const newMenu = Menu.new.bind(Menu);
 Menu.new = async (options) => {
 	// The menu API takes the action off each item it is given.
 	const items = recorded(options?.items ?? []);
-	const menu = await newMenu(options);
-	offered.set(menu, items);
-	return menu;
+	const made = await newMenu(options);
+	offered.set(made, items);
+	return made;
 };
 
 Menu.prototype.popup = async function record(this: Menu) {

@@ -9,23 +9,23 @@ export class ComparisonError extends Error {
 
 export const THRESHOLD = 1.3;
 
-export type PassOutput = {
+export interface PassOutput {
 	readonly normalized: string;
 	readonly raw: string;
-};
+}
 
-export type Row = {
+export interface Row {
 	readonly name: string;
 	readonly ratio: number;
 	readonly rawRatio: number;
-};
+}
 
-export type Comparison = {
+export interface Comparison {
 	readonly rows: readonly Row[];
 	readonly regressions: readonly Row[];
 	readonly baseOnly: readonly string[];
 	readonly headOnly: readonly string[];
-};
+}
 
 function byName(output: string): Map<string, Sample> {
 	return new Map(parse(output).map((sample) => [sample.name, sample]));

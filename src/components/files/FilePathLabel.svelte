@@ -159,12 +159,8 @@ let directoryPositions = $derived(
 	overflow: hidden;
 	white-space: nowrap;
 	text-overflow: ellipsis;
-}
-
-/* Clip the far end of a directory prefix (or an overlong basename) first.
-   The isolated text keeps its own reading direction, including in RTL names. */
-.leaf,
-.directory {
+	/* Clip the far end of a directory prefix (or an overlong basename) first.
+	   The isolated text keeps its own reading direction, including in RTL names. */
 	direction: rtl;
 	text-align: left;
 }

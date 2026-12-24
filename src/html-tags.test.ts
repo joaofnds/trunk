@@ -17,7 +17,10 @@ function components(dir: string): string[] {
 	});
 }
 
-type Node = { type: string; [key: string]: unknown };
+interface Node {
+	type: string;
+	[key: string]: unknown;
+}
 const isNode = (value: unknown): value is Node =>
 	typeof value === "object" && value !== null && "type" in value;
 

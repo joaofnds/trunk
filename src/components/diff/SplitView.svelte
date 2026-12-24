@@ -42,7 +42,7 @@ function actionSide({ path, hunkIndex, row }: PairRow): Side | null {
 	if (place?.path !== path || place.hunkIndex !== hunkIndex) return null;
 
 	const cell = [row.left, row.right].find(
-		(cell) => cell?.lineIndex === place.lineIndex,
+		(half) => half?.lineIndex === place.lineIndex,
 	);
 	return cell ? splitSide(cell.line) : null;
 }

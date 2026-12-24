@@ -26,6 +26,7 @@ import { markDirty } from "./lib/tabs/dirty-badges.svelte.js";
 import { RepositoryOpens } from "./lib/tabs/repository-opens.svelte.js";
 import { TabAutofetch } from "./lib/tabs/tab-autofetch.svelte.js";
 import { showClosedGroupMenu, showTabMenu } from "./lib/tabs/tab-menus.js";
+import type { TabInfo } from "./lib/tabs/tab-types.js";
 import { WindowTabs } from "./lib/tabs/window-tabs.svelte.js";
 import { showToast } from "./lib/toast.svelte.js";
 import Button from "./lib/ui/Button.svelte";
@@ -81,9 +82,13 @@ let settingsOpen = $state(false);
 // The repository views stack in one place, so their page order shows nothing.
 // Keeping it fixed when the strip reorders spares each view the move that would
 // drop its scroll offsets and the focus inside it.
-const tabViews = $derived(
-	tabs.all.toSorted((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
-);
+const tabViews = $derived(tabs.all.toSorted(byId));
+
+function byId(a: TabInfo, b: TabInfo): number {
+	if (a.id === b.id) return 0;
+
+	return a.id < b.id ? -1 : 1;
+}
 
 onWindowShortcuts({
 	tabs,

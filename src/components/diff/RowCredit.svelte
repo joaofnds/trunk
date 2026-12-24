@@ -23,13 +23,13 @@ let box = $state<HTMLElement | null>(null);
 let top = $state(0);
 let roomy = $state(false);
 
-/** Whether `mark` moved onto `row` stays inside it, clear of its code. */
-function fits(mark: HTMLElement, row: HTMLElement): boolean {
-	const code = row.querySelector("[data-code-line]");
+/** Whether `mark` moved onto `drawn` stays inside it, clear of its code. */
+function fits(mark: HTMLElement, drawn: HTMLElement): boolean {
+	const code = drawn.querySelector("[data-code-line]");
 	if (!code) return false;
 
 	const area = mark.getBoundingClientRect();
-	const line = row.getBoundingClientRect();
+	const line = drawn.getBoundingClientRect();
 	const range = code.ownerDocument.createRange();
 	range.selectNodeContents(code);
 	// The line's break mark runs past every window's edge, so it is always under the credit.
