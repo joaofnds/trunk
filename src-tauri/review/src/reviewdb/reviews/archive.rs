@@ -20,8 +20,12 @@ pub fn archive(
     id: &ReviewId,
     now: i64,
 ) -> Result<(), TrunkError> {
-    set_archived(conn, repo_path, id, true, now)?;
+    belongs_to(conn, repo_path, id)?;
 
+    conn.run(
+        "UPDATE reviews SET archived = 1, updated_at = ?2 WHERE id = ?1",
+        rusqlite::params![id, now],
+    )?;
     conn.run(
         "DELETE FROM active_review WHERE repo_path = ?1 AND review_id = ?2",
         rusqlite::params![repo_key(repo_path), id],
@@ -42,21 +46,11 @@ pub fn unarchive(
     id: &ReviewId,
     now: i64,
 ) -> Result<(), TrunkError> {
-    set_archived(conn, repo_path, id, false, now)
-}
-
-fn set_archived(
-    conn: &Connection,
-    repo_path: &Path,
-    id: &ReviewId,
-    archived: bool,
-    now: i64,
-) -> Result<(), TrunkError> {
     belongs_to(conn, repo_path, id)?;
 
     conn.run(
-        "UPDATE reviews SET archived = ?2, updated_at = ?3 WHERE id = ?1",
-        rusqlite::params![id, archived, now],
+        "UPDATE reviews SET archived = 0, updated_at = ?2 WHERE id = ?1",
+        rusqlite::params![id, now],
     )?;
 
     Ok(())
