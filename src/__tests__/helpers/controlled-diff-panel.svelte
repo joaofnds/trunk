@@ -4,11 +4,16 @@ import DiffPanel from "../../components/diff/DiffPanel.svelte";
 import type { Side, Thread } from "../../lib/command-replies.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import type { ContentMode } from "../../lib/types.js";
+import { loadWith } from "./diff-load.js";
 import { aThreadId } from "./review-ids.js";
 import { aThread } from "./thread-fixture.js";
 
 type DiffPanelProps = ComponentProps<typeof DiffPanel>;
-type AppOwned = "contentMode" | "oncontentmodechange" | "diffPreferences";
+type AppOwned =
+	| "contentMode"
+	| "oncontentmodechange"
+	| "diffPreferences"
+	| "load";
 type Props = Omit<DiffPanelProps, AppOwned> &
 	Partial<Pick<DiffPanelProps, AppOwned>>;
 
@@ -16,6 +21,7 @@ let {
 	contentMode: suppliedContentMode = "hunk",
 	oncontentmodechange,
 	diffPreferences: suppliedPreferences,
+	load = loadWith({}),
 	...props
 }: Props = $props();
 // App mounts a diff only once the saved settings are read, so a panel given
@@ -62,6 +68,7 @@ export function jumpToThread(thread: Thread, line: number, side: Side) {
 		{...props}
 		{contentMode}
 		{diffPreferences}
+		{load}
 		oncontentmodechange={handleContentModeChange}
 	/>
 {/if}

@@ -6,6 +6,7 @@ import { CollapsedFiles } from "../../lib/diff/collapsed-files.svelte.js";
 import { sidesOf } from "../../lib/files/diff-sides.js";
 import { clockContext } from "./clock-context.js";
 import { hunksWith } from "./diff-hunks.js";
+import { loadWith } from "./diff-load.js";
 import { preferencesWith } from "./diff-preferences.js";
 import { threadsWith } from "./diff-threads.js";
 import { restoreLayout, stubLayout } from "./layout-stub.js";
@@ -30,7 +31,6 @@ function diffViewerProps(
 		commitDetail: null,
 		selectedPath: overrides.fileDiffs?.[0]?.path ?? "README.md",
 		diffKind: "unstaged",
-		loading: false,
 		hunks: hunksWith({}),
 		keysActive: true,
 		collapsed: new CollapsedFiles(() => []),
@@ -42,9 +42,7 @@ function diffViewerProps(
 		children: nothingDrawn,
 		openAt: null,
 		emptyCommit: false,
-		payloadStale: false,
-		superseded: false,
-		loadError: null,
+		load: loadWith({}),
 		composer: null,
 		onextendcomment: () => {},
 		linesHistory: () => null,

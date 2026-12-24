@@ -1,4 +1,5 @@
 <script lang="ts">
+import { loadOf } from "../../lib/diff/diff-load.js";
 import type { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import type { ReadingAnchor } from "../../lib/diff/diff-reading-place.svelte.js";
 import { displayPath } from "../../lib/files/file-status.js";
@@ -36,6 +37,11 @@ let {
 
 let panel = $state<DiffPanel | null>(null);
 const files = $derived(read.content ? [...read.content.files] : []);
+const load = loadOf({
+	read: () => read,
+	contentMode: () => contentMode,
+	retry: () => void read.retry(),
+});
 const openAt = $derived.by((): ReadingAnchor | null => {
 	const version = visit.version;
 	if (resumeAt !== null || version === null) return resumeAt;
@@ -78,12 +84,7 @@ export function readingPlace(): ReadingAnchor | null {
 	{reviewFilter}
 	{contentMode}
 	{oncontentmodechange}
-	loading={read.loading}
-	payloadStale={read.content !== null &&
-		read.error === null &&
-		read.mode !== contentMode}
-	loadError={read.error}
-	onretry={() => void read.retry()}
+	{load}
 	backLabel="Back to diff"
 	onclose={() => void visit.backToDiff()}
 	onopencredit={(author, shown) => void visit.showLastChange(author, shown)}

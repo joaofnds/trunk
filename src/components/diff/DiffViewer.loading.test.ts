@@ -5,6 +5,7 @@ import {
 	changedFile,
 	hunkWith,
 } from "../../__tests__/helpers/changed-file.js";
+import { loadWith } from "../../__tests__/helpers/diff-load.js";
 import { nonMergeCommit } from "../../__tests__/helpers/diff-panel-files.js";
 import { binaryFile } from "../../__tests__/helpers/diff-row-fixture.js";
 import {
@@ -32,7 +33,10 @@ describe(DiffViewer, () => {
 	// on screen stays true until the read ends.
 	describe("while a diff loads", () => {
 		it("keeps the diff on screen", async () => {
-			await showDiffViewer({ loading: true, fileDiffs: [readme] });
+			await showDiffViewer({
+				load: loadWith({ loading: true }),
+				fileDiffs: [readme],
+			});
 
 			expect(screen.getByText("Read me first")).toBeInTheDocument();
 			expect(screen.queryByText("Loading diff…")).toBeNull();
@@ -40,7 +44,7 @@ describe(DiffViewer, () => {
 
 		it("keeps a binary file's row on screen, which has no hunks", async () => {
 			const { container } = await showDiffViewer({
-				loading: true,
+				load: loadWith({ loading: true }),
 				fileDiffs: [{ ...binaryFile(), path: "assets/font.woff2" }],
 			});
 
@@ -59,7 +63,7 @@ describe(DiffViewer, () => {
 				props: { fileDiffs: [readme], selectedPath: "docs/other.md" },
 			},
 		])("says so when $what", async ({ props }) => {
-			await showDiffViewer({ loading: true, ...props });
+			await showDiffViewer({ load: loadWith({ loading: true }), ...props });
 
 			expect(screen.getByText("Loading diff…")).toBeInTheDocument();
 			expect(screen.queryByText("Read me first")).toBeNull();
@@ -67,8 +71,12 @@ describe(DiffViewer, () => {
 	});
 
 	describe("once the window speaks of another commit", () => {
-		it.each<{ what: string; props: Partial<DiffViewerProps> }>([
-			{ what: "nothing", props: {} },
+		it.each<{
+			what: string;
+			props?: Partial<DiffViewerProps>;
+			error?: string;
+		}>([
+			{ what: "nothing" },
 			{ what: "a loaded diff", props: { fileDiffs: [readme] } },
 			{
 				what: "the sign of an empty commit",
@@ -78,11 +86,17 @@ describe(DiffViewer, () => {
 				what: "a rendered Markdown file",
 				props: { renderMode: "rendered", fileDiffs: [listedReadme] },
 			},
-			{ what: "a failure to load", props: { loadError: "the read failed" } },
-		])("says it is loading in place of $what", async ({ props }) => {
-			await showDiffViewer({ ...props, superseded: true });
+			{ what: "a failure to load", error: "the read failed" },
+		])(
+			"says it is loading in place of $what",
+			async ({ props = {}, error = null }) => {
+				await showDiffViewer({
+					...props,
+					load: loadWith({ superseded: true, error }),
+				});
 
-			expect(screen.getByText("Loading diff…")).toBeInTheDocument();
-		});
+				expect(screen.getByText("Loading diff…")).toBeInTheDocument();
+			},
+		);
 	});
 });

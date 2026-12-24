@@ -2,6 +2,7 @@ import { fireEvent, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { gutterOf } from "../../__tests__/helpers/diff-lines.js";
+import { loadWith } from "../../__tests__/helpers/diff-load.js";
 import {
 	nonMergeCommit,
 	shiftDiffLines,
@@ -178,7 +179,7 @@ describe("DiffPanel comments on a file", () => {
 			repoPath: "/test/repo",
 			selectedPath: pathKey("src/main.ts"),
 			contentMode: "full",
-			loading: true,
+			load: loadWith({ loading: true }),
 			onloadfullfile: async () => testDiff,
 		});
 

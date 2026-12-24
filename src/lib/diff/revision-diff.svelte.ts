@@ -157,6 +157,11 @@ export class RevisionDiff<Source> {
 		await this.reload(path, options);
 	}
 
+	/** Reads the file on show again, or nothing while none is. */
+	async reread(options: DiffRequestOptions) {
+		if (this.#path !== null) await this.reload(this.#path, options);
+	}
+
 	async fullFile(path: FileKey, options: DiffRequestOptions) {
 		if (path !== this.#path) return null;
 

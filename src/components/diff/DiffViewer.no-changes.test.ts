@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { changedFile, PATH } from "../../__tests__/helpers/changed-file.js";
+import { loadWith } from "../../__tests__/helpers/diff-load.js";
 import { nonMergeCommit } from "../../__tests__/helpers/diff-panel-files.js";
 import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import { threadOn } from "../../__tests__/helpers/diff-row-fixture.js";
@@ -45,7 +46,10 @@ describe(DiffViewer, () => {
 		});
 
 		it("says nothing about changes while the file loads", async () => {
-			await showDiffViewer({ loading: true, fileDiffs: [unchangedReadme] });
+			await showDiffViewer({
+				load: loadWith({ loading: true }),
+				fileDiffs: [unchangedReadme],
+			});
 
 			expect(screen.queryByText("No changes to show")).toBeNull();
 		});
@@ -126,7 +130,7 @@ describe(DiffViewer, () => {
 		it("says nothing about changes while the commit's files load", async () => {
 			await showDiffViewer({
 				...outsideTheCommit,
-				loading: true,
+				load: loadWith({ loading: true }),
 			});
 
 			expect(screen.queryByText("No changes to show")).toBeNull();

@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { changedFile } from "../../__tests__/helpers/changed-file.js";
+import { loadWith } from "../../__tests__/helpers/diff-load.js";
 import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import { DiffReader } from "../../__tests__/helpers/diff-reader.js";
 import { fortyHunks, numberedHunk } from "../../__tests__/helpers/long-diff.js";
@@ -53,8 +54,11 @@ describe(DiffViewer, () => {
 				});
 				await reader.scrollTo(line3003InHunks);
 
-				await reader.given({ contentMode: "full", payloadStale: true });
-				await reader.given({ payloadStale: false, fileDiffs: [wholeFile] });
+				await reader.given({
+					contentMode: "full",
+					load: loadWith({ payloadStale: true }),
+				});
+				await reader.given({ load: loadWith({}), fileDiffs: [wholeFile] });
 
 				expect(reader.top).toBe(line3003InFile);
 				expect(screen.getAllByText("line 3003")).not.toHaveLength(0);
@@ -83,8 +87,8 @@ describe(DiffViewer, () => {
 		const { viewport } = reader;
 		await reader.scrollTo(2_400);
 
-		await reader.given({ loading: true });
-		await reader.given({ loading: false, fileDiffs: [{ ...hunks }] });
+		await reader.given({ load: loadWith({ loading: true }) });
+		await reader.given({ load: loadWith({}), fileDiffs: [{ ...hunks }] });
 
 		expect(reader.viewport).toBe(viewport);
 		expect(reader.top).toBe(2_400);
@@ -99,9 +103,12 @@ describe(DiffViewer, () => {
 			});
 			await reader.scrollTo(line3003InHunks);
 
-			await reader.given({ subject: "bbbb", payloadStale: true });
 			await reader.given({
-				payloadStale: false,
+				subject: "bbbb",
+				load: loadWith({ payloadStale: true }),
+			});
+			await reader.given({
+				load: loadWith({}),
 				preferences: preferencesWith({ layoutMode: "split" }),
 			});
 

@@ -4,6 +4,7 @@ import { unchanged } from "../../__tests__/helpers/changed-file.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
 import { pressLine } from "../../__tests__/helpers/diff-lines.js";
+import { loadWith } from "../../__tests__/helpers/diff-load.js";
 import {
 	shiftDiffLines,
 	testDiff,
@@ -251,8 +252,11 @@ describe("DiffPanel lines unfolded above a hunk", () => {
 			screen.getByRole("button", { name: /^Comment Lines \(/ }),
 		);
 
-		await rerender({ contentMode: "full", payloadStale: true });
-		await rerender({ contentMode: "hunk", payloadStale: false });
+		await rerender({
+			contentMode: "full",
+			load: loadWith({ payloadStale: true }),
+		});
+		await rerender({ contentMode: "hunk", load: loadWith({}) });
 
 		expect(
 			screen.queryByRole("button", { name: "Stage Lines (1)" }),

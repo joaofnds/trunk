@@ -7,6 +7,7 @@ import {
 	clampScrollTop,
 	viewportOf,
 } from "../../__tests__/helpers/diff-lines.js";
+import { loadWith } from "../../__tests__/helpers/diff-load.js";
 import {
 	navDiff,
 	nonMergeCommit,
@@ -368,15 +369,14 @@ describe("DiffPanel navigation of rendered changes", () => {
 			commitDetail: { ...nonMergeCommit, oid: "abc123" },
 			selectedPath: pathKey("README.md"),
 			viewComments: [thread],
-			loading: true,
-			payloadStale: true,
+			load: loadWith({ loading: true, payloadStale: true }),
 		});
 		await screen.findByText("before 3");
 
 		component.jumpToThread(thread, 11, "New");
 		await tick();
 		expect(screen.getByText("Loading diff…")).toBeVisible();
-		await rerender({ loading: false, payloadStale: false });
+		await rerender({ load: loadWith({}) });
 
 		expect(viewportOf(container)?.scrollTop).toBe(
 			secondHunkTop + FIXED_ROW_HEIGHTS.hunkHeader + 2 * 18,
@@ -485,7 +485,10 @@ describe("DiffPanel navigation of rendered changes", () => {
 		});
 		expect(await screen.findByText("prior hunk projection")).toBeTruthy();
 
-		await view.rerender({ contentMode: "full", loading: true });
+		await view.rerender({
+			contentMode: "full",
+			load: loadWith({ loading: true }),
+		});
 
 		expect(await screen.findByText("full projection")).toBeTruthy();
 		expect(screen.queryByText("prior hunk projection")).toBeFalsy();
@@ -515,8 +518,7 @@ describe("DiffPanel navigation of rendered changes", () => {
 			repoPath: "/repo",
 			selectedPath: pathKey("README.md"),
 			contentMode: "full",
-			loadError: "source failed",
-			onretry: () => {},
+			load: loadWith({ error: "source failed" }),
 		});
 
 		expect(await screen.findByText("rendered full stays")).toBeTruthy();

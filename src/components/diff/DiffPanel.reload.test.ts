@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
+import { loadWith } from "../../__tests__/helpers/diff-load.js";
 import { FakePerfSink } from "../../__tests__/helpers/fake-perf-sink.js";
 import {
 	restoreLayout,
@@ -30,6 +31,7 @@ describe("DiffPanel", () => {
 					fileDiffs: [file],
 					commitDetail: null,
 					contentMode: "hunk",
+					load: loadWith({}),
 					diffPreferences: new DiffPreferences({
 						layoutMode,
 						renderMode: "source",

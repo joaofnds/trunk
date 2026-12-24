@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { ComponentProps } from "svelte";
 import type { DiffRequestOptions } from "../../lib/command-arguments.js";
+import { loadOf } from "../../lib/diff/diff-load.js";
 import { pathKey } from "../../lib/files/file-status.js";
 import { inertWhile } from "../../lib/inert-while.js";
 import type { RebasePreview } from "../../lib/rebase/rebase-preview.svelte.js";
@@ -57,6 +58,11 @@ const {
 
 const { details, diff } = $derived(rebase);
 const file = $derived(diff.path);
+const load = loadOf({
+	read: () => diff,
+	contentMode: () => diffContext.contentMode,
+	retry: () => void diff.reread(diffOptions()),
+});
 let plan = $state<Searchable | null>(null);
 let diffPanel = $state<Searchable | null>(null);
 
@@ -115,13 +121,9 @@ export function findTarget(): Searchable | null {
 							commitDetail={details.detail}
 							selectedPath={file}
 							diffKind="commit"
-							loading={diff.loading}
-							payloadStale={!diff.error &&
-								diff.mode !== diffContext.contentMode}
-							loadError={diff.error}
+							{load}
 							onloadfullfile={(path) =>
 								diff.fullFile(pathKey(path), diffOptions())}
-							onretry={() => void diff.reload(file, diffOptions())}
 							onclose={() => diff.close()}
 						/>
 					{/snippet}

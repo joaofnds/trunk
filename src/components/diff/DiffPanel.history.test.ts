@@ -6,6 +6,7 @@ import {
 	fullFileGutterOf,
 	selectLines,
 } from "../../__tests__/helpers/diff-lines.js";
+import { loadWith } from "../../__tests__/helpers/diff-load.js";
 import {
 	mergeCommit,
 	nonMergeCommit,
@@ -403,7 +404,7 @@ describe("DiffPanel file history from the toolbar", () => {
 	});
 
 	it.each([
-		["the diff loads", { fileDiffs: [], loading: true }],
+		["the diff loads", { fileDiffs: [], load: loadWith({ loading: true }) }],
 		["the commit the diff shows is unknown", { commitDetail: null }],
 	])("keeps its place, greyed, while %s", async (_, unknown) => {
 		await renderCommit({ ...unknown, onfilehistory: () => {} });

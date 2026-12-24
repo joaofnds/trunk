@@ -4,6 +4,7 @@ import type { CommitDetail, FileDiff } from "../../lib/command-replies.js";
 import type { CollapsedFiles } from "../../lib/diff/collapsed-files.svelte.js";
 import type { DiffMatch } from "../../lib/diff/diff-find.js";
 import type { ShownAuthors } from "../../lib/diff/diff-layout.svelte.js";
+import type { DiffLoad } from "../../lib/diff/diff-load.js";
 import type { DiffNav } from "../../lib/diff/diff-nav.js";
 import {
 	type HeldDiff,
@@ -48,15 +49,7 @@ interface Props {
 	openAt: ReadingAnchor | null;
 	diffKind: PanelDiffKind;
 	emptyCommit: boolean;
-	loading: boolean;
-	/** Unlike `loading`, what is mounted is the wrong shape, so it comes down
-	 *  for the placeholder. */
-	payloadStale: boolean;
-	/** Takes down what a stale payload leaves up as well: a rendered file, an
-	 *  empty commit's sign and a failure to load. */
-	superseded: boolean;
-	loadError: string | null;
-	onretry?: () => void;
+	load: DiffLoad;
 	hunks: DiffHunks;
 	keysActive: boolean;
 	collapsed: CollapsedFiles;
@@ -94,11 +87,7 @@ let {
 	openAt,
 	diffKind,
 	emptyCommit,
-	loading,
-	payloadStale,
-	superseded,
-	loadError,
-	onretry,
+	load,
 	hunks,
 	keysActive,
 	collapsed,
@@ -127,16 +116,16 @@ const held = $derived<HeldDiff>({
 	files: fileDiffs,
 	ofCommit: commitDetail !== null,
 	selectedPath,
-	stale: payloadStale,
+	stale: load.payloadStale,
 });
 const file = $derived(selectedFile(held));
 const pane = $derived(
 	paneOf({
 		held,
 		kind: diffKind,
-		superseded,
-		loading,
-		failed: Boolean(loadError),
+		superseded: load.superseded,
+		loading: load.loading,
+		failed: load.error !== null,
 		emptyCommit,
 		contentMode,
 		layoutMode: preferences.layoutMode,
@@ -215,10 +204,10 @@ const inlineComposer = $derived(
 				class="h-full flex flex-col items-center justify-center gap-2 text-text-muted text-body"
 			>
 				<span>Could not load diff</span>
-				<span>{loadError}</span>
-				{#if onretry}
-					<Button data-testid="diff-retry" onclick={onretry}>Retry</Button>
-				{/if}
+				<span>{load.error}</span>
+				<Button data-testid="diff-retry" onclick={() => load.retry()}>
+					Retry
+				</Button>
 			</div>
 		{:else if pane === "loading"}
 			{@render note("Loading diff…")}

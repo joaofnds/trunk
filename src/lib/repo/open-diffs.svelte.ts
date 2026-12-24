@@ -1,5 +1,6 @@
 import type { DiffRequestOptions } from "../command-arguments.js";
 import type { FileDiff, ReviewSnapshots, Thread } from "../command-replies.js";
+import { type DiffLoad, readInAnotherMode } from "../diff/diff-load.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
 import type { FileKey } from "../files/file-status.js";
 import type { SelectionState } from "../graph/compare-select.js";
@@ -32,7 +33,7 @@ interface OpenDiffsView {
 	readonly options: () => DiffRequestOptions;
 }
 
-export class OpenDiffs {
+export class OpenDiffs implements DiffLoad {
 	readonly #revision = $derived.by(() => {
 		const { comparison, commit } = this.view;
 		if (comparison.diff.path !== null) return comparison.diff;
@@ -87,15 +88,12 @@ export class OpenDiffs {
 		return this.#source.loading;
 	}
 
-	/** The lines are the wrong shape rather than merely old, so the viewer
-	 *  hides them through the fetch. A current file is always whole, so it
-	 *  never waits. */
+	/** A current file is always whole, so it never waits for another shape. */
 	get payloadStale(): boolean {
 		return (
 			(this.#revision !== null ||
 				this.view.workingFiles.staging.selected !== null) &&
-			!this.error &&
-			this.#source.mode !== this.view.contentMode()
+			readInAnotherMode(this.#source, this.view.contentMode())
 		);
 	}
 
@@ -185,17 +183,16 @@ export class OpenDiffs {
 
 	async retry() {
 		const revision = this.#revision;
-		if (revision === null || revision.path === null) await this.#live.reload();
-		else await revision.reload(revision.path, this.view.options());
+		if (revision === null) await this.#live.reload();
+		else await revision.reread(this.view.options());
 	}
 
 	/** Closing a comparison reveals the file underneath without another
 	 *  selection, so that file needs `options` too. */
 	reloadAll(options: DiffRequestOptions) {
 		const { comparison, commit, workingFiles } = this.view;
-		for (const diff of [comparison.diff, commit.diff])
-			if (diff.path !== null) void diff.reload(diff.path, options);
-
+		void comparison.diff.reread(options);
+		void commit.diff.reread(options);
 		void workingFiles.staging.reload(options);
 	}
 

@@ -74,12 +74,8 @@ function close() {
 				})}
 				viewComments={workspace.diffComments}
 				refreshToken={workspace.renderedReads}
-				loading={diffs.loading}
-				payloadStale={diffs.payloadStale}
-				superseded={diffs.superseded}
-				loadError={diffs.error}
+				load={diffs}
 				onloadfullfile={(path) => diffs.fullFile(pathKey(path))}
-				onretry={() => void diffs.retry()}
 				onstagingaction={(path, side) =>
 					staging.beginAction(pathKey(path), side)}
 				onclose={close}

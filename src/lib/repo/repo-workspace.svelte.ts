@@ -591,8 +591,7 @@ export class RepoWorkspace<DetailPanel> {
 
 			read = options;
 			this.diffs.reloadAll(options);
-			const { diff } = this.rebase;
-			if (diff.path) void diff.reload(diff.path, options);
+			void this.rebase.diff.reread(options);
 		});
 	}
 

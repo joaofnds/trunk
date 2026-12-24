@@ -13,6 +13,7 @@ import { CollapsedFiles } from "../../lib/diff/collapsed-files.svelte.js";
 import { DiffAuthors } from "../../lib/diff/diff-authors.svelte.js";
 import { DiffCommenting } from "../../lib/diff/diff-commenting.svelte.js";
 import { onDiffKeys } from "../../lib/diff/diff-keys.js";
+import type { DiffLoad } from "../../lib/diff/diff-load.js";
 import type { DiffNav } from "../../lib/diff/diff-nav.js";
 import type { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import type { ReadingAnchor } from "../../lib/diff/diff-reading-place.svelte.js";
@@ -87,11 +88,7 @@ interface Props {
 	diffPreferences: DiffPreferences;
 	contentMode: ContentMode;
 	oncontentmodechange: (mode: ContentMode) => void;
-	loading?: boolean;
-	payloadStale?: boolean;
-	superseded?: boolean;
-	loadError?: string | null;
-	onretry?: () => void;
+	load: DiffLoad;
 	onloadfullfile?: (filePath: string) => Promise<FileDiff | null>;
 	takesComments: boolean;
 	reviewFilter: ReviewFilter;
@@ -131,11 +128,7 @@ let {
 	diffPreferences,
 	contentMode,
 	oncontentmodechange,
-	loading = false,
-	payloadStale = false,
-	superseded = false,
-	loadError = null,
-	onretry,
+	load,
 	onloadfullfile,
 	takesComments: reviewAllowsComments,
 	reviewFilter,
@@ -403,7 +396,8 @@ function commentOnFile() {
 }
 
 async function readWhole(filePath: string): Promise<FileDiff | null> {
-	if (contentMode === "full" && !loading && !payloadStale && !loadError)
+	const settled = !load.loading && !load.payloadStale && load.error === null;
+	if (contentMode === "full" && settled)
 		return fileDiffs.find((file) => file.path === filePath) ?? null;
 	if (!onloadfullfile) return null;
 
@@ -521,11 +515,7 @@ function changeFile(action: StagingAction) {
 		{openAt}
 		{diffKind}
 		{emptyCommit}
-		{loading}
-		{payloadStale}
-		{superseded}
-		{loadError}
-		{onretry}
+		{load}
 		{hunks}
 		{collapsed}
 		bind:renderedView
@@ -549,8 +539,8 @@ function changeFile(action: StagingAction) {
 			enabled={keysActive &&
 				!renderedView &&
 				!emptyCommit &&
-				!loadError &&
-				(loading ||
+				load.error === null &&
+				(load.loading ||
 					fileDiffs.some((file) => !file.is_binary && file.hunks.length > 0))}
 		/>
 	</DiffViewer>
