@@ -20,13 +20,12 @@ mod timeline;
 pub use timeline::{Followed, list_for_threads};
 
 use super::commits::Rewrite;
-use super::minted::{Provenance, Records};
-use super::statements::Statements;
-use super::{Store, commits, history, repo_key};
+use super::minted::Snapshots;
+use super::{Store, commits, history};
 use git2::{Oid, Repository};
 use replacement::replacement;
 use rusqlite::Connection;
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::hash::BuildHasher;
 use std::path::Path;
 use std::sync::Arc;
@@ -84,7 +83,8 @@ pub fn follow_while<S: BuildHasher>(
             continue;
         };
 
-        if named.snapshots.provenance(left).names_a_snapshot(&commit) {
+        let provenance = named.snapshots.provenance(&left.to_string());
+        if provenance.names_a_snapshot(&commit) {
             continue;
         }
 
@@ -140,37 +140,6 @@ impl References {
     }
 }
 
-/// The oids Trunk's records say may be review snapshots, which never follow.
-struct Snapshots {
-    minted: HashSet<String>,
-    legacy: HashSet<String>,
-}
-
-impl Snapshots {
-    fn read(conn: &Connection, repo_path: &Path) -> Result<Self, TrunkError> {
-        Ok(Self {
-            minted: oids(
-                conn,
-                "SELECT oid FROM minted_snapshots WHERE repo_path = ?1",
-                repo_path,
-            )?,
-            legacy: oids(
-                conn,
-                "SELECT oid FROM legacy_snapshot_candidates WHERE repo_path = ?1",
-                repo_path,
-            )?,
-        })
-    }
-
-    fn provenance(&self, oid: Oid) -> Provenance {
-        let oid = oid.to_string();
-        Provenance::from(Records {
-            minted: self.minted.contains(&oid),
-            legacy: self.legacy.contains(&oid),
-        })
-    }
-}
-
 fn by_commit(threads: Vec<AnchoredThread>) -> BTreeMap<Oid, Vec<AnchoredThread>> {
     let mut grouped: BTreeMap<Oid, Vec<AnchoredThread>> = BTreeMap::new();
     for thread in threads {
@@ -202,12 +171,6 @@ fn members_and_fixes(conn: &Connection, repo_path: &Path) -> Result<Vec<String>,
     oids.extend(history::fix_commits_in_repo(conn, repo_path)?);
 
     Ok(oids)
-}
-
-fn oids(conn: &Connection, sql: &str, repo_path: &Path) -> Result<HashSet<String>, TrunkError> {
-    let oids = conn.all(sql, [repo_key(repo_path)], |row| row.get(0))?;
-
-    Ok(oids.into_iter().collect())
 }
 
 /// Point each commit set and fix claim at the copy.

@@ -13,6 +13,7 @@ use super::repo_key;
 use super::statements::Statements;
 use crate::snapshot::carries_snapshot_author;
 use rusqlite::Connection;
+use std::collections::HashSet;
 use std::path::Path;
 use trunk_git::error::TrunkError;
 
@@ -30,12 +31,9 @@ pub enum Provenance {
 }
 
 /// Which of the store's two records name a commit.
-#[derive(Debug, Clone, Copy)]
-pub struct Records {
-    /// The mint record.
-    pub minted: bool,
-    /// A thread or draft from before mints were recorded.
-    pub legacy: bool,
+struct Records {
+    minted: bool,
+    legacy: bool,
 }
 
 impl From<Records> for Provenance {
@@ -99,6 +97,44 @@ pub fn provenance_of(
     )?;
 
     Ok(Provenance::from(Records { minted, legacy }))
+}
+
+/// Every oid either record names in one repo, for a pass that asks about each of
+/// its threads.
+pub(crate) struct Snapshots {
+    minted: HashSet<String>,
+    legacy: HashSet<String>,
+}
+
+impl Snapshots {
+    pub(crate) fn read(conn: &Connection, repo_path: &Path) -> Result<Self, TrunkError> {
+        Ok(Self {
+            minted: oids(
+                conn,
+                "SELECT oid FROM minted_snapshots WHERE repo_path = ?1",
+                repo_path,
+            )?,
+            legacy: oids(
+                conn,
+                "SELECT oid FROM legacy_snapshot_candidates WHERE repo_path = ?1",
+                repo_path,
+            )?,
+        })
+    }
+
+    /// As [`provenance_of`], from what was read.
+    pub(crate) fn provenance(&self, oid: &str) -> Provenance {
+        Provenance::from(Records {
+            minted: self.minted.contains(oid),
+            legacy: self.legacy.contains(oid),
+        })
+    }
+}
+
+fn oids(conn: &Connection, sql: &str, repo_path: &Path) -> Result<HashSet<String>, TrunkError> {
+    let oids = conn.all(sql, [repo_key(repo_path)], |row| row.get(0))?;
+
+    Ok(oids.into_iter().collect())
 }
 
 /// Whether Trunk minted `oid` as a snapshot for this repo.

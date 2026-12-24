@@ -11,11 +11,8 @@
 //! again the moment the content returns, as it does on switching back to the
 //! branch that holds it.
 //!
-//! Whether an oid is a snapshot is Trunk's own record: `minted_snapshots`, and
-//! for an oid a thread or draft named before that record existed,
-//! `legacy_snapshot_candidates`, where the commit's author decides unless the
-//! mint record holds the oid too. Both are read here in the same read as the
-//! threads, as each anchor's `Provenance`.
+//! Whether an oid is a snapshot is Trunk's own record (`minted`), read in the
+//! same read as the threads.
 //!
 //! Whether a snapshot is still current is read from the working tree and index as
 //! they are now. `repo_snapshots` cannot answer it: it moves only when a comment is

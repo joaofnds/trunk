@@ -3,7 +3,7 @@
 use super::super::ids::ThreadId;
 use super::generation::Looked;
 use crate::reviewdb::anchor;
-use crate::reviewdb::minted::{Provenance, Records};
+use crate::reviewdb::minted::{Provenance, Snapshots};
 use crate::reviewdb::repo_key;
 use crate::reviewdb::statements::Statements;
 use crate::target::Target;
@@ -36,26 +36,25 @@ pub(super) struct Change {
 }
 
 pub(super) fn read(conn: &Connection, repo_path: &Path) -> Result<Vec<Marked>, TrunkError> {
+    let snapshots = Snapshots::read(conn, repo_path)?;
+
     conn.all(
         "SELECT id, anchor_kind, commit_oid, file_path, source, side, start_line,
                     end_line, pin_block, pin_ordinal, whole_file, stale,
-                    resolved_start_line,
-                    EXISTS(SELECT 1 FROM minted_snapshots
-                           WHERE repo_path = ?1 AND oid = threads.commit_oid) AS minted,
-                    EXISTS(SELECT 1 FROM legacy_snapshot_candidates
-                           WHERE repo_path = ?1 AND oid = threads.commit_oid) AS legacy,
-                    code_changed
+                    resolved_start_line, code_changed
              FROM threads
              WHERE review_id IN (SELECT id FROM reviews WHERE repo_path = ?1)",
         [repo_key(repo_path)],
         |row| {
+            let target = anchor::from_row(row)?;
+            let provenance = target
+                .commit()
+                .map_or(Provenance::Unrecorded, |oid| snapshots.provenance(oid));
+
             Ok(Marked {
                 id: row.get("id")?,
-                target: anchor::from_row(row)?,
-                provenance: Provenance::from(Records {
-                    minted: row.get("minted")?,
-                    legacy: row.get("legacy")?,
-                }),
+                target,
+                provenance,
                 was_stale: row.get("stale")?,
                 resolved_start_line: row.get("resolved_start_line")?,
                 code_changed: row.get("code_changed")?,
