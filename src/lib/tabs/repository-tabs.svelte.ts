@@ -2,8 +2,8 @@ import { SvelteMap } from "svelte/reactivity";
 import type { Scheduler } from "../scheduler.js";
 import type { TabInfo } from "./tab-types.js";
 
-type RepositoryTab = Pick<TabInfo, "id" | "repoPath">;
-type OpenRepositoryTab = RepositoryTab & { readonly repoPath: string };
+export type RepositoryTab = Pick<TabInfo, "id" | "repoPath">;
+export type OpenRepositoryTab = RepositoryTab & { readonly repoPath: string };
 
 export function repositoryPathKey(path: string): string;
 export function repositoryPathKey(path: string | null): string | null;

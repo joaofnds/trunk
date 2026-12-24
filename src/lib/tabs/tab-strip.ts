@@ -133,7 +133,7 @@ export function place<T extends Identified>(
 export function moveAfter<T extends Identified>(
 	strip: TabStrip<T>,
 	tabId: string,
-	after: string | null,
+	{ after }: { readonly after: string | null },
 ): TabStrip<T> {
 	const moved = strip.tabs.find(({ id }) => id === tabId);
 	if (moved === undefined) return strip;
@@ -144,13 +144,13 @@ export function moveAfter<T extends Identified>(
 export function moveBefore<T extends Identified>(
 	strip: TabStrip<T>,
 	tabId: string,
-	anchorId: string,
+	{ before }: { readonly before: string },
 ): TabStrip<T> {
 	const moved = strip.tabs.find(({ id }) => id === tabId);
 	if (moved === undefined) return strip;
 
 	const lifted = lift(strip, tabId);
-	return place(lifted, [moved], itemBefore(lifted, anchorId));
+	return place(lifted, [moved], itemBefore(lifted, before));
 }
 
 /** Puts a group's tabs, still in a row, right after an item outside the group,

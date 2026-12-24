@@ -291,15 +291,16 @@ function previewOffsets(
 	{ start, end, width, left }: DragRun,
 ): ReadonlyMap<string, number> {
 	const offsets = new Map<string, number>();
-	const shift = (from: number, to: number, offset: number) => {
-		for (const { key } of slots.slice(from, to)) offsets.set(key, offset);
+	const shift = (run: { from: number; to: number }, offset: number) => {
+		for (const { key } of slots.slice(run.from, run.to))
+			offsets.set(key, offset);
 	};
 
-	shift(start, end + 1, left - places[start].left);
+	shift({ from: start, to: end + 1 }, left - places[start].left);
 	if (!landing?.moved) return offsets;
 
-	if (landing.index < start) shift(landing.index, start, width);
-	else shift(end + 1, landing.index, -width);
+	if (landing.index < start) shift({ from: landing.index, to: start }, width);
+	else shift({ from: end + 1, to: landing.index }, -width);
 
 	return offsets;
 }

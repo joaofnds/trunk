@@ -208,7 +208,10 @@ export class StripDrag {
 
 		const { elements, slots, strip } = this.view;
 		const measured = elements.geometry();
-		const scrolled = this.#scroll(edgeScroll(press.at, measured.bounds), now);
+		const scrolled = this.#scroll({
+			speed: edgeScroll(press.at, measured.bounds),
+			now,
+		});
 		this.#drop = projectDrop(
 			{
 				slots: slots(),
@@ -223,7 +226,13 @@ export class StripDrag {
 	}
 
 	/** Scrolls the strip for one frame at `speed` and answers how far it went. */
-	#scroll(speed: number, now: number): number {
+	#scroll({
+		speed,
+		now,
+	}: {
+		readonly speed: number;
+		readonly now: number;
+	}): number {
 		const { bar } = this.view.elements;
 		const limit = this.view.elements.scrollLimit();
 		const before = bar.scrollLeft;

@@ -6,6 +6,7 @@ import { trackPending } from "../invoke.js";
 import { machineOf, repositoryName } from "../path.js";
 import { addRecentRepo, type RecentRepo } from "../picker/recent-repos.js";
 import { showToast } from "../toast.svelte.js";
+import type { OpenRepositoryTab } from "./repository-tabs.svelte.js";
 import { repositoryToOpen } from "./repository-to-open.js";
 import type { WindowTabs } from "./window-tabs.svelte.js";
 
@@ -30,7 +31,7 @@ export interface Opening {
 }
 
 interface RestoreFailure {
-	readonly path: string;
+	readonly tab: OpenRepositoryTab;
 	readonly error: unknown;
 }
 
@@ -133,10 +134,10 @@ export class RepositoryOpens {
 
 	/** Closes the tab whose restored repository did not open, once a choice the
 	 *  user is making in it cannot save it. */
-	restoreFailed(tabId: string, path: string, error: unknown): void {
-		const request = this.#pending.get(tabId);
-		if (request) request.restoreFailure = { path, error };
-		else this.view.tabs.closeUnopened(tabId, path, error);
+	restoreFailed(tab: OpenRepositoryTab, error: unknown): void {
+		const request = this.#pending.get(tab.id);
+		if (request) request.restoreFailure = { tab, error };
+		else this.view.tabs.closeUnopened(tab, error);
 	}
 
 	/** Opens a repository in a tab: the one chosen from a list of recent ones,
@@ -262,8 +263,7 @@ export class RepositoryOpens {
 
 		this.#pending.delete(tabId);
 		const failure = request.restoreFailure;
-		if (failure)
-			this.view.tabs.closeUnopened(tabId, failure.path, failure.error);
+		if (failure) this.view.tabs.closeUnopened(failure.tab, failure.error);
 	}
 
 	/** Ends what is opening in tabs that have closed. */

@@ -3,7 +3,10 @@ import { type UncommittedCounts, uncommittedCount } from "../graph/wip-row.js";
 import { MergePicksStore } from "../merge/merge-picks.js";
 import { RemoteState } from "../remote/remote-state.svelte.js";
 import type { ReviewTone } from "../types.js";
-import { repositoryPathKey } from "./repository-tabs.svelte.js";
+import {
+	type RepositoryTab,
+	repositoryPathKey,
+} from "./repository-tabs.svelte.js";
 import type { TabInfo } from "./tab-types.js";
 
 /** How many review comments the toolbar counts, and the most urgent of each. */
@@ -56,10 +59,10 @@ export class TabStates {
 
 	/** Gives a tab a fresh state, which takes over the remote operation a closed
 	 *  tab left running in the same repository. */
-	create(tabId: string, repoPath: string | null = null): void {
+	create({ id, repoPath }: RepositoryTab): void {
 		const remoteState = this.#adopt(repoPath) ?? this.#newRemoteState();
 
-		this.#states.set(tabId, new TabState(remoteState));
+		this.#states.set(id, new TabState(remoteState));
 	}
 
 	of(tabId: string): TabState {

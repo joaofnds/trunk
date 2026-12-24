@@ -162,12 +162,8 @@ describe("beside a closed chip", () => {
 			"work",
 		);
 
-		expect(stripItems(addToGroup(behind, "d", "play"))).toEqual([
-			tab("a"),
-			chip("play"),
-			tab("b"),
-			tab("d"),
-			closedChip("work"),
-		]);
+		expect(
+			stripItems(addToGroup(behind, { tabId: "d", groupId: "play" })),
+		).toEqual([tab("a"), chip("play"), tab("b"), tab("d"), closedChip("work")]);
 	});
 });

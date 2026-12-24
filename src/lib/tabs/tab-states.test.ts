@@ -23,8 +23,8 @@ describe(TabStates, () => {
 	it("says which tab finished a fetch", async () => {
 		RepositoryReadHost.untilTestEnds().accepts("git_fetch");
 		const { states, fetched } = statesHearing();
-		states.create("first");
-		states.create("second");
+		states.create({ id: "first", repoPath: null });
+		states.create({ id: "second", repoPath: null });
 
 		await states
 			.of("second")
@@ -35,12 +35,12 @@ describe(TabStates, () => {
 
 	it("hands a running operation to the next tab of its repository", () => {
 		const { states } = statesHearing();
-		states.create(TRUNK.id, TRUNK.repoPath);
+		states.create(TRUNK);
 		const running = states.of(TRUNK.id).remoteState;
 		keepRunning(running, "push");
 
 		states.drop(TRUNK);
-		states.create("second", "/repos/trunk/");
+		states.create({ id: "second", repoPath: "/repos/trunk/" });
 
 		expect(states.of("second").remoteState).toBe(running);
 	});
@@ -60,7 +60,7 @@ describe(TabStates, () => {
 		it("says no more than usual once another tab shows the repository", async () => {
 			const { states } = statesHearing();
 			const succeed = await pushOutlivingItsTab(states);
-			states.create("second", "/repos/trunk/");
+			states.create({ id: "second", repoPath: "/repos/trunk/" });
 
 			await succeed();
 
@@ -70,25 +70,25 @@ describe(TabStates, () => {
 
 	it("starts afresh once the closed tab's operation has finished", async () => {
 		const { states } = statesHearing();
-		states.create(TRUNK.id, TRUNK.repoPath);
+		states.create(TRUNK);
 		const finished = states.of(TRUNK.id).remoteState;
 		const end = keepRunning(finished, "push");
 		states.drop(TRUNK);
 		await end();
 
-		states.create("second", TRUNK.repoPath);
+		states.create({ ...TRUNK, id: "second" });
 
 		expect(states.of("second").remoteState).not.toBe(finished);
 	});
 
 	it("keeps nothing of a tab it forgets", () => {
 		const { states } = statesHearing();
-		states.create(TRUNK.id, TRUNK.repoPath);
+		states.create(TRUNK);
 		const running = states.of(TRUNK.id).remoteState;
 		keepRunning(running, "push");
 
 		states.forget(TRUNK.id);
-		states.create("second", TRUNK.repoPath);
+		states.create({ ...TRUNK, id: "second" });
 
 		expect(states.of("second").remoteState).not.toBe(running);
 	});

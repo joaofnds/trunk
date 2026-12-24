@@ -101,7 +101,10 @@ export function placeOnMachine<T extends Identified>(
 		case "join":
 		case "reopen":
 			return {
-				strip: reveal(addToGroup(strip, tabId, placement.group), tabId),
+				strip: reveal(
+					addToGroup(strip, { tabId, groupId: placement.group }),
+					tabId,
+				),
 				memory,
 			};
 		case "make":
@@ -122,10 +125,14 @@ function makeGroup<T extends Identified>(
 	const color =
 		kept?.color ??
 		newGroupColor(removeFromGroup(strip, tabId), rememberedColors(memory));
-	const made = addToNewGroup(strip, tabId, group, []);
+	const made = addToNewGroup(strip, { tabId, groupId: group }, []);
 
 	return {
-		strip: recolorGroup(renameGroup(made, group, machine), group, color),
+		strip: recolorGroup(
+			renameGroup(made, { groupId: group, name: machine }),
+			group,
+			color,
+		),
 		memory: {
 			...memory,
 			groups: [...others, { machine, group, color }],

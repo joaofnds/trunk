@@ -63,8 +63,7 @@ export class WindowTabsHarness {
 					drawable: () => true,
 					opening: () => false,
 					revealActive: () => {},
-					onunopened: (tabId, path, error) =>
-						this.tabs.closeUnopened(tabId, path, error),
+					onunopened: (tab, error) => this.tabs.closeUnopened(tab, error),
 					onfetched: () => {},
 				});
 			},

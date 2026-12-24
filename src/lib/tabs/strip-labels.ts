@@ -161,7 +161,7 @@ function distinctExcerpt(
 ): string | undefined {
 	const shared = Math.max(
 		0,
-		...peers.map((peer) => sharedPrefix(name, peer).length),
+		...peers.map((peer) => sharedPrefix({ name, peer }).length),
 	);
 	const start = Math.min(Math.max(0, shared - 5), name.length - 16);
 	const end = start + 16;
@@ -171,7 +171,13 @@ function distinctExcerpt(
 	return (start ? "…" : "") + excerpt + (end < name.length ? "…" : "");
 }
 
-function sharedPrefix(name: string, peer: string): string {
+function sharedPrefix({
+	name,
+	peer,
+}: {
+	readonly name: string;
+	readonly peer: string;
+}): string {
 	let length = 0;
 	while (length < name.length && name[length] === peer[length]) length++;
 

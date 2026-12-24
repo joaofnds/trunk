@@ -12,7 +12,10 @@ import {
 	rememberedColors,
 } from "./machine-groups.js";
 import { activeAfterFold } from "./next-active-tab.js";
-import { repositoryPathKey } from "./repository-tabs.svelte.js";
+import {
+	type OpenRepositoryTab,
+	repositoryPathKey,
+} from "./repository-tabs.svelte.js";
 import type { RestoredTabs } from "./restored-tabs.js";
 import { addToNewGroup, reveal, toggleFold, ungroup } from "./tab-groups.js";
 import type { TabSnapshot } from "./tab-session.js";
@@ -96,7 +99,7 @@ export class TabArrangement {
 	startGroup(tabId: string): string {
 		const groupId = this.newId();
 		const colors = rememberedColors(this.#machines);
-		this.arrange(addToNewGroup(this.strip, tabId, groupId, colors));
+		this.arrange(addToNewGroup(this.strip, { tabId, groupId }, colors));
 
 		return groupId;
 	}
@@ -112,7 +115,7 @@ export class TabArrangement {
 
 		const next = group.folded
 			? this.#activeAfterUnfold(group)
-			: activeAfterFold(this.strip, groupId, this.activeId);
+			: activeAfterFold(this.strip, { groupId, activeId: this.activeId });
 		this.#keptVisible = next === null ? this.activeId : null;
 		this.arrange(toggleFold(this.strip, groupId));
 		if (next !== null) this.activeId = next;
@@ -135,18 +138,18 @@ export class TabArrangement {
 		return true;
 	}
 
-	placementOf(tabId: string, path: string): Placement {
-		return machinePlacement(this.#remembered, tabId, {
-			path,
+	placementOf(tab: OpenRepositoryTab): Placement {
+		return machinePlacement(this.#remembered, tab.id, {
+			path: tab.repoPath,
 			grouping: this.#groupsMachines,
 		});
 	}
 
-	place(tabId: string, path: string): void {
+	place(tab: OpenRepositoryTab): void {
 		const { strip, memory } = placeOnMachine(
 			this.#remembered,
-			tabId,
-			this.placementOf(tabId, path),
+			tab.id,
+			this.placementOf(tab),
 			this.newId,
 		);
 		this.#machines = memory;

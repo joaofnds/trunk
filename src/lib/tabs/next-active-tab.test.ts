@@ -60,19 +60,25 @@ describe("activeAfterFold", () => {
 	it("keeps the active tab when it sits outside the folding group", () => {
 		const strip = grouped(["a", "b", "c"], { work: ["b", "c"] });
 
-		expect(activeAfterFold(strip, "work", "a")).toBe("a");
+		expect(activeAfterFold(strip, { groupId: "work", activeId: "a" })).toBe(
+			"a",
+		);
 	});
 
 	it("activates the nearest tab to the right of the group", () => {
 		const strip = grouped(["a", "b", "c", "d"], { work: ["b", "c"] });
 
-		expect(activeAfterFold(strip, "work", "b")).toBe("d");
+		expect(activeAfterFold(strip, { groupId: "work", activeId: "b" })).toBe(
+			"d",
+		);
 	});
 
 	it("activates the nearest tab to the left when none sits to the right", () => {
 		const strip = grouped(["a", "b", "c"], { work: ["b", "c"] });
 
-		expect(activeAfterFold(strip, "work", "c")).toBe("a");
+		expect(activeAfterFold(strip, { groupId: "work", activeId: "c" })).toBe(
+			"a",
+		);
 	});
 
 	it("passes over the tabs of groups already folded", () => {
@@ -81,13 +87,17 @@ describe("activeAfterFold", () => {
 			"play",
 		);
 
-		expect(activeAfterFold(strip, "work", "a")).toBe("d");
+		expect(activeAfterFold(strip, { groupId: "work", activeId: "a" })).toBe(
+			"d",
+		);
 	});
 
 	it("activates a tab inside another open group", () => {
 		const strip = grouped(["a", "b"], { work: ["a"], play: ["b"] });
 
-		expect(activeAfterFold(strip, "work", "a")).toBe("b");
+		expect(activeAfterFold(strip, { groupId: "work", activeId: "a" })).toBe(
+			"b",
+		);
 	});
 
 	describe("when every other tab sits in a folded group", () => {
@@ -97,7 +107,9 @@ describe("activeAfterFold", () => {
 				"play",
 			);
 
-			expect(activeAfterFold(strip, "work", "a")).toBeNull();
+			expect(
+				activeAfterFold(strip, { groupId: "work", activeId: "a" }),
+			).toBeNull();
 		});
 	});
 });

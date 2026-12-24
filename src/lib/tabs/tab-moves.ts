@@ -42,15 +42,17 @@ export function moveTab<T extends Identified>(
 
 	const chip = closedBeside(strip, tabId, step);
 	if (chip !== undefined) {
-		return moveAfter(strip, tabId, step === 1 ? chip.id : chip.after);
+		return moveAfter(strip, tabId, {
+			after: step === 1 ? chip.id : chip.after,
+		});
 	}
 
 	const neighbor = strip.tabs[indexOf(strip.tabs, tabId) + step].id;
 	const target = groupOf(strip.groups, neighbor);
-	if (target === undefined) return stepPast(strip, tabId, neighbor, step);
+	if (target === undefined) return stepPast(strip, tabId, { step, neighbor });
 	if (target.folded) {
 		const farEnd = step === 1 ? lastMember(target) : target.members[0];
-		return stepPast(strip, tabId, farEnd, step);
+		return stepPast(strip, tabId, { step, neighbor: farEnd });
 	}
 
 	const members =
@@ -121,7 +123,7 @@ function moveMember<T extends Identified>(
 	if (neighbor === undefined) return removeFromGroup(strip, tabId);
 
 	return {
-		...stepPast(strip, tabId, neighbor, step),
+		...stepPast(strip, tabId, { step, neighbor }),
 		groups: replaceGroup(strip.groups, {
 			...own,
 			members: swapAt(own.members, at, at + step),
@@ -144,12 +146,11 @@ function closedBeside<T extends Identified>(
 function stepPast<T extends Identified>(
 	strip: TabStrip<T>,
 	tabId: string,
-	neighborId: string,
-	step: TabStep,
+	{ step, neighbor }: { readonly step: TabStep; readonly neighbor: string },
 ): TabStrip<T> {
 	return step === 1
-		? moveAfter(strip, tabId, neighborId)
-		: moveBefore(strip, tabId, neighborId);
+		? moveAfter(strip, tabId, { after: neighbor })
+		: moveBefore(strip, tabId, { before: neighbor });
 }
 
 function swapAt<E>(items: readonly E[], one: number, other: number): E[] {

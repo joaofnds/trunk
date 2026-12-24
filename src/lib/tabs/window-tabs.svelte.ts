@@ -18,7 +18,10 @@ import {
 } from "./next-active-tab.js";
 import { reopenedTabs } from "./reopened-tabs.js";
 import { RepositoryBackends } from "./repository-backends.js";
-import { RepositoryTabs } from "./repository-tabs.svelte.js";
+import {
+	type OpenRepositoryTab,
+	RepositoryTabs,
+} from "./repository-tabs.svelte.js";
 import type { RestoredTabs } from "./restored-tabs.js";
 import { SavedTabs } from "./saved-tabs.svelte.js";
 import { TabArrangement } from "./tab-arrangement.svelte.js";
@@ -35,7 +38,7 @@ interface WindowTabsView {
 	drawable(): boolean;
 	opening(tabId: string): boolean;
 	revealActive(): void;
-	onunopened(tabId: string, path: string, error: unknown): void;
+	onunopened(tab: OpenRepositoryTab, error: unknown): void;
 	onfetched(path: string): void;
 }
 
@@ -75,7 +78,7 @@ export class WindowTabs {
 			open: (path) => this.#backends.open(path),
 			close: (path) => this.#closeUnshown(path),
 			loadUnvisitedBadge: ({ repoPath }) => badges.read(repoPath),
-			failed: ({ id, repoPath }, error) => view.onunopened(id, repoPath, error),
+			failed: (tab, error) => view.onunopened(tab, error),
 		});
 
 		$effect(() => this.#openSelected());
@@ -213,9 +216,11 @@ export class WindowTabs {
 		this.#finishClose(closeKeepingGroups(this.strip, this.all), null);
 	}
 
-	closeUnopened(tabId: string, path: string, error: unknown): void {
+	closeUnopened(unopened: OpenRepositoryTab, error: unknown): void {
+		const tabId = unopened.id;
 		const tab = this.find(tabId);
-		if (tab?.repoPath !== path || this.repositories.isReady(tab)) return;
+		if (tab?.repoPath !== unopened.repoPath || this.repositories.isReady(tab))
+			return;
 
 		showToast(
 			`Closed the tab for ${tab.repoName} because it could not be opened: ${errorMessage(error, "unknown error")}`,
@@ -240,10 +245,13 @@ export class WindowTabs {
 		const tab = this.find(tabId);
 		if (!tab) return;
 
-		const placement = this.#arrangement.placementOf(tabId, path);
+		const placement = this.#arrangement.placementOf({
+			id: tabId,
+			repoPath: path,
+		});
 		if (placement.kind === "reopen") this.#reopen(placement.group);
 		const existing = this.showing(path);
-		if (existing) this.#showIn(existing, tab);
+		if (existing) this.#showIn(existing, { chosenFrom: tab });
 		else this.#replace(tab, { path, name });
 		this.#saved.save();
 	}
@@ -272,7 +280,7 @@ export class WindowTabs {
 
 		this.#finishClose(
 			closeWholeGroup(this.strip, group),
-			activeAfterFold(this.strip, groupId, this.activeId),
+			activeAfterFold(this.strip, { groupId, activeId: this.activeId }),
 		);
 		if (!this.strip.groups.some(({ id }) => id === groupId))
 			this.#failedTabs.forget(groupId);
@@ -319,7 +327,7 @@ export class WindowTabs {
 	}
 
 	#putBack({ strip, machines, activeId }: RestoredTabs): void {
-		for (const { id } of strip.tabs) this.states.create(id);
+		for (const tab of strip.tabs) this.states.create(tab);
 		this.repositories.restore(strip.tabs);
 		this.#arrangement.restore({ strip, machines, activeId });
 		this.#openedOn = activeId;
@@ -339,13 +347,9 @@ export class WindowTabs {
 
 	#addBlank(kind: Pick<TabInfo, "fallback">): string {
 		const id = this.view.newId();
-		this.states.create(id);
-		this.#arrangement.append({
-			id,
-			repoPath: null,
-			repoName: "New Tab",
-			...kind,
-		});
+		const blank = { id, repoPath: null };
+		this.states.create(blank);
+		this.#arrangement.append({ ...blank, repoName: "New Tab", ...kind });
 
 		return id;
 	}
@@ -398,7 +402,10 @@ export class WindowTabs {
 		await this.#backends.close(path, "close_repo");
 	}
 
-	#showIn(existing: TabInfo, chosenFrom: TabInfo): void {
+	#showIn(
+		existing: TabInfo,
+		{ chosenFrom }: { readonly chosenFrom: TabInfo },
+	): void {
 		if (existing.repoPath)
 			this.repositories.opened({
 				id: existing.id,
@@ -413,11 +420,12 @@ export class WindowTabs {
 	}
 
 	#replace(tab: TabInfo, { path, name }: ShownRepository): void {
+		const opened = { id: tab.id, repoPath: path };
 		this.states.drop(tab);
-		this.states.create(tab.id, path);
-		this.repositories.opened({ id: tab.id, repoPath: path });
-		this.#arrangement.replace({ id: tab.id, repoPath: path, repoName: name });
-		this.#arrangement.place(tab.id, path);
+		this.states.create(opened);
+		this.repositories.opened(opened);
+		this.#arrangement.replace({ ...opened, repoName: name });
+		this.#arrangement.place(opened);
 		if (tab.repoPath) void this.repositories.closeUnused(tab.repoPath);
 	}
 
@@ -430,7 +438,7 @@ export class WindowTabs {
 			(path) => this.showing(path),
 			this.view.newId,
 		);
-		for (const { id, repoPath } of fresh) this.states.create(id, repoPath);
+		for (const tab of fresh) this.states.create(tab);
 		this.#failedTabs.forget(groupId);
 		this.repositories.restore(fresh);
 		this.arrange(reopenGroup(this.strip, groupId, tabs));

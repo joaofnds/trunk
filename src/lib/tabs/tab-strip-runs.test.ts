@@ -49,11 +49,11 @@ describe("a group's run", () => {
 			{ name: `${state}: close ${id}`, run: () => removeTab(strip, id) },
 			{
 				name: `${state}: add ${id} to a new group`,
-				run: () => addToNewGroup(strip, id, "new", []),
+				run: () => addToNewGroup(strip, { tabId: id, groupId: "new" }, []),
 			},
 			...strip.groups.map((group) => ({
 				name: `${state}: add ${id} to ${group.id}`,
-				run: () => addToGroup(strip, id, group.id),
+				run: () => addToGroup(strip, { tabId: id, groupId: group.id }),
 			})),
 			...slots(strip, tab(id)).flatMap(({ previous, next }) =>
 				(["join-group", "outside"] as const).map((trailing) => ({

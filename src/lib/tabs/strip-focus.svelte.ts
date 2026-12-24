@@ -55,7 +55,7 @@ export class StripFocus {
 		const index = slots.findIndex((each) => each.contains(target));
 		if (index < 0) return;
 
-		const next = destination(keyChord(event), slots.length, index);
+		const next = destination(keyChord(event), { count: slots.length, index });
 		if (next === null) return;
 
 		event.preventDefault();
@@ -100,7 +100,10 @@ export class StripFocus {
 
 /** The index a key moves to from `index`, past either end when there is none
  *  that way, or null for a key that moves nowhere. */
-function destination(key: string, count: number, index: number): number | null {
+function destination(
+	key: string,
+	{ count, index }: { readonly count: number; readonly index: number },
+): number | null {
 	switch (key) {
 		case "ArrowLeft":
 			return index - 1;

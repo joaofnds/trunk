@@ -394,7 +394,7 @@ function closeOnMiddle(event: MouseEvent, tabId: string) {
 			group={edited}
 			{elements}
 			{layout}
-			onrename={(name) => onarrange(renameGroup(strip, id, name))}
+			onrename={(name) => onarrange(renameGroup(strip, { groupId: id, name }))}
 			onrecolor={(color) => onarrange(recolorGroup(strip, id, color))}
 			canMove={(step) => canMoveGroup(strip, id, step)}
 			onmove={(step) => stepGroup(id, step)}

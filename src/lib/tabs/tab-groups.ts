@@ -14,8 +14,7 @@ import {
  *  or `remembered` color holds. */
 export function addToNewGroup<T extends Identified>(
 	strip: TabStrip<T>,
-	tabId: string,
-	groupId: string,
+	{ tabId, groupId }: { readonly tabId: string; readonly groupId: string },
 	remembered: readonly LaneColor[],
 ): TabStrip<T> {
 	const withdrawn = removeFromGroup(strip, tabId);
@@ -32,15 +31,14 @@ export function addToNewGroup<T extends Identified>(
 
 export function addToGroup<T extends Identified>(
 	strip: TabStrip<T>,
-	tabId: string,
-	groupId: string,
+	{ tabId, groupId }: { readonly tabId: string; readonly groupId: string },
 ): TabStrip<T> {
 	const withdrawn = removeFromGroup(strip, tabId);
 	const group = withdrawn.groups.find(({ id }) => id === groupId);
 	if (group === undefined) return strip;
 
 	return {
-		...moveAfter(withdrawn, tabId, lastMember(group)),
+		...moveAfter(withdrawn, tabId, { after: lastMember(group) }),
 		groups: replaceGroup(withdrawn.groups, {
 			...group,
 			members: [...group.members, tabId],
@@ -60,7 +58,9 @@ export function removeFromGroup<T extends Identified>(
 	const members = group.members.filter((id) => id !== tabId);
 	const position = group.members.indexOf(tabId);
 	const inside = position > 0 && position < group.members.length - 1;
-	const moved = inside ? moveAfter(strip, tabId, lastMember(group)) : strip;
+	const moved = inside
+		? moveAfter(strip, tabId, { after: lastMember(group) })
+		: strip;
 
 	if (members.length === 0) {
 		return {
@@ -102,8 +102,7 @@ export function ungroup<T extends Identified>(
 
 export function renameGroup<T extends Identified>(
 	strip: TabStrip<T>,
-	groupId: string,
-	name: string,
+	{ groupId, name }: { readonly groupId: string; readonly name: string },
 ): TabStrip<T> {
 	return edit(strip, groupId, (group) => ({ ...group, name }));
 }

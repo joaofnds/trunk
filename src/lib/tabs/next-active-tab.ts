@@ -32,8 +32,10 @@ export function activeAfterClose<T extends Identified>(
  *  hides it, or null when no tab is left on show. */
 export function activeAfterFold<T extends Identified>(
 	strip: TabStrip<T>,
-	groupId: string,
-	activeId: string,
+	{
+		groupId,
+		activeId,
+	}: { readonly groupId: string; readonly activeId: string },
 ): string | null {
 	const folding = strip.groups.find(({ id }) => id === groupId);
 	if (folding === undefined || !folding.members.includes(activeId)) {

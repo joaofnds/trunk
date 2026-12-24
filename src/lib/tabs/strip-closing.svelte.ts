@@ -70,7 +70,7 @@ export class StripClosing {
 		if (this.#width === undefined) return;
 
 		const duration = motionDuration(RELEASE_MS);
-		if (duration) this.#easeOut(this.#width, duration);
+		if (duration) this.#easeOut({ width: this.#width, duration });
 
 		this.release();
 	}
@@ -115,7 +115,13 @@ export class StripClosing {
 		for (const animation of settling) animation.cancel();
 	}
 
-	#easeOut(width: number, duration: number) {
+	#easeOut({
+		width,
+		duration,
+	}: {
+		readonly width: number;
+		readonly duration: number;
+	}) {
 		const { elements } = this.view;
 		const timing = { id: RELEASE_ID, duration, easing: "ease-out" };
 		for (const slot of elements.slots()) {

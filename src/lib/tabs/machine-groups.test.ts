@@ -387,7 +387,7 @@ describe("noteArranged", () => {
 
 	it("remembers nothing for a repository on this machine", () => {
 		const before = stripOf({ a: "/home/me/a" });
-		const after = addToNewGroup(before, "a", "project", []);
+		const after = addToNewGroup(before, { tabId: "a", groupId: "project" }, []);
 
 		const memory = noteArranged(delta, before, after);
 

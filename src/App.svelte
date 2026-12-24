@@ -67,7 +67,7 @@ const tabs: WindowTabs = new WindowTabs({
 	revealActive,
 	drawable: () => viewSettings.loaded,
 	opening: (tabId) => opens.isOpening(tabId),
-	onunopened: (tabId, path, error) => opens.restoreFailed(tabId, path, error),
+	onunopened: (tab, error) => opens.restoreFailed(tab, error),
 	onfetched: (path) => autofetch.checked(path),
 });
 const opens = new RepositoryOpens({ tabs, frozen, revealActive });

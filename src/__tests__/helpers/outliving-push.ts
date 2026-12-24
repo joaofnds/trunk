@@ -13,7 +13,7 @@ export async function pushOutlivingItsTab(
 	states: TabStates,
 ): Promise<() => Promise<void>> {
 	const reply = RepositoryReadHost.untilTestEnds().holdNextReply("git_push");
-	states.create(CLOSED.id, CLOSED.repoPath);
+	states.create(CLOSED);
 	const pushing = states.of(CLOSED.id).remoteState.push(CLOSED.repoPath);
 	await reply.entered;
 	states.drop(CLOSED);

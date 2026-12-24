@@ -20,7 +20,8 @@ export async function showTabMenu(
 			{ text: "Add to New Group", action: () => tabs.startGroup(tabId) },
 			...otherGroups.map((group) => ({
 				text: `Add to Group ${groupTitle(group, tabs.all)}`,
-				action: () => tabs.arrange(addToGroup(tabs.strip, tabId, group.id)),
+				action: () =>
+					tabs.arrange(addToGroup(tabs.strip, { tabId, groupId: group.id })),
 			})),
 		],
 		[
