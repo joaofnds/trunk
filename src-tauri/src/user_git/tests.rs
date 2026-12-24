@@ -1,44 +1,4 @@
 use super::*;
-use std::os::unix::process::ExitStatusExt;
-
-const fn silent(status: ExitStatus) -> Output {
-    Output {
-        status,
-        stdout: Vec::new(),
-        stderr: Vec::new(),
-    }
-}
-
-#[test]
-fn a_silent_exit_names_its_code_and_the_hook_that_may_have_refused() {
-    let refused = silent(ExitStatus::from_raw(1 << 8));
-
-    assert_eq!(
-        refusal(&refused),
-        "git exited with code 1 and printed no reason. A hook may have refused it."
-    );
-}
-
-#[test]
-fn a_silent_kill_says_a_signal_stopped_git() {
-    let killed = silent(ExitStatus::from_raw(9));
-
-    assert_eq!(
-        refusal(&killed),
-        "git was stopped by a signal and printed no reason."
-    );
-}
-
-#[test]
-fn stderr_wins_over_stdout_and_is_trimmed() {
-    let output = Output {
-        status: ExitStatus::from_raw(1 << 8),
-        stdout: b"nothing to commit\n".to_vec(),
-        stderr: b"\n  error: refused\n".to_vec(),
-    };
-
-    assert_eq!(refusal(&output), "error: refused");
-}
 
 /// The working tree git reports for a git run in `repo`.
 fn top_level(repo: &git2::Repository) -> String {
@@ -71,6 +31,27 @@ fn git_finds_a_repository_whose_working_tree_is_elsewhere() {
     let repo = git2::Repository::open(dir.path()).unwrap();
 
     assert_eq!(top_level(&repo), elsewhere.to_str().unwrap());
+}
+
+#[test]
+fn git_finds_a_repository_kept_inside_its_own_working_tree() {
+    let home = tempfile::tempdir().unwrap();
+    let home = home.path().canonicalize().unwrap();
+    let repo = git2::Repository::init_bare(home.join("share/repo.git")).unwrap();
+    let mut config = repo.config().unwrap();
+    config.set_bool("core.bare", false).unwrap();
+    config
+        .set_str("core.worktree", home.to_str().unwrap())
+        .unwrap();
+    let repo = git2::Repository::open(repo.path()).unwrap();
+
+    let output = UserGit::in_repository(&repo)
+        .args(["rev-parse", "--show-prefix"])
+        .output()
+        .unwrap();
+
+    assert_eq!(top_level(&repo), home.to_str().unwrap());
+    assert_eq!(output.stdout, b"\n");
 }
 
 #[test]

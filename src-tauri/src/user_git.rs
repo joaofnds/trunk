@@ -1,21 +1,24 @@
 use std::ffi::OsStr;
-use std::fs::File;
-use std::io::{self, Read, Seek, SeekFrom};
+use std::io;
 use std::path::Path;
-use std::process::{Command, ExitStatus, Output, Stdio};
+use std::process::{Command, Output, Stdio};
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::users_git;
 
 mod config;
 mod running;
 
 pub use config::UserConfig;
 pub use running::RunningGit;
+pub use trunk_git::users_git::refusal;
+
+/// The git [`UserGit::in_repository`] starts, for the shared crate to run.
+#[must_use]
+pub fn command(repo: &git2::Repository) -> Command {
+    UserGit::in_repository(repo).0
+}
 
 /// The git the user's terminal runs.
-///
-/// [`UserGit::output`] returns when git exits. [`Command::output`] reads git's
-/// output to its end instead, and a process a hook leaves running in the
-/// background holds that output open, so it would wait for that process too.
 pub struct UserGit(Command);
 
 impl UserGit {
@@ -23,23 +26,27 @@ impl UserGit {
     /// with its PATH, so async code builds it off the runtime.
     #[must_use]
     pub fn in_dir(dir: impl AsRef<Path>) -> Self {
+        let mut git = Self::on_login_path();
+        git.0.current_dir(dir);
+
+        git
+    }
+
+    /// Git started for `repo`, as [`users_git::start_in`] does.
+    #[must_use]
+    pub fn in_repository(repo: &git2::Repository) -> Self {
+        let mut git = Self::on_login_path();
+        users_git::start_in(&mut git.0, repo);
+
+        git
+    }
+
+    fn on_login_path() -> Self {
         let mut git = trunk_git::child::command("git");
-        git.current_dir(dir)
-            .env("PATH", crate::shell_env::system_path())
+        git.env("PATH", crate::shell_env::system_path())
             .env("LANGUAGE", "en");
 
         Self(git)
-    }
-
-    /// Runs where git finds `repo` on its own, which its working tree is not when
-    /// `core.worktree` puts that elsewhere, and a bare repository has none.
-    #[must_use]
-    pub fn in_repository(repo: &git2::Repository) -> Self {
-        let checkout = repo
-            .workdir()
-            .filter(|workdir| workdir.join(".git").exists());
-
-        Self::in_dir(checkout.unwrap_or_else(|| repo.path()))
     }
 
     pub fn arg(&mut self, arg: impl AsRef<OsStr>) -> &mut Self {
@@ -84,21 +91,7 @@ impl UserGit {
     ///
     /// Returns the error from starting git or from the files that hold its output.
     pub fn output(&mut self) -> io::Result<Output> {
-        let mut stdout = tempfile::tempfile()?;
-        let mut stderr = tempfile::tempfile()?;
-
-        let status = self
-            .0
-            .stdin(Stdio::null())
-            .stdout(stdout.try_clone()?)
-            .stderr(stderr.try_clone()?)
-            .status()?;
-
-        Ok(Output {
-            status,
-            stdout: read_from_start(&mut stdout)?,
-            stderr: read_from_start(&mut stderr)?,
-        })
+        users_git::output(&mut self.0, Stdio::null())
     }
 
     pub fn stdin(&mut self, input: Stdio) -> &mut Self {
@@ -131,40 +124,6 @@ impl UserGit {
             stderr,
         })
     }
-}
-
-/// Why git refused, in its own words where it gave any.
-///
-/// That is its stderr, else its stdout, where `git commit` says there is
-/// nothing to commit, else its exit status, since a hook can refuse without
-/// printing a word.
-#[must_use]
-pub fn refusal(output: &Output) -> String {
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    [stderr.trim(), stdout.trim()]
-        .into_iter()
-        .find(|text| !text.is_empty())
-        .map_or_else(|| silent_refusal(output.status), str::to_owned)
-}
-
-fn silent_refusal(status: ExitStatus) -> String {
-    status.code().map_or_else(
-        || "git was stopped by a signal and printed no reason.".to_owned(),
-        |code| {
-            format!(
-                "git exited with code {code} and printed no reason. A hook may have refused it."
-            )
-        },
-    )
-}
-
-fn read_from_start(file: &mut File) -> io::Result<Vec<u8>> {
-    let mut bytes = Vec::new();
-    file.seek(SeekFrom::Start(0))?;
-    file.read_to_end(&mut bytes)?;
-
-    Ok(bytes)
 }
 
 #[cfg(all(test, unix))]

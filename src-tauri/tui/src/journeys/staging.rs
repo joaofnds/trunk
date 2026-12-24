@@ -90,6 +90,26 @@ fn u_on_a_staged_file_moves_it_back_to_the_unstaged_files() {
 }
 
 #[test]
+fn s_on_a_file_the_repository_filters_stages_what_the_filter_makes() {
+    let dir = two_files_changed();
+    let repo = Repository::open(dir.path()).unwrap();
+    let mut config = repo.config().unwrap();
+    config
+        .set_str("filter.hide.clean", "sed s/secret/hidden/")
+        .unwrap();
+    let attributes = dir.path().join(".git/info/attributes");
+    fs::write(attributes, "a.txt filter=hide\n").unwrap();
+    fs::write(dir.path().join("a.txt"), "a secret\n").unwrap();
+    let mut session = Session::open(dir, 150, 30);
+
+    session.press("<enter>s");
+
+    let staged = repo.index().unwrap().get_path("a.txt".as_ref(), 0).unwrap();
+    let staged = repo.find_blob(staged.id).unwrap();
+    assert_eq!(staged.content(), b"a hidden\n", "{}", session.dump());
+}
+
+#[test]
 fn a_second_s_typed_ahead_stages_the_file_that_moved_up_under_the_cursor() {
     let mut session = both_files_edited();
     session.press("<enter>");

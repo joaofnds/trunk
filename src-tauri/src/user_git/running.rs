@@ -3,7 +3,7 @@ use std::io;
 use std::process::Output;
 use std::time::Duration;
 
-use super::read_from_start;
+use trunk_git::users_git::read_from_start;
 
 /// A git started by [`UserGit::spawn`](super::UserGit::spawn).
 pub struct RunningGit {

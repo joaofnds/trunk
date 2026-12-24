@@ -4,8 +4,8 @@ pub use outcome::LineActionOutcome;
 
 use git2::{ApplyLocation, Delta, Diff, DiffDelta, ErrorCode, Index, Patch, Repository};
 
-use super::discard;
 use super::paths::index_path_conflict;
+use super::{discard, user_converted};
 use crate::diff::{
     DiffRequestOptions, Hunk, Origin, file_index, hunks_of, staged_diff, unstaged_view_diff,
 };
@@ -25,7 +25,8 @@ pub enum LineSelection<'a> {
 ///
 /// # Errors
 ///
-/// Returns `stale_hunk` when the file's unstaged diff no longer holds the hunk the view
+/// Returns `converted_by_git` when only the user's git can convert the file,
+/// `stale_hunk` when the file's unstaged diff no longer holds the hunk the view
 /// showed, `patch_parse_failed` when the rebuilt patch will not parse,
 /// `line_apply_failed` when it will not apply, and the git error when the diff will not
 /// read.
@@ -37,6 +38,7 @@ pub fn stage_lines(
     options: &DiffRequestOptions,
 ) -> Result<LineActionOutcome, TrunkError> {
     write_gate::hold(repo, |repo| {
+        user_converted::refuse_lines(repo, file_path)?;
         let patch = unstaged_patch(repo, file_path, options)?;
         let selection = selected_patch(file_path, &patch, is_shown, selection, Direction::Apply)?;
         apply_to_index(repo, selection.as_ref())?;
@@ -79,6 +81,7 @@ pub fn discard_lines(
     options: &DiffRequestOptions,
 ) -> Result<LineActionOutcome, TrunkError> {
     write_gate::hold(repo, |repo| {
+        user_converted::refuse_lines(repo, file_path)?;
         discard_from_working_tree(repo, file_path, is_shown, selection, options)?;
 
         LineActionOutcome::unstaged(repo, file_path)

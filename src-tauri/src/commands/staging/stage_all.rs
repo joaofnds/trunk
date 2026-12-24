@@ -4,6 +4,7 @@ use trunk_git::staging;
 
 use super::on_repository;
 use crate::state::RepoState;
+use crate::user_git;
 
 /// # Errors
 ///
@@ -14,5 +15,8 @@ pub async fn stage_all(
     path: String,
     state: State<'_, RepoState>,
 ) -> Result<(), TrunkError> {
-    on_repository::run(&activity, &state, path, |repo| staging::stage_all(repo)).await
+    on_repository::run(&activity, &state, path, |repo| {
+        staging::stage_all(repo, user_git::command)
+    })
+    .await
 }

@@ -3,12 +3,14 @@ use std::path::Path;
 
 use git2::{Delta, Diff, Index, Repository};
 
+use super::user_converted;
 use crate::diff::DiffRequestOptions;
 use crate::error::{Code, TrunkError};
 use crate::git_path::{display_git_path, selected_paths};
 use crate::head;
 use crate::index_entry::index_entry;
 use crate::renames::{Sides, paired_diff};
+use crate::users_git::UsersGit;
 use crate::write_gate;
 
 /// Stages each path in `file_paths` as the working tree holds it, or its deletion when
@@ -19,9 +21,13 @@ use crate::write_gate;
 /// Returns `bare_repo` for a repository with no working tree, `invalid_path` for a path
 /// that names no repository file, `file_conflicted` for a path with a conflict,
 /// `io_error` for a path that will not stat, `index_conflict` when staging would drop a
-/// path outside the selection from the index, and the git error when the index will not
-/// update.
-pub fn stage_paths(repo: &Repository, file_paths: &[impl AsRef<[u8]>]) -> Result<(), TrunkError> {
+/// path outside the selection from the index, `stage_failed` when the user's git refuses
+/// a file only it can convert, and the git error when the index will not update.
+pub fn stage_paths(
+    repo: &Repository,
+    file_paths: &[impl AsRef<[u8]>],
+    users_git: UsersGit,
+) -> Result<(), TrunkError> {
     if file_paths.is_empty() {
         return Ok(());
     }
@@ -34,9 +40,14 @@ pub fn stage_paths(repo: &Repository, file_paths: &[impl AsRef<[u8]>]) -> Result
     change_index(repo, |index| {
         ensure_no_conflicts(index, &paths)?;
         let outside = entries_outside_selection(index, &paths);
+        let mut user_converted = Vec::new();
         for path in &paths {
             if !present_in_workdir(&workdir.join(path))? {
                 index.remove_path(path)?;
+                continue;
+            }
+            if user_converted::is_at(repo, path)? {
+                user_converted.push(path);
                 continue;
             }
             // An ordinary directory in place of a tracked file is that
@@ -48,6 +59,7 @@ pub fn stage_paths(repo: &Repository, file_paths: &[impl AsRef<[u8]>]) -> Result
                 result => result?,
             }
         }
+        user_converted::add(repo, index, &user_converted, users_git)?;
         if entries_outside_selection(index, &paths) != outside {
             return Err(index_path_conflict());
         }
@@ -113,7 +125,7 @@ pub fn unstage_all(repo: &Repository) -> Result<(), TrunkError> {
 /// Runs `change` on the index as it is on disk now, so what another git staged since the
 /// repository last read it is kept, and writes what it made. A change refused, or not
 /// written, leaves the repository's copy of the index as the file on disk is.
-fn change_index(
+pub(super) fn change_index(
     repo: &Repository,
     change: impl FnOnce(&mut Index) -> Result<(), TrunkError>,
 ) -> Result<(), TrunkError> {

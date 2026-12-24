@@ -5,6 +5,7 @@ mod discard;
 mod lines;
 mod paths;
 mod stage_all;
+mod user_converted;
 
 pub use discard::{discard_all, discard_paths};
 pub use lines::{LineActionOutcome, LineSelection, discard_lines, stage_lines, unstage_lines};

@@ -7,6 +7,7 @@ use git2::Repository;
 use trunk_git::diff::Hunk;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::staging::{LineSelection, stage_lines, stage_paths, unstage_lines, unstage_paths};
+use trunk_git::users_git;
 
 use crate::detail::RepoPath;
 use crate::diff::view_options;
@@ -35,7 +36,9 @@ impl Staging {
     /// Returns why the changes stayed where they were.
     pub fn run(&self, repo: &Repository) -> Result<(), Refusal> {
         match self {
-            Self::Stage(Part::File(path)) => Ok(stage_paths(repo, &[path.as_bytes()])?),
+            Self::Stage(Part::File(path)) => {
+                Ok(stage_paths(repo, &[path.as_bytes()], users_git::on_path)?)
+            }
             Self::Stage(Part::Hunk(path, shown)) => stage_hunk(repo, path, shown),
             Self::Unstage(Part::File(path)) => Ok(unstage_paths(repo, &[path.as_bytes()])?),
             Self::Unstage(Part::Hunk(path, shown)) => unstage_hunk(repo, path, shown),

@@ -5,6 +5,7 @@ use trunk_git::staging::{self, LineActionOutcome, LineSelection};
 use trunk_lib::commands::staging::WorkingTreeStatus;
 use trunk_lib::file_diff::FileDiff;
 use trunk_lib::shown_hunk::ShownHunk;
+use trunk_lib::user_git;
 
 impl TestContext {
     pub fn get_status(&self) -> Result<WorkingTreeStatus, TrunkError> {
@@ -12,7 +13,7 @@ impl TestContext {
     }
 
     pub fn stage_file(&self, file_path: &str) -> Result<(), TrunkError> {
-        staging::stage_paths(&self.repo(), &[file_path])
+        staging::stage_paths(&self.repo(), &[file_path], user_git::command)
     }
 
     pub fn unstage_file(&self, file_path: &str) -> Result<(), TrunkError> {
@@ -45,7 +46,7 @@ impl TestContext {
     }
 
     pub fn stage_all(&self) -> Result<(), TrunkError> {
-        staging::stage_all(&self.repo())
+        staging::stage_all(&self.repo(), user_git::command)
     }
 
     /// The hunk at `hunk_index` of the file's unstaged diff, as the view shows it now.
@@ -327,7 +328,7 @@ impl TestContext {
             .iter()
             .map(std::string::ToString::to_string)
             .collect();
-        staging::stage_paths(&self.repo(), &paths)
+        staging::stage_paths(&self.repo(), &paths, user_git::command)
     }
 
     pub fn unstage_files(&self, file_paths: &[&str]) -> Result<(), TrunkError> {

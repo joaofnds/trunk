@@ -5,6 +5,7 @@ use trunk_git::staging::stage_paths;
 use super::on_repository;
 use crate::git_path::GitPath;
 use crate::state::RepoState;
+use crate::user_git;
 
 /// # Errors
 ///
@@ -17,7 +18,7 @@ pub async fn stage_files(
     state: State<'_, RepoState>,
 ) -> Result<(), TrunkError> {
     on_repository::run(&activity, &state, path, move |repo| {
-        stage_paths(repo, &file_paths)
+        stage_paths(repo, &file_paths, user_git::command)
     })
     .await
 }

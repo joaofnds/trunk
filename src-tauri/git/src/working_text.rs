@@ -25,17 +25,28 @@ pub fn cleaned(
     path: &str,
     raw: &[u8],
 ) -> Result<Result<Vec<u8>, Refusal>, TrunkError> {
-    if names_a_value(repo, path, "filter")? {
+    let file = Path::new(path);
+    if names_a_value(repo, file, "filter")? {
         return Ok(Err(Refusal::FilterDriver));
     }
-    if names_a_value(repo, path, "working-tree-encoding")? {
+    if names_a_value(repo, file, "working-tree-encoding")? {
         return Ok(Err(Refusal::WorkingTreeEncoding));
     }
     let text = FilterList::load(repo, path, ALLOW_UNSAFE)?.apply(raw)?;
-    if is_set(repo, path, "ident")? && cleans_ident_differently(raw, &text) {
+    if is_set(repo, file, "ident")? && cleans_ident_differently(raw, &text) {
         return Ok(Err(Refusal::IdentCleanedDifferently));
     }
     Ok(Ok(text))
+}
+
+/// Whether only the user's git can turn the file at `path` into what a commit stores,
+/// through a filter driver or from another encoding.
+///
+/// # Errors
+///
+/// When the attributes cannot be read.
+pub fn needs_users_git(repo: &Repository, path: &Path) -> Result<bool, TrunkError> {
+    Ok(names_a_value(repo, path, "filter")? || names_a_value(repo, path, "working-tree-encoding")?)
 }
 
 /// Whether libgit2's `ident` clean of `raw` into `text` differs from git's. libgit2
@@ -53,18 +64,18 @@ fn cleans_ident_differently(raw: &[u8], text: &[u8]) -> bool {
 /// Read as libgit2's filters read attributes, from the working tree, then the index.
 fn attribute<'r>(
     repo: &'r Repository,
-    path: &str,
+    path: &Path,
     name: &str,
 ) -> Result<AttrValue<'r>, TrunkError> {
-    let value = repo.get_attr(Path::new(path), name, AttrCheckFlags::FILE_THEN_INDEX)?;
+    let value = repo.get_attr(path, name, AttrCheckFlags::FILE_THEN_INDEX)?;
     Ok(AttrValue::from_string(value))
 }
 
-fn names_a_value(repo: &Repository, path: &str, name: &str) -> Result<bool, TrunkError> {
+fn names_a_value(repo: &Repository, path: &Path, name: &str) -> Result<bool, TrunkError> {
     Ok(matches!(attribute(repo, path, name)?, AttrValue::String(_)))
 }
 
-fn is_set(repo: &Repository, path: &str, name: &str) -> Result<bool, TrunkError> {
+fn is_set(repo: &Repository, path: &Path, name: &str) -> Result<bool, TrunkError> {
     Ok(matches!(attribute(repo, path, name)?, AttrValue::True))
 }
 

@@ -44,6 +44,7 @@ pub enum Code {
     ConflictState,
     ConflictedIndex,
     ConnectionEnded,
+    ConvertedByGit,
     DataDirDisagreement,
     DeleteConflict,
     DirtyWorkdir,

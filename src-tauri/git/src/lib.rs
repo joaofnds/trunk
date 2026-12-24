@@ -58,6 +58,7 @@ mod test_versions;
 pub mod tracked_files;
 pub mod types;
 pub mod undo;
+pub mod users_git;
 pub mod working_text;
 pub mod working_tree_diff;
 pub mod worktree;

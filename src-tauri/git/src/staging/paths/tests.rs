@@ -3,12 +3,17 @@ use std::os::unix::fs::symlink;
 
 use git2::Repository;
 
-use super::{stage_paths, unstage_paths};
+use super::unstage_paths;
 use crate::error::{Code, TrunkError};
 use crate::status::{Change, WorkingTree, working_tree};
 use crate::test_repo::{
     HeldMode, commit_files, conflict, file, fixture, replace_with_a_directory, stage, stage_move,
 };
+use crate::users_git;
+
+fn stage_paths(repo: &Repository, paths: &[&str]) -> Result<(), TrunkError> {
+    super::stage_paths(repo, paths, users_git::on_path)
+}
 
 fn code(result: Result<(), TrunkError>) -> Result<(), Code> {
     result.map_err(|error| error.code)
