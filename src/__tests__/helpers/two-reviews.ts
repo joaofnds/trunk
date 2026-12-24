@@ -38,7 +38,7 @@ export class TwoReviews {
 				},
 			});
 		host.seedCommit("first");
-		host.seedResponse("diff_commit_file", [fileDiff("first")]);
+		host.seedResponse("diff_commit_file", fileDiff("first"));
 		const reviewed = (
 			which: typeof ACTIVE,
 			review: Partial<Review> = {},

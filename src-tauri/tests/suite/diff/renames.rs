@@ -105,15 +105,14 @@ fn renamed_file_diff_shows_only_the_changed_line() {
     let ctx = renamed_with_one_edit();
     let oid = head_oid(&ctx);
 
-    let files = ctx
+    let file = ctx
         .diff_commit_file(&oid, "math-util.ts")
         .expect("diff_commit_file failed");
 
-    assert_eq!(files.len(), 1, "expected one renamed entry");
-    assert_eq!(files[0].status, DiffStatus::Renamed);
-    assert_eq!(files[0].old_path.as_deref(), Some("util.ts"));
+    assert_eq!(file.status, DiffStatus::Renamed);
+    assert_eq!(file.old_path.as_deref(), Some("util.ts"));
 
-    let changed: Vec<&str> = files[0]
+    let changed: Vec<&str> = file
         .hunks
         .iter()
         .flat_map(|h| &h.lines)
@@ -157,9 +156,8 @@ fn pure_rename_has_no_hunks() {
     let diffed = ctx
         .diff_commit_file(&oid, "renamed.ts")
         .expect("diff_commit_file failed");
-    assert_eq!(diffed.len(), 1);
     assert!(
-        diffed[0].hunks.is_empty(),
+        diffed.hunks.is_empty(),
         "a pure rename changes no content, so it has no hunks"
     );
 }
@@ -177,10 +175,9 @@ fn a_version_of_a_file_renamed_without_an_edit_shows_the_whole_file() {
         .file_version(&oid, "renamed.ts", &whole)
         .expect("file_version failed");
 
-    assert_eq!(version.len(), 1);
-    assert_eq!(version[0].status, DiffStatus::Renamed);
-    assert_eq!(version[0].old_path.as_deref(), Some("util.ts"));
-    let lines: Vec<_> = version[0].hunks.iter().flat_map(|h| &h.lines).collect();
+    assert_eq!(version.status, DiffStatus::Renamed);
+    assert_eq!(version.old_path.as_deref(), Some("util.ts"));
+    let lines: Vec<_> = version.hunks.iter().flat_map(|h| &h.lines).collect();
     assert_eq!(lines.len(), 20, "every line of the file the commit left");
     assert!(
         lines.iter().all(|line| line.origin == DiffOrigin::Context),
@@ -202,7 +199,7 @@ fn a_version_of_a_file_renamed_without_an_edit_shows_the_whole_file() {
         .id()
         .to_string();
     assert_eq!(
-        (version[0].old_id.as_deref(), version[0].new_id.as_deref()),
+        (version.old_id.as_deref(), version.new_id.as_deref()),
         (Some(kept.as_str()), Some(kept.as_str())),
         "the credit compares these with the version it reads"
     );
@@ -218,7 +215,7 @@ fn a_version_read_by_its_hunks_shows_a_rename_without_an_edit_as_no_change() {
         .expect("file_version failed");
 
     assert!(
-        version[0].hunks.is_empty(),
+        version.hunks.is_empty(),
         "without a full-file read, a rename changes no line to show"
     );
 }
@@ -288,15 +285,14 @@ fn comparing_a_renamed_file_diffs_only_the_changed_line() {
     let ctx = renamed_with_one_edit();
     let (base_oid, head_oid) = head_and_parent(&ctx);
 
-    let files = ctx
+    let file = ctx
         .diff_compare_file(Some(&base_oid), &head_oid, "math-util.ts")
         .expect("diff_compare_file failed");
 
-    assert_eq!(files.len(), 1);
-    assert_eq!(files[0].status, DiffStatus::Renamed);
-    assert_eq!(files[0].old_path.as_deref(), Some("util.ts"));
+    assert_eq!(file.status, DiffStatus::Renamed);
+    assert_eq!(file.old_path.as_deref(), Some("util.ts"));
 
-    let changed = files[0]
+    let changed = file
         .hunks
         .iter()
         .flat_map(|h| &h.lines)

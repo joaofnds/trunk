@@ -17,8 +17,8 @@ fn unstaging_a_hunk_of_a_staged_rename_reverts_the_rename_without_losing_the_fil
     let ctx = staged_rename_with_one_edit();
 
     let view = ctx.diff_staged("math-util.ts").expect("diff_staged failed");
-    assert_eq!(view.len(), 1, "the view pairs the rename into one entry");
-    assert_eq!(view[0].hunks.len(), 1, "one edited line, so one hunk");
+    assert_eq!(view.old_path.as_deref(), Some("util.ts"));
+    assert_eq!(view.hunks.len(), 1, "one edited line, so one hunk");
 
     ctx.unstage_hunk("math-util.ts", 0)
         .expect("unstage_hunk failed");
@@ -59,7 +59,7 @@ fn unstaging_selected_lines_of_a_staged_rename_leaves_one_file_staged() {
     let ctx = staged_rename_with_one_edit();
 
     let view = ctx.diff_staged("math-util.ts").expect("diff_staged failed");
-    let added = view[0].hunks[0]
+    let added = view.hunks[0]
         .lines
         .iter()
         .position(|line| matches!(line.origin, DiffOrigin::Add))

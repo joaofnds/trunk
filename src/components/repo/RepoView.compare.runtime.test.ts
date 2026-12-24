@@ -89,15 +89,16 @@ describe("RepoView comparisons", () => {
 			baseOid: "first",
 			targetOid: "second",
 		});
-		diff.release([loadedFile("shared", "second payload")]);
+		diff.release(loadedFile("shared", "second payload"));
 		await screen.findByText("second payload");
 		expect(screen.getByTestId("compare-header")).toHaveTextContent(
 			"second change",
 		);
 
-		host.seedResponse("diff_compare_file", [
+		host.seedResponse(
+			"diff_compare_file",
 			loadedFile("shared", "third payload"),
-		]);
+		);
 		files.release([hunkless("shared")]);
 		await within(screen.getByTestId("compare-header")).findByText(
 			"third change",
@@ -173,7 +174,7 @@ describe("RepoView comparisons", () => {
 		const ref = host.holdNextReply("resolve_ref");
 		await fireEvent.click(await screen.findByText("topic"));
 		await ref.entered;
-		host.seedResponse("diff_compare_file", [fileDiff("comparison")]);
+		host.seedResponse("diff_compare_file", fileDiff("comparison"));
 		await fireEvent.click(screen.getByText("comparison.txt"));
 		await screen.findByText("comparison file content");
 
@@ -215,12 +216,11 @@ describe("RepoView comparisons", () => {
 			files.release([hunkless("comparison")]);
 			await screen.findByText("comparison.txt");
 			await host.openComparisonFile("comparison", "comparison hunk");
-			host.seedResponse("diff_compare_file", [
+			host.seedResponse(
+				"diff_compare_file",
 				loadedFile("comparison", "comparison full"),
-			]);
-			host.seedResponse("diff_commit_file", [
-				loadedFile("first", "commit full"),
-			]);
+			);
+			host.seedResponse("diff_commit_file", loadedFile("first", "commit full"));
 
 			await view.rerender({ contentMode: "full" });
 			await screen.findByText("comparison full");
@@ -241,7 +241,7 @@ describe("RepoView comparisons", () => {
 				...detailFor("first"),
 				parent_oids: ["second"],
 			});
-			host.seedResponse("diff_compare_file", [markdown]);
+			host.seedResponse("diff_compare_file", markdown);
 
 			await fireEvent.click(commitRow("third"), { shiftKey: true });
 			await fireEvent.click(await screen.findByText("guide.md"));
@@ -261,8 +261,8 @@ describe("RepoView comparisons", () => {
 				host.seedResponse("list_tracked_files", [
 					{ path: "current.txt", changed: false },
 				]);
-				host.seedResponse("open_current_file", [fileDiff("current")]);
-				host.seedResponse("diff_compare_file", [markdown]);
+				host.seedResponse("open_current_file", fileDiff("current"));
+				host.seedResponse("diff_compare_file", markdown);
 				const view = await host.openComparison([markdown]);
 
 				await view.rerender({ reviewActive: true });
@@ -304,7 +304,7 @@ describe("RepoView comparisons", () => {
 			]);
 			await host.openComparisonFile("one", "one hunk");
 			await host.openComparisonFile("two", "two hunk");
-			host.seedResponse("diff_compare_file", [loadedFile("two", "two full")]);
+			host.seedResponse("diff_compare_file", loadedFile("two", "two full"));
 			await view.rerender({ contentMode: "full" });
 			await screen.findByText("two full");
 			const pending = host.holdNextReply("diff_compare_file");

@@ -19,10 +19,8 @@ fn ambiguous_slider_lands_on_the_boundary_git_cli_picks() {
     )
     .unwrap();
 
-    let file_diffs = ctx
-        .diff_unstaged("slider.txt")
-        .expect("diff_unstaged failed");
-    let added: Vec<&str> = file_diffs[0]
+    let file = ctx.diff_unstaged("slider.txt").unwrap();
+    let added: Vec<&str> = file
         .hunks
         .iter()
         .flat_map(|h| h.lines.iter())
@@ -48,8 +46,8 @@ fn reflowed_paragraph_lines_carry_their_partner() {
 
     std::fs::write(ctx.repo_path().join("core.md"), new).unwrap();
 
-    let file_diffs = ctx.diff_unstaged("core.md").expect("diff failed");
-    let pairings: Vec<_> = file_diffs[0].hunks[0]
+    let file = ctx.diff_unstaged("core.md").unwrap();
+    let pairings: Vec<_> = file.hunks[0]
         .lines
         .iter()
         .filter(|l| !matches!(l.origin, trunk_lib::file_diff::DiffOrigin::Context))

@@ -16,7 +16,7 @@ pub(crate) async fn diff_commit_file(
     file_path: GitPath,
     options: DiffRequestOptions,
     state: State<'_, RepoState>,
-) -> Result<Vec<FileDiff>, TrunkError> {
+) -> Result<Option<FileDiff>, TrunkError> {
     on_repository::run(&activity, &state, path, move |repo| {
         commit_file(repo, oid, &file_path, &options)
     })

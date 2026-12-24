@@ -44,7 +44,7 @@ fn stage_lines_stages_a_hunk_an_earlier_insertion_moved_down() {
     let unstaged = ctx
         .diff_unstaged("shift.txt")
         .expect("diff_unstaged failed");
-    assert_eq!(unstaged[0].hunks.len(), 2, "the edit makes two hunks");
+    assert_eq!(unstaged.hunks.len(), 2, "the edit makes two hunks");
 
     ctx.stage_lines("shift.txt", 1, &changed_lines(&unstaged, 1))
         .expect("stage_lines failed");

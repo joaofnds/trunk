@@ -16,7 +16,7 @@ pub(crate) async fn file_version(
     file_path: GitPath,
     options: DiffRequestOptions,
     state: State<'_, RepoState>,
-) -> Result<Vec<FileDiff>, TrunkError> {
+) -> Result<Option<FileDiff>, TrunkError> {
     on_repository::run(&activity, &state, path, move |repo| {
         file_diff::file_version(repo, oid, &file_path, &options)
     })

@@ -44,7 +44,7 @@ export const EMPTY_REPOSITORY: {
 		snapshots: { working_tree_snapshot: null, index_snapshot: null },
 	},
 	resolve_threads: [],
-	diff_unstaged: [],
+	diff_unstaged: null,
 	get_status: { unstaged: [], staged: [], conflicted: [] },
 	get_dirty_counts: {
 		staged: 0,

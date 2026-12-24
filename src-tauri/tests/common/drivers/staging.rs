@@ -470,9 +470,9 @@ pub(crate) fn unstage_everything(repo: &git2::Repository) {
     index.write().unwrap();
 }
 
-/// What the view sends for the hunk at `hunk_index` of a one-file diff.
-fn shown(diff: &[FileDiff], hunk_index: u32) -> ShownHunk {
-    let hunk = &diff[0].hunks[hunk_index as usize];
+/// What the view sends for the hunk at `hunk_index` of a file's diff.
+fn shown(diff: &FileDiff, hunk_index: u32) -> ShownHunk {
+    let hunk = &diff.hunks[hunk_index as usize];
 
     ShownHunk {
         old_start: hunk.old_start,

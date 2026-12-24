@@ -79,20 +79,20 @@ mod committing {
     #[test]
     fn a_change_moves_between_the_unstaged_and_the_staged_diff() {
         let ctx = one_commit();
-        let changed_files = |ctx: &TestContext| {
+        let changed = |ctx: &TestContext| {
             (
-                ctx.diff_unstaged("README.md").unwrap().len(),
-                ctx.diff_staged("README.md").unwrap().len(),
+                ctx.has_unstaged_diff("README.md"),
+                ctx.has_staged_diff("README.md"),
             )
         };
 
         write(&ctx, "README.md", "updated content");
-        assert_eq!(changed_files(&ctx), (1, 0));
+        assert_eq!(changed(&ctx), (true, false));
         ctx.stage_file("README.md").unwrap();
-        assert_eq!(changed_files(&ctx), (0, 1));
+        assert_eq!(changed(&ctx), (false, true));
         ctx.unstage_file("README.md").unwrap();
 
-        assert_eq!(changed_files(&ctx), (1, 0));
+        assert_eq!(changed(&ctx), (true, false));
     }
 
     #[test]

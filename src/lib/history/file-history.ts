@@ -152,7 +152,7 @@ export class GitFileHistories implements FileHistories {
 		base: string,
 		file: FileAtCommit,
 	): Promise<readonly DiffHunk[]> {
-		const files = await safeInvoke("diff_compare_file", {
+		const diff = await safeInvoke("diff_compare_file", {
 			path: this.#repoPath,
 			baseOid: base,
 			targetOid: file.commit,
@@ -164,7 +164,7 @@ export class GitFileHistories implements FileHistories {
 			},
 		});
 
-		return files.at(0)?.hunks ?? [];
+		return diff?.hunks ?? [];
 	}
 
 	async press(shown: ShownLines): Promise<Pressed> {

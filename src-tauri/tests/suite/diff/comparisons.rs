@@ -32,11 +32,11 @@ fn compare_across_divergent_branches_lists_tree_differences() {
 fn compare_file_diff_direction_is_base_to_target() {
     let Divergence { ctx, main, feature } = Divergence::new();
 
-    let files = ctx
+    let file = ctx
         .diff_compare_file(Some(&main), &feature, "a.txt")
         .unwrap();
 
-    let lines: Vec<_> = files[0].hunks[0]
+    let lines: Vec<_> = file.hunks[0]
         .lines
         .iter()
         .map(|line| (line.origin, line.content.as_str()))
@@ -77,13 +77,13 @@ fn compare_file_diff_respects_ignore_whitespace() {
         ..Default::default()
     };
 
-    let files = ctx
+    let file = ctx
         .diff_compare_file_with_options(Some(&base), &tip, "indent.rs", &options)
         .unwrap();
 
     assert!(
-        files.iter().all(|file| file.hunks.is_empty()),
-        "{files:?} still shows the indentation"
+        file.hunks.is_empty(),
+        "{file:?} still shows the indentation"
     );
 }
 

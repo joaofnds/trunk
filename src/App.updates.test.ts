@@ -144,9 +144,11 @@ describe("App updates", () => {
 				staged: [],
 				conflicted: [],
 			});
-			app.host.seedResponse("diff_unstaged", [
-				{ ...readme, old_path: null, hunks: [] },
-			]);
+			app.host.seedResponse("diff_unstaged", {
+				...readme,
+				old_path: null,
+				hunks: [],
+			});
 			await app.launch();
 			await fireEvent.click(await screen.findByText(readme.path));
 			await vi.dynamicImportSettled();

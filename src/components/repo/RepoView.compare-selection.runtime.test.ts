@@ -141,9 +141,10 @@ describe("RepoView comparison selection", () => {
 		await fireEvent.click(commitRow("first"), { shiftKey: true });
 		await screen.findByTestId("compare-header");
 
-		host.seedResponse("diff_compare_file", [
+		host.seedResponse(
+			"diff_compare_file",
 			loadedFile("third", "everything up to third"),
-		]);
+		);
 		await fireEvent.click(screen.getByRole("option", { name: /third\.txt/ }));
 		await screen.findByText("everything up to third");
 

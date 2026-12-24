@@ -85,7 +85,7 @@ fn diffs_a_file_from_the_base_to_the_target() {
     )
     .unwrap();
 
-    let lines: Vec<_> = diff[0]["hunks"][0]["lines"]
+    let lines: Vec<_> = diff["hunks"][0]["lines"]
         .as_array()
         .unwrap()
         .iter()

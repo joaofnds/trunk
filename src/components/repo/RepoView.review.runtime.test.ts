@@ -62,7 +62,7 @@ describe("RepoView review jumps", () => {
 	beforeEach(() => {
 		reviews = new StoredReviews(host);
 		reviews.seed("/repo", REVIEW);
-		host.seedResponse("open_current_file", [fileDiff("current")]);
+		host.seedResponse("open_current_file", fileDiff("current"));
 		host.seedResponse("resolve_threads", []);
 	});
 
@@ -76,7 +76,7 @@ describe("RepoView review jumps", () => {
 
 		await jumpToReviewLine(1);
 		await read.entered;
-		read.release([fileDiff("second")]);
+		read.release(fileDiff("second"));
 		await vi.dynamicImportSettled();
 
 		expect(await screen.findByText("second file content")).toBeVisible();
@@ -312,7 +312,7 @@ describe("RepoView review jumps", () => {
 		await diff.entered;
 		await screen.findByText("Loading diff…");
 
-		diff.release([]);
+		diff.release(null);
 		await repliesShown();
 
 		expect(

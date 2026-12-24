@@ -19,7 +19,7 @@ pub fn commit_files(repo: &git2::Repository, oid: CommitId) -> Result<Vec<FileDi
     Ok(file_metadata_list(&diff))
 }
 
-/// One file's diff within a commit.
+/// One file's diff within a commit, or `None` where the commit leaves the file alone.
 ///
 /// # Errors
 ///
@@ -29,7 +29,7 @@ pub fn commit_file(
     oid: CommitId,
     file_path: impl AsRef<[u8]>,
     options: &DiffRequestOptions,
-) -> Result<Vec<FileDiff>, TrunkError> {
+) -> Result<Option<FileDiff>, TrunkError> {
     let commit = repo.find_commit(oid.oid())?;
     let diff = commit_diff(repo, &commit, options)?;
 
@@ -52,18 +52,17 @@ pub fn file_version(
     oid: CommitId,
     file_path: impl AsRef<[u8]>,
     options: &DiffRequestOptions,
-) -> Result<Vec<FileDiff>, TrunkError> {
-    let mut files = commit_file(repo, oid, file_path, options)?;
-    let Some(file) = files.first_mut() else {
-        return Ok(files);
+) -> Result<Option<FileDiff>, TrunkError> {
+    let Some(mut file) = commit_file(repo, oid, file_path, options)? else {
+        return Ok(None);
     };
 
     if !options.show_full_file || !file.hunks.is_empty() || file.is_binary {
-        return Ok(files);
+        return Ok(Some(file));
     }
 
     let Some(id) = file.new_id.as_deref() else {
-        return Ok(files);
+        return Ok(Some(file));
     };
 
     let id =
@@ -72,5 +71,5 @@ pub fn file_version(
     // Only the lines are taken, and `file` keeps the ids its diff read.
     file.hunks = build_current_file_diff(&file.path, blob.content().to_vec(), None).hunks;
 
-    Ok(files)
+    Ok(Some(file))
 }

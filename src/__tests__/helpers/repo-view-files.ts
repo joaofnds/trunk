@@ -29,7 +29,7 @@ export class RepoViewFiles extends RepoViewHost {
 		} = {},
 	) {
 		this.seedStatus({ unstaged: [makeFile(file.path), ...neighbors] });
-		this.seedResponse("diff_unstaged", [file]);
+		this.seedResponse("diff_unstaged", file);
 		const view = await this.openRepository(options);
 
 		await fireEvent.click(await screen.findByTitle(file.path));
@@ -59,7 +59,7 @@ export class RepoViewFiles extends RepoViewHost {
 		this.seedResponse("list_tracked_files", [
 			{ path: file.path, changed: false },
 		]);
-		this.seedResponse("open_current_file", [file]);
+		this.seedResponse("open_current_file", file);
 
 		await fireEvent.click(await screen.findByText(/Comment on a file/));
 		const finder = await screen.findByRole("listbox", {

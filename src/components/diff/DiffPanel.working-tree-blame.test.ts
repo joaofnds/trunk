@@ -92,8 +92,7 @@ describe("DiffPanel blame of the working tree", () => {
 		 *  credit each line to Ana Lima, save the first line where the working
 		 *  tree adds it, which the unstaged change wrote. */
 		function answerWhole(unstaged: FileDiff | null) {
-			const changes = unstaged === null ? [] : [unstaged];
-			host.seedResponse("diff_unstaged", changes);
+			host.seedResponse("diff_unstaged", unstaged);
 			host.answers("line_credits", (args) =>
 				wholeReply(args, unstaged !== null),
 			);
@@ -236,7 +235,7 @@ describe("DiffPanel blame of the working tree", () => {
 			);
 			await screen.findByRole("button", { name: CREDIT });
 
-			older.release([ADDS_TOP]);
+			older.release(ADDS_TOP);
 			await flushPrefs();
 
 			expect(screen.getByRole("button", { name: CREDIT })).toBeInTheDocument();

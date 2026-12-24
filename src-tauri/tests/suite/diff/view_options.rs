@@ -30,14 +30,14 @@ fn diff_unstaged_respects_context_lines() {
         ..Default::default()
     };
     let result_1 = ctx.diff_unstaged_with_options("big.txt", &opts_1).unwrap();
-    let lines_1: usize = result_1[0].hunks.iter().map(|h| h.lines.len()).sum();
+    let lines_1: usize = result_1.hunks.iter().map(|h| h.lines.len()).sum();
 
     let opts_5 = DiffRequestOptions {
         context_lines: 5,
         ..Default::default()
     };
     let result_5 = ctx.diff_unstaged_with_options("big.txt", &opts_5).unwrap();
-    let lines_5: usize = result_5[0].hunks.iter().map(|h| h.lines.len()).sum();
+    let lines_5: usize = result_5.hunks.iter().map(|h| h.lines.len()).sum();
 
     assert!(
         lines_5 > lines_1,
@@ -60,11 +60,7 @@ fn diff_unstaged_ignores_whitespace_when_enabled() {
     let result_normal = ctx
         .diff_unstaged_with_options("ws.txt", &opts_normal)
         .unwrap();
-    assert!(
-        !result_normal.is_empty(),
-        "expected diff without whitespace ignore"
-    );
-    let has_changes = result_normal[0].hunks.iter().any(|h| !h.lines.is_empty());
+    let has_changes = result_normal.hunks.iter().any(|h| !h.lines.is_empty());
     assert!(has_changes, "expected changes in normal diff");
 
     // With whitespace ignore -- should show no meaningful changes
@@ -77,8 +73,8 @@ fn diff_unstaged_ignores_whitespace_when_enabled() {
         .unwrap();
     // When ignoring whitespace changes, git2 produces empty hunks or no hunks
     let ignore_lines: usize = result_ignore
+        .hunks
         .iter()
-        .flat_map(|fd| fd.hunks.iter())
         .flat_map(|h| h.lines.iter())
         .filter(|l| {
             matches!(
@@ -117,8 +113,8 @@ fn diff_unstaged_ignores_indentation_whitespace() {
         .diff_unstaged_with_options("indent.rs", &opts_ignore)
         .unwrap();
     let ignore_add_del: usize = result_ignore
+        .hunks
         .iter()
-        .flat_map(|fd| fd.hunks.iter())
         .flat_map(|h| h.lines.iter())
         .filter(|l| {
             matches!(
@@ -138,8 +134,8 @@ fn diff_unstaged_ignores_indentation_whitespace() {
         .diff_unstaged_with_options("indent.rs", &opts_normal)
         .unwrap();
     let normal_add_del: usize = result_normal
+        .hunks
         .iter()
-        .flat_map(|fd| fd.hunks.iter())
         .flat_map(|h| h.lines.iter())
         .filter(|l| {
             matches!(
@@ -181,7 +177,7 @@ fn diff_unstaged_show_full_file_returns_all_lines() {
         ..Default::default()
     };
     let result = ctx.diff_unstaged_with_options("full.txt", &opts).unwrap();
-    let total_lines: usize = result[0].hunks.iter().map(|h| h.lines.len()).sum();
+    let total_lines: usize = result.hunks.iter().map(|h| h.lines.len()).sum();
 
     // Full file should have at least 50 lines (50 original context + 1 delete + 1 add = ~52)
     assert!(
@@ -224,7 +220,7 @@ fn diff_commit_respects_context_lines() {
     let result_1 = ctx
         .diff_commit_file_with_options(&head_oid, "big.txt", &opts_1)
         .unwrap();
-    let lines_1: usize = result_1[0].hunks.iter().map(|h| h.lines.len()).sum();
+    let lines_1: usize = result_1.hunks.iter().map(|h| h.lines.len()).sum();
 
     let opts_5 = DiffRequestOptions {
         context_lines: 5,
@@ -233,7 +229,7 @@ fn diff_commit_respects_context_lines() {
     let result_5 = ctx
         .diff_commit_file_with_options(&head_oid, "big.txt", &opts_5)
         .unwrap();
-    let lines_5: usize = result_5[0].hunks.iter().map(|h| h.lines.len()).sum();
+    let lines_5: usize = result_5.hunks.iter().map(|h| h.lines.len()).sum();
 
     assert!(
         lines_5 > lines_1,

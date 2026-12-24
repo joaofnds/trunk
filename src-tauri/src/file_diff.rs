@@ -18,7 +18,7 @@ use crate::word_spans::LinePairing;
 pub use commit::{commit_file, commit_files, file_version};
 pub use comparison::Comparison;
 pub(crate) use current_file::CurrentSourceCache;
-pub use highlighting::enrich_file_diffs;
+pub use highlighting::enrich_file_diff;
 pub use working_tree::{staged_file, unstaged_diff_for_highlighting, unstaged_file};
 
 #[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq, TS)]

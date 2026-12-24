@@ -1,4 +1,5 @@
 use trunk_git::error::Code;
+use trunk_lib::file_diff::DiffStatus;
 
 use crate::common::context::TestContext;
 
@@ -20,7 +21,7 @@ fn diff_commit_succeeds_for_head() {
 }
 
 #[test]
-fn diff_commit_root_commit_shows_added_files() {
+fn a_root_commit_shows_its_file_as_added() {
     let ctx = TestContext::builder()
         .with_file("README.md", "hello")
         .with_commit("Initial commit")
@@ -37,13 +38,9 @@ fn diff_commit_root_commit_shows_added_files() {
     let root_oid_str = root_oid.to_string();
     drop(repo);
 
-    let file_diffs = ctx
-        .diff_commit_file(&root_oid_str, "README.md")
-        .expect("diff_commit_file failed");
-    assert!(
-        !file_diffs.is_empty(),
-        "expected non-empty file_diffs for root commit"
-    );
+    let file = ctx.diff_commit_file(&root_oid_str, "README.md").unwrap();
+
+    assert_eq!(file.status, DiffStatus::Added);
 }
 
 #[test]

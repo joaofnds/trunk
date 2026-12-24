@@ -96,7 +96,7 @@ async function mountCommit() {
 }
 
 async function openFile(path: string, content: string) {
-	host.seedResponse("diff_commit_file", [file(path, content)]);
+	host.seedResponse("diff_commit_file", file(path, content));
 	await fireEvent.click(
 		within(screen.getByTestId("commit-detail")).getByText(path),
 	);
@@ -129,7 +129,7 @@ describe("RepoView commit file reuse", () => {
 		const highlighted = hunkWith("@@ -1 +1 @@", [
 			{ ...added("TOKEN", 1), spans },
 		]);
-		host.seedResponse("diff_commit_file", [changedFile([highlighted], "f.ts")]);
+		host.seedResponse("diff_commit_file", changedFile([highlighted], "f.ts"));
 		await selectFile("f.ts");
 		expect(await screen.findByText("TOKEN")).toHaveClass(
 			"syn-keyword",
@@ -158,9 +158,7 @@ describe("RepoView commit file reuse", () => {
 
 	it("reuses a loaded binary file without requiring text hunks", async () => {
 		await mountCommit();
-		host.seedResponse("diff_commit_file", [
-			{ ...file("f.ts"), is_binary: true },
-		]);
+		host.seedResponse("diff_commit_file", { ...file("f.ts"), is_binary: true });
 		await selectFile("f.ts");
 		await screen.findByText("Binary file");
 		await openFile("g.ts", "SECOND");
@@ -184,7 +182,7 @@ describe("RepoView commit file reuse", () => {
 		});
 		await mountCommit();
 		await openFile("f.ts", "FIRST COMMIT");
-		host.seedResponse("diff_commit_file", [file("f.ts", "SECOND COMMIT")]);
+		host.seedResponse("diff_commit_file", file("f.ts", "SECOND COMMIT"));
 
 		host.seedResponse("get_commit_detail", detail("commit-2"));
 		await fireEvent.click(
@@ -200,7 +198,7 @@ describe("RepoView commit file reuse", () => {
 		const view = await mountCommit();
 		await openFile("f.ts", "FIRST HUNK");
 		await openFile("g.ts", "SECOND HUNK");
-		host.seedResponse("diff_commit_file", [file("g.ts", "SECOND FULL")]);
+		host.seedResponse("diff_commit_file", file("g.ts", "SECOND FULL"));
 		await view.rerender({ contentMode: "full" });
 		await screen.findByText("SECOND FULL");
 
@@ -214,7 +212,7 @@ describe("RepoView commit file reuse", () => {
 		const view = await mountCommit();
 		await openFile("g.ts", "SECOND HUNK");
 		await openFile("f.ts", "FIRST HUNK");
-		host.seedResponse("diff_commit_file", [file("f.ts", "FIRST FULL")]);
+		host.seedResponse("diff_commit_file", file("f.ts", "FIRST FULL"));
 		await view.rerender({ contentMode: "full" });
 		await screen.findByText("FIRST FULL");
 		const pending = host.holdNextReply("diff_commit_file");
@@ -243,7 +241,7 @@ describe("RepoView commit file reuse", () => {
 		await mountCommit();
 		await openFile("f.ts", "FIRST ORIGINAL");
 		await openFile("g.ts", "SECOND ORIGINAL");
-		host.seedResponse("diff_commit_file", [file("g.ts", "SECOND FILTERED")]);
+		host.seedResponse("diff_commit_file", file("g.ts", "SECOND FILTERED"));
 		diffPreferences.changeIgnoreWhitespace(true);
 		await screen.findByText("SECOND FILTERED");
 
@@ -262,7 +260,7 @@ describe("RepoView commit file reuse", () => {
 
 		await selectFile("f.ts");
 		await screen.findByText("FIRST");
-		pending.release([file("g.ts", "STALE")]);
+		pending.release(file("g.ts", "STALE"));
 		await repliesShown();
 		await openFile("g.ts", "FRESH");
 
@@ -296,7 +294,7 @@ describe("RepoView commit file reuse", () => {
 			await pending.entered;
 			pending.reject({ code: "not_found", message: "File unavailable" });
 			const retry = await screen.findByRole("button", { name: "Retry" });
-			host.seedResponse("diff_commit_file", [file("f.ts", "RECOVERED")]);
+			host.seedResponse("diff_commit_file", file("f.ts", "RECOVERED"));
 
 			await fireEvent.click(retry);
 			await screen.findByText("RECOVERED");

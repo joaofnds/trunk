@@ -38,9 +38,9 @@ describe("a file's diff in the rebase preview", () => {
 		await press("Show full file");
 		await newest.entered;
 
-		newest.release([loadedFile("second", "newest")]);
+		newest.release(loadedFile("second", "newest"));
 		await screen.findByText("newest");
-		earlier.release([loadedFile("second", "stale")]);
+		earlier.release(loadedFile("second", "stale"));
 		await repliesShown();
 
 		expect(screen.getByText("newest")).toBeVisible();
@@ -55,7 +55,7 @@ describe("a file's diff in the rebase preview", () => {
 		await earlier.entered;
 		await press("Show full file");
 		await newest.entered;
-		newest.release([loadedFile("second", "newest")]);
+		newest.release(loadedFile("second", "newest"));
 		await screen.findByText("newest");
 
 		earlier.reject({ code: "git_error", message: "stale diff failed" });
@@ -115,7 +115,7 @@ describe("a file's diff in the rebase preview", () => {
 			const name = String(filePath).replace(/\.txt$/, "");
 			const mode = showFullFile ? "whole" : "hunks";
 
-			return [loadedFile(name, `${name} ${mode}`)];
+			return loadedFile(name, `${name} ${mode}`);
 		});
 		await fireEvent.click(within(plan).getByText(OLDEST.summary));
 		await fireEvent.click(await screen.findByText("notes.txt"));
@@ -152,7 +152,7 @@ describe("a file's diff in the rebase preview", () => {
 		await screen.findByText("Loading diff…");
 
 		await press("Close diff");
-		diff.release([loadedFile("first", "read after closing")]);
+		diff.release(loadedFile("first", "read after closing"));
 		await repliesShown();
 
 		expect(screen.queryByText("read after closing")).toBeNull();

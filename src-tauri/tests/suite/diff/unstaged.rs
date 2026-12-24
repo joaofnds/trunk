@@ -1,4 +1,5 @@
 use trunk_git::error::Code;
+use trunk_lib::file_diff::DiffStatus;
 
 use crate::common::context::TestContext;
 
@@ -15,14 +16,10 @@ fn modified_tracked_file_produces_unstaged_hunks() {
     )
     .unwrap();
 
-    let file_diffs = ctx
-        .diff_unstaged("README.md")
-        .expect("diff_unstaged failed");
-    assert!(!file_diffs.is_empty(), "expected non-empty file_diffs");
+    let file = ctx.diff_unstaged("README.md").unwrap();
 
-    let fd = &file_diffs[0];
-    assert!(!fd.is_binary, "expected is_binary == false");
-    assert!(!fd.hunks.is_empty(), "expected non-empty hunks");
+    assert!(!file.is_binary);
+    assert_eq!(file.hunks.len(), 1);
 }
 
 #[test]
@@ -35,18 +32,33 @@ fn an_unstaged_path_with_a_nul_is_refused() {
 }
 
 #[test]
-fn clean_file_produces_empty_unstaged_diff() {
+fn a_clean_file_has_no_unstaged_diff() {
     let ctx = TestContext::builder()
         .with_file("README.md", "hello")
         .with_commit("Initial commit")
         .build();
 
-    let file_diffs = ctx
-        .diff_unstaged("README.md")
-        .expect("diff_unstaged failed");
-    assert!(
-        file_diffs.is_empty(),
-        "expected empty file_diffs for clean file"
+    assert!(!ctx.has_unstaged_diff("README.md"));
+}
+
+/// The path names both the file that left and the folder that took its place, whose
+/// files are changes of their own.
+#[test]
+fn a_file_replaced_by_a_folder_shows_its_own_removal() {
+    let ctx = TestContext::builder()
+        .with_file("config", "one\n")
+        .with_commit("Initial commit")
+        .build();
+    let config = ctx.repo_path().join("config");
+    std::fs::remove_file(&config).unwrap();
+    std::fs::create_dir(&config).unwrap();
+    std::fs::write(config.join("a"), "a\n").unwrap();
+
+    let file = ctx.diff_unstaged("config").unwrap();
+
+    assert_eq!(
+        (file.path.as_str(), file.status),
+        ("config", DiffStatus::Deleted)
     );
 }
 
@@ -63,24 +75,10 @@ fn untracked_file_shows_content_in_unstaged_diff() {
     )
     .unwrap();
 
-    let file_diffs = ctx
-        .diff_unstaged("new_file.txt")
-        .expect("diff_unstaged failed");
-    assert!(
-        !file_diffs.is_empty(),
-        "expected non-empty file_diffs for untracked file"
-    );
+    let file = ctx.diff_unstaged("new_file.txt").unwrap();
 
-    let fd = &file_diffs[0];
-    assert_eq!(fd.path, "new_file.txt");
-    assert!(
-        !fd.hunks.is_empty(),
-        "expected hunks with content for untracked file"
-    );
-    assert!(
-        !fd.hunks[0].lines.is_empty(),
-        "expected lines in hunk for untracked file"
-    );
+    assert_eq!(file.path, "new_file.txt");
+    assert_eq!(file.hunks[0].lines.len(), 3);
 }
 
 #[test]
@@ -93,16 +91,8 @@ fn untracked_file_in_subdirectory_shows_in_unstaged_diff() {
     std::fs::create_dir_all(ctx.repo_path().join("docs")).unwrap();
     std::fs::write(ctx.repo_path().join("docs/notes.md"), "hello\nworld\n").unwrap();
 
-    let file_diffs = ctx
-        .diff_unstaged("docs/notes.md")
-        .expect("diff_unstaged failed");
-    assert!(
-        !file_diffs.is_empty(),
-        "expected non-empty file_diffs for untracked file in subdir"
-    );
+    let file = ctx.diff_unstaged("docs/notes.md").unwrap();
 
-    let fd = &file_diffs[0];
-    assert_eq!(fd.path, "docs/notes.md");
-    assert!(!fd.hunks.is_empty(), "expected hunks with content");
-    assert!(!fd.hunks[0].lines.is_empty(), "expected lines in hunk");
+    assert_eq!(file.path, "docs/notes.md");
+    assert_eq!(file.hunks[0].lines.len(), 2);
 }

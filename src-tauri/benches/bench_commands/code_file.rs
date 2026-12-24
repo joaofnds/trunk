@@ -3,7 +3,7 @@
 
 use criterion::Criterion;
 use trunk_git::diff::DiffRequestOptions;
-use trunk_lib::file_diff::{enrich_file_diffs, unstaged_diff_for_highlighting, unstaged_file};
+use trunk_lib::file_diff::{enrich_file_diff, unstaged_diff_for_highlighting, unstaged_file};
 
 use crate::repos::BenchRepo;
 
@@ -21,15 +21,16 @@ pub(crate) fn diff(c: &mut Criterion) {
 /// The enrichment alone, over a diff and side contents read before the clock starts.
 pub(crate) fn enrich(c: &mut Criterion) {
     let bench_repo = edited_module();
-    let (raw, sides) =
+    let (raw, side) =
         unstaged_diff_for_highlighting(&bench_repo.open(), FILE, &DiffRequestOptions::default())
+            .unwrap()
             .unwrap();
 
     c.bench_function("enrich_ts_new_perfile", |b| {
         b.iter(|| {
-            let mut diffs = raw.clone();
-            enrich_file_diffs(&mut diffs, &sides);
-            diffs
+            let mut file = raw.clone();
+            enrich_file_diff(&mut file, &side);
+            file
         });
     });
 }

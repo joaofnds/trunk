@@ -196,7 +196,7 @@ describe("GitFileHistories", () => {
 		const FILE = { commit: CHANGED, path: pathKey("src/backoff.ts") };
 
 		it("asks git for the file's change from the base with no context lines", async () => {
-			host.seedResponse("diff_compare_file", []);
+			host.seedResponse("diff_compare_file", null);
 
 			await new GitFileHistories("/repo").hunksBetween(BASE, FILE);
 
@@ -217,7 +217,7 @@ describe("GitFileHistories", () => {
 
 		it("returns the hunks of the file's change", async () => {
 			const hunk = hunkOf("@@ -3,2 +3,4 @@");
-			host.seedResponse("diff_compare_file", [{ hunks: [hunk] }]);
+			host.seedResponse("diff_compare_file", { hunks: [hunk] });
 
 			const hunks = await new GitFileHistories("/repo").hunksBetween(
 				BASE,
@@ -228,7 +228,7 @@ describe("GitFileHistories", () => {
 		});
 
 		it("returns none where the file reads the same in both", async () => {
-			host.seedResponse("diff_compare_file", []);
+			host.seedResponse("diff_compare_file", null);
 
 			const hunks = await new GitFileHistories("/repo").hunksBetween(
 				BASE,

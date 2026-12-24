@@ -2,11 +2,10 @@ use trunk_git::diff::{DiffRequestOptions, staged_diff, unstaged_view_diff};
 use trunk_git::error::TrunkError;
 
 use super::FileDiff;
-use super::delta::{DiffSource, diff_at_index, diff_one_file};
-use super::highlighting::enrich_file_diffs;
+use super::delta::{DiffSource, diff_before_highlighting, diff_one_file};
 use super::side_content::SideContent;
 
-/// One file's unstaged diff, index to working tree.
+/// One file's unstaged diff, index to working tree, or `None` where it has none.
 ///
 /// # Errors
 ///
@@ -15,11 +14,10 @@ pub fn unstaged_file(
     repo: &git2::Repository,
     file_path: &str,
     options: &DiffRequestOptions,
-) -> Result<Vec<FileDiff>, TrunkError> {
-    let (mut files, sides) = unstaged_diff_for_highlighting(repo, file_path, options)?;
-    enrich_file_diffs(&mut files, &sides);
+) -> Result<Option<FileDiff>, TrunkError> {
+    let diff = unstaged_view_diff(repo, file_path, options)?;
 
-    Ok(files)
+    diff_one_file(&diff, repo, file_path.as_bytes(), DiffSource::Unstaged)
 }
 
 /// One file's unstaged diff before it is highlighted, and the text of its two sides that
@@ -32,15 +30,13 @@ pub fn unstaged_diff_for_highlighting(
     repo: &git2::Repository,
     file_path: &str,
     options: &DiffRequestOptions,
-) -> Result<(Vec<FileDiff>, Vec<SideContent>), TrunkError> {
+) -> Result<Option<(FileDiff, SideContent)>, TrunkError> {
     let diff = unstaged_view_diff(repo, file_path, options)?;
 
-    (0..diff.deltas().len())
-        .map(|index| diff_at_index(&diff, index, repo, DiffSource::Unstaged))
-        .collect()
+    diff_before_highlighting(&diff, repo, file_path.as_bytes(), DiffSource::Unstaged)
 }
 
-/// One file's staged diff, HEAD to index.
+/// One file's staged diff, HEAD to index, or `None` where it has none.
 ///
 /// # Errors
 ///
@@ -49,7 +45,7 @@ pub fn staged_file(
     repo: &git2::Repository,
     file_path: &str,
     options: &DiffRequestOptions,
-) -> Result<Vec<FileDiff>, TrunkError> {
+) -> Result<Option<FileDiff>, TrunkError> {
     let diff = staged_diff(repo, options)?;
 
     diff_one_file(&diff, repo, file_path.as_bytes(), DiffSource::Staged)

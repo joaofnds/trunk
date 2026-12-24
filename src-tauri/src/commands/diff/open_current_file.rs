@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use tauri::State;
 use trunk_git::error::TrunkError;
 
@@ -12,13 +14,13 @@ pub(crate) async fn open_current_file(
     file_path: String,
     state: State<'_, RepoState>,
     cache: State<'_, CurrentSourceCache>,
-) -> Result<Vec<FileDiff>, TrunkError> {
+) -> Result<FileDiff, TrunkError> {
     let cache = cache.inner().clone();
 
     on_repository::run(&activity, &state, path, move |repo| {
-        let file = cache.current_file_diff(repo, &file_path)?;
-
-        Ok(vec![file.as_ref().clone()])
+        cache
+            .current_file_diff(repo, &file_path)
+            .map(Arc::unwrap_or_clone)
     })
     .await
 }

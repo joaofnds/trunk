@@ -63,8 +63,10 @@ fn rewritten_readme_line() -> BenchRepo {
 /// The hunk the view shows for the rewritten line.
 fn shown_rewrite() -> ShownHunk {
     let bench_repo = rewritten_readme_line();
-    let files = unstaged_file(&bench_repo.open(), README, &DiffRequestOptions::default()).unwrap();
-    let hunk = &files[0].hunks[0];
+    let file = unstaged_file(&bench_repo.open(), README, &DiffRequestOptions::default())
+        .unwrap()
+        .unwrap();
+    let hunk = &file.hunks[0];
 
     ShownHunk {
         old_start: hunk.old_start,

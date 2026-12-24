@@ -32,7 +32,7 @@ impl Comparison {
         repo: &git2::Repository,
         file_path: impl AsRef<[u8]>,
         options: &DiffRequestOptions,
-    ) -> Result<Vec<FileDiff>, TrunkError> {
+    ) -> Result<Option<FileDiff>, TrunkError> {
         let diff = self.diff(repo, options)?;
 
         diff_one_file(&diff, repo, file_path.as_ref(), DiffSource::Commit)

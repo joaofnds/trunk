@@ -19,20 +19,19 @@ import {
 import { type ComparePair, swapCompare } from "../graph/compare-select.js";
 import { safeInvoke } from "../invoke.js";
 
-async function readFile({
+function readFile({
 	repository,
 	source,
 	path,
 	options,
 }: RevisionFileRequest<ComparePair>): Promise<FileDiff | null> {
-	const files = await safeInvoke("diff_compare_file", {
+	return safeInvoke("diff_compare_file", {
 		path: repository,
 		baseOid: source.baseOid,
 		targetOid: source.targetOid,
 		filePath: gitPathArgument(path),
 		options,
 	});
-	return files.at(0) ?? null;
 }
 
 function reversedPath(files: readonly FileDiff[], path: FileKey | null) {

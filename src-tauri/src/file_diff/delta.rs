@@ -2,7 +2,7 @@ use trunk_git::diff::{Hunk, Line, Origin, file_index};
 use trunk_git::error::TrunkError;
 use trunk_git::git_path::display_git_path;
 
-use super::highlighting::enrich_file_diffs;
+use super::highlighting::enrich_file_diff;
 use super::side_content::{SideContent, highlighting_sources};
 use super::{DiffHunk, DiffLine, DiffStatus, FileDiff};
 use crate::shown_hunk::hunk_fingerprint;
@@ -80,31 +80,32 @@ pub(super) fn diff_one_file(
     repo: &git2::Repository,
     file_path: &[u8],
     source: DiffSource,
-) -> Result<Vec<FileDiff>, TrunkError> {
-    let Some(index) = file_index(diff, file_path) else {
-        return Ok(Vec::new());
+) -> Result<Option<FileDiff>, TrunkError> {
+    let Some((mut file, sides)) = diff_before_highlighting(diff, repo, file_path, source)? else {
+        return Ok(None);
     };
-    let (file, sides) = diff_at_index(diff, index, repo, source)?;
-    let mut files = vec![file];
+    enrich_file_diff(&mut file, &sides);
 
-    enrich_file_diffs(&mut files, &[sides]);
-
-    Ok(files)
+    Ok(Some(file))
 }
 
-pub(super) fn diff_at_index(
+pub(super) fn diff_before_highlighting(
     diff: &git2::Diff<'_>,
-    index: usize,
     repo: &git2::Repository,
+    file_path: &[u8],
     source: DiffSource,
-) -> Result<(FileDiff, SideContent), TrunkError> {
+) -> Result<Option<(FileDiff, SideContent)>, TrunkError> {
+    let Some(index) = file_index(diff, file_path) else {
+        return Ok(None);
+    };
+
     // Loading the patch fills in binary flags, sizes and the worktree id.
     let patch = git2::Patch::from_diff(diff, index)?;
     let delta = diff.get_delta(index).expect("index in this diff");
     let mut file = file_diff_of(&delta);
     read_sides(&mut file, &delta, repo);
     let Some(patch) = patch else {
-        return Ok((file, SideContent::none()));
+        return Ok(Some((file, SideContent::none())));
     };
 
     let hunks = trunk_git::diff::hunks_of(&patch)?;
@@ -114,7 +115,7 @@ pub(super) fn diff_at_index(
         .map(|hunk| diff_hunk_of(hunk, source))
         .collect();
 
-    Ok((file, sides))
+    Ok(Some((file, sides)))
 }
 
 fn diff_hunk_of(hunk: Hunk, source: DiffSource) -> DiffHunk {

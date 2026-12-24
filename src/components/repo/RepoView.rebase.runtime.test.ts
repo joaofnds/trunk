@@ -67,7 +67,7 @@ describe("interactive rebase preview", () => {
 				oid: "second",
 				filePath: "second.txt",
 			});
-			diff.release([loadedFile("second", "second diff")]);
+			diff.release(loadedFile("second", "second diff"));
 			expect(await screen.findByText("second diff")).toBeVisible();
 		},
 	);
@@ -98,7 +98,7 @@ describe("interactive rebase preview", () => {
 			oid: "first",
 			filePath: "second.txt",
 		});
-		diff.release([loadedFile("second", "updated diff")]);
+		diff.release(loadedFile("second", "updated diff"));
 		expect(await screen.findByText("updated diff")).toBeVisible();
 		expect(screen.queryByText("second file content")).toBeNull();
 	});

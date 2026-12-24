@@ -24,11 +24,10 @@ export async function readStagingFileDiff(
 	{ path, kind }: StagingFile,
 	options: DiffRequestOptions,
 ): Promise<FileDiff | null> {
-	const files = await safeInvoke(
+	const file = await safeInvoke(
 		kind === "unstaged" ? "diff_unstaged" : "diff_staged",
 		{ path: repository, filePath: path, options },
 	);
-	const file = files.at(0) ?? null;
 	// A new rename can land under an already-open ordinary filename.
 	if (file?.path_bytes || file?.old_path_bytes) {
 		throw new Error(
@@ -43,15 +42,14 @@ export interface CurrentFile {
 	readonly path: FileKey;
 }
 
-export async function readCurrentFile(
+export function readCurrentFile(
 	repository: string,
 	{ path }: CurrentFile,
-): Promise<FileDiff | null> {
-	const files = await safeInvoke("open_current_file", {
+): Promise<FileDiff> {
+	return safeInvoke("open_current_file", {
 		path: repository,
 		filePath: path,
 	});
-	return files.at(0) ?? null;
 }
 
 /** A staged diff reads the index, and an operation that rewrites HEAD moves

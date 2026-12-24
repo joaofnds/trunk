@@ -17,7 +17,7 @@ pub(crate) async fn diff_compare_file(
     file_path: GitPath,
     options: DiffRequestOptions,
     state: State<'_, RepoState>,
-) -> Result<Vec<FileDiff>, TrunkError> {
+) -> Result<Option<FileDiff>, TrunkError> {
     on_repository::run(&activity, &state, path, move |repo| {
         let comparison = Comparison {
             base: base_oid,

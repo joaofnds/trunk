@@ -20,7 +20,7 @@ fn workdir_hunks(before: &str, after: &str) -> Vec<DiffHunk> {
 
     unstaged_file(&repo, "f.txt", &DiffRequestOptions::default())
         .unwrap()
-        .remove(0)
+        .unwrap()
         .hunks
 }
 
@@ -155,7 +155,9 @@ fn a_file_in_conflict_is_conflicted() {
     let (_directory, repo) = trunk_git::test_repo::fixture();
     trunk_git::test_repo::conflict(&repo, "f", ["base\n", "ours\n", "theirs\n"]);
 
-    let files = unstaged_file(&repo, "f", &DiffRequestOptions::default()).unwrap();
+    let file = unstaged_file(&repo, "f", &DiffRequestOptions::default())
+        .unwrap()
+        .unwrap();
 
-    assert_eq!(files[0].status, DiffStatus::Conflicted);
+    assert_eq!(file.status, DiffStatus::Conflicted);
 }

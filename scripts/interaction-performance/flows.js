@@ -128,7 +128,8 @@
     element.value = value;
     element.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: value }));
   };
-  const markers = diffs => diffs.flatMap(diff => diff.hunks.flatMap(hunk => hunk.lines))
+  const linesOf = diff => diff?.hunks.flatMap(hunk => hunk.lines) ?? [];
+  const markers = diff => linesOf(diff)
     .filter(line => line.origin === "Add" && line.content.includes("matrix_marker_"))
     .map(line => line.content.trim()).sort();
 
@@ -147,12 +148,12 @@
     }
 
     if (spec.op === "commit-file" || spec.op === "rapid-files") {
-      const diffs = await invoke("diff_commit_file", { path: spec.repo, oid: spec.oid, filePath: spec.path, options });
-      const lines = diffs.flatMap(diff => diff.hunks.flatMap(hunk => hunk.lines));
+      const diff = await invoke("diff_commit_file", { path: spec.repo, oid: spec.oid, filePath: spec.path, options });
+      const lines = linesOf(diff);
       const index = Number(spec.path.match(/file-(\d+)\.ts/)[1]);
       const added = lines.find(line => line.origin === "Add");
       const deleted = lines.find(line => line.origin === "Delete");
-      if (diffs.length !== 1 || diffs[0].path !== spec.path ||
+      if (diff?.path !== spec.path ||
           !added?.content.includes(`file ${index} revision 2 line 0`) ||
           !deleted?.content.includes(`file ${index} revision 1 line 0`)) {
         throw new Error(`commit diff content mismatch: ${spec.oid} ${spec.path}`);
@@ -170,9 +171,9 @@
 
       if (spec.expectedMarkers) {
         for (const kind of ["staged", "unstaged"]) {
-          const diffs = await invoke(`diff_${kind}`, { path: spec.repo, filePath: spec.path, options });
-          if (!same(markers(diffs), spec.expectedMarkers[kind])) {
-            throw new Error(`Git ${kind} content mismatch: ${JSON.stringify(markers(diffs))}`);
+          const diff = await invoke(`diff_${kind}`, { path: spec.repo, filePath: spec.path, options });
+          if (!same(markers(diff), spec.expectedMarkers[kind])) {
+            throw new Error(`Git ${kind} content mismatch: ${JSON.stringify(markers(diff))}`);
           }
         }
       }
@@ -180,8 +181,8 @@
       if (spec.expectedAddedFiles) {
         for (const [path, expected] of Object.entries(spec.expectedAddedFiles)) {
           for (const kind of ["staged", "unstaged"]) {
-            const diffs = await invoke(`diff_${kind}`, { path: spec.repo, filePath: path, options });
-            const added = diffs.flatMap(diff => diff.hunks.flatMap(hunk => hunk.lines))
+            const diff = await invoke(`diff_${kind}`, { path: spec.repo, filePath: path, options });
+            const added = linesOf(diff)
               .filter(line => line.origin === "Add").map(line => line.content).join("");
             const wanted = spec.expectedStatus[kind].includes(path) ? expected : "";
             if (added !== wanted) throw new Error(`directory ${kind} content mismatch: ${path}`);

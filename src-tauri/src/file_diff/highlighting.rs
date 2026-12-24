@@ -22,13 +22,8 @@ const SYNTAX_LOOKBACK_LINES: u32 = 150;
 
 /// Syntax tokens come from each side's real file content, never from the diff line
 /// stream, which is not either file version's real content.
-pub fn enrich_file_diffs(file_diffs: &mut [FileDiff], sides: &[SideContent]) {
-    for (file, side) in file_diffs.iter_mut().zip(sides) {
-        enrich(file, side, WordDiffBudget::for_a_file());
-    }
-}
-
-fn enrich(file: &mut FileDiff, side: &SideContent, mut budget: WordDiffBudget<'_>) {
+pub fn enrich_file_diff(file: &mut FileDiff, side: &SideContent) {
+    let mut budget = WordDiffBudget::for_a_file();
     let old = side.old.as_deref().map(String::from_utf8_lossy);
     let new = side.new.as_deref().map(String::from_utf8_lossy);
     let sources = Sources { old, new };

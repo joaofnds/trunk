@@ -32,7 +32,7 @@ export class GitFileVersions implements FileVersions {
 		file: FileAtCommit,
 		options: DiffRequestOptions,
 	): Promise<VersionContent> {
-		const [detail, files] = await Promise.all([
+		const [detail, diff] = await Promise.all([
 			safeInvoke("get_commit_detail", {
 				path: this.#repoPath,
 				oid: file.commit,
@@ -44,7 +44,7 @@ export class GitFileVersions implements FileVersions {
 				options,
 			}),
 		]);
-		return { detail, file: files.at(0) ?? null };
+		return { detail, file: diff };
 	}
 }
 

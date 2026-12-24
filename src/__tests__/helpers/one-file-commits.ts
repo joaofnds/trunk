@@ -93,15 +93,10 @@ export class OneFileCommits {
 		this.requested.push({ path, options });
 		if (this.unanswered === options.showFullFile) return new Promise(() => {});
 
-		return [
-			{
-				...loadedFile(
-					file,
-					`${options.showFullFile ? "FULL" : "HUNK"} ${path}`,
-				),
-				path: file,
-			},
-		];
+		return {
+			...loadedFile(file, `${options.showFullFile ? "FULL" : "HUNK"} ${path}`),
+			path: file,
+		};
 	}
 }
 

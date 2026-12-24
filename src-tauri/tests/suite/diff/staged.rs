@@ -15,11 +15,9 @@ fn staged_modification_produces_staged_hunks() {
         index.write().unwrap();
     }
 
-    let file_diffs = ctx.diff_staged("README.md").expect("diff_staged failed");
-    assert!(!file_diffs.is_empty(), "expected non-empty file_diffs");
+    let file = ctx.diff_staged("README.md").unwrap();
 
-    let fd = &file_diffs[0];
-    assert!(!fd.hunks.is_empty(), "expected non-empty hunks");
+    assert_eq!(file.hunks.len(), 1);
 }
 
 #[test]
@@ -36,9 +34,5 @@ fn staged_file_on_unborn_head_produces_diff() {
         index.write().unwrap();
     }
 
-    let file_diffs = ctx.diff_staged("new_file.txt").expect("diff_staged failed");
-    assert!(
-        !file_diffs.is_empty(),
-        "expected non-empty file_diffs for unborn HEAD staged file"
-    );
+    assert!(ctx.has_staged_diff("new_file.txt"));
 }

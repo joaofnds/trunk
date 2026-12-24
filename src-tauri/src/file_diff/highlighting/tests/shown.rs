@@ -1,4 +1,4 @@
-use crate::file_diff::highlighting::enrich_file_diffs;
+use crate::file_diff::highlighting::enrich_file_diff;
 use crate::file_diff::side_content::SideContent;
 use crate::file_diff::{DiffHunk, DiffLine, DiffOrigin, DiffStatus, FileDiff};
 use crate::word_spans::LinePairing;
@@ -37,7 +37,7 @@ pub(super) fn highlighted<const HUNKS: usize>(
     hunks: [Vec<DiffLine>; HUNKS],
     side: SideContent,
 ) -> Vec<DiffLine> {
-    let mut files = [FileDiff {
+    let mut file = FileDiff {
         path: path.to_owned(),
         path_bytes: None,
         old_path: None,
@@ -49,11 +49,9 @@ pub(super) fn highlighted<const HUNKS: usize>(
         old_id: None,
         new_id: None,
         hunks: hunks.into_iter().map(hunk).collect(),
-    }];
+    };
+    enrich_file_diff(&mut file, &side);
 
-    enrich_file_diffs(&mut files, &[side]);
-
-    let [file] = files;
     file.hunks.into_iter().flat_map(|hunk| hunk.lines).collect()
 }
 

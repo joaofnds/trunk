@@ -80,7 +80,7 @@ export class UpdateRepositoryHarness {
 			staged: [],
 			conflicted: [],
 		});
-		this.host.seedResponse("diff_unstaged", [file]);
+		this.host.seedResponse("diff_unstaged", file);
 		const view = this.mount();
 		await screen.findByTestId("commit-form-subject");
 		await setImmediate();

@@ -61,7 +61,7 @@ describe("RepoView comparison swap", () => {
 			targetOid: "first",
 			filePath: "shared.txt",
 		});
-		diff.release([loadedFile("shared", "reversed diff")]);
+		diff.release(loadedFile("shared", "reversed diff"));
 		expect(await screen.findByText("reversed diff")).toBeVisible();
 	});
 
@@ -78,7 +78,7 @@ describe("RepoView comparison swap", () => {
 		);
 		expect(screen.getByText("forward diff")).toBeVisible();
 		expect(screen.queryByText("Loading diff…")).toBeNull();
-		diff.release([loadedFile("shared", "reversed diff")]);
+		diff.release(loadedFile("shared", "reversed diff"));
 		expect(await screen.findByText("reversed diff")).toBeVisible();
 		expect(screen.getByTestId("compare-header")).toHaveTextContent(
 			/third change.*first change/,
@@ -98,7 +98,7 @@ describe("RepoView comparison swap", () => {
 		await host.swap();
 
 		expect(await diff.entered).toMatchObject({ filePath: "old.txt" });
-		diff.release([loadedFile("old", "old path content")]);
+		diff.release(loadedFile("old", "old path content"));
 		expect(await screen.findByText("old path content")).toBeVisible();
 	});
 
@@ -131,13 +131,14 @@ describe("RepoView comparison swap", () => {
 		const forward = host.holdNextReply("diff_compare_file");
 		await view.rerender({ contentMode: "full" });
 		await forward.entered;
-		host.seedResponse("diff_compare_file", [
+		host.seedResponse(
+			"diff_compare_file",
 			loadedFile("shared", "reversed diff"),
-		]);
+		);
 		await host.swap();
 		await screen.findByText("reversed diff");
 
-		forward.release([loadedFile("shared", "late forward file")]);
+		forward.release(loadedFile("shared", "late forward file"));
 		await repliesShown();
 
 		expect(screen.getByText("reversed diff")).toBeVisible();
@@ -164,7 +165,7 @@ describe("RepoView comparison swap", () => {
 			baseOid: "third",
 			targetOid: "first",
 		});
-		diff.release([loadedFile("next", "reversed content")]);
+		diff.release(loadedFile("next", "reversed content"));
 		expect(await screen.findByText("reversed content")).toBeVisible();
 		expect(screen.queryByText("initial content")).toBeNull();
 	});

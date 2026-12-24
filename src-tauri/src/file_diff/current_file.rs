@@ -1,6 +1,6 @@
 mod cache;
 
-use super::highlighting::{MAX_SYNTAX_PARSE_LINES, enrich_file_diffs};
+use super::highlighting::{MAX_SYNTAX_PARSE_LINES, enrich_file_diff};
 use super::side_content::SideContent;
 use super::{DiffHunk, DiffLine, DiffOrigin, DiffStatus, FileDiff};
 use crate::syntax;
@@ -66,7 +66,7 @@ pub(super) fn build_current_file_diff(
             old: None,
             new: Some(bytes),
         };
-        enrich_file_diffs(std::slice::from_mut(&mut file), &[side]);
+        enrich_file_diff(&mut file, &side);
     }
 
     file

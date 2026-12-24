@@ -11,7 +11,7 @@ pub(crate) fn lines_of_edit(file: &str, before: &str, after: &str) -> Vec<DiffLi
     std::fs::write(ctx.repo_path().join(file), after).unwrap();
 
     let mut diff = ctx.diff_unstaged(file).unwrap();
-    diff.remove(0).hunks.remove(0).lines
+    diff.hunks.remove(0).lines
 }
 
 /// Check that a line's spans run from its start to its end without a gap.

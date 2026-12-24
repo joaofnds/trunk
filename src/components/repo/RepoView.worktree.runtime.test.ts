@@ -30,7 +30,7 @@ describe("RepoView staging selection", () => {
 				staged: [],
 				conflicted: [],
 			});
-			host.seedResponse("diff_unstaged", [one]);
+			host.seedResponse("diff_unstaged", one);
 			await host.openRepository();
 			await fireEvent.click(await screen.findByText(one.path));
 			const action = host.holdNextReply("stage_hunk");
@@ -47,7 +47,7 @@ describe("RepoView staging selection", () => {
 			});
 			action.release({ file_still_changed: fileStillChanged });
 			await repliesShown();
-			nextDiff.release([two]);
+			nextDiff.release(two);
 			await repliesShown();
 
 			expect(screen.getByText("second file content")).toBeVisible();
@@ -68,10 +68,11 @@ describe("RepoView staging selection", () => {
 			staged: [file, neighbor],
 			conflicted: [],
 		});
-		host.seedResponse("diff_unstaged", [file]);
-		host.seedResponse("diff_staged", [
+		host.seedResponse("diff_unstaged", file);
+		host.seedResponse(
+			"diff_staged",
 			loadedFile("one", "original staged content"),
-		]);
+		);
 		await host.openRepository();
 		const unstaged = within(
 			await screen.findByTestId("staging-unstaged-section"),
@@ -89,9 +90,10 @@ describe("RepoView staging selection", () => {
 			staged: [file, neighbor],
 			conflicted: [],
 		});
-		host.seedResponse("diff_staged", [
+		host.seedResponse(
+			"diff_staged",
 			loadedFile("one", "updated staged content"),
-		]);
+		);
 		action.release({ file_still_changed: false });
 		await repliesShown();
 
@@ -112,7 +114,7 @@ describe("RepoView staging selection", () => {
 			staged: [],
 			conflicted: [],
 		});
-		host.seedResponse("diff_unstaged", [one]);
+		host.seedResponse("diff_unstaged", one);
 		await host.openRepository();
 		const unstaged = within(
 			await screen.findByTestId("staging-unstaged-section"),
@@ -121,10 +123,10 @@ describe("RepoView staging selection", () => {
 		const action = host.holdNextReply("stage_hunk");
 		await clickStageHunk();
 		await action.entered;
-		host.seedResponse("diff_unstaged", [two]);
+		host.seedResponse("diff_unstaged", two);
 		await fireEvent.click(unstaged.getByText(two.path));
 		await screen.findByText("second file content");
-		host.seedResponse("diff_unstaged", [one]);
+		host.seedResponse("diff_unstaged", one);
 		await fireEvent.click(unstaged.getByText(one.path));
 		await screen.findByText("first file content");
 
@@ -133,10 +135,11 @@ describe("RepoView staging selection", () => {
 			staged: [one],
 			conflicted: [],
 		});
-		host.seedResponse("diff_unstaged", [two]);
-		host.seedResponse("diff_staged", [
+		host.seedResponse("diff_unstaged", two);
+		host.seedResponse(
+			"diff_staged",
 			loadedFile("one", "staged first file content"),
-		]);
+		);
 		action.release({ file_still_changed: false });
 		await repliesShown();
 
@@ -152,7 +155,7 @@ describe("RepoView staging selection", () => {
 			staged: [],
 			conflicted: [],
 		});
-		host.seedResponse("diff_unstaged", [one]);
+		host.seedResponse("diff_unstaged", one);
 		await host.openRepository();
 		await fireEvent.click(await screen.findByText(one.path));
 		await selectChangedLine("first file content");
@@ -161,7 +164,7 @@ describe("RepoView staging selection", () => {
 			screen.getByRole("button", { name: "Stage Lines (1)" }),
 		);
 		await action.entered;
-		host.seedResponse("diff_unstaged", [two]);
+		host.seedResponse("diff_unstaged", two);
 		await fireEvent.click(screen.getByText(two.path));
 		await selectChangedLine("second file content");
 
@@ -186,7 +189,7 @@ describe("RepoView staging selection", () => {
 			staged: [],
 			conflicted: [],
 		});
-		host.seedResponse("diff_unstaged", [one]);
+		host.seedResponse("diff_unstaged", one);
 		await host.openRepository();
 		await fireEvent.click(await screen.findByText(one.path));
 		const action = host.holdNextReply("stage_hunk");
@@ -201,7 +204,7 @@ describe("RepoView staging selection", () => {
 			staged: [one],
 			conflicted: [],
 		});
-		host.seedResponse("diff_staged", [loadedFile("one", "staged content")]);
+		host.seedResponse("diff_staged", loadedFile("one", "staged content"));
 		action.release({ file_still_changed: false });
 		await screen.findByText("staged content");
 		host.seedCommit("first");
@@ -235,9 +238,7 @@ describe("RepoView staging selection", () => {
 				staged: [file],
 				conflicted: [],
 			});
-			host.seedResponse(`diff_${from}`, [
-				loadedFile("working", "previous side"),
-			]);
+			host.seedResponse(`diff_${from}`, loadedFile("working", "previous side"));
 			await host.openRepository();
 			const fromSection = within(screen.getByTestId(`staging-${from}-section`));
 			const toSection = within(screen.getByTestId(`staging-${to}-section`));
@@ -252,7 +253,7 @@ describe("RepoView staging selection", () => {
 			expect(screen.queryByRole("button", { name: action })).toBeNull();
 			expect(screen.getByText("Loading diff…")).toBeVisible();
 
-			pending.release([loadedFile("working", "selected side")]);
+			pending.release(loadedFile("working", "selected side"));
 
 			expect(await screen.findByText("selected side")).toBeVisible();
 			expect(screen.getByRole("button", { name: action })).toBeVisible();
@@ -362,7 +363,7 @@ describe("RepoView staging selection", () => {
 				staged: [],
 				conflicted: [],
 			});
-			host.seedResponse("diff_unstaged", [file]);
+			host.seedResponse("diff_unstaged", file);
 			await host.openRepository();
 			await fireEvent.click(await screen.findByText(file.path));
 			await screen.findByText("first file content");
@@ -408,7 +409,7 @@ describe("RepoView staging selection", () => {
 				staged: [],
 				conflicted: [],
 			});
-			host.seedResponse("diff_unstaged", [file]);
+			host.seedResponse("diff_unstaged", file);
 			await host.openRepository();
 			await fireEvent.click(await screen.findByText(file.path));
 			host.seedResponse("stage_hunk", { file_still_changed: true });
@@ -495,7 +496,7 @@ describe("RepoView current file", () => {
 		});
 
 		async function openCurrentFile() {
-			host.seedResponse("open_current_file", [fileDiff("current")]);
+			host.seedResponse("open_current_file", fileDiff("current"));
 			await pickCurrentFile();
 			await screen.findByText("current file content");
 		}

@@ -222,9 +222,10 @@ describe("RepoView repository refresh", () => {
 		"refreshes the open diff when %s is written",
 		async (path) => {
 			const { scheduler } = await host.openUnstagedFile(file);
-			host.seedResponse("diff_unstaged", [
+			host.seedResponse(
+				"diff_unstaged",
 				loadedFile("notes", "updated content"),
-			]);
+			);
 
 			await host.reportWrite(path, scheduler);
 
@@ -234,12 +235,12 @@ describe("RepoView repository refresh", () => {
 
 	it("follows the open staged file when a terminal unstages it", async () => {
 		host.seedStatus({ staged: [makeFile(file.path)] });
-		host.seedResponse("diff_staged", [loadedFile("notes", "staged version")]);
+		host.seedResponse("diff_staged", loadedFile("notes", "staged version"));
 		const { scheduler } = await host.openRepository();
 		await fireEvent.click(await screen.findByText(file.path));
 		await screen.findByText("staged version");
 		host.seedStatus({ unstaged: [makeFile(file.path)] });
-		host.seedResponse("diff_unstaged", [file]);
+		host.seedResponse("diff_unstaged", file);
 
 		await host.reportWrite(".git/index", scheduler);
 
@@ -259,7 +260,7 @@ describe("RepoView repository refresh", () => {
 
 			await host.reportWrite(".git/index", scheduler);
 			expect(await reload.entered).toMatchObject({ filePath: file.path });
-			reload.release([loadedFile("notes", "initial content")]);
+			reload.release(loadedFile("notes", "initial content"));
 			await repliesShown();
 
 			expect(
@@ -283,7 +284,7 @@ describe("RepoView repository refresh", () => {
 
 			await host.reportWrite(".git/index", scheduler);
 			await reload.entered;
-			reload.release([loadedFile("notes", "initial content")]);
+			reload.release(loadedFile("notes", "initial content"));
 			await repliesShown();
 
 			expect(
@@ -297,9 +298,10 @@ describe("RepoView repository refresh", () => {
 			expect(
 				screen.getByRole("button", { name: /^Stage Lines/ }),
 			).toBeVisible();
-			host.seedResponse("diff_unstaged", [
+			host.seedResponse(
+				"diff_unstaged",
 				loadedFile("notes", "updated content"),
-			]);
+			);
 
 			await host.reportWrite(".git/index", scheduler);
 

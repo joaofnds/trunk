@@ -19,10 +19,9 @@ fn binary_change() -> (TestContext, String) {
 fn a_commit_file_of_raw_bytes_is_flagged_binary() {
     let (ctx, head) = binary_change();
 
-    let diffs = ctx.diff_commit_file(&head, "logo.png").unwrap();
+    let diff = ctx.diff_commit_file(&head, "logo.png").unwrap();
 
-    assert_eq!(diffs.len(), 1);
-    assert!(diffs[0].is_binary);
+    assert!(diff.is_binary);
 }
 
 #[test]
@@ -39,19 +38,18 @@ fn a_staged_file_of_raw_bytes_is_flagged_binary() {
         index.write().unwrap();
     }
 
-    let diffs = ctx.diff_staged("logo.png").unwrap();
+    let diff = ctx.diff_staged("logo.png").unwrap();
 
-    assert_eq!(diffs.len(), 1);
-    assert!(diffs[0].is_binary);
+    assert!(diff.is_binary);
 }
 
 #[test]
 fn a_modified_binary_file_reports_its_size_before_and_after() {
     let (ctx, head) = binary_change();
 
-    let diffs = ctx.diff_commit_file(&head, "logo.png").unwrap();
+    let diff = ctx.diff_commit_file(&head, "logo.png").unwrap();
 
-    assert_eq!((diffs[0].old_size, diffs[0].new_size), (Some(6), Some(8)));
+    assert_eq!((diff.old_size, diff.new_size), (Some(6), Some(8)));
 }
 
 #[test]
@@ -68,9 +66,9 @@ fn an_image_the_attributes_mark_binary_reports_its_size_before_and_after() {
         .build();
     let head = ctx.repo().head().unwrap().target().unwrap().to_string();
 
-    let diffs = ctx.diff_commit_file(&head, "logo.png").unwrap();
+    let diff = ctx.diff_commit_file(&head, "logo.png").unwrap();
 
-    assert_eq!((diffs[0].old_size, diffs[0].new_size), (Some(6), Some(8)));
+    assert_eq!((diff.old_size, diff.new_size), (Some(6), Some(8)));
 }
 
 #[test]
@@ -92,9 +90,9 @@ fn an_added_binary_file_has_no_size_before() {
         .build();
     let head = ctx.repo().head().unwrap().target().unwrap().to_string();
 
-    let diffs = ctx.diff_commit_file(&head, "icon.png").unwrap();
+    let diff = ctx.diff_commit_file(&head, "icon.png").unwrap();
 
-    assert_eq!((diffs[0].old_size, diffs[0].new_size), (None, Some(5)));
+    assert_eq!((diff.old_size, diff.new_size), (None, Some(5)));
 }
 
 #[test]
@@ -107,9 +105,9 @@ fn a_deleted_binary_file_has_no_size_after() {
         .build();
     let head = ctx.repo().head().unwrap().target().unwrap().to_string();
 
-    let diffs = ctx.diff_commit_file(&head, "icon.png").unwrap();
+    let diff = ctx.diff_commit_file(&head, "icon.png").unwrap();
 
-    assert_eq!((diffs[0].old_size, diffs[0].new_size), (Some(5), None));
+    assert_eq!((diff.old_size, diff.new_size), (Some(5), None));
 }
 
 #[test]
@@ -123,9 +121,9 @@ fn a_staged_binary_file_reports_its_size_at_head_and_in_the_index() {
         index.write().unwrap();
     }
 
-    let diffs = ctx.diff_staged("logo.png").unwrap();
+    let diff = ctx.diff_staged("logo.png").unwrap();
 
-    assert_eq!((diffs[0].old_size, diffs[0].new_size), (Some(8), Some(3)));
+    assert_eq!((diff.old_size, diff.new_size), (Some(8), Some(3)));
 }
 
 #[test]
@@ -133,9 +131,9 @@ fn an_unstaged_binary_file_reports_its_size_in_the_index_and_on_disk() {
     let (ctx, _) = binary_change();
     std::fs::write(ctx.repo_path().join("logo.png"), [0x89, b'P', 0x00, 0x03]).unwrap();
 
-    let diffs = ctx.diff_unstaged("logo.png").unwrap();
+    let diff = ctx.diff_unstaged("logo.png").unwrap();
 
-    assert_eq!((diffs[0].old_size, diffs[0].new_size), (Some(8), Some(4)));
+    assert_eq!((diff.old_size, diff.new_size), (Some(8), Some(4)));
 }
 
 #[test]
@@ -152,10 +150,10 @@ fn an_unstaged_binary_file_names_the_content_on_each_side() {
         .id;
     let on_disk_id = git2::Oid::hash_object(git2::ObjectType::Blob, &on_disk).unwrap();
 
-    let diffs = ctx.diff_unstaged("logo.png").unwrap();
+    let diff = ctx.diff_unstaged("logo.png").unwrap();
 
     assert_eq!(
-        (diffs[0].old_id.as_deref(), diffs[0].new_id.as_deref()),
+        (diff.old_id.as_deref(), diff.new_id.as_deref()),
         (
             Some(in_index.to_string().as_str()),
             Some(on_disk_id.to_string().as_str())
@@ -170,18 +168,14 @@ fn an_untracked_binary_file_names_its_size_and_content() {
     std::fs::write(ctx.repo_path().join("icon.png"), on_disk).unwrap();
     let on_disk_id = git2::Oid::hash_object(git2::ObjectType::Blob, &on_disk).unwrap();
 
-    let diffs = ctx.diff_unstaged("icon.png").unwrap();
+    let diff = ctx.diff_unstaged("icon.png").unwrap();
 
     assert_eq!(
-        (
-            diffs[0].old_size,
-            diffs[0].new_size,
-            diffs[0].old_id.as_deref()
-        ),
+        (diff.old_size, diff.new_size, diff.old_id.as_deref()),
         (None, Some(5), None),
     );
     assert_eq!(
-        diffs[0].new_id.as_deref(),
+        diff.new_id.as_deref(),
         Some(on_disk_id.to_string().as_str())
     );
 }
@@ -191,8 +185,7 @@ fn an_unstaged_file_of_raw_bytes_is_flagged_binary() {
     let (ctx, _) = binary_change();
     std::fs::write(ctx.repo_path().join("logo.png"), [0x89, b'P', 0x00, 0x03]).unwrap();
 
-    let diffs = ctx.diff_unstaged("logo.png").unwrap();
+    let diff = ctx.diff_unstaged("logo.png").unwrap();
 
-    assert_eq!(diffs.len(), 1);
-    assert!(diffs[0].is_binary);
+    assert!(diff.is_binary);
 }

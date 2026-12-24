@@ -41,19 +41,18 @@ export async function readCommitDetails(args: {
 	};
 }
 
-export async function readCommitFile({
+export function readCommitFile({
 	repository,
 	source,
 	path,
 	options,
 }: RevisionFileRequest<string>): Promise<FileDiff | null> {
-	const files = await safeInvoke("diff_commit_file", {
+	return safeInvoke("diff_commit_file", {
 		path: repository,
 		oid: source,
 		filePath: gitPathArgument(path),
 		options,
 	});
-	return files.at(0) ?? null;
 }
 
 export async function readComparison(

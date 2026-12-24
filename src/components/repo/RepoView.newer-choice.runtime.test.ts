@@ -14,7 +14,7 @@ beforeEach(() => {
 describe("RepoView choosing something else while a pressed commit loads", () => {
 	it("keeps a file of the working tree on screen", async () => {
 		host.seedStatus({ unstaged: [makeFile("working.txt")] });
-		host.seedResponse("diff_unstaged", [fileDiff("working")]);
+		host.seedResponse("diff_unstaged", fileDiff("working"));
 		await host.openRepository();
 		const first = await host.pressPending("first");
 		await fireEvent.click(screen.getByText("working.txt"));
@@ -29,7 +29,7 @@ describe("RepoView choosing something else while a pressed commit loads", () => 
 	it("keeps a file of the commit still on show", async () => {
 		await host.openOn("first");
 		const second = await host.pressPending("second");
-		host.seedResponse("diff_commit_file", [fileDiff("first")]);
+		host.seedResponse("diff_commit_file", fileDiff("first"));
 		await fireEvent.click(screen.getByText("first.txt"));
 		await screen.findByText("first file content");
 
@@ -43,7 +43,7 @@ describe("RepoView choosing something else while a pressed commit loads", () => 
 		host.seedResponse("list_tracked_files", [
 			{ path: "current.txt", changed: false },
 		]);
-		host.seedResponse("open_current_file", [fileDiff("current")]);
+		host.seedResponse("open_current_file", fileDiff("current"));
 		const view = await host.openRepository();
 		const first = await host.pressPending("first");
 		await view.rerender({ reviewActive: true });

@@ -13,7 +13,7 @@ pub(crate) async fn diff_staged(
     file_path: String,
     options: DiffRequestOptions,
     state: State<'_, RepoState>,
-) -> Result<Vec<FileDiff>, TrunkError> {
+) -> Result<Option<FileDiff>, TrunkError> {
     on_repository::run(&activity, &state, path, move |repo| {
         staged_file(repo, &file_path, &options)
     })

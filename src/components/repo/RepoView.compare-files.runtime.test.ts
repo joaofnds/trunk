@@ -30,10 +30,10 @@ describe("RepoView comparison files", () => {
 		expect(await hunks.entered).toMatchObject({
 			options: { showFullFile: false },
 		});
-		hunks.release([loadedFile("shared", "new hunks")]);
+		hunks.release(loadedFile("shared", "new hunks"));
 		await screen.findByText("new hunks");
 
-		full.release([loadedFile("shared", "old full file")]);
+		full.release(loadedFile("shared", "old full file"));
 		await repliesShown();
 
 		expect(screen.queryByText("old full file")).toBeNull();
@@ -53,7 +53,7 @@ describe("RepoView comparison files", () => {
 		await repliesShown();
 
 		expect(screen.queryByText("Could not load diff")).toBeNull();
-		hunks.release([loadedFile("shared", "new hunks")]);
+		hunks.release(loadedFile("shared", "new hunks"));
 		expect(await screen.findByText("new hunks")).toBeVisible();
 	});
 
@@ -77,7 +77,7 @@ describe("RepoView comparison files", () => {
 		await diff.entered;
 		await fireEvent.click(await screen.findByLabelText("Close diff"));
 
-		diff.release([loadedFile("shared", "late diff")]);
+		diff.release(loadedFile("shared", "late diff"));
 		await repliesShown();
 
 		expect(screen.queryByText("late diff")).toBeNull();
@@ -94,12 +94,12 @@ describe("RepoView comparison files", () => {
 		await newFile.entered;
 		await screen.findByText("Loading diff…");
 
-		oldFile.release([loadedFile("old", "old content")]);
+		oldFile.release(loadedFile("old", "old content"));
 		await repliesShown();
 
 		expect(screen.queryByText("old content")).toBeNull();
 		expect(screen.getByText("Loading diff…")).toBeVisible();
-		newFile.release([loadedFile("new", "new content")]);
+		newFile.release(loadedFile("new", "new content"));
 		expect(await screen.findByText("new content")).toBeVisible();
 	});
 

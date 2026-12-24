@@ -660,10 +660,10 @@ export interface CommandReplies {
 	readonly delete_review: void;
 	readonly delete_tag: void;
 	readonly delete_thread: void;
-	readonly diff_commit_file: ReadonlyArray<FileDiff>;
-	readonly diff_compare_file: ReadonlyArray<FileDiff>;
-	readonly diff_staged: ReadonlyArray<FileDiff>;
-	readonly diff_unstaged: ReadonlyArray<FileDiff>;
+	readonly diff_commit_file: FileDiff | null;
+	readonly diff_compare_file: FileDiff | null;
+	readonly diff_staged: FileDiff | null;
+	readonly diff_unstaged: FileDiff | null;
 	readonly discard_all: void;
 	readonly discard_file: void;
 	readonly discard_files: void;
@@ -676,7 +676,7 @@ export interface CommandReplies {
 	readonly fast_forward_to: void;
 	readonly file_history: FileHistory;
 	readonly file_history_starts: ReadonlyArray<FileStart>;
-	readonly file_version: ReadonlyArray<FileDiff>;
+	readonly file_version: FileDiff | null;
 	readonly force_close_repo: void;
 	readonly generate_review_doc: string;
 	readonly get_commit_detail: CommitDetail;
@@ -721,7 +721,7 @@ export interface CommandReplies {
 	readonly merge_abort: void;
 	readonly merge_branch_begin: MergeBeginResult;
 	readonly merge_continue: void;
-	readonly open_current_file: ReadonlyArray<FileDiff>;
+	readonly open_current_file: FileDiff;
 	readonly open_repo: void;
 	readonly perf_append: void;
 	readonly perf_reset: string;

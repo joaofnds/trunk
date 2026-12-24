@@ -40,7 +40,7 @@ export class WanderingReader {
 			};
 		});
 		host.answers("list_commit_files", ({ oid }) => [hunkless(String(oid))]);
-		host.answers("diff_commit_file", ({ oid }) => [fileDiff(String(oid))]);
+		host.answers("diff_commit_file", ({ oid }) => fileDiff(String(oid)));
 		host.seedResponse("commit_stat", {
 			files_changed: 1,
 			insertions: 1,

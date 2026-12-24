@@ -61,9 +61,9 @@ describe("a commit file's diff", () => {
 		await press("Show hunks");
 		await hunks.entered;
 
-		hunks.release([loadedFile("notes", "newest")]);
+		hunks.release(loadedFile("notes", "newest"));
 		await screen.findByText("newest");
-		full.release([loadedFile("notes", "stale")]);
+		full.release(loadedFile("notes", "stale"));
 		await repliesShown();
 
 		expect(screen.getByText("newest")).toBeVisible();
@@ -95,7 +95,7 @@ describe("a commit file's diff", () => {
 		await full.entered;
 
 		await press("Close diff");
-		full.release([loadedFile("notes", "read after closing")]);
+		full.release(loadedFile("notes", "read after closing"));
 		await repliesShown();
 
 		expect(screen.queryByText("read after closing")).toBeNull();
@@ -203,7 +203,7 @@ describe("stepping to an older commit with a file's diff open", () => {
 		await history.stepToOlder();
 		await next.entered;
 
-		next.release([history.diff("notes", "second")]);
+		next.release(history.diff("notes", "second"));
 
 		expect(await screen.findByText("notes in second")).toBeVisible();
 		expect(detail()).toHaveTextContent("second change");
@@ -251,7 +251,7 @@ describe("stepping to an older commit with a file's diff open", () => {
 		await next.entered;
 
 		await press("Close diff");
-		next.release([history.diff("notes", "second")]);
+		next.release(history.diff("notes", "second"));
 		await repliesShown();
 
 		expect(detail()).toHaveTextContent("first change");

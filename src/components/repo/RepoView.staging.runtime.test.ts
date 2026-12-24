@@ -49,7 +49,7 @@ describe("RepoView staging diff", () => {
 		expect(screen.queryByRole("button", { name: "Stage Hunk" })).toBeNull();
 		expect(screen.queryByRole("button", { name: "Unstage Hunk" })).toBeNull();
 
-		staged.release([loadedFile("notes", "staged version")]);
+		staged.release(loadedFile("notes", "staged version"));
 
 		expect(await screen.findByText("staged version")).toBeVisible();
 		expect(screen.getByRole("button", { name: "Unstage Hunk" })).toBeVisible();
@@ -58,7 +58,7 @@ describe("RepoView staging diff", () => {
 	it("closes the diff when Stage All leaves the file in neither list", async () => {
 		await host.openUnstagedFile(file);
 		const action = host.holdNextReply("stage_all");
-		host.seedResponse("diff_staged", [loadedFile("notes", "staged version")]);
+		host.seedResponse("diff_staged", loadedFile("notes", "staged version"));
 
 		await fireEvent.click(
 			screen.getByRole("button", { name: "Stage all changes" }),
@@ -76,7 +76,7 @@ describe("RepoView staging diff", () => {
 	it("keeps the last unstaged file open in the staged list when it is staged", async () => {
 		await host.openUnstagedFile(file);
 		const action = host.holdNextReply("stage_file");
-		host.seedResponse("diff_staged", [loadedFile("notes", "staged version")]);
+		host.seedResponse("diff_staged", loadedFile("notes", "staged version"));
 		const unstaged = within(screen.getByTestId("staging-unstaged-section"));
 
 		await fireEvent.click(unstaged.getByRole("button", { name: "Stage file" }));
@@ -96,7 +96,7 @@ describe("RepoView staging diff", () => {
 
 		await fireEvent.click(screen.getByRole("button", { name: "Stage Hunk" }));
 		await action.entered;
-		host.seedResponse("diff_unstaged", [hunkless("notes")]);
+		host.seedResponse("diff_unstaged", hunkless("notes"));
 		host.seedStatus({ unstaged: [notes, next], staged: [notes] });
 		action.release({ file_still_changed: true });
 		await staged.findByText(file.path);
@@ -174,12 +174,12 @@ describe("RepoView staging diff", () => {
 
 		await rerender({ contentMode: "hunk" });
 		expect(screen.queryByText("Loading diff…")).toBeNull();
-		full.release([loadedFile("notes", "stale content")]);
+		full.release(loadedFile("notes", "stale content"));
 		expect(await hunk.entered).toMatchObject({
 			options: { showFullFile: false },
 		});
 		expect(screen.queryByText("stale content")).toBeNull();
-		hunk.release([loadedFile("notes", "fresh content")]);
+		hunk.release(loadedFile("notes", "fresh content"));
 
 		expect(await screen.findByText("fresh content")).toBeVisible();
 		expect(screen.queryByText("stale content")).toBeNull();
@@ -201,7 +201,7 @@ describe("RepoView staging diff", () => {
 		});
 
 		expect(screen.queryByText("Could not load diff")).toBeNull();
-		hunk.release([loadedFile("notes", "fresh content")]);
+		hunk.release(loadedFile("notes", "fresh content"));
 		expect(await screen.findByText("fresh content")).toBeVisible();
 	});
 
@@ -235,7 +235,7 @@ describe("RepoView staging diff", () => {
 			expect(await current.entered).toMatchObject({
 				options: { showFullFile: true },
 			});
-			current.release([loadedFile("notes", "new full file")]);
+			current.release(loadedFile("notes", "new full file"));
 			await screen.findByText("new full file");
 
 			finish(comment);
@@ -288,11 +288,11 @@ describe("RepoView staging diff", () => {
 		await first.entered;
 
 		await fireEvent.click(screen.getByText("other.txt"));
-		first.release([]);
+		first.release(null);
 		await second.entered;
 
 		expect(await screen.findByText("Loading diff…")).toBeVisible();
-		second.release([loadedFile("other", "second target")]);
+		second.release(loadedFile("other", "second target"));
 		expect(await screen.findByText("second target")).toBeVisible();
 		expect(
 			screen.queryByText("Select a file or commit to view its diff"),

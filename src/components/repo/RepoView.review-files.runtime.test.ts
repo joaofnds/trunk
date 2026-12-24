@@ -165,7 +165,7 @@ describe("RepoView current file opened over a staging file", () => {
 		expect(await screen.findByText("Loading diff…")).toBeVisible();
 		expect(screen.queryByText("let count = 1;")).toBeNull();
 
-		reload.release([loadedFile("src/edited", "updated file")]);
+		reload.release(loadedFile("src/edited", "updated file"));
 		expect(await screen.findByText("updated file")).toBeVisible();
 	});
 
@@ -184,7 +184,7 @@ describe("RepoView current file opened over a staging file", () => {
 		expect(await screen.findByText("Loading diff…")).toBeVisible();
 		expect(screen.queryByText("let count = 1;")).toBeNull();
 
-		reload.release([loadedFile("src/other", "neighbor content")]);
+		reload.release(loadedFile("src/other", "neighbor content"));
 		expect(await screen.findByText("neighbor content")).toBeVisible();
 	});
 });

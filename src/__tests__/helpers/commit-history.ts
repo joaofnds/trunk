@@ -31,9 +31,9 @@ export class CommitHistory {
 		host.answers("list_commit_files", ({ oid }) =>
 			history.#files[String(oid)].map(hunkless),
 		);
-		host.answers("diff_commit_file", ({ oid, filePath }) => [
+		host.answers("diff_commit_file", ({ oid, filePath }) =>
 			history.diff(String(filePath).replace(/\.txt$/, ""), String(oid)),
-		]);
+		);
 		host.seedResponse("commit_stat", {
 			files_changed: 1,
 			insertions: 1,
