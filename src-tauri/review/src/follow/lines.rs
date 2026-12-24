@@ -1,51 +1,11 @@
 //! Carrying a thread's lines from one commit to another.
 
 use crate::anchor::Side;
-use crate::target::{Scope, Target};
+use crate::reviewdb::follows::{Landed, LineRange, Lines};
+use crate::target::Scope;
 use git2::{Commit, Repository, Tree};
 use std::path::Path;
 use trunk_git::error::TrunkError;
-
-/// The first and last line of a range, both in it, numbered from one.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct LineRange {
-    pub(super) start: u32,
-    pub(super) end: u32,
-}
-
-/// Where a diff thread sits within one commit.
-#[derive(Clone)]
-pub(super) struct Lines {
-    pub(super) file_path: String,
-    pub(super) side: Side,
-    pub(super) scope: Scope,
-    pub(super) range: LineRange,
-}
-
-impl Lines {
-    /// A thread on a commit as a whole has none.
-    pub(super) fn of(target: Target) -> Option<Self> {
-        let Target::Diff { anchor, scope } = target else {
-            return None;
-        };
-
-        Some(Self {
-            file_path: anchor.file_path,
-            side: anchor.side,
-            scope,
-            range: LineRange {
-                start: anchor.start_line,
-                end: anchor.end_line,
-            },
-        })
-    }
-}
-
-/// Where lines land in another commit, and whether any of them changed there.
-pub(super) struct Landed {
-    pub(super) range: LineRange,
-    pub(super) changed: bool,
-}
 
 /// Carry `lines` from `basis` to `replacement`.
 pub(super) fn carry(

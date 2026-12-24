@@ -64,7 +64,7 @@ fn a_followed_thread_lists_its_follow_for_its_timeline() {
 
     assert_eq!(
         thread(&store, &ctx, &id).follows,
-        vec![reviewdb::follow::Followed {
+        vec![reviewdb::follows::Followed {
             from: written_on,
             to: replayed,
             created_at: 2_000,

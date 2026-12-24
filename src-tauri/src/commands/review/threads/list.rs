@@ -4,7 +4,7 @@ use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
 use tauri::{AppHandle, Runtime, State};
 use trunk_git::error::TrunkError;
 use trunk_review::channel::Channel;
-use trunk_review::reviewdb::{Store, follow, history, reviews, threads};
+use trunk_review::reviewdb::{Store, follows, history, reviews, threads};
 
 use crate::commands::review::repo_reviews::RepoReviews;
 use crate::commands::review::snapshots::sweep_once;
@@ -54,7 +54,7 @@ pub fn rendered_threads(
         let listed = threads::list_with_replies(conn, &review_id, Channel::Human)?;
         let ids: Vec<ThreadId> = listed.iter().map(|(t, _)| t.id.clone()).collect();
         let mut histories = history::list_for_threads(conn, &ids)?;
-        let mut follows = follow::list_for_threads(conn, &ids)?;
+        let mut follows = follows::list_for_threads(conn, &ids)?;
         let batch_held = reviews::holds_batch(conn, &review_id)?;
 
         Ok(listed

@@ -34,7 +34,7 @@ pub fn follow_rewritten_commits(
     };
 
     let repo = git2::Repository::open(repo_path)?;
-    trunk_review::reviewdb::follow::follow_while(
+    trunk_review::follow::follow_while(
         store,
         canonical,
         &repo,

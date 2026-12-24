@@ -2,7 +2,7 @@ use serde::Serialize;
 use trunk_review::anchor::{Anchor, Source};
 use trunk_review::channel::Channel;
 use trunk_review::content_pin::ContentPin;
-use trunk_review::reviewdb::follow::Followed;
+use trunk_review::reviewdb::follows::Followed;
 use trunk_review::reviewdb::history::StateChange;
 use trunk_review::reviewdb::ids::{ReplyId, ReviewId, ThreadId};
 use trunk_review::reviewdb::replies::Reply;

@@ -8,7 +8,7 @@ mod data_dir;
 pub mod drafts;
 #[cfg(unix)]
 pub mod events;
-pub mod follow;
+pub mod follows;
 pub mod history;
 pub mod ids;
 pub mod minted;

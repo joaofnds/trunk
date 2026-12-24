@@ -1,31 +1,71 @@
 //! Moving one thread to the commit that replaced its own.
 
 use super::super::ids::ThreadId;
-use super::lines::{self, LineRange, Lines};
+use crate::anchor::Side;
 use crate::reviewdb::anchor;
 use crate::reviewdb::repo_key;
 use crate::reviewdb::stale::SnapshotStanding;
 use crate::reviewdb::statements::Statements;
-use git2::{Commit, Oid, Repository};
+use crate::target::{Scope, Target};
 use rusqlite::Connection;
 use std::path::Path;
-use trunk_git::commit;
 use trunk_git::error::TrunkError;
 
+/// The first and last line of a range, both in it, numbered from one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct LineRange {
+    pub(crate) start: u32,
+    pub(crate) end: u32,
+}
+
+/// Where a diff thread sits within one commit.
+#[derive(Clone)]
+pub(crate) struct Lines {
+    pub(crate) file_path: String,
+    pub(crate) side: Side,
+    pub(crate) scope: Scope,
+    pub(crate) range: LineRange,
+}
+
+impl Lines {
+    /// A thread on a commit as a whole has none.
+    pub(crate) fn of(target: Target) -> Option<Self> {
+        let Target::Diff { anchor, scope } = target else {
+            return None;
+        };
+
+        Some(Self {
+            file_path: anchor.file_path,
+            side: anchor.side,
+            scope,
+            range: LineRange {
+                start: anchor.start_line,
+                end: anchor.end_line,
+            },
+        })
+    }
+}
+
+/// Where lines land in another commit, and whether any of them changed there.
+pub(crate) struct Landed {
+    pub(crate) range: LineRange,
+    pub(crate) changed: bool,
+}
+
 /// A thread that names a commit, as the follow step needs it.
-pub(super) struct AnchoredThread {
+pub(crate) struct AnchoredThread {
     id: ThreadId,
-    pub(super) commit_oid: String,
-    lines: Option<Lines>,
-    code_changed: bool,
-    written_on: Option<Original>,
+    pub(crate) commit_oid: String,
+    pub(crate) lines: Option<Lines>,
+    pub(crate) code_changed: bool,
+    pub(crate) written_on: Option<Original>,
 }
 
 /// The commit and lines a thread was written on, from its first follow.
-struct Original {
-    oid: String,
+pub(crate) struct Original {
+    pub(crate) oid: String,
     /// None on a thread about its commit as a whole.
-    range: Option<LineRange>,
+    pub(crate) range: Option<LineRange>,
 }
 
 impl Original {
@@ -45,9 +85,24 @@ impl Original {
     }
 }
 
+impl AnchoredThread {
+    /// The move onto `to_oid`, where its lines landed. A thread on a commit as a
+    /// whole has no lines to land.
+    pub(crate) fn moved_to(self, to_oid: String, landed: Option<Landed>) -> Move {
+        Move {
+            id: self.id,
+            from_oid: self.commit_oid,
+            from: self.lines.map(|lines| lines.range),
+            to_oid,
+            to: landed.as_ref().map(|landed| landed.range),
+            code_changed: landed.is_some_and(|landed| landed.changed),
+        }
+    }
+}
+
 /// One thread's move, with the anchor it was read at, so a concurrent writer that
 /// moved it first wins.
-pub(super) struct Move {
+pub(crate) struct Move {
     id: ThreadId,
     from_oid: String,
     from: Option<LineRange>,
@@ -83,84 +138,6 @@ pub(super) fn on_commits(
             })
         },
     )
-}
-
-/// The move that takes `thread` from `left` to `replacement`, deciding whether
-/// its code changed against the commit it was written on.
-pub(super) fn carry(
-    repo: &Repository,
-    left: &Commit<'_>,
-    replacement: &Commit<'_>,
-    thread: AnchoredThread,
-) -> Result<Move, TrunkError> {
-    let to_oid = replacement.id().to_string();
-    let Some(lines) = &thread.lines else {
-        return Ok(Move {
-            id: thread.id,
-            from_oid: thread.commit_oid,
-            from: None,
-            to_oid,
-            to: None,
-            code_changed: false,
-        });
-    };
-
-    let basis = Basis::of(repo, left, &thread, lines.range)?;
-    let written = Lines {
-        range: basis.range,
-        ..lines.clone()
-    };
-    let landed = lines::carry(repo, &basis.commit, replacement, &written)?;
-
-    Ok(Move {
-        from: Some(lines.range),
-        id: thread.id,
-        from_oid: thread.commit_oid,
-        to_oid,
-        to: Some(landed.range),
-        code_changed: landed.changed || basis.changed_before,
-    })
-}
-
-/// What a thread's code is compared against, where its lines are numbered.
-struct Basis<'r> {
-    commit: Commit<'r>,
-    range: LineRange,
-    changed_before: bool,
-}
-
-impl<'r> Basis<'r> {
-    /// The commit the thread was written on. Where that one was collected, the
-    /// commit it sits on now, keeping any change found before.
-    fn of(
-        repo: &'r Repository,
-        left: &Commit<'r>,
-        thread: &AnchoredThread,
-        range: LineRange,
-    ) -> Result<Self, TrunkError> {
-        let Some(written_on) = &thread.written_on else {
-            return Ok(Self {
-                commit: left.clone(),
-                range,
-                changed_before: false,
-            });
-        };
-
-        let original = commit::find(repo, Oid::from_str(&written_on.oid)?)?;
-
-        Ok(original.map_or_else(
-            || Self {
-                commit: left.clone(),
-                range,
-                changed_before: thread.code_changed,
-            },
-            |commit| Self {
-                commit,
-                range: written_on.range.unwrap_or(range),
-                changed_before: false,
-            },
-        ))
-    }
 }
 
 /// Write each move whose thread still sits where it was read, and record it.

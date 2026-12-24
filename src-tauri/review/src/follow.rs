@@ -15,21 +15,16 @@
 mod lines;
 mod replacement;
 mod thread;
-mod timeline;
 
-pub use timeline::{Followed, list_for_threads};
-
-use super::commits::Rewrite;
-use super::minted::Snapshots;
-use super::{Store, commits, history};
+use crate::reviewdb::Store;
+use crate::reviewdb::commits::Rewrite;
+use crate::reviewdb::follows::{self, AnchoredThread, References};
 use git2::{Oid, Repository};
 use replacement::replacement;
-use rusqlite::Connection;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::hash::BuildHasher;
 use std::path::Path;
 use std::sync::Arc;
-use thread::AnchoredThread;
 use trunk_git::commit;
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::CommitFacts;
@@ -44,27 +39,14 @@ use trunk_git::graph_input::CommitFacts;
 /// branch never looks like a rewrite. A commit the repository no longer holds is
 /// skipped: its author cannot be read, and the stale pass marks it as before.
 ///
+/// It writes only while `still_current` holds, which is asked inside the write
+/// transaction, so a caller whose capture a newer one replaced between the read
+/// and the write moves nothing.
+///
 /// # Errors
 ///
 /// Returns the git error when a commit the repository holds will not read or
 /// diff, and the `SQLite` error when the read or the write fails.
-pub fn follow<S: BuildHasher>(
-    store: &Store,
-    repo_path: &Path,
-    repo: &Repository,
-    captured: &HashMap<Oid, Arc<CommitFacts>, S>,
-    now: i64,
-) -> Result<usize, TrunkError> {
-    follow_while(store, repo_path, repo, captured, now, || true)
-}
-
-/// [`follow`], writing only while `still_current` holds. It is asked inside the
-/// write transaction, so a caller whose capture a newer one replaced between
-/// the read and the write moves nothing.
-///
-/// # Errors
-///
-/// As [`follow`].
 pub fn follow_while<S: BuildHasher>(
     store: &Store,
     repo_path: &Path,
@@ -113,31 +95,11 @@ pub fn follow_while<S: BuildHasher>(
             if !still_current() {
                 return Ok(0);
             }
-            let threads = thread::apply(tx, &moves, now)?;
-            let others = rewrite_references(tx, repo_path, &rewrites)?;
 
-            Ok(threads + others)
+            follows::apply(tx, repo_path, &moves, &rewrites, now)
         },
         |moved| *moved > 0,
     )
-}
-
-/// Everything a repository's reviews name a commit by, read in one transaction.
-struct References {
-    threads: Vec<AnchoredThread>,
-    /// The commit-set members and fix commits, which carry no lines.
-    oids: Vec<String>,
-    snapshots: Snapshots,
-}
-
-impl References {
-    fn read(conn: &Connection, repo_path: &Path) -> Result<Self, TrunkError> {
-        Ok(Self {
-            threads: thread::on_commits(conn, repo_path)?,
-            oids: members_and_fixes(conn, repo_path)?,
-            snapshots: Snapshots::read(conn, repo_path)?,
-        })
-    }
 }
 
 fn by_commit(threads: Vec<AnchoredThread>) -> BTreeMap<Oid, Vec<AnchoredThread>> {
@@ -163,27 +125,4 @@ fn left_the_graph<S: BuildHasher>(
         .chain(on_commit.keys().copied())
         .filter(|oid| !captured.contains_key(oid))
         .collect()
-}
-
-/// The commits the repository's commit sets hold and its fix claims name.
-fn members_and_fixes(conn: &Connection, repo_path: &Path) -> Result<Vec<String>, TrunkError> {
-    let mut oids = commits::in_repo(conn, repo_path)?;
-    oids.extend(history::fix_commits_in_repo(conn, repo_path)?);
-
-    Ok(oids)
-}
-
-/// Point each commit set and fix claim at the copy.
-fn rewrite_references(
-    conn: &Connection,
-    repo_path: &Path,
-    rewrites: &[Rewrite],
-) -> Result<usize, TrunkError> {
-    let mut changed = 0;
-    for rewrite in rewrites {
-        changed += commits::replace_in_repo(conn, repo_path, rewrite)?;
-        changed += history::replace_fix_commit(conn, repo_path, rewrite)?;
-    }
-
-    Ok(changed)
 }

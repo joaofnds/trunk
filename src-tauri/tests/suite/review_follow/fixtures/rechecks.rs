@@ -1,4 +1,3 @@
-use trunk_review::reviewdb;
 use trunk_review::reviewdb::Store;
 
 use crate::common::context::TestContext;
@@ -8,7 +7,8 @@ pub fn follow(store: &Store, ctx: &TestContext) -> usize {
     let mut repo = ctx.repo();
     let captured = trunk_git::graph::capture(&mut repo).unwrap();
 
-    reviewdb::follow::follow(store, &canonical, &repo, &captured.commits, 2_000).unwrap()
+    trunk_review::follow::follow_while(store, &canonical, &repo, &captured.commits, 2_000, || true)
+        .unwrap()
 }
 
 /// The full pass a working-tree change runs.

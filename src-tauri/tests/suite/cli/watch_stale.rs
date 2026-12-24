@@ -144,7 +144,15 @@ mod after_the_commented_commit_is_rewritten {
         let store = reviewdb::open(ctx.data_dir()).unwrap();
         let mut repo = ctx.repo();
         let captured = trunk_git::graph::capture(&mut repo).unwrap();
-        reviewdb::follow::follow(&store, &canonical, &repo, &captured.commits, 500).unwrap();
+        trunk_review::follow::follow_while(
+            &store,
+            &canonical,
+            &repo,
+            &captured.commits,
+            500,
+            || true,
+        )
+        .unwrap();
     }
 
     #[test]

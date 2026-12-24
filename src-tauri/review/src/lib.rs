@@ -8,6 +8,7 @@ pub mod commit_set;
 pub mod content_pin;
 pub mod delivery;
 pub mod doc;
+pub mod follow;
 pub mod guide;
 pub mod range;
 pub mod resolution;
