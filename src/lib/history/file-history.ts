@@ -12,7 +12,7 @@ import {
 	gitPathArgument,
 	pathKey,
 } from "../files/file-status.js";
-import type { ShownFile, ShownLines } from "../files/shown-file.js";
+import type { LineSpan, ShownFile, ShownLines } from "../files/shown-file.js";
 import { safeInvoke } from "../invoke.js";
 
 /** A file as one commit holds it. */
@@ -20,12 +20,6 @@ export interface FileAtCommit {
 	readonly commit: string;
 	/** The file's path key in that commit. */
 	readonly path: FileKey;
-}
-
-/** A run of a file's lines, numbered from 1, the first and the last included. */
-export interface LineSpan {
-	readonly first: number;
-	readonly last: number;
 }
 
 /** What a history lists the changes to: a file as one commit holds it, from

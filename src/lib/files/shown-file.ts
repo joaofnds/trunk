@@ -6,13 +6,18 @@ import type {
 	FileStatusType,
 } from "../command-replies.js";
 import type { DiffSides } from "../diff/diff-sides.js";
-import type { LineSpan } from "../history/file-history.js";
 import { type FileKey, fileKey, pathKey } from "./file-status.js";
 
 /** The file one side of a view shows, by its path key there. */
 export interface ShownFile {
 	readonly side: Exclude<RevSpec, { type: "empty" }>;
 	readonly path: FileKey;
+}
+
+/** A run of a file's lines, numbered from 1, the first and the last included. */
+export interface LineSpan {
+	readonly first: number;
+	readonly last: number;
 }
 
 /** A run of the lines one side of a view shows, with what the view drew them

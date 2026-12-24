@@ -35,6 +35,12 @@
 		"enabled": true,
 		"rules": {
 			"preset": "recommended",
+			"suspicious": {
+				"noImportCycles": {
+					"level": "error",
+					"options": { "ignoreTypes": false }
+				}
+			},
 			"style": {
 				"noHexColors": "error",
 				"noInlineStyles": "error",

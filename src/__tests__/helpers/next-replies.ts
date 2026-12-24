@@ -1,4 +1,4 @@
-import type { SentCommand } from "../../../tests/app/harness/internals.js";
+import type { SentCommand } from "../../../tests/app/harness/sent-command.js";
 import type { TrunkError } from "../../lib/invoke.js";
 
 type Args = Record<string, unknown>;

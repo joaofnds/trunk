@@ -14,9 +14,9 @@ import { FakeWindow } from "../../../tests/app/fakes/window.js";
 import type { EventHandler } from "../../../tests/app/harness/host-client.js";
 import {
 	type HostChannel,
-	type SentCommand,
 	TauriInternals,
 } from "../../../tests/app/harness/internals.js";
+import type { SentCommand } from "../../../tests/app/harness/sent-command.js";
 import type { DiffStat, GraphResponse } from "../../lib/command-replies.js";
 import type { TrunkError } from "../../lib/invoke.js";
 import type { RepoChanged } from "../../lib/repo/repo-change-subscription.js";

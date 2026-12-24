@@ -1,9 +1,9 @@
 import { errorMessage } from "../error-report.js";
+import type { LineSpan } from "../files/shown-file.js";
 import type {
 	FileChange,
 	FileHistories,
 	HistoryScope,
-	LineSpan,
 } from "./file-history.js";
 
 /** Where the read of a listed history stands. */

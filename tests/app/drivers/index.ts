@@ -14,11 +14,8 @@ import type {
 	HostClient,
 	RepoSpec,
 } from "../harness/host-client.js";
-import type {
-	InvokeRecord,
-	SentCommand,
-	TauriInternals,
-} from "../harness/internals.js";
+import type { TauriInternals } from "../harness/internals.js";
+import type { InvokeRecord, SentCommand } from "../harness/sent-command.js";
 import { driveWaitsWith, waitFor } from "../harness/wait.js";
 import { AgentDriver } from "./agent.js";
 import type { AppClock } from "./app-clock.js";

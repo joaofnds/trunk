@@ -1,4 +1,4 @@
-import type { InvokeRecord, SentCommand } from "./internals.js";
+import type { InvokeRecord, SentCommand } from "./sent-command.js";
 
 type CommandArguments = Readonly<Record<string, unknown>>;
 

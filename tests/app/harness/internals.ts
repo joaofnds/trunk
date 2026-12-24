@@ -1,17 +1,14 @@
 import type { GraphResponse } from "../../../src/lib/command-replies.js";
-import type { CommandName } from "../../../src/lib/invoke.js";
 import type { TauriFake } from "../fakes/index.js";
 import { HeldCommands } from "./held-commands.js";
 import type { EventHandler } from "./host-client.js";
+import type { InvokeRecord, SentCommand } from "./sent-command.js";
 
 declare global {
 	interface Window {
 		__TAURI_INTERNALS__?: Record<string, unknown>;
 	}
 }
-
-/** What the frontend sends through Tauri: one of Trunk's commands, or a plugin's. */
-export type SentCommand = CommandName | `plugin:${string}`;
 
 /** All `TauriInternals` needs of a host: a command channel and an event feed.
  *  `HostClient` (stdio) and the measurement bridge's HTTP host both satisfy it,
@@ -28,11 +25,6 @@ export interface HostChannel {
 		onReply?: (value: T) => void,
 	): Promise<T>;
 	onEvent(handler: EventHandler): void;
-}
-
-export interface InvokeRecord {
-	cmd: SentCommand;
-	args: Record<string, unknown>;
 }
 
 interface Callback {
