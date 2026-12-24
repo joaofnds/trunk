@@ -191,6 +191,17 @@ fn replacing_a_confirmed_file_with_an_identical_copy_requires_new_confirmation()
 }
 
 #[test]
+fn telling_git_not_to_merge_a_confirmed_file_requires_new_confirmation() {
+    let ctx = conflicted_file_txt();
+    let confirmation = prepare_mark(&ctx, &["file.txt"]);
+    std::fs::write(ctx.repo_path().join(".gitattributes"), "file.txt -merge\n").unwrap();
+
+    let error = mark(&ctx, &confirmation).unwrap_err();
+
+    assert_eq!(error.code, Code::ConflictChanged);
+}
+
+#[test]
 fn the_confirmation_lists_a_file_that_still_holds_the_merge_markers() {
     let ctx = conflicted_file();
 
