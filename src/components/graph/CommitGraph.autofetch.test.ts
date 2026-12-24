@@ -199,9 +199,6 @@ describe("CommitGraph automatic ref updates", () => {
 	});
 
 	it("preserves a loaded second page, its selected row and immutable stats across a refs publication", async () => {
-		vi.useFakeTimers({
-			toFake: ["requestAnimationFrame", "cancelAnimationFrame"],
-		});
 		const commits = Array.from({ length: 400 }, (_, index) =>
 			makeCommit({
 				oid: `oid-${index}`,
@@ -234,13 +231,9 @@ describe("CommitGraph automatic ref updates", () => {
 		const secondStats = host.holdNextReply("get_commit_stats");
 		await view.rerender(showingCommit("oid-250"));
 		await view.component.scrollToOid("oid-250");
-		vi.advanceTimersToNextFrame();
-		await tick();
 		await fireEvent.scroll(graphViewport(view.container), {
 			target: { scrollTop: 250 * ROW_HEIGHT },
 		});
-		vi.advanceTimersToNextFrame();
-		await tick();
 		const requestedStats = await secondStats.entered;
 		expect(requestedStats.path).toBe("/repo");
 		expect(requestedStats.revision).toBe(1);

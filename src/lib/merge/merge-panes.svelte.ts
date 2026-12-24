@@ -1,6 +1,7 @@
 import { onDestroy, tick, untrack } from "svelte";
 import type { Attachment } from "svelte/attachments";
 import type { MergeSides } from "../command-replies.js";
+import type { Scheduler } from "../scheduler.js";
 import { createHorizontalScrollSync } from "../scroll/scroll-sync.js";
 import { windowFor } from "../virtual-window.js";
 import { MERGE_LINE_HEIGHT } from "./merge-line-height.js";
@@ -66,10 +67,13 @@ export class MergePanes {
 		return resolution.typed ? null : this.#outputMaps(resolution.taken);
 	});
 
-	constructor(private readonly view: MergePanesView) {
+	constructor(
+		private readonly scheduler: Scheduler,
+		private readonly view: MergePanesView,
+	) {
 		this.#holdPlaceWhenRowsChange();
 		this.#realignOutputWhenTakesChange();
-		onDestroy(() => cancelAnimationFrame(this.#frame));
+		onDestroy(() => this.scheduler.cancelFrame(this.#frame));
 	}
 
 	/** The place among the file's conflicts of the one the reader is at. */
@@ -135,8 +139,8 @@ export class MergePanes {
 		this.#scrollPanes(top, pane);
 		// Changing which rows are mounted during the scroll jitters the pane the
 		// reader is moving, so that waits for the next frame.
-		cancelAnimationFrame(this.#frame);
-		this.#frame = requestAnimationFrame(() => {
+		this.scheduler.cancelFrame(this.#frame);
+		this.#frame = this.scheduler.requestFrame(() => {
 			this.#top = this.#elements.ours?.scrollTop ?? top;
 			this.#settleOnConflict();
 			this.#settling = false;
@@ -274,7 +278,7 @@ export class MergePanes {
 	/** Scrolls every pane to what the sides show at an offset, in place of any
 	 *  scroll still under way. */
 	#scrollHere(top: number): void {
-		cancelAnimationFrame(this.#frame);
+		this.scheduler.cancelFrame(this.#frame);
 		this.#ignoreOwnScroll();
 		this.#scrollPanes(top);
 	}
@@ -291,7 +295,7 @@ export class MergePanes {
 
 	#ignoreOwnScroll(): void {
 		this.#settling = true;
-		requestAnimationFrame(() => {
+		this.scheduler.requestFrame(() => {
 			this.#settling = false;
 		});
 	}
@@ -328,7 +332,7 @@ export class MergePanes {
 						before.layout === after.layout ? undefined : this.region,
 					readingSide: this.#reading,
 				});
-				cancelAnimationFrame(this.#frame);
+				this.scheduler.cancelFrame(this.#frame);
 				this.#ignoreOwnScroll();
 				this.#top = top;
 				tick().then(() => {

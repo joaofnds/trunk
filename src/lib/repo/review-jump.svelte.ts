@@ -2,6 +2,7 @@ import type { Side, Thread } from "../command-replies.js";
 import { type FileKey, pathKey } from "../files/file-status.js";
 import { type ReviewJump, reviewJumpFor } from "../review/review-jump.js";
 import type { ReviewSession } from "../review/review-session.svelte.js";
+import type { Scheduler } from "../scheduler.js";
 import type { CommitNavigation } from "./commit-navigation.svelte.js";
 import type { CommitSelection } from "./commit-selection.svelte.js";
 
@@ -29,7 +30,10 @@ interface Landing {
 export class ReviewJumps {
 	#landing = $state.raw<Landing | null>(null);
 
-	constructor(private readonly view: ReviewJumpsView) {
+	constructor(
+		private readonly scheduler: Scheduler,
+		private readonly view: ReviewJumpsView,
+	) {
 		$effect(() => this.#land());
 	}
 
@@ -90,7 +94,7 @@ export class ReviewJumps {
 		if (diff === null) return;
 
 		this.#landing = null;
-		requestAnimationFrame(() => {
+		this.scheduler.requestFrame(() => {
 			if (diff !== this.view.diff() || !isCurrent()) return;
 
 			diff.jumpToThread(thread, target.line, target.side);

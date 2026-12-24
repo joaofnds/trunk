@@ -130,7 +130,11 @@ class Tooltip {
 			return;
 		}
 
-		this.#popup ??= new TooltipPopup(this.node, (event) => this.#leave(event));
+		this.#popup ??= new TooltipPopup(
+			this.options.scheduler,
+			this.node,
+			(event) => this.#leave(event),
+		);
 		this.#popup.render(this.text);
 	}
 

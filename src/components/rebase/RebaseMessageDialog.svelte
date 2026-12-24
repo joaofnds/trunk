@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { RebaseMessage } from "../../lib/rebase/rebase-message.svelte.js";
+import { getScheduler } from "../../lib/scheduler.js";
 import Button from "../../lib/ui/Button.svelte";
 import Dialog from "../../lib/ui/Dialog.svelte";
 import TextArea from "../../lib/ui/TextArea.svelte";
@@ -13,12 +14,14 @@ interface Props {
 
 const { id, title, message }: Props = $props();
 
+const scheduler = getScheduler();
+
 function selectAll(field: HTMLInputElement) {
-	const frame = requestAnimationFrame(() => {
+	const frame = scheduler.requestFrame(() => {
 		field.focus();
 		field.select();
 	});
-	return () => cancelAnimationFrame(frame);
+	return () => scheduler.cancelFrame(frame);
 }
 </script>
 

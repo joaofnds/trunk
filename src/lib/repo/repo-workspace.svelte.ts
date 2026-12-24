@@ -535,7 +535,7 @@ export class RepoWorkspace<DetailPanel> {
 
 	#jumpsFromReview(): ReviewJumps {
 		const { review } = this;
-		return new ReviewJumps({
+		return new ReviewJumps(this.#scheduler, {
 			navigation: this.navigation,
 			commit: this.commit,
 			session: review.session,

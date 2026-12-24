@@ -6,7 +6,6 @@ import {
 	expect,
 	it,
 	onTestFinished,
-	vi,
 } from "vitest";
 import {
 	installDomPolyfills,
@@ -104,21 +103,11 @@ describe("RebaseEditor message editor", () => {
 	});
 
 	describe("as it opens", () => {
-		beforeEach(() => {
-			vi.useFakeTimers({
-				toFake: ["requestAnimationFrame", "cancelAnimationFrame"],
-			});
-		});
-
-		afterEach(() => {
-			vi.useRealTimers();
-		});
-
 		it("takes the focus in the summary with all of its text selected", async () => {
 			const editor = new OpenRebaseEditor(host);
 			await editor.editMessage(0);
 
-			vi.advanceTimersToNextFrame();
+			editor.clock.drawFrame();
 
 			expect(summaryField()).toHaveFocus();
 			expect(summaryField()).toHaveSelection("docs: readme");

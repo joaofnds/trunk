@@ -9,6 +9,7 @@ import {
 } from "../../lib/machines/machine-connections.svelte.js";
 import type { TabStrip } from "../../lib/tabs/tab-strip.js";
 import type { TabInfo } from "../../lib/tabs/tab-types.js";
+import { clockContext } from "./clock-context.js";
 import { repliesShown } from "./replies-shown.js";
 import { recordReveals, restoreReveals } from "./reveal-recorder.js";
 
@@ -39,8 +40,9 @@ export class ShownTabStrip {
 	readonly ungrouped: string[] = [];
 	newTabs = 0;
 	readonly #revealed = recordReveals();
+	readonly clock = new FakeScheduler();
 	readonly #connections = new MachineConnections(
-		new FakeScheduler(),
+		this.clock,
 		() => new Promise(() => {}),
 	);
 	readonly #view;
@@ -69,7 +71,10 @@ export class ShownTabStrip {
 				onclosedmenu: () => {},
 				...props,
 			},
-			context: new Map([[MACHINE_CONNECTIONS, this.#connections]]),
+			context: new Map<symbol, unknown>([
+				...clockContext(this.clock),
+				[MACHINE_CONNECTIONS, this.#connections],
+			]),
 		});
 	}
 

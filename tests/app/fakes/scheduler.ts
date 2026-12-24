@@ -1,5 +1,7 @@
 import type { Scheduler, TimerOptions } from "../../../src/lib/scheduler.js";
 
+const FRAME_MS = 16;
+
 /** A timer the application armed and this scheduler has not fired. */
 interface Armed {
 	readonly handle: number;
@@ -64,6 +66,19 @@ export class FakeScheduler implements Scheduler {
 
 	clearTimeout(handle: number): void {
 		this.armed = this.armed.filter((timer) => timer.handle !== handle);
+	}
+
+	requestFrame(callback: (timeMs: number) => void): number {
+		return this.setTimeout(() => callback(this.currentTime), FRAME_MS);
+	}
+
+	cancelFrame(handle: number): void {
+		this.clearTimeout(handle);
+	}
+
+	/** Lets the page draw once. */
+	drawFrame(): void {
+		this.advanceBy(FRAME_MS);
 	}
 
 	/** Fires everything armed right now in deadline order. A callback that arms

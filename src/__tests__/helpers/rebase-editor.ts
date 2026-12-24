@@ -6,10 +6,12 @@ import {
 	within,
 } from "@testing-library/svelte";
 import { tick } from "svelte";
+import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import RebaseEditor from "../../components/rebase/RebaseEditor.svelte";
 import type { RebaseTodoItem } from "../../lib/command-replies.js";
 import type { RebaseStep } from "../../lib/rebase/rebase-preview.svelte.js";
 import type { RebaseBase } from "../../lib/types.js";
+import { clockContext } from "./clock-context.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
 
 /** The commits being rebased, oldest first, as the backend lists them. */
@@ -46,6 +48,7 @@ interface EditorOptions {
  *  the newest commit. */
 export class OpenRebaseEditor {
 	readonly #host: RepositoryReadHost;
+	readonly clock = new FakeScheduler();
 	readonly container: HTMLElement;
 
 	constructor(
@@ -68,6 +71,7 @@ export class OpenRebaseEditor {
 				onstart,
 				onfocuschange: () => {},
 			},
+			context: clockContext(this.clock),
 		}).container;
 	}
 

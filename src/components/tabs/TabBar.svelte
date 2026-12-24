@@ -3,6 +3,7 @@ import Plus from "@lucide/svelte/icons/plus";
 import type { TransitionConfig } from "svelte/transition";
 import { keyChord } from "../../lib/keyboard.js";
 import { motionDuration } from "../../lib/motion-duration.js";
+import { getScheduler } from "../../lib/scheduler.js";
 import type { MachineGroup } from "../../lib/tabs/machine-groups.js";
 import { StripClosing } from "../../lib/tabs/strip-closing.svelte.js";
 import { StripDrag } from "../../lib/tabs/strip-drag.svelte.js";
@@ -117,17 +118,18 @@ const slots = $derived(stripSlots(strip, activeTabId, labels));
 const layout = $derived(slotLayout(slots));
 const edited = $derived(groups.find(({ id }) => id === editing));
 
+const scheduler = getScheduler();
 const elements = new StripElements({
 	bar: () => tabBarEl,
 	end: () => stripEnd,
 	activeTabId: () => activeTabId,
 });
-const folds = new StripFolds({
+const folds = new StripFolds(scheduler, {
 	onresize: () => selection.duringFold(),
 	onsettled: () => selection.afterFold(),
 });
 const closing = new StripClosing({ elements, folds, strip: () => strip });
-const drag = new StripDrag({
+const drag = new StripDrag(scheduler, {
 	elements,
 	folds,
 	slots: () => slots,

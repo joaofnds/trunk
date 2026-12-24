@@ -1,3 +1,4 @@
+import type { Scheduler } from "../scheduler.js";
 import {
 	type Drop,
 	edgeScroll,
@@ -56,7 +57,10 @@ export class StripDrag {
 		return slot?.kind === "closed" ? undefined : slot;
 	});
 
-	constructor(private readonly view: StripDragView) {
+	constructor(
+		private readonly scheduler: Scheduler,
+		private readonly view: StripDragView,
+	) {
 		$effect(() => () => this.clear());
 		$effect(() => {
 			if (this.#dragging) return this.#followResizes();
@@ -169,7 +173,7 @@ export class StripDrag {
 		this.#press?.resumeFolds();
 		this.#press = null;
 		this.#drop = null;
-		if (this.#frame !== null) cancelAnimationFrame(this.#frame);
+		if (this.#frame !== null) this.scheduler.cancelFrame(this.#frame);
 		this.#frame = null;
 		this.#lastScroll = null;
 	}
@@ -177,7 +181,7 @@ export class StripDrag {
 	/** Draws the drop again on the next frame. */
 	schedule() {
 		if (this.#dragging && this.#frame === null)
-			this.#frame = requestAnimationFrame((now) => this.#preview(now));
+			this.#frame = this.scheduler.requestFrame((now) => this.#preview(now));
 	}
 
 	#followResizes() {

@@ -177,7 +177,7 @@ describe("RepoView in review mode", () => {
 
 		it("unfolds the done thread the jump was for", async () => {
 			const reviews = new TwoReviews(host, { state: "done" });
-			await host.openRepository({ reviewActive: true });
+			const view = await host.openRepository({ reviewActive: true });
 			await fireEvent.click(
 				await screen.findByRole("button", { name: "Expand commit" }),
 			);
@@ -186,6 +186,7 @@ describe("RepoView in review mode", () => {
 			);
 
 			await reviews.openThread();
+			view.scheduler.drawFrame();
 
 			const card = await reviews.cardInTheDiff();
 			expect(

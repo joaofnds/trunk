@@ -26,6 +26,18 @@ it("fires the retained callback and cancels the removed callback", () => {
 	expect(fired).toEqual(["retained"]);
 });
 
+it("calls back at the next frame, unless that was cancelled", () => {
+	vi.useFakeTimers();
+	const drawn: string[] = [];
+	const cancelled = realScheduler.requestFrame(() => drawn.push("cancelled"));
+	realScheduler.requestFrame((timeMs) => drawn.push(`at ${timeMs}`));
+
+	realScheduler.cancelFrame(cancelled);
+	vi.advanceTimersToNextFrame();
+
+	expect(drawn).toEqual([`at ${performance.now()}`]);
+});
+
 it("refuses a component that nobody handed a scheduler", () => {
 	expect(() => render(Toast)).toThrow(
 		"Nothing handed this component a scheduler.",

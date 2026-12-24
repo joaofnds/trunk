@@ -8,7 +8,6 @@ import {
 } from "../../__tests__/helpers/graph-pages.js";
 import { listViewport } from "../../__tests__/helpers/graph-panning.js";
 import {
-	drawFramesByHand,
 	followScrolls,
 	layOutWindow,
 } from "../../__tests__/helpers/graph-window.js";
@@ -54,14 +53,12 @@ function firstPage(rows: readonly GraphCommit[], revision: number) {
 
 describe("a jump deep into the history", () => {
 	it("stays in view when a refresh of fewer rows lands after it", async () => {
-		const nextFrame = drawFramesByHand();
 		const { graph, handedOn, viewport } = await openPages();
 		followScrolls(viewport);
 		const refresh = host.holdNextReply("refresh_commit_graph");
 		await graph.rerender({ refreshSignal: 1 });
 		await refresh.entered;
 		await graph.component.scrollToOid(oidAt(700));
-		await nextFrame();
 		const top = viewport.scrollTop;
 		handedOn.length = 0;
 		const updated = HISTORY.map((commit) => ({
@@ -79,7 +76,6 @@ describe("a jump deep into the history", () => {
 	});
 
 	it("stays in view when a change of hidden refs replaces the graph", async () => {
-		const nextFrame = drawFramesByHand();
 		const { graph, viewport } = await openPages();
 		followScrolls(viewport);
 		await graph.component.scrollToOid(oidAt(700));
@@ -88,14 +84,12 @@ describe("a jump deep into the history", () => {
 
 		graph.component.showGraph(firstPage(visible, 2));
 		await repliesShown();
-		await nextFrame();
 
 		expect(screen.getByText("commit 700")).toBeInTheDocument();
 		expect(graph.component.loadedRows()).toBe(visible.length);
 	});
 
 	it("gives way to a later scroll while the graph catches up with the cache", async () => {
-		const nextFrame = drawFramesByHand();
 		const { graph, viewport } = await openPages();
 		followScrolls(viewport);
 		const cached = host.holdNextReply("get_commit_graph");
@@ -112,11 +106,9 @@ describe("a jump deep into the history", () => {
 		await depth.entered;
 		const top = 550 * ROW_HEIGHT + 3;
 		viewport.scrollTo({ top });
-		await nextFrame();
 
 		depth.release(graphOf(grown.slice(0, HISTORY.length), { revision: 2 }));
 		await repliesShown();
-		await nextFrame();
 
 		expect(screen.getByText("commit 550")).toBeInTheDocument();
 		expect(viewport.scrollTop).toBe(top + ROW_HEIGHT);
@@ -187,7 +179,6 @@ describe("a graph replaced by a newer one", () => {
 
 describe("a HEAD the first two pages do not hold", () => {
 	it("is where the graph opens", async () => {
-		const nextFrame = drawFramesByHand();
 		const headRow = 405;
 		const rows = Array.from({ length: 420 }, (_, row) =>
 			commitAt(row, { in_head_chain: row >= headRow }),
@@ -203,7 +194,6 @@ describe("a HEAD the first two pages do not hold", () => {
 
 		secondPage.release(graphOf(rows.slice(PAGE, 2 * PAGE)));
 		await repliesShown();
-		await nextFrame();
 
 		expect(screen.getByText(`commit ${headRow}`)).toBeInTheDocument();
 	});
@@ -240,7 +230,6 @@ describe("a jump to a commit the graph hides", () => {
 	});
 
 	it("leaves a scroll toward the end to read the next page", async () => {
-		const nextFrame = drawFramesByHand();
 		const { graph, viewport } = await openPages();
 		const page = host.holdNextReply("get_commit_graph");
 		const jump = graph.component.scrollToOid(HIDDEN);
@@ -248,7 +237,6 @@ describe("a jump to a commit the graph hides", () => {
 		await fireEvent.scroll(viewport, {
 			target: { scrollTop: 160 * ROW_HEIGHT },
 		});
-		await nextFrame();
 
 		page.release(null);
 		await jump;

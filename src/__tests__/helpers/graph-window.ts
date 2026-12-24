@@ -1,5 +1,4 @@
-import { tick } from "svelte";
-import { onTestFinished, vi } from "vitest";
+import { onTestFinished } from "vitest";
 import {
 	installDomPolyfills,
 	restoreDomPolyfills,
@@ -13,21 +12,6 @@ export const WINDOW_HEIGHT = 200;
 export function layOutWindow({ viewportHeight = WINDOW_HEIGHT } = {}): void {
 	installDomPolyfills({ viewportHeight });
 	onTestFinished(restoreDomPolyfills);
-}
-
-/** Holds every frame until the test draws one with the function it returns. */
-export function drawFramesByHand(): () => Promise<void> {
-	vi.useFakeTimers({
-		toFake: ["requestAnimationFrame", "cancelAnimationFrame"],
-	});
-	onTestFinished(() => {
-		vi.useRealTimers();
-	});
-
-	return async () => {
-		vi.advanceTimersToNextFrame();
-		await tick();
-	};
 }
 
 /** Moves `viewport` when it is told to scroll, as an engine does. */

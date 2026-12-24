@@ -9,7 +9,6 @@ import {
 	setLayout,
 	stubLayout,
 } from "../../__tests__/helpers/layout-stub.js";
-import { nextFrame } from "../../__tests__/helpers/next-frame.js";
 import {
 	aTab,
 	closeOf,
@@ -65,14 +64,15 @@ describe(TabBar, () => {
 		it("keeps its place between two wide tabs when neither fits", async () => {
 			stubLayout({ width: 200 });
 			onTestFinished(restoreLayout);
-			const { list } = await ShownTabStrip.show({ tabs });
+			const { list, clock } = await ShownTabStrip.show({ tabs });
 			setLayout(itemOf("trunk").parentElement as HTMLElement, { left: -100 });
 			setLayout(itemOf("other").parentElement as HTMLElement, { left: 100 });
 			await scrolledTo({ trunk: 0.9, other: 0.1 });
 
 			await fireEvent.scroll(list, { target: { scrollLeft: 100 } });
 			await scrolledTo({ trunk: 0.5, other: 0.5 });
-			await nextFrame();
+			clock.drawFrame();
+			await tick();
 
 			expect(list.scrollLeft).toBe(100);
 		});
@@ -117,7 +117,7 @@ describe(TabBar, () => {
 		const { list } = await ShownTabStrip.show({ tabs });
 		Object.defineProperty(list, "clientWidth", { value: 180 });
 		Object.defineProperty(list, "scrollWidth", { value: 240 });
-		await nextFrame();
+		await tick();
 
 		const beside = screen
 			.getAllByRole("button")

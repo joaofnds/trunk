@@ -7,6 +7,9 @@ export interface Scheduler {
 		options?: TimerOptions,
 	): number;
 	clearTimeout(handle: number): void;
+	/** Calls back just before the page next draws, with the time it draws at. */
+	requestFrame(callback: (timeMs: number) => void): number;
+	cancelFrame(handle: number): void;
 	currentTimeMs(): number;
 }
 
@@ -24,6 +27,8 @@ export const realScheduler: Scheduler = {
 	currentTimeMs: () => performance.now(),
 	setTimeout: (callback, delayMs) => window.setTimeout(callback, delayMs),
 	clearTimeout: (handle) => window.clearTimeout(handle),
+	requestFrame: (callback) => window.requestAnimationFrame(callback),
+	cancelFrame: (handle) => window.cancelAnimationFrame(handle),
 };
 
 export function getScheduler(): Scheduler {

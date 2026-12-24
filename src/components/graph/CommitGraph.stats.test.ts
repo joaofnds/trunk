@@ -8,10 +8,7 @@ import { GraphHost } from "../../__tests__/helpers/graph-host.js";
 import { historyOf } from "../../__tests__/helpers/graph-pages.js";
 import { listViewport } from "../../__tests__/helpers/graph-panning.js";
 import GraphRefreshHarness from "../../__tests__/helpers/graph-refresh-harness.svelte";
-import {
-	drawFramesByHand,
-	layOutWindow,
-} from "../../__tests__/helpers/graph-window.js";
+import { layOutWindow } from "../../__tests__/helpers/graph-window.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
@@ -164,12 +161,10 @@ describe("the numbers of a history longer than the window", () => {
 	async function scrollToRow(
 		container: HTMLElement,
 		row: number,
-		nextFrame: () => Promise<void>,
 	): Promise<void> {
 		await fireEvent.scroll(listViewport(container), {
 			target: { scrollTop: row * ROW_HEIGHT },
 		});
-		await nextFrame();
 	}
 
 	it("are read for the mounted rows alone, a batch at a time, past a batch that has none", async () => {
@@ -189,13 +184,11 @@ describe("the numbers of a history longer than the window", () => {
 
 	it("are read next for where a scroll ends while a batch is still read", async () => {
 		layOutWindow();
-		const nextFrame = drawFramesByHand();
 		const first = host.holdNextReply("get_commit_stats");
 		const { container } = openGraph({}, { scheduler: clock });
 		await first.entered;
 		await screen.findByText("commit 0");
-		await nextFrame();
-		await scrollToRow(container, 70, nextFrame);
+		await scrollToRow(container, 70);
 		const askedWhileBusy = rowsAsked().length;
 
 		first.release(statsOf(HISTORY.slice(0, BATCH)));
@@ -207,16 +200,14 @@ describe("the numbers of a history longer than the window", () => {
 
 	it("are asked for once a row, a row without any included, as the list scrolls to and fro", async () => {
 		layOutWindow();
-		const nextFrame = drawFramesByHand();
 		const bare = 55;
 		host.seedGraph(graphOf(HISTORY), statsOf(HISTORY.toSpliced(bare, 1)));
 		const { container } = openGraph({}, { scheduler: clock });
 		await screen.findAllByTestId("diff-stat-bar");
-		await nextFrame();
 
-		await scrollToRow(container, 70, nextFrame);
+		await scrollToRow(container, 70);
 		await numbersShownOn(90);
-		await scrollToRow(container, 50, nextFrame);
+		await scrollToRow(container, 50);
 		await numbersShownOn(30);
 
 		const asked = rowsAsked().flat();
@@ -226,14 +217,12 @@ describe("the numbers of a history longer than the window", () => {
 
 	it("are read for the row that comes into view when the uncommitted changes go", async () => {
 		layOutWindow();
-		const nextFrame = drawFramesByHand();
 		const { container } = render(GraphRefreshHarness, {
 			props: { withWip: true },
 			context: clockContext(clock),
 		});
 		await screen.findByText("commit 0");
-		await nextFrame();
-		await scrollToRow(container, 70, nextFrame);
+		await scrollToRow(container, 70);
 		await numbersShownOn(90);
 		const end = mountedEnd(container) - 1;
 		await numbersShownOn(end - 1);

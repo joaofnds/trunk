@@ -12,6 +12,7 @@ import { MergePanes } from "../../lib/merge/merge-panes.svelte.js";
 import { MergePicksStore } from "../../lib/merge/merge-picks.js";
 import { MergeResolution } from "../../lib/merge/merge-resolution.svelte.js";
 import { MergeRows } from "../../lib/merge/merge-rows.svelte.js";
+import { getScheduler } from "../../lib/scheduler.js";
 import Button from "../../lib/ui/Button.svelte";
 import Keycap from "../../lib/ui/Keycap.svelte";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
@@ -71,7 +72,7 @@ const rows = new MergeRows({
 	wordWrap: () => diffPreferences.wordWrap,
 	showInvisibles: () => diffPreferences.showInvisibles,
 });
-const panes: MergePanes = new MergePanes({
+const panes: MergePanes = new MergePanes(getScheduler(), {
 	rows,
 	resolution,
 	sides: () => file.open?.sides,

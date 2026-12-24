@@ -5,7 +5,6 @@ import { historyOf, oidAt } from "../../__tests__/helpers/graph-pages.js";
 import { listViewport } from "../../__tests__/helpers/graph-panning.js";
 import { showingCommit } from "../../__tests__/helpers/graph-props.js";
 import {
-	drawFramesByHand,
 	layOutWindow,
 	WINDOW_HEIGHT,
 } from "../../__tests__/helpers/graph-window.js";
@@ -22,14 +21,11 @@ beforeEach(() => {
 
 describe("ArrowDown", () => {
 	it("brings the next commit back into view after the list was scrolled away", async () => {
-		const nextFrame = drawFramesByHand();
 		const { container } = openGraph(showingCommit(oidAt(0)));
 		await screen.findByText("commit 0");
-		await nextFrame();
 		await fireEvent.scroll(listViewport(container), {
 			target: { scrollTop: 70 * ROW_HEIGHT },
 		});
-		await nextFrame();
 		const scrolls = recordScrolls();
 
 		await fireEvent.keyDown(screen.getByRole("listbox"), { key: "ArrowDown" });

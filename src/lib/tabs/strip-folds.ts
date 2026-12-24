@@ -1,6 +1,7 @@
 import { onDestroy, tick } from "svelte";
 import type { TransitionConfig } from "svelte/transition";
 import { motionDuration } from "../motion-duration.js";
+import type { Scheduler } from "../scheduler.js";
 
 const UNFOLD_MS = 190;
 const FOLD_MS = 175;
@@ -19,11 +20,14 @@ export class StripFolds {
 	#request: { readonly duration: number } | null = null;
 	#frame: number | null = null;
 
-	constructor(private readonly view: StripFoldsView) {
+	constructor(
+		private readonly scheduler: Scheduler,
+		private readonly view: StripFoldsView,
+	) {
 		this.#observer = new ResizeObserver(() => this.view.onresize());
 		onDestroy(() => {
 			this.#observer.disconnect();
-			if (this.#frame !== null) cancelAnimationFrame(this.#frame);
+			if (this.#frame !== null) this.scheduler.cancelFrame(this.#frame);
 		});
 	}
 
@@ -67,7 +71,7 @@ export class StripFolds {
 		this.#observer.unobserve(tab);
 		if (this.#frame !== null) return;
 
-		this.#frame = requestAnimationFrame(() => {
+		this.#frame = this.scheduler.requestFrame(() => {
 			this.#frame = null;
 			if (!this.moving) this.view.onsettled();
 		});

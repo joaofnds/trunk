@@ -12,7 +12,6 @@ import {
 } from "../../__tests__/helpers/merge-editor.js";
 import { MergeEditorHost } from "../../__tests__/helpers/merge-editor-host.js";
 import { sidesOf } from "../../__tests__/helpers/merge-sides.js";
-import { nextFrame } from "../../__tests__/helpers/next-frame.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import MergeEditor from "./MergeEditor.svelte";
@@ -55,11 +54,11 @@ describe(MergeEditor, () => {
 			await press(NEXT);
 			await press(NEXT);
 			// The editor takes no scroll for the user's until its own has settled.
-			await nextFrame();
+			host.scheduler.drawFrame();
 
 			output().scrollTop = 0;
 			await fireEvent.scroll(output());
-			await nextFrame();
+			host.scheduler.drawFrame();
 			await repliesShown();
 
 			expect(screen.getByText("1/3")).toBeVisible();

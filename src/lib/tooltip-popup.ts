@@ -1,3 +1,4 @@
+import type { Scheduler } from "./scheduler.js";
 import { tooltipPlace } from "./tooltip-place.js";
 
 /** A tooltip on show: the text, as an element over the page beside its
@@ -7,13 +8,14 @@ export class TooltipPopup {
 	#scrolls = false;
 
 	constructor(
+		scheduler: Scheduler,
 		private readonly trigger: HTMLElement,
 		onpointerleave: (event: MouseEvent) => void,
 	) {
 		this.#element.className = "tooltip-pop";
 		this.#element.addEventListener("mouseleave", onpointerleave);
 		document.body.appendChild(this.#element);
-		requestAnimationFrame(() =>
+		scheduler.requestFrame(() =>
 			this.#element.classList.add("tooltip-pop-shown"),
 		);
 	}

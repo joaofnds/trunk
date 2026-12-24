@@ -108,4 +108,33 @@ describe("the fake scheduler", () => {
 		scheduler.flush();
 		expect(rearmed).toBe(true);
 	});
+
+	it("draws a frame at a time, leaving one asked for meanwhile to the next", () => {
+		const scheduler = new FakeScheduler();
+		const drawnAt: number[] = [];
+		scheduler.requestFrame((timeMs) => {
+			drawnAt.push(timeMs);
+			scheduler.requestFrame((later) => drawnAt.push(later));
+		});
+
+		scheduler.drawFrame();
+		const first = [...drawnAt];
+		scheduler.drawFrame();
+
+		expect(first).toEqual([16]);
+		expect(drawnAt).toEqual([16, 32]);
+	});
+
+	it("draws nothing for a frame that was cancelled", () => {
+		const scheduler = new FakeScheduler();
+		let drawn = false;
+		const handle = scheduler.requestFrame(() => {
+			drawn = true;
+		});
+
+		scheduler.cancelFrame(handle);
+		scheduler.drawFrame();
+
+		expect(drawn).toBe(false);
+	});
 });

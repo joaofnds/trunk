@@ -2,6 +2,7 @@
 import type { LineAuthor } from "../../lib/history/line-author.js";
 import type { LineCredit } from "../../lib/history/line-credit.svelte.js";
 import { DIFF_ROW_FONT } from "../../lib/row-metrics.js";
+import { getScheduler } from "../../lib/scheduler.js";
 import CreditLink from "./CreditLink.svelte";
 
 interface Props {
@@ -14,6 +15,8 @@ interface Props {
 }
 
 let { credit, row, rowTops, end, onopen, onbefore }: Props = $props();
+
+const scheduler = getScheduler();
 
 let track = $state<HTMLElement | null>(null);
 let box = $state<HTMLElement | null>(null);
@@ -63,8 +66,8 @@ $effect(() => {
 	// the event reads where the code was.
 	let frame = 0;
 	function placeOnNextFrame() {
-		cancelAnimationFrame(frame);
-		frame = requestAnimationFrame(place);
+		scheduler.cancelFrame(frame);
+		frame = scheduler.requestFrame(place);
 	}
 
 	place();
@@ -78,7 +81,7 @@ $effect(() => {
 	return () => {
 		resized.disconnect();
 		window.removeEventListener("scroll", placeOnNextFrame, { capture: true });
-		cancelAnimationFrame(frame);
+		scheduler.cancelFrame(frame);
 	};
 });
 </script>
