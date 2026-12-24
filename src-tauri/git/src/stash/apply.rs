@@ -107,8 +107,9 @@ fn stash_paths(repo: &Repository, stash: &Commit) -> Result<HashSet<PathBuf>, gi
     let base = stash.parent(0)?.tree()?;
     let tracked = repo.diff_tree_to_tree(Some(&base), Some(&stash.tree()?), None)?;
     let mut paths: HashSet<_> = changed_paths(&tracked).into_iter().collect();
-    if let Ok(untracked) = stash.parent(2) {
-        let untracked = repo.diff_tree_to_tree(None, Some(&untracked.tree()?), None)?;
+    if stash.parent_count() > 2 {
+        let untracked = stash.parent(2)?.tree()?;
+        let untracked = repo.diff_tree_to_tree(None, Some(&untracked), None)?;
         paths.extend(changed_paths(&untracked));
     }
 

@@ -135,11 +135,7 @@ impl<'a> Doomed<'a> {
         branch: git2::Branch<'a>,
         name: &'a BranchName,
     ) -> Result<Self, TrunkError> {
-        let head_name = repo
-            .head()
-            .ok()
-            .and_then(|h| h.shorthand().ok().map(str::to_owned));
-        if head_name.as_deref() == Some(name.as_str()) {
+        if branch.is_head() {
             return Err(TrunkError::new(
                 Code::CannotDeleteHead,
                 "Cannot delete the currently checked-out branch",
